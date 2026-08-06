@@ -486,10 +486,15 @@ export function createStage(ctx) {
   const ARCH_SCALE = 0.85; // a touch smaller — perspective humility
 
   // The pyramid stands on its own wooden riser in every scene — trophies on
-  // the bare floor behind the set read as clutter, on a crate they read as
-  // the night's showcase.
+  // the bare floor behind the set read as clutter (and behind a table they
+  // sink out of sight entirely). The pyramid's BASE sits level with the
+  // vessel's own support plane, and the riser runs from there down to the
+  // scene floor, however deep that is (pub: −3.65).
+  const ARCH_BASE_Y = -0.02;
+
   function archRiserH() {
-    return Math.min(0.62, Math.max(0.32, spec.topY * 0.24));
+    const floorY = SCENE.archY !== undefined ? SCENE.archY : -0.02;
+    return Math.max(0.4, ARCH_BASE_Y - floorY + 0.06);
   }
 
   function archLayout(n) {
@@ -497,7 +502,7 @@ export function createStage(ctx) {
     return pyramidSpots(n, {
       dx: spec.R * 2 * ARCH_SCALE + 0.22,
       dy: spec.topY * ARCH_SCALE * 0.98,
-      y0: (SCENE.archY !== undefined ? SCENE.archY : -0.02) + archRiserH(),
+      y0: ARCH_BASE_Y,
       // taller pyramids step slightly further back to stay framed
       z: -(Math.max(7.0, spec.R * 2 + 5.2) + rowCount * 0.4),
     });
@@ -571,7 +576,9 @@ export function createStage(ctx) {
     }
   }
 
-  // one wooden crate under the whole bottom row, in every scene
+  // The trophy table: a plank top under the whole bottom row, standing on
+  // four legs down to the scene floor. On flat-floor scenes (abstract,
+  // metro) the legs would be stubs, so the top lies as a low board instead.
   function archRiser(spots) {
     let minX = Infinity, maxX = -Infinity, y = 0, z = 0;
     for (const s of spots) {
@@ -580,16 +587,36 @@ export function createStage(ctx) {
       maxX = Math.max(maxX, s.x);
       y = s.y; z = s.z;
     }
-    const hh = archRiserH();
+    const gr = new THREE.Group();
+    const w = (maxX - minX) + spec.R * 2.7;
+    const d = spec.R * 2.9;
+    const cx = (minX + maxX) / 2;
+    const topH = 0.14;
     const tex = canvasTexture(256, 128, paintPlanks);
-    const riser = new THREE.Mesh(
-      new THREE.BoxGeometry((maxX - minX) + spec.R * 2.7, hh, spec.R * 2.9),
+    const top = new THREE.Mesh(
+      new THREE.BoxGeometry(w, topH, d),
       new THREE.MeshStandardMaterial({
         map: tex, color: 0xb99a78, roughness: 0.9, metalness: 0, envMapIntensity: 0.22,
       })
     );
-    riser.position.set((minX + maxX) / 2, y - hh / 2, z);
-    return riser;
+    top.position.set(cx, y - topH / 2, z);
+    gr.add(top);
+    const floorY = SCENE.archY !== undefined ? SCENE.archY : -0.02;
+    const legH = y - topH - floorY;
+    if (legH > 0.25) {
+      const legMat = new THREE.MeshStandardMaterial({
+        color: 0x4a3520, roughness: 0.85, metalness: 0, envMapIntensity: 0.18,
+      });
+      const legGeo = new THREE.CylinderGeometry(0.07, 0.09, legH, 10);
+      const ix = Math.max(0.16, w / 2 - 0.3);
+      const iz = Math.max(0.14, d / 2 - 0.24);
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const leg = new THREE.Mesh(legGeo, legMat);
+        leg.position.set(cx + sx * ix, floorY + legH / 2, z + sz * iz);
+        gr.add(leg);
+      }
+    }
+    return gr;
   }
 
   // ---------------------------------------------------------------- scenery
