@@ -15,7 +15,78 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { mulberry32 } from '../shared/ui.js';
 
-export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0, fullProfile = null, crownTop = 0 } = {}) {
+// The modeled pour's cross-sections, ring by ring: every vertex ring's
+// angles and per-angle radii. The lid is fitted VERTEX-TO-VERTEX to this
+// table each frame — the exact polygon the mesh has at the cut height,
+// not a circle approximating it.
+function meshRings(geo) {
+  const p = geo.attributes.position;
+  const ys = [];
+  const rows = new Map(); // ring y -> Map(angle -> max r)
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), x = p.getX(i), z = p.getZ(i);
+    const r = Math.hypot(x, z);
+    let yk = ys.find((v) => Math.abs(v - y) < 1e-5);
+    if (yk === undefined) { yk = y; ys.push(y); rows.set(yk, new Map()); }
+    if (r < 0.003) continue; // axis verts carry no usable angle
+    const a = Math.atan2(z, x);
+    const row = rows.get(yk);
+    let hit = null;
+    for (const k of row.keys()) if (Math.abs(k - a) < 0.02) { hit = k; break; }
+    if (hit === null) row.set(a, r);
+    else if (r > row.get(hit)) row.set(hit, r);
+  }
+  ys.sort((a, b) => a - b);
+  let core = null;
+  for (const y of ys) {
+    const row = rows.get(y);
+    if (!core || row.size > core.size) core = row;
+  }
+  if (!core || core.size < 8) return null;
+  const angs = [...core.keys()].sort((a, b) => a - b);
+  const near = (k, a) => Math.abs(k - a) < 0.02
+    || Math.abs(Math.abs(k - a) - Math.PI * 2) < 0.02;
+  const table = ys.map((y) => angs.map((a) => {
+    for (const [k, r] of rows.get(y)) if (near(k, a)) return r;
+    return NaN;
+  }));
+  // a ring missing an angle (the top disc's sparse verts) inherits the
+  // radius from its neighbor rings in the same angular column
+  for (let j = 0; j < angs.length; j++) {
+    let last = NaN;
+    for (let i = 0; i < ys.length; i++) {
+      if (Number.isFinite(table[i][j])) last = table[i][j];
+      else table[i][j] = last;
+    }
+    last = NaN;
+    for (let i = ys.length - 1; i >= 0; i--) {
+      if (Number.isFinite(table[i][j])) last = table[i][j];
+      else table[i][j] = last;
+    }
+  }
+  return { ys, angs, table };
+}
+
+// Unit lid polygon over the ring table's angles; fitLid() morphs it to the
+// mesh's exact cross-section at a given height. The lid lies down via
+// rotation.x = -PI/2, which maps local angle f to world -f — vertices are
+// emitted at negated angles so the corners land on the wall's.
+function lidForRings(rings) {
+  const { angs } = rings;
+  const verts = [0, 0, 0];
+  for (const a of angs) verts.push(Math.cos(-a), Math.sin(-a), 0);
+  const idx = [];
+  for (let i = 1; i <= angs.length; i++) {
+    idx.push(0, i === angs.length ? 1 : i + 1, i);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0, fullProfile = null, crownTop = 0, pourGeo = null } = {}) {
   const group = new THREE.Group();
   const y0 = spec.fillBottom;
   const y1 = spec.fillTop;
@@ -47,13 +118,19 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0
     uFoamCol: { value: new THREE.Color(drink.foam.color) },
   };
 
-  // ---- the pour: dense lathe of the profile, closed at both ends
-  const pts = [new THREE.Vector2(0.001, Math.max(0.015, y0 - 0.002))];
-  for (let i = 0; i <= 96; i++) {
-    const y = y0 + (latheTop - y0) * (i / 96);
-    pts.push(new THREE.Vector2(rPour(y), y));
+  // ---- the pour: the modeled full-pour mesh VERBATIM when the export
+  // ships one — its silhouette (rim rounding, base, bulge) is the artist's,
+  // not a profile approximation's. Without a model, a lathe stands in.
+  let pourGeometry = pourGeo;
+  if (!pourGeometry) {
+    const pts = [new THREE.Vector2(0.001, Math.max(0.015, y0 - 0.002))];
+    for (let i = 0; i <= 96; i++) {
+      const y = y0 + (latheTop - y0) * (i / 96);
+      pts.push(new THREE.Vector2(rPour(y), y));
+    }
+    pts.push(new THREE.Vector2(0.001, latheTop));
+    pourGeometry = new THREE.LatheGeometry(pts, 64);
   }
-  pts.push(new THREE.Vector2(0.001, latheTop));
   const bodyMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, // replaced by the height gradient / head band in the shader
     transparent: true, opacity: drink.body.opacity,
@@ -91,7 +168,7 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(liquidTint * uGlow, headCol * 0.12, foamB);');
   };
   bodyMat.customProgramCacheKey = () => 'liquid-pour';
-  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), bodyMat);
+  const body = new THREE.Mesh(pourGeometry, bodyMat);
   body.renderOrder = 2;
   group.add(body);
 
@@ -104,7 +181,26 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0
     depthWrite: false, envMapIntensity: 0.25 * glassEnv,
     emissive: new THREE.Color(drink.body.top), emissiveIntensity: 0.12,
   });
-  const surface = new THREE.Mesh(new THREE.CircleGeometry(1, 48), surfMat);
+  const rings = pourGeo ? meshRings(pourGeo) : null;
+  const lidGeo = rings ? lidForRings(rings) : new THREE.CircleGeometry(1, 48);
+  // morph the lid to the mesh's exact cross-section polygon at height y —
+  // corner for corner on the wall's vertex columns, radii lerped between
+  // the two rings the cut runs through
+  const fitLid = rings ? (y) => {
+    const { ys, angs, table } = rings;
+    let i = 0;
+    while (i + 1 < ys.length && ys[i + 1] < y) i++;
+    const j = Math.min(ys.length - 1, i + 1);
+    const t = ys[j] > ys[i]
+      ? Math.min(1, Math.max(0, (y - ys[i]) / (ys[j] - ys[i]))) : 0;
+    const pos = lidGeo.attributes.position;
+    for (let k = 0; k < angs.length; k++) {
+      const r = table[i][k] + (table[j][k] - table[i][k]) * t;
+      pos.setXYZ(k + 1, Math.cos(-angs[k]) * r, Math.sin(-angs[k]) * r, 0);
+    }
+    pos.needsUpdate = true;
+  } : null;
+  const surface = new THREE.Mesh(lidGeo, surfMat);
   surface.rotation.x = -Math.PI / 2;
   surface.renderOrder = 3;
   group.add(surface);
@@ -125,7 +221,7 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0
         '\ndiffuseColor.rgb *= 0.93 + 0.11 * foamN;');
   };
   capMat.customProgramCacheKey = () => 'liquid-foam-cap';
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(1, 48), capMat);
+  const cap = new THREE.Mesh(lidGeo, capMat);
   cap.rotation.x = -Math.PI / 2;
   cap.renderOrder = 3;
   cap.visible = false;
@@ -230,11 +326,21 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0
     uni.uLiquidY.value = liquidTop;
     uni.uFoamTop.value = foamOn ? foamTop : liquidTop;
     cap.visible = foamOn;
-    cap.position.y = foamTop - 0.001;
-    cap.scale.setScalar(Math.max(0.01, rPour(foamTop) + 0.001));
+    // a whisker above the cut so the wall's severed edge never shows as a
+    // dark slit ring from a high camera
+    cap.position.y = foamTop + 0.0005;
     surface.visible = !foamOn;
     surface.position.y = liquidTop + 0.004;
-    surface.scale.setScalar(Math.max(0.01, spec.rIn(liquidTop) - 0.008));
+    if (fitLid) {
+      // vertex-fitted to the mesh — one lid geometry serves whichever disc
+      // is visible, at its own height
+      fitLid(foamOn ? foamTop : liquidTop);
+      cap.scale.setScalar(1);
+      surface.scale.setScalar(1);
+    } else {
+      cap.scale.setScalar(Math.max(0.01, rPour(foamTop) + 0.001));
+      surface.scale.setScalar(Math.max(0.01, spec.rIn(liquidTop) - 0.008));
+    }
   }
 
   return {

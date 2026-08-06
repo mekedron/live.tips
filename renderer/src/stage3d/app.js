@@ -296,6 +296,7 @@ export function createStage(ctx) {
         foamH: (modelGeo && modelGeo.userData.foamH) || 0,
         fullProfile: (fullGeo && fullGeo.userData.profile) || null,
         crownTop: fullGeo && fullGeo.boundingBox ? fullGeo.boundingBox.max.y : 0,
+        pourGeo: fullGeo || null,
       });
       liquid.setLevel(liquidPct);
       scene.add(liquid.group);
