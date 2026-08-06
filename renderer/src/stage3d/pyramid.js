@@ -35,16 +35,30 @@ export function pyramidRows(n) {
  * Slot positions for n trophies. Returns [{x, y, z, row}] indexed by slot
  * (banking order). `dx`/`dy` are neighbor spacing / row height in world
  * units, `y0` the floor, `z` the pyramid's stage depth.
+ *
+ * Upper rows anchor to the GAPS of the row below — a glass stands on the
+ * rims of its two neighbors, never on the beer of the one under it. An
+ * incomplete upper row takes the most central gaps (leaning half a step
+ * until the row completes).
  */
 export function pyramidSpots(n, { dx, dy, y0, z }) {
   const rows = pyramidRows(n);
   const spots = [];
+  let below = [];
   for (let r = 0; r < rows.length; r++) {
     const count = rows[r];
-    const x0 = -((count - 1) * dx) / 2;
-    for (let i = 0; i < count; i++) {
-      spots.push({ x: x0 + i * dx, y: y0 + r * dy, z, row: r });
+    let xs;
+    if (r === 0) {
+      const x0 = -((count - 1) * dx) / 2;
+      xs = Array.from({ length: count }, (_, i) => x0 + i * dx);
+    } else {
+      const gaps = [];
+      for (let i = 0; i + 1 < below.length; i++) gaps.push((below[i] + below[i + 1]) / 2);
+      const start = Math.floor((gaps.length - count) / 2);
+      xs = gaps.slice(start, start + count);
     }
+    for (const x of xs) spots.push({ x, y: y0 + r * dy, z, row: r });
+    below = xs;
   }
   return spots;
 }
