@@ -41,14 +41,19 @@ function parseModel(key) {
   });
 }
 
-// An exporter may ship the liquid VOLUME as its own object (a solid mesh
-// snug against the glass cavity, named so we can tell it apart) — then the
-// fill clips that exact shape instead of a profile approximation.
-const LIQUID_NAME = /liquid|beer|fill|drink/i;
+// An exporter may ship dedicated volumes as named objects alongside the
+// glass; then the fill uses the exact modeled shapes instead of a profile
+// approximation. The pint's contract (and any future glass's):
+//   Outside          → the glass itself
+//   Inside           → the liquid volume, sharp top — clipped by fill level
+//   Inside rounded   → the FULL pour with rounded shoulders — trophies
+// (generic aliases liquid/beer/fill/drink keep working for the live volume)
+const FULL_NAME = /inside[\s_.-]*round/i;
+const LIQUID_NAME = /\binside\b|liquid|beer|fill|drink/i;
 
 function normalize(root, key) {
   root.updateWorldMatrix(true, true);
-  const glassGeos = [], liquidGeos = [];
+  const glassGeos = [], liquidGeos = [], fullGeos = [];
   root.traverse((o) => {
     if (!o.isMesh || !o.geometry) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
@@ -58,8 +63,10 @@ function normalize(root, key) {
     for (const name of Object.keys(g.attributes)) {
       if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     }
-    (LIQUID_NAME.test(o.name) || LIQUID_NAME.test(o.parent && o.parent.name || '')
-      ? liquidGeos : glassGeos).push(g);
+    const label = `${o.name} ${(o.parent && o.parent.name) || ''}`;
+    if (FULL_NAME.test(label)) fullGeos.push(g);
+    else if (LIQUID_NAME.test(label)) liquidGeos.push(g);
+    else glassGeos.push(g);
   });
   if (!glassGeos.length) {
     console.warn(`model '${key}': no meshes inside — keeping procedural glass`);
@@ -71,11 +78,14 @@ function normalize(root, key) {
     return null;
   }
   if (!geo.attributes.normal) geo.computeVertexNormals();
-  let liquidGeo = null;
-  if (liquidGeos.length) {
-    liquidGeo = liquidGeos.length === 1 ? liquidGeos[0] : mergeGeometries(liquidGeos, false);
-    if (liquidGeo && !liquidGeo.attributes.normal) liquidGeo.computeVertexNormals();
-  }
+  const mergeAux = (geos) => {
+    if (!geos.length) return null;
+    const g = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+    if (g && !g.attributes.normal) g.computeVertexNormals();
+    return g;
+  };
+  const liquidGeo = mergeAux(liquidGeos);
+  const fullGeo = mergeAux(fullGeos);
 
   // A glass is taller than it is wide. If the export lies on its side (an
   // unapplied rotation), stand the longest axis up rather than render a
@@ -107,6 +117,11 @@ function normalize(root, key) {
     geo.userData.innerProfile = innerProfile(liquidGeo, { solid: true, height });
   } else {
     geo.userData.innerProfile = innerProfile(geo, { height });
+  }
+  if (fullGeo) {
+    fullGeo.translate(-c.x, -minY, -c.z);
+    fullGeo.userData.keepForever = true;
+    geo.userData.fullGeo = fullGeo;
   }
   // survives every disposeGroup sweep — the cache owns this geometry
   geo.userData.keepForever = true;
@@ -186,12 +201,13 @@ export function modelGeometry(key, height) {
     g.scale(k, k, k);
     g.computeBoundingBox();
     g.userData = { ...raw.userData, keepForever: true };
-    if (raw.userData.liquidGeo) {
-      const lg = raw.userData.liquidGeo.clone();
-      lg.scale(k, k, k);
-      lg.computeBoundingBox();
-      lg.userData = { keepForever: true };
-      g.userData.liquidGeo = lg;
+    for (const aux of ['liquidGeo', 'fullGeo']) {
+      if (!raw.userData[aux]) continue;
+      const ag = raw.userData[aux].clone();
+      ag.scale(k, k, k);
+      ag.computeBoundingBox();
+      ag.userData = { keepForever: true };
+      g.userData[aux] = ag;
     }
     sized.set(id, g);
   }

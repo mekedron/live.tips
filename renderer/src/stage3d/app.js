@@ -366,26 +366,38 @@ export function createStage(ctx) {
     let fillGeo, fillMat, foamGeo = null, foamMat = null;
     if (spec.fillMode === 'liquid') {
       // a retired glass is frozen FULL: solid beer to the fill line plus a
-      // settled foam cap — no clip shader needed, nothing animates back here
+      // settled foam cap — no clip shader needed, nothing animates back
+      // here. A modeled full-pour volume (the export's "Inside rounded")
+      // beats the profile lathe.
       const drink = drinkByKey(drinkKey);
-      const pts = [new THREE.Vector2(0.001, 0.03)];
-      for (let i = 0; i <= 16; i++) {
-        const y = 0.03 + (spec.fillTop - 0.03) * (i / 16);
-        pts.push(new THREE.Vector2(Math.max(0.01, spec.rIn(y) - 0.01), y));
+      const fullGeo = modelGeo && modelGeo.userData.fullGeo;
+      if (fullGeo) {
+        fillGeo = fullGeo;
+      } else {
+        const pts = [new THREE.Vector2(0.001, 0.03)];
+        for (let i = 0; i <= 16; i++) {
+          const y = 0.03 + (spec.fillTop - 0.03) * (i / 16);
+          pts.push(new THREE.Vector2(Math.max(0.01, spec.rIn(y) - 0.01), y));
+        }
+        pts.push(new THREE.Vector2(0.001, spec.fillTop));
+        fillGeo = new THREE.LatheGeometry(pts, 24);
       }
-      pts.push(new THREE.Vector2(0.001, spec.fillTop));
-      fillGeo = new THREE.LatheGeometry(pts, 24);
       fillMat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(drink.body.deep).lerp(new THREE.Color(drink.body.top), 0.55),
-        roughness: drink.body.rough + 0.1, metalness: 0, envMapIntensity: 0.35 * ge,
+        roughness: 0.55, metalness: 0, envMapIntensity: 0.35 * ge,
+        emissive: new THREE.Color(drink.body.top), emissiveIntensity: 0.12,
       });
+      // the cream head rides the pour's crown
+      const capY = fullGeo
+        ? fullGeo.boundingBox.max.y - spec.topY * 0.015
+        : spec.fillTop;
       const fh = Math.max(0.05, spec.topY * drink.foam.h * 0.8);
-      const fr = Math.max(0.02, spec.rIn(spec.fillTop) - 0.008);
+      const fr = Math.max(0.02, spec.rIn(Math.min(capY, spec.fillTop)) - 0.008);
       const fpts = [];
       const F = (r, y) => fpts.push(new THREE.Vector2(Math.max(0.001, r), y));
-      F(fr * 0.96, spec.fillTop); F(fr, spec.fillTop + fh * 0.3);
-      F(fr * 0.85, spec.fillTop + fh * 0.8); F(fr * 0.5, spec.fillTop + fh * 0.97);
-      F(0.001, spec.fillTop + fh);
+      F(fr * 0.96, capY); F(fr, capY + fh * 0.3);
+      F(fr * 0.85, capY + fh * 0.8); F(fr * 0.5, capY + fh * 0.97);
+      F(0.001, capY + fh);
       foamGeo = new THREE.LatheGeometry(fpts, 24);
       foamMat = new THREE.MeshStandardMaterial({
         color: drink.foam.color, roughness: 0.92, metalness: 0, envMapIntensity: 0.2 * ge,
