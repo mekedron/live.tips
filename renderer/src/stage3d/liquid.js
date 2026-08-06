@@ -15,13 +15,27 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { mulberry32 } from '../shared/ui.js';
 
-export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0 } = {}) {
+export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0, fullProfile = null, crownTop = 0 } = {}) {
   const group = new THREE.Group();
   const y0 = spec.fillBottom;
   const y1 = spec.fillTop;
   // the exporter sized the head — a measured foamH is honored verbatim
   const fh = foamH > 0.02 ? foamH : Math.max(0.06, spec.topY * drink.foam.h);
-  const headroom = fh * 1.35;
+  // The pour's silhouette: the FULL-pour profile when the export ships one
+  // (below the head it matches the liquid volume bin-for-bin; at the top it
+  // carries the modeled rounded shoulders, so a full head keeps the
+  // original mesh's shape instead of a squared-off cut), else the wall.
+  const H = spec.topY;
+  const rPour = fullProfile
+    ? (y) => {
+      const rs = fullProfile.rs;
+      const t = Math.min(0.999, Math.max(0, y / H)) * rs.length;
+      const i = Math.min(rs.length - 1, Math.floor(t));
+      const j = Math.min(rs.length - 1, i + 1);
+      return Math.max(0.005, (rs[i] + (rs[j] - rs[i]) * (t - i)) * H - 0.012);
+    }
+    : (y) => Math.max(0.005, spec.rIn(y) - 0.008);
+  const latheTop = fullProfile && crownTop > y1 - fh ? Math.min(crownTop, H) : y1;
   const uni = {
     uLiquidY: { value: y0 }, // beer→foam boundary (and the bubbles' ceiling)
     uFoamTop: { value: y0 }, // the cut — nothing above survives
@@ -33,16 +47,13 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0
     uFoamCol: { value: new THREE.Color(drink.foam.color) },
   };
 
-  // ---- the pour: dense lathe of the inner profile (the modeled wall via
-  // applyModelProfile), closed at the bottom, walled straight above the rim
+  // ---- the pour: dense lathe of the profile, closed at both ends
   const pts = [new THREE.Vector2(0.001, Math.max(0.015, y0 - 0.002))];
-  for (let i = 0; i <= 48; i++) {
-    const y = y0 + (y1 - y0) * (i / 48);
-    pts.push(new THREE.Vector2(Math.max(0.005, spec.rIn(y) - 0.008), y));
+  for (let i = 0; i <= 96; i++) {
+    const y = y0 + (latheTop - y0) * (i / 96);
+    pts.push(new THREE.Vector2(rPour(y), y));
   }
-  const rimW = Math.max(0.005, spec.rIn(y1) - 0.008);
-  pts.push(new THREE.Vector2(rimW, y1 + headroom));
-  pts.push(new THREE.Vector2(0.001, y1 + headroom));
+  pts.push(new THREE.Vector2(0.001, latheTop));
   const bodyMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, // replaced by the height gradient / head band in the shader
     transparent: true, opacity: drink.body.opacity,
@@ -201,24 +212,26 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0
   let levelPct = 0;
 
   function place() {
-    // Under a DEEP head (a stout) the beer's visible top sits at the cream
-    // band's bottom — same wall, just painted foam further down.
-    const bandDrop = fh * ((drink.foam.depth || 1) - 1);
-    const liquidTop = Math.max(y0 + 0.005, levelY - bandDrop);
-    uni.uLiquidY.value = liquidTop;
     // a young pour wears a thin head — full height only past ~a third; a
     // pour's surge swells it a little beyond
     const grown = Math.min(1, 0.3 + levelPct / 30) * (1 + 0.22 * surge);
     const foamOn = levelPct > 2;
+    const above = fh * grown;
+    // the head never leaves the modeled silhouette: once it meets the top
+    // it keeps its height by pressing the beer line down instead
     const foamTop = foamOn
-      ? Math.min(y1 + headroom - 0.004, levelY + fh * grown)
-      : liquidTop;
-    uni.uFoamTop.value = foamTop;
-    const capR = Math.max(0.01,
-      (foamTop > y1 ? rimW : spec.rIn(foamTop) - 0.008) + 0.001);
+      ? Math.min(latheTop - 0.002, levelY + above)
+      : levelY;
+    // Under a DEEP head (a stout) the beer's visible top sits at the cream
+    // band's bottom — same wall, just painted foam further down.
+    const bandDrop = fh * ((drink.foam.depth || 1) - 1);
+    const liquidTop = Math.max(y0 + 0.005,
+      (foamOn ? foamTop - above : levelY) - bandDrop);
+    uni.uLiquidY.value = liquidTop;
+    uni.uFoamTop.value = foamOn ? foamTop : liquidTop;
     cap.visible = foamOn;
     cap.position.y = foamTop - 0.001;
-    cap.scale.setScalar(capR);
+    cap.scale.setScalar(Math.max(0.01, rPour(foamTop) + 0.001));
     surface.visible = !foamOn;
     surface.position.y = liquidTop + 0.004;
     surface.scale.setScalar(Math.max(0.01, spec.rIn(liquidTop) - 0.008));

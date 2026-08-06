@@ -290,9 +290,12 @@ export function createStage(ctx) {
         applyModelProfile(spec, modelGeo.userData.innerProfile,
           lg && lg.boundingBox ? lg.boundingBox.min.y : null);
       }
+      const fullGeo = modelGeo && modelGeo.userData.fullGeo;
       liquid = createLiquid(spec, drinkByKey(drinkKey), ge, {
         reduced: REDUCED,
         foamH: (modelGeo && modelGeo.userData.foamH) || 0,
+        fullProfile: (fullGeo && fullGeo.userData.profile) || null,
+        crownTop: fullGeo && fullGeo.boundingBox ? fullGeo.boundingBox.max.y : 0,
       });
       liquid.setLevel(liquidPct);
       scene.add(liquid.group);

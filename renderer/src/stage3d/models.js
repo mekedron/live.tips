@@ -161,7 +161,9 @@ function innerProfile(geo, { solid = false, height }) {
   geo.computeBoundingBox();
   const h = height || (geo.boundingBox.max.y - geo.boundingBox.min.y) || 1;
   const yBase = solid ? geo.boundingBox.min.y : 0;
-  const BINS = 28;
+  // fine bins: the rim's rounding spans only a few millimetres — coarse
+  // bins smear it downward and the pour reads as an inset cylinder up top
+  const BINS = 64;
   const maxR = new Float64Array(BINS);
   const minWall = new Float64Array(BINS).fill(Infinity);
   const rOf = new Float64Array(pos.count);
