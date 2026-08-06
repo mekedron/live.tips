@@ -36,7 +36,7 @@ function paintFoam(color, pore) {
   };
 }
 
-export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo = null, foamGeo = null } = {}) {
+export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo = null, foamGeo = null, foamH = 0 } = {}) {
   const group = new THREE.Group();
   const y0 = spec.fillBottom;
   const y1 = spec.fillTop;
@@ -108,8 +108,10 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
   // With a modeled full-pour volume (the export's rounded "crown"), the head
   // IS that mesh: everything below the head band is discarded in the shader
   // and the crown rides the fill level, squeezed to the wall radius there.
-  // Without one, a procedural rounded lathe stands in.
-  const fh = Math.max(0.06, spec.topY * drink.foam.h);
+  // The exporter sized the crown — a measured foamH is honored verbatim;
+  // the drink's `depth` then stretches the visible band downward (Guinness).
+  // Without a model, a procedural rounded lathe stands in.
+  const fh = foamH > 0.02 ? foamH : Math.max(0.06, spec.topY * drink.foam.h);
   let foam, foamCut = null, crownTop = 0, crownR = 1;
   if (foamGeo) {
     foamGeo.computeBoundingBox();
@@ -235,19 +237,31 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
 
   function place() {
     const r = Math.max(0.01, spec.rIn(levelY) - 0.008);
-    surface.position.y = levelY + 0.004;
-    surface.scale.setScalar(r);
+    // Under a DEEP head (a stout) the liquid's visible top sits at the cream
+    // band's bottom — the body must not exist inside the band, or it pokes
+    // through wherever the squeezed crown drifts a millimetre off the wall.
+    const bandDrop = foamCut ? fh * ((drink.foam.depth || 1) - 1) : 0;
+    const liquidTop = Math.max(y0 + 0.005, levelY - bandDrop);
+    uni.uLiquidY.value = liquidTop;
+    surface.position.y = liquidTop + 0.004;
+    surface.scale.setScalar(Math.max(0.01, spec.rIn(liquidTop) - 0.008));
     // a young pour wears a thin head — full height only past ~a third; a
-    // pour's surge swells it beyond
-    const grown = Math.min(1.25, (0.3 + levelPct / 30) * (1 + 0.45 * surge));
+    // pour's surge swells it a little beyond
+    const grown = Math.min(1, 0.3 + levelPct / 30) * (1 + 0.22 * surge);
     if (foamCut) {
-      // the modeled crown: sink it so `exposed` of head shows above the
-      // liquid, cut everything below, squeeze to the wall radius here
-      const exposed = fh * grown;
-      foam.position.y = levelY + exposed - crownTop;
+      // the modeled crown slides down to the fill line, its base sunk into
+      // the liquid so the seam hides under the surface, uniformly squeezed
+      // to the wall radius there; the cut runs `depth` head-heights below
+      // (a Guinness band). A uniform squeeze can drift a touch off a curved
+      // wall mid-glass — the honest trade against per-height fitting, which
+      // striped on profile error.
+      const above = fh * grown;
+      foam.position.y = levelY + above - crownTop;
       const s = (r + 0.006) / crownR;
       foam.scale.set(s, 1, s);
-      foamCut.value = crownTop - exposed - 0.012;
+      // just enough overlap to close the seam — any more and the skirt
+      // reads as foam dipping into the beer
+      foamCut.value = crownTop - above - fh * ((drink.foam.depth || 1) - 1) - 0.008;
     } else {
       foam.position.y = levelY;
       foam.scale.set(r + 0.002, grown, r + 0.002);
@@ -261,7 +275,6 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
     setLevel(pct) {
       levelPct = pct;
       levelY = spec.levelFromPct(pct);
-      uni.uLiquidY.value = levelY;
       place();
     },
     /** A pour is running: livelier bubbles, swollen foam. */

@@ -290,6 +290,7 @@ export function createStage(ctx) {
         reduced: REDUCED,
         liquidGeo: modelGeo && modelGeo.userData.liquidGeo,
         foamGeo: modelGeo && modelGeo.userData.fullGeo,
+        foamH: (modelGeo && modelGeo.userData.foamH) || 0,
       });
       liquid.setLevel(liquidPct);
       scene.add(liquid.group);

@@ -120,8 +120,28 @@ function normalize(root, key) {
   }
   if (fullGeo) {
     fullGeo.translate(-c.x, -minY, -c.z);
+    fullGeo.computeBoundingBox();
     fullGeo.userData.keepForever = true;
     geo.userData.fullGeo = fullGeo;
+    // The exporter SIZED the head: the rounded volume pulls away from the
+    // straight one where the foam begins — that divergence-to-crown span is
+    // the modeled head height, and the liquid renderer honors it verbatim.
+    // The full volume's own radial profile rides along so the renderer can
+    // re-seat the crown onto the wall at any fill height.
+    const pf = innerProfile(fullGeo, { solid: true, height });
+    fullGeo.userData.profile = pf;
+    if (liquidGeo) {
+      const pi = innerProfile(liquidGeo, { solid: true, height });
+      let div = -1;
+      for (let b = pi.rs.length - 1; b >= 0; b--) {
+        if (pf.rs[b] < pi.rs[b] * 0.985) div = b;
+        else if (div >= 0) break;
+      }
+      if (div >= 0) {
+        const divY = liquidGeo.boundingBox.min.y + (div / pi.bins) * height;
+        geo.userData.foamH = Math.max(0, fullGeo.boundingBox.max.y - divY);
+      }
+    }
   }
   // survives every disposeGroup sweep — the cache owns this geometry
   geo.userData.keepForever = true;
@@ -201,12 +221,14 @@ export function modelGeometry(key, height) {
     g.scale(k, k, k);
     g.computeBoundingBox();
     g.userData = { ...raw.userData, keepForever: true };
+    if (raw.userData.foamH) g.userData.foamH = raw.userData.foamH * k;
     for (const aux of ['liquidGeo', 'fullGeo']) {
       if (!raw.userData[aux]) continue;
       const ag = raw.userData[aux].clone();
       ag.scale(k, k, k);
       ag.computeBoundingBox();
-      ag.userData = { keepForever: true };
+      // profiles are height-normalized — they survive the scale as-is
+      ag.userData = { keepForever: true, profile: raw.userData[aux].userData.profile };
       g.userData[aux] = ag;
     }
     sized.set(id, g);
