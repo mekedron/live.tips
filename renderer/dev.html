@@ -50,6 +50,7 @@
     <option>caviar</option><option>tin</option><option>mug</option><option>jar05</option>
     <option>jar1</option><option>jar2</option><option selected>stage</option><option>jar3</option>
     <option>jar5</option><option>bucket</option><option>bowl</option><option>pint</option>
+    <option>pint-proc</option>
   </select>
   <select id="drink">
     <option selected>lager</option><option>stout</option>
@@ -62,6 +63,7 @@
   <label><input type="checkbox" id="sound"> sound</label>
   <label><input type="checkbox" id="tipSound"> tip sound</label>
   <button id="boot">boot</button>
+  <button id="reload">reload</button>
   <button id="tip1">tip 1%</button>
   <button id="tip10">tip 10%</button>
   <button id="tipRoll">tip +rollover</button>
@@ -118,6 +120,8 @@
     send({ type: 'init', renderer: document.getElementById('renderer').value,
            config: cfg(), state: { jarPct, bankedJars } });
   };
+  // re-init needs a fresh page (the library ignores a second init by design)
+  document.getElementById('reload').onclick = () => location.reload();
   document.getElementById('tip1').onclick = () => tip(0.01);
   document.getElementById('tip10').onclick = () => tip(0.10);
   document.getElementById('tipRoll').onclick = () => tip(1 - jarPct + 0.07); // exactly one rollover, +7% remainder

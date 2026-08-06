@@ -42,6 +42,9 @@ class FakeCoordinator implements SessionCoordinator {
   void onGoalEdited(LiveSession session) {}
 
   @override
+  void onCapacityEdited(LiveSession session) {}
+
+  @override
   void onRequestsEdited(LiveSession session) {}
 
   @override
@@ -70,6 +73,7 @@ const _info = ActiveSessionInfo(
   startedAtMs: 1751500000000,
   currency: 'usd',
   goalMinor: 12000,
+  capacityMinor: 12000,
   goalUpdatedAtMs: 1751500000000,
   leaderDeviceId: 'dev_far_away',
   leaderLeaseUntilMs: 9999999999999,
@@ -173,6 +177,7 @@ void main() {
       startedAtMs: 1751500000000,
       currency: 'usd',
       goalMinor: 12000,
+      capacityMinor: 12000,
       goalUpdatedAtMs: 1751500000000,
       leaderDeviceId: 'dev_far_away',
       leaderLeaseUntilMs: 0,

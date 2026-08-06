@@ -6,7 +6,9 @@ import '../../core/theme.dart';
 import '../../domain/stage_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
+import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
+import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../live/stage/stage_resolver.dart';
 import 'stage_preview_screen.dart';
@@ -63,24 +65,44 @@ class StageSettingsSection extends ConsumerWidget {
     final is3d = stage.style == StageStyle.jar3d;
     final isJar = stage.style != StageStyle.classic;
 
+    final currency = ref.watch(appStateProvider).currency;
+    final goalMinor = ref.watch(appStateProvider).band.lastGoalMinor;
+
     void update(StageSettings next) {
       ref
           .read(appStateProvider.notifier)
           .updateSettings(settings.copyWith(stage: next));
+      // A live set banks against the session's capacity — a stage-look edit
+      // must move it NOW, not at the next go-live. Equal values are free
+      // (editCapacity drops them), so scene/theme/sound edits cost nothing.
+      final live = ref.read(liveSessionProvider);
+      if (live != null) {
+        ref.read(liveSessionProvider.notifier).editCapacity(
+              next.resolvedCapacityMinor(
+                goalMinor: live.session.goalMinor,
+                minorPerMajor: minorUnitsPerMajor(live.session.currency),
+              ),
+            );
+      }
     }
 
-    final currency = ref.watch(appStateProvider).currency;
     String fits(JarVessel v) =>
         formatAmount(v.capacityMajor * minorUnitsPerMajor(currency), currency);
 
+    // What fills the CURRENT vessel — the venue override when set, else the
+    // vessel's rating (the goal itself under Auto).
+    final resolvedCapacity = stage.resolvedCapacityMinor(
+      goalMinor: goalMinor,
+      minorPerMajor: minorUnitsPerMajor(currency),
+    );
+
     // What an `auto` pick means right now: resolved against the goal the
     // performer last set (the live goal editor keeps lastGoalMinor in sync).
-    final goalMajor = ref.watch(appStateProvider).band.lastGoalMinor /
-        minorUnitsPerMajor(currency);
+    final goalMajor = goalMinor / minorUnitsPerMajor(currency);
     String vesselValue(JarVessel v) => v == JarVessel.auto
         ? '${v.l10nLabel(context)} · '
             '${v.resolveForGoalMajor(goalMajor).l10nLabel(context)}'
-        : '${v.l10nLabel(context)} · ~${fits(v)}';
+        : '${v.l10nLabel(context)} · ~${formatAmount(resolvedCapacity, currency)}';
 
     final rows = <Widget>[
       LtRow(
@@ -120,11 +142,59 @@ class StageSettingsSection extends ConsumerWidget {
                       'vessel':
                           v.resolveForGoalMajor(goalMajor).l10nLabel(context),
                     })
-                  : context.s.t('settings.stage.vessel_detail', {
-                      'amount': fits(v),
-                    }),
+                  : context.s.t(
+                      v.kind == VesselKind.beer
+                          ? 'settings.stage.vessel_detail_drink'
+                          : 'settings.stage.vessel_detail',
+                      {'amount': fits(v)},
+                    ),
             );
-            if (picked != null) update(stage.copyWith(vessel: picked));
+            // A new vessel means a new price tag — the old venue override
+            // was for the old vessel and would silently misprice this one.
+            if (picked != null && picked != stage.vessel) {
+              update(stage.copyWith(
+                  vessel: picked, clearCapacityOverride: true));
+            }
+          },
+        ),
+      if (is3d && stage.vessel.kind == VesselKind.beer)
+        LtRow(
+          icon: Icons.sports_bar_rounded,
+          title: context.s.t('settings.stage.drink_title'),
+          trailing: _ValueText(stage.drink.l10nLabel(context)),
+          chevron: true,
+          onTap: () async {
+            final picked = await showLtPicker<StageDrink>(
+              context: context,
+              title: context.s.t('settings.stage.drink_picker_title'),
+              values: StageDrink.values,
+              selected: stage.drink,
+              labelOf: (d) => d.l10nLabel(context),
+            );
+            if (picked != null) update(stage.copyWith(drink: picked));
+          },
+        ),
+      if (is3d && stage.vessel != JarVessel.auto)
+        LtRow(
+          icon: Icons.price_change_rounded,
+          title: context.s.t(stage.vessel.kind == VesselKind.beer
+              ? 'settings.stage.capacity_title_drink'
+              : 'settings.stage.capacity_title'),
+          subtitle: context.s.t('settings.stage.capacity_subtitle'),
+          trailing: _ValueText(formatAmount(resolvedCapacity, currency)),
+          chevron: true,
+          onTap: () async {
+            final minor = await showGoalEditorSheet(
+              context,
+              initialMinor: resolvedCapacity,
+              currency: currency,
+              title: context.s.t('settings.stage.capacity_sheet_title'),
+              saveLabel: context.s.t('settings.stage.capacity_save'),
+              bumps: const [1, 5, 10],
+            );
+            if (minor != null && minor > 0) {
+              update(stage.copyWith(capacityOverrideMinor: minor));
+            }
           },
         ),
       if (is3d)

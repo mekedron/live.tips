@@ -37,6 +37,9 @@ class _FakeCoordinator implements SessionCoordinator {
   void onGoalEdited(LiveSession session) {}
 
   @override
+  void onCapacityEdited(LiveSession session) {}
+
+  @override
   void onRequestsEdited(LiveSession session) {}
 
   @override
@@ -138,6 +141,7 @@ void main() {
       startedAtMs: DateTime.now().millisecondsSinceEpoch,
       currency: 'usd',
       goalMinor: 10000,
+      capacityMinor: 10000,
       goalUpdatedAtMs: 0,
       leaderDeviceId: 'dev_a',
       leaderLeaseUntilMs:

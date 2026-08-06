@@ -323,6 +323,9 @@ class _FakeCoordinator implements SessionCoordinator {
   void onGoalEdited(LiveSession session) {}
 
   @override
+  void onCapacityEdited(LiveSession session) {}
+
+  @override
   void onRequestsEdited(LiveSession session) {}
 
   @override

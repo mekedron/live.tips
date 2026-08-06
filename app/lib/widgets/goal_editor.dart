@@ -5,13 +5,17 @@ import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import 'lt_ui.dart';
 
-/// Bottom-sheet editor for tonight's goal. Returns the new goal in minor
-/// units, or null when dismissed.
+/// Bottom-sheet editor for a money amount — tonight's goal by default, but
+/// the vessel-capacity row reuses it with its own [title], [saveLabel] and
+/// [bumps] (a +50 chip is absurd against an 8€ pint). Returns the new
+/// amount in minor units, or null when dismissed.
 Future<int?> showGoalEditorSheet(
   BuildContext context, {
   required int initialMinor,
   required String currency,
   String? title,
+  String? saveLabel,
+  List<int> bumps = const [50, 100, 200],
 }) {
   final controller = TextEditingController(
     text: formatMajorPlain(initialMinor, currency),
@@ -55,7 +59,7 @@ Future<int?> showGoalEditorSheet(
             const SizedBox(height: 12),
             Row(
               children: [
-                for (final bump in [50, 100, 200]) ...[
+                for (final bump in bumps) ...[
                   _BumpChip(
                     label: '+$bump',
                     onTap: () => controller.text = formatMajorPlain(
@@ -76,7 +80,7 @@ Future<int?> showGoalEditorSheet(
             ),
             const SizedBox(height: 20),
             LtPrimaryButton(
-              label: context.s.t('widgets.goal_editor.save_goal'),
+              label: saveLabel ?? context.s.t('widgets.goal_editor.save_goal'),
               onPressed: () => Navigator.of(
                 context,
               ).pop(parseMajorToMinor(controller.text, currency)),

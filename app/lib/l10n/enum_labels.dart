@@ -34,6 +34,10 @@ extension JarVesselL10n on JarVessel {
   String l10nLabel(BuildContext c) => c.s.t('enum.vessel.$wire');
 }
 
+extension StageDrinkL10n on StageDrink {
+  String l10nLabel(BuildContext c) => c.s.t('enum.drink.$wire');
+}
+
 extension JarSceneL10n on JarScene {
   String l10nLabel(BuildContext c) => c.s.t('enum.scene.$wire');
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
+import 'package:live_tips/domain/stage_settings.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
@@ -198,6 +199,57 @@ void main() {
     expect(state.session.jarPct, closeTo(0.5, 1e-9),
         reason: 'fill is capacity-relative; the goal edit only moves the HUD');
     expect(state.session.goalReached, isTrue);
+  });
+
+  test('start seeds the session capacity from the stage settings', () async {
+    await setUpContainer([[]]);
+    final app = container.read(appStateProvider);
+    await container.read(appStateProvider.notifier).updateSettings(
+        app.settings.copyWith(
+            stage: app.settings.stage.copyWith(
+                vessel: JarVessel.pint, capacityOverrideMinor: 750)));
+    final controller = container.read(liveSessionProvider.notifier);
+    await controller.start(goalMinor: 10000);
+    await settle();
+
+    final state = container.read(liveSessionProvider)!;
+    expect(state.session.capacityMinor, 750,
+        reason: 'this venue pours 7.50 pints — the override wins');
+    expect(state.session.goalMinor, 10000);
+  });
+
+  test('under the Auto vessel a goal edit moves the capacity too', () async {
+    await setUpContainer([[]]);
+    final app = container.read(appStateProvider);
+    await container.read(appStateProvider.notifier).updateSettings(app.settings
+        .copyWith(stage: app.settings.stage.copyWith(vessel: JarVessel.auto)));
+    final controller = container.read(liveSessionProvider.notifier);
+    await controller.start(goalMinor: 10000);
+    await settle();
+    expect(container.read(liveSessionProvider)!.session.capacityMinor, 10000);
+
+    controller.editGoal(4000);
+    final state = container.read(liveSessionProvider)!;
+    expect(state.session.capacityMinor, 4000,
+        reason: 'Auto keeps one vessel = the whole goal');
+  });
+
+  test('editCapacity downward banks owed rollovers on the spot', () async {
+    await setUpContainer([
+      [d('cs_1', 9000)],
+    ]);
+    final controller = container.read(liveSessionProvider.notifier);
+    await controller.start(goalMinor: 10000);
+    await settle();
+    expect(container.read(liveSessionProvider)!.session.bankedJars, 0);
+
+    controller.editCapacity(2000);
+    final state = container.read(liveSessionProvider)!;
+    // 9000 against €20 glasses: four bank instantly, 1000 stays poured.
+    expect(state.session.bankedJars, 4);
+    expect(state.session.bankedMinor, 8000);
+    expect(state.session.currentJarMinor, 1000);
+    expect(state.session.jarPct, closeTo(0.5, 1e-9));
   });
 
   test('confettiTick is the batch serial — stale batches carry but do not grow',

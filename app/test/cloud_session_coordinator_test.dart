@@ -381,6 +381,43 @@ void main() {
     expect(b.read(liveSessionProvider)!.session.goalMinor, 15000);
   });
 
+  test('a capacity edit crosses devices the same way (LWW through the doc)',
+      () async {
+    final a = await device('dev_a');
+    final b = await device('dev_b');
+
+    await a.read(liveSessionProvider.notifier).start(goalMinor: 10000);
+    await settle();
+    expect((await liveDoc().get()).data()!['capacityMinor'], 10000,
+        reason: 'the claim writes the banking denominator');
+    await b.read(liveSessionProvider.notifier).join(await readInfo());
+    await settle();
+    expect(b.read(liveSessionProvider)!.session.capacityMinor, 10000);
+
+    // The venue prices changed on the follower's screen: every device must
+    // bank identically or their pyramids drift apart.
+    b.read(liveSessionProvider.notifier).editCapacity(800);
+    await settle();
+    expect(a.read(liveSessionProvider)!.session.capacityMinor, 800);
+    expect((await liveDoc().get()).data()!['capacityMinor'], 800);
+
+    a.read(liveSessionProvider.notifier).editCapacity(1200);
+    await settle();
+    expect(b.read(liveSessionProvider)!.session.capacityMinor, 1200);
+  });
+
+  test('an old-build coordination doc without capacityMinor reads as '
+      'goal-as-capacity', () {
+    final info = ActiveSessionInfo.fromData({
+      'bandId': 'acc_x',
+      'sessionId': 'ses_x',
+      'active': true,
+      'goalMinor': 12000,
+    })!;
+    expect(info.capacityMinor, 12000,
+        reason: 'that build banks at its goal — follow it exactly');
+  });
+
   group('song requests across devices (#64)', () {
     Tip requestTip(String id, int amountMinor, {bool verified = true}) => Tip(
           id: id,

@@ -252,6 +252,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
         'currency': session.currency,
         'goalMinor': session.goalMinor,
         'goalUpdatedAtMs': now,
+        'capacityMinor': session.capacityMinor,
+        'capacityUpdatedAtMs': now,
         'requests': _requestsField(session, now),
         'leaderDeviceId': _deviceId,
         'leaderLeaseUntilMs': now + leaseMs,
@@ -422,9 +424,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
     // Goal edits are last-write-wins through the doc; the controller
     // ignores echoes of its own value. Rollovers recompute locally — they
-    // are deterministic from tips + goal.
+    // are deterministic from tips + capacity.
     final goal = (data['goalMinor'] as num?)?.toInt() ?? 0;
     if (goal > 0) _events.onRemoteGoal(goal);
+
+    // Capacity rides the doc the same way. A doc without the field is an
+    // old-build leader whose banking math is goal-based — following the goal
+    // keeps this device banking identically to it.
+    final capacity = (data['capacityMinor'] as num?)?.toInt() ?? goal;
+    if (capacity > 0) _events.onRemoteCapacity(capacity);
 
     // Request state rides the doc the same way — LWW, echo-dropped by the
     // controller. A doc without the field (an old build's session) stays
@@ -504,10 +512,26 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void onGoalEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(
         _bandId, session, _isLeader ? _source.cursor : null));
+    // Capacity always rides along: under the Auto vessel a goal edit moves
+    // it, and writing both keeps the doc self-consistent either way.
     unawaited(_liveDoc
         .set({
           'goalMinor': session.goalMinor,
           'goalUpdatedAtMs': _nowMs,
+          'capacityMinor': session.capacityMinor,
+          'capacityUpdatedAtMs': _nowMs,
+        }, SetOptions(merge: true))
+        .catchError(_ignore));
+  }
+
+  @override
+  void onCapacityEdited(LiveSession session) {
+    unawaited(_repo.saveActiveSession(
+        _bandId, session, _isLeader ? _source.cursor : null));
+    unawaited(_liveDoc
+        .set({
+          'capacityMinor': session.capacityMinor,
+          'capacityUpdatedAtMs': _nowMs,
         }, SetOptions(merge: true))
         .catchError(_ignore));
   }

@@ -40,10 +40,8 @@ class StageHud extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = snapshot;
-    final jarPctRounded = (s.jarPct * 100).round();
-    // Once the whole take clears the goal, the current-jar fraction reads as a
-    // contradiction ("$576 … 61%"). Past the goal we show the total against it
-    // instead — 461%, not the leftover slice of the refilling jar.
+    // The HUD speaks GOAL progress — the vessel's own fill lives in the
+    // scene (capacity is the renderer's denominator, not the night's).
     final goalPctRounded =
         s.goalMinor <= 0 ? 0 : (s.totalMinor / s.goalMinor * 100).round();
     return LayoutBuilder(
@@ -96,7 +94,7 @@ class StageHud extends StatelessWidget {
                               color: Colors.white.withValues(alpha: 0.14),
                             ),
                             FractionallySizedBox(
-                              widthFactor: s.jarPct.clamp(0.0, 1.0).toDouble(),
+                              widthFactor: s.progress,
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: kStageAccent,
@@ -117,11 +115,11 @@ class StageHud extends StatelessWidget {
                           })
                         : context.s.t('stage.jar_progress', {
                                 'current': formatAmount(
-                                  s.currentJarMinor,
+                                  s.totalMinor,
                                   s.currency,
                                 ),
                                 'goal': formatAmount(s.goalMinor, s.currency),
-                                'pct': jarPctRounded,
+                                'pct': goalPctRounded,
                               }) +
                               (wide
                                   ? context.s.t('stage.of_tonights_goal')
@@ -438,9 +436,11 @@ class _TipBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = tip.tip;
-    // A tenth of tonight's goal in one tip — but never crown a fan-declared
-    // (unverified) relay tip: the crown must stay worth trusting.
-    final big = tip.deltaPct >= 0.1 && d.verified;
+    // A tenth of tonight's GOAL in one tip — the goal fraction, deliberately:
+    // deltaPct is capacity-relative now, and 80 cents into an 8€ pint is not
+    // a big tip. Never crown a fan-declared (unverified) relay tip either:
+    // the crown must stay worth trusting.
+    final big = tip.goalDeltaPct >= 0.1 && d.verified;
     final anonymous = d.name == null || d.name!.trim().isEmpty;
     return Container(
       constraints: const BoxConstraints(maxWidth: 460),

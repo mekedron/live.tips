@@ -25,6 +25,7 @@ ActiveSessionInfo _session({required int leaseUntilMs, bool active = true}) =>
       startedAtMs: 0,
       currency: 'eur',
       goalMinor: 0,
+      capacityMinor: 0,
       goalUpdatedAtMs: 0,
       leaderDeviceId: 'other_device',
       leaderLeaseUntilMs: leaseUntilMs,

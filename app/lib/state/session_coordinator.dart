@@ -73,6 +73,7 @@ class SessionEvents {
     required this.onPollError,
     required this.onRelayHealth,
     required this.onRemoteGoal,
+    required this.onRemoteCapacity,
     required this.onRemoteRequests,
     required this.onTipsUpdated,
     required this.onRemoteEnded,
@@ -94,6 +95,12 @@ class SessionEvents {
 
   /// The goal changed on ANOTHER device (cloud sessions only).
   final void Function(int goalMinor) onRemoteGoal;
+
+  /// The vessel capacity (the banking denominator) changed on ANOTHER device
+  /// (cloud sessions only). Same LWW + equal-value-drop discipline as
+  /// [onRemoteGoal] — every device must bank identically or their
+  /// bankedJars counts drift.
+  final void Function(int capacityMinor) onRemoteCapacity;
 
   /// Song-request state (the open flag + played/skipped statuses) from the
   /// coordination doc (cloud sessions only). Echoes of this device's own
@@ -131,6 +138,7 @@ class ActiveSessionInfo {
     required this.startedAtMs,
     required this.currency,
     required this.goalMinor,
+    required this.capacityMinor,
     required this.goalUpdatedAtMs,
     required this.leaderDeviceId,
     required this.leaderLeaseUntilMs,
@@ -143,6 +151,11 @@ class ActiveSessionInfo {
   final int startedAtMs;
   final String currency;
   final int goalMinor;
+
+  /// The session's banking denominator. A doc written by an old build has no
+  /// capacity field — [fromData] falls back to the goal, which reproduces
+  /// that build's own banking math exactly.
+  final int capacityMinor;
   final int goalUpdatedAtMs;
 
   /// Which device runs the Stripe poll + relay feed right now, and until
@@ -158,13 +171,15 @@ class ActiveSessionInfo {
     final bandId = data['bandId'];
     final sessionId = data['sessionId'];
     if (bandId is! String || sessionId is! String) return null;
+    final goalMinor = (data['goalMinor'] as num?)?.toInt() ?? 0;
     return ActiveSessionInfo(
       active: data['active'] == true,
       bandId: bandId,
       sessionId: sessionId,
       startedAtMs: (data['startedAtMs'] as num?)?.toInt() ?? 0,
       currency: data['currency'] as String? ?? 'usd',
-      goalMinor: (data['goalMinor'] as num?)?.toInt() ?? 0,
+      goalMinor: goalMinor,
+      capacityMinor: (data['capacityMinor'] as num?)?.toInt() ?? goalMinor,
       goalUpdatedAtMs: (data['goalUpdatedAtMs'] as num?)?.toInt() ?? 0,
       leaderDeviceId: data['leaderDeviceId'] as String? ?? '',
       leaderLeaseUntilMs: (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0,
@@ -215,6 +230,11 @@ abstract interface class SessionCoordinator {
   /// The goal changed on THIS device — persist it (and, on cloud, tell the
   /// other devices).
   void onGoalEdited(LiveSession session);
+
+  /// The vessel capacity changed on THIS device (a stage-look edit mid-set)
+  /// — persist it (and, on cloud, tell the other devices). The
+  /// [onGoalEdited] mold.
+  void onCapacityEdited(LiveSession session);
 
   /// The request state (open flag / song statuses) changed on THIS device —
   /// persist it (and, on cloud, tell the other devices). The [onGoalEdited]
@@ -370,6 +390,11 @@ class LocalSessionCoordinator implements SessionCoordinator {
 
   @override
   void onGoalEdited(LiveSession session) {
+    unawaited(_repo.saveActiveSession(_accountId, session, _source.cursor));
+  }
+
+  @override
+  void onCapacityEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(_accountId, session, _source.cursor));
   }
 

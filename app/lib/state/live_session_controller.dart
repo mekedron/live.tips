@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/money.dart';
 import '../data/tip_channel.dart';
 import '../data/stripe/stripe_client.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
 import '../domain/rollover_math.dart';
+import '../domain/stage_settings.dart';
 import 'jar_requests_publisher.dart';
 import 'providers.dart';
 import 'session_coordinator.dart';
@@ -130,6 +132,10 @@ class LiveSessionController extends Notifier<LiveState?> {
       startedAt: now,
       currency: app.currency,
       goalMinor: goalMinor,
+      capacityMinor: app.settings.stage.resolvedCapacityMinor(
+        goalMinor: goalMinor,
+        minorPerMajor: minorUnitsPerMajor(app.currency),
+      ),
       requestsOpen: requestsOpen ?? app.band.songRequests.enabled,
     );
     unawaited(ref
@@ -163,6 +169,7 @@ class LiveSessionController extends Notifier<LiveState?> {
       startedAt: DateTime.fromMillisecondsSinceEpoch(info.startedAtMs),
       currency: info.currency,
       goalMinor: info.goalMinor,
+      capacityMinor: info.capacityMinor,
     );
     return _begin(session, mode: SessionStartMode.join);
   }
@@ -202,6 +209,7 @@ class LiveSessionController extends Notifier<LiveState?> {
         onPollError: _reportError,
         onRelayHealth: (health) => state = state?.copyWith(relay: health),
         onRemoteGoal: _applyRemoteGoal,
+        onRemoteCapacity: _applyRemoteCapacity,
         onRemoteRequests: _applyRemoteRequests,
         onTipsUpdated: _applyUpdatedTips,
         onRemoteEnded: _onRemoteEnded,
@@ -421,14 +429,32 @@ class LiveSessionController extends Notifier<LiveState?> {
     final current = state;
     if (current == null || goalMinor <= 0) return;
     current.session.goalMinor = goalMinor;
-    // Lowering the goal can instantly owe rollovers (total ≥ 2× new goal).
+    // Under the Auto vessel the capacity IS the goal — the edit moves both
+    // (and lowering it can instantly owe rollovers).
+    final app = ref.read(appStateProvider);
+    if (app.settings.stage.vessel == JarVessel.auto) {
+      current.session.capacityMinor = goalMinor;
+    }
     current.session.applyRollovers();
     state = current.copyWith(session: current.session);
     _coordinator?.onGoalEdited(current.session);
-    final app = ref.read(appStateProvider);
     unawaited(ref
         .read(appStateProvider.notifier)
         .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));
+  }
+
+  /// The vessel capacity changed mid-set (a stage-look edit while live). The
+  /// [editGoal] mold: equal values are free — the stage-look sheet calls
+  /// this on EVERY edit, and only a real capacity move should bank/sync.
+  void editCapacity(int capacityMinor) {
+    final current = state;
+    if (current == null || capacityMinor <= 0) return;
+    if (current.session.capacityMinor == capacityMinor) return;
+    current.session.capacityMinor = capacityMinor;
+    // Lowering the capacity can instantly owe rollovers.
+    current.session.applyRollovers();
+    state = current.copyWith(session: current.session);
+    _coordinator?.onCapacityEdited(current.session);
   }
 
   /// A goal edit landed from another device (last-write-wins through the
@@ -439,6 +465,16 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (current == null || goalMinor <= 0) return;
     if (current.session.goalMinor == goalMinor) return;
     current.session.goalMinor = goalMinor;
+    current.session.applyRollovers();
+    state = current.copyWith(session: current.session);
+  }
+
+  /// A capacity edit from another device — [_applyRemoteGoal]'s discipline.
+  void _applyRemoteCapacity(int capacityMinor) {
+    final current = state;
+    if (current == null || capacityMinor <= 0) return;
+    if (current.session.capacityMinor == capacityMinor) return;
+    current.session.capacityMinor = capacityMinor;
     current.session.applyRollovers();
     state = current.copyWith(session: current.session);
   }

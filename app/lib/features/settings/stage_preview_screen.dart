@@ -105,6 +105,10 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
       startedAt: now.subtract(const Duration(minutes: 37)),
       currency: currency,
       goalMinor: goal,
+      capacityMinor: app.settings.stage.resolvedCapacityMinor(
+        goalMinor: goal,
+        minorPerMajor: minorUnitsPerMajor(currency),
+      ),
     );
     for (final s in _seedTips) {
       final tip = Tip(
@@ -192,7 +196,12 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
     if (newGoal == null || !mounted) return;
     setState(() {
       _session.goalMinor = newGoal;
-      // Lowering the goal can instantly owe rollovers (total ≥ 2× new goal).
+      // Under the Auto vessel the capacity IS the goal; lowering it can
+      // instantly owe rollovers.
+      final stage = ref.read(appStateProvider).settings.stage;
+      if (stage.vessel == JarVessel.auto) {
+        _session.capacityMinor = newGoal;
+      }
       _session.applyRollovers();
     });
   }
@@ -201,6 +210,17 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
   Widget build(BuildContext context) {
     final app = ref.watch(appStateProvider);
     final stageConfig = app.settings.stage;
+    // The stage-look sheet can change the vessel/capacity while the preview
+    // runs — the preview session's denominator follows it, like a live set's
+    // does through editCapacity.
+    final resolvedCapacity = stageConfig.resolvedCapacityMinor(
+      goalMinor: _session.goalMinor,
+      minorPerMajor: minorUnitsPerMajor(_session.currency),
+    );
+    if (resolvedCapacity > 0 && _session.capacityMinor != resolvedCapacity) {
+      _session.capacityMinor = resolvedCapacity;
+      _session.applyRollovers();
+    }
     // Whatever QR is actually configured (Stripe link or live.tips page);
     // a fully unconfigured preview falls back to the demo jar's.
     final qrUrl = app.activeQrUrl ?? TipJar.demo.url;
