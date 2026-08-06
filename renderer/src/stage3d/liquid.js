@@ -36,7 +36,7 @@ function paintFoam(color, pore) {
   };
 }
 
-export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo = null, foamGeo = null, foamH = 0 } = {}) {
+export function createLiquid(spec, drink, glassEnv, { reduced = false, foamGeo = null, foamH = 0 } = {}) {
   const group = new THREE.Group();
   const y0 = spec.fillBottom;
   const y1 = spec.fillTop;
@@ -49,10 +49,14 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
     uGlow: { value: drink.body.glow },
   };
 
-  // ---- body: inner-profile lathe, clipped at uLiquidY in the fragment stage
+  // ---- body: inner-profile lathe, clipped at uLiquidY in the fragment stage.
+  // Always the lathe, even when the export ships a liquid volume: the
+  // sampled profile IS that volume's shape (applyModelProfile), and a dense
+  // lathe stays perfectly round where a low-poly export shows its polygon
+  // hem the moment the fill sits in the base fillet.
   const pts = [new THREE.Vector2(0.001, Math.max(0.015, y0 - 0.01))];
-  for (let i = 0; i <= 24; i++) {
-    const y = y0 + (y1 - y0) * (i / 24);
+  for (let i = 0; i <= 48; i++) {
+    const y = y0 + (y1 - y0) * (i / 48);
     pts.push(new THREE.Vector2(Math.max(0.005, spec.rIn(y) - 0.008), y));
   }
   pts.push(new THREE.Vector2(0.001, y1));
@@ -84,10 +88,7 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += liquidTint * uGlow;');
   };
   bodyMat.customProgramCacheKey = () => 'liquid-body';
-  // a modeled liquid volume (exported alongside the glass) beats the
-  // profile lathe — the clip shader trims either the same way
-  const body = new THREE.Mesh(
-    liquidGeo || new THREE.LatheGeometry(pts, 48), bodyMat);
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), bodyMat);
   body.renderOrder = 2;
   group.add(body);
 
