@@ -126,6 +126,7 @@
           <button class="chip" data-vessel="jar5">{{vessel_jar5}}</button>
           <button class="chip" data-vessel="bucket">{{vessel_bucket}}</button>
           <button class="chip" data-vessel="bowl">{{vessel_bowl}}</button>
+          <button class="chip" data-vessel="pint">{{vessel_pint}}</button>
         </div>
       </div>
       <div class="ctrl-row">
@@ -394,7 +395,7 @@
     loadStage();
   }
   /* capacity ladder from the renderer's vessels.js — goal that fits each jar */
-  var VESSEL_GOALS = { caviar: 20, tin: 50, mug: 100, jar05: 125, jar1: 250, jar2: 500, stage: 500, jar3: 1000, jar5: 1500, bucket: 3000, bowl: 6000 };
+  var VESSEL_GOALS = { caviar: 20, tin: 50, mug: 100, jar05: 125, jar1: 250, jar2: 500, stage: 500, jar3: 1000, jar5: 1500, bucket: 3000, bowl: 6000, pint: 10 };
   var GOAL = VESSEL_GOALS.jar3;
   var state = { total: 436, jarPct: 0.436, banked: 0 };
   var cfg = { vessel: 'jar3', scene: 'concert', theme: 'golden-hour' };
@@ -403,7 +404,7 @@
 
   function dispatch(msg) {
     try {
-      frame.contentWindow.__stage.dispatch(JSON.stringify(Object.assign({ v: 1 }, msg)));
+      frame.contentWindow.__stage.dispatch(JSON.stringify(Object.assign({ v: 2 }, msg)));
     } catch (e) { /* stage not ready yet */ }
   }
 
@@ -541,7 +542,7 @@
     var delta = amount / GOAL;
     var after = state.jarPct + delta;
     var rollovers = 0;
-    if (after >= 2) { rollovers = 1; after = after - 2; state.banked += 1; }
+    while (after >= 1) { rollovers += 1; after = after - 1; state.banked += 1; }
     state.jarPct = after;
     state.total += amount;
     dispatch({ type: 'tip', id: 'demo-' + (++tipId), deltaPct: delta, jarPctAfter: after, rollovers: rollovers });
@@ -597,8 +598,8 @@
     cfg.vessel = key;
     GOAL = VESSEL_GOALS[key];
     var totalPct = state.total / GOAL;
-    state.banked = Math.floor(totalPct / 2);
-    state.jarPct = totalPct - 2 * state.banked;
+    state.banked = Math.floor(totalPct);
+    state.jarPct = totalPct - state.banked;
     vesselBox.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', c === btn); });
     dispatch({ type: 'setConfig', config: { vessel: key } });
     dispatch({ type: 'syncState', state: { jarPct: state.jarPct, bankedJars: state.banked }, instant: true });

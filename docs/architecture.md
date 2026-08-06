@@ -436,22 +436,31 @@ user-selectable styles (`AppSettings.stage`, settings → "Stage look"):
 
 - **classic** — the original numbers-first screen (native, works everywhere;
   also the terminal fallback).
-- **jar2d / jar3d** — a glass tip jar that fills with coins toward the goal,
-  spills over past 100%, and at 200% retires the full jar to a trophy shelf
-  while a fresh one takes its place. Both are renderers inside ONE embedded
-  JS "stage library" (`/renderer` at the repo root, built into
-  `app/assets/stage/` — see `renderer/README.md`), hosted in a
-  `webview_flutter` WebView and driven exclusively over a JSON bridge
-  (`renderer/PROTOCOL.md`). jar3d is three.js with 11 vessels and 6 backdrop
-  scenes; jar2d is a lightweight Canvas twin for weak tablets.
+- **jar2d / jar3d** — a glass vessel that fills toward its own CAPACITY (a
+  money amount: the vessel's rating, a per-venue override, or the goal
+  itself under the Auto vessel) and, when full, retires onto a growing
+  trophy pyramid on a wooden riser while a fresh vessel takes its place.
+  Coin jars spread their capacity across the interior plus an overflow
+  mound around the glass; the beer glass (a real Blender-modeled pint baked
+  into the bundle) fills with lager or stout — shader-clipped liquid, foam
+  head, rising bubbles. Both are renderers inside ONE embedded JS "stage
+  library" (`/renderer` at the repo root, built into `app/assets/stage/` —
+  see `renderer/README.md`), hosted in a `webview_flutter` WebView and
+  driven exclusively over a JSON bridge (`renderer/PROTOCOL.md`, v2).
+  jar3d is three.js with 12 vessels and 6 backdrop scenes; jar2d is a
+  lightweight Canvas twin for weak tablets (coin jars only).
 
-Money truth never leaves Dart. `LiveSession` banks rollovers **eagerly**
-(`bankedMinor`/`bankedJars`: every full `2 × goal` in the current jar retires
-immediately and persists), and each tip is attributed at receipt
-(`JarTipAttribution`: fill delta, absolute fill after, rollovers) — the
-renderer only choreographs what it is told, so a WebView crash can never lose
-or invent a cent. All HUD text (session total, "this jar: X of Y", trophy
-line) is native Flutter on top of the WebView.
+Money truth never leaves Dart. The GOAL is informational — it drives the
+HUD progress line and the host-commanded `celebrate` moment, never the
+fill. `LiveSession` banks rollovers **eagerly** against `capacityMinor`
+(`bankedMinor`/`bankedJars`: every full capacity in the current vessel
+retires immediately and persists; capacity is seeded from stage settings at
+go-live and syncs across devices like the goal), and each tip is attributed
+at receipt (`JarTipAttribution`: capacity-relative fill delta, absolute
+fill after, rollovers, plus a goal-relative delta for HUD "big tip"
+treatments) — the renderer only choreographs what it is told, so a WebView
+crash can never lose or invent a cent. All HUD text (session total, goal
+progress, trophy line) is native Flutter on top of the WebView.
 
 Runtime resilience lives in `stage_resolver.dart` + `web_stage.dart`: a
 handshake (`hello → init → ready`) with an 8-second deadline, a perf heartbeat
