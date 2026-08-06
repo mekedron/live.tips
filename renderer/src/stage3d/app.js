@@ -289,6 +289,7 @@ export function createStage(ctx) {
       liquid = createLiquid(spec, drinkByKey(drinkKey), ge, {
         reduced: REDUCED,
         liquidGeo: modelGeo && modelGeo.userData.liquidGeo,
+        foamGeo: modelGeo && modelGeo.userData.fullGeo,
       });
       liquid.setLevel(liquidPct);
       scene.add(liquid.group);

@@ -36,7 +36,7 @@ function paintFoam(color, pore) {
   };
 }
 
-export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo = null } = {}) {
+export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo = null, foamGeo = null } = {}) {
   const group = new THREE.Group();
   const y0 = spec.fillBottom;
   const y1 = spec.fillTop;
@@ -104,22 +104,52 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
   surface.renderOrder = 3;
   group.add(surface);
 
-  // ---- foam head: unit-radius rounded cap, scaled to the surface each
-  // frame — OPAQUE, so it lives in the depth pass and never sorts
+  // ---- foam head — OPAQUE, so it lives in the depth pass and never sorts.
+  // With a modeled full-pour volume (the export's rounded "crown"), the head
+  // IS that mesh: everything below the head band is discarded in the shader
+  // and the crown rides the fill level, squeezed to the wall radius there.
+  // Without one, a procedural rounded lathe stands in.
   const fh = Math.max(0.06, spec.topY * drink.foam.h);
-  const fpts = [];
-  const F = (r, y) => fpts.push(new THREE.Vector2(Math.max(0.001, r), y));
-  F(0.96, 0); F(1.005, fh * 0.3); F(0.985, fh * 0.62);
-  F(0.82, fh * 0.86); F(0.5, fh * 0.975); F(0.001, fh);
-  const foamTex = canvasTexture(128, 128, paintFoam(drink.foam.color, drink.foam.pore));
-  foamTex.wrapS = foamTex.wrapT = THREE.RepeatWrapping;
-  foamTex.repeat.set(8, 3); // fine speckle — big repeats smear on the skirt
-  const foamMat = new THREE.MeshStandardMaterial({
-    color: drink.foam.color, roughness: 0.92, metalness: 0,
-    map: foamTex, bumpMap: foamTex, bumpScale: 0.9,
-    envMapIntensity: 0.25 * glassEnv,
-  });
-  const foam = new THREE.Mesh(new THREE.LatheGeometry(fpts, 40), foamMat);
+  let foam, foamCut = null, crownTop = 0, crownR = 1;
+  if (foamGeo) {
+    foamGeo.computeBoundingBox();
+    crownTop = foamGeo.boundingBox.max.y;
+    crownR = Math.max(0.02, spec.rIn(Math.min(y1, crownTop - fh)));
+    foamCut = { value: crownTop - fh };
+    const mat = new THREE.MeshStandardMaterial({
+      color: drink.foam.color, roughness: 0.92, metalness: 0,
+      envMapIntensity: 0.25 * glassEnv,
+    });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uFoamCut = foamCut;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLp;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp = position;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>',
+          '#include <common>\nvarying vec3 vLp;\nuniform float uFoamCut;')
+        .replace('#include <color_fragment>',
+          '#include <color_fragment>\nif (vLp.y < uFoamCut) discard;' +
+          // position-hash speckle — the mesh ships no UVs, so pores are procedural
+          '\nfloat foamN = fract(sin(dot(floor(vLp.xz * 160.0) + floor(vLp.y * 160.0), vec2(12.9898, 78.233))) * 43758.5453);' +
+          '\ndiffuseColor.rgb *= 0.93 + 0.11 * foamN;');
+    };
+    mat.customProgramCacheKey = () => 'liquid-foam-cut';
+    foam = new THREE.Mesh(foamGeo, mat);
+  } else {
+    const fpts = [];
+    const F = (r, y) => fpts.push(new THREE.Vector2(Math.max(0.001, r), y));
+    F(0.96, 0); F(1.005, fh * 0.3); F(0.985, fh * 0.62);
+    F(0.82, fh * 0.86); F(0.5, fh * 0.975); F(0.001, fh);
+    const foamTex = canvasTexture(128, 128, paintFoam(drink.foam.color, drink.foam.pore));
+    foamTex.wrapS = foamTex.wrapT = THREE.RepeatWrapping;
+    foamTex.repeat.set(8, 3); // fine speckle — big repeats smear on the skirt
+    foam = new THREE.Mesh(new THREE.LatheGeometry(fpts, 40), new THREE.MeshStandardMaterial({
+      color: drink.foam.color, roughness: 0.92, metalness: 0,
+      map: foamTex, bumpMap: foamTex, bumpScale: 0.9,
+      envMapIntensity: 0.25 * glassEnv,
+    }));
+  }
   foam.visible = false;
   group.add(foam);
 
@@ -207,10 +237,21 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
     const r = Math.max(0.01, spec.rIn(levelY) - 0.008);
     surface.position.y = levelY + 0.004;
     surface.scale.setScalar(r);
-    foam.position.y = levelY;
-    // a young pour wears a thin head — full height only past ~a third
-    const grown = Math.min(1, 0.3 + levelPct / 30);
-    foam.scale.set(r + 0.002, (1 + 0.45 * surge) * grown, r + 0.002);
+    // a young pour wears a thin head — full height only past ~a third; a
+    // pour's surge swells it beyond
+    const grown = Math.min(1.25, (0.3 + levelPct / 30) * (1 + 0.45 * surge));
+    if (foamCut) {
+      // the modeled crown: sink it so `exposed` of head shows above the
+      // liquid, cut everything below, squeeze to the wall radius here
+      const exposed = fh * grown;
+      foam.position.y = levelY + exposed - crownTop;
+      const s = (r + 0.006) / crownR;
+      foam.scale.set(s, 1, s);
+      foamCut.value = crownTop - exposed - 0.012;
+    } else {
+      foam.position.y = levelY;
+      foam.scale.set(r + 0.002, grown, r + 0.002);
+    }
     foam.visible = levelPct > 2;
   }
 
@@ -240,7 +281,7 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
       }
       if (surge > 0) {
         surge = Math.max(0, surge - dt / drink.foam.settleT);
-        place(); // re-derives the surge-swollen head height
+        place(); // re-derives the surge-swollen head
       }
     },
     /** The shared uScale hookup — joins the resize() uniform list. */
