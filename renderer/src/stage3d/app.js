@@ -26,8 +26,11 @@ import { THEMES, applyCssTheme, beamGl, hexGl } from '../shared/themes.js';
 import { createSound } from '../shared/sound.js';
 import { SCENES } from './scenes/index.js';
 import { BEAM_VS, BEAM_FS } from './scenes/lib.js';
-import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile } from './vessels.js';
+import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile } from './vessels.js';
 import { PYRAMID_MAX_ROWS, pyramidCapacity, pyramidRows, pyramidSpots } from './pyramid.js';
+import { DEFAULT_DRINK, drinkByKey } from './drinks.js';
+import { createLiquid } from './liquid.js';
+import { modelGeometry, whenModelReady } from './models.js';
 import { createMoneyAssets } from './money.js';
 import { createBloom } from './bloom.js';
 import { canvasTexture } from './tex.js';
@@ -60,7 +63,14 @@ export function createStage(ctx) {
   let spec = containerSpec(container);
   let SCENE = SCENES.find(s => s.key === config.scene) || SCENES[0];
   let billsOn = !!config.notes;
+  let drinkKey = drinkByKey(config.drink || DEFAULT_DRINK).key;
   let insets = { top: 0, bottom: 0, ...(config.insets || {}) };
+
+  // liquid vessels: the beer inside the current glass (null for coin vessels)
+  let liquid = null;      // createLiquid handle
+  let liquidPct = 0;      // internal 0..100 — the settled/displayed level
+  let liquidTarget = 0;   // where the running pour ends
+  let liquidPour = null;  // { from, to, t, dur } while pouring
 
   // trophies already earned (host-authoritative count restores the shelf)
   let bankedJars = Math.max(0, Math.floor((ctx.state && ctx.state.bankedJars) || 0));
@@ -213,35 +223,75 @@ export function createStage(ctx) {
 
   // ---------------------------------------------------------------- vessel
 
-  let vesselMeshes = [];
-  function buildVessel() {
-    for (const m of vesselMeshes) {
-      scene.remove(m);
-      m.geometry.dispose();
-      m.material.dispose();
-    }
-    // warm scene domes reflect across the whole glass and read as frosting —
-    // scenes tune the glass reflectivity down via glassEnv
-    const ge = SCENE.glassEnv;
-    const geo = new THREE.LatheGeometry(vesselProfile(spec), 48);
+  // The two-pass transparent glass over one geometry — back faces then front
+  // faces, shared by the live vessel, the mug handle and the trophies. The
+  // glass front closes the in-glass render order chain (liquid body 2 →
+  // surface 3 → bubbles 4 → glass front 5); coin vessels simply have nothing
+  // at 2–4. `thin` is for modeled DOUBLE-WALL meshes: they stack twice the
+  // layers, so each must carry half the milk or the beer behind them washes
+  // out to cream.
+  function makeGlassPair(geo, ge, thin = false) {
     const back = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
       color: 0xbfd9e8, roughness: 0.06, metalness: 0,
-      transparent: true, opacity: 0.055, side: THREE.BackSide,
-      depthWrite: false, envMapIntensity: 0.5 * ge,
+      transparent: true, opacity: thin ? 0.028 : 0.055, side: THREE.BackSide,
+      depthWrite: false, envMapIntensity: (thin ? 0.3 : 0.5) * ge,
     }));
     back.renderOrder = 1;
     const front = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
       color: 0xdceef8, roughness: 0.05, metalness: 0,
-      transparent: true, opacity: 0.09, side: THREE.FrontSide,
-      depthWrite: false, envMapIntensity: 1.55 * ge,
+      transparent: true, opacity: thin ? 0.045 : 0.09, side: THREE.FrontSide,
+      depthWrite: false, envMapIntensity: (thin ? 0.9 : 1.55) * ge,
     }));
-    front.renderOrder = 2;
-    vesselMeshes = [back, front];
-    scene.add(back, front);
+    front.renderOrder = 5;
+    return [back, front];
+  }
+
+  let vesselMeshes = [];
+  function buildVessel() {
+    for (const m of vesselMeshes) {
+      scene.remove(m);
+      if (!m.geometry.userData.keepForever) m.geometry.dispose();
+      m.material.dispose();
+    }
+    if (liquid) {
+      disposeGroup(liquid.group);
+      liquid = null;
+    }
+    // warm scene domes reflect across the whole glass and read as frosting —
+    // scenes tune the glass reflectivity down via glassEnv
+    const ge = SCENE.glassEnv;
+    // the modeled mesh when its parse already landed, else the lathe now and
+    // an async swap the moment the model resolves (boot-time races only —
+    // parses start at module load)
+    const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
+    const geo = modelGeo || new THREE.LatheGeometry(vesselProfile(spec), 48);
+    vesselMeshes = makeGlassPair(geo, ge, !!modelGeo);
+    scene.add(...vesselMeshes);
     if (spec.handle) {
       const hs = buildMugHandle(ge);
       vesselMeshes.push(...hs);
       scene.add(...hs);
+    }
+    if (spec.model && !modelGeo) {
+      const wanted = spec.key;
+      whenModelReady(spec.model).then(() => {
+        // still the same vessel and nothing rebuilt meanwhile → redress
+        if (container.key === wanted) {
+          buildVessel();
+          buildArchives();
+        }
+      });
+    }
+    if (spec.fillMode === 'liquid') {
+      // the modeled wall replaces the analytic taper before the liquid is
+      // built — beer inside the REAL glass, not inside the approximation
+      if (modelGeo) applyModelProfile(spec, modelGeo.userData.innerProfile);
+      liquid = createLiquid(spec, drinkByKey(drinkKey), ge, {
+        reduced: REDUCED,
+        liquidGeo: modelGeo && modelGeo.userData.liquidGeo,
+      });
+      liquid.setLevel(liquidPct);
+      scene.add(liquid.group);
     }
   }
 
@@ -265,7 +315,7 @@ export function createStage(ctx) {
     const back = make(THREE.BackSide, 0xbfd9e8, 0.07, 0.5);
     back.renderOrder = 1;
     const front = make(THREE.FrontSide, 0xdceef8, 0.16, 1.55);
-    front.renderOrder = 2;
+    front.renderOrder = 5;
     return [back, front];
   }
 
@@ -300,32 +350,64 @@ export function createStage(ctx) {
     const ge = SCENE.glassEnv;
     const P = (geo, mat, local, renderOrder) => ({ geo, mat, local, renderOrder });
     const I = new THREE.Matrix4();
-    const geo = new THREE.LatheGeometry(vesselProfile(spec), 32);
+    const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
+    const geo = modelGeo || new THREE.LatheGeometry(vesselProfile(spec), 32);
+    const thin = !!modelGeo; // double-wall models carry half the milk
     const back = new THREE.MeshStandardMaterial({
       color: 0xbfd9e8, roughness: 0.06, metalness: 0,
-      transparent: true, opacity: 0.055, side: THREE.BackSide,
-      depthWrite: false, envMapIntensity: 0.5 * ge,
+      transparent: true, opacity: thin ? 0.028 : 0.055, side: THREE.BackSide,
+      depthWrite: false, envMapIntensity: (thin ? 0.3 : 0.5) * ge,
     });
     const front = new THREE.MeshStandardMaterial({
       color: 0xdceef8, roughness: 0.05, metalness: 0,
-      transparent: true, opacity: 0.09, side: THREE.FrontSide,
-      depthWrite: false, envMapIntensity: 1.55 * ge,
+      transparent: true, opacity: thin ? 0.045 : 0.09, side: THREE.FrontSide,
+      depthWrite: false, envMapIntensity: (thin ? 0.9 : 1.55) * ge,
     });
-    // solid fill following the inner profile, domed like a heaped pour
-    const pts = [new THREE.Vector2(0.001, 0.03)];
-    for (let i = 0; i <= 12; i++) {
-      const y = 0.03 + (spec.fillTop - 0.03) * (i / 12);
-      pts.push(new THREE.Vector2(Math.max(0.01, spec.rIn(y) - 0.012), y));
+    let fillGeo, fillMat, foamGeo = null, foamMat = null;
+    if (spec.fillMode === 'liquid') {
+      // a retired glass is frozen FULL: solid beer to the fill line plus a
+      // settled foam cap — no clip shader needed, nothing animates back here
+      const drink = drinkByKey(drinkKey);
+      const pts = [new THREE.Vector2(0.001, 0.03)];
+      for (let i = 0; i <= 16; i++) {
+        const y = 0.03 + (spec.fillTop - 0.03) * (i / 16);
+        pts.push(new THREE.Vector2(Math.max(0.01, spec.rIn(y) - 0.01), y));
+      }
+      pts.push(new THREE.Vector2(0.001, spec.fillTop));
+      fillGeo = new THREE.LatheGeometry(pts, 24);
+      fillMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(drink.body.deep).lerp(new THREE.Color(drink.body.top), 0.55),
+        roughness: drink.body.rough + 0.1, metalness: 0, envMapIntensity: 0.35 * ge,
+      });
+      const fh = Math.max(0.05, spec.topY * drink.foam.h * 0.8);
+      const fr = Math.max(0.02, spec.rIn(spec.fillTop) - 0.008);
+      const fpts = [];
+      const F = (r, y) => fpts.push(new THREE.Vector2(Math.max(0.001, r), y));
+      F(fr * 0.96, spec.fillTop); F(fr, spec.fillTop + fh * 0.3);
+      F(fr * 0.85, spec.fillTop + fh * 0.8); F(fr * 0.5, spec.fillTop + fh * 0.97);
+      F(0.001, spec.fillTop + fh);
+      foamGeo = new THREE.LatheGeometry(fpts, 24);
+      foamMat = new THREE.MeshStandardMaterial({
+        color: drink.foam.color, roughness: 0.92, metalness: 0, envMapIntensity: 0.2 * ge,
+      });
+    } else {
+      // solid fill following the inner profile, domed like a heaped pour
+      const pts = [new THREE.Vector2(0.001, 0.03)];
+      for (let i = 0; i <= 12; i++) {
+        const y = 0.03 + (spec.fillTop - 0.03) * (i / 12);
+        pts.push(new THREE.Vector2(Math.max(0.01, spec.rIn(y) - 0.012), y));
+      }
+      const domeR = Math.max(0.02, spec.rIn(spec.fillTop) - 0.012);
+      pts.push(new THREE.Vector2(domeR * 0.66, spec.fillTop + domeR * 0.08));
+      pts.push(new THREE.Vector2(0.001, spec.fillTop + domeR * 0.12));
+      const heapTex = canvasTexture(256, 256, paintCoinHeap);
+      heapTex.wrapS = heapTex.wrapT = THREE.RepeatWrapping;
+      heapTex.repeat.set(3, Math.max(1, Math.round(spec.fillTop * 1.2)));
+      fillGeo = new THREE.LatheGeometry(pts, 24);
+      fillMat = new THREE.MeshStandardMaterial({
+        map: heapTex, color: 0xcfa552, roughness: 0.5, metalness: 0.42, envMapIntensity: 0.45,
+      });
     }
-    const domeR = Math.max(0.02, spec.rIn(spec.fillTop) - 0.012);
-    pts.push(new THREE.Vector2(domeR * 0.66, spec.fillTop + domeR * 0.08));
-    pts.push(new THREE.Vector2(0.001, spec.fillTop + domeR * 0.12));
-    const heapTex = canvasTexture(256, 256, paintCoinHeap);
-    heapTex.wrapS = heapTex.wrapT = THREE.RepeatWrapping;
-    heapTex.repeat.set(3, Math.max(1, Math.round(spec.fillTop * 1.2)));
-    const fillMat = new THREE.MeshStandardMaterial({
-      map: heapTex, color: 0xcfa552, roughness: 0.5, metalness: 0.42, envMapIntensity: 0.45,
-    });
     // soft contact shadow so the trophy sits on the floor instead of floating
     const shadowMat = new THREE.MeshBasicMaterial({
       map: canvasTexture(64, 64, (g) => {
@@ -342,10 +424,11 @@ export function createStage(ctx) {
       .setPosition(0, 0.015, 0);
     const parts = [
       P(new THREE.PlaneGeometry(spec.R * 2.9, spec.R * 2.9), shadowMat, shadowLocal, 0),
-      P(new THREE.LatheGeometry(pts, 24), fillMat, I, 0),
+      P(fillGeo, fillMat, I, 0),
       P(geo, back, I, 1),
-      P(geo, front, I, 2),
+      P(geo, front, I, 5),
     ];
+    if (foamGeo) parts.push(P(foamGeo, foamMat, I, 0));
     if (spec.handle) { // retired mugs keep the handle
       const rH = spec.topY * 0.3;
       const arc = 2.8;
@@ -361,7 +444,7 @@ export function createStage(ctx) {
         color: 0xdceef8, roughness: 0.05, metalness: 0, transparent: true,
         opacity: 0.16, side: THREE.FrontSide, depthWrite: false, envMapIntensity: 1.55 * ge,
       });
-      parts.push(P(hGeo, hBack, hLocal, 1), P(hGeo, hFront, hLocal, 2));
+      parts.push(P(hGeo, hBack, hLocal, 1), P(hGeo, hFront, hLocal, 5));
     }
     return parts;
   }
@@ -389,12 +472,19 @@ export function createStage(ctx) {
   const ARCH_MAX = pyramidCapacity(PYRAMID_MAX_ROWS);
   const ARCH_SCALE = 0.85; // a touch smaller — perspective humility
 
+  // The pyramid stands on its own wooden riser in every scene — trophies on
+  // the bare floor behind the set read as clutter, on a crate they read as
+  // the night's showcase.
+  function archRiserH() {
+    return Math.min(0.62, Math.max(0.32, spec.topY * 0.24));
+  }
+
   function archLayout(n) {
     const rowCount = pyramidRows(Math.max(1, n)).length;
     return pyramidSpots(n, {
       dx: spec.R * 2 * ARCH_SCALE + 0.22,
       dy: spec.topY * ARCH_SCALE * 0.98,
-      y0: SCENE.archY !== undefined ? SCENE.archY : -0.02,
+      y0: (SCENE.archY !== undefined ? SCENE.archY : -0.02) + archRiserH(),
       // taller pyramids step slightly further back to stay framed
       z: -(Math.max(7.0, spec.R * 2 + 5.2) + rowCount * 0.4),
     });
@@ -438,13 +528,38 @@ export function createStage(ctx) {
         im.instanceMatrix.needsUpdate = true;
         archGroup.add(im);
       }
-      // the abstract set floats in a void — the pyramid gets one shared slab
-      if (SCENE.archPedestal) archGroup.add(archSlab(spots));
+      archGroup.add(archRiser(spots));
     }
     scene.add(archGroup);
   }
 
-  function archSlab(spots) {
+  function paintPlanks(g, w, h) {
+    const r = mulberry32(31);
+    g.fillStyle = '#5d4226';
+    g.fillRect(0, 0, w, h);
+    const planks = 5;
+    for (let p = 0; p < planks; p++) {
+      const y = (p / planks) * h;
+      g.fillStyle = `rgba(${70 + (r() * 26) | 0},${48 + (r() * 18) | 0},${26 + (r() * 10) | 0},0.55)`;
+      g.fillRect(0, y + 1, w, h / planks - 2);
+      g.strokeStyle = 'rgba(24,14,6,0.8)';
+      g.lineWidth = 2;
+      g.strokeRect(-2, y, w + 4, h / planks);
+      // grain streaks
+      g.strokeStyle = 'rgba(30,18,8,0.25)';
+      g.lineWidth = 1;
+      for (let s = 0; s < 7; s++) {
+        const gy = y + 3 + r() * (h / planks - 6);
+        g.beginPath();
+        g.moveTo(0, gy);
+        g.bezierCurveTo(w * 0.3, gy + (r() - 0.5) * 4, w * 0.7, gy + (r() - 0.5) * 4, w, gy);
+        g.stroke();
+      }
+    }
+  }
+
+  // one wooden crate under the whole bottom row, in every scene
+  function archRiser(spots) {
     let minX = Infinity, maxX = -Infinity, y = 0, z = 0;
     for (const s of spots) {
       if (s.row !== 0) continue;
@@ -452,12 +567,16 @@ export function createStage(ctx) {
       maxX = Math.max(maxX, s.x);
       y = s.y; z = s.z;
     }
-    const slab = new THREE.Mesh(
-      new THREE.BoxGeometry((maxX - minX) + spec.R * 2.6, 0.09, spec.R * 2.6),
-      new THREE.MeshStandardMaterial({ color: 0x141026, roughness: 0.95, metalness: 0, envMapIntensity: 0.18 })
+    const hh = archRiserH();
+    const tex = canvasTexture(256, 128, paintPlanks);
+    const riser = new THREE.Mesh(
+      new THREE.BoxGeometry((maxX - minX) + spec.R * 2.7, hh, spec.R * 2.9),
+      new THREE.MeshStandardMaterial({
+        map: tex, color: 0xb99a78, roughness: 0.9, metalness: 0, envMapIntensity: 0.22,
+      })
     );
-    slab.position.set((minX + maxX) / 2, y - 0.065, z);
-    return slab;
+    riser.position.set((minX + maxX) / 2, y - hh / 2, z);
+    return riser;
   }
 
   // ---------------------------------------------------------------- scenery
@@ -483,15 +602,18 @@ export function createStage(ctx) {
     poolTex.needsUpdate = true;
   }
 
-  // Dispose a prop group fully — geometries, materials, canvas maps, instances.
+  // Dispose a prop group fully — geometries, materials, canvas maps,
+  // instances. Model geometries are cache-owned (userData.keepForever) and
+  // survive every sweep: vessel, trophies and the next rebuild share them.
   function disposeGroup(gr) {
     scene.remove(gr);
     gr.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();
-      if (o.geometry) o.geometry.dispose();
+      if (o.geometry && !o.geometry.userData.keepForever) o.geometry.dispose();
       if (o.material) {
         for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
           if (m.map) m.map.dispose();
+          if (m.bumpMap && m.bumpMap !== m.map) m.bumpMap.dispose();
           m.dispose();
         }
       }
@@ -816,6 +938,15 @@ export function createStage(ctx) {
       m.dispose(); // frees instance buffers
     }
     if (coinGeo) coinGeo.dispose();
+    if (spec.fillMode === 'liquid') {
+      // beer, not coins: the whole instanced-money machinery goes dormant
+      // (empty pile → every coin path in the loop self-disables)
+      coinGeo = null;
+      pile = { items: [], bucketCounts: BUCKETS.map(() => 0), prefs: BUCKETS.map(() => [0]), poked: [], nIn: 0 };
+      items = pile.items;
+      meshes = [];
+      return;
+    }
     coinGeo = new THREE.CylinderGeometry(CFG.coinR, CFG.coinR, spec.coinH, 16);
 
     pile = buildPile();
@@ -1193,20 +1324,24 @@ export function createStage(ctx) {
     air.length = 0; drains.length = 0; drainedDone.clear(); spawnAcc = 0;
     updateCounts();
     for (const m of meshes) m.instanceMatrix.needsUpdate = true;
+    liquidPour = null;
+    liquidPct = 0;
+    liquidTarget = 0;
+    if (liquid) liquid.setLevel(0);
     milestonesFired.clear();
     celebrated = false; celebrated200 = false;
     sound.blip();
     emit({ type: 'event', kind: 'rolloverDone', jarPct: 0 });
 
-    // more jars owed (a giant tip) → fill the fresh jar right back up;
+    // more vessels owed (a giant tip) → fill the fresh one right back up;
     // otherwise pour whatever remainder the last tip left us
     pendingRollovers = Math.max(0, pendingRollovers - 1);
     if (pendingRollovers > 0) {
-      setInstant(200);
+      fillInstant(pctScale());
     } else if (afterPct >= 0) {
       const p = afterPct;
       afterPct = -1;
-      pourToCount(countFromPct(p));
+      fillTo(p);
     }
   }
 
@@ -1245,6 +1380,44 @@ export function createStage(ctx) {
 
   const easeSm = (k) => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
   const BOUNCE_DUR = 0.26;
+
+  // ---------------- the fill seam: coins pour item counts, liquid pours a
+  // level; everything above (tips, syncs, rollovers) speaks internal pct only
+
+  function pourToLevel(pct) {
+    pct = THREE.MathUtils.clamp(pct, 0, 100);
+    liquidTarget = pct;
+    const delta = Math.abs(pct - liquidPct);
+    if (delta < 0.01) { liquidPour = null; return; }
+    const dur = REDUCED ? 0.3 : THREE.MathUtils.clamp(0.6 + delta * 0.03, 0.7, 3.0);
+    liquidPour = { from: liquidPct, to: pct, t: 0, dur };
+    if (pct > liquidPct) {
+      if (liquid) liquid.setExcite(1);
+      sound.pour(dur);
+    }
+  }
+
+  function fillTo(pct) {
+    if (spec.fillMode === 'liquid') pourToLevel(pct);
+    else pourToCount(countFromPct(pct));
+  }
+
+  function fillInstant(pct) {
+    if (spec.fillMode !== 'liquid') { setInstant(pct); return; }
+    pct = THREE.MathUtils.clamp(Math.round(pct || 0), 0, 100);
+    liquidPour = null;
+    liquidPct = pct;
+    liquidTarget = pct;
+    if (liquid) liquid.setLevel(pct);
+    celebrated = false; // the interior-crest beat is a coin thing
+    celebrated200 = pct >= 100;
+    rolloverAt = (celebrated200 && pendingRollovers > 0) ? clockTime + 2.5 : -1;
+    milestonesFired.clear();
+    for (const m of MILESTONES) if (pct >= m) milestonesFired.add(m);
+  }
+
+  const displayPct = () =>
+    spec.fillMode === 'liquid' ? liquidPct : pctFromCount(hudCount());
 
   function tickMoney(dt) {
     let touched = false;
@@ -1436,6 +1609,7 @@ export function createStage(ctx) {
     starMat.uniforms.uScale.value = pScale;
     confMat.uniforms.uScale.value = pScale;
     if (dustMat) dustMat.uniforms.uScale.value = pScale;
+    if (liquid) for (const m of liquid.pointMaterials) m.uniforms.uScale.value = pScale;
 
     // frame the jar into the free band the host left us between its native
     // HUD (insets.top) and bottom chrome (insets.bottom)
@@ -1495,8 +1669,20 @@ export function createStage(ctx) {
     updateConfetti(dt);
     if (dustMat) dustMat.uniforms.uTime.value = clockTime;
 
+    // liquid vessels: advance the pour, keep foam/bubbles alive
+    if (liquid) {
+      if (liquidPour) {
+        liquidPour.t += dt;
+        const k = Math.min(1, liquidPour.t / liquidPour.dur);
+        liquidPct = liquidPour.from + (liquidPour.to - liquidPour.from) * easeSm(k);
+        liquid.setLevel(liquidPct);
+        if (k >= 1) liquidPour = null;
+      }
+      liquid.update(dt, clockTime);
+    }
+
     const hn = hudCount();
-    const pctNow = pctFromCount(hn);
+    const pctNow = displayPct();
 
     // near-full escalation: brighter beam + livelier glints past 75% of the
     // interior; the host's goal celebration adds a decaying flare on top
@@ -1586,29 +1772,44 @@ export function createStage(ctx) {
       }
     }
 
-    // pile crests the rim (the mound starts) → a cosmetic beat, no event: the
-    // vessel is only half-way to its capacity here, and the goal is the host's
-    // to celebrate (a `celebrate` message) — re-arms below 95% of the interior
-    if (hn >= pile.nIn && pile.nIn > 0 && !celebrated) {
-      celebrated = true;
-      if (!REDUCED) spawnConfetti(CONF);
-      sound.chime();
-    } else if (hn < pile.nIn * 0.95) {
-      celebrated = false;
-    }
-    // vessel visually full (interior + mound) AND the host owes us a rollover
-    // → the big moment… then the full vessel RETIRES to the pyramid. Without
-    // a commanded rollover it simply stays brim-full (the host's eager
-    // accounting means this only happens transiently).
-    if (hn === items.length && items.length > pile.nIn && pendingRollovers > 0 && !celebrated200) {
-      celebrated200 = true;
-      if (!REDUCED) { spawnConfetti(CONF); }
-      sound.chime();
-      emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
-      rolloverAt = clockTime + (REDUCED ? 1.0 : 2.3); // let the moment land first
-    } else if (pctNow < 190) {
-      celebrated200 = false;
-      if (pendingRollovers === 0) rolloverAt = -1; // drained back below — keep the jar
+    if (spec.fillMode === 'liquid') {
+      // a full glass AND the host owes us a rollover → the vesselFull moment,
+      // then the retire theater sends it to the pyramid
+      if (liquidPct >= 99.9 && !liquidPour && pendingRollovers > 0 && !celebrated200) {
+        celebrated200 = true;
+        if (!REDUCED) spawnConfetti(CONF);
+        sound.chime();
+        emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
+        rolloverAt = clockTime + (REDUCED ? 1.0 : 2.3); // let the moment land first
+      } else if (liquidPct < 95) {
+        celebrated200 = false;
+        if (pendingRollovers === 0) rolloverAt = -1;
+      }
+    } else {
+      // pile crests the rim (the mound starts) → a cosmetic beat, no event:
+      // the vessel is only half-way to its capacity here, and the goal is the
+      // host's to celebrate (a `celebrate` message) — re-arms below 95%
+      if (hn >= pile.nIn && pile.nIn > 0 && !celebrated) {
+        celebrated = true;
+        if (!REDUCED) spawnConfetti(CONF);
+        sound.chime();
+      } else if (hn < pile.nIn * 0.95) {
+        celebrated = false;
+      }
+      // vessel visually full (interior + mound) AND the host owes us a
+      // rollover → the big moment… then the full vessel RETIRES to the
+      // pyramid. Without a commanded rollover it simply stays brim-full (the
+      // host's eager accounting means this only happens transiently).
+      if (hn === items.length && items.length > pile.nIn && pendingRollovers > 0 && !celebrated200) {
+        celebrated200 = true;
+        if (!REDUCED) { spawnConfetti(CONF); }
+        sound.chime();
+        emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
+        rolloverAt = clockTime + (REDUCED ? 1.0 : 2.3); // let the moment land first
+      } else if (pctNow < 190) {
+        celebrated200 = false;
+        if (pendingRollovers === 0) rolloverAt = -1; // drained back below — keep the jar
+      }
     }
     if (rolloverAt > 0 && clockTime >= rolloverAt) {
       rolloverAt = -1;
@@ -1671,6 +1872,7 @@ export function createStage(ctx) {
   }
 
   function currentPct() {
+    if (spec.fillMode === 'liquid') return Math.round(liquidTarget);
     return items.length ? Math.round(pctFromCount(targetN)) : 0;
   }
 
@@ -1699,7 +1901,7 @@ export function createStage(ctx) {
     }
     buildMoney();
     resize();
-    setInstant(keepFrac * pctScale());
+    fillInstant(keepFrac * pctScale());
   }
 
   // swap the backdrop set: rebuild the scenery around the same vessel + pile,
@@ -1718,7 +1920,7 @@ export function createStage(ctx) {
     buildScenery();
     buildMoney();   // per-scene overflow spill zone
     applySceneAtmosphere();
-    setInstant(keepPct);
+    fillInstant(keepPct);
   }
 
   // ---------------------------------------------------------------- controller
@@ -1735,11 +1937,11 @@ export function createStage(ctx) {
     if (rolls > 0) {
       pendingRollovers += rolls;
       afterPct = after;
-      pourToCount(items.length); // drive to the brim; the loop takes it from there
+      fillTo(pctScale()); // drive to the brim; the loop takes it from there
     } else if (pendingRollovers > 0) {
       afterPct = after; // tip landed mid-theater — update the final remainder
     } else {
-      pourToCount(countFromPct(after));
+      fillTo(after);
     }
   }
 
@@ -1750,8 +1952,8 @@ export function createStage(ctx) {
     bankedJars = Math.max(0, Math.floor(state.bankedJars || 0));
     buildArchives();
     const pct = toInternalPct(state.jarPct);
-    if (instant) setInstant(pct);
-    else pourToCount(countFromPct(pct));
+    if (instant) fillInstant(pct);
+    else fillTo(pct);
   }
 
   function setConfig(cfg) {
@@ -1769,6 +1971,19 @@ export function createStage(ctx) {
     if (cfg.notes !== undefined && !!cfg.notes !== billsOn) {
       billsOn = !!cfg.notes;
       setContainer(container.key); // rebuild the pile with/without bills
+    }
+    if (cfg.drink !== undefined) {
+      const dk = drinkByKey(cfg.drink).key;
+      if (dk !== drinkKey) {
+        drinkKey = dk;
+        // only liquid vessels wear the drink; jars remember it silently
+        if (spec.fillMode === 'liquid') {
+          buildVessel();
+          buildArchives();
+          if (liquid) liquid.setLevel(liquidPct);
+          resize(); // the fresh bubble material joins the uScale list
+        }
+      }
     }
     if (cfg.vessel !== undefined && cfg.vessel !== container.key) setContainer(cfg.vessel);
     if (cfg.scene !== undefined && cfg.scene !== SCENE.key) setScene(cfg.scene);
@@ -1811,7 +2026,9 @@ export function createStage(ctx) {
     setConfig,
     setPaused,
     celebrate,
-    jarPct: () => THREE.MathUtils.clamp(pctFromCount(targetN) / pctScale(), 0, 1),
+    jarPct: () => spec.fillMode === 'liquid'
+      ? THREE.MathUtils.clamp(liquidTarget / 100, 0, 1)
+      : THREE.MathUtils.clamp(pctFromCount(targetN) / pctScale(), 0, 1),
     perf: () => ({
       fps: paused ? 0 : Math.round(1 / emaDt),
       quality: bloomOn ? 'high' : 'low',

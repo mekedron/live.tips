@@ -21,6 +21,9 @@ const options = {
   minify: true,
   sourcemap: false,
   legalComments: 'inline', // keep the three.js MIT notice in the artifact
+  // 3D vessel models ride inside the bundle as bytes (no fetch — the single
+  // artifact keeps working identically in WebView / iframe / website).
+  loader: { '.glb': 'binary' },
   outfile,
   logLevel: 'info',
 };

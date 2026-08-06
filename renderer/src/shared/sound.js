@@ -87,6 +87,32 @@ export function createSound() {
       tone(660, 'triangle', 0.06, 0.25);
       tone(990, 'triangle', 0.045, 0.3, 0.06);
     },
+    pour(dur = 1.2) { // liquid vessels: beer into the glass, not coin clinks
+      if (!coins) return;
+      const c = ac();
+      const t0 = c.currentTime;
+      const d = Math.min(3, Math.max(0.4, dur));
+      // white noise through a sweeping bandpass — glug/fizz without assets
+      const len = Math.ceil(c.sampleRate * d);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const f = c.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 1.1;
+      f.frequency.setValueAtTime(1400, t0);
+      f.frequency.exponentialRampToValueAtTime(480, t0 + d); // pitch falls as the glass fills
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(0.05, t0 + 0.08);
+      g.gain.setValueAtTime(0.05, t0 + d * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      src.connect(f).connect(g).connect(c.destination);
+      src.start(t0);
+      src.stop(t0 + d + 0.05);
+    },
     chime() { // goal
       if (!coins) return;
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 'triangle', 0.07, 0.7, i * 0.09));

@@ -33,10 +33,19 @@ export const CONTAINERS = [
   { key: 'jar5',   kind: 'jar',    label: 'Pickle jar — 5 L',    liters: 5,     bodyD: 170, bodyH: 290, neckD: 110, target: 1500 },
   { key: 'bucket', kind: 'bucket', label: 'Bucket — 10 L',       liters: 10,    bodyD: 260, bodyH: 230, botD: 220, fill: 0.96, target: 3000 },
   { key: 'bowl',   kind: 'sphere', label: 'Fishbowl — 20 L',     liters: 20,    bodyD: 340, bodyH: 330, neckD: 180, fill: 0.64, target: 6000 },
+
+  // Drink vessels: they fill with LIQUID, not coins (fillMode), and their
+  // visual mesh comes from a real model when `model` names one (models.js;
+  // the lathe profile below stays as the fallback and the packing truth).
+  // pint-proc is the dev-harness twin that keeps the procedural silhouette
+  // for comparing against the modeled glass — the app never offers it.
+  { key: 'pint',      kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.86, target: 10, model: 'pint' },
+  { key: 'pint-proc', kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint (procedural)', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.86, target: 10 },
 ];
 export const DEFAULT_CONTAINER = 'stage';
 
 export function containerLabel(c) {
+  if (c.fillMode === 'liquid') return c.label; // coin math means nothing here
   const L = c.liters || 2;
   return `${c.label} · ~€${Math.round(L * COINS_PER_LITER * AVG_COIN_VALUE).toLocaleString('en')}`;
 }
@@ -105,6 +114,16 @@ export function containerSpec(c) {
     spec.fillTop = H * (c.fill || 0.9);
     spec.mouthR = R - wall;
     spec.rIn = (y) => rBot + (R - rBot) * Math.min(1, Math.max(0, y / H)) - wall;
+  } else if (c.kind === 'glass') {
+    // Tapered drinking glass: straight cone from foot to rim. The analytic
+    // rIn stays authoritative for the liquid even when a modeled mesh stands
+    // in visually — the pour must never depend on raycasting a model.
+    const rBot = (c.botD / 2) * MM;
+    spec.rBot = rBot;
+    spec.topY = H;
+    spec.fillTop = H * (c.fill || 0.84);
+    spec.mouthR = R - wall;
+    spec.rIn = (y) => rBot + (R - rBot) * Math.min(1, Math.max(0, y / H)) - wall;
   } else { // sphere fishbowl
     const mouthR = (c.neckD / 2) * MM;
     const cy = R * 0.92;
@@ -114,9 +133,60 @@ export function containerSpec(c) {
     spec.fillTop = cy + R * (c.fill || 0.5); // he's right: there IS room up top
     spec.rIn = (y) => Math.sqrt(Math.max(0.0004, R * R - (y - cy) * (y - cy))) - wall;
   }
+  if (c.fillMode === 'liquid') {
+    spec.fillMode = 'liquid';
+    spec.model = c.model;
+    spec.fillBottom = wall + 0.012; // liquid pools from the floor — no coin clearance
+    rebuildLiquidMaps(spec);
+  }
   spec.centerY = spec.topY * 0.5;
   spec.camSpan = spec.topY + 1.1;
   return spec;
+}
+
+// pct → surface height honoring VOLUME: a tapered glass holds more per
+// centimetre near the rim, so equal money must mean equal volume, not equal
+// height. 64-sample cumulative ∫π·rIn(y)² dy, inverted by lerp. Re-run after
+// anything replaces spec.rIn (a fitted model profile).
+function rebuildLiquidMaps(spec) {
+  const N = 64;
+  const cum = new Float64Array(N + 1);
+  for (let i = 1; i <= N; i++) {
+    const y = spec.fillBottom + (spec.fillTop - spec.fillBottom) * ((i - 0.5) / N);
+    const r = spec.rIn(y);
+    cum[i] = cum[i - 1] + r * r; // π·dy cancels in the normalization
+  }
+  spec.levelFromPct = (pct) => {
+    const t = (Math.min(100, Math.max(0, pct)) / 100) * cum[N];
+    let i = 1;
+    while (i < N && cum[i] < t) i++;
+    const seg = cum[i] - cum[i - 1] || 1;
+    const k = (i - 1 + (t - cum[i - 1]) / seg) / N;
+    return spec.fillBottom + (spec.fillTop - spec.fillBottom) * k;
+  };
+  // the bubble shader's analytic bounds: radius lerps r0→r1 over y0→y1
+  spec.liquidCone = {
+    y0: spec.fillBottom, y1: spec.fillTop,
+    r0: spec.rIn(spec.fillBottom), r1: spec.rIn(spec.fillTop),
+  };
+}
+
+// A modeled vessel's sampled wall profile replaces the analytic taper — the
+// liquid, foam and bubbles then hug the REAL glass (a tulip pint's waist is
+// nowhere near a straight cone). `profile.rs` is normalized by glass height.
+export function applyModelProfile(spec, profile) {
+  if (!profile || !profile.rs || !profile.rs.length) return;
+  const rs = profile.rs;
+  const H = spec.topY;
+  spec.rIn = (y) => {
+    const t = Math.min(0.999, Math.max(0, y / H)) * rs.length;
+    const i = Math.min(rs.length - 1, Math.floor(t));
+    const j = Math.min(rs.length - 1, i + 1);
+    const k = t - i;
+    return Math.max(0.02, (rs[i] + (rs[j] - rs[i]) * k) * H - 0.004);
+  };
+  spec.mouthR = spec.rIn(spec.fillTop);
+  rebuildLiquidMaps(spec);
 }
 
 // Lathe profile for a container spec — the glass silhouette.
@@ -146,6 +216,12 @@ export function vesselProfile(spec) {
     P(0.001, 0); P(rBot * 0.9, 0); P(rBot, 0.04);
     P(R, topY - 0.03);
     P(R * 1.06, topY - 0.015); P(R * 1.06, topY); P(R * 0.93, topY);
+  } else if (spec.kind === 'glass') {
+    // procedural pint: thick foot, straight tapered wall, thin rim — the
+    // fallback silhouette when the vessel's model is absent or fails to parse
+    const { R, rBot, topY } = spec;
+    P(0.001, 0); P(rBot * 0.94, 0); P(rBot * 1.04, 0.02); P(rBot, 0.055);
+    P(R, topY - 0.02); P(R * 1.015, topY - 0.008); P(R * 1.015, topY); P(R * 0.95, topY);
   } else { // sphere fishbowl
     const { R, cy, mouthR, topY } = spec;
     const a0 = Math.asin(Math.max(-1, (0 - cy) / R));
