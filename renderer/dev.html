@@ -49,7 +49,10 @@
   <select id="vessel">
     <option>caviar</option><option>tin</option><option>mug</option><option>jar05</option>
     <option>jar1</option><option>jar2</option><option selected>stage</option><option>jar3</option>
-    <option>jar5</option><option>bucket</option><option>bowl</option>
+    <option>jar5</option><option>bucket</option><option>bowl</option><option>pint</option>
+  </select>
+  <select id="drink">
+    <option selected>lager</option><option>stout</option>
   </select>
   <select id="theme">
     <option selected>golden-hour</option><option>nord-sky</option><option>forest-signal</option>
@@ -63,10 +66,11 @@
   <button id="tip10">tip 10%</button>
   <button id="tipRoll">tip +rollover</button>
   <button id="tipStorm">giant tip (2 rolls)</button>
-  <button id="to65">sync 65%</button>
-  <button id="to121">sync 121%</button>
-  <button id="to199">sync 199%</button>
+  <button id="to45">sync 45%</button>
+  <button id="to85">sync 85%</button>
+  <button id="to99">sync 99%</button>
   <button id="to0">sync 0%</button>
+  <button id="celebrate">celebrate</button>
   <button id="pulse">demoPulse</button>
   <button id="pause">pause/resume</button>
   jarPct: <span id="pct">—</span>
@@ -86,12 +90,13 @@
     },
   };
   function log(s) { logEl.textContent = `· ${s}\n` + logEl.textContent.slice(0, 4000); }
-  function send(m) { window.__stage.dispatch(JSON.stringify({ v: 1, ...m })); }
+  function send(m) { window.__stage.dispatch(JSON.stringify({ v: 2, ...m })); }
   function cfg() {
     return {
       vessel: document.getElementById('vessel').value,
       scene: document.getElementById('scene').value,
       theme: document.getElementById('theme').value,
+      drink: document.getElementById('drink').value,
       notes: document.getElementById('notes').checked,
       sound: document.getElementById('sound').checked,
       tipSound: document.getElementById('tipSound').checked,
@@ -101,9 +106,10 @@
     };
   }
   function show() { pctEl.textContent = jarPct.toFixed(3) + '  🏆' + bankedJars; }
+  // v2 host math: fractions of vessel capacity in [0,1], bank at 1× (full)
   function tip(deltaPct) {
     let after = jarPct + deltaPct, rollovers = 0;
-    while (after >= 2) { rollovers++; after -= 2; bankedJars++; }
+    while (after >= 1) { rollovers++; after -= 1; bankedJars++; }
     jarPct = after;
     send({ type: 'tip', id: 'dev', deltaPct, jarPctAfter: after, rollovers });
     show();
@@ -114,17 +120,18 @@
   };
   document.getElementById('tip1').onclick = () => tip(0.01);
   document.getElementById('tip10').onclick = () => tip(0.10);
-  document.getElementById('tipRoll').onclick = () => tip(2 - jarPct + 0.07); // exactly one rollover, +7% remainder
-  document.getElementById('tipStorm').onclick = () => tip(4 - jarPct + 0.33);
-  for (const [id, p] of [['to65', 0.65], ['to121', 1.21], ['to199', 1.99], ['to0', 0]]) {
+  document.getElementById('tipRoll').onclick = () => tip(1 - jarPct + 0.07); // exactly one rollover, +7% remainder
+  document.getElementById('tipStorm').onclick = () => tip(2 - jarPct + 0.33);
+  for (const [id, p] of [['to45', 0.45], ['to85', 0.85], ['to99', 0.99], ['to0', 0]]) {
     document.getElementById(id).onclick = () => {
       jarPct = p; show();
       send({ type: 'syncState', state: { jarPct, bankedJars } });
     };
   }
+  document.getElementById('celebrate').onclick = () => send({ type: 'celebrate', kind: 'goalReached' });
   document.getElementById('pulse').onclick = () => send({ type: 'demoPulse' });
   document.getElementById('pause').onclick = () => { paused = !paused; send({ type: 'setPaused', paused }); };
-  for (const id of ['scene', 'vessel', 'theme']) {
+  for (const id of ['scene', 'vessel', 'theme', 'drink']) {
     document.getElementById(id).onchange = (e) => send({ type: 'setConfig', config: { [id]: e.target.value } });
   }
   document.getElementById('notes').onchange = (e) => send({ type: 'setConfig', config: { notes: e.target.checked } });

@@ -849,14 +849,19 @@ export function createStage(ctx) {
     ctx2.clearRect(0, 0, W, H);
     ctx2.drawImage(backC, 0, 0, W, H);
 
-    // retired mini-jars on the background shelf (smaller + higher = further)
+    // retired mini-jars stack into a little background pyramid (right of the
+    // jar, smaller = further): three on the floor row, the fourth on top —
+    // the 2D echo of the 3D trophy pyramid
     for (const A of archives) {
       const k = REDUCED ? 1 : Math.min(1, A.t / 0.9);
       const e = k * k * (3 - 2 * k);
-      const side = A.k % 2 ? 1 : -1, col = A.k >> 1;
-      const tx = cx + side * JH * (0.56 + col * 0.16);
-      const tb = jarBot - JH * (0.40 + col * 0.045);
-      const ts = 0.38 - col * 0.03;
+      const spot = [
+        { dxr: 0.42, row: 0 }, { dxr: 0.56, row: 0 }, { dxr: 0.70, row: 0 },
+        { dxr: 0.56, row: 1 },
+      ][A.k % 4];
+      const ts = 0.34;
+      const tx = cx + JH * spot.dxr;
+      const tb = jarBot - JH * (0.38 + spot.row * ts * 0.92);
       const x = cx + (tx - cx) * e;
       const b = jarBot + (tb - jarBot) * e;
       const s = 1 + (ts - 1) * e;

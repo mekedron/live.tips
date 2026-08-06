@@ -27,6 +27,7 @@ import { createSound } from '../shared/sound.js';
 import { SCENES } from './scenes/index.js';
 import { BEAM_VS, BEAM_FS } from './scenes/lib.js';
 import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile } from './vessels.js';
+import { PYRAMID_MAX_ROWS, pyramidCapacity, pyramidRows, pyramidSpots } from './pyramid.js';
 import { createMoneyAssets } from './money.js';
 import { createBloom } from './bloom.js';
 import { canvasTexture } from './tex.js';
@@ -268,10 +269,12 @@ export function createStage(ctx) {
     return [back, front];
   }
 
-  // ------------------------------------------------------- retired-jar trophies
-  // At a rollover the full vessel "retires" to a shelf spot in the background
-  // and a fresh one takes its place. A trophy is CHEAP — glass lathe + one solid
-  // "money mass" lathe wearing a painted coin-heap texture, not live instances.
+  // ------------------------------------------------------- retired-vessel trophies
+  // At a rollover the full vessel "retires" onto the trophy pyramid in the
+  // background and a fresh one takes its place. A trophy is CHEAP — glass
+  // lathe + one solid "money mass" lathe wearing a painted coin-heap texture,
+  // and the whole pyramid renders as one InstancedMesh per part, so 36
+  // trophies cost the same handful of draw calls as one.
 
   function paintCoinHeap(g, w, h) {
     const r = mulberry32(9);
@@ -290,22 +293,24 @@ export function createStage(ctx) {
     }
   }
 
-  function makeArchiveJar() {
-    const gr = new THREE.Group();
+  // One set of geometries/materials per rebuild, shared by every pyramid slot
+  // and by the in-flight trophy. Each part carries its local transform so the
+  // instanced pyramid and the one-off flyer compose identically.
+  function archiveJarParts() {
     const ge = SCENE.glassEnv;
+    const P = (geo, mat, local, renderOrder) => ({ geo, mat, local, renderOrder });
+    const I = new THREE.Matrix4();
     const geo = new THREE.LatheGeometry(vesselProfile(spec), 32);
-    const back = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    const back = new THREE.MeshStandardMaterial({
       color: 0xbfd9e8, roughness: 0.06, metalness: 0,
       transparent: true, opacity: 0.055, side: THREE.BackSide,
       depthWrite: false, envMapIntensity: 0.5 * ge,
-    }));
-    back.renderOrder = 1;
-    const front = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    });
+    const front = new THREE.MeshStandardMaterial({
       color: 0xdceef8, roughness: 0.05, metalness: 0,
       transparent: true, opacity: 0.09, side: THREE.FrontSide,
       depthWrite: false, envMapIntensity: 1.55 * ge,
-    }));
-    front.renderOrder = 2;
+    });
     // solid fill following the inner profile, domed like a heaped pour
     const pts = [new THREE.Vector2(0.001, 0.03)];
     for (let i = 0; i <= 12; i++) {
@@ -318,69 +323,141 @@ export function createStage(ctx) {
     const heapTex = canvasTexture(256, 256, paintCoinHeap);
     heapTex.wrapS = heapTex.wrapT = THREE.RepeatWrapping;
     heapTex.repeat.set(3, Math.max(1, Math.round(spec.fillTop * 1.2)));
-    const fill = new THREE.Mesh(
-      new THREE.LatheGeometry(pts, 24),
-      new THREE.MeshStandardMaterial({
-        map: heapTex, color: 0xcfa552, roughness: 0.5, metalness: 0.42, envMapIntensity: 0.45,
-      })
-    );
+    const fillMat = new THREE.MeshStandardMaterial({
+      map: heapTex, color: 0xcfa552, roughness: 0.5, metalness: 0.42, envMapIntensity: 0.45,
+    });
     // soft contact shadow so the trophy sits on the floor instead of floating
-    const shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(spec.R * 2.9, spec.R * 2.9),
-      new THREE.MeshBasicMaterial({
-        map: canvasTexture(64, 64, (g) => {
-          const grad = g.createRadialGradient(32, 32, 4, 32, 32, 31);
-          grad.addColorStop(0, 'rgba(0,0,10,0.5)');
-          grad.addColorStop(1, 'rgba(0,0,10,0)');
-          g.fillStyle = grad;
-          g.fillRect(0, 0, 64, 64);
-        }),
-        transparent: true, depthWrite: false,
-      })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.015;
-    gr.add(shadow, fill, back, front);
-    if (spec.handle) gr.add(...buildMugHandle(ge)); // retired mugs keep the handle
-    gr.scale.setScalar(0.85); // a touch smaller — perspective humility
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: canvasTexture(64, 64, (g) => {
+        const grad = g.createRadialGradient(32, 32, 4, 32, 32, 31);
+        grad.addColorStop(0, 'rgba(0,0,10,0.5)');
+        grad.addColorStop(1, 'rgba(0,0,10,0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 64, 64);
+      }),
+      transparent: true, depthWrite: false,
+    });
+    const shadowLocal = new THREE.Matrix4()
+      .makeRotationX(-Math.PI / 2)
+      .setPosition(0, 0.015, 0);
+    const parts = [
+      P(new THREE.PlaneGeometry(spec.R * 2.9, spec.R * 2.9), shadowMat, shadowLocal, 0),
+      P(new THREE.LatheGeometry(pts, 24), fillMat, I, 0),
+      P(geo, back, I, 1),
+      P(geo, front, I, 2),
+    ];
+    if (spec.handle) { // retired mugs keep the handle
+      const rH = spec.topY * 0.3;
+      const arc = 2.8;
+      const hGeo = new THREE.TorusGeometry(rH, 0.042, 12, 32, arc);
+      const hLocal = new THREE.Matrix4()
+        .makeRotationZ(-arc / 2)
+        .setPosition(spec.R - rH * Math.cos(arc / 2) - 0.02, spec.topY * 0.5, 0);
+      const hBack = new THREE.MeshStandardMaterial({
+        color: 0xbfd9e8, roughness: 0.05, metalness: 0, transparent: true,
+        opacity: 0.07, side: THREE.BackSide, depthWrite: false, envMapIntensity: 0.5 * ge,
+      });
+      const hFront = new THREE.MeshStandardMaterial({
+        color: 0xdceef8, roughness: 0.05, metalness: 0, transparent: true,
+        opacity: 0.16, side: THREE.FrontSide, depthWrite: false, envMapIntensity: 1.55 * ge,
+      });
+      parts.push(P(hGeo, hBack, hLocal, 1), P(hGeo, hFront, hLocal, 2));
+    }
+    return parts;
+  }
+
+  // The one-off trophy that FLIES to its pyramid slot (the standing pyramid is
+  // instanced). Reuses the shared part geometries — disposal is idempotent.
+  function makeArchiveJar(scale = 0.85) {
+    const gr = new THREE.Group();
+    archParts = archParts || archiveJarParts();
+    for (const part of archParts) {
+      const m = new THREE.Mesh(part.geo, part.mat);
+      m.renderOrder = part.renderOrder;
+      m.matrixAutoUpdate = false;
+      m.matrix.copy(part.local);
+      gr.add(m);
+    }
+    gr.scale.setScalar(scale);
     return gr;
   }
 
-  // shelf spots fan out BEHIND the vessel (default camera looks from +Z) —
-  // far enough back that the trophies read as set dressing, not foreground
-  const ARCH_MAX = 5;
-  function archSpot(k) {
-    const a = [4.05, 5.37, 3.52, 5.9, 4.71][k % ARCH_MAX];
-    const r = Math.max(7.0, spec.R * 2 + 5.2) + (k % 3) * 0.6;
-    const y = SCENE.archY !== undefined ? SCENE.archY : -0.02;
-    return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+  // The pyramid stands BEHIND the vessel (default camera looks from +Z) — far
+  // enough back that the trophies read as set dressing, not foreground. It
+  // caps at 8 rows (36 vessels); past that the HUD count keeps the truth and
+  // new arrivals are absorbed without growing it.
+  const ARCH_MAX = pyramidCapacity(PYRAMID_MAX_ROWS);
+  const ARCH_SCALE = 0.85; // a touch smaller — perspective humility
+
+  function archLayout(n) {
+    const rowCount = pyramidRows(Math.max(1, n)).length;
+    return pyramidSpots(n, {
+      dx: spec.R * 2 * ARCH_SCALE + 0.22,
+      dy: spec.topY * ARCH_SCALE * 0.98,
+      y0: SCENE.archY !== undefined ? SCENE.archY : -0.02,
+      // taller pyramids step slightly further back to stay framed
+      z: -(Math.max(7.0, spec.R * 2 + 5.2) + rowCount * 0.4),
+    });
   }
 
-  let archGroup = null, archAnim = null;
+  function archSlotScale(spot) {
+    return ARCH_SCALE * Math.pow(0.96, spot.row);
+  }
+
+  let archGroup = null, archAnim = null, archParts = null;
   function buildArchives(excludeSlot) {
     if (archGroup) disposeGroup(archGroup);
     archAnim = null;
     archGroup = new THREE.Group();
+    archParts = null;
     const n = Math.min(ARCH_MAX, bankedJars);
-    for (let k = 0; k < n; k++) {
-      if (k === excludeSlot) continue;
-      const jar = makeArchiveJar();
-      jar.position.copy(archSpot(k));
-      jar.rotation.y = (k * 1.7) % (Math.PI * 2);
-      archGroup.add(jar);
-      if (SCENE.archPedestal) archGroup.add(archPedestal(jar.position));
+    if (n > 0) {
+      archParts = archiveJarParts();
+      const spots = archLayout(n);
+      const M = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      const e = new THREE.Euler();
+      const pv = new THREE.Vector3(), sv = new THREE.Vector3();
+      for (const part of archParts) {
+        const im = new THREE.InstancedMesh(part.geo, part.mat, n);
+        im.renderOrder = part.renderOrder;
+        // instance bounds don't follow the spread-out matrices — never cull
+        im.frustumCulled = false;
+        for (let k = 0; k < n; k++) {
+          if (k === excludeSlot) {
+            M.makeScale(0, 0, 0); // the flyer is mid-air — hide its slot
+          } else {
+            const s = spots[k];
+            const sc = archSlotScale(s);
+            q.setFromEuler(e.set(0, (k * 1.7) % (Math.PI * 2), 0));
+            M.compose(pv.set(s.x, s.y, s.z), q, sv.set(sc, sc, sc));
+            M.multiply(part.local);
+          }
+          im.setMatrixAt(k, M);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        archGroup.add(im);
+      }
+      // the abstract set floats in a void — the pyramid gets one shared slab
+      if (SCENE.archPedestal) archGroup.add(archSlab(spots));
     }
     scene.add(archGroup);
   }
 
-  // the abstract set floats in a void — retired jars get their own little discs
-  function archPedestal(p) {
-    const disc = new THREE.Mesh(
-      new THREE.CylinderGeometry(spec.R * 0.9 + 0.22, spec.R + 0.28, 0.09, 28),
+  function archSlab(spots) {
+    let minX = Infinity, maxX = -Infinity, y = 0, z = 0;
+    for (const s of spots) {
+      if (s.row !== 0) continue;
+      minX = Math.min(minX, s.x);
+      maxX = Math.max(maxX, s.x);
+      y = s.y; z = s.z;
+    }
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry((maxX - minX) + spec.R * 2.6, 0.09, spec.R * 2.6),
       new THREE.MeshStandardMaterial({ color: 0x141026, roughness: 0.95, metalness: 0, envMapIntensity: 0.18 })
     );
-    disc.position.set(p.x, p.y - 0.065, p.z);
-    return disc;
+    slab.position.set((minX + maxX) / 2, y - 0.065, z);
+    return slab;
   }
 
   // ---------------------------------------------------------------- scenery
@@ -1096,18 +1173,21 @@ export function createStage(ctx) {
     return 100 + ((c - nIn) / nOut) * 100;
   }
 
-  // Host-commanded rollover: bank the trophy, send the full jar to its shelf
-  // spot in the background, and put a fresh empty vessel in its place. The
-  // HOST already did the accounting — we only perform the theater and report
-  // `rolloverDone` for haptics.
+  // Host-commanded rollover: bank the trophy, fly the full vessel to its
+  // pyramid slot in the background, and put a fresh empty vessel in its
+  // place. The HOST already did the accounting — we only perform the theater
+  // and report `rolloverDone` for haptics. Past the pyramid cap the flyer
+  // lands on the top slot and is absorbed — the pyramid stops growing while
+  // the HUD keeps counting.
   function retireVessel() {
     bankedJars++;
-    const slot = (bankedJars - 1) % ARCH_MAX;
+    const slot = Math.min(bankedJars, ARCH_MAX) - 1;
     buildArchives(slot); // re-dress older trophies, keep the landing spot free
-    const jar = makeArchiveJar();
+    const spots = archLayout(Math.min(ARCH_MAX, bankedJars));
+    const s = spots[slot];
+    const jar = makeArchiveJar(archSlotScale(s));
     archGroup.add(jar);
-    if (SCENE.archPedestal) archGroup.add(archPedestal(archSpot(slot)));
-    archAnim = { jar, from: new THREE.Vector3(0, 0, 0), to: archSpot(slot), t: 0, dur: REDUCED ? 0.001 : 1.35 };
+    archAnim = { jar, from: new THREE.Vector3(0, 0, 0), to: new THREE.Vector3(s.x, s.y, s.z), t: 0, dur: REDUCED ? 0.001 : 1.35 };
     // the vessel empties INSTANTLY — the money visibly left with the trophy
     targetN = 0; spawnedN = 0;
     air.length = 0; drains.length = 0; drainedDone.clear(); spawnAcc = 0;
