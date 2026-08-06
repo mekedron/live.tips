@@ -501,7 +501,9 @@ export function createStage(ctx) {
   function archLayout(n) {
     const rowCount = pyramidRows(Math.max(1, n)).length;
     return pyramidSpots(n, {
-      dx: spec.R * 2 * ARCH_SCALE + 0.22,
+      // shoulder to shoulder — glasses in a row TOUCH (a hair of clearance);
+      // anything wider reads as room for one more glass between them
+      dx: spec.R * 2 * ARCH_SCALE + 0.03,
       dy: spec.topY * ARCH_SCALE * 0.98,
       y0: ARCH_BASE_Y,
       // taller pyramids step slightly further back to stay framed
