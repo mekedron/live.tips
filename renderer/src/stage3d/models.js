@@ -179,16 +179,28 @@ function innerProfile(geo, { solid = false, height }) {
       if (rOf[i] >= maxR[b] * 0.55 && rOf[i] < minWall[b]) minWall[b] = rOf[i];
     }
   }
-  // fill empty bins from neighbors, then normalize by the glass height
+  // A sparse export leaves most bins empty (vertices sit only on its edge
+  // rings). Empty bins interpolate LINEARLY between the known neighbors —
+  // that reconstructs the mesh's straight wall segments exactly; holding
+  // the last value instead turns them into a staircase that a dense lathe
+  // renders as ribs. Ends extend flat from the outermost known bins.
   const src = solid ? maxR : minWall;
-  const rs = new Array(BINS);
-  let last = 0;
+  const known = [];
   for (let b = 0; b < BINS; b++) {
-    if (Number.isFinite(src[b]) && src[b] > 0) last = src[b];
-    rs[b] = last;
+    if (Number.isFinite(src[b]) && src[b] > 0) known.push(b);
   }
-  for (let b = BINS - 1; b >= 0; b--) {
-    if (rs[b] === 0) rs[b] = rs[b + 1] || 0;
+  const rs = new Array(BINS).fill(0);
+  if (known.length) {
+    for (let b = 0; b <= known[0]; b++) rs[b] = src[known[0]];
+    for (let k = 0; k + 1 < known.length; k++) {
+      const a = known[k], c = known[k + 1];
+      for (let b = a; b <= c; b++) {
+        rs[b] = src[a] + ((src[c] - src[a]) * (b - a)) / (c - a);
+      }
+    }
+    for (let b = known[known.length - 1]; b < BINS; b++) {
+      rs[b] = src[known[known.length - 1]];
+    }
   }
   return { bins: BINS, rs: rs.map((r) => r / h) };
 }

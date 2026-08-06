@@ -285,11 +285,13 @@ export function createStage(ctx) {
     if (spec.fillMode === 'liquid') {
       // the modeled wall replaces the analytic taper before the liquid is
       // built — beer inside the REAL glass, not inside the approximation
-      if (modelGeo) applyModelProfile(spec, modelGeo.userData.innerProfile);
+      if (modelGeo) {
+        const lg = modelGeo.userData.liquidGeo;
+        applyModelProfile(spec, modelGeo.userData.innerProfile,
+          lg && lg.boundingBox ? lg.boundingBox.min.y : null);
+      }
       liquid = createLiquid(spec, drinkByKey(drinkKey), ge, {
         reduced: REDUCED,
-        liquidGeo: modelGeo && modelGeo.userData.liquidGeo,
-        foamGeo: modelGeo && modelGeo.userData.fullGeo,
         foamH: (modelGeo && modelGeo.userData.foamH) || 0,
       });
       liquid.setLevel(liquidPct);

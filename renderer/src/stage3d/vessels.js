@@ -174,7 +174,7 @@ function rebuildLiquidMaps(spec) {
 // A modeled vessel's sampled wall profile replaces the analytic taper — the
 // liquid, foam and bubbles then hug the REAL glass (a tulip pint's waist is
 // nowhere near a straight cone). `profile.rs` is normalized by glass height.
-export function applyModelProfile(spec, profile) {
+export function applyModelProfile(spec, profile, floorY = null) {
   if (!profile || !profile.rs || !profile.rs.length) return;
   const rs = profile.rs;
   const H = spec.topY;
@@ -185,6 +185,11 @@ export function applyModelProfile(spec, profile) {
     const k = t - i;
     return Math.max(0.02, (rs[i] + (rs[j] - rs[i]) * k) * H - 0.004);
   };
+  // the modeled liquid floor beats the analytic wall guess — a real glass
+  // has a thick base, and a pour that starts below it prints into the glass
+  if (Number.isFinite(floorY)) {
+    spec.fillBottom = Math.max(spec.fillBottom, floorY + 0.004);
+  }
   spec.mouthR = spec.rIn(spec.fillTop);
   rebuildLiquidMaps(spec);
 }
