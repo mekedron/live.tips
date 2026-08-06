@@ -11,12 +11,14 @@ class LiveSession {
     this.endedAt,
     required this.currency,
     required this.goalMinor,
+    int? capacityMinor,
     List<Tip>? tips,
     this.bankedMinor = 0,
     this.bankedJars = 0,
     this.requestsOpen = false,
     Map<String, String>? songStatuses,
-  })  : tips = List.of(tips ?? const []),
+  })  : capacityMinor = capacityMinor ?? goalMinor,
+        tips = List.of(tips ?? const []),
         _songStatuses = {...?songStatuses};
 
   /// A song request marked as performed / passed over (#64). Absent from
@@ -29,16 +31,25 @@ class LiveSession {
   DateTime? endedAt;
   final String currency;
 
-  /// Editable mid-session ("let's push for €300 tonight!").
+  /// Editable mid-session ("let's push for €300 tonight!"). Purely
+  /// informational — drives the HUD progress bar and the goal celebration,
+  /// never the vessel's fill (that's [capacityMinor]).
   int goalMinor;
 
-  /// Money retired into full trophy jars: every time the current jar reaches
-  /// 2× the goal it "rolls over" — exactly 2×goal is banked and a fresh jar
-  /// starts with the overshoot. Invariant: bankedMinor + currentJarMinor ==
-  /// totalMinor, and jarPct stays < 2.0 after [applyRollovers].
+  /// The money that fills one vessel — the fill denominator and banking
+  /// threshold. Seeded at go-live from the stage settings (under the Auto
+  /// vessel it equals [goalMinor] and follows goal edits), editable mid-set,
+  /// synced cross-device like the goal so every device banks identically.
+  int capacityMinor;
+
+  /// Money retired into full vessels on the pyramid: every time the current
+  /// vessel reaches its capacity it "rolls over" — exactly [capacityMinor] is
+  /// banked and a fresh vessel starts with the overshoot. Invariant:
+  /// bankedMinor + currentJarMinor == totalMinor, and jarPct stays < 1.0
+  /// after [applyRollovers].
   int bankedMinor;
 
-  /// How many jars have been filled to the brim and retired.
+  /// How many vessels have been filled to the brim and retired.
   int bankedJars;
 
   /// Whether this set is taking song requests RIGHT NOW (#64) — the artist's
@@ -131,22 +142,22 @@ class LiveSession {
   Duration elapsed([DateTime? now]) =>
       (endedAt ?? now ?? DateTime.now()).difference(startedAt);
 
-  /// What's in the CURRENT jar (everything not yet retired into trophies).
+  /// What's in the CURRENT vessel (everything not yet retired to the pyramid).
   int get currentJarMinor => totalMinor - bankedMinor;
 
-  /// Current-jar fill as a fraction of the goal: 1.0 = goal, 2.0 = rollover.
-  double get jarPct => goalMinor <= 0
+  /// Current-vessel fill as a fraction of its capacity: 1.0 = full = rollover.
+  double get jarPct => capacityMinor <= 0
       ? 0
-      : (currentJarMinor / goalMinor).clamp(0.0, 2.0).toDouble();
+      : (currentJarMinor / capacityMinor).clamp(0.0, 1.0).toDouble();
 
-  /// Banks every full 2×goal sitting in the current jar. Runs after each
-  /// tip AND after goal edits (lowering the goal can instantly owe
-  /// rollovers). Returns how many jars rolled.
+  /// Banks every full capacity sitting in the current vessel. Runs after each
+  /// tip AND after goal/capacity edits (lowering the capacity can instantly
+  /// owe rollovers). Returns how many vessels rolled.
   int applyRollovers() {
-    if (goalMinor <= 0) return 0;
+    if (capacityMinor <= 0) return 0;
     var rolled = 0;
-    while (totalMinor - bankedMinor >= 2 * goalMinor) {
-      bankedMinor += 2 * goalMinor;
+    while (totalMinor - bankedMinor >= capacityMinor) {
+      bankedMinor += capacityMinor;
       bankedJars++;
       rolled++;
     }
@@ -168,11 +179,14 @@ class LiveSession {
   JarTipAttribution? addTipAttributed(Tip tip) {
     if (!addTip(tip)) return null;
     final deltaPct =
+        capacityMinor <= 0 ? 0.0 : tip.amountMinor / capacityMinor;
+    final goalDeltaPct =
         goalMinor <= 0 ? 0.0 : tip.amountMinor / goalMinor;
     final rolled = applyRollovers();
     return JarTipAttribution(
       tip: tip,
       deltaPct: deltaPct,
+      goalDeltaPct: goalDeltaPct,
       jarPctAfter: jarPct,
       rollovers: rolled,
       bankedJarsAfter: bankedJars,
@@ -199,6 +213,10 @@ class LiveSession {
         if (endedAt != null) 'endedAt': endedAt!.millisecondsSinceEpoch,
         'currency': currency,
         'goalMinor': goalMinor,
+        // Written only when it diverges from the goal: the Auto-vessel common
+        // case (capacity ≡ goal) round-trips with zero new bytes, and an old
+        // blob without the key decodes back to goal-as-capacity losslessly.
+        if (capacityMinor != goalMinor) 'capacityMinor': capacityMinor,
         'bankedMinor': bankedMinor,
         'bankedJars': bankedJars,
         // Written only when set so a pre-requests session re-saves
@@ -224,6 +242,7 @@ class LiveSession {
                 (json['endedAt'] as num).toInt()),
         currency: json['currency'] as String,
         goalMinor: (json['goalMinor'] as num).toInt(),
+        capacityMinor: (json['capacityMinor'] as num?)?.toInt(),
         bankedMinor: (json['bankedMinor'] as num?)?.toInt() ?? 0,
         bankedJars: (json['bankedJars'] as num?)?.toInt() ?? 0,
         requestsOpen: json['requestsOpen'] == true,

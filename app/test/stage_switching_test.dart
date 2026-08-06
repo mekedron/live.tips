@@ -46,19 +46,24 @@ class FakeStageTransport extends StageTransport {
 StageSnapshot snap({
   int total = 5000,
   int goal = 10000,
+  int? capacity,
   int banked = 0,
   int jars = 0,
-}) => StageSnapshot(
-  totalMinor: total,
-  goalMinor: goal,
-  currentJarMinor: total - banked,
-  bankedMinor: banked,
-  bankedJars: jars,
-  jarPct: goal <= 0 ? 0 : ((total - banked) / goal).clamp(0.0, 2.0),
-  count: 1,
-  currency: 'eur',
-  goalReached: total >= goal,
-);
+}) {
+  final cap = capacity ?? goal;
+  return StageSnapshot(
+    totalMinor: total,
+    goalMinor: goal,
+    capacityMinor: cap,
+    currentJarMinor: total - banked,
+    bankedMinor: banked,
+    bankedJars: jars,
+    jarPct: cap <= 0 ? 0 : ((total - banked) / cap).clamp(0.0, 1.0),
+    count: 1,
+    currency: 'eur',
+    goalReached: total >= goal,
+  );
+}
 
 JarTipAttribution tip(String id, double delta, double after, int rolls) =>
     JarTipAttribution(
@@ -70,6 +75,7 @@ JarTipAttribution tip(String id, double delta, double after, int rolls) =>
         livemode: false,
       ),
       deltaPct: delta,
+      goalDeltaPct: delta,
       jarPctAfter: after,
       rollovers: rolls,
       bankedJarsAfter: 0,
@@ -226,12 +232,14 @@ void main() {
       await tester.pumpWidget(stage(s: snap(total: 13000, jars: 2)));
       expect(transport.ofType('init'), isEmpty, reason: 'init waits for hello');
 
-      transport.receive({'type': 'hello', 'protocol': 1});
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
       final init = transport.ofType('init').single;
       expect(init['renderer'], '3d');
-      expect(init['state']['jarPct'], closeTo(1.3, 1e-9));
+      expect(init['state']['jarPct'], closeTo(1.0, 1e-9),
+          reason: 'v2 fill fractions cap at 1.0 of capacity');
       expect(init['state']['bankedJars'], 2);
       expect(init['config']['vessel'], 'mug');
+      expect(init['config']['drink'], 'lager');
       expect(init['config']['theme'], 'golden-hour');
       expect(init['config']['sound'], isFalse);
       expect(init['config']['tipSound'], isTrue);
@@ -245,7 +253,7 @@ void main() {
 
     testWidgets('tips are forwarded once per serial, in order', (tester) async {
       await tester.pumpWidget(stage());
-      transport.receive({'type': 'hello', 'protocol': 1});
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
       transport.receive({'type': 'ready'});
       await tester.pump();
 
@@ -271,13 +279,20 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(stage());
-      transport.receive({'type': 'hello', 'protocol': 1});
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
       transport.receive({'type': 'ready'});
       await tester.pump();
 
       await tester.pumpWidget(stage(s: snap(total: 5000, goal: 4000)));
       final sync = transport.ofType('syncState').single;
-      expect(sync['state']['jarPct'], closeTo(1.25, 1e-9));
+      expect(sync['state']['jarPct'], closeTo(1.0, 1e-9),
+          reason: 'fill fractions cap at 1.0 of capacity in protocol v2');
+      // total 5000 crossed the new 4000 goal → the host commands the
+      // celebration (the renderer can't see goals), exactly once
+      expect(transport.ofType('celebrate'), hasLength(1));
+      await tester.pumpWidget(stage(s: snap(total: 5100, goal: 4000)));
+      expect(transport.ofType('celebrate'), hasLength(1),
+          reason: 'still past the goal — no re-celebration');
     });
 
     testWidgets('config change diffs into one partial setConfig', (
@@ -291,7 +306,7 @@ void main() {
           ),
         ),
       );
-      transport.receive({'type': 'hello', 'protocol': 1});
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
       transport.receive({'type': 'ready'});
       await tester.pump();
 
@@ -353,7 +368,7 @@ void main() {
       await tester.pumpWidget(
         stage(config: const StageSettings(vessel: JarVessel.auto)),
       );
-      transport.receive({'type': 'hello', 'protocol': 1});
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
       final init = transport.ofType('init').single;
       expect(init['config']['vessel'], 'mug');
       transport.receive({'type': 'ready'});
@@ -387,7 +402,7 @@ void main() {
       await tester.pumpWidget(
         stage(config: const StageSettings(vessel: JarVessel.bowl)),
       );
-      transport.receive({'type': 'hello', 'protocol': 1});
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
       transport.receive({'type': 'ready'});
       await tester.pump();
 
@@ -404,7 +419,7 @@ void main() {
 
     testWidgets('demoPulse fires when the tick advances', (tester) async {
       await tester.pumpWidget(stage());
-      transport.receive({'type': 'hello', 'protocol': 1});
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
       transport.receive({'type': 'ready'});
       await tester.pump();
       await tester.pumpWidget(stage(pulse: 1));

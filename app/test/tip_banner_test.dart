@@ -25,6 +25,7 @@ JarTipAttribution tip(
     verified: verified,
   ),
   deltaPct: delta,
+  goalDeltaPct: delta,
   jarPctAfter: 0.5,
   rollovers: 0,
   bankedJarsAfter: 0,

@@ -8,6 +8,7 @@ class StageSnapshot {
   const StageSnapshot({
     required this.totalMinor,
     required this.goalMinor,
+    required this.capacityMinor,
     required this.currentJarMinor,
     required this.bankedMinor,
     required this.bankedJars,
@@ -23,11 +24,14 @@ class StageSnapshot {
 
   final int totalMinor;
   final int goalMinor;
+
+  /// The vessel's fill denominator — what one full vessel banks.
+  final int capacityMinor;
   final int currentJarMinor;
   final int bankedMinor;
   final int bankedJars;
 
-  /// Current-jar fill in [0, 2) of the goal (post eager rollover banking).
+  /// Current-vessel fill in [0, 1) of its capacity (post eager banking).
   final double jarPct;
   final int count;
   final String currency;
@@ -46,6 +50,7 @@ class StageSnapshot {
     return StageSnapshot(
       totalMinor: s.totalMinor,
       goalMinor: s.goalMinor,
+      capacityMinor: s.capacityMinor,
       currentJarMinor: s.currentJarMinor,
       bankedMinor: s.bankedMinor,
       bankedJars: s.bankedJars,
@@ -69,6 +74,7 @@ class StageSnapshot {
       other is StageSnapshot &&
       other.totalMinor == totalMinor &&
       other.goalMinor == goalMinor &&
+      other.capacityMinor == capacityMinor &&
       other.bankedMinor == bankedMinor &&
       other.bankedJars == bankedJars &&
       other.count == count &&
@@ -76,6 +82,6 @@ class StageSnapshot {
       other.lastTip?.id == lastTip?.id;
 
   @override
-  int get hashCode => Object.hash(totalMinor, goalMinor, bankedMinor,
-      bankedJars, count, currency, lastTip?.id);
+  int get hashCode => Object.hash(totalMinor, goalMinor, capacityMinor,
+      bankedMinor, bankedJars, count, currency, lastTip?.id);
 }

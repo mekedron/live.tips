@@ -54,6 +54,12 @@ class _WebStageState extends ConsumerState<WebStage> {
   var _trophyPulse = 0;
   double _syncedJarPct = 0;
   int _syncedGoal = 0;
+  int _syncedCapacity = 0;
+
+  /// The goal celebration fires exactly once per crossing. Seeded from the
+  /// snapshot so a resumed/joined set already past its goal never
+  /// re-celebrates on attach.
+  var _goalCelebrated = false;
 
   /// The concrete vessel last sent over the bridge — the diff baseline for
   /// [_effectiveVessel], which can change without the config changing (an
@@ -71,6 +77,8 @@ class _WebStageState extends ConsumerState<WebStage> {
     _seenPulseTick = widget.demoPulseTick;
     _syncedJarPct = widget.snapshot.jarPct;
     _syncedGoal = widget.snapshot.goalMinor;
+    _syncedCapacity = widget.snapshot.capacityMinor;
+    _goalCelebrated = widget.snapshot.goalReached;
     _sentVessel = _effectiveVessel;
     _transport = ref.read(stageTransportFactoryProvider)();
     _transport.onMessage = _onMessage;
@@ -131,7 +139,7 @@ class _WebStageState extends ConsumerState<WebStage> {
           case StageEventKind.rolloverDone:
             HapticFeedback.heavyImpact();
             if (mounted) setState(() => _trophyPulse++);
-          case StageEventKind.goalReached || StageEventKind.zoneFull:
+          case StageEventKind.vesselFull:
             HapticFeedback.mediumImpact();
           case StageEventKind.milestone:
             break; // per-tip haptics already fire at screen level
@@ -181,6 +189,7 @@ class _WebStageState extends ConsumerState<WebStage> {
     _sentVessel = vessel;
     _syncedJarPct = widget.snapshot.jarPct;
     _syncedGoal = widget.snapshot.goalMinor;
+    _syncedCapacity = widget.snapshot.capacityMinor;
   }
 
   /// One silent reload, then admit defeat and let the resolver fall back.
@@ -221,6 +230,7 @@ class _WebStageState extends ConsumerState<WebStage> {
       if (vessel != _sentVessel) 'vessel': vessel.wire,
       if (n.scene != o.scene) 'scene': n.scene.wire,
       if (n.theme != o.theme) 'theme': n.theme.wire,
+      if (n.drink != o.drink) 'drink': n.drink.wire,
       if (n.showNotes != o.showNotes) 'notes': n.showNotes,
       if (n.soundEnabled != o.soundEnabled) 'sound': n.soundEnabled,
       if (n.tipSoundEnabled != o.tipSoundEnabled)
@@ -239,19 +249,31 @@ class _WebStageState extends ConsumerState<WebStage> {
       if (widget.tips.isNotEmpty) {
         _syncedJarPct = widget.tips.last.jarPctAfter;
         _syncedGoal = widget.snapshot.goalMinor;
+        _syncedCapacity = widget.snapshot.capacityMinor;
       }
     } else if (widget.snapshot.goalMinor != _syncedGoal ||
+        widget.snapshot.capacityMinor != _syncedCapacity ||
         (widget.snapshot.jarPct - _syncedJarPct).abs() > 0.001) {
-      // fill moved WITHOUT tips → a goal edit (possibly with owed rollovers)
-      // or some other correction: resync absolutely, animated
+      // fill moved WITHOUT tips → a goal/capacity edit (possibly with owed
+      // rollovers) or some other correction: resync absolutely, animated
       _syncedJarPct = widget.snapshot.jarPct;
       _syncedGoal = widget.snapshot.goalMinor;
+      _syncedCapacity = widget.snapshot.capacityMinor;
       _transport.send(
         StageSyncState(
           jarPct: widget.snapshot.jarPct,
           bankedJars: widget.snapshot.bankedJars,
         ),
       );
+    }
+
+    // the night's goal crossed → command the celebration, exactly once
+    if (widget.snapshot.goalReached && !_goalCelebrated) {
+      _goalCelebrated = true;
+      _transport.send(StageCelebrate());
+      HapticFeedback.mediumImpact();
+    } else if (!widget.snapshot.goalReached && _goalCelebrated) {
+      _goalCelebrated = false; // goal raised back above the total → re-arm
     }
 
     // preview screen poked the "tip" button

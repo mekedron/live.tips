@@ -7,7 +7,7 @@
  *
  * Both renderers implement the same controller contract:
  *   { applyTip(msg), syncState(state, instant), setConfig(partial),
- *     setPaused(bool), jarPct() → 0..2, perf() → {fps, quality} }
+ *     setPaused(bool), celebrate(), jarPct() → 0..1, perf() → {fps, quality} }
  */
 import { createBridge, PROTOCOL } from './bridge.js';
 import { createStage as createStage3d } from './stage3d/app.js';
@@ -37,7 +37,7 @@ function demoPulse() {
   const delta = pulseRnd();
   let after = cur + delta;
   let rollovers = 0;
-  if (after >= 2) { rollovers = 1; after -= 2; }
+  if (after >= 1) { rollovers = 1; after -= 1; }
   controller.applyTip({ deltaPct: delta, jarPctAfter: after, rollovers });
 }
 
@@ -81,6 +81,12 @@ function handle(msg) {
     case 'setPaused':
       hostPaused = !!msg.paused;
       applyPaused();
+      break;
+    case 'celebrate':
+      // the goal moment is host-commanded: the renderer only sees capacity
+      // fractions and cannot know when the night's goal is crossed
+      if (!bridge.isReady) { queued.push(msg); break; }
+      controller.celebrate(msg);
       break;
     case 'demoPulse':
       if (bridge.isReady) demoPulse();

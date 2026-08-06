@@ -3,9 +3,14 @@ import 'dart:convert';
 import '../../../../domain/rollover_math.dart';
 import '../../../../domain/stage_settings.dart';
 
-/// Dart side of renderer/PROTOCOL.md (v1). Pure data + (en/de)coding — no
+/// Dart side of renderer/PROTOCOL.md (v2). Pure data + (en/de)coding — no
 /// I/O — so the whole protocol surface is unit-testable without a WebView.
-const int kStageProtocolVersion = 1;
+///
+/// v2: fill fractions are 0..1 of the vessel's CAPACITY (v1 spoke 0..2 of
+/// the goal). A `hello` carrying the other version is a mismatched cached
+/// renderer — WebStage gives up and the resolver falls back, which beats a
+/// stage that banks at half-fill.
+const int kStageProtocolVersion = 2;
 
 // ---------------------------------------------------------------- outgoing
 
@@ -32,6 +37,9 @@ Map<String, dynamic> stageConfigJson(
     'vessel': s.vessel.wire,
     'scene': s.scene.wire,
     'theme': s.theme.wire,
+    // Always sent; the renderer ignores it for jar vessels, and a stored
+    // preference survives a jar → glass round-trip without re-picking.
+    'drink': s.drink.wire,
     'notes': s.showNotes,
     'sound': s.soundEnabled,
     'tipSound': s.tipSoundEnabled,
@@ -122,6 +130,18 @@ class StageDemoPulse extends StageOutMessage {
   Map<String, dynamic> toJson() => {'type': 'demoPulse'};
 }
 
+/// Host-commanded celebration. With capacity-based fill the renderer cannot
+/// see the night's goal — the host detects the crossing and commands the big
+/// moment. `kind` names the occasion so future beats reuse the message.
+class StageCelebrate extends StageOutMessage {
+  StageCelebrate({this.kind = 'goalReached'});
+
+  final String kind;
+
+  @override
+  Map<String, dynamic> toJson() => {'type': 'celebrate', 'kind': kind};
+}
+
 // ---------------------------------------------------------------- incoming
 
 sealed class StageInMessage {
@@ -173,8 +193,10 @@ class StageReady extends StageInMessage {
 
 enum StageEventKind {
   milestone('milestone'),
-  goalReached('goalReached'),
-  zoneFull('zoneFull'),
+
+  /// The vessel hit its capacity (the retire theater is about to run). The
+  /// GOAL moment travels the other way — a host-commanded [StageCelebrate].
+  vesselFull('vesselFull'),
   rolloverDone('rolloverDone');
 
   const StageEventKind(this.wire);

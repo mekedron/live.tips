@@ -11,10 +11,14 @@
  * as `iframe.contentWindow.__stage.dispatch(...)` (same-origin property
  * access); the harness calls it directly too.
  *
- * Every outgoing message carries `v: 1` (protocol version). Malformed input
+ * Every outgoing message carries `v` (protocol version). Malformed input
  * never throws into the host — it answers with a non-fatal `error` message.
+ *
+ * v2: fill fractions are 0..1 of the vessel's CAPACITY (v1 spoke 0..2 of the
+ * goal). A host that expects the other version sees the mismatch in `hello`
+ * and falls back to another stage style — better than banking at half-fill.
  */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 export function createBridge() {
   let ready = false;

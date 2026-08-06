@@ -12,10 +12,13 @@
  * Library rules (differences from the prototype):
  *  - No DOM chrome, no URL params, no localStorage — the HOST owns all state and
  *    drives everything through the bridge (see ../main.js and PROTOCOL.md).
- *  - The host speaks jar fractions (0..2 of the goal); this file converts them to
- *    item counts internally. Money truth lives in the host — we are spectacle.
- *  - Rollovers are COMMANDED: a tip message says how many jars retire. We never
- *    decide that ourselves; we only choreograph the moment.
+ *  - The host speaks fill fractions (0..1 of the vessel's capacity); this file
+ *    converts them to item counts internally. A coin vessel's "full" is the
+ *    whole 0–200 interior+overflow-mound spectacle (fraction × 200), a liquid
+ *    vessel's is a plain full glass (× 100) — see pctScale(). Money truth
+ *    lives in the host — we are spectacle.
+ *  - Rollovers are COMMANDED: a tip message says how many vessels retire. We
+ *    never decide that ourselves; we only choreograph the moment.
  */
 import * as THREE from '../vendor/three.module.min.js';
 import { mulberry32 } from '../shared/ui.js';
@@ -63,7 +66,15 @@ export function createStage(ctx) {
 
   // host-commanded rollover choreography (see applyTip)
   let pendingRollovers = 0;
-  let afterPct = -1; // 0..200 target once the queue drains; -1 = none
+  let afterPct = -1; // internal pct target once the queue drains; -1 = none
+
+  // The bridge speaks fractions of vessel capacity in [0,1]; internally a coin
+  // vessel spreads its capacity over the 0–200 interior+mound scale while a
+  // liquid one is simply 0–100. All boundary conversions go through these.
+  function pctScale(s = spec) { return s.fillMode === 'liquid' ? 100 : 200; }
+  function toInternalPct(frac) {
+    return THREE.MathUtils.clamp(+frac || 0, 0, 1) * pctScale();
+  }
 
   function setTheme(t) {
     theme = t;
@@ -1380,6 +1391,7 @@ export function createStage(ctx) {
   let twinkleAcc = 0, twinkleNext = 0.5;
   let settle = null, settleAcc = 0, settleNext = 6; // overflow-mound micro-settle
   let celebrated = false, celebrated200 = false;
+  let celebrateUntil = -1; // host-commanded goal celebration's beam-flare end
   let rolloverAt = -1;    // clockTime when the pending rollover's retire fires
   const MILESTONES = [25, 50, 75, 125, 150, 175];
   const milestonesFired = new Set();
@@ -1406,9 +1418,13 @@ export function createStage(ctx) {
     const hn = hudCount();
     const pctNow = pctFromCount(hn);
 
-    // near-goal escalation: brighter beam + livelier glints past 75%
+    // near-full escalation: brighter beam + livelier glints past 75% of the
+    // interior; the host's goal celebration adds a decaying flare on top
     const heat = Math.max(0, Math.min(1, (pctNow - 75) / 25));
-    beamMat.uniforms.uInt.value = SCENE.beamInt + heat * 0.08;
+    const flare = celebrateUntil > clockTime
+      ? 0.14 * Math.min(1, (celebrateUntil - clockTime) / 2)
+      : 0;
+    beamMat.uniforms.uInt.value = SCENE.beamInt + heat * 0.08 + flare;
 
     twinkleAcc += dt;
     if (twinkleAcc > twinkleNext && !REDUCED) {
@@ -1478,36 +1494,37 @@ export function createStage(ctx) {
       }
     }
 
-    // milestone mini-bursts on the way up (and past the goal, into overflow)
+    // milestone mini-bursts on the way up (interior and into the mound)
     for (const m of MILESTONES) {
       if (pctNow >= m && pctNow < (m < 100 ? 99.9 : 199.9) && !milestonesFired.has(m)) {
         milestonesFired.add(m);
         if (!REDUCED) spawnConfetti(45, 0.7);
         sound.blip();
-        emit({ type: 'event', kind: 'milestone', jarPct: m / 100 });
+        emit({ type: 'event', kind: 'milestone', jarPct: m / pctScale() });
       } else if (pctNow < m - 8) {
         milestonesFired.delete(m);
       }
     }
 
-    // goal reached (100%) → confetti burst (re-arms below 95%)
+    // pile crests the rim (the mound starts) → a cosmetic beat, no event: the
+    // vessel is only half-way to its capacity here, and the goal is the host's
+    // to celebrate (a `celebrate` message) — re-arms below 95% of the interior
     if (hn >= pile.nIn && pile.nIn > 0 && !celebrated) {
       celebrated = true;
       if (!REDUCED) spawnConfetti(CONF);
       sound.chime();
-      emit({ type: 'event', kind: 'goalReached', jarPct: 1 });
     } else if (hn < pile.nIn * 0.95) {
       celebrated = false;
     }
-    // overflow zone visually full AND the host owes us a rollover → the second,
-    // bigger moment… then the full jar RETIRES to the background shelf. Without
-    // a commanded rollover the jar simply stays brim-full (the host's eager
+    // vessel visually full (interior + mound) AND the host owes us a rollover
+    // → the big moment… then the full vessel RETIRES to the pyramid. Without
+    // a commanded rollover it simply stays brim-full (the host's eager
     // accounting means this only happens transiently).
     if (hn === items.length && items.length > pile.nIn && pendingRollovers > 0 && !celebrated200) {
       celebrated200 = true;
       if (!REDUCED) { spawnConfetti(CONF); }
       sound.chime();
-      emit({ type: 'event', kind: 'zoneFull', jarPct: 2 });
+      emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
       rolloverAt = clockTime + (REDUCED ? 1.0 : 2.3); // let the moment land first
     } else if (pctNow < 190) {
       celebrated200 = false;
@@ -1584,6 +1601,9 @@ export function createStage(ctx) {
     const keepPct = opts.pct !== undefined ? opts.pct
       : flushed !== null ? flushed
       : currentPct();
+    // internal pct is scale-relative (coin 0–200, liquid 0–100): carry the
+    // fill across a vessel swap as a capacity fraction, not a raw pct
+    const keepFrac = keepPct / pctScale();
     container = c;
     spec = containerSpec(c);
     air.length = 0;
@@ -1599,7 +1619,7 @@ export function createStage(ctx) {
     }
     buildMoney();
     resize();
-    setInstant(keepPct);
+    setInstant(keepFrac * pctScale());
   }
 
   // swap the backdrop set: rebuild the scenery around the same vessel + pile,
@@ -1627,10 +1647,10 @@ export function createStage(ctx) {
 
   function applyTip(m) {
     // the moment the artist must not miss: ta-da (if enabled) + a small
-    // in-scene confetti pop, a bigger one when the tip is ≥10% of the goal
+    // in-scene confetti pop, a bigger one when the tip is ≥10% of the vessel
     sound.tada();
     if (!REDUCED) spawnConfetti((+m.deltaPct || 0) >= 0.1 ? 70 : 30, 0.7);
-    const after = THREE.MathUtils.clamp((+m.jarPctAfter || 0), 0, 2) * 100;
+    const after = toInternalPct(m.jarPctAfter);
     const rolls = Math.max(0, Math.floor(m.rollovers || 0));
     if (rolls > 0) {
       pendingRollovers += rolls;
@@ -1649,7 +1669,7 @@ export function createStage(ctx) {
     rolloverAt = -1;
     bankedJars = Math.max(0, Math.floor(state.bankedJars || 0));
     buildArchives();
-    const pct = THREE.MathUtils.clamp((+state.jarPct || 0), 0, 2) * 100;
+    const pct = toInternalPct(state.jarPct);
     if (instant) setInstant(pct);
     else pourToCount(countFromPct(pct));
   }
@@ -1686,9 +1706,18 @@ export function createStage(ctx) {
     }
   }
 
+  // The night's goal is the HOST's moment — with capacity-based fill the
+  // renderer can't see it, so the celebration arrives as a command: full
+  // confetti, chime, and a beam flare that decays over ~2 s.
+  function celebrate() {
+    if (!REDUCED) spawnConfetti(CONF);
+    sound.chime();
+    celebrateUntil = clockTime + 2;
+  }
+
   // ---------------------------------------------------------------- boot
 
-  const restorePct = THREE.MathUtils.clamp(((ctx.state && ctx.state.jarPct) || 0), 0, 2) * 100;
+  const restorePct = toInternalPct(ctx.state && ctx.state.jarPct);
   setContainer(container.key, { pct: restorePct });
   renderer.setAnimationLoop(loop);
   // Announce from boot, not from the render loop: an embedded WebView can
@@ -1701,7 +1730,8 @@ export function createStage(ctx) {
     syncState,
     setConfig,
     setPaused,
-    jarPct: () => THREE.MathUtils.clamp(pctFromCount(targetN) / 100, 0, 2),
+    celebrate,
+    jarPct: () => THREE.MathUtils.clamp(pctFromCount(targetN) / pctScale(), 0, 1),
     perf: () => ({
       fps: paused ? 0 : Math.round(1 / emaDt),
       quality: bloomOn ? 'high' : 'low',

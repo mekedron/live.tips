@@ -926,28 +926,29 @@ export function createStage(ctx) {
         milestonesFired.add(m);
         confettiBurst(28);
         sound.blip();
-        emit({ type: 'event', kind: 'milestone', jarPct: m / 100 });
+        emit({ type: 'event', kind: 'milestone', jarPct: m / 200 });
       } else if (pctNow < m - 8) {
         milestonesFired.delete(m);
       }
     }
-    // goal reached (100%) → confetti (re-arms below 95%)
+    // pile crests the rim (mounds start) → cosmetic beat only, no event: the
+    // jar is half-way to capacity here, and the goal is the host's to
+    // celebrate via a `celebrate` message (re-arms below 95% of the interior)
     if (landed.size >= pile.nIn && pile.nIn > 0 && air.length === 0 && !celebrated) {
       celebrated = true;
       confettiBurst();
       sound.chime();
-      emit({ type: 'event', kind: 'goalReached', jarPct: 1 });
     } else if (landed.size < pile.nIn * 0.95) {
       celebrated = false;
     }
-    // both mounds visually full AND the host owes us a rollover → the second,
-    // bigger moment… then the full jar retires to the background shelf
+    // both mounds visually full AND the host owes us a rollover → the big
+    // moment… then the full jar retires to the background shelf
     if (landed.size === items.length && items.length > pile.nIn && air.length === 0
         && pendingRollovers > 0 && !celebrated200) {
       celebrated200 = true;
       confettiBurst();
       sound.chime();
-      emit({ type: 'event', kind: 'zoneFull', jarPct: 2 });
+      emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
       rolloverT = now + (REDUCED ? 1000 : 2300); // let the moment land first
     } else if (pctNow < 190) {
       celebrated200 = false;
@@ -1053,7 +1054,9 @@ export function createStage(ctx) {
     // bigger when the tip is ≥10% of the goal (confettiBurst no-ops REDUCED)
     sound.tada();
     confettiBurst((+m.deltaPct || 0) >= 0.1 ? 44 : 18);
-    const after = Math.min(2, Math.max(0, +m.jarPctAfter || 0)) * 100;
+    // bridge fractions are 0..1 of vessel capacity; a coin vessel's capacity
+    // spans the whole 0–200 interior+mounds scale (the 2D stage is coins-only)
+    const after = Math.min(1, Math.max(0, +m.jarPctAfter || 0)) * 200;
     const rolls = Math.max(0, Math.floor(m.rollovers || 0));
     if (rolls > 0) {
       pendingRollovers += rolls;
@@ -1072,7 +1075,7 @@ export function createStage(ctx) {
     rolloverT = -1;
     bankedJars = Math.max(0, Math.floor(state.bankedJars || 0));
     ensureArchives();
-    const pct = Math.min(2, Math.max(0, +state.jarPct || 0)) * 100;
+    const pct = Math.min(1, Math.max(0, +state.jarPct || 0)) * 200;
     if (instant) setInstant(pct);
     else pourToCount(countFromPct(pct));
   }
@@ -1113,9 +1116,17 @@ export function createStage(ctx) {
     }
   }
 
+  // Host-commanded goal celebration — with capacity-based fill the renderer
+  // can't see the goal, so the moment arrives as a message.
+  function celebrate() {
+    confettiBurst();
+    sound.chime();
+    wake();
+  }
+
   // ---------------------------------------------------------------- boot
 
-  const restorePct = Math.min(2, Math.max(0, (ctx.state && ctx.state.jarPct) || 0)) * 100;
+  const restorePct = Math.min(1, Math.max(0, (ctx.state && ctx.state.jarPct) || 0)) * 200;
   layout();
   ensureArchives();
   setInstant(restorePct);
@@ -1129,7 +1140,8 @@ export function createStage(ctx) {
     syncState,
     setConfig,
     setPaused,
-    jarPct: () => Math.min(2, Math.max(0, pctFromCount(targetN) / 100)),
+    celebrate,
+    jarPct: () => Math.min(1, Math.max(0, pctFromCount(targetN) / 200)),
     perf: () => ({
       fps: paused ? 0 : raf ? Math.round(1 / emaDt) : 60,
       quality: raf ? '2d' : 'idle',

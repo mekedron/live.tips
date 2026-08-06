@@ -34,13 +34,18 @@ enum StageStyle {
       values.where((v) => v != jar2d).toList(growable: false);
 }
 
+/// What a vessel holds — coins for [jar]s, liquid for [beer] glasses. Future
+/// drinks (whiskey, …) extend this rather than growing bool flags on the
+/// vessel enum.
+enum VesselKind { jar, beer }
+
 /// Vessels the 3D renderer can stand on stage (real-world dimensions).
 ///
-/// [capacityMajor] is the vessel's recommended goal in major currency units —
-/// what a jar of that size physically holds in coins (the prototype's clean
-/// goal ladder: 20 / 50 / 100 / … / 6000). The jar always fills toward the
-/// artist's actual goal; this number is guidance so the vessel and the goal
-/// feel matched (a caviar jar for a €5,000 night would pour absurd coins).
+/// [capacityMajor] is the vessel's capacity in major currency units — the
+/// money that fills it before it banks and joins the pyramid (the prototype's
+/// clean ladder: 20 / 50 / 100 / … / 6000; a beer glass holds one beer's
+/// price). The performer can override it per venue via
+/// [StageSettings.capacityOverrideMinor].
 enum JarVessel {
   /// Not a vessel — the "match my goal" pick. It persists and shows in the
   /// picker, but must never cross the renderer bridge: resolve it with
@@ -61,12 +66,18 @@ enum JarVessel {
   jar3('jar3', 'Jar — 3 L', 1000),
   jar5('jar5', 'Pickle jar — 5 L', 1500),
   bucket('bucket', 'Bucket — 10 L', 3000),
-  bowl('bowl', 'Fishbowl — 20 L', 6000);
+  bowl('bowl', 'Fishbowl — 20 L', 6000),
 
-  const JarVessel(this.wire, this.label, this.capacityMajor);
+  // Declared after the jars: [forGoalMajor] walks declaration order, and a
+  // drink must never be what "Auto — fits your goal" lands on.
+  pint('pint', 'Beer glass — pint', 10, kind: VesselKind.beer);
+
+  const JarVessel(this.wire, this.label, this.capacityMajor,
+      {this.kind = VesselKind.jar});
   final String wire;
   final String label;
   final int capacityMajor;
+  final VesselKind kind;
 
   static JarVessel fromWire(String? wire,
           {JarVessel fallback = JarVessel.mug}) =>
@@ -77,17 +88,37 @@ enum JarVessel {
   static List<JarVessel> get selectable =>
       values.where((v) => v != stage).toList(growable: false);
 
-  /// Smallest vessel whose recommended capacity covers the goal (the biggest
-  /// one for stadium-sized dreams). Skips the [auto] sentinel — its zero
-  /// capacity is not a real jar, and a ≤0 goal must still land on [caviar].
-  static JarVessel forGoalMajor(num goalMajor) =>
-      values.firstWhere((v) => v != auto && v.capacityMajor >= goalMajor,
-          orElse: () => JarVessel.bowl);
+  /// Smallest jar whose rated capacity covers the goal (the biggest one for
+  /// stadium-sized dreams). Skips the [auto] sentinel — its zero capacity is
+  /// not a real jar, and a ≤0 goal must still land on [caviar] — and skips
+  /// drinks: an 8€ pint must not hijack small goals.
+  static JarVessel forGoalMajor(num goalMajor) => values.firstWhere(
+      (v) =>
+          v != auto &&
+          v.kind == VesselKind.jar &&
+          v.capacityMajor >= goalMajor,
+      orElse: () => JarVessel.bowl);
 
   /// The vessel to actually render: [auto] follows the goal via
   /// [forGoalMajor], a manual pick passes through untouched.
   JarVessel resolveForGoalMajor(num goalMajor) =>
       this == auto ? forGoalMajor(goalMajor) : this;
+}
+
+/// What pours into a [VesselKind.beer] vessel. Ignored by jar vessels — the
+/// field persists across vessel switches so a performer flipping jar → glass
+/// gets their beer back.
+enum StageDrink {
+  lager('lager', 'Lager'),
+  stout('stout', 'Stout');
+
+  const StageDrink(this.wire, this.label);
+  final String wire;
+  final String label;
+
+  static StageDrink fromWire(String? wire,
+          {StageDrink fallback = StageDrink.lager}) =>
+      values.firstWhere((v) => v.wire == wire, orElse: () => fallback);
 }
 
 /// Backdrop sets for the 3D renderer.
@@ -163,6 +194,8 @@ class StageSettings {
     this.vessel = JarVessel.mug,
     this.scene = JarScene.abstractGlow,
     this.theme = JarTheme.goldenHour,
+    this.drink = StageDrink.lager,
+    this.capacityOverrideMinor,
     this.showNotes = false,
     this.soundEnabled = false,
     this.tipSoundEnabled = true,
@@ -179,6 +212,16 @@ class StageSettings {
   final JarScene scene;
 
   final JarTheme theme;
+
+  /// 3D only — what fills a [VesselKind.beer] vessel.
+  final StageDrink drink;
+
+  /// The venue's own price for filling [vessel] (minor units) — e.g. this
+  /// bar's 8€ pint against the enum's 10€ default. Null means "use
+  /// [JarVessel.capacityMajor]". Tied to the current vessel: the picker
+  /// clears it on a vessel switch ([copyWith] `clearCapacityOverride`).
+  /// Meaningless under [JarVessel.auto], where capacity follows the goal.
+  final int? capacityOverrideMinor;
 
   /// Mix folded banknotes into the pile (both jar renderers).
   final bool showNotes;
@@ -204,6 +247,9 @@ class StageSettings {
     JarVessel? vessel,
     JarScene? scene,
     JarTheme? theme,
+    StageDrink? drink,
+    int? capacityOverrideMinor,
+    bool clearCapacityOverride = false,
     bool? showNotes,
     bool? soundEnabled,
     bool? tipSoundEnabled,
@@ -215,6 +261,10 @@ class StageSettings {
         vessel: vessel ?? this.vessel,
         scene: scene ?? this.scene,
         theme: theme ?? this.theme,
+        drink: drink ?? this.drink,
+        capacityOverrideMinor: clearCapacityOverride
+            ? null
+            : (capacityOverrideMinor ?? this.capacityOverrideMinor),
         showNotes: showNotes ?? this.showNotes,
         soundEnabled: soundEnabled ?? this.soundEnabled,
         tipSoundEnabled: tipSoundEnabled ?? this.tipSoundEnabled,
@@ -228,6 +278,9 @@ class StageSettings {
         'vessel': vessel.wire,
         'scene': scene.wire,
         'theme': theme.wire,
+        'drink': drink.wire,
+        if (capacityOverrideMinor != null)
+          'capacityOverrideMinor': capacityOverrideMinor,
         'showNotes': showNotes,
         'soundEnabled': soundEnabled,
         'tipSoundEnabled': tipSoundEnabled,
@@ -240,6 +293,9 @@ class StageSettings {
         vessel: JarVessel.fromWire(json['vessel'] as String?),
         scene: JarScene.fromWire(json['scene'] as String?),
         theme: JarTheme.fromWire(json['theme'] as String?),
+        drink: StageDrink.fromWire(json['drink'] as String?),
+        capacityOverrideMinor:
+            (json['capacityOverrideMinor'] as num?)?.toInt(),
         showNotes: json['showNotes'] as bool? ?? false,
         soundEnabled: json['soundEnabled'] as bool? ?? false,
         tipSoundEnabled: json['tipSoundEnabled'] as bool? ?? true,
@@ -249,6 +305,20 @@ class StageSettings {
             .clamp(kStageRailMinWidth, kStageRailMaxWidth),
       );
 
+  /// The money (minor units) that fills the current vessel — what gets seeded
+  /// into the live session as its fill denominator and banking threshold.
+  /// Under [JarVessel.auto] the capacity IS the goal (one vessel = the whole
+  /// night); a manual vessel uses the venue override when set, else its rated
+  /// [JarVessel.capacityMajor]. [minorPerMajor] comes from the caller's
+  /// currency (domain stays currency-agnostic).
+  int resolvedCapacityMinor({
+    required int goalMinor,
+    required int minorPerMajor,
+  }) =>
+      vessel == JarVessel.auto
+          ? goalMinor
+          : (capacityOverrideMinor ?? vessel.capacityMajor * minorPerMajor);
+
   @override
   bool operator ==(Object other) =>
       other is StageSettings &&
@@ -256,6 +326,8 @@ class StageSettings {
       other.vessel == vessel &&
       other.scene == scene &&
       other.theme == theme &&
+      other.drink == drink &&
+      other.capacityOverrideMinor == capacityOverrideMinor &&
       other.showNotes == showNotes &&
       other.soundEnabled == soundEnabled &&
       other.tipSoundEnabled == tipSoundEnabled &&
@@ -263,6 +335,7 @@ class StageSettings {
       other.railWidth == railWidth;
 
   @override
-  int get hashCode => Object.hash(style, vessel, scene, theme, showNotes,
-      soundEnabled, tipSoundEnabled, quality, railWidth);
+  int get hashCode => Object.hash(style, vessel, scene, theme, drink,
+      capacityOverrideMinor, showNotes, soundEnabled, tipSoundEnabled, quality,
+      railWidth);
 }

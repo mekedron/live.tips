@@ -24,6 +24,9 @@ void main() {
       );
       expect(s.quality, StageQuality.high);
       expect(s.railWidth, kStageRailDefaultWidth);
+      expect(s.drink, StageDrink.lager);
+      expect(s.capacityOverrideMinor, isNull,
+          reason: 'no venue override until the performer sets one');
     });
 
     test('json round-trip preserves every field', () {
@@ -32,6 +35,8 @@ void main() {
         vessel: JarVessel.bucket,
         scene: JarScene.metro,
         theme: JarTheme.rosePulse,
+        drink: StageDrink.stout,
+        capacityOverrideMinor: 800,
         showNotes: false,
         soundEnabled: true,
         tipSoundEnabled: true,
@@ -142,9 +147,61 @@ void main() {
         'vessel': 'swimming-pool',
         'scene': 'mars',
         'theme': 'vantablack',
+        'drink': 'mead',
         'quality': 'ultra',
       });
       expect(s, const StageSettings());
+    });
+
+    test('the pint is a pickable beer vessel with a one-beer capacity', () {
+      expect(JarVessel.pint.wire, 'pint');
+      expect(JarVessel.pint.kind, VesselKind.beer);
+      expect(JarVessel.pint.capacityMajor, 10);
+      expect(JarVessel.selectable, contains(JarVessel.pint));
+      expect(StageSettings.fromJson({'vessel': 'pint'}).vessel, JarVessel.pint);
+    });
+
+    test('Auto never resolves to a drink vessel', () {
+      // A 5€ goal is under the pint's 10€ rating; Auto must still pick the
+      // smallest JAR, never a glass of beer.
+      expect(JarVessel.forGoalMajor(5), JarVessel.caviar);
+      for (var goal = 0; goal <= 7000; goal += 250) {
+        expect(JarVessel.forGoalMajor(goal).kind, VesselKind.jar);
+      }
+    });
+
+    test('StageDrink round-trips and unknown wire falls back to lager', () {
+      expect(StageDrink.lager.wire, 'lager');
+      expect(StageDrink.stout.wire, 'stout');
+      expect(StageDrink.fromWire('stout'), StageDrink.stout);
+      expect(StageDrink.fromWire('whiskey'), StageDrink.lager);
+      expect(StageDrink.fromWire(null), StageDrink.lager);
+    });
+
+    test('capacity override: absent key is null, copyWith can clear it', () {
+      expect(StageSettings.fromJson({}).capacityOverrideMinor, isNull);
+      const s = StageSettings(capacityOverrideMinor: 800);
+      expect(s.copyWith(scene: JarScene.pub).capacityOverrideMinor, 800,
+          reason: 'unrelated edits keep the override');
+      expect(s.copyWith(clearCapacityOverride: true).capacityOverrideMinor,
+          isNull);
+      expect(s.toJson().containsKey('capacityOverrideMinor'), isTrue);
+      expect(const StageSettings().toJson().containsKey('capacityOverrideMinor'),
+          isFalse);
+    });
+
+    test('resolvedCapacityMinor: auto follows the goal, override beats rating',
+        () {
+      const auto = StageSettings(vessel: JarVessel.auto);
+      expect(auto.resolvedCapacityMinor(goalMinor: 12345, minorPerMajor: 100),
+          12345);
+      const pint = StageSettings(vessel: JarVessel.pint);
+      expect(pint.resolvedCapacityMinor(goalMinor: 12345, minorPerMajor: 100),
+          1000, reason: 'the pint\'s 10-major rating in minor units');
+      const priced = StageSettings(
+          vessel: JarVessel.pint, capacityOverrideMinor: 750);
+      expect(priced.resolvedCapacityMinor(goalMinor: 12345, minorPerMajor: 100),
+          750, reason: 'a 7.50€ pint survives in minor units');
     });
   });
 

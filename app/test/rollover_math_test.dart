@@ -10,17 +10,23 @@ Tip d(String id, int amountMinor) => Tip(
       livemode: false,
     );
 
-LiveSession session({int goal = 10000}) => LiveSession(
+LiveSession session({int goal = 10000, int? capacity}) => LiveSession(
       id: 'ses_test',
       startedAt: DateTime.utc(2026, 7, 3),
       currency: 'eur',
       goalMinor: goal,
+      capacityMinor: capacity,
     );
 
 void main() {
   group('rollover accounting', () {
-    test('conservation invariant holds through arbitrary tips', () {
+    test('capacity defaults to the goal (the Auto-vessel case)', () {
       final s = session(goal: 10000);
+      expect(s.capacityMinor, 10000);
+    });
+
+    test('conservation invariant holds through arbitrary tips', () {
+      final s = session(goal: 10000, capacity: 8000);
       final amounts = [500, 12000, 900, 19999, 1, 20000, 333, 65000];
       var i = 0;
       for (final a in amounts) {
@@ -28,65 +34,90 @@ void main() {
         i++;
         expect(s.bankedMinor + s.currentJarMinor, s.totalMinor,
             reason: 'banked + current == total after tip $i');
-        expect(s.jarPct, lessThan(2.0),
-            reason: 'eager banking keeps the jar under the brim');
-        expect(s.bankedMinor, s.bankedJars * 2 * 10000,
-            reason: 'each trophy banks exactly 2× goal');
+        expect(s.jarPct, lessThan(1.0),
+            reason: 'eager banking keeps the vessel under the brim');
+        expect(s.bankedMinor, s.bankedJars * 8000,
+            reason: 'each retired vessel banks exactly its capacity');
       }
     });
 
-    test('exact 2× goal rolls over and leaves an empty jar', () {
-      final s = session(goal: 10000);
-      final tip = s.addTipAttributed(d('cs_1', 20000))!;
+    test('exactly one capacity rolls over and leaves an empty vessel', () {
+      final s = session(goal: 10000, capacity: 10000);
+      final tip = s.addTipAttributed(d('cs_1', 10000))!;
       expect(tip.rollovers, 1);
       expect(tip.jarPctAfter, 0);
       expect(tip.bankedJarsAfter, 1);
-      expect(s.bankedMinor, 20000);
+      expect(s.bankedMinor, 10000);
       expect(s.currentJarMinor, 0);
     });
 
-    test('a giant tip rolls multiple jars and keeps the overshoot', () {
-      final s = session(goal: 10000);
+    test('a giant tip rolls multiple vessels and keeps the overshoot', () {
+      final s = session(goal: 10000, capacity: 10000);
       s.addTipAttributed(d('cs_1', 1500)); // 15% head start
       final tip = s.addTipAttributed(d('cs_2', 45000))!;
-      // 1500 + 45000 = 46500 → two jars of 20000 + 6500 in the fresh one
-      expect(tip.rollovers, 2);
-      expect(s.bankedJars, 2);
+      // 1500 + 45000 = 46500 → four vessels of 10000 + 6500 in the fresh one
+      expect(tip.rollovers, 4);
+      expect(s.bankedJars, 4);
       expect(s.bankedMinor, 40000);
       expect(s.currentJarMinor, 6500);
       expect(tip.jarPctAfter, closeTo(0.65, 1e-9));
     });
 
-    test('lowering the goal mid-session owes rollovers immediately', () {
-      final s = session(goal: 10000);
-      s.addTipAttributed(d('cs_1', 15000)); // 150%, no rollover
-      expect(s.bankedJars, 0);
-      s.goalMinor = 3000; // "actually, tonight €30 is the goal"
-      final rolled = s.applyRollovers();
-      // 15000 ≥ 2×3000 twice: bank 6000 + 6000, keep 3000 (jarPct 1.0)
-      expect(rolled, 2);
-      expect(s.bankedMinor, 12000);
-      expect(s.currentJarMinor, 3000);
-      expect(s.jarPct, closeTo(1.0, 1e-9));
+    test('banking follows capacity while progress follows the goal', () {
+      final s = session(goal: 10000, capacity: 800); // an 8€ pint, €100 night
+      final tip = s.addTipAttributed(d('cs_1', 400))!;
+      expect(tip.deltaPct, closeTo(0.5, 1e-9)); // half a glass
+      expect(tip.goalDeltaPct, closeTo(0.04, 1e-9)); // 4% of the night
+      expect(s.progress, closeTo(0.04, 1e-9));
+      s.addTipAttributed(d('cs_2', 2000));
+      // 2400 total → three 800 glasses banked, 0 in the fresh one
+      expect(s.bankedJars, 3);
+      expect(s.currentJarMinor, 0);
+      expect(s.goalReached, isFalse);
     });
 
-    test('raising the goal never un-banks trophies', () {
-      final s = session(goal: 5000);
-      s.addTipAttributed(d('cs_1', 10000)); // exactly one trophy
+    test('lowering the capacity mid-session owes rollovers immediately', () {
+      final s = session(goal: 10000, capacity: 10000);
+      s.addTipAttributed(d('cs_1', 15000)); // 1 rollover, 5000 in the vessel
       expect(s.bankedJars, 1);
-      s.goalMinor = 100000;
+      s.capacityMinor = 2000; // "actually, this venue pours €20 glasses"
+      final rolled = s.applyRollovers();
+      // 5000 left ≥ 2000 twice: bank 2000 + 2000, keep 1000 (jarPct 0.5)
+      expect(rolled, 2);
+      expect(s.bankedMinor, 14000);
+      expect(s.currentJarMinor, 1000);
+      expect(s.jarPct, closeTo(0.5, 1e-9));
+    });
+
+    test('raising the capacity never un-banks trophies', () {
+      final s = session(goal: 5000, capacity: 5000);
+      s.addTipAttributed(d('cs_1', 5000)); // exactly one trophy
+      expect(s.bankedJars, 1);
+      s.capacityMinor = 100000;
       expect(s.applyRollovers(), 0);
       expect(s.bankedJars, 1);
-      expect(s.bankedMinor, 10000);
+      expect(s.bankedMinor, 5000);
     });
 
-    test('zero/negative goal is guarded (no infinite loop, no attribution math)',
+    test('goal edits alone never move the banking cadence', () {
+      final s = session(goal: 10000, capacity: 800);
+      s.addTipAttributed(d('cs_1', 700));
+      s.goalMinor = 100; // goal now far below what's in the glass
+      expect(s.applyRollovers(), 0, reason: 'fill is capacity-only');
+      expect(s.jarPct, closeTo(0.875, 1e-9));
+      expect(s.goalReached, isTrue);
+    });
+
+    test(
+        'zero/negative capacity is guarded (no infinite loop, no attribution math)',
         () {
       final s = session(goal: 10000);
-      s.goalMinor = 0;
+      s.capacityMinor = 0;
       final tip = s.addTipAttributed(d('cs_1', 500))!;
       expect(s.applyRollovers(), 0);
       expect(tip.deltaPct, 0);
+      expect(tip.goalDeltaPct, closeTo(0.05, 1e-9),
+          reason: 'the goal fraction still works — only fill is disabled');
       expect(tip.jarPctAfter, 0);
       expect(s.jarPct, 0);
     });
@@ -99,16 +130,28 @@ void main() {
       expect(s.totalMinor, 500);
     });
 
-    test('attribution captures the fill fraction of the receiving jar', () {
-      final s = session(goal: 10000);
+    test('attribution captures the fill fraction of the receiving vessel', () {
+      final s = session(goal: 10000, capacity: 10000);
       final t1 = s.addTipAttributed(d('cs_1', 5000))!;
       expect(t1.deltaPct, closeTo(0.5, 1e-9));
       expect(t1.jarPctAfter, closeTo(0.5, 1e-9));
       expect(t1.rollovers, 0);
       final t2 = s.addTipAttributed(d('cs_2', 12000))!;
       expect(t2.deltaPct, closeTo(1.2, 1e-9));
-      expect(t2.jarPctAfter, closeTo(1.7, 1e-9));
-      expect(t2.rollovers, 0);
+      // 17000 total → one vessel banked, 7000 lands in the fresh one
+      expect(t2.rollovers, 1);
+      expect(t2.jarPctAfter, closeTo(0.7, 1e-9));
+    });
+
+    test('capacity survives a JSON round-trip only when it diverges', () {
+      final same = session(goal: 10000);
+      expect(same.toJson().containsKey('capacityMinor'), isFalse,
+          reason: 'capacity == goal writes no new bytes');
+      expect(LiveSession.fromJson(same.toJson()).capacityMinor, 10000);
+
+      final diff = session(goal: 10000, capacity: 800);
+      expect(diff.toJson()['capacityMinor'], 800);
+      expect(LiveSession.fromJson(diff.toJson()).capacityMinor, 800);
     });
 
     test('banked fields survive a JSON round-trip and default for old blobs',
@@ -120,16 +163,18 @@ void main() {
       expect(revived.bankedJars, s.bankedJars);
       expect(revived.currentJarMinor, s.currentJarMinor);
 
-      // a pre-upgrade blob has no banked keys
+      // a pre-upgrade blob has no banked keys and no capacity key: capacity
+      // falls back to the goal, and applyRollovers catches up on resume
       final legacy = s.toJson()
         ..remove('bankedMinor')
         ..remove('bankedJars');
       final old = LiveSession.fromJson(legacy);
+      expect(old.capacityMinor, 10000);
       expect(old.bankedMinor, 0);
       expect(old.bankedJars, 0);
-      // …and applyRollovers catches it up on resume
-      expect(old.applyRollovers(), 1);
+      expect(old.applyRollovers(), 2);
       expect(old.bankedMinor, 20000);
+      expect(old.currentJarMinor, 5000);
     });
   });
 }

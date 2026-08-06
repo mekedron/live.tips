@@ -165,9 +165,9 @@ void main() {
     await settle();
 
     final state = container.read(liveSessionProvider)!;
-    expect(state.newTips[0].rollovers, 0); // 150%: over goal, under brim
-    expect(state.newTips[1].rollovers, 1); // 210% → trophy + 1000 remainder
-    expect(state.session.bankedJars, 1);
+    expect(state.newTips[0].rollovers, 1); // 15000 fills a 10000 vessel
+    expect(state.newTips[1].rollovers, 1); // 21000 total → second trophy
+    expect(state.session.bankedJars, 2);
     expect(state.session.bankedMinor, 20000);
     expect(state.session.currentJarMinor, 1000);
 
@@ -178,11 +178,11 @@ void main() {
     final store = container.read(localStoreProvider);
     expect(store.readActiveSession(kTestAccountId), isNull);
     final stored = store.readActiveSession(LocalStore.kDemoAccountId)!;
-    expect(stored.bankedJars, 1);
+    expect(stored.bankedJars, 2);
     expect(stored.bankedMinor, 20000);
   });
 
-  test('editGoal downward banks owed rollovers on the spot', () async {
+  test('editGoal alone never moves the banking cadence (capacity rules)', () async {
     await setUpContainer([
       [d('cs_1', 15000)],
     ]);
@@ -190,11 +190,14 @@ void main() {
     await controller.start(goalMinor: 10000);
     await settle();
 
+    // 15000 into a 10000-capacity vessel: one trophy, 5000 in the fresh one.
     controller.editGoal(3000);
     final state = container.read(liveSessionProvider)!;
-    expect(state.session.bankedJars, 2);
-    expect(state.session.currentJarMinor, 3000);
-    expect(state.session.jarPct, closeTo(1.0, 1e-9));
+    expect(state.session.bankedJars, 1);
+    expect(state.session.currentJarMinor, 5000);
+    expect(state.session.jarPct, closeTo(0.5, 1e-9),
+        reason: 'fill is capacity-relative; the goal edit only moves the HUD');
+    expect(state.session.goalReached, isTrue);
   });
 
   test('confettiTick is the batch serial — stale batches carry but do not grow',
