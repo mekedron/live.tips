@@ -112,21 +112,35 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
   // the drink's `depth` then stretches the visible band downward (Guinness).
   // Without a model, a procedural rounded lathe stands in.
   const fh = foamH > 0.02 ? foamH : Math.max(0.06, spec.topY * drink.foam.h);
-  let foam, foamCut = null, crownTop = 0, crownR = 1;
+  let foam, foamCut = null, foamFit = null, crownTop = 0, crownR = 1, rimR = 1;
   if (foamGeo) {
     foamGeo.computeBoundingBox();
     crownTop = foamGeo.boundingBox.max.y;
     crownR = Math.max(0.02, spec.rIn(Math.min(y1, crownTop - fh)));
+    rimR = Math.max(0.02, spec.rIn(Math.min(y1, crownTop)));
     foamCut = { value: crownTop - fh };
+    // The crown was modeled against the RIM, where a tulip wall leans in.
+    // Re-seated mid-glass the wall leans the other way, so a single squeeze
+    // leaves the head narrowing while the glass widens — a cake. The fix is
+    // a height-blended squeeze: band bottom fits the wall at the fill line,
+    // band top fits the wall where the head tops out. One smooth mix in the
+    // vertex stage — nothing per-height to stripe on.
+    foamFit = { s0: { value: 1 }, s1: { value: 1 }, band: { value: fh } };
     const mat = new THREE.MeshStandardMaterial({
       color: drink.foam.color, roughness: 0.92, metalness: 0,
       envMapIntensity: 0.25 * glassEnv,
     });
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uFoamCut = foamCut;
+      shader.uniforms.uFoamS0 = foamFit.s0;
+      shader.uniforms.uFoamS1 = foamFit.s1;
+      shader.uniforms.uFoamBand = foamFit.band;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vLp;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp = position;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLp;' +
+          '\nuniform float uFoamCut;\nuniform float uFoamS0;\nuniform float uFoamS1;\nuniform float uFoamBand;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp = position;' +
+          '\nfloat foamK = mix(uFoamS0, uFoamS1, clamp((position.y - uFoamCut) / max(0.001, uFoamBand), 0.0, 1.0));' +
+          '\ntransformed.x *= foamK; transformed.z *= foamK;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>',
           '#include <common>\nvarying vec3 vLp;\nuniform float uFoamCut;')
@@ -250,18 +264,20 @@ export function createLiquid(spec, drink, glassEnv, { reduced = false, liquidGeo
     const grown = Math.min(1, 0.3 + levelPct / 30) * (1 + 0.22 * surge);
     if (foamCut) {
       // the modeled crown slides down to the fill line, its base sunk into
-      // the liquid so the seam hides under the surface, uniformly squeezed
-      // to the wall radius there; the cut runs `depth` head-heights below
-      // (a Guinness band). A uniform squeeze can drift a touch off a curved
-      // wall mid-glass — the honest trade against per-height fitting, which
-      // striped on profile error.
+      // the liquid so the seam hides under the surface; the cut runs `depth`
+      // head-heights below (a Guinness band). The squeeze is height-blended
+      // (see foamFit above) so the head follows the LOCAL wall slope at any
+      // fill instead of keeping the rim's inward lean.
       const above = fh * grown;
+      const cutDrop = fh * ((drink.foam.depth || 1) - 1);
       foam.position.y = levelY + above - crownTop;
-      const s = (r + 0.006) / crownR;
-      foam.scale.set(s, 1, s);
+      const rT = Math.max(0.01, spec.rIn(Math.min(y1, levelY + above)) - 0.002);
+      foamFit.s0.value = (r + 0.006) / crownR;
+      foamFit.s1.value = (rT + 0.006) / rimR;
+      foamFit.band.value = above + cutDrop + 0.008;
       // just enough overlap to close the seam — any more and the skirt
       // reads as foam dipping into the beer
-      foamCut.value = crownTop - above - fh * ((drink.foam.depth || 1) - 1) - 0.008;
+      foamCut.value = crownTop - above - cutDrop - 0.008;
     } else {
       foam.position.y = levelY;
       foam.scale.set(r + 0.002, grown, r + 0.002);

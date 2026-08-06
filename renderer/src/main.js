@@ -57,9 +57,15 @@ function handle(msg) {
         emit: bridge.emit,
         ready: () => {
           bridge.markReady();
-          const backlog = queued;
-          queued = [];
-          for (const m of backlog) handle(m);
+          // The controller may signal ready synchronously, from INSIDE the
+          // `controller = create…(ctx)` call — replaying the backlog right
+          // here would dispatch into a still-null `controller`. A microtask
+          // runs after the assignment yet before any new bridge message.
+          queueMicrotask(() => {
+            const backlog = queued;
+            queued = [];
+            for (const m of backlog) handle(m);
+          });
         },
       };
       controller = (msg.renderer === '2d' ? createStage2d : createStage3d)(ctx);
