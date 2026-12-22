@@ -1060,6 +1060,33 @@ export function renderNotFoundPage(): string {
 </html>`.value;
 }
 
+/** The page behind the app's demo-mode QR (/t/demo). Demo has no jar on the
+ * server and its Revolut name is made up, so this page offers no form and no
+ * payment link: a scan must never send money to whoever owns that name. */
+export function renderDemoPage(): string {
+  return html`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Demo tip jar — live.tips</title>
+<style>${raw(STYLE)}</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>The QR code works! 🎉</h1>
+    <p class="hdr-msg" style="margin-top:8px">This is a demo tip jar, so there is nothing to pay here. The tips on the demo stage are simulated.</p>
+    <p class="hdr-msg" style="margin-top:8px">With a real tip jar, fans who scan the code choose an amount, leave a name and a message, and pay the performer directly.</p>
+    <p class="fallback"><a href="https://live.tips/app/">Set up your own tip jar</a></p>
+  </div>
+  <footer>Powered by <a href="https://live.tips" rel="noopener">live.tips</a>.</footer>
+</main>
+</body>
+</html>`.value;
+}
+
 let cspCache: string | null = null;
 
 /** CSP for tip pages — inline-script hash computed from the real constant. */

@@ -161,6 +161,11 @@ void main() {
       expect(_state(demo: true, qrMode: QrMode.stripe).activeQrUrl,
           TipJar.demo.url);
     });
+
+    test('both demo QRs open the one demo page the server answers', () {
+      expect(RelayJar.demo.tipUrl, 'https://tip.live.tips/t/demo');
+      expect(TipJar.demo.url, RelayJar.demo.tipUrl);
+    });
   });
 
   group('displayName precedence: Stripe jar → relay jar → empty', () {

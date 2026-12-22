@@ -413,6 +413,34 @@ function rawRes() {
   };
 }
 
+describe("GET /t/demo — the QR the app shows in demo mode", () => {
+  it("answers 200 with the demo page, without a jar in Firestore", async () => {
+    jar = undefined;
+    const res = rawRes();
+    await tipHandler(getReq("/t/demo"), res as never);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.payload).toContain("This is a demo tip jar");
+  });
+
+  it("offers no way to pay: no form, no payment link", async () => {
+    const res = rawRes();
+    await tipHandler(getReq("/t/demo"), res as never);
+
+    expect(res.payload).not.toMatch(/<form|<button|revolut\.me|buy\.stripe\.com|monzo\.me|mobilepay/i);
+  });
+
+  it("is the only exception: demo takes no tips, and other junk ids stay 404", async () => {
+    const queue = rawRes();
+    await tipHandler(getReq("/t/demo/queue"), queue as never);
+    expect(queue.statusCode).toBe(404);
+
+    const junk = rawRes();
+    await tipHandler(getReq("/t/demo2"), junk as never);
+    expect(junk.statusCode).toBe(404);
+  });
+});
+
 describe("GET /t/:jarId/queue", () => {
   it("returns the live standings of an open jar, uncacheable", async () => {
     jar = requestsJar();

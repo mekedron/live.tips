@@ -39,7 +39,8 @@ class TipJar {
     productId: 'demo',
     priceId: 'demo',
     paymentLinkId: 'demo',
-    url: 'https://live.tips/demo',
+    // Not a Stripe link: demo's QR opens the demo page in either QR mode.
+    url: 'https://tip.live.tips/t/demo',
     currency: 'usd',
     displayName: 'Demo Artist',
     livemode: false,

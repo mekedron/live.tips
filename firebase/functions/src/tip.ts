@@ -35,12 +35,16 @@ import {
   type RateDoc,
 } from "./store";
 import { relayTipWire, requestBumpFields, routedTipRef } from "./tip-destination";
-import { renderNotFoundPage, renderTipPage, tipPageCsp } from "./tip-page";
+import { renderDemoPage, renderNotFoundPage, renderTipPage, tipPageCsp } from "./tip-page";
 import { verifyTurnstile } from "./turnstile";
 import { isValidJarId, parseJsonBody, validateTip } from "./validate";
 
 // Tip pages are served from the Hosting subdomain; the apex stays on Pages.
 const CORS_ORIGINS = new Set(["https://tip.live.tips"]);
+
+/** The app's demo-mode QR encodes this id (RelayJar.demo, TipJar.demo). It is
+ * not a valid jarId, so it can never collide with a real jar. */
+const DEMO_JAR_ID = "demo";
 
 function sendJson(res: Response, data: unknown, status = 200, extra: Record<string, string> = {}): void {
   res
@@ -80,6 +84,10 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
 
   // ------------------------------------------------------------- tip page
   if (!isTips && !isQueue && (req.method === "GET" || req.method === "HEAD")) {
+    if (jarId === DEMO_JAR_ID) {
+      sendHtml(res, renderDemoPage(), 200);
+      return;
+    }
     // Reject junk ids before they ever touch Firestore.
     if (!isValidJarId(jarId)) {
       sendHtml(res, renderNotFoundPage(), 404);
