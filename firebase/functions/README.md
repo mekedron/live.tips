@@ -290,6 +290,7 @@ that the sealed copy opens. It calls Stripe for nothing. Existing docs are
 migrated by touching them; the script never reads a key and prints no ids:
 
 ```sh
+export ACCESS_TOKEN=$(gcloud auth print-access-token)
 node scripts/seal-existing-keys.mjs                      # count only
 node scripts/seal-existing-keys.mjs --apply --limit 1    # one, then look
 node scripts/seal-existing-keys.mjs --apply              # the rest
