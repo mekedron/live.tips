@@ -483,7 +483,9 @@ thing. The screen stays awake during sessions via `wakelock_plus`.
   connect time with clear errors. Nothing the key can do moves money: no
   refunds, no balance, no payouts.
 - `sk_live_…` keys are refused outright; test keys get a loud banner.
-- No analytics, no ad tech, no crash reporter. In Stripe-only mode on the local
+- No analytics SDK, no ad tech, no crash reporter in the app. The website and the page
+  hosting the web app carry Cloudflare Web Analytics (cookie-free, injected at the edge).
+  In Stripe-only mode on the local
   profile the app makes no network calls except `api.stripe.com` and Stripe's
   own checkout page; connected mode adds the relay, and a signed-in account
   adds Firebase Auth + Firestore, the server-side Stripe custody (Cloud KMS +

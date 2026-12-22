@@ -1,8 +1,8 @@
 ---
 title: Privacy Policy
-description: live.tips has no cookies, no analytics and no tracking, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
-updated: 2026-07-15
-updated_label: Last updated 15 July 2026
+description: live.tips has no cookies, no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
+updated: 2026-12-22
+updated_label: Last updated 22 December 2026
 ---
 
 live.tips is an open-source tip jar for performers. It is run by **Nikita Rabykin**, an
@@ -19,7 +19,11 @@ name for as long as you keep the band" than claim we keep nothing and be wrong.
   and then some of it is stored on a server, and more of it than before. Which is which is
   set out below.
 - **No cookies.** Not one, anywhere.
-- **No analytics, no tracking, no ads, no third-party scripts** on this website.
+- **Basic visit statistics, and nothing more.** We use Cloudflare Web Analytics to see
+  roughly how many people visit. It sets no cookies and does not follow you to other
+  sites. There are no ads.
+- **If you sign in, we can see your email address.** With Sign in with Apple you can hide
+  it. We use it only to write to you about the service itself, never for marketing.
 - **We never touch your money.** Tips go straight from the fan to the artist's own
   Stripe, Revolut, MobilePay or Monzo account. There is no live.tips balance, ever.
 - **With no account, the app talks only to Stripe** — not to any live.tips server. If you
@@ -41,9 +45,27 @@ GitHub processes it under its own
 [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 We do not read those logs and GitHub does not show them to us.
 
-Beyond that, the pages you are reading load **nothing from anyone else**: fonts, icons
-and images are served from live.tips itself. There is no Google Analytics, no tag
-manager, no pixel, no embedded widget.
+The site is delivered through **Cloudflare**, which therefore also sees the IP address and
+browser user-agent of every request, and filters out malicious traffic.
+
+Beyond that, the pages you are reading load **one thing from anyone else**: the small
+Cloudflare Web Analytics script described below. Fonts, icons and images are served from
+live.tips itself. There is no Google Analytics, no tag manager, no advertising pixel, no
+embedded widget.
+
+### Visit statistics
+
+We use **Cloudflare Web Analytics** because we want to know whether anyone uses this
+project at all. It runs on this website and in the **browser version** of the app, which
+is served from the same address. It tells us, in totals: how many visits there were, which
+pages were opened, which site a visit came from, the country, the type of browser, system
+and device, and how fast the pages loaded. The tip pages that fans open at
+`tip.live.tips` do not carry it.
+
+It sets no cookies, stores nothing in your browser, and does not track you across other
+websites. We do not connect these statistics to your account, and they never include your
+tips, your Stripe key or anything you type. If you would rather not be counted, a content
+blocker that blocks `cloudflareinsights.com` stops it, and everything keeps working.
 
 The site stores **two values in your browser's `localStorage`**, both set by you, both
 readable only by this site, and neither ever sent anywhere:
@@ -72,12 +94,14 @@ The app runs **on the artist's own device**, and everything it knows lives there
 - Uninstalling the app deletes all of it. There is no cloud backup on our side, because
   in this mode there is no cloud on our side.
 
-**We never receive any of this.** The app ships with no analytics SDK, no crash reporter
-and no advertising code — none, not disabled ones. (Push notifications exist, but they are
+**We never receive any of this.** The app itself ships with no analytics SDK, no crash
+reporter and no advertising code — none, not disabled ones. The one addition is in the
+**browser version**, where the page that loads the app carries the visit statistics
+described under *This website*. (Push notifications exist, but they are
 a signed-in feature and off until you turn them on — see *Mode two*. A no-account device
 is never sent one.)
 
-Two clarifications, so the "talks to nobody" claim stays exactly true:
+Two clarifications, so that this stays exactly true:
 
 - The app fetches **currency exchange rates** once a day from public rate APIs
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). These are plain
@@ -85,7 +109,7 @@ Two clarifications, so the "talks to nobody" claim stays exactly true:
   or any tip — but, like any web request, they do reveal your IP address to those
   services.
 - If you use the **browser version** of the app, your browser downloads it from our
-  static host (see *This website* above).
+  static host, and the visit statistics apply (see *This website* above).
 
 ### Mode two — you signed in. Then some data leaves the device, on purpose.
 
@@ -107,6 +131,13 @@ The server is **Firebase**, which is Google. There are three ways to have an acc
   can be revoked, but there is nothing to recover it with if you lose the device. It is a
   uid and nothing more. A guest account cannot use the server-side Stripe custody or the
   push notifications described below, because both need an account we can hand back to you.
+
+**We can see that email address and name.** They appear in our Firebase console, in the
+list of accounts. We use them to run your account and, rarely, to write to you about the
+service itself: a problem that affects you, an important change, or a question about
+whether the service should continue. We do not send marketing or newsletters, and we do
+not give the address to anyone except the companies that carry the message for us (see
+*Who processes what*). If you do not want such emails, say so in a reply and we will stop.
 
 Once you are signed in, the account gets its own private corner of Google's **Cloud
 Firestore** database, at `users/<your uid>/`. The security rules grant that corner to
@@ -288,8 +319,7 @@ An open form that anyone can post to needs some protection from bots, so:
 
 - Your IP address is sent to **Cloudflare Turnstile** — an anti-bot check that runs on the
   tip page — to verify you are not a bot. Turnstile is Cloudflare's product, and it is
-  used instead of a CAPTCHA that profiles you. Turnstile and our DNS are the only things
-  Cloudflare still does for us; the relay itself now runs on Firebase. See the
+  used instead of a CAPTCHA that profiles you. The relay itself runs on Firebase. See the
   [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/).
 - Your IP is also used to **rate-limit** requests — posting a tip, creating a tip page,
   redeeming an add-a-device code. What we store for that is a **salted cryptographic hash
@@ -312,7 +342,8 @@ know whether the thing is used at all. It is a number. It contains no fan data.
 | **Google (Firebase)** | Accounts, a signed-in artist's synced data, the encrypted Stripe key, the relay, push tokens and delivery, server logs | The optional account, the optional relay, and push notifications |
 | **Google Cloud KMS** | The key that wraps a signed-in artist's Stripe secret (never the secret in the clear) | Keeping the stored Stripe key unreadable at rest |
 | **Stripe** | The fan's payment data, as an independent controller; and, for a signed-in artist, tip events sent to our webhook | Card tips |
-| **Cloudflare** | The fan's IP, for the Turnstile check on the tip page. And our DNS. | Keeping bots off the tip form |
+| **Cloudflare** | The IP and user-agent of anyone loading this website; the visit statistics described above; and the fan's IP, for the Turnstile check on the tip page. And our DNS. | Delivering and protecting the website, counting visits, keeping bots off the tip form |
+| **Resend** | The email address, name and text of a message we send to a signed-in user | Sending email from live.tips |
 | **GitHub** | The IP and user-agent of anyone loading this website | Hosting the website |
 | **Your browser / phone push service** (e.g. Google's for Chrome) | A push token and the notification content, if you turned notifications on | Delivering push notifications |
 | **Revolut / MobilePay / Monzo** | Whatever the fan does in their own app, the payment note included | Those payment methods |
@@ -329,6 +360,9 @@ We sell nothing to anyone, and there is nobody else on that list.
   interest** in keeping a free, open service from being destroyed by bots and fraud, and
   in keeping artists' accounts secure.
 - Server logs: **legitimate interest** in operating and securing the service.
+- Visit statistics, and occasional emails about the service itself: **legitimate interest**
+  in knowing whether the project is used and in telling its users what affects them. You can
+  object to either at any time.
 
 ## Deleting things
 
