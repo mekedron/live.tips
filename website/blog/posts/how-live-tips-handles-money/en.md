@@ -38,10 +38,10 @@ in the picture at all.
 
 **When you sign in, the key moves to us** — because a key that only exists on one
 phone cannot serve the tablet on stage too. We encrypt it (a per-secret AES-256 key,
-itself wrapped by Google Cloud KMS) and store it where nothing can read it back:
-not another account, not us glancing at a database, not even you. It is unsealed
-only inside our functions, used to talk to Stripe on your behalf, and never handed
-to a device again. Say that plainly: signing in puts a live.tips server in the path
+itself wrapped by Google Cloud KMS) and store it where no account can read it back,
+not even yours, and where a look at the database shows only ciphertext. Our functions
+can decrypt it, because they use it to talk to Stripe on your behalf. That is all they
+use it for, and it is never handed to a device again. Say that plainly: signing in puts a live.tips server in the path
 between Stripe and your tip history. Never the money — the data.
 
 ## The servers, and what they cannot do
@@ -57,11 +57,12 @@ shows it, and anything nobody came back for is swept within the hour. It sees no
 money and self-deletes after 90 days of inactivity. If you only use Stripe and never
 sign in, the relay is never contacted at all.
 
-**The webhook** exists only once you sign in. Because your key now lives with us,
-Stripe reports each tip to a small function of ours, which writes it into your own
-history so your other devices can show it. It is a copy of an event, not a copy of
-the money. It cannot move a cent, and it can only ever write into the one account it
-belongs to.
+**The Stripe side** exists only once you sign in. Because your key now lives with us,
+your app asks a small set of functions of ours to create your tip link and read your
+tips, from a fixed list of operations. If your key allows webhooks, Stripe also reports
+each tip to us directly, so the ones between sets arrive too. It is a copy of an event,
+not a copy of the money. It cannot move a cent, and it only ever serves the one account
+it belongs to.
 
 Neither server can take a cut, because neither is anywhere near the money. The most
 either can do is fail — and a Stripe-only, no-account setup depends on neither.
@@ -79,7 +80,7 @@ something is Firestore, under a user id only you can read. Your bands, settings,
 history — and, encrypted as above, your Stripe key — live there. That is a real
 change to the privacy story and it deserves saying plainly rather than being
 discovered: without an account, no server ever sees a tip; with one, your own corner
-of ours does, and our webhook is what writes it there. It is the price of the second
+of ours does, and our server is what your tips pass through. It is the price of the second
 device, and it is yours to pay or refuse. What it never touches is the money — an
 account moves your data, not your balance, and there is still no cut.
 

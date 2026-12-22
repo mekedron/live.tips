@@ -10,7 +10,7 @@ below and keeps no tip history for a no-account jar. An **optional account**
 lets several of them watch one live session — see
 [Accounts](#accounts-optional-and-what-signing-in-changes). Signing in also
 **moves the Stripe key off the device to the server** (envelope-encrypted under
-Cloud KMS) so Stripe can deliver that account's tips to a server webhook, and
+Cloud KMS), so every device can use it through that server and none has to hold it, and
 turns on push notifications; the details are in
 [Signing in moves the key and the ingestion path](#signing-in-moves-the-key-and-the-ingestion-path).
 Without an account, the app is as device-local as it ever was. This document
@@ -20,9 +20,9 @@ explains the moving parts and the reasoning.
 
 > **This section describes the no-account (device-local) path.** A tablet on a
 > stage has no public HTTPS endpoint, so a no-account setup polls Stripe from the
-> device. **Once the artist signs in, the key lives on the server**, which *does*
-> have an endpoint — so Stripe delivers that account's tips to a server webhook
-> and the app stops polling entirely. See
+> device. **Once the artist signs in, the key lives on the server**, and the same
+> poll goes through the `stripeProxy` callable instead (a webhook is an extra, where the
+> key allows one). See
 > [Signing in moves the key and the ingestion path](#signing-in-moves-the-key-and-the-ingestion-path).
 > The event-shape and dedupe reasoning below is identical on both paths; only who
 > makes the Stripe call moves.
@@ -241,7 +241,7 @@ keychain for the fast path) so any device can serve the tip page offline. The
 
 ### Signing in moves the key and the ingestion path
 
-Two things change the moment a real (Apple/Google) account owns a band. Both are
+Two things change the moment an account owns a band, a guest account included. Both are
 new since the device-local era, and both are why a signed-in account has a server
 in its data path where the local profile has none.
 
@@ -251,19 +251,23 @@ in its data path where the local profile has none.
   `stripeConnections/{connectionId}` doc. The Firestore rules deny that doc to
   **every** principal, the owning artist included (`allow read, write: if false`):
   it is unsealed only inside Cloud Functions, used, and **never handed back to a
-  device**. A guest (anonymous) account cannot use this — a key sealed under an
-  unrecoverable uid would strand its live webhook — so Stripe custody is
-  Apple/Google-only.
-- **Ingestion.** Because the key lives server-side, each connected band registers
-  a webhook on the artist's own Stripe account pointing at
+  device**. The band doc carries only a
+  non-secret `stripeConnection {livemode, keyHint, connectedAtMs}`. A key an older app
+  version wrote in plaintext is sealed on sight by `bandSecretsWritten`, and the
+  plaintext removed.
+- **Ingestion.** A live session polls through `stripeProxy listEvents`: the same cursor and
+  dedupe as the local path, over the server's copy of the key. If the key has the optional
+  webhook permission and the account is not a guest (nobody could come back to remove a
+  guest's endpoint), the band also registers a webhook on the artist's own Stripe account pointing at
   `tip.live.tips/stripe/webhook/{connectionId}`. Stripe pushes tip / song-request /
   card-present events there; the function verifies the signature against that
   connection's sealed signing secret and writes the tip **straight into the
   account** via the shared destination router (`tip-destination.ts`) — into
-  `sessions/{id}/tips` if a set is live, else the band's `relayTips` archive. The
-  app no longer polls Stripe for a signed-in account; it reaches Stripe only
+  `sessions/{id}/tips` if a set is live, else the band's `relayTips` archive. Both
+  use the Stripe object id, so a tip seen twice counts once. Without a webhook, a card tip
+  between sets shows up in History but raises no notification. The app reaches Stripe only
   through the strict-allowlist `stripeProxy` callable (create tip link, mint a
-  song-request link, list tips/taps for reconciliation) — the device never sees
+  song-request link, read events, list tips/taps) — the device never sees
   the key.
 
 The **relay** money path converges on the same router: for a **cloud** jar
@@ -322,10 +326,11 @@ coordination doc sits at a *fixed* path — `users/{uid}/live/current` — so tw
 exactly one through. The loser is told which band is already live, and the shell
 shows "Live session running in {band}" with a Join button instead.
 
-> **Tip ingestion is now server-side for a cloud jar.** Stripe tips arrive by
-> webhook and relay tips are written straight into the account (see
+> **Tip ingestion for a cloud jar goes through the server.** The leader polls Stripe
+> through `stripeProxy`; webhook tips, where there is a webhook, and relay tips are
+> written straight into the account (see
 > [Signing in moves the key and the ingestion path](#signing-in-moves-the-key-and-the-ingestion-path)),
-> so for a signed-in account the leader no longer polls Stripe to fill the session.
+> and the shared object id keeps the two from double counting.
 > The server writes into the same `sessions/{sessionId}/tips` subcollection the
 > devices listen to, and it reads the leader lease to decide *live session vs.
 > archive*. What the leader still owns is coordination and publishing the fan-page
@@ -488,13 +493,13 @@ thing. The screen stays awake during sessions via `wakelock_plus`.
   In Stripe-only mode on the local
   profile the app makes no network calls except `api.stripe.com` and Stripe's
   own checkout page; connected mode adds the relay, and a signed-in account
-  adds Firebase Auth + Firestore, the server-side Stripe custody (Cloud KMS +
-  webhook), and — if turned on — Firebase Cloud Messaging for push (see below).
+  adds Firebase Auth + Firestore, the server-side Stripe custody (Cloud KMS, the
+  Stripe proxy and the optional webhook), and — if turned on — Firebase Cloud Messaging for push (see below).
 - Signing in moves data off the device on purpose: an account's bands, settings
   and tip history (fan names and messages included) live in Firestore under its
   own uid, readable by that uid alone. The **Stripe key is stricter still** — it
-  lives in `stripeConnections/*`, KMS-sealed and readable by no principal, the
-  owner included. The local profile stores none of it anywhere but the device.
+  lives in `stripeConnections/*`, KMS-sealed and denied to every client, the
+  owner included; only the server functions can open it. The local profile stores none of it anywhere but the device.
 - Pinned `Stripe-Version: 2024-06-20` so parsing is stable regardless of the
   account's default API version.
 

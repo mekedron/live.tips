@@ -38,8 +38,9 @@ at once — see [Accounts](#accounts-optional) below.
   edited mid-set. **With no account**, the app polls Stripe's
   [`/v1/events`](https://docs.stripe.com/api/events) endpoint directly from the device —
   a tablet on a stage has no public HTTPS endpoint to receive a webhook, so this polls a
-  documented endpoint instead. **Once the artist signs in**, the key lives on the server,
-  so Stripe delivers tips to a server **webhook** instead and the app stops polling. See
+  documented endpoint instead. **Once the artist signs in**, the key lives on the server and the
+  same poll goes through it; if the key also allows webhooks, Stripe pushes tips to the
+  server as well, so tips between sets arrive too. See
   [architecture notes](docs/architecture.md).
 - **Stage lock** blocks the screen from casual tampering while the device sits on
   stage; unlocking uses Face ID / Touch ID / device passcode, with an in-app PIN as
@@ -90,14 +91,15 @@ Stripe key, tip jar and QR code.
 
 - **What syncs:** bands, settings, and tip + session history. The **Stripe restricted
   key** moves to the server on sign-in — envelope-encrypted (a per-secret AES-256 key
-  wrapped by Cloud KMS) in a `stripeConnections/*` doc readable by **no principal at all,
-  the owner included** — and Stripe delivers tips to a per-account webhook from then on.
+  wrapped by Cloud KMS) in a `stripeConnections/*` doc no client can read, **the
+  owner included**. Only the server functions can open it, and they use it to reach that
+  artist's Stripe account.
   The relay jar secret is kept under the account (hashed) so any device can serve the tip
   page. The key never rides back down to a device.
 - **One live session per account**, enforced by a single Firestore doc rather than by
   policy. Every device joins from a "Live session running in <band>" banner and follows
-  the same tip feed — fed by the server webhook (or, for a no-account jar, by the
-  polling device).
+  the same tip feed — fed by the device running the set, and by
+  the server webhook where there is one.
 - **Devices** are listed in Settings → Security: revoke one, or sign out everywhere
   else. A new device is added by scanning a QR — and the signed-in device has to
   confirm the request before anything is issued.
@@ -139,9 +141,9 @@ tips — useful for UI work and for trying the app before connecting Stripe.
 
 - **Bring your own key.** With no account the restricted key never leaves the device
   (keychain/keystore) and is only sent to `api.stripe.com` over TLS. When the artist
-  signs in it moves to the server, envelope-encrypted under Cloud KMS and readable by no
-  one — not another account, not the owner — and Stripe reaches it only through the
-  server, never a device.
+  signs in it moves to the server, envelope-encrypted under Cloud KMS. No account can
+  read it back, the owner's included; the server functions can open it, which is how they
+  reach Stripe for the artist.
 - **Least privilege.** The key needs only: Checkout Sessions *Read*, Events *Read*,
   Charges *Read* (to see in-person taps), Payment Links *Write*, Products *Write*,
   Prices *Write*. It cannot touch balances, payouts, refunds, or customer data

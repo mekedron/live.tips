@@ -169,7 +169,7 @@ void main() {
     // The key is on this device, so no custody hint.
     expect(
         find.text("Card request links are created with your Stripe key, "
-            "and this device doesn't hold it."),
+            "and it isn't connected here."),
         findsNothing);
   });
 
@@ -183,7 +183,7 @@ void main() {
     expect(find.text('Card'), findsOneWidget);
     expect(
         find.text("Card request links are created with your Stripe key, "
-            "and this device doesn't hold it."),
+            "and it isn't connected here."),
         findsOneWidget);
     // The checkbox itself is still tickable: the choice belongs to the
     // band, and a device that does hold the key will honour it.

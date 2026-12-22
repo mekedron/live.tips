@@ -88,10 +88,9 @@ You are responsible for:
 - **What you publish.** Your artist name and message appear on a public tip page; keep
   them lawful and your own.
 - **Your Stripe key.** It is a restricted key you created yourself. **With no account it
-  lives only on your device.** If you sign in, it moves to our server, encrypted so that no
-  one — not another account, not us in plain sight, and not even you — can read it back;
-  from then on Stripe reports your tips to our server and your other devices use the key
-  only through us. Either way it is yours: treat a device that holds it as you would treat
+  lives only on your device.** If you sign in, it moves to our server, where it is stored
+  encrypted and no account can read it back, not even yours. Our server can decrypt it, and
+  does so only to reach your Stripe account for you; your devices use the key only through us. Either way it is yours: treat a device that holds it as you would treat
   cash, and revoke the key in your Stripe dashboard if one goes missing. The Privacy Policy
   spells this out before you sign in.
 - **Your bands, and the fan messages you put on screen.** A name and a message are shown

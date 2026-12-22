@@ -129,8 +129,8 @@ The server is **Firebase**, which is Google. There are three ways to have an acc
   over your name only the very first time you sign in.)
 - **A guest account** — an anonymous account with no email and no name. It syncs and it
   can be revoked, but there is nothing to recover it with if you lose the device. It is a
-  uid and nothing more. A guest account cannot use the server-side Stripe custody or the
-  push notifications described below, because both need an account we can hand back to you.
+  uid and nothing more. Your Stripe key is stored the same way as for any other
+  account, but a guest account gets no push notifications.
 
 **We can see that email address and name.** They appear in our Firebase console, in the
 list of accounts. We use them to run your account and, rarely, to write to you about the
@@ -172,16 +172,17 @@ This is the biggest change, and the one most worth reading.
 one, and it is unchanged.
 
 **When you sign in, it does leave — to us.** The key is encrypted (a per-secret AES-256
-key, itself wrapped by Google Cloud KMS) and stored server-side in a place **no one can
-read back — not another account, and not even you.** It is unsealed only inside our Cloud
-Functions, used to talk to Stripe on your behalf, and never handed to a device again.
+key, itself wrapped by Google Cloud KMS) and stored on our server, where **no account can read
+it back, not even yours**. Our Cloud Functions can decrypt it: that is how they talk to
+Stripe on your behalf, and the only thing they use it for. It is never handed to a device
+again.
 
-Because the key now lives with us, **Stripe reports your tips to our server directly**: we
-register a webhook on your own Stripe account, and Stripe tells that webhook each time a
-tip is paid. Our function writes the tip into your account's history (see below). Your
-app no longer polls Stripe for a signed-in account; it reaches Stripe only through a
-narrow, fixed list of operations on our server (creating your tip link, minting a
-song-request link, and reading your own tips back for reconciliation).
+Because the key now lives with us, **your app reaches Stripe through our server**, using a
+narrow, fixed list of operations: creating your tip link, minting a song-request link, and
+reading your own tips. During a set, tips pass through our server on their way to your
+screen and are saved in your account's history (see below). If your key also has Stripe's
+webhook permission, which we do not ask for, we register a webhook on your Stripe account,
+and Stripe then tells us about each tip directly, between sets too.
 
 So, said without euphemism: **for a signed-in account there is now a live.tips server in
 the path between Stripe and your history.** We still never touch the money — a card tip is
@@ -255,8 +256,9 @@ How your tips reach you depends on the mode:
 - **With no account**, the artist's app reads their own tips from Stripe using the artist's
   own restricted key — straight from the device to `api.stripe.com`. **There is no
   live.tips server in that path.**
-- **When signed in**, the key lives on our server (encrypted, as above), and Stripe reports
-  each tip to our webhook, which writes it into that artist's own Firestore history. **In
+- **When signed in**, the key lives on our server (encrypted, as above), and the app reads
+  tips through that server. If the key allows webhooks, Stripe also reports each tip to us
+  directly. The tips are kept in that artist's own Firestore history. **In
   this mode there is a live.tips server in the path** — for the tip data, never for the
   money. A fan's name and message, if they left one, travel with the tip into that artist's
   own history and stop there.
@@ -341,7 +343,7 @@ know whether the thing is used at all. It is a number. It contains no fan data.
 | --- | --- | --- |
 | **Google (Firebase)** | Accounts, a signed-in artist's synced data, the encrypted Stripe key, the relay, push tokens and delivery, server logs | The optional account, the optional relay, and push notifications |
 | **Google Cloud KMS** | The key that wraps a signed-in artist's Stripe secret (never the secret in the clear) | Keeping the stored Stripe key unreadable at rest |
-| **Stripe** | The fan's payment data, as an independent controller; and, for a signed-in artist, tip events sent to our webhook | Card tips |
+| **Stripe** | The fan's payment data, as an independent controller; and, for a signed-in artist, the requests our server makes with their key and any tip events sent to our webhook | Card tips |
 | **Cloudflare** | The IP and user-agent of anyone loading this website; the visit statistics described above; and the fan's IP, for the Turnstile check on the tip page. And our DNS. | Delivering and protecting the website, counting visits, keeping bots off the tip form |
 | **Resend** | The email address, name and text of a message we send to a signed-in user | Sending email from live.tips |
 | **GitHub** | The IP and user-agent of anyone loading this website | Hosting the website |
@@ -378,12 +380,10 @@ today — including what does not.
   feed clears with the band or the account.
 - **A device**: Settings → Security lists your devices. You can revoke one, or sign out
   everywhere else — which ends every other device's session immediately, not eventually.
-- **Your whole account, in one tap: the app does not have that button yet.** We would
-  rather admit that than pretend otherwise. Until it exists, write to
-  **[contact@live.tips](mailto:contact@live.tips)** and we will delete the account and
-  everything under it, by hand. In the meantime you can already delete every band, which
-  removes everything of substance — including the stored Stripe key — and leaves an empty
-  account behind.
+- **Your whole account**: the app deletes it, from your account's sign-in settings, along
+  with every band, tip page, history and device under it, the Stripe key we hold and any
+  webhook we added. If you cannot get into the app, write to
+  **[contact@live.tips](mailto:contact@live.tips)** and we will do it by hand.
 
 ## Your rights
 

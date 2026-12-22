@@ -545,7 +545,7 @@
   "welcome.feature_stripe_title": "Doğrudan Stripe'ına",
   "welcome.get_started": "Başla",
   "welcome.tagline": "Canlı bahşiş kavanozun.",
-  "welcome.trust": "Açık kaynak · anahtarın bu cihazdan asla çıkmaz",
+  "welcome.trust": "Açık kaynak · hesap açmadığında anahtarın bu cihazdan asla çıkmaz",
   "welcome.try_demo": "Demoyu dene",
   "welcome.venue_link": "Mekân için ortak bir cihaz mı kuruyorsun?",
   "widgets.band_switcher.add_account": "Hesap ekle",
