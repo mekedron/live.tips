@@ -121,7 +121,7 @@ class RelayClient {
   /// invisibles stripped, controls collapsed, trimmed), which for anything a
   /// keyboard produces only shrinks the string — counting the raw input here
   /// can only over-clamp, never under.
-  static String _clampText(String s, int maxCodePoints, int maxBytes) {
+  static String clampText(String s, int maxCodePoints, int maxBytes) {
     if (s.runes.length <= maxCodePoints && utf8.encode(s).length <= maxBytes) {
       return s;
     }
@@ -138,10 +138,10 @@ class RelayClient {
   }
 
   static String _clampName(String s) =>
-      _clampText(s, _maxArtistName, _maxArtistNameBytes);
+      clampText(s, _maxArtistName, _maxArtistNameBytes);
 
   static String? _clampMessage(String? s) =>
-      s == null ? null : _clampText(s, _maxMessage, _maxMessageBytes);
+      s == null ? null : clampText(s, _maxMessage, _maxMessageBytes);
 
   static Map<String, dynamic> _profile({
     required String artistName,

@@ -8,6 +8,8 @@ import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/data/stripe/stripe_client.dart';
+import 'package:live_tips/domain/stripe_connection.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,6 +77,8 @@ void main() {
   late FakeSecureStore secure;
   FirestoreRepository? repo;
   late int changes;
+  late List<(String, Map<String, dynamic>)> custodyCalls;
+  late Object? custodyError;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -82,16 +86,55 @@ void main() {
     local = LocalStore(await SharedPreferences.getInstance());
     secure = FakeSecureStore();
     changes = 0;
+    custodyCalls = [];
+    custodyError = null;
     repo = null;
   });
 
   tearDown(() => repo?.dispose());
+
+  // The server's half of custody, as stripe-custody.ts commits it: the key
+  // goes nowhere readable, the band doc says it is connected.
+  Future<Map<String, dynamic>> custody(
+      String name, Map<String, dynamic> args) async {
+    custodyCalls.add((name, args));
+    if (custodyError case final error?) throw error;
+    final band = db
+        .collection('users')
+        .doc(_uid)
+        .collection('bands')
+        .doc(args['bandId'] as String);
+    final secrets = band.collection('secrets').doc('v1');
+    if (name == 'stripeConnect') {
+      final key = args['key'] as String;
+      await band.set({
+        'stripeConnection': {
+          'livemode': key.startsWith('rk_live_'),
+          'keyHint':
+              '${key.substring(0, 8)}…${key.substring(key.length - 4)}',
+        },
+      }, SetOptions(merge: true));
+      await secrets.set({
+        'stripeKey': FieldValue.delete(),
+        'stripeKeyDeletedAtMs': FieldValue.delete(),
+      }, SetOptions(merge: true));
+      return {'ok': true, 'livemode': key.startsWith('rk_live_')};
+    }
+    await band.set({'stripeConnection': FieldValue.delete()},
+        SetOptions(merge: true));
+    await secrets.set({
+      'stripeKey': FieldValue.delete(),
+      'stripeKeyDeletedAtMs': 9,
+    }, SetOptions(merge: true));
+    return {'ok': true};
+  }
 
   FirestoreRepository makeRepo() => repo = FirestoreRepository(
         uid: _uid,
         db: db,
         local: local,
         resolveSecure: () => secure,
+        invoke: custody,
         onChanged: () => changes++,
       );
 
@@ -382,47 +425,131 @@ void main() {
     expect(local.readActiveCursor(_bandId), isNull);
   });
 
-  test('writeApiKey goes keychain-first, then to the secrets doc', () async {
-    final repo = makeRepo();
-    await repo.writeApiKey(_bandId, ' rk_live_1 ');
-    await pumpEventQueue();
-
-    expect(await secure.readApiKey(_bandId), 'rk_live_1');
-    final doc = await bandDoc().collection('secrets').doc('v1').get();
-    expect(doc.data()!['stripeKey'], 'rk_live_1');
-    expect(await repo.readApiKey(_bandId), 'rk_live_1');
-  });
-
-  test('a locked keychain fails writeApiKey before anything reaches the doc',
-      () async {
-    final repo = makeRepo();
-    secure.failing = true;
-
-    await expectLater(repo.writeApiKey(_bandId, 'rk_live_1'), throwsException,
-        reason: 'same contract as the local profile — callers catch');
-    final doc = await bandDoc().collection('secrets').doc('v1').get();
-    expect(doc.exists, isFalse,
-        reason: 'a key the fast path cannot produce must not exist in the '
-            'cloud either');
-  });
-
-  test('reads are keychain-first: the mirror only answers when the keychain '
-      'cannot', () async {
+  test('writeApiKey hands the key to the server and keeps no copy: not in '
+      'Firestore, not in the keychain, not in memory', () async {
     await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
-    await bandDoc()
-        .collection('secrets')
-        .doc('v1')
-        .set({'stripeKey': 'rk_cloud'});
+    final repo = makeRepo();
+    await pumpEventQueue();
+    await secure.writeApiKey(_bandId, 'rk_live_old');
+
+    await repo.writeApiKey(_bandId, ' rk_live_0001 ', paymentLinkId: 'plink_1');
+    expect(repo.readStripeConnection(_bandId),
+        const StripeConnection(livemode: true, keyHint: 'rk_live_…0001'),
+        reason: 'readable right away, before the snapshot');
+    await pumpEventQueue();
+
+    expect(custodyCalls.single.$1, 'stripeConnect');
+    expect(custodyCalls.single.$2, {
+        'bandId': _bandId,
+        'key': 'rk_live_0001',
+        'paymentLinkId': 'plink_1',
+        'retirePreviousLink': true,
+      });
+    expect(await secure.readApiKey(_bandId), isNull);
+    expect(await repo.readApiKey(_bandId), isNull);
+    expect(db.dump(), isNot(contains('rk_live_0001')));
+  });
+
+  test('a refused hand-over changes nothing and says why in Stripe terms',
+      () async {
+    await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
+    final repo = makeRepo();
+    await pumpEventQueue();
+    custodyError = Exception('offline');
+
+    await expectLater(repo.writeApiKey(_bandId, 'rk_live_0001'),
+        throwsA(isA<StripeNetworkException>()));
+    await pumpEventQueue();
+    expect(repo.readStripeConnection(_bandId), isNull);
+    expect(db.dump(), isNot(contains('rk_live_0001')));
+  });
+
+  test('a failed disconnect is not a disconnect: the server still holds the '
+      'key, so the band still says so', () async {
+    await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
+    final repo = makeRepo();
+    await pumpEventQueue();
+    await repo.writeApiKey(_bandId, 'rk_live_0001');
+    custodyError = Exception('offline');
+
+    await expectLater(repo.deleteApiKey(_bandId),
+        throwsA(isA<StripeNetworkException>()));
+    expect(repo.readStripeConnection(_bandId), isNotNull);
+  });
+
+  test('a snapshot older than the connect cannot flash "not connected", nor '
+      'one older than the disconnect "connected"', () async {
+    await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
+    final repo = makeRepo();
+    await pumpEventQueue();
+    const before = {
+      _bandId: {'name': 'Band', 'createdAtMs': 1},
+    };
+    const connected = {
+      _bandId: {
+        'name': 'Band',
+        'createdAtMs': 1,
+        'stripeConnection': {'livemode': true, 'keyHint': 'rk_live_…0001'},
+      },
+    };
+
+    await repo.writeApiKey(_bandId, 'rk_live_0001');
+    repo.applyBandsSnapshot(before, fromCache: false);
+    expect(repo.readStripeConnection(_bandId), isNotNull);
+    await pumpEventQueue();
+
+    await repo.deleteApiKey(_bandId);
+    repo.applyBandsSnapshot(connected, fromCache: false);
+    expect(repo.readStripeConnection(_bandId), isNull);
+    await pumpEventQueue();
+
+    // Once a snapshot has agreed, the server is believed again.
+    repo.applyBandsSnapshot(before, fromCache: false);
+    repo.applyBandsSnapshot(connected, fromCache: false);
+    expect(repo.readStripeConnection(_bandId), isNotNull);
+  });
+
+  test('a key not sealed yet keeps working from the synced doc, and is not '
+      'copied onto this device', () async {
+    await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
+    final secrets = bandDoc().collection('secrets').doc('v1');
+    await secrets.set({'stripeKey': 'rk_live_0001'});
 
     final repo = makeRepo();
     await pumpEventQueue();
-    expect(await secure.readApiKey(_bandId), 'rk_cloud',
-        reason: 'the remote snapshot was written through to the keychain');
+    expect(await repo.readApiKey(_bandId), 'rk_live_0001');
+    expect(await secure.readApiKey(_bandId), isNull);
+    expect(custodyCalls, isEmpty, reason: 'sealing it is the server\'s job');
+  });
 
-    // A value only the keychain holds (a fresher local write the doc has
-    // not echoed) wins over the mirror, because the keychain is read first.
-    await secure.writeApiKey(_bandId, 'rk_newer');
-    expect(await repo.readApiKey(_bandId), 'rk_newer');
+  test('once the server has sealed the key, the copy in this keychain goes',
+      () async {
+    await secure.writeApiKey(_bandId, 'rk_live_0001');
+    await bandDoc().set({
+      'name': 'Band',
+      'createdAtMs': 1,
+      'stripeConnection': {'livemode': true, 'keyHint': 'rk_live_…0001'},
+    });
+
+    final repo = makeRepo();
+    await pumpEventQueue();
+    expect(await secure.readApiKey(_bandId), isNull);
+    expect(await repo.readApiKey(_bandId), isNull);
+    expect(custodyCalls, isEmpty, reason: 'it must not be connected twice');
+  });
+
+  test('a key only this device holds is handed to the server, with its jar',
+      () async {
+    await secure.writeApiKey(_bandId, 'rk_live_0001');
+    await bandDoc().set(
+        {'name': 'Band', 'createdAtMs': 1, 'tipJar': _tipJar().toJson()});
+
+    final repo = makeRepo();
+    await pumpEventQueue();
+    expect(custodyCalls.single.$1, 'stripeConnect');
+    expect(custodyCalls.single.$2, {'bandId': _bandId, 'key': 'rk_live_0001', 'paymentLinkId': 'plink_1'});
+    expect(repo.readStripeConnection(_bandId), isNotNull);
+    expect(await secure.readApiKey(_bandId), isNull);
   });
 
   test('the mirror serves reads while the keychain is locked, then backfills '
@@ -449,25 +576,6 @@ void main() {
         reason: 'a mirror hit backfills the keychain for the fast path');
   });
 
-  test('a secrets doc written by another device is written through to the '
-      'keychain and announced', () async {
-    await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
-    final repo = makeRepo();
-    await pumpEventQueue();
-    expect(repo.listBands(), hasLength(1));
-
-    final before = changes;
-    await bandDoc().collection('secrets').doc('v1').set({
-      'stripeKey': 'rk_other_device',
-      'updatedAtMs': 1,
-    });
-    await pumpEventQueue();
-
-    expect(await secure.readApiKey(_bandId), 'rk_other_device',
-        reason: 'the keychain doubles as the cloud profile\'s cache');
-    expect(changes, greaterThan(before));
-  });
-
   // A second "device": its own keychain over the same account's Firestore.
   (FirestoreRepository, FakeSecureStore) makeDeviceB() {
     final secureB = FakeSecureStore();
@@ -476,29 +584,26 @@ void main() {
       db: db,
       local: local,
       resolveSecure: () => secureB,
+      invoke: custody,
     );
     addTearDown(repoB.dispose);
     return (repoB, secureB);
   }
 
-  test('disconnecting Stripe on one device clears the other device\'s '
-      'keychain — the tombstone travels', () async {
+  test('disconnecting Stripe on one device disconnects the other', () async {
     await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
     final repoA = makeRepo();
     final (repoB, secureB) = makeDeviceB();
-    await repoA.writeApiKey(_bandId, 'rk_live_1');
+    await repoA.writeApiKey(_bandId, 'rk_live_0001');
     await pumpEventQueue();
-    expect(await secureB.readApiKey(_bandId), 'rk_live_1',
-        reason: 'the connect synced to device B first');
+    expect(repoB.readStripeConnection(_bandId), isNotNull);
 
     await repoA.deleteApiKey(_bandId);
     await pumpEventQueue();
 
-    expect(await secureB.readApiKey(_bandId), isNull,
-        reason: 'a revocation must revoke everywhere, not just on the '
-            'device that tapped Disconnect');
-    expect(await repoB.readApiKey(_bandId), isNull,
-        reason: 'neither the keychain nor the mirror may keep serving it');
+    expect(repoB.readStripeConnection(_bandId), isNull);
+    expect(await secureB.readApiKey(_bandId), isNull);
+    expect(await repoB.readApiKey(_bandId), isNull);
   });
 
   test('a device that slept through the disconnect still revokes on its '
@@ -529,6 +634,7 @@ void main() {
       'updatedAtMs': 1,
     });
     await secure.writeApiKey(_bandId, 'rk_local_only');
+    custodyError = Exception('offline'); // the hand-over cannot run yet
 
     final repo = makeRepo();
     await pumpEventQueue();
@@ -538,26 +644,20 @@ void main() {
             'the migration-skipped secret must survive');
   });
 
-  test('a reconnect after a disconnect wins: the fresh key clears the '
-      'tombstone and syncs back out', () async {
+  test('a reconnect after a disconnect wins on every device', () async {
     await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
     final repoA = makeRepo();
-    final (repoB, secureB) = makeDeviceB();
-    await repoA.writeApiKey(_bandId, 'rk_first');
+    final (repoB, _) = makeDeviceB();
+    await repoA.writeApiKey(_bandId, 'rk_live_0001');
     await pumpEventQueue();
     await repoA.deleteApiKey(_bandId);
     await pumpEventQueue();
-    expect(await secureB.readApiKey(_bandId), isNull);
-
-    await repoA.writeApiKey(_bandId, 'rk_second');
+    await repoA.writeApiKey(_bandId, 'rk_live_0002');
     await pumpEventQueue();
 
-    expect(await secureB.readApiKey(_bandId), 'rk_second',
-        reason: 'a key written after the tombstone must win');
-    expect(await repoB.readApiKey(_bandId), 'rk_second');
-    final doc = await bandDoc().collection('secrets').doc('v1').get();
-    expect(doc.data()!.containsKey('stripeKeyDeletedAtMs'), isFalse,
-        reason: 'the write evicts the tombstone in the same doc write');
+    for (final r in [repoA, repoB]) {
+      expect(r.readStripeConnection(_bandId)?.keyHint, 'rk_live_…0002');
+    }
   });
 
   test('deleteRelaySecret rides the same tombstone mechanism', () async {

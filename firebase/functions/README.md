@@ -8,7 +8,7 @@ became the Firestore model below.
 
 Since the cloud-Stripe change it is also the **key-custody backend** for
 signed-in accounts: the artist's Stripe restricted key lives here (encrypted,
-see below), Stripe pushes tips to a webhook, and the app stops polling. See
+see below), and the app reaches Stripe through `stripeProxy`. See
 [Cloud Stripe](#cloud-stripe-key-custody-webhook-tips-and-the-proxy) — and
 read [What changed in the trust model](#what-changed-in-the-trust-model-read-this)
 before touching any of it.
@@ -105,27 +105,26 @@ from git history if a guest-account second-screen route is ever wanted.
 
 ## Cloud Stripe (key custody, webhook tips, and the proxy)
 
-For a **signed-in cloud account**, the app no longer holds the artist's
-Stripe restricted key and no longer polls `api.stripe.com/v1/events`:
+For a **cloud account** (guests included), the app no longer holds the
+artist's Stripe restricted key and never calls `api.stripe.com` with it once
+it is connected:
 
-1. `stripeConnect {bandId, key, paymentLinkId?}` validates the key (must be
-   `rk_…`; `sk_…` is refused here exactly as the app refuses it at the paste
-   box), probes its permissions, **encrypts and stores it server-side**, and
-   registers a webhook endpoint on the artist's own Stripe account pointing
-   at our receiver. Re-connecting replaces cleanly (new endpoint first, then
-   the old endpoint and ciphertext are removed). Returns
-   `{ok, livemode, checks}`.
-2. Stripe **pushes** each tip to `stripeWebhook`. The per-connection signing
-   secret is the authentication; a verified tip is written to
-   `users/{uid}/bands/{bandId}/stripeTips/{objectId}` and the artist's
-   devices pick it up through the same Firestore-listener mechanism the
-   relay's `pendingTips` already uses. No polling at all.
+1. `stripeConnect {bandId, key, paymentLinkId?, retirePreviousLink?}`
+   validates the key (must be `rk_…`; `sk_…` is refused), probes its
+   permissions, **seals it, checks that it opens, and commits** — and only
+   then touches the artist's Stripe account: old endpoint and link out, and a
+   webhook in if the key allows one. Returns `{ok, livemode, webhook, checks}`.
+   The band doc gets `stripeConnection {livemode, keyHint, connectedAtMs}`,
+   the only trace of the key a client can read.
+2. A running set **polls** `stripeProxy listEvents`. With a webhook, Stripe
+   also pushes each tip to `stripeWebhook`; both use the Stripe object id, so
+   a tip seen twice counts once.
 3. `stripeProxy {bandId, op, params?}` covers the handful of non-realtime
    calls the app still needs — a **strict allowlist** (`src/stripe-ops.ts`),
-   not a passthrough. The six operations, exactly the calls the app's
-   `StripeRequests` makes today (minus the events poll, which no longer
-   exists for cloud accounts): `checkKey`, `createTipJar`,
-   `updateTipJarDetails`, `deactivatePaymentLink`, `listTips`, `listTaps`.
+   not a passthrough. The operations mirror the app's `StripeRequests`:
+   `checkKey`, `createTipJar`,
+   `updateTipJarDetails`, `deactivatePaymentLink`, the song-link trio,
+   `listEvents`, `listTips`, `listTaps`.
 
    `listTips` and `listTaps` are the **reconciliation pair**, and they exist
    because the webhook is a delivery mechanism, not a guarantee: Stripe can
@@ -208,19 +207,21 @@ If KMS is unreachable or unconfigured, every custody path **fails closed**
 
 ### Stripe restricted-key permissions (the app's onboarding checklist)
 
-The key the artist creates must now carry exactly:
+The key the app's create-key form asks for, and `stripeConnect` probes:
 
 | Resource               | Permission | Why                                            |
 | ---------------------- | ---------- | ---------------------------------------------- |
 | Checkout Sessions      | **Read**   | History (`listTips`)                           |
+| Events                 | **Read**   | the live feed of a running set (`listEvents`)  |
 | Charges                | **Read**   | in-person tap tips (payloads + `listTaps`)     |
 | Payment Links          | **Write**  | create / edit / deactivate the tip link        |
 | Products               | **Write**  | the "Tip" product                              |
 | Prices                 | **Write**  | the pay-what-you-want price                    |
-| Webhook Endpoints      | **Write**  | **NEW** — we register/remove the tip feed      |
 
-**Events — Read is no longer needed** (nothing polls for a cloud account;
-the local mode's checklist keeps it). `stripeConnect` probes each of these
+**Webhook Endpoints — Write is optional.** The form does not ask for it. A key
+that has it gets a webhook as an extra, so tips between sets arrive too; one
+that does not works through the app's poll, and a card tip between sets then
+raises no notification. `stripeConnect` probes each of these
 read-side and refuses a key that cannot do the job, listing every missing
 permission (`failed-precondition`, `details.checks`). Nothing the key can do
 moves money: no refunds, no payouts, no transfers, no balance.
@@ -278,6 +279,29 @@ allow, and would not:
 The blast radius is bounded by the restricted key's own permission list —
 which is why `stripeConnect` refuses anything stronger than it needs, and
 especially any `sk_` key, server-side and unconditionally.
+
+### Keys that were synced in plaintext
+
+The app used to keep the key readable in
+`users/{uid}/bands/{bandId}/secrets/v1.stripeKey`. `bandSecretsWritten`
+(`src/stripe-custody.ts`) runs on every write to that doc and seals whatever
+key it finds, removing the plaintext in the same transaction, after checking
+that the sealed copy opens. It calls Stripe for nothing. Existing docs are
+migrated by touching them; the script never reads a key and prints no ids:
+
+```sh
+node scripts/seal-existing-keys.mjs                      # count only
+node scripts/seal-existing-keys.mjs --apply --limit 1    # one, then look
+node scripts/seal-existing-keys.mjs --apply              # the rest
+```
+
+Order matters: KMS and IAM, then the functions, then the app, then this
+script, and last the `firestore.rules` change that refuses new plaintext keys.
+Migrating before the app is out would cut signed-in artists off from Stripe on
+any device without a copy of its own.
+
+Guests (anonymous cloud accounts) get custody as well, but never a webhook:
+nobody could come back to remove it from their Stripe account.
 
 ## Secrets (required — handlers fail closed when unset)
 

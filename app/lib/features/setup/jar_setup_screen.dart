@@ -173,7 +173,13 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       ),
     );
     if (confirmed != true) return;
-    await ref.read(appStateProvider.notifier).cancelStripeSetup();
+    try {
+      await ref.read(appStateProvider.notifier).cancelStripeSetup();
+    } on StripeApiException catch (e) {
+      if (mounted) setState(() => _error = e.friendlyMessage);
+    } on StripeNetworkException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
   }
 
   /// Tells the relay about the (re)created Stripe link so the fan page's

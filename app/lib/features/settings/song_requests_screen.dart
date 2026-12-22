@@ -5,8 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
-import '../../data/stripe/stripe_client.dart';
-import '../../data/stripe/stripe_requests.dart';
 import '../../data/stripe/stripe_song_link_sync.dart';
 import '../../domain/song_request_settings.dart';
 import '../../domain/tip_method.dart';
@@ -60,18 +58,16 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   }
 
   /// Makes the band's Stripe payment links match the library — only when the
-  /// feature is on, card is ticked, and THIS device holds the key (minting is
-  /// a direct Stripe call with the artist's own key; a device without one —
-  /// cloud key custody, a linked follower — skips it, and the card checkbox
-  /// row says so). The diff itself lives in [StripeSongLinkSync]; this is
+  /// feature is on, card is ticked, and Stripe is connected (without it the
+  /// card checkbox row says so). The diff itself lives in [StripeSongLinkSync]; this is
   /// the glue: persist what landed, surface what didn't, once.
   Future<SongRequestSettings?> _syncStripeLinks(
     List<SongEntry> previousSongs,
     SongRequestSettings next,
   ) async {
     final app = ref.read(appStateProvider);
-    final apiKey = app.demo ? null : app.apiKey;
-    if (apiKey == null ||
+    if (app.demo ||
+        !app.hasStripe ||
         !next.enabled ||
         !next.methods.contains(TipMethod.stripe.wire)) {
       return null;
@@ -81,16 +77,17 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     final currency = app.relayJar?.currency ?? app.currency;
     // Own client, closed when done: never borrow stripeRequestsProvider's —
     // a provider rebuild would close it under an in-flight mint.
-    final client = StripeClient(apiKey);
+    final requests = ref.read(stripeRequestsFactoryProvider)();
+    if (requests == null) return null;
     SongLinkSyncOutcome outcome;
     try {
-      outcome = await StripeSongLinkSync(StripeRequests(client)).sync(
+      outcome = await StripeSongLinkSync(requests).sync(
         previousSongs: previousSongs,
         next: next,
         currency: currency,
       );
     } finally {
-      client.close();
+      requests.close();
     }
 
     var result = next;
@@ -362,11 +359,10 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     String currency,
   ) {
     final eligible = requestMethodEligible(method.wire, currency);
-    // Card request links are minted right here, with the artist's own key —
-    // a device that doesn't hold it (cloud key custody, a linked follower)
-    // can tick the box but can't create the links, and must say so.
+    // Card request links are made with the artist's key. Without Stripe
+    // connected the box can be ticked but no link created, and it must say so.
     final needsKey = method == TipMethod.stripe &&
-        ref.read(appStateProvider).apiKey == null;
+        !ref.read(appStateProvider).hasStripe;
     return LtRow(
       icon: method.icon,
       title: method.l10nLabel(context),

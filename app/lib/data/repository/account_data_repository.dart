@@ -3,6 +3,7 @@ import '../../domain/band_account.dart';
 import '../../domain/band_settings.dart';
 import '../../domain/live_session.dart';
 import '../../domain/relay_jar.dart';
+import '../../domain/stripe_connection.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_jar.dart';
 import '../local_store.dart';
@@ -83,9 +84,25 @@ abstract interface class AccountDataRepository {
       String accountId, LiveSession session, String? cursor);
   Future<void> clearActiveSession(String accountId);
 
+  /// The band's server-held Stripe key, when there is one. Synchronous and
+  /// from the same mirror as [readTipJar], so the two always arrive together.
+  /// Always null for the local profile, whose key never leaves the device.
+  StripeConnection? readStripeConnection(String accountId);
+
   // --- Secrets (keychain-backed; reads/writes may throw transiently) ---
+
+  /// The key as long as THIS device holds it; null once the server does.
   Future<String?> readApiKey(String accountId);
-  Future<void> writeApiKey(String accountId, String key);
+
+  /// Connects [key]. Locally that is a keychain write. For a cloud band it
+  /// hands the key to the server, which keeps the only copy: it needs the
+  /// network, and throws the app's Stripe exceptions with nothing changed when
+  /// it fails. [paymentLinkId] is the jar made with this key.
+  Future<void> writeApiKey(String accountId, String key,
+      {String? paymentLinkId});
+
+  /// Disconnects. Same split: a cloud band's key is only gone once the server
+  /// says so, and this throws until then.
   Future<void> deleteApiKey(String accountId);
   Future<String?> readRelaySecret(String accountId);
   Future<void> writeRelaySecret(String accountId, String secret);
@@ -269,7 +286,11 @@ class LocalStoreRepository implements AccountDataRepository {
       _secure.readApiKey(accountId);
 
   @override
-  Future<void> writeApiKey(String accountId, String key) =>
+  StripeConnection? readStripeConnection(String accountId) => null;
+
+  @override
+  Future<void> writeApiKey(String accountId, String key,
+          {String? paymentLinkId}) =>
       _secure.writeApiKey(accountId, key);
 
   @override

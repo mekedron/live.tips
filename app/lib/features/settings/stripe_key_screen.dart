@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/stripe/stripe_client.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
@@ -42,12 +43,6 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
     super.dispose();
   }
 
-  String _maskedKey(String? key) {
-    if (key == null) return '—';
-    if (key.length <= 12) return '••••';
-    return '${key.substring(0, 8)}…${key.substring(key.length - 4)}';
-  }
-
   String? _validateFormat(BuildContext context, String key) {
     if (key.isEmpty) return context.s.t('settings.stripe_key.error_empty');
     if (key.startsWith('pk_')) {
@@ -56,7 +51,11 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
     if (key.startsWith('sk_live_')) {
       return context.s.t('settings.stripe_key.error_secret');
     }
-    if (!key.startsWith('rk_') && !key.startsWith('sk_test_')) {
+    // The server takes no sk_ key of any kind; only a device-only profile may
+    // still use a test one.
+    final skTestAllowed = ref.read(accountsDirectoryProvider).active.isLocal;
+    if (!key.startsWith('rk_') &&
+        !(skTestAllowed && key.startsWith('sk_test_'))) {
       return context.s.t('settings.stripe_key.error_format');
     }
     return null;
@@ -118,6 +117,7 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
     final notifier = ref.read(appStateProvider.notifier);
     final oldJar = app.tipJar;
     final oldKey = app.apiKey;
+    final replacing = app.hasStripe;
 
     setState(() => _busy = true);
     final probe = StripeClient(key);
@@ -146,11 +146,17 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
             context.s.t('settings.stripe_key.default_thanks'),
       );
 
-      await notifier.connect(key);
+      try {
+        await notifier.connect(key, paymentLinkId: jar.paymentLinkId);
+      } catch (_) {
+        await StripeRequests(probe).retireOrphan(jar);
+        rethrow;
+      }
       await notifier.setTipJar(jar);
 
       // Retire the previous link with the previous key (best effort — it may
-      // live in a different account the new key can't touch).
+      // live in a different account the new key can't touch). When the server
+      // held the previous key it has already done this.
       if (oldJar != null && oldKey != null && !oldJar.isDemo) {
         final oldClient = StripeClient(oldKey);
         try {
@@ -184,7 +190,7 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              oldKey == null
+              !replacing
                   ? context.s.t('settings.stripe_key.connected_snack')
                   : context.s.t('settings.stripe_key.replaced_snack'),
             ),
@@ -240,7 +246,7 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
       _error = null;
     });
     try {
-      // Retire the payment link while the key is still on the device.
+      // Retire the payment link while there is still a key to do it with.
       final requests = ref.read(stripeRequestsProvider);
       if (oldJar != null && !oldJar.isDemo) {
         try {
@@ -274,6 +280,10 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
         );
         Navigator.of(context).pop();
       }
+    } on StripeApiException catch (e) {
+      if (mounted) setState(() => _error = e.friendlyMessage);
+    } on StripeNetworkException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) {
         setState(() {
@@ -320,9 +330,11 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
                   children: [
                     LtRow(
                       icon: Icons.key_rounded,
-                      title: _maskedKey(app.apiKey),
+                      title: app.maskedStripeKey,
                       subtitle: context.s.t(
-                        'settings.stripe_key.key_row_subtitle',
+                        app.stripeConnection != null
+                            ? 'settings.stripe_key.key_row_subtitle_cloud'
+                            : 'settings.stripe_key.key_row_subtitle',
                       ),
                       trailing: StatusPill(
                         status: app.isTestMode
@@ -508,7 +520,9 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      context.s.t('settings.stripe_key.storage_note'),
+                      context.s.t(ref.watch(accountsDirectoryProvider).active.isLocal
+                          ? 'settings.stripe_key.storage_note'
+                          : 'settings.stripe_key.storage_note_cloud'),
                       style: TextStyle(
                         fontFamily: kFontBody,
                         fontSize: 12,

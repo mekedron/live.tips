@@ -72,6 +72,9 @@ class StripeRequests {
 
   final StripeClient client;
 
+  /// Releases the HTTP client. Whoever built this instance calls it.
+  void close() => client.close();
+
   /// The event types the live feed polls.
   ///
   /// The checkout.session.* pair covers tips paid online through the QR link.
@@ -209,6 +212,14 @@ class StripeRequests {
 
   Future<void> deactivatePaymentLink(String paymentLinkId) async {
     await client.post('payment_links/$paymentLinkId', {'active': 'false'});
+  }
+
+  /// A jar made for a connect that then failed: its link must not stay live
+  /// on the artist's account with nothing pointing at it. Best effort.
+  Future<void> retireOrphan(TipJar jar) async {
+    try {
+      await deactivatePaymentLink(jar.paymentLinkId);
+    } catch (_) {}
   }
 
   /// Creates one song's request objects (issue #64): Product → fixed Price →

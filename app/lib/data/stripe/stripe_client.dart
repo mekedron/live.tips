@@ -54,7 +54,9 @@ class StripeNetworkException implements Exception {
 /// Minimal Stripe REST client.
 ///
 /// The artist's restricted key talks directly to api.stripe.com from the
-/// device — there is deliberately no backend in between.
+/// device. That is how the no-account mode always works. A cloud band's key
+/// passes through here once, while it is being connected; after that it is
+/// sealed on the server and [ProxyStripeRequests] takes over.
 class StripeClient {
   StripeClient(this._apiKey, {http.Client? httpClient})
       : _http = httpClient ?? http.Client();

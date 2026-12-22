@@ -67,12 +67,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  String _maskedKey(String? key) {
-    if (key == null) return '—';
-    if (key.length <= 12) return '••••';
-    return '${key.substring(0, 8)}…${key.substring(key.length - 4)}';
-  }
-
   /// Box ids are unreadable uuids — show enough to recognize, no more.
   String _shortBoxId(String id) =>
       id.length <= 12 ? id : '${id.substring(0, 8)}…';
@@ -303,7 +297,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: app.hasStripe ? 'Stripe' : s.t('settings.main.add_stripe'),
               subtitle: app.hasStripe
                   ? s.t('settings.main.stripe_connected_subtitle', {
-                      'key': _maskedKey(app.apiKey),
+                      'key': app.maskedStripeKey,
                     })
                   : s.t('settings.main.stripe_add_subtitle'),
               trailing: app.hasStripe

@@ -283,13 +283,15 @@ class CloudMigrator {
             {...tip.toJson(), 'updatedAtMs': now}),
     ]);
 
+    // The Stripe key is not uploaded: it never goes into Firestore readable.
+    // It stays in the keychain under the same band id, where the cloud
+    // repository finds it and hands it to the server to seal
+    // ([FirestoreRepository]).
     try {
-      final stripeKey = await _secure.readApiKey(band.id);
       final relaySecret = await _secure.readRelaySecret(band.id);
-      if (stripeKey != null || relaySecret != null) {
+      if (relaySecret != null) {
         await bandDoc.collection('secrets').doc('v1').set({
-          'stripeKey': ?stripeKey,
-          'relaySecret': ?relaySecret,
+          'relaySecret': relaySecret,
           'updatedAtMs': now,
         }, SetOptions(merge: true));
       }

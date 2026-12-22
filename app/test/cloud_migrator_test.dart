@@ -146,7 +146,9 @@ void main() {
 
     final secretsA =
         await bands.doc('acc_a').collection('secrets').doc('v1').get();
-    expect(secretsA.data()!['stripeKey'], 'rk_live_1');
+    expect(secretsA.exists, isFalse,
+        reason: 'the Stripe key never enters Firestore; the cloud repository '
+            'hands it from the keychain to the server');
     final secretsB =
         await bands.doc('acc_b').collection('secrets').doc('v1').get();
     expect(secretsB.data()!['relaySecret'], 'jar_secret_1');

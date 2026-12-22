@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/external_link.dart';
 
 import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/lt_ui.dart';
+import '../../state/auth_providers.dart';
 
 /// In-app version of docs/onboarding/create-restricted-key.md — the full
 /// walkthrough with screenshots lives in the repository.
-class KeyGuideScreen extends StatelessWidget {
+class KeyGuideScreen extends ConsumerWidget {
   const KeyGuideScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     return Scaffold(
       appBar: AppBar(
@@ -154,7 +156,9 @@ class KeyGuideScreen extends StatelessWidget {
               _StepCard(
                 number: 6,
                 title: context.s.t('onboarding.key_guide.step6_title'),
-                body: context.s.t('onboarding.key_guide.step6_body'),
+                body: context.s.t(ref.watch(accountsDirectoryProvider).active.isLocal
+                    ? 'onboarding.key_guide.step6_body'
+                    : 'onboarding.key_guide.step6_body_cloud'),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(

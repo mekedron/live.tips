@@ -49,9 +49,8 @@ class StripeSongLinkSync {
   /// `failed-precondition` the stripeProxy `createSongLink` op throws once a
   /// connection tracks its 200th link (deactivated ones included). The
   /// direct Stripe path has no such cap — app-minted links live in the
-  /// artist's own account, not on a connection doc — so today this only
-  /// guards the proxy-backed minter cloud-custody accounts will get; the
-  /// stop-creating behaviour is pinned by test now so that cut inherits it.
+  /// artist's own account, not on a connection doc — so this
+  /// only ever fires for a band whose key is sealed on the server.
   static bool isCapError(Object error) =>
       error is FirebaseFunctionsException && error.code == 'failed-precondition';
 

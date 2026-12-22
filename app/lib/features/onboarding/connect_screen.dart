@@ -10,6 +10,7 @@ import '../../data/stripe/stripe_client.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../domain/tip_method.dart';
 import '../../state/onboarding_draft.dart';
+import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
@@ -48,7 +49,11 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     if (key.startsWith('sk_live_')) {
       return context.s.t('onboarding.connect.key_secret');
     }
-    if (!key.startsWith('rk_') && !key.startsWith('sk_test_')) {
+    // The server takes no sk_ key of any kind; only a device-only profile may
+    // still use a test one.
+    final skTestAllowed = ref.read(accountsDirectoryProvider).active.isLocal;
+    if (!key.startsWith('rk_') &&
+        !(skTestAllowed && key.startsWith('sk_test_'))) {
       return context.s.t('onboarding.connect.key_unrecognized');
     }
     return null;
@@ -86,7 +91,14 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
               ? draft!.thankYouMessage.trim()
               : context.s.t('onboarding.connect.default_thanks'),
         );
-        await ref.read(appStateProvider.notifier).connect(key);
+        try {
+          await ref
+              .read(appStateProvider.notifier)
+              .connect(key, paymentLinkId: jar.paymentLinkId);
+        } catch (_) {
+          await StripeRequests(client).retireOrphan(jar);
+          rethrow;
+        }
         await ref.read(appStateProvider.notifier).setTipJar(jar);
         if (!mounted) return;
         pushOnboardingStep(context, ref, after: TipMethod.stripe);
@@ -319,7 +331,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      context.s.t('onboarding.connect.paste_help'),
+                      context.s.t(ref.watch(accountsDirectoryProvider).active.isLocal
+                          ? 'onboarding.connect.paste_help'
+                          : 'settings.stripe_key.storage_note_cloud'),
                       style: TextStyle(
                         fontFamily: kFontBody,
                         fontSize: 12,
