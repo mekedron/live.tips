@@ -2,18 +2,17 @@
 /// of its Stripe restricted key, and takes it back.
 ///
 /// The trust-model line this file draws (README.md states it in full): for a
-/// signed-in cloud account, live.tips is now IN the Stripe path. The key
-/// never reaches any device again — it is validated, probed, sealed with KMS
-/// (stripe-crypto.ts) and stored server-only; Stripe pushes tips to our
-/// webhook from here on and the app stops polling entirely. The local
-/// no-account mode does not pass through here and keeps its key on-device.
+/// cloud account, live.tips is now IN the Stripe path. The key never reaches
+/// any device again — it is validated, probed, sealed with KMS
+/// (stripe-crypto.ts) and stored server-only; the app reads its live feed
+/// through stripeProxy. A webhook is an extra, registered only when the key
+/// allows it. The local no-account mode does not pass through here and keeps
+/// its key on-device.
 
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
-import { FieldValue } from "firebase-admin/firestore";
-import { newJarId } from "./auth";
-import { requireFreshSession, requireNonAnonymousUid } from "./devices";
-import { dataObject } from "./jars";
+import { requireFreshSession } from "./devices";
+import { dataObject, requireUid } from "./jars";
 import { kmsKeyWrapper } from "./kms";
 import {
   StripeApi,
@@ -26,19 +25,26 @@ import {
   webhookUrlFor,
   type PermissionCheck,
 } from "./stripe-api";
-import { openSecret, sealSecret, type KeyWrapper } from "./stripe-crypto";
+import { openSecret, type KeyWrapper } from "./stripe-crypto";
+import {
+  clearConnectionTraces,
+  commitSealedKey,
+  lookupConnection,
+  removeReplacedEndpoint,
+  sealVerified,
+  tearDownConnection,
+  tryDeleteEndpoint,
+} from "./stripe-custody";
 import { TIP_EVENT_TYPES } from "./stripe-events";
 import {
   STRIPE_CONNECTS_PER_UID_PER_HOUR,
   isValidBandId,
   isValidPaymentLinkId,
   stripeConnectionRef,
-  stripePointerRef,
   type StripeConnectionDoc,
-  type StripePointerDoc,
 } from "./stripe-store";
 import { bumpQuota, db } from "./store";
-import { isValidJarId } from "./validate";
+import { isAnonymousProvider } from "./linkcodes";
 
 import type { Firestore } from "firebase-admin/firestore";
 
@@ -84,102 +90,43 @@ function requireBandId(data: Record<string, unknown>): string {
   return bandId;
 }
 
-/** The KMS wrapper, or a clean 'internal' if the runtime is misconfigured —
- * never a path that stores anything unencrypted. */
+/** The KMS wrapper, or a clean 'internal' if no key resource is configured.
+ * Says nothing about KMS being UP — sealVerified is what finds that out. */
 function requireWrapper(): KeyWrapper {
   try {
     return kmsKeyWrapper();
   } catch (e) {
-    console.error("stripeConnect: KMS unavailable", e);
+    console.error("stripeConnect: no KMS key configured", e);
     throw new HttpsError("internal", "server misconfigured");
   }
-}
-
-interface ConnectionLookup {
-  connectionId: string;
-  doc: StripeConnectionDoc;
-}
-
-/** The caller's connection for a band, via the pointer doc. */
-export async function lookupConnection(uid: string, bandId: string): Promise<ConnectionLookup | null> {
-  const firestore = db();
-  const pointer = (await stripePointerRef(firestore, uid).get()).data() as StripePointerDoc | undefined;
-  const connectionId = pointer?.connections?.[bandId];
-  if (typeof connectionId !== "string" || !isValidJarId(connectionId)) return null;
-  const snap = await stripeConnectionRef(firestore, connectionId).get();
-  const doc = snap.data() as StripeConnectionDoc | undefined;
-  // A dangling pointer (doc swept, partial delete) reads as not connected.
-  if (!doc || doc.uid !== uid || doc.bandId !== bandId) return null;
-  return { connectionId, doc };
-}
-
-/** Best-effort webhook-endpoint removal — cleanup in SOMEONE ELSE'S Stripe
- * dashboard must be attempted, but a revoked key must never block our own.
- * Returns whether the endpoint is actually gone: deleting an account has to
- * NAME the ones that are not (store.ts, AccountDeletionDoc.strandedEndpoints)
- * rather than let a live endpoint quietly outlive "delete everything". */
-async function tryDeleteEndpoint(api: StripeApi, endpointId: string, context: string): Promise<boolean> {
-  try {
-    await api.delete(`webhook_endpoints/${endpointId}`);
-    return true;
-  } catch (e) {
-    const status = e instanceof StripeApiError ? e.status : "network";
-    console.warn(`${context}: could not delete webhook endpoint (${status}); it may remain on the artist's account`);
-    return false;
-  }
-}
-
-/**
- * The teardown half of a disconnect, for whoever holds the connection: the
- * webhook endpoint comes off the ARTIST'S Stripe account, the tip-jar payment
- * link is optionally deactivated, and our sealed doc goes.
- *
- * Stripe-side cleanup is best effort THROUGHOUT — the artist may have revoked
- * the key in their dashboard already, and a dead key must never leave our
- * ciphertext lingering. Our side is cleaned up regardless. Returns false when
- * the endpoint survived on their account (the one residue we cannot fix from
- * here, and therefore the one we must report).
- *
- * Exported because deleting an account walks EVERY connection through exactly
- * this door (account.ts) — a second implementation of it is a second chance
- * to leave a live endpoint behind.
- */
-export async function tearDownConnection(
-  firestore: Firestore,
-  connectionId: string,
-  doc: StripeConnectionDoc,
-  { deactivateLink = false, context = "stripeDisconnect" } = {},
-): Promise<boolean> {
-  let endpointRemoved = false;
-  try {
-    const key = await openSecret(doc.key, requireWrapper());
-    const api = new StripeApi(key);
-    endpointRemoved = await tryDeleteEndpoint(api, doc.webhookEndpointId, context);
-    if (deactivateLink && doc.paymentLinkId !== null) {
-      try {
-        await api.post(`payment_links/${doc.paymentLinkId}`, { active: "false" });
-      } catch {
-        console.warn(`${context}: could not deactivate the payment link (key revoked?)`);
-      }
-    }
-  } catch (e) {
-    console.warn(`${context}: could not open the stored key; cleaning up our side only`, e instanceof Error ? e.message : "");
-  }
-  await stripeConnectionRef(firestore, connectionId).delete();
-  return endpointRemoved;
 }
 
 // ---------------------------------------------------------------------------
 // stripeConnect
 
+/**
+ * {bandId, key, paymentLinkId?, retirePreviousLink?} → sealed, or refused with
+ * nothing kept. In this order, and the order is the point:
+ *
+ *  1. probe the key (read-only),
+ *  2. seal it and prove it opens,
+ *  3. commit,
+ *  4. only then touch the artist's Stripe account, all of it best effort.
+ *
+ * So a KMS outage is found while there is nothing to undo anywhere, and no
+ * failure on Stripe's side can cost the artist a connection that works.
+ */
 export async function stripeConnectHandler(
   request: CallableRequest,
-): Promise<{ ok: true; livemode: boolean; checks: PermissionCheck[] }> {
-  // Cloud accounts only, as the header promises — enforced, not assumed. An
-  // anonymous (guest) uid is unrecoverable by design: a key it sealed here,
-  // and the live webhook endpoint with it, would be stranded with no
-  // principal that could ever disconnect them.
-  const uid = requireNonAnonymousUid(request);
+): Promise<{ ok: true; livemode: boolean; webhook: boolean; checks: PermissionCheck[] }> {
+  // Guests are cloud accounts too: their key sat in Firestore like anyone
+  // else's, and turning them away here would leave it there. What a guest
+  // must not leave behind is a live endpoint on a Stripe account nobody could
+  // ever come back to clean up (issue #18), so step 4 skips it for them. The
+  // relay-transport identity is anonymous as well, and is stopped by owning
+  // no band (stripe-custody.ts).
+  const uid = requireUid(request);
+  const guest = isAnonymousProvider(request.auth?.token?.firebase?.sign_in_provider);
   const data = dataObject(request);
   const bandId = requireBandId(data);
 
@@ -204,13 +151,9 @@ export async function stripeConnectHandler(
   );
   if (!allowed) throw new HttpsError("resource-exhausted", "too many connection attempts, try later");
 
-  // The wrapper is resolved BEFORE any Stripe write: if KMS is down we must
-  // find out while there is still nothing to clean up.
   const wrapper = requireWrapper();
   const api = new StripeApi(verdict.key);
 
-  // Probe first — a key that cannot do the job is refused before anything is
-  // stored or registered, with every missing permission spelled out.
   let checks: PermissionCheck[];
   try {
     checks = await runKeyProbes(api);
@@ -221,8 +164,6 @@ export async function stripeConnectHandler(
     throw new HttpsError("failed-precondition", "the key is missing permissions", { checks });
   }
 
-  // Re-connecting replaces cleanly: remember the old connection so its
-  // endpoint and ciphertext can go once the new one is in place.
   const existing = await lookupConnection(uid, bandId);
   if (existing && paymentLinkId === null && existing.doc.paymentLinkId !== null) {
     // Same account, fresh key: keep tracking the jar it already had. But a
@@ -241,10 +182,55 @@ export async function stripeConnectHandler(
     }
   }
 
-  // Register the receiver on the ARTIST'S account. The endpoint's signing
-  // secret is returned exactly once, here; it goes straight into an envelope.
-  const connectionId = newJarId();
-  let endpoint: Record<string, unknown>;
+  let connectionId: string | null;
+  try {
+    // Sealed OUTSIDE the transaction on purpose: a transaction body may be
+    // retried, and KMS calls inside one would be paid for on every attempt.
+    const sealed = await sealVerified(verdict.key, wrapper);
+    connectionId = await commitSealedKey(firestore, {
+      uid, bandId, key: verdict.key, sealed, livemode: verdict.livemode, paymentLinkId, existing,
+    });
+  } catch (e) {
+    if (e instanceof HttpsError) throw e;
+    console.error("stripeConnect: seal/store failed", e instanceof Error ? e.message : "");
+    throw new HttpsError("internal", "could not store the connection, nothing was kept");
+  }
+
+  if (existing) {
+    await removeReplacedEndpoint(existing.doc, api, "stripeConnect");
+    if (data["retirePreviousLink"] === true && existing.doc.paymentLinkId !== paymentLinkId) {
+      await retireLink(existing.doc, wrapper);
+    }
+  }
+
+  const webhook = !guest && connectionId !== null && (await tryRegisterWebhook(firestore, api, connectionId, wrapper));
+  return { ok: true, livemode: verdict.livemode, webhook, checks };
+}
+
+/** The replaced jar's link stops selling. With the OLD key: it may live on an
+ * account the new one cannot touch. */
+async function retireLink(old: StripeConnectionDoc, wrapper: KeyWrapper): Promise<void> {
+  if (old.paymentLinkId === null) return;
+  try {
+    const api = new StripeApi(await openSecret(old.key, wrapper));
+    await api.post(`payment_links/${old.paymentLinkId}`, { active: "false" });
+  } catch {
+    console.warn("stripeConnect: could not deactivate the previous payment link");
+  }
+}
+
+/**
+ * The extra: if the key happens to be allowed to manage webhook endpoints,
+ * Stripe also pushes tips, which covers the time between sets. Most keys are
+ * not (the app's form does not ask), and that is a fine answer.
+ *
+ * The endpoint's signing secret is returned exactly once, here. An endpoint we
+ * then fail to record is taken off the artist's account again.
+ */
+async function tryRegisterWebhook(
+  firestore: Firestore, api: StripeApi, connectionId: string, wrapper: KeyWrapper,
+): Promise<boolean> {
+  let endpointId: unknown;
   try {
     const params: Record<string, string> = {
       url: webhookUrlFor(STRIPE_WEBHOOK_BASE.value(), connectionId),
@@ -257,89 +243,32 @@ export async function stripeConnectHandler(
     TIP_EVENT_TYPES.forEach((type, i) => {
       params[`enabled_events[${i}]`] = type;
     });
-    endpoint = await api.post("webhook_endpoints", params);
-  } catch (e) {
-    throw stripeToHttpsError(e);
-  }
-  const endpointId = endpoint["id"];
-  const signingSecret = endpoint["secret"];
-  if (typeof endpointId !== "string" || typeof signingSecret !== "string" || signingSecret.length === 0) {
-    throw new HttpsError("internal", "Stripe returned an unusable webhook endpoint");
-  }
-
-  // From here to the commit, a failure would strand the endpoint we just
-  // registered in the artist's dashboard — so seal-and-store rolls it back.
-  //
-  // The commit is a TRANSACTION that re-reads the pointer, because `existing`
-  // was read before the Stripe round-trips above and the world may have moved
-  // since. Two concurrent connects for one band would otherwise both see the
-  // same `existing`, both register an endpoint, both write a connection doc,
-  // and let a last-write-wins pointer merge pick the winner — leaving the
-  // loser's doc orphaned FOREVER: a sealed key plus a live webhook endpoint on
-  // the artist's Stripe account that lookupConnection (which only follows the
-  // pointer) can never find and no sweep collects. So the loser must lose
-  // LOUDLY: the pointer moving under us aborts the commit and the endpoint we
-  // registered is rolled back, leaving exactly one connection behind.
-  try {
-    const doc: StripeConnectionDoc = {
-      uid,
-      bandId,
-      key: await sealSecret(verdict.key, wrapper),
-      livemode: verdict.livemode,
-      webhookEndpointId: endpointId,
-      webhookSecret: await sealSecret(signingSecret, wrapper),
-      paymentLinkId,
-      createdAtMs: now,
-    };
-    // Sealed OUTSIDE the transaction on purpose: a transaction body may be
-    // retried, and KMS calls inside one would be paid for on every attempt.
-    await firestore.runTransaction(async (tx) => {
-      const pointerRef = stripePointerRef(firestore, uid);
-      const pointer = (await tx.get(pointerRef)).data() as StripePointerDoc | undefined;
-      const current = pointer?.connections?.[bandId];
-      if ((current ?? null) !== (existing?.connectionId ?? null)) {
-        throw new HttpsError(
-          "aborted", "this band was connected somewhere else just now — try again",
-        );
-      }
-      tx.create(stripeConnectionRef(firestore, connectionId), doc);
-      tx.set(pointerRef, { connections: { [bandId]: connectionId } }, { merge: true });
-      if (existing) tx.delete(stripeConnectionRef(firestore, existing.connectionId));
-    });
-  } catch (e) {
-    await tryDeleteEndpoint(api, endpointId, "stripeConnect(rollback)");
-    // The abort above is the one expected failure and says so honestly; any
-    // other is ours, and the caller learns only that nothing was kept.
-    if (e instanceof HttpsError) throw e;
-    console.error("stripeConnect: seal/store failed after endpoint registration", e instanceof Error ? e.message : "");
-    throw new HttpsError("internal", "could not store the connection, nothing was kept");
-  }
-
-  // Only now is the old endpoint litter — remove it, tolerating everything:
-  // the new key usually manages the same account; fall back to the old key
-  // (the artist may have connected a different account this time).
-  if (existing) {
-    try {
-      await api.delete(`webhook_endpoints/${existing.doc.webhookEndpointId}`);
-    } catch {
-      try {
-        const oldKey = await openSecret(existing.doc.key, wrapper);
-        await tryDeleteEndpoint(new StripeApi(oldKey), existing.doc.webhookEndpointId, "stripeConnect");
-      } catch {
-        console.warn("stripeConnect: old webhook endpoint could not be removed with either key");
-      }
+    const endpoint = await api.post("webhook_endpoints", params);
+    endpointId = endpoint["id"];
+    const secret = endpoint["secret"];
+    if (typeof endpointId !== "string" || typeof secret !== "string" || secret.length === 0) {
+      throw new Error("unusable webhook endpoint");
     }
+    // update(), not set(): a connection replaced meanwhile must not come back.
+    await stripeConnectionRef(firestore, connectionId).update({
+      webhookEndpointId: endpointId,
+      webhookSecret: await sealVerified(secret, wrapper),
+    });
+    return true;
+  } catch (e) {
+    if (typeof endpointId === "string") await tryDeleteEndpoint(api, endpointId, "stripeConnect(rollback)");
+    if (!(e instanceof StripeApiError && e.isPermissionError)) {
+      console.warn("stripeConnect: no webhook, the app polls instead", e instanceof Error ? e.message : "");
+    }
+    return false;
   }
-
-  return { ok: true, livemode: verdict.livemode, checks };
 }
 
 // ---------------------------------------------------------------------------
 // stripeDisconnect
 
 export async function stripeDisconnectHandler(request: CallableRequest): Promise<{ ok: true }> {
-  // Same guard as connect: the custody surface is cloud accounts only.
-  const uid = requireNonAnonymousUid(request);
+  const uid = requireUid(request);
   const data = dataObject(request);
   const bandId = requireBandId(data);
   const deactivateLink = data["deactivateLink"] === true;
@@ -349,20 +278,12 @@ export async function stripeDisconnectHandler(request: CallableRequest): Promise
   // deactivate the link of) a connection the real owner still relies on.
   await requireFreshSession(firestore, uid, request);
   const existing = await lookupConnection(uid, bandId);
-  if (existing === null) {
-    // Nothing connected (or a previous disconnect half-finished): make sure
-    // the pointer entry is gone and call it done — disconnect is idempotent.
-    await stripePointerRef(firestore, uid).set(
-      { connections: { [bandId]: FieldValue.delete() } }, { merge: true },
-    );
-    return { ok: true };
+  if (existing !== null) {
+    await tearDownConnection(firestore, existing.connectionId, existing.doc, { deactivateLink });
   }
-
-  await tearDownConnection(firestore, existing.connectionId, existing.doc, { deactivateLink });
-  // The pointer entry goes last: a dangling pointer reads as not connected
-  // (lookupConnection), so the order can only ever fail safe.
-  await stripePointerRef(firestore, uid).set(
-    { connections: { [bandId]: FieldValue.delete() } }, { merge: true },
-  );
+  // The traces go last — a dangling pointer reads as not connected, so the
+  // order can only ever fail safe — and they go even when nothing was
+  // connected: a previous disconnect may have half-finished.
+  await clearConnectionTraces(firestore, uid, bandId);
   return { ok: true };
 }

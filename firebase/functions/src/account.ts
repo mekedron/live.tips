@@ -35,7 +35,7 @@ import { getAuth } from "firebase-admin/auth";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { requireFreshSession } from "./devices";
 import { purgeJar, requireUid } from "./jars";
-import { tearDownConnection } from "./stripe-connect";
+import { tearDownConnection } from "./stripe-custody";
 import {
   stripeConnectionRef,
   stripePointerRef,
@@ -68,6 +68,7 @@ const QUOTA_KEYS = (uid: string): string[] => [
   `create-uid-${uid}`,
   `stripe-connect-${uid}`,
   `stripe-proxy-${uid}`,
+  `stripe-events-${uid}`,
   `stripe-tips-${uid}`,
 ];
 
@@ -111,7 +112,7 @@ async function deleteStripe(firestore: Firestore, uid: string): Promise<string[]
       deactivateLink: true,
       context: "deleteAccount",
     });
-    if (!removed) stranded.push(doc.webhookEndpointId);
+    if (!removed && doc.webhookEndpointId !== null) stranded.push(doc.webhookEndpointId);
   }
   await stripePointerRef(firestore, uid).delete();
   return stranded;

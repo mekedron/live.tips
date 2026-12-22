@@ -11,7 +11,7 @@ import { isValidBandId, isValidPaymentLinkId } from "../src/stripe-store";
 describe("parseProxyRequest — the allowlist boundary", () => {
   it("rejects any operation that is not on the list — no passthrough, ever", () => {
     for (const op of [
-      undefined, null, 42, "", "listEvents", "get", "POST /v1/payouts", "refunds",
+      undefined, null, 42, "", "events", "get", "POST /v1/payouts", "refunds",
       "createTipJar ", "checkkey", "webhook_endpoints",
     ]) {
       const r = parseProxyRequest(op, {});
@@ -21,7 +21,7 @@ describe("parseProxyRequest — the allowlist boundary", () => {
     expect(PROXY_OPS).toEqual([
       "checkKey", "createTipJar", "updateTipJarDetails", "deactivatePaymentLink",
       "createSongLink", "updateSongLink", "deactivateSongLink",
-      "listTips", "listTaps",
+      "listEvents", "listTips", "listTaps",
     ]);
   });
 
@@ -161,6 +161,22 @@ describe("parseProxyRequest — the allowlist boundary", () => {
     }
     expect(parseProxyRequest("listTips", { startingAfter: "evt_123" }).ok).toBe(false);
     expect(parseProxyRequest("listTips", { startingAfter: "cs_../x" }).ok).toBe(false);
+  });
+
+  it("listEvents takes the poller's two cursors and no say in the event types", () => {
+    expect(parseProxyRequest("listEvents", undefined)).toEqual({
+      ok: true, value: { op: "listEvents", endingBefore: null, createdGte: null, limit: 100 },
+    });
+    expect(parseProxyRequest("listEvents", { endingBefore: "evt_1Q", limit: 1 })).toEqual({
+      ok: true, value: { op: "listEvents", endingBefore: "evt_1Q", createdGte: null, limit: 1 },
+    });
+    expect(parseProxyRequest("listEvents", { createdGte: 1_700_000_000 }).ok).toBe(true);
+    for (const params of [
+      { types: ["payout.paid"] }, { endingBefore: "cs_1" }, { endingBefore: "evt_../x" },
+      { createdGte: 0 }, { createdGte: 1.5 }, { createdGte: "1" }, { limit: 101 },
+    ]) {
+      expect(parseProxyRequest("listEvents", params).ok).toBe(false);
+    }
   });
 
   it("listTaps defaults, clamps and validates its paging", () => {

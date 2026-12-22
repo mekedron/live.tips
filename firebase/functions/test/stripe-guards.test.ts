@@ -1,13 +1,11 @@
-/// The custody surface's auth line, driven through the real handlers (issue
-/// #18): stripeConnect / stripeProxy / stripeDisconnect are for signed-in
-/// cloud accounts ONLY, and the code must enforce what the headers promise.
+/// The custody surface's auth line, driven through the real handlers.
 ///
-/// Why it matters: an anonymous uid — the relay-transport guest identity —
-/// is unrecoverable by design. If it could seal a Stripe key server-side and
-/// register a webhook endpoint, losing that guest identity would strand both
-/// with no principal that could ever disconnect them. So all three handlers
-/// call requireNonAnonymousUid (devices.ts), the same guard that keeps a
-/// guest from stranding itself via createLinkCode.
+/// A guest is a cloud account: its key sat in Firestore like anyone else's, so
+/// it gets custody too. What issue #18 was about still holds — a guest uid is
+/// unrecoverable, and nothing of ours may stay behind on a Stripe account
+/// nobody could come back to clean up — so a guest never gets a webhook.
+/// The relay-transport identity is anonymous as well, but owns no band, and
+/// that is what stops it.
 ///
 /// Unlike stripe-connect.test.ts, ./devices is NOT mocked here — the real
 /// guard (and the real requireFreshSession, over a never-revoked security
@@ -16,95 +14,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sealSecret } from "../src/stripe-crypto";
 import type { StripeConnectionDoc } from "../src/stripe-store";
+import { docs, resetDocs } from "./fake-firestore";
 
 // ---------------------------------------------------------------------------
 // Module mocks, stripe-connect.test.ts style: ./store's Admin SDK and KMS are
 // in-memory stand-ins. ./devices stays real (see the header).
 
-/** path → doc data. Reset per test. */
-const docs = new Map<string, Record<string, unknown>>();
-
-function colRef(path: string): { doc: (id: string) => ReturnType<typeof docRef> } {
-  return { doc: (id: string) => docRef(`${path}/${id}`) };
-}
-
-function docRef(path: string) {
+vi.mock("../src/store", async () => {
+  const { fakeDb } = await import("./fake-firestore");
   return {
-    path,
-    collection: (name: string) => colRef(`${path}/${name}`),
-    get: async () => {
-      const data = docs.get(path);
-      return { exists: data !== undefined, data: () => (data === undefined ? undefined : { ...data }) };
-    },
-    // The teardown (stripe-connect.ts tearDownConnection, shared with the
-    // account deletion) drops the sealed doc — and then the pointer entry —
-    // on their own refs, not through a batch: our side is cleaned up whatever
-    // Stripe said, and a dangling pointer reads as not connected anyway.
-    set: async (data: Record<string, unknown>, opts?: { merge?: boolean }) => {
-      const existing = (opts?.merge ? docs.get(path) : undefined) ?? {};
-      const connections = {
-        ...(existing["connections"] as Record<string, unknown> | undefined),
-        ...(data["connections"] as Record<string, unknown> | undefined),
-      };
-      docs.set(path, { ...existing, ...data, connections });
-    },
-    delete: async () => {
-      docs.delete(path);
-    },
+    db: () => fakeDb,
+    bumpQuota: async () => true,
+    // requireFreshSession (real here) consults the security doc; an absent
+    // watermark means "never revoked" and the callable proceeds.
+    securityRef: () => ({ get: async () => ({ get: () => undefined }) }),
   };
-}
-
-/** The buffered writes a batch and a transaction both take (see #19c: connect
- * commits in a transaction now, disconnect still in a batch). */
-function writeOps() {
-  const ops: (() => void)[] = [];
-  return {
-    ops,
-    create: (ref: { path: string }, doc: Record<string, unknown>) =>
-      ops.push(() => {
-        if (docs.has(ref.path)) throw new Error(`create on existing ${ref.path}`);
-        docs.set(ref.path, { ...doc });
-      }),
-    set: (ref: { path: string }, data: Record<string, unknown>, opts?: { merge?: boolean }) =>
-      ops.push(() => {
-        const existing = (opts?.merge ? docs.get(ref.path) : undefined) ?? {};
-        const connections = {
-          ...(existing["connections"] as Record<string, unknown> | undefined),
-          ...(data["connections"] as Record<string, unknown> | undefined),
-        };
-        docs.set(ref.path, { ...existing, ...data, connections });
-      }),
-    delete: (ref: { path: string }) => ops.push(() => docs.delete(ref.path)),
-  };
-}
-
-const fakeDb = {
-  collection: (name: string) => colRef(name),
-  runTransaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
-    const writes = writeOps();
-    const result = await fn({
-      ...writes,
-      get: async (ref: { path: string }) => {
-        const data = docs.get(ref.path);
-        return { exists: data !== undefined, data: () => (data === undefined ? undefined : { ...data }) };
-      },
-    });
-    for (const op of writes.ops) op();
-    return result;
-  },
-  batch: () => {
-    const writes = writeOps();
-    return { ...writes, commit: async () => { for (const op of writes.ops) op(); } };
-  },
-};
-
-vi.mock("../src/store", () => ({
-  db: () => fakeDb,
-  bumpQuota: async () => true,
-  // requireFreshSession (real here) consults the security doc; an absent
-  // watermark means "never revoked" and the callable proceeds.
-  securityRef: () => ({ get: async () => ({ get: () => undefined }) }),
-}));
+});
 
 /** Identity "KMS", as in stripe-connect.test.ts. */
 const { testWrapper } = vi.hoisted(() => ({
@@ -195,7 +120,8 @@ async function seedConnection() {
 }
 
 beforeEach(() => {
-  docs.clear();
+  resetDocs();
+  docs.set(`users/${UID}/bands/${BAND}`, { name: "The Midnight Foxes" });
   stripeRequests = [];
   vi.stubGlobal("fetch", fakeStripeFetch);
 });
@@ -204,40 +130,73 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// The exact rejection requireNonAnonymousUid throws for the device surface —
-// the custody surface must answer identically.
-const GUEST_REFUSAL = { code: "failed-precondition", message: "link a permanent sign-in method first" };
+describe("a guest gets custody, minus the webhook (issue #18)", () => {
+  it("stripeConnect seals the key and registers nothing on the Stripe account", async () => {
+    const result = await stripeConnectHandler(anonymous({ bandId: BAND, key: KEY }));
 
-describe("the custody surface refuses anonymous uids (issue #18)", () => {
-  it("stripeConnect: a guest cannot seal a key — nothing reaches Stripe, nothing is stored", async () => {
+    expect(result).toMatchObject({ ok: true, webhook: false });
+    expect(stripeRequests.every((r) => r.startsWith("GET "))).toBe(true);
+  });
+
+  it("stripeProxy and stripeDisconnect serve the guest's own connection", async () => {
+    await seedConnection();
+    expect((await stripeProxyHandler(anonymous({ bandId: BAND, op: "checkKey" })))["allOk"]).toBe(true);
+    await stripeDisconnectHandler(anonymous({ bandId: BAND }));
+    expect(docs.has(`stripeConnections/${CONN}`)).toBe(false);
+  });
+
+  it("an anonymous uid with no band — the relay transport — stores nothing", async () => {
+    resetDocs();
     await expect(
       stripeConnectHandler(anonymous({ bandId: BAND, key: KEY })),
-    ).rejects.toMatchObject(GUEST_REFUSAL);
-
-    // The guard fired FIRST: no probe, no endpoint registration, no doc.
-    expect(stripeRequests).toEqual([]);
+    ).rejects.toMatchObject({ code: "failed-precondition" });
     expect(docs.size).toBe(0);
   });
 
-  it("stripeDisconnect: a guest cannot tear a connection down either", async () => {
-    await seedConnection();
-
-    await expect(
-      stripeDisconnectHandler(anonymous({ bandId: BAND })),
-    ).rejects.toMatchObject(GUEST_REFUSAL);
-
+  it("nobody at all is refused before Stripe hears of it", async () => {
+    const unsigned = { data: { bandId: BAND, key: KEY, op: "checkKey" } } as never;
+    for (const handler of [stripeConnectHandler, stripeProxyHandler, stripeDisconnectHandler]) {
+      await expect(handler(unsigned)).rejects.toMatchObject({ code: "unauthenticated" });
+    }
     expect(stripeRequests).toEqual([]);
-    expect(docs.has(`stripeConnections/${CONN}`)).toBe(true);
   });
+});
 
-  it("stripeProxy: a guest cannot drive the artist's key, not even for a probe", async () => {
+describe("listEvents: the live feed through the proxy", () => {
+  it("asks Stripe for the fixed event types and strips the payer", async () => {
     await seedConnection();
+    let asked = "";
+    vi.stubGlobal("fetch", (async (url: RequestInfo | URL) => {
+      asked = decodeURIComponent(String(url));
+      return json(200, {
+        has_more: false,
+        data: [
+          { id: "evt_2", type: "charge.succeeded", created: 20, data: { object: {
+            id: "ch_online", status: "succeeded", paid: true, payment_method_details: { type: "card" },
+            billing_details: { name: "Private Person", email: "private@example.com" },
+          } } },
+          { id: "evt_1", type: "checkout.session.completed", created: 10, data: { object: {
+            id: "cs_test_1", payment_status: "paid", amount_total: 500, currency: "eur", created: 9,
+            payment_link: "plink_1", customer_details: { name: "Ann", email: "private@example.com" },
+          } } },
+        ],
+      });
+    }) as typeof fetch);
 
-    await expect(
-      stripeProxyHandler(anonymous({ bandId: BAND, op: "checkKey" })),
-    ).rejects.toMatchObject(GUEST_REFUSAL);
+    const result = await stripeProxyHandler(signedIn({
+      bandId: BAND, op: "listEvents", params: { endingBefore: "evt_0", limit: 100 },
+    }));
 
-    expect(stripeRequests).toEqual([]);
+    expect(asked).toContain("types[]=checkout.session.completed");
+    expect(asked).toContain("types[]=charge.succeeded");
+    expect(asked).toContain("ending_before=evt_0");
+    // The newest event keeps its place — it is the poller's next cursor —
+    // but says nothing about a payment that is not a tip.
+    expect(result["events"]).toMatchObject([
+      { id: "evt_2", object: {} },
+      { id: "evt_1", object: { id: "cs_test_1", amount_total: 500, payment_link: "plink_1" } },
+    ]);
+    expect(JSON.stringify(result)).not.toMatch(/private@example|Private Person/);
   });
 });
 

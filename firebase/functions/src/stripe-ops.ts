@@ -1,11 +1,15 @@
 /// The stripeProxy allowlist — the pure logic (no Firestore, no network, so
-/// all of it is unit-testable). Nine named operations, each the server-side
+/// all of it is unit-testable). Ten named operations, each the server-side
 /// twin of a method in the app's StripeRequests
 /// (app/lib/data/stripe/stripe_requests.dart), each validating its own
 /// inputs; an unknown operation, an unknown field, or a malformed id is
-/// rejected here, before the handler ever unseals a key. Notably ABSENT:
-/// the events poll — cloud accounts get tips pushed by webhook, so nothing
-/// here reads /v1/events, and nothing can be bent into "forward this path".
+/// rejected here, before the handler ever unseals a key. Nothing here can be
+/// bent into "forward this path".
+///
+/// listEvents is the live feed: a running set polls it, because most keys may
+/// not register a webhook. It is as narrow as the feed needs — the event types
+/// are fixed on the server, and every payload goes through the same sanitizers
+/// as the two lists below.
 ///
 /// listTips and listTaps are the RECONCILIATION pair, and they exist because
 /// the webhook is a delivery mechanism, not a guarantee: Stripe can be late,
@@ -29,6 +33,7 @@ export type ProxyRequest =
   | { op: "createSongLink"; songId: string; title: string; priceMinor: number; currency: string }
   | { op: "updateSongLink"; productId: string; title: string }
   | { op: "deactivateSongLink"; paymentLinkId: string }
+  | { op: "listEvents"; endingBefore: string | null; createdGte: number | null; limit: number }
   | { op: "listTips"; startingAfter: string | null; createdAfterMs: number | null; limit: number }
   | { op: "listTaps"; startingAfter: string | null; createdAfterMs: number | null; limit: number };
 
@@ -40,6 +45,7 @@ export const PROXY_OPS = [
   "createSongLink",
   "updateSongLink",
   "deactivateSongLink",
+  "listEvents",
   "listTips",
   "listTaps",
 ] as const;
@@ -48,6 +54,7 @@ const err = (error: string): { ok: false; status: number; error: string } => ({ 
 
 const PRODUCT_ID = /^prod_[A-Za-z0-9]{1,64}$/;
 const SESSION_ID = /^cs_[A-Za-z0-9_]{1,128}$/;
+const EVENT_ID = /^evt_[A-Za-z0-9_]{1,128}$/;
 const CHARGE_ID = /^ch_[A-Za-z0-9_]{1,128}$/;
 
 /** The shared contract of the two reconciliation lists: an optional cursor
@@ -80,15 +87,17 @@ function listParams(
     createdAfterMs = raw;
   }
 
-  let limit = 25;
-  if (params["limit"] !== undefined) {
-    const raw = params["limit"];
-    if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < 1 || raw > 100) {
-      return err("limit must be an integer between 1 and 100");
-    }
-    limit = raw;
+  const limit = limitParam(params["limit"], 25);
+  if (!limit.ok) return limit;
+  return { ok: true, value: { startingAfter, createdAfterMs, limit: limit.value } };
+}
+
+function limitParam(raw: unknown, fallback: number): Result<number> {
+  if (raw === undefined) return { ok: true, value: fallback };
+  if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < 1 || raw > 100) {
+    return err("limit must be an integer between 1 and 100");
   }
-  return { ok: true, value: { startingAfter, createdAfterMs, limit } };
+  return { ok: true, value: raw };
 }
 
 /** Where the NEXT page starts: the id of the last RAW item Stripe returned.
@@ -269,6 +278,23 @@ export function parseProxyRequest(op: unknown, paramsRaw: unknown): Result<Proxy
       return { ok: true, value: { op: "deactivateSongLink", paymentLinkId: params["paymentLinkId"] as string } };
     }
 
+    case "listEvents": {
+      const stray = unknownKeys(params, ["endingBefore", "createdGte", "limit"]);
+      if (stray !== null) return err(`unknown field "${stray}" in params`);
+      const endingBefore = params["endingBefore"] ?? null;
+      if (endingBefore !== null && (typeof endingBefore !== "string" || !EVENT_ID.test(endingBefore))) {
+        return err("endingBefore must be an evt_… id");
+      }
+      // Whole seconds, Stripe's own unit — the poller already speaks it.
+      const createdGte = params["createdGte"] ?? null;
+      if (createdGte !== null && (typeof createdGte !== "number" || !Number.isSafeInteger(createdGte) || createdGte <= 0)) {
+        return err("createdGte must be a positive integer of seconds");
+      }
+      const limit = limitParam(params["limit"], 100);
+      if (!limit.ok) return limit;
+      return { ok: true, value: { op: "listEvents", endingBefore, createdGte, limit: limit.value } };
+    }
+
     case "listTips": {
       const list = listParams(params, SESSION_ID, "cs_…");
       if (!list.ok) return list;
@@ -351,6 +377,30 @@ export function sanitizeCheckoutSession(item: unknown): Record<string, unknown> 
     payment_link: paymentLink,
     custom_fields: customFields,
     customer_details: { name: customerName },
+  };
+}
+
+/**
+ * listEvents sanitization. EVERY event keeps its place, id and type, because
+ * the poller's cursor is the newest raw id; dropping one would stall it. What
+ * the event is about travels only when it is a tip-shaped payment, reduced by
+ * the sanitizers of the two lists; otherwise `object` is empty, which the
+ * app's own filter (tip_source.dart `_tipOf`) reads as "not a tip".
+ */
+export function sanitizeEvent(item: unknown): Record<string, unknown> | null {
+  if (typeof item !== "object" || item === null || Array.isArray(item)) return null;
+  const event = item as Record<string, unknown>;
+  if (typeof event["id"] !== "string" || typeof event["type"] !== "string") return null;
+  const data = event["data"];
+  const object = typeof data === "object" && data !== null ? (data as Record<string, unknown>)["object"] : null;
+  const sanitized = event["type"].startsWith("checkout.session.")
+    ? sanitizeCheckoutSession(object)
+    : sanitizeCardPresentCharge(object);
+  return {
+    id: event["id"],
+    type: event["type"],
+    created: typeof event["created"] === "number" ? event["created"] : 0,
+    object: sanitized ?? {},
   };
 }
 

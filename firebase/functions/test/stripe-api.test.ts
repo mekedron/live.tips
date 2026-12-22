@@ -81,16 +81,14 @@ describe("stripeErrorFrom", () => {
 });
 
 describe("KEY_PROBES — the cloud onboarding checklist", () => {
-  it("pins the exact permission set: 5 probes, webhooks in, events OUT", () => {
+  it("pins the exact permission set: what the create-key form grants, webhooks NOT required", () => {
     expect(KEY_PROBES.map((p) => p.path)).toEqual([
       "checkout/sessions",
       "charges",
       "payment_links",
       "products",
-      "webhook_endpoints",
+      "events",
     ]);
-    // Nothing polls for a cloud account — the key needs no Events read.
-    expect(KEY_PROBES.some((p) => p.path === "events")).toBe(false);
   });
 });
 
@@ -119,8 +117,8 @@ describe("runKeyProbes", () => {
     const checks = await runKeyProbes(fakeStripe(["checkout/sessions", "charges", "payment_links", "products"]));
     const failed = checks.filter((c) => !c.ok);
     expect(failed).toHaveLength(1);
-    expect(failed[0]!.label).toMatch(/Webhook Endpoints/);
-    expect(failed[0]!.detail).toMatch(/no access to webhook_endpoints/);
+    expect(failed[0]!.label).toMatch(/Events/);
+    expect(failed[0]!.detail).toMatch(/no access to events/);
   });
 });
 

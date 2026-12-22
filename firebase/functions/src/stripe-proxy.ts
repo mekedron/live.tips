@@ -9,15 +9,18 @@
 /// verdicts may be logged, payloads and keys never.
 
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
-import { requireFreshSession, requireNonAnonymousUid } from "./devices";
-import { dataObject } from "./jars";
+import { requireFreshSession } from "./devices";
+import { dataObject, requireUid } from "./jars";
 import { kmsKeyWrapper } from "./kms";
 import { StripeApi, runKeyProbes } from "./stripe-api";
-import { lookupConnection, stripeToHttpsError } from "./stripe-connect";
+import { stripeToHttpsError } from "./stripe-connect";
+import { lookupConnection } from "./stripe-custody";
 import { openSecret } from "./stripe-crypto";
-import { nextPageCursor, parseProxyRequest, sanitizeCardPresentCharge, sanitizeCheckoutSession } from "./stripe-ops";
+import { nextPageCursor, parseProxyRequest, sanitizeCardPresentCharge, sanitizeCheckoutSession, sanitizeEvent } from "./stripe-ops";
+import { TIP_EVENT_TYPES } from "./stripe-events";
 import {
   MAX_REQUEST_LINKS,
+  STRIPE_EVENTS_PER_UID_PER_HOUR,
   STRIPE_PROXY_PER_UID_PER_HOUR,
   isValidBandId,
   isValidPaymentLinkId,
@@ -26,9 +29,9 @@ import {
 import { bumpQuota, db } from "./store";
 
 export async function stripeProxyHandler(request: CallableRequest): Promise<Record<string, unknown>> {
-  // Cloud accounts only, like connect/disconnect: this surface never serves
-  // the anonymous relay-transport identity.
-  const uid = requireNonAnonymousUid(request);
+  // Guests included (stripe-connect.ts says why). The relay-transport
+  // identity gets nothing here: it owns no band, so it has no connection.
+  const uid = requireUid(request);
   const data = dataObject(request);
   const bandId = data["bandId"];
   if (!isValidBandId(bandId)) throw new HttpsError("invalid-argument", "bandId is required");
@@ -41,14 +44,15 @@ export async function stripeProxyHandler(request: CallableRequest): Promise<Reco
   // Revocation watermark, callable-side like devices.ts: a stolen (revoked)
   // session must not page through tip history with the artist's key.
   await requireFreshSession(firestore, uid, request);
-  const allowed = await bumpQuota(
-    firestore, `stripe-proxy-${uid}`, Math.floor(Date.now() / 3_600_000), STRIPE_PROXY_PER_UID_PER_HOUR, 2 * 3_600_000,
-  );
+  const [bucket, cap] = req.op === "listEvents"
+    ? [`stripe-events-${uid}`, STRIPE_EVENTS_PER_UID_PER_HOUR]
+    : [`stripe-proxy-${uid}`, STRIPE_PROXY_PER_UID_PER_HOUR];
+  const allowed = await bumpQuota(firestore, bucket, Math.floor(Date.now() / 3_600_000), cap, 2 * 3_600_000);
   if (!allowed) throw new HttpsError("resource-exhausted", "too many requests, try later");
 
   const connection = await lookupConnection(uid, bandId);
   if (connection === null) {
-    throw new HttpsError("failed-precondition", "Stripe is not connected for this band");
+    throw new HttpsError("failed-precondition", "Stripe is not connected for this band", { reason: "not-connected" });
   }
 
   // Unsealed per call, used, gone. Never in the return value, never logged.
@@ -151,6 +155,7 @@ export async function stripeProxyHandler(request: CallableRequest): Promise<Reco
           throw new HttpsError(
             "failed-precondition",
             `this connection already tracks ${MAX_REQUEST_LINKS} song links (deactivated ones included) — remove songs is not enough, the cap is lifetime`,
+            { reason: "song-link-cap" },
           );
         }
         const product = await api.post("products", {
@@ -221,6 +226,24 @@ export async function stripeProxyHandler(request: CallableRequest): Promise<Reco
         // deactivated link can still settle async payments started before it
         // went dark, and those must still attribute to their song.
         return { ok: true };
+      }
+
+      case "listEvents": {
+        const query: Record<string, string | string[]> = {
+          "types[]": [...TIP_EVENT_TYPES],
+          limit: String(req.limit),
+        };
+        if (req.endingBefore !== null) query["ending_before"] = req.endingBefore;
+        if (req.createdGte !== null) query["created[gte]"] = String(req.createdGte);
+        const response = await api.get("events", query);
+        const events: Record<string, unknown>[] = [];
+        if (Array.isArray(response["data"])) {
+          for (const item of response["data"]) {
+            const sanitized = sanitizeEvent(item);
+            if (sanitized !== null) events.push(sanitized);
+          }
+        }
+        return { events, hasMore: response["has_more"] === true };
       }
 
       case "listTips": {

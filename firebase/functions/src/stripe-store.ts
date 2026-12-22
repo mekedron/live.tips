@@ -47,6 +47,14 @@ export const STRIPE_TIPS_PER_UID_PER_HOUR = 600;
  * is dozens; hundreds is a script. */
 export const STRIPE_PROXY_PER_UID_PER_HOUR = 300;
 
+/**
+ * listEvents calls per uid per hour, in a bucket of their own so a live set
+ * can never starve History or settings. The app polls every 4 s by default
+ * and every 2 s at its fastest (1800/h); double that leaves room for paging
+ * after a reconnect.
+ */
+export const STRIPE_EVENTS_PER_UID_PER_HOUR = 3600;
+
 /** stripeConnect attempts per uid per hour: connecting is a once-per-band
  * act, and each attempt costs Stripe probes + KMS + webhook churn. */
 export const STRIPE_CONNECTS_PER_UID_PER_HOUR = 10;
@@ -97,9 +105,15 @@ export interface StripeConnectionDoc {
   /** rk_live_… / rk_test_…, sealed. */
   key: Envelope;
   livemode: boolean;
-  /** The endpoint registered on the ARTIST'S account, and its whsec, sealed. */
-  webhookEndpointId: string;
-  webhookSecret: Envelope;
+  /**
+   * The endpoint registered on the ARTIST'S account, and its whsec, sealed.
+   * Both null when there is no webhook, which is the normal case: the key the
+   * app's form creates may not manage endpoints, guests never get one, and a
+   * migrated key gets nothing registered behind the artist's back. Such a
+   * connection is fed by the app's poll through stripeProxy listEvents.
+   */
+  webhookEndpointId: string | null;
+  webhookSecret: Envelope | null;
   /**
    * The tip-jar payment link whose checkout events are tips. Null until a
    * jar exists; stamped by the createTipJar proxy op (or provided to
@@ -130,6 +144,34 @@ export interface RequestLinkEntry {
 /** users/{uid}/private/stripe — the per-account pointer. */
 export interface StripePointerDoc {
   connections?: Record<string, string>;
+}
+
+/**
+ * What the band doc says about its sealed key (users/{uid}/bands/{bandId}.
+ * stripeConnection) — the ONLY trace of custody a client can read, and it holds
+ * no secret: the test/live prefix and last four characters the settings screen
+ * shows anyway. It lives on the band doc, beside tipJar, so no device can see
+ * the jar without also knowing how to reach Stripe for it.
+ */
+export interface StripeConnectionStatus {
+  livemode: boolean;
+  keyHint: string;
+  connectedAtMs: number;
+}
+
+/** `rk_live_…wxyz`. */
+export function keyHint(key: string): string {
+  return `${key.slice(0, 8)}…${key.slice(-4)}`;
+}
+
+export function bandRef(firestore: Firestore, uid: string, bandId: string): DocumentReference {
+  return firestore.collection("users").doc(uid).collection("bands").doc(bandId);
+}
+
+/** The band's client-synced secrets. `stripeKey` here is the plaintext the
+ * custody path exists to remove (stripe-custody.ts). */
+export function bandSecretsRef(firestore: Firestore, uid: string, bandId: string): DocumentReference {
+  return bandRef(firestore, uid, bandId).collection("secrets").doc("v1");
 }
 
 export function stripeConnectionRef(firestore: Firestore, connectionId: string): DocumentReference {

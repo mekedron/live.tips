@@ -81,7 +81,8 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
   const firestore = db();
   const snap = await stripeConnectionRef(firestore, connectionId).get();
   const connection = snap.data() as StripeConnectionDoc | undefined;
-  if (!connection) {
+  // No signing secret means we never registered an endpoint for it.
+  if (!connection || connection.webhookSecret === null) {
     send(res, 404, { error: "not found" });
     return;
   }

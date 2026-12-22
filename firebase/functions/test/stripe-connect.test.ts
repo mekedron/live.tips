@@ -10,122 +10,43 @@
 /// actually see it — Stripe 404s a link on any other account.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sealSecret } from "../src/stripe-crypto";
+import { openSecret, sealSecret } from "../src/stripe-crypto";
 import type { StripeConnectionDoc } from "../src/stripe-store";
+import { docs, resetDocs } from "./fake-firestore";
 
 // ---------------------------------------------------------------------------
 // Module mocks, collect-token.test.ts style: ./store's Admin SDK, KMS and the
 // session watermark are replaced by in-memory stand-ins. Values the handler
 // under test never touches are absent on purpose (a call would fail loudly).
 
-/** path → doc data. Reset per test. */
-const docs = new Map<string, Record<string, unknown>>();
-
-function colRef(path: string): { doc: (id: string) => ReturnType<typeof docRef> } {
-  return { doc: (id: string) => docRef(`${path}/${id}`) };
-}
-
-function docRef(path: string) {
-  return {
-    path,
-    collection: (name: string) => colRef(`${path}/${name}`),
-    get: async () => {
-      const data = docs.get(path);
-      return { exists: data !== undefined, data: () => (data === undefined ? undefined : { ...data }) };
-    },
-  };
-}
-
-/** Firestore serializes transactions on the docs they read; so does this — the
- * bodies run one at a time, and the second one sees what the first committed. */
-let txChain: Promise<unknown> = Promise.resolve();
-
-const fakeDb = {
-  collection: (name: string) => colRef(name),
-  runTransaction: <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
-    const run = txChain.then(() => {
-      // Buffered like a real transaction: the writes land at the end, together.
-      const ops: (() => void)[] = [];
-      const tx = {
-        get: async (ref: { path: string }) => {
-          const data = docs.get(ref.path);
-          return { exists: data !== undefined, data: () => (data === undefined ? undefined : { ...data }) };
-        },
-        create: (ref: { path: string }, doc: Record<string, unknown>) =>
-          ops.push(() => {
-            if (docs.has(ref.path)) throw new Error(`create on existing ${ref.path}`);
-            docs.set(ref.path, { ...doc });
-          }),
-        set: (ref: { path: string }, data: Record<string, unknown>, opts?: { merge?: boolean }) =>
-          ops.push(() => {
-            const existing = (opts?.merge ? docs.get(ref.path) : undefined) ?? {};
-            const connections = {
-              ...(existing["connections"] as Record<string, unknown> | undefined),
-              ...(data["connections"] as Record<string, unknown> | undefined),
-            };
-            docs.set(ref.path, { ...existing, ...data, connections });
-          }),
-        delete: (ref: { path: string }) => ops.push(() => docs.delete(ref.path)),
-      };
-      return fn(tx).then((result) => {
-        for (const op of ops) op();
-        return result;
-      });
-    });
-    // A rejected transaction must not break the chain for the next one.
-    txChain = run.catch(() => undefined);
-    return run;
-  },
-  batch: () => {
-    // Buffered like the real thing: nothing lands until commit().
-    const ops: (() => void)[] = [];
-    return {
-      create: (ref: { path: string }, doc: Record<string, unknown>) =>
-        ops.push(() => {
-          if (docs.has(ref.path)) throw new Error(`create on existing ${ref.path}`);
-          docs.set(ref.path, { ...doc });
-        }),
-      set: (ref: { path: string }, data: Record<string, unknown>, opts?: { merge?: boolean }) =>
-        ops.push(() => {
-          const existing = (opts?.merge ? docs.get(ref.path) : undefined) ?? {};
-          // Deep enough for the one merge the handler does: the pointer's
-          // connections map.
-          const connections = {
-            ...(existing["connections"] as Record<string, unknown> | undefined),
-            ...(data["connections"] as Record<string, unknown> | undefined),
-          };
-          docs.set(ref.path, { ...existing, ...data, connections });
-        }),
-      delete: (ref: { path: string }) => ops.push(() => docs.delete(ref.path)),
-      commit: async () => {
-        for (const op of ops) op();
-      },
-    };
-  },
-};
-
-vi.mock("../src/store", () => ({
-  db: () => fakeDb,
-  bumpQuota: async () => true,
-  STRIPE_CONNECTS_PER_UID_PER_HOUR: 10,
-}));
+vi.mock("../src/store", async () => {
+  const { fakeDb } = await import("./fake-firestore");
+  return { db: () => fakeDb, bumpQuota: async () => true };
+});
 
 vi.mock("../src/devices", () => ({
   requireFreshSession: async () => {},
-  // The real anonymous-rejecting guard is pinned in stripe-guards.test.ts;
-  // for the carry-over scenarios it only has to hand the uid back.
-  requireNonAnonymousUid: (request: { auth: { uid: string } }) => request.auth.uid,
 }));
 
 /** A KeyWrapper whose "KMS" is the identity function — the envelope logic
- * around it is real (stripe-crypto.test.ts covers it), only the wrap is not. */
-const { testWrapper } = vi.hoisted(() => ({
-  testWrapper: {
-    kmsKeyName: "projects/test/locations/x/keyRings/r/cryptoKeys/k",
-    wrap: async (dek: Buffer) => Buffer.from(dek),
-    unwrap: async (wrapped: Buffer) => Buffer.from(wrapped),
-  },
-}));
+ * around it is real (stripe-crypto.test.ts covers it), only the wrap is not.
+ * `beforeWrap` is where a test stands in for KMS: down, or slow enough to hold
+ * two connects inside the lookup→commit gap at once (the race of #19(c)). */
+const { testWrapper, kms } = vi.hoisted(() => {
+  const kms: { beforeWrap: (() => Promise<void>) | null } = { beforeWrap: null };
+  return {
+    kms,
+    testWrapper: {
+      kmsKeyName: "projects/test/locations/x/keyRings/r/cryptoKeys/k",
+      wrap: async (dek: Buffer) => {
+        const copy = Buffer.from(dek);
+        await kms.beforeWrap?.();
+        return copy;
+      },
+      unwrap: async (wrapped: Buffer) => Buffer.from(wrapped),
+    },
+  };
+});
 
 vi.mock("../src/kms", () => ({
   kmsKeyWrapper: () => testWrapper,
@@ -155,12 +76,9 @@ const OLD_LINK = "plink_1OldTipJarLink";
 let linkLookupDown = false;
 /** Every request the handler made, as "METHOD path". */
 let stripeRequests: string[] = [];
-/**
- * When set, POST webhook_endpoints blocks until `size` callers have arrived —
- * the only way to hold two connects inside the lookup→commit gap at once, which
- * is where the race of issue #19(c) lives.
- */
-let endpointBarrier: (() => Promise<void>) | null = null;
+/** What Stripe answers to POST webhook_endpoints: granted, or the 403 a key
+ * from the app's own create-key form gets. */
+let webhooksPermitted = true;
 
 function barrier(size: number): () => Promise<void> {
   let arrived = 0;
@@ -192,7 +110,9 @@ const fakeStripeFetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
   // The five key probes are plain list GETs; both accounts grant them all.
   if (method === "GET") return json(200, { object: "list", data: [] });
   if (method === "POST" && path === "webhook_endpoints") {
-    if (endpointBarrier) await endpointBarrier();
+    if (!webhooksPermitted) {
+      return json(403, { error: { message: "The provided key does not have the required permissions", type: "invalid_request_error" } });
+    }
     return json(200, { id: `we_new_${account}`, object: "webhook_endpoint", secret: `whsec_new_${account}` });
   }
   if (method === "DELETE") return json(200, { deleted: true });
@@ -202,6 +122,7 @@ const fakeStripeFetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
 // ---------------------------------------------------------------------------
 
 const UID = "uid_artist";
+const AUTH = { uid: UID, token: { firebase: { sign_in_provider: "google.com" } } };
 const BAND = "acc_m3k9zq1a2b3c";
 const OLD_CONN = "c".repeat(22); // valid jarId shape (lowercase base36)
 
@@ -220,9 +141,11 @@ async function seedConnection() {
   docs.set(`users/${UID}/private/stripe`, { connections: { [BAND]: OLD_CONN } });
 }
 
+const BAND_PATH = `users/${UID}/bands/${BAND}`;
+
 function connectRequest(key: string): never {
   // CallableRequest is structurally typed; only what the handler reads.
-  return { auth: { uid: UID }, data: { bandId: BAND, key } } as never;
+  return { auth: AUTH, data: { bandId: BAND, key } } as never;
 }
 
 /** The connection the pointer names after the connect — the doc that will
@@ -234,11 +157,12 @@ function currentConnection(): StripeConnectionDoc {
 }
 
 beforeEach(() => {
-  docs.clear();
+  resetDocs();
+  docs.set(BAND_PATH, { name: "The Midnight Foxes" });
   stripeRequests = [];
   linkLookupDown = false;
-  endpointBarrier = null;
-  txChain = Promise.resolve();
+  webhooksPermitted = true;
+  kms.beforeWrap = null;
   vi.stubGlobal("fetch", fakeStripeFetch);
 });
 
@@ -279,7 +203,7 @@ describe("stripeConnect: the reconnect carry-over", () => {
   it("an explicitly passed paymentLinkId still short-circuits the check (pre-existing jar)", async () => {
     await seedConnection();
 
-    const request = { auth: { uid: UID }, data: { bandId: BAND, key: KEY_A_FRESH, paymentLinkId: "plink_1HandedInLink" } } as never;
+    const request = { auth: AUTH, data: { bandId: BAND, key: KEY_A_FRESH, paymentLinkId: "plink_1HandedInLink" } } as never;
     const result = await stripeConnectHandler(request);
 
     expect(result.ok).toBe(true);
@@ -329,30 +253,28 @@ function connectionIds(): string[] {
 
 describe("stripeConnect: two connects for one band cannot both commit", () => {
   it("a first connect racing itself leaves ONE connection and no orphan", async () => {
-    endpointBarrier = barrier(2);
+    kms.beforeWrap = barrier(2);
 
     const results = await Promise.allSettled([
       stripeConnectHandler(connectRequest(KEY_A_FRESH)),
       stripeConnectHandler(connectRequest(KEY_A_FRESH)),
     ]);
 
-    // Both registered an endpoint (that is the race), but only one committed.
-    expect(stripeRequests.filter((r) => r === "POST webhook_endpoints")).toHaveLength(2);
+    // Only the winner ever touches the artist's Stripe account.
+    expect(stripeRequests.filter((r) => r === "POST webhook_endpoints")).toHaveLength(1);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const loser = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
     expect(loser.reason).toMatchObject({ code: "aborted" });
 
-    // The loser left nothing behind: no second doc, and its endpoint was
-    // rolled back off the artist's Stripe account.
+    // The loser left nothing behind.
     expect(connectionIds()).toHaveLength(1);
     const pointer = docs.get(`users/${UID}/private/stripe`)!["connections"] as Record<string, string>;
     expect(pointer[BAND]).toBe(connectionIds()[0]);
-    expect(stripeRequests).toContain("DELETE webhook_endpoints/we_new_A");
   });
 
   it("a reconnect racing itself replaces exactly once", async () => {
     await seedConnection();
-    endpointBarrier = barrier(2);
+    kms.beforeWrap = barrier(2);
 
     const results = await Promise.allSettled([
       stripeConnectHandler(connectRequest(KEY_A_FRESH)),
@@ -367,5 +289,69 @@ describe("stripeConnect: two connects for one band cannot both commit", () => {
     const doc = currentConnection();
     expect(doc.webhookEndpointId).toBe("we_new_A");
     expect(doc.paymentLinkId).toBe(OLD_LINK);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Custody without a webhook: the key the app's own form creates.
+
+describe("stripeConnect: sealing comes first, the webhook is an extra", () => {
+  it("accepts a key that may not manage webhooks, and says so", async () => {
+    webhooksPermitted = false;
+
+    const result = await stripeConnectHandler(connectRequest(KEY_A_FRESH));
+
+    expect(result).toMatchObject({ ok: true, webhook: false });
+    const doc = currentConnection();
+    expect(doc.webhookEndpointId).toBeNull();
+    expect(doc.webhookSecret).toBeNull();
+    expect(await openSecret(doc.key, testWrapper)).toBe(KEY_A_FRESH);
+  });
+
+  it("a KMS outage is found before anything is stored or registered", async () => {
+    await seedConnection();
+    kms.beforeWrap = async () => { throw new Error("KMS unavailable"); };
+
+    await expect(stripeConnectHandler(connectRequest(KEY_A_FRESH))).rejects.toMatchObject({ code: "internal" });
+
+    expect(connectionIds()).toEqual([OLD_CONN]);
+    expect(stripeRequests.filter((r) => !r.startsWith("GET "))).toEqual([]);
+  });
+
+  it("clears any plaintext and puts a secret-free status on the band doc", async () => {
+    docs.set(`${BAND_PATH}/secrets/v1`, { stripeKey: KEY_A_OLD, stripeKeyDeletedAtMs: 5, relaySecret: "keep-me" });
+
+    await stripeConnectHandler(connectRequest(KEY_A_FRESH));
+
+    const secrets = docs.get(`${BAND_PATH}/secrets/v1`)!;
+    expect(secrets).toEqual({ relaySecret: "keep-me", updatedAtMs: expect.any(Number) });
+    const band = docs.get(BAND_PATH)!;
+    expect(band).toMatchObject({
+      name: "The Midnight Foxes",
+      stripeConnection: { livemode: false, keyHint: `rk_test_…${KEY_A_FRESH.slice(-4)}` },
+    });
+    // No document anywhere holds the key, old or new.
+    const dump = JSON.stringify([...docs]);
+    expect(dump).not.toContain(KEY_A_OLD);
+    expect(dump).not.toContain(KEY_A_FRESH);
+  });
+
+  it("retires the replaced jar's link only when asked, and never the one in use", async () => {
+    await seedConnection();
+    const data = { bandId: BAND, key: KEY_B, paymentLinkId: "plink_1New", retirePreviousLink: true };
+    await stripeConnectHandler({ auth: AUTH, data } as never);
+    expect(stripeRequests).toContain(`POST payment_links/${OLD_LINK}`);
+
+    stripeRequests = [];
+    await stripeConnectHandler({ auth: AUTH, data } as never);
+    expect(stripeRequests).not.toContain("POST payment_links/plink_1New");
+  });
+
+  it("refuses a band the account does not have", async () => {
+    docs.delete(BAND_PATH);
+    await expect(stripeConnectHandler(connectRequest(KEY_A_FRESH))).rejects.toMatchObject({
+      code: "failed-precondition", details: { reason: "no-band" },
+    });
+    expect(connectionIds()).toEqual([]);
   });
 });

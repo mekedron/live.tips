@@ -177,10 +177,10 @@ export const KEY_PROBES: readonly { label: string; path: string }[] = [
   { label: "Charges — Read (in-person tap tips)", path: "charges" },
   { label: "Payment Links — Write (your tip link)", path: "payment_links" },
   { label: "Products & Prices — Write (the “Tip” item)", path: "products" },
-  // NEW versus the on-device checklist: the server registers the tip feed
-  // on the artist's account, so the key must be allowed to manage webhook
-  // endpoints. (Events — Read is NO LONGER needed: nothing polls.)
-  { label: "Webhook Endpoints — Write (live tip feed)", path: "webhook_endpoints" },
+  // The live feed: a running set polls events through stripeProxy (listEvents).
+  // Webhook Endpoints is deliberately NOT here — the create-key form never asks
+  // for it, and a webhook is an extra (stripe-connect.ts), not a requirement.
+  { label: "Events — Read (live tip feed)", path: "events" },
 ];
 
 export async function runKeyProbes(api: StripeApi): Promise<PermissionCheck[]> {
