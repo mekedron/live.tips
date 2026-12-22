@@ -103,12 +103,12 @@ Dla powyższej budowy pełna lista to pięć wierszy:
 Cała reszta — Balance, Payouts, Refunds, Customers, PaymentIntents, całe Connect — zostaje na
 **None**.
 
-A teraz zrób ćwiczenie, które nadaje temu wszystkiemu sens. O pierwszej w nocy ktoś podwędza ci
-tablet ze stolika z merchem. Co złodziej zrobi z kluczem w keychainie? Odczyta historię napiwków
-i stworzy kolejne linki na napiwki na twoim koncie. To cały promień rażenia. Nie zobaczy salda,
-nie zleci wypłaty, nie zrobi zwrotu na swoją kartę, nie odczyta listy klientów. Unieważniasz
-klucz z telefonu w taksówce do domu i urządzenie gaśnie. Z twoich pieniędzy nie ruszył się ani
-cent.
+A teraz zrób ćwiczenie, które nadaje temu wszystkiemu sens. O pierwszej w nocy ktoś podwędza ci tablet ze
+stolika z merchem. Co złodziej zrobi z kluczem w keychainie? Odczyta zapisy twoich płatności, razem z danymi
+płacącego, które przechowuje z nimi Stripe, na przykład imieniem i nazwiskiem albo adresem e-mail, i stworzy
+kolejne linki na napiwki na twoim koncie. To jest promień rażenia, a na poważnie trzeba tu brać właśnie dane
+fanów. Nie zobaczy salda, nie zleci wypłaty, nie zrobi zwrotu na swoją kartę. Unieważniasz klucz z telefonu w
+taksówce do domu i urządzenie gaśnie. Z twoich pieniędzy nie ruszył się ani cent.
 
 Ta asymetria — zapis do słoika, zero dostępu do pieniędzy — jest jedynym powodem, dla którego
 bezserwerowy projekt z własnym kluczem w ogóle da się obronić. Jest też powodem, dla którego
@@ -199,10 +199,10 @@ Właśnie dlatego ustawiasz `custom_unit_amount[minimum]`. Gdzieś w okolicach 2
 mieć sens; kartowy napiwek 0,50 € dotarłby jako 0,24 € i kosztowałby Stripe więcej przy przelewie, niż
 jest wart. Wybierz podłogę świadomie, zamiast odkryć ją przy pierwszej wypłacie.
 
-I zauważ, co to robi z porównaniem, od którego zacząłeś. Platforma pobierająca 0 % ponad Stripe pobiera
-0 % ponad **to**. Ich 0 % jest prawdziwe — i jest to 0 % z tego, co zostawił procesor. Niczyja szyna
-kartowa nie jest darmowa: uczciwe zdanie brzmi „żadnej prowizji ponad prowizję procesora”, a kto twierdzi
-więcej, albo kłamie, albo nie używa kart.
+I zauważ, co to robi z porównaniem, od którego zacząłeś. Platforma pobierająca 0 % ponad Stripe pobiera 0 %
+ponad **to**. Ich 0 % jest prawdziwe — i jest to 0 % z tego, co zostawił procesor. Niczyja szyna kartowa nie
+jest darmowa: uczciwe zdanie brzmi „żadnej prowizji ponad prowizję procesora”, a gdy ktoś obiecuje więcej,
+warto zapytać, co pominął.
 
 ## Co teraz masz, a czego nie
 
@@ -216,10 +216,13 @@ które nie nazywa się `localStorage`, blokada, żeby obcy nie grzebał w tablec
 tysiąca drobnych decyzji o tym, co się dzieje, gdy wi-fi klubu pada w środku setu.
 
 Tym właśnie jest [live.tips](https://github.com/mekedron/live.tips) — dokładnie ta architektura, dokończona,
-na licencji MIT. Klucz z ograniczeniami i tymi pięcioma uprawnieniami, pętla kursora na `/v1/events`,
-tworzenie Product/Price/Payment Link — wszystko działa na urządzeniu artysty, na jego własnym koncie. W
-ścieżce Stripe nie ma serwera live.tips ani nigdzie salda live.tips, o czym pisaliśmy osobno w
-[jak live.tips obchodzi się z pieniędzmi](post:how-live-tips-handles-money).
+na licencji MIT. Klucz z ograniczeniami i tymi pięcioma uprawnieniami — plus *Charges: Read*, żeby widzieć
+napiwki zapłacone na terminalu kartowym — pętla kursora na `/v1/events`, tworzenie Product/Price/Payment
+Link — wszystko działa na urządzeniu artysty, na jego własnym koncie. Bez konta w ścieżce Stripe nie ma
+serwera live.tips; jeśli zalogujesz się dla drugiego urządzenia, klucz i odpytywanie Stripe przenoszą się na
+nasz serwer. W wersji przeglądarkowej bez konta klucz jednak leży we własnej pamięci przeglądarki, więc tam,
+gdzie możesz, używaj zainstalowanej aplikacji. Salda live.tips nie ma nigdzie, o czym pisaliśmy osobno w [jak
+live.tips obchodzi się z pieniędzmi](post:how-live-tips-handles-money).
 
 Przeczytaj źródła, weź, co ci potrzebne, albo po prostu tego użyj. Sens tego wpisu jest taki, że architektura
 nie jest ani tajemnicą, ani czymś trudnym: **Stripe zahostuje twój słoik na napiwki za darmo, a klucz z

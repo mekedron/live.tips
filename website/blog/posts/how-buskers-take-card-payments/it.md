@@ -107,13 +107,17 @@ un QR code che apre l'app con il tuo nome già inserito. **Satispay** ha il tuo
 profilo. **Revolut** ha il tuo `@revtag`. **PayPal** ha il tuo link. **MobilePay** ha
 il tuo Box. **Swish** ha il tuo numero, e per i privati è **completamente gratis**.
 
-È il modo più economico di essere pagati, e non c'è partita. In un bonifico personale
-tra due persone **non c'è nessun processore di carte** — nessuna percentuale, nessun
-importo fisso. Una mancia da 5 € arriva come 5 €. (Attenzione ai bordi: incassare da
-un profilo *business* invece che personale — su PayPal, Swish o MobilePay — fa
-scattare le tariffe business, che non sono zero.)
+Sul prezzo sembra imbattibile. In un trasferimento personale tra due persone **non c'è
+nessun processore di carte**, quindi un trasferimento da 5 € arriva come 5 €.
 
-Ha due problemi veri, ed è per questo che la gente continua a cercare.
+Ha tre problemi veri, ed è per questo che la gente continua a cercare.
+
+**Gli account personali sono per uso privato.** MobilePay dice che il suo Box è solo per
+uso privato, e gli account personali Revolut e Monzo non sono per uso professionale. Se
+ti esibisci per guadagnare, usa il prodotto business del fornitore, dove si applicano le
+tariffe business, che non sono zero, oppure incassa il pagamento tramite Stripe, che può
+accettare anche MobilePay. Controlla i termini di qualsiasi altra app prima di stamparne
+il codice. Un fornitore può limitare un account che li viola.
 
 **Un codice per ogni app.** Satispay è italiana, Revolut viaggia bene in Europa,
 MobilePay è come si pagano danesi e finlandesi, Swish possiede la Svezia. Una piazza
@@ -128,16 +132,18 @@ una postazione affollata, non lo scopri mai.
 
 ## 4. Le piattaforme di mance
 
-Ko-fi, Buy Me a Coffee, TipTopJar e Tiplor ti danno tutte una pagina e un QR code in
-dieci minuti. Le differenze stanno interamente in quanto si prendono.
+Ko-fi, Buy Me a Coffee, TipTopJar e Tiplor ti danno tutte una pagina e un QR code. La
+grande differenza sta in quanto si prendono. Questo è ciò che dicevano le loro pagine
+pubbliche a luglio 2026.
 
 - **Ko-fi**: **0% sulle mance**, versate sul tuo conto Stripe o PayPal. Sulle mance è
   davvero gratuito; il 5% riguarda negozio e abbonamenti, e Ko-fi Gold a 12 $ al mese
   lo azzera.
 - **Buy Me a Coffee**: **5% su tutto**, oltre al 2,9% + 0,30 $ di Stripe e a un 0,5%
   di commissione di prelievo. Il denaro resta in un saldo finché non arriva a 10 $.
-- **TipTopJar**: una commissione per mancia che la sua scheda su Product Hunt indica
-  al ~5%, più **9,99 $ una tantum di attivazione** nel piano gratuito.
+- **TipTopJar**: una commissione per mancia aggiunta alla mancia del fan — non abbiamo
+  trovato la percentuale sul suo sito — più **9,99 $ una tantum di attivazione** nel
+  piano gratuito.
 - **Tiplor**: costruito apposta per artisti di strada e di palco, un QR code, nessuna
   app per il fan — e prende il **15% di ogni mancia andata a buon fine**. Comprende
   le commissioni di Stripe, quindi non è brutale come sembra a prima vista, ma resta
@@ -149,8 +155,7 @@ in [Ko-fi, Buy Me a Coffee, TipTopJar — e gli otto secondi che hai davvero](po
 
 La cosa da capire su tutte è strutturale: una piattaforma deve stare *dentro* il
 pagamento per sapere che è avvenuto. È questo che le permette di mostrarti una
-dashboard — ed è anche il motivo per cui non potrà mai instradarti sui binari gratuiti:
-due persone che si pagano direttamente sono una transazione che lei non vede.
+dashboard. Due persone che si pagano direttamente sono una transazione che lei non vede.
 
 ## 5. Il tuo QR code, verso il tuo conto
 
@@ -160,23 +165,22 @@ sospetto che meritano.
 **live.tips** mette un QR code sulla tua custodia. Apre una pagina con i metodi di
 pagamento che *tu* hai attivato. Le mance con carta vanno dritte sul **tuo conto
 Stripe** — non su un saldo live.tips, perché un saldo live.tips non esiste. Noi
-prendiamo **0%**, un account con noi è facoltativo — l'app funziona senza aver
-effettuato l'accesso, solo sul tuo dispositivo — e tutto è rilasciato con licenza MIT
-su GitHub. Il tablet accanto a te mostra ogni mancia in diretta, con nome
-e messaggio del fan e una barra dell'obiettivo — ed è questa la parte che la sala
-vede. Un barattolo che la sala vede riempirsi è l'intera ragione per cui il barattolo
-delle monete ha funzionato per quattrocento anni. Il percorso del denaro è spiegato in
-[come live.tips gestisce il denaro](post:how-live-tips-handles-money).
+prendiamo **0%**, un account con noi è facoltativo — senza accesso e con il solo Stripe,
+nessun server live.tips vede la tua chiave o le tue mance — e tutto è rilasciato con
+licenza MIT su GitHub. Il tablet accanto a te mostra ogni mancia in diretta, con nome e
+messaggio del fan e una barra dell'obiettivo — ed è questa la parte che la sala vede. Un
+barattolo che la sala vede riempirsi è l'intera ragione per cui il barattolo delle
+monete ha funzionato per quattrocento anni. Il percorso del denaro è spiegato in [come
+live.tips gestisce il denaro](post:how-live-tips-handles-money).
 
 Ora i limiti, nello stesso corpo di testo.
 
-**Ti serve un conto Stripe.** Stripe fa la sua verifica d'identità, come ogni
-processore regolamentato. Se non vuoi passarci, questo non fa per te: stampa un codice
-Satispay o Revolut, che non chiedono nulla.
+**Ti serve un conto Stripe.** Stripe fa la sua verifica d'identità, come ogni processore
+regolamentato. Se non vuoi passarci, le mance con carta tramite noi non fanno per te.
 
-**Le mance con carta pagano comunque la commissione di Stripe.** Il nostro 0% è lo 0%
-di ciò che Stripe lascia. Chiunque in questa categoria lasci intendere altro ti sta
-ingannando.
+**Le mance con carta pagano comunque la commissione di Stripe.** Il nostro 0% è lo 0% di
+ciò che Stripe lascia. Ogni strumento che accetta carte paga un processore da qualche
+parte.
 
 **Le mance Revolut e MobilePay compaiono come *non verificate*.** Appaiono nel momento
 in cui il fan invia il modulo, che completi il pagamento o no, perché — come sopra —
@@ -218,9 +222,9 @@ Ne discendono tre cose, e valgono più di tutto il resto dell'articolo:
   degli importi suggeriti su una pagina di mance: un barattolo che propone 5 € come
   pulsante centrale ti tira fuori, in silenzio, dalla fascia in cui gli importi fissi
   fanno male.
-- **I binari gratuiti non hanno né importo fisso né percentuale.** Ecco perché, con
-  tutti i suoi difetti, l'artista con un codice Satispay attaccato alla custodia non è
-  uno sciocco.
+- **I trasferimenti personali non hanno né importo fisso né percentuale, ma sono per uso
+  privato.** L'ultima colonna non vale per un account business, che ha le proprie
+  tariffe.
 
 ## Quindi quale
 
@@ -249,21 +253,21 @@ un permesso nazionale: in Italia decide il **Comune**, con il regolamento di pol
 urbana, l'occupazione di suolo pubblico e i limiti acustici. Roma, Firenze, Milano e
 Venezia hanno regole, zone, orari e talvolta audizioni completamente diverse tra loro.
 In Inghilterra e Galles non c'è **nessuna licenza nazionale** — il punto di partenza è
-la pagina del governo
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — ma
-Camden e Westminster richiedono un permesso a pagamento con postazione prenotata, e
-nella **City of London** gli artisti di strada non possono raccogliere denaro affatto,
-per una legge del 1916. Esattamente il tipo di cosa che conviene sapere prima di
-montare, non dopo.
+la pagina del governo ([GOV.UK: busking
+licence](https://www.gov.uk/find-licences/busking-licence)) — ma alcuni borough
+richiedono un permesso a pagamento con postazione prenotata, e alcuni luoghi pongono
+restrizioni alla raccolta di denaro in generale. Se pensi di suonare nella **City of
+London**, verifica prima con la City stessa. È esattamente il tipo di cosa che conviene
+sapere prima di montare, non dopo.
 
 La regola pratica è ovunque la stessa: non è lo Stato a dare il permesso, è la città.
 Cerca il comune, non la nazione.
 
 ## Cosa fare questa settimana
 
-1. Apri la tua app bancaria e trova il tuo QR code di pagamento. Satispay, Revolut,
-   PayPal — quello che hai già. Stampalo. Non costa nulla ed è nettamente meglio della
-   situazione in cui sei ora.
+1. Procurati un QR code che ti è permesso usare per esibizioni a pagamento: il tuo link
+   Stripe, oppure un codice business di Revolut, MobilePay, Swish o PayPal. Leggi prima
+   i termini del fornitore, poi stampalo.
 2. Fai un concerto con quello e guarda cosa succede. Imparerai più cose sul tuo pubblico
    in quaranta minuti che da qualunque articolo, questo compreso.
 3. Se quello che arriva sono mance da due euro, compra il lettore più economico del tuo

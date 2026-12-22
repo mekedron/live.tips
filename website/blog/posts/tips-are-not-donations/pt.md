@@ -1,10 +1,15 @@
 ---
 title: Gorjetas não são doações — e a Stripe trata-as como dois negócios diferentes
-description: Um artista de rua que pede um «botão de doações» está a descrever um negócio que a Stripe proíbe em quase toda a Europa. Uma gorjeta paga um serviço que já prestaste; uma doação é angariação de fundos para fins beneficentes. A diferença decide em que categoria cai a tua conta — e há um parâmetro de API que pode escolher a errada por ti.
+description: Um artista de rua que pede um «botão de doações» pode estar a descrever um negócio que a Stripe proíbe em quase toda a Europa. Uma gorjeta paga um serviço que já prestaste; uma doação é angariação de fundos para fins beneficentes. A diferença decide em que categoria cai a tua conta — e há um parâmetro de API que pode escolher a errada por ti.
 slug: gorjetas-nao-sao-doacoes
 ---
 
-Todas as ferramentas da internet querem que chames a isto uma doação. Os botões
+*Isto não é aconselhamento jurídico nem fiscal. É a nossa leitura das páginas públicas da
+Stripe em julho de 2026. As regras variam de país para país e mudam, e só a Stripe decide
+sobre a tua conta. Se tiveres dúvidas, pergunta à Stripe ou a um profissional no sítio onde
+vives.*
+
+Muitas ferramentas da internet querem que chames a isto uma doação. Os botões
 dizem *Doar*. Os artigos dizem *botão de doações para músicos*. Os diretórios de
 plugins dizem *aceita doações*. Se és músico à procura de uma forma de seres pago
 por pessoas que não trazem dinheiro vivo, a palavra persegue-te por todo o lado.
@@ -47,7 +52,7 @@ coisa que disseste que ias cumprir.
 Não são dois tons do mesmo gesto. São duas relações diferentes, com dois conjuntos
 de obrigações diferentes, e a Stripe subscreve-as como dois negócios diferentes.
 
-## Um artista de rua está clara e inequivocamente do lado da gorjeta
+## Um artista de rua está do lado da gorjeta
 
 Estiveste duas horas numa praça a tocar. Pararam quarenta pessoas. Uma delas
 digitaliza o teu código e envia-te cinco euros.
@@ -101,7 +106,7 @@ fazer organizações beneficentes ou religiosas registadas junto do Estado; na �
 em Hong Kong e na Tailândia as doações não são suportadas.
 
 Portanto, um músico em Lisboa que escreve «doações para a minha música» no
-formulário de registo da Stripe acabou de descrever um negócio que a Stripe proíbe
+formulário de registo da Stripe pode dar a ideia de um negócio que a Stripe proíbe
 em Portugal. Não porque tocar na rua seja proibido — tocar na rua está
 completamente bem —, mas porque as palavras que escolheu pertencem a uma categoria
 que é.
@@ -109,10 +114,9 @@ que é.
 ## Agora a calibração, porque isto não é uma história de terror
 
 **Os artistas de rua não são um negócio restrito.** As gorjetas não são um negócio
-restrito. A atuação ao vivo não está na lista, não te vai pôr na lista, e é das
-coisas mais banais que podes fazer com uma conta de pagamentos. Se te descreveres
-com rigor, nada disto te toca e a configuração é aborrecida, que é exatamente como
-deve ser.
+restrito. A atuação ao vivo não está na lista, e é das coisas mais banais que podes
+fazer com uma conta de pagamentos. Se te descreveres com rigor, nada disto te deverá
+tocar, embora a decisão seja da Stripe.
 
 O risco aqui não é a Stripe. O risco é a **auto-classificação errada** — entrares na
 sala e anunciares-te como angariador de fundos beneficentes quando és guitarrista.
@@ -169,7 +173,8 @@ coisa que um futuro contribuidor, de outro modo, iria «melhorar».
 
 ## O que um músico deve mesmo fazer
 
-Nada disto exige um advogado. Exige cinco minutos e algumas palavras simples.
+A maior parte disto são cinco minutos e algumas palavras simples. Se a tua situação for
+menos comum, pergunta à Stripe ou a um profissional.
 
 - **Descreve o negócio real** no registo da Stripe. «Atuações de música ao vivo.»
   «Artista de rua.» «Músico — gorjetas do público em atuações ao vivo.» Diz que
@@ -183,8 +188,9 @@ Nada disto exige um advogado. Exige cinco minutos e algumas palavras simples.
   doações. É uma verificação de dois segundos, e diz-te o que a tua ferramenta acha
   que tu és.
 - **Não lhe chames doação** — nem no cartaz, nem no teu site, nem na descrição de
-  negócio da Stripe. «Gorjetas», «pote das gorjetas», «apoia a banda», «paga-nos uma
-  cerveja» descrevem todos o que está a acontecer. «Doa» descreve outra coisa.
+  negócio da Stripe. «Gorjetas», «pote das gorjetas», «dá uma gorjeta à banda»,
+  «paga-nos uma cerveja» descrevem todos o que está a acontecer. «Doa» descreve
+  outra coisa.
 - **Mantém separada uma angariação a sério.** Se tocas num concerto solidário e o
   dinheiro vai para uma causa, isso *é* genuinamente angariação de fundos para fins
   beneficentes, e as regras acima passam a ser sobre ti — incluindo a lista de
@@ -202,19 +208,19 @@ já que exclui uma terceira coisa que as pessoas confundem com ambas: a Stripe n
 faz *«processamento de pagamentos para transmissão de dinheiro pessoal ou entre
 pares (por exemplo, enviar dinheiro entre amigos)»*. Uma gorjeta também não é uma
 prenda entre amigos. Se queres esse trilho — um fã a enviar-te dinheiro, de pessoa
-para pessoa —, é isso que são o Revolut e o MobilePay, e é por isso que esses vivem
+para pessoa —, é isso que fazem o Revolut ou o MobilePay, embora os seus produtos
+pessoais sejam para uso privado, não para atuações pagas. Esses vivem
 [inteiramente fora da Stripe](post:one-qr-code-every-payment-method) na nossa app.
 
 ## O que este artigo não é
 
-Não é aconselhamento jurídico. Não é aconselhamento fiscal — a forma como as
-gorjetas são tributadas varia enormemente de país para país, às vezes de cidade para
-cidade, e está completamente fora do âmbito daqui; pergunta a alguém qualificado no
-sítio onde vives.
+Não trata de impostos. A forma como as gorjetas são tributadas varia enormemente de país
+para país, às vezes de cidade para cidade; pergunta a alguém qualificado no sítio onde
+vives.
 
 E não é uma promessa sobre a tua conta. **A decisão de te aprovar ou não é apenas da
-Stripe.** O live.tips não tem qualquer relação com a Stripe, nem capacidade de
-influenciar uma revisão, nem forma de recorrer dela em teu nome. O que o nosso
+Stripe.** O live.tips não está afiliado à Stripe, não tem capacidade de influenciar
+uma revisão nem forma de recorrer dela em teu nome. O que o nosso
 software pode fazer é evitar pôr-te palavras na boca. O que escreves no formulário
 continua a ser teu.
 

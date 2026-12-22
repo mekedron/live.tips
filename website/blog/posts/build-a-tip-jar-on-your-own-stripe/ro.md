@@ -102,12 +102,12 @@ Pentru construcția de mai sus, lista completă are cinci rânduri:
 Tot restul — Balance, Payouts, Refunds, Customers, PaymentIntents, tot Connect — rămâne pe
 **None**.
 
-Acum fă exercițiul care face ca totul să merite. La ora unu noaptea îți dispare tableta de pe
-masa de merch. Ce poate face hoțul cu cheia din keychain? Îți citește istoricul de bacșișuri și
-creează încă niște linkuri de bacșiș în contul tău. Ăsta e tot raza de explozie. Nu-ți vede
-soldul, nu poate declanșa o plată, nu poate emite o rambursare către un card pe care-l
-controlează, nu poate citi o listă de clienți. Revoci cheia de pe telefon, din taxiul spre casă,
-și dispozitivul se stinge. Din banii tăi nu s-a mișcat nimic.
+Acum fă exercițiul care face ca totul să merite. La ora unu noaptea îți dispare tableta de pe masa de merch. Ce
+poate face hoțul cu cheia din keychain? Îți citește înregistrările plăților, inclusiv datele plătitorului pe care
+Stripe le păstrează odată cu ele, cum ar fi un nume sau o adresă de e-mail, și creează încă niște linkuri de
+bacșiș în contul tău. Asta e raza de explozie, iar datele fanilor sunt partea de luat în serios. Nu-ți vede
+soldul, nu poate declanșa o plată, nu poate emite o rambursare către un card pe care-l controlează. Revoci cheia
+de pe telefon, din taxiul spre casă, și dispozitivul se stinge. Din banii tăi nu s-a mișcat nimic.
 
 Această asimetrie — acces de scriere la borcan, zero acces la bani — este singurul motiv pentru
 care un design fără server, cu cheia ta, poate fi apărat. E și motivul pentru care „Login with
@@ -199,8 +199,8 @@ Alege-ți pragul deliberat, în loc să-l descoperi la prima plată.
 
 Și observă ce face asta comparației cu care ai pornit. O platformă care ia 0 % peste Stripe îți ia 0 % peste
 **asta**. 0 %-ul lor e real — și e 0 % din ce a lăsat procesatorul. Șina de card a nimănui nu e gratuită:
-afirmația cinstită e „niciun comision peste cel al procesatorului”, iar cine pretinde mai mult ori minte, ori
-nu folosește carduri.
+afirmația cinstită e „niciun comision peste cel al procesatorului”, și merită să te întrebi ce e lăsat pe dinafară
+din orice afirmație care merge mai departe.
 
 ## Ce ai acum și ce nu ai
 
@@ -214,11 +214,14 @@ cursorul și backoff-ul ei; un ecran pe care publicul îl poate vedea, cu obiect
 cheie care să nu se numească `localStorage`; o blocare ca un străin să nu umble la tabletă între seturi; și stratul
 celor o mie de decizii mărunte despre ce se întâmplă când cade wi-fi-ul sălii la mijlocul setului.
 
-Exact asta este [live.tips](https://github.com/mekedron/live.tips) — fix această arhitectură, terminată, sub licență
-MIT. Cheia restricționată cu acele cinci permisiuni, bucla cu cursor pe `/v1/events`, crearea
-Product/Price/Payment Link — toate rulând pe dispozitivul artistului, pe contul lui. Nu există niciun server
-live.tips pe traseul Stripe și niciun sold live.tips nicăieri, lucru pe care l-am scris separat în
-[cum se poartă live.tips cu banii](post:how-live-tips-handles-money).
+Exact asta este [live.tips](https://github.com/mekedron/live.tips) — fix această arhitectură, terminată, sub
+licență MIT. Cheia restricționată cu acele cinci permisiuni — plus *Charges: Read*, ca să vezi bacșișurile plătite
+la un cititor de carduri —, bucla cu cursor pe `/v1/events`, crearea Product/Price/Payment Link — toate rulând pe
+dispozitivul artistului, pe contul lui. Fără cont nu există niciun server live.tips pe traseul Stripe; dacă te
+autentifici pentru un al doilea dispozitiv, cheia și polling-ul se mută la noi. În versiunea de browser fără cont,
+cheia chiar stă în spațiul de stocare propriu al browserului, așa că folosește o aplicație instalată când poți. Nu
+există niciun sold live.tips nicăieri, lucru pe care l-am scris separat în [cum se poartă live.tips cu
+banii](post:how-live-tips-handles-money).
 
 Citește sursa, ia bucățile care te interesează sau pur și simplu folosește-l. Ideea acestui articol este că
 arhitectura nu e nici secret, nici greu: **Stripe îți va găzdui gratis borcanul de bacșiș, iar o cheie

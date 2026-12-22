@@ -111,13 +111,17 @@ imprimen un QR que abre la app con tu nombre puesto. **Bizum** va por tu número
 **Revolut** tiene tu `@revtag`. **PayPal** tiene tu enlace. **MobilePay** tiene tu
 Box. **Swish** tiene tu número, y para particulares es **totalmente gratis**.
 
-Esta es la forma más barata de cobrar, y no hay color. En una transferencia personal
-entre dos personas **no hay ningún procesador de tarjetas dentro** — ni porcentaje,
-ni importe fijo. Una propina de 5 € llega como 5 €. (Ojo a los bordes: cobrar por un
-perfil *de empresa* en lugar de uno personal — en PayPal, Swish o MobilePay — aplica
-tarifas de empresa, y esas no son cero.)
+Por precio parece imbatible. En una transferencia personal entre dos personas **no hay
+ningún procesador de tarjetas dentro**, así que una transferencia de 5 € llega como 5 €.
 
-Tiene dos problemas reales, y por eso la gente sigue buscando.
+Tiene tres problemas reales, y por eso la gente sigue buscando.
+
+**Las cuentas personales son para uso privado.** MobilePay dice que su Box es solo para uso
+privado, y las cuentas personales de Revolut y Monzo no son para uso comercial. Si actúas
+para obtener ingresos, usa el producto para empresas del proveedor, donde se aplican las
+tarifas de empresa, que no son cero, o cobra a través de Stripe, que también puede aceptar
+MobilePay. Consulta las condiciones de cualquier otra app antes de imprimir su código. Un
+proveedor puede restringir una cuenta que las incumpla.
 
 **Un código por app.** Bizum manda en España, Revolut viaja bien por Europa,
 MobilePay es como se pagan daneses y finlandeses, Swish es dueño de Suecia. Una
@@ -132,16 +136,16 @@ práctica, en un sitio con movimiento, no te enteras nunca.
 
 ## 4. Plataformas de propinas
 
-Ko-fi, Buy Me a Coffee, TipTopJar y Tiplor te dan una página y un QR en diez
-minutos. Las diferencias están enteramente en lo que se llevan.
+Ko-fi, Buy Me a Coffee, TipTopJar y Tiplor te dan una página y un QR. La gran diferencia
+está en lo que se llevan. Esto es lo que decían sus páginas públicas en julio de 2026.
 
 - **Ko-fi**: **0 % en propinas**, ingresadas en tu propia cuenta de Stripe o PayPal.
   Realmente gratis en propinas; el 5 % se aplica a la tienda y a las membresías, y
   Ko-fi Gold, por 12 $ al mes, lo elimina.
 - **Buy Me a Coffee**: **5 % de todo**, encima del 2,9 % + 0,30 $ de Stripe y un
   0,5 % de comisión de retirada. El dinero espera en un saldo hasta llegar a 10 $.
-- **TipTopJar**: una comisión por propina que su ficha de Product Hunt sitúa en
-  ~5 %, más **9,99 $ de alta única** en el plan gratuito.
+- **TipTopJar**: una comisión por propina que se suma a la propina del fan — no
+  encontramos el porcentaje en su sitio —, más **9,99 $ de alta única** en el plan gratuito.
 - **Tiplor**: hecho expresamente para músicos callejeros y artistas en directo, un
   QR, ninguna app para el fan — y se lleva el **15 % de cada propina completada**.
   Incluye el procesamiento de Stripe, así que no es tan brutal como parece de
@@ -154,8 +158,7 @@ identidad, en
 
 Lo que hay que entender de todas es estructural: una plataforma tiene que estar
 *dentro* del pago para saber que ocurrió. Eso es lo que le permite enseñarte un
-panel — y también es la razón por la que nunca podrá llevarte por los raíles
-gratuitos, porque dos personas pagándose directamente es una transacción que no ve.
+panel. Dos personas pagándose directamente es una transacción que no ve.
 
 ## 5. Tu propio QR, apuntando a tu propia cuenta
 
@@ -165,8 +168,8 @@ desconfianza que toca.
 **live.tips** pone un QR en tu funda. Abre una página con los métodos de pago que
 *tú* has activado. Las propinas con tarjeta van directas a **tu propia cuenta de
 Stripe** — no a un saldo de live.tips, porque no existe un saldo de live.tips. Nos
-llevamos el **0 %**, tener cuenta con nosotros es opcional — la app funciona con la
-sesión cerrada, solo en tu dispositivo — y todo está bajo
+llevamos el **0 %**, tener cuenta con nosotros es opcional — con la sesión cerrada y solo
+con Stripe, ningún servidor de live.tips ve tu clave ni tus propinas — y todo está bajo
 licencia MIT en GitHub. La tablet que tienes al lado muestra cada propina en
 directo, con el nombre y el mensaje del fan y una barra de objetivo — esa es la
 parte que la sala ve. Un bote que la sala ve llenarse es la razón entera por la que
@@ -176,12 +179,12 @@ explicado en [cómo maneja el dinero live.tips](post:how-live-tips-handles-money
 Ahora los límites, en el mismo cuerpo de letra.
 
 **Necesitas una cuenta de Stripe.** Stripe hace su propia verificación de identidad,
-como cualquier procesador regulado. Si no quieres pasar por eso, esto no es para ti:
-imprime un código de Bizum o de Revolut, que no piden nada.
+como cualquier procesador regulado. Si no quieres pasar por eso, las propinas con tarjeta a
+través de nosotros no son para ti.
 
 **Las propinas con tarjeta siguen pagando la comisión de Stripe.** Nuestro 0 % es un
-0 % de lo que Stripe deja. Quien en esta categoría insinúe otra cosa te está
-engañando.
+0 % de lo que Stripe deja. Toda herramienta que acepta tarjetas paga a un procesador en
+algún punto.
 
 **Las propinas por Revolut y MobilePay salen marcadas como *no verificadas*.**
 Aparecen en cuanto el fan envía el formulario, termine o no el pago, porque —como
@@ -223,9 +226,9 @@ De ahí salen tres cosas, y valen más que el resto del artículo:
   céntimos; en 20 €, 21 céntimos y a nadie le importa. Este es el mejor argumento a
   favor de los importes sugeridos en una página de propinas: un bote que ofrece 5 €
   como botón central te saca discretamente del tramo donde los importes fijos duelen.
-- **Los raíles gratuitos no tienen ni importe fijo ni porcentaje.** Por eso, con
-  todos sus defectos, el músico con un código de Bizum pegado a la funda no es
-  ningún tonto.
+- **Las transferencias personales no tienen ni importe fijo ni porcentaje, pero son para uso
+  privado.** La última columna no se aplica a una cuenta de empresa, que tiene sus propias
+  tarifas.
 
 ## Entonces, ¿cuál?
 
@@ -257,18 +260,19 @@ acceso, zonas acotadas, horarios y límites de decibelios distintos entre sí. E
 Inglaterra y Gales tampoco hay **licencia nacional** — el punto de partida es la
 página del gobierno
 ([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) —, pero
-Camden y Westminster exigen un permiso de pago con sitio reservado, y en la **City of
-London** los artistas callejeros no pueden recoger dinero en absoluto, por una ley de
-1916. Justo el tipo de cosa que conviene saber antes de montar el equipo y no después.
+algunos distritos exigen un permiso de pago con sitio reservado, y en algunos lugares se
+restringe la propia recogida de dinero. Si piensas tocar en la **City of London**, consulta
+antes con la propia City. Justo el tipo de cosa que conviene saber antes de montar el equipo
+y no después.
 
 La regla general es la misma en todas partes: el país no licencia la música callejera,
 el municipio sí. Busca la ciudad, no la nación.
 
 ## Qué hacer esta semana
 
-1. Abre tu app del banco y busca tu QR de cobro. Bizum, Revolut, PayPal — lo que ya
-   tengas. Imprímelo. No cuesta nada y es estrictamente mejor que la situación en la
-   que estás.
+1. Consigue un código QR que puedas usar para actuaciones pagadas: tu propio enlace de
+   Stripe, o un código de empresa de Revolut, MobilePay, Swish o Venmo. Lee primero las
+   condiciones del proveedor y luego imprímelo.
 2. Toca un bolo con él y mira qué pasa. Aprenderás más sobre tu público en cuarenta
    minutos que en cualquier artículo, incluido este.
 3. Si lo que entra son propinas de dos euros, compra el datáfono más barato de tu

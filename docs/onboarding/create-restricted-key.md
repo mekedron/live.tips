@@ -1,6 +1,7 @@
 # Connect your Stripe account to live.tips
 
-live.tips talks to Stripe **as you** — there is no middleman server. To make that
+live.tips talks to Stripe **as you**. With no account it does so straight from your
+device; if you sign in, it does so through our server. To make that
 possible you create a *restricted API key* in your own Stripe dashboard and paste
 it into the app. The key can only do the six things the app needs, nothing else:
 it cannot move money, issue refunds, see your balance, or touch payouts.
@@ -91,8 +92,14 @@ was created differently.
 
 ## What the app does with the key
 
-- Stored only in this device's keychain/keystore. It never leaves the device
-  except in requests to `api.stripe.com` over TLS.
+- With no account it is stored only on this device, in the keychain/keystore, and sent
+  only to `api.stripe.com` over TLS. In the browser version there is no keychain: the key
+  sits in that browser's own storage, which is weaker, so use it only on a device you
+  trust.
+- If you sign in, the key moves to our server, where it is stored encrypted and used only
+  to reach your Stripe account for you. No account can read it back.
+- It can read the payment records in your account, including the payer details Stripe
+  keeps with them.
 - On first run the app creates in your account: a product ("Tips — <your
   name>"), a pay-what-you-want price, and a payment link — all tagged
   `managed_by: live.tips` so you can recognize them in the dashboard.
@@ -171,14 +178,15 @@ an `rk_live_…` key.
 ## Security FAQ
 
 **Why not just log in with Stripe?** "Login with Stripe" (OAuth) requires a
-server owned by the app developer to hold your access token — a middleman we
-deliberately don't have. A restricted key you create yourself is the only way
-to give a serverless app scoped access.
+server owned by the app developer to hold your access token, and live.tips works
+without one as long as you do not sign in. A restricted key you create yourself gives
+the app scoped access either way.
 
 **What's the worst case if my device is stolen?** The thief could read the
-payments in your account (tips, and any other charge in it) and create
-payment links. They could *not* move money, refund, change payouts, or see card
-data. Revoke the key from any browser and the app goes dark.
+payments in your account (tips, and any other charge in it), including payer details
+such as names and email addresses, and create
+payment links. They could *not* move money, refund, change payouts, or see full card
+numbers. Revoke the key from any browser and the app goes dark.
 
 **Why does the app need "Write" for products/prices/links?** Only to create
 your tip jar (and recreate it if you change name or currency). It happens a

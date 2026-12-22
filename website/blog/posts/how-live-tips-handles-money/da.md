@@ -18,7 +18,7 @@ lander i **din** Stripe-saldo og udbetales efter **din** Stripe-plan. Det eneste
 gebyr er Stripes eget standardgebyr for behandling, som Stripe opkræver dig direkte,
 præcis som hvis du selv havde integreret Stripe.
 
-Der er ingen kassebog hos os, fordi der ikke er noget at bogføre. Vi kunne ikke
+Der er ingen saldo hos os, fordi der aldrig når penge frem til os. Vi kunne ikke
 skumme en procentdel af uden først at bygge det, der holder pengene – og det findes
 ikke.
 
@@ -29,13 +29,19 @@ Det gælder, uanset om du logger ind eller ej. Det, som det at logge ind ændrer
 
 Opsætningen beder om en *begrænset* Stripe-API-nøgle, ikke en live secret key – dem
 afviser vi blankt. Begrænset betyder, at nøglen kan to ting: oprette
-betal-hvad-du-vil-drikkepengelinket og se drikkepenge komme ind. Den kan ikke læse
-din saldo, udløse udbetalinger, foretage refusioner eller røre kundedata. Hvis den
-lækkede i morgen, når skaden ikke længere end til et drikkepengelink.
+betal-hvad-du-vil-drikkepengelinket og læse betalingerne på din konto. Den kan ikke læse
+din saldo, udløse udbetalinger, foretage refusioner eller flytte penge. Den *kan* læse
+betalingsdata, og de omfatter det, Stripe ved om betaleren, såsom et navn eller en
+e-mailadresse. Hvis den lækkede i morgen, kunne nogen oprette drikkepengelinks på din konto
+og læse de data, indtil du tilbagekaldte nøglen. Det er værd at beskytte.
 
-**Uden en konto forlader den nøgle aldrig din enhed.** Den sidder i enhedens egen
-nøglering og sendes kun nogensinde til `api.stripe.com` over TLS. Der er slet ingen
-live.tips-server i billedet.
+**Uden en konto når den nøgle aldrig frem til os.** Den sidder i enhedens egen
+nøglering og sendes kun nogensinde til `api.stripe.com` over TLS. I browserversionen er der
+ingen nøglering: nøglen ligger i den browsers egen lagring, som er en svagere beskyttelse,
+så brug den kun på en enhed, du stoler på. Så længe du kun bruger Stripe, ser ingen
+live.tips-server din nøgle eller dine drikkepenge. Appen henter ganske vist offentlige
+valutakurser og indlæser Googles Firebase-software, og ingen af dem får en nøgle eller
+drikkepenge.
 
 **Når du logger ind, flytter nøglen til os** – fordi en nøgle, der kun findes på én
 telefon, ikke også kan betjene tabletten på scenen. Vi krypterer den (en
@@ -51,15 +57,16 @@ dataene.
 
 Der er to, og begge er minimale.
 
-**Relæet** findes, fordi Revolut og MobilePay ikke kan styres fra en browser på
-samme måde som Stripe. At slå dem til aktiverer en håndfuld Firebase-funktioner, der
+**Relæet** findes, fordi Revolut, MobilePay og Monzo ikke kan styres fra en browser på
+samme måde som Stripe. Det bruges, også selvom du ikke har en konto. At slå de
+metoder til aktiverer en håndfuld Firebase-funktioner, der
 serverer din drikkepengeside på `tip.live.tips`. Det gemmer din offentlige
 drikkepengesideprofil – visningsnavnet og de betalings-handles, du valgte at
 offentliggøre – og fører, for en side uden en konto bag sig, ingen
 drikkepengehistorik: drikkepenge venter kun, indtil din sceneenhed viser dem, og
-alt, som ingen kom tilbage efter, fejes væk inden for en time. Det ser ingen penge
-og sletter sig selv efter 90 dages inaktivitet. Bruger du kun Stripe og logger
-aldrig ind, kontaktes relæet aldrig overhovedet.
+alt, som ingen kom tilbage efter, fejes væk inden for cirka 70 minutter. Det ser ingen
+penge og sletter sig selv efter 90 dages inaktivitet. Bruger du kun Stripe og logger
+aldrig ind, ser relæet aldrig drikkepenge.
 
 **Stripe-delen** findes først, når du logger ind. Fordi din nøgle nu bor hos os,
 beder din app et lille sæt funktioner hos os om at oprette dit drikkepengelink og
@@ -76,17 +83,23 @@ Stripe og uden konto er afhængig af ingen af dem.
 ## Kontoen, du ikke behøver at oprette
 
 Appen starter stadig op i en enhedslokal profil, hvilket er, hvad den altid har
-været: din drikkepengekrukke, din nøgle og din drikkepengehistorik lever på enheden
-og ingen andre steder. Der er ikke noget at melde sig til.
+været: din drikkepengekrukke, din nøgle og din drikkepengehistorik lever på enheden.
+(Slår du Revolut, MobilePay eller Monzo til, holder relæet ovenfor også din
+drikkepengeside.) Der er ikke noget at melde sig til.
 
 At logge ind – med Apple, med Google eller som gæst – er nu muligt, og det findes af
 én grund: en enhed nummer to. Hvis tabletten på scenen og telefonen i din lomme skal
-vise den samme aften, må noget sidde mellem dem, og det noget er Firestore, under et
-bruger-id, som kun du kan læse. Dine bands, indstillinger, drikkepengehistorik – og,
-krypteret som ovenfor, din Stripe-nøgle – bor der. Det er en reel ændring af
-privatlivsfortællingen, og den fortjener at blive sagt lige ud frem for at blive
-opdaget: uden en konto ser ingen server nogensinde et tip; med en konto gør dit eget
-hjørne af vores, og det er vores server, dine drikkepenge passerer igennem. Det er
+vise den samme aften, må noget sidde mellem dem, og det noget er Firestore, Googles
+database. Dine bands, indstillinger og drikkepengehistorik – fans' navne og hilsner
+inklusive – bor der, og det gør din Stripe-nøgle også, krypteret som ovenfor. Ingen anden
+bruger kan læse dit hjørne af den. Som operatør kan vi teknisk set, og vi bruger kun den
+adgang til at drive, sikre og reparere tjenesten. Navne og hilsner fjernes efter 24
+måneder. Selve indlogningen, Firebase Authentication, behandles i USA.
+
+Det er en reel ændring af privatlivsfortællingen, og den fortjener at blive sagt lige ud
+frem for at blive opdaget: uden en konto og med kun Stripe ser ingen live.tips-server
+drikkepenge; med en konto gemmer vores dem. Hele listen står i
+[Privatlivspolitikken](/da/privacy/). Det er
 prisen for enhed nummer to, og det er dig, der vælger at betale den eller lade være.
 Det, den aldrig rører, er pengene – en konto flytter dine data, ikke din saldo, og
 der er stadig ingen andel.
@@ -96,7 +109,7 @@ der er stadig ingen andel.
 Alt ovenstående kan efterprøves. Kodebasen er MIT-licenseret og offentlig, og siden
 er et statisk build, som GitHub Actions udruller til GitHub Pages – ingen skjult
 infrastruktur, intet der kompileres bag en dør. Åbn netværksfanen under en
-demodrikkepenge og læs forespørgslerne. Der er færre, end du tror.
+demodrikkepenge og læs forespørgslerne.
 
-Det er det egentlige produktløfte. Ikke at vi er til at stole på, men at du ikke
-har brug for, at vi er det.
+Det er det egentlige produktløfte. Ikke at du skal stole på os, men at du kan
+efterprøve det.

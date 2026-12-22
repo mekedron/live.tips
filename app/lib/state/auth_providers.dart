@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/legal.dart';
 import '../data/firebase/account_service.dart';
 import '../data/firebase/account_sessions.dart';
 import '../data/firebase/auth_bridge.dart';
@@ -165,6 +166,27 @@ final accountsDirectoryProvider =
     NotifierProvider<AccountsDirectoryNotifier, AccountsDirectory>(
         AccountsDirectoryNotifier.new);
 
+/// Records that the terms were accepted on this device without an account, by
+/// creating a tip page beside the acceptance line. Best effort: it never
+/// blocks the tip page.
+final recordLocalTermsAcceptanceProvider =
+    Provider<Future<void> Function(String language)>((ref) => (language) async {
+          try {
+            await ref.read(localStoreProvider).saveTermsAcceptance(
+                  version: kTermsVersion,
+                  language: language,
+                  acceptedAtMs: DateTime.now().millisecondsSinceEpoch,
+                );
+          } catch (e) {
+            debugPrint('local terms acceptance write failed: $e');
+          }
+        });
+
+/// Whether a device-only Stripe key sits in browser storage rather than a
+/// keychain: flutter_secure_storage has only localStorage on the web. A
+/// provider so tests can render the browser's wording.
+final keyInBrowserStorageProvider = Provider<bool>((ref) => kIsWeb);
+
 class AuthState {
   const AuthState({this.user, this.busy = false, this.error});
 
@@ -258,26 +280,37 @@ class AuthController extends Notifier<AuthState> {
   /// running forever is to not open a popup at all.
   ///
   /// [origin] is where the user was, so the return leg can put them back.
+  ///
+  /// [termsLanguage] is the language of the acceptance line ([LegalNotice])
+  /// shown beside the button. Null — the default — means the line was not on
+  /// screen, and nothing is recorded: an acceptance is only ever what a person
+  /// did in front of that sentence, never a side effect of a session.
   Future<AuthUser?> signInWithApple({
     bool link = false,
     RedirectOrigin origin = RedirectOrigin.app,
+    String? termsLanguage,
   }) =>
       ref.read(webRedirectSignInProvider)
-          ? _startRedirect(OAuthProviderKind.apple, link: link, origin: origin)
-          : _run((s) => s.signInWithApple(link: link), inPlace: link);
+          ? _startRedirect(OAuthProviderKind.apple,
+              link: link, origin: origin, termsLanguage: termsLanguage)
+          : _run((s) => s.signInWithApple(link: link),
+              inPlace: link, termsLanguage: termsLanguage);
 
   Future<AuthUser?> signInWithGoogle({
     bool link = false,
     RedirectOrigin origin = RedirectOrigin.app,
+    String? termsLanguage,
   }) =>
       ref.read(webRedirectSignInProvider)
-          ? _startRedirect(OAuthProviderKind.google, link: link, origin: origin)
-          : _run((s) => s.signInWithGoogle(link: link), inPlace: link);
+          ? _startRedirect(OAuthProviderKind.google,
+              link: link, origin: origin, termsLanguage: termsLanguage)
+          : _run((s) => s.signInWithGoogle(link: link),
+              inPlace: link, termsLanguage: termsLanguage);
 
   /// A guest account needs no provider page, so it never redirects — the same
   /// in-page sign-in on every platform.
-  Future<AuthUser?> signInAnonymously() =>
-      _run((s) => s.signInAnonymously());
+  Future<AuthUser?> signInAnonymously({String? termsLanguage}) =>
+      _run((s) => s.signInAnonymously(), termsLanguage: termsLanguage);
 
   /// Redeems a custom token. A new device's token (the QR handshake, the venue
   /// tablet) signs a NEW account in and gets its own slot; [inPlace] is for the
@@ -286,8 +319,9 @@ class AuthController extends Notifier<AuthState> {
   /// re-seat that account's own instance rather than open a second one beside
   /// it.
   Future<AuthUser?> signInWithCustomToken(String token,
-          {bool inPlace = false}) =>
-      _run((s) => s.signInWithCustomToken(token), inPlace: inPlace);
+          {bool inPlace = false, String? termsLanguage}) =>
+      _run((s) => s.signInWithCustomToken(token),
+          inPlace: inPlace, termsLanguage: termsLanguage);
 
   /// The ONLY door into an account: every sign-in the artist actually asked
   /// for comes through here, and only what comes through here is adopted.
@@ -302,6 +336,7 @@ class AuthController extends Notifier<AuthState> {
   Future<AuthUser?> _run(
     Future<AuthUser?> Function(AuthService) attempt, {
     bool inPlace = false,
+    String? termsLanguage,
   }) async {
     if (state.busy) return null;
     state = state.copyWith(busy: true, clearError: true);
@@ -329,6 +364,9 @@ class AuthController extends Notifier<AuthState> {
       // first would rebuild it against a stale null user.
       state = state.copyWith(user: user, busy: false);
       await _adopt(user);
+      if (termsLanguage != null) {
+        unawaited(_recordTermsAcceptance(user.uid, termsLanguage));
+      }
       return user;
     } catch (e) {
       if (pending != null) unawaited(sessions.abandon(pending));
@@ -354,6 +392,7 @@ class AuthController extends Notifier<AuthState> {
     OAuthProviderKind kind, {
     required bool link,
     required RedirectOrigin origin,
+    String? termsLanguage,
   }) async {
     if (state.busy) return null;
     state = state.copyWith(busy: true, clearError: true);
@@ -389,6 +428,7 @@ class AuthController extends Notifier<AuthState> {
         draft: ref.read(onboardingDraftProvider)?.toJson(),
         startedAtMs: DateTime.now().millisecondsSinceEpoch,
         nonce: nonce,
+        termsLanguage: termsLanguage,
       ));
       await ref.read(bridgeLauncherProvider)(bridgeSignInUri(
         bridgeUrl: kAuthBridgeUrl,
@@ -496,6 +536,10 @@ class AuthController extends Notifier<AuthState> {
       if (pending != null) await sessions.commit(pending, user.uid);
       state = state.copyWith(user: user, busy: false);
       await _adopt(user);
+      final termsLanguage = record.termsLanguage;
+      if (termsLanguage != null) {
+        unawaited(_recordTermsAcceptance(user.uid, termsLanguage));
+      }
       return RedirectResume(record: record, user: user);
     } catch (e) {
       if (pending != null) unawaited(sessions.abandon(pending));
@@ -621,6 +665,24 @@ class AuthController extends Notifier<AuthState> {
       }, SetOptions(mergeFields: ['name', 'authProvider']));
     } catch (e) {
       debugPrint('profile doc write failed: $e');
+    }
+  }
+
+  /// Notes on the account's own doc which terms were accepted, in which
+  /// language, and when. Best effort: a failure is logged and never reaches
+  /// the sign-in it belongs to. Runs after [_adopt], when [firestoreProvider]
+  /// resolves to this account.
+  Future<void> _recordTermsAcceptance(String uid, String language) async {
+    try {
+      await ref.read(firestoreProvider)?.doc('users/$uid').set({
+        'termsAcceptance': {
+          'version': kTermsVersion,
+          'language': language,
+          'acceptedAt': FieldValue.serverTimestamp(),
+        },
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('terms acceptance write failed: $e');
     }
   }
 

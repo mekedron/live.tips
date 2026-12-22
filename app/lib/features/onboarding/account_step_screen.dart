@@ -7,6 +7,7 @@ import '../../data/firebase/auth_service.dart';
 import '../../domain/pending_redirect.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import 'account_name_screen.dart';
 import 'onboarding_flow.dart';
@@ -62,10 +63,13 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
   /// RedirectSignInGate on the way back, which pushes the very same next
   /// screen (naming, or the band setup) that a success below pushes.
   Future<void> _signIn(
-    Future<AuthUser?> Function(AuthController) attempt,
+    Future<AuthUser?> Function(AuthController, String termsLanguage) attempt,
   ) async {
     final navigator = Navigator.of(context);
-    final user = await attempt(ref.read(authControllerProvider.notifier));
+    final user = await attempt(
+      ref.read(authControllerProvider.notifier),
+      context.s.locale.languageCode,
+    );
     if (!mounted || user == null) return;
     // A provider that already knows the user's name skips the naming step.
     // Either way the next stop is the profile fork, not band creation: the
@@ -145,7 +149,7 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
         context.s.t('onboarding.account_step.guest_risk_signin'),
       ],
     );
-    if (ok && mounted) await _signIn((a) => a.signInAnonymously());
+    if (ok && mounted) await _signIn((a, lang) => a.signInAnonymously(termsLanguage: lang));
   }
 
   /// Today's local flow, untouched: no account, everything on this device.
@@ -217,7 +221,10 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
                 enabled: !auth.busy,
                 recommended: true,
                 onTap: () => _signIn(
-                  (a) => a.signInWithApple(origin: RedirectOrigin.onboarding),
+                  (a, lang) => a.signInWithApple(
+                    origin: RedirectOrigin.onboarding,
+                    termsLanguage: lang,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -230,7 +237,10 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
                 enabled: !auth.busy,
                 recommended: true,
                 onTap: () => _signIn(
-                  (a) => a.signInWithGoogle(origin: RedirectOrigin.onboarding),
+                  (a, lang) => a.signInWithGoogle(
+                    origin: RedirectOrigin.onboarding,
+                    termsLanguage: lang,
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -247,6 +257,8 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
                 enabled: !auth.busy,
                 onTap: _guest,
               ),
+              const SizedBox(height: 14),
+              const LegalNotice(),
               if (auth.busy) ...[
                 const SizedBox(height: 16),
                 const Center(

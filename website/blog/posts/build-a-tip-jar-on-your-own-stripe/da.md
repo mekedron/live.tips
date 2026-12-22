@@ -102,9 +102,10 @@ For byggeriet ovenfor er hele listen fem rækker:
 Alt andet — Balance, Payouts, Refunds, Customers, PaymentIntents, hele Connect — bliver på **None**.
 
 Lav nu øvelsen, der gør det hele umagen værd. Din tablet bliver hugget fra merch-bordet klokken et om
-natten. Hvad kan tyven med nøglen i dens keychain? Læse din drikkepengehistorik og oprette flere
-drikkepengelinks i din konto. Det er hele sprængradius. Vedkommende ser ikke din saldo, kan ikke udløse
-en udbetaling, kan ikke sende en refusion til et kort, hun styrer, kan ikke læse en kundeliste. Du
+natten. Hvad kan tyven med nøglen i dens keychain? Læse dine betalingsdata, inklusive de oplysninger om betaleren, som
+Stripe gemmer sammen med dem, såsom et navn eller en e-mailadresse, og oprette flere drikkepengelinks i din konto. Det er
+sprængradius, og fansenes oplysninger er den del, man skal tage alvorligt. Vedkommende ser ikke din saldo, kan ikke udløse
+en udbetaling, kan ikke sende en refusion til et kort, hun styrer. Du
 tilbagekalder nøglen fra en telefon i taxaen hjem, og enheden går i sort. Intet af dine penge har rørt sig.
 
 Den asymmetri — skriveadgang til drikkepengekrukken, nul adgang til pengene — er den eneste grund til, at
@@ -193,7 +194,8 @@ bevidst i stedet for at opdage det ved din første udbetaling.
 
 Og læg mærke til, hvad det gør ved den sammenligning, du startede med. En platform, der tager 0 % oven på Stripe, tager 0 %
 oven på **det her**. Deres 0 % er ægte — og det er 0 % af det, betalingsbehandleren har levnet. Ingens kortskinne er gratis:
-den ærlige påstand er "intet fradrag ud over behandlerens", og den, der påstår mere, lyver eller bruger ikke kort.
+den ærlige påstand er "intet fradrag ud over behandlerens", og ved enhver påstand, der går længere, er det værd at spørge,
+hvad der er udeladt.
 
 ## Hvad du har nu, og hvad du ikke har
 
@@ -207,8 +209,11 @@ lås, så en fremmed ikke roder med tabletten mellem sættene; og laget af tusin
 spillestedets wifi ryger midt i sættet.
 
 Det er, hvad [live.tips](https://github.com/mekedron/live.tips) er — præcis denne arkitektur, færdigbygget, MIT-licenseret.
-Den begrænsede nøgle med de fem tilladelser, markør-løkken mod `/v1/events`, oprettelsen af Product/Price/Payment Link — det
-hele kører på kunstnerens enhed mod kunstnerens egen konto. Der er ingen live.tips-server i Stripe-vejen og ingen
+Den begrænsede nøgle med de fem tilladelser — plus *Charges: Read*, for at se drikkepenge betalt på en kortlæser — markør-løkken
+mod `/v1/events`, oprettelsen af Product/Price/Payment Link — det
+hele kører på kunstnerens enhed mod kunstnerens egen konto. Uden en konto hos os er der ingen live.tips-server i Stripe-vejen;
+logger du ind for at få en enhed nummer to med, flytter nøglen og poll-løkken til vores. I browserversionen uden konto ligger
+nøglen faktisk i browserens egen lagring, så brug en installeret app, hvor du kan. Der er ingen
 live.tips-saldo noget sted, hvilket vi skrev om særskilt i
 [hvordan live.tips håndterer penge](post:how-live-tips-handles-money).
 

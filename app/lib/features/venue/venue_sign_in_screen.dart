@@ -8,6 +8,7 @@ import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/language_switcher.dart';
+import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import 'venue_code_entry.dart';
 import 'venue_setup_progress.dart';
@@ -216,6 +217,11 @@ class VenueSignInScreen extends ConsumerWidget {
                 VenueCodeEntry(
                   onToken: (token) => _onToken(context, ref, token),
                 ),
+                const SizedBox(height: 14),
+                // Shown, not recorded: whoever holds a venue's tablet may be
+                // staff, and the account belongs to the artist who approves
+                // the sign-in on their own phone.
+                const LegalNotice(),
                 if (!setup) ...[
                   const SizedBox(height: 20),
                   // Always reachable, even signed out: the one door out of a

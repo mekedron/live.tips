@@ -396,6 +396,18 @@ class _MoveProfilesDialogState extends State<_MoveProfilesDialog> {
               color: c.textSecondary,
             ),
           ),
+          const SizedBox(height: 10),
+          // The key leaves the device with the profile, so this is said in
+          // the question itself, not only on the Stripe screen.
+          Text(
+            s.t('account.profile_upload.stripe_key'),
+            style: TextStyle(
+              fontFamily: kFontBody,
+              fontSize: 13.5,
+              height: 1.45,
+              color: c.text,
+            ),
+          ),
           if (!single) ...[
             const SizedBox(height: 12),
             Text(

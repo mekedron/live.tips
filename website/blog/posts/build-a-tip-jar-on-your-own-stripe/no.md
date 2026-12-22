@@ -101,9 +101,10 @@ For byggingen over er hele lista fem rader:
 Alt annet — Balance, Payouts, Refunds, Customers, PaymentIntents, hele Connect — blir stående på **None**.
 
 Gjør nå øvelsen som gjør dette verdt bryet. Nettbrettet ditt blir stjålet fra merch-bordet klokka ett om natta.
-Hva kan tyven med nøkkelen i keychainen? Lese tipshistorikken din og opprette flere tipslenker i kontoen din. Det
-er hele sprengradiusen. Vedkommende ser ikke saldoen din, kan ikke utløse en utbetaling, kan ikke sende en refusjon
-til et kort hun styrer, kan ikke lese en kundeliste. Du trekker tilbake nøkkelen fra telefonen i drosja hjem, og
+Hva kan tyven med nøkkelen i keychainen? Lese betalingsopplysningene dine, inkludert opplysningene om
+betaleren som Stripe lagrer sammen med dem, for eksempel et navn eller en e-postadresse, og opprette flere tipslenker i
+kontoen din. Det er sprengradiusen, og opplysningene om fansen er den delen man skal ta på alvor. Vedkommende ser ikke
+saldoen din, kan ikke utløse en utbetaling, kan ikke sende en refusjon til et kort hun styrer. Du trekker tilbake nøkkelen fra telefonen i drosja hjem, og
 enheten går i svart. Ingenting av pengene dine har rørt seg.
 
 Den asymmetrien — skrivetilgang til tipskrukka, null tilgang til pengene — er den eneste grunnen til at en serverløs
@@ -192,7 +193,8 @@ korttips på 0,50 € ville landet som 0,24 € og kostet Stripe mer å flytte e
 
 Og legg merke til hva dette gjør med sammenligningen du startet med. En plattform som tar 0 % oppå Stripe, tar 0 % oppå **dette**.
 Deres 0 % er ekte — og det er 0 % av det betalingsbehandleren lot være igjen. Ingen sitt kortspor er gratis: den ærlige påstanden
-er «ingen kutt utover behandlerens», og den som hevder mer, lyver eller bruker ikke kort.
+er «ingen kutt utover behandlerens», og det er verdt å spørre hva som er utelatt
+i en påstand som går lenger enn det.
 
 ## Hva du har nå, og hva du ikke har
 
@@ -206,8 +208,11 @@ fremmed ikke tukler med nettbrettet mellom settene; og laget av tusen små avgj�
 i settet.
 
 Det er hva [live.tips](https://github.com/mekedron/live.tips) er — nøyaktig denne arkitekturen, ferdigbygd, MIT-lisensiert. Den
-begrensede nøkkelen med de fem tillatelsene, markør-løkka mot `/v1/events`, opprettelsen av Product/Price/Payment Link — alt kjører på
-artistens enhet, mot artistens egen konto. Det finnes ingen live.tips-server i Stripe-veien og ingen live.tips-saldo noe sted, noe vi
+begrensede nøkkelen med de fem tillatelsene — pluss *Charges: Read*, for å se tips som betales på en kortleser — markør-løkka mot
+`/v1/events`, opprettelsen av Product/Price/Payment Link — alt kjører på artistens enhet, mot artistens egen konto. Uten konto finnes
+det ingen live.tips-server i Stripe-veien; logger du inn for en enhet nummer to, flytter nøkkelen og pollingen til vår. I
+nettleserversjonen uten konto ligger nøkkelen faktisk i nettleserens egen lagring, så bruk en installert app der du kan. Det finnes
+ingen live.tips-saldo noe sted, noe vi
 skrev om separat i [hvordan live.tips håndterer penger](post:how-live-tips-handles-money).
 
 Les kildekoden, plukk delene du vil ha, eller bare bruk den. Poenget med dette innlegget er at arkitekturen verken er en hemmelighet

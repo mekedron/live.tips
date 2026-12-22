@@ -102,9 +102,10 @@ Geri kalan her şey — Balance, Payouts, Refunds, Customers, PaymentIntents, t�
 **None**'da kalır.
 
 Şimdi bunu yapmaya değer kılan alıştırmayı yapın. Gecenin biri, tabletiniz merch masasından
-çalınıyor. Hırsız, keychain'deki anahtarla ne yapabilir? Bahşiş geçmişinizi okur ve hesabınızda
-birkaç bahşiş bağlantısı daha oluşturur. Patlama yarıçapının tamamı bu. Bakiyenizi göremez, ödeme
-tetikleyemez, kontrol ettiği bir karta iade yapamaz, müşteri listesi okuyamaz. Eve dönerken takside
+çalınıyor. Hırsız, keychain'deki anahtarla ne yapabilir? Stripe'ın bunlarla birlikte tuttuğu, ad veya
+e-posta adresi gibi ödeyen bilgileri dahil ödeme kayıtlarınızı okur ve hesabınızda birkaç bahşiş
+bağlantısı daha oluşturur. Patlama yarıçapı bu; ciddiye alınması gereken kısım da hayranların bilgileri.
+Bakiyenizi göremez, ödeme tetikleyemez, kontrol ettiği bir karta iade yapamaz. Eve dönerken takside
 telefondan anahtarı iptal edersiniz ve cihaz kararır. Paranızdan hiçbir şey kıpırdamamıştır.
 
 Bu asimetri — bahşiş kavanozuna yazma yetkisi, paraya sıfır erişim — sunucusuz, kendi anahtarını
@@ -195,8 +196,8 @@ Tabanınızı ilk ödemenizde keşfetmek yerine bilinçli seçin.
 
 Ve bunun, başladığınız karşılaştırmaya ne yaptığına bakın. Stripe'ın üstüne %0 alan bir platform, size **bunun**
 üstüne %0 alıyordur. Onların %0'ı gerçektir — ve işlemcinin bıraktığının %0'ıdır. Kimsenin kart rayı bedava değildir:
-dürüst iddia „işlemcininkinin ötesinde hiçbir kesinti yok"tur ve daha fazlasını iddia eden ya yalan söylüyordur ya da
-kart kullanmıyordur.
+dürüst iddia „işlemcininkinin ötesinde hiçbir kesinti yok"tur ve bundan ileri giden her iddiada neyin dışarıda
+bırakıldığını sormaya değer.
 
 ## Şimdi neyiniz var, neyiniz yok
 
@@ -210,9 +211,12 @@ olmayan bir yer; setler arasında bir yabancının tablete dokunmasını önleye
 düştüğünde ne olacağına dair bin küçük karar katmanı.
 
 [live.tips](https://github.com/mekedron/live.tips) işte tam olarak bu — bu mimarinin bitmiş, MIT lisanslı hali. O beş
-izinli kısıtlı anahtar, `/v1/events` üzerindeki imleç döngüsü, Product/Price/Payment Link oluşturma — hepsi sanatçının
-cihazında, kendi hesabına karşı çalışıyor. Stripe yolunda hiçbir live.tips sunucusu ve hiçbir yerde live.tips bakiyesi
-yok; bunu ayrıca [live.tips parayla nasıl başa çıkıyor](post:how-live-tips-handles-money) yazısında anlattık.
+izinli kısıtlı anahtar — artı kart okuyucuya dokundurularak verilen bahşişleri görmek için *Charges: Read* —,
+`/v1/events` üzerindeki imleç döngüsü, Product/Price/Payment Link oluşturma — hepsi sanatçının cihazında, kendi
+hesabına karşı çalışıyor. Hesap olmadan Stripe yolunda hiçbir live.tips sunucusu yok; ikinci bir cihaz için oturum
+açarsanız anahtar ve yoklama bizim sunucumuza taşınır. Hesapsız tarayıcı sürümünde anahtar gerçekten tarayıcının
+kendi deposunda durur, bu yüzden mümkün olduğunda yüklü bir uygulama kullanın. Hiçbir yerde live.tips bakiyesi yok;
+bunu ayrıca [live.tips parayla nasıl başa çıkıyor](post:how-live-tips-handles-money) yazısında anlattık.
 
 Kaynağı okuyun, istediğiniz parçaları alın ya da sadece kullanın. Bu yazının derdi şu: mimari ne bir sır ne de zor:
 **Stripe bahşiş kavanozunuzu bedavaya barındırır ve kısıtlı bir anahtar artı bir yoklama döngüsü, bir sanatçıyla kendi

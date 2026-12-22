@@ -42,6 +42,12 @@ continua a funzionare quando aggiungi Revolut la prossima primavera o abbandoni
 MobilePay dopo un trasloco. La tua attrezzatura da palco smette di essere una funzione
 del tuo stack di pagamento.
 
+Una cosa da controllare prima di attivare gli altri. MobilePay dice che il suo Box è
+solo per uso privato, e gli account personali Revolut e Monzo non sono per uso
+professionale. Se ti esibisci per guadagnare, usa un prodotto business di quel
+fornitore, oppure accetta invece MobilePay tramite Stripe. Il tuo fornitore può limitare
+un account che viola i suoi termini.
+
 ## Dove va davvero il denaro
 
 Vale la pena dirlo chiaramente, perché «una pagina per ogni metodo» è esattamente la
@@ -49,10 +55,12 @@ frase che una piattaforma pronuncia poco prima di spiegare la propria commission
 mance con carta vanno dritte dal tuo fan al tuo account Stripe. Non siamo in mezzo. Non
 c'è nessun saldo live.tips, nessun calendario di pagamento, nessuna trattenuta.
 
-I flussi di Revolut e MobilePay funzionano in modo un po' diverso, e ne abbiamo scritto
-separatamente in [come live.tips gestisce il denaro](post:how-live-tips-handles-money) —
-cinque minuti ben spesi se sei il tipo di persona che legge le condizioni prima di
-attaccare qualcosa alla custodia della chitarra. Dovresti esserlo.
+I flussi di Revolut e MobilePay funzionano in modo un po' diverso. Il denaro va comunque
+dritto a te, ma la notizia della mancia passa dal nostro relay, anche se non hai un
+account. Ne abbiamo scritto separatamente in [come live.tips gestisce il
+denaro](post:how-live-tips-handles-money) — cinque minuti ben spesi se sei il tipo di
+persona che legge le condizioni prima di attaccare qualcosa alla custodia della
+chitarra. Dovresti esserlo.
 
 ## Provalo
 

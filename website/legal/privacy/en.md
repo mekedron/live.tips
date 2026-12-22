@@ -1,12 +1,12 @@
 ---
 title: Privacy Policy
-description: live.tips has no cookies, no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
+description: live.tips sets no cookies of its own, has no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
 updated: 2026-12-22
 updated_label: Last updated 22 December 2026
 ---
 
 live.tips is an open-source tip jar for performers. It is run by **Nikita Rabykin**, an
-individual developer, not a company. If anything below matters to you, write to
+individual developer in Finland, not a company. If anything below matters to you, write to
 **[contact@live.tips](mailto:contact@live.tips)** — that address reaches a person.
 
 This policy is honest about the parts that are boring. We would rather say "we keep your
@@ -18,7 +18,8 @@ name for as long as you keep the band" than claim we keep nothing and be wrong.
   default. If you want your bands and your history on a second device, you can sign in —
   and then some of it is stored on a server, and more of it than before. Which is which is
   set out below.
-- **No cookies.** Not one, anywhere.
+- **We set no cookies.** Cloudflare, which protects the site, may set a strictly necessary
+  security cookie. Stripe's own payment pages use Stripe's cookies.
 - **Basic visit statistics, and nothing more.** We use Cloudflare Web Analytics to see
   roughly how many people visit. It sets no cookies and does not follow you to other
   sites. There are no ads.
@@ -26,14 +27,24 @@ name for as long as you keep the band" than claim we keep nothing and be wrong.
   it. We use it only to write to you about the service itself, never for marketing.
 - **We never touch your money.** Tips go straight from the fan to the artist's own
   Stripe, Revolut, MobilePay or Monzo account. There is no live.tips balance, ever.
-- **With no account, the app talks only to Stripe** — not to any live.tips server. If you
-  sign in, that changes: your Stripe key moves to our server and your tips pass through us, so we can put them on your other devices. That is the honest cost of signing in,
+- **With no account and only Stripe, your key and your tips never reach a live.tips server.**
+  If you sign in, that changes: your Stripe key moves to our server and your tips pass through us, so we can put them on your other devices. That is the honest cost of signing in,
   and it is set out in full below.
 - **Push notifications are new, optional, and only for signed-in accounts.** Nothing is
   pushed to a device that never turned them on, and a no-account device is never sent one
   at all.
 - The servers we run are on Google's Firebase. They exist if an artist switches on
-  Revolut, MobilePay or Monzo — or if they sign in.
+  Revolut, MobilePay or Monzo — or if they sign in. Sign-in itself (Firebase Authentication)
+  is processed in the **United States**.
+
+## Who is responsible for what
+
+- **We are the controller** (the one who decides why and how data is used) for accounts and
+  devices, for security and anti-abuse, for visit statistics, and for emails about the service.
+- **The artist is the controller for their fans' tips**: the names, messages, amounts and song
+  requests. We handle those for the artist, as their processor, under our
+  [Data Processing Agreement](/dpa/). If you are a fan, you can contact the artist or us; we
+  pass on what concerns the artist and help them answer.
 
 ## This website
 
@@ -45,10 +56,12 @@ GitHub processes it under its own
 We do not read those logs and GitHub does not show them to us.
 
 The site is delivered through **Cloudflare**, which therefore also sees the IP address and
-browser user-agent of every request, and filters out malicious traffic.
+browser user-agent of every request, and filters out malicious traffic. To tell people from
+bots, Cloudflare may run a small check in your browser and set a **strictly necessary security
+cookie** (such as `cf_clearance` or `__cf_bm`). We cannot read anything about you from it.
 
-Beyond that, the pages you are reading load **one thing from anyone else**: the small
-Cloudflare Web Analytics script described below. Fonts, icons and images are served from
+Beyond Cloudflare's own scripts for security and speed, these pages load **one thing from
+anyone else**: the small Cloudflare Web Analytics script described below. Fonts, icons and images are served from
 live.tips itself. There is no Google Analytics, no tag manager, no advertising pixel, no
 embedded widget.
 
@@ -66,8 +79,9 @@ websites. We do not connect these statistics to your account, and they never inc
 tips, your Stripe key or anything you type. If you would rather not be counted, a content
 blocker that blocks `cloudflareinsights.com` stops it, and everything keeps working.
 
-The site stores **two values in your browser's `localStorage`**, both set by you, both
-readable only by this site, and neither ever sent anywhere:
+These website pages store **two values in your browser's `localStorage`**, both set by you, both
+readable only from this address, and neither ever sent anywhere (the browser version of the app
+stores more; see *Mode one*):
 
 | Key | What it remembers |
 | --- | --- |
@@ -86,21 +100,26 @@ Everything below turns on one question: **have you signed in?**
 The app runs **on the artist's own device**, and everything it knows lives there:
 
 - The **Stripe restricted key** is stored in the device keychain (iOS/macOS Keychain,
-  Android Keystore) and is only ever sent to `api.stripe.com`.
+  Android Keystore) and is only ever sent to `api.stripe.com`. **In the browser version there is
+  no keychain:** the key is kept in that browser's own storage, which is weaker protection. Use
+  the browser version only on a device you trust, and prefer an installed app where you can.
 - **Tip history, session history, the goal, the song-request list, and app settings** are
   stored in local device storage. This includes the names and messages that fans attach to
   their tips.
-- Uninstalling the app deletes all of it. There is no cloud backup on our side, because
-  in this mode there is no cloud on our side.
+- **Remove your profiles in the app before you uninstall it.** On Apple devices the key can
+  stay in the keychain after an uninstall, and on Android your own Google backup may include
+  the app's data. You can also revoke the key in Stripe at any time. There is no cloud backup
+  on our side.
 
-**We never receive any of this.** The app itself ships with no analytics SDK, no crash
+**With Stripe only, we never receive any of this.** If you switch on Revolut, MobilePay or Monzo,
+a tip page is created on our server, see *The relay*. The app itself ships with no analytics SDK, no crash
 reporter and no advertising code — none, not disabled ones. The one addition is in the
 **browser version**, where the page that loads the app carries the visit statistics
 described under *This website*. (Push notifications exist, but they are
 a signed-in feature and off until you turn them on — see *Mode two*. A no-account device
 is never sent one.)
 
-Two clarifications, so that this stays exactly true:
+Three clarifications, so that this stays exactly true:
 
 - The app fetches **currency exchange rates** once a day from public rate APIs
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). These are plain
@@ -109,6 +128,10 @@ Two clarifications, so that this stays exactly true:
   services.
 - If you use the **browser version** of the app, your browser downloads it from our
   static host, and the visit statistics apply (see *This website* above).
+- The app includes Google's **Firebase** software, which starts with the app even if you never
+  sign in. The browser version loads that software, and the engine that draws the app, from
+  Google's servers (`gstatic.com`), so Google sees your IP address. It is given no tips and no
+  Stripe key.
 
 ### Mode two — you signed in. Then some data leaves the device, on purpose.
 
@@ -153,12 +176,13 @@ Inside it:
 | A small **profile document** — the account name you chose, and which provider you used | so the account switcher can label it |
 | A **bell feed** — a capped list of recent tips and song requests that arrived while no set was running | so you can catch up on what you missed |
 
-Now the important part, plainly: **with no account, a fan's name and message never leave
-the artist's device. With an account, they are stored on Google's servers under the
+Now the important part, plainly: **with no account and only Stripe, a fan's name and message
+never reach our server. With an account, they are stored on Google's servers under the
 artist's uid, as part of that artist's own synced history**, and — as the next two
 sections explain — **it is now our server that writes them there.** No other account can
-read them, we do not look at them, and nothing is derived from them — but they are there,
-and they stay there as long as the band does, and you should know that before you sign in.
+read them, and nothing is derived from them. As the operator we have technical access to the
+database, and we use it only to run, secure and repair the service. The names and messages are
+removed after **24 months**; the amounts stay as long as the band does.
 
 Signing out puts the device back into the local mode. It does not delete the account's
 data — see *Deleting things*, below.
@@ -217,7 +241,7 @@ set**, so you hear about the tip you would otherwise have missed. A tip that arr
 your stage is live sends nothing — you are already watching it.
 
 - To deliver a push, Google's **Firebase Cloud Messaging (FCM)** needs a **push token** for
-  the device. We store that token, and the device's interface language, on the device's
+  the device. On Apple devices the message also passes through Apple. We store the token, and the device's interface language, on the device's
   own record under your account, and it is deleted the moment you turn notifications off,
   revoke the device, or sign out. Dead tokens are pruned automatically.
 - The notification itself says what arrived — an amount, and a fan's name or song title if
@@ -227,15 +251,27 @@ your stage is live sends nothing — you are already watching it.
 - On the web, delivering a push requires a small **service worker** at the site root and
   the Firebase messaging SDK, which your browser fetches from Google (`gstatic.com`) the
   first time. Web push is then carried by your browser's own push service (for Chrome, that
-  is Google's). None of this loads unless you turned notifications on.
+  is Google's). No push token is stored with us unless you turned notifications on.
 - **A guest account and a no-account device get no pushes**, because a push needs an account
   we can deliver to and a token you chose to give.
 
 ## Where all this physically lives
 
-Firebase Auth, Cloud Firestore, our Cloud Functions and the Cloud KMS key that wraps your
-Stripe secret all run in the **European Union** — the database in Google's `eur3`
-multi-region, the functions and the key ring in `europe-west1`. Google acts as our
+Cloud Firestore, our Cloud Functions and the Cloud KMS key that wraps your Stripe secret are
+hosted in the **European Union** — the database in Google's `eur3` multi-region, the functions
+and the key ring in `europe-west1`.
+
+**Firebase Authentication runs in the United States.** If you sign in, your user id and, unless
+you are a guest, your email address and name are processed there. Firebase Cloud Messaging, which
+carries push notifications, may process data anywhere Google has facilities. Resend, which
+carries our email, stores its data in the United States. Cloudflare and GitHub work through
+servers around the world.
+
+These transfers rely on the **EU–US Data Privacy Framework** where the company is certified, and
+otherwise on the European Commission's **standard contractual clauses** in that company's data
+processing terms. Write to us if you want to know where to read them.
+
+Google acts as our
 processor under the
 [Firebase privacy and security terms](https://firebase.google.com/support/privacy) and
 its own [privacy policy](https://policies.google.com/privacy). Like any large provider,
@@ -249,6 +285,9 @@ infrastructure to reach your device.
 When a fan pays by card, they are on **Stripe's** checkout page, not ours. Stripe
 collects and processes their payment data as an independent controller under the
 [Stripe Privacy Policy](https://stripe.com/privacy). We never see card numbers.
+
+The app treats card-reader payments taken on the same Stripe account as tips too, so those
+payments, without a name, appear in the artist's history.
 
 How your tips reach you depends on the mode:
 
@@ -264,12 +303,14 @@ How your tips reach you depends on the mode:
 
 ## The relay — only if Revolut, MobilePay or Monzo are switched on
 
-Stripe-only setups never touch this.
+Stripe-only setups with no account never touch this.
 
 Revolut, MobilePay and Monzo offer no way for an app to confirm that a payment happened,
 so those tips are routed through a small open-source relay we run on **Firebase** — Cloud
 Functions and Firestore in `europe-west1`, with the fan's tip page served from
-**`tip.live.tips/t/<id>`**. It never touches money. Here is everything it handles.
+**`tip.live.tips/t/<id>`**. It never touches money. To let your device manage the page, the app
+creates an **anonymous user id** in Firebase Authentication, with no name and no email. Here is
+everything it handles.
 
 ### What the artist stores
 
@@ -290,7 +331,10 @@ publishing to fans anyway.
 ### What a fan sends
 
 The tip form asks for an **amount**, and optionally a **name** and a **message** — and, for
-a song request, which song. That is the whole form. No email, no phone number, no account.
+a song request, which song. That is the whole form. No email, no phone number, no account. You
+can tip without a name or a message; nothing happens if you leave them out. Both may be shown on
+a screen in front of an audience, so please do not write anything sensitive about yourself or
+anyone else.
 
 Where that fan-written text goes, and for how long, depends on whether the artist is
 signed in:
@@ -299,15 +343,16 @@ signed in:
   a single document that exists to be handed to the artist's screen. When the screen shows
   the tip, **the artist's device deletes that document.** Deletion *is* the acknowledgement.
   If the artist's screen is offline — phone locked, no signal — the tip **waits in that
-  queue for up to one hour**, so it is not simply lost, and goes over the moment the screen
+  queue for about one hour**, so it is not simply lost, and goes over the moment the screen
   reconnects. If nobody reconnects, it is **deleted unseen**, swept on a schedule. For a
-  no-account artist, **that queue is the only place fan-written text is ever stored on our
-  server, and one hour is its hard limit.**
+  no-account artist, **that queue is the only place fan-written text is stored on our server,
+  and it is cleared within about 70 minutes.** To spot double taps we also keep a one-way
+  fingerprint of a tip until the next tip arrives or the page is deleted.
 - **If the tip page belongs to a signed-in account**, there is no queue. Our server writes
   the tip **straight into that artist's own history** under their uid — into tonight's
   session if a set is running, or into the band's own archive if not. There it stays **as
-  long as the band does**; it is the artist's own history, and it is what they signed in
-  for. Card tips are kept in the same history.
+  long as the band does**, except that **your name and message are removed after 24 months**.
+  Card tips are kept in the same history. The artist's payment provider keeps its own records.
 - Your name and message are also placed into the **payment note** that opens in Revolut,
   MobilePay or Monzo — that is how the artist knows who tipped. Those companies then
   process it under their own privacy policies.
@@ -324,12 +369,12 @@ An open form that anyone can post to needs some protection from bots, so:
   [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/).
 - Your IP is also used to **rate-limit** requests — posting a tip, creating a tip page,
   redeeming an add-a-device code. What we store for that is a **salted cryptographic hash
-  of the IP**, never the IP itself, for about **two hours**, and then it is deleted. The
+  of the IP**, never the IP itself, for about **three hours**, and then it is deleted. The
   salt is a server secret: without it the code refuses to store anything at all, rather
   than keep a hash that could be reversed.
 - **Google's operational logs** record the technical details of requests to the relay —
-  URL, timing, status — for a few days. Our code deliberately logs no names, no messages,
-  no secrets and no headers. Google acts as our processor.
+  URL, timing, status — for a limited time. Our code logs no names, no messages, no secrets and
+  no headers; a few entries carry an account's or a device's internal id. Google acts as our processor.
 
 ### Counters
 
@@ -342,6 +387,8 @@ know whether the thing is used at all. It is a number. It contains no fan data.
 | --- | --- | --- |
 | **Google (Firebase)** | Accounts, a signed-in artist's synced data, the encrypted Stripe key, the relay, push tokens and delivery, server logs | The optional account, the optional relay, and push notifications |
 | **Google Cloud KMS** | The key that wraps a signed-in artist's Stripe secret (never the secret in the clear) | Keeping the stored Stripe key unreadable at rest |
+| **Apple** | Your sign-in, if you use Sign in with Apple, and push notifications on Apple devices | Sign-in and push |
+| **Exchange-rate services** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | The IP address of the device asking for the day's rates | Showing amounts in one currency |
 | **Stripe** | The fan's payment data, as an independent controller; and, for a signed-in artist, the requests our server makes with their key and any tip events sent to our webhook | Card tips |
 | **Cloudflare** | The IP and user-agent of anyone loading this website; the visit statistics described above; and the fan's IP, for the Turnstile check on the tip page. And our DNS. | Delivering and protecting the website, counting visits, keeping bots off the tip form |
 | **Resend** | The email address, name and text of a message we send to a signed-in user | Sending email from live.tips |
@@ -354,49 +401,82 @@ We sell nothing to anyone, and there is nobody else on that list.
 ## Legal basis, if you need one (GDPR)
 
 - Running an account you asked for, syncing your own data to your own devices, holding your
-  Stripe key so your tips reach your history, running the relay for an artist who switched
-  it on, delivering a fan's tip to the screen it was aimed at, and sending a push you turned
-  on: **performance of a service you asked for**.
+  Stripe key, running the relay for an artist who switched it on, and sending a push you turned
+  on: **performance of a contract** with the artist, Article 6(1)(b).
+- Showing a fan's tip on the artist's screen and keeping it in the artist's history:
+  **legitimate interest**, Article 6(1)(f). The interest is the artist's, in seeing and recording
+  the tips they receive. Name and message are optional, and you can object.
 - Rate limiting, Turnstile, hashed-IP quotas and device revocation: **legitimate
-  interest** in keeping a free, open service from being destroyed by bots and fraud, and
+  interest**, Article 6(1)(f), in keeping a free, open service from being destroyed by bots and fraud, and
   in keeping artists' accounts secure.
 - Server logs: **legitimate interest** in operating and securing the service.
 - Visit statistics, and occasional emails about the service itself: **legitimate interest**
   in knowing whether the project is used and in telling its users what affects them. You can
   object to either at any time.
 
+You are not obliged to give us any data. Without an account we simply cannot offer sync, and
+without your Stripe key we cannot show card tips. We make no decisions about you by automated
+means that have legal or similarly significant effects.
+
 ## Deleting things
 
 This matters more than any promise we could make about it, so here is exactly what exists
 today.
 
-- **No account**: uninstall the app. That is all of it, gone.
+- **No account**: remove your profiles in the app, then uninstall it. If you had a tip page, delete
+  it first; otherwise it is deleted after 90 days of inactivity.
 - **A band**: removing a band in the app deletes that band's cloud data — its settings,
-  its keys, its sessions, its tip history — along with the copy on the device.
+  its keys, its sessions, its tip history, its tip page and its entries in the bell feed — along
+  with the copy on the device. This finishes shortly after you remove it.
 - **A tip page**: delete or regenerate it in the app and it is wiped from the relay at
   once, any pending tips included.
 - **Push notifications**: turn them off on a device and its push token is deleted. The bell
   feed clears with the band or the account.
 - **A device**: Settings → Security lists your devices. You can revoke one, or sign out
-  everywhere else — which ends every other device's session immediately, not eventually.
+  everywhere else. Signing out everywhere else ends the other sessions; a single revoked device
+  is signed out when it is next online.
 - **Your whole account**: the app deletes it, from your account's sign-in settings, along
   with every band, tip page, history and device under it, the Stripe key we hold and any
   webhook we added. If you cannot get into the app, write to
   **[contact@live.tips](mailto:contact@live.tips)** and we will do it by hand.
+- **What stays for a while**: technical records needed to finish the deletion and to ignore
+  repeated messages from Stripe, for a few days, and any database backups until they expire.
+  Products, prices, song-request links and payments in the artist's own Stripe account belong to
+  the artist and stay there; the artist can switch the links off in Stripe.
+- **Unused accounts**: we do not delete an account automatically because it is not used. Delete
+  it yourself, or ask us to.
+
+## If something goes wrong
+
+If personal data we hold is exposed in a way that puts people at risk, we report it to the
+Finnish data protection authority within 72 hours of learning of it, and we tell the people and
+the artists concerned without undue delay.
 
 ## Your rights
 
-You can ask us to give you a copy of, correct, or delete anything we hold about you, and
-you can complain to your national data protection authority. Write to
-**[contact@live.tips](mailto:contact@live.tips)**.
+You can ask us to:
+
+- give you **a copy** of what we hold about you, or **correct** it;
+- **delete** it;
+- **restrict** how we use it while a question is being settled;
+- hand over the data you gave us in a common format, so that you can **move it elsewhere**;
+- stop, where we rely on legitimate interest: you have the **right to object**.
+
+Write to **[contact@live.tips](mailto:contact@live.tips)**. It is free, and we answer **within
+one month**. We may ask for something that shows the data is yours.
+
+You can also complain to the data protection authority where you live. In Finland that is the
+**Office of the Data Protection Ombudsman**, [tietosuoja.fi](https://tietosuoja.fi/en/),
+P.O. Box 800, 00531 Helsinki, tietosuoja@om.fi.
 
 In practice, most of it is already in your hands: an artist can delete a tip page or a
-band from the app instantly, undelivered fan tips on a no-account page evaporate within the
-hour, and if you never sign in, none of it was ever anywhere but your own device.
+band from the app at any time, undelivered fan tips on a no-account page are cleared within
+about an hour, and if you use only Stripe and never sign in, we never had your tips at all.
 
 ## Children
 
-live.tips is not directed at children and we do not knowingly process their data.
+live.tips is not directed at children. A tip page is open to anyone, so if a child has left a
+name or a message, write to us and we will help remove it.
 
 ## Changes
 
@@ -407,5 +487,5 @@ diff exactly what changed and when.
 ## Language
 
 This policy is published in every language the site supports, as a convenience. If a
-translation and the English version disagree, **the English version is the one that
-counts**.
+translation and the English version disagree, **the English version is the original**, but the
+difference is never used to reduce your rights.

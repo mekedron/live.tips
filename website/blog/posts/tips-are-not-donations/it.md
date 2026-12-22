@@ -1,13 +1,18 @@
 ---
 title: Le mance non sono donazioni — e Stripe le tratta come due attività diverse
-description: Un musicista di strada che chiede un «pulsante per le donazioni» sta descrivendo un'attività che Stripe vieta in quasi tutta l'Europa. Una mancia paga un servizio che hai già reso; una donazione è raccolta fondi a scopo benefico. La differenza decide in quale categoria finisce il tuo account — e un solo parametro dell'API può sceglierla al posto tuo, sbagliando.
+description: Un musicista di strada che chiede un «pulsante per le donazioni» potrebbe star descrivendo un'attività che Stripe vieta in quasi tutta l'Europa. Una mancia paga un servizio che hai già reso; una donazione è raccolta fondi a scopo benefico. La differenza decide in quale categoria finisce il tuo account — e un solo parametro dell'API può sceglierla al posto tuo, sbagliando.
 slug: le-mance-non-sono-donazioni
 ---
 
-Ogni strumento su internet vuole che tu la chiami donazione. I pulsanti dicono
+*Questa non è una consulenza legale o fiscale. È il modo in cui leggiamo le pagine
+pubbliche di Stripe a luglio 2026. Le regole variano da paese a paese e cambiano, e
+sul tuo account decide soltanto Stripe. Se hai dubbi, chiedi a Stripe o a un
+professionista dove vivi.*
+
+Molti strumenti su internet vogliono che tu la chiami donazione. I pulsanti dicono
 *Donate*. I post dei blog dicono *pulsante per le donazioni per musicisti*. Gli
-elenchi di plugin dicono *accetta donazioni*. Se sei un musicista in cerca di un
-modo per farti pagare da gente che non ha contanti, la parola ti insegue ovunque.
+elenchi di plugin dicono *accetta donazioni*. Se sei un musicista in cerca di un modo
+per farti pagare da gente che non ha contanti, la parola ti insegue ovunque.
 
 Poi apri un account Stripe, e Stripe ti chiede di cosa si occupa la tua attività. E
 in quel momento la parola smette di essere un testo pubblicitario e diventa una
@@ -48,7 +53,7 @@ per una cosa che hai detto che avresti realizzato.
 Non sono due sfumature dello stesso gesto. Sono due relazioni diverse, con due
 insiemi diversi di obblighi, e Stripe le assicura come due attività diverse.
 
-## Un musicista di strada sta pienamente, senza ambiguità, dalla parte della mancia
+## Un musicista di strada sta dalla parte della mancia
 
 Sei stato due ore in una piazza a suonare. Quaranta persone si sono fermate. Una di
 loro scansiona il tuo codice e ti manda cinque euro.
@@ -99,17 +104,17 @@ solo gli enti benefici o religiosi registrati presso lo Stato; in India, a Hong 
 e in Thailandia le donazioni non sono supportate.
 
 Così una musicista a Milano che scrive «donazioni per la mia musica» nel modulo di
-registrazione di Stripe ha appena descritto un'attività che Stripe vieta in Italia.
-Non perché suonare per strada sia proibito — suonare per strada va benissimo — ma
-perché le parole che ha scelto appartengono a una categoria che lo è.
+registrazione di Stripe può sembrare un'attività che Stripe vieta in Italia. Non
+perché suonare per strada sia proibito — suonare per strada va benissimo — ma perché
+le parole che ha scelto appartengono a una categoria che lo è.
 
 ## E adesso la giusta misura, perché questa non è una storia dell'orrore
 
 **I musicisti di strada non sono un'attività soggetta a restrizioni.** Le mance non
-sono un'attività soggetta a restrizioni. L'esibizione dal vivo non è nell'elenco, non
-ti ci farà finire, ed è più o meno la cosa più ordinaria che si possa fare con un
-account di pagamento. Se ti descrivi in modo accurato, niente di tutto questo ti
-tocca e la configurazione è noiosa, che è esattamente come dev'essere.
+sono un'attività soggetta a restrizioni. L'esibizione dal vivo non è nell'elenco, ed
+è più o meno la cosa più ordinaria che si possa fare con un account di pagamento. Se
+ti descrivi in modo accurato, niente di tutto questo dovrebbe toccarti, anche se la
+decisione spetta a Stripe.
 
 Il rischio qui non è Stripe. Il rischio è la **classificazione sbagliata di te
 stesso** — entrare nella stanza e presentarti come raccoglitore di fondi benefici
@@ -168,8 +173,8 @@ cosa che altrimenti un futuro contributore andrebbe a «migliorare».
 
 ## Cosa dovrebbe fare davvero un musicista
 
-Niente di tutto questo richiede un avvocato. Richiede cinque minuti e qualche parola
-chiara.
+Per lo più bastano cinque minuti e qualche parola chiara. Se la tua situazione è meno
+ordinaria, chiedi a Stripe o a un professionista.
 
 - **Descrivi l'attività reale** nella registrazione a Stripe. «Esibizioni di musica
   dal vivo.» «Artista di strada.» «Musicista — mance del pubblico durante esibizioni
@@ -181,9 +186,9 @@ chiara.
   barattolo delle mance, `donate.stripe.com` è una pagina di donazioni. È un
   controllo da due secondi, e ti dice cosa crede di te il tuo strumento.
 - **Non chiamarla donazione** — non sul cartello, non sul tuo sito, non nella
-  descrizione dell'attività su Stripe. «Mance», «barattolo delle mance», «sostieni la
-  band», «offrici da bere» descrivono tutte quello che sta succedendo. «Dona»
-  descrive un'altra cosa.
+  descrizione dell'attività su Stripe. «Mance», «barattolo delle mance», «lascia una
+  mancia alla band», «offrici da bere» descrivono tutte quello che sta succedendo.
+  «Dona» descrive un'altra cosa.
 - **Tieni separata una raccolta fondi vera.** Se suoni a un concerto di beneficenza e
   i soldi vanno a una causa, quella *è* genuinamente raccolta fondi a scopo benefico,
   e le regole qui sopra adesso riguardano te — elenco dei paesi compreso. Fallo con
@@ -201,19 +206,17 @@ perché esclude una terza cosa che si confonde con le altre due: Stripe non fa
 *«elaborazione di pagamenti per la trasmissione di denaro personale o peer-to-peer
 (ad esempio, mandare soldi tra amici)»*. Neanche una mancia è un regalo tra amici. Se
 vuoi quel binario — un fan che ti manda semplicemente dei soldi, da persona a persona
-— quello è esattamente ciò che sono Revolut e MobilePay, ed è il motivo per cui nella
-nostra app vivono
-[interamente fuori da Stripe](post:one-qr-code-every-payment-method).
+— è quello che fanno Revolut o MobilePay, anche se i loro prodotti personali sono per
+uso privato, non per esibizioni a pagamento. Nella nostra app vivono [interamente
+fuori da Stripe](post:one-qr-code-every-payment-method).
 
 ## Cosa non è questo post
 
-Non è una consulenza legale. Non è una consulenza fiscale — il modo in cui le mance
-vengono tassate varia enormemente da paese a paese, a volte da città a città, ed è
-completamente fuori dal perimetro di questo testo; chiedi a qualcuno di qualificato
-dove vivi.
+Non tratta di tasse. Il modo in cui le mance vengono tassate varia enormemente da
+paese a paese, a volte da città a città; chiedi a qualcuno di qualificato dove vivi.
 
 E non è una promessa sul tuo account. **Se Stripe ti approvi o no è una decisione
-soltanto di Stripe.** live.tips non ha alcun rapporto con Stripe, nessuna possibilità
+soltanto di Stripe.** live.tips non è affiliato a Stripe, non ha alcuna possibilità
 di influenzare una revisione e nessun modo di fare appello al posto tuo. Quello che
 il nostro software può fare è evitare di metterti parole in bocca. Quello che scrivi
 sul modulo resta tuo da scrivere.

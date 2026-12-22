@@ -42,6 +42,12 @@ blijft werken wanneer je volgend voorjaar Revolut toevoegt of MobilePay laat val
 nadat je verhuisd bent. Je podiumuitrusting is niet langer een functie van je
 betaalstack.
 
+Eén ding om na te gaan voordat je de andere aanzet. MobilePay zegt dat zijn Box alleen voor
+privégebruik is, en persoonlijke Revolut- en Monzo-accounts zijn niet voor zakelijk gebruik.
+Treed je op om er inkomsten mee te verdienen, gebruik dan een zakelijk product van die
+aanbieder, of neem MobilePay in plaats daarvan aan via Stripe. Je aanbieder kan een account
+beperken dat zijn voorwaarden schendt.
+
 ## Waar het geld eigenlijk heen gaat
 
 Het is de moeite waard om het gewoon te zeggen, want „één pagina voor elke methode"
@@ -50,7 +56,9 @@ uitlegt: kaartfooien gaan rechtstreeks van je fan naar je eigen Stripe-account. 
 staan daar niet tussen. Er is geen live.tips-saldo, geen uitbetalingsschema, geen
 commissie.
 
-De Revolut- en MobilePay-stromen werken net iets anders, en daarover schreven we
+De Revolut- en MobilePay-stromen werken net iets anders. Het geld gaat nog steeds
+rechtstreeks naar jou, maar de melding van de fooi gaat via onze relay, ook als je geen
+account hebt. Daarover schreven we
 apart in [hoe live.tips met geld omgaat](post:how-live-tips-handles-money) – vijf
 minuten waard als je het type bent dat de voorwaarden leest voordat het iets op
 zijn gitaarkoffer plakt. Dat zou je moeten zijn.

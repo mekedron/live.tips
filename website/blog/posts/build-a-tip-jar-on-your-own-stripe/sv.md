@@ -103,9 +103,11 @@ För bygget ovan är hela listan fem rader:
 Allt annat — Balance, Payouts, Refunds, Customers, PaymentIntents, hela Connect — stannar på **None**.
 
 Gör nu övningen som gör det här värt besväret. Din platta blir stulen från merch-bordet klockan ett på
-natten. Vad kan tjuven göra med nyckeln i dess keychain? Läsa din dricks-historik och skapa fler
-dricks-länkar i ditt konto. Det är hela sprängradien. Hen ser inte ditt saldo, kan inte utlösa en
-utbetalning, kan inte göra en återbetalning till ett kort hen styr, kan inte läsa en kundlista. Du
+natten. Vad kan tjuven göra med nyckeln i dess keychain? Läsa dina
+betalningsposter, inklusive de uppgifter om betalaren som Stripe sparar med dem, till exempel ett namn eller en
+e-postadress, och skapa fler dricks-länkar i ditt konto. Det är sprängradien, och fansens uppgifter är den del man ska
+ta på allvar. Hen ser inte ditt saldo, kan inte utlösa en utbetalning, kan inte göra en återbetalning till ett kort hen
+styr. Du
 återkallar nyckeln från en telefon i taxin hem och enheten slocknar. Ingenting av dina pengar har rört sig.
 
 Den asymmetrin — skrivrättighet till dricksburken, noll åtkomst till pengarna — är det enda skälet till att
@@ -194,7 +196,8 @@ golv medvetet i stället för att upptäcka det vid din första utbetalning.
 
 Och lägg märke till vad detta gör med jämförelsen du började med. En plattform som tar 0 % ovanpå Stripe tar 0 % ovanpå
 **det här**. Deras 0 % är verkliga — och det är 0 % av vad betalväxeln lämnade kvar. Ingens kortspår är gratis: den ärliga
-utsagan är "inget avdrag utöver betalväxelns", och den som påstår mer ljuger eller använder inte kort.
+utsagan är "inget avdrag utöver betalväxelns", och det är värt att fråga vad som
+utelämnats i ett påstående som går längre än så.
 
 ## Vad du har nu, och vad du inte har
 
@@ -208,9 +211,11 @@ lås så att en främling inte petar på plattan mellan seten; och lagret av tus
 faller mitt i setet.
 
 Det är vad [live.tips](https://github.com/mekedron/live.tips) är — exakt den här arkitekturen, färdigbyggd, MIT-licensierad.
-Den begränsade nyckeln med de fem behörigheterna, markörloopen mot `/v1/events`, skapandet av Product/Price/Payment Link —
-allt körs på artistens enhet mot artistens eget konto. Det finns ingen live.tips-server i Stripe-vägen och inget
-live.tips-saldo någonstans, vilket vi skrev om separat i
+Den begränsade nyckeln med de fem behörigheterna — plus *Charges: Read*, för att se dricks som blippas på en
+kortläsare — markörloopen mot `/v1/events`, skapandet av Product/Price/Payment Link — allt körs på artistens enhet mot
+artistens eget konto. Utan konto finns det ingen live.tips-server i Stripe-vägen; loggar du in för en andra enhet flyttas
+nyckeln och pollningen till vår. I webbläsarversionen utan konto ligger nyckeln faktiskt i webbläsarens egen lagring, så
+använd en installerad app där du kan. Det finns inget live.tips-saldo någonstans, vilket vi skrev om separat i
 [hur live.tips hanterar pengar](post:how-live-tips-handles-money).
 
 Läs källkoden, plocka de delar du vill ha, eller använd den bara. Poängen med det här inlägget är att arkitekturen varken är

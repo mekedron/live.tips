@@ -1,10 +1,15 @@
 ---
 title: Spropitné není dar — a Stripe je vede jako dvě různá podnikání
-description: Pouliční muzikant, který si přeje „tlačítko Donate", popisuje podnikání, které Stripe ve většině Evropy zakazuje. Spropitné platí za službu, kterou jsi už odvedl; dar je dobročinná sbírka. Ten rozdíl rozhoduje, do jaké kategorie tvůj účet spadne — a jeden parametr API ji dokáže vybrat za tebe špatně.
+description: Pouliční muzikant, který si přeje „tlačítko Donate", možná popisuje podnikání, které Stripe ve většině Evropy zakazuje. Spropitné platí za službu, kterou jsi už odvedl; dar je dobročinná sbírka. Ten rozdíl rozhoduje, do jaké kategorie tvůj účet spadne — a jeden parametr API ji dokáže vybrat za tebe špatně.
 slug: spropitne-neni-dar
 ---
 
-Každý nástroj na internetu chce, abys tomu říkal dar. Tlačítka hlásají *Donate*.
+*Tohle není právní ani daňové poradenství. Takhle čteme veřejné stránky Stripu z
+července 2026. Pravidla se v jednotlivých zemích liší a mění se a o tvém účtu
+rozhoduje jedině Stripe. Jestli si nejsi jistý, zeptej se Stripu nebo odborníka tam,
+kde žiješ.*
+
+Mnoho nástrojů na internetu chce, abys tomu říkal dar. Tlačítka hlásají *Donate*.
 Blogové články mluví o *tlačítku pro dary pro muzikanty*. Katalogy pluginů slibují
 *přijímání darů*. Když jsi muzikant a hledáš způsob, jak ti můžou zaplatit lidé bez
 hotovosti, to slovo tě pronásleduje všude.
@@ -45,7 +50,7 @@ ty peníze na ten účel musí opravdu jít. Držíš je ve svěřenectví pro v
 To nejsou dva odstíny téhož skutku. Jsou to dva různé vztahy se dvěma různými
 soubory závazků a Stripe je upisuje jako dvě různá podnikání.
 
-## Pouliční muzikant stojí jednoznačně a bez pochyb na straně spropitného
+## Pouliční muzikant stojí na straně spropitného
 
 Stál jsi dvě hodiny na náměstí a hrál. Čtyřicet lidí se zastavilo. Jeden z nich
 naskenuje tvůj kód a pošle ti pět eur.
@@ -95,16 +100,16 @@ jen státem registrované charitativní nebo náboženské organizace; v Indii, 
 a Thajsku dary podporované nejsou.
 
 Takže muzikant v Berlíně, který do registračního formuláře Stripu napíše „dary na
-moji hudbu", právě popsal podnikání, které Stripe v Německu zakazuje. Ne proto, že
-by bylo zakázané hrát na ulici — hrát na ulici je naprosto v pořádku — ale proto, že
-slova, která si vybral, patří do kategorie, která zakázaná je.
+moji hudbu", může působit jako podnikání, které Stripe v Německu zakazuje. Ne proto,
+že by bylo zakázané hrát na ulici — hrát na ulici je naprosto v pořádku — ale proto,
+že slova, která si vybral, patří do kategorie, která zakázaná je.
 
 ## A teď kalibrace, protože tohle není horor
 
 **Pouliční muzikanti nejsou omezené podnikání.** Spropitné není omezené podnikání.
-Živé vystoupení na tom seznamu není, nedostane tě na něj a je asi tak obyčejná věc,
-jakou se dá s platebním účtem dělat. Když se popíšeš přesně, nic z tohohle se tě
-netýká a nastavení je nudné, což je přesně tak, jak to má být.
+Živé vystoupení na tom seznamu není a je asi tak obyčejná věc, jakou se dá s
+platebním účtem dělat. Když se popíšeš přesně, nic z tohohle by se tě týkat nemělo, i
+když rozhodnutí je na Stripu.
 
 Riziko tady není Stripe. Riziko je **špatné zařazení sebe sama** — vejít do
 místnosti a ohlásit se jako charitativní sbírka, když jsi kytarista. Stripe nemá jak
@@ -157,7 +162,8 @@ přesně ta věc, kterou by budoucí přispěvatel jinak „vylepšil".
 
 ## Co by měl muzikant doopravdy udělat
 
-Nic z tohohle nevyžaduje právníka. Vyžaduje to pět minut a několik obyčejných slov.
+Většina z toho je pět minut a několik obyčejných slov. Jestli je tvoje situace méně
+běžná, zeptej se Stripu nebo odborníka.
 
 - **Popiš skutečné podnikání** v registraci u Stripu. „Živá hudební produkce."
   „Pouliční umělec." „Muzikant — spropitné od publika na živých vystoupeních." Řekni,
@@ -169,8 +175,8 @@ Nic z tohohle nevyžaduje právníka. Vyžaduje to pět minut a několik obyčej
   kasička na spropitné, `donate.stripe.com` je stránka pro dary. To je dvouvteřinová
   kontrola a řekne ti, za co tě tvůj nástroj považuje.
 - **Neříkej tomu dar** — ani na ceduli, ani na webu, ani v popisu podnikání u Stripu.
-  „Spropitné", „kasička", „podpoř kapelu", „kup nám pivo" — všechno tohle popisuje,
-  co se opravdu děje. „Darujte" popisuje něco jiného.
+  „Spropitné", „kasička", „dej kapele spropitné", „kup nám pivo" — všechno tohle
+  popisuje, co se opravdu děje. „Darujte" popisuje něco jiného.
 - **Skutečnou sbírku drž zvlášť.** Jestli hraješ benefiční koncert a peníze jdou na
   dobrou věc, tohle opravdu *je* dobročinná sbírka a pravidla výše jsou teď o tobě —
   včetně toho seznamu zemí. Dělej to na správném účtu, ve správné zemi, po přečtení
@@ -185,19 +191,18 @@ Ještě jedna věta ze stránky Stripu o spropitném a darech stojí za to, prot
 vylučuje třetí věc, kterou si lidi s oběma pletou: Stripe nedělá *„zpracování plateb
 pro osobní převody nebo převody mezi lidmi navzájem (např. posílání peněz mezi
 kamarády)"*. Spropitné taky není dárek mezi kamarády. Jestli chceš tuhle kolej —
-fanoušek ti prostě pošle peníze, člověk člověku — na to jsou Revolut nebo MobilePay,
-a proto v naší aplikaci žijí
-[úplně mimo Stripe](post:one-qr-code-every-payment-method).
+fanoušek ti prostě pošle peníze, člověk člověku — to dělají Revolut nebo MobilePay, i
+když jejich osobní produkty jsou pro soukromé použití, ne pro placená vystoupení. V
+naší aplikaci žijí [úplně mimo Stripe](post:one-qr-code-every-payment-method).
 
 ## Čím tenhle článek není
 
-Není to právní poradenství. Není to daňové poradenství — jak se spropitné daní, se
-ohromně liší podle země, občas i podle města, a je to úplně mimo rozsah tohohle
-textu; zeptej se někoho kvalifikovaného tam, kde bydlíš.
+Netýká se daní. Jak se spropitné daní, se ohromně liší podle země, občas i podle
+města; zeptej se někoho kvalifikovaného tam, kde bydlíš.
 
 A není to slib ohledně tvého účtu. **Jestli tě Stripe schválí, je čistě rozhodnutí
-Stripu.** live.tips nemá se Stripem žádný vztah, žádnou možnost ovlivnit kontrolu a
-žádný způsob, jak se proti ní za tebe odvolat. Co náš software udělat může, je
+Stripu.** live.tips není se Stripem propojený, nemá žádnou možnost ovlivnit kontrolu
+a žádný způsob, jak se proti ní za tebe odvolat. Co náš software udělat může, je
 nevkládat ti slova do úst. Co napíšeš do formuláře, píšeš pořád ty.
 
 Pravidla se taky mění. Řádky citované tady byly na stránkách Stripu v červenci 2026

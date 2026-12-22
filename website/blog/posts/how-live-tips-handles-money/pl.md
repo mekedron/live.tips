@@ -19,7 +19,7 @@ harmonogramu Stripe. Jedyną opłatą jest standardowa opłata za przetwarzanie 
 Stripe, którą Stripe pobiera od ciebie bezpośrednio, dokładnie tak, jak zrobiłby
 to, gdybyś sam zintegrował Stripe.
 
-Po naszej stronie nie ma żadnej księgi, bo nie ma czego zapisywać. Nie
+Po naszej stronie nie ma żadnego salda, bo pieniądze nigdy do nas nie trafiają. Nie
 moglibyśmy zgarnąć procentu, nie budując najpierw tego, co przechowuje pieniądze —
 a czegoś takiego nie ma.
 
@@ -31,13 +31,21 @@ dokładnie.
 
 Konfiguracja prosi o *ograniczony* klucz API Stripe, a nie o prawdziwy klucz
 tajny — te odrzucamy z góry. Ograniczony oznacza, że klucz może robić dwie rzeczy:
-utworzyć link do napiwków „zapłać, ile chcesz" i obserwować napływające napiwki.
-Nie może odczytać twojego salda, uruchomić wypłat, wystawić zwrotów ani dotknąć
-danych klientów. Gdyby jutro wyciekł, promień rażenia to link do napiwków.
+utworzyć link do napiwków „zapłać, ile chcesz" i odczytywać płatności na twoim
+koncie. Nie może odczytać twojego salda, uruchomić wypłat, wystawić zwrotów ani
+przenieść pieniędzy. *Może* natomiast odczytywać zapisy płatności, a w nich jest
+to, co Stripe wie o płacącym, na przykład imię i nazwisko albo adres e-mail. Gdyby
+jutro wyciekł, ktoś mógłby tworzyć linki do napiwków na twoim koncie i czytać te
+zapisy, dopóki nie unieważnisz klucza. To warto chronić.
 
-**Bez konta ten klucz nigdy nie opuszcza twojego urządzenia.** Leży w pęku kluczy
-samego urządzenia i jest wysyłany wyłącznie do `api.stripe.com` przez TLS. Żadnego
-serwera live.tips nie ma tu w ogóle w kadrze.
+**Bez konta ten klucz nigdy do nas nie trafia.** Leży w pęku kluczy samego
+urządzenia i jest wysyłany wyłącznie do `api.stripe.com` przez TLS. W wersji
+przeglądarkowej nie ma pęku kluczy: klucz leży we własnej pamięci tej przeglądarki,
+a to słabsza ochrona, więc używaj jej tylko na urządzeniu, któremu ufasz. Dopóki
+używasz tylko Stripe, żaden serwer live.tips nie widzi twojego klucza ani twoich
+napiwków. Aplikacja pobiera wprawdzie publiczne kursy walut i wczytuje
+oprogramowanie Firebase od Google, ale ani jedno, ani drugie nie dostaje klucza ani
+napiwku.
 
 **Kiedy się logujesz, klucz przenosi się do nas** — bo klucz, który istnieje tylko
 na jednym telefonie, nie obsłuży też tabletu na scenie. Szyfrujemy go (klucz
@@ -53,16 +61,16 @@ napiwków. Nigdy pieniądze — dane.
 
 Są dwa i oba są minimalne.
 
-**Przekaźnik** istnieje, bo Revolutem i MobilePay nie da się sterować z
-przeglądarki tak jak Stripe. Ich włączenie uruchamia garstkę funkcji Firebase
-serwujących twoją stronę napiwków pod adresem `tip.live.tips`. Przechowuje
-publiczny profil twojej strony napiwków — wyświetlaną nazwę i identyfikatory
-płatności, które zdecydowałeś się opublikować — a w przypadku strony, za którą nie
-stoi żadne konto, nie prowadzi żadnej historii napiwków: napiwek czeka tylko do
-chwili, aż pokaże go twoje sceniczne urządzenie, a to, po co nikt nie wrócił,
-zostaje sprzątnięte w ciągu godziny. Nie widzi pieniędzy i samoczynnie usuwa się po
-90 dniach bezczynności. Jeśli używasz tylko Stripe i nigdy się nie logujesz,
-przekaźnik nie zostaje w ogóle wywołany.
+**Przekaźnik** istnieje, bo Revolutem, MobilePay i Monzo nie da się sterować z
+przeglądarki tak jak Stripe. Jest używany, nawet jeśli nie masz konta. Ich
+włączenie uruchamia garstkę funkcji Firebase serwujących twoją stronę napiwków pod
+adresem `tip.live.tips`. Przechowuje publiczny profil twojej strony napiwków —
+wyświetlaną nazwę i identyfikatory płatności, które zdecydowałeś się opublikować —
+a w przypadku strony, za którą nie stoi żadne konto, nie prowadzi żadnej historii
+napiwków: napiwek czeka tylko do chwili, aż pokaże go twoje sceniczne urządzenie, a
+to, po co nikt nie wrócił, zostaje sprzątnięte w ciągu około 70 minut. Nie widzi
+pieniędzy i samoczynnie usuwa się po 90 dniach bezczynności. Jeśli używasz tylko
+Stripe i nigdy się nie logujesz, przekaźnik nigdy nie widzi napiwku.
 
 **Część związana ze Stripe** istnieje dopiero wtedy, gdy się zalogujesz. Ponieważ
 twój klucz mieszka teraz u nas, twoja aplikacja prosi niewielki zestaw naszych
@@ -80,28 +88,34 @@ oparta wyłącznie na Stripe, bez konta, nie zależy od żadnego z nich.
 
 Aplikacja nadal startuje w profilu żyjącym wyłącznie na urządzeniu, tak jak było
 zawsze: twój słoik na napiwki, twój klucz i twoja historia napiwków są na
-urządzeniu i nigdzie indziej. Nie ma się do czego zapisywać.
+urządzeniu. (Jeśli włączysz Revolut, MobilePay lub Monzo, opisany wyżej przekaźnik
+przechowuje także twoją stronę napiwków.) Nie ma się do czego zapisywać.
 
 Zalogowanie się — przez Apple, przez Google albo jako gość — jest teraz możliwe i
 istnieje z jednego powodu: drugie urządzenie. Jeśli tablet na scenie i telefon w
 twojej kieszeni mają pokazywać ten sam wieczór, coś musi znaleźć się między nimi, a
-tym czymś jest Firestore, pod identyfikatorem użytkownika, który tylko ty możesz
-odczytać. Twoje zespoły, ustawienia, historia napiwków — i, zaszyfrowany jak wyżej,
-twój klucz Stripe — mieszkają właśnie tam. To realna zmiana w opowieści o
-prywatności i zasługuje na to, by powiedzieć ją wprost, a nie zostawić do odkrycia:
-bez konta żaden serwer nigdy nie widzi napiwku; z kontem widzi go twój własny kąt
-naszego, a twoje napiwki przechodzą właśnie przez nasz serwer. To cena drugiego
-urządzenia i tylko od ciebie zależy, czy ją zapłacisz, czy odmówisz. Czego to nigdy
-nie dotyka, to pieniądze — konto przenosi twoje dane, a nie twoje saldo, i nadal
-nie pobieramy żadnej prowizji.
+tym czymś jest Firestore, baza danych Google. Mieszkają tam twoje zespoły,
+ustawienia i historia napiwków — łącznie z imionami i wiadomościami fanów — a także
+twój klucz Stripe, zaszyfrowany jak wyżej. Żaden inny użytkownik nie może odczytać
+twojego kąta. My jako operator technicznie możemy i korzystamy z tego dostępu
+wyłącznie do prowadzenia, zabezpieczania i naprawiania usługi. Imiona i wiadomości
+są usuwane po 24 miesiącach. Samo logowanie, Firebase Authentication, jest
+przetwarzane w Stanach Zjednoczonych.
+
+To realna zmiana w opowieści o prywatności i zasługuje na to, by powiedzieć ją
+wprost, a nie zostawić do odkrycia: bez konta i tylko ze Stripe żaden serwer
+live.tips nie widzi napiwku; z kontem nasz serwer je przechowuje. Pełną listę
+zawiera [Polityka prywatności](/pl/privacy/). To cena drugiego urządzenia i tylko
+od ciebie zależy, czy ją zapłacisz, czy odmówisz. Czego to nigdy nie dotyka, to
+pieniądze — konto przenosi twoje dane, a nie twoje saldo, i nadal nie pobieramy
+żadnej prowizji.
 
 ## Dlaczego nie powinieneś wierzyć nam na słowo
 
 Wszystko powyższe da się sprawdzić. Kod źródłowy jest na licencji MIT i jest
-publiczny, a strona to statyczna kompilacja wdrażana przez GitHub Actions na
-GitHub Pages — żadnej ukrytej infrastruktury, nic skompilowanego za zamkniętymi
-drzwiami. Otwórz zakładkę sieci podczas demonstracyjnego napiwku i przeczytaj
-żądania. Jest ich mniej, niż się spodziewasz.
+publiczny, a strona to statyczna kompilacja wdrażana przez GitHub Actions na GitHub
+Pages — żadnej ukrytej infrastruktury, nic skompilowanego za zamkniętymi drzwiami.
+Otwórz zakładkę sieci podczas demonstracyjnego napiwku i przeczytaj żądania.
 
-To jest właśnie prawdziwe twierdzenie o produkcie. Nie to, że jesteśmy godni
-zaufania, ale że nie potrzebujesz, żebyśmy tacy byli.
+To jest właśnie prawdziwe twierdzenie o produkcie. Nie to, że masz nam ufać, ale że
+możesz to sprawdzić.

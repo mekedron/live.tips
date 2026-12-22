@@ -1,10 +1,14 @@
 ---
 title: Las propinas no son donaciones — y Stripe las trata como dos negocios distintos
-description: Un músico callejero que pide un «botón de donaciones» está describiendo un negocio que Stripe prohíbe en casi toda Europa. Una propina paga un servicio que ya prestaste; una donación es recaudación de fondos con fines benéficos. La diferencia decide en qué categoría cae tu cuenta — y un solo parámetro de la API puede elegir la equivocada por ti.
+description: Un músico callejero que pide un «botón de donaciones» puede estar describiendo un negocio que Stripe prohíbe en casi toda Europa. Una propina paga un servicio que ya prestaste; una donación es recaudación de fondos con fines benéficos. La diferencia decide en qué categoría cae tu cuenta — y un solo parámetro de la API puede elegir la equivocada por ti.
 slug: las-propinas-no-son-donaciones
 ---
 
-Todas las herramientas de internet quieren que lo llames donación. Los botones
+*Esto no es asesoramiento legal ni fiscal. Es nuestra lectura de las páginas públicas de
+Stripe en julio de 2026. Las reglas varían según el país y cambian, y solo Stripe decide
+sobre tu cuenta. Si tienes dudas, pregunta a Stripe o a un profesional donde vivas.*
+
+Muchas herramientas de internet quieren que lo llames donación. Los botones
 dicen *Donate*. Los artículos dicen *botón de donaciones para músicos*. Los
 directorios de plugins dicen *acepta donaciones*. Si eres músico y buscas una
 forma de cobrar de gente que no lleva efectivo, la palabra te persigue a todas
@@ -49,7 +53,7 @@ custodia para algo que dijiste que ibas a lograr.
 No son dos matices del mismo acto. Son dos relaciones distintas, con dos conjuntos
 distintos de obligaciones, y Stripe las asegura como dos negocios distintos.
 
-## Un músico callejero está de lleno, sin ambigüedad, en el lado de la propina
+## Un músico callejero está en el lado de la propina
 
 Estuviste dos horas en una plaza tocando. Se pararon cuarenta personas. Una de
 ellas escanea tu código y te manda cinco euros.
@@ -106,7 +110,7 @@ registradas ante el gobierno; en India, Hong Kong y Tailandia las donaciones no
 están admitidas.
 
 Así que una música en Madrid que escribe «donaciones para mi música» en el
-formulario de alta de Stripe acaba de describir un negocio que Stripe prohíbe en
+formulario de alta de Stripe puede parecer un negocio que Stripe prohíbe en
 España. No porque tocar en la calle esté prohibido — tocar en la calle está
 perfectamente bien — sino porque las palabras que eligió pertenecen a una categoría
 que sí lo está.
@@ -114,10 +118,9 @@ que sí lo está.
 ## Ahora la calibración, porque esto no es una historia de terror
 
 **Los músicos callejeros no son un negocio restringido.** Las propinas no son un
-negocio restringido. La actuación en directo no está en la lista, no te va a meter
-en la lista, y es más o menos la cosa más corriente que se puede hacer con una
-cuenta de pagos. Si te describes con precisión, nada de esto te toca y la
-configuración es aburrida, que es exactamente como debe ser.
+negocio restringido. La actuación en directo no está en la lista, y es más o menos la
+cosa más corriente que se puede hacer con una cuenta de pagos. Si te describes con
+precisión, nada de esto debería tocarte, aunque la decisión es de Stripe.
 
 El riesgo aquí no es Stripe. El riesgo es la **autoclasificación errónea** — entrar
 en la sala y presentarte como recaudador de fondos benéficos cuando eres
@@ -174,8 +177,8 @@ esas cosas que un futuro colaborador «mejoraría» si no estuviera.
 
 ## Lo que un músico debería hacer de verdad
 
-Nada de esto requiere un abogado. Requiere cinco minutos y unas cuantas palabras
-claras.
+La mayor parte de esto son cinco minutos y unas cuantas palabras claras. Si tu
+situación es menos corriente, pregunta a Stripe o a un profesional.
 
 - **Describe el negocio real** en el alta de Stripe. «Actuaciones de música en
   directo.» «Músico callejero.» «Música — propinas del público en actuaciones en
@@ -187,8 +190,9 @@ claras.
   propinas, `donate.stripe.com` es una página de donaciones. Es una comprobación de
   dos segundos, y te dice qué cree tu herramienta que eres.
 - **No lo llames donación** — ni en el cartel, ni en tu web, ni en la descripción de
-  negocio de Stripe. «Propinas», «bote de propinas», «apoya a la banda», «invítanos
-  a una caña» describen todas lo que está pasando. «Dona» describe otra cosa.
+  negocio de Stripe. «Propinas», «bote de propinas», «dale una propina a la banda»,
+  «invítanos a una caña» describen todas lo que está pasando. «Dona» describe otra
+  cosa.
 - **Mantén aparte una recaudación de verdad.** Si tocas un concierto benéfico y el
   dinero va a una causa, eso *sí* es genuinamente recaudación de fondos con fines
   benéficos, y las reglas de arriba ahora van sobre ti — incluida la lista de
@@ -207,19 +211,18 @@ porque descarta una tercera cosa que la gente confunde con ambas: Stripe no hace
 *«procesamiento de pagos para transmisión de dinero personal o entre pares (por
 ejemplo, enviar dinero entre amigos)»*. Una propina tampoco es un regalo entre
 amigos. Si quieres esa vía — un aficionado que simplemente te manda dinero, de
-persona a persona — eso es exactamente lo que son Revolut y MobilePay, y por eso
-viven [enteramente fuera de Stripe](post:one-qr-code-every-payment-method) en
-nuestra app.
+persona a persona — eso es lo que hacen Revolut o MobilePay, aunque sus productos
+personales son para uso privado, no para actuaciones pagadas. Esos viven
+[enteramente fuera de Stripe](post:one-qr-code-every-payment-method) en nuestra app.
 
 ## Lo que este artículo no es
 
-No es asesoramiento legal. No es asesoramiento fiscal — cómo tributan las propinas
-varía enormemente según el país, a veces según la ciudad, y queda completamente
-fuera del alcance de esto; pregúntale a alguien cualificado donde vivas.
+No trata de impuestos. Cómo tributan las propinas varía enormemente según el país, a
+veces según la ciudad; pregúntale a alguien cualificado donde vivas.
 
 Y no es una promesa sobre tu cuenta. **Que Stripe te apruebe es decisión exclusiva
-de Stripe.** live.tips no tiene relación con Stripe, ni capacidad de influir en una
-revisión, ni forma de recurrirla en tu nombre. Lo que nuestro software sí puede
+de Stripe.** live.tips no está afiliado a Stripe, no tiene capacidad de influir en
+una revisión ni forma de recurrirla en tu nombre. Lo que nuestro software sí puede
 hacer es no ponerte palabras en la boca. Lo que escribas en el formulario lo sigues
 escribiendo tú.
 

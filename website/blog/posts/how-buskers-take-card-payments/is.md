@@ -96,12 +96,16 @@ gerir í raun og hvenær snerting slær skönnun.
 nafninu þínu útfylltu. **Aur** og **Kass** ganga á símanúmerinu þínu. **Revolut** er með `@revtag`-ið þitt.
 **PayPal** er með hlekkinn þinn. **MobilePay** er með Box-ið þitt.
 
-Þetta er ódýrasta leiðin til að fá greitt, og það munar miklu. Í persónulegri millifærslu milli tveggja manna
-er **enginn kortavinnsluaðili** — ekkert hlutfall, ekkert fast gjald. 5 evra þjórfé kemur sem 5 evrur. (Passaðu
-jaðrana: að taka við í gegnum *fyrirtækjaprófíl* í stað persónulegs — hjá PayPal eða MobilePay — kallar á
-fyrirtækjagjaldskrá, og hún er ekki núll.)
+Hvað verð varðar virðist þetta ósigrandi. Í persónulegri millifærslu milli tveggja manna er **enginn kortavinnsluaðili**,
+svo 5 evra millifærsla kemur sem 5 evrur.
 
-Það eru tvö raunveruleg vandamál, og þess vegna heldur fólk áfram að leita.
+Það eru þrjú raunveruleg vandamál, og þess vegna heldur fólk áfram að leita.
+
+**Persónulegir reikningar eru til einkanota.** MobilePay segir að Box sé aðeins til einkanota, og persónulegir Revolut- og
+Monzo-reikningar eru ekki fyrir atvinnurekstur. Ef þú kemur fram í tekjuskyni skaltu nota fyrirtækjaþjónustu
+þjónustuveitandans, þar sem fyrirtækjagjaldskráin gildir og er ekki núll, eða taka við greiðslunni í gegnum Stripe, sem
+getur líka tekið við MobilePay. Kynntu þér skilmála hvers annars apps áður en þú prentar kóðann þess. Þjónustuveitandi kann
+að takmarka reikning sem brýtur gegn þeim.
 
 **Einn kóði á hvert app.** Aur og Kass eru íslensk, Revolut ferðast vel um Evrópu, MobilePay er hvernig Danir og
 Finnar greiða hver öðrum. Ferðamannatorg þarf þrjá. Límdu þrjá kóða á gítarkassann og aðdáandinn þarf sjálfur að
@@ -114,15 +118,15 @@ kemst að því með því að opna þitt eigið bankaapp seinna. Í reynd, á f
 
 ## 4. Þjórfévefir
 
-Ko-fi, Buy Me a Coffee, TipTopJar og Tiplor gefa þér öll síðu og QR-kóða á tíu mínútum. Munurinn liggur alfarið í
-því hvað þeir taka.
+Ko-fi, Buy Me a Coffee, TipTopJar og Tiplor gefa þér öll síðu og QR-kóða á tíu mínútum. Stóri munurinn liggur í því
+hvað þeir taka. Þetta er það sem opinberar síður þeirra sögðu í júlí 2026.
 
 - **Ko-fi**: **0% af þjórfé**, greitt inn á þinn eigin Stripe eða PayPal. Á þjórfé er það raunverulega ókeypis; 5%
   eiga við verslun og áskriftir, og Ko-fi Gold á 12 dollara á mánuði fjarlægir þau.
 - **Buy Me a Coffee**: **5% af öllu**, ofan á 2,9% + 0,30 $ hjá Stripe og 0,5% útgreiðslugjald. Peningarnir liggja á
   inneign þar til hún nær 10 dollurum.
-- **TipTopJar**: gjald á hvert þjórfé sem Product Hunt-skráning þeirra setur í ~5%, auk **9,99 $ eingreiðslu fyrir
-  uppsetningu** í ókeypis pakkanum.
+- **TipTopJar**: gjald á hvert þjórfé sem bætist ofan á þjórfé aðdáandans — við fundum ekki hlutfallið á síðunni þeirra —
+  auk **9,99 $ eingreiðslu fyrir uppsetningu** í ókeypis pakkanum.
 - **Tiplor**: smíðað sérstaklega fyrir götuspilara og sviðslistafólk, einn QR-kóði, ekkert app fyrir aðdáandann — og
   það tekur **15% af hverju heppnuðu þjórfé**. Vinnslugjald Stripe er innifalið, svo það er ekki eins grimmt og það
   hljómar við fyrsta lestur, en það er samt stærsta sneiðin á þessari síðu. Þeirra eigið dæmi: af 5 dollara þjórfé
@@ -132,8 +136,8 @@ Við bárum þessi fjögur saman almennilega, með útgreiðsluröðum og persó
 [Ko-fi, Buy Me a Coffee, TipTopJar — og átta sekúndurnar sem þú raunverulega hefur](post:tip-jars-compared-for-live-performers).
 
 Það sem skiptir máli að skilja um þau öll er byggingarlegt: vettvangur verður að sitja *inni í* greiðslunni til að vita
-að hún gerðist. Það er það sem leyfir honum að sýna þér mælaborð — og það er líka ástæðan fyrir því að hann getur aldrei
-beint þér um ókeypis brautirnar: tveir menn sem greiða hvor öðrum beint eru færsla sem hann sér ekki.
+að hún gerðist. Það er það sem leyfir honum að sýna þér mælaborð. Tveir menn sem greiða hvor öðrum beint eru færsla
+sem hann sér ekki.
 
 ## 5. Þinn eigin QR-kóði, á þinn eigin reikning
 
@@ -141,7 +145,7 @@ beint þér um ókeypis brautirnar: tveir menn sem greiða hvor öðrum beint er
 
 **live.tips** setur einn QR-kóða á kassann þinn. Hann opnar síðu með þeim greiðsluleiðum sem *þú* kveiktir á. Kortaþjórfé
 fer beint inn á **þinn eigin Stripe-reikning** — ekki inn á live.tips-inneign, því live.tips-inneign er ekki til. Við tökum
-**0%**, reikningur hjá okkur er valfrjáls — forritið keyrir útskráð, á tækinu þínu einu — og allt saman er
+**0%**, aðgangur hjá okkur er valfrjáls — útskráð og með Stripe eingöngu sér enginn live.tips-þjónn lykilinn þinn eða þjórféð þitt — og allt saman er
 MIT-leyfisbundið á GitHub. Spjaldtölvan við hliðina á
 þér sýnir hvert þjórfé í rauntíma, með nafni og skilaboðum aðdáandans og markstiku — og það er hlutinn sem salurinn sér.
 Krukka sem salurinn sér fyllast er öll ástæðan fyrir því að myntkrukkan virkaði í fjögur hundruð ár. Leið peninganna lýstum við
@@ -150,10 +154,10 @@ Krukka sem salurinn sér fyllast er öll ástæðan fyrir því að myntkrukkan 
 Nú takmörkin, í sömu leturstærð.
 
 **Þú þarft Stripe-reikning.** Stripe framkvæmir sína eigin auðkenningu, eins og hver eftirlitsskyldur vinnsluaðili verður að gera.
-Ef þú vilt ekki fara í gegnum það er þetta ekki fyrir þig — prentaðu Aur- eða Revolut-kóða, hann krefst einskis.
+Ef þú vilt ekki fara í gegnum það er kortaþjórfé í gegnum okkur ekki fyrir þig.
 
-**Kortaþjórfé greiðir enn vinnslugjald Stripe.** Okkar 0% eru 0% af því sem Stripe skilur eftir. Hver sem er í þessum flokki sem
-gefur annað í skyn er að villa um fyrir þér.
+**Kortaþjórfé greiðir enn vinnslugjald Stripe.** Okkar 0% eru 0% af því sem Stripe skilur eftir. Öll verkfæri sem
+taka við kortum greiða vinnsluaðila einhvers staðar.
 
 **Þjórfé í gegnum Revolut og MobilePay birtist sem *óstaðfest*.** Það birtist um leið og aðdáandinn sendir eyðublaðið, hvort sem
 hann klárar greiðsluna eða ekki — því, eins og að ofan, getur enginn staðfest það. Þú stemmir af við þitt eigið bankaapp. Það er
@@ -189,8 +193,8 @@ kortalesari *ódýrari en við*, og við kjósum að þú heyrir það frá okku
 - **Ef þú getur ýtt þjórfénu upp breytist allt.** Við 5 evrur er bilið 24 sent; við 20 evrur er það 21 sent og engum er ekki sama.
   Þetta eru sterkustu rökin fyrir tillögðum upphæðum á þjórfésíðu: krukka sem býður 5 evrur á miðhnappnum lyftir þér hljóðlega upp úr
   því bili þar sem föst gjöld svíða.
-- **Ókeypis brautirnar hafa hvorki fast gjald né hlutfall.** Þess vegna er götuspilarinn með Aur-kóða límdan á kassann, þrátt fyrir
-  alla sína galla, ekki heimskur.
+- **Persónulegar millifærslur hafa hvorki fast gjald né hlutfall, en þær eru til einkanota.** Síðasti dálkurinn á ekki við um
+  fyrirtækjareikning, sem hefur sína eigin gjaldskrá.
 
 ## Svo hvor
 
@@ -212,16 +216,17 @@ grípur manninn sem vill kaupa plötu og gefa fjörutíu evrur og er þegar að 
 Götuspilarar leita að þessu jafn oft og að lesurum, svo stutt. Landsleyfi er ekki til: á Íslandi ræður **sveitarfélagið** — lögreglusamþykktir
 og reglur um notkun almannarýmis; Reykjavíkurborg leyfir götulist á Laugavegi og í miðbænum innan tiltekinna tíma og hljóðmarka, og hljóðmögnun
 kallar oft á leyfi. Í Englandi og Wales er heldur **ekkert landsleyfi** — upphafspunkturinn er síða stjórnvalda
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — en Camden og Westminster krefjast greidds leyfis með bókuðum stað,
-og í **City of London** mega götulistamenn alls ekki safna peningum, samkvæmt lögum frá 1916. Nákvæmlega það sem betra er að vita áður en maður
+([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)). Hún vísar þér
+á yfirvöld á staðnum. Sum borgarhverfi krefjast greidds leyfis og bókaðs staðar, og sums staðar er peningasöfnun yfirhöfuð takmörkuð. Ef þú
+ætlar að spila í **City of London** skaltu fyrst leita upplýsinga hjá City sjálfu. Nákvæmlega það sem betra er að vita áður en maður
 stillir upp en eftir á.
 
 Þumalputtareglan er alls staðar sú sama: ríkið gefur ekki leyfi fyrir götuspili, borgin gerir það. Flettu upp borginni, ekki landinu.
 
 ## Hvað á að gera í þessari viku
 
-1. Opnaðu þitt eigið bankaapp og finndu greiðslu-QR-kóðann þinn. Aur, Kass, Revolut, PayPal — það sem þú átt þegar. Prentaðu hann. Það kostar
-   ekkert og er hiklaust betra en ástandið sem þú ert í núna.
+1. Fáðu þér einn QR-kóða sem þú mátt nota fyrir launaðan flutning: þinn eigin Stripe-hlekk, eða fyrirtækjakóða frá Revolut eða MobilePay.
+   Lestu skilmála þjónustuveitandans fyrst og prentaðu hann svo.
 2. Spilaðu eitt sett með honum og sjáðu hvað gerist. Þú lærir meira um áhorfendur þína á fjörutíu mínútum en af nokkurri grein, þessari meðtalinni.
 3. Ef það sem kemur inn er tveggja evra þjórfé skaltu kaupa ódýrasta lesara þjónustuaðilans þíns — eða athuga hvort síminn þinn ráði við Tap to Pay
    í þínu landi og sleppa vélbúnaðinum.

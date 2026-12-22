@@ -19,7 +19,7 @@ Stripe. Singurul comision este comisionul standard de procesare al Stripe însu�
 pe care Stripe ți-l percepe direct, exact cum ar face-o dacă ai fi integrat tu
 însuți Stripe.
 
-De partea noastră nu există niciun registru, pentru că nu e nimic de înregistrat.
+De partea noastră nu există niciun sold, pentru că la noi nu ajung niciodată bani.
 Nu am putea lua un procent fără să construim mai întâi lucrul care ține banii —
 iar un asemenea lucru nu există.
 
@@ -31,14 +31,22 @@ oneste în privința felului exact în care.
 
 Configurarea cere o cheie API Stripe *restricționată*, nu o cheie secretă reală —
 pe acelea le refuzăm din capul locului. Restricționată înseamnă că cheia poate
-face două lucruri: să creeze linkul de bacșiș plătește-cât-vrei și să urmărească
-bacșișurile care sosesc. Nu poate să-ți citească soldul, să declanșeze plăți, să
-emită rambursări sau să atingă datele clienților. Dacă s-ar scurge mâine, raza de
-explozie e un link de bacșiș.
+face două lucruri: să creeze linkul de bacșiș plătește-cât-vrei și să citească
+plățile din contul tău. Nu poate să-ți citească soldul, să declanșeze plăți, să
+emită rambursări sau să mute bani. *Poate* să citească înregistrările plăților,
+iar acestea includ ce știe Stripe despre plătitor, cum ar fi un nume sau o adresă
+de e-mail. Dacă s-ar scurge mâine, cineva ar putea crea linkuri de bacșiș în
+contul tău și ar putea citi acele înregistrări până când revoci cheia. Merită
+protejată.
 
-**Fără cont, acea cheie nu-ți părăsește niciodată dispozitivul.** Stă în
-portcheiul propriului tău dispozitiv și este trimisă doar către `api.stripe.com`,
-prin TLS. Niciun server live.tips nu apare deloc în tablou.
+**Fără cont, acea cheie nu ajunge niciodată la noi.** Stă în seiful de chei al
+propriului tău dispozitiv și este trimisă doar către `api.stripe.com`, prin TLS.
+În versiunea de browser nu există seif de chei: cheia stă în spațiul de stocare
+propriu al acelui browser, care oferă o protecție mai slabă, așa că folosește-o
+doar pe un dispozitiv în care ai încredere. Cât timp folosești doar Stripe, niciun
+server live.tips nu-ți vede cheia sau bacșișurile. Aplicația preia totuși cursuri
+de schimb publice și încarcă software-ul Firebase al Google, iar niciunul nu
+primește vreo cheie sau vreun bacșiș.
 
 **Când te autentifici, cheia se mută la noi** — pentru că o cheie care există doar
 pe un singur telefon nu poate deservi și tableta de pe scenă. O criptăm (o cheie
@@ -54,16 +62,17 @@ istoricul tău de bacșișuri. Niciodată banii — datele.
 
 Sunt două, și amândouă sunt minimale.
 
-**Releul** există pentru că Revolut și MobilePay nu pot fi controlate dintr-un
-browser așa cum poate fi Stripe. Activarea lor pornește o mână de funcții Firebase
-care servesc pagina ta de bacșiș la `tip.live.tips`. Stochează profilul public al
-paginii tale de bacșiș — numele afișat și identificatorii de plată pe care ai ales
-să-i publici — și, pentru o pagină în spatele căreia nu stă niciun cont, nu
-păstrează niciun istoric al bacșișurilor: un bacșiș așteaptă doar până când îl
-afișează dispozitivul tău de pe scenă, iar tot ce n-a mai venit nimeni să ridice
-este măturat în decurs de o oră. Nu vede niciun ban și se autoșterge după 90 de
-zile de inactivitate. Dacă folosești doar Stripe și nu te autentifici niciodată,
-releul nu este contactat niciodată.
+**Releul** există pentru că Revolut, MobilePay și Monzo nu pot fi controlate
+dintr-un browser așa cum poate fi Stripe. Este folosit chiar dacă nu ai cont.
+Activarea lor pornește o mână de funcții Firebase care servesc pagina ta de bacșiș
+la `tip.live.tips`. Stochează profilul public al paginii tale de bacșiș — numele
+afișat și identificatorii de plată pe care ai ales să-i publici — și, pentru o
+pagină în spatele căreia nu stă niciun cont, nu păstrează niciun istoric al
+bacșișurilor: un bacșiș așteaptă doar până când îl afișează dispozitivul tău de pe
+scenă, iar tot ce n-a mai venit nimeni să ridice este măturat în aproximativ 70 de
+minute. Nu vede niciun ban și se autoșterge după 90 de zile de inactivitate. Dacă
+folosești doar Stripe și nu te autentifici niciodată, releul nu vede niciodată un
+bacșiș.
 
 **Partea de Stripe** există doar odată ce te autentifici. Pentru că acum cheia ta
 stă la noi, aplicația ta cere unui mic set de funcții de-ale noastre să îți creeze
@@ -79,30 +88,36 @@ configurație doar-Stripe, fără cont, nu depinde de niciunul.
 
 ## Contul pe care nu ești obligat să ți-l faci
 
-Aplicația tot pornește într-un profil care trăiește doar pe dispozitiv, exact cum a
-fost dintotdeauna: borcanul tău de bacșiș, cheia ta și istoricul tău de bacșișuri
-stau pe dispozitiv și nicăieri altundeva. Nu ai la ce să te înscrii.
+Aplicația tot pornește într-un profil care trăiește doar pe dispozitiv, exact cum
+a fost dintotdeauna: borcanul tău de bacșiș, cheia ta și istoricul tău de
+bacșișuri stau pe dispozitiv. (Activează Revolut, MobilePay sau Monzo, și releul
+de mai sus îți ține și el pagina de bacșiș.) Nu ai la ce să te înscrii.
 
 Autentificarea — cu Apple, cu Google sau ca invitat — este acum posibilă și există
 dintr-un singur motiv: un al doilea dispozitiv. Dacă tableta de pe scenă și
 telefonul din buzunarul tău trebuie să arate aceeași seară, ceva trebuie să stea
-între ele, iar acel ceva este Firestore, sub un id de utilizator pe care doar tu
-îl poți citi. Trupele tale, setările, istoricul bacșișurilor — și, criptată ca mai
-sus, cheia ta Stripe — stau acolo. Asta e o schimbare reală în povestea
-confidențialității și merită spusă pe față, nu descoperită: fără cont, niciun
-server nu vede vreodată un bacșiș; cu cont, îl vede propriul tău colț din al
-nostru, iar serverul nostru este cel prin care trec bacșișurile tale. E prețul
-celui de-al doilea dispozitiv și rămâne la tine să-l plătești sau să-l refuzi. Ce
-nu atinge niciodată sunt banii — un cont îți mută datele, nu soldul, și tot nu
-luăm niciun comision.
+între ele, iar acel ceva este Firestore, baza de date a Google. Trupele tale,
+setările și istoricul bacșișurilor — inclusiv numele și mesajele fanilor — stau
+acolo, la fel și cheia ta Stripe, criptată ca mai sus. Niciun alt utilizator nu
+poate citi colțul tău din ea. Noi, ca administrator al serviciului, tehnic putem
+și folosim acel acces doar ca să rulăm, să securizăm și să reparăm serviciul.
+Numele și mesajele sunt eliminate după 24 de luni. Autentificarea în sine,
+Firebase Authentication, este prelucrată în Statele Unite.
+
+Asta e o schimbare reală în povestea confidențialității și merită spusă pe față,
+nu descoperită: fără cont și doar cu Stripe, niciun server live.tips nu vede vreun
+bacșiș; cu cont, al nostru le stochează. [Politica de
+confidențialitate](/ro/privacy/) conține lista completă. E prețul celui de-al
+doilea dispozitiv și rămâne la tine să-l plătești sau să-l refuzi. Ce nu atinge
+niciodată sunt banii — un cont îți mută datele, nu soldul, și tot nu luăm niciun
+comision.
 
 ## De ce n-ar trebui să ne crezi pe cuvânt
 
 Tot ce e mai sus se poate verifica. Codul sursă este licențiat MIT și public, iar
 site-ul este o compilare statică publicată de GitHub Actions pe GitHub Pages —
-nicio infrastructură ascunsă, nimic compilat în spatele unei uși. Deschide fila
-de rețea în timpul unui bacșiș demonstrativ și citește cererile. Sunt mai puține
-decât te aștepți.
+nicio infrastructură ascunsă, nimic compilat în spatele unei uși. Deschide fila de
+rețea în timpul unui bacșiș demonstrativ și citește cererile.
 
-Asta e adevărata afirmație despre produs. Nu că suntem demni de încredere, ci că
-nu ai nevoie să fim.
+Asta e adevărata afirmație despre produs. Nu că ar trebui să ai încredere în noi,
+ci că poți verifica.

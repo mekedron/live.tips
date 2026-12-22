@@ -105,13 +105,17 @@ neked egy QR-kódot, ami a nevedet előre kitöltve nyitja meg az appot. A magya
 számládra megy. A **Revolut** a `@revtag`-edet használja. A **PayPal** a linkedet. A
 **MobilePay** a Boxodat. A **Swish** a számodat, és magánszemélyeknek **teljesen ingyenes**.
 
-Ez a legolcsóbb módja annak, hogy pénzt kapj, és nem is szoros a verseny. Két ember közti
-személyes utalásban **egyáltalán nincs kártyafeldolgozó** — se százalék, se fix díj. Egy 5
-eurós borravaló 5 euróként érkezik meg. (Figyelj a széleire: ha *üzleti* profilon fogadsz
-pénzt a személyes helyett — PayPal, Swish vagy MobilePay —, üzleti díjszabás lép életbe, és
-az nem nulla.)
+Árban verhetetlennek tűnik. Két ember közti személyes utalásban **egyáltalán nincs
+kártyafeldolgozó**, így egy 5 eurós utalás 5 euróként érkezik meg.
 
-Két valódi problémája van, és ezért keresgélnek tovább az emberek.
+Három valódi problémája van, és ezért keresgélnek tovább az emberek.
+
+**A személyes fiókok magáncélra valók.** A MobilePay azt mondja, hogy a Box csak magáncélra
+használható, a személyes Revolut- és Monzo-fiókok pedig nem üzleti célra valók. Ha jövedelemszerzés
+céljából lépsz fel, használd a szolgáltató üzleti termékét, ahol az üzleti díjszabás érvényes, és az
+nem nulla, vagy fogadd a fizetést a Stripe-on keresztül, amely a MobilePayt is tudja fogadni. Bármely
+más app kódja előtt nézd meg az app feltételeit, és csak azután nyomtasd ki. A szolgáltató
+korlátozhatja azt a fiókot, amely megszegi őket.
 
 **Apponként egy kód.** A banki QR magyar, a Revolut jól utazik Európában, a MobilePay az,
 ahogy a dánok és a finnek fizetnek egymásnak, a Swish birtokolja Svédországot. Egy turistatér
@@ -126,16 +130,16 @@ gyakorlatban, egy forgalmas helyen, soha nem tudod meg.
 
 ## 4. Borravaló-platformok
 
-A Ko-fi, a Buy Me a Coffee, a TipTopJar és a Tiplor mind ad neked tíz perc alatt egy oldalt és
-egy QR-kódot. A különbség kizárólag abban van, mennyit vesznek el.
+A Ko-fi, a Buy Me a Coffee, a TipTopJar és a Tiplor mind ad neked egy oldalt és egy QR-kódot. A nagy
+különbség abban van, mennyit vesznek el. A nyilvános oldalaikon 2026 júliusában ez állt.
 
 - **Ko-fi**: **0% a borravalóból**, egyenesen a saját Stripe- vagy PayPal-fiókodba. A
   borravalón tényleg ingyenes; az 5% a boltra és a tagságokra vonatkozik, és a havi 12 dolláros
   Ko-fi Gold azt is eltünteti.
 - **Buy Me a Coffee**: **mindenből 5%**, a Stripe 2,9% + 0,30 $ díján és további 0,5% kifizetési
   díjon felül. A pénz egy egyenlegen ül, amíg el nem éri a 10 dollárt.
-- **TipTopJar**: borravalónkénti díj, amit a Product Hunt-oldaluk ~5%-ra tesz, plusz **egyszeri
-  9,99 $ beállítási díj** az ingyenes csomagban.
+- **TipTopJar**: borravalónkénti díj, amely a rajongó borravalójához adódik — a százalékot nem találtuk
+  meg az oldalán —, plusz **egyszeri 9,99 $ beállítási díj** az ingyenes csomagban.
 - **Tiplor**: kifejezetten utcazenészeknek és élő előadóknak épült, egy QR-kód, a rajongónak
   semmilyen app — és **minden sikeres borravaló 15%-át** elviszi. Ez tartalmazza a Stripe
   díját is, tehát nem olyan brutális, mint elsőre hangzik, de ez a legnagyobb részesedés ezen az
@@ -146,9 +150,8 @@ együtt, a [Ko-fi, Buy Me a Coffee, TipTopJar — és a nyolc másodperc, amid t
 cikkben.
 
 Amit mindegyikről érdemes érteni, az szerkezeti: egy platformnak *benne* kell ülnie a fizetésben
-ahhoz, hogy tudja, megtörtént. Ettől tud neked műszerfalat mutatni — és ezért nem tud soha az
-ingyenes sínekre terelni: két ember, aki közvetlenül fizet egymásnak, olyan tranzakció, amit nem
-lát.
+ahhoz, hogy tudja, megtörtént. Ettől tud neked műszerfalat mutatni. Két ember, aki közvetlenül fizet
+egymásnak, olyan tranzakció, amit nem lát.
 
 ## 5. A saját QR-kódod, a saját számládra
 
@@ -157,8 +160,8 @@ Ez a mi kategóriánk, úgyhogy a következő négy bekezdést a megfelelő gyan
 A **live.tips** egy QR-kódot tesz a tokodra. Az egy oldalt nyit meg azokkal a fizetési módokkal,
 amiket *te* kapcsoltál be. A kártyás borravaló egyenesen a **saját Stripe-fiókodba** megy — nem
 egy live.tips-egyenlegre, mert live.tips-egyenleg nem létezik. Mi **0%-ot** viszünk, a nálunk
-vezetett fiók opcionális — az app kijelentkezve is fut, egyedül a te eszközödön —, és az egész
-MIT-licenc alatt van a GitHubon. A melletted lévő
+vezetett fiók opcionális — kijelentkezve és csak a Stripe-pal egyetlen live.tips-szerver sem látja a
+kulcsodat vagy a borravalóidat —, és az egész MIT-licenc alatt van a GitHubon. A melletted lévő
 tablet élőben mutat minden borravalót, a rajongó nevével és üzenetével, meg egy célsávval — és ez
 az a rész, amit a terem lát. Egy befőttesüveg, amit a terem lát megtelni, az egész oka annak, hogy
 az érmés kalap négyszáz évig működött. A pénz útját a
@@ -167,11 +170,11 @@ az érmés kalap négyszáz évig működött. A pénz útját a
 Most a korlátok, ugyanakkora betűvel.
 
 **Kell egy Stripe-fiók.** A Stripe elvégzi a saját személyazonosság-ellenőrzését, ahogy minden
-szabályozott feldolgozónak kell. Ha ezen nem akarsz átmenni, ez nem neked való — nyomtass banki
-vagy Revolut QR-kódot, az nem kér semmit.
+szabályozott feldolgozónak kell. Ha ezen nem akarsz átmenni, a rajtunk keresztül adott kártyás
+borravaló nem neked való.
 
 **A kártyás borravaló ettől még fizeti a Stripe díját.** A mi 0%-unk 0% abból, amit a Stripe
-meghagy. Aki ebben a kategóriában mást sugall, félrevezet.
+meghagy. Minden eszköz, amely kártyát fogad, fizet valahol egy feldolgozónak.
 
 **A Revolut- és MobilePay-borravaló *nem visszaigazoltként* jelenik meg.** Abban a pillanatban
 felbukkan, amikor a rajongó elküldi az űrlapot, akár befejezi a fizetést, akár nem — mert, lásd
@@ -211,8 +214,8 @@ Három dolog következik ebből, és többet érnek, mint a cikk többi része:
   21 cent, és ez már senkit nem érdekel. Ez a legerősebb érv a javasolt összegek mellett egy
   borravaló-oldalon: az az üveg, ami 5 eurót kínál középső gombként, csendben kiemel abból a sávból,
   ahol a fix díjak fájnak.
-- **Az ingyenes síneken nincs se fix díj, se százalék.** Ezért a zenész, akinek banki QR-kód van a
-  tokjára ragasztva, minden hibája ellenére sem ostoba.
+- **A személyes utalásokon nincs se fix díj, se százalék, de ezek magáncélra valók.** Az utolsó oszlop
+  nem vonatkozik üzleti fiókra, annak saját díjszabása van.
 
 ## Akkor melyiket
 
@@ -238,18 +241,19 @@ Az utcazenészek ezt ugyanolyan gyakran keresik, mint az olvasókat, tehát röv
 nincs: Magyarországon az **önkormányzat** dönt — közterület-használati engedély, kijelölt helyszínek,
 zajhatárok. Budapest kerületenként és a Belváros esetében külön szabályoz, Szentendre, Pécs és Szeged
 mind mást csinál. Angliában és Walesben szintén **nincs országos licenc** — a kiindulópont a kormány
-oldala ([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) —, de Camden és
-Westminster fizetős engedélyt és lefoglalt helyet követel, a **londoni Cityben** pedig az utcai
-előadók 1916-os törvény alapján egyáltalán nem gyűjthetnek pénzt. Pontosan az a fajta dolog, amit
-jobb felállás előtt megtudni, mint utána.
+oldala ([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) —, de egyes
+kerületek fizetős engedélyt és lefoglalt helyet követelnek, és vannak helyek, ahol magát a pénzgyűjtést
+korlátozzák. Ha a **londoni Cityben** szeretnél játszani, előbb kérdezd meg magát a Cityt. Pontosan az a
+fajta dolog, amit jobb felállás előtt megtudni, mint utána.
 
 Az ökölszabály mindenütt ugyanaz: nem az ország engedélyezi az utcazenét, hanem a város. A várost
 keresd, ne a nemzetet.
 
 ## Mit csinálj ezen a héten
 
-1. Nyisd meg a banki appodat, és keresd meg a fizetési QR-kódodat. Banki QR, Revolut, PayPal — amid
-   már van. Nyomtasd ki. Semmibe nem kerül, és szigorúan jobb annál az állapotnál, amiben vagy.
+1. Szerezz egy olyan QR-kódot, amelyet fizetett fellépéshez használhatsz: a saját Stripe-linkedet, vagy
+   egy üzleti kódot a Revoluttól, a MobilePaytől vagy a Swishtől. Előbb olvasd el a szolgáltató
+   feltételeit, aztán nyomtasd ki.
 2. Játssz vele egy fellépést, és nézd, mi történik. Negyven perc alatt többet tanulsz a közönségedről,
    mint bármelyik cikkből, ezt is beleértve.
 3. Ha kéteurós borravalók jönnek, vedd meg a szolgáltatód legolcsóbb olvasóját — vagy nézd meg, tud-e a

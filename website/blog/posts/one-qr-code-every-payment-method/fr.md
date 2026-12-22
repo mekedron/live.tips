@@ -43,6 +43,12 @@ il continue de fonctionner quand tu ajoutes Revolut au printemps prochain ou que
 abandonnes MobilePay après un déménagement. Ton attirail de scène cesse d'être une
 fonction de ta pile de paiement.
 
+Une chose à vérifier avant d'activer les autres. MobilePay indique que sa Box est
+réservée à un usage privé, et les comptes personnels Revolut et Monzo ne sont pas
+destinés à un usage professionnel. Si tu te produis pour en tirer un revenu, utilise
+un produit professionnel de ce prestataire, ou accepte plutôt MobilePay via Stripe.
+Ton prestataire peut restreindre un compte qui enfreint ses conditions.
+
 ## Où va réellement l'argent
 
 Ça vaut la peine de le dire clairement, car « une page pour chaque méthode » est
@@ -51,10 +57,12 @@ les pourboires par carte vont directement de ton fan vers ton propre compte Stri
 Nous ne sommes pas au milieu. Il n'y a pas de solde live.tips, pas de calendrier de
 versement, aucune commission.
 
-Les flux Revolut et MobilePay fonctionnent un peu différemment, et nous en avons parlé
-séparément dans [comment live.tips gère l'argent](post:how-live-tips-handles-money) —
-cinq minutes bien employées si tu es du genre à lire les conditions avant de scotcher
-quoi que ce soit sur ton étui de guitare. Tu devrais l'être.
+Les flux Revolut et MobilePay fonctionnent un peu différemment. L'argent va toujours
+directement chez toi, mais l'annonce du pourboire passe par notre relais, même si tu
+n'as pas de compte. Nous en avons parlé séparément dans [comment live.tips gère
+l'argent](post:how-live-tips-handles-money) — cinq minutes bien employées si tu es du
+genre à lire les conditions avant de scotcher quoi que ce soit sur ton étui de
+guitare. Tu devrais l'être.
 
 ## Essaie
 

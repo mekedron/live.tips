@@ -42,6 +42,12 @@ birtist ekki fyrr en þú virkjar aðra leið. Einn kóði, ein síða, og síð
 áfram að virka þegar þú bætir Revolut við næsta vor eða fellir MobilePay út eftir að
 þú flytur. Sviðsbúnaðurinn þinn hættir að vera fall af greiðslustaflanum þínum.
 
+Eitt þarf að athuga áður en þú kveikir á hinum. MobilePay segir að Box sé aðeins til
+einkanota, og persónulegir Revolut- og Monzo-reikningar eru ekki fyrir atvinnurekstur. Ef
+þú kemur fram í tekjuskyni skaltu nota fyrirtækjaþjónustu frá þeim þjónustuveitanda, eða
+taka við MobilePay í gegnum Stripe í staðinn. Þjónustuveitandinn þinn kann að takmarka
+reikning sem brýtur gegn skilmálum hans.
+
 ## Hvert peningarnir fara í raun
 
 Rétt að segja það hreint út, því „ein síða fyrir allar leiðir“ er einmitt setningin
@@ -49,10 +55,12 @@ sem vettvangur notar rétt áður en hann útskýrir þóknunina sína: kortaþj
 frá aðdáandanum þínum á þinn eigin Stripe-reikning. Við erum ekki þar á milli. Það er
 engin live.tips-innistæða, engin útborgunaráætlun, engin þóknun.
 
-Revolut- og MobilePay-ferlin virka örlítið öðruvísi, og við skrifuðum um það
-sérstaklega í [hvernig live.tips meðhöndlar peninga](post:how-live-tips-handles-money) —
-fimm mínútna virði ef þú ert manneskjan sem les skilmálana áður en þú límir eitthvað
-á gítarkassann þinn. Það ættir þú að vera.
+Revolut- og MobilePay-ferlin virka örlítið öðruvísi. Peningarnir fara enn beint til þín,
+en tilkynningin um þjórféð fer í gegnum milliliðinn okkar, jafnvel þótt þú sért ekki með
+aðgang. Við skrifuðum um það sérstaklega í
+[hvernig live.tips meðhöndlar peninga](post:how-live-tips-handles-money) — fimm mínútna
+virði ef þú ert manneskjan sem les skilmálana áður en þú límir eitthvað á gítarkassann
+þinn. Það ættir þú að vera.
 
 ## Prófaðu það
 

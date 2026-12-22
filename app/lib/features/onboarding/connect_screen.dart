@@ -332,7 +332,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     const SizedBox(height: 8),
                     Text(
                       context.s.t(ref.watch(accountsDirectoryProvider).active.isLocal
-                          ? 'onboarding.connect.paste_help'
+                          ? (ref.watch(keyInBrowserStorageProvider)
+                              ? 'settings.stripe_key.storage_note_web'
+                              : 'onboarding.connect.paste_help')
                           : 'settings.stripe_key.storage_note_cloud'),
                       style: TextStyle(
                         fontFamily: kFontBody,

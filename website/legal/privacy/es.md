@@ -1,13 +1,13 @@
 ---
 title: Política de privacidad
-description: live.tips no tiene cookies, ni anuncios, ni rastreo entre sitios, solo unas estadísticas de visitas básicas y sin cookies, y funciona sin ninguna cuenta. Si eliges iniciar sesión, aquí tienes exactamente qué se guarda, dónde, quién lo guarda y durante cuánto tiempo.
+description: live.tips no instala cookies propias, no tiene anuncios ni rastreo entre sitios, solo unas estadísticas de visitas básicas y sin cookies, y funciona sin ninguna cuenta. Si eliges iniciar sesión, aquí tienes exactamente qué se guarda, dónde, quién lo guarda y durante cuánto tiempo.
 updated: 2026-12-22
 updated_label: Última actualización 22 de diciembre de 2026
 ---
 
 live.tips es un bote de propinas de código abierto para artistas. Lo gestiona **Nikita
-Rabykin**, un desarrollador individual, no una empresa. Si algo de lo que sigue te importa,
-escribe a **[contact@live.tips](mailto:contact@live.tips)** — esa dirección llega a una
+Rabykin**, un desarrollador individual en Finlandia, no una empresa. Si algo de lo que sigue te
+importa, escribe a **[contact@live.tips](mailto:contact@live.tips)** — esa dirección llega a una
 persona.
 
 Esta política es honesta en las partes aburridas. Preferimos decir «guardamos tu nombre
@@ -19,7 +19,9 @@ mientras mantengas la banda» antes que afirmar que no guardamos nada y estar eq
   predeterminado. Si quieres tus bandas y tu historial en un segundo dispositivo, puedes
   iniciar sesión — y entonces parte de ello se guarda en un servidor, y más de lo que antes
   se guardaba. Qué es qué, se explica más abajo.
-- **Sin cookies.** Ni una, en ninguna parte.
+- **Nosotros no instalamos cookies.** Cloudflare, que protege el sitio, puede instalar una cookie
+  de seguridad estrictamente necesaria. Las páginas de pago de la propia Stripe usan las cookies
+  de Stripe.
 - **Estadísticas de visitas básicas, y nada más.** Usamos Cloudflare Web Analytics para ver más
   o menos cuánta gente nos visita. No instala cookies y no te sigue a otros sitios. No hay
   anuncios.
@@ -28,14 +30,26 @@ mientras mantengas la banda» antes que afirmar que no guardamos nada y estar eq
   marketing.
 - **Nunca tocamos tu dinero.** Las propinas van directamente del fan a la cuenta propia del
   artista en Stripe, Revolut, MobilePay o Monzo. Nunca hay ningún saldo de live.tips.
-- **Sin cuenta, la app solo habla con Stripe** — con ningún servidor de live.tips. Si inicias
-  sesión, eso cambia: tu clave de Stripe se traslada a nuestro servidor y tus propinas pasan por nosotros, para que podamos ponerlas en tus otros dispositivos. Ese es el precio
+- **Sin cuenta y solo con Stripe, tu clave y tus propinas nunca llegan a un servidor de
+  live.tips.** Si inicias sesión, eso cambia: tu clave de Stripe se traslada a nuestro servidor y tus propinas pasan por nosotros, para que podamos ponerlas en tus otros dispositivos. Ese es el precio
   honesto de iniciar sesión, y se explica por completo más abajo.
 - **Las notificaciones push son nuevas, opcionales y solo para cuentas con sesión iniciada.**
   No se envía nada a un dispositivo que nunca las activó, y a un dispositivo sin cuenta nunca
   se le envía ninguna.
 - Los servidores que ejecutamos están en Firebase, de Google. Existen si un artista activa
-  Revolut, MobilePay o Monzo — o si inicia sesión.
+  Revolut, MobilePay o Monzo — o si inicia sesión. El inicio de sesión en sí (Firebase
+  Authentication) se trata en los **Estados Unidos**.
+
+## Quién es responsable de qué
+
+- **Nosotros somos el responsable del tratamiento** (quien decide por qué y cómo se usan los
+  datos) para las cuentas y los dispositivos, la seguridad y la prevención de abusos, las
+  estadísticas de visitas y los correos sobre el servicio.
+- **El artista es el responsable del tratamiento de las propinas de sus fans**: los nombres, los
+  mensajes, los importes y las peticiones de canciones. Nosotros los tratamos por cuenta del
+  artista, como su encargado del tratamiento, conforme a nuestro
+  [Acuerdo de tratamiento de datos](/es/dpa/). Si eres fan, puedes dirigirte al artista o a
+  nosotros; le trasladamos lo que le concierne y le ayudamos a responder.
 
 ## Este sitio web
 
@@ -47,10 +61,14 @@ podemos desactivarlo. GitHub lo trata bajo su propia
 Nosotros no leemos esos registros y GitHub no nos los muestra.
 
 El sitio se entrega a través de **Cloudflare**, que por tanto también ve la dirección IP y el
-user-agent del navegador de cada petición, y filtra el tráfico malicioso.
+user-agent del navegador de cada petición, y filtra el tráfico malicioso. Para distinguir a las
+personas de los bots, Cloudflare puede ejecutar una pequeña comprobación en tu navegador e
+instalar una **cookie de seguridad estrictamente necesaria** (como `cf_clearance` o `__cf_bm`).
+Nosotros no podemos leer nada sobre ti a partir de ella.
 
-Más allá de eso, las páginas que estás leyendo cargan **una sola cosa de terceros**: el pequeño
-script de Cloudflare Web Analytics que se describe más abajo. Las fuentes, los iconos y las
+Aparte de los scripts de la propia Cloudflare para seguridad y velocidad, estas páginas cargan
+**una sola cosa de terceros**: el pequeño script de Cloudflare Web Analytics que se describe más
+abajo. Las fuentes, los iconos y las
 imágenes se sirven desde el propio live.tips. No hay Google Analytics, ni gestor de etiquetas,
 ni píxel publicitario, ni widget incrustado.
 
@@ -68,8 +86,9 @@ vinculamos estas estadísticas a tu cuenta, y nunca incluyen tus propinas, tu cl
 nada de lo que escribas. Si prefieres que no se cuente tu visita, un bloqueador de contenido
 que bloquee `cloudflareinsights.com` lo detiene, y todo sigue funcionando.
 
-El sitio guarda **dos valores en el `localStorage` de tu navegador**, ambos establecidos por
-ti, ambos legibles solo por este sitio, y ninguno se envía nunca a ninguna parte:
+Estas páginas del sitio web guardan **dos valores en el `localStorage` de tu navegador**, ambos
+establecidos por ti, ambos legibles solo desde esta dirección, y ninguno se envía nunca a ninguna
+parte (la versión de navegador de la app guarda más; véase *Modo uno*):
 
 | Clave | Qué recuerda |
 | --- | --- |
@@ -88,21 +107,27 @@ Todo lo que sigue depende de una pregunta: **¿has iniciado sesión?**
 La app se ejecuta **en el propio dispositivo del artista**, y todo lo que sabe vive ahí:
 
 - La **clave restringida de Stripe** se guarda en el llavero del dispositivo (Keychain de
-  iOS/macOS, Keystore de Android) y solo se envía a `api.stripe.com`.
+  iOS/macOS, Keystore de Android) y solo se envía a `api.stripe.com`. **En la versión de
+  navegador no hay llavero:** la clave se guarda en el almacenamiento del propio navegador, que
+  ofrece una protección más débil. Usa la versión de navegador solo en un dispositivo en el que
+  confíes, y opta por una app instalada siempre que puedas.
 - El **historial de propinas, el historial de sesiones, la meta, la lista de peticiones de
   canciones y los ajustes de la app** se guardan en el almacenamiento local del dispositivo.
   Esto incluye los nombres y mensajes que los fans adjuntan a sus propinas.
-- Desinstalar la app lo borra todo. No hay copia de seguridad en la nube por nuestra parte,
-  porque en este modo, por nuestra parte, no hay nube.
+- **Elimina tus perfiles en la app antes de desinstalarla.** En los dispositivos Apple, la clave
+  puede permanecer en el llavero tras la desinstalación, y en Android tu propia copia de seguridad
+  de Google puede incluir los datos de la app. También puedes revocar la clave en Stripe en
+  cualquier momento. No hay copia de seguridad en la nube por nuestra parte.
 
-**Nosotros nunca recibimos nada de esto.** La app en sí se distribuye sin SDK de analíticas,
-sin informador de fallos y sin código publicitario — ninguno, ni siquiera desactivados. El
+**Solo con Stripe, nosotros nunca recibimos nada de esto.** Si activas Revolut, MobilePay o Monzo,
+se crea una página de propinas en nuestro servidor, véase *El relé*. La app en sí se distribuye sin
+SDK de analíticas, sin informador de fallos y sin código publicitario — ninguno, ni siquiera desactivados. El
 único añadido está en la **versión de navegador**, donde la página que carga la app lleva las
 estadísticas de visitas descritas en *Este sitio web*. (Las notificaciones push existen, pero
 son una función para cuentas con sesión iniciada y están apagadas hasta que las activas — véase
 *Modo dos*. A un dispositivo sin cuenta nunca se le envía ninguna.)
 
-Dos aclaraciones, para que esto siga siendo exactamente cierto:
+Tres aclaraciones, para que esto siga siendo exactamente cierto:
 
 - La app descarga los **tipos de cambio de divisas** una vez al día desde APIs públicas de
   tipos (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Son simples
@@ -112,6 +137,10 @@ Dos aclaraciones, para que esto siga siendo exactamente cierto:
 - Si usas la **versión de navegador** de la app, tu navegador la descarga desde nuestro
   alojamiento estático, y se aplican las estadísticas de visitas (véase *Este sitio web*, más
   arriba).
+- La app incluye el software **Firebase** de Google, que se inicia con la app aunque nunca inicies
+  sesión. La versión de navegador carga ese software, y el motor que dibuja la app, desde los
+  servidores de Google (`gstatic.com`), así que Google ve tu dirección IP. No se le entrega ninguna
+  propina ni ninguna clave de Stripe.
 
 ### Modo dos — has iniciado sesión. Entonces algunos datos salen del dispositivo, a propósito.
 
@@ -156,12 +185,13 @@ Dentro de él:
 | Un pequeño **documento de perfil** — el nombre de cuenta que elegiste y qué proveedor usaste | para que el selector de cuentas pueda etiquetarla |
 | Un **buzón de avisos** — una lista limitada de propinas y peticiones de canciones recientes que llegaron mientras no había ninguna sesión en marcha | para que puedas ponerte al día de lo que te perdiste |
 
-Y ahora lo importante, sin rodeos: **sin cuenta, el nombre y el mensaje de un fan nunca salen
-del dispositivo del artista. Con cuenta, se guardan en los servidores de Google bajo el uid del
-artista, como parte del historial sincronizado de ese mismo artista**, y — como explican las
-dos secciones siguientes — **ahora es nuestro servidor el que los escribe ahí.** Ninguna otra
-cuenta puede leerlos, nosotros no los miramos y de ellos no se deriva nada — pero ahí están, y
-ahí permanecen mientras la banda exista, y conviene que lo sepas antes de iniciar sesión.
+Y ahora lo importante, sin rodeos: **sin cuenta y solo con Stripe, el nombre y el mensaje de un
+fan nunca llegan a nuestro servidor. Con cuenta, se guardan en los servidores de Google bajo el
+uid del artista, como parte del historial sincronizado de ese mismo artista**, y — como explican
+las dos secciones siguientes — **ahora es nuestro servidor el que los escribe ahí.** Ninguna otra
+cuenta puede leerlos, y de ellos no se deriva nada. Como operador tenemos acceso técnico a la base
+de datos, y lo usamos solo para operar, proteger y reparar el servicio. Los nombres y los mensajes
+se eliminan a los **24 meses**; los importes permanecen mientras la banda exista.
 
 Cerrar sesión devuelve el dispositivo al modo local. No borra los datos de la cuenta — véase
 *Cómo se borra cada cosa*, más abajo.
@@ -224,7 +254,8 @@ perdido. Una propina que llega mientras tu escenario está en directo no envía 
 estás viendo.
 
 - Para entregar una push, **Firebase Cloud Messaging (FCM)** de Google necesita un **token
-  push** del dispositivo. Guardamos ese token, y el idioma de interfaz del dispositivo, en el
+  push** del dispositivo. En los dispositivos Apple, el mensaje pasa también por Apple. Guardamos el
+  token, y el idioma de interfaz del dispositivo, en el
   propio registro del dispositivo bajo tu cuenta, y se borra en el momento en que apagas las
   notificaciones, revocas el dispositivo o cierras sesión. Los tokens muertos se depuran
   automáticamente.
@@ -235,16 +266,29 @@ estás viendo.
 - En la web, entregar una push requiere un pequeño **service worker** en la raíz del sitio y el
   SDK de mensajería de Firebase, que tu navegador descarga de Google (`gstatic.com`) la primera
   vez. La push web la transporta luego el propio servicio de push de tu navegador (en el caso
-  de Chrome, el de Google). Nada de esto se carga a menos que hayas activado las notificaciones.
+  de Chrome, el de Google). No guardamos ningún token push a menos que hayas activado
+  las notificaciones.
 - **Una cuenta de invitado y un dispositivo sin cuenta no reciben ninguna push**, porque una
   push necesita una cuenta a la que podamos entregarla y un token que elegiste dar.
 
 ## Dónde vive todo esto, físicamente
 
-Firebase Auth, Cloud Firestore, nuestras Cloud Functions y la clave de Cloud KMS que envuelve
-tu secreto de Stripe se ejecutan todas en la **Unión Europea** — la base de datos en la
-multirregión `eur3` de Google, las funciones y el anillo de claves en `europe-west1`. Google
-actúa como nuestro encargado del tratamiento bajo los
+Cloud Firestore, nuestras Cloud Functions y la clave de Cloud KMS que envuelve tu secreto de Stripe
+están alojadas en la **Unión Europea** — la base de datos en la multirregión `eur3` de Google, las
+funciones y el anillo de claves en `europe-west1`.
+
+**Firebase Authentication funciona en los Estados Unidos.** Si inicias sesión, tu identificador de
+usuario y, salvo que seas invitado, tu dirección de correo y tu nombre se tratan allí. Firebase
+Cloud Messaging, que transporta las notificaciones push, puede tratar datos en cualquier lugar donde
+Google tenga instalaciones. Resend, que transporta nuestro correo, guarda sus datos en los Estados
+Unidos. Cloudflare y GitHub funcionan a través de servidores de todo el mundo.
+
+Estas transferencias se basan en el **Marco de Privacidad de Datos UE-EE. UU.** cuando la empresa
+está certificada y, en los demás casos, en las **cláusulas contractuales tipo** de la Comisión
+Europea incluidas en las condiciones de tratamiento de datos de esa empresa. Escríbenos si quieres
+saber dónde leerlas.
+
+Google actúa como nuestro encargado del tratamiento bajo los
 [términos de privacidad y seguridad de Firebase](https://firebase.google.com/support/privacy) y
 su propia [política de privacidad](https://policies.google.com/privacy). Como cualquier gran
 proveedor, Google puede implicar infraestructura fuera de la UE para soporte y seguridad; eso
@@ -258,6 +302,9 @@ Cuando un fan paga con tarjeta, está en la página de pago de **Stripe**, no en
 Stripe recoge y trata sus datos de pago como responsable independiente, bajo la
 [Política de privacidad de Stripe](https://stripe.com/privacy). Nosotros nunca vemos números de
 tarjeta.
+
+La app también trata como propinas los pagos hechos con lector de tarjetas en la misma cuenta de
+Stripe, así que esos pagos, sin nombre, aparecen en el historial del artista.
 
 Cómo te llegan tus propinas depende del modo:
 
@@ -274,13 +321,14 @@ Cómo te llegan tus propinas depende del modo:
 
 ## El relé — solo si Revolut, MobilePay o Monzo están activados
 
-Las configuraciones que solo usan Stripe nunca lo tocan.
+Las configuraciones que solo usan Stripe y no tienen cuenta nunca lo tocan.
 
 Revolut, MobilePay y Monzo no ofrecen ninguna forma de que una app confirme que un pago ha
 ocurrido, así que esas propinas se encaminan a través de un pequeño relé de código abierto que
 ejecutamos en **Firebase** — Cloud Functions y Firestore en `europe-west1`, con la página de
-propinas del fan servida desde **`tip.live.tips/t/<id>`**. Nunca toca dinero. Esto es todo lo
-que gestiona.
+propinas del fan servida desde **`tip.live.tips/t/<id>`**. Nunca toca dinero. Para que tu
+dispositivo pueda gestionar la página, la app crea un **identificador de usuario anónimo** en
+Firebase Authentication, sin nombre y sin correo. Esto es todo lo que gestiona el relé.
 
 ### Qué guarda el artista
 
@@ -303,7 +351,9 @@ ello es información que el artista está publicando deliberadamente para los fa
 
 El formulario de propina pide un **importe** y, opcionalmente, un **nombre** y un **mensaje** —
 y, en el caso de una petición de canción, qué canción. Ese es todo el formulario. Sin correo,
-sin teléfono, sin cuenta.
+sin teléfono, sin cuenta. Puedes dejar propina sin nombre ni mensaje; no pasa nada si los omites.
+Ambos pueden mostrarse en una pantalla ante el público, así que, por favor, no escribas nada
+sensible sobre ti ni sobre nadie más.
 
 Adónde va ese texto escrito por el fan, y durante cuánto tiempo, depende de si el artista ha
 iniciado sesión:
@@ -312,16 +362,18 @@ iniciado sesión:
   **cola de entrega** — un único documento que existe para ser entregado a la pantalla del
   artista. Cuando la pantalla muestra la propina, **el dispositivo del artista borra ese
   documento.** El borrado *es* el acuse de recibo. Si la pantalla del artista está desconectada
-  — móvil bloqueado, sin cobertura — la propina **espera en esa cola hasta una hora**, para que
+  — móvil bloqueado, sin cobertura — la propina **espera en esa cola alrededor de una hora**, para que
   no se pierda sin más, y se entrega en cuanto la pantalla se reconecta. Si nadie se reconecta,
   se **borra sin haber sido vista**, barrida por una tarea programada. Para un artista sin
-  cuenta, **esa cola es el único lugar donde se llega a guardar texto escrito por un fan en
-  nuestro servidor, y una hora es su límite absoluto.**
+  cuenta, **esa cola es el único lugar donde se guarda texto escrito por un fan en nuestro
+  servidor, y se vacía en unos 70 minutos.** Para detectar los toques dobles conservamos además una
+  huella unidireccional de una propina hasta que llega la siguiente o se borra la página.
 - **Si la página de propinas pertenece a una cuenta con sesión iniciada**, no hay cola. Nuestro
   servidor escribe la propina **directamente en el propio historial de ese artista** bajo su
   uid — en la sesión de esta noche si hay una en marcha, o en el archivo de la propia banda si
-  no. Ahí permanece **mientras la banda exista**; es el propio historial del artista, y es
-  justo para lo que inició sesión. Las propinas con tarjeta se guardan en ese mismo historial.
+  no. Ahí permanece **mientras la banda exista**, salvo que **tu nombre y tu mensaje se eliminan a
+  los 24 meses**. Las propinas con tarjeta se guardan en ese mismo historial. El proveedor de pagos
+  del artista conserva sus propios registros.
 - Tu nombre y tu mensaje también se colocan en la **nota de pago** que se abre en Revolut,
   MobilePay o Monzo — así es como el artista sabe quién dejó la propina. Esas empresas lo tratan
   después bajo sus propias políticas de privacidad.
@@ -340,13 +392,13 @@ bots, así que:
   [Política de privacidad de Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - Tu IP se usa también para **limitar la frecuencia** de las peticiones — enviar una propina,
   crear una página de propinas, canjear un código para añadir un dispositivo. Lo que guardamos
-  para eso es un **hash criptográfico de la IP con sal**, nunca la IP en sí, durante unas **dos
+  para eso es un **hash criptográfico de la IP con sal**, nunca la IP en sí, durante unas **tres
   horas**, y luego se borra. La sal es un secreto del servidor: sin ella, el código se niega a
   guardar absolutamente nada, en lugar de conservar un hash que pudiera revertirse.
 - Los **registros operativos de Google** anotan los detalles técnicos de las peticiones al relé
-  — URL, tiempos, estado — durante unos pocos días. Nuestro código no registra deliberadamente
-  ningún nombre, ningún mensaje, ningún secreto y ninguna cabecera. Google actúa como nuestro
-  encargado del tratamiento.
+  — URL, tiempos, estado — durante un tiempo limitado. Nuestro código no registra ningún nombre,
+  ningún mensaje, ningún secreto y ninguna cabecera; unas pocas entradas llevan el identificador
+  interno de una cuenta o de un dispositivo. Google actúa como nuestro encargado del tratamiento.
 
 ### Contadores
 
@@ -360,6 +412,8 @@ de fans.
 | --- | --- | --- |
 | **Google (Firebase)** | Las cuentas, los datos sincronizados de un artista con sesión iniciada, la clave de Stripe cifrada, el relé, los tokens push y su entrega, los registros del servidor | La cuenta opcional, el relé opcional y las notificaciones push |
 | **Google Cloud KMS** | La clave que envuelve el secreto de Stripe de un artista con sesión iniciada (nunca el secreto en claro) | Mantener ilegible en reposo la clave de Stripe guardada |
+| **Apple** | Tu inicio de sesión, si usas Iniciar sesión con Apple, y las notificaciones push en los dispositivos Apple | Inicio de sesión y push |
+| **Servicios de tipos de cambio** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | La dirección IP del dispositivo que pide los tipos del día | Mostrar los importes en una sola moneda |
 | **Stripe** | Los datos de pago del fan, como responsable independiente; y, para un artista con sesión iniciada, las peticiones que nuestro servidor hace con su clave y los eventos de propina que se envíen a nuestro webhook | Las propinas con tarjeta |
 | **Cloudflare** | La IP y el user-agent de quien cargue este sitio web; las estadísticas de visitas descritas más arriba; y la IP del fan, para la comprobación de Turnstile en la página de propinas. Y nuestro DNS. | Entregar y proteger el sitio web, contar las visitas, mantener a los bots fuera del formulario de propinas |
 | **Resend** | La dirección de correo, el nombre y el texto de un mensaje que enviamos a un usuario con sesión iniciada | Enviar correo desde live.tips |
@@ -372,53 +426,90 @@ No vendemos nada a nadie, y no hay nadie más en esa lista.
 ## Base jurídica, por si la necesitas (RGPD)
 
 - Gestionar una cuenta que has pedido, sincronizar tus propios datos en tus propios
-  dispositivos, custodiar tu clave de Stripe para que tus propinas lleguen a tu historial,
-  ejecutar el relé para un artista que lo activó, entregar la propina de un fan a la pantalla a
-  la que iba dirigida y enviar una push que activaste: **ejecución de un servicio que has
-  solicitado**.
+  dispositivos, custodiar tu clave de Stripe, ejecutar el relé para un artista que lo activó y
+  enviar una push que activaste: **ejecución de un contrato** con el artista, artículo 6, apartado
+  1, letra b).
+- Mostrar la propina de un fan en la pantalla del artista y conservarla en el historial del
+  artista: **interés legítimo**, artículo 6, apartado 1, letra f). El interés es el del artista, en
+  ver y registrar las propinas que recibe. El nombre y el mensaje son opcionales, y puedes
+  oponerte.
 - Limitación de frecuencia, Turnstile, cuotas por IP con hash y revocación de dispositivos:
-  **interés legítimo** en evitar que un servicio libre y gratuito sea destruido por bots y
-  fraude, y en mantener seguras las cuentas de los artistas.
+  **interés legítimo**, artículo 6, apartado 1, letra f), en evitar que un servicio abierto y
+  gratuito sea destruido por bots y fraude, y en mantener seguras las cuentas de los artistas.
 - Registros del servidor: **interés legítimo** en operar y proteger el servicio.
 - Estadísticas de visitas y correos ocasionales sobre el propio servicio: **interés legítimo**
   en saber si el proyecto se usa y en contar a sus usuarios lo que les afecta. Puedes oponerte
   a cualquiera de las dos cosas en cualquier momento.
+
+No tienes ninguna obligación de darnos datos. Sin una cuenta, sencillamente no podemos ofrecerte
+sincronización, y sin tu clave de Stripe no podemos mostrar propinas con tarjeta. No tomamos
+decisiones sobre ti por medios automatizados que produzcan efectos jurídicos o te afecten
+significativamente de modo similar.
 
 ## Cómo se borra cada cosa
 
 Esto importa más que cualquier promesa que pudiéramos hacer al respecto, así que aquí está
 exactamente lo que existe hoy.
 
-- **Sin cuenta**: desinstala la app. Eso es todo, se acabó.
+- **Sin cuenta**: elimina tus perfiles en la app y luego desinstálala. Si tenías una página de
+  propinas, bórrala primero; de lo contrario, se borra tras 90 días de inactividad.
 - **Una banda**: eliminar una banda en la app borra los datos de esa banda en la nube — sus
-  ajustes, sus claves, sus sesiones, su historial de propinas — junto con la copia del
-  dispositivo.
+  ajustes, sus claves, sus sesiones, su historial de propinas, su página de propinas y sus entradas
+  en el buzón de avisos — junto con la copia del dispositivo. Esto termina poco después de que la
+  elimines.
 - **Una página de propinas**: bórrala o regenérala en la app y queda eliminada del relé al
   instante, incluidas las propinas pendientes.
 - **Las notificaciones push**: apágalas en un dispositivo y su token push se borra. El buzón de
   avisos se vacía junto con la banda o la cuenta.
 - **Un dispositivo**: Ajustes → Seguridad lista tus dispositivos. Puedes revocar uno, o cerrar
-  sesión en todos los demás — lo que termina la sesión de todos los demás dispositivos de
-  inmediato, no a la larga.
+  sesión en todos los demás. Cerrar sesión en todos los demás termina las otras sesiones; un único
+  dispositivo revocado queda con la sesión cerrada la próxima vez que se conecta.
 - **Tu cuenta entera**: la app la borra, desde los ajustes de inicio de sesión de tu cuenta,
   junto con todas las bandas, páginas de propinas, historiales y dispositivos que contiene, la
   clave de Stripe que guardamos y cualquier webhook que hayamos añadido. Si no puedes entrar en
   la app, escribe a **[contact@live.tips](mailto:contact@live.tips)** y lo haremos a mano.
+- **Lo que queda durante un tiempo**: los registros técnicos necesarios para terminar el borrado y
+  para ignorar mensajes repetidos de Stripe, durante unos días, y las copias de seguridad de la base
+  de datos que pueda haber, hasta que caduquen. Los productos, los precios, los enlaces de petición
+  de canción y los pagos que hay en la cuenta de Stripe del propio artista pertenecen al artista y
+  permanecen ahí; el artista puede desactivar los enlaces en Stripe.
+- **Cuentas sin usar**: no borramos una cuenta automáticamente porque no se use. Bórrala tú mismo o
+  pídenos que lo hagamos.
+
+## Si algo sale mal
+
+Si datos personales que conservamos quedan expuestos de un modo que ponga en riesgo a las personas,
+lo notificamos a la autoridad finlandesa de protección de datos en un plazo de 72 horas desde que
+tengamos conocimiento de ello, y se lo comunicamos a las personas y a los artistas afectados sin
+dilación indebida.
 
 ## Tus derechos
 
-Puedes pedirnos una copia de cualquier dato que tengamos sobre ti, o que lo corrijamos o lo
-borremos, y puedes reclamar ante tu autoridad nacional de protección de datos. Escribe a
-**[contact@live.tips](mailto:contact@live.tips)**.
+Puedes pedirnos que:
+
+- te demos **una copia** de lo que tenemos sobre ti, o que lo **corrijamos**;
+- lo **borremos**;
+- **limitemos** el uso que hacemos de ello mientras se resuelve una cuestión;
+- te entreguemos los datos que nos diste en un formato común, para que puedas **llevártelos a otro
+  sitio**;
+- dejemos de tratarlos, cuando nos basamos en el interés legítimo: tienes **derecho de oposición**.
+
+Escribe a **[contact@live.tips](mailto:contact@live.tips)**. Es gratis, y respondemos **en el plazo
+de un mes**. Podemos pedirte algo que demuestre que los datos son tuyos.
+
+También puedes reclamar ante la autoridad de protección de datos del lugar donde vives. En Finlandia
+es la **Oficina del Defensor de la Protección de Datos**,
+[tietosuoja.fi](https://tietosuoja.fi/en/), P.O. Box 800, 00531 Helsinki, tietosuoja@om.fi.
 
 En la práctica, casi todo está ya en tus manos: un artista puede borrar una página de propinas
-o una banda desde la app al instante, las propinas de los fans no entregadas en una página sin
-cuenta se evaporan en una hora y, si nunca inicias sesión, nada de ello estuvo jamás en otro
-sitio que tu propio dispositivo.
+o una banda desde la app en cualquier momento, las propinas de los fans no entregadas en una página
+sin cuenta se eliminan en alrededor de una hora y, si solo usas Stripe y nunca inicias sesión, nunca
+llegamos a tener tus propinas.
 
 ## Menores
 
-live.tips no está dirigido a menores y no tratamos sus datos a sabiendas.
+live.tips no está dirigido a menores. Una página de propinas está abierta a cualquiera, así que si un
+menor ha dejado un nombre o un mensaje, escríbenos y ayudaremos a eliminarlo.
 
 ## Cambios
 
@@ -429,4 +520,5 @@ git** — puedes ver exactamente qué cambió y cuándo.
 ## Idioma
 
 Esta política se publica en todos los idiomas que admite el sitio, por comodidad. Si una
-traducción y la versión en inglés no coinciden, **la versión en inglés es la que cuenta**.
+traducción y la versión en inglés no coinciden, **la versión en inglés es la original**, pero la
+diferencia nunca se usa para reducir tus derechos.

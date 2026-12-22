@@ -98,12 +98,15 @@ appen med navnet ditt utfylt. **Vipps** går på nummeret ditt. **Revolut** har 
 lenken din. **MobilePay** har Box-en din. **Swish** har nummeret ditt, og for privatpersoner er det **helt
 gratis**.
 
-Dette er den billigste måten å få betalt på, og det er ikke i nærheten. I en privat overføring mellom to mennesker
-finnes **ingen kortinnløser i det hele tatt** — ingen prosentsats, ingen fast avgift. Et tips på 5 euro kommer fram
-som 5 euro. (Se opp i kantene: å ta imot på en *bedriftsprofil* i stedet for en privat — hos PayPal, Vipps, Swish
-eller MobilePay — utløser bedriftssatser, og de er ikke null.)
+På pris ser det uslåelig ut. I en privat overføring mellom to mennesker finnes **ingen kortinnløser i det hele tatt**, så
+en overføring på 5 euro kommer fram som 5 euro.
 
-Det har to reelle problemer, og det er derfor folk fortsetter å lete.
+Det har tre reelle problemer, og det er derfor folk fortsetter å lete.
+
+**Personlige kontoer er til privat bruk.** MobilePay sier at Box-en deres bare er til privat bruk, og personlige Revolut- og
+Monzo-kontoer er ikke til næringsvirksomhet. Hvis du opptrer for å tjene penger, bruk leverandørens bedriftsprodukt, der
+bedriftssatsene gjelder og ikke er null, eller ta imot betalingen gjennom Stripe, som også kan ta imot MobilePay. Sjekk
+vilkårene for enhver annen app før du skriver ut koden dens. En leverandør kan begrense en konto som bryter dem.
 
 **Én kode per app.** Vipps eier Norge, Revolut reiser godt gjennom Europa, MobilePay er hvordan dansker og finner
 betaler hverandre, Swish eier Sverige. Et turisttorg trenger tre. Tape tre koder på gitarkassa, og fanen må finne
@@ -116,14 +119,14 @@ vite det ved å åpne din egen bankapp senere. I praksis, på en travel plass, f
 
 ## 4. Tips-plattformer
 
-Ko-fi, Buy Me a Coffee, TipTopJar og Tiplor gir deg alle en side og en QR-kode på ti minutter. Forskjellene ligger
-utelukkende i hva de tar.
+Ko-fi, Buy Me a Coffee, TipTopJar og Tiplor gir deg alle en side og en QR-kode på ti minutter. Den store forskjellen ligger
+i hva de tar. Dette er hva de offentlige sidene deres sa i juli 2026.
 
 - **Ko-fi**: **0 prosent av tips**, utbetalt til din egen Stripe eller PayPal. På tips er det virkelig gratis; de 5
   prosentene gjelder butikk og medlemskap, og Ko-fi Gold til 12 dollar i måneden fjerner dem.
 - **Buy Me a Coffee**: **5 prosent av alt**, oppå Stripes 2,9 prosent + 0,30 dollar og ytterligere 0,5 prosent i
   utbetalingsgebyr. Pengene ligger på en saldo til den når 10 dollar.
-- **TipTopJar**: et gebyr per tips som Product Hunt-oppføringen deres setter til ~5 prosent, pluss et
+- **TipTopJar**: et gebyr per tips som legges til fanens tips — vi fant ikke prosentsatsen på nettstedet deres — pluss et
   **engangsgebyr på 9,99 dollar** i gratisplanen.
 - **Tiplor**: bygget spesielt for gatemusikere og liveartister, én QR-kode, ingen app for fanen — og det tar **15
   prosent av hvert gjennomførte tips**. Stripes gebyrer er inkludert, så det er ikke like brutalt som det først
@@ -134,8 +137,7 @@ Vi sammenlignet de fire ordentlig, med utbetalingskøer og id-sjekker, i
 [Ko-fi, Buy Me a Coffee, TipTopJar — og de åtte sekundene du faktisk har](post:tip-jars-compared-for-live-performers).
 
 Det man må forstå med dem alle, er strukturelt: en plattform må sitte *inne i* betalingen for å vite at den har skjedd.
-Det er dét som lar den vise deg et dashbord — og også derfor den aldri kan sende deg via de gratis sporene: to mennesker
-som betaler hverandre direkte er en transaksjon den ikke ser.
+Det er dét som lar den vise deg et dashbord. To mennesker som betaler hverandre direkte er en transaksjon den ikke ser.
 
 ## 5. Din egen QR-kode, rettet mot din egen konto
 
@@ -143,7 +145,7 @@ Dette er vår kategori, så les de neste fire avsnittene med passende mistenksom
 
 **live.tips** setter én QR-kode på kassa di. Den åpner en side med betalingsmåtene *du* har slått på. Korttips går rett
 inn på **din egen Stripe-konto** — ikke til en live.tips-saldo, for noen live.tips-saldo finnes ikke. Vi tar **0 prosent**,
-en konto hos oss er valgfri — appen kjører utlogget, på enheten din alene — og alt ligger MIT-lisensiert på GitHub.
+en konto hos oss er valgfri — utlogget og med bare Stripe ser ingen live.tips-server nøkkelen din eller tipsene dine — og alt ligger MIT-lisensiert på GitHub.
 Nettbrettet ved siden av deg viser hvert tips live, med navnet og meldingen til giveren og en målstolpe — og det er den
 delen rommet ser. En krukke rommet ser
 fylles er hele grunnen til at myntkrukka virket i fire hundre år. Pengenes vei beskrev vi i
@@ -152,10 +154,10 @@ fylles er hele grunnen til at myntkrukka virket i fire hundre år. Pengenes vei 
 Nå grensene, i samme skriftstørrelse.
 
 **Du trenger en Stripe-konto.** Stripe gjør sin egen identitetssjekk, slik enhver regulert innløser må. Vil du ikke gjennom
-det, er ikke dette noe for deg — skriv ut en Vipps-kode, den krever ingenting.
+det, er ikke korttips gjennom oss noe for deg.
 
-**Korttips betaler fortsatt Stripes gebyr.** Våre 0 prosent er 0 prosent av det Stripe lar bli igjen. Enhver i denne
-kategorien som antyder noe annet, villeder deg.
+**Korttips betaler fortsatt Stripes gebyr.** Våre 0 prosent er 0 prosent av det Stripe lar bli igjen. Alle verktøy som
+tar kort, betaler en innløser et eller annet sted.
 
 **Tips via Revolut og MobilePay vises som *ubekreftet*.** De dukker opp i det øyeblikket fanen sender skjemaet, enten
 betalingen fullføres eller ikke — for, som over, ingen kan bekrefte det. Du avstemmer mot din egen bankapp. Det er prisen
@@ -191,8 +193,8 @@ Tre ting følger, og de er verdt mer enn resten av artikkelen:
 - **Klarer du å dytte tipset opp, endres alt.** Ved 5 euro er gapet 24 cent; ved 20 euro er det 21 cent, og ingen bryr seg.
   Det er det sterkeste argumentet for foreslåtte beløp på en tipsside: en krukke som tilbyr 5 euro på midtknappen, løfter
   deg stille ut av spennet der faste beløp gjør vondt.
-- **De gratis sporene har verken fast beløp eller prosentsats.** Derfor er gatemusikeren med en Vipps-kode tapet på kassa,
-  med alle sine ulemper, ikke dum.
+- **Private overføringer har verken fast beløp eller prosentsats, men de er til privat bruk.** Den siste kolonnen gjelder ikke
+  for en bedriftskonto, som har sine egne satser.
 
 ## Så hvilken
 
@@ -217,16 +219,17 @@ Gatemusikere søker på dette like ofte som på kortlesere, så kort. Noen nasjo
 **politiet og kommunen** som bestemmer — politivedtektene i hver kommune regulerer gateopptreden, og forsterket lyd krever som
 regel tillatelse. Oslo, Bergen og Trondheim har egne ordninger, tider og soner. I England og Wales finnes det heller **ingen
 nasjonal lisens** — utgangspunktet er regjeringens side
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — men Camden og Westminster krever betalt
-tillatelse med booket plass, og i **City of London** har gateartister ikke lov til å samle inn penger i det hele tatt, etter en
-lov fra 1916. Nettopp den typen ting man helst vil vite før man rigger, ikke etterpå.
+([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)). Den sender deg
+videre til din lokale myndighet. Noen bydeler krever betalt tillatelse og booket plass, og noen steder begrenser innsamling av
+penger i det hele tatt. Planlegger du å spille i **City of London**, sjekk med City selv først. Nettopp den typen ting man helst
+vil vite før man rigger, ikke etterpå.
 
 Tommelfingerregelen er den samme overalt: staten lisensierer ikke gatemusikk, byen gjør det. Slå opp byen, ikke landet.
 
 ## Hva du gjør denne uka
 
-1. Åpne din egen bankapp og finn betalings-QR-koden din. Vipps, Revolut, PayPal — det du allerede har. Skriv den ut. Det koster
-   ingenting og er strengt bedre enn tilstanden du er i nå.
+1. Skaff deg én QR-kode du har lov til å bruke for betalte opptredener: din egen Stripe-lenke, eller en bedriftskode fra Vipps,
+   Revolut, MobilePay eller Swish. Les leverandørens vilkår først, og skriv den så ut.
 2. Spill ett sett med den og se hva som skjer. Du lærer mer om publikummet ditt på førti minutter enn av noen artikkel, denne
    inkludert.
 3. Er det som kommer inn tips på to euro: kjøp den billigste leseren leverandøren din selger — eller sjekk om mobilen din klarer

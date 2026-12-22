@@ -513,6 +513,7 @@ def build(out_dir, base, ctx):
             # builder has to fill its slots — a missing one is a hard KeyError.
             "privacy_href": legal_path("privacy", lang, default),
             "terms_href": legal_path("terms", lang, default),
+            "dpa_href": legal_path("dpa", lang, default),
             "gh_stars_badge": ctx["gh_stars_badge"],
             "html_lang": lang,
             "lang_switcher_options": "".join(

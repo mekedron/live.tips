@@ -11,8 +11,16 @@ og valfrjálsa milliliðinn að baki þjórfjársíðunum á `tip.live.tips`. li
 frjáls hugbúnaður með opnum kóða undir
 [MIT-leyfinu](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Með því að nota live.tips samþykkir þú það sem hér fer á eftir. Það er stutt, því
-live.tips gerir mjög lítið fyrir þína hönd — og það er einmitt tilgangurinn.
+Þú samþykkir þessa skilmála þegar þú stofnar aðgang eða býrð til þjórfjársíðu. Ef þú samþykkir þá ekki
+skaltu hvorki stofna aðgang né búa til síðu. Reglurnar fyrir aðdáendur, takmarkanir á bótaábyrgð okkar og
+reglurnar um efni gilda um alla sem nota hýstu þjónustuna.
+
+Ef þú kemur fram með live.tips verður þú að vera **að minnsta kosti 18 ára**, eða hafa samþykki foreldris
+eða forráðamanns.
+
+live.tips er **sjálfstætt verkefni**. Það tengist ekki Stripe, Revolut, Vipps MobilePay, Monzo, Apple,
+Google eða Cloudflare og er hvorki samþykkt né styrkt af þeim. Heiti þeirra og vörumerki tilheyra eigendum sínum og eru
+aðeins notuð hér til að auðkenna þjónustu þeirra.
 
 ## Hvað live.tips er
 
@@ -32,7 +40,8 @@ live.tips-innstæða á milli, því það er engin live.tips-innstæða yfirhö
 - Við tökum **enga þóknun** og innheimtum **ekkert gjald**. Það er ekkert að greiða okkur.
 - Við **getum ekki endurgreitt þjórfé**, því við höfðum það aldrei. Endurgreiðslur eru á
   könnu listamannsins og greiðsluþjónustu hans.
-- Við **getum ekki séð, fryst, snúið við eða endurheimt** neina greiðslu.
+- Við **getum ekki fryst, snúið við eða endurheimt** neina greiðslu. Ef listamaður er innskráður getur
+  þjónninn okkar lesið og geymt **skráningar** um þjórfé hans, en aldrei peningana sjálfa.
 - Samband þitt um peningana sjálfa er við **Stripe, Revolut, MobilePay eða Monzo**,
   samkvæmt þeirra skilmálum — ekki við okkur.
 
@@ -48,13 +57,14 @@ hluti, og aðeins annað þeirra á við um þig.
 
 Aðgangur er **valfrjáls**, og það er enn ekkert sem þú þarft að skrá þig fyrir. Appið
 virkar alveg án aðgangs — það er sjálfgefið, allt situr eftir í tækinu þínu, og enginn
-live.tips-þjónn kemur nálægt því.
+live.tips-þjónn kemur nálægt því svo lengi sem þú notar eingöngu Stripe.
 
 Ef þú vilt hafa hljómsveitirnar þínar, stillingarnar og söguna í fleiri en einu tæki
 geturðu skráð þig inn með **Apple**, með **Google**, eða sem nafnlaus **gestur**. Aðgangur
-er staður til að geyma *þín eigin* gögn, á **Firebase** (Google), læsileg þínum aðgangi og
-engum öðrum. Hvað hann geymir — og hvað innskráning breytir um persónuvernd þína — er
-útlistað í persónuverndarstefnunni, sem er þess virði að lesa áður en þú skráir þig inn.
+er staður til að geyma *þín eigin* gögn, á **Firebase** (Google). Enginn annar notandi getur lesið þau.
+Sem rekstraraðili höfum við tæknilegan aðgang að kerfunum sem geyma þau, og notum hann aðeins til að reka
+þjónustuna. Hvað hann geymir — og hvað innskráning breytir um persónuvernd þína — er útlistað í
+persónuverndarstefnunni, sem er þess virði að lesa áður en þú skráir þig inn.
 
 Ef þú átt aðgang:
 
@@ -80,34 +90,49 @@ Ef þú átt aðgang:
 
 Þú berð ábyrgð á:
 
-- **Þínum eigin greiðslureikningi** — að halda honum í góðu standi og fara eftir reglum
-  Stripe, Revolut, MobilePay eða Monzo.
-- **Sköttunum þínum.** Þjórfé eru tekjur. Við tilkynnum ekkert til neins, gefum út engin
-  skattskjöl og vitum ekki hvað þú þénaðir.
+- **Þínum eigin greiðslureikningi** — að halda honum í góðu standi, fara eftir reglum
+  greiðsluþjónustunnar þinnar og nota tegund reiknings sem þær reglur heimila fyrir flutning.
+  **Persónulegir Revolut- og Monzo-reikningar og MobilePay Box eru til einkanota, ekki fyrir
+  atvinnurekstur.** Ef þú kemur fram í tekjuskyni skaltu nota fyrirtækjaþjónustu eða taka við greiðslunni
+  í gegnum Stripe. Greiðsluþjónustan þín kann að takmarka reikning sem brýtur gegn skilmálum hennar.
+- **Sköttunum þínum.** Þjórfé kann að vera skattskyldar tekjur, og það er á þína ábyrgð að komast að því
+  hvað þér ber að greiða og telja það fram. Við gefum ekki út skattskjöl og tilkynnum skattyfirvöldum ekki
+  um þjórfé eins og er. Ef þú notar live.tips án aðgangs og eingöngu með Stripe fáum við aldrei
+  þjórféupphæðirnar þínar. Ef þú skráir þig inn geymir þjónninn okkar þjórfésöguna þína, þar með taldar
+  upphæðirnar. Við afhendum yfirvaldi gögn aðeins þar sem lög krefjast þess.
+- **Þínum eigin gögnum.** live.tips er ekki bókhaldskerfi. Það eru gögn greiðsluþjónustunnar þinnar sem
+  gilda; geymdu þitt eigið afrit af öllu sem þú þarft.
 - **Endurgreiðslum, ágreiningsmálum og bakfærslum**, sem þú afgreiðir í þínu eigin
   greiðslustjórnborði.
 - **Lögunum þar sem þú kemur fram** — leyfum fyrir götuspil, reglum staðarins og öllu öðru
-  staðbundnu.
+  staðbundnu. Í sumum löndum þarf leyfi til að safna peningum án þess að láta neitt í staðinn.
 - **Því sem þú birtir.** Listamannsnafn þitt og skilaboð birtast á opinberri þjórfjársíðu;
   hafðu þau lögleg og þín eigin.
 - **Stripe-lyklinum þínum.** Hann er takmarkaður lykill sem þú bjóst til sjálf(ur). **Án
   aðgangs býr hann aðeins í tækinu þínu.** Ef þú skráir þig inn færist hann yfir á þjóninn
   okkar, þar sem hann er geymdur dulkóðaður og enginn aðgangur getur lesið hann til baka,
   ekki einu sinni þinn eigin. Þjónninn okkar getur afkóðað hann, og gerir það aðeins til að
-  ná í Stripe-reikninginn þinn fyrir þig; tækin þín nota lykilinn aðeins gegnum okkur.
-  Hvort heldur sem er: hann er þinn. Farðu með tæki sem geymir hann eins og þú færir með
-  reiðufé, og afturkallaðu lykilinn í Stripe-stjórnborðinu þínu ef eitthvert þeirra týnist.
-  Persónuverndarstefnan útlistar þetta áður en þú skráir þig inn.
+  ná í Stripe-reikninginn þinn fyrir þig; tækin þín nota lykilinn aðeins gegnum okkur. Með því að tengja
+  lykil meðan þú ert innskráð(ur) heimilar þú okkur að nota hann til að búa til og stýra þjórféhlekkjunum
+  þínum, til að lesa þjórféfærslurnar þínar og, þar sem lykillinn leyfir það, til að skrá vefkrók
+  (webhook). Veittu aðeins þær heimildir sem við teljum upp. Samkvæmt skilmálum Stripe berð þú áfram
+  ábyrgð á Stripe-reikningnum þínum: farðu með tæki sem geymir lykilinn eins og þú færir með reiðufé, og
+  afturkallaðu lykilinn í Stripe-stjórnborðinu þínu ef slíkt tæki týnist. Ef við komumst að því að lykill
+  sem við geymum kunni að hafa lekið látum við þig vita án ótilhlýðilegrar tafar.
 - **Hljómsveitunum þínum, og skilaboðum aðdáenda sem þú setur á skjáinn.** Nafn og skilaboð
-  eru sýnd fullum sal af fólki. Það sem birtist á þeim skjá er þitt að ritstýra.
+  eru sýnd fullum sal af fólki, og það sem þú sýnir þar er á þína ábyrgð. live.tips skoðar það ekki áður
+  en það birtist.
+- **Persónuupplýsingum aðdáenda þinna.** Þegar aðdáendur skilja eftir nafn eða skilaboð ákveður þú hvers
+  vegna þeim er safnað og þau sýnd, og við meðhöndlum þau fyrir þig. [Vinnslusamningurinn](/is/dpa/) er
+  hluti af þessum skilmálum og gildir hvenær sem gögn aðdáenda þinna fara um þjóninn okkar.
 
 ## Ef þú ert aðdáandi
 
 - Þjórfé er **valfrjálst** og, þegar það hefur verið sent, er það almennt **endanlegt** —
   þjórfé á tónleikum er ekki kaup með skilarétti.
 - Ef eitthvað fór úrskeiðis með greiðslu skaltu taka það upp við **listamanninn** eða við
-  greiðsluþjónustuna sem afgreiddi hana. Við höfum enga skráningu um hana og ekkert vald
-  yfir henni.
+  greiðsluþjónustuna sem afgreiddi hana. Við kunnum að geyma skráningu um þjórféð fyrir listamanninn,
+  en við höfum aldrei peningana undir höndum og höfum ekkert vald yfir greiðslunni.
 - Hafðu nafnið og skilaboðin sem þú lætur fylgja lögleg og kurteisleg. Þau birtast á skjá,
   á sviði, frammi fyrir fullum sal af fólki.
 - **Lagabeiðni er þjórfé, ekki pöntun.** Ef listamaðurinn hefur kveikt á lagabeiðnum
@@ -136,23 +161,43 @@ og ekki meira: hann kann að vera tíðnitakmarkaður, hann kann að vera óaðg
 þjórfé kann að seinka eða glatast. Hversu lengi þjórfé er geymt fer eftir því hvort
 listamaðurinn er innskráður: fyrir **þjórfjársíðu sem enginn aðgangur stendur að baki**
 geymir milliliðurinn vísvitandi ekkert sem gerði nokkrum kleift að endurheimta þjórfé eftir
-á — afhentu þjórfé er eytt um leið og skjár listamannsins sýnir það, og óafhentu er sópað
-burt innan klukkustundar. Fyrir **innskráðan aðgang** er þjórféð skrifað inn í hans eigin
-sögu listamannsins og geymt svo lengi sem hljómsveitin er til. Persónuverndarstefnan
-útlistar bæði tilvikin að fullu.
+á — afhentu þjórfé er eytt um leið og skjár listamannsins sýnir það, og óafhentu er eytt
+innan um 70 mínútna. Fyrir **innskráðan aðgang** er þjórféð skrifað inn í hans eigin sögu
+listamannsins og geymt svo lengi sem hljómsveitin er til, nema hvað nöfn og skilaboð eru
+fjarlægð eftir 24 mánuði. Persónuverndarstefnan útlistar bæði tilvikin að fullu.
 
 - Þjórfjársíðu sem **enginn aðgangur stendur að baki er eytt eftir 90 daga án virkni**.
-- Við getum **takmarkað tíðni, lokað á eða eytt hvaða þjórfjársíðu sem er**, hvenær sem er,
-  án fyrirvara — einkum þar sem við sjáum svik, persónufölsun, misnotkun, ólöglegt efni eða
-  tilraun til að yfirkeyra þjónustuna.
+- Við getum **takmarkað tíðni, lokað á eða eytt þjórfjársíðu** af þeim ástæðum og á þann hátt sem lýst er
+  í *Efni, tilkynningar og takmarkanir* hér að neðan.
 - Við getum **breytt milliliðnum eða lokað honum alveg**. Ef við gerum það einhvern tímann
-  munu uppsetningar sem nota eingöngu Stripe halda áfram að virka, því þær reiddu sig
+  munu uppsetningar sem nota eingöngu Stripe og eru án aðgangs halda áfram að virka, því þær reiddu sig
   aldrei á okkur.
 
 Þú mátt ekki nota milliliðinn, þjórfjársíðu eða aðgang til að þykjast vera einhver annar,
-til að fremja svik, til að birta ólöglegt eða móðgandi efni, til að safna
-góðgerðarframlögum undir fölsku yfirskini, til að komast fram hjá tíðnitakmörkunum eða
-vélmennavörninni, eða til að ráðast á þjónustuna.
+til að fremja svik, til að birta ólöglegt eða móðgandi efni, til að safna peningum fyrir góðgerðarstarf,
+málstað eða herferð, til að komast fram hjá tíðnitakmörkunum eða vélmennavörninni, eða til að ráðast á
+þjónustuna.
+
+## Efni, tilkynningar og takmarkanir
+
+**Að tilkynna eitthvað.** Ef þjórfjársíða eða eitthvað annað sem við hýsum virðist ólöglegt eða brjóta gegn
+þessum skilmálum skaltu nota **Report this page** á síðunni sjálfri eða skrifa á
+**[contact@live.tips](mailto:contact@live.tips)**. Gefðu upp veffang síðunnar, hvað er að og hvers vegna,
+nafn þitt og netfang, og staðfestu að tilkynningin sé rétt eftir því sem þú best veist. Við staðfestum að
+við höfum móttekið hana og segjum þér hvað við ákváðum.
+
+**Hvað við megum gera.** Við megum takmarka eða fjarlægja síðu, efni eða aðgang sem er ólöglegur, brýtur
+gegn þessum skilmálum eða stofnar þjónustunni eða öðru fólki í hættu. Manneskja tekur ákvörðun í hverju
+tilviki fyrir sig. Einu sjálfvirku verkfærin eru tæknileg: tíðnitakmarkanir og vélmennavörnin.
+
+**Hvað þú færð frá okkur.** Þar sem við höfum samskiptaupplýsingar þínar segjum við þér hvað við gerðum,
+hvers vegna og hvernig þú getur mótmælt því, eigi síðar en þegar takmörkunin tekur gildi. Svaraðu þeim
+skilaboðum, eða skrifaðu á sama netfang, og við skoðum ákvörðunina aftur. Þú getur alltaf leitað til
+dómstóla.
+
+**Tengiliður.** [contact@live.tips](mailto:contact@live.tips) er einnig tengiliður fyrir notendur og fyrir
+yfirvöld samkvæmt reglugerð ESB um stafræna þjónustu (Digital Services Act). Þú getur skrifað á ensku eða
+finnsku. Rekstraraðilinn er Nikita Rabykin, Finnlandi.
 
 ## Að hætta
 
@@ -162,12 +207,12 @@ vélmennavörninni, eða til að ráðast á þjónustuna.
   **[contact@live.tips](mailto:contact@live.tips)** og við gerum það.
 - **Við** getum lokað fyrir, afturkallað eða eytt aðgangi, þjórfjársíðu eða aðgengi að
   þjónustunni þar sem hún er notuð í eitthvað af því sem talið er upp hér að ofan, eða þar
-  sem það að láta hana ganga áfram myndi stofna þjónustunni eða öðru fólki í hættu. Hér er
-  engin áfrýjunarnefnd. Hér er netfang, og manneskja sem les það.
+  sem það að láta hana ganga áfram myndi stofna þjónustunni eða öðru fólki í hættu. *Efni, tilkynningar og
+  takmarkanir* segir hvernig.
 - Ef hýstu þjónustunni verður einhvern tímann lokað segjum við frá því á þessari vefsíðu.
   Ekkert verðmætt er læst inni í henni: peningarnir eru þegar á þínum eigin
   greiðslureikningi, appið er opinn hugbúnaður, og uppsetning sem notar eingöngu Stripe
-  þurfti aldrei á okkur að halda.
+  og er án aðgangs þurfti aldrei á okkur að halda.
 
 ## Engin ábyrgð
 
@@ -182,24 +227,24 @@ stendur, eða að nokkur þjónusta þriðja aðila hegði sér vel.
 
 ## Bótaábyrgð
 
-**Að því marki sem lög framast leyfa berum við ekki ábyrgð** á neinu tjóni eða skaða sem
-hlýst af notkun þinni á live.tips. Það felur í sér — án takmarkana — þjórfé sem misfórst,
-seinkaði, tvöfaldaðist eða skilaði sér ekki; þjórfé sem birtist sem óstaðfest en var aldrei
-greitt; gögn sem tókst ekki að samstilla, eða sem fóru með aðgangi sem þú gast ekki
-endurheimt; tapaðar tekjur; tæki sem bilaði á sviði; athafnir, bilanir eða ákvarðanir
-Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare eða GitHub; og allt sem þú
-tapaðir vegna þess að þú treystir tölu á skjá.
+live.tips er ókeypis. **Að því marki sem lög leyfa berum við ekki ábyrgð** á tjóni eða skaða sem hlýst af
+notkun þinni á því. Það felur í sér þjórfé sem misfórst, seinkaði, tvöfaldaðist eða skilaði sér ekki;
+þjórfé sem birtist sem óstaðfest en var aldrei greitt; gögn sem tókst ekki að samstilla, eða sem fóru með
+aðgangi sem þú gast ekki endurheimt; tapaðar tekjur; tæki sem bilaði á sviði; athafnir, bilanir eða
+ákvarðanir Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare eða GitHub; og allt sem þú tapaðir
+vegna þess að þú reiddir þig á tölu á skjá.
 
-live.tips er frjáls hugbúnaður sem einn einstaklingur gefur frá sér. Hér eru engar tekjur
-til að fjármagna bótaábyrgð, og engin slík ábyrgð er tekin á sig.
+Ef við berum ábyrgð engu að síður takmarkast heildarábyrgð okkar gagnvart þér við **100 evrur**.
 
-Tvær heiðarlegar takmarkanir á þeirri málsgrein, því skilmáli sem seilist of langt er
-einskis virði:
+Hvorug þessara takmarkana á við um:
 
-- Við undanskiljum **ekki** ábyrgð á **dauða eða líkamstjóni af völdum vanrækslu, á svikum,
-  né á neinu öðru sem ekki er löglegt að undanskilja**.
-- Ef þú ert **neytandi** heldur þú **öllum ófrávíkjanlegum réttindum sem lög í þínu landi
-  veita þér**. Ekkert hér tekur þau af þér.
+- **ásetning eða stórfellt gáleysi**, eða svik;
+- **dauða eða líkamstjón**;
+- réttindi þín samkvæmt **persónuverndarlögum**;
+- **ófrávíkjanlega skaðsemisábyrgð**, eða nokkuð annað sem ekki er löglegt að takmarka.
+
+Ef þú ert **neytandi** heldur þú **öllum ófrávíkjanlegum réttindum sem lög í þínu landi veita þér**. Ekkert
+hér tekur þau af þér.
 
 ## Hugbúnaðurinn er þinn
 
@@ -215,9 +260,23 @@ milliliðinn sem við rekum.
 
 ## Breytingar
 
-Við getum uppfært þessa skilmála eftir því sem hugbúnaðurinn breytist. Hver einasta fyrri
-útgáfa er í opinberri git-sögu, svo þú getur séð nákvæmlega hvað breyttist og hvenær. Ef
-þú heldur áfram að nota þjónustuna eftir breytingu felst í því samþykki þitt.
+Við getum breytt þessum skilmálum þegar þjónustan, lögin eða öryggi krefst þess. Ef þú átt aðgang látum við
+þig vita **að minnsta kosti 30 dögum áður** en breyting sem skiptir máli tekur gildi, í appinu, á þessari
+vefsíðu eða með tölvupósti. Breyting getur aðeins tekið gildi fyrr ef lög eða brýn öryggisáhætta krefst
+þess. Ef þú samþykkir hana ekki geturðu eytt aðgangnum þínum fyrir þann tíma. Við biðjum um samþykki þitt
+fyrir breytingu sem skerðir réttindi þín verulega. Hver einasta fyrri útgáfa er í opinberri git-sögu, svo
+þú getur séð nákvæmlega hvað breyttist og hvenær.
+
+Þessi útgáfa gildir strax um alla sem byrja að nota þjónustuna eða samþykkja hana. Um aðganga sem voru
+stofnaðir fyrir 22. desember 2026 gildir hún frá **22. janúar 2027**.
+
+## Lög og ágreiningur
+
+Finnsk lög gilda um þessa skilmála, og ágreiningsmál fara fyrir finnska dómstóla. Ef þú ert **neytandi**
+heldur þú ófrávíkjanlegri vernd landsins þar sem þú býrð, og öllum rétti sem þú hefur til að höfða mál eða
+taka til varna fyrir dómstólum þess.
+
+Ef einhver þessara skilmála reynist ógildur halda hinir gildi sínu.
 
 ## Samband
 
@@ -226,4 +285,5 @@ Við getum uppfært þessa skilmála eftir því sem hugbúnaðurinn breytist. H
 ## Tungumál
 
 Þessir skilmálar eru birtir á öllum tungumálum sem vefsíðan styður, til hægðarauka. Ef
-þýðing og enska útgáfan stangast á, **er enska útgáfan sú sem gildir**.
+þýðing og enska útgáfan stangast á, **er enska útgáfan frumtextinn**. Ef þú ert neytandi og
+reiddir þig á þýðingu er munurinn ekki notaður gegn þér.

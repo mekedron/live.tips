@@ -1,10 +1,14 @@
 ---
 title: A borravaló nem adomány — és a Stripe kétféle üzletként kezeli őket
-description: Az utcazenész, aki „adománygombot" keres, egy olyan üzletet ír le, amelyet a Stripe Európa nagy részén tilt. A borravaló egy már elvégzett szolgáltatásért jár; az adomány jótékonysági célú adománygyűjtés. A különbség dönti el, melyik kategóriába kerül a fiókod — és egyetlen API-paraméter rosszul is választhat helyetted.
+description: Az utcazenész, aki „adománygombot" keres, talán egy olyan üzletet ír le, amelyet a Stripe Európa nagy részén tilt. A borravaló egy már elvégzett szolgáltatásért jár; az adomány jótékonysági célú adománygyűjtés. A különbség dönti el, melyik kategóriába kerül a fiókod — és egyetlen API-paraméter rosszul is választhat helyetted.
 slug: a-borravalo-nem-adomany
 ---
 
-Az interneten minden eszköz azt akarja, hogy adománynak nevezd. A gombokon az áll:
+*Ez nem jogi vagy adótanács. Így olvassuk a Stripe nyilvános oldalait 2026 júliusában. A
+szabályok országonként eltérnek és változnak, és a fiókodról egyedül a Stripe dönt. Ha
+bizonytalan vagy, kérdezd meg a Stripe-ot vagy egy szakembert ott, ahol élsz.*
+
+Az interneten sok eszköz azt akarja, hogy adománynak nevezd. A gombokon az áll:
 *Donate*. A blogbejegyzések *adománygombról zenészeknek* írnak. A bővítménytárak
 *adományok fogadását* ígérik. Ha zenész vagy, és keresel egy módot arra, hogy
 fizessenek neked azok, akiknél nincs készpénz, ez a szó mindenhová követ.
@@ -46,7 +50,7 @@ dologért, amelynek teljesítését megígérted.
 Ez nem ugyanannak a tettnek két árnyalata. Ez két különböző viszony, két különböző
 kötelezettségcsomaggal, és a Stripe két különböző üzletként jegyzi őket.
 
-## Egy utcazenész egyértelműen, kétség nélkül a borravaló oldalán áll
+## Egy utcazenész a borravaló oldalán áll
 
 Kiálltál két órára egy térre és játszottál. Negyven ember megállt. Egyikük
 beszkenneli a kódodat, és küld neked öt eurót.
@@ -96,7 +100,7 @@ Japánban magánszemélyek egyáltalán nem fogadhatnak adományt; Szingapúrban
 és Thaiföldön az adományok nem támogatottak.
 
 Vagyis az a berlini zenész, aki a Stripe regisztrációs űrlapjába beírja, hogy
-„adományok a zenémre", épp most írt le egy olyan üzletet, amelyet a Stripe
+„adományok a zenémre", olyan üzletnek tűnhet, amelyet a Stripe
 Németországban tilt. Nem azért, mert az utcazenélés tiltott — az utcazenélés
 teljesen rendben van —, hanem mert az általa választott szavak egy olyan
 kategóriához tartoznak, amely az.
@@ -104,10 +108,9 @@ kategóriához tartoznak, amely az.
 ## És most a kalibrálás, mert ez nem rémtörténet
 
 **Az utcazenészek nem korlátozott üzlet.** A borravaló nem korlátozott üzlet. Az élő
-előadás nincs a listán, nem is fog rákerülni miatta a neved, és nagyjából a
+előadás nincs a listán, és nagyjából a
 leghétköznapibb dolog, amit egy fizetési fiókkal csinálhatsz. Ha pontosan írod le
-magad, mindebből semmi nem érint téged, a beállítás pedig unalmas lesz — pontosan
-úgy, ahogy lennie kell.
+magad, mindebből semminek nem szabadna érintenie téged, bár a döntés a Stripe-é.
 
 A kockázat itt nem a Stripe. A kockázat az **önmagad rossz besorolása** — belépni a
 szobába, és jótékonysági adománygyűjtőként bemutatkozni, miközben gitáros vagy. A
@@ -163,7 +166,8 @@ amit egy jövőbeli közreműködő különben „megjavítana".
 
 ## Mit tegyen valójában egy zenész
 
-Ehhez nem kell ügyvéd. Öt perc kell hozzá, meg néhány egyszerű szó.
+Ennek a nagy része öt perc, meg néhány egyszerű szó. Ha a helyzeted kevésbé szokványos,
+kérdezd meg a Stripe-ot vagy egy szakembert.
 
 - **Írd le a valódi üzletet** a Stripe regisztrációjában. „Élőzenei előadás."
   „Utcazenész." „Zenész — borravaló a közönségtől élő fellépéseken." Mondd ki, hogy
@@ -175,8 +179,9 @@ Ehhez nem kell ügyvéd. Öt perc kell hozzá, meg néhány egyszerű szó.
   `buy.stripe.com` egy borravalós persely, a `donate.stripe.com` egy adományoldal.
   Ez kétmásodperces ellenőrzés, és megmondja, minek gondol téged az eszközöd.
 - **Ne nevezd adománynak** — se a táblán, se a weboldaladon, se a Stripe
-  üzletleírásában. „Borravaló", „persely", „támogasd a zenekart", „fizess nekünk egy
-  sört" — mind azt írják le, ami történik. Az „adományozz" valami mást ír le.
+  üzletleírásában. „Borravaló", „persely", „adj borravalót a zenekarnak", „fizess
+  nekünk egy sört" — mind azt írják le, ami történik. Az „adományozz" valami mást ír
+  le.
 - **Az igazi adománygyűjtést tartsd külön.** Ha jótékonysági koncertet játszol, és a
   pénz egy ügyre megy, az valóban *jótékonysági célú adománygyűjtés*, és a fenti
   szabályok most rólad szólnak — az országlistával együtt. Csináld a megfelelő
@@ -192,18 +197,18 @@ A Stripe borravalóról és adományokról szóló oldalának még egy sorát é
 mert kizár egy harmadik dolgot, amit sokan összekevernek a másik kettővel: a Stripe
 nem végez *„fizetésfeldolgozást személyes vagy személyek közti pénzküldéshez (pl.
 pénz küldése barátok között)"*. A borravaló ajándék sem barátok között. Ha ezt a sínt
-akarod — egy rajongó egyszerűen pénzt küld neked, emberről emberre —, arra való a
-Revolut vagy a MobilePay, és ezért él ez a kettő az alkalmazásunkban
-[teljesen a Stripe-on kívül](post:one-qr-code-every-payment-method).
+akarod — egy rajongó egyszerűen pénzt küld neked, emberről emberre —, azt a Revolut vagy
+a MobilePay csinálja, bár a személyes termékeik magáncélra valók, nem fizetett
+fellépésekre. Az alkalmazásunkban ezek
+[teljesen a Stripe-on kívül](post:one-qr-code-every-payment-method) élnek.
 
 ## Ami ez a poszt nem
 
-Nem jogi tanács. Nem adótanács — hogy a borravalót hogyan adóztatják, országonként,
-néha városonként is hatalmasan eltér, és teljesen kívül esik ezen a szövegen; kérdezz
-meg egy hozzáértőt ott, ahol élsz.
+Nem foglalkozik az adózással. Hogy a borravalót hogyan adóztatják, országonként, néha
+városonként is hatalmasan eltér; kérdezz meg egy hozzáértőt ott, ahol élsz.
 
 És nem ígéret a fiókodról. **Hogy a Stripe jóváhagy-e, kizárólag a Stripe döntése.**
-A live.tips-nek nincs kapcsolata a Stripe-pal, nincs módja befolyásolni egy
+A live.tips nem áll kapcsolatban a Stripe-pal, nincs módja befolyásolni egy
 felülvizsgálatot, és nincs módja fellebbezni helyetted. Amit a szoftverünk meg tud
 tenni, az az, hogy nem ad szavakat a szádba. Amit az űrlapra írsz, azt továbbra is te
 írod.

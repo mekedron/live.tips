@@ -11,8 +11,18 @@ est géré par **Nikita Rabykin**, un développeur indépendant — pas une soci
 équipe — et est publié comme logiciel libre et open source sous
 [licence MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-En utilisant live.tips, vous acceptez ce qui suit. C’est court, parce que live.tips fait
-très peu de choses pour votre compte — et c’est bien là tout l’intérêt.
+Vous acceptez ces conditions lorsque vous créez un compte ou une page de pourboires. Si
+vous ne les acceptez pas, n’en créez pas. Les règles destinées aux fans, les limites de
+notre responsabilité et les règles sur les contenus s’appliquent à toute personne qui
+utilise le service hébergé.
+
+Si vous vous produisez avec live.tips, vous devez avoir **au moins 18 ans**, ou avoir le
+consentement de votre parent ou tuteur.
+
+live.tips est un **projet indépendant**. Il n’est ni affilié à Stripe, Revolut, Vipps
+MobilePay, Monzo, Apple, Google ou Cloudflare, ni approuvé ou parrainé par ces sociétés.
+Leurs noms et leurs marques appartiennent à leurs propriétaires et ne sont utilisés ici
+que pour identifier leurs services.
 
 ## Ce qu’est live.tips
 
@@ -34,7 +44,9 @@ Concrètement, cela signifie :
   nous payer.
 - Nous **ne pouvons pas rembourser un pourboire**, puisque nous ne l’avons jamais eu. Les
   remboursements relèvent de l’artiste et de son prestataire de paiement.
-- Nous **ne pouvons ni voir, ni geler, ni annuler, ni récupérer** un paiement.
+- Nous **ne pouvons ni geler, ni annuler, ni récupérer** un paiement. Si un artiste est
+  connecté, notre serveur peut lire et stocker des **enregistrements** de ses pourboires,
+  mais jamais l’argent lui-même.
 - Pour l’argent lui-même, votre relation est avec **Stripe, Revolut, MobilePay ou
   Monzo**, selon leurs conditions — pas avec nous.
 
@@ -51,14 +63,17 @@ des deux, c’est vous.
 
 Le compte est **facultatif**, et il n’y a toujours rien pour quoi vous seriez obligé de
 vous inscrire. L’app fonctionne sans aucun compte — c’est le comportement par défaut, tout
-reste sur votre appareil, et aucun serveur live.tips n’intervient.
+reste sur votre appareil, et aucun serveur live.tips n’intervient tant que vous n’utilisez
+que Stripe.
 
 Si vous voulez retrouver vos groupes, vos réglages et votre historique sur plus d’un
 appareil, vous pouvez vous connecter avec **Apple**, avec **Google**, ou en tant
 qu’**invité** anonyme. Un compte est un endroit où garder *vos propres* données, sur
-**Firebase** (Google), lisibles par votre compte et par aucun autre. Ce qu’il contient —
-et ce que le fait de vous connecter change pour votre vie privée — est exposé dans la
-politique de confidentialité, qui mérite d’être lue avant que vous ne vous connectiez.
+**Firebase** (Google). Aucun autre utilisateur ne peut les lire. En tant qu’exploitant,
+nous avons un accès technique aux systèmes qui les stockent, et nous ne l’utilisons que
+pour faire fonctionner le service. Ce que le compte contient — et ce que le fait de vous
+connecter change pour votre vie privée — est exposé dans la politique de confidentialité,
+qui mérite d’être lue avant que vous ne vous connectiez.
 
 Si vous avez un compte :
 
@@ -87,28 +102,50 @@ Si vous avez un compte :
 
 Vous êtes responsable de :
 
-- **Votre propre compte de paiement** — le maintenir en règle et respecter les règles de
-  Stripe, de Revolut, de MobilePay ou de Monzo.
-- **Vos impôts.** Les pourboires sont un revenu. Nous ne déclarons rien à personne,
-  n’émettons aucun document fiscal et ne savons pas ce que vous avez gagné.
+- **Votre propre compte de paiement** — le maintenir en règle, respecter les règles de
+  votre prestataire et utiliser un type de compte que ces règles autorisent pour des
+  prestations. **Les comptes personnels Revolut et Monzo ainsi que MobilePay Box sont
+  réservés à un usage privé, et non professionnel.** Si vous vous produisez pour en tirer
+  un revenu, utilisez un produit professionnel ou encaissez le paiement via Stripe. Votre
+  prestataire peut restreindre un compte qui enfreint ses conditions.
+- **Vos impôts.** Les pourboires peuvent être un revenu imposable, et il vous appartient
+  de déterminer et de déclarer ce que vous devez. Nous n’émettons aucun document fiscal et
+  ne déclarons pas actuellement les pourboires aux autorités fiscales. Si vous utilisez
+  live.tips sans compte et uniquement avec Stripe, nous ne recevons jamais les montants de
+  vos pourboires. Si vous vous connectez, notre serveur stocke votre historique de
+  pourboires, montants compris. Nous ne communiquons des données à une autorité que
+  lorsque la loi l’exige.
+- **Vos propres registres.** live.tips n’est pas un système de comptabilité. Ce sont les
+  enregistrements de votre prestataire de paiement qui comptent ; gardez votre propre
+  copie de tout ce dont vous avez besoin.
 - **Les remboursements, litiges et rétrofacturations**, que vous gérez dans votre propre
   tableau de bord de paiement.
 - **La loi du lieu où vous jouez** — autorisations de musique de rue, règlement des
-  salles, et tout ce qui relève du local.
+  salles, et tout ce qui relève du local. Dans certains pays, collecter de l’argent sans
+  rien donner en échange nécessite une autorisation.
 - **Ce que vous publiez.** Votre nom d’artiste et votre message apparaissent sur une page
   de pourboires publique ; qu’ils restent licites et bien les vôtres.
 - **Votre clé Stripe.** C’est une clé restreinte que vous avez créée vous-même. **Sans
   compte, elle ne vit que sur votre appareil.** Si vous vous connectez, elle passe sur
   notre serveur, où elle est stockée chiffrée et où aucun compte ne peut la relire, pas
   même le vôtre. Notre serveur peut la déchiffrer, et ne le fait que pour accéder à votre
-  compte Stripe pour vous ; vos appareils n’utilisent la clé qu’à travers nous. Dans les
-  deux cas, elle est à vous : traitez un appareil qui la détient comme vous traiteriez de
-  l’argent liquide, et révoquez la clé dans votre tableau de bord Stripe si l’un d’eux
-  venait à disparaître. La politique de confidentialité détaille tout cela avant que vous
-  ne vous connectiez.
+  compte Stripe pour vous ; vos appareils n’utilisent la clé qu’à travers nous. En
+  connectant une clé alors que vous êtes connecté à un compte, vous nous autorisez à
+  l’utiliser pour créer et gérer vos liens de pourboire, pour lire les enregistrements de
+  vos pourboires et, lorsque la clé le permet, pour enregistrer un webhook. N’accordez que
+  les autorisations que nous indiquons. Selon les conditions de Stripe, vous restez
+  responsable de votre compte Stripe : traitez un appareil qui détient la clé comme vous
+  traiteriez de l’argent liquide, et révoquez la clé dans votre tableau de bord Stripe si
+  l’un d’eux venait à disparaître. Si nous apprenons qu’une clé que nous détenons a pu
+  être exposée, nous vous en informerons dans les meilleurs délais.
 - **Vos groupes, et les messages de fans que vous affichez à l’écran.** Un nom et un
-  message sont montrés à une salle pleine de monde. Ce qui apparaît sur cet écran, c’est à
-  vous de le modérer.
+  message sont montrés à une salle pleine de monde, et ce que vous y affichez relève de
+  votre responsabilité. live.tips ne le vérifie pas avant l’affichage.
+- **Les données à caractère personnel de vos fans.** Lorsque des fans laissent un nom ou
+  un message, c’est vous qui décidez pourquoi ils sont collectés et affichés, et nous les
+  traitons pour vous. L’[Accord sur le traitement des données](/fr/dpa/) fait partie de
+  ces conditions et s’applique chaque fois que les données de vos fans passent par notre
+  serveur.
 
 ## Si vous êtes un fan
 
@@ -116,8 +153,9 @@ Vous êtes responsable de :
   **définitif** — un pourboire en direct n’est pas un achat assorti d’un droit de
   rétractation.
 - Si quelque chose s’est mal passé avec un paiement, adressez-vous à **l’artiste** ou au
-  prestataire de paiement qui l’a traité. Nous n’en avons aucune trace et aucun pouvoir
-  dessus.
+  prestataire de paiement qui l’a traité. Nous pouvons détenir un enregistrement du
+  pourboire pour l’artiste, mais nous ne détenons jamais l’argent et n’avons aucun pouvoir
+  sur le paiement.
 - Merci de garder le nom et le message que vous joignez licites et corrects. Ils sont
   affichés sur un écran, sur scène, devant une salle pleine de monde.
 - **Une demande de chanson est un pourboire, pas une commande.** Si l’artiste a activé les
@@ -149,25 +187,50 @@ indisponible, et des pourboires peuvent être retardés ou perdus. La durée de 
 d’un pourboire dépend de si l’artiste est connecté : pour une **page de pourboires sans
 compte derrière elle**, le relais ne conserve délibérément rien qui permettrait à
 quiconque de récupérer un pourboire ensuite — un pourboire livré est supprimé à l’instant
-où l’écran de l’artiste l’affiche, et un pourboire non livré est balayé dans l’heure. Pour
-un **compte connecté**, le pourboire est écrit dans l’historique propre à cet artiste et
-conservé aussi longtemps que le groupe. La politique de confidentialité expose les deux
-cas en entier.
+où l’écran de l’artiste l’affiche, et un pourboire non livré est effacé dans un délai
+d’environ 70 minutes. Pour un **compte connecté**, le pourboire est écrit dans
+l’historique propre à cet artiste et conservé aussi longtemps que le groupe, sauf les noms
+et les messages, qui sont supprimés après 24 mois. La politique de confidentialité expose
+les deux cas en entier.
 
 - Une page de pourboires **sans compte derrière elle est supprimée après 90 jours
   d’inactivité**.
-- Nous pouvons **limiter le débit, bloquer ou supprimer n’importe quelle page de
-  pourboires**, à tout moment, sans préavis — en particulier là où nous constatons de la
-  fraude, de l’usurpation d’identité, des abus, des contenus illégaux ou une tentative de
-  surcharger le service.
+- Nous pouvons **limiter le débit d’une page de pourboires, la bloquer ou la supprimer**
+  pour les raisons et selon les modalités exposées dans *Contenus, signalements et
+  restrictions*, ci-dessous.
 - Nous pouvons **modifier le relais ou l’arrêter entièrement**. Si cela devait arriver,
-  les configurations Stripe seules continueraient de fonctionner, parce qu’elles n’ont
-  jamais dépendu de nous.
+  les configurations Stripe seules sans compte continueraient de fonctionner, parce
+  qu’elles n’ont jamais dépendu de nous.
 
 Vous ne devez pas utiliser le relais, une page de pourboires ou un compte pour usurper
 l’identité de quelqu’un, commettre une fraude, publier des contenus illégaux ou abusifs,
-solliciter des dons caritatifs sous de faux prétextes, contourner les limites de débit ou
-la vérification anti-bot, ou attaquer le service.
+collecter de l’argent pour une œuvre caritative, une cause ou une campagne, contourner les
+limites de débit ou la vérification anti-bot, ou attaquer le service.
+
+## Contenus, signalements et restrictions
+
+**Signaler quelque chose.** Si une page de pourboires ou tout autre contenu que nous
+hébergeons vous semble illégal ou contraire à ces conditions, utilisez **Report this
+page** (« Signaler cette page ») sur la page elle-même ou écrivez à
+**[contact@live.tips](mailto:contact@live.tips)**. Indiquez-nous l’adresse de la page, ce
+qui pose problème et pourquoi, votre nom et votre e-mail, et confirmez que votre
+signalement est exact à votre connaissance. Nous confirmons que nous l’avons reçu et vous
+communiquons notre décision.
+
+**Ce que nous pouvons faire.** Nous pouvons restreindre ou retirer une page, un contenu ou
+un compte qui est illégal, enfreint ces conditions ou met en danger le service ou d’autres
+personnes. C’est une personne qui décide, au cas par cas. Les seuls outils automatisés
+sont techniques : les limites de débit et la vérification anti-bot.
+
+**Ce que vous recevez de nous.** Lorsque nous avons vos coordonnées, nous vous indiquons
+ce que nous avons fait, pourquoi, et comment le contester, au plus tard au moment où la
+restriction commence. Répondez à ce message, ou écrivez à la même adresse, et nous
+réexaminerons la décision. Vous pouvez toujours saisir la justice.
+
+**Point de contact.** [contact@live.tips](mailto:contact@live.tips) est aussi le point de
+contact pour les utilisateurs et pour les autorités au titre du règlement européen sur les
+services numériques (DSA). Vous pouvez écrire en anglais ou en finnois. L’exploitant est
+Nikita Rabykin, Finlande.
 
 ## Mettre fin à tout ça
 
@@ -178,12 +241,12 @@ la vérification anti-bot, ou attaquer le service.
   le ferons.
 - **Nous** pouvons suspendre, révoquer ou supprimer un compte, une page de pourboires ou
   l’accès au service lorsqu’il est utilisé pour l’une des choses énumérées ci-dessus, ou
-  lorsque le laisser tourner ferait courir un risque au service ou à d’autres personnes. Il
-  n’y a pas de commission d’appel ici. Il y a une adresse e-mail, et une personne qui la
-  lit.
+  lorsque le laisser tourner ferait courir un risque au service ou à d’autres personnes.
+  *Contenus, signalements et restrictions* explique comment.
 - Si le service hébergé devait un jour être arrêté, nous le dirions sur ce site. Rien de
   précieux n’y est enfermé : l’argent est déjà sur votre propre compte de paiement, l’app
-  est open source, et une configuration Stripe seule n’a jamais eu besoin de nous.
+  est open source, et une configuration Stripe seule sans compte n’a jamais eu besoin de
+  nous.
 
 ## Aucune garantie
 
@@ -198,25 +261,28 @@ set, ou qu’un service tiers se comportera correctement.
 
 ## Responsabilité
 
-**Dans toute la mesure permise par la loi, nous déclinons toute responsabilité** pour
-toute perte ou tout dommage découlant de votre utilisation de live.tips. Cela inclut —
-sans limitation — les pourboires manqués, retardés, dupliqués ou non délivrés ; les
-pourboires affichés comme non vérifiés et jamais payés ; les données qui n’ont pas réussi
-à se synchroniser, ou qui sont parties avec un compte que vous n’avez pas pu récupérer ;
-les pertes de revenus ; un appareil qui lâche sur scène ; les actes, pannes ou décisions
-de Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare ou GitHub ; et tout ce que
-vous avez perdu parce que vous avez fait confiance à un chiffre sur un écran.
+live.tips est gratuit. **Dans la mesure permise par la loi, nous ne sommes pas
+responsables** des pertes ou dommages découlant de votre utilisation de live.tips. Cela
+inclut les pourboires manqués, retardés, dupliqués ou non délivrés ; les pourboires
+affichés comme non vérifiés et jamais payés ; les données qui n’ont pas réussi à se
+synchroniser, ou qui sont parties avec un compte que vous n’avez pas pu récupérer ; les
+pertes de revenus ; un appareil qui lâche sur scène ; les actes, pannes ou décisions de
+Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare ou GitHub ; et tout ce que
+vous avez perdu parce que vous vous êtes fié à un chiffre sur un écran.
 
-live.tips est un logiciel libre donné par une seule personne. Il n’y a ici aucun revenu
-pour financer une responsabilité, et aucune n’est acceptée.
+Si notre responsabilité est malgré tout engagée, notre responsabilité totale envers vous
+est limitée à **100 EUR**.
 
-Deux limites honnêtes à ce paragraphe, parce qu’une clause qui va trop loin ne vaut rien :
+Aucune de ces deux limites ne s’applique :
 
-- Nous **n’excluons pas** la responsabilité en cas de **décès ou de dommage corporel causé
-  par une négligence, en cas de fraude, ni pour tout ce qui ne peut légalement être
-  exclu**.
-- Si vous êtes un **consommateur**, vous conservez tous les **droits impératifs que votre
-  loi locale vous accorde**. Rien ici ne vous les retire.
+- en cas de **faute intentionnelle ou de faute lourde**, ou de fraude ;
+- en cas de **décès ou de dommage corporel** ;
+- à vos droits au titre du **droit de la protection des données** ;
+- à la **responsabilité impérative du fait des produits défectueux**, ni à tout ce qui ne
+  peut légalement être limité.
+
+Si vous êtes un **consommateur**, vous conservez tous les **droits impératifs que votre
+loi locale vous accorde**. Rien ici ne vous les retire.
 
 ## Le logiciel est à vous
 
@@ -232,10 +298,27 @@ le relais que nous exploitons.
 
 ## Modifications
 
-Nous pouvons mettre ces conditions à jour à mesure que le logiciel change. Chaque version
-passée se trouve dans l’historique git public, vous pouvez donc voir précisément ce qui a
-changé et quand. Continuer à utiliser le service après une modification vaut acceptation
-de celle-ci.
+Nous pouvons modifier ces conditions lorsque le service, la loi ou la sécurité l’exige. Si
+vous avez un compte, nous vous informons **au moins 30 jours avant** la prise d’effet
+d’une modification importante, dans l’app, sur ce site ou par e-mail. Une modification ne
+peut prendre effet plus tôt que si la loi ou un risque de sécurité urgent l’exige. Si vous
+n’êtes pas d’accord, vous pouvez supprimer votre compte avant cette date. Nous vous
+demanderons votre consentement pour toute modification qui réduit vos droits de manière
+substantielle. Chaque version passée se trouve dans l’historique git public, vous pouvez
+donc voir précisément ce qui a changé et quand.
+
+Cette version s’applique immédiatement à toute personne qui commence à utiliser le service
+ou qui l’accepte. Pour les comptes créés avant le 22 décembre 2026, elle s’applique à
+partir du **22 janvier 2027**.
+
+## Droit applicable et litiges
+
+Le droit finlandais s’applique à ces conditions, et les litiges relèvent des tribunaux
+finlandais. Si vous êtes un **consommateur**, vous conservez la protection impérative du
+pays où vous vivez, ainsi que tout droit que vous avez d’agir ou de vous défendre devant
+ses tribunaux.
+
+Si l’une de ces conditions se révèle invalide, les autres restent en vigueur.
 
 ## Contact
 
@@ -244,5 +327,6 @@ de celle-ci.
 ## Langue
 
 Ces conditions sont publiées dans toutes les langues prises en charge par le site, par
-commodité. En cas de divergence entre une traduction et la version anglaise, **c’est la
-version anglaise qui fait foi**.
+commodité. En cas de divergence entre une traduction et la version anglaise, **la version
+anglaise est l’original**. Si vous êtes un consommateur et que vous vous êtes fié à une
+traduction, la divergence n’est pas utilisée contre vous.

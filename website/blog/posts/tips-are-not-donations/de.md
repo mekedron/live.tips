@@ -1,10 +1,14 @@
 ---
 title: Trinkgeld ist keine Spende — und Stripe behandelt beides als zwei verschiedene Geschäfte
-description: Ein Straßenmusiker, der nach einem „Spenden-Button" sucht, beschreibt ein Geschäft, das Stripe in weiten Teilen Europas verbietet. Ein Trinkgeld bezahlt eine Leistung, die du bereits erbracht hast; eine Spende ist Spendensammlung für einen gemeinnützigen Zweck. Der Unterschied entscheidet, in welche Kategorie dein Konto fällt — und ein einziger API-Parameter kann die falsche für dich auswählen.
+description: Ein Straßenmusiker, der nach einem „Spenden-Button" sucht, beschreibt möglicherweise ein Geschäft, das Stripe in weiten Teilen Europas verbietet. Ein Trinkgeld bezahlt eine Leistung, die du bereits erbracht hast; eine Spende ist Spendensammlung für einen gemeinnützigen Zweck. Der Unterschied entscheidet, in welche Kategorie dein Konto fällt — und ein einziger API-Parameter kann die falsche für dich auswählen.
 slug: trinkgeld-ist-keine-spende
 ---
 
-Jedes Werkzeug im Internet will, dass du es Spende nennst. Auf den Buttons steht
+*Das ist keine Rechts- oder Steuerberatung. So lesen wir Stripes öffentliche Seiten vom
+Juli 2026. Regeln unterscheiden sich je nach Land und ändern sich, und über dein Konto entscheidet
+allein Stripe. Wenn du unsicher bist, frag Stripe oder eine Fachperson dort, wo du lebst.*
+
+Viele Werkzeuge im Internet wollen, dass du es Spende nennst. Auf den Buttons steht
 *Donate*. In den Blogbeiträgen steht *Spenden-Button für Musiker*. In den
 Plugin-Verzeichnissen steht *Spenden annehmen*. Wenn du Musiker bist und einen
 Weg suchst, von Leuten bezahlt zu werden, die kein Bargeld dabeihaben, verfolgt
@@ -53,7 +57,7 @@ Das sind nicht zwei Schattierungen derselben Handlung. Es sind zwei verschiedene
 Beziehungen mit zwei verschiedenen Sätzen von Pflichten, und Stripe zeichnet sie
 als zwei verschiedene Geschäfte.
 
-## Ein Straßenmusiker steht eindeutig auf der Trinkgeldseite
+## Ein Straßenmusiker steht auf der Trinkgeldseite
 
 Du hast zwei Stunden auf einem Platz gestanden und gespielt. Vierzig Leute sind
 stehen geblieben. Einer davon scannt deinen Code und schickt dir fünf Euro.
@@ -107,7 +111,7 @@ staatlich registrierte gemeinnützige oder religiöse Organisationen; in Indien,
 Hongkong und Thailand werden Spenden nicht unterstützt.
 
 Eine Musikerin in Berlin, die „Spenden für meine Musik" in das
-Stripe-Anmeldeformular tippt, hat damit also gerade ein Geschäft beschrieben, das
+Stripe-Anmeldeformular tippt, kann damit also wie ein Geschäft wirken, das
 Stripe in Deutschland verbietet. Nicht weil Straßenmusik verboten wäre —
 Straßenmusik ist völlig in Ordnung —, sondern weil die Wörter, die sie gewählt
 hat, zu einer Kategorie gehören, die es ist.
@@ -115,10 +119,9 @@ hat, zu einer Kategorie gehören, die es ist.
 ## Und jetzt die Einordnung, denn das hier ist keine Horrorgeschichte
 
 **Straßenmusiker sind kein eingeschränktes Geschäft.** Trinkgeld ist kein
-eingeschränktes Geschäft. Live-Auftritte stehen nicht auf der Liste, bringen dich
-nicht auf die Liste, und sind ungefähr das Gewöhnlichste, was man mit einem
-Zahlungskonto anstellen kann. Wenn du dich zutreffend beschreibst, betrifft dich
-nichts davon, und die Einrichtung ist langweilig — genau so, wie es sein soll.
+eingeschränktes Geschäft. Live-Auftritte stehen nicht auf der Liste und sind ungefähr das
+Gewöhnlichste, was man mit einem Zahlungskonto anstellen kann. Wenn du dich zutreffend
+beschreibst, sollte dich nichts davon betreffen, auch wenn die Entscheidung bei Stripe liegt.
 
 Das Risiko hier ist nicht Stripe. Das Risiko ist die **falsche
 Selbsteinordnung** — dass du den Raum betrittst und dich als Spendensammler
@@ -178,8 +181,8 @@ es die Art Sache ist, die ein künftiger Beitragender sonst „verbessern" würd
 
 ## Was ein Musiker tatsächlich tun sollte
 
-Nichts davon braucht einen Anwalt. Es braucht fünf Minuten und ein paar klare
-Wörter.
+Das meiste davon sind fünf Minuten und ein paar klare Wörter. Wenn deine Lage weniger
+gewöhnlich ist, frag Stripe oder eine Fachperson.
 
 - **Beschreibe das echte Geschäft** in Stripes Anmeldung. „Live-Musik-Auftritte."
   „Straßenmusiker." „Musikerin — Trinkgelder vom Publikum bei Live-Auftritten."
@@ -193,9 +196,9 @@ Wörter.
   Spendenseite. Das ist eine Zwei-Sekunden-Prüfung, und sie sagt dir, wofür dein
   Werkzeug dich hält.
 - **Nenn es nicht Spende** — nicht auf dem Schild, nicht auf deiner Website, nicht
-  in der Stripe-Geschäftsbeschreibung. „Trinkgeld", „Trinkgeldkasse", „unterstütz
-  die Band", „gib uns ein Bier aus" beschreiben alle, was tatsächlich passiert.
-  „Spenden" beschreibt etwas anderes.
+  in der Stripe-Geschäftsbeschreibung. „Trinkgeld", „Trinkgeldkasse", „gib der
+  Band Trinkgeld", „gib uns ein Bier aus" beschreiben alle, was tatsächlich
+  passiert. „Spenden" beschreibt etwas anderes.
 - **Halte eine echte Spendensammlung getrennt.** Wenn du ein Benefizkonzert
   spielst und das Geld an einen guten Zweck geht, dann *ist* das tatsächlich
   Spendensammlung für einen gemeinnützigen Zweck, und die obigen Regeln gehen dich
@@ -214,19 +217,18 @@ gekannt zu werden, denn sie schließt ein drittes Ding aus, das Leute mit beidem
 verwechseln: Stripe macht keine *„Zahlungsabwicklung für private oder
 Peer-to-Peer-Geldübertragung (z. B. Geld unter Freunden schicken)"*. Ein Trinkgeld
 ist auch kein Geschenk unter Freunden. Wenn du diese Schiene willst — ein Fan
-schickt dir einfach Geld, von Mensch zu Mensch —, dann sind Revolut oder MobilePay
-genau das, und deshalb liegen die in unserer App
+schickt dir einfach Geld, von Mensch zu Mensch —, dann machen Revolut oder MobilePay
+genau das, allerdings sind ihre privaten Produkte für private Nutzung, nicht für bezahlte
+Auftritte. Die liegen in unserer App
 [vollständig außerhalb von Stripe](post:one-qr-code-every-payment-method).
 
 ## Was dieser Beitrag nicht ist
 
-Er ist keine Rechtsberatung. Er ist keine Steuerberatung — wie Trinkgelder
-besteuert werden, ist von Land zu Land, manchmal von Stadt zu Stadt, enorm
-verschieden und liegt hier vollkommen außerhalb des Themas; frag jemanden, der
-dort qualifiziert ist, wo du lebst.
+Er behandelt keine Steuern. Wie Trinkgelder besteuert werden, ist von Land zu Land, manchmal
+von Stadt zu Stadt, enorm verschieden; frag jemanden, der dort qualifiziert ist, wo du lebst.
 
 Und er ist kein Versprechen über dein Konto. **Ob Stripe dich zulässt, ist allein
-Stripes Entscheidung.** live.tips hat keine Beziehung zu Stripe, keine Möglichkeit,
+Stripes Entscheidung.** live.tips ist nicht mit Stripe verbunden, hat keine Möglichkeit,
 eine Prüfung zu beeinflussen, und keinen Weg, für dich Einspruch zu erheben. Was
 unsere Software tun kann, ist, dir keine Wörter in den Mund zu legen. Was du auf
 das Formular schreibst, schreibst weiterhin du.

@@ -107,13 +107,17 @@ je een QR-code die de app opent met jouw naam er alvast in. **Tikkie** werkt met
 link. **Revolut** heeft je `@revtag`. **PayPal** heeft je link. **MobilePay** heeft je
 Box. **Swish** heeft je nummer, en voor particulieren is het **volledig gratis**.
 
-Dit is de goedkoopste manier om betaald te worden, en met afstand. In een persoonlijke
-overboeking tussen twee mensen zit **helemaal geen kaartverwerker** — geen percentage,
-geen vast bedrag. Een fooi van € 5 komt aan als € 5. (Let op de randen: incasseren via
-een *zakelijk* profiel in plaats van een persoonlijk — bij PayPal, Swish of MobilePay —
-brengt zakelijke tarieven met zich mee, en die zijn niet nul.)
+Op prijs lijkt dit onverslaanbaar. In een persoonlijke overboeking tussen twee mensen zit
+**helemaal geen kaartverwerker**, dus een overboeking van € 5 komt aan als € 5.
 
-Er zijn twee echte problemen, en daarom blijven mensen zoeken.
+Er zijn drie echte problemen, en daarom blijven mensen zoeken.
+
+**Persoonlijke accounts zijn voor privégebruik.** MobilePay zegt dat zijn Box alleen voor
+privégebruik is, en persoonlijke Revolut- en Monzo-accounts zijn niet voor zakelijk gebruik.
+Treed je op om er inkomsten mee te verdienen, gebruik dan het zakelijke product van de
+aanbieder, waar de zakelijke tarieven gelden en die zijn niet nul, of ontvang de betaling via
+Stripe, dat ook MobilePay kan aannemen. Controleer de voorwaarden van elke andere app voordat
+je de code ervan print. Een aanbieder kan een account beperken dat ze schendt.
 
 **Eén code per app.** Tikkie is Nederlands, Revolut reist goed door Europa, MobilePay
 is hoe Denen en Finnen elkaar betalen, Swish bezit Zweden. Een toeristenplein heeft er
@@ -128,16 +132,16 @@ bankapp te openen. In de praktijk, op een drukke plek, kom je er nooit achter.
 
 ## 4. Fooienplatforms
 
-Ko-fi, Buy Me a Coffee, TipTopJar en Tiplor geven je allemaal binnen tien minuten een
-pagina en een QR-code. De verschillen zitten volledig in wat ze pakken.
+Ko-fi, Buy Me a Coffee, TipTopJar en Tiplor geven je allemaal een pagina en een QR-code.
+Het grote verschil zit in wat ze pakken. Dit stond in juli 2026 op hun openbare pagina's.
 
 - **Ko-fi**: **0% op fooien**, uitbetaald op je eigen Stripe of PayPal. Op fooien echt
   gratis; de 5% geldt voor winkelverkopen en memberships, en Ko-fi Gold à $ 12 per maand
   haalt die weg.
 - **Buy Me a Coffee**: **5% van alles**, bovenop Stripes 2,9% + $ 0,30 en 0,5%
   uitbetalingskosten. Het geld blijft in een saldo staan tot het $ 10 haalt.
-- **TipTopJar**: een fooitarief dat hun Product Hunt-vermelding op ~5% zet, plus **$ 9,99
-  eenmalige opstartkosten** in het gratis plan.
+- **TipTopJar**: een tarief per fooi dat bovenop de fooi van de fan komt — het percentage
+  vonden we niet op de site — plus **$ 9,99 eenmalige opstartkosten** in het gratis plan.
 - **Tiplor**: speciaal gebouwd voor straatmuzikanten en live-artiesten, één QR-code, geen
   app voor de fan — en het neemt **15% van elke geslaagde fooi**. Daar zit Stripes
   verwerking al in, dus het is niet zo hard als het eerst leest, maar het blijft het
@@ -149,8 +153,8 @@ We vergeleken die vier serieus, mét uitbetalingswachtrijen en identiteitscontro
 
 Wat je van allemaal moet begrijpen is structureel: een platform moet *in* de betaling
 zitten om te weten dat die heeft plaatsgevonden. Dat is wat het in staat stelt je een
-dashboard te tonen — en het is ook waarom het je nooit over de gratis rails kan sturen:
-twee mensen die elkaar rechtstreeks betalen zijn een transactie die het niet ziet.
+dashboard te tonen. Twee mensen die elkaar rechtstreeks betalen zijn een transactie die het
+niet kan zien.
 
 ## 5. Je eigen QR-code, gericht op je eigen rekening
 
@@ -159,8 +163,8 @@ Dit is onze categorie, dus lees de volgende vier alinea's met het passende wantr
 **live.tips** plakt één QR-code op je koffer. Die opent een pagina met de
 betaalmethoden die *jij* hebt aangezet. Kaartfooien gaan rechtstreeks naar **je eigen
 Stripe-account** — niet naar een live.tips-saldo, want een live.tips-saldo bestaat niet.
-Wij nemen **0%**, een account bij ons is optioneel — de app draait uitgelogd, alleen op
-je eigen apparaat — en het geheel staat onder MIT-licentie op GitHub. De tablet naast je
+Wij nemen **0%**, een account bij ons is optioneel — uitgelogd en met alleen Stripe ziet geen
+live.tips-server je sleutel of je fooien — en het geheel staat onder MIT-licentie op GitHub. De tablet naast je
 toont elke fooi live, met de naam en het bericht
 van de fan en een doelbalk — en dat is het deel dat de zaal ziet. Een pot die de
 zaal zich ziet vullen is de hele reden dat de muntenpot vierhonderd jaar werkte. Het
@@ -170,11 +174,11 @@ geldpad staat beschreven in
 Nu de grenzen, in hetzelfde lettertype.
 
 **Je hebt een Stripe-account nodig.** Stripe doet zijn eigen identiteitscontrole, zoals
-elke gereguleerde verwerker moet. Wil je dat niet, dan is dit niets voor jou — print een
-Tikkie- of Revolut-code, die vraagt niets.
+elke gereguleerde verwerker moet. Wil je dat niet, dan zijn kaartfooien via ons niets voor
+jou.
 
 **Kaartfooien betalen nog steeds Stripes transactiekosten.** Onze 0% is 0% van wat Stripe
-overlaat. Wie in deze categorie iets anders suggereert, misleidt je.
+overlaat. Elke tool die kaarten aanneemt, betaalt ergens een verwerker.
 
 **Revolut- en MobilePay-fooien worden getoond als *onbevestigd*.** Ze verschijnen zodra je
 fan het formulier verstuurt, of hij de betaling nu afmaakt of niet, want — zie boven —
@@ -214,8 +218,9 @@ Daar volgen drie dingen uit, en die zijn meer waard dan de rest van dit stuk:
   € 20 is het 21 cent en maalt niemand erom. Dit is het sterkste argument voor
   voorgestelde bedragen op een fooipagina: een pot die € 5 als middelste knop aanbiedt,
   tilt je stilletjes uit het bereik waar vaste bedragen pijn doen.
-- **De gratis rails hebben geen vast bedrag én geen percentage.** Daarom is de
-  straatmuzikant met een Tikkie-code op zijn koffer, met al zijn nadelen, niet dom.
+- **Persoonlijke overboekingen hebben geen vast bedrag en geen percentage, maar ze zijn voor
+  privégebruik.** De laatste kolom geldt niet voor een zakelijk account, dat zijn eigen
+  tarieven heeft.
 
 ## Dus welke
 
@@ -244,9 +249,10 @@ landelijke vergunning: in Nederland en Vlaanderen beslist de **gemeente**, via d
 Plaatselijke Verordening, geluidsnormen en soms een straatartiestenvergunning. Amsterdam kent
 zones, tijden en versterkersverboden die per stadsdeel verschillen. In Engeland en Wales is er
 evenmin een **nationale licentie** — het startpunt is de overheidspagina
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — maar Camden en
-Westminster eisen wél een betaalde vergunning met gereserveerde plek, en in de **City of
-London** mogen straatartiesten helemaal geen geld ophalen, op grond van een wet uit 1916.
+([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — maar sommige
+boroughs eisen wél een betaalde vergunning met gereserveerde plek, waaronder Camden en
+Westminster, en op sommige plekken is geld ophalen überhaupt beperkt. Wil je in de **City of
+London** spelen, vraag het dan eerst na bij de City zelf.
 Precies het soort ding dat je liever vooraf leert dan achteraf.
 
 De vuistregel is overal dezelfde: het land vergunt straatmuziek niet, de stad doet dat. Zoek de
@@ -254,8 +260,9 @@ stad op, niet het land.
 
 ## Wat je deze week doet
 
-1. Open je eigen bankapp en zoek je betaal-QR-code. Tikkie, Revolut, PayPal — wat je al hebt.
-   Print hem. Het kost niets en het is strikt beter dan de staat waarin je nu verkeert.
+1. Zorg voor één QR-code die je voor betaalde optredens mag gebruiken: je eigen Stripe-link, of
+   een zakelijke code van Tikkie, Revolut of PayPal. Lees eerst de voorwaarden van de aanbieder en
+   print hem dan.
 2. Speel er één optreden mee en kijk wat er gebeurt. Je leert in veertig minuten meer over je
    publiek dan uit welk artikel ook, dit inbegrepen.
 3. Zijn de fooien die binnenkomen tweeeurofooien, koop dan het goedkoopste apparaat van je

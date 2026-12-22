@@ -224,6 +224,37 @@ class LocalStore {
     }
   }
 
+  // --- Terms acceptance (no account) ---
+
+  static const _kTermsAcceptance = 'terms_acceptance_v1';
+
+  /// The last acceptance of the terms given on this device WITHOUT an account,
+  /// by creating a tip page. An account's acceptance lives on its own
+  /// users/{uid} doc instead. Null when nobody accepted anything here.
+  Map<String, dynamic>? readTermsAcceptance() {
+    final raw = _getString(_kTermsAcceptance);
+    if (raw == null) return null;
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveTermsAcceptance({
+    required String version,
+    required String language,
+    required int acceptedAtMs,
+  }) =>
+      _setString(
+        _kTermsAcceptance,
+        jsonEncode({
+          'version': version,
+          'language': language,
+          'acceptedAtMs': acceptedAtMs,
+        }),
+      );
+
   // --- Device identity ---
 
   static const _kDeviceId = 'device_id_v1';

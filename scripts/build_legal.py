@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the localized legal pages (privacy policy, terms of use).
+"""Render the localized legal pages (privacy policy, terms of use, data processing agreement).
 
 Same shape as the blog, deliberately: one Markdown file per language per
 document, rendered into the same chrome as every other page.
@@ -7,6 +7,7 @@ document, rendered into the same chrome as every other page.
     website/legal/privacy/en.md  ->  _site/privacy/index.html
     website/legal/privacy/de.md  ->  _site/de/privacy/index.html
     website/legal/terms/fi.md    ->  _site/fi/terms/index.html
+    website/legal/dpa/en.md      ->  _site/dpa/index.html
 
 Unlike a blog post, a legal document is NOT allowed to be missing in a language:
 the footer links to it from every page, so a gap would be a 404. A missing
@@ -38,12 +39,13 @@ from site_common import (WEB, esc, font_preloads, js_literal, legal_path, load_t
 
 LEGAL = os.path.join(WEB, "legal")
 
-# The documents, in footer order. `slug` is the URL segment; `other` names the
-# sibling document the page's footer link points at, so the two are always one
-# click apart.
+# The documents, in footer order. `slug` is the URL segment; `label` is the
+# strings/<code>.json key that names the document in a link. Each page ends with
+# a link to every other document, so all of them are always one click apart.
 DOCS = [
-    {"name": "privacy", "slug": "privacy", "other": "terms"},
-    {"name": "terms", "slug": "terms", "other": "privacy"},
+    {"name": "privacy", "slug": "privacy", "label": "foot_privacy"},
+    {"name": "terms", "slug": "terms", "label": "foot_terms"},
+    {"name": "dpa", "slug": "dpa", "label": "foot_dpa"},
 ]
 
 REQUIRED_FM = ("title", "description", "updated", "updated_label")
@@ -89,7 +91,7 @@ def build(out_dir, base, ctx):
     urls_out, pages = [], 0
     for spec in DOCS:
         slug, langs = spec["slug"], docs[spec["name"]]
-        other = next(d for d in DOCS if d["name"] == spec["other"])
+        others = [d for d in DOCS if d is not spec]
 
         # Every locale has a page for every document, so the cluster is the full
         # set — unlike a blog post, which is only announced where it exists.
@@ -112,8 +114,10 @@ def build(out_dir, base, ctx):
             # page — someone reading the privacy policy in English who switches to
             # Suomi wants the privacy policy in Suomi.
             alt_urls = {c: legal_path(slug, c, default) for c in codes}
-            other_label = ctx["site_strings"][code][
-                "foot_terms" if other["name"] == "terms" else "foot_privacy"]
+            other_links = "\n      ".join(
+                '<a class="post-back" href="%s">%s</a>'
+                % (legal_path(d["slug"], code, default), esc(s[d["label"]]))
+                for d in others)
 
             subs = {k: esc(v) for k, v in s.items()}
             subs.update({
@@ -123,6 +127,7 @@ def build(out_dir, base, ctx):
                 "blog_href": "/blog/" if code == default else "/%s/blog/" % code,
                 "privacy_href": legal_path("privacy", code, default),
                 "terms_href": legal_path("terms", code, default),
+                "dpa_href": legal_path("dpa", code, default),
                 "gh_stars_badge": ctx["gh_stars_badge"],
                 "html_lang": code,
                 "canonical_url": abs_url(slug, code),
@@ -151,8 +156,7 @@ def build(out_dir, base, ctx):
                 "updated_iso": esc(fm["updated"]),
                 "updated_html": esc(fm["updated_label"]),
                 "doc_body": html_body,
-                "other_doc_href": legal_path(other["slug"], code, default),
-                "other_doc_label": esc(other_label),
+                "other_docs": other_links,
             })
 
             rel = legal_path(slug, code, default).strip("/")

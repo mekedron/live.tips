@@ -107,11 +107,12 @@ se queda en **None**.
 
 Y ahora haz el ejercicio que hace que esto merezca la pena. A la una de la mañana te
 roban la tablet de la mesa de merchandising. ¿Qué puede hacer el ladrón con la clave
-que hay en su llavero? Leer tu historial de propinas y crear más enlaces de propina en
-tu cuenta. Ese es todo el radio de la explosión. No puede ver tu saldo, ni lanzar una
-transferencia, ni emitir un reembolso a una tarjeta que controle, ni leer una lista de
-clientes. Revocas la clave desde el móvil en el taxi de vuelta a casa y el dispositivo
-se apaga. Tu dinero no se ha movido.
+que hay en su llavero? Leer tus registros de pago, incluidos los datos del pagador que
+Stripe guarda con ellos, como un nombre o una dirección de correo, y crear más enlaces de
+propina en tu cuenta. Ese es el radio de la explosión, y los datos de los fans son la parte
+que hay que tomarse en serio. No puede ver tu saldo, ni lanzar una transferencia, ni emitir
+un reembolso a una tarjeta que controle. Revocas la clave desde el móvil en el taxi de vuelta
+a casa y el dispositivo se apaga. Tu dinero no se ha movido.
 
 Esa asimetría —acceso de escritura al bote de propinas, cero acceso al dinero— es la
 única razón por la que un diseño sin servidor y con tu propia clave es defendible. Es
@@ -212,8 +213,8 @@ tu primera transferencia.
 Y fíjate en lo que esto le hace a la comparación con la que empezaste. Una plataforma que
 cobra 0 % por encima de Stripe te cobra 0 % por encima de **esto**. Su 0 % es real, y es
 un 0 % de lo que el procesador ha dejado. El raíl de tarjeta de nadie es gratis: la
-afirmación honesta es "ningún recorte más allá del del procesador", y quien afirme más
-está mintiendo o no está usando tarjetas.
+afirmación honesta es "ningún recorte más allá del del procesador", y vale la pena preguntarse
+qué se deja fuera cualquier afirmación que vaya más lejos.
 
 ## Lo que tienes ahora, y lo que no
 
@@ -230,11 +231,15 @@ capa de mil pequeñas decisiones sobre qué pasa cuando el wifi de la sala se ca
 del set.
 
 Eso es [live.tips](https://github.com/mekedron/live.tips): exactamente esta arquitectura,
-terminada, con licencia MIT. La clave restringida con esos cinco permisos, el bucle de
-cursor sobre `/v1/events`, la creación de Product/Price/Payment Link — todo corriendo en
-el dispositivo del artista contra su propia cuenta. No hay ningún servidor de live.tips en
-la ruta de Stripe ni ningún saldo de live.tips en ninguna parte, algo que escribimos aparte
-en [cómo live.tips maneja el dinero](post:how-live-tips-handles-money).
+terminada, con licencia MIT. La clave restringida con esos cinco permisos —más *Charges:
+Read*, para ver las propinas hechas en un lector de tarjetas—, el bucle de cursor sobre
+`/v1/events`, la creación de Product/Price/Payment Link — todo corriendo en el dispositivo
+del artista contra su propia cuenta. Sin cuenta no hay ningún servidor de live.tips en la ruta
+de Stripe; si inicias sesión para usar un segundo dispositivo, la clave y el sondeo pasan al
+nuestro. En la versión de navegador sin cuenta, la clave sí está en el almacenamiento del
+propio navegador, así que usa una app instalada siempre que puedas. No hay ningún saldo de
+live.tips en ninguna parte, algo que escribimos aparte en
+[cómo live.tips maneja el dinero](post:how-live-tips-handles-money).
 
 Lee el código, llévate las piezas que quieras, o simplemente úsalo. La idea de este artículo
 es que la arquitectura no es un secreto ni es difícil: **Stripe alojará tu bote de propinas

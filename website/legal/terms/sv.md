@@ -11,8 +11,16 @@ Rabykin**, en enskild utvecklare — inte ett företag, inte ett team — och sl
 programvara med öppen källkod under
 [MIT-licensen](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Genom att använda live.tips accepterar du det som följer. Det är kort, för live.tips gör mycket
-lite å dina vägnar — och det är hela poängen.
+Du accepterar dessa villkor när du skapar ett konto eller en drickssida. Om du inte accepterar dem
+ska du inte skapa något sådant. Reglerna för fans, begränsningarna av vårt ansvar och reglerna om innehåll gäller alla
+som använder den hostade tjänsten.
+
+Om du uppträder med live.tips måste du vara **minst 18 år**, eller ha samtycke från din förälder eller
+vårdnadshavare.
+
+live.tips är ett **oberoende projekt**. Det är inte anslutet till, godkänt av eller sponsrat av Stripe,
+Revolut, Vipps MobilePay, Monzo, Apple, Google eller Cloudflare. Deras namn och varumärken tillhör sina
+ägare och används här bara för att identifiera deras tjänster.
 
 ## Vad live.tips är
 
@@ -32,7 +40,8 @@ Konkret betyder det:
 - Vi tar **ingen provision** och tar ut **ingen avgift**. Det finns inget att betala oss.
 - Vi **kan inte återbetala en dricks**, för vi har aldrig haft den. Återbetalningar hör till artisten och
   dennes betaltjänstleverantör.
-- Vi **kan inte se, frysa, återkalla eller återskapa** någon betalning.
+- Vi **kan inte frysa, återkalla eller återskapa** någon betalning. Om en artist är inloggad kan vår
+  server läsa och lagra **uppgifter** om artistens dricksar, men aldrig själva pengarna.
 - Din relation för själva pengarna är med **Stripe, Revolut, MobilePay eller Monzo**,
   enligt deras villkor — inte med oss.
 
@@ -48,13 +57,14 @@ det ena av dem är du.
 
 Ett konto är **valfritt**, och det finns fortfarande ingenting du måste registrera dig för. Appen
 fungerar helt utan konto — det är standardläget, allt stannar på din enhet, och ingen
-live.tips-server är inblandad.
+live.tips-server är inblandad så länge du bara använder Stripe.
 
 Vill du ha dina band, inställningar och din historik på mer än en enhet kan du logga in med
 **Apple**, med **Google**, eller som anonym **gäst**. Ett konto är en plats att förvara *dina egna*
-data på, hos **Firebase** (Google), läsbara av ditt konto och av inget annat. Vad det innehåller —
-och vad inloggningen ändrar för din integritet — framgår av Integritetspolicyn, som är värd att
-läsa innan du loggar in.
+data på, hos **Firebase** (Google). Ingen annan användare kan läsa dem. Som driftansvariga har vi
+teknisk åtkomst till systemen som lagrar dem, och använder den bara för att driva tjänsten. Vad det
+innehåller — och vad inloggningen ändrar för din integritet — framgår av Integritetspolicyn, som är
+värd att läsa innan du loggar in.
 
 Om du har ett konto:
 
@@ -78,30 +88,48 @@ Om du har ett konto:
 
 Du ansvarar för:
 
-- **Ditt eget betalkonto** — att hålla det i gott skick och följa Stripes eller
-  Revoluts, MobilePays eller Monzos regler.
-- **Din skatt.** Dricks är inkomst. Vi rapporterar ingenting till någon, utfärdar inget
-  skatteunderlag och vet inte vad du tjänat.
+- **Ditt eget betalkonto** — att hålla det i gott skick, att följa din leverantörs regler och att
+  använda en kontotyp som de reglerna tillåter för framträdanden. **Personliga Revolut- och
+  Monzo-konton och MobilePay Box är för privat bruk, inte för näringsverksamhet.** Om du uppträder i
+  inkomstsyfte, använd en företagsprodukt eller ta emot betalningen genom Stripe. Din leverantör kan
+  begränsa ett konto som bryter mot dess villkor.
+- **Din skatt.** Dricks kan vara skattepliktig inkomst, och det är ditt ansvar att ta reda på
+  vad du är skyldig att betala och att deklarera det. Vi utfärdar inga skatteunderlag och rapporterar för närvarande inte dricks
+  till skattemyndigheter. Om du använder live.tips utan konto och bara med Stripe får vi aldrig dina
+  dricksbelopp. Om du loggar in lagrar vår server din drickshistorik, beloppen inräknade. Vi lämnar ut
+  uppgifter till en myndighet bara där lagen kräver det.
+- **Din egen dokumentation.** live.tips är inget bokföringssystem. Det är din betaltjänstleverantörs
+  uppgifter som gäller; spara en egen kopia av allt du behöver.
 - **Återbetalningar, tvister och chargebacks**, som du hanterar i din egen betalpanel.
-- **Lagen där du uppträder** — gatumusiktillstånd, lokalens regler och allt annat lokalt.
+- **Lagen där du uppträder** — gatumusiktillstånd, lokalens regler och allt annat lokalt. I
+  vissa länder krävs tillstånd för att samla in pengar utan att ge något i gengäld.
 - **Vad du publicerar.** Ditt artistnamn och din hälsning visas på en publik drickssida; håll dem
   lagliga och dina egna.
 - **Din Stripe-nyckel.** Det är en begränsad nyckel du själv skapat. **Utan konto bor den bara på
   din enhet.** Om du loggar in flyttas den till vår server, där den lagras krypterad och inget
   konto kan läsa tillbaka den, inte ens ditt. Vår server kan dekryptera den, och gör det bara för
-  att nå ditt Stripe-konto åt dig; dina enheter använder nyckeln bara genom oss. Hur som helst är
-  den din: behandla en enhet som håller den som du skulle behandla kontanter, och återkalla
-  nyckeln i din Stripe-panel om en enhet försvinner. Integritetspolicyn förklarar detta innan du
-  loggar in.
+  att nå ditt Stripe-konto åt dig; dina enheter använder nyckeln bara genom oss. Genom att koppla en
+  nyckel medan du är inloggad ger du oss tillstånd att använda den för att skapa och hantera dina
+  drickslänkar, för att läsa dina dricksuppgifter och, där nyckeln tillåter det, för att registrera en
+  webhook. Ge bara de behörigheter vi listar. Enligt Stripes villkor är du fortsatt ansvarig för ditt
+  Stripe-konto: behandla en enhet som håller nyckeln som du skulle behandla kontanter, och återkalla
+  nyckeln i din Stripe-panel om en enhet försvinner. Om vi får veta att en nyckel vi förvarar kan ha
+  exponerats berättar vi det för dig utan onödigt dröjsmål.
 - **Dina band, och fanhälsningarna du sätter upp på skärmen.** Ett namn och en hälsning visas för
-  ett rum fullt av människor. Vad som dyker upp på den skärmen är ditt att moderera.
+  ett rum fullt av människor, och vad du visar där är ditt ansvar. live.tips kontrollerar det inte
+  innan det visas.
+- **Dina fans personuppgifter.** När fans lämnar ett namn eller en hälsning bestämmer du varför det
+  samlas in och visas, och vi hanterar det åt dig.
+  [Personuppgiftsbiträdesavtalet](/sv/dpa/) är en del av dessa villkor och gäller alltid när dina fans
+  uppgifter passerar genom vår server.
 
 ## Om du är fan
 
 - Att ge dricks är **frivilligt** och, när den väl skickats, är en dricks i regel **slutgiltig** — en livedricks är
   inte ett köp med ångerrätt.
 - Om något gick fel med en betalning, ta upp det med **artisten** eller med den
-  betaltjänstleverantör som behandlade den. Vi har ingen uppgift om den och ingen makt över den.
+  betaltjänstleverantör som behandlade den. Vi kan ha en uppgift om dricksen för artistens
+  räkning, men vi håller aldrig pengarna och har ingen makt över betalningen.
 - Håll namnet och hälsningen du bifogar lagliga och hyfsade. De visas på en
   skärm, på scenen, framför ett rum fullt av människor.
 - **En låtönskning är en dricks, inte en beställning.** Om artisten har slagit på låtönskningar
@@ -130,21 +158,40 @@ det kan bli hastighetsbegränsat, det kan vara otillgängligt, och dricks kan bl
 gå förlorad. Hur länge en dricks behålls beror på om artisten är inloggad: för en **drickssida
 utan konto bakom sig** behåller reläet med avsikt inget som skulle låta någon återskapa en dricks
 efteråt — en levererad raderas i samma ögonblick som artistens skärm visar den, och en ej
-levererad sopas bort inom en timme. För ett **inloggat konto** skrivs dricksen in i den artistens
-egen historik och behålls så länge som bandet. Integritetspolicyn redogör för båda fallen i sin
-helhet.
+levererad rensas inom cirka 70 minuter. För ett **inloggat konto** skrivs dricksen in i den
+artistens egen historik och behålls så länge som bandet, förutom att namn och hälsningar tas bort
+efter 24 månader. Integritetspolicyn redogör för båda fallen i sin helhet.
 
 - En drickssida **utan konto bakom sig raderas efter 90 dagars inaktivitet**.
-- Vi kan **hastighetsbegränsa, blockera eller radera vilken drickssida som helst**, när som helst, utan förvarning — i
-  synnerhet där vi ser bedrägeri, identitetskapning, missbruk, olagligt innehåll eller försök att
-  överbelasta tjänsten.
+- Vi kan **hastighetsbegränsa, blockera eller radera en drickssida** av de skäl och på det sätt som anges
+  i *Innehåll, anmälningar och begränsningar*, nedan.
 - Vi kan **ändra reläet eller stänga ned det helt**. Om vi någonsin gör det kommer uppsättningar med enbart Stripe
-  att fortsätta fungera, eftersom de aldrig var beroende av oss.
+  och utan konto att fortsätta fungera, eftersom de aldrig var beroende av oss.
 
 Du får inte använda reläet, en drickssida eller ett konto för att utge dig för att vara någon annan,
-för att begå bedrägeri, för att publicera olagligt eller kränkande innehåll, för att samla in
-välgörenhetsgåvor under falska förespeglingar, för att kringgå hastighetsbegränsningarna eller
+för att begå bedrägeri, för att publicera olagligt eller kränkande innehåll, för att samla in pengar
+till välgörenhet, en sak eller en kampanj, för att kringgå hastighetsbegränsningarna eller
 bottkontrollen, eller för att angripa tjänsten.
+
+## Innehåll, anmälningar och begränsningar
+
+**Anmäl något.** Om en drickssida eller något annat vi hostar ser olagligt ut eller bryter mot dessa
+villkor, använd **Report this page** på själva sidan eller skriv till
+**[contact@live.tips](mailto:contact@live.tips)**. Ange sidans adress, vad som är fel och varför, ditt
+namn och din e-postadress, och bekräfta att din anmälan är korrekt såvitt du vet. Vi bekräftar att vi
+tagit emot den och berättar vad vi beslutat.
+
+**Vad vi får göra.** Vi får begränsa eller ta bort en sida, innehåll eller ett konto som är olagligt,
+bryter mot dessa villkor eller äventyrar tjänsten eller andra människor. En människa beslutar, från fall
+till fall. De enda automatiska verktygen är tekniska: hastighetsbegränsningar och bottkontrollen.
+
+**Vad du får från oss.** Där vi har dina kontaktuppgifter berättar vi vad vi gjort, varför och hur du kan
+bestrida det, senast när begränsningen börjar gälla. Svara på det meddelandet, eller skriv till samma
+adress, så prövar vi beslutet på nytt. Du kan alltid vända dig till domstol.
+
+**Kontaktpunkt.** [contact@live.tips](mailto:contact@live.tips) är också kontaktpunkten för användare och
+för myndigheter enligt EU:s förordning om digitala tjänster (DSA). Du kan skriva på engelska eller finska.
+Tjänsten drivs av Nikita Rabykin, Finland.
 
 ## Att avsluta det
 
@@ -154,11 +201,11 @@ bottkontrollen, eller för att angripa tjänsten.
   **[contact@live.tips](mailto:contact@live.tips)** så gör vi det.
 - **Vi** kan stänga av, återkalla eller radera ett konto, en drickssida, eller åtkomsten till
   tjänsten där den används till något av det som räknats upp ovan, eller där det skulle utsätta
-  tjänsten eller andra människor för risk att låta den fortsätta. Det finns ingen
-  överklagandenämnd här. Det finns en e-postadress, och en människa som läser den.
+  tjänsten eller andra människor för risk att låta den fortsätta. Hur det går till står i *Innehåll,
+  anmälningar och begränsningar*.
 - Om den hostade tjänsten någonsin läggs ned kommer vi att säga det på den här webbplatsen.
   Inget av värde är inlåst i den: pengarna finns redan på ditt eget betalkonto, appen är öppen
-  källkod, och en uppsättning med enbart Stripe behövde aldrig oss alls.
+  källkod, och en uppsättning med enbart Stripe och utan konto behövde aldrig oss alls.
 
 ## Ingen garanti
 
@@ -172,23 +219,24 @@ uppför sig.
 
 ## Ansvar
 
-**I den utsträckning lagen tillåter ansvarar vi inte** för någon förlust eller skada
-som uppstår ur din användning av live.tips. Det inkluderar — utan begränsning — utebliven,
-försenad, dubblerad eller ej levererad dricks; dricks som visas som overifierad men aldrig betalades;
-data som inte gick att synka, eller som försvann med ett konto du inte kunde återställa;
-förlorad inkomst; en enhet som slutade fungera på scenen; handlingar, avbrott eller beslut hos Stripe,
-Revolut, MobilePay, Monzo, Google, Apple, Cloudflare eller GitHub; och allt du förlorade för att du
-litade på en siffra på en skärm.
+live.tips är kostnadsfritt. **I den utsträckning lagen tillåter ansvarar vi inte** för förlust eller
+skada som uppstår ur din användning av det. Det inkluderar utebliven, försenad, dubblerad eller ej
+levererad dricks; dricks som visas som overifierad men aldrig betalades; data som inte gick att synka,
+eller som försvann med ett konto du inte kunde återställa; förlorad inkomst; en enhet som slutade
+fungera på scenen; handlingar, avbrott eller beslut hos Stripe, Revolut, MobilePay, Monzo, Google, Apple,
+Cloudflare eller GitHub; och allt du förlorade för att du förlitade dig på en siffra på en skärm.
 
-live.tips är fri programvara som ges bort av en enda person. Det finns inga intäkter här att finansiera ett
-ansvar med, och inget ansvar accepteras.
+Om vi ändå är ansvariga är vårt sammanlagda ansvar gentemot dig begränsat till **100 euro**.
 
-Två ärliga begränsningar av det stycket, för ett villkor som tar sig för mycket är ingenting värt:
+Ingen av dessa två begränsningar gäller för:
 
-- Vi utesluter **inte** ansvar för **dödsfall eller personskada orsakad av vårdslöshet,
-  för bedrägeri, eller för något annat som inte lagligen kan uteslutas**.
-- Om du är **konsument** behåller du varje **tvingande rättighet som din lokala lag ger dig**.
-  Inget här tar bort dem.
+- **uppsåt eller grov vårdslöshet**, eller bedrägeri;
+- **dödsfall eller personskada**;
+- dina rättigheter enligt **dataskyddslagstiftningen**;
+- **tvingande produktansvar**, eller något annat som inte lagligen kan begränsas.
+
+Om du är **konsument** behåller du varje **tvingande rättighet som din lokala lag ger dig**. Inget här
+tar bort dem.
 
 ## Programvaran är din
 
@@ -202,9 +250,23 @@ dessa villkor styr den **hostade tjänsten** — den här webbplatsen, kontona o
 
 ## Ändringar
 
-Vi kan uppdatera dessa villkor när programvaran ändras. Varje tidigare version finns i den publika
-git-historiken, så du kan se exakt vad som ändrades och när. Att fortsätta använda
-tjänsten efter en ändring betyder att du accepterar den.
+Vi kan ändra dessa villkor när tjänsten, lagen eller säkerheten kräver det. Om du har ett konto berättar
+vi det för dig **minst 30 dagar innan** en ändring av betydelse träder i kraft, i appen, på den här
+webbplatsen eller via e-post. En ändring kan träda i kraft tidigare bara om lagen eller en brådskande
+säkerhetsrisk kräver det. Om du inte går med på ändringen kan du radera ditt konto innan dess. Vi ber om
+ditt samtycke till en ändring som väsentligt inskränker dina rättigheter. Varje tidigare version finns i
+den publika git-historiken, så du kan se exakt vad som ändrades och när.
+
+Den här versionen gäller genast för den som börjar använda tjänsten eller accepterar den. För konton som
+skapats före den 22 december 2026 gäller den från den **22 januari 2027**.
+
+## Lag och tvister
+
+Finsk lag tillämpas på dessa villkor, och tvister avgörs av finsk domstol. Om du är **konsument**
+behåller du det tvingande skyddet i det land där du bor, och varje rätt du har att väcka eller bemöta
+talan i det landets domstolar.
+
+Om något av dessa villkor visar sig vara ogiltigt förblir de övriga i kraft.
 
 ## Kontakt
 
@@ -213,5 +275,5 @@ tjänsten efter en ändring betyder att du accepterar den.
 ## Språk
 
 Dessa villkor publiceras på alla språk webbplatsen stöder, som en service. Om en
-översättning och den engelska versionen inte stämmer överens är **den engelska versionen den som
-gäller**.
+översättning och den engelska versionen inte stämmer överens är **den engelska versionen originalet**.
+Om du är konsument och har förlitat dig på en översättning används skillnaden inte mot dig.

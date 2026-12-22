@@ -1,13 +1,13 @@
 ---
 title: Politica de confidențialitate
-description: live.tips nu are cookie-uri, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
+description: live.tips nu setează cookie-uri proprii, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
 updated: 2026-12-22
 updated_label: Ultima actualizare 22 decembrie 2026
 ---
 
 live.tips este un borcan de bacșiș open-source pentru artiști. Este administrat de **Nikita Rabykin**,
-un dezvoltator individual, nu o companie. Dacă ceva de mai jos contează pentru tine, scrie la
-**[contact@live.tips](mailto:contact@live.tips)** — la acea adresă răspunde un om.
+un dezvoltator individual din Finlanda, nu o companie. Dacă ceva de mai jos contează pentru tine,
+scrie la **[contact@live.tips](mailto:contact@live.tips)** — la acea adresă răspunde un om.
 
 Această politică este sinceră inclusiv în privința părților plictisitoare. Preferăm să spunem „îți
 păstrăm numele atâta timp cât păstrezi trupa” decât să pretindem că nu păstrăm nimic și să greșim.
@@ -18,7 +18,8 @@ păstrăm numele atâta timp cât păstrezi trupa” decât să pretindem că nu
   implicită. Dacă vrei să ai trupele și istoricul tău pe un al doilea dispozitiv, te poți
   autentifica — și atunci o parte din ele se stochează pe un server, iar mai mult decât înainte.
   Care anume, scrie mai jos.
-- **Fără cookie-uri.** Niciunul, nicăieri.
+- **Noi nu setăm cookie-uri.** Cloudflare, care protejează site-ul, poate seta un cookie de securitate
+  strict necesar. Paginile de plată ale Stripe folosesc cookie-urile Stripe.
 - **Statistici de vizitare de bază, și nimic mai mult.** Folosim Cloudflare Web Analytics ca să vedem cu
   aproximație câți oameni ne vizitează. Nu setează cookie-uri și nu te urmărește pe alte site-uri. Nu
   există reclame.
@@ -26,14 +27,26 @@ păstrăm numele atâta timp cât păstrezi trupa” decât să pretindem că nu
   folosim doar ca să îți scriem despre serviciul în sine, niciodată pentru marketing.
 - **Nu-ți atingem niciodată banii.** Bacșișurile ajung direct de la fan în contul propriu de
   Stripe, Revolut, MobilePay sau Monzo al artistului. Nu există niciodată vreun sold live.tips.
-- **Fără cont, aplicația comunică doar cu Stripe** — nu cu vreun server live.tips. Dacă te
-  autentifici, asta se schimbă: cheia ta Stripe se mută pe serverul nostru, iar bacșișurile tale trec prin noi, ca să le putem pune pe celelalte dispozitive ale tale. Acesta este prețul
-  onest al autentificării și este descris în întregime mai jos.
+- **Fără cont și doar cu Stripe, cheia ta și bacșișurile tale nu ajung niciodată la un server
+  live.tips.** Dacă te autentifici, asta se schimbă: cheia ta Stripe se mută pe serverul nostru, iar
+  bacșișurile tale trec prin noi, ca să le putem pune pe celelalte dispozitive ale tale. Acesta este
+  prețul onest al autentificării și este descris în întregime mai jos.
 - **Notificările push sunt noi, opționale și doar pentru conturile autentificate.** Nimic nu este
   trimis către un dispozitiv care nu le-a activat niciodată, iar unui dispozitiv fără cont nu i se
   trimite niciodată vreuna.
-- Serverele pe care le rulăm sunt pe Firebase-ul Google. Ele există dacă un artist activează
-  Revolut, MobilePay sau Monzo — sau dacă se autentifică.
+- Serverele pe care le rulăm sunt pe Firebase-ul Google. Ele există dacă un artist activează Revolut,
+  MobilePay sau Monzo — sau dacă se autentifică. Autentificarea în sine (Firebase Authentication) este
+  prelucrată în **Statele Unite**.
+
+## Cine răspunde pentru ce
+
+- **Noi suntem operatorul** (cel care decide de ce și cum sunt folosite datele) pentru conturi și
+  dispozitive, pentru securitate și protecția împotriva abuzurilor, pentru statisticile de vizitare și
+  pentru e-mailurile despre serviciu.
+- **Artistul este operatorul pentru bacșișurile fanilor săi**: numele, mesajele, sumele și cererile de
+  melodii. Noi le prelucrăm pentru artist, ca persoană împuternicită de el, conform [Acordului de
+  prelucrare a datelor](/ro/dpa/). Dacă ești fan, poți contacta artistul sau pe noi; noi îi transmitem
+  artistului ce îl privește și îl ajutăm să răspundă.
 
 ## Acest site
 
@@ -45,11 +58,14 @@ GitHub le prelucrează conform propriei
 Noi nu citim acele jurnale, iar GitHub nu ni le arată.
 
 Site-ul este livrat prin **Cloudflare**, care vede, prin urmare, și el adresa IP și user-agentul de
-browser ale fiecărei cereri și filtrează traficul rău intenționat.
+browser ale fiecărei cereri și filtrează traficul rău intenționat. Ca să deosebească oamenii de boți,
+Cloudflare poate rula o mică verificare în browserul tău și poate seta un **cookie de securitate
+strict necesar** (cum ar fi `cf_clearance` sau `__cf_bm`). Noi nu putem citi din el nimic despre tine.
 
-Dincolo de asta, paginile pe care le citești încarcă **un singur lucru de la altcineva**: micul script
-Cloudflare Web Analytics descris mai jos. Fonturile, pictogramele și imaginile sunt servite chiar de
-live.tips. Nu există Google Analytics, nici tag manager, nici pixel publicitar, nici widget încorporat.
+Dincolo de scripturile proprii ale Cloudflare pentru securitate și viteză, aceste pagini încarcă **un
+singur lucru de la altcineva**: micul script Cloudflare Web Analytics descris mai jos. Fonturile,
+pictogramele și imaginile sunt servite chiar de live.tips. Nu există Google Analytics, nici tag
+manager, nici pixel publicitar, nici widget încorporat.
 
 ### Statistici de vizitare
 
@@ -64,8 +80,9 @@ legăm aceste statistici de contul tău, iar ele nu includ niciodată bacșișur
 ceva din ce tastezi. Dacă preferi ca vizita ta să nu fie numărată, un program de blocare a conținutului
 care blochează `cloudflareinsights.com` îl oprește, iar totul funcționează în continuare.
 
-Site-ul stochează **două valori în `localStorage`-ul browserului tău**, ambele setate de tine, ambele
-lizibile doar de acest site și niciuna trimisă vreodată undeva:
+Aceste pagini ale site-ului stochează **două valori în `localStorage`-ul browserului tău**, ambele
+setate de tine, ambele lizibile doar de la această adresă și niciuna trimisă vreodată undeva
+(versiunea de browser a aplicației stochează mai mult; vezi *Modul unu*):
 
 | Cheie | Ce reține |
 | --- | --- |
@@ -83,21 +100,27 @@ Tot ce urmează depinde de o singură întrebare: **te-ai autentificat?**
 Aplicația rulează **pe dispozitivul artistului**, iar tot ce știe se află acolo:
 
 - **Cheia restricționată Stripe** este păstrată în seiful de chei al dispozitivului (Keychain pe
-  iOS/macOS, Keystore pe Android) și este trimisă exclusiv către `api.stripe.com`.
+  iOS/macOS, Keystore pe Android) și este trimisă exclusiv către `api.stripe.com`. **În versiunea de
+  browser nu există seif de chei:** cheia este păstrată în spațiul de stocare propriu al acelui
+  browser, care oferă o protecție mai slabă. Folosește versiunea de browser doar pe un dispozitiv în
+  care ai încredere și, când poți, preferă o aplicație instalată.
 - **Istoricul bacșișurilor, istoricul sesiunilor, obiectivul, lista de cereri de melodii și setările
   aplicației** sunt stocate în memoria locală a dispozitivului. Aici intră și numele și mesajele pe
   care fanii le atașează bacșișurilor.
-- Dezinstalarea aplicației șterge tot. Nu există copie de rezervă în cloud la noi, pentru că
-  în acest mod la noi nu există niciun cloud.
+- **Elimină-ți profilurile din aplicație înainte să o dezinstalezi.** Pe dispozitivele Apple, cheia
+  poate rămâne în seiful de chei după dezinstalare, iar pe Android propria ta copie de rezervă Google
+  poate include datele aplicației. De asemenea, poți revoca oricând cheia în Stripe. Nu există copie
+  de rezervă în cloud la noi.
 
-**Noi nu primim nimic din toate acestea.** Aplicația în sine este livrată fără SDK de analitică, fără
-raportare a erorilor și fără cod publicitar — niciunul, nici măcar dezactivat. Singurul adaos este în
-**versiunea de browser**, unde pagina care încarcă aplicația conține statisticile de vizitare descrise
-la *Acest site*. (Notificările push există, dar sunt o funcție pentru conturi autentificate și sunt
-oprite până când le pornești — vezi *Modul doi*. Unui dispozitiv fără cont nu i se trimite niciodată
-vreuna.)
+**Doar cu Stripe, noi nu primim niciodată nimic din toate acestea.** Dacă activezi Revolut, MobilePay
+sau Monzo, se creează o pagină de bacșiș pe serverul nostru, vezi *Releul*. Aplicația în sine este
+livrată fără SDK de analitică, fără raportare a erorilor și fără cod publicitar — niciunul, nici măcar
+dezactivat. Singurul adaos este în **versiunea de browser**, unde pagina care încarcă aplicația
+conține statisticile de vizitare descrise la *Acest site*. (Notificările push există, dar sunt o
+funcție pentru conturi autentificate și sunt oprite până când le pornești — vezi *Modul doi*. Unui
+dispozitiv fără cont nu i se trimite niciodată vreuna.)
 
-Două precizări, ca toate acestea să rămână exact adevărate:
+Trei precizări, ca toate acestea să rămână exact adevărate:
 
 - Aplicația preia **cursurile de schimb valutar** o dată pe zi de la API-uri publice de cursuri
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Sunt simple cereri pentru o listă
@@ -105,6 +128,10 @@ Două precizări, ca toate acestea să rămână exact adevărate:
   — dar, ca orice cerere web, îți dezvăluie adresa IP acelor servicii.
 - Dacă folosești **versiunea de browser** a aplicației, browserul tău o descarcă de pe gazda noastră
   statică, iar statisticile de vizitare se aplică (vezi *Acest site* mai sus).
+- Aplicația include software-ul **Firebase** al Google, care pornește odată cu aplicația chiar dacă nu
+  te autentifici niciodată. Versiunea de browser încarcă acel software, precum și motorul care
+  desenează aplicația, de pe serverele Google (`gstatic.com`), așa că Google îți vede adresa IP. Nu
+  primește niciun bacșiș și nicio cheie Stripe.
 
 ### Modul doi — te-ai autentificat. Atunci o parte din date părăsesc dispozitivul, în mod intenționat.
 
@@ -148,12 +175,13 @@ altcuiva** — niciun alt cont nu îl poate citi, nici măcar ghicind adrese URL
 | Un mic **document de profil** — numele de cont pe care l-ai ales și furnizorul pe care l-ai folosit | ca selectorul de conturi să îl poată eticheta |
 | Un **flux de clopoțel** — o listă plafonată cu bacșișurile și cererile de melodii recente care au sosit cât timp nu rula niciun concert | ca să poți recupera ce ai ratat |
 
-Iar acum partea importantă, pe șleau: **fără cont, numele și mesajul unui fan nu părăsesc niciodată
-dispozitivul artistului. Cu cont, ele se stochează pe serverele Google, sub uid-ul artistului, ca
-parte din istoricul propriu sincronizat al acelui artist**, iar — după cum explică următoarele două
-secțiuni — **acum serverul nostru este cel care le scrie acolo.** Niciun alt cont nu le poate citi,
-noi nu ne uităm la ele și nu deducem nimic din ele — dar ele sunt acolo, și rămân acolo atâta timp cât
-trăiește trupa, și e bine să știi asta înainte să te autentifici.
+Iar acum partea importantă, pe șleau: **fără cont și doar cu Stripe, numele și mesajul unui fan nu
+ajung niciodată pe serverul nostru. Cu cont, ele se stochează pe serverele Google, sub uid-ul
+artistului, ca parte din istoricul propriu sincronizat al acelui artist**, iar — după cum explică
+următoarele două secțiuni — **acum serverul nostru este cel care le scrie acolo.** Niciun alt cont nu
+le poate citi și nu deducem nimic din ele. În calitate de administrator al serviciului avem acces
+tehnic la baza de date și îl folosim doar ca să rulăm, să securizăm și să reparăm serviciul. Numele
+și mesajele sunt eliminate după **24 de luni**; sumele rămân atâta timp cât trăiește trupa.
 
 Deconectarea readuce dispozitivul în modul local. Nu șterge datele contului — vezi *Ștergerea
 lucrurilor*, mai jos.
@@ -211,32 +239,45 @@ pentru un singur lucru: un bacșiș sau o cerere de melodie care sosește **cât
 concert**, ca să afli de bacșișul pe care altfel l-ai fi ratat. Un bacșiș care sosește cât timp scena
 ta este live nu trimite nimic — deja îl urmărești.
 
-- Ca să livreze un push, **Firebase Cloud Messaging (FCM)** al Google are nevoie de un **token de push**
-  pentru dispozitiv. Stocăm acel token, și limba interfeței dispozitivului, în înregistrarea proprie a
-  dispozitivului din contul tău, iar el este șters în clipa în care oprești notificările, revoci
-  dispozitivul sau te deconectezi. Tokenii morți sunt eliminați automat.
+- Ca să livreze un push, **Firebase Cloud Messaging (FCM)** al Google are nevoie de un **token de
+  push** pentru dispozitiv. Pe dispozitivele Apple, mesajul trece și prin Apple. Stocăm tokenul, și
+  limba interfeței dispozitivului, în înregistrarea proprie a dispozitivului din contul tău, iar el
+  este șters în clipa în care oprești notificările, revoci dispozitivul sau te deconectezi. Tokenii
+  morți sunt eliminați automat.
 - Notificarea în sine spune ce a sosit — o sumă și numele unui fan sau titlul unei melodii, dacă a
   lăsat vreunul. Aceeași listă scurtă este păstrată în **fluxul de clopoțel** al contului tău, plafonat
   la cele mai recente o sută de intrări, ca să poți derula înapoi prin ce a venit cât timp ai fost plecat.
 - Pe web, livrarea unui push necesită un mic **service worker** la rădăcina site-ului și SDK-ul de
   mesagerie Firebase, pe care browserul tău îl preia de la Google (`gstatic.com`) prima oară. Push-ul
   web este apoi transportat de propriul serviciu de push al browserului tău (pentru Chrome, cel al
-  Google). Nimic din toate acestea nu se încarcă decât dacă ai activat notificările.
+  Google). La noi nu se stochează niciun token de push decât dacă ai activat notificările.
 - **Un cont de invitat și un dispozitiv fără cont nu primesc niciun push**, pentru că un push are nevoie
   de un cont către care să putem livra și de un token pe care ai ales să-l dai.
 
 ## Unde stau fizic toate acestea
 
-Firebase Auth, Cloud Firestore, Cloud Functions ale noastre și cheia Cloud KMS care împachetează
-secretul tău Stripe rulează toate în **Uniunea Europeană** — baza de date în multiregiunea `eur3` a
-Google, funcțiile și inelul de chei în `europe-west1`. Google acționează ca persoană împuternicită de
-noi, conform
-[termenilor de confidențialitate și securitate Firebase](https://firebase.google.com/support/privacy)
-și propriei sale [politici de confidențialitate](https://policies.google.com/privacy). Ca orice
-furnizor mare, Google poate implica infrastructură din afara UE pentru suport și securitate; asta este
-guvernată de acei termeni, nu de noi. Notificările push, odată predate către Firebase Cloud Messaging
-și către serviciul de push al browserului sau telefonului tău, călătoresc peste infrastructura acelor
-companii ca să ajungă la dispozitivul tău.
+Cloud Firestore, Cloud Functions ale noastre și cheia Cloud KMS care împachetează secretul tău Stripe
+sunt găzduite în **Uniunea Europeană** — baza de date în multiregiunea `eur3` a Google, funcțiile și
+inelul de chei în `europe-west1`.
+
+**Firebase Authentication rulează în Statele Unite.** Dacă te autentifici, id-ul tău de utilizator și,
+dacă nu ești invitat, adresa ta de e-mail și numele tău sunt prelucrate acolo. Firebase Cloud
+Messaging, care transportă notificările push, poate prelucra date oriunde are Google facilități.
+Resend, care ne transportă e-mailurile, își stochează datele în Statele Unite. Cloudflare și GitHub
+funcționează prin servere din întreaga lume.
+
+Aceste transferuri se bazează pe **Cadrul UE–SUA privind confidențialitatea datelor** (Data Privacy
+Framework) acolo unde compania este certificată și, în celelalte cazuri, pe **clauzele contractuale
+standard** ale Comisiei Europene din termenii de prelucrare a datelor ai acelei companii. Scrie-ne
+dacă vrei să știi unde le poți citi.
+
+Google acționează ca persoană împuternicită de noi, conform [termenilor de confidențialitate și
+securitate Firebase](https://firebase.google.com/support/privacy) și propriei sale [politici de
+confidențialitate](https://policies.google.com/privacy). Ca orice furnizor mare, Google poate implica
+infrastructură din afara UE pentru suport și securitate; asta este guvernată de acei termeni, nu de
+noi. Notificările push, odată predate către Firebase Cloud Messaging și către serviciul de push al
+browserului sau telefonului tău, călătoresc peste infrastructura acelor companii ca să ajungă la
+dispozitivul tău.
 
 ## Stripe
 
@@ -244,6 +285,9 @@ Când un fan plătește cu cardul, se află pe pagina de checkout a **Stripe**, 
 colectează și prelucrează datele lui de plată în calitate de operator independent, conform
 [Politicii de confidențialitate Stripe](https://stripe.com/privacy). Noi nu vedem niciodată numere de
 card.
+
+Aplicația tratează drept bacșișuri și plățile făcute la un cititor de carduri pe același cont Stripe,
+așa că acele plăți, fără nume, apar în istoricul artistului.
 
 Cum ajung bacșișurile la tine depinde de mod:
 
@@ -259,12 +303,14 @@ Cum ajung bacșișurile la tine depinde de mod:
 
 ## Releul — doar dacă Revolut, MobilePay sau Monzo sunt activate
 
-Configurațiile doar-Stripe nu ating niciodată acest lucru.
+Configurațiile doar-Stripe fără cont nu ating niciodată acest lucru.
 
 Revolut, MobilePay și Monzo nu oferă nicio modalitate prin care o aplicație să confirme că o plată a
 avut loc, așa că acele bacșișuri sunt rutate printr-un mic releu open-source pe care îl rulăm pe
 **Firebase** — Cloud Functions și Firestore în `europe-west1`, cu pagina de bacșiș a fanului servită
-de la **`tip.live.tips/t/<id>`**. El nu atinge niciodată banii. Iată tot ce prelucrează.
+de la **`tip.live.tips/t/<id>`**. El nu atinge niciodată banii. Pentru ca dispozitivul tău să poată
+administra pagina, aplicația creează un **id de utilizator anonim** în Firebase Authentication, fără
+nume și fără e-mail. Iată tot ce prelucrează releul.
 
 ### Ce stochează artistul
 
@@ -287,6 +333,9 @@ care artistul le publică oricum, în mod deliberat, către fani.
 
 Formularul de bacșiș cere o **sumă** și, opțional, un **nume** și un **mesaj** — iar, pentru o cerere
 de melodie, ce melodie. Acesta este tot formularul. Fără e-mail, fără număr de telefon, fără cont.
+Poți lăsa bacșiș fără nume și fără mesaj; nu se întâmplă nimic dacă le omiți. Ambele pot fi afișate pe
+un ecran în fața unui public, așa că te rugăm să nu scrii nimic sensibil despre tine sau despre
+altcineva.
 
 Unde ajunge acel text scris de fan, și pentru cât timp, depinde de dacă artistul este autentificat:
 
@@ -294,15 +343,18 @@ Unde ajunge acel text scris de fan, și pentru cât timp, depinde de dacă artis
   livrare** — un singur document care există pentru a fi predat ecranului artistului. Când ecranul
   afișează bacșișul, **dispozitivul artistului șterge acel document.** Ștergerea *este* confirmarea de
   primire. Dacă ecranul artistului este offline — telefon blocat, fără semnal — bacșișul **așteaptă în
-  acea coadă cel mult o oră**, ca să nu se piardă pur și simplu, și trece dincolo în clipa în care
+  acea coadă aproximativ o oră**, ca să nu se piardă pur și simplu, și trece dincolo în clipa în care
   ecranul se reconectează. Dacă nu se reconectează nimeni, este **șters fără să fie văzut**, măturat
   după un orar. Pentru un artist fără cont, **acea coadă este singurul loc în care textul scris de un
-  fan este vreodată stocat pe serverul nostru, iar o oră este limita ei absolută.**
+  fan este stocat pe serverul nostru, iar ea este golită în aproximativ 70 de minute.** Ca să depistăm
+  atingerile duble, păstrăm și o amprentă unidirecțională a unui bacșiș până când sosește următorul
+  bacșiș sau până când pagina este ștearsă.
 - **Dacă pagina de bacșiș aparține unui cont autentificat**, nu există nicio coadă. Serverul nostru
   scrie bacșișul **direct în istoricul propriu al acelui artist** sub uid-ul lui — în sesiunea din
-  seara asta dacă rulează un concert, sau în arhiva proprie a trupei dacă nu. Acolo rămâne **atâta timp
-  cât trăiește trupa**; este istoricul propriu al artistului și tocmai pentru asta s-a autentificat.
-  În același istoric se păstrează și bacșișurile cu cardul.
+  seara asta dacă rulează un concert, sau în arhiva proprie a trupei dacă nu. Acolo rămâne **atâta
+  timp cât trăiește trupa**, cu excepția faptului că **numele și mesajul tău sunt eliminate după 24 de
+  luni**. În același istoric se păstrează și bacșișurile cu cardul. Furnizorul de plăți al artistului
+  își păstrează propriile înregistrări.
 - Numele și mesajul tău sunt puse și în **nota de plată** care se deschide în Revolut, MobilePay sau
   Monzo — așa află artistul cine i-a lăsat bacșiș. Acele companii le prelucrează apoi conform propriilor
   politici de confidențialitate.
@@ -319,12 +371,13 @@ Un formular deschis, în care poate posta oricine, are nevoie de ceva protecție
   [Politica de confidențialitate Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - Adresa ta IP este folosită și pentru a **limita rata** cererilor — trimiterea unui bacșiș, crearea
   unei pagini de bacșiș, folosirea unui cod de adăugare a unui dispozitiv. Ceea ce stocăm pentru asta
-  este un **hash criptografic cu sare al IP-ului**, niciodată IP-ul în sine, timp de aproximativ **două
-  ore**, apoi este șters. Sarea este un secret de server: fără ea, codul refuză să stocheze absolut
-  nimic, în loc să păstreze un hash care ar putea fi inversat.
+  este un **hash criptografic cu sare al IP-ului**, niciodată IP-ul în sine, timp de aproximativ
+  **trei ore**, apoi este șters. Sarea este un secret de server: fără ea, codul refuză să stocheze
+  absolut nimic, în loc să păstreze un hash care ar putea fi inversat.
 - **Jurnalele operaționale ale Google** înregistrează detaliile tehnice ale cererilor către releu —
-  URL, timp, stare — pentru câteva zile. Codul nostru nu înregistrează în mod deliberat niciun nume,
-  niciun mesaj, niciun secret și niciun antet. Google acționează ca persoană împuternicită de noi.
+  URL, timp, stare — pentru o perioadă limitată. Codul nostru nu înregistrează niciun nume, niciun
+  mesaj, niciun secret și niciun antet; câteva intrări conțin id-ul intern al unui cont sau al unui
+  dispozitiv. Google acționează ca persoană împuternicită de noi.
 
 ### Contoare
 
@@ -337,6 +390,8 @@ să știm dacă lucrul acesta este folosit măcar. Este un număr. Nu conține d
 | --- | --- | --- |
 | **Google (Firebase)** | Conturile, datele sincronizate ale unui artist autentificat, cheia Stripe criptată, releul, tokenii de push și livrarea lor, jurnalele de server | Contul opțional, releul opțional și notificările push |
 | **Google Cloud KMS** | Cheia care împachetează secretul Stripe al unui artist autentificat (niciodată secretul în clar) | Menținerea cheii Stripe stocate ilizibilă în repaus |
+| **Apple** | Autentificarea ta, dacă folosești Autentificare cu Apple, și notificările push pe dispozitivele Apple | Autentificarea și notificările push |
+| **Servicii de curs valutar** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | Adresa IP a dispozitivului care cere cursurile zilei | Afișarea sumelor într-o singură monedă |
 | **Stripe** | Datele de plată ale fanului, în calitate de operator independent; și, pentru un artist autentificat, cererile pe care serverul nostru le face cu cheia lui și eventualele evenimente de bacșiș trimise către webhookul nostru | Bacșișurile cu cardul |
 | **Cloudflare** | IP-ul și user-agentul oricui încarcă acest site; statisticile de vizitare descrise mai sus; și IP-ul fanului, pentru verificarea Turnstile de pe pagina de bacșiș. Și DNS-ul nostru. | Livrarea și protejarea site-ului, numărarea vizitelor, ținerea boților departe de formularul de bacșiș |
 | **Resend** | Adresa de e-mail, numele și textul unui mesaj pe care îl trimitem unui utilizator autentificat | Trimiterea de e-mailuri de la live.tips |
@@ -349,51 +404,88 @@ Nu vindem nimic nimănui, iar pe acea listă nu mai există nimeni altcineva.
 ## Temeiul legal, dacă ai nevoie de unul (GDPR)
 
 - Menținerea unui cont pe care l-ai cerut, sincronizarea propriilor tale date pe propriile tale
-  dispozitive, păstrarea cheii tale Stripe ca bacșișurile tale să ajungă în istoricul tău, rularea
-  releului pentru un artist care l-a activat, livrarea bacșișului unui fan către ecranul căruia îi era
-  destinat și trimiterea unui push pe care l-ai activat: **executarea unui serviciu pe care l-ai cerut**.
-- Limitarea ratei, Turnstile, cotele bazate pe IP-uri hashuite și revocarea dispozitivelor: **interesul
-  legitim** de a împiedica distrugerea de către boți și fraudă a unui serviciu gratuit și deschis, și de
-  a păstra conturile artiștilor în siguranță.
+  dispozitive, păstrarea cheii tale Stripe, rularea releului pentru un artist care l-a activat și
+  trimiterea unui push pe care l-ai activat: **executarea unui contract** cu artistul, articolul 6
+  alineatul (1) litera (b).
+- Afișarea bacșișului unui fan pe ecranul artistului și păstrarea lui în istoricul artistului:
+  **interesul legitim**, articolul 6 alineatul (1) litera (f). Interesul este al artistului, de a
+  vedea și de a înregistra bacșișurile pe care le primește. Numele și mesajul sunt opționale, iar tu
+  te poți opune.
+- Limitarea ratei, Turnstile, cotele bazate pe IP-uri hashuite și revocarea dispozitivelor:
+  **interesul legitim**, articolul 6 alineatul (1) litera (f), de a împiedica distrugerea de către
+  boți și fraudă a unui serviciu gratuit și deschis, și de a păstra conturile artiștilor în siguranță.
 - Jurnalele de server: **interesul legitim** de a opera și securiza serviciul.
 - Statisticile de vizitare și e-mailurile ocazionale despre serviciul în sine: **interesul legitim** de
   a ști dacă proiectul este folosit și de a le spune utilizatorilor lui ce îi afectează. Te poți opune
   oricăreia dintre ele, oricând.
+
+Nu ești obligat să ne dai date. Fără cont pur și simplu nu putem oferi sincronizarea, iar
+fără cheia ta Stripe nu putem afișa bacșișurile cu cardul. Nu luăm în privința ta, prin mijloace
+automatizate, decizii care produc efecte juridice sau efecte similare semnificative.
 
 ## Ștergerea lucrurilor
 
 Asta contează mai mult decât orice promisiune pe care am putea-o face în legătură cu ea, așa că iată
 exact ce există astăzi.
 
-- **Fără cont**: dezinstalează aplicația. Asta e tot, s-a dus.
-- **O trupă**: eliminarea unei trupe din aplicație șterge datele din cloud ale acelei trupe — setările,
-  cheile, sesiunile, istoricul ei de bacșișuri — împreună cu copia de pe dispozitiv.
+- **Fără cont**: elimină-ți profilurile din aplicație, apoi dezinstaleaz-o. Dacă ai avut o pagină de
+  bacșiș, șterge-o mai întâi; altfel, este ștearsă după 90 de zile de inactivitate.
+- **O trupă**: eliminarea unei trupe din aplicație șterge datele din cloud ale acelei trupe —
+  setările, cheile, sesiunile, istoricul ei de bacșișuri, pagina ei de bacșiș și intrările ei din
+  fluxul de clopoțel — împreună cu copia de pe dispozitiv. Ștergerea se încheie la scurt timp după ce
+  o elimini.
 - **O pagină de bacșiș**: șterge-o sau regenereaz-o din aplicație și este ștearsă din releu pe loc,
   inclusiv orice bacșișuri în așteptare.
 - **Notificările push**: oprește-le pe un dispozitiv și tokenul lui de push este șters. Fluxul de
   clopoțel se golește odată cu trupa sau cu contul.
 - **Un dispozitiv**: Setări → Securitate îți listează dispozitivele. Poți revoca unul sau te poți
-  deconecta peste tot în altă parte — ceea ce încheie imediat, nu cândva, sesiunea fiecărui alt
-  dispozitiv.
+  deconecta peste tot în altă parte. Deconectarea peste tot în altă parte încheie celelalte sesiuni;
+  un singur dispozitiv revocat este deconectat data viitoare când este online.
 - **Întregul tău cont**: aplicația îl șterge, din setările de autentificare ale contului tău, împreună
   cu fiecare trupă, pagină de bacșiș, istoric și dispozitiv care ține de el, cu cheia Stripe pe care o
   păstrăm și cu orice webhook pe care l-am adăugat. Dacă nu poți intra în aplicație, scrie la
   **[contact@live.tips](mailto:contact@live.tips)** și o vom face noi, de mână.
+- **Ce rămâne o vreme**: înregistrările tehnice necesare pentru a finaliza ștergerea și pentru a
+  ignora mesajele repetate de la Stripe, timp de câteva zile, și eventualele copii de rezervă ale
+  bazei de date până când expiră. Produsele, prețurile, linkurile de cereri de melodii și plățile din
+  propriul cont Stripe al artistului îi aparțin artistului și rămân acolo; artistul poate dezactiva
+  linkurile în Stripe.
+- **Conturile nefolosite**: nu ștergem automat un cont pentru că nu este folosit. Șterge-l tu sau
+  cere-ne nouă să o facem.
+
+## Dacă ceva merge prost
+
+Dacă date cu caracter personal pe care le deținem sunt expuse într-un mod care pune oameni în pericol,
+raportăm acest lucru autorității finlandeze pentru protecția datelor în termen de 72 de ore de la data
+la care am aflat și îi informăm pe oamenii și pe artiștii vizați fără întârzieri nejustificate.
 
 ## Drepturile tale
 
-Ne poți cere o copie a oricărei informații pe care o deținem despre tine, corectarea sau ștergerea ei, și
-te poți plânge autorității naționale de protecție a datelor. Scrie la
-**[contact@live.tips](mailto:contact@live.tips)**.
+Ne poți cere:
 
-În practică, cea mai mare parte este deja în mâinile tale: un artist își poate șterge instantaneu din
-aplicație o pagină de bacșiș sau o trupă, bacșișurile nelivrate ale fanilor se evaporă în decurs de o
-oră, iar dacă nu te autentifici niciodată, nimic din toate acestea nu a fost vreodată altundeva decât
-pe propriul tău dispozitiv.
+- să îți dăm **o copie** a datelor pe care le deținem despre tine sau să le **rectificăm**;
+- să le **ștergem**;
+- să **restricționăm** modul în care le folosim cât timp se lămurește o chestiune;
+- să îți predăm datele pe care ni le-ai dat, într-un format uzual, ca să le poți **muta în altă
+  parte**;
+- să ne oprim, acolo unde ne bazăm pe interesul legitim: ai **dreptul de a te opune**.
+
+Scrie la **[contact@live.tips](mailto:contact@live.tips)**. Este gratuit și răspundem **în termen de o
+lună**. Îți putem cere ceva care să arate că datele sunt ale tale.
+
+De asemenea, poți depune o plângere la autoritatea de protecție a datelor de acolo unde locuiești. În
+Finlanda, aceasta este **Biroul Ombudsmanului pentru protecția datelor**,
+[tietosuoja.fi](https://tietosuoja.fi/en/), P.O. Box 800, 00531 Helsinki, tietosuoja@om.fi.
+
+În practică, cea mai mare parte este deja în mâinile tale: un artist își poate șterge oricând din
+aplicație o pagină de bacșiș sau o trupă, bacșișurile nelivrate ale fanilor de pe o pagină fără cont
+sunt șterse în aproximativ o oră, iar dacă folosești doar Stripe și nu te autentifici niciodată, noi
+nu am avut niciodată bacșișurile tale.
 
 ## Copii
 
-live.tips nu se adresează copiilor și nu prelucrăm cu bună știință datele lor.
+live.tips nu se adresează copiilor. O pagină de bacșiș este deschisă oricui, așa că, dacă un copil a
+lăsat un nume sau un mesaj, scrie-ne și vom ajuta la eliminarea lui.
 
 ## Modificări
 
@@ -403,5 +495,6 @@ exact ce s-a schimbat și când.
 
 ## Limbă
 
-Această politică este publicată în fiecare limbă acceptată de site, pentru comoditate. Dacă o traducere
-și versiunea în engleză nu concordă, **versiunea în engleză este cea care contează**.
+Această politică este publicată în fiecare limbă acceptată de site, pentru comoditate. Dacă o
+traducere și versiunea în engleză nu concordă, **versiunea în engleză este originalul**, dar diferența
+nu este folosită niciodată pentru a-ți reduce drepturile.

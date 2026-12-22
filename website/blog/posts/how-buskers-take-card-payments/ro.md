@@ -103,13 +103,16 @@ un cod QR care deschide aplicația cu numele tău completat. **Revolut** are `@r
 **PayPal** are linkul tău. **MobilePay** are Box-ul tău. **Swish** are numărul tău, iar pentru
 persoanele fizice e **complet gratuit**.
 
-Ăsta e cel mai ieftin mod de a fi plătit, și nici nu e aproape. Într-un transfer personal între
-doi oameni **nu există niciun procesator de carduri** — niciun procent, nicio sumă fixă. Un bacșiș
-de 5 € ajunge ca 5 €. (Atenție la margini: să încasezi printr-un profil *de business* în loc de
-unul personal — la PayPal, Swish sau MobilePay — declanșează tarifele de business, care nu sunt
-zero.)
+La preț pare imbatabil. Într-un transfer personal între doi oameni **nu există niciun procesator de carduri**,
+așa că un transfer de 5 € ajunge ca 5 €.
 
-Are două probleme reale, și de asta lumea caută mai departe.
+Are trei probleme reale, și de asta lumea caută mai departe.
+
+**Conturile personale sunt pentru uz privat.** MobilePay spune că Box-ul său este doar pentru uz privat, iar
+conturile personale Revolut și Monzo nu sunt pentru afaceri. Dacă ai prestații ca să obții venituri, folosește
+produsul pentru afaceri al furnizorului, unde se aplică tarifele de business, care nu sunt zero, sau încasează
+plata prin Stripe, care poate accepta și MobilePay. Verifică termenii oricărei alte aplicații înainte să-i
+printezi codul. Un furnizor poate restricționa un cont care îi încalcă.
 
 **Un cod pentru fiecare aplicație.** Revolut circulă bine prin Europa, MobilePay e felul în care se
 plătesc danezii și finlandezii, Swish deține Suedia. O piață turistică cere trei. Lipește trei
@@ -123,15 +126,15 @@ nu afli niciodată.
 
 ## 4. Platformele de bacșiș
 
-Ko-fi, Buy Me a Coffee, TipTopJar și Tiplor îți dau toate o pagină și un cod QR în zece minute.
-Diferențele stau în întregime în cât iau.
+Ko-fi, Buy Me a Coffee, TipTopJar și Tiplor îți dau toate o pagină și un cod QR. Marea diferență stă în cât iau.
+Iată ce spuneau paginile lor publice în iulie 2026.
 
 - **Ko-fi**: **0% din bacșiș**, plătit în propriul tău cont Stripe sau PayPal. Pe bacșiș e cu adevărat
   gratuit; cei 5% se aplică magazinului și abonamentelor, iar Ko-fi Gold, la 12 $ pe lună, îi elimină.
 - **Buy Me a Coffee**: **5% din tot**, peste 2,9% + 0,30 $ ai Stripe și un 0,5% comision de retragere.
   Banii stau într-un sold până ajung la 10 $.
-- **TipTopJar**: un comision pe bacșiș pe care fișa lor de pe Product Hunt îl pune la ~5%, plus **9,99 $
-  taxă unică de instalare** pe planul gratuit.
+- **TipTopJar**: un comision pe bacșiș adăugat la bacșișul fanului — nu am găsit procentul pe site-ul lor —,
+  plus **9,99 $ taxă unică de instalare** pe planul gratuit.
 - **Tiplor**: construit special pentru muzicanți stradali și artiști live, un cod QR, nicio aplicație
   pentru fan — și ia **15% din fiecare bacșiș reușit**. Include procesarea Stripe, deci nu e atât de
   brutal pe cât pare la prima citire, dar rămâne cea mai mare felie de pe pagina asta. Exemplul lor: dintr-un
@@ -140,31 +143,30 @@ Diferențele stau în întregime în cât iau.
 Le-am comparat serios pe cele patru, cu cozi de plată și verificări de identitate cu tot, în
 [Ko-fi, Buy Me a Coffee, TipTopJar — și cele opt secunde pe care le ai cu adevărat](post:tip-jars-compared-for-live-performers).
 
-Ce trebuie înțeles la toate e structural: o platformă trebuie să stea *în interiorul* plății ca să știe
-că s-a întâmplat. Asta o lasă să-ți arate un panou de control — și tot de asta nu te va putea trimite
-niciodată pe șinele gratuite: doi oameni care își plătesc direct sunt o tranzacție pe care ea nu o vede.
+Ce trebuie înțeles la toate e structural: o platformă trebuie să stea *în interiorul* plății ca să știe că s-a
+întâmplat. Asta o lasă să-ți arate un panou de control. Doi oameni care își plătesc direct sunt o tranzacție pe
+care ea nu o vede.
 
 ## 5. Propriul tău cod QR, spre propriul tău cont
 
 Asta e categoria noastră, deci citește următoarele patru paragrafe cu suspiciunea cuvenită.
 
-**live.tips** îți pune un cod QR pe husă. El deschide o pagină cu metodele de plată pe care le-ai activat
-*tu*. Bacșișurile cu cardul intră direct în **propriul tău cont Stripe** — nu într-un sold live.tips,
-pentru că nu există un sold live.tips. Noi luăm **0%**, un cont la noi e opțional — aplicația merge
-neautentificată, doar pe dispozitivul tău —, iar totul e sub licență MIT pe GitHub. Tableta de lângă tine
-arată fiecare bacșiș în direct, cu numele și mesajul
-fanului și cu o bară de obiectiv — și asta e partea pe care o vede sala. Un borcan pe care sala îl vede
-umplându-se este întregul motiv pentru care borcanul cu monede a funcționat patru sute de ani. Drumul
-banilor e descris în [cum se poartă live.tips cu banii](post:how-live-tips-handles-money).
+**live.tips** îți pune un cod QR pe husă. El deschide o pagină cu metodele de plată pe care le-ai activat *tu*.
+Bacșișurile cu cardul intră direct în **propriul tău cont Stripe** — nu într-un sold live.tips, pentru că nu
+există un sold live.tips. Noi luăm **0%**, un cont la noi e opțional — neautentificat și doar cu Stripe, niciun
+server live.tips nu-ți vede cheia sau bacșișurile —, iar totul e sub licență MIT pe GitHub. Tableta de lângă
+tine arată fiecare bacșiș în direct, cu numele și mesajul fanului și cu o bară de obiectiv — și asta e partea pe
+care o vede sala. Un borcan pe care sala îl vede umplându-se este întregul motiv pentru care borcanul cu monede
+a funcționat patru sute de ani. Drumul banilor e descris în [cum se poartă live.tips cu
+banii](post:how-live-tips-handles-money).
 
 Acum limitele, cu aceeași literă.
 
 **Ai nevoie de un cont Stripe.** Stripe face propria verificare de identitate, cum trebuie să facă orice
-procesator reglementat. Dacă nu vrei să treci prin asta, nu e pentru tine — printează un cod Revolut, el
-nu cere nimic.
+procesator reglementat. Dacă nu vrei să treci prin asta, bacșișurile cu cardul prin noi nu sunt pentru tine.
 
-**Bacșișurile cu cardul tot plătesc comisionul Stripe.** Cei 0% ai noștri sunt 0% din ce lasă Stripe.
-Oricine din categoria asta sugerează altceva te induce în eroare.
+**Bacșișurile cu cardul tot plătesc comisionul Stripe.** Cei 0% ai noștri sunt 0% din ce lasă Stripe. Orice
+unealtă care acceptă carduri plătește undeva un procesator.
 
 **Bacșișurile prin Revolut și MobilePay apar ca *neconfirmate*.** Apar în clipa în care fanul trimite
 formularul, indiferent dacă termină plata sau nu, pentru că — vezi mai sus — nimeni nu poate confirma
@@ -202,8 +204,8 @@ Din asta decurg trei lucruri, și valorează mai mult decât restul articolului:
 - **Dacă poți urca bacșișul, se schimbă tot.** La 5 € diferența e de 24 de cenți; la 20 € e de 21 de cenți și
   nu-i mai pasă nimănui. Ăsta e cel mai puternic argument pentru sumele sugerate pe o pagină de bacșiș: un
   borcan care oferă 5 € pe butonul din mijloc te scoate discret din zona în care sumele fixe dor.
-- **Șinele gratuite n-au nici sumă fixă, nici procent.** De aceea muzicantul cu un cod Revolut lipit pe husă,
-  cu toate cusururile lui, nu e prost.
+- **Transferurile personale n-au nici sumă fixă, nici procent, dar sunt pentru uz privat.** Ultima coloană nu se
+  aplică unui cont de business, care are propriile tarife.
 
 ## Deci care
 
@@ -228,18 +230,19 @@ mulțimea; cititorul din geantă prinde domnul care vrea să cumpere un album, s
 Muzicanții stradali caută asta la fel de des ca cititoarele, deci pe scurt. Nu există autorizație națională: în
 România decide **primăria** — regulamente locale privind ocuparea domeniului public, zone permise, ore și limite
 de zgomot. Bucureștiul are reguli pe sectoare, Clujul și Brașovul au altele. În Anglia și Țara Galilor nu există
-nici acolo o **licență națională** — punctul de plecare e pagina guvernului
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) —, dar Camden și Westminster cer
-o autorizație plătită cu loc rezervat, iar în **City of London** artiștilor stradali nu li se permite deloc să
-strângă bani, în baza unei legi din 1916. Exact genul de lucru pe care e mai bine să-l afli înainte să te
-instalezi, nu după.
+nici acolo o **licență națională** — punctul de plecare e pagina guvernului ([GOV.UK: busking
+licence](https://www.gov.uk/find-licences/busking-licence)) —, dar unele cartiere londoneze cer o autorizație
+plătită cu loc rezervat, iar unele locuri restricționează cu totul strângerea de bani. Dacă ai de gând să cânți
+în **City of London**, verifică mai întâi chiar cu City. E exact genul de lucru pe care e mai bine să-l afli
+înainte să te instalezi, nu după.
 
 Regula e aceeași peste tot: nu statul autorizează muzica de stradă, ci orașul. Caută orașul, nu națiunea.
 
 ## Ce să faci săptămâna asta
 
-1. Deschide-ți aplicația bancară și găsește-ți codul QR de încasare. Revolut, PayPal, aplicația băncii tale — ce
-   ai deja. Printează-l. Nu costă nimic și e strict mai bine decât starea în care ești acum.
+1. Fă-ți rost de un cod QR pe care ai voie să-l folosești pentru prestații plătite: propriul tău link Stripe sau
+   un cod de business de la Revolut, MobilePay, Swish sau PayPal. Citește mai întâi termenii furnizorului, apoi
+   printează-l.
 2. Cântă un set cu el și vezi ce se întâmplă. Vei afla mai multe despre publicul tău în patruzeci de minute decât
    din orice articol, inclusiv ăsta.
 3. Dacă ce intră sunt bacșișuri de doi euro, ia cel mai ieftin cititor al furnizorului tău — sau vezi dacă

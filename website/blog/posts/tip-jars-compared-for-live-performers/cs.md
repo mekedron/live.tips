@@ -21,19 +21,20 @@ si založit účet. Může si přečíst tvoje úrovně.
 
 Všechno na těch produktech vyplývá z toho jediného předpokladu. Členství, obchod,
 exkluzivní příspěvky, galerie, role na Discordu. Je to dobrý předpoklad a slouží mu
-dobře. Nebudeme se tvářit jinak: odkaz „kup vývojáři kávu" v tomhle projektu vede
-na Buy Me a Coffee a tu práci odvádí dobře.
+dobře.
 
 TipTopJar je blíž terči — je to produkt na spropitné, ne platforma pro tvůrce, a
-tiskne QR kód. Ale stejně začíná tím, že ti zarezervuje uživatelské jméno, ověří
-tvoji totožnost a chce po tobě účet PayPal Business.
+tiskne QR kód. Ale podle jeho veřejných stránek z července 2026 stejně začíná tím,
+že ti zarezervuje uživatelské jméno, ověří tvoji totožnost a chce po tobě účet
+PayPal Business.
 
 Nic z toho není špatně. Jenom to není pódium.
 
 ## Poplatek je ta část, o kterou se všichni přou
 
 Je to zároveň část, kde je poctivá odpověď pro nás méně lichotivá, než by si
-marketing přál — tak to udělejme pořádně.
+marketing přál — tak to udělejme pořádně. Všechno níže je to, co jednotlivé služby
+uváděly na vlastních veřejných stránkách v červenci 2026.
 
 **Ko-fi si bere 0% ze spropitného** a posílá ho rovnou na tvůj vlastní Stripe nebo
 PayPal. Jejich slova: *„Na Ko-fi dostáváš zaplaceno přímo, tvoje peníze nikdy
@@ -46,15 +47,14 @@ dalšího 0.5% poplatku za výplatu. Tvoje peníze pak leží na zůstatku, na k
 nesáhneš, dokud nedosáhne $10, a první výplata prochází frontou ke kontrole, která
 podle jejich nápovědy trvá obvykle 7 až 14 dní.
 
-**TipTopJar** si účtuje poplatek z každého spropitného, který nechává zaplatit
-tvého fanouška navíc k jeho spropitnému — jejich záznam na Product Hunt ho uvádí
-jako rovných 5%, i když se to číslo nikde na samotném webu neobjevuje. Bezplatný
-plán s sebou nese **jednorázový zřizovací poplatek $9.99** a vyplácí za 3 až 5
-pracovních dní; výplaty v týž den stojí $9.99 měsíčně.
+**TipTopJar** popisuje poplatek z každého spropitného, o jehož zaplacení se žádá
+tvůj fanoušek navíc k jeho spropitnému. Procento jsme na jeho webu nenašli, takže se
+zeptej, než se zaregistruješ. Bezplatný plán s sebou nese **jednorázový zřizovací
+poplatek $9.99** a vyplácí za 3 až 5 pracovních dní; výplaty v týž den stojí $9.99
+měsíčně.
 
-Takže: jeden je u spropitného zdarma, druhý si vezme desetinu tvého večera, jakmile
-skončí zpracovatel plateb, a třetí si naúčtuje deset dolarů dřív, než tvůj první
-fanoušek cokoli naskenuje.
+Takže: jeden je u spropitného zdarma, druhý si bere 5% nad rámec toho, co si bere
+zpracovatel plateb, a třetí uvádí zřizovací poplatek kolem deseti dolarů.
 
 ## Nula procent není totéž co nic
 
@@ -71,20 +71,20 @@ Ta pevná částka je to, co potichu ničí malé spropitné. Paušální poplat
 zpracovatele je stejný u spropitného €2 jako u €200 — a spropitné je ze své
 podstaty malé. Spropitné kartou vždycky dopadne o něco lehčí, než jak bylo hozeno.
 
-**Ve spropitném přes Revolut nebo MobilePay není žádný zpracovatel.** Tvůj fanoušek
-otevře vlastní Revolut a pošle peníze na tvůj `@username`; převody z Revolutu na
-Revolut jsou zdarma a dorazí během pár vteřin. Nebo otevře MobilePay a zaplatí na
-tvůj Box, což je ve Finsku zdarma u soukromých převodů pod €400 — hranice, kterou
-žádné spropitné pouličního muzikanta nezatíží. Je to totéž, co se stane, když někdo
-kamarádovi vrací za pivo, protože přesně to to je: soukromý převod mezi dvěma lidmi.
-Žádný obchodník, žádný akvirer, žádné procento, žádných třicet centů.
+**V převodu uvnitř Revolutu nebo MobilePay není žádný zpracovatel karet.** Tvůj
+fanoušek otevře vlastní aplikaci a pošle peníze tobě. V červenci 2026 Revolut
+uváděl, že převody mezi jeho osobními uživateli jsou zdarma, a MobilePay ve Finsku
+uváděl totéž o soukromých převodech pod €400.
 
-Spropitné €5 dorazí jako €5. Ne jako €5 minus podíl z ničeho, minus poplatek za
-zpracování a minus poplatek za výplatu. Jako €5.
+Je u toho ale skutečná hvězdička. **Tyhle bezplatné ceny jsou pro soukromé
+použití.** MobilePay uvádí, že jeho Box je jen pro soukromé použití, a osobní účty
+Revolut a Monzo nejsou určené pro podnikání. Jestli vystupuješ za účelem příjmu,
+použij produkt pro podnikání, který má vlastní poplatky, nebo platbu přijímej přes
+Stripe — MobilePay se dá přijímat i tak. Poskytovatel může účet, který porušuje jeho
+podmínky, omezit.
 
-To by mělo znamenat „bez poplatků" a na těch dvou kolejích to můžeme říct bez
-hvězdičky. Zvláštní závěr sekce o poplatcích, tak řekněme tu nevyřčenou část:
-peníze nikdy nebyly to drahé, co ti berou.
+Ověř si tedy, co platí pro tebe, než začneš počítat s tím, že spropitné €5 dorazí
+jako €5. A teď ta nevyřčená část: peníze nikdy nebyly to drahé, co ti berou.
 
 ## To, co ti doopravdy berou, je sál
 
@@ -98,11 +98,12 @@ společně. To není platební funkce. Je to důvod, proč kasička s hotovostí
 čtyři sta let, a je to to, co umřelo, když všichni přestali nosit mince.
 
 Ko-fi má stream alerty a jsou dobré — ale je to OBS overlay mířený na diváka, který
-sedí doma před Twitchem. Buy Me a Coffee nemá žádnou živou plochu. TipTopJar ti
-vytiskne QR kód a ukáže nástěnku v reálném čase, což je obrazovka pro *tebe*, ne
-pro sál.
+sedí doma před Twitchem. Na veřejných stránkách Buy Me a Coffee jsme nenašli žádnou
+obrazovku určenou pro živý sál. TipTopJar ti vytiskne QR kód a ukáže nástěnku v
+reálném čase, což je obrazovka pro *tebe*, ne pro sál.
 
-Ani jeden z nich ti nepostaví kasičku před publikum.
+Podle jejich veřejných stránek z července 2026 jsme mezi nimi nenašli žádný, který
+postaví kasičku před tvoje publikum.
 
 ![Dvě cesty, kterými spropitné dorazí k umělci: přes platformu, zadržený zůstatek a frontu na výplatu, nebo rovnou od fanouška k umělci.](assets/money-path-cs.svg)
 
@@ -112,15 +113,14 @@ A tady je další věc, kterou online platforma vlastně nespraví, protože vyp
 toho, čím ty platformy jsou.
 
 Abys přes live.tips přijal spropitné přes Revolut, napíšeš do aplikace svůj
-`@username`. Abys přijal MobilePay, vložíš odkaz na svůj Box. To je celá integrace.
-Žádný účet, žádná registrace, žádné ověření totožnosti, žádné bankovní údaje, žádné
+`@username`. Abys přijal MobilePay, vložíš odkaz na svůj Box. To je celá integrace
+na naší straně. Žádný účet live.tips, žádné ověření totožnosti z naší strany, žádné
 čekání na ověřovací e-mail — vteřiny, během zvukovky, vestoje, na telefonu, který
 stejně držíš v ruce.
 
-Ko-fi, Buy Me a Coffee a TipTopJar tohle nabídnout nemůžou, a ne proto, že by byly
-líné. Celý jejich model vyžaduje, aby seděly uvnitř platby a věděly, že proběhla.
-Nemůžeš sedět uvnitř platby, kterou si dva lidé posílají navzájem, takže platforma
-ti nikdy nepodá koleje, které nic nestojí. Musí tě provést těmi, které něco stojí.
+Na veřejných stránkách Ko-fi, Buy Me a Coffee ani TipTopJar jsme tohle nenašli, a
+není to tím, že by byly líné. Jejich model je vědět, že platba proběhla, a aplikace
+nevidí platbu, kterou si dva lidé posílají navzájem.
 
 A přesně tady bychom k tobě měli být upřímní. **Ani live.tips nemůže vědět, že
 proběhla.** Revolut a MobilePay nemají jak platbu potvrdit, takže se ta spropitná
@@ -129,13 +129,15 @@ fanoušek odešle formulář, ať už platbu dokončí, nebo ne. Srovnáváš si
 vlastní bankovní aplikace. To je cena za to, že nikdo nestojí uprostřed, a radši to
 sem vytiskneme, než abychom to zametli pod koberec.
 
-Spropitné kartou je ověřená cesta a jde přes Stripe. To znamená účet Stripe na
-tvoje jméno — Stripe si dělá vlastní ověření totožnosti, jak každý regulovaný
-zpracovatel musí. Co to neznamená, je účet u *nás*: vytvoříš omezený API klíč,
-vložíš ho a aplikace komunikuje s `api.stripe.com` a s ničím jiným. Přihlásit se
-*můžeš*, pokud chceš, aby tě tvoje kapely a tvoje historie následovaly i na druhé
-zařízení — ale nikdo tě k tomu nenutí a výchozí stav je odhlášený. Celou cestu
-peněz jsme sepsali v [jak live.tips zachází s penězi](post:how-live-tips-handles-money).
+Spropitné kartou je ověřená cesta a jde přes Stripe. To znamená účet Stripe na tvoje
+jméno — Stripe si dělá vlastní ověření totožnosti, jak každý regulovaný zpracovatel
+musí. Co to neznamená, je účet u *nás*: vytvoříš omezený API klíč, vložíš ho a
+aplikace čte tvoje spropitné přímo z `api.stripe.com`, bez serveru live.tips mezi
+tím. Přihlásit se *můžeš*, pokud chceš, aby tě tvoje kapely a tvoje historie
+následovaly i na druhé zařízení — pak se tvůj klíč, zašifrovaný, a historie
+spropitného ukládají na našem serveru. Ale nikdo tě k tomu nenutí a výchozí stav je
+odhlášený. Celou cestu peněz jsme sepsali v [jak live.tips zachází s
+penězi](post:how-live-tips-handles-money).
 
 ## Všechno na jedné stránce
 
@@ -143,19 +145,19 @@ peněz jsme sepsali v [jak live.tips zachází s penězi](post:how-live-tips-han
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Podíl ze spropitného** | žádný | žádný | 5% | ~5%, přičtené k spropitnému fanouška |
-| **Poplatek za zpracování** | jen Stripu — **vůbec žádný** u Revolut / MobilePay | Stripu / PayPalu, vždycky | Stripu, + 0.5% za výplatu | vlastní zpracovatele |
+| **Podíl ze spropitného** | žádný | žádný | 5% | poplatek z každého spropitného, přičtený k spropitnému fanouška |
+| **Poplatek za zpracování** | jen Stripu; u Revolut / MobilePay tolik, kolik stojí tvůj typ účtu | Stripu / PayPalu, vždycky | Stripu, + 0.5% za výplatu | vlastní zpracovatele |
 | **Kdo drží tvoje peníze** | nikdo | nikdo | Buy Me a Coffee | TipTopJar |
 | **Kdy je dostaneš** | jakmile se spropitné zúčtuje | jakmile se spropitné zúčtuje | po $10, první výplata 7–14 dní | 3–5 pracovních dní, nebo $9.99/měs. za týž den |
 | **Náklady na start** | zdarma | zdarma | zdarma | zřizovací poplatek $9.99 |
 | **Účet u nástroje** | volitelný | nutný | nutný | nutný, plus ověření totožnosti |
-| **Kasička, kterou vidí publikum** | ano | ne | ne | ne |
-| **Revolut / MobilePay** | ano | ne | ne | ne |
+| **Kasička, kterou vidí publikum** | ano | nenalezeno | nenalezeno | nenalezeno |
+| **Revolut / MobilePay** | ano | nenalezeno | nenalezeno | nenalezeno |
 | **Otevřený zdroj** | MIT | ne | ne | ne |
 
 </div>
 
-Poplatky a podmínky výplat podle toho, co jednotlivé služby zveřejňují na vlastních stránkách v červenci 2026, kromě procenta TipTopJar, které se objevuje jen na jeho záznamu na Product Hunt. Převody z Revolutu na Revolut jsou podle Revolutu zdarma; finské soukromé převody v MobilePay jsou zdarma pod €400, nad tuto hranici si berou 1%. Ceny se mění; jdi si je ověřit sám, místo abys věřil konkurentovi na slovo.
+Poplatky, podmínky výplat a funkce podle popisu na vlastních veřejných stránkách jednotlivých služeb v červenci 2026; „nenalezeno“ znamená, že jsme to tam neviděli, ne že to neexistuje. Ceny Revolutu a MobilePay za soukromé převody platí jen pro soukromé použití. live.tips není propojený s žádnou z těchto služeb. Ceny se mění; jdi si je ověřit sám, místo abys věřil konkurentovi na slovo.
 {: .footnote }
 
 ## Kdy bys live.tips používat neměl
@@ -165,13 +167,15 @@ místo, kde tě fanoušci mezi vystoupeními najdou, pak chceš Ko-fi a měl bys
 Ko-fi používat. Je to lepší verze tohohle než cokoli, co kdy postavíme, a u
 spropitného tě nestojí nic.
 
-live.tips není platforma a ani se jí nesnaží stát. Není tu žádná stránka k
-udržování, žádné uživatelské jméno k rezervaci, žádné podmínky použití, se kterými
-bys mohl narazit, žádný e-mail o pozastavení účtu v jedenáct večer před koncertem.
-Není co pozastavit. Aplikace běží ve tvém prohlížeči, klíč bydlí v klíčence tvého
-zařízení, celé to je pod licencí MIT na GitHubu, a kdybychom zítra zmizeli, QR kód
-nalepený na pouzdru od kytary by fungoval dál, protože míří na [tvůj vlastní odkaz
-Stripe](post:one-qr-code-every-payment-method), ne na nás.
+live.tips není platforma a ani se jí nesnaží stát. Není tu žádná stránka k udržování
+ani žádné uživatelské jméno k rezervaci. Hostované části — účty a stránky se
+spropitným s několika metodami — [podmínky](/cs/terms/) mají a stránku, která je
+porušuje, můžeme odstranit. Nastavení jen se Stripe a bez účtu tyhle části
+nepotřebuje: klíč zůstává na tvém zařízení, celé to je pod licencí MIT na GitHubu, a
+kdybychom zítra zmizeli, QR kód nalepený na pouzdru od kytary by fungoval dál,
+protože míří na tvůj vlastní odkaz Stripe, ne na nás. (Kód, který otevře [jednu
+stránku pro všechny metody](post:one-qr-code-every-payment-method), na náš přenašeč
+naopak míří.)
 
 To není slib o našich úmyslech. Je to popis toho, co jsme postavili, a můžeš si to
 jít přečíst.

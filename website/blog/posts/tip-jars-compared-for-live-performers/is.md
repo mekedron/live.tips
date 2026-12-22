@@ -22,20 +22,20 @@ evrur. Sá aðdáandi hefur tíma. Hann getur búið til reikning. Hann getur le
 
 Allt við þessar vörur leiðir af þessari einu forsendu. Áskriftirnar, búðin, lokaðar
 færslur, myndasafnið, Discord-hlutverkin. Þetta er góð forsenda, og þær þjóna henni
-vel. Við ætlum ekki að fara í kringum það hér: þetta verkefni er sjálft með „keyptu
-forritaranum kaffibolla“-tengil sem vísar á Buy Me a Coffee, og hann gerir það verk
-ágætlega.
+vel.
 
 TipTopJar er nær markinu — það er þjórféverkfæri frekar en efnishöfundavettvangur,
-og það prentar QR-kóða. En það byrjar samt á að taka frá handa þér notandanafn,
-staðfesta hver þú ert og biðja um PayPal Business-reikning.
+og það prentar QR-kóða. En samkvæmt opinberum síðum þess í júlí 2026 byrjar það samt á
+að taka frá handa þér notandanafn, staðfesta hver þú ert og biðja um PayPal
+Business-reikning.
 
 Ekkert af þessu er rangt. Það er bara ekki svið.
 
 ## Gjaldið er það sem allir deila um
 
 Það er líka sá hluti þar sem heiðarlega svarið fer okkur verr en markaðssetningin
-vildi, svo gerum það almennilega.
+vildi, svo gerum það almennilega. Allt hér að neðan er það sem opinberar síður hverrar
+þjónustu sögðu í júlí 2026.
 
 **Ko-fi tekur 0 % af þjórfé**, og greiðir það beint inn á þinn eigin Stripe eða
 PayPal. Þeirra eigin orð: *„Á Ko-fi færðu greitt beint, við höldum aldrei í
@@ -49,15 +49,13 @@ að selja þér eitthvað.
 getur ekki snert fyrr en hún nær 10 $, og fyrsta útborgunin fer í gegnum
 yfirferðarröð sem hjálparsíða þeirra segir að taki yfirleitt 7 til 14 daga.
 
-**TipTopJar** rukkar gjald á hvert þjórfé sem það biður aðdáandann þinn að greiða
-ofan á þjórféið sitt — Product Hunt-skráningin þeirra kallar það fast 5 %, þótt
-talan komi hvergi fram á síðunni sjálfri. Ókeypis áætlunin ber **eingreitt
-uppsetningargjald upp á 9,99 $** og borgar út á 3 til 5 virkum dögum; útborganir
-samdægurs kosta 9,99 $ á mánuði.
+**TipTopJar** lýsir gjaldi á hvert þjórfé sem aðdáandinn þinn er beðinn um að greiða
+ofan á þjórféið sitt. Við fundum ekki hlutfallið á síðunni þeirra, svo spurðu áður en þú
+skráir þig. Ókeypis áætlunin ber **eingreitt uppsetningargjald upp á 9,99 $** og borgar
+út á 3 til 5 virkum dögum; útborganir samdægurs kosta 9,99 $ á mánuði.
 
-Sem sagt: eitt þeirra er ókeypis á þjórfé, annað tekur tíund af kvöldinu þínu þegar
-greiðslumiðlarinn er búinn, og það þriðja rukkar þig um tíu dali áður en fyrsti
-aðdáandinn þinn hefur skannað nokkuð.
+Sem sagt: eitt þeirra er ókeypis á þjórfé, annað tekur 5 % ofan á það sem
+greiðslumiðlarinn tekur, og það þriðja tilgreinir uppsetningargjald upp á um tíu dali.
 
 ## Núll prósent er ekki það sama og ekkert
 
@@ -74,21 +72,20 @@ Fasta upphæðin er það sem hljóðlega eyðileggur lítið þjórfé. Fast gj
 er það sama á 2 € þjórfé og á 200 €, og þjórfé er lítið að eðlisfari. Kortaþjórfé
 lendir alltaf örlítið léttara en því var kastað.
 
-**Í Revolut- eða MobilePay-þjórfé er engin greiðslumiðlun yfirhöfuð.** Aðdáandinn
-þinn opnar sína eigin Revolut og sendir peninga á `@username`-ið þitt;
-Revolut-til-Revolut millifærslur eru ókeypis og lenda á sekúndum. Eða hann opnar
-MobilePay og greiðir í Box-ið þitt, sem á Finnlandi er ókeypis fyrir persónulegar
-millifærslur undir 400 € — mörk sem ekkert þjórfé götuspilara nær nokkurn tíma.
-Þetta er það sama og gerist þegar einhver borgar vini til baka fyrir bjór, því það
-er bókstaflega það sem þetta er: persónuleg millifærsla milli tveggja manneskja.
-Enginn söluaðili, enginn færsluhirðir, ekkert hlutfall, engir þrjátíu sent.
+**Í millifærslu innan Revolut eða MobilePay er engin kortamiðlun.** Aðdáandinn þinn
+opnar sitt eigið app og sendir peningana til þín. Í júlí 2026 sagði Revolut að
+millifærslur milli einkanotenda sinna væru ókeypis, og MobilePay á Finnlandi sagði það
+sama um persónulegar millifærslur undir 400 €.
 
-Þjórfé upp á 5 € skilar sér sem 5 €. Ekki sem 5 € að frádreginni hlutdeild af engu,
-og að frádregnu færslugjaldi, og að frádregnu útborgunargjaldi. Sem 5 €.
+Við það er raunveruleg stjarna. **Þessi ókeypis verð eru til einkanota.** MobilePay
+segir að Box sé aðeins til einkanota, og persónulegir Revolut- og Monzo-reikningar eru
+ekki fyrir atvinnurekstur. Ef þú kemur fram í tekjuskyni skaltu nota
+fyrirtækjaþjónustu, sem hefur sín eigin gjöld, eða taka við greiðslunni í gegnum Stripe
+— þannig er líka hægt að taka við MobilePay. Þjónustuveitandi kann að takmarka reikning
+sem brýtur gegn skilmálum hans.
 
-Það er það sem „engin gjöld“ ætti að þýða, og á þessum tveimur leiðum getum við
-sagt það án stjörnu. Sem er undarlegt að draga saman í gjaldakafla, svo segjum það
-sem liggur í þagnargildi: peningarnir voru aldrei það dýra sem þeir taka.
+Athugaðu því hvað á við um þig áður en þú reiknar með að þjórfé upp á 5 € skili sér sem
+5 €. Og svo það sem liggur í þagnargildi: peningarnir voru aldrei það dýra sem þeir taka.
 
 ## Það sem þeir taka í raun er salurinn
 
@@ -103,11 +100,12 @@ eitthvað sem salurinn gerir saman. Þetta er ekki greiðslueiginleiki. Þetta e
 sem dó þegar allir hættu að ganga með mynt.
 
 Ko-fi er með streymistilkynningar, og góðar slíkar — en þær eru OBS-yfirlag,
-ætlaðar áhorfanda sem situr heima fyrir framan Twitch. Buy Me a Coffee hefur engan
-beinan flöt yfirhöfuð. TipTopJar prentar handa þér QR-kóða og sýnir þér
+ætlaðar áhorfanda sem situr heima fyrir framan Twitch. Á opinberum síðum Buy
+Me a Coffee fundum við engan skjá sem ætlaður er fyrir sal með áhorfendum. TipTopJar prentar handa þér QR-kóða og sýnir þér
 rauntímamælaborð, sem er skjár fyrir *þig*, ekki fyrir salinn.
 
-Ekki eitt þeirra mun setja krukku fyrir framan áhorfendur þína.
+Samkvæmt opinberum síðum þeirra í júlí 2026 fundum við ekkert þeirra sem setur krukku
+fyrir framan áhorfendur þína.
 
 ![Tvær leiðir sem þjórfé nær til flytjanda: gegnum vettvang, geymda inneign og útborgunarröð, eða beint frá aðdáanda til listamannsins.](assets/money-path-is.svg)
 
@@ -118,15 +116,13 @@ af því hvað þeir eru.
 
 Til að taka við Revolut-þjórfé með live.tips slærð þú `@username`-ið þitt inn í
 appið. Til að taka við MobilePay límir þú inn Box-tengilinn þinn. Það er öll
-samþættingin. Enginn reikningur, engin skráning, engin auðkennisstaðfesting, engar
-bankaupplýsingar, engin bið eftir staðfestingarpósti — sekúndur, á meðan hljóðprófun
+samþættingin okkar megin. Enginn live.tips-aðgangur, engin auðkennisstaðfesting af okkar
+hálfu, engin bið eftir staðfestingarpósti — sekúndur, á meðan hljóðprófun
 stendur, standandi, í símanum sem þú heldur nú þegar á.
 
-Ko-fi, Buy Me a Coffee og TipTopJar geta ekki boðið þetta, og ekki af því að þau
-séu löt. Allt viðskiptalíkanið þeirra krefst þess að þau sitji inni í greiðslunni og
-viti að hún átti sér stað. Þú getur ekki setið inni í greiðslu sem tvær manneskjur
-gera hvor til annarrar, svo vettvangur getur aldrei rétt þér leiðirnar sem kosta
-ekkert. Hann verður að beina þér um þær sem kosta.
+Við fundum þetta ekki á opinberum síðum Ko-fi, Buy Me a Coffee eða TipTopJar, og það er
+ekki af því að þau séu löt. Líkanið þeirra er að vita að greiðsla átti sér stað, og app
+getur ekki séð greiðslu sem tvær manneskjur gera hvor til annarrar.
 
 Og það er einmitt þar sem við ættum að vera heiðarleg við þig. **live.tips getur
 heldur ekki vitað að hún átti sér stað.** Revolut og MobilePay hafa enga leið til að
@@ -139,9 +135,10 @@ Kortaþjórfé er staðfesta leiðin, og þau fara í gegnum Stripe. Það þý�
 Stripe-reikning í þínu nafni — Stripe gerir sína eigin auðkennisstaðfestingu, eins
 og hver eftirlitsskyldur greiðslumiðlari verður að gera. Það sem það þýðir ekki er
 reikningur hjá *okkur*: þú býrð til takmarkaðan API-lykil, límir hann inn, og appið
-talar við `api.stripe.com` og hvergi annars staðar. Þú *getur* skráð þig inn, ef þú
-vilt að hljómsveitirnar þínar og sagan þín fylgi þér yfir á annað tæki — en ekkert
-biður þig um það, og útskráð er sjálfgefið. Við skrifuðum alla
+les þjórféð þitt beint frá `api.stripe.com`, án nokkurs live.tips-þjóns á milli. Þú
+*getur* skráð þig inn, ef þú vilt að hljómsveitirnar þínar og sagan þín fylgi þér yfir á
+annað tæki — þá eru lykillinn þinn, dulkóðaður, og þjórfjársagan þín geymd á þjóninum
+okkar. En ekkert biður þig um það, og útskráð er sjálfgefið. Við skrifuðum alla
 peningaleiðina í [hvernig live.tips meðhöndlar peninga](post:how-live-tips-handles-money).
 
 ## Allt á einni síðu
@@ -150,19 +147,19 @@ peningaleiðina í [hvernig live.tips meðhöndlar peninga](post:how-live-tips-h
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Hlutdeild af þjórfé** | engin | engin | 5 % | ~5 %, bætt ofan á þjórfé aðdáandans |
-| **Færslugjald** | Stripe sitt eigið — **ekkert yfirhöfuð** á Revolut / MobilePay | Stripe / PayPal, alltaf | Stripe, + 0,5 % útborgun | greiðslumiðlarans eigið |
+| **Hlutdeild af þjórfé** | engin | engin | 5 % | gjald á hvert þjórfé, bætt ofan á þjórfé aðdáandans |
+| **Færslugjald** | Stripe sitt eigið; á Revolut / MobilePay það sem þín tegund reiknings kostar | Stripe / PayPal, alltaf | Stripe, + 0,5 % útborgun | greiðslumiðlarans eigið |
 | **Hver heldur peningunum þínum** | enginn | enginn | Buy Me a Coffee | TipTopJar |
 | **Hvenær þú færð þá** | um leið og þjórféið gengur í gegn | um leið og þjórféið gengur í gegn | eftir 10 $, fyrsta útborgun 7–14 dagar | 3–5 virkir dagar, eða 9,99 $/mán samdægurs |
 | **Kostnaður við að byrja** | ókeypis | ókeypis | ókeypis | 9,99 $ uppsetningargjald |
 | **Reikningur hjá verkfærinu** | valfrjáls | krafist | krafist | krafist, auk auðkennisathugunar |
-| **Krukka sem áhorfendur sjá** | já | nei | nei | nei |
-| **Revolut / MobilePay** | já | nei | nei | nei |
+| **Krukka sem áhorfendur sjá** | já | fannst ekki | fannst ekki | fannst ekki |
+| **Revolut / MobilePay** | já | fannst ekki | fannst ekki | fannst ekki |
 | **Opinn hugbúnaður** | MIT | nei | nei | nei |
 
 </div>
 
-Gjöld og útborgunarskilmálar eins og þeir eru birtir á síðum hverrar þjónustu í júlí 2026, að undanskildu hlutfalli TipTopJar, sem birtist aðeins á Product Hunt-skráningu þeirra. Revolut-til-Revolut millifærslur eru ókeypis samkvæmt Revolut; finnskar persónulegar millifærslur MobilePay eru ókeypis undir 400 €, en yfir því tekur það 1 %. Verð breytast; farðu og athugaðu þau sjálf frekar en að taka orð samkeppnisaðila fyrir því.
+Gjöld, útborgunarskilmálar og eiginleikar eins og þeim er lýst á opinberum síðum hverrar þjónustu í júlí 2026; „fannst ekki“ þýðir að við sáum það ekki þar, ekki að það sé ekki til. Verð Revolut og MobilePay fyrir persónulegar millifærslur eiga aðeins við um einkanot. live.tips tengist engri þessara þjónusta. Verð breytast; farðu og athugaðu þau sjálf frekar en að taka orð samkeppnisaðila fyrir því.
 {: .footnote }
 
 ## Hvenær þú ættir ekki að nota live.tips
@@ -173,12 +170,14 @@ Ko-fi. Það er betri útgáfa af því en nokkuð sem við munum nokkurn tíma 
 kostar þig ekkert á þjórfé.
 
 live.tips er ekki vettvangur og reynir ekki að verða það. Það er engin síða til að
-viðhalda, ekkert notandanafn til að taka frá, engir þjónustuskilmálar til að brjóta
-gegn, enginn lokunarpóstur til að fá klukkan ellefu að kvöldi fyrir tónleika. Það er
-ekkert til að loka. Appið keyrir í vafranum þínum, lykillinn býr í lyklakippu
-tækisins þíns, allt saman er MIT-leyft á GitHub, og ef við hyrfum á morgun myndi
-QR-kóðinn sem er límdur á gítarkassann þinn halda áfram að virka, því hann vísar á
-[þinn eigin Stripe-tengil](post:one-qr-code-every-payment-method), ekki á okkur.
+viðhalda og ekkert notandanafn til að taka frá. Hýstu hlutarnir — aðgangarnir og
+þjórfésíðurnar sem telja upp nokkrar greiðsluleiðir — hafa hins vegar
+[skilmála](/is/terms/), og við getum fjarlægt síðu sem brýtur gegn þeim. Uppsetning með
+Stripe eingöngu og án aðgangs þarf ekki þessa hluta: lykillinn helst í tækinu þínu, allt
+saman er MIT-leyft á GitHub, og ef við hyrfum á morgun myndi QR-kóðinn sem er límdur á
+gítarkassann þinn halda áfram að virka, því hann vísar á þinn eigin Stripe-tengil, ekki á
+okkur. (Kóði sem opnar [eina síðu fyrir allar greiðsluleiðir](post:one-qr-code-every-payment-method)
+vísar hins vegar á milliliðinn okkar.)
 
 Þetta er ekki loforð um fyrirætlanir okkar. Þetta er lýsing á því sem við smíðuðum,
 og þú getur farið og lesið það.

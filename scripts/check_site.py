@@ -22,6 +22,7 @@ CANONICAL_RE = re.compile(r'<link rel="canonical" href="([^"]+)"')
 HREFLANG_RE = re.compile(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"')
 MARKDOWN_RE = re.compile(r'<link rel="alternate" type="text/markdown" href="([^"]+)"')
 JSONLD_RE = re.compile(r'<script type="application/ld\+json">\n(.*?)\n</script>', re.S)
+INTERNAL_RE = re.compile(r'<a [^>]*href="(/[^/"#?][^"#?]*|/)["#?]')
 H1_RE = re.compile(r"<h1[ >]")
 LANG_RE = re.compile(r'<html lang="([^"]+)"')
 
@@ -82,6 +83,15 @@ class Checker:
             if not self.exists(href):
                 self.fail(rel, "hreflang=%s points at %s which was never written"
                           % (hreflang, href))
+
+        # The footer links every legal document from every page, and the legal
+        # texts link each other: a missing one is a dead link in every locale.
+        # /app/ and /stage/ are assembled after this build.
+        for href in sorted(set(INTERNAL_RE.findall(html))):
+            if href.startswith(("/app/", "/stage/")):
+                continue
+            if not self.exists(self.base + href):
+                self.fail(rel, "links to %s which was never written" % href)
 
         md = MARKDOWN_RE.search(html)
         if md and not os.path.exists(os.path.join(self.out, md.group(1).lstrip("/"))):
@@ -157,7 +167,7 @@ class Checker:
             for name in files:
                 if name.endswith(".html"):
                     self.check_page(os.path.join(dirpath, name))
-        print("  pages: %d checked (canonical, hreflang, JSON-LD, h1, lang)" % self.checked)
+        print("  pages: %d checked (canonical, hreflang, links, JSON-LD, h1, lang)" % self.checked)
         self.check_sitemap()
         self.check_feeds()
         return self.errors

@@ -111,9 +111,6 @@ class Tip {
       return null;
     }
 
-    final customer = session['customer_details'];
-    final customerName = customer is Map ? customer['name'] as String? : null;
-
     // `payment_intent` is an expandable field: unexpanded (as here) it's the
     // `pi_…` string id; expanded it would be the full object — guard for both.
     final paymentIntent = session['payment_intent'];
@@ -139,7 +136,10 @@ class Tip {
       createdAt: DateTime.fromMillisecondsSinceEpoch(
         ((session['created'] as num?)?.toInt() ?? 0) * 1000,
       ),
-      name: customField('nickname') ?? customerName,
+      // Only the nickname the fan typed for the artist. Stripe's
+      // `customer_details.name` is the payer's legal name from the card or
+      // wallet: it must never reach a stage, so a blank nickname is anonymous.
+      name: customField('nickname'),
       message: customField('message'),
       livemode: session['livemode'] as bool? ?? true,
       viaService: viaService,

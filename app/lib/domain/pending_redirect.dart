@@ -20,6 +20,7 @@ class PendingRedirect {
     this.uid,
     this.startedAtMs = 0,
     this.nonce = '',
+    this.termsLanguage,
   });
 
   /// The [FirebaseApp] name the sign-in was started on — a fresh slot for a
@@ -55,6 +56,11 @@ class PendingRedirect {
   /// a stale fragment, a crafted one — is ignored.
   final String nonce;
 
+  /// The language the acceptance line was shown in beside the tapped button,
+  /// so the return leg can record it. Null when no such line was shown — then
+  /// the sign-in accepts nothing.
+  final String? termsLanguage;
+
   Map<String, dynamic> toJson() => {
         'appName': appName,
         'provider': provider,
@@ -64,6 +70,7 @@ class PendingRedirect {
         if (draft != null) 'draft': draft,
         'startedAtMs': startedAtMs,
         'nonce': nonce,
+        if (termsLanguage != null) 'termsLanguage': termsLanguage,
       };
 
   static PendingRedirect fromJson(Map<String, dynamic> json) => PendingRedirect(
@@ -80,6 +87,7 @@ class PendingRedirect {
             : Map<String, dynamic>.from(json['draft'] as Map),
         startedAtMs: (json['startedAtMs'] as num?)?.toInt() ?? 0,
         nonce: json['nonce'] as String? ?? '',
+        termsLanguage: json['termsLanguage'] as String?,
       );
 }
 

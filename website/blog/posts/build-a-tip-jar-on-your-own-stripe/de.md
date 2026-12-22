@@ -111,11 +111,13 @@ Connect — bleibt auf **None**.
 
 Und jetzt die Übung, die das Ganze überhaupt lohnenswert macht. Dein Tablet wird um
 1 Uhr nachts vom Merch-Tisch geklaut. Was kann der Dieb mit dem Key im Keychain
-anfangen? Deine Trinkgeld-Historie lesen und weitere Trinkgeld-Links in deinem Konto
-anlegen. Das ist der gesamte Schadensradius. Er sieht dein Guthaben nicht, kann
-keine Auszahlung auslösen, keine Rückerstattung auf eine Karte schicken, die ihm
-gehört, keine Kundenliste lesen. Du widerrufst den Key vom Handy im Taxi nach Hause,
-und das Gerät geht dunkel. Von deinem Geld hat sich nichts bewegt.
+anfangen? Deine Zahlungsdaten lesen, einschließlich der Angaben zum Zahler, die Stripe
+dazu speichert, etwa ein Name oder eine E-Mail-Adresse, und weitere Trinkgeld-Links in
+deinem Konto anlegen. Das ist der Schadensradius, und die Angaben der Fans sind der Teil,
+den man ernst nehmen muss. Er sieht dein Guthaben nicht, kann keine Auszahlung auslösen,
+keine Rückerstattung auf eine Karte schicken, die ihm gehört. Du widerrufst den Key vom
+Handy im Taxi nach Hause, und das Gerät geht dunkel. Von deinem Geld hat sich nichts
+bewegt.
 
 Diese Asymmetrie — Schreibzugriff auf die Trinkgeldkasse, null Zugriff auf das Geld
 — ist der einzige Grund, warum ein serverloses Bring-your-own-key-Design überhaupt
@@ -222,8 +224,8 @@ Und sieh, was das mit dem Vergleich macht, mit dem du angefangen hast. Eine
 Plattform, die 0 % *auf Stripe obendrauf* nimmt, nimmt 0 % auf **genau das** hier.
 Ihre 0 % sind echt — und es sind 0 % von dem, was der Zahlungsdienstleister übrig
 gelassen hat. Niemandes Kartenschiene ist gratis. Die ehrliche Aussage lautet "kein
-Anteil über den des Prozessors hinaus", und wer mehr behauptet, lügt entweder oder
-benutzt keine Karten.
+Anteil über den des Prozessors hinaus", und bei jeder Aussage, die weiter geht, lohnt
+sich die Frage, was sie weglässt.
 
 ## Was du jetzt hast — und was nicht
 
@@ -242,10 +244,14 @@ WLAN der Location mitten im Set wegbricht.
 
 Genau das ist [live.tips](https://github.com/mekedron/live.tips) — exakt diese
 Architektur, fertig gebaut, MIT-lizenziert. Der Restricted Key mit diesen fünf
-Berechtigungen, die `/v1/events`-Cursor-Schleife, das Anlegen von
+Berechtigungen — plus *Charges: Read*, um Trinkgelder zu sehen, die an einem
+Kartenlesegerät gezahlt wurden —, die `/v1/events`-Cursor-Schleife, das Anlegen von
 Product/Price/Payment Link, alles auf dem Gerät des Künstlers gegen dessen eigenes
-Konto. Im Stripe-Pfad steht kein live.tips-Server, und ein live.tips-Guthaben gibt es
-nirgends — das haben wir separat aufgeschrieben in
+Konto. Ohne Konto bei uns steht im Stripe-Pfad kein live.tips-Server; meldest du dich für
+ein zweites Gerät an, wandern der Key und das Polling zu uns. In der Browser-Version ohne
+Konto liegt der Key tatsächlich im eigenen Speicher des Browsers, also nimm eine
+installierte App, wo du kannst. Ein live.tips-Guthaben gibt es nirgends — das haben wir
+separat aufgeschrieben in
 [wie live.tips mit Geld umgeht](post:how-live-tips-handles-money).
 
 Lies den Quellcode, nimm dir raus, was du brauchst, oder benutz es einfach. Der Punkt

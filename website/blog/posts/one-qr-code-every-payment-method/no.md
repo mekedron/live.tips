@@ -41,6 +41,12 @@ den fortsetter å virke når du legger til Revolut til våren eller dropper Mobi
 etter at du har flyttet. Sceneutstyret ditt slutter å være en funksjon av
 betalingsstakken din.
 
+Én ting å sjekke før du slår på de andre. MobilePay sier at Box-en deres bare er til
+privat bruk, og personlige Revolut- og Monzo-kontoer er ikke til næringsvirksomhet. Hvis
+du opptrer for å tjene penger, bruk et bedriftsprodukt fra den leverandøren, eller ta
+imot MobilePay gjennom Stripe i stedet. Leverandøren din kan begrense en konto som bryter
+vilkårene.
+
 ## Hvor pengene faktisk går
 
 Verdt å si rett ut, for «én side for hver metode» er nøyaktig den setningen en
@@ -48,10 +54,11 @@ plattform bruker rett før den forklarer gebyret sitt: korttips går rett fra fa
 ditt til din egen Stripe-konto. Vi står ikke midt i det. Det finnes ingen
 live.tips-saldo, ingen utbetalingsplan, ingen andel.
 
-Revolut- og MobilePay-flytene fungerer litt annerledes, og det skrev vi om separat
-i [slik håndterer live.tips penger](post:how-live-tips-handles-money) – verdt fem
-minutter hvis du er typen som leser vilkårene før du taper noe fast på gitarkassen.
-Det bør du være.
+Revolut- og MobilePay-flytene fungerer litt annerledes. Pengene går fortsatt rett til
+deg, men beskjeden om tipset går gjennom reléet vårt, selv om du ikke har noen konto. Det
+skrev vi om separat i [slik håndterer live.tips penger](post:how-live-tips-handles-money)
+– verdt fem minutter hvis du er typen som leser vilkårene før du taper noe fast på
+gitarkassen. Det bør du være.
 
 ## Prøv det
 

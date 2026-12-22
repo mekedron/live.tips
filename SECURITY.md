@@ -1,7 +1,8 @@
 # Security policy
 
-live.tips moves real money between a fan and an artist, and it holds Stripe keys.
-A weakness here is not an abstraction — it is someone's night's earnings.
+live.tips never holds or moves money: tips go straight from the fan to the artist's own
+payment account. It does handle restricted Stripe keys and tip records, so a weakness
+here can expose an artist's payment data.
 
 ## Reporting a vulnerability
 
@@ -11,7 +12,7 @@ This repository is public; an issue is a working exploit recipe, published befor
 Instead, [open a draft security advisory](https://github.com/mekedron/live.tips/security/advisories/new).
 It is private between you and the maintainers until we publish it.
 
-If you cannot use advisories, email **nikita.rabykin@aikamatkat.fi** with `[live.tips security]` in the subject.
+If you cannot use advisories, email **contact@live.tips** with `[live.tips security]` in the subject.
 
 Please include:
 
@@ -43,4 +44,4 @@ weakness that needs access we already trust. That can be filed as a normal issue
 using the "Security finding" template.
 
 When in doubt, report privately. We would rather triage one over-cautious advisory
-than read about a jar being drained on the internet.
+than read about a leaked key on the internet.

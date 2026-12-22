@@ -104,13 +104,14 @@ Per il montaggio qui sopra, l'elenco completo è di cinque righe:
 Tutto il resto — Balance, Payouts, Refunds, Customers, PaymentIntents, tutto Connect —
 resta su **None**.
 
-Ora fai l'esercizio che rende tutto questo sensato. Alle una di notte ti fregano il
-tablet dal banco del merch. Cosa può farci il ladro con la chiave nel portachiavi?
-Leggere lo storico delle mance e creare altri link per le mance nel tuo account. Questo
-è tutto il raggio dell'esplosione. Non vede il tuo saldo, non può lanciare un
-trasferimento, non può emettere un rimborso su una carta che controlla, non può leggere
-una lista clienti. Revochi la chiave dal telefono nel taxi verso casa e il dispositivo si
-spegne. Del tuo denaro non si è mosso niente.
+Ora fai l'esercizio che rende tutto questo sensato. Alle una di notte ti fregano il tablet dal
+banco del merch. Cosa può farci il ladro con la chiave nel portachiavi? Leggere le
+registrazioni dei tuoi pagamenti, compresi i dati di chi paga che Stripe conserva con esse,
+come un nome o un indirizzo email, e creare altri link per le mance nel tuo account. Questo è
+il raggio dell'esplosione, e i dati dei fan sono la parte da prendere sul serio. Non vede il
+tuo saldo, non può lanciare un trasferimento, non può emettere un rimborso su una carta che
+controlla. Revochi la chiave dal telefono nel taxi verso casa e il dispositivo si spegne. Del
+tuo denaro non si è mosso niente.
 
 Questa asimmetria — accesso in scrittura al barattolo, zero accesso ai soldi — è l'unica
 ragione per cui un design serverless con chiave tua è difendibile. È anche il motivo per
@@ -207,10 +208,10 @@ più muoverla di quanto valga. Scegli il tuo pavimento deliberatamente, invece d
 primo trasferimento.
 
 E guarda cosa fa questo al confronto da cui sei partito. Una piattaforma che prende lo 0 %
-sopra Stripe ti sta prendendo lo 0 % sopra **questo**. Il loro 0 % è reale — ed è lo 0 % di
-ciò che il processore ha lasciato. Il binario delle carte di nessuno è gratis: l'affermazione
-onesta è "nessun prelievo oltre quello del processore", e chi sostiene di più o mente o non
-usa carte.
+sopra Stripe ti sta prendendo lo 0 % sopra **questo**. Il loro 0 % è reale — ed è lo 0 % di ciò
+che il processore ha lasciato. Il binario delle carte di nessuno è gratis: l'affermazione
+onesta è "nessun prelievo oltre quello del processore", e vale la pena chiedersi cosa resta
+fuori da qualsiasi affermazione che si spinga oltre.
 
 ## Cosa hai adesso, e cosa no
 
@@ -226,11 +227,14 @@ estraneo non smanetti il tablet tra un set e l'altro, e lo strato delle mille pi
 su cosa succede quando il wi-fi del locale cade a metà set.
 
 Questo è [live.tips](https://github.com/mekedron/live.tips): esattamente questa architettura,
-finita, con licenza MIT. La chiave limitata con quei cinque permessi, il loop a cursore su
-`/v1/events`, la creazione di Product/Price/Payment Link — tutto in esecuzione sul dispositivo
-dell'artista, contro il suo account. Nessun server live.tips nel percorso Stripe e nessun saldo
-live.tips da nessuna parte, cosa che abbiamo raccontato a parte in
-[come live.tips gestisce il denaro](post:how-live-tips-handles-money).
+finita, con licenza MIT. La chiave limitata con quei cinque permessi — più *Charges: Read*, per
+vedere le mance pagate su un lettore di carte —, il loop a cursore su `/v1/events`, la
+creazione di Product/Price/Payment Link — tutto in esecuzione sul dispositivo dell'artista,
+contro il suo account. Senza un account non c'è alcun server live.tips nel percorso Stripe; se
+accedi per usare un secondo dispositivo, la chiave e il polling si spostano da noi. Nella
+versione browser senza account la chiave sta proprio nell'archiviazione del browser, quindi usa
+un'app installata quando puoi. Non c'è alcun saldo live.tips da nessuna parte, cosa che abbiamo
+raccontato a parte in [come live.tips gestisce il denaro](post:how-live-tips-handles-money).
 
 Leggi il codice, prendi i pezzi che ti servono, o semplicemente usalo. Il punto di questo
 articolo è che l'architettura non è né un segreto né difficile: **Stripe ospiterà il tuo

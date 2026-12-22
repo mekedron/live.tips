@@ -221,6 +221,8 @@ void main() {
     await tester.pumpAndSettle();
     // The same question the sign-in offer asks — walked up to, not waited on.
     expect(find.text('Move your profiles to this account?'), findsOneWidget);
+    expect(find.textContaining('its Stripe key moves to the live.tips server'),
+        findsOneWidget);
 
     await tester.tap(find.text('Move profiles'));
     await tester.pumpAndSettle();

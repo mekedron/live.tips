@@ -11,8 +11,17 @@ live.tips-**Konto** und das optionale Relay hinter den Trinkgeldseiten unter
 Entwickler — kein Unternehmen, kein Team — und ist als freie und quelloffene Software unter
 der [MIT-Lizenz](https://github.com/mekedron/live.tips/blob/main/LICENSE) veröffentlicht.
 
-Mit der Nutzung von live.tips akzeptierst du, was folgt. Es ist kurz, weil live.tips sehr
-wenig in deinem Namen tut — und genau das ist der Punkt.
+Du akzeptierst diese Bedingungen, wenn du ein Konto oder eine Trinkgeldseite anlegst. Wenn du sie
+nicht akzeptierst, leg keines von beiden an. Die Regeln für Fans, die Grenzen unserer Haftung und
+die Regeln zu Inhalten gelten für alle, die den gehosteten Dienst nutzen.
+
+Wenn du mit live.tips auftrittst, musst du **mindestens 18 Jahre alt** sein oder die Zustimmung
+deiner Eltern oder deines Vormunds haben.
+
+live.tips ist ein **unabhängiges Projekt**. Es ist nicht mit Stripe, Revolut, Vipps MobilePay,
+Monzo, Apple, Google oder Cloudflare verbunden und wird von ihnen weder empfohlen noch gesponsert.
+Deren Namen und Marken gehören ihren Inhabern und werden hier nur verwendet, um ihre Dienste zu
+bezeichnen.
 
 ## Was live.tips ist
 
@@ -33,7 +42,9 @@ Konkret heißt das:
   zahlen müsstest.
 - Wir **können ein Trinkgeld nicht erstatten**, weil wir es nie hatten. Erstattungen sind
   Sache des Künstlers und seines Zahlungsanbieters.
-- Wir **können keine Zahlung sehen, einfrieren, rückgängig machen oder wiederherstellen**.
+- Wir **können keine Zahlung einfrieren, rückgängig machen oder wiederherstellen**. Ist ein
+  Künstler angemeldet, kann unser Server **Aufzeichnungen** seiner Trinkgelder lesen und
+  speichern, aber niemals das Geld selbst.
 - Deine Beziehung in Bezug auf das Geld selbst besteht mit **Stripe, Revolut, MobilePay oder
   Monzo** nach deren Bedingungen — nicht mit uns.
 
@@ -49,12 +60,13 @@ Fundraising als zwei verschiedene Dinge, und nur eines davon bist du.
 
 Ein Konto ist **optional**, und es gibt weiterhin nichts, wofür du dich anmelden müsstest.
 Die App funktioniert ganz ohne Konto — das ist der Normalfall, alles bleibt auf deinem
-Gerät, und kein live.tips-Server ist beteiligt.
+Gerät, und kein live.tips-Server ist beteiligt, solange du nur Stripe nutzt.
 
 Wenn du deine Bands, Einstellungen und deine Historie auf mehr als einem Gerät haben willst,
 kannst du dich mit **Apple**, mit **Google** oder als anonymer **Gast** anmelden. Ein Konto
-ist ein Ort für *deine eigenen* Daten, auf **Firebase** (Google), lesbar von deinem Konto
-und von keinem anderen. Was darin liegt — und was die Anmeldung an deiner Privatsphäre
+ist ein Ort für *deine eigenen* Daten, auf **Firebase** (Google). Kein anderer Nutzer kann sie
+lesen. Als Betreiber haben wir technischen Zugriff auf die Systeme, die sie speichern, und nutzen
+ihn nur, um den Dienst zu betreiben. Was darin liegt — und was die Anmeldung an deiner Privatsphäre
 ändert — steht in der Datenschutzerklärung, die zu lesen sich lohnt, bevor du dich
 anmeldest.
 
@@ -83,35 +95,55 @@ Wenn du ein Konto hast:
 
 Du bist verantwortlich für:
 
-- **Dein eigenes Zahlungskonto** — es in gutem Stand zu halten und die Regeln von Stripe,
-  Revolut, MobilePay oder Monzo einzuhalten.
-- **Deine Steuern.** Trinkgeld ist Einkommen. Wir melden nichts an niemanden, stellen keinerlei
-  Steuerbeleg aus und wissen nicht, was du verdient hast.
+- **Dein eigenes Zahlungskonto** — es in gutem Stand zu halten, die Regeln deines Anbieters
+  einzuhalten und eine Kontoart zu nutzen, die nach diesen Regeln für Auftritte zulässig ist.
+  **Private Revolut- und Monzo-Konten und die MobilePay Box sind für private Nutzung, nicht für
+  geschäftliche.** Wenn du auftrittst, um Einnahmen zu erzielen, nutze ein Geschäftsprodukt oder
+  nimm die Zahlung über Stripe an. Dein Anbieter kann ein Konto einschränken, das gegen seine
+  Bedingungen verstößt.
+- **Deine Steuern.** Trinkgelder können steuerpflichtiges Einkommen sein, und zu ermitteln und
+  anzugeben, was du schuldest, ist deine Verantwortung. Wir stellen keine Steuerbelege aus und
+  melden Trinkgelder derzeit nicht an Steuerbehörden. Wenn du live.tips ohne Konto und nur mit
+  Stripe nutzt, erhalten wir deine Trinkgeldbeträge nie. Wenn du dich anmeldest, speichert unser
+  Server deine Trinkgeld-Historie, Beträge eingeschlossen. Wir geben Daten nur dann an eine Behörde
+  weiter, wenn das Gesetz es verlangt.
+- **Deine eigenen Aufzeichnungen.** live.tips ist kein Buchhaltungssystem. Maßgeblich sind die
+  Aufzeichnungen deines Zahlungsanbieters; bewahre von allem, was du brauchst, eine eigene Kopie auf.
 - **Erstattungen, Streitfälle und Rückbuchungen**, die du in deinem eigenen
   Zahlungs-Dashboard bearbeitest.
 - **Das Recht an deinem Auftrittsort** — Straßenmusikgenehmigungen, Hausordnungen und alles
-  andere Örtliche.
+  andere Örtliche. In manchen Ländern braucht man eine Genehmigung, um Geld zu sammeln, ohne eine
+  Gegenleistung zu geben.
 - **Was du veröffentlichst.** Dein Künstlername und deine Nachricht erscheinen auf einer
   öffentlichen Trinkgeldseite; halte sie rechtmäßig und mach sie dir zu eigen.
 - **Deinen Stripe-Schlüssel.** Es ist ein eingeschränkter Schlüssel, den du dir selbst
   erstellt hast. **Ohne Konto liegt er nur auf deinem Gerät.** Meldest du dich an, wandert er
-  auf unseren Server, wo er verschlüsselt gespeichert wird und ihn **kein Konto zurücklesen
-  kann, nicht einmal deines**. Unser Server kann ihn entschlüsseln und tut das nur, um für
-  dich dein Stripe-Konto zu erreichen; deine Geräte nutzen den Schlüssel nur über uns. So
-  oder so gehört er dir: Behandle ein Gerät, das ihn hält, so, wie du Bargeld behandeln
-  würdest, und widerrufe den Schlüssel in deinem Stripe-Dashboard, wenn eines abhandenkommt.
-  Die Datenschutzerklärung legt das dar, bevor du dich anmeldest.
+  auf unseren Server, wo er verschlüsselt gespeichert wird und ihn kein Konto zurücklesen
+  kann, nicht einmal deines. Unser Server kann ihn entschlüsseln und tut das nur, um für
+  dich dein Stripe-Konto zu erreichen; deine Geräte nutzen den Schlüssel nur über uns. Indem du
+  einen Schlüssel verbindest, während du angemeldet bist, ermächtigst du uns, ihn zu verwenden, um
+  deine Trinkgeld-Links zu erstellen und zu verwalten, deine Trinkgeld-Aufzeichnungen zu lesen und,
+  wo der Schlüssel es zulässt, einen Webhook zu registrieren. Erteile nur die Berechtigungen, die
+  wir auflisten. Nach den Bedingungen von Stripe bleibst du für dein Stripe-Konto verantwortlich:
+  Behandle ein Gerät, das den Schlüssel hält, so, wie du Bargeld behandeln würdest, und widerrufe
+  den Schlüssel in deinem Stripe-Dashboard, wenn eines abhandenkommt. Erfahren wir, dass ein
+  Schlüssel, den wir verwahren, möglicherweise offengelegt wurde, sagen wir es dir unverzüglich.
 - **Deine Bands und die Fan-Nachrichten, die du auf den Bildschirm bringst.** Ein Name und
-  eine Nachricht werden einem Raum voller Menschen gezeigt. Was auf diesem Bildschirm
-  erscheint, ist deine Sache zu moderieren.
+  eine Nachricht werden einem Raum voller Menschen gezeigt, und was du dort zeigst, ist deine
+  Verantwortung. live.tips prüft es nicht, bevor es erscheint.
+- **Die personenbezogenen Daten deiner Fans.** Wenn Fans einen Namen oder eine Nachricht
+  hinterlassen, entscheidest du, warum sie erhoben und gezeigt werden, und wir verarbeiten sie für
+  dich. Der [Auftragsverarbeitungsvertrag](/de/dpa/) ist Teil dieser Bedingungen und gilt immer
+  dann, wenn die Daten deiner Fans über unseren Server laufen.
 
 ## Wenn du Fan bist
 
 - Trinkgeld ist **freiwillig**, und einmal gesendet ist es in der Regel **endgültig** — ein
   Live-Trinkgeld ist kein Kauf mit Rückgaberecht.
 - Wenn bei einer Zahlung etwas schiefgegangen ist, wende dich an **den Künstler** oder an den
-  Zahlungsanbieter, der sie abgewickelt hat. Wir haben keinerlei Aufzeichnung darüber und
-  keinerlei Einfluss darauf.
+  Zahlungsanbieter, der sie abgewickelt hat. Wir haben möglicherweise eine Aufzeichnung des
+  Trinkgelds für den Künstler, aber wir halten das Geld nie und haben keinerlei Einfluss auf die
+  Zahlung.
 - Bitte halte den Namen und die Nachricht, die du beifügst, rechtmäßig und anständig. Sie
   werden auf einem Bildschirm gezeigt, auf der Bühne, vor einem Raum voller Menschen.
 - **Ein Songwunsch ist ein Trinkgeld, keine Bestellung.** Hat der Künstler Songwünsche
@@ -143,22 +175,44 @@ verfügbar sein, Trinkgelder können sich verzögern oder verloren gehen. Wie la
 aufbewahrt wird, hängt davon ab, ob der Künstler angemeldet ist: Bei einer **Trinkgeldseite
 ohne Konto dahinter** behält das Relay bewusst nichts, womit sich ein Trinkgeld nachträglich
 wiederherstellen ließe — ein zugestelltes wird in dem Moment gelöscht, in dem der Bildschirm
-des Künstlers es anzeigt, und ein nicht zugestelltes wird binnen einer Stunde weggeräumt. Bei
-einem **angemeldeten Konto** wird das Trinkgeld in die eigene Historie dieses Künstlers
-geschrieben und so lange aufbewahrt wie die Band. Die Datenschutzerklärung führt beide Fälle
-in voller Länge aus.
+des Künstlers es anzeigt, und ein nicht zugestelltes wird innerhalb von etwa 70 Minuten
+gelöscht. Bei einem **angemeldeten Konto** wird das Trinkgeld in die eigene Historie dieses
+Künstlers geschrieben und so lange aufbewahrt wie die Band, nur Namen und Nachrichten werden
+nach 24 Monaten entfernt. Die Datenschutzerklärung führt beide Fälle in voller Länge aus.
 
 - Eine Trinkgeldseite **ohne Konto dahinter wird nach 90 Tagen Inaktivität gelöscht**.
-- Wir dürfen **jede Trinkgeldseite jederzeit und ohne Ankündigung ratenbegrenzen, sperren oder
-  löschen** — insbesondere dort, wo wir Betrug, Identitätsmissbrauch, Missbrauch, illegale
-  Inhalte oder einen Versuch der Überlastung des Dienstes feststellen.
+- Wir dürfen **eine Trinkgeldseite ratenbegrenzen, sperren oder löschen**, und zwar aus den Gründen
+  und in der Weise, die unten in *Inhalte, Meldungen und Einschränkungen* beschrieben sind.
 - Wir dürfen das Relay **ändern oder ganz abschalten**. Sollten wir das je tun, funktionieren
-  reine Stripe-Konfigurationen weiter, weil sie nie von uns abhingen.
+  reine Stripe-Konfigurationen ohne Konto weiter, weil sie nie von uns abhingen.
 
 Du darfst das Relay, eine Trinkgeldseite oder ein Konto nicht dazu verwenden, dich als jemand
 anderes auszugeben, Betrug zu begehen, illegale oder missbräuchliche Inhalte zu
-veröffentlichen, unter falschen Vorwänden um Spenden für gemeinnützige Zwecke zu bitten, die
+veröffentlichen, Geld für einen wohltätigen Zweck, ein Anliegen oder eine Kampagne zu sammeln, die
 Ratenbegrenzungen oder die Bot-Prüfung zu umgehen oder den Dienst anzugreifen.
+
+## Inhalte, Meldungen und Einschränkungen
+
+**Etwas melden.** Wenn eine Trinkgeldseite oder etwas anderes, das wir hosten, rechtswidrig aussieht
+oder gegen diese Bedingungen verstößt, nutze **Report this page** („Diese Seite melden") auf der
+Seite selbst oder schreib an **[contact@live.tips](mailto:contact@live.tips)**. Nenne uns die Adresse
+der Seite, was daran falsch ist und warum, deinen Namen und deine E-Mail-Adresse, und bestätige, dass
+deine Meldung nach deinem Wissen richtig ist. Wir bestätigen, dass wir sie erhalten haben, und teilen
+dir mit, was wir entschieden haben.
+
+**Was wir tun dürfen.** Wir dürfen eine Seite, Inhalte oder ein Konto einschränken oder entfernen,
+wenn sie rechtswidrig sind, gegen diese Bedingungen verstoßen oder den Dienst oder andere Menschen
+gefährden. Darüber entscheidet ein Mensch, Fall für Fall. Die einzigen automatisierten Werkzeuge sind
+technische: Ratenbegrenzungen und die Bot-Prüfung.
+
+**Was du von uns bekommst.** Wenn wir deine Kontaktdaten haben, teilen wir dir mit, was wir getan
+haben, warum und wie du dagegen vorgehen kannst, und zwar spätestens dann, wenn die Einschränkung
+beginnt. Antworte auf diese Nachricht oder schreib an dieselbe Adresse, und wir sehen uns die
+Entscheidung noch einmal an. Du kannst jederzeit vor Gericht gehen.
+
+**Kontaktstelle.** [contact@live.tips](mailto:contact@live.tips) ist auch die Kontaktstelle für
+Nutzer und für Behörden nach dem Gesetz über digitale Dienste der EU (Digital Services Act). Du
+kannst auf Englisch oder Finnisch schreiben. Der Betreiber ist Nikita Rabykin, Finnland.
 
 ## Schluss machen
 
@@ -168,11 +222,11 @@ Ratenbegrenzungen oder die Bot-Prüfung zu umgehen oder den Dienst anzugreifen.
   schreibst an **[contact@live.tips](mailto:contact@live.tips)** und wir erledigen es.
 - **Wir** dürfen ein Konto, eine Trinkgeldseite oder den Zugang zum Dienst sperren, widerrufen
   oder löschen, wo sie für eines der oben genannten Dinge benutzt werden oder wo ihr
-  Weiterlaufen den Dienst oder andere Menschen gefährden würde. Es gibt hier keine
-  Beschwerdekammer. Es gibt eine E-Mail-Adresse und einen Menschen, der sie liest.
+  Weiterlaufen den Dienst oder andere Menschen gefährden würde. Wie das geschieht, steht in *Inhalte,
+  Meldungen und Einschränkungen*.
 - Sollte der gehostete Dienst je abgeschaltet werden, sagen wir das auf dieser Website. Es
   ist nichts von Wert darin eingeschlossen: Das Geld liegt bereits auf deinem eigenen
-  Zahlungskonto, die App ist Open Source, und eine reine Stripe-Konfiguration hat uns nie
+  Zahlungskonto, die App ist Open Source, und eine reine Stripe-Konfiguration ohne Konto hat uns nie
   gebraucht.
 
 ## Keine Gewährleistung
@@ -188,25 +242,26 @@ sich irgendein Dienst eines Dritten gut benimmt.
 
 ## Haftung
 
-**Soweit gesetzlich zulässig, haften wir nicht** für Verluste oder Schäden, die aus deiner
-Nutzung von live.tips entstehen. Dazu gehören — ohne Einschränkung — verpasste, verzögerte,
+live.tips ist kostenlos. **Soweit das Gesetz es zulässt, haften wir nicht** für Verluste oder
+Schäden, die aus deiner Nutzung von live.tips entstehen. Dazu gehören verpasste, verzögerte,
 doppelte oder nicht zugestellte Trinkgelder; als unverifiziert angezeigte Trinkgelder, die nie
 gezahlt wurden; Daten, die sich nicht synchronisiert haben oder die mit einem Konto
 verschwunden sind, das du nicht wiederherstellen konntest; entgangene Einnahmen; ein Gerät,
 das auf der Bühne den Dienst versagt hat; die Handlungen, Ausfälle oder Entscheidungen von
 Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare oder GitHub; und alles, was du
-verloren hast, weil du einer Zahl auf einem Bildschirm vertraut hast.
+verloren hast, weil du dich auf eine Zahl auf einem Bildschirm verlassen hast.
 
-live.tips ist freie Software, die eine einzelne Person verschenkt. Hier gibt es keine Einnahmen,
-aus denen sich eine Haftung finanzieren ließe, und es wird auch keine übernommen.
+Haften wir dennoch, ist unsere Gesamthaftung dir gegenüber auf **100 EUR** begrenzt.
 
-Zwei ehrliche Grenzen für diesen Absatz, denn eine Klausel, die zu weit greift, ist nichts wert:
+Keine dieser beiden Grenzen gilt für:
 
-- Wir schließen die Haftung **nicht** aus für **Tod oder Körperverletzung infolge
-  Fahrlässigkeit, für Arglist oder für alles andere, was sich nicht rechtswirksam ausschließen
-  lässt**.
-- Wenn du **Verbraucherin oder Verbraucher** bist, bleiben dir alle **zwingenden Rechte
-  erhalten, die dir dein örtliches Recht gibt**. Nichts hier nimmt sie dir weg.
+- **Vorsatz oder grobe Fahrlässigkeit** oder Betrug;
+- **Tod oder Personenschäden**;
+- deine Rechte nach dem **Datenschutzrecht**;
+- die **zwingende Produkthaftung** oder alles andere, was sich nicht rechtswirksam begrenzen lässt.
+
+Wenn du **Verbraucherin oder Verbraucher** bist, bleiben dir alle **zwingenden Rechte
+erhalten, die dir dein örtliches Recht gibt**. Nichts hier nimmt sie dir weg.
 
 ## Die Software gehört dir
 
@@ -221,9 +276,25 @@ das Relay, das wir betreiben.
 
 ## Änderungen
 
-Wir dürfen diese Bedingungen anpassen, wenn sich die Software ändert. Jede frühere Fassung steht
-in der öffentlichen Git-Historie, sodass du genau sehen kannst, was sich wann geändert hat. Wer
-den Dienst nach einer Änderung weiter nutzt, akzeptiert sie damit.
+Wir dürfen diese Bedingungen ändern, wenn der Dienst, das Gesetz oder die Sicherheit es erfordert.
+Wenn du ein Konto hast, informieren wir dich **mindestens 30 Tage bevor** eine wesentliche Änderung
+wirksam wird, in der App, auf dieser Website oder per E-Mail. Früher kann eine Änderung nur wirksam
+werden, wenn das Gesetz oder ein dringendes Sicherheitsrisiko es erfordert. Wenn du nicht
+einverstanden bist, kannst du dein Konto vorher löschen. Für eine Änderung, die deine Rechte
+wesentlich einschränkt, bitten wir dich um deine Zustimmung. Jede frühere Fassung steht in der
+öffentlichen Git-Historie, sodass du genau sehen kannst, was sich wann geändert hat.
+
+Diese Fassung gilt sofort für alle, die mit der Nutzung des Dienstes beginnen oder sie akzeptieren.
+Für Konten, die vor dem 22. Dezember 2026 angelegt wurden, gilt sie ab dem **22. Januar 2027**.
+
+## Recht und Streitigkeiten
+
+Für diese Bedingungen gilt finnisches Recht, und für Streitigkeiten sind die finnischen Gerichte
+zuständig. Wenn du **Verbraucherin oder Verbraucher** bist, behältst du den zwingenden Schutz des
+Landes, in dem du lebst, und jedes Recht, das du hast, vor dessen Gerichten zu klagen oder dich dort
+zu verteidigen.
+
+Sollte sich eine dieser Bedingungen als unwirksam erweisen, bleiben die übrigen in Kraft.
 
 ## Kontakt
 
@@ -232,5 +303,6 @@ den Dienst nach einer Änderung weiter nutzt, akzeptiert sie damit.
 ## Sprache
 
 Diese Bedingungen werden der Bequemlichkeit halber in allen Sprachen veröffentlicht, die die
-Seite unterstützt. Wenn eine Übersetzung und die englische Fassung voneinander abweichen, **gilt
-die englische Fassung**.
+Seite unterstützt. Wenn eine Übersetzung und die englische Fassung voneinander abweichen, **ist die
+englische Fassung das Original**. Wenn du Verbraucherin oder Verbraucher bist und dich auf eine
+Übersetzung verlassen hast, wird die Abweichung nicht gegen dich verwendet.

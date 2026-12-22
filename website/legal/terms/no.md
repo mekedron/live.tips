@@ -11,8 +11,15 @@ enkeltutvikler — ikke et selskap, ikke et team — og er utgitt som fri progra
 kildekode under
 [MIT-lisensen](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Ved å bruke live.tips godtar du det som følger. Det er kort, fordi live.tips gjør svært lite på
-dine vegne — og det er hele poenget.
+Du godtar disse vilkårene når du oppretter en konto eller en tipsside. Godtar du dem ikke, skal du ikke
+opprette noen. Reglene for fans, begrensningene i ansvaret vårt og reglene om innhold gjelder for alle
+som bruker den driftede tjenesten.
+
+Hvis du opptrer med live.tips, må du være **minst 18 år**, eller ha samtykke fra en forelder eller verge.
+
+live.tips er et **uavhengig prosjekt**. Det er ikke tilknyttet, godkjent av eller sponset av Stripe,
+Revolut, Vipps MobilePay, Monzo, Apple, Google eller Cloudflare. Navnene og varemerkene deres tilhører
+eierne sine og brukes her bare for å identifisere tjenestene deres.
 
 ## Hva live.tips er
 
@@ -32,7 +39,8 @@ Konkret betyr dette:
 - Vi tar **ingen provisjon** og krever **ingen gebyrer**. Det er ingenting å betale oss.
 - Vi **kan ikke refundere et tips**, fordi vi aldri hadde det. Refusjoner hører til hos artisten
   og betalingsleverandøren deres.
-- Vi **kan ikke se, fryse, reversere eller gjenopprette** noen betaling.
+- Vi **kan ikke fryse, reversere eller gjenopprette** noen betaling. Er en artist innlogget, kan
+  serveren vår lese og lagre **opplysninger** om artistens tips, men aldri selve pengene.
 - Forholdet ditt om selve pengene er med **Stripe, Revolut, MobilePay eller Monzo**, under deres
   vilkår — ikke med oss.
 
@@ -48,13 +56,14 @@ bare den ene av dem er deg.
 
 En konto er **valgfri**, og det finnes fortsatt ingenting du må registrere deg for. Appen virker
 helt uten konto — det er standarden, alt blir liggende på enheten din, og ingen live.tips-server er
-involvert.
+involvert så lenge du bare bruker Stripe.
 
 Vil du ha bandene, innstillingene og historikken din på mer enn én enhet, kan du logge inn med
 **Apple**, med **Google**, eller som anonym **gjest**. En konto er et sted å oppbevare *dine egne*
-data, på **Firebase** (Google), lesbare for kontoen din og for ingen andre. Hva den inneholder — og
-hva det å logge inn endrer for personvernet ditt — står i personvernerklæringen, som er verdt å
-lese før du logger inn.
+data, på **Firebase** (Google). Ingen annen bruker kan lese dem. Som driftsansvarlig har vi teknisk
+tilgang til systemene som lagrer dem, og bruker den bare til å drive tjenesten. Hva den inneholder — og
+hva det å logge inn endrer for personvernet ditt — står i personvernerklæringen, som er verdt å lese før
+du logger inn.
 
 Hvis du har en konto:
 
@@ -78,31 +87,46 @@ Hvis du har en konto:
 
 Du er ansvarlig for:
 
-- **Din egen betalingskonto** — å holde den i orden og følge reglene til Stripe, Revolut,
-  MobilePay eller Monzo.
-- **Skatten din.** Tips er inntekt. Vi rapporterer ingenting til noen, utsteder ingen
-  skattedokumenter og vet ikke hva du tjente.
+- **Din egen betalingskonto** — å holde den i orden, å følge reglene til leverandøren din og å bruke en
+  kontotype som de reglene tillater for opptredener. **Personlige Revolut- og Monzo-kontoer og MobilePay
+  Box er til privat bruk, ikke til næringsvirksomhet.** Hvis du opptrer for å tjene penger, bruk et
+  bedriftsprodukt eller ta betalingen gjennom Stripe. Leverandøren din kan begrense en konto som bryter
+  vilkårene.
+- **Skatten din.** Tips kan være skattepliktig inntekt, og det er ditt ansvar å finne ut hva du skylder
+  i skatt, og å melde det inn. Vi utsteder ingen skattedokumenter og rapporterer for tiden ikke tips til
+  skattemyndigheter. Bruker du live.tips uten konto og bare med Stripe, mottar vi aldri tipsbeløpene
+  dine. Logger du inn, lagrer serveren vår tipshistorikken din, beløpene inkludert. Vi utleverer
+  opplysninger til en myndighet bare der loven krever det.
+- **Dine egne registre.** live.tips er ikke et regnskapssystem. Det er betalingsleverandørens registre
+  som teller; ta vare på din egen kopi av alt du trenger.
 - **Refusjoner, tvister og tilbakeføringer**, som du håndterer i ditt eget betalingsdashbord.
 - **Loven der du opptrer** — gatemusikanttillatelser, husregler på spillestedet og alt annet
-  lokalt.
+  lokalt. I noen land krever det tillatelse å samle inn penger uten å gi noe tilbake.
 - **Det du publiserer.** Artistnavnet og hilsenen din vises på en offentlig tipsside; hold dem
   lovlige og dine egne.
 - **Stripe-nøkkelen din.** Den er en begrenset nøkkel du selv har laget. **Uten konto bor den bare
   på enheten din.** Logger du inn, flytter den til serveren vår, der den lagres kryptert og ingen
   konto kan lese den tilbake, ikke engang din. Serveren vår kan dekryptere den, og gjør det bare
-  for å nå Stripe-kontoen din for deg; enhetene dine bruker nøkkelen bare gjennom oss. Uansett er
-  den din: behandle en enhet som holder den som du ville behandlet kontanter, og tilbakekall
-  nøkkelen i Stripe-dashbordet ditt hvis en enhet blir borte. Personvernerklæringen forklarer
-  dette før du logger inn.
+  for å nå Stripe-kontoen din for deg; enhetene dine bruker nøkkelen bare gjennom oss. Ved å koble til en
+  nøkkel mens du er innlogget, gir du oss fullmakt til å bruke den til å opprette og administrere
+  tipslenkene dine, til å lese tipsopplysningene dine og, der nøkkelen tillater det, til å registrere en
+  webhook. Gi bare de tillatelsene vi lister opp. Etter Stripes vilkår er du fortsatt ansvarlig for
+  Stripe-kontoen din: behandle en enhet som holder nøkkelen, som du ville behandlet kontanter, og
+  tilbakekall nøkkelen i Stripe-dashbordet ditt hvis en enhet blir borte. Får vi vite at en nøkkel vi
+  oppbevarer, kan ha blitt eksponert, sier vi fra til deg uten ugrunnet opphold.
 - **Bandene dine, og fanshilsenene du setter opp på skjermen.** Et navn og en hilsen vises for et
-  rom fullt av folk. Det som dukker opp på den skjermen, er ditt å moderere.
+  rom fullt av folk, og det du viser der, er ditt ansvar. live.tips kontrollerer det ikke før det vises.
+- **Personopplysningene til fansen din.** Når fans legger igjen et navn eller en hilsen, bestemmer du
+  hvorfor det samles inn og vises, og vi håndterer det for deg. [Databehandleravtalen](/no/dpa/) er en del
+  av disse vilkårene og gjelder alltid når opplysningene til fansen din går gjennom serveren vår.
 
 ## Hvis du er fan
 
 - Å gi tips er **frivillig**, og når det først er sendt, er et tips som regel **endelig** — et
   livetips er ikke et kjøp med angrerett.
 - Gikk noe galt med en betaling, ta det opp med **artisten** eller med betalingsleverandøren som
-  behandlet den. Vi har ingen registrering av den og ingen makt over den.
+  behandlet den. Vi kan ha en registrering av tipset for artisten, men vi holder aldri pengene
+  og har ingen makt over betalingen.
 - Hold navnet og hilsenen du legger ved, lovlig og sivilisert. De vises på en skjerm, på scenen,
   foran et rom fullt av folk.
 - **Et sangønske er et tips, ikke en bestilling.** Har artisten slått på sangønsker, kan du gi tips
@@ -129,21 +153,40 @@ Tipssidene ligger på `tip.live.tips` og serveres av et lite relé vi driver på
 frekvensbegrenset, det kan være utilgjengelig, og tips kan bli forsinket eller gå tapt. Hvor lenge
 et tips beholdes avhenger av om artisten er innlogget: for en **tipsside uten konto bak seg**
 beholder reléet bevisst ingenting som ville latt noen gjenopprette et tips i etterkant — et levert
-tips slettes i det øyeblikket artistens skjerm viser det, og et ulevert feies bort innen timen. For
-en **innlogget konto** skrives tipset inn i den artistens egen historikk og beholdes så lenge
-bandet. Personvernerklæringen redegjør for begge tilfellene i sin helhet.
+tips slettes i det øyeblikket artistens skjerm viser det, og et ulevert slettes innen omtrent 70
+minutter. For en **innlogget konto** skrives tipset inn i den artistens egen historikk og beholdes
+så lenge bandet, bortsett fra at navn og hilsener fjernes etter 24 måneder. Personvernerklæringen
+redegjør for begge tilfellene i sin helhet.
 
 - En tipsside **uten konto bak seg slettes etter 90 dager uten aktivitet**.
-- Vi kan **frekvensbegrense, blokkere eller slette enhver tipsside**, når som helst, uten varsel
-  — særlig der vi ser svindel, identitetsmisbruk, misbruk, ulovlig innhold eller forsøk på å
-  overbelaste tjenesten.
+- Vi kan **frekvensbegrense, blokkere eller slette en tipsside** av de grunnene og på den måten som er
+  beskrevet i *Innhold, meldinger og begrensninger*, nedenfor.
 - Vi kan **endre reléet eller legge det ned helt**. Skulle vi noen gang gjøre det, vil oppsett med
-  bare Stripe fortsette å virke, fordi de aldri var avhengige av oss.
+  bare Stripe og uten konto fortsette å virke, fordi de aldri var avhengige av oss.
 
 Du må ikke bruke reléet, en tipsside eller en konto til å utgi deg for å være noen andre, til å
-begå svindel, til å publisere ulovlig eller krenkende innhold, til å samle inn veldedige donasjoner
-under falske forutsetninger, til å omgå frekvensgrensene eller bot-sjekken, eller til å angripe
-tjenesten.
+begå svindel, til å publisere ulovlig eller krenkende innhold, til å samle inn penger til veldedighet, en
+sak eller en kampanje, til å omgå frekvensgrensene eller bot-sjekken, eller til å angripe tjenesten.
+
+## Innhold, meldinger og begrensninger
+
+**Meld fra om noe.** Hvis en tipsside eller noe annet vi drifter, ser ulovlig ut eller bryter disse
+vilkårene, bruk **Report this page** på selve siden eller skriv til
+**[contact@live.tips](mailto:contact@live.tips)**. Oppgi adressen til siden, hva som er galt og hvorfor,
+navnet ditt og e-postadressen din, og bekreft at meldingen er korrekt så langt du vet. Vi bekrefter at vi
+har mottatt den, og forteller deg hva vi har bestemt.
+
+**Hva vi kan gjøre.** Vi kan begrense eller fjerne en side, innhold eller en konto som er ulovlig, bryter
+disse vilkårene eller setter tjenesten eller andre mennesker i fare. Et menneske avgjør, fra sak til sak.
+De eneste automatiske verktøyene er tekniske: frekvensgrenser og bot-sjekken.
+
+**Hva du får fra oss.** Der vi har kontaktopplysningene dine, forteller vi deg hva vi gjorde, hvorfor og
+hvordan du kan bestride det, senest når begrensningen begynner å gjelde. Svar på den meldingen, eller skriv
+til den samme adressen, så vurderer vi avgjørelsen på nytt. Du kan alltid gå til domstolene.
+
+**Kontaktpunkt.** [contact@live.tips](mailto:contact@live.tips) er også kontaktpunktet for brukere og for
+myndigheter etter EUs forordning om digitale tjenester (DSA). Du kan skrive på engelsk eller finsk.
+Tjenesten drives av Nikita Rabykin, Finland.
 
 ## Å avslutte
 
@@ -153,11 +196,10 @@ tjenesten.
   **[contact@live.tips](mailto:contact@live.tips)**, så gjør vi det.
 - **Vi** kan suspendere, tilbakekalle eller slette en konto, en tipsside eller tilgangen til
   tjenesten der den brukes til noe av det som er nevnt ovenfor, eller der det å la den kjøre ville
-  sette tjenesten eller andre mennesker i fare. Her finnes det ingen klagenemnd. Det finnes en
-  e-postadresse, og et menneske som leser den.
+  sette tjenesten eller andre mennesker i fare. *Innhold, meldinger og begrensninger* sier hvordan.
 - Skulle den driftede tjenesten noen gang bli lagt ned, sier vi fra på dette nettstedet. Ingenting
   av verdi er låst inne i den: pengene ligger allerede på din egen betalingskonto, appen er åpen
-  kildekode, og et oppsett med bare Stripe trengte oss aldri i det hele tatt.
+  kildekode, og et oppsett med bare Stripe og uten konto trengte oss aldri i det hele tatt.
 
 ## Ingen garanti
 
@@ -172,23 +214,24 @@ tredjepartstjeneste vil oppføre seg.
 
 ## Ansvar
 
-**I den grad loven tillater det, er vi ikke ansvarlige** for noe tap eller skade som oppstår som
-følge av din bruk av live.tips. Det omfatter — uten begrensning — tips som er gått glipp av,
-forsinket, duplisert eller ikke levert; tips som vises som uverifiserte og aldri ble betalt; data
-som ikke lot seg synkronisere, eller som forsvant med en konto du ikke kunne gjenopprette; tapt
-inntekt; en enhet som sviktet på scenen; handlingene, nedetiden eller beslutningene til Stripe,
-Revolut, MobilePay, Monzo, Google, Apple, Cloudflare eller GitHub; og alt du tapte fordi du stolte
-på et tall på en skjerm.
+live.tips er gratis. **I den grad loven tillater det, er vi ikke ansvarlige** for tap eller skade som
+oppstår som følge av din bruk av det. Det omfatter tips som er gått glipp av, forsinket, duplisert eller
+ikke levert; tips som vises som uverifiserte og aldri ble betalt; data som ikke lot seg synkronisere,
+eller som forsvant med en konto du ikke kunne gjenopprette; tapt inntekt; en enhet som sviktet på scenen;
+handlingene, nedetiden eller beslutningene til Stripe, Revolut, MobilePay, Monzo, Google, Apple,
+Cloudflare eller GitHub; og alt du tapte fordi du stolte på et tall på en skjerm.
 
-live.tips er fri programvare gitt bort av én person. Det finnes ingen inntekter her til å finansiere
-et ansvar, og intet ansvar påtas.
+Er vi likevel ansvarlige, er det samlede ansvaret vårt overfor deg begrenset til **100 euro**.
 
-To ærlige grenser for det avsnittet, fordi et vilkår som strekker seg for langt, er verdiløst:
+Ingen av disse to begrensningene gjelder for:
 
-- Vi utelukker **ikke** ansvar for **død eller personskade forårsaket av uaktsomhet, for svindel,
-  eller for noe annet som ikke lovlig kan utelukkes**.
-- Er du **forbruker**, beholder du alle **ufravikelige rettigheter lokal lovgivning gir deg**.
-  Ingenting her tar dem fra deg.
+- **forsett eller grov uaktsomhet**, eller svindel;
+- **død eller personskade**;
+- rettighetene dine etter **personvernlovgivningen**;
+- **ufravikelig produktansvar**, eller noe annet som ikke lovlig kan begrenses.
+
+Er du **forbruker**, beholder du alle **ufravikelige rettigheter lokal lovgivning gir deg**. Ingenting her
+tar dem fra deg.
 
 ## Programvaren er din
 
@@ -202,9 +245,23 @@ vilkårene styrer den **driftede tjenesten** — dette nettstedet, kontoene og r
 
 ## Endringer
 
-Vi kan oppdatere disse vilkårene etter hvert som programvaren endres. Hver tidligere versjon
-ligger i den offentlige git-historikken, så du kan se nøyaktig hva som ble endret, og når.
-Å fortsette å bruke tjenesten etter en endring betyr at du godtar den.
+Vi kan endre disse vilkårene når tjenesten, loven eller sikkerheten krever det. Har du en konto, sier vi
+fra til deg **minst 30 dager før** en endring av betydning trer i kraft, i appen, på dette nettstedet eller
+på e-post. En endring kan tre i kraft tidligere bare hvis loven eller en presserende sikkerhetsrisiko krever
+det. Er du ikke enig, kan du slette kontoen din før den tid. Vi ber om samtykket ditt til en endring som
+vesentlig innskrenker rettighetene dine. Hver tidligere versjon ligger i den offentlige git-historikken, så
+du kan se nøyaktig hva som ble endret, og når.
+
+Denne versjonen gjelder straks for alle som begynner å bruke tjenesten eller godtar den. For kontoer
+opprettet før 22. desember 2026 gjelder den fra **22. januar 2027**.
+
+## Lov og tvister
+
+Finsk rett gjelder for disse vilkårene, og tvister avgjøres av finske domstoler. Er du **forbruker**,
+beholder du det ufravikelige vernet i landet der du bor, og enhver rett du har til å reise sak eller
+forsvare deg i en sak for domstolene der.
+
+Viser det seg at et av disse vilkårene er ugyldig, gjelder resten fortsatt.
 
 ## Kontakt
 
@@ -213,4 +270,5 @@ ligger i den offentlige git-historikken, så du kan se nøyaktig hva som ble end
 ## Språk
 
 Disse vilkårene publiseres på alle språk nettstedet støtter, som en tjeneste. Hvis en oversettelse
-og den engelske versjonen er uenige, er det **den engelske versjonen som gjelder**.
+og den engelske versjonen er uenige, er **den engelske versjonen originalen**. Er du forbruker og har
+stolt på en oversettelse, brukes forskjellen ikke mot deg.

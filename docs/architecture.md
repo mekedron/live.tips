@@ -2,8 +2,8 @@
 
 One Flutter app, serverless by default. With **no account** (the default) the
 artist's device talks straight to `api.stripe.com` with a restricted key
-created by the artist — there is no live.tips backend. An **optional connected
-mode** adds Revolut/MobilePay via a minimal relay (`firebase/`,
+created by the artist — no live.tips backend sees the key or the tips. An **optional
+connected mode** adds Revolut/MobilePay via a minimal relay (`firebase/`,
 `tip.live.tips`); it is described in [Optional relay](#optional-relay-firebasetiplivetips)
 below and keeps no tip history for a no-account jar. An **optional account**
 (Firebase Auth) syncs bands, settings and history across an artist's devices and
@@ -13,7 +13,8 @@ lets several of them watch one live session — see
 Cloud KMS), so every device can use it through that server and none has to hold it, and
 turns on push notifications; the details are in
 [Signing in moves the key and the ingestion path](#signing-in-moves-the-key-and-the-ingestion-path).
-Without an account, the app is as device-local as it ever was. This document
+Without an account and with only Stripe, the key and the tips stay between the device and
+Stripe. This document
 explains the moving parts and the reasoning.
 
 ## The core loop: polling instead of webhooks
@@ -36,7 +37,7 @@ session for a no-account jar:
 Two limits this buys us, and they set the poll interval:
 
 - `/v1/events` only lists events **going back 30 days** — fine for a live set,
-  useless as a tip ledger. Tip history lives on the device.
+  useless as a tip ledger. Without an account, tip history lives on the device.
 - Stripe allows roughly **500 read requests per transaction** over a rolling
   30 days, with a floor of **10,000 reads/month**. A 4-second poll across a
   3-hour set is ~2,700 reads, so a busy month of long sets on a quiet account can
@@ -273,20 +274,23 @@ in its data path where the local profile has none.
 The **relay** money path converges on the same router: for a **cloud** jar
 (carrying `ownerUid` + `bandId`) a Revolut/MobilePay/Monzo tip is written directly
 into the account too, with **no consume-once queue and no one-hour TTL** — those
-collections are the artist's own history, kept as long as the band. The
+collections are the artist's own history, kept as long as the band, with fan names and
+messages removed after 24 months. The
 `pendingTips` delivery queue described under [Optional relay](#optional-relay-firebasetiplivetips)
 is now taken **only** for a jar without a complete route — i.e. no-account jars
 (forever) and old cloud jars until their next claim installs the route.
 
 **Signing in changes the privacy story, and the change deserves to be said out
-loud.** In the local profile the device is the only witness: tips, fan names and
-fan messages never leave it, and the Stripe key never leaves the keychain. In a
+loud.** In a Stripe-only local profile no live.tips server sees tips, fan names, fan
+messages or the Stripe key; the key is sent only to Stripe. (On the web there is no
+keychain, so the key sits in browser storage.) In a
 signed-in account both do — a night's tips (messages included) are written **by the
 server** into Firestore under the artist's own uid, and the key is sealed on the
 server. No other account can read any of it: the rules grant `users/{uid}/**` to
 that uid alone, and `stripeConnections/*` to nobody, so cross-account reads
-(URL-guessing included) are impossible by construction. But "no server ever sees a
-tip" holds only for the local profile now. That is the price of the second device,
+(URL-guessing included) are denied by the rules. The operator has technical access to the
+database. Fan names and messages are removed after 24 months. "No live.tips server sees a
+tip" holds only for a Stripe-only local profile. That is the price of the second device,
 and it is the artist's to pay or refuse.
 
 ## Sessions & persistence
@@ -486,20 +490,20 @@ thing. The screen stays awake during sessions via `wakelock_plus`.
 - Restricted key, least privilege (6 permissions — three of them read-only, and
   the in-person path added a read, never a write), verified per-permission at
   connect time with clear errors. Nothing the key can do moves money: no
-  refunds, no balance, no payouts.
+  refunds, no balance, no payouts. It can read payment records, payer details included.
 - `sk_live_…` keys are refused outright; test keys get a loud banner.
 - No analytics SDK, no ad tech, no crash reporter in the app. The website and the page
   hosting the web app carry Cloudflare Web Analytics (cookie-free, injected at the edge).
   In Stripe-only mode on the local
-  profile the app makes no network calls except `api.stripe.com` and Stripe's
-  own checkout page; connected mode adds the relay, and a signed-in account
+  profile the app calls `api.stripe.com` and Stripe's own checkout page, fetches public
+  exchange rates, and loads the Firebase SDK (on the web, from `gstatic.com`); connected mode adds the relay, and a signed-in account
   adds Firebase Auth + Firestore, the server-side Stripe custody (Cloud KMS, the
   Stripe proxy and the optional webhook), and — if turned on — Firebase Cloud Messaging for push (see below).
 - Signing in moves data off the device on purpose: an account's bands, settings
   and tip history (fan names and messages included) live in Firestore under its
-  own uid, readable by that uid alone. The **Stripe key is stricter still** — it
+  own uid, readable by no other user, though the operator has technical access. The **Stripe key is stricter still** — it
   lives in `stripeConnections/*`, KMS-sealed and denied to every client, the
-  owner included; only the server functions can open it. The local profile stores none of it anywhere but the device.
+  owner included; only the server functions can open it. A Stripe-only local profile stores all of it on the device.
 - Pinned `Stripe-Version: 2024-06-20` so parsing is stable regardless of the
   account's default API version.
 
@@ -531,7 +535,7 @@ the smallest server that makes this possible: Cloud Functions (2nd gen, Node
   history: it is a delivery buffer that empties itself. **A cloud jar skips the
   queue entirely** — the server writes the tip straight into the account's own
   kept history (see [Signing in moves the key and the ingestion path](#signing-in-moves-the-key-and-the-ingestion-path)),
-  which is fan-written text at rest with no TTL, under the artist's uid.
+  which is fan-written text at rest for up to 24 months, under the artist's uid.
 - Jar lifecycle runs through six callables — `createJar`, `claimJar`,
   `updateJarProfile`, `rotateJarSecret`, `jarSeen`, `deleteJar`. The secret
   remains the root credential; `claimJar` exchanges it for read access by

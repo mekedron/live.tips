@@ -1,6 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Everything secret lives in the platform keychain/keystore — each band's
+/// Everything secret lives in the platform keychain/keystore — except in the
+/// browser, which has none: there the plugin keeps it in localStorage, and the
+/// UI says so ([keyInBrowserStorageProvider]). Held here are each band's
 /// Stripe restricted key and connected-mode relay jar secret, stored under
 /// keys suffixed with the band's account id. (The stage lock uses the
 /// device's own auth, so there's no app-managed secret for it.)

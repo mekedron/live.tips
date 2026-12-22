@@ -12,8 +12,16 @@ değil, bir ekip değil — ve
 [MIT lisansı](https://github.com/mekedron/live.tips/blob/main/LICENSE) altında ücretsiz ve
 açık kaynaklı yazılım olarak yayımlanır.
 
-live.tips'i kullanarak aşağıdakileri kabul edersiniz. Kısadır, çünkü live.tips sizin adınıza
-çok az şey yapar — ve zaten bütün mesele budur.
+Bu koşulları, bir hesap veya bahşiş sayfası oluşturduğunuzda kabul edersiniz. Kabul etmiyorsanız bunları
+oluşturmayın. Hayranlara ilişkin kurallar, sorumluluğumuzun sınırları ve içeriğe ilişkin kurallar,
+barındırılan hizmeti kullanan herkes için geçerlidir.
+
+live.tips ile performans sergiliyorsanız **en az 18 yaşında** olmanız ya da ebeveyninizin veya vasinizin
+onayını almış olmanız gerekir.
+
+live.tips **bağımsız bir projedir**. Stripe, Revolut, Vipps MobilePay, Monzo, Apple, Google veya
+Cloudflare ile bağlantılı değildir; onlar tarafından onaylanmamış ve desteklenmemiştir. Adları ve ticari
+markaları sahiplerine aittir ve burada yalnızca hizmetlerini belirtmek için kullanılır.
 
 ## live.tips nedir
 
@@ -33,7 +41,8 @@ Bu, somut olarak şu anlama gelir.
 - **Komisyon almayız** ve **ücret talep etmeyiz**. Bize ödenecek bir şey yoktur.
 - **Bir bahşişi iade edemeyiz**, çünkü o bahşiş hiçbir zaman bizde olmadı. İadeler
   sanatçıya ve onun ödeme sağlayıcısına aittir.
-- Herhangi bir ödemeyi **göremez, donduramaz, geri alamaz veya kurtaramayız**.
+- Herhangi bir ödemeyi **donduramaz, geri alamaz veya kurtaramayız**. Bir sanatçı oturum açmışsa,
+  sunucumuz bahşişlerinin **kayıtlarını** okuyabilir ve saklayabilir, ancak paranın kendisini asla.
 - Paranın kendisi konusundaki ilişkiniz, kendi koşulları altında **Stripe, Revolut,
   MobilePay veya Monzo** iledir — bizimle değil.
 
@@ -48,13 +57,14 @@ alır ve bunlardan yalnızca biri sizsiniz.
 ## Hesaplar
 
 Hesap **isteğe bağlıdır** ve kaydolmanız gereken bir şey hâlâ yoktur. Uygulama hiç hesap
-olmadan çalışır — varsayılan durum budur, her şey cihazınızda kalır ve hiçbir live.tips
-sunucusu işin içine girmez.
+olmadan çalışır — varsayılan durum budur, her şey cihazınızda kalır ve yalnızca Stripe kullandığınız
+sürece hiçbir live.tips sunucusu işin içine girmez.
 
 Gruplarınızı, ayarlarınızı ve geçmişinizi birden fazla cihazda istiyorsanız, **Apple** ile,
 **Google** ile ya da anonim bir **misafir** olarak oturum açabilirsiniz. Hesap, *kendi*
-verilerinizi tutmaya yarayan bir yerdir; **Firebase** (Google) üzerinde durur ve yalnızca
-sizin hesabınız tarafından okunabilir, başka hiçbir hesap tarafından değil. Neleri barındırdığı
+verilerinizi **Firebase** (Google) üzerinde tutmaya yarayan bir yerdir. Başka hiçbir kullanıcı bunları
+okuyamaz. İşletmeci olarak, bunları saklayan sistemlere teknik erişimimiz vardır ve bunu yalnızca hizmeti
+çalıştırmak için kullanırız. Neleri barındırdığı
 — ve oturum açmanın gizliliğiniz açısından neyi değiştirdiği — Gizlilik Politikası'nda
 anlatılır; oturum açmadan önce okumaya değer.
 
@@ -81,32 +91,49 @@ Bir hesabınız varsa:
 
 Şunlardan siz sorumlusunuz.
 
-- **Kendi ödeme hesabınız** — hesabı iyi durumda tutmak ve Stripe'ın ya da Revolut'un,
-  MobilePay'in veya Monzo'nun kurallarına uymak.
-- **Vergileriniz.** Bahşişler gelirdir. Kimseye hiçbir şey bildirmeyiz, herhangi bir vergi
-  belgesi düzenlemeyiz ve ne kazandığınızı bilmeyiz.
+- **Kendi ödeme hesabınız** — hesabı iyi durumda tutmak, sağlayıcınızın kurallarına uymak ve bu
+  kuralların performans için izin verdiği bir hesap türü kullanmak. **Kişisel Revolut ve Monzo hesapları
+  ile MobilePay Box, ticari kullanım için değil, özel kullanım içindir.** Gelir elde etmek için performans
+  sergiliyorsanız bir işletme ürünü kullanın ya da ödemeyi Stripe üzerinden alın. Sağlayıcınız, koşullarını
+  ihlal eden bir hesabı kısıtlayabilir.
+- **Vergileriniz.** Bahşişler vergiye tabi gelir olabilir; ne borçlu olduğunuzu öğrenmek ve beyan etmek
+  sizin sorumluluğunuzdadır. Vergi belgesi düzenlemeyiz ve hâlihazırda bahşişleri vergi makamlarına
+  bildirmeyiz. live.tips'i hesap olmadan ve yalnızca Stripe ile kullanırsanız bahşiş tutarlarınız bize hiçbir
+  zaman ulaşmaz. Oturum açarsanız sunucumuz, tutarlar dahil bahşiş geçmişinizi saklar. Verileri bir makama
+  yalnızca hukukun gerektirdiği durumlarda açıklarız.
+- **Kendi kayıtlarınız.** live.tips bir muhasebe sistemi değildir. Esas alınacak kayıtlar ödeme
+  sağlayıcınızınkilerdir; ihtiyaç duyduğunuz her şeyin kendi kopyanızı saklayın.
 - Kendi ödeme panelinizde yönettiğiniz **iadeler, itirazlar ve ters ibrazlar**.
 - **Performans sergilediğiniz yerin hukuku** — sokak müziği izinleri, mekân kuralları ve
-  diğer tüm yerel düzenlemeler.
+  diğer tüm yerel düzenlemeler. Bazı ülkelerde, karşılığında bir şey vermeden para toplamak izin
+  gerektirir.
 - **Yayımladıklarınız.** Sanatçı adınız ve mesajınız herkese açık bir bahşiş sayfasında görünür;
   bunları hukuka uygun ve size ait tutun.
 - **Stripe anahtarınız.** O, kendi oluşturduğunuz kısıtlı bir anahtardır. **Hesap yokken
   yalnızca cihazınızda durur.** Oturum açarsanız sunucumuza taşınır; orada şifreli olarak
   saklanır ve hiçbir hesap, sizinki bile, onu geri okuyamaz. Sunucumuz onun şifresini çözebilir
   ve bunu yalnızca sizin adınıza Stripe hesabınıza ulaşmak için yapar; cihazlarınız anahtarı
-  yalnızca bizim aracılığımızla kullanır. Her hâlükârda o sizindir: onu tutan bir cihaza, nakde
-  davrandığınız gibi davranın ve bir cihaz kaybolursa anahtarı Stripe panelinizden iptal edin.
-  Gizlilik Politikası, oturum açmadan önce bunu ayrıntılı olarak açıklar.
+  yalnızca bizim aracılığımızla kullanır. Oturum açmışken bir anahtar bağlayarak, onu bahşiş
+  bağlantılarınızı oluşturmak ve yönetmek, bahşiş kayıtlarınızı okumak ve anahtar izin veriyorsa bir webhook
+  kaydetmek için kullanmamıza yetki verirsiniz. Yalnızca listelediğimiz izinleri verin. Stripe'ın koşulları
+  uyarınca Stripe hesabınızdan siz sorumlu olmaya devam edersiniz: anahtarı tutan bir cihaza, nakde
+  davrandığınız gibi davranın ve bir cihaz kaybolursa anahtarı Stripe panelinizden iptal edin. Elimizdeki bir
+  anahtarın açığa çıkmış olabileceğini öğrenirsek, size gereksiz gecikme olmaksızın bildiririz.
 - **Gruplarınız ve ekrana koyduğunuz hayran mesajları.** Bir ad ve bir mesaj, insan dolu bir
-  salona gösterilir. O ekranda ne belirdiğini denetlemek size düşer.
+  salona gösterilir ve orada ne gösterdiğiniz sizin sorumluluğunuzdadır. live.tips bunları görünmeden önce
+  denetlemez.
+- **Hayranlarınızın kişisel verileri.** Hayranlar bir ad veya mesaj bıraktığında, bunun neden toplandığına ve
+  gösterildiğine siz karar verirsiniz, biz de bunları sizin adınıza işleriz. [Veri İşleme
+  Sözleşmesi](/tr/dpa/) bu koşulların bir parçasıdır ve hayranlarınızın verileri sunucumuzdan geçtiği her
+  durumda uygulanır.
 
 ## Hayransanız
 
 - Bahşiş vermek **gönüllüdür** ve gönderildikten sonra bir bahşiş genel olarak
   **nihaidir** — canlı bir bahşiş, iade hakkı olan bir satın alma değildir.
 - Bir ödemede bir sorun çıktıysa, bunu **sanatçıyla** ya da ödemeyi işleyen ödeme
-  sağlayıcısıyla görüşün. Bizde buna dair hiçbir kayıt yoktur ve üzerinde hiçbir yetkimiz
-  bulunmaz.
+  sağlayıcısıyla görüşün. Sanatçı adına bahşişin bir kaydını tutuyor olabiliriz, ancak parayı asla elimizde
+  tutmayız ve ödeme üzerinde hiçbir yetkimiz yoktur.
 - Lütfen eklediğiniz adı ve mesajı hukuka uygun ve nezaketli tutun. Bunlar bir ekranda,
   sahnede, insan dolu bir salonun önünde gösterilir.
 - **Bir şarkı isteği bir bahşiştir, bir sipariş değil.** Sanatçı şarkı isteklerini açmışsa, bir
@@ -137,22 +164,40 @@ erişilemez olabilir ve bahşişler gecikebilir veya kaybolabilir. Bir bahşişi
 saklandığı, sanatçının oturum açıp açmadığına bağlıdır: **arkasında hesap olmayan bir bahşiş
 sayfası** için aktarıcı, sonrasında herhangi birinin bir bahşişi kurtarmasına imkân verecek
 hiçbir şeyi bilerek saklamaz — teslim edilen bir bahşiş, sanatçının ekranı onu gösterdiği anda
-silinir; teslim edilmeyen bir bahşiş ise bir saat içinde süpürülür. **Oturum açmış bir hesap**
-için bahşiş, o sanatçının kendi geçmişine yazılır ve grup yaşadığı sürece saklanır. Gizlilik
-Politikası her iki durumu da eksiksiz açıklar.
+silinir; teslim edilmeyen bir bahşiş ise yaklaşık 70 dakika içinde silinir. **Oturum açmış bir
+hesap** için bahşiş, o sanatçının kendi geçmişine yazılır ve grup yaşadığı sürece saklanır;
+ancak adlar ve mesajlar 24 ay sonra kaldırılır. Gizlilik Politikası her iki durumu da eksiksiz
+açıklar.
 
 - Arkasında **hesap olmayan bir bahşiş sayfası, 90 gün hareketsizlikten sonra silinir**.
-- **Herhangi bir bahşiş sayfasını**, herhangi bir zamanda ve bildirimde bulunmadan **hız
-  sınırlamasına tabi tutabilir, engelleyebilir veya silebiliriz** — özellikle
-  dolandırıcılık, kimliğe bürünme, kötüye kullanım, yasa dışı içerik veya hizmeti aşırı
-  yükleme girişimi gördüğümüzde.
+- **Bir bahşiş sayfasını**, aşağıdaki *İçerik, şikâyetler ve kısıtlamalar* bölümünde belirtilen nedenlerle ve
+  orada belirtilen şekilde **hız sınırlamasına tabi tutabilir, engelleyebilir veya silebiliriz**.
 - Aktarıcıyı **değiştirebilir veya tamamen kapatabiliriz**. Bunu yaparsak, yalnızca Stripe
-  kullanan kurulumlar çalışmaya devam eder, çünkü hiçbir zaman bize bağımlı olmadılar.
+  kullanan, hesapsız kurulumlar çalışmaya devam eder, çünkü hiçbir zaman bize bağımlı olmadılar.
 
 Aktarıcıyı, bir bahşiş sayfasını ya da bir hesabı; birinin kimliğine bürünmek, dolandırıcılık
-yapmak, yasa dışı veya taciz edici içerik yayımlamak, yanıltıcı bahanelerle hayır amaçlı bağış
-toplamak, hız sınırlarını ya da bot karşıtı denetimi aşmak veya hizmete saldırmak için
-kullanamazsınız.
+yapmak, yasa dışı veya taciz edici içerik yayımlamak, bir hayır kurumu, bir dava veya bir kampanya için para
+toplamak, hız sınırlarını ya da bot karşıtı denetimi aşmak veya hizmete saldırmak için kullanamazsınız.
+
+## İçerik, şikâyetler ve kısıtlamalar
+
+**Bir şeyi bildirin.** Bir bahşiş sayfası veya barındırdığımız başka bir şey yasa dışı görünüyorsa ya da bu
+koşulları ihlal ediyorsa, sayfanın kendisindeki **Report this page** ("bu sayfayı şikâyet et") bağlantısını
+kullanın veya **[contact@live.tips](mailto:contact@live.tips)** adresine yazın. Bize sayfanın adresini, neyin
+neden yanlış olduğunu, adınızı ve e-postanızı bildirin ve şikâyetinizin bildiğiniz kadarıyla doğru olduğunu
+teyit edin. Şikâyetinizi aldığımızı onaylar ve ne karar verdiğimizi size bildiririz.
+
+**Ne yapabiliriz.** Yasa dışı olan, bu koşulları ihlal eden ya da hizmeti veya başkalarını tehlikeye atan bir
+sayfayı, içeriği veya hesabı kısıtlayabilir ya da kaldırabiliriz. Kararı, her durumu tek tek ele alarak bir
+insan verir. Tek otomatik araçlar teknik olanlardır: hız sınırları ve bot karşıtı denetim.
+
+**Bizden ne alırsınız.** İletişim bilgileriniz bizde varsa, ne yaptığımızı, nedenini ve buna nasıl itiraz
+edebileceğinizi en geç kısıtlama başladığında size bildiririz. O iletiyi yanıtlayın ya da aynı adrese yazın;
+kararı yeniden inceleriz. Her zaman mahkemeye başvurabilirsiniz.
+
+**İletişim noktası.** [contact@live.tips](mailto:contact@live.tips), AB Dijital Hizmetler Yasası kapsamında
+kullanıcılar ve makamlar için de iletişim noktasıdır. İngilizce veya Fince yazabilirsiniz. İşletmeci,
+Finlandiya'daki Nikita Rabykin'dir.
 
 ## Sona erdirmek
 
@@ -163,11 +208,11 @@ kullanamazsınız.
   yaparız.
 - **Biz**, yukarıda sayılanlardan herhangi biri için kullanıldığında ya da çalışmaya devam
   etmesi hizmeti veya başkalarını riske atacaksa, bir hesabı, bir bahşiş sayfasını veya hizmete
-  erişimi askıya alabilir, iptal edebilir ya da silebiliriz. Burada bir itiraz kurulu yok. Bir
-  e-posta adresi ve onu okuyan bir insan var.
+  erişimi askıya alabilir, iptal edebilir ya da silebiliriz. Bunun nasıl yapıldığını *İçerik, şikâyetler ve
+  kısıtlamalar* bölümü açıklar.
 - Barındırılan hizmet bir gün kapatılırsa, bunu bu sitede duyururuz. İçinde kilitli kalan
   değerli hiçbir şey yok: para zaten kendi ödeme hesabınızda, uygulama açık kaynak ve yalnızca
-  Stripe kullanan bir kurulumun bize zaten hiç ihtiyacı olmadı.
+  Stripe kullanan, hesapsız bir kurulumun bize zaten hiç ihtiyacı olmadı.
 
 ## Garanti verilmez
 
@@ -181,23 +226,24 @@ düzgün davranacağını vaat etmeyiz.
 
 ## Sorumluluk
 
-**Hukukun izin verdiği azami ölçüde, live.tips'i kullanmanızdan doğan hiçbir kayıp veya
-zarardan sorumlu değiliz.** Buna — sınırlama olmaksızın — kaçırılan, geciken, mükerrer ya da
-teslim edilmemiş bahşişler; hiçbir zaman ödenmemiş olduğu hâlde doğrulanmamış olarak
-gösterilen bahşişler; eşitlenemeyen ya da kurtaramadığınız bir hesapla birlikte kaybolan
-veriler; kaybedilen gelir; sahnede arızalanan bir cihaz; Stripe, Revolut, MobilePay, Monzo,
-Google, Apple, Cloudflare veya GitHub'ın eylemleri, kesintileri ya da kararları; ve bir
-ekrandaki bir sayıya güvendiğiniz için kaybettiğiniz her şey dahildir.
+live.tips ücretsizdir. **Hukukun izin verdiği ölçüde, onu kullanmanızdan doğan kayıp veya zararlardan
+sorumlu değiliz.** Buna kaçırılan, geciken, mükerrer ya da teslim edilmemiş bahşişler; hiçbir zaman ödenmemiş
+olduğu hâlde doğrulanmamış olarak gösterilen bahşişler; eşitlenemeyen ya da kurtaramadığınız bir hesapla
+birlikte kaybolan veriler; kaybedilen gelir; sahnede arızalanan bir cihaz; Stripe, Revolut, MobilePay, Monzo,
+Google, Apple, Cloudflare veya GitHub'ın eylemleri, kesintileri ya da kararları; ve bir ekrandaki bir sayıya
+güvendiğiniz için kaybettiğiniz her şey dahildir.
 
-live.tips, tek bir kişinin karşılıksız verdiği özgür bir yazılımdır. Burada bir sorumluluğu
-finanse edecek gelir yoktur ve hiçbir sorumluluk kabul edilmemektedir.
+Buna rağmen sorumlu olursak, size karşı toplam sorumluluğumuz **100 EUR** ile sınırlıdır.
 
-Bu paragrafa dair iki dürüst sınır, çünkü haddini aşan bir hüküm hiçbir şey ifade etmez.
+Bu iki sınırın hiçbiri şunlar için geçerli değildir:
 
-- **İhmal sonucu ölüm veya kişisel yaralanma, dolandırıcılık ya da hukuken hariç tutulması
-  mümkün olmayan başka herhangi bir husus** bakımından sorumluluğu hariç tutmuyoruz.
-- **Tüketiciyseniz**, **yerel hukukunuzun size verdiği tüm emredici haklar** saklı kalır.
-  Buradaki hiçbir şey bu hakları elinizden almaz.
+- **kast veya ağır ihmal** ya da dolandırıcılık;
+- **ölüm veya bedensel zarar**;
+- **veri koruma hukuku** kapsamındaki haklarınız;
+- **emredici ürün sorumluluğu** veya hukuken sınırlandırılması mümkün olmayan başka herhangi bir husus.
+
+**Tüketiciyseniz**, **yerel hukukunuzun size verdiği tüm emredici haklar** saklı kalır. Buradaki hiçbir şey bu
+hakları elinizden almaz.
 
 ## Yazılım sizindir
 
@@ -213,10 +259,23 @@ aktarıcıyı — düzenler.
 
 ## Değişiklikler
 
-Yazılım değiştikçe bu koşulları güncelleyebiliriz. Geçmiş her sürüm herkese açık git
-geçmişindedir, böylece neyin ne zaman değiştiğini tam olarak görebilirsiniz. Bir
-değişiklikten sonra hizmeti kullanmayı sürdürmeniz, değişikliği kabul ettiğiniz anlamına
-gelir.
+Hizmet, hukuk veya güvenlik gerektirdiğinde bu koşulları değiştirebiliriz. Bir hesabınız varsa, önemli bir
+değişikliği yürürlüğe girmesinden **en az 30 gün önce** uygulamada, bu sitede veya e-postayla size bildiririz.
+Bir değişiklik ancak hukuk veya acil bir güvenlik riski gerektirdiğinde daha erken yürürlüğe girebilir. Kabul
+etmiyorsanız o tarihten önce hesabınızı silebilirsiniz. Haklarınızı esaslı ölçüde azaltan bir değişiklik için
+onayınızı isteriz. Geçmiş her sürüm herkese açık git geçmişindedir, böylece neyin ne zaman değiştiğini tam
+olarak görebilirsiniz.
+
+Bu sürüm, hizmeti kullanmaya başlayan veya bu sürümü kabul eden herkes için hemen geçerlidir. 22 Aralık
+2026'dan önce oluşturulan hesaplar için **22 Ocak 2027** tarihinden itibaren geçerlidir.
+
+## Uygulanacak hukuk ve uyuşmazlıklar
+
+Bu koşullara Finlandiya hukuku uygulanır ve uyuşmazlıklar Finlandiya mahkemelerinde görülür. **Tüketiciyseniz**,
+yaşadığınız ülkenin emredici korumasından ve o ülkenin mahkemelerinde dava açma veya kendinizi savunma
+konusunda sahip olduğunuz her türlü haktan yararlanmaya devam edersiniz.
+
+Bu koşullardan biri geçersiz çıkarsa, diğerleri yürürlükte kalır.
 
 ## İletişim
 
@@ -225,4 +284,5 @@ gelir.
 ## Dil
 
 Bu koşullar, kolaylık olsun diye sitenin desteklediği her dilde yayımlanır. Bir çeviri ile
-İngilizce sürüm arasında uyuşmazlık olursa, **geçerli olan İngilizce sürümdür**.
+İngilizce sürüm arasında uyuşmazlık olursa, **asıl metin İngilizce sürümdür**. Tüketiciyseniz ve bir çeviriye
+güvendiyseniz, bu fark aleyhinize kullanılmaz.

@@ -103,14 +103,18 @@ QR-kod som öppnar appen med ditt namn ifyllt. **Swish** går på ditt nummer, o
 är det **helt gratis**. **Revolut** har din `@revtag`. **PayPal** har din länk. **MobilePay** har
 din Box.
 
-Det här är det billigaste sättet att få betalt, och inte ens nära. I en privat överföring mellan två
-personer finns **ingen kortinlösare alls** — ingen procentsats, ingen fast avgift. En dricks på 50
-kronor kommer fram som 50 kronor. (Se upp i kanterna: **Swish Handel** och **Swish Företag** är
-företagstjänster med månadsavgift och en avgift per transaktion — Handelsbanken listar exempelvis 85
-respektive 49 kronor i månaden plus 1,95 kronor per betalning. Privat Swish är gratis; företags-Swish
-är det inte.)
+På priset ser det oslagbart ut. I en privat överföring mellan två personer finns **ingen kortinlösare alls**, så en
+överföring på 50 kronor kommer fram som 50 kronor.
 
-Det har två verkliga problem, och det är därför folk fortsätter leta.
+Det har tre verkliga problem, och det är därför folk fortsätter leta.
+
+**Personliga konton är för privat bruk.** MobilePay säger att dess Box bara är för privat bruk, och personliga
+Revolut- och Monzo-konton är inte för näringsverksamhet. Om du uppträder i inkomstsyfte, använd leverantörens
+företagsprodukt, där företagspriserna gäller och inte är noll, eller ta emot betalningen genom Stripe, som också kan
+ta emot MobilePay. (**Swish Handel** och **Swish Företag** är företagstjänster med månadsavgift och en avgift per
+transaktion — Handelsbanken listar exempelvis 85 respektive 49 kronor i månaden plus 1,95 kronor per betalning.)
+Kontrollera villkoren för varje annan app innan du skriver ut dess kod. En leverantör kan begränsa ett konto som
+bryter mot dem.
 
 **En kod per app.** Swish äger Sverige, Revolut reser bra genom Europa, MobilePay är hur danskar och
 finländare betalar varandra. Ett turisttorg behöver tre. Tejpa tre koder på gitarrfodralet och ditt
@@ -125,15 +129,15 @@ får du aldrig veta.
 ## 4. Dricksplattformar
 
 Ko-fi, Buy Me a Coffee, TipTopJar och Tiplor ger dig alla en sida och en QR-kod på tio minuter.
-Skillnaderna ligger helt i vad de tar.
+Den stora skillnaden ligger i vad de tar. Det här är vad deras offentliga sidor sade i juli 2026.
 
 - **Ko-fi**: **0 procent på dricks**, utbetalt till ditt eget Stripe eller PayPal. På dricks är det
   verkligen gratis; de 5 procenten gäller butik och medlemskap, och Ko-fi Gold för 12 dollar i månaden
   tar bort dem.
 - **Buy Me a Coffee**: **5 procent av allt**, ovanpå Stripes 2,9 procent + 0,30 dollar och ytterligare
   0,5 procent i utbetalningsavgift. Pengarna ligger på ett saldo tills det når 10 dollar.
-- **TipTopJar**: en avgift per dricks som deras Product Hunt-sida anger till ~5 procent, plus en
-  **engångsavgift på 9,99 dollar** i gratisplanen.
+- **TipTopJar**: en avgift per dricks som läggs på fanets dricks — vi hittade inte procentsatsen på deras
+  webbplats — plus en **engångsavgift på 9,99 dollar** i gratisplanen.
 - **Tiplor**: byggt särskilt för gatumusiker och liveartister, en QR-kod, ingen app för ditt fan — och
   det tar **15 procent av varje genomförd dricks**. Stripes avgifter ingår, så det är inte lika brutalt
   som det först låter, men det är fortfarande den största andelen på den här sidan. Deras eget exempel:
@@ -143,9 +147,8 @@ Vi jämförde de fyra på riktigt, med utbetalningsköer och id-kontroller, i
 [Ko-fi, Buy Me a Coffee, TipTopJar — och de åtta sekunder du faktiskt har](post:tip-jars-compared-for-live-performers).
 
 Det man behöver förstå om dem alla är strukturellt: en plattform måste sitta *inuti* betalningen för att
-veta att den skett. Det är det som låter den visa dig en instrumentpanel — och det är också därför den
-aldrig kan skicka dig via de gratis spåren: två personer som betalar varandra direkt är en transaktion
-den inte ser.
+veta att den skett. Det är det som låter den visa dig en instrumentpanel. Två personer som betalar
+varandra direkt är en transaktion den inte ser.
 
 ## 5. Din egen QR-kod, riktad mot ditt eget konto
 
@@ -153,8 +156,8 @@ Det här är vår kategori, så läs de fyra följande styckena med lämplig mis
 
 **live.tips** sätter en QR-kod på ditt fodral. Den öppnar en sida med de betalsätt *du* slagit på.
 Kortdricks går rakt in på **ditt eget Stripe-konto** — inte till ett live.tips-saldo, för något
-live.tips-saldo finns inte. Vi tar **0 procent**, ett konto hos oss är frivilligt — appen fungerar
-utloggad, ensam på din enhet — och alltihop ligger MIT-licensierat på GitHub. Plattan bredvid dig visar
+live.tips-saldo finns inte. Vi tar **0 procent**, ett konto hos oss är frivilligt — utloggad och med
+bara Stripe ser ingen live.tips-server din nyckel eller din dricks — och alltihop ligger MIT-licensierat på GitHub. Plattan bredvid dig visar
 varje dricks live, med givarens namn och meddelande och en målstapel — och det är den delen rummet ser.
 En burk som rummet ser fyllas är hela skälet till att myntburken fungerade i fyrahundra år. Pengarnas
 väg beskrev vi i
@@ -163,10 +166,10 @@ väg beskrev vi i
 Nu gränserna, i samma teckensnitt.
 
 **Du behöver ett Stripe-konto.** Stripe gör sin egen identitetskontroll, som varje reglerad inlösare
-måste. Vill du inte gå igenom det är det här inget för dig — skriv ut en Swish-kod, den kräver ingenting.
+måste. Vill du inte gå igenom det är kortdricks genom oss inget för dig.
 
 **Kortdricks betalar fortfarande Stripes avgift.** Våra 0 procent är 0 procent av det Stripe lämnar
-kvar. Den som i den här kategorin antyder något annat vilseleder dig.
+kvar. Alla verktyg som tar kort betalar en inlösare någonstans.
 
 **Dricks via Revolut och MobilePay visas som *obekräftad*.** Den dyker upp i samma stund som ditt fan
 skickar formuläret, vare sig betalningen fullföljs eller inte, eftersom — se ovan — ingen kan bekräfta
@@ -204,8 +207,8 @@ Tre saker följer, och de är värda mer än resten av artikeln:
 - **Kan du putta upp dricksen ändras allt.** Vid 5 euro är gapet 24 cent; vid 20 euro är det 21 cent och
   ingen bryr sig. Det är det starkaste argumentet för föreslagna belopp på en dricksida: en burk som
   erbjuder 5 euro på mittenknappen lyfter dig tyst ur det spann där fasta avgifter gör ont.
-- **De gratis spåren har varken fast avgift eller procentsats.** Därför är gatumusikern med en Swish-kod
-  tejpad på fodralet, med alla sina brister, inte dum.
+- **Privata överföringar har varken fast avgift eller procentsats, men de är för privat bruk.** Den sista
+  kolumnen gäller inte för ett företagskonto, som har sina egna priser.
 
 ## Så vilket
 
@@ -231,16 +234,17 @@ Gatumusiker söker på det här lika ofta som på kortläsare, så kort. Något 
 Sverige krävs **polistillstånd för användning av offentlig plats** enligt ordningslagen, och **kommunen**
 yttrar sig — Stockholm, Göteborg och Malmö har olika praxis, tider och regler för förstärkning. I England och
 Wales finns heller **ingen nationell licens** — utgångspunkten är regeringens sida
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — men Camden och Westminster
-kräver betalt tillstånd och bokad plats, och i **City of London** får gatuartister över huvud taget inte samla
-in pengar, enligt en lag från 1916. Precis en sådan sak man vill veta innan man riggar, inte efteråt.
+([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)). Den
+hänvisar dig till din lokala myndighet. Vissa stadsdelar kräver betalt tillstånd och bokad plats, och vissa platser
+begränsar insamling av pengar över huvud taget. Tänker du spela i **City of London**, fråga City själva först.
+Precis en sådan sak man vill veta innan man riggar, inte efteråt.
 
 Tumregeln är densamma överallt: staten licensierar inte gatumusik, staden gör det. Slå upp staden, inte landet.
 
 ## Vad du gör den här veckan
 
-1. Öppna din egen bankapp och leta upp din betal-QR-kod. Swish, Revolut, PayPal — det du redan har. Skriv ut
-   den. Det kostar ingenting och är strikt bättre än läget du är i nu.
+1. Skaffa en QR-kod som du får använda för betalda framträdanden: din egen Stripe-länk, eller en företagskod från
+   Swish, Revolut eller MobilePay. Läs leverantörens villkor först, och skriv sedan ut den.
 2. Spela ett pass med den och se vad som händer. Du lär dig mer om din publik på fyrtio minuter än av någon
    artikel, den här inräknad.
 3. Är dricksen som kommer in tvåeurosdricks: köp den billigaste läsaren din leverantör säljer — eller kolla om

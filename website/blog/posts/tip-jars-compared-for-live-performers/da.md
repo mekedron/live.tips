@@ -22,21 +22,20 @@ fan har tid. De kan oprette en konto. De kan læse dine niveauer.
 
 Alt ved de produkter følger af den ene antagelse. Medlemskaberne, butikken, de
 eksklusive opslag, galleriet, Discord-rollerne. Det er en god antagelse, og de
-betjener den godt. Vi lægger ikke skjul på det her: dette projekts egen »køb
-udvikleren en kop kaffe«-link peger på Buy Me a Coffee, og det klarer den opgave
-fint.
+betjener den godt.
 
 TipTopJar er tættere på målet — det er et tip-produkt snarere end en
-skaberplatform, og det udskriver en QR-kode. Men det starter stadig med at
-reservere dig et brugernavn, verificere din identitet og bede om en PayPal
-Business-konto.
+skaberplatform, og det udskriver en QR-kode. Men ifølge dets offentlige sider i juli 2026
+starter det stadig med at reservere dig et brugernavn, verificere din identitet og bede om
+en PayPal Business-konto.
 
 Intet af det er forkert. Det er bare ikke en scene.
 
 ## Gebyret er det, alle skændes om
 
 Det er også den del, hvor det ærlige svar er mindre flatterende for os, end
-marketingen kunne ønske sig, så lad os gøre det ordentligt.
+marketingen kunne ønske sig, så lad os gøre det ordentligt. Alt herunder er, hvad der stod på
+hver tjenestes egne offentlige sider i juli 2026.
 
 **Ko-fi tager 0 % af et tip**, og betaler det direkte ind på din egen Stripe eller
 PayPal. Deres egne ord: *»På Ko-fi bliver du betalt direkte, vi holder aldrig på
@@ -50,15 +49,14 @@ yderligere udbetalingsgebyr på 0,5 %. Dine penge sidder så på en saldo, du ik
 kan røre, før den når 10 $, og den første udbetaling går gennem en godkendelseskø,
 der ifølge deres hjælpecenter typisk tager 7 til 14 dage.
 
-**TipTopJar** opkræver et gebyr pr. tip, som det beder din fan om at dække oven i
-sit tip — deres Product Hunt-opslag kalder det et fast gebyr på 5 %, selvom tallet
-ikke optræder nogen steder på selve siden. Gratisplanen har et
+**TipTopJar** beskriver et gebyr pr. tip, som din fan bliver bedt om at dække oven i
+sit tip. Vi fandt ikke procentsatsen på deres side, så spørg, før du tilmelder dig.
+Gratisplanen har et
 **engangsopstartsgebyr på 9,99 $** og udbetaler på 3 til 5 hverdage; udbetalinger
 samme dag koster 9,99 $ om måneden.
 
-Altså: den ene er gratis på tips, den anden tager en tiendedel af din aften, når
-betalingsudbyderen er færdig, og den tredje opkræver ti dollar af dig, før din
-første fan har scannet noget som helst.
+Altså: den ene er gratis på tips, den anden tager 5 % oven i det, betalingsudbyderen
+tager, og den tredje angiver et opstartsgebyr på omkring ti dollar.
 
 ## Nul procent er ikke det samme som ingenting
 
@@ -75,21 +73,19 @@ Det faste beløb er det, der stille og roligt ødelægger små tips. En udbyders
 gebyr er det samme på et tip på 2 € som på et på 200 €, og tips er små af natur.
 Et kort-tip lander altid en anelse lettere, end det blev kastet.
 
-**Et Revolut- eller MobilePay-tip har slet ingen betalingsudbyder i sig.** Din fan
-åbner sin egen Revolut og sender penge til dit `@username`; Revolut-til-Revolut-
-overførsler er gratis og lander på sekunder. Eller de åbner MobilePay og betaler
-til din Box, hvilket i Finland er gratis for personlige overførsler under 400 € —
-en grænse, som ingen gademusikers tip kommer i nærheden af. Det er det samme, der
-sker, når nogen betaler en ven tilbage for en øl, for det er bogstaveligt talt,
-hvad det er: en personlig overførsel mellem to mennesker. Ingen forretning, ingen
-indløser, ingen procentdel, ingen tredive cent.
+**En overførsel inden for Revolut eller MobilePay har ingen kortudbyder i sig.** Din fan
+åbner sin egen app og sender pengene til dig. I juli 2026 sagde Revolut, at overførsler
+mellem deres privatbrugere er gratis, og MobilePay i Finland sagde det samme om personlige
+overførsler under 400 €.
 
-Et tip på 5 € ankommer som 5 €. Ikke som 5 € minus en andel af ingenting, minus et
-behandlingsgebyr og minus et udbetalingsgebyr. Som 5 €.
+Der er en reel stjerne ved det. **De gratis priser er til privat brug.** MobilePay siger, at
+deres Box kun er til privat brug, og private Revolut- og Monzo-konti er ikke til
+erhvervsbrug. Optræder du for at tjene penge, så brug et erhvervsprodukt, som har sine egne
+gebyrer, eller tag imod betalingen gennem Stripe — MobilePay kan også tages imod på den måde.
+En udbyder kan begrænse en konto, der overtræder dens vilkår.
 
-Det er, hvad »ingen gebyrer« burde betyde, og på de to skinner kan vi sige det
-uden en stjerne. Hvilket er en mærkelig ting at konkludere i et gebyrafsnit, så
-lad os sige det stille: pengene var aldrig det dyre, de tager.
+Så tjek, hvad der gælder for dig, før du regner med, at et tip på 5 € ankommer som 5 €. Og så
+det stille: pengene var aldrig det dyre, de tager.
 
 ## Det, de faktisk tager, er rummet
 
@@ -105,11 +101,13 @@ grunden til, at kontantkrukken virkede i fire hundrede år, og det er det, der
 døde, da alle holdt op med at gå rundt med mønter.
 
 Ko-fi har stream-alerts, og det er gode af slagsen — men de er et OBS-overlay,
-rettet mod en seer, der sidder derhjemme foran Twitch. Buy Me a Coffee har slet
-ingen live-flade. TipTopJar udskriver en QR-kode til dig og viser dig et
+rettet mod en seer, der sidder derhjemme foran Twitch. På Buy Me a Coffees offentlige sider
+fandt vi ingen visning beregnet til et rum med livepublikum. TipTopJar udskriver en QR-kode
+til dig og viser dig et
 realtidsdashboard, hvilket er en skærm til *dig*, ikke til rummet.
 
-Ikke én af dem vil sætte en krukke foran dit publikum.
+Ifølge deres offentlige sider i juli 2026 fandt vi ikke en, der sætter en krukke foran dit
+publikum.
 
 ![To måder et tip når frem til en optrædende: gennem en platform, en tilbageholdt saldo og en udbetalingskø, eller direkte fra fanen til kunstneren.](assets/money-path-da.svg)
 
@@ -120,15 +118,13 @@ nedstrøms af, hvad de er.
 
 For at tage imod et Revolut-tip med live.tips skriver du dit `@username` ind i
 appen. For at tage imod MobilePay indsætter du dit Box-link. Det er hele
-integrationen. Ingen konto, ingen tilmelding, ingen identitetskontrol, ingen
-bankoplysninger, ingen venten på en bekræftelsesmail — sekunder, under lydprøven,
+integrationen på vores side. Ingen live.tips-konto, ingen identitetskontrol fra os, ingen
+venten på en bekræftelsesmail — sekunder, under lydprøven,
 stående op, på den telefon, du allerede har i hånden.
 
-Ko-fi, Buy Me a Coffee og TipTopJar kan ikke tilbyde det, og ikke fordi de er
-dovne. Hele deres model kræver, at de sidder inde i betalingen og ved, at den
-skete. Man kan ikke sidde inde i en betaling, som to mennesker foretager til
-hinanden, så en platform kan aldrig række dig de skinner, der intet koster. Den er
-nødt til at lede dig gennem dem, der gør.
+Det fandt vi ikke på Ko-fis, Buy Me a Coffees eller TipTopJars offentlige sider, og det er
+ikke, fordi de er dovne. Deres model er at vide, at en betaling skete, og en app kan ikke se
+en betaling, som to mennesker foretager til hinanden.
 
 Hvilket er præcis der, hvor vi bør være ærlige over for dig. **live.tips kan heller
 ikke vide, at det skete.** Revolut og MobilePay har ingen måde at bekræfte en
@@ -140,9 +136,10 @@ og vi vil hellere trykke det her end begrave det.
 Kort-tips er den bekræftede vej, og de går gennem Stripe. Det betyder en
 Stripe-konto i dit navn — Stripe laver sin egen identitetskontrol, som enhver
 reguleret betalingsudbyder må. Hvad det ikke betyder, er en konto hos *os*: du
-opretter en begrænset API-nøgle, indsætter den, og appen taler med
-`api.stripe.com` og intet andet sted. Du *kan* logge ind, hvis du vil have dine
-bands og din historik med over på en enhed nummer to — men intet beder dig om det,
+opretter en begrænset API-nøgle, indsætter den, og appen læser dine tips direkte fra
+`api.stripe.com` uden nogen live.tips-server imellem. Du *kan* logge ind, hvis du vil have dine
+bands og din historik med over på en enhed nummer to — så gemmes din nøgle, krypteret, og din
+drikkepengehistorik på vores server. Men intet beder dig om det,
 og logget ud er standard. Vi har skrevet hele pengevejen op i
 [hvordan live.tips håndterer penge](post:how-live-tips-handles-money).
 
@@ -152,19 +149,19 @@ og logget ud er standard. Vi har skrevet hele pengevejen op i
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Andel af et tip** | ingen | ingen | 5 % | ~5 %, lagt oven i fanens tip |
-| **Behandlingsgebyr** | Stripes eget — **slet intet** på Revolut / MobilePay | Stripes / PayPals, altid | Stripes, + 0,5 % udbetaling | udbyderens eget |
+| **Andel af et tip** | ingen | ingen | 5 % | et gebyr pr. tip, lagt oven i fanens tip |
+| **Behandlingsgebyr** | Stripes eget; på Revolut / MobilePay det, din kontotype koster | Stripes / PayPals, altid | Stripes, + 0,5 % udbetaling | udbyderens eget |
 | **Hvem holder på dine penge** | ingen | ingen | Buy Me a Coffee | TipTopJar |
 | **Hvornår du får dem** | når tippet går igennem | når tippet går igennem | efter 10 $, første udbetaling 7–14 dage | 3–5 hverdage, eller 9,99 $/md for samme dag |
 | **Pris for at starte** | gratis | gratis | gratis | opstartsgebyr på 9,99 $ |
 | **Konto hos værktøjet** | valgfri | påkrævet | påkrævet | påkrævet, plus en id-kontrol |
-| **En krukke publikum kan se** | ja | nej | nej | nej |
-| **Revolut / MobilePay** | ja | nej | nej | nej |
+| **En krukke publikum kan se** | ja | ikke fundet | ikke fundet | ikke fundet |
+| **Revolut / MobilePay** | ja | ikke fundet | ikke fundet | ikke fundet |
 | **Open source** | MIT | nej | nej | nej |
 
 </div>
 
-Gebyrer og udbetalingsvilkår som offentliggjort på hver tjenestes egne sider i juli 2026, undtagen TipTopJars procentsats, som kun optræder på dens Product Hunt-opslag. Revolut-til-Revolut-overførsler er gratis ifølge Revolut; MobilePays finske personlige overførsler er gratis under 400 €, hvorover den tager 1 %. Priser ændrer sig; gå selv og tjek dem frem for at tage en konkurrents ord for det.
+Gebyrer, udbetalingsvilkår og funktioner som beskrevet på hver tjenestes egne offentlige sider i juli 2026; »ikke fundet« betyder, at vi ikke så det der, ikke at det ikke findes. Revoluts og MobilePays priser for personlige overførsler gælder kun privat brug. live.tips er ikke tilknyttet nogen af disse tjenester. Priser ændrer sig; gå selv og tjek dem frem for at tage en konkurrents ord for det.
 {: .footnote }
 
 ## Hvornår du ikke bør bruge live.tips
@@ -175,12 +172,14 @@ så skal du bruge Ko-fi. Det er en bedre version af det end noget, vi nogensinde
 kommer til at bygge, og det koster dig intet på tips.
 
 live.tips er ikke en platform og forsøger ikke at blive det. Der er ingen side at
-vedligeholde, intet brugernavn at reservere, ingen servicevilkår at falde i unåde
-med, ingen suspenderingsmail at modtage klokken elleve om aftenen før en koncert.
-Der er intet at suspendere. Appen kører i din browser, nøglen bor i din enheds
-nøglering, det hele er MIT-licenseret på GitHub, og hvis vi forsvandt i morgen,
-ville QR-koden, der er tapet på din guitarkasse, blive ved med at virke, fordi den
-peger på [dit eget Stripe-link](post:one-qr-code-every-payment-method), ikke på os.
+vedligeholde og intet brugernavn at reservere. De hostede dele — konti og de
+drikkepengesider, der viser flere metoder — har faktisk [vilkår](/da/terms/), og vi kan fjerne
+en side, der overtræder dem. En opsætning med kun Stripe og uden konto har ikke brug for de
+dele: nøglen bliver på din enhed, det hele er MIT-licenseret på GitHub, og hvis vi forsvandt i
+morgen, ville QR-koden, der er tapet på din guitarkasse, blive ved med at virke, fordi den
+peger på dit eget Stripe-link, ikke på os. (En kode, der åbner
+[én side for hver metode](post:one-qr-code-every-payment-method), peger derimod på vores
+relæ.)
 
 Det er ikke et løfte om vores hensigter. Det er en beskrivelse af, hvad vi byggede,
 og du kan gå og læse det.

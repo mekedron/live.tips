@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/external_link.dart';
 
+import '../../core/legal.dart';
 import '../../core/platform_support.dart';
 import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
@@ -510,9 +511,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 color: c.textMuted,
               ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
               children: [
+                for (final (label, url) in [
+                  for (final (key, doc) in const [
+                    ('legal.terms', LegalDoc.terms),
+                    ('legal.privacy', LegalDoc.privacy),
+                    ('legal.dpa', LegalDoc.dpa),
+                  ])
+                    (s.t(key), legalUrl(doc, s.locale.languageCode)),
+                  (s.t('legal.report_problem'), kSupportEmailUrl),
+                ])
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      textStyle: outfitStyle(12, c.accent),
+                    ),
+                    onPressed: () => openExternal(url),
+                    child: Text(label),
+                  ),
                 TextButton(
                   style: TextButton.styleFrom(
                     textStyle: outfitStyle(12, c.accent),

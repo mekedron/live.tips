@@ -11,8 +11,16 @@ het optionele relay achter de fooienpagina's op `tip.live.tips`. live.tips wordt
 uitgebracht als vrije en open-source software onder de
 [MIT-licentie](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Door live.tips te gebruiken aanvaard je wat hierna volgt. Het is kort, want live.tips doet heel
-weinig namens jou — en dat is precies de bedoeling.
+Je aanvaardt deze voorwaarden wanneer je een account of een fooienpagina aanmaakt. Aanvaard je ze niet,
+maak er dan geen aan. De regels voor fans, de grenzen aan onze aansprakelijkheid en de regels over
+inhoud gelden voor iedereen die de gehoste dienst gebruikt.
+
+Als je met live.tips optreedt, moet je **minstens 18 jaar** zijn, of toestemming hebben van je ouder of
+voogd.
+
+live.tips is een **onafhankelijk project**. Het is niet verbonden aan, goedgekeurd door of gesponsord
+door Stripe, Revolut, Vipps MobilePay, Monzo, Apple, Google of Cloudflare. Hun namen en merken zijn van
+hun eigenaren en worden hier alleen gebruikt om hun diensten aan te duiden.
 
 ## Wat live.tips is
 
@@ -32,7 +40,8 @@ Concreet betekent dat:
 - We nemen **geen commissie** en rekenen **geen kosten**. Er valt ons niets te betalen.
 - We **kunnen een fooi niet terugbetalen**, want we hebben hem nooit gehad. Terugbetalingen zijn een zaak van de artiest en
   zijn betaaldienstverlener.
-- We **kunnen geen enkele betaling zien, bevriezen, terugdraaien of terughalen**.
+- We **kunnen geen enkele betaling bevriezen, terugdraaien of terughalen**. Als een artiest is
+  ingelogd, kan onze server **registraties** van zijn fooien lezen en bewaren, maar nooit het geld zelf.
 - Voor het geld zelf ligt je relatie bij **Stripe, Revolut, MobilePay of Monzo**,
   onder hun voorwaarden — niet bij ons.
 
@@ -48,13 +57,14 @@ Stripe behandelt optredens en fondsenwerving in het bijzonder als verschillende 
 
 Een account is **optioneel**, en er valt nog steeds nergens voor te registreren. De app werkt
 helemaal zonder account — dat is de standaard, alles blijft op je apparaat, en er komt geen enkele
-live.tips-server aan te pas.
+live.tips-server aan te pas zolang je alleen Stripe gebruikt.
 
 Wil je je bands, instellingen en geschiedenis op meer dan één apparaat, dan kun je inloggen met
 **Apple**, met **Google**, of als anonieme **gast**. Een account is een plek om *je eigen* gegevens
-te bewaren, op **Firebase** (Google), leesbaar voor jouw account en voor geen enkel ander. Wat erin
-staat — en wat inloggen aan je privacy verandert — is uiteengezet in het Privacybeleid, dat het
-lezen waard is voordat je inlogt.
+te bewaren, op **Firebase** (Google). Geen enkele andere gebruiker kan ze lezen. Als beheerder hebben we
+technische toegang tot de systemen die ze bewaren, en die gebruiken we alleen om de dienst te laten
+draaien. Wat erin staat — en wat inloggen aan je privacy verandert — is uiteengezet in het
+Privacybeleid, dat het lezen waard is voordat je inlogt.
 
 Als je een account hebt:
 
@@ -79,30 +89,51 @@ Als je een account hebt:
 
 Jij bent verantwoordelijk voor:
 
-- **Je eigen betaalaccount** — het in goede staat houden en de regels van Stripe,
-  Revolut, MobilePay of Monzo volgen.
-- **Je belastingen.** Fooien zijn inkomen. Wij melden niets aan wie dan ook, geven geen enkel
-  belastingdocument uit, en weten niet wat je hebt verdiend.
+- **Je eigen betaalaccount** — het in goede staat houden, de regels van je aanbieder volgen, en een
+  accounttype gebruiken dat volgens die regels voor optredens mag. **Persoonlijke Revolut- en
+  Monzo-accounts en MobilePay Box zijn voor privégebruik, niet voor zakelijk gebruik.** Treed je op om
+  er inkomsten mee te verdienen, gebruik dan een zakelijk product of ontvang de betaling via Stripe. Je
+  aanbieder kan een account beperken dat zijn voorwaarden schendt.
+- **Je belastingen.** Fooien kunnen belastbaar inkomen zijn, en uitzoeken en aangeven wat je
+  verschuldigd bent, is jouw verantwoordelijkheid. Wij geven geen belastingdocumenten uit en melden
+  fooien op dit moment niet aan belastingdiensten. Gebruik je live.tips zonder account en alleen met
+  Stripe, dan ontvangen wij je fooibedragen nooit. Log je in, dan bewaart onze server je
+  fooiengeschiedenis, bedragen inbegrepen. We verstrekken alleen gegevens aan een overheidsinstantie
+  als de wet dat vereist.
+- **Je eigen administratie.** live.tips is geen boekhoudsysteem. De registratie van je
+  betaaldienstverlener is wat telt; bewaar zelf een kopie van alles wat je nodig hebt.
 - **Terugbetalingen, geschillen en chargebacks**, die je afhandelt in je eigen betaaldashboard.
 - **De wet op de plek waar je optreedt** — vergunningen voor straatoptredens, huisregels van de locatie, en al het andere dat lokaal geldt.
+  In sommige landen heb je een vergunning nodig om geld in te zamelen zonder er iets voor terug te
+  geven.
 - **Wat je publiceert.** Je artiestennaam en bericht verschijnen op een openbare fooienpagina; hou
   ze rechtmatig en van jezelf.
 - **Je Stripe-sleutel.** Het is een beperkte sleutel die je zelf hebt aangemaakt. **Zonder account
   leeft hij alleen op je apparaat.** Als je inlogt, verhuist hij naar onze server, waar hij
   versleuteld wordt bewaard en geen enkel account hem kan teruglezen, zelfs het jouwe niet. Onze
   server kan hem ontsleutelen, en doet dat alleen om voor jou je Stripe-account te bereiken; je
-  apparaten gebruiken de sleutel alleen via ons. Hoe dan ook is hij van jou: behandel een apparaat
-  dat hem bevat zoals je contant geld zou behandelen, en trek de sleutel in via je Stripe-dashboard
-  als er een zoekraakt. Het Privacybeleid legt dit uit voordat je inlogt.
+  apparaten gebruiken de sleutel alleen via ons. Door een sleutel te koppelen terwijl je bent ingelogd,
+  machtig je ons om die te gebruiken om je fooienlinks aan te maken en te beheren, om je
+  fooiregistraties te lezen en, waar de sleutel dat toestaat, om een webhook te registreren. Verleen
+  alleen de machtigingen die wij noemen. Volgens de voorwaarden van Stripe blijf jij verantwoordelijk
+  voor je Stripe-account: behandel een apparaat dat de sleutel bevat zoals je contant geld zou
+  behandelen, en trek de sleutel in via je Stripe-dashboard als er een zoekraakt. Als we horen dat een
+  sleutel die wij bewaren mogelijk is blootgesteld, laten we het je zonder onredelijke vertraging weten.
 - **Je bands, en de fanberichten die je op het scherm zet.** Een naam en een bericht worden getoond
-  aan een zaal vol mensen. Wat er op dat scherm verschijnt, is aan jou om te modereren.
+  aan een zaal vol mensen, en wat je daar toont, is jouw verantwoordelijkheid. live.tips controleert het
+  niet voordat het verschijnt.
+- **De persoonsgegevens van je fans.** Als fans een naam of een bericht achterlaten, bepaal jij waarom
+  die worden verzameld en getoond, en verwerken wij ze voor jou. De
+  [Verwerkersovereenkomst](/nl/dpa/) maakt deel uit van deze voorwaarden en geldt altijd wanneer de
+  gegevens van je fans via onze server lopen.
 
 ## Als je fan bent
 
 - Een fooi geven is **vrijwillig** en, eenmaal verstuurd, is een fooi in beginsel **definitief** — een live fooi is
   geen aankoop met een retourrecht.
 - Als er iets misging met een betaling, neem het dan op met **de artiest** of met de
-  betaaldienstverlener die de betaling verwerkte. Wij hebben er geen registratie van en geen zeggenschap over.
+  betaaldienstverlener die de betaling verwerkte. We kunnen voor de artiest een registratie van de fooi hebben, maar we
+  houden het geld nooit vast en hebben geen zeggenschap over de betaling.
 - Hou de naam en het bericht die je toevoegt rechtmatig en fatsoenlijk. Ze worden getoond op een
   scherm, op het podium, voor een zaal vol mensen.
 - **Een verzoeknummer is een fooi, geen bestelling.** Als de artiest verzoeknummers heeft aangezet,
@@ -131,21 +162,43 @@ Het is best-effort: het kan in aantal worden beperkt, het kan onbeschikbaar zijn
 vertraagd of verloren raken. Hoe lang een fooi wordt bewaard, hangt ervan af of de artiest is
 ingelogd: voor een **fooienpagina zonder account erachter** bewaart het relay bewust niets waarmee
 iemand een fooi achteraf zou kunnen terughalen — een afgeleverde wordt verwijderd op het moment dat
-het scherm van de artiest hem toont, en een niet-afgeleverde wordt binnen het uur opgeruimd. Voor een
-**ingelogd account** wordt de fooi in de eigen geschiedenis van die artiest weggeschreven en bewaard
-zolang de band. Het Privacybeleid zet beide gevallen volledig uiteen.
+het scherm van de artiest hem toont, en een niet-afgeleverde wordt binnen ongeveer 70 minuten
+opgeruimd. Voor een **ingelogd account** wordt de fooi in de eigen geschiedenis van die artiest
+weggeschreven en bewaard zolang de band bestaat, behalve dat namen en berichten na 24 maanden
+worden verwijderd. Het Privacybeleid zet beide gevallen volledig uiteen.
 
 - Een fooienpagina **zonder account erachter wordt verwijderd na 90 dagen inactiviteit**.
-- We mogen **elke fooienpagina in aantal beperken, blokkeren of verwijderen**, op elk moment, zonder aankondiging — in
-  het bijzonder wanneer we fraude, identiteitsmisbruik, misbruik, illegale inhoud of een poging om
-  de dienst te overbelasten zien.
+- We mogen **een fooienpagina in aantal beperken, blokkeren of verwijderen** om de redenen en op de
+  manier die hieronder staan in *Inhoud, meldingen en beperkingen*.
 - We mogen **het relay wijzigen of volledig stopzetten**. Als we dat ooit doen, blijven opzetten met alleen Stripe
-  gewoon werken, want die waren nooit van ons afhankelijk.
+  en zonder account gewoon werken, want die waren nooit van ons afhankelijk.
 
 Je mag het relay, een fooienpagina of een account niet gebruiken om je voor iemand anders uit te
-geven, om fraude te plegen, om illegale of beledigende inhoud te publiceren, om onder valse
-voorwendselen giften voor een goed doel te werven, om de limieten of de antibotcontrole te omzeilen,
+geven, om fraude te plegen, om illegale of beledigende inhoud te publiceren, om geld in te zamelen
+voor een liefdadig doel, een zaak of een campagne, om de limieten of de antibotcontrole te omzeilen,
 of om de dienst aan te vallen.
+
+## Inhoud, meldingen en beperkingen
+
+**Iets melden.** Als een fooienpagina of iets anders dat wij hosten er illegaal uitziet of deze
+voorwaarden schendt, gebruik dan **Report this page** ("Deze pagina melden") op de pagina zelf of
+schrijf naar **[contact@live.tips](mailto:contact@live.tips)**. Geef ons het adres van de pagina, wat er
+mis is en waarom, je naam en e-mailadres, en bevestig dat je melding voor zover je weet juist is. We
+bevestigen dat we de melding hebben ontvangen en laten je weten wat we hebben besloten.
+
+**Wat wij mogen doen.** We mogen een pagina, inhoud of een account beperken of verwijderen als die
+illegaal is, deze voorwaarden schendt, of de dienst of andere mensen in gevaar brengt. Een mens beslist,
+per geval. De enige geautomatiseerde hulpmiddelen zijn technisch: limieten op aantallen verzoeken en de
+antibotcontrole.
+
+**Wat je van ons krijgt.** Als we je contactgegevens hebben, laten we je weten wat we hebben gedaan,
+waarom, en hoe je het kunt aanvechten, uiterlijk op het moment dat de beperking ingaat. Antwoord op dat
+bericht, of schrijf naar hetzelfde adres, en we bekijken de beslissing opnieuw. Je kunt altijd naar de
+rechter gaan.
+
+**Contactpunt.** [contact@live.tips](mailto:contact@live.tips) is ook het contactpunt voor gebruikers en
+voor autoriteiten onder de Digitaledienstenverordening van de EU (Digital Services Act). Je kunt in het
+Engels of Fins schrijven. De beheerder is Nikita Rabykin, Finland.
 
 ## Ermee stoppen
 
@@ -155,11 +208,11 @@ of om de dienst aan te vallen.
   **[contact@live.tips](mailto:contact@live.tips)** en wij doen het.
 - **Wij** mogen een account, een fooienpagina of de toegang tot de dienst opschorten, intrekken of
   verwijderen waar die wordt gebruikt voor een van de hierboven genoemde dingen, of waar hem laten
-  draaien de dienst of andere mensen in gevaar zou brengen. Er is hier geen bezwarencommissie. Er is
-  een e-mailadres, en een mens die het leest.
+  draaien de dienst of andere mensen in gevaar zou brengen. In *Inhoud, meldingen en beperkingen* staat
+  hoe.
 - Als de gehoste dienst ooit wordt stopgezet, zeggen we dat op deze site. Er zit niets van waarde in
   opgesloten: het geld staat al op je eigen betaalaccount, de app is open source, en een opzet met
-  alleen Stripe had ons sowieso nooit nodig.
+  alleen Stripe en zonder account had ons sowieso nooit nodig.
 
 ## Geen garantie
 
@@ -173,23 +226,25 @@ zich zal gedragen.
 
 ## Aansprakelijkheid
 
-**Voor zover de wet dat toestaat, zijn wij niet aansprakelijk** voor enig verlies of schade
-die voortvloeit uit jouw gebruik van live.tips. Daaronder vallen — zonder beperking — gemiste,
+live.tips is gratis. **Voor zover de wet dat toestaat, zijn wij niet aansprakelijk** voor verlies of
+schade die voortvloeit uit jouw gebruik ervan. Daaronder vallen gemiste,
 vertraagde, gedupliceerde of niet-afgeleverde fooien; fooien die als niet-geverifieerd worden getoond en nooit zijn betaald;
 gegevens die niet gesynchroniseerd raakten, of die meegingen met een account dat je niet kon
 herstellen; gederfde inkomsten; een apparaat dat het op het podium begaf; het handelen, de storingen
 of de beslissingen van Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare of GitHub; en
-alles wat je verloor omdat je een getal op een scherm vertrouwde.
+alles wat je verloor omdat je op een getal op een scherm vertrouwde.
 
-live.tips is vrije software die door één persoon wordt weggegeven. Er zijn hier geen inkomsten om een
-aansprakelijkheid mee te dekken, en er wordt er geen aanvaard.
+Als we toch aansprakelijk zijn, is onze totale aansprakelijkheid jegens jou beperkt tot **EUR 100**.
 
-Twee eerlijke grenzen aan die alinea, want een beding dat te ver gaat is niets waard:
+Geen van beide beperkingen geldt voor:
 
-- We sluiten aansprakelijkheid **niet** uit voor **overlijden of persoonlijk letsel door nalatigheid,
-  voor fraude, of voor iets anders dat wettelijk niet mag worden uitgesloten**.
-- Als je een **consument** bent, behoud je elk **dwingend recht dat je nationale wet je geeft**.
-  Niets hierin neemt die weg.
+- **opzet of grove nalatigheid**, of fraude;
+- **overlijden of persoonlijk letsel**;
+- je rechten op grond van het **gegevensbeschermingsrecht**;
+- **dwingende productaansprakelijkheid**, of iets anders dat wettelijk niet mag worden beperkt.
+
+Als je een **consument** bent, behoud je elk **dwingend recht dat je nationale wet je geeft**.
+Niets hierin neemt die weg.
 
 ## De software is van jou
 
@@ -204,9 +259,23 @@ dat wij draaien.
 
 ## Wijzigingen
 
-We kunnen deze voorwaarden bijwerken naarmate de software verandert. Elke eerdere versie staat in de openbare
-git-geschiedenis, zodat je precies kunt zien wat er wanneer is veranderd. De dienst blijven gebruiken
-na een wijziging betekent dat je die aanvaardt.
+We mogen deze voorwaarden wijzigen wanneer de dienst, de wet of de veiligheid dat vereist. Als je een
+account hebt, informeren we je **minstens 30 dagen voordat** een wijziging van belang ingaat, in de
+app, op deze site of per e-mail. Een wijziging kan alleen eerder ingaan als de wet of een dringend
+beveiligingsrisico dat vereist. Ga je niet akkoord, dan kun je je account vóór die tijd verwijderen. Voor
+een wijziging die je rechten wezenlijk beperkt, vragen we je toestemming. Elke eerdere versie staat in de
+openbare git-geschiedenis, zodat je precies kunt zien wat er wanneer is veranderd.
+
+Deze versie geldt meteen voor iedereen die de dienst begint te gebruiken of haar aanvaardt. Voor accounts
+die vóór 22 december 2026 zijn aangemaakt, geldt zij vanaf **22 januari 2027**.
+
+## Recht en geschillen
+
+Op deze voorwaarden is Fins recht van toepassing, en geschillen gaan naar de Finse rechter. Als je een
+**consument** bent, behoud je de dwingende bescherming van het land waar je woont, en elk recht dat je
+hebt om daar voor de rechter een zaak aan te spannen of je te verweren.
+
+Als een van deze voorwaarden ongeldig blijkt te zijn, blijven de overige van kracht.
 
 ## Contact
 
@@ -215,4 +284,5 @@ na een wijziging betekent dat je die aanvaardt.
 ## Taal
 
 Deze voorwaarden worden voor het gemak gepubliceerd in elke taal die de site ondersteunt. Als een
-vertaling en de Engelse versie van elkaar afwijken, is **de Engelse versie doorslaggevend**.
+vertaling en de Engelse versie van elkaar afwijken, is **de Engelse versie het origineel**. Ben je
+consument en ging je af op een vertaling, dan wordt het verschil niet tegen je gebruikt.

@@ -1,12 +1,12 @@
 ---
 title: Personvernerklæring
-description: live.tips har ingen informasjonskapsler, ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
+description: live.tips setter ingen egne informasjonskapsler, har ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
 updated: 2026-12-22
 updated_label: Sist oppdatert 22. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
-en enkeltutvikler, ikke et selskap. Hvis noe av det som står nedenfor betyr noe for deg, skriv
+en enkeltutvikler i Finland, ikke et selskap. Hvis noe av det som står nedenfor betyr noe for deg, skriv
 til **[contact@live.tips](mailto:contact@live.tips)** — den adressen når fram til et menneske.
 
 Denne erklæringen er ærlig om de kjedelige delene. Vi sier heller «vi beholder navnet ditt så
@@ -17,7 +17,8 @@ lenge du beholder bandet» enn å påstå at vi ikke beholder noe og ta feil.
 - **En konto er valgfri.** Appen virker helt uten konto, og det er fortsatt standarden. Vil du ha
   bandene og historikken din på en enhet nummer to, kan du logge inn — og da lagres noe av det på
   en tjener, og mer av det enn før. Hva som er hva, står nedenfor.
-- **Ingen informasjonskapsler.** Ikke én, ingen steder.
+- **Vi setter ingen informasjonskapsler.** Cloudflare, som beskytter nettstedet, kan sette en strengt
+  nødvendig informasjonskapsel for sikkerhet. Stripes egne betalingssider bruker Stripes informasjonskapsler.
 - **Enkel besøksstatistikk, og ikke noe mer.** Vi bruker Cloudflare Web Analytics for å se omtrent
   hvor mange som besøker nettstedet. Det setter ingen informasjonskapsler og følger deg ikke til
   andre nettsteder. Det finnes ingen annonser.
@@ -25,13 +26,23 @@ lenge du beholder bandet» enn å påstå at vi ikke beholder noe og ta feil.
   bruker den bare til å skrive til deg om selve tjenesten, aldri til markedsføring.
 - **Vi rører aldri pengene dine.** Tips går rett fra fansen til artistens egen
   Stripe-, Revolut-, MobilePay- eller Monzo-konto. Det finnes aldri noen live.tips-saldo.
-- **Uten konto snakker appen bare med Stripe** — ikke med noen live.tips-server. Logger du inn,
-  endrer det seg: Stripe-nøkkelen din flytter til serveren vår, og tipsene dine går via oss, slik at vi kan legge dem på de andre enhetene dine. Det er den ærlige prisen for å logge
+- **Uten konto og med bare Stripe når nøkkelen din og tipsene dine aldri en live.tips-server.** Logger
+  du inn, endrer det seg: Stripe-nøkkelen din flytter til serveren vår, og tipsene dine går via oss, slik at vi kan legge dem på de andre enhetene dine. Det er den ærlige prisen for å logge
   inn, og den står i sin helhet nedenfor.
 - **Push-varsler er nye, valgfrie og bare for innloggede kontoer.** Ingenting pushes til en enhet
   som aldri slo dem på, og en enhet uten konto får aldri ett i det hele tatt.
 - Serverne vi driver, ligger på Googles Firebase. De finnes hvis en artist slår på Revolut,
-  MobilePay eller Monzo — eller hvis vedkommende logger inn.
+  MobilePay eller Monzo — eller hvis vedkommende logger inn. Selve innloggingen (Firebase
+  Authentication) behandles i **USA**.
+
+## Hvem som er ansvarlig for hva
+
+- **Vi er behandlingsansvarlig** (den som bestemmer hvorfor og hvordan opplysninger brukes) for kontoer
+  og enheter, for sikkerhet og misbruksvern, for besøksstatistikk og for e-poster om tjenesten.
+- **Artisten er behandlingsansvarlig for tipsene fra fansen sin**: navnene, hilsenene, beløpene og
+  sangønskene. Dem håndterer vi for artisten, som artistens databehandler, etter vår
+  [databehandleravtale](/no/dpa/). Er du fan, kan du kontakte artisten eller oss; vi gir videre det som
+  gjelder artisten, og hjelper artisten med å svare.
 
 ## Dette nettstedet
 
@@ -43,10 +54,12 @@ GitHub behandler det under sin egen
 Vi leser ikke de loggene, og GitHub viser dem ikke til oss.
 
 Nettstedet leveres gjennom **Cloudflare**, som derfor også ser IP-adressen og nettleserens
-user-agent for hver forespørsel, og filtrerer bort ondsinnet trafikk.
+user-agent for hver forespørsel, og filtrerer bort ondsinnet trafikk. For å skille mennesker fra
+bot-er kan Cloudflare kjøre en liten sjekk i nettleseren din og sette en **strengt nødvendig
+informasjonskapsel for sikkerhet** (for eksempel `cf_clearance` eller `__cf_bm`). Vi kan ikke lese noe om deg ut av den.
 
-Utover det laster sidene du leser **én ting fra noen andre**: det lille skriptet til Cloudflare
-Web Analytics som er beskrevet nedenfor. Skrifter, ikoner og bilder serveres fra live.tips selv.
+Utover Cloudflares egne skript for sikkerhet og hastighet laster disse sidene **én ting fra noen
+andre**: det lille skriptet til Cloudflare Web Analytics som er beskrevet nedenfor. Skrifter, ikoner og bilder serveres fra live.tips selv.
 Det finnes ingen Google Analytics, ingen tag manager, ingen annonsepiksel, ingen innebygd widget.
 
 ### Besøksstatistikk
@@ -63,8 +76,9 @@ aldri tipsene dine, Stripe-nøkkelen din eller noe du skriver inn. Vil du helst 
 stopper en innholdsblokkerer som blokkerer `cloudflareinsights.com`, det, og alt fortsetter å
 virke.
 
-Nettstedet lagrer **to verdier i nettleserens `localStorage`**, begge satt av deg, begge lesbare
-bare av dette nettstedet, og ingen av dem sendes noe sted:
+Disse nettsidene lagrer **to verdier i nettleserens `localStorage`**, begge satt av deg, begge lesbare
+bare fra denne adressen, og ingen av dem sendes noe sted (nettleserversjonen av appen lagrer mer; se
+*Modus én*):
 
 | Nøkkel | Hva den husker |
 | --- | --- |
@@ -83,19 +97,24 @@ Alt nedenfor avhenger av ett spørsmål: **har du logget inn?**
 Appen kjører **på artistens egen enhet**, og alt den vet, ligger der:
 
 - Den **begrensede Stripe-nøkkelen** lagres i enhetens nøkkelring (iOS-/macOS-nøkkelring,
-  Android Keystore) og sendes bare til `api.stripe.com`.
+  Android Keystore) og sendes bare til `api.stripe.com`. **I nettleserversjonen finnes det ingen
+  nøkkelring:** nøkkelen ligger i den nettleserens egen lagring, som er svakere beskyttelse. Bruk
+  nettleserversjonen bare på en enhet du stoler på, og velg heller en installert app der du kan.
 - **Tipshistorikk, økthistorikk, målet, listen over sangønsker og appinnstillinger** lagres i
   lokal enhetslagring. Dette omfatter navnene og hilsenene fansen legger ved tipsene sine.
-- Avinstallerer du appen, slettes alt sammen. Det finnes ingen skysikkerhetskopi hos oss, fordi
-  det i denne modusen ikke finnes noen sky hos oss.
+- **Fjern profilene dine i appen før du avinstallerer den.** På Apple-enheter kan nøkkelen bli liggende
+  i nøkkelringen etter en avinstallering, og på Android kan din egen Google-sikkerhetskopi inneholde
+  appens data. Du kan også tilbakekalle nøkkelen i Stripe når som helst. Det finnes ingen
+  skysikkerhetskopi hos oss.
 
-**Vi mottar aldri noe av dette.** Selve appen leveres uten analyse-SDK, uten krasjrapportering og
+**Med bare Stripe mottar vi aldri noe av dette.** Slår du på Revolut, MobilePay eller Monzo, opprettes
+det en tipsside på serveren vår, se *Reléet*. Selve appen leveres uten analyse-SDK, uten krasjrapportering og
 uten annonsekode — ingen, ikke engang deaktiverte. Det eneste tillegget er i
 **nettleserversjonen**, der siden som laster appen, har besøksstatistikken som er beskrevet under
 *Dette nettstedet*. (Push-varsler finnes, men de er en funksjon for innloggede og er av til du
 slår dem på — se *Modus to*. En enhet uten konto får aldri ett.)
 
-To presiseringer, slik at dette forblir helt sant:
+Tre presiseringer, slik at dette forblir helt sant:
 
 - Appen henter **valutakurser** én gang om dagen fra offentlige kurs-API-er
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Dette er helt vanlige
@@ -104,6 +123,9 @@ To presiseringer, slik at dette forblir helt sant:
   disse tjenestene.
 - Bruker du **nettleserversjonen** av appen, laster nettleseren den ned fra vår statiske vert, og
   besøksstatistikken gjelder (se *Dette nettstedet* ovenfor).
+- Appen inneholder Googles **Firebase**-programvare, som starter sammen med appen selv om du aldri
+  logger inn. Nettleserversjonen laster den programvaren, og motoren som tegner opp appen, fra Googles
+  tjenere (`gstatic.com`), så Google ser IP-adressen din. Google får ingen tips og ingen Stripe-nøkkel.
 
 ### Modus to — du har logget inn. Da forlater noen data enheten, med vilje.
 
@@ -146,12 +168,12 @@ til ingen andre** — ingen annen konto kan lese den, heller ikke ved å gjette 
 | Et lite **profildokument** — kontonavnet du valgte, og hvilken leverandør du brukte | slik at kontovelgeren kan sette navn på den |
 | En **klokkefeed** — en avgrenset liste over nylige tips og sangønsker som kom mens ingen sett kjørte | slik at du kan ta igjen det du gikk glipp av |
 
-Og så det viktige, rett fram: **uten konto forlater en fans navn og hilsen aldri artistens enhet.
-Med konto lagres de på Googles tjenere under artistens uid, som en del av artistens egen
-synkroniserte historikk**, og — som de neste to seksjonene forklarer — **er det nå serveren vår
-som skriver dem dit.** Ingen annen konto kan lese dem, vi ser ikke på dem, og ingenting utledes av
-dem — men de er der, og de blir liggende der så lenge bandet gjør det, og det bør du vite før du
-logger inn.
+Og så det viktige, rett fram: **uten konto og med bare Stripe når en fans navn og hilsen aldri serveren
+vår. Med konto lagres de på Googles tjenere under artistens uid, som en del av artistens egen
+synkroniserte historikk**, og — som de neste to seksjonene forklarer — **er det nå serveren vår som
+skriver dem dit.** Ingen annen konto kan lese dem, og ingenting utledes av dem. Som driftsansvarlig har
+vi teknisk tilgang til databasen, og vi bruker den bare til å drive, sikre og reparere tjenesten. Navnene
+og hilsenene fjernes etter **24 måneder**; beløpene blir liggende så lenge bandet gjør det.
 
 Logger du ut, går enheten tilbake til lokal modus. Det sletter ikke kontoens data — se *Å slette
 ting*, nedenfor.
@@ -209,24 +231,35 @@ ellers ville gått glipp av. Et tips som kommer mens scenen din er live, sender 
 følger allerede med på det.
 
 - For å levere et push-varsel trenger Googles **Firebase Cloud Messaging (FCM)** en **push-token**
-  for enheten. Vi lagrer den tokenen, og enhetens grensesnittspråk, på enhetens egen oppføring
-  under kontoen din, og den slettes i det øyeblikket du slår av varsler, tilbakekaller enheten
-  eller logger ut. Døde token-er ryddes vekk automatisk.
+  for enheten. På Apple-enheter går meldingen også gjennom Apple. Vi lagrer tokenen, og enhetens
+  grensesnittspråk, på enhetens egen oppføring under kontoen din, og den slettes i det øyeblikket du
+  slår av varsler, tilbakekaller enheten eller logger ut. Døde token-er ryddes vekk automatisk.
 - Selve varselet sier hva som kom inn — et beløp, og en fans navn eller en sangtittel om de la
   igjen noe. Den samme korte listen holdes i kontoens **klokkefeed**, avgrenset til de siste hundre
   oppføringene, slik at du kan bla tilbake gjennom det som kom inn mens du var borte.
 - På nett krever levering av et push-varsel en liten **service worker** i nettstedsroten og
   Firebase-meldings-SDK-en, som nettleseren din henter fra Google (`gstatic.com`) første gang.
-  Web-push bæres deretter av nettleserens egen push-tjeneste (for Chrome er det Googles). Ingenting
-  av dette lastes med mindre du slo på varsler.
+  Web-push bæres deretter av nettleserens egen push-tjeneste (for Chrome er det Googles). Ingen
+  push-token lagres hos oss med mindre du slo på varsler.
 - **En gjestekonto og en enhet uten konto får ingen push-varsler**, fordi et push-varsel trenger
   en konto vi kan levere til og en token du valgte å gi.
 
 ## Hvor alt dette fysisk ligger
 
-Firebase Auth, Cloud Firestore, våre Cloud Functions og Cloud KMS-nøkkelen som pakker inn
-Stripe-hemmeligheten din, kjører alle i **Den europeiske union** — databasen i Googles
-`eur3`-multiregion, funksjonene og nøkkelringen i `europe-west1`. Google opptrer som vår
+Cloud Firestore, våre Cloud Functions og Cloud KMS-nøkkelen som pakker inn Stripe-hemmeligheten din,
+driftes i **Den europeiske union** — databasen i Googles `eur3`-multiregion, funksjonene og nøkkelringen
+i `europe-west1`.
+
+**Firebase Authentication kjører i USA.** Logger du inn, behandles bruker-id-en din der, og, med mindre
+du er gjest, e-postadressen og navnet ditt. Firebase Cloud Messaging, som formidler push-varsler, kan
+behandle data overalt der Google har anlegg. Resend, som formidler e-posten vår, lagrer dataene sine i
+USA. Cloudflare og GitHub arbeider gjennom tjenere over hele verden.
+
+Disse overføringene bygger på **personvernrammeverket mellom EU og USA (EU–US Data Privacy Framework)**
+der selskapet er sertifisert, og ellers på Europakommisjonens **standard personvernbestemmelser** (SCC) i
+det selskapets databehandlingsvilkår. Skriv til oss hvis du vil vite hvor du kan lese dem.
+
+Google opptrer som vår
 databehandler under
 [Firebases personvern- og sikkerhetsvilkår](https://firebase.google.com/support/privacy) og sin
 egen [personvernerklæring](https://policies.google.com/privacy). Som enhver stor leverandør kan
@@ -241,6 +274,9 @@ Når en fan betaler med kort, er vedkommende på **Stripes** betalingsside, ikke
 inn og behandler betalingsopplysningene som selvstendig behandlingsansvarlig under
 [Stripes personvernerklæring](https://stripe.com/privacy). Vi ser aldri kortnumre.
 
+Appen regner også kortleserbetalinger som tas imot på den samme Stripe-kontoen, som tips, så de
+betalingene vises, uten navn, i artistens historikk.
+
 Hvordan tipsene når fram til deg avhenger av modusen:
 
 - **Uten konto** leser artistens app sine egne tips fra Stripe med artistens egen begrensede nøkkel
@@ -254,12 +290,14 @@ Hvordan tipsene når fram til deg avhenger av modusen:
 
 ## Reléet — bare hvis Revolut, MobilePay eller Monzo er slått på
 
-Oppsett med bare Stripe berører aldri dette.
+Oppsett med bare Stripe og uten konto berører aldri dette.
 
 Revolut, MobilePay og Monzo gir ingen mulighet for en app til å bekrefte at en betaling faktisk
 skjedde, så de tipsene rutes gjennom et lite relé med åpen kildekode som vi driver på
 **Firebase** — Cloud Functions og Firestore i `europe-west1`, med fansens tipsside servert fra
-**`tip.live.tips/t/<id>`**. Det rører aldri penger. Her er alt det håndterer.
+**`tip.live.tips/t/<id>`**. Det rører aldri penger. For at enheten din skal kunne administrere
+siden, oppretter appen en **anonym bruker-id** i Firebase Authentication, uten navn og uten e-post. Her
+er alt det håndterer.
 
 ### Hva artisten lagrer
 
@@ -278,22 +316,26 @@ prisene per sang**. Alt sammen er informasjon artisten uansett bevisst publisere
 ### Hva en fan sender
 
 Tipsskjemaet spør om et **beløp**, og valgfritt et **navn** og en **hilsen** — og, for et sangønske,
-hvilken sang. Det er hele skjemaet. Ingen e-post, intet telefonnummer, ingen konto.
+hvilken sang. Det er hele skjemaet. Ingen e-post, intet telefonnummer, ingen konto. Du kan gi tips
+uten navn og uten hilsen; ingenting skjer om du utelater dem. Begge kan bli vist på en skjerm foran et
+publikum, så ikke skriv noe sensitivt om deg selv eller noen andre.
 
 Hvor den fanskrevne teksten går, og hvor lenge, avhenger av om artisten er innlogget:
 
 - **Hvis tipssiden ikke har noen konto bak seg**, skrives tipset til en **leveringskø** — ett
   enkelt dokument som finnes for å bli overlevert til artistens skjerm. Når skjermen viser tipset,
   **sletter artistens enhet det dokumentet.** Slettingen *er* kvitteringen. Hvis artistens skjerm
-  er frakoblet — telefonen låst, ingen dekning — **venter tipset i den køen i inntil én time**,
+  er frakoblet — telefonen låst, ingen dekning — **venter tipset i den køen i omtrent én time**,
   slik at det ikke bare går tapt, og går over i det øyeblikket skjermen kobler seg til igjen. Hvis
   ingen kobler seg til, **slettes det usett**, ryddet vekk etter en fast plan. For en artist uten
-  konto er **den køen det eneste stedet fanskrevet tekst noen gang lagres på tjeneren vår, og én
-  time er den absolutte grensen.**
+  konto er **den køen det eneste stedet fanskrevet tekst lagres på tjeneren vår, og den tømmes innen
+  omtrent 70 minutter.** For å oppdage dobbelttrykk beholder vi også et enveis fingeravtrykk av et tips
+  til neste tips kommer, eller til siden slettes.
 - **Hvis tipssiden hører til en innlogget konto**, finnes det ingen kø. Serveren vår skriver tipset
   **rett inn i den artistens egen historikk** under uid-en deres — inn i kveldens økt hvis et sett
   kjører, eller inn i bandets eget arkiv hvis ikke. Der blir det liggende **så lenge bandet gjør
-  det**; det er artistens egen historikk, og det er det de logget inn for. Korttips lagres i den samme historikken.
+  det**, bortsett fra at **navnet og hilsenen din fjernes etter 24 måneder**. Korttips lagres i den samme
+  historikken. Artistens betalingsleverandør fører sine egne registre.
 - Navnet og hilsenen din legges også inn i **betalingsmeldingen** som åpnes i Revolut, MobilePay
   eller Monzo — det er slik artisten vet hvem som ga tips. Disse selskapene behandler den så
   under sine egne personvernerklæringer.
@@ -310,12 +352,13 @@ Et åpent skjema som hvem som helst kan sende til, trenger et visst vern mot bot
   personvernerklæring](https://www.cloudflare.com/privacypolicy/).
 - IP-adressen din brukes også til å **frekvensbegrense** forespørsler — å sende et tips, å opprette
   en tipsside, å løse inn en kode for å legge til en enhet. Det vi lagrer for det, er en **saltet
-  kryptografisk hash av IP-adressen**, aldri IP-adressen selv, i omtrent **to timer**, og så
+  kryptografisk hash av IP-adressen**, aldri IP-adressen selv, i omtrent **tre timer**, og så
   slettes den. Saltet er en tjenerhemmelighet: uten det nekter koden å lagre noe som helst,
   framfor å beholde en hash som kunne vært reversert.
 - **Googles driftslogger** registrerer de tekniske detaljene om forespørsler til reléet — URL,
-  tidspunkt, status — i noen få dager. Koden vår logger bevisst ingen navn, ingen hilsener, ingen
-  hemmeligheter og ingen headere. Google opptrer som vår databehandler.
+  tidspunkt, status — i en begrenset periode. Koden vår logger ingen navn, ingen hilsener, ingen
+  hemmeligheter og ingen headere; noen få oppføringer inneholder den interne id-en til en konto eller en
+  enhet. Google opptrer som vår databehandler.
 
 ### Tellere
 
@@ -328,6 +371,8 @@ og vite om greia i det hele tatt brukes. Det er et tall. Det inneholder ingen fa
 | --- | --- | --- |
 | **Google (Firebase)** | Kontoene, en innlogget artists synkroniserte data, den krypterte Stripe-nøkkelen, reléet, push-token-er og levering, tjenerlogger | Den valgfrie kontoen, det valgfrie reléet og push-varsler |
 | **Google Cloud KMS** | Nøkkelen som pakker inn en innlogget artists Stripe-hemmelighet (aldri hemmeligheten i klartekst) | Å holde den lagrede Stripe-nøkkelen uleselig i ro |
+| **Apple** | Innloggingen din, hvis du bruker Logg inn med Apple, og push-varsler på Apple-enheter | Innlogging og push |
+| **Valutakurstjenester** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | IP-adressen til enheten som spør om dagens kurser | Å vise beløp i én valuta |
 | **Stripe** | Fansens betalingsopplysninger, som selvstendig behandlingsansvarlig; og, for en innlogget artist, forespørslene serveren vår gjør med artistens nøkkel, og eventuelle tips-hendelser sendt til webhooken vår | Korttips |
 | **Cloudflare** | IP-adressen og user-agenten til alle som laster dette nettstedet; besøksstatistikken beskrevet ovenfor; og fansens IP-adresse, til Turnstile-sjekken på tipssiden. Og DNS-en vår. | Å levere og beskytte nettstedet, telle besøk og holde bot-er unna tipsskjemaet |
 | **Resend** | E-postadressen, navnet og teksten i en melding vi sender til en innlogget bruker | Å sende e-post fra live.tips |
@@ -340,49 +385,81 @@ Vi selger ingenting til noen, og det står ingen andre på den lista.
 ## Behandlingsgrunnlag, hvis du trenger et (GDPR)
 
 - Å drive en konto du har bedt om, å synkronisere dine egne data til dine egne enheter, å holde på
-  Stripe-nøkkelen din slik at tipsene dine når historikken din, å drive reléet for en artist som
-  har slått det på, å levere en fans tips til skjermen det var ment for, og å sende et push-varsel
-  du slo på: **oppfyllelse av en tjeneste du har bedt om**.
+  Stripe-nøkkelen din, å drive reléet for en artist som har slått det på, og å sende et push-varsel du
+  slo på: **oppfyllelse av en avtale** med artisten, artikkel 6 nr. 1 bokstav b.
+- Å vise en fans tips på artistens skjerm og beholde det i artistens historikk: **berettiget
+  interesse**, artikkel 6 nr. 1 bokstav f. Interessen er artistens: å se og registrere tipsene
+  vedkommende mottar. Navn og hilsen er valgfrie, og du kan protestere.
 - Frekvensbegrensning, Turnstile, kvoter basert på hashet IP og tilbakekalling av enheter:
-  **berettiget interesse** i å hindre at en gratis, åpen tjeneste ødelegges av bot-er og svindel,
+  **berettiget interesse**, artikkel 6 nr. 1 bokstav f, i å hindre at en gratis, åpen tjeneste ødelegges av bot-er og svindel,
   og i å holde artistenes kontoer sikre.
 - Tjenerlogger: **berettiget interesse** i å drifte og sikre tjenesten.
 - Besøksstatistikk, og sporadiske e-poster om selve tjenesten: **berettiget interesse** i å vite
   om prosjektet brukes, og i å fortelle brukerne hva som berører dem. Du kan når som helst
   protestere mot begge deler.
 
+Du er ikke forpliktet til å gi oss noen opplysninger. Uten konto kan vi rett og slett ikke tilby
+synkronisering, og uten Stripe-nøkkelen din kan vi ikke vise korttips. Vi tar ingen automatiserte
+avgjørelser om deg som har rettsvirkning eller på tilsvarende måte påvirker deg i betydelig grad.
+
 ## Å slette ting
 
 Dette betyr mer enn noe løfte vi kunne gitt om det, så her er nøyaktig hva som finnes i dag.
 
-- **Ingen konto**: avinstaller appen. Da er alt sammen borte.
-- **Et band**: å fjerne et band i appen sletter bandets skydata — innstillingene, nøklene, øktene
-  og tipshistorikken — sammen med kopien på enheten.
+- **Ingen konto**: fjern profilene dine i appen, og avinstaller den deretter. Hadde du en tipsside, slett
+  den først; ellers slettes den etter 90 dager uten aktivitet.
+- **Et band**: å fjerne et band i appen sletter bandets skydata — innstillingene, nøklene, øktene,
+  tipshistorikken, tipssiden og oppføringene i klokkefeeden — sammen med kopien på enheten. Dette
+  fullføres kort tid etter at du fjerner det.
 - **En tipsside**: slett eller lag den på nytt i appen, og den viskes ut fra reléet med det samme,
   ventende tips inkludert.
 - **Push-varsler**: slå dem av på en enhet, og enhetens push-token slettes. Klokkefeeden tømmes
   sammen med bandet eller kontoen.
 - **En enhet**: Innstillinger → Sikkerhet lister opp enhetene dine. Du kan tilbakekalle én, eller
-  logge ut alle andre steder — noe som avslutter økten på hver eneste av de andre enhetene
-  umiddelbart, ikke etter hvert.
+  logge ut alle andre steder. Å logge ut alle andre steder avslutter de andre øktene; en enkelt
+  tilbakekalt enhet logges ut neste gang den er på nett.
 - **Hele kontoen din**: appen sletter den, fra kontoens innloggingsinnstillinger, sammen med alle
   band, tipssider, historikk og enheter under den, Stripe-nøkkelen vi oppbevarer, og eventuelle
   webhooker vi har lagt til. Kommer du ikke inn i appen, skriv til
   **[contact@live.tips](mailto:contact@live.tips)**, så gjør vi det for hånd.
+- **Det som blir værende en stund**: tekniske opplysninger som trengs for å fullføre slettingen og for å
+  ignorere gjentatte meldinger fra Stripe, i noen få dager, og eventuelle sikkerhetskopier av databasen
+  til de utløper. Produkter, priser, lenker for sangønsker og betalinger i artistens egen Stripe-konto
+  tilhører artisten og blir værende der; artisten kan slå av lenkene i Stripe.
+- **Ubrukte kontoer**: vi sletter ikke en konto automatisk fordi den ikke er i bruk. Slett den selv,
+  eller be oss om å gjøre det.
+
+## Hvis noe går galt
+
+Hvis personopplysninger vi oppbevarer, blir eksponert på en måte som utgjør en risiko for mennesker,
+melder vi det til den finske datatilsynsmyndigheten innen 72 timer etter at vi fikk kjennskap til det, og
+vi varsler de berørte personene og artistene uten ugrunnet opphold.
 
 ## Rettighetene dine
 
-Du kan be oss om å gi deg en kopi av, rette eller slette alt vi har om deg, og du kan klage til
-datatilsynsmyndigheten i landet ditt. Skriv til
-**[contact@live.tips](mailto:contact@live.tips)**.
+Du kan be oss om å:
 
-I praksis er det meste av det allerede i dine egne hender: en artist kan slette en tipsside eller
-et band fra appen på et blunk, uleverte tips fra fans fordamper innen timen, og logger du aldri
-inn, har ingenting av det noen gang vært andre steder enn på din egen enhet.
+- gi deg **en kopi** av det vi har om deg, eller **rette** det;
+- **slette** det;
+- **begrense** hvordan vi bruker det mens et spørsmål avklares;
+- utlevere opplysningene du ga oss, i et vanlig format, slik at du kan **flytte dem et annet sted**;
+- slutte, der vi bygger på berettiget interesse: du har **rett til å protestere**.
+
+Skriv til **[contact@live.tips](mailto:contact@live.tips)**. Det er gratis, og vi svarer **innen én
+måned**. Vi kan be om noe som viser at opplysningene er dine.
+
+Du kan også klage til datatilsynsmyndigheten der du bor. I Finland er det **Dataombudsmannens byrå**
+(Office of the Data Protection Ombudsman), [tietosuoja.fi](https://tietosuoja.fi/en/),
+P.O. Box 800, 00531 Helsinki, tietosuoja@om.fi.
+
+I praksis er det meste av det allerede i dine egne hender: en artist kan slette en tipsside eller et band
+fra appen når som helst, uleverte tips fra fans på en side uten konto ryddes bort innen omtrent en time,
+og bruker du bare Stripe og aldri logger inn, har vi aldri hatt tipsene dine i det hele tatt.
 
 ## Barn
 
-live.tips retter seg ikke mot barn, og vi behandler ikke bevisst deres data.
+live.tips retter seg ikke mot barn. En tipsside er åpen for alle, så hvis et barn har lagt igjen et navn
+eller en hilsen, skriv til oss, så hjelper vi med å fjerne det.
 
 ## Endringer
 
@@ -393,4 +470,5 @@ du kan se nøyaktig hva som ble endret, og når.
 ## Språk
 
 Denne erklæringen publiseres på alle språk nettstedet støtter, som en tjeneste. Hvis en
-oversettelse og den engelske versjonen er uenige, er det **den engelske versjonen som gjelder**.
+oversettelse og den engelske versjonen er uenige, er **den engelske versjonen originalen**, men
+forskjellen brukes aldri til å innskrenke rettighetene dine.

@@ -43,6 +43,12 @@ működik, amikor jövő tavasszal hozzáadod a Revolutot, vagy elhagyod a Mobil
 egy költözés után. A színpadi felszerelésed megszűnik a fizetési készleted
 függvénye lenni.
 
+Egy dolgot ellenőrizz, mielőtt bekapcsolod a többit. A MobilePay azt mondja, hogy a Box csak
+magáncélra használható, a személyes Revolut- és Monzo-fiókok pedig nem üzleti célra valók.
+Ha jövedelemszerzés céljából lépsz fel, használd az adott szolgáltató üzleti termékét, vagy
+fogadd a MobilePayt inkább a Stripe-on keresztül. A szolgáltatód korlátozhatja azt a fiókot,
+amely megszegi a feltételeit.
+
 ## Hová kerül valójában a pénz
 
 Érdemes világosan kimondani, mert az „egy oldal minden módhoz" pontosan az a
@@ -51,7 +57,9 @@ díját: a kártyás borravaló egyenesen a rajongódtól a saját Stripe-fióko
 Nem vagyunk közötte. Nincs live.tips-egyenleg, nincs kifizetési ütemterv, nincs
 jutalék.
 
-A Revolut és a MobilePay folyamatai kicsit másképp működnek, erről külön írtunk
+A Revolut és a MobilePay folyamatai kicsit másképp működnek. A pénz továbbra is
+egyenesen hozzád megy, de a borravalóról szóló jelzés a továbbítónkon halad át, akkor is,
+ha nincs fiókod. Erről külön írtunk
 itt: [hogyan bánik a live.tips a pénzzel](post:how-live-tips-handles-money) —
 megér öt percet, ha az a fajta ember vagy, aki elolvassa a feltételeket, mielőtt
 bármit a gitártokjára ragasztana. Legyél az.

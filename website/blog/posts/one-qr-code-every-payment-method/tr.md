@@ -41,6 +41,12 @@ kez basabilir, lamine edebilir, kapağa yapıştırabilirsin; gelecek bahar Revo
 eklediğinde ya da taşındıktan sonra MobilePay'i çıkardığında çalışmaya devam eder.
 Sahne ekipmanın artık ödeme yığınının bir fonksiyonu olmaktan çıkar.
 
+Diğerlerini açmadan önce kontrol etmen gereken bir şey var. MobilePay, Box'ının yalnızca
+özel kullanım için olduğunu söylüyor; kişisel Revolut ve Monzo hesapları da ticari
+kullanım için değil. Gelir elde etmek için performans sergiliyorsan, o sağlayıcının bir
+işletme ürününü kullan ya da MobilePay'i bunun yerine Stripe üzerinden al. Sağlayıcın,
+koşullarını ihlal eden bir hesabı kısıtlayabilir.
+
 ## Para aslında nereye gidiyor
 
 Açıkça söylemekte fayda var, çünkü "her yöntem için tek sayfa", bir platformun
@@ -48,7 +54,8 @@ komisyonunu açıklamadan hemen önce kurduğu cümlenin ta kendisidir: kartlı 
 doğrudan hayranından senin kendi Stripe hesabına gider. Biz bunun ortasında değiliz.
 live.tips bakiyesi yok, ödeme takvimi yok, kesinti yok.
 
-Revolut ve MobilePay akışları biraz farklı çalışır; bunu ayrıca
+Revolut ve MobilePay akışları biraz farklı çalışır. Para yine doğrudan sana gider, ama
+bahşişin bildirimi, hesabın olmasa bile bizim aktarıcımızdan geçer. Bunu ayrıca
 [live.tips parayı nasıl yönetir](post:how-live-tips-handles-money) yazısında anlattık
 — gitar kutuna bir şey yapıştırmadan önce şartları okuyan türden biriysen, beş
 dakikaya değer. Öyle biri olmalısın.

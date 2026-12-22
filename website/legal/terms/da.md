@@ -11,8 +11,16 @@ Rabykin**, en enkelt udvikler — ikke et selskab, ikke et team — og udgives s
 source-software under
 [MIT-licensen](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Ved at bruge live.tips accepterer du det følgende. Det er kort, fordi live.tips gør meget
-lidt på dine vegne — og det er hele pointen.
+Du accepterer disse vilkår, når du opretter en konto eller en drikkepengeside. Accepterer du dem
+ikke, så opret ikke nogen. Reglerne for fans, begrænsningerne af vores ansvar og reglerne om
+indhold gælder for alle, der bruger den hostede tjeneste.
+
+Optræder du med live.tips, skal du være **mindst 18 år** eller have samtykke fra din forælder
+eller værge.
+
+live.tips er et **uafhængigt projekt**. Det er ikke tilknyttet, godkendt af eller sponsoreret af
+Stripe, Revolut, Vipps MobilePay, Monzo, Apple, Google eller Cloudflare. Deres navne og
+varemærker tilhører deres ejere og bruges her kun til at identificere deres tjenester.
 
 ## Hvad live.tips er
 
@@ -32,7 +40,9 @@ Konkret betyder det:
 - Vi tager **ingen kommission** og opkræver **intet gebyr**. Der er ikke noget at betale os.
 - Vi **kan ikke refundere drikkepenge**, fordi vi aldrig har haft dem. Refusioner tilhører
   kunstneren og deres betalingsudbyder.
-- Vi **kan ikke se, fryse, tilbageføre eller genskabe** nogen betaling.
+- Vi **kan ikke fryse, tilbageføre eller genskabe** nogen betaling. Er en kunstner logget ind,
+  kan vores server læse og gemme **registreringer** af vedkommendes drikkepenge, men aldrig selve
+  pengene.
 - Dit forhold vedrørende selve pengene er med **Stripe, Revolut, MobilePay eller Monzo**
   under deres vilkår — ikke med os.
 
@@ -48,11 +58,12 @@ indsamling som to forskellige ting, og kun den ene af dem er dig.
 
 En konto er **valgfri**, og der er stadig ikke noget, du skal melde dig til. Appen virker
 helt uden konto — det er standarden, alt bliver på din enhed, og ingen live.tips-server er
-involveret.
+involveret, så længe du kun bruger Stripe.
 
 Vil du have dine bands, indstillinger og din historik på mere end én enhed, kan du logge ind
 med **Apple**, med **Google** eller som anonym **gæst**. En konto er et sted at opbevare
-*dine egne* data, på **Firebase** (Google), læsbare af din konto og af ingen anden. Hvad den
+*dine egne* data, på **Firebase** (Google). Ingen anden bruger kan læse dem. Som operatør har vi
+teknisk adgang til de systemer, der gemmer dem, og bruger den kun til at drive tjenesten. Hvad den
 indeholder — og hvad det at logge ind ændrer ved dit privatliv — står i Privatlivspolitikken,
 som er værd at læse, før du logger ind.
 
@@ -79,33 +90,50 @@ Har du en konto:
 
 Du er ansvarlig for:
 
-- **Din egen betalingskonto** — at holde den i god stand og følge Stripes eller Revoluts,
-  MobilePays eller Monzos regler.
-- **Din skat.** Drikkepenge er indkomst. Vi indberetter ikke noget til nogen, udsteder intet
-  skattedokument og ved ikke, hvad du har tjent.
+- **Din egen betalingskonto** — at holde den i god stand, følge din udbyders regler og bruge en
+  kontotype, som de regler tillader til optræden. **Private Revolut- og Monzo-konti og MobilePay
+  Box er til privat brug, ikke til erhverv.** Optræder du for at tjene penge, så brug et
+  erhvervsprodukt, eller tag imod betalingen gennem Stripe. Din udbyder kan begrænse en konto, der
+  overtræder dens vilkår.
+- **Din skat.** Drikkepenge kan være skattepligtig indkomst, og det er dit ansvar at finde ud af og
+  oplyse, hvad du skylder. Vi udsteder ingen skattedokumenter og indberetter i øjeblikket ikke
+  drikkepenge til skattemyndigheder. Bruger du live.tips uden konto og kun med Stripe, modtager vi
+  aldrig dine drikkepengebeløb. Logger du ind, gemmer vores server din drikkepengehistorik, beløb
+  inklusive. Vi videregiver kun data til en myndighed, hvor loven kræver det.
+- **Dit eget regnskab.** live.tips er ikke et regnskabssystem. Det er din betalingsudbyders
+  registreringer, der gælder; gem din egen kopi af alt, du har brug for.
 - **Refusioner, tvister og tilbageførsler**, som du håndterer i dit eget
   betalingsdashboard.
 - **Loven der, hvor du optræder** — tilladelser til gadeoptræden, spillestedets regler og
-  alt andet lokalt.
+  alt andet lokalt. I nogle lande kræver det en tilladelse at samle penge ind uden at give noget
+  til gengæld.
 - **Det, du offentliggør.** Dit kunstnernavn og din hilsen vises på en offentlig
   drikkepengeside; hold dem lovlige og dine egne.
 - **Din Stripe-nøgle.** Det er en begrænset nøgle, du selv har oprettet. **Uden en konto bor
   den kun på din enhed.** Logger du ind, flytter den til vores server, hvor den gemmes
   krypteret, og ingen konto kan læse den tilbage, ikke engang din. Vores server kan
   dekryptere den og gør det kun for at nå din Stripe-konto for dig; dine enheder bruger
-  nøglen kun gennem os. Uanset hvad er den din: behandl en enhed, der holder den, som du
-  ville behandle kontanter, og tilbagekald nøglen i dit Stripe-dashboard, hvis en
-  forsvinder. Privatlivspolitikken redegør for dette, før du logger ind.
+  nøglen kun gennem os. Ved at forbinde en nøgle, mens du er logget ind, bemyndiger du os til at
+  bruge den til at oprette og administrere dine drikkepengelinks, til at læse dine
+  drikkepengeregistreringer og, hvor nøglen tillader det, til at registrere en webhook. Giv kun de
+  tilladelser, vi angiver. Efter Stripes vilkår er du fortsat ansvarlig for din Stripe-konto:
+  behandl en enhed, der holder nøglen, som du ville behandle kontanter, og tilbagekald nøglen i dit
+  Stripe-dashboard, hvis en forsvinder. Får vi kendskab til, at en nøgle, vi opbevarer, kan være
+  blevet eksponeret, fortæller vi dig det uden unødig forsinkelse.
 - **Dine bands og de fan-hilsner, du sætter på skærmen.** Et navn og en hilsen vises for et
-  lokale fuldt af mennesker. Hvad der kommer op på den skærm, er dit at moderere.
+  lokale fuldt af mennesker, og det, du viser der, er dit ansvar. live.tips tjekker det ikke, før
+  det vises.
+- **Dine fans' personoplysninger.** Når fans efterlader et navn eller en hilsen, bestemmer du,
+  hvorfor det indsamles og vises, og vi behandler det for dig. [Databehandleraftalen](/da/dpa/) er
+  en del af disse vilkår og gælder, hver gang dine fans' data passerer gennem vores server.
 
 ## Hvis du er fan
 
 - At give drikkepenge er **frivilligt**, og når de først er sendt, er drikkepenge som
   udgangspunkt **endelige** — en live-skilling er ikke et køb med returret.
 - Er noget gået galt med en betaling, så tag det op med **kunstneren** eller med den
-  betalingsudbyder, der behandlede den. Vi har ingen registrering af den og ingen magt over
-  den.
+  betalingsudbyder, der behandlede den. Vi har muligvis en registrering af drikkepengene for
+  kunstneren, men vi holder aldrig pengene og har ingen magt over betalingen.
 - Hold venligst det navn og den hilsen, du vedhæfter, lovlig og anstændig. De vises på en
   skærm, på en scene, foran et lokale fuldt af mennesker.
 - **Et sangønske er drikkepenge, ikke en ordre.** Har kunstneren slået sangønsker til, kan
@@ -135,21 +163,43 @@ best effort: det kan blive rate-limitet, det kan være utilgængeligt, og drikke
 forsinket eller gå tabt. Hvor længe drikkepenge gemmes, afhænger af, om kunstneren er logget
 ind: for en **drikkepengeside uden en konto bag sig** gemmer relæet med vilje intet, der ville
 lade nogen genskabe drikkepenge bagefter — leverede drikkepenge slettes i det øjeblik,
-kunstnerens skærm viser dem, og ikke-leverede fejes væk inden for en time. For en **konto, man
-er logget ind på**, skrives drikkepengene ind i den kunstners egen historik og gemmes, så
-længe bandet består. Privatlivspolitikken redegør for begge tilfælde i sin helhed.
+kunstnerens skærm viser dem, og ikke-leverede ryddes inden for cirka 70 minutter. For en
+**konto, man er logget ind på**, skrives drikkepengene ind i den kunstners egen historik og
+gemmes, så længe bandet består, bortset fra at navne og hilsner fjernes efter 24 måneder.
+Privatlivspolitikken redegør for begge tilfælde i sin helhed.
 
 - En drikkepengeside **uden en konto bag sig slettes efter 90 dages inaktivitet**.
-- Vi kan **rate-limite, blokere eller slette enhver drikkepengeside**, når som helst, uden
-  varsel — i særdeleshed hvor vi ser svindel, identitetsmisbrug, misbrug, ulovligt indhold
-  eller et forsøg på at overbelaste tjenesten.
+- Vi kan **rate-limite, blokere eller slette en drikkepengeside** af de grunde og på den måde, der
+  er beskrevet i *Indhold, anmeldelser og begrænsninger* nedenfor.
 - Vi kan **ændre relæet eller lukke det helt ned**. Skulle vi nogensinde gøre det, vil
-  opsætninger med kun Stripe blive ved med at virke, fordi de aldrig var afhængige af os.
+  opsætninger med kun Stripe og uden konto blive ved med at virke, fordi de aldrig var afhængige
+  af os.
 
 Du må ikke bruge relæet, en drikkepengeside eller en konto til at udgive dig for at være en
 anden, til at begå svindel, til at offentliggøre ulovligt eller krænkende indhold, til at
-indsamle velgørende donationer under falske forudsætninger, til at omgå rate-limits eller
+samle penge ind til velgørenhed, en sag eller en kampagne, til at omgå rate-limits eller
 anti-bot-tjekket eller til at angribe tjenesten.
+
+## Indhold, anmeldelser og begrænsninger
+
+**Anmeld noget.** Hvis en drikkepengeside eller noget andet, vi hoster, ser ulovligt ud eller
+overtræder disse vilkår, så brug **Report this page** (“Anmeld denne side”) på selve siden, eller
+skriv til **[contact@live.tips](mailto:contact@live.tips)**. Fortæl os sidens adresse, hvad der er
+galt og hvorfor, dit navn og din e-mail, og bekræft, at din anmeldelse er korrekt, så vidt du ved.
+Vi bekræfter, at vi har modtaget den, og fortæller dig, hvad vi har besluttet.
+
+**Hvad vi må gøre.** Vi må begrænse eller fjerne en side, indhold eller en konto, der er ulovlig,
+overtræder disse vilkår eller bringer tjenesten eller andre mennesker i fare. Et menneske
+afgør det fra sag til sag. De eneste automatiske værktøjer er tekniske: rate-limits og
+anti-bot-tjekket.
+
+**Hvad du får fra os.** Hvor vi har dine kontaktoplysninger, fortæller vi dig, hvad vi gjorde,
+hvorfor, og hvordan du kan anfægte det, senest når begrænsningen begynder. Svar på den besked, eller
+skriv til den samme adresse, og vi ser på beslutningen igen. Du kan altid gå til domstolene.
+
+**Kontaktpunkt.** [contact@live.tips](mailto:contact@live.tips) er også kontaktpunktet for brugere
+og for myndigheder efter EU's forordning om digitale tjenester (Digital Services Act). Du kan skrive
+på engelsk eller finsk. Operatøren er Nikita Rabykin, Finland.
 
 ## At sætte punktum
 
@@ -159,11 +209,11 @@ anti-bot-tjekket eller til at angribe tjenesten.
   **[contact@live.tips](mailto:contact@live.tips)**, så gør vi det.
 - **Vi** kan suspendere, tilbagekalde eller slette en konto, en drikkepengeside eller adgang
   til tjenesten, hvor den bruges til noget af det ovennævnte, eller hvor det at lade den køre
-  ville udsætte tjenesten eller andre mennesker for risiko. Der er ingen ankenævn her. Der er
-  en e-mailadresse og et menneske, der læser den.
+  ville udsætte tjenesten eller andre mennesker for risiko. *Indhold, anmeldelser og
+  begrænsninger* beskriver hvordan.
 - Bliver den hostede tjeneste nogensinde lukket ned, siger vi det på dette website. Der er
   intet af værdi låst inde i den: pengene er allerede på din egen betalingskonto, appen er
-  open source, og en opsætning med kun Stripe havde aldrig brug for os.
+  open source, og en opsætning med kun Stripe og uden konto havde aldrig brug for os.
 
 ## Ingen garanti
 
@@ -177,23 +227,25 @@ tredjepartstjeneste opfører sig ordentligt.
 
 ## Ansvar
 
-**I det videst mulige omfang, loven tillader, er vi ikke ansvarlige** for tab eller skade,
-der opstår som følge af din brug af live.tips. Det omfatter — uden begrænsning — mistede,
+live.tips er gratis. **I det omfang loven tillader det, er vi ikke ansvarlige** for tab eller
+skade, der opstår som følge af din brug af live.tips. Det omfatter mistede,
 forsinkede, duplikerede eller ikke-leverede drikkepenge; drikkepenge vist som uverificerede,
 som aldrig blev betalt; data, der ikke blev synkroniseret, eller som fulgte med en konto, du
 ikke kunne gendanne; tabt indtægt; en enhed, der svigtede på scenen; handlinger, nedbrud
 eller beslutninger fra Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare eller
 GitHub; og alt, du har mistet, fordi du stolede på et tal på en skærm.
 
-live.tips er fri software, som én person giver væk. Der er ingen indtægt her til at
-finansiere et ansvar, og intet accepteres.
+Er vi alligevel ansvarlige, er vores samlede ansvar over for dig begrænset til **100 EUR**.
 
-To ærlige begrænsninger af det afsnit, for et vilkår, der rækker for langt, er intet værd:
+Ingen af de to begrænsninger gælder for:
 
-- Vi udelukker **ikke** ansvar for **dødsfald eller personskade forårsaget af uagtsomhed,
-  for svig eller for noget andet, der ikke lovligt kan udelukkes**.
-- Er du **forbruger**, beholder du alle **ufravigelige rettigheder, din lokale lovgivning
-  giver dig**. Intet heri tager dem fra dig.
+- **forsæt eller grov uagtsomhed** eller svig;
+- **dødsfald eller personskade**;
+- dine rettigheder efter **databeskyttelsesretten**;
+- **ufravigeligt produktansvar** eller noget andet, der ikke lovligt kan begrænses.
+
+Er du **forbruger**, beholder du alle **ufravigelige rettigheder, din lokale lovgivning
+giver dig**. Intet heri tager dem fra dig.
 
 ## Softwaren er din
 
@@ -208,10 +260,24 @@ driver.
 
 ## Ændringer
 
-Vi kan opdatere disse vilkår, efterhånden som softwaren ændrer sig. Hver eneste tidligere
+Vi kan ændre disse vilkår, når tjenesten, loven eller sikkerheden kræver det. Har du en konto,
+fortæller vi dig det **mindst 30 dage før**, en ændring af betydning træder i kraft, i appen, på
+dette website eller via e-mail. En ændring kan kun træde i kraft tidligere, hvis loven eller en
+akut sikkerhedsrisiko kræver det. Er du ikke enig, kan du slette din konto inden da. Vi beder om
+dit samtykke til en ændring, der væsentligt forringer dine rettigheder. Hver eneste tidligere
 version ligger i den offentlige git-historik, så du kan se præcis, hvad der ændrede sig, og
-hvornår. Fortsætter du med at bruge tjenesten efter en ændring, betyder det, at du
-accepterer den.
+hvornår.
+
+Denne version gælder straks for alle, der begynder at bruge tjenesten eller accepterer den. For
+konti oprettet før 22. december 2026 gælder den fra **22. januar 2027**.
+
+## Lovvalg og tvister
+
+Finsk ret gælder for disse vilkår, og tvister afgøres ved de finske domstole. Er du
+**forbruger**, beholder du den ufravigelige beskyttelse i det land, hvor du bor, og enhver ret,
+du har til at anlægge eller forsvare en sag ved landets domstole.
+
+Viser et af disse vilkår sig at være ugyldigt, forbliver resten i kraft.
 
 ## Kontakt
 
@@ -220,5 +286,5 @@ accepterer den.
 ## Sprog
 
 Disse vilkår udgives på alle de sprog, siden understøtter, som en service. Hvis en
-oversættelse og den engelske version er uenige, er **det den engelske version, der
-gælder**.
+oversættelse og den engelske version er uenige, er **den engelske version originalen**. Er du
+forbruger og har støttet dig på en oversættelse, bruges forskellen ikke imod dig.

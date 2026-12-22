@@ -11,8 +11,16 @@ live.tips lo gestiona **Nikita Rabykin**, un desarrollador individual — no una
 equipo — y se publica como software libre y de código abierto bajo la
 [licencia MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Al usar live.tips aceptas lo que sigue. Es corto, porque live.tips hace muy
-poco en tu nombre — y esa es la idea.
+Aceptas estas condiciones cuando creas una cuenta o una página de propinas. Si no las aceptas, no
+crees ninguna. Las reglas para los fans, los límites de nuestra responsabilidad y las reglas sobre
+el contenido se aplican a todo el que use el servicio alojado.
+
+Si actúas con live.tips, debes tener **al menos 18 años** o contar con el consentimiento de tu padre,
+madre o tutor.
+
+live.tips es un **proyecto independiente**. No está afiliado a Stripe, Revolut, Vipps MobilePay,
+Monzo, Apple, Google ni Cloudflare, ni cuenta con su respaldo ni su patrocinio. Sus nombres y marcas
+pertenecen a sus titulares y se usan aquí solo para identificar sus servicios.
 
 ## Qué es live.tips
 
@@ -32,7 +40,8 @@ Esto significa, en concreto:
 - No cobramos **ninguna comisión** ni **ninguna tarifa**. No hay nada que pagarnos.
 - **No podemos reembolsar una propina**, porque nunca la tuvimos. Los reembolsos corresponden al artista y
   a su proveedor de pagos.
-- **No podemos ver, congelar, revertir ni recuperar** ningún pago.
+- **No podemos congelar, revertir ni recuperar** ningún pago. Si un artista ha iniciado sesión,
+  nuestro servidor puede leer y guardar **registros** de sus propinas, pero nunca el dinero en sí.
 - Tu relación respecto al dinero en sí es con **Stripe, Revolut, MobilePay o Monzo**,
   bajo sus condiciones — no con nosotros.
 
@@ -48,12 +57,13 @@ una de ellas eres tú.
 
 La cuenta es **opcional**, y sigue sin haber nada en lo que tengas que registrarte. La app
 funciona sin ninguna cuenta — eso es lo predeterminado, todo se queda en tu dispositivo y no
-interviene ningún servidor de live.tips.
+interviene ningún servidor de live.tips mientras uses solo Stripe.
 
 Si quieres tus bandas, tus ajustes y tu historial en más de un dispositivo, puedes iniciar
 sesión con **Apple**, con **Google** o como **invitado** anónimo. Una cuenta es un sitio donde
-guardar *tus propios* datos, en **Firebase** (Google), legibles por tu cuenta y por ninguna
-otra. Qué contiene — y qué cambia iniciar sesión respecto a tu privacidad — se explica en la
+guardar *tus propios* datos, en **Firebase** (Google). Ningún otro usuario puede leerlos. Como
+operador, tenemos acceso técnico a los sistemas que los guardan, y lo usamos solo para operar el
+servicio. Qué contiene — y qué cambia iniciar sesión respecto a tu privacidad — se explica en la
 Política de privacidad, que vale la pena leer antes de iniciar sesión.
 
 Si tienes una cuenta:
@@ -80,31 +90,49 @@ Si tienes una cuenta:
 
 Eres responsable de:
 
-- **Tu propia cuenta de pago** — mantenerla en regla y cumplir las normas de Stripe, de
-  Revolut, de MobilePay o de Monzo.
-- **Tus impuestos.** Las propinas son ingresos. Nosotros no informamos a nadie de nada, no emitimos ningún
-  documento fiscal, ni sabemos cuánto has ganado.
+- **Tu propia cuenta de pago** — mantenerla en regla, cumplir las normas de tu proveedor y usar un
+  tipo de cuenta que esas normas permitan para actuar. **Las cuentas personales de Revolut y Monzo y
+  MobilePay Box son para uso privado, no para actividad comercial.** Si actúas para obtener ingresos,
+  usa un producto para empresas o cobra a través de Stripe. Tu proveedor puede restringir una cuenta
+  que incumpla sus condiciones.
+- **Tus impuestos.** Las propinas pueden ser ingresos sujetos a impuestos, y averiguar y declarar lo
+  que debes es responsabilidad tuya. No emitimos documentos fiscales y actualmente no comunicamos las
+  propinas a las autoridades fiscales. Si usas live.tips sin cuenta y solo con Stripe, nunca recibimos
+  los importes de tus propinas. Si inicias sesión, nuestro servidor guarda tu historial de propinas,
+  importes incluidos. Solo revelamos datos a una autoridad cuando la ley lo exige.
+- **Tus propios registros.** live.tips no es un sistema de contabilidad. Los registros que cuentan son
+  los de tu proveedor de pagos; guarda tu propia copia de todo lo que necesites.
 - **Los reembolsos, las disputas y los contracargos**, que gestionas en tu propio panel de pagos.
 - **La ley del lugar donde actúas** — permisos de música callejera, normas del local y cualquier otra cosa local.
+  En algunos países, recaudar dinero sin dar nada a cambio requiere un permiso.
 - **Lo que publicas.** Tu nombre artístico y tu mensaje aparecen en una página de propinas
   pública; mantenlos lícitos y propios.
 - **Tu clave de Stripe.** Es una clave restringida que creaste tú mismo. **Sin cuenta vive solo
   en tu dispositivo.** Si inicias sesión, se traslada a nuestro servidor, donde se guarda
   cifrada y ninguna cuenta puede volver a leerla, ni siquiera la tuya. Nuestro servidor puede
   descifrarla, y lo hace únicamente para acceder a tu cuenta de Stripe por ti; tus dispositivos
-  usan la clave solo a través de nosotros. En cualquier caso es tuya: trata un dispositivo que
-  la contenga como tratarías el efectivo, y revoca la clave en tu panel de Stripe si pierdes
-  alguno. La Política de privacidad lo detalla antes de que inicies sesión.
+  usan la clave solo a través de nosotros. Al conectar una clave con la sesión iniciada, nos
+  autorizas a usarla para crear y gestionar tus enlaces de propina, para leer los registros de tus
+  propinas y, cuando la clave lo permita, para registrar un webhook. Concede solo los permisos que
+  indicamos. Según las condiciones de Stripe, sigues siendo responsable de tu cuenta de Stripe: trata
+  un dispositivo que contenga la clave como tratarías el efectivo, y revoca la clave en tu panel de
+  Stripe si pierdes alguno. Si llegamos a saber que una clave que guardamos puede haber quedado
+  expuesta, te lo comunicaremos sin dilación indebida.
 - **Tus bandas, y los mensajes de fans que pones en pantalla.** Un nombre y un mensaje se
-  muestran a una sala llena de gente. Lo que aparece en esa pantalla es tuyo, y tuya es la
-  moderación.
+  muestran a una sala llena de gente, y lo que muestras ahí es responsabilidad tuya. live.tips no lo
+  revisa antes de que aparezca.
+- **Los datos personales de tus fans.** Cuando los fans dejan un nombre o un mensaje, tú decides por
+  qué se recogen y se muestran, y nosotros los tratamos por ti. El
+  [Acuerdo de tratamiento de datos](/es/dpa/) forma parte de estas condiciones y se aplica siempre
+  que los datos de tus fans pasen por nuestro servidor.
 
 ## Si eres fan
 
 - Dejar propina es **voluntario** y, una vez enviada, una propina es por lo general **definitiva** — una propina en directo
   no es una compra con derecho de devolución.
 - Si algo salió mal con un pago, trátalo con **el artista** o con el
-  proveedor de pagos que lo procesó. Nosotros no tenemos registro de ello ni poder sobre ello.
+  proveedor de pagos que lo procesó. Puede que tengamos un registro de la propina para el artista, pero
+  nunca tenemos el dinero ni poder alguno sobre el pago.
 - Por favor, mantén lícitos y civilizados el nombre y el mensaje que adjuntes. Se muestran en una
   pantalla, en el escenario, delante de una sala llena de gente.
 - **Una petición de canción es una propina, no un pedido.** Si el artista ha activado las
@@ -134,21 +162,42 @@ las propinas pueden retrasarse o perderse. Cuánto tiempo se conserva una propin
 el artista ha iniciado sesión: para una **página de propinas sin ninguna cuenta detrás**, el
 relé deliberadamente no guarda nada que permita a nadie recuperar una propina después — una
 entregada se borra en el instante en que la pantalla del artista la muestra, y una no entregada
-se barre al cabo de una hora. Para una **cuenta con sesión iniciada**, la propina se escribe en
-el propio historial de ese artista y se conserva mientras exista la banda. La Política de
-privacidad expone ambos casos por completo.
+se elimina en unos 70 minutos. Para una **cuenta con sesión iniciada**, la propina se escribe en
+el propio historial de ese artista y se conserva mientras exista la banda, salvo los nombres y
+los mensajes, que se eliminan a los 24 meses. La Política de privacidad expone ambos casos por
+completo.
 
 - Una página de propinas **sin ninguna cuenta detrás se borra tras 90 días de inactividad**.
-- Podemos **limitar la frecuencia, bloquear o borrar cualquier página de propinas**, en cualquier momento y sin previo aviso — en
-  particular cuando veamos fraude, suplantación, abuso, contenido ilegal o un intento de
-  sobrecargar el servicio.
+- Podemos **limitar la frecuencia, bloquear o borrar una página de propinas** por los motivos y de la
+  forma que se exponen en *Contenido, denuncias y restricciones*, más abajo.
 - Podemos **cambiar el relé o cerrarlo por completo**. Si alguna vez lo hacemos, las configuraciones que solo usan Stripe
-  seguirán funcionando, porque nunca dependieron de nosotros.
+  y no tienen cuenta seguirán funcionando, porque nunca dependieron de nosotros.
 
 No debes usar el relé, una página de propinas ni una cuenta para suplantar a nadie, para cometer
-fraude, para publicar contenido ilegal o abusivo, para solicitar donaciones benéficas con falsos
-pretextos, para sortear los límites de frecuencia o la comprobación antibot, ni para atacar el
-servicio.
+fraude, para publicar contenido ilegal o abusivo, para recaudar dinero para una organización
+benéfica, una causa o una campaña, para sortear los límites de frecuencia o la comprobación antibot,
+ni para atacar el servicio.
+
+## Contenido, denuncias y restricciones
+
+**Denunciar algo.** Si una página de propinas o cualquier otra cosa que alojemos parece ilegal o
+incumple estas condiciones, usa **Report this page** («denunciar esta página») en la propia página o
+escribe a **[contact@live.tips](mailto:contact@live.tips)**. Dinos la dirección de la página, qué
+está mal y por qué, tu nombre y tu correo, y confirma que tu denuncia es exacta hasta donde sabes.
+Confirmamos que la hemos recibido y te comunicamos lo que hemos decidido.
+
+**Qué podemos hacer.** Podemos restringir o retirar una página, un contenido o una cuenta que sea
+ilegal, que incumpla estas condiciones o que ponga en peligro el servicio o a otras personas. Decide
+una persona, caso por caso. Las únicas herramientas automáticas son técnicas: los límites de
+frecuencia y la comprobación antibot.
+
+**Qué recibes de nosotros.** Cuando tenemos tus datos de contacto, te comunicamos qué hemos hecho, por
+qué y cómo impugnarlo, a más tardar cuando empiece la restricción. Responde a ese mensaje, o escribe a
+la misma dirección, y volveremos a examinar la decisión. Siempre puedes acudir a los tribunales.
+
+**Punto de contacto.** [contact@live.tips](mailto:contact@live.tips) es también el punto de contacto
+para los usuarios y para las autoridades conforme al Reglamento de Servicios Digitales de la UE.
+Puedes escribir en inglés o en finés. El operador es Nikita Rabykin, Finlandia.
 
 ## Poner fin a esto
 
@@ -158,11 +207,11 @@ servicio.
   escribir a **[contact@live.tips](mailto:contact@live.tips)** y lo haremos nosotros.
 - **Nosotros** podemos suspender, revocar o borrar una cuenta, una página de propinas o el
   acceso al servicio cuando se use para cualquiera de las cosas enumeradas arriba, o cuando
-  dejarlo funcionar pusiera en riesgo el servicio o a otras personas. Aquí no hay ningún comité
-  de apelación. Hay una dirección de correo, y una persona que la lee.
+  dejarlo funcionar pusiera en riesgo el servicio o a otras personas. *Contenido, denuncias y
+  restricciones* explica cómo.
 - Si el servicio alojado llegara a cerrarse, lo diremos en este sitio. No hay nada de valor
   encerrado dentro: el dinero ya está en tu propia cuenta de pago, la app es de código abierto y
-  una configuración que solo usa Stripe nunca nos necesitó para nada.
+  una configuración que solo usa Stripe y no tiene cuenta nunca nos necesitó para nada.
 
 ## Sin garantía
 
@@ -176,23 +225,26 @@ que ningún servicio de terceros se comporte como debe.
 
 ## Responsabilidad
 
-**En la máxima medida permitida por la ley, no somos responsables** de ninguna pérdida o daño
-derivado de tu uso de live.tips. Eso incluye — sin limitación — propinas perdidas,
-retrasadas, duplicadas o no entregadas; propinas mostradas como no verificadas que nunca se pagaron;
-datos que no se sincronizaron, o que se fueron con una cuenta que no pudiste recuperar; lucro
-cesante; un dispositivo que falló en el escenario; los actos, caídas o decisiones de Stripe,
-Revolut, MobilePay, Monzo, Google, Apple, Cloudflare o GitHub; y cualquier cosa que hayas perdido
-por haberte fiado de un número en una pantalla.
+live.tips es gratuito. **En la medida en que la ley lo permita, no somos responsables** de las
+pérdidas o los daños derivados de tu uso de live.tips. Eso incluye propinas perdidas, retrasadas,
+duplicadas o no entregadas; propinas mostradas como no verificadas que nunca se pagaron; datos que no
+se sincronizaron, o que se fueron con una cuenta que no pudiste recuperar; lucro cesante; un
+dispositivo que falló en el escenario; los actos, caídas o decisiones de Stripe, Revolut, MobilePay,
+Monzo, Google, Apple, Cloudflare o GitHub; y cualquier cosa que hayas perdido por haberte fiado de un
+número en una pantalla.
 
-live.tips es software libre regalado por una sola persona. Aquí no hay ingresos con los que financiar una
-responsabilidad, y no se acepta ninguna.
+Si aun así somos responsables, nuestra responsabilidad total ante ti se limita a **100 EUR**.
 
-Dos límites honestos a ese párrafo, porque una cláusula que se excede no vale nada:
+Ninguno de esos dos límites se aplica a:
 
-- **No** excluimos la responsabilidad por **muerte o daños personales causados por negligencia,
-  por fraude, ni por nada más que no pueda excluirse lícitamente**.
-- Si eres **consumidor**, conservas todos los **derechos imperativos que te otorgue tu ley local**.
-  Nada de lo aquí escrito te los quita.
+- el **dolo o la negligencia grave**, o el fraude;
+- la **muerte o los daños personales**;
+- tus derechos conforme a la **normativa de protección de datos**;
+- la **responsabilidad imperativa por productos defectuosos**, o cualquier otra cosa que no pueda
+  limitarse lícitamente.
+
+Si eres **consumidor**, conservas todos los **derechos imperativos que te otorgue tu ley local**. Nada
+de lo aquí escrito te los quita.
 
 ## El software es tuyo
 
@@ -207,9 +259,23 @@ que ejecutamos.
 
 ## Cambios
 
-Podemos actualizar estas condiciones a medida que cambie el software. Todas las versiones anteriores están en el historial
-público de git, así que puedes ver con precisión qué cambió y cuándo. Seguir usando el
-servicio después de un cambio significa que lo aceptas.
+Podemos cambiar estas condiciones cuando el servicio, la ley o la seguridad lo requieran. Si tienes
+una cuenta, te avisamos **al menos 30 días antes** de que surta efecto un cambio importante, en la app,
+en este sitio o por correo electrónico. Un cambio solo puede surtir efecto antes si lo exige la ley o un
+riesgo de seguridad urgente. Si no estás de acuerdo, puedes borrar tu cuenta antes de esa fecha.
+Pediremos tu consentimiento para un cambio que reduzca sustancialmente tus derechos. Todas las versiones
+anteriores están en el historial público de git, así que puedes ver con precisión qué cambió y cuándo.
+
+Esta versión se aplica de inmediato a quien empiece a usar el servicio o la acepte. A las cuentas creadas
+antes del 22 de diciembre de 2026 se les aplica a partir del **22 de enero de 2027**.
+
+## Ley aplicable y litigios
+
+Estas condiciones se rigen por la ley finlandesa, y los litigios corresponden a los tribunales
+finlandeses. Si eres **consumidor**, conservas la protección imperativa del país donde vives y cualquier
+derecho que tengas a demandar o a defenderte ante sus tribunales.
+
+Si alguna de estas condiciones resulta inválida, las demás siguen en vigor.
 
 ## Contacto
 
@@ -218,4 +284,5 @@ servicio después de un cambio significa que lo aceptas.
 ## Idioma
 
 Estas condiciones se publican en todos los idiomas que admite el sitio, por comodidad. Si una
-traducción y la versión en inglés no coinciden, **la versión en inglés es la que cuenta**.
+traducción y la versión en inglés no coinciden, **la versión en inglés es la original**. Si eres
+consumidor y te basaste en una traducción, la diferencia no se usa en tu contra.

@@ -6,6 +6,7 @@ import '../data/firebase/auth_service.dart';
 import '../domain/pending_redirect.dart';
 import '../l10n/app_localizations.dart';
 import '../state/auth_providers.dart';
+import 'legal_notice.dart';
 
 /// The shared sign-in entry point: the account switcher's "Sign in to another
 /// account" row and the Settings sign-in row. It offers the same three doors
@@ -27,6 +28,9 @@ Future<AuthUser?> showSignInSheet(
 }) {
   return showModalBottomSheet<AuthUser?>(
     context: context,
+    // The default sheet stops at 9/16 of the screen, which would cut the
+    // acceptance line off a small phone.
+    isScrollControlled: true,
     builder: (_) => _SignInSheet(origin: origin),
   );
 }
@@ -52,8 +56,9 @@ class _SignInSheet extends ConsumerWidget {
     final c = context.lt;
     final auth = ref.watch(authControllerProvider);
     final controller = ref.read(authControllerProvider.notifier);
+    final lang = context.s.locale.languageCode;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -71,7 +76,9 @@ class _SignInSheet extends ConsumerWidget {
               label: context.s.t('widgets.account_switcher.sign_in_apple'),
               enabled: !auth.busy,
               onTap: () => _attempt(
-                  context, () => controller.signInWithApple(origin: origin)),
+                  context,
+                  () => controller.signInWithApple(
+                      origin: origin, termsLanguage: lang)),
             ),
             _ProviderRow(
               leading: Text(
@@ -81,14 +88,21 @@ class _SignInSheet extends ConsumerWidget {
               label: context.s.t('widgets.account_switcher.sign_in_google'),
               enabled: !auth.busy,
               onTap: () => _attempt(
-                  context, () => controller.signInWithGoogle(origin: origin)),
+                  context,
+                  () => controller.signInWithGoogle(
+                      origin: origin, termsLanguage: lang)),
             ),
             _ProviderRow(
               leading: Icon(Icons.person_outline_rounded, size: 22, color: c.text),
               label: context.s.t('onboarding.account_step.guest'),
               subtitle: context.s.t('onboarding.account_step.guest_subtitle'),
               enabled: !auth.busy,
-              onTap: () => _attempt(context, controller.signInAnonymously),
+              onTap: () => _attempt(context,
+                  () => controller.signInAnonymously(termsLanguage: lang)),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 10, 12, 0),
+              child: LegalNotice(),
             ),
             if (auth.busy)
               const Padding(

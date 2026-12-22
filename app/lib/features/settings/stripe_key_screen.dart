@@ -521,7 +521,9 @@ class _StripeKeyScreenState extends ConsumerState<StripeKeyScreen> {
                     const SizedBox(height: 8),
                     Text(
                       context.s.t(ref.watch(accountsDirectoryProvider).active.isLocal
-                          ? 'settings.stripe_key.storage_note'
+                          ? (ref.watch(keyInBrowserStorageProvider)
+                              ? 'settings.stripe_key.storage_note_web'
+                              : 'settings.stripe_key.storage_note')
                           : 'settings.stripe_key.storage_note_cloud'),
                       style: TextStyle(
                         fontFamily: kFontBody,

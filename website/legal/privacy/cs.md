@@ -1,12 +1,12 @@
 ---
 title: Zásady ochrany osobních údajů
-description: live.tips nemá žádné cookies, žádné reklamy a žádné sledování napříč weby, jen základní statistiky návštěvnosti bez cookies, a funguje i úplně bez účtu. Pokud se rozhodnete přihlásit, tady je přesně to, co se ukládá, kde, kým a jak dlouho.
+description: live.tips nenastavuje žádné vlastní cookies, nemá žádné reklamy a žádné sledování napříč weby, jen základní statistiky návštěvnosti bez cookies, a funguje i úplně bez účtu. Pokud se rozhodnete přihlásit, tady je přesně to, co se ukládá, kde, kým a jak dlouho.
 updated: 2026-12-22
 updated_label: Naposledy aktualizováno 22. prosince 2026
 ---
 
 live.tips je open-source kasička na spropitné pro umělce. Provozuje ji **Nikita Rabykin**,
-samostatný vývojář, nikoli firma. Pokud vám na čemkoli níže záleží, napište na
+samostatný vývojář ve Finsku, nikoli firma. Pokud vám na čemkoli níže záleží, napište na
 **[contact@live.tips](mailto:contact@live.tips)** — na té adrese je skutečný člověk.
 
 Tyto zásady jsou upřímné i v těch nudných částech. Raději řekneme „vaše jméno uchováváme
@@ -17,7 +17,8 @@ tak dlouho, dokud máte kapelu“, než abychom tvrdili, že neuchováváme nic,
 - **Účet je volitelný.** Aplikace funguje úplně bez účtu a tak to je pořád výchozí. Pokud
   chcete mít své kapely a svou historii i na druhém zařízení, můžete se přihlásit — a pak
   se část z toho ukládá na server, a víc než dřív. Co přesně je co, je popsáno níže.
-- **Žádné cookies.** Ani jedno, nikde.
+- **Žádné cookies nenastavujeme.** Cloudflare, které web chrání, může nastavit nezbytně
+  nutné bezpečnostní cookie. Vlastní platební stránky Stripe používají cookies Stripe.
 - **Základní statistiky návštěvnosti a nic víc.** Používáme Cloudflare Web Analytics,
   abychom viděli, kolik lidí k nám zhruba chodí. Nenastavuje žádné cookies a nesleduje vás
   na jiných webech. Reklamy tu nejsou.
@@ -27,13 +28,25 @@ tak dlouho, dokud máte kapelu“, než abychom tvrdili, že neuchováváme nic,
 - **Vašich peněz se nikdy nedotkneme.** Spropitné jde přímo od fanouška na umělcův
   vlastní účet u Stripe, Revolutu, MobilePay nebo Monza. Žádný zůstatek live.tips nikdy
   neexistuje.
-- **Bez účtu komunikuje aplikace pouze se Stripe** — s žádným serverem live.tips. Pokud se
-  přihlásíte, tohle se změní: váš klíč ke Stripe se přesune na náš server a vaše spropitné prochází přes nás, abychom ho mohli dostat na vaše další zařízení. To je poctivá cena
-  za přihlášení a je níže popsána v plném znění.
+- **Bez účtu a jen se Stripe se váš klíč ani vaše spropitné nikdy nedostanou na server
+  live.tips.** Pokud se přihlásíte, tohle se změní: váš klíč ke Stripe se přesune na náš
+  server a vaše spropitné prochází přes nás, abychom ho mohli dostat na vaše další zařízení.
+  To je poctivá cena za přihlášení a je níže popsána v plném znění.
 - **Push notifikace jsou nové, volitelné a jen pro přihlášené účty.** Na zařízení, které si
   je nikdy nezapnulo, se nic neposílá, a zařízení bez účtu nedostane žádnou vůbec.
 - Servery, které provozujeme, běží na Firebase od Googlu. Existují pro případ, že si umělec
-  zapne Revolut, MobilePay nebo Monzo — nebo že se přihlásí.
+  zapne Revolut, MobilePay nebo Monzo — nebo že se přihlásí. Samotné přihlášení (Firebase
+  Authentication) se zpracovává ve **Spojených státech**.
+
+## Kdo za co odpovídá
+
+- **My jsme správcem** (tím, kdo rozhoduje, proč a jak se údaje používají) u účtů a
+  zařízení, u zabezpečení a ochrany před zneužitím, u statistik návštěvnosti a u e-mailů o
+  službě.
+- **Umělec je správcem údajů o spropitném svých fanoušků**: jmen, vzkazů, částek a žádostí o
+  písničky. Zpracováváme je pro umělce, jako jeho zpracovatel, podle naší [Smlouvy o
+  zpracování osobních údajů](/cs/dpa/). Pokud jste fanoušek, můžete se obrátit na umělce
+  nebo na nás; to, co se týká umělce, mu předáme a pomůžeme mu odpovědět.
 
 ## Tento web
 
@@ -44,13 +57,15 @@ data zpracovává podle vlastního
 [prohlášení o ochraně soukromí](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 My do těchto logů nenahlížíme a GitHub nám je neukazuje.
 
-Web se doručuje přes **Cloudflare**, které proto také vidí IP adresu a user-agent
-prohlížeče u každého požadavku a odfiltrovává škodlivý provoz.
+Web se doručuje přes **Cloudflare**, které proto také vidí IP adresu a user-agent prohlížeče
+u každého požadavku a odfiltrovává škodlivý provoz. Aby Cloudflare rozeznalo lidi od botů,
+může ve vašem prohlížeči spustit malou kontrolu a nastavit **nezbytně nutné bezpečnostní
+cookie** (například `cf_clearance` nebo `__cf_bm`). Nic o vás z něj vyčíst nemůžeme.
 
-Kromě toho stránky, které právě čtete, načítají **od někoho dalšího jedinou věc**: malý
-skript Cloudflare Web Analytics popsaný níže. Písma, ikony i obrázky se servírují přímo z
-live.tips. Není tu žádná Google Analytics, žádný tag manager, žádný reklamní pixel, žádný
-vložený widget.
+Kromě vlastních skriptů Cloudflare pro bezpečnost a rychlost načítají tyto stránky **od
+někoho dalšího jedinou věc**: malý skript Cloudflare Web Analytics popsaný níže. Písma,
+ikony i obrázky se servírují přímo z live.tips. Není tu žádná Google Analytics, žádný tag
+manager, žádný reklamní pixel, žádný vložený widget.
 
 ### Statistiky návštěvnosti
 
@@ -66,8 +81,9 @@ webech. Tyto statistiky nespojujeme s vaším účtem a nikdy neobsahují vaše 
 klíč ke Stripe ani nic, co píšete. Pokud nechcete být započítáni, zastaví je blokátor
 obsahu, který blokuje `cloudflareinsights.com`, a všechno bude fungovat dál.
 
-Web ukládá **dvě hodnoty do `localStorage` vašeho prohlížeče**, obě nastavujete vy, obě
-jsou čitelné jen tímto webem a ani jedna se nikam neodesílá:
+Tyto webové stránky ukládají **dvě hodnoty do `localStorage` vašeho prohlížeče**, obě
+nastavujete vy, obě jsou čitelné jen z této adresy a ani jedna se nikam neodesílá
+(prohlížečová verze aplikace ukládá víc; viz *Režim jedna*):
 
 | Klíč | Co si pamatuje |
 | --- | --- |
@@ -86,21 +102,27 @@ Všechno níže se točí kolem jediné otázky: **přihlásili jste se?**
 Aplikace běží **na umělcově vlastním zařízení** a všechno, co ví, žije tam:
 
 - **Omezený klíč ke Stripe** je uložený v klíčence zařízení (iOS/macOS Keychain, Android
-  Keystore) a odesílá se výhradně na `api.stripe.com`.
+  Keystore) a odesílá se výhradně na `api.stripe.com`. **V prohlížečové verzi žádná klíčenka
+  není:** klíč se uchovává ve vlastním úložišti daného prohlížeče, a to je slabší ochrana.
+  Prohlížečovou verzi používejte jen na zařízení, kterému důvěřujete, a kde to jde, dejte
+  přednost nainstalované aplikaci.
 - **Historie spropitného, historie vystoupení, cíl, seznam žádostí o písničky a nastavení
   aplikace** se ukládají do lokálního úložiště zařízení. To zahrnuje jména a vzkazy, které
   fanoušci ke svému spropitnému připojí.
-- Odinstalováním aplikace se to všechno smaže. Na naší straně neexistuje žádná záloha v
-  cloudu, protože v tomto režimu na naší straně neexistuje žádný cloud.
+- **Než aplikaci odinstalujete, odstraňte v ní své profily.** Na zařízeních Apple může klíč
+  po odinstalování zůstat v klíčence a na Androidu může vaše vlastní záloha Google obsahovat
+  data aplikace. Klíč také můžete kdykoli zrušit ve Stripe. Na naší straně žádná záloha v
+  cloudu není.
 
-**Nic z toho nikdy nedostaneme.** Samotná aplikace se dodává bez analytického SDK, bez
-hlášení pádů a bez reklamního kódu — vůbec žádného, ani vypnutého. Jediný doplněk je v
-**prohlížečové verzi**, kde stránka, která aplikaci načítá, obsahuje statistiky
-návštěvnosti popsané v části *Tento web*. (Push notifikace existují, ale jsou funkcí pro
-přihlášené a jsou vypnuté, dokud si je nezapnete — viz *Režim dva*. Na zařízení bez účtu
-se žádná nikdy neposílá.)
+**Pokud používáte jen Stripe, nic z toho nikdy nedostaneme.** Pokud zapnete Revolut,
+MobilePay nebo Monzo, vytvoří se na našem serveru stránka pro spropitné, viz *Relé*. Samotná
+aplikace se dodává bez analytického SDK, bez hlášení pádů a bez reklamního kódu — vůbec
+žádného, ani vypnutého. Jediný doplněk je v **prohlížečové verzi**, kde stránka, která
+aplikaci načítá, obsahuje statistiky návštěvnosti popsané v části *Tento web*. (Push
+notifikace existují, ale jsou funkcí pro přihlášené a jsou vypnuté, dokud si je nezapnete —
+viz *Režim dva*. Na zařízení bez účtu se žádná nikdy neposílá.)
 
-Dvě upřesnění, aby to zůstalo přesně pravdivé:
+Tři upřesnění, aby to zůstalo přesně pravdivé:
 
 - Aplikace si jednou denně stahuje **směnné kurzy** z veřejných kurzovních API
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Jde o prosté
@@ -109,6 +131,10 @@ Dvě upřesnění, aby to zůstalo přesně pravdivé:
   vaši IP adresu.
 - Pokud používáte **prohlížečovou verzi** aplikace, váš prohlížeč si ji stáhne z našeho
   statického hostingu a vztahují se na ni statistiky návštěvnosti (viz *Tento web* výše).
+- Aplikace obsahuje software **Firebase** od Googlu, který se spouští spolu s ní, i když se
+  nikdy nepřihlásíte. Prohlížečová verze načítá tento software a engine, který aplikaci
+  vykresluje, ze serverů Googlu (`gstatic.com`), takže Google vidí vaši IP adresu. Žádné
+  spropitné ani klíč ke Stripe nedostane.
 
 ### Režim dva — přihlásili jste se. Pak část dat ze zařízení odchází, záměrně.
 
@@ -151,12 +177,13 @@ nikomu jinému** — žádný jiný účet ho nepřečte, hádání URL v to po�
 | Malý **dokument profilu** — jméno účtu, které jste si zvolili, a přes kterého poskytovatele jste se přihlásili | aby ho přepínač účtů uměl označit |
 | **Kanál u zvonku** — omezený seznam nedávného spropitného a žádostí o písničky, které dorazily, když neběžel žádný set | abyste dohnali, co vám uteklo |
 
-A teď to podstatné, natvrdo: **bez účtu jméno a vzkaz fanouška nikdy neopustí umělcovo
-zařízení. S účtem se ukládají na servery Googlu pod umělcovo uid, jako součást umělcovy
-vlastní synchronizované historie**, a — jak vysvětlují další dvě sekce — **teď je zapisuje
-náš server.** Žádný jiný účet je nepřečte, my se do nich nedíváme a nic se z nich
-nedovozuje — ale jsou tam, a zůstávají tam tak dlouho jako kapela, a měli byste to vědět
-dřív, než se přihlásíte.
+A teď to podstatné, natvrdo: **bez účtu a jen se Stripem se jméno a vzkaz fanouška nikdy
+nedostanou na náš server. S účtem se ukládají na servery Googlu pod umělcovo uid, jako
+součást umělcovy vlastní synchronizované historie**, a — jak vysvětlují další dvě sekce —
+**teď je zapisuje náš server.** Žádný jiný účet je nepřečte a nic se z nich nedovozuje. Jako
+provozovatel máme k databázi technický přístup a používáme ho jen k provozu, zabezpečení a
+opravám služby. Jména a vzkazy se odstraňují po **24 měsících**; částky zůstávají tak dlouho
+jako kapela.
 
 Odhlášením se zařízení vrátí do lokálního režimu. Data účtu to nesmaže — viz *Mazání věcí*
 níže.
@@ -217,37 +244,52 @@ Spropitné, které přijde, když je vaše pódium živé, neposílá nic — u�
 díváte.
 
 - Aby se push doručila, potřebuje **Firebase Cloud Messaging (FCM)** od Googlu pro zařízení
-  **push token**. Ten token a jazyk rozhraní zařízení ukládáme na vlastním záznamu daného
-  zařízení pod vaším účtem a smaže se ve chvíli, kdy oznámení vypnete, zařízení odvoláte
-  nebo se odhlásíte. Mrtvé tokeny se prořezávají automaticky.
+  **push token**. Na zařízeních Apple prochází zpráva také přes Apple. Ten token a jazyk
+  rozhraní zařízení ukládáme na vlastním záznamu daného zařízení pod vaším účtem a smaže se
+  ve chvíli, kdy oznámení vypnete, zařízení odvoláte nebo se odhlásíte. Mrtvé tokeny se
+  prořezávají automaticky.
 - Samotné oznámení říká, co dorazilo — částku a jméno fanouška nebo název písničky, pokud
   je nechal. Tentýž krátký seznam se uchovává v **kanálu u zvonku** vašeho účtu, omezeném na
   posledních sto položek, abyste si mohli zpětně projít, co přišlo, když jste byli pryč.
 - Na webu vyžaduje doručení push malý **service worker** v kořeni webu a messaging SDK od
   Firebase, které si váš prohlížeč poprvé stáhne od Googlu (`gstatic.com`). Web push pak
-  nese vlastní push služba vašeho prohlížeče (u Chromu je to ta od Googlu). Nic z toho se
-  nenačte, dokud si oznámení nezapnete.
+  nese vlastní push služba vašeho prohlížeče (u Chromu je to ta od Googlu). Dokud si
+  oznámení nezapnete, žádný push token u nás uložený není.
 - **Účet hosta a zařízení bez účtu žádné push nedostanou**, protože push potřebuje účet,
   kterému můžeme doručovat, a token, který jste se rozhodli dát.
 
 ## Kde tohle všechno fyzicky žije
 
-Firebase Auth, Cloud Firestore, naše Cloud Functions i klíč Cloud KMS, který obaluje vaše
-tajemství ke Stripe, běží v **Evropské unii** — databáze v multiregionu Googlu `eur3`,
-funkce a key ring v `europe-west1`. Google vystupuje jako náš zpracovatel podle
-[podmínek ochrany soukromí a bezpečnosti Firebase](https://firebase.google.com/support/privacy)
-a vlastních [zásad ochrany osobních údajů](https://policies.google.com/privacy). Jako každý
-velký poskytovatel může Google pro podporu a bezpečnost zapojit i infrastrukturu mimo EU;
-to se řídí těmi podmínkami, ne námi. Push notifikace, jakmile jsou předány Firebase Cloud
-Messaging a push službě vašeho prohlížeče nebo telefonu, putují k vašemu zařízení po
-infrastruktuře těchto firem.
+Cloud Firestore, naše Cloud Functions i klíč Cloud KMS, který obaluje vaše tajemství ke
+Stripe, jsou hostované v **Evropské unii** — databáze v multiregionu Googlu `eur3`, funkce a
+key ring v `europe-west1`.
+
+**Firebase Authentication běží ve Spojených státech.** Pokud se přihlásíte, zpracovává se
+tam vaše uživatelské id, a pokud nejste host, i vaše e-mailová adresa a jméno. Firebase
+Cloud Messaging, které přenáší push notifikace, může zpracovávat údaje kdekoli, kde má
+Google svá zařízení. Resend, který přenáší naši poštu, ukládá svá data ve Spojených státech.
+Cloudflare a GitHub pracují přes servery po celém světě.
+
+Tato předání se opírají o **Rámec EU–USA pro ochranu osobních údajů (EU–US Data Privacy
+Framework)**, pokud je v něm daná firma certifikovaná, a jinak o **standardní smluvní
+doložky** Evropské komise v podmínkách zpracování údajů dané firmy. Napište nám, pokud
+chcete vědět, kde si je přečíst.
+
+Google vystupuje jako náš zpracovatel podle [podmínek ochrany soukromí a bezpečnosti
+Firebase](https://firebase.google.com/support/privacy) a vlastních [zásad ochrany osobních
+údajů](https://policies.google.com/privacy). Jako každý velký poskytovatel může Google pro
+podporu a bezpečnost zapojit i infrastrukturu mimo EU; to se řídí těmi podmínkami, ne námi.
+Push notifikace, jakmile jsou předány Firebase Cloud Messaging a push službě vašeho
+prohlížeče nebo telefonu, putují k vašemu zařízení po infrastruktuře těchto firem.
 
 ## Stripe
 
 Když fanoušek platí kartou, je na platební stránce **Stripe**, ne na naší. Stripe sbírá a
-zpracovává jeho platební údaje jako samostatný správce podle
-[zásad ochrany osobních údajů Stripe](https://stripe.com/privacy). Čísla karet nikdy
-nevidíme.
+zpracovává jeho platební údaje jako samostatný správce podle [zásad ochrany osobních údajů
+Stripe](https://stripe.com/privacy). Čísla karet nikdy nevidíme.
+
+Platby z platebního terminálu přijaté na témže účtu Stripe aplikace také považuje za
+spropitné, takže se tyto platby, bez jména, objeví v umělcově historii.
 
 Jak se vaše spropitné dostane k vám, závisí na režimu:
 
@@ -263,13 +305,14 @@ Jak se vaše spropitné dostane k vám, závisí na režimu:
 
 ## Relé — jen když jsou zapnuté Revolut, MobilePay nebo Monzo
 
-Nastavení jen se Stripe se ho vůbec netýká.
+Nastavení jen se Stripe a bez účtu se ho vůbec netýká.
 
 Revolut, MobilePay ani Monzo nenabízejí aplikaci žádný způsob, jak potvrdit, že platba
 proběhla, takže se tato spropitná směrují přes malé open-source relé, které provozujeme na
 **Firebase** — Cloud Functions a Firestore v `europe-west1`, se stránkou pro spropitné pro
-fanoušky na **`tip.live.tips/t/<id>`**. Peněz se nikdy nedotkne. Tady je všechno, co
-zpracovává.
+fanoušky na **`tip.live.tips/t/<id>`**. Peněz se nikdy nedotkne. Aby vaše zařízení mohlo
+stránku spravovat, vytvoří aplikace ve Firebase Authentication **anonymní uživatelské id**,
+bez jména a bez e-mailu. Tady je všechno, co zpracovává.
 
 ### Co ukládá umělec
 
@@ -293,7 +336,9 @@ zveřejňuje.
 
 Formulář pro spropitné se ptá na **částku** a volitelně na **jméno** a **vzkaz** — a u
 žádosti o písničku na to, o kterou písničku jde. To je celý formulář. Žádný e-mail, žádné
-telefonní číslo, žádný účet.
+telefonní číslo, žádný účet. Spropitné můžete poslat bez jména i bez vzkazu; když je
+vynecháte, nic se nestane. Obojí se může zobrazit na obrazovce před publikem, takže prosíme,
+nepište nic citlivého o sobě ani o nikom jiném.
 
 Kam ten text napsaný fanouškem putuje a na jak dlouho, závisí na tom, jestli je umělec
 přihlášený:
@@ -302,16 +347,19 @@ přihlášený:
   **doručovací fronty** — jediného dokumentu, který existuje proto, aby byl předán na
   umělcovu obrazovku. Když obrazovka spropitné zobrazí, **umělcovo zařízení ten dokument
   smaže.** To smazání *je* to potvrzení. Pokud je umělcova obrazovka offline — zamčený
-  telefon, žádný signál — spropitné **čeká v té frontě až jednu hodinu**, aby se prostě
-  neztratilo, a přejde ve chvíli, kdy se obrazovka znovu připojí. Pokud se nikdo nepřipojí,
-  je **smazáno, aniž by ho kdo viděl**, vymetené podle rozvrhu. U umělce bez účtu je **ta
-  fronta jediné místo, kde se text napsaný fanouškem vůbec kdy ukládá na našem serveru, a
-  jedna hodina je jeho tvrdý limit.**
+  telefon, žádný signál — spropitné **čeká v té frontě přibližně jednu hodinu**, aby se
+  prostě neztratilo, a přejde ve chvíli, kdy se obrazovka znovu připojí. Pokud se nikdo
+  nepřipojí, je **smazáno, aniž by ho kdo viděl**, vymetené podle rozvrhu. U umělce bez účtu
+  je **ta fronta jediné místo, kde se text napsaný fanouškem ukládá na našem serveru, a
+  vymaže se přibližně do 70 minut.** Abychom poznali dvojí klepnutí, uchováváme také
+  jednosměrný otisk spropitného, dokud nepřijde další spropitné nebo dokud se stránka
+  nesmaže.
 - **Pokud stránka pro spropitné patří přihlášenému účtu**, žádná fronta není. Náš server
   zapíše spropitné **rovnou do umělcovy vlastní historie** pod jeho uid — do dnešního
   vystoupení, pokud běží set, nebo do vlastního archivu kapely, pokud neběží. Tam zůstává
-  **tak dlouho jako kapela**; je to umělcova vlastní historie a přesně kvůli ní se přihlásil.
-  Do téže historie se ukládá i spropitné kartou.
+  **tak dlouho jako kapela**, s jedinou výjimkou: **vaše jméno a vzkaz se odstraní po 24
+  měsících**. Do téže historie se ukládá i spropitné kartou. Umělcův poskytovatel platebních
+  služeb si vede vlastní záznamy.
 - Vaše jméno a vzkaz se také vkládají do **poznámky k platbě**, která se otevře v
   Revolutu, MobilePay nebo Monzu — tak umělec pozná, kdo poslal spropitné. Tyto firmy je
   pak zpracovávají podle vlastních zásad ochrany osobních údajů.
@@ -330,12 +378,13 @@ takže:
   [zásady ochrany osobních údajů Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - Vaše IP se používá i k **omezování četnosti požadavků** — odeslání spropitného, vytvoření
   stránky pro spropitné, uplatnění kódu pro přidání zařízení. K tomu si ukládáme **solený
-  kryptografický hash IP adresy**, nikdy samotnou IP, zhruba na **dvě hodiny**, a pak se
+  kryptografický hash IP adresy**, nikdy samotnou IP, zhruba na **tři hodiny**, a pak se
   smaže. Sůl je serverové tajemství: bez ní kód raději neuloží vůbec nic, než aby uchovával
   hash, který by šlo zpětně rozluštit.
 - **Provozní logy Googlu** zaznamenávají technické podrobnosti požadavků na relé — URL,
-  časování, stav — po dobu několika dní. Náš kód záměrně nezaznamenává žádná jména, žádné
-  vzkazy, žádná tajemství a žádné hlavičky. Google vystupuje jako náš zpracovatel.
+  časování, stav — po omezenou dobu. Náš kód nezaznamenává žádná jména, žádné vzkazy, žádná
+  tajemství a žádné hlavičky; několik záznamů obsahuje interní id účtu nebo zařízení. Google
+  vystupuje jako náš zpracovatel.
 
 ### Počítadla
 
@@ -349,6 +398,8 @@ o fanoušcích.
 | --- | --- | --- |
 | **Google (Firebase)** | Účty, synchronizovaná data přihlášeného umělce, zašifrovaný klíč ke Stripe, relé, push tokeny a doručování, serverové logy | Volitelný účet, volitelné relé a push notifikace |
 | **Google Cloud KMS** | Klíč, který obaluje tajemství přihlášeného umělce ke Stripe (nikdy samotné tajemství v čitelné podobě) | Aby byl uložený klíč ke Stripe v klidu nečitelný |
+| **Apple** | Vaše přihlášení, pokud používáte přihlášení přes Apple, a push notifikace na zařízeních Apple | Přihlášení a push |
+| **Služby směnných kurzů** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | IP adresu zařízení, které se ptá na kurzy pro daný den | Zobrazení částek v jedné měně |
 | **Stripe** | Platební údaje fanouška, jako samostatný správce; a u přihlášeného umělce požadavky, které náš server posílá s jeho klíčem, a případné události spropitného posílané našemu webhooku | Spropitné kartou |
 | **Cloudflare** | IP adresu a user-agent každého, kdo si načte tento web; statistiky návštěvnosti popsané výše; a IP adresu fanouška, kvůli kontrole Turnstile na stránce pro spropitné. A naše DNS. | Doručování a ochrana webu, počítání návštěv, držení botů dál od formuláře pro spropitné |
 | **Resend** | E-mailovou adresu, jméno a text zprávy, kterou posíláme přihlášenému uživateli | Odesílání e-mailů z live.tips |
@@ -361,52 +412,87 @@ Nikomu nic neprodáváme a na tom seznamu nikdo další není.
 ## Právní základ, kdybyste ho potřebovali (GDPR)
 
 - Provozování účtu, o který jste požádali, synchronizace vašich vlastních dat na vaše
-  vlastní zařízení, uchovávání vašeho klíče ke Stripe, aby se vaše spropitné dostalo do vaší
-  historie, provozování relé pro umělce, který si ho zapnul, doručení fanouškova spropitného
-  na obrazovku, které bylo určeno, a odeslání push, kterou jste si zapnuli: **plnění služby,
-  o kterou jste požádali**.
+  vlastní zařízení, uchovávání vašeho klíče ke Stripe, provozování relé pro umělce, který si
+  ho zapnul, a odeslání push, kterou jste si zapnuli: **plnění smlouvy** s umělcem, čl. 6
+  odst. 1 písm. b).
+- Zobrazení fanouškova spropitného na umělcově obrazovce a jeho uchovávání v umělcově
+  historii: **oprávněný zájem**, čl. 6 odst. 1 písm. f). Jde o zájem umělce na tom, aby
+  viděl a evidoval spropitné, které dostává. Jméno a vzkaz jsou nepovinné a můžete vznést
+  námitku.
 - Omezování četnosti požadavků, Turnstile, kvóty podle hashované IP a odvolávání zařízení:
-  **oprávněný zájem** na tom, aby bezplatnou, otevřenou službu nezničili boti a podvodníci,
-  a na tom, aby účty umělců zůstaly bezpečné.
+  **oprávněný zájem**, čl. 6 odst. 1 písm. f), na tom, aby bezplatnou, otevřenou službu
+  nezničili boti a podvodníci, a na tom, aby účty umělců zůstaly bezpečné.
 - Serverové logy: **oprávněný zájem** na provozu a zabezpečení služby.
 - Statistiky návštěvnosti a občasné e-maily o službě samotné: **oprávněný zájem** na tom
   vědět, jestli se projekt používá, a dávat jeho uživatelům vědět o tom, co se jich týká.
   Proti obojímu můžete kdykoli vznést námitku.
+
+Nemáte povinnost nám jakékoli údaje poskytnout. Bez účtu zkrátka nemůžeme nabídnout
+synchronizaci a bez vašeho klíče ke Stripe nemůžeme zobrazovat spropitné kartou. Nečiníme o
+vás automatizovaná rozhodnutí, která mají právní nebo obdobně významné účinky.
 
 ## Mazání věcí
 
 Na tomhle záleží víc než na jakémkoli slibu, který bychom o tom mohli dát, takže tady je
 přesně to, co dnes existuje.
 
-- **Bez účtu**: odinstalujte aplikaci. To je všechno, a je pryč.
+- **Bez účtu**: odstraňte v aplikaci své profily a pak ji odinstalujte. Pokud jste měli
+  stránku pro spropitné, smažte nejdřív ji; jinak se smaže po 90 dnech nečinnosti.
 - **Kapela**: odstraněním kapely v aplikaci se smažou její cloudová data — její nastavení,
-  její klíče, její vystoupení, její historie spropitného — spolu s kopií na zařízení.
+  její klíče, její vystoupení, její historie spropitného, její stránka pro spropitné a její
+  položky v kanálu u zvonku — spolu s kopií na zařízení. Dokončí se to krátce poté, co ji
+  odstraníte.
 - **Stránka pro spropitné**: smažte ji nebo ji vygenerujte znovu v aplikaci a je z relé
   okamžitě smetená, včetně jakýchkoli čekajících spropitných.
 - **Push notifikace**: vypněte je na zařízení a jeho push token se smaže. Kanál u zvonku se
   vymaže spolu s kapelou nebo účtem.
 - **Zařízení**: Nastavení → Zabezpečení vypisuje vaše zařízení. Můžete některé odvolat nebo
-  se odhlásit všude jinde — což okamžitě, ne někdy později, ukončí relaci každého dalšího
-  zařízení.
+  se odhlásit všude jinde. Odhlášení všude jinde ukončí ostatní relace; jednotlivé odvolané
+  zařízení se odhlásí, až bude příště online.
 - **Celý váš účet**: aplikace ho smaže v nastavení přihlášení vašeho účtu, spolu s každou
   kapelou, stránkou pro spropitné, historií a zařízením pod ním, klíčem ke Stripe, který
   držíme, a každým webhookem, který jsme přidali. Pokud se do aplikace nemůžete dostat,
   napište na **[contact@live.tips](mailto:contact@live.tips)** a my to uděláme ručně.
+- **Co na čas zůstává**: technické záznamy potřebné k dokončení smazání a k ignorování
+  opakovaných zpráv od Stripe, po dobu několika dní, a případné zálohy databáze, dokud
+  nevyprší. Produkty, ceny, odkazy pro žádosti o písničky a platby na umělcově vlastním účtu
+  Stripe patří umělci a zůstávají tam; umělec může odkazy ve Stripe vypnout.
+- **Nepoužívané účty**: účet nemažeme automaticky proto, že se nepoužívá. Smažte ho sami,
+  nebo nás o to požádejte.
+
+## Když se něco pokazí
+
+Pokud dojde k vyzrazení osobních údajů, které uchováváme, způsobem, který ohrožuje lidi,
+ohlásíme to finskému úřadu pro ochranu osobních údajů do 72 hodin od chvíle, kdy se o tom
+dozvíme, a bez zbytečného odkladu to sdělíme dotčeným lidem a umělcům.
 
 ## Vaše práva
 
-Můžete nás požádat o kopii, opravu nebo smazání čehokoli, co o vás uchováváme, a můžete
-si stěžovat u svého národního úřadu pro ochranu osobních údajů. Pište na
-**[contact@live.tips](mailto:contact@live.tips)**.
+Můžete nás požádat, abychom:
+
+- vám dali **kopii** toho, co o vás uchováváme, nebo to **opravili**;
+- to **smazali**;
+- **omezili** používání těchto údajů po dobu, kdy se řeší sporná otázka;
+- vám předali údaje, které jste nám poskytli, v běžném formátu, abyste je mohli **přenést
+  jinam**;
+- přestali tam, kde se opíráme o oprávněný zájem: máte **právo vznést námitku**.
+
+Pište na **[contact@live.tips](mailto:contact@live.tips)**. Je to zdarma a odpovídáme **do
+jednoho měsíce**. Můžeme požádat o něco, co ukáže, že údaje jsou vaše.
+
+Stížnost můžete podat také u úřadu pro ochranu osobních údajů tam, kde žijete. Ve Finsku je
+to **Úřad zmocněnce pro ochranu údajů**, [tietosuoja.fi](https://tietosuoja.fi/en/), P.O.
+Box 800, 00531 Helsinki, tietosuoja@om.fi.
 
 V praxi je většina z toho už teď ve vašich rukou: umělec může stránku pro spropitné nebo
-kapelu okamžitě smazat z aplikace, nedoručené spropitné od fanoušků na stránce bez účtu se
-vypaří do hodiny, a pokud se nikdy nepřihlásíte, nic z toho nikdy nebylo nikde jinde než na
-vašem vlastním zařízení.
+kapelu kdykoli smazat z aplikace, nedoručené spropitné od fanoušků na stránce bez účtu se
+vymaže přibližně do hodiny, a pokud používáte jen Stripe a nikdy se nepřihlásíte, vaše
+spropitné jsme nikdy vůbec neměli.
 
 ## Děti
 
-live.tips není určen dětem a jejich údaje vědomě nezpracováváme.
+live.tips není určen dětem. Stránka pro spropitné je otevřená komukoli, takže pokud na ní
+dítě zanechalo jméno nebo vzkaz, napište nám a my je pomůžeme odstranit.
 
 ## Změny
 
@@ -417,4 +503,5 @@ porovnat, co se změnilo a kdy.
 ## Jazyk
 
 Tyto zásady vydáváme ve všech jazycích, které web podporuje, pro vaše pohodlí. Pokud se
-překlad a anglická verze rozcházejí, **platí anglická verze**.
+překlad a anglická verze rozcházejí, **originálem je anglická verze**, ale tento rozdíl se
+nikdy nepoužije k omezení vašich práv.

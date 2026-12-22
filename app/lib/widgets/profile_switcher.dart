@@ -15,6 +15,7 @@ import '../state/live_session_controller.dart';
 import '../state/onboarding_draft.dart';
 import '../state/providers.dart';
 import '../state/venue_providers.dart';
+import 'legal_notice.dart';
 import 'lt_ui.dart';
 import 'sign_in_sheet.dart';
 
@@ -494,6 +495,9 @@ Future<bool> _enterAccount(
   AppAccount account,
   BandAccount? band,
 ) async {
+  // Only the account sheet lists an account whose session is gone, and it
+  // shows the acceptance line whenever it does.
+  final lang = context.s.locale.languageCode;
   if (band != null && account.isLocal) {
     final local = ref.read(localStoreProvider);
     final registry = local.readAccountsRegistry();
@@ -514,9 +518,11 @@ Future<bool> _enterAccount(
   // sign-in finishes on the way back and lands on Settings (RedirectOrigin).
   final user = switch (account.kind) {
     AccountKind.apple =>
-      await controller.signInWithApple(origin: RedirectOrigin.settings),
+      await controller.signInWithApple(
+          origin: RedirectOrigin.settings, termsLanguage: lang),
     AccountKind.google =>
-      await controller.signInWithGoogle(origin: RedirectOrigin.settings),
+      await controller.signInWithGoogle(
+          origin: RedirectOrigin.settings, termsLanguage: lang),
     // A guest account has no credential: with its session gone there is
     // nothing to sign back in with. That row is disabled (and removable).
     _ => null,
@@ -958,6 +964,14 @@ class _AccountSheet extends ConsumerWidget {
     final canSignIn = _accountsReachable(context, ref);
     final liveUid = auth.user?.uid;
     final activeId = directory.activeAccountId;
+    // Tapping such a row signs in with its provider right away, with no
+    // sign-in sheet in between, so the acceptance line has to be here.
+    final signsInDirectly = canSignIn &&
+        directory.accounts.any((a) =>
+            !a.isLocal &&
+            a.kind != AccountKind.anonymous &&
+            a.id != liveUid &&
+            !sessions.isAlive(a.id));
     // Whether the local mode has anything under it — the caption says so, and
     // an empty one lands on the create step rather than nowhere (#38).
     final localBands =
@@ -1011,6 +1025,11 @@ class _AccountSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (signsInDirectly)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: LegalNotice(),
+            ),
           if (auth.error != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),

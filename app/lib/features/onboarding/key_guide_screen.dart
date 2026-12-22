@@ -157,7 +157,9 @@ class KeyGuideScreen extends ConsumerWidget {
                 number: 6,
                 title: context.s.t('onboarding.key_guide.step6_title'),
                 body: context.s.t(ref.watch(accountsDirectoryProvider).active.isLocal
-                    ? 'onboarding.key_guide.step6_body'
+                    ? (ref.watch(keyInBrowserStorageProvider)
+                        ? 'onboarding.key_guide.step6_body_web'
+                        : 'onboarding.key_guide.step6_body')
                     : 'onboarding.key_guide.step6_body_cloud'),
               ),
               const SizedBox(height: 16),

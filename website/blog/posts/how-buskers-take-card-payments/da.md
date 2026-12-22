@@ -101,12 +101,15 @@ Alle bankapps i Europa laver efterhånden betalinger mellem privatpersoner, og d
 QR-kode, der åbner appen med dit navn udfyldt. **MobilePay** har din Box. **Revolut** har dit `@revtag`.
 **PayPal** har dit link. **Swish** har dit nummer, og for privatpersoner er det **helt gratis**.
 
-Det her er den billigste måde at få penge på, og det er ikke tæt på. I en privat overførsel mellem to
-mennesker er der **slet ingen kortindløser** — ingen procentsats, intet fast beløb. En femmer i drikkepenge
-kommer frem som en femmer. (Vær opmærksom på kanterne: at tage imod på en *erhvervsprofil* i stedet for en
-privat — hos PayPal, Swish eller MobilePay — udløser erhvervssatser, og de er ikke nul.)
+På prisen ser det uslåeligt ud. I en privat overførsel mellem to mennesker er der **slet ingen kortindløser**, så en
+overførsel på 5 € kommer frem som 5 €.
 
-Der er to reelle problemer, og det er derfor, folk bliver ved med at lede.
+Der er tre reelle problemer, og det er derfor, folk bliver ved med at lede.
+
+**Private konti er til privat brug.** MobilePay siger, at deres Box kun er til privat brug, og private Revolut- og
+Monzo-konti er ikke til erhvervsbrug. Optræder du for at tjene penge, så brug udbyderens erhvervsprodukt, hvor
+erhvervssatserne gælder og ikke er nul, eller tag imod betalingen gennem Stripe, som også kan tage imod MobilePay. Tjek
+vilkårene for enhver anden app, før du printer dens kode. En udbyder kan begrænse en konto, der overtræder dem.
 
 **Én kode pr. app.** MobilePay er, hvordan danskere betaler hinanden, Revolut rejser godt gennem Europa,
 Swish ejer Sverige. En turistplads har brug for tre. Tape tre koder på guitarkassen, og din fan skal selv
@@ -120,16 +123,16 @@ det aldrig ud af.
 
 ## 4. Drikkepengeplatforme
 
-Ko-fi, Buy Me a Coffee, TipTopJar og Tiplor giver dig alle en side og en QR-kode på ti minutter. Forskellene
-ligger udelukkende i, hvad de tager.
+Ko-fi, Buy Me a Coffee, TipTopJar og Tiplor giver dig alle en side og en QR-kode. Den store forskel ligger i, hvad de
+tager. Det her stod på deres offentlige sider i juli 2026.
 
 - **Ko-fi**: **0 procent af drikkepenge**, udbetalt til din egen Stripe eller PayPal. På drikkepenge er det
   virkelig gratis; de 5 procent gælder butik og medlemskaber, og Ko-fi Gold til 12 dollar om måneden fjerner
   dem.
 - **Buy Me a Coffee**: **5 procent af alt**, oven i Stripes 2,9 procent + 0,30 dollar og yderligere 0,5 procent
   i udbetalingsgebyr. Pengene ligger på en saldo, indtil den når 10 dollar.
-- **TipTopJar**: et gebyr pr. drikkepenge, som deres Product Hunt-side sætter til ~5 procent, plus et
-  **engangsgebyr på 9,99 dollar** i gratisplanen.
+- **TipTopJar**: et gebyr pr. drikkepenge, der lægges oven i fanens drikkepenge — vi fandt ikke procentsatsen på deres
+  side — plus et **engangsgebyr på 9,99 dollar** i gratisplanen.
 - **Tiplor**: bygget specifikt til gademusikanter og liveartister, én QR-kode, ingen app til din fan — og det
   tager **15 procent af hver gennemført betaling**. Stripes gebyrer er inkluderet, så det er ikke så brutalt,
   som det først lyder, men det er stadig den største andel på siden her. Deres eget eksempel: af 5 dollar i
@@ -139,8 +142,8 @@ Vi sammenlignede de fire ordentligt, med udbetalingskøer og id-tjek, i
 [Ko-fi, Buy Me a Coffee, TipTopJar — og de otte sekunder, du faktisk har](post:tip-jars-compared-for-live-performers).
 
 Det, man skal forstå ved dem alle, er strukturelt: en platform skal sidde *inde i* betalingen for at vide, at
-den er sket. Det er dét, der lader den vise dig et dashboard — og også derfor, den aldrig kan sende dig ad de
-gratis skinner: to mennesker, der betaler hinanden direkte, er en transaktion, den ikke kan se.
+den er sket. Det er dét, der lader den vise dig et dashboard. To mennesker, der betaler hinanden direkte, er en
+transaktion, den ikke kan se.
 
 ## 5. Din egen QR-kode, peget mod din egen konto
 
@@ -148,8 +151,8 @@ Det her er vores kategori, så læs de næste fire afsnit med passende mistro.
 
 **live.tips** sætter én QR-kode på din kasse. Den åbner en side med de betalingsmetoder, *du* har slået til.
 Kortdrikkepenge går direkte ind på **din egen Stripe-konto** — ikke til en live.tips-saldo, for der findes ingen
-live.tips-saldo. Vi tager **0 procent**, en konto hos os er valgfri — appen kører logget ud, på
-din enhed alene — og det hele ligger MIT-licenseret
+live.tips-saldo. Vi tager **0 procent**, en konto hos os er valgfri — logget ud og med kun Stripe ser ingen
+live.tips-server din nøgle eller dine drikkepenge — og det hele ligger MIT-licenseret
 på GitHub. Tabletten ved siden af dig viser hvert tip live, med tipperens navn og besked og en målbjælke — og
 det er den del, rummet kan se. En krukke, rummet ser fyldes, er hele grunden til, at møntkrukken virkede i fire
 hundrede år. Pengenes vej beskrev vi i
@@ -158,10 +161,10 @@ hundrede år. Pengenes vej beskrev vi i
 Nu grænserne, i samme skriftstørrelse.
 
 **Du skal bruge en Stripe-konto.** Stripe laver sit eget id-tjek, som enhver reguleret indløser skal. Vil du ikke
-igennem det, er det her ikke noget for dig — print en MobilePay-kode, den kræver ingenting.
+igennem det, er kortdrikkepenge gennem os ikke noget for dig.
 
-**Kortdrikkepenge betaler stadig Stripes gebyr.** Vores 0 procent er 0 procent af det, Stripe efterlader. Enhver i
-den her kategori, der antyder andet, vildleder dig.
+**Kortdrikkepenge betaler stadig Stripes gebyr.** Vores 0 procent er 0 procent af det, Stripe efterlader. Ethvert
+værktøj, der tager imod kort, betaler en indløser et eller andet sted.
 
 **Drikkepenge via Revolut og MobilePay vises som *ubekræftede*.** De dukker op i det øjeblik, din fan sender
 formularen, uanset om betalingen gennemføres — for, som ovenfor, ingen kan bekræfte det. Du afstemmer mod din egen
@@ -198,8 +201,8 @@ Tre ting følger, og de er mere værd end resten af artiklen:
 - **Kan du skubbe beløbet op, ændrer alt sig.** Ved 5 euro er forskellen 24 cent; ved 20 euro er den 21 cent, og
   ingen bekymrer sig. Det er det stærkeste argument for foreslåede beløb på en drikkepengeside: en krukke, der
   tilbyder 5 euro på den midterste knap, løfter dig stille ud af det spænd, hvor faste beløb gør ondt.
-- **De gratis skinner har hverken fast beløb eller procentsats.** Derfor er gademusikanten med en MobilePay-kode
-  tapet på kassen, med alle sine ulemper, ikke dum.
+- **Private overførsler har hverken fast beløb eller procentsats, men de er til privat brug.** Den sidste kolonne gælder
+  ikke for en erhvervskonto, som har sine egne satser.
 
 ## Så hvilken
 
@@ -224,16 +227,17 @@ Gademusikanter søger på det her lige så tit som på kortlæsere, så kort. De
 bestemmer **kommunen** og politiet — Københavns Kommune har regler for gadeoptræden, zoner og tidsrum, og forstærket
 musik kræver som regel tilladelse; Aarhus og Odense har deres egne. I England og Wales er der heller **ingen national
 licens** — udgangspunktet er regeringens side
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — men Camden og Westminster kræver betalt
-tilladelse med booket plads, og i **City of London** må gadekunstnere slet ikke samle penge ind, i medfør af en lov fra
-1916. Præcis den slags, man hellere vil vide før man rigger op end efter.
+([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — men nogle bydele kræver betalt
+tilladelse med booket plads, blandt dem Camden og Westminster, og nogle steder er det overhovedet begrænset at samle penge
+ind. Har du planer om at spille i **City of London**, så spørg først hos City selv. Præcis den slags, man hellere vil vide
+før man rigger op end efter.
 
 Tommelfingerreglen er den samme overalt: staten giver ikke tilladelse til gademusik, byen gør. Slå byen op, ikke landet.
 
 ## Hvad du gør i denne uge
 
-1. Åbn din egen bankapp og find din betalings-QR-kode. MobilePay, Revolut, PayPal — det du allerede har. Print den. Det
-   koster ingenting og er strengt bedre end den tilstand, du er i nu.
+1. Skaf én QR-kode, du må bruge til betalte optrædener: dit eget Stripe-link eller en erhvervskode fra MobilePay, Revolut
+   eller PayPal. Læs udbyderens vilkår først, og print den så.
 2. Spil ét sæt med den og se, hvad der sker. Du lærer mere om dit publikum på fyrre minutter end af nogen artikel, denne
    inklusive.
 3. Er det, der kommer ind, drikkepenge på to euro: køb den billigste læser, din udbyder sælger — eller tjek, om din mobil

@@ -22,20 +22,20 @@ fan a le temps. Il peut se créer un compte. Il peut lire tes paliers.
 
 Tout, dans ces produits, découle de cette seule hypothèse. Les abonnements, la
 boutique, les publications exclusives, la galerie, les rôles Discord. C'est une
-bonne hypothèse, et ils la servent bien. Soyons francs : le lien « offre un café
-au développeur » de ce projet mène lui-même à Buy Me a Coffee, et il fait très
-bien ce travail.
+bonne hypothèse, et ils la servent bien.
 
 TipTopJar vise plus juste — c'est un produit de pourboire plutôt qu'une plateforme
-de créateurs, et il imprime un QR code. Mais il commence quand même par te réserver
-un nom d'utilisateur, vérifier ton identité et réclamer un compte PayPal Business.
+de créateurs, et il imprime un QR code. Mais d'après ses pages publiques en juillet
+2026, il commence quand même par te réserver un nom d'utilisateur, vérifier ton
+identité et réclamer un compte PayPal Business.
 
 Rien de tout cela n'est mauvais. Ce n'est simplement pas une scène.
 
 ## Les frais, c'est ce dont tout le monde débat
 
 C'est aussi la partie où la réponse honnête nous est moins flatteuse que le
-marketing ne le voudrait, alors faisons-le correctement.
+marketing ne le voudrait, alors faisons-le correctement. Tout ce qui suit est ce que
+disaient les pages publiques de chaque service en juillet 2026.
 
 **Ko-fi prend 0 % d'un pourboire**, et le verse directement sur ton propre compte
 Stripe ou PayPal. Selon leurs mots : *« Sur Ko-fi, tu es payé directement, nous ne
@@ -50,15 +50,14 @@ solde auquel tu ne peux pas toucher tant qu'il n'atteint pas 10 $, et le premier
 virement passe par une file d'attente de vérification qui, selon leur centre d'aide,
 prend en général 7 à 14 jours.
 
-**TipTopJar** applique un frais par pourboire qu'il demande à ton fan de couvrir en
-plus de son pourboire — sa fiche Product Hunt le présente comme un forfait de 5 %,
-même si le chiffre n'apparaît nulle part sur le site lui-même. L'offre gratuite
-comporte des **9,99 $ de frais d'installation uniques** et verse sous 3 à 5 jours
-ouvrés ; les virements le jour même coûtent 9,99 $ par mois.
+**TipTopJar** décrit un frais par pourboire que ton fan est invité à couvrir en plus
+de son pourboire. Nous n'avons pas trouvé le pourcentage sur son site ; demande-le
+donc avant de t'inscrire. L'offre gratuite comporte des **9,99 $ de frais
+d'installation uniques** et verse sous 3 à 5 jours ouvrés ; les virements le jour
+même coûtent 9,99 $ par mois.
 
-Donc : l'un est gratuit sur les pourboires, l'un prend un dixième de ta soirée une
-fois que le processeur a fini, et l'un te facture dix dollars avant même que ton
-premier fan ait scanné quoi que ce soit.
+Donc : l'un est gratuit sur les pourboires, l'un prend 5 % en plus de ce que prend
+le processeur, et l'un affiche des frais d'installation d'environ dix dollars.
 
 ## Zéro pour cent, ce n'est pas la même chose que rien
 
@@ -77,23 +76,21 @@ d'un processeur est le même sur un pourboire de 2 € que sur un de 200 €, et
 pourboires sont petits par nature. Un pourboire par carte arrive toujours un peu
 plus léger qu'il n'a été lancé.
 
-**Un pourboire Revolut ou MobilePay ne contient aucun processeur.** Ton fan ouvre
-son propre Revolut et envoie de l'argent à ton `@username` ; les virements de
-Revolut à Revolut sont gratuits et arrivent en quelques secondes. Ou il ouvre
-MobilePay et paie sur ta Box, ce qui en Finlande est gratuit pour les virements
-personnels sous 400 € — un seuil qu'aucun pourboire de musicien de rue ne viendra
-inquiéter. C'est la même chose qui se produit quand quelqu'un rembourse une bière à
-un ami, parce que c'est littéralement ce que c'est : un virement personnel entre
-deux personnes. Pas de commerçant, pas d'acquéreur, pas de pourcentage, pas de
-trente centimes.
+**Un virement au sein de Revolut ou de MobilePay ne contient aucun processeur de
+cartes.** Ton fan ouvre sa propre app et t'envoie l'argent. En juillet 2026, Revolut
+indiquait que les virements entre ses utilisateurs particuliers sont gratuits, et
+MobilePay en Finlande disait la même chose des virements personnels sous 400 €.
 
-Un pourboire de 5 € arrive comme 5 €. Pas comme 5 € moins une commission de rien,
-moins un frais de traitement, moins un frais de virement. Comme 5 €.
+Il y a là un vrai astérisque. **Ces prix gratuits valent pour un usage privé.**
+MobilePay indique que sa Box est réservée à un usage privé, et les comptes
+personnels Revolut et Monzo ne sont pas destinés à un usage professionnel. Si tu te
+produis pour en tirer un revenu, utilise un produit professionnel, qui a ses propres
+frais, ou encaisse le paiement via Stripe — MobilePay peut aussi être accepté de
+cette façon. Un prestataire peut restreindre un compte qui enfreint ses conditions.
 
-C'est ce que « sans frais » devrait vouloir dire, et sur ces deux canaux nous
-pouvons le dire sans astérisque. Étrange conclusion pour une section sur les frais,
-alors disons tout haut la chose qu'on tait : l'argent n'a jamais été le plus cher
-de ce qu'ils te prennent.
+Vérifie donc ce qui s'applique à toi avant de compter sur un pourboire de 5 € qui
+arrive comme 5 €. Et puis disons tout haut la chose qu'on tait : l'argent n'a jamais
+été le plus cher de ce qu'ils te prennent.
 
 ## Ce qu'ils prennent vraiment, c'est la salle
 
@@ -110,12 +107,13 @@ en espèces a fonctionné pendant quatre cents ans, et c'est ce qui est mort qua
 tout le monde a cessé de porter de la monnaie.
 
 Ko-fi propose des alertes de stream, et de bonnes alertes — mais ce sont des
-overlays OBS, destinés à un spectateur assis chez lui devant Twitch. Buy Me a
-Coffee n'a aucune surface en direct. TipTopJar t'imprimera un QR code et
-t'affichera un tableau de bord en temps réel, qui est un écran pour *toi*, pas pour
-la salle.
+overlays OBS, destinés à un spectateur assis chez lui devant Twitch. Sur les pages
+publiques de Buy Me a Coffee, nous n'avons trouvé aucun affichage destiné à une
+salle en direct. TipTopJar t'imprimera un QR code et t'affichera un tableau de bord
+en temps réel, qui est un écran pour *toi*, pas pour la salle.
 
-Aucun d'entre eux ne mettra une cagnotte devant ton public.
+D'après leurs pages publiques en juillet 2026, nous n'en avons trouvé aucun qui
+mette une cagnotte devant ton public.
 
 ![Deux façons pour un pourboire d'atteindre un artiste : via une plateforme, un solde retenu et une file d'attente de virement, ou directement du fan à l'artiste.](assets/money-path-fr.svg)
 
@@ -126,16 +124,14 @@ qu'elle découle de ce qu'elle est.
 
 Pour accepter un pourboire Revolut avec live.tips, tu tapes ton `@username` dans
 l'app. Pour accepter MobilePay, tu colles le lien de ta Box. Voilà toute
-l'intégration. Pas de compte, pas d'inscription, pas de vérification d'identité, pas
-de coordonnées bancaires, pas d'attente d'un e-mail de confirmation — quelques
-secondes, pendant la balance, debout, sur le téléphone déjà dans ta main.
+l'intégration de notre côté. Pas de compte live.tips, pas de vérification d'identité
+de notre part, pas d'attente d'un e-mail de confirmation — quelques secondes,
+pendant la balance, debout, sur le téléphone déjà dans ta main.
 
-Ko-fi, Buy Me a Coffee et TipTopJar ne peuvent pas proposer cela, et pas par
-paresse. Tout leur modèle exige qu'ils se placent à l'intérieur du paiement et
-sachent qu'il a eu lieu. On ne peut pas se placer à l'intérieur d'un paiement que
-deux personnes se font l'une à l'autre, donc une plateforme ne pourra jamais te
-tendre les canaux qui ne coûtent rien. Elle est obligée de te faire passer par ceux
-qui coûtent.
+Nous n'avons pas trouvé cela sur les pages publiques de Ko-fi, de Buy Me a Coffee ou
+de TipTopJar, et ce n'est pas par paresse de leur part. Leur modèle est de savoir
+qu'un paiement a eu lieu, et une app ne peut pas voir un paiement que deux personnes
+se font l'une à l'autre.
 
 Et c'est précisément là que nous devons être honnêtes avec toi. **live.tips ne peut
 pas non plus savoir que ça a eu lieu.** Revolut et MobilePay n'ont aucun moyen de
@@ -149,10 +145,12 @@ Les pourboires par carte sont la voie vérifiée, et ils passent par Stripe. Cel
 suppose un compte Stripe à ton nom — Stripe fait sa propre vérification d'identité,
 comme tout processeur réglementé se doit de le faire. Ce que cela ne suppose pas,
 c'est un compte chez *nous* : tu crées une clé API restreinte, tu la colles, et
-l'app parle à `api.stripe.com` et à rien d'autre. Tu *peux* te connecter, si tu veux
-que tes groupes et ton historique te suivent sur un deuxième appareil — mais rien ne
-te le demande, et déconnecté reste le réglage par défaut. Nous avons détaillé tout le
-parcours de l'argent dans [comment live.tips gère l'argent](post:how-live-tips-handles-money).
+l'app lit tes pourboires directement depuis `api.stripe.com`, sans serveur live.tips
+entre les deux. Tu *peux* te connecter, si tu veux que tes groupes et ton historique
+te suivent sur un deuxième appareil — ta clé, chiffrée, et ton historique de
+pourboires sont alors stockés sur notre serveur. Mais rien ne te le demande, et
+déconnecté reste le réglage par défaut. Nous avons détaillé tout le parcours de
+l'argent dans [comment live.tips gère l'argent](post:how-live-tips-handles-money).
 
 ## Tout sur une seule page
 
@@ -160,19 +158,19 @@ parcours de l'argent dans [comment live.tips gère l'argent](post:how-live-tips-
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Commission sur un pourboire** | aucune | aucune | 5 % | ~5 %, ajoutés au pourboire du fan |
-| **Frais de traitement** | ceux de Stripe — **aucun** sur Revolut / MobilePay | ceux de Stripe / PayPal, toujours | ceux de Stripe, + 0,5 % de virement | ceux du processeur |
+| **Commission sur un pourboire** | aucune | aucune | 5 % | un frais par pourboire, ajouté au pourboire du fan |
+| **Frais de traitement** | ceux de Stripe ; sur Revolut / MobilePay, ce que coûte ton type de compte | ceux de Stripe / PayPal, toujours | ceux de Stripe, + 0,5 % de virement | ceux du processeur |
 | **Qui détient ton argent** | personne | personne | Buy Me a Coffee | TipTopJar |
 | **Quand tu le reçois** | dès que le pourboire est validé | dès que le pourboire est validé | après 10 $, premier virement sous 7–14 jours | 3–5 jours ouvrés, ou 9,99 $/mois pour le jour même |
 | **Coût de départ** | gratuit | gratuit | gratuit | 9,99 $ de frais d'installation |
 | **Compte chez l'outil** | facultatif | obligatoire | obligatoire | obligatoire, plus une vérification d'identité |
-| **Une cagnotte que le public voit** | oui | non | non | non |
-| **Revolut / MobilePay** | oui | non | non | non |
+| **Une cagnotte que le public voit** | oui | non trouvé | non trouvé | non trouvé |
+| **Revolut / MobilePay** | oui | non trouvé | non trouvé | non trouvé |
 | **Open source** | MIT | non | non | non |
 
 </div>
 
-Frais et conditions de virement tels que publiés sur les pages de chaque service en juillet 2026, sauf le pourcentage de TipTopJar, qui n'apparaît que sur sa fiche Product Hunt. Les virements de Revolut à Revolut sont gratuits selon Revolut ; les virements personnels finlandais de MobilePay sont gratuits en dessous de 400 €, au-delà desquels il prélève 1 %. Les tarifs changent ; va les vérifier toi-même plutôt que de croire un concurrent sur parole.
+Frais, conditions de virement et fonctionnalités tels que décrits sur les pages publiques de chaque service en juillet 2026 ; « non trouvé » signifie que nous ne l'y avons pas vu, pas que cela n'existe pas. Les prix de Revolut et de MobilePay pour les virements personnels ne valent que pour un usage privé. live.tips n'est affilié à aucun de ces services. Les tarifs changent ; va les vérifier toi-même plutôt que de croire un concurrent sur parole.
 {: .footnote }
 
 ## Quand tu ne devrais pas utiliser live.tips
@@ -184,13 +182,15 @@ meilleure version que tout ce que nous construirons jamais, et ça ne te coûte 
 sur les pourboires.
 
 live.tips n'est pas une plateforme et n'essaie pas d'en devenir une. Il n'y a pas de
-page à entretenir, pas de nom d'utilisateur à réserver, pas de conditions
-d'utilisation à enfreindre, pas d'e-mail de suspension à recevoir à onze heures du
-soir avant un concert. Il n'y a rien à suspendre. L'app tourne dans ton navigateur,
-la clé vit dans le trousseau de ton appareil, l'ensemble est sous licence MIT sur
-GitHub, et si nous disparaissions demain, le QR code scotché sur ton étui de guitare
-continuerait de fonctionner, parce qu'il pointe vers [ton propre lien Stripe](post:one-qr-code-every-payment-method),
-pas vers nous.
+page à entretenir ni de nom d'utilisateur à réserver. Les parties hébergées — les
+comptes et les pages de pourboires qui listent plusieurs moyens — ont bien des
+[conditions](/fr/terms/), et nous pouvons supprimer une page qui les enfreint. Une
+configuration Stripe seule sans compte n'a pas besoin de ces parties : la clé reste
+sur ton appareil, l'ensemble est sous licence MIT sur GitHub, et si nous
+disparaissions demain, le QR code scotché sur ton étui de guitare continuerait de
+fonctionner, parce qu'il pointe vers ton propre lien Stripe, pas vers nous. (Un code
+qui ouvre [une seule page pour tous les
+moyens](post:one-qr-code-every-payment-method) pointe, lui, vers notre relais.)
 
 Ce n'est pas une promesse sur nos intentions. C'est une description de ce que nous
 avons construit, et tu peux aller la lire.

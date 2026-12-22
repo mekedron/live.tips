@@ -11,8 +11,16 @@ por **Nikita Rabykin**, um programador individual — não uma empresa, não uma
 publicado como software livre e open source ao abrigo da
 [licença MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Ao usar o live.tips, aceita o que se segue. É curto, porque o live.tips faz muito pouco em
-seu nome — e é esse precisamente o objetivo.
+Aceita estes termos quando cria uma conta ou uma página de gorjetas. Se não os aceitar, não crie
+nenhuma. As regras para os fãs, os limites da nossa responsabilidade e as regras sobre o conteúdo
+aplicam-se a todas as pessoas que usam o serviço alojado.
+
+Se atua com o live.tips, tem de ter **pelo menos 18 anos**, ou ter o consentimento do seu pai, da sua
+mãe ou do seu tutor.
+
+O live.tips é um **projeto independente**. Não está afiliado à Stripe, à Revolut, à Vipps MobilePay, ao
+Monzo, à Apple, à Google nem à Cloudflare, nem é apoiado ou patrocinado por nenhum deles. Os seus nomes e marcas
+pertencem aos respetivos titulares e são usados aqui apenas para identificar os seus serviços.
 
 ## O que o live.tips é
 
@@ -32,7 +40,9 @@ Concretamente, isto significa:
 - Não cobramos **nenhuma comissão** nem **nenhuma taxa**. Não há nada a pagar-nos.
 - **Não podemos reembolsar uma gorjeta**, porque nunca a tivemos. Os reembolsos pertencem ao
   artista e ao seu prestador de serviços de pagamento.
-- **Não podemos ver, congelar, reverter nem recuperar** qualquer pagamento.
+- **Não podemos congelar, reverter nem recuperar** qualquer pagamento. Se um artista tiver sessão
+  iniciada, o nosso servidor pode ler e guardar **registos** das suas gorjetas, mas nunca o dinheiro
+  em si.
 - A sua relação quanto ao dinheiro em si é com a **Stripe, a Revolut, o MobilePay ou o
   Monzo**, ao abrigo dos termos deles — não connosco.
 
@@ -48,12 +58,13 @@ angariação de fundos como coisas diferentes, e apenas uma delas é a sua.
 
 A conta é **opcional**, e continua a não haver nada em que se tenha de registar. A app
 funciona sem conta nenhuma — essa é a predefinição, tudo fica no seu dispositivo, e não está
-envolvido nenhum servidor live.tips.
+envolvido nenhum servidor live.tips enquanto usar apenas o Stripe.
 
 Se quiser as suas bandas, definições e histórico em mais do que um dispositivo, pode iniciar
 sessão com a **Apple**, com a **Google**, ou como **convidado** anónimo. Uma conta é um sítio
-para guardar os *seus próprios* dados, na **Firebase** (Google), legíveis pela sua conta e
-por nenhuma outra. O que ela contém — e o que iniciar sessão muda quanto à sua privacidade —
+para guardar os *seus próprios* dados, na **Firebase** (Google). Nenhum outro utilizador os consegue
+ler. Enquanto operador, temos acesso técnico aos sistemas que os guardam, e usamo-lo apenas para operar
+o serviço. O que ela contém — e o que iniciar sessão muda quanto à sua privacidade —
 está exposto na Política de Privacidade, que vale a pena ler antes de iniciar sessão.
 
 Se tiver uma conta:
@@ -61,7 +72,7 @@ Se tiver uma conta:
 - **É sua, e é a si que compete cuidar dela.** Qualquer pessoa que consiga iniciar sessão
   como você vê tudo o que lá está. Mantenha o seu método de início de sessão seguro, e use
   **Definições → Segurança** para rever os seus dispositivos, revogar um, ou terminar a sessão
-  em todo o lado.
+  em todos os outros.
 - **Uma conta de convidado não pode ser recuperada.** Não tem e-mail nem palavra-passe. Perca
   todos os dispositivos com sessão iniciada nela e os seus dados desaparecem — é essa a troca
   por iniciar sessão sem nos dar nada. Use a Apple ou a Google se isso lhe importar.
@@ -81,31 +92,49 @@ Se tiver uma conta:
 
 É responsável por:
 
-- **A sua própria conta de pagamento** — mantê-la em situação regular e cumprir as regras da
-  Stripe, da Revolut, do MobilePay ou do Monzo.
-- **Os seus impostos.** As gorjetas são rendimento. Não comunicamos nada a ninguém, não
-  emitimos nenhum documento fiscal e não sabemos quanto ganhou.
+- **A sua própria conta de pagamento** — mantê-la em situação regular, cumprir as regras do seu
+  prestador e usar um tipo de conta que essas regras permitam para atuar. **As contas pessoais Revolut
+  e Monzo e a MobilePay Box destinam-se a uso privado, não a uso comercial.** Se atua para obter
+  rendimento, use um produto para empresas ou receba o pagamento através da Stripe. O seu prestador pode
+  restringir uma conta que viole os seus termos.
+- **Os seus impostos.** As gorjetas podem ser rendimento tributável, e apurar e declarar o que deve é
+  da sua responsabilidade. Não emitimos documentos fiscais e atualmente não comunicamos as gorjetas às
+  autoridades fiscais. Se usar o live.tips sem conta e apenas com Stripe, nunca recebemos os valores das
+  suas gorjetas. Se iniciar sessão, o nosso servidor guarda o seu histórico de gorjetas, valores
+  incluídos. Só divulgamos dados a uma autoridade quando a lei o exige.
+- **Os seus próprios registos.** O live.tips não é um sistema de contabilidade. Os registos que contam
+  são os do seu prestador de serviços de pagamento; guarde a sua própria cópia de tudo o que precisar.
 - **Reembolsos, litígios e estornos**, que trata no seu próprio painel de pagamentos.
 - **A lei do local onde atua** — licenças de música de rua, regras do espaço e tudo o mais
-  que seja local.
+  que seja local. Em alguns países, recolher dinheiro sem dar nada em troca exige uma licença.
 - **O que publica.** O seu nome de artista e a sua mensagem aparecem numa página de gorjetas
   pública; mantenha-os legais e seus.
 - **A sua chave Stripe.** É uma chave restrita que criou você mesmo. **Sem conta, vive apenas
   no seu dispositivo.** Se iniciar sessão, passa para o nosso servidor, onde fica guardada
   cifrada e nenhuma conta a consegue voltar a ler, nem sequer a sua. O nosso servidor consegue
   decifrá-la, e só o faz para aceder à sua conta Stripe por si; os seus dispositivos usam a
-  chave apenas através de nós. De qualquer forma é sua: trate um dispositivo que a contenha
-  como trataria dinheiro vivo, e revogue a chave no seu painel Stripe se algum desaparecer. A
-  Política de Privacidade expõe isto antes de iniciar sessão.
+  chave apenas através de nós. Ao ligar uma chave com sessão iniciada, autoriza-nos a usá-la para criar
+  e gerir os seus links de gorjetas, para ler os registos das suas gorjetas e, quando a chave o
+  permitir, para registar um webhook. Conceda apenas as permissões que indicamos. Nos termos da Stripe,
+  continua a ser responsável pela sua conta Stripe: trate um dispositivo que contenha a chave como
+  trataria dinheiro vivo, e revogue a chave no seu painel Stripe se algum desaparecer. Se tivermos
+  conhecimento de que uma chave que guardamos pode ter ficado exposta, informá-lo-emos sem demora
+  injustificada.
 - **As suas bandas, e as mensagens de fãs que põe no ecrã.** Um nome e uma mensagem são
-  mostrados a uma sala cheia de gente. O que aparece nesse ecrã é a si que compete moderar.
+  mostrados a uma sala cheia de gente, e o que lá mostra é da sua responsabilidade. O live.tips não o
+  verifica antes de aparecer.
+- **Os dados pessoais dos seus fãs.** Quando os fãs deixam um nome ou uma mensagem, é você que decide
+  porque são recolhidos e mostrados, e nós tratamo-los por si. O
+  [Acordo de Tratamento de Dados](/pt/dpa/) faz parte destes termos e aplica-se sempre que os dados dos
+  seus fãs passam pelo nosso servidor.
 
 ## Se é fã
 
 - Dar gorjeta é **voluntário** e, uma vez enviada, uma gorjeta é geralmente **definitiva** —
   uma gorjeta ao vivo não é uma compra com direito de devolução.
 - Se algo correu mal com um pagamento, trate disso com **o artista** ou com o prestador de
-  serviços de pagamento que o processou. Não temos registo dele nem poder sobre ele.
+  serviços de pagamento que o processou. Podemos ter um registo da gorjeta para o artista, mas nunca
+  detemos o dinheiro e não temos qualquer poder sobre o pagamento.
 - Por favor, mantenha o nome e a mensagem que juntar legais e civilizados. São mostrados num
   ecrã, em palco, à frente de uma sala cheia de gente.
 - **Um pedido de música é uma gorjeta, não uma encomenda.** Se o artista tiver ativado os
@@ -137,21 +166,42 @@ indisponível, e as gorjetas podem atrasar-se ou perder-se. Quanto tempo uma gor
 conservada depende de o artista ter ou não sessão iniciada: para uma **página de gorjetas sem
 conta por trás**, o relé não guarda deliberadamente nada que permitisse a alguém recuperar uma
 gorjeta depois — uma gorjeta entregue é apagada no instante em que o ecrã do artista a mostra,
-e uma não entregue é apagada dentro da hora. Para uma **conta com sessão iniciada**, a gorjeta
-é escrita no histórico do próprio artista e conservada tanto tempo quanto a banda. A Política
-de Privacidade expõe ambos os casos por completo.
+e uma não entregue é apagada no prazo de cerca de 70 minutos. Para uma **conta com sessão
+iniciada**, a gorjeta é escrita no histórico do próprio artista e conservada tanto tempo
+quanto a banda, exceto os nomes e as mensagens, que são removidos ao fim de 24 meses. A
+Política de Privacidade expõe ambos os casos por completo.
 
 - Uma página de gorjetas **sem conta por trás é apagada após 90 dias de inatividade**.
-- Podemos **limitar, bloquear ou apagar qualquer página de gorjetas**, a qualquer momento,
-  sem aviso prévio — em especial quando detetamos fraude, usurpação de identidade, abuso,
-  conteúdo ilegal ou uma tentativa de sobrecarregar o serviço.
+- Podemos **limitar, bloquear ou apagar uma página de gorjetas** pelos motivos e da forma expostos em
+  *Conteúdo, denúncias e restrições*, mais abaixo.
 - Podemos **alterar ou encerrar completamente o relé**. Se alguma vez o fizermos, as
-  configurações apenas com Stripe continuarão a funcionar, porque nunca dependeram de nós.
+  configurações apenas com Stripe e sem conta continuarão a funcionar, porque nunca dependeram de nós.
 
 Não pode usar o relé, uma página de gorjetas ou uma conta para se fazer passar por alguém,
-para cometer fraude, para publicar conteúdo ilegal ou abusivo, para angariar donativos de
-caridade sob falsos pretextos, para contornar os limites de pedidos ou a verificação
-anti-bot, ou para atacar o serviço.
+para cometer fraude, para publicar conteúdo ilegal ou abusivo, para angariar dinheiro para uma
+instituição de caridade, uma causa ou uma campanha, para contornar os limites de pedidos ou a
+verificação anti-bot, ou para atacar o serviço.
+
+## Conteúdo, denúncias e restrições
+
+**Denunciar algo.** Se uma página de gorjetas ou qualquer outra coisa que alojemos parecer ilegal ou
+violar estes termos, use **Report this page** («denunciar esta página») na própria página ou escreva
+para **[contact@live.tips](mailto:contact@live.tips)**. Diga-nos o endereço da página, o que está mal e
+porquê, o seu nome e o seu e-mail, e confirme que, tanto quanto sabe, a sua denúncia é exata.
+Confirmamos que a recebemos e comunicamos-lhe o que decidimos.
+
+**O que podemos fazer.** Podemos restringir ou remover uma página, um conteúdo ou uma conta que seja
+ilegal, que viole estes termos ou que ponha em perigo o serviço ou outras pessoas. É uma pessoa que
+decide, caso a caso. As únicas ferramentas automáticas são técnicas: os limites de pedidos e a
+verificação anti-bot.
+
+**O que recebe de nós.** Quando temos os seus contactos, comunicamos-lhe o que fizemos, porquê e como o
+pode contestar, o mais tardar quando a restrição começar. Responda a essa mensagem, ou escreva para o
+mesmo endereço, e voltaremos a analisar a decisão. Pode sempre recorrer aos tribunais.
+
+**Ponto de contacto.** [contact@live.tips](mailto:contact@live.tips) é também o ponto de contacto para
+os utilizadores e para as autoridades ao abrigo do Regulamento dos Serviços Digitais da UE. Pode
+escrever em inglês ou em finlandês. O operador é Nikita Rabykin, Finlândia.
 
 ## Acabar com isto
 
@@ -161,11 +211,11 @@ anti-bot, ou para atacar o serviço.
   para **[contact@live.tips](mailto:contact@live.tips)** e nós tratamos disso.
 - **Nós** podemos suspender, revogar ou apagar uma conta, uma página de gorjetas, ou o acesso
   ao serviço, sempre que sejam usados para qualquer uma das coisas acima listadas, ou sempre
-  que deixá-los correr pusesse em risco o serviço ou outras pessoas. Não há aqui nenhuma
-  comissão de recursos. Há um endereço de e-mail, e uma pessoa que o lê.
+  que deixá-los correr pusesse em risco o serviço ou outras pessoas. A secção *Conteúdo, denúncias e
+  restrições* explica como.
 - Se o serviço alojado for alguma vez encerrado, di-lo-emos neste site. Não fica nada de
   valor trancado lá dentro: o dinheiro já está na sua própria conta de pagamento, a app é open
-  source, e uma configuração apenas com Stripe nunca precisou de nós de todo.
+  source, e uma configuração apenas com Stripe e sem conta nunca precisou de nós de todo.
 
 ## Sem garantia
 
@@ -179,23 +229,27 @@ serviço de terceiros se comporte como deve.
 
 ## Responsabilidade
 
-**Na máxima medida permitida por lei, não somos responsáveis** por qualquer perda ou dano
-decorrente da sua utilização do live.tips. Isso inclui — sem limitação — gorjetas falhadas,
-atrasadas, duplicadas ou não entregues; gorjetas mostradas como não verificadas que nunca
-foram pagas; dados que não sincronizaram, ou que se foram com uma conta que não conseguiu
-recuperar; perda de rendimento; um dispositivo que falhou em palco; os atos, as interrupções
-ou as decisões da Stripe, da Revolut, do MobilePay, do Monzo, da Google, da Apple, da
-Cloudflare ou do GitHub; e tudo o que tenha perdido por ter confiado num número num ecrã.
+O live.tips é gratuito. **Na medida em que a lei o permita, não somos responsáveis** por perdas ou danos
+decorrentes da sua utilização do live.tips. Isso inclui gorjetas falhadas, atrasadas, duplicadas ou não
+entregues; gorjetas mostradas como não verificadas que nunca foram pagas; dados que não sincronizaram,
+ou que se foram com uma conta que não conseguiu recuperar; perda de rendimento; um dispositivo que
+falhou em palco; os atos, as interrupções ou as decisões da Stripe, da Revolut, do MobilePay, do Monzo,
+da Google, da Apple, da Cloudflare ou do GitHub; e tudo o que tenha perdido por ter confiado num número
+num ecrã.
 
-O live.tips é software livre oferecido por uma só pessoa. Não há aqui receita nenhuma que
-financie uma responsabilidade, e nenhuma é aceite.
+Se, ainda assim, formos responsáveis, a nossa responsabilidade total perante si está limitada a
+**100 EUR**.
 
-Dois limites honestos a esse parágrafo, porque um termo que vai longe demais não vale nada:
+Nenhum desses dois limites se aplica a:
 
-- **Não** excluímos a responsabilidade por **morte ou lesão corporal causada por negligência,
-  por fraude, nem por qualquer outra coisa que não possa ser legalmente excluída**.
-- Se for um **consumidor**, mantém todos os **direitos imperativos que a sua lei local lhe
-  confere**. Nada aqui lhos retira.
+- **dolo ou culpa grave**, ou fraude;
+- **morte ou lesão corporal**;
+- os seus direitos ao abrigo da **legislação de proteção de dados**;
+- **responsabilidade imperativa pelo produto**, ou qualquer outra coisa que não possa ser legalmente
+  limitada.
+
+Se for um **consumidor**, mantém todos os **direitos imperativos que a sua lei local lhe confere**. Nada
+aqui lhos retira.
 
 ## O software é seu
 
@@ -209,9 +263,23 @@ estes termos regem o **serviço alojado** — este site, as contas e o relé que
 
 ## Alterações
 
-Podemos atualizar estes termos à medida que o software muda. Todas as versões anteriores estão
-no histórico público do git, para que possa ver com precisão o que mudou e quando. Continuar a
-usar o serviço após uma alteração significa que a aceita.
+Podemos alterar estes termos quando o serviço, a lei ou a segurança o exigirem. Se tiver uma conta,
+avisamo-lo **pelo menos 30 dias antes** de uma alteração importante produzir efeitos, na app, neste site
+ou por e-mail. Uma alteração só pode produzir efeitos mais cedo se a lei ou um risco de segurança urgente
+o exigir. Se não concordar, pode apagar a sua conta antes dessa data. Pediremos o seu consentimento para
+uma alteração que reduza substancialmente os seus direitos. Todas as versões anteriores estão no
+histórico público do git, para que possa ver com precisão o que mudou e quando.
+
+Esta versão aplica-se de imediato a quem comece a usar o serviço ou a aceite. Às contas criadas antes de
+22 de dezembro de 2026 aplica-se a partir de **22 de janeiro de 2027**.
+
+## Lei aplicável e litígios
+
+Estes termos regem-se pela lei finlandesa, e os litígios são da competência dos tribunais finlandeses.
+Se for um **consumidor**, mantém a proteção imperativa do país onde vive e qualquer direito que tenha de
+intentar uma ação ou de se defender nos tribunais desse país.
+
+Se algum destes termos vier a revelar-se inválido, os restantes mantêm-se em vigor.
 
 ## Contacto
 
@@ -220,4 +288,5 @@ usar o serviço após uma alteração significa que a aceita.
 ## Idioma
 
 Estes termos são publicados em todos os idiomas que o site suporta, por conveniência. Se uma
-tradução e a versão em inglês divergirem, **a versão em inglês é a que conta**.
+tradução e a versão em inglês divergirem, **a versão em inglês é a original**. Se for um consumidor e se
+tiver baseado numa tradução, a diferença não é usada contra si.

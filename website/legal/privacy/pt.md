@@ -1,13 +1,14 @@
 ---
 title: Política de Privacidade
-description: O live.tips não tem cookies, não tem publicidade nem rastreio entre sites, apenas estatísticas de visitas básicas e sem cookies, e funciona sem conta nenhuma. Se optar por iniciar sessão, aqui fica exatamente o que é guardado, onde, por quem e durante quanto tempo.
+description: O live.tips não instala cookies próprios, não tem publicidade nem rastreio entre sites, apenas estatísticas de visitas básicas e sem cookies, e funciona sem conta nenhuma. Se optar por iniciar sessão, aqui fica exatamente o que é guardado, onde, por quem e durante quanto tempo.
 updated: 2026-12-22
 updated_label: Última atualização em 22 de dezembro de 2026
 ---
 
 O live.tips é um frasco de gorjetas open source para artistas. É gerido por **Nikita Rabykin**,
-um programador individual, não uma empresa. Se alguma coisa aqui em baixo lhe interessar,
-escreva para **[contact@live.tips](mailto:contact@live.tips)** — esse endereço chega a uma pessoa.
+um programador individual na Finlândia, não uma empresa. Se alguma coisa aqui em baixo lhe
+interessar, escreva para **[contact@live.tips](mailto:contact@live.tips)** — esse endereço chega a
+uma pessoa.
 
 Esta política é honesta quanto às partes aborrecidas. Preferimos dizer «guardamos o seu
 nome durante o tempo que mantiver a banda» a afirmar que não guardamos nada e estar errados.
@@ -18,7 +19,9 @@ nome durante o tempo que mantiver a banda» a afirmar que não guardamos nada e 
   predefinição. Se quiser as suas bandas e o seu histórico num segundo dispositivo, pode
   iniciar sessão — e então parte disso fica guardado num servidor, e mais do que antes. O
   que é o quê está explicado em baixo.
-- **Sem cookies.** Nem um, em lado nenhum.
+- **Nós não instalamos cookies.** A Cloudflare, que protege o site, pode instalar um cookie de
+  segurança estritamente necessário. As páginas de pagamento da própria Stripe usam os cookies
+  da Stripe.
 - **Estatísticas de visitas básicas, e mais nada.** Usamos o Cloudflare Web Analytics para
   ver, aproximadamente, quantas pessoas nos visitam. Não instala cookies e não o segue para
   outros sites. Não há publicidade.
@@ -27,14 +30,26 @@ nome durante o tempo que mantiver a banda» a afirmar que não guardamos nada e 
   marketing.
 - **Nunca tocamos no seu dinheiro.** As gorjetas vão diretamente do fã para a conta
   Stripe, Revolut, MobilePay ou Monzo do próprio artista. Nunca há qualquer saldo live.tips.
-- **Sem conta, a app comunica apenas com o Stripe** — com nenhum servidor live.tips. Se
-  iniciar sessão, isso muda: a sua chave Stripe passa para o nosso servidor e as suas gorjetas passam por nós, para que as possamos colocar nos seus outros dispositivos.
+- **Sem conta e apenas com Stripe, a sua chave e as suas gorjetas nunca chegam a um servidor
+  live.tips.** Se iniciar sessão, isso muda: a sua chave Stripe passa para o nosso servidor e as suas gorjetas passam por nós, para que as possamos colocar nos seus outros dispositivos.
   Esse é o custo honesto de iniciar sessão, e está exposto por completo em baixo.
 - **As notificações push são novas, opcionais e apenas para contas com sessão iniciada.**
   Nada é enviado para um dispositivo que nunca as ativou, e um dispositivo sem conta nunca
   recebe nenhuma.
 - Os servidores que mantemos estão na Firebase, da Google. Só existem se um artista ativar
-  o Revolut, o MobilePay ou o Monzo — ou se iniciar sessão.
+  o Revolut, o MobilePay ou o Monzo — ou se iniciar sessão. O próprio início de sessão (Firebase
+  Authentication) é tratado nos **Estados Unidos**.
+
+## Quem é responsável pelo quê
+
+- **Nós somos o responsável pelo tratamento** (quem decide porquê e como os dados são usados) no
+  que toca às contas e aos dispositivos, à segurança e ao combate ao abuso, às estatísticas de
+  visitas e aos e-mails sobre o serviço.
+- **O artista é o responsável pelo tratamento das gorjetas dos seus fãs**: os nomes, as mensagens,
+  os valores e os pedidos de música. Nós tratamos esses dados por conta do artista, como seu
+  subcontratante, ao abrigo do nosso [Acordo de Tratamento de Dados](/pt/dpa/). Se é fã, pode
+  contactar o artista ou contactar-nos a nós; transmitimos ao artista o que lhe diz respeito e
+  ajudamo-lo a responder.
 
 ## Este site
 
@@ -46,10 +61,13 @@ e não o podemos desligar. O GitHub trata esses dados ao abrigo da sua própria
 Não lemos esses registos e o GitHub não nos os mostra.
 
 O site é entregue através da **Cloudflare**, que por isso também vê o endereço IP e o
-user-agent do navegador de cada pedido, e filtra o tráfego malicioso.
+user-agent do navegador de cada pedido, e filtra o tráfego malicioso. Para distinguir pessoas de
+bots, a Cloudflare pode executar uma pequena verificação no seu navegador e instalar um **cookie de
+segurança estritamente necessário** (como `cf_clearance` ou `__cf_bm`). Nós não conseguimos ler nada
+sobre si a partir dele.
 
-Para além disso, as páginas que está a ler carregam **uma única coisa de terceiros**: o
-pequeno script do Cloudflare Web Analytics descrito em baixo. As fontes, os ícones e as
+Para além dos scripts da própria Cloudflare para segurança e velocidade, estas páginas carregam
+**uma única coisa de terceiros**: o pequeno script do Cloudflare Web Analytics descrito em baixo. As fontes, os ícones e as
 imagens são servidos pelo próprio live.tips. Não há Google Analytics, não há gestor de
 etiquetas, não há píxel publicitário, não há widget incorporado.
 
@@ -67,8 +85,9 @@ associamos estas estatísticas à sua conta, e elas nunca incluem as suas gorjet
 Stripe nem nada do que escreva. Se preferir que a sua visita não seja contada, um bloqueador
 de conteúdos que bloqueie `cloudflareinsights.com` impede-o, e tudo continua a funcionar.
 
-O site guarda **dois valores no `localStorage` do seu navegador**, ambos definidos por si,
-ambos legíveis apenas por este site, e nenhum deles é alguma vez enviado seja para onde for:
+Estas páginas do site guardam **dois valores no `localStorage` do seu navegador**, ambos definidos
+por si, ambos legíveis apenas a partir deste endereço, e nenhum deles é alguma vez enviado seja para
+onde for (a versão para navegador da app guarda mais; ver *Modo um*):
 
 | Chave | O que memoriza |
 | --- | --- |
@@ -87,21 +106,27 @@ Tudo o que se segue depende de uma pergunta: **iniciou sessão?**
 A app corre **no dispositivo do próprio artista**, e tudo o que sabe vive aí:
 
 - A **chave restrita do Stripe** é guardada no porta-chaves do dispositivo (Keychain do
-  iOS/macOS, Keystore do Android) e só é enviada para `api.stripe.com`.
+  iOS/macOS, Keystore do Android) e só é enviada para `api.stripe.com`. **Na versão para navegador
+  não há porta-chaves:** a chave é guardada no armazenamento do próprio navegador, que oferece uma
+  proteção mais fraca. Use a versão para navegador apenas num dispositivo em que confie, e prefira
+  uma app instalada sempre que puder.
 - O **histórico de gorjetas, o histórico de sessões, a meta, a lista de pedidos de música e
   as definições da app** são guardados no armazenamento local do dispositivo. Isto inclui os
   nomes e as mensagens que os fãs juntam às suas gorjetas.
-- Desinstalar a app apaga tudo isso. Não há cópia de segurança na nuvem do nosso lado,
-  porque, neste modo, não há nuvem nenhuma do nosso lado.
+- **Remova os seus perfis na app antes de a desinstalar.** Nos dispositivos Apple, a chave pode
+  permanecer no porta-chaves depois da desinstalação, e no Android a sua própria cópia de segurança
+  da Google pode incluir os dados da app. Também pode revogar a chave no Stripe a qualquer momento.
+  Não há cópia de segurança na nuvem do nosso lado.
 
-**Nunca recebemos nada disto.** A app em si não traz nenhum SDK de análise, nenhum relator de
+**Apenas com Stripe, nunca recebemos nada disto.** Se ativar o Revolut, o MobilePay ou o Monzo, é
+criada uma página de gorjetas no nosso servidor, ver *O relé*. A app em si não traz nenhum SDK de análise, nenhum relator de
 falhas e nenhum código publicitário — nenhum, nem sequer desativados. O único acréscimo está
 na **versão para navegador**, em que a página que carrega a app inclui as estatísticas de
 visitas descritas em *Este site*. (As notificações push existem, mas são uma funcionalidade de
 sessão iniciada e estão desligadas até que as ative — ver *Modo dois*. Um dispositivo sem
 conta nunca recebe nenhuma.)
 
-Dois esclarecimentos, para que isto continue exatamente verdadeiro:
+Três esclarecimentos, para que isto continue exatamente verdadeiro:
 
 - A app procura as **taxas de câmbio** uma vez por dia em APIs públicas de taxas
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). São simples pedidos de
@@ -110,6 +135,10 @@ Dois esclarecimentos, para que isto continue exatamente verdadeiro:
   esses serviços.
 - Se usar a **versão para navegador** da app, o seu navegador transfere-a do nosso alojamento
   estático, e aplicam-se as estatísticas de visitas (ver *Este site*, acima).
+- A app inclui o software **Firebase** da Google, que arranca com a app mesmo que nunca inicie
+  sessão. A versão para navegador carrega esse software, e o motor que desenha a app, a partir dos
+  servidores da Google (`gstatic.com`), pelo que a Google vê o seu endereço IP. Não lhe são entregues
+  quaisquer gorjetas nem qualquer chave Stripe.
 
 ### Modo dois — iniciou sessão. Então alguns dados saem do dispositivo, de propósito.
 
@@ -154,12 +183,13 @@ incluída. Lá dentro:
 | Um pequeno **documento de perfil** — o nome de conta que escolheu, e qual o fornecedor que usou | para que o seletor de contas o possa identificar |
 | Um **feed do sino** — uma lista limitada das gorjetas e pedidos de música recentes que chegaram enquanto não estava a decorrer nenhum concerto | para que possa pôr-se a par do que perdeu |
 
-Agora a parte importante, sem rodeios: **sem conta, o nome e a mensagem de um fã nunca saem
-do dispositivo do artista. Com conta, ficam guardados nos servidores da Google sob o uid do
-artista, como parte do histórico sincronizado desse mesmo artista** e — como explicam as duas
+Agora a parte importante, sem rodeios: **sem conta e só com a Stripe, o nome e a mensagem de um
+fã nunca chegam ao nosso servidor. Com conta, ficam guardados nos servidores da Google sob o uid
+do artista, como parte do histórico sincronizado desse mesmo artista** e — como explicam as duas
 secções seguintes — **é agora o nosso servidor que os escreve lá.** Nenhuma outra conta os
-consegue ler, nós não olhamos para eles e nada é deduzido a partir deles — mas estão lá, e
-ficam lá durante o tempo que a banda existir, e deve saber disso antes de iniciar sessão.
+consegue ler, e nada é deduzido a partir deles. Enquanto operador, temos acesso técnico à base de
+dados, e usamo-lo apenas para operar, proteger e reparar o serviço. Os nomes e as mensagens são
+removidos ao fim de **24 meses**; os valores ficam durante o tempo que a banda existir.
 
 Terminar a sessão devolve o dispositivo ao modo local. Não apaga os dados da conta — ver
 *Apagar coisas*, mais abaixo.
@@ -222,7 +252,8 @@ perdido. Uma gorjeta que chega enquanto o seu palco está ao vivo não envia nad
 ver.
 
 - Para entregar uma notificação push, o **Firebase Cloud Messaging (FCM)** da Google precisa
-  de um **token push** do dispositivo. Guardamos esse token, e o idioma de interface do
+  de um **token push** do dispositivo. Nos dispositivos Apple, a mensagem passa também pela Apple.
+  Guardamos o token, e o idioma de interface do
   dispositivo, no registo do próprio dispositivo sob a sua conta, e é apagado no momento em
   que desativa as notificações, revoga o dispositivo ou termina a sessão. Os tokens mortos
   são removidos automaticamente.
@@ -233,7 +264,7 @@ ver.
 - Na web, entregar uma notificação push exige um pequeno **service worker** na raiz do site e
   o SDK de mensagens da Firebase, que o seu navegador transfere da Google (`gstatic.com`) da
   primeira vez. A notificação push web é depois transportada pelo próprio serviço de push do
-  seu navegador (no caso do Chrome, é o da Google). Nada disto é carregado a não ser que
+  seu navegador (no caso do Chrome, é o da Google). Não guardamos nenhum token push a não ser que
   tenha ativado as notificações.
 - **Uma conta de convidado e um dispositivo sem conta não recebem notificações**, porque uma
   notificação push precisa de uma conta a que possamos entregar e de um token que escolheu
@@ -241,10 +272,21 @@ ver.
 
 ## Onde tudo isto vive fisicamente
 
-O Firebase Auth, a Cloud Firestore, as nossas Cloud Functions e a chave da Cloud KMS que
-envolve o seu segredo do Stripe correm todos na **União Europeia** — a base de dados na
-multirregião `eur3` da Google, as funções e o key ring em `europe-west1`. A Google atua como
-nosso subcontratante ao abrigo dos
+A Cloud Firestore, as nossas Cloud Functions e a chave da Cloud KMS que envolve o seu segredo do
+Stripe estão alojadas na **União Europeia** — a base de dados na multirregião `eur3` da Google, as
+funções e o key ring em `europe-west1`.
+
+**O Firebase Authentication funciona nos Estados Unidos.** Se iniciar sessão, o seu id de utilizador
+e, a não ser que seja convidado, o seu endereço de e-mail e o seu nome são tratados aí. O Firebase
+Cloud Messaging, que transporta as notificações push, pode tratar dados em qualquer lugar onde a
+Google tenha instalações. A Resend, que transporta o nosso e-mail, guarda os seus dados nos Estados
+Unidos. A Cloudflare e o GitHub funcionam através de servidores em todo o mundo.
+
+Estas transferências assentam no **Quadro de Privacidade de Dados UE-EUA** quando a empresa está
+certificada e, nos restantes casos, nas **cláusulas contratuais-tipo** da Comissão Europeia incluídas
+nos termos de tratamento de dados dessa empresa. Escreva-nos se quiser saber onde as pode ler.
+
+A Google atua como nosso subcontratante ao abrigo dos
 [termos de privacidade e segurança da Firebase](https://firebase.google.com/support/privacy)
 e da sua própria [política de privacidade](https://policies.google.com/privacy). Como
 qualquer grande fornecedor, a Google pode envolver infraestrutura fora da UE para suporte e
@@ -258,6 +300,9 @@ Quando um fã paga com cartão, está na página de pagamento da **Stripe**, nã
 Stripe recolhe e trata os dados de pagamento como responsável pelo tratamento independente,
 ao abrigo da [Política de Privacidade da Stripe](https://stripe.com/privacy). Nunca vemos
 números de cartão.
+
+A app também trata como gorjetas os pagamentos feitos num leitor de cartões na mesma conta Stripe,
+pelo que esses pagamentos, sem nome, aparecem no histórico do artista.
 
 A forma como as suas gorjetas lhe chegam depende do modo:
 
@@ -273,13 +318,14 @@ A forma como as suas gorjetas lhe chegam depende do modo:
 
 ## O relé — apenas se o Revolut, o MobilePay ou o Monzo estiverem ativados
 
-As configurações apenas com Stripe nunca tocam nisto.
+As configurações apenas com Stripe e sem conta nunca tocam nisto.
 
 O Revolut, o MobilePay e o Monzo não oferecem qualquer forma de uma app confirmar que um
 pagamento aconteceu, por isso essas gorjetas passam por um pequeno relé open source que
 mantemos na **Firebase** — Cloud Functions e Firestore em `europe-west1`, com a página de
-gorjetas do fã servida a partir de **`tip.live.tips/t/<id>`**. Nunca toca no dinheiro. Aqui
-está tudo o que ele trata.
+gorjetas do fã servida a partir de **`tip.live.tips/t/<id>`**. Nunca toca no dinheiro. Para
+que o seu dispositivo possa gerir a página, a app cria um **id de utilizador anónimo** no Firebase
+Authentication, sem nome e sem e-mail. Aqui está tudo o que o relé trata.
 
 ### O que o artista guarda
 
@@ -303,7 +349,9 @@ para os fãs, de qualquer forma.
 
 O formulário de gorjeta pede um **valor** e, opcionalmente, um **nome** e uma **mensagem** —
 e, para um pedido de música, qual a música. É esse o formulário todo. Sem e-mail, sem número
-de telefone, sem conta.
+de telefone, sem conta. Pode dar gorjeta sem nome nem mensagem; não acontece nada se os omitir. Ambos
+podem ser mostrados num ecrã perante o público, por isso, por favor, não escreva nada sensível sobre
+si nem sobre mais ninguém.
 
 Para onde vai esse texto escrito pelo fã, e durante quanto tempo, depende de o artista ter ou
 não sessão iniciada:
@@ -312,16 +360,19 @@ não sessão iniciada:
   entrega** — um único documento que existe para ser entregue ao ecrã do artista. Quando o
   ecrã mostra a gorjeta, **o dispositivo do artista apaga esse documento.** A eliminação *é* a
   confirmação de receção. Se o ecrã do artista estiver offline — telemóvel bloqueado, sem
-  rede — a gorjeta **espera nessa fila durante um máximo de uma hora**, para não se perder
+  rede — a gorjeta **espera nessa fila durante cerca de uma hora**, para não se perder
   pura e simplesmente, e passa no momento em que o ecrã se voltar a ligar. Se ninguém se
   voltar a ligar, é **apagada sem ser vista**, varrida de acordo com um horário. Para um
-  artista sem conta, **essa fila é o único sítio onde texto escrito por um fã é alguma vez
-  guardado no nosso servidor, e uma hora é o seu limite absoluto.**
+  artista sem conta, **essa fila é o único sítio onde texto escrito por um fã é guardado no nosso
+  servidor, e é limpa no prazo de cerca de 70 minutos.** Para detetar toques duplos, guardamos também
+  uma impressão digital unidirecional de uma gorjeta até chegar a gorjeta seguinte ou a página ser
+  apagada.
 - **Se a página de gorjetas pertencer a uma conta com sessão iniciada**, não há fila. O nosso
   servidor escreve a gorjeta **diretamente no histórico do próprio artista** sob o seu uid —
   na sessão de hoje se estiver a decorrer um concerto, ou no arquivo da própria banda se não.
-  Aí fica **durante o tempo que a banda existir**; é o histórico do próprio artista, e é para
-  isso que iniciou sessão. As gorjetas com cartão ficam guardadas nesse mesmo histórico.
+  Aí fica **durante o tempo que a banda existir**, exceto que **o seu nome e a sua mensagem são
+  removidos ao fim de 24 meses**. As gorjetas com cartão ficam guardadas nesse mesmo histórico. O
+  prestador de serviços de pagamento do artista mantém os seus próprios registos.
 - O seu nome e a sua mensagem também são colocados na **nota de pagamento** que abre no
   Revolut, no MobilePay ou no Monzo — é assim que o artista sabe quem deu a gorjeta. Essas
   empresas tratam depois esses dados ao abrigo das suas próprias políticas de privacidade.
@@ -341,12 +392,12 @@ contra bots, por isso:
 - O seu IP é também usado para **limitar o número de pedidos** — enviar uma gorjeta, criar
   uma página de gorjetas, usar um código para acrescentar um dispositivo. O que guardamos
   para isso é um **hash criptográfico do IP com sal**, nunca o IP em si, durante cerca de
-  **duas horas**, e depois é apagado. O sal é um segredo do servidor: sem ele, o código
+  **três horas**, e depois é apagado. O sal é um segredo do servidor: sem ele, o código
   recusa-se a guardar seja o que for, em vez de manter um hash que pudesse ser revertido.
 - Os **registos operacionais da Google** guardam os detalhes técnicos dos pedidos ao relé —
-  URL, tempos, estado — durante alguns dias. O nosso código não regista deliberadamente
-  nenhum nome, nenhuma mensagem, nenhum segredo e nenhum cabeçalho. A Google atua como nosso
-  subcontratante.
+  URL, tempos, estado — durante um período limitado. O nosso código não regista nenhum nome,
+  nenhuma mensagem, nenhum segredo e nenhum cabeçalho; algumas entradas contêm o id interno de uma
+  conta ou de um dispositivo. A Google atua como nosso subcontratante.
 
 ### Contadores
 
@@ -359,6 +410,8 @@ detetar abusos e saber se a coisa é sequer usada. É um número. Não contém d
 | --- | --- | --- |
 | **Google (Firebase)** | As contas, os dados sincronizados de um artista com sessão iniciada, a chave Stripe cifrada, o relé, os tokens push e a sua entrega, os registos do servidor | A conta opcional, o relé opcional e as notificações push |
 | **Google Cloud KMS** | A chave que envolve o segredo do Stripe de um artista com sessão iniciada (nunca o segredo em claro) | Manter a chave Stripe guardada ilegível em repouso |
+| **Apple** | O seu início de sessão, se usar Iniciar sessão com a Apple, e as notificações push nos dispositivos Apple | Início de sessão e push |
+| **Serviços de taxas de câmbio** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | O endereço IP do dispositivo que pede as taxas do dia | Mostrar os valores numa única moeda |
 | **Stripe** | Os dados de pagamento do fã, como responsável pelo tratamento independente; e, para um artista com sessão iniciada, os pedidos que o nosso servidor faz com a sua chave e quaisquer eventos de gorjeta enviados ao nosso webhook | Gorjetas por cartão |
 | **Cloudflare** | O IP e o user-agent de quem carrega este site; as estatísticas de visitas descritas acima; e o IP do fã, para a verificação Turnstile na página de gorjetas. E o nosso DNS. | Entregar e proteger o site, contar as visitas, manter os bots longe do formulário de gorjeta |
 | **Resend** | O endereço de e-mail, o nome e o texto de uma mensagem que enviamos a um utilizador com sessão iniciada | Enviar e-mail a partir do live.tips |
@@ -371,54 +424,90 @@ Não vendemos nada a ninguém, e não há mais ninguém nessa lista.
 ## Fundamento jurídico, se precisar de um (RGPD)
 
 - Manter uma conta que pediu, sincronizar os seus próprios dados para os seus próprios
-  dispositivos, guardar a sua chave Stripe para que as suas gorjetas cheguem ao seu histórico,
-  manter o relé a funcionar para um artista que o ativou, entregar a gorjeta de um fã ao ecrã
-  a que se destinava, e enviar uma notificação push que ativou: **execução de um serviço que
-  solicitou**.
+  dispositivos, guardar a sua chave Stripe, manter o relé a funcionar para um artista que o ativou
+  e enviar uma notificação push que ativou: **execução de um contrato** com o artista, artigo 6.º,
+  n.º 1, alínea b).
+- Mostrar a gorjeta de um fã no ecrã do artista e conservá-la no histórico do artista: **interesse
+  legítimo**, artigo 6.º, n.º 1, alínea f). O interesse é o do artista, em ver e registar as gorjetas
+  que recebe. O nome e a mensagem são opcionais, e pode opor-se.
 - Limitação de pedidos, Turnstile, quotas por IP com hash e revogação de dispositivos:
-  **interesse legítimo** em impedir que um serviço gratuito e aberto seja destruído por bots
+  **interesse legítimo**, artigo 6.º, n.º 1, alínea f), em impedir que um serviço gratuito e aberto seja destruído por bots
   e fraude, e em manter as contas dos artistas seguras.
 - Registos do servidor: **interesse legítimo** em operar e proteger o serviço.
 - Estatísticas de visitas e e-mails ocasionais sobre o próprio serviço: **interesse legítimo**
   em saber se o projeto é usado e em informar os seus utilizadores do que os afeta. Pode
   opor-se a qualquer uma destas coisas a qualquer momento.
 
+Não é obrigado a dar-nos quaisquer dados. Sem uma conta, simplesmente não podemos oferecer
+sincronização e, sem a sua chave Stripe, não podemos mostrar gorjetas por cartão. Não tomamos decisões
+sobre si por meios automatizados que produzam efeitos jurídicos ou o afetem significativamente de forma
+similar.
+
 ## Apagar coisas
 
 Isto conta mais do que qualquer promessa que pudéssemos fazer a respeito, por isso aqui fica
 exatamente o que existe hoje.
 
-- **Sem conta**: desinstale a app. É tudo, desapareceu.
+- **Sem conta**: remova os seus perfis na app e depois desinstale-a. Se tinha uma página de
+  gorjetas, apague-a primeiro; caso contrário, é apagada após 90 dias de inatividade.
 - **Uma banda**: remover uma banda na app apaga os dados dessa banda na nuvem — as suas
-  definições, as suas chaves, as suas sessões, o seu histórico de gorjetas — juntamente com a
-  cópia que está no dispositivo.
+  definições, as suas chaves, as suas sessões, o seu histórico de gorjetas, a sua página de gorjetas
+  e as suas entradas no feed do sino — juntamente com a cópia que está no dispositivo. Isto fica
+  concluído pouco depois de a remover.
 - **Uma página de gorjetas**: apague-a ou volte a gerá-la na app e é limpa do relé de
   imediato, incluindo quaisquer gorjetas pendentes.
 - **Notificações push**: desative-as num dispositivo e o seu token push é apagado. O feed do
   sino é limpo com a banda ou com a conta.
 - **Um dispositivo**: Definições → Segurança lista os seus dispositivos. Pode revogar um, ou
-  terminar a sessão em todo o lado — o que termina a sessão de todos os outros dispositivos
-  imediatamente, não a prazo.
+  terminar a sessão em todos os outros. Terminar a sessão em todos os outros encerra as outras
+  sessões; num único dispositivo revogado, a sessão é terminada da próxima vez que ele estiver
+  online.
 - **A sua conta inteira**: a app apaga-a, a partir das definições de início de sessão da sua
   conta, juntamente com todas as bandas, páginas de gorjetas, históricos e dispositivos que
   lhe pertencem, a chave Stripe que guardamos e qualquer webhook que tenhamos acrescentado. Se
   não conseguir entrar na app, escreva para **[contact@live.tips](mailto:contact@live.tips)**
   e fá-lo-emos à mão.
+- **O que fica durante algum tempo**: os registos técnicos necessários para concluir a eliminação e
+  para ignorar mensagens repetidas da Stripe, durante alguns dias, e eventuais cópias de segurança da
+  base de dados, até expirarem. Os produtos, os preços, os links de pedido de música e os pagamentos
+  que estão na conta Stripe do próprio artista pertencem ao artista e ficam lá; o artista pode
+  desativar os links no Stripe.
+- **Contas não usadas**: não apagamos uma conta automaticamente por não ser usada. Apague-a você
+  mesmo, ou peça-nos que o façamos.
+
+## Se algo correr mal
+
+Se dados pessoais que guardamos ficarem expostos de uma forma que ponha pessoas em risco,
+comunicamo-lo à autoridade finlandesa de proteção de dados no prazo de 72 horas após termos
+conhecimento do facto, e informamos as pessoas e os artistas em causa sem demora injustificada.
 
 ## Os seus direitos
 
-Pode pedir-nos uma cópia, a correção ou a eliminação de tudo o que tenhamos sobre si, e
-pode apresentar queixa à autoridade nacional de proteção de dados do seu país. Escreva para
-**[contact@live.tips](mailto:contact@live.tips)**.
+Pode pedir-nos que:
+
+- lhe demos **uma cópia** do que temos sobre si, ou que o **corrijamos**;
+- o **apaguemos**;
+- **limitemos** a forma como o usamos enquanto uma questão está a ser resolvida;
+- lhe entreguemos os dados que nos deu num formato comum, para que os possa **levar para outro
+  lado**;
+- paremos, quando nos baseamos no interesse legítimo: tem o **direito de oposição**.
+
+Escreva para **[contact@live.tips](mailto:contact@live.tips)**. É gratuito, e respondemos **no prazo
+de um mês**. Podemos pedir-lhe algo que mostre que os dados são seus.
+
+Também pode apresentar queixa à autoridade de proteção de dados do lugar onde vive. Na Finlândia, é o
+**Gabinete do Provedor da Proteção de Dados**, [tietosuoja.fi](https://tietosuoja.fi/en/),
+P.O. Box 800, 00531 Helsinki, tietosuoja@om.fi.
 
 Na prática, a maior parte disso já está nas suas mãos: um artista pode apagar uma página de
-gorjetas ou uma banda na app instantaneamente, as gorjetas de fãs não entregues numa página
-sem conta evaporam-se dentro de uma hora e, se nunca iniciar sessão, nada disso esteve alguma
-vez em lado nenhum a não ser no seu próprio dispositivo.
+gorjetas ou uma banda na app a qualquer momento, as gorjetas de fãs não entregues numa página sem
+conta são eliminadas no prazo de cerca de uma hora e, se usar apenas o Stripe e nunca iniciar sessão,
+nunca chegámos a ter as suas gorjetas.
 
 ## Crianças
 
-O live.tips não se dirige a crianças e não tratamos conscientemente os seus dados.
+O live.tips não se dirige a crianças. Uma página de gorjetas está aberta a qualquer pessoa, por isso, se
+uma criança tiver deixado um nome ou uma mensagem, escreva-nos e ajudaremos a removê-lo.
 
 ## Alterações
 
@@ -429,4 +518,5 @@ exatamente o que mudou e quando.
 ## Idioma
 
 Esta política é publicada em todos os idiomas que o site suporta, por conveniência. Se uma
-tradução e a versão em inglês divergirem, **a versão em inglês é a que conta**.
+tradução e a versão em inglês divergirem, **a versão em inglês é a original**, mas a diferença nunca é
+usada para reduzir os seus direitos.

@@ -18,7 +18,7 @@ oluşturulur, **senin** Stripe bakiyene yerleşir ve **senin** Stripe takvimine 
 ödenir. Tek ücret, Stripe'ın kendi standart işlem komisyonudur; onu da Stripe senden
 doğrudan tahsil eder, tıpkı Stripe'ı kendin entegre etmiş olsaydın olacağı gibi.
 
-Bizim tarafımızda hiçbir defter yok, çünkü kaydedilecek bir şey yok. Önce parayı
+Bizim tarafımızda hiçbir bakiye yok, çünkü bize hiç para ulaşmaz. Önce parayı
 tutan şeyi inşa etmeden bir yüzdeyi sıyırıp alamazdık — ve öyle bir şey de yok.
 
 Bu, oturum açsan da açmasan da geçerli. Oturum açmanın değiştirdiği şey *veri*
@@ -29,14 +29,20 @@ dürüst.
 
 Kurulum, canlı bir gizli anahtar değil, *kısıtlı* bir Stripe API anahtarı ister —
 öylelerini düpedüz reddederiz. "Kısıtlı", anahtarın iki şey yapabildiği anlamına
-gelir: "ne kadar istersen öde" bahşiş bağlantısını oluşturmak ve bahşişlerin
-gelişini izlemek. Bakiyeni okuyamaz, ödemeleri tetikleyemez, iade yapamaz ya da
-müşteri verilerine dokunamaz. Yarın sızsa, patlama yarıçapı bir bahşiş
-bağlantısıdır.
+gelir: "ne kadar istersen öde" bahşiş bağlantısını oluşturmak ve hesabındaki ödemeleri
+okumak. Bakiyeni okuyamaz, para çekimlerini tetikleyemez, iade yapamaz ya da para
+taşıyamaz. Ödeme kayıtlarını ise *okuyabilir* ve bunlar, ad veya e-posta adresi gibi,
+Stripe'ın ödeyen hakkında bildiklerini içerir. Yarın sızsa, biri sen anahtarı iptal edene
+kadar hesabında bahşiş bağlantıları oluşturabilir ve o kayıtları okuyabilir. Bu, korumaya
+değer.
 
-**Hesap yokken, o anahtar cihazından asla çıkmaz.** Cihazının kendi anahtar
-zincirinde durur ve yalnızca TLS üzerinden `api.stripe.com` adresine gönderilir.
-Ortada hiçbir live.tips sunucusu yoktur.
+**Hesap yokken, o anahtar bize asla ulaşmaz.** Cihazının kendi anahtar zincirinde durur
+ve yalnızca TLS üzerinden `api.stripe.com` adresine gönderilir. Tarayıcı sürümünde
+anahtar zinciri yoktur: anahtar o tarayıcının kendi deposunda durur; bu daha zayıf bir
+korumadır, o yüzden onu yalnızca güvendiğin bir cihazda kullan. Yalnızca Stripe
+kullandığın sürece hiçbir live.tips sunucusu anahtarını ya da bahşişlerini görmez.
+Uygulama herkese açık döviz kurlarını çeker ve Google'ın Firebase yazılımını yükler;
+ikisine de ne anahtar ne de bahşiş verilir.
 
 **Oturum açtığında, anahtar bize taşınır** — çünkü yalnızca tek bir telefonda var
 olan bir anahtar, sahnedeki tablete de hizmet edemez. Onu şifreleriz (her sır için
@@ -52,15 +58,14 @@ paraya değil — veriye.
 
 İki tane var ve ikisi de asgari.
 
-**Aktarıcı**, Revolut ve MobilePay'in Stripe gibi bir tarayıcıdan sürülememesi
-yüzünden vardır. Bunları etkinleştirmek, bahşiş sayfanı `tip.live.tips` adresinde
+**Aktarıcı**, Revolut, MobilePay ve Monzo'nun Stripe gibi bir tarayıcıdan sürülememesi
+yüzünden vardır. Hesabın olmasa bile kullanılır. Bunları etkinleştirmek, bahşiş sayfanı `tip.live.tips` adresinde
 sunan bir avuç Firebase fonksiyonunu devreye sokar. Senin herkese açık bahşiş
 sayfası profilini saklar — yayımlamayı seçtiğin görünen adı ve ödeme tanıtıcılarını
 — ve arkasında hesap olmayan bir sayfa için hiçbir bahşiş geçmişi tutmaz: bir bahşiş
 yalnızca sahnedeki cihazın onu gösterene kadar bekler ve kimsenin dönüp almadığı her
-şey bir saat içinde süpürülür. Hiç para görmez ve 90 günlük hareketsizliğin ardından
-kendini siler. Yalnızca Stripe kullanıyor ve hiç oturum açmıyorsan, aktarıcıya
-hiçbir zaman başvurulmaz.
+şey yaklaşık 70 dakika içinde süpürülür. Hiç para görmez ve 90 günlük hareketsizliğin ardından kendini
+siler. Yalnızca Stripe kullanıyor ve hiç oturum açmıyorsan, aktarıcı hiçbir zaman bir bahşiş görmez.
 
 **Stripe tarafı** yalnızca oturum açtığında var olur. Anahtarın artık bizde durduğu
 için, uygulaman bahşiş bağlantını oluşturmayı ve bahşişlerini okumayı, sabit bir
@@ -77,26 +82,32 @@ bir kurulum ikisine de bağlı değildir.
 ## Açmak zorunda olmadığın hesap
 
 Uygulama hâlâ cihazın kendi yerel profiliyle açılıyor; her zaman olduğu gibi:
-bahşiş kavanozun, anahtarın ve bahşiş geçmişin cihazında yaşıyor, başka hiçbir
-yerde. Kaydolunacak bir şey yok.
+bahşiş kavanozun, anahtarın ve bahşiş geçmişin cihazında yaşıyor. (Revolut, MobilePay
+veya Monzo'yu açarsan, yukarıdaki aktarıcı bahşiş sayfanı da tutar.) Kaydolunacak bir şey
+yok.
 
 Oturum açmak — Apple ile, Google ile ya da misafir olarak — artık mümkün ve tek bir
 sebep için var: ikinci bir cihaz. Sahnedeki tablet ile cebindeki telefon aynı geceyi
-gösterecekse, aralarında bir şeyin durması gerekir; o şey de yalnızca senin
-okuyabildiğin bir kullanıcı kimliği altındaki Firestore. Grupların, ayarların,
-bahşiş geçmişin — ve yukarıda anlatıldığı gibi şifrelenmiş olarak, Stripe anahtarın —
-orada durur. Bu, gizlilik hikâyesinde gerçek bir değişiklik ve sonradan
-keşfedilmektense açıkça söylenmeyi hak ediyor: hesap olmadan hiçbir sunucu bir
-bahşişi görmez; hesapla birlikte bizim sunucumuzun sadece sana ait köşesi görür ve
-bahşişlerin bizim sunucumuzdan geçer. Bu, ikinci cihazın bedeli ve ödemek ya da
-reddetmek sana kalmış. Asla dokunmadığı şey ise para: bir hesap verilerini taşır,
-bakiyeni değil ve hâlâ hiçbir pay almıyoruz.
+gösterecekse, aralarında bir şeyin durması gerekir; o şey de Google'ın veritabanı
+Firestore. Grupların, ayarların ve bahşiş geçmişin — hayran adları ve mesajları dahil —
+orada durur; yukarıda anlatıldığı gibi şifrelenmiş Stripe anahtarın da. Sana ait köşeyi
+başka hiçbir kullanıcı okuyamaz. İşletmeci olarak biz teknik olarak okuyabiliriz ve bu
+erişimi yalnızca hizmeti çalıştırmak, güvenliğini sağlamak ve onarmak için kullanırız.
+Adlar ve mesajlar 24 ay sonra kaldırılır. Oturum açma işleminin kendisi, yani Firebase
+Authentication, Amerika Birleşik Devletleri'nde işlenir.
+
+Bu, gizlilik hikâyesinde gerçek bir değişiklik ve sonradan keşfedilmektense açıkça
+söylenmeyi hak ediyor: hesap yokken ve yalnızca Stripe ile, hiçbir live.tips sunucusu bir
+bahşişi görmez; hesapla birlikte bizim sunucumuz onları saklar. Tam liste [Gizlilik
+Politikası](/tr/privacy/)'nda. Bu, ikinci cihazın bedeli ve ödemek ya da reddetmek sana
+kalmış. Asla dokunmadığı şey ise para: bir hesap verilerini taşır, bakiyeni değil ve hâlâ
+hiçbir pay almıyoruz.
 
 ## Neden bize öylece inanmamalısın
 
 Yukarıdakilerin hepsi doğrulanabilir. Kod tabanı MIT lisanslı ve herkese açık; site
 ise GitHub Actions tarafından GitHub Pages'e dağıtılan statik bir derleme — gizli
 altyapı yok, kapalı kapı ardında derlenmiş hiçbir şey yok. Bir demo bahşiş sırasında
-ağ sekmesini aç ve istekleri oku. Beklediğinden daha azdır.
+ağ sekmesini aç ve istekleri oku.
 
-Asıl ürün iddiası budur. Güvenilir olduğumuz değil, buna ihtiyacın olmadığı.
+Asıl ürün iddiası budur. Bize güvenmen gerektiği değil, kontrol edebileceğin.

@@ -104,9 +104,10 @@ em **None**.
 
 Agora faça o exercício que torna isto tudo digno de nota. O seu tablet desaparece da mesa de
 merchandising à uma da manhã. O que pode o ladrão fazer com a chave que está no keychain? Ler
-o seu histórico de gorjetas e criar mais links de gorjeta na sua conta. É todo o raio da
-explosão. Não vê o seu saldo, não pode desencadear uma transferência, não pode emitir um
-reembolso para um cartão que controle, não pode ler uma lista de clientes. Revoga a chave a
+os seus registos de pagamento, incluindo os dados do pagador que a Stripe guarda com eles, como
+um nome ou um endereço de e-mail, e criar mais links de gorjeta na sua conta. É esse o raio da
+explosão, e os dados dos fãs são a parte a levar a sério. Não vê o seu saldo, não pode desencadear
+uma transferência, não pode emitir um reembolso para um cartão que controle. Revoga a chave a
 partir do telemóvel no táxi para casa e o dispositivo apaga-se. Nada do seu dinheiro se mexeu.
 
 Essa assimetria — acesso de escrita ao pote, zero acesso ao dinheiro — é a única razão pela
@@ -203,7 +204,7 @@ transferência.
 E repare no que isto faz à comparação com que começou. Uma plataforma que cobra 0 % por cima da
 Stripe está a cobrar-lhe 0 % por cima **disto**. O 0 % deles é real — e é 0 % daquilo que o
 processador deixou. A via dos cartões de ninguém é grátis: a afirmação honesta é "nenhum corte além
-do do processador", e quem afirmar mais está a mentir ou não está a usar cartões.
+do do processador", e vale a pena perguntar o que fica de fora de qualquer afirmação que vá mais longe.
 
 ## O que tem agora, e o que não tem
 
@@ -219,10 +220,13 @@ um desconhecido não mexa no tablet entre sets, e a camada das mil pequenas deci
 acontece quando a wi-fi da sala cai a meio do set.
 
 É isso que é o [live.tips](https://github.com/mekedron/live.tips) — exatamente esta arquitetura,
-acabada, com licença MIT. A chave restrita com aquelas cinco permissões, o ciclo de cursor sobre
-`/v1/events`, a criação de Product/Price/Payment Link — tudo a correr no dispositivo do artista,
-contra a conta dele. Não há servidor live.tips no caminho da Stripe nem saldo live.tips em lado
-nenhum, coisa que escrevemos à parte em
+acabada, com licença MIT. A chave restrita com aquelas cinco permissões — mais *Charges: Read*, para
+ver as gorjetas feitas num leitor de cartões —, o ciclo de cursor sobre `/v1/events`, a criação de
+Product/Price/Payment Link — tudo a correr no dispositivo do artista, contra a conta dele. Sem conta,
+não há servidor live.tips no caminho da Stripe; se iniciar sessão para usar um segundo dispositivo, a
+chave e a sondagem passam para o nosso. Na versão para navegador sem conta, a chave fica mesmo no
+armazenamento do próprio navegador, por isso use uma app instalada sempre que puder. Não há saldo
+live.tips em lado nenhum, coisa que escrevemos à parte em
 [como o live.tips lida com o dinheiro](post:how-live-tips-handles-money).
 
 Leia o código, leve as peças que quiser, ou simplesmente use-o. A ideia deste artigo é que a

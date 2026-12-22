@@ -19,7 +19,7 @@ Stripe. A única taxa é a taxa de processamento padrão da própria Stripe, que
 Stripe te cobra diretamente, tal como faria se tivesses integrado a Stripe por ti
 próprio.
 
-Não há registo do nosso lado porque não há nada a registar. Não conseguiríamos
+Não há saldo do nosso lado porque nenhum dinheiro chega até nós. Não conseguiríamos
 tirar uma percentagem sem primeiro construir a coisa que retém o dinheiro — e não
 existe tal coisa.
 
@@ -31,14 +31,20 @@ honestas sobre exatamente como.
 
 A configuração pede uma chave de API *restrita* da Stripe, não uma chave secreta
 real — essas recusamos por completo. Restrita significa que a chave pode fazer
-duas coisas: criar o link de gorjeta paga-o-que-quiseres e observar as gorjetas a
-chegar. Não consegue ler o teu saldo, despoletar pagamentos, emitir reembolsos nem
-tocar em dados de clientes. Se vazasse amanhã, o raio da explosão é um link de
-gorjeta.
+duas coisas: criar o link de gorjeta paga-o-que-quiseres e ler os pagamentos da tua
+conta. Não consegue ler o teu saldo, despoletar transferências, emitir reembolsos nem
+mover dinheiro. *Consegue* ler os registos de pagamento, e esses incluem o que a Stripe
+sabe sobre o pagador, como um nome ou um endereço de e-mail. Se vazasse amanhã, alguém
+poderia criar links de gorjeta na tua conta e ler esses registos até revogares a chave.
+Isso merece ser protegido.
 
-**Sem conta, essa chave nunca sai do teu dispositivo.** Fica no porta-chaves do
-próprio dispositivo e só alguma vez é enviada para `api.stripe.com` através de TLS.
-Não há absolutamente nenhum servidor live.tips no meio.
+**Sem conta, essa chave nunca chega até nós.** Fica no porta-chaves do próprio
+dispositivo e só alguma vez é enviada para `api.stripe.com` através de TLS. Na versão
+para navegador não há porta-chaves: a chave fica no armazenamento do próprio navegador,
+que oferece uma proteção mais fraca, por isso usa-a apenas num dispositivo em que
+confies. Enquanto usares apenas a Stripe, nenhum servidor live.tips vê a tua chave nem as
+tuas gorjetas. A app vai buscar taxas de câmbio públicas e carrega o software Firebase da
+Google, e a nenhum deles é entregue uma chave ou uma gorjeta.
 
 **Quando inicias sessão, a chave passa para nós** — porque uma chave que só existe
 num telemóvel não pode servir também o tablet no palco. Ciframo-la (uma chave
@@ -54,15 +60,15 @@ gorjetas. Nunca o dinheiro — os dados.
 
 São dois, e ambos são mínimos.
 
-**O relé** existe porque a Revolut e a MobilePay não podem ser conduzidas a partir
-de um navegador da forma como a Stripe pode. Ativá-las liga um punhado de funções
+**O relé** existe porque a Revolut, a MobilePay e o Monzo não podem ser conduzidos a partir
+de um navegador da forma como a Stripe pode. É usado mesmo que não tenhas conta. Ativá-los liga um punhado de funções
 Firebase que servem a tua página de gorjetas em `tip.live.tips`. Guarda o perfil
 público da tua página de gorjetas — o nome de apresentação e os identificadores de
 pagamento que escolheste publicar — e, para uma página sem conta por trás, não
 mantém histórico de gorjetas: uma gorjeta espera apenas até o teu dispositivo de
-palco a mostrar, e tudo aquilo por que ninguém voltou é varrido dentro da hora. Não
-vê dinheiro e autoelimina-se após 90 dias de inatividade. Se usares apenas a Stripe
-e nunca iniciares sessão, o relé nunca chega a ser contactado.
+palco a mostrar, e tudo aquilo por que ninguém voltou é varrido em cerca de 70 minutos. Não vê dinheiro e
+autoelimina-se após 90 dias de inatividade. Se usares apenas a Stripe e nunca iniciares sessão, o relé
+nunca vê uma gorjeta.
 
 **O lado da Stripe** só existe a partir do momento em que inicias sessão. Como a
 tua chave passa agora a viver connosco, a tua app pede a um pequeno conjunto de
@@ -80,27 +86,32 @@ apenas com Stripe e sem conta não depende de nenhum.
 
 A app continua a arrancar num perfil que vive apenas no dispositivo, tal como
 sempre foi: o teu mealheiro, a tua chave e o teu histórico de gorjetas estão no
-dispositivo e em mais lado nenhum. Não há nada para subscrever.
+dispositivo. (Se ativares a Revolut, a MobilePay ou o Monzo, o relé acima guarda também a
+tua página de gorjetas.) Não há nada para subscrever.
 
 Iniciar sessão — com a Apple, com a Google ou como convidado — é agora possível, e
 existe por uma única razão: um segundo dispositivo. Se o tablet no palco e o
 telemóvel no teu bolso têm de mostrar a mesma noite, algo tem de ficar entre eles,
-e esse algo é o Firestore, sob um id de utilizador que só tu podes ler. As tuas
-bandas, definições, histórico de gorjetas — e, cifrada como acima, a tua chave
-Stripe — vivem lá. É uma mudança real na história da privacidade e merece ser dita
-às claras em vez de descoberta: sem conta, nenhum servidor vê alguma vez uma
-gorjeta; com conta, o teu próprio canto do nosso vê, e é pelo nosso servidor que
-passam as tuas gorjetas. É o preço do segundo dispositivo, e cabe-te a ti pagá-lo
-ou recusá-lo. Aquilo em que nunca toca é o dinheiro — uma conta move os teus dados,
-não o teu saldo, e continua a não haver comissão.
+e esse algo é o Firestore, a base de dados da Google. As tuas bandas, definições e
+histórico de gorjetas — nomes e mensagens dos fãs incluídos — vivem lá, e também a tua
+chave Stripe, cifrada como acima. Nenhum outro utilizador consegue ler o teu canto. Nós,
+enquanto operador, tecnicamente conseguimos, e usamos esse acesso apenas para operar,
+proteger e reparar o serviço. Os nomes e as mensagens são removidos ao fim de 24 meses. O
+próprio início de sessão, o Firebase Authentication, é tratado nos Estados Unidos.
+
+É uma mudança real na história da privacidade e merece ser dita às claras em vez de
+descoberta: sem conta e apenas com Stripe, nenhum servidor live.tips vê uma gorjeta; com
+conta, o nosso guarda-as. A [Política de Privacidade](/pt/privacy/) tem a lista completa. É
+o preço do segundo dispositivo, e cabe-te a ti pagá-lo ou recusá-lo. Aquilo em que nunca
+toca é o dinheiro — uma conta move os teus dados, não o teu saldo, e continua a não haver
+comissão.
 
 ## Porque não deves acreditar na nossa palavra
 
 Tudo o que está acima é verificável. O código-fonte tem licença MIT e é público,
 e o site é uma compilação estática publicada pelo GitHub Actions no GitHub Pages
 — sem infraestrutura escondida, nada compilado atrás de uma porta. Abre o
-separador de rede durante uma gorjeta de demonstração e lê os pedidos. São menos
-do que esperas.
+separador de rede durante uma gorjeta de demonstração e lê os pedidos.
 
-É essa a verdadeira afirmação do produto. Não que sejamos de confiança, mas que
-não precisas que o sejamos.
+É essa a verdadeira afirmação do produto. Não que devas confiar em nós, mas que podes
+verificar.

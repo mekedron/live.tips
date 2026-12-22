@@ -22,19 +22,20 @@ Quel fan ha tempo. Può crearsi un account. Può leggere i tuoi livelli.
 
 Tutto in quei prodotti discende da quest'unica ipotesi. Gli abbonamenti, il negozio,
 i post esclusivi, la galleria, i ruoli su Discord. È una buona ipotesi, e la servono
-bene. Non facciamo i timidi: il link «offri un caffè allo sviluppatore» di questo
-stesso progetto porta a Buy Me a Coffee, e fa quel lavoro benissimo.
+bene.
 
 TipTopJar è più vicino al bersaglio — è un prodotto per le mance più che una
-piattaforma per creator, e stampa un codice QR. Ma parte comunque col riservarti un
-nome utente, verificare la tua identità e chiederti un account PayPal Business.
+piattaforma per creator, e stampa un codice QR. Ma, stando alle sue pagine pubbliche
+a luglio 2026, parte comunque col riservarti un nome utente, verificare la tua
+identità e chiederti un account PayPal Business.
 
 Niente di tutto ciò è sbagliato. Semplicemente non è un palco.
 
 ## La commissione è la parte su cui tutti discutono
 
 È anche la parte in cui la risposta onesta ci è meno lusinghiera di quanto vorrebbe
-il marketing, quindi facciamola come si deve.
+il marketing, quindi facciamola come si deve. Tutto ciò che segue è quanto dicevano
+le pagine pubbliche di ciascun servizio a luglio 2026.
 
 **Ko-fi prende lo 0% di una mancia**, e la versa direttamente sul tuo Stripe o
 PayPal. Parole loro: *«Su Ko-fi vieni pagato direttamente, non tratteniamo mai il
@@ -48,15 +49,14 @@ che non puoi toccare finché non raggiunge i 10 $, e il primo prelievo passa per
 coda di revisione che, secondo il loro centro assistenza, richiede di solito dai 7
 ai 14 giorni.
 
-**TipTopJar** applica una commissione per mancia che chiede al tuo fan di coprire in
-aggiunta alla mancia — la sua scheda su Product Hunt la definisce un 5% fisso, anche
-se il numero non compare da nessuna parte sul sito stesso. Il piano gratuito
-comporta una **commissione di attivazione una tantum di 9,99 $** e paga in 3-5
-giorni lavorativi; i prelievi in giornata costano 9,99 $ al mese.
+**TipTopJar** descrive una commissione per mancia che al tuo fan viene chiesto di
+coprire in aggiunta alla mancia. Non abbiamo trovato la percentuale sul suo sito,
+quindi chiedila prima di registrarti. Il piano gratuito comporta una **commissione di
+attivazione una tantum di 9,99 $** e paga in 3-5 giorni lavorativi; i prelievi in
+giornata costano 9,99 $ al mese.
 
-Quindi: uno è gratuito sulle mance, uno si prende un decimo della tua serata una
-volta che il processore ha finito, e uno ti fa pagare dieci dollari prima ancora che
-il tuo primo fan abbia scansionato alcunché.
+Quindi: uno è gratuito sulle mance, uno si prende il 5% oltre a ciò che prende il
+processore, e uno indica una commissione di attivazione di circa dieci dollari.
 
 ## Zero per cento non è la stessa cosa di niente
 
@@ -75,22 +75,21 @@ di un processore è lo stesso su una mancia da 2 € e su una da 200 €, e le m
 piccole per natura. Una mancia con carta atterra sempre un po' più leggera di quanto
 è stata lanciata.
 
-**Una mancia via Revolut o MobilePay non ha dentro alcun processore.** Il tuo fan
-apre il suo Revolut e manda denaro al tuo `@username`; i trasferimenti da Revolut a
-Revolut sono gratuiti e arrivano in pochi secondi. Oppure apre MobilePay e paga
-sulla tua Box, che in Finlandia è gratuita per i trasferimenti personali sotto i
-400 € — una soglia che nessuna mancia da artista di strada andrà mai a sfiorare. È
-la stessa cosa che succede quando qualcuno restituisce a un amico i soldi di una
-birra, perché è letteralmente questo: un trasferimento personale tra due persone.
-Nessun esercente, nessun acquirer, nessuna percentuale, nessun trenta centesimi.
+**Un trasferimento all'interno di Revolut o MobilePay non ha dentro alcun processore
+di carte.** Il tuo fan apre la propria app e ti manda il denaro. A luglio 2026
+Revolut diceva che i trasferimenti tra i suoi utenti personali sono gratuiti, e
+MobilePay in Finlandia diceva lo stesso dei trasferimenti personali sotto i 400 €.
 
-Una mancia da 5 € arriva come 5 €. Non come 5 € meno una quota di niente, e meno una
-commissione di elaborazione, e meno una commissione di prelievo. Come 5 €.
+Su questo c'è un vero asterisco. **Quei prezzi gratuiti sono per uso privato.**
+MobilePay dice che la sua Box è solo per uso privato, e gli account personali Revolut
+e Monzo non sono per uso professionale. Se ti esibisci per guadagnare, usa un
+prodotto business, che ha le proprie commissioni, oppure incassa il pagamento tramite
+Stripe — anche MobilePay può essere accettato così. Un fornitore può limitare un
+account che viola i suoi termini.
 
-È questo che «senza commissioni» dovrebbe significare, e su quei due binari possiamo
-dirlo senza asterisco. Strana conclusione per una sezione sulle commissioni, quindi
-diciamo la parte che si tace: il denaro non è mai stato la cosa costosa che ti
-prendono.
+Quindi verifica cosa vale per te prima di contare su una mancia da 5 € che arriva
+come 5 €. E poi la parte che si tace: il denaro non è mai stato la cosa costosa che
+ti prendono.
 
 ## Ciò che davvero ti prendono è la sala
 
@@ -106,11 +105,13 @@ funzionato per quattrocento anni, ed è la cosa che è morta quando tutti hanno 
 di portare monete.
 
 Ko-fi ha gli avvisi in diretta, e sono buoni — ma sono un overlay per OBS, rivolto a
-uno spettatore seduto a casa davanti a Twitch. Buy Me a Coffee non ha alcuna
-superficie dal vivo. TipTopJar ti stamperà un codice QR e ti mostrerà una dashboard
-in tempo reale, che è uno schermo per *te*, non per la sala.
+uno spettatore seduto a casa davanti a Twitch. Sulle pagine pubbliche di Buy Me a
+Coffee non abbiamo trovato alcuno schermo pensato per una sala dal vivo. TipTopJar ti
+stamperà un codice QR e ti mostrerà una dashboard in tempo reale, che è uno schermo
+per *te*, non per la sala.
 
-Non uno solo di loro metterà un barattolo davanti al tuo pubblico.
+Stando alle loro pagine pubbliche a luglio 2026, non ne abbiamo trovato uno che metta
+un barattolo davanti al tuo pubblico.
 
 ![Due modi in cui una mancia raggiunge un artista: attraverso una piattaforma, un saldo trattenuto e una coda di pagamento, oppure direttamente dal fan all'artista.](assets/money-path-it.svg)
 
@@ -121,15 +122,13 @@ valle di ciò che sono.
 
 Per accettare una mancia via Revolut con live.tips scrivi il tuo `@username`
 nell'app. Per accettare MobilePay incolli il link della tua Box. Ecco tutta
-l'integrazione. Nessun account, nessuna registrazione, nessun controllo d'identità,
-nessun dato bancario, nessuna attesa di un'email di conferma — pochi secondi,
+l'integrazione dalla nostra parte. Nessun account live.tips, nessun controllo
+d'identità da parte nostra, nessuna attesa di un'email di conferma — pochi secondi,
 durante il soundcheck, in piedi, sul telefono che hai già in mano.
 
-Ko-fi, Buy Me a Coffee e TipTopJar non possono offrirlo, e non perché siano pigri.
-Tutto il loro modello richiede che si mettano dentro il pagamento e sappiano che è
-avvenuto. Non puoi metterti dentro un pagamento che due persone si fanno l'un
-l'altra, quindi una piattaforma non potrà mai consegnarti i binari che non costano
-niente. È costretta a instradarti su quelli che costano.
+Non lo abbiamo trovato sulle pagine pubbliche di Ko-fi, Buy Me a Coffee o TipTopJar,
+e non è perché siano pigri. Il loro modello è sapere che un pagamento è avvenuto, e
+un'app non può vedere un pagamento che due persone si fanno l'un l'altra.
 
 Ed è esattamente qui che dobbiamo essere onesti con te. **Neanche live.tips può
 sapere che è avvenuto.** Revolut e MobilePay non hanno modo di confermare un
@@ -141,11 +140,13 @@ nessuno in mezzo, e preferiamo stamparlo qui che seppellirlo.
 Le mance con carta sono la via verificata, e passano per Stripe. Questo significa un
 account Stripe a tuo nome — Stripe fa il proprio controllo d'identità, come deve fare
 ogni processore regolamentato. Ciò che non significa è un account con *noi*: crei una
-chiave API con permessi limitati, la incolli, e l'app parla con `api.stripe.com` e
-con nient'altro. *Puoi* accedere, se vuoi che le tue band e il tuo storico ti seguano
-su un secondo dispositivo — ma nulla te lo chiede, e restare senza accesso è
-l'impostazione predefinita. Abbiamo raccontato l'intero percorso del denaro in
-[come live.tips gestisce il denaro](post:how-live-tips-handles-money).
+chiave API con permessi limitati, la incolli, e l'app legge le tue mance direttamente
+da `api.stripe.com`, senza alcun server live.tips in mezzo. *Puoi* accedere, se vuoi
+che le tue band e il tuo storico ti seguano su un secondo dispositivo — allora la tua
+chiave, cifrata, e lo storico delle mance vengono conservati sul nostro server. Ma
+nulla te lo chiede, e restare senza accesso è l'impostazione predefinita. Abbiamo
+raccontato l'intero percorso del denaro in [come live.tips gestisce il
+denaro](post:how-live-tips-handles-money).
 
 ## Tutto in una pagina sola
 
@@ -153,19 +154,19 @@ l'impostazione predefinita. Abbiamo raccontato l'intero percorso del denaro in
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Quota su una mancia** | nessuna | nessuna | 5% | ~5%, aggiunto alla mancia del fan |
-| **Commissione di elaborazione** | quella di Stripe — **nessuna** su Revolut / MobilePay | quella di Stripe / PayPal, sempre | quella di Stripe, + 0,5% di prelievo | quella del processore |
+| **Quota su una mancia** | nessuna | nessuna | 5% | una commissione per mancia, aggiunta alla mancia del fan |
+| **Commissione di elaborazione** | quella di Stripe; su Revolut / MobilePay, quanto costa il tuo tipo di account | quella di Stripe / PayPal, sempre | quella di Stripe, + 0,5% di prelievo | quella del processore |
 | **Chi trattiene i tuoi soldi** | nessuno | nessuno | Buy Me a Coffee | TipTopJar |
 | **Quando li ricevi** | appena la mancia è liquidata | appena la mancia è liquidata | dopo 10 $, primo prelievo in 7–14 giorni | 3–5 giorni lavorativi, o 9,99 $/mese per la giornata |
 | **Costo per iniziare** | gratis | gratis | gratis | 9,99 $ di attivazione |
 | **Account con lo strumento** | facoltativo | obbligatorio | obbligatorio | obbligatorio, più un controllo d'identità |
-| **Un barattolo che il pubblico vede** | sì | no | no | no |
-| **Revolut / MobilePay** | sì | no | no | no |
+| **Un barattolo che il pubblico vede** | sì | non trovato | non trovato | non trovato |
+| **Revolut / MobilePay** | sì | non trovato | non trovato | non trovato |
 | **Open source** | MIT | no | no | no |
 
 </div>
 
-Commissioni e condizioni di prelievo come pubblicate sulle pagine di ciascun servizio a luglio 2026, tranne la percentuale di TipTopJar, che compare solo sulla sua scheda di Product Hunt. I trasferimenti da Revolut a Revolut sono gratuiti secondo Revolut; i trasferimenti personali finlandesi di MobilePay sono gratuiti sotto i 400 €, oltre i quali trattiene l'1%. I prezzi cambiano; vai a controllarli tu stesso invece di credere sulla parola a un concorrente.
+Commissioni, condizioni di prelievo e funzioni come descritte sulle pagine pubbliche di ciascun servizio a luglio 2026; «non trovato» significa che lì non l'abbiamo visto, non che non esista. I prezzi di Revolut e MobilePay per i trasferimenti personali valgono solo per uso privato. live.tips non è affiliato a nessuno di questi servizi. I prezzi cambiano; vai a controllarli tu stesso invece di credere sulla parola a un concorrente.
 {: .footnote }
 
 ## Quando non dovresti usare live.tips
@@ -176,13 +177,14 @@ dovresti andare a usare Ko-fi. È una versione di tutto ciò migliore di qualunq
 costruiremo mai, e sulle mance non ti costa niente.
 
 live.tips non è una piattaforma e non cerca di diventarlo. Non c'è una pagina da
-mantenere, né un nome utente da riservare, né condizioni d'uso da violare, né
-un'email di sospensione da ricevere alle undici di sera prima di un concerto. Non c'è
-niente da sospendere. L'app gira nel tuo browser, la chiave vive nel portachiavi del
-tuo dispositivo, il tutto è rilasciato con licenza MIT su GitHub, e se domani
-sparissimo il codice QR attaccato alla custodia della tua chitarra continuerebbe a
-funzionare, perché punta al [tuo link Stripe](post:one-qr-code-every-payment-method),
-non a noi.
+mantenere, né un nome utente da riservare. Le parti ospitate — gli account e le
+pagine delle mance che elencano più metodi — hanno però dei [termini](/it/terms/), e
+possiamo rimuovere una pagina che li viola. Una configurazione solo-Stripe senza
+account non ha bisogno di quelle parti: la chiave resta sul tuo dispositivo, il tutto
+è rilasciato con licenza MIT su GitHub, e se domani sparissimo il codice QR attaccato
+alla custodia della tua chitarra continuerebbe a funzionare, perché punta al tuo link
+Stripe, non a noi. (Un codice che apre [un'unica pagina per ogni
+metodo](post:one-qr-code-every-payment-method) punta invece al nostro relay.)
 
 Questa non è una promessa sulle nostre intenzioni. È una descrizione di ciò che
 abbiamo costruito, e puoi andare a leggerla.

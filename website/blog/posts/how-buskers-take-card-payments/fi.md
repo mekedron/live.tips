@@ -100,14 +100,18 @@ QR-koodin, joka avaa sovelluksen nimesi valmiiksi täytettynä. **MobilePay** k�
 käyttää `@revtagiasi`. **PayPal** käyttää linkkiäsi. **Swish** käyttää numeroasi, ja yksityishenkilöille se
 on **täysin ilmainen**.
 
-Tämä on halvin mahdollinen tapa saada rahaa, eikä kilpailu ole edes tiukka. Kahden ihmisen välisessä
-yksityisessä siirrossa **ei ole korttiprosessoria lainkaan** — ei prosenttia, ei kiinteää maksua. Viiden
-euron tippi tulee perille viitenä eurona. (Varo reunoja: jos otat rahaa vastaan *yritysprofiililla*
-yksityisen sijaan — PayPalissa, Swishissä tai MobilePayssä — käyttöön tulevat yrityshinnat, eivätkä ne ole
-nollia. MobilePayn suomalaiset yksityissiirrot ovat maksuttomia alle 400 euron, sen yli menevistä se ottaa
-1 %.)
+Hinnan puolesta se näyttää lyömättömältä. Kahden ihmisen välisessä yksityisessä siirrossa **ei ole
+korttiprosessoria lainkaan**, joten viiden euron siirto tulee perille viitenä eurona. (MobilePayn suomalaiset
+yksityissiirrot ovat maksuttomia alle 400 euron, sen yli menevistä se ottaa 1 %.)
 
-Siinä on kaksi todellista ongelmaa, ja siksi ihmiset jatkavat etsimistä.
+Siinä on kolme todellista ongelmaa, ja siksi ihmiset jatkavat etsimistä.
+
+**Henkilökohtaiset tilit on tarkoitettu yksityiskäyttöön.** MobilePay sanoo, että sen Box on vain
+yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole liiketoimintaa varten. Jos esiinnyt
+ansaitaksesi tuloja, käytä palveluntarjoajan yrityksille tarkoitettua tuotetta, jossa pätevät yrityshinnat, jotka
+eivät ole nollia, tai ota maksu vastaan Stripen kautta, joka voi ottaa vastaan myös MobilePayn. Tarkista minkä
+tahansa muun sovelluksen ehdot, ennen kuin tulostat sen koodin. Palveluntarjoaja voi rajoittaa tiliä, joka rikkoo
+niitä.
 
 **Yksi koodi per sovellus.** MobilePay on tapa, jolla suomalaiset ja tanskalaiset maksavat toisilleen,
 Revolut matkustaa hyvin Euroopassa, Swish omistaa Ruotsin. Turistitori tarvitsee kolme. Teippaa kolme koodia
@@ -121,15 +125,15 @@ saa tietää koskaan.
 
 ## 4. Tippialustat
 
-Ko-fi, Buy Me a Coffee, TipTopJar ja Tiplor antavat kaikki sinulle sivun ja QR-koodin kymmenessä minuutissa.
-Erot ovat kokonaan siinä, mitä ne ottavat.
+Ko-fi, Buy Me a Coffee, TipTopJar ja Tiplor antavat kaikki sinulle sivun ja QR-koodin. Suuri ero on siinä, mitä
+ne ottavat. Näin niiden julkisilla sivuilla sanottiin heinäkuussa 2026.
 
 - **Ko-fi**: **0 % tipeistä**, maksetaan omalle Stripe- tai PayPal-tilillesi. Tippien osalta se on aidosti
   ilmainen; 5 % koskee kauppaa ja jäsenyyksiä, ja Ko-fi Gold 12 dollarilla kuussa poistaa senkin.
 - **Buy Me a Coffee**: **5 % kaikesta**, päälle Stripen 2,9 % + 0,30 $ ja vielä 0,5 % tilityskulua. Rahat
   makaavat saldolla, kunnes se saavuttaa 10 dollaria.
-- **TipTopJar**: tippikohtainen kulu, jonka heidän Product Hunt -sivunsa laittaa noin 5 prosenttiin, plus
-  **kertaluonteinen 9,99 dollarin aloitusmaksu** ilmaisessa paketissa.
+- **TipTopJar**: tippikohtainen kulu, joka lisätään fanin tipin päälle — emme löytäneet prosenttia sen
+  sivustolta — plus **kertaluonteinen 9,99 dollarin aloitusmaksu** ilmaisessa paketissa.
 - **Tiplor**: rakennettu nimenomaan katusoittajille ja live-esiintyjille, yksi QR-koodi, ei sovellusta fanille —
   ja se ottaa **15 % jokaisesta onnistuneesta tipistä**. Stripen kulut sisältyvät siihen, joten se ei ole niin
   raaka kuin ensilukemalta kuulostaa, mutta se on silti tämän sivun suurin siivu. Heidän oma esimerkkinsä: viiden
@@ -139,8 +143,8 @@ Vertasimme nämä neljä kunnolla, tilitysjonoineen ja henkilöllisyystarkistuks
 [Ko-fi, Buy Me a Coffee, TipTopJar — ja ne kahdeksan sekuntia, jotka sinulla oikeasti on](post:tip-jars-compared-for-live-performers).
 
 Se, mikä niistä kaikista on ymmärrettävä, on rakenteellista: alustan on istuttava maksun *sisällä* tietääkseen,
-että se tapahtui. Juuri se antaa sen näyttää sinulle koontinäytön — ja juuri siksi se ei voi koskaan reitittää
-sinua ilmaisia kiskoja pitkin: kaksi ihmistä, jotka maksavat toisilleen suoraan, ovat tapahtuma, jota se ei näe.
+että se tapahtui. Juuri se antaa sen näyttää sinulle koontinäytön. Kaksi ihmistä, jotka maksavat toisilleen
+suoraan, ovat tapahtuma, jota se ei näe.
 
 ## 5. Oma QR-koodisi, omalle tilillesi
 
@@ -148,8 +152,8 @@ Tämä on meidän kategoriamme, joten lue seuraavat neljä kappaletta asiaankuul
 
 **live.tips** laittaa yhden QR-koodin koteloosi. Se avaa sivun, jolla ovat ne maksutavat, jotka *sinä* kytkit
 päälle. Korttitipit menevät suoraan **omalle Stripe-tilillesi** — ei live.tipsin saldolle, koska live.tipsin saldoa
-ei ole olemassa. Me otamme **0 %**, tili meillä on valinnainen — sovellus toimii kirjautumatta, pelkästään sinun
-laitteellasi — ja koko juttu on MIT-lisensoituna GitHubissa.
+ei ole olemassa. Me otamme **0 %**, tili meillä on valinnainen — kun et ole kirjautunut ja käytät vain Stripeä,
+yksikään live.tips-palvelin ei näe avaintasi eikä tippejäsi — ja koko juttu on MIT-lisensoituna GitHubissa.
 Vieressäsi oleva tabletti näyttää jokaisen tipin livenä, antajan nimen ja viestin sekä tavoitepalkin — ja juuri
 sen osan sali näkee. Purkki, jonka sali näkee täyttyvän, on koko syy siihen, että kolikkopurkki toimi neljäsataa
 vuotta. Rahan reitin kuvasimme jutussa
@@ -158,10 +162,10 @@ vuotta. Rahan reitin kuvasimme jutussa
 Nyt rajat, samalla kirjasinkoolla.
 
 **Tarvitset Stripe-tilin.** Stripe tekee oman henkilöllisyystarkistuksensa, kuten jokaisen säännellyn toimijan on
-pakko. Jos et halua käydä sitä läpi, tämä ei ole sinua varten — tulosta MobilePay-koodi, se ei vaadi mitään.
+pakko. Jos et halua käydä sitä läpi, korttitipit meidän kauttamme eivät ole sinua varten.
 
-**Korttitipit maksavat silti Stripen kulun.** Meidän 0 % on 0 % siitä, mitä Stripe jättää jäljelle. Kuka tahansa
-tässä kategoriassa, joka vihjaa muuta, johtaa sinua harhaan.
+**Korttitipit maksavat silti Stripen kulun.** Meidän 0 % on 0 % siitä, mitä Stripe jättää jäljelle. Jokainen
+kortteja vastaanottava työkalu maksaa jossain kohtaa maksunkäsittelijälle.
 
 **Revolut- ja MobilePay-tipit näkyvät *vahvistamattomina*.** Ne ilmestyvät sillä hetkellä, kun fani lähettää
 lomakkeen, riippumatta siitä, saako hän maksun päätökseen — koska, kuten yllä, kukaan ei voi sitä vahvistaa. Täsmäytät
@@ -198,8 +202,8 @@ Tästä seuraa kolme asiaa, ja ne ovat arvokkaampia kuin muu teksti:
 - **Jos saat tippiä nostettua, kaikki muuttuu.** Viidessä eurossa ero on 24 senttiä; kahdessakymmenessä 21 senttiä eikä
   ketään kiinnosta. Tämä on vahvin peruste ehdotetuille summille tippisivulla: purkki, joka tarjoaa 5 euroa keskimmäisenä
   nappina, nostaa sinut hiljaa pois siltä väliltä, jossa kiinteät maksut sattuvat.
-- **Ilmaisilla kiskoilla ei ole kiinteää maksua eikä prosenttia.** Siksi katusoittaja, jolla on MobilePay-koodi teipattuna
-  koteloon, ei kaikkine puutteineenkaan ole tyhmä.
+- **Yksityisissä siirroissa ei ole kiinteää maksua eikä prosenttia, mutta ne on tarkoitettu yksityiskäyttöön.** Viimeinen
+  sarake ei koske yritystiliä, jolla on omat hintansa.
 
 ## Eli kumpi
 
@@ -225,16 +229,16 @@ Katusoittajat etsivät tätä yhtä usein kuin päätteitä, joten lyhyesti. Kan
 kaupungin ohjeet määrittävät ajat, paikat ja vahvistuksen; Tampereella ja Turussa on omat käytäntönsä, ja kauppakeskukset
 ja asemat ovat yksityistä aluetta, joissa tarvitset luvan. Englannissa ja Walesissa **kansallista lupaa** ei ole sekään —
 lähtökohta on hallituksen sivu
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — mutta Camden ja Westminster vaativat maksullisen
-luvan ja varatun paikan, ja **Lontoon Citissä** katutaiteilijat eivät saa kerätä rahaa lainkaan, vuoden 1916 lain nojalla. Juuri
-sellaista, jonka haluaa tietää ennen pystytystä eikä sen jälkeen.
+([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — mutta jotkin kaupunginosat vaativat maksullisen
+luvan ja varatun paikan, ja joissakin paikoissa rahan kerääminen on ylipäätään rajoitettua. Jos aiot soittaa **Lontoon Cityssä**,
+kysy ensin Citystä itsestään. Juuri sellaista, jonka haluaa tietää ennen pystytystä eikä sen jälkeen.
 
 Nyrkkisääntö on kaikkialla sama: valtio ei lisensoi katusoittoa, kaupunki tekee sen. Katso kaupunki, älä maa.
 
 ## Mitä tehdä tällä viikolla
 
-1. Avaa oma pankkisovelluksesi ja etsi maksu-QR-koodisi. MobilePay, Revolut, PayPal — mitä sinulla jo on. Tulosta se. Se ei
-   maksa mitään ja on ehdottomasti parempi kuin tila, jossa nyt olet.
+1. Hanki yksi QR-koodi, jota saat käyttää maksullisiin esityksiin: oma Stripe-linkkisi tai yrityskoodi Revolutilta,
+   MobilePaylta tai Swishiltä. Lue ensin palveluntarjoajan ehdot ja tulosta se sitten.
 2. Soita yksi keikka sen kanssa ja katso, mitä tapahtuu. Opit yleisöstäsi neljässäkymmenessä minuutissa enemmän kuin mistään
    artikkelista, tämä mukaan lukien.
 3. Jos sisään tulee kahden euron tippejä, osta palveluntarjoajasi halvin lukija — tai tarkista, tekeekö puhelimesi Tap to Payta

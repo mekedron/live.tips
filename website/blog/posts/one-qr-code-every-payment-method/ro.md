@@ -43,6 +43,12 @@ funcționeze când adaugi Revolut la primăvară sau renunți la MobilePay după
 muți. Echipamentul tău de scenă încetează să mai fie o funcție a stivei tale de
 plăți.
 
+Un lucru de verificat înainte să le activezi pe celelalte. MobilePay spune că
+Box-ul său este doar pentru uz privat, iar conturile personale Revolut și Monzo
+nu sunt pentru afaceri. Dacă ai prestații ca să obții venituri, folosește un
+produs pentru afaceri de la acel furnizor sau acceptă MobilePay prin Stripe.
+Furnizorul tău poate restricționa un cont care îi încalcă termenii.
+
 ## Unde ajung de fapt banii
 
 Merită spus limpede, pentru că „o pagină pentru fiecare metodă" e exact
@@ -51,10 +57,12 @@ comisionul: bacșișurile cu cardul ajung direct de la fanul tău în propriul t
 cont Stripe. Nu suntem la mijloc. Nu există niciun sold live.tips, niciun
 calendar de plăți, niciun comision.
 
-Fluxurile Revolut și MobilePay funcționează puțin diferit și am scris despre asta
-separat în [cum se ocupă live.tips de bani](post:how-live-tips-handles-money) —
-merită cinci minute dacă ești genul de om care citește termenii înainte să
-lipească ceva pe cutia chitarei. Ar trebui să fii.
+Fluxurile Revolut și MobilePay funcționează puțin diferit. Banii ajung tot direct
+la tine, dar anunțul bacșișului trece prin releul nostru, chiar dacă nu ai cont.
+Am scris despre asta separat în [cum se ocupă live.tips de
+bani](post:how-live-tips-handles-money) — merită cinci minute dacă ești genul de
+om care citește termenii înainte să lipească ceva pe cutia chitarei. Ar trebui să
+fii.
 
 ## Încearcă
 

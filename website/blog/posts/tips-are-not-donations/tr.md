@@ -1,10 +1,14 @@
 ---
 title: Bahşiş bağış değildir — ve Stripe bunları iki ayrı iş kolu sayar
-description: «Bağış butonu» isteyen bir sokak müzisyeni, aslında Stripe'ın Avrupa'nın büyük bölümünde yasakladığı bir iş kolunu tarif ediyordur. Bahşiş, zaten yaptığın bir hizmetin karşılığıdır; bağış ise hayır amaçlı para toplamaktır. Bu fark, hesabının hangi kategoriye düşeceğine karar verir — ve tek bir API parametresi bu seçimi senin yerine yapabilir.
+description: «Bağış butonu» isteyen bir sokak müzisyeni, Stripe'ın Avrupa'nın büyük bölümünde yasakladığı bir iş kolunu tarif ediyor olabilir. Bahşiş, zaten yaptığın bir hizmetin karşılığıdır; bağış ise hayır amaçlı para toplamaktır. Bu fark, hesabının hangi kategoriye düşeceğine karar verir — ve tek bir API parametresi bu seçimi senin yerine yapabilir.
 slug: bahsis-bagis-degildir
 ---
 
-İnternetteki her araç, ona bağış demeni istiyor. Butonlarda *Donate* yazıyor.
+*Bu, hukuki veya vergi tavsiyesi değildir. Stripe'ın herkese açık sayfalarını Temmuz 2026'da
+nasıl okuduğumuzdur. Kurallar ülkeden ülkeye farklıdır ve değişir; hesabın hakkında yalnızca
+Stripe karar verir. Emin değilsen Stripe'a ya da yaşadığın yerdeki bir uzmana sor.*
+
+İnternetteki birçok araç, ona bağış demeni istiyor. Butonlarda *Donate* yazıyor.
 Blog yazıları *müzisyenler için bağış butonu* diyor. Eklenti dizinleri *bağış
 kabul et* diyor. Nakit taşımayan insanlardan para almanın bir yolunu arayan bir
 müzisyensen, o kelime her yerde peşini bırakmıyor.
@@ -47,7 +51,7 @@ paranın gerçekten o amaca gitmesi gerekir. Onu, gerçekleştireceğini söyled
 Bunlar aynı hareketin iki tonu değil. İki farklı ilişki, iki farklı yükümlülük
 seti, ve Stripe bunları iki farklı iş kolu olarak değerlendiriyor.
 
-## Sokak müzisyeni tartışmasız biçimde bahşiş tarafındadır
+## Sokak müzisyeni bahşiş tarafındadır
 
 Bir meydanda iki saat durup çaldın. Kırk kişi durup dinledi. İçlerinden biri
 kodunu tarayıp sana beş euro gönderdi.
@@ -98,16 +102,16 @@ kuruluşlar alabiliyor; Hindistan, Hong Kong ve Tayland'da bağışlar
 desteklenmiyor.
 
 Yani İstanbul'daki bir müzisyen, Stripe kayıt formuna «müziğim için bağış» yazdığı
-anda, Stripe'ın Türkiye'de yasakladığı bir işi tarif etmiş oluyor. Sokakta çalmak
+anda, Stripe'ın Türkiye'de yasakladığı bir iş gibi görünebilir. Sokakta çalmak
 yasak olduğu için değil — sokakta çalmak gayet serbest — seçtiği kelimeler yasak
 olan bir kategoriye ait olduğu için.
 
 ## Şimdi ölçeği ayarlayalım, çünkü bu bir korku hikâyesi değil
 
 **Sokak müzisyenleri kısıtlı bir iş değildir.** Bahşiş kısıtlı bir iş değildir.
-Canlı performans o listede yok, seni o listeye sokmaz ve bir ödeme hesabıyla
-yapabileceğin en sıradan şeylerden biridir. Kendini doğru tarif edersen bunların
-hiçbiri sana dokunmaz, kurulum sıkıcı geçer, ki olması gereken de tam olarak budur.
+Canlı performans o listede yok ve bir ödeme hesabıyla yapabileceğin en sıradan
+şeylerden biridir. Kendini doğru tarif edersen bunların hiçbirinin sana dokunmaması
+gerekir, ancak karar Stripe'ındır.
 
 Buradaki risk Stripe değil. Risk, **kendini yanlış sınıflandırmak** — bir gitarist
 olduğun halde odaya girip kendini hayır amaçlı para toplayan biri olarak takdim
@@ -163,7 +167,8 @@ türden bir şeydir.
 
 ## Bir müzisyen aslında ne yapmalı
 
-Bunların hiçbiri avukat gerektirmiyor. Beş dakika ve birkaç düz kelime gerektiriyor.
+Bunların çoğu beş dakika ve birkaç düz kelimeden ibaret. Durumun daha az sıradansa
+Stripe'a ya da bir uzmana sor.
 
 - **Gerçek işini tarif et**, Stripe kaydında. «Canlı müzik performansı.» «Sokak
   müzisyeni.» «Müzisyen — canlı performanslarda seyirciden gelen bahşişler.»
@@ -176,7 +181,7 @@ Bunların hiçbiri avukat gerektirmiyor. Beş dakika ve birkaç düz kelime gere
   `donate.stripe.com` bir bağış sayfasıdır. Bu iki saniyelik bir kontrol ve
   aracının seni ne sandığını sana söyler.
 - **Ona bağış deme** — ne tabelada, ne sitende, ne de Stripe'taki iş tanımında.
-  «Bahşiş», «bahşiş kavanozu», «gruba destek ol», «bize bir içki ısmarla» —
+  «Bahşiş», «bahşiş kavanozu», «gruba bahşiş bırak», «bize bir içki ısmarla» —
   bunların hepsi olan biteni tarif ediyor. «Bağış» başka bir şeyi tarif ediyor.
 - **Gerçek bir bağış kampanyasını ayrı tut.** Bir yardım konseri çalıyorsan ve para
   bir davaya gidiyorsa, bu gerçekten *hayır amaçlı para toplamaktır* ve yukarıdaki
@@ -195,18 +200,17 @@ insanların bu ikisiyle karıştırdığı üçüncü bir şeyi de eliyor: Strip
 veya kişiden kişiye para transferi için ödeme işleme (ör. arkadaşlar arasında para
 gönderme)»* yapmıyor. Bahşiş, arkadaşlar arasındaki bir hediye de değildir. O rayı
 istiyorsan — bir hayranın sana kişiden kişiye doğrudan para göndermesini — Revolut
-ve MobilePay tam olarak budur, ve uygulamamızda bunların
-[tamamen Stripe'ın dışında](post:one-qr-code-every-payment-method) durmasının
-nedeni de budur.
+veya MobilePay'in yaptığı budur, ancak kişisel ürünleri özel kullanım içindir, ücretli
+performanslar için değil. Bunlar, uygulamamızda
+[tamamen Stripe'ın dışında](post:one-qr-code-every-payment-method) durur.
 
 ## Bu yazı ne değildir
 
-Hukuki tavsiye değildir. Vergi tavsiyesi de değildir — bahşişlerin nasıl
-vergilendirildiği ülkeden ülkeye, hatta bazen şehirden şehre muazzam biçimde
-değişir ve burada tamamen kapsam dışıdır; yaşadığın yerde ehil birine sor.
+Vergiyi kapsamaz. Bahşişlerin nasıl vergilendirildiği ülkeden ülkeye, hatta bazen
+şehirden şehre muazzam biçimde değişir; yaşadığın yerde ehil birine sor.
 
 Ve hesabın hakkında bir söz de değildir. **Stripe'ın seni onaylayıp onaylamayacağı
-yalnızca Stripe'ın kararıdır.** live.tips'in Stripe ile hiçbir ilişkisi yok, bir
+yalnızca Stripe'ın kararıdır.** live.tips'in Stripe ile bağlantısı yok, bir
 incelemeyi etkileme gücü yok ve senin adına itiraz etme imkânı yok. Yazılımımızın
 yapabileceği şey, ağzına kelime koymamaktır. Forma ne yazacağın hâlâ senin
 elinde.

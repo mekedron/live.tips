@@ -20,19 +20,19 @@ veriyor. O hayranın vakti var. Hesap açabilir. Kademelerini okuyabilir.
 
 Bu ürünlerdeki her şey tek bir varsayımdan doğuyor. Üyelikler, mağaza, özel
 gönderiler, galeri, Discord rolleri. İyi bir varsayım ve ona iyi hizmet ediyorlar.
-Burada kıvırmıyoruz: bu projenin kendi «geliştiriciye bir kahve ısmarla» bağlantısı
-Buy Me a Coffee'ye gidiyor ve o işi gayet iyi görüyor.
 
 TipTopJar hedefe daha yakın — içerik üreticisi platformu değil, bir bahşiş ürünü ve
-bir QR kodu basıyor. Ama o da sana bir kullanıcı adı ayırarak, kimliğini
-doğrulayarak ve bir PayPal Business hesabı isteyerek başlıyor.
+bir QR kodu basıyor. Ama Temmuz 2026'daki herkese açık sayfalarına bakılırsa, o da sana bir
+kullanıcı adı ayırarak, kimliğini doğrulayarak ve bir PayPal Business hesabı isteyerek
+başlıyor.
 
 Bunların hiçbiri yanlış değil. Sadece bir sahne değil.
 
 ## Herkesin tartıştığı kısım komisyon
 
 Ayrıca dürüst cevabın bizi pazarlamanın istediğinden daha az pohpohladığı kısım da
-bu — o yüzden hakkını verelim.
+bu — o yüzden hakkını verelim. Aşağıdaki her şey, her hizmetin kendi herkese açık
+sayfalarının Temmuz 2026'da söylediğidir.
 
 **Ko-fi bir bahşişten 0% alır** ve onu doğrudan senin kendi Stripe veya PayPal
 hesabına yatırır. Kendi sözleriyle: *«Ko-fi'de doğrudan ödeme alırsın, paranı asla
@@ -45,14 +45,13 @@ de 0.5% ödeme çıkış ücreti. Sonra paran, $10'a ulaşana kadar dokunamadı�
 bakiyede oturur ve ilk ödeme, yardım merkezlerinin tipik olarak 7 ila 14 gün
 sürdüğünü söylediği bir inceleme kuyruğundan geçer.
 
-**TipTopJar** her bahşişten, hayranından bahşişinin üstüne kapatmasını istediği bir
-ücret alır — Product Hunt kaydı buna sabit 5% diyor, gerçi bu sayı sitenin kendisinde
-hiçbir yerde görünmüyor. Ücretsiz plan **tek seferlik $9.99 kurulum ücreti** taşır
-ve 3 ila 5 iş gününde ödeme yapar; aynı gün ödemeler ayda $9.99'a mal olur.
+**TipTopJar**, hayranından bahşişinin üstüne karşılamasının istendiği, bahşiş başına bir
+ücretten söz ediyor. Yüzdesini sitesinde bulamadık, o yüzden kaydolmadan önce sor. Ücretsiz
+plan **tek seferlik $9.99 kurulum ücreti** taşır ve 3 ila 5 iş gününde ödeme yapar; aynı gün
+ödemeler ayda $9.99'a mal olur.
 
-Yani: biri bahşişlerde ücretsiz, biri işlemci işini bitirdikten sonra gecenin onda
-birini alıyor ve biri de ilk hayranın daha hiçbir şey taramadan senden on dolar
-alıyor.
+Yani: biri bahşişlerde ücretsiz, biri işlemcinin aldığının üstüne 5% alıyor ve biri de on
+dolar civarında bir kurulum ücreti belirtiyor.
 
 ## Yüzde sıfır, hiçbir şeyle aynı şey değil
 
@@ -69,20 +68,19 @@ Küçük bahşişleri sessizce mahveden işte o sabit tutar. Bir işlemcinin sab
 €2'lik bir bahşişte de €200'lük bir bahşişte de aynıdır, ve bahşişler doğası gereği
 küçüktür. Kartla verilen bir bahşiş, atıldığından hep biraz daha hafif iner.
 
-**Revolut veya MobilePay bahşişinde hiç işlemci yoktur.** Hayranın kendi Revolut'unu
-açar ve `@username`'ine para gönderir; Revolut'tan Revolut'a transferler ücretsizdir
-ve saniyeler içinde ulaşır. Ya da MobilePay'i açıp senin Box'ına öder, ki bu
-Finlandiya'da €400 altındaki kişisel transferler için ücretsizdir — hiçbir sokak
-müzisyeninin bahşişinin zorlamayacağı bir eşik. Birinin bir arkadaşına bira parasını
-geri ödemesinde olanla aynı şey, çünkü kelimenin tam anlamıyla o: iki kişi arasında
-kişisel bir transfer. Ne satıcı, ne acquirer, ne yüzde, ne otuz sent.
+**Revolut veya MobilePay içindeki bir transferde kart işlemcisi yoktur.** Hayranın kendi
+uygulamasını açar ve parayı sana gönderir. Temmuz 2026'da Revolut, bireysel kullanıcıları
+arasındaki transferlerin ücretsiz olduğunu söylüyordu; Finlandiya'daki MobilePay de aynısını
+€400 altındaki kişisel transferler için söylüyordu.
 
-€5'lik bir bahşiş €5 olarak ulaşır. Hiçten alınan bir pay eksi, ve bir işlem ücreti
-eksi, ve bir ödeme ücreti eksi €5 olarak değil. €5 olarak.
+Bunun gerçek bir yıldız işareti var. **O ücretsiz fiyatlar özel kullanım içindir.** MobilePay,
+Box'ının yalnızca özel kullanım için olduğunu söylüyor; kişisel Revolut ve Monzo hesapları da
+ticari kullanım için değil. Gelir elde etmek için performans sergiliyorsan, kendi ücretleri olan
+bir işletme ürünü kullan ya da ödemeyi Stripe üzerinden al — MobilePay de bu yolla alınabilir.
+Bir sağlayıcı, koşullarını ihlal eden bir hesabı kısıtlayabilir.
 
-«Ücret yok»un anlaması gereken şey budur, ve bu iki ray üzerinde bunu yıldız işareti
-olmadan söyleyebiliriz. Bir komisyon bölümünün varacağı tuhaf bir sonuç, o yüzden
-sessiz kalınan kısmı söyleyelim: aldıkları pahalı şey hiçbir zaman para olmadı.
+Yani €5'lik bir bahşişin €5 olarak ulaşacağına güvenmeden önce senin için neyin geçerli olduğunu
+kontrol et. Sonra da sessiz kalınan kısım: aldıkları pahalı şey hiçbir zaman para olmadı.
 
 ## Aslında aldıkları şey salonun kendisi
 
@@ -97,11 +95,12 @@ yüz yıl işe yaramasının sebebi bu, ve herkes bozuk para taşımayı bırak�
 de bu.
 
 Ko-fi'nin yayın bildirimleri var, hem de iyileri — ama bunlar bir OBS katmanı, evde
-Twitch karşısında oturan bir izleyiciye yönelik. Buy Me a Coffee'nin hiç canlı
-yüzeyi yok. TipTopJar sana bir QR kodu basar ve gerçek zamanlı bir pano gösterir, ki
-o *senin* için bir ekran, salon için değil.
+Twitch karşısında oturan bir izleyiciye yönelik. Buy Me a Coffee'nin herkese açık
+sayfalarında, canlı bir salon için düşünülmüş bir ekran bulamadık. TipTopJar sana bir QR kodu
+basar ve gerçek zamanlı bir pano gösterir, ki o *senin* için bir ekran, salon için değil.
 
-Hiçbiri seyircinin önüne bir kavanoz koymayacak.
+Temmuz 2026'daki herkese açık sayfalarına bakılırsa, seyircinin önüne bir kavanoz koyan birini
+bulamadık.
 
 ![Bir bahşişin bir sanatçıya ulaşmasının iki yolu: bir platform, tutulan bir bakiye ve bir ödeme kuyruğu üzerinden, ya da doğrudan hayrandan sanatçıya.](assets/money-path-tr.svg)
 
@@ -111,15 +110,13 @@ Hiçbiri seyircinin önüne bir kavanoz koymayacak.
 olduğunun bir sonucu.
 
 live.tips ile bir Revolut bahşişi almak için uygulamaya `@username`'ini yazarsın.
-MobilePay almak için Box bağlantını yapıştırırsın. Bütün entegrasyon bu. Hesap yok,
-kayıt yok, kimlik kontrolü yok, banka bilgisi yok, doğrulama e-postası beklemek yok
-— saniyeler, ses provası sırasında, ayakta, zaten elindeki telefonda.
+MobilePay almak için Box bağlantını yapıştırırsın. Bizim tarafımızda bütün entegrasyon bu.
+live.tips hesabı yok, bizim yaptığımız bir kimlik kontrolü yok, doğrulama e-postası beklemek
+yok — saniyeler, ses provası sırasında, ayakta, zaten elindeki telefonda.
 
-Ko-fi, Buy Me a Coffee ve TipTopJar bunu sunamaz, ve tembel oldukları için değil.
-Bütün modelleri, ödemenin içinde oturmalarını ve gerçekleştiğini bilmelerini
-gerektirir. İki kişinin birbirine yaptığı bir ödemenin içinde oturamazsın, o yüzden
-bir platform sana hiçbir maliyeti olmayan rayları asla veremez. Seni maliyeti
-olanların içinden geçirmek zorundadır.
+Bunu Ko-fi, Buy Me a Coffee veya TipTopJar'ın herkese açık sayfalarında bulamadık, ve bu tembel
+oldukları için değil. Modelleri, bir ödemenin gerçekleştiğini bilmek üzerine kurulu, ve bir
+uygulama iki kişinin birbirine yaptığı bir ödemeyi göremez.
 
 Ve tam da burada sana karşı dürüst olmalıyız. **live.tips de bunun gerçekleştiğini
 bilemez.** Revolut ve MobilePay'in bir ödemeyi onaylamanın hiçbir yolu yok, o yüzden
@@ -131,10 +128,11 @@ bunu gömmektense burada basmayı tercih ederiz.
 Kartla verilen bahşişler doğrulanmış yoldur, ve Stripe üzerinden geçer. Bu, senin
 adına bir Stripe hesabı demek — Stripe kendi kimlik kontrolünü yapar, tıpkı
 düzenlenmiş her işlemcinin yapması gerektiği gibi. Ne demek olmadığı ise *bizde* bir
-hesap: kısıtlı bir API anahtarı oluşturursun, yapıştırırsın ve uygulama
-`api.stripe.com` ile konuşur, başka hiçbir yerle değil. Gruplarının ve geçmişinin
-ikinci bir cihaza da seninle gelmesini istiyorsan oturum *açabilirsin* — ama kimse
-bunu senden istemiyor ve varsayılan, oturum açmamış olmak. Paranın bütün
+hesap: kısıtlı bir API anahtarı oluşturursun, yapıştırırsın ve uygulama bahşişlerini, arada
+hiçbir live.tips sunucusu olmadan, doğrudan `api.stripe.com` adresinden okur. Gruplarının ve
+geçmişinin ikinci bir cihaza da seninle gelmesini istiyorsan oturum *açabilirsin* — o zaman
+şifrelenmiş anahtarın ve bahşiş geçmişin sunucumuzda saklanır. Ama kimse bunu senden istemiyor
+ve varsayılan, oturum açmamış olmak. Paranın bütün
 yolunu [live.tips parayı nasıl yönetiyor](post:how-live-tips-handles-money)
 yazısında anlattık.
 
@@ -144,19 +142,19 @@ yazısında anlattık.
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Bahşişten kesinti** | yok | yok | 5% | ~5%, hayranın bahşişine eklenir |
-| **İşlem ücreti** | Stripe'ın kendi ücreti — Revolut / MobilePay'de **hiç yok** | Stripe'ın / PayPal'ın, her zaman | Stripe'ın, + 0.5% ödeme | işlemcinin kendi ücreti |
+| **Bahşişten kesinti** | yok | yok | 5% | bahşiş başına bir ücret, hayranın bahşişine eklenir |
+| **İşlem ücreti** | Stripe'ın kendi ücreti; Revolut / MobilePay'de hesap türünün maliyeti neyse o | Stripe'ın / PayPal'ın, her zaman | Stripe'ın, + 0.5% ödeme | işlemcinin kendi ücreti |
 | **Paranı kim tutar** | hiç kimse | hiç kimse | Buy Me a Coffee | TipTopJar |
 | **Ne zaman alırsın** | bahşiş geçtiği anda | bahşiş geçtiği anda | $10'dan sonra, ilk ödeme 7–14 gün | 3–5 iş günü, ya da aynı gün için $9.99/ay |
 | **Başlama maliyeti** | ücretsiz | ücretsiz | ücretsiz | $9.99 kurulum ücreti |
 | **Araçta hesap** | isteğe bağlı | gerekli | gerekli | gerekli, üstüne kimlik kontrolü |
-| **Seyircinin görebileceği kavanoz** | evet | hayır | hayır | hayır |
-| **Revolut / MobilePay** | evet | hayır | hayır | hayır |
+| **Seyircinin görebileceği kavanoz** | evet | bulunamadı | bulunamadı | bulunamadı |
+| **Revolut / MobilePay** | evet | bulunamadı | bulunamadı | bulunamadı |
 | **Açık kaynak** | MIT | hayır | hayır | hayır |
 
 </div>
 
-Ücretler ve ödeme koşulları, Temmuz 2026'da her hizmetin kendi sayfalarında yayımlandığı haliyle; TipTopJar'ın yüzdesi hariç, ki o yalnızca Product Hunt kaydında görünüyor. Revolut'tan Revolut'a transferler Revolut'a göre ücretsiz; MobilePay'in Finlandiya'daki kişisel transferleri €400 altında ücretsiz, üstünde 1% alıyor. Fiyatlar değişir; bir rakibin sözüne güvenmek yerine git kendin kontrol et.
+Ücretler, ödeme koşulları ve özellikler, her hizmetin kendi herkese açık sayfalarında Temmuz 2026'da anlatıldığı haliyle; «bulunamadı», onu orada görmediğimiz anlamına gelir, var olmadığı anlamına değil. Revolut ve MobilePay'in kişisel transfer fiyatları yalnızca özel kullanım için geçerlidir. live.tips bu hizmetlerin hiçbiriyle bağlantılı değildir. Fiyatlar değişir; bir rakibin sözüne güvenmek yerine git kendin kontrol et.
 {: .footnote }
 
 ## live.tips'i ne zaman kullanmamalısın
@@ -167,12 +165,13 @@ git Ko-fi kullan. Bunun bizim asla yapabileceğimizden daha iyi bir versiyonu, v
 bahşişlerde sana hiçbir maliyeti yok.
 
 live.tips bir platform değil ve olmaya da çalışmıyor. Bakımını yapacağın bir sayfa
-yok, ayıracağın bir kullanıcı adı yok, ihlal edeceğin bir hizmet şartları yok, bir
-gösteriden önce gece on birde alacağın bir askıya alma e-postası yok. Askıya alınacak
-bir şey yok. Uygulama tarayıcında çalışır, anahtar cihazının anahtar zincirinde
-yaşar, her şey GitHub'da MIT lisanslıdır, ve yarın yok olsak gitar kutuna
-yapıştırılmış QR kodu çalışmaya devam ederdi, çünkü bize değil, [kendi Stripe
-bağlantına](post:one-qr-code-every-payment-method) işaret ediyor.
+ve ayıracağın bir kullanıcı adı yok. Barındırılan kısımların — hesapların ve birkaç yöntemi
+listeleyen bahşiş sayfalarının — ise [koşulları](/tr/terms/) var ve bunları ihlal eden bir
+sayfayı kaldırabiliriz. Yalnızca Stripe kullanan, hesapsız bir kurulumun bu kısımlara ihtiyacı
+yok: anahtar cihazında kalır, her şey GitHub'da MIT lisanslıdır, ve yarın yok olsak gitar kutuna
+yapıştırılmış QR kodu çalışmaya devam ederdi, çünkü bize değil, kendi Stripe bağlantına işaret
+ediyor. ([Her yöntem için tek sayfa](post:one-qr-code-every-payment-method) açan bir kod ise
+bizim aktarıcımıza işaret eder.)
 
 Bu, niyetlerimiz hakkında bir söz değil. Ne inşa ettiğimizin bir tarifi, ve gidip
 okuyabilirsin.

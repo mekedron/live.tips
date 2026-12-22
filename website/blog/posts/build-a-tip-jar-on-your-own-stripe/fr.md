@@ -108,11 +108,13 @@ reste sur **None**.
 
 Maintenant, faites l'exercice qui rend tout cela utile. Votre tablette disparaît de la
 table de merch à 1 h du matin. Que peut faire le voleur avec la clé dans son trousseau ?
-Lire votre historique de pourboires et créer d'autres liens de pourboire dans votre
-compte. C'est tout le rayon de l'explosion. Il ne voit pas votre solde, ne peut
-déclencher aucun virement, ne peut rembourser aucune carte qu'il contrôle, ne peut
-lire aucune liste de clients. Vous révoquez la clé depuis un téléphone dans le taxi du
-retour et l'appareil s'éteint. Rien de votre argent n'a bougé.
+Lire vos enregistrements de paiement, y compris les informations sur le payeur que Stripe
+conserve avec eux, comme un nom ou une adresse e-mail, et créer d'autres liens de
+pourboire dans votre compte. C'est le rayon de l'explosion, et les informations sur les
+fans sont la partie à prendre au sérieux. Il ne voit pas votre solde, ne peut déclencher
+aucun virement, ne peut rembourser aucune carte qu'il contrôle. Vous révoquez la clé
+depuis un téléphone dans le taxi du retour et l'appareil s'éteint. Rien de votre argent
+n'a bougé.
 
 Cette asymétrie — accès en écriture à la cagnotte, zéro accès à l'argent — est la
 seule raison pour laquelle une architecture sans serveur, avec votre propre clé, se
@@ -215,11 +217,11 @@ un pourboire de 0,50 € par carte arriverait à 0,24 € et coûterait à Strip
 déplacer qu'il ne vaut. Choisissez votre plancher délibérément, plutôt que de le
 découvrir à votre premier virement.
 
-Et voyez ce que cela fait à la comparaison de départ. Une plateforme qui prend 0 % en
-plus de Stripe prend 0 % de **ceci**. Leur 0 % est réel — et c'est 0 % de ce que le
-processeur a laissé. Le rail carte de personne n'est gratuit ; l'affirmation honnête est
-« aucune commission au-delà de celle du processeur », et quiconque prétend davantage ment
-ou n'utilise pas de cartes.
+Et voyez ce que cela fait à la comparaison de départ. Une plateforme qui prend 0 % en plus
+de Stripe prend 0 % de **ceci**. Leur 0 % est réel — et c'est 0 % de ce que le processeur
+a laissé. Le rail carte de personne n'est gratuit ; l'affirmation honnête est « aucune
+commission au-delà de celle du processeur », et il vaut la peine de se demander ce que
+passe sous silence toute affirmation qui va plus loin.
 
 ## Ce que vous avez maintenant, et ce qui manque
 
@@ -236,11 +238,15 @@ la tablette entre deux sets, et la couche des mille petites décisions sur ce qu
 quand le wifi de la salle lâche en plein set.
 
 C'est exactement ce qu'est [live.tips](https://github.com/mekedron/live.tips) : cette
-architecture-là, finie, sous licence MIT. La clé restreinte avec ces cinq permissions, la
+architecture-là, finie, sous licence MIT. La clé restreinte avec ces cinq permissions —
+plus *Charges: Read*, pour voir les pourboires réglés sur un terminal de carte —, la
 boucle à curseur sur `/v1/events`, la création Product/Price/Payment Link — le tout
-tournant sur l'appareil de l'artiste, contre son propre compte. Aucun serveur live.tips
-sur le chemin Stripe, aucun solde live.tips nulle part, ce que nous avons détaillé dans
-[comment live.tips gère l'argent](post:how-live-tips-handles-money).
+tournant sur l'appareil de l'artiste, contre son propre compte. Sans compte, il n'y a
+aucun serveur live.tips sur le chemin Stripe ; si vous vous connectez pour un deuxième
+appareil, la clé et le sondage passent chez nous. Dans la version navigateur sans compte,
+la clé se trouve bel et bien dans le stockage propre au navigateur : utilisez donc une app
+installée quand vous le pouvez. Il n'y a de solde live.tips nulle part, ce que nous avons
+détaillé dans [comment live.tips gère l'argent](post:how-live-tips-handles-money).
 
 Lisez le code, prenez ce qui vous intéresse, ou utilisez-le simplement. Le but de cet
 article est que l'architecture n'est ni un secret ni difficile : **Stripe hébergera votre

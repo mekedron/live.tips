@@ -150,7 +150,7 @@ void main() {
     expect(find.text('120%'), findsOneWidget, reason: 'the session card chip');
   });
 
-  testWidgets('donations list the sheet showed: TipTiles, newest first',
+  testWidgets('tips list the sheet showed: TipTiles, newest first',
       (tester) async {
     await pumpDetail(
       tester,
@@ -160,7 +160,7 @@ void main() {
       ]),
     );
 
-    expect(find.text('DONATIONS'), findsOneWidget);
+    expect(find.text('TIPS'), findsOneWidget);
     expect(find.byType(TipTile), findsNWidgets(2));
     expect(
       tester.getTopLeft(find.text('Newer')).dy <
@@ -246,7 +246,7 @@ void main() {
         session(tips: [plain('a', 500, name: 'Maya')]),
       );
 
-      expect(find.text('DONATIONS'), findsOneWidget);
+      expect(find.text('TIPS'), findsOneWidget);
       expect(find.text('REQUESTS'), findsNothing,
           reason: 'pre-#64 archives read exactly like the sheet did, '
               'in page form — no empty-section noise');
@@ -258,7 +258,7 @@ void main() {
     await pumpDetail(tester, session());
 
     expect(find.text('No tips in this session.'), findsOneWidget);
-    expect(find.text('DONATIONS'), findsNothing);
+    expect(find.text('TIPS'), findsNothing);
     expect(find.text('REQUESTS'), findsNothing);
   });
 }

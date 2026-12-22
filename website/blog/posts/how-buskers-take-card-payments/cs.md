@@ -103,12 +103,16 @@ který otevře aplikaci s předvyplněným tvým jménem. Česká **bankovní QR
 tvůj účet. **Revolut** má tvůj `@revtag`. **PayPal** má tvůj odkaz. **MobilePay** má tvůj
 Box. **Swish** má tvoje číslo a pro soukromé osoby je **úplně zdarma**.
 
-Tohle je nejlevnější možný způsob, jak dostat zaplaceno, a není to ani těsné. V osobním
-převodu mezi dvěma lidmi **není žádný kartový zpracovatel** — žádné procento, žádná pevná
-částka. Spropitné 5 € dorazí jako 5 €. (Pozor na okraje: přijímat přes *firemní* profil místo
-soukromého — u PayPalu, Swishe nebo MobilePay — znamená firemní sazby, a ty nulové nejsou.)
+Cenou to vypadá nepřekonatelně. V osobním převodu mezi dvěma lidmi **není žádný kartový zpracovatel**, takže
+převod 5 € dorazí jako 5 €.
 
-Má to dva skutečné problémy, a proto lidé hledají dál.
+Má to tři skutečné problémy, a proto lidé hledají dál.
+
+**Osobní účty jsou pro soukromé použití.** MobilePay uvádí, že jeho Box je jen pro soukromé použití, a osobní účty
+Revolut a Monzo nejsou určené pro podnikání. Jestli vystupuješ za účelem příjmu, použij produkt poskytovatele pro
+podnikání, kde platí firemní sazby a ty nulové nejsou, nebo platbu přijímej přes Stripe, který umí přijmout i
+MobilePay. Než vytiskneš kód jakékoli jiné aplikace, zkontroluj její podmínky. Poskytovatel může účet, který je
+porušuje, omezit.
 
 **Jeden kód na jednu aplikaci.** Bankovní QR platba je česká, Revolut jezdí po Evropě,
 MobilePay je způsob, jakým si platí Dánové a Finové, Swish vlastní Švédsko. Turistické náměstí
@@ -123,16 +127,16 @@ místě, to nezjistíš nikdy.
 
 ## 4. Spropitné platformy
 
-Ko-fi, Buy Me a Coffee, TipTopJar a Tiplor ti do deseti minut dají stránku a QR kód. Rozdíly
-jsou výhradně v tom, kolik si berou.
+Ko-fi, Buy Me a Coffee, TipTopJar a Tiplor ti dají stránku a QR kód. Hlavní rozdíl je v tom, kolik si berou. Tohle
+uváděly jejich veřejné stránky v červenci 2026.
 
 - **Ko-fi**: **0 % ze spropitného**, posílá se na tvůj vlastní Stripe nebo PayPal. Na
   spropitném je opravdu zdarma; 5 % platí pro obchod a členství a Ko-fi Gold za 12 $ měsíčně
   je odstraní.
 - **Buy Me a Coffee**: **5 % ze všeho**, k tomu 2,9 % + 0,30 $ Stripe a 0,5 % za výplatu.
   Peníze leží na zůstatku, dokud nedosáhnou 10 $.
-- **TipTopJar**: poplatek ze spropitného, který jejich záznam na Product Huntu uvádí kolem
-  5 %, plus **jednorázových 9,99 $ za zřízení** v bezplatném tarifu.
+- **TipTopJar**: poplatek z každého spropitného, který se přičítá ke spropitnému fanouška — procento jsme na
+  jejich webu nenašli — plus **jednorázových 9,99 $ za zřízení** v bezplatném tarifu.
 - **Tiplor**: postavený přímo pro pouliční a živé umělce, jeden QR kód, žádná aplikace pro
   fanouška — a bere si **15 % z každého úspěšného spropitného**. Je v tom už zahrnuté
   zpracování Stripe, takže to není tak brutální, jak to zní na první přečtení, ale pořád je to
@@ -141,32 +145,29 @@ jsou výhradně v tom, kolik si berou.
 Ty čtyři jsme pořádně porovnali, i s frontami na výplaty a ověřováním totožnosti, v článku
 [Ko-fi, Buy Me a Coffee, TipTopJar — a osm vteřin, které opravdu máš](post:tip-jars-compared-for-live-performers).
 
-To, co je potřeba pochopit u všech, je strukturální: platforma musí sedět *uvnitř* platby, aby
-věděla, že se stala. To je to, co jí umožňuje ukázat ti dashboard — a taky proto tě nikdy
-nepustí po bezplatných kolejích: dva lidé, kteří si platí přímo, jsou transakce, kterou nevidí.
+To, co je potřeba pochopit u všech, je strukturální: platforma musí sedět *uvnitř* platby, aby věděla, že se
+stala. To je to, co jí umožňuje ukázat ti dashboard. Dva lidé, kteří si platí přímo, jsou transakce, kterou
+nevidí.
 
 ## 5. Tvůj vlastní QR kód, mířící na tvůj vlastní účet
 
 Tohle je naše kategorie, takže čti následující čtyři odstavce s patřičnou nedůvěrou.
 
-**live.tips** ti dá na pouzdro jeden QR kód. Otevře stránku s platebními metodami, které sis
-zapnul *ty*. Spropitné kartou jde rovnou na **tvůj vlastní účet Stripe** — ne na zůstatek u
-live.tips, protože žádný zůstatek live.tips neexistuje. Bereme si **0 %**, účet u nás je
-nepovinný — aplikace běží i odhlášená, jen na tvém zařízení — a celé je to pod licencí MIT na
-GitHubu. Tablet vedle tebe ukazuje každé
-spropitné živě, se jménem a vzkazem fanouška a s ukazatelem cíle — a to je ta část, kterou vidí
-sál. Sklenice, kterou sál vidí plnit se, je celý důvod, proč klobouk na mince fungoval čtyři sta
-let. Cestu peněz jsme popsali v
-[jak live.tips zachází s penězi](post:how-live-tips-handles-money).
+**live.tips** ti dá na pouzdro jeden QR kód. Otevře stránku s platebními metodami, které sis zapnul *ty*.
+Spropitné kartou jde rovnou na **tvůj vlastní účet Stripe** — ne na zůstatek u live.tips, protože žádný zůstatek
+live.tips neexistuje. Bereme si **0 %**, účet u nás je nepovinný — bez přihlášení a jen se Stripe nevidí žádný
+server live.tips tvůj klíč ani tvoje spropitné — a celé je to pod licencí MIT na GitHubu. Tablet vedle tebe
+ukazuje každé spropitné živě, se jménem a vzkazem fanouška a s ukazatelem cíle — a to je ta část, kterou vidí sál.
+Sklenice, kterou sál vidí plnit se, je celý důvod, proč klobouk na mince fungoval čtyři sta let. Cestu peněz jsme
+popsali v [jak live.tips zachází s penězi](post:how-live-tips-handles-money).
 
 Teď meze, stejným písmem.
 
-**Potřebuješ účet u Stripe.** Stripe dělá vlastní ověření totožnosti, jako každý regulovaný
-zpracovatel. Jestli tímhle projít nechceš, tohle není pro tebe — vytiskni si QR kód své banky
-nebo Revolutu, ty nechtějí nic.
+**Potřebuješ účet u Stripe.** Stripe dělá vlastní ověření totožnosti, jako každý regulovaný zpracovatel. Jestli
+tímhle projít nechceš, spropitné kartou přes nás není pro tebe.
 
-**Spropitné kartou pořád platí poplatek Stripe.** Naše 0 % jsou 0 % z toho, co Stripe nechá. Kdo
-v téhle kategorii naznačuje něco jiného, mate tě.
+**Spropitné kartou pořád platí poplatek Stripe.** Naše 0 % jsou 0 % z toho, co Stripe nechá. Každý nástroj, který
+bere karty, někde platí zpracovateli.
 
 **Spropitné přes Revolut a MobilePay se zobrazuje jako *nepotvrzené*.** Objeví se ve chvíli, kdy
 fanoušek odešle formulář, ať platbu dokončí, nebo ne — protože, viz výš, potvrdit to neumí nikdo.
@@ -206,8 +207,8 @@ Plynou z toho tři věci a mají větší cenu než zbytek článku:
   21 centů a nikoho to nezajímá. Tohle je nejsilnější argument pro navržené částky na stránce se
   spropitným: sklenice, která nabízí 5 € jako prostřední tlačítko, tě tiše vytáhne z pásma, kde
   pevné částky bolí.
-- **Bezplatné koleje nemají ani pevnou částku, ani procento.** Proto muzikant s QR kódem své banky
-  nalepeným na pouzdře, se všemi jeho nevýhodami, není hlupák.
+- **Osobní převody nemají ani pevnou částku, ani procento, ale jsou pro soukromé použití.** Poslední sloupec
+  neplatí pro firemní účet, ten má vlastní sazby.
 
 ## Tak co si vybrat
 
@@ -229,21 +230,20 @@ na tebe natahuje kartu.
 
 ## Jedna věc, která není o platbách: tvoje povolení
 
-Pouliční muzikanti tohle hledají stejně často jako terminály, takže krátce. Celostátní povolení
-neexistuje: v Česku rozhoduje **obec** — vyhlášky o pouliční umělecké produkci, vymezené zóny, časy a
-hlukové limity. Praha má vyhlášku, která pouliční produkci reguluje po městských částech; Brno,
-Olomouc a Český Krumlov mají každé svoje. V Anglii a Walesu **národní licence** taky není — výchozím
-bodem je vládní stránka
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) —, ale Camden a Westminster
-vyžadují placené povolení s rezervovaným místem a v **City of London** pouliční umělci nesmějí vybírat
-peníze vůbec, kvůli zákonu z roku 1916. Přesně ta věc, kterou je lepší zjistit před stavěním, ne po něm.
+Pouliční muzikanti tohle hledají stejně často jako terminály, takže krátce. Celostátní povolení neexistuje: v
+Česku rozhoduje **obec** — vyhlášky o pouliční umělecké produkci, vymezené zóny, časy a hlukové limity. Praha má
+vyhlášku, která pouliční produkci reguluje po městských částech; Brno, Olomouc a Český Krumlov mají každé svoje. V
+Anglii a Walesu **národní licence** taky není — výchozím bodem je vládní stránka ([GOV.UK: busking
+licence](https://www.gov.uk/find-licences/busking-licence)) —, ale některé londýnské obvody vyžadují placené
+povolení a rezervované místo a na některých místech je vybírání peněz omezené úplně. Jestli chceš hrát v **City of
+London**, ověř si to nejdřív přímo u City. Přesně ta věc, kterou je lepší zjistit před stavěním, ne po něm.
 
 Pravidlo je všude stejné: stát pouliční hraní nelicencuje, dělá to město. Hledej město, ne zemi.
 
 ## Co udělat tenhle týden
 
-1. Otevři si vlastní bankovní aplikaci a najdi svůj platební QR kód. Banka, Revolut, PayPal — cokoli už
-   máš. Vytiskni ho. Nestojí to nic a je to jednoznačně lepší než stav, ve kterém jsi teď.
+1. Pořiď si jeden QR kód, který smíš používat pro placená vystoupení: vlastní odkaz Stripe, nebo firemní kód od
+   Revolutu, MobilePay nebo Swishe. Nejdřív si přečti podmínky poskytovatele, pak ho vytiskni.
 2. Odehraj s ním jedno vystoupení a dívej se, co se stane. O svém publiku se za čtyřicet minut dozvíš víc
    než z jakéhokoli článku, tenhle nevyjímaje.
 3. Jestli chodí dvoueurové spropitné, kup nejlevnější čtečku svého poskytovatele — nebo zjisti, jestli

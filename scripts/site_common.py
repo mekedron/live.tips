@@ -53,10 +53,10 @@ def loc_url(base, code, default):
 
 
 def legal_path(slug, code, default):
-    """URL of a legal page (`privacy` | `terms`) in one language.
+    """URL of a legal page (`privacy` | `terms` | `dpa`) in one language.
 
     Lives here rather than in build_legal.py because the shared footer links to
-    both documents from every page, so all three builders need it — and routing
+    every document from every page, so all three builders need it — and routing
     it through build_legal would make build_blog import it circularly.
     """
     return "/%s/" % slug if code == default else "/%s/%s/" % (code, slug)
@@ -145,8 +145,7 @@ def gh_stars_badge(repo=GH_REPO, timeout=5):
     The page used to `fetch()` api.github.com on every load, which handed every
     visitor's IP, User-Agent and Referer to GitHub's API — for a number that
     changes a few times a day. Baking it in at deploy time keeps the badge and
-    leaves the rendered site talking to nobody but its own origin, which is what
-    /privacy/ promises. A build with no network (or a rate-limited CI runner)
+    keeps visitors away from GitHub's API, which /privacy/ does not list. A build with no network (or a rate-limited CI runner)
     silently drops the badge rather than failing the deploy.
     """
     req = urllib.request.Request(

@@ -1,10 +1,15 @@
 ---
 title: Drikkepenge er ikke donationer — og Stripe behandler dem som to forskellige forretninger
-description: En gademusiker, der beder om en »donationsknap«, beskriver en forretning, som Stripe forbyder i det meste af Europa. Drikkepenge betaler for en ydelse, du allerede har leveret; en donation er indsamling til velgørende formål. Forskellen afgør, hvilken kategori din konto lander i — og en enkelt API-parameter kan vælge den forkerte for dig.
+description: En gademusiker, der beder om en »donationsknap«, beskriver måske en forretning, som Stripe forbyder i det meste af Europa. Drikkepenge betaler for en ydelse, du allerede har leveret; en donation er indsamling til velgørende formål. Forskellen afgør, hvilken kategori din konto lander i — og en enkelt API-parameter kan vælge den forkerte for dig.
 slug: drikkepenge-er-ikke-donationer
 ---
 
-Hvert eneste værktøj på internettet vil have dig til at kalde det en donation.
+*Dette er ikke juridisk rådgivning eller skatterådgivning. Det er sådan, vi læser Stripes
+offentlige sider i juli 2026. Regler er forskellige fra land til land og ændrer sig, og Stripe
+alene afgør, hvad der sker med din konto. Er du i tvivl, så spørg Stripe eller en fagperson der,
+hvor du bor.*
+
+Mange værktøjer på internettet vil have dig til at kalde det en donation.
 Knapperne siger *Donate*. Blogindlæggene siger *donationsknap til musikere*.
 Plugin-katalogerne siger *modtag donationer*. Er du musiker og leder efter en måde
 at få penge fra folk, der ikke har kontanter, følger ordet efter dig overalt.
@@ -48,7 +53,7 @@ Det er ikke to nuancer af den samme handling. Det er to forskellige forhold, med
 to forskellige sæt forpligtelser, og Stripe tegner dem som to forskellige
 forretninger.
 
-## En gademusiker er utvetydigt på drikkepengesiden
+## En gademusiker er på drikkepengesiden
 
 Du stod to timer på en plads og spillede. Fyrre mennesker stoppede op. En af dem
 scanner din kode og sender dig fem euro.
@@ -97,17 +102,16 @@ velgørende eller religiøse organisationer; i Indien, Hongkong og Thailand er
 donationer ikke understøttet.
 
 Så en musiker i København, der skriver »donationer til min musik« i Stripes
-oprettelsesformular, har lige beskrevet en forretning, som Stripe forbyder i
+oprettelsesformular, kan fremstå som en forretning, som Stripe forbyder i
 Danmark. Ikke fordi gademusik er forbudt — gademusik er helt i orden — men fordi
 de ord, hun valgte, hører til en kategori, der er det.
 
 ## Og så kalibreringen, for det her er ikke en gyserhistorie
 
 **Gademusikere er ikke en begrænset forretning.** Drikkepenge er ikke en begrænset
-forretning. Liveoptræden står ikke på listen, kommer ikke til at sætte dig på
-listen, og er omtrent så almindelig en ting, som man kan lave med en
-betalingskonto. Beskriver du dig selv præcist, rører intet af det her ved dig, og
-opsætningen bliver kedelig, hvilket er præcis, som det skal være.
+forretning. Liveoptræden står ikke på listen og er omtrent så almindelig en ting, som man
+kan lave med en betalingskonto. Beskriver du dig selv præcist, burde intet af det her røre
+ved dig, selvom beslutningen er Stripes.
 
 Risikoen her er ikke Stripe. Risikoen er **at klassificere sig selv forkert** — at
 træde ind i rummet og præsentere sig som velgørenhedsindsamler, når man er
@@ -163,8 +167,8 @@ den slags, en fremtidig bidragyder ellers ville »forbedre«.
 
 ## Hvad en musiker faktisk bør gøre
 
-Intet af det her kræver en advokat. Det kræver fem minutter og nogle ligefremme
-ord.
+Det meste af det her er fem minutter og nogle ligefremme ord. Er din situation mindre
+almindelig, så spørg Stripe eller en fagperson.
 
 - **Beskriv den rigtige forretning** i Stripes oprettelse. »Livemusik.«
   »Gademusiker.« »Musiker — drikkepenge fra publikum ved liveoptrædener.« Sig, at
@@ -176,9 +180,9 @@ ord.
   tipkrukke, `donate.stripe.com` er en donationsside. Det er et to-sekunders
   tjek, og det fortæller dig, hvad dit værktøj tror, du er.
 - **Kald det ikke en donation** — ikke på skiltet, ikke på din hjemmeside, ikke i
-  forretningsbeskrivelsen hos Stripe. »Drikkepenge«, »tipkrukke«, »støt bandet«,
-  »giv os en øl« beskriver alle det, der rent faktisk sker. »Doner« beskriver
-  noget andet.
+  forretningsbeskrivelsen hos Stripe. »Drikkepenge«, »tipkrukke«, »giv bandet
+  drikkepenge«, »giv os en øl« beskriver alle det, der rent faktisk sker. »Doner«
+  beskriver noget andet.
 - **Hold en rigtig indsamling adskilt.** Spiller du en velgørenhedskoncert, og går
   pengene til en sag, så *er* det ægte indsamling til velgørende formål, og
   reglerne ovenfor handler nu om dig — landelisten inklusive. Gør det under den
@@ -196,18 +200,17 @@ eftersom den udelukker en tredje ting, folk forveksler med begge: Stripe laver
 ikke *»betalingsbehandling for personlige overførsler eller overførsler mellem
 privatpersoner (f.eks. at sende penge mellem venner)«*. Drikkepenge er heller ikke
 en gave mellem venner. Vil du have den skinne — en fan, der bare sender dig penge,
-person til person — så er det, hvad Revolut og MobilePay er, og det er derfor, de
+person til person — så er det, hvad Revolut og MobilePay gør, selvom deres private produkter er
+til privat brug, ikke til betalte optrædener. De
 lever [helt uden for Stripe](post:one-qr-code-every-payment-method) i vores app.
 
 ## Hvad dette indlæg ikke er
 
-Det er ikke juridisk rådgivning. Det er ikke skatterådgivning — hvordan
-drikkepenge beskattes, varierer enormt fra land til land, undertiden fra by til
-by, og det ligger fuldstændig uden for rammen her; spørg en kvalificeret person,
-der hvor du bor.
+Det handler ikke om skat. Hvordan drikkepenge beskattes, varierer enormt fra land til land,
+undertiden fra by til by; spørg en kvalificeret person der, hvor du bor.
 
 Og det er ikke et løfte om din konto. **Om Stripe godkender dig, er alene Stripes
-beslutning.** live.tips har intet forhold til Stripe, ingen mulighed for at
+beslutning.** live.tips er ikke tilknyttet Stripe, har ingen mulighed for at
 påvirke en gennemgang og ingen måde at anke en på dine vegne. Hvad vores software
 kan gøre, er at lade være med at lægge dig ord i munden. Hvad du skriver i
 formularen, er stadig dit at skrive.

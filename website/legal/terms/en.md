@@ -11,8 +11,16 @@ Rabykin**, an individual developer — not a company, not a team — and is rele
 and open-source software under the
 [MIT licence](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-By using live.tips you accept what follows. It is short, because live.tips does very
-little on your behalf — and that is the point.
+You accept these terms when you create an account or a tip page. If you do not accept them,
+do not create one. The rules for fans, the limits on our liability and the rules on content
+apply to everyone who uses the hosted service.
+
+If you perform with live.tips, you must be **at least 18**, or have the consent of your parent
+or guardian.
+
+live.tips is an **independent project**. It is not affiliated with, endorsed by or sponsored
+by Stripe, Revolut, Vipps MobilePay, Monzo, Apple, Google or Cloudflare. Their names and
+trademarks belong to their owners and are used here only to identify their services.
 
 ## What live.tips is
 
@@ -32,7 +40,8 @@ This means, concretely:
 - We take **no commission** and charge **no fee**. There is nothing to pay us.
 - We **cannot refund a tip**, because we never had it. Refunds belong to the artist and
   their payment provider.
-- We **cannot see, freeze, reverse, or recover** any payment.
+- We **cannot freeze, reverse, or recover** any payment. If an artist is signed in, our
+  server can read and store **records** of their tips, but never the money itself.
 - Your relationship for the money itself is with **Stripe, Revolut, MobilePay or Monzo**,
   under their terms — not with us.
 
@@ -48,11 +57,12 @@ one of them is you.
 
 An account is **optional**, and there is still nothing you have to sign up for. The app
 works with no account at all — that is the default, everything stays on your device, and
-no live.tips server is involved.
+no live.tips server is involved as long as you use only Stripe.
 
 If you want your bands, settings and history on more than one device, you can sign in
 with **Apple**, with **Google**, or as an anonymous **guest**. An account is a place to
-keep *your own* data, on **Firebase** (Google), readable by your account and by no other.
+keep *your own* data, on **Firebase** (Google). No other user can read it. As the operator, we
+have technical access to the systems that store it, and use it only to run the service.
 What it holds — and what signing in changes about your privacy — is set out in the
 Privacy Policy, which is worth reading before you sign in.
 
@@ -79,29 +89,48 @@ If you have an account:
 
 You are responsible for:
 
-- **Your own payment account** — keeping it in good standing and following Stripe's or
-  Revolut's, MobilePay's or Monzo's rules.
-- **Your taxes.** Tips are income. We do not report anything to anyone, issue any tax
-  document, or know what you earned.
+- **Your own payment account** — keeping it in good standing, following your provider's
+  rules, and using an account type that those rules allow for performing. **Personal Revolut
+  and Monzo accounts and MobilePay Box are for private use, not for business.** If you perform
+  for income, use a business product or take the payment through Stripe. Your provider may
+  restrict an account that breaks its terms.
+- **Your taxes.** Tips may be taxable income, and finding out and declaring what you owe is
+  your responsibility. We issue no tax documents and do not currently report tips to tax
+  authorities. If you use live.tips without an account and only with Stripe, we never receive
+  your tip amounts. If you sign in, our server stores your tip history, amounts included. We
+  disclose data to an authority only where the law requires it.
+- **Your own records.** live.tips is not an accounting system. Your payment provider's records
+  are the ones that count; keep your own copy of anything you need.
 - **Refunds, disputes and chargebacks**, which you handle in your own payment dashboard.
-- **The law where you perform** — busking permits, venue rules, and anything else local.
+- **The law where you perform** — busking permits, venue rules, and anything else local. In
+  some countries, collecting money without giving anything in return needs a permit.
 - **What you publish.** Your artist name and message appear on a public tip page; keep
   them lawful and your own.
 - **Your Stripe key.** It is a restricted key you created yourself. **With no account it
   lives only on your device.** If you sign in, it moves to our server, where it is stored
   encrypted and no account can read it back, not even yours. Our server can decrypt it, and
-  does so only to reach your Stripe account for you; your devices use the key only through us. Either way it is yours: treat a device that holds it as you would treat
-  cash, and revoke the key in your Stripe dashboard if one goes missing. The Privacy Policy
-  spells this out before you sign in.
+  does so only to reach your Stripe account for you; your devices use the key only through us.
+  By connecting a key while signed in, you authorise us to use it to create and manage your
+  tip links, to read your tip records and, where the key allows it, to register a webhook.
+  Grant only the permissions we list. Under Stripe's terms you remain responsible for your
+  Stripe account: treat a device that holds the key as you would treat cash, and revoke the
+  key in your Stripe dashboard if one goes missing. If we learn that a key we hold may have
+  been exposed, we will tell you without undue delay.
 - **Your bands, and the fan messages you put on screen.** A name and a message are shown
-  to a room full of people. What appears on that screen is yours to moderate.
+  to a room full of people, and what you show there is your responsibility. live.tips does not
+  check it before it appears.
+- **Your fans' personal data.** When fans leave a name or a message, you decide why it is
+  collected and shown, and we handle it for you. The
+  [Data Processing Agreement](/dpa/) is part of these terms and applies whenever your fans'
+  data passes through our server.
 
 ## If you are a fan
 
 - Tipping is **voluntary** and, once sent, a tip is generally **final** — a live tip is
   not a purchase with a right of return.
 - If something went wrong with a payment, take it up with **the artist** or with the
-  payment provider that processed it. We have no record of it and no power over it.
+  payment provider that processed it. We may hold a record of the tip for the artist, but we
+  never hold the money and have no power over the payment.
 - Please keep the name and message you attach lawful and civil. They are shown on a
   screen, on stage, in front of a room full of people.
 - **A song request is a tip, not an order.** If the artist has turned song requests on, you
@@ -129,20 +158,40 @@ best-effort: it may be rate-limited, it may be unavailable, and tips may be dela
 lost. How long a tip is kept depends on whether the artist is signed in: for a **tip page
 with no account behind it**, the relay deliberately keeps nothing that would let anyone
 recover a tip afterwards — a delivered one is deleted the instant the artist's screen shows
-it, and an undelivered one is swept within the hour. For a **signed-in account**, the tip is
-written into that artist's own history and kept as long as the band. The Privacy Policy sets
+it, and an undelivered one is cleared within about 70 minutes. For a **signed-in account**, the tip
+is written into that artist's own history and kept as long as the band, except that names and
+messages are removed after 24 months. The Privacy Policy sets
 out both cases in full.
 
 - A tip page with **no account behind it is deleted after 90 days of inactivity**.
-- We may **rate-limit, block, or delete any tip page**, at any time, without notice — in
-  particular where we see fraud, impersonation, abuse, illegal content, or an attempt to
-  overload the service.
+- We may **rate-limit, block, or delete a tip page** for the reasons and in the way set out
+  in *Content, reports and restrictions*, below.
 - We may **change or shut the relay down entirely**. If we ever do, Stripe-only setups
-  will keep working, because they never depended on us.
+  without an account will keep working, because they never depended on us.
 
 You must not use the relay, a tip page or an account to impersonate someone, to commit
-fraud, to publish illegal or abusive content, to solicit charitable donations under false
-pretences, to get around the rate limits or the anti-bot check, or to attack the service.
+fraud, to publish illegal or abusive content, to raise money for a charity, a cause or a
+campaign, to get around the rate limits or the anti-bot check, or to attack the service.
+
+## Content, reports and restrictions
+
+**Report something.** If a tip page or anything else we host looks illegal or breaks these
+terms, use **Report this page** on the page itself or write to
+**[contact@live.tips](mailto:contact@live.tips)**. Tell us the address of the page, what is
+wrong and why, your name and email, and confirm that your report is accurate as far as you
+know. We confirm that we received it and tell you what we decided.
+
+**What we may do.** We may restrict or remove a page, content or an account that is illegal,
+breaks these terms, or endangers the service or other people. A person decides, case by case.
+The only automated tools are technical ones: rate limits and the anti-bot check.
+
+**What you get from us.** Where we have your contact details, we tell you what we did, why, and
+how to contest it, no later than when the restriction starts. Reply to that message, or write
+to the same address, and we will look at the decision again. You can always go to court.
+
+**Contact point.** [contact@live.tips](mailto:contact@live.tips) is also the contact point for
+users and for authorities under the EU Digital Services Act. You can write in English or
+Finnish. The operator is Nikita Rabykin, Finland.
 
 ## Ending it
 
@@ -152,11 +201,10 @@ pretences, to get around the rate limits or the anti-bot check, or to attack the
   **[contact@live.tips](mailto:contact@live.tips)** and we will do it.
 - **We** may suspend, revoke or delete an account, a tip page, or access to the service
   where it is used for any of the things listed above, or where letting it run would put
-  the service or other people at risk. There is no appeals panel here. There is an email
-  address, and a person who reads it.
+  the service or other people at risk. *Content, reports and restrictions* says how.
 - If the hosted service is ever shut down, we will say so on this site. Nothing of value
   is locked inside it: the money is already in your own payment account, the app is open
-  source, and a Stripe-only setup never needed us at all.
+  source, and a Stripe-only setup without an account never needed us at all.
 
 ## No warranty
 
@@ -170,23 +218,24 @@ any third-party service will behave.
 
 ## Liability
 
-**To the maximum extent permitted by law, we are not liable** for any loss or damage
-arising from your use of live.tips. That includes — without limitation — missed,
-delayed, duplicated or undelivered tips; tips shown as unverified that were never paid;
-data that failed to sync, or that went with an account you could not recover; lost income;
-a device that failed on stage; the acts, outages or decisions of Stripe, Revolut,
-MobilePay, Monzo, Google, Apple, Cloudflare or GitHub; and anything you lost because you
-trusted a number on a screen.
+live.tips is free of charge. **To the extent the law allows, we are not liable** for loss or
+damage arising from your use of it. That includes missed, delayed, duplicated or undelivered
+tips; tips shown as unverified that were never paid; data that failed to sync, or that went
+with an account you could not recover; lost income; a device that failed on stage; the acts,
+outages or decisions of Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare or GitHub;
+and anything you lost because you relied on a number on a screen.
 
-live.tips is free software given away by one person. There is no revenue here to fund a
-liability, and none is accepted.
+If we are liable all the same, our total liability to you is limited to **EUR 100**.
 
-Two honest limits on that paragraph, because a term that overreaches is worth nothing:
+Neither of those limits applies to:
 
-- We do **not** exclude liability for **death or personal injury caused by negligence,
-  for fraud, or for anything else that cannot lawfully be excluded**.
-- If you are a **consumer**, you keep every **mandatory right your local law gives you**.
-  Nothing here takes those away.
+- **intent or gross negligence**, or fraud;
+- **death or personal injury**;
+- your rights under **data protection law**;
+- **mandatory product liability**, or anything else that cannot lawfully be limited.
+
+If you are a **consumer**, you keep every **mandatory right your local law gives you**. Nothing
+here takes those away.
 
 ## The software is yours
 
@@ -201,9 +250,23 @@ relay we run.
 
 ## Changes
 
-We may update these terms as the software changes. Every past version is in the public
-git history, so you can see precisely what changed and when. Continuing to use the
-service after a change means you accept it.
+We may change these terms when the service, the law or security requires it. If you have an
+account, we tell you **at least 30 days before** a change that matters takes effect, in the app,
+on this site or by email. A change can take effect sooner only if the law or an urgent security
+risk requires it. If you do not agree, you can delete your account before then. We will ask for
+your consent to a change that materially reduces your rights. Every past version is in the
+public git history, so you can see precisely what changed and when.
+
+This version applies at once to anyone who starts using the service or accepts it. For accounts
+created before 22 December 2026 it applies from **22 January 2027**.
+
+## Law and disputes
+
+Finnish law applies to these terms, and disputes go to the Finnish courts. If you are a
+**consumer**, you keep the mandatory protection of the country where you live, and any right you
+have to bring or defend a case in its courts.
+
+If one of these terms turns out to be invalid, the rest stay in force.
 
 ## Contact
 
@@ -212,5 +275,5 @@ service after a change means you accept it.
 ## Language
 
 These terms are published in every language the site supports, as a convenience. If a
-translation and the English version disagree, **the English version is the one that
-counts**.
+translation and the English version disagree, **the English version is the original**. If you are
+a consumer and relied on a translation, the difference is not used against you.

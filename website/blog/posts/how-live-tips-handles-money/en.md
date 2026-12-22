@@ -17,7 +17,7 @@ account, settles into **your** Stripe balance, and is paid out on **your** Strip
 schedule. The only fee is Stripe's own standard processing fee, which Stripe charges
 you directly, exactly as it would if you had integrated Stripe yourself.
 
-There is no ledger on our side because there is nothing to record. We could not
+There is no balance on our side because no money ever reaches us. We could not
 skim a percentage without first building the thing that holds the money — and there
 is no such thing.
 
@@ -28,13 +28,18 @@ path, not the money path, and the next two sections are honest about exactly how
 
 Setup asks for a *restricted* Stripe API key, not a live secret key — we refuse
 those outright. Restricted means the key can do two things: create the
-pay-what-you-want tip link, and watch tips arrive. It cannot read your balance,
-trigger payouts, issue refunds, or touch customer data. If it leaked tomorrow, the
-blast radius is a tip link.
+pay-what-you-want tip link, and read the payments in your account. It cannot read
+your balance, trigger payouts, issue refunds, or move money. It *can* read payment
+records, and those include what Stripe knows about the payer, such as a name or an
+email address. If it leaked tomorrow, someone could make tip links in your account
+and read those records until you revoked the key. That is worth protecting.
 
-**With no account, that key never leaves your device.** It sits in the device's own
-keychain and is only ever sent to `api.stripe.com` over TLS. No live.tips server is
-in the picture at all.
+**With no account, that key never reaches us.** It sits in the device's own
+keychain and is only ever sent to `api.stripe.com` over TLS. In the browser version
+there is no keychain: the key sits in that browser's own storage, which is weaker
+protection, so use it only on a device you trust. As long as you use only Stripe, no
+live.tips server sees your key or your tips. The app does fetch public exchange rates
+and load Google's Firebase software, and neither is given a key or a tip.
 
 **When you sign in, the key moves to us** — because a key that only exists on one
 phone cannot serve the tablet on stage too. We encrypt it (a per-secret AES-256 key,
@@ -48,14 +53,14 @@ between Stripe and your tip history. Never the money — the data.
 
 There are two, and both are minimal.
 
-**The relay** exists because Revolut and MobilePay cannot be driven from a browser
-the way Stripe can. Enabling them turns on a handful of Firebase functions serving
+**The relay** exists because Revolut, MobilePay and Monzo cannot be driven from a
+browser the way Stripe can. It is used even if you have no account. Enabling them turns on a handful of Firebase functions serving
 your tip page at `tip.live.tips`. It stores your public tip-page profile — the
 display name and the payment handles you chose to publish — and, for a page with no
 account behind it, keeps no tip history: a tip waits only until your stage device
-shows it, and anything nobody came back for is swept within the hour. It sees no
+shows it, and anything nobody came back for is swept within about 70 minutes. It sees no
 money and self-deletes after 90 days of inactivity. If you only use Stripe and never
-sign in, the relay is never contacted at all.
+sign in, the relay never sees a tip.
 
 **The Stripe side** exists only once you sign in. Because your key now lives with us,
 your app asks a small set of functions of ours to create your tip link and read your
@@ -70,18 +75,24 @@ either can do is fail — and a Stripe-only, no-account setup depends on neither
 ## The account you do not have to make
 
 The app still boots into a device-local profile, which is what it always was: your
-tip jar, your key and your tip history live on the device and nowhere else. There
-is nothing to sign up for.
+tip jar, your key and your tip history live on the device. (Switch on Revolut,
+MobilePay or Monzo, and the relay above holds your tip page too.) There is nothing to
+sign up for.
 
 Signing in — with Apple, with Google, or as a guest — is now possible, and it
 exists for one reason: a second device. If the tablet on stage and the phone in
 your pocket are to show the same night, something has to sit between them, and that
-something is Firestore, under a user id only you can read. Your bands, settings, tip
-history — and, encrypted as above, your Stripe key — live there. That is a real
-change to the privacy story and it deserves saying plainly rather than being
-discovered: without an account, no server ever sees a tip; with one, your own corner
-of ours does, and our server is what your tips pass through. It is the price of the second
-device, and it is yours to pay or refuse. What it never touches is the money — an
+something is Firestore, Google's database. Your bands, settings and tip history —
+fan names and messages included — live there, and so does your Stripe key, encrypted
+as above. No other user can read your corner of it. As the operator we technically
+can, and we use that access only to run, secure and repair the service. Names and
+messages are removed after 24 months. The sign-in itself, Firebase Authentication,
+is processed in the United States.
+
+That is a real change to the privacy story and it deserves saying plainly rather than
+being discovered: with no account and only Stripe, no live.tips server sees a tip;
+with an account, ours stores them. The [Privacy Policy](/privacy/) has the full list.
+It is the price of the second device, and it is yours to pay or refuse. What it never touches is the money — an
 account moves your data, not your balance, and there is still no cut.
 
 ## Why you should not take our word for it
@@ -89,7 +100,7 @@ account moves your data, not your balance, and there is still no cut.
 All of the above is checkable. The codebase is MIT-licensed and public, and the
 site is a static build deployed by GitHub Actions to GitHub Pages — no hidden
 infrastructure, nothing compiled behind a door. Open the network tab during a
-demo tip and read the requests. There are fewer than you expect.
+demo tip and read the requests.
 
-That is the actual product claim. Not that we are trustworthy, but that you do
-not need us to be.
+That is the actual product claim. Not that you should trust us, but that you can
+check.

@@ -20,19 +20,20 @@ fan ma czas. Może założyć konto. Może przeczytać twoje progi.
 
 Wszystko w tych produktach wynika z tego jednego założenia. Subskrypcje, sklep,
 wpisy tylko dla wybranych, galeria, role na Discordzie. To dobre założenie i
-obsługują je znakomicie. Nie ma co udawać: link „postaw deweloperowi kawę" w tym
-projekcie prowadzi do Buy Me a Coffee i robi swoje bez zarzutu.
+obsługują je znakomicie.
 
 TipTopJar jest bliżej celu — to produkt do napiwków, a nie platforma dla twórców, i
-drukuje kod QR. Ale i tak zaczyna od zarezerwowania ci nazwy użytkownika,
-weryfikacji tożsamości i poproszenia o konto PayPal Business.
+drukuje kod QR. Ale, sądząc po jego publicznych stronach z lipca 2026, i tak zaczyna
+od zarezerwowania ci nazwy użytkownika, weryfikacji tożsamości i poproszenia o konto
+PayPal Business.
 
 W tym wszystkim nie ma nic złego. To po prostu nie jest scena.
 
 ## Prowizja to ta część, o którą wszyscy się spierają
 
 To też ta część, w której szczera odpowiedź jest dla nas mniej pochlebna, niż
-chciałby marketing — więc zróbmy to porządnie.
+chciałby marketing — więc zróbmy to porządnie. Wszystko poniżej to informacje, które
+każdy z serwisów podawał na własnych publicznych stronach w lipcu 2026.
 
 **Ko-fi pobiera 0% z napiwku** i wypłaca go prosto na twoje własne konto Stripe lub
 PayPal. Ich słowa: *„Na Ko-fi dostajesz pieniądze bezpośrednio, nigdy ich nie
@@ -45,15 +46,15 @@ dodatkową opłatę 0.5% za wypłatę. Twoje pieniądze lądują potem na saldzi
 nie możesz ruszyć, dopóki nie uzbiera się $10, a pierwsza wypłata przechodzi przez
 kolejkę weryfikacyjną, która według ich centrum pomocy trwa zwykle od 7 do 14 dni.
 
-**TipTopJar** pobiera opłatę od każdego napiwku, którą każe pokryć twojemu fanowi
-ponad jego napiwek — ich wpis na Product Hunt mówi o równych 5%, choć ta liczba nie
-pojawia się nigdzie na samej stronie. Darmowy plan wiąże się z **jednorazową opłatą
+**TipTopJar** opisuje opłatę od każdego napiwku, o której pokrycie prosi się twojego
+fana ponad jego napiwek. Procentu nie znaleźliśmy na jego stronie, więc zapytaj,
+zanim się zarejestrujesz. Darmowy plan wiąże się z **jednorazową opłatą
 konfiguracyjną $9.99** i wypłaca w 3 do 5 dni roboczych; wypłaty tego samego dnia
 kosztują $9.99 miesięcznie.
 
-Czyli: jedno jest darmowe przy napiwkach, drugie zabiera dziesiątą część twojego
-wieczoru, gdy procesor płatności skończy swoje, a trzecie liczy sobie dziesięć
-dolarów, zanim pierwszy fan cokolwiek zeskanuje.
+Czyli: jedno jest darmowe przy napiwkach, drugie bierze 5% ponad to, co zabiera
+procesor płatności, a trzecie podaje opłatę konfiguracyjną w wysokości około
+dziesięciu dolarów.
 
 ## Zero procent to nie to samo co nic
 
@@ -70,21 +71,21 @@ To właśnie ta stała kwota po cichu rujnuje małe napiwki. Płaska opłata ope
 jest taka sama przy napiwku €2 co przy €200 — a napiwki są z natury małe. Napiwek
 kartą zawsze ląduje odrobinę lżejszy, niż został rzucony.
 
-**W napiwku przez Revolut albo MobilePay nie ma żadnego operatora.** Twój fan
-otwiera własnego Revoluta i wysyła pieniądze na twój `@username`; przelewy z
-Revoluta na Revoluta są darmowe i docierają w kilka sekund. Albo otwiera MobilePay
-i wpłaca na twój Box, co w Finlandii jest darmowe przy przelewach prywatnych
-poniżej €400 — próg, którego żaden napiwek ulicznego grajka nie ruszy. To dokładnie
-to samo, co dzieje się, gdy ktoś oddaje koledze za piwo, bo dokładnie tym to jest:
-prywatnym przelewem między dwiema osobami. Żadnego sprzedawcy, żadnego agenta
-rozliczeniowego, żadnego procentu, żadnych trzydziestu centów.
+**W przelewie wewnątrz Revoluta albo MobilePay nie ma operatora kart.** Twój fan
+otwiera własną aplikację i wysyła pieniądze do ciebie. W lipcu 2026 Revolut podawał,
+że przelewy między jego użytkownikami prywatnymi są darmowe, a MobilePay w Finlandii
+podawał to samo o przelewach prywatnych poniżej €400.
 
-Napiwek €5 dociera jako €5. Nie jako €5 minus prowizja od niczego, minus opłata za
-przetworzenie i minus opłata za wypłatę. Jako €5.
+Jest tu jednak prawdziwa gwiazdka. **Te darmowe ceny dotyczą użytku prywatnego.**
+MobilePay pisze, że jego Box jest przeznaczony wyłącznie do użytku prywatnego, a
+osobiste konta Revolut i Monzo nie służą do działalności gospodarczej. Jeśli
+występujesz zarobkowo, użyj produktu dla firm, który ma własne opłaty, albo przyjmuj
+płatność przez Stripe — MobilePay też można tak przyjmować. Dostawca może ograniczyć
+konto, które narusza jego warunki.
 
-To właśnie powinno znaczyć „bez opłat" i na tych dwóch szynach możemy to powiedzieć
-bez gwiazdki. Dziwna konkluzja jak na sekcję o prowizjach, więc powiedzmy to, co
-zwykle przemilczane: pieniądze nigdy nie były tym najdroższym, co ci zabierają.
+Sprawdź więc, co dotyczy ciebie, zanim założysz, że napiwek €5 dotrze jako €5. A
+teraz to, co zwykle przemilczane: pieniądze nigdy nie były tym najdroższym, co ci
+zabierają.
 
 ## To, co naprawdę zabierają, to sala
 
@@ -99,11 +100,12 @@ którego puszka z gotówką działała przez czterysta lat, i to właśnie umar�
 wszyscy przestali nosić monety.
 
 Ko-fi ma alerty streamowe i to dobre — ale to nakładka OBS, wycelowana w widza
-siedzącego w domu przed Twitchem. Buy Me a Coffee nie ma żadnej powierzchni na
-żywo. TipTopJar wydrukuje ci kod QR i pokaże pulpit w czasie rzeczywistym, który
-jest ekranem dla *ciebie*, nie dla sali.
+siedzącego w domu przed Twitchem. Na publicznych stronach Buy Me a Coffee nie
+znaleźliśmy ekranu przeznaczonego dla sali na żywo. TipTopJar wydrukuje ci kod QR i
+pokaże pulpit w czasie rzeczywistym, który jest ekranem dla *ciebie*, nie dla sali.
 
-Żadne z nich nie postawi puszki przed twoją publicznością.
+Sądząc po ich publicznych stronach z lipca 2026, nie znaleźliśmy wśród nich żadnego,
+które stawia puszkę przed twoją publicznością.
 
 ![Dwie drogi, którymi napiwek dociera do artysty: przez platformę, przetrzymane saldo i kolejkę wypłat albo prosto od fana do artysty.](assets/money-path-pl.svg)
 
@@ -114,15 +116,13 @@ ona z tego, czym te platformy są.
 
 Żeby przyjmować napiwki przez Revolut w live.tips, wpisujesz w aplikacji swój
 `@username`. Żeby przyjmować MobilePay, wklejasz link do swojego Boxa. To cała
-integracja. Bez konta, bez rejestracji, bez weryfikacji tożsamości, bez danych
-bankowych, bez czekania na mail potwierdzający — sekundy, w trakcie próby dźwięku,
-na stojąco, na telefonie, który i tak trzymasz w ręce.
+integracja po naszej stronie. Bez konta live.tips, bez weryfikacji tożsamości z
+naszej strony, bez czekania na mail potwierdzający — sekundy, w trakcie próby
+dźwięku, na stojąco, na telefonie, który i tak trzymasz w ręce.
 
-Ko-fi, Buy Me a Coffee i TipTopJar nie mogą tego zaoferować, i to nie z lenistwa.
-Cały ich model wymaga, żeby siedziały w środku płatności i wiedziały, że się odbyła.
-Nie da się siedzieć w środku płatności, którą dwie osoby robią sobie nawzajem, więc
-platforma nigdy nie poda ci szyn, które nic nie kosztują. Musi przeprowadzić cię
-przez te, które kosztują.
+Na publicznych stronach Ko-fi, Buy Me a Coffee i TipTopJar tego nie znaleźliśmy, i
+to nie z powodu ich lenistwa. Ich model polega na tym, żeby wiedzieć, że płatność
+się odbyła, a aplikacja nie widzi płatności, którą dwie osoby robią sobie nawzajem.
 
 I tu właśnie powinniśmy być z tobą szczerzy. **live.tips też nie może wiedzieć, że
 się odbyła.** Revolut i MobilePay nie mają jak potwierdzić płatności, więc te
@@ -134,11 +134,13 @@ w środku, i wolimy to tu wydrukować, niż zamieść pod dywan.
 Napiwki kartą to ścieżka zweryfikowana i przechodzą przez Stripe. To znaczy konto
 Stripe na twoje nazwisko — Stripe robi własną weryfikację tożsamości, jak każdy
 regulowany operator musi. Nie znaczy to jednak konta u *nas*: tworzysz ograniczony
-klucz API, wklejasz go, a aplikacja rozmawia z `api.stripe.com` i z niczym więcej.
-*Możesz* się zalogować, jeśli chcesz, by twoje zespoły i twoja historia podążyły za
-tobą na drugie urządzenie — ale nic cię o to nie prosi, a domyślnie pozostajesz
-wylogowany. Całą drogę pieniędzy opisaliśmy w
-[jak live.tips obchodzi się z pieniędzmi](post:how-live-tips-handles-money).
+klucz API, wklejasz go, a aplikacja odczytuje twoje napiwki prosto z
+`api.stripe.com`, bez serwera live.tips po drodze. *Możesz* się zalogować, jeśli
+chcesz, by twoje zespoły i twoja historia podążyły za tobą na drugie urządzenie —
+wtedy twój klucz, zaszyfrowany, i historia napiwków są przechowywane na naszym
+serwerze. Ale nic cię o to nie prosi, a domyślnie pozostajesz wylogowany. Całą drogę
+pieniędzy opisaliśmy w [jak live.tips obchodzi się z
+pieniędzmi](post:how-live-tips-handles-money).
 
 ## Wszystko na jednej stronie
 
@@ -146,19 +148,19 @@ wylogowany. Całą drogę pieniędzy opisaliśmy w
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Prowizja od napiwku** | brak | brak | 5% | ~5%, doliczane do napiwku fana |
-| **Opłata za przetworzenie** | tylko Stripe'a — **zerowa** przy Revolut / MobilePay | Stripe'a / PayPala, zawsze | Stripe'a, + 0.5% za wypłatę | operatora |
+| **Prowizja od napiwku** | brak | brak | 5% | opłata od każdego napiwku, doliczana do napiwku fana |
+| **Opłata za przetworzenie** | tylko Stripe'a; przy Revolut / MobilePay tyle, ile kosztuje twój rodzaj konta | Stripe'a / PayPala, zawsze | Stripe'a, + 0.5% za wypłatę | operatora |
 | **Kto trzyma twoje pieniądze** | nikt | nikt | Buy Me a Coffee | TipTopJar |
 | **Kiedy je dostajesz** | gdy napiwek się rozliczy | gdy napiwek się rozliczy | po $10, pierwsza wypłata 7–14 dni | 3–5 dni roboczych albo $9.99/mies. za ten sam dzień |
 | **Koszt startu** | za darmo | za darmo | za darmo | opłata konfiguracyjna $9.99 |
 | **Konto w narzędziu** | opcjonalne | wymagane | wymagane | wymagane, plus weryfikacja tożsamości |
-| **Puszka, którą widzi publiczność** | tak | nie | nie | nie |
-| **Revolut / MobilePay** | tak | nie | nie | nie |
+| **Puszka, którą widzi publiczność** | tak | nie znaleziono | nie znaleziono | nie znaleziono |
+| **Revolut / MobilePay** | tak | nie znaleziono | nie znaleziono | nie znaleziono |
 | **Otwarty kod** | MIT | nie | nie | nie |
 
 </div>
 
-Opłaty i warunki wypłat zgodnie z tym, co poszczególne serwisy publikują na własnych stronach w lipcu 2026, poza procentem TipTopJar, który pojawia się tylko na jego wpisie na Product Hunt. Przelewy z Revoluta na Revoluta są darmowe według Revoluta; fińskie przelewy prywatne w MobilePay są darmowe poniżej €400, powyżej tego progu pobiera 1%. Ceny się zmieniają; sprawdź je sam, zamiast wierzyć na słowo konkurentowi.
+Opłaty, warunki wypłat i funkcje zgodnie z opisem na własnych publicznych stronach każdego z serwisów w lipcu 2026; „nie znaleziono” oznacza, że tego tam nie zobaczyliśmy, a nie że to nie istnieje. Ceny Revoluta i MobilePay za przelewy prywatne dotyczą wyłącznie użytku prywatnego. live.tips nie jest powiązane z żadnym z tych serwisów. Ceny się zmieniają; sprawdź je sam, zamiast wierzyć na słowo konkurentowi.
 {: .footnote }
 
 ## Kiedy nie powinieneś używać live.tips
@@ -168,14 +170,15 @@ wybranych i miejsca, w którym fani znajdą cię między występami, to chcesz K
 powinieneś z Ko-fi skorzystać. To lepsza wersja tego wszystkiego niż cokolwiek, co
 kiedykolwiek zbudujemy, i nic cię nie kosztuje przy napiwkach.
 
-live.tips nie jest platformą i nie próbuje nią zostać. Nie ma strony do
-utrzymywania, nazwy użytkownika do zarezerwowania, regulaminu, z którym możesz
-podpaść, ani maila o zawieszeniu konta o jedenastej w nocy przed koncertem. Nie ma
-czego zawieszać. Aplikacja działa w twojej przeglądarce, klucz mieszka w pęku kluczy
-twojego urządzenia, całość jest na licencji MIT na GitHub, a gdybyśmy jutro
-zniknęli, kod QR przyklejony do twojego futerału od gitary działałby dalej, bo
-wskazuje na [twój własny link Stripe](post:one-qr-code-every-payment-method), nie na
-nas.
+live.tips nie jest platformą i nie próbuje nią zostać. Nie ma strony do utrzymywania
+ani nazwy użytkownika do zarezerwowania. Części hostowane — konta i strony napiwków
+z kilkoma metodami — mają [warunki](/pl/terms/) i możemy usunąć stronę, która je
+narusza. Konfiguracja oparta wyłącznie na Stripe i bez konta nie potrzebuje tych
+części: klucz zostaje na twoim urządzeniu, całość jest na licencji MIT na GitHub, a
+gdybyśmy jutro zniknęli, kod QR przyklejony do twojego futerału od gitary działałby
+dalej, bo wskazuje na twój własny link Stripe, nie na nas. (Kod, który otwiera
+[jedną stronę dla wszystkich metod](post:one-qr-code-every-payment-method), wskazuje
+natomiast na nasz przekaźnik.)
 
 To nie obietnica dotycząca naszych intencji. To opis tego, co zbudowaliśmy, i możesz
 to sobie przeczytać.

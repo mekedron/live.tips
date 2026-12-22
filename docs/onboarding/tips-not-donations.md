@@ -50,8 +50,8 @@ what you do, and only you can answer.
 ## The honest caveat
 
 This is not legal advice, and it is not tax advice. Whether your account is
-approved is **Stripe's decision**, not ours — live.tips has no relationship with
-Stripe, no ability to influence a review, and no way to appeal one on your behalf.
+approved is **Stripe's decision**, not ours — live.tips is not affiliated with
+Stripe, has no ability to influence a review, and no way to appeal one on your behalf.
 Rules also differ by country and change over time. If real money or your
 livelihood depends on the answer, read Stripe's current
 [restricted businesses list](https://stripe.com/legal/restricted-businesses) and

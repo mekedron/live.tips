@@ -1,10 +1,15 @@
 ---
 title: Dricks är inte donationer — och Stripe behandlar dem som två olika verksamheter
-description: En gatumusikant som ber om en ”donationsknapp" beskriver en verksamhet som Stripe förbjuder i större delen av Europa. Dricks betalar för en tjänst du redan utfört; en donation är insamling för välgörande ändamål. Skillnaden avgör vilken kategori ditt konto hamnar i — och en enda API-parameter kan välja fel åt dig.
+description: En gatumusikant som ber om en ”donationsknapp" kan beskriva en verksamhet som Stripe förbjuder i större delen av Europa. Dricks betalar för en tjänst du redan utfört; en donation är insamling för välgörande ändamål. Skillnaden avgör vilken kategori ditt konto hamnar i — och en enda API-parameter kan välja fel åt dig.
 slug: dricks-ar-inte-donation
 ---
 
-Varje verktyg på internet vill att du ska kalla det en donation. Knapparna säger
+*Det här är ingen juridisk rådgivning eller skatterådgivning. Det är så vi läser Stripes
+offentliga sidor i juli 2026. Regler skiljer sig mellan länder och ändras, och Stripe
+avgör ensamt om ditt konto. Är du osäker, fråga Stripe eller någon sakkunnig där du
+bor.*
+
+Många verktyg på internet vill att du ska kalla det en donation. Knapparna säger
 *Donate*. Blogginläggen säger *donationsknapp för musiker*. Pluginkatalogerna
 säger *ta emot donationer*. Är du musiker och letar efter ett sätt att få betalt
 av folk som inte har kontanter, följer ordet efter dig överallt.
@@ -49,7 +54,7 @@ Det är inte två nyanser av samma handling. Det är två olika relationer, med 
 olika uppsättningar skyldigheter, och Stripe tecknar dem som två olika
 verksamheter.
 
-## En gatumusikant befinner sig entydigt på dricksidan
+## En gatumusikant är på dricksidan
 
 Du stod två timmar på ett torg och spelade. Fyrtio personer stannade. En av dem
 skannar din kod och skickar dig fem euro.
@@ -97,17 +102,16 @@ registrerade välgörande eller religiösa organisationer göra det; i Indien,
 Hongkong och Thailand stöds donationer inte.
 
 Så en musiker i Stockholm som skriver ”donationer till min musik" i Stripes
-registreringsformulär har just beskrivit en verksamhet som Stripe förbjuder i
+registreringsformulär kan uppfattas som en verksamhet som Stripe förbjuder i
 Sverige. Inte för att gatumusik är förbjudet — gatumusik är helt i sin ordning —
 utan för att orden hen valde tillhör en kategori som är det.
 
 ## Nu kalibreringen, för det här är ingen skräckhistoria
 
 **Gatumusikanter är ingen begränsad verksamhet.** Att ta emot dricks är ingen
-begränsad verksamhet. Livespelningar står inte på listan, kommer inte att sätta
-dig på listan, och är ungefär så vardagligt som något kan bli med ett betalkonto.
-Beskriver du dig själv korrekt rör inget av det här vid dig, och uppsättningen
-blir tråkig, vilket är precis som det ska vara.
+begränsad verksamhet. Livespelningar står inte på listan, och är ungefär så
+vardagligt som något kan bli med ett betalkonto. Beskriver du dig själv korrekt bör
+inget av det här röra dig, men beslutet är Stripes.
 
 Risken här är inte Stripe. Risken är att **klassificera sig själv fel** — att
 kliva in i rummet och presentera sig som en välgörenhetsinsamlare när man är
@@ -163,7 +167,8 @@ framtida bidragsgivare annars skulle ”förbättra".
 
 ## Vad en musiker faktiskt bör göra
 
-Inget av det här kräver en jurist. Det kräver fem minuter och några raka ord.
+Det mesta av det här är fem minuter och några raka ord. Är din situation mindre
+vanlig, fråga Stripe eller någon sakkunnig.
 
 - **Beskriv den verkliga verksamheten** i Stripes registrering. ”Livemusik."
   ”Gatumusikant." ”Musiker — dricks och gratifikationer från publik vid
@@ -176,9 +181,9 @@ Inget av det här kräver en jurist. Det kräver fem minuter och några raka ord
   en dricksburk, `donate.stripe.com` är en donationssida. Det är en
   tvåsekunderskoll, och den talar om vad ditt verktyg tror att du är.
 - **Kalla det inte en donation** — inte på skylten, inte på din webbplats, inte i
-  verksamhetsbeskrivningen hos Stripe. ”Dricks", ”dricksburk", ”stötta bandet",
-  ”bjud oss på en öl" beskriver alla det som faktiskt sker. ”Donera" beskriver
-  något annat.
+  verksamhetsbeskrivningen hos Stripe. ”Dricks", ”dricksburk", ”ge bandet
+  dricks", ”bjud oss på en öl" beskriver alla det som faktiskt sker. ”Donera"
+  beskriver något annat.
 - **Håll en riktig insamling separat.** Spelar du en välgörenhetsspelning och
   pengarna går till en sak, då *är* det på riktigt insamling för välgörande
   ändamål, och reglerna ovan handlar nu om dig — landslistan inräknad. Gör det
@@ -196,18 +201,18 @@ eftersom den utesluter en tredje sak som folk blandar ihop med båda: Stripe gö
 inte *”betalningshantering för personliga överföringar eller överföringar mellan
 privatpersoner (t.ex. att skicka pengar mellan vänner)"*. Dricks är inte heller en
 gåva mellan vänner. Vill du ha det spåret — ett fan som helt enkelt skickar dig
-pengar, person till person — så är det vad Revolut och MobilePay är, och det är
-därför de lever
+pengar, person till person — så är det vad Revolut och MobilePay gör,
+även om deras privata produkter är för privat bruk, inte för betalda framträdanden. De
+lever
 [helt utanför Stripe](post:one-qr-code-every-payment-method) i vår app.
 
 ## Vad det här inlägget inte är
 
-Det är ingen juridisk rådgivning. Det är ingen skatterådgivning — hur dricks
-beskattas varierar enormt mellan länder, ibland mellan städer, och det ligger helt
-utanför ramen här; fråga någon kvalificerad där du bor.
+Det tar inte upp skatt. Hur dricks beskattas varierar enormt mellan länder, ibland
+mellan städer; fråga någon kvalificerad där du bor.
 
 Och det är inget löfte om ditt konto. **Huruvida Stripe godkänner dig är enbart
-Stripes beslut.** live.tips har ingen relation till Stripe, ingen möjlighet att
+Stripes beslut.** live.tips är inte anslutet till Stripe, har ingen möjlighet att
 påverka en granskning och inget sätt att överklaga en åt dig. Vad vår mjukvara kan
 göra är att låta bli att lägga ord i din mun. Vad du skriver i formuläret är
 fortfarande ditt att skriva.

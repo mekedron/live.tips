@@ -41,6 +41,12 @@ You can print it once, laminate it, sticker it onto the lid, and it keeps workin
 when you add Revolut next spring or drop MobilePay after you move. Your stage
 kit stops being a function of your payment stack.
 
+One thing to check before you switch the others on. MobilePay says its Box is for
+private use only, and personal Revolut and Monzo accounts are not for business use.
+If you perform for income, use a business product from that provider, or take
+MobilePay through Stripe instead. Your provider may restrict an account that breaks
+its terms.
+
 ## Where the money actually goes
 
 Worth saying plainly, because "one page for every method" is exactly the sentence
@@ -48,8 +54,9 @@ a platform uses right before it explains its fee: card tips go straight from you
 fan to your own Stripe account. We are not in the middle of that. There is no
 live.tips balance, no payout schedule, no cut.
 
-The Revolut and MobilePay flows work a little differently, and we wrote about
-that separately in [how live.tips handles money](post:how-live-tips-handles-money) —
+The Revolut and MobilePay flows work a little differently. The money still goes
+straight to you, but the notice of the tip passes through our relay, even if you have
+no account. We wrote about that separately in [how live.tips handles money](post:how-live-tips-handles-money) —
 worth five minutes if you are the kind of person who reads the terms before
 taping something to your guitar case. You should be.
 

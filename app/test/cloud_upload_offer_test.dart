@@ -148,6 +148,9 @@ void main() {
   testWidgets('accepting records the answer and moves the profiles',
       (tester) async {
     final h = await _pump(tester);
+    // Accepting hands the Stripe key to the server, so the question says so.
+    expect(find.textContaining('its Stripe key moves to the live.tips server'),
+        findsOneWidget);
 
     await tester.tap(find.text('Move profiles'));
     await tester.pumpAndSettle();

@@ -19,7 +19,7 @@ Stripe. La única comisión es la tarifa de procesamiento estándar de la propia
 que Stripe te cobra directamente, exactamente como lo haría si hubieras integrado Stripe
 tú mismo.
 
-No hay libro de cuentas de nuestro lado porque no hay nada que registrar. No podríamos
+No hay ningún saldo de nuestro lado porque el dinero nunca llega a nosotros. No podríamos
 quedarnos con un porcentaje sin construir primero aquello que retiene el dinero — y no
 existe tal cosa.
 
@@ -31,13 +31,19 @@ sobre cómo exactamente.
 
 La configuración pide una clave de API de Stripe *restringida*, no una clave secreta de
 producción — esas las rechazamos de plano. Restringida significa que la clave sabe hacer
-dos cosas: crear el enlace de propina de paga-lo-que-quieras y vigilar la llegada de las
-propinas. No puede leer tu saldo, iniciar pagos, emitir reembolsos ni tocar datos de
-clientes. Si se filtrara mañana, el radio de la explosión es un enlace de propina.
+dos cosas: crear el enlace de propina de paga-lo-que-quieras y leer los pagos de tu
+cuenta. No puede leer tu saldo, iniciar transferencias, emitir reembolsos ni mover dinero.
+*Sí* puede leer los registros de pago, y esos incluyen lo que Stripe sabe del pagador, como un
+nombre o una dirección de correo. Si se filtrara mañana, alguien podría crear enlaces de propina
+en tu cuenta y leer esos registros hasta que revocaras la clave. Eso merece protegerse.
 
-**Sin cuenta, esa clave nunca sale de tu dispositivo.** Se aloja en el llavero del propio
-dispositivo y solo se envía a `api.stripe.com`, siempre por TLS. No hay ningún servidor
-de live.tips en escena en absoluto.
+**Sin cuenta, esa clave nunca llega a nosotros.** Se aloja en el llavero del propio
+dispositivo y solo se envía a `api.stripe.com`, siempre por TLS. En la versión de navegador no
+hay llavero: la clave está en el almacenamiento del propio navegador, que ofrece una protección
+más débil, así que úsala solo en un dispositivo en el que confíes. Mientras uses solo Stripe,
+ningún servidor de live.tips ve tu clave ni tus propinas. La app sí consulta tipos de cambio
+públicos y carga el software Firebase de Google, y a ninguno de los dos se le entrega una clave
+ni una propina.
 
 **Al iniciar sesión, la clave se traslada a nosotros** — porque una clave que solo existe
 en un móvil no puede servir también a la tablet del escenario. La ciframos (una clave
@@ -53,15 +59,14 @@ datos.
 
 Son dos, y ambos son mínimos.
 
-**El relé** existe porque Revolut y MobilePay no se pueden manejar desde un navegador
-como sí se puede con Stripe. Activarlos enciende un puñado de funciones de Firebase que
+**El relé** existe porque Revolut, MobilePay y Monzo no se pueden manejar desde un navegador
+como sí se puede con Stripe. Se usa aunque no tengas cuenta. Activarlos enciende un puñado de funciones de Firebase que
 sirven tu página de propinas en `tip.live.tips`. Almacena el perfil público de tu página
 de propinas — el nombre visible y los identificadores de pago que elegiste publicar — y,
 para una página sin ninguna cuenta detrás, no guarda historial de propinas: una propina
 espera solo hasta que el dispositivo que tienes en el escenario la muestra, y lo que nadie
-vino a buscar se barre antes de que pase una hora. No ve dinero y se autoelimina tras 90
-días de inactividad. Si solo usas Stripe y nunca inicias sesión, nunca se contacta con el
-relé en absoluto.
+vino a buscar se barre en unos 70 minutos. No ve dinero y se autoelimina tras 90 días de inactividad. Si
+solo usas Stripe y nunca inicias sesión, el relé nunca ve una propina.
 
 **El lado de Stripe** existe solo en cuanto inicias sesión. Como tu clave vive ahora con
 nosotros, tu app pide a un pequeño conjunto de funciones nuestras que creen tu enlace de
@@ -78,27 +83,32 @@ solo usa Stripe y sin cuenta no depende de ninguno.
 ## La cuenta que no tienes que crear
 
 La app sigue arrancando en un perfil local del dispositivo, que es lo que siempre fue:
-tu bote, tu clave y tu historial de propinas viven en el dispositivo y en ningún otro
-sitio. No hay nada a lo que registrarse.
+tu bote, tu clave y tu historial de propinas viven en el dispositivo. (Si activas Revolut,
+MobilePay o Monzo, el relé de arriba guarda también tu página de propinas.) No hay nada a lo que
+registrarse.
 
 Iniciar sesión —con Apple, con Google o como invitado— ya es posible, y existe por una
 sola razón: un segundo dispositivo. Si la tablet del escenario y el móvil de tu bolsillo
 han de mostrar la misma noche, algo tiene que situarse entre ellos, y ese algo es
-Firestore, bajo un identificador de usuario que solo tú puedes leer. Tus grupos, tus
-ajustes, tu historial de propinas — y, cifrada como se ha dicho, tu clave de Stripe —
-viven ahí. Eso es un cambio real en la historia de la privacidad y merece decirse con
-claridad en vez de descubrirse: sin cuenta, ningún servidor ve jamás una propina; con
-cuenta, la ve tu propio rincón del nuestro, y es por nuestro servidor por donde pasan tus
-propinas. Es el precio del segundo dispositivo, y está en tu mano pagarlo o rechazarlo.
-Lo que nunca toca es el dinero: una cuenta mueve tus datos, no tu saldo, y sigue sin
-haber comisión.
+Firestore, la base de datos de Google. Tus grupos, tus ajustes y tu historial de propinas —
+nombres y mensajes de los fans incluidos — viven ahí, y también tu clave de Stripe, cifrada como
+se ha dicho. Ningún otro usuario puede leer tu rincón. Nosotros, como operador, técnicamente sí
+podemos, y usamos ese acceso solo para operar, proteger y reparar el servicio. Los nombres y los
+mensajes se eliminan a los 24 meses. El inicio de sesión en sí, Firebase Authentication, se trata
+en los Estados Unidos.
+
+Eso es un cambio real en la historia de la privacidad y merece decirse con claridad en vez de
+descubrirse: sin cuenta y solo con Stripe, ningún servidor de live.tips ve una propina; con
+cuenta, el nuestro las guarda. La [Política de privacidad](/es/privacy/) tiene la lista completa.
+Es el precio del segundo dispositivo, y está en tu mano pagarlo o rechazarlo. Lo que nunca toca es
+el dinero: una cuenta mueve tus datos, no tu saldo, y sigue sin haber comisión.
 
 ## Por qué no deberías creernos sin más
 
 Todo lo anterior es comprobable. El código está bajo licencia MIT y es público, y el
 sitio es una compilación estática que GitHub Actions despliega en GitHub Pages: ninguna
 infraestructura oculta, nada compilado tras una puerta. Abre la pestaña de red durante
-una propina de demostración y lee las peticiones. Hay menos de las que esperas.
+una propina de demostración y lee las peticiones.
 
-Esa es la verdadera promesa del producto. No que seamos de fiar, sino que no necesitas
-que lo seamos.
+Esa es la verdadera promesa del producto. No que debas confiar en nosotros, sino que puedes
+comprobarlo.

@@ -18,5 +18,6 @@ brand fonts, logo, stage screenshot and QR code. To rebuild after a text change:
 python3 build.py   # writes sources/*.final.html
 ```
 
-Then open each `*.final.html` in a browser at a 1200×1500 viewport and take a
+The committed PNGs and the PDF are exports: re-export them whenever a source changes.
+Open each `*.final.html` in a browser at a 1200×1500 viewport and take a
 full-page screenshot at 2× for the 2400×3000 PNGs.

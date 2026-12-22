@@ -11,8 +11,16 @@ Rabykin**, un dezvoltator individual — nu o companie, nu o echipă — și est
 open-source sub
 [licența MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Folosind live.tips accepți cele ce urmează. Sunt scurte, pentru că live.tips face foarte
-puțin în numele tău — și tocmai asta e ideea.
+Accepți acești termeni când creezi un cont sau o pagină de bacșiș. Dacă nu îi accepți, nu crea
+niciunul dintre ele. Regulile pentru fani, limitele răspunderii noastre și regulile privind conținutul
+se aplică oricui folosește serviciul găzduit.
+
+Dacă ai prestații cu live.tips, trebuie să ai **cel puțin 18 ani** sau să ai consimțământul părintelui
+ori al tutorelui tău.
+
+live.tips este un **proiect independent**. Nu este afiliat cu Stripe, Revolut, Vipps MobilePay, Monzo,
+Apple, Google sau Cloudflare și nici aprobat ori sponsorizat de acestea. Numele și mărcile lor aparțin
+proprietarilor lor și sunt folosite aici doar pentru a le identifica serviciile.
 
 ## Ce este live.tips
 
@@ -32,7 +40,8 @@ Concret, asta înseamnă:
 - Nu luăm **niciun comision** și nu percepem **niciun tarif**. Nu ai ce să ne plătești.
 - **Nu putem rambursa un bacșiș**, pentru că nu l-am avut niciodată. Rambursările țin de artist și
   de furnizorul lui de plăți.
-- **Nu putem vedea, bloca, anula sau recupera** nicio plată.
+- **Nu putem bloca, anula sau recupera** nicio plată. Dacă un artist este autentificat, serverul
+  nostru poate citi și stoca **înregistrări** ale bacșișurilor lui, dar niciodată banii în sine.
 - Relația ta pentru banii propriu-ziși este cu **Stripe, Revolut, MobilePay sau Monzo**,
   conform termenilor lor — nu cu noi.
 
@@ -48,13 +57,14 @@ ești tu.
 
 Contul este **opțional** și tot nu există nimic la care să fii nevoit să te înregistrezi. Aplicația
 funcționează fără niciun cont — asta este varianta implicită, totul rămâne pe dispozitivul tău și
-niciun server live.tips nu este implicat.
+niciun server live.tips nu este implicat, atâta timp cât folosești doar Stripe.
 
 Dacă vrei să ai trupele, setările și istoricul pe mai mult de un dispozitiv, te poți autentifica cu
-**Apple**, cu **Google** sau ca **invitat** anonim. Un cont este un loc în care să îți ții datele *tale*,
-pe **Firebase** (Google), lizibile de contul tău și de niciun altul. Ce anume conține — și ce schimbă
-autentificarea în privința confidențialității tale — este descris în Politica de confidențialitate, pe
-care merită să o citești înainte să te autentifici.
+**Apple**, cu **Google** sau ca **invitat** anonim. Un cont este un loc în care să îți ții datele
+*tale*, pe **Firebase** (Google). Niciun alt utilizator nu le poate citi. În calitate de administrator
+al serviciului avem acces tehnic la sistemele care le stochează și îl folosim doar ca să rulăm
+serviciul. Ce anume conține — și ce schimbă autentificarea în privința confidențialității tale — este
+descris în Politica de confidențialitate, pe care merită să o citești înainte să te autentifici.
 
 Dacă ai un cont:
 
@@ -79,31 +89,50 @@ Dacă ai un cont:
 
 Ești responsabil pentru:
 
-- **Propriul tău cont de plată** — să îl menții în regulă și să respecți regulile Stripe sau ale
-  Revolut, MobilePay ori Monzo.
-- **Taxele tale.** Bacșișurile sunt venit. Nu raportăm nimic nimănui, nu emitem niciun document fiscal
-  și nu știm cât ai câștigat.
+- **Propriul tău cont de plată** — să îl menții în regulă, să respecți regulile furnizorului tău și să
+  folosești un tip de cont pe care acele reguli îl permit pentru prestații. **Conturile personale
+  Revolut și Monzo și MobilePay Box sunt pentru uz privat, nu pentru afaceri.** Dacă ai prestații ca
+  să obții venituri, folosește un produs pentru afaceri sau încasează plata prin Stripe. Furnizorul
+  tău poate restricționa un cont care îi încalcă termenii.
+- **Taxele tale.** Bacșișurile pot fi venit impozabil, iar să afli și să declari ce datorezi este
+  responsabilitatea ta. Nu emitem documente fiscale și, în prezent, nu raportăm bacșișurile
+  autorităților fiscale. Dacă folosești live.tips fără cont și doar cu Stripe, nu primim niciodată
+  sumele bacșișurilor tale. Dacă te autentifici, serverul nostru stochează istoricul bacșișurilor
+  tale, inclusiv sumele. Divulgăm date unei autorități doar acolo unde legea o cere.
+- **Propriile tale evidențe.** live.tips nu este un sistem de contabilitate. Cele care contează sunt
+  înregistrările furnizorului tău de plăți; păstrează-ți propria copie a tot ce ai nevoie.
 - **Rambursări, dispute și contestații de plată**, pe care le gestionezi în propriul tău panou de plăți.
-- **Legea de acolo unde cânți** — permise de artist stradal, regulile locului, și orice altceva ține de
-  regulile locale.
+- **Legea de acolo unde cânți** — permise de artist stradal, regulile locului, și orice altceva ține
+  de regulile locale. În unele țări, pentru a strânge bani fără să oferi ceva în schimb este nevoie de
+  o autorizație.
 - **Ce publici.** Numele tău de artist și mesajul tău apar pe o pagină de bacșiș publică; ține-le legale
   și ale tale.
 - **Cheia ta Stripe.** Este o cheie restricționată pe care ți-ai creat-o singur. **Fără cont, ea
   trăiește doar pe dispozitivul tău.** Dacă te autentifici, se mută pe serverul nostru, unde este
   stocată criptată și niciun cont nu o poate citi înapoi, nici măcar al tău. Serverul nostru o poate
-  decripta și face asta doar ca să ajungă la contul tău Stripe pentru tine; dispozitivele tale folosesc
-  cheia doar prin noi. Oricum ar fi, este a ta: tratează un dispozitiv care o ține așa cum ai trata
-  banii gheață și revocă cheia în panoul tău Stripe dacă vreunul dispare. Politica de confidențialitate
-  detaliază acest lucru înainte să te autentifici.
+  decripta și face asta doar ca să ajungă la contul tău Stripe pentru tine; dispozitivele tale
+  folosesc cheia doar prin noi. Conectând o cheie cât timp ești autentificat, ne autorizezi să o
+  folosim ca să creăm și să administrăm linkurile tale de bacșiș, ca să citim înregistrările
+  bacșișurilor tale și, acolo unde cheia permite, ca să înregistrăm un webhook. Acordă doar
+  permisiunile pe care le enumerăm. Conform termenilor Stripe, rămâi responsabil pentru contul tău
+  Stripe: tratează un dispozitiv care ține cheia așa cum ai trata banii gheață și revocă cheia în
+  panoul tău Stripe dacă vreunul dispare. Dacă aflăm că o cheie pe care o deținem ar fi putut fi
+  expusă, îți vom spune fără întârzieri nejustificate.
 - **Trupele tale și mesajele fanilor pe care le pui pe ecran.** Un nume și un mesaj sunt arătate unei
-  săli pline de oameni. Ce apare pe acel ecran ține de tine să moderezi.
+  săli pline de oameni, iar ce arăți acolo este responsabilitatea ta. live.tips nu le verifică înainte
+  să apară.
+- **Datele cu caracter personal ale fanilor tăi.** Când fanii lasă un nume sau un mesaj, tu decizi de
+  ce sunt colectate și afișate, iar noi le prelucrăm pentru tine. [Acordul de prelucrare a
+  datelor](/ro/dpa/) face parte din acești termeni și se aplică ori de câte ori datele fanilor tăi
+  trec prin serverul nostru.
 
 ## Dacă ești fan
 
 - Bacșișul este **voluntar** și, odată trimis, un bacșiș este de regulă **definitiv** — un bacșiș live
   nu este o cumpărare cu drept de returnare.
-- Dacă ceva a mers prost cu o plată, discută cu **artistul** sau cu furnizorul de plăți care a procesat-o.
-  Noi nu avem nicio evidență a ei și nicio putere asupra ei.
+- Dacă ceva a mers prost cu o plată, discută cu **artistul** sau cu furnizorul de plăți care a
+  procesat-o. Noi putem păstra o înregistrare a bacșișului pentru artist, dar nu deținem niciodată
+  banii și nu avem nicio putere asupra plății.
 - Te rugăm să păstrezi legale și civilizate numele și mesajul pe care le atașezi. Ele sunt afișate pe un
   ecran, pe scenă, în fața unei săli pline de oameni.
 - **O cerere de melodie este un bacșiș, nu o comandă.** Dacă artistul a activat cererile de melodii,
@@ -131,21 +160,42 @@ Funcționează pe principiul „cel mai bun efort”: poate fi limitat ca rată,
 bacșișurile pot fi întârziate sau pierdute. Cât timp este păstrat un bacșiș depinde de dacă artistul
 este autentificat: pentru o **pagină de bacșiș în spatele căreia nu stă niciun cont**, releul nu
 păstrează în mod deliberat nimic care să permită cuiva să recupereze ulterior un bacșiș — unul livrat
-este șters în clipa în care ecranul artistului îl afișează, iar unul nelivrat este măturat în decurs de
-o oră. Pentru un **cont autentificat**, bacșișul este scris în istoricul propriu al acelui artist și
-păstrat atâta timp cât trăiește trupa. Politica de confidențialitate detaliază pe larg ambele cazuri.
+este șters în clipa în care ecranul artistului îl afișează, iar unul nelivrat este șters în aproximativ
+70 de minute. Pentru un **cont autentificat**, bacșișul este scris în istoricul propriu al acelui
+artist și păstrat atâta timp cât trăiește trupa, cu excepția numelor și a mesajelor, care sunt
+eliminate după 24 de luni. Politica de confidențialitate detaliază pe larg ambele cazuri.
 
 - O pagină de bacșiș în spatele căreia **nu stă niciun cont este ștearsă după 90 de zile de
   inactivitate**.
-- Putem **limita rata, bloca sau șterge orice pagină de bacșiș**, oricând, fără preaviz — în special
-  acolo unde vedem fraudă, uzurpare de identitate, abuz, conținut ilegal sau o încercare de a
-  supraîncărca serviciul.
-- Putem **modifica sau închide complet releul**. Dacă vom face vreodată asta, configurațiile doar-Stripe
-  vor continua să funcționeze, pentru că nu au depins niciodată de noi.
+- Putem **limita rata, bloca sau șterge o pagină de bacșiș** din motivele și în modul prezentate la
+  *Conținut, sesizări și restricții*, mai jos.
+- Putem **modifica sau închide complet releul**. Dacă vom face vreodată asta, configurațiile
+  doar-Stripe fără cont vor continua să funcționeze, pentru că nu au depins niciodată de noi.
 
-Nu ai voie să folosești releul, o pagină de bacșiș sau un cont pentru a te da drept altcineva, pentru a
-comite fraude, pentru a publica conținut ilegal sau abuziv, pentru a solicita donații caritabile sub
-pretexte false, pentru a ocoli limitele de rată ori verificarea anti-bot, sau pentru a ataca serviciul.
+Nu ai voie să folosești releul, o pagină de bacșiș sau un cont pentru a te da drept altcineva, pentru
+a comite fraude, pentru a publica conținut ilegal sau abuziv, pentru a strânge bani pentru o
+organizație caritabilă, o cauză sau o campanie, pentru a ocoli limitele de rată ori verificarea
+anti-bot, sau pentru a ataca serviciul.
+
+## Conținut, sesizări și restricții
+
+**Sesizează ceva.** Dacă o pagină de bacșiș sau orice altceva găzduim pare ilegal ori încalcă acești
+termeni, folosește **Report this page** („Raportează această pagină”) de pe pagina respectivă sau
+scrie la **[contact@live.tips](mailto:contact@live.tips)**. Spune-ne adresa paginii, ce este în
+neregulă și de ce, numele și e-mailul tău și confirmă că sesizarea ta este corectă din câte știi.
+Confirmăm că am primit-o și îți spunem ce am decis.
+
+**Ce putem face.** Putem restricționa sau elimina o pagină, un conținut ori un cont care este ilegal,
+încalcă acești termeni sau pune în pericol serviciul ori alte persoane. Decide un om, de la caz la
+caz. Singurele instrumente automatizate sunt cele tehnice: limitele de rată și verificarea anti-bot.
+
+**Ce primești de la noi.** Acolo unde avem datele tale de contact, îți spunem ce am făcut, de ce și
+cum poți contesta, cel târziu când începe restricția. Răspunde la acel mesaj sau scrie la aceeași
+adresă și vom analiza din nou decizia. Te poți adresa oricând instanței.
+
+**Punct de contact.** [contact@live.tips](mailto:contact@live.tips) este și punctul de contact pentru
+utilizatori și pentru autorități în temeiul Regulamentului UE privind serviciile digitale (DSA). Poți
+scrie în engleză sau în finlandeză. Administratorul serviciului este Nikita Rabykin, Finlanda.
 
 ## Cum se încheie
 
@@ -155,11 +205,10 @@ pretexte false, pentru a ocoli limitele de rată ori verificarea anti-bot, sau p
   **[contact@live.tips](mailto:contact@live.tips)** și o facem noi.
 - **Noi** putem suspenda, revoca sau șterge un cont, o pagină de bacșiș sau accesul la serviciu acolo
   unde sunt folosite pentru oricare dintre lucrurile enumerate mai sus, ori acolo unde lăsarea lor să
-  ruleze ar pune în pericol serviciul sau alte persoane. Nu există aici o comisie de contestații.
-  Există o adresă de e-mail și un om care o citește.
+  ruleze ar pune în pericol serviciul sau alte persoane. *Conținut, sesizări și restricții* spune cum.
 - Dacă serviciul găzduit va fi vreodată închis, o vom spune pe acest site. Nimic de valoare nu este
   încuiat înăuntru: banii sunt deja în propriul tău cont de plată, aplicația este open source, iar o
-  configurație doar-Stripe nu a avut niciodată nevoie de noi.
+  configurație doar-Stripe fără cont nu a avut niciodată nevoie de noi.
 
 ## Fără garanție
 
@@ -173,23 +222,26 @@ serviciu terț se va comporta cum trebuie.
 
 ## Răspundere
 
-**În măsura maximă permisă de lege, nu suntem răspunzători** pentru nicio pierdere sau daună
-rezultată din utilizarea live.tips. Aici intră — fără limitare — bacșișuri ratate,
-întârziate, duplicate sau nelivrate; bacșișuri afișate ca neverificate care nu au fost plătite niciodată;
-date care nu s-au sincronizat sau care s-au dus odată cu un cont pe care nu l-ai putut recupera;
-venituri pierdute; un dispozitiv care a cedat pe scenă; faptele, întreruperile sau deciziile Stripe,
-Revolut, MobilePay, Monzo, Google, Apple, Cloudflare sau GitHub; și orice ai pierdut pentru că
-te-ai încrezut într-un număr de pe un ecran.
+live.tips este gratuit. **În măsura permisă de lege, nu suntem răspunzători** pentru pierderi sau
+daune rezultate din utilizarea lui de către tine. Aici intră bacșișuri ratate, întârziate, duplicate
+sau nelivrate; bacșișuri afișate ca neverificate care nu au fost plătite niciodată; date care nu s-au
+sincronizat sau care s-au dus odată cu un cont pe care nu l-ai putut recupera; venituri pierdute; un
+dispozitiv care a cedat pe scenă; faptele, întreruperile sau deciziile Stripe, Revolut, MobilePay,
+Monzo, Google, Apple, Cloudflare sau GitHub; și orice ai pierdut pentru că te-ai bazat pe un număr de
+pe un ecran.
 
-live.tips este software liber, dat pe gratis de un singur om. Nu există aici venituri din care să se
-finanțeze o răspundere, și nu se acceptă niciuna.
+Dacă suntem totuși răspunzători, răspunderea noastră totală față de tine este limitată la **100 EUR**.
 
-Două limite oneste ale acelui paragraf, pentru că un termen care exagerează nu valorează nimic:
+Niciuna dintre aceste două limite nu se aplică pentru:
 
-- **Nu** excludem răspunderea pentru **deces sau vătămare corporală cauzate de neglijență, pentru
-  fraudă sau pentru orice altceva care nu poate fi exclus în mod legal**.
-- Dacă ești **consumator**, îți păstrezi toate **drepturile imperative pe care ți le acordă legislația ta
-  locală**. Nimic de aici nu ți le ia.
+- **intenție sau culpă gravă**, ori fraudă;
+- **deces sau vătămare corporală**;
+- drepturile tale conform **legislației privind protecția datelor**;
+- **răspunderea imperativă pentru produsele cu defecte** sau orice altceva care nu poate fi limitat în
+  mod legal.
+
+Dacă ești **consumator**, îți păstrezi toate **drepturile imperative pe care ți le acordă legislația
+ta locală**. Nimic de aici nu ți le ia.
 
 ## Software-ul este al tău
 
@@ -204,9 +256,24 @@ rulăm noi.
 
 ## Modificări
 
-Putem actualiza acești termeni pe măsură ce software-ul se schimbă. Fiecare versiune anterioară se află
-în istoricul git public, așa că poți vedea exact ce s-a schimbat și când. Continuarea utilizării
-serviciului după o modificare înseamnă că o accepți.
+Putem modifica acești termeni când o cere serviciul, legea sau securitatea. Dacă ai un cont, te
+anunțăm **cu cel puțin 30 de zile înainte** ca o modificare importantă să intre în vigoare, în
+aplicație, pe acest site sau prin e-mail. O modificare poate intra în vigoare mai devreme doar dacă o
+cere legea sau un risc de securitate urgent. Dacă nu ești de acord, îți poți șterge contul înainte de
+acel moment. Îți vom cere consimțământul pentru o modificare care îți reduce în mod substanțial
+drepturile. Fiecare versiune anterioară se află în istoricul git public, așa că poți vedea exact ce
+s-a schimbat și când.
+
+Această versiune se aplică imediat oricui începe să folosească serviciul sau o acceptă. Pentru
+conturile create înainte de 22 decembrie 2026, se aplică de la **22 ianuarie 2027**.
+
+## Legea aplicabilă și litigiile
+
+Acestor termeni li se aplică legea finlandeză, iar litigiile sunt de competența instanțelor
+finlandeze. Dacă ești **consumator**, îți păstrezi protecția imperativă a țării în care locuiești și
+orice drept pe care îl ai de a introduce o acțiune sau de a te apăra în fața instanțelor ei.
+
+Dacă unul dintre acești termeni se dovedește nevalabil, ceilalți rămân în vigoare.
 
 ## Contact
 
@@ -215,4 +282,5 @@ serviciului după o modificare înseamnă că o accepți.
 ## Limbă
 
 Acești termeni sunt publicați în fiecare limbă acceptată de site, pentru comoditate. Dacă o traducere
-și versiunea în engleză nu concordă, **versiunea în engleză este cea care contează**.
+și versiunea în engleză nu concordă, **versiunea în engleză este originalul**. Dacă ești consumator și
+te-ai bazat pe o traducere, diferența nu este folosită împotriva ta.

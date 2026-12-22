@@ -12,8 +12,18 @@ magánszemély fejlesztő — nem cég, nem csapat —, és a szoftver ingyenes,
 szoftverként jelenik meg az
 [MIT-licenc](https://github.com/mekedron/live.tips/blob/main/LICENSE) alatt.
 
-A live.tips használatával elfogadod az alábbiakat. Rövid, mert a live.tips nagyon keveset tesz
-a nevedben — és pontosan ez a lényeg.
+Ezeket a feltételeket akkor fogadod el, amikor fiókot vagy borravalóoldalt hozol létre. Ha nem fogadod
+el őket, ne hozz létre ilyet. A rajongókra vonatkozó szabályok, a felelősségünk korlátai és a
+tartalomra vonatkozó szabályok mindenkire érvényesek, aki az általunk üzemeltetett szolgáltatást
+használja.
+
+Ha a live.tips-szel lépsz fel, **legalább 18 évesnek** kell lenned, vagy rendelkezned kell a szülőd
+vagy a gyámod hozzájárulásával.
+
+A live.tips **független projekt**. Nem áll kapcsolatban a Stripe-pal, a Revoluttal, a Vipps
+MobilePayjel, a Monzóval, az Apple-lel, a Google-lel vagy a Cloudflare-rel, és ezek nem is hagyták
+jóvá vagy szponzorálják. A nevük és a védjegyeik a tulajdonosaikéi, és itt csak a szolgáltatásaik
+azonosítására használjuk őket.
 
 ## Mi a live.tips
 
@@ -33,7 +43,9 @@ Konkrétan ez azt jelenti:
 - **Nem kérünk jutalékot** és **nem számolunk fel díjat**. Nincs mit fizetned nekünk.
 - **Nem tudunk visszatéríteni egy borravalót**, mert soha nem volt nálunk. A visszatérítés az
   előadóra és a fizetési szolgáltatójára tartozik.
-- **Nem látunk, nem zárolunk, nem fordítunk vissza és nem szerzünk vissza** semmilyen fizetést.
+- **Nem tudunk zárolni, visszafordítani vagy visszaszerezni** semmilyen fizetést. Ha egy előadó be
+  van jelentkezve, a szerverünk olvashatja és tárolhatja a borravalói **adatait**, de magát a pénzt
+  soha.
 - Magát a pénzt illetően a kapcsolatod a **Stripe-pal, a Revoluttal, a MobilePayjel vagy a
   Monzóval** áll fenn, az ő feltételeik szerint — nem velünk.
 
@@ -49,13 +61,15 @@ közül csak az egyik vagy te.
 
 A fiók **opcionális**, és továbbra sincs semmi, amire regisztrálnod kellene. Az alkalmazás fiók
 nélkül is működik — ez az alapbeállítás, minden a készülékeden marad, és semmilyen
-live.tips-szerver nem vesz részt benne.
+live.tips-szerver nem vesz részt benne, amíg csak a Stripe-ot használod.
 
 Ha a zenekaraidat, a beállításaidat és az előzményeidet egynél több készüléken szeretnéd látni,
 bejelentkezhetsz **Apple-lel**, **Google-lel**, vagy névtelen **vendégként**. A fiók egy hely,
-ahol a *saját* adataidat tartod, a **Firebase**-en (Google), és amelyet a te fiókod olvashat,
-más nem. Hogy mit tartalmaz — és hogy a bejelentkezés mit változtat az adatvédelmeden —, azt az
-adatvédelmi tájékoztató írja le, amelyet érdemes elolvasni, mielőtt bejelentkezel.
+ahol a *saját* adataidat tartod, a **Firebase**-en (Google). Más felhasználó nem tudja elolvasni.
+Üzemeltetőként technikai hozzáférésünk van az ezt tároló rendszerekhez, és ezt csak a szolgáltatás
+működtetésére használjuk. Hogy mit tartalmaz — és hogy a bejelentkezés mit változtat az
+adatvédelmeden —, azt az adatvédelmi tájékoztató írja le, amelyet érdemes elolvasni, mielőtt
+bejelentkezel.
 
 Ha van fiókod:
 
@@ -81,32 +95,51 @@ Ha van fiókod:
 
 Te felelsz a következőkért:
 
-- **A saját fizetési fiókod** — hogy rendben tartsd, és betartsd a Stripe, a Revolut, a
-  MobilePay vagy a Monzo szabályait.
-- **Az adóid.** A borravaló jövedelem. Mi senkinek nem jelentünk semmit, nem állítunk ki
-  adóügyi dokumentumot, és nem tudjuk, mennyit kerestél.
+- **A saját fizetési fiókod** — hogy rendben tartsd, betartsd a szolgáltatód szabályait, és olyan
+  fióktípust használj, amelyet ezek a szabályok fellépéshez megengednek. **A személyes Revolut- és
+  Monzo-fiókok és a MobilePay Box magáncélra valók, nem üzleti célra.** Ha jövedelemszerzés céljából
+  lépsz fel, használj üzleti terméket, vagy fogadd a fizetést a Stripe-on keresztül. A szolgáltatód
+  korlátozhatja azt a fiókot, amely megszegi a feltételeit.
+- **Az adóid.** A borravaló adóköteles jövedelem lehet, és a te felelősséged kideríteni és bevallani,
+  mennyivel tartozol. Nem állítunk ki adóügyi dokumentumot, és jelenleg nem jelentünk borravalókat az
+  adóhatóságoknak. Ha a live.tips-et fiók nélkül és csak a Stripe-pal használod, soha nem kapjuk meg
+  a borravalóid összegét. Ha bejelentkezel, a szerverünk tárolja a borravalóelőzményeidet, az
+  összegekkel együtt. Hatóságnak csak akkor adunk ki adatot, ha a jog ezt megköveteli.
+- **A saját nyilvántartásod.** A live.tips nem könyvelési rendszer. A fizetési szolgáltatód
+  nyilvántartása számít; mindenről, amire szükséged van, őrizz saját másolatot.
 - **Visszatérítések, viták és visszaterhelések**, amelyeket a saját fizetési irányítópultodon
   kezelsz.
 - **A fellépésed helyszínén érvényes jog** — utcazenélési engedélyek, helyszíni szabályok és
-  minden egyéb helyi előírás.
+  minden egyéb helyi előírás. Egyes országokban engedély kell ahhoz, hogy ellenszolgáltatás nélkül
+  gyűjts pénzt.
 - **Amit közzéteszel.** Az előadói neved és üzeneted egy nyilvános borravalóoldalon jelenik meg;
   tartsd őket törvényesnek és sajátodnak.
 - **A Stripe-kulcsod.** Ez egy korlátozott kulcs, amelyet te magad hoztál létre. **Fiók nélkül
   kizárólag a készülékeden él.** Ha bejelentkezel, a szerverünkre kerül, ahol titkosítva tároljuk,
   és egyetlen fiók sem tudja visszaolvasni, még a tiéd sem. A szerverünk vissza tudja fejteni, és
   ezt csak azért teszi, hogy a nevedben elérje a Stripe-fiókodat; a készülékeid kizárólag rajtunk
-  keresztül használják a kulcsot. Bárhogy is: a tiéd. Úgy bánj a kulcsot tároló készülékkel, ahogy
-  a készpénzzel bánnál, és vond vissza a kulcsot a Stripe-irányítópultodon, ha valamelyik
-  elveszik. Az adatvédelmi tájékoztató ezt részletesen kifejti, mielőtt bejelentkezel.
+  keresztül használják a kulcsot. Azzal, hogy bejelentkezve csatlakoztatsz egy kulcsot, felhatalmazol
+  minket arra, hogy a borravalós linkjeid létrehozására és kezelésére, a borravalóid adatainak
+  kiolvasására és — ha a kulcs megengedi — egy webhook regisztrálására használjuk. Csak azokat az
+  engedélyeket add meg, amelyeket felsorolunk. A Stripe feltételei szerint továbbra is te felelsz a
+  Stripe-fiókodért: úgy bánj a kulcsot tároló készülékkel, ahogy a készpénzzel bánnál, és vond vissza a
+  kulcsot a Stripe-irányítópultodon, ha valamelyik elveszik. Ha megtudjuk, hogy egy nálunk lévő kulcs
+  illetéktelenek kezébe kerülhetett, indokolatlan késedelem nélkül szólunk neked.
 - **A zenekaraidért és a rajongói üzenetekért, amelyeket kiteszel a képernyőre.** Egy nevet és
-  egy üzenetet egy teremnyi ember lát. Ami arra a képernyőre kerül, azt neked kell moderálnod.
+  egy üzenetet egy teremnyi ember lát, és az, amit ott megjelenítesz, a te felelősséged. A live.tips
+  nem ellenőrzi, mielőtt megjelenik.
+- **A rajongóid személyes adataiért.** Amikor a rajongók nevet vagy üzenetet hagynak, te döntöd el,
+  miért gyűjtöd és jeleníted meg őket, mi pedig a nevedben kezeljük őket. Az
+  [Adatfeldolgozási megállapodás](/hu/dpa/) ezeknek a feltételeknek a része, és mindig érvényes,
+  amikor a rajongóid adatai áthaladnak a szerverünkön.
 
 ## Ha rajongó vagy
 
 - A borravaló **önkéntes**, és ha egyszer elküldted, általában **végleges** — egy élő borravaló
   nem vásárlás, amelyre elállási jog vonatkozik.
 - Ha valami félresikerült egy fizetéssel, fordulj **az előadóhoz** vagy ahhoz a fizetési
-  szolgáltatóhoz, amely feldolgozta. Nekünk nincs róla feljegyzésünk, és nincs felette hatalmunk.
+  szolgáltatóhoz, amely feldolgozta. Lehet, hogy az előadó számára őrzünk egy bejegyzést a
+  borravalóról, de a pénz soha nincs nálunk, és nincs hatalmunk a fizetés felett.
 - Kérjük, tartsd törvényesnek és tisztességesnek a nevet és az üzenetet, amit csatolsz. Ezek egy
   képernyőn jelennek meg, a színpadon, egy teremnyi ember előtt.
 - **A dalkérés borravaló, nem rendelés.** Ha az előadó bekapcsolta a dalkéréseket, borravalót
@@ -135,22 +168,45 @@ Legjobb szándékú próbálkozás: lehet korlátozva, lehet elérhetetlen, a bo
 elveszhetnek. Hogy egy borravalót meddig őrzünk meg, az attól függ, be van-e jelentkezve az
 előadó: egy **fiók nélküli borravalóoldal** esetében a továbbító szándékosan semmit nem őriz meg,
 ami alapján bárki utólag visszaszerezhetné a borravalót — a kézbesített abban a pillanatban
-törlődik, amikor az előadó képernyője megjeleníti, a kézbesítetlen pedig egy órán belül
-elsöprődik. Egy **bejelentkezett fiók** esetében a borravaló bekerül az adott előadó saját
-előzményeibe, és addig marad meg, ameddig a zenekar. Az adatvédelmi tájékoztató mindkét esetet
-részletesen kifejti.
+törlődik, amikor az előadó képernyője megjeleníti, a kézbesítetlen pedig körülbelül 70 percen
+belül törlődik. Egy **bejelentkezett fiók** esetében a borravaló bekerül az adott előadó saját
+előzményeibe, és addig marad meg, ameddig a zenekar, azzal a kivétellel, hogy a neveket és az
+üzeneteket 24 hónap után eltávolítjuk. Az adatvédelmi tájékoztató mindkét esetet részletesen
+kifejti.
 
 - Az a borravalóoldal, amely mögött **nincs fiók, 90 nap inaktivitás után törlődik**.
-- **Bármely borravalóoldalt bármikor, előzetes értesítés nélkül korlátozhatunk, blokkolhatunk
-  vagy törölhetünk** — különösen ott, ahol csalást, megszemélyesítést, visszaélést, illegális
-  tartalmat vagy a szolgáltatás túlterhelésére tett kísérletet látunk.
+- A borravalóoldalakat **korlátozhatjuk, blokkolhatjuk vagy törölhetjük** azokból az okokból és azon a
+  módon, amelyet alább a *Tartalom, bejelentések és korlátozások* rész leír.
 - **Megváltoztathatjuk vagy teljesen leállíthatjuk a továbbítót.** Ha ez valaha bekövetkezik, a
-  csak Stripe-ot használó beállítások tovább működnek, mert soha nem függtek tőlünk.
+  csak Stripe-ot használó, fiók nélküli beállítások tovább működnek, mert soha nem függtek tőlünk.
 
 Nem használhatod a továbbítót, egy borravalóoldalt vagy egy fiókot arra, hogy valaki másnak add
 ki magad, hogy csalást kövess el, hogy illegális vagy bántalmazó tartalmat tegyél közzé, hogy
-hamis ürüggyel jótékonysági adományokat gyűjts, hogy megkerüld a kéréskorlátokat vagy a botellenes
-ellenőrzést, vagy hogy támadd a szolgáltatást.
+pénzt gyűjts jótékony célra, egy ügyre vagy egy kampányra, hogy megkerüld a kéréskorlátokat vagy a
+botellenes ellenőrzést, vagy hogy támadd a szolgáltatást.
+
+## Tartalom, bejelentések és korlátozások
+
+**Bejelentés.** Ha egy borravalóoldal vagy bármi más, amit üzemeltetünk, jogellenesnek tűnik, vagy
+megszegi ezeket a feltételeket, használd magán az oldalon a **Report this page** („Az oldal
+bejelentése”) linket, vagy írj a **[contact@live.tips](mailto:contact@live.tips)** címre. Add meg az
+oldal címét, hogy mi a baj és miért, a nevedet és az e-mail-címedet, és erősítsd meg, hogy a
+bejelentésed legjobb tudomásod szerint pontos. Visszaigazoljuk, hogy megkaptuk, és közöljük, hogyan
+döntöttünk.
+
+**Mit tehetünk mi.** Korlátozhatunk vagy eltávolíthatunk egy oldalt, tartalmat vagy fiókot, amely
+jogellenes, megszegi ezeket a feltételeket, vagy veszélyezteti a szolgáltatást vagy másokat. Ember
+dönt, esetről esetre. Az egyetlen automatizált eszközök technikaiak: a kéréskorlátok és a botellenes
+ellenőrzés.
+
+**Mit kapsz tőlünk.** Ha megvannak az elérhetőségeid, legkésőbb a korlátozás kezdetekor közöljük
+veled, mit tettünk, miért, és hogyan vitathatod. Válaszolj arra az üzenetre, vagy írj ugyanarra a
+címre, és újra megvizsgáljuk a döntést. Bármikor fordulhatsz bírósághoz.
+
+**Kapcsolattartó pont.** A [contact@live.tips](mailto:contact@live.tips) egyben az EU digitális
+szolgáltatásokról szóló rendelete (Digital Services Act) szerinti kapcsolattartó pont a
+felhasználók és a hatóságok számára. Angolul vagy finnül írhatsz. Az üzemeltető Nikita Rabykin,
+Finnország.
 
 ## A vége
 
@@ -160,11 +216,11 @@ ellenőrzést, vagy hogy támadd a szolgáltatást.
   **[contact@live.tips](mailto:contact@live.tips)** címre, és mi elvégezzük.
 - **Mi** felfüggeszthetünk, visszavonhatunk vagy törölhetünk egy fiókot, egy borravalóoldalt vagy
   a szolgáltatáshoz való hozzáférést, ha a fentiek bármelyikére használják, vagy ha a további
-  működés kockázatot jelentene a szolgáltatásra vagy másokra. Nincs itt fellebbviteli testület.
-  Van egy e-mail-cím, és egy ember, aki olvassa.
+  működés kockázatot jelentene a szolgáltatásra vagy másokra. Hogy hogyan, azt a *Tartalom,
+  bejelentések és korlátozások* rész írja le.
 - Ha az általunk üzemeltetett szolgáltatás valaha leáll, azt közöljük ezen az oldalon. Semmi
   értékes nincs bezárva benne: a pénz már a saját fizetési fiókodban van, az alkalmazás nyílt
-  forráskódú, és egy csak Stripe-ot használó beállításnak soha nem volt szüksége ránk.
+  forráskódú, és egy csak Stripe-ot használó, fiók nélküli beállításnak soha nem volt szüksége ránk.
 
 ## Garancia kizárása
 
@@ -179,24 +235,26 @@ harmadik féltől származó szolgáltatás rendesen működik.
 
 ## Felelősség
 
-**A jog által megengedett legteljesebb mértékben nem vállalunk felelősséget** semmilyen
-veszteségért vagy kárért, amely a live.tips használatából ered. Ez magában foglalja — korlátozás
-nélkül — az elmaradt, késleltetett, duplikált vagy kézbesítetlen borravalókat; az ellenőrizetlenként
-megjelenített, de soha ki nem fizetett borravalókat; az adatokat, amelyek nem szinkronizálódtak,
-vagy amelyek egy visszaszerezhetetlen fiókkal együtt vesztek el; az elmaradt jövedelmet; a
-színpadon meghibásodó készüléket; a Stripe, a Revolut, a MobilePay, a Monzo, a Google, az Apple, a
-Cloudflare vagy a GitHub cselekedeteit, üzemzavarait vagy döntéseit; és mindent, amit azért
-veszítettél el, mert megbíztál egy képernyőn látott számban.
+A live.tips ingyenes. **A jog által megengedett mértékben nem vállalunk felelősséget** azért a
+veszteségért vagy kárért, amely a használatából ered. Ez magában foglalja az elmaradt, késleltetett,
+duplikált vagy kézbesítetlen borravalókat; az ellenőrizetlenként megjelenített, de soha ki nem
+fizetett borravalókat; az adatokat, amelyek nem szinkronizálódtak, vagy amelyek egy
+visszaszerezhetetlen fiókkal együtt vesztek el; az elmaradt jövedelmet; a színpadon meghibásodó
+készüléket; a Stripe, a Revolut, a MobilePay, a Monzo, a Google, az Apple, a Cloudflare vagy a GitHub
+cselekedeteit, üzemzavarait vagy döntéseit; és mindent, amit azért veszítettél el, mert egy
+képernyőn látott számra hagyatkoztál.
 
-A live.tips ingyenes szoftver, amelyet egyetlen ember ad ingyen. Nincs itt bevétel, amely
-fedezhetne egy felelősséget, és nem is vállalunk ilyet.
+Ha mégis felelősek vagyunk, a veled szembeni teljes felelősségünk legfeljebb **100 euró**.
 
-Két őszinte korlát erre a bekezdésre, mert egy túlnyújtózkodó kikötés semmit sem ér:
+E korlátok egyike sem vonatkozik a következőkre:
 
-- **Nem** zárjuk ki a felelősséget **a gondatlanságból okozott halálért vagy személyi sérülésért,
-  a csalásért, sem bármi másért, ami jogszerűen nem zárható ki**.
-- Ha **fogyasztó** vagy, megtartod **minden kötelező jogodat, amelyet a helyi jogod biztosít**.
-  Semmi nem veszi el ezeket itt.
+- **szándékosság vagy súlyos gondatlanság**, illetve csalás;
+- **halál vagy személyi sérülés**;
+- az **adatvédelmi jog** szerinti jogaid;
+- **kötelező termékfelelősség**, vagy bármi más, ami jogszerűen nem korlátozható.
+
+Ha **fogyasztó** vagy, megtartod **minden kötelező jogodat, amelyet a helyi jogod biztosít**. Itt semmi
+nem veszi el ezeket.
 
 ## A szoftver a tiéd
 
@@ -211,9 +269,24 @@ vonatkoznak — erre a weboldalra, a fiókokra és az általunk futtatott továb
 
 ## Változások
 
-Frissíthetjük ezeket a feltételeket, ahogy a szoftver változik. Minden korábbi változat
-megtalálható a nyilvános git-előzményekben, így pontosan láthatod, mi és mikor változott. Ha a
-változás után is használod a szolgáltatást, azzal elfogadod azt.
+Megváltoztathatjuk ezeket a feltételeket, ha a szolgáltatás, a jog vagy a biztonság ezt megköveteli.
+Ha van fiókod, a lényeges változásról **legalább 30 nappal a hatálybalépése előtt** értesítünk, az
+alkalmazásban, ezen az oldalon vagy e-mailben. Egy változás csak akkor léphet hamarabb hatályba, ha a
+jog vagy egy sürgős biztonsági kockázat ezt megköveteli. Ha nem értesz egyet, addig törölheted a
+fiókodat. Az olyan változáshoz, amely lényegesen csökkenti a jogaidat, a hozzájárulásodat kérjük.
+Minden korábbi változat megtalálható a nyilvános git-előzményekben, így pontosan láthatod, mi és
+mikor változott.
+
+Ez a változat azonnal vonatkozik mindenkire, aki elkezdi használni a szolgáltatást, vagy elfogadja
+ezt a változatot. A 2026. december 22. előtt létrehozott fiókokra **2027. január 22-től** vonatkozik.
+
+## Alkalmazandó jog és jogviták
+
+Ezekre a feltételekre a finn jog az irányadó, és a jogvitákban a finn bíróságok járnak el. Ha
+**fogyasztó** vagy, megtartod a lakóhelyed szerinti ország kötelező védelmét, és minden jogodat arra,
+hogy ott indíts pert, vagy ott védekezz a bíróságok előtt.
+
+Ha e feltételek egyike érvénytelennek bizonyul, a többi hatályban marad.
 
 ## Kapcsolat
 
@@ -222,4 +295,5 @@ változás után is használod a szolgáltatást, azzal elfogadod azt.
 ## Nyelv
 
 Ezeket a feltételeket az oldal által támogatott minden nyelven közzétesszük, a kényelmed
-érdekében. Ha egy fordítás és az angol változat eltér egymástól, **az angol változat az irányadó**.
+érdekében. Ha egy fordítás és az angol változat eltér egymástól, **az angol változat az eredeti**. Ha
+fogyasztó vagy, és egy fordításra hagyatkoztál, az eltérést nem használjuk fel ellened.

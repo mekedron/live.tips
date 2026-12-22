@@ -1,10 +1,15 @@
 ---
 title: Þjórfé er ekki framlag — og Stripe meðhöndlar þau sem tvo ólíka atvinnurekstur
-description: Götuspilari sem biður um „framlagshnapp“ er að lýsa atvinnurekstri sem Stripe bannar í mestallri Evrópu. Þjórfé greiðir fyrir þjónustu sem þú hefur þegar innt af hendi; framlag er fjáröflun í góðgerðarskyni. Munurinn ræður því í hvaða flokk reikningurinn þinn lendir — og einn API-stiki getur valið rangan flokk fyrir þig.
+description: Götuspilari sem biður um „framlagshnapp“ kann að vera að lýsa atvinnurekstri sem Stripe bannar í mestallri Evrópu. Þjórfé greiðir fyrir þjónustu sem þú hefur þegar innt af hendi; framlag er fjáröflun í góðgerðarskyni. Munurinn ræður því í hvaða flokk reikningurinn þinn lendir — og einn API-stiki getur valið rangan flokk fyrir þig.
 slug: thjorfe-er-ekki-framlag
 ---
 
-Öll verkfæri á netinu vilja að þú kallir þetta framlag. Á hnöppunum stendur
+*Þetta er ekki lögfræði- eða skattaráðgjöf. Þetta er hvernig við lesum opinberar síður
+Stripe í júlí 2026. Reglur eru mismunandi eftir löndum og breytast, og Stripe ákveður eitt
+um reikninginn þinn. Ef þú ert í vafa skaltu spyrja Stripe eða fagmanneskju þar sem þú
+býrð.*
+
+Mörg verkfæri á netinu vilja að þú kallir þetta framlag. Á hnöppunum stendur
 *Donate*. Bloggfærslurnar tala um *framlagshnapp fyrir tónlistarfólk*.
 Viðbótaskrárnar segja *taktu við framlögum*. Ef þú ert tónlistarmaður að leita að
 leið til að fá greitt frá fólki sem er ekki með reiðufé, þá eltir orðið þig
@@ -49,7 +54,7 @@ heldur á þeim í trausti, fyrir eitthvað sem þú sagðist ætla að uppfylla
 Þetta eru ekki tvö blæbrigði sama verknaðar. Þetta eru tvö ólík sambönd, með tvennt
 ólíkar skyldur, og Stripe metur þau sem tvo ólíka atvinnurekstur.
 
-## Götuspilari er ótvírætt þjórfémegin við línuna
+## Götuspilari er þjórfémegin við línuna
 
 Þú stóðst á torgi í tvo tíma og spilaðir. Fjörutíu manns stöldruðu við. Einn þeirra
 skannar kóðann þinn og sendir þér fimm evrur.
@@ -99,17 +104,16 @@ ríkisskráð góðgerðar- eða trúfélög það; á Indlandi, í Hong Kong og
 framlög óstudd.
 
 Svo tónlistarmaður í Berlín sem slær inn „framlög fyrir tónlistina mína“ í
-skráningarform Stripe hefur einmitt lýst atvinnurekstri sem Stripe bannar í
+skráningarform Stripe kann að koma fyrir sjónir sem atvinnurekstur sem Stripe bannar í
 Þýskalandi. Ekki af því að götuspilamennska sé bönnuð — hún er fullkomlega í lagi —
 heldur af því að orðin sem hann valdi tilheyra flokki sem er það.
 
 ## Nú kvörðunin, því þetta er ekki hryllingssaga
 
 **Götuspilarar eru ekki takmarkaður atvinnurekstur.** Þjórfé er ekki takmarkaður
-atvinnurekstur. Lifandi flutningur er ekki á listanum, mun ekki koma þér á listann,
-og er álíka hversdagslegur hlutur og hægt er að gera með greiðslureikningi. Ef þú
-lýsir sjálfum þér rétt snertir ekkert af þessu þig og uppsetningin er leiðinleg,
-sem er nákvæmlega eins og hún á að vera.
+atvinnurekstur. Lifandi flutningur er ekki á listanum, og er álíka hversdagslegur hlutur
+og hægt er að gera með greiðslureikningi. Ef þú lýsir sjálfum þér rétt ætti ekkert af
+þessu að snerta þig, þótt ákvörðunin sé Stripe.
 
 Áhættan hér er ekki Stripe. Áhættan er **röng sjálfsflokkun** — að ganga inn í
 herbergið og kynna sig sem fjáröflunaraðila í góðgerðarskyni þegar þú ert
@@ -165,8 +169,8 @@ nákvæmlega það sem framtíðar-þátttakandi myndi annars „bæta“.
 
 ## Hvað tónlistarmaður ætti í raun að gera
 
-Ekkert af þessu krefst lögfræðings. Það krefst fimm mínútna og nokkurra einfaldra
-orða.
+Mest af þessu er fimm mínútur og nokkur einföld orð. Ef aðstæður þínar eru óvenjulegri
+skaltu spyrja Stripe eða fagmanneskju.
 
 - **Lýstu raunverulega rekstrinum** í skráningu Stripe. „Flutningur lifandi
   tónlistar.“ „Götuspilari.“ „Tónlistarmaður — þjórfé frá áhorfendum á tónleikum.“
@@ -178,9 +182,9 @@ orða.
   þjórfékrukka, `donate.stripe.com` er framlagssíða. Þetta er tveggja sekúndna
   athugun, og hún segir þér hvað verkfærið þitt telur þig vera.
 - **Ekki kalla þetta framlag** — ekki á skiltinu, ekki á vefsíðunni þinni, ekki í
-  rekstrarlýsingunni hjá Stripe. „Þjórfé“, „þjórfékrukka“, „styddu bandið“, „kauptu
-  handa okkur bjór“ lýsa öll því sem er raunverulega að gerast. „Gefðu framlag“
-  lýsir einhverju öðru.
+  rekstrarlýsingunni hjá Stripe. „Þjórfé“, „þjórfékrukka“, „gefðu bandinu þjórfé“,
+  „kauptu handa okkur bjór“ lýsa öll því sem er raunverulega að gerast. „Gefðu
+  framlag“ lýsir einhverju öðru.
 - **Haltu raunverulegri fjáröflun aðskilinni.** Ef þú spilar á styrktartónleikum og
   peningarnir renna til málstaðar, þá er það sannarlega fjáröflun í góðgerðarskyni,
   og reglurnar hér að ofan eiga nú við um þig — landalistinn þar með talinn. Gerðu
@@ -198,17 +202,17 @@ Ein lína í viðbót af þjórfé- og framlagssíðu Stripe er þess virði að
 *„greiðslumiðlun fyrir persónulegar millifærslur eða millifærslur milli einstaklinga
 (t.d. að senda peninga milli vina)“*. Þjórfé er ekki heldur gjöf milli vina. Ef þú
 vilt þá leið — aðdáandi sem einfaldlega sendir þér peninga, manneskja til manneskju
-— þá er það nákvæmlega það sem Revolut og MobilePay eru, og þess vegna búa þau
+— þá er það það sem Revolut og MobilePay gera, þótt persónulegar vörur þeirra séu til
+einkanota, ekki fyrir launaðan flutning. Þau búa
 [algjörlega utan Stripe](post:one-qr-code-every-payment-method) í appinu okkar.
 
 ## Hvað þessi færsla er ekki
 
-Hún er ekki lögfræðiráðgjöf. Hún er ekki skattaráðgjöf — hvernig þjórfé er skattlagt
-er gríðarlega breytilegt eftir löndum, stundum eftir borgum, og er algjörlega utan
-umfangs hér; spurðu einhvern til þess bæran þar sem þú býrð.
+Hún fjallar ekki um skatta. Hvernig þjórfé er skattlagt er gríðarlega breytilegt eftir
+löndum, stundum eftir borgum; spurðu einhvern til þess bæran þar sem þú býrð.
 
 Og hún er ekki loforð um reikninginn þinn. **Hvort Stripe samþykkir þig er ákvörðun
-Stripe einna.** live.tips hefur ekkert samband við Stripe, enga getu til að hafa
+Stripe einna.** live.tips tengist ekki Stripe, hefur enga getu til að hafa
 áhrif á yfirferð, og enga leið til að áfrýja henni fyrir þína hönd. Það sem
 hugbúnaðurinn okkar getur gert er að forðast að leggja þér orð í munn. Það sem þú
 skrifar á eyðublaðið er enn þitt að skrifa.

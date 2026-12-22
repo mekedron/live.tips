@@ -1,14 +1,18 @@
 ---
 title: Napiwek to nie darowizna — a Stripe traktuje je jak dwa różne biznesy
-description: Uliczny muzyk, który prosi o „przycisk darowizny", opisuje działalność, której Stripe w większości Europy zakazuje. Napiwek płaci za usługę już wykonaną; darowizna to zbiórka na cele charytatywne. Ta różnica decyduje, do jakiej kategorii trafi twoje konto — a jeden parametr API potrafi wybrać za ciebie tę złą.
+description: Uliczny muzyk, który prosi o „przycisk darowizny", być może opisuje działalność, której Stripe w większości Europy zakazuje. Napiwek płaci za usługę już wykonaną; darowizna to zbiórka na cele charytatywne. Ta różnica decyduje, do jakiej kategorii trafi twoje konto — a jeden parametr API potrafi wybrać za ciebie tę złą.
 slug: napiwek-to-nie-darowizna
 ---
 
-Każde narzędzie w internecie chce, żebyś nazwał to darowizną. Przyciski mówią
-*Wesprzyj*. Wpisy na blogach mówią *przycisk darowizn dla muzyków*. Katalogi
-wtyczek mówią *przyjmuj darowizny*. Jeśli jesteś muzykiem i szukasz sposobu, żeby
-dostawać pieniądze od ludzi, którzy nie mają gotówki, to słowo chodzi za tobą
-wszędzie.
+*To nie jest porada prawna ani podatkowa. Tak rozumiemy publiczne strony Stripe'a z
+lipca 2026. Zasady różnią się w zależności od kraju i zmieniają się, a o twoim koncie
+decyduje wyłącznie Stripe. Jeśli masz wątpliwości, zapytaj Stripe'a albo specjalistę tam,
+gdzie mieszkasz.*
+
+Wiele narzędzi w internecie chce, żebyś nazwał to darowizną. Przyciski mówią *Wesprzyj*.
+Wpisy na blogach mówią *przycisk darowizn dla muzyków*. Katalogi wtyczek mówią *przyjmuj
+darowizny*. Jeśli jesteś muzykiem i szukasz sposobu, żeby dostawać pieniądze od ludzi,
+którzy nie mają gotówki, to słowo chodzi za tobą wszędzie.
 
 Potem zakładasz konto Stripe, a Stripe pyta, czym zajmuje się twoja działalność. I
 w tym momencie słowo przestaje być hasłem marketingowym, a staje się **kategorią
@@ -48,7 +52,7 @@ zobowiązałeś się zrobić.
 To nie są dwa odcienie tego samego gestu. To dwie różne relacje, z dwoma różnymi
 zestawami zobowiązań, i Stripe ubezpiecza je jako dwa różne biznesy.
 
-## Uliczny muzyk stoi jednoznacznie po stronie napiwku
+## Uliczny muzyk stoi po stronie napiwku
 
 Stałeś dwie godziny na rynku i grałeś. Zatrzymało się czterdzieści osób. Jedna z nich
 skanuje twój kod i wysyła ci pięć euro.
@@ -96,17 +100,16 @@ w Singapurze mogą tylko zarejestrowane przez państwo organizacje charytatywne 
 religijne; w Indiach, Hongkongu i Tajlandii darowizny nie są obsługiwane.
 
 Czyli muzyk w Krakowie, który wpisuje „darowizny na moją muzykę" w formularzu
-rejestracyjnym Stripe'a, właśnie opisał działalność, której Stripe w Polsce zakazuje.
-Nie dlatego, że granie na ulicy jest zakazane — granie na ulicy jest całkowicie w
-porządku — tylko dlatego, że słowa, które wybrał, należą do kategorii, która jest.
+rejestracyjnym Stripe'a, może zostać odebrany jako działalność, której Stripe w Polsce
+zakazuje. Nie dlatego, że granie na ulicy jest zakazane — granie na ulicy jest całkowicie
+w porządku — tylko dlatego, że słowa, które wybrał, należą do kategorii, która jest.
 
 ## A teraz kalibracja, bo to nie jest horror
 
-**Uliczni muzycy nie są działalnością zakazaną.** Napiwki nie są działalnością
-zakazaną. Występ na żywo nie jest na liście, nie wciągnie cię na listę i jest mniej
-więcej najzwyklejszą rzeczą, jaką można zrobić z kontem płatniczym. Jeśli opiszesz
-siebie zgodnie z prawdą, nic z tego cię nie dotknie, a konfiguracja będzie nudna —
-czyli dokładnie taka, jaka być powinna.
+**Uliczni muzycy nie są działalnością zakazaną.** Napiwki nie są działalnością zakazaną.
+Występ na żywo nie jest na liście i jest mniej więcej najzwyklejszą rzeczą, jaką można
+zrobić z kontem płatniczym. Jeśli opiszesz siebie zgodnie z prawdą, nic z tego nie
+powinno cię dotknąć, choć decyzja należy do Stripe'a.
 
 Ryzykiem nie jest tu Stripe. Ryzykiem jest **błędne zaklasyfikowanie samego siebie** —
 wejście do pokoju i ogłoszenie się zbierającym na cele charytatywne, kiedy jesteś
@@ -162,7 +165,8 @@ rzeczy, którą ktoś dopisujący się później do projektu inaczej by „popra
 
 ## Co muzyk powinien naprawdę zrobić
 
-Nic z tego nie wymaga prawnika. Wymaga pięciu minut i kilku zwykłych słów.
+Większość z tego to pięć minut i kilka zwykłych słów. Jeśli twoja sytuacja jest mniej
+typowa, zapytaj Stripe'a albo specjalistę.
 
 - **Opisz prawdziwą działalność** w rejestracji Stripe. „Występy muzyczne na żywo."
   „Muzyk uliczny." „Muzyk — napiwki od publiczności na występach na żywo." Napisz, że
@@ -174,8 +178,9 @@ Nic z tego nie wymaga prawnika. Wymaga pięciu minut i kilku zwykłych słów.
   napiwki, `donate.stripe.com` to strona darowizn. To sprawdzenie na dwie sekundy i
   mówi ci, za kogo uważa cię twoje narzędzie.
 - **Nie nazywaj tego darowizną** — ani na tabliczce, ani na stronie, ani w opisie
-  działalności w Stripe. „Napiwki", „puszka na napiwki", „wesprzyj zespół", „postaw nam
-  piwo" opisują to, co się faktycznie dzieje. „Darowizna" opisuje coś innego.
+  działalności w Stripe. „Napiwki", „puszka na napiwki", „daj zespołowi napiwek",
+  „postaw nam piwo" opisują to, co się faktycznie dzieje. „Darowizna" opisuje coś
+  innego.
 - **Prawdziwą zbiórkę trzymaj osobno.** Jeśli grasz koncert charytatywny i pieniądze idą
   na cel, to *naprawdę* jest zbiórka na cele charytatywne i powyższe reguły dotyczą już
   ciebie — razem z listą krajów. Zrób to na właściwym koncie, we właściwym kraju, po
@@ -191,19 +196,19 @@ Warto znać jeszcze jedno zdanie ze strony Stripe'a o napiwkach i darowiznach, b
 trzecią rzecz, którą ludzie mylą z obiema: Stripe nie zajmuje się *„obsługą płatności dla
 prywatnych lub peer-to-peer przekazów pieniężnych (np. wysyłania pieniędzy między
 znajomymi)"*. Napiwek to też nie prezent między znajomymi. Jeśli chcesz tej szyny — fan
-po prostu przesyła ci pieniądze, od osoby do osoby — to właśnie tym są Revolut i
-MobilePay, i dlatego w naszej aplikacji żyją one
-[całkowicie poza Stripe](post:one-qr-code-every-payment-method).
+po prostu przesyła ci pieniądze, od osoby do osoby — to właśnie robią Revolut i
+MobilePay, choć ich produkty osobiste są przeznaczone do użytku prywatnego, a nie do
+płatnych występów. W naszej aplikacji żyją one [całkowicie poza
+Stripe](post:one-qr-code-every-payment-method).
 
 ## Czym ten wpis nie jest
 
-Nie jest poradą prawną. Nie jest poradą podatkową — to, jak opodatkowane są napiwki,
-różni się ogromnie w zależności od kraju, czasem od miasta, i jest tu całkowicie poza
-zakresem; zapytaj kogoś kompetentnego tam, gdzie mieszkasz.
+Nie obejmuje podatków. To, jak opodatkowane są napiwki, różni się ogromnie w zależności
+od kraju, czasem od miasta; zapytaj kogoś kompetentnego tam, gdzie mieszkasz.
 
 I nie jest obietnicą dotyczącą twojego konta. **To, czy Stripe cię zaakceptuje, jest
-wyłącznie decyzją Stripe'a.** live.tips nie ma ze Stripe'em żadnej relacji, nie może
-wpłynąć na weryfikację ani odwołać się od niej w twoim imieniu. To, co potrafi nasze
+wyłącznie decyzją Stripe'a.** live.tips nie jest powiązane ze Stripe'em, nie może wpłynąć
+na weryfikację ani odwołać się od niej w twoim imieniu. To, co potrafi nasze
 oprogramowanie, to nie wkładać ci słów w usta. To, co napiszesz w formularzu, wciąż
 piszesz sam.
 

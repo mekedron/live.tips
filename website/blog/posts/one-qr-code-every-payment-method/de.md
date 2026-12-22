@@ -45,6 +45,12 @@ funktioniert weiter, wenn du nächstes Frühjahr Revolut dazunimmst oder MobileP
 nach einem Umzug wieder abschaltest. Deine Bühnenausrüstung hängt nicht mehr an
 deinem Zahlungs-Setup.
 
+Eines solltest du prüfen, bevor du die anderen einschaltest. MobilePay sagt, dass seine Box
+nur für private Nutzung ist, und private Revolut- und Monzo-Konten sind nicht für
+geschäftliche Nutzung. Wenn du auftrittst, um Einnahmen zu erzielen, nutze ein
+Geschäftsprodukt dieses Anbieters oder nimm MobilePay stattdessen über Stripe an. Dein
+Anbieter kann ein Konto einschränken, das gegen seine Bedingungen verstößt.
+
 ## Wohin das Geld wirklich geht
 
 Das gehört deutlich gesagt, denn „eine Seite für jede Methode" ist genau der
@@ -53,7 +59,9 @@ geht direkt von deinem Fan auf dein eigenes Stripe-Konto. Wir stehen nicht
 dazwischen. Es gibt kein live.tips-Guthaben, keinen Auszahlungsplan, keinen
 Anteil.
 
-Bei Revolut und MobilePay läuft es etwas anders; darüber haben wir separat
+Bei Revolut und MobilePay läuft es etwas anders. Das Geld geht weiterhin direkt an dich,
+aber die Meldung über das Trinkgeld läuft über unser Relay, auch wenn du kein Konto hast.
+Darüber haben wir separat
 geschrieben, in [wie live.tips mit Geld umgeht](post:how-live-tips-handles-money).
 Fünf Minuten wert, wenn du zu den Menschen gehörst, die das Kleingedruckte lesen,
 bevor sie sich etwas an den Gitarrenkoffer kleben. Solltest du sein.

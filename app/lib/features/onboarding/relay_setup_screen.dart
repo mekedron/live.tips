@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/relay/relay_client.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
+import '../../widgets/legal_notice.dart';
 
 /// Connected-mode helpers shared across the app. The dedicated relay setup
 /// screen was retired in favour of per-method editors (onboarding steps and
@@ -77,11 +81,22 @@ Future<void> confirmAndRegenerateRelayJar(
   final secret = app.relaySecret;
   if (old == null || secret == null) return;
 
+  final noAccount = ref.read(accountsDirectoryProvider).active.isLocal;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(context.s.t('onboarding.relay_setup.regenerate_title')),
-      content: Text(context.s.t('onboarding.relay_setup.regenerate_body')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.s.t('onboarding.relay_setup.regenerate_body')),
+          if (noAccount) ...[
+            const SizedBox(height: 12),
+            const LegalNotice(textAlign: TextAlign.start),
+          ],
+        ],
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
@@ -100,6 +115,11 @@ Future<void> confirmAndRegenerateRelayJar(
   );
   if (confirmed != true || !context.mounted) return;
 
+  if (noAccount) {
+    unawaited(ref.read(recordLocalTermsAcceptanceProvider)(
+      context.s.locale.languageCode,
+    ));
+  }
   final messenger = ScaffoldMessenger.of(context);
   final successMessage = context.s.t(
     'onboarding.relay_setup.regenerate_success',

@@ -41,6 +41,12 @@ fortsätter att fungera när du lägger till Revolut nästa vår eller släpper 
 efter att du flyttat. Din scenutrustning slutar vara en funktion av din
 betalningsstack.
 
+En sak att kontrollera innan du slår på de andra. MobilePay säger att dess Box bara är
+för privat bruk, och personliga Revolut- och Monzo-konton är inte för
+näringsverksamhet. Om du uppträder i inkomstsyfte, använd en företagsprodukt från den
+leverantören, eller ta emot MobilePay genom Stripe i stället. Din leverantör kan
+begränsa ett konto som bryter mot dess villkor.
+
 ## Vart pengarna faktiskt tar vägen
 
 Värt att säga rakt ut, för "en sida för varje metod" är precis den mening en
@@ -48,10 +54,12 @@ plattform använder strax innan den förklarar sin avgift: kortdricks går rakt 
 ditt fan till ditt eget Stripe-konto. Vi står inte mitt i det. Det finns inget
 live.tips-saldo, inget utbetalningsschema, ingen andel.
 
-Revolut- och MobilePay-flödena fungerar lite annorlunda, och det skrev vi om
-separat i [så hanterar live.tips pengar](post:how-live-tips-handles-money) – värt
-fem minuter om du är den sortens person som läser villkoren innan du tejpar något
-på ditt gitarrfodral. Det bör du vara.
+Revolut- och MobilePay-flödena fungerar lite annorlunda. Pengarna går fortfarande direkt
+till dig, men beskedet om dricksen passerar genom vårt relä, även om du inte har något
+konto. Det skrev vi om separat i
+[så hanterar live.tips pengar](post:how-live-tips-handles-money) – värt fem minuter om
+du är den sortens person som läser villkoren innan du tejpar något på ditt
+gitarrfodral. Det bör du vara.
 
 ## Testa det
 

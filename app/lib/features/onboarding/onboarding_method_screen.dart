@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,8 +8,11 @@ import '../../core/theme.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
+import '../../state/auth_providers.dart';
 import '../../state/onboarding_draft.dart';
+import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/provider_terms_warning.dart';
 import 'onboarding_flow.dart';
 import 'relay_setup_screen.dart'
     show parseRelayMethodValue, relayMethodHint;
@@ -106,6 +111,11 @@ class _OnboardingMethodScreenState
     ref
         .read(onboardingDraftProvider.notifier)
         .update((d) => _withValue(d, widget.method, value));
+    if (ref.read(accountsDirectoryProvider).active.isLocal) {
+      unawaited(ref.read(recordLocalTermsAcceptanceProvider)(
+        context.s.locale.languageCode,
+      ));
+    }
     pushOnboardingStep(context, ref, after: widget.method);
   }
 
@@ -185,10 +195,19 @@ class _OnboardingMethodScreenState
                         color: c.textMuted,
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    ProviderTermsWarning(method: widget.method),
                   ],
                 ),
               ),
               const SizedBox(height: 20),
+              // With no account, saving a handle is what creates the tip page
+              // and so accepts the terms. A signed-in artist accepted them at
+              // sign-in.
+              if (ref.watch(accountsDirectoryProvider).active.isLocal) ...[
+                const LegalNotice(),
+                const SizedBox(height: 14),
+              ],
               LtPrimaryButton(
                 label: context.s.t('onboarding.method.save'),
                 onPressed: _save,

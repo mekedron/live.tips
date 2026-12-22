@@ -12,6 +12,7 @@ import '../../data/firebase/link_codes.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
+import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 
 /// Whether this build can show a camera. mobile_scanner also runs on macOS
@@ -107,6 +108,7 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
       _error = null;
     });
     final service = ref.read(linkCodeServiceProvider);
+    final termsLanguage = context.s.locale.languageCode;
     try {
       final description = await describeThisDevice();
       final nonce = await service.redeemLinkCode(
@@ -134,7 +136,7 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
 
       final user = await ref
           .read(authControllerProvider.notifier)
-          .signInWithCustomToken(token);
+          .signInWithCustomToken(token, termsLanguage: termsLanguage);
       if (user == null) {
         throw const LinkCodeError(LinkCodeErrorKind.unknown, 'sign-in failed');
       }
@@ -268,6 +270,8 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
               ],
             ),
           ),
+        const SizedBox(height: 14),
+        const LegalNotice(),
         if (_cameraAvailable) ...[
           const SizedBox(height: 10),
           TextButton(

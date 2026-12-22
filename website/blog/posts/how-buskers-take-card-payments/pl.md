@@ -106,13 +106,16 @@ ci kod QR, który otworzy aplikację z wpisanym twoim nazwiskiem. **BLIK** dzia�
 telefonu. **Revolut** ma twój `@revtag`. **PayPal** ma twój link. **MobilePay** ma twój
 Box. **Swish** ma twój numer i dla osób prywatnych jest **całkowicie darmowy**.
 
-To najtańszy możliwy sposób przyjmowania pieniędzy i nie ma tu konkurencji. W przelewie
-prywatnym między dwiema osobami **nie ma w środku żadnego operatora kart** — żadnego
-procentu, żadnej kwoty stałej. Napiwek 20 zł dociera jako 20 zł. (Uwaga na krawędzie:
-przyjmowanie przez profil *firmowy* zamiast prywatnego — w PayPalu, Swishu czy MobilePay
-— uruchamia stawki firmowe, a te nie są zerowe.)
+Cenowo wygląda to na nie do pobicia. W przelewie prywatnym między dwiema osobami **nie ma w środku żadnego operatora
+kart**, więc przelew 20 zł dociera jako 20 zł.
 
-Ma to dwa prawdziwe problemy i dlatego ludzie wciąż szukają.
+Ma to trzy prawdziwe problemy i dlatego ludzie wciąż szukają.
+
+**Konta osobiste są do użytku prywatnego.** MobilePay pisze, że jego Box jest przeznaczony wyłącznie do użytku
+prywatnego, a osobiste konta Revolut i Monzo nie służą do działalności gospodarczej. Jeśli występujesz zarobkowo, użyj
+produktu dostawcy dla firm, gdzie obowiązują stawki firmowe, a te nie są zerowe, albo przyjmuj płatność przez Stripe,
+który potrafi przyjąć także MobilePay. Zanim wydrukujesz kod jakiejkolwiek innej aplikacji, sprawdź jej warunki.
+Dostawca może ograniczyć konto, które je narusza.
 
 **Jeden kod na jedną aplikację.** BLIK rządzi w Polsce, Revolut nieźle radzi sobie w
 całej Europie, MobilePay to sposób, w jaki płacą sobie Duńczycy i Finowie, Swish należy
@@ -127,15 +130,15 @@ ruchliwym miejscu, nie dowiadujesz się nigdy.
 
 ## 4. Platformy napiwkowe
 
-Ko-fi, Buy Me a Coffee, TipTopJar i Tiplor dadzą ci stronę i kod QR w dziesięć minut.
-Różnice tkwią wyłącznie w tym, ile biorą.
+Ko-fi, Buy Me a Coffee, TipTopJar i Tiplor dadzą ci stronę i kod QR. Główna różnica tkwi w tym, ile biorą. Oto, co
+podawały ich publiczne strony w lipcu 2026.
 
 - **Ko-fi**: **0% od napiwków**, wypłacane na twoje własne Stripe albo PayPal. Przy samych
   napiwkach naprawdę darmowe; 5% dotyczy sklepu i abonamentów, a Ko-fi Gold za 12 $
   miesięcznie znosi i to.
 - **Buy Me a Coffee**: **5% od wszystkiego**, ponad 2,9% + 0,30 $ Stripe'a i 0,5% opłaty
   za wypłatę. Pieniądze leżą na saldzie, dopóki nie uzbiera się 10 $.
-- **TipTopJar**: opłata od napiwku, którą ich wpis na Product Hunt określa na ~5%, plus
+- **TipTopJar**: opłata od każdego napiwku doliczana do napiwku fana — procentu nie znaleźliśmy na ich stronie — plus
   **jednorazowe 9,99 $ za start** w planie darmowym.
 - **Tiplor**: zbudowany specjalnie dla muzyków ulicznych i artystów estradowych, jeden kod
   QR, żadnej aplikacji dla fana — i bierze **15% od każdego udanego napiwku**. Zawiera to
@@ -146,33 +149,29 @@ Różnice tkwią wyłącznie w tym, ile biorą.
 Porównaliśmy tę czwórkę porządnie, razem z kolejkami wypłat i weryfikacją tożsamości, w
 [Ko-fi, Buy Me a Coffee, TipTopJar — i osiem sekund, które naprawdę masz](post:tip-jars-compared-for-live-performers).
 
-Rzecz, którą trzeba zrozumieć o wszystkich, jest strukturalna: platforma musi siedzieć
-*wewnątrz* płatności, żeby wiedzieć, że się wydarzyła. To dlatego może pokazać ci pulpit —
-i dlatego nigdy nie poprowadzi cię darmowymi torami: dwoje ludzi płacących sobie
-bezpośrednio to transakcja, której ona nie widzi.
+Rzecz, którą trzeba zrozumieć o wszystkich, jest strukturalna: platforma musi siedzieć *wewnątrz* płatności, żeby
+wiedzieć, że się wydarzyła. To dlatego może pokazać ci pulpit. Dwoje ludzi płacących sobie bezpośrednio to transakcja,
+której ona nie widzi.
 
 ## 5. Twój własny kod QR, wskazujący na twoje własne konto
 
 To nasza kategoria, więc czytaj następne cztery akapity z należną podejrzliwością.
 
-**live.tips** przykleja jeden kod QR na twój futerał. Otwiera stronę z metodami płatności,
-które *ty* włączyłeś. Napiwki kartą idą prosto na **twoje własne konto Stripe** — nie na
-saldo live.tips, bo salda live.tips nie ma. Bierzemy **0%**, konto u nas jest opcjonalne
-— aplikacja działa bez logowania, wyłącznie na twoim urządzeniu — a całość jest na
-licencji MIT na GitHubie. Tablet obok ciebie pokazuje każdy
-napiwek na żywo, z imieniem i wiadomością fana oraz paskiem celu — i to jest ta część,
-którą widzi sala. Słoik, który sala widzi, jak się napełnia, to cały powód, dla którego
-kapelusz na monety działał przez czterysta lat. Drogę pieniędzy opisaliśmy w
-[jak live.tips obchodzi się z pieniędzmi](post:how-live-tips-handles-money).
+**live.tips** przykleja jeden kod QR na twój futerał. Otwiera stronę z metodami płatności, które *ty* włączyłeś.
+Napiwki kartą idą prosto na **twoje własne konto Stripe** — nie na saldo live.tips, bo salda live.tips nie ma.
+Bierzemy **0%**, konto u nas jest opcjonalne — bez logowania i tylko ze Stripe żaden serwer live.tips nie widzi
+twojego klucza ani twoich napiwków — a całość jest na licencji MIT na GitHubie. Tablet obok ciebie pokazuje każdy
+napiwek na żywo, z imieniem i wiadomością fana oraz paskiem celu — i to jest ta część, którą widzi sala. Słoik, który
+sala widzi, jak się napełnia, to cały powód, dla którego kapelusz na monety działał przez czterysta lat. Drogę
+pieniędzy opisaliśmy w [jak live.tips obchodzi się z pieniędzmi](post:how-live-tips-handles-money).
 
 Teraz ograniczenia, tą samą czcionką.
 
-**Potrzebujesz konta Stripe.** Stripe robi własną weryfikację tożsamości, jak każdy
-regulowany operator. Jeśli nie chcesz przez to przechodzić, to nie jest dla ciebie —
-wydrukuj kod BLIK albo Revolut, one nie wymagają niczego.
+**Potrzebujesz konta Stripe.** Stripe robi własną weryfikację tożsamości, jak każdy regulowany operator. Jeśli nie
+chcesz przez to przechodzić, napiwki kartą przez nas nie są dla ciebie.
 
-**Napiwki kartą wciąż płacą prowizję Stripe'a.** Nasze 0% to 0% z tego, co zostawia Stripe.
-Ktokolwiek w tej kategorii sugeruje inaczej, wprowadza cię w błąd.
+**Napiwki kartą wciąż płacą prowizję Stripe'a.** Nasze 0% to 0% z tego, co zostawia Stripe. Każde narzędzie, które
+przyjmuje karty, gdzieś płaci operatorowi.
 
 **Napiwki z Revoluta i MobilePay pokazują się jako *niepotwierdzone*.** Pojawiają się w
 chwili, gdy fan wyśle formularz, niezależnie od tego, czy dokończy płatność — bo, jak wyżej,
@@ -212,8 +211,8 @@ Wynikają z tego trzy rzeczy, warte więcej niż reszta tego tekstu:
   przy 20 € — 21 centów i nikogo to nie obchodzi. To najmocniejszy argument za sugerowanymi
   kwotami na stronie napiwkowej: słoik, który proponuje 5 € jako środkowy przycisk, po cichu
   wyciąga cię z przedziału, w którym kwoty stałe bolą.
-- **Darmowe tory nie mają ani kwoty stałej, ani procentu.** Dlatego, mimo wszystkich wad,
-  muzyk z kodem BLIK przyklejonym do futerału nie jest głupi.
+- **Przelewy prywatne nie mają ani kwoty stałej, ani procentu, ale są do użytku prywatnego.** Ostatnia kolumna nie
+  dotyczy konta firmowego, które ma własne stawki.
 
 ## Więc co wybrać
 
@@ -237,24 +236,22 @@ płytę, dać czterdzieści euro napiwku i już wyciąga kartę.
 
 ## Jedna rzecz nie o płatnościach: twoje zezwolenie
 
-Muzycy uliczni szukają tego równie często co terminali, więc krótko. Nie ma zezwolenia
-krajowego: w Polsce decyduje **gmina**, przez uchwały rady miasta, regulaminy targowisk i
-przepisy o hałasie. Kraków ma Regulamin utrzymania czystości i osobne zasady dla Rynku,
-Warszawa i Wrocław mają własne strefy, godziny i ograniczenia nagłośnienia. W Anglii i Walii
-również **nie ma licencji krajowej** — punktem wyjścia jest strona rządowa
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — ale Camden i
-Westminster wymagają płatnego zezwolenia z zarezerwowanym miejscem, a w **City of London**
-artyści uliczni w ogóle nie mogą zbierać pieniędzy, na mocy ustawy z 1916 roku. Dokładnie
-tego rodzaju rzecz, o której lepiej dowiedzieć się przed rozstawieniem sprzętu niż po.
+Muzycy uliczni szukają tego równie często co terminali, więc krótko. Nie ma zezwolenia krajowego: w Polsce decyduje
+**gmina**, przez uchwały rady miasta, regulaminy targowisk i przepisy o hałasie. Kraków ma Regulamin utrzymania
+czystości i osobne zasady dla Rynku, Warszawa i Wrocław mają własne strefy, godziny i ograniczenia nagłośnienia. W
+Anglii i Walii również **nie ma licencji krajowej** — punktem wyjścia jest strona rządowa ([GOV.UK: busking
+licence](https://www.gov.uk/find-licences/busking-licence)) — ale niektóre dzielnice Londynu wymagają płatnego
+zezwolenia i zarezerwowanego miejsca, a w niektórych miejscach zbieranie pieniędzy jest w ogóle ograniczone. Jeśli
+planujesz grać w **City of London**, najpierw sprawdź to w samym City. Dokładnie tego rodzaju rzecz, o której lepiej
+dowiedzieć się przed rozstawieniem sprzętu niż po.
 
 Reguła jest wszędzie ta sama: państwo nie licencjonuje grania na ulicy, robi to miasto.
 Sprawdzaj miasto, nie kraj.
 
 ## Co zrobić w tym tygodniu
 
-1. Otwórz własną aplikację bankową i znajdź swój kod QR do płatności. BLIK, Revolut, PayPal —
-   cokolwiek już masz. Wydrukuj. To nic nie kosztuje i jest bezwzględnie lepsze niż stan, w
-   którym jesteś teraz.
+1. Zdobądź jeden kod QR, którego wolno ci używać przy płatnych występach: własny link Stripe albo kod firmowy z
+   Revoluta, MobilePay lub Swisha. Najpierw przeczytaj warunki dostawcy, potem drukuj.
 2. Zagraj z tym jedno wyjście i patrz, co się dzieje. O swojej publiczności dowiesz się w
    czterdzieści minut więcej niż z jakiegokolwiek artykułu, tego również.
 3. Jeśli wpadają dwueurowe napiwki, kup najtańszy terminal swojego dostawcy — albo sprawdź,

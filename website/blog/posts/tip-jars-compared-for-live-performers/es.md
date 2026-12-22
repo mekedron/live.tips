@@ -22,20 +22,20 @@ tiene tiempo. Puede crearse una cuenta. Puede leer tus niveles.
 
 Todo en esos productos se deriva de esa única suposición. Las membresías, la tienda,
 las publicaciones exclusivas, la galería, los roles de Discord. Es una buena
-suposición, y la sirven bien. No vamos a hacernos los tímidos: el propio enlace de
-este proyecto para «invitar a un café al desarrollador» lleva a Buy Me a Coffee, y
-hace ese trabajo perfectamente.
+suposición, y la sirven bien.
 
 TipTopJar apunta más cerca del blanco — es un producto de propinas y no una
-plataforma de creadores, e imprime un código QR. Pero aun así empieza por reservarte
-un nombre de usuario, verificar tu identidad y pedirte una cuenta de PayPal Business.
+plataforma de creadores, e imprime un código QR. Pero, según sus páginas públicas en
+julio de 2026, aun así empieza por reservarte un nombre de usuario, verificar tu identidad
+y pedirte una cuenta de PayPal Business.
 
 Nada de eso está mal. Simplemente no es un escenario.
 
 ## La comisión es la parte de la que todos discuten
 
 Es también la parte donde la respuesta honesta nos deja peor de lo que al marketing
-le gustaría, así que hagámoslo bien.
+le gustaría, así que hagámoslo bien. Todo lo que sigue es lo que decían las propias
+páginas públicas de cada servicio en julio de 2026.
 
 **Ko-fi se lleva un 0 % de una propina**, y la paga directamente a tu propia cuenta
 de Stripe o PayPal. En sus palabras: *«En Ko-fi, cobras directamente, nunca
@@ -49,15 +49,13 @@ Stripe y una comisión de retirada adicional del 0,5 %. Tu dinero se queda enton
 en un saldo que no puedes tocar hasta que llega a 10 $, y la primera retirada pasa
 por una cola de revisión que, según su centro de ayuda, suele tardar de 7 a 14 días.
 
-**TipTopJar** cobra una comisión por propina que le pide a tu fan que cubra por
-encima de su propina — su ficha en Product Hunt la describe como un 5 % fijo, aunque
-la cifra no aparece por ninguna parte en el propio sitio. El plan gratuito conlleva
-una **cuota de configuración única de 9,99 $** y paga en 3 a 5 días hábiles; las
-retiradas el mismo día cuestan 9,99 $ al mes.
+**TipTopJar** describe una comisión por propina que se le pide a tu fan que cubra por
+encima de su propina. No encontramos el porcentaje en su sitio, así que pregunta antes
+de registrarte. El plan gratuito conlleva una **cuota de configuración única de 9,99 $**
+y paga en 3 a 5 días hábiles; las retiradas el mismo día cuestan 9,99 $ al mes.
 
-Así que: uno es gratis con las propinas, uno se queda con una décima parte de tu
-noche una vez que el procesador ha terminado, y uno te cobra diez dólares antes de
-que tu primer fan haya escaneado nada.
+Así que: uno es gratis con las propinas, uno se lleva un 5 % además de lo que se lleva el
+procesador, y uno indica una cuota de configuración de unos diez dólares.
 
 ## Cero por ciento no es lo mismo que nada
 
@@ -76,21 +74,20 @@ de un procesador es el mismo en una propina de 2 € que en una de 200 €, y la
 propinas son pequeñas por naturaleza. Una propina con tarjeta siempre aterriza un
 poco más ligera de lo que se lanzó.
 
-**Una propina por Revolut o MobilePay no lleva ningún procesador dentro.** Tu fan
-abre su propio Revolut y envía dinero a tu `@username`; las transferencias de
-Revolut a Revolut son gratis y llegan en segundos. O abre MobilePay y paga en tu
-Box, que en Finlandia es gratis para transferencias personales por debajo de 400 €
-— un umbral que ninguna propina de músico callejero va a rozar siquiera. Es lo mismo
-que ocurre cuando alguien le devuelve a un amigo el dinero de una cerveza, porque es
-literalmente eso: una transferencia personal entre dos personas. Sin comercio, sin
-adquirente, sin porcentaje, sin treinta céntimos.
+**Una transferencia dentro de Revolut o MobilePay no lleva ningún procesador de tarjetas
+dentro.** Tu fan abre su propia app y te envía el dinero. En julio de 2026 Revolut decía
+que las transferencias entre sus usuarios particulares son gratis, y MobilePay en
+Finlandia decía lo mismo de las transferencias personales por debajo de 400 €.
 
-Una propina de 5 € llega como 5 €. No como 5 € menos una comisión de nada, y menos
-una comisión de procesamiento, y menos una comisión de retirada. Como 5 €.
+Eso lleva un asterisco de verdad. **Esos precios gratuitos son para uso privado.** MobilePay
+dice que su Box es solo para uso privado, y las cuentas personales de Revolut y Monzo no
+son para uso comercial. Si actúas para obtener ingresos, usa un producto para empresas, que
+tiene sus propias comisiones, o cobra a través de Stripe — MobilePay también se puede
+aceptar así. Un proveedor puede restringir una cuenta que incumpla sus condiciones.
 
-Eso es lo que «sin comisiones» debería significar, y en esas dos vías podemos
-decirlo sin asterisco. Extraña conclusión para una sección sobre comisiones, así que
-digamos la parte que se calla: el dinero nunca fue lo más caro que te quitan.
+Así que comprueba qué se aplica en tu caso antes de contar con que una propina de 5 €
+llegue como 5 €. Y ahora la parte que se calla: el dinero nunca fue lo más caro que te
+quitan.
 
 ## Lo que de verdad se llevan es la sala
 
@@ -107,11 +104,13 @@ durante cuatrocientos años, y es lo que murió cuando todo el mundo dejó de ll
 monedas.
 
 Ko-fi tiene alertas de directo, y son buenas — pero son una superposición de OBS,
-dirigida a un espectador sentado en casa delante de Twitch. Buy Me a Coffee no tiene
-ninguna superficie en directo. TipTopJar te imprimirá un código QR y te mostrará un
-panel en tiempo real, que es una pantalla para *ti*, no para la sala.
+dirigida a un espectador sentado en casa delante de Twitch. En las páginas públicas de
+Buy Me a Coffee no encontramos ninguna pantalla pensada para una sala en directo.
+TipTopJar te imprimirá un código QR y te mostrará un panel en tiempo real, que es una
+pantalla para *ti*, no para la sala.
 
-Ni uno solo de ellos pondrá un bote delante de tu público.
+Según sus páginas públicas en julio de 2026, no encontramos ninguno que ponga un bote
+delante de tu público.
 
 ![Dos maneras en que una propina llega a un artista: a través de una plataforma, un saldo retenido y una cola de pago, o directamente del fan al artista.](assets/money-path-es.svg)
 
@@ -121,16 +120,14 @@ Aquí está la otra cosa que una plataforma en línea no puede arreglar realment
 porque es consecuencia de lo que son.
 
 Para aceptar una propina por Revolut con live.tips escribes tu `@username` en la
-app. Para aceptar MobilePay pegas el enlace de tu Box. Esa es toda la integración.
-Sin cuenta, sin registro, sin verificación de identidad, sin datos bancarios, sin
-esperar un correo de confirmación — segundos, durante la prueba de sonido, de pie,
+app. Para aceptar MobilePay pegas el enlace de tu Box. Esa es toda la integración por
+nuestra parte. Sin cuenta de live.tips, sin verificación de identidad por nuestra parte,
+sin esperar un correo de confirmación — segundos, durante la prueba de sonido, de pie,
 en el móvil que ya tienes en la mano.
 
-Ko-fi, Buy Me a Coffee y TipTopJar no pueden ofrecer eso, y no porque sean vagos.
-Todo su modelo les exige colocarse dentro del pago y saber que ocurrió. No puedes
-colocarte dentro de un pago que dos personas se hacen entre sí, así que una
-plataforma nunca podrá entregarte las vías que no cuestan nada. Tiene que
-encaminarte por las que sí.
+No encontramos eso en las páginas públicas de Ko-fi, Buy Me a Coffee ni TipTopJar, y no es
+porque sean vagos. Su modelo consiste en saber que un pago ocurrió, y una app no puede ver
+un pago que dos personas se hacen entre sí.
 
 Y ahí es exactamente donde debemos ser honestos contigo. **live.tips tampoco puede
 saber que ocurrió.** Revolut y MobilePay no tienen forma de confirmar un pago, así
@@ -142,10 +139,11 @@ que nadie esté en el medio, y preferimos imprimirlo aquí que enterrarlo.
 Las propinas con tarjeta son la vía verificada, y pasan por Stripe. Eso significa una
 cuenta de Stripe a tu nombre — Stripe hace su propia verificación de identidad, como
 debe hacer cualquier procesador regulado. Lo que no significa es una cuenta con
-*nosotros*: creas una clave de API restringida, la pegas, y la app habla con
-`api.stripe.com` y con ningún otro sitio. *Puedes* iniciar sesión si quieres que tus
-grupos y tu historial te sigan a un segundo dispositivo — pero nada te lo pide, y la
-sesión cerrada es lo predeterminado. Escribimos todo el recorrido del dinero en
+*nosotros*: creas una clave de API restringida, la pegas, y la app lee tus propinas
+directamente de `api.stripe.com`, sin ningún servidor de live.tips en medio. *Puedes*
+iniciar sesión si quieres que tus grupos y tu historial te sigan a un segundo dispositivo
+— entonces tu clave, cifrada, y tu historial de propinas se guardan en nuestro servidor.
+Pero nada te lo pide, y la sesión cerrada es lo predeterminado. Escribimos todo el recorrido del dinero en
 [cómo live.tips gestiona el dinero](post:how-live-tips-handles-money).
 
 ## Todo en una sola página
@@ -154,19 +152,19 @@ sesión cerrada es lo predeterminado. Escribimos todo el recorrido del dinero en
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Comisión de una propina** | ninguna | ninguna | 5 % | ~5 %, añadido a la propina del fan |
-| **Comisión de procesamiento** | la de Stripe — **ninguna** en Revolut / MobilePay | la de Stripe / PayPal, siempre | la de Stripe, + 0,5 % de retirada | la del procesador |
+| **Comisión de una propina** | ninguna | ninguna | 5 % | una comisión por propina, añadida a la propina del fan |
+| **Comisión de procesamiento** | la de Stripe; en Revolut / MobilePay, lo que cueste tu tipo de cuenta | la de Stripe / PayPal, siempre | la de Stripe, + 0,5 % de retirada | la del procesador |
 | **Quién retiene tu dinero** | nadie | nadie | Buy Me a Coffee | TipTopJar |
 | **Cuándo lo recibes** | en cuanto se valida la propina | en cuanto se valida la propina | tras 10 $, primera retirada en 7–14 días | 3–5 días hábiles, o 9,99 $/mes para el mismo día |
 | **Coste de empezar** | gratis | gratis | gratis | 9,99 $ de cuota de configuración |
 | **Cuenta con la herramienta** | opcional | obligatoria | obligatoria | obligatoria, más verificación de identidad |
-| **Un bote que el público ve** | sí | no | no | no |
-| **Revolut / MobilePay** | sí | no | no | no |
+| **Un bote que el público ve** | sí | no encontrado | no encontrado | no encontrado |
+| **Revolut / MobilePay** | sí | no encontrado | no encontrado | no encontrado |
 | **Código abierto** | MIT | no | no | no |
 
 </div>
 
-Comisiones y condiciones de retirada según lo publicado en las propias páginas de cada servicio en julio de 2026, salvo el porcentaje de TipTopJar, que solo aparece en su ficha de Product Hunt. Las transferencias de Revolut a Revolut son gratis según Revolut; las transferencias personales finlandesas de MobilePay son gratis por debajo de 400 €, por encima de los cuales cobra un 1 %. Los precios cambian; ve a comprobarlos tú mismo en lugar de fiarte de la palabra de un competidor.
+Comisiones, condiciones de retirada y funciones según lo descrito en las propias páginas públicas de cada servicio en julio de 2026; «no encontrado» significa que no lo vimos allí, no que no exista. Los precios de Revolut y MobilePay para transferencias personales se aplican solo al uso privado. live.tips no está afiliado a ninguno de estos servicios. Los precios cambian; ve a comprobarlos tú mismo en lugar de fiarte de la palabra de un competidor.
 {: .footnote }
 
 ## Cuándo no deberías usar live.tips
@@ -177,13 +175,14 @@ quieres es Ko-fi, y deberías ir a usar Ko-fi. Es una versión de eso mejor que
 cualquier cosa que nosotros construyamos jamás, y no te cuesta nada con las propinas.
 
 live.tips no es una plataforma y no intenta convertirse en una. No hay página que
-mantener, ni nombre de usuario que reservar, ni términos de servicio que incumplir,
-ni correo de suspensión que recibir a las once de la noche antes de un concierto. No
-hay nada que suspender. La app funciona en tu navegador, la clave vive en el llavero
-de tu dispositivo, todo el conjunto está bajo licencia MIT en GitHub, y si
-desapareciéramos mañana el código QR pegado a la funda de tu guitarra seguiría
-funcionando, porque apunta a [tu propio enlace de Stripe](post:one-qr-code-every-payment-method),
-no a nosotros.
+mantener ni nombre de usuario que reservar. Las partes alojadas — las cuentas y las páginas
+de propinas que ofrecen varios métodos — sí tienen [condiciones](/es/terms/), y podemos
+retirar una página que las incumpla. Una configuración que solo usa Stripe y no tiene cuenta
+no necesita esas partes: la clave se queda en tu dispositivo, todo el conjunto está bajo
+licencia MIT en GitHub, y si desapareciéramos mañana el código QR pegado a la funda de tu
+guitarra seguiría funcionando, porque apunta a tu propio enlace de Stripe, no a nosotros. (Un
+código que abre [una página para todos los métodos](post:one-qr-code-every-payment-method) sí
+apunta a nuestro relé.)
 
 Eso no es una promesa sobre nuestras intenciones. Es una descripción de lo que
 construimos, y puedes ir a leerla.

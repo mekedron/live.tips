@@ -1,10 +1,14 @@
 ---
 title: Fooien zijn geen donaties — en Stripe behandelt ze als twee verschillende bedrijven
-description: Een straatmuzikant die om een 'donatieknop' vraagt, beschrijft een bedrijf dat Stripe in vrijwel heel Europa verbiedt. Een fooi betaalt voor een dienst die je al geleverd hebt; een donatie is fondsenwerving voor een goed doel. Het verschil bepaalt in welke categorie je account belandt — en één API-parameter kan de verkeerde voor je kiezen.
+description: Een straatmuzikant die om een 'donatieknop' vraagt, beschrijft mogelijk een bedrijf dat Stripe in vrijwel heel Europa verbiedt. Een fooi betaalt voor een dienst die je al geleverd hebt; een donatie is fondsenwerving voor een goed doel. Het verschil bepaalt in welke categorie je account belandt — en één API-parameter kan de verkeerde voor je kiezen.
 slug: fooien-zijn-geen-donaties
 ---
 
-Elk hulpmiddel op internet wil dat je het een donatie noemt. De knoppen zeggen
+*Dit is geen juridisch of fiscaal advies. Zo lezen wij de openbare pagina's van Stripe in
+juli 2026. Regels verschillen per land en veranderen, en alleen Stripe beslist over jouw account. Twijfel
+je, vraag het dan aan Stripe of aan een deskundige waar je woont.*
+
+Veel hulpmiddelen op internet willen dat je het een donatie noemt. De knoppen zeggen
 *Doneer*. De blogposts zeggen *donatieknop voor muzikanten*. De pluginmappen zeggen
 *accepteer donaties*. Ben je muzikant en zoek je een manier om betaald te worden
 door mensen zonder contant geld, dan volgt dat woord je overal.
@@ -48,7 +52,7 @@ Dat zijn geen twee schakeringen van dezelfde handeling. Het zijn twee verschille
 relaties, met twee verschillende sets verplichtingen, en Stripe verzekert ze als
 twee verschillende bedrijven.
 
-## Een straatmuzikant zit vierkant, ondubbelzinnig aan de fooienkant
+## Een straatmuzikant zit aan de fooienkant
 
 Je stond twee uur op een plein te spelen. Veertig mensen bleven staan. Eén van hen
 scant je code en stuurt je vijf euro.
@@ -98,16 +102,16 @@ religieuze organisaties; in India, Hongkong en Thailand worden donaties niet
 ondersteund.
 
 Dus een muzikant in Amsterdam die "donaties voor mijn muziek" in het Stripe-formulier
-typt, heeft zojuist een bedrijf beschreven dat Stripe in Nederland verbiedt. Niet
+typt, kan overkomen als een bedrijf dat Stripe in Nederland verbiedt. Niet
 omdat straatoptredens verboden zijn — die zijn volstrekt in orde — maar omdat de
 woorden die hij koos bij een categorie horen die dat wel is.
 
 ## En nu de kalibratie, want dit is geen horrorverhaal
 
 **Straatmuzikanten zijn geen beperkt bedrijf.** Fooien zijn geen beperkt bedrijf.
-Live optreden staat niet op de lijst, zet je niet op de lijst, en is ongeveer het
+Live optreden staat niet op de lijst en is ongeveer het
 gewoonste wat je met een betaalrekening kunt doen. Als je jezelf accuraat beschrijft,
-raakt niets hiervan je en is de opzet saai, precies zoals het hoort.
+zou niets hiervan je moeten raken, al is de beslissing aan Stripe.
 
 Het risico is hier niet Stripe. Het risico is **zelfmisclassificatie** — de kamer
 binnenlopen en jezelf aankondigen als fondsenwerver voor een goed doel terwijl je
@@ -164,8 +168,8 @@ is het soort ding dat een toekomstige bijdrager anders zou "verbeteren".
 
 ## Wat een muzikant eigenlijk zou moeten doen
 
-Hier is geen advocaat voor nodig. Er zijn vijf minuten en wat gewone woorden voor
-nodig.
+Het meeste hiervan is vijf minuten en wat gewone woorden. Is jouw situatie minder alledaags,
+vraag het dan aan Stripe of aan een deskundige.
 
 - **Beschrijf het echte bedrijf** in Stripes aanmeldformulier. "Live muziekoptredens."
   "Straatmuzikant." "Muzikant — fooien van publiek bij live optredens." Zeg dat je
@@ -177,9 +181,9 @@ nodig.
   fooienpot, `donate.stripe.com` is een donatiepagina. Dat is een controle van twee
   seconden, en het vertelt je wat je tool denkt dat je bent.
 - **Noem het geen donatie** — niet op het bordje, niet op je website, niet in de
-  bedrijfsomschrijving bij Stripe. "Fooien", "fooienpot", "steun de band", "trakteer
-  ons op een biertje" beschrijven allemaal wat er gebeurt. "Doneer" beschrijft iets
-  anders.
+  bedrijfsomschrijving bij Stripe. "Fooien", "fooienpot", "geef de band een fooi",
+  "trakteer ons op een biertje" beschrijven allemaal wat er gebeurt. "Doneer"
+  beschrijft iets anders.
 - **Houd een echte inzamelingsactie apart.** Speel je een benefietoptreden en gaat het
   geld naar een goed doel, dan *is* dat werkelijk fondsenwerving voor een goed doel,
   en dan gaan de regels hierboven wél over jou — inclusief de landenlijst. Doe het
@@ -197,17 +201,17 @@ derde ding uitsluit dat mensen met beide verwarren: Stripe doet niet aan
 *"betaalverwerking voor persoonlijke of peer-to-peer geldoverdracht (bijv. geld sturen
 tussen vrienden)"*. Een fooi is ook geen cadeau tussen vrienden. Wil je dat spoor —
 een fan die je gewoon geld stuurt, van persoon tot persoon — dan is dat wat Revolut en
-MobilePay zijn, en daarom leven die
+MobilePay doen, al zijn hun persoonlijke producten voor privégebruik, niet voor betaalde
+optredens. Die leven
 [helemaal buiten Stripe](post:one-qr-code-every-payment-method) in onze app.
 
 ## Wat deze post niet is
 
-Het is geen juridisch advies. Het is geen belastingadvies — hoe fooien belast worden
-verschilt enorm per land, soms per stad, en valt hier volledig buiten het bestek; vraag
-het iemand die daarvoor gekwalificeerd is waar je woont.
+Het gaat niet over belasting. Hoe fooien belast worden verschilt enorm per land, soms per
+stad; vraag het iemand die daarvoor gekwalificeerd is waar je woont.
 
 En het is geen belofte over jouw account. **Of Stripe je goedkeurt is uitsluitend
-Stripes beslissing.** live.tips heeft geen relatie met Stripe, geen mogelijkheid om een
+Stripes beslissing.** live.tips is niet verbonden aan Stripe, heeft geen mogelijkheid om een
 beoordeling te beïnvloeden, en geen manier om er namens jou beroep tegen aan te tekenen.
 Wat onze software wél kan, is je geen woorden in de mond leggen. Wat je op het formulier
 schrijft, schrijf je nog altijd zelf.

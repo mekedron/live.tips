@@ -1,12 +1,17 @@
 ---
 title: Bacșișul nu e donație — iar Stripe le tratează ca pe două afaceri diferite
-description: Un muzicant stradal care cere un „buton de donație" descrie o afacere pe care Stripe o interzice în cea mai mare parte a Europei. Bacșișul plătește un serviciu pe care l-ai prestat deja; donația e strângere de fonduri în scop caritabil. Diferența decide în ce categorie ajunge contul tău — și un singur parametru de API o poate alege greșit în locul tău.
+description: Un muzicant stradal care cere un „buton de donație" descrie, poate, o afacere pe care Stripe o interzice în cea mai mare parte a Europei. Bacșișul plătește un serviciu pe care l-ai prestat deja; donația e strângere de fonduri în scop caritabil. Diferența decide în ce categorie ajunge contul tău — și un singur parametru de API o poate alege greșit în locul tău.
 slug: bacsisul-nu-e-donatie
 ---
 
-Fiecare unealtă de pe internet vrea să-i spui donație. Butoanele zic *Donate*.
-Articolele de blog zic *buton de donație pentru muzicieni*. Directoarele de plugin-uri
-zic *acceptă donații*. Dacă ești muzician și cauți o cale prin care să te plătească
+*Aceasta nu e consultanță juridică sau fiscală. Este felul în care citim noi paginile
+publice ale Stripe în iulie 2026. Regulile diferă de la țară la țară și se schimbă,
+iar despre contul tău decide doar Stripe. Dacă nu ești sigur, întreabă Stripe sau un
+specialist de acolo unde locuiești.*
+
+Multe unelte de pe internet vor să-i spui donație. Butoanele zic *Donate*. Articolele
+de blog zic *buton de donație pentru muzicieni*. Directoarele de plugin-uri zic
+*acceptă donații*. Dacă ești muzician și cauți o cale prin care să te plătească
 oamenii care n-au numerar la ei, cuvântul te urmărește peste tot.
 
 Apoi îți deschizi un cont Stripe, iar Stripe te întreabă cu ce se ocupă afacerea ta.
@@ -47,7 +52,7 @@ despre care ai spus că-l vei duce la capăt.
 Astea nu-s două nuanțe ale aceluiași gest. Sunt două relații diferite, cu două seturi
 diferite de obligații, iar Stripe le subscrie ca pe două afaceri diferite.
 
-## Un muzicant stradal e limpede, fără echivoc, de partea bacșișului
+## Un muzicant stradal e de partea bacșișului
 
 Ai stat două ore într-o piață și ai cântat. Patruzeci de oameni s-au oprit. Unul
 dintre ei îți scanează codul și-ți trimite cinci euro.
@@ -99,17 +104,16 @@ nu pot primi deloc donații; în Singapore doar organizațiile caritabile sau re
 acceptate.
 
 Așa că un muzician din Berlin care scrie „donații pentru muzica mea" în formularul de
-înscriere Stripe tocmai a descris o afacere pe care Stripe o interzice în Germania.
-Nu pentru că muzica de stradă ar fi interzisă — muzica de stradă e perfect în regulă
-— ci pentru că vorbele pe care le-a ales aparțin unei categorii care e.
+înscriere Stripe poate părea o afacere pe care Stripe o interzice în Germania. Nu
+pentru că muzica de stradă ar fi interzisă — muzica de stradă e perfect în regulă —
+ci pentru că vorbele pe care le-a ales aparțin unei categorii care e.
 
 ## Și acum calibrarea, pentru că asta nu e o poveste de groază
 
 **Muzicanții stradali nu sunt o afacere restricționată.** Bacșișul nu e o afacere
-restricționată. Spectacolul live nu e pe listă, nu te va pune pe listă și e cam cel
-mai obișnuit lucru pe care-l poți face cu un cont de plăți. Dacă te descrii exact,
-nimic din toate astea nu te atinge, iar configurarea e plictisitoare — exact cum ar
-trebui să fie.
+restricționată. Spectacolul live nu e pe listă și e cam cel mai obișnuit lucru pe
+care-l poți face cu un cont de plăți. Dacă te descrii exact, nimic din toate astea
+n-ar trebui să te atingă, deși decizia îi aparține lui Stripe.
 
 Riscul aici nu e Stripe. Riscul e **auto-clasificarea greșită** — să intri în
 încăpere și să te prezinți drept strângător de fonduri caritabile când ești
@@ -166,7 +170,8 @@ de lucru pe care un contribuitor viitor l-ar „îmbunătăți" altfel.
 
 ## Ce ar trebui de fapt să facă un muzician
 
-Nimic din toate astea nu cere un avocat. Cere cinci minute și niște vorbe simple.
+În mare parte, e vorba de cinci minute și niște vorbe simple. Dacă situația ta e mai
+puțin obișnuită, întreabă Stripe sau un specialist.
 
 - **Descrie afacerea reală** în înscrierea la Stripe. „Spectacole de muzică live."
   „Artist stradal." „Muzician — bacșișuri de la public la spectacole live." Spune că
@@ -178,9 +183,9 @@ Nimic din toate astea nu cere un avocat. Cere cinci minute și niște vorbe simp
   `buy.stripe.com` e un borcan de bacșiș, `donate.stripe.com` e o pagină de donații.
   E o verificare de două secunde, și-ți spune drept ce te crede unealta ta.
 - **Nu-i spune donație** — nici pe pancartă, nici pe site-ul tău, nici în descrierea
-  afacerii de la Stripe. „Bacșișuri", „borcan de bacșiș", „susține trupa", „fă-ne
-  cinste cu o bere" descriu toate ce se întâmplă cu adevărat. „Donează" descrie
-  altceva.
+  afacerii de la Stripe. „Bacșișuri", „borcan de bacșiș", „lasă-i trupei un bacșiș",
+  „fă-ne cinste cu o bere" descriu toate ce se întâmplă cu adevărat. „Donează"
+  descrie altceva.
 - **Ține separat un eveniment caritabil adevărat.** Dacă dai un concert caritabil și
   banii merg către o cauză, aia chiar *e* strângere de fonduri în scop caritabil, iar
   regulile de mai sus sunt acum despre tine — inclusiv lista de țări. Fă-o pe contul
@@ -197,18 +202,18 @@ exclude un al treilea lucru pe care lumea îl confundă cu ambele: Stripe nu fac
 *„procesare de plăți pentru transmiterea de bani personală sau de la persoană la
 persoană (de ex., trimiterea de bani între prieteni)"*. Un bacșiș nu e nici cadou
 între prieteni. Dacă vrei șina aia — un fan care pur și simplu îți trimite bani, de
-la om la om — pentru asta există Revolut sau MobilePay, și de-asta ele trăiesc
-[complet în afara Stripe](post:one-qr-code-every-payment-method) în aplicația
-noastră.
+la om la om — asta fac Revolut sau MobilePay, deși produsele lor personale sunt
+pentru uz privat, nu pentru prestații plătite. Ele trăiesc [complet în afara
+Stripe](post:one-qr-code-every-payment-method) în aplicația noastră.
 
 ## Ce nu e articolul ăsta
 
-Nu e consultanță juridică. Nu e consultanță fiscală — felul în care se impozitează
-bacșișurile variază enorm de la țară la țară, uneori de la oraș la oraș, și e complet
-în afara subiectului aici; întreabă pe cineva calificat acolo unde locuiești.
+Nu se ocupă de taxe. Felul în care se impozitează bacșișurile variază enorm de la
+țară la țară, uneori de la oraș la oraș; întreabă pe cineva calificat acolo unde
+locuiești.
 
 Și nu e o promisiune despre contul tău. **Dacă Stripe te aprobă sau nu e decizia
-Stripe și numai a lui.** live.tips n-are nicio relație cu Stripe, nicio putere de a
+Stripe și numai a lui.** live.tips nu este afiliat cu Stripe, n-are nicio putere de a
 influența o verificare și niciun fel de a contesta una în numele tău. Ce poate face
 software-ul nostru e să nu-ți pună vorbe în gură. Ce scrii pe formular rămâne al tău
 de scris.

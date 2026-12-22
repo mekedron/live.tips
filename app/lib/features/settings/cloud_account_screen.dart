@@ -54,7 +54,10 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(s.t('account.profile_upload.title')),
-        content: Text(s.t('account.profile_upload.body')),
+        content: Text(
+          '${s.t('account.profile_upload.body')}\n\n'
+          '${s.t('account.profile_upload.stripe_key')}',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

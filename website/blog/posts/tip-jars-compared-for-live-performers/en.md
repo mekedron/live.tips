@@ -20,20 +20,20 @@ fan has time. They can make an account. They can read your tiers.
 
 Everything about those products follows from that one assumption. The memberships,
 the shop, the exclusive posts, the gallery, the Discord roles. It is a good
-assumption, and they serve it well. We are not being coy here: this project's own
-"buy the developer a coffee" link goes to Buy Me a Coffee, and it does that job
-fine.
+assumption, and they serve it well.
 
 TipTopJar is closer to the mark — it is a tipping product rather than a creator
-platform, and it prints a QR code. But it still starts by reserving you a username,
-verifying your identity, and asking for a PayPal Business account.
+platform, and it prints a QR code. But going by its public pages in July 2026, it still
+starts by reserving you a username, verifying your identity, and asking for a PayPal
+Business account.
 
 None of that is wrong. It is just not a stage.
 
 ## The fee is the part everyone argues about
 
 It is also the part where the honest answer is less flattering to us than the
-marketing would like, so let us do it properly.
+marketing would like, so let us do it properly. Everything below is what each
+service's own public pages said in July 2026.
 
 **Ko-fi takes 0% of a tip**, and pays it straight into your own Stripe or PayPal.
 Their words: *"On Ko-fi, you get paid directly, we never hold your money."* If you
@@ -46,14 +46,13 @@ and a further 0.5% payout fee. Your money then sits in a balance you cannot touc
 until it reaches $10, and the first payout goes through a review queue that their
 help centre says typically takes 7 to 14 days.
 
-**TipTopJar** charges a per-tip fee that it asks your fan to cover on top of their
-tip — their Product Hunt listing calls it a flat 5%, though the number appears
-nowhere on the site itself. The free plan carries a **$9.99 one-time setup fee**
+**TipTopJar** describes a per-tip fee that your fan is asked to cover on top of their
+tip. We did not find the percentage on its site, so ask before you sign up. The free
+plan carries a **$9.99 one-time setup fee**
 and pays out in 3 to 5 business days; same-day payouts cost $9.99 a month.
 
-So: one of them is free on tips, one takes a tenth of your night once the
-processor is done, and one charges you ten dollars before your first fan has
-scanned anything.
+So: one of them is free on tips, one takes 5% on top of what the
+processor takes, and one lists a setup fee of about ten dollars.
 
 ## Nought per cent is not the same as nothing
 
@@ -70,20 +69,19 @@ That fixed amount is what quietly ruins small tips. A processor's flat charge is
 the same on a €2 tip as on a €200 one, and tips are small by nature. A card tip
 always lands a little lighter than it was thrown.
 
-**A Revolut or MobilePay tip has no processor in it at all.** Your fan opens their
-own Revolut and sends money to your `@username`; Revolut-to-Revolut transfers are
-free and land in seconds. Or they open MobilePay and pay into your Box, which in
-Finland is free for personal transfers under €400 — a threshold no busker's tip is
-going to trouble. It is the same thing that happens when somebody pays a friend
-back for a beer, because that is literally what it is: a personal transfer between
-two people. No merchant, no acquirer, no percentage, no thirty cents.
+**A transfer inside Revolut or MobilePay has no card processor in it.** Your fan opens
+their own app and sends the money to you. In July 2026 Revolut said that transfers
+between its personal users are free, and MobilePay in Finland said the same of personal
+transfers under €400.
 
-A €5 tip arrives as €5. Not as €5 minus a cut of nothing, and minus a processing
-fee, and minus a payout fee. As €5.
+There is a real asterisk on that. **Those free prices are for private use.** MobilePay
+says its Box is for private use only, and personal Revolut and Monzo accounts are not
+for business use. If you perform for income, use a business product, which has its own
+fees, or take the payment through Stripe — MobilePay can be taken that way too. A
+provider may restrict an account that breaks its terms.
 
-That is what "no fees" ought to mean, and on those two rails we can say it without
-an asterisk. Which is a strange thing for a fee section to conclude, so let us say
-the quiet part: the money was never the expensive thing they take.
+So check what applies to you before you count on a €5 tip arriving as €5. And then the
+quiet part: the money was never the expensive thing they take.
 
 ## What they actually take is the room
 
@@ -98,11 +96,13 @@ is the reason the cash jar worked for four hundred years, and it is the thing th
 died when everybody stopped carrying coins.
 
 Ko-fi has stream alerts, and they are good ones — but they are an OBS overlay,
-aimed at a viewer sitting at home in front of Twitch. Buy Me a Coffee has no live
-surface at all. TipTopJar will print you a QR code and show you a real-time
-dashboard, which is a screen for *you*, not for the room.
+aimed at a viewer sitting at home in front of Twitch. On Buy Me a
+Coffee's public pages we found no display meant for a live room. TipTopJar will print
+you a QR code and show you a real-time dashboard, which is a screen for *you*, not for
+the room.
 
-Not one of them will put a jar in front of your audience.
+Going by their public pages in July 2026, we did not find one that puts a jar in front
+of your audience.
 
 ![Two ways a tip reaches a performer: through a platform, a held balance and a payout queue, or straight from the fan to the artist.](assets/money-path-en.svg)
 
@@ -112,15 +112,12 @@ Here is the other thing an online platform cannot really fix, because it is
 downstream of what they are.
 
 To take a Revolut tip with live.tips you type your `@username` into the app. To
-take MobilePay you paste your Box link. That is the entire integration. No account,
-no sign-up, no identity check, no bank details, no waiting for a verification
-email — seconds, during soundcheck, standing up, on the phone already in your hand.
+take MobilePay you paste your Box link. That is the entire integration on our side. No
+live.tips account, no identity check by us, no waiting for a verification email — seconds, during soundcheck, standing up, on the phone already in your hand.
 
-Ko-fi, Buy Me a Coffee and TipTopJar cannot offer that, and not because they are
-lazy. Their entire model requires them to sit inside the payment and know that it
-happened. You cannot sit inside a payment that two people make to each other, so a
-platform can never hand you the rails that cost nothing. It has to route you
-through the ones that do.
+We did not find that on the public pages of Ko-fi, Buy Me a Coffee or TipTopJar, and it
+is not because they are lazy. Their model is to know that a payment happened, and an app
+cannot see a payment that two people make to each other.
 
 Which is exactly where we should be honest with you. **live.tips cannot know it
 happened either.** Revolut and MobilePay have no way to confirm a payment, so those
@@ -132,9 +129,10 @@ rather print it here than bury it.
 Card tips are the verified path, and they run through Stripe. That means a Stripe
 account in your name — Stripe does its own identity check, as any regulated
 processor must. What it does not mean is an account with *us*: you create a
-restricted API key, paste it in, and the app talks to `api.stripe.com` and nowhere
-else. You *can* sign in, if you want your bands and your history to follow you onto
-a second device — but nothing asks you to, and signed out is the default. We wrote
+restricted API key, paste it in, and the app reads your tips straight from
+`api.stripe.com`, with no live.tips server in between. You *can* sign in, if you want your bands and your history to follow you onto
+a second device — then your key, encrypted, and your tip history are stored on our
+server. But nothing asks you to, and signed out is the default. We wrote
 up the whole money path in
 [how live.tips handles money](post:how-live-tips-handles-money).
 
@@ -144,19 +142,19 @@ up the whole money path in
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Cut of a tip** | none | none | 5% | ~5%, added to the fan's tip |
-| **Processing fee** | Stripe's own — **none at all** on Revolut / MobilePay | Stripe's / PayPal's, always | Stripe's, + 0.5% payout | processor's own |
+| **Cut of a tip** | none | none | 5% | a per-tip fee, added to the fan's tip |
+| **Processing fee** | Stripe's own; on Revolut / MobilePay, whatever your account type costs | Stripe's / PayPal's, always | Stripe's, + 0.5% payout | processor's own |
 | **Who holds your money** | nobody | nobody | Buy Me a Coffee | TipTopJar |
 | **When you get it** | as the tip clears | as the tip clears | after $10, first payout 7–14 days | 3–5 business days, or $9.99/mo for same-day |
 | **Cost to start** | free | free | free | $9.99 setup fee |
 | **Account with the tool** | optional | required | required | required, plus an ID check |
-| **A jar the audience can see** | yes | no | no | no |
-| **Revolut / MobilePay** | yes | no | no | no |
+| **A jar the audience can see** | yes | not found | not found | not found |
+| **Revolut / MobilePay** | yes | not found | not found | not found |
 | **Open source** | MIT | no | no | no |
 
 </div>
 
-Fees and payout terms as published on each service's own pages in July 2026, except TipTopJar's percentage, which appears only on its Product Hunt listing. Revolut-to-Revolut transfers are free per Revolut; MobilePay's Finnish personal transfers are free below €400, above which it takes 1%. Prices change; go and check them yourself rather than taking a competitor's word for it.
+Fees, payout terms and features as described on each service's own public pages in July 2026; "not found" means we did not see it there, not that it does not exist. Revolut and MobilePay prices for personal transfers apply to private use only. live.tips is not affiliated with any of these services. Prices change; go and check them yourself rather than taking a competitor's word for it.
 {: .footnote }
 
 ## When you should not use live.tips
@@ -167,12 +165,14 @@ Ko-fi. It is a better version of that than anything we will ever build, and it
 costs you nothing on tips.
 
 live.tips is not a platform and is not trying to become one. There is no page to
-maintain, no username to reserve, no terms of service to fall foul of, no
-suspension email to receive at eleven at night before a gig. There is nothing to
-suspend. The app runs in your browser, the key lives in your device's keychain, the
-whole thing is MIT-licensed on GitHub, and if we vanished tomorrow the QR code
-taped to your guitar case would keep working, because it points at
-[your own Stripe link](post:one-qr-code-every-payment-method), not at us.
+maintain and no username to reserve. The hosted parts — accounts and the tip pages
+that list several methods — do have [terms](/terms/), and we can remove a page that
+breaks them. A Stripe-only setup without an account does not need those parts: the key
+stays on your device, the whole thing is MIT-licensed on GitHub, and if we vanished
+tomorrow the QR code taped to your guitar case would keep working, because it points at
+your own Stripe link, not at us. (A code that opens
+[one page for every method](post:one-qr-code-every-payment-method) does point at our
+relay.)
 
 That is not a promise about our intentions. It is a description of what we built,
 and you can go read it.

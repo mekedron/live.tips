@@ -22,20 +22,20 @@ Hij kan een account aanmaken. Hij kan je tiers lezen.
 
 Alles aan die producten volgt uit die ene aanname. De lidmaatschappen, de shop, de
 exclusieve posts, de galerij, de Discord-rollen. Het is een goede aanname, en ze
-bedienen die goed. We doen hier niet flauw: de eigen 'trakteer de ontwikkelaar op
-een koffie'-link van dit project gaat naar Buy Me a Coffee, en dat doet hij prima.
+bedienen die goed.
 
 TipTopJar zit dichter bij de kern — het is een fooienproduct in plaats van een
-makersplatform, en het print een QR-code. Maar het begint nog steeds met het
-reserveren van een gebruikersnaam, het verifiëren van je identiteit en het vragen
-om een PayPal Business-account.
+makersplatform, en het print een QR-code. Maar afgaand op zijn openbare pagina's in juli
+2026 begint het nog steeds met het reserveren van een gebruikersnaam, het verifiëren van je
+identiteit en het vragen om een PayPal Business-account.
 
 Niets daarvan is verkeerd. Het is alleen geen podium.
 
 ## Over de fee ruziet iedereen
 
 Het is ook het deel waar het eerlijke antwoord minder vleiend voor ons is dan de
-marketing zou willen, dus laten we het netjes doen.
+marketing zou willen, dus laten we het netjes doen. Alles hieronder is wat er in juli 2026 op
+de eigen openbare pagina's van elke dienst stond.
 
 **Ko-fi neemt 0% van een fooi** en betaalt die rechtstreeks op je eigen Stripe- of
 PayPal-rekening. Hun woorden: *"Bij Ko-fi word je rechtstreeks betaald, wij houden
@@ -48,15 +48,14 @@ eens 0.5% uitbetalingskosten. Je geld staat dan in een saldo waar je niet aan ku
 tot het $10 bereikt, en de eerste uitbetaling gaat door een controlewachtrij die
 volgens hun helpcentrum meestal 7 tot 14 dagen duurt.
 
-**TipTopJar** rekent een fee per fooi die het je fan laat bijbetalen bovenop zijn
-fooi — hun Product Hunt-vermelding noemt het een vaste 5%, al staat het getal
-nergens op de site zelf. Het gratis plan draagt een **eenmalige instelkost van
+**TipTopJar** beschrijft een fee per fooi die je fan wordt gevraagd bovenop zijn fooi te
+betalen. Het percentage vonden we niet op de site, dus vraag ernaar voordat je je aanmeldt.
+Het gratis plan draagt een **eenmalige instelkost van
 $9.99** en betaalt uit in 3 tot 5 werkdagen; uitbetaling op dezelfde dag kost
 $9.99 per maand.
 
-Dus: een van hen is gratis op fooien, een neemt een tiende van je avond zodra de
-verwerker klaar is, en een rekent je tien dollar voordat je eerste fan iets heeft
-gescand.
+Dus: een van hen is gratis op fooien, een neemt 5% bovenop wat de verwerker neemt, en
+een vermeldt een instelkost van ongeveer tien dollar.
 
 ## Nul procent is niet hetzelfde als niks
 
@@ -75,21 +74,20 @@ een verwerker is bij een fooi van €2 hetzelfde als bij een van €200, en fooi
 zijn van nature klein. Een kaartfooi landt altijd iets lichter dan hij geworpen
 werd.
 
-**Een fooi via Revolut of MobilePay heeft er helemaal geen verwerker in.** Je fan
-opent zijn eigen Revolut en stuurt geld naar je `@username`;
-Revolut-naar-Revolut-overboekingen zijn gratis en landen in seconden. Of hij opent
-MobilePay en betaalt in je Box, wat in Finland gratis is voor persoonlijke
-overboekingen onder €400 — een drempel waar geen enkele straatmuzikantenfooi aan
-komt. Het is hetzelfde als wanneer iemand een vriend een biertje terugbetaalt,
-want dat is het letterlijk: een persoonlijke overboeking tussen twee mensen. Geen
-handelaar, geen acquirer, geen percentage, geen dertig cent.
+**Een overboeking binnen Revolut of MobilePay heeft er geen kaartverwerker in.** Je fan
+opent zijn eigen app en stuurt het geld naar jou. In juli 2026 zei Revolut dat overboekingen
+tussen zijn persoonlijke gebruikers gratis zijn, en MobilePay in Finland zei hetzelfde over
+persoonlijke overboekingen onder €400.
 
-Een fooi van €5 komt aan als €5. Niet als €5 min een aandeel van niks, min
-verwerkingskosten, min uitbetalingskosten. Als €5.
+Daar hoort een echt sterretje bij. **Die gratis prijzen zijn voor privégebruik.** MobilePay
+zegt dat zijn Box alleen voor privégebruik is, en persoonlijke Revolut- en Monzo-accounts
+zijn niet voor zakelijk gebruik. Treed je op om er inkomsten mee te verdienen, gebruik dan een
+zakelijk product, dat zijn eigen kosten heeft, of ontvang de betaling via Stripe — MobilePay
+kan ook op die manier worden aangenomen. Een aanbieder kan een account beperken dat zijn
+voorwaarden schendt.
 
-Dat is wat 'geen kosten' zou moeten betekenen, en op die twee sporen kunnen we het
-zonder sterretje zeggen. Een vreemde conclusie voor een feehoofdstuk, dus laten we
-het stille deel hardop zeggen: het geld was nooit het dure dat ze nemen.
+Ga dus na wat voor jou geldt voordat je erop rekent dat een fooi van €5 aankomt als €5. En dan
+het stille deel: het geld was nooit het dure dat ze nemen.
 
 ## Wat ze echt nemen, is de zaal
 
@@ -104,11 +102,13 @@ betaalfunctie. Het is de reden waarom de contante pot vierhonderd jaar lang
 werkte, en het is wat stierf toen iedereen stopte met muntgeld dragen.
 
 Ko-fi heeft stream alerts, en het zijn goede — maar het is een OBS-overlay,
-gericht op een kijker die thuis voor Twitch zit. Buy Me a Coffee heeft helemaal
-geen live-vlak. TipTopJar print je een QR-code en toont je een realtime dashboard,
+gericht op een kijker die thuis voor Twitch zit. Op de openbare pagina's van Buy Me a Coffee
+vonden we geen weergave die bedoeld is voor een zaal met livepubliek. TipTopJar print je een
+QR-code en toont je een realtime dashboard,
 wat een scherm voor *jou* is, niet voor de zaal.
 
-Geen van hen zet een pot voor je publiek neer.
+Afgaand op hun openbare pagina's in juli 2026 vonden we er geen die een pot voor je publiek
+neerzet.
 
 ![Twee manieren waarop een fooi een artiest bereikt: via een platform, een vastgehouden saldo en een uitbetalingswachtrij, of rechtstreeks van de fan naar de artiest.](assets/money-path-nl.svg)
 
@@ -118,16 +118,14 @@ Hier is het andere wat een online platform niet echt kan oplossen, omdat het
 voortkomt uit wat ze zijn.
 
 Om een Revolut-fooi met live.tips aan te nemen, typ je je `@username` in de app.
-Om MobilePay aan te nemen, plak je je Box-link. Dat is de hele integratie. Geen
-account, geen aanmelding, geen identiteitscontrole, geen bankgegevens, geen
+Om MobilePay aan te nemen, plak je je Box-link. Dat is de hele integratie aan onze kant.
+Geen live.tips-account, geen identiteitscontrole door ons, geen
 wachten op een bevestigingsmail — seconden, tijdens de soundcheck, staand, op de
 telefoon die je toch al in je hand hebt.
 
-Ko-fi, Buy Me a Coffee en TipTopJar kunnen dat niet bieden, en niet omdat ze lui
-zijn. Hun hele model vereist dat ze in de betaling zitten en weten dat die
-plaatsvond. Je kunt niet in een betaling zitten die twee mensen aan elkaar doen,
-dus een platform kan je nooit de sporen aanreiken die niets kosten. Het moet je
-routeren via de sporen die dat wel doen.
+Dat vonden we niet op de openbare pagina's van Ko-fi, Buy Me a Coffee of TipTopJar, en dat is
+niet omdat ze lui zijn. Hun model is weten dat een betaling heeft plaatsgevonden, en een app kan
+een betaling die twee mensen aan elkaar doen niet zien.
 
 En precies daar moeten we eerlijk tegen je zijn. **live.tips kan het evenmin
 weten.** Revolut en MobilePay hebben geen manier om een betaling te bevestigen,
@@ -139,9 +137,10 @@ we drukken hem liever hier af dan hem te begraven.
 Kaartfooien zijn het bevestigde pad, en ze lopen via Stripe. Dat betekent een
 Stripe-account op jouw naam — Stripe doet zijn eigen identiteitscontrole, zoals
 elke gereguleerde verwerker moet. Wat het niet betekent, is een account bij *ons*:
-je maakt een beperkte API-sleutel aan, plakt hem in, en de app praat met
-`api.stripe.com` en nergens anders. Je *kunt* inloggen, als je wilt dat je bands en
-je geschiedenis met je meegaan naar een tweede apparaat — maar niets vraagt je
+je maakt een beperkte API-sleutel aan, plakt hem in, en de app leest je fooien rechtstreeks van
+`api.stripe.com`, zonder live.tips-server ertussen. Je *kunt* inloggen, als je wilt dat je bands en
+je geschiedenis met je meegaan naar een tweede apparaat — dan worden je sleutel, versleuteld, en je
+fooiengeschiedenis op onze server bewaard. Maar niets vraagt je
 erom, en uitgelogd is de standaard. We schreven het hele geldpad uit in
 [hoe live.tips met geld omgaat](post:how-live-tips-handles-money).
 
@@ -151,19 +150,19 @@ erom, en uitgelogd is de standaard. We schreven het hele geldpad uit in
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Aandeel in een fooi** | geen | geen | 5% | ~5%, bovenop de fooi van de fan |
-| **Verwerkingskosten** | die van Stripe — **helemaal geen** bij Revolut / MobilePay | die van Stripe / PayPal, altijd | die van Stripe, + 0.5% uitbetaling | die van de verwerker |
+| **Aandeel in een fooi** | geen | geen | 5% | een fee per fooi, bovenop de fooi van de fan |
+| **Verwerkingskosten** | die van Stripe; bij Revolut / MobilePay wat jouw accounttype kost | die van Stripe / PayPal, altijd | die van Stripe, + 0.5% uitbetaling | die van de verwerker |
 | **Wie je geld vasthoudt** | niemand | niemand | Buy Me a Coffee | TipTopJar |
 | **Wanneer je het krijgt** | zodra de fooi rond is | zodra de fooi rond is | na $10, eerste uitbetaling 7–14 dagen | 3–5 werkdagen, of $9.99/mnd voor dezelfde dag |
 | **Kosten om te starten** | gratis | gratis | gratis | $9.99 instelkost |
 | **Account bij de tool** | optioneel | vereist | vereist | vereist, plus een ID-controle |
-| **Een pot die het publiek kan zien** | ja | nee | nee | nee |
-| **Revolut / MobilePay** | ja | nee | nee | nee |
+| **Een pot die het publiek kan zien** | ja | niet gevonden | niet gevonden | niet gevonden |
+| **Revolut / MobilePay** | ja | niet gevonden | niet gevonden | niet gevonden |
 | **Open source** | MIT | nee | nee | nee |
 
 </div>
 
-Kosten en uitbetalingsvoorwaarden zoals gepubliceerd op de eigen pagina's van elke dienst in juli 2026, behalve het percentage van TipTopJar, dat alleen op zijn Product Hunt-vermelding staat. Revolut-naar-Revolut-overboekingen zijn gratis volgens Revolut; MobilePays Finse persoonlijke overboekingen zijn gratis onder €400, daarboven neemt het 1%. Prijzen veranderen; ga ze zelf controleren in plaats van een concurrent op zijn woord te geloven.
+Kosten, uitbetalingsvoorwaarden en functies zoals beschreven op de eigen openbare pagina's van elke dienst in juli 2026; "niet gevonden" betekent dat we het daar niet hebben gezien, niet dat het niet bestaat. De prijzen van Revolut en MobilePay voor persoonlijke overboekingen gelden alleen voor privégebruik. live.tips is aan geen van deze diensten verbonden. Prijzen veranderen; ga ze zelf controleren in plaats van een concurrent op zijn woord te geloven.
 {: .footnote }
 
 ## Wanneer je live.tips niet moet gebruiken
@@ -174,13 +173,14 @@ moet je Ko-fi gebruiken. Het is een betere versie daarvan dan wat wij ooit zulle
 bouwen, en op fooien kost het je niets.
 
 live.tips is geen platform en probeert er ook geen te worden. Er is geen pagina om
-te onderhouden, geen gebruikersnaam om te reserveren, geen gebruiksvoorwaarden om
-tegen te zondigen, geen schorsingsmail die om elf uur 's avonds vóór een optreden
-binnenkomt. Er is niets om te schorsen. De app draait in je browser, de sleutel
-zit in de sleutelhanger van je apparaat, het geheel is MIT-gelicentieerd op
-GitHub, en als we morgen zouden verdwijnen, bleef de QR-code die op je
-gitaarkoffer plakt gewoon werken, omdat hij naar
-[je eigen Stripe-link](post:one-qr-code-every-payment-method) wijst, niet naar ons.
+te onderhouden en geen gebruikersnaam om te reserveren. De gehoste delen — accounts en de
+fooienpagina's die meerdere methoden tonen — hebben wel
+[voorwaarden](/nl/terms/), en we kunnen een pagina verwijderen die ze schendt. Een opzet met
+alleen Stripe en zonder account heeft die delen niet nodig: de sleutel blijft op je apparaat, het
+geheel is MIT-gelicentieerd op GitHub, en als we morgen zouden verdwijnen, bleef de QR-code die op
+je gitaarkoffer plakt gewoon werken, omdat hij naar je eigen Stripe-link wijst, niet naar ons. (Een
+code die [één pagina voor elke methode](post:one-qr-code-every-payment-method) opent, wijst wél naar
+onze relay.)
 
 Dat is geen belofte over onze bedoelingen. Het is een beschrijving van wat we
 gebouwd hebben, en je kunt het gaan nalezen.

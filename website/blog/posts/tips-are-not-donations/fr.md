@@ -1,14 +1,19 @@
 ---
 title: Un pourboire n'est pas un don — et Stripe en fait deux activités différentes
-description: Un musicien de rue qui réclame un « bouton de don » décrit une activité que Stripe interdit dans la plus grande partie de l'Europe. Un pourboire paie un service que tu as déjà rendu ; un don est une collecte de fonds à but caritatif. La différence décide de la catégorie dans laquelle atterrit ton compte — et un seul paramètre d'API peut choisir la mauvaise à ta place.
+description: Un musicien de rue qui réclame un « bouton de don » décrit peut-être une activité que Stripe interdit dans la plus grande partie de l'Europe. Un pourboire paie un service que tu as déjà rendu ; un don est une collecte de fonds à but caritatif. La différence décide de la catégorie dans laquelle atterrit ton compte — et un seul paramètre d'API peut choisir la mauvaise à ta place.
 slug: un-pourboire-nest-pas-un-don
 ---
 
-Chaque outil sur internet veut que tu appelles ça un don. Les boutons disent
-*Donate*. Les articles de blog disent *bouton de don pour musiciens*. Les
+*Ceci n'est pas un conseil juridique ou fiscal. C'est notre lecture des pages
+publiques de Stripe en juillet 2026. Les règles diffèrent selon les pays et
+changent, et Stripe seul décide de ton compte. En cas de doute, demande à Stripe ou
+à un professionnel là où tu vis.*
+
+Beaucoup d'outils sur internet veulent que tu appelles ça un don. Les boutons
+disent *Donate*. Les articles de blog disent *bouton de don pour musiciens*. Les
 annuaires de plugins disent *accepter les dons*. Si tu es musicien et que tu
-cherches un moyen d'être payé par des gens qui n'ont pas de liquide, le mot te
-suit partout.
+cherches un moyen d'être payé par des gens qui n'ont pas de liquide, le mot te suit
+partout.
 
 Puis tu ouvres un compte Stripe, et Stripe te demande ce que fait ton activité. À
 cet instant précis, le mot cesse d'être un argument marketing et devient une
@@ -50,7 +55,7 @@ Ce ne sont pas deux nuances du même geste. Ce sont deux relations différentes,
 avec deux jeux d'obligations différents, et Stripe les assure comme deux activités
 différentes.
 
-## Un musicien de rue est carrément, sans ambiguïté, du côté du pourboire
+## Un musicien de rue est du côté du pourboire
 
 Tu es resté deux heures sur une place et tu as joué. Quarante personnes se sont
 arrêtées. L'une d'elles scanne ton code et t'envoie cinq euros.
@@ -107,7 +112,7 @@ enregistrées auprès de l'État le peuvent ; en Inde, à Hong Kong et en Thaïl
 les dons ne sont pas pris en charge.
 
 Ainsi, un musicien à Paris qui tape « dons pour ma musique » dans le formulaire
-d'inscription de Stripe vient de décrire une activité que Stripe interdit en
+d'inscription de Stripe peut passer pour une activité que Stripe interdit en
 France. Non pas parce que jouer dans la rue serait interdit — jouer dans la rue va
 parfaitement bien — mais parce que les mots qu'il a choisis appartiennent à une
 catégorie qui l'est.
@@ -115,10 +120,10 @@ catégorie qui l'est.
 ## Maintenant le calibrage, parce que ce n'est pas une histoire d'horreur
 
 **Les musiciens de rue ne sont pas une activité restreinte.** Le pourboire n'est
-pas une activité restreinte. La prestation live n'est pas sur la liste, ne t'y
-mettra pas, et c'est à peu près la chose la plus ordinaire qu'on puisse faire avec
-un compte de paiement. Si tu te décris avec exactitude, rien de tout ceci ne te
-touche et la configuration est ennuyeuse, ce qui est exactement ce qu'il faut.
+pas une activité restreinte. La prestation live n'est pas sur la liste, et c'est à
+peu près la chose la plus ordinaire qu'on puisse faire avec un compte de paiement.
+Si tu te décris avec exactitude, rien de tout ceci ne devrait te toucher, même si
+la décision appartient à Stripe.
 
 Le risque, ici, ce n'est pas Stripe. Le risque, c'est **l'auto-classement erroné**
 — entrer dans la pièce en te présentant comme un collecteur de fonds caritatif
@@ -179,8 +184,8 @@ cela.
 
 ## Ce qu'un musicien devrait faire concrètement
 
-Rien de tout cela ne demande un avocat. Cela demande cinq minutes et quelques mots
-simples.
+L'essentiel tient en cinq minutes et quelques mots simples. Si ta situation est
+moins ordinaire, demande à Stripe ou à un professionnel.
 
 - **Décris l'activité réelle** dans l'inscription Stripe. « Prestation de musique
   live. » « Musicien de rue. » « Musicienne — pourboires du public lors de
@@ -195,8 +200,8 @@ simples.
   vérification de deux secondes, et elle te dit ce que ton outil croit que tu es.
 - **Ne l'appelle pas un don** — ni sur le panneau, ni sur ton site, ni dans la
   description d'activité chez Stripe. « Pourboires », « cagnotte à pourboires »,
-  « soutiens le groupe », « offre-nous un verre » décrivent tous ce qui se passe
-  réellement. « Faire un don » décrit autre chose.
+  « laisse un pourboire au groupe », « offre-nous un verre » décrivent tous ce
+  qui se passe réellement. « Faire un don » décrit autre chose.
 - **Garde une vraie collecte de fonds à part.** Si tu joues un concert de soutien et
   que l'argent va à une cause, c'est authentiquement une *collecte de fonds à but
   caritatif*, et les règles ci-dessus te concernent désormais — liste des pays
@@ -215,23 +220,22 @@ connue, car elle exclut une troisième chose que les gens confondent avec les de
 autres : Stripe ne fait pas de *« traitement de paiement pour la transmission
 d'argent personnelle ou de pair à pair (par exemple, envoyer de l'argent entre
 amis) »*. Un pourboire n'est pas non plus un cadeau entre amis. Si tu veux ce canal
-— un fan qui t'envoie simplement de l'argent, de personne à personne — c'est
-exactement ce que sont Revolut et MobilePay, et c'est pourquoi ils vivent
-[entièrement en dehors de Stripe](post:one-qr-code-every-payment-method) dans notre
-app.
+— un fan qui t'envoie simplement de l'argent, de personne à personne — c'est ce que
+font Revolut ou MobilePay, même si leurs produits personnels sont réservés à un
+usage privé, et non à des prestations rémunérées. Ils vivent [entièrement en dehors
+de Stripe](post:one-qr-code-every-payment-method) dans notre app.
 
 ## Ce que cet article n'est pas
 
-Ce n'est pas un conseil juridique. Ce n'est pas un conseil fiscal — la façon dont
-les pourboires sont imposés varie énormément d'un pays à l'autre, parfois d'une
-ville à l'autre, et c'est complètement hors sujet ici ; demande à quelqu'un de
-qualifié là où tu vis.
+Il ne traite pas des impôts. La façon dont les pourboires sont imposés varie
+énormément d'un pays à l'autre, parfois d'une ville à l'autre ; demande à quelqu'un
+de qualifié là où tu vis.
 
 Et ce n'est pas une promesse sur ton compte. **Que Stripe t'accepte ou non est la
-décision de Stripe seul.** live.tips n'a aucune relation avec Stripe, aucune
+décision de Stripe seul.** live.tips n'est pas affilié à Stripe, n'a aucune
 capacité d'influencer un examen, et aucun moyen d'en faire appel à ta place. Ce que
-notre logiciel peut faire, c'est éviter de te mettre des mots dans la bouche. Ce que
-tu écris sur le formulaire, c'est toujours à toi de l'écrire.
+notre logiciel peut faire, c'est éviter de te mettre des mots dans la bouche. Ce
+que tu écris sur le formulaire, c'est toujours à toi de l'écrire.
 
 Les règles changent aussi. Les lignes citées ici figuraient sur les pages de Stripe
 en juillet 2026, et les liens sont juste là ; va les lire toi-même plutôt que de

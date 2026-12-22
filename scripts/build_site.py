@@ -119,6 +119,7 @@ def build(out_dir, base):
             "blog_href": "/blog/" if code == default else "/%s/blog/" % code,
             "privacy_href": legal_path("privacy", code, default),
             "terms_href": legal_path("terms", code, default),
+            "dpa_href": legal_path("dpa", code, default),
             "gh_stars_badge": stars,
             "canonical_url": canon,
             "og_url": canon,
@@ -174,7 +175,7 @@ def build(out_dir, base):
     blog_urls, blog_warnings, blog_stats = build_blog.build(out_dir, base, shared_ctx)
     warnings += blog_warnings
 
-    # The legal pages (privacy, terms) render from Markdown into the same chrome,
+    # The legal pages (privacy, terms, dpa) render from Markdown into the same chrome,
     # one page per document per locale — the footer links to them from every page,
     # so every locale must have one.
     legal_urls, legal_warnings, legal_pages = build_legal.build(out_dir, base, shared_ctx)
@@ -195,7 +196,7 @@ def build(out_dir, base):
     print("  blog:  %d post(s), %d translation(s), %d page(s), %d feed(s)"
           % (blog_stats["posts"], blog_stats["translations"],
              blog_stats["pages"], blog_stats["feeds"]))
-    print("  legal: %d page(s) — /privacy/ and /terms/ in every locale" % legal_pages)
+    print("  legal: %d page(s) — /privacy/, /terms/ and /dpa/ in every locale" % legal_pages)
     if warnings:
         print("Warnings:")
         print("\n".join(warnings))

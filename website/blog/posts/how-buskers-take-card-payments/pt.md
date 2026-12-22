@@ -108,13 +108,17 @@ número. A **Revolut** tem o seu `@revtag`. O **PayPal** tem o seu link. O **Mob
 tem a sua Box. O **Swish** tem o seu número, e para particulares é **totalmente
 gratuito**.
 
-Esta é a forma mais barata de ser pago, e não há discussão. Numa transferência pessoal
-entre duas pessoas **não há nenhum processador de cartões lá dentro** — sem
-percentagem, sem valor fixo. Uma gorjeta de 5 € chega como 5 €. (Atenção às margens:
-receber por um perfil *de empresa* em vez de um pessoal — no PayPal, Swish ou MobilePay
-— aplica taxas de empresa, e essas não são zero.)
+No preço, parece imbatível. Numa transferência pessoal entre duas pessoas **não há nenhum
+processador de cartões lá dentro**, por isso uma transferência de 5 € chega como 5 €.
 
-Tem dois problemas reais, e é por isso que as pessoas continuam a procurar.
+Tem três problemas reais, e é por isso que as pessoas continuam a procurar.
+
+**As contas pessoais destinam-se a uso privado.** A MobilePay diz que a sua Box é apenas para
+uso privado, e as contas pessoais Revolut e Monzo não são para uso comercial. Se atua para
+obter rendimento, use o produto para empresas do fornecedor, onde se aplicam as taxas de
+empresa, que não são zero, ou receba o pagamento através da Stripe, que também pode aceitar
+MobilePay. Verifique os termos de qualquer outra app antes de imprimir o código dela. Um
+fornecedor pode restringir uma conta que os viole.
 
 **Um código por app.** O MB WAY manda em Portugal, a Revolut viaja bem pela Europa, o
 MobilePay é como dinamarqueses e finlandeses se pagam, o Swish é dono da Suécia. Uma
@@ -129,16 +133,16 @@ prática, num ponto movimentado, não fica a saber nunca.
 
 ## 4. Plataformas de gorjetas
 
-Ko-fi, Buy Me a Coffee, TipTopJar e Tiplor dão-lhe todas uma página e um QR em dez
-minutos. As diferenças estão inteiramente no que levam.
+Ko-fi, Buy Me a Coffee, TipTopJar e Tiplor dão-lhe todas uma página e um QR. A grande
+diferença está no que levam. Isto é o que as suas páginas públicas diziam em julho de 2026.
 
 - **Ko-fi**: **0% nas gorjetas**, pagas na sua própria conta Stripe ou PayPal.
   Verdadeiramente gratuito nas gorjetas; os 5% aplicam-se à loja e às subscrições, e o
   Ko-fi Gold, a 12 $ por mês, elimina-os.
 - **Buy Me a Coffee**: **5% de tudo**, além dos 2,9% + 0,30 $ da Stripe e de 0,5% de
   comissão de levantamento. O dinheiro fica num saldo até chegar aos 10 $.
-- **TipTopJar**: uma comissão por gorjeta que a sua ficha no Product Hunt coloca em
-  ~5%, mais **9,99 $ de ativação única** no plano gratuito.
+- **TipTopJar**: uma comissão por gorjeta somada à gorjeta do fã — não encontrámos a
+  percentagem no site —, mais **9,99 $ de ativação única** no plano gratuito.
 - **Tiplor**: feito de propósito para artistas de rua e de palco, um QR, nenhuma app
   para o fã — e leva **15% de cada gorjeta bem-sucedida**. Inclui o processamento da
   Stripe, por isso não é tão brutal como parece à primeira vista, mas continua a ser a
@@ -148,9 +152,8 @@ Comparámos as quatro a sério, com filas de pagamento e verificações de ident
 [Ko-fi, Buy Me a Coffee, TipTopJar — e os oito segundos que realmente tem](post:tip-jars-compared-for-live-performers).
 
 O que há a entender sobre todas é estrutural: uma plataforma tem de estar *dentro* do
-pagamento para saber que aconteceu. É isso que lhe permite mostrar-lhe um painel — e é
-também por isso que nunca poderá encaminhá-lo pelos carris gratuitos: duas pessoas a
-pagarem-se diretamente são uma transação que ela não vê.
+pagamento para saber que aconteceu. É isso que lhe permite mostrar-lhe um painel. Duas
+pessoas a pagarem-se diretamente são uma transação que ela não vê.
 
 ## 5. O seu próprio QR, apontado à sua própria conta
 
@@ -160,8 +163,9 @@ adequada.
 O **live.tips** põe um código QR no seu estojo. Abre uma página com os métodos de
 pagamento que *você* ativou. As gorjetas com cartão vão diretas para a **sua própria
 conta Stripe** — não para um saldo live.tips, porque não existe saldo live.tips. Nós
-levamos **0%**, uma conta connosco é opcional — a app funciona com a sessão terminada,
-apenas no seu dispositivo — e tudo está com licença MIT no GitHub. O tablet ao seu lado
+levamos **0%**, uma conta connosco é opcional — com a sessão terminada e apenas com Stripe,
+nenhum servidor live.tips vê a sua chave nem as suas gorjetas — e tudo está com licença MIT
+no GitHub. O tablet ao seu lado
 mostra cada gorjeta em direto, com o nome e a mensagem do
 fã e uma barra de objetivo — e é essa a parte que a sala vê. Um pote que a sala vê a
 encher-se é a razão inteira pela qual o pote de moedas funcionou durante quatrocentos
@@ -171,11 +175,12 @@ anos. O caminho do dinheiro está descrito em
 Agora os limites, no mesmo tamanho de letra.
 
 **Precisa de uma conta Stripe.** A Stripe faz a sua própria verificação de identidade,
-como qualquer processador regulado. Se não quiser passar por isso, isto não é para si:
-imprima um código MB WAY ou Revolut, que não pedem nada.
+como qualquer processador regulado. Se não quiser passar por isso, as gorjetas com cartão
+através de nós não são para si.
 
 **As gorjetas com cartão continuam a pagar a comissão da Stripe.** O nosso 0% é 0% do
-que a Stripe deixa. Quem nesta categoria insinuar outra coisa está a enganá-lo.
+que a Stripe deixa. Toda a ferramenta que aceita cartões paga a um processador em algum
+ponto.
 
 **As gorjetas Revolut e MobilePay aparecem como *não verificadas*.** Surgem no momento
 em que o fã submete o formulário, quer conclua o pagamento ou não, porque — como acima
@@ -216,8 +221,9 @@ Daqui decorrem três coisas, e valem mais do que o resto do artigo:
   20 € é de 21 cêntimos e ninguém quer saber. É o argumento mais forte a favor dos
   valores sugeridos numa página de gorjetas: um pote que oferece 5 € como botão do meio
   tira-o, discretamente, da faixa onde os valores fixos doem.
-- **Os carris gratuitos não têm valor fixo nem percentagem.** É por isso que, com todos
-  os seus defeitos, o artista com um código MB WAY colado ao estojo não é nenhum tolo.
+- **As transferências pessoais não têm valor fixo nem percentagem, mas são para uso
+  privado.** A última coluna não se aplica a uma conta de empresa, que tem as suas próprias
+  taxas.
 
 ## Então, qual
 
@@ -246,18 +252,19 @@ ruído e de ocupação do espaço público, e Lisboa e Porto têm regras, zonas 
 diferentes entre si. Em Inglaterra e no País de Gales também não há **licença nacional**
 — o ponto de partida é a página do governo
 ([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) — mas
-Camden e Westminster exigem uma licença paga com ponto reservado, e na **City of London**
-os artistas de rua não podem recolher dinheiro de todo, por causa de uma lei de 1916.
-Exatamente o tipo de coisa que convém saber antes de montar, não depois.
+alguns municípios exigem uma licença paga com ponto reservado, e alguns lugares
+restringem a própria recolha de dinheiro. Se pensa tocar na **City of London**, confirme
+primeiro com a própria City. Exatamente o tipo de coisa que convém saber antes de montar,
+não depois.
 
 A regra prática é a mesma em todo o lado: não é o país que licencia a música de rua, é o
 município. Procure a cidade, não a nação.
 
 ## O que fazer esta semana
 
-1. Abra a sua app do banco e encontre o seu QR de cobrança. MB WAY, Revolut, PayPal — o
-   que já tiver. Imprima-o. Não custa nada e é estritamente melhor do que a situação em
-   que está.
+1. Arranje um código QR que possa usar para atuações pagas: o seu próprio link Stripe, ou
+   um código de empresa da Revolut, da MobilePay, do Swish ou do Venmo. Leia primeiro os
+   termos do fornecedor e depois imprima-o.
 2. Faça um concerto com ele e veja o que acontece. Vai aprender mais sobre o seu público
    em quarenta minutos do que em qualquer artigo, incluindo este.
 3. Se o que entra são gorjetas de dois euros, compre o terminal mais barato do seu

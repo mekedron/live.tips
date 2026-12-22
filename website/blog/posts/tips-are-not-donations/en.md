@@ -1,9 +1,13 @@
 ---
 title: Tips are not donations — and Stripe treats them as two different businesses
-description: A busker asking for a "donation button" is describing a business that Stripe prohibits in most of Europe. A tip pays for a service you already performed; a donation is charitable fundraising. The difference decides which category your account lands in — and one API parameter can pick the wrong one for you.
+description: A busker asking for a "donation button" may be describing a business that Stripe prohibits in most of Europe. A tip pays for a service you already performed; a donation is charitable fundraising. The difference decides which category your account lands in — and one API parameter can pick the wrong one for you.
 ---
 
-Every tool on the internet wants you to call it a donation. The buttons say
+*This is not legal or tax advice. It is how we read Stripe's public pages in July 2026.
+Rules differ by country and change, and Stripe alone decides about your account. If you
+are unsure, ask Stripe or a professional where you live.*
+
+Many tools on the internet want you to call it a donation. The buttons say
 *Donate*. The blog posts say *donation button for musicians*. The plugin
 directories say *accept donations*. If you are a musician looking for a way to be
 paid by people who have no cash, the word follows you everywhere.
@@ -43,7 +47,7 @@ Those are not two shades of the same act. They are two different relationships,
 with two different sets of obligations, and Stripe underwrites them as two
 different businesses.
 
-## A busker is squarely, unambiguously on the tip side
+## A busker is on the tip side
 
 You stood in a square for two hours and played. Forty people stopped. One of them
 scans your code and sends you five euros.
@@ -92,17 +96,16 @@ all; in Singapore only government-registered charitable or religious
 organisations may; in India, Hong Kong and Thailand donations are unsupported.
 
 So a musician in Berlin who types "donations for my music" into the Stripe
-onboarding form has just described a business Stripe prohibits in Germany. Not
+onboarding form may come across as a business Stripe prohibits in Germany. Not
 because busking is banned — busking is completely fine — but because the words
 they chose belong to a category that is.
 
 ## Now the calibration, because this is not a horror story
 
 **Buskers are not a restricted business.** Tipping is not a restricted business.
-Live performance is not on the list, will not put you on the list, and is about as
+Live performance is not on the list, and is about as
 ordinary a thing as you can do with a payment account. If you describe yourself
-accurately, none of this touches you and the setup is boring, which is exactly
-how it should be.
+accurately, none of this should touch you, though the decision is Stripe's.
 
 The risk here is not Stripe. The risk is **self-misclassification** — walking into
 the room and announcing yourself as a charitable fundraiser when you are a
@@ -158,7 +161,8 @@ contributor would otherwise "improve".
 
 ## What a musician should actually do
 
-None of this requires a lawyer. It requires five minutes and some plain words.
+Most of this is five minutes and some plain words. If your situation is less ordinary,
+ask Stripe or a professional.
 
 - **Describe the real business** in Stripe's onboarding. "Live music
   performance." "Street performer." "Musician — tips and gratuities from
@@ -171,8 +175,8 @@ None of this requires a lawyer. It requires five minutes and some plain words.
   `donate.stripe.com` is a donation page. That is a two-second check, and it tells
   you what your tool believes you are.
 - **Do not call it a donation** — not on the sign, not on your website, not in the
-  Stripe business description. "Tips", "tip jar", "support the band", "buy us a
-  drink" all describe what is happening. "Donate" describes something else.
+  Stripe business description. "Tips", "tip jar", "tip the band", "buy us a drink"
+  all describe what is happening. "Donate" describes something else.
 - **Keep a real fundraiser separate.** If you play a benefit gig and the money
   goes to a cause, that genuinely *is* charitable fundraising, and the rules above
   are now about you — including the country list. Do it under the right account,
@@ -189,17 +193,17 @@ rules out a third thing people confuse with both: Stripe does not do *"payment
 processing for personal or peer-to-peer money transmission (e.g., sending money
 between friends)"*. A tip is not a gift between friends either. If you want that
 rail — a fan simply sending you money, person to person — that is what Revolut or
-MobilePay are, and it is why those live
+MobilePay do, though their personal products are for private use, not for paid
+performances. Those live
 [entirely outside Stripe](post:one-qr-code-every-payment-method) in our app.
 
 ## What this post is not
 
-It is not legal advice. It is not tax advice — how tips are taxed varies enormously
-by country, sometimes by city, and it is completely out of scope here; ask someone
-qualified where you live.
+It does not cover tax. How tips are taxed varies enormously by country, sometimes by
+city; ask someone qualified where you live.
 
 And it is not a promise about your account. **Whether Stripe approves you is
-Stripe's decision alone.** live.tips has no relationship with Stripe, no ability to
+Stripe's decision alone.** live.tips is not affiliated with Stripe, has no ability to
 influence a review, and no way to appeal one on your behalf. What our software can
 do is avoid putting words in your mouth. What you write on the form is still yours
 to write.

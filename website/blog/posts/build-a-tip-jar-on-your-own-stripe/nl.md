@@ -104,11 +104,12 @@ Al het andere — Balance, Payouts, Refunds, Customers, PaymentIntents, heel Con
 blijft op **None**.
 
 Doe nu de oefening die dit de moeite waard maakt. Om één uur 's nachts wordt je tablet van
-de merch-tafel gejat. Wat kan de dief met de key in de keychain? Je fooienhistorie lezen en
-meer fooienlinks in je account aanmaken. Dat is de hele blast radius. Hij ziet je saldo niet,
-kan geen uitbetaling starten, geen refund naar een kaart van zichzelf sturen, geen
-klantenlijst lezen. Je trekt de key in vanaf een telefoon in de taxi naar huis en het
-apparaat gaat op zwart. Aan je geld is niets bewogen.
+de merch-tafel gejat. Wat kan de dief met de key in de keychain? Je betaalgegevens lezen,
+inclusief de gegevens van de betaler die Stripe erbij bewaart, zoals een naam of een e-mailadres,
+en meer fooienlinks in je account aanmaken. Dat is de blast radius, en de gegevens van de fans zijn
+het deel om serieus te nemen. Hij ziet je saldo niet, kan geen uitbetaling starten, geen refund
+naar een kaart van zichzelf sturen. Je trekt de key in vanaf een telefoon in de taxi naar huis en
+het apparaat gaat op zwart. Aan je geld is niets bewogen.
 
 Die asymmetrie — schrijftoegang tot de fooienpot, nul toegang tot het geld — is de enige
 reden waarom een serverloos, breng-je-eigen-key-ontwerp überhaupt te verdedigen is. Het is
@@ -207,7 +208,7 @@ ontdekken.
 En zie wat dit doet met de vergelijking waarmee je begon. Een platform dat 0 % bovenop Stripe
 rekent, rekent 0 % bovenop **dit**. Hun 0 % is echt — en het is 0 % van wat de verwerker heeft
 overgelaten. Niemands kaartrail is gratis: de eerlijke claim is "geen afroming bovenop die van de
-verwerker", en wie meer beweert liegt, of gebruikt geen kaarten.
+verwerker", en bij elke claim die verder gaat loont het om te vragen wat er is weggelaten.
 
 ## Wat je nu hebt, en wat niet
 
@@ -223,9 +224,13 @@ vreemde niet tussen de sets door aan de tablet zit te prutsen, en de duizend-kle
 laag van wat er gebeurt als de wifi van de zaal midden in de set wegvalt.
 
 Dat is [live.tips](https://github.com/mekedron/live.tips) — precies deze architectuur, afgebouwd,
-MIT-gelicenseerd. De restricted key met die vijf scopes, de `/v1/events`-cursorloop, het aanmaken
+MIT-gelicenseerd. De restricted key met die vijf scopes — plus *Charges: Read*, om fooien te zien die
+op een kaartlezer zijn getikt — de `/v1/events`-cursorloop, het aanmaken
 van Product/Price/Payment Link, alles draaiend op het apparaat van de artiest tegen diens eigen
-account. Er staat geen live.tips-server in het Stripe-pad en er is nergens een live.tips-saldo — dat
+account. Zonder account bij ons staat er geen live.tips-server in het Stripe-pad; log je in voor een
+tweede apparaat, dan verhuizen de key en het pollen naar de onze. In de browserversie zonder account
+staat de key wél in de eigen opslag van de browser, dus gebruik een geïnstalleerde app waar dat kan. Er
+is nergens een live.tips-saldo — dat
 schreven we apart op in [hoe live.tips met geld omgaat](post:how-live-tips-handles-money).
 
 Lees de broncode, pak eruit wat je wilt, of gebruik het gewoon. De kern van dit stuk is dat de

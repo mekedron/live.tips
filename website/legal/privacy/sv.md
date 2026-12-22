@@ -1,12 +1,12 @@
 ---
 title: Integritetspolicy
-description: live.tips har inga kakor, inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
+description: live.tips sätter inga egna kakor, har inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
 updated: 2026-12-22
 updated_label: Senast uppdaterad 22 december 2026
 ---
 
 live.tips är en dricksburk med öppen källkod för artister. Den drivs av **Nikita Rabykin**, en
-enskild utvecklare, inte ett företag. Om något nedan spelar roll för dig, skriv till
+enskild utvecklare i Finland, inte ett företag. Om något nedan spelar roll för dig, skriv till
 **[contact@live.tips](mailto:contact@live.tips)** — den adressen når en människa.
 
 Den här policyn är ärlig även om de tråkiga delarna. Vi säger hellre ”vi sparar ditt
@@ -17,7 +17,8 @@ namn så länge du behåller bandet” än påstår att vi inte sparar något oc
 - **Ett konto är valfritt.** Appen fungerar helt utan konto, och det är fortfarande
   standardläget. Vill du ha dina band och din historik på en andra enhet kan du logga in — och
   då lagras en del av det på en server, och mer av det än förr. Vad som är vad framgår nedan.
-- **Inga kakor.** Inte en enda, någonstans.
+- **Vi sätter inga kakor.** Cloudflare, som skyddar webbplatsen, kan sätta en strikt nödvändig
+  säkerhetskaka. Stripes egna betalsidor använder Stripes kakor.
 - **Enkel besöksstatistik, och inget mer.** Vi använder Cloudflare Web Analytics för att se
   ungefär hur många som besöker webbplatsen. Det sätter inga kakor och följer dig inte till andra
   webbplatser. Det finns inga annonser.
@@ -25,13 +26,23 @@ namn så länge du behåller bandet” än påstår att vi inte sparar något oc
   använder den bara för att skriva till dig om själva tjänsten, aldrig för marknadsföring.
 - **Vi rör aldrig dina pengar.** Dricksen går direkt från fansen till artistens eget
   konto hos Stripe, Revolut, MobilePay eller Monzo. Vi finns inte i den vägen.
-- **Utan konto pratar appen bara med Stripe** — inte med någon live.tips-server. Loggar du in
-  ändras det: din Stripe-nyckel flyttas till vår server och dina dricksar går via oss, så att vi kan lägga dem på dina andra enheter. Det är den ärliga kostnaden för att logga
+- **Utan konto och med enbart Stripe når din nyckel och dina dricksar aldrig någon live.tips-server.**
+  Loggar du in ändras det: din Stripe-nyckel flyttas till vår server och dina dricksar går via oss, så att vi kan lägga dem på dina andra enheter. Det är den ärliga kostnaden för att logga
   in, och den redovisas i sin helhet nedan.
 - **Pushnotiser är nya, valfria och bara för inloggade konton.** Ingenting pushas till en enhet
   som aldrig slagit på dem, och en enhet utan konto får aldrig någon alls.
 - Servrarna vi kör ligger på Googles **Firebase**. De finns där ifall en artist slår på Revolut,
-  MobilePay eller Monzo — eller loggar in.
+  MobilePay eller Monzo — eller loggar in. Själva inloggningen (Firebase Authentication) behandlas
+  i **USA**.
+
+## Vem som ansvarar för vad
+
+- **Vi är personuppgiftsansvariga** (den som bestämmer varför och hur uppgifter används) för konton
+  och enheter, för säkerhet och missbruksskydd, för besöksstatistik och för mejl om tjänsten.
+- **Artisten är personuppgiftsansvarig för sina fans dricksar**: namnen, hälsningarna, beloppen och
+  låtönskningarna. Dem hanterar vi åt artisten, som artistens personuppgiftsbiträde, enligt vårt
+  [Personuppgiftsbiträdesavtal](/sv/dpa/). Är du ett fan kan du kontakta artisten eller oss; vi för
+  vidare det som gäller artisten och hjälper artisten att svara.
 
 ## Den här webbplatsen
 
@@ -43,10 +54,12 @@ GitHub behandlar detta enligt sitt eget
 Vi läser inte de loggarna och GitHub visar dem inte för oss.
 
 Webbplatsen levereras genom **Cloudflare**, som därför också ser IP-adressen och webbläsarens
-user-agent för varje förfrågan, och filtrerar bort skadlig trafik.
+user-agent för varje förfrågan, och filtrerar bort skadlig trafik. För att skilja människor från
+bottar kan Cloudflare köra en liten kontroll i din webbläsare och sätta en **strikt nödvändig
+säkerhetskaka** (till exempel `cf_clearance` eller `__cf_bm`). Vi kan inte läsa ut något om dig ur den.
 
-Utöver det laddar sidorna du läser **en enda sak från någon annan**: det lilla skriptet för
-Cloudflare Web Analytics som beskrivs nedan. Typsnitt, ikoner och bilder levereras från live.tips
+Utöver Cloudflares egna skript för säkerhet och hastighet laddar de här sidorna **en enda sak från
+någon annan**: det lilla skriptet för Cloudflare Web Analytics som beskrivs nedan. Typsnitt, ikoner och bilder levereras från live.tips
 självt. Det finns ingen Google Analytics, ingen tag manager, ingen annonspixel, ingen inbäddad
 widget.
 
@@ -64,8 +77,9 @@ webbplatser. Vi kopplar inte den här statistiken till ditt konto, och den inneh
 dricksar, din Stripe-nyckel eller något du skriver in. Vill du hellre inte räknas med stoppas den
 av en innehållsblockerare som blockerar `cloudflareinsights.com`, och allt fortsätter att fungera.
 
-Webbplatsen sparar **två värden i webbläsarens `localStorage`**, båda satta av dig, båda
-läsbara endast av den här webbplatsen, och ingetdera skickas någonsin någonstans:
+De här webbsidorna sparar **två värden i webbläsarens `localStorage`**, båda satta av dig, båda
+läsbara endast från den här adressen, och ingetdera skickas någonsin någonstans (webbläsarversionen
+av appen sparar mer; se *Läge ett*):
 
 | Nyckel | Vad den kommer ihåg |
 | --- | --- |
@@ -84,19 +98,25 @@ Allt nedan hänger på en enda fråga: **har du loggat in?**
 Appen körs **på artistens egen enhet**, och allt den vet finns där:
 
 - Den **begränsade Stripe-nyckeln** sparas i enhetens nyckelring (iOS/macOS Keychain,
-  Android Keystore) och skickas aldrig någon annanstans än till `api.stripe.com`.
+  Android Keystore) och skickas aldrig någon annanstans än till `api.stripe.com`. **I
+  webbläsarversionen finns ingen nyckelring:** nyckeln sparas i den webbläsarens egen lagring, vilket
+  är ett svagare skydd. Använd webbläsarversionen bara på en enhet du litar på, och välj hellre en
+  installerad app där du kan.
 - **Drickshistorik, sessionshistorik, målet, låtönskningslistan och appens inställningar** sparas
   i lokal lagring på enheten. Det inkluderar namnen och hälsningarna som fansen bifogar sin dricks.
-- Att avinstallera appen raderar alltihop. Det finns ingen molnbackup hos oss, för
-  i det här läget finns det inget moln hos oss.
+- **Ta bort dina profiler i appen innan du avinstallerar den.** På Apple-enheter kan nyckeln ligga
+  kvar i nyckelringen efter en avinstallation, och på Android kan din egen Google-säkerhetskopia
+  innehålla appens data. Du kan också återkalla nyckeln i Stripe när som helst. Det finns ingen
+  molnbackup hos oss.
 
-**Vi tar aldrig emot något av detta.** Själva appen levereras utan analys-SDK, utan
+**Med enbart Stripe tar vi aldrig emot något av detta.** Slår du på Revolut, MobilePay eller Monzo
+skapas en drickssida på vår server, se *Reläet*. Själva appen levereras utan analys-SDK, utan
 kraschrapportering och utan annonskod — ingen alls, inte ens avstängd. Det enda tillägget finns i
 **webbläsarversionen**, där sidan som laddar appen bär den besöksstatistik som beskrivs under *Den
 här webbplatsen*. (Pushnotiser finns, men de är en funktion för inloggade och avstängda tills du
 slår på dem — se *Läge två*. En enhet utan konto får aldrig någon.)
 
-Två förtydliganden, så att det här förblir exakt sant:
+Tre förtydliganden, så att det här förblir exakt sant:
 
 - Appen hämtar **växelkurser** en gång om dagen från publika kurs-API:er
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Det är enkla
@@ -105,6 +125,9 @@ Två förtydliganden, så att det här förblir exakt sant:
   tjänsterna.
 - Om du använder **webbläsarversionen** av appen laddar din webbläsare ned den från vår statiska
   värd, och besöksstatistiken gäller (se *Den här webbplatsen* ovan).
+- Appen innehåller Googles programvara **Firebase**, som startar med appen även om du aldrig loggar
+  in. Webbläsarversionen laddar den programvaran, och motorn som ritar upp appen, från Googles servrar
+  (`gstatic.com`), så Google ser din IP-adress. Google får inga dricksar och ingen Stripe-nyckel.
 
 ### Läge två — du loggade in. Då lämnar en del data enheten, med avsikt.
 
@@ -148,12 +171,13 @@ Därinne:
 | Ett litet **profildokument** — kontonamnet du valde, och vilken leverantör du använde | så att kontoväxlaren kan sätta en etikett på det |
 | Ett **klockflöde** — en begränsad lista över nyliga dricksar och låtönskningar som kom in medan inget set pågick | så att du kan ta igen det du missade |
 
-Och nu det viktiga, rakt ut: **utan konto lämnar ett fans namn och hälsning aldrig artistens
-enhet. Med konto lagras de på Googles servrar under artistens uid, som en del av den artistens
+Och nu det viktiga, rakt ut: **utan konto och med bara Stripe når ett fans namn och hälsning aldrig
+vår server. Med konto lagras de på Googles servrar under artistens uid, som en del av den artistens
 egen synkade historik**, och — som de två nästa avsnitten förklarar — **är det nu vår server som
-skriver dit dem.** Inget annat konto kan läsa dem, vi tittar inte på dem, och ingenting härleds
-ur dem — men de finns där, och de stannar där så länge bandet gör det, och det bör du veta innan
-du loggar in.
+skriver dit dem.** Inget annat konto kan läsa dem, och ingenting härleds ur dem. Som driftansvariga
+har vi teknisk åtkomst till databasen, och vi använder den bara för att driva, säkra och reparera
+tjänsten. Namnen och hälsningarna tas bort efter **24 månader**; beloppen finns kvar så länge bandet
+gör det.
 
 Att logga ut sätter tillbaka enheten i det lokala läget. Det raderar inte kontots data — se
 *Att radera saker* nedan.
@@ -209,24 +233,36 @@ hade missat. En dricks som kommer in medan din scen är live skickar ingenting �
 på den.
 
 - För att leverera en push behöver Googles **Firebase Cloud Messaging (FCM)** en **push-token**
-  för enheten. Vi lagrar den token, och enhetens gränssnittsspråk, på enhetens egen post under
-  ditt konto, och den raderas i samma ögonblick som du stänger av notiser, återkallar enheten
-  eller loggar ut. Döda tokens rensas automatiskt.
+  för enheten. På Apple-enheter går meddelandet också genom Apple. Vi lagrar denna token, och enhetens
+  gränssnittsspråk, på enhetens egen post under ditt konto, och den raderas i samma ögonblick som du
+  stänger av notiser, återkallar enheten eller loggar ut. Döda tokens rensas automatiskt.
 - Notisen själv säger vad som kom in — ett belopp, och ett fans namn eller en låttitel om de
   lämnade något. Samma korta lista behålls i ditt kontos **klockflöde**, begränsat till de hundra
   senaste posterna, så att du kan bläddra tillbaka genom det som kom in medan du var borta.
 - På webben kräver leverans av en push en liten **service worker** vid webbplatsens rot och
   Firebases meddelande-SDK, som din webbläsare hämtar från Google (`gstatic.com`) första gången.
-  Webbpush bärs sedan av din webbläsares egen push-tjänst (för Chrome är det Googles). Inget av
-  detta laddas om du inte slog på notiser.
+  Webbpush bärs sedan av din webbläsares egen push-tjänst (för Chrome är det Googles). Ingen
+  push-token lagras hos oss om du inte slog på notiser.
 - **Ett gästkonto och en enhet utan konto får inga pushar**, eftersom en push kräver ett konto vi
   kan leverera till och en token du valt att ge.
 
 ## Var allt detta fysiskt finns
 
-Firebase Auth, Cloud Firestore, våra Cloud Functions och Cloud KMS-nyckeln som omsluter din
-Stripe-hemlighet körs alla i **Europeiska unionen** — databasen i Googles multiregion `eur3`,
-funktionerna och nyckelringen i `europe-west1`. Google agerar som vårt personuppgiftsbiträde enligt
+Cloud Firestore, våra Cloud Functions och Cloud KMS-nyckeln som omsluter din Stripe-hemlighet finns i
+**Europeiska unionen** — databasen i Googles multiregion `eur3`, funktionerna och nyckelringen i
+`europe-west1`.
+
+**Firebase Authentication körs i USA.** Om du loggar in behandlas ditt användar-id där och, om du inte
+är gäst, din e-postadress och ditt namn. Firebase Cloud Messaging, som förmedlar pushnotiser, kan
+behandla data överallt där Google har anläggningar. Resend, som förmedlar vår e-post, lagrar sina data
+i USA. Cloudflare och GitHub arbetar genom servrar runt om i världen.
+
+De här överföringarna stöder sig på **ramverket för dataskydd mellan EU och USA (EU–US Data Privacy
+Framework)** där företaget är certifierat, och annars på Europeiska kommissionens
+**standardavtalsklausuler** i det företagets villkor för databehandling. Skriv till oss om du vill veta
+var du kan läsa dem.
+
+Google agerar som vårt personuppgiftsbiträde enligt
 [Firebases integritets- och säkerhetsvillkor](https://firebase.google.com/support/privacy) och
 sin egen [integritetspolicy](https://policies.google.com/privacy). Som varje stor leverantör
 kan Google involvera infrastruktur utanför EU för support och säkerhet; det styrs av de
@@ -239,6 +275,9 @@ enhet.
 När ett fan betalar med kort befinner de sig på **Stripes** kassasida, inte vår. Stripe
 samlar in och behandlar deras betalningsuppgifter som självständig personuppgiftsansvarig enligt
 [Stripes integritetspolicy](https://stripe.com/privacy). Vi ser aldrig kortnummer.
+
+Även kortläsarbetalningar som tas emot på samma Stripe-konto räknas som dricks i appen, så de
+betalningarna syns, utan namn, i artistens historik.
 
 Hur dina dricksar når dig beror på läget:
 
@@ -254,12 +293,14 @@ Hur dina dricksar når dig beror på läget:
 
 ## Reläet — bara om Revolut, MobilePay eller Monzo är påslagna
 
-Uppsättningar med enbart Stripe rör aldrig detta.
+Uppsättningar med enbart Stripe och utan konto rör aldrig detta.
 
 Revolut, MobilePay och Monzo erbjuder inget sätt för en app att bekräfta att en betalning skett,
 så den dricksen dirigeras genom ett litet relä med öppen källkod som vi kör på **Firebase** —
 Cloud Functions och Firestore i `europe-west1`, med fansens drickssida serverad från
-**`tip.live.tips/t/<id>`**. Det rör aldrig pengar. Här är allt det hanterar.
+**`tip.live.tips/t/<id>`**. Det rör aldrig pengar. För att din enhet ska kunna
+hantera sidan skapar appen ett **anonymt användar-id** i Firebase Authentication, utan namn och utan
+e-post. Här är allt det hanterar.
 
 ### Vad artisten lagrar
 
@@ -281,22 +322,25 @@ Revolut-användarnamn, MobilePay Box-ID, Monzo-användarnamn), och, om låtönsk
 
 Dricksformuläret frågar efter ett **belopp**, och valfritt ett **namn** och en **hälsning** — och,
 för en låtönskning, vilken låt. Det är hela formuläret. Ingen e-post, inget telefonnummer, inget
-konto.
+konto. Du kan ge dricks utan namn och utan hälsning; inget händer om du utelämnar dem. Båda kan visas
+på en skärm inför publik, så skriv inget känsligt om dig själv eller någon annan.
 
 Vart den fanskrivna texten tar vägen, och hur länge, beror på om artisten är inloggad:
 
 - **Om drickssidan inte har något konto bakom sig** skrivs dricksen till en **leveranskö** — ett
   enda dokument som finns till för att lämnas över till artistens skärm. När skärmen visar dricksen
   **raderar artistens enhet det dokumentet.** Raderingen *är* kvittensen. Om artistens skärm är
-  offline — låst telefon, ingen täckning — **väntar dricksen i den kön i upp till en timme**, så att
+  offline — låst telefon, ingen täckning — **väntar dricksen i den kön i ungefär en timme**, så att
   den inte helt enkelt går förlorad, och lämnas över i samma ögonblick som skärmen återansluter. Om
   ingen återansluter **raderas den osedd**, sopad bort på schema. För en artist utan konto **är den
-  kön det enda ställe där fanskriven text någonsin lagras på vår server, och en timme är dess
-  absoluta gräns.**
+  kön det enda ställe där fanskriven text lagras på vår server, och den töms inom ungefär 70
+  minuter.** För att upptäcka dubbeltryck behåller vi också ett envägsfingeravtryck av en dricks tills
+  nästa dricks kommer in eller sidan raderas.
 - **Om drickssidan tillhör ett inloggat konto** finns ingen kö. Vår server skriver dricksen **rakt
   in i den artistens egen historik** under deras uid — in i kvällens session om ett set pågår, eller
-  in i bandets eget arkiv om inte. Där stannar den **så länge som bandet gör det**; det är artistens
-  egen historik, och det är den de loggade in för. Kortdricks sparas i samma historik.
+  in i bandets eget arkiv om inte. Där stannar den **så länge som bandet gör det**, förutom att **ditt
+  namn och din hälsning tas bort efter 24 månader**. Kortdricks sparas i samma historik. Artistens
+  betaltjänstleverantör för sina egna register.
 - Ditt namn och din hälsning placeras också i den **betalningsnot** som öppnas i Revolut,
   MobilePay eller Monzo — det är så artisten vet vem som gav dricks. Dessa företag
   behandlar den sedan enligt sina egna integritetspolicyer.
@@ -314,11 +358,12 @@ Ett öppet formulär som vem som helst kan skicka till behöver visst skydd mot 
 - Din IP används också för att **begränsa antalet förfrågningar** (rate limiting) — att skicka en
   dricks, att skapa en drickssida, att lösa in en kod för att lägga till en enhet. Det vi sparar
   för det är en **saltad kryptografisk hash av IP-adressen**, aldrig IP-adressen själv, i ungefär
-  **två timmar**, och sedan raderas den. Saltet är en serverhemlighet: utan det vägrar koden att
+  **tre timmar**, och sedan raderas den. Saltet är en serverhemlighet: utan det vägrar koden att
   lagra något alls, snarare än att behålla en hash som skulle kunna vändas tillbaka.
 - **Googles driftloggar** registrerar de tekniska detaljerna kring förfrågningar till reläet
-  — URL, tidpunkt, status — i några dagar. Vår kod loggar med avsikt inga namn, inga hälsningar,
-  inga hemligheter och inga headers. Google agerar som vårt personuppgiftsbiträde.
+  — URL, tidpunkt, status — under en begränsad tid. Vår kod loggar inga namn, inga hälsningar, inga
+  hemligheter och inga headers; några få poster innehåller ett kontos eller en enhets interna id. Google
+  agerar som vårt personuppgiftsbiträde.
 
 ### Räknare
 
@@ -331,6 +376,8 @@ veta om saken används över huvud taget. Det är en siffra. Den innehåller ing
 | --- | --- | --- |
 | **Google (Firebase)** | Konton, en inloggad artists synkade data, den krypterade Stripe-nyckeln, reläet, push-tokens och leverans, serverloggar | Det valfria kontot, det valfria reläet och pushnotiser |
 | **Google Cloud KMS** | Nyckeln som omsluter en inloggad artists Stripe-hemlighet (aldrig hemligheten i klartext) | Att hålla den lagrade Stripe-nyckeln oläsbar i vila |
+| **Apple** | Din inloggning, om du använder Logga in med Apple, och pushnotiser på Apple-enheter | Inloggning och push |
+| **Växelkurstjänster** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | IP-adressen för enheten som frågar efter dagens kurser | Att visa belopp i en och samma valuta |
 | **Stripe** | Fansens betalningsuppgifter, som självständig personuppgiftsansvarig; och, för en inloggad artist, förfrågningarna vår server gör med artistens nyckel och eventuella drickshändelser skickade till vår webhook | Kortdricks |
 | **Cloudflare** | IP-adress och user-agent för alla som laddar den här webbplatsen; besöksstatistiken som beskrivs ovan; och fansens IP, för Turnstile-kontrollen på drickssidan. Och vår DNS. | Att leverera och skydda webbplatsen, räkna besök och hålla bottar borta från dricksformuläret |
 | **Resend** | E-postadressen, namnet och texten i ett meddelande vi skickar till en inloggad användare | Att skicka e-post från live.tips |
@@ -343,49 +390,81 @@ Vi säljer ingenting till någon, och det finns ingen annan på den listan.
 ## Rättslig grund, om du behöver en (GDPR)
 
 - Att köra ett konto du bett om, att synka dina egna data till dina egna enheter, att hålla din
-  Stripe-nyckel så att dina dricksar når din historik, att köra reläet för en artist som slagit på
-  det, att leverera ett fans dricks till den skärm den var riktad mot, och att skicka en push du
-  slagit på: **utförande av en tjänst du bett om**.
+  Stripe-nyckel, att köra reläet för en artist som slagit på det, och att skicka en push du slagit på:
+  **fullgörande av ett avtal** med artisten, artikel 6.1 b.
+- Att visa ett fans dricks på artistens skärm och bevara den i artistens historik: **berättigat
+  intresse**, artikel 6.1 f. Intresset är artistens: att se och dokumentera den dricks artisten får.
+  Namn och hälsning är valfria, och du kan invända.
 - Rate limiting, Turnstile, kvoter baserade på hashade IP-adresser och återkallande av enheter:
-  **berättigat intresse** av att hålla en gratis, öppen tjänst från att förstöras av bottar och
+  **berättigat intresse**, artikel 6.1 f, av att hålla en gratis, öppen tjänst från att förstöras av bottar och
   bedrägeri, och av att hålla artisters konton säkra.
 - Serverloggar: **berättigat intresse** av att driva och säkra tjänsten.
 - Besöksstatistik, och enstaka mejl om själva tjänsten: **berättigat intresse** av att veta om
   projektet används och av att berätta för dess användare vad som påverkar dem. Du kan när som
   helst invända mot båda.
 
+Du är inte skyldig att ge oss några uppgifter. Utan konto kan vi helt enkelt inte erbjuda synkning, och
+utan din Stripe-nyckel kan vi inte visa kortdricks. Vi fattar inga automatiserade beslut om dig som har
+rättsliga följder eller på liknande sätt i betydande grad påverkar dig.
+
 ## Att radera saker
 
 Det här spelar större roll än något löfte vi skulle kunna ge om det, så här är exakt vad som finns
 i dag.
 
-- **Inget konto**: avinstallera appen. Det var alltihop, borta.
+- **Inget konto**: ta bort dina profiler i appen och avinstallera den sedan. Om du hade en drickssida,
+  radera den först; annars raderas den efter 90 dagars inaktivitet.
 - **Ett band**: att ta bort ett band i appen raderar det bandets molndata — dess inställningar,
-  dess nycklar, dess sessioner, dess drickshistorik — tillsammans med kopian på enheten.
+  dess nycklar, dess sessioner, dess drickshistorik, dess drickssida och dess poster i klockflödet —
+  tillsammans med kopian på enheten. Detta slutförs kort efter att du tagit bort det.
 - **En drickssida**: radera eller återskapa den i appen så torkas den bort från reläet på en gång,
   inklusive eventuell väntande dricks.
 - **Pushnotiser**: stäng av dem på en enhet så raderas dess push-token. Klockflödet töms med bandet
   eller kontot.
 - **En enhet**: Inställningar → Säkerhet listar dina enheter. Du kan återkalla en, eller logga ut
-  överallt annars — vilket avslutar varje annan enhets session omedelbart, inte så småningom.
+  överallt annars. Att logga ut överallt annars avslutar de andra sessionerna; en enskild återkallad
+  enhet loggas ut nästa gång den är online.
 - **Hela ditt konto**: appen raderar det, från ditt kontos inloggningsinställningar, tillsammans
   med varje band, drickssida, historik och enhet under det, Stripe-nyckeln vi förvarar och
   eventuell webhook vi lagt till. Om du inte kommer in i appen, skriv till
   **[contact@live.tips](mailto:contact@live.tips)** så gör vi det för hand.
+- **Vad som finns kvar ett tag**: tekniska uppgifter som behövs för att slutföra raderingen och för att
+  ignorera upprepade meddelanden från Stripe, i några dagar, och eventuella säkerhetskopior av databasen
+  tills de löper ut. Produkter, priser, länkar för låtönskningar och betalningar i artistens eget
+  Stripe-konto tillhör artisten och finns kvar där; artisten kan stänga av länkarna i Stripe.
+- **Oanvända konton**: vi raderar inte ett konto automatiskt för att det inte används. Radera det själv,
+  eller be oss göra det.
+
+## Om något går fel
+
+Om personuppgifter vi förvarar exponeras på ett sätt som innebär en risk för människor anmäler vi det
+till den finska dataskyddsmyndigheten inom 72 timmar från att vi fått kännedom om det, och vi informerar
+de människor och artister som berörs utan onödigt dröjsmål.
 
 ## Dina rättigheter
 
-Du kan be oss ge dig en kopia av, rätta eller radera allt vi har om dig, och
-du kan klaga hos din nationella dataskyddsmyndighet. Skriv till
-**[contact@live.tips](mailto:contact@live.tips)**.
+Du kan be oss att:
 
-I praktiken ligger det mesta redan i dina händer: en artist kan radera en drickssida eller ett
-band från appen direkt, ej levererad fandricks på en sida utan konto dunstar bort inom en timme,
-och om du aldrig loggar in har inget av det någonsin funnits någon annanstans än på din egen enhet.
+- ge dig **en kopia** av det vi har om dig, eller **rätta** det;
+- **radera** det;
+- **begränsa** hur vi använder det medan en fråga utreds;
+- lämna ut de uppgifter du gett oss i ett vanligt format, så att du kan **flytta dem någon annanstans**;
+- sluta, där vi stöder oss på berättigat intresse: du har **rätt att göra invändningar**.
+
+Skriv till **[contact@live.tips](mailto:contact@live.tips)**. Det är gratis, och vi svarar **inom en
+månad**. Vi kan be om något som visar att uppgifterna är dina.
+
+Du kan också klaga hos dataskyddsmyndigheten där du bor. I Finland är det **Dataombudsmannens byrå**,
+[tietosuoja.fi](https://tietosuoja.fi/en/), PB 800, 00531 Helsingfors, tietosuoja@om.fi.
+
+I praktiken ligger det mesta redan i dina händer: en artist kan när som helst radera en drickssida eller
+ett band från appen, ej levererad fandricks på en sida utan konto rensas bort inom ungefär en timme, och
+om du bara använder Stripe och aldrig loggar in har vi aldrig haft dina dricksar över huvud taget.
 
 ## Barn
 
-live.tips riktar sig inte till barn och vi behandlar inte medvetet deras uppgifter.
+live.tips riktar sig inte till barn. En drickssida är öppen för alla, så om ett barn har lämnat ett namn
+eller en hälsning, skriv till oss så hjälper vi till att ta bort det.
 
 ## Ändringar
 
@@ -396,5 +475,5 @@ se exakt vad som ändrades och när.
 ## Språk
 
 Den här policyn publiceras på alla språk webbplatsen stöder, som en service. Om en
-översättning och den engelska versionen inte stämmer överens är **den engelska versionen den som
-gäller**.
+översättning och den engelska versionen inte stämmer överens är **den engelska versionen originalet**,
+men skillnaden används aldrig för att inskränka dina rättigheter.

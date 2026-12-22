@@ -105,10 +105,11 @@ marad.
 
 Most pedig végezd el azt a gyakorlatot, amitől ez az egész értelmet nyer. Hajnali egykor lenyúlják
 a tabletedet a merch-asztalról. Mit tud kezdeni a tolvaj a kulcstartóban lévő kulccsal? Elolvassa a
-borravaló-előzményeidet, és létrehoz még pár borravalós linket a fiókodban. Ennyi az egész
-robbanási sugár. Nem látja az egyenlegedet, nem indíthat kifizetést, nem küldhet visszatérítést egy
-általa birtokolt kártyára, nem olvashat ügyféllistát. Visszavonod a kulcsot a hazafelé tartó taxiban
-a telefonodról, és az eszköz elsötétül. A pénzedből semmi nem mozdult.
+fizetési adataidat, azokkal a fizetői adatokkal együtt, amelyeket a Stripe mellettük tárol, például egy
+névvel vagy egy e-mail-címmel, és létrehoz még pár borravalós linket a fiókodban. Ennyi a robbanási
+sugár, és a rajongók adatai azok, amelyeket komolyan kell venni. Nem látja az egyenlegedet, nem
+indíthat kifizetést, nem küldhet visszatérítést egy általa birtokolt kártyára. Visszavonod a kulcsot a
+hazafelé tartó taxiban a telefonodról, és az eszköz elsötétül. A pénzedből semmi nem mozdult.
 
 Ez az aszimmetria — írási jog a perselyhez, nulla hozzáférés a pénzhez — az egyetlen oka annak, hogy
 egy szerver nélküli, hozd-a-saját-kulcsod felépítés egyáltalán védhető. És ezért nem a „Login with
@@ -197,8 +198,8 @@ meg tudatosan a padlót, ahelyett hogy az első kifizetésnél fedeznéd fel.
 
 És figyeld meg, mit tesz ez azzal az összehasonlítással, amivel indultál. Egy platform, amely 0 %-ot szed a Stripe
 fölött, **erre** szed 0 %-ot. A 0 %-uk valódi — és a feldolgozó által meghagyott összegnek a 0 %-a. Senki kártyás
-sínje nem ingyenes: az őszinte állítás az, hogy „a feldolgozóén túl semmilyen levonás”, és aki többet állít, az
-vagy hazudik, vagy nem kártyát használ.
+sínje nem ingyenes: az őszinte állítás az, hogy „a feldolgozóén túl semmilyen levonás”, és ha valaki ennél többet
+állít, érdemes megkérdezni, mi maradt ki belőle.
 
 ## Mid van most, és mid nincs
 
@@ -212,9 +213,11 @@ kulcsnak, aminek nem `localStorage` a neve; egy zár, hogy idegen ne piszkálja 
 ezer-apró-döntés réteg arról, mi történik, ha a helyszín wifije szett közben elszáll.
 
 Pontosan ez a [live.tips](https://github.com/mekedron/live.tips) — ez az architektúra, befejezve, MIT-licenc alatt.
-A korlátozott kulcs azzal az öt jogosultsággal, a `/v1/events` kurzoros ciklus, a Product/Price/Payment Link
-létrehozása — mind az előadó eszközén fut, az ő saját fiókja ellen. A Stripe útvonalán nincs live.tips szerver, és
-sehol nincs live.tips egyenleg — erről külön írtunk:
+A korlátozott kulcs azzal az öt jogosultsággal — plusz a *Charges: Read*, hogy lássa a kártyaolvasón adott
+borravalókat —, a `/v1/events` kurzoros ciklus, a Product/Price/Payment Link létrehozása — mind az előadó eszközén fut,
+az ő saját fiókja ellen. Fiók nélkül a Stripe útvonalán nincs live.tips-szerver; ha bejelentkezel egy második eszköz
+miatt, a kulcs és a lekérdezés a miénkre költözik. A böngészős változatban, fiók nélkül, a kulcs valóban a böngésző saját
+tárhelyén van, ezért ahol lehet, használd a telepített alkalmazást. live.tips-egyenleg sehol nincs — erről külön írtunk:
 [hogyan bánik a live.tips a pénzzel](post:how-live-tips-handles-money).
 
 Olvasd el a forrást, emeld ki, amire szükséged van, vagy egyszerűen használd. Ennek a cikknek az a lényege, hogy az

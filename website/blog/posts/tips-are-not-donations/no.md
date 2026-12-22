@@ -1,10 +1,14 @@
 ---
 title: Drikkepenger er ikke donasjoner — og Stripe behandler dem som to forskjellige virksomheter
-description: En gatemusikant som ber om en «donasjonsknapp», beskriver en virksomhet Stripe forbyr i store deler av Europa. Drikkepenger betaler for en tjeneste du allerede har utført; en donasjon er innsamling til veldedig formål. Forskjellen avgjør hvilken kategori kontoen din havner i — og én enkelt API-parameter kan velge feil for deg.
+description: En gatemusikant som ber om en «donasjonsknapp», kan beskrive en virksomhet Stripe forbyr i store deler av Europa. Drikkepenger betaler for en tjeneste du allerede har utført; en donasjon er innsamling til veldedig formål. Forskjellen avgjør hvilken kategori kontoen din havner i — og én enkelt API-parameter kan velge feil for deg.
 slug: drikkepenger-er-ikke-donasjoner
 ---
 
-Hvert eneste verktøy på internett vil at du skal kalle det en donasjon. Knappene
+*Dette er ikke juridisk rådgivning eller skatterådgivning. Det er slik vi leser Stripes
+offentlige sider i juli 2026. Regler varierer fra land til land og endrer seg, og Stripe
+alene avgjør om kontoen din. Er du usikker, spør Stripe eller en fagperson der du bor.*
+
+Mange verktøy på internett vil at du skal kalle det en donasjon. Knappene
 sier *Donate*. Bloggpostene sier *donasjonsknapp for musikere*. Plugin-katalogene
 sier *ta imot donasjoner*. Er du musiker og leter etter en måte å få betalt av
 folk som ikke har kontanter, følger ordet etter deg overalt.
@@ -47,7 +51,7 @@ Dette er ikke to nyanser av samme handling. Det er to forskjellige forhold, med 
 forskjellige sett av forpliktelser, og Stripe tegner dem som to forskjellige
 virksomheter.
 
-## En gatemusikant er utvetydig på drikkepengesiden
+## En gatemusikant er på drikkepengesiden
 
 Du sto to timer på et torg og spilte. Førti mennesker stanset. En av dem skanner
 koden din og sender deg fem euro.
@@ -97,17 +101,16 @@ statsregistrerte veldedige eller religiøse organisasjoner gjøre det; i India,
 Hongkong og Thailand er donasjoner ikke støttet.
 
 Så en musiker i Oslo som skriver «donasjoner til musikken min» i Stripes
-registreringsskjema, har akkurat beskrevet en virksomhet Stripe forbyr i Norge.
+registreringsskjema, kan framstå som en virksomhet Stripe forbyr i Norge.
 Ikke fordi gatemusikk er forbudt — gatemusikk er helt greit — men fordi ordene hun
 valgte, hører til en kategori som er det.
 
 ## Og så kalibreringen, for dette er ingen skrekkhistorie
 
 **Gatemusikanter er ikke en begrenset virksomhet.** Drikkepenger er ikke en
-begrenset virksomhet. Liveopptreden står ikke på listen, kommer ikke til å sette
-deg på listen, og er omtrent så alminnelig som noe kan bli med en betalingskonto.
-Beskriver du deg selv riktig, rører ingenting av dette deg, og oppsettet blir
-kjedelig, som er nøyaktig slik det skal være.
+begrenset virksomhet. Liveopptreden står ikke på listen, og er omtrent så
+alminnelig som noe kan bli med en betalingskonto. Beskriver du deg selv riktig, bør
+ingenting av dette røre deg, men avgjørelsen er Stripes.
 
 Risikoen her er ikke Stripe. Risikoen er **å klassifisere seg selv feil** — å tre
 inn i rommet og presentere seg som en veldedig innsamler når man er gitarist.
@@ -162,7 +165,8 @@ den typen ting en framtidig bidragsyter ellers ville «forbedret».
 
 ## Hva en musiker faktisk bør gjøre
 
-Ingenting av dette krever en advokat. Det krever fem minutter og noen enkle ord.
+Det meste av dette er fem minutter og noen enkle ord. Er situasjonen din mindre vanlig,
+spør Stripe eller en fagperson.
 
 - **Beskriv den virkelige virksomheten** i Stripes registrering. «Livemusikk.»
   «Gatemusikant.» «Musiker — drikkepenger fra publikum på liveopptredener.» Si at
@@ -174,9 +178,9 @@ Ingenting av dette krever en advokat. Det krever fem minutter og noen enkle ord.
   tipskrukke, `donate.stripe.com` er en donasjonsside. Det er en tosekunders
   sjekk, og den forteller deg hva verktøyet ditt tror du er.
 - **Ikke kall det en donasjon** — ikke på skiltet, ikke på nettsiden din, ikke i
-  virksomhetsbeskrivelsen hos Stripe. «Drikkepenger», «tipskrukke», «støtt
-  bandet», «spander en øl på oss» beskriver alle det som faktisk skjer. «Doner»
-  beskriver noe annet.
+  virksomhetsbeskrivelsen hos Stripe. «Drikkepenger», «tipskrukke», «gi bandet
+  drikkepenger», «spander en øl på oss» beskriver alle det som faktisk skjer.
+  «Doner» beskriver noe annet.
 - **Hold en ekte innsamling adskilt.** Spiller du en veldedighetskonsert, og
   pengene går til en sak, da *er* det ekte innsamling til veldedig formål, og
   reglene over handler nå om deg — landlisten inkludert. Gjør det under riktig
@@ -194,18 +198,18 @@ siden den utelukker en tredje ting folk blander sammen med begge: Stripe driver
 ikke med *«betalingsbehandling for personlige overføringer eller overføringer
 mellom privatpersoner (f.eks. å sende penger mellom venner)»*. Drikkepenger er
 heller ikke en gave mellom venner. Vil du ha den skinnen — en fan som rett og
-slett sender deg penger, person til person — så er det Revolut og MobilePay er, og
-det er derfor de lever [helt utenfor Stripe](post:one-qr-code-every-payment-method)
+slett sender deg penger, person til person — så er det det Revolut og MobilePay gjør, selv
+om de private produktene deres er til privat bruk, ikke til betalte opptredener. De lever
+[helt utenfor Stripe](post:one-qr-code-every-payment-method)
 i appen vår.
 
 ## Hva dette innlegget ikke er
 
-Det er ikke juridisk rådgivning. Det er ikke skatterådgivning — hvordan
-drikkepenger beskattes, varierer enormt fra land til land, iblant fra by til by,
-og det ligger fullstendig utenfor rammen her; spør noen kvalifiserte der du bor.
+Det dekker ikke skatt. Hvordan drikkepenger beskattes, varierer enormt fra land til land,
+iblant fra by til by; spør en kvalifisert person der du bor.
 
 Og det er ikke et løfte om kontoen din. **Om Stripe godkjenner deg, er alene
-Stripes avgjørelse.** live.tips har ingen relasjon til Stripe, ingen mulighet til
+Stripes avgjørelse.** live.tips er ikke tilknyttet Stripe, har ingen mulighet til
 å påvirke en gjennomgang, og ingen måte å anke en på dine vegne. Det programvaren
 vår kan gjøre, er å la være å legge ord i munnen din. Hva du skriver i skjemaet,
 er fortsatt ditt å skrive.

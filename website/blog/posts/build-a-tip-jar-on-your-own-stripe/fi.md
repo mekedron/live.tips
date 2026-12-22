@@ -103,10 +103,11 @@ Yllä olevaan rakennukseen koko lista on viisi riviä:
 Kaikki muu — Balance, Payouts, Refunds, Customers, PaymentIntents, koko Connect — jää **None**-tilaan.
 
 Tee nyt se harjoitus, joka tekee tästä vaivan arvoista. Tablettisi viedään merch-pöydältä yhdeltä yöllä.
-Mitä varas tekee avaimella, joka on sen keychainissa? Lukee tippihistoriasi ja luo tilillesi lisää
-tippilinkkejä. Siinä on koko räjähdyssäde. Hän ei näe saldoasi, ei voi laukaista tilitystä, ei voi tehdä
-hyvitystä hallitsemalleen kortille, ei voi lukea asiakaslistaa. Peruutat avaimen puhelimella taksissa
-kotimatkalla, ja laite pimenee. Rahoistasi ei ole liikkunut mitään.
+Mitä varas tekee avaimella, joka on sen keychainissa? Lukee maksutietosi, myös ne maksajan tiedot, jotka
+Stripe säilyttää niiden yhteydessä, kuten nimen tai sähköpostiosoitteen, ja luo tilillesi lisää
+tippilinkkejä. Siinä on räjähdyssäde, ja fanien tiedot ovat se osa, joka on otettava vakavasti. Hän ei näe
+saldoasi, ei voi laukaista tilitystä, ei voi tehdä hyvitystä hallitsemalleen kortille. Peruutat avaimen
+puhelimella taksissa kotimatkalla, ja laite pimenee. Rahoistasi ei ole liikkunut mitään.
 
 Tämä epäsymmetria — kirjoitusoikeus tippipurkkiin, nolla pääsyä rahoihin — on ainoa syy, miksi palvelimeton,
 tuo-oma-avaimesi-suunnittelu on ylipäätään puolustettavissa. Se on myös syy siihen, miksei "Login with Stripe"
@@ -195,8 +196,8 @@ lattiasi tietoisesti sen sijaan, että löytäisit sen ensimmäisessä tilitykse
 
 Ja huomaa, mitä tämä tekee sille vertailulle, josta lähdit liikkeelle. Alusta, joka ottaa 0 % Stripen päälle, ottaa 0 %
 **tämän** päälle. Heidän 0 %:nsa on aito — ja se on 0 % siitä, mitä maksunkäsittelijä jätti jäljelle. Kenenkään korttikisko ei
-ole ilmainen: rehellinen väite on "ei leikkausta maksunkäsittelijän leikkauksen päälle", ja se joka väittää enemmän joko
-valehtelee tai ei käytä kortteja.
+ole ilmainen: rehellinen väite on "ei leikkausta maksunkäsittelijän leikkauksen päälle", ja jos joku väittää enemmän,
+kannattaa kysyä, mitä väitteestä on jätetty pois.
 
 ## Mitä sinulla nyt on ja mitä ei
 
@@ -210,9 +211,12 @@ backoffeineen; näyttö, jonka yleisö näkee, tavoitteineen ja viimeisimpine vi
 tapahtuu, kun paikan wifi tippuu kesken setin.
 
 Sitä [live.tips](https://github.com/mekedron/live.tips) on — täsmälleen tämä arkkitehtuuri, valmiiksi rakennettuna, MIT-lisenssillä.
-Rajoitettu avain noine viisine oikeuksineen, `/v1/events`-kursorilooppi, Product/Price/Payment Linkin luonti — kaikki pyörii artistin
-laitteella hänen omaa tiliään vasten. Stripen polulla ei ole live.tips-palvelinta eikä missään ole live.tips-saldoa, mistä kirjoitimme
-erikseen jutussa [miten live.tips käsittelee rahaa](post:how-live-tips-handles-money).
+Rajoitettu avain noine viisine oikeuksineen — ja lisäksi *Charges: Read*, jotta korttipäätteellä annetut tipit näkyvät —,
+`/v1/events`-kursorilooppi, Product/Price/Payment Linkin luonti — kaikki pyörii artistin laitteella hänen omaa tiliään vasten. Ilman
+tiliä Stripen polulla ei ole live.tips-palvelinta; jos kirjaudut sisään toista laitetta varten, avain ja kyselyt siirtyvät
+palvelimellemme. Selainversiossa ilman tiliä avain on kyllä selaimen omassa tallennustilassa, joten käytä asennettua sovellusta aina
+kun voit. live.tips-saldoa ei ole missään, mistä kirjoitimme erikseen jutussa
+[miten live.tips käsittelee rahaa](post:how-live-tips-handles-money).
 
 Lue lähdekoodi, poimi haluamasi palat, tai käytä sitä vain. Tämän kirjoituksen pointti on, että arkkitehtuuri ei ole salaisuus eikä
 vaikea: **Stripe isännöi tippipurkkisi ilmaiseksi, ja rajoitettu avain plus pollauslooppi on kaikki, mikä seisoo artistin ja hänen

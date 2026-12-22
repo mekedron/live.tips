@@ -42,6 +42,12 @@ kerran, laminoida sen, liimata sen kanteen, ja se toimii edelleen, kun lisäät
 Revolutin ensi keväänä tai poistat MobilePayn muuton jälkeen. Lavavarustuksesi
 lakkaa olemasta maksupinosi funktio.
 
+Yksi asia kannattaa tarkistaa ennen kuin kytket muut päälle. MobilePay sanoo, että sen Box on
+vain yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole liiketoimintaa
+varten. Jos esiinnyt ansaitaksesi tuloja, käytä kyseisen palveluntarjoajan yrityksille
+tarkoitettua tuotetta tai ota MobilePay-maksut vastaan Stripen kautta. Palveluntarjoajasi voi
+rajoittaa tiliä, joka rikkoo sen ehtoja.
+
 ## Minne raha oikeasti menee
 
 Kannattaa sanoa suoraan, koska ”yksi sivu jokaiselle maksutavalle” on juuri se lause,
@@ -49,8 +55,9 @@ jota alusta käyttää juuri ennen kuin se selittää kulunsa: korttitipit menev
 faniltasi omalle Stripe-tilillesi. Me emme ole siinä välissä. live.tips-saldoa ei ole,
 maksuaikataulua ei ole, osuutta ei oteta.
 
-Revolut- ja MobilePay-virrat toimivat hieman eri tavalla, ja kirjoitimme siitä
-erikseen tekstissä [näin live.tips käsittelee rahaa](post:how-live-tips-handles-money) —
+Revolut- ja MobilePay-virrat toimivat hieman eri tavalla. Raha menee edelleen suoraan
+sinulle, mutta ilmoitus tipistä kulkee välittimemme kautta, vaikka sinulla ei olisi tiliä.
+Kirjoitimme siitä erikseen tekstissä [näin live.tips käsittelee rahaa](post:how-live-tips-handles-money) —
 viiden minuutin arvoinen, jos olet sellainen ihminen, joka lukee ehdot ennen kuin
 teippaa jotain kitaralaukkuunsa. Sellainen sinun kannattaa olla.
 

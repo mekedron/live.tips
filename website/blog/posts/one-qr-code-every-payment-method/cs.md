@@ -41,6 +41,12 @@ vytisknout, zalaminovat, nalepit na víko a on funguje dál, když příští ja
 přidáš Revolut nebo po stěhování MobilePay zrušíš. Tvoje pódiová výbava přestává
 být funkcí tvé platební sestavy.
 
+Než zapneš ty ostatní, ověř si jednu věc. MobilePay uvádí, že jeho Box je jen pro
+soukromé použití, a osobní účty Revolut a Monzo nejsou určené pro podnikání.
+Jestli vystupuješ za účelem příjmu, použij produkt toho poskytovatele pro
+podnikání, nebo přijímej MobilePay přes Stripe. Tvůj poskytovatel může účet,
+který porušuje jeho podmínky, omezit.
+
 ## Kam peníze doopravdy jdou
 
 Vyplatí se to říct na rovinu, protože „jedna stránka pro každou metodu" je přesně
@@ -49,10 +55,11 @@ spropitné kartou jde přímo od tvého fanouška na tvůj vlastní účet Strip
 uprostřed toho. Neexistuje žádný zůstatek live.tips, žádný výplatní kalendář,
 žádná provize.
 
-Toky Revolut a MobilePay fungují trochu jinak a psali jsme o tom zvlášť v
-[jak live.tips nakládá s penězi](post:how-live-tips-handles-money) — stojí to za
-pět minut, pokud patříš k lidem, kteří si čtou podmínky, než si něco přilepí na
-pouzdro od kytary. Měl bys.
+Toky Revolut a MobilePay fungují trochu jinak. Peníze jdou pořád přímo k tobě,
+ale oznámení o spropitném prochází naším přenašečem, i když nemáš účet. Psali
+jsme o tom zvlášť v [jak live.tips nakládá s
+penězi](post:how-live-tips-handles-money) — stojí to za pět minut, pokud patříš k
+lidem, kteří si čtou podmínky, než si něco přilepí na pouzdro od kytary. Měl bys.
 
 ## Vyzkoušej to
 

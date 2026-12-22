@@ -106,9 +106,10 @@ Connect — stays on **None**.
 
 Now do the exercise that makes this worth doing. Your tablet gets nicked from the
 merch table at 1 a.m. What can the thief do with the key in its keychain? Read
-your tip history, and create more tip links in your account. That is the
-whole blast radius. They cannot see your balance, cannot trigger a payout, cannot
-issue a refund to a card they control, cannot read a customer list. You revoke the
+your payment records, including the payer details Stripe keeps with them, such as a
+name or an email address, and create more tip links in your account. That is the
+blast radius, and the fans' details are the part to take seriously. They cannot see
+your balance, cannot trigger a payout, cannot issue a refund to a card they control. You revoke the
 key from a phone in the taxi home and the device goes dark. Nothing about your
 money moved.
 
@@ -211,8 +212,8 @@ than discovering it in your first payout.
 And notice what this does to the comparison you started with. A platform charging
 0% on top of Stripe is charging you 0% on top of *this*. Their 0% is real, and it
 is 0% of what the processor left. Nobody's card rail is free — the honest claim is
-"no cut beyond the processor's", and anyone claiming more than that is either
-lying or is not using cards.
+"no cut beyond the processor's", and it is worth asking what is left out of any
+claim that goes further.
 
 ## What you have now, and what you don't
 
@@ -229,10 +230,14 @@ poke the tablet between sets, and the thousand-small-decisions layer of what
 happens when the venue Wi-Fi drops mid-set.
 
 That is what [live.tips](https://github.com/mekedron/live.tips) is — this exact
-architecture, finished, MIT-licensed. The restricted key with those five scopes, the
+architecture, finished, MIT-licensed. The restricted key with those five scopes — plus *Charges:
+Read*, to see tips tapped on a card reader — the
 `/v1/events` cursor loop, the Product/Price/Payment Link creation, all of it running
-on the performer's device against their own account. There is no live.tips server in
-the Stripe path and no live.tips balance anywhere, which we wrote up separately in
+on the performer's device against their own account. Without an account there is no
+live.tips server in the Stripe path; if you sign in for a second device, the key and the
+polling move to ours. In the browser version without an account, the key does sit in the
+browser's own storage, so use an installed app where you can. There is no live.tips
+balance anywhere, which we wrote up separately in
 [how live.tips handles money](post:how-live-tips-handles-money).
 
 Read the source, lift the parts you want, or just use it. The point of this post is

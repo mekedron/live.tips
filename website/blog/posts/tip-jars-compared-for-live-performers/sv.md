@@ -21,21 +21,20 @@ euro. Ett sånt fan har tid. Det kan skapa ett konto. Det kan läsa dina nivåer
 
 Allt med de där produkterna följer av det enda antagandet. Medlemskapen, butiken,
 de exklusiva inläggen, galleriet, Discord-rollerna. Det är ett bra antagande, och
-de betjänar det väl. Vi spelar inte pryda här: det här projektets egen ”bjud
-utvecklaren på en kaffe"-länk går till Buy Me a Coffee, och det jobbet sköter den
-fint.
+de betjänar det väl.
 
 TipTopJar träffar närmare — det är en dricksprodukt snarare än en
-kreatörsplattform, och det skriver ut en QR-kod. Men det börjar ändå med att
-reservera ett användarnamn åt dig, verifiera din identitet och be om ett PayPal
-Business-konto.
+kreatörsplattform, och det skriver ut en QR-kod. Men enligt dess offentliga sidor i
+juli 2026 börjar det ändå med att reservera ett användarnamn åt dig, verifiera din
+identitet och be om ett PayPal Business-konto.
 
 Inget av det är fel. Det är bara ingen scen.
 
 ## Avgiften är det alla bråkar om
 
 Det är också den del där det ärliga svaret är mindre smickrande för oss än
-marknadsföringen skulle vilja, så låt oss göra det ordentligt.
+marknadsföringen skulle vilja, så låt oss göra det ordentligt. Allt nedan är vad
+respektive tjänsts egna offentliga sidor sade i juli 2026.
 
 **Ko-fi tar 0% av en dricks** och betalar in den rakt på ditt eget Stripe- eller
 PayPal-konto. Deras ord: *”På Ko-fi får du betalt direkt, vi håller aldrig dina
@@ -48,15 +47,13 @@ ytterligare 0.5% i utbetalningsavgift. Dina pengar ligger sedan i ett saldo du
 inte kommer åt förrän det når $10, och den första utbetalningen går genom en
 granskningskö som enligt deras hjälpcenter oftast tar 7 till 14 dagar.
 
-**TipTopJar** tar ut en avgift per dricks som det ber ditt fan att täcka ovanpå
-sin dricks — deras Product Hunt-notering kallar den en fast 5%, även om siffran
-inte syns någonstans på själva sajten. Gratisplanen bär en **engångsavgift på
-$9.99 för uppsättning** och betalar ut på 3 till 5 arbetsdagar; utbetalning samma
-dag kostar $9.99 i månaden.
+**TipTopJar** beskriver en avgift per dricks som ditt fan ombeds täcka ovanpå sin
+dricks. Vi hittade inte procentsatsen på dess webbplats, så fråga innan du
+registrerar dig. Gratisplanen bär en **engångsavgift på $9.99 för uppsättning** och
+betalar ut på 3 till 5 arbetsdagar; utbetalning samma dag kostar $9.99 i månaden.
 
-Alltså: en av dem är gratis på dricks, en tar en tiondel av din kväll när
-betalningsförmedlaren är klar, och en tar ut tio dollar innan ditt första fan ens
-har skannat något.
+Alltså: en av dem är gratis på dricks, en tar 5% ovanpå det betalningsförmedlaren
+tar, och en anger en uppsättningsavgift på ungefär tio dollar.
 
 ## Noll procent är inte samma sak som ingenting
 
@@ -73,21 +70,20 @@ Det fasta beloppet är det som tyst förstör de små dricksen. En förmedlares 
 avgift är densamma på en dricks på €2 som på en på €200, och dricks är till sin
 natur små. En kortdricks landar alltid lite lättare än den kastades.
 
-**En dricks via Revolut eller MobilePay har ingen förmedlare i sig alls.** Ditt fan
-öppnar sitt eget Revolut och skickar pengar till ditt `@username`; överföringar
-Revolut-till-Revolut är gratis och landar på sekunder. Eller så öppnar det
-MobilePay och betalar in i din Box, vilket i Finland är gratis för privata
-överföringar under €400 — en gräns som ingen gatumusikers dricks kommer i
-närheten av. Det är samma sak som händer när någon betalar tillbaka en öl till en
-vän, för det är bokstavligen vad det är: en privat överföring mellan två personer.
-Ingen handlare, ingen inlösare, ingen procentsats, inga trettio cent.
+**En överföring inom Revolut eller MobilePay har ingen kortförmedlare i sig.** Ditt
+fan öppnar sin egen app och skickar pengarna till dig. I juli 2026 sade Revolut att
+överföringar mellan dess privatanvändare är gratis, och MobilePay i Finland sade
+detsamma om privata överföringar under €400.
 
-En dricks på €5 kommer fram som €5. Inte som €5 minus en andel av ingenting, minus
-en behandlingsavgift, minus en utbetalningsavgift. Som €5.
+Det finns en verklig asterisk på det. **De gratispriserna gäller privat bruk.**
+MobilePay säger att dess Box bara är för privat bruk, och personliga Revolut- och
+Monzo-konton är inte för näringsverksamhet. Om du uppträder i inkomstsyfte, använd en
+företagsprodukt, som har sina egna avgifter, eller ta emot betalningen genom Stripe —
+MobilePay kan tas emot den vägen också. En leverantör kan begränsa ett konto som
+bryter mot dess villkor.
 
-Det är vad ”inga avgifter" borde betyda, och på de två spåren kan vi säga det utan
-asterisk. Ett märkligt sätt att avsluta ett avgiftsavsnitt på, så låt oss säga det
-tysta högt: pengarna var aldrig det dyra de tar.
+Så kontrollera vad som gäller för dig innan du räknar med att en dricks på €5 kommer
+fram som €5. Och sedan det tysta högt: pengarna var aldrig det dyra de tar.
 
 ## Det de faktiskt tar är rummet
 
@@ -103,11 +99,13 @@ till att kontantburken fungerade i fyrahundra år, och det är det som dog när 
 slutade bära mynt.
 
 Ko-fi har stream alerts, och de är bra — men de är ett OBS-overlay, riktat mot en
-tittare som sitter hemma framför Twitch. Buy Me a Coffee har ingen live-yta alls.
+tittare som sitter hemma framför Twitch. På Buy Me a Coffees
+offentliga sidor hittade vi ingen visning avsedd för ett rum med livepublik.
 TipTopJar skriver ut en QR-kod åt dig och visar en instrumentpanel i realtid,
 vilket är en skärm för *dig*, inte för rummet.
 
-Inte en enda av dem ställer en burk framför din publik.
+Enligt deras offentliga sidor i juli 2026 hittade vi ingen som ställer en burk framför
+din publik.
 
 ![Två vägar en dricks når en artist på: genom en plattform, ett innehållet saldo och en utbetalningskö, eller rakt från fanet till artisten.](assets/money-path-sv.svg)
 
@@ -118,15 +116,14 @@ ligger nedströms om vad de är.
 
 För att ta emot en Revolut-dricks med live.tips skriver du in ditt `@username` i
 appen. För att ta emot MobilePay klistrar du in din Box-länk. Det är hela
-integrationen. Inget konto, ingen registrering, ingen identitetskontroll, inga
-bankuppgifter, ingen väntan på ett bekräftelsemejl — sekunder, under soundchecket,
+integrationen på vår sida. Inget live.tips-konto, ingen identitetskontroll från oss, ingen
+väntan på ett bekräftelsemejl — sekunder, under soundchecket,
 stående, på telefonen du redan har i handen.
 
-Ko-fi, Buy Me a Coffee och TipTopJar kan inte erbjuda det, och inte för att de är
-lata. Hela deras modell kräver att de sitter inuti betalningen och vet att den
-skedde. Man kan inte sitta inuti en betalning som två personer gör till varandra,
-så en plattform kan aldrig räcka dig spåren som inte kostar något. Den måste
-dirigera dig via dem som gör det.
+Det hittade vi inte på de offentliga sidorna hos Ko-fi, Buy Me a Coffee eller
+TipTopJar, och det är inte för att de är lata. Deras modell är att veta att en
+betalning skett, och en app kan inte se en betalning som två personer gör till
+varandra.
 
 Och just där bör vi vara ärliga mot dig. **live.tips kan inte heller veta att den
 skedde.** Revolut och MobilePay har inget sätt att bekräfta en betalning, så de
@@ -138,10 +135,11 @@ hellre det här än begraver det.
 Kortdricks är den bekräftade vägen, och de går genom Stripe. Det betyder ett
 Stripe-konto i ditt namn — Stripe gör sin egen identitetskontroll, som varje
 reglerad förmedlare måste. Vad det inte betyder är ett konto hos *oss*: du skapar
-en begränsad API-nyckel, klistrar in den, och appen pratar med `api.stripe.com`
-och ingen annanstans. Du *kan* logga in, om du vill att dina band och din historik
-ska följa med dig till en andra enhet — men ingenting ber dig om det, och utloggad
-är standard. Vi skrev ner hela pengavägen i
+en begränsad API-nyckel, klistrar in den, och appen läser din dricks direkt från
+`api.stripe.com`, utan någon live.tips-server emellan. Du *kan* logga in, om du vill
+att dina band och din historik ska följa med dig till en andra enhet — då lagras din
+nyckel, krypterad, och din dricks-historik på vår server. Men ingenting ber dig om det,
+och utloggad är standard. Vi skrev ner hela pengavägen i
 [hur live.tips hanterar pengar](post:how-live-tips-handles-money).
 
 ## Allt på en sida
@@ -150,19 +148,19 @@ ska följa med dig till en andra enhet — men ingenting ber dig om det, och utl
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Andel av en dricks** | ingen | ingen | 5% | ~5%, pålagt fanets dricks |
-| **Behandlingsavgift** | Stripes egen — **ingen alls** på Revolut / MobilePay | Stripes / PayPals, alltid | Stripes, + 0.5% utbetalning | förmedlarens egen |
+| **Andel av en dricks** | ingen | ingen | 5% | en avgift per dricks, pålagd fanets dricks |
+| **Behandlingsavgift** | Stripes egen; på Revolut / MobilePay det som din kontotyp kostar | Stripes / PayPals, alltid | Stripes, + 0.5% utbetalning | förmedlarens egen |
 | **Vem som håller dina pengar** | ingen | ingen | Buy Me a Coffee | TipTopJar |
 | **När du får dem** | när dricksen går igenom | när dricksen går igenom | efter $10, första utbetalning 7–14 dagar | 3–5 arbetsdagar, eller $9.99/mån för samma dag |
 | **Kostnad att börja** | gratis | gratis | gratis | $9.99 uppsättningsavgift |
 | **Konto hos verktyget** | frivilligt | krävs | krävs | krävs, plus en ID-kontroll |
-| **En burk publiken kan se** | ja | nej | nej | nej |
-| **Revolut / MobilePay** | ja | nej | nej | nej |
+| **En burk publiken kan se** | ja | hittades inte | hittades inte | hittades inte |
+| **Revolut / MobilePay** | ja | hittades inte | hittades inte | hittades inte |
 | **Öppen källkod** | MIT | nej | nej | nej |
 
 </div>
 
-Avgifter och utbetalningsvillkor som de publicerats på respektive tjänsts egna sidor i juli 2026, utom TipTopJars procentsats, som bara finns på dess Product Hunt-notering. Överföringar Revolut-till-Revolut är gratis enligt Revolut; MobilePays finska privatöverföringar är gratis under €400, däröver tar det 1%. Priser ändras; gå och kontrollera dem själv i stället för att ta en konkurrents ord för det.
+Avgifter, utbetalningsvillkor och funktioner så som de beskrevs på respektive tjänsts egna offentliga sidor i juli 2026; ”hittades inte” betyder att vi inte såg det där, inte att det inte finns. Revoluts och MobilePays priser för privata överföringar gäller bara privat bruk. live.tips är inte anslutet till någon av de här tjänsterna. Priser ändras; gå och kontrollera dem själv i stället för att ta en konkurrents ord för det.
 {: .footnote }
 
 ## När du inte bör använda live.tips
@@ -173,13 +171,14 @@ du använda Ko-fi. Det är en bättre version av det än något vi någonsin kom
 bygga, och på dricks kostar det dig ingenting.
 
 live.tips är ingen plattform och försöker inte bli en. Det finns ingen sida att
-underhålla, inget användarnamn att reservera, inga användarvillkor att bryta mot,
-inget avstängningsmejl att få klockan elva på kvällen före en spelning. Det finns
-inget att stänga av. Appen körs i din webbläsare, nyckeln bor i enhetens
-nyckelring, alltihop är MIT-licensierat på GitHub, och om vi försvann i morgon
-skulle QR-koden som sitter tejpad på din gitarrväska fortsätta fungera, eftersom
-den pekar på [din egen Stripe-länk](post:one-qr-code-every-payment-method), inte
-på oss.
+underhålla och inget användarnamn att reservera. De hostade delarna — kontona och
+drickssidorna som listar flera betalsätt — har däremot [villkor](/sv/terms/), och vi
+kan ta bort en sida som bryter mot dem. En uppsättning med bara Stripe och utan konto
+behöver inte de delarna: nyckeln stannar på din enhet, alltihop är MIT-licensierat på
+GitHub, och om vi försvann i morgon skulle QR-koden som sitter tejpad på din
+gitarrväska fortsätta fungera, eftersom den pekar på din egen Stripe-länk, inte på oss.
+(En kod som öppnar [en sida för alla betalsätt](post:one-qr-code-every-payment-method)
+pekar däremot på vårt relä.)
 
 Det är inget löfte om våra avsikter. Det är en beskrivning av vad vi byggt, och du
 kan gå och läsa den.

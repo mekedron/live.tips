@@ -26,8 +26,8 @@ class RequiredPermission {
 }
 
 /// Minimum permissions, per the principle of least privilege. Everything
-/// else stays "None" — the key can't touch balances, payouts, refunds,
-/// or customer data.
+/// else stays "None" — the key can't touch balances, payouts or refunds. It
+/// CAN read payment records, and those carry the payer's details.
 const kRequiredPermissions = [
   RequiredPermission(
     slug: 'checkout_sessions',
@@ -96,4 +96,4 @@ const kCreateKeyUrl =
     '&thirdparty_integration_name=live.tips'
     '&thirdparty_integration_url=https%3A%2F%2Flive.tips';
 
-const kProjectUrl = 'https://github.com/mekedron/app.live.tips';
+const kProjectUrl = 'https://github.com/mekedron/live.tips';

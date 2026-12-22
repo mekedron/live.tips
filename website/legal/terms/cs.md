@@ -11,8 +11,17 @@ live.tips provozuje **Nikita Rabykin**, samostatný vývojář — ne firma, ne 
 jako svobodný a open-source software pod
 [licencí MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Používáním live.tips přijímáte to, co následuje. Je to krátké, protože live.tips toho za
-vás dělá velmi málo — a to je celý smysl.
+Tyto podmínky přijímáte, když si vytvoříte účet nebo stránku pro spropitné. Pokud je
+nepřijímáte, nevytvářejte ani jedno. Pravidla pro fanoušky, omezení naší odpovědnosti a
+pravidla pro obsah platí pro každého, kdo používá hostovanou službu.
+
+Pokud s live.tips vystupujete, musí vám být **alespoň 18 let**, nebo musíte mít souhlas
+rodiče či poručníka.
+
+live.tips je **nezávislý projekt**. Není propojený se společnostmi Stripe, Revolut, Vipps
+MobilePay, Monzo, Apple, Google ani Cloudflare, není jimi schválený ani sponzorovaný. Jejich
+názvy a ochranné známky patří jejich vlastníkům a používají se tu jen k označení jejich
+služeb.
 
 ## Co live.tips je
 
@@ -32,7 +41,8 @@ Konkrétně to znamená:
 - Nebereme **žádnou provizi** a neúčtujeme **žádný poplatek**. Není nám za co platit.
 - **Nemůžeme vrátit spropitné**, protože jsme ho nikdy neměli. Refundace patří umělci a
   jeho poskytovateli platebních služeb.
-- **Nemůžeme žádnou platbu vidět, zmrazit, stornovat ani obnovit.**
+- **Nemůžeme žádnou platbu zmrazit, stornovat ani získat zpět.** Pokud je umělec přihlášený,
+  může náš server číst a ukládat **záznamy** o jeho spropitném, ale nikdy samotné peníze.
 - Váš vztah ohledně samotných peněz je se **Stripe, Revolutem, MobilePay nebo Monzem**,
   podle jejich podmínek — ne s námi.
 
@@ -46,15 +56,17 @@ věci a jen jedna z nich jste vy.
 
 ## Účty
 
-Účet je **volitelný** a pořád není nic, k čemu byste se museli registrovat. Aplikace
-funguje úplně bez účtu — tak to je výchozí, všechno zůstává na vašem zařízení a není v tom
-zapojený žádný server live.tips.
+Účet je **volitelný** a pořád není nic, k čemu byste se museli registrovat. Aplikace funguje
+úplně bez účtu — tak to je výchozí, všechno zůstává na vašem zařízení a není v tom zapojený
+žádný server live.tips, dokud používáte jen Stripe.
 
 Pokud chcete mít své kapely, nastavení a historii na více než jednom zařízení, můžete se
 přihlásit přes **Apple**, přes **Google**, nebo anonymně jako **host**. Účet je místo, kde
-se uchovávají *vaše vlastní* data, na **Firebase** (Google), čitelná vaším účtem a žádným
-jiným. Co obsahuje — a co přihlášení mění na vašem soukromí — popisují Zásady ochrany
-osobních údajů, které stojí za to si přečíst, než se přihlásíte.
+se uchovávají *vaše vlastní* data, na **Firebase** (Google). Žádný jiný uživatel je
+nepřečte. Jako provozovatel máme technický přístup k systémům, ve kterých jsou uložená, a
+používáme ho jen k provozu služby. Co účet obsahuje — a co přihlášení mění na vašem
+soukromí — popisují Zásady ochrany osobních údajů, které stojí za to si přečíst, než se
+přihlásíte.
 
 Pokud máte účet:
 
@@ -79,32 +91,51 @@ Pokud máte účet:
 
 Odpovídáte za:
 
-- **Svůj vlastní platební účet** — za jeho udržování v pořádku a dodržování pravidel
-  Stripe, Revolutu, MobilePay nebo Monza.
-- **Své daně.** Spropitné je příjem. Nikomu nic nehlásíme, nevystavujeme žádný daňový
-  doklad a nevíme, kolik jste vydělali.
+- **Svůj vlastní platební účet** — za jeho udržování v pořádku, za dodržování pravidel svého
+  poskytovatele a za to, že používáte typ účtu, který tato pravidla pro vystupování
+  dovolují. **Osobní účty Revolut a Monzo a MobilePay Box jsou určené pro soukromé použití,
+  ne pro podnikání.** Pokud vystupujete za účelem příjmu, použijte produkt pro podnikání,
+  nebo platbu přijímejte přes Stripe. Váš poskytovatel může účet, který porušuje jeho
+  podmínky, omezit.
+- **Své daně.** Spropitné může být zdanitelným příjmem a zjistit a přiznat, kolik dlužíte,
+  je vaše odpovědnost. Nevystavujeme žádné daňové doklady a v současnosti spropitné daňovým
+  úřadům nehlásíme. Pokud live.tips používáte bez účtu a jen se Stripe, částky vašeho
+  spropitného nikdy nedostaneme. Pokud se přihlásíte, náš server ukládá historii vašeho
+  spropitného včetně částek. Údaje sdělujeme úřadům jen tehdy, když to vyžaduje zákon.
+- **Svou vlastní evidenci.** live.tips není účetní systém. Rozhodující jsou záznamy vašeho
+  poskytovatele platebních služeb; uchovávejte si vlastní kopii všeho, co potřebujete.
 - **Refundace, spory a chargebacky**, které řešíte ve svém vlastním platebním dashboardu.
-- **Právo místa, kde vystupujete** — povolení k pouličnímu vystupování, pravidla podniku
-  a cokoli dalšího místního.
+- **Právo místa, kde vystupujete** — povolení k pouličnímu vystupování, pravidla podniku a
+  cokoli dalšího místního. V některých zemích je k vybírání peněz bez jakéhokoli protiplnění
+  potřeba povolení.
 - **To, co zveřejňujete.** Vaše umělecké jméno a vzkaz se objeví na veřejné stránce pro
   spropitné; držte je v mezích zákona a ať jsou vaše vlastní.
-- **Svůj klíč ke Stripe.** Je to omezený klíč, který jste si vytvořili sami. **Bez účtu
-  žije jen na vašem zařízení.** Pokud se přihlásíte, přesune se na náš server, kde je
-  uložený zašifrovaný a žádný účet ho nepřečte zpět, ani ten váš. Náš server ho dešifrovat
-  může a dělá to jen proto, aby se za vás dostal k vašemu účtu Stripe; vaše zařízení klíč
-  používají jen přes nás. Tak či tak je váš: se zařízením, které ho drží, zacházejte jako
-  s hotovostí a když se některé ztratí, klíč ve svém dashboardu Stripe zrušte. Zásady
-  ochrany osobních údajů to před přihlášením rozvádějí.
+- **Svůj klíč ke Stripe.** Je to omezený klíč, který jste si vytvořili sami. **Bez účtu žije
+  jen na vašem zařízení.** Pokud se přihlásíte, přesune se na náš server, kde je uložený
+  zašifrovaný a žádný účet ho nepřečte zpět, ani ten váš. Náš server ho dešifrovat může a
+  dělá to jen proto, aby se za vás dostal k vašemu účtu Stripe; vaše zařízení klíč používají
+  jen přes nás. Připojením klíče v přihlášeném stavu nás opravňujete, abychom ho používali k
+  vytváření a správě vašich odkazů na spropitné, ke čtení záznamů o vašem spropitném, a
+  pokud to klíč umožňuje, k registraci webhooku. Udělte jen ta oprávnění, která uvádíme.
+  Podle podmínek Stripe za svůj účet Stripe nadále odpovídáte vy: se zařízením, které klíč
+  drží, zacházejte jako s hotovostí, a když se některé ztratí, klíč ve svém dashboardu
+  Stripe zrušte. Pokud se dozvíme, že klíč, který uchováváme, mohl být vyzrazen, sdělíme vám
+  to bez zbytečného odkladu.
 - **Své kapely a vzkazy fanoušků, které pustíte na obrazovku.** Jméno a vzkaz se ukazují
-  sálu plnému lidí. Co se na té obrazovce objeví, je na vás moderovat.
+  sálu plnému lidí a za to, co tam ukážete, odpovídáte vy. live.tips to před zobrazením
+  nekontroluje.
+- **Osobní údaje svých fanoušků.** Když fanoušci zanechají jméno nebo vzkaz, rozhodujete vy,
+  proč se shromažďují a zobrazují, a my je pro vás zpracováváme. [Smlouva o zpracování
+  osobních údajů](/cs/dpa/) je součástí těchto podmínek a platí vždy, když údaje vašich
+  fanoušků procházejí naším serverem.
 
 ## Pokud jste fanoušek
 
 - Spropitné je **dobrovolné** a jakmile je odesláno, je zpravidla **konečné** — živé
   spropitné není nákup s právem na vrácení.
-- Pokud se s platbou něco pokazilo, řešte to s **umělcem** nebo s poskytovatelem
-  platebních služeb, který ji zpracoval. My o ní nemáme žádný záznam a nemáme nad ní
-  žádnou moc.
+- Pokud se s platbou něco pokazilo, řešte to s **umělcem** nebo s poskytovatelem platebních
+  služeb, který ji zpracoval. Můžeme mít záznam o spropitném uložený pro umělce, ale peníze
+  nikdy nedržíme a nad platbou nemáme žádnou moc.
 - Prosíme, ať jsou jméno a vzkaz, které připojíte, v mezích zákona a slušné. Zobrazují se
   na obrazovce, na pódiu, před sálem plným lidí.
 - **Žádost o písničku je spropitné, ne objednávka.** Pokud umělec zapnul žádosti o
@@ -133,21 +164,44 @@ nejlepší snahy: může být omezováno co do četnosti požadavků, může bý
 spropitné se může opozdit nebo ztratit. Jak dlouho se spropitné uchovává, závisí na tom,
 jestli je umělec přihlášený: u **stránky pro spropitné, za kterou nestojí žádný účet**, relé
 záměrně neuchovává nic, co by komukoli umožnilo spropitné poté obnovit — doručené se maže v
-okamžiku, kdy ho umělcova obrazovka zobrazí, a nedoručené se do hodiny smete. U
+okamžiku, kdy ho umělcova obrazovka zobrazí, a nedoručené se smaže zhruba do 70 minut. U
 **přihlášeného účtu** se spropitné zapíše do umělcovy vlastní historie a uchovává se tak
-dlouho jako kapela. Zásady ochrany osobních údajů oba případy rozvádějí v plném znění.
+dlouho jako kapela, jen jména a vzkazy se po 24 měsících odstraní. Zásady ochrany osobních
+údajů oba případy rozvádějí v plném znění.
 
 - Stránka pro spropitné, za kterou **nestojí žádný účet, se maže po 90 dnech nečinnosti**.
-- Můžeme **omezit četnost požadavků, zablokovat nebo smazat jakoukoli stránku pro
-  spropitné**, kdykoli a bez předchozího upozornění — zejména tam, kde uvidíme podvod,
-  vydávání se za někoho jiného, zneužití, nelegální obsah nebo pokus službu přetížit.
-- Můžeme relé **změnit nebo zcela vypnout**. Pokud to někdy uděláme, nastavení jen se
-  Stripe budou fungovat dál, protože na nás nikdy nezávisela.
+- Můžeme **omezit četnost požadavků, zablokovat nebo smazat stránku pro spropitné** z důvodů
+  a způsobem uvedeným níže v části *Obsah, hlášení a omezení*.
+- Můžeme relé **změnit nebo zcela vypnout**. Pokud to někdy uděláme, nastavení jen se Stripe
+  a bez účtu budou fungovat dál, protože na nás nikdy nezávisela.
 
 Relé, stránku pro spropitné ani účet nesmíte používat k vydávání se za někoho jiného, k
-páchání podvodů, ke zveřejňování nelegálního nebo urážlivého obsahu, k získávání
-charitativních darů pod falešnou záminkou, k obcházení omezení četnosti požadavků či
-kontroly proti botům, ani k útokům na službu.
+páchání podvodů, ke zveřejňování nelegálního nebo urážlivého obsahu, k vybírání peněz na
+charitu, na nějakou věc nebo kampaň, k obcházení omezení četnosti požadavků či kontroly
+proti botům, ani k útokům na službu.
+
+## Obsah, hlášení a omezení
+
+**Jak něco nahlásit.** Pokud stránka pro spropitné nebo cokoli jiného, co hostujeme, vypadá
+nezákonně nebo porušuje tyto podmínky, použijte odkaz **Report this page** („Nahlásit tuto
+stránku“) přímo na stránce, nebo napište na
+**[contact@live.tips](mailto:contact@live.tips)**. Uveďte adresu stránky, co je špatně a
+proč, své jméno a e-mail a potvrďte, že je vaše hlášení podle vašeho nejlepšího vědomí
+přesné. Potvrdíme, že jsme ho dostali, a sdělíme vám, jak jsme rozhodli.
+
+**Co můžeme udělat.** Můžeme omezit nebo odstranit stránku, obsah nebo účet, které jsou
+nezákonné, porušují tyto podmínky nebo ohrožují službu či ostatní lidi. Rozhoduje člověk,
+případ od případu. Jediné automatizované nástroje jsou technické: omezení četnosti požadavků
+a kontrola proti botům.
+
+**Co dostanete od nás.** Pokud na vás máme kontaktní údaje, sdělíme vám, co jsme udělali,
+proč a jak to napadnout, nejpozději ve chvíli, kdy omezení začne platit. Odpovězte na tuto
+zprávu, nebo napište na stejnou adresu, a my rozhodnutí znovu posoudíme. Vždy se můžete
+obrátit na soud.
+
+**Kontaktní místo.** [contact@live.tips](mailto:contact@live.tips) je zároveň kontaktním
+místem pro uživatele a pro orgány podle unijního nařízení o digitálních službách (Digital
+Services Act). Psát můžete anglicky nebo finsky. Provozovatelem je Nikita Rabykin, Finsko.
 
 ## Konec
 
@@ -157,11 +211,10 @@ kontroly proti botům, ani k útokům na službu.
   **[contact@live.tips](mailto:contact@live.tips)** a uděláme to za vás.
 - **My** můžeme pozastavit, odvolat nebo smazat účet, stránku pro spropitné nebo přístup ke
   službě tam, kde se používají k čemukoli z výše uvedeného, nebo tam, kde by jejich provoz
-  ohrozil službu či ostatní lidi. Není tu žádná odvolací komise. Je tu e-mailová adresa a
-  člověk, který ji čte.
-- Pokud bude hostovaná služba někdy vypnuta, řekneme to na tomto webu. Není v ní zamčeno
-  nic hodnotného: peníze už jsou na vašem vlastním platebním účtu, aplikace je open source
-  a nastavení jen se Stripe nás nikdy nepotřebovalo.
+  ohrozil službu či ostatní lidi. Jak to probíhá, říká část *Obsah, hlášení a omezení*.
+- Pokud bude hostovaná služba někdy vypnuta, řekneme to na tomto webu. Není v ní zamčeno nic
+  hodnotného: peníze už jsou na vašem vlastním platebním účtu, aplikace je open source a
+  nastavení jen se Stripe a bez účtu nás nikdy nepotřebovalo.
 
 ## Bez záruky
 
@@ -175,24 +228,26 @@ třetí strany zachová, jak má.
 
 ## Odpovědnost
 
-**V maximálním rozsahu povoleném zákonem neneseme odpovědnost** za jakoukoli ztrátu nebo
-škodu vzniklou z vašeho používání live.tips. To zahrnuje — bez omezení — zmeškané,
-opožděné, zdvojené nebo nedoručené spropitné; spropitné zobrazené jako neověřené, které
-nikdy nebylo zaplaceno; data, která se nesesynchronizovala nebo která odešla s účtem, jenž
-jste nedokázali obnovit; ušlý příjem; zařízení, které selhalo na pódiu; jednání, výpadky
-nebo rozhodnutí Stripe, Revolutu, MobilePay, Monza, Googlu, Apple, Cloudflare nebo
-GitHubu; a cokoli, co jste ztratili, protože jste uvěřili číslu na obrazovce.
+live.tips je zdarma. **V rozsahu, v jakém to zákon dovoluje, neneseme odpovědnost** za
+ztrátu nebo škodu vzniklou z vašeho používání live.tips. To zahrnuje zmeškané, opožděné,
+zdvojené nebo nedoručené spropitné; spropitné zobrazené jako neověřené, které nikdy nebylo
+zaplaceno; data, která se nesynchronizovala nebo která odešla s účtem, jenž jste
+nedokázali obnovit; ušlý příjem; zařízení, které selhalo na pódiu; jednání, výpadky nebo
+rozhodnutí Stripe, Revolutu, MobilePay, Monza, Googlu, Apple, Cloudflare nebo GitHubu; a
+cokoli, co jste ztratili, protože jste spoléhali na číslo na obrazovce.
 
-live.tips je svobodný software, který jeden člověk rozdává zdarma. Nejsou tu žádné příjmy,
-z nichž by se dala financovat odpovědnost, a žádná se nepřijímá.
+Pokud přesto odpovědnost neseme, je naše celková odpovědnost vůči vám omezena na **100
+EUR**.
 
-Dvě upřímná omezení tohoto odstavce, protože podmínka, která zachází příliš daleko, nemá
-žádnou cenu:
+Žádné z těchto omezení se nevztahuje na:
 
-- **Nevylučujeme** odpovědnost za **smrt nebo újmu na zdraví způsobenou nedbalostí, za
-  podvod ani za cokoli dalšího, co nelze zákonně vyloučit**.
-- Pokud jste **spotřebitel**, zůstávají vám všechna **kogentní práva, která vám dává vaše
-  místní právo**. Nic zde vám je nebere.
+- **úmysl nebo hrubou nedbalost** ani na podvod;
+- **smrt nebo újmu na zdraví**;
+- vaše práva podle **předpisů o ochraně osobních údajů**;
+- **kogentní odpovědnost za výrobek** ani na cokoli dalšího, co nelze zákonně omezit.
+
+Pokud jste **spotřebitel**, zůstávají vám všechna **kogentní práva, která vám dává vaše
+místní právo**. Nic zde vám je nebere.
 
 ## Software je váš
 
@@ -206,9 +261,24 @@ podmínky upravují **hostovanou službu** — tento web, účty a relé, které
 
 ## Změny
 
-Tyto podmínky můžeme aktualizovat, jak se bude měnit software. Každá minulá verze je ve
-veřejné historii gitu, takže si můžete přesně prohlédnout, co se změnilo a kdy. Pokud
-službu po změně používáte dál, znamená to, že ji přijímáte.
+Tyto podmínky můžeme změnit, když to vyžaduje služba, zákon nebo bezpečnost. Pokud máte
+účet, oznámíme vám podstatnou změnu **alespoň 30 dní předtím**, než začne platit, a to v
+aplikaci, na tomto webu nebo e-mailem. Dřív může změna začít platit jen tehdy, když to
+vyžaduje zákon nebo naléhavé bezpečnostní riziko. Pokud nesouhlasíte, můžete do té doby svůj
+účet smazat. O souhlas se změnou, která podstatně omezuje vaše práva, vás požádáme. Každá
+minulá verze je ve veřejné historii gitu, takže si můžete přesně prohlédnout, co se změnilo
+a kdy.
+
+Tato verze platí ihned pro každého, kdo službu začne používat nebo ji přijme. Pro účty
+vytvořené před 22. prosincem 2026 platí od **22. ledna 2027**.
+
+## Právo a spory
+
+Tyto podmínky se řídí finským právem a spory rozhodují finské soudy. Pokud jste
+**spotřebitel**, zůstává vám kogentní ochrana země, ve které žijete, i jakékoli vaše právo
+zahájit spor nebo se hájit u jejích soudů.
+
+Pokud se některá z těchto podmínek ukáže jako neplatná, ostatní zůstávají v platnosti.
 
 ## Kontakt
 
@@ -217,4 +287,5 @@ službu po změně používáte dál, znamená to, že ji přijímáte.
 ## Jazyk
 
 Tyto podmínky vydáváme ve všech jazycích, které web podporuje, pro vaše pohodlí. Pokud se
-překlad a anglická verze rozcházejí, **platí anglická verze**.
+překlad a anglická verze rozcházejí, **originálem je anglická verze**. Pokud jste
+spotřebitel a spoléhali jste na překlad, rozdíl se nepoužije proti vám.

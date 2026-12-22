@@ -23,21 +23,21 @@ kann deine Abostufen lesen.
 
 Alles an diesen Produkten folgt aus dieser einen Annahme. Die Mitgliedschaften,
 der Shop, die exklusiven Beiträge, die Galerie, die Discord-Rollen. Es ist eine
-gute Annahme, und sie bedienen sie gut. Wir tun hier nicht verschämt: Der eigene
-„Spendier dem Entwickler einen Kaffee"-Link dieses Projekts führt zu Buy Me a
-Coffee, und diesen Job erledigt er einwandfrei.
+gute Annahme, und sie bedienen sie gut.
 
 TipTopJar trifft es eher — es ist ein Trinkgeld-Produkt statt einer
-Creator-Plattform, und es druckt einen QR-Code. Aber es fängt trotzdem damit an,
-dir einen Benutzernamen zu reservieren, deine Identität zu prüfen und ein
-PayPal-Business-Konto zu verlangen.
+Creator-Plattform, und es druckt einen QR-Code. Aber nach seinen öffentlichen Seiten vom
+Juli 2026 fängt es trotzdem damit an, dir einen Benutzernamen zu reservieren, deine
+Identität zu prüfen und ein PayPal-Business-Konto zu verlangen.
 
 Nichts davon ist falsch. Es ist nur keine Bühne.
 
 ## Über die Gebühr streiten sich alle
 
 Es ist auch der Teil, bei dem die ehrliche Antwort weniger schmeichelhaft für uns
-ausfällt, als es das Marketing gern hätte — also machen wir es ordentlich.
+ausfällt, als es das Marketing gern hätte — also machen wir es ordentlich. Alles
+Folgende ist das, was im Juli 2026 auf den öffentlichen Seiten der jeweiligen Dienste
+stand.
 
 **Ko-fi nimmt 0% von einem Trinkgeld** und zahlt es direkt auf dein eigenes
 Stripe- oder PayPal-Konto. Ihre Worte: *„Bei Ko-fi wirst du direkt bezahlt, wir
@@ -51,15 +51,14 @@ und weiteren 0.5% Auszahlungsgebühr. Dein Geld liegt dann in einem Guthaben, an
 das du nicht herankommst, bis es $10 erreicht, und die erste Auszahlung durchläuft
 eine Prüfschlange, die laut ihrem Hilfebereich normalerweise 7 bis 14 Tage dauert.
 
-**TipTopJar** erhebt eine Gebühr pro Trinkgeld, die es deinen Fan zusätzlich zu
-seinem Trinkgeld zahlen lässt — ihr Product-Hunt-Eintrag nennt sie pauschal 5%,
-obwohl die Zahl auf der Seite selbst nirgends auftaucht. Der kostenlose Tarif
+**TipTopJar** beschreibt eine Gebühr pro Trinkgeld, um deren Übernahme dein Fan zusätzlich
+zu seinem Trinkgeld gebeten wird. Den Prozentsatz haben wir auf der Website nicht gefunden,
+also frag nach, bevor du dich anmeldest. Der kostenlose Tarif
 trägt eine **einmalige Einrichtungsgebühr von $9.99** und zahlt in 3 bis 5
 Werktagen aus; Auszahlungen am selben Tag kosten $9.99 im Monat.
 
-Also: Eines ist bei Trinkgeld kostenlos, eines nimmt ein Zehntel deines Abends,
-sobald der Zahlungsdienstleister fertig ist, und eines verlangt zehn Dollar, bevor
-dein erster Fan überhaupt etwas gescannt hat.
+Also: Eines ist bei Trinkgeld kostenlos, eines nimmt 5% zusätzlich zu dem, was der
+Zahlungsdienstleister nimmt, und eines nennt eine Einrichtungsgebühr von etwa zehn Dollar.
 
 ## Null Prozent ist nicht dasselbe wie nichts
 
@@ -78,21 +77,20 @@ Abwicklers ist bei einem Trinkgeld von €2 dieselbe wie bei einem von €200, u
 Trinkgelder sind ihrer Natur nach klein. Ein Karten-Trinkgeld landet immer ein
 bisschen leichter, als es geworfen wurde.
 
-**Ein Revolut- oder MobilePay-Trinkgeld hat überhaupt keinen Abwickler drin.** Dein
-Fan öffnet sein eigenes Revolut und schickt Geld an dein `@username`;
-Revolut-zu-Revolut-Überweisungen sind kostenlos und landen in Sekunden. Oder er
-öffnet MobilePay und zahlt in deine Box, was in Finnland für private Überweisungen
-unter €400 kostenlos ist — eine Schwelle, an die kein Straßenmusiker-Trinkgeld je
-herankommt. Es ist dasselbe, was passiert, wenn jemand einem Freund ein Bier
-zurückzahlt, denn genau das ist es buchstäblich: eine private Überweisung zwischen
-zwei Menschen. Kein Händler, kein Acquirer, kein Prozentsatz, keine dreißig Cent.
+**Eine Überweisung innerhalb von Revolut oder MobilePay hat keinen Kartenabwickler drin.**
+Dein Fan öffnet seine eigene App und schickt dir das Geld. Im Juli 2026 sagte Revolut, dass
+Überweisungen zwischen seinen Privatnutzern kostenlos sind, und MobilePay in Finnland sagte
+dasselbe über private Überweisungen unter €400.
 
-Ein Trinkgeld von €5 kommt als €5 an. Nicht als €5 minus einem Anteil von nichts,
-minus einer Bearbeitungsgebühr, minus einer Auszahlungsgebühr. Als €5.
+Dazu gehört ein echtes Sternchen. **Diese kostenlosen Preise gelten für private Nutzung.**
+MobilePay sagt, dass seine Box nur für private Nutzung ist, und private Revolut- und
+Monzo-Konten sind nicht für geschäftliche Nutzung. Wenn du auftrittst, um Einnahmen zu
+erzielen, nutze ein Geschäftsprodukt, das seine eigenen Gebühren hat, oder nimm die Zahlung
+über Stripe an — auch MobilePay lässt sich so annehmen. Ein Anbieter kann ein Konto
+einschränken, das gegen seine Bedingungen verstößt.
 
-Das ist es, was „keine Gebühren" bedeuten sollte, und auf diesen beiden Schienen
-können wir es ohne Sternchen sagen. Ein seltsames Fazit für ein Gebührenkapitel,
-also sagen wir den leisen Teil laut: Das Geld war nie das Teure, das sie nehmen.
+Prüf also, was für dich gilt, bevor du damit rechnest, dass ein Trinkgeld von €5 als €5
+ankommt. Und dann der leise Teil: Das Geld war nie das Teure, das sie nehmen.
 
 ## Was sie wirklich nehmen, ist der Raum
 
@@ -109,11 +107,13 @@ Grund, warum das Bargeldglas vierhundert Jahre lang funktioniert hat, und es ist
 das, was starb, als alle aufhörten, Münzen bei sich zu tragen.
 
 Ko-fi hat Stream-Alerts, und es sind gute — aber es ist ein OBS-Overlay, gedacht
-für einen Zuschauer, der zu Hause vor Twitch sitzt. Buy Me a Coffee hat gar keine
-Live-Fläche. TipTopJar druckt dir einen QR-Code und zeigt dir ein
+für einen Zuschauer, der zu Hause vor Twitch sitzt. Auf den öffentlichen Seiten von Buy Me
+a Coffee haben wir keine Anzeige gefunden, die für einen Raum mit Live-Publikum gedacht ist.
+TipTopJar druckt dir einen QR-Code und zeigt dir ein
 Echtzeit-Dashboard, was ein Bildschirm für *dich* ist, nicht für den Raum.
 
-Nicht eines davon stellt deinem Publikum ein Glas vor die Nase.
+Nach ihren öffentlichen Seiten vom Juli 2026 haben wir keines gefunden, das deinem Publikum
+ein Glas vor die Nase stellt.
 
 ![Zwei Wege, auf denen ein Trinkgeld zum Künstler gelangt: durch eine Plattform, ein gehaltenes Guthaben und eine Auszahlungsschlange, oder direkt vom Fan zum Künstler.](assets/money-path-de.svg)
 
@@ -124,15 +124,14 @@ es der Natur dessen entspringt, was sie ist.
 
 Um ein Revolut-Trinkgeld mit live.tips zu nehmen, tippst du dein `@username` in
 die App. Um MobilePay zu nehmen, fügst du deinen Box-Link ein. Das ist die
-komplette Integration. Kein Konto, keine Anmeldung, keine Identitätsprüfung, keine
-Bankdaten, kein Warten auf eine Bestätigungsmail — Sekunden, während des
+komplette Integration auf unserer Seite. Kein live.tips-Konto, keine Identitätsprüfung
+durch uns, kein Warten auf eine Bestätigungsmail — Sekunden, während des
 Soundchecks, im Stehen, auf dem Handy, das du ohnehin schon in der Hand hast.
 
-Ko-fi, Buy Me a Coffee und TipTopJar können das nicht bieten, und nicht, weil sie
-faul wären. Ihr ganzes Modell verlangt, dass sie in der Zahlung sitzen und wissen,
-dass sie stattfand. Man kann nicht in einer Zahlung sitzen, die zwei Menschen
-einander leisten, also kann eine Plattform dir niemals die Schienen reichen, die
-nichts kosten. Sie muss dich über die leiten, die etwas kosten.
+Auf den öffentlichen Seiten von Ko-fi, Buy Me a Coffee und TipTopJar haben wir das nicht
+gefunden, und das liegt nicht daran, dass sie faul wären. Ihr Modell ist, zu wissen, dass
+eine Zahlung stattfand, und eine App kann eine Zahlung nicht sehen, die zwei Menschen
+einander leisten.
 
 Und genau hier sollten wir ehrlich zu dir sein. **live.tips kann es genauso wenig
 wissen.** Revolut und MobilePay haben keine Möglichkeit, eine Zahlung zu
@@ -146,9 +145,11 @@ Karten-Trinkgelder sind der bestätigte Weg, und sie laufen über Stripe. Das
 bedeutet ein Stripe-Konto auf deinen Namen — Stripe macht seine eigene
 Identitätsprüfung, wie es jeder regulierte Abwickler muss. Was es nicht bedeutet,
 ist ein Konto bei *uns*: Du erstellst einen eingeschränkten API-Schlüssel, fügst
-ihn ein, und die App spricht mit `api.stripe.com` und mit sonst nichts. Du *kannst*
+ihn ein, und die App liest deine Trinkgelder direkt von `api.stripe.com`, ohne
+live.tips-Server dazwischen. Du *kannst*
 dich anmelden, wenn deine Bands und deine Historie dir auf ein zweites Gerät folgen
-sollen — aber nichts verlangt es von dir, und abgemeldet ist die Voreinstellung. Den
+sollen — dann werden dein Schlüssel, verschlüsselt, und deine Trinkgeld-Historie auf unserem
+Server gespeichert. Aber nichts verlangt es von dir, und abgemeldet ist die Voreinstellung. Den
 ganzen Geldweg haben wir in
 [wie live.tips mit Geld umgeht](post:how-live-tips-handles-money)
 beschrieben.
@@ -159,19 +160,19 @@ beschrieben.
 
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
-| **Anteil am Trinkgeld** | keiner | keiner | 5% | ~5%, auf das Trinkgeld des Fans aufgeschlagen |
-| **Bearbeitungsgebühr** | die von Stripe — **gar keine** bei Revolut / MobilePay | die von Stripe / PayPal, immer | die von Stripe, + 0.5% Auszahlung | die des Abwicklers |
+| **Anteil am Trinkgeld** | keiner | keiner | 5% | eine Gebühr pro Trinkgeld, auf das Trinkgeld des Fans aufgeschlagen |
+| **Bearbeitungsgebühr** | die von Stripe; bei Revolut / MobilePay das, was deine Kontoart kostet | die von Stripe / PayPal, immer | die von Stripe, + 0.5% Auszahlung | die des Abwicklers |
 | **Wer dein Geld hält** | niemand | niemand | Buy Me a Coffee | TipTopJar |
 | **Wann du es bekommst** | sobald das Trinkgeld durch ist | sobald das Trinkgeld durch ist | ab $10, erste Auszahlung 7–14 Tage | 3–5 Werktage, oder $9.99/Mon. für denselben Tag |
 | **Kosten für den Start** | kostenlos | kostenlos | kostenlos | $9.99 Einrichtungsgebühr |
 | **Konto beim Tool** | optional | erforderlich | erforderlich | erforderlich, plus Ausweisprüfung |
-| **Ein Glas, das das Publikum sehen kann** | ja | nein | nein | nein |
-| **Revolut / MobilePay** | ja | nein | nein | nein |
+| **Ein Glas, das das Publikum sehen kann** | ja | nicht gefunden | nicht gefunden | nicht gefunden |
+| **Revolut / MobilePay** | ja | nicht gefunden | nicht gefunden | nicht gefunden |
 | **Open Source** | MIT | nein | nein | nein |
 
 </div>
 
-Gebühren und Auszahlungsbedingungen wie auf den jeweiligen Seiten der Dienste im Juli 2026 veröffentlicht, mit Ausnahme des Prozentsatzes von TipTopJar, der nur in dessen Product-Hunt-Eintrag steht. Revolut-zu-Revolut-Überweisungen sind laut Revolut kostenlos; MobilePays finnische Privatüberweisungen sind unter €400 kostenlos, darüber nimmt es 1%. Preise ändern sich; geh und prüfe sie selbst, statt dich auf das Wort eines Konkurrenten zu verlassen.
+Gebühren, Auszahlungsbedingungen und Funktionen wie auf den öffentlichen Seiten der jeweiligen Dienste im Juli 2026 beschrieben; „nicht gefunden" heißt, dass wir es dort nicht gesehen haben, nicht, dass es das nicht gibt. Die Preise von Revolut und MobilePay für private Überweisungen gelten nur für private Nutzung. live.tips ist mit keinem dieser Dienste verbunden. Preise ändern sich; geh und prüfe sie selbst, statt dich auf das Wort eines Konkurrenten zu verlassen.
 {: .footnote }
 
 ## Wann du live.tips nicht nutzen solltest
@@ -183,14 +184,15 @@ Version davon, als wir sie je bauen werden, und bei Trinkgeld kostet es dich
 nichts.
 
 live.tips ist keine Plattform und versucht auch nicht, eine zu werden. Es gibt
-keine Seite zu pflegen, keinen Benutzernamen zu reservieren, keine
-Nutzungsbedingungen, gegen die man verstoßen könnte, keine Sperr-Mail, die um elf
-Uhr abends vor einem Auftritt eintrudelt. Es gibt nichts zu sperren. Die App läuft
-in deinem Browser, der Schlüssel liegt im Schlüsselbund deines Geräts, das Ganze
-ist MIT-lizenziert auf GitHub, und würden wir morgen verschwinden, funktionierte
-der QR-Code, der auf deinem Gitarrenkoffer klebt, weiter, weil er auf
-[deinen eigenen Stripe-Link](post:one-qr-code-every-payment-method) zeigt, nicht
-auf uns.
+keine Seite zu pflegen und keinen Benutzernamen zu reservieren. Die gehosteten Teile —
+Konten und die Trinkgeldseiten, die mehrere Methoden auflisten — haben durchaus
+[Nutzungsbedingungen](/de/terms/), und wir können eine Seite entfernen, die gegen sie
+verstößt. Eine reine Stripe-Konfiguration ohne Konto braucht diese Teile nicht: Der
+Schlüssel bleibt auf deinem Gerät, das Ganze ist MIT-lizenziert auf GitHub, und würden wir
+morgen verschwinden, funktionierte der QR-Code, der auf deinem Gitarrenkoffer klebt, weiter,
+weil er auf deinen eigenen Stripe-Link zeigt, nicht auf uns. (Ein Code, der
+[eine Seite für jede Methode](post:one-qr-code-every-payment-method) öffnet, zeigt
+tatsächlich auf unser Relay.)
 
 Das ist kein Versprechen über unsere Absichten. Es ist eine Beschreibung dessen,
 was wir gebaut haben, und du kannst es nachlesen.

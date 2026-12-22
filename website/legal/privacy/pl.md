@@ -1,13 +1,14 @@
 ---
 title: Polityka prywatności
-description: live.tips nie ma plików cookie, reklam ani śledzenia między stronami, a jedynie podstawowe statystyki odwiedzin bez plików cookie, i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
+description: live.tips nie ustawia własnych plików cookie, nie ma reklam ani śledzenia między stronami, a jedynie podstawowe statystyki odwiedzin bez plików cookie, i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
 updated: 2026-12-22
 updated_label: Ostatnia aktualizacja 22 grudnia 2026
 ---
 
 live.tips to otwartoźródłowy słoik na napiwki dla artystów. Prowadzi go **Nikita Rabykin**,
-niezależny programista, a nie firma. Jeśli cokolwiek poniżej ma dla Ciebie znaczenie, napisz
-na **[contact@live.tips](mailto:contact@live.tips)** — pod tym adresem odbiera człowiek.
+niezależny programista z Finlandii, a nie firma. Jeśli cokolwiek poniżej ma dla Ciebie
+znaczenie, napisz na **[contact@live.tips](mailto:contact@live.tips)** — pod tym adresem
+odbiera człowiek.
 
 Ta polityka jest szczera także w nudnych miejscach. Wolimy powiedzieć „przechowujemy Twoje
 imię tak długo, jak długo trzymasz zespół" niż twierdzić, że nie przechowujemy nic, i się
@@ -19,7 +20,9 @@ mylić.
   domyślnie. Jeśli chcesz mieć swoje zespoły i swoją historię na drugim urządzeniu, możesz
   się zalogować — i wtedy część tego jest przechowywana na serwerze, i więcej niż wcześniej.
   Co jest czym, opisujemy niżej.
-- **Bez plików cookie.** Ani jednego, nigdzie.
+- **Nie ustawiamy plików cookie.** Cloudflare, które chroni stronę, może ustawić ściśle
+  niezbędny plik cookie związany z bezpieczeństwem. Własne strony płatności Stripe używają
+  plików cookie Stripe.
 - **Podstawowe statystyki odwiedzin i nic więcej.** Korzystamy z Cloudflare Web Analytics,
   żeby widzieć, ile mniej więcej osób nas odwiedza. Nie ustawia plików cookie i nie śledzi
   Cię na innych stronach. Reklam nie ma.
@@ -28,14 +31,27 @@ mylić.
   celach marketingowych.
 - **Nigdy nie dotykamy Twoich pieniędzy.** Napiwki trafiają prosto od fana na własne konto
   artysty w Stripe, Revolut, MobilePay lub Monzo. Nigdy nie ma żadnego salda live.tips.
-- **Bez konta aplikacja rozmawia wyłącznie ze Stripe** — z żadnym serwerem live.tips. Jeśli
-  się zalogujesz, to się zmienia: Twój klucz Stripe przenosi się na nasz serwer, a Twoje napiwki przechodzą przez nas, żebyśmy mogli umieścić je na Twoich pozostałych urządzeniach.
-  To uczciwa cena zalogowania się i jest w całości opisana niżej.
+- **Bez konta i tylko ze Stripe Twój klucz i Twoje napiwki nigdy nie trafiają na serwer
+  live.tips.** Jeśli się zalogujesz, to się zmienia: Twój klucz Stripe przenosi się na nasz
+  serwer, a Twoje napiwki przechodzą przez nas, żebyśmy mogli umieścić je na Twoich
+  pozostałych urządzeniach. To uczciwa cena zalogowania się i jest w całości opisana niżej.
 - **Powiadomienia push są nowe, opcjonalne i tylko dla zalogowanych kont.** Nic nie jest
   wysyłane do urządzenia, które nigdy ich nie włączyło, a do urządzenia bez konta nie jest
   wysyłane w ogóle żadne.
 - Serwery, które prowadzimy, działają na Firebase od Google. Istnieją, gdy artysta włączy
-  Revolut, MobilePay lub Monzo — albo gdy się zaloguje.
+  Revolut, MobilePay lub Monzo — albo gdy się zaloguje. Samo logowanie (Firebase
+  Authentication) jest przetwarzane w **Stanach Zjednoczonych**.
+
+## Kto za co odpowiada
+
+- **My jesteśmy administratorem** (tym, kto decyduje, po co i jak używa się danych) w
+  zakresie kont i urządzeń, bezpieczeństwa i ochrony przed nadużyciami, statystyk odwiedzin
+  oraz e-maili o usłudze.
+- **Artysta jest administratorem danych o napiwkach swoich fanów**: imion, wiadomości, kwot i
+  próśb o piosenki. Przetwarzamy je dla artysty, jako jego podmiot przetwarzający, na
+  podstawie naszej [Umowy powierzenia przetwarzania danych](/pl/dpa/). Jeśli jesteś fanem,
+  możesz zwrócić się do artysty albo do nas; to, co dotyczy artysty, przekazujemy jemu i
+  pomagamy mu odpowiedzieć.
 
 ## Ta strona
 
@@ -47,12 +63,15 @@ przetwarza te dane na podstawie własnego
 Nie czytamy tych logów, a GitHub nam ich nie pokazuje.
 
 Strona jest dostarczana przez **Cloudflare**, które w związku z tym również widzi adres IP i
-user-agent przeglądarki przy każdym żądaniu oraz odfiltrowuje złośliwy ruch.
+user-agent przeglądarki przy każdym żądaniu oraz odfiltrowuje złośliwy ruch. Żeby odróżnić
+ludzi od botów, Cloudflare może uruchomić w Twojej przeglądarce niewielki test i ustawić
+**ściśle niezbędny plik cookie związany z bezpieczeństwem** (na przykład `cf_clearance` lub
+`__cf_bm`). Nie możemy odczytać z niego niczego o Tobie.
 
-Poza tym strony, które czytasz, wczytują **z zewnątrz tylko jedną rzecz**: niewielki skrypt
-Cloudflare Web Analytics opisany niżej. Czcionki, ikony i obrazy są serwowane z samego
-live.tips. Nie ma tu Google Analytics, menedżera tagów, piksela reklamowego ani osadzonego
-widżetu.
+Poza własnymi skryptami Cloudflare, które służą bezpieczeństwu i szybkości, te strony
+wczytują **z zewnątrz tylko jedną rzecz**: niewielki skrypt Cloudflare Web Analytics opisany
+niżej. Czcionki, ikony i obrazy są serwowane z samego live.tips. Nie ma tu Google Analytics,
+menedżera tagów, piksela reklamowego ani osadzonego widżetu.
 
 ### Statystyki odwiedzin
 
@@ -69,9 +88,10 @@ napiwków, Twojego klucza Stripe ani niczego, co wpisujesz. Jeśli wolisz nie by
 wystarczy bloker treści, który blokuje `cloudflareinsights.com`, a wszystko inne będzie
 działać dalej.
 
-Strona przechowuje **dwie wartości w `localStorage` Twojej przeglądarki** — obie ustawione
-przez Ciebie, obie czytelne wyłącznie dla tej strony i żadna z nich nigdy nigdzie nie jest
-wysyłana:
+Te strony internetowe przechowują **dwie wartości w `localStorage` Twojej przeglądarki** —
+obie ustawione przez Ciebie, obie możliwe do odczytania wyłącznie spod tego adresu i żadna z
+nich nigdy nigdzie nie jest wysyłana (przeglądarkowa wersja aplikacji przechowuje więcej;
+patrz *Tryb pierwszy*):
 
 | Klucz | Co zapamiętuje |
 | --- | --- |
@@ -90,21 +110,27 @@ Wszystko poniżej zależy od jednego pytania: **czy się zalogowałeś?**
 Aplikacja działa **na własnym urządzeniu artysty** i wszystko, co wie, mieszka właśnie tam:
 
 - **Ograniczony klucz Stripe** jest przechowywany w pęku kluczy urządzenia (Keychain w
-  iOS/macOS, Keystore w Androidzie) i jest wysyłany wyłącznie do `api.stripe.com`.
+  iOS/macOS, Keystore w Androidzie) i jest wysyłany wyłącznie do `api.stripe.com`. **W wersji
+  przeglądarkowej nie ma pęku kluczy:** klucz jest przechowywany we własnej pamięci tej
+  przeglądarki, a to słabsza ochrona. Używaj wersji przeglądarkowej tylko na urządzeniu,
+  któremu ufasz, a tam, gdzie możesz, wybieraj zainstalowaną aplikację.
 - **Historia napiwków, historia sesji, cel, lista próśb o piosenki i ustawienia aplikacji**
   są przechowywane w lokalnej pamięci urządzenia. Obejmuje to imiona i wiadomości, które
   fani dołączają do swoich napiwków.
-- Odinstalowanie aplikacji usuwa to wszystko. Po naszej stronie nie ma kopii zapasowej w
-  chmurze, bo w tym trybie po naszej stronie nie ma żadnej chmury.
+- **Usuń swoje profile w aplikacji, zanim ją odinstalujesz.** Na urządzeniach Apple klucz
+  może pozostać w pęku kluczy po odinstalowaniu, a na Androidzie Twoja własna kopia zapasowa
+  Google może obejmować dane aplikacji. Możesz też w każdej chwili unieważnić klucz w Stripe.
+  Po naszej stronie nie ma kopii zapasowej w chmurze.
 
-**Nigdy nic z tego nie otrzymujemy.** Sama aplikacja nie zawiera żadnego SDK analitycznego,
-raportowania awarii ani kodu reklamowego — żadnych, nawet wyłączonych. Jedyny dodatek
-dotyczy **przeglądarkowej wersji**: strona, która wczytuje aplikację, zawiera statystyki
-odwiedzin opisane w części *Ta strona*. (Powiadomienia push istnieją, ale to funkcja dla
-zalogowanych i są wyłączone, dopóki ich nie włączysz — patrz *Tryb drugi*. Do urządzenia bez
-konta nie jest wysyłane żadne.)
+**Jeśli używasz tylko Stripe, nigdy nic z tego nie otrzymujemy.** Jeśli włączysz Revolut,
+MobilePay lub Monzo, na naszym serwerze powstaje strona napiwków, patrz *Przekaźnik*. Sama
+aplikacja nie zawiera żadnego SDK analitycznego, raportowania awarii ani kodu reklamowego —
+żadnych, nawet wyłączonych. Jedyny dodatek dotyczy **przeglądarkowej wersji**: strona, która
+wczytuje aplikację, zawiera statystyki odwiedzin opisane w części *Ta strona*. (Powiadomienia
+push istnieją, ale to funkcja dla zalogowanych i są wyłączone, dopóki ich nie włączysz —
+patrz *Tryb drugi*. Do urządzenia bez konta nie jest wysyłane żadne.)
 
-Dwa doprecyzowania, żeby pozostało to dokładnie prawdą:
+Trzy doprecyzowania, żeby pozostało to dokładnie prawdą:
 
 - Aplikacja pobiera **kursy walut** raz dziennie z publicznych API kursowych
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). To zwykłe zapytania o
@@ -112,6 +138,10 @@ Dwa doprecyzowania, żeby pozostało to dokładnie prawdą:
   napiwku — ale, jak każde zapytanie sieciowe, ujawniają tym usługom Twój adres IP.
 - Jeśli korzystasz z **przeglądarkowej wersji** aplikacji, Twoja przeglądarka pobiera ją z
   naszego statycznego hosta i obejmują ją statystyki odwiedzin (patrz *Ta strona* powyżej).
+- Aplikacja zawiera oprogramowanie **Firebase** od Google, które uruchamia się razem z nią,
+  nawet jeśli nigdy się nie zalogujesz. Wersja przeglądarkowa wczytuje to oprogramowanie oraz
+  silnik, który rysuje aplikację, z serwerów Google (`gstatic.com`), więc Google widzi Twój
+  adres IP. Nie dostaje żadnych napiwków ani klucza Stripe.
 
 ### Tryb drugi — zalogowałeś się. Wtedy część danych świadomie opuszcza urządzenie.
 
@@ -156,12 +186,13 @@ innemu** — żadne inne konto nie może go odczytać, także przez zgadywanie a
 | Niewielki **dokument profilu** — wybrana nazwa konta i użyty dostawca logowania | żeby przełącznik kont mógł je podpisać |
 | **Kanał dzwonka** — ograniczona lista ostatnich napiwków i próśb o piosenki, które przyszły, gdy nie trwał żaden koncert | żebyś mógł nadrobić to, co Cię ominęło |
 
-A teraz rzecz najważniejsza, wprost: **bez konta imię i wiadomość fana nigdy nie opuszczają
-urządzenia artysty. Z kontem są przechowywane na serwerach Google pod uid artysty, jako
-część jego własnej zsynchronizowanej historii**, i — jak wyjaśniają dwa kolejne rozdziały —
-**to teraz nasz serwer je tam zapisuje.** Żadne inne konto nie może ich odczytać, my do nich
-nie zaglądamy i nic z nich nie wyprowadzamy — ale one tam są i zostają tam tak długo, jak
-istnieje zespół, i powinieneś o tym wiedzieć, zanim się zalogujesz.
+A teraz rzecz najważniejsza, wprost: **bez konta i tylko ze Stripe imię i wiadomość fana
+nigdy nie trafiają na nasz serwer. Z kontem są przechowywane na serwerach Google pod uid
+artysty, jako część jego własnej zsynchronizowanej historii**, i — jak wyjaśniają dwa kolejne
+rozdziały — **to teraz nasz serwer je tam zapisuje.** Żadne inne konto nie może ich odczytać
+i nic się z nich nie wyprowadza. Jako operator mamy techniczny dostęp do bazy danych i
+używamy go wyłącznie do prowadzenia, zabezpieczania i naprawiania usługi. Imiona i wiadomości
+są usuwane po **24 miesiącach**; kwoty zostają tak długo, jak istnieje zespół.
 
 Wylogowanie przywraca urządzenie do trybu lokalnego. Nie usuwa danych konta — patrz
 *Usuwanie rzeczy* poniżej.
@@ -223,10 +254,10 @@ ominął. Napiwek, który przychodzi, gdy Twoja scena jest na żywo, nie wysyła
 oglądasz.
 
 - Żeby dostarczyć push, **Firebase Cloud Messaging (FCM)** od Google potrzebuje **tokenu
-  push** dla urządzenia. Przechowujemy ten token oraz język interfejsu urządzenia we własnym
-  zapisie tego urządzenia pod Twoim kontem, i jest on usuwany w chwili, gdy wyłączysz
-  powiadomienia, unieważnisz urządzenie albo się wylogujesz. Martwe tokeny są usuwane
-  automatycznie.
+  push** dla urządzenia. Na urządzeniach Apple wiadomość przechodzi także przez Apple.
+  Przechowujemy ten token oraz język interfejsu urządzenia we własnym zapisie tego urządzenia
+  pod Twoim kontem, i jest on usuwany w chwili, gdy wyłączysz powiadomienia, unieważnisz
+  urządzenie albo się wylogujesz. Martwe tokeny są usuwane automatycznie.
 - Samo powiadomienie mówi, co przyszło — kwotę oraz imię fana lub tytuł piosenki, jeśli je
   zostawił. Ta sama krótka lista jest przechowywana w **kanale dzwonka** Twojego konta,
   ograniczonym do stu najnowszych wpisów, żebyś mógł przewinąć wstecz to, co przyszło, gdy Cię
@@ -234,29 +265,45 @@ oglądasz.
 - W sieci dostarczenie push wymaga niewielkiego **service workera** w katalogu głównym strony
   oraz SDK wiadomości Firebase, które Twoja przeglądarka pobiera z Google (`gstatic.com`) za
   pierwszym razem. Push w sieci jest następnie przenoszony przez własną usługę push Twojej
-  przeglądarki (dla Chrome jest to usługa Google). Nic z tego się nie wczytuje, dopóki nie
-  włączysz powiadomień.
+  przeglądarki (dla Chrome jest to usługa Google). Dopóki nie włączysz powiadomień, nie
+  przechowujemy żadnego tokenu push.
 - **Konto gościa i urządzenie bez konta nie dostają żadnych pushy**, bo push wymaga konta, do
   którego możemy dostarczyć, i tokenu, który zdecydowałeś się dać.
 
 ## Gdzie to wszystko fizycznie mieszka
 
-Firebase Auth, Cloud Firestore, nasze Cloud Functions oraz klucz Cloud KMS, który opakowuje
-Twój sekret Stripe, działają w **Unii Europejskiej** — baza danych w multiregionie `eur3` od
-Google, funkcje i pęk kluczy w `europe-west1`. Google działa jako nasz podmiot przetwarzający
-na podstawie
-[warunków prywatności i bezpieczeństwa Firebase](https://firebase.google.com/support/privacy)
-oraz własnej [polityki prywatności](https://policies.google.com/privacy). Jak każdy duży
-dostawca, Google może angażować infrastrukturę poza UE na potrzeby wsparcia i
-bezpieczeństwa; regulują to tamte warunki, nie my. Powiadomienia push, gdy trafią już do
-Firebase Cloud Messaging oraz usługi push Twojej przeglądarki lub telefonu, wędrują przez
-infrastrukturę tych firm, żeby dotrzeć do Twojego urządzenia.
+Cloud Firestore, nasze Cloud Functions oraz klucz Cloud KMS, który opakowuje Twój sekret
+Stripe, są hostowane w **Unii Europejskiej** — baza danych w multiregionie `eur3` od Google,
+funkcje i pęk kluczy w `europe-west1`.
+
+**Firebase Authentication działa w Stanach Zjednoczonych.** Jeśli się zalogujesz,
+przetwarzane są tam Twój identyfikator użytkownika oraz, o ile nie jesteś gościem, Twój adres
+e-mail i imię. Firebase Cloud Messaging, które przenosi powiadomienia push, może przetwarzać
+dane wszędzie tam, gdzie Google ma swoje obiekty. Resend, który przenosi naszą pocztę,
+przechowuje swoje dane w Stanach Zjednoczonych. Cloudflare i GitHub działają za pośrednictwem
+serwerów na całym świecie.
+
+Te przekazania danych opierają się na **Ramach ochrony danych UE–USA (EU–US Data Privacy
+Framework)**, jeśli firma ma odpowiednią certyfikację, a w pozostałych przypadkach na
+**standardowych klauzulach umownych** Komisji Europejskiej zawartych w warunkach
+przetwarzania danych tej firmy. Napisz do nas, jeśli chcesz wiedzieć, gdzie je przeczytać.
+
+Google działa jako nasz podmiot przetwarzający na podstawie [warunków prywatności i
+bezpieczeństwa Firebase](https://firebase.google.com/support/privacy) oraz własnej [polityki
+prywatności](https://policies.google.com/privacy). Jak każdy duży dostawca, Google może
+angażować infrastrukturę poza UE na potrzeby wsparcia i bezpieczeństwa; regulują to tamte
+warunki, nie my. Powiadomienia push, gdy trafią już do Firebase Cloud Messaging oraz usługi
+push Twojej przeglądarki lub telefonu, wędrują przez infrastrukturę tych firm, żeby dotrzeć
+do Twojego urządzenia.
 
 ## Stripe
 
 Kiedy fan płaci kartą, znajduje się na stronie płatności **Stripe**, nie naszej. Stripe
 zbiera i przetwarza jego dane płatnicze jako niezależny administrator danych na podstawie
 [Polityki prywatności Stripe](https://stripe.com/privacy). Nigdy nie widzimy numerów kart.
+
+Płatności z terminala kartowego przyjęte na tym samym koncie Stripe aplikacja także traktuje
+jako napiwki, więc takie płatności, bez imienia, pojawiają się w historii artysty.
 
 To, jak docierają do Ciebie napiwki, zależy od trybu:
 
@@ -272,13 +319,14 @@ To, jak docierają do Ciebie napiwki, zależy od trybu:
 
 ## Przekaźnik — tylko jeśli włączone są Revolut, MobilePay lub Monzo
 
-Konfiguracje oparte wyłącznie na Stripe nigdy go nie dotykają.
+Konfiguracje oparte wyłącznie na Stripe i bez konta nigdy go nie dotykają.
 
 Revolut, MobilePay i Monzo nie dają aplikacji żadnej możliwości potwierdzenia, że płatność
-się odbyła, więc te napiwki są przekazywane przez niewielki otwartoźródłowy przekaźnik,
-który prowadzimy na **Firebase** — Cloud Functions i Firestore w `europe-west1`, ze stroną
-napiwków dla fana serwowaną z **`tip.live.tips/t/<id>`**. Nigdy nie dotyka pieniędzy. Oto
-wszystko, czym się zajmuje.
+się odbyła, więc te napiwki są przekazywane przez niewielki otwartoźródłowy przekaźnik, który
+prowadzimy na **Firebase** — Cloud Functions i Firestore w `europe-west1`, ze stroną napiwków
+dla fana serwowaną z **`tip.live.tips/t/<id>`**. Nigdy nie dotyka pieniędzy. Żeby Twoje
+urządzenie mogło zarządzać stroną, aplikacja tworzy w Firebase Authentication **anonimowy
+identyfikator użytkownika**, bez imienia i bez e-maila. Oto wszystko, czym się zajmuje.
 
 ### Co przechowuje artysta
 
@@ -301,7 +349,9 @@ publikuje dla fanów.
 
 Formularz napiwku prosi o **kwotę**, a opcjonalnie o **imię** i **wiadomość** — a w przypadku
 prośby o piosenkę także o to, którą piosenkę. To cały formularz. Bez e-maila, bez numeru
-telefonu, bez konta.
+telefonu, bez konta. Możesz dać napiwek bez imienia i bez wiadomości; jeśli je pominiesz, nic
+się nie stanie. Jedno i drugie może zostać pokazane na ekranie przed publicznością, więc
+prosimy, nie pisz niczego wrażliwego o sobie ani o nikim innym.
 
 Dokąd trafia ten napisany przez fana tekst i na jak długo, zależy od tego, czy artysta jest
 zalogowany:
@@ -310,16 +360,19 @@ zalogowany:
   dostarczania** — pojedynczego dokumentu, który istnieje po to, by trafić na ekran artysty.
   Gdy ekran pokaże napiwek, **urządzenie artysty usuwa ten dokument.** Usunięcie *jest*
   potwierdzeniem odbioru. Jeśli ekran artysty jest offline — telefon zablokowany, brak
-  zasięgu — napiwek **czeka w tej kolejce maksymalnie przez godzinę**, żeby po prostu nie
-  przepadł, i trafia na ekran w chwili, gdy ten ponownie się połączy. Jeśli nikt się nie
-  połączy, napiwek jest **usuwany, nieprzeczytany**, zamiatany zgodnie z harmonogramem. Dla
-  artysty bez konta **ta kolejka jest jedynym miejscem, w którym tekst napisany przez fana
-  jest w ogóle przechowywany na naszym serwerze, a godzina jest jej twardym limitem.**
+  zasięgu — napiwek **czeka w tej kolejce około godziny**, żeby po prostu nie przepadł, i
+  trafia na ekran w chwili, gdy ten ponownie się połączy. Jeśli nikt się nie połączy, napiwek
+  jest **usuwany, nieprzeczytany**, zamiatany zgodnie z harmonogramem. Dla artysty bez konta
+  **ta kolejka jest jedynym miejscem, w którym tekst napisany przez fana jest przechowywany
+  na naszym serwerze, i jest czyszczona w ciągu około 70 minut.** Żeby wychwycić podwójne
+  kliknięcia, przechowujemy też jednokierunkowy odcisk napiwku do czasu, aż przyjdzie
+  następny napiwek albo strona zostanie usunięta.
 - **Jeśli strona napiwków należy do zalogowanego konta**, nie ma żadnej kolejki. Nasz serwer
   zapisuje napiwek **prosto we własnej historii tego artysty** pod jego uid — do dzisiejszej
   sesji, jeśli trwa koncert, albo do archiwum samego zespołu, jeśli nie. Zostaje tam **tak
-  długo, jak istnieje zespół**; to własna historia artysty i to właśnie po nią się zalogował.
-  W tej samej historii zapisywane są napiwki kartą.
+  długo, jak istnieje zespół**, z jednym wyjątkiem: **Twoje imię i wiadomość są usuwane po 24
+  miesiącach**. W tej samej historii zapisywane są napiwki kartą. Dostawca płatności artysty
+  prowadzi własne zapisy.
 - Twoje imię i wiadomość trafiają również do **tytułu płatności**, który otwiera się w
   Revolut, MobilePay lub Monzo — właśnie w ten sposób artysta wie, kto dał napiwek. Te firmy
   przetwarzają je następnie na podstawie własnych polityk prywatności.
@@ -337,14 +390,14 @@ botami, dlatego:
   Firebase. Zobacz
   [Politykę prywatności Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - Twój adres IP służy też do **ograniczania liczby żądań** — wysłania napiwku, utworzenia
-  strony napiwków, zrealizowania kodu dodania urządzenia. To, co w tym celu przechowujemy,
-  to **solony kryptograficzny skrót adresu IP**, nigdy sam adres IP, przez około **dwie
+  strony napiwków, zrealizowania kodu dodania urządzenia. To, co w tym celu przechowujemy, to
+  **solony kryptograficzny skrót adresu IP**, nigdy sam adres IP, przez około **trzy
   godziny**, a potem jest usuwany. Sól jest sekretem serwera: bez niej kod w ogóle odmawia
   zapisania czegokolwiek, zamiast trzymać skrót, który dałoby się odwrócić.
 - **Operacyjne logi Google** rejestrują techniczne szczegóły żądań do przekaźnika — adres
-  URL, czas, status — przez kilka dni. Nasz kod celowo nie zapisuje żadnych imion, żadnych
-  wiadomości, żadnych sekretów ani żadnych nagłówków. Google działa jako nasz podmiot
-  przetwarzający.
+  URL, czas, status — przez ograniczony czas. Nasz kod nie zapisuje żadnych imion, żadnych
+  wiadomości, żadnych sekretów ani żadnych nagłówków; kilka wpisów zawiera wewnętrzny
+  identyfikator konta lub urządzenia. Google działa jako nasz podmiot przetwarzający.
 
 ### Liczniki
 
@@ -358,6 +411,8 @@ fanów.
 | --- | --- | --- |
 | **Google (Firebase)** | Konta, zsynchronizowane dane zalogowanego artysty, zaszyfrowany klucz Stripe, przekaźnik, tokeny push i ich dostarczanie, logi serwera | Opcjonalne konto, opcjonalny przekaźnik i powiadomienia push |
 | **Google Cloud KMS** | Klucz, który opakowuje sekret Stripe zalogowanego artysty (nigdy sam sekret w postaci jawnej) | Utrzymanie przechowywanego klucza Stripe nieczytelnym w spoczynku |
+| **Apple** | Twoje logowanie, jeśli używasz logowania przez Apple, oraz powiadomienia push na urządzeniach Apple | Logowanie i push |
+| **Serwisy kursów walut** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | Adres IP urządzenia, które pyta o kursy na dany dzień | Pokazywanie kwot w jednej walucie |
 | **Stripe** | Dane płatnicze fana, jako niezależny administrator danych; oraz, dla zalogowanego artysty, żądania, które nasz serwer wykonuje z użyciem jego klucza, i ewentualne zdarzenia napiwków wysyłane do naszego webhooka | Napiwki kartą |
 | **Cloudflare** | Adres IP i user-agent każdego, kto wczytuje tę stronę; statystyki odwiedzin opisane wyżej; oraz adres IP fana, na potrzeby testu Turnstile na stronie napiwków. I nasz DNS. | Dostarczanie i ochrona strony, liczenie odwiedzin, trzymanie botów z dala od formularza napiwku |
 | **Resend** | Adres e-mail, imię i treść wiadomości, którą wysyłamy do zalogowanego użytkownika | Wysyłanie e-maili od live.tips |
@@ -370,55 +425,95 @@ Nikomu niczego nie sprzedajemy i nie ma nikogo więcej na tej liście.
 ## Podstawa prawna, jeśli jej potrzebujesz (RODO)
 
 - Prowadzenie konta, o które poprosiłeś, synchronizowanie Twoich własnych danych na Twoje
-  własne urządzenia, przechowywanie Twojego klucza Stripe, żeby Twoje napiwki docierały do
-  Twojej historii, prowadzenie przekaźnika dla artysty, który go włączył, dostarczenie
-  napiwku fana na ekran, do którego był skierowany, oraz wysłanie powiadomienia push, które
-  włączyłeś: **wykonanie usługi, o którą poprosiłeś**.
+  własne urządzenia, przechowywanie Twojego klucza Stripe, prowadzenie przekaźnika dla
+  artysty, który go włączył, oraz wysłanie powiadomienia push, które włączyłeś: **wykonanie
+  umowy** z artystą, art. 6 ust. 1 lit. b).
+- Pokazanie napiwku fana na ekranie artysty i przechowywanie go w historii artysty: **prawnie
+  uzasadniony interes**, art. 6 ust. 1 lit. f). Jest to interes artysty polegający na tym, by
+  widzieć i ewidencjonować otrzymywane napiwki. Imię i wiadomość są opcjonalne i możesz
+  wnieść sprzeciw.
 - Ograniczanie liczby żądań, Turnstile, limity oparte na skrócie adresu IP i unieważnianie
-  urządzeń: **prawnie uzasadniony interes** polegający na ochronie darmowej, otwartej usługi
-  przed zniszczeniem przez boty i oszustwa oraz na utrzymaniu bezpieczeństwa kont artystów.
+  urządzeń: **prawnie uzasadniony interes**, art. 6 ust. 1 lit. f), polegający na ochronie
+  darmowej, otwartej usługi przed zniszczeniem przez boty i oszustwa oraz na utrzymaniu
+  bezpieczeństwa kont artystów.
 - Logi serwera: **prawnie uzasadniony interes** polegający na prowadzeniu i zabezpieczaniu
   usługi.
-- Statystyki odwiedzin i sporadyczne e-maile o samej usłudze: **prawnie uzasadniony
-  interes** polegający na tym, żeby wiedzieć, czy projekt jest używany, i informować jego
-  użytkowników o tym, co ich dotyczy. Wobec jednego i drugiego możesz w każdej chwili wnieść
-  sprzeciw.
+- Statystyki odwiedzin i sporadyczne e-maile o samej usłudze: **prawnie uzasadniony interes**
+  polegający na tym, żeby wiedzieć, czy projekt jest używany, i informować jego użytkowników
+  o tym, co ich dotyczy. Wobec jednego i drugiego możesz w każdej chwili wnieść sprzeciw.
+
+Nie masz obowiązku podawać nam żadnych danych. Bez konta po prostu nie możemy zaoferować
+synchronizacji, a bez Twojego klucza Stripe nie możemy pokazywać napiwków kartą. Nie
+podejmujemy wobec Ciebie zautomatyzowanych decyzji, które wywołują skutki prawne lub w
+podobny sposób istotnie na Ciebie wpływają.
 
 ## Usuwanie rzeczy
 
 To liczy się bardziej niż jakakolwiek obietnica, którą moglibyśmy złożyć, więc oto dokładnie
 to, co istnieje dzisiaj.
 
-- **Bez konta**: odinstaluj aplikację. To wszystko, znikło.
+- **Bez konta**: usuń swoje profile w aplikacji, a potem ją odinstaluj. Jeśli miałeś stronę
+  napiwków, najpierw ją usuń; w przeciwnym razie zostanie usunięta po 90 dniach braku
+  aktywności.
 - **Zespół**: usunięcie zespołu w aplikacji kasuje dane tego zespołu w chmurze — jego
-  ustawienia, jego klucze, jego sesje, jego historię napiwków — wraz z kopią na urządzeniu.
+  ustawienia, jego klucze, jego sesje, jego historię napiwków, jego stronę napiwków i jego
+  wpisy w kanale dzwonka — wraz z kopią na urządzeniu. Kończy się to wkrótce po usunięciu
+  zespołu.
 - **Strona napiwków**: usuń ją lub wygeneruj na nowo w aplikacji, a zostanie natychmiast
   wymazana z przekaźnika, razem z wszystkimi oczekującymi napiwkami.
 - **Powiadomienia push**: wyłącz je na urządzeniu, a jego token push zostaje usunięty. Kanał
   dzwonka czyści się wraz z zespołem lub kontem.
 - **Urządzenie**: Ustawienia → Bezpieczeństwo wypisują Twoje urządzenia. Możesz któreś
-  unieważnić albo wylogować się wszędzie indziej — co natychmiast, a nie kiedyś tam, kończy
-  sesję każdego innego urządzenia.
+  unieważnić albo wylogować się wszędzie indziej. Wylogowanie się wszędzie indziej kończy
+  pozostałe sesje; pojedyncze unieważnione urządzenie zostaje wylogowane, gdy następnym razem
+  będzie online.
 - **Całe Twoje konto**: aplikacja usuwa je w ustawieniach logowania Twojego konta, razem ze
   wszystkimi zespołami, stronami napiwków, historią i urządzeniami, które się pod nim
   znajdują, kluczem Stripe, który przechowujemy, i każdym webhookiem, który dodaliśmy. Jeśli
   nie możesz dostać się do aplikacji, napisz na
   **[contact@live.tips](mailto:contact@live.tips)**, a zrobimy to ręcznie.
+- **Co zostaje na pewien czas**: zapisy techniczne potrzebne do dokończenia usuwania i do
+  ignorowania powtórzonych komunikatów od Stripe — przez kilka dni, oraz ewentualne kopie
+  zapasowe bazy danych — do czasu ich wygaśnięcia. Produkty, ceny, linki próśb o piosenki i
+  płatności na własnym koncie Stripe artysty należą do artysty i tam zostają; artysta może
+  wyłączyć te linki w Stripe.
+- **Nieużywane konta**: nie usuwamy konta automatycznie z tego powodu, że nikt go nie używa.
+  Usuń je sam albo poproś nas o to.
+
+## Jeśli coś pójdzie nie tak
+
+Jeśli dane osobowe, które przechowujemy, zostaną ujawnione w sposób narażający ludzi na
+ryzyko, zgłosimy to fińskiemu organowi ochrony danych w ciągu 72 godzin od chwili, gdy się o
+tym dowiemy, i bez zbędnej zwłoki powiadomimy osoby i artystów, których to dotyczy.
 
 ## Twoje prawa
 
-Możesz zażądać od nas kopii, sprostowania lub usunięcia wszystkiego, co o Tobie
-przechowujemy, a także złożyć skargę do krajowego organu ochrony danych osobowych. Napisz na
-**[contact@live.tips](mailto:contact@live.tips)**.
+Możesz zażądać od nas, żebyśmy:
 
-W praktyce większość tego i tak jest w Twoich rękach: artysta może natychmiast usunąć stronę
-napiwków lub zespół z poziomu aplikacji, niedostarczone napiwki fanów na stronie bez konta
-wyparowują w ciągu godziny, a jeśli nigdy się nie zalogujesz, nic z tego nigdy nie było
-nigdzie poza Twoim własnym urządzeniem.
+- dali Ci **kopię** tego, co o Tobie przechowujemy, albo to **sprostowali**;
+- **usunęli** to;
+- **ograniczyli** korzystanie z tych danych na czas wyjaśniania spornej kwestii;
+- przekazali Ci dane, które nam podałeś, w powszechnie używanym formacie, żebyś mógł
+  **przenieść je gdzie indziej**;
+- zaprzestali przetwarzania tam, gdzie opieramy się na prawnie uzasadnionym interesie: masz
+  **prawo do sprzeciwu**.
+
+Napisz na **[contact@live.tips](mailto:contact@live.tips)**. Jest to bezpłatne, a odpowiadamy
+**w ciągu miesiąca**. Możemy poprosić o coś, co pokaże, że dane są Twoje.
+
+Możesz też złożyć skargę do organu ochrony danych w miejscu, w którym mieszkasz. W Finlandii
+jest to **Biuro Rzecznika Ochrony Danych**, [tietosuoja.fi](https://tietosuoja.fi/en/), P.O.
+Box 800, 00531 Helsinki, tietosuoja@om.fi.
+
+W praktyce większość tego i tak jest w Twoich rękach: artysta może w każdej chwili usunąć
+stronę napiwków lub zespół z poziomu aplikacji, niedostarczone napiwki fanów na stronie bez
+konta są usuwane w ciągu około godziny, a jeśli używasz tylko Stripe i nigdy się nie
+zalogujesz, nigdy w ogóle nie mieliśmy Twoich napiwków.
 
 ## Dzieci
 
-live.tips nie jest skierowane do dzieci i nie przetwarzamy świadomie ich danych.
+live.tips nie jest skierowane do dzieci. Strona napiwków jest otwarta dla każdego, więc jeśli
+dziecko zostawiło imię lub wiadomość, napisz do nas, a pomożemy je usunąć.
 
 ## Zmiany
 
@@ -429,4 +524,5 @@ możesz dokładnie porównać, co i kiedy się zmieniło.
 ## Język
 
 Ta polityka jest publikowana we wszystkich językach obsługiwanych przez stronę, dla wygody.
-Jeśli tłumaczenie i wersja angielska są ze sobą sprzeczne, **wiążąca jest wersja angielska**.
+Jeśli tłumaczenie i wersja angielska są ze sobą sprzeczne, **oryginałem jest wersja
+angielska**, ale różnica ta nigdy nie jest wykorzystywana do ograniczenia Twoich praw.

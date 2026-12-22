@@ -102,9 +102,10 @@ Fyrir smíðina hér að ofan er listinn allur fimm línur:
 Allt annað — Balance, Payouts, Refunds, Customers, PaymentIntents, allt Connect — stendur áfram á **None**.
 
 Gerðu nú æfinguna sem gerir þetta þess virði. Spjaldtölvunni þinni er stolið af varningsborðinu klukkan eitt um
-nótt. Hvað getur þjófurinn gert við lykilinn í lyklakippunni? Lesið þjórfésöguna þína og búið til fleiri
-þjórféhlekki á reikningnum þínum. Það er allur sprengiradíusinn. Hann sér ekki innstæðuna þína, getur ekki hrint
-af stað útborgun, getur ekki endurgreitt á kort sem hann stýrir, getur ekki lesið viðskiptavinalista. Þú afturkallar
+nótt. Hvað getur þjófurinn gert við lykilinn í lyklakippunni? Lesið greiðslufærslurnar þínar, þar með taldar þær
+upplýsingar um greiðandann sem Stripe geymir með þeim, svo sem nafn eða netfang, og búið til fleiri þjórféhlekki á
+reikningnum þínum. Það er sprengiradíusinn, og upplýsingar um aðdáendurna eru sá hluti sem taka ber alvarlega. Hann sér
+ekki innstæðuna þína, getur ekki hrint af stað útborgun, getur ekki endurgreitt á kort sem hann stýrir. Þú afturkallar
 lykilinn úr símanum í leigubílnum heim og tækið slokknar. Ekkert af peningunum þínum hreyfðist.
 
 Þetta ójafnvægi — skrifaðgangur að þjórfékrukkunni, núll aðgangur að peningunum — er eina ástæðan fyrir því að
@@ -192,8 +193,8 @@ fyrstu útborguninni.
 
 Og taktu eftir hvað þetta gerir við samanburðinn sem þú byrjaðir á. Vettvangur sem tekur 0 % ofan á Stripe er að taka 0 % ofan á
 **þetta**. Þeirra 0 % eru raunveruleg — og þau eru 0 % af því sem greiðslumiðlarinn skildi eftir. Kortabraut engins er ókeypis:
-heiðarlega fullyrðingin er „engin skerðing umfram skerðingu greiðslumiðlarans“, og sá sem heldur fram meiru annaðhvort lýgur eða
-notar ekki kort.
+heiðarlega fullyrðingin er „engin skerðing umfram skerðingu greiðslumiðlarans“, og það borgar sig að spyrja
+hverju er sleppt í fullyrðingu sem gengur lengra.
 
 ## Hvað þú hefur núna og hvað ekki
 
@@ -207,9 +208,11 @@ læsing svo ókunnugur fikti ekki í spjaldtölvunni milli setta; og lagið með
 dettur út í miðju setti.
 
 Það er einmitt það sem [live.tips](https://github.com/mekedron/live.tips) er — nákvæmlega þessi högun, fullkláruð, með MIT-leyfi.
-Takmarkaði lykillinn með þessum fimm heimildum, bendilslykkjan á `/v1/events`, sköpun Product/Price/Payment Link — allt keyrandi í
-tæki listamannsins, gegn hans eigin reikningi. Það er enginn live.tips-netþjónn á Stripe-leiðinni og engin live.tips-innstæða neins
-staðar, sem við skrifuðum sérstaklega um í
+Takmarkaði lykillinn með þessum fimm heimildum — auk *Charges: Read*, til að sjá þjórfé sem greitt er á kortalesara — bendilslykkjan á
+`/v1/events`, sköpun Product/Price/Payment Link — allt keyrandi í tæki listamannsins, gegn hans eigin reikningi. Án aðgangs er enginn
+live.tips-netþjónn á Stripe-leiðinni; ef þú skráir þig inn fyrir annað tæki færast lykillinn og fyrirspurnalykkjan yfir á okkar. Í
+vafraútgáfunni án aðgangs er lykillinn vissulega í geymslu vafrans, svo notaðu uppsett app þar sem þú getur. Það er engin
+live.tips-innstæða neins staðar, sem við skrifuðum sérstaklega um í
 [hvernig live.tips fer með peninga](post:how-live-tips-handles-money).
 
 Lestu kóðann, taktu þá hluta sem þú vilt, eða notaðu hann bara. Punkturinn í þessari færslu er sá að högunin er hvorki leyndarmál né

@@ -131,7 +131,7 @@ void main() {
 
   testWidgets(
     'the MobilePay tab lists archived tips as badged TipTiles under '
-    'the recorded-on-this-device note',
+    'the reported-by-fans note',
     (tester) async {
       await pumpHistory(
         tester,
@@ -147,7 +147,7 @@ void main() {
       await tester.tap(find.text('MobilePay'));
       await tester.pump();
 
-      expect(find.textContaining('Recorded on this device'), findsOneWidget);
+      expect(find.textContaining('Reported by fans on your tip page'), findsOneWidget);
       final tile = find.byType(TipTile);
       expect(tile, findsOneWidget);
       expect(find.text('Maya'), findsOneWidget);

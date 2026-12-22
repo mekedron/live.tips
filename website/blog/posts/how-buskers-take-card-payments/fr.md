@@ -115,13 +115,18 @@ pré-rempli. **Revolut** a votre `@revtag`. **Lydia** et **PayPal** ont votre li
 **MobilePay** a votre Box. **Swish** a votre numéro, et pour les particuliers c'est
 **entièrement gratuit**.
 
-C'est la façon la moins chère d'être payé, et de loin. Un virement personnel entre
-deux personnes ne contient **aucun processeur de carte** — pas de pourcentage, pas
-de frais fixes. Un pourboire de 5 € arrive comme 5 €. (Attention aux bords : passer
-par un profil *professionnel* plutôt que personnel — chez PayPal, Swish ou
-MobilePay — fait appliquer les tarifs pro, qui ne sont pas nuls.)
+Côté prix, cela paraît imbattable. Un virement personnel entre deux personnes ne
+contient **aucun processeur de carte**, donc un virement de 5 € arrive comme 5 €.
 
-Il y a deux vrais problèmes, et c'est pour ça que les gens continuent de chercher.
+Il y a trois vrais problèmes, et c'est pour ça que les gens continuent de chercher.
+
+**Les comptes personnels sont réservés à un usage privé.** MobilePay indique que sa
+Box est réservée à un usage privé, et les comptes personnels Revolut et Monzo ne sont
+pas destinés à un usage professionnel. Si vous vous produisez pour en tirer un
+revenu, utilisez le produit professionnel du prestataire, où les tarifs pro
+s'appliquent et ne sont pas nuls, ou encaissez le paiement via Stripe, qui peut aussi
+accepter MobilePay. Vérifiez les conditions de toute autre appli avant d'en imprimer
+le code. Un prestataire peut restreindre un compte qui les enfreint.
 
 **Un code par appli.** Revolut couvre large en Europe, Lydia et PayPal parlent aux
 Français, MobilePay est la façon dont Danois et Finlandais se paient, Swish possède
@@ -137,16 +142,18 @@ bancaire plus tard. En pratique, sur un coin chargé, vous ne l'apprenez jamais.
 
 ## 4. Les plateformes de pourboires
 
-Ko-fi, Buy Me a Coffee, TipTopJar et Tiplor vous donnent tous une page et un QR
-code en dix minutes. Les différences tiennent entièrement à ce qu'ils prennent.
+Ko-fi, Buy Me a Coffee, TipTopJar et Tiplor vous donnent tous une page et un QR code.
+La grande différence tient à ce qu'ils prennent. Voici ce que disaient leurs pages
+publiques en juillet 2026.
 
 - **Ko-fi** : **0 % sur les pourboires**, versés sur votre propre compte Stripe ou
   PayPal. Vraiment gratuit sur le pourboire ; les 5 % s'appliquent à la boutique et
   aux abonnements, et Ko-fi Gold à 12 $ par mois les supprime.
 - **Buy Me a Coffee** : **5 % de tout**, en plus des 2,9 % + 0,30 $ de Stripe et de
   0,5 % de frais de versement. L'argent dort dans un solde jusqu'à 10 $.
-- **TipTopJar** : une commission par pourboire que sa fiche Product Hunt situe à
-  ~5 %, plus **9,99 $ de frais d'installation** uniques sur l'offre gratuite.
+- **TipTopJar** : une commission par pourboire ajoutée au pourboire du fan — nous
+  n'avons pas trouvé le pourcentage sur son site —, plus **9,99 $ de frais
+  d'installation** uniques sur l'offre gratuite.
 - **Tiplor** : conçu spécialement pour les musiciens de rue et les artistes de
   scène, un QR code, aucune appli pour le fan — et il prend **15 % de chaque
   pourboire réussi**. Cela inclut les frais Stripe, donc ce n'est pas aussi brutal
@@ -159,8 +166,7 @@ d'identité compris, dans
 
 Ce qu'il faut comprendre, c'est que c'est structurel : une plateforme doit être
 *dans* le paiement pour savoir qu'il a eu lieu. C'est ce qui lui permet de vous
-montrer un tableau de bord — et c'est aussi pourquoi elle ne pourra jamais vous
-router vers les rails gratuits : deux personnes qui se paient directement, c'est une
+montrer un tableau de bord. Deux personnes qui se paient directement, c'est une
 transaction qu'elle ne voit pas.
 
 ## 5. Votre propre QR code, vers votre propre compte
@@ -170,25 +176,25 @@ qui convient.
 
 **live.tips** met un QR code sur votre étui. Il ouvre une page avec les moyens de
 paiement que *vous* avez activés. Les pourboires par carte vont directement sur
-**votre propre compte Stripe** — pas sur un solde live.tips, parce qu'il n'existe
-pas de solde live.tips. Nous prenons **0 %**, un compte chez nous est facultatif —
-l'application fonctionne déconnectée, sur votre seul appareil — et le tout est publié
-sous licence MIT sur GitHub. La tablette posée à côté de
-vous affiche chaque pourboire en direct, avec le nom et le message du fan et une
-barre d'objectif — c'est la partie que la salle voit. Un pot que la salle voit se
-remplir, c'est toute la raison pour laquelle le chapeau a marché pendant quatre
-cents ans. Le chemin de l'argent est détaillé dans
-[comment live.tips gère l'argent](post:how-live-tips-handles-money).
+**votre propre compte Stripe** — pas sur un solde live.tips, parce qu'il n'existe pas
+de solde live.tips. Nous prenons **0 %**, un compte chez nous est facultatif —
+déconnecté et avec Stripe seul, aucun serveur live.tips ne voit votre clé ni vos
+pourboires — et le tout est publié sous licence MIT sur GitHub. La tablette posée à
+côté de vous affiche chaque pourboire en direct, avec le nom et le message du fan et
+une barre d'objectif — c'est la partie que la salle voit. Un pot que la salle voit se
+remplir, c'est toute la raison pour laquelle le chapeau a marché pendant quatre cents
+ans. Le chemin de l'argent est détaillé dans [comment live.tips gère
+l'argent](post:how-live-tips-handles-money).
 
 Maintenant les limites, dans la même police.
 
 **Il vous faut un compte Stripe.** Stripe fait sa propre vérification d'identité,
-comme tout processeur régulé. Si vous ne voulez pas de ça, ce n'est pas pour vous —
-imprimez un code Revolut, il ne demande rien.
+comme tout processeur régulé. Si vous ne voulez pas de ça, les pourboires par carte
+via live.tips ne sont pas pour vous.
 
-**Les pourboires par carte paient quand même les frais de Stripe.** Notre 0 % est
-0 % de ce que Stripe laisse. Quiconque, dans cette catégorie, laisse entendre autre
-chose vous induit en erreur.
+**Les pourboires par carte paient quand même les frais de Stripe.** Notre 0 % est 0 %
+de ce que Stripe laisse. Tout outil qui accepte les cartes paie un processeur quelque
+part.
 
 **Les pourboires Revolut et MobilePay s'affichent comme *non vérifiés*.** Ils
 apparaissent dès que le fan envoie le formulaire, qu'il termine le paiement ou non,
@@ -232,9 +238,9 @@ Trois conséquences, qui valent plus que le reste de cet article :
   le meilleur argument pour les montants suggérés sur une page de pourboire : un pot
   qui propose 5 € comme bouton du milieu vous sort discrètement de la zone où les
   frais fixes font mal.
-- **Les rails gratuits n'ont ni frais fixes ni pourcentage.** C'est pourquoi, malgré
-  tous ses défauts, le musicien avec un code Revolut collé sur son étui n'est pas un
-  imbécile.
+- **Les virements personnels n'ont ni frais fixes ni pourcentage, mais ils sont
+  réservés à un usage privé.** La dernière colonne ne s'applique pas à un compte
+  professionnel, qui a ses propres tarifs.
 
 ## Alors, lequel
 
@@ -266,21 +272,23 @@ domaine public et des règles de bruit. Paris demande une autorisation pour le m
 (l'audition de la RATP) et encadre les rues ; d'autres villes tirent au sort des
 emplacements ou interdisent purement l'amplification. En Angleterre et au pays de
 Galles il n'y a **pas de licence nationale** non plus — le point de départ est la
-page du gouvernement
-([GOV.UK : busking licence](https://www.gov.uk/find-licences/busking-licence)) —,
-mais Camden et Westminster exigent un permis payant avec emplacement réservé, et
-dans la **City de Londres** les artistes de rue n'ont pas le droit de collecter de
-l'argent du tout, en vertu d'un texte de 1916. Exactement le genre de chose qu'on
-préfère apprendre avant de s'installer.
+page du gouvernement ([GOV.UK : busking
+licence](https://www.gov.uk/find-licences/busking-licence)) —, mais certains
+arrondissements londoniens exigent un permis payant avec emplacement réservé, et
+certains endroits restreignent la collecte d'argent tout court. Si vous comptez jouer
+dans la **City de Londres**, vérifiez d'abord auprès de la City elle-même. C'est
+exactement le genre de chose qu'on préfère apprendre avant de s'installer plutôt
+qu'après.
 
 La règle générale est partout la même : ce n'est pas le pays qui délivre
 l'autorisation, c'est la ville. Cherchez la ville, pas la nation.
 
 ## Que faire cette semaine
 
-1. Ouvrez votre appli bancaire et trouvez votre QR code de paiement. Revolut, Lydia,
-   PayPal, MobilePay — ce que vous avez déjà. Imprimez-le. Cela ne coûte rien et
-   c'est strictement mieux que la situation actuelle.
+1. Procurez-vous un QR code que vous avez le droit d'utiliser pour des prestations
+   rémunérées : votre propre lien Stripe, ou un code professionnel de Revolut,
+   MobilePay, Swish ou PayPal. Lisez d'abord les conditions du prestataire, puis
+   imprimez-le.
 2. Jouez un set avec, et regardez ce qui se passe. Vous en apprendrez plus sur votre
    public en quarante minutes que dans n'importe quel article, celui-ci compris.
 3. Si les pourboires qui rentrent sont des pourboires à deux euros, achetez le

@@ -101,11 +101,12 @@ Pro stavbu výše je úplný seznam pět řádků:
 Všechno ostatní — Balance, Payouts, Refunds, Customers, PaymentIntents, celý Connect —
 zůstává na **None**.
 
-A teď udělejte cvičení, kvůli kterému to celé stojí za to. V jednu ráno vám od merch stolku
-zmizí tablet. Co s klíčem v keychainu zloděj svede? Přečte si historii spropitného a vytvoří
-si ve vašem účtu další odkazy na spropitné. To je celý poloměr výbuchu. Neuvidí zůstatek,
-nespustí výplatu, nepošle refundaci na kartu, kterou ovládá, nepřečte seznam zákazníků. Klíč
-zrušíte z telefonu v taxíku cestou domů a zařízení zhasne. S vašimi penězi se nehnulo nic.
+A teď udělejte cvičení, kvůli kterému to celé stojí za to. V jednu ráno vám od merch stolku zmizí tablet. Co s
+klíčem v keychainu zloděj svede? Přečte si záznamy o vašich platbách včetně údajů o plátci, které k nim Stripe
+uchovává, třeba jména nebo e-mailové adresy, a vytvoří si ve vašem účtu další odkazy na spropitné. To je
+poloměr výbuchu a vážně se tu musí brát právě údaje fanoušků. Neuvidí zůstatek, nespustí výplatu, nepošle
+refundaci na kartu, kterou ovládá. Klíč zrušíte z telefonu v taxíku cestou domů a zařízení zhasne. S vašimi
+penězi se nehnulo nic.
 
 Ta asymetrie — zápis do kasičky, nula přístupu k penězům — je jediný důvod, proč je bezserverový
 návrh s vlastním klíčem vůbec obhajitelný. Je to taky důvod, proč „Login with Stripe“ tady není
@@ -194,10 +195,10 @@ Právě proto nastavíte `custom_unit_amount[minimum]`. Někde kolem 2 € přes
 kartové spropitné 0,50 € by dorazilo jako 0,24 € a Stripe by stálo víc ho přesunout, než kolik má
 hodnotu. Vyberte si podlahu vědomě, místo abyste ji objevili při první výplatě.
 
-A všimněte si, co to udělá se srovnáním, kterým jste začali. Platforma, která si bere 0 % nad rámec
-Stripu, si bere 0 % nad rámec **tohohle**. Jejich 0 % je skutečných — a je to 0 % z toho, co nechal
-zpracovatel. Ničí kartová kolej není zadarmo: poctivé tvrzení zní „žádné ukrojení nad rámec toho, co
-si bere zpracovatel“, a kdo tvrdí víc, buď lže, nebo nepoužívá karty.
+A všimněte si, co to udělá se srovnáním, kterým jste začali. Platforma, která si bere 0 % nad rámec Stripu, si
+bere 0 % nad rámec **tohohle**. Jejich 0 % je skutečných — a je to 0 % z toho, co nechal zpracovatel. Ničí
+kartová kolej není zadarmo: poctivé tvrzení zní „žádné ukrojení nad rámec toho, co si bere zpracovatel“, a
+když někdo tvrdí víc, vyplatí se zeptat, co vynechal.
 
 ## Co teď máte a co ne
 
@@ -211,10 +212,13 @@ backoffem, obrazovka, kterou vidí publikum, s cílem a posledním vzkazem, mís
 o tom, co se stane, když uprostřed setu spadne klubová Wi-Fi.
 
 Přesně tím je [live.tips](https://github.com/mekedron/live.tips) — tahle architektura, dodělaná, pod licencí
-MIT. Omezený klíč s těmi pěti oprávněními, kurzorová smyčka nad `/v1/events`, vytváření
-Product/Price/Payment Link — všechno běží na zařízení umělce proti jeho vlastnímu účtu. V cestě ke Stripu
-není žádný server live.tips a nikde není žádný zůstatek live.tips, což jsme sepsali zvlášť v článku
-[jak live.tips zachází s penězi](post:how-live-tips-handles-money).
+MIT. Omezený klíč s těmi pěti oprávněními — plus *Charges: Read*, aby bylo vidět i spropitné zaplacené na
+platebním terminálu — kurzorová smyčka nad `/v1/events`, vytváření Product/Price/Payment Link — všechno běží
+na zařízení umělce proti jeho vlastnímu účtu. Bez účtu není v cestě ke Stripu žádný server live.tips; když se
+přihlásíte kvůli druhému zařízení, klíč i dotazování Stripu se přesunou na náš server. V prohlížečové verzi
+bez účtu klíč opravdu leží ve vlastním úložišti prohlížeče, takže kde to jde, použijte nainstalovanou
+aplikaci. Zůstatek live.tips není nikde, což jsme sepsali zvlášť v článku [jak live.tips zachází s
+penězi](post:how-live-tips-handles-money).
 
 Přečtěte si zdroják, vezměte si, co chcete, nebo to prostě použijte. Pointa tohohle článku je, že architektura
 není tajemství ani nic těžkého: **Stripe vám kasičku na spropitné bude hostovat zdarma a omezený klíč plus

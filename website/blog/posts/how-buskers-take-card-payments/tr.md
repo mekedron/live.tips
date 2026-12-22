@@ -99,12 +99,17 @@ yazılı hâlde açan bir QR kod basıyor. **Papara** ve banka uygulamaları num
 **Revolut**'ta `@revtag`'in var. **PayPal**'da linkin. **MobilePay**'de Box'ın. **Swish**'te numaran
 ve bireyler için **tamamen ücretsiz**.
 
-Bu, para almanın en ucuz yolu ve arada uçurum var. İki kişi arasındaki kişisel bir transferin içinde
-**hiçbir kart işlemcisi yok** — ne yüzde, ne sabit ücret. 5 avroluk bahşiş 5 avro olarak geliyor.
-(Kenarlara dikkat: kişisel yerine *işletme* profilinden tahsilat — PayPal, Swish veya MobilePay'de —
-işletme oranlarını devreye sokar ve onlar sıfır değildir.)
+Fiyat açısından rakipsiz görünüyor. İki kişi arasındaki kişisel bir transferin içinde **hiçbir kart
+işlemcisi yok**, dolayısıyla 5 avroluk bir transfer 5 avro olarak geliyor.
 
-İki gerçek sorunu var ve insanlar bu yüzden aramaya devam ediyor.
+Üç gerçek sorunu var ve insanlar bu yüzden aramaya devam ediyor.
+
+**Kişisel hesaplar özel kullanım içindir.** MobilePay, Box'ının yalnızca özel kullanım için olduğunu
+söylüyor; kişisel Revolut ve Monzo hesapları da ticari kullanım için değil. Gelir elde etmek için
+performans sergiliyorsan, sağlayıcının işletme oranlarının geçerli olduğu ve bu oranların sıfır olmadığı
+işletme ürününü kullan ya da ödemeyi MobilePay'i de alabilen Stripe üzerinden al. Başka herhangi bir
+uygulamanın kodunu basmadan önce koşullarını kontrol et. Bir sağlayıcı, koşullarını ihlal eden bir hesabı
+kısıtlayabilir.
 
 **Her uygulamaya bir kod.** Papara Türkiye'de, Revolut Avrupa'da iyi geziyor, MobilePay Danimarkalı ve
 Finlerin birbirine ödeme şekli, Swish İsveç'in sahibi. Turistik bir meydan üç tane istiyor. Gitar
@@ -118,15 +123,15 @@ hiç öğrenmiyorsun.
 
 ## 4. Bahşiş platformları
 
-Ko-fi, Buy Me a Coffee, TipTopJar ve Tiplor sana on dakikada bir sayfa ve bir QR kod verir. Fark
-tamamen ne aldıklarında.
+Ko-fi, Buy Me a Coffee, TipTopJar ve Tiplor sana bir sayfa ve bir QR kod verir. Büyük fark, ne
+aldıklarında. Herkese açık sayfaları Temmuz 2026'da şunları söylüyordu.
 
 - **Ko-fi**: **bahşişten %0**, doğrudan kendi Stripe ya da PayPal hesabına. Bahşişte gerçekten
   ücretsiz; %5 mağaza ve üyelikler için geçerli ve ayda 12 $'lık Ko-fi Gold onu da kaldırıyor.
 - **Buy Me a Coffee**: **her şeyden %5**, Stripe'ın %2,9 + 0,30 $'ı ve ayrıca %0,5 ödeme ücretinin
   üstüne. Para, 10 $'a ulaşana kadar bir bakiyede bekliyor.
-- **TipTopJar**: Product Hunt sayfasının ~%5 dediği bahşiş başına bir ücret, artı ücretsiz planda
-  **tek seferlik 9,99 $ kurulum bedeli**.
+- **TipTopJar**: hayranın bahşişine eklenen, bahşiş başına bir ücret — yüzdesini sitesinde bulamadık —
+  artı ücretsiz planda **tek seferlik 9,99 $ kurulum bedeli**.
 - **Tiplor**: özellikle sokak müzisyenleri ve sahne sanatçıları için yapılmış, tek QR kod, hayran için
   uygulama yok — ve **başarılı her bahşişin %15'ini** alıyor. Stripe'ın işlem ücreti buna dâhil, yani
   ilk okunduğu kadar acımasız değil, ama yine de bu sayfadaki en büyük pay. Kendi örnekleri: 5 $'lık
@@ -136,9 +141,8 @@ Bu dördünü, ödeme kuyrukları ve kimlik doğrulamalarıyla birlikte, ciddi c
 [Ko-fi, Buy Me a Coffee, TipTopJar — ve gerçekten sahip olduğun sekiz saniye](post:tip-jars-compared-for-live-performers).
 
 Hepsi hakkında anlaşılması gereken şey yapısal: bir platform, ödemenin gerçekleştiğini bilmek için
-ödemenin *içinde* oturmak zorunda. Sana bir gösterge paneli gösterebilmesini sağlayan da bu — ve seni
-asla ücretsiz raylara yönlendiremeyecek olmasının sebebi de bu: birbirine doğrudan ödeme yapan iki
-insan, onun göremediği bir işlem.
+ödemenin *içinde* oturmak zorunda. Sana bir gösterge paneli gösterebilmesini sağlayan da bu. Birbirine
+doğrudan ödeme yapan iki insan, onun göremediği bir işlem.
 
 ## 5. Kendi QR kodun, kendi hesabına
 
@@ -147,8 +151,8 @@ Bu bizim kategorimiz, dolayısıyla sonraki dört paragrafı hak ettiği şüphe
 **live.tips** kılıfına tek bir QR kod koyuyor. O kod, *senin* açtığın ödeme yöntemlerinin olduğu bir
 sayfayı açıyor. Kartla verilen bahşişler doğrudan **kendi Stripe hesabına** gidiyor — live.tips
 bakiyesine değil, çünkü live.tips bakiyesi diye bir şey yok. Biz **%0** alıyoruz, bizde hesap açmak
-isteğe bağlı — uygulama oturum açmadan, yalnızca kendi cihazında çalışır — ve her şey GitHub'da MIT
-lisansıyla açık. Yanındaki tablet her bahşişi canlı gösteriyor: hayranın adı, mesajı ve bir hedef çubuğu
+isteğe bağlı — oturum açmadan ve yalnızca Stripe ile, hiçbir live.tips sunucusu anahtarını ya da
+bahşişlerini görmez — ve her şey GitHub'da MIT lisansıyla açık. Yanındaki tablet her bahşişi canlı gösteriyor: hayranın adı, mesajı ve bir hedef çubuğu
 — ve salonun gördüğü kısım bu. Salonun dolduğunu gördüğü bir kavanoz, madeni para kavanozunun dört yüz
 yıl işlemesinin tüm sebebi. Paranın izlediği yolu
 [live.tips parayı nasıl ele alıyor](post:how-live-tips-handles-money) yazısında anlattık.
@@ -156,11 +160,10 @@ yıl işlemesinin tüm sebebi. Paranın izlediği yolu
 Şimdi sınırlar, aynı puntoyla.
 
 **Bir Stripe hesabına ihtiyacın var.** Stripe, her düzenlenmiş işlemci gibi kendi kimlik doğrulamasını
-yapar. Bundan geçmek istemiyorsan bu sana göre değil — bir Papara ya da Revolut kodu bas, hiçbir şey
-istemez.
+yapar. Bundan geçmek istemiyorsan, bizim üzerimizden kartla bahşiş sana göre değil.
 
 **Kartla bahşişler yine de Stripe'ın işlem ücretini öder.** Bizim %0'ımız, Stripe'ın bıraktığının
-%0'ıdır. Bu kategoride aksini ima eden herkes seni yanıltıyor.
+%0'ıdır. Kart kabul eden her araç, bir noktada bir işlemciye ödeme yapar.
 
 **Revolut ve MobilePay bahşişleri *doğrulanmamış* olarak görünür.** Hayran formu gönderdiği anda
 belirirler, ödemeyi tamamlasa da tamamlamasa da — çünkü, yukarıda dendiği gibi, bunu kimse doğrulayamaz.
@@ -198,8 +201,8 @@ Bundan üç şey çıkar ve bu yazının geri kalanından daha değerlidirler:
 - **Bahşişi yukarı çekebiliyorsan her şey değişir.** 5 avroda fark 24 sent; 20 avroda 21 sent ve kimse
   umursamaz. Bu, bir bahşiş sayfasındaki önerilen tutarlar lehine en güçlü argümandır: orta düğmesinde
   5 € öneren bir kavanoz, seni sabit ücretlerin acıttığı aralıktan sessizce çıkarır.
-- **Ücretsiz rayların ne sabit ücreti ne de yüzdesi vardır.** Bu yüzden, tüm kusurlarına rağmen, kılıfına
-  Papara kodu yapıştırmış müzisyen aptal değildir.
+- **Kişisel transferlerin ne sabit ücreti ne de yüzdesi vardır, ama özel kullanım içindirler.** Son
+  sütun, kendi oranları olan bir işletme hesabı için geçerli değildir.
 
 ## Peki hangisi
 
@@ -226,16 +229,17 @@ karar **belediyenin** — kaldırım işgali, belirlenmiş alanlar, saatler ve g
 İstiklal ve Kadıköy'ün ayrı uygulamaları var, İzmir ve Antalya kendi kurallarını koyuyor; bazı belediyeler
 seçme yapıp kimlik kartı veriyor. İngiltere ve Galler'de de **ulusal bir lisans yok** — başlangıç noktası
 hükümetin sayfası
-([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) —, ama Camden ve Westminster
-ücretli izin ve ayrılmış yer istiyor, **City of London**'da ise sokak sanatçılarının 1916 tarihli bir yasa
-gereği hiç para toplaması yasak. Tam da kurulmadan önce öğrenilmesi gereken türden bir şey.
+([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) —, ama bazı
+ilçeler ücretli izin ve ayrılmış yer istiyor, bazı yerler ise para toplamanın kendisini kısıtlıyor. **City of
+London**'da çalmayı planlıyorsan önce City'nin kendisine danış. Tam da kurulduktan sonra değil, kurulmadan önce
+öğrenilmesi gereken türden bir şey.
 
 Kural her yerde aynı: sokak müziğini ülke değil, şehir izne bağlar. Şehri araştır, ülkeyi değil.
 
 ## Bu hafta ne yapmalı
 
-1. Kendi banka uygulamanı aç ve ödeme QR kodunu bul. Papara, Revolut, PayPal — zaten neyin varsa. Bas.
-   Hiçbir şeye mal olmaz ve şu anki durumundan kesinlikle daha iyidir.
+1. Ücretli performanslar için kullanmana izin verilen bir QR kod edin: kendi Stripe bağlantın ya da Revolut,
+   MobilePay, Swish veya Venmo'dan bir işletme kodu. Önce sağlayıcının koşullarını oku, sonra bas.
 2. Bir set boyunca kullan ve ne olduğunu izle. Seyircin hakkında kırk dakikada, bu da dâhil herhangi bir
    yazıdan daha çok şey öğrenirsin.
 3. Gelenler iki avroluk bahşişse, sağlayıcının en ucuz okuyucusunu al — ya da telefonun senin ülkende Tap

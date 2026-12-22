@@ -1,10 +1,14 @@
 ---
 title: Tippi ei ole lahjoitus — ja Stripelle ne ovat kaksi eri toimialaa
-description: Katusoittaja, joka pyytää ”lahjoitusnappia”, kuvailee liiketoimintaa, jonka Stripe kieltää suurimmassa osassa Eurooppaa. Tippi maksaa jo tehdystä palvelusta; lahjoitus on hyväntekeväisyysvarainkeruuta. Ero ratkaisee, mihin kategoriaan tilisi päätyy — ja yksi API-parametri voi valita sen puolestasi väärin.
+description: Katusoittaja, joka pyytää ”lahjoitusnappia”, saattaa kuvailla liiketoimintaa, jonka Stripe kieltää suurimmassa osassa Eurooppaa. Tippi maksaa jo tehdystä palvelusta; lahjoitus on hyväntekeväisyysvarainkeruuta. Ero ratkaisee, mihin kategoriaan tilisi päätyy — ja yksi API-parametri voi valita sen puolestasi väärin.
 slug: tippi-ei-ole-lahjoitus
 ---
 
-Jokainen netin työkalu haluaa, että kutsut sitä lahjoitukseksi. Napeissa lukee
+*Tämä ei ole oikeudellista eikä veroneuvontaa. Näin me luemme Stripen julkisia sivuja
+heinäkuussa 2026. Säännöt vaihtelevat maittain ja muuttuvat, ja Stripe yksin päättää
+tilistäsi. Jos olet epävarma, kysy Stripeltä tai asiantuntijalta siellä, missä asut.*
+
+Moni netin työkalu haluaa, että kutsut sitä lahjoitukseksi. Napeissa lukee
 *Donate*. Blogikirjoitukset puhuvat *lahjoitusnapista muusikoille*.
 Lisäosahakemistot lupaavat *ota vastaan lahjoituksia*. Jos olet muusikko, joka
 etsii tapaa saada maksu ihmisiltä joilla ei ole käteistä, sana seuraa sinua
@@ -48,7 +52,7 @@ hallussasi luottamustehtävänä asiaan, jonka lupasit toteuttaa.
 Nämä eivät ole saman teon kaksi sävyä. Ne ovat kaksi eri suhdetta, joissa on kaksi
 eri velvollisuuksien joukkoa, ja Stripe hinnoittelee ne kahtena eri toimialana.
 
-## Katusoittaja on suoraan ja kiistattomasti tipin puolella
+## Katusoittaja on tipin puolella
 
 Seisoit torilla kaksi tuntia ja soitit. Neljäkymmentä ihmistä pysähtyi. Yksi heistä
 skannaa koodisi ja lähettää sinulle viisi euroa.
@@ -99,7 +103,7 @@ rekisteröimät hyväntekeväisyys- tai uskonnolliset yhteisöt voivat; Intiassa
 Hongkongissa ja Thaimaassa lahjoituksia ei tueta.
 
 Eli berliiniläinen muusikko, joka kirjoittaa Stripen rekisteröitymislomakkeeseen
-”lahjoituksia musiikilleni”, on juuri kuvaillut liiketoimintaa, jonka Stripe
+”lahjoituksia musiikilleni”, voi vaikuttaa liiketoiminnalta, jonka Stripe
 kieltää Saksassa. Ei siksi, että katusoitto olisi kielletty — katusoitto on
 täysin kunnossa — vaan siksi, että hänen valitsemansa sanat kuuluvat kategoriaan,
 joka on.
@@ -107,10 +111,9 @@ joka on.
 ## Nyt kalibrointi, koska tämä ei ole kauhutarina
 
 **Katusoittajat eivät ole rajoitettu toimiala.** Tippaaminen ei ole rajoitettu
-toimiala. Live-esiintyminen ei ole listalla, ei vie sinua listalle, ja on suunnilleen
+toimiala. Live-esiintyminen ei ole listalla, ja se on suunnilleen
 niin tavallinen asia kuin maksutilillä voi tehdä. Jos kuvailet itsesi
-totuudenmukaisesti, mikään tästä ei kosketa sinua ja käyttöönotto on tylsä, mikä on
-juuri niin kuin pitääkin.
+totuudenmukaisesti, minkään tästä ei pitäisi koskettaa sinua, vaikka päätös on Stripen.
 
 Riski ei ole Stripe. Riski on **itsensä väärinluokittelu** — se että kävelet
 huoneeseen ja esittelet itsesi hyväntekeväisyyskerääjänä, kun olet kitaristi.
@@ -165,7 +168,8 @@ juuri sellainen asia, jota tuleva osallistuja muuten ”parantaisi”.
 
 ## Mitä muusikon kannattaa oikeasti tehdä
 
-Mikään tästä ei vaadi juristia. Se vaatii viisi minuuttia ja muutaman selkeän sanan.
+Suurin osa tästä on viisi minuuttia ja muutama selkeä sana. Jos tilanteesi on vähemmän
+tavallinen, kysy Stripeltä tai asiantuntijalta.
 
 - **Kuvaile oikea liiketoiminta** Stripen rekisteröitymisessä. ”Elävän musiikin
   esittäminen.” ”Katusoittaja.” ”Muusikko — tippejä ja juomarahoja yleisöltä
@@ -178,8 +182,9 @@ Mikään tästä ei vaadi juristia. Se vaatii viisi minuuttia ja muutaman selke�
   tippipurkki, `donate.stripe.com` on lahjoitussivu. Se on kahden sekunnin
   tarkistus, ja se kertoo sinulle, minä työkalusi sinua pitää.
 - **Älä kutsu sitä lahjoitukseksi** — ei kyltissä, ei verkkosivullasi, ei Stripen
-  liiketoiminnan kuvauksessa. ”Tipit”, ”tippipurkki”, ”tue bändiä”, ”tarjoa meille
-  kalja” kuvaavat kaikki sitä mitä oikeasti tapahtuu. ”Lahjoita” kuvaa jotain muuta.
+  liiketoiminnan kuvauksessa. ”Tipit”, ”tippipurkki”, ”anna bändille tippi”, ”tarjoa
+  meille kalja” kuvaavat kaikki sitä mitä oikeasti tapahtuu. ”Lahjoita” kuvaa jotain
+  muuta.
 - **Pidä oikea varainkeruu erillään.** Jos soitat hyväntekeväisyyskeikan ja rahat
   menevät hyvään tarkoitukseen, se on aidosti hyväntekeväisyysvarainkeruuta, ja
   yllä olevat säännöt koskevat nyt sinua — maalista mukaan lukien. Tee se oikealla
@@ -197,18 +202,18 @@ sulkee pois kolmannen asian, joka näihin kahteen sekoitetaan: Stripe ei tee
 *”maksujen käsittelyä henkilökohtaisiin tai vertaissiirtoihin (esim. rahan
 lähettämiseen ystävien välillä)”*. Tippi ei ole myöskään lahja ystävien kesken. Jos
 haluat sen raiteen — fani lähettää sinulle rahaa suoraan, ihmiseltä ihmiselle — se
-on juuri se mitä Revolut ja MobilePay ovat, ja siksi ne elävät sovelluksessamme
+on juuri se mitä Revolut ja MobilePay tekevät, vaikka niiden henkilökohtaiset tuotteet on
+tarkoitettu yksityiskäyttöön, ei maksullisiin esityksiin. Sovelluksessamme ne elävät
 [kokonaan Stripen ulkopuolella](post:one-qr-code-every-payment-method).
 
 ## Mitä tämä kirjoitus ei ole
 
-Se ei ole oikeudellista neuvontaa. Se ei ole veroneuvontaa — tippien verotus
-vaihtelee valtavasti maittain, joskus kaupungeittain, ja se on täysin tämän
-kirjoituksen ulkopuolella; kysy pätevältä ihmiseltä siellä missä asut.
+Se ei käsittele verotusta. Tippien verotus vaihtelee valtavasti maittain, joskus
+kaupungeittain; kysy pätevältä ihmiseltä siellä missä asut.
 
 Eikä se ole lupaus tilistäsi. **Se, hyväksyykö Stripe sinut, on yksin Stripen
-päätös.** live.tipsillä ei ole suhdetta Stripeen, ei kykyä vaikuttaa tarkistukseen
-eikä keinoa valittaa siitä puolestasi. Se minkä ohjelmistomme voi tehdä, on olla
+päätös.** live.tips ei ole sidoksissa Stripeen, eikä sillä ole kykyä vaikuttaa
+tarkistukseen eikä keinoa valittaa siitä puolestasi. Se minkä ohjelmistomme voi tehdä, on olla
 panematta sanoja suuhusi. Se mitä lomakkeeseen kirjoitat, on yhä sinun
 kirjoitettavasi.
 

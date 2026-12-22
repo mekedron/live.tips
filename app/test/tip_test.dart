@@ -77,15 +77,26 @@ void main() {
     expect(tip.livemode, isFalse);
   });
 
-  test('falls back to customer_details.name, then Anonymous', () {
-    final named = Tip.fromCheckoutSession(
-      checkoutSession(customerDetails: {'name': 'Tom H'}),
-    );
-    expect(named.displayName, 'Tom H');
-
-    final anon = Tip.fromCheckoutSession(checkoutSession());
-    expect(anon.displayName, 'Anonymous');
-    expect(anon.hasMessage, isFalse);
+  test('a blank nickname is Anonymous — the payer name from the card never '
+      'stands in for it', () {
+    for (final customFields in [
+      null,
+      [
+        {
+          'key': 'nickname',
+          'type': 'text',
+          'text': {'value': null},
+        },
+      ],
+    ]) {
+      final tip = Tip.fromCheckoutSession(checkoutSession(
+        customFields: customFields,
+        customerDetails: {'name': 'Tom Harrison', 'email': 'tom@example.com'},
+      ));
+      expect(tip.name, isNull);
+      expect(tip.displayName, 'Anonymous');
+      expect(tip.toJson().toString(), isNot(contains('Harrison')));
+    }
   });
 
   test('unfilled custom fields (null value) are ignored', () {

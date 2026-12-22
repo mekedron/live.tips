@@ -43,6 +43,11 @@ låget, og den bliver ved med at virke, når du tilføjer Revolut til foråret e
 dropper MobilePay efter en flytning. Dit sceneudstyr holder op med at være en
 funktion af din betalings-stak.
 
+Én ting at tjekke, før du slår de andre til. MobilePay siger, at deres Box kun er til privat
+brug, og private Revolut- og Monzo-konti er ikke til erhvervsbrug. Optræder du for at tjene
+penge, så brug et erhvervsprodukt fra den udbyder, eller tag i stedet imod MobilePay gennem
+Stripe. Din udbyder kan begrænse en konto, der overtræder dens vilkår.
+
 ## Hvor pengene faktisk går hen
 
 Værd at sige lige ud, for „én side for hver metode" er præcis den sætning, en
@@ -50,7 +55,9 @@ platform bruger, lige før den forklarer sit gebyr: kortdrikkepenge går direkte
 dit fan til din egen Stripe-konto. Vi står ikke midt i det. Der er ingen
 live.tips-saldo, ingen udbetalingsplan, ingen andel.
 
-Revolut- og MobilePay-flowene fungerer lidt anderledes, og det skrev vi om separat
+Revolut- og MobilePay-flowene fungerer lidt anderledes. Pengene går stadig direkte til dig,
+men beskeden om drikkepengene passerer gennem vores relæ, også selvom du ikke har en konto.
+Det skrev vi om separat
 i [sådan håndterer live.tips penge](post:how-live-tips-handles-money) – fem
 minutter værd, hvis du er den type, der læser betingelserne, før du taper noget
 fast på din guitarkasse. Det bør du være.

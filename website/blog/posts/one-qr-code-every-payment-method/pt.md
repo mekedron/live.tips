@@ -43,6 +43,12 @@ continua a funcionar quando acrescentares a Revolut na próxima primavera ou
 deixares a MobilePay depois de te mudares. O teu equipamento de palco deixa de
 ser uma função da tua pilha de pagamentos.
 
+Uma coisa a verificar antes de ativares os outros. A MobilePay diz que a sua Box é
+apenas para uso privado, e as contas pessoais Revolut e Monzo não são para uso
+comercial. Se atuas para obter rendimento, usa um produto para empresas desse
+fornecedor, ou aceita MobilePay através da Stripe. O teu fornecedor pode restringir
+uma conta que viole os seus termos.
+
 ## Para onde vai realmente o dinheiro
 
 Vale a pena dizê-lo claramente, porque «uma página para todos os métodos» é
@@ -51,8 +57,9 @@ gorjetas por cartão vão diretamente do teu fã para a tua própria conta Strip
 Não estamos no meio disso. Não há saldo na live.tips, não há calendário de
 pagamentos, não há comissão.
 
-Os fluxos da Revolut e da MobilePay funcionam de forma um pouco diferente, e
-escrevemos sobre isso em separado em
+Os fluxos da Revolut e da MobilePay funcionam de forma um pouco diferente. O dinheiro
+continua a ir diretamente para ti, mas o aviso da gorjeta passa pelo nosso relé, mesmo
+que não tenhas conta. Escrevemos sobre isso em separado em
 [como a live.tips lida com o dinheiro](post:how-live-tips-handles-money) — cinco
 minutos bem gastos se és do tipo de pessoa que lê os termos antes de colar seja o
 que for ao estojo da guitarra. Deves ser.

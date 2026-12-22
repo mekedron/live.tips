@@ -11,8 +11,17 @@ live.tipsiä ylläpitää **Nikita Rabykin**, yksityinen kehittäjä — ei yrit
 julkaistaan vapaana ja avoimen lähdekoodin ohjelmistona
 [MIT-lisenssillä](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Käyttämällä live.tipsiä hyväksyt seuraavan. Se on lyhyt, koska live.tips tekee hyvin vähän
-sinun puolestasi — ja juuri se on pointti.
+Hyväksyt nämä ehdot, kun luot tilin tai tippisivun. Jos et hyväksy niitä, älä luo sellaista.
+Faneja koskevat säännöt, vastuumme rajoitukset ja sisältöä koskevat säännöt koskevat kaikkia, jotka
+käyttävät isännöityä palvelua.
+
+Jos esiinnyt live.tipsin avulla, sinun on oltava **vähintään 18-vuotias** tai sinulla on oltava
+vanhempasi tai muun edunvalvojasi suostumus.
+
+live.tips on **riippumaton projekti**. Se ei ole sidoksissa Stripeen, Revolutiin, Vipps
+MobilePayhin, Monzoon, Appleen, Googleen tai Cloudflareen, eivätkä ne ole hyväksyneet tai
+sponsoroineet sitä. Niiden nimet ja tavaramerkit kuuluvat omistajilleen, ja niitä käytetään tässä
+vain kyseisten yhtiöiden palvelujen tunnistamiseen.
 
 ## Mitä live.tips on
 
@@ -32,7 +41,9 @@ Käytännössä tämä tarkoittaa:
   maksettavaa.
 - **Emme voi palauttaa tippiä**, koska se ei koskaan ollut meillä. Palautukset kuuluvat
   artistille ja hänen maksupalveluntarjoajalleen.
-- **Emme voi nähdä, jäädyttää, peruuttaa emmekä palauttaa** yhtäkään maksua.
+- **Emme voi jäädyttää, peruuttaa emmekä palauttaa** yhtäkään maksua. Jos artisti on kirjautunut
+  sisään, palvelimemme voi lukea ja tallentaa **tietoja** hänen tipeistään, mutta ei koskaan itse
+  rahaa.
 - Itse rahaa koskeva suhteesi on **Stripen, Revolutin, MobilePayn tai Monzon** kanssa, heidän
   ehtojensa mukaisesti — ei meidän kanssamme.
 
@@ -48,11 +59,13 @@ toinen niistä olet sinä.
 
 Tili on **valinnainen**, eikä edelleenkään ole mitään, mihin sinun täytyisi rekisteröityä.
 Sovellus toimii täysin ilman tiliä — se on oletus, kaikki pysyy laitteellasi, eikä yksikään
-live.tips-palvelin ole mukana.
+live.tips-palvelin ole mukana, kunhan käytät vain Stripeä.
 
 Jos haluat bändisi, asetuksesi ja historiasi useammalle kuin yhdelle laitteelle, voit kirjautua
 sisään **Applella**, **Googlella** tai anonyyminä **vieraana**. Tili on paikka, jossa säilyttää
-*omia* tietojasi **Firebasessa** (Google), luettavissa sinun tilillesi eikä millekään muulle.
+*omia* tietojasi **Firebasessa** (Google). Kukaan muu käyttäjä ei voi lukea sitä. Palvelun
+ylläpitäjänä meillä on tekninen pääsy järjestelmiin, joihin se on tallennettu, ja käytämme pääsyä
+vain palvelun ylläpitämiseen.
 Mitä se pitää sisällään — ja mitä sisäänkirjautuminen muuttaa yksityisyytesi kannalta — kerrotaan
 tietosuojaselosteessa, joka kannattaa lukea ennen kirjautumista.
 
@@ -81,32 +94,49 @@ Jos sinulla on tili:
 
 Olet vastuussa seuraavista:
 
-- **Oma maksutilisi** — sen pitäminen moitteettomassa kunnossa ja Stripen, Revolutin,
-  MobilePayn tai Monzon sääntöjen noudattaminen.
-- **Verosi.** Tipit ovat tuloa. Emme raportoi mitään kenellekään, emme anna mitään
-  veroasiakirjaa emmekä tiedä, mitä ansaitsit.
+- **Oma maksutilisi** — sen pitäminen moitteettomassa kunnossa, palveluntarjoajasi sääntöjen
+  noudattaminen ja sellaisen tilityypin käyttäminen, jonka nuo säännöt sallivat esiintymiseen.
+  **Henkilökohtaiset Revolut- ja Monzo-tilit ja MobilePay Box on tarkoitettu yksityiskäyttöön, ei
+  liiketoimintaan.** Jos esiinnyt ansaitaksesi tuloja, käytä yrityksille tarkoitettua tuotetta tai
+  ota maksu vastaan Stripen kautta. Palveluntarjoajasi voi rajoittaa tiliä, joka rikkoo sen ehtoja.
+- **Verosi.** Tipit voivat olla veronalaista tuloa, ja sinun vastuullasi on selvittää ja ilmoittaa,
+  mitä sinun on maksettava. Emme anna veroasiakirjoja emmekä tällä hetkellä ilmoita tippejä
+  veroviranomaisille. Jos käytät live.tipsiä ilman tiliä ja vain Stripen kanssa, emme koskaan saa
+  tietää tippiesi summia. Jos kirjaudut sisään, palvelimemme tallentaa tippihistoriasi, summat mukaan
+  lukien. Luovutamme tietoja viranomaiselle vain silloin, kun laki sitä edellyttää.
+- **Oma kirjanpitosi.** live.tips ei ole kirjanpitojärjestelmä. Maksupalveluntarjoajasi tiedot ovat
+  ne, jotka ratkaisevat; säilytä oma kopio kaikesta, mitä tarvitset.
 - **Palautukset, riitautukset ja chargebackit**, jotka hoidat omassa maksuhallintapaneelissasi.
 - **Esiintymispaikkasi lainsäädäntö** — katusoittoluvat, tapahtumapaikan säännöt ja kaikki muu
-  paikallinen.
+  paikallinen. Joissakin maissa rahan kerääminen ilman vastiketta vaatii luvan.
 - **Se, mitä julkaiset.** Artistinimesi ja viestisi näkyvät julkisella tippisivulla; pidä ne
   laillisina ja ominasi.
 - **Stripe-avaimesi.** Se on rajoitettu avain, jonka loit itse. **Ilman tiliä se sijaitsee vain
   laitteellasi.** Jos kirjaudut sisään, se siirtyy palvelimellemme, jossa se säilytetään
   salattuna eikä yksikään tili voi lukea sitä takaisin, ei edes omasi. Palvelimemme pystyy
   purkamaan sen salauksen ja tekee niin vain tavoittaakseen Stripe-tilisi puolestasi; laitteesi
-  käyttävät avainta vain meidän kauttamme. Kummassakin tapauksessa se on sinun: kohtele
-  laitetta, jolla se on, kuin kohtelisit käteistä, ja peru avain Stripe-hallintapaneelissasi,
-  jos jokin laite katoaa. Tietosuojaseloste avaa tämän ennen kuin kirjaudut sisään.
+  käyttävät avainta vain meidän kauttamme. Kun yhdistät avaimen sisäänkirjautuneena, valtuutat
+  meidät käyttämään sitä tippilinkkiesi luomiseen ja hallintaan, tippitietojesi lukemiseen ja, jos
+  avain sen sallii, webhookin rekisteröimiseen. Anna vain ne oikeudet, jotka luettelemme. Stripen
+  ehtojen mukaan olet edelleen vastuussa Stripe-tilistäsi: kohtele laitetta, jolla avain on, kuin
+  kohtelisit käteistä, ja peru avain Stripe-hallintapaneelissasi, jos jokin laite katoaa. Jos saamme
+  tietää, että hallussamme oleva avain on saattanut paljastua, kerromme siitä sinulle ilman
+  aiheetonta viivytystä.
 - **Bändisi ja ne fanien viestit, jotka laitat näytölle.** Nimi ja viesti näytetään täydelle
-  salilliselle ihmisiä. Se, mitä tuolla näytöllä näkyy, on sinun moderoitavanasi.
+  salilliselle ihmisiä, ja se, mitä siellä näytät, on sinun vastuullasi. live.tips ei tarkista
+  sitä ennen kuin se tulee näkyviin.
+- **Faniesi henkilötiedot.** Kun fanit jättävät nimen tai viestin, sinä päätät, miksi se kerätään ja
+  näytetään, ja me käsittelemme sitä puolestasi.
+  [Henkilötietojen käsittelysopimus](/fi/dpa/) on osa näitä ehtoja, ja sitä sovelletaan aina, kun
+  faniesi tietoja kulkee palvelimemme kautta.
 
 ## Jos olet fani
 
 - Tippaaminen on **vapaaehtoista**, ja kerran lähetettynä tippi on yleensä **lopullinen** —
   live-tippi ei ole ostos, johon liittyisi palautusoikeus.
 - Jos maksun kanssa meni jokin pieleen, ota asia esiin **artistin** kanssa tai maksun
-  käsitelleen maksupalveluntarjoajan kanssa. Meillä ei ole siitä mitään tietoa eikä valtaa
-  siihen.
+  käsitelleen maksupalveluntarjoajan kanssa. Meillä voi olla tipistä tieto artistia varten, mutta
+  rahaa meillä ei ole koskaan, eikä meillä ole valtaa maksuun.
 - Pidäthän liittämäsi nimen ja viestin laillisina ja asiallisina. Ne näytetään näytöllä,
   lavalla, täyden salin edessä.
 - **Biisitoive on tippi, ei tilaus.** Jos artisti on kytkenyt biisitoiveet päälle, voit tipata
@@ -136,22 +166,44 @@ ja tipit voivat viivästyä tai kadota. Se, kuinka kauan tippi säilytetään, r
 artisti kirjautunut sisään: **tippisivun, jonka takana ei ole tiliä**, kohdalla välitin ei
 tarkoituksella säilytä mitään, minkä avulla kukaan voisi jälkikäteen palauttaa tipin —
 toimitettu poistetaan sillä hetkellä, kun artistin näyttö näyttää sen, ja toimittamatta jäänyt
-pyyhitään tunnin sisällä. **Kirjautuneen tilin** kohdalla tippi kirjoitetaan kyseisen artistin
-omaan historiaan ja säilytetään niin kauan kuin bändikin. Tietosuojaseloste kuvaa molemmat
-tapaukset kokonaisuudessaan.
+poistetaan noin 70 minuutin kuluessa. **Kirjautuneen tilin** kohdalla tippi kirjoitetaan
+kyseisen artistin omaan historiaan ja säilytetään niin kauan kuin bändikin, paitsi että nimet
+ja viestit poistetaan 24 kuukauden kuluttua. Tietosuojaseloste kuvaa molemmat tapaukset
+kokonaisuudessaan.
 
 - Tippisivu, jonka **takana ei ole tiliä, poistetaan 90 päivän käyttämättömyyden jälkeen**.
-- Voimme **rajoittaa, estää tai poistaa minkä tahansa tippisivun**, milloin tahansa, ilman
-  ennakkoilmoitusta — erityisesti silloin, kun havaitsemme petoksen, toisena esiintymisen,
-  väärinkäytön, laittoman sisällön tai yrityksen ylikuormittaa palvelua.
+- Voimme **rajoittaa tippisivun pyyntöjä, estää tippisivun tai poistaa sen** niistä syistä ja sillä
+  tavalla, jotka kerrotaan alla kohdassa *Sisältö, ilmoitukset ja rajoitukset*.
 - Voimme **muuttaa välitintä tai sulkea sen kokonaan**. Jos joskus teemme niin, pelkkää
-  Stripeä käyttävät kokoonpanot jatkavat toimintaansa, koska ne eivät koskaan olleet meistä
-  riippuvaisia.
+  Stripeä ilman tiliä käyttävät kokoonpanot jatkavat toimintaansa, koska ne eivät koskaan olleet
+  meistä riippuvaisia.
 
 Et saa käyttää välitintä, tippisivua tai tiliä esiintyäksesi jonakuna toisena, petoksen
-tekemiseen, laittoman tai loukkaavan sisällön julkaisemiseen, hyväntekeväisyyslahjoitusten
-keräämiseen väärin perustein, pyyntörajoitusten tai bottitarkistuksen kiertämiseen, tai palvelun
-vahingoittamiseen.
+tekemiseen, laittoman tai loukkaavan sisällön julkaisemiseen, rahan keräämiseen
+hyväntekeväisyyteen, jonkin asian hyväksi tai kampanjaa varten, pyyntörajoitusten tai bottitarkistuksen
+kiertämiseen, tai palvelun vahingoittamiseen.
+
+## Sisältö, ilmoitukset ja rajoitukset
+
+**Ilmoita jostakin.** Jos tippisivu tai jokin muu isännöimämme vaikuttaa laittomalta tai rikkoo
+näitä ehtoja, käytä itse sivulla olevaa linkkiä **Report this page** (”Ilmoita tästä sivusta”) tai
+kirjoita osoitteeseen **[contact@live.tips](mailto:contact@live.tips)**. Kerro meille sivun osoite,
+mikä on vialla ja miksi, sekä nimesi ja sähköpostiosoitteesi, ja vahvista, että ilmoituksesi pitää
+paikkansa sikäli kuin tiedät. Vahvistamme, että olemme saaneet ilmoituksen, ja kerromme, mitä
+päätimme.
+
+**Mitä voimme tehdä.** Voimme rajoittaa sivua, sisältöä tai tiliä tai poistaa sen, jos se on
+laiton, rikkoo näitä ehtoja tai vaarantaa palvelun tai muita ihmisiä. Päätöksen tekee ihminen,
+tapaus kerrallaan. Ainoat automaattiset välineet ovat teknisiä: pyyntörajoitukset ja
+bottitarkistus.
+
+**Mitä saat meiltä.** Jos meillä on yhteystietosi, kerromme sinulle, mitä teimme, miksi ja miten voit
+riitauttaa sen, viimeistään silloin, kun rajoitus alkaa. Vastaa siihen viestiin tai kirjoita samaan
+osoitteeseen, niin tarkastelemme päätöstä uudelleen. Voit aina viedä asian tuomioistuimeen.
+
+**Yhteyspiste.** [contact@live.tips](mailto:contact@live.tips) on myös EU:n digipalvelusäädöksen
+mukainen yhteyspiste käyttäjille ja viranomaisille. Voit kirjoittaa englanniksi tai suomeksi.
+Palvelun ylläpitäjä on Nikita Rabykin, Suomi.
 
 ## Lopettaminen
 
@@ -161,11 +213,11 @@ vahingoittamiseen.
   **[contact@live.tips](mailto:contact@live.tips)**, niin me teemme sen.
 - **Me** voimme keskeyttää, peruuttaa tai poistaa tilin, tippisivun tai pääsyn palveluun, jos
   niitä käytetään mihin tahansa yllä luetelluista asioista, tai jos niiden käynnissä pitäminen
-  vaarantaisi palvelun tai muut ihmiset. Täällä ei ole valituslautakuntaa. Täällä on
-  sähköpostiosoite ja ihminen, joka lukee sen.
+  vaarantaisi palvelun tai muut ihmiset. Kohdassa *Sisältö, ilmoitukset ja rajoitukset* kerrotaan,
+  miten.
 - Jos isännöity palvelu joskus suljetaan, kerromme siitä tällä sivustolla. Mitään arvokasta ei
   ole lukittuna sen sisään: rahat ovat jo omalla maksutililläsi, sovellus on avointa
-  lähdekoodia, eikä pelkkää Stripeä käyttävä kokoonpano koskaan tarvinnut meitä lainkaan.
+  lähdekoodia, eikä pelkkää Stripeä ilman tiliä käyttävä kokoonpano koskaan tarvinnut meitä lainkaan.
 
 ## Ei takuuta
 
@@ -180,24 +232,25 @@ palvelu käyttäytyy hyvin.
 
 ## Vastuu
 
-**Lain sallimissa enimmäisrajoissa emme ole vastuussa** mistään menetyksestä tai vahingosta,
-joka aiheutuu live.tipsin käytöstäsi. Tämä sisältää — rajoituksetta — puuttuvat, viivästyneet,
+live.tips on maksuton. **Siltä osin kuin laki sen sallii, emme ole vastuussa** menetyksestä tai
+vahingosta, joka aiheutuu siitä, että käytät sitä. Tämä sisältää puuttuvat, viivästyneet,
 kahdentuneet tai toimittamatta jääneet tipit; vahvistamattomina näytetyt tipit, joita ei koskaan
 maksettu; tiedot, jotka eivät synkronoituneet tai jotka katosivat sellaisen tilin mukana, jota et
 saanut palautettua; menetetyt tulot; lavalla pettäneen laitteen; Stripen, Revolutin, MobilePayn,
 Monzon, Googlen, Applen, Cloudflaren tai GitHubin teot, käyttökatkot tai päätökset; ja kaiken,
 minkä menetit siksi, että luotit näytöllä olevaan lukuun.
 
-live.tips on ilmaista ohjelmistoa, jonka yksi ihminen antaa pois. Täällä ei ole tuloja, joilla
-rahoittaa vastuuta, eikä sellaista oteta kannettavaksi.
+Jos olemme silti vastuussa, kokonaisvastuumme sinulle on enintään **100 euroa**.
 
-Kaksi rehellistä rajoitusta tuohon kappaleeseen, koska liian pitkälle menevä ehto ei ole minkään
-arvoinen:
+Kumpaakaan näistä rajoituksista ei sovelleta seuraaviin:
 
-- Emme sulje pois vastuuta **kuolemasta tai henkilövahingosta, joka johtuu huolimattomuudesta,
-  petoksesta, tai mistään muusta, jota ei laillisesti voi sulkea pois**.
-- Jos olet **kuluttaja**, säilytät kaikki **pakottavat oikeudet, jotka paikallinen lakisi sinulle
-  antaa**. Mikään tässä ei vie niitä pois.
+- **tahallisuus tai törkeä huolimattomuus** taikka petos;
+- **kuolema tai henkilövahinko**;
+- **tietosuojalainsäädäntöön** perustuvat oikeutesi;
+- **pakottava tuotevastuu** tai mikään muu, mitä ei voi laillisesti rajoittaa.
+
+Jos olet **kuluttaja**, säilytät kaikki **pakottavat oikeudet, jotka paikallinen lakisi sinulle
+antaa**. Mikään tässä ei vie niitä pois.
 
 ## Ohjelmisto on sinun
 
@@ -212,9 +265,23 @@ välitintä.
 
 ## Muutokset
 
-Voimme päivittää näitä ehtoja ohjelmiston muuttuessa. Jokainen aiempi versio on julkisessa
-git-historiassa, joten voit nähdä tarkalleen, mikä muuttui ja milloin. Palvelun käytön
-jatkaminen muutoksen jälkeen tarkoittaa, että hyväksyt sen.
+Voimme muuttaa näitä ehtoja, kun palvelu, laki tai turvallisuus sitä edellyttää. Jos sinulla on
+tili, kerromme sinulle merkittävästä muutoksesta **vähintään 30 päivää ennen** sen voimaantuloa,
+sovelluksessa, tällä sivustolla tai sähköpostitse. Muutos voi tulla voimaan aikaisemmin vain, jos
+laki tai kiireellinen turvallisuusriski sitä edellyttää. Jos et hyväksy muutosta, voit poistaa tilisi
+ennen sitä. Pyydämme suostumuksesi muutokseen, joka olennaisesti heikentää oikeuksiasi. Jokainen
+aiempi versio on julkisessa git-historiassa, joten voit nähdä tarkalleen, mikä muuttui ja milloin.
+
+Tätä versiota sovelletaan heti kaikkiin, jotka aloittavat palvelun käytön tai hyväksyvät sen. Ennen
+22.12.2026 luotuihin tileihin sitä sovelletaan **22.1.2027** alkaen.
+
+## Sovellettava laki ja riidat
+
+Näihin ehtoihin sovelletaan Suomen lakia, ja riidat ratkaistaan Suomen tuomioistuimissa. Jos olet
+**kuluttaja**, säilytät asuinmaasi pakottavan suojan ja kaikki oikeutesi nostaa kanne tai vastata
+kanteeseen sen tuomioistuimissa.
+
+Jos jokin näistä ehdoista osoittautuu pätemättömäksi, muut pysyvät voimassa.
 
 ## Yhteystiedot
 
@@ -223,5 +290,5 @@ jatkaminen muutoksen jälkeen tarkoittaa, että hyväksyt sen.
 ## Kieli
 
 Nämä ehdot julkaistaan kaikilla sivuston tukemilla kielillä helpottaaksemme lukemista. Jos
-käännös ja englanninkielinen versio ovat ristiriidassa, **englanninkielinen versio on se, joka
-ratkaisee**.
+käännös ja englanninkielinen versio ovat ristiriidassa, **englanninkielinen versio on
+alkuperäinen**. Jos olet kuluttaja ja luotit käännökseen, eroa ei käytetä sinua vastaan.

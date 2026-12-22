@@ -110,14 +110,18 @@ you a QR code that opens the app with your name pre-filled. **Revolut** has your
 individuals it is **completely free**. In the US, **Venmo** has your profile code
 and **Cash App** has your `$Cashtag`.
 
-This is the cheapest possible way to be paid, and it is not close. A personal
-transfer between two people has **no card processor in it at all** — no
-percentage, no fixed fee. A €5 tip arrives as €5. (Watch the edges: a Venmo
-payment funded by a *credit card* costs the sender 3%, and if you take money
-through a *business* profile on Venmo, Swish or MobilePay rather than a personal
-one, the business rates apply and they are not zero.)
+On price it looks unbeatable. A personal transfer between two people has **no card
+processor in it at all**, so a €5 transfer arrives as €5. (A Venmo payment funded by a
+*credit card* costs the sender 3%.)
 
-It has two real problems, and they are why people keep looking.
+It has three real problems, and they are why people keep looking.
+
+**Personal accounts are for private use.** MobilePay says its Box is for private use
+only, and personal Revolut and Monzo accounts are not for business use. If you perform
+for income, use the provider's business product, where the business rates apply and are
+not zero, or take the payment through Stripe, which can take MobilePay as well. Check
+the terms of any other app before you print its code. A provider may restrict an
+account that breaks them.
 
 **One code per app.** Revolut is broad across Europe, MobilePay is how Danes and
 Finns pay each other, Swish owns Sweden, Venmo and Cash App own the US. A tourist
@@ -133,15 +137,16 @@ practice, on a busy pitch, you find out never.
 ## 4. Tip-jar platforms
 
 Ko-fi, Buy Me a Coffee, TipTopJar and Tiplor will all give you a page and a QR
-code in ten minutes. The differences are entirely in what they take.
+code. The big difference is in what they take. This is what their public pages said in
+July 2026.
 
 - **Ko-fi**: **0% on tips**, paid into your own Stripe or PayPal. Genuinely free
   on tipping; the 5% applies to shop sales and memberships, and Ko-fi Gold at $12
   a month removes that.
 - **Buy Me a Coffee**: **5% of everything**, on top of Stripe's 2.9% + $0.30 and a
   0.5% payout fee. Money sits in a balance until it reaches $10.
-- **TipTopJar**: a per-tip fee its Product Hunt listing puts at ~5%, plus a
-  **$9.99 one-time setup fee** on the free plan.
+- **TipTopJar**: a per-tip fee added to the fan's tip — we did not find the
+  percentage on its site — plus a **$9.99 one-time setup fee** on the free plan.
 - **Tiplor**: built specifically for buskers and live entertainers, one QR code,
   no app for the fan — and it takes **15% of every successful tip**. That is
   inclusive of Stripe's processing, so it is not as brutal as it first reads, but
@@ -153,8 +158,7 @@ We compared these four properly, with the payout queues and the ID checks, in
 
 The thing to understand about all of them is structural: a platform has to sit
 inside the payment in order to know it happened. That is what lets it show you a
-dashboard — and it is also why it can never route you down the free rails, because
-two people paying each other directly is a transaction it cannot see.
+dashboard. Two people paying each other directly is a transaction it cannot see.
 
 ## 5. Your own QR, pointing at your own account
 
@@ -164,8 +168,8 @@ appropriate suspicion.
 **live.tips** puts one QR code on your case. It opens a page with the payment
 methods *you* enabled. Card tips go straight into **your own Stripe account** —
 not into a live.tips balance, because there is no live.tips balance. We take
-**0%**, an account with us is optional — the app runs signed out, on your device
-alone — and the whole thing is MIT-licensed on GitHub. The tablet next to you
+**0%**, an account with us is optional — signed out and with Stripe only, no live.tips
+server sees your key or your tips — and the whole thing is MIT-licensed on GitHub. The tablet next to you
 shows each tip arriving, live, with the fan's name and message and a goal bar,
 which is the part the room can see — and a jar the room can see is the entire
 reason the cash jar worked for four hundred years.
@@ -175,11 +179,11 @@ The money path is written up in
 Now the limits, in the same font.
 
 **You need a Stripe account.** Stripe runs its own identity check, as any
-regulated processor must. If you will not do that, this is not for you — go and
-print a Revolut code, which needs nothing.
+regulated processor must. If you will not do that, card tips through us are not for
+you.
 
 **Card tips still pay Stripe's processing fee.** Our 0% is 0% of what Stripe
-leaves. Anyone in this category who implies otherwise is misleading you.
+leaves. Every tool that takes cards pays a processor somewhere.
 
 **Revolut and MobilePay tips are shown as *unverified*.** They appear the moment
 your fan submits the form, whether or not they finish paying, because — as above —
@@ -219,9 +223,8 @@ Three things follow, and they are worth more than the rest of this article:
   at €20 it is 21 cents and nobody cares. This is the strongest argument for
   suggested amounts on a tip page — a jar that offers €5 as the middle button
   quietly moves you out of the range where fixed fees hurt.
-- **The free rails have no fixed fee and no percentage.** Which is why, for all
-  their flaws, the busker with a Revolut code taped to their case is not being
-  stupid.
+- **Personal transfers have no fixed fee and no percentage, but they are for private
+  use.** The last column does not apply to a business account, which has its own rates.
 
 ## So which one
 
@@ -249,19 +252,18 @@ and Wales there is **no national busking licence** — it is entirely down to th
 council. Start at the government's own page
 ([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)),
 which routes you to your local authority. Some boroughs do require a paid permit
-and a booked pitch — Camden and Westminster among them. And in the **City of
-London**, street performers are not permitted to collect money at all, under a
-piece of legislation from 1916, which is exactly the sort of thing you want to
-learn before you set up rather than after.
+and a booked pitch, and some places restrict collecting money at all. If you plan to
+play in the **City of London**, check with the City itself first. This is exactly the
+sort of thing you want to learn before you set up rather than after.
 
 Elsewhere the rule of thumb is the same: the country does not license busking, the
 municipality does. Look up the city, not the nation.
 
 ## What to do this week
 
-1. Open your own banking app and find your payment QR code. Revolut, MobilePay,
-   Swish, Venmo, whatever you already have. Print it. This costs nothing and is
-   strictly better than the state you are in now.
+1. Get one QR code you are allowed to use for paid performances: your own Stripe link,
+   or a business code from Revolut, MobilePay, Swish or Venmo. Read the provider's terms
+   first, then print it.
 2. Play one gig with it and watch what happens. You will learn more about your
    crowd in forty minutes than from any article, this one included.
 3. If the tips coming in are two-euro tips, buy the cheapest reader your provider

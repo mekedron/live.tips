@@ -11,8 +11,17 @@ live.tips prowadzi **Nikita Rabykin**, niezależny programista — nie firma, ni
 całość jest udostępniana jako wolne oprogramowanie o otwartym kodzie źródłowym na
 [licencji MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Korzystając z live.tips, akceptujesz to, co następuje. Jest tego niewiele, ponieważ live.tips
-robi bardzo mało w Twoim imieniu — i o to właśnie chodzi.
+Akceptujesz te warunki, gdy tworzysz konto lub stronę napiwków. Jeśli ich nie akceptujesz, nie
+twórz ani jednego, ani drugiego. Zasady dla fanów, ograniczenia naszej odpowiedzialności i
+zasady dotyczące treści obowiązują każdego, kto korzysta z usługi hostowanej.
+
+Jeśli występujesz z live.tips, musisz mieć **co najmniej 18 lat** albo zgodę rodzica lub
+opiekuna.
+
+live.tips to **niezależny projekt**. Nie jest powiązany ze Stripe, Revolut, Vipps MobilePay,
+Monzo, Apple, Google ani Cloudflare, nie jest przez nie popierany ani sponsorowany. Ich nazwy i
+znaki towarowe należą do ich właścicieli i są tu używane wyłącznie po to, żeby wskazać ich
+usługi.
 
 ## Czym jest live.tips
 
@@ -32,7 +41,9 @@ Konkretnie oznacza to, że:
 - Nie pobieramy **żadnej prowizji** i nie naliczamy **żadnej opłaty**. Nie ma nam za co płacić.
 - **Nie możemy zwrócić napiwku**, bo nigdy go nie mieliśmy. Zwroty należą do artysty i jego
   dostawcy płatności.
-- **Nie możemy zobaczyć, zablokować, cofnąć ani odzyskać** żadnej płatności.
+- **Nie możemy zablokować, cofnąć ani odzyskać** żadnej płatności. Jeśli artysta jest
+  zalogowany, nasz serwer może odczytywać i przechowywać **zapisy** jego napiwków, ale nigdy
+  same pieniądze.
 - W sprawach samych pieniędzy Twoja relacja jest ze **Stripe, Revolut, MobilePay lub Monzo**,
   na ich warunkach — nie z nami.
 
@@ -45,15 +56,17 @@ szczególności traktuje występy i zbiórki jako dwie różne rzeczy, a tylko j
 
 ## Konta
 
-Konto jest **opcjonalne** i nadal nie ma niczego, do czego musiałbyś się rejestrować.
-Aplikacja działa całkowicie bez konta — tak jest domyślnie, wszystko zostaje na Twoim
-urządzeniu i nie bierze w tym udziału żaden serwer live.tips.
+Konto jest **opcjonalne** i nadal nie ma niczego, do czego musiałbyś się rejestrować. Aplikacja
+działa całkowicie bez konta — tak jest domyślnie, wszystko zostaje na Twoim urządzeniu i nie
+bierze w tym udziału żaden serwer live.tips, dopóki używasz tylko Stripe.
 
-Jeśli chcesz mieć swoje zespoły, ustawienia i historię na więcej niż jednym urządzeniu,
-możesz zalogować się przez **Apple**, przez **Google** albo jako anonimowy **gość**. Konto to
-miejsce na *Twoje własne* dane, na **Firebase** (Google), czytelne dla Twojego konta i dla
-żadnego innego. Co się w nim znajduje — i co logowanie zmienia w kwestii Twojej prywatności —
-opisuje Polityka prywatności, którą warto przeczytać, zanim się zalogujesz.
+Jeśli chcesz mieć swoje zespoły, ustawienia i historię na więcej niż jednym urządzeniu, możesz
+zalogować się przez **Apple**, przez **Google** albo jako anonimowy **gość**. Konto to miejsce
+na *Twoje własne* dane, na **Firebase** (Google). Żaden inny użytkownik nie może ich odczytać.
+Jako operator mamy techniczny dostęp do systemów, w których są przechowywane, i używamy go
+wyłącznie do prowadzenia usługi. Co znajduje się na koncie — i co logowanie zmienia w kwestii
+Twojej prywatności — opisuje Polityka prywatności, którą warto przeczytać, zanim się
+zalogujesz.
 
 Jeśli masz konto:
 
@@ -80,32 +93,53 @@ Jeśli masz konto:
 
 Odpowiadasz za:
 
-- **Własne konto płatnicze** — utrzymanie go w dobrym stanie i przestrzeganie zasad Stripe,
-  Revolut, MobilePay lub Monzo.
-- **Swoje podatki.** Napiwki są dochodem. Nikomu niczego nie zgłaszamy, nie wystawiamy żadnego
-  dokumentu podatkowego i nie wiemy, ile zarobiłeś.
+- **Własne konto płatnicze** — utrzymanie go w dobrym stanie, przestrzeganie zasad swojego
+  dostawcy i używanie takiego rodzaju konta, na którym te zasady pozwalają przyjmować płatności
+  za występy. **Osobiste konta Revolut i Monzo oraz MobilePay Box są przeznaczone do użytku
+  prywatnego, a nie do działalności gospodarczej.** Jeśli występujesz zarobkowo, użyj produktu
+  dla firm albo przyjmuj płatność przez Stripe. Twój dostawca może ograniczyć konto, które
+  narusza jego warunki.
+- **Swoje podatki.** Napiwki mogą być dochodem podlegającym opodatkowaniu, a ustalenie i
+  zadeklarowanie tego, ile jesteś winien, należy do Ciebie. Nie wystawiamy dokumentów
+  podatkowych i obecnie nie zgłaszamy napiwków organom podatkowym. Jeśli używasz live.tips bez
+  konta i tylko ze Stripe, nigdy nie otrzymujemy kwot Twoich napiwków. Jeśli się zalogujesz,
+  nasz serwer przechowuje historię Twoich napiwków, łącznie z kwotami. Ujawniamy dane organom
+  tylko wtedy, gdy wymaga tego prawo.
+- **Własną ewidencję.** live.tips nie jest systemem księgowym. Liczą się zapisy Twojego
+  dostawcy płatności; zachowaj własną kopię wszystkiego, czego potrzebujesz.
 - **Zwroty, spory i obciążenia zwrotne**, którymi zajmujesz się we własnym panelu płatności.
 - **Prawo w miejscu, w którym występujesz** — zezwolenia na granie na ulicy, zasady lokalu i
-  wszystko inne, co lokalne.
+  wszystko inne, co lokalne. W niektórych krajach zbieranie pieniędzy bez dawania czegokolwiek
+  w zamian wymaga zezwolenia.
 - **To, co publikujesz.** Twoja nazwa artystyczna i wiadomość pojawiają się na publicznej
   stronie napiwków; niech będą zgodne z prawem i będą Twoje własne.
 - **Swój klucz Stripe.** To ograniczony klucz, który sam utworzyłeś. **Bez konta mieszka
-  wyłącznie na Twoim urządzeniu.** Jeśli się zalogujesz, przenosi się na nasz serwer,
-  gdzie jest przechowywany w postaci zaszyfrowanej i żadne konto nie może go odczytać z
-  powrotem, nawet Twoje. Nasz serwer może go odszyfrować i robi to wyłącznie po to, żeby
-  łączyć się dla Ciebie z Twoim kontem Stripe; Twoje urządzenia korzystają z klucza
-  wyłącznie przez nas. Tak czy inaczej jest Twój: traktuj urządzenie, które go przechowuje,
-  tak, jak traktowałbyś gotówkę, a jeśli któreś zaginie, unieważnij klucz w swoim panelu
-  Stripe. Polityka prywatności rozpisuje to, zanim się zalogujesz.
+  wyłącznie na Twoim urządzeniu.** Jeśli się zalogujesz, przenosi się na nasz serwer, gdzie
+  jest przechowywany w postaci zaszyfrowanej i żadne konto nie może go odczytać z powrotem,
+  nawet Twoje. Nasz serwer może go odszyfrować i robi to wyłącznie po to, żeby łączyć się dla
+  Ciebie z Twoim kontem Stripe; Twoje urządzenia korzystają z klucza wyłącznie przez nas.
+  Podłączając klucz, gdy jesteś zalogowany, upoważniasz nas do używania go do tworzenia Twoich
+  linków do napiwków i zarządzania nimi, do odczytywania zapisów Twoich napiwków oraz, jeśli
+  klucz na to pozwala, do rejestrowania webhooka. Nadaj tylko te uprawnienia, które wymieniamy.
+  Zgodnie z warunkami Stripe nadal odpowiadasz za swoje konto Stripe: traktuj urządzenie, które
+  przechowuje klucz, tak, jak traktowałbyś gotówkę, a jeśli któreś zaginie, unieważnij klucz w
+  swoim panelu Stripe. Jeśli dowiemy się, że klucz, który przechowujemy, mógł zostać ujawniony,
+  powiadomimy Cię bez zbędnej zwłoki.
 - **Swoje zespoły i wiadomości fanów, które wyświetlasz na ekranie.** Imię i wiadomość są
-  pokazywane pełnej sali ludzi. To, co pojawia się na tym ekranie, moderujesz Ty.
+  pokazywane pełnej sali ludzi i to Ty odpowiadasz za to, co tam pokazujesz. live.tips nie
+  sprawdza tego przed wyświetleniem.
+- **Dane osobowe swoich fanów.** Gdy fani zostawiają imię lub wiadomość, to Ty decydujesz, po
+  co się je zbiera i pokazuje, a my przetwarzamy je dla Ciebie. [Umowa powierzenia
+  przetwarzania danych](/pl/dpa/) jest częścią tych warunków i obowiązuje zawsze, gdy dane
+  Twoich fanów przechodzą przez nasz serwer.
 
 ## Jeśli jesteś fanem
 
 - Dawanie napiwków jest **dobrowolne**, a raz wysłany napiwek jest zasadniczo **ostateczny** —
   napiwek na żywo nie jest zakupem z prawem zwrotu.
 - Jeśli coś poszło nie tak z płatnością, zwróć się do **artysty** lub do dostawcy płatności,
-  który ją obsłużył. Nie mamy jej zapisu ani żadnej władzy nad nią.
+  który ją obsłużył. Możemy przechowywać zapis napiwku dla artysty, ale nigdy nie przechowujemy
+  pieniędzy i nie mamy żadnej władzy nad płatnością.
 - Zadbaj o to, by dołączone imię i wiadomość były zgodne z prawem i kulturalne. Wyświetlają się
   na ekranie, na scenie, przed pełną salą ludzi.
 - **Prośba o piosenkę to napiwek, a nie zamówienie.** Jeśli artysta włączył prośby o
@@ -136,22 +170,47 @@ może być niedostępny, a napiwki mogą się opóźnić lub zaginąć. To, jak 
 przechowywany, zależy od tego, czy artysta jest zalogowany: w przypadku **strony napiwków, za
 którą nie stoi żadne konto**, przekaźnik celowo nie przechowuje niczego, co pozwoliłoby
 komukolwiek później odzyskać napiwek — dostarczony jest usuwany w chwili, gdy pokaże go ekran
-artysty, a niedostarczony jest usuwany w ciągu godziny. W przypadku **zalogowanego konta**
-napiwek jest zapisywany we własnej historii artysty i przechowywany tak długo, jak zespół.
-Polityka prywatności rozpisuje oba przypadki w całości.
+artysty, a niedostarczony jest usuwany w ciągu około 70 minut. W przypadku **zalogowanego
+konta** napiwek jest zapisywany we własnej historii artysty i przechowywany tak długo, jak
+zespół, z tym że imiona i wiadomości są usuwane po 24 miesiącach. Polityka prywatności
+rozpisuje oba przypadki w całości.
 
 - Strona napiwków, za którą **nie stoi żadne konto, jest usuwana po 90 dniach braku
   aktywności**.
-- Możemy **ograniczyć liczbę żądań, zablokować lub usunąć dowolną stronę napiwków** w dowolnym
-  momencie i bez uprzedzenia — w szczególności tam, gdzie widzimy oszustwo, podszywanie się,
-  nadużycia, nielegalne treści lub próbę przeciążenia usługi.
+- Możemy **ograniczyć liczbę żądań, zablokować lub usunąć stronę napiwków** z powodów i w
+  sposób opisany niżej w części *Treści, zgłoszenia i ograniczenia*.
 - Możemy **zmienić przekaźnik lub całkowicie go wyłączyć**. Jeśli kiedykolwiek to zrobimy,
-  konfiguracje oparte wyłącznie na Stripe będą działać dalej, bo nigdy od nas nie zależały.
+  konfiguracje oparte wyłącznie na Stripe i bez konta będą działać dalej, bo nigdy od nas nie
+  zależały.
 
 Nie wolno Ci używać przekaźnika, strony napiwków ani konta do podszywania się pod kogoś, do
 popełniania oszustw, do publikowania nielegalnych lub obraźliwych treści, do zbierania
-darowizn charytatywnych pod fałszywym pretekstem, do obchodzenia limitów żądań lub testu
-antybotowego ani do atakowania usługi.
+pieniędzy na cele charytatywne, na jakąś sprawę lub kampanię, do obchodzenia limitów żądań lub
+testu antybotowego ani do atakowania usługi.
+
+## Treści, zgłoszenia i ograniczenia
+
+**Jak coś zgłosić.** Jeśli strona napiwków albo cokolwiek innego, co hostujemy, wygląda na
+nielegalne lub narusza te warunki, użyj linku **Report this page** („Zgłoś tę stronę”) na samej
+stronie albo napisz na **[contact@live.tips](mailto:contact@live.tips)**. Podaj adres strony,
+co jest nie tak i dlaczego, swoje imię i nazwisko oraz e-mail i potwierdź, że Twoje zgłoszenie
+jest zgodne z prawdą według Twojej najlepszej wiedzy. Potwierdzimy, że je otrzymaliśmy, i
+powiemy Ci, co postanowiliśmy.
+
+**Co możemy zrobić.** Możemy ograniczyć lub usunąć stronę, treść albo konto, które są
+nielegalne, naruszają te warunki lub zagrażają usłudze albo innym osobom. Decyduje człowiek, w
+każdym przypadku osobno. Jedyne zautomatyzowane narzędzia mają charakter techniczny: limity
+żądań i test antybotowy.
+
+**Co dostaniesz od nas.** Jeśli mamy Twoje dane kontaktowe, mówimy Ci, co zrobiliśmy, dlaczego
+i jak możesz to zakwestionować, nie później niż w chwili, gdy ograniczenie zaczyna obowiązywać.
+Odpowiedz na tę wiadomość albo napisz na ten sam adres, a rozpatrzymy decyzję ponownie. Zawsze
+możesz pójść do sądu.
+
+**Punkt kontaktowy.** [contact@live.tips](mailto:contact@live.tips) jest też punktem
+kontaktowym dla użytkowników i dla organów na podstawie unijnego aktu o usługach cyfrowych
+(Digital Services Act). Możesz pisać po angielsku lub po fińsku. Operatorem jest Nikita
+Rabykin, Finlandia.
 
 ## Zakończenie
 
@@ -161,11 +220,11 @@ antybotowego ani do atakowania usługi.
   **[contact@live.tips](mailto:contact@live.tips)**, a zrobimy to za Ciebie.
 - **My** możemy zawiesić, unieważnić lub usunąć konto, stronę napiwków albo dostęp do usługi
   tam, gdzie są używane do którejkolwiek z wymienionych wyżej rzeczy, albo tam, gdzie
-  pozostawienie ich w działaniu naraziłoby usługę lub inne osoby. Nie ma tu komisji
-  odwoławczej. Jest adres e-mail i człowiek, który go czyta.
+  pozostawienie ich w działaniu naraziłoby usługę lub inne osoby. Jak to się odbywa, mówi część
+  *Treści, zgłoszenia i ograniczenia*.
 - Jeśli usługa hostowana zostanie kiedyś wyłączona, powiemy o tym na tej stronie. Nic
-  wartościowego nie jest w niej zamknięte: pieniądze są już na Twoim własnym koncie
-  płatniczym, aplikacja jest otwartoźródłowa, a konfiguracja oparta wyłącznie na Stripe nigdy
+  wartościowego nie jest w niej zamknięte: pieniądze są już na Twoim własnym koncie płatniczym,
+  aplikacja jest otwartoźródłowa, a konfiguracja oparta wyłącznie na Stripe i bez konta nigdy
   nas nie potrzebowała.
 
 ## Brak gwarancji
@@ -181,24 +240,28 @@ Twoje konto się zsynchronizuje, że przekaźnik będzie osiągalny w trakcie Tw
 
 ## Odpowiedzialność
 
-**W najszerszym zakresie dozwolonym przez prawo nie ponosimy odpowiedzialności** za
-jakąkolwiek stratę lub szkodę wynikającą z korzystania przez Ciebie z live.tips. Obejmuje to —
-bez ograniczeń — napiwki pominięte, opóźnione, zduplikowane lub niedostarczone; napiwki
-pokazane jako niezweryfikowane, które nigdy nie zostały opłacone; dane, które się nie
-zsynchronizowały albo które przepadły wraz z kontem, którego nie dało się odzyskać; utracony
-dochód; urządzenie, które zawiodło na scenie; działania, awarie lub decyzje Stripe, Revolut,
-MobilePay, Monzo, Google, Apple, Cloudflare lub GitHub; a także wszystko, co straciłeś dlatego,
-że zaufałeś liczbie na ekranie.
+live.tips jest bezpłatne. **W zakresie, w jakim pozwala na to prawo, nie ponosimy
+odpowiedzialności** za stratę lub szkodę wynikającą z korzystania przez Ciebie z live.tips.
+Obejmuje to napiwki pominięte, opóźnione, zduplikowane lub niedostarczone; napiwki pokazane
+jako niezweryfikowane, które nigdy nie zostały opłacone; dane, które się nie zsynchronizowały
+albo które przepadły wraz z kontem, którego nie dało się odzyskać; utracony dochód; urządzenie,
+które zawiodło na scenie; działania, awarie lub decyzje Stripe, Revolut, MobilePay, Monzo,
+Google, Apple, Cloudflare lub GitHub; a także wszystko, co straciłeś dlatego, że polegałeś na
+liczbie na ekranie.
 
-live.tips to wolne oprogramowanie rozdawane za darmo przez jedną osobę. Nie ma tu przychodów,
-które sfinansowałyby odpowiedzialność, i żadna nie jest przyjmowana.
+Jeśli mimo to ponosimy odpowiedzialność, nasza łączna odpowiedzialność wobec Ciebie jest
+ograniczona do **100 EUR**.
 
-Dwa uczciwe ograniczenia tego akapitu, bo warunek, który idzie za daleko, jest nic niewart:
+Żadne z tych ograniczeń nie dotyczy:
 
-- **Nie** wyłączamy odpowiedzialności za **śmierć lub uszkodzenie ciała spowodowane
-  niedbalstwem, za oszustwo ani za nic innego, czego nie da się zgodnie z prawem wyłączyć**.
-- Jeśli jesteś **konsumentem**, zachowujesz wszystkie **bezwzględnie obowiązujące prawa, które
-  daje Ci Twoje prawo krajowe**. Nic tutaj Ci ich nie odbiera.
+- **winy umyślnej lub rażącego niedbalstwa** ani oszustwa;
+- **śmierci lub szkody na osobie**;
+- Twoich praw wynikających z **przepisów o ochronie danych**;
+- **bezwzględnie obowiązującej odpowiedzialności za produkt** ani niczego innego, czego nie
+  można zgodnie z prawem ograniczyć.
+
+Jeśli jesteś **konsumentem**, zachowujesz wszystkie **bezwzględnie obowiązujące prawa, które
+daje Ci Twoje prawo krajowe**. Nic tutaj Ci ich nie odbiera.
 
 ## Oprogramowanie jest Twoje
 
@@ -213,9 +276,24 @@ warunki regulują **usługę hostowaną** — tę stronę, konta i przekaźnik, 
 
 ## Zmiany
 
-Możemy aktualizować te warunki wraz ze zmianami oprogramowania. Każda dawna wersja znajduje
-się w publicznej historii git, więc możesz dokładnie zobaczyć, co i kiedy się zmieniło.
-Dalsze korzystanie z usługi po zmianie oznacza jej akceptację.
+Możemy zmienić te warunki, gdy wymaga tego usługa, prawo lub bezpieczeństwo. Jeśli masz konto,
+informujemy Cię o istotnej zmianie **co najmniej 30 dni przed** jej wejściem w życie: w
+aplikacji, na tej stronie albo e-mailem. Zmiana może wejść w życie wcześniej tylko wtedy, gdy
+wymaga tego prawo lub pilne zagrożenie bezpieczeństwa. Jeśli się nie zgadzasz, możesz przed tym
+terminem usunąć swoje konto. Poprosimy Cię o zgodę na zmianę, która istotnie ogranicza Twoje
+prawa. Każda dawna wersja znajduje się w publicznej historii git, więc możesz dokładnie
+zobaczyć, co i kiedy się zmieniło.
+
+Ta wersja obowiązuje od razu każdego, kto zaczyna korzystać z usługi lub ją akceptuje. W
+przypadku kont utworzonych przed 22 grudnia 2026 obowiązuje od **22 stycznia 2027**.
+
+## Prawo i spory
+
+Do tych warunków stosuje się prawo fińskie, a spory rozstrzygają sądy fińskie. Jeśli jesteś
+**konsumentem**, zachowujesz bezwzględnie obowiązującą ochronę kraju, w którym mieszkasz, oraz
+każde przysługujące Ci prawo do wniesienia sprawy lub obrony przed jego sądami.
+
+Jeśli któryś z tych warunków okaże się nieważny, pozostałe nadal obowiązują.
 
 ## Kontakt
 
@@ -223,6 +301,7 @@ Dalsze korzystanie z usługi po zmianie oznacza jej akceptację.
 
 ## Język
 
-Niniejsze warunki są publikowane we wszystkich językach obsługiwanych przez stronę, dla
-wygody. Jeśli tłumaczenie i wersja angielska są ze sobą sprzeczne, **wiążąca jest wersja
-angielska**.
+Niniejsze warunki są publikowane we wszystkich językach obsługiwanych przez stronę, dla wygody.
+Jeśli tłumaczenie i wersja angielska są ze sobą sprzeczne, **oryginałem jest wersja
+angielska**. Jeśli jesteś konsumentem i polegałeś na tłumaczeniu, różnica ta nie zostanie
+wykorzystana przeciwko Tobie.

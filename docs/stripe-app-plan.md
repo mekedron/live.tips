@@ -12,7 +12,7 @@ API key can start collecting tips. This document captures what a Stripe App
    via signature-based auth (the app's frontend gets a signature that the *app
    developer's backend* combines with the developer's own platform key). Both
    models put a server we own between the artist and Stripe — exactly what
-   live.tips promises not to have.
+   live.tips avoids for artists without an account.
 2. **Dashboard-only apps (UI extensions) need no backend.** They run inside
    the artist's dashboard, authenticated by the dashboard session itself, with
    the permissions declared in the app manifest.
@@ -37,8 +37,7 @@ API key can start collecting tips. This document captures what a Stripe App
 
 ## Phase 2 proposal: "live.tips Setup Assistant" (dashboard-only app)
 
-A UI-extension-only Stripe App — no backend, consistent with our no-middleman
-principle — that lives in the artist's dashboard and:
+A UI-extension-only Stripe App — no backend, nothing of ours between the artist and Stripe — that lives in the artist's dashboard and:
 
 1. **Creates the tip jar in one click** (product + pay-what-you-want price +
    payment link with nickname/message fields), using the dashboard session and

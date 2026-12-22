@@ -115,14 +115,17 @@ meisten drucken dir einen QR-Code, der die App mit deinem Namen vorausgefüllt
 **MobilePay** hat deine Box. **Swish** hat deine Nummer, und für Privatpersonen
 ist es **völlig kostenlos**.
 
-Das ist die billigste Art, bezahlt zu werden, und zwar mit Abstand. In einer
-privaten Überweisung zwischen zwei Menschen sitzt **überhaupt kein
-Kartenabwickler** — kein Prozentsatz, kein Festbetrag. Ein Trinkgeld von €5 kommt
-als €5 an. (Achte auf die Ränder: Wer über ein *Geschäftsprofil* statt über ein
-privates kassiert — bei PayPal, Swish oder MobilePay — zahlt Geschäftssätze, und
-die sind nicht null.)
+Beim Preis wirkt das unschlagbar. In einer privaten Überweisung zwischen zwei Menschen
+sitzt **überhaupt kein Kartenabwickler**, eine Überweisung von €5 kommt also als €5 an.
 
-Es hat zwei echte Probleme, und deshalb suchen die Leute weiter.
+Es hat drei echte Probleme, und deshalb suchen die Leute weiter.
+
+**Private Konten sind für private Nutzung.** MobilePay sagt, dass seine Box nur für private
+Nutzung ist, und private Revolut- und Monzo-Konten sind nicht für geschäftliche Nutzung.
+Wenn du auftrittst, um Einnahmen zu erzielen, nutze das Geschäftsprodukt des Anbieters, bei
+dem die Geschäftssätze gelten, und die sind nicht null, oder nimm die Zahlung über Stripe
+an, das auch MobilePay annehmen kann. Prüf die Bedingungen jeder anderen App, bevor du ihren
+Code druckst. Ein Anbieter kann ein Konto einschränken, das gegen sie verstößt.
 
 **Ein Code pro App.** Revolut ist in Europa breit aufgestellt, PayPal kennt in
 Deutschland jeder, MobilePay ist, wie Dänen und Finnen einander bezahlen, Swish
@@ -140,16 +143,18 @@ nie.
 
 ## 4. Trinkgeld-Plattformen
 
-Ko-fi, Buy Me a Coffee, TipTopJar und Tiplor geben dir alle in zehn Minuten eine
-Seite und einen QR-Code. Die Unterschiede liegen vollständig darin, was sie nehmen.
+Ko-fi, Buy Me a Coffee, TipTopJar und Tiplor geben dir alle eine Seite und einen
+QR-Code. Der große Unterschied liegt darin, was sie nehmen. Das stand im Juli 2026 auf
+ihren öffentlichen Seiten.
 
 - **Ko-fi**: **0% auf Trinkgeld**, ausgezahlt auf dein eigenes Stripe- oder
   PayPal-Konto. Beim Trinkgeld wirklich kostenlos; die 5% gelten für Shop-Verkäufe
   und Mitgliedschaften, und Ko-fi Gold für $12 im Monat schafft auch das ab.
 - **Buy Me a Coffee**: **5% von allem**, zusätzlich zu Stripes 2,9% + $0,30 und
   0,5% Auszahlungsgebühr. Das Geld liegt in einem Guthaben, bis es $10 erreicht.
-- **TipTopJar**: eine Gebühr pro Trinkgeld, die ihr Product-Hunt-Eintrag mit ~5%
-  angibt, plus eine **einmalige Einrichtungsgebühr von $9,99** im Gratis-Tarif.
+- **TipTopJar**: eine Gebühr pro Trinkgeld, die auf das Trinkgeld des Fans aufgeschlagen
+  wird — den Prozentsatz haben wir auf der Website nicht gefunden —, plus eine **einmalige
+  Einrichtungsgebühr von $9,99** im Gratis-Tarif.
 - **Tiplor**: eigens für Straßenmusiker und Live-Künstler gebaut, ein QR-Code, keine
   App für den Fan — und es nimmt **15% von jedem erfolgreichen Trinkgeld**. Darin
   ist Stripes Abwicklung enthalten, es ist also nicht so brutal, wie es zuerst
@@ -162,9 +167,8 @@ Ausweisprüfungen, in
 
 Wichtig zu verstehen ist bei allen dasselbe strukturelle Ding: Eine Plattform muss
 in der Zahlung sitzen, um zu wissen, dass sie stattfand. Das ist es, was ihr
-erlaubt, dir ein Dashboard zu zeigen — und genau deshalb kann sie dich niemals über
-die kostenlosen Schienen leiten, denn zwei Menschen, die einander direkt bezahlen,
-sind eine Transaktion, die sie nicht sehen kann.
+erlaubt, dir ein Dashboard zu zeigen. Zwei Menschen, die einander direkt bezahlen, sind
+eine Transaktion, die sie nicht sehen kann.
 
 ## 5. Dein eigener QR-Code auf dein eigenes Konto
 
@@ -175,8 +179,8 @@ Misstrauen.
 Zahlungsmethoden, die *du* aktiviert hast. Karten-Trinkgelder gehen direkt in
 **dein eigenes Stripe-Konto** — nicht in ein live.tips-Guthaben, denn ein
 live.tips-Guthaben gibt es nicht. Wir nehmen **0%**, ein Konto bei uns ist optional —
-die App läuft abgemeldet, allein auf deinem Gerät — und das Ganze ist MIT-lizenziert
-auf GitHub. Das Tablet neben
+abgemeldet und nur mit Stripe sieht kein live.tips-Server deinen Schlüssel oder deine
+Trinkgelder — und das Ganze ist MIT-lizenziert auf GitHub. Das Tablet neben
 dir zeigt jedes Trinkgeld live, mit Namen und Nachricht des Fans und einem
 Zielbalken — und das ist der Teil, den der Raum sehen kann. Ein Glas, das der Raum
 sich füllen sieht, ist der ganze Grund, warum das Bargeldglas vierhundert Jahre
@@ -186,12 +190,12 @@ funktioniert hat. Den Geldweg haben wir in
 Jetzt die Grenzen, in derselben Schriftgröße.
 
 **Du brauchst ein Stripe-Konto.** Stripe macht seine eigene Identitätsprüfung, wie
-jeder regulierte Abwickler. Wenn du das nicht willst, ist das hier nichts für dich
-— dann druck einen Revolut-Code, der braucht gar nichts.
+jeder regulierte Abwickler. Wenn du das nicht willst, sind Karten-Trinkgelder über uns
+nichts für dich.
 
 **Karten-Trinkgelder zahlen weiterhin Stripes Abwicklungsgebühr.** Unsere 0% sind
-0% von dem, was Stripe übrig lässt. Wer in dieser Kategorie etwas anderes andeutet,
-führt dich in die Irre.
+0% von dem, was Stripe übrig lässt. Jedes Tool, das Karten annimmt, bezahlt irgendwo einen
+Abwickler.
 
 **Revolut- und MobilePay-Trinkgelder erscheinen als *unbestätigt*.** Sie tauchen in
 dem Moment auf, in dem dein Fan das Formular abschickt, ob er die Zahlung nun
@@ -235,9 +239,9 @@ Daraus folgen drei Dinge, und sie sind mehr wert als der Rest dieses Textes:
   das stärkste Argument für vorgeschlagene Beträge auf einer Trinkgeldseite: Ein
   Glas, das €5 als mittleren Knopf anbietet, holt dich leise aus dem Bereich, in
   dem Festbeträge wehtun.
-- **Die kostenlosen Schienen haben weder Festbetrag noch Prozentsatz.** Deshalb ist
-  der Straßenmusiker mit dem Revolut-Code auf dem Koffer bei allen Nachteilen nicht
-  dumm.
+- **Private Überweisungen haben weder Festbetrag noch Prozentsatz, aber sie sind für
+  private Nutzung.** Die letzte Spalte gilt nicht für ein Geschäftskonto, das seine eigenen
+  Sätze hat.
 
 ## Also welches
 
@@ -272,19 +276,19 @@ Ordnungsamt, manche losen Plätze aus, manche verbieten Verstärker rundheraus. 
 England und Wales gibt es ebenfalls **keine nationale Lizenz** — der Ausgangspunkt
 ist die Regierungsseite
 ([GOV.UK: busking licence](https://www.gov.uk/find-licences/busking-licence)) —,
-aber Camden und Westminster verlangen eine kostenpflichtige Genehmigung samt
-gebuchtem Platz, und in der **City of London** dürfen Straßenkünstler nach einem
-Gesetz von 1916 überhaupt kein Geld einsammeln. Genau so etwas erfährt man besser
-vorher als nachher.
+aber einige Bezirke verlangen eine kostenpflichtige Genehmigung samt gebuchtem Platz —
+darunter Camden und Westminster —, und mancherorts ist das Einsammeln von Geld überhaupt
+eingeschränkt. Wenn du in der **City of London** spielen willst, frag zuerst bei der City
+selbst nach. Genau so etwas erfährt man besser vorher als nachher.
 
 Die Faustregel ist überall dieselbe: Der Staat lizenziert Straßenmusik nicht, die
 Stadt tut es. Schlag die Stadt nach, nicht das Land.
 
 ## Was du diese Woche tun solltest
 
-1. Öffne deine eigene Banking-App und such deinen Zahlungs-QR-Code. Revolut,
-   PayPal, MobilePay, Swish — was du eben schon hast. Druck ihn aus. Das kostet
-   nichts und ist strikt besser als der Zustand, in dem du gerade bist.
+1. Besorg dir einen QR-Code, den du für bezahlte Auftritte nutzen darfst: deinen eigenen
+   Stripe-Link oder einen Geschäftscode von Revolut, PayPal, MobilePay oder Swish. Lies
+   zuerst die Bedingungen des Anbieters, dann druck ihn aus.
 2. Spiel einen Auftritt damit und sieh zu, was passiert. Du lernst in vierzig
    Minuten mehr über dein Publikum als aus jedem Artikel, diesen eingeschlossen.
 3. Wenn Zwei-Euro-Trinkgelder hereinkommen, kauf das billigste Lesegerät deines
