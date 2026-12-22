@@ -1,8 +1,8 @@
 ---
 title: Gizlilik Politikası
-description: live.tips'te çerez yok, analitik yok, takip yok ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
-updated: 2026-07-15
-updated_label: Son güncelleme 15 Temmuz 2026
+description: live.tips'te çerez yok, reklam yok, siteler arası takip yok; yalnızca çerezsiz, temel ziyaret istatistikleri var ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
+updated: 2026-12-22
+updated_label: Son güncelleme 22 Aralık 2026
 ---
 
 live.tips, sahne sanatçıları için açık kaynaklı bir bahşiş kavanozudur. Bir şirket değil,
@@ -20,12 +20,16 @@ yanılmaktansa, "grubunuzu tuttuğunuz sürece adınızı saklıyoruz" demeyi te
   açabilirsiniz — o zaman bunların bir kısmı bir sunucuda saklanır, hem de öncekinden daha
   fazlası. Hangisinin hangisi olduğu aşağıda anlatılıyor.
 - **Çerez yok.** Hiçbir yerde, tek bir tane bile.
-- Bu web sitesinde **analitik yok, takip yok, reklam yok, üçüncü taraf betiği yok**.
+- **Temel ziyaret istatistikleri, fazlası değil.** Aşağı yukarı kaç kişinin ziyaret ettiğini
+  görmek için Cloudflare Web Analytics kullanıyoruz. Çerez yerleştirmez ve sizi başka
+  sitelerde izlemez. Reklam yok.
+- **Oturum açarsanız e-posta adresinizi görebiliriz.** Apple ile oturum açarken onu
+  gizleyebilirsiniz. Adresi yalnızca hizmetin kendisi hakkında size yazmak için kullanırız,
+  asla pazarlama için değil.
 - **Paranıza asla dokunmayız.** Bahşişler doğrudan hayrandan sanatçının kendi Stripe,
   Revolut, MobilePay veya Monzo hesabına gider. Hiçbir zaman bir live.tips bakiyesi yoktur.
 - **Hesap yokken uygulama yalnızca Stripe ile konuşur** — herhangi bir live.tips sunucusuyla
-  değil. Oturum açarsanız bu değişir: Stripe anahtarınız sunucumuza taşınır ve Stripe
-  bahşişlerinizi bize bildirir; böylece onları diğer cihazlarınıza koyabiliriz. Oturum
+  değil. Oturum açarsanız bu değişir: Stripe anahtarınız sunucumuza taşınır ve bahşişleriniz bizim üzerimizden geçer; böylece onları diğer cihazlarınıza koyabiliriz. Oturum
   açmanın dürüst bedeli budur ve aşağıda tam olarak anlatılıyor.
 - **Anlık bildirimler yeni, isteğe bağlı ve yalnızca oturum açmış hesaplar içindir.** Hiçbir
   zaman açmamış bir cihaza hiçbir bildirim gönderilmez ve hesapsız bir cihaza asla bir tane
@@ -42,9 +46,28 @@ GitHub bunu kendi
 [gizlilik beyanı](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement)
 kapsamında işler. Bu günlükleri biz okumayız ve GitHub bize göstermez.
 
-Bunun ötesinde, okuduğunuz sayfalar **başka hiç kimseden hiçbir şey yüklemez**. Yazı
-tipleri, simgeler ve görseller live.tips'in kendisinden sunulur. Google Analytics yok, etiket
-yöneticisi yok, piksel yok, gömülü bileşen yok.
+Site **Cloudflare** üzerinden sunulur; dolayısıyla Cloudflare da her isteğin IP adresini ve
+tarayıcı kullanıcı aracısını görür ve kötü amaçlı trafiği süzer.
+
+Bunun ötesinde, okuduğunuz sayfalar **başkasından tek bir şey yükler**: aşağıda anlatılan
+küçük Cloudflare Web Analytics betiği. Yazı tipleri, simgeler ve görseller live.tips'in
+kendisinden sunulur. Google Analytics yok, etiket yöneticisi yok, reklam pikseli yok, gömülü
+bileşen yok.
+
+### Ziyaret istatistikleri
+
+**Cloudflare Web Analytics** kullanıyoruz, çünkü bu projeyi kullanan biri olup olmadığını
+bilmek istiyoruz. Bu web sitesinde ve uygulamanın aynı adresten sunulan **tarayıcı sürümünde**
+çalışır. Bize toplamlar hâlinde şunları söyler: kaç ziyaret olduğu, hangi sayfaların açıldığı,
+bir ziyaretin hangi siteden geldiği, ülke, tarayıcının, sistemin ve cihazın türü ve sayfaların
+ne kadar hızlı yüklendiği. Hayranların `tip.live.tips` adresinde açtığı bahşiş sayfalarında
+bulunmaz.
+
+Çerez yerleştirmez, tarayıcınızda hiçbir şey saklamaz ve sizi başka web sitelerinde takip
+etmez. Bu istatistikleri hesabınızla ilişkilendirmeyiz; bahşişlerinizi, Stripe anahtarınızı ya
+da yazdığınız herhangi bir şeyi asla içermezler. Sayılmak istemiyorsanız,
+`cloudflareinsights.com` adresini engelleyen bir içerik engelleyici bunu durdurur ve her şey
+çalışmaya devam eder.
 
 Site, tarayıcınızın **`localStorage` alanında iki değer** saklar. Her ikisini de siz
 belirlersiniz, her ikisi de yalnızca bu site tarafından okunabilir ve hiçbiri hiçbir yere
@@ -74,20 +97,22 @@ Uygulama **sanatçının kendi cihazında** çalışır ve bildiği her şey ora
 - Uygulamayı kaldırmak bunların tümünü siler. Bizim tarafımızda bulut yedeği yoktur, çünkü
   bu kipte bizim tarafımızda bulut yoktur.
 
-**Bunların hiçbiri bize ulaşmaz.** Uygulama; analitik SDK'sı, çökme raporlayıcısı ve reklam
-kodu olmadan gelir — hiçbiri yok, devre dışı bırakılmış olanlar bile. (Anlık bildirimler
-vardır, ama bunlar oturum açmaya bağlı bir özelliktir ve siz açana kadar kapalıdır — bkz.
-*İkinci kip*. Hesapsız bir cihaza asla bir tane gönderilmez.)
+**Bunların hiçbiri bize ulaşmaz.** Uygulamanın kendisi; analitik SDK'sı, çökme raporlayıcısı
+ve reklam kodu olmadan gelir — hiçbiri yok, devre dışı bırakılmış olanlar bile. Tek ekleme
+**tarayıcı sürümündedir**: orada uygulamayı yükleyen sayfa, *Bu web sitesi* bölümünde
+anlatılan ziyaret istatistiklerini taşır. (Anlık bildirimler vardır, ama bunlar oturum açmaya
+bağlı bir özelliktir ve siz açana kadar kapalıdır — bkz. *İkinci kip*. Hesapsız bir cihaza
+asla bir tane gönderilmez.)
 
-"Kimseyle konuşmuyor" iddiasının tam anlamıyla doğru kalması için iki açıklama.
+Bunun tam anlamıyla doğru kalması için iki açıklama.
 
 - Uygulama, günde bir kez genel kur API'lerinden (`frankfurter.dev`, `open.er-api.com`,
   `currency-api.pages.dev`) **döviz kurlarını** çeker. Bunlar, herkese açık bir kur
   listesi için yapılan sıradan isteklerdir. Sizin, sanatçının ya da herhangi bir bahşişin
   hakkında hiçbir bilgi taşımazlar — ancak her web isteği gibi, IP adresinizi bu
   servislere ifşa ederler.
-- Uygulamanın **tarayıcı sürümünü** kullanıyorsanız, tarayıcınız onu statik
-  barındırıcımızdan indirir (yukarıdaki *Bu web sitesi* bölümüne bakın).
+- Uygulamanın **tarayıcı sürümünü** kullanıyorsanız, tarayıcınız onu statik barındırıcımızdan
+  indirir ve ziyaret istatistikleri geçerli olur (yukarıdaki *Bu web sitesi* bölümüne bakın).
 
 ### İkinci kip — oturum açtınız. O zaman bazı veriler cihazdan bilerek ayrılır.
 
@@ -107,9 +132,15 @@ Sunucu, Google demek olan **Firebase**'dir. Hesap sahibi olmanın üç yolu vard
   adresi verir ve adınızı yalnızca ilk oturum açtığınızda bir kez verir.)
 - **Bir misafir hesabı** — e-postası ve adı olmayan anonim bir hesap. Eşitleme yapar ve iptal
   edilebilir, ama cihazı kaybederseniz onu kurtaracak hiçbir şey yoktur. Yalnızca bir uid'dir,
-  başka bir şey değil. Bir misafir hesabı, aşağıda anlatılan sunucu tarafı Stripe muhafazasını
-  ya da anlık bildirimleri kullanamaz, çünkü ikisi de size geri verebileceğimiz bir hesap
-  gerektirir.
+  başka bir şey değil. Stripe anahtarınız diğer tüm hesaplardakiyle aynı şekilde saklanır,
+  ancak bir misafir hesabı anlık bildirim almaz.
+
+**Bu e-posta adresini ve adı görebiliriz.** Firebase konsolumuzda, hesap listesinde
+görünürler. Onları hesabınızı çalıştırmak ve nadiren, hizmetin kendisi hakkında size yazmak
+için kullanırız: sizi etkileyen bir sorun, önemli bir değişiklik ya da hizmetin sürüp
+sürmemesi gerektiğine dair bir soru. Pazarlama iletisi ya da bülten göndermeyiz ve adresi,
+iletiyi bizim adımıza taşıyan şirketler dışında kimseye vermeyiz (bkz. *Kim neyi işliyor*). Bu
+tür e-postalar istemiyorsanız, yanıtlayıp söyleyin; göndermeyi bırakırız.
 
 Oturum açtığınızda hesap, Google'ın **Cloud Firestore** veritabanında kendi özel köşesini
 alır: `users/<your uid>/`. Güvenlik kuralları bu köşeyi o uid'e verir **ve başka hiç kimseye
@@ -143,17 +174,18 @@ Bu, en büyük değişikliktir ve okunmaya en çok değer olanıdır.
 değişmemiştir.
 
 **Oturum açtığınızda ise çıkar — bize.** Anahtar şifrelenir (her sır için ayrı bir AES-256
-anahtarı, o da Google Cloud KMS tarafından sarmalanır) ve sunucu tarafında, **hiç kimsenin
-geri okuyamayacağı bir yerde — başka bir hesabın değil, sizin bile değil** — saklanır.
-Yalnızca Cloud Functions'ımızın içinde açılır, sizin adınıza Stripe ile konuşmak için
-kullanılır ve bir daha asla bir cihaza verilmez.
+anahtarı, o da Google Cloud KMS tarafından sarmalanır) ve sunucumuzda, **hiçbir hesabın,
+sizinkinin bile geri okuyamayacağı** bir yerde saklanır. Cloud Functions'ımız onun şifresini
+çözebilir: Stripe ile sizin adınıza böyle konuşurlar ve onu yalnızca bunun için kullanırlar.
+Anahtar bir daha asla bir cihaza verilmez.
 
-Anahtar artık bizde durduğu için, **Stripe bahşişlerinizi doğrudan sunucumuza bildirir**:
-kendi Stripe hesabınıza bir webhook kaydederiz ve Stripe, her bahşiş ödendiğinde o webhook'a
-haber verir. Fonksiyonumuz bahşişi, hesabınızın geçmişine yazar (aşağıya bakın). Oturum açmış
-bir hesap için uygulamanız artık Stripe'ı yoklamaz; Stripe'a yalnızca sunucumuzdaki dar ve
-sabit bir işlem listesi üzerinden ulaşır (bahşiş bağlantınızı oluşturmak, bir şarkı isteği
-bağlantısı üretmek ve mutabakat için kendi bahşişlerinizi geri okumak).
+Anahtar artık bizde durduğu için, **uygulamanız Stripe'a sunucumuz üzerinden ulaşır** ve bunu
+dar, sabit bir işlem listesiyle yapar: bahşiş bağlantınızı oluşturmak, bir şarkı isteği
+bağlantısı üretmek ve kendi bahşişlerinizi okumak. Bir set sırasında bahşişler, ekranınıza
+giderken sunucumuzdan geçer ve hesabınızın geçmişine kaydedilir (aşağıya bakın). Anahtarınızda
+Stripe'ın webhook izni de varsa — biz bu izni istemeyiz — Stripe hesabınıza bir webhook
+kaydederiz ve Stripe o zaman her bahşişi, setler arasında gelenler dahil, bize doğrudan
+bildirir.
 
 Yani, dolambaçsız söylersek: **oturum açmış bir hesap için artık Stripe ile geçmişiniz
 arasındaki yolda bir live.tips sunucusu vardır.** Yine de paraya asla dokunmayız — bir kartlı
@@ -229,8 +261,9 @@ Bahşişlerinizin size nasıl ulaştığı kipe bağlıdır:
 - **Hesap yokken**, sanatçının uygulaması kendi bahşişlerini Stripe'tan sanatçının kendi
   kısıtlı anahtarıyla okur — doğrudan cihazdan `api.stripe.com` adresine. **Bu yolun üzerinde
   hiçbir live.tips sunucusu yoktur.**
-- **Oturum açıldığında**, anahtar sunucumuzda durur (yukarıdaki gibi şifreli) ve Stripe her
-  bahşişi webhook'umuza bildirir; o da bahşişi o sanatçının kendi Firestore geçmişine yazar.
+- **Oturum açıldığında**, anahtar sunucumuzda durur (yukarıdaki gibi şifreli) ve uygulama
+  bahşişleri o sunucu üzerinden okur. Anahtar webhook'lara izin veriyorsa, Stripe her bahşişi
+  ayrıca doğrudan bize bildirir. Bahşişler o sanatçının kendi Firestore geçmişinde tutulur.
   **Bu kipte yolun üzerinde bir live.tips sunucusu vardır** — bahşiş verisi için, asla para
   için değil. Bir hayranın adı ve mesajı, bıraktıysa, bahşişle birlikte o sanatçının kendi
   geçmişine gider ve orada durur.
@@ -281,8 +314,7 @@ sanatçının oturum açıp açmadığına bağlıdır:
 - **Bahşiş sayfası oturum açmış bir hesaba aitse**, kuyruk yoktur. Sunucumuz bahşişi, o
   sanatçının uid'i altında **doğrudan kendi geçmişine** yazar — bir set çalışıyorsa bu geceki
   oturuma, çalışmıyorsa grubun kendi arşivine. Orada **grup durdukça kalır**; bu, sanatçının
-  kendi geçmişidir ve oturumu bunun için açmıştır. Bu, yukarıda Stripe webhook'unun yazdığı
-  geçmişin aynısıdır.
+  kendi geçmişidir ve oturumu bunun için açmıştır. Kartla verilen bahşişler de aynı geçmişte saklanır.
 - Adınız ve mesajınız ayrıca Revolut, MobilePay veya Monzo'da açılan **ödeme notuna** da
   yerleştirilir — sanatçı kimin bahşiş bıraktığını böyle bilir. Bu şirketler daha sonra
   bunu kendi gizlilik politikaları kapsamında işler.
@@ -295,10 +327,9 @@ Herkesin gönderi yapabileceği açık bir formun botlara karşı bir miktar kor
 vardır, bu yüzden.
 
 - IP adresiniz, bot olmadığınızı doğrulamak üzere **Cloudflare Turnstile**'a — bahşiş
-  sayfasında çalışan bir bot karşıtı denetim — gönderilir. Turnstile, Cloudflare'in ürünüdür ve
-  sizi profilleyen bir CAPTCHA yerine kullanılır. Turnstile ile DNS'imiz, Cloudflare'in bizim
-  için hâlâ yaptığı tek şeydir; aktarıcının kendisi artık Firebase üzerinde çalışıyor. Bkz.
-  [Cloudflare Gizlilik Politikası](https://www.cloudflare.com/privacypolicy/).
+  sayfasında çalışan bir bot karşıtı denetim — gönderilir. Turnstile, Cloudflare'in ürünüdür
+  ve sizi profilleyen bir CAPTCHA yerine kullanılır. Aktarıcının kendisi Firebase üzerinde
+  çalışır. Bkz. [Cloudflare Gizlilik Politikası](https://www.cloudflare.com/privacypolicy/).
 - IP adresiniz ayrıca istekleri **hız sınırlamak** için de kullanılır — bahşiş göndermek, bahşiş
   sayfası oluşturmak, cihaz ekleme kodunu kullanmak. Bunun için sakladığımız şey, IP'nin
   kendisi değil, **tuzlanmış kriptografik bir IP özetidir**; yaklaşık **iki saat** tutulur ve
@@ -320,8 +351,9 @@ sayıdır. Hiçbir hayran verisi içermez.
 | --- | --- | --- |
 | **Google (Firebase)** | Hesaplar, oturum açmış bir sanatçının eşitlenmiş verileri, şifreli Stripe anahtarı, aktarıcı, anlık bildirim jetonları ve teslimatı, sunucu günlükleri | İsteğe bağlı hesap, isteğe bağlı aktarıcı ve anlık bildirimler |
 | **Google Cloud KMS** | Oturum açmış bir sanatçının Stripe sırrını sarmalayan anahtar (sır asla açık hâliyle değil) | Saklanan Stripe anahtarını beklerken okunamaz tutmak |
-| **Stripe** | Hayranın ödeme verileri, bağımsız veri sorumlusu olarak; ve oturum açmış bir sanatçı için webhook'umuza gönderilen bahşiş olayları | Kartlı bahşişler |
-| **Cloudflare** | Bahşiş sayfasındaki Turnstile denetimi için hayranın IP'si. Bir de DNS'imiz. | Bahşiş formunu botlardan uzak tutmak |
+| **Stripe** | Hayranın ödeme verileri, bağımsız veri sorumlusu olarak; ve oturum açmış bir sanatçı için, sunucumuzun onun anahtarıyla yaptığı istekler ile webhook'umuza gönderilen olası bahşiş olayları | Kartlı bahşişler |
+| **Cloudflare** | Bu web sitesini yükleyen herkesin IP'si ve kullanıcı aracısı; yukarıda anlatılan ziyaret istatistikleri; ve bahşiş sayfasındaki Turnstile denetimi için hayranın IP'si. Bir de DNS'imiz. | Web sitesini sunmak ve korumak, ziyaretleri saymak, bahşiş formunu botlardan uzak tutmak |
+| **Resend** | Oturum açmış bir kullanıcıya gönderdiğimiz iletinin e-posta adresi, adı ve metni | live.tips'ten e-posta göndermek |
 | **GitHub** | Bu web sitesini yükleyen herkesin IP'si ve kullanıcı aracısı | Web sitesini barındırmak |
 | **Tarayıcınız / telefonunuzun anlık bildirim hizmeti** (ör. Chrome için Google'ınki) | Bildirimleri açtıysanız bir anlık bildirim jetonu ve bildirim içeriği | Anlık bildirimleri teslim etmek |
 | **Revolut / MobilePay / Monzo** | Hayranın kendi uygulamalarında yaptığı her şey, ödeme notu dahil | O ödeme yöntemleri |
@@ -338,11 +370,13 @@ Kimseye hiçbir şey satmıyoruz ve bu listede başka kimse yok.
   hizmetin botlar ve dolandırıcılık tarafından yok edilmesini önlemede ve sanatçıların
   hesaplarını güvende tutmada **meşru menfaat**.
 - Sunucu günlükleri — hizmeti işletme ve güvenliğini sağlamada **meşru menfaat**.
+- Ziyaret istatistikleri ve hizmetin kendisi hakkında ara sıra gönderilen e-postalar —
+  projenin kullanılıp kullanılmadığını bilmede ve kullanıcılarına onları etkileyen şeyleri
+  bildirmede **meşru menfaat**. Her ikisine de istediğiniz zaman itiraz edebilirsiniz.
 
 ## Silme işlemleri
 
-Bu, bu konuda verebileceğimiz her sözden daha önemlidir; dolayısıyla bugün elimizde tam olarak
-ne var — ve ne yok — işte aşağıda.
+Bu, bu konuda verebileceğimiz her sözden daha önemlidir; dolayısıyla bugün tam olarak neyin mümkün olduğu aşağıda.
 
 - **Hesap yoksa**: uygulamayı kaldırın. Hepsi bu, hepsi gitti.
 - **Bir grup**: uygulamada bir grubu kaldırmak, o grubun buluttaki verilerini — ayarlarını,
@@ -354,11 +388,10 @@ ne var — ve ne yok — işte aşağıda.
 - **Bir cihaz**: Ayarlar → Güvenlik cihazlarınızı listeler. Birini iptal edebilir ya da diğer
   her yerde oturumu kapatabilirsiniz — bu, diğer her cihazın oturumunu bir süre sonra değil,
   anında sonlandırır.
-- **Hesabınızın tamamı, tek dokunuşla: uygulamada henüz o düğme yok.** Aksini iddia etmektense
-  bunu itiraf etmeyi tercih ederiz. O düğme gelene kadar
-  **[contact@live.tips](mailto:contact@live.tips)** adresine yazın; hesabı ve altındaki her şeyi
-  elle sileriz. Bu arada şimdiden her grubu silebilirsiniz; bu, saklanan Stripe anahtarı dahil
-  kayda değer her şeyi kaldırır ve geriye boş bir hesap bırakır.
+- **Hesabınızın tamamı**: uygulama onu, hesabınızın oturum açma ayarlarından, altındaki her
+  grup, bahşiş sayfası, geçmiş ve cihazla, tuttuğumuz Stripe anahtarıyla ve eklediğimiz
+  webhook varsa onunla birlikte siler. Uygulamaya giremiyorsanız
+  **[contact@live.tips](mailto:contact@live.tips)** adresine yazın; bunu elle yaparız.
 
 ## Haklarınız
 
@@ -385,4 +418,3 @@ değiştiğini birebir karşılaştırabilirsiniz.
 
 Bu politika, kolaylık olsun diye sitenin desteklediği her dilde yayımlanır. Bir çeviri ile
 İngilizce sürüm arasında uyuşmazlık olursa, **geçerli olan İngilizce sürümdür**.
-</content>

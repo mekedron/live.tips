@@ -1,8 +1,8 @@
 ---
 title: Privacybeleid
-description: live.tips heeft geen cookies, geen analytics en geen tracking, en werkt helemaal zonder account. Kies je er toch voor om in te loggen, dan staat hier precies wat er wordt bewaard, waar, door wie, en hoe lang.
-updated: 2026-07-15
-updated_label: Laatst bijgewerkt op 15 juli 2026
+description: live.tips heeft geen cookies, geen advertenties en geen tracking over websites heen, alleen eenvoudige bezoekstatistieken zonder cookies, en werkt helemaal zonder account. Kies je er toch voor om in te loggen, dan staat hier precies wat er wordt bewaard, waar, door wie, en hoe lang.
+updated: 2026-12-22
+updated_label: Laatst bijgewerkt op 22 december 2026
 ---
 
 live.tips is een open-source fooienpot voor artiesten. Hij wordt beheerd door **Nikita Rabykin**, een
@@ -19,11 +19,15 @@ houdt" dan te beweren dat we niets bewaren en er dan naast te zitten.
   dan wordt een deel ervan op een server bewaard, en meer ervan dan voorheen. Wat wat is, staat
   hieronder.
 - **Geen cookies.** Geen enkele, nergens.
-- **Geen analytics, geen tracking, geen advertenties, geen scripts van derden** op deze website.
+- **Eenvoudige bezoekstatistieken, en verder niets.** We gebruiken Cloudflare Web Analytics om
+  ongeveer te zien hoeveel mensen de site bezoeken. Het plaatst geen cookies en volgt je niet naar
+  andere sites. Er zijn geen advertenties.
+- **Als je inlogt, kunnen we je e-mailadres zien.** Met Inloggen met Apple kun je het verbergen. We
+  gebruiken het alleen om je over de dienst zelf te schrijven, nooit voor marketing.
 - **We raken je geld nooit aan.** Fooien gaan rechtstreeks van de fan naar het eigen
   Stripe-, Revolut-, MobilePay- of Monzo-account van de artiest. Er is nooit een live.tips-saldo.
 - **Zonder account praat de app alleen met Stripe** — niet met enige live.tips-server. Log je in,
-  dan verandert dat: je Stripe-sleutel verhuist naar onze server en Stripe meldt je fooien aan ons,
+  dan verandert dat: je Stripe-sleutel verhuist naar onze server en je fooien lopen via ons,
   zodat we ze op je andere apparaten kunnen zetten. Dat is de eerlijke prijs van inloggen, en het
   staat hieronder volledig uiteengezet.
 - **Pushmeldingen zijn nieuw, optioneel, en alleen voor ingelogde accounts.** Er wordt niets gepusht
@@ -40,9 +44,26 @@ GitHub verwerkt dat onder zijn eigen
 [privacyverklaring](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 Wij lezen die logs niet en GitHub laat ze ons niet zien.
 
-Verder laden de pagina's die je nu leest **niets van iemand anders**: lettertypen, iconen
-en afbeeldingen worden door live.tips zelf geserveerd. Er is geen Google Analytics, geen tag
-manager, geen pixel, geen ingesloten widget.
+De site wordt geleverd via **Cloudflare**, dat daardoor ook het IP-adres en de browser-user-agent
+van elk verzoek ziet, en kwaadaardig verkeer eruit filtert.
+
+Verder laden de pagina's die je nu leest **één ding van iemand anders**: het kleine script van
+Cloudflare Web Analytics dat hieronder wordt beschreven. Lettertypen, iconen en afbeeldingen worden
+door live.tips zelf geserveerd. Er is geen Google Analytics, geen tag manager, geen
+advertentiepixel, geen ingesloten widget.
+
+### Bezoekstatistieken
+
+We gebruiken **Cloudflare Web Analytics** omdat we willen weten of iemand dit project überhaupt
+gebruikt. Het draait op deze website en in de **browserversie** van de app, die vanaf hetzelfde
+adres wordt geserveerd. Het vertelt ons, in totalen: hoeveel bezoeken er waren, welke pagina's zijn
+geopend, van welke site een bezoek kwam, het land, het type browser, systeem en apparaat, en hoe
+snel de pagina's laadden. Op de fooienpagina's die fans openen op `tip.live.tips` zit het niet.
+
+Het plaatst geen cookies, bewaart niets in je browser en volgt je niet over andere websites heen. We
+koppelen deze statistieken niet aan je account, en ze bevatten nooit je fooien, je Stripe-sleutel of
+iets wat je typt. Word je liever niet meegeteld, dan houdt een contentblocker die
+`cloudflareinsights.com` blokkeert het tegen, en blijft alles gewoon werken.
 
 De site bewaart **twee waarden in de `localStorage` van je browser**, allebei door jou ingesteld, allebei
 alleen leesbaar voor deze site, en geen van beide wordt ooit ergens naartoe gestuurd:
@@ -71,20 +92,21 @@ De app draait **op het eigen apparaat van de artiest**, en alles wat hij weet, s
 - De app verwijderen wist dat allemaal. Er is geen cloudback-up aan onze kant, want
   in deze modus is er geen cloud aan onze kant.
 
-**Wij ontvangen hier niets van.** De app wordt geleverd zonder analytics-SDK, zonder crash
-reporter en zonder advertentiecode — helemaal geen, ook geen uitgeschakelde. (Pushmeldingen bestaan
-wel, maar zijn een functie voor ingelogde accounts en staan uit tot je ze aanzet — zie *Modus twee*.
-Een apparaat zonder account krijgt er nooit een.)
+**Wij ontvangen hier niets van.** De app zelf wordt geleverd zonder analytics-SDK, zonder crash
+reporter en zonder advertentiecode — helemaal geen, ook geen uitgeschakelde. De enige toevoeging zit
+in de **browserversie**, waar de pagina die de app laadt de bezoekstatistieken bevat die onder *Deze
+website* zijn beschreven. (Pushmeldingen bestaan wel, maar zijn een functie voor ingelogde accounts
+en staan uit tot je ze aanzet — zie *Modus twee*. Een apparaat zonder account krijgt er nooit een.)
 
-Twee verduidelijkingen, zodat de bewering "praat met niemand" precies waar blijft:
+Twee verduidelijkingen, zodat dit precies waar blijft:
 
 - De app haalt eens per dag **wisselkoersen** op bij openbare koers-API's
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Dat zijn gewone
   verzoeken om een openbare lijst met koersen. Ze bevatten geen informatie over jou, de artiest
   of enige fooi — maar, zoals elk webverzoek, onthullen ze wel je IP-adres aan die
   diensten.
-- Als je de **browserversie** van de app gebruikt, downloadt je browser die van onze
-  statische host (zie *Deze website* hierboven).
+- Als je de **browserversie** van de app gebruikt, downloadt je browser die van onze statische host,
+  en gelden de bezoekstatistieken (zie *Deze website* hierboven).
 
 ### Modus twee — je bent ingelogd. Dan verlaten sommige gegevens het apparaat, met opzet.
 
@@ -101,11 +123,17 @@ De server is **Firebase**, en dat is Google. Er zijn drie manieren om een accoun
   doorgeeft: een gebruikers-id (uid) en meestal een e-mailadres en een naam. (Bij Apple mag je je
   e-mailadres verbergen; Apple geeft ons dan in plaats daarvan een relay-adres, en het geeft je naam
   alleen de allereerste keer dat je inlogt door.)
-- **Een gastaccount** — een anoniem account zonder e-mailadres en zonder naam. Het synchroniseert
-  en het kan worden ingetrokken, maar er is niets om het mee terug te halen als je je apparaat
-  kwijtraakt. Het is een uid en niets meer. Een gastaccount kan het server-side Stripe-beheer of de
-  hieronder beschreven pushmeldingen niet gebruiken, want beide hebben een account nodig dat we aan
-  je kunnen teruggeven.
+- **Een gastaccount** — een anoniem account zonder e-mailadres en zonder naam. Het synchroniseert en
+  het kan worden ingetrokken, maar er is niets om het mee terug te halen als je je apparaat
+  kwijtraakt. Het is een uid en niets meer. Je Stripe-sleutel wordt op dezelfde manier bewaard als
+  bij elk ander account, maar een gastaccount krijgt geen pushmeldingen.
+
+**Wij kunnen dat e-mailadres en die naam zien.** Ze staan in onze Firebase-console, in de lijst met
+accounts. We gebruiken ze om je account te laten werken en om je, zelden, over de dienst zelf te
+schrijven: over een probleem dat jou raakt, een belangrijke wijziging, of de vraag of de dienst moet
+blijven bestaan. We sturen geen marketing of nieuwsbrieven, en we geven het adres aan niemand,
+behalve aan de bedrijven die het bericht voor ons bezorgen (zie *Wie verwerkt wat*). Wil je zulke
+e-mails niet, laat het dan weten in een antwoord en we stoppen ermee.
 
 Zodra je bent ingelogd, krijgt het account zijn eigen privéhoekje in Googles **Cloud
 Firestore**-database, op `users/<your uid>/`. De beveiligingsregels geven dat hoekje aan die uid
@@ -140,17 +168,17 @@ Dit is de grootste verandering, en de meest lezenswaardige.
 is onveranderd.
 
 **Als je inlogt, verlaat hij het apparaat wél — naar ons.** De sleutel wordt versleuteld (een
-AES-256-sleutel per geheim, die zelf door Google Cloud KMS wordt ingepakt) en server-side bewaard op
-een plek waar **niemand hem kan teruglezen — geen ander account, en zelfs jij niet.** Hij wordt
-alleen binnen onze Cloud Functions ontzegeld, gebruikt om namens jou met Stripe te praten, en nooit
-meer aan een apparaat gegeven.
+AES-256-sleutel per geheim, die zelf door Google Cloud KMS wordt ingepakt) en bewaard op onze
+server, waar **geen enkel account hem kan teruglezen, zelfs het jouwe niet**. Onze Cloud Functions
+kunnen hem ontsleutelen: zo praten ze namens jou met Stripe, en dat is het enige waarvoor ze hem
+gebruiken. Hij wordt nooit meer aan een apparaat gegeven.
 
-Omdat de sleutel nu bij ons woont, **meldt Stripe je fooien rechtstreeks aan onze server**: we
-registreren een webhook op je eigen Stripe-account, en Stripe vertelt die webhook telkens wanneer er
-een fooi wordt betaald. Onze functie schrijft de fooi weg in de geschiedenis van je account (zie
-hieronder). Je app pollt Stripe niet meer voor een ingelogd account; hij bereikt Stripe alleen via
-een smalle, vaste lijst met bewerkingen op onze server (het aanmaken van je fooienlink, het aanmaken
-van een verzoeknummerlink, en het teruglezen van je eigen fooien voor afstemming).
+Omdat de sleutel nu bij ons woont, **bereikt je app Stripe via onze server**, met een smalle, vaste
+lijst met bewerkingen: het aanmaken van je fooienlink, het aanmaken van een verzoeknummerlink, en
+het lezen van je eigen fooien. Tijdens een set gaan fooien via onze server op weg naar je scherm en
+worden ze bewaard in de geschiedenis van je account (zie hieronder). Heeft je sleutel ook de
+webhookmachtiging van Stripe, waar wij niet om vragen, dan registreren we een webhook op je
+Stripe-account, en meldt Stripe ons elke fooi rechtstreeks, ook tussen sets door.
 
 Dus, zonder eufemisme gezegd: **voor een ingelogd account staat er nu een live.tips-server in het
 pad tussen Stripe en je geschiedenis.** We raken het geld nog steeds nooit aan — een kaartfooi wordt
@@ -223,11 +251,12 @@ Hoe je fooien je bereiken, hangt af van de modus:
 - **Zonder account** leest de app van de artiest zijn eigen fooien uit Stripe met de eigen beperkte
   sleutel van de artiest — rechtstreeks van het apparaat naar `api.stripe.com`. **Er staat geen
   live.tips-server in dat pad.**
-- **Als je bent ingelogd**, woont de sleutel op onze server (versleuteld, zoals hierboven), en meldt
-  Stripe elke fooi aan onze webhook, die hem wegschrijft in de eigen Firestore-geschiedenis van die
-  artiest. **In deze modus staat er wél een live.tips-server in het pad** — voor de fooigegevens,
-  nooit voor het geld. De naam en het bericht van een fan, als hij die achterliet, reizen met de
-  fooi mee naar de eigen geschiedenis van die artiest en stoppen daar.
+- **Als je bent ingelogd**, woont de sleutel op onze server (versleuteld, zoals hierboven), en leest
+  de app de fooien via die server. Als de sleutel webhooks toestaat, meldt Stripe elke fooi ook
+  rechtstreeks aan ons. De fooien worden bewaard in de eigen Firestore-geschiedenis van die artiest.
+  **In deze modus staat er wél een live.tips-server in het pad** — voor de fooigegevens, nooit voor
+  het geld. De naam en het bericht van een fan, als hij die achterliet, reizen met de fooi mee naar
+  de eigen geschiedenis van die artiest en stoppen daar.
 
 ## Het relay — alleen als Revolut, MobilePay of Monzo aanstaan
 
@@ -276,7 +305,7 @@ ingelogd:
   de fooi **rechtstreeks weg in de eigen geschiedenis van die artiest** onder zijn uid — in de
   sessie van vanavond als er een set loopt, of anders in het eigen archief van de band. Daar blijft
   hij **zolang de band bestaat**; het is de eigen geschiedenis van de artiest, en het is waarvoor hij
-  is ingelogd. Dit is dezelfde geschiedenis waar de Stripe-webhook hierboven naartoe schrijft.
+  is ingelogd. Kaartfooien worden in dezelfde geschiedenis bewaard.
 - Je naam en bericht worden ook geplaatst in de **betaalomschrijving** die opent in Revolut,
   MobilePay of Monzo — zo weet de artiest wie er een fooi gaf. Die bedrijven
   verwerken het vervolgens onder hun eigen privacybeleid.
@@ -289,9 +318,8 @@ Een open formulier waar iedereen naartoe kan posten heeft enige bescherming tege
 
 - Je IP-adres wordt naar **Cloudflare Turnstile** gestuurd — een antibotcontrole die op de
   fooienpagina draait — om te verifiëren dat je geen bot bent. Turnstile is een product van
-  Cloudflare en wordt gebruikt in plaats van een CAPTCHA die je profileert. Turnstile en onze DNS
-  zijn de enige dingen die Cloudflare nog voor ons doet; het relay zelf draait nu op Firebase. Zie
-  het [privacybeleid van Cloudflare](https://www.cloudflare.com/privacypolicy/).
+  Cloudflare en wordt gebruikt in plaats van een CAPTCHA die je profileert. Het relay zelf draait op
+  Firebase. Zie het [privacybeleid van Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - Je IP wordt ook gebruikt om verzoeken te **beperken in aantal** (rate limiting) — een fooi
   plaatsen, een fooienpagina aanmaken, een code voor het toevoegen van een apparaat inwisselen.
   Wat we daarvoor bewaren is een **gezouten cryptografische hash van het IP-adres**, nooit het
@@ -313,8 +341,9 @@ weten of het ding überhaupt wordt gebruikt. Het is een getal. Het bevat geen fa
 | --- | --- | --- |
 | **Google (Firebase)** | Accounts, de gesynchroniseerde gegevens van een ingelogde artiest, de versleutelde Stripe-sleutel, het relay, pushtokens en aflevering, serverlogs | Het optionele account, het optionele relay, en pushmeldingen |
 | **Google Cloud KMS** | De sleutel die het Stripe-geheim van een ingelogde artiest inpakt (nooit het geheim in leesbare vorm) | Het opgeslagen Stripe-geheim onleesbaar houden in rust |
-| **Stripe** | De betaalgegevens van de fan, als zelfstandige verwerkingsverantwoordelijke; en, voor een ingelogde artiest, fooigebeurtenissen die naar onze webhook worden gestuurd | Fooien met kaart |
-| **Cloudflare** | Het IP-adres van de fan, voor de Turnstile-controle op de fooienpagina. En onze DNS. | Bots weghouden bij het fooienformulier |
+| **Stripe** | De betaalgegevens van de fan, als zelfstandige verwerkingsverantwoordelijke; en, voor een ingelogde artiest, de verzoeken die onze server met zijn sleutel doet en eventuele fooigebeurtenissen die naar onze webhook worden gestuurd | Fooien met kaart |
+| **Cloudflare** | Het IP-adres en de user-agent van iedereen die deze website laadt; de hierboven beschreven bezoekstatistieken; en het IP-adres van de fan, voor de Turnstile-controle op de fooienpagina. En onze DNS. | De website leveren en beschermen, bezoeken tellen, bots weghouden bij het fooienformulier |
+| **Resend** | Het e-mailadres, de naam en de tekst van een bericht dat we aan een ingelogde gebruiker sturen | E-mail versturen vanuit live.tips |
 | **GitHub** | Het IP-adres en de user-agent van iedereen die deze website laadt | Het hosten van de website |
 | **De pushdienst van je browser / telefoon** (bijv. die van Google voor Chrome) | Een pushtoken en de inhoud van de melding, als je meldingen hebt aangezet | Pushmeldingen afleveren |
 | **Revolut / MobilePay / Monzo** | Wat de fan ook doet in hun eigen app, betaalomschrijving inbegrepen | Die betaalmethoden |
@@ -332,11 +361,14 @@ We verkopen niets aan niemand, en er staat verder niemand op die lijst.
   **gerechtvaardigd belang** om te voorkomen dat een gratis, open dienst wordt gesloopt door bots
   en fraude, en om de accounts van artiesten veilig te houden.
 - Serverlogs: **gerechtvaardigd belang** bij het uitvoeren en beveiligen van de dienst.
+- Bezoekstatistieken, en af en toe een e-mail over de dienst zelf: **gerechtvaardigd belang** om te
+  weten of het project wordt gebruikt en om de gebruikers te vertellen wat hen raakt. Je kunt tegen
+  allebei op elk moment bezwaar maken.
 
 ## Dingen verwijderen
 
 Dit telt zwaarder dan welke belofte we er ook over zouden kunnen doen, dus hier staat precies wat
-er vandaag bestaat — inclusief wat er niet bestaat.
+er vandaag bestaat.
 
 - **Geen account**: verwijder de app. Dat is alles, weg.
 - **Een band**: een band verwijderen in de app wist de cloudgegevens van die band — zijn
@@ -349,11 +381,10 @@ er vandaag bestaat — inclusief wat er niet bestaat.
 - **Een apparaat**: Instellingen → Beveiliging somt je apparaten op. Je kunt er een intrekken, of
   overal elders uitloggen — wat de sessie van elk ander apparaat onmiddellijk beëindigt, niet ooit
   een keer.
-- **Je hele account, met één tik: die knop heeft de app nog niet.** We geven dat liever toe dan te
-  doen alsof. Tot hij er is, schrijf naar **[contact@live.tips](mailto:contact@live.tips)** en dan
-  verwijderen we het account en alles eronder met de hand. Ondertussen kun je nu al elke band
-  verwijderen, wat alles van betekenis weghaalt — inclusief de opgeslagen Stripe-sleutel — en een
-  leeg account achterlaat.
+- **Je hele account**: de app verwijdert het, via de inloginstellingen van je account, samen met
+  elke band, fooienpagina, geschiedenis en elk apparaat eronder, de Stripe-sleutel die we bewaren en
+  elke webhook die we hebben toegevoegd. Kom je de app niet in, schrijf dan naar
+  **[contact@live.tips](mailto:contact@live.tips)** en we doen het met de hand.
 
 ## Jouw rechten
 

@@ -42,10 +42,11 @@ Er komt helemaal geen live.tips-server aan te pas.
 **Als je inlogt, verhuist de sleutel naar ons** – want een sleutel die alleen op één
 telefoon bestaat, kan de tablet op het podium niet ook bedienen. We versleutelen hem
 (een AES-256-sleutel per geheim, die zelf door Google Cloud KMS wordt ingepakt) en
-bewaren hem op een plek waar niets hem kan teruglezen: geen ander account, wij niet
-met een blik op een database, en zelfs jij niet. Hij wordt alleen binnen onze
-functions ontzegeld, gebruikt om namens jou met Stripe te praten, en nooit meer aan
-een apparaat gegeven. Zeg het ronduit: inloggen zet een live.tips-server in het pad
+bewaren hem op een plek waar geen enkel account hem kan teruglezen, zelfs het jouwe
+niet, en waar een blik op de database alleen versleutelde tekst laat zien. Onze
+functions kunnen hem ontsleutelen, omdat ze hem gebruiken om namens jou met Stripe te
+praten. Dat is het enige waarvoor ze hem gebruiken, en hij wordt nooit meer aan een
+apparaat gegeven. Zeg het ronduit: inloggen zet een live.tips-server in het pad
 tussen Stripe en je fooiengeschiedenis. Nooit het geld — de gegevens.
 
 ## De servers, en wat ze niet kunnen
@@ -62,11 +63,13 @@ alles waar niemand voor terugkwam, wordt binnen het uur opgeruimd. Hij ziet geen
 en verwijdert zichzelf na 90 dagen inactiviteit. Als je alleen Stripe gebruikt en
 nooit inlogt, wordt de relay helemaal nooit benaderd.
 
-**De webhook** bestaat pas zodra je inlogt. Omdat je sleutel nu bij ons woont, meldt
-Stripe elke fooi aan een kleine functie van ons, die hem in je eigen geschiedenis
-wegschrijft zodat je andere apparaten hem kunnen tonen. Het is een kopie van een
-gebeurtenis, niet een kopie van het geld. Hij kan geen cent verplaatsen, en kan
-alleen ooit wegschrijven naar het ene account waar hij bij hoort.
+**De Stripe-kant** bestaat pas zodra je inlogt. Omdat je sleutel nu bij ons woont,
+vraagt je app een klein stel functies van ons om je fooienlink aan te maken en je
+fooien te lezen, uit een vaste lijst met bewerkingen. Als je sleutel webhooks
+toestaat, meldt Stripe elke fooi ook rechtstreeks aan ons, zodat ook de fooien tussen
+sets door binnenkomen. Het is een kopie van een gebeurtenis, niet een kopie van het
+geld. Deze kant kan geen cent verplaatsen, en bedient alleen ooit het ene account
+waar hij bij hoort.
 
 Geen van beide servers kan een deel afromen, want geen van beide komt ook maar in de
 buurt van het geld. Het meeste wat een van beide kan doen is falen — en een opzet met
@@ -86,9 +89,9 @@ fooiengeschiedenis – en, versleuteld zoals hierboven, je Stripe-sleutel – wo
 Dat is een echte verandering in het privacyverhaal, en die verdient het om ronduit
 gezegd te worden in plaats van ontdekt: zonder account ziet geen enkele server ooit
 een fooi; met een account ziet jouw eigen hoekje van de onze er wel een, en het is
-onze webhook die hem daar wegschrijft. Dat is de prijs van het tweede apparaat, en
-het is aan jou om die te betalen of te weigeren. Wat het nooit raakt, is het geld – een
-account verplaatst je gegevens, niet je saldo, en er wordt nog altijd geen deel
+onze server waar je fooien langs gaan. Dat is de prijs van het tweede apparaat, en
+het is aan jou om die te betalen of te weigeren. Wat het nooit raakt, is het geld –
+een account verplaatst je gegevens, niet je saldo, en er wordt nog altijd geen deel
 afgeroomd.
 
 ## Waarom je ons niet zomaar op ons woord moet geloven

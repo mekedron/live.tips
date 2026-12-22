@@ -1,8 +1,8 @@
 ---
 title: Felhasználási feltételek
 description: A live.tips ingyenes, nyílt forráskódú szoftver. Nem vagyunk fizetési szolgáltató, soha nem tartjuk a pénzedet, és nem ígérünk semmit olyan borravalókról, amelyeket nem látunk. A részletek, egyszerű szavakkal.
-updated: 2026-07-15
-updated_label: Utoljára frissítve 2026. július 15-én
+updated: 2026-12-22
+updated_label: Utoljára frissítve 2026. december 22-én
 ---
 
 Ezek a feltételek a live.tips alkalmazásra, erre a weboldalra, az opcionális
@@ -92,12 +92,12 @@ Te felelsz a következőkért:
 - **Amit közzéteszel.** Az előadói neved és üzeneted egy nyilvános borravalóoldalon jelenik meg;
   tartsd őket törvényesnek és sajátodnak.
 - **A Stripe-kulcsod.** Ez egy korlátozott kulcs, amelyet te magad hoztál létre. **Fiók nélkül
-  kizárólag a készülékeden él.** Ha bejelentkezel, a szerverünkre kerül, titkosítva, hogy senki
-  — sem egy másik fiók, sem mi nyílt szemmel, még te magad sem — ne tudja visszaolvasni; onnantól
-  a Stripe a szerverünknek jelenti a borravalóidat, a többi készüléked pedig kizárólag rajtunk
-  keresztül használja a kulcsot. Bárhogy is: a tiéd. Úgy bánj a kulcsot tároló készülékkel, ahogy
-  a készpénzzel bánnál, és vond vissza a kulcsot a Stripe-irányítópultodon, ha valamelyik elveszik.
-  Az adatvédelmi tájékoztató ezt részletesen kifejti, mielőtt bejelentkezel.
+  kizárólag a készülékeden él.** Ha bejelentkezel, a szerverünkre kerül, ahol titkosítva tároljuk,
+  és egyetlen fiók sem tudja visszaolvasni, még a tiéd sem. A szerverünk vissza tudja fejteni, és
+  ezt csak azért teszi, hogy a nevedben elérje a Stripe-fiókodat; a készülékeid kizárólag rajtunk
+  keresztül használják a kulcsot. Bárhogy is: a tiéd. Úgy bánj a kulcsot tároló készülékkel, ahogy
+  a készpénzzel bánnál, és vond vissza a kulcsot a Stripe-irányítópultodon, ha valamelyik
+  elveszik. Az adatvédelmi tájékoztató ezt részletesen kifejti, mielőtt bejelentkezel.
 - **A zenekaraidért és a rajongói üzenetekért, amelyeket kiteszel a képernyőre.** Egy nevet és
   egy üzenetet egy teremnyi ember lát. Ami arra a képernyőre kerül, azt neked kell moderálnod.
 
@@ -155,9 +155,9 @@ ellenőrzést, vagy hogy támadd a szolgáltatást.
 ## A vége
 
 - **Te** bármikor abbahagyhatod: jelentkezz ki, távolíts el egy zenekart, törölj egy
-  borravalóoldalt, vagy távolítsd el az alkalmazást. Az adatvédelmi tájékoztató pontosan leírja,
-  mit töröl mindegyik — és őszintén megmondja, hogy egy teljes fiók törlése egyelőre egy e-mail a
-  **[contact@live.tips](mailto:contact@live.tips)** címre, nem pedig egy gomb az alkalmazásban.
+  borravalóoldalt, vagy távolítsd el az alkalmazást. Az adatvédelmi tájékoztató pontosan
+  leírja, mit töröl mindegyik. A teljes fiókot is törölheted az alkalmazásban, vagy írj a
+  **[contact@live.tips](mailto:contact@live.tips)** címre, és mi elvégezzük.
 - **Mi** felfüggeszthetünk, visszavonhatunk vagy törölhetünk egy fiókot, egy borravalóoldalt vagy
   a szolgáltatáshoz való hozzáférést, ha a fentiek bármelyikére használják, vagy ha a további
   működés kockázatot jelentene a szolgáltatásra vagy másokra. Nincs itt fellebbviteli testület.
@@ -223,4 +223,3 @@ változás után is használod a szolgáltatást, azzal elfogadod azt.
 
 Ezeket a feltételeket az oldal által támogatott minden nyelven közzétesszük, a kényelmed
 érdekében. Ha egy fordítás és az angol változat eltér egymástól, **az angol változat az irányadó**.
-</content>

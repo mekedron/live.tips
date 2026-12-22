@@ -43,11 +43,11 @@ Non c'è alcun server live.tips in gioco.
 **Quando effettui l'accesso, la chiave si sposta da noi** — perché una chiave che esiste
 solo su un telefono non può servire anche il tablet sul palco. La cifriamo (una chiave
 AES-256 per singolo segreto, a sua volta protetta da Google Cloud KMS) e la conserviamo
-dove nulla può rileggerla: né un altro account, né noi dando un'occhiata a un database,
-e nemmeno tu. Viene aperta soltanto all'interno delle nostre funzioni, usata per dialogare
-con Stripe per tuo conto, e mai più consegnata a un dispositivo. Detto chiaramente:
-accedere mette un server live.tips nel percorso tra Stripe e il tuo storico delle mance.
-Mai il denaro — i dati.
+dove nessun account può rileggerla, nemmeno il tuo, e dove un'occhiata al database mostra
+soltanto testo cifrato. Le nostre funzioni possono decifrarla, perché la usano per
+dialogare con Stripe per tuo conto. È l'unica cosa per cui la usano, e non viene mai più
+consegnata a un dispositivo. Detto chiaramente: accedere mette un server live.tips nel
+percorso tra Stripe e il tuo storico delle mance. Mai il denaro — i dati.
 
 ## I server, e cosa non possono fare
 
@@ -63,11 +63,12 @@ ciò che nessuno è tornato a prendere viene spazzato via entro un'ora. Non vede
 autoelimina dopo 90 giorni di inattività. Se usi solo Stripe e non effettui mai l'accesso,
 il relay non viene mai contattato affatto.
 
-**Il webhook** esiste soltanto una volta che effettui l'accesso. Poiché la tua chiave ora
-vive da noi, Stripe segnala ogni mancia a una nostra piccola funzione, che la scrive nel
-tuo storico perché i tuoi altri dispositivi possano mostrarla. È una copia di un evento,
-non una copia del denaro. Non può spostare un centesimo e può scrivere soltanto nell'unico
-account a cui appartiene.
+**Il lato Stripe** esiste soltanto una volta che effettui l'accesso. Poiché la tua chiave
+ora vive da noi, la tua app chiede a un piccolo insieme di nostre funzioni di creare il
+tuo link delle mance e di leggere le tue mance, da un elenco fisso di operazioni. Se la
+tua chiave consente i webhook, anche Stripe ci segnala direttamente ogni mancia, così
+arrivano pure quelle tra un set e l'altro. È una copia di un evento, non una copia del
+denaro. Non può spostare un centesimo e serve soltanto l'unico account a cui appartiene.
 
 Nessuno dei due server può prendersi una parte, perché nessuno dei due è vicino al denaro.
 Il massimo che ciascuno può fare è guastarsi — e una configurazione solo-Stripe e senza
@@ -79,17 +80,17 @@ L'app si avvia ancora su un profilo locale al dispositivo, esattamente com'è se
 stato: il tuo barattolo delle mance, la tua chiave e il tuo storico delle mance vivono
 sul dispositivo e da nessun'altra parte. Non c'è niente a cui iscriversi.
 
-Accedere — con Apple, con Google o come ospite — ora è possibile, ed esiste per un
-motivo soltanto: un secondo dispositivo. Se il tablet sul palco e il telefono che hai
-in tasca devono mostrare la stessa serata, qualcosa deve pur stare in mezzo, e quel
-qualcosa è Firestore, sotto un id utente che solo tu puoi leggere. Le tue band, le tue
-impostazioni, lo storico delle mance — e, cifrata come sopra, la tua chiave Stripe —
-vivono lì. È un cambiamento reale nella storia della privacy e merita di essere detto
-chiaramente anziché scoperto per caso: senza un account nessun server vede mai una
-mancia; con un account il tuo angolo del nostro la vede, ed è il nostro webhook a
-scriverla lì. È il prezzo del secondo dispositivo, e sta a te pagarlo o rifiutarlo. Ciò
-che non tocca mai è il denaro: un account sposta i tuoi dati, non il tuo saldo, e non c'è
-comunque nessuna trattenuta.
+Accedere — con Apple, con Google o come ospite — ora è possibile, ed esiste per un motivo
+soltanto: un secondo dispositivo. Se il tablet sul palco e il telefono che hai in tasca
+devono mostrare la stessa serata, qualcosa deve pur stare in mezzo, e quel qualcosa è
+Firestore, sotto un id utente che solo tu puoi leggere. Le tue band, le tue impostazioni,
+lo storico delle mance — e, cifrata come sopra, la tua chiave Stripe — vivono lì. È un
+cambiamento reale nella storia della privacy e merita di essere detto chiaramente anziché
+scoperto per caso: senza un account nessun server vede mai una mancia; con un account il
+tuo angolo del nostro la vede, ed è dal nostro server che passano le tue mance. È il
+prezzo del secondo dispositivo, e sta a te pagarlo o rifiutarlo. Ciò che non tocca mai è
+il denaro: un account sposta i tuoi dati, non il tuo saldo, e non c'è comunque nessuna
+trattenuta.
 
 ## Perché non dovresti crederci sulla parola
 

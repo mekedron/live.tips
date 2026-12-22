@@ -40,15 +40,15 @@ explozie e un link de bacșiș.
 portcheiul propriului tău dispozitiv și este trimisă doar către `api.stripe.com`,
 prin TLS. Niciun server live.tips nu apare deloc în tablou.
 
-**Când te autentifici, cheia se mută la noi** — pentru că o cheie care există
-doar pe un singur telefon nu poate deservi și tableta de pe scenă. O criptăm (o
-cheie AES-256 per-secret, la rândul ei împachetată de Google Cloud KMS) și o
-stocăm undeva unde nimic nu o poate citi înapoi: niciun alt cont, nici noi
-aruncând o privire într-o bază de date, nici măcar tu. Este descuiată doar în
-interiorul funcțiilor noastre, folosită ca să vorbim cu Stripe în numele tău, și
-nu mai este predată niciodată vreunui dispozitiv. Spunem asta pe șleau:
-autentificarea pune un server live.tips pe traseul dintre Stripe și istoricul tău
-de bacșișuri. Niciodată banii — datele.
+**Când te autentifici, cheia se mută la noi** — pentru că o cheie care există doar
+pe un singur telefon nu poate deservi și tableta de pe scenă. O criptăm (o cheie
+AES-256 per-secret, la rândul ei împachetată de Google Cloud KMS) și o stocăm
+undeva unde niciun cont nu o poate citi înapoi, nici măcar al tău, și unde o
+privire în baza de date arată doar text cifrat. Funcțiile noastre o pot decripta,
+pentru că o folosesc ca să vorbească cu Stripe în numele tău. Doar pentru asta o
+folosesc, și nu mai este predată niciodată vreunui dispozitiv. Spunem asta pe
+șleau: autentificarea pune un server live.tips pe traseul dintre Stripe și
+istoricul tău de bacșișuri. Niciodată banii — datele.
 
 ## Serverele, și ce nu pot face
 
@@ -65,11 +65,13 @@ este măturat în decurs de o oră. Nu vede niciun ban și se autoșterge după 
 zile de inactivitate. Dacă folosești doar Stripe și nu te autentifici niciodată,
 releul nu este contactat niciodată.
 
-**Webhookul** există doar odată ce te autentifici. Pentru că acum cheia ta stă la
-noi, Stripe raportează fiecare bacșiș către o mică funcție de-a noastră, care îl
-scrie în propriul tău istoric, ca celelalte dispozitive ale tale să îl poată
-afișa. Este o copie a unui eveniment, nu o copie a banilor. Nu poate muta niciun
-bănuț și nu poate scrie vreodată decât în singurul cont căruia îi aparține.
+**Partea de Stripe** există doar odată ce te autentifici. Pentru că acum cheia ta
+stă la noi, aplicația ta cere unui mic set de funcții de-ale noastre să îți creeze
+linkul de bacșiș și să îți citească bacșișurile, dintr-o listă fixă de operațiuni.
+Dacă cheia ta permite webhookuri, Stripe ne raportează și direct fiecare bacșiș,
+ca să ajungă și cele dintre concerte. Este o copie a unui eveniment, nu o copie a
+banilor. Nu poate muta niciun bănuț și servește doar singurul cont căruia îi
+aparține.
 
 Niciunul dintre servere nu poate lua o parte, pentru că niciunul nu se află nici
 măcar în apropierea banilor. Cel mult, oricare dintre ele poate să cedeze — iar o
@@ -84,15 +86,15 @@ stau pe dispozitiv și nicăieri altundeva. Nu ai la ce să te înscrii.
 Autentificarea — cu Apple, cu Google sau ca invitat — este acum posibilă și există
 dintr-un singur motiv: un al doilea dispozitiv. Dacă tableta de pe scenă și
 telefonul din buzunarul tău trebuie să arate aceeași seară, ceva trebuie să stea
-între ele, iar acel ceva este Firestore, sub un id de utilizator pe care doar tu îl
-poți citi. Trupele tale, setările, istoricul bacșișurilor — și, criptată ca mai
+între ele, iar acel ceva este Firestore, sub un id de utilizator pe care doar tu
+îl poți citi. Trupele tale, setările, istoricul bacșișurilor — și, criptată ca mai
 sus, cheia ta Stripe — stau acolo. Asta e o schimbare reală în povestea
 confidențialității și merită spusă pe față, nu descoperită: fără cont, niciun
 server nu vede vreodată un bacșiș; cu cont, îl vede propriul tău colț din al
-nostru, iar webhookul nostru este cel care îl scrie acolo. E prețul celui de-al
-doilea dispozitiv și rămâne la tine să-l plătești sau să-l refuzi. Ce nu atinge
-niciodată sunt banii — un cont îți mută datele, nu soldul, și tot nu luăm niciun
-comision.
+nostru, iar serverul nostru este cel prin care trec bacșișurile tale. E prețul
+celui de-al doilea dispozitiv și rămâne la tine să-l plătești sau să-l refuzi. Ce
+nu atinge niciodată sunt banii — un cont îți mută datele, nu soldul, și tot nu
+luăm niciun comision.
 
 ## De ce n-ar trebui să ne crezi pe cuvânt
 

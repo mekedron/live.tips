@@ -1,8 +1,8 @@
 ---
 title: Bruksvilkår
 description: live.tips er gratis programvare med åpen kildekode. Vi er ingen betalingsformidler, vi holder aldri pengene dine, og vi lover ingenting om tips vi ikke kan se. Detaljene, med rene ord.
-updated: 2026-07-15
-updated_label: Sist oppdatert 15. juli 2026
+updated: 2026-12-22
+updated_label: Sist oppdatert 22. desember 2026
 ---
 
 Disse vilkårene dekker live.tips-appen, dette nettstedet, den valgfrie live.tips-**kontoen** og det
@@ -88,12 +88,12 @@ Du er ansvarlig for:
 - **Det du publiserer.** Artistnavnet og hilsenen din vises på en offentlig tipsside; hold dem
   lovlige og dine egne.
 - **Stripe-nøkkelen din.** Den er en begrenset nøkkel du selv har laget. **Uten konto bor den bare
-  på enheten din.** Logger du inn, flytter den til serveren vår, kryptert slik at ingen — ikke en
-  annen konto, ikke vi i klartekst, og ikke engang du — kan lese den tilbake; fra da av rapporterer
-  Stripe tipsene dine til serveren vår, og de andre enhetene dine bruker nøkkelen bare gjennom oss.
-  Uansett er den din: behandle en enhet som holder den som du ville behandlet kontanter, og
-  tilbakekall nøkkelen i Stripe-dashbordet ditt hvis en enhet blir borte. Personvernerklæringen
-  forklarer dette før du logger inn.
+  på enheten din.** Logger du inn, flytter den til serveren vår, der den lagres kryptert og ingen
+  konto kan lese den tilbake, ikke engang din. Serveren vår kan dekryptere den, og gjør det bare
+  for å nå Stripe-kontoen din for deg; enhetene dine bruker nøkkelen bare gjennom oss. Uansett er
+  den din: behandle en enhet som holder den som du ville behandlet kontanter, og tilbakekall
+  nøkkelen i Stripe-dashbordet ditt hvis en enhet blir borte. Personvernerklæringen forklarer
+  dette før du logger inn.
 - **Bandene dine, og fanshilsenene du setter opp på skjermen.** Et navn og en hilsen vises for et
   rom fullt av folk. Det som dukker opp på den skjermen, er ditt å moderere.
 
@@ -147,10 +147,10 @@ tjenesten.
 
 ## Å avslutte
 
-- **Du** kan slutte når som helst: logg ut, fjern et band, slett en tipsside, eller avinstaller
-  appen. Personvernerklæringen sier nøyaktig hva hver av dem sletter — og sier ærlig at det å
-  slette en hel konto foreløpig er en e-post til
-  **[contact@live.tips](mailto:contact@live.tips)** og ikke en knapp i appen.
+- **Du** kan slutte når som helst: logg ut, fjern et band, slett en tipsside, eller
+  avinstaller appen. Personvernerklæringen sier nøyaktig hva hver av dem sletter. Du kan
+  også slette hele kontoen i appen, eller skrive til
+  **[contact@live.tips](mailto:contact@live.tips)**, så gjør vi det.
 - **Vi** kan suspendere, tilbakekalle eller slette en konto, en tipsside eller tilgangen til
   tjenesten der den brukes til noe av det som er nevnt ovenfor, eller der det å la den kjøre ville
   sette tjenesten eller andre mennesker i fare. Her finnes det ingen klagenemnd. Det finnes en

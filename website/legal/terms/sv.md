@@ -1,8 +1,8 @@
 ---
 title: Användarvillkor
 description: live.tips är fri programvara med öppen källkod. Vi är inte en betaltjänst, vi håller aldrig dina pengar, och vi lovar inget om dricks vi inte kan se. Detaljerna, i klarspråk.
-updated: 2026-07-15
-updated_label: Senast uppdaterad 15 juli 2026
+updated: 2026-12-22
+updated_label: Senast uppdaterad 22 december 2026
 ---
 
 Dessa villkor omfattar live.tips-appen, den här webbplatsen, det valfria live.tips-**kontot**
@@ -87,12 +87,12 @@ Du ansvarar för:
 - **Vad du publicerar.** Ditt artistnamn och din hälsning visas på en publik drickssida; håll dem
   lagliga och dina egna.
 - **Din Stripe-nyckel.** Det är en begränsad nyckel du själv skapat. **Utan konto bor den bara på
-  din enhet.** Om du loggar in flyttas den till vår server, krypterad så att ingen — inte ett annat
-  konto, inte vi i klartext, och inte ens du — kan läsa tillbaka den; från och med då rapporterar
-  Stripe dina dricksar till vår server och dina andra enheter använder nyckeln bara genom oss.
-  Hur som helst är den din: behandla en enhet som håller den som du skulle behandla kontanter, och
-  återkalla nyckeln i din Stripe-panel om en enhet försvinner. Integritetspolicyn förklarar detta
-  innan du loggar in.
+  din enhet.** Om du loggar in flyttas den till vår server, där den lagras krypterad och inget
+  konto kan läsa tillbaka den, inte ens ditt. Vår server kan dekryptera den, och gör det bara för
+  att nå ditt Stripe-konto åt dig; dina enheter använder nyckeln bara genom oss. Hur som helst är
+  den din: behandla en enhet som håller den som du skulle behandla kontanter, och återkalla
+  nyckeln i din Stripe-panel om en enhet försvinner. Integritetspolicyn förklarar detta innan du
+  loggar in.
 - **Dina band, och fanhälsningarna du sätter upp på skärmen.** Ett namn och en hälsning visas för
   ett rum fullt av människor. Vad som dyker upp på den skärmen är ditt att moderera.
 
@@ -149,9 +149,9 @@ bottkontrollen, eller för att angripa tjänsten.
 ## Att avsluta det
 
 - **Du** kan sluta när som helst: logga ut, ta bort ett band, radera en drickssida, eller
-  avinstallera appen. Integritetspolicyn säger exakt vad var och en av dem raderar — och säger
-  ärligt att radering av ett helt konto för närvarande är ett mejl till
-  **[contact@live.tips](mailto:contact@live.tips)** snarare än en knapp i appen.
+  avinstallera appen. Integritetspolicyn säger exakt vad var och en av dem raderar. Du kan
+  också radera hela kontot i appen, eller skriva till
+  **[contact@live.tips](mailto:contact@live.tips)** så gör vi det.
 - **Vi** kan stänga av, återkalla eller radera ett konto, en drickssida, eller åtkomsten till
   tjänsten där den används till något av det som räknats upp ovan, eller där det skulle utsätta
   tjänsten eller andra människor för risk att låta den fortsätta. Det finns ingen

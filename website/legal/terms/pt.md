@@ -1,8 +1,8 @@
 ---
 title: Termos de Utilização
 description: O live.tips é software livre e open source. Não somos um prestador de serviços de pagamento, nunca detemos o seu dinheiro e não fazemos promessas sobre gorjetas que não conseguimos ver. Os detalhes, em palavras simples.
-updated: 2026-07-15
-updated_label: Última atualização em 15 de julho de 2026
+updated: 2026-12-22
+updated_label: Última atualização em 22 de dezembro de 2026
 ---
 
 Estes termos abrangem a app live.tips, este site, a **conta** live.tips opcional e o relé
@@ -91,12 +91,12 @@ Se tiver uma conta:
 - **O que publica.** O seu nome de artista e a sua mensagem aparecem numa página de gorjetas
   pública; mantenha-os legais e seus.
 - **A sua chave Stripe.** É uma chave restrita que criou você mesmo. **Sem conta, vive apenas
-  no seu dispositivo.** Se iniciar sessão, passa para o nosso servidor, cifrada de forma a que
-  ninguém — nem outra conta, nem nós à vista de todos, nem sequer você — a consiga voltar a
-  ler; a partir daí a Stripe comunica as suas gorjetas ao nosso servidor e os seus outros
-  dispositivos usam a chave apenas através de nós. De qualquer forma é sua: trate um
-  dispositivo que a contenha como trataria dinheiro vivo, e revogue a chave no seu painel
-  Stripe se algum desaparecer. A Política de Privacidade expõe isto antes de iniciar sessão.
+  no seu dispositivo.** Se iniciar sessão, passa para o nosso servidor, onde fica guardada
+  cifrada e nenhuma conta a consegue voltar a ler, nem sequer a sua. O nosso servidor consegue
+  decifrá-la, e só o faz para aceder à sua conta Stripe por si; os seus dispositivos usam a
+  chave apenas através de nós. De qualquer forma é sua: trate um dispositivo que a contenha
+  como trataria dinheiro vivo, e revogue a chave no seu painel Stripe se algum desaparecer. A
+  Política de Privacidade expõe isto antes de iniciar sessão.
 - **As suas bandas, e as mensagens de fãs que põe no ecrã.** Um nome e uma mensagem são
   mostrados a uma sala cheia de gente. O que aparece nesse ecrã é a si que compete moderar.
 
@@ -157,9 +157,8 @@ anti-bot, ou para atacar o serviço.
 
 - **Você** pode parar a qualquer momento: terminar a sessão, remover uma banda, apagar uma
   página de gorjetas, ou desinstalar a app. A Política de Privacidade diz exatamente o que
-  cada uma dessas coisas apaga — e diz honestamente que apagar uma conta inteira é, por
-  agora, um e-mail para **[contact@live.tips](mailto:contact@live.tips)** e não um botão na
-  app.
+  cada uma dessas coisas apaga. Também pode apagar a conta inteira na app, ou escrever
+  para **[contact@live.tips](mailto:contact@live.tips)** e nós tratamos disso.
 - **Nós** podemos suspender, revogar ou apagar uma conta, uma página de gorjetas, ou o acesso
   ao serviço, sempre que sejam usados para qualquer uma das coisas acima listadas, ou sempre
   que deixá-los correr pusesse em risco o serviço ou outras pessoas. Não há aqui nenhuma
@@ -222,4 +221,3 @@ usar o serviço após uma alteração significa que a aceita.
 
 Estes termos são publicados em todos os idiomas que o site suporta, por conveniência. Se uma
 tradução e a versão em inglês divergirem, **a versão em inglês é a que conta**.
-</content>

@@ -27,8 +27,7 @@ name for as long as you keep the band" than claim we keep nothing and be wrong.
 - **We never touch your money.** Tips go straight from the fan to the artist's own
   Stripe, Revolut, MobilePay or Monzo account. There is no live.tips balance, ever.
 - **With no account, the app talks only to Stripe** — not to any live.tips server. If you
-  sign in, that changes: your Stripe key moves to our server and Stripe reports your tips
-  to us, so we can put them on your other devices. That is the honest cost of signing in,
+  sign in, that changes: your Stripe key moves to our server and your tips pass through us, so we can put them on your other devices. That is the honest cost of signing in,
   and it is set out in full below.
 - **Push notifications are new, optional, and only for signed-in accounts.** Nothing is
   pushed to a device that never turned them on, and a no-account device is never sent one
@@ -308,7 +307,7 @@ signed in:
   the tip **straight into that artist's own history** under their uid — into tonight's
   session if a set is running, or into the band's own archive if not. There it stays **as
   long as the band does**; it is the artist's own history, and it is what they signed in
-  for. This is the same history the Stripe webhook writes to, above.
+  for. Card tips are kept in the same history.
 - Your name and message are also placed into the **payment note** that opens in Revolut,
   MobilePay or Monzo — that is how the artist knows who tipped. Those companies then
   process it under their own privacy policies.
@@ -369,7 +368,7 @@ We sell nothing to anyone, and there is nobody else on that list.
 ## Deleting things
 
 This matters more than any promise we could make about it, so here is exactly what exists
-today — including what does not.
+today.
 
 - **No account**: uninstall the app. That is all of it, gone.
 - **A band**: removing a band in the app deletes that band's cloud data — its settings,

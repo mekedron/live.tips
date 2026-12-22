@@ -39,12 +39,12 @@ live.tips-server är med i bilden alls.
 
 **Loggar du in flyttas nyckeln till oss** – eftersom en nyckel som bara finns på en
 telefon inte kan betjäna plattan på scenen också. Vi krypterar den (en AES-256-nyckel
-per hemlighet, som i sin tur omsluts av Google Cloud KMS) och lagrar den där ingenting
-kan läsa tillbaka den: inte ett annat konto, inte vi med en blick i en databas, inte
-ens du. Den låses upp bara inuti våra funktioner, används för att prata med Stripe å
-dina vägnar, och lämnas aldrig till en enhet igen. Sagt rakt ut: att logga in sätter
-en live.tips-server i vägen mellan Stripe och din dricks-historik. Aldrig pengarna –
-datan.
+per hemlighet, som i sin tur omsluts av Google Cloud KMS) och lagrar den där inget
+konto kan läsa tillbaka den, inte ens ditt, och där en blick i databasen bara visar
+krypterad text. Våra funktioner kan dekryptera den, eftersom de använder den för att
+prata med Stripe å dina vägnar. Det är det enda de använder den till, och den lämnas
+aldrig till en enhet igen. Sagt rakt ut: att logga in sätter en live.tips-server i
+vägen mellan Stripe och din dricks-historik. Aldrig pengarna – datan.
 
 ## Servrarna, och vad de inte kan göra
 
@@ -59,11 +59,13 @@ bara tills din scenenhet visar den, och det ingen kom tillbaka efter sopas bort 
 timme. Det ser inga pengar och raderar sig självt efter 90 dagars inaktivitet. Om du
 bara använder Stripe och aldrig loggar in kontaktas reläet aldrig alls.
 
-**Webhooken** finns bara när du väl loggat in. Eftersom din nyckel nu bor hos oss
-rapporterar Stripe varje dricks till en liten funktion hos oss, som skriver in den i
-din egen historik så att dina andra enheter kan visa den. Det är en kopia av en
-händelse, inte en kopia av pengarna. Den kan inte flytta ett öre, och den kan aldrig
-skriva till annat än det enda konto den tillhör.
+**Stripe-delen** finns bara när du väl loggat in. Eftersom din nyckel nu bor hos oss
+ber din app en liten uppsättning funktioner hos oss att skapa din drickslänk och läsa
+dina dricksar, från en fast lista av operationer. Om din nyckel tillåter webhooks
+rapporterar Stripe också varje dricks direkt till oss, så att även de som kommer
+mellan set når fram. Det är en kopia av en händelse, inte en kopia av pengarna. Den
+här delen kan inte flytta ett öre, och den betjänar aldrig något annat än det enda
+konto den tillhör.
 
 Ingen av servrarna kan ta en andel, för ingen av dem är i närheten av pengarna. Det
 mesta någon av dem kan göra är att fallera – och en uppsättning med enbart Stripe och
@@ -77,15 +79,15 @@ och ingen annanstans. Det finns inget att registrera sig för.
 
 Att logga in – med Apple, med Google eller som gäst – går nu, och det finns av ett
 enda skäl: en andra enhet. Ska plattan på scenen och telefonen i fickan visa samma
-kväll måste något sitta emellan dem, och det något är Firestore, under ett
-användar-id som bara du kan läsa. Dina band, inställningar, dricks-historik – och,
-krypterad enligt ovan, din Stripe-nyckel – bor där. Det är en verklig förändring i
+kväll måste något sitta emellan dem, och det något är Firestore, under ett användar-id
+som bara du kan läsa. Dina band, inställningar, dricks-historik – och, krypterad
+enligt ovan, din Stripe-nyckel – bor där. Det är en verklig förändring i
 integritetsberättelsen, och den förtjänar att sägas rakt ut i stället för att
-upptäckas i efterhand: utan konto ser ingen server någonsin en dricks; med konto
-gör din egen vrå av vår det, och det är vår webhook som skriver in den där. Det är
-priset för den andra enheten, och det är ditt att betala eller tacka nej till. Vad
-det aldrig rör är pengarna – ett konto flyttar dina data, inte ditt saldo, och vi
-tar fortfarande ingen andel.
+upptäckas i efterhand: utan konto ser ingen server någonsin en dricks; med konto gör
+din egen vrå av vår det, och det är vår server dina dricksar passerar genom. Det är
+priset för den andra enheten, och det är ditt att betala eller tacka nej till. Vad det
+aldrig rör är pengarna – ett konto flyttar dina data, inte ditt saldo, och vi tar
+fortfarande ingen andel.
 
 ## Varför du inte bör ta oss på orden
 

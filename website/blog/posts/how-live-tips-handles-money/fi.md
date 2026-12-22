@@ -41,11 +41,12 @@ Yksikään live.tips-palvelin ei ole lainkaan kuvassa.
 **Kun kirjaudut sisään, avain siirtyy meille** — koska avain, joka on olemassa vain
 yhdessä puhelimessa, ei voi palvella myös lavalla olevaa tablettia. Salaamme sen
 (salaisuuskohtaisella AES-256-avaimella, joka on itsessään Google Cloud KMS:n kietoma)
-ja tallennamme sen paikkaan, josta mikään ei voi lukea sitä takaisin: ei toinen tili,
-emme me tietokantaa vilkaisemalla emmekä edes sinä. Se avataan sinetiltään vain
-funktioidemme sisällä, sitä käytetään puhumaan Stripen kanssa puolestasi, eikä sitä
-koskaan luovuteta enää laitteelle. Sanotaan se suoraan: sisäänkirjautuminen asettaa
-live.tips-palvelimen Stripen ja tippihistoriasi väliin. Ei koskaan rahaan — tietoon.
+ja tallennamme sen paikkaan, josta yksikään tili ei voi lukea sitä takaisin, ei edes
+omasi, ja jossa tietokantaan vilkaisu näyttää pelkkää salattua tekstiä. Funktiomme
+pystyvät purkamaan salauksen, koska ne käyttävät avainta puhuakseen Stripen kanssa
+puolestasi. Muuhun ne eivät sitä käytä, eikä sitä koskaan luovuteta enää laitteelle.
+Sanotaan se suoraan: sisäänkirjautuminen asettaa live.tips-palvelimen Stripen ja
+tippihistoriasi väliin. Ei koskaan rahaan — tietoon.
 
 ## Palvelimet, ja mitä ne eivät voi tehdä
 
@@ -61,11 +62,12 @@ pois tunnin sisällä. Se ei näe rahaa ja poistaa itsensä 90 päivän käyttä
 jälkeen. Jos käytät vain Stripeä etkä koskaan kirjaudu sisään, välittimeen ei oteta
 koskaan yhteyttä.
 
-**Webhook** on olemassa vasta, kun kirjaudut sisään. Koska avaimesi sijaitsee nyt meillä,
-Stripe raportoi jokaisen tipin pienelle funktiollemme, joka kirjoittaa sen omaan
-historiaasi, jotta muut laitteesi voivat näyttää sen. Se on kopio tapahtumasta, ei kopio
-rahasta. Se ei voi siirtää senttiäkään, ja se voi kirjoittaa vain siihen yhteen tiliin,
-johon se kuuluu.
+**Stripe-puoli** on olemassa vasta, kun kirjaudut sisään. Koska avaimesi sijaitsee nyt
+meillä, sovelluksesi pyytää pientä joukkoa funktioitamme luomaan tippilinkkisi ja
+lukemaan tippisi kiinteän toimintolistan puitteissa. Jos avaimesi sallii webhookit,
+Stripe raportoi jokaisen tipin myös suoraan meille, joten settien välilläkin tulevat
+tipit saapuvat perille. Se on kopio tapahtumasta, ei kopio rahasta. Se ei voi siirtää
+senttiäkään, ja se palvelee aina vain sitä yhtä tiliä, johon se kuuluu.
 
 Kumpikaan palvelin ei voi ottaa osuutta, koska kumpikaan ei ole lähelläkään rahaa.
 Eniten, mitä kumpikaan voi tehdä, on epäonnistua — eikä pelkkää Stripeä käyttävä,
@@ -85,9 +87,9 @@ voit lukea. Bändisi, asetuksesi, tippihistoriasi — ja, yllä kuvatulla tavall
 salattuna, Stripe-avaimesi — elävät siellä. Se on todellinen muutos yksityisyystarinaan,
 ja se ansaitsee tulla sanotuksi suoraan sen sijaan, että sen löytäisi itse: ilman tiliä
 yksikään palvelin ei näe yhtäkään tippiä; tilin kanssa oma nurkkasi meidän
-palvelimellamme näkee, ja meidän webhookimme on se, joka kirjoittaa sen sinne. Se on
-toisen laitteen hinta, ja sinä päätät, maksatko sen vai et. Mihin se ei koskaan koske,
-on raha — tili siirtää tietosi, ei saldoasi, eikä osuutta oteta edelleenkään.
+palvelimellamme näkee, ja tippisi kulkevat meidän palvelimemme kautta. Se on toisen
+laitteen hinta, ja sinä päätät, maksatko sen vai et. Mihin se ei koskaan koske, on raha
+— tili siirtää tietosi, ei saldoasi, eikä osuutta oteta edelleenkään.
 
 ## Miksi et saisi uskoa pelkkää sanaamme
 

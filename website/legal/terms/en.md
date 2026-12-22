@@ -1,8 +1,8 @@
 ---
 title: Terms of Use
 description: live.tips is free, open-source software. We are not a payment provider, we never hold your money, and we make no promises about tips we cannot see. The details, in plain words.
-updated: 2026-07-15
-updated_label: Last updated 15 July 2026
+updated: 2026-12-22
+updated_label: Last updated 22 December 2026
 ---
 
 These terms cover the live.tips app, this website, the optional live.tips **account**, and
@@ -147,9 +147,9 @@ pretences, to get around the rate limits or the anti-bot check, or to attack the
 ## Ending it
 
 - **You** can stop at any time: sign out, remove a band, delete a tip page, or uninstall
-  the app. The Privacy Policy says exactly what each of those deletes — and says honestly
-  that deleting a whole account is, for now, an email to
-  **[contact@live.tips](mailto:contact@live.tips)** rather than a button in the app.
+  the app. The Privacy Policy says exactly what each of those deletes. You can also delete
+  the whole account in the app, or write to
+  **[contact@live.tips](mailto:contact@live.tips)** and we will do it.
 - **We** may suspend, revoke or delete an account, a tip page, or access to the service
   where it is used for any of the things listed above, or where letting it run would put
   the service or other people at risk. There is no appeals panel here. There is an email

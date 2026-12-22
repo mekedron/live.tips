@@ -1,8 +1,8 @@
 ---
 title: Termini di utilizzo
 description: live.tips è software libero e open source. Non siamo un fornitore di servizi di pagamento, non deteniamo mai il tuo denaro e non facciamo promesse su mance che non possiamo vedere. I dettagli, in parole semplici.
-updated: 2026-07-15
-updated_label: Ultimo aggiornamento 15 luglio 2026
+updated: 2026-12-22
+updated_label: Ultimo aggiornamento 22 dicembre 2026
 ---
 
 Questi termini riguardano l'app live.tips, questo sito, l'**account** live.tips facoltativo e il
@@ -91,11 +91,11 @@ Sei responsabile di:
   pubblica; fa' in modo che siano leciti e tuoi.
 - **La tua chiave Stripe.** È una chiave con permessi limitati che hai creato tu stesso. **Senza
   account vive soltanto sul tuo dispositivo.** Se effettui l'accesso, si sposta sul nostro server,
-  cifrata così che nessuno — né un altro account, né noi in chiaro, e nemmeno tu — possa
-  rileggerla; da quel momento Stripe segnala le tue mance al nostro server e i tuoi altri
-  dispositivi usano la chiave soltanto tramite noi. In ogni caso è tua: tratta un dispositivo che
-  la contiene come tratteresti dei contanti, e revoca la chiave nella tua dashboard Stripe se ne
-  perdi uno. L'Informativa sulla privacy lo spiega nel dettaglio prima che tu acceda.
+  dove viene conservata cifrata e nessun account può rileggerla, nemmeno il tuo. Il nostro server
+  può decifrarla, e lo fa soltanto per raggiungere il tuo account Stripe per te; i tuoi dispositivi
+  usano la chiave soltanto tramite noi. In ogni caso è tua: tratta un dispositivo che la contiene
+  come tratteresti dei contanti, e revoca la chiave nella tua dashboard Stripe se ne perdi uno.
+  L'Informativa sulla privacy lo spiega nel dettaglio prima che tu acceda.
 - **Le tue band e i messaggi dei fan che mandi sullo schermo.** Un nome e un messaggio vengono
   mostrati a una sala piena di gente. Ciò che compare su quello schermo sta a te moderarlo.
 
@@ -152,10 +152,11 @@ servizio.
 
 ## Chiudere tutto
 
-- **Tu** puoi smettere in qualsiasi momento: esci dall'account, rimuovi una band, cancella una
-  pagina delle mance o disinstalla l'app. L'Informativa sulla privacy dice esattamente cosa cancella
-  ciascuna di queste azioni — e dice onestamente che cancellare un intero account è, per ora,
-  un'email a **[contact@live.tips](mailto:contact@live.tips)** e non un pulsante nell'app.
+- **Tu** puoi smettere in qualsiasi momento: esci dall'account, rimuovi una band, cancella
+  una pagina delle mance o disinstalla l'app. L'Informativa sulla privacy dice esattamente
+  cosa cancella ciascuna di queste azioni. Puoi anche cancellare l'intero account
+  nell'app, oppure scrivere a **[contact@live.tips](mailto:contact@live.tips)** e lo
+  faremo noi.
 - **Noi** possiamo sospendere, revocare o cancellare un account, una pagina delle mance o l'accesso
   al servizio quando vengono usati per una delle cose elencate qui sopra, o quando lasciarli
   funzionare metterebbe a rischio il servizio o altre persone. Qui non c'è alcuna commissione di

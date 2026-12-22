@@ -1,8 +1,8 @@
 ---
 title: Adatvédelmi tájékoztató
-description: A live.tips nem használ sütiket, analitikát és nyomkövetést, és fiók nélkül is működik. Ha úgy döntesz, hogy bejelentkezel, itt pontosan leírjuk, mi tárolódik, hol, ki által és mennyi ideig.
-updated: 2026-07-15
-updated_label: Utoljára frissítve 2026. július 15-én
+description: A live.tips nem használ sütiket, hirdetéseket és webhelyeken átívelő nyomkövetést, csak alapvető, sütimentes látogatottsági statisztikát, és fiók nélkül is működik. Ha úgy döntesz, hogy bejelentkezel, itt pontosan leírjuk, mi tárolódik, hol, ki által és mennyi ideig.
+updated: 2026-12-22
+updated_label: Utoljára frissítve 2026. december 22-én
 ---
 
 A live.tips egy nyílt forráskódú borravalós persely előadóknak. **Nikita Rabykin**
@@ -20,13 +20,16 @@ sem tárolunk, és tévedjünk.
   akarod, bejelentkezhetsz — és akkor ezek egy része egy szerveren tárolódik, méghozzá több,
   mint korábban. Hogy melyik melyik, azt alább leírjuk.
 - **Nincsenek sütik.** Egy sem, sehol.
-- **Nincs analitika, nincs nyomkövetés, nincsenek hirdetések, nincsenek harmadik féltől
-  származó szkriptek** ezen a weboldalon.
+- **Alapvető látogatottsági statisztika, és semmi több.** A Cloudflare Web Analytics szolgáltatást
+  használjuk, hogy lássuk, nagyjából hányan látogatnak ide. Nem helyez el sütiket, és nem követ
+  téged más webhelyekre. Hirdetések nincsenek.
+- **Ha bejelentkezel, láthatjuk az e-mail-címedet.** Az Apple-lel való bejelentkezéskor
+  elrejtheted. Csak arra használjuk, hogy magáról a szolgáltatásról írjunk neked, marketingre soha.
 - **A pénzedhez soha nem nyúlunk.** A borravaló egyenesen a rajongótól az előadó saját
   Stripe-, Revolut-, MobilePay- vagy Monzo-fiókjába megy. Nincs live.tips-egyenleg, soha.
 - **Fiók nélkül az alkalmazás kizárólag a Stripe-pal kommunikál** — semmilyen
   live.tips-szerverrel. Ha bejelentkezel, ez megváltozik: a Stripe-kulcsod a szerverünkre
-  kerül, a Stripe pedig nekünk jelenti a borravalóidat, hogy rátehessük őket a többi
+  kerül, a borravalóid pedig rajtunk keresztül mennek, hogy rátehessük őket a többi
   készülékedre. Ez a bejelentkezés őszinte ára, és alább teljes egészében leírjuk.
 - **A push-értesítések újak, opcionálisak, és csak bejelentkezett fiókoknak szólnak.** Semmit
   nem küldünk push formájában olyan készülékre, amely soha nem kapcsolta be őket, egy fiók
@@ -44,9 +47,28 @@ tudjuk kikapcsolni. A GitHub a saját
 [adatvédelmi nyilatkozata](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement)
 alapján kezeli ezeket. Mi nem olvassuk ezeket a naplókat, és a GitHub nem is mutatja meg őket nekünk.
 
-Ezen túl az oldalak, amiket most olvasol, **senki mástól nem töltenek be semmit**: a betűtípusok,
-az ikonok és a képek magáról a live.tips-ről érkeznek. Nincs Google Analytics, nincs tag manager,
-nincs pixel, nincs beágyazott widget.
+Az oldal a **Cloudflare** hálózatán keresztül jut el hozzád, amely ezért szintén látja minden kérés
+IP-címét és a böngésző user-agent adatát, és kiszűri a rosszindulatú forgalmat.
+
+Ezen túl az oldalak, amiket most olvasol, **egyetlen dolgot töltenek be mástól**: a Cloudflare Web
+Analytics alább leírt kis szkriptjét. A betűtípusok, az ikonok és a képek magáról a live.tips-ről
+érkeznek. Nincs Google Analytics, nincs tag manager, nincs hirdetési pixel, nincs beágyazott
+widget.
+
+### Látogatottsági statisztika
+
+Azért használjuk a **Cloudflare Web Analytics** szolgáltatást, mert tudni szeretnénk, használja-e
+egyáltalán valaki ezt a projektet. Ezen a weboldalon és az alkalmazás **böngészős változatában**
+fut, amelyet ugyanarról a címről szolgálunk ki. Összesített számokban megmutatja: hány látogatás
+volt, mely oldalakat nyitották meg, melyik webhelyről érkezett egy látogatás, az országot, a
+böngésző, a rendszer és a készülék típusát, valamint azt, milyen gyorsan töltődtek be az oldalak. A
+borravalóoldalakon, amelyeket a rajongók a `tip.live.tips` címen nyitnak meg, nincs jelen.
+
+Nem helyez el sütiket, semmit nem tárol a böngésződben, és nem követ téged más webhelyeken. Ezt a
+statisztikát nem kapcsoljuk össze a fiókoddal, és soha nem tartalmazza a borravalóidat, a
+Stripe-kulcsodat vagy bármit, amit beírsz. Ha nem szeretnéd, hogy beleszámoljunk, egy olyan
+tartalomblokkoló, amely letiltja a `cloudflareinsights.com` címet, leállítja, és minden más működik
+tovább.
 
 Az oldal **két értéket tárol a böngésződ `localStorage` tárhelyén**, mindkettőt te állítod be,
 mindkettőt csak ez az oldal tudja olvasni, és egyiket sem küldjük sehova:
@@ -75,12 +97,14 @@ Az alkalmazás **az előadó saját készülékén fut**, és minden, amit tud, 
 - Az alkalmazás eltávolítása mindezt törli. A mi oldalunkon nincs felhőalapú biztonsági mentés,
   mert ebben az üzemmódban a mi oldalunkon nincs felhő.
 
-**Ebből mi soha semmit nem kapunk meg.** Az alkalmazás analitikai SDK, összeomlásjelentő és
-hirdetési kód nélkül készül — egyáltalán nincs benne ilyen, még kikapcsolva sem. (A
-push-értesítések léteznek, de bejelentkezéshez kötött funkció, és ki vannak kapcsolva, amíg be
-nem kapcsolod őket — lásd *Második mód*. Egy fiók nélküli készülék soha nem kap ilyet.)
+**Ebből mi soha semmit nem kapunk meg.** Maga az alkalmazás analitikai SDK, összeomlásjelentő és
+hirdetési kód nélkül készül — egyáltalán nincs benne ilyen, még kikapcsolva sem. Az egyetlen
+kiegészítés a **böngészős változatban** van, ahol az alkalmazást betöltő oldal tartalmazza az *Ez a
+weboldal* részben leírt látogatottsági statisztikát. (A push-értesítések léteznek, de
+bejelentkezéshez kötött funkció, és ki vannak kapcsolva, amíg be nem kapcsolod őket — lásd *Második
+mód*. Egy fiók nélküli készülék soha nem kap ilyet.)
 
-Két pontosítás, hogy a „senkivel nem kommunikál" állítás pontosan igaz maradjon:
+Két pontosítás, hogy ez pontosan igaz maradjon:
 
 - Az alkalmazás naponta egyszer lekéri a **devizaárfolyamokat** nyilvános árfolyam-API-król
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Ezek egyszerű kérések egy
@@ -88,7 +112,7 @@ Két pontosítás, hogy a „senkivel nem kommunikál" állítás pontosan igaz 
   bármelyik borravalóról — de mint minden webes kérés, felfedik az IP-címedet ezeknek a
   szolgáltatásoknak.
 - Ha az alkalmazás **böngészős változatát** használod, a böngésződ a mi statikus tárhelyünkről
-  tölti le (lásd fentebb: *Ez a weboldal*).
+  tölti le, és a látogatottsági statisztika erre is vonatkozik (lásd fentebb: *Ez a weboldal*).
 
 ### Második mód — bejelentkeztél. Ekkor egyes adatok szándékosan elhagyják a készüléket.
 
@@ -108,9 +132,15 @@ A szerver a **Firebase**, vagyis a Google. Háromféleképpen lehet fiókod:
   címet ad nekünk helyette, a nevedet pedig csak a legelső bejelentkezéskor adja át.)
 - **Vendégfiók** — névtelen fiók e-mail-cím és név nélkül. Szinkronizál, és vissza lehet vonni,
   de semmi sincs, amivel visszaszerezhető lenne, ha elveszíted a készüléket. Ez egy uid, és
-  semmi több. Egy vendégfiók nem használhatja a szerveroldali Stripe-kulcsőrzést és az alább
-  leírt push-értesítéseket sem, mert mindkettőhöz olyan fiók kell, amelyet vissza tudunk adni
-  neked.
+  semmi több. A Stripe-kulcsodat ugyanúgy tároljuk, mint bármely más fiók esetében, de egy
+  vendégfiók nem kap push-értesítéseket.
+
+**Ezt az e-mail-címet és nevet láthatjuk.** Megjelennek a Firebase-konzolunkban, a fiókok
+listájában. A fiókod működtetésére használjuk őket, és ritkán arra, hogy magáról a szolgáltatásról
+írjunk neked: egy téged érintő problémáról, egy fontos változásról, vagy azzal a kérdéssel, hogy
+folytatódjon-e a szolgáltatás. Nem küldünk marketinget vagy hírlevelet, és a címet senkinek nem
+adjuk át, kivéve azokat a cégeket, amelyek az üzenetet kézbesítik nekünk (lásd *Ki mit dolgoz
+fel*). Ha nem kérsz ilyen e-maileket, írd meg válaszban, és abbahagyjuk.
 
 Amint bejelentkeztél, a fiók saját, privát sarkot kap a Google **Cloud Firestore**
 adatbázisában, a `users/<your uid>/` útvonalon. A biztonsági szabályok ezt a sarkot ehhez az
@@ -145,18 +175,18 @@ Ez a legnagyobb változás, és a leginkább elolvasásra érdemes.
 és ez változatlan.
 
 **Amikor bejelentkezel, viszont elhagyja — hozzánk kerül.** A kulcsot titkosítjuk (egy
-titkonkénti AES-256 kulccsal, amelyet magát a Google Cloud KMS zár le), és a szerveren olyan
-helyen tároljuk, ahol **senki nem tudja visszaolvasni — sem egy másik fiók, sem te magad.**
-Csak a Cloud Functions függvényeinken belül nyílik ki, arra használjuk, hogy a nevedben a
-Stripe-pal beszéljünk, és soha többé nem adjuk át egyetlen készüléknek sem.
+titkonkénti AES-256 kulccsal, amelyet magát a Google Cloud KMS zár le), és a szerverünkön tároljuk,
+ahol **egyetlen fiók sem tudja visszaolvasni, még a tiéd sem**. A Cloud Functions függvényeink
+vissza tudják fejteni: így beszélnek a nevedben a Stripe-pal, és semmi másra nem használják. Soha
+többé nem adjuk át egyetlen készüléknek sem.
 
-Mivel a kulcs immár nálunk él, **a Stripe közvetlenül a szerverünknek jelenti a borravalóidat**:
-regisztrálunk egy webhookot a saját Stripe-fiókodon, és a Stripe minden alkalommal szól ennek a
-webhooknak, amikor egy borravalót kifizetnek. A függvényünk beírja a borravalót a fiókod
-előzményeibe (lásd lentebb). Az alkalmazásod egy bejelentkezett fiók esetében már nem kérdezi le
-folyamatosan a Stripe-ot; a Stripe-ot kizárólag a szerverünkön futó, szűk, rögzített
-műveletlistán keresztül éri el (a borravalós linked létrehozása, egy dalkérési link kibocsátása,
-és a saját borravalóid visszaolvasása egyeztetés céljából).
+Mivel a kulcs immár nálunk él, **az alkalmazásod a szerverünkön keresztül éri el a Stripe-ot**, egy
+szűk, rögzített műveletlistával: a borravalós linked létrehozása, egy dalkérési link kibocsátása és
+a saját borravalóid kiolvasása. Fellépés közben a borravalók a szerverünkön haladnak át a képernyőd
+felé, és a fiókod előzményeibe mentjük őket (lásd lentebb). Ha a kulcsod a Stripe
+webhook-engedélyével is rendelkezik, amelyet mi nem kérünk, regisztrálunk egy webhookot a
+Stripe-fiókodon, és a Stripe ekkor közvetlenül szól nekünk minden borravalóról, a fellépések között
+is.
 
 Tehát, eufemizmus nélkül kimondva: **egy bejelentkezett fiók esetében immár van egy
 live.tips-szerver a Stripe és az előzményeid közötti útvonalban.** A pénzhez továbbra sem nyúlunk
@@ -234,10 +264,11 @@ Hogy a borravalóid hogyan jutnak el hozzád, az az üzemmódtól függ:
 - **Fiók nélkül** az előadó alkalmazása az előadó saját korlátozott kulcsával olvassa ki a saját
   borravalóit a Stripe-ból — egyenesen a készülékről az `api.stripe.com` címre. **Ebben az
   útvonalban nincs live.tips-szerver.**
-- **Bejelentkezve** a kulcs a szerverünkön él (titkosítva, a fentiek szerint), a Stripe pedig
-  minden borravalót jelent a webhookunknak, amely beírja azt az adott előadó saját
-  Firestore-előzményeibe. **Ebben az üzemmódban van egy live.tips-szerver az útvonalban** — a
-  borravaló adataiért, soha nem a pénzért. A rajongó neve és üzenete, ha hagyott ilyet, a
+- **Bejelentkezve** a kulcs a szerverünkön él (titkosítva, a fentiek szerint), és az alkalmazás
+  ezen a szerveren keresztül olvassa ki a borravalókat. Ha a kulcs engedélyezi a webhookokat, a
+  Stripe közvetlenül is jelent nekünk minden borravalót. A borravalókat az adott előadó saját
+  Firestore-előzményeiben őrizzük. **Ebben az üzemmódban van egy live.tips-szerver az útvonalban**
+  — a borravaló adataiért, soha nem a pénzért. A rajongó neve és üzenete, ha hagyott ilyet, a
   borravalóval együtt utazik az adott előadó saját előzményeibe, és ott meg is áll.
 
 ## A továbbító — csak ha a Revolut, a MobilePay vagy a Monzo be van kapcsolva
@@ -287,8 +318,7 @@ az előadó:
 - **Ha a borravalóoldal egy bejelentkezett fiókhoz tartozik**, nincs sor. A szerverünk a
   borravalót **egyenesen az adott előadó saját előzményeibe** írja az uid-je alatt — a ma esti
   munkamenetbe, ha éppen fut fellépés, vagy a zenekar saját archívumába, ha nem. Ott **addig
-  marad, ameddig a zenekar**; ez az előadó saját előzménye, és éppen ezért jelentkezett be. Ez
-  ugyanaz az előzmény, amelybe a fenti Stripe-webhook is ír.
+  marad, ameddig a zenekar**; ez az előadó saját előzménye, és éppen ezért jelentkezett be. A kártyás borravalók is ugyanebbe az előzménybe kerülnek.
 - A neved és az üzeneted bekerül abba a **fizetési megjegyzésbe** is, amely a Revolutban, a
   MobilePayben vagy a Monzóban megnyílik — így tudja meg az előadó, ki adott borravalót. Ezek a
   cégek ezt követően a saját adatvédelmi tájékoztatóik szerint kezelik.
@@ -301,9 +331,8 @@ Egy nyílt űrlapnak, amelyre bárki küldhet adatot, szüksége van némi véde
 
 - Az IP-címedet elküldjük a **Cloudflare Turnstile** szolgáltatásnak — ez egy botellenes
   ellenőrzés, amely a borravalóoldalon fut —, hogy igazolja: nem vagy bot. A Turnstile a
-  Cloudflare terméke, és olyan CAPTCHA helyett használjuk, amely profilt építene rólad. A
-  Turnstile és a DNS-ünk az egyetlen dolog, amit a Cloudflare még csinál nekünk; maga a továbbító
-  már a Firebase-en fut. Lásd a
+  Cloudflare terméke, és olyan CAPTCHA helyett használjuk, amely profilt építene rólad. Maga a
+  továbbító a Firebase-en fut. Lásd a
   [Cloudflare adatvédelmi tájékoztatóját](https://www.cloudflare.com/privacypolicy/).
 - Az IP-címedet a kérések **korlátozására** is használjuk — borravaló küldése, borravalóoldal
   létrehozása, készülék-hozzáadási kód beváltása. Amit ehhez tárolunk, az az **IP sózott
@@ -326,8 +355,9 @@ Semmilyen rajongói adatot nem tartalmaz.
 | --- | --- | --- |
 | **Google (Firebase)** | A fiókok, egy bejelentkezett előadó szinkronizált adatai, a titkosított Stripe-kulcs, a továbbító, a push tokenek és a kézbesítés, a szervernaplók | Az opcionális fiók, az opcionális továbbító és a push-értesítések |
 | **Google Cloud KMS** | Az a kulcs, amely egy bejelentkezett előadó Stripe-titkát zárja le (soha nem magát a titkot nyílt formában) | Hogy a tárolt Stripe-kulcs nyugalmi állapotban olvashatatlan maradjon |
-| **Stripe** | A rajongó fizetési adatai, önálló adatkezelőként; és egy bejelentkezett előadó esetében a webhookunknak küldött borravaló-események | Kártyás borravalók |
-| **Cloudflare** | A rajongó IP-címe, a borravalóoldalon futó Turnstile-ellenőrzéshez. És a DNS-ünk. | Hogy a botok távol maradjanak a borravalóűrlaptól |
+| **Stripe** | A rajongó fizetési adatai, önálló adatkezelőként; és egy bejelentkezett előadó esetében a szerverünk által a kulcsával indított kérések és a webhookunknak esetleg elküldött borravaló-események | Kártyás borravalók |
+| **Cloudflare** | Bárki IP-címe és user-agentje, aki betölti ezt a weboldalt; a fent leírt látogatottsági statisztika; és a rajongó IP-címe, a borravalóoldalon futó Turnstile-ellenőrzéshez. És a DNS-ünk. | A weboldal kézbesítése és védelme, a látogatások számlálása, és hogy a botok távol maradjanak a borravalóűrlaptól |
+| **Resend** | Egy bejelentkezett felhasználónak küldött üzenetünk szövege, valamint a felhasználó e-mail-címe és neve | E-mailek küldése a live.tips nevében |
 | **GitHub** | Bárki IP-címe és user-agentje, aki betölti ezt a weboldalt | A weboldal tárhelye |
 | **A böngésződ / telefonod push-szolgáltatása** (pl. a Chrome esetében a Google-é) | Egy push token és az értesítés tartalma, ha bekapcsoltad az értesítéseket | A push-értesítések kézbesítése |
 | **Revolut / MobilePay / Monzo** | Bármit, amit a rajongó a saját alkalmazásukban tesz, a fizetési megjegyzéssel együtt | Ezek a fizetési módok |
@@ -345,11 +375,14 @@ Senkinek nem adunk el semmit, és nincs más ezen a listán.
   érdek** abban, hogy egy ingyenes, nyílt szolgáltatást ne tegyenek tönkre botok és csalások, és
   hogy az előadók fiókjai biztonságban maradjanak.
 - Szervernaplók: **jogos érdek** a szolgáltatás üzemeltetésében és biztonságában.
+- Látogatottsági statisztika és alkalmankénti e-mailek magáról a szolgáltatásról: **jogos érdek**
+  abban, hogy tudjuk, használják-e a projektet, és hogy szóljunk a felhasználóinak arról, ami
+  érinti őket. Bármelyik ellen bármikor tiltakozhatsz.
 
 ## Dolgok törlése
 
 Ez többet számít bármilyen ígéretnél, amit tehetnénk róla, ezért itt pontosan az áll, ami ma
-létezik — beleértve azt is, ami nem.
+létezik.
 
 - **Nincs fiók**: távolítsd el az alkalmazást. Ennyi volt, minden eltűnt.
 - **Egy zenekar**: ha eltávolítasz egy zenekart az alkalmazásban, azzal törlődnek az adott zenekar
@@ -362,11 +395,11 @@ létezik — beleértve azt is, ami nem.
 - **Egy készülék**: a Beállítások → Biztonság felsorolja a készülékeidet. Visszavonhatsz egyet,
   vagy kijelentkezhetsz mindenhol máshol — ez azonnal, nem pedig előbb-utóbb megszünteti az
   összes többi készülék munkamenetét.
-- **A teljes fiókod, egyetlen koppintással: ez a gomb még nincs meg az alkalmazásban.** Inkább
-  bevalljuk, mint hogy az ellenkezőjét állítsuk. Amíg nem létezik, írj a
-  **[contact@live.tips](mailto:contact@live.tips)** címre, és kézzel töröljük a fiókot és mindent,
-  ami alatta van. Addig is már most törölheted az összes zenekart, amivel minden érdemi tartalom
-  eltűnik — beleértve a tárolt Stripe-kulcsot is —, és egy üres fiók marad hátra.
+- **A teljes fiókod**: az alkalmazás törli, a fiókod bejelentkezési beállításaiban, az alatta lévő
+  összes zenekarral, borravalóoldallal, előzménnyel és készülékkel, az általunk tárolt
+  Stripe-kulccsal és minden általunk hozzáadott webhookkal együtt. Ha nem tudsz bejutni az
+  alkalmazásba, írj a **[contact@live.tips](mailto:contact@live.tips)** címre, és kézzel
+  elvégezzük.
 
 ## A jogaid
 
@@ -393,4 +426,3 @@ Frissítjük ezt az oldalt, ahogy a szoftver változik. Mivel az egész projekt 
 
 Ezt a tájékoztatót az oldal által támogatott minden nyelven közzétesszük, a kényelmed érdekében.
 Ha egy fordítás és az angol változat eltér egymástól, **az angol változat az irányadó**.
-</content>

@@ -1,8 +1,8 @@
 ---
 title: Conditions d’utilisation
 description: live.tips est un logiciel libre et open source. Nous ne sommes pas un prestataire de paiement, nous ne détenons jamais votre argent, et nous ne promettons rien sur des pourboires que nous ne pouvons pas voir. Les détails, en mots simples.
-updated: 2026-07-15
-updated_label: Dernière mise à jour le 15 juillet 2026
+updated: 2026-12-22
+updated_label: Dernière mise à jour le 22 décembre 2026
 ---
 
 Ces conditions couvrent l’app live.tips, ce site, le **compte** live.tips facultatif et le
@@ -99,9 +99,9 @@ Vous êtes responsable de :
   de pourboires publique ; qu’ils restent licites et bien les vôtres.
 - **Votre clé Stripe.** C’est une clé restreinte que vous avez créée vous-même. **Sans
   compte, elle ne vit que sur votre appareil.** Si vous vous connectez, elle passe sur
-  notre serveur, chiffrée de sorte que personne — ni un autre compte, ni nous à découvert,
-  ni même vous — ne puisse la relire ; à partir de là, Stripe rapporte vos pourboires à
-  notre serveur et vos autres appareils n’utilisent la clé qu’à travers nous. Dans les
+  notre serveur, où elle est stockée chiffrée et où aucun compte ne peut la relire, pas
+  même le vôtre. Notre serveur peut la déchiffrer, et ne le fait que pour accéder à votre
+  compte Stripe pour vous ; vos appareils n’utilisent la clé qu’à travers nous. Dans les
   deux cas, elle est à vous : traitez un appareil qui la détient comme vous traiteriez de
   l’argent liquide, et révoquez la clé dans votre tableau de bord Stripe si l’un d’eux
   venait à disparaître. La politique de confidentialité détaille tout cela avant que vous
@@ -173,9 +173,9 @@ la vérification anti-bot, ou attaquer le service.
 
 - **Vous** pouvez arrêter à tout moment : déconnectez-vous, supprimez un groupe, supprimez
   une page de pourboires, ou désinstallez l’app. La politique de confidentialité dit
-  exactement ce que chacune de ces actions supprime — et dit honnêtement que supprimer un
-  compte entier passe, pour l’instant, par un e-mail à
-  **[contact@live.tips](mailto:contact@live.tips)** plutôt que par un bouton dans l’app.
+  exactement ce que chacune de ces actions supprime. Vous pouvez aussi supprimer le compte
+  entier dans l’app, ou écrire à **[contact@live.tips](mailto:contact@live.tips)** et nous
+  le ferons.
 - **Nous** pouvons suspendre, révoquer ou supprimer un compte, une page de pourboires ou
   l’accès au service lorsqu’il est utilisé pour l’une des choses énumérées ci-dessus, ou
   lorsque le laisser tourner ferait courir un risque au service ou à d’autres personnes. Il

@@ -1,8 +1,8 @@
 ---
 title: Brugsvilkår
 description: live.tips er gratis open source-software. Vi er ikke en betalingsudbyder, vi holder aldrig dine penge, og vi lover intet om drikkepenge, vi ikke kan se. Detaljerne, i almindelige ord.
-updated: 2026-07-15
-updated_label: Sidst opdateret 15. juli 2026
+updated: 2026-12-22
+updated_label: Sidst opdateret 22. december 2026
 ---
 
 Disse vilkår dækker live.tips-appen, dette website, den valgfrie live.tips-**konto** og det
@@ -90,12 +90,12 @@ Du er ansvarlig for:
 - **Det, du offentliggør.** Dit kunstnernavn og din hilsen vises på en offentlig
   drikkepengeside; hold dem lovlige og dine egne.
 - **Din Stripe-nøgle.** Det er en begrænset nøgle, du selv har oprettet. **Uden en konto bor
-  den kun på din enhed.** Logger du ind, flytter den til vores server, krypteret, så ingen —
-  ikke en anden konto, ikke os for åbent skue, og ikke engang dig — kan læse den tilbage; fra
-  da af rapporterer Stripe dine drikkepenge til vores server, og dine andre enheder bruger
-  nøglen kun gennem os. Uanset hvad er den din: behandl en enhed, der holder den, som du ville
-  behandle kontanter, og tilbagekald nøglen i dit Stripe-dashboard, hvis en forsvinder.
-  Privatlivspolitikken redegør for dette, før du logger ind.
+  den kun på din enhed.** Logger du ind, flytter den til vores server, hvor den gemmes
+  krypteret, og ingen konto kan læse den tilbage, ikke engang din. Vores server kan
+  dekryptere den og gør det kun for at nå din Stripe-konto for dig; dine enheder bruger
+  nøglen kun gennem os. Uanset hvad er den din: behandl en enhed, der holder den, som du
+  ville behandle kontanter, og tilbagekald nøglen i dit Stripe-dashboard, hvis en
+  forsvinder. Privatlivspolitikken redegør for dette, før du logger ind.
 - **Dine bands og de fan-hilsner, du sætter på skærmen.** Et navn og en hilsen vises for et
   lokale fuldt af mennesker. Hvad der kommer op på den skærm, er dit at moderere.
 
@@ -154,9 +154,9 @@ anti-bot-tjekket eller til at angribe tjenesten.
 ## At sætte punktum
 
 - **Du** kan stoppe når som helst: log ud, fjern et band, slet en drikkepengeside, eller
-  afinstaller appen. Privatlivspolitikken siger præcis, hvad hver af de handlinger sletter —
-  og siger ærligt, at det at slette en hel konto indtil videre er en e-mail til
-  **[contact@live.tips](mailto:contact@live.tips)** frem for en knap i appen.
+  afinstaller appen. Privatlivspolitikken siger præcis, hvad hver af de handlinger
+  sletter. Du kan også slette hele kontoen i appen, eller skrive til
+  **[contact@live.tips](mailto:contact@live.tips)**, så gør vi det.
 - **Vi** kan suspendere, tilbagekalde eller slette en konto, en drikkepengeside eller adgang
   til tjenesten, hvor den bruges til noget af det ovennævnte, eller hvor det at lade den køre
   ville udsætte tjenesten eller andre mennesker for risiko. Der er ingen ankenævn her. Der er
@@ -222,4 +222,3 @@ accepterer den.
 Disse vilkår udgives på alle de sprog, siden understøtter, som en service. Hvis en
 oversættelse og den engelske version er uenige, er **det den engelske version, der
 gælder**.
-</content>

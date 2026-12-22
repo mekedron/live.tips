@@ -1,8 +1,8 @@
 ---
 title: Kullanım Koşulları
 description: live.tips ücretsiz ve açık kaynaklı bir yazılımdır. Ödeme sağlayıcısı değiliz, paranızı asla elimizde tutmayız ve göremediğimiz bahşişler hakkında söz vermeyiz. Ayrıntılar, sade bir dille.
-updated: 2026-07-15
-updated_label: Son güncelleme 15 Temmuz 2026
+updated: 2026-12-22
+updated_label: Son güncelleme 22 Aralık 2026
 ---
 
 Bu koşullar live.tips uygulamasını, bu web sitesini, isteğe bağlı live.tips **hesabını** ve
@@ -91,10 +91,10 @@ Bir hesabınız varsa:
 - **Yayımladıklarınız.** Sanatçı adınız ve mesajınız herkese açık bir bahşiş sayfasında görünür;
   bunları hukuka uygun ve size ait tutun.
 - **Stripe anahtarınız.** O, kendi oluşturduğunuz kısıtlı bir anahtardır. **Hesap yokken
-  yalnızca cihazınızda durur.** Oturum açarsanız, sunucumuza taşınır; hiç kimsenin — başka bir
-  hesabın, açıkça bakan bizim ve sizin bile — geri okuyamayacağı şekilde şifrelenir; o andan
-  itibaren Stripe bahşişlerinizi sunucumuza bildirir ve diğer cihazlarınız anahtarı yalnızca
-  bizim aracılığımızla kullanır. Her hâlükârda o sizindir: onu tutan bir cihaza, nakde
+  yalnızca cihazınızda durur.** Oturum açarsanız sunucumuza taşınır; orada şifreli olarak
+  saklanır ve hiçbir hesap, sizinki bile, onu geri okuyamaz. Sunucumuz onun şifresini çözebilir
+  ve bunu yalnızca sizin adınıza Stripe hesabınıza ulaşmak için yapar; cihazlarınız anahtarı
+  yalnızca bizim aracılığımızla kullanır. Her hâlükârda o sizindir: onu tutan bir cihaza, nakde
   davrandığınız gibi davranın ve bir cihaz kaybolursa anahtarı Stripe panelinizden iptal edin.
   Gizlilik Politikası, oturum açmadan önce bunu ayrıntılı olarak açıklar.
 - **Gruplarınız ve ekrana koyduğunuz hayran mesajları.** Bir ad ve bir mesaj, insan dolu bir
@@ -156,11 +156,11 @@ kullanamazsınız.
 
 ## Sona erdirmek
 
-- **Siz** istediğiniz zaman durabilirsiniz: oturumu kapatın, bir grubu kaldırın, bir bahşiş
-  sayfasını silin ya da uygulamayı kaldırın. Gizlilik Politikası bunların her birinin tam olarak
-  neyi sildiğini söyler — ve bir hesabın tümüyle silinmesinin şimdilik uygulamadaki bir düğme
-  değil, **[contact@live.tips](mailto:contact@live.tips)** adresine yazılan bir e-posta olduğunu
-  dürüstçe belirtir.
+- **Siz** istediğiniz zaman durabilirsiniz: oturumu kapatın, bir grubu kaldırın, bir
+  bahşiş sayfasını silin ya da uygulamayı kaldırın. Gizlilik Politikası bunların her
+  birinin tam olarak neyi sildiğini söyler. Hesabın tamamını da uygulamadan silebilir ya
+  da **[contact@live.tips](mailto:contact@live.tips)** adresine yazabilirsiniz; bunu biz
+  yaparız.
 - **Biz**, yukarıda sayılanlardan herhangi biri için kullanıldığında ya da çalışmaya devam
   etmesi hizmeti veya başkalarını riske atacaksa, bir hesabı, bir bahşiş sayfasını veya hizmete
   erişimi askıya alabilir, iptal edebilir ya da silebiliriz. Burada bir itiraz kurulu yok. Bir

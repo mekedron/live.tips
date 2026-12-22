@@ -1,8 +1,8 @@
 ---
 title: Condiciones de uso
 description: live.tips es software libre y de código abierto. No somos un proveedor de pagos, nunca retenemos tu dinero y no hacemos promesas sobre propinas que no podemos ver. Los detalles, en lenguaje claro.
-updated: 2026-07-15
-updated_label: Última actualización 15 de julio de 2026
+updated: 2026-12-22
+updated_label: Última actualización 22 de diciembre de 2026
 ---
 
 Estas condiciones cubren la app de live.tips, este sitio web, la **cuenta** opcional de
@@ -89,9 +89,9 @@ Eres responsable de:
 - **Lo que publicas.** Tu nombre artístico y tu mensaje aparecen en una página de propinas
   pública; mantenlos lícitos y propios.
 - **Tu clave de Stripe.** Es una clave restringida que creaste tú mismo. **Sin cuenta vive solo
-  en tu dispositivo.** Si inicias sesión, se traslada a nuestro servidor, cifrada de modo que
-  nadie — ni otra cuenta, ni nosotros a la vista, ni siquiera tú — pueda volver a leerla; a
-  partir de entonces Stripe informa de tus propinas a nuestro servidor y tus otros dispositivos
+  en tu dispositivo.** Si inicias sesión, se traslada a nuestro servidor, donde se guarda
+  cifrada y ninguna cuenta puede volver a leerla, ni siquiera la tuya. Nuestro servidor puede
+  descifrarla, y lo hace únicamente para acceder a tu cuenta de Stripe por ti; tus dispositivos
   usan la clave solo a través de nosotros. En cualquier caso es tuya: trata un dispositivo que
   la contenga como tratarías el efectivo, y revoca la clave en tu panel de Stripe si pierdes
   alguno. La Política de privacidad lo detalla antes de que inicies sesión.
@@ -152,10 +152,10 @@ servicio.
 
 ## Poner fin a esto
 
-- **Tú** puedes parar en cualquier momento: cierra sesión, elimina una banda, borra una página
-  de propinas o desinstala la app. La Política de privacidad dice exactamente qué borra cada una
-  de esas cosas — y dice honestamente que borrar una cuenta entera es, por ahora, un correo a
-  **[contact@live.tips](mailto:contact@live.tips)** y no un botón en la app.
+- **Tú** puedes parar en cualquier momento: cierra sesión, elimina una banda, borra una
+  página de propinas o desinstala la app. La Política de privacidad dice exactamente qué
+  borra cada una de esas cosas. También puedes borrar la cuenta entera en la app, o
+  escribir a **[contact@live.tips](mailto:contact@live.tips)** y lo haremos nosotros.
 - **Nosotros** podemos suspender, revocar o borrar una cuenta, una página de propinas o el
   acceso al servicio cuando se use para cualquiera de las cosas enumeradas arriba, o cuando
   dejarlo funcionar pusiera en riesgo el servicio o a otras personas. Aquí no hay ningún comité
@@ -219,4 +219,3 @@ servicio después de un cambio significa que lo aceptas.
 
 Estas condiciones se publican en todos los idiomas que admite el sitio, por comodidad. Si una
 traducción y la versión en inglés no coinciden, **la versión en inglés es la que cuenta**.
-</content>

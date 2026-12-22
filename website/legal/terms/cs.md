@@ -1,8 +1,8 @@
 ---
 title: Podmínky použití
 description: live.tips je svobodný, open-source software. Nejsme poskytovatel platebních služeb, nikdy nedržíme vaše peníze a nedáváme sliby o spropitném, které nevidíme. Podrobnosti, srozumitelně.
-updated: 2026-07-15
-updated_label: Naposledy aktualizováno 15. července 2026
+updated: 2026-12-22
+updated_label: Naposledy aktualizováno 22. prosince 2026
 ---
 
 Tyto podmínky se vztahují na aplikaci live.tips, na tento web, na volitelný **účet**
@@ -89,12 +89,12 @@ Odpovídáte za:
 - **To, co zveřejňujete.** Vaše umělecké jméno a vzkaz se objeví na veřejné stránce pro
   spropitné; držte je v mezích zákona a ať jsou vaše vlastní.
 - **Svůj klíč ke Stripe.** Je to omezený klíč, který jste si vytvořili sami. **Bez účtu
-  žije jen na vašem zařízení.** Pokud se přihlásíte, přesune se na náš server, zašifrovaný
-  tak, že ho **nikdo — žádný jiný účet, ani my při pohledu do databáze, ani vy sami —
-  nepřečte zpět**; od té chvíle Stripe hlásí vaše spropitné na náš server a vaše další
-  zařízení klíč používají jen přes nás. Tak či tak je váš: se zařízením, které ho drží,
-  zacházejte jako s hotovostí a když se některé ztratí, klíč ve svém dashboardu Stripe
-  zrušte. Zásady ochrany osobních údajů to před přihlášením rozvádějí.
+  žije jen na vašem zařízení.** Pokud se přihlásíte, přesune se na náš server, kde je
+  uložený zašifrovaný a žádný účet ho nepřečte zpět, ani ten váš. Náš server ho dešifrovat
+  může a dělá to jen proto, aby se za vás dostal k vašemu účtu Stripe; vaše zařízení klíč
+  používají jen přes nás. Tak či tak je váš: se zařízením, které ho drží, zacházejte jako
+  s hotovostí a když se některé ztratí, klíč ve svém dashboardu Stripe zrušte. Zásady
+  ochrany osobních údajů to před přihlášením rozvádějí.
 - **Své kapely a vzkazy fanoušků, které pustíte na obrazovku.** Jméno a vzkaz se ukazují
   sálu plnému lidí. Co se na té obrazovce objeví, je na vás moderovat.
 
@@ -153,8 +153,8 @@ kontroly proti botům, ani k útokům na službu.
 
 - **Vy** můžete kdykoli přestat: odhlaste se, odstraňte kapelu, smažte stránku pro
   spropitné nebo odinstalujte aplikaci. Zásady ochrany osobních údajů přesně říkají, co
-  každý z těch kroků smaže — a upřímně přiznávají, že smazání celého účtu je zatím e-mail
-  na **[contact@live.tips](mailto:contact@live.tips)**, ne tlačítko v aplikaci.
+  každý z těch kroků smaže. Celý účet můžete také smazat v aplikaci, nebo napište na
+  **[contact@live.tips](mailto:contact@live.tips)** a uděláme to za vás.
 - **My** můžeme pozastavit, odvolat nebo smazat účet, stránku pro spropitné nebo přístup ke
   službě tam, kde se používají k čemukoli z výše uvedeného, nebo tam, kde by jejich provoz
   ohrozil službu či ostatní lidi. Není tu žádná odvolací komise. Je tu e-mailová adresa a

@@ -1,8 +1,8 @@
 ---
 title: Käyttöehdot
 description: live.tips on ilmaista, avoimen lähdekoodin ohjelmistoa. Emme ole maksupalvelu, emme koskaan pidä hallussamme rahojasi, emmekä lupaa mitään tipeistä, joita emme voi nähdä. Yksityiskohdat, selkokielellä.
-updated: 2026-07-15
-updated_label: Päivitetty viimeksi 15. heinäkuuta 2026
+updated: 2026-12-22
+updated_label: Päivitetty viimeksi 22. joulukuuta 2026
 ---
 
 Nämä ehdot koskevat live.tips-sovellusta, tätä sivustoa, valinnaista live.tips-**tiliä** ja
@@ -91,12 +91,12 @@ Olet vastuussa seuraavista:
 - **Se, mitä julkaiset.** Artistinimesi ja viestisi näkyvät julkisella tippisivulla; pidä ne
   laillisina ja ominasi.
 - **Stripe-avaimesi.** Se on rajoitettu avain, jonka loit itse. **Ilman tiliä se sijaitsee vain
-  laitteellasi.** Jos kirjaudut sisään, se siirtyy palvelimellemme salattuna niin, ettei kukaan —
-  ei toinen tili, emme me paljain silmin emmekä edes sinä — voi lukea sitä takaisin; siitä
-  eteenpäin Stripe raportoi tippisi palvelimellemme ja muut laitteesi käyttävät avainta vain
-  meidän kauttamme. Kummassakin tapauksessa se on sinun: kohtele laitetta, jolla se on, kuin
-  kohtelisit käteistä, ja peru avain Stripe-hallintapaneelissasi, jos jokin laite katoaa.
-  Tietosuojaseloste avaa tämän ennen kuin kirjaudut sisään.
+  laitteellasi.** Jos kirjaudut sisään, se siirtyy palvelimellemme, jossa se säilytetään
+  salattuna eikä yksikään tili voi lukea sitä takaisin, ei edes omasi. Palvelimemme pystyy
+  purkamaan sen salauksen ja tekee niin vain tavoittaakseen Stripe-tilisi puolestasi; laitteesi
+  käyttävät avainta vain meidän kauttamme. Kummassakin tapauksessa se on sinun: kohtele
+  laitetta, jolla se on, kuin kohtelisit käteistä, ja peru avain Stripe-hallintapaneelissasi,
+  jos jokin laite katoaa. Tietosuojaseloste avaa tämän ennen kuin kirjaudut sisään.
 - **Bändisi ja ne fanien viestit, jotka laitat näytölle.** Nimi ja viesti näytetään täydelle
   salilliselle ihmisiä. Se, mitä tuolla näytöllä näkyy, on sinun moderoitavanasi.
 
@@ -155,10 +155,10 @@ vahingoittamiseen.
 
 ## Lopettaminen
 
-- **Sinä** voit lopettaa milloin tahansa: kirjaudu ulos, poista bändi, poista tippisivu tai
-  poista sovellus. Tietosuojaseloste kertoo tarkalleen, mitä kukin näistä poistaa — ja se
-  kertoo rehellisesti, että koko tilin poistaminen on toistaiseksi sähköposti osoitteeseen
-  **[contact@live.tips](mailto:contact@live.tips)** eikä nappi sovelluksessa.
+- **Sinä** voit lopettaa milloin tahansa: kirjaudu ulos, poista bändi, poista tippisivu
+  tai poista sovellus. Tietosuojaseloste kertoo tarkalleen, mitä kukin näistä poistaa.
+  Voit poistaa myös koko tilin sovelluksessa tai kirjoittaa osoitteeseen
+  **[contact@live.tips](mailto:contact@live.tips)**, niin me teemme sen.
 - **Me** voimme keskeyttää, peruuttaa tai poistaa tilin, tippisivun tai pääsyn palveluun, jos
   niitä käytetään mihin tahansa yllä luetelluista asioista, tai jos niiden käynnissä pitäminen
   vaarantaisi palvelun tai muut ihmiset. Täällä ei ole valituslautakuntaa. Täällä on

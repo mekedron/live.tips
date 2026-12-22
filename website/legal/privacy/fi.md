@@ -1,8 +1,8 @@
 ---
 title: Tietosuojaseloste
-description: live.tips ei käytä evästeitä, analytiikkaa eikä seurantaa, ja se toimii täysin ilman tiliä. Jos päätät kirjautua sisään, tässä on tarkalleen se, mitä tallennetaan, minne, kenen toimesta ja kuinka kauan.
-updated: 2026-07-15
-updated_label: Päivitetty viimeksi 15. heinäkuuta 2026
+description: live.tips ei käytä evästeitä, mainoksia eikä sivustojen välistä seurantaa, ainoastaan evästeettömiä peruskävijätilastoja, ja se toimii täysin ilman tiliä. Jos päätät kirjautua sisään, tässä on tarkalleen se, mitä tallennetaan, minne, kenen toimesta ja kuinka kauan.
+updated: 2026-12-22
+updated_label: Päivitetty viimeksi 22. joulukuuta 2026
 ---
 
 live.tips on avoimen lähdekoodin tippipurkki esiintyjille. Sitä ylläpitää **Nikita Rabykin**,
@@ -18,13 +18,16 @@ nimesi niin kauan kuin pidät bändisi” kuin väitämme, ettemme säilytä mit
   haluat bändisi ja historiasi toiselle laitteelle, voit kirjautua sisään — ja silloin osa
   siitä tallentuu palvelimelle, ja enemmän kuin ennen. Mikä on mitäkin, kerrotaan alla.
 - **Ei evästeitä.** Ei yhtäkään, ei missään.
-- **Ei analytiikkaa, ei seurantaa, ei mainoksia, ei kolmannen osapuolen skriptejä** tällä
-  sivustolla.
+- **Kävijöiden perustilastot, eikä mitään muuta.** Käytämme Cloudflare Web Analyticsia
+  nähdäksemme suunnilleen, kuinka moni sivustolla käy. Se ei aseta evästeitä eikä seuraa sinua
+  muille sivustoille. Mainoksia ei ole.
+- **Jos kirjaudut sisään, näemme sähköpostiosoitteesi.** Applella kirjautuessasi voit
+  piilottaa sen. Käytämme sitä vain kirjoittaaksemme sinulle itse palvelusta, emme koskaan
+  markkinointiin.
 - **Emme koskaan koske rahoihisi.** Tipit kulkevat suoraan fanilta artistin omalle
   Stripe-, Revolut-, MobilePay- tai Monzo-tilille. Mitään live.tips-saldoa ei ole, ei koskaan.
 - **Ilman tiliä sovellus puhuu vain Stripen kanssa** — ei minkään live.tips-palvelimen. Jos
-  kirjaudut sisään, se muuttuu: Stripe-avaimesi siirtyy palvelimellemme ja Stripe raportoi
-  tippisi meille, jotta voimme tuoda ne muille laitteillesi. Se on sisäänkirjautumisen
+  kirjaudut sisään, se muuttuu: Stripe-avaimesi siirtyy palvelimellemme ja tippisi kulkevat kauttamme, jotta voimme tuoda ne muille laitteillesi. Se on sisäänkirjautumisen
   rehellinen hinta, ja se kuvataan kokonaisuudessaan alla.
 - **Push-ilmoitukset ovat uusia, valinnaisia ja vain kirjautuneille tileille.** Mitään ei
   työnnetä laitteelle, joka ei ole niitä koskaan kytkenyt päälle, eikä tilittömälle laitteelle
@@ -41,9 +44,27 @@ emmekä voi kytkeä sitä pois. GitHub käsittelee näitä tietoja oman
 [tietosuojalausuntonsa](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement)
 mukaisesti. Me emme lue noita lokeja, eikä GitHub näytä niitä meille.
 
-Sen lisäksi lukemasi sivut eivät lataa **mitään keneltäkään muulta**: fontit, ikonit ja
-kuvat tarjoillaan live.tips-sivustolta itseltään. Täällä ei ole Google Analyticsia, ei
-tag manageria, ei pikseliä, ei upotettua widgetiä.
+Sivusto toimitetaan **Cloudflaren** kautta, joten myös Cloudflare näkee jokaisen pyynnön
+IP-osoitteen ja selaimen user-agentin ja suodattaa pois haitallisen liikenteen.
+
+Sen lisäksi lukemasi sivut lataavat **yhden asian joltakulta muulta**: alla kuvatun pienen
+Cloudflare Web Analytics -skriptin. Fontit, ikonit ja kuvat tarjoillaan live.tips-sivustolta
+itseltään. Täällä ei ole Google Analyticsia, ei tag manageria, ei mainospikseliä, ei upotettua
+widgetiä.
+
+### Kävijätilastot
+
+Käytämme **Cloudflare Web Analyticsia**, koska haluamme tietää, käyttääkö tätä projektia
+ylipäätään kukaan. Se toimii tällä sivustolla ja sovelluksen **selainversiossa**, joka
+tarjoillaan samasta osoitteesta. Se kertoo meille kokonaismäärinä, kuinka monta käyntiä oli,
+mitä sivuja avattiin, miltä sivustolta käynnille tultiin, maan, selaimen, järjestelmän ja
+laitteen tyypin sekä sen, kuinka nopeasti sivut latautuivat. Tippisivuilla, jotka fanit
+avaavat osoitteessa `tip.live.tips`, sitä ei ole.
+
+Se ei aseta evästeitä, ei tallenna mitään selaimeesi eikä seuraa sinua muilla
+verkkosivustoilla. Emme yhdistä näitä tilastoja tiliisi, eivätkä ne koskaan sisällä tippejäsi,
+Stripe-avaintasi tai mitään, mitä kirjoitat. Jos et halua tulla lasketuksi, sisällönesto, joka
+estää osoitteen `cloudflareinsights.com`, pysäyttää sen, ja kaikki toimii edelleen.
 
 Sivusto tallentaa **kaksi arvoa selaimesi `localStorage`-muistiin**. Molemmat asetat sinä,
 molemmat ovat luettavissa vain tältä sivustolta, eikä kumpaakaan lähetetä minnekään:
@@ -72,20 +93,22 @@ Sovellus toimii **artistin omalla laitteella**, ja kaikki, minkä se tietää, s
 - Sovelluksen poistaminen poistaa kaiken tämän. Meidän puolellamme ei ole pilvivarmuuskopiota,
   koska tässä tilassa meidän puolellamme ei ole pilveä.
 
-**Me emme koskaan vastaanota mitään tästä.** Sovelluksessa ei ole analytiikan SDK:ta, ei
-kaatumisraportointia eikä mainoskoodia — ei lainkaan, ei edes pois kytkettyinä.
-(Push-ilmoitukset ovat olemassa, mutta ne ovat kirjautuneiden ominaisuus ja pois päältä,
-kunnes kytket ne — katso *Tila kaksi*. Tilittömälle laitteelle ei lähetetä sellaista koskaan.)
+**Me emme koskaan vastaanota mitään tästä.** Itse sovelluksessa ei ole analytiikan SDK:ta, ei
+kaatumisraportointia eikä mainoskoodia — ei lainkaan, ei edes pois kytkettyinä. Ainoa lisä on
+**selainversiossa**, jossa sovelluksen lataava sivu sisältää kohdassa *Tämä sivusto* kuvatut
+kävijätilastot. (Push-ilmoitukset ovat olemassa, mutta ne ovat kirjautuneiden ominaisuus ja
+pois päältä, kunnes kytket ne — katso *Tila kaksi*. Tilittömälle laitteelle ei lähetetä
+sellaista koskaan.)
 
-Kaksi täsmennystä, jotta väite ”ei puhu kenellekään” pysyy täsmälleen totena:
+Kaksi täsmennystä, jotta tämä pysyy täsmälleen totena:
 
 - Sovellus hakee **valuuttakurssit** kerran päivässä julkisista kurssirajapinnoista
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Nämä ovat tavallisia
   pyyntöjä julkisesta kurssilistasta. Ne eivät sisällä tietoa sinusta, artistista tai
   yhdestäkään tipistä — mutta kuten mikä tahansa verkkopyyntö, ne paljastavat IP-osoitteesi
   näille palveluille.
-- Jos käytät sovelluksen **selainversiota**, selaimesi lataa sen staattiselta isännältämme
-  (katso *Tämä sivusto* yllä).
+- Jos käytät sovelluksen **selainversiota**, selaimesi lataa sen staattiselta isännältämme, ja
+  kävijätilastot koskevat sitäkin (katso *Tämä sivusto* yllä).
 
 ### Tila kaksi — kirjauduit sisään. Silloin osa tiedoista lähtee laitteelta, tarkoituksella.
 
@@ -105,8 +128,16 @@ Palvelin on **Firebase**, eli Google. Tilin voi hankkia kolmella tavalla:
   välitysosoitteen, ja se luovuttaa nimesi vain aivan ensimmäisellä sisäänkirjautumiskerralla.)
 - **Vierastili** — anonyymi tili ilman sähköpostia ja ilman nimeä. Se synkronoi ja sen voi
   perua, mutta sitä ei voi palauttaa millään, jos laite katoaa. Se on uid eikä mitään muuta.
-  Vierastili ei voi käyttää alla kuvattua palvelinpuolen Stripe-avaimen säilytystä eikä
-  push-ilmoituksia, koska molemmat tarvitsevat tilin, jonka voimme luovuttaa sinulle takaisin.
+  Stripe-avaimesi tallennetaan samalla tavalla kuin millä tahansa muullakin tilillä, mutta
+  vierastili ei saa push-ilmoituksia.
+
+**Näemme tuon sähköpostiosoitteen ja nimen.** Ne näkyvät Firebase-konsolissamme tilien
+luettelossa. Käytämme niitä tilisi ylläpitämiseen ja harvoin siihen, että kirjoitamme sinulle
+itse palvelusta: ongelmasta, joka koskee sinua, tärkeästä muutoksesta tai kysymyksestä,
+pitäisikö palvelun jatkua. Emme lähetä markkinointia emmekä uutiskirjeitä, emmekä anna
+osoitetta kenellekään muulle kuin yhtiöille, jotka välittävät viestin puolestamme (katso *Kuka
+käsittelee mitäkin*). Jos et halua tällaisia sähköposteja, kerro se vastauksessasi, niin
+lopetamme.
 
 Kun olet kirjautunut sisään, tili saa oman yksityisen nurkkansa Googlen **Cloud
 Firestore** -tietokannasta, polusta `users/<your uid>/`. Tietoturvasäännöt myöntävät sen nurkan
@@ -141,17 +172,18 @@ Tämä on suurin muutos, ja se, joka kannattaa lukea kaikkein tarkimmin.
 ja se on ennallaan.
 
 **Kun kirjaudut sisään, se poistuu — meille.** Avain salataan (salaisuuskohtaisella
-AES-256-avaimella, joka on itsessään Google Cloud KMS:n kietoma) ja tallennetaan palvelinpuolelle
-paikkaan, jota **kukaan ei voi lukea takaisin — ei toinen tili eikä edes sinä.** Se avataan
-sinetiltään vain Cloud Functions -funktioidemme sisällä, sitä käytetään puhumaan Stripen kanssa
-puolestasi, eikä sitä koskaan luovuteta enää laitteelle.
+AES-256-avaimella, joka on itsessään Google Cloud KMS:n kietoma) ja tallennetaan
+palvelimellemme, josta **yksikään tili ei voi lukea sitä takaisin, ei edes omasi**. Cloud
+Functions -funktiomme pystyvät purkamaan sen salauksen: niin ne puhuvat Stripen kanssa
+puolestasi, eivätkä ne käytä avainta mihinkään muuhun. Sitä ei koskaan luovuteta enää
+laitteelle.
 
-Koska avain sijaitsee nyt meillä, **Stripe raportoi tippisi suoraan palvelimellemme**:
-rekisteröimme webhookin omalle Stripe-tilillesi, ja Stripe kertoo tuolle webhookille aina, kun
-tippi maksetaan. Funktiomme kirjoittaa tipin tilisi historiaan (katso alla). Sovelluksesi ei
-enää kysele Stripeltä kirjautuneen tilin osalta; se tavoittaa Stripen vain kapean, kiinteän
-toimintolistan kautta palvelimellamme (tippilinkkisi luominen, biisitoivelinkin luonti ja omien
-tippiesi lukeminen takaisin täsmäytystä varten).
+Koska avain sijaitsee nyt meillä, **sovelluksesi tavoittaa Stripen palvelimemme kautta**
+kapean, kiinteän toimintolistan avulla: tippilinkkisi luominen, biisitoivelinkin luonti ja
+omien tippiesi lukeminen. Setin aikana tipit kulkevat palvelimemme kautta matkallaan
+näytöllesi, ja ne tallennetaan tilisi historiaan (katso alla). Jos avaimellasi on myös Stripen
+webhook-oikeus, jota emme pyydä, rekisteröimme webhookin Stripe-tilillesi, ja Stripe kertoo
+meille silloin jokaisesta tipistä suoraan, myös settien välillä.
 
 Eli ilman kaunistelua: **kirjautuneella tilillä Stripen ja historiasi välissä on nyt
 live.tips-palvelin.** Emme silti koskaan koske rahaan — korttitippi luodaan Stripe-tiliäsi
@@ -225,10 +257,11 @@ Se, miten tippisi tavoittavat sinut, riippuu tilasta:
 - **Ilman tiliä** artistin sovellus lukee hänen omat tippinsä Stripestä artistin omalla
   rajoitetulla avaimella — suoraan laitteelta osoitteeseen `api.stripe.com`. **Siinä polussa ei
   ole live.tips-palvelinta.**
-- **Kirjautuneena** avain sijaitsee palvelimellamme (salattuna, kuten yllä), ja Stripe raportoi
-  jokaisen tipin webhookillemme, joka kirjoittaa sen kyseisen artistin omaan Firestore-historiaan.
-  **Tässä tilassa polussa on live.tips-palvelin** — tippitiedon osalta, ei koskaan rahan. Fanin
-  nimi ja viesti, jos hän jätti sellaisen, kulkevat tipin mukana kyseisen artistin omaan
+- **Kirjautuneena** avain sijaitsee palvelimellamme (salattuna, kuten yllä), ja sovellus lukee
+  tipit tuon palvelimen kautta. Jos avain sallii webhookit, Stripe raportoi jokaisen tipin
+  myös suoraan meille. Tipit säilytetään kyseisen artistin omassa Firestore-historiassa.
+  **Tässä tilassa polussa on live.tips-palvelin** — tippitiedon osalta, ei koskaan rahan.
+  Fanin nimi ja viesti, jos hän jätti sellaisen, kulkevat tipin mukana kyseisen artistin omaan
   historiaan ja pysähtyvät siihen.
 
 ## Välitin — vain jos Revolut, MobilePay tai Monzo on kytketty päälle
@@ -277,8 +310,7 @@ artisti kirjautunut sisään:
 - **Jos tippisivu kuuluu kirjautuneelle tilille**, jonoa ei ole. Palvelimemme kirjoittaa tipin
   **suoraan kyseisen artistin omaan historiaan** hänen uid:nsä alle — tämän illan sessioon, jos
   setti on käynnissä, tai bändin omaan arkistoon, jos ei. Siellä se pysyy **niin kauan kuin
-  bändikin**; se on artistin oma historia, ja juuri sitä varten hän kirjautui. Tämä on sama
-  historia, johon yllä kuvattu Stripe-webhook kirjoittaa.
+  bändikin**; se on artistin oma historia, ja juuri sitä varten hän kirjautui. Korttitipit tallentuvat samaan historiaan.
 - Nimesi ja viestisi sijoitetaan myös **maksuviestiin**, joka avautuu Revolutissa,
   MobilePayssa tai Monzossa — juuri siten artisti tietää, kuka tippasi. Nuo yhtiöt käsittelevät
   sen sitten omien tietosuojaselosteidensa mukaisesti.
@@ -291,10 +323,10 @@ Avoin lomake, johon kuka tahansa voi lähettää, tarvitsee jonkinlaisen suojan 
 joten:
 
 - IP-osoitteesi lähetetään **Cloudflare Turnstilelle** — tippisivulla ajettavaan
-  bottitarkistukseen — sen varmistamiseksi, ettet ole botti. Turnstile on Cloudflaren tuote, ja
-  sitä käytetään sellaisen CAPTCHAn sijaan, joka profiloisi sinut. Turnstile ja DNS:mme ovat
-  ainoat asiat, joita Cloudflare enää meille tekee; välitin itse toimii nykyään Firebasessa.
-  Katso [Cloudflaren tietosuojaseloste](https://www.cloudflare.com/privacypolicy/).
+  bottitarkistukseen — sen varmistamiseksi, ettet ole botti. Turnstile on Cloudflaren tuote,
+  ja sitä käytetään sellaisen CAPTCHAn sijaan, joka profiloisi sinut. Välitin itse toimii
+  Firebasessa. Katso
+  [Cloudflaren tietosuojaseloste](https://www.cloudflare.com/privacypolicy/).
 - IP-osoitettasi käytetään myös pyyntöjen **rajoittamiseen** (rate limit) — tipin lähettämiseen,
   tippisivun luomiseen, laitteenlisäyskoodin lunastamiseen. Sitä varten säilytämme
   **suolatun kryptografisen tiivisteen IP-osoitteesta**, emme koskaan itse IP-osoitetta, noin
@@ -318,8 +350,9 @@ mitään fanien tietoja.
 | --- | --- | --- |
 | **Google (Firebase)** | Tilit, kirjautuneen artistin synkronoidut tiedot, salatun Stripe-avaimen, välittimen, push-tokenit ja niiden toimituksen, palvelinlokit | Valinnainen tili, valinnainen välitin ja push-ilmoitukset |
 | **Google Cloud KMS** | Avaimen, joka kietoo kirjautuneen artistin Stripe-salaisuuden (ei koskaan salaisuutta selkokielisenä) | Tallennetun Stripe-avaimen pitäminen lukukelvottomana levossa |
-| **Stripe** | Fanin maksutiedot itsenäisenä rekisterinpitäjänä; ja kirjautuneen artistin osalta tippitapahtumat, jotka lähetetään webhookillemme | Korttitipit |
-| **Cloudflare** | Fanin IP-osoitteen tippisivun Turnstile-tarkistusta varten. Ja DNS:mme. | Bottien pitäminen poissa tippilomakkeelta |
+| **Stripe** | Fanin maksutiedot itsenäisenä rekisterinpitäjänä; ja kirjautuneen artistin osalta pyynnöt, jotka palvelimemme tekee hänen avaimellaan, sekä mahdolliset webhookillemme lähetettävät tippitapahtumat | Korttitipit |
+| **Cloudflare** | Jokaisen tämän sivuston lataajan IP-osoitteen ja user-agentin; yllä kuvatut kävijätilastot; ja fanin IP-osoitteen tippisivun Turnstile-tarkistusta varten. Ja DNS:mme. | Sivuston toimittaminen ja suojaaminen, käyntien laskeminen, bottien pitäminen poissa tippilomakkeelta |
+| **Resend** | Kirjautuneelle käyttäjälle lähettämämme viestin sähköpostiosoitteen, nimen ja tekstin | Sähköpostin lähettäminen live.tipsiltä |
 | **GitHub** | Tämän sivuston lataajan IP-osoitteen ja user-agentin | Sivuston isännöinti |
 | **Selaimesi / puhelimesi push-palvelu** (esim. Googlen Chromella) | Push-tokenin ja ilmoituksen sisällön, jos kytkit ilmoitukset päälle | Push-ilmoitusten toimittaminen |
 | **Revolut / MobilePay / Monzo** | Kaiken sen, mitä fani tekee heidän omassa sovelluksessaan, maksuviesti mukaan lukien | Nuo maksutavat |
@@ -336,11 +369,14 @@ Emme myy mitään kenellekään, eikä tuolla listalla ole ketään muuta.
   laitteiden peruuttaminen: **oikeutettu etu** pitää ilmainen, avoin palvelu hengissä siltä,
   että botit ja petokset tuhoavat sen, ja pitää artistien tilit turvassa.
 - Palvelinlokit: **oikeutettu etu** palvelun ylläpitämisessä ja suojaamisessa.
+- Kävijätilastot ja satunnaiset itse palvelua koskevat sähköpostit: **oikeutettu etu** tietää,
+  käytetäänkö projektia, ja kertoa sen käyttäjille heitä koskevista asioista. Voit vastustaa
+  kumpaa tahansa milloin tahansa.
 
 ## Asioiden poistaminen
 
 Tämä merkitsee enemmän kuin mikään lupaus, jonka voisimme siitä antaa, joten tässä on
-tarkalleen se, mitä tänään on olemassa — mukaan lukien se, mitä ei ole.
+tarkalleen se, mitä tänään on olemassa.
 
 - **Ei tiliä**: poista sovellus. Siinä kaikki, ja kaikki on poissa.
 - **Bändi**: bändin poistaminen sovelluksessa poistaa sen bändin pilvitiedot — sen asetukset,
@@ -351,11 +387,10 @@ tarkalleen se, mitä tänään on olemassa — mukaan lukien se, mitä ei ole.
   tyhjenee bändin tai tilin mukana.
 - **Laite**: Asetukset → Turvallisuus listaa laitteesi. Voit perua yhden tai kirjautua ulos
   kaikkialta muualta — mikä päättää jokaisen muun laitteen istunnon välittömästi, ei joskus.
-- **Koko tilisi yhdellä napautuksella: sovelluksessa ei ole vielä tuota nappia.** Myönnämme sen
-  mieluummin kuin teeskentelemme muuta. Kunnes se on olemassa, kirjoita osoitteeseen
-  **[contact@live.tips](mailto:contact@live.tips)**, niin poistamme tilin ja kaiken sen alta
-  käsin. Sillä välin voit jo poistaa jokaisen bändin, mikä poistaa kaiken olennaisen — mukaan
-  lukien tallennetun Stripe-avaimen — ja jättää jäljelle tyhjän tilin.
+- **Koko tilisi**: sovellus poistaa sen tilisi kirjautumisasetuksista, ja samalla poistuvat
+  kaikki sen alla olevat bändit, tippisivut, historia ja laitteet, hallussamme oleva
+  Stripe-avain ja mahdollinen lisäämämme webhook. Jos et pääse sovellukseen, kirjoita
+  osoitteeseen **[contact@live.tips](mailto:contact@live.tips)**, niin teemme sen käsin.
 
 ## Oikeutesi
 

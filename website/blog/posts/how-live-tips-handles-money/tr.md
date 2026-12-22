@@ -41,11 +41,12 @@ Ortada hiçbir live.tips sunucusu yoktur.
 **Oturum açtığında, anahtar bize taşınır** — çünkü yalnızca tek bir telefonda var
 olan bir anahtar, sahnedeki tablete de hizmet edemez. Onu şifreleriz (her sır için
 ayrı bir AES-256 anahtarı, o da Google Cloud KMS tarafından sarmalanır) ve hiçbir
-şeyin geri okuyamayacağı bir yerde saklarız: başka bir hesap değil, bir veritabanına
-göz atan biz değil, sen bile değil. Yalnızca fonksiyonlarımızın içinde açılır, senin
-adına Stripe ile konuşmak için kullanılır ve bir daha asla bir cihaza verilmez.
-Açıkça söyleyelim: oturum açmak, Stripe ile bahşiş geçmişin arasındaki yola bir
-live.tips sunucusu koyar. Asla paraya değil — veriye.
+hesabın, seninkinin bile geri okuyamayacağı, veritabanına bakanın yalnızca şifreli
+metin göreceği bir yerde saklarız. Fonksiyonlarımız onun şifresini çözebilir, çünkü
+onu senin adına Stripe ile konuşmak için kullanırlar. Onu yalnızca bunun için
+kullanırlar ve anahtar bir daha asla bir cihaza verilmez. Açıkça söyleyelim: oturum
+açmak, Stripe ile bahşiş geçmişin arasındaki yola bir live.tips sunucusu koyar. Asla
+paraya değil — veriye.
 
 ## Sunucular ve yapamadıkları
 
@@ -61,11 +62,13 @@ yalnızca sahnedeki cihazın onu gösterene kadar bekler ve kimsenin dönüp alm
 kendini siler. Yalnızca Stripe kullanıyor ve hiç oturum açmıyorsan, aktarıcıya
 hiçbir zaman başvurulmaz.
 
-**Webhook** yalnızca oturum açtığında var olur. Anahtarın artık bizde durduğu için,
-Stripe her bahşişi bizim küçük bir fonksiyonumuza bildirir; o da bahşişi, diğer
-cihazların gösterebilsin diye senin kendi geçmişine yazar. Bu, bir olayın
-kopyasıdır, paranın kopyası değil. Tek bir kuruşu bile kıpırdatamaz ve yalnızca ait
-olduğu o tek hesaba yazabilir.
+**Stripe tarafı** yalnızca oturum açtığında var olur. Anahtarın artık bizde durduğu
+için, uygulaman bahşiş bağlantını oluşturmayı ve bahşişlerini okumayı, sabit bir
+işlem listesi içinden, bizim küçük bir fonksiyon grubumuzdan ister. Anahtarın
+webhook'lara izin veriyorsa, Stripe her bahşişi ayrıca doğrudan bize bildirir;
+böylece setler arasında gelenler de ulaşır. Bu, bir olayın kopyasıdır, paranın
+kopyası değil. Tek bir kuruşu bile kıpırdatamaz ve yalnızca ait olduğu o tek hesaba
+hizmet eder.
 
 İki sunucu da bir pay alamaz, çünkü ikisi de paranın yanına bile yaklaşmaz. İkisinin
 de yapabileceği en fazla şey arızalanmaktır — ve yalnızca Stripe kullanan, hesapsız
@@ -85,7 +88,7 @@ bahşiş geçmişin — ve yukarıda anlatıldığı gibi şifrelenmiş olarak, 
 orada durur. Bu, gizlilik hikâyesinde gerçek bir değişiklik ve sonradan
 keşfedilmektense açıkça söylenmeyi hak ediyor: hesap olmadan hiçbir sunucu bir
 bahşişi görmez; hesapla birlikte bizim sunucumuzun sadece sana ait köşesi görür ve
-onu oraya yazan şey bizim webhook'umuzdur. Bu, ikinci cihazın bedeli ve ödemek ya da
+bahşişlerin bizim sunucumuzdan geçer. Bu, ikinci cihazın bedeli ve ödemek ya da
 reddetmek sana kalmış. Asla dokunmadığı şey ise para: bir hesap verilerini taşır,
 bakiyeni değil ve hâlâ hiçbir pay almıyoruz.
 
@@ -97,5 +100,3 @@ altyapı yok, kapalı kapı ardında derlenmiş hiçbir şey yok. Bir demo bahş
 ağ sekmesini aç ve istekleri oku. Beklediğinden daha azdır.
 
 Asıl ürün iddiası budur. Güvenilir olduğumuz değil, buna ihtiyacın olmadığı.
-</content>
-</invoke>

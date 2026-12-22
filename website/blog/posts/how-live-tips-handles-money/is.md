@@ -40,11 +40,12 @@ live.tips-þjónn kemur þar nokkuð við sögu.
 **Þegar þú skráir þig inn færist lykillinn til okkar** — því lykill sem er aðeins til í
 einum síma getur ekki líka þjónað spjaldtölvunni á sviðinu. Við dulkóðum hann
 (AES-256-lykill fyrir hvert leyndarmál, sem er sjálfur pakkaður inn af Google Cloud KMS)
-og geymum hann þar sem ekkert getur lesið hann til baka: ekki annar aðgangur, ekki við
-að kíkja í gagnagrunn, ekki einu sinni þú. Hann er aðeins afinnsiglaður inni í föllunum
-okkar, notaður til að tala við Stripe fyrir þína hönd, og aldrei afhentur tæki aftur.
-Sagt umbúðalaust: innskráning setur live.tips-þjón á leiðina milli Stripe og
-þjórfjársögunnar þinnar. Aldrei peningana — gögnin.
+og geymum hann þar sem enginn aðgangur getur lesið hann til baka, ekki einu sinni þinn
+eigin, og þar sem sá sem kíkir í gagnagrunninn sér aðeins dulkóðaðan texta. Föllin okkar
+geta afkóðað hann, því þau nota hann til að tala við Stripe fyrir þína hönd. Það er það
+eina sem þau nota hann til, og hann er aldrei afhentur tæki aftur. Sagt umbúðalaust:
+innskráning setur live.tips-þjón á leiðina milli Stripe og þjórfjársögunnar þinnar.
+Aldrei peningana — gögnin.
 
 ## Þjónarnir, og hvað þeir geta ekki gert
 
@@ -59,11 +60,13 @@ sviðstækið þitt sýnir það, og öllu sem enginn kom aftur eftir er sópað
 klukkustundar. Hann sér enga peninga og eyðir sjálfum sér eftir 90 daga aðgerðaleysi. Ef
 þú notar aðeins Stripe og skráir þig aldrei inn er aldrei haft samband við endurvarpann.
 
-**Vefkrókurinn** er aðeins til þegar þú hefur skráð þig inn. Af því að lykillinn þinn býr
-nú hjá okkur tilkynnir Stripe hvert þjórfé til lítils falls hjá okkur, sem skrifar það
-inn í þína eigin sögu svo hin tækin þín geti sýnt það. Þetta er afrit af viðburði, ekki
-afrit af peningunum. Það getur ekki fært einn eyri, og það getur aðeins nokkurn tímann
-skrifað inn í þann eina aðgang sem það tilheyrir.
+**Stripe-hliðin** er aðeins til þegar þú hefur skráð þig inn. Af því að lykillinn þinn
+býr nú hjá okkur biður appið þitt nokkur lítil föll hjá okkur um að búa til
+þjórfétengilinn þinn og lesa þjórféð þitt, eftir föstum lista yfir aðgerðir. Ef lykillinn
+þinn leyfir vefkróka tilkynnir Stripe okkur líka hvert þjórfé beint, svo það sem berst á
+milli setta skilar sér líka. Þetta er afrit af viðburði, ekki afrit af peningunum. Það
+getur ekki fært einn eyri, og það þjónar aldrei öðrum aðgangi en þeim eina sem það
+tilheyrir.
 
 Hvorugur þjónninn getur tekið þóknun, því hvorugur er neins staðar nálægt peningunum. Það
 mesta sem hvor um sig getur gert er að bila — og uppsetning sem notar eingöngu Stripe og
@@ -82,11 +85,10 @@ Firestore, undir notandaauðkenni sem aðeins þú getur lesið. Hljómsveitirna
 stillingarnar, þjórfjársagan — og, dulkóðaður eins og að ofan, Stripe-lykillinn þinn —
 búa þar. Það er raunveruleg breyting á persónuverndarsögunni og hún á skilið að vera sögð
 umbúðalaust frekar en að uppgötvast: án reiknings sér enginn þjónn nokkurn tíma
-þjórfé; með reikningi sér þitt eigið horn af okkar það, og það er vefkrókurinn okkar sem
-skrifar það þangað. Það er verðið fyrir annað tækið, og það er þitt að greiða það eða
-hafna því. Það sem það snertir aldrei eru
-peningarnir — reikningur færir gögnin þín, ekki innistæðuna þína, og enn er engin
-þóknun tekin.
+þjórfé; með reikningi sér þitt eigið horn af okkar það, og þjórféð þitt fer í gegnum
+þjóninn okkar. Það er verðið fyrir annað tækið, og það er þitt að greiða það eða hafna
+því. Það sem það snertir aldrei eru peningarnir — reikningur færir gögnin þín, ekki
+innistæðuna þína, og enn er engin þóknun tekin.
 
 ## Af hverju þú ættir ekki að taka orð okkar trúanleg
 

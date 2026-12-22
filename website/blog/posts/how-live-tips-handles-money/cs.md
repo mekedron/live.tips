@@ -40,11 +40,11 @@ v tom není vůbec.
 **Když se přihlásíš, klíč se přesune k nám** — protože klíč, který existuje jen na
 jednom telefonu, nemůže obsloužit i tablet na pódiu. Zašifrujeme ho (klíčem AES-256
 zvlášť pro každé tajemství, který je sám obalený přes Google Cloud KMS) a uložíme
-tam, kde ho nic nepřečte zpět: žádný jiný účet, ani my při mrknutí do databáze, ani
-ty sám. Rozpečetí se jen uvnitř našich funkcí, použije se ke komunikaci se Stripe
-tvým jménem a už nikdy se nepředá zpět do zařízení. Řekněme to na rovinu: přihlášení
-staví server live.tips do cesty mezi Stripe a tvou historii spropitného. Nikdy ne
-peníze — data.
+tam, kde ho žádný účet nepřečte zpět, ani ten tvůj, a kde pohled do databáze ukáže
+jen šifrovaný text. Naše funkce ho dešifrovat mohou, protože s ním komunikují se
+Stripe tvým jménem. K ničemu jinému ho nepoužívají a do zařízení se už nikdy nepředá.
+Řekněme to na rovinu: přihlášení staví server live.tips do cesty mezi Stripe a tvou
+historii spropitného. Nikdy ne peníze — data.
 
 ## Servery a co nedokážou
 
@@ -60,11 +60,12 @@ je do hodiny smeteno pryč. Nevidí žádné peníze a po 90 dnech nečinnosti s
 Pokud používáš jen Stripe a nikdy se nepřihlásíš, přenašeč se nikdy vůbec
 nekontaktuje.
 
-**Webhook** existuje, teprve když se přihlásíš. Protože tvůj klíč teď žije u nás,
-Stripe hlásí každé spropitné naší malé funkci, která ho zapíše do tvé vlastní
-historie, aby ho tvá další zařízení mohla ukázat. Je to kopie události, ne kopie
-peněz. Nemůže pohnout ani centem a vždy může zapisovat jen do toho jednoho účtu,
-kterému patří.
+**Část kolem Stripe** existuje, teprve když se přihlásíš. Protože tvůj klíč teď žije
+u nás, tvoje aplikace žádá malou sadu našich funkcí, aby vytvořily tvůj odkaz na
+spropitné a načetly tvoje spropitné, podle pevného seznamu operací. Pokud tvůj klíč
+povoluje webhooky, Stripe nám navíc hlásí každé spropitné přímo, takže dorazí i to,
+které přišlo mezi sety. Je to kopie události, ne kopie peněz. Nemůže pohnout ani
+centem a slouží jen tomu jednomu účtu, kterému patří.
 
 Ani jeden server si nemůže vzít podíl, protože ani jeden není nikde blízko penězům.
 Nejvíc, co který z nich dokáže, je selhat — a nastavení jen se Stripe a bez účtu
@@ -83,9 +84,9 @@ uživatelským id, které si můžeš přečíst jen ty. Žijí tam tvoje kapely
 historie spropitného — a, zašifrovaný jak výše, tvůj klíč ke Stripe. To je skutečná
 změna v příběhu o soukromí a zaslouží si být řečena na rovinu, ne objevena: bez účtu
 žádný server spropitné nikdy nevidí; s účtem ho vidí tvůj vlastní kout toho našeho, a
-je to náš webhook, kdo ho tam zapíše. To je cena za druhé zařízení a je jen na tobě,
-jestli ji zaplatíš, nebo odmítneš. Čeho se to nikdy nedotkne, jsou peníze — účet
-přesouvá tvoje data, ne tvůj zůstatek, a podíl si pořád nebereme.
+je to náš server, kudy tvoje spropitné prochází. To je cena za druhé zařízení a je
+jen na tobě, jestli ji zaplatíš, nebo odmítneš. Čeho se to nikdy nedotkne, jsou
+peníze — účet přesouvá tvoje data, ne tvůj zůstatek, a podíl si pořád nebereme.
 
 ## Proč bys nám neměl věřit na slovo
 

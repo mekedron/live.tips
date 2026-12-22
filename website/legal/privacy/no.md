@@ -1,8 +1,8 @@
 ---
 title: Personvernerklæring
-description: live.tips har ingen informasjonskapsler, ingen analyse og ingen sporing, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
-updated: 2026-07-15
-updated_label: Sist oppdatert 15. juli 2026
+description: live.tips har ingen informasjonskapsler, ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
+updated: 2026-12-22
+updated_label: Sist oppdatert 22. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
@@ -18,12 +18,15 @@ lenge du beholder bandet» enn å påstå at vi ikke beholder noe og ta feil.
   bandene og historikken din på en enhet nummer to, kan du logge inn — og da lagres noe av det på
   en tjener, og mer av det enn før. Hva som er hva, står nedenfor.
 - **Ingen informasjonskapsler.** Ikke én, ingen steder.
-- **Ingen analyse, ingen sporing, ingen annonser, ingen tredjepartsskript** på dette nettstedet.
+- **Enkel besøksstatistikk, og ikke noe mer.** Vi bruker Cloudflare Web Analytics for å se omtrent
+  hvor mange som besøker nettstedet. Det setter ingen informasjonskapsler og følger deg ikke til
+  andre nettsteder. Det finnes ingen annonser.
+- **Logger du inn, kan vi se e-postadressen din.** Med Logg inn med Apple kan du skjule den. Vi
+  bruker den bare til å skrive til deg om selve tjenesten, aldri til markedsføring.
 - **Vi rører aldri pengene dine.** Tips går rett fra fansen til artistens egen
   Stripe-, Revolut-, MobilePay- eller Monzo-konto. Det finnes aldri noen live.tips-saldo.
 - **Uten konto snakker appen bare med Stripe** — ikke med noen live.tips-server. Logger du inn,
-  endrer det seg: Stripe-nøkkelen din flytter til serveren vår, og Stripe rapporterer tipsene dine
-  til oss, slik at vi kan legge dem på de andre enhetene dine. Det er den ærlige prisen for å logge
+  endrer det seg: Stripe-nøkkelen din flytter til serveren vår, og tipsene dine går via oss, slik at vi kan legge dem på de andre enhetene dine. Det er den ærlige prisen for å logge
   inn, og den står i sin helhet nedenfor.
 - **Push-varsler er nye, valgfrie og bare for innloggede kontoer.** Ingenting pushes til en enhet
   som aldri slo dem på, og en enhet uten konto får aldri ett i det hele tatt.
@@ -39,9 +42,26 @@ GitHub behandler det under sin egen
 [personvernerklæring](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 Vi leser ikke de loggene, og GitHub viser dem ikke til oss.
 
-Utover det laster sidene du leser **ingenting fra noen andre**: skrifter, ikoner og bilder
-serveres fra live.tips selv. Det finnes ingen Google Analytics, ingen tag manager, ingen
-piksel, ingen innebygd widget.
+Nettstedet leveres gjennom **Cloudflare**, som derfor også ser IP-adressen og nettleserens
+user-agent for hver forespørsel, og filtrerer bort ondsinnet trafikk.
+
+Utover det laster sidene du leser **én ting fra noen andre**: det lille skriptet til Cloudflare
+Web Analytics som er beskrevet nedenfor. Skrifter, ikoner og bilder serveres fra live.tips selv.
+Det finnes ingen Google Analytics, ingen tag manager, ingen annonsepiksel, ingen innebygd widget.
+
+### Besøksstatistikk
+
+Vi bruker **Cloudflare Web Analytics** fordi vi vil vite om noen i det hele tatt bruker dette
+prosjektet. Det kjører på dette nettstedet og i **nettleserversjonen** av appen, som serveres fra
+den samme adressen. Det forteller oss, i totaler: hvor mange besøk det var, hvilke sider som ble
+åpnet, hvilket nettsted et besøk kom fra, landet, typen nettleser, system og enhet, og hvor raskt
+sidene lastet. Tipssidene som fansen åpner på `tip.live.tips`, har det ikke.
+
+Det setter ingen informasjonskapsler, lagrer ingenting i nettleseren din og sporer deg ikke på
+tvers av andre nettsteder. Vi kobler ikke denne statistikken til kontoen din, og den inneholder
+aldri tipsene dine, Stripe-nøkkelen din eller noe du skriver inn. Vil du helst ikke telles med,
+stopper en innholdsblokkerer som blokkerer `cloudflareinsights.com`, det, og alt fortsetter å
+virke.
 
 Nettstedet lagrer **to verdier i nettleserens `localStorage`**, begge satt av deg, begge lesbare
 bare av dette nettstedet, og ingen av dem sendes noe sted:
@@ -69,19 +89,21 @@ Appen kjører **på artistens egen enhet**, og alt den vet, ligger der:
 - Avinstallerer du appen, slettes alt sammen. Det finnes ingen skysikkerhetskopi hos oss, fordi
   det i denne modusen ikke finnes noen sky hos oss.
 
-**Vi mottar aldri noe av dette.** Appen leveres uten analyse-SDK, uten krasjrapportering og uten
-annonsekode — ingen, ikke engang deaktiverte. (Push-varsler finnes, men de er en funksjon for
-innloggede og er av til du slår dem på — se *Modus to*. En enhet uten konto får aldri ett.)
+**Vi mottar aldri noe av dette.** Selve appen leveres uten analyse-SDK, uten krasjrapportering og
+uten annonsekode — ingen, ikke engang deaktiverte. Det eneste tillegget er i
+**nettleserversjonen**, der siden som laster appen, har besøksstatistikken som er beskrevet under
+*Dette nettstedet*. (Push-varsler finnes, men de er en funksjon for innloggede og er av til du
+slår dem på — se *Modus to*. En enhet uten konto får aldri ett.)
 
-To presiseringer, slik at påstanden «snakker med ingen» forblir helt sann:
+To presiseringer, slik at dette forblir helt sant:
 
 - Appen henter **valutakurser** én gang om dagen fra offentlige kurs-API-er
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Dette er helt vanlige
   forespørsler om en offentlig liste med kurser. De inneholder ingen informasjon om deg, om
   artisten eller om noe tips — men, som enhver vevforespørsel, avslører de IP-adressen din for
   disse tjenestene.
-- Bruker du **nettleserversjonen** av appen, laster nettleseren den ned fra vår statiske vert
-  (se *Dette nettstedet* ovenfor).
+- Bruker du **nettleserversjonen** av appen, laster nettleseren den ned fra vår statiske vert, og
+  besøksstatistikken gjelder (se *Dette nettstedet* ovenfor).
 
 ### Modus to — du har logget inn. Da forlater noen data enheten, med vilje.
 
@@ -100,8 +122,15 @@ Tjeneren er **Firebase**, altså Google. Det finnes tre måter å ha en konto p�
   aller første gang du logger inn.)
 - **En gjestekonto** — en anonym konto uten e-post og uten navn. Den synkroniserer og den kan
   tilbakekalles, men det finnes ingenting å gjenopprette den med om du mister enheten. Den er en
-  uid og ikke noe mer. En gjestekonto kan ikke bruke den tjenersidige Stripe-forvaltningen eller
-  push-varslene som beskrives nedenfor, fordi begge trenger en konto vi kan gi tilbake til deg.
+  uid og ikke noe mer. Stripe-nøkkelen din lagres på samme måte som for enhver annen konto, men en
+  gjestekonto får ingen push-varsler.
+
+**Vi kan se den e-postadressen og det navnet.** De vises i Firebase-konsollen vår, i listen over
+kontoer. Vi bruker dem til å drive kontoen din og, sjelden, til å skrive til deg om selve
+tjenesten: et problem som berører deg, en viktig endring, eller et spørsmål om hvorvidt tjenesten
+skal fortsette. Vi sender verken markedsføring eller nyhetsbrev, og vi gir ikke adressen til andre
+enn selskapene som formidler meldingen for oss (se *Hvem behandler hva*). Vil du ikke ha slike
+e-poster, si det i et svar, så slutter vi.
 
 Når du først har logget inn, får kontoen sin egen private krok av Googles **Cloud
 Firestore**-database, på `users/<your uid>/`. Sikkerhetsreglene gir den kroken til den uid-en **og
@@ -135,17 +164,17 @@ Dette er den største endringen, og den det er mest verdt å lese.
 er uendret.
 
 **Når du logger inn, forlater den enheten — til oss.** Nøkkelen krypteres (en AES-256-nøkkel per
-hemmelighet, som selv er pakket inn av Google Cloud KMS) og lagres på tjenersiden på et sted
-**ingen kan lese den tilbake fra — ikke en annen konto, og ikke engang du.** Den låses opp bare
-inne i våre Cloud Functions, brukes til å snakke med Stripe på dine vegne, og overleveres aldri
-til en enhet igjen.
+hemmelighet, som selv er pakket inn av Google Cloud KMS) og lagres på serveren vår, der **ingen
+konto kan lese den tilbake, ikke engang din**. Våre Cloud Functions kan dekryptere den: det er
+slik de snakker med Stripe på dine vegne, og det er det eneste de bruker den til. Den overleveres
+aldri til en enhet igjen.
 
-Fordi nøkkelen nå bor hos oss, **rapporterer Stripe tipsene dine direkte til serveren vår**: vi
-registrerer en webhook på din egen Stripe-konto, og Stripe forteller den webhooken hver gang et
-tips betales. Funksjonen vår skriver tipset inn i kontoens historikk (se nedenfor). Appen din spør
-ikke lenger Stripe gjentatte ganger for en innlogget konto; den når Stripe bare gjennom en smal,
-fast liste av operasjoner på serveren vår (å opprette tipslenken din, å lage en lenke for
-sangønsker, og å lese dine egne tips tilbake for avstemming).
+Fordi nøkkelen nå bor hos oss, **når appen din Stripe gjennom serveren vår**, med en smal, fast
+liste av operasjoner: å opprette tipslenken din, å lage en lenke for sangønsker, og å lese dine
+egne tips. Under et sett går tipsene gjennom serveren vår på vei til skjermen din og lagres i
+kontoens historikk (se nedenfor). Hvis nøkkelen din også har Stripes webhook-tillatelse, som vi
+ikke ber om, registrerer vi en webhook på Stripe-kontoen din, og da forteller Stripe oss om hvert
+tips direkte, også mellom sett.
 
 Så, sagt uten omskrivning: **for en innlogget konto finnes det nå en live.tips-server i veien
 mellom Stripe og historikken din.** Vi rører fortsatt aldri pengene — et korttips opprettes mot
@@ -216,11 +245,12 @@ Hvordan tipsene når fram til deg avhenger av modusen:
 
 - **Uten konto** leser artistens app sine egne tips fra Stripe med artistens egen begrensede nøkkel
   — rett fra enheten til `api.stripe.com`. **Det finnes ingen live.tips-server i den veien.**
-- **Når du er innlogget** bor nøkkelen på serveren vår (kryptert, som ovenfor), og Stripe
-  rapporterer hvert tips til webhooken vår, som skriver det inn i den artistens egen
-  Firestore-historikk. **I denne modusen finnes det en live.tips-server i veien** — for
-  tipsdataene, aldri for pengene. Navnet og hilsenen til en fan, hvis de la igjen noe, reiser med
-  tipset inn i den artistens egen historikk og stopper der.
+- **Når du er innlogget** bor nøkkelen på serveren vår (kryptert, som ovenfor), og appen leser
+  tipsene gjennom den serveren. Hvis nøkkelen tillater webhooker, rapporterer Stripe også hvert
+  tips direkte til oss. Tipsene lagres i den artistens egen Firestore-historikk. **I denne modusen
+  finnes det en live.tips-server i veien** — for tipsdataene, aldri for pengene. Navnet og
+  hilsenen til en fan, hvis de la igjen noe, reiser med tipset inn i den artistens egen historikk
+  og stopper der.
 
 ## Reléet — bare hvis Revolut, MobilePay eller Monzo er slått på
 
@@ -263,8 +293,7 @@ Hvor den fanskrevne teksten går, og hvor lenge, avhenger av om artisten er innl
 - **Hvis tipssiden hører til en innlogget konto**, finnes det ingen kø. Serveren vår skriver tipset
   **rett inn i den artistens egen historikk** under uid-en deres — inn i kveldens økt hvis et sett
   kjører, eller inn i bandets eget arkiv hvis ikke. Der blir det liggende **så lenge bandet gjør
-  det**; det er artistens egen historikk, og det er det de logget inn for. Dette er den samme
-  historikken Stripe-webhooken skriver til, ovenfor.
+  det**; det er artistens egen historikk, og det er det de logget inn for. Korttips lagres i den samme historikken.
 - Navnet og hilsenen din legges også inn i **betalingsmeldingen** som åpnes i Revolut, MobilePay
   eller Monzo — det er slik artisten vet hvem som ga tips. Disse selskapene behandler den så
   under sine egne personvernerklæringer.
@@ -277,9 +306,8 @@ Et åpent skjema som hvem som helst kan sende til, trenger et visst vern mot bot
 
 - IP-adressen din sendes til **Cloudflare Turnstile** — en bot-sjekk som kjører på tipssiden — for
   å bekrefte at du ikke er en bot. Turnstile er Cloudflares produkt og brukes i stedet for en
-  CAPTCHA som profilerer deg. Turnstile og DNS-en vår er det eneste Cloudflare fortsatt gjør for
-  oss; selve reléet kjører nå på Firebase. Se
-  [Cloudflares personvernerklæring](https://www.cloudflare.com/privacypolicy/).
+  CAPTCHA som profilerer deg. Selve reléet kjører på Firebase. Se [Cloudflares
+  personvernerklæring](https://www.cloudflare.com/privacypolicy/).
 - IP-adressen din brukes også til å **frekvensbegrense** forespørsler — å sende et tips, å opprette
   en tipsside, å løse inn en kode for å legge til en enhet. Det vi lagrer for det, er en **saltet
   kryptografisk hash av IP-adressen**, aldri IP-adressen selv, i omtrent **to timer**, og så
@@ -300,8 +328,9 @@ og vite om greia i det hele tatt brukes. Det er et tall. Det inneholder ingen fa
 | --- | --- | --- |
 | **Google (Firebase)** | Kontoene, en innlogget artists synkroniserte data, den krypterte Stripe-nøkkelen, reléet, push-token-er og levering, tjenerlogger | Den valgfrie kontoen, det valgfrie reléet og push-varsler |
 | **Google Cloud KMS** | Nøkkelen som pakker inn en innlogget artists Stripe-hemmelighet (aldri hemmeligheten i klartekst) | Å holde den lagrede Stripe-nøkkelen uleselig i ro |
-| **Stripe** | Fansens betalingsopplysninger, som selvstendig behandlingsansvarlig; og, for en innlogget artist, tips-hendelser sendt til webhooken vår | Korttips |
-| **Cloudflare** | Fansens IP-adresse, til Turnstile-sjekken på tipssiden. Og DNS-en vår. | Å holde bot-er unna tipsskjemaet |
+| **Stripe** | Fansens betalingsopplysninger, som selvstendig behandlingsansvarlig; og, for en innlogget artist, forespørslene serveren vår gjør med artistens nøkkel, og eventuelle tips-hendelser sendt til webhooken vår | Korttips |
+| **Cloudflare** | IP-adressen og user-agenten til alle som laster dette nettstedet; besøksstatistikken beskrevet ovenfor; og fansens IP-adresse, til Turnstile-sjekken på tipssiden. Og DNS-en vår. | Å levere og beskytte nettstedet, telle besøk og holde bot-er unna tipsskjemaet |
+| **Resend** | E-postadressen, navnet og teksten i en melding vi sender til en innlogget bruker | Å sende e-post fra live.tips |
 | **GitHub** | IP-adressen og user-agenten til alle som laster dette nettstedet | Drift av nettstedet |
 | **Nettleseren din / telefonens push-tjeneste** (f.eks. Googles for Chrome) | En push-token og varselinnholdet, hvis du slo på varsler | Å levere push-varsler |
 | **Revolut / MobilePay / Monzo** | Det fansen gjør i deres egen app, betalingsmeldingen inkludert | Disse betalingsmåtene |
@@ -318,11 +347,13 @@ Vi selger ingenting til noen, og det står ingen andre på den lista.
   **berettiget interesse** i å hindre at en gratis, åpen tjeneste ødelegges av bot-er og svindel,
   og i å holde artistenes kontoer sikre.
 - Tjenerlogger: **berettiget interesse** i å drifte og sikre tjenesten.
+- Besøksstatistikk, og sporadiske e-poster om selve tjenesten: **berettiget interesse** i å vite
+  om prosjektet brukes, og i å fortelle brukerne hva som berører dem. Du kan når som helst
+  protestere mot begge deler.
 
 ## Å slette ting
 
-Dette betyr mer enn noe løfte vi kunne gitt om det, så her er nøyaktig hva som finnes i dag —
-inkludert det som ikke finnes.
+Dette betyr mer enn noe løfte vi kunne gitt om det, så her er nøyaktig hva som finnes i dag.
 
 - **Ingen konto**: avinstaller appen. Da er alt sammen borte.
 - **Et band**: å fjerne et band i appen sletter bandets skydata — innstillingene, nøklene, øktene
@@ -334,11 +365,10 @@ inkludert det som ikke finnes.
 - **En enhet**: Innstillinger → Sikkerhet lister opp enhetene dine. Du kan tilbakekalle én, eller
   logge ut alle andre steder — noe som avslutter økten på hver eneste av de andre enhetene
   umiddelbart, ikke etter hvert.
-- **Hele kontoen din, med ett trykk: den knappen har appen ennå ikke.** Vi innrømmer det heller enn
-  å late som noe annet. Inntil den finnes, skriv til
-  **[contact@live.tips](mailto:contact@live.tips)**, så sletter vi kontoen og alt under den, for
-  hånd. I mellomtiden kan du allerede slette hvert eneste band, noe som fjerner alt av substans —
-  inkludert den lagrede Stripe-nøkkelen — og etterlater en tom konto.
+- **Hele kontoen din**: appen sletter den, fra kontoens innloggingsinnstillinger, sammen med alle
+  band, tipssider, historikk og enheter under den, Stripe-nøkkelen vi oppbevarer, og eventuelle
+  webhooker vi har lagt til. Kommer du ikke inn i appen, skriv til
+  **[contact@live.tips](mailto:contact@live.tips)**, så gjør vi det for hånd.
 
 ## Rettighetene dine
 

@@ -37,14 +37,15 @@ morgen, når skaden ikke lenger enn til en tipslenke.
 nøkkelring og sendes bare noensinne til `api.stripe.com` over TLS. Ingen
 live.tips-server er inne i bildet i det hele tatt.
 
-**Når du logger inn, flytter nøkkelen til oss** – fordi en nøkkel som bare finnes
-på én telefon, ikke kan betjene nettbrettet på scenen også. Vi krypterer den (en
+**Når du logger inn, flytter nøkkelen til oss** – fordi en nøkkel som bare finnes på
+én telefon, ikke kan betjene nettbrettet på scenen også. Vi krypterer den (en
 AES-256-nøkkel per hemmelighet, som selv er pakket inn av Google Cloud KMS) og
-lagrer den et sted der ingenting kan lese den tilbake: ikke en annen konto, ikke vi
-som kikker i en database, ikke engang du. Den låses opp bare inne i funksjonene
-våre, brukes til å snakke med Stripe på dine vegne, og overleveres aldri til en
-enhet igjen. Sagt rett ut: å logge inn setter en live.tips-server i veien mellom
-Stripe og tipshistorikken din. Aldri pengene – dataene.
+lagrer den et sted der ingen konto kan lese den tilbake, ikke engang din, og der et
+blikk i databasen bare viser kryptert tekst. Funksjonene våre kan dekryptere den,
+fordi de bruker den til å snakke med Stripe på dine vegne. Det er det eneste de
+bruker den til, og den overleveres aldri til en enhet igjen. Sagt rett ut: å logge
+inn setter en live.tips-server i veien mellom Stripe og tipshistorikken din. Aldri
+pengene – dataene.
 
 ## Serverne, og hva de ikke kan gjøre
 
@@ -59,11 +60,13 @@ din viser det, og alt ingen kom tilbake etter, feies bort innen timen. Det ser
 ingen penger og sletter seg selv etter 90 dager uten aktivitet. Bruker du bare
 Stripe og aldri logger inn, kontaktes reléet aldri i det hele tatt.
 
-**Webhooken** finnes bare når du først har logget inn. Fordi nøkkelen din nå bor
-hos oss, rapporterer Stripe hvert tips til en liten funksjon hos oss, som skriver
-det inn i din egen historikk slik at de andre enhetene dine kan vise det. Det er en
-kopi av en hendelse, ikke en kopi av pengene. Den kan ikke flytte en eneste krone,
-og den kan bare noensinne skrive inn i den ene kontoen den hører til.
+**Stripe-delen** finnes bare når du først har logget inn. Fordi nøkkelen din nå bor
+hos oss, ber appen din et lite sett funksjoner hos oss om å opprette tipslenken din
+og lese tipsene dine, fra en fast liste av operasjoner. Hvis nøkkelen din tillater
+webhooker, rapporterer Stripe også hvert tips direkte til oss, slik at de som kommer
+mellom sett, også når fram. Det er en kopi av en hendelse, ikke en kopi av pengene.
+Denne delen kan ikke flytte en eneste krone, og den betjener bare noensinne den ene
+kontoen den hører til.
 
 Ingen av serverne kan ta en andel, fordi ingen av dem er i nærheten av pengene. Det
 meste hver av dem kan gjøre, er å svikte – og et oppsett med bare Stripe og uten
@@ -82,8 +85,8 @@ bruker-id bare du kan lese. Bandene dine, innstillingene, tipshistorikken – og
 kryptert som ovenfor, Stripe-nøkkelen din – ligger der. Det er en reell endring i
 personvernhistorien, og den fortjener å bli sagt rett ut heller enn å bli oppdaget:
 uten konto ser ingen server noen gang et tips; med konto gjør din egen krok av vår
-det, og det er webhooken vår som skriver det dit. Det er prisen for enhet nummer to,
-og det er din å betale eller avslå. Det den aldri rører, er pengene – en konto
+det, og det er serveren vår tipsene dine går gjennom. Det er prisen for enhet nummer
+to, og det er din å betale eller avslå. Det den aldri rører, er pengene – en konto
 flytter dataene dine, ikke saldoen din, og det tas fortsatt ingen andel.
 
 ## Hvorfor du ikke bør ta oss på ordet

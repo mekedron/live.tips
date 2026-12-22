@@ -43,10 +43,11 @@ Não há absolutamente nenhum servidor live.tips no meio.
 **Quando inicias sessão, a chave passa para nós** — porque uma chave que só existe
 num telemóvel não pode servir também o tablet no palco. Ciframo-la (uma chave
 AES-256 por segredo, ela própria envolvida pela Google Cloud KMS) e guardamo-la
-onde nada a consegue voltar a ler: nem outra conta, nem nós de relance numa base de
-dados, nem sequer tu. Só é aberta dentro das nossas funções, usada para falar com a
-Stripe em teu nome, e nunca mais entregue a um dispositivo. Dito às claras: iniciar
-sessão coloca um servidor live.tips no caminho entre a Stripe e o teu histórico de
+onde nenhuma conta a consegue voltar a ler, nem sequer a tua, e onde uma
+espreitadela à base de dados só mostra texto cifrado. As nossas funções conseguem
+decifrá-la, porque a usam para falar com a Stripe em teu nome. É só para isso que a
+usam, e nunca mais é entregue a um dispositivo. Dito às claras: iniciar sessão
+coloca um servidor live.tips no caminho entre a Stripe e o teu histórico de
 gorjetas. Nunca o dinheiro — os dados.
 
 ## Os servidores, e o que não conseguem fazer
@@ -63,11 +64,13 @@ palco a mostrar, e tudo aquilo por que ninguém voltou é varrido dentro da hora
 vê dinheiro e autoelimina-se após 90 dias de inatividade. Se usares apenas a Stripe
 e nunca iniciares sessão, o relé nunca chega a ser contactado.
 
-**O webhook** só existe a partir do momento em que inicias sessão. Como a tua chave
-passa agora a viver connosco, a Stripe comunica cada gorjeta a uma pequena função
-nossa, que a escreve no teu próprio histórico para que os teus outros dispositivos a
-possam mostrar. É uma cópia de um evento, não uma cópia do dinheiro. Não consegue
-mover um cêntimo, e só alguma vez consegue escrever na única conta a que pertence.
+**O lado da Stripe** só existe a partir do momento em que inicias sessão. Como a
+tua chave passa agora a viver connosco, a tua app pede a um pequeno conjunto de
+funções nossas que criem o teu link de gorjeta e leiam as tuas gorjetas, a partir
+de uma lista fixa de operações. Se a tua chave permitir webhooks, a Stripe também
+nos comunica diretamente cada gorjeta, para que cheguem também as que caem entre
+concertos. É uma cópia de um evento, não uma cópia do dinheiro. Não consegue mover
+um cêntimo, e só serve a única conta a que pertence.
 
 Nenhum dos servidores consegue ficar com uma fatia, porque nenhum está sequer perto
 do dinheiro. O máximo que qualquer deles pode fazer é falhar — e uma configuração
@@ -86,10 +89,10 @@ e esse algo é o Firestore, sob um id de utilizador que só tu podes ler. As tua
 bandas, definições, histórico de gorjetas — e, cifrada como acima, a tua chave
 Stripe — vivem lá. É uma mudança real na história da privacidade e merece ser dita
 às claras em vez de descoberta: sem conta, nenhum servidor vê alguma vez uma
-gorjeta; com conta, o teu próprio canto do nosso vê, e é o nosso webhook que a
-escreve lá. É o preço do segundo dispositivo, e cabe-te a ti pagá-lo ou recusá-lo.
-Aquilo em que nunca toca é o dinheiro — uma conta move os teus dados, não o teu
-saldo, e continua a não haver comissão.
+gorjeta; com conta, o teu próprio canto do nosso vê, e é pelo nosso servidor que
+passam as tuas gorjetas. É o preço do segundo dispositivo, e cabe-te a ti pagá-lo
+ou recusá-lo. Aquilo em que nunca toca é o dinheiro — uma conta move os teus dados,
+não o teu saldo, e continua a não haver comissão.
 
 ## Porque não deves acreditar na nossa palavra
 
@@ -101,4 +104,3 @@ do que esperas.
 
 É essa a verdadeira afirmação do produto. Não que sejamos de confiança, mas que
 não precisas que o sejamos.
-</content>

@@ -43,12 +43,12 @@ keresztül. Egyáltalán nincs live.tips-szerver a képben.
 **Amikor bejelentkezel, a kulcs hozzánk kerül** — mert egy kulcs, amely csak
 egyetlen telefonon létezik, nem tudja kiszolgálni a színpadon lévő tabletet is.
 Titkosítjuk (egy titkonkénti AES-256 kulccsal, amelyet magát a Google Cloud KMS
-zár le), és oda tesszük, ahol semmi nem tudja visszaolvasni: sem egy másik fiók,
-sem mi egy adatbázisba pillantva, még te magad sem. Csak a függvényeinken belül
-nyílik ki, arra használjuk, hogy a nevedben a Stripe-pal beszéljünk, és soha többé
-nem adjuk át egyetlen eszköznek sem. Mondjuk ki kereken: a bejelentkezés egy
-live.tips-szervert állít a Stripe és a borravaló-előzményeid útvonalába. Soha nem a
-pénzébe — az adatéba.
+zár le), és oda tesszük, ahol egyetlen fiók sem tudja visszaolvasni, még a tiéd sem,
+és ahol az adatbázisba pillantva csak titkosított szöveg látszik. A függvényeink
+vissza tudják fejteni, mert ezzel beszélnek a nevedben a Stripe-pal. Semmi másra nem
+használják, és soha többé nem adjuk át egyetlen eszköznek sem. Mondjuk ki kereken: a
+bejelentkezés egy live.tips-szervert állít a Stripe és a borravaló-előzményeid
+útvonalába. Soha nem a pénzébe — az adatéba.
 
 ## A szerverek, és amit nem tehetnek
 
@@ -65,11 +65,13 @@ senki nem jött vissza, azt egy órán belül elsöpörjük. Nem lát pénzt, é
 inaktivitás után magától törlődik. Ha csak a Stripe-ot használod, és soha nem
 jelentkezel be, a továbbítóval egyáltalán semmi nem lép kapcsolatba.
 
-**A webhook** csak akkor létezik, ha bejelentkezel. Mivel a kulcsod immár nálunk
-él, a Stripe minden borravalót jelent egy kis függvényünknek, amely beírja azt a
-saját előzményeidbe, hogy a többi eszközöd meg tudja jeleníteni. Ez egy esemény
-másolata, nem a pénzé. Egyetlen centet sem tud mozgatni, és mindig csak abba az
-egyetlen fiókba tud írni, amelyhez tartozik.
+**A Stripe-hoz tartozó rész** csak akkor létezik, ha bejelentkezel. Mivel a kulcsod
+immár nálunk él, az appod néhány függvényünket kéri meg, hogy hozzák létre a
+borravalós linkedet és olvassák ki a borravalóidat, egy rögzített műveletlista
+alapján. Ha a kulcsod engedélyezi a webhookokat, a Stripe közvetlenül is jelent
+nekünk minden borravalót, így a fellépések között érkezők is megjönnek. Ez egy
+esemény másolata, nem a pénzé. Egyetlen centet sem tud mozgatni, és mindig csak azt
+az egyetlen fiókot szolgálja, amelyhez tartozik.
 
 Egyik szerver sem tud részt lecsípni, mert egyik sincs a pénz közelében sem. A
 legtöbb, amit bármelyik tehet, az az, hogy meghibásodik — és egy csak Stripe-ot
@@ -89,10 +91,10 @@ amelyet csak te olvashatsz. A zenekaraid, a beállításaid, a borravaló-előzm
 és, a fentiek szerint titkosítva, a Stripe-kulcsod — ott élnek. Ez valódi változás
 az adatvédelmi történetben, és megérdemli, hogy kimondjuk, ahelyett hogy magadtól
 fedeznéd fel: fiók nélkül egyetlen szerver sem lát soha egyetlen borravalót sem;
-fiókkal a miénk egy sarka — a te sarkod — igen, és a webhookunk az, ami odaírja. Ez
-a második eszköz ára, és rajtad áll, hogy megfizeted-e vagy visszautasítod. Amihez
-sosem nyúl, az a pénz: a fiók az adataidat mozgatja, nem az egyenlegedet, és
-jutalék továbbra sincs.
+fiókkal a miénk egy sarka — a te sarkod — igen, és a borravalóid a mi szerverünkön
+haladnak át. Ez a második eszköz ára, és rajtad áll, hogy megfizeted-e vagy
+visszautasítod. Amihez sosem nyúl, az a pénz: a fiók az adataidat mozgatja, nem az
+egyenlegedet, és jutalék továbbra sincs.
 
 ## Miért ne hidd el nekünk csak úgy
 
@@ -104,5 +106,3 @@ belőlük, mint gondolnád.
 
 Ez az igazi terméküzenet. Nem az, hogy megbízhatók vagyunk, hanem hogy nincs rá
 szükséged, hogy azok legyünk.
-</content>
-</invoke>

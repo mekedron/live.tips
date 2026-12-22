@@ -1,8 +1,8 @@
 ---
 title: Politique de confidentialité
-description: live.tips n’a ni cookies, ni analytics, ni traçage, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
-updated: 2026-07-15
-updated_label: Dernière mise à jour le 15 juillet 2026
+description: live.tips n’a ni cookies, ni publicité, ni traçage d’un site à l’autre, seulement des statistiques de visite élémentaires et sans cookies, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
+updated: 2026-12-22
+updated_label: Dernière mise à jour le 22 décembre 2026
 ---
 
 live.tips est un pot à pourboires open source pour artistes. Il est géré par **Nikita
@@ -22,13 +22,17 @@ prétendre ne rien conserver et avoir tort.
   stockée sur un serveur, et davantage qu’auparavant. Ce qui relève de l’un et ce qui
   relève de l’autre est détaillé ci-dessous.
 - **Pas de cookies.** Aucun, nulle part.
-- **Pas d’analytics, pas de traçage, pas de publicité, aucun script tiers** sur ce site.
+- **Des statistiques de visite élémentaires, et rien de plus.** Nous utilisons Cloudflare
+  Web Analytics pour voir à peu près combien de personnes nous rendent visite. Il ne
+  dépose aucun cookie et ne vous suit pas sur d’autres sites. Il n’y a pas de publicité.
+- **Si vous vous connectez, nous pouvons voir votre adresse e-mail.** Avec Se connecter
+  avec Apple, vous pouvez la masquer. Nous ne l’utilisons que pour vous écrire au sujet du
+  service lui-même, jamais à des fins de marketing.
 - **Nous ne touchons jamais à votre argent.** Les pourboires vont directement du fan
   vers le compte Stripe, Revolut, MobilePay ou Monzo de l’artiste. Il n’y a jamais de
   solde live.tips.
 - **Sans compte, l’app ne parle qu’à Stripe** — à aucun serveur live.tips. Si vous vous
-  connectez, cela change : votre clé Stripe passe sur notre serveur et Stripe nous
-  rapporte vos pourboires, pour que nous puissions les mettre sur vos autres appareils.
+  connectez, cela change : votre clé Stripe passe sur notre serveur et vos pourboires passent par nous, pour que nous puissions les mettre sur vos autres appareils.
   C’est le coût honnête de la connexion, et il est détaillé en entier ci-dessous.
 - **Les notifications push sont nouvelles, facultatives, et réservées aux comptes
   connectés.** Rien n’est poussé vers un appareil qui ne les a jamais activées, et un
@@ -46,9 +50,29 @@ traite ces données au titre de sa propre
 [déclaration de confidentialité](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 Nous ne lisons pas ces journaux et GitHub ne nous les montre pas.
 
-Au-delà de cela, les pages que vous lisez ne chargent **rien depuis qui que ce soit
-d’autre** : les polices, icônes et images sont servies par live.tips lui-même. Il n’y a
-pas de Google Analytics, pas de tag manager, pas de pixel, aucun widget intégré.
+Le site est distribué par **Cloudflare**, qui voit donc lui aussi l’adresse IP et le
+user-agent du navigateur de chaque requête, et filtre le trafic malveillant.
+
+Au-delà de cela, les pages que vous lisez ne chargent **qu’une seule chose depuis un
+tiers** : le petit script Cloudflare Web Analytics décrit ci-dessous. Les polices, icônes
+et images sont servies par live.tips lui-même. Il n’y a pas de Google Analytics, pas de
+tag manager, pas de pixel publicitaire, aucun widget intégré.
+
+### Statistiques de visite
+
+Nous utilisons **Cloudflare Web Analytics** parce que nous voulons savoir si qui que ce
+soit se sert de ce projet. Il fonctionne sur ce site et dans la **version navigateur** de
+l’app, qui est servie depuis la même adresse. Il nous indique, sous forme de totaux :
+combien de visites il y a eu, quelles pages ont été ouvertes, de quel site venait une
+visite, le pays, le type de navigateur, de système et d’appareil, et la vitesse de
+chargement des pages. Les pages de pourboires que les fans ouvrent sur `tip.live.tips` ne
+l’intègrent pas.
+
+Il ne dépose aucun cookie, ne stocke rien dans votre navigateur et ne vous suit pas sur
+d’autres sites web. Nous ne relions pas ces statistiques à votre compte, et elles ne
+contiennent jamais vos pourboires, votre clé Stripe ni quoi que ce soit que vous
+saisissez. Si vous préférez que votre visite ne soit pas comptée, un bloqueur de contenu
+qui bloque `cloudflareinsights.com` l’arrête, et tout continue de fonctionner.
 
 Le site stocke **deux valeurs dans le `localStorage` de votre navigateur**, toutes deux
 définies par vous, toutes deux lisibles uniquement par ce site, et aucune n’est jamais
@@ -79,14 +103,15 @@ L’app s’exécute **sur l’appareil de l’artiste**, et tout ce qu’elle s
 - Désinstaller l’app supprime tout cela. Il n’y a pas de sauvegarde dans le cloud de
   notre côté, parce que dans ce mode il n’y a pas de cloud de notre côté.
 
-**Nous ne recevons jamais rien de tout cela.** L’app est livrée sans SDK d’analytics,
-sans rapporteur de plantages et sans code publicitaire — aucun, pas même désactivé. (Les
-notifications push existent, mais c’est une fonctionnalité réservée aux comptes connectés
-et désactivée tant que vous ne l’activez pas — voir *Mode deux*. Un appareil sans compte
-n’en reçoit jamais aucune.)
+**Nous ne recevons jamais rien de tout cela.** L’app elle-même est livrée sans SDK
+d’analytics, sans rapporteur de plantages et sans code publicitaire — aucun, pas même
+désactivé. Le seul ajout se trouve dans la **version navigateur**, où la page qui charge
+l’app intègre les statistiques de visite décrites sous *Ce site*. (Les notifications push
+existent, mais c’est une fonctionnalité réservée aux comptes connectés et désactivée tant
+que vous ne l’activez pas — voir *Mode deux*. Un appareil sans compte n’en reçoit jamais
+aucune.)
 
-Deux précisions, pour que l’affirmation « elle ne parle à personne » reste exactement
-vraie :
+Deux précisions, pour que tout cela reste exactement vrai :
 
 - L’app récupère les **taux de change** une fois par jour auprès d’API publiques de taux
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Ce sont de simples
@@ -94,7 +119,8 @@ vraie :
   vous, sur l’artiste ou sur un pourboire — mais, comme toute requête web, elles révèlent
   bien votre adresse IP à ces services.
 - Si vous utilisez la **version navigateur** de l’app, votre navigateur la télécharge
-  depuis notre hébergeur statique (voir *Ce site* ci-dessus).
+  depuis notre hébergeur statique, et les statistiques de visite s’appliquent (voir *Ce
+  site* ci-dessus).
 
 ### Mode deux — vous vous êtes connecté. Des données quittent alors l’appareil, délibérément.
 
@@ -116,9 +142,16 @@ compte :
   première fois où vous vous connectez.)
 - **Un compte invité** — un compte anonyme sans e-mail et sans nom. Il se synchronise et
   il peut être révoqué, mais il n’y a rien pour le récupérer si vous perdez l’appareil.
-  C’est un uid, et rien de plus. Un compte invité ne peut pas utiliser la conservation de
-  la clé Stripe côté serveur ni les notifications push décrites ci-dessous, car les deux
-  nécessitent un compte que nous puissions vous restituer.
+  C’est un uid, et rien de plus. Votre clé Stripe est stockée de la même façon que pour
+  n’importe quel autre compte, mais un compte invité ne reçoit aucune notification push.
+
+**Nous pouvons voir cette adresse e-mail et ce nom.** Ils apparaissent dans notre console
+Firebase, dans la liste des comptes. Nous les utilisons pour faire fonctionner votre
+compte et, rarement, pour vous écrire au sujet du service lui-même : un problème qui vous
+concerne, un changement important, ou une question sur la poursuite éventuelle du service.
+Nous n’envoyons ni marketing ni newsletters, et nous ne donnons l’adresse à personne, sauf
+aux sociétés qui acheminent le message pour nous (voir *Qui traite quoi*). Si vous ne
+voulez pas de ces e-mails, dites-le en réponse et nous arrêterons.
 
 Une fois connecté, le compte reçoit son propre coin privé dans la base de données **Cloud
 Firestore** de Google, à l’adresse `users/<your uid>/`. Les règles de sécurité accordent
@@ -155,18 +188,19 @@ Mode un, et il est inchangé.
 
 **Quand vous vous connectez, elle quitte bien l’appareil — vers nous.** La clé est
 chiffrée (une clé AES-256 propre à chaque secret, elle-même enveloppée par Google Cloud
-KMS) et stockée côté serveur dans un endroit que **personne ne peut relire — ni un autre
-compte, ni même vous.** Elle n’est déscellée qu’à l’intérieur de nos Cloud Functions,
-utilisée pour dialoguer avec Stripe en votre nom, et n’est plus jamais remise à un
-appareil.
+KMS) et stockée sur notre serveur, où **aucun compte ne peut la relire, pas même le
+vôtre**. Nos Cloud Functions peuvent la déchiffrer : c’est ainsi qu’elles dialoguent avec
+Stripe en votre nom, et c’est la seule chose à laquelle elles l’utilisent. Elle n’est plus
+jamais remise à un appareil.
 
-Parce que la clé vit désormais chez nous, **Stripe rapporte vos pourboires directement à
-notre serveur** : nous enregistrons un webhook sur votre propre compte Stripe, et Stripe
-prévient ce webhook chaque fois qu’un pourboire est payé. Notre fonction écrit le
-pourboire dans l’historique de votre compte (voir plus bas). Votre app n’interroge plus
-Stripe pour un compte connecté ; elle n’atteint Stripe qu’au travers d’une liste étroite
-et fixe d’opérations sur notre serveur (créer votre lien de pourboire, générer un lien de
-demande de chanson, et relire vos propres pourboires pour le rapprochement).
+Parce que la clé vit désormais chez nous, **votre app atteint Stripe en passant par notre
+serveur**, au moyen d’une liste étroite et fixe d’opérations : créer votre lien de
+pourboire, générer un lien de demande de chanson et lire vos propres pourboires. Pendant
+un set, les pourboires passent par notre serveur avant d’arriver sur votre écran et sont
+enregistrés dans l’historique de votre compte (voir plus bas). Si votre clé dispose aussi
+de l’autorisation webhook de Stripe, que nous ne demandons pas, nous enregistrons un
+webhook sur votre compte Stripe, et Stripe nous signale alors chaque pourboire
+directement, y compris entre les sets.
 
 Donc, dit sans euphémisme : **pour un compte connecté, il y a désormais un serveur
 live.tips sur le chemin entre Stripe et votre historique.** Nous ne touchons toujours
@@ -253,11 +287,12 @@ La façon dont vos pourboires vous parviennent dépend du mode :
   de la clé restreinte de l’artiste — directement de l’appareil vers `api.stripe.com`.
   **Il n’y a aucun serveur live.tips sur ce chemin.**
 - **Quand vous êtes connecté**, la clé vit sur notre serveur (chiffrée, comme ci-dessus),
-  et Stripe rapporte chaque pourboire à notre webhook, qui l’écrit dans l’historique
-  Firestore propre à cet artiste. **Dans ce mode, il y a un serveur live.tips sur le
-  chemin** — pour les données du pourboire, jamais pour l’argent. Le nom et le message
-  d’un fan, s’il en a laissé, voyagent avec le pourboire jusque dans l’historique propre à
-  cet artiste et s’arrêtent là.
+  et l’app lit les pourboires à travers ce serveur. Si la clé autorise les webhooks,
+  Stripe nous rapporte aussi chaque pourboire directement. Les pourboires sont conservés
+  dans l’historique Firestore propre à cet artiste. **Dans ce mode, il y a un serveur
+  live.tips sur le chemin** — pour les données du pourboire, jamais pour l’argent. Le nom
+  et le message d’un fan, s’il en a laissé, voyagent avec le pourboire jusque dans
+  l’historique propre à cet artiste et s’arrêtent là.
 
 ## Le relais — uniquement si Revolut, MobilePay ou Monzo sont activés
 
@@ -310,8 +345,7 @@ connecté :
   Notre serveur écrit le pourboire **directement dans l’historique propre à cet artiste**
   sous son uid — dans la session de ce soir si un set est en cours, ou dans les archives
   propres au groupe sinon. Il y reste **aussi longtemps que le groupe** ; c’est
-  l’historique propre à l’artiste, et c’est ce pour quoi il s’est connecté. C’est le même
-  historique que celui où écrit le webhook Stripe, ci-dessus.
+  l’historique propre à l’artiste, et c’est ce pour quoi il s’est connecté. Les pourboires par carte sont conservés dans ce même historique.
 - Votre nom et votre message sont également placés dans la **note de paiement** qui
   s’ouvre dans Revolut, MobilePay ou Monzo — c’est ainsi que l’artiste sait qui a laissé
   un pourboire. Ces sociétés les traitent ensuite au titre de leurs propres politiques de
@@ -328,8 +362,7 @@ protection contre les bots, donc :
 - Votre adresse IP est envoyée à **Cloudflare Turnstile** — une vérification anti-bot qui
   s’exécute sur la page de pourboires — pour vérifier que vous n’êtes pas un bot.
   Turnstile est un produit Cloudflare, utilisé à la place d’un CAPTCHA qui vous
-  profilerait. Turnstile et notre DNS sont les seules choses que Cloudflare fait encore
-  pour nous ; le relais lui-même tourne désormais sur Firebase. Voir la
+  profilerait. Le relais lui-même tourne sur Firebase. Voir la
   [politique de confidentialité de Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - Votre IP sert aussi à **limiter le débit** des requêtes — envoyer un pourboire, créer
   une page de pourboires, utiliser un code d’ajout d’appareil. Ce que nous stockons pour
@@ -354,8 +387,9 @@ nombre. Il ne contient aucune donnée de fan.
 | --- | --- | --- |
 | **Google (Firebase)** | Les comptes, les données synchronisées d’un artiste connecté, la clé Stripe chiffrée, le relais, les jetons push et leur livraison, les journaux serveur | Le compte facultatif, le relais facultatif et les notifications push |
 | **Google Cloud KMS** | La clé qui enveloppe le secret Stripe d’un artiste connecté (jamais le secret en clair) | Garder la clé Stripe stockée illisible au repos |
-| **Stripe** | Les données de paiement du fan, en tant que responsable de traitement indépendant ; et, pour un artiste connecté, les événements de pourboire envoyés à notre webhook | Les pourboires par carte |
-| **Cloudflare** | L’IP du fan, pour la vérification Turnstile sur la page de pourboires. Et notre DNS. | Tenir les bots à l’écart du formulaire de pourboire |
+| **Stripe** | Les données de paiement du fan, en tant que responsable de traitement indépendant ; et, pour un artiste connecté, les requêtes que notre serveur effectue avec sa clé et les éventuels événements de pourboire envoyés à notre webhook | Les pourboires par carte |
+| **Cloudflare** | L’IP et le user-agent de toute personne qui charge ce site ; les statistiques de visite décrites ci-dessus ; et l’IP du fan, pour la vérification Turnstile sur la page de pourboires. Et notre DNS. | Distribuer et protéger le site, compter les visites, tenir les bots à l’écart du formulaire de pourboire |
+| **Resend** | L’adresse e-mail, le nom et le texte d’un message que nous envoyons à un utilisateur connecté | L’envoi d’e-mails depuis live.tips |
 | **GitHub** | L’IP et le user-agent de toute personne qui charge ce site | L’hébergement du site |
 | **Votre navigateur / le service push de votre téléphone** (p. ex. celui de Google pour Chrome) | Un jeton push et le contenu de la notification, si vous avez activé les notifications | Délivrer les notifications push |
 | **Revolut / MobilePay / Monzo** | Tout ce que le fan fait dans leur propre app, note de paiement incluse | Ces moyens de paiement |
@@ -373,11 +407,14 @@ Nous ne vendons rien à personne, et il n’y a personne d’autre sur cette lis
   **intérêt légitime** à empêcher qu’un service gratuit et ouvert ne soit détruit par les
   bots et la fraude, et à garder les comptes des artistes en sécurité.
 - Journaux de serveur : **intérêt légitime** à exploiter et sécuriser le service.
+- Statistiques de visite et e-mails occasionnels au sujet du service lui-même : **intérêt
+  légitime** à savoir si le projet est utilisé et à informer ses utilisateurs de ce qui
+  les concerne. Vous pouvez vous opposer à l’un comme à l’autre à tout moment.
 
 ## Supprimer des choses
 
 Cela compte plus que n’importe quelle promesse que nous pourrions faire à ce sujet, alors
-voici exactement ce qui existe aujourd’hui — y compris ce qui n’existe pas.
+voici exactement ce qui existe aujourd’hui.
 
 - **Sans compte** : désinstallez l’app. Voilà, tout est parti.
 - **Un groupe** : supprimer un groupe dans l’app efface les données cloud de ce groupe —
@@ -390,12 +427,11 @@ voici exactement ce qui existe aujourd’hui — y compris ce qui n’existe pas
 - **Un appareil** : Réglages → Sécurité liste vos appareils. Vous pouvez en révoquer un,
   ou vous déconnecter partout ailleurs — ce qui met fin à la session de tous les autres
   appareils immédiatement, pas à terme.
-- **Votre compte entier, en un seul geste : l’app n’a pas encore ce bouton.** Nous
-  préférons l’admettre plutôt que de prétendre le contraire. En attendant qu’il existe,
-  écrivez à **[contact@live.tips](mailto:contact@live.tips)** et nous supprimerons le
-  compte et tout ce qu’il contient, à la main. Entre-temps, vous pouvez déjà supprimer
-  chaque groupe, ce qui enlève tout ce qui a de la substance — y compris la clé Stripe
-  stockée — et laisse derrière un compte vide.
+- **Votre compte entier** : l’app le supprime, depuis les réglages de connexion de votre
+  compte, avec tous les groupes, pages de pourboires, historiques et appareils qu’il
+  contient, la clé Stripe que nous détenons et tout webhook que nous avons ajouté. Si vous
+  ne pouvez pas accéder à l’app, écrivez à
+  **[contact@live.tips](mailto:contact@live.tips)** et nous le ferons à la main.
 
 ## Vos droits
 

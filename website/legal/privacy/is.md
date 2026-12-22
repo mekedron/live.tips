@@ -1,8 +1,8 @@
 ---
 title: Persónuverndarstefna
-description: live.tips er án vafrakaka, án greiningartóla og án rakningar, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
-updated: 2026-07-15
-updated_label: Síðast uppfært 15. júlí 2026
+description: live.tips er án vafrakaka, án auglýsinga og án rakningar milli vefsvæða, með aðeins einfalda heimsóknatölfræði án vafrakaka, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
+updated: 2026-12-22
+updated_label: Síðast uppfært 22. desember 2026
 ---
 
 live.tips er þjórfékrukka fyrir listafólk, byggð á opnum hugbúnaði. Hún er rekin af
@@ -21,13 +21,16 @@ hafa rangt fyrir okkur.
   þá er sumt af þessu geymt á þjóni, og meira af því en áður. Hvað er hvað er útlistað hér
   að neðan.
 - **Engar vafrakökur.** Ekki ein, hvergi.
-- **Engin greiningartól, engin rakning, engar auglýsingar, engin skriftur frá þriðja aðila**
-  á þessari vefsíðu.
+- **Einföld heimsóknatölfræði, og ekkert umfram það.** Við notum Cloudflare Web Analytics
+  til að sjá nokkurn veginn hversu margir koma í heimsókn. Það setur engar vafrakökur og
+  eltir þig ekki yfir á önnur vefsvæði. Það eru engar auglýsingar.
+- **Ef þú skráir þig inn sjáum við netfangið þitt.** Með innskráningu með Apple geturðu
+  falið það. Við notum það aðeins til að skrifa þér um þjónustuna sjálfa, aldrei í
+  markaðsskyni.
 - **Við snertum peningana þína aldrei.** Þjórfé fer beint frá aðdáandanum inn á Stripe-,
   Revolut-, MobilePay- eða Monzo-reikning listamannsins sjálfs. Við erum ekki á þeirri leið.
 - **Án aðgangs talar appið aðeins við Stripe** — ekki við neinn live.tips-þjón. Ef þú
-  skráir þig inn breytist það: Stripe-lykillinn þinn færist yfir á þjóninn okkar og Stripe
-  tilkynnir okkur um þjórféð þitt, svo við getum sett það í hin tækin þín. Það er
+  skráir þig inn breytist það: Stripe-lykillinn þinn færist yfir á þjóninn okkar og þjórféð þitt fer í gegnum okkur, svo við getum sett það í hin tækin þín. Það er
   heiðarlegi kostnaðurinn við að skrá sig inn, og hann er útlistaður að fullu hér að neðan.
 - **Ýtitilkynningar eru nýjar, valfrjálsar og aðeins fyrir innskráða aðganga.** Ekkert er
   ýtt í tæki sem kveikti aldrei á þeim, og tæki án aðgangs fær aldrei neina.
@@ -43,9 +46,28 @@ vinnur þessi gögn samkvæmt eigin
 [persónuverndaryfirlýsingu](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 Við lesum ekki þessar skrár og GitHub sýnir okkur þær ekki.
 
-Að öðru leyti hlaða síðurnar sem þú ert að lesa **ekkert frá neinum öðrum**: letur, tákn
-og myndir eru afhent frá live.tips sjálfu. Það er ekkert Google Analytics, enginn
-tag manager, enginn pixill, engin ígrædd viðbót.
+Vefsíðan er afhent í gegnum **Cloudflare**, sem sér því einnig IP-tölu og vafraauðkenni
+hverrar beiðni og síar burt skaðlega umferð.
+
+Að öðru leyti hlaða síðurnar sem þú ert að lesa **einum hlut frá öðrum**: litlu Cloudflare
+Web Analytics-skriftunni sem lýst er hér að neðan. Letur, tákn og myndir eru afhent frá
+live.tips sjálfu. Það er ekkert Google Analytics, enginn tag manager, enginn
+auglýsingapixill, engin ígrædd viðbót.
+
+### Heimsóknatölfræði
+
+Við notum **Cloudflare Web Analytics** af því að við viljum vita hvort einhver notar þetta
+verkefni yfirhöfuð. Það keyrir á þessari vefsíðu og í **vafraútgáfu** appsins, sem er
+afhent frá sama veffangi. Það segir okkur, í heildartölum: hversu margar heimsóknirnar
+voru, hvaða síður voru opnaðar, frá hvaða vefsvæði heimsókn kom, landið, tegund vafra,
+stýrikerfis og tækis, og hversu hratt síðurnar hlóðust. Það er ekki á þjórfjársíðunum sem
+aðdáendur opna á `tip.live.tips`.
+
+Það setur engar vafrakökur, geymir ekkert í vafranum þínum og rekur ekki ferðir þínar um
+önnur vefsvæði. Við tengjum þessa tölfræði ekki við aðganginn þinn, og hún inniheldur
+aldrei þjórféð þitt, Stripe-lykilinn þinn eða neitt sem þú skrifar. Ef þú vilt síður vera
+talin(n) með stöðvar efnisvörn sem lokar á `cloudflareinsights.com` þetta, og allt heldur
+áfram að virka.
 
 Vefsíðan geymir **tvö gildi í `localStorage` vafrans þíns**, bæði sett af þér, bæði
 læsileg aðeins af þessari síðu, og hvorugt er nokkurn tímann sent neitt:
@@ -74,12 +96,14 @@ Appið keyrir **á tæki listamannsins sjálfs**, og allt sem það veit býr þ
 - Að fjarlægja appið eyðir þessu öllu. Það er ekkert skýjaafrit hjá okkur, því í þessum
   hætti er ekkert ský hjá okkur.
 
-**Við fáum ekkert af þessu.** Appinu fylgir ekkert greiningar-SDK, enginn hrunskýrslugjafi
-og enginn auglýsingakóði — ekkert af því, ekki einu sinni óvirkt. (Ýtitilkynningar eru til,
-en þær eru eiginleiki fyrir innskráða og eru óvirkar þar til þú kveikir á þeim — sjá *Annan
-hátt*. Tæki án aðgangs fær aldrei neina.)
+**Við fáum ekkert af þessu.** Appinu sjálfu fylgir ekkert greiningar-SDK, enginn
+hrunskýrslugjafi og enginn auglýsingakóði — ekkert af því, ekki einu sinni óvirkt. Eina
+viðbótin er í **vafraútgáfunni**, þar sem síðan sem hleður appinu ber heimsóknatölfræðina
+sem lýst er undir *Þessi vefsíða*. (Ýtitilkynningar eru til, en þær eru eiginleiki fyrir
+innskráða og eru óvirkar þar til þú kveikir á þeim — sjá *Annan hátt*. Tæki án aðgangs fær
+aldrei neina.)
 
-Tvær skýringar, svo fullyrðingin „talar við engan“ standist nákvæmlega:
+Tvær skýringar, svo þetta standist nákvæmlega:
 
 - Appið sækir **gjaldmiðlagengi** einu sinni á dag frá opinberum gengis-API-um
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Þetta eru einfaldar
@@ -87,7 +111,7 @@ Tvær skýringar, svo fullyrðingin „talar við engan“ standist nákvæmlega
   eða nokkurt þjórfé — en, eins og hver önnur vefbeiðni, afhjúpa þær IP-tölu þína
   gagnvart þessum þjónustum.
 - Ef þú notar **vafraútgáfu** appsins hleður vafrinn þinn því niður frá kyrrstæðu
-  hýsingunni okkar (sjá *Þessi vefsíða* hér að ofan).
+  hýsingunni okkar, og heimsóknatölfræðin á þá við (sjá *Þessi vefsíða* hér að ofan).
 
 ### Annar háttur — þú skráðir þig inn. Þá fara sum gögn úr tækinu, af ásettu ráði.
 
@@ -107,9 +131,15 @@ heiðarlegi kostnaðurinn við annað tækið.**
   afhendir nafnið þitt aðeins allra fyrsta skiptið sem þú skráir þig inn.)
 - **Gestaaðgangur** — nafnlaus aðgangur án netfangs og án nafns. Hann samstillir og hægt er
   að afturkalla hann, en það er ekkert til að endurheimta hann með ef þú týnir tækinu. Hann
-  er uid og ekkert annað. Gestaaðgangur getur ekki notað vörslu Stripe-lykilsins á þjóninum
-  né ýtitilkynningarnar sem lýst er hér að neðan, því hvort tveggja þarf aðgang sem við
-  getum afhent þér aftur.
+  er uid og ekkert annað. Stripe-lykillinn þinn er geymdur á sama hátt og hjá öllum öðrum
+  aðgöngum, en gestaaðgangur fær engar ýtitilkynningar.
+
+**Við getum séð þetta netfang og nafn.** Þau birtast í Firebase-stjórnborðinu okkar, á
+listanum yfir aðganga. Við notum þau til að reka aðganginn þinn og, sjaldan, til að skrifa
+þér um þjónustuna sjálfa: vandamál sem snertir þig, mikilvæga breytingu eða spurningu um
+hvort þjónustan eigi að halda áfram. Við sendum hvorki markaðsefni né fréttabréf, og við
+látum engan fá netfangið nema fyrirtækin sem flytja skilaboðin fyrir okkur (sjá *Hver
+vinnur hvað*). Ef þú vilt ekki slíka tölvupósta skaltu segja það í svari og við hættum.
 
 Þegar þú ert innskráð(ur) fær aðgangurinn sitt eigið einkahorn í **Cloud Firestore**
 gagnagrunni Google, á `users/<your uid>/`. Öryggisreglurnar veita þessu uid það horn **og
@@ -145,17 +175,17 @@ og hann er óbreyttur.
 
 **Þegar þú skráir þig inn fer hann — til okkar.** Lykillinn er dulkóðaður (AES-256-lykill
 fyrir hvert leyndarmál, sem er sjálfur pakkaður inn af Google Cloud KMS) og geymdur á
-þjóninum á stað sem **enginn getur lesið til baka — ekki annar aðgangur, og ekki einu sinni
-þú.** Hann er aðeins afinnsiglaður inni í Cloud Functions-föllunum okkar, notaður til að
-tala við Stripe fyrir þína hönd, og aldrei afhentur tæki aftur.
+þjóninum okkar, þar sem **enginn aðgangur getur lesið hann til baka, ekki einu sinni þinn
+eigin**. Cloud Functions-föllin okkar geta afkóðað hann: þannig tala þau við Stripe fyrir
+þína hönd, og það er það eina sem þau nota hann til. Hann er aldrei afhentur tæki aftur.
 
-Af því að lykillinn býr nú hjá okkur **tilkynnir Stripe þjórféð þitt beint til þjónsins
-okkar**: við skráum vefkrók (webhook) á þínum eigin Stripe-reikningi, og Stripe segir þeim
-vefkrók í hvert sinn sem þjórfé er greitt. Fallið okkar skrifar þjórféð inn í sögu
-aðgangsins þíns (sjá að neðan). Appið þitt spyr Stripe ekki lengur reglulega fyrir
-innskráðan aðgang; það nær í Stripe aðeins gegnum þröngan, fastan lista yfir aðgerðir á
-þjóninum okkar (að búa til þjórféhlekkinn þinn, að útbúa lagabeiðnahlekk, og að lesa þitt
-eigið þjórfé til baka til samstemmingar).
+Af því að lykillinn býr nú hjá okkur **nær appið þitt í Stripe í gegnum þjóninn okkar**,
+með þröngum, föstum lista yfir aðgerðir: að búa til þjórféhlekkinn þinn, að útbúa
+lagabeiðnahlekk og að lesa þitt eigið þjórfé. Meðan á setti stendur fer þjórfé í gegnum
+þjóninn okkar á leið sinni á skjáinn þinn og er vistað í sögu aðgangsins þíns (sjá að
+neðan). Ef lykillinn þinn hefur líka vefkrókaheimild (webhook) Stripe, sem við biðjum ekki
+um, skráum við vefkrók á Stripe-reikninginn þinn, og Stripe lætur okkur þá vita beint af
+hverju þjórfé, líka á milli setta.
 
 Sem sagt, án fegrunar: **fyrir innskráðan aðgang er nú til live.tips-þjónn á leiðinni milli
 Stripe og sögunnar þinnar.** Við snertum enn aldrei peningana — kortaþjórfé er stofnað á
@@ -230,10 +260,11 @@ Hvernig þjórféð þitt berst þér fer eftir hættinum:
   hans sjálfs — beint úr tækinu til `api.stripe.com`. **Það er enginn live.tips-þjónn á
   þeirri leið.**
 - **Þegar innskráð(ur)** býr lykillinn á þjóninum okkar (dulkóðaður, eins og að ofan), og
-  Stripe tilkynnir hvert þjórfé til vefkróksins okkar, sem skrifar það inn í hans eigin
-  Firestore-sögu listamannsins. **Í þessum hætti er live.tips-þjónn á leiðinni** — fyrir
-  þjórfégögnin, aldrei fyrir peningana. Nafn og skilaboð aðdáanda, ef hann skildi eitthvað
-  eftir, ferðast með þjórfénu inn í hans eigin sögu listamannsins og stöðvast þar.
+  appið les þjórfé í gegnum þann þjón. Ef lykillinn leyfir vefkróka tilkynnir Stripe okkur
+  líka hvert þjórfé beint. Þjórféð er geymt í eigin Firestore-sögu listamannsins. **Í
+  þessum hætti er live.tips-þjónn á leiðinni** — fyrir þjórfégögnin, aldrei fyrir
+  peningana. Nafn og skilaboð aðdáanda, ef hann skildi eitthvað eftir, ferðast með þjórfénu
+  inn í hans eigin sögu listamannsins og stöðvast þar.
 
 ## Milliliðurinn — aðeins ef kveikt er á Revolut, MobilePay eða Monzo
 
@@ -284,8 +315,7 @@ listamaðurinn er innskráður:
   þjórféð **beint inn í hans eigin sögu listamannsins** undir hans uid — inn í lotu
   kvöldsins ef sett er í gangi, eða inn í eigið safn hljómsveitarinnar ef ekki. Þar situr
   það **svo lengi sem hljómsveitin er til**; það er hans eigin saga, og það er einmitt það
-  sem hann skráði sig inn fyrir. Þetta er sama sagan og Stripe-vefkrókurinn skrifar í, hér
-  að ofan.
+  sem hann skráði sig inn fyrir. Þjórfé með korti er geymt í sömu sögu.
 - Nafn þitt og skilaboð eru einnig sett inn í **greiðsluskýringuna** sem opnast í Revolut,
   MobilePay eða Monzo — þannig veit listamaðurinn hver gaf þjórfé. Þau fyrirtæki vinna það
   síðan samkvæmt eigin persónuverndarstefnum.
@@ -298,9 +328,9 @@ Opið form sem hver sem er getur sent í þarf einhverja vörn gegn vélmennum, 
 
 - IP-tala þín er send til **Cloudflare Turnstile** — vélmennavarnar sem keyrir á
   þjórfjársíðunni — til að staðfesta að þú sért ekki vélmenni. Turnstile er vara frá
-  Cloudflare og er notuð í stað CAPTCHA sem greinir þig. Turnstile og DNS-inn okkar er það
-  eina sem Cloudflare gerir enn fyrir okkur; milliliðurinn sjálfur keyrir nú á Firebase.
-  Sjá [persónuverndarstefnu Cloudflare](https://www.cloudflare.com/privacypolicy/).
+  Cloudflare og er notuð í stað CAPTCHA sem greinir þig. Milliliðurinn sjálfur keyrir á
+  Firebase. Sjá
+  [persónuverndarstefnu Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - IP-talan þín er einnig notuð til að **takmarka tíðni** beiðna — að senda þjórfé, að búa
   til þjórfjársíðu, að leysa inn kóða til að bæta við tæki. Það sem við geymum í þeim
   tilgangi er **saltað dulkóðunarlegt tætigildi (hash) af IP-tölunni**, aldrei IP-talan
@@ -323,8 +353,9 @@ inniheldur engin gögn um aðdáendur.
 | --- | --- | --- |
 | **Google (Firebase)** | Aðgangar, samstillt gögn innskráðs listamanns, dulkóðaði Stripe-lykillinn, milliliðurinn, ýtitókar og afhending, þjónsskrár | Valfrjálsi aðgangurinn, valfrjálsi milliliðurinn og ýtitilkynningar |
 | **Google Cloud KMS** | Lykillinn sem pakkar inn Stripe-leyndarmáli innskráðs listamanns (aldrei leyndarmálið á berum stöfum) | Að halda geymda Stripe-lyklinum ólæsilegum í hvíld |
-| **Stripe** | Greiðslugögn aðdáandans, sem sjálfstæður ábyrgðaraðili; og, fyrir innskráðan listamann, þjórféviðburðir sendir til vefkróksins okkar | Þjórfé með korti |
-| **Cloudflare** | IP-tala aðdáandans, vegna Turnstile-athugunar á þjórfjársíðunni. Og DNS-inn okkar. | Að halda vélmennum frá þjórfjárforminu |
+| **Stripe** | Greiðslugögn aðdáandans, sem sjálfstæður ábyrgðaraðili; og, fyrir innskráðan listamann, beiðnirnar sem þjónninn okkar gerir með lykli hans og þeir þjórféviðburðir sem kunna að vera sendir til vefkróksins okkar | Þjórfé með korti |
+| **Cloudflare** | IP-tala og vafraauðkenni allra sem hlaða þessari vefsíðu; heimsóknatölfræðin sem lýst er hér að ofan; og IP-tala aðdáandans, vegna Turnstile-athugunar á þjórfjársíðunni. Og DNS-inn okkar. | Að afhenda og verja vefsíðuna, telja heimsóknir og halda vélmennum frá þjórfjárforminu |
+| **Resend** | Netfang, nafn og texti skilaboða sem við sendum innskráðum notanda | Að senda tölvupóst frá live.tips |
 | **GitHub** | IP-tala og vafraauðkenni allra sem hlaða þessari vefsíðu | Hýsing vefsíðunnar |
 | **Ýtiþjónusta vafrans þíns / símans** (t.d. Google fyrir Chrome) | Ýtitóki og innihald tilkynningarinnar, ef þú kveiktir á tilkynningum | Að afhenda ýtitilkynningar |
 | **Revolut / MobilePay / Monzo** | Allt sem aðdáandinn gerir í þeirra eigin appi, greiðsluskýringin meðtalin | Þessar greiðsluleiðir |
@@ -342,11 +373,14 @@ Við seljum engum neitt, og það er enginn annar á þeim lista.
   **lögmætir hagsmunir** af því að verja ókeypis og opna þjónustu fyrir eyðileggingu af
   völdum vélmenna og svika, og af því að halda aðgöngum listafólks öruggum.
 - Þjónsskrár: **lögmætir hagsmunir** af því að reka og tryggja öryggi þjónustunnar.
+- Heimsóknatölfræði og stöku tölvupóstar um þjónustuna sjálfa: **lögmætir hagsmunir** af
+  því að vita hvort verkefnið er notað og að segja notendum þess frá því sem snertir þá. Þú
+  getur andmælt hvoru sem er, hvenær sem er.
 
 ## Að eyða hlutum
 
 Þetta skiptir meira máli en nokkurt loforð sem við gætum gefið um það, svo hér er nákvæmlega
-það sem er til í dag — þar með talið það sem er ekki til.
+það sem er til í dag.
 
 - **Enginn aðgangur**: fjarlægðu appið. Þar með er þetta allt farið.
 - **Hljómsveit**: að fjarlægja hljómsveit í appinu eyðir skýjagögnum þeirrar hljómsveitar —
@@ -358,12 +392,11 @@ Við seljum engum neitt, og það er enginn annar á þeim lista.
 - **Tæki**: Stillingar → Öryggi telja upp tækin þín. Þú getur afturkallað eitt, eða skráð
   þig út alls staðar annars staðar — sem bindur enda á lotu allra hinna tækjanna
   samstundis, ekki einhvern tímann síðar.
-- **Öllum aðgangnum þínum, með einni snertingu: appið hefur ekki þann hnapp enn þá.** Við
-  viljum frekar viðurkenna það en að láta sem annað. Þar til hann verður til skaltu skrifa
-  á **[contact@live.tips](mailto:contact@live.tips)** og við eyðum aðgangnum og öllu undir
-  honum, í höndunum. Þangað til geturðu nú þegar eytt hverri einustu hljómsveit, sem
-  fjarlægir allt sem einhverju máli skiptir — þar með talinn geymda Stripe-lykilinn — og
-  skilur eftir tóman aðgang.
+- **Allur aðgangurinn þinn**: appið eyðir honum, úr innskráningarstillingum aðgangsins
+  þíns, ásamt öllum hljómsveitum, þjórfjársíðum, sögu og tækjum undir honum,
+  Stripe-lyklinum sem við geymum og hverjum þeim vefkróki sem við bættum við. Ef þú kemst
+  ekki inn í appið skaltu skrifa á **[contact@live.tips](mailto:contact@live.tips)** og við
+  gerum það í höndunum.
 
 ## Réttindi þín
 
@@ -390,5 +423,3 @@ getur borið nákvæmlega saman hvað breyttist og hvenær.
 
 Þessi stefna er birt á öllum tungumálum sem vefsíðan styður, til hægðarauka. Ef þýðing og
 enska útgáfan stangast á, **er enska útgáfan sú sem gildir**.
-</content>
-</invoke>

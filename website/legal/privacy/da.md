@@ -1,8 +1,8 @@
 ---
 title: Privatlivspolitik
-description: live.tips har ingen cookies, ingen analyseværktøjer og ingen sporing, og virker helt uden konto. Vælger du at logge ind, står her præcis, hvad der gemmes, hvor, af hvem og hvor længe.
-updated: 2026-07-15
-updated_label: Sidst opdateret 15. juli 2026
+description: live.tips har ingen cookies, ingen reklamer og ingen sporing på tværs af websites, kun enkel besøgsstatistik uden cookies, og virker helt uden konto. Vælger du at logge ind, står her præcis, hvad der gemmes, hvor, af hvem og hvor længe.
+updated: 2026-12-22
+updated_label: Sidst opdateret 22. december 2026
 ---
 
 live.tips er en open source-drikkepengekrukke til optrædende kunstnere. Den drives af
@@ -19,14 +19,16 @@ du beholder bandet” end at påstå, at vi ikke gemmer noget, og tage fejl.
   du have dine bands og din historik på en enhed nummer to, kan du logge ind — og så bliver
   noget af det gemt på en server, og mere af det end før. Hvad der er hvad, står herunder.
 - **Ingen cookies.** Ikke én, ingen steder.
-- **Ingen analyseværktøjer, ingen sporing, ingen reklamer, ingen tredjepartsscripts** på
-  dette website.
+- **Enkel besøgsstatistik og ikke andet.** Vi bruger Cloudflare Web Analytics til at se,
+  omtrent hvor mange der besøger siden. Det sætter ingen cookies og følger dig ikke til
+  andre websites. Der er ingen reklamer.
+- **Logger du ind, kan vi se din e-mailadresse.** Med Log ind med Apple kan du skjule den.
+  Vi bruger den kun til at skrive til dig om selve tjenesten, aldrig til markedsføring.
 - **Vi rører aldrig dine penge.** Drikkepenge går direkte fra fanen til kunstnerens egen
   Stripe-, Revolut-, MobilePay- eller Monzo-konto. Der findes ingen live.tips-saldo,
   nogensinde.
 - **Uden en konto taler appen kun med Stripe** — ikke med nogen live.tips-server. Logger du
-  ind, ændrer det sig: din Stripe-nøgle flytter til vores server, og Stripe rapporterer dine
-  drikkepenge til os, så vi kan lægge dem på dine andre enheder. Det er den ærlige pris for
+  ind, ændrer det sig: din Stripe-nøgle flytter til vores server, og dine drikkepenge går via os, så vi kan lægge dem på dine andre enheder. Det er den ærlige pris for
   at logge ind, og den står i sin helhed herunder.
 - **Push-notifikationer er nye, valgfrie og kun for konti, man er logget ind på.** Intet
   pushes til en enhed, der aldrig har slået dem til, og en enhed uden konto får aldrig én
@@ -43,9 +45,28 @@ GitHub behandler det under sin egen
 [privatlivserklæring](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 Vi læser ikke de logfiler, og GitHub viser os dem ikke.
 
-Ud over det indlæser de sider, du læser, **intet fra nogen anden**: skrifttyper, ikoner og
-billeder leveres fra live.tips selv. Der er ingen Google Analytics, ingen tag manager,
-ingen pixel, ingen indlejret widget.
+Siden leveres gennem **Cloudflare**, som derfor også ser IP-adressen og browserens
+user-agent for hver forespørgsel og filtrerer ondsindet trafik fra.
+
+Ud over det indlæser de sider, du læser, **én ting fra nogen anden**: det lille script til
+Cloudflare Web Analytics, der beskrives nedenfor. Skrifttyper, ikoner og billeder leveres
+fra live.tips selv. Der er ingen Google Analytics, ingen tag manager, ingen reklamepixel,
+ingen indlejret widget.
+
+### Besøgsstatistik
+
+Vi bruger **Cloudflare Web Analytics**, fordi vi gerne vil vide, om nogen overhovedet bruger
+dette projekt. Det kører på dette website og i **browserversionen** af appen, som leveres
+fra den samme adresse. Det fortæller os, i totaler: hvor mange besøg der var, hvilke sider
+der blev åbnet, hvilket website et besøg kom fra, landet, typen af browser, system og enhed,
+og hvor hurtigt siderne blev indlæst. De drikkepengesider, som fans åbner på
+`tip.live.tips`, har det ikke.
+
+Det sætter ingen cookies, gemmer intet i din browser og sporer dig ikke på tværs af andre
+websites. Vi forbinder ikke denne statistik med din konto, og den indeholder aldrig dine
+drikkepenge, din Stripe-nøgle eller noget, du skriver. Vil du helst ikke tælles med, stopper
+en indholdsblokering, der blokerer `cloudflareinsights.com`, det, og alt bliver ved med at
+virke.
 
 Siden gemmer **to værdier i din browsers `localStorage`**, begge sat af dig, begge kun
 læsbare af denne side, og ingen af dem sendes nogensinde nogen steder hen:
@@ -74,20 +95,22 @@ Appen kører **på kunstnerens egen enhed**, og alt, hvad den ved, bor der:
 - Afinstallerer du appen, slettes det hele. Der er ingen cloud-backup hos os, fordi der i
   denne tilstand ikke er nogen cloud hos os.
 
-**Vi modtager aldrig noget af dette.** Appen leveres uden analyse-SDK, uden
-crash-rapportering og uden reklamekode — ingen, heller ikke deaktiverede.
-(Push-notifikationer findes, men de er en funktion for indloggede og slået fra, indtil du
-selv slår dem til — se *Tilstand to*. En enhed uden konto får aldrig én.)
+**Vi modtager aldrig noget af dette.** Selve appen leveres uden analyse-SDK, uden
+crash-rapportering og uden reklamekode — ingen, heller ikke deaktiverede. Den eneste
+tilføjelse er i **browserversionen**, hvor den side, der indlæser appen, har den
+besøgsstatistik, der beskrives under *Dette website*. (Push-notifikationer findes, men de er
+en funktion for indloggede og slået fra, indtil du selv slår dem til — se *Tilstand to*. En
+enhed uden konto får aldrig én.)
 
-To præciseringer, så påstanden om, at appen “taler med ingen”, forbliver præcis sand:
+To præciseringer, så dette forbliver præcis sandt:
 
 - Appen henter **valutakurser** én gang om dagen fra offentlige kurs-API'er
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Det er helt almindelige
   forespørgsler efter en offentlig liste over kurser. De bærer ingen oplysninger om dig,
   kunstneren eller nogen drikkepenge — men ligesom enhver webforespørgsel afslører de din
   IP-adresse over for de tjenester.
-- Bruger du **browserversionen** af appen, henter din browser den fra vores statiske host
-  (se *Dette website* ovenfor).
+- Bruger du **browserversionen** af appen, henter din browser den fra vores statiske host,
+  og besøgsstatistikken gælder (se *Dette website* ovenfor).
 
 ### Tilstand to — du har logget ind. Så forlader nogle data enheden, med vilje.
 
@@ -106,10 +129,16 @@ Serveren er **Firebase**, som er Google. Der er tre måder at have en konto på:
   Apple kan du skjule din e-mail; Apple giver os så en videresendelsesadresse i stedet og
   udleverer kun dit navn allerførste gang, du logger ind.)
 - **En gæstekonto** — en anonym konto uden e-mail og uden navn. Den synkroniserer, og den
-  kan tilbagekaldes, men der er intet at gendanne den med, hvis du mister enheden. Den er
-  et uid og ikke andet. En gæstekonto kan ikke bruge den serverbaserede opbevaring af
-  Stripe-nøglen eller de push-notifikationer, der beskrives nedenfor, fordi begge kræver en
-  konto, vi kan give tilbage til dig.
+  kan tilbagekaldes, men der er intet at gendanne den med, hvis du mister enheden. Den er et
+  uid og ikke andet. Din Stripe-nøgle gemmes på samme måde som for enhver anden konto, men
+  en gæstekonto får ingen push-notifikationer.
+
+**Vi kan se den e-mailadresse og det navn.** De står i vores Firebase-konsol, på listen over
+konti. Vi bruger dem til at drive din konto og, sjældent, til at skrive til dig om selve
+tjenesten: et problem, der berører dig, en vigtig ændring eller et spørgsmål om, hvorvidt
+tjenesten skal fortsætte. Vi sender hverken markedsføring eller nyhedsbreve, og vi giver
+ikke adressen til andre end de selskaber, der bringer beskeden ud for os (se *Hvem behandler
+hvad*). Vil du ikke have den slags e-mails, så sig det i et svar, og vi holder op.
 
 Når du først er logget ind, får kontoen sit eget private hjørne af Googles
 **Cloud Firestore**-database, på `users/<your uid>/`. Sikkerhedsreglerne giver det hjørne
@@ -144,18 +173,17 @@ Dette er den største ændring og den, der er mest værd at læse.
 ét, og det er uændret.
 
 **Når du logger ind, forlader den den — til os.** Nøglen krypteres (en AES-256-nøgle pr.
-hemmelighed, som selv er pakket ind af Google Cloud KMS) og gemmes på serveren et sted,
-**ingen kan læse tilbage — ikke en anden konto, og ikke engang dig.** Den åbnes kun inde i
-vores Cloud Functions, bruges til at tale med Stripe på dine vegne og gives aldrig til en
-enhed igen.
+hemmelighed, som selv er pakket ind af Google Cloud KMS) og gemmes på vores server, hvor
+**ingen konto kan læse den tilbage, ikke engang din**. Vores Cloud Functions kan dekryptere
+den: det er sådan, de taler med Stripe på dine vegne, og det er det eneste, de bruger den
+til. Den gives aldrig til en enhed igen.
 
-Fordi nøglen nu bor hos os, **rapporterer Stripe dine drikkepenge direkte til vores
-server**: vi registrerer en webhook på din egen Stripe-konto, og Stripe fortæller den
-webhook, hver gang der betales drikkepenge. Vores funktion skriver drikkepengene ind i din
-kontos historik (se nedenfor). Din app poller ikke længere Stripe for en konto, man er
-logget ind på; den når kun Stripe gennem en snæver, fast liste af operationer på vores
-server (at oprette dit drikkepengelink, at udstede et sangønske-link og at læse dine egne
-drikkepenge tilbage til afstemning).
+Fordi nøglen nu bor hos os, **når din app Stripe gennem vores server** med en snæver, fast
+liste af operationer: at oprette dit drikkepengelink, at udstede et sangønske-link og at
+læse dine egne drikkepenge. Under et sæt passerer drikkepengene gennem vores server på vej
+til din skærm og gemmes i din kontos historik (se nedenfor). Har din nøgle også Stripes
+webhook-tilladelse, som vi ikke beder om, registrerer vi en webhook på din Stripe-konto, og
+så fortæller Stripe os om alle drikkepenge direkte, også mellem sæt.
 
 Så, sagt uden eufemisme: **for en konto, man er logget ind på, står der nu en
 live.tips-server i vejen mellem Stripe og din historik.** Vi rører stadig aldrig pengene —
@@ -229,10 +257,11 @@ Hvordan dine drikkepenge når frem til dig afhænger af tilstanden:
 - **Uden en konto** læser kunstnerens app deres egne drikkepenge fra Stripe med kunstnerens
   egen begrænsede nøgle — direkte fra enheden til `api.stripe.com`. **Der er ingen
   live.tips-server i den vej.**
-- **Når du er logget ind**, bor nøglen på vores server (krypteret, som ovenfor), og Stripe
-  rapporterer hver drikkepengebetaling til vores webhook, som skriver den ind i den
-  kunstners egen Firestore-historik. **I denne tilstand er der en live.tips-server i vejen**
-  — for drikkepengedataene, aldrig for pengene. En fans navn og hilsen, hvis der er efterladt
+- **Når du er logget ind**, bor nøglen på vores server (krypteret, som ovenfor), og appen
+  læser drikkepengene gennem den server. Tillader nøglen webhooks, rapporterer Stripe også
+  hver drikkepengebetaling direkte til os. Drikkepengene gemmes i den kunstners egen
+  Firestore-historik. **I denne tilstand er der en live.tips-server i vejen** — for
+  drikkepengedataene, aldrig for pengene. En fans navn og hilsen, hvis der er efterladt
   nogen, rejser med drikkepengene ind i den kunstners egen historik og stopper der.
 
 ## Relæet — kun hvis Revolut, MobilePay eller Monzo er slået til
@@ -281,7 +310,7 @@ Hvor den fan-skrevne tekst havner, og hvor længe, afhænger af, om kunstneren e
   server skriver drikkepengene **direkte ind i den kunstners egen historik** under deres uid
   — ind i aftenens session, hvis et sæt kører, eller ind i bandets eget arkiv, hvis ikke.
   Der bliver de, **så længe bandet gør**; det er kunstnerens egen historik, og det er det,
-  de loggede ind for. Det er den samme historik, som Stripe-webhooken skriver til ovenfor.
+  de loggede ind for. Drikkepenge med kort gemmes i den samme historik.
 - Dit navn og din hilsen placeres også i den **betalingsnote**, der åbner i Revolut,
   MobilePay eller Monzo — det er sådan, kunstneren ved, hvem der gav drikkepenge. De
   selskaber behandler det derefter under deres egne privatlivspolitikker.
@@ -295,9 +324,8 @@ En åben formular, som hvem som helst kan sende til, kræver en vis beskyttelse 
 
 - Din IP-adresse sendes til **Cloudflare Turnstile** — et anti-bot-tjek, der kører på
   drikkepengesiden — for at verificere, at du ikke er en bot. Turnstile er Cloudflares
-  produkt og bruges i stedet for en CAPTCHA, der profilerer dig. Turnstile og vores DNS er
-  det eneste, Cloudflare stadig gør for os; selve relæet kører nu på Firebase. Se
-  [Cloudflares privatlivspolitik](https://www.cloudflare.com/privacypolicy/).
+  produkt og bruges i stedet for en CAPTCHA, der profilerer dig. Selve relæet kører på
+  Firebase. Se [Cloudflares privatlivspolitik](https://www.cloudflare.com/privacypolicy/).
 - Din IP bruges også til at **rate-limite** forespørgsler — at sende drikkepenge, at oprette
   en drikkepengeside, at indløse en kode til at tilføje en enhed. Det, vi gemmer til det, er
   et **saltet kryptografisk hash af IP-adressen**, aldrig selve IP-adressen, i cirka **to
@@ -319,8 +347,9 @@ indeholder ingen fan-data.
 | --- | --- | --- |
 | **Google (Firebase)** | Konti, en indlogget kunstners synkroniserede data, den krypterede Stripe-nøgle, relæet, push-tokens og levering, serverlogfiler | Den valgfrie konto, det valgfrie relæ og push-notifikationer |
 | **Google Cloud KMS** | Nøglen, der pakker en indlogget kunstners Stripe-hemmelighed ind (aldrig hemmeligheden i klartekst) | At holde den gemte Stripe-nøgle ulæselig i hvile |
-| **Stripe** | Fanens betalingsdata, som selvstændig dataansvarlig; og, for en indlogget kunstner, drikkepenge-hændelser sendt til vores webhook | Drikkepenge med kort |
-| **Cloudflare** | Fanens IP-adresse, til Turnstile-tjekket på drikkepengesiden. Og vores DNS. | At holde bots væk fra drikkepengeformularen |
+| **Stripe** | Fanens betalingsdata, som selvstændig dataansvarlig; og, for en indlogget kunstner, de forespørgsler, vores server foretager med kunstnerens nøgle, og eventuelle drikkepenge-hændelser sendt til vores webhook | Drikkepenge med kort |
+| **Cloudflare** | IP-adressen og user-agenten på alle, der indlæser dette website; besøgsstatistikken beskrevet ovenfor; og fanens IP-adresse, til Turnstile-tjekket på drikkepengesiden. Og vores DNS. | At levere og beskytte websitet, tælle besøg og holde bots væk fra drikkepengeformularen |
+| **Resend** | E-mailadressen, navnet og teksten i en besked, vi sender til en indlogget bruger | At sende e-mail fra live.tips |
 | **GitHub** | IP-adressen og user-agenten på alle, der indlæser dette website | Hosting af websitet |
 | **Din browsers / telefons push-tjeneste** (f.eks. Googles for Chrome) | Et push-token og notifikationens indhold, hvis du slog notifikationer til | Levering af push-notifikationer |
 | **Revolut / MobilePay / Monzo** | Hvad end fanen gør i deres egen app, betalingsnoten inklusive | Disse betalingsmetoder |
@@ -338,11 +367,14 @@ Vi sælger intet til nogen, og der er ingen andre på den liste.
   enheder: **legitim interesse** i at forhindre, at en gratis, åben tjeneste ødelægges af
   bots og svindel, og i at holde kunstneres konti sikre.
 - Serverlogfiler: **legitim interesse** i at drive og sikre tjenesten.
+- Besøgsstatistik og lejlighedsvise e-mails om selve tjenesten: **legitim interesse** i at
+  vide, om projektet bliver brugt, og i at fortælle dets brugere, hvad der berører dem. Du
+  kan til enhver tid gøre indsigelse mod begge dele.
 
 ## At slette ting
 
 Dette betyder mere end noget løfte, vi kunne give om det, så her er præcis, hvad der findes
-i dag — inklusive hvad der ikke gør.
+i dag.
 
 - **Ingen konto**: afinstaller appen. Så er det hele væk.
 - **Et band**: fjerner du et band i appen, slettes det bands cloud-data — dets
@@ -355,11 +387,10 @@ i dag — inklusive hvad der ikke gør.
 - **En enhed**: Indstillinger → Sikkerhed lister dine enheder. Du kan tilbagekalde en eller
   logge ud alle andre steder — hvilket afslutter alle andre enheders session med det samme,
   ikke på et tidspunkt.
-- **Hele din konto, med ét tryk: den knap har appen ikke endnu.** Vi indrømmer det hellere
-  end at lade som om noget andet. Indtil den findes, så skriv til
-  **[contact@live.tips](mailto:contact@live.tips)**, så sletter vi kontoen og alt under den,
-  i hånden. I mellemtiden kan du allerede slette hvert eneste band, hvilket fjerner alt af
-  substans — herunder den gemte Stripe-nøgle — og efterlader en tom konto.
+- **Hele din konto**: appen sletter den, fra din kontos login-indstillinger, sammen med alle
+  bands, drikkepengesider, historikker og enheder under den, den Stripe-nøgle, vi opbevarer,
+  og enhver webhook, vi har tilføjet. Kan du ikke komme ind i appen, så skriv til
+  **[contact@live.tips](mailto:contact@live.tips)**, så gør vi det i hånden.
 
 ## Dine rettigheder
 
@@ -387,5 +418,3 @@ kan se præcis, hvad der ændrede sig, og hvornår.
 Denne politik udgives på alle de sprog, siden understøtter, som en service. Hvis en
 oversættelse og den engelske version er uenige, er **det den engelske version, der
 gælder**.
-</content>
-</invoke>

@@ -1,8 +1,8 @@
 ---
 title: Notkunarskilmálar
 description: live.tips er frjáls hugbúnaður með opnum kóða. Við erum ekki greiðsluþjónusta, við geymum peningana þína aldrei og við lofum engu um þjórfé sem við sjáum ekki. Smáatriðin, á mannamáli.
-updated: 2026-07-15
-updated_label: Síðast uppfært 15. júlí 2026
+updated: 2026-12-22
+updated_label: Síðast uppfært 22. desember 2026
 ---
 
 Þessir skilmálar ná yfir live.tips-appið, þessa vefsíðu, valfrjálsa live.tips-**aðganginn**
@@ -92,12 +92,12 @@ Ef þú átt aðgang:
   hafðu þau lögleg og þín eigin.
 - **Stripe-lyklinum þínum.** Hann er takmarkaður lykill sem þú bjóst til sjálf(ur). **Án
   aðgangs býr hann aðeins í tækinu þínu.** Ef þú skráir þig inn færist hann yfir á þjóninn
-  okkar, dulkóðaður svo að enginn — hvorki annar aðgangur, né við fyrir opnum tjöldum, né
-  einu sinni þú — geti lesið hann til baka; upp frá því tilkynnir Stripe þjórféð þitt til
-  þjónsins okkar og hin tækin þín nota lykilinn aðeins gegnum okkur. Hvort heldur sem er:
-  hann er þinn. Farðu með tæki sem geymir hann eins og þú færir með reiðufé, og afturkallaðu
-  lykilinn í Stripe-stjórnborðinu þínu ef eitthvert þeirra týnist. Persónuverndarstefnan
-  útlistar þetta áður en þú skráir þig inn.
+  okkar, þar sem hann er geymdur dulkóðaður og enginn aðgangur getur lesið hann til baka,
+  ekki einu sinni þinn eigin. Þjónninn okkar getur afkóðað hann, og gerir það aðeins til að
+  ná í Stripe-reikninginn þinn fyrir þig; tækin þín nota lykilinn aðeins gegnum okkur.
+  Hvort heldur sem er: hann er þinn. Farðu með tæki sem geymir hann eins og þú færir með
+  reiðufé, og afturkallaðu lykilinn í Stripe-stjórnborðinu þínu ef eitthvert þeirra týnist.
+  Persónuverndarstefnan útlistar þetta áður en þú skráir þig inn.
 - **Hljómsveitunum þínum, og skilaboðum aðdáenda sem þú setur á skjáinn.** Nafn og skilaboð
   eru sýnd fullum sal af fólki. Það sem birtist á þeim skjá er þitt að ritstýra.
 
@@ -156,10 +156,10 @@ vélmennavörninni, eða til að ráðast á þjónustuna.
 
 ## Að hætta
 
-- **Þú** getur hætt hvenær sem er: skráðu þig út, fjarlægðu hljómsveit, eyddu þjórfjársíðu,
-  eða fjarlægðu appið. Persónuverndarstefnan segir nákvæmlega hverju hvert þessara eyðir —
-  og segir hreinskilnislega að það að eyða heilum aðgangi sé, í bili, tölvupóstur á
-  **[contact@live.tips](mailto:contact@live.tips)** frekar en hnappur í appinu.
+- **Þú** getur hætt hvenær sem er: skráðu þig út, fjarlægðu hljómsveit, eyddu
+  þjórfjársíðu, eða fjarlægðu appið. Persónuverndarstefnan segir nákvæmlega hverju hvert
+  þessara eyðir. Þú getur líka eytt öllum aðganginum í appinu, eða skrifað á
+  **[contact@live.tips](mailto:contact@live.tips)** og við gerum það.
 - **Við** getum lokað fyrir, afturkallað eða eytt aðgangi, þjórfjársíðu eða aðgengi að
   þjónustunni þar sem hún er notuð í eitthvað af því sem talið er upp hér að ofan, eða þar
   sem það að láta hana ganga áfram myndi stofna þjónustunni eða öðru fólki í hættu. Hér er

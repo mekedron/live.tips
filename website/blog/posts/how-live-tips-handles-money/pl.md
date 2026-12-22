@@ -42,12 +42,12 @@ serwera live.tips nie ma tu w ogóle w kadrze.
 **Kiedy się logujesz, klucz przenosi się do nas** — bo klucz, który istnieje tylko
 na jednym telefonie, nie obsłuży też tabletu na scenie. Szyfrujemy go (klucz
 AES-256 osobny dla każdego sekretu, sam opakowany przez Google Cloud KMS) i
-przechowujemy tam, gdzie nikt nie może go odczytać z powrotem: ani inne konto, ani
-my zerkając do bazy danych, ani nawet ty. Jest odpieczętowywany wyłącznie wewnątrz
-naszych funkcji, używany do rozmowy ze Stripe w twoim imieniu i nigdy więcej nie
-jest przekazywany urządzeniu. Powiedzmy to wprost: zalogowanie umieszcza serwer
-live.tips na drodze między Stripe a twoją historią napiwków. Nigdy pieniądze —
-dane.
+przechowujemy tam, gdzie żadne konto nie może go odczytać z powrotem, nawet twoje,
+a zajrzenie do bazy danych pokazuje wyłącznie szyfrogram. Nasze funkcje mogą go
+odszyfrować, bo używają go do rozmowy ze Stripe w twoim imieniu. Tylko do tego go
+używają i nigdy więcej nie jest przekazywany urządzeniu. Powiedzmy to wprost:
+zalogowanie umieszcza serwer live.tips na drodze między Stripe a twoją historią
+napiwków. Nigdy pieniądze — dane.
 
 ## Serwery i czego nie potrafią
 
@@ -64,11 +64,13 @@ zostaje sprzątnięte w ciągu godziny. Nie widzi pieniędzy i samoczynnie usuwa
 90 dniach bezczynności. Jeśli używasz tylko Stripe i nigdy się nie logujesz,
 przekaźnik nie zostaje w ogóle wywołany.
 
-**Webhook** istnieje dopiero wtedy, gdy się zalogujesz. Ponieważ twój klucz mieszka
-teraz u nas, Stripe zgłasza każdy napiwek małej naszej funkcji, która zapisuje go w
-twojej własnej historii, żeby mogły go pokazać twoje pozostałe urządzenia. To kopia
-zdarzenia, a nie kopia pieniędzy. Nie może ruszyć ani centa i może zapisywać
-wyłącznie do tego jednego konta, do którego należy.
+**Część związana ze Stripe** istnieje dopiero wtedy, gdy się zalogujesz. Ponieważ
+twój klucz mieszka teraz u nas, twoja aplikacja prosi niewielki zestaw naszych
+funkcji o utworzenie twojego linku do napiwków i odczytanie twoich napiwków, według
+ustalonej listy operacji. Jeśli twój klucz pozwala na webhooki, Stripe dodatkowo
+zgłasza nam każdy napiwek bezpośrednio, więc docierają też te, które przyszły
+między koncertami. To kopia zdarzenia, a nie kopia pieniędzy. Nie może ruszyć ani
+centa i służy wyłącznie temu jednemu kontu, do którego należy.
 
 Żaden z serwerów nie może pobrać prowizji, bo żaden nie znajduje się nigdzie w
 pobliżu pieniędzy. Najwięcej, co któryś może zrobić, to zawieść — a konfiguracja
@@ -88,10 +90,10 @@ odczytać. Twoje zespoły, ustawienia, historia napiwków — i, zaszyfrowany ja
 twój klucz Stripe — mieszkają właśnie tam. To realna zmiana w opowieści o
 prywatności i zasługuje na to, by powiedzieć ją wprost, a nie zostawić do odkrycia:
 bez konta żaden serwer nigdy nie widzi napiwku; z kontem widzi go twój własny kąt
-naszego, a zapisuje go tam nasz webhook. To cena drugiego urządzenia i tylko od
-ciebie zależy, czy ją zapłacisz, czy odmówisz. Czego to nigdy nie dotyka, to
-pieniądze — konto przenosi twoje dane, a nie twoje saldo, i nadal nie pobieramy
-żadnej prowizji.
+naszego, a twoje napiwki przechodzą właśnie przez nasz serwer. To cena drugiego
+urządzenia i tylko od ciebie zależy, czy ją zapłacisz, czy odmówisz. Czego to nigdy
+nie dotyka, to pieniądze — konto przenosi twoje dane, a nie twoje saldo, i nadal
+nie pobieramy żadnej prowizji.
 
 ## Dlaczego nie powinieneś wierzyć nam na słowo
 

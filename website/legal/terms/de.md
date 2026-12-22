@@ -1,8 +1,8 @@
 ---
 title: Nutzungsbedingungen
 description: live.tips ist kostenlose Open-Source-Software. Wir sind kein Zahlungsdienstleister, wir halten dein Geld nie, und wir versprechen nichts über Trinkgelder, die wir nicht sehen können. Die Einzelheiten, in klaren Worten.
-updated: 2026-07-15
-updated_label: Zuletzt aktualisiert am 15. Juli 2026
+updated: 2026-12-22
+updated_label: Zuletzt aktualisiert am 22. Dezember 2026
 ---
 
 Diese Bedingungen gelten für die live.tips-App, diese Website, das optionale
@@ -95,12 +95,12 @@ Du bist verantwortlich für:
   öffentlichen Trinkgeldseite; halte sie rechtmäßig und mach sie dir zu eigen.
 - **Deinen Stripe-Schlüssel.** Es ist ein eingeschränkter Schlüssel, den du dir selbst
   erstellt hast. **Ohne Konto liegt er nur auf deinem Gerät.** Meldest du dich an, wandert er
-  auf unseren Server, verschlüsselt, sodass ihn **niemand — kein anderes Konto, nicht wir im
-  Klartext und nicht einmal du — zurücklesen kann**; von da an meldet Stripe deine Trinkgelder
-  an unseren Server, und deine anderen Geräte nutzen den Schlüssel nur über uns. So oder so
-  gehört er dir: Behandle ein Gerät, das ihn hält, so, wie du Bargeld behandeln würdest, und
-  widerrufe den Schlüssel in deinem Stripe-Dashboard, wenn eines abhandenkommt. Die
-  Datenschutzerklärung legt das dar, bevor du dich anmeldest.
+  auf unseren Server, wo er verschlüsselt gespeichert wird und ihn **kein Konto zurücklesen
+  kann, nicht einmal deines**. Unser Server kann ihn entschlüsseln und tut das nur, um für
+  dich dein Stripe-Konto zu erreichen; deine Geräte nutzen den Schlüssel nur über uns. So
+  oder so gehört er dir: Behandle ein Gerät, das ihn hält, so, wie du Bargeld behandeln
+  würdest, und widerrufe den Schlüssel in deinem Stripe-Dashboard, wenn eines abhandenkommt.
+  Die Datenschutzerklärung legt das dar, bevor du dich anmeldest.
 - **Deine Bands und die Fan-Nachrichten, die du auf den Bildschirm bringst.** Ein Name und
   eine Nachricht werden einem Raum voller Menschen gezeigt. Was auf diesem Bildschirm
   erscheint, ist deine Sache zu moderieren.
@@ -162,10 +162,10 @@ Ratenbegrenzungen oder die Bot-Prüfung zu umgehen oder den Dienst anzugreifen.
 
 ## Schluss machen
 
-- **Du** kannst jederzeit aufhören: abmelden, eine Band entfernen, eine Trinkgeldseite löschen
-  oder die App deinstallieren. Die Datenschutzerklärung sagt genau, was jeder dieser Schritte
-  löscht — und sagt ehrlich, dass das Löschen eines ganzen Kontos vorerst eine E-Mail an
-  **[contact@live.tips](mailto:contact@live.tips)** ist und kein Knopf in der App.
+- **Du** kannst jederzeit aufhören: abmelden, eine Band entfernen, eine Trinkgeldseite
+  löschen oder die App deinstallieren. Die Datenschutzerklärung sagt genau, was jeder
+  dieser Schritte löscht. Auch das ganze Konto kannst du in der App löschen, oder du
+  schreibst an **[contact@live.tips](mailto:contact@live.tips)** und wir erledigen es.
 - **Wir** dürfen ein Konto, eine Trinkgeldseite oder den Zugang zum Dienst sperren, widerrufen
   oder löschen, wo sie für eines der oben genannten Dinge benutzt werden oder wo ihr
   Weiterlaufen den Dienst oder andere Menschen gefährden würde. Es gibt hier keine
@@ -234,4 +234,3 @@ den Dienst nach einer Änderung weiter nutzt, akzeptiert sie damit.
 Diese Bedingungen werden der Bequemlichkeit halber in allen Sprachen veröffentlicht, die die
 Seite unterstützt. Wenn eine Übersetzung und die englische Fassung voneinander abweichen, **gilt
 die englische Fassung**.
-</content>

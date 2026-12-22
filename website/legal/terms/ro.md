@@ -1,8 +1,8 @@
 ---
 title: Termeni de utilizare
 description: live.tips este software gratuit și open-source. Nu suntem furnizor de plăți, nu îți deținem niciodată banii și nu facem promisiuni despre bacșișuri pe care nu le putem vedea. Detaliile, pe scurt și pe șleau.
-updated: 2026-07-15
-updated_label: Ultima actualizare 15 iulie 2026
+updated: 2026-12-22
+updated_label: Ultima actualizare 22 decembrie 2026
 ---
 
 Acești termeni acoperă aplicația live.tips, acest site, **contul** live.tips opțional și releul
@@ -89,12 +89,12 @@ Ești responsabil pentru:
 - **Ce publici.** Numele tău de artist și mesajul tău apar pe o pagină de bacșiș publică; ține-le legale
   și ale tale.
 - **Cheia ta Stripe.** Este o cheie restricționată pe care ți-ai creat-o singur. **Fără cont, ea
-  trăiește doar pe dispozitivul tău.** Dacă te autentifici, se mută pe serverul nostru, criptată
-  astfel încât nimeni — niciun alt cont, nici noi la vedere, nici măcar tu — să nu o poată citi
-  înapoi; de atunci încolo Stripe raportează bacșișurile tale către serverul nostru, iar celelalte
-  dispozitive ale tale folosesc cheia doar prin noi. Oricum ar fi, este a ta: tratează un dispozitiv
-  care o ține așa cum ai trata banii gheață și revocă cheia în panoul tău Stripe dacă vreunul dispare.
-  Politica de confidențialitate detaliază acest lucru înainte să te autentifici.
+  trăiește doar pe dispozitivul tău.** Dacă te autentifici, se mută pe serverul nostru, unde este
+  stocată criptată și niciun cont nu o poate citi înapoi, nici măcar al tău. Serverul nostru o poate
+  decripta și face asta doar ca să ajungă la contul tău Stripe pentru tine; dispozitivele tale folosesc
+  cheia doar prin noi. Oricum ar fi, este a ta: tratează un dispozitiv care o ține așa cum ai trata
+  banii gheață și revocă cheia în panoul tău Stripe dacă vreunul dispare. Politica de confidențialitate
+  detaliază acest lucru înainte să te autentifici.
 - **Trupele tale și mesajele fanilor pe care le pui pe ecran.** Un nume și un mesaj sunt arătate unei
   săli pline de oameni. Ce apare pe acel ecran ține de tine să moderezi.
 
@@ -149,10 +149,10 @@ pretexte false, pentru a ocoli limitele de rată ori verificarea anti-bot, sau p
 
 ## Cum se încheie
 
-- **Tu** poți opri oricând: deconectează-te, elimină o trupă, șterge o pagină de bacșiș sau
-  dezinstalează aplicația. Politica de confidențialitate spune exact ce șterge fiecare dintre acestea —
-  și spune cinstit că ștergerea unui cont întreg este, deocamdată, un e-mail la
-  **[contact@live.tips](mailto:contact@live.tips)**, nu un buton în aplicație.
+- **Tu** poți opri oricând: deconectează-te, elimină o trupă, șterge o pagină de bacșiș
+  sau dezinstalează aplicația. Politica de confidențialitate spune exact ce șterge fiecare
+  dintre acestea. Poți șterge și contul întreg din aplicație sau ne poți scrie la
+  **[contact@live.tips](mailto:contact@live.tips)** și o facem noi.
 - **Noi** putem suspenda, revoca sau șterge un cont, o pagină de bacșiș sau accesul la serviciu acolo
   unde sunt folosite pentru oricare dintre lucrurile enumerate mai sus, ori acolo unde lăsarea lor să
   ruleze ar pune în pericol serviciul sau alte persoane. Nu există aici o comisie de contestații.

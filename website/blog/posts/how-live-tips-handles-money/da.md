@@ -40,11 +40,12 @@ live.tips-server i billedet.
 **Når du logger ind, flytter nøglen til os** – fordi en nøgle, der kun findes på én
 telefon, ikke også kan betjene tabletten på scenen. Vi krypterer den (en
 AES-256-nøgle pr. hemmelighed, som selv er pakket ind af Google Cloud KMS) og gemmer
-den et sted, hvor intet kan læse den tilbage: ikke en anden konto, ikke os med et
-blik i en database, ikke engang dig. Den åbnes kun inde i vores funktioner, bruges
-til at tale med Stripe på dine vegne og gives aldrig til en enhed igen. Sig det
-ligeud: at logge ind sætter en live.tips-server i vejen mellem Stripe og din
-drikkepengehistorik. Aldrig pengene – dataene.
+den et sted, hvor ingen konto kan læse den tilbage, ikke engang din, og hvor et blik
+i databasen kun viser krypteret tekst. Vores funktioner kan dekryptere den, fordi de
+bruger den til at tale med Stripe på dine vegne. Det er det eneste, de bruger den
+til, og den gives aldrig til en enhed igen. Sig det ligeud: at logge ind sætter en
+live.tips-server i vejen mellem Stripe og din drikkepengehistorik. Aldrig pengene –
+dataene.
 
 ## Serverne, og hvad de ikke kan
 
@@ -60,11 +61,13 @@ alt, som ingen kom tilbage efter, fejes væk inden for en time. Det ser ingen pe
 og sletter sig selv efter 90 dages inaktivitet. Bruger du kun Stripe og logger
 aldrig ind, kontaktes relæet aldrig overhovedet.
 
-**Webhooken** findes først, når du logger ind. Fordi din nøgle nu bor hos os,
-rapporterer Stripe hver drikkepengebetaling til en lille funktion hos os, som
-skriver den ind i din egen historik, så dine andre enheder kan vise den. Det er en
-kopi af en hændelse, ikke en kopi af pengene. Den kan ikke flytte en øre, og den kan
-kun nogensinde skrive ind i den ene konto, den hører til.
+**Stripe-delen** findes først, når du logger ind. Fordi din nøgle nu bor hos os,
+beder din app et lille sæt funktioner hos os om at oprette dit drikkepengelink og
+læse dine drikkepenge ud fra en fast liste af operationer. Tillader din nøgle
+webhooks, rapporterer Stripe også hver drikkepengebetaling direkte til os, så dem,
+der kommer mellem sæt, også når frem. Det er en kopi af en hændelse, ikke en kopi af
+pengene. Denne del kan ikke flytte en øre, og den betjener kun nogensinde den ene
+konto, den hører til.
 
 Ingen af de to servere kan tage en andel, fordi ingen af dem er i nærheden af
 pengene. Det mest, nogen af dem kan gøre, er at fejle – og en opsætning med kun
@@ -83,10 +86,10 @@ bruger-id, som kun du kan læse. Dine bands, indstillinger, drikkepengehistorik 
 krypteret som ovenfor, din Stripe-nøgle – bor der. Det er en reel ændring af
 privatlivsfortællingen, og den fortjener at blive sagt lige ud frem for at blive
 opdaget: uden en konto ser ingen server nogensinde et tip; med en konto gør dit eget
-hjørne af vores, og det er vores webhook, der skriver det dertil. Det er prisen for
-enhed nummer to, og det er dig, der vælger at betale den eller lade være. Det, den
-aldrig rører, er pengene – en konto flytter dine data, ikke din saldo, og der er
-stadig ingen andel.
+hjørne af vores, og det er vores server, dine drikkepenge passerer igennem. Det er
+prisen for enhed nummer to, og det er dig, der vælger at betale den eller lade være.
+Det, den aldrig rører, er pengene – en konto flytter dine data, ikke din saldo, og
+der er stadig ingen andel.
 
 ## Hvorfor du ikke bare skal tage os på ordet
 
@@ -97,4 +100,3 @@ demodrikkepenge og læs forespørgslerne. Der er færre, end du tror.
 
 Det er det egentlige produktløfte. Ikke at vi er til at stole på, men at du ikke
 har brug for, at vi er det.
-</content>

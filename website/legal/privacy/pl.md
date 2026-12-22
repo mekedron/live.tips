@@ -1,8 +1,8 @@
 ---
 title: Polityka prywatności
-description: live.tips nie ma plików cookie, analityki ani śledzenia i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
-updated: 2026-07-15
-updated_label: Ostatnia aktualizacja 15 lipca 2026
+description: live.tips nie ma plików cookie, reklam ani śledzenia między stronami, a jedynie podstawowe statystyki odwiedzin bez plików cookie, i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
+updated: 2026-12-22
+updated_label: Ostatnia aktualizacja 22 grudnia 2026
 ---
 
 live.tips to otwartoźródłowy słoik na napiwki dla artystów. Prowadzi go **Nikita Rabykin**,
@@ -20,12 +20,16 @@ mylić.
   się zalogować — i wtedy część tego jest przechowywana na serwerze, i więcej niż wcześniej.
   Co jest czym, opisujemy niżej.
 - **Bez plików cookie.** Ani jednego, nigdzie.
-- **Bez analityki, bez śledzenia, bez reklam, bez skryptów innych firm** na tej stronie.
+- **Podstawowe statystyki odwiedzin i nic więcej.** Korzystamy z Cloudflare Web Analytics,
+  żeby widzieć, ile mniej więcej osób nas odwiedza. Nie ustawia plików cookie i nie śledzi
+  Cię na innych stronach. Reklam nie ma.
+- **Jeśli się zalogujesz, możemy zobaczyć Twój adres e-mail.** Przy logowaniu przez Apple
+  możesz go ukryć. Używamy go tylko po to, żeby pisać do Ciebie o samej usłudze, nigdy w
+  celach marketingowych.
 - **Nigdy nie dotykamy Twoich pieniędzy.** Napiwki trafiają prosto od fana na własne konto
   artysty w Stripe, Revolut, MobilePay lub Monzo. Nigdy nie ma żadnego salda live.tips.
 - **Bez konta aplikacja rozmawia wyłącznie ze Stripe** — z żadnym serwerem live.tips. Jeśli
-  się zalogujesz, to się zmienia: Twój klucz Stripe przenosi się na nasz serwer, a Stripe
-  zgłasza nam Twoje napiwki, żebyśmy mogli umieścić je na Twoich pozostałych urządzeniach.
+  się zalogujesz, to się zmienia: Twój klucz Stripe przenosi się na nasz serwer, a Twoje napiwki przechodzą przez nas, żebyśmy mogli umieścić je na Twoich pozostałych urządzeniach.
   To uczciwa cena zalogowania się i jest w całości opisana niżej.
 - **Powiadomienia push są nowe, opcjonalne i tylko dla zalogowanych kont.** Nic nie jest
   wysyłane do urządzenia, które nigdy ich nie włączyło, a do urządzenia bez konta nie jest
@@ -42,9 +46,28 @@ przetwarza te dane na podstawie własnego
 [oświadczenia o prywatności](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 Nie czytamy tych logów, a GitHub nam ich nie pokazuje.
 
-Poza tym strony, które czytasz, **nie wczytują niczego od nikogo innego**: czcionki, ikony
-i obrazy są serwowane z samego live.tips. Nie ma tu Google Analytics, menedżera tagów,
-piksela ani osadzonego widżetu.
+Strona jest dostarczana przez **Cloudflare**, które w związku z tym również widzi adres IP i
+user-agent przeglądarki przy każdym żądaniu oraz odfiltrowuje złośliwy ruch.
+
+Poza tym strony, które czytasz, wczytują **z zewnątrz tylko jedną rzecz**: niewielki skrypt
+Cloudflare Web Analytics opisany niżej. Czcionki, ikony i obrazy są serwowane z samego
+live.tips. Nie ma tu Google Analytics, menedżera tagów, piksela reklamowego ani osadzonego
+widżetu.
+
+### Statystyki odwiedzin
+
+Korzystamy z **Cloudflare Web Analytics**, bo chcemy wiedzieć, czy ktokolwiek w ogóle używa
+tego projektu. Działa na tej stronie i w **przeglądarkowej wersji** aplikacji, która jest
+serwowana spod tego samego adresu. Pokazuje nam, w postaci zbiorczych liczb: ile było
+odwiedzin, które strony otwierano, z jakiej strony ktoś przyszedł, kraj, rodzaj
+przeglądarki, systemu i urządzenia oraz jak szybko wczytywały się strony. Na stronach
+napiwków, które fani otwierają pod adresem `tip.live.tips`, tego skryptu nie ma.
+
+Nie ustawia plików cookie, niczego nie zapisuje w Twojej przeglądarce i nie śledzi Cię na
+innych stronach. Nie łączymy tych statystyk z Twoim kontem i nigdy nie obejmują one Twoich
+napiwków, Twojego klucza Stripe ani niczego, co wpisujesz. Jeśli wolisz nie być liczony,
+wystarczy bloker treści, który blokuje `cloudflareinsights.com`, a wszystko inne będzie
+działać dalej.
 
 Strona przechowuje **dwie wartości w `localStorage` Twojej przeglądarki** — obie ustawione
 przez Ciebie, obie czytelne wyłącznie dla tej strony i żadna z nich nigdy nigdzie nie jest
@@ -74,19 +97,21 @@ Aplikacja działa **na własnym urządzeniu artysty** i wszystko, co wie, mieszk
 - Odinstalowanie aplikacji usuwa to wszystko. Po naszej stronie nie ma kopii zapasowej w
   chmurze, bo w tym trybie po naszej stronie nie ma żadnej chmury.
 
-**Nigdy nic z tego nie otrzymujemy.** Aplikacja nie zawiera żadnego SDK analitycznego,
-raportowania awarii ani kodu reklamowego — żadnych, nawet wyłączonych. (Powiadomienia push
-istnieją, ale to funkcja dla zalogowanych i są wyłączone, dopóki ich nie włączysz — patrz
-*Tryb drugi*. Do urządzenia bez konta nie jest wysyłane żadne.)
+**Nigdy nic z tego nie otrzymujemy.** Sama aplikacja nie zawiera żadnego SDK analitycznego,
+raportowania awarii ani kodu reklamowego — żadnych, nawet wyłączonych. Jedyny dodatek
+dotyczy **przeglądarkowej wersji**: strona, która wczytuje aplikację, zawiera statystyki
+odwiedzin opisane w części *Ta strona*. (Powiadomienia push istnieją, ale to funkcja dla
+zalogowanych i są wyłączone, dopóki ich nie włączysz — patrz *Tryb drugi*. Do urządzenia bez
+konta nie jest wysyłane żadne.)
 
-Dwa doprecyzowania, żeby twierdzenie „z nikim nie rozmawia” pozostało dokładnie prawdziwe:
+Dwa doprecyzowania, żeby pozostało to dokładnie prawdą:
 
 - Aplikacja pobiera **kursy walut** raz dziennie z publicznych API kursowych
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). To zwykłe zapytania o
   publiczną listę kursów. Nie niosą żadnych informacji o Tobie, o artyście ani o żadnym
   napiwku — ale, jak każde zapytanie sieciowe, ujawniają tym usługom Twój adres IP.
 - Jeśli korzystasz z **przeglądarkowej wersji** aplikacji, Twoja przeglądarka pobiera ją z
-  naszego statycznego hosta (patrz *Ta strona* powyżej).
+  naszego statycznego hosta i obejmują ją statystyki odwiedzin (patrz *Ta strona* powyżej).
 
 ### Tryb drugi — zalogowałeś się. Wtedy część danych świadomie opuszcza urządzenie.
 
@@ -106,9 +131,15 @@ Serwerem jest **Firebase**, czyli Google. Konto można mieć na trzy sposoby:
   Twoje imię przekazuje tylko przy pierwszym logowaniu.)
 - **Konto gościa** — anonimowe konto bez e-maila i bez imienia. Synchronizuje dane i można
   je unieważnić, ale nie ma niczego, czym dałoby się je odzyskać, jeśli stracisz urządzenie.
-  To uid i nic więcej. Konto gościa nie może korzystać z serwerowego przechowywania klucza
-  Stripe ani z powiadomień push opisanych niżej, bo jedno i drugie wymaga konta, które
-  możemy Ci oddać.
+  To uid i nic więcej. Twój klucz Stripe jest przechowywany tak samo jak w przypadku każdego
+  innego konta, ale konto gościa nie dostaje powiadomień push.
+
+**Możemy zobaczyć ten adres e-mail i imię.** Są widoczne w naszej konsoli Firebase, na
+liście kont. Używamy ich do prowadzenia Twojego konta i, rzadko, żeby napisać do Ciebie o
+samej usłudze: o problemie, który Cię dotyczy, o ważnej zmianie albo z pytaniem, czy usługa
+powinna dalej istnieć. Nie wysyłamy reklam ani newsletterów i nie przekazujemy adresu nikomu
+poza firmami, które dostarczają dla nas samą wiadomość (patrz *Kto co przetwarza*). Jeśli
+nie chcesz takich e-maili, napisz to w odpowiedzi, a przestaniemy.
 
 Po zalogowaniu konto dostaje swój własny prywatny kąt w bazie **Cloud Firestore** od Google,
 pod adresem `users/<your uid>/`. Reguły bezpieczeństwa przyznają ten kąt temu uid **i nikomu
@@ -143,18 +174,18 @@ To największa zmiana i ta, którą najbardziej warto przeczytać.
 i pozostaje niezmieniony.
 
 **Kiedy się logujesz, klucz jednak je opuszcza — do nas.** Klucz jest szyfrowany (klucz
-AES-256 osobny dla każdego sekretu, sam opakowany przez Google Cloud KMS) i przechowywany po
-stronie serwera w miejscu, którego **nikt nie może odczytać z powrotem — ani inne konto, ani
-nawet Ty.** Jest odpieczętowywany wyłącznie wewnątrz naszych Cloud Functions, używany do
-rozmowy ze Stripe w Twoim imieniu i nigdy więcej nie jest przekazywany urządzeniu.
+AES-256 osobny dla każdego sekretu, sam opakowany przez Google Cloud KMS) i przechowywany na
+naszym serwerze, gdzie **żadne konto nie może go odczytać z powrotem, nawet Twoje**. Nasze
+Cloud Functions mogą go odszyfrować: właśnie tak rozmawiają ze Stripe w Twoim imieniu i
+tylko do tego go używają. Nigdy więcej nie jest przekazywany urządzeniu.
 
-Ponieważ klucz mieszka teraz u nas, **Stripe zgłasza Twoje napiwki bezpośrednio na nasz
-serwer**: rejestrujemy webhook na Twoim własnym koncie Stripe, a Stripe informuje ten
-webhook za każdym razem, gdy zostaje opłacony napiwek. Nasza funkcja zapisuje napiwek w
-historii Twojego konta (patrz niżej). Aplikacja nie odpytuje już Stripe dla zalogowanego
-konta; sięga do Stripe wyłącznie przez wąską, ustaloną listę operacji na naszym serwerze
-(utworzenie Twojego linku do napiwków, wygenerowanie linku prośby o piosenkę i odczytanie
-Twoich własnych napiwków w celu uzgodnienia).
+Ponieważ klucz mieszka teraz u nas, **Twoja aplikacja łączy się ze Stripe przez nasz
+serwer**, korzystając z wąskiej, ustalonej listy operacji: utworzenia Twojego linku do
+napiwków, wygenerowania linku prośby o piosenkę i odczytania Twoich własnych napiwków.
+Podczas koncertu napiwki przechodzą przez nasz serwer w drodze na Twój ekran i są zapisywane
+w historii Twojego konta (patrz niżej). Jeśli Twój klucz ma także uprawnienie Stripe do
+webhooków, o które nie prosimy, rejestrujemy webhook na Twoim koncie Stripe, a Stripe
+informuje nas wtedy o każdym napiwku bezpośrednio, także między koncertami.
 
 Więc, powiedziawszy to bez eufemizmów: **dla zalogowanego konta na drodze między Stripe a
 Twoją historią stoi teraz serwer live.tips.** Nadal nigdy nie dotykamy pieniędzy — napiwek
@@ -232,11 +263,12 @@ To, jak docierają do Ciebie napiwki, zależy od trybu:
 - **Bez konta** aplikacja artysty odczytuje jego własne napiwki ze Stripe za pomocą jego
   własnego ograniczonego klucza — prosto z urządzenia do `api.stripe.com`. **Na tej drodze
   nie ma żadnego serwera live.tips.**
-- **Po zalogowaniu** klucz mieszka na naszym serwerze (zaszyfrowany, jak wyżej), a Stripe
-  zgłasza każdy napiwek naszemu webhookowi, który zapisuje go we własnej historii tego
+- **Po zalogowaniu** klucz mieszka na naszym serwerze (zaszyfrowany, jak wyżej), a aplikacja
+  odczytuje napiwki przez ten serwer. Jeśli klucz pozwala na webhooki, Stripe dodatkowo
+  zgłasza nam każdy napiwek bezpośrednio. Napiwki są przechowywane we własnej historii tego
   artysty w Firestore. **W tym trybie na tej drodze stoi serwer live.tips** — dla danych
-  napiwku, nigdy dla pieniędzy. Imię i wiadomość fana, jeśli je zostawił, wędrują z napiwkiem
-  do własnej historii tego artysty i tam się zatrzymują.
+  napiwku, nigdy dla pieniędzy. Imię i wiadomość fana, jeśli je zostawił, wędrują z
+  napiwkiem do własnej historii tego artysty i tam się zatrzymują.
 
 ## Przekaźnik — tylko jeśli włączone są Revolut, MobilePay lub Monzo
 
@@ -287,7 +319,7 @@ zalogowany:
   zapisuje napiwek **prosto we własnej historii tego artysty** pod jego uid — do dzisiejszej
   sesji, jeśli trwa koncert, albo do archiwum samego zespołu, jeśli nie. Zostaje tam **tak
   długo, jak istnieje zespół**; to własna historia artysty i to właśnie po nią się zalogował.
-  To ta sama historia, do której zapisuje webhook Stripe, powyżej.
+  W tej samej historii zapisywane są napiwki kartą.
 - Twoje imię i wiadomość trafiają również do **tytułu płatności**, który otwiera się w
   Revolut, MobilePay lub Monzo — właśnie w ten sposób artysta wie, kto dał napiwek. Te firmy
   przetwarzają je następnie na podstawie własnych polityk prywatności.
@@ -301,9 +333,9 @@ botami, dlatego:
 
 - Twój adres IP jest wysyłany do **Cloudflare Turnstile** — testu antybotowego działającego
   na stronie napiwków — aby potwierdzić, że nie jesteś botem. Turnstile to produkt
-  Cloudflare, używany zamiast CAPTCHA, która by Cię profilowała. Turnstile i nasz DNS to
-  jedyne rzeczy, które Cloudflare wciąż dla nas robi; sam przekaźnik działa teraz na
-  Firebase. Zobacz [Politykę prywatności Cloudflare](https://www.cloudflare.com/privacypolicy/).
+  Cloudflare, używany zamiast CAPTCHA, która by Cię profilowała. Sam przekaźnik działa na
+  Firebase. Zobacz
+  [Politykę prywatności Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - Twój adres IP służy też do **ograniczania liczby żądań** — wysłania napiwku, utworzenia
   strony napiwków, zrealizowania kodu dodania urządzenia. To, co w tym celu przechowujemy,
   to **solony kryptograficzny skrót adresu IP**, nigdy sam adres IP, przez około **dwie
@@ -326,8 +358,9 @@ fanów.
 | --- | --- | --- |
 | **Google (Firebase)** | Konta, zsynchronizowane dane zalogowanego artysty, zaszyfrowany klucz Stripe, przekaźnik, tokeny push i ich dostarczanie, logi serwera | Opcjonalne konto, opcjonalny przekaźnik i powiadomienia push |
 | **Google Cloud KMS** | Klucz, który opakowuje sekret Stripe zalogowanego artysty (nigdy sam sekret w postaci jawnej) | Utrzymanie przechowywanego klucza Stripe nieczytelnym w spoczynku |
-| **Stripe** | Dane płatnicze fana, jako niezależny administrator danych; oraz, dla zalogowanego artysty, zdarzenia napiwków wysyłane do naszego webhooka | Napiwki kartą |
-| **Cloudflare** | Adres IP fana, na potrzeby testu Turnstile na stronie napiwków. I nasz DNS. | Trzymanie botów z dala od formularza napiwku |
+| **Stripe** | Dane płatnicze fana, jako niezależny administrator danych; oraz, dla zalogowanego artysty, żądania, które nasz serwer wykonuje z użyciem jego klucza, i ewentualne zdarzenia napiwków wysyłane do naszego webhooka | Napiwki kartą |
+| **Cloudflare** | Adres IP i user-agent każdego, kto wczytuje tę stronę; statystyki odwiedzin opisane wyżej; oraz adres IP fana, na potrzeby testu Turnstile na stronie napiwków. I nasz DNS. | Dostarczanie i ochrona strony, liczenie odwiedzin, trzymanie botów z dala od formularza napiwku |
+| **Resend** | Adres e-mail, imię i treść wiadomości, którą wysyłamy do zalogowanego użytkownika | Wysyłanie e-maili od live.tips |
 | **GitHub** | Adres IP i user-agent każdego, kto wczytuje tę stronę | Hosting strony |
 | **Usługa push Twojej przeglądarki / telefonu** (np. Google dla Chrome) | Token push i treść powiadomienia, jeśli włączyłeś powiadomienia | Dostarczanie powiadomień push |
 | **Revolut / MobilePay / Monzo** | Wszystko, co fan robi w ich własnej aplikacji, wraz z tytułem płatności | Te metody płatności |
@@ -346,11 +379,15 @@ Nikomu niczego nie sprzedajemy i nie ma nikogo więcej na tej liście.
   przed zniszczeniem przez boty i oszustwa oraz na utrzymaniu bezpieczeństwa kont artystów.
 - Logi serwera: **prawnie uzasadniony interes** polegający na prowadzeniu i zabezpieczaniu
   usługi.
+- Statystyki odwiedzin i sporadyczne e-maile o samej usłudze: **prawnie uzasadniony
+  interes** polegający na tym, żeby wiedzieć, czy projekt jest używany, i informować jego
+  użytkowników o tym, co ich dotyczy. Wobec jednego i drugiego możesz w każdej chwili wnieść
+  sprzeciw.
 
 ## Usuwanie rzeczy
 
 To liczy się bardziej niż jakakolwiek obietnica, którą moglibyśmy złożyć, więc oto dokładnie
-to, co istnieje dzisiaj — łącznie z tym, czego nie ma.
+to, co istnieje dzisiaj.
 
 - **Bez konta**: odinstaluj aplikację. To wszystko, znikło.
 - **Zespół**: usunięcie zespołu w aplikacji kasuje dane tego zespołu w chmurze — jego
@@ -362,12 +399,11 @@ to, co istnieje dzisiaj — łącznie z tym, czego nie ma.
 - **Urządzenie**: Ustawienia → Bezpieczeństwo wypisują Twoje urządzenia. Możesz któreś
   unieważnić albo wylogować się wszędzie indziej — co natychmiast, a nie kiedyś tam, kończy
   sesję każdego innego urządzenia.
-- **Całe Twoje konto, jednym dotknięciem: aplikacja nie ma jeszcze takiego przycisku.**
-  Wolimy się do tego przyznać, niż udawać, że jest inaczej. Dopóki go nie ma, napisz na
-  **[contact@live.tips](mailto:contact@live.tips)**, a my ręcznie usuniemy konto i wszystko,
-  co się pod nim znajduje. W międzyczasie możesz już teraz usunąć każdy zespół, co usuwa
-  wszystko, co ma jakąkolwiek treść — łącznie z przechowywanym kluczem Stripe — i zostawia po
-  sobie puste konto.
+- **Całe Twoje konto**: aplikacja usuwa je w ustawieniach logowania Twojego konta, razem ze
+  wszystkimi zespołami, stronami napiwków, historią i urządzeniami, które się pod nim
+  znajdują, kluczem Stripe, który przechowujemy, i każdym webhookiem, który dodaliśmy. Jeśli
+  nie możesz dostać się do aplikacji, napisz na
+  **[contact@live.tips](mailto:contact@live.tips)**, a zrobimy to ręcznie.
 
 ## Twoje prawa
 

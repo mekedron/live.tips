@@ -1,8 +1,8 @@
 ---
 title: Datenschutzerklärung
-description: live.tips hat keine Cookies, keine Analyse und kein Tracking und funktioniert ganz ohne Konto. Wenn du dich anmeldest, steht hier genau, was gespeichert wird, wo, von wem und wie lange.
-updated: 2026-07-15
-updated_label: Zuletzt aktualisiert am 15. Juli 2026
+description: live.tips hat keine Cookies, keine Werbung und kein websiteübergreifendes Tracking, nur eine einfache Besuchsstatistik ohne Cookies, und funktioniert ganz ohne Konto. Wenn du dich anmeldest, steht hier genau, was gespeichert wird, wo, von wem und wie lange.
+updated: 2026-12-22
+updated_label: Zuletzt aktualisiert am 22. Dezember 2026
 ---
 
 live.tips ist ein quelloffenes Trinkgeldglas für Künstlerinnen und Künstler. Betrieben wird
@@ -21,13 +21,18 @@ gar nichts, und damit falsch zu liegen.
   willst, kannst du dich anmelden — und dann liegt ein Teil davon auf einem Server, und mehr
   davon als früher. Was wovon, steht weiter unten.
 - **Keine Cookies.** Kein einziges, nirgends.
-- **Keine Analyse, kein Tracking, keine Werbung, keine Skripte Dritter** auf dieser Website.
+- **Eine einfache Besuchsstatistik, mehr nicht.** Wir nutzen Cloudflare Web Analytics, um
+  ungefähr zu sehen, wie viele Menschen die Seite besuchen. Es setzt keine Cookies und folgt
+  dir nicht auf andere Websites. Werbung gibt es keine.
+- **Wenn du dich anmeldest, können wir deine E-Mail-Adresse sehen.** Mit „Anmelden mit Apple"
+  kannst du sie verbergen. Wir nutzen sie nur, um dir etwas zum Dienst selbst zu schreiben,
+  niemals für Marketing.
 - **Wir fassen dein Geld nie an.** Trinkgeld geht direkt vom Fan auf das eigene Stripe-,
   Revolut-, MobilePay- oder Monzo-Konto des Künstlers. Es gibt kein live.tips-Guthaben,
   niemals.
 - **Ohne Konto spricht die App ausschließlich mit Stripe** — mit keinem live.tips-Server.
   Meldest du dich an, ändert sich das: Dein Stripe-Schlüssel wandert auf unseren Server, und
-  Stripe meldet deine Trinkgelder an uns, damit wir sie auf deine anderen Geräte bringen
+  deine Trinkgelder laufen über uns, damit wir sie auf deine anderen Geräte bringen
   können. Das ist der ehrliche Preis der Anmeldung, und weiter unten steht er in voller Länge.
 - **Push-Benachrichtigungen sind neu, optional und nur für angemeldete Konten.** An ein
   Gerät, das sie nie eingeschaltet hat, wird nichts gepusht, und an ein Gerät ohne Konto wird
@@ -44,9 +49,28 @@ abschalten. GitHub verarbeitet diese Daten nach seiner eigenen
 [Datenschutzerklärung](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 Wir lesen diese Logs nicht, und GitHub zeigt sie uns auch nicht.
 
-Darüber hinaus laden die Seiten, die du gerade liest, **nichts von irgendjemand anderem**:
-Schriften, Icons und Bilder kommen von live.tips selbst. Es gibt kein Google Analytics,
-keinen Tag-Manager, kein Pixel, kein eingebettetes Widget.
+Ausgeliefert wird die Seite über **Cloudflare**, das deshalb ebenfalls die IP-Adresse und den
+Browser-User-Agent jeder Anfrage sieht und bösartigen Datenverkehr herausfiltert.
+
+Darüber hinaus laden die Seiten, die du gerade liest, **genau eine Sache von jemand anderem**:
+das kleine Skript von Cloudflare Web Analytics, das weiter unten beschrieben ist. Schriften,
+Icons und Bilder kommen von live.tips selbst. Es gibt kein Google Analytics, keinen
+Tag-Manager, kein Werbe-Pixel, kein eingebettetes Widget.
+
+### Besuchsstatistik
+
+Wir nutzen **Cloudflare Web Analytics**, weil wir wissen wollen, ob dieses Projekt überhaupt
+jemand nutzt. Es läuft auf dieser Website und in der **Browser-Version** der App, die unter
+derselben Adresse ausgeliefert wird. Es sagt uns, in Summen: wie viele Besuche es gab, welche
+Seiten geöffnet wurden, von welcher Website ein Besuch kam, das Land, die Art von Browser,
+System und Gerät und wie schnell die Seiten geladen haben. Auf den Trinkgeldseiten, die Fans
+unter `tip.live.tips` öffnen, ist es nicht eingebaut.
+
+Es setzt keine Cookies, speichert nichts in deinem Browser und verfolgt dich nicht über andere
+Websites hinweg. Wir verknüpfen diese Statistik nicht mit deinem Konto, und sie enthält
+niemals deine Trinkgelder, deinen Stripe-Schlüssel oder irgendetwas, das du eintippst. Wenn du
+lieber nicht mitgezählt werden möchtest, stoppt ein Inhaltsblocker, der
+`cloudflareinsights.com` blockiert, die Zählung, und alles funktioniert weiterhin.
 
 Die Seite speichert **zwei Werte im `localStorage` deines Browsers**, beide von dir gesetzt,
 beide nur von dieser Seite lesbar, und keiner wird jemals irgendwohin gesendet:
@@ -75,13 +99,14 @@ Die App läuft **auf dem eigenen Gerät des Künstlers**, und alles, was sie wei
 - Deinstallierst du die App, ist all das gelöscht. Bei uns gibt es kein Cloud-Backup, weil
   es in diesem Modus bei uns keine Cloud gibt.
 
-**Wir bekommen nichts davon jemals zu sehen.** Die App wird ohne Analyse-SDK, ohne
-Crash-Reporter und ohne Werbecode ausgeliefert — gar keinen, auch keinen deaktivierten.
-(Push-Benachrichtigungen gibt es zwar, aber sie sind eine Funktion für Angemeldete und
-bleiben aus, bis du sie einschaltest — siehe *Modus zwei*. An ein Gerät ohne Konto wird nie
-eine gesendet.)
+**Wir bekommen nichts davon jemals zu sehen.** Die App selbst wird ohne Analyse-SDK, ohne
+Crash-Reporter und ohne Werbecode ausgeliefert — gar keinen, auch keinen deaktivierten. Die
+einzige Ergänzung betrifft die **Browser-Version**: Dort enthält die Seite, die die App lädt,
+die unter *Diese Website* beschriebene Besuchsstatistik. (Push-Benachrichtigungen gibt es
+zwar, aber sie sind eine Funktion für Angemeldete und bleiben aus, bis du sie einschaltest —
+siehe *Modus zwei*. An ein Gerät ohne Konto wird nie eine gesendet.)
 
-Zwei Klarstellungen, damit die Aussage „spricht mit niemandem" exakt stimmt:
+Zwei Klarstellungen, damit das hier exakt stimmt:
 
 - Die App holt einmal täglich **Währungskurse** von öffentlichen Kurs-APIs
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Das sind schlichte
@@ -89,7 +114,7 @@ Zwei Klarstellungen, damit die Aussage „spricht mit niemandem" exakt stimmt:
   Künstler oder irgendein Trinkgeld — aber wie jede Webanfrage geben sie deine IP-Adresse an
   diese Dienste preis.
 - Wenn du die **Browser-Version** der App nutzt, lädt dein Browser sie von unserem statischen
-  Hoster herunter (siehe *Diese Website* oben).
+  Hoster herunter, und die Besuchsstatistik gilt auch dort (siehe *Diese Website* oben).
 
 ### Modus zwei — du hast dich angemeldet. Dann verlassen manche Daten das Gerät, mit Absicht.
 
@@ -107,12 +132,20 @@ Dieser Server ist **Firebase**, und das ist Google. Es gibt drei Wege zu einem K
   Anbieter herausgibt: eine Benutzer-ID (uid) und meistens eine E-Mail-Adresse und einen
   Namen. (Bei Apple kannst du deine E-Mail verbergen; Apple gibt uns dann stattdessen eine
   Weiterleitungsadresse und übergibt deinen Namen nur bei der allerersten Anmeldung.)
-- **Ein Gastkonto** — ein anonymes Konto ohne E-Mail und ohne Namen. Es synchronisiert und
-  es lässt sich widerrufen, aber wenn du das Gerät verlierst, gibt es nichts, womit man es
-  wiederherstellen könnte. Es ist eine uid und sonst nichts. Ein Gastkonto kann weder die
-  serverseitige Stripe-Verwahrung noch die weiter unten beschriebenen
-  Push-Benachrichtigungen nutzen, weil beides ein Konto braucht, das wir dir zurückgeben
-  können.
+- **Ein Gastkonto** — ein anonymes Konto ohne E-Mail und ohne Namen. Es synchronisiert und es
+  lässt sich widerrufen, aber wenn du das Gerät verlierst, gibt es nichts, womit man es
+  wiederherstellen könnte. Es ist eine uid und sonst nichts. Dein Stripe-Schlüssel wird
+  genauso gespeichert wie bei jedem anderen Konto, aber ein Gastkonto bekommt keine
+  Push-Benachrichtigungen.
+
+**Wir können diese E-Mail-Adresse und diesen Namen sehen.** Sie stehen in unserer
+Firebase-Konsole, in der Liste der Konten. Wir nutzen sie, um dein Konto zu betreiben und um
+dir, selten, etwas zum Dienst selbst zu schreiben: zu einem Problem, das dich betrifft, zu
+einer wichtigen Änderung oder zu der Frage, ob es den Dienst weiter geben soll. Wir
+verschicken weder Marketing noch Newsletter, und wir geben die Adresse an niemanden weiter
+außer an die Unternehmen, die die Nachricht für uns befördern (siehe *Wer was verarbeitet*).
+Wenn du solche E-Mails nicht möchtest, antworte einfach mit einem kurzen Hinweis, und wir
+hören damit auf.
 
 Sobald du angemeldet bist, bekommt das Konto seine eigene private Ecke in Googles Datenbank
 **Cloud Firestore**, unter `users/<your uid>/`. Die Sicherheitsregeln geben diese Ecke
@@ -149,18 +182,18 @@ Modus eins, und daran hat sich nichts geändert.
 
 **Meldest du dich an, verlässt er es sehr wohl — zu uns.** Der Schlüssel wird verschlüsselt
 (ein eigener AES-256-Schlüssel je Geheimnis, der seinerseits von Google Cloud KMS umschlossen
-wird) und serverseitig an einem Ort gespeichert, den **niemand zurücklesen kann — kein
-anderes Konto und nicht einmal du.** Er wird nur innerhalb unserer Cloud Functions
-entsiegelt, dort in deinem Namen für die Kommunikation mit Stripe genutzt und nie wieder an
-ein Gerät herausgegeben.
+wird) und auf unserem Server gespeichert, wo ihn **kein Konto zurücklesen kann, nicht einmal
+deines**. Unsere Cloud Functions können ihn entschlüsseln: So sprechen sie in deinem Namen mit
+Stripe, und nur dafür nutzen sie ihn. Er wird nie wieder an ein Gerät herausgegeben.
 
-Weil der Schlüssel jetzt bei uns liegt, **meldet Stripe deine Trinkgelder direkt an unseren
-Server**: Wir registrieren einen Webhook auf deinem eigenen Stripe-Konto, und Stripe teilt
-diesem Webhook jedes Mal mit, wenn ein Trinkgeld gezahlt wird. Unsere Funktion schreibt das
-Trinkgeld in die Historie deines Kontos (siehe unten). Deine App fragt Stripe für ein
-angemeldetes Konto nicht mehr ab; sie erreicht Stripe nur noch über eine enge, feste Liste
-von Vorgängen auf unserem Server (das Erstellen deines Trinkgeld-Links, das Ausstellen eines
-Songwunsch-Links und das Zurücklesen deiner eigenen Trinkgelder zum Abgleich).
+Weil der Schlüssel jetzt bei uns liegt, **erreicht deine App Stripe über unseren Server**, und
+zwar über eine enge, feste Liste von Vorgängen: das Erstellen deines Trinkgeld-Links, das
+Ausstellen eines Songwunsch-Links und das Lesen deiner eigenen Trinkgelder. Während eines Sets
+laufen die Trinkgelder auf dem Weg zu deinem Bildschirm über unseren Server und werden in der
+Historie deines Kontos gespeichert (siehe unten). Hat dein Schlüssel zusätzlich die
+Webhook-Berechtigung von Stripe, um die wir nicht bitten, registrieren wir einen Webhook auf
+deinem Stripe-Konto, und Stripe meldet uns dann jedes Trinkgeld direkt, auch zwischen den
+Sets.
 
 Also, ohne Beschönigung gesagt: **Bei einem angemeldeten Konto steht jetzt ein
 live.tips-Server im Pfad zwischen Stripe und deiner Historie.** Wir fassen das Geld weiterhin
@@ -242,10 +275,12 @@ Wie deine Trinkgelder dich erreichen, hängt vom Modus ab:
   eingeschränkten Schlüssel des Künstlers aus Stripe aus — direkt vom Gerät an
   `api.stripe.com`. **Auf diesem Weg gibt es keinen live.tips-Server.**
 - **Wenn angemeldet**, liegt der Schlüssel auf unserem Server (verschlüsselt, wie oben), und
-  Stripe meldet jedes Trinkgeld an unseren Webhook, der es in die eigene Firestore-Historie
-  dieses Künstlers schreibt. **In diesem Modus steht ein live.tips-Server im Pfad** — für die
-  Trinkgeld-Daten, nie für das Geld. Name und Nachricht eines Fans, falls hinterlassen,
-  wandern mit dem Trinkgeld in die eigene Historie dieses Künstlers und enden dort.
+  die App liest die Trinkgelder über diesen Server. Lässt der Schlüssel Webhooks zu, meldet
+  Stripe uns jedes Trinkgeld zusätzlich direkt. Aufbewahrt werden die Trinkgelder in der
+  eigenen Firestore-Historie dieses Künstlers. **In diesem Modus steht ein live.tips-Server im
+  Pfad** — für die Trinkgeld-Daten, nie für das Geld. Name und Nachricht eines Fans, falls
+  hinterlassen, wandern mit dem Trinkgeld in die eigene Historie dieses Künstlers und enden
+  dort.
 
 ## Das Relay — nur, wenn Revolut, MobilePay oder Monzo eingeschaltet sind
 
@@ -297,8 +332,7 @@ angemeldet ist:
   Unser Server schreibt das Trinkgeld **direkt in die eigene Historie dieses Künstlers** unter
   seiner uid — in die heutige Session, wenn ein Set läuft, oder sonst in das eigene Archiv der
   Band. Dort bleibt es, **solange die Band besteht**; es ist die eigene Historie des
-  Künstlers, und genau dafür hat er sich angemeldet. Das ist dieselbe Historie, in die der
-  Stripe-Webhook oben schreibt.
+  Künstlers, und genau dafür hat er sich angemeldet. In derselben Historie werden auch Kartentrinkgelder gespeichert.
 - Dein Name und deine Nachricht werden außerdem in den **Zahlungsverwendungszweck**
   eingesetzt, der sich in Revolut, MobilePay oder Monzo öffnet — so weiß der Künstler, wer
   Trinkgeld gegeben hat. Diese Unternehmen verarbeiten die Angaben dann nach ihren eigenen
@@ -314,9 +348,8 @@ daher:
 
 - Deine IP-Adresse wird an **Cloudflare Turnstile** gesendet — eine Bot-Prüfung, die auf der
   Trinkgeldseite läuft —, um zu prüfen, dass du kein Bot bist. Turnstile ist ein Produkt von
-  Cloudflare und wird anstelle eines CAPTCHAs eingesetzt, das dich profiliert. Turnstile und
-  unser DNS sind das Einzige, was Cloudflare noch für uns tut; das Relay selbst läuft
-  inzwischen auf Firebase. Siehe die
+  Cloudflare und wird anstelle eines CAPTCHAs eingesetzt, das dich profiliert. Das Relay
+  selbst läuft auf Firebase. Siehe die
   [Cloudflare-Datenschutzerklärung](https://www.cloudflare.com/privacypolicy/).
 - Deine IP wird außerdem zur **Ratenbegrenzung** von Anfragen verwendet — ein Trinkgeld
   senden, eine Trinkgeldseite anlegen, einen Code zum Hinzufügen eines Geräts einlösen. Was
@@ -341,8 +374,9 @@ Zahl. Sie enthält keine Daten von Fans.
 | --- | --- | --- |
 | **Google (Firebase)** | Konten, die synchronisierten Daten eines angemeldeten Künstlers, den verschlüsselten Stripe-Schlüssel, das Relay, Push-Tokens und deren Zustellung, Server-Logs | Das optionale Konto, das optionale Relay und Push-Benachrichtigungen |
 | **Google Cloud KMS** | Den Schlüssel, der das Stripe-Geheimnis eines angemeldeten Künstlers umschließt (nie das Geheimnis im Klartext) | Den gespeicherten Stripe-Schlüssel im Ruhezustand unlesbar halten |
-| **Stripe** | Die Zahlungsdaten des Fans, als eigenständiger Verantwortlicher; und, bei einem angemeldeten Künstler, die an unseren Webhook gesendeten Trinkgeld-Ereignisse | Trinkgelder per Karte |
-| **Cloudflare** | Die IP des Fans, für die Turnstile-Prüfung auf der Trinkgeldseite. Und unser DNS. | Bots vom Trinkgeldformular fernhalten |
+| **Stripe** | Die Zahlungsdaten des Fans, als eigenständiger Verantwortlicher; und, bei einem angemeldeten Künstler, die Anfragen, die unser Server mit dessen Schlüssel stellt, und etwaige an unseren Webhook gesendete Trinkgeld-Ereignisse | Trinkgelder per Karte |
+| **Cloudflare** | Die IP und den User-Agent aller, die diese Website laden; die oben beschriebene Besuchsstatistik; und die IP des Fans, für die Turnstile-Prüfung auf der Trinkgeldseite. Und unser DNS. | Die Website ausliefern und schützen, Besuche zählen, Bots vom Trinkgeldformular fernhalten |
+| **Resend** | Die E-Mail-Adresse, den Namen und den Text einer Nachricht, die wir an einen angemeldeten Nutzer senden | E-Mails von live.tips versenden |
 | **GitHub** | Die IP und den User-Agent aller, die diese Website laden | Hosting der Website |
 | **Dein Browser / der Push-Dienst deines Telefons** (z. B. Googles bei Chrome) | Ein Push-Token und den Inhalt der Benachrichtigung, falls du Benachrichtigungen eingeschaltet hast | Push-Benachrichtigungen zustellen |
 | **Revolut / MobilePay / Monzo** | Was auch immer der Fan in ihrer eigenen App tut, den Zahlungsverwendungszweck eingeschlossen | Diese Zahlungsmethoden |
@@ -361,11 +395,14 @@ Wir verkaufen nichts an niemanden, und sonst steht niemand auf dieser Liste.
   **berechtigtes Interesse** daran, einen kostenlosen, offenen Dienst nicht von Bots und
   Betrug zerstören zu lassen und die Konten der Künstler sicher zu halten.
 - Server-Logs: **berechtigtes Interesse** am Betrieb und an der Absicherung des Dienstes.
+- Besuchsstatistik und gelegentliche E-Mails zum Dienst selbst: **berechtigtes Interesse**
+  daran, zu wissen, ob das Projekt genutzt wird, und seinen Nutzern mitzuteilen, was sie
+  betrifft. Du kannst beidem jederzeit widersprechen.
 
 ## Dinge löschen
 
 Das zählt mehr als jedes Versprechen, das wir dazu geben könnten, also hier genau, was es
-heute gibt — einschließlich dessen, was es nicht gibt.
+heute gibt.
 
 - **Kein Konto**: Deinstalliere die App. Das war alles, und es ist weg.
 - **Eine Band**: Entfernst du eine Band in der App, werden ihre Cloud-Daten gelöscht — ihre
@@ -378,12 +415,11 @@ heute gibt — einschließlich dessen, was es nicht gibt.
 - **Ein Gerät**: Einstellungen → Sicherheit listet deine Geräte auf. Du kannst eines
   widerrufen oder dich überall sonst abmelden — was die Sitzung jedes anderen Geräts sofort
   beendet, nicht irgendwann.
-- **Dein ganzes Konto, mit einem Tipp: Diesen Knopf hat die App noch nicht.** Das geben wir
-  lieber zu, als etwas anderes vorzuspielen. Bis es ihn gibt, schreib an
-  **[contact@live.tips](mailto:contact@live.tips)**, und wir löschen das Konto und alles
-  darunter von Hand. In der Zwischenzeit kannst du schon jetzt jede Band löschen, was alles
-  Wesentliche entfernt — einschließlich des gespeicherten Stripe-Schlüssels — und ein leeres
-  Konto zurücklässt.
+- **Dein ganzes Konto**: Die App löscht es, in den Anmeldeeinstellungen deines Kontos,
+  zusammen mit jeder Band, jeder Trinkgeldseite, jeder Historie und jedem Gerät darunter, dem
+  Stripe-Schlüssel, den wir verwahren, und jedem Webhook, den wir hinzugefügt haben. Wenn du
+  nicht in die App kommst, schreib an **[contact@live.tips](mailto:contact@live.tips)**, und
+  wir erledigen es von Hand.
 
 ## Deine Rechte
 
@@ -411,5 +447,3 @@ du kannst genau nachlesen, was sich wann geändert hat.
 Diese Erklärung wird der Bequemlichkeit halber in allen Sprachen veröffentlicht, die die Seite
 unterstützt. Wenn eine Übersetzung und die englische Fassung voneinander abweichen, **gilt die
 englische Fassung**.
-</content>
-</invoke>

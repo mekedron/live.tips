@@ -1,8 +1,8 @@
 ---
 title: Warunki korzystania
 description: live.tips to darmowe oprogramowanie open source. Nie jesteśmy dostawcą płatności, nigdy nie przechowujemy Twoich pieniędzy i nie składamy obietnic co do napiwków, których nie widzimy. Szczegóły, prostymi słowami.
-updated: 2026-07-15
-updated_label: Ostatnia aktualizacja 15 lipca 2026
+updated: 2026-12-22
+updated_label: Ostatnia aktualizacja 22 grudnia 2026
 ---
 
 Niniejsze warunki obejmują aplikację live.tips, tę stronę, opcjonalne **konto** live.tips
@@ -91,12 +91,12 @@ Odpowiadasz za:
   stronie napiwków; niech będą zgodne z prawem i będą Twoje własne.
 - **Swój klucz Stripe.** To ograniczony klucz, który sam utworzyłeś. **Bez konta mieszka
   wyłącznie na Twoim urządzeniu.** Jeśli się zalogujesz, przenosi się na nasz serwer,
-  zaszyfrowany tak, że nikt — ani inne konto, ani my na widoku, ani nawet Ty — nie może go
-  odczytać z powrotem; od tej chwili Stripe zgłasza Twoje napiwki na nasz serwer, a Twoje
-  pozostałe urządzenia korzystają z klucza wyłącznie przez nas. Tak czy inaczej jest Twój:
-  traktuj urządzenie, które go przechowuje, tak, jak traktowałbyś gotówkę, a jeśli któreś
-  zaginie, unieważnij klucz w swoim panelu Stripe. Polityka prywatności rozpisuje to, zanim
-  się zalogujesz.
+  gdzie jest przechowywany w postaci zaszyfrowanej i żadne konto nie może go odczytać z
+  powrotem, nawet Twoje. Nasz serwer może go odszyfrować i robi to wyłącznie po to, żeby
+  łączyć się dla Ciebie z Twoim kontem Stripe; Twoje urządzenia korzystają z klucza
+  wyłącznie przez nas. Tak czy inaczej jest Twój: traktuj urządzenie, które go przechowuje,
+  tak, jak traktowałbyś gotówkę, a jeśli któreś zaginie, unieważnij klucz w swoim panelu
+  Stripe. Polityka prywatności rozpisuje to, zanim się zalogujesz.
 - **Swoje zespoły i wiadomości fanów, które wyświetlasz na ekranie.** Imię i wiadomość są
   pokazywane pełnej sali ludzi. To, co pojawia się na tym ekranie, moderujesz Ty.
 
@@ -156,9 +156,9 @@ antybotowego ani do atakowania usługi.
 ## Zakończenie
 
 - **Ty** możesz przestać w dowolnym momencie: wylogować się, usunąć zespół, usunąć stronę
-  napiwków albo odinstalować aplikację. Polityka prywatności mówi dokładnie, co usuwa każda z
-  tych czynności — i mówi uczciwie, że usunięcie całego konta jest na razie e-mailem na
-  **[contact@live.tips](mailto:contact@live.tips)**, a nie przyciskiem w aplikacji.
+  napiwków albo odinstalować aplikację. Polityka prywatności mówi dokładnie, co usuwa
+  każda z tych czynności. Całe konto też możesz usunąć w aplikacji albo napisać na
+  **[contact@live.tips](mailto:contact@live.tips)**, a zrobimy to za Ciebie.
 - **My** możemy zawiesić, unieważnić lub usunąć konto, stronę napiwków albo dostęp do usługi
   tam, gdzie są używane do którejkolwiek z wymienionych wyżej rzeczy, albo tam, gdzie
   pozostawienie ich w działaniu naraziłoby usługę lub inne osoby. Nie ma tu komisji

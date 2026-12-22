@@ -1,8 +1,8 @@
 ---
 title: Gebruiksvoorwaarden
 description: live.tips is gratis, open-source software. We zijn geen betaaldienstverlener, we houden je geld nooit vast, en we doen geen beloftes over fooien die we niet kunnen zien. De details, in gewone taal.
-updated: 2026-07-15
-updated_label: Laatst bijgewerkt op 15 juli 2026
+updated: 2026-12-22
+updated_label: Laatst bijgewerkt op 22 december 2026
 ---
 
 Deze voorwaarden gelden voor de live.tips-app, deze website, het optionele live.tips-**account** en
@@ -88,12 +88,12 @@ Jij bent verantwoordelijk voor:
 - **Wat je publiceert.** Je artiestennaam en bericht verschijnen op een openbare fooienpagina; hou
   ze rechtmatig en van jezelf.
 - **Je Stripe-sleutel.** Het is een beperkte sleutel die je zelf hebt aangemaakt. **Zonder account
-  leeft hij alleen op je apparaat.** Als je inlogt, verhuist hij naar onze server, versleuteld zodat
-  niemand — geen ander account, wij niet in het volle zicht, en zelfs jij niet — hem kan teruglezen;
-  van dan af meldt Stripe je fooien aan onze server en gebruiken je andere apparaten de sleutel
-  alleen via ons. Hoe dan ook is hij van jou: behandel een apparaat dat hem bevat zoals je contant
-  geld zou behandelen, en trek de sleutel in via je Stripe-dashboard als er een zoekraakt. Het
-  Privacybeleid legt dit uit voordat je inlogt.
+  leeft hij alleen op je apparaat.** Als je inlogt, verhuist hij naar onze server, waar hij
+  versleuteld wordt bewaard en geen enkel account hem kan teruglezen, zelfs het jouwe niet. Onze
+  server kan hem ontsleutelen, en doet dat alleen om voor jou je Stripe-account te bereiken; je
+  apparaten gebruiken de sleutel alleen via ons. Hoe dan ook is hij van jou: behandel een apparaat
+  dat hem bevat zoals je contant geld zou behandelen, en trek de sleutel in via je Stripe-dashboard
+  als er een zoekraakt. Het Privacybeleid legt dit uit voordat je inlogt.
 - **Je bands, en de fanberichten die je op het scherm zet.** Een naam en een bericht worden getoond
   aan een zaal vol mensen. Wat er op dat scherm verschijnt, is aan jou om te modereren.
 
@@ -149,10 +149,10 @@ of om de dienst aan te vallen.
 
 ## Ermee stoppen
 
-- **Jij** kunt op elk moment stoppen: uitloggen, een band verwijderen, een fooienpagina verwijderen,
-  of de app deïnstalleren. Het Privacybeleid zegt precies wat elk daarvan verwijdert — en zegt
-  eerlijk dat een heel account verwijderen voorlopig een e-mail naar
-  **[contact@live.tips](mailto:contact@live.tips)** is en geen knop in de app.
+- **Jij** kunt op elk moment stoppen: uitloggen, een band verwijderen, een fooienpagina
+  verwijderen, of de app deïnstalleren. Het Privacybeleid zegt precies wat elk daarvan
+  verwijdert. Je kunt ook je hele account verwijderen in de app, of schrijf naar
+  **[contact@live.tips](mailto:contact@live.tips)** en wij doen het.
 - **Wij** mogen een account, een fooienpagina of de toegang tot de dienst opschorten, intrekken of
   verwijderen waar die wordt gebruikt voor een van de hierboven genoemde dingen, of waar hem laten
   draaien de dienst of andere mensen in gevaar zou brengen. Er is hier geen bezwarencommissie. Er is

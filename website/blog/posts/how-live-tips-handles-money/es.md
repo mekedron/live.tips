@@ -41,12 +41,13 @@ de live.tips en escena en absoluto.
 
 **Al iniciar sesión, la clave se traslada a nosotros** — porque una clave que solo existe
 en un móvil no puede servir también a la tablet del escenario. La ciframos (una clave
-AES-256 por secreto, envuelta a su vez por Google Cloud KMS) y la guardamos donde nada
-pueda volver a leerla: ni otra cuenta, ni nosotros echando un vistazo a una base de
-datos, ni siquiera tú. Solo se descifra dentro de nuestras funciones, se usa para hablar
-con Stripe en tu nombre, y no se vuelve a entregar nunca a un dispositivo. Dígase con
-claridad: iniciar sesión pone un servidor de live.tips en el camino entre Stripe y tu
-historial de propinas. Nunca el dinero — los datos.
+AES-256 por secreto, envuelta a su vez por Google Cloud KMS) y la guardamos donde ninguna
+cuenta puede volver a leerla, ni siquiera la tuya, y donde un vistazo a la base de datos
+solo muestra texto cifrado. Nuestras funciones pueden descifrarla, porque la usan para
+hablar con Stripe en tu nombre. Es lo único para lo que la usan, y no se vuelve a
+entregar nunca a un dispositivo. Dígase con claridad: iniciar sesión pone un servidor de
+live.tips en el camino entre Stripe y tu historial de propinas. Nunca el dinero — los
+datos.
 
 ## Los servidores, y lo que no pueden hacer
 
@@ -62,11 +63,13 @@ vino a buscar se barre antes de que pase una hora. No ve dinero y se autoelimina
 días de inactividad. Si solo usas Stripe y nunca inicias sesión, nunca se contacta con el
 relé en absoluto.
 
-**El webhook** existe solo en cuanto inicias sesión. Como tu clave vive ahora con
-nosotros, Stripe informa de cada propina a una pequeña función nuestra, que la escribe en
-tu propio historial para que tus otros dispositivos puedan mostrarla. Es una copia de un
-evento, no una copia del dinero. No puede mover ni un céntimo, y solo puede escribir en la
-única cuenta a la que pertenece.
+**El lado de Stripe** existe solo en cuanto inicias sesión. Como tu clave vive ahora con
+nosotros, tu app pide a un pequeño conjunto de funciones nuestras que creen tu enlace de
+propina y lean tus propinas, a partir de una lista fija de operaciones. Si tu clave
+permite webhooks, Stripe también nos informa directamente de cada propina, para que
+lleguen también las que caen entre una sesión y otra. Es una copia de un evento, no una
+copia del dinero. No puede mover ni un céntimo, y solo sirve a la única cuenta a la que
+pertenece.
 
 Ninguno de los dos servidores puede llevarse una parte, porque ninguno está ni cerca del
 dinero. Lo máximo que cualquiera de ellos puede hacer es fallar — y una configuración que
@@ -79,15 +82,16 @@ tu bote, tu clave y tu historial de propinas viven en el dispositivo y en ningú
 sitio. No hay nada a lo que registrarse.
 
 Iniciar sesión —con Apple, con Google o como invitado— ya es posible, y existe por una
-sola razón: un segundo dispositivo. Si la tablet del escenario y el móvil de tu
-bolsillo han de mostrar la misma noche, algo tiene que situarse entre ellos, y ese algo
-es Firestore, bajo un identificador de usuario que solo tú puedes leer. Tus grupos, tus
+sola razón: un segundo dispositivo. Si la tablet del escenario y el móvil de tu bolsillo
+han de mostrar la misma noche, algo tiene que situarse entre ellos, y ese algo es
+Firestore, bajo un identificador de usuario que solo tú puedes leer. Tus grupos, tus
 ajustes, tu historial de propinas — y, cifrada como se ha dicho, tu clave de Stripe —
 viven ahí. Eso es un cambio real en la historia de la privacidad y merece decirse con
 claridad en vez de descubrirse: sin cuenta, ningún servidor ve jamás una propina; con
-cuenta, la ve tu propio rincón del nuestro, y es nuestro webhook el que la escribe ahí. Es
-el precio del segundo dispositivo, y está en tu mano pagarlo o rechazarlo. Lo que nunca
-toca es el dinero: una cuenta mueve tus datos, no tu saldo, y sigue sin haber comisión.
+cuenta, la ve tu propio rincón del nuestro, y es por nuestro servidor por donde pasan tus
+propinas. Es el precio del segundo dispositivo, y está en tu mano pagarlo o rechazarlo.
+Lo que nunca toca es el dinero: una cuenta mueve tus datos, no tu saldo, y sigue sin
+haber comisión.
 
 ## Por qué no deberías creernos sin más
 
@@ -98,4 +102,3 @@ una propina de demostración y lee las peticiones. Hay menos de las que esperas.
 
 Esa es la verdadera promesa del producto. No que seamos de fiar, sino que no necesitas
 que lo seamos.
-</content>

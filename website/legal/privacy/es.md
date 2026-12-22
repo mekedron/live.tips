@@ -1,8 +1,8 @@
 ---
 title: Política de privacidad
-description: live.tips no tiene cookies, ni analíticas, ni rastreo, y funciona sin ninguna cuenta. Si eliges iniciar sesión, aquí tienes exactamente qué se guarda, dónde, quién lo guarda y durante cuánto tiempo.
-updated: 2026-07-15
-updated_label: Última actualización 15 de julio de 2026
+description: live.tips no tiene cookies, ni anuncios, ni rastreo entre sitios, solo unas estadísticas de visitas básicas y sin cookies, y funciona sin ninguna cuenta. Si eliges iniciar sesión, aquí tienes exactamente qué se guarda, dónde, quién lo guarda y durante cuánto tiempo.
+updated: 2026-12-22
+updated_label: Última actualización 22 de diciembre de 2026
 ---
 
 live.tips es un bote de propinas de código abierto para artistas. Lo gestiona **Nikita
@@ -20,12 +20,16 @@ mientras mantengas la banda» antes que afirmar que no guardamos nada y estar eq
   iniciar sesión — y entonces parte de ello se guarda en un servidor, y más de lo que antes
   se guardaba. Qué es qué, se explica más abajo.
 - **Sin cookies.** Ni una, en ninguna parte.
-- **Sin analíticas, sin rastreo, sin anuncios, sin scripts de terceros** en este sitio web.
+- **Estadísticas de visitas básicas, y nada más.** Usamos Cloudflare Web Analytics para ver más
+  o menos cuánta gente nos visita. No instala cookies y no te sigue a otros sitios. No hay
+  anuncios.
+- **Si inicias sesión, podemos ver tu dirección de correo.** Con Iniciar sesión con Apple
+  puedes ocultarla. Solo la usamos para escribirte sobre el propio servicio, nunca con fines de
+  marketing.
 - **Nunca tocamos tu dinero.** Las propinas van directamente del fan a la cuenta propia del
   artista en Stripe, Revolut, MobilePay o Monzo. Nunca hay ningún saldo de live.tips.
 - **Sin cuenta, la app solo habla con Stripe** — con ningún servidor de live.tips. Si inicias
-  sesión, eso cambia: tu clave de Stripe se traslada a nuestro servidor y Stripe nos informa
-  de tus propinas, para que podamos ponerlas en tus otros dispositivos. Ese es el precio
+  sesión, eso cambia: tu clave de Stripe se traslada a nuestro servidor y tus propinas pasan por nosotros, para que podamos ponerlas en tus otros dispositivos. Ese es el precio
   honesto de iniciar sesión, y se explica por completo más abajo.
 - **Las notificaciones push son nuevas, opcionales y solo para cuentas con sesión iniciada.**
   No se envía nada a un dispositivo que nunca las activó, y a un dispositivo sin cuenta nunca
@@ -42,9 +46,27 @@ podemos desactivarlo. GitHub lo trata bajo su propia
 [declaración de privacidad](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 Nosotros no leemos esos registros y GitHub no nos los muestra.
 
-Más allá de eso, las páginas que estás leyendo **no cargan nada de nadie más**: las fuentes,
-los iconos y las imágenes se sirven desde el propio live.tips. No hay Google Analytics, ni
-gestor de etiquetas, ni píxel, ni widget incrustado.
+El sitio se entrega a través de **Cloudflare**, que por tanto también ve la dirección IP y el
+user-agent del navegador de cada petición, y filtra el tráfico malicioso.
+
+Más allá de eso, las páginas que estás leyendo cargan **una sola cosa de terceros**: el pequeño
+script de Cloudflare Web Analytics que se describe más abajo. Las fuentes, los iconos y las
+imágenes se sirven desde el propio live.tips. No hay Google Analytics, ni gestor de etiquetas,
+ni píxel publicitario, ni widget incrustado.
+
+### Estadísticas de visitas
+
+Usamos **Cloudflare Web Analytics** porque queremos saber si alguien usa siquiera este
+proyecto. Funciona en este sitio web y en la **versión de navegador** de la app, que se sirve
+desde la misma dirección. Nos dice, en totales: cuántas visitas hubo, qué páginas se abrieron,
+desde qué sitio llegó una visita, el país, el tipo de navegador, de sistema y de dispositivo, y
+lo rápido que cargaron las páginas. Las páginas de propinas que los fans abren en
+`tip.live.tips` no lo llevan.
+
+No instala cookies, no guarda nada en tu navegador y no te rastrea por otros sitios web. No
+vinculamos estas estadísticas a tu cuenta, y nunca incluyen tus propinas, tu clave de Stripe ni
+nada de lo que escribas. Si prefieres que no se cuente tu visita, un bloqueador de contenido
+que bloquee `cloudflareinsights.com` lo detiene, y todo sigue funcionando.
 
 El sitio guarda **dos valores en el `localStorage` de tu navegador**, ambos establecidos por
 ti, ambos legibles solo por este sitio, y ninguno se envía nunca a ninguna parte:
@@ -73,13 +95,14 @@ La app se ejecuta **en el propio dispositivo del artista**, y todo lo que sabe v
 - Desinstalar la app lo borra todo. No hay copia de seguridad en la nube por nuestra parte,
   porque en este modo, por nuestra parte, no hay nube.
 
-**Nosotros nunca recibimos nada de esto.** La app se distribuye sin SDK de analíticas, sin
-informador de fallos y sin código publicitario — ninguno, ni siquiera desactivados. (Las
-notificaciones push existen, pero son una función para cuentas con sesión iniciada y están
-apagadas hasta que las activas — véase *Modo dos*. A un dispositivo sin cuenta nunca se le
-envía ninguna.)
+**Nosotros nunca recibimos nada de esto.** La app en sí se distribuye sin SDK de analíticas,
+sin informador de fallos y sin código publicitario — ninguno, ni siquiera desactivados. El
+único añadido está en la **versión de navegador**, donde la página que carga la app lleva las
+estadísticas de visitas descritas en *Este sitio web*. (Las notificaciones push existen, pero
+son una función para cuentas con sesión iniciada y están apagadas hasta que las activas — véase
+*Modo dos*. A un dispositivo sin cuenta nunca se le envía ninguna.)
 
-Dos aclaraciones, para que la afirmación de «no habla con nadie» siga siendo exactamente cierta:
+Dos aclaraciones, para que esto siga siendo exactamente cierto:
 
 - La app descarga los **tipos de cambio de divisas** una vez al día desde APIs públicas de
   tipos (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Son simples
@@ -87,7 +110,8 @@ Dos aclaraciones, para que la afirmación de «no habla con nadie» siga siendo 
   ni sobre ninguna propina — pero, como cualquier petición web, sí revelan tu dirección IP a
   esos servicios.
 - Si usas la **versión de navegador** de la app, tu navegador la descarga desde nuestro
-  alojamiento estático (véase *Este sitio web*, más arriba).
+  alojamiento estático, y se aplican las estadísticas de visitas (véase *Este sitio web*, más
+  arriba).
 
 ### Modo dos — has iniciado sesión. Entonces algunos datos salen del dispositivo, a propósito.
 
@@ -106,10 +130,16 @@ El servidor es **Firebase**, que es Google. Hay tres maneras de tener una cuenta
   correo y un nombre. (Con Apple puedes ocultar tu correo; entonces Apple nos da una dirección
   de reenvío en su lugar, y solo entrega tu nombre la primerísima vez que inicias sesión.)
 - **Una cuenta de invitado** — una cuenta anónima sin correo y sin nombre. Sincroniza y se
-  puede revocar, pero no hay nada con lo que recuperarla si pierdes el dispositivo. Es un uid
-  y nada más. Una cuenta de invitado no puede usar la custodia de la clave de Stripe en el
-  servidor ni las notificaciones push que se describen más abajo, porque ambas necesitan una
-  cuenta que podamos devolverte.
+  puede revocar, pero no hay nada con lo que recuperarla si pierdes el dispositivo. Es un uid y
+  nada más. Tu clave de Stripe se guarda igual que en cualquier otra cuenta, pero una cuenta de
+  invitado no recibe notificaciones push.
+
+**Podemos ver esa dirección de correo y ese nombre.** Aparecen en nuestra consola de Firebase,
+en la lista de cuentas. Los usamos para gestionar tu cuenta y, rara vez, para escribirte sobre
+el propio servicio: un problema que te afecta, un cambio importante o una pregunta sobre si el
+servicio debería continuar. No enviamos marketing ni boletines, y no damos la dirección a nadie
+salvo a las empresas que transportan el mensaje por nosotros (véase *Quién trata qué*). Si no
+quieres recibir esos correos, dilo en una respuesta y dejaremos de enviarlos.
 
 Una vez has iniciado sesión, la cuenta recibe su propio rincón privado en la base de datos
 **Cloud Firestore** de Google, en `users/<your uid>/`. Las reglas de seguridad conceden ese
@@ -144,18 +174,18 @@ Este es el cambio más grande, y el que más vale la pena leer.
 uno, y no ha cambiado.
 
 **Al iniciar sesión, sí sale — hacia nosotros.** La clave se cifra (una clave AES-256 por
-secreto, envuelta a su vez por Google Cloud KMS) y se guarda en el servidor en un lugar que
-**nadie puede volver a leer — ni otra cuenta, ni siquiera tú.** Solo se descifra dentro de
-nuestras Cloud Functions, se usa para hablar con Stripe en tu nombre, y no se vuelve a entregar
-nunca a un dispositivo.
+secreto, envuelta a su vez por Google Cloud KMS) y se guarda en nuestro servidor, donde
+**ninguna cuenta puede volver a leerla, ni siquiera la tuya**. Nuestras Cloud Functions pueden
+descifrarla: así es como hablan con Stripe en tu nombre, y es lo único para lo que la usan. No
+se vuelve a entregar nunca a un dispositivo.
 
-Como la clave vive ahora con nosotros, **Stripe informa de tus propinas directamente a nuestro
-servidor**: registramos un webhook en tu propia cuenta de Stripe, y Stripe avisa a ese webhook
-cada vez que se paga una propina. Nuestra función escribe la propina en el historial de tu
-cuenta (véase más abajo). Tu app ya no consulta a Stripe periódicamente para una cuenta con
-sesión iniciada; llega a Stripe solo a través de una lista estrecha y fija de operaciones en
-nuestro servidor (crear tu enlace de propina, generar un enlace de petición de canción y volver
-a leer tus propias propinas para conciliarlas).
+Como la clave vive ahora con nosotros, **tu app llega a Stripe a través de nuestro servidor**,
+mediante una lista estrecha y fija de operaciones: crear tu enlace de propina, generar un
+enlace de petición de canción y leer tus propias propinas. Durante una sesión, las propinas
+pasan por nuestro servidor de camino a tu pantalla y se guardan en el historial de tu cuenta
+(véase más abajo). Si además tu clave tiene el permiso de webhooks de Stripe, que nosotros no
+pedimos, registramos un webhook en tu cuenta de Stripe, y entonces Stripe nos avisa
+directamente de cada propina, también entre una sesión y otra.
 
 Así que, dicho sin eufemismos: **para una cuenta con sesión iniciada ahora hay un servidor de
 live.tips en el camino entre Stripe y tu historial.** Seguimos sin tocar nunca el dinero — una
@@ -235,10 +265,12 @@ Cómo te llegan tus propinas depende del modo:
   restringida del propio artista — directamente del dispositivo a `api.stripe.com`. **No hay
   ningún servidor de live.tips en ese camino.**
 - **Con sesión iniciada**, la clave vive en nuestro servidor (cifrada, como se ha explicado), y
-  Stripe informa de cada propina a nuestro webhook, que la escribe en el propio historial de
-  Firestore de ese artista. **En este modo sí hay un servidor de live.tips en el camino** —
-  para los datos de la propina, nunca para el dinero. El nombre y el mensaje de un fan, si dejó
-  alguno, viajan con la propina hasta el propio historial de ese artista y ahí se detienen.
+  la app lee las propinas a través de ese servidor. Si la clave permite webhooks, Stripe
+  también nos informa directamente de cada propina. Las propinas se conservan en el propio
+  historial de Firestore de ese artista. **En este modo sí hay un servidor de live.tips en el
+  camino** — para los datos de la propina, nunca para el dinero. El nombre y el mensaje de un
+  fan, si dejó alguno, viajan con la propina hasta el propio historial de ese artista y ahí se
+  detienen.
 
 ## El relé — solo si Revolut, MobilePay o Monzo están activados
 
@@ -289,8 +321,7 @@ iniciado sesión:
   servidor escribe la propina **directamente en el propio historial de ese artista** bajo su
   uid — en la sesión de esta noche si hay una en marcha, o en el archivo de la propia banda si
   no. Ahí permanece **mientras la banda exista**; es el propio historial del artista, y es
-  justo para lo que inició sesión. Es el mismo historial en el que escribe el webhook de
-  Stripe, más arriba.
+  justo para lo que inició sesión. Las propinas con tarjeta se guardan en ese mismo historial.
 - Tu nombre y tu mensaje también se colocan en la **nota de pago** que se abre en Revolut,
   MobilePay o Monzo — así es como el artista sabe quién dejó la propina. Esas empresas lo tratan
   después bajo sus propias políticas de privacidad.
@@ -304,9 +335,9 @@ bots, así que:
 
 - Tu dirección IP se envía a **Cloudflare Turnstile** — una comprobación antibot que se ejecuta
   en la página de propinas — para verificar que no eres un bot. Turnstile es un producto de
-  Cloudflare y se usa en lugar de un CAPTCHA que te perfile. Turnstile y nuestro DNS son lo
-  único que Cloudflare sigue haciendo por nosotros; el relé en sí ahora se ejecuta en Firebase.
-  Véase la [Política de privacidad de Cloudflare](https://www.cloudflare.com/privacypolicy/).
+  Cloudflare y se usa en lugar de un CAPTCHA que te perfile. El relé en sí se ejecuta en
+  Firebase. Véase la
+  [Política de privacidad de Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - Tu IP se usa también para **limitar la frecuencia** de las peticiones — enviar una propina,
   crear una página de propinas, canjear un código para añadir un dispositivo. Lo que guardamos
   para eso es un **hash criptográfico de la IP con sal**, nunca la IP en sí, durante unas **dos
@@ -329,8 +360,9 @@ de fans.
 | --- | --- | --- |
 | **Google (Firebase)** | Las cuentas, los datos sincronizados de un artista con sesión iniciada, la clave de Stripe cifrada, el relé, los tokens push y su entrega, los registros del servidor | La cuenta opcional, el relé opcional y las notificaciones push |
 | **Google Cloud KMS** | La clave que envuelve el secreto de Stripe de un artista con sesión iniciada (nunca el secreto en claro) | Mantener ilegible en reposo la clave de Stripe guardada |
-| **Stripe** | Los datos de pago del fan, como responsable independiente; y, para un artista con sesión iniciada, los eventos de propina enviados a nuestro webhook | Las propinas con tarjeta |
-| **Cloudflare** | La IP del fan, para la comprobación de Turnstile en la página de propinas. Y nuestro DNS. | Mantener a los bots fuera del formulario de propinas |
+| **Stripe** | Los datos de pago del fan, como responsable independiente; y, para un artista con sesión iniciada, las peticiones que nuestro servidor hace con su clave y los eventos de propina que se envíen a nuestro webhook | Las propinas con tarjeta |
+| **Cloudflare** | La IP y el user-agent de quien cargue este sitio web; las estadísticas de visitas descritas más arriba; y la IP del fan, para la comprobación de Turnstile en la página de propinas. Y nuestro DNS. | Entregar y proteger el sitio web, contar las visitas, mantener a los bots fuera del formulario de propinas |
+| **Resend** | La dirección de correo, el nombre y el texto de un mensaje que enviamos a un usuario con sesión iniciada | Enviar correo desde live.tips |
 | **GitHub** | La IP y el user-agent de quien cargue este sitio web | Alojar el sitio web |
 | **El servicio de push de tu navegador / teléfono** (p. ej., el de Google para Chrome) | Un token push y el contenido de la notificación, si activaste las notificaciones | Entregar las notificaciones push |
 | **Revolut / MobilePay / Monzo** | Lo que el fan haga en su propia app, incluida la nota de pago | Esos métodos de pago |
@@ -348,11 +380,14 @@ No vendemos nada a nadie, y no hay nadie más en esa lista.
   **interés legítimo** en evitar que un servicio libre y gratuito sea destruido por bots y
   fraude, y en mantener seguras las cuentas de los artistas.
 - Registros del servidor: **interés legítimo** en operar y proteger el servicio.
+- Estadísticas de visitas y correos ocasionales sobre el propio servicio: **interés legítimo**
+  en saber si el proyecto se usa y en contar a sus usuarios lo que les afecta. Puedes oponerte
+  a cualquiera de las dos cosas en cualquier momento.
 
 ## Cómo se borra cada cosa
 
 Esto importa más que cualquier promesa que pudiéramos hacer al respecto, así que aquí está
-exactamente lo que existe hoy — incluido lo que no existe.
+exactamente lo que existe hoy.
 
 - **Sin cuenta**: desinstala la app. Eso es todo, se acabó.
 - **Una banda**: eliminar una banda en la app borra los datos de esa banda en la nube — sus
@@ -365,11 +400,10 @@ exactamente lo que existe hoy — incluido lo que no existe.
 - **Un dispositivo**: Ajustes → Seguridad lista tus dispositivos. Puedes revocar uno, o cerrar
   sesión en todos los demás — lo que termina la sesión de todos los demás dispositivos de
   inmediato, no a la larga.
-- **Tu cuenta entera, con un solo toque: la app todavía no tiene ese botón.** Preferimos
-  admitirlo antes que fingir lo contrario. Hasta que exista, escribe a
-  **[contact@live.tips](mailto:contact@live.tips)** y borraremos la cuenta y todo lo que
-  contiene, a mano. Mientras tanto, ya puedes borrar todas las bandas, lo que elimina todo lo
-  sustancial — incluida la clave de Stripe guardada — y deja atrás una cuenta vacía.
+- **Tu cuenta entera**: la app la borra, desde los ajustes de inicio de sesión de tu cuenta,
+  junto con todas las bandas, páginas de propinas, historiales y dispositivos que contiene, la
+  clave de Stripe que guardamos y cualquier webhook que hayamos añadido. Si no puedes entrar en
+  la app, escribe a **[contact@live.tips](mailto:contact@live.tips)** y lo haremos a mano.
 
 ## Tus derechos
 
@@ -396,5 +430,3 @@ git** — puedes ver exactamente qué cambió y cuándo.
 
 Esta política se publica en todos los idiomas que admite el sitio, por comodidad. Si una
 traducción y la versión en inglés no coinciden, **la versión en inglés es la que cuenta**.
-</content>
-</invoke>

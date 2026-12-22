@@ -1,8 +1,8 @@
 ---
 title: Informativa sulla privacy
-description: live.tips non ha cookie, non ha analytics e non traccia nessuno, e funziona senza alcun account. Se scegli di accedere, ecco esattamente cosa viene conservato, dove, da chi e per quanto tempo.
-updated: 2026-07-15
-updated_label: Ultimo aggiornamento 15 luglio 2026
+description: live.tips non ha cookie, non ha pubblicità e non traccia nessuno da un sito all'altro, ha solo statistiche di visita essenziali e senza cookie, e funziona senza alcun account. Se scegli di accedere, ecco esattamente cosa viene conservato, dove, da chi e per quanto tempo.
+updated: 2026-12-22
+updated_label: Ultimo aggiornamento 22 dicembre 2026
 ---
 
 live.tips è un barattolo delle mance open source per artisti. È gestito da **Nikita Rabykin**,
@@ -19,13 +19,15 @@ finché conservi la band» piuttosto che sostenere di non conservare nulla e sba
   puoi accedere — e allora una parte di tutto ciò viene conservata su un server, e più di prima.
   Cosa e come è spiegato qui sotto.
 - **Nessun cookie.** Neanche uno, da nessuna parte.
-- **Nessun analytics, nessun tracciamento, nessuna pubblicità, nessuno script di terze parti**
-  su questo sito.
+- **Statistiche di visita essenziali, e nient'altro.** Usiamo Cloudflare Web Analytics per vedere
+  all'incirca quante persone ci visitano. Non imposta cookie e non ti segue su altri siti. Non c'è
+  pubblicità.
+- **Se effettui l'accesso, possiamo vedere il tuo indirizzo email.** Con Accedi con Apple puoi
+  nasconderlo. Lo usiamo solo per scriverti a proposito del servizio stesso, mai per marketing.
 - **Non tocchiamo mai il tuo denaro.** Le mance vanno dritte dal fan all'account Stripe,
   Revolut, MobilePay o Monzo dell'artista. Non esiste alcun saldo live.tips, mai.
 - **Senza account, l'app parla soltanto con Stripe** — con nessun server live.tips. Se effettui
-  l'accesso, questo cambia: la tua chiave Stripe si sposta sul nostro server e Stripe ci segnala
-  le tue mance, così da poterle mettere sui tuoi altri dispositivi. È questo il costo onesto
+  l'accesso, questo cambia: la tua chiave Stripe si sposta sul nostro server e le tue mance passano da noi, così da poterle mettere sui tuoi altri dispositivi. È questo il costo onesto
   dell'accesso, ed è spiegato per intero qui sotto.
 - **Le notifiche push sono una novità, facoltative e solo per gli account con accesso effettuato.**
   Nulla viene inviato a un dispositivo che non le ha mai attivate, e a un dispositivo senza account
@@ -42,9 +44,27 @@ GitHub li tratta secondo la propria
 [informativa sulla privacy](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 Noi non leggiamo quei log e GitHub non ce li mostra.
 
-Al di là di questo, le pagine che stai leggendo non caricano **nulla da nessun altro**: font, icone
-e immagini sono serviti da live.tips stesso. Non c'è Google Analytics, non c'è un tag manager,
-non c'è alcun pixel, non c'è alcun widget incorporato.
+Il sito viene distribuito tramite **Cloudflare**, che quindi vede anch'esso l'indirizzo IP e lo
+user-agent del browser di ogni richiesta, e filtra il traffico malevolo.
+
+Al di là di questo, le pagine che stai leggendo caricano **una sola cosa da terzi**: il piccolo
+script di Cloudflare Web Analytics descritto qui sotto. Font, icone e immagini sono serviti da
+live.tips stesso. Non c'è Google Analytics, non c'è un tag manager, non c'è alcun pixel
+pubblicitario, non c'è alcun widget incorporato.
+
+### Statistiche di visita
+
+Usiamo **Cloudflare Web Analytics** perché vogliamo sapere se qualcuno usa davvero questo progetto.
+Funziona su questo sito e nella **versione browser** dell'app, che viene servita dallo stesso
+indirizzo. Ci dice, in totali: quante visite ci sono state, quali pagine sono state aperte, da quale
+sito è arrivata una visita, il paese, il tipo di browser, di sistema e di dispositivo, e quanto
+velocemente si sono caricate le pagine. Le pagine delle mance che i fan aprono su `tip.live.tips`
+non lo contengono.
+
+Non imposta cookie, non memorizza nulla nel tuo browser e non ti traccia su altri siti web. Non
+colleghiamo queste statistiche al tuo account, e non includono mai le tue mance, la tua chiave
+Stripe o qualsiasi cosa tu digiti. Se preferisci che la tua visita non venga conteggiata, un blocco
+dei contenuti che blocchi `cloudflareinsights.com` lo ferma, e tutto continua a funzionare.
 
 Il sito memorizza **due valori nel `localStorage` del tuo browser**, entrambi impostati da te,
 entrambi leggibili solo da questo sito e nessuno dei due inviato mai da nessuna parte:
@@ -73,21 +93,22 @@ L'app gira **sul dispositivo dell'artista**, e tutto ciò che sa vive lì:
 - Disinstallare l'app cancella tutto quanto. Non c'è alcun backup nel cloud dalla nostra parte,
   perché in questa modalità dalla nostra parte non c'è alcun cloud.
 
-**Noi non riceviamo nulla di tutto ciò.** L'app non contiene alcun SDK di analytics, alcuno
+**Noi non riceviamo nulla di tutto ciò.** L'app in sé non contiene alcun SDK di analytics, alcuno
 strumento di segnalazione dei crash e alcun codice pubblicitario — nessuno, nemmeno disattivato.
-(Le notifiche push esistono, ma sono una funzione riservata a chi ha effettuato l'accesso e sono
-disattivate finché non le attivi — vedi *Modalità due*. A un dispositivo senza account non ne viene
-mai inviata nessuna.)
+L'unica aggiunta è nella **versione browser**, dove la pagina che carica l'app contiene le
+statistiche di visita descritte in *Questo sito*. (Le notifiche push esistono, ma sono una funzione
+riservata a chi ha effettuato l'accesso e sono disattivate finché non le attivi — vedi *Modalità
+due*. A un dispositivo senza account non ne viene mai inviata nessuna.)
 
-Due precisazioni, perché l'affermazione «non parla con nessuno» resti esattamente vera:
+Due precisazioni, perché tutto questo resti esattamente vero:
 
 - L'app scarica i **tassi di cambio delle valute** una volta al giorno da API pubbliche
   (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`). Sono semplici richieste
   di un elenco pubblico di tassi. Non trasportano alcuna informazione su di te, sull'artista
   o su qualsiasi mancia — ma, come qualsiasi richiesta web, rivelano il tuo indirizzo IP
   a quei servizi.
-- Se usi la **versione browser** dell'app, il tuo browser la scarica dal nostro host statico
-  (vedi *Questo sito* qui sopra).
+- Se usi la **versione browser** dell'app, il tuo browser la scarica dal nostro host statico, e
+  valgono le statistiche di visita (vedi *Questo sito* qui sopra).
 
 ### Modalità due — hai effettuato l'accesso. Allora alcuni dati lasciano il dispositivo, di proposito.
 
@@ -104,11 +125,17 @@ Il server è **Firebase**, cioè Google. Ci sono tre modi per avere un account:
   passa: un identificativo utente (uid) e, di solito, un indirizzo email e un nome. (Con Apple
   puoi nascondere la tua email; in quel caso Apple ci dà un indirizzo relay al suo posto, e ci
   passa il tuo nome soltanto la primissima volta che effettui l'accesso.)
-- **Un account ospite** — un account anonimo, senza email e senza nome. Si sincronizza e può
-  essere revocato, ma se perdi il dispositivo non c'è nulla con cui recuperarlo. È un uid e
-  niente più. Un account ospite non può usare la custodia della chiave Stripe lato server né le
-  notifiche push descritte più avanti, perché entrambe richiedono un account che possiamo
-  restituirti.
+- **Un account ospite** — un account anonimo, senza email e senza nome. Si sincronizza e può essere
+  revocato, ma se perdi il dispositivo non c'è nulla con cui recuperarlo. È un uid e niente più. La
+  tua chiave Stripe viene conservata allo stesso modo che per qualsiasi altro account, ma un account
+  ospite non riceve notifiche push.
+
+**Possiamo vedere quell'indirizzo email e quel nome.** Compaiono nella nostra console Firebase,
+nell'elenco degli account. Li usiamo per far funzionare il tuo account e, raramente, per scriverti a
+proposito del servizio stesso: un problema che ti riguarda, un cambiamento importante o una domanda
+sul fatto che il servizio debba continuare o meno. Non inviamo marketing né newsletter, e non diamo
+l'indirizzo a nessuno tranne che alle società che recapitano il messaggio per noi (vedi *Chi tratta
+cosa*). Se non vuoi ricevere queste email, dillo in una risposta e smetteremo.
 
 Una volta effettuato l'accesso, l'account riceve un proprio angolo privato del database **Cloud
 Firestore** di Google, all'indirizzo `users/<your uid>/`. Le regole di sicurezza concedono
@@ -142,19 +169,19 @@ Questo è il cambiamento più grande, e quello che vale di più la pena leggere.
 **Senza account, la tua chiave Stripe con permessi limitati non lascia mai il tuo dispositivo.**
 È la Modalità uno, ed è invariata.
 
-**Quando effettui l'accesso, invece lo lascia — verso di noi.** La chiave viene cifrata (una
-chiave AES-256 per singolo segreto, a sua volta protetta da Google Cloud KMS) e conservata lato
-server in un posto che **nessuno può rileggere — né un altro account, né nemmeno tu.** Viene aperta
-soltanto all'interno delle nostre Cloud Functions, usata per dialogare con Stripe per tuo conto,
-e mai più consegnata a un dispositivo.
+**Quando effettui l'accesso, invece lo lascia — verso di noi.** La chiave viene cifrata (una chiave
+AES-256 per singolo segreto, a sua volta protetta da Google Cloud KMS) e conservata sul nostro
+server, dove **nessun account può rileggerla, nemmeno il tuo**. Le nostre Cloud Functions possono
+decifrarla: è così che dialogano con Stripe per tuo conto, ed è l'unica cosa per cui la usano. Non
+viene mai più consegnata a un dispositivo.
 
-Poiché la chiave ora vive da noi, **Stripe segnala le tue mance direttamente al nostro server**:
-registriamo un webhook sul tuo account Stripe, e Stripe avvisa quel webhook ogni volta che una
-mancia viene pagata. La nostra funzione scrive la mancia nello storico del tuo account (vedi sotto).
-Per un account con accesso effettuato, la tua app non interroga più Stripe; raggiunge Stripe
-soltanto attraverso un elenco ristretto e fisso di operazioni sul nostro server (creare il tuo link
-delle mance, generare un link per le richieste di brani e rileggere le tue stesse mance per la
-riconciliazione).
+Poiché la chiave ora vive da noi, **la tua app raggiunge Stripe attraverso il nostro server**,
+usando un elenco ristretto e fisso di operazioni: creare il tuo link delle mance, generare un link
+per le richieste di brani e leggere le tue stesse mance. Durante un set, le mance passano dal nostro
+server prima di arrivare sul tuo schermo e vengono salvate nello storico del tuo account (vedi
+sotto). Se la tua chiave ha anche il permesso di Stripe per i webhook, che noi non chiediamo,
+registriamo un webhook sul tuo account Stripe, e Stripe ci comunica allora ogni mancia direttamente,
+anche tra un set e l'altro.
 
 Quindi, detto senza eufemismi: **per un account con accesso effettuato c'è ora un server live.tips
 nel percorso tra Stripe e il tuo storico.** Continuiamo a non toccare mai il denaro — una mancia con
@@ -231,11 +258,12 @@ Come le tue mance ti raggiungono dipende dalla modalità:
 - **Senza account**, l'app dell'artista legge le sue mance da Stripe usando la chiave con permessi
   limitati dell'artista stesso — direttamente dal dispositivo a `api.stripe.com`. **Non c'è alcun
   server live.tips su quel percorso.**
-- **Con l'accesso effettuato**, la chiave vive sul nostro server (cifrata, come sopra), e Stripe
-  segnala ogni mancia al nostro webhook, che la scrive nello storico Firestore di quell'artista
-  stesso. **In questa modalità c'è un server live.tips nel percorso** — per i dati della mancia,
-  mai per il denaro. Il nome e il messaggio di un fan, se ne ha lasciati, viaggiano con la mancia
-  nello storico di quell'artista stesso e si fermano lì.
+- **Con l'accesso effettuato**, la chiave vive sul nostro server (cifrata, come sopra), e l'app
+  legge le mance attraverso quel server. Se la chiave consente i webhook, anche Stripe ci segnala
+  direttamente ogni mancia. Le mance sono conservate nello storico Firestore di quell'artista
+  stesso. **In questa modalità c'è un server live.tips nel percorso** — per i dati della mancia, mai
+  per il denaro. Il nome e il messaggio di un fan, se ne ha lasciati, viaggiano con la mancia nello
+  storico di quell'artista stesso e si fermano lì.
 
 ## Il relay — solo se Revolut, MobilePay o Monzo sono attivi
 
@@ -284,7 +312,7 @@ effettuato l'accesso:
   Il nostro server scrive la mancia **direttamente nello storico di quell'artista stesso** sotto il
   suo uid — nella sessione di stasera se è in corso un set, oppure nell'archivio della band se non
   lo è. Lì resta **finché resta la band**; è lo storico dell'artista stesso, ed è ciò per cui ha
-  effettuato l'accesso. È lo stesso storico in cui scrive il webhook di Stripe, qui sopra.
+  effettuato l'accesso. Le mance con carta sono conservate nello stesso storico.
 - Il tuo nome e il tuo messaggio vengono inoltre inseriti nella **causale del pagamento** che si apre
   in Revolut, MobilePay o Monzo — è così che l'artista sa chi ha lasciato la mancia. Quelle società
   li trattano poi secondo le proprie informative sulla privacy.
@@ -298,9 +326,8 @@ perciò:
 
 - Il tuo indirizzo IP viene inviato a **Cloudflare Turnstile** — un controllo anti-bot che gira
   sulla pagina delle mance — per verificare che tu non sia un bot. Turnstile è un prodotto di
-  Cloudflare ed è usato al posto di un CAPTCHA che ti profila. Turnstile e il nostro DNS sono le
-  uniche cose che Cloudflare fa ancora per noi; il relay in sé ora gira su Firebase. Vedi la
-  [Privacy Policy di Cloudflare](https://www.cloudflare.com/privacypolicy/).
+  Cloudflare ed è usato al posto di un CAPTCHA che ti profila. Il relay in sé gira su Firebase. Vedi
+  la [Privacy Policy di Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - Il tuo IP viene usato anche per **limitare la frequenza** delle richieste — inviare una mancia,
   creare una pagina delle mance, riscattare un codice di aggiunta dispositivo. Ciò che
   memorizziamo per questo è un **hash crittografico dell'IP con sale**, mai l'IP stesso, per circa
@@ -323,8 +350,9 @@ dei fan.
 | --- | --- | --- |
 | **Google (Firebase)** | Gli account, i dati sincronizzati di un artista che ha effettuato l'accesso, la chiave Stripe cifrata, il relay, i token push e la loro consegna, i log del server | L'account facoltativo, il relay facoltativo e le notifiche push |
 | **Google Cloud KMS** | La chiave che protegge il segreto Stripe di un artista che ha effettuato l'accesso (mai il segreto in chiaro) | Mantenere illeggibile a riposo la chiave Stripe conservata |
-| **Stripe** | I dati di pagamento del fan, come titolare autonomo; e, per un artista che ha effettuato l'accesso, gli eventi delle mance inviati al nostro webhook | Le mance con carta |
-| **Cloudflare** | L'IP del fan, per il controllo Turnstile sulla pagina delle mance. E il nostro DNS. | Tenere i bot lontani dal modulo delle mance |
+| **Stripe** | I dati di pagamento del fan, come titolare autonomo; e, per un artista che ha effettuato l'accesso, le richieste che il nostro server effettua con la sua chiave e gli eventuali eventi delle mance inviati al nostro webhook | Le mance con carta |
+| **Cloudflare** | L'IP e lo user-agent di chiunque carichi questo sito; le statistiche di visita descritte sopra; e l'IP del fan, per il controllo Turnstile sulla pagina delle mance. E il nostro DNS. | Distribuire e proteggere il sito, contare le visite, tenere i bot lontani dal modulo delle mance |
+| **Resend** | L'indirizzo email, il nome e il testo di un messaggio che inviamo a un utente che ha effettuato l'accesso | L'invio di email da live.tips |
 | **GitHub** | L'IP e lo user-agent di chiunque carichi questo sito | L'hosting del sito |
 | **Il servizio push del tuo browser / telefono** (per es. quello di Google per Chrome) | Un token push e il contenuto della notifica, se hai attivato le notifiche | Consegnare le notifiche push |
 | **Revolut / MobilePay / Monzo** | Tutto ciò che il fan fa nella loro app, causale del pagamento compresa | Quei metodi di pagamento |
@@ -341,11 +369,14 @@ Non vendiamo nulla a nessuno, e su quell'elenco non c'è nessun altro.
   dispositivi: **legittimo interesse** a impedire che un servizio gratuito e aperto venga distrutto
   da bot e frodi, e a mantenere sicuri gli account degli artisti.
 - Log del server: **legittimo interesse** a gestire e mettere in sicurezza il servizio.
+- Statistiche di visita ed email occasionali a proposito del servizio stesso: **legittimo
+  interesse** a sapere se il progetto viene usato e a comunicare ai suoi utenti ciò che li riguarda.
+  Puoi opporti a entrambe le cose, o a una sola, in qualsiasi momento.
 
 ## Cancellare le cose
 
 Questo conta più di qualsiasi promessa potremmo fare al riguardo, quindi ecco esattamente cosa
-esiste oggi — compreso ciò che non esiste.
+esiste oggi.
 
 - **Nessun account**: disinstalla l'app. È tutto, sparito.
 - **Una band**: rimuovere una band nell'app cancella i dati cloud di quella band — le sue
@@ -358,11 +389,10 @@ esiste oggi — compreso ciò che non esiste.
 - **Un dispositivo**: Impostazioni → Sicurezza elenca i tuoi dispositivi. Puoi revocarne uno, o
   uscire da ogni altro dispositivo — cosa che termina immediatamente la sessione di tutti gli
   altri dispositivi, non prima o poi.
-- **L'intero account, con un tocco: nell'app quel pulsante non c'è ancora.** Preferiamo
-  ammetterlo piuttosto che far finta di niente. Finché non esisterà, scrivi a
-  **[contact@live.tips](mailto:contact@live.tips)** e cancelleremo a mano l'account e tutto ciò
-  che vi sta sotto. Nel frattempo puoi già cancellare ogni band, il che rimuove tutto ciò che ha
-  sostanza — inclusa la chiave Stripe conservata — e lascia dietro di sé un account vuoto.
+- **L'intero account**: l'app lo cancella, dalle impostazioni di accesso del tuo account, insieme a
+  ogni band, pagina delle mance, storico e dispositivo che vi sta sotto, alla chiave Stripe che
+  conserviamo e a qualsiasi webhook che abbiamo aggiunto. Se non riesci a entrare nell'app, scrivi a
+  **[contact@live.tips](mailto:contact@live.tips)** e lo faremo a mano.
 
 ## I tuoi diritti
 
