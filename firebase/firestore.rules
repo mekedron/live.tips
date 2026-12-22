@@ -43,8 +43,20 @@ service cloud.firestore {
       // same owner-only semantics as before. The owner could also CREATE a
       // stripeTips doc; that forges nothing but their own stage, which they
       // control anyway.
+      //
+      // One thing the owner may NOT write: a Stripe key. secrets/v1.stripeKey
+      // is where the app used to sync it in plaintext; the key now goes to
+      // stripeConnect and is sealed. A tab still running an old build is
+      // refused here instead of leaving a readable key behind. Keeping a value
+      // that is already there is allowed, so that a key not yet sealed does
+      // not block the other fields of its doc.
       match /bands/{document=**} {
-        allow read, write: if isOwner(uid) && notRevoked(uid);
+        allow read, delete: if isOwner(uid) && notRevoked(uid);
+        allow create: if isOwner(uid) && notRevoked(uid)
+          && !('stripeKey' in request.resource.data);
+        allow update: if isOwner(uid) && notRevoked(uid)
+          && (!('stripeKey' in request.resource.data)
+              || request.resource.data.stripeKey == resource.data.get('stripeKey', null));
       }
 
       // App settings (settings/app today).

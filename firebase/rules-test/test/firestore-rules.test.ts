@@ -171,6 +171,22 @@ describe("cross-account isolation: artist B is locked out of artist A's tree", (
 });
 
 describe("owner access: A's own doors are open (not welded shut)", () => {
+  it("refuses a plaintext Stripe key from its own owner, without blocking the rest of the doc", async () => {
+    const secrets = doc(authed(UID_A), A_BAND_SECRET);
+    await assertFails(setDoc(secrets, { stripeKey: "k1", relaySecret: "r" }));
+    await assertSucceeds(setDoc(secrets, { relaySecret: "r" }));
+    await assertFails(setDoc(secrets, { stripeKey: "k1" }, { merge: true }));
+
+    // A key from before, not sealed yet: the neighbours stay writable, the key
+    // may be removed (an old build's disconnect), but not replaced.
+    await seed(A_BAND_SECRET, { stripeKey: "k1", relaySecret: "r" });
+    await assertSucceeds(setDoc(secrets, { relaySecret: "r2" }, { merge: true }));
+    await assertFails(setDoc(secrets, { stripeKey: "k2" }, { merge: true }));
+    await assertSucceeds(
+      setDoc(secrets, { stripeKey: deleteField(), stripeKeyDeletedAtMs: 1 }, { merge: true }),
+    );
+  });
+
   it("lets A read and write its own profile, bands, settings and live doc", async () => {
     const db = authed(UID_A);
     await assertSucceeds(setDoc(doc(db, A_ROOT), { displayName: "A" }));
