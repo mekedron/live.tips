@@ -337,12 +337,6 @@ export function sanitizeCheckoutSession(item: unknown): Record<string, unknown> 
     }
   }
 
-  const customer = session["customer_details"];
-  const customerName =
-    typeof customer === "object" && customer !== null && typeof (customer as Record<string, unknown>)["name"] === "string"
-      ? (customer as Record<string, unknown>)["name"]
-      : null;
-
   const paymentIntent = session["payment_intent"];
   const paymentIntentId =
     typeof paymentIntent === "string"
@@ -376,7 +370,10 @@ export function sanitizeCheckoutSession(item: unknown): Record<string, unknown> 
     payment_intent: paymentIntentId,
     payment_link: paymentLink,
     custom_fields: customFields,
-    customer_details: { name: customerName },
+    // Always null, key kept: app builds in the field parse this shape and put
+    // the name on stage when the nickname is blank, and it is the payer's
+    // legal name.
+    customer_details: { name: null },
   };
 }
 

@@ -48,6 +48,9 @@ import {
   db,
   userRef,
   type AccountDeletionDoc,
+  holdsJar,
+  jarRef,
+  type JarDoc,
 } from "./store";
 import { isValidJarId } from "./validate";
 
@@ -66,6 +69,8 @@ type Stage = (typeof STAGES)[number];
  * this account's to reclaim — they are shared with whoever else uses that IP. */
 const QUOTA_KEYS = (uid: string): string[] => [
   `create-uid-${uid}`,
+  `jar-requests-${uid}`,
+  `test-push-${uid}`,
   `stripe-connect-${uid}`,
   `stripe-proxy-${uid}`,
   `stripe-events-${uid}`,
@@ -128,13 +133,18 @@ async function deleteStripe(firestore: Firestore, uid: string): Promise<string[]
  * would survive an ownerUid query untouched) — and the band docs name every
  * jar the account actually holds, read from the SERVER, which is the whole
  * point of doing this here instead of on a device.
+ *
+ * A jar a band doc names is checked first (holdsJar): that doc is written by
+ * the client, and the id of any jar is public.
  */
 async function deleteJars(firestore: Firestore, uid: string): Promise<void> {
   const jarIds = new Set<string>();
   const bands = await bandsCol(firestore, uid).get();
   for (const band of bands.docs) {
     const jarId = (band.get("relayJar") as { jarId?: unknown } | undefined)?.jarId;
-    if (typeof jarId === "string" && isValidJarId(jarId)) jarIds.add(jarId);
+    if (typeof jarId !== "string" || !isValidJarId(jarId)) continue;
+    const jar = (await jarRef(firestore, jarId).get()).data() as JarDoc | undefined;
+    if (jar !== undefined && holdsJar(jar, uid)) jarIds.add(jarId);
   }
   const owned = await firestore.collection("jars").where("ownerUid", "==", uid).get();
   for (const doc of owned.docs) jarIds.add(doc.id);

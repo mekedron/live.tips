@@ -296,6 +296,24 @@ export function jarIsLive(doc: JarDoc | undefined, nowMs: number): doc is JarDoc
   return true;
 }
 
+/**
+ * Whether the account may delete this jar: it owns it, or nobody does and it
+ * proved the jar's secret (createJar and claimJar are the only writers of
+ * readerUids). A jarId alone proves nothing: it is printed in the QR code.
+ */
+export function holdsJar(jar: JarDoc, uid: string): boolean {
+  return jar.ownerUid != null ? jar.ownerUid === uid : (jar.readerUids ?? []).includes(uid);
+}
+
+/**
+ * Whether this jar's tips go into an account's permanent history instead of
+ * the one-hour queue: the route test of tip.ts, and what the fan page has to
+ * tell the fan before anything is typed. Both halves, or it is the queue.
+ */
+export function isRouted(doc: Pick<JarDoc, "ownerUid" | "bandId">): boolean {
+  return doc.ownerUid != null && doc.bandId != null;
+}
+
 // ---------------------------------------------------------------------------
 // Dedupe signature
 

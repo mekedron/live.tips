@@ -232,6 +232,9 @@ async function seedAccount({ ownedJar = true }: { ownedJar?: boolean } = {}) {
   docs.set(`linkCodes/${"A".repeat(22)}`, { uid: UID, status: "pending" });
   docs.set("rateLimits/create-uid-uid_artist", { hourBucket: 1, count: 3 });
   docs.set(`rateLimits/stripe-proxy-${UID}`, { hourBucket: 1, count: 9 });
+  docs.set(`rateLimits/jar-requests-${UID}`, { hourBucket: 1, count: 5 });
+  docs.set(`rateLimits/test-push-${UID}`, { hourBucket: 1, count: 1 });
+  docs.set("rateLimits/test-push-uid_other", { hourBucket: 1, count: 1 });
   // Somebody else's everything — none of it may be touched.
   docs.set("users/uid_other", { name: "Someone else" });
   docs.set(`jars/${"z".repeat(24)}`, { ownerUid: "uid_other", readerUids: ["uid_other"] });
@@ -277,7 +280,7 @@ describe("deleteAccount erases the whole account", () => {
     // Grants, quotas, and the Auth user itself.
     expect(docs.has(`linkCodes/${"A".repeat(22)}`)).toBe(false);
     expect(docs.has("rateLimits/create-uid-uid_artist")).toBe(false);
-    expect(docs.has(`rateLimits/stripe-proxy-${UID}`)).toBe(false);
+    expect([...docs.keys()].filter((p) => p.startsWith("rateLimits/"))).toEqual(["rateLimits/test-push-uid_other"]);
     expect(deleteUser).toHaveBeenCalledWith(UID);
 
     // The ledger is gone too: there is nothing left to finish.
@@ -300,6 +303,21 @@ describe("deleteAccount erases the whole account", () => {
     expect(result.ok).toBe(true);
     expect([...docs.keys()].filter((p) => p.startsWith(`jars/${"j".repeat(24)}`))).toEqual([]);
     expect(deleteUser).toHaveBeenCalledWith(UID);
+  });
+
+  it("a stranger's tip page named on one of its bands stays up", async () => {
+    // A band doc is client-written and a jarId is printed in the QR code.
+    await seedAccount();
+    const unowned = "u".repeat(24);
+    docs.set(`jars/${unowned}`, { ownerUid: null, readerUids: ["uid_other"] });
+    docs.set(`users/${UID}/bands/fake1`, { relayJar: { jarId: "z".repeat(24) } });
+    docs.set(`users/${UID}/bands/fake2`, { relayJar: { jarId: unowned } });
+
+    await deleteAccountHandler(signedIn());
+
+    expect(docs.has(`jars/${"z".repeat(24)}`)).toBe(true);
+    expect(docs.has(`jars/${unowned}`)).toBe(true);
+    expect(docs.has(`jars/${"j".repeat(24)}`)).toBe(false);
   });
 
   it("an endpoint Stripe will not remove is NAMED, not hidden", async () => {

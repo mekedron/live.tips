@@ -13,6 +13,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { ipQuotaKey } from "./auth";
 import { HOSTING_HOPS, clientIp } from "./client-ip";
 import { buildRedirectUrl } from "./deeplinks";
+import { TIP_URL_BASE } from "./jars";
 import { methodCurrency } from "./methods";
 import { recordTipNotification } from "./notifications";
 import { IP_HASH_SALT, TURNSTILE_SECRET, TURNSTILE_SITE_KEY } from "./params";
@@ -27,6 +28,7 @@ import {
   bumpQuota,
   db,
   dedupeSignature,
+  isRouted,
   jarIsLive,
   jarRateRef,
   jarRef,
@@ -99,7 +101,11 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       sendHtml(res, renderNotFoundPage(), 404);
       return;
     }
-    sendHtml(res, renderTipPage(jar.profile, TURNSTILE_SITE_KEY.value(), jar.requestsConfig, jar.requestsLive), 200);
+    const page = renderTipPage(jar.profile, TURNSTILE_SITE_KEY.value(), jar.requestsConfig, jar.requestsLive, {
+      routed: isRouted(jar),
+      url: `${TIP_URL_BASE}${jarId}`,
+    });
+    sendHtml(res, page, 200);
     return;
   }
 

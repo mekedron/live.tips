@@ -33,7 +33,7 @@ vi.mock("../src/store", async () => {
   return { db: () => fakeDb };
 });
 
-import { bandSecretsWrittenHandler } from "../src/stripe-custody";
+import { bandSecretsWrittenHandler, clearConnectionTraces } from "../src/stripe-custody";
 
 // Invented keys, assembled rather than written out (see stripe-api.test.ts).
 const rk = (tag: string) => `rk_live_51${tag}BCDEFGHJKLMNPQRSTUVWXYZ0123`;
@@ -165,6 +165,34 @@ describe("an old build's disconnect, and a deleted band", () => {
     await fire();
     expect(connectionPaths()).toEqual([]);
     expect(docs.get(BAND_PATH)).not.toHaveProperty("stripeConnection");
+  });
+
+  it("removing only the key leaves the tip link selling: the band still has its page", async () => {
+    await fire();
+    for (const secrets of [{ stripeKeyDeletedAtMs: 5 }, undefined]) {
+      docs.set(SECRETS, { stripeKey: KEY });
+      await fire();
+      if (secrets) docs.set(SECRETS, secrets);
+      else docs.delete(SECRETS);
+      await fire();
+      expect(connectionPaths()).toEqual([]);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("replacing the key leaves the tip link selling", async () => {
+    await fire();
+    docs.set(SECRETS, { stripeKey: KEY_2 });
+    await fire();
+    expect(connectionPaths()).toHaveLength(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("late traces of an old connection do not strand the newer one", async () => {
+    await fire();
+    const before = JSON.stringify([...docs]);
+    await clearConnectionTraces((await import("./fake-firestore")).fakeDb as never, UID, BAND, "o".repeat(24));
+    expect(JSON.stringify([...docs])).toBe(before);
   });
 
   it("a tombstone event arriving after a reconnect does nothing", async () => {

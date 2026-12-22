@@ -171,6 +171,10 @@ service cloud.firestore {
     // collected tip. Server-only, like every other rate/dedupe record.
     match /processedEvents/{objectId} { allow read, write: if false; }
 
+    // How far the 24-month scrub has walked (functions/src/retention.ts). A
+    // client that could write here could move the cursor past its own docs.
+    match /retentionState/{collection} { allow read, write: if false; }
+
     // Everything else is closed until a later phase opens it explicitly.
     match /{document=**} {
       allow read, write: if false;

@@ -181,13 +181,29 @@ export async function commitSealedKey(firestore: Firestore, commit: SealedKeyCom
 
 /** Our side of a disconnect, after the connection doc is gone: the pointer,
  * the status, any plaintext, and the tombstone that makes tabs on an old build
- * drop their own copy. Nothing is created for a band that no longer exists. */
-export async function clearConnectionTraces(firestore: Firestore, uid: string, bandId: string): Promise<void> {
+ * drop their own copy. Nothing is created for a band that no longer exists,
+ * nor a pointer doc for an account that no longer does.
+ *
+ * [tornDown] names the connection a trigger removed. Triggers run late, so the
+ * band may be connected again by now; the traces of that newer connection are
+ * left alone, or its sealed key would be stranded. */
+export async function clearConnectionTraces(
+  firestore: Firestore,
+  uid: string,
+  bandId: string,
+  tornDown?: string,
+): Promise<void> {
   const band = bandRef(firestore, uid, bandId);
+  const pointerRef = stripePointerRef(firestore, uid);
   await firestore.runTransaction(async (tx) => {
     const bandExists = (await tx.get(band)).exists;
+    const pointer = (await tx.get(pointerRef)).data() as StripePointerDoc | undefined;
+    const pointed = pointer?.connections?.[bandId];
+    if (tornDown !== undefined && pointed !== undefined && pointed !== tornDown) return;
     const now = Date.now();
-    tx.set(stripePointerRef(firestore, uid), { connections: { [bandId]: FieldValue.delete() } }, { merge: true });
+    if (pointed !== undefined) {
+      tx.set(pointerRef, { connections: { [bandId]: FieldValue.delete() } }, { merge: true });
+    }
     if (!bandExists) return;
     tx.set(band, { stripeConnection: FieldValue.delete(), updatedAtMs: now }, { merge: true });
     tx.set(bandSecretsRef(firestore, uid, bandId), {
@@ -271,8 +287,12 @@ type SecretsEvent = FirestoreEvent<Change<DocumentSnapshot> | undefined, { uid: 
  *
  *  - a plaintext key → sealed and removed;
  *  - a tombstone, or no doc at all → an old build disconnected, or the band
- *    was deleted: the sealed key goes too. (An old build retires the payment
- *    link itself, with its own copy of the key.)
+ *    was deleted: the sealed key goes too. (An old build that disconnects
+ *    retires the payment link itself, with its own copy of the key.)
+ *
+ * A deleted band takes its tip link with it. bandDeleted (band-delete.ts) runs
+ * for the same deletion in either order, and the key that can deactivate the
+ * link is gone after whichever teardown comes first, so both do it.
  */
 export async function bandSecretsWrittenHandler(event: SecretsEvent): Promise<void> {
   const { uid, bandId, docId } = event.params;
@@ -310,8 +330,12 @@ export async function bandSecretsWrittenHandler(event: SecretsEvent): Promise<vo
   if (!snap.exists || typeof data?.["stripeKeyDeletedAtMs"] === "number") {
     const existing = await lookupConnection(uid, bandId);
     if (existing === null) return;
-    await tearDownConnection(firestore, existing.connectionId, existing.doc, { context: "bandSecretsWritten" });
-    await clearConnectionTraces(firestore, uid, bandId);
+    const bandGone = !(await bandRef(firestore, uid, bandId).get()).exists;
+    await tearDownConnection(firestore, existing.connectionId, existing.doc, {
+      deactivateLink: bandGone,
+      context: "bandSecretsWritten",
+    });
+    await clearConnectionTraces(firestore, uid, bandId, existing.connectionId);
   }
 }
 

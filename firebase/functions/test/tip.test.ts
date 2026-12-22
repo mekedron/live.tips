@@ -441,6 +441,31 @@ describe("GET /t/demo — the QR the app shows in demo mode", () => {
   });
 });
 
+describe("GET /t/:jarId: the page tells the fan where THIS jar's tips go", () => {
+  const pageOf = async (over: Doc) => {
+    jar = { ...plainJar(), ...over };
+    const res = rawRes();
+    await tipHandler(getReq(`/t/${JAR_ID}`), res as never);
+    expect(res.statusCode).toBe(200);
+    return res.payload;
+  };
+
+  it("both halves of the route: the permanent history", async () => {
+    const html = await pageOf({ ownerUid: "uid_artist", bandId: "acc_1" });
+    expect(html).toContain("tip history");
+    expect(html).not.toContain("about an hour");
+    expect(html).toContain(encodeURIComponent(`https://tip.live.tips/t/${JAR_ID}`));
+  });
+
+  it("anything less is the queue: no owner, an owner without a band, a jar from before bandId", async () => {
+    for (const over of [{ bandId: null }, { ownerUid: "uid_artist" }, { ownerUid: "uid_artist", bandId: null }, { bandId: "acc_1" }]) {
+      const html = await pageOf(over);
+      expect(html).toContain("about an hour");
+      expect(html).not.toContain("24 months");
+    }
+  });
+});
+
 describe("GET /t/:jarId/queue", () => {
   it("returns the live standings of an open jar, uncacheable", async () => {
     jar = requestsJar();

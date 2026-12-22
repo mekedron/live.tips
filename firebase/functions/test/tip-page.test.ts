@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { _inlineScriptForTests, renderNotFoundPage, renderTipPage, tipPageCsp } from "../src/tip-page";
+import { createHash } from "node:crypto";
+import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp } from "../src/tip-page";
 import type { JarProfile, RequestsConfig, RequestsLive } from "../src/types";
 
 const profile: JarProfile = {
@@ -12,6 +13,18 @@ const profile: JarProfile = {
     stripeUrl: "https://buy.stripe.com/abc123",
   },
 };
+
+const PAGE_URL = "https://tip.live.tips/t/abc";
+
+function renderTipPage(
+  p: JarProfile,
+  siteKey: string,
+  config?: RequestsConfig,
+  live?: RequestsLive,
+  context = { routed: false, url: PAGE_URL },
+): string {
+  return render(p, siteKey, config, live, context);
+}
 
 // A hostile song library: every fan-visible string tries to break out.
 const hostileConfig: RequestsConfig = {
@@ -77,6 +90,74 @@ describe("renderTipPage", () => {
 
   it("renders the anti-enumeration 404 page", () => {
     expect(renderNotFoundPage()).toContain("This tip jar isn't active");
+  });
+});
+
+describe("what the page tells a fan about their data", () => {
+  const footerOf = (html: string) =>
+    html.slice(html.indexOf("<footer>"), html.indexOf("</footer>")).replace(/\s+/g, " ");
+  const routed = { routed: true, url: PAGE_URL };
+
+  it("an unrouted jar: an hour in the queue, then deleted, and no word of a history on our side", () => {
+    const footer = footerOf(renderTipPage(profile, "k"));
+    expect(footer).toContain("for about an hour and is then deleted");
+    expect(footer).not.toContain("24 months");
+    expect(footer).not.toContain("tip history");
+  });
+
+  it("a routed jar: kept in the history, name and message gone after 24 months, no promise of deletion", () => {
+    const footer = footerOf(renderTipPage(profile, "k", undefined, undefined, routed));
+    expect(footer).toContain("kept in the performer's tip history");
+    expect(footer).toContain("removed from it after 24 months");
+    expect(footer).not.toContain("hour");
+  });
+
+  it("no page claims that live.tips keeps no history", () => {
+    for (const context of [routed, undefined]) {
+      expect(renderTipPage(profile, "k", undefined, undefined, context)).not.toContain("keeps no tip history");
+    }
+  });
+
+  it("the footer alone is enough for a fan who pays by card", () => {
+    const footer = footerOf(renderTipPage(profile, "k"));
+    expect(footer).toContain("optional and may be shown on screen in front of the audience");
+    expect(footer).toContain("Card payments are handled by Stripe");
+    const noCard = { ...profile, methods: { revolutUsername: "mekedron" } };
+    expect(footerOf(renderTipPage(noCard, "k"))).not.toContain("Stripe");
+  });
+
+  it("the form says it right before the submit button, and its links keep the typed text", () => {
+    const html = renderTipPage(profile, "k", hostileConfig, openLive());
+    const form = html.slice(html.indexOf('<form id="s-details"'), html.indexOf("</form>"));
+    const notice = form.indexOf('class="notice"');
+    expect(notice).toBeGreaterThan(form.indexOf('id="f-message"'));
+    expect(notice).toBeLessThan(form.indexOf('id="f-submit"'));
+    expect(form).toContain("Name and message are optional");
+    expect(form).toContain("Please don't include anything sensitive");
+    expect(form).toContain('<a href="https://live.tips/privacy/" target="_blank"');
+    expect(form).toContain('<a href="https://live.tips/terms/" target="_blank"');
+  });
+
+  it("the report link carries the page address, encoded for the mail and for the attribute", () => {
+    const url = 'https://tip.live.tips/t/a&b?"><script>';
+    const html = renderTipPage(profile, "k", undefined, undefined, { routed: false, url });
+    const href = /href="(mailto:[^"]+)"/.exec(html)![1]!.replaceAll("&amp;", "&");
+    const mail = new URL(href);
+    expect(mail.pathname).toBe("contact@live.tips");
+    expect(mail.searchParams.get("subject")).toBe("Report a tip page");
+    expect(mail.searchParams.get("body")).toContain(url);
+    expect(href).not.toMatch(/[ \n<>]/);
+  });
+
+  it("the demo page links the same documents", () => {
+    expect(renderDemoPage()).toContain('href="https://live.tips/privacy/"');
+    expect(renderDemoPage()).toContain('href="https://live.tips/terms/"');
+  });
+
+  it("the script that ships is the one the CSP allows, routed or not", () => {
+    const html = renderTipPage(profile, "k", hostileConfig, openLive(), routed);
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
+    expect(tipPageCsp()).toContain(createHash("sha256").update(script, "utf8").digest("base64"));
   });
 });
 

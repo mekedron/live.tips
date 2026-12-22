@@ -54,6 +54,8 @@ users/{uid}/bands/{bandId}/      webhook-fed tip queue, doc id = the Stripe
                                  expiresAt = arrival + 1h. Owner-readable and
                                  owner-deletable (delivery IS deletion, like
                                  pendingTips); created by the webhook
+retentionState/{collection}      server-only: how far the 24-month scrub has
+                                 walked (frontier and recheck, {value, path})
 ```
 
 ## Functions
@@ -80,7 +82,54 @@ users/{uid}/bands/{bandId}/      webhook-fed tip queue, doc id = the Stripe
 - Scheduled: `sweepPendingTips` (10 min — fan text at rest ≤ ~70 min; also
   sweeps the cloud accounts' expired `stripeTips`), `expireJars` (daily;
   unowned jars past expiresAt), `sweepRateLimits` (hourly), `sweepLinkCodes`
-  (hourly; link codes past expiresAt).
+  (hourly; link codes past expiresAt), `scrubOldTips` (daily, see Retention).
+- Triggers: `bandDeleted` (see Deleting a band), `bandSecretsWritten` (see Keys
+  that were synced in plaintext), `sendTipPush`.
+
+## What the tip page tells a fan
+
+The text follows the jar's route (`isRouted`, `src/store.ts`). A jar with both
+`ownerUid` and `bandId` is **routed**: tips go into the artist's permanent
+history, and the footer says that name and message are removed after 24 months.
+Any other jar uses the `pendingTips` queue, and the footer says the tip waits
+about an hour and is deleted. The details form repeats, next to its submit
+button, that name and message are optional and may be shown on screen. A fan who
+pays by card never sees that form, so the footer has to say it too.
+
+## Card tips carry the nickname or nothing
+
+Stripe also sends `customer_details.name`, the payer's legal name. It is never
+used: `tipFromEvent` leaves a tip without a nickname nameless, and `stripeProxy`
+sends `customer_details: { name: null }`. The key stays, because app builds in
+the field parse it and would put that name on stage.
+
+## Deleting a band
+
+The app deletes the band's sessions, tips, secrets and doc. `bandDeleted`
+(`src/band-delete.ts`) then removes what is left: the tip page, the Stripe
+connection, anything still under the band's path, and its bell-feed entries. It
+acts only while the band doc is absent, so a band that was written again under
+the same id keeps its data.
+
+`bandSecretsWritten` runs for the same deletion. Either may come first, and the
+Stripe key is gone after the first teardown, so both deactivate the main tip
+link when the band no longer exists. Removing or replacing only the key leaves
+the link active. Song-request links are not deactivated by either.
+
+## Retention: names and messages go after 24 months
+
+`scrubOldTips` (`src/retention.ts`) removes `name` and `message` from
+`sessions/{id}/tips`, from `relayTips`, and from the `tips` array inside session
+docs. Amount, song and time stay. Bell-feed entries of that age are deleted.
+
+A run is bounded, and keeps two cursors per collection. `frontier` only moves
+forward and is walked first, so docs that have just come of age are never held
+up by finished ones. `recheck` circles over the older docs, for history that
+arrives late from an uploaded local profile.
+
+It needs the collection-group indexes in `firestore.indexes.json`. An entry in
+`fieldOverrides` replaces a field's automatic indexes, so each one also lists
+the collection-scope indexes that the app's own queries use.
 
 ## The QR flow
 

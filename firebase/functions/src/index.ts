@@ -2,10 +2,11 @@
 /// per-surface modules. 2nd gen, europe-west1, Node 20.
 
 import { setGlobalOptions } from "firebase-functions/v2";
-import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentDeleted, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { deleteAccountHandler } from "./account";
+import { bandDeletedHandler } from "./band-delete";
 import {
   claimJarHandler,
   createJarHandler,
@@ -25,6 +26,7 @@ import {
 } from "./devices";
 import { IP_HASH_SALT, TURNSTILE_SECRET } from "./params";
 import { sendTestPushHandler, sendTipPushHandler } from "./notifications";
+import { scrubOldTipsHandler } from "./retention";
 import { mintSessionTokenHandler } from "./session-token";
 import {
   expireJarsHandler,
@@ -81,6 +83,14 @@ export const revokeAllOtherDevices = onCall({ cors: true }, revokeAllOtherDevice
 // needs. Fresh session required, fail-closed, resumable (see account.ts).
 export const deleteAccount = onCall({ cors: true }, deleteAccountHandler);
 
+/** The band's share of the same: whatever the client's own wipe does not reach
+ * (the public tip page, the bell feed, the Stripe connection). Retried, because
+ * nobody else would come back for a tip page that outlived its band. */
+export const bandDeleted = onDocumentDeleted(
+  { document: "users/{uid}/bands/{bandId}", retry: true },
+  bandDeletedHandler,
+);
+
 // ----------------------------------------------- web sign-in bridge (Safari)
 
 // The auth.live.tips bridge page (hosting-public/signin.html) finishes a
@@ -136,3 +146,9 @@ export const sweepLinkCodes = onSchedule("every 1 hours", sweepLinkCodesHandler)
 // Deletions that were recorded and never finished — the artist may have no
 // session left to retry with (the Auth user is the last thing to go).
 export const sweepAccountDeletions = onSchedule("every 1 hours", sweepAccountDeletionsHandler);
+/** Fan names and messages leave the tip history after 24 months (retention.ts).
+ * A long timeout, because the first run has the whole backlog to walk. */
+export const scrubOldTips = onSchedule(
+  { schedule: "every day 04:00", timeoutSeconds: 540 },
+  scrubOldTipsHandler,
+);

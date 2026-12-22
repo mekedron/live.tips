@@ -648,6 +648,9 @@ button.song.done { opacity: 0.5; cursor: default; }
 /* Footer */
 footer { margin: 22px 4px 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); text-align: center; }
 footer a { color: inherit; }
+footer p + p { margin-top: 8px; }
+.notice { margin-top: 14px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.notice a { color: inherit; }
 `;
 
 const CURRENCY_SYMBOLS: Record<string, { sym: string; leads: boolean }> = {
@@ -772,11 +775,51 @@ function methodRow(opts: {
   </button>`;
 }
 
+const PRIVACY_URL = "https://live.tips/privacy/";
+const TERMS_URL = "https://live.tips/terms/";
+
+/** Opens the fan's mail app with the page's address already in the text, so a
+ * report names the page even when the fan does not. */
+function reportUrl(pageUrl: string): string {
+  const subject = encodeURIComponent("Report a tip page");
+  const body = encodeURIComponent(`Page: ${pageUrl}\n\nWhat is wrong with it:\n`);
+  return `mailto:contact@live.tips?subject=${subject}&body=${body}`;
+}
+
+/** Where this page's jar sends what a fan leaves, and the page's own address. */
+export interface TipPageContext {
+  /** isRouted(jar): tips are kept in an account's history, not in the queue. */
+  routed: boolean;
+  url: string;
+}
+
+/**
+ * What happens to a tip, per route. It must stay true for the jar it is
+ * rendered on: a fan decides from this whether to leave a name, and one who
+ * pays by card reads it here or nowhere (that path skips the details form).
+ */
+function footer(context: TipPageContext, hasCard: boolean): SafeHtml {
+  const fate = context.routed
+    ? html`Your tip is kept in the performer's tip history. A name and message you leave are
+    removed from it after 24 months.`
+    : html`Your tip goes to the performer's screen. If the screen is away, the tip waits on our
+    server for about an hour and is then deleted. The performer's own device may keep it.`;
+  return html`<footer>
+    <p>${fate} A name and message are optional and may be shown on screen in front of the
+    audience.${hasCard ? " Card payments are handled by Stripe." : ""}</p>
+    <p>Powered by <a href="https://live.tips" rel="noopener">live.tips</a> ·
+    <a href="${PRIVACY_URL}" rel="noopener">Privacy</a> ·
+    <a href="${TERMS_URL}" rel="noopener">Terms</a> ·
+    <a href="${reportUrl(context.url)}">Report this page</a></p>
+  </footer>`;
+}
+
 export function renderTipPage(
   profile: JarProfile,
   siteKey: string,
-  requestsConfig?: RequestsConfig,
-  requestsLive?: RequestsLive,
+  requestsConfig: RequestsConfig | undefined,
+  requestsLive: RequestsLive | undefined,
+  context: TipPageContext,
 ): string {
   const currency = profile.currency; // validated ^[a-z]{3}$
   const initial = pricing(currency);
@@ -965,6 +1008,7 @@ export function renderTipPage(
     <label for="f-message">Message (optional)</label>
     <textarea id="f-message" maxlength="200" placeholder="You guys rock!"></textarea>
     <div class="turnstile-slot"><div class="cf-turnstile" data-sitekey="${siteKey}"></div></div>
+    <p class="notice">Name and message are optional and may be shown on screen in front of the audience. Please don't include anything sensitive. <a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy</a> · <a href="${TERMS_URL}" target="_blank" rel="noopener">Terms</a></p>
     <button id="f-submit" type="submit">Open the app →</button>
     <p class="field-error" id="f-error" role="alert" aria-live="assertive" hidden></p>
     <div class="fallback" id="f-fallback" role="group" aria-live="polite" hidden>${fallbackLinks}</div>
@@ -1022,11 +1066,7 @@ export function renderTipPage(
     ${detailsStep}
     ${successStep}
   </div>
-  <footer>
-    Tips you send here go straight to the performer's screen. If their screen is
-    away, your tip waits up to an hour for it and is then deleted unseen — live.tips
-    keeps no tip history. Powered by <a href="https://live.tips" rel="noopener">live.tips</a>.
-  </footer>
+  ${footer(context, profile.methods.stripeUrl !== undefined)}
 </main>
 ${noscript}
 ${turnstileScript}
@@ -1081,7 +1121,7 @@ export function renderDemoPage(): string {
     <p class="hdr-msg" style="margin-top:8px">With a real tip jar, fans who scan the code choose an amount, leave a name and a message, and pay the performer directly.</p>
     <p class="fallback"><a href="https://live.tips/app/">Set up your own tip jar</a></p>
   </div>
-  <footer>Powered by <a href="https://live.tips" rel="noopener">live.tips</a>.</footer>
+  <footer>Powered by <a href="https://live.tips" rel="noopener">live.tips</a> · <a href="${PRIVACY_URL}" rel="noopener">Privacy</a> · <a href="${TERMS_URL}" rel="noopener">Terms</a></footer>
 </main>
 </body>
 </html>`.value;

@@ -72,6 +72,7 @@ const RATE_LIMIT = "rateLimits/salted-hash";
 const ACCOUNT_DELETION = `accountDeletions/${UID_A}`;
 const STRIPE_CONNECTION = "stripeConnections/conn1";
 const PROCESSED_EVENT = "processedEvents/evt_1";
+const RETENTION_STATE = "retentionState/tips";
 
 let testEnv: RulesTestEnvironment;
 
@@ -442,9 +443,10 @@ describe("server-owned collections are unwritable (and unreadable) by clients", 
     ACCOUNT_DELETION,
     STRIPE_CONNECTION,
     PROCESSED_EVENT,
+    RETENTION_STATE,
   ];
 
-  it("denies read and write to rateLimits, accountDeletions, stripeConnections, processedEvents", async () => {
+  it("denies read and write to rateLimits, accountDeletions, stripeConnections, processedEvents, retentionState", async () => {
     for (const path of serverOnly) {
       // Seed each so the read is a real doc, not an absent one.
       await seed(path, { server: true });

@@ -237,13 +237,15 @@ export function tipFromEvent(
     const request = !isDonation && typeof link === "string" ? requestLinks[link] : undefined;
     if (!isDonation && request === undefined) return null;
     if (object["payment_status"] !== "paid") return null;
-    const customer = asObject(object["customer_details"]);
     const tip: StripeTipData = {
       tsMs: createdMs,
       method: "stripe",
       amountMinor: amount,
       currency,
-      name: fanText(customField(object, "nickname") ?? customer?.["name"], NAME_MAX_POINTS),
+      // The nickname field or nothing. customer_details.name is the payer's
+      // legal name, typed for the card and not for an audience, and this one
+      // goes on a stage, into a push and into the history.
+      name: fanText(customField(object, "nickname"), NAME_MAX_POINTS),
       message: fanText(customField(object, "message"), MESSAGE_MAX_POINTS),
       inPerson: false,
       livemode: object["livemode"] === true,

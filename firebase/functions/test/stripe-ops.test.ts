@@ -5,6 +5,7 @@ import {
   parseProxyRequest,
   sanitizeCardPresentCharge,
   sanitizeCheckoutSession,
+  sanitizeEvent,
 } from "../src/stripe-ops";
 import { isValidBandId, isValidPaymentLinkId } from "../src/stripe-store";
 
@@ -254,8 +255,9 @@ describe("sanitizeCheckoutSession", () => {
         { key: "nickname", text: { value: "Maya" } },
         { key: "message", text: { value: "hi" } },
       ],
-      customer_details: { name: "Card Holder" },
+      customer_details: { name: null },
     });
+    expect(JSON.stringify(s)).not.toContain("Card Holder");
     expect(JSON.stringify(s)).not.toContain("fan@example.com");
     expect(JSON.stringify(s)).not.toContain("+358401234567");
   });
@@ -265,6 +267,17 @@ describe("sanitizeCheckoutSession", () => {
     expect(sanitizeCheckoutSession(null)).toBeNull();
     expect(sanitizeCheckoutSession("cs_test")).toBeNull();
     expect(sanitizeCheckoutSession({ payment_status: "paid" })).toBeNull(); // no id
+  });
+
+  it("never offers the payer's legal name in place of a blank nickname", () => {
+    // Builds in the field fall back to customer_details.name by themselves.
+    for (const custom_fields of [[], [{ key: "nickname", text: { value: null } }]]) {
+      const s = sanitizeCheckoutSession({ ...session, custom_fields })!;
+      expect(s["customer_details"]).toEqual({ name: null });
+      expect(JSON.stringify(s)).not.toContain("Card Holder");
+      const event = sanitizeEvent({ id: "evt_1", type: "checkout.session.completed", created: 1, data: { object: { ...session, custom_fields } } });
+      expect(JSON.stringify(event)).not.toContain("Card Holder");
+    }
   });
 
   it("passes an unexpanded (string) payment_link through and unwraps pi objects", () => {
