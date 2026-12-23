@@ -1,8 +1,8 @@
 ---
 title: Zásady ochrany osobních údajů
 description: live.tips nenastavuje žádné vlastní cookies, nemá žádné reklamy a žádné sledování napříč weby, jen základní statistiky návštěvnosti bez cookies, a funguje i úplně bez účtu. Pokud se rozhodnete přihlásit, tady je přesně to, co se ukládá, kde, kým a jak dlouho.
-updated: 2026-12-22
-updated_label: Naposledy aktualizováno 22. prosince 2026
+updated: 2026-12-23
+updated_label: Naposledy aktualizováno 23. prosince 2026
 ---
 
 live.tips je open-source kasička na spropitné pro umělce. Provozuje ji **Nikita Rabykin**,
@@ -174,7 +174,7 @@ nikomu jinému** — žádný jiný účet ho nepřečte, hádání URL v to po�
 | **Záznamy o vystoupeních a historie spropitného** — včetně **jmen a vzkazů, které fanoušci ke svému spropitnému připojí**, a **jakékoli písničky, o kterou fanoušek požádal** | protože přesně tuhle historii jste chtěli vidět na druhém zařízení |
 | **Živé vystoupení**, které právě běží | aby se druhá obrazovka mohla připojit k dnešnímu setu |
 | Vaše **zařízení** — jméno, které si každé z nich dá („Nikitův iPhone“), jeho platforma a model, jazyk jeho rozhraní, kdy bylo poprvé a naposledy vidět, a (pokud jste zapnuli oznámení) **push token** | aby je Nastavení → Zabezpečení mohlo vypsat, aby oznámení dorazilo na správné zařízení ve správném jazyce a abyste některé mohli odvolat |
-| Malý **dokument profilu** — jméno účtu, které jste si zvolili, a přes kterého poskytovatele jste se přihlásili | aby ho přepínač účtů uměl označit |
+| Malý **dokument profilu** — jméno účtu, které jste si zvolili, přes kterého poskytovatele jste se přihlásili, kterou verzi podmínek jste přijali, v jakém jazyce a kdy, a kdy vám aplikace poprvé ukázala jejich změnu | aby ho přepínač účtů uměl označit a abychom mohli určit, které podmínky pro vás platí |
 | **Kanál u zvonku** — omezený seznam nedávného spropitného a žádostí o písničky, které dorazily, když neběžel žádný set | abyste dohnali, co vám uteklo |
 
 A teď to podstatné, natvrdo: **bez účtu a jen se Stripem se jméno a vzkaz fanouška nikdy
@@ -496,7 +496,9 @@ dítě zanechalo jméno nebo vzkaz, napište nám a my je pomůžeme odstranit.
 
 ## Změny
 
-Tuto stránku budeme aktualizovat, jak se bude měnit software. Protože je celý projekt open
+Tuto stránku budeme aktualizovat, jak se bude měnit software. Pokud je pro vás změna důležitá,
+aplikace vám o ní řekne, když ji otevřete, a to pokud možno dříve, než změna začne platit.
+Jednotlivé e-maily o tom neposíláme, ledaže to vyžaduje zákon. Protože je celý projekt open
 source, **každá minulá verze těchto zásad je ve veřejné historii gitu** — můžete si přesně
 porovnat, co se změnilo a kdy.
 

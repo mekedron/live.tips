@@ -1,8 +1,8 @@
 ---
 title: Privatlivspolitik
 description: live.tips sætter ingen egne cookies, har ingen reklamer og ingen sporing på tværs af websites, kun enkel besøgsstatistik uden cookies, og virker helt uden konto. Vælger du at logge ind, står her præcis, hvad der gemmes, hvor, af hvem og hvor længe.
-updated: 2026-12-22
-updated_label: Sidst opdateret 22. december 2026
+updated: 2026-12-23
+updated_label: Sidst opdateret 23. december 2026
 ---
 
 live.tips er en open source-drikkepengekrukke til optrædende kunstnere. Den drives af
@@ -180,7 +180,7 @@ gætte URL'er. Indeni:
 | **Sessionsregistreringer og drikkepengehistorik** — herunder **de navne og hilsner, fans knytter til deres drikkepenge**, og enhver **sang, en fan har ønsket** | fordi netop den historik er det, du bad om at kunne se på den anden enhed |
 | Den **live-session**, der kører lige nu | så en skærm nummer to kan slutte sig til aftenens sæt |
 | Dine **enheder** — det navn, hver enkelt giver sig selv (“Nikitas iPhone”), dens platform og model, dens brugerfladesprog, hvornår den blev set første og sidste gang, og (hvis du slog notifikationer til) et **push-token** | så Indstillinger → Sikkerhed kan liste dem, så en notifikation når den rette enhed på det rette sprog, og så du kan tilbagekalde en |
-| Et lille **profildokument** — det kontonavn, du valgte, og hvilken udbyder du brugte | så kontovælgeren kan sætte navn på den |
+| Et lille **profildokument** — det kontonavn, du valgte, hvilken udbyder du brugte, hvilken version af vilkårene du accepterede, på hvilket sprog og hvornår, og hvornår appen første gang viste dig en ændring af dem | så kontovælgeren kan sætte navn på den, og så vi kan se, hvilke vilkår der gælder for dig |
 | Et **klokke-feed** — en begrænset liste over nylige drikkepenge og sangønsker, der ankom, mens intet sæt kørte | så du kan indhente det, du gik glip af |
 
 Og så det vigtige, ligeud: **uden en konto og kun med Stripe når en fans navn og hilsen aldrig
@@ -498,7 +498,9 @@ efterladt et navn eller en hilsen, så skriv til os, og vi hjælper med at fjern
 
 ## Ændringer
 
-Vi opdaterer denne side, når softwaren ændrer sig. Fordi hele projektet er open source,
+Vi opdaterer denne side, når softwaren ændrer sig. Hvis en ændring har betydning for dig, fortæller
+appen dig det, når du åbner den, og før ændringen træder i kraft, når vi kan. Vi sender ikke
+individuelle e-mails om det, medmindre loven kræver det af os. Fordi hele projektet er open source,
 ligger **hver eneste tidligere version af denne politik i den offentlige git-historik** — du
 kan se præcis, hvad der ændrede sig, og hvornår.
 

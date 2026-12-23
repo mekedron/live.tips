@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/relay/relay_auth.dart';
@@ -243,6 +244,7 @@ Future<LocalStore> seededStore({
   Map<String, Object> accountValues = const {},
   String accountId = kTestAccountId,
   String bandName = '',
+  bool termsAccepted = true,
 }) async {
   final registry = AccountsRegistry(
     accounts: [BandAccount(id: accountId, name: bandName, createdAtMs: 0)],
@@ -260,8 +262,14 @@ Future<LocalStore> seededStore({
   // Round-trip through the typed writer so the registry JSON always matches
   // the current schema even if the literal above drifts.
   await store.saveAccountsRegistry(registry);
+  if (termsAccepted) await acceptCurrentTerms(store);
   return store;
 }
+
+/// Marks the current terms as accepted on this device. A store that holds a
+/// tip page without it gets the "terms changed" notice over the shell.
+Future<void> acceptCurrentTerms(LocalStore store) => store.saveTermsAcceptance(
+    version: kTermsVersion, language: 'en', acceptedAtMs: 0);
 
 /// A [RelayAuth] that is already "signed in", with no Firebase behind it —
 /// the transport identity every relay call needs, minus the plugin. A null

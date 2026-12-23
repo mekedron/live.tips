@@ -231,15 +231,7 @@ class LocalStore {
   /// The last acceptance of the terms given on this device WITHOUT an account,
   /// by creating a tip page. An account's acceptance lives on its own
   /// users/{uid} doc instead. Null when nobody accepted anything here.
-  Map<String, dynamic>? readTermsAcceptance() {
-    final raw = _getString(_kTermsAcceptance);
-    if (raw == null) return null;
-    try {
-      return jsonDecode(raw) as Map<String, dynamic>;
-    } catch (_) {
-      return null;
-    }
-  }
+  Map<String, dynamic>? readTermsAcceptance() => _readMap(_kTermsAcceptance);
 
   Future<void> saveTermsAcceptance({
     required String version,
@@ -254,6 +246,78 @@ class LocalStore {
           'acceptedAtMs': acceptedAtMs,
         }),
       );
+
+  static const _kTermsNotice = 'terms_notice_v1';
+
+  /// When this device first showed the "terms changed" notice WITHOUT an
+  /// account, and for which version. An account's record lives on its own
+  /// users/{uid} doc instead.
+  Map<String, dynamic>? readTermsNotice() => _readMap(_kTermsNotice);
+
+  Future<void> saveTermsNotice({
+    required String version,
+    required String language,
+    required int firstShownAtMs,
+  }) =>
+      _setString(
+        _kTermsNotice,
+        jsonEncode({
+          'version': version,
+          'language': language,
+          'firstShownAtMs': firstShownAtMs,
+        }),
+      );
+
+  static const _kPendingTermsAcceptances = 'terms_acceptances_pending_v1';
+
+  /// An acceptance the account [uid] gave on this device that the server has
+  /// not confirmed. It exists so a failed write costs a retry and not a second
+  /// question.
+  Map<String, dynamic>? readPendingTermsAcceptance(String uid) =>
+      switch (_readMap(_kPendingTermsAcceptances)?[uid]) {
+        final Map<String, dynamic> pending => pending,
+        _ => null,
+      };
+
+  Future<void> savePendingTermsAcceptance(
+    String uid, {
+    required String version,
+    required String language,
+    required int acceptedAtMs,
+  }) =>
+      _setString(
+        _kPendingTermsAcceptances,
+        jsonEncode({
+          ...?_readMap(_kPendingTermsAcceptances),
+          uid: {
+            'version': version,
+            'language': language,
+            'acceptedAtMs': acceptedAtMs,
+          },
+        }),
+      );
+
+  Future<void> clearPendingTermsAcceptance(String uid) async {
+    final all = _readMap(_kPendingTermsAcceptances);
+    if (all == null || !all.containsKey(uid)) return;
+    all.remove(uid);
+    if (all.isEmpty) {
+      await _prefs.remove(_kPendingTermsAcceptances);
+    } else {
+      await _setString(_kPendingTermsAcceptances, jsonEncode(all));
+    }
+  }
+
+  /// A stored JSON object, or null when it is absent or unreadable.
+  Map<String, dynamic>? _readMap(String key) {
+    final raw = _getString(key);
+    if (raw == null) return null;
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
 
   // --- Device identity ---
 

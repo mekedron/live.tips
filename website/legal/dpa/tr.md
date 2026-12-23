@@ -1,8 +1,8 @@
 ---
 title: Veri İşleme Sözleşmesi
 description: Bir hayran bir sanatçıya ad veya mesaj bıraktığında, bunun nedenine sanatçı karar verir ve live.tips bunları onun adına işler. Bu sözleşme, GDPR'ın 28. maddesinin gerektirdiği şekilde, bu verilerle neyi yapıp neyi yapamayacağımızı belirler.
-updated: 2026-12-22
-updated_label: Son güncelleme 22 Aralık 2026
+updated: 2026-12-23
+updated_label: Son güncelleme 23 Aralık 2026
 ---
 
 Bu sözleşme, [Kullanım Koşulları](/tr/terms/)'nın bir parçasıdır. Hayranlarınızın kişisel verileri bir
@@ -70,8 +70,8 @@ Her biri, aynı koruma düzeyini sağlayan veri koruma koşullarıyla bağlıdı
 biz sorumlu olmaya devam ederiz. AB dışına yapılan aktarımlar, AB–ABD Veri Gizliliği Çerçevesi'ne veya standart
 sözleşme hükümlerine dayanır.
 
-Yeni veya yerine geçen bir şirketi, işe başlamasından **en az 14 gün önce** bu sayfada, hesap sahiplerine ise
-uygulamada veya e-postayla duyururuz. İtiraz ediyorsanız bize bildirin ya da o tarihten önce barındırılan hizmeti
+Yeni veya yerine geçen bir şirketi, işe başlamasından **en az 14 gün önce** bu sayfada ve uygulamada
+duyururuz. İtiraz ediyorsanız bize bildirin ya da o tarihten önce barındırılan hizmeti
 kullanmayı bırakıp verilerinizi silin.
 
 Stripe, Revolut, MobilePay, Monzo ve telefonunuzun veya tarayıcınızın arkasındaki şirketler, bizim adımıza değil,

@@ -1,8 +1,8 @@
 ---
 title: Data Processing Agreement
 description: When a fan leaves a name or a message for an artist, the artist decides why, and live.tips handles it for them. This agreement sets out what we may and may not do with that data, as Article 28 of the GDPR requires.
-updated: 2026-12-22
-updated_label: Last updated 22 December 2026
+updated: 2026-12-23
+updated_label: Last updated 23 December 2026
 ---
 
 This agreement is part of the [Terms of Use](/terms/). It applies between **you, the artist**
@@ -66,8 +66,8 @@ Each is bound by data protection terms that give the same level of protection, a
 responsible to you for what they do. Transfers outside the EU rely on the EU–US Data Privacy
 Framework or on standard contractual clauses.
 
-We announce a new or replacement company on this page, and to account holders in the app or by
-email, **at least 14 days before** it starts. If you object, tell us, or stop using the hosted
+We announce a new or replacement company on this page and in the app, **at least 14 days before**
+it starts. If you object, tell us, or stop using the hosted
 service and delete your data before then.
 
 Stripe, Revolut, MobilePay, Monzo and the companies that run your phone or browser act under their

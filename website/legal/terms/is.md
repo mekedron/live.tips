@@ -1,8 +1,8 @@
 ---
 title: Notkunarskilmálar
 description: live.tips er frjáls hugbúnaður með opnum kóða. Við erum ekki greiðsluþjónusta, við geymum peningana þína aldrei og við lofum engu um þjórfé sem við sjáum ekki. Smáatriðin, á mannamáli.
-updated: 2026-12-22
-updated_label: Síðast uppfært 22. desember 2026
+updated: 2026-12-23
+updated_label: Síðast uppfært 23. desember 2026
 ---
 
 Þessir skilmálar ná yfir live.tips-appið, þessa vefsíðu, valfrjálsa live.tips-**aðganginn**
@@ -260,15 +260,22 @@ milliliðinn sem við rekum.
 
 ## Breytingar
 
-Við getum breytt þessum skilmálum þegar þjónustan, lögin eða öryggi krefst þess. Ef þú átt aðgang látum við
-þig vita **að minnsta kosti 30 dögum áður** en breyting sem skiptir máli tekur gildi, í appinu, á þessari
-vefsíðu eða með tölvupósti. Breyting getur aðeins tekið gildi fyrr ef lög eða brýn öryggisáhætta krefst
-þess. Ef þú samþykkir hana ekki geturðu eytt aðgangnum þínum fyrir þann tíma. Við biðjum um samþykki þitt
-fyrir breytingu sem skerðir réttindi þín verulega. Hver einasta fyrri útgáfa er í opinberri git-sögu, svo
-þú getur séð nákvæmlega hvað breyttist og hvenær.
+Við getum breytt þessum skilmálum þegar lög, öryggi eða þjónustan sjálf krefst þess, eða til að leiðrétta þá
+og skýra. **Við látum þig vita í appinu**: þegar þú opnar það segir tilkynning hvað breyttist og frá hvaða
+tíma. Við sendum ekki sérstaka tölvupósta um breytingar, nema lög krefjist annars konar tilkynningar.
 
-Þessi útgáfa gildir strax um alla sem byrja að nota þjónustuna eða samþykkja hana. Um aðganga sem voru
-stofnaðir fyrir 22. desember 2026 gildir hún frá **22. janúar 2027**.
+Breyting gildir um þig **einum mánuði eftir að appið sýnir þér tilkynninguna í fyrsta sinn**, eða þegar þú
+samþykkir breytinguna, ef það gerist fyrr. Fram að því gildir útgáfan sem gilti um þig áður. Breyting getur
+aðeins gilt fyrr ef lög eða brýn öryggisáhætta krefst þess. Það að loka tilkynningunni jafngildir ekki
+samþykki. Ef þú samþykkir ekki breytinguna skaltu hætta að nota þjónustuna og eyða aðgangnum þínum; það er
+ókeypis og þú getur gert það hvenær sem er.
+
+Tvenns konar breytingar gilda **aðeins ef þú samþykkir þær**: breyting sem er verulega þér í óhag, og breyting
+á [vinnslusamningnum](/is/dpa/), að undanskildum listanum yfir fyrirtækin sem við notum, en um hann gildir
+sérstök regla þar.
+
+Þessi útgáfa gildir strax um alla sem byrja að nota þjónustuna eða samþykkja hana. Hver einasta fyrri útgáfa er
+í opinberri git-sögu, svo þú getur séð nákvæmlega hvað breyttist og hvenær.
 
 ## Lög og ágreiningur
 

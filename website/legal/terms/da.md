@@ -1,8 +1,8 @@
 ---
 title: Brugsvilkår
 description: live.tips er gratis open source-software. Vi er ikke en betalingsudbyder, vi holder aldrig dine penge, og vi lover intet om drikkepenge, vi ikke kan se. Detaljerne, i almindelige ord.
-updated: 2026-12-22
-updated_label: Sidst opdateret 22. december 2026
+updated: 2026-12-23
+updated_label: Sidst opdateret 23. december 2026
 ---
 
 Disse vilkår dækker live.tips-appen, dette website, den valgfrie live.tips-**konto** og det
@@ -260,16 +260,24 @@ driver.
 
 ## Ændringer
 
-Vi kan ændre disse vilkår, når tjenesten, loven eller sikkerheden kræver det. Har du en konto,
-fortæller vi dig det **mindst 30 dage før**, en ændring af betydning træder i kraft, i appen, på
-dette website eller via e-mail. En ændring kan kun træde i kraft tidligere, hvis loven eller en
-akut sikkerhedsrisiko kræver det. Er du ikke enig, kan du slette din konto inden da. Vi beder om
-dit samtykke til en ændring, der væsentligt forringer dine rettigheder. Hver eneste tidligere
-version ligger i den offentlige git-historik, så du kan se præcis, hvad der ændrede sig, og
-hvornår.
+Vi kan ændre disse vilkår, når loven, sikkerheden eller selve tjenesten kræver det, eller for at
+rette og præcisere dem. **Vi fortæller dig det i appen**: når du åbner den, står der i en meddelelse,
+hvad der er ændret, og fra hvornår. Vi sender ikke individuelle e-mails om ændringer, medmindre
+loven kræver en anden form for meddelelse.
 
-Denne version gælder straks for alle, der begynder at bruge tjenesten eller accepterer den. For
-konti oprettet før 22. december 2026 gælder den fra **22. januar 2027**.
+En ændring gælder for dig **én måned efter, at appen første gang viser dig meddelelsen**, eller når
+du accepterer ændringen, hvis det sker før. Indtil da gælder den version, du havde i forvejen. Den
+kan kun gælde tidligere, hvis loven eller en akut sikkerhedsrisiko kræver det. At lukke meddelelsen
+er ikke en accept. Er du ikke enig, så hold op med at bruge tjenesten og slet din konto; det er
+gratis, og du kan gøre det når som helst.
+
+To slags ændringer gælder **kun, hvis du accepterer dem**: en ændring, der er væsentligt til ugunst
+for dig, og en ændring af [Databehandleraftalen](/da/dpa/), bortset fra listen over de selskaber,
+vi bruger, som følger sin egen regel dér.
+
+Denne version gælder straks for alle, der begynder at bruge tjenesten eller accepterer den. Hver
+eneste tidligere version ligger i den offentlige git-historik, så du kan se præcis, hvad der ændrede
+sig, og hvornår.
 
 ## Lovvalg og tvister
 

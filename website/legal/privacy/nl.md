@@ -1,8 +1,8 @@
 ---
 title: Privacybeleid
 description: live.tips plaatst zelf geen cookies, heeft geen advertenties en geen tracking over websites heen, alleen eenvoudige bezoekstatistieken zonder cookies, en werkt helemaal zonder account. Kies je er toch voor om in te loggen, dan staat hier precies wat er wordt bewaard, waar, door wie, en hoe lang.
-updated: 2026-12-22
-updated_label: Laatst bijgewerkt op 22 december 2026
+updated: 2026-12-23
+updated_label: Laatst bijgewerkt op 23 december 2026
 ---
 
 live.tips is een open-source fooienpot voor artiesten. Hij wordt beheerd door **Nikita Rabykin**, een
@@ -176,7 +176,7 @@ Daarin staat:
 | **Sessieregistraties en fooiengeschiedenis** — inclusief **de namen en de berichten die fans aan hun fooien hangen**, en elk **nummer dat een fan aanvroeg** | omdat die geschiedenis precies is wat je op dat andere apparaat wilde zien |
 | De **live sessie** die op dit moment loopt | zodat een tweede scherm kan aanhaken bij de set van vanavond |
 | Je **apparaten** — de naam die elk zichzelf geeft ("Nikita's iPhone"), het platform en het model, de interfacetaal, wanneer het voor het eerst en het laatst is gezien, en (als je meldingen hebt aangezet) een **pushtoken** | zodat Instellingen → Beveiliging ze kan opsommen, zodat een melding het juiste apparaat in de juiste taal bereikt, en jij er een kunt intrekken |
-| Een klein **profieldocument** — de accountnaam die je koos, en welke aanbieder je gebruikte | zodat de accountwisselaar het kan labelen |
+| Een klein **profieldocument** — de accountnaam die je koos, welke aanbieder je gebruikte, welke versie van de voorwaarden je hebt aanvaard, in welke taal en wanneer, en wanneer de app je voor het eerst een wijziging ervan liet zien | zodat de accountwisselaar het kan labelen, en zodat we weten welke voorwaarden voor jou gelden |
 | Een **belfeed** — een begrensde lijst van recente fooien en verzoeknummers die binnenkwamen terwijl er geen set liep | zodat je kunt bijlezen wat je hebt gemist |
 
 En nu het belangrijke deel, ronduit: **zonder account en met alleen Stripe bereiken de naam en het
@@ -494,7 +494,9 @@ naam of een bericht heeft achtergelaten, schrijf ons dan en we helpen het te ver
 
 ## Wijzigingen
 
-We werken deze pagina bij wanneer de software verandert. Omdat het hele project open
+We werken deze pagina bij wanneer de software verandert. Is een wijziging voor jou van belang, dan
+meldt de app dat wanneer je hem opent, waar mogelijk voordat de wijziging ingaat. We sturen daarover
+geen afzonderlijke e-mails, tenzij de wet ons daartoe verplicht. Omdat het hele project open
 source is, staat **elke eerdere versie van dit beleid in de openbare git-geschiedenis** — je kunt
 precies nagaan wat er wanneer is veranderd.
 

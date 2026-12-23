@@ -1,8 +1,8 @@
 ---
 title: Auftragsverarbeitungsvertrag
 description: Wenn ein Fan einem Künstler einen Namen oder eine Nachricht hinterlässt, entscheidet der Künstler, warum, und live.tips verarbeitet die Angaben für ihn. Dieser Vertrag legt fest, was wir mit diesen Daten tun dürfen und was nicht, wie es Artikel 28 der DSGVO verlangt.
-updated: 2026-12-22
-updated_label: Zuletzt aktualisiert am 22. Dezember 2026
+updated: 2026-12-23
+updated_label: Zuletzt aktualisiert am 23. Dezember 2026
 ---
 
 Dieser Vertrag ist Teil der [Nutzungsbedingungen](/de/terms/). Er gilt zwischen **dir, dem Künstler**
@@ -74,8 +74,8 @@ Jedes ist an Datenschutzbedingungen gebunden, die dasselbe Schutzniveau bieten, 
 gegenüber für das verantwortlich, was sie tun. Übermittlungen in Länder außerhalb der EU stützen sich
 auf das EU-US Data Privacy Framework oder auf Standardvertragsklauseln.
 
-Ein neues oder ersetzendes Unternehmen kündigen wir auf dieser Seite an, und Kontoinhabern in der App
-oder per E-Mail, **mindestens 14 Tage bevor** es anfängt. Wenn du Einspruch erhebst, sag es uns, oder
+Ein neues oder ersetzendes Unternehmen kündigen wir auf dieser Seite und in der App an, **mindestens
+14 Tage bevor** es anfängt. Wenn du Einspruch erhebst, sag es uns, oder
 hör auf, den gehosteten Dienst zu nutzen, und lösche deine Daten vor diesem Zeitpunkt.
 
 Stripe, Revolut, MobilePay, Monzo und die Unternehmen, die dein Telefon oder deinen Browser betreiben,

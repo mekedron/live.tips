@@ -1,8 +1,8 @@
 ---
 title: Gebruiksvoorwaarden
 description: live.tips is gratis, open-source software. We zijn geen betaaldienstverlener, we houden je geld nooit vast, en we doen geen beloftes over fooien die we niet kunnen zien. De details, in gewone taal.
-updated: 2026-12-22
-updated_label: Laatst bijgewerkt op 22 december 2026
+updated: 2026-12-23
+updated_label: Laatst bijgewerkt op 23 december 2026
 ---
 
 Deze voorwaarden gelden voor de live.tips-app, deze website, het optionele live.tips-**account** en
@@ -259,15 +259,24 @@ dat wij draaien.
 
 ## Wijzigingen
 
-We mogen deze voorwaarden wijzigen wanneer de dienst, de wet of de veiligheid dat vereist. Als je een
-account hebt, informeren we je **minstens 30 dagen voordat** een wijziging van belang ingaat, in de
-app, op deze site of per e-mail. Een wijziging kan alleen eerder ingaan als de wet of een dringend
-beveiligingsrisico dat vereist. Ga je niet akkoord, dan kun je je account vóór die tijd verwijderen. Voor
-een wijziging die je rechten wezenlijk beperkt, vragen we je toestemming. Elke eerdere versie staat in de
-openbare git-geschiedenis, zodat je precies kunt zien wat er wanneer is veranderd.
+We mogen deze voorwaarden wijzigen wanneer de wet, de veiligheid of de dienst zelf dat vereist, of om
+ze te corrigeren en te verduidelijken. **We informeren je in de app**: wanneer je die opent, staat in
+een melding wat er is veranderd en vanaf wanneer. We sturen geen afzonderlijke e-mails over
+wijzigingen, tenzij de wet een andere vorm van kennisgeving vereist.
 
-Deze versie geldt meteen voor iedereen die de dienst begint te gebruiken of haar aanvaardt. Voor accounts
-die vóór 22 december 2026 zijn aangemaakt, geldt zij vanaf **22 januari 2027**.
+Een wijziging geldt voor jou **één maand nadat de app je de melding voor het eerst heeft getoond**, of
+vanaf het moment dat je haar aanvaardt, als dat eerder is. Tot die tijd geldt de versie die daarvoor
+voor jou gold. Een wijziging kan alleen eerder gelden als de wet of een dringend beveiligingsrisico dat
+vereist. De melding sluiten is geen aanvaarding. Ga je niet akkoord, stop dan met de dienst en
+verwijder je account; dat is gratis en kan op elk moment.
+
+Twee soorten wijzigingen gelden **alleen als je ze aanvaardt**: een wijziging die wezenlijk in jouw
+nadeel is, en een wijziging van de [Verwerkersovereenkomst](/nl/dpa/), behalve van de lijst met
+bedrijven die we inschakelen; daarvoor geldt de eigen regel die daar staat.
+
+Deze versie geldt meteen voor iedereen die de dienst begint te gebruiken of haar aanvaardt. Elke
+eerdere versie staat in de openbare git-geschiedenis, zodat je precies kunt zien wat er wanneer is
+veranderd.
 
 ## Recht en geschillen
 

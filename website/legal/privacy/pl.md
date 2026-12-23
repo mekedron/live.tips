@@ -1,8 +1,8 @@
 ---
 title: Polityka prywatności
 description: live.tips nie ustawia własnych plików cookie, nie ma reklam ani śledzenia między stronami, a jedynie podstawowe statystyki odwiedzin bez plików cookie, i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
-updated: 2026-12-22
-updated_label: Ostatnia aktualizacja 22 grudnia 2026
+updated: 2026-12-23
+updated_label: Ostatnia aktualizacja 23 grudnia 2026
 ---
 
 live.tips to otwartoźródłowy słoik na napiwki dla artystów. Prowadzi go **Nikita Rabykin**,
@@ -183,7 +183,7 @@ innemu** — żadne inne konto nie może go odczytać, także przez zgadywanie a
 | **Zapisy sesji i historia napiwków** — w tym **imiona i wiadomości, które fani dołączają do swoich napiwków**, oraz każda **piosenka, o którą poprosił fan** | bo właśnie tę historię chciałeś zobaczyć na drugim urządzeniu |
 | **Sesja na żywo**, która trwa właśnie teraz | żeby drugi ekran mógł dołączyć do dzisiejszego koncertu |
 | Twoje **urządzenia** — nazwa, którą każde sobie nadaje („iPhone Nikity”), jego platforma i model, jego język interfejsu, kiedy zostało zobaczone pierwszy i ostatni raz oraz (jeśli włączyłeś powiadomienia) **token push** | żeby Ustawienia → Bezpieczeństwo mogły je wypisać, żeby powiadomienie trafiło do właściwego urządzenia we właściwym języku i żebyś mógł któreś unieważnić |
-| Niewielki **dokument profilu** — wybrana nazwa konta i użyty dostawca logowania | żeby przełącznik kont mógł je podpisać |
+| Niewielki **dokument profilu** — wybrana nazwa konta, użyty dostawca logowania, zaakceptowana wersja warunków, język i czas ich akceptacji oraz to, kiedy aplikacja po raz pierwszy pokazała Ci ich zmianę | żeby przełącznik kont mógł je podpisać i żebyśmy mogli ustalić, które warunki Cię obowiązują |
 | **Kanał dzwonka** — ograniczona lista ostatnich napiwków i próśb o piosenki, które przyszły, gdy nie trwał żaden koncert | żebyś mógł nadrobić to, co Cię ominęło |
 
 A teraz rzecz najważniejsza, wprost: **bez konta i tylko ze Stripe imię i wiadomość fana
@@ -517,9 +517,11 @@ dziecko zostawiło imię lub wiadomość, napisz do nas, a pomożemy je usunąć
 
 ## Zmiany
 
-Będziemy aktualizować tę stronę, gdy zmieni się oprogramowanie. Ponieważ cały projekt jest
-otwartoźródłowy, **każda dawna wersja tej polityki znajduje się w publicznej historii git** —
-możesz dokładnie porównać, co i kiedy się zmieniło.
+Będziemy aktualizować tę stronę, gdy zmieni się oprogramowanie. Jeśli zmiana ma dla Ciebie
+znaczenie, aplikacja poinformuje Cię o niej, gdy ją otworzysz, w miarę możliwości zanim zmiana
+wejdzie w życie. Nie wysyłamy o tym osobnych e-maili, chyba że wymaga tego prawo. Ponieważ cały
+projekt jest otwartoźródłowy, **każda dawna wersja tej polityki znajduje się w publicznej
+historii git** — możesz dokładnie porównać, co i kiedy się zmieniło.
 
 ## Język
 

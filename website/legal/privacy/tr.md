@@ -1,8 +1,8 @@
 ---
 title: Gizlilik Politikası
 description: live.tips kendi çerezini yerleştirmez, reklam ve siteler arası takip içermez; yalnızca çerezsiz, temel ziyaret istatistikleri vardır ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
-updated: 2026-12-22
-updated_label: Son güncelleme 22 Aralık 2026
+updated: 2026-12-23
+updated_label: Son güncelleme 23 Aralık 2026
 ---
 
 live.tips, sahne sanatçıları için açık kaynaklı bir bahşiş kavanozudur. Bir şirket değil,
@@ -178,7 +178,7 @@ vermez** — URL tahmin etmek de dahil, başka hiçbir hesap orayı okuyamaz. İ
 | **Oturum kayıtları ve bahşiş geçmişi** — **hayranların bahşişlerine ekledikleri adlar ve mesajlar** ve bir **hayranın istediği herhangi bir şarkı** dahil | çünkü diğer cihazda görmek istediğiniz şey tam olarak bu geçmiş |
 | Şu anda süren **canlı oturum** | ikinci bir ekran bu geceki sete katılabilsin diye |
 | **Cihazlarınız** — her birinin kendine verdiği ad ("Nikita'nın iPhone'u"), platformu ve modeli, arayüz dili, ilk ve son görüldüğü zaman ve (bildirimleri açtıysanız) bir **anlık bildirim jetonu** | Ayarlar → Güvenlik onları listeleyebilsin, bir bildirim doğru cihaza doğru dilde ulaşabilsin ve siz birini iptal edebilesiniz diye |
-| Küçük bir **profil belgesi** — seçtiğiniz hesap adı ve hangi sağlayıcıyı kullandığınız | hesap değiştirici onu etiketleyebilsin diye |
+| Küçük bir **profil belgesi** — seçtiğiniz hesap adı, hangi sağlayıcıyı kullandığınız, koşulların hangi sürümünü hangi dilde ve ne zaman kabul ettiğiniz ve uygulamanın koşullardaki bir değişikliği size ilk kez ne zaman gösterdiği | hesap değiştirici onu etiketleyebilsin ve sizin için hangi koşulların geçerli olduğunu bilelim diye |
 | Bir **zil akışı** — hiçbir set çalışmazken gelen son bahşişlerin ve şarkı isteklerinin sınırlı bir listesi | kaçırdıklarınızı sonradan görebilesiniz diye |
 
 Şimdi asıl önemli kısım, açıkça: **hesap yokken ve yalnızca Stripe kullanılırken bir hayranın adı
@@ -493,7 +493,9 @@ veya mesaj bıraktıysa bize yazın, kaldırılmasına yardımcı oluruz.
 
 ## Değişiklikler
 
-Yazılım değiştikçe bu sayfayı güncelleyeceğiz. Projenin tamamı açık kaynak olduğu için, **bu
+Yazılım değiştikçe bu sayfayı güncelleyeceğiz. Bir değişiklik sizin için önemliyse uygulama, açtığınızda
+bunu size bildirir; mümkün olduğunda bunu değişiklik yürürlüğe girmeden önce yapar. Hukuk bizi zorunlu
+kılmadıkça bu konuda tek tek e-posta göndermeyiz. Projenin tamamı açık kaynak olduğu için, **bu
 politikanın geçmiş her sürümü herkese açık git geçmişinde bulunur** — neyin ne zaman
 değiştiğini birebir karşılaştırabilirsiniz.
 

@@ -1,8 +1,8 @@
 ---
 title: Conditions d’utilisation
 description: live.tips est un logiciel libre et open source. Nous ne sommes pas un prestataire de paiement, nous ne détenons jamais votre argent, et nous ne promettons rien sur des pourboires que nous ne pouvons pas voir. Les détails, en mots simples.
-updated: 2026-12-22
-updated_label: Dernière mise à jour le 22 décembre 2026
+updated: 2026-12-23
+updated_label: Dernière mise à jour le 23 décembre 2026
 ---
 
 Ces conditions couvrent l’app live.tips, ce site, le **compte** live.tips facultatif et le
@@ -298,18 +298,27 @@ le relais que nous exploitons.
 
 ## Modifications
 
-Nous pouvons modifier ces conditions lorsque le service, la loi ou la sécurité l’exige. Si
-vous avez un compte, nous vous informons **au moins 30 jours avant** la prise d’effet
-d’une modification importante, dans l’app, sur ce site ou par e-mail. Une modification ne
-peut prendre effet plus tôt que si la loi ou un risque de sécurité urgent l’exige. Si vous
-n’êtes pas d’accord, vous pouvez supprimer votre compte avant cette date. Nous vous
-demanderons votre consentement pour toute modification qui réduit vos droits de manière
-substantielle. Chaque version passée se trouve dans l’historique git public, vous pouvez
-donc voir précisément ce qui a changé et quand.
+Nous pouvons modifier ces conditions lorsque la loi, la sécurité ou le service lui-même
+l’exige, ou pour les corriger et les clarifier. **Nous vous informons dans l’app** : quand
+vous l’ouvrez, un avis indique ce qui a changé et à partir de quand. Nous n’envoyons pas
+d’e-mails individuels au sujet des modifications, sauf si la loi exige une autre forme
+d’avis.
+
+Une modification s’applique à vous **un mois après que l’app vous a montré l’avis pour la
+première fois**, ou lorsque vous l’acceptez, si c’est plus tôt. Jusque-là, la version que
+vous aviez auparavant s’applique. Une modification ne peut
+s’appliquer plus tôt que si la loi ou un risque de sécurité urgent l’exige. Fermer l’avis ne vaut pas acceptation. Si vous n’êtes
+pas d’accord, cessez d’utiliser le service et supprimez votre compte ; c’est gratuit, et
+vous pouvez le faire à tout moment.
+
+Deux types de modifications s’appliquent **uniquement si vous les acceptez** : une
+modification qui est substantiellement à votre désavantage, et une modification de
+l’[Accord sur le traitement des données](/fr/dpa/), à l’exception de la liste des
+entreprises auxquelles nous faisons appel, qui suit sa propre règle dans cet accord.
 
 Cette version s’applique immédiatement à toute personne qui commence à utiliser le service
-ou qui l’accepte. Pour les comptes créés avant le 22 décembre 2026, elle s’applique à
-partir du **22 janvier 2027**.
+ou qui l’accepte. Chaque version passée se trouve dans l’historique git public, vous
+pouvez donc voir précisément ce qui a changé et quand.
 
 ## Droit applicable et litiges
 

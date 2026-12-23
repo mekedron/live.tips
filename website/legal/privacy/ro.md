@@ -1,8 +1,8 @@
 ---
 title: Politica de confidențialitate
 description: live.tips nu setează cookie-uri proprii, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
-updated: 2026-12-22
-updated_label: Ultima actualizare 22 decembrie 2026
+updated: 2026-12-23
+updated_label: Ultima actualizare 23 decembrie 2026
 ---
 
 live.tips este un borcan de bacșiș open-source pentru artiști. Este administrat de **Nikita Rabykin**,
@@ -172,7 +172,7 @@ altcuiva** — niciun alt cont nu îl poate citi, nici măcar ghicind adrese URL
 | **Înregistrările sesiunilor și istoricul bacșișurilor** — inclusiv **numele și mesajele pe care fanii le atașează bacșișurilor** și orice **melodie cerută de un fan** | pentru că exact acel istoric ai cerut să îl vezi pe celălalt dispozitiv |
 | **Sesiunea live** care se desfășoară chiar acum | ca un al doilea ecran să se poată alătura concertului din seara asta |
 | **Dispozitivele** tale — numele pe care fiecare și-l dă („iPhone-ul lui Nikita”), platforma și modelul lui, limba interfeței lui, când a fost văzut prima și ultima oară și (dacă ai activat notificările) un **token de push** | ca Setări → Securitate să le poată lista, ca o notificare să ajungă la dispozitivul potrivit în limba potrivită și ca tu să poți revoca unul |
-| Un mic **document de profil** — numele de cont pe care l-ai ales și furnizorul pe care l-ai folosit | ca selectorul de conturi să îl poată eticheta |
+| Un mic **document de profil** — numele de cont pe care l-ai ales, furnizorul pe care l-ai folosit, ce versiune a termenilor ai acceptat, în ce limbă și când, precum și când ți-a arătat aplicația prima dată o modificare a lor | ca selectorul de conturi să îl poată eticheta și ca noi să putem ști ce termeni ți se aplică |
 | Un **flux de clopoțel** — o listă plafonată cu bacșișurile și cererile de melodii recente care au sosit cât timp nu rula niciun concert | ca să poți recupera ce ai ratat |
 
 Iar acum partea importantă, pe șleau: **fără cont și doar cu Stripe, numele și mesajul unui fan nu
@@ -489,9 +489,11 @@ lăsat un nume sau un mesaj, scrie-ne și vom ajuta la eliminarea lui.
 
 ## Modificări
 
-Vom actualiza această pagină atunci când software-ul se schimbă. Pentru că întregul proiect este open
-source, **fiecare versiune anterioară a acestei politici se află în istoricul git public** — poți vedea
-exact ce s-a schimbat și când.
+Vom actualiza această pagină atunci când software-ul se schimbă. Dacă o modificare contează pentru
+tine, aplicația te anunță când o deschizi, înainte ca modificarea să intre în vigoare, atunci când
+putem. Nu trimitem e-mailuri individuale despre asta, cu excepția cazului în care legea ne obligă.
+Pentru că întregul proiect este open source, **fiecare versiune anterioară a acestei politici se află
+în istoricul git public** — poți vedea exact ce s-a schimbat și când.
 
 ## Limbă
 

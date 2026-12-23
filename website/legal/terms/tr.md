@@ -1,8 +1,8 @@
 ---
 title: Kullanım Koşulları
 description: live.tips ücretsiz ve açık kaynaklı bir yazılımdır. Ödeme sağlayıcısı değiliz, paranızı asla elimizde tutmayız ve göremediğimiz bahşişler hakkında söz vermeyiz. Ayrıntılar, sade bir dille.
-updated: 2026-12-22
-updated_label: Son güncelleme 22 Aralık 2026
+updated: 2026-12-23
+updated_label: Son güncelleme 23 Aralık 2026
 ---
 
 Bu koşullar live.tips uygulamasını, bu web sitesini, isteğe bağlı live.tips **hesabını** ve
@@ -259,15 +259,23 @@ aktarıcıyı — düzenler.
 
 ## Değişiklikler
 
-Hizmet, hukuk veya güvenlik gerektirdiğinde bu koşulları değiştirebiliriz. Bir hesabınız varsa, önemli bir
-değişikliği yürürlüğe girmesinden **en az 30 gün önce** uygulamada, bu sitede veya e-postayla size bildiririz.
-Bir değişiklik ancak hukuk veya acil bir güvenlik riski gerektirdiğinde daha erken yürürlüğe girebilir. Kabul
-etmiyorsanız o tarihten önce hesabınızı silebilirsiniz. Haklarınızı esaslı ölçüde azaltan bir değişiklik için
-onayınızı isteriz. Geçmiş her sürüm herkese açık git geçmişindedir, böylece neyin ne zaman değiştiğini tam
-olarak görebilirsiniz.
+Hukuk, güvenlik veya hizmetin kendisi gerektirdiğinde ya da düzeltmek ve açıklığa kavuşturmak için bu
+koşulları değiştirebiliriz. **Bunu size uygulamada bildiririz**: uygulamayı açtığınızda bir bildirim, neyin
+ne zamandan itibaren değiştiğini söyler. Hukuk başka bir bildirim biçimi gerektirmedikçe değişiklikler
+hakkında tek tek e-posta göndermeyiz.
 
-Bu sürüm, hizmeti kullanmaya başlayan veya bu sürümü kabul eden herkes için hemen geçerlidir. 22 Aralık
-2026'dan önce oluşturulan hesaplar için **22 Ocak 2027** tarihinden itibaren geçerlidir.
+Bir değişiklik sizin için, **uygulamanın bildirimi size ilk kez göstermesinden bir ay sonra** veya daha
+erken kabul ederseniz kabul ettiğiniz anda geçerli olur. O zamana kadar, sizin için daha önce geçerli olan
+sürüm geçerlidir. Bir değişiklik ancak hukuk veya acil bir güvenlik riski gerektirdiğinde daha erken geçerli
+olabilir. Bildirimi kapatmak kabul anlamına gelmez. Kabul etmiyorsanız hizmeti kullanmayı bırakın ve
+hesabınızı silin; bu ücretsizdir ve istediğiniz zaman yapabilirsiniz.
+
+İki tür değişiklik **yalnızca siz kabul ederseniz** geçerli olur: esaslı ölçüde aleyhinize olan bir
+değişiklik ve [Veri İşleme Sözleşmesi](/tr/dpa/)'nde yapılan bir değişiklik. Kullandığımız şirketlerin
+listesi bunun dışındadır; o liste, sözleşmedeki kendi kuralına tabidir.
+
+Bu sürüm, hizmeti kullanmaya başlayan veya bu sürümü kabul eden herkes için hemen geçerlidir. Geçmiş her
+sürüm herkese açık git geçmişindedir, böylece neyin ne zaman değiştiğini tam olarak görebilirsiniz.
 
 ## Uygulanacak hukuk ve uyuşmazlıklar
 

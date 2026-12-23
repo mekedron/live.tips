@@ -37,7 +37,9 @@ import 'helpers.dart';
 void main() {
   Future<LocalStore> store() async {
     SharedPreferences.setMockInitialValues({});
-    return LocalStore(await SharedPreferences.getInstance());
+    final local = LocalStore(await SharedPreferences.getInstance());
+    await acceptCurrentTerms(local);
+    return local;
   }
 
   Future<void> pumpApp(

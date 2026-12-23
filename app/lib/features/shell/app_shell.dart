@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../state/providers.dart';
 import '../../widgets/live_session_banner.dart';
+import '../account/terms_notice_gate.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
 import '../home/setup_home_screen.dart';
@@ -201,7 +202,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       ],
     );
 
-    return LayoutBuilder(
+    return TermsNoticeGate(child: LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= kRailBreakpoint;
         if (wide) {
@@ -231,7 +232,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
         );
       },
-    );
+    ));
   }
 }
 

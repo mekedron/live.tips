@@ -1,8 +1,8 @@
 ---
 title: Privacy Policy
 description: live.tips sets no cookies of its own, has no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
-updated: 2026-12-22
-updated_label: Last updated 22 December 2026
+updated: 2026-12-23
+updated_label: Last updated 23 December 2026
 ---
 
 live.tips is an open-source tip jar for performers. It is run by **Nikita Rabykin**, an
@@ -173,7 +173,7 @@ Inside it:
 | **Session records and tip history** — including **the names and the messages fans attach to their tips**, and any **song a fan requested** | because that history is exactly what you asked to see on the other device |
 | The **live session** running right now | so a second screen can join tonight's set |
 | Your **devices** — the name each one gives itself ("Nikita's iPhone"), its platform and model, its interface language, when it was first and last seen, and (if you turned notifications on) a **push token** | so Settings → Security can list them, so a notification reaches the right device in the right language, and so you can revoke one |
-| A small **profile document** — the account name you chose, and which provider you used | so the account switcher can label it |
+| A small **profile document** — the account name you chose, which provider you used, which version of the terms you accepted, in which language and when, and when the app first showed you a change to them | so the account switcher can label it, and so we can tell which terms apply to you |
 | A **bell feed** — a capped list of recent tips and song requests that arrived while no set was running | so you can catch up on what you missed |
 
 Now the important part, plainly: **with no account and only Stripe, a fan's name and message
@@ -480,7 +480,9 @@ name or a message, write to us and we will help remove it.
 
 ## Changes
 
-We will update this page when the software changes. Because the whole project is open
+We will update this page when the software changes. If a change matters to you, the app tells you
+when you open it, before the change takes effect where we can. We do not send individual emails
+about it, unless the law requires us to. Because the whole project is open
 source, **every past version of this policy is in the public git history** — you can
 diff exactly what changed and when.
 

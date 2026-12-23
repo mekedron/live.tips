@@ -1,8 +1,8 @@
 ---
 title: Terms of Use
 description: live.tips is free, open-source software. We are not a payment provider, we never hold your money, and we make no promises about tips we cannot see. The details, in plain words.
-updated: 2026-12-22
-updated_label: Last updated 22 December 2026
+updated: 2026-12-23
+updated_label: Last updated 23 December 2026
 ---
 
 These terms cover the live.tips app, this website, the optional live.tips **account**, and
@@ -250,15 +250,23 @@ relay we run.
 
 ## Changes
 
-We may change these terms when the service, the law or security requires it. If you have an
-account, we tell you **at least 30 days before** a change that matters takes effect, in the app,
-on this site or by email. A change can take effect sooner only if the law or an urgent security
-risk requires it. If you do not agree, you can delete your account before then. We will ask for
-your consent to a change that materially reduces your rights. Every past version is in the
-public git history, so you can see precisely what changed and when.
+We may change these terms when the law, security or the service itself requires it, or to
+correct and clarify them. **We tell you in the app**: when you open it, a notice says what
+changed and from when. We do not send individual emails about changes, unless the law requires
+another form of notice.
 
-This version applies at once to anyone who starts using the service or accepts it. For accounts
-created before 22 December 2026 it applies from **22 January 2027**.
+A change applies to you **one month after the app first shows you the notice**, or when you
+accept it, if that is sooner. Until then the version you had before applies. A change can
+apply sooner only if the law or an urgent security risk requires it. Closing the notice is not
+acceptance. If you do not agree, stop using the service and delete your account; it is free,
+and you can do it at any time.
+
+Two kinds of change apply **only if you accept them**: a change that is substantially to your
+disadvantage, and a change to the [Data Processing Agreement](/dpa/), except for the list of
+companies we use, which follows its own rule there.
+
+This version applies at once to anyone who starts using the service or accepts it. Every past
+version is in the public git history, so you can see precisely what changed and when.
 
 ## Law and disputes
 

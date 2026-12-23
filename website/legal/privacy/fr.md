@@ -1,8 +1,8 @@
 ---
 title: Politique de confidentialité
 description: live.tips ne dépose aucun cookie qui lui soit propre, n’a ni publicité ni traçage d’un site à l’autre, seulement des statistiques de visite élémentaires et sans cookies, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
-updated: 2026-12-22
-updated_label: Dernière mise à jour le 22 décembre 2026
+updated: 2026-12-23
+updated_label: Dernière mise à jour le 23 décembre 2026
 ---
 
 live.tips est un pot à pourboires open source pour artistes. Il est géré par **Nikita
@@ -199,7 +199,7 @@ compris en devinant des URL. À l’intérieur :
 | **Les enregistrements de sessions et l’historique des pourboires** — y compris **les noms et les messages que les fans joignent à leurs pourboires**, et **toute chanson qu’un fan a demandée** | parce que cet historique est exactement ce que vous avez demandé à voir sur l’autre appareil |
 | La **session en direct** en cours en ce moment | pour qu’un deuxième écran puisse rejoindre le set de ce soir |
 | Vos **appareils** — le nom que chacun se donne (« l’iPhone de Nikita »), sa plateforme et son modèle, sa langue d’interface, la date de première et de dernière apparition, et (si vous avez activé les notifications) un **jeton push** | pour que Réglages → Sécurité puisse les lister, qu’une notification atteigne le bon appareil dans la bonne langue, et que vous puissiez en révoquer un |
-| Un petit **document de profil** — le nom de compte que vous avez choisi, et le fournisseur utilisé | pour que le sélecteur de compte puisse l’étiqueter |
+| Un petit **document de profil** — le nom de compte que vous avez choisi, le fournisseur utilisé, la version des conditions que vous avez acceptée, dans quelle langue et quand, et la date à laquelle l’app vous a montré pour la première fois une modification de ces conditions | pour que le sélecteur de compte puisse l’étiqueter, et pour que nous sachions quelles conditions s’appliquent à vous |
 | Un **fil de notifications** — une liste plafonnée des pourboires et demandes de chansons récents arrivés alors qu’aucun set n’était en cours | pour que vous puissiez rattraper ce que vous avez manqué |
 
 Et maintenant l’essentiel, dit clairement : **sans compte et avec Stripe seul, le nom et
@@ -563,7 +563,10 @@ enfant a laissé un nom ou un message, écrivez-nous donc et nous aiderons à le
 
 ## Modifications
 
-Nous mettrons cette page à jour quand le logiciel changera. Comme tout le projet est open
+Nous mettrons cette page à jour quand le logiciel changera. Si une modification est
+importante pour vous, l’app vous le dit quand vous l’ouvrez, avant que la modification ne
+prenne effet lorsque nous le pouvons. Nous n’envoyons pas d’e-mails individuels à ce
+sujet, sauf si la loi nous y oblige. Comme tout le projet est open
 source, **chaque version passée de cette politique se trouve dans l’historique git
 public** — vous pouvez comparer exactement ce qui a changé et quand.
 

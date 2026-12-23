@@ -1,8 +1,8 @@
 ---
 title: Vinnslusamningur
 description: Þegar aðdáandi skilur eftir nafn eða skilaboð handa listamanni ákveður listamaðurinn hvers vegna, og live.tips meðhöndlar það fyrir hann. Þessi samningur segir hvað við megum og megum ekki gera við þau gögn, eins og 28. gr. GDPR krefst.
-updated: 2026-12-22
-updated_label: Síðast uppfært 22. desember 2026
+updated: 2026-12-23
+updated_label: Síðast uppfært 23. desember 2026
 ---
 
 Þessi samningur er hluti af [notkunarskilmálunum](/is/terms/). Hann gildir milli **þín, listamannsins**
@@ -66,8 +66,8 @@ Hvert þeirra er bundið af persónuverndarskilmálum sem veita sömu vernd, og 
 sem þau gera. Flutningur út fyrir ESB byggist á persónuverndarramma ESB og Bandaríkjanna (EU–US Data Privacy
 Framework) eða á stöðluðum samningsákvæðum.
 
-Við tilkynnum um nýtt fyrirtæki, eða fyrirtæki sem kemur í stað annars, á þessari síðu, og til þeirra sem eiga aðgang
-í appinu eða með tölvupósti, **að minnsta kosti 14 dögum áður** en það byrjar. Ef þú andmælir skaltu láta okkur vita,
+Við tilkynnum um nýtt fyrirtæki, eða fyrirtæki sem kemur í stað annars, á þessari síðu og í appinu,
+**að minnsta kosti 14 dögum áður** en það byrjar. Ef þú andmælir skaltu láta okkur vita,
 eða hætta að nota hýstu þjónustuna og eyða gögnunum þínum fyrir þann tíma.
 
 Stripe, Revolut, MobilePay, Monzo og fyrirtækin sem reka símann þinn eða vafrann starfa samkvæmt eigin skilmálum, ekki

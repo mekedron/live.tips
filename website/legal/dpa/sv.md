@@ -1,8 +1,8 @@
 ---
 title: Personuppgiftsbiträdesavtal
 description: När ett fan lämnar ett namn eller en hälsning till en artist bestämmer artisten varför, och live.tips hanterar det åt artisten. Det här avtalet anger vad vi får och inte får göra med de uppgifterna, så som artikel 28 i GDPR kräver.
-updated: 2026-12-22
-updated_label: Senast uppdaterad 22 december 2026
+updated: 2026-12-23
+updated_label: Senast uppdaterad 23 december 2026
 ---
 
 Det här avtalet är en del av [Användarvillkoren](/sv/terms/). Det gäller mellan **dig, artisten**
@@ -69,8 +69,8 @@ Vart och ett är bundet av dataskyddsvillkor som ger samma skyddsnivå, och vi f
 för vad de gör. Överföringar utanför EU stöder sig på ramverket för dataskydd mellan EU och USA (EU–US Data
 Privacy Framework) eller på standardavtalsklausuler.
 
-Vi meddelar ett nytt företag, eller ett som ersätter ett annat, på den här sidan, och till dem som har konto
-i appen eller via e-post, **minst 14 dagar innan** det börjar. Om du invänder, säg det till oss, eller sluta
+Vi meddelar ett nytt företag, eller ett som ersätter ett annat, på den här sidan och i appen,
+**minst 14 dagar innan** det börjar. Om du invänder, säg det till oss, eller sluta
 använda den hostade tjänsten och radera dina uppgifter innan dess.
 
 Stripe, Revolut, MobilePay, Monzo och de företag som driver din telefon eller webbläsare agerar enligt sina

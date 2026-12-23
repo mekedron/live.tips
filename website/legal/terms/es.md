@@ -1,8 +1,8 @@
 ---
 title: Condiciones de uso
 description: live.tips es software libre y de código abierto. No somos un proveedor de pagos, nunca retenemos tu dinero y no hacemos promesas sobre propinas que no podemos ver. Los detalles, en lenguaje claro.
-updated: 2026-12-22
-updated_label: Última actualización 22 de diciembre de 2026
+updated: 2026-12-23
+updated_label: Última actualización 23 de diciembre de 2026
 ---
 
 Estas condiciones cubren la app de live.tips, este sitio web, la **cuenta** opcional de
@@ -259,15 +259,23 @@ que ejecutamos.
 
 ## Cambios
 
-Podemos cambiar estas condiciones cuando el servicio, la ley o la seguridad lo requieran. Si tienes
-una cuenta, te avisamos **al menos 30 días antes** de que surta efecto un cambio importante, en la app,
-en este sitio o por correo electrónico. Un cambio solo puede surtir efecto antes si lo exige la ley o un
-riesgo de seguridad urgente. Si no estás de acuerdo, puedes borrar tu cuenta antes de esa fecha.
-Pediremos tu consentimiento para un cambio que reduzca sustancialmente tus derechos. Todas las versiones
-anteriores están en el historial público de git, así que puedes ver con precisión qué cambió y cuándo.
+Podemos cambiar estas condiciones cuando lo requieran la ley, la seguridad o el propio servicio, o para
+corregirlas y aclararlas. **Te avisamos en la app**: cuando la abres, un aviso te dice qué ha cambiado y
+desde cuándo. No enviamos correos individuales sobre los cambios, salvo que la ley exija otra forma de
+aviso.
 
-Esta versión se aplica de inmediato a quien empiece a usar el servicio o la acepte. A las cuentas creadas
-antes del 22 de diciembre de 2026 se les aplica a partir del **22 de enero de 2027**.
+Un cambio se te aplica **un mes después de que la app te muestre el aviso por primera vez**, o cuando lo
+aceptes, si eso ocurre antes. Hasta entonces se aplica la versión que tenías antes. Un cambio solo puede
+aplicarse antes si lo exige la ley o un riesgo de seguridad urgente. Cerrar el aviso no equivale a aceptar. Si no
+estás de acuerdo, deja de usar el servicio y borra tu cuenta; es gratis y puedes hacerlo en cualquier
+momento.
+
+Dos tipos de cambios se aplican **solo si los aceptas**: un cambio que te perjudique sustancialmente y un
+cambio del [Acuerdo de tratamiento de datos](/es/dpa/), salvo la lista de empresas que usamos, que sigue su
+propia regla en ese acuerdo.
+
+Esta versión se aplica de inmediato a quien empiece a usar el servicio o la acepte. Todas las versiones
+anteriores están en el historial público de git, así que puedes ver con precisión qué cambió y cuándo.
 
 ## Ley aplicable y litigios
 

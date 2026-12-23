@@ -1,8 +1,8 @@
 ---
 title: Termos de Utilização
 description: O live.tips é software livre e open source. Não somos um prestador de serviços de pagamento, nunca detemos o seu dinheiro e não fazemos promessas sobre gorjetas que não conseguimos ver. Os detalhes, em palavras simples.
-updated: 2026-12-22
-updated_label: Última atualização em 22 de dezembro de 2026
+updated: 2026-12-23
+updated_label: Última atualização em 23 de dezembro de 2026
 ---
 
 Estes termos abrangem a app live.tips, este site, a **conta** live.tips opcional e o relé
@@ -263,15 +263,21 @@ estes termos regem o **serviço alojado** — este site, as contas e o relé que
 
 ## Alterações
 
-Podemos alterar estes termos quando o serviço, a lei ou a segurança o exigirem. Se tiver uma conta,
-avisamo-lo **pelo menos 30 dias antes** de uma alteração importante produzir efeitos, na app, neste site
-ou por e-mail. Uma alteração só pode produzir efeitos mais cedo se a lei ou um risco de segurança urgente
-o exigir. Se não concordar, pode apagar a sua conta antes dessa data. Pediremos o seu consentimento para
-uma alteração que reduza substancialmente os seus direitos. Todas as versões anteriores estão no
-histórico público do git, para que possa ver com precisão o que mudou e quando.
+Podemos alterar estes termos quando a lei, a segurança ou o próprio serviço o exigirem, ou para os
+corrigir e clarificar. **Avisamo-lo na app**: quando a abrir, um aviso diz o que mudou e a partir de
+quando. Não enviamos e-mails individuais sobre alterações, a não ser que a lei exija outra forma de aviso.
 
-Esta versão aplica-se de imediato a quem comece a usar o serviço ou a aceite. Às contas criadas antes de
-22 de dezembro de 2026 aplica-se a partir de **22 de janeiro de 2027**.
+Uma alteração aplica-se a si **um mês depois de a app lhe mostrar o aviso pela primeira vez**, ou quando a
+aceitar, se isso acontecer antes. Até lá, aplica-se a versão que tinha antes. Uma alteração só pode
+aplicar-se mais cedo se a lei ou um risco de segurança urgente o exigir. Fechar o aviso não equivale a aceitar. Se não
+concordar, deixe de usar o serviço e apague a sua conta; é gratuito e pode fazê-lo a qualquer momento.
+
+Dois tipos de alteração aplicam-se **apenas se os aceitar**: uma alteração que lhe seja substancialmente
+desfavorável e uma alteração ao [Acordo de Tratamento de Dados](/pt/dpa/), exceto a lista das empresas que
+usamos, que segue a sua própria regra nesse acordo.
+
+Esta versão aplica-se de imediato a quem comece a usar o serviço ou a aceite. Todas as versões anteriores
+estão no histórico público do git, para que possa ver com precisão o que mudou e quando.
 
 ## Lei aplicável e litígios
 

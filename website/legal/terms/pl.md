@@ -1,8 +1,8 @@
 ---
 title: Warunki korzystania
 description: live.tips to darmowe oprogramowanie open source. Nie jesteśmy dostawcą płatności, nigdy nie przechowujemy Twoich pieniędzy i nie składamy obietnic co do napiwków, których nie widzimy. Szczegóły, prostymi słowami.
-updated: 2026-12-22
-updated_label: Ostatnia aktualizacja 22 grudnia 2026
+updated: 2026-12-23
+updated_label: Ostatnia aktualizacja 23 grudnia 2026
 ---
 
 Niniejsze warunki obejmują aplikację live.tips, tę stronę, opcjonalne **konto** live.tips
@@ -276,16 +276,26 @@ warunki regulują **usługę hostowaną** — tę stronę, konta i przekaźnik, 
 
 ## Zmiany
 
-Możemy zmienić te warunki, gdy wymaga tego usługa, prawo lub bezpieczeństwo. Jeśli masz konto,
-informujemy Cię o istotnej zmianie **co najmniej 30 dni przed** jej wejściem w życie: w
-aplikacji, na tej stronie albo e-mailem. Zmiana może wejść w życie wcześniej tylko wtedy, gdy
-wymaga tego prawo lub pilne zagrożenie bezpieczeństwa. Jeśli się nie zgadzasz, możesz przed tym
-terminem usunąć swoje konto. Poprosimy Cię o zgodę na zmianę, która istotnie ogranicza Twoje
-prawa. Każda dawna wersja znajduje się w publicznej historii git, więc możesz dokładnie
-zobaczyć, co i kiedy się zmieniło.
+Możemy zmienić te warunki, gdy wymaga tego prawo, bezpieczeństwo lub sama usługa, a także żeby
+je poprawić lub doprecyzować. **Informujemy Cię o tym w aplikacji**: gdy ją otwierasz,
+powiadomienie mówi, co się zmieniło i od kiedy. Nie wysyłamy osobnych e-maili o zmianach,
+chyba że prawo wymaga innej formy powiadomienia.
 
-Ta wersja obowiązuje od razu każdego, kto zaczyna korzystać z usługi lub ją akceptuje. W
-przypadku kont utworzonych przed 22 grudnia 2026 obowiązuje od **22 stycznia 2027**.
+Zmiana zaczyna Cię obowiązywać **miesiąc po tym, jak aplikacja po raz pierwszy pokaże Ci
+powiadomienie**, albo z chwilą, gdy ją zaakceptujesz, jeśli nastąpi to wcześniej. Do tego czasu
+obowiązuje Cię dotychczasowa wersja. Zmiana może zacząć obowiązywać wcześniej tylko wtedy, gdy
+wymaga tego prawo lub pilne zagrożenie bezpieczeństwa. Zamknięcie powiadomienia nie oznacza
+akceptacji. Jeśli się nie zgadzasz, przestań korzystać z usługi i usuń swoje konto; jest to
+bezpłatne i możesz to zrobić w każdej chwili.
+
+Dwa rodzaje zmian obowiązują, **tylko jeśli je zaakceptujesz**: zmiana, która jest dla Ciebie
+istotnie niekorzystna, oraz zmiana [Umowy powierzenia przetwarzania danych](/pl/dpa/), z
+wyjątkiem listy firm, z których korzystamy, bo dla niej obowiązuje osobna zasada opisana w tej
+umowie.
+
+Ta wersja obowiązuje od razu każdego, kto zaczyna korzystać z usługi lub ją akceptuje. Każda
+dawna wersja znajduje się w publicznej historii git, więc możesz dokładnie zobaczyć, co i kiedy
+się zmieniło.
 
 ## Prawo i spory
 

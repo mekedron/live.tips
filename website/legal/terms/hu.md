@@ -1,8 +1,8 @@
 ---
 title: Felhasználási feltételek
 description: A live.tips ingyenes, nyílt forráskódú szoftver. Nem vagyunk fizetési szolgáltató, soha nem tartjuk a pénzedet, és nem ígérünk semmit olyan borravalókról, amelyeket nem látunk. A részletek, egyszerű szavakkal.
-updated: 2026-12-22
-updated_label: Utoljára frissítve 2026. december 22-én
+updated: 2026-12-23
+updated_label: Utoljára frissítve 2026. december 23-án
 ---
 
 Ezek a feltételek a live.tips alkalmazásra, erre a weboldalra, az opcionális
@@ -269,16 +269,24 @@ vonatkoznak — erre a weboldalra, a fiókokra és az általunk futtatott továb
 
 ## Változások
 
-Megváltoztathatjuk ezeket a feltételeket, ha a szolgáltatás, a jog vagy a biztonság ezt megköveteli.
-Ha van fiókod, a lényeges változásról **legalább 30 nappal a hatálybalépése előtt** értesítünk, az
-alkalmazásban, ezen az oldalon vagy e-mailben. Egy változás csak akkor léphet hamarabb hatályba, ha a
-jog vagy egy sürgős biztonsági kockázat ezt megköveteli. Ha nem értesz egyet, addig törölheted a
-fiókodat. Az olyan változáshoz, amely lényegesen csökkenti a jogaidat, a hozzájárulásodat kérjük.
-Minden korábbi változat megtalálható a nyilvános git-előzményekben, így pontosan láthatod, mi és
-mikor változott.
+Megváltoztathatjuk ezeket a feltételeket, ha a jog, a biztonság vagy maga a szolgáltatás ezt
+megköveteli, illetve azért, hogy kijavítsuk és pontosítsuk őket. **Az alkalmazásban értesítünk**:
+amikor megnyitod, egy értesítés közli, mi változott és mikortól. A változásokról nem küldünk egyéni
+e-maileket, kivéve, ha a jog más értesítési formát ír elő.
+
+Egy változás **egy hónappal azután vonatkozik rád, hogy az alkalmazás először megmutatta neked az
+értesítést**, vagy attól kezdve, hogy elfogadod, ha ez a korábbi. Addig a rád korábban vonatkozó
+változat érvényes. Egy változás csak akkor vonatkozhat rád hamarabb, ha a jog vagy egy sürgős
+biztonsági kockázat ezt megköveteli. Az értesítés bezárása nem jelent elfogadást. Ha nem értesz egyet,
+hagyd abba a szolgáltatás használatát, és töröld a fiókodat; ez ingyenes, és bármikor megteheted.
+
+Kétféle változás **csak akkor vonatkozik rád, ha elfogadod**: az olyan változás, amely lényegesen
+hátrányos számodra, és az [Adatfeldolgozási megállapodás](/hu/dpa/) változása, kivéve az általunk
+igénybe vett cégek listáját, amelyre az ott leírt külön szabály érvényes.
 
 Ez a változat azonnal vonatkozik mindenkire, aki elkezdi használni a szolgáltatást, vagy elfogadja
-ezt a változatot. A 2026. december 22. előtt létrehozott fiókokra **2027. január 22-től** vonatkozik.
+ezt a változatot. Minden korábbi változat megtalálható a nyilvános git-előzményekben, így pontosan
+láthatod, mi és mikor változott.
 
 ## Alkalmazandó jog és jogviták
 

@@ -166,11 +166,32 @@ final accountsDirectoryProvider =
     NotifierProvider<AccountsDirectoryNotifier, AccountsDirectory>(
         AccountsDirectoryNotifier.new);
 
+/// The accounts (uids, or [kLocalAccountId]) the "terms changed" notice has
+/// nothing left to ask in this run of the app: they accepted, or they said
+/// "Not now". In memory on purpose — the next start asks the stored record
+/// again.
+///
+/// An acceptance is known here BEFORE its write reaches the server. Whoever
+/// reads the server alone sees "never accepted" while that write is in flight.
+class TermsSettledNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void add(String accountId) {
+    if (!state.contains(accountId)) state = {...state, accountId};
+  }
+}
+
+final termsSettledProvider =
+    NotifierProvider<TermsSettledNotifier, Set<String>>(
+        TermsSettledNotifier.new);
+
 /// Records that the terms were accepted on this device without an account, by
-/// creating a tip page beside the acceptance line. Best effort: it never
-/// blocks the tip page.
+/// creating a tip page beside the acceptance line or by the "terms changed"
+/// notice. Best effort: it never blocks either.
 final recordLocalTermsAcceptanceProvider =
     Provider<Future<void> Function(String language)>((ref) => (language) async {
+          ref.read(termsSettledProvider.notifier).add(kLocalAccountId);
           try {
             await ref.read(localStoreProvider).saveTermsAcceptance(
                   version: kTermsVersion,
@@ -359,6 +380,7 @@ class AuthController extends Notifier<AuthState> {
         return null;
       }
       if (pending != null) await sessions.commit(pending, user.uid);
+      if (termsLanguage != null) _settleTerms(user.uid);
       // Publish the user BEFORE flipping the directory: the repository
       // provider selects on (active profile, signed-in uid), and adopting
       // first would rebuild it against a stale null user.
@@ -668,19 +690,56 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Called before the new account is published: the shell mounts on that, and
+  /// the notice must already know this person has just accepted.
+  void _settleTerms(String uid) =>
+      ref.read(termsSettledProvider.notifier).add(uid);
+
+  /// The acceptance given by the "terms changed" notice, or a repeat of one
+  /// the server never confirmed. See [_recordTermsAcceptance].
+  Future<void> recordTermsAcceptance(
+    String uid,
+    String language, {
+    int? acceptedAtMs,
+  }) =>
+      _recordTermsAcceptance(uid, language, acceptedAtMs: acceptedAtMs);
+
   /// Notes on the account's own doc which terms were accepted, in which
   /// language, and when. Best effort: a failure is logged and never reaches
-  /// the sign-in it belongs to. Runs after [_adopt], when [firestoreProvider]
-  /// resolves to this account.
-  Future<void> _recordTermsAcceptance(String uid, String language) async {
+  /// the act it belongs to. [uid] must be the active account, which is what
+  /// [firestoreProvider] resolves to.
+  ///
+  /// The acceptance stays on the device until the server confirms it, and the
+  /// next start repeats an unconfirmed one ([termsNoticeProvider]) with
+  /// [acceptedAtMs]: the time the person accepted, not the time of the retry.
+  Future<void> _recordTermsAcceptance(
+    String uid,
+    String language, {
+    int? acceptedAtMs,
+  }) async {
+    _settleTerms(uid);
     try {
-      await ref.read(firestoreProvider)?.doc('users/$uid').set({
+      // Both resolved before the first await: the active account can change
+      // during it, and the record belongs to [uid].
+      final db = ref.read(firestoreProvider);
+      final local = ref.read(localStoreProvider);
+      if (db == null) return;
+      await local.savePendingTermsAcceptance(
+        uid,
+        version: kTermsVersion,
+        language: language,
+        acceptedAtMs: acceptedAtMs ?? DateTime.now().millisecondsSinceEpoch,
+      );
+      await db.doc('users/$uid').set({
         'termsAcceptance': {
           'version': kTermsVersion,
           'language': language,
-          'acceptedAt': FieldValue.serverTimestamp(),
+          'acceptedAt': acceptedAtMs == null
+              ? FieldValue.serverTimestamp()
+              : Timestamp.fromMillisecondsSinceEpoch(acceptedAtMs),
         },
       }, SetOptions(merge: true));
+      await local.clearPendingTermsAcceptance(uid);
     } catch (e) {
       debugPrint('terms acceptance write failed: $e');
     }
@@ -815,6 +874,7 @@ Future<void> forgetCloudAccountOnDevice(
     await local.wipeAccount(id);
   }
   await local.clearActiveCloudBand(uid);
+  await local.clearPendingTermsAcceptance(uid);
   // The switcher must not keep listing an account the artist deliberately
   // left. This also moves the active flag off [uid] when it was still there
   // (see AccountsDirectory.withoutAccount) — the device lands on the local

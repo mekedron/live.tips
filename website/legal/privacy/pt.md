@@ -1,8 +1,8 @@
 ---
 title: Política de Privacidade
 description: O live.tips não instala cookies próprios, não tem publicidade nem rastreio entre sites, apenas estatísticas de visitas básicas e sem cookies, e funciona sem conta nenhuma. Se optar por iniciar sessão, aqui fica exatamente o que é guardado, onde, por quem e durante quanto tempo.
-updated: 2026-12-22
-updated_label: Última atualização em 22 de dezembro de 2026
+updated: 2026-12-23
+updated_label: Última atualização em 23 de dezembro de 2026
 ---
 
 O live.tips é um frasco de gorjetas open source para artistas. É gerido por **Nikita Rabykin**,
@@ -180,7 +180,7 @@ incluída. Lá dentro:
 | Os **registos de sessões e o histórico de gorjetas** — incluindo **os nomes e as mensagens que os fãs juntam às suas gorjetas**, e qualquer **música que um fã tenha pedido** | porque esse histórico é exatamente aquilo que pediu para ver no outro dispositivo |
 | A **sessão ao vivo** que está a decorrer neste momento | para que um segundo ecrã possa juntar-se ao concerto de hoje |
 | Os seus **dispositivos** — o nome que cada um se dá a si próprio («iPhone do Nikita»), a sua plataforma e modelo, o seu idioma de interface, quando foi visto pela primeira e pela última vez, e (se ativou as notificações) um **token push** | para que Definições → Segurança os possa listar, para que uma notificação chegue ao dispositivo certo no idioma certo, e para que possa revogar um |
-| Um pequeno **documento de perfil** — o nome de conta que escolheu, e qual o fornecedor que usou | para que o seletor de contas o possa identificar |
+| Um pequeno **documento de perfil** — o nome de conta que escolheu, qual o fornecedor que usou, que versão dos termos aceitou, em que idioma e quando, e quando a app lhe mostrou pela primeira vez uma alteração a esses termos | para que o seletor de contas o possa identificar, e para que possamos saber que termos se aplicam a si |
 | Um **feed do sino** — uma lista limitada das gorjetas e pedidos de música recentes que chegaram enquanto não estava a decorrer nenhum concerto | para que possa pôr-se a par do que perdeu |
 
 Agora a parte importante, sem rodeios: **sem conta e só com a Stripe, o nome e a mensagem de um
@@ -511,7 +511,9 @@ uma criança tiver deixado um nome ou uma mensagem, escreva-nos e ajudaremos a r
 
 ## Alterações
 
-Atualizaremos esta página quando o software mudar. Como todo o projeto é open source,
+Atualizaremos esta página quando o software mudar. Se uma alteração for importante para si, a app
+avisa-o quando a abrir, antes de a alteração produzir efeitos, sempre que nos for possível. Não enviamos
+e-mails individuais sobre isso, a não ser que a lei nos obrigue. Como todo o projeto é open source,
 **todas as versões anteriores desta política estão no histórico público do git** — pode ver
 exatamente o que mudou e quando.
 

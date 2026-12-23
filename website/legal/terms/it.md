@@ -1,8 +1,8 @@
 ---
 title: Termini di utilizzo
 description: live.tips è software libero e open source. Non siamo un fornitore di servizi di pagamento, non deteniamo mai il tuo denaro e non facciamo promesse su mance che non possiamo vedere. I dettagli, in parole semplici.
-updated: 2026-12-22
-updated_label: Ultimo aggiornamento 22 dicembre 2026
+updated: 2026-12-23
+updated_label: Ultimo aggiornamento 23 dicembre 2026
 ---
 
 Questi termini riguardano l'app live.tips, questo sito, l'**account** live.tips facoltativo e il
@@ -265,16 +265,24 @@ termini disciplinano il **servizio ospitato** — questo sito, gli account e il 
 
 ## Modifiche
 
-Possiamo modificare questi termini quando il servizio, la legge o la sicurezza lo richiedono. Se
-hai un account, ti avvisiamo **almeno 30 giorni prima** che una modifica rilevante abbia effetto,
-nell'app, su questo sito o via email. Una modifica può avere effetto prima solo se lo richiede la
-legge o un rischio urgente per la sicurezza. Se non sei d'accordo, puoi cancellare il tuo account
-prima di allora. Ti chiederemo il consenso per una modifica che riduca in modo sostanziale i tuoi
-diritti. Ogni versione passata si trova nella cronologia git pubblica, così puoi vedere con
-precisione cosa è cambiato e quando.
+Possiamo modificare questi termini quando lo richiedono la legge, la sicurezza o il servizio
+stesso, oppure per correggerli e chiarirli. **Ti avvisiamo nell'app**: quando la apri, un avviso
+dice cosa è cambiato e da quando. Non inviamo email individuali sulle modifiche, a meno che la
+legge non richieda un'altra forma di avviso.
 
-Questa versione si applica subito a chiunque inizi a usare il servizio o la accetti. Per gli
-account creati prima del 22 dicembre 2026 si applica dal **22 gennaio 2027**.
+Una modifica si applica a te **un mese dopo che l'app ti ha mostrato l'avviso per la prima
+volta**, o quando la accetti, se avviene prima. Fino ad allora si applica la versione che avevi
+in precedenza. Una modifica può applicarsi prima solo se lo richiede la legge o un rischio urgente
+per la sicurezza. Chiudere l'avviso non equivale ad accettare. Se non sei d'accordo, smetti di usare il
+servizio e cancella il tuo account; è gratuito e puoi farlo in qualsiasi momento.
+
+Due tipi di modifica si applicano **solo se li accetti**: una modifica che sia sostanzialmente a
+tuo svantaggio e una modifica dell'[Accordo sul trattamento dei dati](/it/dpa/), tranne l'elenco
+delle società che usiamo, che segue la propria regola in quell'accordo.
+
+Questa versione si applica subito a chiunque inizi a usare il servizio o la accetti. Ogni versione
+passata si trova nella cronologia git pubblica, così puoi vedere con precisione cosa è cambiato e
+quando.
 
 ## Legge applicabile e controversie
 

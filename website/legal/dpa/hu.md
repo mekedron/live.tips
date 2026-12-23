@@ -1,8 +1,8 @@
 ---
 title: Adatfeldolgozási megállapodás
 description: Amikor egy rajongó nevet vagy üzenetet hagy egy előadónak, az előadó dönti el, miért, a live.tips pedig az ő nevében kezeli. Ez a megállapodás rögzíti, mit tehetünk és mit nem tehetünk ezekkel az adatokkal, ahogyan azt a GDPR 28. cikke előírja.
-updated: 2026-12-22
-updated_label: Utoljára frissítve 2026. december 22-én
+updated: 2026-12-23
+updated_label: Utoljára frissítve 2026. december 23-án
 ---
 
 Ez a megállapodás a [Felhasználási feltételek](/hu/terms/) része. **Közted, az előadó** (az
@@ -73,8 +73,8 @@ Mindegyiket olyan adatvédelmi feltételek kötik, amelyek azonos szintű védel
 is mi felelünk feléd azért, amit tesznek. Az EU-n kívülre irányuló adattovábbítások az EU–USA
 adatvédelmi kereten (EU–US Data Privacy Framework) vagy általános szerződési feltételeken alapulnak.
 
-Az új vagy a régi helyébe lépő céget ezen az oldalon, a fióktulajdonosoknak pedig az alkalmazásban vagy
-e-mailben is bejelentjük, **legalább 14 nappal azelőtt**, hogy megkezdi a munkát. Ha tiltakozol ellene,
+Az új vagy a régi helyébe lépő céget ezen az oldalon és az alkalmazásban is bejelentjük, **legalább
+14 nappal azelőtt**, hogy megkezdi a munkát. Ha tiltakozol ellene,
 szólj nekünk, vagy addig hagyd abba az általunk üzemeltetett szolgáltatás használatát, és töröld az
 adataidat.
 

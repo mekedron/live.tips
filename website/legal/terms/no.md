@@ -1,8 +1,8 @@
 ---
 title: Bruksvilkår
 description: live.tips er gratis programvare med åpen kildekode. Vi er ingen betalingsformidler, vi holder aldri pengene dine, og vi lover ingenting om tips vi ikke kan se. Detaljene, med rene ord.
-updated: 2026-12-22
-updated_label: Sist oppdatert 22. desember 2026
+updated: 2026-12-23
+updated_label: Sist oppdatert 23. desember 2026
 ---
 
 Disse vilkårene dekker live.tips-appen, dette nettstedet, den valgfrie live.tips-**kontoen** og det
@@ -245,15 +245,21 @@ vilkårene styrer den **driftede tjenesten** — dette nettstedet, kontoene og r
 
 ## Endringer
 
-Vi kan endre disse vilkårene når tjenesten, loven eller sikkerheten krever det. Har du en konto, sier vi
-fra til deg **minst 30 dager før** en endring av betydning trer i kraft, i appen, på dette nettstedet eller
-på e-post. En endring kan tre i kraft tidligere bare hvis loven eller en presserende sikkerhetsrisiko krever
-det. Er du ikke enig, kan du slette kontoen din før den tid. Vi ber om samtykket ditt til en endring som
-vesentlig innskrenker rettighetene dine. Hver tidligere versjon ligger i den offentlige git-historikken, så
-du kan se nøyaktig hva som ble endret, og når.
+Vi kan endre disse vilkårene når loven, sikkerheten eller selve tjenesten krever det, eller for å rette og
+klargjøre dem. **Vi sier fra til deg i appen**: når du åpner den, står det i en melding hva som er endret, og
+fra når. Vi sender ikke individuelle e-poster om endringer, med mindre loven krever en annen form for varsel.
 
-Denne versjonen gjelder straks for alle som begynner å bruke tjenesten eller godtar den. For kontoer
-opprettet før 22. desember 2026 gjelder den fra **22. januar 2027**.
+En endring gjelder for deg **én måned etter at appen første gang viser deg meldingen**, eller når du godtar
+endringen, hvis det skjer før. Fram til da gjelder den versjonen du hadde fra før. Den kan gjelde tidligere
+bare hvis loven eller en presserende sikkerhetsrisiko krever det. Å lukke meldingen er ikke å godta. Er du
+ikke enig, slutt å bruke tjenesten og slett kontoen din; det er gratis, og du kan gjøre det når som helst.
+
+To typer endringer gjelder **bare hvis du godtar dem**: en endring som er vesentlig til ugunst for deg, og en
+endring av [Databehandleravtalen](/no/dpa/), bortsett fra listen over selskaper vi bruker, som følger sin egen
+regel der.
+
+Denne versjonen gjelder straks for alle som begynner å bruke tjenesten eller godtar den. Hver tidligere
+versjon ligger i den offentlige git-historikken, så du kan se nøyaktig hva som ble endret, og når.
 
 ## Lov og tvister
 

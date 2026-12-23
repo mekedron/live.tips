@@ -1,8 +1,8 @@
 ---
 title: Smlouva o zpracování osobních údajů
 description: Když fanoušek zanechá umělci jméno nebo vzkaz, o tom, proč, rozhoduje umělec a live.tips tyto údaje zpracovává pro něj. Tato smlouva stanoví, co s nimi smíme a nesmíme dělat, jak to vyžaduje článek 28 GDPR.
-updated: 2026-12-22
-updated_label: Naposledy aktualizováno 22. prosince 2026
+updated: 2026-12-23
+updated_label: Naposledy aktualizováno 23. prosince 2026
 ---
 
 Tato smlouva je součástí [Podmínek použití](/cs/terms/). Platí mezi **vámi, umělcem**
@@ -69,8 +69,8 @@ Každá z nich je vázána podmínkami ochrany údajů, které poskytují stejno
 vám za to, co dělají, nadále odpovídáme. Předávání mimo EU se opírá o Rámec EU–USA pro ochranu
 osobních údajů (EU–US Data Privacy Framework) nebo o standardní smluvní doložky.
 
-Novou firmu nebo náhradu firmy oznamujeme na této stránce a držitelům účtů v aplikaci nebo
-e-mailem **alespoň 14 dní předtím**, než začne pracovat. Pokud máte námitky, sdělte nám je, nebo
+Novou firmu nebo náhradu firmy oznamujeme na této stránce a v aplikaci **alespoň 14 dní
+předtím**, než začne pracovat. Pokud máte námitky, sdělte nám je, nebo
 do té doby přestaňte hostovanou službu používat a smažte svá data.
 
 Stripe, Revolut, MobilePay, Monzo a firmy, které provozují váš telefon nebo prohlížeč, jednají

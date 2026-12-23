@@ -1,8 +1,8 @@
 ---
 title: Personvernerklæring
 description: live.tips setter ingen egne informasjonskapsler, har ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
-updated: 2026-12-22
-updated_label: Sist oppdatert 22. desember 2026
+updated: 2026-12-23
+updated_label: Sist oppdatert 23. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
@@ -165,7 +165,7 @@ til ingen andre** — ingen annen konto kan lese den, heller ikke ved å gjette 
 | **Øktregistreringer og tipshistorikk** — inkludert **navnene og hilsenene fansen legger ved tipsene sine**, og **enhver sang en fan har ønsket seg** | fordi den historikken er nøyaktig det du ba om å få se på den andre enheten |
 | Den **liveøkten** som kjører akkurat nå | slik at en skjerm nummer to kan bli med på kveldens sett |
 | **Enhetene** dine — navnet hver av dem gir seg selv («Nikitas iPhone»), plattformen og modellen, grensesnittspråket, når den ble sett første og siste gang, og (hvis du slo på varsler) en **push-token** | slik at Innstillinger → Sikkerhet kan liste dem opp, slik at et varsel når riktig enhet på riktig språk, og slik at du kan tilbakekalle én |
-| Et lite **profildokument** — kontonavnet du valgte, og hvilken leverandør du brukte | slik at kontovelgeren kan sette navn på den |
+| Et lite **profildokument** — kontonavnet du valgte, hvilken leverandør du brukte, hvilken versjon av vilkårene du godtok, på hvilket språk og når, og når appen første gang viste deg en endring av dem | slik at kontovelgeren kan sette navn på den, og slik at vi kan se hvilke vilkår som gjelder for deg |
 | En **klokkefeed** — en avgrenset liste over nylige tips og sangønsker som kom mens ingen sett kjørte | slik at du kan ta igjen det du gikk glipp av |
 
 Og så det viktige, rett fram: **uten konto og med bare Stripe når en fans navn og hilsen aldri serveren
@@ -463,7 +463,9 @@ eller en hilsen, skriv til oss, så hjelper vi med å fjerne det.
 
 ## Endringer
 
-Vi oppdaterer denne siden når programvaren endres. Siden hele prosjektet er åpen kildekode,
+Vi oppdaterer denne siden når programvaren endres. Hvis en endring har betydning for deg, sier appen fra
+når du åpner den, og før endringen trer i kraft når vi kan. Vi sender ikke individuelle e-poster om det,
+med mindre loven krever det av oss. Siden hele prosjektet er åpen kildekode,
 ligger **hver eneste tidligere versjon av denne erklæringen i den offentlige git-historikken** —
 du kan se nøyaktig hva som ble endret, og når.
 

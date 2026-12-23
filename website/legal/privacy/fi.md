@@ -1,8 +1,8 @@
 ---
 title: Tietosuojaseloste
 description: live.tips ei aseta omia evästeitä, siinä ei ole mainoksia eikä sivustojen välistä seurantaa, ainoastaan evästeettömiä peruskävijätilastoja, ja se toimii täysin ilman tiliä. Jos päätät kirjautua sisään, tässä on tarkalleen se, mitä tallennetaan, minne, kenen toimesta ja kuinka kauan.
-updated: 2026-12-22
-updated_label: Päivitetty viimeksi 22. joulukuuta 2026
+updated: 2026-12-23
+updated_label: Päivitetty viimeksi 23. joulukuuta 2026
 ---
 
 live.tips on avoimen lähdekoodin tippipurkki esiintyjille. Sitä ylläpitää **Nikita Rabykin**,
@@ -177,7 +177,7 @@ URL-osoitteita arvaamalla. Sen sisällä on:
 | **Sessiotietueet ja tippihistoria** — mukaan lukien **nimet ja viestit, jotka fanit liittävät tippeihinsä**, ja mahdollinen **fanin toivoma biisi** | koska juuri tuota historiaa pyysit näkyviin toiselle laitteelle |
 | Parhaillaan käynnissä oleva **live-sessio** | jotta toinen ruutu voi liittyä tämän illan settiin |
 | **Laitteesi** — nimi, jonka kukin niistä itselleen antaa (”Nikitan iPhone”), sen alusta ja malli, sen käyttöliittymän kieli, milloin se nähtiin ensimmäisen ja viimeisen kerran, ja (jos kytkit ilmoitukset päälle) **push-token** | jotta Asetukset → Turvallisuus voi listata ne, jotta ilmoitus tavoittaa oikean laitteen oikealla kielellä ja jotta voit perua jonkin niistä |
-| Pieni **profiilidokumentti** — valitsemasi tilinimi ja käyttämäsi palveluntarjoaja | jotta tilinvaihdin osaa nimetä sen |
+| Pieni **profiilidokumentti** — valitsemasi tilinimi, käyttämäsi palveluntarjoaja, minkä version ehdoista hyväksyit, millä kielellä ja milloin, sekä milloin sovellus näytti sinulle ensimmäisen kerran niiden muutoksen | jotta tilinvaihdin osaa nimetä sen ja jotta tiedämme, mitkä ehdot koskevat sinua |
 | **Ilmoitussyöte** — rajattu lista viimeaikaisista tipeistä ja biisitoiveista, jotka saapuivat, kun mikään setti ei ollut käynnissä | jotta voit katsoa jälkikäteen, mitä jäi näkemättä |
 
 Ja nyt se tärkeä osa, suoraan sanottuna: **ilman tiliä ja pelkällä Stripellä fanin nimi ja viesti
@@ -495,7 +495,9 @@ jättänyt nimen tai viestin, kirjoita meille, niin autamme poistamaan sen.
 
 ## Muutokset
 
-Päivitämme tämän sivun, kun ohjelmisto muuttuu. Koska koko projekti on avointa lähdekoodia,
+Päivitämme tämän sivun, kun ohjelmisto muuttuu. Jos muutos on sinulle merkityksellinen, sovellus
+kertoo siitä, kun avaat sen, ja mahdollisuuksien mukaan ennen kuin muutos tulee voimaan. Emme lähetä
+siitä erillisiä sähköposteja, ellei laki sitä edellytä. Koska koko projekti on avointa lähdekoodia,
 **tämän selosteen jokainen aiempi versio on julkisessa git-historiassa** — voit katsoa
 tarkalleen, mikä muuttui ja milloin.
 

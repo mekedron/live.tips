@@ -1,8 +1,8 @@
 ---
 title: Accord sur le traitement des données
 description: Quand un fan laisse un nom ou un message à un artiste, c’est l’artiste qui décide pourquoi, et live.tips traite ces données pour lui. Cet accord indique ce que nous pouvons faire et ne pouvons pas faire avec ces données, comme l’exige l’article 28 du RGPD.
-updated: 2026-12-22
-updated_label: Dernière mise à jour le 22 décembre 2026
+updated: 2026-12-23
+updated_label: Dernière mise à jour le 23 décembre 2026
 ---
 
 Cet accord fait partie des [Conditions d’utilisation](/fr/terms/). Il s’applique entre
@@ -78,10 +78,10 @@ de protection, et nous restons responsables envers vous de ce qu’elles font. L
 transferts hors de l’UE reposent sur le cadre de protection des données UE–États-Unis
 (Data Privacy Framework) ou sur des clauses contractuelles types.
 
-Nous annonçons toute nouvelle entreprise ou tout remplacement sur cette page, et aux
-titulaires d’un compte dans l’app ou par e-mail, **au moins 14 jours avant** qu’elle ne
-commence. Si vous vous y opposez, dites-le-nous, ou cessez d’utiliser le service hébergé
-et supprimez vos données avant cette date.
+Nous annonçons toute nouvelle entreprise ou tout remplacement sur cette page et dans
+l’app, **au moins 14 jours avant** qu’elle ne commence. Si vous vous y opposez,
+dites-le-nous, ou cessez d’utiliser le service hébergé et supprimez vos données avant
+cette date.
 
 Stripe, Revolut, MobilePay, Monzo et les entreprises qui font fonctionner votre téléphone
 ou votre navigateur agissent selon leurs propres conditions, et non pour nous.

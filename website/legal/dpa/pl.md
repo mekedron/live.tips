@@ -1,8 +1,8 @@
 ---
 title: Umowa powierzenia przetwarzania danych
 description: Gdy fan zostawia artyście imię lub wiadomość, o celu decyduje artysta, a live.tips przetwarza te dane dla niego. Ta umowa określa, co wolno nam robić z tymi danymi, a czego nie, zgodnie z wymogami art. 28 RODO.
-updated: 2026-12-22
-updated_label: Ostatnia aktualizacja 22 grudnia 2026
+updated: 2026-12-23
+updated_label: Ostatnia aktualizacja 23 grudnia 2026
 ---
 
 Ta umowa jest częścią [Warunków korzystania](/pl/terms/). Obowiązuje między **Tobą, artystą**
@@ -72,8 +72,8 @@ Każdą z nich wiążą warunki ochrony danych zapewniające ten sam poziom ochr
 odpowiadamy przed Tobą za to, co robią. Przekazywanie danych poza UE opiera się na Ramach
 ochrony danych UE–USA (EU–US Data Privacy Framework) albo na standardowych klauzulach umownych.
 
-O nowej firmie lub zmianie firmy informujemy na tej stronie, a posiadaczy kont w aplikacji lub
-e-mailem, **co najmniej 14 dni przed** rozpoczęciem przez nią pracy. Jeśli się sprzeciwiasz,
+O nowej firmie lub zmianie firmy informujemy na tej stronie i w aplikacji **co najmniej 14 dni
+przed** rozpoczęciem przez nią pracy. Jeśli się sprzeciwiasz,
 powiedz nam o tym albo przed tym terminem przestań korzystać z usługi hostowanej i usuń swoje
 dane.
 

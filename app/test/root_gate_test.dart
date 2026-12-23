@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/app.dart';
+import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -70,7 +71,9 @@ Future<void> _pumpApp(
 
 Future<LocalStore> _store() async {
   SharedPreferences.setMockInitialValues({});
-  return LocalStore(await SharedPreferences.getInstance());
+  final local = LocalStore(await SharedPreferences.getInstance());
+  await acceptCurrentTerms(local);
+  return local;
 }
 
 void main() {
@@ -233,6 +236,9 @@ void main() {
           .withActive('uid_guest'),
     );
     final db = FakeFirebaseFirestore();
+    await db.doc('users/uid_guest').set({
+      'termsAcceptance': {'version': kTermsVersion},
+    });
     await db
         .collection('users')
         .doc('uid_guest')

@@ -1,8 +1,8 @@
 ---
 title: Datenschutzerklärung
 description: live.tips setzt keine eigenen Cookies, hat keine Werbung und kein websiteübergreifendes Tracking, nur eine einfache Besuchsstatistik ohne Cookies, und funktioniert ganz ohne Konto. Wenn du dich anmeldest, steht hier genau, was gespeichert wird, wo, von wem und wie lange.
-updated: 2026-12-22
-updated_label: Zuletzt aktualisiert am 22. Dezember 2026
+updated: 2026-12-23
+updated_label: Zuletzt aktualisiert am 23. Dezember 2026
 ---
 
 live.tips ist ein quelloffenes Trinkgeldglas für Künstlerinnen und Künstler. Betrieben wird
@@ -190,7 +190,7 @@ Raten von URLs. Darin liegen:
 | **Session-Aufzeichnungen und Trinkgeld-Historie** — einschließlich **der Namen und Nachrichten, die Fans ihrem Trinkgeld beilegen**, und **jedes Songs, den ein Fan gewünscht hat** | weil genau diese Historie das ist, was du auf dem anderen Gerät sehen wolltest |
 | Die **Live-Session**, die gerade läuft | damit ein zweiter Bildschirm zum heutigen Set dazustoßen kann |
 | Deine **Geräte** — der Name, den jedes sich selbst gibt („Nikitas iPhone"), Plattform und Modell, seine Oberflächensprache, wann es zuerst und zuletzt gesehen wurde, und (falls du Benachrichtigungen eingeschaltet hast) ein **Push-Token** | damit Einstellungen → Sicherheit sie auflisten kann, damit eine Benachrichtigung das richtige Gerät in der richtigen Sprache erreicht und du eines widerrufen kannst |
-| Ein kleines **Profildokument** — der Kontoname, den du gewählt hast, und über welchen Anbieter du dich angemeldet hast | damit der Kontowechsler es beschriften kann |
+| Ein kleines **Profildokument** — der Kontoname, den du gewählt hast, über welchen Anbieter du dich angemeldet hast, welche Fassung der Bedingungen du akzeptiert hast, in welcher Sprache und wann, und wann die App dir erstmals eine Änderung daran angezeigt hat | damit der Kontowechsler es beschriften kann und damit wir wissen, welche Bedingungen für dich gelten |
 | Ein **Glocken-Feed** — eine begrenzte Liste jüngster Trinkgelder und Songwünsche, die eingingen, während kein Set lief | damit du nachholen kannst, was du verpasst hast |
 
 Und jetzt das Wichtige, ganz nüchtern: **Ohne Konto und nur mit Stripe erreichen Name und
@@ -531,7 +531,10 @@ einen Namen oder eine Nachricht hinterlassen hat, schreib uns, und wir helfen, s
 
 ## Änderungen
 
-Wir aktualisieren diese Seite, wenn sich die Software ändert. Da das gesamte Projekt Open
+Wir aktualisieren diese Seite, wenn sich die Software ändert. Wenn eine Änderung für dich wichtig
+ist, sagt dir die App das beim Öffnen, und zwar bevor die Änderung wirksam wird, soweit uns das
+möglich ist. Wir verschicken dazu keine einzelnen E-Mails, es sei denn, das Gesetz verpflichtet uns
+dazu. Da das gesamte Projekt Open
 Source ist, **steht jede frühere Fassung dieser Erklärung in der öffentlichen Git-Historie** —
 du kannst genau nachlesen, was sich wann geändert hat.
 

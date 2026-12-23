@@ -1,8 +1,8 @@
 ---
 title: Nutzungsbedingungen
 description: live.tips ist kostenlose Open-Source-Software. Wir sind kein Zahlungsdienstleister, wir halten dein Geld nie, und wir versprechen nichts über Trinkgelder, die wir nicht sehen können. Die Einzelheiten, in klaren Worten.
-updated: 2026-12-22
-updated_label: Zuletzt aktualisiert am 22. Dezember 2026
+updated: 2026-12-23
+updated_label: Zuletzt aktualisiert am 23. Dezember 2026
 ---
 
 Diese Bedingungen gelten für die live.tips-App, diese Website, das optionale
@@ -276,16 +276,25 @@ das Relay, das wir betreiben.
 
 ## Änderungen
 
-Wir dürfen diese Bedingungen ändern, wenn der Dienst, das Gesetz oder die Sicherheit es erfordert.
-Wenn du ein Konto hast, informieren wir dich **mindestens 30 Tage bevor** eine wesentliche Änderung
-wirksam wird, in der App, auf dieser Website oder per E-Mail. Früher kann eine Änderung nur wirksam
-werden, wenn das Gesetz oder ein dringendes Sicherheitsrisiko es erfordert. Wenn du nicht
-einverstanden bist, kannst du dein Konto vorher löschen. Für eine Änderung, die deine Rechte
-wesentlich einschränkt, bitten wir dich um deine Zustimmung. Jede frühere Fassung steht in der
-öffentlichen Git-Historie, sodass du genau sehen kannst, was sich wann geändert hat.
+Wir dürfen diese Bedingungen ändern, wenn das Gesetz, die Sicherheit oder der Dienst selbst es
+erfordert, oder um sie zu berichtigen und klarzustellen. **Wir informieren dich in der App**: Wenn du
+sie öffnest, sagt dir ein Hinweis, was sich geändert hat und ab wann. Wir verschicken keine einzelnen
+E-Mails über Änderungen, es sei denn, das Gesetz verlangt eine andere Form der Mitteilung.
+
+Eine Änderung gilt für dich **einen Monat, nachdem die App dir den Hinweis zum ersten Mal angezeigt
+hat**, oder sobald du sie akzeptierst, falls das früher ist. Bis dahin gilt die Fassung, die für dich
+vorher galt. Früher kann eine Änderung nur gelten, wenn das Gesetz oder ein dringendes
+Sicherheitsrisiko es erfordert. Den Hinweis zu schließen, gilt nicht als Zustimmung. Wenn du nicht
+einverstanden bist, nutze den Dienst nicht weiter und lösche dein Konto; das ist kostenlos und
+jederzeit möglich.
+
+Zwei Arten von Änderungen gelten **nur, wenn du sie akzeptierst**: eine Änderung, die wesentlich zu
+deinem Nachteil ist, und eine Änderung des [Auftragsverarbeitungsvertrags](/de/dpa/), ausgenommen die
+Liste der Unternehmen, die wir einsetzen; für sie gilt die eigene Regel dort.
 
 Diese Fassung gilt sofort für alle, die mit der Nutzung des Dienstes beginnen oder sie akzeptieren.
-Für Konten, die vor dem 22. Dezember 2026 angelegt wurden, gilt sie ab dem **22. Januar 2027**.
+Jede frühere Fassung steht in der öffentlichen Git-Historie, sodass du genau sehen kannst, was sich
+wann geändert hat.
 
 ## Recht und Streitigkeiten
 

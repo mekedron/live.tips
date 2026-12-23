@@ -1,8 +1,8 @@
 ---
 title: Integritetspolicy
 description: live.tips sätter inga egna kakor, har inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
-updated: 2026-12-22
-updated_label: Senast uppdaterad 22 december 2026
+updated: 2026-12-23
+updated_label: Senast uppdaterad 23 december 2026
 ---
 
 live.tips är en dricksburk med öppen källkod för artister. Den drivs av **Nikita Rabykin**, en
@@ -168,7 +168,7 @@ Därinne:
 | **Sessionsposter och drickshistorik** — inklusive **namnen och hälsningarna som fansen bifogar sin dricks**, och varje **låt ett fan önskat** | eftersom den historiken är precis vad du bad om att få se på den andra enheten |
 | Den **livesession** som pågår just nu | så att en andra skärm kan haka på kvällens set |
 | Dina **enheter** — namnet var och en ger sig själv (”Nikitas iPhone”), dess plattform och modell, dess gränssnittsspråk, när den sågs första och senaste gången, och (om du slog på notiser) en **push-token** | så att Inställningar → Säkerhet kan lista dem, så att en notis når rätt enhet på rätt språk, och du kan återkalla en |
-| Ett litet **profildokument** — kontonamnet du valde, och vilken leverantör du använde | så att kontoväxlaren kan sätta en etikett på det |
+| Ett litet **profildokument** — kontonamnet du valde, vilken leverantör du använde, vilken version av villkoren du accepterade, på vilket språk och när, och när appen första gången visade dig en ändring av dem | så att kontoväxlaren kan sätta en etikett på det, och så att vi vet vilka villkor som gäller för dig |
 | Ett **klockflöde** — en begränsad lista över nyliga dricksar och låtönskningar som kom in medan inget set pågick | så att du kan ta igen det du missade |
 
 Och nu det viktiga, rakt ut: **utan konto och med bara Stripe når ett fans namn och hälsning aldrig
@@ -468,7 +468,9 @@ eller en hälsning, skriv till oss så hjälper vi till att ta bort det.
 
 ## Ändringar
 
-Vi uppdaterar den här sidan när programvaran ändras. Eftersom hela projektet är öppen
+Vi uppdaterar den här sidan när programvaran ändras. Om en ändring har betydelse för dig berättar
+appen det när du öppnar den, och innan ändringen träder i kraft när vi kan. Vi skickar inga enskilda
+e-postmeddelanden om det, om inte lagen kräver det av oss. Eftersom hela projektet är öppen
 källkod finns **varje tidigare version av den här policyn i den publika git-historiken** — du kan
 se exakt vad som ändrades och när.
 

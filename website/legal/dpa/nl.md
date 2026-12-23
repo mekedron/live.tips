@@ -1,8 +1,8 @@
 ---
 title: Verwerkersovereenkomst
 description: Als een fan een naam of een bericht achterlaat voor een artiest, bepaalt de artiest waarom, en verwerkt live.tips die gegevens voor hem. Deze overeenkomst legt vast wat we wel en niet met die gegevens mogen doen, zoals artikel 28 van de AVG vereist.
-updated: 2026-12-22
-updated_label: Laatst bijgewerkt op 22 december 2026
+updated: 2026-12-23
+updated_label: Laatst bijgewerkt op 23 december 2026
 ---
 
 Deze overeenkomst maakt deel uit van de [Gebruiksvoorwaarden](/nl/terms/). Zij geldt tussen **jou, de
@@ -70,8 +70,8 @@ Elk is gebonden aan gegevensbeschermingsvoorwaarden die hetzelfde beschermingsni
 blijven tegenover jou verantwoordelijk voor wat ze doen. Doorgiften buiten de EU berusten op het EU-US
 Data Privacy Framework of op standaardcontractbepalingen.
 
-Een nieuw of vervangend bedrijf kondigen we aan op deze pagina, en aan accounthouders in de app of per
-e-mail, **minstens 14 dagen voordat** het begint. Maak je bezwaar, laat het ons dan weten, of stop vóór
+Een nieuw of vervangend bedrijf kondigen we aan op deze pagina en in de app, **minstens 14 dagen
+voordat** het begint. Maak je bezwaar, laat het ons dan weten, of stop vóór
 die tijd met de gehoste dienst en verwijder je gegevens.
 
 Stripe, Revolut, MobilePay, Monzo en de bedrijven achter je telefoon of browser handelen onder hun eigen

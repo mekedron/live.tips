@@ -1,8 +1,8 @@
 ---
 title: Databehandleravtale
 description: Når en fan legger igjen et navn eller en hilsen til en artist, bestemmer artisten hvorfor, og live.tips håndterer det for artisten. Denne avtalen fastsetter hva vi kan og ikke kan gjøre med opplysningene, slik artikkel 28 i GDPR krever.
-updated: 2026-12-22
-updated_label: Sist oppdatert 22. desember 2026
+updated: 2026-12-23
+updated_label: Sist oppdatert 23. desember 2026
 ---
 
 Denne avtalen er en del av [Bruksvilkårene](/no/terms/). Den gjelder mellom **deg, artisten**
@@ -69,8 +69,8 @@ Hvert av dem er bundet av personvernvilkår som gir det samme beskyttelsesnivåe
 overfor deg for det de gjør. Overføringer ut av EU bygger på personvernrammeverket mellom EU og USA (EU–US Data
 Privacy Framework) eller på standard personvernbestemmelser (SCC).
 
-Vi kunngjør et nytt selskap, eller et som erstatter et annet, på denne siden, og til dem som har konto, i appen
-eller på e-post, **minst 14 dager før** det begynner. Har du innvendinger, si fra til oss, eller slutt å bruke den
+Vi kunngjør et nytt selskap, eller et som erstatter et annet, på denne siden og i appen,
+**minst 14 dager før** det begynner. Har du innvendinger, si fra til oss, eller slutt å bruke den
 driftede tjenesten og slett opplysningene dine før den tid.
 
 Stripe, Revolut, MobilePay, Monzo og selskapene som driver telefonen eller nettleseren din, opptrer etter sine

@@ -1,8 +1,8 @@
 ---
 title: Podmínky použití
 description: live.tips je svobodný, open-source software. Nejsme poskytovatel platebních služeb, nikdy nedržíme vaše peníze a nedáváme sliby o spropitném, které nevidíme. Podrobnosti, srozumitelně.
-updated: 2026-12-22
-updated_label: Naposledy aktualizováno 22. prosince 2026
+updated: 2026-12-23
+updated_label: Naposledy aktualizováno 23. prosince 2026
 ---
 
 Tyto podmínky se vztahují na aplikaci live.tips, na tento web, na volitelný **účet**
@@ -261,16 +261,23 @@ podmínky upravují **hostovanou službu** — tento web, účty a relé, které
 
 ## Změny
 
-Tyto podmínky můžeme změnit, když to vyžaduje služba, zákon nebo bezpečnost. Pokud máte
-účet, oznámíme vám podstatnou změnu **alespoň 30 dní předtím**, než začne platit, a to v
-aplikaci, na tomto webu nebo e-mailem. Dřív může změna začít platit jen tehdy, když to
-vyžaduje zákon nebo naléhavé bezpečnostní riziko. Pokud nesouhlasíte, můžete do té doby svůj
-účet smazat. O souhlas se změnou, která podstatně omezuje vaše práva, vás požádáme. Každá
-minulá verze je ve veřejné historii gitu, takže si můžete přesně prohlédnout, co se změnilo
-a kdy.
+Tyto podmínky můžeme změnit, když to vyžaduje zákon, bezpečnost nebo samotná služba, nebo
+abychom je opravili či upřesnili. **Dáme vám vědět v aplikaci**: když ji otevřete, oznámení
+vám řekne, co se změnilo a odkdy. Jednotlivé e-maily o změnách neposíláme, ledaže zákon
+vyžaduje jinou formu oznámení.
 
-Tato verze platí ihned pro každého, kdo službu začne používat nebo ji přijme. Pro účty
-vytvořené před 22. prosincem 2026 platí od **22. ledna 2027**.
+Změna pro vás začne platit **jeden měsíc poté, co vám aplikace oznámení poprvé zobrazí**,
+nebo když ji přijmete, pokud to bude dříve. Do té doby platí verze, kterou jste měli předtím.
+Dřív může změna začít platit jen tehdy, když to vyžaduje zákon nebo naléhavé bezpečnostní
+riziko. Zavření oznámení neznamená přijetí. Pokud nesouhlasíte, přestaňte službu používat a
+smažte svůj účet; je to zdarma a můžete to udělat kdykoli.
+
+Dva druhy změn platí, **jen pokud je přijmete**: změna, která je podstatně ve váš neprospěch,
+a změna [Smlouvy o zpracování osobních údajů](/cs/dpa/), s výjimkou seznamu firem, které
+využíváme: ten se řídí vlastním pravidlem uvedeným tam.
+
+Tato verze platí ihned pro každého, kdo službu začne používat nebo ji přijme. Každá minulá
+verze je ve veřejné historii gitu, takže si můžete přesně prohlédnout, co se změnilo a kdy.
 
 ## Právo a spory
 

@@ -1,8 +1,8 @@
 ---
 title: Användarvillkor
 description: live.tips är fri programvara med öppen källkod. Vi är inte en betaltjänst, vi håller aldrig dina pengar, och vi lovar inget om dricks vi inte kan se. Detaljerna, i klarspråk.
-updated: 2026-12-22
-updated_label: Senast uppdaterad 22 december 2026
+updated: 2026-12-23
+updated_label: Senast uppdaterad 23 december 2026
 ---
 
 Dessa villkor omfattar live.tips-appen, den här webbplatsen, det valfria live.tips-**kontot**
@@ -250,15 +250,23 @@ dessa villkor styr den **hostade tjänsten** — den här webbplatsen, kontona o
 
 ## Ändringar
 
-Vi kan ändra dessa villkor när tjänsten, lagen eller säkerheten kräver det. Om du har ett konto berättar
-vi det för dig **minst 30 dagar innan** en ändring av betydelse träder i kraft, i appen, på den här
-webbplatsen eller via e-post. En ändring kan träda i kraft tidigare bara om lagen eller en brådskande
-säkerhetsrisk kräver det. Om du inte går med på ändringen kan du radera ditt konto innan dess. Vi ber om
-ditt samtycke till en ändring som väsentligt inskränker dina rättigheter. Varje tidigare version finns i
-den publika git-historiken, så du kan se exakt vad som ändrades och när.
+Vi kan ändra dessa villkor när lagen, säkerheten eller själva tjänsten kräver det, eller för att rätta och
+förtydliga dem. **Vi berättar det för dig i appen**: när du öppnar den visas ett meddelande om vad som
+har ändrats och från när. Vi skickar inga enskilda e-postmeddelanden om ändringar, om inte lagen kräver
+en annan form av meddelande.
 
-Den här versionen gäller genast för den som börjar använda tjänsten eller accepterar den. För konton som
-skapats före den 22 december 2026 gäller den från den **22 januari 2027**.
+En ändring gäller för dig **en månad efter att appen första gången visar dig meddelandet**, eller när du
+accepterar ändringen, om det sker tidigare. Till dess gäller den version du hade innan. Den kan gälla
+tidigare bara om lagen eller en brådskande säkerhetsrisk kräver det. Att stänga meddelandet innebär inte
+att du accepterar. Om du inte går med på ändringen, sluta använda tjänsten och radera ditt konto; det är
+gratis, och du kan göra det när som helst.
+
+Två slags ändringar gäller **bara om du accepterar dem**: en ändring som är väsentligt till din nackdel,
+och en ändring av [Personuppgiftsbiträdesavtalet](/sv/dpa/), med undantag för listan över företag vi
+anlitar, som följer sin egen regel där.
+
+Den här versionen gäller genast för den som börjar använda tjänsten eller accepterar den. Varje tidigare
+version finns i den publika git-historiken, så du kan se exakt vad som ändrades och när.
 
 ## Lag och tvister
 

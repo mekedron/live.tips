@@ -1,8 +1,8 @@
 ---
 title: Persónuverndarstefna
 description: live.tips setur engar eigin vafrakökur, er án auglýsinga og án rakningar milli vefsvæða, með aðeins einfalda heimsóknatölfræði án vafrakaka, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
-updated: 2026-12-22
-updated_label: Síðast uppfært 22. desember 2026
+updated: 2026-12-23
+updated_label: Síðast uppfært 23. desember 2026
 ---
 
 live.tips er þjórfékrukka fyrir listafólk, byggð á opnum hugbúnaði. Hún er rekin af
@@ -175,7 +175,7 @@ vefslóðir. Þar inni er:
 | **Lotuskrár og þjórfésaga** — þar með talin **nöfnin og skilaboðin sem aðdáendur láta fylgja þjórfénu sínu**, og hvaða **lag aðdáandi bað um** | því þessi saga er nákvæmlega það sem þú baðst um að sjá í hinu tækinu |
 | **Lifandi lotan** sem er í gangi núna | svo annar skjár geti tengst settinu í kvöld |
 | **Tækin þín** — nafnið sem hvert þeirra gefur sér („iPhone Nikita“), stýrikerfi og gerð, tungumál viðmótsins, hvenær það sást fyrst og síðast, og (ef þú kveiktir á tilkynningum) **ýtitóki** | svo Stillingar → Öryggi geti talið þau upp, svo tilkynning berist í rétt tæki á réttu tungumáli, og þú getir afturkallað eitt |
-| Lítið **prófílskjal** — aðgangsnafnið sem þú valdir og hvaða þjónustuveitanda þú notaðir | svo aðgangsvalið geti merkt hann |
+| Lítið **prófílskjal** — aðgangsnafnið sem þú valdir, hvaða þjónustuveitanda þú notaðir, hvaða útgáfu skilmálanna þú samþykktir, á hvaða tungumáli og hvenær, og hvenær appið sýndi þér fyrst breytingu á þeim | svo aðgangsvalið geti merkt hann, og svo við vitum hvaða skilmálar gilda um þig |
 | **Bjölluveita** — takmarkaður listi yfir nýleg þjórfé og lagabeiðnir sem bárust meðan ekkert sett var í gangi | svo þú getir náð í það sem þú misstir af |
 
 Og svo það mikilvæga, umbúðalaust: **án aðgangs og með Stripe eingöngu berast nafn og skilaboð
@@ -492,7 +492,9 @@ skilaboð skaltu skrifa okkur og við hjálpum til við að fjarlægja það.
 
 ## Breytingar
 
-Við uppfærum þessa síðu þegar hugbúnaðurinn breytist. Þar sem allt verkefnið er opinn
+Við uppfærum þessa síðu þegar hugbúnaðurinn breytist. Ef breyting skiptir þig máli lætur appið þig
+vita þegar þú opnar það, og áður en breytingin tekur gildi þegar við getum. Við sendum ekki sérstaka
+tölvupósta um það, nema lög krefjist þess af okkur. Þar sem allt verkefnið er opinn
 hugbúnaður er **hver einasta fyrri útgáfa þessarar stefnu í opinberri git-sögu** — þú
 getur borið nákvæmlega saman hvað breyttist og hvenær.
 

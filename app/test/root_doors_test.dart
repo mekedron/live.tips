@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/app.dart';
+import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -48,7 +49,9 @@ const _jar = RelayJar(
 
 Future<LocalStore> _store() async {
   SharedPreferences.setMockInitialValues({});
-  return LocalStore(await SharedPreferences.getInstance());
+  final local = LocalStore(await SharedPreferences.getInstance());
+  await acceptCurrentTerms(local);
+  return local;
 }
 
 Future<ProviderContainer> _pumpApp(
@@ -236,6 +239,9 @@ void main() {
       // root becomes the shell; a Settings route left standing on it would be
       // describing (and offering to delete) the profile the flip landed on.
       final db = FakeFirebaseFirestore();
+      await db.doc('users/$_uid').set({
+        'termsAcceptance': {'version': kTermsVersion},
+      });
       final bands = db.collection('users').doc(_uid).collection('bands');
       await bands.doc('acc_a').set({'name': 'The Foxes', 'createdAtMs': 1});
       await bands.doc('acc_b').set({'name': 'Duo Sundays', 'createdAtMs': 2});

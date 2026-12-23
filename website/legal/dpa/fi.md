@@ -1,8 +1,8 @@
 ---
 title: Henkilötietojen käsittelysopimus
 description: Kun fani jättää artistille nimen tai viestin, artisti päättää, miksi, ja live.tips käsittelee sitä hänen puolestaan. Tässä sopimuksessa määrätään, mitä saamme ja mitä emme saa tehdä näillä tiedoilla, kuten GDPR:n 28 artikla edellyttää.
-updated: 2026-12-22
-updated_label: Päivitetty viimeksi 22. joulukuuta 2026
+updated: 2026-12-23
+updated_label: Päivitetty viimeksi 23. joulukuuta 2026
 ---
 
 Tämä sopimus on osa [käyttöehtoja](/fi/terms/). Sen osapuolet ovat **sinä, artisti**
@@ -70,8 +70,8 @@ Kutakin sitovat tietosuojaehdot, jotka antavat saman suojan tason, ja me olemme 
 vastuussa siitä, mitä ne tekevät. Siirrot EU:n ulkopuolelle perustuvat EU:n ja Yhdysvaltojen väliseen
 tietosuojakehykseen (EU–US Data Privacy Framework) tai vakiosopimuslausekkeisiin.
 
-Ilmoitamme uudesta tai korvaavasta yhtiöstä tällä sivulla, ja tilinhaltijoille sovelluksessa tai
-sähköpostitse, **vähintään 14 päivää ennen** kuin se aloittaa. Jos vastustat sitä, kerro meille, tai
+Ilmoitamme uudesta tai korvaavasta yhtiöstä tällä sivulla ja sovelluksessa
+**vähintään 14 päivää ennen** kuin se aloittaa. Jos vastustat sitä, kerro meille, tai
 lopeta isännöidyn palvelun käyttö ja poista tietosi ennen sitä.
 
 Stripe, Revolut, MobilePay, Monzo ja yhtiöt, jotka ylläpitävät puhelintasi tai selaintasi, toimivat

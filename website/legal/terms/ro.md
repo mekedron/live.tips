@@ -1,8 +1,8 @@
 ---
 title: Termeni de utilizare
 description: live.tips este software gratuit și open-source. Nu suntem furnizor de plăți, nu îți deținem niciodată banii și nu facem promisiuni despre bacșișuri pe care nu le putem vedea. Detaliile, pe scurt și pe șleau.
-updated: 2026-12-22
-updated_label: Ultima actualizare 22 decembrie 2026
+updated: 2026-12-23
+updated_label: Ultima actualizare 23 decembrie 2026
 ---
 
 Acești termeni acoperă aplicația live.tips, acest site, **contul** live.tips opțional și releul
@@ -256,16 +256,23 @@ rulăm noi.
 
 ## Modificări
 
-Putem modifica acești termeni când o cere serviciul, legea sau securitatea. Dacă ai un cont, te
-anunțăm **cu cel puțin 30 de zile înainte** ca o modificare importantă să intre în vigoare, în
-aplicație, pe acest site sau prin e-mail. O modificare poate intra în vigoare mai devreme doar dacă o
-cere legea sau un risc de securitate urgent. Dacă nu ești de acord, îți poți șterge contul înainte de
-acel moment. Îți vom cere consimțământul pentru o modificare care îți reduce în mod substanțial
-drepturile. Fiecare versiune anterioară se află în istoricul git public, așa că poți vedea exact ce
-s-a schimbat și când.
+Putem modifica acești termeni când o cere legea, securitatea sau serviciul în sine ori pentru a-i
+corecta și clarifica. **Te anunțăm în aplicație**: când o deschizi, o notificare îți spune ce s-a
+schimbat și de când. Nu trimitem e-mailuri individuale despre modificări, cu excepția cazului în care
+legea cere o altă formă de notificare.
 
-Această versiune se aplică imediat oricui începe să folosească serviciul sau o acceptă. Pentru
-conturile create înainte de 22 decembrie 2026, se aplică de la **22 ianuarie 2027**.
+O modificare ți se aplică **la o lună după ce aplicația îți arată prima dată notificarea** sau când o
+accepți, dacă acest lucru se întâmplă mai devreme. Până atunci se aplică versiunea pe care o aveai
+înainte. Se poate aplica mai devreme doar dacă o cere legea sau un risc de securitate urgent.
+Închiderea notificării nu înseamnă acceptare. Dacă nu ești de acord, încetează să folosești serviciul
+și șterge-ți contul; este gratuit și poți face asta oricând.
+
+Două tipuri de modificări se aplică **doar dacă le accepți**: o modificare care este în mod substanțial
+în dezavantajul tău și o modificare a [Acordului de prelucrare a datelor](/ro/dpa/), cu excepția listei
+companiilor pe care le folosim, care urmează propria regulă prevăzută acolo.
+
+Această versiune se aplică imediat oricui începe să folosească serviciul sau o acceptă. Fiecare
+versiune anterioară se află în istoricul git public, așa că poți vedea exact ce s-a schimbat și când.
 
 ## Legea aplicabilă și litigiile
 

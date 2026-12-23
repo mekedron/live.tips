@@ -56,7 +56,7 @@ Future<_World> _world({
   PendingRedirect? pending,
   BridgeResponse? bridge,
 }) async {
-  final local = await seededStore(bandName: 'Solo Act');
+  final local = await seededStore(bandName: 'Solo Act', termsAccepted: false);
   if (signedIn) await local.saveAccountsDirectory(_signedIn);
   if (pending != null) await local.savePendingRedirect(pending);
   final db = FakeFirebaseFirestore();
@@ -149,7 +149,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final accepted = await _acceptance(w.db);
-    expect(accepted?['version'], '2026-12-22');
+    expect(accepted?['version'], kTermsVersion);
     expect(accepted?['language'], 'en');
     expect(accepted?['acceptedAt'], isA<Timestamp>());
     // Merged beside the profile fields, not over them.

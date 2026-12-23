@@ -1,8 +1,8 @@
 ---
 title: Acord de prelucrare a datelor
 description: Când un fan lasă un nume sau un mesaj pentru un artist, artistul decide de ce, iar live.tips le prelucrează pentru el. Acest acord stabilește ce putem și ce nu putem face cu acele date, așa cum cere articolul 28 din GDPR.
-updated: 2026-12-22
-updated_label: Ultima actualizare 22 decembrie 2026
+updated: 2026-12-23
+updated_label: Ultima actualizare 23 decembrie 2026
 ---
 
 Acest acord face parte din [Termenii de utilizare](/ro/terms/). El se aplică între **tine, artistul**
@@ -70,8 +70,8 @@ noi rămânem răspunzători față de tine pentru ceea ce fac. Transferurile î
 Cadrul UE–SUA privind confidențialitatea datelor (Data Privacy Framework) sau pe clauze contractuale
 standard.
 
-Anunțăm o companie nouă sau înlocuitoare pe această pagină, iar titularilor de cont în aplicație sau
-prin e-mail, **cu cel puțin 14 zile înainte** să înceapă. Dacă te opui, spune-ne sau încetează să
+Anunțăm o companie nouă sau înlocuitoare pe această pagină și în aplicație, **cu cel puțin 14 zile
+înainte** să înceapă. Dacă te opui, spune-ne sau încetează să
 folosești serviciul găzduit și șterge-ți datele înainte de acel moment.
 
 Stripe, Revolut, MobilePay, Monzo și companiile care fac să funcționeze telefonul sau browserul tău

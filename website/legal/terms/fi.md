@@ -1,8 +1,8 @@
 ---
 title: Käyttöehdot
 description: live.tips on ilmaista, avoimen lähdekoodin ohjelmistoa. Emme ole maksupalvelu, emme koskaan pidä hallussamme rahojasi, emmekä lupaa mitään tipeistä, joita emme voi nähdä. Yksityiskohdat, selkokielellä.
-updated: 2026-12-22
-updated_label: Päivitetty viimeksi 22. joulukuuta 2026
+updated: 2026-12-23
+updated_label: Päivitetty viimeksi 23. joulukuuta 2026
 ---
 
 Nämä ehdot koskevat live.tips-sovellusta, tätä sivustoa, valinnaista live.tips-**tiliä** ja
@@ -265,15 +265,23 @@ välitintä.
 
 ## Muutokset
 
-Voimme muuttaa näitä ehtoja, kun palvelu, laki tai turvallisuus sitä edellyttää. Jos sinulla on
-tili, kerromme sinulle merkittävästä muutoksesta **vähintään 30 päivää ennen** sen voimaantuloa,
-sovelluksessa, tällä sivustolla tai sähköpostitse. Muutos voi tulla voimaan aikaisemmin vain, jos
-laki tai kiireellinen turvallisuusriski sitä edellyttää. Jos et hyväksy muutosta, voit poistaa tilisi
-ennen sitä. Pyydämme suostumuksesi muutokseen, joka olennaisesti heikentää oikeuksiasi. Jokainen
-aiempi versio on julkisessa git-historiassa, joten voit nähdä tarkalleen, mikä muuttui ja milloin.
+Voimme muuttaa näitä ehtoja, kun laki, turvallisuus tai itse palvelu sitä edellyttää, tai
+korjataksemme ja selventääksemme niitä. **Kerromme siitä sinulle sovelluksessa**: kun avaat sen,
+ilmoitus kertoo, mikä muuttui ja mistä alkaen. Emme lähetä muutoksista erillisiä sähköposteja, ellei
+laki edellytä muunlaista ilmoitusta.
 
-Tätä versiota sovelletaan heti kaikkiin, jotka aloittavat palvelun käytön tai hyväksyvät sen. Ennen
-22.12.2026 luotuihin tileihin sitä sovelletaan **22.1.2027** alkaen.
+Muutos koskee sinua **kuukauden kuluttua siitä, kun sovellus näyttää sinulle ilmoituksen ensimmäisen
+kerran**, tai siitä alkaen, kun hyväksyt muutoksen, jos se tapahtuu aikaisemmin. Siihen asti sinuun
+sovelletaan aiempaa versiotasi. Muutosta voidaan soveltaa aikaisemmin vain, jos laki tai kiireellinen
+turvallisuusriski sitä edellyttää. Ilmoituksen sulkeminen ei ole hyväksyntä. Jos et hyväksy muutosta,
+lopeta palvelun käyttö ja poista tilisi; se on maksutonta, ja voit tehdä sen milloin tahansa.
+
+Kahdenlaisia muutoksia sovelletaan **vain, jos hyväksyt ne**: muutosta, joka on olennaisesti sinun
+vahingoksesi, ja muutosta [henkilötietojen käsittelysopimukseen](/fi/dpa/), lukuun ottamatta
+käyttämiemme yhtiöiden luetteloa, jota koskee sopimuksessa oleva oma sääntönsä.
+
+Tätä versiota sovelletaan heti kaikkiin, jotka aloittavat palvelun käytön tai hyväksyvät sen. Jokainen
+aiempi versio on julkisessa git-historiassa, joten voit nähdä tarkalleen, mikä muuttui ja milloin.
 
 ## Sovellettava laki ja riidat
 
