@@ -6,7 +6,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { LANGUAGES, reminder } from "../scripts/key-move-reminder.mjs";
 import { pushStrings } from "../src/push-strings";
-import { fakeGoogle, run, type GoogleAnswer, type GoogleCall } from "./scripts-setup";
+import { breakingFirestore, fakeGoogle, run, type GoogleAnswer, type GoogleCall } from "./scripts-setup";
 
 const PROJECT = "demo-scripts";
 const DAY = 24 * 60 * 60_000;
@@ -80,6 +80,7 @@ describe("count-key-moves", () => {
       "live mode: moved: 2, of them reached by Stripe: 1, not reached for over a day: 0; not moved: 1",
       "test mode: moved: 1, of them reached by Stripe: 1, not reached for over a day: 0; not moved: 1",
       "connections that belong to no band: 1",
+      "moved, but not reached by Stripe for over a day: live mode: 0, and 0 without a band; test mode: 0, and 0 without a band",
       "keys outside a connection (secrets/v1): 1",
       "",
     ].join("\n") });
@@ -87,6 +88,26 @@ describe("count-key-moves", () => {
     expect(later.out).toContain("live mode: moved: 2, of them reached by Stripe: 1, not reached for over a day: 1;");
     expect(await everything()).toEqual(before);
     expect(google.calls).toEqual([]);
+  });
+
+  it("names a moved connection without a band that Stripe has not reached", async () => {
+    await connection("leak1", "a", moved);
+    await connection("leak2", "a", moved, false);
+    await connection("leak3", "a", { ...moved, livemode: false }, false);
+    await connection("leak4", "a", { ...moved, verifiedAtMs: 5 }, false);
+    const later = await script("count-key-moves.mjs", [], { FAKE_CLOCK_AHEAD_MS: String(DAY + 60_000) });
+    expect(later.out).toContain("connections that belong to no band: 3\n" +
+      "moved, but not reached by Stripe for over a day: live mode: 1, and 1 without a band; test mode: 0, and 1 without a band\n");
+  });
+
+  it("fails instead of counting an answer that broke off", async () => {
+    await connection("leak1", "a", stored);
+    const firestore = await breakingFirestore((q) => q.from[0].collectionId === "stripeConnections");
+    const broken = await script("count-key-moves.mjs", [], firestore.env);
+    await firestore.close();
+    expect(broken).toMatchObject({ code: 1, out: expect.stringContaining("firestore answered 503") });
+    expect(broken.out).not.toContain("not moved:");
+    expectNoLeak(broken.out);
   });
 });
 
@@ -117,7 +138,7 @@ describe("remind-key-move", () => {
     await seed();
     const before = await everything();
     expect(await remind()).toEqual({ code: 0,
-      out: "accounts with a key on the server: 3, reminded before: 0, without push: 1, to remind: 2 on 3 devices\n" });
+      out: "accounts with a key on the server: 3, reminded before: 0, without push: 1, reached through another account: 0, to remind: 2 on 3 devices\n" });
     expect(await everything()).toEqual(before);
     expect(google.calls).toEqual([]);
   });
@@ -138,7 +159,7 @@ describe("remind-key-move", () => {
     expect(ttl).toBeLessThanOrEqual(8 * 86_400);
 
     const again = await remind("--apply");
-    expect(again.out).toContain("reminded before: 2, without push: 1, to remind: 0 on 0 devices");
+    expect(again.out).toContain("reminded before: 2, without push: 1, reached through another account: 0, to remind: 0 on 0 devices");
     expect(google.calls).toHaveLength(3);
   });
 
@@ -147,6 +168,29 @@ describe("remind-key-move", () => {
     await Promise.all([remind("--apply"), remind("--apply")]);
     expect(tokens()).toEqual(["leaktoken-leak1-laptop", "leaktoken-leak1-phone", "leaktoken-leak5-phone"]);
   });
+
+  it("sends nothing to an account that moved while it was running", async () => {
+    await seed();
+    const [leak5] = (await db.collection("stripeConnections").where("uid", "==", "leak5").get()).docs;
+    // leak5 moves while the first account gets its push.
+    answer = () => ({ status: 200, after: leak5!.ref.update({ state: "active" }) });
+    const log = await remind("--apply");
+    expect(log).toMatchObject({ code: 0, out: expect.stringContaining("reminded: 1,") });
+    expect(log.out).toContain("moved during the run: 1");
+    expect(tokens()).toEqual(["leaktoken-leak1-laptop", "leaktoken-leak1-phone"]);
+    expect((await db.doc("users/leak5/private/keyMoveReminder").get()).exists).toBe(false);
+  });
+
+  it.each([["in one run", []], ["over two runs", ["--limit", "1"]]])(
+    "sends one push to a device that several entries and accounts name, %s", async (_name, first) => {
+      await seed();
+      await device("leak5", "phone", { fcmToken: "leaktoken-leak1-phone" });
+      await device("leak1", "phone-before", { fcmToken: "leaktoken-leak1-phone", locale: "de" });
+      expect((await remind()).out).toContain("reached through another account: 1, to remind: 1 on 2 devices");
+      await remind("--apply", ...first);
+      await remind("--apply");
+      expect(tokens()).toEqual(["leaktoken-leak1-laptop", "leaktoken-leak1-phone"]);
+    });
 
   it("starts with one account when told to, and goes on with the rest", async () => {
     await seed();

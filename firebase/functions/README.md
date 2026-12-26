@@ -396,12 +396,17 @@ node scripts/remind-key-move.mjs --until 2027-02-02 --apply  # send
   the artist's devices, those of them Stripe has reached, those it has not
   reached for over a day, and those with the key still here. A new band that
   connected without ever storing a key here counts as moved. A guest who moved
-  counts nowhere: a guest's band has no connection afterwards.
+  counts nowhere: a guest's band has no connection afterwards. The line "moved,
+  but not reached by Stripe for over a day" is what stops the deletion of the
+  stored keys, connections without a band included.
 - `remind-key-move.mjs` sends one push to every account that still has a band
   with its key here, on each device with push switched on. `--until` is the end
   date the app shows. `users/{uid}/private/keyMoveReminder` marks an account as
   reminded, so a second run skips it. The switches for tips and song requests do
-  not matter here, the device's own push switch does.
+  not matter here, the device's own push switch does. An account that moves while
+  the script runs gets nothing, and a device that several entries or accounts
+  name gets one push. A push that Google could not deliver may still arrive
+  until the end date.
 
 ### Keys that were synced in plaintext
 

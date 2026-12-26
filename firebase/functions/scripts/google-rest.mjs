@@ -76,11 +76,15 @@ export function fieldsOf({ fields = {} }) {
   return Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, plain(value)]));
 }
 
-/** The documents a query finds, with [fields] and nothing else of them. */
+/** The documents a query finds, with [fields] and nothing else of them. All of
+ * them or an error: the answer is a stream, and one that breaks off can carry
+ * the error in a row of its own after a 200. */
 export async function query(parent, structuredQuery, fields = ["__name__"]) {
   const rows = await google("firestore", "POST", `${parent}:runQuery`, {
     structuredQuery: { ...structuredQuery, select: { fields: fields.map((fieldPath) => ({ fieldPath })) } },
   });
+  const broken = rows.find((row) => row.error !== undefined);
+  if (broken !== undefined) throw new GoogleError("firestore", Number(broken.error.code));
   return rows.flatMap((row) => (row.document ? [row.document] : []));
 }
 
@@ -99,13 +103,14 @@ export async function read(name, fields = ["__name__"]) {
 // Stripe connections (src/stripe-store.ts has their shape)
 
 /**
- * Every connection of a band, reservations left out.
+ * Every connection of a band, of one account with [uid], reservations left out.
  *  moved      the key lives on the artist's devices
  *  attached   the account's pointer names it. The others belong to no band any
  *             more, and no app can show or move them.
  */
-export async function connections() {
-  const found = await query(documents, { from: [{ collectionId: "stripeConnections" }] },
+export async function connections(uid) {
+  const where = { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: uid } } };
+  const found = await query(documents, { from: [{ collectionId: "stripeConnections" }], ...(uid === undefined ? {} : { where }) },
     ["uid", "bandId", "state", "livemode", "verifiedAtMs"]);
   const list = found.map((doc) => ({
     id: doc.name.slice(doc.name.lastIndexOf("/") + 1),
@@ -125,6 +130,15 @@ export async function connections() {
 
 /** Stripe has not reached this connection a day after it was made. */
 export const isStale = (c) => c.moved && c.verifiedAtMs === undefined && now() - c.createdMs > DAY_MS;
+
+/** What keeps the stored keys from being deleted, in totals. The script that
+ * counts and the one that deletes both print it, so they cannot disagree. */
+export function blockers(all) {
+  const stale = all.filter(isStale);
+  const of = (livemode, attached) => stale.filter((c) => (c.livemode === true) === livemode && c.attached === attached).length;
+  return "moved, but not reached by Stripe for over a day: " +
+    `live mode: ${of(true, true)}, and ${of(true, false)} without a band; test mode: ${of(false, true)}, and ${of(false, false)} without a band`;
+}
 
 /**
  * The names of the secrets/v1 documents that hold a stripeKey of any kind, a
