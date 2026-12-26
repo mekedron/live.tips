@@ -100,7 +100,15 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
     _transfers = ref.read(keyTransfersProvider);
     _keys = ref.read(stripeKeyProvider.notifier);
     _bandId = ref.read(appStateProvider).accountId;
-    unawaited(_show());
+    final from =
+        devicesToAskForKey(ref.read(devicesProvider), ref.read(appStateProvider));
+    // No device with the key can scan, so this one does.
+    if (ref.read(scannerAvailableProvider) &&
+        !(from?.firstOrNull?.canScan ?? true)) {
+      _phase = _Phase.scanning;
+    } else {
+      unawaited(_show());
+    }
   }
 
   @override

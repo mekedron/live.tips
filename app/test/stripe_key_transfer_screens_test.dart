@@ -126,12 +126,14 @@ void main() {
     DeviceKind tabletKind = DeviceKind.performer,
     bool phoneCamera = true,
     bool tabletCamera = true,
+    String phonePlatform = 'ios',
   }) async {
     final w = StripeWorld()..stripe.allow(key);
     late StripeDevice phone, tablet;
     await tester.runAsync(() async {
       await w.addBand();
-      phone = await w.device(also: [camera(works: phoneCamera)]);
+      phone = await w.device(
+          platform: phonePlatform, also: [camera(works: phoneCamera)]);
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       await phone.stripe.testConnection();
       await pumpEventQueue();
@@ -216,6 +218,42 @@ void main() {
       expect(text(phone, 'Key sent'), findsOneWidget);
       expect(await tablet.key, key);
       expect(await transfers(tester, w), isEmpty);
+    });
+
+    testWidgets('a browser cannot scan, so the tablet starts with its camera',
+        (tester) async {
+      final (w, phone, tablet) =
+          await two(tester, phonePlatform: 'web', phoneCamera: false);
+      await show(tester, {
+        phone: () => const StripeSendKeyScreen(),
+        tablet: () => const StripeKeyScreen(),
+      });
+      await tap(tester, tablet, 'Get the Stripe key');
+      expect(on(tablet, find.byType(TransferCodeCard)), findsNothing);
+      await scan(tester, tablet, shown(tester, phone));
+      await tap(tester, phone, 'Send the key');
+      expect(await tablet.key, key);
+      expect(await transfers(tester, w), isEmpty);
+    });
+
+    testWidgets('a browser is not named when a phone has the key too',
+        (tester) async {
+      final (w, phone, tablet) =
+          await two(tester, phonePlatform: 'web', phoneCamera: false);
+      await tester.runAsync(() async {
+        final entry = w.db.doc('users/$_uid/devices/phone');
+        await w.db
+            .doc('users/$_uid/devices/zz')
+            .set({
+          ...(await entry.get()).data()!,
+          'name': 'pocket',
+          'platform': 'android',
+        });
+        await pumpEventQueue();
+      });
+      await show(tester, {tablet: () => const StripeGetKeyScreen()});
+      expect(text(tablet, 'On pocket, open Settings'), findsOneWidget);
+      expect(on(tablet, find.byType(TransferCodeCard)), findsOneWidget);
     });
 
     testWidgets('"Don\'t send" sends nothing', (tester) async {

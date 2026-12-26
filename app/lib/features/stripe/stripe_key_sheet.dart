@@ -33,7 +33,8 @@ List<DeviceInfo>? otherDevicesWithKey(
         : null;
 
 /// The devices this one can get the open band's key from. One with the same
-/// broken key as here is no help. Null while the list is not known.
+/// broken key as here is no help. Those that can scan a code come first.
+/// Null while the list is not known.
 List<DeviceInfo>? devicesToAskForKey(
     AsyncValue<List<DeviceInfo>> devices, AppState app) {
   if (app.artist != ArtistKind.signedIn) return const [];
@@ -42,14 +43,16 @@ List<DeviceInfo>? devicesToAskForKey(
       ? null
       : stripeKeyTail(key);
   final others = otherDevicesWithKey(devices, app.accountId);
-  return others == null
-      ? null
-      : [
-          for (final device in others)
-            if (broken == null ||
-                device.stripeKeyHints[app.accountId] != broken)
-              device,
-        ];
+  if (others == null) return null;
+  final useful = [
+    for (final device in others)
+      if (broken == null || device.stripeKeyHints[app.accountId] != broken)
+        device,
+  ];
+  return [
+    ...useful.where((device) => device.canScan),
+    ...useful.where((device) => !device.canScan),
+  ];
 }
 
 /// Whether something that needs Stripe may go on. When this device cannot

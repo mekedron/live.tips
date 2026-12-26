@@ -367,6 +367,7 @@ class StripeWorld {
     String id = 'phone',
     bool guest = false,
     DeviceKind kind = DeviceKind.performer,
+    String platform = 'ios',
     StripeDevice? restarts,
     List<Override> also = const [],
   }) async {
@@ -405,14 +406,14 @@ class StripeWorld {
         db: db,
         deviceId: id,
         kind: kind.name,
-        describe: () async => DeviceDescription(name: id, platform: 'ios'),
+        describe: () async => DeviceDescription(name: id, platform: platform),
       )),
       ...also,
     ]);
     addTearDown(container.dispose);
     await db.doc('users/$uid/devices/$id').set({
       'name': id,
-      'platform': 'ios',
+      'platform': platform,
       'revoked': false,
       'kind': kind.name,
     });

@@ -66,6 +66,10 @@ class DeviceInfo {
 
   bool get isVenue => kind == 'venue';
 
+  /// Whether live.tips can scan a code there: only the app on a phone or a
+  /// tablet does.
+  bool get canScan => platform == 'ios' || platform == 'android';
+
   /// A revoked device never counts, whatever its entry still says.
   bool hasStripeKey(String bandId) =>
       !revoked && stripeKeyBands.contains(bandId);
