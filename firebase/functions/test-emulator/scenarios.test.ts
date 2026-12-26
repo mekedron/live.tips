@@ -408,7 +408,7 @@ describe("older builds, and bands that have not moved", () => {
     expect(dry).toMatchObject({ code: 0, out: expect.stringContaining("stored keys: 2 sealed, 2 readable") });
     expect((await withHook.ref.get()).data()).toEqual(before[0]);
     const real = await run("delete-stored-keys.mjs", ["--apply"], env);
-    expect(real).toMatchObject({ code: 0, out: expect.stringContaining("handled: 4, still stored: 0") });
+    expect(real).toMatchObject({ code: 0, out: expect.stringMatching(/deleted: 4, .*still stored: 0/) });
 
     for (const [i, c] of [withHook, without].entries()) {
       const { key: _key, ...rest } = before[i]!;

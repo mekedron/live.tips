@@ -33,12 +33,14 @@ export async function fakeGoogle(answer: (call: GoogleCall) => GoogleAnswer) {
 }
 
 /** The Firestore emulator, but the answer to a query that [spoil] picks breaks
- * off: its last document is missing and an error row follows, after a 200. */
-export async function breakingFirestore(spoil: (structuredQuery: any) => boolean) {
+ * off: its last document is missing and an error row follows, after a 200.
+ * [before] runs ahead of each call. */
+export async function breakingFirestore(spoil: (structuredQuery: any) => boolean, before?: (path: string) => Promise<unknown>) {
   const server = createServer((req, res) => {
     let raw = "";
     req.on("data", (chunk) => { raw += chunk; });
     req.on("end", async () => {
+      await before?.(req.url!);
       const real = await fetch(`http://${process.env["FIRESTORE_EMULATOR_HOST"]}${req.url}`, {
         method: req.method!, headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, ...(raw === "" ? {} : { body: raw }),
       });

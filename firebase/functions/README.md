@@ -342,9 +342,12 @@ node scripts/retire-key-version.mjs --keys-deleted-at <time> --apply  # twice
 
 - `delete-stored-keys.mjs` deletes every sealed key in `stripeConnections` and
   every readable one in `secrets/v1`. The connections stay, with their links and
-  webhooks. It refuses while a moved connection older than a day has never been
-  reached by Stripe. When nothing is left it prints the time the next script
-  asks for. **There is no way back**: an artist who had not moved connects again
+  webhooks. **Run it only after the functions without `stripeProxy` are live**:
+  before that, artists who have not moved still use these keys, and the script
+  cannot check it. It refuses while a moved connection older than a day has never
+  been reached by Stripe, and prints how many there are. It skips a `secrets/v1`
+  that changed while it ran, and then says "not finished". When nothing is left
+  it prints the time the next script asks for. **There is no way back**: an artist who had not moved connects again
   with a new key.
 - `retire-key-version.mjs` makes the sealed keys unreadable wherever a copy may
   be, a backup included. It refuses while a key is still stored, before seven

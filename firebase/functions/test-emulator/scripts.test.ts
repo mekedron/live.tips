@@ -268,6 +268,7 @@ describe("delete-stored-keys", () => {
     await secrets("leak5", { stripeKey: null }); // its band is gone
     await secrets("leak6", { relaySecret: "leaksecret", stripeKeyDeletedAtMs: 5 });
   }
+  const NOTHING_BLOCKS = "moved, but not reached by Stripe for over a day: live mode: 0, and 0 without a band; test mode: 0, and 0 without a band";
   const TOTALS = "stored keys: 4 sealed, 5 readable";
   const path = (line: string) => line.split(" ")[0]!;
 
@@ -275,7 +276,7 @@ describe("delete-stored-keys", () => {
     await seed();
     const before = await everything();
     expect(await del()).toEqual({ code: 0,
-      out: `connections: 5, moved: 1, moved but not reached by Stripe for over a day: 0\n${TOTALS}\n` });
+      out: `connections: 5, moved: 1\n${NOTHING_BLOCKS}\n${TOTALS}\n` });
     expect(await everything()).toEqual(before);
   });
 
@@ -284,7 +285,7 @@ describe("delete-stored-keys", () => {
     const before = await everything();
     const real = await del("--apply");
     expect(real.code).toBe(0);
-    expect(real.out).toMatch(/handled: 9, still stored: 0\n.*--keys-deleted-at \d{4}-/);
+    expect(real.out).toMatch(/deleted: 9, skipped because the document changed or went away: 0, still stored: 0\n.*--keys-deleted-at \d{4}-/);
     expectNoLeak(real.out);
     const after = await everything();
     expect(after.map(path)).toEqual(before.map(path)); // no document came or went
@@ -298,28 +299,78 @@ describe("delete-stored-keys", () => {
       return { ...rest, ...(stripeKey === undefined && stripeKeyDeletedAtMs !== undefined ? { stripeKeyDeletedAtMs } : {}) };
     };
     expect(after.map(strip)).toEqual(before.map(strip));
-    expect((await del("--apply")).out).toContain("handled: 0, still stored: 0");
+    expect((await del("--apply")).out).toMatch(/deleted: 0, .*still stored: 0/);
   });
 
   it("goes on after a stop halfway", async () => {
     await seed();
-    expect(await del("--apply", "--limit", "4")).toMatchObject({ code: 0, out: expect.stringContaining("handled: 4, still stored: 5") });
+    expect(await del("--apply", "--limit", "4")).toMatchObject({ code: 0, out: expect.stringMatching(/deleted: 4, .*still stored: 5/) });
     expect((await del()).out).toContain("stored keys: 4 sealed, 1 readable");
-    expect(await del("--apply")).toMatchObject({ code: 0, out: expect.stringContaining("handled: 5, still stored: 0") });
+    expect(await del("--apply")).toMatchObject({ code: 0, out: expect.stringMatching(/deleted: 5, .*still stored: 0/) });
   });
 
   it("refuses while Stripe has not reached a moved connection for over a day", async () => {
     await seed();
     await connection("leak7", "a", moved);
+    await connection("leak8", "a", { ...moved, livemode: false }, false);
     const before = await everything();
     const dayLater = { FAKE_CLOCK_AHEAD_MS: String(DAY + 60_000) };
     const refused = await script("delete-stored-keys.mjs", ["--apply"], dayLater);
-    expect(refused).toMatchObject({ code: 1, out: expect.stringContaining("moved but not reached by Stripe for over a day: 1") });
+    expect(refused).toMatchObject({ code: 1, out: expect.stringContaining(
+      "moved, but not reached by Stripe for over a day: live mode: 1, and 0 without a band; test mode: 0, and 1 without a band") });
     expect(refused.out).toContain("not allowed");
     expect(await everything()).toEqual(before);
+    // The count script names the same ones.
+    const line = refused.out.split("\n").find((l) => l.startsWith("moved, but not reached"));
+    expect((await script("count-key-moves.mjs", [], dayLater)).out).toContain(`${line}\n`);
     // Within its first day the same connection stops nothing, although it
     // carries the createdAtMs of the one it replaced.
     expect(await del("--apply")).toMatchObject({ code: 0, out: expect.stringContaining("still stored: 0") });
+  });
+
+  it("leaves a secrets document that changed since it was listed, and says that it is not finished", async () => {
+    await connection("leak1", "a", stored);
+    await connection("leak2", "a", stored);
+    await secrets("leak1", { stripeKey: KEY });
+    await secrets("leak2", { stripeKey: KEY });
+    // Both change between the listing and the first write.
+    let changes: Promise<unknown> | undefined;
+    const firestore = await breakingFirestore(() => false, async (path) => {
+      if (path.endsWith(":commit")) await (changes ??= Promise.all([
+        secrets("leak1", { stripeKeyDeletedAtMs: 7 }), // the oldest builds disconnect like this
+        secrets("leak2", { stripeKey: KEY, relaySecret: "leaksecret" }),
+      ]));
+    });
+    const first = await script("delete-stored-keys.mjs", ["--apply"], firestore.env);
+    await firestore.close();
+    expect(first.code).toBe(1);
+    expect(first.out).toContain("deleted: 2, skipped because the document changed or went away: 2, still stored: 1\nnot finished");
+    expect(first.out).not.toContain("no key is stored any more");
+    expect((await db.doc("users/leak1/bands/a/secrets/v1").get()).data()).toEqual({ stripeKeyDeletedAtMs: 7 });
+    expect(await del("--apply")).toMatchObject({ code: 0, out: expect.stringMatching(/deleted: 1, .*still stored: 0/) });
+    expect((await db.doc("users/leak2/bands/a/secrets/v1").get()).data()).toEqual({ relaySecret: "leaksecret" });
+  });
+
+  // Each kind of query the script makes, in its first and in its last look.
+  const lists = (q: any) => q.from[0].collectionId;
+  it.each<[string, (q: any) => boolean, number]>([
+    ["the connections", (q) => q.select.fields.some((f: any) => f.fieldPath === "uid"), 1],
+    ["the sealed keys", (q) => q.select.fields.some((f: any) => f.fieldPath === "key"), 1],
+    ["the sealed keys, at the end", (q) => q.select.fields.some((f: any) => f.fieldPath === "key"), 2],
+    ["the secrets", (q) => lists(q) === "secrets" && q.from[0].allDescendants === true, 1],
+    ["the secrets, at the end", (q) => lists(q) === "secrets" && q.from[0].allDescendants === true, 2],
+    ["one band's secrets", (q) => lists(q) === "secrets" && q.orderBy !== undefined, 1],
+  ])("never says it is done when Firestore's answer broke off: %s", async (_name, picks, nth) => {
+    await connection("leak1", "a", stored);
+    await secrets("leak1", { stripeKey: KEY });
+    let seen = 0;
+    const firestore = await breakingFirestore((q) => picks(q) && ++seen === nth);
+    const broken = await script("delete-stored-keys.mjs", ["--apply"], firestore.env);
+    await firestore.close();
+    expect(seen).toBe(nth);
+    expect(broken).toMatchObject({ code: 1, out: expect.stringContaining("firestore answered 503") });
+    expect(broken.out).not.toContain("no key is stored any more. For");
+    expectNoLeak(broken.out);
   });
 });
 
@@ -496,6 +547,25 @@ describe("retire-key-version", () => {
     expect(await retire("--apply")).toMatchObject({ code: 0, out: expect.stringContaining("sealed again: 0 of 2") });
     expect((await db.doc(`stripeConnections/${first}`).get()).exists).toBe(false);
     expect(await opened(second)).toBe("whsec_leaknew");
+  });
+
+  it.each([["the first look", 1], ["the last look", 2]])("destroys nothing when Firestore's answer broke off in %s", async (_name, nth) => {
+    await retire("--apply");
+    // One secret was sealed with the old version since, by a function that has
+    // not seen the new one. The broken answer hides it.
+    const current = primary;
+    primary = version(2).name;
+    await signing("leak9", "whsec_leaklate");
+    primary = current;
+    clock.ms += 2 * DAY;
+    let seen = 0;
+    const firestore = await breakingFirestore((q) => q.select.fields.some((f: any) => f.fieldPath === "webhookSecret") && ++seen === nth);
+    const broken = await script("retire-key-version.mjs", ["--keys-deleted-at", DELETED, "--apply"],
+      { FAKE_CLOCK_AHEAD_MS: String(clock.ms), ...firestore.env });
+    await firestore.close();
+    expect(seen).toBe(nth);
+    expect(broken).toMatchObject({ code: 1, out: expect.stringContaining("firestore answered 503") });
+    expect(states()).toEqual(["ENABLED", "ENABLED", "ENABLED"]);
   });
 
   it.each([

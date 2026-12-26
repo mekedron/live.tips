@@ -9,33 +9,42 @@
 // arriving where a webhook exists, and a late payment through an old song link
 // still counts after the artist connects again.
 //
+// Only once the functions without stripeProxy are live: until then a deleted key
+// is still in use. This script cannot check that.
+//
 // Every key is a write of its own, so a run that stops halfway leaves the rest
 // for the next one.
-import { connections, each, isStale, now, options, patch, readableKeys, sealedKeys } from "./google-rest.mjs";
+import { blockers, connections, each, isStale, now, options, patch, readableKeys, sealedKeys } from "./google-rest.mjs";
 
 const { apply, limit } = options();
 
 const all = await connections();
-const stale = all.filter(isStale).length;
 const sealed = await sealedKeys();
 const readable = await readableKeys();
-console.log(`connections: ${all.length}, moved: ${all.filter((c) => c.moved).length}, moved but not reached by Stripe for over a day: ${stale}`);
+console.log(`connections: ${all.length}, moved: ${all.filter((c) => c.moved).length}`);
+console.log(blockers(all));
 console.log(`stored keys: ${sealed.length} sealed, ${readable.length} readable`);
 
-if (stale > 0) {
+if (all.some(isStale)) {
   console.log("not allowed: Stripe has to reach every moved connection first");
   if (apply) process.exitCode = 1;
 } else if (apply) {
   const keys = [
     // The tombstone goes with the key. Alone it would mean "disconnected" to
     // bandSecretsWritten, which would then remove the whole connection.
-    ...readable.map((name) => [name, ["stripeKey", "stripeKeyDeletedAtMs"]]),
+    // Only as it was listed: a tombstone written since then is a disconnect that
+    // still has to reach the trigger.
+    ...readable.map((doc) => [doc.name, ["stripeKey", "stripeKeyDeletedAtMs"], doc.updateTime]),
     ...sealed.map((name) => [name, ["key"]]),
   ];
-  // A document that is gone by now took its key with it.
-  await each(keys.slice(0, limit), ([name, fields]) => patch(name, fields));
+  const done = await each(keys.slice(0, limit), ([name, fields, listedAt]) => patch(name, fields, {}, listedAt));
+  // Counted again, not calculated: a document that was skipped may still hold
+  // its key, and one that is gone took it along.
   const left = (await sealedKeys()).length + (await readableKeys()).length;
-  console.log(`handled: ${Math.min(keys.length, limit)}, still stored: ${left}`);
+  console.log(`deleted: ${done.filter(Boolean).length}, skipped because the document changed or went away: ${done.filter((ok) => !ok).length}, still stored: ${left}`);
   if (left === 0) console.log(`no key is stored any more. For retire-key-version.mjs: --keys-deleted-at ${new Date(now()).toISOString()}`);
-  else if (keys.length <= limit) process.exitCode = 1;
+  else if (keys.length <= limit) {
+    console.log("not finished: run this again");
+    process.exitCode = 1;
+  }
 }

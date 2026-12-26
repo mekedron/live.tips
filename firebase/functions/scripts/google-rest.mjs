@@ -166,7 +166,7 @@ export function blockers(all) {
 }
 
 /**
- * The names of the secrets/v1 documents that hold a stripeKey of any kind, a
+ * The secrets/v1 documents, by name and updateTime, that hold a stripeKey of any kind, a
  * value that is no key included. Never reads one: ordering by a field finds the
  * documents that have it, and only their names are asked for. Starts from the
  * documents themselves, so one whose band is gone is found as well.
@@ -178,7 +178,7 @@ export async function readableKeys() {
   const hits = await each(parents, (band) => query(band, {
     from: [{ collectionId: "secrets" }], orderBy: [{ field: { fieldPath: "stripeKey" } }],
   }));
-  return hits.flat().map((doc) => doc.name).filter((name) => name.endsWith("/secrets/v1"));
+  return hits.flat().filter((doc) => doc.name.endsWith("/secrets/v1"));
 }
 
 /** The names of the connections that still hold a stored key, whatever is in
