@@ -1619,14 +1619,18 @@ final activeSessionProvider = StreamProvider<ActiveSessionInfo?>((ref) {
 /// Trusting the flag alone left the account blocked forever; the lease is
 /// what CloudSessionCoordinator itself believes (it takes a stale one over),
 /// so everything reading this must believe the same thing.
-final liveBandIdProvider = Provider<String?>((ref) {
-  final info = ref.watch(activeSessionProvider).value;
+final liveBandIdProvider = Provider<String?>(
+    (ref) => liveBandId(ref.watch(activeSessionProvider).value));
+
+/// [liveBandIdProvider]'s rule, for a caller that watches
+/// [activeSessionProvider] itself.
+String? liveBandId(ActiveSessionInfo? info) {
   if (info == null || !info.active) return null;
   if (!CloudSessionCoordinator.leaseAlive(info.leaderLeaseUntilMs)) {
     return null;
   }
   return info.bandId;
-});
+}
 
 /// Opens the connections to Stripe. A seam for tests.
 final stripeHttpClientProvider =

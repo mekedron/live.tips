@@ -700,6 +700,11 @@ void main() {
             find.byType(SingleChildScrollView), const Offset(0, -5000));
         await tester.pumpAndSettle();
         final view = tester.getRect(find.byType(SingleChildScrollView));
+        if (scale == 1) {
+          // Nothing runs under the X.
+          expect(view.top,
+              greaterThan(tester.getRect(find.byIcon(Icons.close_rounded)).bottom));
+        }
         expect(tester.getRect(last).bottom, lessThanOrEqualTo(view.bottom));
         expect(view.height, greaterThan(60));
       });
