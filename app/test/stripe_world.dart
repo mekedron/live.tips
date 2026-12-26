@@ -1,0 +1,411 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/firebase/device_registry.dart';
+import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/tip_jar.dart';
+import 'package:live_tips/domain/device_kind.dart';
+import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/stripe_key_controller.dart';
+
+import 'helpers.dart';
+
+/// Never a whole key in the source: GitHub refuses a push with one.
+String fakeKey(String tail, {bool live = false}) =>
+    ['rk', live ? 'live' : 'test', 'fake${tail.padLeft(8, '0')}'].join('_');
+
+/// Stripe as far as connecting a key needs it: accounts, restricted keys with
+/// permissions, webhook endpoints and payment links.
+class FakeStripe {
+  final keys = <String, ({String account, Set<String> denied})>{};
+  final endpoints = <String, Map<String, dynamic>>{};
+  final links = <String, Map<String, dynamic>>{};
+  final requests = <({String method, String path, String key})>[];
+  final events = <Map<String, dynamic>>[];
+  final sessions = <Map<String, dynamic>>[];
+
+  bool offline = false;
+
+  /// Called after a change that a webhook reports.
+  void Function(String endpointId, String type)? onEvent;
+  int _n = 0;
+
+  void allow(String key, {String account = 'A', Set<String> denied = const {}}) =>
+      keys[key] = (account: account, denied: denied);
+
+  String addLink({String account = 'A', bool active = true}) {
+    final id = 'plink_${++_n}';
+    links[id] = {'account': account, 'active': active};
+    return id;
+  }
+
+  List<({String method, String path, String key})> get writes =>
+      [for (final r in requests) if (r.method != 'GET') r];
+
+  http.Client client() => MockClient((request) async {
+        if (offline) throw http.ClientException('offline');
+        final key =
+            request.headers['Authorization']!.replaceFirst('Bearer ', '');
+        final path = request.url.path.replaceFirst('/v1/', '');
+        requests.add((method: request.method, path: path, key: key));
+        final (status, body) = _answer(request, path, key);
+        return http.Response(jsonEncode(body), status,
+            headers: {'content-type': 'application/json'});
+      });
+
+  static (int, Map<String, dynamic>) _error(int status, String code,
+          [String message = 'no']) =>
+      (status, {'error': {'code': code, 'message': message}});
+
+  (int, Map<String, dynamic>) _answer(
+      http.Request request, String path, String key) {
+    final known = keys[key];
+    if (known == null) {
+      return _error(401, 'invalid_api_key', 'Invalid API Key provided: $key');
+    }
+    final resource = path == 'checkout/sessions' ? path : path.split('/').first;
+    final writes = request.method != 'GET';
+    if (known.denied.contains(resource) ||
+        writes && known.denied.contains('$resource:write')) {
+      return _error(403, 'more_permissions_required',
+          'The provided key $key does not have the required permissions on acct_1.');
+    }
+    final id = path.contains('/') && resource != path ? path.split('/').last : null;
+    final body = Uri.splitQueryString(request.body);
+    bool mine(Map<String, dynamic>? o) => o?['account'] == known.account;
+
+    switch ((request.method, resource, id)) {
+      case ('GET', 'webhook_endpoints', null):
+        return (200, {
+          'data': [
+            for (final e in endpoints.values)
+              if (mine(e)) e,
+          ],
+        });
+      case (final method, 'webhook_endpoints', final String id):
+        final endpoint = endpoints[id];
+        if (!mine(endpoint)) return _error(404, 'resource_missing');
+        if (method == 'DELETE') {
+          endpoints.remove(id);
+          return (200, {'id': id, 'deleted': true});
+        }
+        if (method == 'POST') endpoint!['enabled_events'] = _events(body);
+        return (200, endpoint!);
+      case ('POST', 'webhook_endpoints', null):
+        final id = 'we_${++_n}';
+        return (200, {
+          ...endpoints[id] = {
+            'id': id,
+            'account': known.account,
+            'url': body['url'],
+            'status': 'enabled',
+            'enabled_events': _events(body),
+          },
+          'secret': 'whsec-of-$id',
+        });
+      case ('GET', 'payment_links', final String id):
+        return mine(links[id])
+            ? (200, {'id': id})
+            : _error(404, 'resource_missing');
+      case ('POST', 'payment_links', final String id):
+        final link = links[id];
+        if (!mine(link)) return _error(404, 'resource_missing');
+        if (body['active'] == 'false') link!['active'] = false;
+        for (final e in [...endpoints.values]) {
+          if (mine(e) &&
+              e['status'] == 'enabled' &&
+              (e['enabled_events'] as List).contains('payment_link.updated')) {
+            onEvent?.call(e['id'] as String, 'payment_link.updated');
+          }
+        }
+        return (200, {'id': id});
+      case ('POST', 'payment_links', null):
+        final id = addLink(account: known.account);
+        return (200, {
+          'id': id,
+          'url': 'https://buy.stripe.com/$id',
+          'livemode': key.startsWith('rk_live_'),
+        });
+      case ('GET', 'events', null):
+        return (200, {
+          'data': [for (final e in events) if (mine(e)) e],
+          'has_more': false,
+        });
+      case ('GET', 'checkout/sessions', null):
+        return (200, {
+          'data': [for (final s in sessions) if (mine(s)) s],
+          'has_more': false,
+        });
+      case ('GET', _, null):
+        return (200, {'data': <dynamic>[], 'has_more': false});
+      default:
+        return (200, {'id': '${resource}_${++_n}'});
+    }
+  }
+
+  static List<String> _events(Map<String, String> body) => [
+        for (final e in body.entries)
+          if (e.key.startsWith('enabled_events')) e.value,
+      ];
+}
+
+/// The live.tips functions a device-held key meets (functions
+/// `stripe-hook.ts`), over the same Firestore the app reads.
+class FakeLiveTips {
+  FakeLiveTips(this.db, this.stripe) {
+    stripe.onEvent = (endpointId, type) async {
+      if (!hears) return;
+      final active = connections.values
+          .where((c) => c['endpointId'] == endpointId)
+          .firstOrNull;
+      if (active == null) return;
+      final doc = db.doc(active['band'] as String);
+      final connection = Map<String, dynamic>.of(
+          (await doc.get()).data()!['stripeConnection'] as Map<String, dynamic>);
+      await doc.update({
+        'stripeConnection': {...connection, 'verifiedAtMs': 1},
+      });
+    };
+  }
+
+  final FakeFirebaseFirestore db;
+  final FakeStripe stripe;
+
+  /// Whether Stripe's reports get through.
+  bool hears = true;
+
+  /// Name of a call that never lands, or lands without its answer arriving.
+  String? unreachable;
+  String? losesAnswerOf;
+
+  /// Active connections by id.
+  final connections = <String, Map<String, dynamic>>{};
+  final calls = <({String name, Map<String, dynamic> args})>[];
+  int _n = 0;
+
+  Iterable<Map<String, dynamic>> argsOf(String name) =>
+      [for (final c in calls) if (c.name == name) c.args];
+
+  Future<Map<String, dynamic>> Function(String, Map<String, dynamic>) forUser(
+          String uid) =>
+      (name, args) async {
+        if (unreachable == name) throw http.ClientException('offline');
+        calls.add((name: name, args: args));
+        final answer = await _run(uid, name, args);
+        if (losesAnswerOf == name) {
+          losesAnswerOf = null;
+          throw http.ClientException('connection closed');
+        }
+        return answer;
+      };
+
+  Future<Map<String, dynamic>> _run(
+      String uid, String name, Map<String, dynamic> args) async {
+    final band = db.doc('users/$uid/bands/${args['bandId']}');
+    final now = (await band.get()).data()?['stripeConnection'] as Map?;
+    switch (name) {
+      case 'stripeHookReserve':
+        final id = 'conn_${++_n}';
+        return {
+          'connectionId': id,
+          'url': 'https://tip.live.tips/stripe/webhook/$id',
+          'replaces': now?['connectionId'],
+          'active': now?['custody'] == 'device'
+              ? {
+                  'connectionId': now!['connectionId'],
+                  'endpointId': now['endpointId'],
+                  'replacedEndpointId': connections[now['connectionId']]
+                      ?['replacedEndpointId'],
+                }
+              : null,
+        };
+      case 'stripeHookActivate':
+        // stripe-hook-input.ts: the mode has to match the hint.
+        final mode = args['livemode'] as bool ? 'live' : 'test';
+        if (!RegExp('^rk_${mode}_…[A-Za-z0-9]{4}\$')
+            .hasMatch(args['keyHint'] as String)) {
+          throw _Refused('invalid-argument');
+        }
+        final id = args['connectionId'] as String;
+        final replaced = now?['connectionId'] == id
+            ? connections[id]!['replacedEndpointId']
+            : connections[now?['connectionId']]?['endpointId'];
+        if (now?['connectionId'] != id && now?['connectionId'] != args['replaces']) {
+          throw _Refused('replaced');
+        }
+        connections[id] = {
+          'band': band.path,
+          'endpointId': args['endpointId'],
+          'replacedEndpointId': replaced,
+        };
+        await band.update({
+          'stripeConnection': {
+            'custody': 'device',
+            'connectionId': id,
+            'endpointId': args['endpointId'],
+            'livemode': args['livemode'],
+            'keyHint': args['keyHint'],
+            'connectedAtMs': 1,
+          },
+        });
+        return {'replacedEndpointId': replaced};
+      case 'stripeDisconnect':
+        await band.update({'stripeConnection': FieldValue.delete()});
+        return {'ok': true, 'strandedEndpoints': <String>[]};
+      case 'stripeCatchUp':
+        return {
+          'results': [
+            for (final tip in args['tips'] as List)
+              {'id': (tip as Map)['id'], 'status': 'stored'},
+          ],
+        };
+      default:
+        return const {};
+    }
+  }
+}
+
+class _Refused extends FakeFunctionsException {
+  _Refused(this.reason) : super('failed-precondition', 'no');
+  final String reason;
+
+  @override
+  Object? get details => {'reason': reason};
+}
+
+/// One Stripe, one live.tips, one account, and as many devices as a test
+/// wants.
+class StripeWorld {
+  StripeWorld() {
+    liveTips = FakeLiveTips(db, stripe);
+  }
+
+  static const uid = 'uid_test';
+  static const band = 'acc_band';
+
+  final db = FakeFirebaseFirestore();
+  final stripe = FakeStripe();
+
+  /// How long devices watch a broken connection before they repair it.
+  Duration repairDelay = Duration.zero;
+  late final FakeLiveTips liveTips;
+
+  DocumentReference<Map<String, dynamic>> bandDoc([String id = band]) =>
+      db.doc('users/$uid/bands/$id');
+
+  Future<Map<String, dynamic>> bandData([String id = band]) async =>
+      (await bandDoc(id).get()).data()!;
+
+  TipJar jar(String link, {bool livemode = false}) => TipJar(
+        productId: 'prod_1',
+        priceId: 'price_1',
+        paymentLinkId: link,
+        url: 'https://buy.stripe.com/$link',
+        currency: 'eur',
+        displayName: 'Neon Foxes',
+        livemode: livemode,
+        thankYouMessage: 'Thanks',
+      );
+
+  Future<void> addBand({
+    String id = band,
+    String name = 'Neon Foxes',
+    String? link,
+    bool livemode = false,
+    Map<String, dynamic>? connection,
+    Map<String, dynamic>? settings,
+  }) =>
+      bandDoc(id).set({
+        'name': name,
+        'createdAtMs': 1,
+        if (link != null) 'tipJar': jar(link, livemode: livemode).toJson(),
+        'stripeConnection': ?connection,
+        'bandSettings': ?settings,
+      });
+
+  /// A band whose key the server still holds.
+  static Map<String, dynamic> onServer(String tail, {bool live = false}) =>
+      {'livemode': live, 'keyHint': 'rk_${live ? 'live' : 'test'}_…$tail'};
+
+  Future<StripeDevice> device({
+    String id = 'phone',
+    bool guest = false,
+    DeviceKind kind = DeviceKind.performer,
+  }) async {
+    final local = await seededStore();
+    await local.saveAccountsDirectory(AccountsDirectory(
+      accounts: [
+        const AppAccount(id: kLocalAccountId, name: '', kind: AccountKind.local),
+        AppAccount(
+            id: uid,
+            name: 'Casey',
+            kind: guest ? AccountKind.anonymous : AccountKind.google),
+      ],
+      activeAccountId: uid,
+    ));
+    final secure = FakeSecureStore();
+    final container = ProviderContainer(overrides: [
+      localStoreProvider.overrideWithValue(local),
+      secureStoreProvider.overrideWithValue(secure),
+      initialApiKeyProvider.overrideWithValue(null),
+      authServiceProvider.overrideWithValue(FakeAuthService(
+          user: AuthUser(
+              uid: uid,
+              kind: guest ? AccountKind.anonymous : AccountKind.google,
+              displayName: 'Casey',
+              providers: guest ? const [] : const [AccountKind.google]))),
+      firestoreProvider.overrideWithValue(db),
+      stripeHttpClientProvider.overrideWithValue(stripe.client),
+      stripeRepairDelayProvider.overrideWithValue(repairDelay),
+      accountCallablesProvider.overrideWithValue(liveTips.forUser),
+      deviceRegistryProvider.overrideWithValue(DeviceRegistry(
+        db: db,
+        deviceId: id,
+        kind: kind.name,
+        describe: () async => DeviceDescription(name: id, platform: 'ios'),
+      )),
+    ]);
+    addTearDown(container.dispose);
+    await db.doc('users/$uid/devices/$id').set({
+      'name': id,
+      'platform': 'ios',
+      'revoked': false,
+      'kind': kind.name,
+    });
+    container.listen(appStateProvider, (_, _) {});
+    container.listen(stripeKeyProvider, (_, _) {});
+    await pumpEventQueue();
+    return StripeDevice(container, local, secure);
+  }
+
+  /// Everything the server was ever sent or holds.
+  String get everythingOnTheServer =>
+      jsonEncode([for (final c in liveTips.calls) c.args]) + db.dump();
+}
+
+class StripeDevice {
+  StripeDevice(this.container, this.local, this.secure);
+
+  final ProviderContainer container;
+  final LocalStore local;
+  final FakeSecureStore secure;
+
+  AppState get app => container.read(appStateProvider);
+  StripeKeyController get stripe => container.read(stripeKeyProvider.notifier);
+  Future<String?> get key => secure.readDeviceKey(StripeWorld.band);
+
+  static const draft = (
+    currency: 'eur',
+    displayName: 'Neon Foxes',
+    thankYouMessage: 'Thanks',
+  );
+}

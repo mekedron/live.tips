@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../domain/stripe_connection.dart';
+
 /// Error returned by the Stripe API, mapped to something we can show artists.
 class StripeApiException implements Exception {
   const StripeApiException({
@@ -11,7 +13,42 @@ class StripeApiException implements Exception {
     this.code,
     this.type,
     this.param,
+    this.resource,
   });
+
+  /// An error as Stripe worded it, minus the wordings nobody may see: about a
+  /// refused key Stripe names the account and the end of the key.
+  factory StripeApiException.fromStripe({
+    required int statusCode,
+    required String message,
+    String? code,
+    String? type,
+    String? param,
+    String? resource,
+  }) {
+    final error = StripeApiException(
+      statusCode: statusCode,
+      message: message,
+      code: code,
+      type: type,
+      param: param,
+      resource: resource,
+    );
+    final telling = error.isAuthError ||
+        error.isPermissionError ||
+        _namesKeyOrAccount.hasMatch(message);
+    if (!telling) return error;
+    return StripeApiException(
+      statusCode: statusCode,
+      message: 'Stripe refused this request.',
+      code: code,
+      type: type,
+      param: param,
+      resource: resource,
+    );
+  }
+
+  static final _namesKeyOrAccount = RegExp(r'\b(rk|sk|pk|whsec|acct)_');
 
   final int statusCode;
   final String message;
@@ -19,9 +56,17 @@ class StripeApiException implements Exception {
   final String? type;
   final String? param;
 
+  /// What the request was about: the first part of its path, `webhook_endpoints`.
+  final String? resource;
+
   bool get isAuthError => statusCode == 401;
+
+  /// The key lacks a permission. Told by Stripe's code; an answer without one
+  /// is only trusted to mean this when its status is 403.
   bool get isPermissionError =>
-      statusCode == 403 || (message.contains('does not have the required permissions'));
+      code == 'more_permissions_required' ||
+      (statusCode == 403 && code == null);
+  bool get isNotFound => statusCode == 404;
   bool get isRateLimited => statusCode == 429;
 
   String get friendlyMessage {
@@ -30,7 +75,7 @@ class StripeApiException implements Exception {
           'mistyped — reconnect with a fresh key.';
     }
     if (isPermissionError) {
-      return 'The API key is missing a permission. $message';
+      return 'The API key is missing a permission.';
     }
     if (isRateLimited) {
       return 'Stripe is rate-limiting requests — retrying more slowly.';
@@ -54,9 +99,8 @@ class StripeNetworkException implements Exception {
 /// Minimal Stripe REST client.
 ///
 /// The artist's restricted key talks directly to api.stripe.com from the
-/// device. That is how the no-account mode always works. A cloud band's key
-/// passes through here once, while it is being connected; after that it is
-/// sealed on the server and [ProxyStripeRequests] takes over.
+/// device, and is sent nowhere else. The exception is a band whose key the
+/// server still holds: [ProxyStripeRequests] serves it until the artist moves.
 class StripeClient {
   StripeClient(this._apiKey, {http.Client? httpClient})
       : _http = httpClient ?? http.Client();
@@ -67,6 +111,9 @@ class StripeClient {
 
   final String _apiKey;
   final http.Client _http;
+
+  /// The mode of everything this key can see or make.
+  bool get livemode => stripeKeyIsLive(_apiKey);
 
   Map<String, String> get _headers => {
         'Authorization': 'Bearer $_apiKey',
@@ -79,12 +126,22 @@ class StripeClient {
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, dynamic>? query,
-  }) async {
+  }) =>
+      _send(path, () => _http.get(_uri(path, query), headers: _headers),
+          const Duration(seconds: 20));
+
+  Future<Map<String, dynamic>> post(String path, Map<String, String> body) =>
+      _send(path, () => _http.post(_uri(path), headers: _headers, body: body),
+          const Duration(seconds: 30));
+
+  Future<Map<String, dynamic>> delete(String path) =>
+      _send(path, () => _http.delete(_uri(path), headers: _headers),
+          const Duration(seconds: 30));
+
+  Future<Map<String, dynamic>> _send(String path,
+      Future<http.Response> Function() request, Duration timeout) async {
     try {
-      final response = await _http
-          .get(_uri(path, query), headers: _headers)
-          .timeout(const Duration(seconds: 20));
-      return _decode(response);
+      return _decode(path, await request().timeout(timeout));
     } on StripeApiException {
       rethrow;
     } on TimeoutException {
@@ -94,25 +151,7 @@ class StripeClient {
     }
   }
 
-  Future<Map<String, dynamic>> post(
-    String path,
-    Map<String, String> body,
-  ) async {
-    try {
-      final response = await _http
-          .post(_uri(path), headers: _headers, body: body)
-          .timeout(const Duration(seconds: 30));
-      return _decode(response);
-    } on StripeApiException {
-      rethrow;
-    } on TimeoutException {
-      throw const StripeNetworkException('Request to Stripe timed out.');
-    } on http.ClientException catch (e) {
-      throw StripeNetworkException(e.message);
-    }
-  }
-
-  Map<String, dynamic> _decode(http.Response response) {
+  Map<String, dynamic> _decode(String path, http.Response response) {
     Object? json;
     try {
       json = jsonDecode(utf8.decode(response.bodyBytes));
@@ -129,7 +168,8 @@ class StripeClient {
     final error = json is Map<String, dynamic>
         ? (json['error'] as Map<String, dynamic>? ?? const {})
         : const <String, dynamic>{};
-    throw StripeApiException(
+    throw StripeApiException.fromStripe(
+      resource: path.split('/').first,
       statusCode: response.statusCode,
       message: error['message'] as String? ??
           'Stripe returned HTTP ${response.statusCode}.',
