@@ -20,6 +20,7 @@ ALLOWED = (
     "app/macos/Runner/Assets.xcassets/",
     "app/web/",
     "app/windows/runner/resources/",
+    "docs/onboarding/img/",
     "marketing/",
     "website/",
 )
