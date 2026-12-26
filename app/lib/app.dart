@@ -20,6 +20,7 @@ import 'features/shell/app_shell.dart';
 import 'features/venue/venue_banner.dart';
 import 'features/venue/venue_gate.dart';
 import 'features/stripe/stripe_key_guard.dart';
+import 'features/stripe/stripe_leaving.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
 import 'state/news.dart';
@@ -95,7 +96,9 @@ class LiveTipsApp extends ConsumerWidget {
             child: PushTokenGuard(
               child: DeepLinkGate(
                 child: RedirectSignInGate(
-                  child: StripeKeyGuard(child: RootGate()),
+                  child: StripeKeyGuard(
+                    child: StripeLeftoversHost(child: RootGate()),
+                  ),
                 ),
               ),
             ),

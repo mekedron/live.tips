@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
+import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../stripe/stripe_key_sheet.dart';
@@ -132,26 +133,26 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         typeToConfirm: cloud,
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
+    // Taken now: the removal closes this screen, and what is still to do must
+    // not depend on it.
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final leftovers = ref.read(stripeLeftoversProvider.notifier);
     final removed = await ref
         .read(appStateProvider.notifier)
         .removeAccount(ref.read(appStateProvider).accountId);
-    if (!mounted) return;
     if (!removed) {
       // A cloud band's wipe refuses offline rather than half-deleting.
       // Nothing was removed — and a silent no-op would read as a dead
       // button. The snack points at the removal that DOES work offline.
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text(s.t('settings.main.delete_offline_snack'))),
       );
       return;
     }
-    final navigator = Navigator.of(context);
-    navigator.popUntil((route) => route.isFirst);
-    final left = await cleanUpAfterDelete([cleanUp]);
-    if (left.isNotEmpty && navigator.mounted) {
-      await showStripeLeftovers(navigator.context, left, deleted: true);
-    }
+    if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
+    await leftovers.cleanUp([cleanUp]);
   }
 
   Future<void> _save() async {

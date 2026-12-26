@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +14,7 @@ import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
+import '../../state/stripe_leftovers.dart';
 import '../../state/stripe_move.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
@@ -47,10 +50,12 @@ Future<StripeKeysAtStake?> stripeKeysAtStake(WidgetRef ref) async {
   final secure = ref.read(secureStoreProvider);
   final here = <BandAccount>[];
   final noted = ref.read(localStoreProvider).readStripeKeyBands(uid);
+  final keys = ref.read(stripeKeyProvider.notifier);
   for (final band in repo.listBands()) {
     if (!noted.contains(band.id)) continue;
     try {
-      if (await secure.readDeviceKey(band.id) == null) continue;
+      final key = await secure.readDeviceKey(band.id);
+      if (key == null || !keys.fits(band.id, key)) continue;
     } catch (_) {
       // Locked keychain: there is a key, only not readable now.
     }
@@ -380,13 +385,16 @@ class StripeStaysRows extends StatelessWidget {
 }
 
 /// 6e: what the artist has to remove in Stripe themselves. [deleted] after a
-/// profile or the account is gone.
-Future<void> showStripeLeftovers(
+/// profile or the account is gone. True when the artist closed it, false when
+/// something else did.
+Future<bool> showStripeLeftovers(
     BuildContext context, List<StripeLeftovers> left,
-    {bool deleted = false}) {
+    {bool deleted = false}) async {
   final hooks = [for (final band in left) ?band.webhook];
-  return showDialog<void>(
+  final read = await showDialog<bool>(
     context: context,
+    // Nobody finds these addresses again after a tap beside the dialog.
+    barrierDismissible: false,
     builder: (context) {
       final c = context.lt;
       final s = context.s;
@@ -396,68 +404,75 @@ Future<void> showStripeLeftovers(
         height: 1.4,
         color: c.textSecondary,
       );
-      return AlertDialog(
-        constraints: const BoxConstraints(maxWidth: 440),
-        scrollable: true,
-        title: Text(s.t(deleted
-            ? 'stripe.warn.left_title_deleted'
-            : 'stripe.warn.left_title')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(s.t(hooks.isEmpty
-                ? 'stripe.warn.left_body_links'
-                : 'stripe.warn.left_body')),
-            if (hooks.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(s.t('stripe.warn.left_hook'),
-                  style: outfitStyle(14, c.text, weight: FontWeight.w600)),
-              for (final hook in hooks) SelectableText(hook, style: detail),
-              const SizedBox(height: 10),
-              for (final livemode in {
-                for (final band in left)
-                  if (band.webhook != null) band.livemode,
-              })
-                StripeDashboardButton(
-                  label: s.t('stripe.warn.left_open_hook'),
-                  url: webhooksDashboardUrl(livemode: livemode),
-                ),
-            ],
-            if (left.any((band) => band.links)) ...[
-              const SizedBox(height: 16),
-              Text(s.t('stripe.warn.left_links'),
-                  style: outfitStyle(14, c.text, weight: FontWeight.w600)),
-              for (final band in left)
-                if (band.links)
-                  Text(
-                    s.t('stripe.warn.left_links_sub', {
-                      'band': stripeBandName(s, band.bandName),
-                      'count': '${band.songs}',
-                    }),
-                    style: detail,
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) Navigator.of(context).pop(true);
+        },
+        child: AlertDialog(
+          constraints: const BoxConstraints(maxWidth: 440),
+          scrollable: true,
+          title: Text(s.t(deleted
+              ? 'stripe.warn.left_title_deleted'
+              : 'stripe.warn.left_title')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s.t(hooks.isEmpty
+                  ? 'stripe.warn.left_body_links'
+                  : 'stripe.warn.left_body')),
+              if (hooks.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(s.t('stripe.warn.left_hook'),
+                    style: outfitStyle(14, c.text, weight: FontWeight.w600)),
+                for (final hook in hooks) SelectableText(hook, style: detail),
+                const SizedBox(height: 10),
+                for (final livemode in {
+                  for (final band in left)
+                    if (band.webhook != null) band.livemode,
+                })
+                  StripeDashboardButton(
+                    label: s.t('stripe.warn.left_open_hook'),
+                    url: webhooksDashboardUrl(livemode: livemode),
                   ),
-              const SizedBox(height: 10),
-              for (final livemode in {
+              ],
+              if (left.any((band) => band.links)) ...[
+                const SizedBox(height: 16),
+                Text(s.t('stripe.warn.left_links'),
+                    style: outfitStyle(14, c.text, weight: FontWeight.w600)),
                 for (final band in left)
-                  if (band.links) band.livemode,
-              })
-                StripeDashboardButton(
-                  label: s.t('stripe.warn.left_open_links'),
-                  url: paymentLinksDashboardUrl(livemode: livemode),
-                ),
+                  if (band.links)
+                    Text(
+                      s.t('stripe.warn.left_links_sub', {
+                        'band': stripeBandName(s, band.bandName),
+                        'count': '${band.songs}',
+                      }),
+                      style: detail,
+                    ),
+                const SizedBox(height: 10),
+                for (final livemode in {
+                  for (final band in left)
+                    if (band.links) band.livemode,
+                })
+                  StripeDashboardButton(
+                    label: s.t('stripe.warn.left_open_links'),
+                    url: paymentLinksDashboardUrl(livemode: livemode),
+                  ),
+              ],
             ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(s.t('settings.add_device.done')),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(s.t('settings.add_device.done')),
-          ),
-        ],
       );
     },
   );
+  return read ?? false;
 }
 
 /// The part of a delete dialog about bands this device cannot clean up at
@@ -482,11 +497,39 @@ Widget? deleteStripeWarning(BuildContext context, List<StripeCleanUp> cleanUps) 
   );
 }
 
-/// Runs [cleanUps] after their bands are gone and returns what stays.
-Future<List<StripeLeftovers>> cleanUpAfterDelete(
-        List<StripeCleanUp> cleanUps) async =>
-    [
-      for (final cleanUp in cleanUps)
-        if (await cleanUp.runAfterwards() case final left when !left.isEmpty)
-          left,
-    ];
+/// Shows 6e after a deletion, above whichever screen the app lands on. The
+/// change of the account closes everything above the first screen, this sheet
+/// included, so it comes back until the artist has closed it.
+class StripeLeftoversHost extends ConsumerStatefulWidget {
+  const StripeLeftoversHost({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<StripeLeftoversHost> createState() =>
+      _StripeLeftoversHostState();
+}
+
+class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost> {
+  bool _open = false;
+
+  Future<void> _show() async {
+    if (_open) return;
+    _open = true;
+    while (mounted) {
+      final left = ref.read(stripeLeftoversProvider);
+      if (left.isEmpty) break;
+      final read = await showStripeLeftovers(context, left, deleted: true);
+      if (read && mounted) ref.read(stripeLeftoversProvider.notifier).read();
+    }
+    _open = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(stripeLeftoversProvider, (_, left) {
+      if (left.isNotEmpty) unawaited(_show());
+    });
+    return widget.child;
+  }
+}

@@ -14,6 +14,7 @@ import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
+import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../account/delete_account.dart';
@@ -277,6 +278,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       return;
     }
     final word = s.t('settings.sign_in_methods.delete_word');
+    final onServer = _keysOnServer();
     // Gathered now: the keys go with the account.
     final cleanUps = [
       for (final band in ref.read(accountDataRepositoryProvider).listBands())
@@ -286,43 +288,51 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => _DeleteAccountDialog(
-          word: word, warning: deleteStripeWarning(context, cleanUps)),
+          word: word,
+          onServer: onServer,
+          warning: deleteStripeWarning(context, cleanUps)),
     );
     if (confirmed != true || !mounted) return;
 
     setState(() => _busy = true);
+    // Taken now: the change of the account closes this screen, and what is
+    // still to do must not depend on it.
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    void tell(String key) =>
+        messenger.showSnackBar(SnackBar(content: Text(s.t(key))));
     List<String> stranded;
     try {
       stranded = await runAccountDelete(ref);
     } on AccountCallError catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
       // Never "deleted anyway": a refused or half-finished delete is an
       // account that still exists, and the server says so.
-      _deleteSnack(e.kind == AccountCallErrorKind.unauthenticated
-          ? s.t('settings.sign_in_methods.delete_stale')
-          : s.t('settings.sign_in_methods.delete_failed'));
+      tell(e.kind == AccountCallErrorKind.unauthenticated
+          ? 'settings.sign_in_methods.delete_stale'
+          : 'settings.sign_in_methods.delete_failed');
       return;
     }
-    if (!mounted) return;
-    final navigator = Navigator.of(context);
-    navigator.popUntil((route) => route.isFirst);
+    if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
     // The one residue we could not clear, named rather than buried: an
     // endpoint on the artist's own Stripe account that a revoked key kept us
-    // from deleting.
-    _deleteSnack(stranded.isEmpty
-        ? s.t('settings.sign_in_methods.deleted_snack')
-        : s.t('settings.sign_in_methods.delete_stripe_leftover'));
-    final left = await cleanUpAfterDelete(cleanUps);
-    if (left.isNotEmpty && navigator.mounted) {
-      await showStripeLeftovers(navigator.context, left, deleted: true);
-    }
+    // from deleting. The server names the ones this device removes too: it has
+    // no key for those.
+    final ours = {for (final cleanUp in cleanUps) ...cleanUp.endpointIds};
+    tell(ours.containsAll(stranded)
+        ? 'settings.sign_in_methods.deleted_snack'
+        : 'settings.sign_in_methods.delete_stripe_leftover');
+    await leftovers.cleanUp(cleanUps);
   }
 
-  void _deleteSnack(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+  /// Whether the server still holds a Stripe key of this account.
+  bool _keysOnServer() {
+    final repo = ref.read(accountDataRepositoryProvider);
+    return repo.listBands().any((band) {
+      final connection = repo.readStripeConnection(band.id);
+      return connection != null && !connection.onDevices;
+    });
   }
 
   @override
@@ -331,6 +341,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     final s = context.s;
     final user = ref.watch(authControllerProvider).user;
     final devices = ref.watch(devicesProvider);
+    ref.watch(repoRevisionProvider);
     final anonymous = user?.kind == AccountKind.anonymous;
 
     return Scaffold(
@@ -508,7 +519,9 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                               s.t('settings.sign_in_methods.delete_header')),
                           const SizedBox(height: 8),
                           Text(
-                            s.t('settings.sign_in_methods.delete_body'),
+                            s.t(_keysOnServer()
+                                ? 'settings.sign_in_methods.delete_body'
+                                : 'settings.sign_in_methods.delete_body_moved'),
                             style: TextStyle(
                               fontFamily: kFontBody,
                               fontSize: 12.5,
@@ -538,9 +551,13 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 /// Type-to-confirm. The button stays dead until the word is typed exactly —
 /// this is the one act with no undo anywhere behind it.
 class _DeleteAccountDialog extends StatefulWidget {
-  const _DeleteAccountDialog({required this.word, this.warning});
+  const _DeleteAccountDialog(
+      {required this.word, required this.onServer, this.warning});
 
   final String word;
+
+  /// Whether the server holds a Stripe key, which goes too.
+  final bool onServer;
 
   /// What stays in the artist's Stripe account.
   final Widget? warning;
@@ -569,7 +586,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(s.t('settings.sign_in_methods.delete_dialog_body')),
+            Text(s.t(widget.onServer
+                ? 'settings.sign_in_methods.delete_dialog_body'
+                : 'settings.sign_in_methods.delete_dialog_body_moved')),
             if (widget.warning != null) ...[
               const SizedBox(height: 16),
               widget.warning!,
