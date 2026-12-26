@@ -10,8 +10,11 @@ import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
+import '../stripe/stripe_key_sheet.dart';
+import '../stripe/stripe_leaving.dart';
 import '../venue/venue_reapproval_screen.dart';
 
 /// Edits everything a band carries from onboarding — the artist/band name,
@@ -108,9 +111,15 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final name = app.displayName.isEmpty
         ? s.t('settings.main.this_profile_fallback')
         : app.displayName;
+    // Gathered now: the key goes with the profile.
+    final cleanUp = await ref
+        .read(stripeKeyProvider.notifier)
+        .cleanUpFor(app.accountId);
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => _DeleteProfileDialog(
+        warning: deleteStripeWarning(context, [cleanUp]),
         title: s.t('settings.main.delete_title', {'name': name}),
         body: (cloud
                 ? s.t('settings.main.delete_body_cloud',
@@ -137,7 +146,12 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       );
       return;
     }
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    final navigator = Navigator.of(context);
+    navigator.popUntil((route) => route.isFirst);
+    final left = await cleanUpAfterDelete([cleanUp]);
+    if (left.isNotEmpty && navigator.mounted) {
+      await showStripeLeftovers(navigator.context, left, deleted: true);
+    }
   }
 
   Future<void> _save() async {
@@ -160,6 +174,15 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final tipJar = app.tipJar;
     final currencyChanged =
         tipJar != null && !tipJar.isDemo && tipJar.currency != currency;
+
+    // What fans see on the payment page is written with the key.
+    final pageChanged = tipJar != null &&
+        !tipJar.isDemo &&
+        (currencyChanged ||
+            tipJar.displayName != name ||
+            tipJar.thankYouMessage != thankYou);
+    if (pageChanged && !await ensureStripeKey(context, ref)) return;
+    if (!mounted) return;
 
     // A Stripe price can't switch currency — warn that the link is replaced.
     if (currencyChanged) {
@@ -196,7 +219,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     try {
       // ------------------------------------------------------------ Stripe
       TipJar? newTipJar;
-      if (tipJar != null && !tipJar.isDemo) {
+      if (pageChanged) {
         final requests = ref.read(stripeRequestsProvider);
         if (currencyChanged) {
           if (requests == null) {
@@ -209,6 +232,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             displayName: name,
             thankYouMessage: thankYou,
           );
+          await ref
+              .read(stripeKeyProvider.notifier)
+              .announceTipLink(requests, newTipJar);
           try {
             await requests.deactivatePaymentLink(tipJar.paymentLinkId);
           } catch (_) {
@@ -261,6 +287,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         Navigator.of(context).pop();
       }
     } on StripeApiException catch (e) {
+      if (!mounted || await stripeKeyWasRefused(context, ref, e)) return;
       if (mounted) setState(() => _error = e.friendlyMessage);
     } on StripeNetworkException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -511,11 +538,15 @@ class _DeleteProfileDialog extends StatefulWidget {
     required this.title,
     required this.body,
     required this.typeToConfirm,
+    this.warning,
   });
 
   final String title;
   final String body;
   final bool typeToConfirm;
+
+  /// What stays in the artist's Stripe account.
+  final Widget? warning;
 
   @override
   State<_DeleteProfileDialog> createState() => _DeleteProfileDialogState();
@@ -537,12 +568,18 @@ class _DeleteProfileDialogState extends State<_DeleteProfileDialog> {
     final armed = !widget.typeToConfirm ||
         _typed.text.trim().toUpperCase() == word.toUpperCase();
     return AlertDialog(
+      constraints: const BoxConstraints(maxWidth: 440),
+      scrollable: true,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(widget.body),
+          if (widget.warning != null) ...[
+            const SizedBox(height: 16),
+            widget.warning!,
+          ],
           if (widget.typeToConfirm) ...[
             const SizedBox(height: 16),
             TextField(

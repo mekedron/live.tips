@@ -12,9 +12,13 @@ import '../../domain/app_account.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
+import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../account/delete_account.dart';
+import '../stripe/stripe_key_sheet.dart';
+import '../stripe/stripe_leaving.dart';
 import 'add_device_screen.dart';
 import 'scan_device_screen.dart';
 import 'sign_in_methods_screen.dart';
@@ -57,15 +61,18 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       return _confirmSignOutSelf();
     }
     final s = context.s;
+    final name = deviceName(s, device);
+    final lost = lostStripeKeys(ref, device);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(s.t('settings.security.revoke_title', {
-          'name': device.name.isEmpty
-              ? s.t('settings.security.unnamed_device')
-              : device.name,
-        })),
-        content: Text(s.t('settings.security.revoke_body')),
+        constraints: const BoxConstraints(maxWidth: 440),
+        scrollable: true,
+        title: Text(s.t('settings.security.revoke_title', {'name': name})),
+        content: DialogWithWarning(
+          s.t('settings.security.revoke_body'),
+          warning: revokeStripeWarning(context, ref, lost),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -90,6 +97,9 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(s.t('settings.security.revoke_sent')),
       ));
+      setState(() => _busy = false);
+      await offerToReplaceStripeKeys(context, ref,
+          devices: [name], lost: lost);
     } on LinkCodeError {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -105,11 +115,18 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   /// doing something to a device somewhere else.
   Future<void> _confirmSignOutSelf() async {
     final s = context.s;
+    final stake = await stripeKeysAtStake(ref);
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 440),
+        scrollable: true,
         title: Text(s.t('settings.security.sign_out_self_title')),
-        content: Text(s.t('settings.security.sign_out_self_body')),
+        content: DialogWithWarning(
+          s.t('settings.security.sign_out_self_body'),
+          warning: stake == null ? null : StripeKeysAtStakeBox(stake),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -166,6 +183,14 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _busy = true);
+    // Read before the revoke: a revoked device no longer counts as holding a
+    // key.
+    final withKey = [
+      for (final device in ref.read(devicesProvider).value ?? const <DeviceInfo>[])
+        if (!device.isCurrent)
+          if (lostStripeKeys(ref, device) case final keys when keys.isNotEmpty)
+            (name: deviceName(s, device), keys: keys),
+    ];
     final deviceId = ref.read(deviceRegistryProvider).deviceId;
     RevokedSessions revoked;
     try {
@@ -181,6 +206,16 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       return;
     }
     await _reenter(revoked);
+    if (!mounted || withKey.isEmpty) return;
+    await offerToReplaceStripeKeys(
+      context,
+      ref,
+      devices: [for (final device in withKey) device.name],
+      lost: {
+        for (final device in withKey)
+          for (final key in device.keys) key,
+      }.toList(),
+    );
   }
 
   /// Redeems the token the kill switch handed back: the same uid, on this
@@ -242,9 +277,16 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       return;
     }
     final word = s.t('settings.sign_in_methods.delete_word');
+    // Gathered now: the keys go with the account.
+    final cleanUps = [
+      for (final band in ref.read(accountDataRepositoryProvider).listBands())
+        await ref.read(stripeKeyProvider.notifier).cleanUpFor(band.id),
+    ];
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => _DeleteAccountDialog(word: word),
+      builder: (context) => _DeleteAccountDialog(
+          word: word, warning: deleteStripeWarning(context, cleanUps)),
     );
     if (confirmed != true || !mounted) return;
 
@@ -263,13 +305,18 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    final navigator = Navigator.of(context);
+    navigator.popUntil((route) => route.isFirst);
     // The one residue we could not clear, named rather than buried: an
     // endpoint on the artist's own Stripe account that a revoked key kept us
     // from deleting.
     _deleteSnack(stranded.isEmpty
         ? s.t('settings.sign_in_methods.deleted_snack')
         : s.t('settings.sign_in_methods.delete_stripe_leftover'));
+    final left = await cleanUpAfterDelete(cleanUps);
+    if (left.isNotEmpty && navigator.mounted) {
+      await showStripeLeftovers(navigator.context, left, deleted: true);
+    }
   }
 
   void _deleteSnack(String message) {
@@ -491,9 +538,12 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 /// Type-to-confirm. The button stays dead until the word is typed exactly —
 /// this is the one act with no undo anywhere behind it.
 class _DeleteAccountDialog extends StatefulWidget {
-  const _DeleteAccountDialog({required this.word});
+  const _DeleteAccountDialog({required this.word, this.warning});
 
   final String word;
+
+  /// What stays in the artist's Stripe account.
+  final Widget? warning;
 
   @override
   State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
@@ -520,6 +570,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(s.t('settings.sign_in_methods.delete_dialog_body')),
+            if (widget.warning != null) ...[
+              const SizedBox(height: 16),
+              widget.warning!,
+            ],
             const SizedBox(height: 16),
             Text(s.t('settings.sign_in_methods.delete_type_to_confirm',
                 {'word': widget.word})),

@@ -1,0 +1,492 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/stripe_onboarding.dart';
+import '../../core/theme.dart';
+import '../../data/firebase/device_registry.dart';
+import '../../data/stripe/stripe_clean_up.dart';
+import '../../data/stripe/stripe_client.dart';
+import '../../domain/band_account.dart';
+import '../../l10n/app_localizations.dart';
+import '../../state/auth_providers.dart';
+import '../../state/device_providers.dart';
+import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
+import '../../state/stripe_move.dart';
+import '../../state/venue_providers.dart';
+import '../../widgets/lt_ui.dart';
+import 'stripe_key_sheet.dart';
+import 'stripe_steps_screen.dart';
+import 'stripe_widgets.dart';
+
+/// The warnings before a Stripe key is lost, and what an artist has to clean
+/// up in Stripe themselves.
+
+/// The bands of the open account whose key is on this device and on no other,
+/// as far as that is known.
+class StripeKeysAtStake {
+  const StripeKeysAtStake(this.bands,
+      {required this.known, required this.verified});
+
+  final List<BandAccount> bands;
+
+  /// False when the device list could not be read: then these are all bands
+  /// with a key here.
+  final bool known;
+
+  /// Stripe reports the tips of all of them to the server.
+  final bool verified;
+}
+
+Future<StripeKeysAtStake?> stripeKeysAtStake(WidgetRef ref) async {
+  final uid = ref.read(authControllerProvider).user?.uid;
+  if (uid == null || ref.read(artistKindProvider) != ArtistKind.signedIn) {
+    return null;
+  }
+  final repo = ref.read(accountDataRepositoryProvider);
+  final secure = ref.read(secureStoreProvider);
+  final here = <BandAccount>[];
+  final noted = ref.read(localStoreProvider).readStripeKeyBands(uid);
+  for (final band in repo.listBands()) {
+    if (!noted.contains(band.id)) continue;
+    try {
+      if (await secure.readDeviceKey(band.id) == null) continue;
+    } catch (_) {
+      // Locked keychain: there is a key, only not readable now.
+    }
+    here.add(band);
+  }
+  if (here.isEmpty) return null;
+
+  List<DeviceInfo>? devices;
+  try {
+    devices = await ref
+        .read(devicesProvider.future)
+        .timeout(const Duration(seconds: 4));
+  } catch (_) {}
+  // This device is always in its own list. Without it the list is not one.
+  if (devices != null && !devices.any((device) => device.isCurrent)) {
+    devices = null;
+  }
+  final alone = devices == null
+      ? here
+      : [
+          for (final band in here)
+            if (!devices.any((device) =>
+                !device.isCurrent && device.hasStripeKey(band.id)))
+              band,
+        ];
+  if (alone.isEmpty) return null;
+  return StripeKeysAtStake(
+    alone,
+    known: devices != null,
+    verified: alone.every(
+        (band) => repo.readStripeConnection(band.id)?.verified ?? false),
+  );
+}
+
+/// The yellow box of 6a. [wipe] for the dialog that changes what the device is.
+class StripeKeysAtStakeBox extends StatelessWidget {
+  const StripeKeysAtStakeBox(this.stake, {super.key, this.wipe = false});
+
+  final StripeKeysAtStake stake;
+  final bool wipe;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final body = !stake.known
+        ? 'stripe.warn.signout_body_unknown'
+        : wipe
+            ? 'stripe.warn.wipe_body'
+            : stake.verified
+                ? 'stripe.warn.signout_body'
+                : 'stripe.warn.signout_body_unverified';
+    return StripeNotice(
+      icon: Icons.warning_amber_rounded,
+      title: s.t(stake.known
+          ? 'stripe.warn.signout_title'
+          : 'stripe.warn.revoke_title'),
+      body: s.t(body, {
+        'bands': joinNames(s,
+            [for (final band in stake.bands) stripeBandName(s, band.name)]),
+      }),
+    );
+  }
+}
+
+/// A dialog's text with a warning box below it when there is something to warn
+/// about.
+class DialogWithWarning extends StatelessWidget {
+  const DialogWithWarning(this.text, {super.key, this.warning});
+
+  final String text;
+  final Widget? warning;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text),
+          if (warning != null) ...[const SizedBox(height: 16), warning!],
+        ],
+      );
+}
+
+// --- A device that is gone ---
+
+/// The keys a device to revoke holds: band by band, the last four characters.
+typedef LostStripeKeys = List<({BandAccount band, String tail})>;
+
+LostStripeKeys lostStripeKeys(WidgetRef ref, DeviceInfo device) => [
+      for (final band in ref.read(accountDataRepositoryProvider).listBands())
+        if (device.hasStripeKey(band.id))
+          (band: band, tail: device.stripeKeyHints[band.id] ?? ''),
+    ];
+
+String _hints(AppLocalizations s, LostStripeKeys lost) => joinNames(
+    s, {for (final key in lost) stripeHint(key.tail)}.toList());
+
+bool _allVerified(WidgetRef ref, LostStripeKeys lost) {
+  final repo = ref.read(accountDataRepositoryProvider);
+  return lost.every(
+      (key) => repo.readStripeConnection(key.band.id)?.verified ?? false);
+}
+
+/// The yellow box of 6b. Null when the device has no key.
+Widget? revokeStripeWarning(
+    BuildContext context, WidgetRef ref, LostStripeKeys lost) {
+  if (lost.isEmpty) return null;
+  final s = context.s;
+  return StripeNotice(
+    icon: Icons.warning_amber_rounded,
+    title: s.t('stripe.warn.revoke_title'),
+    body: s.t(
+        _allVerified(ref, lost)
+            ? 'stripe.warn.revoke_body'
+            : 'stripe.warn.revoke_body_unverified',
+        {'hint': _hints(s, lost)}),
+  );
+}
+
+/// 6c: after the revoke, offers to replace the keys that were on the devices.
+/// Comes back after each replaced key with the ones that are left.
+Future<void> offerToReplaceStripeKeys(
+  BuildContext context,
+  WidgetRef ref, {
+  required List<String> devices,
+  required LostStripeKeys lost,
+}) async {
+  var left = lost;
+  while (left.isNotEmpty) {
+    if (!context.mounted) return;
+    final verified = _allVerified(ref, left);
+    final replace = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final s = context.s;
+        return AlertDialog(
+          constraints: const BoxConstraints(maxWidth: 440),
+          scrollable: true,
+          title: Text(devices.length == 1
+              ? s.t('stripe.warn.after_title', {'device': devices.single})
+              : s.t('stripe.warn.after_title_many',
+                  {'devices': joinNames(s, devices)})),
+          content: Text(s.t(
+              verified
+                  ? 'stripe.warn.after_body'
+                  : 'stripe.warn.after_body_unverified',
+              {'hint': _hints(s, left)})),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(s.t('stripe.warn.after_no')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(s.t('stripe.card.button')),
+            ),
+          ],
+        );
+      },
+    );
+    if (replace != true || !context.mounted) return;
+    final next = left.first;
+    if (ref.read(appStateProvider).accountId != next.band.id) {
+      await ref.read(appStateProvider.notifier).switchAccount(next.band.id);
+      if (!context.mounted ||
+          ref.read(appStateProvider).accountId != next.band.id) {
+        return;
+      }
+    }
+    final replaced =
+        await openStripeSteps(context, oldKeyTail: next.tail);
+    if (replaced) left = left.sublist(1);
+  }
+}
+
+// --- Disconnecting ---
+
+/// "Disconnect Stripe", from the question to what is left to do. True when the
+/// band is disconnected. Throws the app's Stripe exceptions with nothing
+/// changed. [onStart] is called when the work begins.
+Future<bool> disconnectStripeWithQuestions(
+  BuildContext context,
+  WidgetRef ref, {
+  required VoidCallback onStart,
+}) async {
+  if (ref.read(venueModeActiveProvider)) {
+    await showStripeKeySheet(context, ref);
+    return false;
+  }
+  final app = ref.read(appStateProvider);
+  // After the end date the server has no key any more either.
+  final serverCleansUp = app.stripeOnServer &&
+      !stripeMoveOver(ref.read(stripeMoveEndsProvider));
+  if (serverCleansUp || (!app.stripeOnServer && app.canChangeStripe)) {
+    if (!await _confirmDisconnect(context) || !context.mounted) return false;
+    onStart();
+    try {
+      return await _disconnect(context, ref);
+    } on StripeApiException catch (e) {
+      // Stripe turned the key down, so it cannot clean up.
+      if (e.statusCode != 401 || app.stripeOnServer) rethrow;
+      ref.read(appStateProvider.notifier).stripeKeyRefused();
+      if (!context.mounted) return false;
+    }
+  }
+  if (!await _confirmWithoutKey(context, ref) || !context.mounted) {
+    return false;
+  }
+  onStart();
+  return _disconnect(context, ref);
+}
+
+Future<bool> _disconnect(BuildContext context, WidgetRef ref) async {
+  final left = await ref.read(stripeKeyProvider.notifier).disconnect();
+  if (!left.isEmpty && context.mounted) {
+    await showStripeLeftovers(context, [left]);
+  }
+  return true;
+}
+
+/// Today's question.
+Future<bool> _confirmDisconnect(BuildContext context) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.s.t('settings.stripe_key.disconnect_title')),
+        content: Text(context.s.t('settings.stripe_key.disconnect_body')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.s.t('settings.stripe_key.cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(context.s.t('settings.stripe_key.disconnect_confirm')),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+/// 6f. True for "Disconnect anyway".
+Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
+  final app = ref.read(appStateProvider);
+  final anyway = await showDialog<bool>(
+    context: context,
+    builder: (context) {
+      final s = context.s;
+      return AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 440),
+        scrollable: true,
+        title: Text(s.t('stripe.warn.disc_title')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.t('stripe.warn.disc_body')),
+            StripeStaysRows(webhook: app.stripeConnection?.endpointId != null),
+            const SizedBox(height: 18),
+            LtPrimaryButton(
+              label: s.t('stripe.card.button'),
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+            const SizedBox(height: 10),
+            LtDangerButton(
+              label: s.t('stripe.warn.disc_go'),
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(s.t('common.cancel')),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+  if (anyway == false && context.mounted) await openStripeSteps(context);
+  return anyway ?? false;
+}
+
+/// What stays at Stripe, in the words of a dialog that asks before.
+class StripeStaysRows extends StatelessWidget {
+  const StripeStaysRows({super.key, required this.webhook});
+
+  final bool webhook;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
+    final s = context.s;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final text in [
+          if (webhook) s.t('stripe.warn.disc_hook'),
+          s.t('stripe.warn.disc_links'),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                Icon(Icons.link_off_rounded, size: 18, color: c.textSecondary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontFamily: kFontBody,
+                      fontSize: 13,
+                      height: 1.35,
+                      color: c.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 6e: what the artist has to remove in Stripe themselves. [deleted] after a
+/// profile or the account is gone.
+Future<void> showStripeLeftovers(
+    BuildContext context, List<StripeLeftovers> left,
+    {bool deleted = false}) {
+  final hooks = [for (final band in left) ?band.webhook];
+  return showDialog<void>(
+    context: context,
+    builder: (context) {
+      final c = context.lt;
+      final s = context.s;
+      final detail = TextStyle(
+        fontFamily: kFontBody,
+        fontSize: 12.5,
+        height: 1.4,
+        color: c.textSecondary,
+      );
+      return AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 440),
+        scrollable: true,
+        title: Text(s.t(deleted
+            ? 'stripe.warn.left_title_deleted'
+            : 'stripe.warn.left_title')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.t(hooks.isEmpty
+                ? 'stripe.warn.left_body_links'
+                : 'stripe.warn.left_body')),
+            if (hooks.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(s.t('stripe.warn.left_hook'),
+                  style: outfitStyle(14, c.text, weight: FontWeight.w600)),
+              for (final hook in hooks) SelectableText(hook, style: detail),
+              const SizedBox(height: 10),
+              for (final livemode in {
+                for (final band in left)
+                  if (band.webhook != null) band.livemode,
+              })
+                StripeDashboardButton(
+                  label: s.t('stripe.warn.left_open_hook'),
+                  url: webhooksDashboardUrl(livemode: livemode),
+                ),
+            ],
+            if (left.any((band) => band.links)) ...[
+              const SizedBox(height: 16),
+              Text(s.t('stripe.warn.left_links'),
+                  style: outfitStyle(14, c.text, weight: FontWeight.w600)),
+              for (final band in left)
+                if (band.links)
+                  Text(
+                    s.t('stripe.warn.left_links_sub', {
+                      'band': stripeBandName(s, band.bandName),
+                      'count': '${band.songs}',
+                    }),
+                    style: detail,
+                  ),
+              const SizedBox(height: 10),
+              for (final livemode in {
+                for (final band in left)
+                  if (band.links) band.livemode,
+              })
+                StripeDashboardButton(
+                  label: s.t('stripe.warn.left_open_links'),
+                  url: paymentLinksDashboardUrl(livemode: livemode),
+                ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.t('settings.add_device.done')),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// The part of a delete dialog about bands this device cannot clean up at
+/// Stripe. Null when there are none.
+Widget? deleteStripeWarning(BuildContext context, List<StripeCleanUp> cleanUps) {
+  final stuck = [
+    for (final cleanUp in cleanUps)
+      if (!cleanUp.possible && !cleanUp.all.isEmpty) cleanUp.all,
+  ];
+  if (stuck.isEmpty) return null;
+  final s = context.s;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(s.t('stripe.warn.delete_body', {
+        'bands': joinNames(
+            s, [for (final band in stuck) stripeBandName(s, band.bandName)]),
+      })),
+      StripeStaysRows(webhook: stuck.any((band) => band.webhook != null)),
+    ],
+  );
+}
+
+/// Runs [cleanUps] after their bands are gone and returns what stays.
+Future<List<StripeLeftovers>> cleanUpAfterDelete(
+        List<StripeCleanUp> cleanUps) async =>
+    [
+      for (final cleanUp in cleanUps)
+        if (await cleanUp.runAfterwards() case final left when !left.isEmpty)
+          left,
+    ];

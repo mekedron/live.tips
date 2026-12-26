@@ -44,7 +44,7 @@ Future<List<String>> runAccountDelete(WidgetRef ref) async {
           .map((b) => b.id)
           .toList()
       : const <String>[];
-  for (final id in bandIds) {
+  for (final id in {...bandIds, ...local.readStripeKeyBands(uid)}) {
     try {
       await secure.wipeAccount(id);
     } catch (_) {
@@ -53,6 +53,7 @@ Future<List<String>> runAccountDelete(WidgetRef ref) async {
     }
     await local.wipeAccount(id);
   }
+  await local.clearStripeKeyBands(uid);
   await local.clearActiveCloudBand(uid);
   // The account is gone; the device falls back to another it did not choose.
   // Land on the chooser, not auto-opened into the fallback's lone profile —
