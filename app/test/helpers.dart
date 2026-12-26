@@ -43,6 +43,9 @@ class FakeSecureStore extends SecureStore {
   /// for a test to look around, to fail, or to end the app.
   Future<void> Function(String base)? beforeWrite;
 
+  /// Holds back what was read of a band's key, as a slow keychain does.
+  Future<void> Function()? afterRead;
+
   void _check() {
     if (failing) throw Exception('keychain unavailable');
   }
@@ -68,7 +71,9 @@ class FakeSecureStore extends SecureStore {
   @override
   Future<String?> readDeviceKey(String bandId) async {
     _check();
-    return values['${SecureStore.kDeviceKeyBase}_$bandId'];
+    final key = values['${SecureStore.kDeviceKeyBase}_$bandId'];
+    await afterRead?.call();
+    return key;
   }
 
   @override
