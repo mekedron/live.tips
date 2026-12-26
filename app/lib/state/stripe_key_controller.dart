@@ -565,18 +565,27 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
     final cleanUp = await _cleanUpOf(repo, kept);
     final left = await cleanUp.runAfterwards();
-    if (band == null) {
-      await _forgetBand(mark.bandId);
-    } else if (_isOpen(mark.bandId)) {
-      // Asking the server again changes nothing there and finishes it here.
-      await ref.read(appStateProvider.notifier).disconnectStripe();
-      await _afterDisconnect();
-    } else {
-      await repo.clearTipJar(mark.bandId);
-      await repo.deleteApiKey(mark.bandId);
-    }
+    if (band == null) await _forgetBand(mark.bandId);
+    // Before anything is written to the band: a change of it is what makes the
+    // app look again, and a write that fails must not go round in circles.
     await leftovers.settled(KeptLeftovers(kept.id, left,
         uid: mark.leaving == StripeLeaving.account ? null : kept.uid));
+    if (band != null) await _finishDisconnect(repo, mark.bandId);
+  }
+
+  /// The rest of a disconnect that the server has already done.
+  Future<void> _finishDisconnect(
+      FirestoreRepository repo, String bandId) async {
+    repo.noteStripeConnection(bandId, null);
+    try {
+      await repo.deleteApiKey(bandId);
+    } catch (_) {
+      // Locked keychain: the artist can disconnect again.
+    }
+    await repo.clearTipJar(bandId);
+    if (!_isOpen(bandId)) return;
+    await ref.read(appStateProvider.notifier).refreshStripe();
+    await _afterDisconnect();
   }
 
   /// The band is gone, and its key goes from this device.

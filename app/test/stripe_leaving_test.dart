@@ -872,11 +872,18 @@ void main() {
       testWidgets('disconnect, $which: settled in the same run',
           (tester) async {
         final (w, device) = await moved(tester, withKey: withKey);
-        w.liveTips.losesAnswerOf = 'stripeDisconnect';
+        // Every answer: finishing must not depend on another one, or it goes
+        // round in circles.
+        w.liveTips.before = (name) async {
+          if (name == 'stripeDisconnect') w.liveTips.losesAnswerOf = name;
+        };
         await open(tester, device, const StripeKeyScreen());
         await disconnect(tester);
         await settle(tester);
         await expectCleanedUp(tester, w, device, withKey: withKey);
+        expect(w.liveTips.argsOf('stripeDisconnect'), hasLength(1));
+        expect(find.textContaining('Stripe was not disconnected'), findsNothing);
+        expect(find.textContaining('already switched off'), findsNothing);
         await expectDisconnected(w, device);
       });
 
@@ -900,6 +907,7 @@ void main() {
         final again = await restart(tester, w, device);
         await expectCleanedUp(tester, w, again, withKey: withKey);
         await expectDisconnected(w, again);
+        expect(again.local.readStripeLeftovers(), isEmpty);
       });
 
       testWidgets('disconnect, $which: the call never arrived',
@@ -945,6 +953,28 @@ void main() {
       }
       await settle(tester);
       await expectCleanedUp(tester, w, phone, withKey: true);
+    });
+
+    testWidgets('one look at the server settles a list', (tester) async {
+      final (w, tablet) = await moved(tester, withKey: false);
+      final repo = tablet.container.read(accountDataRepositoryProvider)
+          as FirestoreRepository;
+      var asked = 0;
+      repo.serverDocOverride = (doc) {
+        asked++;
+        return doc.get();
+      };
+      w.liveTips.losesAnswerOf = 'stripeDisconnect';
+      await open(tester, tablet, const StripeKeyScreen());
+      asked = 0;
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect anyway'));
+      await settle(tester);
+      expect(cleanUp, findsOneWidget);
+      await settle(tester);
+      // The check of the key may look once more on its own.
+      expect(asked, lessThanOrEqualTo(2));
     });
 
     testWidgets('a device memory without the band is no proof',
