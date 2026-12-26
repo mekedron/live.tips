@@ -42,11 +42,12 @@ class CheckPictures(unittest.TestCase):
 
     def test_allowed_folder_and_text_pass(self):
         self.commit("website/icon.png")
+        self.commit("docs/onboarding/img/01-step.png")
         self.commit("docs/guide.md")
         self.assertEqual(self.check()[0], 0)
 
     def test_stray_picture_fails_and_is_named(self):
-        for path in ("shot.png", "docs/onboarding/img/a b.PNG", "docs/ключ.pdf",
+        for path in ("shot.png", "docs/onboarding/a b.PNG", "docs/ключ.pdf",
                      "docs/website/icon.png"):
             with self.subTest(path):
                 self.commit(path)
