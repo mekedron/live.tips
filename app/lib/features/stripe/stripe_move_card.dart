@@ -33,7 +33,12 @@ class StripeMoveCard extends ConsumerWidget {
       warning: card != 'card',
       title: s.t('stripe.$card.title'),
       body: s.t('stripe.$card.body',
-          {'date': DateFormat.yMMMMd(s.locale.languageCode).format(ends)}),
+          {
+            // On one line: the parts of a date mean nothing apart.
+            'date': DateFormat.yMMMMd(s.locale.languageCode)
+                .format(ends)
+                .replaceAll(' ', '\u00A0'),
+          }),
       action: s.t('stripe.card.button'),
       onAction: () => openStripeSteps(context, move: true),
     );

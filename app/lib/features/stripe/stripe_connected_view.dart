@@ -5,11 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
+import '../../data/firebase/device_registry.dart';
 import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/device_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
+import 'stripe_key_sheet.dart';
 import 'stripe_widgets.dart';
 
 /// What was connected, for [StripeConnectedView].
@@ -81,6 +84,17 @@ class _StripeConnectedViewState extends ConsumerState<StripeConnectedView> {
       final connection = repo.readStripeConnection(band.id);
       return connection != null && stripeKeyTail(connection.keyHint) == tail;
     });
+  }
+
+  /// The artist's other devices that still have the old key.
+  List<String> _othersWith(String tail) {
+    final band = ref.watch(appStateProvider.select((app) => app.accountId));
+    return [
+      for (final device
+          in otherDevicesWithKey(ref.watch(devicesProvider), band) ??
+              const <DeviceInfo>[])
+        if (device.stripeKeyHints[band] == tail) deviceName(context.s, device),
+    ];
   }
 
   String _doneText(AppLocalizations s, {required bool guest}) {
@@ -176,6 +190,9 @@ class _StripeConnectedViewState extends ConsumerState<StripeConnectedView> {
             _OldKeyCard(
               oldTail: old,
               newTail: widget.connected.newKey,
+              sharedWith: widget.connected.changedAccount
+                  ? const []
+                  : _othersWith(old),
               livemode: widget.connected.oldKeyLive ??
                   !ref.watch(
                       appStateProvider.select((app) => app.isTestMode)),
@@ -200,8 +217,11 @@ class _OldKeyCard extends StatelessWidget {
     required this.oldTail,
     required this.newTail,
     required this.livemode,
+    this.sharedWith = const [],
   });
 
+  /// The names of other devices that use the old key.
+  final List<String> sharedWith;
   final String oldTail;
   final bool livemode;
   final String newTail;
@@ -220,7 +240,10 @@ class _OldKeyCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            s.t('stripe.old.body'),
+            sharedWith.isEmpty
+                ? s.t('stripe.old.body')
+                : s.t('stripe.old.body_shared',
+                    {'devices': joinNames(s, sharedWith)}),
             style: TextStyle(
               fontFamily: kFontBody,
               fontSize: 13,

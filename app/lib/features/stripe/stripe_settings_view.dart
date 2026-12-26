@@ -36,6 +36,8 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
   bool _removing = false;
   bool _testing = false;
   String? _error;
+  final _form = GlobalKey();
+  final _errorText = GlobalKey();
 
   /// What was on the page when a key was handed in. It stays until the answer:
   /// the band changes on the way, and a page that followed it would take the
@@ -64,11 +66,21 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         setState(() => _error = e is StripeApiException
             ? e.friendlyMessage
             : context.s.t('stripe.disconnect_failed'));
+        _showError();
       }
     } finally {
       if (mounted) setState(() => _removing = false);
     }
   }
+
+  /// It stands at the very end of the page, below the button.
+  void _showError() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final text = _errorText.currentContext;
+        if (text != null) {
+          Scrollable.ensureVisible(text,
+              alignment: 1, duration: const Duration(milliseconds: 250));
+        }
+      });
 
   void _onConnecting(bool connecting) => setState(() {
         _connecting = connecting;
@@ -133,7 +145,9 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
       if (late) ...[_lateNotice(app, works: works), const SizedBox(height: 16)],
       Text(
         s.t(app.hasStripe
-            ? 'settings.stripe_key.intro_connected'
+            ? moved && works && !venue
+                ? 'settings.stripe_key.intro_connected'
+                : 'settings.stripe_key.intro'
             : 'settings.stripe_key.intro_new'),
         style: TextStyle(
           fontFamily: kFontBody,
@@ -168,6 +182,8 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
             const SizedBox(height: 14),
           ],
           StripeKeyForm(
+            // The notice above comes and goes; what is typed here stays.
+            key: _form,
             title: s.t(app.hasStripe
                 ? 'settings.stripe_key.paste_title_connected'
                 : 'settings.stripe_key.paste_title_new'),
@@ -200,6 +216,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         const SizedBox(height: 12),
         Text(
           _error!,
+          key: _errorText,
           style: TextStyle(
             fontFamily: kFontBody,
             fontSize: 13,

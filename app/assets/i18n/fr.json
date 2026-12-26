@@ -728,5 +728,17 @@
   "news.read_more": "En savoir plus",
   "news.important": "Important",
   "news.empty_title": "Pas encore de nouveautés",
-  "news.empty_subtitle": "Quand live.tips change, vous pouvez le lire ici."
+  "news.empty_subtitle": "Quand live.tips change, vous pouvez le lire ici.",
+  "settings.sign_in_methods.delete_dialog_body_moved": "Supprimés, définitivement :\n• tous les profils et leurs réglages\n• vos pages de pourboires — les liens tip.live.tips cessent de fonctionner\n• votre historique de pourboires et vos sessions passées\n• tous les appareils connectés ici, et le compte lui-même\n\nCe qui reste : vos paiements, vos virements et vos clients se trouvent dans VOTRE compte Stripe. Ils sont à vous, et nous les y laissons. Les enregistrements techniques de la suppression restent quelques jours, et les éventuelles sauvegardes de la base de données jusqu'à leur expiration.",
+  "settings.stripe_key.intro": "Les pourboires par carte arrivent directement sur votre compte Stripe.",
+  "settings.add_device.done": "Terminé",
+  "settings.account.sign_out_title": "Se déconnecter ?",
+  "settings.account.sign_out": "Se déconnecter",
+  "settings.security.revoke_title": "Retirer {name} ?",
+  "settings.security.revoke_body": "Cet appareil est invité à se déconnecter et à oublier vos clés. Il le fera la prochaine fois qu'il sera en ligne, et disparaîtra de cette liste. Vous pourrez l'ajouter de nouveau plus tard avec « Add device ». Pour un appareil en qui vous n'avez plus confiance, utilisez plutôt « Sign out everywhere else » : cela met vraiment fin à la session.",
+  "settings.security.revoke": "Retirer",
+  "settings.security.unnamed_device": "Appareil sans nom",
+  "settings.main.this_profile_fallback": "ce profil",
+  "settings.sign_in_methods.delete_body_moved": "Tout ce que contient ce compte disparaît : tous les profils, leurs pages de pourboires, leur historique et tous les appareils. C'est irréversible.",
+  "stripe.old.body_shared": "Encore utilisée sur : {devices}. Une fois que vous l'aurez supprimée, ces appareils auront besoin de la nouvelle clé pour modifier le prix des chansons ou la page de paiement."
 }

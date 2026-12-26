@@ -78,7 +78,8 @@ class _StripeStepsScreenState extends ConsumerState<StripeStepsScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(s.t(widget.move ? 'stripe.steps.title' : 'stripe.card.button')),
+          title: _Title(
+              s.t(widget.move ? 'stripe.steps.title' : 'stripe.card.button')),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 16),
@@ -125,4 +126,34 @@ class _StripeStepsScreenState extends ConsumerState<StripeStepsScreen> {
       ),
     );
   }
+}
+
+/// The page's title beside the step pill, on two smaller lines where a language
+/// needs them.
+class _Title extends StatelessWidget {
+  const _Title(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) {
+          final style = DefaultTextStyle.of(context).style;
+          final line = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout(maxWidth: box.maxWidth);
+          final fits = !line.didExceedMaxLines;
+          line.dispose();
+          return Text(
+            text,
+            maxLines: 2,
+            softWrap: true,
+            overflow: TextOverflow.ellipsis,
+            style: fits ? null : const TextStyle(fontSize: 15, height: 1.2),
+          );
+        },
+      );
 }

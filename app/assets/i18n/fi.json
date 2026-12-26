@@ -728,5 +728,17 @@
   "news.read_more": "Lue lisää",
   "news.important": "Tärkeää",
   "news.empty_title": "Ei vielä uutisia",
-  "news.empty_subtitle": "Kun live.tips muuttuu, voit lukea siitä täältä."
+  "news.empty_subtitle": "Kun live.tips muuttuu, voit lukea siitä täältä.",
+  "settings.sign_in_methods.delete_dialog_body_moved": "Poistetaan lopullisesti:\n• kaikki profiilit ja niiden asetukset\n• tippisivusi — tip.live.tips-linkit lakkaavat toimimasta\n• tippihistoriasi ja menneet sessiosi\n• kaikki täällä kirjautuneet laitteet ja itse tili\n\nMitä jää: maksusi, tilityksesi ja asiakkaasi ovat OMALLA Stripe-tililläsi. Ne ovat sinun, ja jätämme ne sinne. Poiston tekniset tiedot säilyvät muutaman päivän ja mahdolliset tietokannan varmuuskopiot, kunnes ne vanhenevat.",
+  "settings.stripe_key.intro": "Korttitipit siirtyvät suoraan Stripe-tilillesi.",
+  "settings.add_device.done": "Valmis",
+  "settings.account.sign_out_title": "Kirjaudutaanko ulos?",
+  "settings.account.sign_out": "Kirjaudu ulos",
+  "settings.security.revoke_title": "Poistetaanko {name}?",
+  "settings.security.revoke_body": "Laitetta pyydetään kirjautumaan ulos ja unohtamaan avaimesi. Se tekee sen, kun se on seuraavan kerran verkossa, ja poistuu tästä luettelosta. Voit lisätä sen myöhemmin uudelleen toiminnolla ”Add device”. Jos et enää luota laitteeseen, käytä mieluummin toimintoa ”Sign out everywhere else”: se todella päättää istunnon.",
+  "settings.security.revoke": "Poista",
+  "settings.security.unnamed_device": "Nimetön laite",
+  "settings.main.this_profile_fallback": "tämä profiili",
+  "settings.sign_in_methods.delete_body_moved": "Kaikki tähän tiliin kuuluva poistetaan: kaikki profiilit, niiden tippisivut, historia ja kaikki laitteet. Tätä ei voi perua.",
+  "stripe.old.body_shared": "Käytössä yhä laitteilla: {devices}. Kun olet poistanut avaimen, nämä laitteet tarvitsevat uuden avaimen biisien hintojen tai maksusivun muuttamiseen."
 }

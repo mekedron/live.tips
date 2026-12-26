@@ -728,5 +728,17 @@
   "news.read_more": "Citește mai mult",
   "news.important": "Important",
   "news.empty_title": "Încă nu sunt noutăți",
-  "news.empty_subtitle": "Când live.tips se schimbă, poți citi despre asta aici."
+  "news.empty_subtitle": "Când live.tips se schimbă, poți citi despre asta aici.",
+  "settings.sign_in_methods.delete_dialog_body_moved": "Șterse, definitiv:\n• fiecare profil și setările lui\n• paginile tale de bacșiș — linkurile tip.live.tips nu mai funcționează\n• istoricul bacșișurilor și sesiunile trecute\n• fiecare dispozitiv autentificat aici și contul în sine\n\nCe rămâne: plățile, retragerile și clienții tăi se află în contul TĂU Stripe. Sunt ale tale, iar noi le lăsăm acolo. Înregistrările tehnice ale ștergerii rămân câteva zile, iar eventualele copii de rezervă ale bazei de date până când expiră.",
+  "settings.stripe_key.intro": "Bacșișurile cu cardul ajung direct în contul tău Stripe.",
+  "settings.add_device.done": "Gata",
+  "settings.account.sign_out_title": "Te deconectezi?",
+  "settings.account.sign_out": "Deconectează-te",
+  "settings.security.revoke_title": "Elimini {name}?",
+  "settings.security.revoke_body": "Îi cere acelui dispozitiv să se deconecteze și să uite cheile tale. O va face data viitoare când e online și va dispărea din această listă. Îl poți adăuga din nou mai târziu cu „Add device”. Pentru un dispozitiv în care nu mai ai încredere, folosește în schimb „Sign out everywhere else”: aceea încheie cu adevărat sesiunea.",
+  "settings.security.revoke": "Elimină",
+  "settings.security.unnamed_device": "Dispozitiv fără nume",
+  "settings.main.this_profile_fallback": "acest profil",
+  "settings.sign_in_methods.delete_body_moved": "Dispare tot ce ține de acest cont: fiecare profil, paginile lui de bacșiș, istoricul lui și fiecare dispozitiv. Nu se poate anula.",
+  "stripe.old.body_shared": "Încă folosită pe: {devices}. După ce o ștergi, acele dispozitive vor avea nevoie de cheia nouă ca să schimbe prețurile pieselor sau pagina de plată."
 }

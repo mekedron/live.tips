@@ -728,5 +728,17 @@
   "news.read_more": "Tovább",
   "news.important": "Fontos",
   "news.empty_title": "Még nincsenek újdonságok",
-  "news.empty_subtitle": "Ha a live.tips változik, itt olvashatsz róla."
+  "news.empty_subtitle": "Ha a live.tips változik, itt olvashatsz róla.",
+  "settings.sign_in_methods.delete_dialog_body_moved": "Véglegesen törlődik:\n• minden profil és a beállításai\n• a borravalóoldalaid — a tip.live.tips-linkek nem működnek tovább\n• a borravaló-előzményeid és a korábbi munkameneteid\n• minden itt bejelentkezett készülék és maga a fiók\n\nAmi marad: a fizetéseid, a kifizetéseid és az ügyfeleid a SAJÁT Stripe-fiókodban vannak. Ezek a tieid, és ott hagyjuk őket. A törlés technikai bejegyzései néhány napig megmaradnak, az esetleges adatbázis-mentések pedig a lejáratukig.",
+  "settings.stripe_key.intro": "A kártyás borravalók egyenesen a Stripe-fiókodba kerülnek.",
+  "settings.add_device.done": "Kész",
+  "settings.account.sign_out_title": "Kijelentkezel?",
+  "settings.account.sign_out": "Kijelentkezés",
+  "settings.security.revoke_title": "Eltávolítod: {name}?",
+  "settings.security.revoke_body": "Ez arra kéri a készüléket, hogy jelentkezzen ki, és felejtse el a kulcsaidat. Akkor teszi meg, amikor legközelebb online lesz, és eltűnik erről a listáról. Később újra hozzáadhatod itt: „Add device”. Ha már nem bízol a készülékben, inkább ezt használd: „Sign out everywhere else”. Az valóban lezárja a munkamenetet.",
+  "settings.security.revoke": "Eltávolítás",
+  "settings.security.unnamed_device": "Névtelen készülék",
+  "settings.main.this_profile_fallback": "ez a profil",
+  "settings.sign_in_methods.delete_body_moved": "Minden törlődik, ami ehhez a fiókhoz tartozik: minden profil, a borravalóoldalaik, az előzményeik és minden készülék. Ez nem vonható vissza.",
+  "stripe.old.body_shared": "Még használatban van itt: {devices}. Miután törölted, ezeknek a készülékeknek az új kulcsra lesz szükségük a számok árának vagy a fizetési oldalnak a módosításához."
 }
