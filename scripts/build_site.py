@@ -33,8 +33,9 @@ import shutil
 import sys
 
 import build_blog
+import build_changelog
 import build_legal
-from site_common import (STRINGS, WEB, esc, font_preloads, gh_stars_badge, home_path,
+from site_common import (STRINGS, WEB, BuildError, changelog_path, esc, font_preloads, gh_stars_badge, home_path,
                          js_literal, legal_path, load_locales, load_strings, load_template,
                          loc_url, render, sitemap_document, sitemap_url, write)
 
@@ -120,6 +121,7 @@ def build(out_dir, base):
             "privacy_href": legal_path("privacy", code, default),
             "terms_href": legal_path("terms", code, default),
             "dpa_href": legal_path("dpa", code, default),
+            "changelog_href": changelog_path(code, default),
             "gh_stars_badge": stars,
             "canonical_url": canon,
             "og_url": canon,
@@ -181,6 +183,9 @@ def build(out_dir, base):
     legal_urls, legal_warnings, legal_pages = build_legal.build(out_dir, base, shared_ctx)
     warnings += legal_warnings
 
+    # "What's new" (/changelog/), from the same list the app ships.
+    changelog_urls, changelog_pages = build_changelog.build(out_dir, base, shared_ctx)
+
     # Sitemap: root + each /code/ (the /en/ alias and disallowed /app/, /stage/
     # are deliberately absent), every landing entry carrying the full hreflang
     # set. Blog entries bring their own — a post is only announced in the
@@ -189,7 +194,7 @@ def build(out_dir, base):
     landing_alts += [(c, loc_url(base, c, default)) for c in codes]
     urls = [sitemap_url(loc_url(base, c, default), landing_alts) for c in codes]
     write(os.path.join(out_dir, "sitemap.xml"),
-          sitemap_document(urls + blog_urls + legal_urls))
+          sitemap_document(urls + blog_urls + changelog_urls + legal_urls))
 
     print("Built %d locales into %s" % (len(codes), out_dir))
     print("  pages: / (root) + " + ", ".join("/%s/" % c for c in codes))
@@ -197,6 +202,7 @@ def build(out_dir, base):
           % (blog_stats["posts"], blog_stats["translations"],
              blog_stats["pages"], blog_stats["feeds"]))
     print("  legal: %d page(s) — /privacy/, /terms/ and /dpa/ in every locale" % legal_pages)
+    print("  news:  %d page(s) — /changelog/ in every locale" % changelog_pages)
     if warnings:
         print("Warnings:")
         print("\n".join(warnings))
@@ -209,10 +215,10 @@ def main():
     args = ap.parse_args()
     try:
         build(args.out, args.base)
-    except build_blog.BuildError as e:
-        # A mistake in someone's Markdown, not a crash. Say what to fix, and
+    except BuildError as e:
+        # A mistake in someone's text, not a crash. Say what to fix, and
         # don't bury it under a traceback nobody needs.
-        sys.exit("Blog content error — %s" % e)
+        sys.exit("Content error — %s" % e)
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ import 'features/venue/venue_banner.dart';
 import 'features/venue/venue_gate.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
+import 'state/news.dart';
 import 'state/providers.dart';
 import 'state/route_depth.dart';
 import 'state/seen_ping.dart';
@@ -147,6 +148,9 @@ class RootGate extends ConsumerWidget {
     // VenueGate whatever any account is doing, and a demo install re-enters
     // demo on boot (the demo flag itself is in-memory only).
     final kind = ref.watch(deviceKindProvider);
+    // Alive from the first frame, whatever screen that is: only a device that
+    // is still empty can tell that the artist who sets it up is new.
+    ref.watch(newsMarksProvider.notifier);
     if (kind == DeviceKind.venue) return const VenueGate();
     final app = ref.watch(appStateProvider);
     if (kind == DeviceKind.demo && !app.demo) {

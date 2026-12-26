@@ -11,6 +11,8 @@ import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/news.dart';
+import 'package:live_tips/domain/news_entries.g.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -245,6 +247,7 @@ Future<LocalStore> seededStore({
   String accountId = kTestAccountId,
   String bandName = '',
   bool termsAccepted = true,
+  bool newsRead = true,
 }) async {
   final registry = AccountsRegistry(
     accounts: [BandAccount(id: accountId, name: bandName, createdAtMs: 0)],
@@ -263,6 +266,7 @@ Future<LocalStore> seededStore({
   // the current schema even if the literal above drifts.
   await store.saveAccountsRegistry(registry);
   if (termsAccepted) await acceptCurrentTerms(store);
+  if (newsRead) await readAllNews(store);
   return store;
 }
 
@@ -270,6 +274,11 @@ Future<LocalStore> seededStore({
 /// tip page without it gets the "terms changed" notice over the shell.
 Future<void> acceptCurrentTerms(LocalStore store) => store.saveTermsAcceptance(
     version: kTermsVersion, language: 'en', acceptedAtMs: 0);
+
+/// Marks every shipped news entry as read. A store that holds a profile without
+/// it gets "What's new" over the shell.
+Future<void> readAllNews(LocalStore store) =>
+    store.saveNewsMarks({for (final e in kNews) e.id: NewsMark.read});
 
 /// A [RelayAuth] that is already "signed in", with no Firebase behind it —
 /// the transport identity every relay call needs, minus the plugin. A null

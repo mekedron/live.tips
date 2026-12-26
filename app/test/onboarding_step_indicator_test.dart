@@ -39,6 +39,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final local = LocalStore(await SharedPreferences.getInstance());
     await acceptCurrentTerms(local);
+    await readAllNews(local);
     return local;
   }
 
