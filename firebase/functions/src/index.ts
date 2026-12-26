@@ -37,6 +37,12 @@ import {
 } from "./sweeps";
 import { stripeConnectHandler, stripeDisconnectHandler } from "./stripe-connect";
 import { bandSecretsWrittenHandler } from "./stripe-custody";
+import {
+  stripeCatchUpHandler,
+  stripeHookActivateHandler,
+  stripeHookReserveHandler,
+  stripeLinksSyncHandler,
+} from "./stripe-hook";
 import { stripeProxyHandler } from "./stripe-proxy";
 import { stripeWebhookHandler } from "./stripe-webhook";
 import { tipHandler } from "./tip";
@@ -117,6 +123,13 @@ export const bandSecretsWritten = onDocumentWritten(
   { document: "users/{uid}/bands/{bandId}/secrets/{docId}", retry: true },
   bandSecretsWrittenHandler,
 );
+// The other kind of connection: the key stays on the artist's devices, the app
+// registers the webhook itself, and the server gets the signing secret only
+// (stripe-hook.ts). Longer than the default, for a band with a long history.
+export const stripeHookReserve = onCall({ cors: true }, stripeHookReserveHandler);
+export const stripeHookActivate = onCall({ cors: true, timeoutSeconds: 120 }, stripeHookActivateHandler);
+export const stripeLinksSync = onCall({ cors: true }, stripeLinksSyncHandler);
+export const stripeCatchUp = onCall({ cors: true, timeoutSeconds: 120 }, stripeCatchUpHandler);
 /** POST /stripe/webhook/:connectionId, via the Hosting rewrite. Public; the
  * per-connection Stripe signature is the authentication. */
 export const stripeWebhook = onRequest(stripeWebhookHandler);

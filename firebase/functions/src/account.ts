@@ -75,6 +75,9 @@ const QUOTA_KEYS = (uid: string): string[] => [
   `stripe-proxy-${uid}`,
   `stripe-events-${uid}`,
   `stripe-tips-${uid}`,
+  `stripe-hooks-${uid}`,
+  `stripe-links-${uid}`,
+  `stripe-catchup-${uid}`,
 ];
 
 // ---------------------------------------------------------------------------

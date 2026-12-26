@@ -19,6 +19,14 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "keyTransfers",
+      "fieldPath": "createdAt",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "pendingTips",
       "fieldPath": "expiresAt",
       "indexes": [
