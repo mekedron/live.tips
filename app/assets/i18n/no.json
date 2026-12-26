@@ -192,6 +192,7 @@
   "news.read_more": "Les mer",
   "news.row_subtitle": "Endringer i live.tips",
   "news.title": "Nyheter",
+  "news.unread": "Ulest",
   "onboarding.connect.create_key_heading": "Lag din begrensede nøkkel",
   "onboarding.connect.create_key_subtitle": "To minutter, én gang. Nøkkelen kan administrere tipslenkene dine og lese betalingsopplysningene dine, inkludert opplysninger om betaleren. Den kan ikke flytte penger, foreta refusjoner eller se saldoen din.",
   "onboarding.connect.default_display_name": "Tipsene mine",

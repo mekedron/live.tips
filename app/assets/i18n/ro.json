@@ -617,6 +617,7 @@
   "widgets.tip_tile.min_ago": "acum {n} min",
   "widgets.tip_tile.no_message": "Fără mesaj",
   "news.title": "Noutăți",
+  "news.unread": "Necitit",
   "news.row_subtitle": "Schimbări în live.tips",
   "news.read_more": "Citește mai mult",
   "news.important": "Important",

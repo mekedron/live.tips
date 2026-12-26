@@ -617,6 +617,7 @@
   "widgets.tip_tile.min_ago": "{n} perce",
   "widgets.tip_tile.no_message": "Nincs üzenet",
   "news.title": "Újdonságok",
+  "news.unread": "Olvasatlan",
   "news.row_subtitle": "Változások a live.tipsben",
   "news.read_more": "Tovább",
   "news.important": "Fontos",

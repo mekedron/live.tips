@@ -149,7 +149,6 @@ class TermsNoticeDialog extends ConsumerWidget {
 
     final c = context.lt;
     final s = context.s;
-    final media = MediaQuery.of(context);
     final date = DateFormat.yMMMMd(s.locale.languageCode)
         .format(DateTime.parse(kTermsVersion));
     final body = TextStyle(
@@ -161,10 +160,8 @@ class TermsNoticeDialog extends ConsumerWidget {
     final note =
         LegalLinkText(s.t('terms_notice.accept_note'), onOpen: onOpen);
     // The sentence that gives Accept its meaning stays in view beside the
-    // button. With large text or a very low window it would leave no room to
-    // read the rest, so there it closes the scrolling part instead.
-    final pinNote =
-        media.textScaler.scale(10) <= 13 && media.size.height >= 560;
+    // button, or closes the scrolling part where there is no room for that.
+    final pinNote = NoticeDialog.hasRoom(context);
 
     return NoticeDialog(
       title: s.t('terms_notice.title'),
@@ -185,7 +182,6 @@ class TermsNoticeDialog extends ConsumerWidget {
         ],
       ),
       children: [
-        const SizedBox(height: 4),
         Text(
           s.t('terms_notice.version', {'date': date}),
           style: body.copyWith(fontSize: 12.5, color: c.textSecondary),

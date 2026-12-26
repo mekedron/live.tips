@@ -88,14 +88,17 @@ class _NewsRow extends StatelessWidget {
                     if (unread)
                       WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
-                        child: Container(
-                          key: ValueKey('unread-news-${entry.id}'),
-                          width: 8,
-                          height: 8,
-                          margin: const EdgeInsets.only(right: 7),
-                          decoration: BoxDecoration(
-                            color: c.accent,
-                            shape: BoxShape.circle,
+                        child: Semantics(
+                          label: s.t('news.unread'),
+                          child: Container(
+                            key: ValueKey('unread-news-${entry.id}'),
+                            width: 8,
+                            height: 8,
+                            margin: const EdgeInsets.only(right: 7),
+                            decoration: BoxDecoration(
+                              color: c.accent,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
                       ),
@@ -137,10 +140,14 @@ class _NewsRow extends StatelessWidget {
         ],
       ),
     );
-    if (!entry.important) return row;
-    return InkWell(
-      onTap: () => openNewsEntry(Navigator.of(context), entry),
-      child: row,
+    // One node per entry for a screen reader, or the whole card reads as one.
+    return MergeSemantics(
+      child: entry.important
+          ? InkWell(
+              onTap: () => openNewsEntry(Navigator.of(context), entry),
+              child: row,
+            )
+          : row,
     );
   }
 }

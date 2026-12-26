@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -290,7 +291,7 @@ void main() {
         'stage.got_it',
         'terms_notice.later',
       ];
-      expect(keys, hasLength(8));
+      expect(keys, hasLength(9));
       for (final code in codes) {
         expect(json('assets/i18n/$code.json').keys, containsAll(keys),
             reason: code);
@@ -520,6 +521,8 @@ void main() {
         'bandId': 'acc_a',
         'sessionId': 'ses_1',
         'leaderDeviceId': 'device_a',
+        'leaderLeaseUntilMs':
+            DateTime.now().add(const Duration(minutes: 1)).millisecondsSinceEpoch,
       };
       await db.doc('users/$_uid/live/current').set(session);
       await _start(tester, local, db: db, news: [_plain]);
@@ -528,6 +531,23 @@ void main() {
 
       await db.doc('users/$_uid/live/current').set({...session, 'active': false});
       await tester.pumpAndSettle();
+      expect(_dialog, findsOneWidget);
+    });
+
+    testWidgets('a set that crashed on another device does not hold it back',
+        (tester) async {
+      final (local, db) = await _account();
+      // Nobody cleared the flag; only the lease ran out.
+      await db.doc('users/$_uid/live/current').set({
+        'active': true,
+        'bandId': 'acc_a',
+        'sessionId': 'ses_1',
+        'leaderDeviceId': 'device_a',
+        'leaderLeaseUntilMs':
+            DateTime.now().subtract(const Duration(hours: 2)).millisecondsSinceEpoch,
+      });
+      final container = await _start(tester, local, db: db, news: [_plain]);
+      expect(container.read(activeSessionProvider).value?.active, isTrue);
       expect(_dialog, findsOneWidget);
     });
 
@@ -671,6 +691,30 @@ void main() {
     });
   });
 
+  testWidgets('a screen reader meets each entry on its own, and hears which '
+      'one is unread', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _start(tester, await _artist(), news: [_big, _plain, _other]);
+    await _tap(tester, find.text('Not now'));
+    await _openList(tester);
+
+    SemanticsNode node(String title) =>
+        tester.getSemantics(find.textContaining('$title title'));
+    expect({node('big').id, node('plain').id, node('other').id}, hasLength(3));
+    expect(node('plain').label, 'plain title\nplain body\nAugust 6, 2026');
+    expect(node('plain'), isNot(isSemantics(hasTapAction: true)));
+    expect(node('big').label, stringContainsInOrder(['Important', 'big title']));
+    expect(node('big').label, contains('Unread'));
+    expect(node('big').label, isNot(contains('plain')));
+    expect(node('big'), isSemantics(hasTapAction: true));
+
+    await _tap(tester, find.textContaining('big title'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(node('big').label, isNot(contains('Unread')));
+    handle.dispose();
+  });
+
   testWidgets('without any entry the list says so', (tester) async {
     await _start(tester, await _artist(), news: const []);
     expect(_dialog, findsNothing);
@@ -686,5 +730,16 @@ void main() {
     expect(find.text('Neuigkeiten'), findsOneWidget);
     expect(find.text('Verstanden').hitTestable(), findsOneWidget);
     expect(find.textContaining('„Bühnen-Look“'), findsOneWidget);
+
+    // Only the text moves: the title stays, and nothing runs under the X.
+    final title = tester.getRect(find.text('Neuigkeiten'));
+    final scroll = find.descendant(
+        of: _dialog, matching: find.byType(SingleChildScrollView));
+    await tester.drag(scroll, const Offset(0, -5000));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Neuigkeiten')), title);
+    expect(find.text('Neuigkeiten').hitTestable(), findsOneWidget);
+    expect(tester.getRect(scroll).top,
+        greaterThanOrEqualTo(tester.getRect(find.byIcon(Icons.close_rounded)).bottom));
   });
 }

@@ -158,16 +158,16 @@ final newsActionableProvider =
 });
 
 /// Whether a set is on: running on this device, left unfinished on it, or
-/// running on another device of the account. News waits for all three. [get] is
-/// a widget's `ref.watch` or `ref.read`.
+/// running on another device of the account. News waits for all three. A set
+/// that crashed over there is not on: see [liveBandId]. [get] is a widget's
+/// `ref.watch` or `ref.read`.
 bool newsWaitsForSet(T Function<T>(ProviderListenable<T>) get) {
   final here = get(liveSessionProvider.select((s) => s != null));
   final unfinished = get(storedSessionProvider.select((s) => s != null));
-  final elsewhere = get(activeSessionProvider);
-  return here ||
-      unfinished ||
-      elsewhere.isLoading ||
-      (elsewhere.value?.active ?? false);
+  // The base state, not liveBandIdProvider: see the note on the lists above.
+  final elsewhere = get(activeSessionProvider
+      .select((s) => s.isLoading || liveBandId(s.value) != null));
+  return here || unfinished || elsewhere;
 }
 
 /// True once this start of the app has had its interruption: the terms notice

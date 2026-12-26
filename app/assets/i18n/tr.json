@@ -192,6 +192,7 @@
   "news.read_more": "Devamını oku",
   "news.row_subtitle": "live.tips’teki değişiklikler",
   "news.title": "Yenilikler",
+  "news.unread": "Okunmadı",
   "onboarding.connect.create_key_heading": "Kısıtlı anahtarını oluştur",
   "onboarding.connect.create_key_subtitle": "Bir kereye mahsus, iki dakika. Anahtar bahşiş bağlantılarını yönetebilir ve ödeyenin bilgileri dahil ödeme kayıtlarını okuyabilir. Para taşıyamaz, iade yapamaz ve bakiyeni göremez.",
   "onboarding.connect.default_display_name": "Bahşişlerim",

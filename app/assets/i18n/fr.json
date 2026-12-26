@@ -617,6 +617,7 @@
   "widgets.tip_tile.min_ago": "il y a {n} min",
   "widgets.tip_tile.no_message": "Aucun message",
   "news.title": "Nouveautés",
+  "news.unread": "Non lu",
   "news.row_subtitle": "Les changements dans live.tips",
   "news.read_more": "En savoir plus",
   "news.important": "Important",

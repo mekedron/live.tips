@@ -148,14 +148,14 @@ class NewsDialog extends ConsumerWidget {
               onPressed: close, child: Text(s.t('terms_notice.later')))
           : LtPrimaryButton(label: s.t('stage.got_it'), onPressed: close),
       children: [
+        const SizedBox(height: 6),
         for (final entry in entries)
           Padding(
-            padding: const EdgeInsets.only(top: 16),
+            padding: EdgeInsets.only(bottom: entry == entries.last ? 6 : 16),
             child: entry.important
                 ? _ImportantEntry(entry: entry)
                 : _OrdinaryEntry(entry: entry),
           ),
-        const SizedBox(height: 6),
       ],
     );
   }

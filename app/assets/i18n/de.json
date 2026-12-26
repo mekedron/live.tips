@@ -192,6 +192,7 @@
   "news.read_more": "Mehr lesen",
   "news.row_subtitle": "Änderungen an live.tips",
   "news.title": "Neuigkeiten",
+  "news.unread": "Ungelesen",
   "onboarding.connect.create_key_heading": "Erstelle deinen eingeschränkten Schlüssel",
   "onboarding.connect.create_key_subtitle": "Zwei Minuten, einmalig. Der Schlüssel kann deine Trinkgeld-Links verwalten und deine Zahlungsdaten lesen, einschließlich der Angaben zum Zahler. Er kann kein Geld bewegen, nichts erstatten und dein Guthaben nicht sehen.",
   "onboarding.connect.default_display_name": "Meine Trinkgelder",

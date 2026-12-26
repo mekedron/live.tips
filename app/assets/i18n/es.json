@@ -192,6 +192,7 @@
   "news.read_more": "Leer más",
   "news.row_subtitle": "Cambios en live.tips",
   "news.title": "Novedades",
+  "news.unread": "Sin leer",
   "onboarding.connect.create_key_heading": "Crea tu clave restringida",
   "onboarding.connect.create_key_subtitle": "Dos minutos, una sola vez. La clave puede gestionar tus enlaces de propinas y leer tus registros de pago, incluidos los datos del pagador. No puede mover dinero, hacer reembolsos ni ver tu saldo.",
   "onboarding.connect.default_display_name": "Mis propinas",
