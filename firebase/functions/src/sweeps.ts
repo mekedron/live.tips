@@ -7,6 +7,9 @@ import { resumeAccountDeletions } from "./account";
 import { db } from "./store";
 
 const BATCH = 250;
+const RESERVATION_GRACE_MS = 5 * 60_000;
+/** The same five minutes as in firestore.rules. */
+const KEY_TRANSFER_TTL_MS = 5 * 60_000;
 
 async function deleteByQuery(firestore: Firestore, query: Query): Promise<number> {
   let total = 0;
@@ -52,6 +55,23 @@ export async function sweepPendingTipsHandler(): Promise<void> {
     firestore.collection("processedEvents").where("expiresAt", "<", Timestamp.now()),
   );
   if (tombstones > 0) console.log(`sweepPendingTips: deleted ${tombstones} expired event tombstones`);
+  // Webhook addresses that were reserved and never activated (stripe-hook.ts).
+  // The delay keeps the sweep clear of an activation that began just in time
+  // and is committing now: this delete is not conditional.
+  const reservations = await deleteByQuery(
+    firestore,
+    firestore.collection("stripeConnections")
+      .where("pendingExpiresAt", "<", Timestamp.fromMillis(Date.now() - RESERVATION_GRACE_MS)),
+  );
+  if (reservations > 0) console.log(`sweepPendingTips: deleted ${reservations} unused webhook reservations`);
+  // Key transfers between two devices (firestore.rules, keyTransfers): the
+  // rules stop serving one after 5 minutes, this removes it.
+  const transfers = await deleteByQuery(
+    firestore,
+    firestore.collectionGroup("keyTransfers")
+      .where("createdAt", "<", Timestamp.fromMillis(Date.now() - KEY_TRANSFER_TTL_MS)),
+  );
+  if (transfers > 0) console.log(`sweepPendingTips: deleted ${transfers} expired key transfers`);
 }
 
 /**

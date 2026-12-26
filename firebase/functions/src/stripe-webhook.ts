@@ -27,18 +27,26 @@
 /// POST uses), and where a tip lands moves with the set — so a redelivery
 /// must be answered by the tombstone, not by hoping create() meets the
 /// first delivery's doc.
+///
+/// A band whose key lives on the artist's devices (stripe-hook.ts) shares the
+/// address, the signature check and the mapping. Its tips are stored by
+/// stripe-ledger.ts, by the time they were paid and without an expiring marker.
 
 import type { Request } from "firebase-functions/v2/https";
 import type { Response } from "express";
-import { Timestamp } from "firebase-admin/firestore";
+import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import { kmsKeyWrapper } from "./kms";
 import { openSecret } from "./stripe-crypto";
-import { tipFromEvent, verifyStripeSignature } from "./stripe-events";
+import { tipFromEvent, verifyStripeSignature, type MappedTip } from "./stripe-events";
+import { ledgerRef, storeStripeTip } from "./stripe-ledger";
 import {
   STRIPE_PROCESSED_TTL_MS,
   STRIPE_TIPS_PER_UID_PER_HOUR,
+  bandRef,
+  isDeviceHeld,
   processedEventRef,
   stripeConnectionRef,
+  tipLinksOf,
   type StripeConnectionDoc,
 } from "./stripe-store";
 import { recordTipNotification } from "./notifications";
@@ -59,6 +67,65 @@ const secretCache = new Map<string, string>();
 
 function send(res: Response, status: number, body: Record<string, unknown>): void {
   res.status(status).set("Cache-Control", "no-store").json(body);
+}
+
+/**
+ * Stripe has reached us through this connection. The app waits for this after
+ * connecting: it changes the tip link's metadata, Stripe reports that as
+ * payment_link.updated, and the band document says that it arrived.
+ */
+async function markVerified(firestore: Firestore, connectionId: string): Promise<void> {
+  const ref = stripeConnectionRef(firestore, connectionId);
+  await firestore.runTransaction(async (tx) => {
+    const doc = (await tx.get(ref)).data() as StripeConnectionDoc | undefined;
+    if (doc === undefined || !isDeviceHeld(doc) || doc.verifiedAtMs !== undefined) return;
+    const band = bandRef(firestore, doc.uid, doc.bandId);
+    const status = (await tx.get(band)).get("stripeConnection") as { connectionId?: unknown } | undefined;
+    const now = Date.now();
+    tx.update(ref, { verifiedAtMs: now });
+    if (status?.connectionId === connectionId) {
+      tx.update(band, { "stripeConnection.verifiedAtMs": now, updatedAtMs: now });
+    }
+  });
+}
+
+/** Whether the per-uid flood valve lets one more tip through. */
+function allowTip(firestore: Firestore, uid: string, nowMs: number): Promise<boolean> {
+  return bumpQuota(
+    firestore, `stripe-tips-${uid}`, Math.floor(nowMs / 3_600_000), STRIPE_TIPS_PER_UID_PER_HOUR, 2 * 3_600_000,
+  );
+}
+
+/** A set that ended this moment is final within a second or two. Waiting for it
+ * here is worth it: Stripe's own next attempt may be an hour away. */
+const SETTLE_ATTEMPTS = 5;
+const SETTLE_PAUSE_MS = 1_500;
+
+async function deliverToLedger(
+  firestore: Firestore,
+  res: Response,
+  connectionId: string,
+  connection: StripeConnectionDoc,
+  mapped: MappedTip,
+): Promise<void> {
+  // Before the quota, so that a redelivery is a cheap answer and never a 429.
+  if ((await ledgerRef(firestore, connection.uid, connection.bandId, mapped.id).get()).exists) {
+    send(res, 200, { received: true, duplicate: true });
+    return;
+  }
+  if (!(await allowTip(firestore, connection.uid, Date.now()))) {
+    console.warn(`stripeWebhook: per-uid tip quota exceeded for ${connectionId} — deferred`);
+    send(res, 429, { error: "too many tips right now" });
+    return;
+  }
+  for (let attempt = 1; ; attempt++) {
+    const result = await storeStripeTip(firestore, connectionId, mapped, Date.now());
+    if (result === "gone") return send(res, 404, { error: "not found" });
+    if (result === "duplicate") return send(res, 200, { received: true, duplicate: true });
+    if (result === "stored") return send(res, 200, { received: true });
+    if (attempt === SETTLE_ATTEMPTS) return send(res, 503, { error: "the set is just ending, try again" });
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_PAUSE_MS));
+  }
 }
 
 export async function stripeWebhookHandler(req: Request, res: Response): Promise<void> {
@@ -124,13 +191,34 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
     return;
   }
 
+  const deviceHeld = isDeviceHeld(connection);
+  if (deviceHeld && connection.verifiedAtMs === undefined) {
+    try {
+      await markVerified(firestore, connectionId);
+    } catch (e) {
+      console.error(`stripeWebhook: could not mark ${connectionId} as verified`, e instanceof Error ? e.message : "");
+      send(res, 500, { error: "internal" });
+      return;
+    }
+  }
+
   // Not a tip (not our payment link — tip jar or song-request link — not
   // card-present, not a subscribed type, malformed): acknowledged and
   // FORGOTTEN. No doc, no log line with contents — see the privacy note at
   // the top.
-  const mapped = tipFromEvent(event, connection.paymentLinkId, connection.requestLinks ?? {});
+  const mapped = tipFromEvent(event, tipLinksOf(connection), connection.requestLinks ?? {});
   if (mapped === null) {
     send(res, 200, { received: true, tip: false });
+    return;
+  }
+
+  if (deviceHeld) {
+    try {
+      await deliverToLedger(firestore, res, connectionId, connection, mapped);
+    } catch (e) {
+      console.error(`stripeWebhook: write failed for ${connectionId}`, e instanceof Error ? e.message : "");
+      send(res, 500, { error: "internal" });
+    }
     return;
   }
 
@@ -152,14 +240,7 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
   // for days, so a legitimate burst lands in a later bucket instead of
   // vanishing, while a flood stays out of Firestore.
   const now = Date.now();
-  const allowed = await bumpQuota(
-    firestore,
-    `stripe-tips-${connection.uid}`,
-    Math.floor(now / 3_600_000),
-    STRIPE_TIPS_PER_UID_PER_HOUR,
-    2 * 3_600_000,
-  );
-  if (!allowed) {
+  if (!(await allowTip(firestore, connection.uid, now))) {
     console.warn(`stripeWebhook: per-uid tip quota exceeded for ${connectionId} — deferred`);
     send(res, 429, { error: "too many tips right now" });
     return;

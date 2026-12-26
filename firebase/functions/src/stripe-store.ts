@@ -7,7 +7,10 @@
 ///                                            (see stripe-crypto.ts). The
 ///                                            connectionId is 128-bit random
 ///                                            and doubles as the webhook
-///                                            URL's routing token.
+///                                            URL's routing token. The doc
+///                                            of a band whose key lives on
+///                                            the artist's devices holds no
+///                                            key (`state`, below).
 ///   users/{uid}/private/stripe               server-only pointer:
 ///                                            { connections: {bandId: id} } —
 ///                                            how the callables find a band's
@@ -19,6 +22,12 @@
 ///                                            the record that answers a
 ///                                            Stripe redelivery (see
 ///                                            stripe-webhook.ts).
+///   users/{uid}/bands/{bandId}/stripeLedger/{objectId}
+///                                            the same record for a band
+///                                            whose key lives on the
+///                                            artist's devices: where the
+///                                            tip was stored. No expiry, no
+///                                            fan data (stripe-ledger.ts).
 ///
 /// Mapped tips themselves land in the account's own collections through the
 /// shared destination router (tip-destination.ts). The old
@@ -26,7 +35,7 @@
 /// #71 — nothing writes it; the sweep (sweeps.ts) stays only until docs
 /// written before the cutover age out.
 
-import type { DocumentReference, Firestore } from "firebase-admin/firestore";
+import type { DocumentReference, Firestore, Timestamp } from "firebase-admin/firestore";
 import type { Envelope } from "./stripe-crypto";
 
 // ---------------------------------------------------------------------------
@@ -59,6 +68,22 @@ export const STRIPE_EVENTS_PER_UID_PER_HOUR = 3600;
  * act, and each attempt costs Stripe probes + KMS + webhook churn. */
 export const STRIPE_CONNECTS_PER_UID_PER_HOUR = 10;
 
+/** stripeHookReserve + stripeHookActivate calls per uid per hour. Reserving is
+ * also how the app asks which connection is active before it cleans up. */
+export const STRIPE_HOOKS_PER_UID_PER_HOUR = 60;
+
+/** stripeLinksSync calls per uid per hour: one per tip page or song link. */
+export const STRIPE_LINK_SYNCS_PER_UID_PER_HOUR = 300;
+
+/** stripeCatchUp calls per uid per hour, each with up to
+ * [MAX_CATCH_UP_TIPS] tips. Apart from the live quota above, so that reading
+ * years of history cannot hold up tonight's webhook. */
+export const STRIPE_CATCH_UPS_PER_UID_PER_HOUR = 600;
+export const MAX_CATCH_UP_TIPS = 100;
+
+/** How long a reserved webhook address waits for its activation. */
+export const PENDING_CONNECTION_TTL_MS = 15 * 60_000;
+
 /**
  * How long a processed-event tombstone (processedEvents/{objectId}) outlives
  * its tip. Stripe delivers at-least-once and retries for up to 3 days, so an
@@ -76,6 +101,9 @@ export const STRIPE_PROCESSED_TTL_MS = 4 * 24 * 3_600_000;
  * bound (it is read on every webhook delivery).
  */
 export const MAX_REQUEST_LINKS = 200;
+
+/** How many earlier tip page links a connection remembers, newest first. */
+export const MAX_PAST_PAYMENT_LINKS = 50;
 
 // ---------------------------------------------------------------------------
 // Ids
@@ -102,8 +130,14 @@ export function isValidPaymentLinkId(id: unknown): id is string {
 export interface StripeConnectionDoc {
   uid: string;
   bandId: string;
-  /** rk_live_… / rk_test_…, sealed. */
-  key: Envelope;
+  /**
+   * Set when the band's key lives on the artist's devices: "pending" from
+   * stripeHookReserve until stripeHookActivate, "active" after it. Absent on a
+   * connection made by stripeConnect, whose key is sealed here.
+   */
+  state?: "pending" | "active";
+  /** rk_live_… / rk_test_…, sealed. Only on a connection without `state`. */
+  key?: Envelope;
   livemode: boolean;
   /**
    * The endpoint registered on the ARTIST'S account, and its whsec, sealed.
@@ -132,7 +166,42 @@ export interface StripeConnectionDoc {
    * deactivatePaymentLink.
    */
   requestLinks?: Record<string, RequestLinkEntry>;
+  /** Earlier tip page links. They stay recognised for the same reason as
+   * requestLinks: a payment through one may still settle or be caught up. */
+  pastPaymentLinkIds?: string[];
   createdAtMs: number;
+  /** Pending docs only; the sweep removes them after it. */
+  pendingExpiresAt?: Timestamp;
+  /** The endpoint this connection replaced. Repeated to an app that lost the
+   * answer to its activation, so that it can still remove it at Stripe. */
+  replacedEndpointId?: string | null;
+  /** The account's bands with the same tag share one Stripe account. */
+  accountTag?: string;
+  /** The first delivery that carried a valid signature. */
+  verifiedAtMs?: number;
+  /** The ledger holds the band's older tips (stripe-ledger.ts). Counts only
+   * together with the current LEDGER_VERSION. */
+  ledgerBuiltAtMs?: number;
+  ledgerVersion?: number;
+  /** Where an unfinished ledger run continues. */
+  ledgerCursor?: LedgerCursor;
+}
+
+export interface LedgerCursor {
+  collection: "sessions" | "relayTips";
+  /** The last doc id that is done; "" before the first. */
+  after: string;
+}
+
+/** The band's key lives on the artist's devices and its webhook is running:
+ * the server can do nothing at Stripe for it, and must not try. */
+export function isDeviceHeld(doc: StripeConnectionDoc | undefined): boolean {
+  return doc?.state === "active";
+}
+
+/** Every link whose payments are this band's plain tips. */
+export function tipLinksOf(doc: StripeConnectionDoc): string[] {
+  return [...(doc.paymentLinkId === null ? [] : [doc.paymentLinkId]), ...(doc.pastPaymentLinkIds ?? [])];
 }
 
 /** One song's request link: what the webhook needs to label the tip. */
@@ -157,6 +226,12 @@ export interface StripeConnectionStatus {
   livemode: boolean;
   keyHint: string;
   connectedAtMs: number;
+  /** Absent while the key is sealed here. With "device" come the fields below. */
+  custody?: "device";
+  connectionId?: string;
+  endpointId?: string;
+  /** Absent until Stripe has reached us once through this connection. */
+  verifiedAtMs?: number;
 }
 
 /** `rk_live_…wxyz`. */

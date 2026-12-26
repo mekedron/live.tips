@@ -116,18 +116,21 @@ export interface MappedTip {
    * what makes retries and the completed/async pair idempotent. */
   id: string;
   tip: StripeTipData;
+  /** When the money moved. tip.tsMs is when the checkout page was opened, which
+   * may be long before; the two are the same for a tap. */
+  paidAtMs: number;
 }
 
 /** Fan text caps, matching the relay's tip form. Stripe already accepted the
  * payment, so over-limit text is truncated, never cause to drop a paid tip. */
-const NAME_MAX_POINTS = 40;
-const MESSAGE_MAX_POINTS = 200;
+export const NAME_MAX_POINTS = 40;
+export const MESSAGE_MAX_POINTS = 200;
 /** Song titles get the same treatment: the map entry was validated when the
  * link was minted, but the title still crosses onto a stage, so it goes
  * through the same scrub as text a fan typed. */
-const SONG_TITLE_MAX_POINTS = 60;
+export const SONG_TITLE_MAX_POINTS = 60;
 
-function fanText(raw: unknown, maxCodePoints: number): string {
+export function fanText(raw: unknown, maxCodePoints: number): string {
   if (typeof raw !== "string" || raw.length > maxCodePoints * 8) return "";
   const clean = scrubText(raw);
   const points = [...clean];
@@ -188,7 +191,7 @@ export function isCardPresentCharge(charge: Record<string, unknown>): boolean {
  * One verified event → the tip it represents, or null if it is not one of
  * this artist's tips (in which case the caller stores NOTHING).
  *
- * `paymentLinkId` is the tip-jar link recorded on the connection — stamped by
+ * `paymentLinkId` is the tip-jar link (or links, once it was replaced) recorded on the connection — stamped by
  * the createTipJar proxy op, or handed to stripeConnect for a pre-existing
  * jar. Null means no jar yet, so no checkout event can be ours. The
  * in-person path cannot be narrowed to a link (a tap has nothing of ours on
@@ -204,7 +207,7 @@ export function isCardPresentCharge(charge: Record<string, unknown>): boolean {
  */
 export function tipFromEvent(
   event: unknown,
-  paymentLinkId: string | null,
+  paymentLinkId: string | readonly string[] | null,
   requestLinks: Record<string, RequestLinkEntry> = {},
 ): MappedTip | null {
   const evt = asObject(event);
@@ -221,7 +224,12 @@ export function tipFromEvent(
     : null;
   const amount = amountMinor(type.startsWith("checkout.session.") ? object["amount_total"] : object["amount"]);
   const currency = currencyOf(object["currency"]);
-  if (createdMs === null || amount === null || currency === null) return null;
+  // checkout.session.completed and .async_payment_succeeded are raised by the
+  // payment itself, so the event's own time is the time of payment.
+  const paidAtMs = typeof evt["created"] === "number" && Number.isSafeInteger(evt["created"]) && evt["created"] > 0
+    ? evt["created"] * 1000
+    : createdMs;
+  if (createdMs === null || paidAtMs === null || amount === null || currency === null) return null;
 
   if (type.startsWith("checkout.session.")) {
     // Ours means OUR payment link — the tip jar (a donation) or one of the
@@ -233,7 +241,8 @@ export function tipFromEvent(
     // so gating on "paid" both drops non-payments and makes the pair
     // converge on one write.
     const link = object["payment_link"];
-    const isDonation = paymentLinkId !== null && link === paymentLinkId;
+    const isDonation = typeof link === "string"
+      && (typeof paymentLinkId === "string" ? link === paymentLinkId : (paymentLinkId ?? []).includes(link));
     const request = !isDonation && typeof link === "string" ? requestLinks[link] : undefined;
     if (!isDonation && request === undefined) return null;
     if (object["payment_status"] !== "paid") return null;
@@ -260,7 +269,7 @@ export function tipFromEvent(
       // minted.
       tip.songTitle = fanText(request.title, SONG_TITLE_MAX_POINTS);
     }
-    return { id, tip };
+    return { id, tip, paidAtMs };
   }
 
   // charge.succeeded — the only other subscribed type. Card-present only;
@@ -283,5 +292,6 @@ export function tipFromEvent(
       livemode: object["livemode"] === true,
       paymentIntentId: idOf(object["payment_intent"]),
     },
+    paidAtMs,
   };
 }

@@ -34,10 +34,12 @@ import {
   sealVerified,
   tearDownConnection,
   tryDeleteEndpoint,
+  updateAppError,
 } from "./stripe-custody";
 import { TIP_EVENT_TYPES } from "./stripe-events";
 import {
   STRIPE_CONNECTS_PER_UID_PER_HOUR,
+  isDeviceHeld,
   isValidBandId,
   isValidPaymentLinkId,
   stripeConnectionRef,
@@ -151,6 +153,9 @@ export async function stripeConnectHandler(
   );
   if (!allowed) throw new HttpsError("resource-exhausted", "too many connection attempts, try later");
 
+  const existing = await lookupConnection(uid, bandId);
+  if (isDeviceHeld(existing?.doc)) throw updateAppError();
+
   const wrapper = requireWrapper();
   const api = new StripeApi(verdict.key);
 
@@ -164,7 +169,6 @@ export async function stripeConnectHandler(
     throw new HttpsError("failed-precondition", "the key is missing permissions", { checks });
   }
 
-  const existing = await lookupConnection(uid, bandId);
   if (existing && paymentLinkId === null && existing.doc.paymentLinkId !== null) {
     // Same account, fresh key: keep tracking the jar it already had. But a
     // reconnect can bring a DIFFERENT account's key, and carrying the old
@@ -210,7 +214,7 @@ export async function stripeConnectHandler(
 /** The replaced jar's link stops selling. With the OLD key: it may live on an
  * account the new one cannot touch. */
 async function retireLink(old: StripeConnectionDoc, wrapper: KeyWrapper): Promise<void> {
-  if (old.paymentLinkId === null) return;
+  if (old.paymentLinkId === null || old.key === undefined) return;
   try {
     const api = new StripeApi(await openSecret(old.key, wrapper));
     await api.post(`payment_links/${old.paymentLinkId}`, { active: "false" });
@@ -267,7 +271,14 @@ async function tryRegisterWebhook(
 // ---------------------------------------------------------------------------
 // stripeDisconnect
 
-export async function stripeDisconnectHandler(request: CallableRequest): Promise<{ ok: true }> {
+/**
+ * {bandId, deactivateLink?} → both kinds of connection go. The server can clean
+ * up at Stripe only while it holds the key. `strandedEndpoints` names a webhook
+ * endpoint it did not remove; an app that removed it itself ignores that.
+ */
+export async function stripeDisconnectHandler(
+  request: CallableRequest,
+): Promise<{ ok: true; strandedEndpoints: string[] }> {
   const uid = requireUid(request);
   const data = dataObject(request);
   const bandId = requireBandId(data);
@@ -278,12 +289,14 @@ export async function stripeDisconnectHandler(request: CallableRequest): Promise
   // deactivate the link of) a connection the real owner still relies on.
   await requireFreshSession(firestore, uid, request);
   const existing = await lookupConnection(uid, bandId);
+  const strandedEndpoints: string[] = [];
   if (existing !== null) {
-    await tearDownConnection(firestore, existing.connectionId, existing.doc, { deactivateLink });
+    const removed = await tearDownConnection(firestore, existing.connectionId, existing.doc, { deactivateLink });
+    if (!removed && existing.doc.webhookEndpointId !== null) strandedEndpoints.push(existing.doc.webhookEndpointId);
   }
   // The traces go last — a dangling pointer reads as not connected, so the
   // order can only ever fail safe — and they go even when nothing was
   // connected: a previous disconnect may have half-finished.
   await clearConnectionTraces(firestore, uid, bandId);
-  return { ok: true };
+  return { ok: true, strandedEndpoints };
 }

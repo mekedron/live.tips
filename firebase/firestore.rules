@@ -38,7 +38,7 @@ service cloud.firestore {
       allow read, write: if isOwner(uid) && notRevoked(uid);
 
       // Bands and everything nested under them (secrets/v1, sessions,
-      // relayTips, and the webhook-fed stripeTips delivery queue — the
+      // relayTips, the stripeLedger, and the old stripeTips queue — the
       // owner reads a queued tip and deletes it, delivery IS deletion) —
       // same owner-only semantics as before. The owner could also CREATE a
       // stripeTips doc; that forges nothing but their own stage, which they
@@ -101,6 +101,42 @@ service cloud.firestore {
         allow create, update: if false;
       }
 
+      // A Stripe key on its way from one of the artist's devices to another.
+      // The device that needs it creates the document; the device that has it
+      // adds `sealed`, once; the first one reads it and deletes the document.
+      // What opens `sealed` is inside the code the devices show each other and
+      // never comes here, so neither this server nor a stolen session can read
+      // the key.
+      //
+      // The document is served for five minutes from its creation, by the
+      // server's clock; sweepPendingTips removes it afterwards. The shape is
+      // pinned so that nothing else, a readable key above all, can travel this
+      // way: `sealed` is plain base64, which has no underscore, and every
+      // Stripe key has one.
+      match /keyTransfers/{transferId} {
+        function open(data) {
+          return request.time < data.createdAt + duration.value(5, 'm');
+        }
+        allow get: if isOwner(uid) && notRevoked(uid)
+          && (resource == null || open(resource.data));
+        allow create: if isOwner(uid) && notRevoked(uid)
+          && transferId.matches('^[A-Za-z0-9-]{20,64}$')
+          && request.resource.data.keys().hasOnly(['deviceId', 'bandId', 'createdAt'])
+          && request.resource.data.keys().hasAll(['deviceId', 'bandId', 'createdAt'])
+          && request.resource.data.deviceId is string
+          && request.resource.data.deviceId.matches('^[A-Za-z0-9_-]{1,64}$')
+          && request.resource.data.bandId is string
+          && request.resource.data.bandId.matches('^[A-Za-z0-9_-]{1,64}$')
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid) && notRevoked(uid)
+          && open(resource.data)
+          && !('sealed' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sealed'])
+          && request.resource.data.sealed is string
+          && request.resource.data.sealed.matches('^[A-Za-z0-9+/=]{40,1000}$');
+        allow delete: if isOwner(uid) && notRevoked(uid);
+      }
+
       // Function-written state under private/. ONLY the security doc is
       // readable (the owner may see their own revocation watermark, never
       // write it). Deliberately NOT a {document=**} read grant anymore:
@@ -157,12 +193,12 @@ service cloud.firestore {
     // write here could forge "already done" over a deletion that never ran.
     match /accountDeletions/{uid} { allow read, write: if false; }
 
-    // Cloud Stripe connections: the envelope-encrypted restricted key and
-    // webhook signing secret (KMS-wrapped — a Firestore dump alone is
-    // worthless, see functions/src/stripe-crypto.ts). Server-only, ALWAYS,
-    // for every principal including the owning artist: the entire point of
-    // key custody is that no device ever holds the key again, so no rule
-    // here may ever grant a read. Explicit rather than falling through to
+    // Cloud Stripe connections: the webhook signing secret and, for a band
+    // connected through stripeConnect, the restricted key (both KMS-wrapped —
+    // a Firestore dump alone is worthless, see functions/src/stripe-crypto.ts).
+    // Server-only, ALWAYS, for every principal including the owning artist:
+    // no device needs either of them from here, so no rule may ever grant a
+    // read. Explicit rather than falling through to
     // the default deny, so nobody "opens it up" without meeting this comment.
     match /stripeConnections/{connectionId} { allow read, write: if false; }
 

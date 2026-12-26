@@ -14,7 +14,7 @@ import { dataObject, requireUid } from "./jars";
 import { kmsKeyWrapper } from "./kms";
 import { StripeApi, runKeyProbes } from "./stripe-api";
 import { stripeToHttpsError } from "./stripe-connect";
-import { lookupConnection } from "./stripe-custody";
+import { lookupConnection, updateAppError } from "./stripe-custody";
 import { openSecret } from "./stripe-crypto";
 import { nextPageCursor, parseProxyRequest, sanitizeCardPresentCharge, sanitizeCheckoutSession, sanitizeEvent } from "./stripe-ops";
 import { TIP_EVENT_TYPES } from "./stripe-events";
@@ -22,6 +22,7 @@ import {
   MAX_REQUEST_LINKS,
   STRIPE_EVENTS_PER_UID_PER_HOUR,
   STRIPE_PROXY_PER_UID_PER_HOUR,
+  isDeviceHeld,
   isValidBandId,
   isValidPaymentLinkId,
   stripeConnectionRef,
@@ -51,7 +52,15 @@ export async function stripeProxyHandler(request: CallableRequest): Promise<Reco
   if (!allowed) throw new HttpsError("resource-exhausted", "too many requests, try later");
 
   const connection = await lookupConnection(uid, bandId);
-  if (connection === null) {
+  // The key of this band lives on the artist's devices. An app that does not
+  // know that yet still runs a set: its poll and its lists find nothing new
+  // here, and the tips reach it through Firestore.
+  if (isDeviceHeld(connection?.doc)) {
+    if (req.op === "listEvents") return { events: [], hasMore: false };
+    if (req.op === "listTips") return { sessions: [], hasMore: false, nextCursor: null };
+    throw updateAppError();
+  }
+  if (connection === null || connection.doc.key === undefined) {
     throw new HttpsError("failed-precondition", "Stripe is not connected for this band", { reason: "not-connected" });
   }
 
