@@ -149,20 +149,27 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
         // rebuilds the set from them.
         debugPrint('revocation: session stop failed: $e');
       }
-      final bandIds = ref
-          .read(accountDataRepositoryProvider)
-          .listBands()
-          .map((b) => b.id)
-          .toList();
+      final uid = ref.read(authControllerProvider).user?.uid;
+      final local = ref.read(localStoreProvider);
+      final bandIds = {
+        for (final band in ref.read(accountDataRepositoryProvider).listBands())
+          band.id,
+        // The list above is empty until the first cloud data has arrived, and
+        // a revoked device must not keep a Stripe key because of that.
+        if (uid != null) ...local.readStripeKeyBands(uid),
+      };
       final secure = ref.read(secureStoreProvider);
       for (final id in bandIds) {
         try {
           await secure.wipeAccount(id);
         } catch (_) {
           // A locked keychain leaves that band's secrets behind — the sign-out
-          // still happens, which is the part the user asked for.
+          // still happens, which is the part the user asked for. The next
+          // start tries again.
+          await local.addPendingSecretWipe(id);
         }
       }
+      if (uid != null) await local.clearStripeKeyBands(uid);
       await ref.read(authControllerProvider.notifier).signOut();
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(

@@ -8,6 +8,7 @@ import '../data/firebase/link_codes.dart';
 import '../domain/app_account.dart';
 import 'auth_providers.dart';
 import 'providers.dart';
+import 'venue_providers.dart';
 
 /// Everything the Security section and the QR add-device flow hang off.
 /// Kept out of providers.dart so the device surface can grow (and be
@@ -42,6 +43,7 @@ final functionsProvider = Provider<FirebaseFunctions?>((ref) {
 final deviceRegistryProvider = Provider<DeviceRegistry>((ref) => DeviceRegistry(
       db: ref.watch(firestoreProvider),
       deviceId: ref.watch(deviceIdProvider),
+      kind: ref.watch(deviceKindProvider)?.name,
       // Through the provider, not the bare function: tests override it so
       // registration doesn't hang on the device-info platform channel.
       describe: ref.watch(describeDeviceProvider),

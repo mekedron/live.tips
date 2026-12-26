@@ -235,7 +235,8 @@ class LtPrimaryButton extends StatelessWidget {
             height: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
-              color: c.onAccent,
+              // On the grey of a disabled button.
+              color: c.accent,
             ),
           )
         : Row(
@@ -249,7 +250,8 @@ class LtPrimaryButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -549,6 +551,53 @@ class LtRow extends StatelessWidget {
     );
     if (onTap == null) return row;
     return InkWell(onTap: onTap, child: row);
+  }
+}
+
+/// [child] (an icon) wearing the coral "unread" dot on its corner.
+class LtUnreadDot extends StatelessWidget {
+  const LtUnreadDot({
+    super.key,
+    required this.child,
+    required this.unread,
+    this.dotKey,
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final bool unread;
+  final Key? dotKey;
+
+  /// What the dot means, for a reader who cannot see it.
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        if (unread)
+          Positioned(
+            top: -2,
+            right: -3,
+            child: Semantics(
+              label: semanticLabel,
+              child: Container(
+                key: dotKey,
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: c.accent,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.card, width: 1.5),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 
