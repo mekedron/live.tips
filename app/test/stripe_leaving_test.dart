@@ -420,8 +420,10 @@ void main() {
     testWidgets('is named with the devices that still use it', (tester) async {
       await show(tester, onTablet: 'wxyz');
       expect(shared, findsOneWidget);
-      expect(find.textContaining('Get the key from another device'),
-          findsNothing);
+      expect(
+          find.textContaining(
+              'Choose "Get the key from another device" there.'),
+          findsOneWidget);
     });
 
     testWidgets('is nobody\'s when the others have the new one, or after a '

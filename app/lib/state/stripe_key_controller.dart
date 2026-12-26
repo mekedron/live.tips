@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/stripe_onboarding.dart';
 import '../data/repository/firestore_repository.dart';
+import '../data/stripe/key_transfer.dart';
 import '../data/stripe/stripe_catch_up.dart';
 import '../data/stripe/stripe_clean_up.dart';
 import '../data/stripe/stripe_client.dart';
@@ -12,6 +13,7 @@ import '../data/stripe/stripe_connector.dart';
 import '../data/stripe/stripe_hook_api.dart';
 import '../data/stripe/stripe_requests.dart';
 import '../data/stripe/stripe_song_link_sync.dart';
+import '../domain/device_kind.dart';
 import '../domain/song_request_settings.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/stripe_leftovers.dart';
@@ -20,6 +22,7 @@ import 'auth_providers.dart';
 import 'device_providers.dart';
 import 'providers.dart';
 import 'stripe_leftovers.dart';
+import 'venue_providers.dart';
 
 /// Everything that is done with the Stripe key of an ACCOUNT's band on this
 /// device: connecting it, checking it, handing missed tips to the server, and
@@ -397,6 +400,46 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         await publishKeys();
       });
 
+  // --- Between two devices ---
+
+  /// The key of [bandId] on this device, if it works as far as this device
+  /// knows. Null otherwise.
+  Future<String?> workingKey(String bandId) async {
+    String? key;
+    try {
+      key = await _repo?.readApiKey(bandId);
+    } catch (_) {
+      // Locked keychain: as good as no key.
+    }
+    final open = ref.read(appStateProvider);
+    final dead = open.accountId == bandId &&
+        open.stripeKeyTrouble == StripeKeyTrouble.dead;
+    return key == null || dead || !fits(bandId, key) ? null : key;
+  }
+
+  /// Checks a key another device sent for [bandId] and saves it. Throws
+  /// [StripeConnectException] or [StripeApiException] with nothing saved.
+  Future<void> receive(String bandId, String key) => _inTurn(() async {
+        final repo = _repo;
+        if (repo == null ||
+            ref.read(artistKindProvider) != ArtistKind.signedIn ||
+            ref.read(deviceKindProvider) == DeviceKind.venue) {
+          throw const StripeConnectException(StripeConnectFailure.server);
+        }
+        await _connector(repo).adopt(bandId, key);
+        if (_isOpen(bandId)) {
+          _known = _nowIn(repo, bandId);
+          await ref
+              .read(appStateProvider.notifier)
+              .refreshStripe(keyWorks: true);
+          state = StripeCheckVerdict.healthy;
+          unawaited(_afterCheck(repo, bandId));
+        }
+        // The other device waits for this entry. Without a network it is
+        // written later, and the key is here all the same.
+        unawaited(publishKeys());
+      });
+
   // --- Leaving ---
 
   /// Disconnects the open band. With a working key the webhook and the links
@@ -493,20 +536,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final notes = ref.read(localStoreProvider).readStripeDeviceState(bandId);
     final songLinks =
         repo.readBandSettings(bandId).songRequests.stripeLinkTargets.keys;
-    String? key;
-    try {
-      key = await repo.readApiKey(bandId);
-    } catch (_) {
-      // Locked keychain: as good as no key.
-    }
-    final open = ref.read(appStateProvider);
-    final usable = key != null &&
-        fits(bandId, key) &&
-        !(open.accountId == bandId &&
-            open.stripeKeyTrouble == StripeKeyTrouble.dead);
+    final key = await workingKey(bandId);
     final connectionId = connection?.connectionId;
     return StripeCleanUp(
-      requests: usable ? StripeRequests(_client(key)) : null,
+      requests: key == null ? null : StripeRequests(_client(key)),
       all: StripeLeftovers(
         bandName: name,
         pageName: jar?.displayName,
@@ -529,6 +562,15 @@ class StripeTipLinkOff implements Exception {
 /// See [StripeConnector.repairDelay].
 final stripeRepairDelayProvider =
     Provider<Duration>((ref) => const Duration(seconds: 3));
+
+/// Null where there is no account to move a key in.
+final keyTransfersProvider = Provider<KeyTransfers?>((ref) {
+  final db = ref.watch(firestoreProvider);
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
+  if (db == null || uid == null) return null;
+  return KeyTransfers(
+      db: db, uid: uid, registry: ref.watch(deviceRegistryProvider));
+});
 
 final stripeKeyProvider =
     NotifierProvider<StripeKeyController, StripeCheckVerdict?>(

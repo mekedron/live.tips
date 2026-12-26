@@ -591,6 +591,36 @@ class StripeConnector {
     return shared;
   }
 
+  /// Makes [key], which came from another of the artist's devices, this
+  /// device's key too. The band is connected already, so only this device's own
+  /// check stands before it is saved: the key has to see the band's tip link.
+  /// Throws with nothing saved.
+  Future<void> adopt(String bandId, String key) async {
+    final band = await _fetch(bandId);
+    final jar = band.tipJar;
+    final connection = band.connection;
+    if (jar == null || connection != null && !connection.onDevices) {
+      throw const StripeConnectException(StripeConnectFailure.account);
+    }
+    final requests = StripeRequests(clientFor(key));
+    try {
+      final misfit = await _atStripe(() => _misfit(requests, key, jar));
+      if (misfit != null) throw StripeConnectException(misfit);
+    } finally {
+      requests.close();
+    }
+    if (!stillHere()) throw _gone;
+    await repo.writeApiKey(bandId, key);
+    if (!stillHere()) {
+      await repo.deleteApiKey(bandId);
+      throw _gone;
+    }
+    await _note(
+        bandId,
+        (n) => n.copyWith(
+            unfitFor: null, sawWebhook: connection != null || n.sawWebhook));
+  }
+
   // --- Checking and repairing ---
 
   /// Finishes an interrupted connect, then makes sure that Stripe still

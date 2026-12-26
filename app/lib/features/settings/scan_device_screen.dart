@@ -9,11 +9,13 @@ import '../../core/deep_links.dart';
 import '../../core/theme.dart';
 import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
+import '../../data/stripe/key_transfer.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../stripe/stripe_added_notice.dart';
 
 /// Whether this build can show a camera. mobile_scanner also runs on macOS
 /// and the web, but a laptop webcam pointed at a phone is a worse experience
@@ -75,7 +77,7 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
   }
 
   void _onDetect(BarcodeCapture capture) {
-    if (_busy) return;
+    if (_busy || _phase != _Phase.scanning) return;
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
       if (raw == null) continue;
@@ -84,18 +86,22 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
         unawaited(_redeem(code));
         return;
       }
+      // A Stripe key's code: not one for this, and it goes nowhere.
+      if (KeyTransferCode.looksLike(raw)) return _refuse();
     }
+  }
+
+  void _refuse() {
+    unawaited(_scanner?.stop());
+    setState(() {
+      _error = LinkCodeErrorKind.notFound;
+      _phase = _Phase.failed;
+    });
   }
 
   void _submitManual() {
     final code = parseLinkCode(_manual.text);
-    if (code == null) {
-      setState(() {
-        _error = LinkCodeErrorKind.notFound;
-        _phase = _Phase.failed;
-      });
-      return;
-    }
+    if (code == null) return _refuse();
     unawaited(_redeem(code));
   }
 
@@ -109,6 +115,8 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
     });
     final service = ref.read(linkCodeServiceProvider);
     final termsLanguage = context.s.locale.languageCode;
+    // The account that opens may take this screen with it.
+    final justAdded = ref.read(deviceJustAddedProvider.notifier);
     try {
       final description = await describeThisDevice();
       final nonce = await service.redeemLinkCode(
@@ -140,6 +148,7 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
       if (user == null) {
         throw const LinkCodeError(LinkCodeErrorKind.unknown, 'sign-in failed');
       }
+      justAdded.set();
       // Claim our place in the account's device list before leaving — the
       // Security screen on the other device should list us immediately.
       await ref.read(deviceRegistryProvider).registerThisDevice(user.uid);

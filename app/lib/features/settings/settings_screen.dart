@@ -85,18 +85,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         sessionKey: 'settings.main.stop_session_remove_profile')) {
       return;
     }
-    final stake = await stripeKeysAtStake(ref);
-    if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
+    final confirmed = await askWithStripeKeysAtStake<bool>(
+      context,
+      ref,
+      wipe: true,
+      builder: (context, warning) => AlertDialog(
         constraints: const BoxConstraints(maxWidth: 440),
         scrollable: true,
         title: Text(s.t('settings.device_kind.change_title')),
         content: DialogWithWarning(
           s.t('settings.device_kind.change_body'),
-          warning:
-              stake == null ? null : StripeKeysAtStakeBox(stake, wipe: true),
+          warning: warning,
         ),
         actions: [
           TextButton(

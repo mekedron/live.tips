@@ -86,6 +86,8 @@ class StripeNotice extends StatelessWidget {
     this.warning = true,
     this.action,
     this.onAction,
+    this.link,
+    this.onLink,
   });
 
   final IconData icon;
@@ -96,6 +98,10 @@ class StripeNotice extends StatelessWidget {
   final bool warning;
   final String? action;
   final VoidCallback? onAction;
+
+  /// Lighter than [action], for a way out beside the dialog's own buttons.
+  final String? link;
+  final VoidCallback? onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +152,14 @@ class StripeNotice extends StatelessWidget {
                 style: const TextStyle(
                     fontSize: 13.5, fontWeight: FontWeight.w700),
               ),
+            ),
+          ],
+          if (link != null) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: onLink,
+              child: Text(link!),
             ),
           ],
         ],

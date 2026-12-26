@@ -343,20 +343,25 @@ class DeviceRegistry {
   Stream<List<DeviceInfo>> watchDevices(String uid) {
     final devices = _devices(uid);
     if (devices == null) return Stream.value(const []);
-    return devices.snapshots().map((snap) {
-      final list = snap.docs
-          .map((d) =>
-              DeviceInfo.fromJson(d.id, d.data(), isCurrent: d.id == deviceId))
-          .where((device) => !device.revoked || device.isCurrent)
-          .toList()
-        ..sort((a, b) {
-          // This device pins to the top; the rest by recency.
-          if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
-          return b.lastSeenAtMs.compareTo(a.lastSeenAtMs);
-        });
-      return list;
-    });
+    return devices.snapshots().map(_list);
   }
+
+  /// The same list, asked for now. Offline it is what this device remembers.
+  Future<List<DeviceInfo>> listDevices(String uid) async {
+    final devices = _devices(uid);
+    return devices == null ? const [] : _list(await devices.get());
+  }
+
+  List<DeviceInfo> _list(QuerySnapshot<Map<String, dynamic>> snap) => snap.docs
+      .map((d) =>
+          DeviceInfo.fromJson(d.id, d.data(), isCurrent: d.id == deviceId))
+      .where((device) => !device.revoked || device.isCurrent)
+      .toList()
+    ..sort((a, b) {
+      // This device pins to the top; the rest by recency.
+      if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
+      return b.lastSeenAtMs.compareTo(a.lastSeenAtMs);
+    });
 
   /// True once THIS device's doc says revoked — the cooperative signal the
   /// app honours by signing itself out. A doc that was never created (or is

@@ -116,17 +116,16 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   /// doing something to a device somewhere else.
   Future<void> _confirmSignOutSelf() async {
     final s = context.s;
-    final stake = await stripeKeysAtStake(ref);
-    if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
+    final confirmed = await askWithStripeKeysAtStake<bool>(
+      context,
+      ref,
+      builder: (context, warning) => AlertDialog(
         constraints: const BoxConstraints(maxWidth: 440),
         scrollable: true,
         title: Text(s.t('settings.security.sign_out_self_title')),
         content: DialogWithWarning(
           s.t('settings.security.sign_out_self_body'),
-          warning: stake == null ? null : StripeKeysAtStakeBox(stake),
+          warning: warning,
         ),
         actions: [
           TextButton(
