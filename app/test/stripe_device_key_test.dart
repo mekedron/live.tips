@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -368,13 +369,25 @@ void main() {
     expect(notes.leavingLinks, isEmpty);
   }
 
+  /// The webhook, the tip link and the song link of account A.
+  void expectEverythingLeft(StripeDevice phone, String connectionId) {
+    final kept = phone.local.readStripeLeftovers().single;
+    expect(kept.uid, StripeWorld.uid);
+    expect(kept.left.webhook,
+        'https://tip.live.tips/stripe/webhook/$connectionId');
+    expect(kept.left.links, isTrue);
+    expect(kept.left.songs, 1);
+    expect(kept.left.pageName, 'Neon Foxes');
+    expect(jsonEncode(kept.toJson()), isNot(contains('rk_')));
+  }
+
   group('finishing a connect', () {
     test('a change of the account leaves nothing behind in the old one',
         () async {
       final (w, phone) = await leavingA();
-      final result = await phone.stripe
+      await phone.stripe
           .connect(key, draft: StripeDevice.draft, changeAccount: true);
-      expect(result.left.isEmpty, isTrue);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
       await expectMovedToB(w, phone);
     });
 
@@ -382,23 +395,57 @@ void main() {
       final (w, phone) =
           await leavingA(deniedLater: {'webhook_endpoints:write'});
       final before = phone.app.stripeConnection!.connectionId;
-      final result = await phone.stripe
+      await phone.stripe
           .connect(key, draft: StripeDevice.draft, changeAccount: true);
-      expect(result.left.webhook,
-          'https://tip.live.tips/stripe/webhook/$before');
-      expect(result.left.links, isFalse);
+      final left = phone.local.readStripeLeftovers().single.left;
+      expect(left.webhook, 'https://tip.live.tips/stripe/webhook/$before');
+      expect(left.links, isFalse);
       expect(w.stripe.endpoints, hasLength(2));
     });
 
     test('an old key that is gone leaves everything to the artist', () async {
       final (w, phone) = await leavingA();
       w.stripe.keys.remove(other);
-      final result = await phone.stripe
+      final before = phone.app.stripeConnection!.connectionId;
+      await phone.stripe
           .connect(key, draft: StripeDevice.draft, changeAccount: true);
-      expect(result.left.webhook, isNotNull);
-      expect(result.left.links, isTrue);
-      expect(result.left.songs, 1);
+      expectEverythingLeft(phone, before!);
     });
+
+    for (final (moment, keySaved) in [
+      ('before the key is saved', false),
+      ('after the key is saved', true),
+    ]) {
+      test('an old key that is gone, and the app killed $moment: what stays is '
+          'kept, once', () async {
+        final (w, phone) = await leavingA();
+        w.stripe.keys.remove(other);
+        final before = phone.app.stripeConnection!.connectionId;
+        final reached = Completer<void>();
+        Future<void> killed([Object? _]) {
+          if (!reached.isCompleted) reached.complete();
+          return Completer<void>().future;
+        }
+
+        if (keySaved) {
+          w.liveTips.before =
+              (name) async => name == 'stripeLinksSync' ? await killed() : null;
+        } else {
+          phone.secure.beforeWrite = killed;
+        }
+        unawaited(phone.stripe
+            .connect(key, draft: StripeDevice.draft, changeAccount: true));
+        await reached.future;
+        expect(await phone.key, keySaved ? key : other);
+        expectEverythingLeft(phone, before!);
+
+        w.liveTips.before = null;
+        final again = await w.device(restarts: phone);
+        expect(await again.stripe.check(), isTrue);
+        expect(await again.key, key);
+        expectEverythingLeft(again, before);
+      });
+    }
 
     test('killed before the key is saved: the band has the new link already, '
         'and the next start does the rest', () async {
@@ -740,7 +787,7 @@ void main() {
       final left = await phone.stripe.disconnect();
       await pumpEventQueue();
 
-      expect(left.isEmpty, isTrue);
+      expect(left, isNull);
       expect(w.stripe.endpoints, isEmpty);
       expect(w.stripe.links.values.single['active'], isFalse);
       expect(w.stripe.writes.last.method, 'DELETE',
@@ -758,7 +805,7 @@ void main() {
       final tablet = await w.device(id: 'tablet');
       final id = tablet.app.stripeConnection!.connectionId;
 
-      final left = await tablet.stripe.disconnect();
+      final left = (await tablet.stripe.disconnect())!.left;
       expect(left.webhook, 'https://tip.live.tips/stripe/webhook/$id');
       expect(left.links, isTrue);
       expect(left.bandName, 'Neon Foxes');

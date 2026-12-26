@@ -14,10 +14,12 @@ import '../data/stripe/stripe_requests.dart';
 import '../data/stripe/stripe_song_link_sync.dart';
 import '../domain/song_request_settings.dart';
 import '../domain/stripe_connection.dart';
+import '../domain/stripe_leftovers.dart';
 import '../domain/tip_jar.dart';
 import 'auth_providers.dart';
 import 'device_providers.dart';
 import 'providers.dart';
+import 'stripe_leftovers.dart';
 
 /// Everything that is done with the Stripe key of an ACCOUNT's band on this
 /// device: connecting it, checking it, handing missed tips to the server, and
@@ -100,8 +102,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           throw const StripeConnectException(StripeConnectFailure.server);
         }
         final bandId = ref.read(appStateProvider).accountId;
-        final result = await _connector(repo).connect(bandId, key.trim(),
-            draft: draft, changeAccount: changeAccount);
+        final StripeConnectResult result;
+        try {
+          result = await _connector(repo).connect(bandId, key.trim(),
+              draft: draft, changeAccount: changeAccount);
+        } finally {
+          await _showLeftovers();
+        }
         _known = (
           repo.readStripeConnection(bandId)?.connectionId,
           result.jar.paymentLinkId,
@@ -111,6 +118,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         await publishKeys();
         return result;
       });
+
+  /// A band that went to another Stripe account may have left something in the
+  /// old one, whatever became of the page the key was pasted on.
+  Future<void> _showLeftovers() async {
+    if (ref.mounted) await ref.read(stripeLeftoversProvider.notifier).show();
+  }
 
   /// The steps after the band's new key is saved, also when they were cut off
   /// and the next check resumes them.
@@ -244,6 +257,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         } catch (e) {
           debugPrint('stripe check: $e');
           return false;
+        } finally {
+          await _showLeftovers();
         }
       });
 
@@ -386,27 +401,61 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   /// Disconnects the open band. With a working key the webhook and the links
   /// are removed at Stripe first; when Stripe cannot be reached nothing
-  /// happens at all, and the error is thrown. Returns what stays there.
-  Future<StripeLeftovers> disconnect() => _inTurn(() async {
+  /// happens at all, and the error is thrown: [StripeTipLinkOff] when it was
+  /// too late for that. Returns what stays there, held for the caller to show.
+  Future<KeptLeftovers?> disconnect() => _inTurn(() async {
         final app = ref.read(appStateProvider);
         final repo = _repo;
         var left = const StripeLeftovers(bandName: '');
+        var linkOff = false;
         if (app.stripeOnServer) {
           // The server's key cleans up the webhook; the link goes first.
           final requests = ref.read(stripeRequestsFactoryProvider)();
           try {
             if (app.tipJar case final jar?) {
               await requests?.deactivatePaymentLink(jar.paymentLinkId);
+              linkOff = requests != null;
             }
           } catch (_) {
           } finally {
             requests?.close();
           }
         } else if (repo != null) {
-          left = await (await cleanUpFor(app.accountId)).run();
+          final cleanUp = await cleanUpFor(app.accountId);
+          try {
+            left = await cleanUp.run();
+          } on StripeApiException catch (e) {
+            // Stripe turned the key down: that is another question.
+            if (e.statusCode == 401 || !cleanUp.tipLinkOff) rethrow;
+            throw const StripeTipLinkOff();
+          } catch (_) {
+            if (cleanUp.tipLinkOff) throw const StripeTipLinkOff();
+            rethrow;
+          }
+          linkOff = cleanUp.tipLinkOff;
         }
-        final stranded =
-            await ref.read(appStateProvider.notifier).disconnectStripe();
+        final List<String> stranded;
+        try {
+          stranded =
+              await ref.read(appStateProvider.notifier).disconnectStripe();
+        } catch (_) {
+          if (linkOff) throw const StripeTipLinkOff();
+          rethrow;
+        }
+        if (app.stripeOnServer && stranded.isNotEmpty) {
+          left = StripeLeftovers(
+              bandName: app.displayName,
+              webhook: stranded.join(', '),
+              livemode: !app.isTestMode);
+        }
+        final kept = left.isEmpty
+            ? null
+            : KeptLeftovers(
+                app.tipJar?.paymentLinkId ?? left.webhook ?? '', left,
+                uid: repo?.uid);
+        if (kept != null) {
+          await ref.read(stripeLeftoversProvider.notifier).hold(kept);
+        }
         await _pointTipPageAt(null);
         // Their links are gone; a later connect has to make new ones.
         final band = ref.read(appStateProvider).band;
@@ -420,12 +469,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         _known = (null, null);
         state = null;
         await publishKeys();
-        return app.stripeOnServer && stranded.isNotEmpty
-            ? StripeLeftovers(
-                bandName: app.displayName,
-                webhook: stranded.join(', '),
-                livemode: !app.isTestMode)
-            : left;
+        return kept;
       });
 
   /// What has to be removed at Stripe when [bandId] goes, together with the
@@ -465,6 +509,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       requests: usable ? StripeRequests(_client(key)) : null,
       all: StripeLeftovers(
         bandName: name,
+        pageName: jar?.displayName,
         webhook: connectionId == null ? null : stripeWebhookUrl(connectionId),
         links: jar != null,
         songs: songLinks.length,
@@ -474,6 +519,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       linkIds: [?jar?.paymentLinkId, ...songLinks],
     );
   }
+}
+
+/// A disconnect stopped after the tip link was switched off.
+class StripeTipLinkOff implements Exception {
+  const StripeTipLinkOff();
 }
 
 /// See [StripeConnector.repairDelay].

@@ -15,6 +15,7 @@ import '../domain/news.dart';
 import '../domain/pending_redirect.dart';
 import '../domain/relay_jar.dart';
 import '../domain/stripe_device_state.dart';
+import '../domain/stripe_leftovers.dart';
 import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
 
@@ -606,6 +607,47 @@ class LocalStore {
 
   Future<void> clearStripeKeyBands(String uid) =>
       _prefs.remove(_stripeKeyBands(uid));
+
+  static const _kStripeLeftovers = 'stripe_leftovers_v1';
+
+  /// What artists still have to clean up at Stripe themselves. Not part of an
+  /// account's data: it outlives the sign-out and the account, and goes only
+  /// when it was read or the device is wiped.
+  List<KeptLeftovers> readStripeLeftovers() {
+    final raw = _prefs.getString(_kStripeLeftovers);
+    if (raw == null) return const [];
+    try {
+      return [
+        for (final kept in jsonDecode(raw) as List)
+          KeptLeftovers.fromJson(kept as Map<String, dynamic>),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _saveStripeLeftovers(List<KeptLeftovers> all) => all.isEmpty
+      ? _prefs.remove(_kStripeLeftovers)
+      : _prefs.setString(_kStripeLeftovers,
+          jsonEncode([for (final kept in all) kept.toJson()]));
+
+  /// Adds [kept], or replaces what was kept under its id.
+  Future<void> keepStripeLeftovers(KeptLeftovers kept) => _saveStripeLeftovers([
+        for (final other in readStripeLeftovers())
+          if (other.id != kept.id) other,
+        kept,
+      ]);
+
+  Future<void> dropStripeLeftovers(Set<String> ids) => _saveStripeLeftovers([
+        for (final kept in readStripeLeftovers())
+          if (!ids.contains(kept.id)) kept,
+      ]);
+
+  /// Account [uid] is deleted: what it has left is for whoever deleted it.
+  Future<void> disownStripeLeftovers(String uid) => _saveStripeLeftovers([
+        for (final kept in readStripeLeftovers())
+          kept.uid == uid ? kept.withoutAccount() : kept,
+      ]);
 
   /// The tip URL of a jar that stopped working and was auto-replaced, kept
   /// until the artist dismisses the "please reprint" notice. Null when there

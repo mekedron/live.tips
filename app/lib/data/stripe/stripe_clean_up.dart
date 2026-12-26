@@ -1,30 +1,6 @@
+import '../../domain/stripe_leftovers.dart';
 import 'stripe_client.dart';
 import 'stripe_requests.dart';
-
-/// What stays in the artist's Stripe account after a band let go of it.
-class StripeLeftovers {
-  const StripeLeftovers({
-    required this.bandName,
-    this.webhook,
-    this.links = false,
-    this.songs = 0,
-    this.livemode = true,
-  });
-
-  final String bandName;
-
-  /// The webhook's address, or its id at Stripe when that is all there is.
-  final String? webhook;
-
-  /// The tip link, and the links of this many songs.
-  final bool links;
-  final int songs;
-
-  /// Where in the dashboard to look.
-  final bool livemode;
-
-  bool get isEmpty => webhook == null && !links;
-}
 
 /// Removes a band's webhook and deactivates its payment links. Everything it
 /// needs is gathered beforehand, so it can run after the band is gone.
@@ -46,6 +22,13 @@ class StripeCleanUp {
 
   bool get possible => requests != null;
 
+  /// See [KeptLeftovers.id].
+  String get id => linkIds.firstOrNull ?? all.webhook ?? '';
+
+  /// The tip link sells nothing any more, wherever the rest has got to.
+  bool get tipLinkOff => _tipLinkOff;
+  bool _tipLinkOff = false;
+
   /// Returns what is left. Throws when Stripe cannot be reached or refuses the
   /// key.
   Future<StripeLeftovers> run() async {
@@ -57,6 +40,7 @@ class StripeCleanUp {
       for (final id in linkIds) {
         try {
           await requests.deactivatePaymentLink(id);
+          if (all.links && id == linkIds.first) _tipLinkOff = true;
         } on StripeApiException catch (e) {
           if (e.isNotFound) continue;
           if (!e.isPermissionError) rethrow;
@@ -78,6 +62,7 @@ class StripeCleanUp {
     }
     return StripeLeftovers(
       bandName: all.bandName,
+      pageName: all.pageName,
       webhook: hookStays ? all.webhook : null,
       links: linksStay,
       songs: linksStay ? all.songs : 0,

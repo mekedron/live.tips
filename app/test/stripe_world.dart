@@ -37,6 +37,9 @@ class FakeStripe {
 
   bool offline = false;
 
+  /// Requests of this method that never arrive.
+  String? lost;
+
   /// Called after a change that a webhook reports.
   void Function(String endpointId, String type)? onEvent;
   int _n = 0;
@@ -54,7 +57,7 @@ class FakeStripe {
       [for (final r in requests) if (r.method != 'GET') r];
 
   http.Client client() => MockClient((request) async {
-        if (offline) throw http.ClientException('offline');
+        if (offline || request.method == lost) throw http.ClientException('offline');
         final key =
             request.headers['Authorization']!.replaceFirst('Bearer ', '');
         final path = request.url.path.replaceFirst('/v1/', '');

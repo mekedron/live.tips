@@ -305,7 +305,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         messenger.showSnackBar(SnackBar(content: Text(s.t(key))));
     List<String> stranded;
     try {
-      stranded = await runAccountDelete(ref);
+      stranded = await runAccountDelete(ref,
+          onDeleted: () => leftovers.expect(cleanUps, accountDeleted: true));
     } on AccountCallError catch (e) {
       if (mounted) setState(() => _busy = false);
       // Never "deleted anyway": a refused or half-finished delete is an

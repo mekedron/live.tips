@@ -183,16 +183,21 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
             ),
           )
         else ...[
+          // A key without a permission is replaced by a new one, also where
+          // the form otherwise has no such link.
+          if (widget.onCreate != null || checks != null)
+            TextButton(
+              onPressed: widget.onCreate ??
+                  () => openExternal(createKeyUrl(
+                      webhook:
+                          ref.read(artistKindProvider) != ArtistKind.guest)),
+              child: Text(s.t('stripe.paste.create')),
+            ),
           if (checks != null)
             TextButton(
               onPressed: () => openExternal(
                   apiKeysDashboardUrl(livemode: stripeKeyIsLive(_key.text))),
               child: Text(s.t('onboarding.key_guide.open_dashboard')),
-            ),
-          if (widget.onCreate != null)
-            TextButton(
-              onPressed: widget.onCreate,
-              child: Text(s.t('stripe.paste.create')),
             ),
         ],
         if (checks != null) ...[

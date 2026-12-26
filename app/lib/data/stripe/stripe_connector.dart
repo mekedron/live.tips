@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/stripe_onboarding.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/stripe_device_state.dart';
+import '../../domain/stripe_leftovers.dart';
 import '../../domain/tip_jar.dart';
 import '../local_store.dart';
 import '../repository/firestore_repository.dart';
@@ -64,7 +65,6 @@ class StripeConnectResult {
     required this.oldKeyTail,
     this.oldKeyLive,
     this.leftLinks = const [],
-    this.left = const StripeLeftovers(bandName: ''),
   });
 
   /// The band's tip link now.
@@ -81,10 +81,8 @@ class StripeConnectResult {
   /// The mode of the key the band used until now. Null when there was none.
   final bool? oldKeyLive;
 
-  /// The links of the account the band left, and what could not be removed
-  /// there.
+  /// The links of the account the band left.
   final List<String> leftLinks;
-  final StripeLeftovers left;
 
   bool get changedAccount => hadTipLink && newTipLink;
 }
@@ -200,6 +198,7 @@ class StripeConnector {
                         oldJar.paymentLinkId,
                         ...band.settings.songRequests.stripeLinkTargets.keys,
                       ],
+                leavingName: fits ? null : oldJar?.displayName,
                 oldKeyHint: oldKey == null || oldKey.length < 12
                     ? band.connection?.keyHint
                     : stripeKeyHint(oldKey),
@@ -277,11 +276,13 @@ class StripeConnector {
     try {
       if (made != null) await repo.saveTipJar(bandId, made);
       // With the old key, which the new one is about to replace.
-      final left = await _leaveAccount(bandId, key, notes);
+      await _leaveAccount(bandId, key, notes);
       await _saveKey(bandId, key);
       await _note(
           bandId,
           (n) => n.copyWith(
+                // Of the account the band left: the new key cannot help there.
+                staleEndpoints: notes.leavingLinks.isEmpty ? null : const [],
                 unfitFor: null,
                 sawWebhook: !guest,
                 // A band's first tip link has no past to catch up with.
@@ -299,7 +300,6 @@ class StripeConnector {
             oldTail.isEmpty || oldTail == stripeKeyTail(key) ? null : oldTail,
         oldKeyLive: oldHint == null ? null : stripeKeyIsLive(oldHint),
         leftLinks: notes.leavingLinks,
-        left: left,
       );
       await afterConnect(bandId, result);
       if (!guest) await _deleteStale(bandId, requests);
@@ -308,6 +308,7 @@ class StripeConnector {
           (n) => n.copyWith(
                 pendingJar: null,
                 leavingLinks: const [],
+                leavingName: null,
                 oldKeyHint: null,
                 reservedId: null,
                 reservedOver: null,
@@ -340,18 +341,22 @@ class StripeConnector {
   /// After a change of the Stripe account: the old one's links stop selling
   /// and its webhook goes. Only the old key can do that, and only to it does a
   /// webhook that is not found mean one that is gone.
-  Future<StripeLeftovers> _leaveAccount(
+  ///
+  /// What stays there is kept on this device before the new key replaces the
+  /// old one: after that nobody could find it out again.
+  Future<void> _leaveAccount(
       String bandId, String newKey, StripeDeviceState notes) async {
-    if (notes.leavingLinks.isEmpty) {
-      return const StripeLeftovers(bandName: '');
-    }
+    if (notes.leavingLinks.isEmpty) return;
     final oldKey = await repo.readApiKey(bandId);
+    // The new key is in place only after this ran to its end.
+    if (oldKey == newKey) return;
     final tail = stripeKeyTail(notes.oldKeyHint ?? '');
     final oldConnection = notes.reservedOver;
     final stale = notes.staleEndpoints;
     final all = StripeLeftovers(
       bandName:
           repo.listBands().where((b) => b.id == bandId).firstOrNull?.name ?? '',
+      pageName: notes.leavingName,
       webhook: stale.isEmpty
           ? null
           : oldConnection == null
@@ -361,8 +366,6 @@ class StripeConnector {
       songs: notes.leavingLinks.length - 1,
       livemode: tail.isEmpty || stripeKeyIsLive(notes.oldKeyHint!),
     );
-    // The new key is in place only after this ran to its end.
-    if (oldKey == newKey) return const StripeLeftovers(bandName: '');
     var left = all;
     if (oldKey != null) {
       final requests = StripeRequests(clientFor(oldKey));
@@ -381,8 +384,11 @@ class StripeConnector {
         requests.close();
       }
     }
-    await _note(bandId, (n) => n.copyWith(staleEndpoints: const []));
-    return left;
+    final id = notes.leavingLinks.first;
+    left.isEmpty
+        ? await local.dropStripeLeftovers({id})
+        : await local
+            .keepStripeLeftovers(KeptLeftovers(id, left, uid: repo.uid));
   }
 
   /// A link for a band that has none this key can see. The one an interrupted
@@ -539,6 +545,7 @@ class StripeConnector {
         (n) => n.copyWith(
             pendingJar: null,
             leavingLinks: const [],
+            leavingName: null,
             oldKeyHint: null,
             reservedId: null));
   }

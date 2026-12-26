@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,6 +34,10 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
   bool _removing = false;
   bool _testing = false;
   String? _error;
+
+  /// A disconnect got as far as the tip link. It stays off until the next try
+  /// comes through.
+  bool _linkOff = false;
   final _form = GlobalKey();
   final _errorText = GlobalKey();
 
@@ -63,9 +65,14 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
       Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
-        setState(() => _error = e is StripeApiException
-            ? e.friendlyMessage
-            : context.s.t('stripe.disconnect_failed'));
+        setState(() {
+          _linkOff = _linkOff || e is StripeTipLinkOff;
+          _error = _linkOff
+              ? context.s.t('stripe.disconnect_link_off')
+              : e is StripeApiException
+                  ? e.friendlyMessage
+                  : context.s.t('stripe.disconnect_failed');
+        });
         _showError();
       }
     } finally {
@@ -97,10 +104,6 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         oldKeyLive: result.oldKeyLive,
       );
     });
-    // In the account the band just left.
-    if (!result.left.isEmpty) {
-      unawaited(showStripeLeftovers(context, [result.left], deleted: true));
-    }
   }
 
   @override

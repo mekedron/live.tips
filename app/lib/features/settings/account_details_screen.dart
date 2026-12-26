@@ -151,6 +151,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       );
       return;
     }
+    await leftovers.expect([cleanUp]);
     if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
     await leftovers.cleanUp([cleanUp]);
   }

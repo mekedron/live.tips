@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/stripe_onboarding.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
-import 'package:live_tips/data/stripe/stripe_clean_up.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/data/stripe/stripe_custody.dart';
@@ -16,6 +15,7 @@ import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/stripe_connection.dart';
+import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/features/onboarding/connect_screen.dart';
@@ -252,10 +252,28 @@ void main() {
             connection: StripeWorld.onServer('wxyz', live: isLive));
         final phone = await w.device();
         w.liveTips.stranded = ['we_1'];
-        final left = await phone.stripe.disconnect();
+        final left = (await phone.stripe.disconnect())!.left;
         expect(left.webhook, 'we_1');
         expect(left.livemode, isLive);
       });
+
+      for (final toLive in [true, false]) {
+        test('what stays after a change to an account in '
+            '${toLive ? 'live' : 'test'} mode is in the mode of the old one',
+            () async {
+          final (w, phone, _) = await moved();
+          final next = fakeKey('next', live: toLive);
+          w.stripe
+            ..keys.clear()
+            ..allow(next, account: 'B');
+          await phone.stripe
+              .connect(next, draft: StripeDevice.draft, changeAccount: true);
+          final left = phone.local.readStripeLeftovers().single.left;
+          expect(left.links, isTrue);
+          expect(left.livemode, isLive);
+          expect(phone.app.isTestMode, !toLive);
+        });
+      }
 
       test('a key of the other mode is not used to clean up', () async {
         final (w, phone, link) = await moved();
@@ -271,7 +289,7 @@ void main() {
           () async {
         final (w, _, _) = await moved();
         final tablet = await w.device(id: 'tablet');
-        expect((await tablet.stripe.disconnect()).livemode, isLive);
+        expect((await tablet.stripe.disconnect())!.left.livemode, isLive);
       });
     });
 
@@ -879,7 +897,7 @@ void main() {
         await tester.tap(find.byType(LtPrimaryButton));
         await tester.runAsync(() => pumpEventQueue(times: 50));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(TextButton).first);
+        await tester.tap(find.text('Open dashboard.stripe.com/apikeys'));
         await tester.pump();
 
         expect(urls, List.filled(3, apiKeysDashboardUrl(livemode: isLive)));

@@ -10,6 +10,7 @@ class StripeDeviceState {
     this.reservedOver,
     this.pendingJar,
     this.leavingLinks = const [],
+    this.leavingName,
     this.oldKeyHint,
     this.staleEndpoints = const [],
     this.caughtUpToMs,
@@ -37,6 +38,9 @@ class StripeDeviceState {
   /// tip link, then those of the songs. Empty when the account stays.
   final List<String> leavingLinks;
 
+  /// The name on the tip page those links belong to.
+  final String? leavingName;
+
   /// `rk_live_…wxyz` of the key the band used before that connect.
   final String? oldKeyHint;
 
@@ -59,6 +63,7 @@ class StripeDeviceState {
     Object? reservedOver = _unset,
     Object? pendingJar = _unset,
     List<String>? leavingLinks,
+    Object? leavingName = _unset,
     Object? oldKeyHint = _unset,
     List<String>? staleEndpoints,
     Object? caughtUpToMs = _unset,
@@ -75,6 +80,8 @@ class StripeDeviceState {
         pendingJar:
             pendingJar == _unset ? this.pendingJar : pendingJar as TipJar?,
         leavingLinks: leavingLinks ?? this.leavingLinks,
+        leavingName:
+            leavingName == _unset ? this.leavingName : leavingName as String?,
         oldKeyHint:
             oldKeyHint == _unset ? this.oldKeyHint : oldKeyHint as String?,
         staleEndpoints: staleEndpoints ?? this.staleEndpoints,
@@ -97,6 +104,7 @@ class StripeDeviceState {
           for (final id in json['leavingLinks'] as List? ?? const [])
             if (id is String) id,
         ],
+        leavingName: json['leavingName'] as String?,
         oldKeyHint: json['oldKeyHint'] as String?,
         staleEndpoints: [
           for (final id in json['staleEndpoints'] as List? ?? const [])
@@ -113,6 +121,7 @@ class StripeDeviceState {
         'reservedOver': ?reservedOver,
         'pendingJar': ?pendingJar?.toJson(),
         if (leavingLinks.isNotEmpty) 'leavingLinks': leavingLinks,
+        'leavingName': ?leavingName,
         'oldKeyHint': ?oldKeyHint,
         if (staleEndpoints.isNotEmpty) 'staleEndpoints': staleEndpoints,
         'caughtUpToMs': ?caughtUpToMs,

@@ -9,6 +9,7 @@ import '../../data/firebase/device_registry.dart';
 import '../../data/stripe/stripe_clean_up.dart';
 import '../../data/stripe/stripe_client.dart';
 import '../../domain/band_account.dart';
+import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
@@ -269,10 +270,12 @@ Future<bool> disconnectStripeWithQuestions(
 }
 
 Future<bool> _disconnect(BuildContext context, WidgetRef ref) async {
-  final left = await ref.read(stripeKeyProvider.notifier).disconnect();
-  if (!left.isEmpty && context.mounted) {
-    await showStripeLeftovers(context, [left]);
-  }
+  final leftovers = ref.read(stripeLeftoversProvider.notifier);
+  final kept = await ref.read(stripeKeyProvider.notifier).disconnect();
+  if (kept == null) return true;
+  final read =
+      context.mounted && await showStripeLeftovers(context, [kept.left]);
+  await (read ? leftovers.read([kept]) : leftovers.release(kept));
   return true;
 }
 
@@ -444,10 +447,15 @@ Future<bool> showStripeLeftovers(
                 for (final band in left)
                   if (band.links)
                     Text(
-                      s.t('stripe.warn.left_links_sub', {
-                        'band': stripeBandName(s, band.bandName),
-                        'count': '${band.songs}',
-                      }),
+                      s.t(
+                          band.songs > 0
+                              ? 'stripe.warn.left_links_songs'
+                              : 'stripe.warn.left_links_sub',
+                          {
+                            'name': band.pageName ??
+                                stripeBandName(s, band.bandName),
+                            'count': '${band.songs}',
+                          }),
                       style: detail,
                     ),
                 const SizedBox(height: 10),
@@ -497,9 +505,10 @@ Widget? deleteStripeWarning(BuildContext context, List<StripeCleanUp> cleanUps) 
   );
 }
 
-/// Shows 6e after a deletion, above whichever screen the app lands on. The
-/// change of the account closes everything above the first screen, this sheet
-/// included, so it comes back until the artist has closed it.
+/// Shows 6e after a deletion or a change of the Stripe account, above
+/// whichever screen the app lands on. Another account in the app closes
+/// everything above the first screen, this sheet included, so it comes back
+/// until the artist has closed it.
 class StripeLeftoversHost extends ConsumerStatefulWidget {
   const StripeLeftoversHost({super.key, required this.child});
 
@@ -513,14 +522,29 @@ class StripeLeftoversHost extends ConsumerStatefulWidget {
 class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost> {
   bool _open = false;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+  }
+
+  void _look() {
+    if (mounted) unawaited(ref.read(stripeLeftoversProvider.notifier).show());
+  }
+
   Future<void> _show() async {
     if (_open) return;
     _open = true;
     while (mounted) {
       final left = ref.read(stripeLeftoversProvider);
       if (left.isEmpty) break;
-      final read = await showStripeLeftovers(context, left, deleted: true);
-      if (read && mounted) ref.read(stripeLeftoversProvider.notifier).read();
+      final read = await showStripeLeftovers(
+          context, [for (final kept in left) kept.left],
+          deleted: true);
+      if (read && mounted) {
+        await ref.read(stripeLeftoversProvider.notifier).read(left);
+      }
+      if (!mounted) return;
     }
     _open = false;
   }
@@ -530,6 +554,8 @@ class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost> {
     ref.listen(stripeLeftoversProvider, (_, left) {
       if (left.isNotEmpty) unawaited(_show());
     });
+    ref.listen(authControllerProvider.select((auth) => auth.user?.uid),
+        (_, _) => _look());
     return widget.child;
   }
 }

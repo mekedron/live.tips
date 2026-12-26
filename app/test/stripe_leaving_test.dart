@@ -4,14 +4,17 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
+import 'package:live_tips/core/stripe_onboarding.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/account_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
+import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
@@ -26,6 +29,7 @@ import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/root_world.dart';
+import 'package:live_tips/state/stripe_leftovers.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
@@ -44,16 +48,17 @@ void main() {
     }
   }
 
-  /// The first screen, with [page] opened over it the way Settings opens its
-  /// pages.
-  Future<void> open(WidgetTester tester, StripeDevice device, Widget page,
-      {Size size = const Size(800, 2400)}) async {
+  /// The app with its first screen, whose button opens [page] the way Settings
+  /// opens its pages.
+  Future<void> start(WidgetTester tester, StripeDevice device,
+      {Widget page = const SizedBox(), Size size = const Size(800, 2400)}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     // The test font is twice as wide as the app's.
     tester.platformDispatcher.textScaleFactorTestValue = 0.6;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.view.reset);
+    await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(UncontrolledProviderScope(
       container: device.container,
       child: MaterialApp(
@@ -72,9 +77,27 @@ void main() {
         ),
       ),
     ));
+    await settle(tester);
+  }
+
+  Future<void> open(WidgetTester tester, StripeDevice device, Widget page,
+      {Size size = const Size(800, 2400)}) async {
+    await start(tester, device, page: page, size: size);
     await tester.tap(find.text('open'));
     await settle(tester);
   }
+
+  /// The app is killed and starts again.
+  Future<StripeDevice> restart(
+      WidgetTester tester, StripeWorld w, StripeDevice device) async {
+    await tester.pumpWidget(const SizedBox());
+    late StripeDevice again;
+    await tester.runAsync(() async => again = await w.device(restarts: device));
+    await start(tester, again);
+    return again;
+  }
+
+  final cleanUp = find.text('Clean up in Stripe');
 
   /// A band that has moved, and [withKey] a device that has its key.
   Future<(StripeWorld, StripeDevice)> moved(WidgetTester tester,
@@ -105,6 +128,18 @@ void main() {
     await tester.enterText(find.byType(TextField), 'DELETE');
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
+    await settle(tester);
+  }
+
+  Future<void> deleteProfile(WidgetTester tester) async {
+    await tester.tap(find.text('Delete this profile'));
+    await settle(tester);
+    await tester.enterText(
+        find.descendant(
+            of: find.byType(AlertDialog), matching: find.byType(TextField)),
+        'DELETE');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await settle(tester);
   }
 
@@ -207,15 +242,7 @@ void main() {
       (tester) async {
     final (_, tablet) = await moved(tester, withKey: false);
     await open(tester, tablet, const AccountDetailsScreen());
-    await tester.tap(find.text('Delete this profile'));
-    await settle(tester);
-    await tester.enterText(
-        find.descendant(
-            of: find.byType(AlertDialog), matching: find.byType(TextField)),
-        'DELETE');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-    await settle(tester);
+    await deleteProfile(tester);
     expect(find.text('Clean up in Stripe'), findsOneWidget);
   });
 
@@ -463,6 +490,247 @@ void main() {
       expect(find.textContaining('Stripe was not disconnected').hitTestable(),
           findsOneWidget);
     });
+
+    testWidgets('a disconnect that stopped after the tip link says that it is '
+        'off, until it comes through', (tester) async {
+      const off = 'Your tip link is already switched off. Check the network, '
+          'then try again to finish.';
+      Future<void> disconnect() async {
+        await tester.tap(find.byType(LtDangerButton));
+        await settle(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Disconnect'));
+        await settle(tester);
+      }
+
+      for (final atServer in [false, true]) {
+        final (w, phone) = await moved(tester, withKey: true);
+        await open(tester, phone, const StripeKeyScreen());
+        atServer
+            ? w.liveTips.unreachable = 'stripeDisconnect'
+            : w.stripe.lost = 'DELETE';
+        await disconnect();
+        expect(w.stripe.links.values.single['active'], isFalse);
+        expect(phone.app.hasStripe, isTrue);
+        expect(find.text(off), findsOneWidget);
+
+        w.stripe
+          ..lost = null
+          ..offline = true;
+        await disconnect();
+        expect(find.text(off), findsOneWidget);
+
+        w.stripe.offline = false;
+        w.liveTips.unreachable = null;
+        await disconnect();
+        expect(phone.app.hasStripe, isFalse);
+        expect(w.stripe.endpoints, isEmpty);
+        expect(find.byType(StripeKeyScreen), findsNothing);
+      }
+    });
+  });
+
+  group('"Clean up in Stripe" is kept', () {
+    /// In account A with a key that Stripe no longer knows, and about to paste
+    /// one of account B.
+    Future<(StripeWorld, StripeDevice)> changing(WidgetTester tester) async {
+      final (w, phone) = await moved(tester, withKey: true);
+      w.stripe
+        ..keys.clear()
+        ..allow(other, account: 'B');
+      await open(tester, phone, const StripeKeyScreen());
+      await tester.enterText(find.byType(TextField), other);
+      await tester.pump();
+      await tester.tap(find.text('Verify & update'));
+      await settle(tester);
+      return (w, phone);
+    }
+
+    final change = find.widgetWithText(FilledButton, 'Change account');
+
+    testWidgets('after a change of the account, also when the artist left the '
+        'page meanwhile', (tester) async {
+      final (w, phone) = await changing(tester);
+      final going = Completer<void>();
+      w.liveTips.before = (_) => going.future;
+      await tester.tap(change);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.runAsync(() => pumpEventQueue(times: 40));
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(StripeKeyScreen), findsNothing);
+      expect(cleanUp, findsNothing);
+
+      going.complete();
+      await settle(tester);
+      expect(await phone.key, other);
+      expect(cleanUp, findsOneWidget);
+      expect(find.text('Tips — Neon Foxes'), findsOneWidget);
+    });
+
+    testWidgets('after a change of the account until it is closed, whatever '
+        'restarts', (tester) async {
+      final (w, phone) = await changing(tester);
+      await tester.tap(change);
+      await settle(tester);
+      expect(cleanUp, findsOneWidget);
+
+      var again = await restart(tester, w, phone);
+      expect(cleanUp, findsOneWidget);
+      again = await restart(tester, w, again);
+      expect(cleanUp, findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      expect(cleanUp, findsNothing);
+      await restart(tester, w, again);
+      expect(cleanUp, findsNothing);
+    });
+
+    testWidgets('after deleting a profile until it is closed', (tester) async {
+      final (w, tablet) = await moved(tester, withKey: false);
+      await open(tester, tablet, const AccountDetailsScreen());
+      await deleteProfile(tester);
+      expect(cleanUp, findsOneWidget);
+      var again = await restart(tester, w, tablet);
+      again = await restart(tester, w, again);
+      expect(cleanUp, findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      await restart(tester, w, again);
+      expect(cleanUp, findsNothing);
+    });
+
+    testWidgets('after deleting the account: the next start shows it once',
+        (tester) async {
+      final (w, tablet) =
+          await moved(tester, withKey: false, account: _Account());
+      await open(tester, tablet, const SecurityScreen());
+      await deleteAccount(tester);
+      final again = await restart(tester, w, tablet);
+      expect(cleanUp, findsOneWidget);
+      await restart(tester, w, again);
+      expect(cleanUp, findsNothing);
+    });
+
+    testWidgets('after disconnecting without the key', (tester) async {
+      final (w, tablet) = await moved(tester, withKey: false);
+      await open(tester, tablet, const StripeKeyScreen());
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect anyway'));
+      await settle(tester);
+      expect(find.text('Stripe is disconnected'), findsOneWidget);
+      expect(cleanUp, findsNothing, reason: 'one sheet is enough');
+
+      final again = await restart(tester, w, tablet);
+      expect(cleanUp, findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      expect(again.local.readStripeLeftovers(), isEmpty);
+    });
+
+    const left = StripeLeftovers(bandName: 'Neon Foxes', links: true);
+
+    testWidgets('for its own account only, over a sign-out', (tester) async {
+      final w = StripeWorld();
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        await w.addBand();
+        phone = await w.device();
+        await phone.local.keepStripeLeftovers(
+            const KeptLeftovers('mine', left, uid: StripeWorld.uid));
+        await phone.local.keepStripeLeftovers(
+            const KeptLeftovers('theirs', left, uid: 'somebody else'));
+      });
+      await start(tester, phone);
+      expect(phone.container.read(stripeLeftoversProvider).single.id, 'mine');
+      expect(cleanUp, findsOneWidget);
+
+      await tester.runAsync(() => phone.container.read(signOutProvider)());
+      await tester.runAsync(pumpEventQueue);
+      expect(phone.container.read(stripeLeftoversProvider), isEmpty);
+      expect(phone.local.readStripeLeftovers(), hasLength(2));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    test('until the device is wiped', () async {
+      final local = await seededStore();
+      await local
+          .keepStripeLeftovers(const KeptLeftovers('a', left, uid: 'u'));
+      expect(local.readStripeLeftovers(), hasLength(1));
+      await local.wipeAll();
+      expect(local.readStripeLeftovers(), isEmpty);
+    });
+
+    test('from the moment the band is deleted, and shown only when it is known '
+        'what really stays', () async {
+      final w = StripeWorld()..stripe.allow(key);
+      await w.addBand();
+      final phone = await w.device();
+      await phone.stripe.connect(key, draft: StripeDevice.draft);
+      final leftovers = phone.container.read(stripeLeftoversProvider.notifier);
+      final cleanUps = [await phone.stripe.cleanUpFor(StripeWorld.band)];
+      await leftovers.expect(cleanUps);
+      await leftovers.show();
+      expect(phone.local.readStripeLeftovers().single.left.links, isTrue);
+      expect(phone.container.read(stripeLeftoversProvider), isEmpty);
+      await leftovers.cleanUp(cleanUps);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+      expect(phone.container.read(stripeLeftoversProvider), isEmpty);
+    });
+  });
+
+  testWidgets('the links are named as Stripe lists them, with the songs only '
+      'when there are some', (tester) async {
+    final w = StripeWorld();
+    late StripeDevice phone;
+    await tester.runAsync(() async => phone = await w.device());
+    await start(tester, phone);
+    unawaited(showStripeLeftovers(tester.element(find.text('open')), const [
+      StripeLeftovers(bandName: 'Profile', pageName: 'The Page', links: true),
+      StripeLeftovers(bandName: 'Two', links: true, songs: 2),
+    ]));
+    await settle(tester);
+    expect(find.text('Tips — The Page'), findsOneWidget);
+    expect(find.text('Tips — Two, songs: 2'), findsOneWidget);
+    expect(find.textContaining('songs: 0'), findsNothing);
+  });
+
+  testWidgets('a key without a permission: a new key comes first',
+      (tester) async {
+    final urls = <String>[];
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'launch') {
+        urls.add((call.arguments as Map)['url'] as String);
+      }
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final w = StripeWorld()..stripe.allow(key, denied: {'products'});
+    late StripeDevice phone;
+    await tester.runAsync(() async {
+      await w.addBand();
+      phone = await w.device();
+    });
+    await open(tester, phone, const StripeKeyScreen());
+    await tester.enterText(find.byType(TextField), key);
+    await tester.pump();
+    await tester.tap(find.text('Verify & connect'));
+    await settle(tester);
+    expect(
+        find.text('This key is missing a permission, marked below. Create a '
+            'new key in Stripe, then paste it here.'),
+        findsOneWidget);
+    final create = find.text('Create a new key in Stripe');
+    expect(
+        tester.getCenter(create).dy,
+        lessThan(
+            tester.getCenter(find.text('Open dashboard.stripe.com/apikeys')).dy));
+    await tester.tap(create);
+    await tester.pump();
+    expect(urls, ['${Uri.parse(createKeyUrl(webhook: true))}']);
   });
 
   testWidgets('in German at 360 pixels the button and the title are whole',
