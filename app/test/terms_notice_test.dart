@@ -665,7 +665,15 @@ void main() {
 
     testWidgets('the date speaks the UI language', (tester) async {
       await pump(tester, const Size(700, 1400), locale: const Locale('fi'));
-      expect(find.textContaining('joulukuuta 2026'), findsOneWidget);
+      // A table this size is decoded in an isolate, which the test's own
+      // clock never waits for.
+      final date = find.textContaining('joulukuuta 2026');
+      for (var i = 0; i < 100 && date.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pumpAndSettle();
+      }
+      expect(date, findsOneWidget);
     });
 
     for (final (size, scale) in [
@@ -692,6 +700,11 @@ void main() {
             find.byType(SingleChildScrollView), const Offset(0, -5000));
         await tester.pumpAndSettle();
         final view = tester.getRect(find.byType(SingleChildScrollView));
+        if (scale == 1) {
+          // Nothing runs under the X.
+          expect(view.top,
+              greaterThan(tester.getRect(find.byIcon(Icons.close_rounded)).bottom));
+        }
         expect(tester.getRect(last).bottom, lessThanOrEqualTo(view.bottom));
         expect(view.height, greaterThan(60));
       });

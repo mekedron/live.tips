@@ -374,6 +374,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
       final fresh = await _source.pollNew();
       if (_disposed) return;
       _events.onPollOk();
+      // First, so that the snapshot written with the tips has the position
+      // after them.
+      _source.accept();
       _events.onTips(fresh);
     } catch (e) {
       if (e is StripeApiException && e.isRateLimited) _skipTicks = 3;

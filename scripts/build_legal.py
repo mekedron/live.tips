@@ -33,8 +33,8 @@ import os
 
 import markdown
 
-from build_blog import MD_EXTENSIONS, BuildError, parse_frontmatter
-from site_common import (WEB, esc, font_preloads, js_literal, legal_path, load_template,
+from build_blog import MD_EXTENSIONS, parse_frontmatter
+from site_common import (WEB, BuildError, changelog_path, esc, font_preloads, js_literal, legal_path, load_template,
                          render, sitemap_url, write)
 
 LEGAL = os.path.join(WEB, "legal")
@@ -128,6 +128,7 @@ def build(out_dir, base, ctx):
                 "privacy_href": legal_path("privacy", code, default),
                 "terms_href": legal_path("terms", code, default),
                 "dpa_href": legal_path("dpa", code, default),
+                "changelog_href": changelog_path(code, default),
                 "gh_stars_badge": ctx["gh_stars_badge"],
                 "html_lang": code,
                 "canonical_url": abs_url(slug, code),

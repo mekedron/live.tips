@@ -522,6 +522,25 @@ cloudflared tunnel --url http://127.0.0.1:5001
 echo 'STRIPE_WEBHOOK_BASE=https://<tunnel>/demo-livetips/europe-west1/stripeWebhook/stripe/webhook' > .env.local
 ```
 
+## Deploy
+
+A merge to `main` that touches `firebase/**` deploys the rules, indexes,
+functions and Hosting (`.github/workflows/firebase.yml`). The workflow signs in
+to Google as `github-actions-deploy` without a stored key. That account can only
+do what a deploy of the present kinds of functions needs. An owner grants these
+by hand, before the merge that needs them:
+
+- **A new secret:** give the functions' runtime account
+  `roles/secretmanager.secretAccessor` on it, and the deploy account
+  `roles/secretmanager.viewer`.
+- **A trigger from a new Google service:** the project roles that the Firebase
+  CLI names when it refuses to deploy.
+- **A Google API that is not enabled yet:** enable it.
+
+The Firebase CLI is pinned in `firebase/deploy-tools`. To update it, change the
+version there, run `npm install --package-lock-only --ignore-scripts` and commit
+both files.
+
 ## Deliberate deviations from the old Worker
 
 - No WebSockets: the artist's app reads `pendingTips` via Firestore listeners

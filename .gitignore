@@ -17,3 +17,7 @@ marketing/linkedin/sources/*.final.html
 
 # Built site output (scripts/build_site.py --out _site)
 _site/
+
+# Written by the Firebase deploy job and by the Firebase CLI
+firebase/firebase.deploy.json
+firebase/firebase-debug.log

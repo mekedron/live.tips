@@ -13,11 +13,13 @@ import '../../domain/relay_jar.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
 import '../settings/stage_preview_screen.dart';
 import '../shell/app_shell.dart';
+import '../stripe/stripe_key_sheet.dart';
 
 /// Creates the artist's tip jar (Product + pay-what-you-want Price +
 /// Payment Link) in their Stripe account. Step number comes from the
@@ -101,8 +103,12 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
             ? context.s.t('setup.thanks_fallback')
             : _thanksController.text.trim(),
       );
-      setState(() => _created = jar);
+      await ref.read(stripeKeyProvider.notifier).announceTipLink(requests, jar);
+      if (mounted) setState(() => _created = jar);
     } on StripeApiException catch (e) {
+      if (!mounted || await stripeKeyWasRefused(context, ref, e) || !mounted) {
+        return;
+      }
       setState(
         () => _error = e.isPermissionError
             ? context.s.t('setup.error_permission', {
@@ -111,7 +117,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
             : e.friendlyMessage,
       );
     } on StripeNetworkException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -174,7 +180,11 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     );
     if (confirmed != true) return;
     try {
-      await ref.read(appStateProvider.notifier).cancelStripeSetup();
+      if (ref.read(artistKindProvider) == ArtistKind.noAccount) {
+        await ref.read(appStateProvider.notifier).cancelStripeSetup();
+      } else {
+        await ref.read(stripeKeyProvider.notifier).disconnect();
+      }
     } on StripeApiException catch (e) {
       if (mounted) setState(() => _error = e.friendlyMessage);
     } on StripeNetworkException catch (e) {
@@ -418,7 +428,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: () => openExternal(kApiKeysDashboardUrl),
+            onPressed: () => openExternal(apiKeysDashboardUrl(
+                livemode: !ref.read(appStateProvider).isTestMode)),
             icon: Icon(
               Icons.open_in_new_rounded,
               size: 18,

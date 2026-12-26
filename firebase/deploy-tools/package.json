@@ -1,0 +1,8 @@
+{
+  "name": "livetips-deploy-tools",
+  "private": true,
+  "description": "The Firebase CLI that .github/workflows/firebase.yml deploys with. Pinned here so that the job with access installs only what the lockfile names.",
+  "devDependencies": {
+    "firebase-tools": "16.0.1"
+  }
+}

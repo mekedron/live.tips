@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import 'auth_domain.dart';
 import 'auth_service.dart' show AuthUnavailableException;
+import 'emulators.dart';
 
 /// Thrown by [AccountSessions.begin] at the simultaneous-account cap. The
 /// message rides [AuthUnavailableException]'s existing path onto the sign-in
@@ -174,6 +175,7 @@ class AccountSessions {
     final auth = FirebaseAuth.instanceFor(app: app);
     applyCustomAuthDomain(auth);
     final db = FirebaseFirestore.instanceFor(app: app);
+    await useEmulators(auth, db);
     if (disableFirestorePersistence) {
       try {
         db.settings = const Settings(persistenceEnabled: false);

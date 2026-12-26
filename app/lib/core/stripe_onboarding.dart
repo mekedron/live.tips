@@ -71,11 +71,38 @@ const kRequiredPermissions = [
   ),
 ];
 
-/// Dashboard page where keys are managed manually.
-const kApiKeysDashboardUrl = 'https://dashboard.stripe.com/apikeys';
+/// What the key of an artist with an account needs on top: the app creates the
+/// webhook through which Stripe reports tips to live.tips. A guest or a
+/// profile without an account asks Stripe itself and has no webhook.
+const kWebhookPermission = RequiredPermission(
+  slug: 'webhook_endpoints',
+  resource: 'Webhook Endpoints',
+  access: 'Write',
+  why: 'Let Stripe report your card tips to live.tips.',
+);
 
-/// Opens the dashboard's "create restricted key" form with the key name and
-/// exactly the six permissions above pre-selected. The artist still reviews
+List<RequiredPermission> requiredPermissions({required bool webhook}) =>
+    [...kRequiredPermissions, if (webhook) kWebhookPermission];
+
+/// The pages of the artist's Stripe dashboard where keys, webhooks and links
+/// are managed. What was made in test mode is shown under `/test/` only.
+String apiKeysDashboardUrl({required bool livemode}) =>
+    stripeDashboardPage('apikeys', livemode: livemode);
+String webhooksDashboardUrl({required bool livemode}) =>
+    stripeDashboardPage('webhooks', livemode: livemode);
+String paymentLinksDashboardUrl({required bool livemode}) =>
+    stripeDashboardPage('payment-links', livemode: livemode);
+
+String stripeDashboardPage(String page, {required bool livemode}) =>
+    'https://dashboard.stripe.com/${livemode ? '' : 'test/'}$page';
+
+/// Where Stripe reports a band's tips to: this and the connection's id.
+const _kWebhookBase = 'https://tip.live.tips/stripe/webhook';
+
+String stripeWebhookUrl(String connectionId) => '$_kWebhookBase/$connectionId';
+
+/// [createKeyUrl] opens the dashboard's "create restricted key" form with the key name and
+/// exactly the permissions above pre-selected. The artist still reviews
 /// everything and clicks "Create key" in their own dashboard — we never see
 /// the account. (Slugs verified by creating a key from this URL and
 /// exercising it against the API.)
@@ -85,6 +112,9 @@ const kApiKeysDashboardUrl = 'https://dashboard.stripe.com/apikeys';
 /// check then names the missing row. That is the safety net behind
 /// `rak_charge_read` — re-verify it in the dashboard the next time you open
 /// this form.
+String createKeyUrl({required bool webhook}) =>
+    webhook ? '$kCreateKeyUrl&permissions[6]=rak_webhook_write' : kCreateKeyUrl;
+
 const kCreateKeyUrl =
     'https://dashboard.stripe.com/apikeys/create?name=live.tips%20app'
     '&permissions[0]=rak_bucket_checkout_read'

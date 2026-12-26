@@ -11,6 +11,8 @@ import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/news.dart';
+import 'package:live_tips/domain/news_entries.g.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -37,6 +39,10 @@ class FakeSecureStore extends SecureStore {
   /// mode (locked device, denied prompt).
   bool failing = false;
 
+  /// Runs before a key is written into a slot, named by its base: the place
+  /// for a test to look around, to fail, or to end the app.
+  Future<void> Function(String base)? beforeWrite;
+
   void _check() {
     if (failing) throw Exception('keychain unavailable');
   }
@@ -60,6 +66,43 @@ class FakeSecureStore extends SecureStore {
   }
 
   @override
+  Future<String?> readDeviceKey(String bandId) async {
+    _check();
+    return values['${SecureStore.kDeviceKeyBase}_$bandId'];
+  }
+
+  @override
+  Future<void> writeDeviceKey(String bandId, String key) async {
+    _check();
+    await beforeWrite?.call(SecureStore.kDeviceKeyBase);
+    values['${SecureStore.kDeviceKeyBase}_$bandId'] = key.trim();
+  }
+
+  @override
+  Future<void> deleteDeviceKey(String bandId) async {
+    _check();
+    values.remove('${SecureStore.kDeviceKeyBase}_$bandId');
+  }
+
+  @override
+  Future<String?> readPendingKey(String bandId) async {
+    _check();
+    return values['${SecureStore.kPendingKeyBase}_$bandId'];
+  }
+
+  @override
+  Future<void> writePendingKey(String bandId, String key) async {
+    _check();
+    values['${SecureStore.kPendingKeyBase}_$bandId'] = key.trim();
+  }
+
+  @override
+  Future<void> deletePendingKey(String bandId) async {
+    _check();
+    values.remove('${SecureStore.kPendingKeyBase}_$bandId');
+  }
+
+  @override
   Future<String?> readRelaySecret(String accountId) async {
     _check();
     return values['${SecureStore.kRelaySecretBase}_$accountId'];
@@ -79,8 +122,8 @@ class FakeSecureStore extends SecureStore {
 
   @override
   Future<void> wipeAccount(String accountId) async {
-    await deleteApiKey(accountId);
-    await deleteRelaySecret(accountId);
+    // The real one: a secret it forgets must be missing here too.
+    await super.wipeAccount(accountId);
   }
 
   @override
@@ -245,6 +288,7 @@ Future<LocalStore> seededStore({
   String accountId = kTestAccountId,
   String bandName = '',
   bool termsAccepted = true,
+  bool newsRead = true,
 }) async {
   final registry = AccountsRegistry(
     accounts: [BandAccount(id: accountId, name: bandName, createdAtMs: 0)],
@@ -263,6 +307,7 @@ Future<LocalStore> seededStore({
   // the current schema even if the literal above drifts.
   await store.saveAccountsRegistry(registry);
   if (termsAccepted) await acceptCurrentTerms(store);
+  if (newsRead) await readAllNews(store);
   return store;
 }
 
@@ -270,6 +315,11 @@ Future<LocalStore> seededStore({
 /// tip page without it gets the "terms changed" notice over the shell.
 Future<void> acceptCurrentTerms(LocalStore store) => store.saveTermsAcceptance(
     version: kTermsVersion, language: 'en', acceptedAtMs: 0);
+
+/// Marks every shipped news entry as read. A store that holds a profile without
+/// it gets "What's new" over the shell.
+Future<void> readAllNews(LocalStore store) =>
+    store.saveNewsMarks({for (final e in kNews) e.id: NewsMark.read});
 
 /// A [RelayAuth] that is already "signed in", with no Firebase behind it —
 /// the transport identity every relay call needs, minus the plugin. A null

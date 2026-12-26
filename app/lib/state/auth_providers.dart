@@ -9,8 +9,9 @@ import '../core/legal.dart';
 import '../data/firebase/account_service.dart';
 import '../data/firebase/account_sessions.dart';
 import '../data/firebase/auth_bridge.dart';
-import '../data/firebase/auth_domain.dart';
+import '../data/firebase/emulators.dart';
 import '../data/firebase/auth_service.dart';
+import '../data/firebase/device_registry.dart';
 import '../data/firebase/callables.dart';
 import '../domain/app_account.dart';
 import '../domain/pending_redirect.dart';
@@ -453,7 +454,7 @@ class AuthController extends Notifier<AuthState> {
         termsLanguage: termsLanguage,
       ));
       await ref.read(bridgeLauncherProvider)(bridgeSignInUri(
-        bridgeUrl: kAuthBridgeUrl,
+        bridgeUrl: authBridgeUrl,
         provider: kind.name,
         returnUrl: Uri.base.removeFragment(),
         nonce: nonce,
@@ -835,6 +836,9 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
                 'pushEnabled': false,
                 'fcmToken': FieldValue.delete(),
                 'fcmTokenAtMs': FieldValue.delete(),
+                // The keys go with the sign-out, and the artist's other
+                // devices must not be told that this one still has them.
+                ...DeviceRegistry.stripeKeyFields(const {}),
               })
               .timeout(const Duration(seconds: 3));
         } catch (e) {
@@ -864,7 +868,7 @@ Future<void> forgetCloudAccountOnDevice(
 ) async {
   if (uid == kLocalAccountId) return; // the local profile is not an account
   final local = ref.read(localStoreProvider);
-  for (final id in bandIds) {
+  for (final id in {...bandIds, ...local.readStripeKeyBands(uid)}) {
     try {
       await ref.read(secureStoreProvider).wipeAccount(id);
     } catch (_) {
@@ -873,6 +877,7 @@ Future<void> forgetCloudAccountOnDevice(
     }
     await local.wipeAccount(id);
   }
+  await local.clearStripeKeyBands(uid);
   await local.clearActiveCloudBand(uid);
   await local.clearPendingTermsAcceptance(uid);
   // The switcher must not keep listing an account the artist deliberately
