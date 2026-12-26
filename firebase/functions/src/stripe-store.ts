@@ -35,7 +35,7 @@
 /// #71 — nothing writes it; the sweep (sweeps.ts) stays only until docs
 /// written before the cutover age out.
 
-import type { DocumentReference, Firestore, Timestamp } from "firebase-admin/firestore";
+import type { DocumentReference, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import type { Envelope } from "./stripe-crypto";
 
 // ---------------------------------------------------------------------------
@@ -251,6 +251,21 @@ export function bandSecretsRef(firestore: Firestore, uid: string, bandId: string
 
 export function stripeConnectionRef(firestore: Firestore, connectionId: string): DocumentReference {
   return firestore.collection("stripeConnections").doc(connectionId);
+}
+
+/**
+ * runTransaction, and once more when Firestore dropped the transaction while
+ * the body ran ("Transaction is invalid or closed"), as it can when two of them
+ * wait for the same documents. The SDK does not repeat that one by itself. The
+ * dropped one may have been committed, so [body] has to be safe to repeat.
+ */
+export async function runTransactionWithRetry<T>(firestore: Firestore, body: (tx: Transaction) => Promise<T>): Promise<T> {
+  try {
+    return await firestore.runTransaction(body);
+  } catch (e) {
+    if (!(e instanceof Error) || !e.message.includes("Transaction is invalid or closed")) throw e;
+    return firestore.runTransaction(body);
+  }
 }
 
 export function stripePointerRef(firestore: Firestore, uid: string): DocumentReference {

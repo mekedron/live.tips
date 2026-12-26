@@ -176,6 +176,18 @@ describe("connecting", () => {
     expect(await connectionId(A)).toBe(won[0]!.result.connectionId);
   });
 
+  it("a disconnect during an activation leaves the band connected or not, and nothing hidden", async () => {
+    for (let i = 0; i < 5; i++) {
+      const input = activation(A, await ok("stripeHookReserve", { bandId: A }));
+      const [activated] = await Promise.all([call("stripeHookActivate", input), ok("stripeDisconnect", { bandId: A })]);
+      if (activated.error) expect(activated.error.details?.reason).toBe("replaced");
+      const active = await db.collection("stripeConnections").where("uid", "==", uid).where("state", "==", "active").get();
+      const pointed = await connectionId(A);
+      expect(active.docs.map((d) => d.id)).toEqual(pointed === undefined ? [] : [pointed]);
+      expect((await band(A).get()).get("stripeConnection")?.connectionId).toBe(pointed);
+    }
+  });
+
   it("17: the answer to an activation is lost; the next attempt finds the same connection", async () => {
     const first = await connect(A);
     expect(await ok("stripeHookActivate", first.input)).toEqual(first.answer);
@@ -212,6 +224,17 @@ describe("one tip is stored once", () => {
     expect((await deliver(hook, checkout("cs_late", NOW - MIN))).status).toBe(200);
     expect(await copiesOf("cs_late")).toEqual(["band_a/tonight"]);
     expect(await listed(A, "tonight")).toEqual(["cs_late"]);
+  });
+
+  it("7: a stored tip that the finished set's list lacks is added to it", async () => {
+    const start = NOW - 30 * MIN;
+    await startSet(A, "tonight", start);
+    const hook = await connect(A);
+    await deliver(hook, checkout("cs_1", NOW - MIN));
+    await stopSet(A, "tonight", start, []);
+    expect(await catchUp(A, read("cs_1", NOW - MIN))).toEqual(["duplicate"]);
+    expect(await listed(A, "tonight")).toEqual(["cs_1"]);
+    expect(await copiesOf("cs_1")).toEqual(["band_a/tonight"]);
   });
 
   it("8: stored during a set, replayed 5 days later", async () => {
@@ -317,6 +340,16 @@ describe("two bands on one Stripe account", () => {
     await deliver(b, tap("ch_1", NOW - MIN));
     await deliver(a, tap("ch_1", NOW - MIN));
     expect(await copiesOf("ch_1")).toEqual(["band_a/archive"]);
+  });
+
+  it("taps of a band that was disconnected since are not stored again", async () => {
+    await both();
+    await endedSet(B, "b", NOW - 7 * DAY, NOW - 7 * DAY + 60 * MIN);
+    const taps = [1, 2, 3].map((n) => read(`ch_${n}`, NOW - 7 * DAY + n * MIN));
+    expect(await catchUp(A, ...taps)).toEqual(["stored", "stored", "stored"]);
+    await ok("stripeDisconnect", { bandId: B });
+    expect(await catchUp(A, ...taps)).toEqual(["duplicate", "duplicate", "duplicate"]);
+    expect(await copiesOf("ch_1")).toEqual(["band_b/b"]);
   });
 
   it("21: neither ever played: the band that connected first", async () => {

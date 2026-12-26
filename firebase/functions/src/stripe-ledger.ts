@@ -18,11 +18,14 @@
 /// AN ENDED SET is a document with a `tips` list, and that list is all the app
 /// reads of it (LiveSession.toJson, firestore_repository.dart). A tip that is
 /// added later has to go into the list as well, or it would be stored and
-/// invisible.
+/// invisible. The app stops listening a moment before it writes the list, so a
+/// tip stored in between is missing there too: whenever a stored tip comes by
+/// again, the list is checked and completed.
 ///
 /// A TAP carries no band, and Stripe reports it to every band on the same
 /// Stripe account (`accountTag`). chooseTapBand() names one of them, the same
-/// one for every delivery, and the ledgers of all of them are checked.
+/// one for every delivery. The ledgers of ALL the artist's bands are checked: a
+/// band that was disconnected since still has the taps it was given.
 
 import {
   FieldPath,
@@ -38,6 +41,7 @@ import type { MappedTip } from "./stripe-events";
 import {
   bandRef,
   isDeviceHeld,
+  runTransactionWithRetry,
   stripeConnectionRef,
   type LedgerCursor,
   type StripeConnectionDoc,
@@ -67,6 +71,10 @@ export const FRESH_MS = 10 * 60_000;
  * another set was still running (tip_source.dart allows the same minute). */
 export const START_SLACK_MS = 60_000;
 
+/** The same for the set that is running now. A clock that is minutes fast must
+ * not keep tonight's first tips off the stage. */
+export const RUNNING_START_SLACK_MS = 5 * 60_000;
+
 /** How long after the end of a set its final document may still be on its way.
  * Until it is there, nobody can tell whether it will contain the tip. */
 export const SETTLING_MS = 10 * 60_000;
@@ -88,6 +96,8 @@ export function isLedgerBuilt(doc: StripeConnectionDoc): boolean {
 
 const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
+const isEnded = (session: DocumentSnapshot): boolean => num(session.get("endedAt")) !== null;
+
 // ---------------------------------------------------------------------------
 // Which set ran when
 
@@ -101,13 +111,15 @@ export interface SetWindow {
   settling: boolean;
 }
 
-/** The set that ran at [paidAtMs]: one that contains the moment, or else one
- * that began within the minute after it. Pure. */
+/** The set that ran at [paidAtMs]: one that contains the moment, or else the
+ * first one that began within the slack after it. Pure. */
 export function setAt(sets: SetWindow[], paidAtMs: number): { set: SetWindow; exact: boolean } | null {
-  const latest = (hits: SetWindow[]) => hits.sort((a, b) => b.startMs - a.startMs)[0];
-  const exact = latest(sets.filter((s) => s.startMs <= paidAtMs && paidAtMs <= s.endMs));
+  const exact = sets.filter((s) => s.startMs <= paidAtMs && paidAtMs <= s.endMs).sort((a, b) => b.startMs - a.startMs)[0];
   if (exact !== undefined) return { set: exact, exact: true };
-  const near = latest(sets.filter((s) => s.startMs > paidAtMs && s.startMs - START_SLACK_MS <= paidAtMs));
+  const slack = (s: SetWindow) => (s.running ? RUNNING_START_SLACK_MS : START_SLACK_MS);
+  const near = sets
+    .filter((s) => s.startMs > paidAtMs && s.startMs - slack(s) <= paidAtMs)
+    .sort((a, b) => a.startMs - b.startMs)[0];
   return near === undefined ? null : { set: near, exact: false };
 }
 
@@ -132,7 +144,7 @@ async function setsBefore(
 ): Promise<SetWindow[]> {
   const sessions = bandRef(firestore, uid, bandId).collection("sessions");
   const page = await tx.get(
-    sessions.where("startedAt", "<=", paidAtMs + START_SLACK_MS).orderBy("startedAt", "desc").limit(SETS_LOOKED_AT),
+    sessions.where("startedAt", "<=", paidAtMs + RUNNING_START_SLACK_MS).orderBy("startedAt", "desc").limit(SETS_LOOKED_AT),
   );
   const runningId = liveSessionId(live, bandId, nowMs);
   const sets: SetWindow[] = [];
@@ -155,7 +167,7 @@ async function setsBefore(
   }
   // The app writes live/current first and the set's own document just after.
   const startedAtMs = num(live?.["startedAtMs"]);
-  if (runningId !== null && startedAtMs !== null && startedAtMs - START_SLACK_MS <= paidAtMs
+  if (runningId !== null && startedAtMs !== null && startedAtMs - RUNNING_START_SLACK_MS <= paidAtMs
     && !sets.some((s) => s.sessionId === runningId)) {
     sets.push({ sessionId: runningId, startMs: startedAtMs, endMs: Infinity, running: true, settling: false });
   }
@@ -210,6 +222,12 @@ async function bandsOnAccount(
   return [own, ...others];
 }
 
+/** Every band of the artist, connected or not. Read outside the transaction:
+ * it would lock the band documents, and only their names matter. */
+async function allBandIds(firestore: Firestore, uid: string): Promise<string[]> {
+  return (await firestore.collection("users").doc(uid).collection("bands").listDocuments()).map((ref) => ref.id);
+}
+
 // ---------------------------------------------------------------------------
 // Storing
 
@@ -262,7 +280,12 @@ export async function storeStripeTip(
   const paidAtMs = Math.min(mapped.paidAtMs, nowMs);
   const fresh = nowMs - paidAtMs < FRESH_MS;
 
-  const outcome = await firestore.runTransaction(async (tx): Promise<
+  // Names and messages leave the history after 24 months (retention.ts), so
+  // they do not enter it later either.
+  const expired = tip.tsMs < monthsBefore(nowMs, RETENTION_MONTHS);
+  const newWire = stripeTipWire(id, expired ? { ...tip, name: "", message: "" } : tip, nowMs);
+
+  const outcome = await runTransactionWithRetry(firestore, async (tx): Promise<
     { result: Exclude<StoreResult, "stored"> } | { result: "stored"; uid: string; bandId: string; running: boolean }
   > => {
     const connection = (await tx.get(stripeConnectionRef(firestore, connectionId))).data() as
@@ -274,8 +297,17 @@ export async function storeStripeTip(
     const bands = tip.inPerson
       ? await bandsOnAccount(tx, firestore, connection)
       : [{ bandId: connection.bandId, connectedAtMs: connection.createdAtMs }];
-    for (const { bandId } of bands) {
-      if ((await tx.get(ledgerRef(firestore, uid, bandId, id))).exists) return { result: "duplicate" };
+    for (const bandId of tip.inPerson ? await allBandIds(firestore, uid) : [connection.bandId]) {
+      const entry = await tx.get(ledgerRef(firestore, uid, bandId, id));
+      if (!entry.exists) continue;
+      const sessionId: unknown = entry.get("sessionId");
+      if (typeof sessionId === "string") {
+        const setDoc = await tx.get(sessionRef(firestore, uid, bandId, sessionId));
+        const copy = (await tx.get(sessionTipRef(firestore, uid, bandId, sessionId, id))).data() as Data | undefined;
+        const missing = isEnded(setDoc) ? lateTipUpdate(setDoc.data()!, copy ?? newWire, nowMs) : null;
+        if (missing !== null) tx.update(setDoc.ref, missing);
+      }
+      return { result: "duplicate" };
     }
 
     const live = (await tx.get(liveCurrentRef(firestore, uid))).data();
@@ -293,13 +325,8 @@ export async function storeStripeTip(
       : sessionTipRef(firestore, uid, bandId, set.sessionId, id);
     const stored = await tx.get(dest);
     const setDoc = set === null ? null : await tx.get(sessionRef(firestore, uid, bandId, set.sessionId));
-    const ended = setDoc !== null && num(setDoc.get("endedAt")) !== null;
-
-    // Names and messages leave the history after 24 months (retention.ts), so
-    // they do not enter it later either.
-    const expired = tip.tsMs < monthsBefore(nowMs, RETENTION_MONTHS);
-    const wire = (stored.data() as Data | undefined)
-      ?? stripeTipWire(id, expired ? { ...tip, name: "", message: "" } : tip, nowMs);
+    const ended = setDoc !== null && isEnded(setDoc);
+    const wire = (stored.data() as Data | undefined) ?? newWire;
     const late = ended ? lateTipUpdate(setDoc.data()!, wire, nowMs) : null;
     const known = stored.exists || (ended && late === null);
 

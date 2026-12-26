@@ -147,6 +147,11 @@ const col = (path: string) => ({
   path,
   doc: (id: string) => ref(`${path}/${id}`),
   ...query({ ...everything, match: (p) => parentOf(p) === path }),
+  // Names a document that is gone but still has something below it, too.
+  listDocuments: async () => {
+    const ids = [...docs.keys()].filter((p) => p.startsWith(`${path}/`)).map((p) => p.slice(path.length + 1).split("/")[0]!);
+    return [...new Set(ids)].map((id) => ({ ...ref(`${path}/${id}`), id }));
+  },
 });
 
 export function ref(path: string): Ref {

@@ -46,6 +46,7 @@ import {
   bandRef,
   bandSecretsRef,
   isDeviceHeld,
+  runTransactionWithRetry,
   stripeConnectionRef,
   stripePointerRef,
   type RequestLinkEntry,
@@ -201,7 +202,7 @@ async function commitActivation(
   const band = bandRef(firestore, uid, bandId);
   const secrets = bandSecretsRef(firestore, uid, bandId);
 
-  return firestore.runTransaction(async (tx) => {
+  return runTransactionWithRetry(firestore, async (tx) => {
     const reserved = (await tx.get(ref)).data() as StripeConnectionDoc | undefined;
     const pointer = (await tx.get(pointerRef)).data() as StripePointerDoc | undefined;
     const bandExists = (await tx.get(band)).exists;

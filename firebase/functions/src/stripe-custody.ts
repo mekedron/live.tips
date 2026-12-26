@@ -201,14 +201,14 @@ export async function commitSealedKey(firestore: Firestore, commit: SealedKeyCom
  * drop their own copy. Nothing is created for a band that no longer exists,
  * nor a pointer doc for an account that no longer does.
  *
- * [tornDown] names the connection a trigger removed. Triggers run late, so the
- * band may be connected again by now; the traces of that newer connection are
- * left alone, or its sealed key would be stranded. */
+ * Another device may have connected the band again since the caller looked.
+ * That connection stays, and so does everything that says so: without its
+ * pointer it would go on working where nobody can see or remove it. The caller
+ * deleted its own connection first, so one that still exists is a newer one. */
 export async function clearConnectionTraces(
   firestore: Firestore,
   uid: string,
   bandId: string,
-  tornDown?: string,
 ): Promise<void> {
   const band = bandRef(firestore, uid, bandId);
   const pointerRef = stripePointerRef(firestore, uid);
@@ -216,7 +216,10 @@ export async function clearConnectionTraces(
     const bandExists = (await tx.get(band)).exists;
     const pointer = (await tx.get(pointerRef)).data() as StripePointerDoc | undefined;
     const pointed = pointer?.connections?.[bandId];
-    if (tornDown !== undefined && pointed !== undefined && pointed !== tornDown) return;
+    if (pointed !== undefined) {
+      const doc = (await tx.get(stripeConnectionRef(firestore, pointed))).data() as StripeConnectionDoc | undefined;
+      if (doc !== undefined && doc.uid === uid && doc.bandId === bandId) return;
+    }
     const now = Date.now();
     if (pointed !== undefined) {
       tx.set(pointerRef, { connections: { [bandId]: FieldValue.delete() } }, { merge: true });
@@ -359,7 +362,7 @@ export async function bandSecretsWrittenHandler(event: SecretsEvent): Promise<vo
       deactivateLink: bandGone,
       context: "bandSecretsWritten",
     });
-    await clearConnectionTraces(firestore, uid, bandId, existing.connectionId);
+    await clearConnectionTraces(firestore, uid, bandId);
   }
 }
 

@@ -296,7 +296,8 @@ export async function stripeDisconnectHandler(
   }
   // The traces go last — a dangling pointer reads as not connected, so the
   // order can only ever fail safe — and they go even when nothing was
-  // connected: a previous disconnect may have half-finished.
+  // connected: a previous disconnect may have half-finished. A connection made
+  // since the lookup above is not ours to remove, and keeps its traces.
   await clearConnectionTraces(firestore, uid, bandId);
   return { ok: true, strandedEndpoints };
 }

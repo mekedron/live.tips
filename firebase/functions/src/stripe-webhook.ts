@@ -45,6 +45,7 @@ import {
   bandRef,
   isDeviceHeld,
   processedEventRef,
+  runTransactionWithRetry,
   stripeConnectionRef,
   tipLinksOf,
   type StripeConnectionDoc,
@@ -76,7 +77,7 @@ function send(res: Response, status: number, body: Record<string, unknown>): voi
  */
 async function markVerified(firestore: Firestore, connectionId: string): Promise<void> {
   const ref = stripeConnectionRef(firestore, connectionId);
-  await firestore.runTransaction(async (tx) => {
+  await runTransactionWithRetry(firestore, async (tx) => {
     const doc = (await tx.get(ref)).data() as StripeConnectionDoc | undefined;
     if (doc === undefined || !isDeviceHeld(doc) || doc.verifiedAtMs !== undefined) return;
     const band = bandRef(firestore, doc.uid, doc.bandId);
@@ -108,12 +109,10 @@ async function deliverToLedger(
   connection: StripeConnectionDoc,
   mapped: MappedTip,
 ): Promise<void> {
-  // Before the quota, so that a redelivery is a cheap answer and never a 429.
-  if ((await ledgerRef(firestore, connection.uid, connection.bandId, mapped.id).get()).exists) {
-    send(res, 200, { received: true, duplicate: true });
-    return;
-  }
-  if (!(await allowTip(firestore, connection.uid, Date.now()))) {
+  // A redelivery is never a 429. It goes through storeStripeTip all the same,
+  // which adds the tip to its set's list if it is missing there.
+  const known = (await ledgerRef(firestore, connection.uid, connection.bandId, mapped.id).get()).exists;
+  if (!known && !(await allowTip(firestore, connection.uid, Date.now()))) {
     console.warn(`stripeWebhook: per-uid tip quota exceeded for ${connectionId} — deferred`);
     send(res, 429, { error: "too many tips right now" });
     return;

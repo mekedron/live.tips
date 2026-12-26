@@ -5,7 +5,7 @@
 
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { docs, resetDocs } from "./fake-firestore";
+import { docs, fakeDb, resetDocs } from "./fake-firestore";
 
 const { testWrapper, kms, quota } = vi.hoisted(() => {
   const kms: { down: boolean; duringWrap: (() => void) | null } = { down: false, duringWrap: null };
@@ -157,6 +157,8 @@ async function seedStoredKey(band: string, extra: Partial<StripeConnectionDoc> =
   return id;
 }
 
+const DROPPED = () => new Error("3 INVALID_ARGUMENT: Transaction is invalid or closed.");
+
 const stripeCalls = vi.fn(async () => new Response("{}", { status: 200 }));
 
 beforeEach(() => {
@@ -244,6 +246,30 @@ describe("connecting", () => {
     await expect(stripeHookActivateHandler(call(activation(A, reserved)))).rejects.toMatchObject(gone);
     clock.mockRestore();
     expect(pointer()).toEqual({});
+  });
+
+  it("refuses the reservation of another artist, whose band may have the same id", async () => {
+    const reserved = await stripeHookReserveHandler(call({ bandId: A }));
+    docs.get(`stripeConnections/${reserved.connectionId}`)!["uid"] = "uid_other";
+    await expect(stripeHookActivateHandler(call(activation(A, reserved))))
+      .rejects.toMatchObject({ code: "failed-precondition", details: { reason: "reservation-gone" } });
+    expect(docs.get(`stripeConnections/${reserved.connectionId}`)).toMatchObject({ uid: "uid_other", state: "pending" });
+    expect(pointer()).toEqual({});
+  });
+
+  it("repeats an activation once when Firestore dropped the transaction, and only then", async () => {
+    const reserved = await stripeHookReserveHandler(call({ bandId: A }));
+    const input = activation(A, reserved);
+    const run = vi.spyOn(fakeDb, "runTransaction");
+    run.mockRejectedValueOnce(new Error("10 ABORTED: something else"));
+    await expect(stripeHookActivateHandler(call(input))).rejects.toThrow("something else");
+    expect(pointer()).toEqual({});
+    run.mockRejectedValueOnce(DROPPED()).mockRejectedValueOnce(DROPPED());
+    await expect(stripeHookActivateHandler(call(input))).rejects.toThrow("invalid or closed");
+    run.mockRejectedValueOnce(DROPPED());
+    expect(await stripeHookActivateHandler(call(input))).toMatchObject({ ok: true });
+    run.mockRestore();
+    expect(pointer()[A]).toBe(reserved.connectionId);
   });
 
   it("sweeps a reservation nobody used, and never an active connection", async () => {
@@ -361,6 +387,39 @@ describe("the webhook", () => {
     expect(placesOf("cs_2")).toHaveLength(1);
   });
 
+  it("stores the tip when Firestore dropped the first transaction", async () => {
+    const { connectionId, secret } = await connect(A);
+    for (const event of [{ type: "payment_link.updated", data: { object: {} } }, checkout("cs_1", NOW)]) {
+      const run = vi.spyOn(fakeDb, "runTransaction").mockRejectedValueOnce(DROPPED());
+      expect((await deliver(connectionId, secret, event)).status).toBe(200);
+      run.mockRestore();
+    }
+    expect(statusOf(A)).toHaveProperty("verifiedAtMs");
+    expect(placesOf("cs_1")).toHaveLength(1);
+    expect(paths("/notifications/")).toHaveLength(1);
+  });
+
+  it("takes a tip from the first minutes of a set whose device clock is fast", async () => {
+    const { connectionId, secret } = await connect(A);
+    startSet(A, "tonight", NOW + 3 * MIN);
+    await deliver(connectionId, secret, checkout("cs_1", NOW));
+    await deliver(connectionId, secret, checkout("cs_before", NOW - 3 * MIN));
+    expect(placesOf("cs_1")).toEqual([`${bandPath(A)}/sessions/tonight/tips/cs_1`]);
+    expect(placesOf("cs_before")).toEqual([`${bandPath(A)}/relayTips/cs_before`]);
+    // Also before the set's own document is there.
+    docs.delete(`${bandPath(A)}/sessions/tonight`);
+    await deliver(connectionId, secret, checkout("cs_2", NOW));
+    expect(placesOf("cs_2")).toEqual([`${bandPath(A)}/sessions/tonight/tips/cs_2`]);
+  });
+
+  it("leaves a tip with the earlier set it was paid in", async () => {
+    const { connectionId, secret } = await connect(A);
+    endedSet(A, "first", NOW - 60 * MIN, NOW - 2 * MIN);
+    startSet(A, "second", NOW - MIN);
+    await deliver(connectionId, secret, checkout("cs_1", NOW - 3 * MIN));
+    expect(listed(A, "first")).toEqual(["cs_1"]);
+  });
+
   it("waits for a set that is just ending instead of hiding the tip in it", async () => {
     const { connectionId, secret } = await connect(A);
     startSet(A, "tonight", NOW - 30 * MIN);
@@ -395,6 +454,32 @@ describe("the catch-up", () => {
     expect((await catchUp(A, [read("cs_1", NOW - MIN)])).results).toEqual([{ id: "cs_1", status: "duplicate" }]);
     expect(placesOf("cs_1")).toHaveLength(1);
     expect(listed(A, "tonight")).toEqual(["cs_1"]);
+  });
+
+  it("completes the list of a set that was finalized without a stored tip", async () => {
+    for (const again of ["catch-up", "webhook"]) {
+      const { connectionId, secret } = await connect(A);
+      const id = `cs_${again.length}`;
+      startSet(A, again, NOW - 30 * MIN);
+      await deliver(connectionId, secret, checkout(id, NOW - MIN));
+      // The app had stopped listening, so its list lacks the tip.
+      endedSet(A, again, NOW - 30 * MIN, NOW, [{ id: "cs_seen", amountMinor: 9_800, currency: "eur" }]);
+      docs.delete(`users/${UID}/live/current`);
+      const send = async () => (again === "webhook"
+        ? (await deliver(connectionId, secret, checkout(id, NOW - MIN))).body["duplicate"]
+        : (await catchUp(A, [read(id, NOW - MIN)])).results[0]!.status === "duplicate");
+      quota.refuse = "stripe-tips";
+      expect(await send()).toBe(true);
+      expect(await send()).toBe(true);
+      quota.refuse = "";
+      expect(listed(A, again)).toEqual(["cs_seen", id]);
+      const set = docs.get(`${bandPath(A)}/sessions/${again}`)!;
+      expect((set["tips"] as object[])[1]).toMatchObject({ amountMinor: 500, name: "Ann" });
+      expect(set).toMatchObject({ bankedMinor: 10_000, bankedJars: 1 });
+      expect(placesOf(id)).toHaveLength(1);
+      docs.delete(`${bandPath(A)}/sessions/${again}`);
+    }
+    expect(paths("/notifications/")).toHaveLength(2);
   });
 
   it("puts a ten-day-old tip into the set of that day, or the archive, without a push (scenario 9)", async () => {
@@ -553,6 +638,27 @@ describe("two bands on one Stripe account", () => {
     expect(placesOf("ch_1")).toEqual([`${bandPath(A)}/relayTips/ch_1`]);
   });
 
+  it("a tap stays where it is after its band was disconnected", async () => {
+    const { a } = await both();
+    endedSet(B, "b", NOW - 7 * DAY, NOW - 7 * DAY + 60 * MIN);
+    const taps = [1, 2, 3].map((n) => read(`ch_${n}`, NOW - 7 * DAY + n * MIN));
+    expect((await catchUp(A, taps)).results.map((r) => r.status)).toEqual(["stored", "stored", "stored"]);
+    await stripeDisconnectHandler(call({ bandId: B }));
+    expect((await catchUp(A, taps)).results.map((r) => r.status)).toEqual(["duplicate", "duplicate", "duplicate"]);
+    expect((await deliver(a.connectionId, a.secret, tap("ch_1", NOW - 7 * DAY + MIN))).body).toMatchObject({ duplicate: true });
+    expect(placesOf("ch_1")).toEqual([`${bandPath(B)}/sessions/b/tips/ch_1`]);
+    expect(listed(B, "b")).toEqual(["ch_1", "ch_2", "ch_3"]);
+  });
+
+  it("a tap never looks at another artist's band, even one with the same tag", async () => {
+    const { connectionId, secret } = await connect(A);
+    docs.set("stripeConnections/foreign", {
+      uid: "uid_other", bandId: "band_theirs", state: "active", accountTag: connectionOf(A).accountTag, createdAtMs: 1,
+    });
+    await deliver(connectionId, secret, tap("ch_1", NOW - MIN));
+    expect(placesOf("ch_1")).toEqual([`${bandPath(A)}/relayTips/ch_1`]);
+  });
+
   it("joins two groups that turn out to be one account", async () => {
     docs.set(bandPath("band_c"), { name: "C" });
     await connect(A);
@@ -610,6 +716,41 @@ describe("the older functions and a moved band", () => {
     expect(stripeCalls).not.toHaveBeenCalled();
   });
 
+  it("stripeDisconnect leaves a connection made meanwhile, whatever it found itself", async () => {
+    for (const stored of [true, false]) {
+      resetDocs();
+      docs.set(bandPath(A), { name: "A" });
+      if (stored) await seedStoredKey(A, { webhookEndpointId: "we_old" });
+      // Another device connects after the lookup, before the traces are cleared.
+      let during: Awaited<ReturnType<typeof connect>> | null = null;
+      const run = fakeDb.runTransaction.bind(fakeDb);
+      const spy = vi.spyOn(fakeDb, "runTransaction").mockImplementationOnce(async (fn) => {
+        during = await connect(A);
+        return run(fn);
+      });
+      expect(await stripeDisconnectHandler(call({ bandId: A }))).toEqual({ ok: true, strandedEndpoints: [] });
+      spy.mockRestore();
+      const { connectionId, input, secret } = during!;
+      expect(pointer()[A]).toBe(connectionId);
+      expect(statusOf(A)).toMatchObject({ connectionId, endpointId: input.endpointId });
+      expect(paths("stripeConnections/")).toEqual([`stripeConnections/${connectionId}`]);
+      expect(docs.get(`${bandPath(A)}/secrets/v1`) ?? {}).not.toHaveProperty("stripeKeyDeletedAtMs");
+      expect((await deliver(connectionId, secret, checkout("cs_1", NOW))).status).toBe(200);
+      // The next disconnect is about this one, and removes it.
+      await stripeDisconnectHandler(call({ bandId: A }));
+      expect(pointer()).toEqual({});
+      expect(statusOf(A)).toBeUndefined();
+    }
+  });
+
+  it("stripeDisconnect clears what a half-finished one left behind", async () => {
+    await connect(A);
+    docs.delete(`stripeConnections/${pointer()[A]}`);
+    await stripeDisconnectHandler(call({ bandId: A }));
+    expect(pointer()).toEqual({});
+    expect(statusOf(A)).toBeUndefined();
+  });
+
   it("bandDeleted removes the connection without calling Stripe", async () => {
     await connect(A);
     docs.delete(bandPath(A));
@@ -665,6 +806,14 @@ describe("the pure rules", () => {
     expect(setAt(sets, 210_000)).toMatchObject({ exact: false, set: { startMs: 230_000 } });
     expect(setAt(sets, 39_999)).toBeNull();
     expect(setAt(sets, 400_001)).toBeNull();
+  });
+
+  it("setAt: five minutes for the running set, and never past an earlier set", () => {
+    const running = set(600_000, Infinity, { running: true });
+    expect(setAt([running], 300_000)).toMatchObject({ exact: false });
+    expect(setAt([running], 299_999)).toBeNull();
+    expect(setAt([set(100_000, 400_000), running], 350_000)?.set.startMs).toBe(100_000);
+    expect(setAt([set(500_000, 550_000), running], 460_000)?.set.startMs).toBe(500_000);
   });
 
   it("chooseTapBand prefers a set that contains the tap to one that began just after", () => {
