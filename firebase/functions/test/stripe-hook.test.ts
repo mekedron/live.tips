@@ -589,6 +589,59 @@ describe("the catch-up", () => {
   });
 });
 
+// Live mode cannot be tried before the release, so this is what stands in for
+// it. The values are invented and have the shapes Stripe gives live objects.
+describe("live mode", () => {
+  const LIVE_LINK = `plink_1${"Live"}ABCDEFGHJKLMNPQRSTU`;
+  const LIVE_SONG = `plink_1${"Song"}ABCDEFGHJKLMNPQRSTU`;
+  const sessionId = (name: string) => `cs_live_a1${name.padEnd(56, "Q7x")}`;
+  const activate = (band: string, extra = {}) => connect(band, {
+    endpointId: `we_1${"Live"}ABCDEFGHJKLMNPQRSTU`, signingSecret: `whsec_${"Live".repeat(8)}`,
+    livemode: true, keyHint: "rk_live_…0123",
+    paymentLinkId: LIVE_LINK, requestLinks: { [LIVE_SONG]: { songId: "s1", title: "Hey" } }, ...extra,
+  });
+
+  it("a band with a stored key moves, and gets its tips by webhook and by catch-up", async () => {
+    await seedStoredKey(A, { livemode: true, paymentLinkId: LIVE_LINK });
+    const { answer, connectionId, secret } = await activate(A);
+    expect(answer).toMatchObject({ ok: true, connectionId, ledgerBuilt: true });
+    expect(connectionOf(A)).toMatchObject({ state: "active", livemode: true });
+    expect(connectionOf(A)).not.toHaveProperty("key");
+    expect(statusOf(A)).toMatchObject({ livemode: true, keyHint: "rk_live_…0123", custody: "device" });
+
+    const live = { livemode: true, payment_link: LIVE_LINK, payment_intent: `pi_3${"Live"}ABCDEFGHJKLMNPQRSTU` };
+    const tapEvent = tap(`ch_3${"Live"}ABCDEFGHJKLMNPQRSTU`, NOW - MIN);
+    tapEvent.data.object.livemode = true;
+    for (const event of [
+      checkout(sessionId("tip"), NOW - 2 * MIN, live),
+      checkout(sessionId("song"), NOW - 2 * MIN, { ...live, payment_link: LIVE_SONG }),
+      tapEvent,
+    ]) {
+      expect((await deliver(connectionId, secret, { ...event, livemode: true })).status).toBe(200);
+    }
+    expect(statusOf(A)).toHaveProperty("verifiedAtMs");
+
+    const { results } = await catchUp(A, [
+      read(sessionId("tip"), NOW - 2 * MIN, { livemode: true, paymentLinkId: LIVE_LINK }),
+      read(sessionId("missed"), NOW - 3 * MIN, { livemode: true, paymentLinkId: LIVE_LINK }),
+      read(`ch_3${"Miss"}ABCDEFGHJKLMNPQRSTU`, NOW - 3 * MIN, { livemode: true }),
+    ]);
+    expect(results.map((r) => r.status)).toEqual(["duplicate", "stored", "stored"]);
+
+    const stored = paths("/relayTips/").map((p) => docs.get(p)!);
+    expect(stored).toHaveLength(5);
+    expect(stored.map((tip) => tip["livemode"])).toEqual([true, true, true, true, true]);
+    expect(docs.get(`${bandPath(A)}/relayTips/${sessionId("song")}`)).toMatchObject({ songId: "s1", songTitle: "Hey" });
+    expect(stripeCalls).not.toHaveBeenCalled();
+  });
+
+  it("the key hint has to be of the same mode", async () => {
+    await expect(activate(A, { keyHint: "rk_test_…0123" })).rejects.toMatchObject({ code: "invalid-argument" });
+    await expect(activate(A, { livemode: false })).rejects.toMatchObject({ code: "invalid-argument" });
+    expect(pointer()).toEqual({});
+  });
+});
+
 describe("sets without an end", () => {
   it("collect tips up to their last known moment and no later", async () => {
     docs.set(`${bandPath(A)}/sessions/lost`, { id: "lost", startedAt: NOW - 3 * DAY, currency: "eur", goalMinor: 1, tips: [] });
