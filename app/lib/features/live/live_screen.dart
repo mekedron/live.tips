@@ -212,9 +212,9 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     // The one QR every stage surface shows; null only when nothing is
     // configured (then the affordances hide rather than crash).
     final qrUrl = app.activeQrUrl;
-    // Without a Stripe key nothing is being watched (relay feed comes in a
-    // later step) — the health pill must not claim otherwise.
-    final okLabel = app.hasStripe || app.demo
+    // Without Stripe nothing is being watched, and for a band that has not
+    // moved nobody knows — the health pill must not claim otherwise.
+    final okLabel = app.hasStripe && !app.stripeUnmoved || app.demo
         ? context.s.t('live.watching_stripe')
         : context.s.t('live.session_running');
     final stageConfig = app.settings.stage;

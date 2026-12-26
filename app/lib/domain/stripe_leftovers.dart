@@ -25,6 +25,16 @@ class StripeLeftovers {
   final bool livemode;
 
   bool get isEmpty => webhook == null && !links;
+
+  /// With the webhook [endpoints] the server names, by their ids at Stripe.
+  StripeLeftovers withWebhook(List<String> endpoints) => StripeLeftovers(
+        bandName: bandName,
+        pageName: pageName,
+        webhook: endpoints.isEmpty ? webhook : endpoints.join(', '),
+        links: links,
+        songs: songs,
+        livemode: livemode,
+      );
 }
 
 /// [StripeLeftovers] this device keeps until the artist has read them. No

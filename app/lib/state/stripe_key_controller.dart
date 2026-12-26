@@ -408,19 +408,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         final repo = _repo;
         var left = const StripeLeftovers(bandName: '');
         var linkOff = false;
-        if (app.stripeOnServer) {
-          // The server's key cleans up the webhook; the link goes first.
-          final requests = ref.read(stripeRequestsFactoryProvider)();
-          try {
-            if (app.tipJar case final jar?) {
-              await requests?.deactivatePaymentLink(jar.paymentLinkId);
-              linkOff = requests != null;
-            }
-          } catch (_) {
-          } finally {
-            requests?.close();
-          }
-        } else if (repo != null) {
+        if (repo != null) {
           final cleanUp = await cleanUpFor(app.accountId);
           try {
             left = await cleanUp.run();
@@ -442,12 +430,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           if (linkOff) throw const StripeTipLinkOff();
           rethrow;
         }
-        if (app.stripeOnServer && stranded.isNotEmpty) {
-          left = StripeLeftovers(
-              bandName: app.displayName,
-              webhook: stranded.join(', '),
-              livemode: !app.isTestMode);
-        }
+        if (app.stripeUnmoved) left = left.withWebhook(stranded);
         final kept = left.isEmpty
             ? null
             : KeptLeftovers(
@@ -473,7 +456,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       });
 
   /// What has to be removed at Stripe when [bandId] goes, together with the
-  /// key that can do it when this device has one.
+  /// key that can do it when this device has one. The webhook of a band that
+  /// has not moved is missing: only the server knows it ([askForWebhook]).
   Future<StripeCleanUp> cleanUpFor(String bandId) async {
     final repo = _repo;
     final name = repo
@@ -484,9 +468,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         '';
     final jar = repo?.readTipJar(bandId);
     final connection = repo?.readStripeConnection(bandId);
-    if (repo == null || (connection != null && !connection.onDevices)) {
-      // Nothing for this device to do: no account, or the server has the key
-      // and cleans up itself.
+    if (repo == null) {
       return StripeCleanUp(
           requests: null, all: StripeLeftovers(bandName: name));
     }
@@ -515,10 +497,21 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         songs: songLinks.length,
         livemode: connection?.livemode ?? jar?.livemode ?? true,
       ),
+      webhookUnknown: connection != null && !connection.onDevices,
       endpointIds: {?connection?.endpointId, ...notes.staleEndpoints}.toList(),
       linkIds: [?jar?.paymentLinkId, ...songLinks],
     );
   }
+
+  /// Before [bandId] is deleted: a deletion does not say which webhook it
+  /// leaves behind, a disconnect does. Throws, with nothing changed, when the
+  /// server cannot be reached.
+  Future<StripeCleanUp> askForWebhook(
+          String bandId, StripeCleanUp cleanUp) async =>
+      cleanUp.webhookUnknown
+          ? cleanUp.withWebhook(
+              await _repo?.disconnectStripe(bandId) ?? const [])
+          : cleanUp;
 }
 
 /// A disconnect stopped after the tip link was switched off.

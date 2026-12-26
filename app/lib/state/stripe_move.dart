@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The switch for the move of Stripe keys off the server, and its end date in
-/// one: `--dart-define=STRIPE_KEY_MOVE_ENDS=2027-01-31`. Without it nobody is
-/// asked to move. The date is the last day, and the same for everyone.
+/// The last day artists had to move their Stripe keys off the server, the same
+/// for everyone: `--dart-define=STRIPE_KEY_MOVE_ENDS=2027-01-31`. An artist who
+/// has not moved reads it on the card that asks for a new key.
 const _kStripeKeyMoveEnds = String.fromEnvironment('STRIPE_KEY_MOVE_ENDS');
 
 final stripeMoveEndsProvider =

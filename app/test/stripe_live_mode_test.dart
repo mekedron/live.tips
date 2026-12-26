@@ -7,7 +7,6 @@ import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_connector.dart';
-import 'package:live_tips/data/stripe/stripe_custody.dart';
 import 'package:live_tips/data/stripe/stripe_hook_api.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -232,17 +231,6 @@ void main() {
         expect(result.jar.paymentLinkId, isNot(half.paymentLinkId));
       });
 
-      test('before the move the server is asked in the band\'s mode', () async {
-        final w = StripeWorld();
-        await w.addBand(
-            link: w.stripe.addLink(),
-            livemode: isLive,
-            connection: StripeWorld.onServer('wxyz', live: isLive));
-        final phone = await w.device();
-        final requests = phone.container.read(stripeRequestsFactoryProvider)();
-        expect((requests! as ProxyStripeRequests).livemode, isLive);
-      });
-
       test('what stays after disconnecting before the move is in that mode',
           () async {
         final w = StripeWorld();
@@ -254,6 +242,7 @@ void main() {
         w.liveTips.stranded = ['we_1'];
         final left = (await phone.stripe.disconnect())!.left;
         expect(left.webhook, 'we_1');
+        expect(left.links, isTrue);
         expect(left.livemode, isLive);
       });
 
@@ -441,26 +430,11 @@ void main() {
       }
     });
 
-    test('of a new tip link is the key\'s, here and at the server', () async {
+    test('of a new tip link is the key\'s', () async {
       for (final isLive in [true, false]) {
-        final direct = StripeRequests(_NoMode(keyOf(isLive)));
-        final proxied = ProxyStripeRequests(
-          invoke: FakeCallables({
-            'stripeProxy': (_) => {
-                  'productId': 'prod_1',
-                  'priceId': 'price_1',
-                  'paymentLinkId': 'plink_1',
-                  'url': 'https://buy.stripe.com/1',
-                },
-          }).call,
-          bandId: 'acc_1',
-          livemode: isLive,
-        );
-        for (final requests in [direct, proxied]) {
-          final jar = await requests.createTipJar(
-              currency: 'eur', displayName: 'A', thankYouMessage: 'B');
-          expect(jar.livemode, isLive);
-        }
+        final jar = await StripeRequests(_NoMode(keyOf(isLive))).createTipJar(
+            currency: 'eur', displayName: 'A', thankYouMessage: 'B');
+        expect(jar.livemode, isLive);
       }
     });
 

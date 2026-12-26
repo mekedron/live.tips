@@ -113,9 +113,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         ? s.t('settings.main.this_profile_fallback')
         : app.displayName;
     // Gathered now: the key goes with the profile.
-    final cleanUp = await ref
-        .read(stripeKeyProvider.notifier)
-        .cleanUpFor(app.accountId);
+    final keys = ref.read(stripeKeyProvider.notifier);
+    var cleanUp = await keys.cleanUpFor(app.accountId);
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -139,9 +138,20 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
-    final removed = await ref
-        .read(appStateProvider.notifier)
-        .removeAccount(ref.read(appStateProvider).accountId);
+    final notifier = ref.read(appStateProvider.notifier);
+    var removed = false;
+    try {
+      final asked = cleanUp.webhookUnknown;
+      cleanUp = await keys.askForWebhook(app.accountId, cleanUp);
+      // From here on the band no longer knows its webhook.
+      if (asked) await leftovers.expect([cleanUp.webhookOnly]);
+      removed = await notifier.removeAccount(app.accountId);
+      if (asked && !removed) await leftovers.cleanUp([cleanUp.webhookOnly]);
+    } on StripeNetworkException {
+      // The server was not reached, so the wipe would not get through either.
+    } on StripeApiException {
+      // It refused, and the band stays as it is.
+    }
     if (!removed) {
       // A cloud band's wipe refuses offline rather than half-deleting.
       // Nothing was removed — and a silent no-op would read as a dead

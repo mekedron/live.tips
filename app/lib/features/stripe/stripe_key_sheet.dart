@@ -50,8 +50,7 @@ Future<bool> stripeKeyWasRefused(
   final app = ref.read(appStateProvider);
   if (error is! StripeApiException ||
       error.statusCode != 401 ||
-      app.artist == ArtistKind.noAccount ||
-      app.stripeOnServer) {
+      app.artist == ArtistKind.noAccount) {
     return false;
   }
   ref.read(appStateProvider.notifier).stripeKeyRefused();
@@ -70,6 +69,8 @@ Future<void> showStripeKeySheet(BuildContext context, WidgetRef ref) async {
   );
   if (!context.mounted) return;
   switch (choice) {
+    case _SheetChoice.move:
+      await openStripeSteps(context, move: true);
     case _SheetChoice.paste:
       await openStripeSteps(context, paste: true);
     case _SheetChoice.remove:
@@ -113,7 +114,7 @@ Future<void> confirmRemoveStripeKey(
       .showSnackBar(SnackBar(content: Text(s.t('stripe.unfit.removed'))));
 }
 
-enum _SheetChoice { paste, remove }
+enum _SheetChoice { move, paste, remove }
 
 class _StripeKeySheet extends ConsumerWidget {
   const _StripeKeySheet();
@@ -126,7 +127,9 @@ class _StripeKeySheet extends ConsumerWidget {
     final venue = ref.watch(venueModeActiveProvider);
     final guest = app.artist == ArtistKind.guest;
     final verified = app.stripeConnection?.verified ?? false;
-    final others = guest || venue
+    // No device has the key of a band that has not moved.
+    final unmoved = app.stripeUnmoved;
+    final others = guest || venue || unmoved
         ? const <DeviceInfo>[]
         : otherDevicesWithKey(ref.watch(devicesProvider), app.accountId);
     final trouble = app.stripeKeyTrouble;
@@ -161,7 +164,7 @@ class _StripeKeySheet extends ConsumerWidget {
               ),
             null => (
                 s.t('stripe.sheet.title'),
-                guest
+                guest && !unmoved
                     ? s.t('stripe.sheet.body_guest')
                     : others != null && others.isEmpty
                         ? s.t('stripe.sheet.nowhere')
@@ -205,10 +208,13 @@ class _StripeKeySheet extends ConsumerWidget {
               )
             else
               LtPrimaryButton(
-                label: s.t(trouble == null
-                    ? 'stripe.sheet.paste'
-                    : 'stripe.unfit.paste'),
-                onPressed: () => Navigator.of(context).pop(_SheetChoice.paste),
+                label: s.t(unmoved
+                    ? 'stripe.card.button'
+                    : trouble == null
+                        ? 'stripe.sheet.paste'
+                        : 'stripe.unfit.paste'),
+                onPressed: () => Navigator.of(context)
+                    .pop(unmoved ? _SheetChoice.move : _SheetChoice.paste),
               ),
             if (!venue && trouble != null) ...[
               const SizedBox(height: 10),

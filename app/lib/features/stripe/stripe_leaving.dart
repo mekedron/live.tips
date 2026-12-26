@@ -16,7 +16,6 @@ import '../../state/device_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
-import '../../state/stripe_move.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import 'stripe_key_sheet.dart';
@@ -246,18 +245,14 @@ Future<bool> disconnectStripeWithQuestions(
     await showStripeKeySheet(context, ref);
     return false;
   }
-  final app = ref.read(appStateProvider);
-  // After the end date the server has no key any more either.
-  final serverCleansUp = app.stripeOnServer &&
-      !stripeMoveOver(ref.read(stripeMoveEndsProvider));
-  if (serverCleansUp || (!app.stripeOnServer && app.canChangeStripe)) {
+  if (ref.read(appStateProvider).canChangeStripe) {
     if (!await _confirmDisconnect(context) || !context.mounted) return false;
     onStart();
     try {
       return await _disconnect(context, ref);
     } on StripeApiException catch (e) {
       // Stripe turned the key down, so it cannot clean up.
-      if (e.statusCode != 401 || app.stripeOnServer) rethrow;
+      if (e.statusCode != 401) rethrow;
       ref.read(appStateProvider.notifier).stripeKeyRefused();
       if (!context.mounted) return false;
     }
@@ -304,7 +299,8 @@ Future<bool> _confirmDisconnect(BuildContext context) async =>
     ) ??
     false;
 
-/// 6f. True for "Disconnect anyway".
+/// 6f. True for "Disconnect anyway". Whether a band that has not moved has a
+/// webhook shows only afterwards, so its row is missing here.
 Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
   final app = ref.read(appStateProvider);
   final anyway = await showDialog<bool>(
@@ -341,7 +337,9 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
       );
     },
   );
-  if (anyway == false && context.mounted) await openStripeSteps(context);
+  if (anyway == false && context.mounted) {
+    await openStripeSteps(context, move: app.stripeUnmoved);
+  }
   return anyway ?? false;
 }
 

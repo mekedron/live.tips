@@ -18,7 +18,6 @@ import '../data/secure_store.dart';
 import '../domain/app_account.dart';
 import 'auth_providers.dart';
 import '../data/stripe/stripe_client.dart';
-import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
 import '../data/stripe/stripe_requests.dart';
 import '../domain/app_settings.dart';
@@ -222,8 +221,10 @@ class AppState {
   /// The band's key is on the artist's devices, though maybe not on this one.
   bool get stripeMoved => stripeConnection?.onDevices ?? false;
 
-  /// The server still holds the band's key.
-  bool get stripeOnServer => stripeConnection != null && !stripeMoved;
+  /// The band was connected in an earlier version, which kept the key on the
+  /// server, and has not moved. No device can do anything at Stripe for it
+  /// until the artist creates a new key.
+  bool get stripeUnmoved => stripeConnection != null && !stripeMoved;
 
   /// A key without a band to use it for: Stripe was disconnected on another
   /// device. It stays until the artist removes it here.
@@ -235,7 +236,7 @@ class AppState {
 
   /// The key the app may use. A key Stripe refused once is still tried for
   /// reading tips: the refusal may have been a passing one.
-  String? get usableKey => stripeOnServer ||
+  String? get usableKey => stripeUnmoved ||
           stripeKeyIdle ||
           stripeKeyTrouble == StripeKeyTrouble.unfit
       ? null
@@ -243,7 +244,7 @@ class AppState {
 
   /// Whether this device can change anything at Stripe for the band.
   bool get canChangeStripe =>
-      stripeOnServer || (usableKey != null && stripeKeyTrouble == null);
+      usableKey != null && stripeKeyTrouble == null;
 
   /// The band takes card tips. True on every device of the account, with or
   /// without the key.
@@ -257,7 +258,7 @@ class AppState {
 
   /// What the settings screens show in place of the key.
   String get maskedStripeKey {
-    if (stripeOnServer || apiKey == null) {
+    if (stripeUnmoved || apiKey == null) {
       return stripeConnection?.keyHint ?? '—';
     }
     final key = apiKey!;
@@ -1229,8 +1230,8 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Disconnects Stripe from the active band: the connection, the tip jar and
   /// the key on this device go. Relay methods, history, and other bands stay,
   /// and so do the keys on the artist's other devices. What is left at Stripe
-  /// is the caller's job ([StripeKeyController.disconnect]), except for the
-  /// webhook of a key the server held: returned is what it could not remove.
+  /// is the caller's job ([StripeKeyController.disconnect]). Returned are the
+  /// webhook endpoints the server knew.
   Future<List<String>> disconnectStripe() async {
     final accountId = state.accountId;
     final repo = ref.read(accountDataRepositoryProvider);
@@ -1643,20 +1644,11 @@ final stripeHttpClientProvider =
     Provider<http.Client Function()>((ref) => http.Client.new);
 
 /// Builds a Stripe surface for the active band that the CALLER owns and must
-/// close: straight to Stripe when this device has a key it may use, through
-/// the server while that still holds the key, null otherwise (or in demo).
+/// close, or null when this device has no key it may use (or in demo).
 final stripeRequestsFactoryProvider =
     Provider<StripeRequests? Function()>((ref) => () {
           final app = ref.read(appStateProvider);
           if (app.demo) return null;
-          if (app.stripeOnServer) {
-            final uid = ref.read(accountsDirectoryProvider).active.id;
-            return ProxyStripeRequests(
-              invoke: ref.read(accountCallablesProvider)(uid),
-              bandId: app.accountId,
-              livemode: app.stripeConnection!.livemode,
-            );
-          }
           final key = app.usableKey;
           return key == null
               ? null
@@ -1668,8 +1660,8 @@ final stripeRequestsFactoryProvider =
 /// null when in demo mode / signed out. Depends ONLY on the key — settings
 /// or jar changes must not tear down a client somebody may be awaiting.
 final stripeRequestsProvider = Provider<StripeRequests?>((ref) {
-  ref.watch(appStateProvider.select(
-      (s) => (s.demo, s.usableKey, s.stripeOnServer, s.accountId)));
+  ref.watch(
+      appStateProvider.select((s) => (s.demo, s.usableKey, s.accountId)));
   final requests = ref.watch(stripeRequestsFactoryProvider)();
   if (requests != null) ref.onDispose(requests.close);
   return requests;
@@ -1681,8 +1673,13 @@ final stripeRequestsProvider = Provider<StripeRequests?>((ref) {
 final recentTipsProvider =
     FutureProvider.autoDispose<List<Tip>>((ref) async {
   final requests = ref.watch(stripeRequestsProvider);
-  final (demo, bandId, jar, moved) = ref.watch(appStateProvider.select(
-      (s) => (s.demo, s.accountId, s.effectiveTipJar, s.stripeMoved)));
+  final (demo, bandId, jar, atServer) = ref.watch(appStateProvider.select(
+      (s) => (
+            s.demo,
+            s.accountId,
+            s.effectiveTipJar,
+            s.stripeConnection != null,
+          )));
   if (demo || jar == null || jar.isDemo) return const [];
   List<Tip> stored() {
     ref.watch(repoRevisionProvider);
@@ -1691,12 +1688,12 @@ final recentTipsProvider =
         .toList();
   }
 
-  if (requests == null) return moved ? stored() : const [];
+  if (requests == null) return atServer ? stored() : const [];
   try {
     return (await requests.listTips(limit: 5)).tips;
   } catch (_) {
-    // The server stores a moved band's tips whatever became of this key.
-    if (!moved) rethrow;
+    // The server stores the tips Stripe reports, whatever became of this key.
+    if (!atServer) rethrow;
   }
   return stored();
 });

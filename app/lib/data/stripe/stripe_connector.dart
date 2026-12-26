@@ -88,7 +88,7 @@ class StripeConnectResult {
 }
 
 enum StripeCheckVerdict {
-  /// Nothing to check: no key here, no tip link, or the server has the key.
+  /// Nothing to check: no key here, no tip link, or the band has not moved.
   nothing,
 
   /// The key works, and Stripe reports to the server.

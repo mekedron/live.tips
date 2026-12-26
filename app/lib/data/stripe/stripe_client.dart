@@ -99,8 +99,7 @@ class StripeNetworkException implements Exception {
 /// Minimal Stripe REST client.
 ///
 /// The artist's restricted key talks directly to api.stripe.com from the
-/// device, and is sent nowhere else. The exception is a band whose key the
-/// server still holds: [ProxyStripeRequests] serves it until the artist moves.
+/// device, and is sent nowhere else.
 class StripeClient {
   StripeClient(this._apiKey, {http.Client? httpClient})
       : _http = httpClient ?? http.Client();

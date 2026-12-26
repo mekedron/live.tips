@@ -203,7 +203,7 @@ class FakeLiveTips {
   /// How many of the next catch-up calls the server is not ready for.
   int waiting = 0;
 
-  /// Webhooks the server says it could not remove, of a key it held.
+  /// The webhook of a band that has not moved, which only the server knows.
   List<String> stranded = const [];
 
   /// Active connections by id.
@@ -290,6 +290,9 @@ class FakeLiveTips {
               {'id': (tip as Map)['id'], 'status': status},
           ],
         };
+      case 'stripeProxy' || 'stripeConnect':
+        // No such functions any more, and no app may ask for them.
+        throw FakeFunctionsException('not-found', 'NOT_FOUND');
       default:
         return const {};
     }
@@ -357,7 +360,7 @@ class StripeWorld {
         'bandSettings': ?settings,
       });
 
-  /// A band whose key the server still holds.
+  /// A band that was connected in an earlier version and has not moved.
   static Map<String, dynamic> onServer(String tail, {bool live = false}) =>
       {'livemode': live, 'keyHint': 'rk_${live ? 'live' : 'test'}_…$tail'};
 

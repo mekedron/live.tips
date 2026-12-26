@@ -6,9 +6,8 @@ import '../../state/providers.dart';
 /// Deleting the cloud account, end to end.
 ///
 /// The SERVER erases it (firebase/functions/src/account.ts): every band, the
-/// relay jars behind the public tip pages, the sealed Stripe key AND the
-/// webhook endpoint on the artist's own Stripe account, the devices, the link
-/// codes, the watermark — and the Firebase Auth user itself, last of all. Only
+/// relay jars behind the public tip pages, the Stripe connections, the
+/// devices, the link codes, the watermark — and the Firebase Auth user itself, last of all. Only
 /// once that callable ANSWERS does this device let go of its copy: cached
 /// secrets, band data, the session slot, the directory row.
 ///
@@ -22,14 +21,14 @@ import '../../state/providers.dart';
 /// A controller reaching back down for it is a circular dependency Riverpod
 /// refuses to build.
 ///
-/// Returns the webhook endpoints Stripe would not let the server remove
-/// (ordinarily none) — the one residue we cannot clear from here. Throws
+/// Returns the webhook endpoints the server knew. It has no key to remove them
+/// at Stripe. Throws
 /// [AccountCallError] when the server refused: nothing local is touched,
 /// because the account still exists.
 ///
-/// [onDeleted] runs as soon as the server has answered.
+/// [onDeleted] gets them as soon as the server has answered.
 Future<List<String>> runAccountDelete(WidgetRef ref,
-    {Future<void> Function()? onDeleted}) async {
+    {Future<void> Function(List<String> stranded)? onDeleted}) async {
   final user = ref.read(authControllerProvider).user;
   if (user == null) return const [];
   final uid = user.uid;
@@ -38,7 +37,7 @@ Future<List<String>> runAccountDelete(WidgetRef ref,
   final auth = ref.read(authControllerProvider.notifier);
   final accounts = ref.read(accountsDirectoryProvider.notifier);
   final stranded = await ref.read(accountServiceProvider).deleteAccount();
-  await onDeleted?.call();
+  await onDeleted?.call(stranded);
 
   // The same broom, in the same order, as the venue scrub: secrets first,
   // while the repository can still NAME the bands (after the sign-out the band

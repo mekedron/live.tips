@@ -43,10 +43,10 @@ import 'account_data_repository.dart';
 ///   [accountHasData] both wait for it.
 ///
 /// The Stripe key is NOT a synced secret. It lives in this device's own key
-/// store and never travels through here. A band that has not moved yet is the
-/// exception: its key is on the server ([StripeConnection.onDevices] is
-/// false), and this device has none. `secrets/v1.stripeKey` is only ever READ,
-/// for an account whose key the server has not sealed yet.
+/// store and never travels through here. A band that has not moved
+/// ([StripeConnection.onDevices] is false) has none on any device.
+/// `secrets/v1.stripeKey` is only ever READ: the oldest versions left a key
+/// there.
 ///
 /// Nothing the server says removes a key from this device. A missing
 /// connection, a tombstone or somebody else's disconnect only change what the
@@ -336,14 +336,13 @@ class FirestoreRepository implements AccountDataRepository {
 
   /// A key under the name used before keys belonged to devices. A profile
   /// uploaded from the no-account mode has one, and it moves to the new name.
-  /// For a band whose key the server still holds it is a leftover copy, and it
-  /// goes. Only on the server's word, and once per band and run: a cache
+  /// For a band that has not moved it is a leftover copy, and it goes. Only on the server's word, and once per band and run: a cache
   /// proves what exists, never what is absent.
   void _tidyOldKey(String bandId, StripeConnection? connection,
       {required bool fromCache}) {
     if (fromCache || !_oldKeysTidied.add(bandId)) return;
-    final onServer = connection != null && !connection.onDevices;
-    _keychainBestEffort(() => onServer
+    final unmoved = connection != null && !connection.onDevices;
+    _keychainBestEffort(() => unmoved
         ? _secure.deleteApiKey(bandId)
         : _adoptOldKey(bandId));
   }
@@ -774,7 +773,7 @@ class FirestoreRepository implements AccountDataRepository {
   @override
   Future<String?> readApiKey(String accountId) async {
     final connection = readStripeConnection(accountId);
-    // Still on the server: this device has nothing to use directly.
+    // Not moved: whatever is on this device is not the band's key.
     if (connection != null && !connection.onDevices) return null;
     String? own;
     try {
@@ -846,7 +845,7 @@ class FirestoreRepository implements AccountDataRepository {
 
   /// The server forgets the band's Stripe connection, whichever kind it is.
   /// Throws, with nothing changed, when it cannot be reached. Returns the
-  /// webhook endpoints it could not remove at Stripe.
+  /// webhook endpoints it knew: it has no key to remove them at Stripe.
   Future<List<String>> disconnectStripe(String bandId) async {
     final answer = await _custody('stripeDisconnect', {'bandId': bandId});
     noteStripeConnection(bandId, null);

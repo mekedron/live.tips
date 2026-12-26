@@ -138,7 +138,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final jar = app.effectiveTipJar;
     if (jar == null || jar.isDemo) return;
     if (requests == null) {
-      if (app.stripeMoved) _showStored();
+      if (app.stripeConnection != null) _showStored();
       return;
     }
 
@@ -164,7 +164,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      if (app.stripeMoved && _tips.isEmpty) return _showStored();
+      if (app.stripeConnection != null && _tips.isEmpty) {
+        return _showStored();
+      }
       setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _loading = false);

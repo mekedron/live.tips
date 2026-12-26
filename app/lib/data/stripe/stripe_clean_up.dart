@@ -10,6 +10,7 @@ class StripeCleanUp {
     required this.all,
     this.endpointIds = const [],
     this.linkIds = const [],
+    this.webhookUnknown = false,
   });
 
   /// Null when this device has no key that could do it.
@@ -20,7 +21,29 @@ class StripeCleanUp {
   final List<String> endpointIds;
   final List<String> linkIds;
 
+  /// The band has not moved: whether it has a webhook, only the server knows.
+  final bool webhookUnknown;
+
   bool get possible => requests != null;
+
+  /// Once the server has named the webhook.
+  StripeCleanUp withWebhook(List<String> endpoints) => StripeCleanUp(
+        requests: requests,
+        all: all.withWebhook(endpoints),
+        endpointIds: endpointIds,
+        linkIds: linkIds,
+      );
+
+  /// Only the webhook, for a band that stays: its links still work for it.
+  StripeCleanUp get webhookOnly => StripeCleanUp(
+        requests: null,
+        all: StripeLeftovers(
+          bandName: all.bandName,
+          webhook: all.webhook,
+          livemode: all.livemode,
+        ),
+        linkIds: linkIds,
+      );
 
   /// See [KeptLeftovers.id].
   String get id => linkIds.firstOrNull ?? all.webhook ?? '';

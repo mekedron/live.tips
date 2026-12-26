@@ -21,8 +21,7 @@ import 'stripe_steps_screen.dart';
 import 'stripe_widgets.dart';
 
 /// Settings, Stripe, for a band of an account. What it shows depends on where
-/// the key is: on this device, on another one, on none, or still on the
-/// server.
+/// the key is: on this device, on another one or on none.
 class StripeSettingsView extends ConsumerStatefulWidget {
   const StripeSettingsView({super.key});
 
@@ -133,10 +132,10 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     final app = ref.watch(appStateProvider);
     final venue = ref.watch(venueModeActiveProvider);
     final guest = app.artist == ArtistKind.guest;
-    final works = !app.stripeOnServer && app.canChangeStripe;
+    final works = app.canChangeStripe;
     final idle = app.stripeKeyIdle;
     // The band has moved, or was connected before there was a server for it.
-    final moved = app.hasStripe && !app.stripeOnServer;
+    final moved = app.hasStripe && !app.stripeUnmoved;
     final late = !venue &&
         !guest &&
         app.stripeMoved &&

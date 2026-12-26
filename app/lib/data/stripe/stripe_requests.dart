@@ -381,21 +381,14 @@ class StripeRequests {
 
   /// Creates one song's request objects (issue #64): Product → fixed Price →
   /// Payment Link with adjustable quantity 1–50 ("votes": `amount_total`
-  /// arrives pre-multiplied, so no reader ever parses quantities). Parameter
-  /// for parameter the call the server's stripeProxy `createSongLink` op
-  /// makes with a cloud-custody key — including `pay`, never `donate` (see
-  /// [createTipJar]) and the tip jar's nickname/message fields: a request is
-  /// a tip with a song attached, and the stage shows the same name + message.
+  /// arrives pre-multiplied, so no reader ever parses quantities). `pay`,
+  /// never `donate` (see [createTipJar]), with the tip jar's nickname/message
+  /// fields: a request is a tip with a song attached, and the stage shows the
+  /// same name + message.
   ///
-  /// Recognition asymmetry, stated honestly: the server-minted twin also
-  /// stamps the link onto the band's `stripeConnections` doc, which is what
-  /// lets the WEBHOOK attribute payments. That doc is server-custody
-  /// (firestore.rules: `allow read, write: if false`) and no callable
-  /// registers an app-minted mapping — so a link minted HERE is recognized
-  /// only by the device poller (`StripeTipSource.songLinks`, fed from the
-  /// band doc's [SongEntry.stripe] records). For a local-key band that is
-  /// the whole story anyway: no connection doc means no webhook watches the
-  /// account at all.
+  /// The device poller recognizes the link by the band doc's
+  /// [SongEntry.stripe] records (`StripeTipSource.songLinks`), the webhook by
+  /// what [StripeSongLinkSync.announce] told the server.
   Future<StripeSongLink> createSongLink({
     required String songId,
     required String title,
