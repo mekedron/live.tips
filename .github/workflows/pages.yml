@@ -38,11 +38,8 @@ on:
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
-# Least privilege the Pages deploy action needs.
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Each job names what it needs. Only the deploy job may publish.
+permissions: {}
 
 # One deploy at a time; a newer push supersedes an in-flight run.
 concurrency:
@@ -52,42 +49,45 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      # The version in app/.metadata, so CI matches local builds. Checksums:
+      # https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
+      FLUTTER_VERSION: 3.41.9
+      FLUTTER_SHA256: cf2631dde02570733921a530f47a96abe896b5e334682d2743c29530ea88bb2e
+    # No caches: what goes to production is built from checked downloads only.
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The site build is stdlib-only except for the blog's Markdown parser.
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-          cache: pip
-          cache-dependency-path: scripts/requirements.txt
 
       - name: Install site build dependencies
-        run: pip install -r scripts/requirements.txt
+        run: 'pip install --require-hashes --only-binary=:all: -r scripts/requirements.txt'
 
-      # Pin to the version tracked in app/.metadata so CI matches local builds.
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.41.9
-          channel: stable
-          cache: true
-
-      # Pub packages are keyed on the lockfile so unchanged deps restore instantly.
-      - name: Cache pub packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('app/pubspec.lock') }}
-          restore-keys: |
-            pub-${{ runner.os }}-
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 --output flutter.tar.xz \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          echo "${FLUTTER_SHA256}  flutter.tar.xz" | sha256sum --check
+          tar -xJf flutter.tar.xz
+          rm flutter.tar.xz
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
       - name: Build Flutter web
         working-directory: app
         run: |
-          flutter pub get
+          flutter pub get --enforce-lockfile
           # Served from the /app/ sub-path of the apex domain (live.tips/app/), so
           # the base href must match the deploy URL or assets and
           # flutter_service_worker.js resolve from the wrong root (white screen).
@@ -137,30 +137,34 @@ jobs:
           echo "($(find _site -type f | wc -l) files total)"
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # live.tips is proxied through Cloudflare (orange cloud), which caches the
   # Pages assets at the edge. A GitHub Pages deploy doesn't notify Cloudflare,
   # so without this the edge keeps serving the previous build until the cache
   # TTL expires. Purge everything after a successful deploy so the new build is
-  # visible immediately. Needs the CLOUDFLARE_* repo secrets (a zone-scoped
-  # Cache Purge token); no GITHUB_TOKEN permissions are required.
+  # visible immediately. Its token can only purge the cache of this one zone, and
+  # it is a secret of the environment production-cloudflare, which only main may use.
   purge-cache:
     needs: deploy
     runs-on: ubuntu-latest
+    environment: production-cloudflare
     permissions: {}
     steps:
       - name: Purge Cloudflare cache

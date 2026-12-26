@@ -2,9 +2,21 @@ name: Deploy firebase (livetips-app)
 
 # The Firebase pipeline — Firestore rules/indexes, the gen2 functions, and
 # Hosting for live.tips's tip pages. This IS the relay; pages.yml (the
-# marketing site on GitHub Pages) is the only other deploy. Authenticates as
-# the github-deployer service account (FIREBASE_SERVICE_ACCOUNT holds its
-# JSON key).
+# marketing site on GitHub Pages) is the only other deploy.
+#
+# No key is stored. The deploy job signs in to Google with GitHub's own identity
+# token (Workload Identity Federation) as github-actions-deploy. Google accepts
+# it only from this repository, from main and from the environment
+# production-firebase, and GitHub lets only main into that environment.
+#
+# Tests and the TypeScript build run in jobs without that access. The deploy job
+# installs from lockfiles with install scripts off, and signs in last.
+#
+# The account may do what a deploy of the present kinds of functions needs, and
+# nothing else. An owner has to do these once by hand, before the merge:
+#   - a new secret: let the functions read it and the deploy account see it
+#   - a trigger from a new Google service: the project roles firebase-tools names
+#   - a Google API that is not enabled yet
 
 on:
   push:
@@ -14,8 +26,7 @@ on:
       - ".github/workflows/firebase.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: firebase-deploy
@@ -23,19 +34,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            firebase/functions/package-lock.json
-            firebase/rules-test/package-lock.json
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
       # The Firestore emulator that runs the rules tests is a Java process.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
@@ -44,25 +57,85 @@ jobs:
       - run: npm test
         working-directory: firebase/functions
       # The perimeter gate (issue #60): load the REAL firestore.rules into the
-      # emulator and prove the denials. This runs BEFORE the deploy below, so a
-      # rule regression fails the build instead of shipping with `--force`.
+      # emulator and prove the denials. The deploy job needs this one, so a rule
+      # regression fails the run instead of shipping with `--force`.
       - run: npm ci
         working-directory: firebase/rules-test
       - run: npm test
         working-directory: firebase/rules-test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+        working-directory: firebase/functions
       - run: npm run build
         working-directory: firebase/functions
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: functions-lib
+          path: firebase/functions/lib
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production-firebase
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - name: Install the Firebase CLI
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: firebase/deploy-tools
+      # The CLI loads the compiled functions to learn what to deploy, so their
+      # runtime dependencies have to be here.
+      - name: Install the runtime dependencies of the functions
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: firebase/functions
+      # Without a run ID this action only reads artifacts of this same run.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: functions-lib
+          path: firebase/functions/lib
+      # The predeploy command in firebase.json compiles the functions, for a
+      # deploy by hand. The build job has done that already.
+      - name: Leave the compiler out of the deploy
+        run: jq 'del(.functions[].predeploy)' firebase.json > firebase.deploy.json
+        working-directory: firebase
+      - name: Sign in to Google
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/623278585949/locations/global/workloadIdentityPools/github/providers/live-tips
+          service_account: github-actions-deploy@livetips-app.iam.gserviceaccount.com
+          export_environment_variables: false
       - name: Deploy to Firebase
         working-directory: firebase
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.google.outputs.credentials_file_path }}
         run: |
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
-          npx firebase-tools@latest deploy \
+          deploy-tools/node_modules/.bin/firebase deploy \
+            --config firebase.deploy.json \
             --only firestore,functions,hosting \
             --project livetips-app \
             --non-interactive --force
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - name: Clean up credentials
-        if: always()
-        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
