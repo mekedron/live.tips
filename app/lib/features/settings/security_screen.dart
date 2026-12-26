@@ -290,6 +290,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       builder: (context) => _DeleteAccountDialog(
           word: word,
           onServer: onServer,
+          keyHere: cleanUps.any((cleanUp) => cleanUp.possible),
           warning: deleteStripeWarning(context, cleanUps)),
     );
     if (confirmed != true || !mounted) return;
@@ -552,12 +553,18 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 /// this is the one act with no undo anywhere behind it.
 class _DeleteAccountDialog extends StatefulWidget {
   const _DeleteAccountDialog(
-      {required this.word, required this.onServer, this.warning});
+      {required this.word,
+      required this.onServer,
+      required this.keyHere,
+      this.warning});
 
   final String word;
 
   /// Whether the server holds a Stripe key, which goes too.
   final bool onServer;
+
+  /// Whether this device holds one, and so can end Stripe's reports.
+  final bool keyHere;
 
   /// What stays in the artist's Stripe account.
   final Widget? warning;
@@ -586,9 +593,13 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(s.t(widget.onServer
-                ? 'settings.sign_in_methods.delete_dialog_body'
-                : 'settings.sign_in_methods.delete_dialog_body_moved')),
+            Text(widget.onServer
+                ? s.t('settings.sign_in_methods.delete_dialog_body')
+                : s.t('settings.sign_in_methods.delete_dialog_body_moved', {
+                    'key': widget.keyHere
+                        ? '\n• ${s.t('settings.sign_in_methods.delete_dialog_key')}'
+                        : '',
+                  })),
             if (widget.warning != null) ...[
               const SizedBox(height: 16),
               widget.warning!,

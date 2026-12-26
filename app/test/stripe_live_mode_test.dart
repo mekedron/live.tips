@@ -757,7 +757,7 @@ void main() {
               bandName: 'A', webhook: 'we_1', links: true, livemode: isLive),
         ]);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Open webhooks in Stripe'));
+        await tester.tap(find.text('Open "Webhooks" in Stripe'));
         await tester.tap(find.text('Open payment links in Stripe'));
         await tester.pump();
         expect(urls, [

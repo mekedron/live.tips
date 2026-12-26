@@ -307,8 +307,8 @@ void main() {
         (tester) async {
       await _pump(tester, await _world(signedIn: true), const ConnectScreen());
       expect(
-          find.text("Saved in this device's secure storage. The app sends it "
-              'only to Stripe. Our server never sees it.'),
+          find.text('Saved securely on this device. The app sends it only to '
+              'Stripe. We never see it.'),
           findsOneWidget);
     });
 
@@ -316,8 +316,8 @@ void main() {
       await _pump(
           tester, await _world(signedIn: true, web: true), const ConnectScreen());
       expect(
-          find.textContaining("Saved in this browser's storage. The app sends "
-              'it only to Stripe. Our server never sees it.'),
+          find.textContaining('Saved in this browser. The app sends it only to '
+              'Stripe. We never see it.'),
           findsOneWidget);
     });
   });

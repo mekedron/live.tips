@@ -147,6 +147,24 @@ void main() {
       expect(phone.secure.values, isEmpty);
     });
 
+    testWidgets('names the key on this device only when it is here',
+        (tester) async {
+      for (final withKey in [true, false]) {
+        final (_, device) = await moved(tester, withKey: withKey);
+        await open(tester, device, const SecurityScreen());
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
+        await settle(tester);
+        expect(
+            find.textContaining('past sessions\n• the Stripe key on this '
+                "device, and Stripe's reports to live.tips\n• every device"),
+            withKey ? findsOneWidget : findsNothing);
+        expect(find.textContaining('past sessions\n• every device'),
+            withKey ? findsNothing : findsOneWidget);
+        expect(find.textContaining('{key}'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('names the key we hold only while we hold one',
         (tester) async {
       for (final onServer in [true, false]) {
