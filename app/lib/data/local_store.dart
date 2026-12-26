@@ -11,6 +11,7 @@ import '../domain/device_kind.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
+import '../domain/news.dart';
 import '../domain/pending_redirect.dart';
 import '../domain/relay_jar.dart';
 import '../domain/tip_jar.dart';
@@ -307,6 +308,24 @@ class LocalStore {
       await _setString(_kPendingTermsAcceptances, jsonEncode(all));
     }
   }
+
+  static const _kNewsMarks = 'news_marks_v1';
+
+  /// How far the artist got with each "What's new" entry, by entry id.
+  Map<String, NewsMark> readNewsMarks() {
+    final known = NewsMark.values.asNameMap();
+    final marks = <String, NewsMark>{};
+    for (final e in (_readMap(_kNewsMarks) ?? const {}).entries) {
+      final mark = known[e.value];
+      if (mark != null) marks[e.key] = mark;
+    }
+    return marks;
+  }
+
+  Future<void> saveNewsMarks(Map<String, NewsMark> marks) => _setString(
+        _kNewsMarks,
+        jsonEncode({for (final e in marks.entries) e.key: e.value.name}),
+      );
 
   /// A stored JSON object, or null when it is absent or unreadable.
   Map<String, dynamic>? _readMap(String key) {

@@ -552,6 +552,53 @@ class LtRow extends StatelessWidget {
   }
 }
 
+/// [child] (an icon) wearing the coral "unread" dot on its corner.
+class LtUnreadDot extends StatelessWidget {
+  const LtUnreadDot({
+    super.key,
+    required this.child,
+    required this.unread,
+    this.dotKey,
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final bool unread;
+  final Key? dotKey;
+
+  /// What the dot means, for a reader who cannot see it.
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        if (unread)
+          Positioned(
+            top: -2,
+            right: -3,
+            child: Semantics(
+              label: semanticLabel,
+              child: Container(
+                key: dotKey,
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: c.accent,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.card, width: 1.5),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Card that stacks [LtRow]s (or anything) with hairline dividers between.
 class LtRowGroup extends StatelessWidget {
   const LtRowGroup({super.key, this.header, required this.children});

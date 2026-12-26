@@ -57,6 +57,15 @@ The content is not decoration: it describes what the code actually does — the
 one-hour undelivered-tip window, the 90-day profile expiry, the hashed-IP quota.
 **If you change that behaviour in `firebase/`, the policy is part of the change.**
 
+## "What's new" comes from the app's news list
+
+`/changelog/` (and `/de/changelog/`, …) is rendered by
+[`scripts/build_changelog.py`](../scripts/build_changelog.py) from
+[`app/assets/news.json`](../app/assets/news.json), the list the app ships. How to add an
+entry is in [`app/README.md`](../app/README.md#news-whats-new). An entry that is incomplete
+in any language fails the build. The words around the list are `foot_changelog`,
+`changelog_*` and `date_*` in `i18n/strings/`.
+
 ## The rendered site contacts one third party
 
 Cloudflare delivers the site and adds its Web Analytics script at the edge. `/privacy/`
@@ -163,7 +172,7 @@ to `website/`.
 | `favicon.png`, `apple-touch-icon.png`, inline SVG favicon | `python3 scripts/gen_icons.py` |
 | `og-image.png` (social share banner) | `python3 scripts/gen_og_image.py` |
 | `fonts/*.woff2` (Outfit + Noto Sans subsets, split latin / latin-ext / Cyrillic / Greek) | `python3 scripts/gen_fonts.py` |
-| `index.html`, `<code>/index.html`, `blog/**`, `<code>/blog/**`, `privacy/`, `terms/`, `dpa/`, `<code>/privacy/`, `<code>/terms/`, `<code>/dpa/`, `sitemap.xml` | `python3 scripts/build_site.py --out _site` (run by the deploy) |
+| `index.html`, `<code>/index.html`, `blog/**`, `<code>/blog/**`, `privacy/`, `terms/`, `dpa/`, `<code>/privacy/`, `<code>/terms/`, `<code>/dpa/`, `changelog/`, `<code>/changelog/`, `sitemap.xml` | `python3 scripts/build_site.py --out _site` (run by the deploy) |
 
 Icons in the template are inline Material Symbols SVG paths (`svg.ms`) — there
 is deliberately no icon font. `robots.txt` and `llms.txt` (an LLM-facing

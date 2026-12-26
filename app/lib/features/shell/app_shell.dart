@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/profile_switcher.dart';
+import '../../state/news.dart';
 import '../../state/providers.dart';
 import '../../widgets/live_session_banner.dart';
+import '../../widgets/lt_ui.dart';
 import '../account/terms_notice_gate.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
 import '../home/setup_home_screen.dart';
+import '../news/news_gate.dart';
 import '../notifications/notifications_bell.dart';
 import '../poster/poster_screen.dart';
 import '../requests/requests_screen.dart';
@@ -202,7 +205,12 @@ class _AppShellState extends ConsumerState<AppShell> {
       ],
     );
 
-    return TermsNoticeGate(child: LayoutBuilder(
+    // Important news nobody has opened yet waits behind Settings.
+    final unreadNews = ref.watch(
+        unreadImportantNewsProvider.select((news) => news.isNotEmpty));
+    final dotted = {if (unreadNews) ShellTab.settings};
+
+    return TermsNoticeGate(child: NewsGate(child: LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= kRailBreakpoint;
         if (wide) {
@@ -214,7 +222,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _SideRail(tab: tab, tabs: tabs, onSelect: _select),
+                    _SideRail(
+                        tab: tab,
+                        tabs: tabs,
+                        dotted: dotted,
+                        onSelect: _select),
                     Expanded(child: body),
                   ],
                 ),
@@ -228,11 +240,12 @@ class _AppShellState extends ConsumerState<AppShell> {
           child: Scaffold(
             body: SafeArea(bottom: false, child: body),
             bottomNavigationBar:
-                _BottomTabBar(tab: tab, tabs: tabs, onSelect: _select),
+                _BottomTabBar(
+                    tab: tab, tabs: tabs, dotted: dotted, onSelect: _select),
           ),
         );
       },
-    ));
+    )));
   }
 }
 
@@ -263,6 +276,7 @@ class _BottomTabBar extends StatelessWidget {
   const _BottomTabBar({
     required this.tab,
     required this.tabs,
+    required this.dotted,
     required this.onSelect,
   });
 
@@ -271,6 +285,9 @@ class _BottomTabBar extends StatelessWidget {
   /// The nav items to show — the full set, or Home + Settings while this
   /// profile has no payment method yet.
   final List<ShellTab> tabs;
+
+  /// The tabs with something unread behind them.
+  final Set<ShellTab> dotted;
   final ValueChanged<ShellTab> onSelect;
 
   @override
@@ -303,10 +320,14 @@ class _BottomTabBar extends StatelessWidget {
                             color: t == tab ? c.accentSoft : Colors.transparent,
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: Icon(
-                            t == tab ? t.activeIcon : t.inactiveIcon,
-                            size: 22,
-                            color: t == tab ? c.accent : c.textMuted,
+                          child: LtUnreadDot(
+                            unread: dotted.contains(t),
+                            semanticLabel: context.s.t('news.title'),
+                            child: Icon(
+                              t == tab ? t.activeIcon : t.inactiveIcon,
+                              size: 22,
+                              color: t == tab ? c.accent : c.textMuted,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -336,11 +357,15 @@ class _SideRail extends ConsumerWidget {
   const _SideRail({
     required this.tab,
     required this.tabs,
+    required this.dotted,
     required this.onSelect,
   });
 
   final ShellTab tab;
   final List<ShellTab> tabs;
+
+  /// The tabs with something unread behind them.
+  final Set<ShellTab> dotted;
   final ValueChanged<ShellTab> onSelect;
 
   @override
@@ -391,10 +416,14 @@ class _SideRail extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          t == tab ? t.activeIcon : t.inactiveIcon,
-                          size: 21,
-                          color: t == tab ? c.accent : c.textSecondary,
+                        LtUnreadDot(
+                          unread: dotted.contains(t),
+                          semanticLabel: context.s.t('news.title'),
+                          child: Icon(
+                            t == tab ? t.activeIcon : t.inactiveIcon,
+                            size: 21,
+                            color: t == tab ? c.accent : c.textSecondary,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Text(

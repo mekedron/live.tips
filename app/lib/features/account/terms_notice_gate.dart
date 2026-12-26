@@ -11,10 +11,12 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/en_strings.g.dart';
 import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
+import '../../state/news.dart';
 import '../../state/route_depth.dart';
 import '../../state/terms_notice.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/notice_dialog.dart';
 
 /// Raises the "terms changed" notice over the shell, for whoever
 /// [termsNoticeProvider] names, at a moment when it interrupts nothing: the
@@ -80,6 +82,7 @@ class _TermsNoticeGateState extends ConsumerState<TermsNoticeGate> {
       context: context,
       builder: (_) => TermsNoticeDialog(target: target),
     );
+    ref.read(newsHeldProvider.notifier).hold();
     unawaited(recordShown(target, language));
     switch (await answer) {
       case TermsNoticeAnswer.accepted:
@@ -146,7 +149,6 @@ class TermsNoticeDialog extends ConsumerWidget {
 
     final c = context.lt;
     final s = context.s;
-    final media = MediaQuery.of(context);
     final date = DateFormat.yMMMMd(s.locale.languageCode)
         .format(DateTime.parse(kTermsVersion));
     final body = TextStyle(
@@ -158,107 +160,53 @@ class TermsNoticeDialog extends ConsumerWidget {
     final note =
         LegalLinkText(s.t('terms_notice.accept_note'), onOpen: onOpen);
     // The sentence that gives Accept its meaning stays in view beside the
-    // button. With large text or a very low window it would leave no room to
-    // read the rest, so there it closes the scrolling part instead.
-    final pinNote =
-        media.textScaler.scale(10) <= 13 && media.size.height >= 560;
+    // button, or closes the scrolling part where there is no room for that.
+    final pinNote = NoticeDialog.hasRoom(context);
 
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Stack(
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    return NoticeDialog(
+      title: s.t('terms_notice.title'),
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (pinNote) ...[note, const SizedBox(height: 14)],
+          LtPrimaryButton(
+            label: s.t('terms_notice.accept'),
+            onPressed: () =>
+                Navigator.of(context).pop(TermsNoticeAnswer.accepted),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.t('terms_notice.later')),
+          ),
+        ],
+      ),
+      children: [
+        Text(
+          s.t('terms_notice.version', {'date': date}),
+          style: body.copyWith(fontSize: 12.5, color: c.textSecondary),
+        ),
+        const SizedBox(height: 14),
+        for (final change in _changes(s))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          // Clear of the X.
-                          padding: const EdgeInsets.only(right: 32),
-                          child: Semantics(
-                            header: true,
-                            namesRoute: true,
-                            child: Text(
-                              s.t('terms_notice.title'),
-                              style: outfitStyle(20, c.text,
-                                  weight: FontWeight.w700),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          s.t('terms_notice.version', {'date': date}),
-                          style: body.copyWith(
-                              fontSize: 12.5, color: c.textSecondary),
-                        ),
-                        const SizedBox(height: 14),
-                        for (final change in _changes(s))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('•  ',
-                                    style: body.copyWith(color: c.accent)),
-                                Expanded(child: Text(change, style: body)),
-                              ],
-                            ),
-                          ),
-                        const SizedBox(height: 6),
-                        Text(
-                          s.t(target.hasAccount
-                              ? 'terms_notice.when'
-                              : 'terms_notice.when_no_account'),
-                          style: body,
-                        ),
-                        if (!pinNote) ...[const SizedBox(height: 14), note],
-                      ],
-                    ),
-                  ),
-                ),
-                // Text runs on under this line whenever the notice is taller
-                // than the window.
-                Divider(height: 1, thickness: 1, color: c.divider),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (pinNote) ...[note, const SizedBox(height: 14)],
-                      LtPrimaryButton(
-                        label: s.t('terms_notice.accept'),
-                        onPressed: () => Navigator.of(context)
-                            .pop(TermsNoticeAnswer.accepted),
-                      ),
-                      const SizedBox(height: 4),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: Text(s.t('terms_notice.later')),
-                      ),
-                    ],
-                  ),
-                ),
+                Text('•  ', style: body.copyWith(color: c.accent)),
+                Expanded(child: Text(change, style: body)),
               ],
             ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IconButton(
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Icons.close_rounded, size: 22),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-          ],
+          ),
+        const SizedBox(height: 6),
+        Text(
+          s.t(target.hasAccount
+              ? 'terms_notice.when'
+              : 'terms_notice.when_no_account'),
+          style: body,
         ),
-      ),
+        if (!pinNote) ...[const SizedBox(height: 14), note],
+      ],
     );
   }
 }
