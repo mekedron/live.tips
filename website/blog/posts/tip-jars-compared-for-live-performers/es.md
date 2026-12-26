@@ -136,15 +136,17 @@ verificadas*: aparecen cuando el fan envía el formulario, tanto si termina de p
 como si no. Tú haces la conciliación con tu propia app bancaria. Ese es el precio de
 que nadie esté en el medio, y preferimos imprimirlo aquí que enterrarlo.
 
-Las propinas con tarjeta son la vía verificada, y pasan por Stripe. Eso significa una
-cuenta de Stripe a tu nombre — Stripe hace su propia verificación de identidad, como
-debe hacer cualquier procesador regulado. Lo que no significa es una cuenta con
-*nosotros*: creas una clave de API restringida, la pegas, y la app lee tus propinas
-directamente de `api.stripe.com`, sin ningún servidor de live.tips en medio. *Puedes*
-iniciar sesión si quieres que tus grupos y tu historial te sigan a un segundo dispositivo
-— entonces tu clave, cifrada, y tu historial de propinas se guardan en nuestro servidor.
-Pero nada te lo pide, y la sesión cerrada es lo predeterminado. Escribimos todo el recorrido del dinero en
-[cómo live.tips gestiona el dinero](post:how-live-tips-handles-money).
+Las propinas con tarjeta son la vía verificada, y pasan por Stripe. Eso significa una cuenta de
+Stripe a tu nombre — Stripe hace su propia verificación de identidad, como debe hacer cualquier
+procesador regulado. Lo que no significa es una cuenta con *nosotros*: creas una clave de API
+restringida, la pegas, y la app lee tus propinas directamente de `api.stripe.com`, sin ningún
+servidor de live.tips en medio. *Puedes* iniciar sesión, si quieres que tus grupos y tu
+historial te sigan a un segundo dispositivo — entonces tu historial de propinas se guarda en
+nuestro servidor, mientras que la clave que conectas se queda en tus propios dispositivos. Con
+una cuenta de Apple o Google, Stripe también comunica tus pagos a nuestro servidor; una cuenta
+de invitado no tiene esos avisos. Pero nada te lo pide, y la sesión cerrada es lo
+predeterminado. Escribimos todo el recorrido del dinero en [cómo live.tips gestiona el
+dinero](post:how-live-tips-handles-money).
 
 ## Todo en una sola página
 

@@ -32,9 +32,14 @@ mylić.
 - **Nigdy nie dotykamy Twoich pieniędzy.** Napiwki trafiają prosto od fana na własne konto
   artysty w Stripe, Revolut, MobilePay lub Monzo. Nigdy nie ma żadnego salda live.tips.
 - **Bez konta i tylko ze Stripe Twój klucz i Twoje napiwki nigdy nie trafiają na serwer
-  live.tips.** Jeśli się zalogujesz, to się zmienia: Twój klucz Stripe przenosi się na nasz
-  serwer, a Twoje napiwki przechodzą przez nas, żebyśmy mogli umieścić je na Twoich
-  pozostałych urządzeniach. To uczciwa cena zalogowania się i jest w całości opisana niżej.
+  live.tips.** Jeśli się zalogujesz, Twoje napiwki przechodzą przez nas, żebyśmy mogli umieścić
+  je na Twoich pozostałych urządzeniach. To uczciwa cena zalogowania się i jest w całości
+  opisana niżej.
+- **Klucz Stripe, który podłączasz w aktualnej wersji aplikacji, zostaje na Twoich
+  urządzeniach,** niezależnie od tego, czy jesteś zalogowany. Nasz serwer nie może go odczytać.
+  Klucze, które zalogowani artyści podłączyli we wcześniejszej wersji, nadal są na naszym
+  serwerze, zaszyfrowane, dopóki artysta nie przejdzie na nowy klucz albo dopóki ich nie
+  usuniemy. Patrz *Klucze Stripe, które nadal przechowujemy*.
 - **Powiadomienia push są nowe, opcjonalne i tylko dla zalogowanych kont.** Nic nie jest
   wysyłane do urządzenia, które nigdy ich nie włączyło, a do urządzenia bez konta nie jest
   wysyłane w ogóle żadne.
@@ -48,10 +53,11 @@ mylić.
   zakresie kont i urządzeń, bezpieczeństwa i ochrony przed nadużyciami, statystyk odwiedzin
   oraz e-maili o usłudze.
 - **Artysta jest administratorem danych o napiwkach swoich fanów**: imion, wiadomości, kwot i
-  próśb o piosenki. Przetwarzamy je dla artysty, jako jego podmiot przetwarzający, na
-  podstawie naszej [Umowy powierzenia przetwarzania danych](/pl/dpa/). Jeśli jesteś fanem,
-  możesz zwrócić się do artysty albo do nas; to, co dotyczy artysty, przekazujemy jemu i
-  pomagamy mu odpowiedzieć.
+  próśb o piosenki. To samo dotyczy pozostałych płatności, które Stripe zgłasza nam z konta
+  artysty. Jedne i drugie przetwarzamy dla artysty, jako jego podmiot przetwarzający, na
+  podstawie naszej [Umowy powierzenia przetwarzania danych](/pl/dpa/). Jeśli jesteś fanem albo
+  zapłaciłeś artyście za coś innego, to artysta odpowiada za Twoje dane. Możesz zwrócić się do
+  artysty albo do nas; to, co dotyczy artysty, przekazujemy jemu i pomagamy mu odpowiedzieć.
 
 ## Ta strona
 
@@ -159,10 +165,10 @@ Serwerem jest **Firebase**, czyli Google. Konto można mieć na trzy sposoby:
   co przekaże dostawca: identyfikator użytkownika (uid) oraz, zwykle, adres e-mail i imię.
   (W przypadku Apple możesz ukryć swój e-mail; Apple daje nam wtedy adres pośredniczący, a
   Twoje imię przekazuje tylko przy pierwszym logowaniu.)
-- **Konto gościa** — anonimowe konto bez e-maila i bez imienia. Synchronizuje dane i można
-  je unieważnić, ale nie ma niczego, czym dałoby się je odzyskać, jeśli stracisz urządzenie.
-  To uid i nic więcej. Twój klucz Stripe jest przechowywany tak samo jak w przypadku każdego
-  innego konta, ale konto gościa nie dostaje powiadomień push.
+- **Konto gościa** — anonimowe konto bez e-maila i bez imienia. Synchronizuje dane i można je
+  unieważnić, ale nie ma niczego, czym dałoby się je odzyskać, jeśli stracisz urządzenie. To
+  uid i nic więcej. Napiwki kartą działają u gościa inaczej, patrz *Twój klucz Stripe, gdy się
+  logujesz*, a konto gościa nie dostaje powiadomień push.
 
 **Możemy zobaczyć ten adres e-mail i imię.** Są widoczne w naszej konsoli Firebase, na
 liście kont. Używamy ich do prowadzenia Twojego konta i, rzadko, żeby napisać do Ciebie o
@@ -179,59 +185,151 @@ innemu** — żadne inne konto nie może go odczytać, także przez zgadywanie a
 | Co | Dlaczego tam jest |
 | --- | --- |
 | Twoje **zespoły** — nazwy, ustawienia słoika na napiwki i metod płatności, treść plakatu, cele oraz Twoja **lista próśb o piosenki** | żeby zespół istniał na każdym urządzeniu, na którym się zalogujesz |
+| **Stan połączenia każdego zespołu ze Stripe** — testowe czy produkcyjne, rodzaj i cztery ostatnie znaki klucza (`rk_live_…wxyz`), kiedy je podłączyłeś, nasz identyfikator połączenia, identyfikator webhooka w Stripe i kiedy Stripe odezwał się do nas po raz pierwszy | żeby każde urządzenie mogło pokazać, czy napiwki kartą są podłączone |
+| **Lista zapisanych napiwków kartą** — identyfikator każdego napiwku w Stripe, miejsce, w którym znajduje się on w Twojej historii, i kiedy go zapisaliśmy, bez imion i bez wiadomości | żeby napiwek zgłoszony dwa razy został zapisany raz |
 | **Ustawienia aplikacji**, w tym Twoje preferencje powiadomień | żeby urządzenie, które dodasz, było już skonfigurowane |
 | **Zapisy sesji i historia napiwków** — w tym **imiona i wiadomości, które fani dołączają do swoich napiwków**, oraz każda **piosenka, o którą poprosił fan** | bo właśnie tę historię chciałeś zobaczyć na drugim urządzeniu |
 | **Sesja na żywo**, która trwa właśnie teraz | żeby drugi ekran mógł dołączyć do dzisiejszego koncertu |
-| Twoje **urządzenia** — nazwa, którą każde sobie nadaje („iPhone Nikity”), jego platforma i model, jego język interfejsu, kiedy zostało zobaczone pierwszy i ostatni raz oraz (jeśli włączyłeś powiadomienia) **token push** | żeby Ustawienia → Bezpieczeństwo mogły je wypisać, żeby powiadomienie trafiło do właściwego urządzenia we właściwym języku i żebyś mógł któreś unieważnić |
+| Twoje **urządzenia** — nazwa, którą każde sobie nadaje („iPhone Nikity”), jego platforma i model, jego język interfejsu, czy jest wspólnym urządzeniem lokalu, dla których zespołów przechowuje klucz Stripe i cztery ostatnie znaki tego klucza, kiedy zostało zobaczone pierwszy i ostatni raz oraz (jeśli włączyłeś powiadomienia) **token push** | żeby Ustawienia → Bezpieczeństwo mogły je wypisać, żeby aplikacja mogła Ci powiedzieć, gdzie jest Twój klucz, żeby powiadomienie trafiło do właściwego urządzenia we właściwym języku i żebyś mógł któreś unieważnić |
 | Niewielki **dokument profilu** — wybrana nazwa konta, użyty dostawca logowania, zaakceptowana wersja warunków, język i czas ich akceptacji oraz to, kiedy aplikacja po raz pierwszy pokazała Ci ich zmianę | żeby przełącznik kont mógł je podpisać i żebyśmy mogli ustalić, które warunki Cię obowiązują |
 | **Kanał dzwonka** — ograniczona lista ostatnich napiwków i próśb o piosenki, które przyszły, gdy nie trwał żaden koncert | żebyś mógł nadrobić to, co Cię ominęło |
 
-A teraz rzecz najważniejsza, wprost: **bez konta i tylko ze Stripe imię i wiadomość fana
-nigdy nie trafiają na nasz serwer. Z kontem są przechowywane na serwerach Google pod uid
-artysty, jako część jego własnej zsynchronizowanej historii**, i — jak wyjaśniają dwa kolejne
-rozdziały — **to teraz nasz serwer je tam zapisuje.** Żadne inne konto nie może ich odczytać
-i nic się z nich nie wyprowadza. Jako operator mamy techniczny dostęp do bazy danych i
-używamy go wyłącznie do prowadzenia, zabezpieczania i naprawiania usługi. Imiona i wiadomości
-są usuwane po **24 miesiącach**; kwoty zostają tak długo, jak istnieje zespół.
+A teraz rzecz najważniejsza, wprost: **bez konta i tylko ze Stripe imię i wiadomość fana nigdy
+nie trafiają na nasz serwer. Z kontem są przechowywane na serwerach Google pod uid artysty,
+jako część jego własnej zsynchronizowanej historii**, i — jak wyjaśniają kolejne części —
+**teraz to przeważnie nasz serwer je tam zapisuje.** Żadne inne konto nie może ich odczytać i
+nic się z nich nie wyprowadza. Jako operator mamy techniczny dostęp do bazy danych i używamy go
+wyłącznie do prowadzenia, zabezpieczania i naprawiania usługi. Imiona i wiadomości są usuwane
+po **24 miesiącach**; kwoty zostają tak długo, jak istnieje zespół.
 
 Wylogowanie przywraca urządzenie do trybu lokalnego. Nie usuwa danych konta — patrz
 *Usuwanie rzeczy* poniżej.
 
-#### Twój klucz Stripe, gdy się logujesz, przenosi się na nasz serwer
+#### Twój klucz Stripe, gdy się logujesz
 
-To największa zmiana i ta, którą najbardziej warto przeczytać.
+**Klucz, który podłączasz w aktualnej wersji aplikacji, zostaje na Twoich urządzeniach.**
+Aplikacja zapisuje go na urządzeniu, na którym go wklejasz, i używa go tylko do rozmowy ze
+Stripe. Nasz serwer nie może go odczytać ani używać. Klucz przechodzi przez nasz serwer tylko
+wtedy, gdy przenosisz go na inne urządzenie, a wtedy jest zaszyfrowany i nie możemy go
+otworzyć. Tak jest z kontem, jako gość i bez konta.
 
-**Bez konta Twój ograniczony klucz Stripe nigdy nie opuszcza urządzenia.** To Tryb pierwszy
-i pozostaje niezmieniony.
+- **W zainstalowanej aplikacji** klucz jest w pęku kluczy urządzenia.
+- **W przeglądarce klucz zalogowanego artysty też jest teraz we własnej pamięci tej
+  przeglądarki.** To słabsza ochrona niż pęk kluczy: szkodliwy skrypt na naszej stronie mógłby
+  go odczytać. Używaj wersji przeglądarkowej tylko na urządzeniu, któremu ufasz, a tam, gdzie
+  możesz, wybieraj zainstalowaną aplikację.
+- **Inne urządzenie dostaje klucz tylko wtedy, gdy sam go tam umieścisz,** wklejając go albo
+  przenosząc, patrz niżej. Urządzenie bez klucza nadal prowadzi koncerty i pokazuje Twoje
+  napiwki.
+- **Wspólne urządzenie lokalu nigdy nie dostaje klucza.**
 
-**Kiedy się logujesz, klucz jednak je opuszcza — do nas.** Klucz jest szyfrowany (klucz
-AES-256 osobny dla każdego sekretu, sam opakowany przez Google Cloud KMS) i przechowywany na
-naszym serwerze, gdzie **żadne konto nie może go odczytać z powrotem, nawet Twoje**. Nasze
-Cloud Functions mogą go odszyfrować: właśnie tak rozmawiają ze Stripe w Twoim imieniu i
-tylko do tego go używają. Nigdy więcej nie jest przekazywany urządzeniu.
+#### Co przechowujemy zamiast klucza
 
-Ponieważ klucz mieszka teraz u nas, **Twoja aplikacja łączy się ze Stripe przez nasz
-serwer**, korzystając z wąskiej, ustalonej listy operacji: utworzenia Twojego linku do
-napiwków, wygenerowania linku prośby o piosenkę i odczytania Twoich własnych napiwków.
-Podczas koncertu napiwki przechodzą przez nasz serwer w drodze na Twój ekran i są zapisywane
-w historii Twojego konta (patrz niżej). Jeśli Twój klucz ma także uprawnienie Stripe do
-webhooków, o które nie prosimy, rejestrujemy webhook na Twoim koncie Stripe, a Stripe
-informuje nas wtedy o każdym napiwku bezpośrednio, także między koncertami.
+Jeśli jesteś zalogowany przez Apple lub Google, aplikacja konfiguruje **webhook** na Twoim
+koncie Stripe, żeby napiwki kartą docierały na wszystkie Twoje urządzenia. To adres na naszym
+serwerze, na który Stripe zgłasza płatności. Dla każdego zespołu przechowujemy:
 
-Więc, powiedziawszy to bez eufemizmów: **dla zalogowanego konta na drodze między Stripe a
-Twoją historią stoi teraz serwer live.tips.** Nadal nigdy nie dotykamy pieniędzy — napiwek
-kartą jest tworzony na Twoim koncie Stripe, trafia na Twoje saldo Stripe i jest wypłacany
-według Twojego harmonogramu Stripe, dokładnie tak jak wcześniej. Zmieniła się droga *danych*,
-a nie droga *pieniędzy*. Jeśli nigdy się nie zalogujesz, nic z tego Cię nie dotyczy, a
-aplikacja nadal rozmawia prosto z `api.stripe.com` i z nikim więcej.
+- **sekret podpisujący** webhooka. Dowodzi on, że zgłoszenie naprawdę pochodzi od Stripe. Nie
+  daje dostępu do Twojego konta Stripe. Przechowujemy go w postaci zaszyfrowanej (klucz AES-256
+  osobny dla każdego sekretu, sam opakowany przez Google Cloud KMS);
+- **identyfikatory** Twojego konta, zespołu, webhooka i webhooka, który on zastąpił, oraz
+  informację, czy działa w trybie testowym, czy produkcyjnym;
+- identyfikatory Twojego **linku do napiwków** i Twoich **linków próśb o piosenki**, także
+  wcześniejszych, wraz z tytułami piosenek, żebyśmy mogli rozpoznać napiwek;
+- losowy **znacznik**, który pokazuje, które z Twoich zespołów korzystają z jednego konta
+  Stripe, żeby płatność z terminala kartowego została policzona raz;
+- **kiedy** podłączyłeś Stripe, kiedy Stripe odezwał się do nas po raz pierwszy i jak daleko
+  doszliśmy w spisywaniu Twoich starszych napiwków.
+
+Żadne konto nie może odczytać tego zapisu, nawet Twoje. Części, których potrzebuje Twoja
+aplikacja, są w tabeli powyżej. Zapis znika, gdy odłączysz Stripe, usuniesz zespół albo
+usuniesz konto.
+
+**Konto gościa nie ma webhooka, a gdy klucz gościa jest już tylko na jego urządzeniu, nie
+przechowujemy dla niego takiego zapisu.** Napiwki kartą przychodzą tylko wtedy, gdy aplikacja
+jest otwarta na urządzeniu, które przechowuje klucz. To urządzenie samo pyta Stripe i zapisuje
+napiwki na koncie gościa. To samo dotyczy zalogowanego artysty, którego klucz nie pozwala na
+webhooki, dopóki nie utworzy nowego.
+
+#### Co Stripe nam zgłasza, także wtedy, gdy to nie jest napiwek
+
+Webhooka nie da się ograniczyć do napiwków. **Stripe zgłasza nam każdą zakończoną sesję
+płatności (checkout) i każdą udaną płatność na Twoim koncie Stripe,** także te, które nie mają
+nic wspólnego z live.tips. Takie zgłoszenie może zawierać to, co Stripe wie o płacącym, na
+przykład imię i nazwisko, adres e-mail, kwotę i ostatnie cyfry karty.
+
+Nasz serwer odczytuje każde zgłoszenie, żeby stwierdzić, czy to napiwek. **Napiwek** to
+płatność przez jeden z Twoich linków live.tips albo płatność na terminalu kartowym. Płatności z
+terminala kartowego nie niosą niczego, co odróżniałoby napiwek od sprzedaży, więc **każda z
+nich liczy się jako napiwek**, bez imienia. Jeśli na terminalu kartowym także coś sprzedajesz,
+używaj do tego osobnego konta Stripe.
+
+**Z całej reszty nie zapisujemy niczego:** ani imienia i nazwiska, ani kwoty, ani kopii
+zgłoszenia, ani wpisu w logach z jego treścią.
+
+Podczas podłączania Stripe zgłasza nam też zmianę Twojego linku płatniczego. Aplikacja
+wprowadza tę zmianę, żeby sprawdzić połączenie, a zgłoszenie nie zawiera niczego o płacącym.
+
+#### Przenoszenie klucza na inne urządzenie
+
+Możesz przenieść klucz między dwoma urządzeniami, które są zalogowane na Twoje konto. Jedno
+pokazuje kod, drugie go skanuje. **Klucz przechodzi przez nasz serwer zaszyfrowany i nie możemy
+go otworzyć:** to, co go otwiera, jest tylko w kodzie na ekranie i nigdy do nas nie trafia.
+Dopóki przenoszenie trwa, przechowujemy też identyfikatory zespołu i urządzenia, które o klucz
+poprosiło. Zaszyfrowany klucz można pobrać przez pięć minut i tylko z Twojego konta. Zapis jest
+usuwany, gdy drugie urządzenie ma już klucz, a w przeciwnym razie w ciągu około 15 minut.
+
+#### Klucze Stripe, które nadal przechowujemy
+
+Wcześniejsze wersje aplikacji przenosiły klucz zalogowanego artysty lub gościa na nasz serwer.
+Jeśli podłączyłeś Stripe w ten sposób, to dopóki nie przejdziesz na nowy klucz, obowiązuje to,
+co następuje:
+
+- **Klucz nadal jest na naszym serwerze,** zaszyfrowany tak samo jak sekret podpisujący. Żadne
+  konto nie może go odczytać z powrotem, nawet Twoje. Nasz serwer może go odszyfrować.
+- **Używamy go tylko po to, żeby łączyć się dla Ciebie ze Stripe:** żeby tworzyć i zmieniać
+  Twoje linki do napiwków i linki próśb o piosenki, odczytywać Twoje napiwki oraz zarządzać
+  webhookiem, jeśli klucz na niego pozwala. Twoja aplikacja łączy się w tym celu ze Stripe
+  przez nasz serwer.
+- **Razem z kluczem przechowujemy** identyfikatory Twojego konta i zespołu oraz Twój link do
+  napiwków i linki próśb o piosenki wraz z tytułami piosenek. Jeśli klucz pozwalał na webhook,
+  przechowujemy też jego identyfikator i sekret podpisujący.
+- **Kiedy odczytujemy Twoje napiwki, nasz serwer natrafia też na pozostałe płatności na Twoim
+  koncie Stripe.** Niczego z nich nie zapisujemy.
+- **Wcześniejsza wersja aplikacji nadal działa w ten sposób,** także dla klucza, który
+  podłączysz w niej teraz, dopóki nasz serwer przyjmuje od niej klucze. Zaktualizuj aplikację,
+  żeby nowy klucz pozostał na Twoim urządzeniu.
+
+**Jak to się kończy.** Aplikacja poprosi Cię o utworzenie w Stripe nowego klucza, który
+pozostanie potem na Twoim urządzeniu. Kiedy to zrobi, pokaże ostatni dzień, w którym można to
+zrobić. Czas na to wynosi 30 dni i dla wszystkich zaczyna biec tego samego dnia. **Gdy tylko
+Twój nowy klucz zostanie podłączony, usuwamy naszą kopię starego.** Usuń stary klucz także w
+Stripe; aplikacja pokaże Ci, który to klucz.
+
+**Jeśli nie przejdziesz na nowy klucz na czas, po tym dniu usuniemy przechowywany klucz.** Może
+to potrwać jeszcze jakiś czas po tym dniu. Dopóki klucz nie zostanie usunięty, pozostaje
+zaszyfrowany i używamy go tylko tak, jak opisano wyżej. Fani nadal mogą Ci płacić, ale napiwki
+kartą mogą przestać przychodzić do aplikacji, dopóki nie podłączysz nowego klucza. Zachowujemy
+zapis linków do napiwków zespołu, bez klucza, żeby Twoje linki były nadal rozpoznawane, gdy
+wrócisz.
+
+#### Co zmienia zalogowanie się
+
+Powiedzmy to bez eufemizmów: **dla zalogowanego konta na drodze między Stripe a Twoją historią
+stoi serwer live.tips.** Nadal nigdy nie dotykamy pieniędzy — napiwek kartą jest tworzony na
+Twoim koncie Stripe, trafia na Twoje saldo Stripe i jest wypłacany według Twojego harmonogramu
+Stripe. Zalogowanie się zmienia drogę *danych*, a nie drogę *pieniędzy*. Jeśli nigdy się nie
+zalogujesz, nic z tego Cię nie dotyczy, a aplikacja nadal rozmawia prosto z `api.stripe.com` i
+z nikim więcej.
 
 #### Dodawanie urządzenia kodem QR
 
 Żeby dodać urządzenie, pokazujesz kod QR z urządzenia, które jest już zalogowane. Kod jest
 losowy, **jednorazowy i wygasa po dwóch minutach**, a nowe urządzenie nie dostaje niczego,
-dopóki nie naciśniesz *potwierdź* na starym. Dopóki ta wymiana jest otwarta, przechowujemy
-kod, nazwę, jaką nadało sobie nowe urządzenie, i jego platformę — a zapis jest usuwany, gdy
-kod wygasa. Sfotografowany kod QR jest bezużyteczny bez Twojego potwierdzenia.
+dopóki nie naciśniesz *potwierdź* na starym. Dopóki ta wymiana jest otwarta, przechowujemy kod,
+nazwę, jaką nadało sobie nowe urządzenie, i jego platformę — a zapis jest usuwany, gdy wygasa.
+Sfotografowany kod QR jest bezużyteczny bez Twojego potwierdzenia. Dodanie urządzenia nigdy nie
+daje mu Twojego klucza Stripe.
 
 ## Prośby o piosenki
 
@@ -272,8 +370,8 @@ oglądasz.
 
 ## Gdzie to wszystko fizycznie mieszka
 
-Cloud Firestore, nasze Cloud Functions oraz klucz Cloud KMS, który opakowuje Twój sekret
-Stripe, są hostowane w **Unii Europejskiej** — baza danych w multiregionie `eur3` od Google,
+Cloud Firestore, nasze Cloud Functions oraz klucz Cloud KMS, który chroni opisane wyżej
+sekrety, są hostowane w **Unii Europejskiej** — baza danych w multiregionie `eur3` od Google,
 funkcje i pęk kluczy w `europe-west1`.
 
 **Firebase Authentication działa w Stanach Zjednoczonych.** Jeśli się zalogujesz,
@@ -310,12 +408,17 @@ To, jak docierają do Ciebie napiwki, zależy od trybu:
 - **Bez konta** aplikacja artysty odczytuje jego własne napiwki ze Stripe za pomocą jego
   własnego ograniczonego klucza — prosto z urządzenia do `api.stripe.com`. **Na tej drodze
   nie ma żadnego serwera live.tips.**
-- **Po zalogowaniu** klucz mieszka na naszym serwerze (zaszyfrowany, jak wyżej), a aplikacja
-  odczytuje napiwki przez ten serwer. Jeśli klucz pozwala na webhooki, Stripe dodatkowo
-  zgłasza nam każdy napiwek bezpośrednio. Napiwki są przechowywane we własnej historii tego
-  artysty w Firestore. **W tym trybie na tej drodze stoi serwer live.tips** — dla danych
-  napiwku, nigdy dla pieniędzy. Imię i wiadomość fana, jeśli je zostawił, wędrują z
-  napiwkiem do własnej historii tego artysty i tam się zatrzymują.
+- **Po zalogowaniu przez Apple lub Google** Stripe zgłasza płatności na nasz serwer, a my
+  zapisujemy napiwki we własnej historii tego artysty w Firestore. Urządzenie, które
+  przechowuje klucz, także samo odczytuje napiwki ze Stripe, podczas koncertu i żeby uzupełnić
+  wcześniejsze, i wysyła je na nasz serwer, który zapisuje każdy napiwek raz. **W tym trybie na
+  tej drodze stoi serwer live.tips** — dla danych napiwku, nigdy dla pieniędzy. Imię i
+  wiadomość fana, jeśli je zostawił, wędrują z napiwkiem do własnej historii tego artysty i tam
+  się zatrzymują. Przy każdym napiwku przechowujemy numer referencyjny płatności w Stripe.
+- **Jako gość**: urządzenie odczytuje napiwki prosto ze Stripe i zapisuje je we własnej
+  historii gościa w Firestore.
+- **Dopóki nadal przechowujemy wcześniejszy klucz**, aplikacja odczytuje napiwki ze Stripe
+  przez nasz serwer.
 
 ## Przekaźnik — tylko jeśli włączone są Revolut, MobilePay lub Monzo
 
@@ -409,11 +512,11 @@ fanów.
 
 | Kto | Co otrzymuje | Po co |
 | --- | --- | --- |
-| **Google (Firebase)** | Konta, zsynchronizowane dane zalogowanego artysty, zaszyfrowany klucz Stripe, przekaźnik, tokeny push i ich dostarczanie, logi serwera | Opcjonalne konto, opcjonalny przekaźnik i powiadomienia push |
-| **Google Cloud KMS** | Klucz, który opakowuje sekret Stripe zalogowanego artysty (nigdy sam sekret w postaci jawnej) | Utrzymanie przechowywanego klucza Stripe nieczytelnym w spoczynku |
+| **Google (Firebase)** | Konta, zsynchronizowane dane zalogowanego artysty, zaszyfrowany sekret podpisujący, klucz Stripe, który nadal przechowujemy (zaszyfrowany), klucz w drodze między dwoma urządzeniami (zaszyfrowany, nie możemy go otworzyć), zgłoszenia, które wysyła nam Stripe, przekaźnik, tokeny push i ich dostarczanie, logi serwera | Opcjonalne konto, opcjonalny przekaźnik i powiadomienia push |
+| **Google Cloud KMS** | Klucze, które opakowują sekret podpisujący lub klucz Stripe, który nadal przechowujemy (nigdy sam sekret w postaci jawnej) | Utrzymanie ich nieczytelnymi w spoczynku |
 | **Apple** | Twoje logowanie, jeśli używasz logowania przez Apple, oraz powiadomienia push na urządzeniach Apple | Logowanie i push |
 | **Serwisy kursów walut** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | Adres IP urządzenia, które pyta o kursy na dany dzień | Pokazywanie kwot w jednej walucie |
-| **Stripe** | Dane płatnicze fana, jako niezależny administrator danych; oraz, dla zalogowanego artysty, żądania, które nasz serwer wykonuje z użyciem jego klucza, i ewentualne zdarzenia napiwków wysyłane do naszego webhooka | Napiwki kartą |
+| **Stripe** | Dane płatnicze fana, jako niezależny administrator danych; żądania, które aplikacja wykonuje z użyciem klucza artysty, prosto z urządzenia; oraz, dopóki nadal przechowujemy wcześniejszy klucz, żądania, które wykonuje z jego użyciem nasz serwer | Napiwki kartą |
 | **Cloudflare** | Adres IP i user-agent każdego, kto wczytuje tę stronę; statystyki odwiedzin opisane wyżej; oraz adres IP fana, na potrzeby testu Turnstile na stronie napiwków. I nasz DNS. | Dostarczanie i ochrona strony, liczenie odwiedzin, trzymanie botów z dala od formularza napiwku |
 | **Resend** | Adres e-mail, imię i treść wiadomości, którą wysyłamy do zalogowanego użytkownika | Wysyłanie e-maili od live.tips |
 | **GitHub** | Adres IP i user-agent każdego, kto wczytuje tę stronę | Hosting strony |
@@ -425,13 +528,16 @@ Nikomu niczego nie sprzedajemy i nie ma nikogo więcej na tej liście.
 ## Podstawa prawna, jeśli jej potrzebujesz (RODO)
 
 - Prowadzenie konta, o które poprosiłeś, synchronizowanie Twoich własnych danych na Twoje
-  własne urządzenia, przechowywanie Twojego klucza Stripe, prowadzenie przekaźnika dla
-  artysty, który go włączył, oraz wysłanie powiadomienia push, które włączyłeś: **wykonanie
-  umowy** z artystą, art. 6 ust. 1 lit. b).
-- Pokazanie napiwku fana na ekranie artysty i przechowywanie go w historii artysty: **prawnie
-  uzasadniony interes**, art. 6 ust. 1 lit. f). Jest to interes artysty polegający na tym, by
-  widzieć i ewidencjonować otrzymywane napiwki. Imię i wiadomość są opcjonalne i możesz
-  wnieść sprzeciw.
+  własne urządzenia, podłączenie Twojego konta Stripe, przekazywanie zaszyfrowanego klucza
+  między Twoimi urządzeniami, przechowywanie wcześniejszego klucza Stripe, dopóki nie
+  przejdziesz na nowy, prowadzenie przekaźnika dla artysty, który go włączył, oraz wysłanie
+  powiadomienia push, które włączyłeś: **wykonanie umowy** z artystą, art. 6 ust. 1 lit. b).
+- W przypadku napiwków fanów i pozostałych płatności, które widzimy na koncie Stripe artysty,
+  decyduje artysta, a my działamy dla artysty. Podstawa prawna jest więc podstawą artysty:
+  zwykle **prawnie uzasadniony interes**, art. 6 ust. 1 lit. f), polegający na tym, by widzieć
+  i ewidencjonować otrzymywane napiwki oraz odnajdywać je wśród swoich płatności. Imię i
+  wiadomość są opcjonalne i możesz wnieść sprzeciw. Z płatności, które nie są napiwkami, nie
+  zapisujemy niczego.
 - Ograniczanie liczby żądań, Turnstile, limity oparte na skrócie adresu IP i unieważnianie
   urządzeń: **prawnie uzasadniony interes**, art. 6 ust. 1 lit. f), polegający na ochronie
   darmowej, otwartej usługi przed zniszczeniem przez boty i oszustwa oraz na utrzymaniu
@@ -443,22 +549,32 @@ Nikomu niczego nie sprzedajemy i nie ma nikogo więcej na tej liście.
   o tym, co ich dotyczy. Wobec jednego i drugiego możesz w każdej chwili wnieść sprzeciw.
 
 Nie masz obowiązku podawać nam żadnych danych. Bez konta po prostu nie możemy zaoferować
-synchronizacji, a bez Twojego klucza Stripe nie możemy pokazywać napiwków kartą. Nie
-podejmujemy wobec Ciebie zautomatyzowanych decyzji, które wywołują skutki prawne lub w
-podobny sposób istotnie na Ciebie wpływają.
+synchronizacji, a bez klucza Stripe na jednym z Twoich urządzeń aplikacja nie może podłączyć
+napiwków kartą. Nie podejmujemy wobec Ciebie zautomatyzowanych decyzji, które wywołują skutki
+prawne lub w podobny sposób istotnie na Ciebie wpływają.
 
 ## Usuwanie rzeczy
 
 To liczy się bardziej niż jakakolwiek obietnica, którą moglibyśmy złożyć, więc oto dokładnie
 to, co istnieje dzisiaj.
 
+- **Twój klucz Stripe**: wylogowanie się usuwa go z tego urządzenia. Odłączenie Stripe w
+  aplikacji usuwa go z urządzenia, na którym to robisz; Twoje pozostałe urządzenia zachowują
+  swoją kopię, dopóki jej tam nie usuniesz albo się nie wylogujesz. Tylko usunięcie klucza w
+  Stripe kończy jego działanie wszędzie.
+- **Webhook**: gdy odłączasz Stripe, usuwasz zespół albo usuwasz konto na urządzeniu, które
+  przechowuje klucz, aplikacja usuwa webhook z Twojego konta Stripe. Dopóki nadal przechowujemy
+  wcześniejszy klucz, zamiast niej robi to nasz serwer. Bez klucza nie może tego zrobić ani
+  aplikacja, ani serwer, a aplikacja mówi Ci, co zostało w Stripe do usunięcia przez Ciebie.
+  Tak czy inaczej usuwamy to, co jest po naszej stronie, i odrzucamy wszystko, co Stripe
+  jeszcze wyśle.
 - **Bez konta**: usuń swoje profile w aplikacji, a potem ją odinstaluj. Jeśli miałeś stronę
   napiwków, najpierw ją usuń; w przeciwnym razie zostanie usunięta po 90 dniach braku
   aktywności.
 - **Zespół**: usunięcie zespołu w aplikacji kasuje dane tego zespołu w chmurze — jego
-  ustawienia, jego klucze, jego sesje, jego historię napiwków, jego stronę napiwków i jego
-  wpisy w kanale dzwonka — wraz z kopią na urządzeniu. Kończy się to wkrótce po usunięciu
-  zespołu.
+  ustawienia, jego sekret podpisujący, klucz Stripe, który nadal przechowujemy, jego sesje,
+  jego historię napiwków, jego stronę napiwków i jego wpisy w kanale dzwonka — wraz z kopią na
+  urządzeniu. Kończy się to wkrótce po usunięciu zespołu.
 - **Strona napiwków**: usuń ją lub wygeneruj na nowo w aplikacji, a zostanie natychmiast
   wymazana z przekaźnika, razem z wszystkimi oczekującymi napiwkami.
 - **Powiadomienia push**: wyłącz je na urządzeniu, a jego token push zostaje usunięty. Kanał
@@ -466,12 +582,13 @@ to, co istnieje dzisiaj.
 - **Urządzenie**: Ustawienia → Bezpieczeństwo wypisują Twoje urządzenia. Możesz któreś
   unieważnić albo wylogować się wszędzie indziej. Wylogowanie się wszędzie indziej kończy
   pozostałe sesje; pojedyncze unieważnione urządzenie zostaje wylogowane, gdy następnym razem
-  będzie online.
+  będzie online, i wtedy usuwany jest jego klucz Stripe. Skradzione urządzenie może zachować
+  klucz, więc usuń ten klucz także w Stripe.
 - **Całe Twoje konto**: aplikacja usuwa je w ustawieniach logowania Twojego konta, razem ze
-  wszystkimi zespołami, stronami napiwków, historią i urządzeniami, które się pod nim
-  znajdują, kluczem Stripe, który przechowujemy, i każdym webhookiem, który dodaliśmy. Jeśli
-  nie możesz dostać się do aplikacji, napisz na
-  **[contact@live.tips](mailto:contact@live.tips)**, a zrobimy to ręcznie.
+  wszystkimi zespołami, stronami napiwków, historią i urządzeniami, które się pod nim znajdują,
+  sekretami podpisującymi i każdym kluczem Stripe, który nadal przechowujemy. Jeśli nie możesz
+  dostać się do aplikacji, napisz na **[contact@live.tips](mailto:contact@live.tips)**, a
+  zrobimy to ręcznie.
 - **Co zostaje na pewien czas**: zapisy techniczne potrzebne do dokończenia usuwania i do
   ignorowania powtórzonych komunikatów od Stripe — przez kilka dni, oraz ewentualne kopie
   zapasowe bazy danych — do czasu ich wygaśnięcia. Produkty, ceny, linki próśb o piosenki i

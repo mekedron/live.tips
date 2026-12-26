@@ -28,8 +28,14 @@ nimesi niin kauan kuin pidät bändisi” kuin väitämme, ettemme säilytä mit
 - **Emme koskaan koske rahoihisi.** Tipit kulkevat suoraan fanilta artistin omalle
   Stripe-, Revolut-, MobilePay- tai Monzo-tilille. Mitään live.tips-saldoa ei ole, ei koskaan.
 - **Kun sinulla ei ole tiliä ja käytät vain Stripeä, avaimesi ja tippisi eivät koskaan päädy
-  live.tips-palvelimelle.** Jos kirjaudut sisään, se muuttuu: Stripe-avaimesi siirtyy palvelimellemme ja tippisi kulkevat kauttamme, jotta voimme tuoda ne muille laitteillesi. Se on sisäänkirjautumisen
-  rehellinen hinta, ja se kuvataan kokonaisuudessaan alla.
+  live.tips-palvelimelle.** Jos kirjaudut sisään, tippisi kulkevat kauttamme, jotta voimme
+  tuoda ne muille laitteillesi. Se on sisäänkirjautumisen rehellinen hinta, ja se kuvataan
+  kokonaisuudessaan alla.
+- **Stripe-avain, jonka yhdistät sovelluksen nykyisessä versiossa, pysyy laitteillasi,** olitpa
+  kirjautunut sisään tai et. Palvelimemme ei voi lukea sitä. Avaimet, jotka kirjautuneet
+  artistit yhdistivät aiemmassa versiossa, ovat edelleen palvelimellamme salattuina, kunnes
+  artisti siirtyy uuteen avaimeen tai me poistamme ne. Katso *Stripe-avaimet, jotka ovat vielä
+  hallussamme*.
 - **Push-ilmoitukset ovat uusia, valinnaisia ja vain kirjautuneille tileille.** Mitään ei
   työnnetä laitteelle, joka ei ole niitä koskaan kytkenyt päälle, eikä tilittömälle laitteelle
   lähetetä sellaista lainkaan.
@@ -42,10 +48,12 @@ nimesi niin kauan kuin pidät bändisi” kuin väitämme, ettemme säilytä mit
 - **Me olemme rekisterinpitäjä** (eli se, joka päättää, miksi ja miten tietoja käytetään), kun
   kyse on tileistä ja laitteista, tietoturvasta ja väärinkäytösten torjunnasta, kävijätilastoista
   sekä palvelua koskevista sähköposteista.
-- **Artisti on faniensa tippien rekisterinpitäjä**: nimien, viestien, summien ja biisitoiveiden.
-  Käsittelemme niitä artistin puolesta, hänen henkilötietojen käsittelijänään,
-  [henkilötietojen käsittelysopimuksen](/fi/dpa/) mukaisesti. Jos olet fani, voit ottaa yhteyttä
-  artistiin tai meihin; välitämme eteenpäin sen, mikä koskee artistia, ja autamme häntä vastaamaan.
+- **Artisti on faniensa tippien rekisterinpitäjä**: nimien, viestien, summien ja
+  biisitoiveiden. Sama koskee muita maksuja, joista Stripe raportoi meille artistin tililtä.
+  Käsittelemme molempia artistin puolesta, hänen henkilötietojen käsittelijänään,
+  [henkilötietojen käsittelysopimuksemme](/fi/dpa/) mukaisesti. Jos olet fani tai maksoit
+  artistille jostain muusta, tiedoistasi vastaa artisti. Voit ottaa yhteyttä artistiin tai
+  meihin; välitämme eteenpäin sen, mikä koskee artistia, ja autamme häntä vastaamaan.
 
 ## Tämä sivusto
 
@@ -154,8 +162,8 @@ Palvelin on **Firebase**, eli Google. Tilin voi hankkia kolmella tavalla:
   välitysosoitteen, ja se luovuttaa nimesi vain aivan ensimmäisellä sisäänkirjautumiskerralla.)
 - **Vierastili** — anonyymi tili ilman sähköpostia ja ilman nimeä. Se synkronoi ja sen voi
   perua, mutta sitä ei voi palauttaa millään, jos laite katoaa. Se on uid eikä mitään muuta.
-  Stripe-avaimesi tallennetaan samalla tavalla kuin millä tahansa muullakin tilillä, mutta
-  vierastili ei saa push-ilmoituksia.
+  Korttitipit toimivat vieraalla eri tavalla, katso *Stripe-avaimesi, kun kirjaudut sisään*,
+  eikä vierastili saa push-ilmoituksia.
 
 **Näemme tuon sähköpostiosoitteen ja nimen.** Ne näkyvät Firebase-konsolissamme tilien
 luettelossa. Käytämme niitä tilisi ylläpitämiseen ja harvoin siihen, että kirjoitamme sinulle
@@ -173,59 +181,149 @@ URL-osoitteita arvaamalla. Sen sisällä on:
 | Mitä | Miksi se on siellä |
 | --- | --- |
 | **Bändisi** — nimet, tippipurkin ja maksutapojen asetukset, julisteen tekstit, tavoitteet ja **biisitoivelistasi** | jotta bändi on olemassa jokaisella laitteella, jolle kirjaudut |
+| **Kunkin bändin Stripe-yhteyden tila** — testi- vai live-tila, avaimen laji ja sen neljä viimeistä merkkiä (`rk_live_…wxyz`), milloin yhdistit sen, meidän tunnisteemme yhteydelle, Stripen tunniste webhookille ja milloin Stripe otti meihin ensimmäisen kerran yhteyttä | jotta jokainen laite voi näyttää, onko korttitipit yhdistetty |
+| **Luettelo tallennetuista korttitipeistä** — Stripen tunniste kullekin tipille, missä kohdassa historiaasi tippi on ja milloin tallensimme sen, ilman nimiä ja ilman viestejä | jotta kahdesti raportoitu tippi tallennetaan vain kerran |
 | **Sovelluksen asetukset**, ilmoitusasetuksesi mukaan lukien | jotta lisäämäsi laite on jo valmiiksi konfiguroitu |
 | **Sessiotietueet ja tippihistoria** — mukaan lukien **nimet ja viestit, jotka fanit liittävät tippeihinsä**, ja mahdollinen **fanin toivoma biisi** | koska juuri tuota historiaa pyysit näkyviin toiselle laitteelle |
 | Parhaillaan käynnissä oleva **live-sessio** | jotta toinen ruutu voi liittyä tämän illan settiin |
-| **Laitteesi** — nimi, jonka kukin niistä itselleen antaa (”Nikitan iPhone”), sen alusta ja malli, sen käyttöliittymän kieli, milloin se nähtiin ensimmäisen ja viimeisen kerran, ja (jos kytkit ilmoitukset päälle) **push-token** | jotta Asetukset → Turvallisuus voi listata ne, jotta ilmoitus tavoittaa oikean laitteen oikealla kielellä ja jotta voit perua jonkin niistä |
+| **Laitteesi** — nimi, jonka kukin niistä itselleen antaa (”Nikitan iPhone”), sen alusta ja malli, sen käyttöliittymän kieli, onko se keikkapaikan yhteiskäyttölaite, minkä bändien Stripe-avain sillä on ja kyseisen avaimen neljä viimeistä merkkiä, milloin se nähtiin ensimmäisen ja viimeisen kerran, ja (jos kytkit ilmoitukset päälle) **push-token** | jotta Asetukset → Turvallisuus voi listata ne, jotta sovellus voi kertoa sinulle, missä avaimesi on, jotta ilmoitus tavoittaa oikean laitteen oikealla kielellä ja jotta voit perua jonkin niistä |
 | Pieni **profiilidokumentti** — valitsemasi tilinimi, käyttämäsi palveluntarjoaja, minkä version ehdoista hyväksyit, millä kielellä ja milloin, sekä milloin sovellus näytti sinulle ensimmäisen kerran niiden muutoksen | jotta tilinvaihdin osaa nimetä sen ja jotta tiedämme, mitkä ehdot koskevat sinua |
 | **Ilmoitussyöte** — rajattu lista viimeaikaisista tipeistä ja biisitoiveista, jotka saapuivat, kun mikään setti ei ollut käynnissä | jotta voit katsoa jälkikäteen, mitä jäi näkemättä |
 
-Ja nyt se tärkeä osa, suoraan sanottuna: **ilman tiliä ja pelkällä Stripellä fanin nimi ja viesti
-eivät koskaan päädy palvelimellemme. Tilin kanssa ne tallennetaan Googlen palvelimille artistin uid:n
-alle, osana kyseisen artistin omaa synkronoitua historiaa, ja — kuten seuraavat kaksi lukua
-selittävät — ne sinne nyt kirjoittaa meidän palvelimemme.** Mikään toinen tili ei voi lukea niitä,
-eikä niistä johdeta mitään. Palvelun ylläpitäjänä meillä on tekninen pääsy tietokantaan, ja käytämme
-sitä vain palvelun ylläpitämiseen, suojaamiseen ja korjaamiseen. Nimet ja viestit poistetaan **24
-kuukauden** kuluttua; summat pysyvät tallessa niin kauan kuin bändikin.
+Ja nyt se tärkeä osa, suoraan sanottuna: **ilman tiliä ja pelkällä Stripellä fanin nimi ja
+viesti eivät koskaan päädy palvelimellemme. Tilin kanssa ne tallennetaan Googlen palvelimille
+artistin uid:n alle, osana kyseisen artistin omaa synkronoitua historiaa**, ja — kuten
+seuraavat luvut selittävät — **ne sinne kirjoittaa nyt enimmäkseen meidän palvelimemme.**
+Mikään toinen tili ei voi lukea niitä, eikä niistä johdeta mitään. Palvelun ylläpitäjänä meillä
+on tekninen pääsy tietokantaan, ja käytämme sitä vain palvelun ylläpitämiseen, suojaamiseen ja
+korjaamiseen. Nimet ja viestit poistetaan **24 kuukauden** kuluttua; summat pysyvät tallessa
+niin kauan kuin bändikin.
 
 Uloskirjautuminen palauttaa laitteen paikalliseen tilaan. Se ei poista tilin tietoja — katso
 *Asioiden poistaminen* alta.
 
-#### Stripe-avaimesi siirtyy palvelimellemme, kun kirjaudut sisään
+#### Stripe-avaimesi, kun kirjaudut sisään
 
-Tämä on suurin muutos, ja se, joka kannattaa lukea kaikkein tarkimmin.
+**Avain, jonka yhdistät sovelluksen nykyisessä versiossa, pysyy laitteillasi.** Sovellus
+tallentaa sen laitteelle, jolla liität sen, ja käyttää sitä vain Stripen kanssa puhumiseen.
+Palvelimemme ei voi lukea eikä käyttää sitä. Avain kulkee palvelimemme kautta vain, jos siirrät
+sen toiselle laitteelle, ja silloin se on salattu emmekä voi avata sitä. Tämä pätee tilin
+kanssa, vieraana ja ilman tiliä.
 
-**Ilman tiliä Stripen rajoitettu avaimesi ei koskaan poistu laitteeltasi.** Se on Tila yksi,
-ja se on ennallaan.
+- **Asennetussa sovelluksessa** avain on laitteen avainnipussa.
+- **Selaimessa myös kirjautuneen artistin avain on nyt kyseisen selaimen omassa
+  tallennustilassa.** Se suojaa heikommin kuin avainnippu: sivullamme oleva haitallinen skripti
+  voisi lukea avaimen. Käytä selainversiota vain laitteella, johon luotat, ja suosi asennettua
+  sovellusta aina kun voit.
+- **Toinen laite saa avaimen vain, jos sinä viet sen sinne,** liittämällä tai siirtämällä sen,
+  katso alta. Laite, jolla avainta ei ole, pyörittää silti settejä ja näyttää tippisi.
+- **Keikkapaikan yhteiskäyttölaite ei koskaan saa avainta.**
 
-**Kun kirjaudut sisään, se poistuu — meille.** Avain salataan (salaisuuskohtaisella
-AES-256-avaimella, joka on itsessään Google Cloud KMS:n kietoma) ja tallennetaan
-palvelimellemme, josta **yksikään tili ei voi lukea sitä takaisin, ei edes omasi**. Cloud
-Functions -funktiomme pystyvät purkamaan sen salauksen: niin ne puhuvat Stripen kanssa
-puolestasi, eivätkä ne käytä avainta mihinkään muuhun. Sitä ei koskaan luovuteta enää
-laitteelle.
+#### Mitä säilytämme avaimen sijasta
 
-Koska avain sijaitsee nyt meillä, **sovelluksesi tavoittaa Stripen palvelimemme kautta**
-kapean, kiinteän toimintolistan avulla: tippilinkkisi luominen, biisitoivelinkin luonti ja
-omien tippiesi lukeminen. Setin aikana tipit kulkevat palvelimemme kautta matkallaan
-näytöllesi, ja ne tallennetaan tilisi historiaan (katso alla). Jos avaimellasi on myös Stripen
-webhook-oikeus, jota emme pyydä, rekisteröimme webhookin Stripe-tilillesi, ja Stripe kertoo
-meille silloin jokaisesta tipistä suoraan, myös settien välillä.
+Jos olet kirjautunut Applella tai Googlella, sovellus luo Stripe-tilillesi **webhookin**, jotta
+korttitipit tavoittavat kaikki laitteesi. Se on osoite palvelimellamme, johon Stripe raportoi
+maksuista. Säilytämme kustakin bändistä:
 
-Eli ilman kaunistelua: **kirjautuneella tilillä Stripen ja historiasi välissä on nyt
+- webhookin **allekirjoitussalaisuuden**. Se todistaa, että raportti todella tulee Stripeltä.
+  Se ei anna pääsyä Stripe-tilillesi. Säilytämme sen salattuna (salaisuuskohtaisella
+  AES-256-avaimella, joka on itsessään Google Cloud KMS:n kietoma);
+- tilisi, bändin, webhookin ja sen korvaaman webhookin **tunnisteet** sekä tiedon siitä, onko
+  se testi- vai live-tilassa;
+- **tippilinkkisi** ja **biisitoivelinkkiesi** tunnisteet, myös aiempien, sekä biisien nimet,
+  jotta tunnistamme tipin;
+- satunnaisen **merkin**, joka näyttää, mitkä bändeistäsi käyttävät samaa Stripe-tiliä, jotta
+  korttipäätteellä tehty maksu lasketaan kerran;
+- **milloin** yhdistit, milloin Stripe otti meihin ensimmäisen kerran yhteyttä ja kuinka
+  pitkällä olemme vanhempien tippiesi luetteloinnissa.
+
+Yksikään tili ei voi lukea tätä tietuetta, ei edes omasi. Ne osat, joita sovelluksesi
+tarvitsee, ovat yllä olevassa taulukossa. Tietue poistuu, kun katkaiset Stripen, poistat bändin
+tai poistat tilin.
+
+**Vierastilillä ei ole webhookia, ja kun vieraan avain on enää vain hänen laitteellaan, emme
+säilytä siitä tällaista tietuetta.** Korttitippejä saapuu vain, kun sovellus on auki
+laitteella, jolla avain on. Tuo laite kysyy tippejä Stripeltä itse ja tallentaa ne vieraan
+tilille. Sama koskee kirjautunutta artistia, jonka avain ei salli webhookeja, kunnes hän luo
+uuden.
+
+#### Mitä Stripe raportoi meille, myös silloin kun kyse ei ole tipistä
+
+Webhookia ei voi rajata tippeihin. **Stripe raportoi meille jokaisesta loppuun viedystä
+kassatapahtumasta ja jokaisesta onnistuneesta maksusta Stripe-tililläsi,** myös niistä, joilla
+ei ole mitään tekemistä live.tipsin kanssa. Tällainen raportti voi sisältää sen, mitä Stripe
+tietää maksajasta, kuten nimen, sähköpostiosoitteen, summan ja kortin viimeiset numerot.
+
+Palvelimemme lukee jokaisen raportin selvittääkseen, onko kyse tipistä. **Tippi** on maksu
+jonkin live.tips-linkkisi kautta tai maksu korttipäätteellä. Korttipäätemaksuissa ei ole
+mitään, mikä erottaisi tipin myynnistä, joten **jokainen niistä lasketaan tipiksi**, ilman
+nimeä. Jos myös myyt jotain korttipäätteellä, käytä siihen erillistä Stripe-tiliä.
+
+**Kaikesta muusta emme tallenna mitään:** emme nimeä, emme summaa, emme kopiota raportista
+emmekä lokimerkintää sen sisällöstä.
+
+Kun yhdistät Stripen, Stripe raportoi myös muutoksesta maksulinkkiisi. Sovellus tekee tuon
+muutoksen testatakseen yhteyden, eikä raportissa ole mitään maksajasta.
+
+#### Avaimen siirtäminen toiselle laitteelle
+
+Voit siirtää avaimen kahden sellaisen laitteen välillä, jotka ovat kirjautuneina tilillesi.
+Toinen näyttää koodin, toinen skannaa sen. **Avain kulkee palvelimemme kautta salattuna, emmekä
+voi avata sitä:** se, millä avain avataan, on vain näytöllä olevassa koodissa, eikä se koskaan
+päädy meille. Siirron ollessa auki säilytämme myös bändin ja avainta pyytäneen laitteen
+tunnisteet. Salatun avaimen voi noutaa viiden minuutin ajan ja vain sinun tililtäsi. Tietue
+poistetaan, kun toinen laite on saanut avaimen, muussa tapauksessa noin 15 minuutin kuluessa.
+
+#### Stripe-avaimet, jotka ovat vielä hallussamme
+
+Sovelluksen aiemmat versiot siirsivät kirjautuneen artistin tai vieraan avaimen
+palvelimellemme. Jos yhdistit Stripen sillä tavalla, tämä pätee, kunnes siirryt uuteen
+avaimeen:
+
+- **Avain on edelleen palvelimellamme,** salattuna samalla tavalla kuin allekirjoitussalaisuus.
+  Yksikään tili ei voi lukea sitä takaisin, ei edes omasi. Palvelimemme pystyy purkamaan sen
+  salauksen.
+- **Käytämme sitä vain tavoittaaksemme Stripen puolestasi:** tippilinkkiesi ja
+  biisitoivelinkkiesi luomiseen ja muuttamiseen, tippiesi lukemiseen ja webhookin hallintaan,
+  jos avain sallii sellaisen. Sovelluksesi tavoittaa Stripen tätä varten palvelimemme kautta.
+- **Avaimen mukana säilytämme** tilisi ja bändin tunnisteet sekä tippilinkkisi ja
+  biisitoivelinkkisi biisien nimineen. Jos avain salli webhookin, säilytämme myös sen
+  tunnisteen ja allekirjoitussalaisuuden.
+- **Kun luemme tippejäsi, palvelimemme kohtaa myös muut Stripe-tilisi maksut.** Emme tallenna
+  niistä mitään.
+- **Sovelluksen aiempi versio toimii edelleen näin,** myös avaimella, jonka yhdistät siinä nyt,
+  niin kauan kuin palvelimemme hyväksyy siltä avaimia. Päivitä sovellus, jotta uusi avain pysyy
+  laitteellasi.
+
+**Miten tämä päättyy.** Sovellus pyytää sinua luomaan Stripessä uuden avaimen, joka sitten
+pysyy laitteellasi. Samalla se näyttää viimeisen päivän tälle. Aikaa on 30 päivää, ja se alkaa
+kaikille samana päivänä. **Heti kun uusi avaimesi on yhdistetty, poistamme oman kopiomme
+vanhasta.** Poista vanha avain myös Stripessä; sovellus näyttää sinulle, mikä se on.
+
+**Jos et siirry uuteen avaimeen ajoissa, poistamme tallennetun avaimen tuon päivän jälkeen.**
+Se voi kestää jonkin aikaa tuon päivän jälkeen. Kunnes avain on poistettu, se pysyy salattuna,
+ja käytämme sitä vain yllä kuvatulla tavalla. Fanit voivat edelleen maksaa sinulle, mutta
+korttitippejä ei ehkä enää saavu sovellukseen, ennen kuin yhdistät uuden avaimen. Säilytämme
+bändin tietueen tippilinkeistä, ilman avainta, jotta linkkisi tunnistetaan edelleen, kun
+palaat.
+
+#### Mitä sisäänkirjautuminen muuttaa
+
+Ilman kaunistelua: **kirjautuneella tilillä Stripen ja historiasi välisellä polulla on
 live.tips-palvelin.** Emme silti koskaan koske rahaan — korttitippi luodaan Stripe-tiliäsi
-vasten, se tilittyy Stripe-saldoosi ja maksetaan ulos Stripe-aikataulusi mukaan, aivan kuten
-ennenkin. Mikä muuttui, on *tietopolku*, ei *rahapolku*. Jos et koskaan kirjaudu sisään, mikään
-tästä ei koske sinua, ja sovellus puhuu edelleen suoraan osoitteeseen `api.stripe.com` eikä
-kenellekään muulle.
+vasten, se tilittyy Stripe-saldoosi ja maksetaan ulos Stripe-aikataulusi mukaan.
+Sisäänkirjautuminen muuttaa *tietopolkua*, ei *rahapolkua*. Jos et koskaan kirjaudu sisään,
+mikään tästä ei koske sinua, ja sovellus puhuu edelleen suoraan osoitteeseen `api.stripe.com`
+eikä kenellekään muulle.
 
 #### Laitteen lisääminen QR-koodilla
 
 Laitteen lisäämiseksi näytät QR-koodin laitteelta, joka on jo kirjautuneena. Koodi on
 satunnainen, **kertakäyttöinen ja vanhenee kahdessa minuutissa**, eikä uusi laite saa mitään
 ennen kuin napautat *vahvista* vanhalla. Niin kauan kuin tämä kättely on auki, säilytämme
-koodin, uuden laitteen itselleen antaman nimen ja sen alustan — ja tietue poistetaan, kun
-koodi vanhenee. Valokuvattu QR-koodi on hyödytön ilman sinun vahvistusnapautustasi.
+koodin, uuden laitteen itselleen antaman nimen ja sen alustan — ja tietue poistetaan, kun koodi
+vanhenee. Valokuvattu QR-koodi on hyödytön ilman sinun vahvistusnapautustasi. Laitteen
+lisääminen ei koskaan anna sille Stripe-avaintasi.
 
 ## Biisitoiveet
 
@@ -261,9 +359,9 @@ saapuu lavasi ollessa live, ei lähetä mitään — katsot sitä jo muutenkin.
 
 ## Missä kaikki tämä fyysisesti sijaitsee
 
-Cloud Firestore, Cloud Functions -funktiomme ja Cloud KMS -avain, joka kietoo Stripe-salaisuutesi,
-sijaitsevat **Euroopan unionissa** — tietokanta Googlen `eur3`-monialueella, funktiot ja avainnippu
-(key ring) alueella `europe-west1`.
+Cloud Firestore, Cloud Functions -funktiomme ja Cloud KMS -avain, joka suojaa yllä mainittuja
+salaisuuksia, sijaitsevat **Euroopan unionissa** — tietokanta Googlen `eur3`-monialueella,
+funktiot ja avainnippu (key ring) alueella `europe-west1`.
 
 **Firebase Authentication toimii Yhdysvalloissa.** Jos kirjaudut sisään, siellä käsitellään
 käyttäjätunnisteesi ja, ellet ole vieras, sähköpostiosoitteesi ja nimesi. Push-ilmoitukset
@@ -299,12 +397,17 @@ Se, miten tippisi tavoittavat sinut, riippuu tilasta:
 - **Ilman tiliä** artistin sovellus lukee hänen omat tippinsä Stripestä artistin omalla
   rajoitetulla avaimella — suoraan laitteelta osoitteeseen `api.stripe.com`. **Siinä polussa ei
   ole live.tips-palvelinta.**
-- **Kirjautuneena** avain sijaitsee palvelimellamme (salattuna, kuten yllä), ja sovellus lukee
-  tipit tuon palvelimen kautta. Jos avain sallii webhookit, Stripe raportoi jokaisen tipin
-  myös suoraan meille. Tipit säilytetään kyseisen artistin omassa Firestore-historiassa.
-  **Tässä tilassa polussa on live.tips-palvelin** — tippitiedon osalta, ei koskaan rahan.
-  Fanin nimi ja viesti, jos hän jätti sellaisen, kulkevat tipin mukana kyseisen artistin omaan
-  historiaan ja pysähtyvät siihen.
+- **Kun olet kirjautunut Applella tai Googlella**, Stripe raportoi maksuista palvelimellemme,
+  ja tallennamme tipit kyseisen artistin omaan Firestore-historiaan. Laite, jolla avain on,
+  lukee tippejä myös itse Stripestä, setin aikana ja aiempien tippien noutamiseksi, ja lähettää
+  ne palvelimellemme, joka tallentaa jokaisen tipin kerran. **Tässä tilassa polussa on
+  live.tips-palvelin** — tippitiedon osalta, ei koskaan rahan. Fanin nimi ja viesti, jos hän
+  jätti sellaisen, kulkevat tipin mukana kyseisen artistin omaan historiaan ja pysähtyvät
+  siihen. Säilytämme jokaisen tipin mukana Stripen maksuviitteen.
+- **Vieraana** laite lukee tipit suoraan Stripestä ja tallentaa ne vieraan omaan
+  Firestore-historiaan.
+- **Niin kauan kuin aiempi avain on vielä hallussamme**, sovellus lukee tipit Stripestä
+  palvelimemme kautta.
 
 ## Välitin — vain jos Revolut, MobilePay tai Monzo on kytketty päälle
 
@@ -396,11 +499,11 @@ mitään fanien tietoja.
 
 | Kuka | Mitä hän saa | Miksi |
 | --- | --- | --- |
-| **Google (Firebase)** | Tilit, kirjautuneen artistin synkronoidut tiedot, salatun Stripe-avaimen, välittimen, push-tokenit ja niiden toimituksen, palvelinlokit | Valinnainen tili, valinnainen välitin ja push-ilmoitukset |
-| **Google Cloud KMS** | Avaimen, joka kietoo kirjautuneen artistin Stripe-salaisuuden (ei koskaan salaisuutta selkokielisenä) | Tallennetun Stripe-avaimen pitäminen lukukelvottomana levossa |
+| **Google (Firebase)** | Tilit, kirjautuneen artistin synkronoidut tiedot, salatun allekirjoitussalaisuuden, Stripe-avaimen, joka on vielä hallussamme (salattuna), avaimen, joka on matkalla kahden laitteen välillä (salattuna, emmekä voi avata sitä), Stripen meille lähettämät raportit, välittimen, push-tokenit ja niiden toimituksen, palvelinlokit | Valinnainen tili, valinnainen välitin ja push-ilmoitukset |
+| **Google Cloud KMS** | Avaimet, jotka kietovat allekirjoitussalaisuuden tai Stripe-avaimen, joka on vielä hallussamme (ei koskaan salaisuutta selkokielisenä) | Niiden pitäminen lukukelvottomina levossa |
 | **Apple** | Kirjautumisesi, jos käytät Applella kirjautumista, sekä push-ilmoitukset Applen laitteilla | Kirjautuminen ja push-ilmoitukset |
 | **Valuuttakurssipalvelut** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | Päivän kursseja pyytävän laitteen IP-osoitteen | Summien näyttäminen yhdessä valuutassa |
-| **Stripe** | Fanin maksutiedot itsenäisenä rekisterinpitäjänä; ja kirjautuneen artistin osalta pyynnöt, jotka palvelimemme tekee hänen avaimellaan, sekä mahdolliset webhookillemme lähetettävät tippitapahtumat | Korttitipit |
+| **Stripe** | Fanin maksutiedot itsenäisenä rekisterinpitäjänä; pyynnöt, jotka sovellus tekee artistin avaimella suoraan laitteelta; ja niin kauan kuin aiempi avain on vielä hallussamme, pyynnöt, jotka palvelimemme tekee sillä | Korttitipit |
 | **Cloudflare** | Jokaisen tämän sivuston lataajan IP-osoitteen ja user-agentin; yllä kuvatut kävijätilastot; ja fanin IP-osoitteen tippisivun Turnstile-tarkistusta varten. Ja DNS:mme. | Sivuston toimittaminen ja suojaaminen, käyntien laskeminen, bottien pitäminen poissa tippilomakkeelta |
 | **Resend** | Kirjautuneelle käyttäjälle lähettämämme viestin sähköpostiosoitteen, nimen ja tekstin | Sähköpostin lähettäminen live.tipsiltä |
 | **GitHub** | Tämän sivuston lataajan IP-osoitteen ja user-agentin | Sivuston isännöinti |
@@ -411,13 +514,16 @@ Emme myy mitään kenellekään, eikä tuolla listalla ole ketään muuta.
 
 ## Käsittelyn oikeusperuste, jos sellaista tarvitset (GDPR)
 
-- Pyytämäsi tilin ylläpitäminen, omien tietojesi synkronointi omille laitteillesi, Stripe-avaimesi
-  säilyttäminen, välittimen ylläpitäminen artistille, joka kytki sen päälle, ja kytkemäsi
-  push-ilmoituksen lähettäminen: artistin kanssa tehdyn **sopimuksen täytäntöönpano**,
-  6 artiklan 1 kohdan b alakohta.
-- Fanin tipin näyttäminen artistin näytöllä ja säilyttäminen artistin historiassa: **oikeutettu
-  etu**, 6 artiklan 1 kohdan f alakohta. Etu on artistin: nähdä saamansa tipit ja pitää niistä
-  kirjaa. Nimi ja viesti ovat valinnaisia, ja voit vastustaa käsittelyä.
+- Pyytämäsi tilin ylläpitäminen, omien tietojesi synkronointi omille laitteillesi,
+  Stripe-tilisi yhdistäminen, salatun avaimen välittäminen laitteidesi välillä, aiemman
+  Stripe-avaimen säilyttäminen, kunnes siirryt uuteen, välittimen ylläpitäminen artistille,
+  joka kytki sen päälle, ja kytkemäsi push-ilmoituksen lähettäminen: artistin kanssa tehdyn
+  **sopimuksen täytäntöönpano**, 6 artiklan 1 kohdan b alakohta.
+- Fanien tippien ja muiden artistin Stripe-tilillä näkemiemme maksujen osalta päätökset tekee
+  artisti, ja me toimimme artistin puolesta. Oikeusperuste on siksi artistin: tavallisesti
+  **oikeutettu etu**, 6 artiklan 1 kohdan f alakohta, nähdä saamansa tipit, pitää niistä kirjaa
+  ja löytää ne maksujensa joukosta. Nimi ja viesti ovat valinnaisia, ja voit vastustaa
+  käsittelyä. Maksuista, jotka eivät ole tippejä, emme tallenna mitään.
 - Pyyntörajoitukset, Turnstile, tiivistettyihin IP-osoitteisiin perustuvat kiintiöt ja
   laitteiden peruuttaminen: **oikeutettu etu**, 6 artiklan 1 kohdan f alakohta, estää botteja ja
   petoksia tuhoamasta ilmaista, avointa palvelua ja pitää artistien tilit turvassa.
@@ -427,30 +533,42 @@ Emme myy mitään kenellekään, eikä tuolla listalla ole ketään muuta.
   kumpaa tahansa milloin tahansa.
 
 Sinulla ei ole velvollisuutta antaa meille mitään tietoja. Ilman tiliä emme vain voi tarjota
-synkronointia, ja ilman Stripe-avaintasi emme voi näyttää korttitippejä. Emme tee sinua
-koskevia automaattisia päätöksiä, joilla on oikeusvaikutuksia tai muita vastaavalla tavalla
-merkittäviä vaikutuksia.
+synkronointia, ja ilman Stripe-avainta jollakin laitteistasi sovellus ei voi yhdistää
+korttitippejä. Emme tee sinua koskevia automaattisia päätöksiä, joilla on oikeusvaikutuksia tai
+muita vastaavalla tavalla merkittäviä vaikutuksia.
 
 ## Asioiden poistaminen
 
 Tämä merkitsee enemmän kuin mikään lupaus, jonka voisimme siitä antaa, joten tässä on
 tarkalleen se, mitä tänään on olemassa.
 
+- **Stripe-avaimesi**: uloskirjautuminen poistaa sen kyseiseltä laitteelta. Stripen
+  katkaiseminen sovelluksessa poistaa sen laitteelta, jolla teet sen; muut laitteesi
+  säilyttävät kopionsa, kunnes poistat sen niiltä tai kirjaudut niillä ulos. Vain avaimen
+  poistaminen Stripessä lopettaa sen kaikkialla.
+- **Webhook**: kun katkaiset Stripen, poistat bändin tai poistat tilisi laitteella, jolla avain
+  on, sovellus poistaa webhookin Stripe-tililtäsi. Niin kauan kuin aiempi avain on vielä
+  hallussamme, palvelimemme tekee tämän sovelluksen sijasta. Ilman avainta kumpikaan ei voi
+  tehdä sitä, ja sovellus kertoo, mitä Stripeen jää sinun poistettavaksesi. Omalta puoleltamme
+  poistamme tiedot joka tapauksessa ja torjumme kaiken, mitä Stripe vielä lähettää.
 - **Ei tiliä**: poista profiilisi sovelluksessa ja poista sitten sovellus. Jos sinulla oli
   tippisivu, poista se ensin; muuten se poistetaan 90 päivän käyttämättömyyden jälkeen.
 - **Bändi**: bändin poistaminen sovelluksessa poistaa sen bändin pilvitiedot — sen asetukset,
-  sen avaimet, sen sessiot, sen tippihistorian, sen tippisivun ja sen merkinnät ilmoitussyötteestä —
-  samoin kuin laitteella olevan kopion. Tämä valmistuu pian sen jälkeen, kun olet poistanut bändin.
+  sen allekirjoitussalaisuuden, Stripe-avaimen, joka on vielä hallussamme, sen sessiot, sen
+  tippihistorian, sen tippisivun ja sen merkinnät ilmoitussyötteestä — samoin kuin laitteella
+  olevan kopion. Tämä valmistuu pian sen jälkeen, kun olet poistanut bändin.
 - **Tippisivu**: poista se tai luo se uudelleen sovelluksessa, ja se pyyhitään välittimestä
   heti, kaikki odottavat tipit mukaan lukien.
 - **Push-ilmoitukset**: kytke ne pois laitteella, ja sen push-token poistetaan. Ilmoitussyöte
   tyhjenee bändin tai tilin mukana.
 - **Laite**: Asetukset → Turvallisuus listaa laitteesi. Voit perua yhden tai kirjautua ulos
   kaikkialta muualta. Kaikkialta muualta uloskirjautuminen päättää muut istunnot; yksittäinen
-  peruttu laite kirjataan ulos, kun se on seuraavan kerran verkossa.
+  peruttu laite kirjataan ulos, kun se on seuraavan kerran verkossa, ja sen Stripe-avain
+  poistetaan silloin. Avain voi jäädä varastetulle laitteelle, joten poista kyseinen avain myös
+  Stripessä.
 - **Koko tilisi**: sovellus poistaa sen tilisi kirjautumisasetuksista, ja samalla poistuvat
-  kaikki sen alla olevat bändit, tippisivut, historia ja laitteet, hallussamme oleva
-  Stripe-avain ja mahdollinen lisäämämme webhook. Jos et pääse sovellukseen, kirjoita
+  kaikki sen alla olevat bändit, tippisivut, historia ja laitteet, allekirjoitussalaisuudet ja
+  mahdollinen Stripe-avain, joka on vielä hallussamme. Jos et pääse sovellukseen, kirjoita
   osoitteeseen **[contact@live.tips](mailto:contact@live.tips)**, niin teemme sen käsin.
 - **Mitä jää joksikin aikaa**: tekniset tiedot, joita tarvitaan poiston loppuun viemiseen ja Stripen
   toistuvien viestien ohittamiseen, muutaman päivän ajaksi, sekä mahdolliset tietokannan

@@ -6,10 +6,12 @@ updated_label: Päivitetty viimeksi 23. joulukuuta 2026
 ---
 
 Tämä sopimus on osa [käyttöehtoja](/fi/terms/). Sen osapuolet ovat **sinä, artisti**
-(rekisterinpitäjä), ja **Nikita Rabykin**, live.tipsin ylläpitäjä (henkilötietojen käsittelijä), ja
-sitä sovelletaan aina, kun faniesi henkilötietoja kulkee live.tips-palvelimen kautta. Hyväksyt sen
-yhdessä käyttöehtojen kanssa, kun luot tilin tai tippisivun. Jos käytät vain Stripeä eikä sinulla ole
-tiliä, palvelimemme kautta ei kulje mitään, eikä tällä sopimuksella ole mitään katettavaa.
+(rekisterinpitäjä), ja **Nikita Rabykin**, live.tipsin ylläpitäjä (henkilötietojen
+käsittelijä), ja sitä sovelletaan aina, kun faniesi henkilötietoja kulkee live.tips-palvelimen
+kautta. Tässä sopimuksessa ”fanisi” tarkoittaa myös muita ihmisiä, jotka maksavat Stripe-tilisi
+kautta. Hyväksyt sen yhdessä käyttöehtojen kanssa, käyttöehdoissa kuvatuilla tavoilla. Jos
+käytät vain Stripeä eikä sinulla ole tiliä, palvelimemme kautta ei kulje mitään, eikä tällä
+sopimuksella ole mitään katettavaa.
 
 ## Mitä käsittelemme puolestasi
 
@@ -17,8 +19,9 @@ tiliä, palvelimemme kautta ei kulje mitään, eikä tällä sopimuksella ole mi
 | --- | --- |
 | **Tarkoitus** | Tippien ja biisitoiveiden näyttäminen näytölläsi, ilmoitusten lähettäminen sinulle ja tippihistoriasi säilyttäminen |
 | **Mitä teemme tiedoilla** | Vastaanotamme, tallennamme, näytämme, lähetämme laitteillesi, poistamme |
-| **Kenen tietoja** | Faniesi |
-| **Mitä tietoja** | Nimi tai nimimerkki, viesti, summa, valuutta, aika, maksutapa, toivottu biisi |
+| **Kenen tietoja** | Faniesi ja muiden ihmisten, jotka maksavat Stripe-tilisi kautta |
+| **Mitä tietoja** | Nimi tai nimimerkki, viesti, summa, valuutta, aika, maksutapa, Stripen maksuviite, toivottu biisi |
+| **Maksut, jotka eivät ole tippejä** | Jos kirjaudut Applella tai Googlella ja yhdistät Stripen sovelluksen nykyisessä versiossa, Stripe raportoi meille jokaisesta loppuun viedystä kassatapahtumasta ja jokaisesta onnistuneesta maksusta tililläsi sekä siitä, mitä se tietää maksajasta. Niin kauan kuin hallussamme on vielä Stripe-avain sovelluksen aiemmasta versiosta, myös palvelimemme kohtaa nämä maksut lukiessaan tippejäsi. Luemme niitä vain löytääksemme tippisi emmekä tallenna muista mitään. Jokainen korttipäätemaksu lasketaan tipiksi |
 | **Kuinka kauan** | Niin kauan kuin käytät palvelua. Nimet ja viestit poistetaan 24 kuukauden kuluttua. Tippisivulla, jonka takana ei ole tiliä, toimittamatta jääneet tipit poistetaan noin 70 minuutin kuluessa |
 
 Emme pyydä faneilta arkaluonteisia tietoja. Fani voi silti kirjoittaa viestiin jotain
@@ -26,9 +29,10 @@ arkaluonteista, joten älä kehota siihen.
 
 ## Mistä sinä vastaat
 
-Sinä varmistat, että saat kerätä nämä tiedot ja että faneillesi kerrotaan siitä. Tippisivu kertoo
-heille olennaisen puolestasi. Stripen kassasivu näytetään oman Stripe-tilisi alla. Sinä vastaat
-faniesi kysymyksiin heidän tiedoistaan, ja me autamme.
+Sinä varmistat, että saat kerätä nämä tiedot ja että faneillesi kerrotaan siitä. Tippisivu
+kertoo heille olennaisen puolestasi. Ihmiset, jotka maksavat sinulle jostain muusta, eivät näe
+tuota sivua, joten kerrot heille itse. Stripen kassasivu näytetään oman Stripe-tilisi alla.
+Sinä vastaat faniesi kysymyksiin heidän tiedoistaan, ja me autamme.
 
 ## Mihin me sitoudumme
 
@@ -39,8 +43,11 @@ faniesi kysymyksiin heidän tiedoistaan, ja me autamme.
    mielestämme jokin ohje rikkoo tietosuojalainsäädäntöä, kerromme siitä sinulle.
 2. **Luottamuksellisuus.** Jokainen, jolla on pääsy tietoihin, on sitoutunut pitämään ne
    luottamuksellisina. Tällä hetkellä heitä on yksi, palvelun ylläpitäjä.
-3. **Tietoturva.** Tiedot salataan siirron aikana ja tallennettuina. Tilit on erotettu toisistaan
-   käyttöoikeussäännöillä. Stripe-avaimet salataan toiseen kertaan avaimella, joka on Google Cloud
+3. **Tietoturva.** Tiedot salataan siirron aikana ja tallennettuina. Tilit on erotettu
+   toisistaan käyttöoikeussäännöillä. Stripe-avain, jonka yhdistät sovelluksen nykyisessä
+   versiossa, pysyy laitteillasi, eikä palvelimemme voi lukea sitä. Webhookiesi
+   allekirjoitussalaisuudet ja sovelluksen aiemmista versioista peräisin olevat Stripe-avaimet,
+   jotka ovat vielä hallussamme, salataan toiseen kertaan avaimella, joka on Google Cloud
    KMS:ssä. Koodi on julkinen.
 4. **Faniesi oikeudet.** Autamme sinua vastaamaan pyyntöihin, jotka koskevat tietojen näkemistä,
    oikaisemista, poistamista, rajoittamista tai siirtämistä taikka niiden käytön lopettamista.

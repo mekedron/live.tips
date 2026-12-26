@@ -11,9 +11,11 @@ live.tips lo gestiona **Nikita Rabykin**, un desarrollador individual — no una
 equipo — y se publica como software libre y de código abierto bajo la
 [licencia MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Aceptas estas condiciones cuando creas una cuenta o una página de propinas. Si no las aceptas, no
-crees ninguna. Las reglas para los fans, los límites de nuestra responsabilidad y las reglas sobre
-el contenido se aplican a todo el que use el servicio alojado.
+Aceptas estas condiciones cuando creas una cuenta o una página de propinas, o cuando conectas
+una clave de Stripe a tu cuenta y la app indica junto al botón que las aceptas al continuar. Si
+no las aceptas, no hagas ninguna de estas cosas. Las reglas para los fans, los límites de
+nuestra responsabilidad y las reglas sobre el contenido se aplican a todo el que use el
+servicio alojado.
 
 Si actúas con live.tips, debes tener **al menos 18 años** o contar con el consentimiento de tu padre,
 madre o tutor.
@@ -107,17 +109,28 @@ Eres responsable de:
   En algunos países, recaudar dinero sin dar nada a cambio requiere un permiso.
 - **Lo que publicas.** Tu nombre artístico y tu mensaje aparecen en una página de propinas
   pública; mantenlos lícitos y propios.
-- **Tu clave de Stripe.** Es una clave restringida que creaste tú mismo. **Sin cuenta vive solo
-  en tu dispositivo.** Si inicias sesión, se traslada a nuestro servidor, donde se guarda
-  cifrada y ninguna cuenta puede volver a leerla, ni siquiera la tuya. Nuestro servidor puede
-  descifrarla, y lo hace únicamente para acceder a tu cuenta de Stripe por ti; tus dispositivos
-  usan la clave solo a través de nosotros. Al conectar una clave con la sesión iniciada, nos
-  autorizas a usarla para crear y gestionar tus enlaces de propina, para leer los registros de tus
-  propinas y, cuando la clave lo permita, para registrar un webhook. Concede solo los permisos que
-  indicamos. Según las condiciones de Stripe, sigues siendo responsable de tu cuenta de Stripe: trata
-  un dispositivo que contenga la clave como tratarías el efectivo, y revoca la clave en tu panel de
-  Stripe si pierdes alguno. Si llegamos a saber que una clave que guardamos puede haber quedado
-  expuesta, te lo comunicaremos sin dilación indebida.
+- **Tu clave de Stripe.** Es una clave restringida que creaste tú mismo. **Una clave que
+  conectas en la app actual vive solo en tus propios dispositivos**, con cuenta o sin ella.
+  Nuestro servidor no puede leerla, ni siquiera cuando la trasladas entre tus dispositivos. La
+  app la usa para crear y gestionar tus enlaces de propina y para leer los registros de tus
+  propinas. Si inicias sesión con Apple o Google, la app también la usa para registrar un
+  webhook, y nos autorizas a recibir los avisos de pago que Stripe envía entonces, a conservar
+  el secreto de firma del webhook y a guardar las propinas. Concede solo los permisos que la
+  app indica. Según las condiciones de Stripe, sigues siendo responsable de tu cuenta de
+  Stripe: trata un dispositivo que contenga la clave como tratarías el efectivo, traslada la
+  clave solo a un dispositivo que sea tuyo, y borra la clave en tu panel de Stripe si pierdes
+  algún dispositivo. No tenemos ninguna copia y no podemos devolverte una clave perdida.
+- **Una clave de Stripe que todavía conservamos.** Si conectaste Stripe con la sesión iniciada
+  en una versión anterior de la app, nuestro servidor todavía tiene esa clave, cifrada, y la
+  usa solo para acceder a tu cuenta de Stripe por ti, tal como autorizaste. Esto termina cuando
+  conectas una clave nueva en la app actual: entonces borramos nuestra copia. La app te pedirá
+  que lo hagas y te mostrará el último día. Es el mismo día para todos, 30 días después de que
+  la app empiece a pedírselo a los artistas, aunque tú abras la app más tarde. **Después de ese
+  día borramos las claves que queden**, y es posible que las propinas con tarjeta dejen de
+  llegar a la app hasta que conectes una clave nueva. Tu dinero no se ve afectado.
+- **Si un secreto queda expuesto.** Si llegamos a saber que una clave de Stripe o un secreto de
+  firma que conservamos puede haber quedado expuesto, te lo comunicaremos sin dilación
+  indebida.
 - **Tus bandas, y los mensajes de fans que pones en pantalla.** Un nombre y un mensaje se
   muestran a una sala llena de gente, y lo que muestras ahí es responsabilidad tuya. live.tips no lo
   revisa antes de que aparezca.

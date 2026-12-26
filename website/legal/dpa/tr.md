@@ -5,11 +5,13 @@ updated: 2026-12-23
 updated_label: Son güncelleme 23 Aralık 2026
 ---
 
-Bu sözleşme, [Kullanım Koşulları](/tr/terms/)'nın bir parçasıdır. Hayranlarınızın kişisel verileri bir
-live.tips sunucusundan geçtiği her durumda, **siz, yani sanatçı** (veri sorumlusu) ile live.tips'in
-işletmecisi **Nikita Rabykin** (veri işleyen) arasında uygulanır. Bu sözleşmeyi, bir hesap veya bahşiş
-sayfası oluşturduğunuzda koşullarla birlikte kabul edersiniz. Yalnızca Stripe kullanıyor ve hesap
-kullanmıyorsanız, sunucumuzdan hiçbir şey geçmez ve bu sözleşmenin kapsayacağı bir şey yoktur.
+Bu sözleşme, [Kullanım Koşulları](/tr/terms/)'nın bir parçasıdır. Hayranlarınızın kişisel
+verileri bir live.tips sunucusundan geçtiği her durumda, **siz, yani sanatçı** (veri sorumlusu)
+ile live.tips'in işletmecisi **Nikita Rabykin** (veri işleyen) arasında uygulanır. Bu
+sözleşmede "hayranlarınız", Stripe hesabınız üzerinden ödeme yapan diğer kişileri de ifade
+eder. Bu sözleşmeyi, koşullarla birlikte, koşullarda anlatılan yollarla kabul edersiniz.
+Yalnızca Stripe kullanıyor ve hesap kullanmıyorsanız, sunucumuzdan hiçbir şey geçmez ve bu
+sözleşmenin kapsayacağı bir şey yoktur.
 
 ## Sizin adınıza neyi işliyoruz
 
@@ -17,8 +19,9 @@ kullanmıyorsanız, sunucumuzdan hiçbir şey geçmez ve bu sözleşmenin kapsay
 | --- | --- |
 | **Amaç** | Bahşişleri ve şarkı isteklerini ekranınızda göstermek, size bildirim göndermek ve bahşiş geçmişinizi tutmak |
 | **Verilerle ne yapıyoruz** | Alma, saklama, gösterme, cihazlarınıza gönderme, silme |
-| **Kimin verileri** | Hayranlarınızın |
-| **Hangi veriler** | Ad veya takma ad, mesaj, tutar, para birimi, zaman, ödeme yöntemi, istenen şarkı |
+| **Kimin verileri** | Hayranlarınızın ve Stripe hesabınız üzerinden ödeme yapan diğer kişilerin |
+| **Hangi veriler** | Ad veya takma ad, mesaj, tutar, para birimi, zaman, ödeme yöntemi, Stripe'ın ödeme referansı, istenen şarkı |
+| **Bahşiş olmayan ödemeler** | Apple veya Google ile oturum açar ve Stripe'ı uygulamanın güncel sürümünde bağlarsanız Stripe, hesabınızdaki tamamlanan her ödeme oturumunu ve başarılı her ödemeyi, ödeyen hakkında bildikleriyle birlikte bize bildirir. Uygulamanın önceki bir sürümünden gelen bir Stripe anahtarı hâlâ bizde durduğu sürece, sunucumuz da bahşişlerinizi okurken bu ödemelerle karşılaşır. Onları yalnızca bahşişlerinizi bulmak için okuruz ve diğerlerinden hiçbir şey saklamayız. Kart okuyucuyla yapılan her ödeme bahşiş sayılır |
 | **Ne kadar süreyle** | Hizmeti kullandığınız sürece. Adlar ve mesajlar 24 ay sonra kaldırılır. Hesapsız bir bahşiş sayfasında, teslim edilmemiş bahşişler yaklaşık 70 dakika içinde temizlenir |
 
 Hayranlardan hassas veri istemeyiz. Yine de bir hayran, mesajına hassas bir şey yazabilir; bu yüzden onları
@@ -26,10 +29,11 @@ buna davet etmeyin.
 
 ## Sizin sorumluluklarınız
 
-Bu verileri toplamaya hakkınız olduğundan ve hayranlarınızın bu konuda bilgilendirildiğinden siz emin
-olursunuz. Bahşiş sayfası, temel bilgileri sizin adınıza onlara verir. Stripe'ın ödeme sayfası, kendi Stripe
-hesabınız altında gösterilir. Hayranlarınızın kendi verileriyle ilgili sorularını siz yanıtlarsınız, biz de
-yardımcı oluruz.
+Bu verileri toplamaya hakkınız olduğundan ve hayranlarınızın bu konuda bilgilendirildiğinden
+siz emin olursunuz. Bahşiş sayfası, temel bilgileri sizin adınıza onlara verir. Size başka bir
+şey için ödeme yapan kişiler o sayfayı görmez; bu nedenle onları siz kendiniz
+bilgilendirirsiniz. Stripe'ın ödeme sayfası, kendi Stripe hesabınız altında gösterilir.
+Hayranlarınızın kendi verileriyle ilgili sorularını siz yanıtlarsınız, biz de yardımcı oluruz.
 
 ## Bizim taahhütlerimiz
 
@@ -40,9 +44,11 @@ yardımcı oluruz.
    ihlal ettiğini düşünürsek, bunu size söyleriz.
 2. **Gizlilik.** Verilere erişebilen herkes, bunları gizli tutmakla yükümlüdür. Bugün bu tek bir kişidir:
    işletmeci.
-3. **Güvenlik.** Veriler aktarılırken ve saklanırken şifrelenir. Hesaplar, erişim kurallarıyla birbirinden
-   ayrılır. Stripe anahtarları, Google Cloud KMS'de tutulan bir anahtarla ikinci kez şifrelenir. Kod herkese
-   açıktır.
+3. **Güvenlik.** Veriler aktarılırken ve saklanırken şifrelenir. Hesaplar, erişim kurallarıyla
+   birbirinden ayrılır. Uygulamanın güncel sürümünde bağladığınız bir Stripe anahtarı
+   cihazlarınızda kalır ve sunucumuz onu okuyamaz. Webhook'larınızın imzalama sırları ve
+   uygulamanın önceki sürümlerinden gelip hâlâ bizde duran Stripe anahtarları, Google Cloud
+   KMS'de tutulan bir anahtarla ikinci kez şifrelenir. Kod herkese açıktır.
 4. **Hayranlarınızın hakları.** Verileri görme, düzeltme, silme, kısıtlama veya taşıma ya da kullanılmalarını
    durdurma taleplerini yanıtlamanıza yardımcı oluruz.
 5. **Güvenlik olayları.** Hayranlarınızın verilerini etkileyen bir ihlal olduğunu öğrenirsek, bildiklerimizle

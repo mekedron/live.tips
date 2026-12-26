@@ -11,9 +11,11 @@ Rabykin**, en enskild utvecklare — inte ett företag, inte ett team — och sl
 programvara med öppen källkod under
 [MIT-licensen](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Du accepterar dessa villkor när du skapar ett konto eller en drickssida. Om du inte accepterar dem
-ska du inte skapa något sådant. Reglerna för fans, begränsningarna av vårt ansvar och reglerna om innehåll gäller alla
-som använder den hostade tjänsten.
+Du accepterar dessa villkor när du skapar ett konto eller en drickssida, eller när du kopplar
+en Stripe-nyckel till ditt konto och appen säger bredvid knappen att du accepterar dem genom
+att fortsätta. Om du inte accepterar dem ska du inte göra något av detta. Reglerna för fans,
+begränsningarna av vårt ansvar och reglerna om innehåll gäller alla som använder den hostade
+tjänsten.
 
 Om du uppträder med live.tips måste du vara **minst 18 år**, eller ha samtycke från din förälder eller
 vårdnadshavare.
@@ -105,16 +107,28 @@ Du ansvarar för:
   vissa länder krävs tillstånd för att samla in pengar utan att ge något i gengäld.
 - **Vad du publicerar.** Ditt artistnamn och din hälsning visas på en publik drickssida; håll dem
   lagliga och dina egna.
-- **Din Stripe-nyckel.** Det är en begränsad nyckel du själv skapat. **Utan konto bor den bara på
-  din enhet.** Om du loggar in flyttas den till vår server, där den lagras krypterad och inget
-  konto kan läsa tillbaka den, inte ens ditt. Vår server kan dekryptera den, och gör det bara för
-  att nå ditt Stripe-konto åt dig; dina enheter använder nyckeln bara genom oss. Genom att koppla en
-  nyckel medan du är inloggad ger du oss tillstånd att använda den för att skapa och hantera dina
-  drickslänkar, för att läsa dina dricksuppgifter och, där nyckeln tillåter det, för att registrera en
-  webhook. Ge bara de behörigheter vi listar. Enligt Stripes villkor är du fortsatt ansvarig för ditt
-  Stripe-konto: behandla en enhet som håller nyckeln som du skulle behandla kontanter, och återkalla
-  nyckeln i din Stripe-panel om en enhet försvinner. Om vi får veta att en nyckel vi förvarar kan ha
-  exponerats berättar vi det för dig utan onödigt dröjsmål.
+- **Din Stripe-nyckel.** Det är en begränsad nyckel du själv skapat. **En nyckel som du kopplar
+  i den nuvarande appen bor bara på dina egna enheter**, med eller utan konto. Vår server kan
+  inte läsa den, inte ens när du flyttar den mellan dina enheter. Appen använder den för att
+  skapa och hantera dina drickslänkar och för att läsa dina dricksuppgifter. Om du loggar in
+  med Apple eller Google använder appen den också för att registrera en webhook, och du ger oss
+  tillstånd att ta emot de betalningsrapporter som Stripe då skickar, att spara webhookens
+  signeringshemlighet och att lagra dricksarna. Ge bara de behörigheter appen listar. Enligt
+  Stripes villkor är du fortsatt ansvarig för ditt Stripe-konto: behandla en enhet som håller
+  nyckeln som du skulle behandla kontanter, flytta nyckeln bara till en enhet som är din, och
+  radera nyckeln i din Stripe-panel om en enhet försvinner. Vi har ingen kopia och kan inte ge
+  dig tillbaka en förlorad nyckel.
+- **En Stripe-nyckel vi fortfarande har.** Om du kopplade Stripe medan du var inloggad i en
+  tidigare version av appen har vår server fortfarande den nyckeln, krypterad, och använder den
+  bara för att nå ditt Stripe-konto åt dig, så som du gav tillstånd till. Detta upphör när du
+  kopplar en ny nyckel i den nuvarande appen: då raderar vi vår kopia. Appen kommer att be dig
+  göra det och visa sista dagen. Den är samma dag för alla, 30 dagar efter att appen först
+  börjar fråga artister, även om du öppnar appen senare. **Efter den dagen raderar vi de
+  nycklar som är kvar**, och kortdricks kan sluta komma in i appen tills du kopplar en ny
+  nyckel. Dina pengar påverkas inte.
+- **Om en hemlighet exponeras.** Om vi får veta att en Stripe-nyckel eller en
+  signeringshemlighet vi förvarar kan ha exponerats berättar vi det för dig utan onödigt
+  dröjsmål.
 - **Dina band, och fanhälsningarna du sätter upp på skärmen.** Ett namn och en hälsning visas för
   ett rum fullt av människor, och vad du visar där är ditt ansvar. live.tips kontrollerar det inte
   innan det visas.

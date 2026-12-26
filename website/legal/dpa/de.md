@@ -5,12 +5,13 @@ updated: 2026-12-23
 updated_label: Zuletzt aktualisiert am 23. Dezember 2026
 ---
 
-Dieser Vertrag ist Teil der [Nutzungsbedingungen](/de/terms/). Er gilt zwischen **dir, dem Künstler**
-(dem Verantwortlichen), und **Nikita Rabykin**, dem Betreiber von live.tips (dem
+Dieser Vertrag ist Teil der [Nutzungsbedingungen](/de/terms/). Er gilt zwischen **dir, dem
+Künstler** (dem Verantwortlichen), und **Nikita Rabykin**, dem Betreiber von live.tips (dem
 Auftragsverarbeiter), immer dann, wenn personenbezogene Daten deiner Fans über einen
-live.tips-Server laufen. Du akzeptierst ihn zusammen mit den Nutzungsbedingungen, wenn du ein Konto
-oder eine Trinkgeldseite anlegst. Wenn du nur Stripe und kein Konto nutzt, läuft nichts über unseren
-Server, und dieser Vertrag hat nichts zu regeln.
+live.tips-Server laufen. In diesem Vertrag meint „deine Fans“ auch die anderen Personen, die
+über dein Stripe-Konto bezahlen. Du akzeptierst ihn zusammen mit den Nutzungsbedingungen, auf
+die Weisen, die die Nutzungsbedingungen beschreiben. Wenn du nur Stripe und kein Konto nutzt,
+läuft nichts über unseren Server, und dieser Vertrag hat nichts zu regeln.
 
 ## Was wir für dich verarbeiten
 
@@ -18,8 +19,9 @@ Server, und dieser Vertrag hat nichts zu regeln.
 | --- | --- |
 | **Zweck** | Trinkgelder und Songwünsche auf deinem Bildschirm anzeigen, dich benachrichtigen und deine Trinkgeld-Historie führen |
 | **Was wir damit tun** | Empfangen, speichern, anzeigen, an deine Geräte senden, löschen |
-| **Wessen Daten** | Die deiner Fans |
-| **Welche Daten** | Name oder Spitzname, Nachricht, Betrag, Währung, Uhrzeit, Zahlungsmethode, gewünschter Song |
+| **Wessen Daten** | Die deiner Fans und der anderen Personen, die über dein Stripe-Konto bezahlen |
+| **Welche Daten** | Name oder Spitzname, Nachricht, Betrag, Währung, Uhrzeit, Zahlungsmethode, Stripes Referenz der Zahlung, gewünschter Song |
+| **Zahlungen, die keine Trinkgelder sind** | Wenn du dich mit Apple oder Google anmeldest und Stripe in der aktuellen App verbindest, meldet Stripe uns jeden abgeschlossenen Bezahlvorgang und jede erfolgreiche Zahlung auf deinem Konto, mit dem, was es über den Zahler weiß. Solange wir noch einen Stripe-Schlüssel aus einer früheren Version der App verwahren, stößt unser Server auch auf diese Zahlungen, wenn er deine Trinkgelder liest. Wir lesen sie nur, um deine Trinkgelder zu finden, und speichern nichts von den anderen. Jede Zahlung am Kartenlesegerät zählt als Trinkgeld |
 | **Wie lange** | Solange du den Dienst nutzt. Namen und Nachrichten werden nach 24 Monaten entfernt. Auf einer Trinkgeldseite ohne Konto werden nicht zugestellte Trinkgelder innerhalb von etwa 70 Minuten gelöscht |
 
 Wir fragen Fans nicht nach sensiblen Daten. Ein Fan kann trotzdem etwas Sensibles in eine Nachricht
@@ -27,10 +29,11 @@ schreiben, also fordere niemanden dazu auf.
 
 ## Wofür du verantwortlich bist
 
-Du stellst sicher, dass du diese Daten erheben darfst und dass deine Fans darüber informiert werden.
-Die Trinkgeldseite sagt ihnen für dich das Wesentliche. Die Checkout-Seite von Stripe wird unter
-deinem eigenen Stripe-Konto angezeigt. Du beantwortest die Fragen deiner Fans zu ihren Daten, und wir
-helfen dabei.
+Du stellst sicher, dass du diese Daten erheben darfst und dass deine Fans darüber informiert
+werden. Die Trinkgeldseite sagt ihnen für dich das Wesentliche. Wer dich für etwas anderes
+bezahlt, sieht diese Seite nicht, also informierst du diese Personen selbst. Die Checkout-Seite
+von Stripe wird unter deinem eigenen Stripe-Konto angezeigt. Du beantwortest die Fragen deiner
+Fans zu ihren Daten, und wir helfen dabei.
 
 ## Wozu wir uns verpflichten
 
@@ -42,9 +45,12 @@ helfen dabei.
    dir.
 2. **Vertraulichkeit.** Jeder, der auf die Daten zugreifen kann, ist zur Vertraulichkeit verpflichtet.
    Heute ist das eine Person, der Betreiber.
-3. **Sicherheit.** Daten werden bei der Übertragung und im Ruhezustand verschlüsselt. Konten sind
-   durch Zugriffsregeln voneinander getrennt. Stripe-Schlüssel werden ein zweites Mal verschlüsselt,
-   mit einem Schlüssel, der in Google Cloud KMS liegt. Der Code ist öffentlich.
+3. **Sicherheit.** Daten werden bei der Übertragung und im Ruhezustand verschlüsselt. Konten
+   sind durch Zugriffsregeln voneinander getrennt. Ein Stripe-Schlüssel, den du in der
+   aktuellen App verbindest, bleibt auf deinen Geräten, und unser Server kann ihn nicht lesen.
+   Die Signaturgeheimnisse deiner Webhooks und Stripe-Schlüssel aus früheren Versionen der App,
+   die wir noch verwahren, werden ein zweites Mal verschlüsselt, mit einem Schlüssel, der in
+   Google Cloud KMS liegt. Der Code ist öffentlich.
 4. **Die Rechte deiner Fans.** Wir helfen dir, Anträge zu beantworten, Daten einzusehen, zu
    berichtigen, zu löschen, einzuschränken oder zu übertragen oder ihre Verwendung zu beenden.
 5. **Sicherheitsvorfälle.** Erfahren wir von einer Verletzung, die Daten deiner Fans betrifft,

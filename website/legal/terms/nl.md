@@ -11,9 +11,11 @@ het optionele relay achter de fooienpagina's op `tip.live.tips`. live.tips wordt
 uitgebracht als vrije en open-source software onder de
 [MIT-licentie](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Je aanvaardt deze voorwaarden wanneer je een account of een fooienpagina aanmaakt. Aanvaard je ze niet,
-maak er dan geen aan. De regels voor fans, de grenzen aan onze aansprakelijkheid en de regels over
-inhoud gelden voor iedereen die de gehoste dienst gebruikt.
+Je aanvaardt deze voorwaarden wanneer je een account of een fooienpagina aanmaakt, of wanneer
+je een Stripe-sleutel aan je account koppelt en de app naast de knop zegt dat je ze aanvaardt
+door verder te gaan. Aanvaard je ze niet, doe dan niets van dit alles. De regels voor fans, de
+grenzen aan onze aansprakelijkheid en de regels over inhoud gelden voor iedereen die de gehoste
+dienst gebruikt.
 
 Als je met live.tips optreedt, moet je **minstens 18 jaar** zijn, of toestemming hebben van je ouder of
 voogd.
@@ -108,17 +110,30 @@ Jij bent verantwoordelijk voor:
   geven.
 - **Wat je publiceert.** Je artiestennaam en bericht verschijnen op een openbare fooienpagina; hou
   ze rechtmatig en van jezelf.
-- **Je Stripe-sleutel.** Het is een beperkte sleutel die je zelf hebt aangemaakt. **Zonder account
-  leeft hij alleen op je apparaat.** Als je inlogt, verhuist hij naar onze server, waar hij
-  versleuteld wordt bewaard en geen enkel account hem kan teruglezen, zelfs het jouwe niet. Onze
-  server kan hem ontsleutelen, en doet dat alleen om voor jou je Stripe-account te bereiken; je
-  apparaten gebruiken de sleutel alleen via ons. Door een sleutel te koppelen terwijl je bent ingelogd,
-  machtig je ons om die te gebruiken om je fooienlinks aan te maken en te beheren, om je
-  fooiregistraties te lezen en, waar de sleutel dat toestaat, om een webhook te registreren. Verleen
-  alleen de machtigingen die wij noemen. Volgens de voorwaarden van Stripe blijf jij verantwoordelijk
-  voor je Stripe-account: behandel een apparaat dat de sleutel bevat zoals je contant geld zou
-  behandelen, en trek de sleutel in via je Stripe-dashboard als er een zoekraakt. Als we horen dat een
-  sleutel die wij bewaren mogelijk is blootgesteld, laten we het je zonder onredelijke vertraging weten.
+- **Je Stripe-sleutel.** Het is een beperkte sleutel die je zelf hebt aangemaakt. **Een sleutel
+  die je in de huidige app koppelt, leeft alleen op je eigen apparaten**, met of zonder
+  account. Onze server kan hem niet lezen, ook niet als je hem tussen je apparaten overzet. De
+  app gebruikt hem om je fooienlinks aan te maken en te beheren en om je fooiregistraties te
+  lezen. Als je inlogt met Apple of Google, gebruikt de app hem ook om een webhook te
+  registreren, en machtig je ons om de betalingsmeldingen te ontvangen die Stripe dan stuurt,
+  om het ondertekeningsgeheim van de webhook te bewaren en om de fooien op te slaan. Verleen
+  alleen de machtigingen die de app noemt. Volgens de voorwaarden van Stripe blijf jij
+  verantwoordelijk voor je Stripe-account: behandel een apparaat dat de sleutel bevat zoals je
+  contant geld zou behandelen, zet de sleutel alleen over naar een apparaat dat van jou is, en
+  verwijder de sleutel in je Stripe-dashboard als een apparaat zoekraakt. Wij hebben geen kopie
+  en kunnen je een verloren sleutel niet teruggeven.
+- **Een Stripe-sleutel die we nog bewaren.** Als je Stripe hebt gekoppeld terwijl je was
+  ingelogd in een eerdere versie van de app, heeft onze server die sleutel nog, versleuteld, en
+  gebruikt hij die alleen om voor jou je Stripe-account te bereiken, waartoe je ons hebt
+  gemachtigd. Dit eindigt wanneer je in de huidige app een nieuwe sleutel koppelt: dan
+  verwijderen we onze kopie. De app zal je dat vragen en de laatste dag tonen. Het is voor
+  iedereen dezelfde dag, 30 dagen nadat de app het artiesten voor het eerst begint te vragen,
+  ook als je de app later opent. **Na die dag verwijderen we de sleutels die over zijn**, en
+  kaartfooien komen mogelijk niet meer in de app binnen tot je een nieuwe sleutel koppelt. Je
+  geld wordt hierdoor niet geraakt.
+- **Als een geheim wordt blootgesteld.** Als we horen dat een Stripe-sleutel of een
+  ondertekeningsgeheim dat wij bewaren mogelijk is blootgesteld, laten we het je zonder
+  onredelijke vertraging weten.
 - **Je bands, en de fanberichten die je op het scherm zet.** Een naam en een bericht worden getoond
   aan een zaal vol mensen, en wat je daar toont, is jouw verantwoordelijkheid. live.tips controleert het
   niet voordat het verschijnt.

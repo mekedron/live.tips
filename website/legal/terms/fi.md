@@ -11,9 +11,10 @@ live.tipsiä ylläpitää **Nikita Rabykin**, yksityinen kehittäjä — ei yrit
 julkaistaan vapaana ja avoimen lähdekoodin ohjelmistona
 [MIT-lisenssillä](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Hyväksyt nämä ehdot, kun luot tilin tai tippisivun. Jos et hyväksy niitä, älä luo sellaista.
-Faneja koskevat säännöt, vastuumme rajoitukset ja sisältöä koskevat säännöt koskevat kaikkia, jotka
-käyttävät isännöityä palvelua.
+Hyväksyt nämä ehdot, kun luot tilin tai tippisivun tai kun yhdistät Stripe-avaimen tiliisi ja
+sovellus kertoo painikkeen vieressä, että hyväksyt ne jatkamalla. Jos et hyväksy niitä, älä tee
+mitään näistä. Faneja koskevat säännöt, vastuumme rajoitukset ja sisältöä koskevat säännöt
+koskevat kaikkia, jotka käyttävät isännöityä palvelua.
 
 Jos esiinnyt live.tipsin avulla, sinun on oltava **vähintään 18-vuotias** tai sinulla on oltava
 vanhempasi tai muun edunvalvojasi suostumus.
@@ -111,17 +112,29 @@ Olet vastuussa seuraavista:
   paikallinen. Joissakin maissa rahan kerääminen ilman vastiketta vaatii luvan.
 - **Se, mitä julkaiset.** Artistinimesi ja viestisi näkyvät julkisella tippisivulla; pidä ne
   laillisina ja ominasi.
-- **Stripe-avaimesi.** Se on rajoitettu avain, jonka loit itse. **Ilman tiliä se sijaitsee vain
-  laitteellasi.** Jos kirjaudut sisään, se siirtyy palvelimellemme, jossa se säilytetään
-  salattuna eikä yksikään tili voi lukea sitä takaisin, ei edes omasi. Palvelimemme pystyy
-  purkamaan sen salauksen ja tekee niin vain tavoittaakseen Stripe-tilisi puolestasi; laitteesi
-  käyttävät avainta vain meidän kauttamme. Kun yhdistät avaimen sisäänkirjautuneena, valtuutat
-  meidät käyttämään sitä tippilinkkiesi luomiseen ja hallintaan, tippitietojesi lukemiseen ja, jos
-  avain sen sallii, webhookin rekisteröimiseen. Anna vain ne oikeudet, jotka luettelemme. Stripen
-  ehtojen mukaan olet edelleen vastuussa Stripe-tilistäsi: kohtele laitetta, jolla avain on, kuin
-  kohtelisit käteistä, ja peru avain Stripe-hallintapaneelissasi, jos jokin laite katoaa. Jos saamme
-  tietää, että hallussamme oleva avain on saattanut paljastua, kerromme siitä sinulle ilman
-  aiheetonta viivytystä.
+- **Stripe-avaimesi.** Se on rajoitettu avain, jonka loit itse. **Avain, jonka yhdistät
+  sovelluksen nykyisessä versiossa, sijaitsee vain omilla laitteillasi**, oli sinulla tili tai
+  ei. Palvelimemme ei voi lukea sitä edes silloin, kun siirrät sitä laitteidesi välillä.
+  Sovellus käyttää sitä tippilinkkiesi luomiseen ja hallintaan ja tippitietojesi lukemiseen.
+  Jos kirjaudut Applella tai Googlella, sovellus käyttää sitä myös webhookin rekisteröimiseen,
+  ja valtuutat meidät vastaanottamaan maksuraportit, jotka Stripe sen jälkeen lähettää,
+  säilyttämään webhookin allekirjoitussalaisuuden ja tallentamaan tipit. Anna vain ne oikeudet,
+  jotka sovellus luettelee. Stripen ehtojen mukaan olet edelleen vastuussa Stripe-tilistäsi:
+  kohtele laitetta, jolla avain on, kuin kohtelisit käteistä, siirrä avain vain laitteelle,
+  joka on sinun, ja poista avain Stripe-hallintapaneelissasi, jos jokin laite katoaa. Meillä ei
+  ole kopiota, emmekä voi antaa kadonnutta avainta sinulle takaisin.
+- **Stripe-avain, joka on vielä hallussamme.** Jos yhdistit Stripen kirjautuneena sovelluksen
+  aiempaan versioon, tuo avain on edelleen palvelimellamme salattuna, ja palvelimemme käyttää
+  sitä vain tavoittaakseen Stripe-tilisi puolestasi, kuten valtuutit. Tämä päättyy, kun
+  yhdistät uuden avaimen sovelluksen nykyisessä versiossa: silloin poistamme kopiomme. Sovellus
+  pyytää sinua tekemään niin ja näyttää viimeisen päivän. Se on kaikille sama päivä, 30 päivää
+  siitä, kun sovellus alkaa ensimmäisen kerran pyytää tätä artisteilta, vaikka avaisit
+  sovelluksen myöhemmin. **Tuon päivän jälkeen poistamme jäljellä olevat avaimet**, ja
+  korttitippien saapuminen sovellukseen voi lakata, kunnes yhdistät uuden avaimen. Rahoihisi
+  tämä ei vaikuta.
+- **Jos salaisuus paljastuu.** Jos saamme tietää, että hallussamme oleva Stripe-avain tai
+  allekirjoitussalaisuus on saattanut paljastua, kerromme siitä sinulle ilman aiheetonta
+  viivytystä.
 - **Bändisi ja ne fanien viestit, jotka laitat näytölle.** Nimi ja viesti näytetään täydelle
   salilliselle ihmisiä, ja se, mitä siellä näytät, on sinun vastuullasi. live.tips ei tarkista
   sitä ennen kuin se tulee näkyviin.

@@ -131,16 +131,16 @@ wyświetlają się, gdy fan wyśle formularz, niezależnie od tego, czy dokończ
 płacenie. Rozliczasz je z własną aplikacją bankową. To cena tego, że nikt nie stoi
 w środku, i wolimy to tu wydrukować, niż zamieść pod dywan.
 
-Napiwki kartą to ścieżka zweryfikowana i przechodzą przez Stripe. To znaczy konto
-Stripe na twoje nazwisko — Stripe robi własną weryfikację tożsamości, jak każdy
-regulowany operator musi. Nie znaczy to jednak konta u *nas*: tworzysz ograniczony
-klucz API, wklejasz go, a aplikacja odczytuje twoje napiwki prosto z
-`api.stripe.com`, bez serwera live.tips po drodze. *Możesz* się zalogować, jeśli
-chcesz, by twoje zespoły i twoja historia podążyły za tobą na drugie urządzenie —
-wtedy twój klucz, zaszyfrowany, i historia napiwków są przechowywane na naszym
-serwerze. Ale nic cię o to nie prosi, a domyślnie pozostajesz wylogowany. Całą drogę
-pieniędzy opisaliśmy w [jak live.tips obchodzi się z
-pieniędzmi](post:how-live-tips-handles-money).
+Napiwki kartą to ścieżka zweryfikowana i przechodzą przez Stripe. To znaczy konto Stripe na
+twoje nazwisko — Stripe robi własną weryfikację tożsamości, jak każdy regulowany operator musi.
+Nie znaczy to jednak konta u *nas*: tworzysz ograniczony klucz API, wklejasz go, a aplikacja
+odczytuje twoje napiwki prosto z `api.stripe.com`, bez serwera live.tips po drodze. *Możesz*
+się zalogować, jeśli chcesz, by twoje zespoły i twoja historia podążyły za tobą na drugie
+urządzenie — wtedy twoja historia napiwków jest przechowywana na naszym serwerze, a klucz,
+który podłączasz, zostaje na twoich własnych urządzeniach. Przy koncie Apple lub Google Stripe
+zgłasza też twoje płatności na nasz serwer; konto gościa nie ma takich zgłoszeń. Ale nic cię o
+to nie prosi, a domyślnie pozostajesz wylogowany. Całą drogę pieniędzy opisaliśmy w [jak
+live.tips obchodzi się z pieniędzmi](post:how-live-tips-handles-money).
 
 ## Wszystko na jednej stronie
 

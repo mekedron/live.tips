@@ -5,11 +5,13 @@ updated: 2026-12-23
 updated_label: Última actualización 23 de diciembre de 2026
 ---
 
-Este acuerdo forma parte de las [Condiciones de uso](/es/terms/). Se aplica entre **tú, el artista**
-(el responsable del tratamiento) y **Nikita Rabykin**, el operador de live.tips (el encargado del
-tratamiento), siempre que los datos personales de tus fans pasen por un servidor de live.tips. Lo
-aceptas junto con las condiciones, cuando creas una cuenta o una página de propinas. Si usas solo
-Stripe y ninguna cuenta, nada pasa por nuestro servidor y este acuerdo no tiene nada que cubrir.
+Este acuerdo forma parte de las [Condiciones de uso](/es/terms/). Se aplica entre **tú, el
+artista** (el responsable del tratamiento) y **Nikita Rabykin**, el operador de live.tips (el
+encargado del tratamiento), siempre que los datos personales de tus fans pasen por un servidor
+de live.tips. En este acuerdo, «tus fans» incluye también a las demás personas que pagan a
+través de tu cuenta de Stripe. Lo aceptas junto con las condiciones, en las formas que estas
+describen. Si usas solo Stripe y ninguna cuenta, nada pasa por nuestro servidor y este acuerdo
+no tiene nada que cubrir.
 
 ## Qué tratamos por ti
 
@@ -17,8 +19,9 @@ Stripe y ninguna cuenta, nada pasa por nuestro servidor y este acuerdo no tiene 
 | --- | --- |
 | **Finalidad** | Mostrar las propinas y las peticiones de canciones en tu pantalla, avisarte y conservar tu historial de propinas |
 | **Qué hacemos con los datos** | Recibirlos, guardarlos, mostrarlos, enviarlos a tus dispositivos, borrarlos |
-| **De quién son los datos** | De tus fans |
-| **Qué datos** | Nombre o apodo, mensaje, importe, moneda, hora, método de pago, canción pedida |
+| **De quién son los datos** | De tus fans y de las demás personas que pagan a través de tu cuenta de Stripe |
+| **Qué datos** | Nombre o apodo, mensaje, importe, moneda, hora, método de pago, referencia del pago de Stripe, canción pedida |
+| **Pagos que no son propinas** | Si inicias sesión con Apple o Google y conectas Stripe en la app actual, Stripe nos comunica cada proceso de pago completado y cada pago realizado con éxito en tu cuenta, con lo que sabe del pagador. Mientras todavía conservemos una clave de Stripe de una versión anterior de la app, nuestro servidor también se encuentra con estos pagos cuando lee tus propinas. Los leemos solo para encontrar tus propinas y no guardamos nada de los demás. Cada pago con lector de tarjetas cuenta como propina |
 | **Durante cuánto tiempo** | Mientras uses el servicio. Los nombres y los mensajes se eliminan a los 24 meses. En una página de propinas sin cuenta, las propinas no entregadas se eliminan en unos 70 minutos |
 
 No pedimos datos sensibles a los fans. Aun así, un fan puede escribir algo sensible en un mensaje, así
@@ -26,9 +29,11 @@ que no los invites a hacerlo.
 
 ## De qué eres responsable tú
 
-Te aseguras de que puedes recoger estos datos legalmente y de que tus fans están informados de ello. La
-página de propinas les dice lo esencial por ti. La página de pago de Stripe se muestra bajo tu propia
-cuenta de Stripe. Tú respondes a las preguntas de tus fans sobre sus datos, y nosotros te ayudamos.
+Te aseguras de que puedes recoger estos datos legalmente y de que tus fans están informados de
+ello. La página de propinas les dice lo esencial por ti. Las personas que te pagan por otra
+cosa no ven esa página, así que las informas tú mismo. La página de pago de Stripe se muestra
+bajo tu propia cuenta de Stripe. Tú respondes a las preguntas de tus fans sobre sus datos, y
+nosotros te ayudamos.
 
 ## A qué nos comprometemos
 
@@ -39,9 +44,11 @@ cuenta de Stripe. Tú respondes a las preguntas de tus fans sobre sus datos, y n
    de protección de datos, te lo decimos.
 2. **Confidencialidad.** Toda persona que pueda acceder a los datos está obligada a mantener su
    confidencialidad. Hoy es una sola persona, el operador.
-3. **Seguridad.** Los datos se cifran en tránsito y en reposo. Las cuentas están separadas por reglas
-   de acceso. Las claves de Stripe se cifran una segunda vez con una clave custodiada en Google Cloud
-   KMS. El código es público.
+3. **Seguridad.** Los datos se cifran en tránsito y en reposo. Las cuentas están separadas por
+   reglas de acceso. Una clave de Stripe que conectas en la app actual se queda en tus
+   dispositivos, y nuestro servidor no puede leerla. Los secretos de firma de tus webhooks, y
+   las claves de Stripe de versiones anteriores de la app que todavía conservamos, se cifran
+   una segunda vez con una clave custodiada en Google Cloud KMS. El código es público.
 4. **Los derechos de tus fans.** Te ayudamos a responder a las solicitudes de ver, corregir, borrar,
    limitar o trasladar los datos, o de dejar de usarlos.
 5. **Incidentes de seguridad.** Si tenemos conocimiento de una violación de la seguridad que afecte a

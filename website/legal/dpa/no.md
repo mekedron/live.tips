@@ -6,10 +6,11 @@ updated_label: Sist oppdatert 23. desember 2026
 ---
 
 Denne avtalen er en del av [Bruksvilkårene](/no/terms/). Den gjelder mellom **deg, artisten**
-(behandlingsansvarlig), og **Nikita Rabykin**, som driver live.tips (databehandler), alltid når personopplysningene
-til fansen din går gjennom en live.tips-server. Du godtar den sammen med vilkårene, når du oppretter en konto
-eller en tipsside. Bruker du bare Stripe og ingen konto, går ingenting gjennom serveren vår, og da har denne
-avtalen ingenting å omfatte.
+(behandlingsansvarlig), og **Nikita Rabykin**, som driver live.tips (databehandler), alltid når
+personopplysningene til fansen din går gjennom en live.tips-server. I denne avtalen betyr
+«fansen din» også de andre personene som betaler gjennom Stripe-kontoen din. Du godtar den
+sammen med vilkårene, på de måtene vilkårene beskriver. Bruker du bare Stripe og ingen konto,
+går ingenting gjennom serveren vår, og da har denne avtalen ingenting å omfatte.
 
 ## Hva vi behandler for deg
 
@@ -17,8 +18,9 @@ avtalen ingenting å omfatte.
 | --- | --- |
 | **Formål** | Å vise tips og sangønsker på skjermen din, varsle deg og ta vare på tipshistorikken din |
 | **Hva vi gjør med dem** | Mottar, lagrer, viser, sender til enhetene dine, sletter |
-| **Hvem opplysningene gjelder** | Fansen din |
-| **Hvilke opplysninger** | Navn eller kallenavn, hilsen, beløp, valuta, tidspunkt, betalingsmåte, ønsket sang |
+| **Hvem opplysningene gjelder** | Fansen din, og de andre personene som betaler gjennom Stripe-kontoen din |
+| **Hvilke opplysninger** | Navn eller kallenavn, hilsen, beløp, valuta, tidspunkt, betalingsmåte, Stripes referanse for betalingen, ønsket sang |
+| **Betalinger som ikke er tips** | Hvis du logger inn med Apple eller Google og kobler til Stripe i den nåværende appen, rapporterer Stripe hvert fullført kjøp på betalingssiden og hver vellykket betaling på kontoen din til oss, med det Stripe vet om betaleren. Mens vi fortsatt har en Stripe-nøkkel fra en tidligere versjon av appen, kommer serveren vår også over disse betalingene når den leser tipsene dine. Vi leser dem bare for å finne tipsene dine og lagrer ingenting av de andre. Hver kortleserbetaling teller som tips |
 | **Hvor lenge** | Så lenge du bruker tjenesten. Navn og hilsener fjernes etter 24 måneder. På en tipsside uten konto ryddes uleverte tips bort innen omtrent 70 minutter |
 
 Vi ber ikke fans om sensitive opplysninger. En fan kan likevel skrive noe sensitivt i en hilsen, så ikke
@@ -26,9 +28,10 @@ oppfordre dem til det.
 
 ## Hva du er ansvarlig for
 
-Du sørger for at du har lov til å samle inn disse opplysningene, og at fansen din får beskjed om det.
-Tipssiden forteller dem det viktigste for deg. Stripes betalingsside vises under din egen Stripe-konto. Du
-svarer på spørsmål fra fansen om opplysningene deres, og vi hjelper til.
+Du sørger for at du har lov til å samle inn disse opplysningene, og at fansen din får beskjed
+om det. Tipssiden forteller dem det viktigste for deg. Folk som betaler deg for noe annet, ser
+ikke den siden, så dem må du informere selv. Stripes betalingsside vises under din egen
+Stripe-konto. Du svarer på spørsmål fra fansen om opplysningene deres, og vi hjelper til.
 
 ## Hva vi forplikter oss til
 
@@ -39,9 +42,11 @@ svarer på spørsmål fra fansen om opplysningene deres, og vi hjelper til.
    fra til deg.
 2. **Konfidensialitet.** Alle som har tilgang til opplysningene, er forpliktet til å holde dem konfidensielle.
    I dag er det én person, den som driver tjenesten.
-3. **Sikkerhet.** Opplysningene er kryptert under overføring og ved lagring. Kontoer er atskilt med
-   tilgangsregler. Stripe-nøkler krypteres en gang til med en nøkkel som oppbevares i Google Cloud KMS. Koden
-   er offentlig.
+3. **Sikkerhet.** Opplysningene er kryptert under overføring og ved lagring. Kontoer er atskilt
+   med tilgangsregler. En Stripe-nøkkel du kobler til i den nåværende appen, blir på enhetene
+   dine, og serveren vår kan ikke lese den. Signeringshemmelighetene til webhookene dine, og
+   Stripe-nøkler fra tidligere versjoner av appen som vi fortsatt har, krypteres en gang til
+   med en nøkkel som oppbevares i Google Cloud KMS. Koden er offentlig.
 4. **Rettighetene til fansen din.** Vi hjelper deg med å svare på anmodninger om å se, rette, slette, begrense
    eller flytte opplysninger, eller om å slutte å bruke dem.
 5. **Sikkerhetsbrudd.** Hvis vi får kjennskap til et brudd på personopplysningssikkerheten som berører

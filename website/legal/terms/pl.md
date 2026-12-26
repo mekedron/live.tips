@@ -11,9 +11,11 @@ live.tips prowadzi **Nikita Rabykin**, niezależny programista — nie firma, ni
 całość jest udostępniana jako wolne oprogramowanie o otwartym kodzie źródłowym na
 [licencji MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Akceptujesz te warunki, gdy tworzysz konto lub stronę napiwków. Jeśli ich nie akceptujesz, nie
-twórz ani jednego, ani drugiego. Zasady dla fanów, ograniczenia naszej odpowiedzialności i
-zasady dotyczące treści obowiązują każdego, kto korzysta z usługi hostowanej.
+Akceptujesz te warunki, gdy tworzysz konto lub stronę napiwków albo gdy podłączasz klucz Stripe
+do swojego konta, a aplikacja informuje obok przycisku, że kontynuując, je akceptujesz. Jeśli
+ich nie akceptujesz, nie rób żadnej z tych rzeczy. Zasady dla fanów, ograniczenia naszej
+odpowiedzialności i zasady dotyczące treści obowiązują każdego, kto korzysta z usługi
+hostowanej.
 
 Jeśli występujesz z live.tips, musisz mieć **co najmniej 18 lat** albo zgodę rodzica lub
 opiekuna.
@@ -113,18 +115,29 @@ Odpowiadasz za:
   w zamian wymaga zezwolenia.
 - **To, co publikujesz.** Twoja nazwa artystyczna i wiadomość pojawiają się na publicznej
   stronie napiwków; niech będą zgodne z prawem i będą Twoje własne.
-- **Swój klucz Stripe.** To ograniczony klucz, który sam utworzyłeś. **Bez konta mieszka
-  wyłącznie na Twoim urządzeniu.** Jeśli się zalogujesz, przenosi się na nasz serwer, gdzie
-  jest przechowywany w postaci zaszyfrowanej i żadne konto nie może go odczytać z powrotem,
-  nawet Twoje. Nasz serwer może go odszyfrować i robi to wyłącznie po to, żeby łączyć się dla
-  Ciebie z Twoim kontem Stripe; Twoje urządzenia korzystają z klucza wyłącznie przez nas.
-  Podłączając klucz, gdy jesteś zalogowany, upoważniasz nas do używania go do tworzenia Twoich
-  linków do napiwków i zarządzania nimi, do odczytywania zapisów Twoich napiwków oraz, jeśli
-  klucz na to pozwala, do rejestrowania webhooka. Nadaj tylko te uprawnienia, które wymieniamy.
+- **Swój klucz Stripe.** To ograniczony klucz, który sam utworzyłeś. **Klucz, który podłączasz
+  w aktualnej wersji aplikacji, mieszka wyłącznie na Twoich własnych urządzeniach**, z kontem
+  lub bez konta. Nasz serwer nie może go odczytać, nawet gdy przenosisz go między swoimi
+  urządzeniami. Aplikacja używa go do tworzenia Twoich linków do napiwków i zarządzania nimi
+  oraz do odczytywania zapisów Twoich napiwków. Jeśli logujesz się przez Apple lub Google,
+  aplikacja używa go także do zarejestrowania webhooka, a Ty upoważniasz nas do odbierania
+  zgłoszeń płatności, które Stripe wtedy wysyła, do przechowywania sekretu podpisującego
+  webhooka i do zapisywania napiwków. Nadaj tylko te uprawnienia, które wymienia aplikacja.
   Zgodnie z warunkami Stripe nadal odpowiadasz za swoje konto Stripe: traktuj urządzenie, które
-  przechowuje klucz, tak, jak traktowałbyś gotówkę, a jeśli któreś zaginie, unieważnij klucz w
-  swoim panelu Stripe. Jeśli dowiemy się, że klucz, który przechowujemy, mógł zostać ujawniony,
-  powiadomimy Cię bez zbędnej zwłoki.
+  przechowuje klucz, tak, jak traktowałbyś gotówkę, przenoś klucz tylko na urządzenie, które
+  należy do Ciebie, a jeśli któreś zaginie, usuń klucz w swoim panelu Stripe. Nie mamy żadnej
+  kopii i nie możemy oddać Ci utraconego klucza.
+- **Klucz Stripe, który nadal przechowujemy.** Jeśli podłączyłeś Stripe, będąc zalogowanym we
+  wcześniejszej wersji aplikacji, nasz serwer nadal ma ten klucz, zaszyfrowany, i używa go
+  tylko po to, żeby łączyć się dla Ciebie z Twoim kontem Stripe, do czego nas upoważniłeś.
+  Kończy się to, gdy podłączysz nowy klucz w aktualnej wersji aplikacji: wtedy usuwamy naszą
+  kopię. Aplikacja poprosi Cię o to i pokaże ostatni dzień. Jest to ten sam dzień dla
+  wszystkich, 30 dni po tym, jak aplikacja po raz pierwszy zacznie prosić o to artystów, nawet
+  jeśli otworzysz aplikację później. **Po tym dniu usuwamy klucze, które pozostały**, a napiwki
+  kartą mogą przestać przychodzić do aplikacji, dopóki nie podłączysz nowego klucza. Nie ma to
+  wpływu na Twoje pieniądze.
+- **Jeśli jakiś sekret zostanie ujawniony.** Jeśli dowiemy się, że klucz Stripe lub sekret
+  podpisujący, który przechowujemy, mógł zostać ujawniony, powiadomimy Cię bez zbędnej zwłoki.
 - **Swoje zespoły i wiadomości fanów, które wyświetlasz na ekranie.** Imię i wiadomość są
   pokazywane pełnej sali ludzi i to Ty odpowiadasz za to, co tam pokazujesz. live.tips nie
   sprawdza tego przed wyświetleniem.

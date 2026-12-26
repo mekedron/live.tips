@@ -11,9 +11,11 @@ enkeltutvikler — ikke et selskap, ikke et team — og er utgitt som fri progra
 kildekode under
 [MIT-lisensen](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Du godtar disse vilkårene når du oppretter en konto eller en tipsside. Godtar du dem ikke, skal du ikke
-opprette noen. Reglene for fans, begrensningene i ansvaret vårt og reglene om innhold gjelder for alle
-som bruker den driftede tjenesten.
+Du godtar disse vilkårene når du oppretter en konto eller en tipsside, eller når du kobler en
+Stripe-nøkkel til kontoen din og appen sier ved siden av knappen at du godtar dem ved å
+fortsette. Godtar du dem ikke, skal du ikke gjøre noe av dette. Reglene for fans,
+begrensningene i ansvaret vårt og reglene om innhold gjelder for alle som bruker den driftede
+tjenesten.
 
 Hvis du opptrer med live.tips, må du være **minst 18 år**, eller ha samtykke fra en forelder eller verge.
 
@@ -104,16 +106,28 @@ Du er ansvarlig for:
   lokalt. I noen land krever det tillatelse å samle inn penger uten å gi noe tilbake.
 - **Det du publiserer.** Artistnavnet og hilsenen din vises på en offentlig tipsside; hold dem
   lovlige og dine egne.
-- **Stripe-nøkkelen din.** Den er en begrenset nøkkel du selv har laget. **Uten konto bor den bare
-  på enheten din.** Logger du inn, flytter den til serveren vår, der den lagres kryptert og ingen
-  konto kan lese den tilbake, ikke engang din. Serveren vår kan dekryptere den, og gjør det bare
-  for å nå Stripe-kontoen din for deg; enhetene dine bruker nøkkelen bare gjennom oss. Ved å koble til en
-  nøkkel mens du er innlogget, gir du oss fullmakt til å bruke den til å opprette og administrere
-  tipslenkene dine, til å lese tipsopplysningene dine og, der nøkkelen tillater det, til å registrere en
-  webhook. Gi bare de tillatelsene vi lister opp. Etter Stripes vilkår er du fortsatt ansvarlig for
-  Stripe-kontoen din: behandle en enhet som holder nøkkelen, som du ville behandlet kontanter, og
-  tilbakekall nøkkelen i Stripe-dashbordet ditt hvis en enhet blir borte. Får vi vite at en nøkkel vi
-  oppbevarer, kan ha blitt eksponert, sier vi fra til deg uten ugrunnet opphold.
+- **Stripe-nøkkelen din.** Den er en begrenset nøkkel du selv har laget. **En nøkkel du kobler
+  til i den nåværende appen, bor bare på dine egne enheter**, med eller uten konto. Serveren
+  vår kan ikke lese den, heller ikke når du flytter den mellom enhetene dine. Appen bruker den
+  til å opprette og administrere tipslenkene dine og til å lese tipsopplysningene dine. Logger
+  du inn med Apple eller Google, bruker appen den også til å registrere en webhook, og du gir
+  oss fullmakt til å motta betalingsrapportene som Stripe da sender, til å oppbevare webhookens
+  signeringshemmelighet og til å lagre tipsene. Gi bare de tillatelsene appen lister opp. Etter
+  Stripes vilkår er du fortsatt ansvarlig for Stripe-kontoen din: behandle en enhet som holder
+  nøkkelen, som du ville behandlet kontanter, flytt nøkkelen bare til en enhet som er din, og
+  slett nøkkelen i Stripe-dashbordet ditt hvis en enhet blir borte. Vi har ingen kopi og kan
+  ikke gi deg tilbake en tapt nøkkel.
+- **En Stripe-nøkkel vi fortsatt har.** Hvis du koblet til Stripe mens du var innlogget i en
+  tidligere versjon av appen, har serveren vår fortsatt den nøkkelen, kryptert, og bruker den
+  bare til å nå Stripe-kontoen din for deg, slik du ga fullmakt til. Dette tar slutt når du
+  kobler til en ny nøkkel i den nåværende appen: da sletter vi vår kopi. Appen kommer til å be
+  deg om å gjøre det og vise siste dag. Det er den samme dagen for alle, 30 dager etter at
+  appen først begynner å spørre artister, også om du åpner appen senere. **Etter den dagen
+  sletter vi nøklene som er igjen**, og korttips kan slutte å komme inn i appen til du kobler
+  til en ny nøkkel. Pengene dine påvirkes ikke.
+- **Hvis en hemmelighet blir eksponert.** Får vi vite at en Stripe-nøkkel eller en
+  signeringshemmelighet vi oppbevarer, kan ha blitt eksponert, sier vi fra til deg uten
+  ugrunnet opphold.
 - **Bandene dine, og fanshilsenene du setter opp på skjermen.** Et navn og en hilsen vises for et
   rom fullt av folk, og det du viser der, er ditt ansvar. live.tips kontrollerer det ikke før det vises.
 - **Personopplysningene til fansen din.** Når fans legger igjen et navn eller en hilsen, bestemmer du

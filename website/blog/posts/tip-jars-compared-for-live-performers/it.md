@@ -137,15 +137,16 @@ pagamento, così quelle mance compaiono sul tuo schermo di scena contrassegnate 
 no. La riconciliazione la fai con la tua app bancaria. È il prezzo di non avere
 nessuno in mezzo, e preferiamo stamparlo qui che seppellirlo.
 
-Le mance con carta sono la via verificata, e passano per Stripe. Questo significa un
-account Stripe a tuo nome — Stripe fa il proprio controllo d'identità, come deve fare
-ogni processore regolamentato. Ciò che non significa è un account con *noi*: crei una
-chiave API con permessi limitati, la incolli, e l'app legge le tue mance direttamente
-da `api.stripe.com`, senza alcun server live.tips in mezzo. *Puoi* accedere, se vuoi
-che le tue band e il tuo storico ti seguano su un secondo dispositivo — allora la tua
-chiave, cifrata, e lo storico delle mance vengono conservati sul nostro server. Ma
-nulla te lo chiede, e restare senza accesso è l'impostazione predefinita. Abbiamo
-raccontato l'intero percorso del denaro in [come live.tips gestisce il
+Le mance con carta sono la via verificata, e passano per Stripe. Questo significa un account
+Stripe a tuo nome — Stripe fa il proprio controllo d'identità, come deve fare ogni processore
+regolamentato. Ciò che non significa è un account con *noi*: crei una chiave API con permessi
+limitati, la incolli, e l'app legge le tue mance direttamente da `api.stripe.com`, senza alcun
+server live.tips in mezzo. *Puoi* accedere, se vuoi che le tue band e il tuo storico ti seguano
+su un secondo dispositivo — allora lo storico delle mance viene conservato sul nostro server,
+mentre la chiave che colleghi resta sui tuoi dispositivi. Con un account Apple o Google, Stripe
+segnala anche i tuoi pagamenti al nostro server; un account ospite non ha segnalazioni di
+questo tipo. Ma nulla te lo chiede, e restare senza accesso è l'impostazione predefinita.
+Abbiamo raccontato l'intero percorso del denaro in [come live.tips gestisce il
 denaro](post:how-live-tips-handles-money).
 
 ## Tutto in una pagina sola

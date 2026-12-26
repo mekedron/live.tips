@@ -11,9 +11,10 @@ Rabykin**, un dezvoltator individual — nu o companie, nu o echipă — și est
 open-source sub
 [licența MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Accepți acești termeni când creezi un cont sau o pagină de bacșiș. Dacă nu îi accepți, nu crea
-niciunul dintre ele. Regulile pentru fani, limitele răspunderii noastre și regulile privind conținutul
-se aplică oricui folosește serviciul găzduit.
+Accepți acești termeni când creezi un cont sau o pagină de bacșiș ori când conectezi o cheie
+Stripe la contul tău, iar aplicația spune lângă buton că îi accepți continuând. Dacă nu îi
+accepți, nu face niciunul dintre aceste lucruri. Regulile pentru fani, limitele răspunderii
+noastre și regulile privind conținutul se aplică oricui folosește serviciul găzduit.
 
 Dacă ai prestații cu live.tips, trebuie să ai **cel puțin 18 ani** sau să ai consimțământul părintelui
 ori al tutorelui tău.
@@ -107,17 +108,29 @@ Ești responsabil pentru:
   o autorizație.
 - **Ce publici.** Numele tău de artist și mesajul tău apar pe o pagină de bacșiș publică; ține-le legale
   și ale tale.
-- **Cheia ta Stripe.** Este o cheie restricționată pe care ți-ai creat-o singur. **Fără cont, ea
-  trăiește doar pe dispozitivul tău.** Dacă te autentifici, se mută pe serverul nostru, unde este
-  stocată criptată și niciun cont nu o poate citi înapoi, nici măcar al tău. Serverul nostru o poate
-  decripta și face asta doar ca să ajungă la contul tău Stripe pentru tine; dispozitivele tale
-  folosesc cheia doar prin noi. Conectând o cheie cât timp ești autentificat, ne autorizezi să o
-  folosim ca să creăm și să administrăm linkurile tale de bacșiș, ca să citim înregistrările
-  bacșișurilor tale și, acolo unde cheia permite, ca să înregistrăm un webhook. Acordă doar
-  permisiunile pe care le enumerăm. Conform termenilor Stripe, rămâi responsabil pentru contul tău
-  Stripe: tratează un dispozitiv care ține cheia așa cum ai trata banii gheață și revocă cheia în
-  panoul tău Stripe dacă vreunul dispare. Dacă aflăm că o cheie pe care o deținem ar fi putut fi
-  expusă, îți vom spune fără întârzieri nejustificate.
+- **Cheia ta Stripe.** Este o cheie restricționată pe care ți-ai creat-o singur. **O cheie pe
+  care o conectezi în aplicația actuală trăiește doar pe propriile tale dispozitive**, cu sau
+  fără cont. Serverul nostru nu o poate citi, nici măcar când o transferi între dispozitivele
+  tale. Aplicația o folosește ca să creeze și să administreze linkurile tale de bacșiș și ca să
+  citească înregistrările bacșișurilor tale. Dacă te autentifici cu Apple sau Google, aplicația
+  o folosește și ca să înregistreze un webhook, iar tu ne autorizezi să primim înștiințările de
+  plată pe care Stripe le trimite atunci, să păstrăm secretul de semnare al webhookului și să
+  stocăm bacșișurile. Acordă doar permisiunile pe care le enumeră aplicația. Conform termenilor
+  Stripe, rămâi responsabil pentru contul tău Stripe: tratează un dispozitiv care ține cheia
+  așa cum ai trata banii gheață, transferă cheia doar pe un dispozitiv care este al tău și
+  șterge cheia în panoul tău Stripe dacă un dispozitiv dispare. Noi nu deținem nicio copie și
+  nu îți putem da înapoi o cheie pierdută.
+- **O cheie Stripe pe care încă o păstrăm.** Dacă ai conectat Stripe cât timp erai autentificat
+  într-o versiune anterioară a aplicației, serverul nostru are încă acea cheie, criptată, și o
+  folosește doar ca să ajungă la contul tău Stripe pentru tine, așa cum ai autorizat. Acest
+  lucru se încheie când conectezi o cheie nouă în aplicația actuală: atunci ștergem copia
+  noastră. Aplicația îți va cere să faci asta și îți va arăta ultima zi. Este aceeași zi pentru
+  toți, la 30 de zile după ce aplicația începe prima oară să le ceară asta artiștilor, chiar
+  dacă deschizi aplicația mai târziu. **După acea zi ștergem cheile rămase**, iar bacșișurile
+  cu cardul ar putea să nu mai sosească în aplicație până când conectezi o cheie nouă. Banii
+  tăi nu sunt afectați.
+- **Dacă un secret este expus.** Dacă aflăm că o cheie Stripe sau un secret de semnare pe care
+  îl deținem ar fi putut fi expus, îți vom spune fără întârzieri nejustificate.
 - **Trupele tale și mesajele fanilor pe care le pui pe ecran.** Un nume și un mesaj sunt arătate unei
   săli pline de oameni, iar ce arăți acolo este responsabilitatea ta. live.tips nu le verifică înainte
   să apară.

@@ -28,10 +28,13 @@ houdt" dan te beweren dat we niets bewaren en er dan naast te zitten.
 - **We raken je geld nooit aan.** Fooien gaan rechtstreeks van de fan naar het eigen
   Stripe-, Revolut-, MobilePay- of Monzo-account van de artiest. Er is nooit een live.tips-saldo.
 - **Zonder account en met alleen Stripe bereiken je sleutel en je fooien nooit een
-  live.tips-server.** Log je in,
-  dan verandert dat: je Stripe-sleutel verhuist naar onze server en je fooien lopen via ons,
-  zodat we ze op je andere apparaten kunnen zetten. Dat is de eerlijke prijs van inloggen, en het
-  staat hieronder volledig uiteengezet.
+  live.tips-server.** Log je in, dan lopen je fooien via ons, zodat we ze op je andere
+  apparaten kunnen zetten. Dat is de eerlijke prijs van inloggen, en het staat hieronder
+  volledig uiteengezet.
+- **Een Stripe-sleutel die je in de huidige app koppelt, blijft op je apparaten,** ingelogd of
+  niet. Onze server kan hem niet lezen. Sleutels die ingelogde artiesten in een eerdere versie
+  hebben gekoppeld, staan nog op onze server, versleuteld, tot de artiest overstapt of wij ze
+  verwijderen. Zie *Stripe-sleutels die we nog bewaren*.
 - **Pushmeldingen zijn nieuw, optioneel, en alleen voor ingelogde accounts.** Er wordt niets gepusht
   naar een apparaat dat ze nooit heeft aangezet, en een apparaat zonder account krijgt er nooit een.
 - De servers die we draaien staan op Firebase van Google. Ze bestaan als een artiest Revolut,
@@ -43,10 +46,13 @@ houdt" dan te beweren dat we niets bewaren en er dan naast te zitten.
 - **Wij zijn de verwerkingsverantwoordelijke** (degene die beslist waarom en hoe gegevens worden
   gebruikt) voor accounts en apparaten, voor beveiliging en misbruikbestrijding, voor
   bezoekstatistieken en voor e-mails over de dienst.
-- **De artiest is de verwerkingsverantwoordelijke voor de fooien van zijn fans**: de namen, berichten,
-  bedragen en verzoeknummers. Wij verwerken die voor de artiest, als zijn verwerker, onder onze
-  [Verwerkersovereenkomst](/nl/dpa/). Ben je een fan, dan kun je contact opnemen met de artiest of met
-  ons; wat de artiest aangaat geven we door, en we helpen hem met het antwoord.
+- **De artiest is de verwerkingsverantwoordelijke voor de fooien van zijn fans**: de namen,
+  berichten, bedragen en verzoeknummers. Hetzelfde geldt voor de andere betalingen die Stripe
+  ons meldt vanuit het account van de artiest. Wij verwerken beide voor de artiest, als zijn
+  verwerker, onder onze [Verwerkersovereenkomst](/nl/dpa/). Ben je een fan, of heb je de
+  artiest voor iets anders betaald, dan is het de artiest die verantwoording aflegt over jouw
+  gegevens. Je kunt contact opnemen met de artiest of met ons; wat de artiest aangaat geven we
+  door, en we helpen hem met het antwoord.
 
 ## Deze website
 
@@ -152,10 +158,10 @@ De server is **Firebase**, en dat is Google. Er zijn drie manieren om een accoun
   doorgeeft: een gebruikers-id (uid) en meestal een e-mailadres en een naam. (Bij Apple mag je je
   e-mailadres verbergen; Apple geeft ons dan in plaats daarvan een relay-adres, en het geeft je naam
   alleen de allereerste keer dat je inlogt door.)
-- **Een gastaccount** — een anoniem account zonder e-mailadres en zonder naam. Het synchroniseert en
-  het kan worden ingetrokken, maar er is niets om het mee terug te halen als je je apparaat
-  kwijtraakt. Het is een uid en niets meer. Je Stripe-sleutel wordt op dezelfde manier bewaard als
-  bij elk ander account, maar een gastaccount krijgt geen pushmeldingen.
+- **Een gastaccount** — een anoniem account zonder e-mailadres en zonder naam. Het
+  synchroniseert en het kan worden ingetrokken, maar er is niets om het mee terug te halen als
+  je je apparaat kwijtraakt. Het is een uid en niets meer. Kaartfooien werken anders voor een
+  gast, zie *Je Stripe-sleutel als je inlogt*, en een gastaccount krijgt geen pushmeldingen.
 
 **Wij kunnen dat e-mailadres en die naam zien.** Ze staan in onze Firebase-console, in de lijst met
 accounts. We gebruiken ze om je account te laten werken en om je, zelden, over de dienst zelf te
@@ -172,59 +178,152 @@ Daarin staat:
 | Wat | Waarom het er staat |
 | --- | --- |
 | Je **bands** — namen, instellingen voor de fooienpot en de betaalmethoden, postertekst, doelen, en je **lijst met verzoeknummers** | zodat een band bestaat op elk apparaat waarop je inlogt |
+| De **status van de Stripe-koppeling van elke band** — test of live, het soort en de laatste vier tekens van de sleutel (`rk_live_…wxyz`), wanneer je hebt gekoppeld, onze id voor de koppeling, Stripes id voor de webhook, en wanneer Stripe ons voor het eerst bereikte | zodat elk apparaat kan tonen of kaartfooien zijn gekoppeld |
+| Een **lijst van opgeslagen kaartfooien** — Stripes id van elke fooi, waar die in je geschiedenis staat en wanneer we die hebben opgeslagen, zonder namen en zonder berichten | zodat een fooi die twee keer wordt gemeld, één keer wordt opgeslagen |
 | **App-instellingen**, inclusief je meldingsvoorkeuren | zodat een apparaat dat je toevoegt al is ingesteld |
 | **Sessieregistraties en fooiengeschiedenis** — inclusief **de namen en de berichten die fans aan hun fooien hangen**, en elk **nummer dat een fan aanvroeg** | omdat die geschiedenis precies is wat je op dat andere apparaat wilde zien |
 | De **live sessie** die op dit moment loopt | zodat een tweede scherm kan aanhaken bij de set van vanavond |
-| Je **apparaten** — de naam die elk zichzelf geeft ("Nikita's iPhone"), het platform en het model, de interfacetaal, wanneer het voor het eerst en het laatst is gezien, en (als je meldingen hebt aangezet) een **pushtoken** | zodat Instellingen → Beveiliging ze kan opsommen, zodat een melding het juiste apparaat in de juiste taal bereikt, en jij er een kunt intrekken |
+| Je **apparaten** — de naam die elk zichzelf geeft ("Nikita's iPhone"), het platform en het model, de interfacetaal, of het een apparaat van een locatie is, voor welke bands het een Stripe-sleutel heeft en de laatste vier tekens van die sleutel, wanneer het voor het eerst en het laatst is gezien, en (als je meldingen hebt aangezet) een **pushtoken** | zodat Instellingen → Beveiliging ze kan opsommen, zodat de app je kan vertellen waar je sleutel is, zodat een melding het juiste apparaat in de juiste taal bereikt, en zodat jij er een kunt intrekken |
 | Een klein **profieldocument** — de accountnaam die je koos, welke aanbieder je gebruikte, welke versie van de voorwaarden je hebt aanvaard, in welke taal en wanneer, en wanneer de app je voor het eerst een wijziging ervan liet zien | zodat de accountwisselaar het kan labelen, en zodat we weten welke voorwaarden voor jou gelden |
 | Een **belfeed** — een begrensde lijst van recente fooien en verzoeknummers die binnenkwamen terwijl er geen set liep | zodat je kunt bijlezen wat je hebt gemist |
 
-En nu het belangrijke deel, ronduit: **zonder account en met alleen Stripe bereiken de naam en het
-bericht van een fan nooit onze server. Met een account worden ze bewaard op Googles servers onder
-de uid van de artiest, als onderdeel van de eigen gesynchroniseerde geschiedenis van die artiest**,
-en — zoals de volgende twee secties uitleggen — **is het nu onze server die ze daar wegschrijft.**
-Geen enkel ander account kan ze lezen, en er wordt niets uit afgeleid. Als beheerder hebben we
-technische toegang tot de database, en we gebruiken die alleen om de dienst te laten draaien, te
-beveiligen en te repareren. De namen en berichten worden na **24 maanden** verwijderd; de bedragen
-blijven zolang de band bestaat.
+En nu het belangrijke deel, ronduit: **zonder account en met alleen Stripe bereiken de naam en
+het bericht van een fan nooit onze server. Met een account worden ze bewaard op Googles servers
+onder de uid van de artiest, als onderdeel van de eigen gesynchroniseerde geschiedenis van die
+artiest**, en — zoals de volgende secties uitleggen — **is het nu meestal onze server die ze
+daar wegschrijft.** Geen enkel ander account kan ze lezen, en er wordt niets uit afgeleid. Als
+beheerder hebben we technische toegang tot de database, en we gebruiken die alleen om de dienst
+te laten draaien, te beveiligen en te repareren. De namen en berichten worden na **24 maanden**
+verwijderd; de bedragen blijven zolang de band bestaat.
 
 Uitloggen zet het apparaat terug in de lokale modus. Het verwijdert de gegevens van het account
 niet — zie *Dingen verwijderen*, hieronder.
 
-#### Je Stripe-sleutel verhuist naar onze server als je inlogt
+#### Je Stripe-sleutel als je inlogt
 
-Dit is de grootste verandering, en de meest lezenswaardige.
+**Een sleutel die je in de huidige app koppelt, blijft op je apparaten.** De app slaat hem op
+op het apparaat waar je hem plakt en gebruikt hem alleen om met Stripe te praten. Onze server
+kan hem niet lezen en niet gebruiken. De sleutel gaat alleen via onze server als je hem naar
+een ander apparaat overzet, en dan is hij versleuteld en kunnen wij hem niet openen. Dit geldt
+met een account, als gast en zonder account.
 
-**Zonder account verlaat je beperkte Stripe-sleutel nooit je apparaat.** Dat is Modus één, en die
-is onveranderd.
+- **In een geïnstalleerde app** zit de sleutel in de sleutelbos van het apparaat.
+- **In een browser staat de sleutel van een ingelogde artiest nu ook in de eigen opslag van die
+  browser.** Dat is zwakkere bescherming dan een sleutelbos: een schadelijk script op onze
+  pagina zou hem kunnen lezen. Gebruik de browserversie alleen op een apparaat dat je
+  vertrouwt, en kies liever een geïnstalleerde app waar dat kan.
+- **Een ander apparaat krijgt de sleutel alleen als jij hem daar zet,** door hem te plakken of
+  door hem over te zetten, zie hieronder. Een apparaat zonder de sleutel draait nog steeds sets
+  en toont je fooien.
+- **Een apparaat van een locatie krijgt nooit een sleutel.**
 
-**Als je inlogt, verlaat hij het apparaat wél — naar ons.** De sleutel wordt versleuteld (een
-AES-256-sleutel per geheim, die zelf door Google Cloud KMS wordt ingepakt) en bewaard op onze
-server, waar **geen enkel account hem kan teruglezen, zelfs het jouwe niet**. Onze Cloud Functions
-kunnen hem ontsleutelen: zo praten ze namens jou met Stripe, en dat is het enige waarvoor ze hem
-gebruiken. Hij wordt nooit meer aan een apparaat gegeven.
+#### Wat we bewaren in plaats van de sleutel
 
-Omdat de sleutel nu bij ons woont, **bereikt je app Stripe via onze server**, met een smalle, vaste
-lijst met bewerkingen: het aanmaken van je fooienlink, het aanmaken van een verzoeknummerlink, en
-het lezen van je eigen fooien. Tijdens een set gaan fooien via onze server op weg naar je scherm en
-worden ze bewaard in de geschiedenis van je account (zie hieronder). Heeft je sleutel ook de
-webhookmachtiging van Stripe, waar wij niet om vragen, dan registreren we een webhook op je
-Stripe-account, en meldt Stripe ons elke fooi rechtstreeks, ook tussen sets door.
+Als je bent ingelogd met Apple of Google, stelt de app een **webhook** in op je Stripe-account,
+zodat kaartfooien al je apparaten bereiken. Dat is een adres op onze server waaraan Stripe
+betalingen meldt. Voor elke band bewaren we:
 
-Dus, zonder eufemisme gezegd: **voor een ingelogd account staat er nu een live.tips-server in het
-pad tussen Stripe en je geschiedenis.** We raken het geld nog steeds nooit aan — een kaartfooi wordt
-aangemaakt op je Stripe-account, komt terecht in je Stripe-saldo en wordt uitbetaald volgens je
-Stripe-schema, precies zoals voorheen. Wat veranderde is het *gegevens*pad, niet het *geld*pad. Log
-je nooit in, dan geldt niets hiervan en praat de app nog steeds rechtstreeks met `api.stripe.com` en
-met niemand anders.
+- het **ondertekeningsgeheim** van de webhook. Het bewijst dat een melding echt van Stripe
+  komt. Het geeft geen toegang tot je Stripe-account. We slaan het versleuteld op (een
+  AES-256-sleutel per geheim, die zelf door Google Cloud KMS wordt ingepakt);
+- de **id's** van je account, de band, de webhook en de webhook die erdoor is vervangen, en of
+  die in test- of livemodus staat;
+- de id's van je **fooienlink** en je **verzoeknummerlinks**, eerdere inbegrepen, met de titels
+  van de nummers, zodat we een fooi kunnen herkennen;
+- een willekeurig **kenmerk** dat laat zien welke van je bands één Stripe-account delen, zodat
+  een betaling via een kaartlezer één keer wordt geteld;
+- **wanneer** je hebt gekoppeld, wanneer Stripe ons voor het eerst bereikte, en hoe ver we zijn
+  met het opsommen van je oudere fooien.
+
+Geen enkel account kan deze registratie lezen, zelfs het jouwe niet. De delen die je app nodig
+heeft, staan in de tabel hierboven. De registratie verdwijnt als je Stripe loskoppelt, de band
+verwijdert of het account verwijdert.
+
+**Een gastaccount heeft geen webhook, en zodra de sleutel van een gast alleen nog op zijn
+apparaat staat, houden we voor hem geen registratie van dit soort bij.** Kaartfooien komen
+alleen binnen terwijl de app openstaat op het apparaat dat de sleutel heeft. Dat apparaat
+vraagt het zelf aan Stripe en slaat de fooien op in het account van de gast. Hetzelfde geldt
+voor een ingelogde artiest wiens sleutel geen webhooks toestaat, tot hij een nieuwe aanmaakt.
+
+#### Wat Stripe ons meldt, ook als het geen fooi is
+
+Een webhook kan niet tot fooien worden beperkt. **Stripe meldt ons elke voltooide afrekening en
+elke geslaagde betaling op je Stripe-account,** ook die welke niets met live.tips te maken
+hebben. Zo'n melding kan bevatten wat Stripe over de betaler weet, zoals een naam, een
+e-mailadres, een bedrag en de laatste cijfers van een kaart.
+
+Onze server leest elke melding om te bepalen of het een fooi is. **Een fooi** is een betaling
+via een van je live.tips-links, of een betaling op een kaartlezer. Betalingen via een
+kaartlezer bevatten niets waaraan je een fooi van een verkoop kunt onderscheiden, dus **telt
+elk daarvan als fooi**, zonder naam. Verkoop je met een kaartlezer ook dingen, gebruik daar dan
+een apart Stripe-account voor.
+
+**Van al het andere slaan we niets op:** geen naam, geen bedrag, geen kopie van de melding, en
+geen logregel met de inhoud ervan.
+
+Terwijl je koppelt, meldt Stripe ook een wijziging van je betaallink. De app brengt die
+wijziging aan om de koppeling te testen, en de melding bevat niets over een betaler.
+
+#### De sleutel naar een ander apparaat overzetten
+
+Je kunt de sleutel overzetten tussen twee apparaten die op je account zijn ingelogd. Het ene
+toont een code, het andere scant die. **De sleutel gaat versleuteld via onze server, en wij
+kunnen hem niet openen:** wat hem opent, zit alleen in de code op het scherm, en dat bereikt
+ons nooit. Zolang het overzetten openstaat, bewaren we ook de id's van de band en van het
+apparaat dat erom vroeg. De versleutelde sleutel kan vijf minuten lang worden opgehaald, en
+alleen vanuit jouw account. De registratie wordt verwijderd zodra het andere apparaat de
+sleutel heeft, en anders binnen ongeveer 15 minuten.
+
+#### Stripe-sleutels die we nog bewaren
+
+Eerdere versies van de app verhuisden de sleutel van een ingelogde artiest of van een gast naar
+onze server. Heb je Stripe op die manier gekoppeld, dan geldt dit tot je overstapt:
+
+- **De sleutel staat nog op onze server,** op dezelfde manier versleuteld als het
+  ondertekeningsgeheim. Geen enkel account kan hem teruglezen, zelfs het jouwe niet. Onze
+  server kan hem ontsleutelen.
+- **We gebruiken hem alleen om Stripe voor jou te bereiken:** om je fooienlinks en
+  verzoeknummerlinks aan te maken en te wijzigen, om je fooien te lezen, en om een webhook te
+  beheren waar de sleutel er een toestaat. Je app bereikt Stripe hiervoor via onze server.
+- **Bij de sleutel bewaren we** de id's van je account en de band, en je fooienlink en
+  verzoeknummerlinks met de titels van de nummers. Als de sleutel een webhook toestond, bewaren
+  we ook de id en het ondertekeningsgeheim daarvan.
+- **Als we je fooien lezen, komt onze server ook de andere betalingen op je Stripe-account
+  tegen.** We slaan daar niets van op.
+- **Een eerdere versie van de app werkt nog steeds zo,** ook voor een sleutel die je er nu in
+  koppelt, zolang onze server sleutels van die versie accepteert. Werk de app bij om een nieuwe
+  sleutel op je apparaat te houden.
+
+**Hoe het eindigt.** De app zal je vragen in Stripe een nieuwe sleutel aan te maken, die dan op
+je apparaat blijft. Op dat moment toont de app de laatste dag hiervoor. De termijn is 30 dagen,
+en die begint voor iedereen op dezelfde dag. **Zodra je nieuwe sleutel is gekoppeld,
+verwijderen we onze kopie van de oude.** Verwijder de oude sleutel ook in Stripe; de app laat
+je zien welke het is.
+
+**Als je niet op tijd overstapt, verwijderen we de opgeslagen sleutel na die dag.** Dat kan na
+die dag nog enige tijd duren. Tot hij is verwijderd, blijft de sleutel versleuteld, en
+gebruiken we hem alleen zoals hierboven beschreven. Fans kunnen je nog steeds betalen, maar
+kaartfooien komen mogelijk niet meer in de app binnen tot je een nieuwe sleutel koppelt. We
+bewaren de registratie van de fooienlinks van de band, zonder de sleutel, zodat je links nog
+worden herkend als je terugkomt.
+
+#### Wat inloggen verandert
+
+Zonder eufemisme gezegd: **voor een ingelogd account staat er een live.tips-server in het pad
+tussen Stripe en je geschiedenis.** We raken het geld nog steeds nooit aan — een kaartfooi
+wordt aangemaakt op je Stripe-account, komt terecht in je Stripe-saldo en wordt uitbetaald
+volgens je Stripe-schema. Wat inloggen verandert is het *gegevens*pad, niet het *geld*pad. Log
+je nooit in, dan geldt niets hiervan en praat de app nog steeds rechtstreeks met
+`api.stripe.com` en met niemand anders.
 
 #### Een apparaat toevoegen met een QR-code
 
-Om een apparaat toe te voegen toon je een QR-code op een apparaat dat al is ingelogd. De code is
-willekeurig, **eenmalig te gebruiken, en verloopt na twee minuten**, en het nieuwe apparaat krijgt
-niets tot je op het oude op *bevestigen* tikt. Zolang die handdruk openstaat bewaren we de code,
-de naam die het nieuwe apparaat zichzelf gaf, en het platform — en de registratie wordt verwijderd
-zodra hij verloopt. Een gefotografeerde QR-code is waardeloos zonder jouw bevestigende tik.
+Om een apparaat toe te voegen toon je een QR-code op een apparaat dat al is ingelogd. De code
+is willekeurig, **eenmalig te gebruiken, en verloopt na twee minuten**, en het nieuwe apparaat
+krijgt niets tot je op het oude op *bevestigen* tikt. Zolang die handdruk openstaat bewaren we
+de code, de naam die het nieuwe apparaat zichzelf gaf, en het platform — en de registratie
+wordt verwijderd zodra hij verloopt. Een gefotografeerde QR-code is waardeloos zonder jouw
+bevestigende tik. Een apparaat toevoegen geeft het nooit je Stripe-sleutel.
 
 ## Verzoeknummers
 
@@ -262,9 +361,9 @@ is, stuurt niets — je kijkt er al naar.
 
 ## Waar dit alles fysiek staat
 
-Cloud Firestore, onze Cloud Functions en de Cloud KMS-sleutel die je Stripe-geheim inpakt, worden
-gehost in de **Europese Unie** — de database in Googles `eur3`-multiregio, de functions en de
-sleutelring in `europe-west1`.
+Cloud Firestore, onze Cloud Functions en de Cloud KMS-sleutel die de geheimen hierboven
+beschermt, worden gehost in de **Europese Unie** — de database in Googles `eur3`-multiregio, de
+functions en de sleutelring in `europe-west1`.
 
 **Firebase Authentication draait in de Verenigde Staten.** Als je inlogt, worden je gebruikers-id en,
 tenzij je gast bent, je e-mailadres en naam daar verwerkt. Firebase Cloud Messaging, dat pushmeldingen
@@ -298,12 +397,18 @@ Hoe je fooien je bereiken, hangt af van de modus:
 - **Zonder account** leest de app van de artiest zijn eigen fooien uit Stripe met de eigen beperkte
   sleutel van de artiest — rechtstreeks van het apparaat naar `api.stripe.com`. **Er staat geen
   live.tips-server in dat pad.**
-- **Als je bent ingelogd**, woont de sleutel op onze server (versleuteld, zoals hierboven), en leest
-  de app de fooien via die server. Als de sleutel webhooks toestaat, meldt Stripe elke fooi ook
-  rechtstreeks aan ons. De fooien worden bewaard in de eigen Firestore-geschiedenis van die artiest.
-  **In deze modus staat er wél een live.tips-server in het pad** — voor de fooigegevens, nooit voor
-  het geld. De naam en het bericht van een fan, als hij die achterliet, reizen met de fooi mee naar
-  de eigen geschiedenis van die artiest en stoppen daar.
+- **Als je bent ingelogd met Apple of Google**, meldt Stripe betalingen aan onze server, en
+  slaan wij de fooien op in de eigen Firestore-geschiedenis van die artiest. Een apparaat dat
+  de sleutel heeft, leest ook zelf fooien uit Stripe, tijdens een set en om eerdere in te
+  halen, en stuurt ze naar onze server, die elke fooi één keer opslaat. **In deze modus staat
+  er een live.tips-server in het pad** — voor de fooigegevens, nooit voor het geld. De naam en
+  het bericht van een fan, als hij die achterliet, reizen met de fooi mee naar de eigen
+  geschiedenis van die artiest en stoppen daar. Bij elke fooi bewaren we Stripes referentie van
+  de betaling.
+- **Als gast** leest het apparaat de fooien rechtstreeks uit Stripe en slaat het ze op in de
+  eigen Firestore-geschiedenis van de gast.
+- **Zolang we nog een eerdere sleutel bewaren**, leest de app fooien uit Stripe via onze
+  server.
 
 ## Het relay — alleen als Revolut, MobilePay of Monzo aanstaan
 
@@ -394,11 +499,11 @@ weten of het ding überhaupt wordt gebruikt. Het is een getal. Het bevat geen fa
 
 | Wie | Wat ze krijgen | Waarom |
 | --- | --- | --- |
-| **Google (Firebase)** | Accounts, de gesynchroniseerde gegevens van een ingelogde artiest, de versleutelde Stripe-sleutel, het relay, pushtokens en aflevering, serverlogs | Het optionele account, het optionele relay, en pushmeldingen |
-| **Google Cloud KMS** | De sleutel die het Stripe-geheim van een ingelogde artiest inpakt (nooit het geheim in leesbare vorm) | Het opgeslagen Stripe-geheim onleesbaar houden in rust |
+| **Google (Firebase)** | Accounts, de gesynchroniseerde gegevens van een ingelogde artiest, het versleutelde ondertekeningsgeheim, een Stripe-sleutel die we nog bewaren (versleuteld), een sleutel onderweg tussen twee apparaten (versleuteld, en wij kunnen hem niet openen), de meldingen die Stripe ons stuurt, het relay, pushtokens en aflevering, serverlogs | Het optionele account, het optionele relay, en pushmeldingen |
+| **Google Cloud KMS** | De sleutels die een ondertekeningsgeheim of een Stripe-sleutel die we nog bewaren, inpakken (nooit het geheim in leesbare vorm) | Ze onleesbaar houden in rust |
 | **Apple** | Je inlog, als je Inloggen met Apple gebruikt, en pushmeldingen op Apple-apparaten | Inloggen en push |
 | **Wisselkoersdiensten** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | Het IP-adres van het apparaat dat de koersen van de dag opvraagt | Bedragen in één valuta tonen |
-| **Stripe** | De betaalgegevens van de fan, als zelfstandige verwerkingsverantwoordelijke; en, voor een ingelogde artiest, de verzoeken die onze server met zijn sleutel doet en eventuele fooigebeurtenissen die naar onze webhook worden gestuurd | Fooien met kaart |
+| **Stripe** | De betaalgegevens van de fan, als zelfstandige verwerkingsverantwoordelijke; de verzoeken die de app met de sleutel van de artiest doet, rechtstreeks vanaf het apparaat; en, zolang we nog een eerdere sleutel bewaren, de verzoeken die onze server daarmee doet | Fooien met kaart |
 | **Cloudflare** | Het IP-adres en de user-agent van iedereen die deze website laadt; de hierboven beschreven bezoekstatistieken; en het IP-adres van de fan, voor de Turnstile-controle op de fooienpagina. En onze DNS. | De website leveren en beschermen, bezoeken tellen, bots weghouden bij het fooienformulier |
 | **Resend** | Het e-mailadres, de naam en de tekst van een bericht dat we aan een ingelogde gebruiker sturen | E-mail versturen vanuit live.tips |
 | **GitHub** | Het IP-adres en de user-agent van iedereen die deze website laadt | Het hosten van de website |
@@ -410,12 +515,16 @@ We verkopen niets aan niemand, en er staat verder niemand op die lijst.
 ## Rechtsgrondslag, als je die nodig hebt (AVG)
 
 - Een account draaien waar je om hebt gevraagd, je eigen gegevens naar je eigen apparaten
-  synchroniseren, je Stripe-sleutel bewaren, het relay draaien voor een artiest die het heeft
-  aangezet, en een push sturen die je hebt aangezet: **uitvoering van een overeenkomst** met de
-  artiest, artikel 6, lid 1, onder b.
-- De fooi van een fan op het scherm van de artiest tonen en in de geschiedenis van de artiest bewaren:
-  **gerechtvaardigd belang**, artikel 6, lid 1, onder f. Het is het belang van de artiest om de fooien
-  die hij ontvangt te zien en vast te leggen. Naam en bericht zijn optioneel, en je kunt bezwaar maken.
+  synchroniseren, je Stripe-account koppelen, een versleutelde sleutel tussen je apparaten
+  doorgeven, een eerdere Stripe-sleutel bewaren tot je overstapt, het relay draaien voor een
+  artiest die het heeft aangezet, en een push sturen die je hebt aangezet: **uitvoering van een
+  overeenkomst** met de artiest, artikel 6, lid 1, onder b.
+- Voor de fooien van fans, en voor de andere betalingen die we op het Stripe-account van een
+  artiest zien, beslist de artiest en handelen wij voor de artiest. De rechtsgrondslag is
+  daarom die van de artiest: normaal gesproken het **gerechtvaardigd belang**, artikel 6, lid
+  1, onder f, om de fooien die hij ontvangt te zien en vast te leggen en om ze tussen zijn
+  betalingen te vinden. Naam en bericht zijn optioneel, en je kunt bezwaar maken. Van
+  betalingen die geen fooien zijn, slaan we niets op.
 - Rate limiting, Turnstile, quota op gehashte IP-adressen en het intrekken van apparaten:
   **gerechtvaardigd belang**, artikel 6, lid 1, onder f, om te voorkomen dat een gratis, open dienst
   wordt gesloopt door bots en fraude, en om de accounts van artiesten veilig te houden.
@@ -424,30 +533,43 @@ We verkopen niets aan niemand, en er staat verder niemand op die lijst.
   weten of het project wordt gebruikt en om de gebruikers te vertellen wat hen raakt. Je kunt tegen
   allebei op elk moment bezwaar maken.
 
-Je bent niet verplicht ons gegevens te geven. Zonder account kunnen we simpelweg geen synchronisatie
-bieden, en zonder je Stripe-sleutel kunnen we geen kaartfooien tonen. We nemen geen geautomatiseerde
-besluiten over jou die rechtsgevolgen hebben of je op vergelijkbare wijze aanmerkelijk treffen.
+Je bent niet verplicht ons gegevens te geven. Zonder account kunnen we simpelweg geen
+synchronisatie bieden, en zonder een Stripe-sleutel op een van je apparaten kan de app geen
+kaartfooien koppelen. We nemen geen geautomatiseerde besluiten over jou die rechtsgevolgen
+hebben of je op vergelijkbare wijze aanmerkelijk treffen.
 
 ## Dingen verwijderen
 
 Dit telt zwaarder dan welke belofte we er ook over zouden kunnen doen, dus hier staat precies wat
 er vandaag bestaat.
 
+- **Je Stripe-sleutel**: uitloggen verwijdert hem van dat apparaat. Stripe loskoppelen in de
+  app verwijdert hem van het apparaat waarop je dat doet; je andere apparaten houden hun kopie
+  tot je die daar verwijdert of uitlogt. Alleen de sleutel in Stripe verwijderen maakt er
+  overal een einde aan.
+- **De webhook**: als je Stripe loskoppelt, een band verwijdert of je account verwijdert op een
+  apparaat dat de sleutel heeft, haalt de app de webhook weg uit je Stripe-account. Zolang we
+  nog een eerdere sleutel bewaren, doet onze server dit in plaats daarvan. Zonder sleutel kan
+  geen van beide dat, en de app vertelt je wat er in Stripe overblijft en door jou moet worden
+  verwijderd. Onze kant verwijderen we hoe dan ook, en we weigeren alles wat Stripe nog stuurt.
 - **Geen account**: verwijder je profielen in de app en verwijder daarna de app. Had je een
   fooienpagina, verwijder die dan eerst; anders wordt die na 90 dagen inactiviteit verwijderd.
 - **Een band**: een band verwijderen in de app wist de cloudgegevens van die band — zijn
-  instellingen, zijn sleutels, zijn sessies, zijn fooiengeschiedenis, zijn fooienpagina en zijn items
-  in de belfeed — samen met de kopie op het apparaat. Dit is kort nadat je hem verwijdert afgerond.
+  instellingen, zijn ondertekeningsgeheim, een Stripe-sleutel die we nog bewaren, zijn sessies,
+  zijn fooiengeschiedenis, zijn fooienpagina en zijn items in de belfeed — samen met de kopie
+  op het apparaat. Dit is kort nadat je hem verwijdert afgerond.
 - **Een fooienpagina**: verwijder of vernieuw hem in de app en hij wordt meteen van het relay
   geveegd, inclusief eventuele wachtende fooien.
 - **Pushmeldingen**: zet ze uit op een apparaat en het pushtoken ervan wordt verwijderd. De belfeed
   wordt gewist met de band of het account.
-- **Een apparaat**: Instellingen → Beveiliging somt je apparaten op. Je kunt er een intrekken, of
-  overal elders uitloggen. Overal elders uitloggen beëindigt de andere sessies; een afzonderlijk
-  ingetrokken apparaat wordt uitgelogd zodra het weer online is.
-- **Je hele account**: de app verwijdert het, via de inloginstellingen van je account, samen met
-  elke band, fooienpagina, geschiedenis en elk apparaat eronder, de Stripe-sleutel die we bewaren en
-  elke webhook die we hebben toegevoegd. Kom je de app niet in, schrijf dan naar
+- **Een apparaat**: Instellingen → Beveiliging somt je apparaten op. Je kunt er een intrekken,
+  of overal elders uitloggen. Overal elders uitloggen beëindigt de andere sessies; een
+  afzonderlijk ingetrokken apparaat wordt uitgelogd zodra het weer online is, en zijn
+  Stripe-sleutel wordt dan verwijderd. Een gestolen apparaat kan de sleutel houden, dus
+  verwijder die sleutel ook in Stripe.
+- **Je hele account**: de app verwijdert het, via de inloginstellingen van je account, samen
+  met elke band, fooienpagina, geschiedenis en elk apparaat eronder, de ondertekeningsgeheimen
+  en elke Stripe-sleutel die we nog bewaren. Kom je de app niet in, schrijf dan naar
   **[contact@live.tips](mailto:contact@live.tips)** en we doen het met de hand.
 - **Wat nog even blijft**: technische registraties die nodig zijn om de verwijdering af te ronden en om
   herhaalde berichten van Stripe te negeren, een paar dagen lang, en eventuele databaseback-ups tot ze

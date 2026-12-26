@@ -33,10 +33,14 @@ gar nichts, und damit falsch zu liegen.
   Revolut-, MobilePay- oder Monzo-Konto des Künstlers. Es gibt kein live.tips-Guthaben,
   niemals.
 - **Ohne Konto und nur mit Stripe erreichen dein Schlüssel und deine Trinkgelder nie einen
-  live.tips-Server.**
-  Meldest du dich an, ändert sich das: Dein Stripe-Schlüssel wandert auf unseren Server, und
-  deine Trinkgelder laufen über uns, damit wir sie auf deine anderen Geräte bringen
-  können. Das ist der ehrliche Preis der Anmeldung, und weiter unten steht er in voller Länge.
+  live.tips-Server.** Meldest du dich an, laufen deine Trinkgelder über uns, damit wir sie auf
+  deine anderen Geräte bringen können. Das ist der ehrliche Preis der Anmeldung, und weiter
+  unten steht er in voller Länge.
+- **Ein Stripe-Schlüssel, den du in der aktuellen App verbindest, bleibt auf deinen Geräten,**
+  ob angemeldet oder nicht. Unser Server kann ihn nicht lesen. Schlüssel, die angemeldete
+  Künstler in einer früheren Version verbunden haben, liegen weiterhin auf unserem Server,
+  verschlüsselt, bis der Künstler umstellt oder wir sie löschen. Siehe *Stripe-Schlüssel, die
+  wir noch verwahren*.
 - **Push-Benachrichtigungen sind neu, optional und nur für angemeldete Konten.** An ein
   Gerät, das sie nie eingeschaltet hat, wird nichts gepusht, und an ein Gerät ohne Konto wird
   überhaupt keine gesendet.
@@ -50,10 +54,12 @@ gar nichts, und damit falsch zu liegen.
   werden) für Konten und Geräte, für Sicherheit und Missbrauchsschutz, für die Besuchsstatistik
   und für E-Mails zum Dienst.
 - **Der Künstler ist der Verantwortliche für die Trinkgelder seiner Fans**: die Namen,
-  Nachrichten, Beträge und Songwünsche. Wir verarbeiten sie für den Künstler, als sein
-  Auftragsverarbeiter, nach unserem [Auftragsverarbeitungsvertrag](/de/dpa/). Wenn du Fan bist,
-  kannst du dich an den Künstler oder an uns wenden; was den Künstler betrifft, leiten wir weiter,
-  und wir helfen ihm bei der Antwort.
+  Nachrichten, Beträge und Songwünsche. Dasselbe gilt für die anderen Zahlungen, die Stripe uns
+  aus dem Konto des Künstlers meldet. Wir verarbeiten beides für den Künstler, als sein
+  Auftragsverarbeiter, nach unserem [Auftragsverarbeitungsvertrag](/de/dpa/). Wenn du Fan bist
+  oder den Künstler für etwas anderes bezahlt hast, ist es der Künstler, der für deine Daten
+  einsteht. Du kannst dich an den Künstler oder an uns wenden; was den Künstler betrifft,
+  leiten wir weiter, und wir helfen ihm bei der Antwort.
 
 ## Diese Website
 
@@ -165,9 +171,9 @@ Dieser Server ist **Firebase**, und das ist Google. Es gibt drei Wege zu einem K
   Weiterleitungsadresse und übergibt deinen Namen nur bei der allerersten Anmeldung.)
 - **Ein Gastkonto** — ein anonymes Konto ohne E-Mail und ohne Namen. Es synchronisiert und es
   lässt sich widerrufen, aber wenn du das Gerät verlierst, gibt es nichts, womit man es
-  wiederherstellen könnte. Es ist eine uid und sonst nichts. Dein Stripe-Schlüssel wird
-  genauso gespeichert wie bei jedem anderen Konto, aber ein Gastkonto bekommt keine
-  Push-Benachrichtigungen.
+  wiederherstellen könnte. Es ist eine uid und sonst nichts. Kartentrinkgelder funktionieren
+  für einen Gast anders, siehe *Dein Stripe-Schlüssel, wenn du dich anmeldest*, und ein
+  Gastkonto bekommt keine Push-Benachrichtigungen.
 
 **Wir können diese E-Mail-Adresse und diesen Namen sehen.** Sie stehen in unserer
 Firebase-Konsole, in der Liste der Konten. Wir nutzen sie, um dein Konto zu betreiben und um
@@ -186,62 +192,158 @@ Raten von URLs. Darin liegen:
 | Was | Warum es dort liegt |
 | --- | --- |
 | Deine **Bands** — Namen, Einstellungen für Trinkgeldglas und Zahlungsmethoden, Plakattext, Ziele und deine **Songwunsch-Liste** | damit eine Band auf jedem Gerät existiert, an dem du dich anmeldest |
+| Der **Zustand der Stripe-Verbindung jeder Band** — Test- oder Live-Modus, die Art und die letzten vier Zeichen des Schlüssels (`rk_live_…wxyz`), wann du verbunden hast, unsere ID für die Verbindung, Stripes ID für den Webhook und wann Stripe uns zum ersten Mal erreicht hat | damit jedes Gerät anzeigen kann, ob Kartentrinkgelder verbunden sind |
+| Eine **Liste der gespeicherten Kartentrinkgelder** — Stripes ID jedes Trinkgelds, wo in deiner Historie es steht und wann wir es gespeichert haben, ohne Namen und ohne Nachrichten | damit ein Trinkgeld, das zweimal gemeldet wird, nur einmal gespeichert wird |
 | **App-Einstellungen**, einschließlich deiner Benachrichtigungseinstellungen | damit ein Gerät, das du hinzufügst, schon eingerichtet ist |
 | **Session-Aufzeichnungen und Trinkgeld-Historie** — einschließlich **der Namen und Nachrichten, die Fans ihrem Trinkgeld beilegen**, und **jedes Songs, den ein Fan gewünscht hat** | weil genau diese Historie das ist, was du auf dem anderen Gerät sehen wolltest |
 | Die **Live-Session**, die gerade läuft | damit ein zweiter Bildschirm zum heutigen Set dazustoßen kann |
-| Deine **Geräte** — der Name, den jedes sich selbst gibt („Nikitas iPhone"), Plattform und Modell, seine Oberflächensprache, wann es zuerst und zuletzt gesehen wurde, und (falls du Benachrichtigungen eingeschaltet hast) ein **Push-Token** | damit Einstellungen → Sicherheit sie auflisten kann, damit eine Benachrichtigung das richtige Gerät in der richtigen Sprache erreicht und du eines widerrufen kannst |
+| Deine **Geräte** — der Name, den jedes sich selbst gibt („Nikitas iPhone"), Plattform und Modell, seine Oberflächensprache, ob es ein Gerät des Veranstaltungsorts ist, für welche Bands es einen Stripe-Schlüssel hat und die letzten vier Zeichen dieses Schlüssels, wann es zuerst und zuletzt gesehen wurde, und (falls du Benachrichtigungen eingeschaltet hast) ein **Push-Token** | damit Einstellungen → Sicherheit sie auflisten kann, damit die App dir sagen kann, wo dein Schlüssel ist, damit eine Benachrichtigung das richtige Gerät in der richtigen Sprache erreicht und damit du eines widerrufen kannst |
 | Ein kleines **Profildokument** — der Kontoname, den du gewählt hast, über welchen Anbieter du dich angemeldet hast, welche Fassung der Bedingungen du akzeptiert hast, in welcher Sprache und wann, und wann die App dir erstmals eine Änderung daran angezeigt hat | damit der Kontowechsler es beschriften kann und damit wir wissen, welche Bedingungen für dich gelten |
 | Ein **Glocken-Feed** — eine begrenzte Liste jüngster Trinkgelder und Songwünsche, die eingingen, während kein Set lief | damit du nachholen kannst, was du verpasst hast |
 
 Und jetzt das Wichtige, ganz nüchtern: **Ohne Konto und nur mit Stripe erreichen Name und
-Nachricht eines Fans niemals unseren Server. Mit Konto liegen sie auf Googles Servern unter
-der uid des Künstlers, als Teil der eigenen synchronisierten Historie dieses Künstlers**, und
-— wie die nächsten beiden Abschnitte erklären — **schreibt sie jetzt unser Server dorthin.**
-Kein anderes Konto kann sie lesen, und es wird nichts daraus abgeleitet. Als Betreiber haben
-wir technischen Zugriff auf die Datenbank, und wir nutzen ihn nur, um den Dienst zu
-betreiben, zu sichern und zu reparieren. Die Namen und Nachrichten werden nach **24 Monaten**
-entfernt; die Beträge bleiben, solange die Band besteht.
+Nachricht eines Fans niemals unseren Server. Mit Konto liegen sie auf Googles Servern unter der
+uid des Künstlers, als Teil der eigenen synchronisierten Historie dieses Künstlers**, und — wie
+die nächsten Abschnitte erklären — **schreibt sie jetzt meistens unser Server dorthin.** Kein
+anderes Konto kann sie lesen, und es wird nichts daraus abgeleitet. Als Betreiber haben wir
+technischen Zugriff auf die Datenbank, und wir nutzen ihn nur, um den Dienst zu betreiben, zu
+sichern und zu reparieren. Die Namen und Nachrichten werden nach **24 Monaten** entfernt; die
+Beträge bleiben, solange die Band besteht.
 
 Meldest du dich ab, kehrt das Gerät in den lokalen Modus zurück. Die Daten des Kontos werden
 dadurch nicht gelöscht — siehe *Dinge löschen* weiter unten.
 
-#### Dein Stripe-Schlüssel wandert bei der Anmeldung auf unseren Server
+#### Dein Stripe-Schlüssel, wenn du dich anmeldest
 
-Das ist die größte Änderung und die, die man am ehesten lesen sollte.
+**Ein Schlüssel, den du in der aktuellen App verbindest, bleibt auf deinen Geräten.** Die App
+speichert ihn auf dem Gerät, auf dem du ihn einfügst, und nutzt ihn nur, um mit Stripe zu
+sprechen. Unser Server kann ihn weder lesen noch verwenden. Der Schlüssel läuft nur dann über
+unseren Server, wenn du ihn auf ein anderes Gerät überträgst, und dann ist er verschlüsselt und
+wir können ihn nicht öffnen. Das gilt mit Konto, als Gast und ohne Konto.
 
-**Ohne Konto verlässt dein eingeschränkter Stripe-Schlüssel niemals dein Gerät.** Das ist
-Modus eins, und daran hat sich nichts geändert.
+- **In einer installierten App** liegt der Schlüssel im Schlüsselbund des Geräts.
+- **In einem Browser liegt der Schlüssel eines angemeldeten Künstlers jetzt ebenfalls im
+  eigenen Speicher dieses Browsers.** Das schützt schwächer als ein Schlüsselbund: Ein
+  schädliches Skript auf unserer Seite könnte ihn lesen. Nutze die Browser-Version nur auf
+  einem Gerät, dem du vertraust, und nimm lieber eine installierte App, wo du kannst.
+- **Ein anderes Gerät bekommt den Schlüssel nur, wenn du ihn dorthin bringst,** indem du ihn
+  einfügst oder überträgst, siehe unten. Auch ein Gerät ohne den Schlüssel führt Sets durch und
+  zeigt deine Trinkgelder.
+- **Ein Gerät des Veranstaltungsorts bekommt nie einen Schlüssel.**
 
-**Meldest du dich an, verlässt er es sehr wohl — zu uns.** Der Schlüssel wird verschlüsselt
-(ein eigener AES-256-Schlüssel je Geheimnis, der seinerseits von Google Cloud KMS umschlossen
-wird) und auf unserem Server gespeichert, wo ihn **kein Konto zurücklesen kann, nicht einmal
-deines**. Unsere Cloud Functions können ihn entschlüsseln: So sprechen sie in deinem Namen mit
-Stripe, und nur dafür nutzen sie ihn. Er wird nie wieder an ein Gerät herausgegeben.
+#### Was wir anstelle des Schlüssels aufbewahren
 
-Weil der Schlüssel jetzt bei uns liegt, **erreicht deine App Stripe über unseren Server**, und
-zwar über eine enge, feste Liste von Vorgängen: das Erstellen deines Trinkgeld-Links, das
-Ausstellen eines Songwunsch-Links und das Lesen deiner eigenen Trinkgelder. Während eines Sets
-laufen die Trinkgelder auf dem Weg zu deinem Bildschirm über unseren Server und werden in der
-Historie deines Kontos gespeichert (siehe unten). Hat dein Schlüssel zusätzlich die
-Webhook-Berechtigung von Stripe, um die wir nicht bitten, registrieren wir einen Webhook auf
-deinem Stripe-Konto, und Stripe meldet uns dann jedes Trinkgeld direkt, auch zwischen den
-Sets.
+Wenn du mit Apple oder Google angemeldet bist, richtet die App einen **Webhook** in deinem
+Stripe-Konto ein, damit Kartentrinkgelder alle deine Geräte erreichen. Das ist eine Adresse auf
+unserem Server, an die Stripe Zahlungen meldet. Für jede Band bewahren wir auf:
 
-Also, ohne Beschönigung gesagt: **Bei einem angemeldeten Konto steht jetzt ein
-live.tips-Server im Pfad zwischen Stripe und deiner Historie.** Wir fassen das Geld weiterhin
-nie an — ein Kartentrinkgeld wird auf deinem Stripe-Konto angelegt, landet in deinem
-Stripe-Guthaben und wird nach deinem Stripe-Zeitplan ausgezahlt, genau wie zuvor. Geändert
-hat sich der *Daten*pfad, nicht der *Geld*pfad. Meldest du dich nie an, trifft nichts davon
-zu, und die App spricht weiterhin direkt mit `api.stripe.com` und mit sonst niemandem.
+- das **Signaturgeheimnis** des Webhooks. Es beweist, dass eine Meldung wirklich von Stripe
+  kommt. Es gewährt keinen Zugriff auf dein Stripe-Konto. Wir speichern es verschlüsselt (ein
+  eigener AES-256-Schlüssel je Geheimnis, der seinerseits von Google Cloud KMS umschlossen
+  wird);
+- die **IDs** deines Kontos, der Band, des Webhooks und des Webhooks, den er ersetzt hat, und
+  ob er im Test- oder im Live-Modus ist;
+- die IDs deines **Trinkgeld-Links** und deiner **Songwunsch-Links**, frühere eingeschlossen,
+  mit den Songtiteln, damit wir ein Trinkgeld erkennen können;
+- eine zufällige **Kennung**, die zeigt, welche deiner Bands sich ein Stripe-Konto teilen,
+  damit eine Zahlung am Kartenlesegerät nur einmal gezählt wird;
+- **wann** du verbunden hast, wann Stripe uns zum ersten Mal erreicht hat und wie weit wir beim
+  Auflisten deiner älteren Trinkgelder gekommen sind.
+
+Kein Konto kann diesen Eintrag lesen, nicht einmal deines. Die Teile, die deine App braucht,
+stehen in der Tabelle oben. Der Eintrag verschwindet, wenn du Stripe trennst, die Band
+entfernst oder das Konto löschst.
+
+**Ein Gastkonto hat keinen Webhook, und sobald der Schlüssel eines Gasts nur noch auf dessen
+Gerät liegt, führen wir für ihn keinen solchen Eintrag.** Kartentrinkgelder kommen nur an,
+während die App auf dem Gerät geöffnet ist, das den Schlüssel hat. Dieses Gerät fragt Stripe
+selbst ab und speichert die Trinkgelder im Konto des Gasts. Dasselbe gilt für einen
+angemeldeten Künstler, dessen Schlüssel keine Webhooks zulässt, bis er einen neuen erstellt.
+
+#### Was Stripe uns meldet, auch wenn es kein Trinkgeld ist
+
+Ein Webhook lässt sich nicht auf Trinkgelder beschränken. **Stripe meldet uns jeden
+abgeschlossenen Bezahlvorgang und jede erfolgreiche Zahlung auf deinem Stripe-Konto,** auch
+solche, die nichts mit live.tips zu tun haben. Eine solche Meldung kann enthalten, was Stripe
+über den Zahler weiß, etwa einen Namen, eine E-Mail-Adresse, einen Betrag und die letzten
+Ziffern einer Karte.
+
+Unser Server liest jede Meldung, um festzustellen, ob es ein Trinkgeld ist. **Ein Trinkgeld**
+ist eine Zahlung über einen deiner live.tips-Links oder eine Zahlung an einem Kartenlesegerät.
+Zahlungen am Kartenlesegerät enthalten nichts, was ein Trinkgeld von einem Verkauf
+unterscheidet, deshalb **zählt jede einzelne davon als Trinkgeld**, ohne Namen. Wenn du mit
+einem Kartenlesegerät auch Dinge verkaufst, nutze dafür ein eigenes Stripe-Konto.
+
+**Von allem anderen speichern wir nichts:** keinen Namen, keinen Betrag, keine Kopie der
+Meldung und keinen Log-Eintrag mit ihrem Inhalt.
+
+Während du verbindest, meldet Stripe auch eine Änderung an deinem Zahlungslink. Die App nimmt
+diese Änderung vor, um die Verbindung zu testen, und die Meldung enthält nichts über einen
+Zahler.
+
+#### Den Schlüssel auf ein anderes Gerät übertragen
+
+Du kannst den Schlüssel zwischen zwei Geräten übertragen, die in deinem Konto angemeldet sind.
+Das eine zeigt einen Code, das andere scannt ihn. **Der Schlüssel läuft verschlüsselt über
+unseren Server, und wir können ihn nicht öffnen:** Was ihn öffnet, steckt nur in dem Code auf
+dem Bildschirm, und das erreicht uns nie. Solange die Übertragung offen ist, halten wir
+außerdem die IDs der Band und des Geräts, das angefragt hat. Der verschlüsselte Schlüssel kann
+fünf Minuten lang abgerufen werden, und nur von deinem Konto aus. Der Eintrag wird gelöscht,
+wenn das andere Gerät den Schlüssel hat, andernfalls innerhalb von etwa 15 Minuten.
+
+#### Stripe-Schlüssel, die wir noch verwahren
+
+Frühere Versionen der App haben den Schlüssel eines angemeldeten Künstlers oder eines Gasts auf
+unseren Server verschoben. Wenn du Stripe auf diese Weise verbunden hast, gilt Folgendes, bis
+du umstellst:
+
+- **Der Schlüssel liegt weiterhin auf unserem Server,** auf dieselbe Weise verschlüsselt wie
+  das Signaturgeheimnis. Kein Konto kann ihn zurücklesen, nicht einmal deines. Unser Server
+  kann ihn entschlüsseln.
+- **Wir nutzen ihn nur, um für dich Stripe zu erreichen:** um deine Trinkgeld-Links und
+  Songwunsch-Links zu erstellen und zu ändern, um deine Trinkgelder zu lesen und um einen
+  Webhook zu verwalten, wo der Schlüssel einen zulässt. Deine App erreicht Stripe dafür über
+  unseren Server.
+- **Zusammen mit dem Schlüssel bewahren wir** die IDs deines Kontos und der Band auf sowie
+  deinen Trinkgeld-Link und deine Songwunsch-Links mit den Songtiteln. Wenn der Schlüssel einen
+  Webhook zuließ, bewahren wir auch dessen ID und Signaturgeheimnis auf.
+- **Wenn wir deine Trinkgelder lesen, stößt unser Server auch auf die anderen Zahlungen auf
+  deinem Stripe-Konto.** Wir speichern nichts davon.
+- **Eine frühere Version der App arbeitet weiterhin so,** auch bei einem Schlüssel, den du
+  jetzt darin verbindest, solange unser Server Schlüssel von ihr annimmt. Aktualisiere die App,
+  damit ein neuer Schlüssel auf deinem Gerät bleibt.
+
+**Wie das endet.** Die App wird dich bitten, in Stripe einen neuen Schlüssel zu erstellen, der
+dann auf deinem Gerät bleibt. Wenn sie das tut, zeigt sie den letzten Tag dafür an. Die Frist
+beträgt 30 Tage, und sie beginnt für alle am selben Tag. **Sobald dein neuer Schlüssel
+verbunden ist, löschen wir unsere Kopie des alten.** Lösche den alten Schlüssel auch in Stripe;
+die App zeigt dir, welcher es ist.
+
+**Wenn du nicht rechtzeitig umstellst, löschen wir den gespeicherten Schlüssel nach diesem
+Tag.** Das kann nach diesem Tag noch einige Zeit dauern. Bis er gelöscht ist, bleibt der
+Schlüssel verschlüsselt, und wir nutzen ihn nur wie oben beschrieben. Fans können dich
+weiterhin bezahlen, aber Kartentrinkgelder kommen möglicherweise nicht mehr in der App an, bis
+du einen neuen Schlüssel verbindest. Wir behalten die Aufzeichnung der Trinkgeld-Links der
+Band, ohne den Schlüssel, damit deine Links noch erkannt werden, wenn du zurückkommst.
+
+#### Was sich durch die Anmeldung ändert
+
+Ohne Beschönigung gesagt: **Bei einem angemeldeten Konto steht ein live.tips-Server im Pfad
+zwischen Stripe und deiner Historie.** Wir fassen das Geld weiterhin nie an — ein
+Kartentrinkgeld wird auf deinem Stripe-Konto angelegt, landet in deinem Stripe-Guthaben und
+wird nach deinem Stripe-Zeitplan ausgezahlt. Was die Anmeldung ändert, ist der *Daten*pfad,
+nicht der *Geld*pfad. Meldest du dich nie an, trifft nichts davon zu, und die App spricht
+weiterhin direkt mit `api.stripe.com` und mit sonst niemandem.
 
 #### Ein Gerät per QR-Code hinzufügen
 
-Um ein Gerät hinzuzufügen, zeigst du einen QR-Code von einem Gerät, das bereits angemeldet
-ist. Der Code ist zufällig, **nur einmal verwendbar und läuft nach zwei Minuten ab**, und
-das neue Gerät bekommt nichts, bevor du auf dem alten auf *bestätigen* tippst. Solange
-dieser Handshake offen ist, halten wir den Code, den Namen, den das neue Gerät sich gegeben
-hat, und seine Plattform — und der Eintrag wird gelöscht, wenn er abläuft. Ein
-abfotografierter QR-Code ist ohne deinen bestätigenden Tipp wertlos.
+Um ein Gerät hinzuzufügen, zeigst du einen QR-Code von einem Gerät, das bereits angemeldet ist.
+Der Code ist zufällig, **nur einmal verwendbar und läuft nach zwei Minuten ab**, und das neue
+Gerät bekommt nichts, bevor du auf dem alten auf *bestätigen* tippst. Solange dieser Handshake
+offen ist, halten wir den Code, den Namen, den das neue Gerät sich gegeben hat, und seine
+Plattform — und der Eintrag wird gelöscht, wenn er abläuft. Ein abfotografierter QR-Code ist
+ohne deinen bestätigenden Tipp wertlos. Beim Hinzufügen eines Geräts bekommt es nie deinen
+Stripe-Schlüssel.
 
 ## Songwünsche
 
@@ -284,9 +386,9 @@ live ist, sendet nichts — du siehst es ohnehin schon.
 
 ## Wo das alles physisch liegt
 
-Cloud Firestore, unsere Cloud Functions und der Cloud-KMS-Schlüssel, der dein Stripe-Geheimnis
-umschließt, werden in der **Europäischen Union** gehostet — die Datenbank in
-Googles Multiregion `eur3`, die Funktionen und der Schlüsselbund (Key Ring) in `europe-west1`.
+Cloud Firestore, unsere Cloud Functions und der Cloud-KMS-Schlüssel, der die oben genannten
+Geheimnisse schützt, werden in der **Europäischen Union** gehostet — die Datenbank in Googles
+Multiregion `eur3`, die Funktionen und der Schlüsselbund (Key Ring) in `europe-west1`.
 
 **Firebase Authentication läuft in den Vereinigten Staaten.** Wenn du dich anmeldest, werden deine
 Benutzer-ID und, sofern du kein Gast bist, deine E-Mail-Adresse und dein Name dort verarbeitet.
@@ -323,13 +425,18 @@ Wie deine Trinkgelder dich erreichen, hängt vom Modus ab:
 - **Ohne Konto** liest die App des Künstlers seine eigenen Trinkgelder mit dem eigenen
   eingeschränkten Schlüssel des Künstlers aus Stripe aus — direkt vom Gerät an
   `api.stripe.com`. **Auf diesem Weg gibt es keinen live.tips-Server.**
-- **Wenn angemeldet**, liegt der Schlüssel auf unserem Server (verschlüsselt, wie oben), und
-  die App liest die Trinkgelder über diesen Server. Lässt der Schlüssel Webhooks zu, meldet
-  Stripe uns jedes Trinkgeld zusätzlich direkt. Aufbewahrt werden die Trinkgelder in der
-  eigenen Firestore-Historie dieses Künstlers. **In diesem Modus steht ein live.tips-Server im
-  Pfad** — für die Trinkgeld-Daten, nie für das Geld. Name und Nachricht eines Fans, falls
-  hinterlassen, wandern mit dem Trinkgeld in die eigene Historie dieses Künstlers und enden
-  dort.
+- **Wenn du mit Apple oder Google angemeldet bist**, meldet Stripe Zahlungen an unseren Server,
+  und wir speichern die Trinkgelder in der eigenen Firestore-Historie dieses Künstlers. Ein
+  Gerät, das den Schlüssel hat, liest Trinkgelder außerdem selbst aus Stripe, während eines
+  Sets und um frühere nachzuholen, und sendet sie an unseren Server, der jedes Trinkgeld nur
+  einmal speichert. **In diesem Modus steht ein live.tips-Server im Pfad** — für die
+  Trinkgeld-Daten, nie für das Geld. Name und Nachricht eines Fans, falls hinterlassen, wandern
+  mit dem Trinkgeld in die eigene Historie dieses Künstlers und enden dort. Zu jedem Trinkgeld
+  bewahren wir Stripes Referenz der Zahlung auf.
+- **Als Gast** liest das Gerät die Trinkgelder direkt aus Stripe und speichert sie in der
+  eigenen Firestore-Historie des Gasts.
+- **Solange wir noch einen früheren Schlüssel verwahren**, liest die App Trinkgelder über
+  unseren Server aus Stripe.
 
 ## Das Relay — nur, wenn Revolut, MobilePay oder Monzo eingeschaltet sind
 
@@ -428,11 +535,11 @@ Zahl. Sie enthält keine Daten von Fans.
 
 | Wer | Was sie bekommen | Wofür |
 | --- | --- | --- |
-| **Google (Firebase)** | Konten, die synchronisierten Daten eines angemeldeten Künstlers, den verschlüsselten Stripe-Schlüssel, das Relay, Push-Tokens und deren Zustellung, Server-Logs | Das optionale Konto, das optionale Relay und Push-Benachrichtigungen |
-| **Google Cloud KMS** | Den Schlüssel, der das Stripe-Geheimnis eines angemeldeten Künstlers umschließt (nie das Geheimnis im Klartext) | Den gespeicherten Stripe-Schlüssel im Ruhezustand unlesbar halten |
+| **Google (Firebase)** | Konten, die synchronisierten Daten eines angemeldeten Künstlers, das verschlüsselte Signaturgeheimnis, einen Stripe-Schlüssel, den wir noch verwahren (verschlüsselt), einen Schlüssel auf dem Weg zwischen zwei Geräten (verschlüsselt, und wir können ihn nicht öffnen), die Meldungen, die Stripe uns sendet, das Relay, Push-Tokens und deren Zustellung, Server-Logs | Das optionale Konto, das optionale Relay und Push-Benachrichtigungen |
+| **Google Cloud KMS** | Die Schlüssel, die ein Signaturgeheimnis oder einen Stripe-Schlüssel, den wir noch verwahren, umschließen (nie das Geheimnis im Klartext) | Sie im Ruhezustand unlesbar halten |
 | **Apple** | Deine Anmeldung, wenn du „Anmelden mit Apple" nutzt, und Push-Benachrichtigungen auf Apple-Geräten | Anmeldung und Push |
 | **Wechselkursdienste** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | Die IP-Adresse des Geräts, das die Tageskurse abfragt | Beträge in einer Währung anzeigen |
-| **Stripe** | Die Zahlungsdaten des Fans, als eigenständiger Verantwortlicher; und, bei einem angemeldeten Künstler, die Anfragen, die unser Server mit dessen Schlüssel stellt, und etwaige an unseren Webhook gesendete Trinkgeld-Ereignisse | Trinkgelder per Karte |
+| **Stripe** | Die Zahlungsdaten des Fans, als eigenständiger Verantwortlicher; die Anfragen, die die App mit dem Schlüssel des Künstlers stellt, direkt vom Gerät; und, solange wir noch einen früheren Schlüssel verwahren, die Anfragen, die unser Server damit stellt | Trinkgelder per Karte |
 | **Cloudflare** | Die IP und den User-Agent aller, die diese Website laden; die oben beschriebene Besuchsstatistik; und die IP des Fans, für die Turnstile-Prüfung auf der Trinkgeldseite. Und unser DNS. | Die Website ausliefern und schützen, Besuche zählen, Bots vom Trinkgeldformular fernhalten |
 | **Resend** | Die E-Mail-Adresse, den Namen und den Text einer Nachricht, die wir an einen angemeldeten Nutzer senden | E-Mails von live.tips versenden |
 | **GitHub** | Die IP und den User-Agent aller, die diese Website laden | Hosting der Website |
@@ -443,14 +550,18 @@ Wir verkaufen nichts an niemanden, und sonst steht niemand auf dieser Liste.
 
 ## Rechtsgrundlage, falls du eine brauchst (DSGVO)
 
-- Betrieb eines Kontos, um das du gebeten hast, Synchronisation deiner eigenen Daten auf
-  deine eigenen Geräte, Verwahrung deines Stripe-Schlüssels, Betrieb des Relays für einen
-  Künstler, der es eingeschaltet hat, und Senden einer Push-Nachricht, die du eingeschaltet hast:
-  **Erfüllung eines Vertrags** mit dem Künstler, Artikel 6 Absatz 1 Buchstabe b.
-- Anzeige des Trinkgelds eines Fans auf dem Bildschirm des Künstlers und Aufbewahrung in der
-  Historie des Künstlers: **berechtigtes Interesse**, Artikel 6 Absatz 1 Buchstabe f. Es ist das
-  Interesse des Künstlers, die Trinkgelder, die er erhält, zu sehen und festzuhalten. Name und
-  Nachricht sind freiwillig, und du kannst widersprechen.
+- Betrieb eines Kontos, um das du gebeten hast, Synchronisation deiner eigenen Daten auf deine
+  eigenen Geräte, Verbinden deines Stripe-Kontos, Weitergabe eines verschlüsselten Schlüssels
+  zwischen deinen Geräten, Verwahrung eines früheren Stripe-Schlüssels, bis du umstellst,
+  Betrieb des Relays für einen Künstler, der es eingeschaltet hat, und Senden einer
+  Push-Nachricht, die du eingeschaltet hast: **Erfüllung eines Vertrags** mit dem Künstler,
+  Artikel 6 Absatz 1 Buchstabe b.
+- Bei den Trinkgeldern der Fans und bei den anderen Zahlungen, die wir auf dem Stripe-Konto
+  eines Künstlers sehen, entscheidet der Künstler, und wir handeln für den Künstler. Die
+  Rechtsgrundlage ist deshalb die des Künstlers: normalerweise das **berechtigte Interesse**,
+  Artikel 6 Absatz 1 Buchstabe f, die Trinkgelder, die er erhält, zu sehen und festzuhalten und
+  sie unter seinen Zahlungen zu finden. Name und Nachricht sind freiwillig, und du kannst
+  widersprechen. Von Zahlungen, die keine Trinkgelder sind, speichern wir nichts.
 - Ratenbegrenzung, Turnstile, Kontingente über gehashte IP-Adressen und Geräte-Widerruf:
   **berechtigtes Interesse**, Artikel 6 Absatz 1 Buchstabe f, daran, einen kostenlosen, offenen
   Dienst nicht von Bots und Betrug zerstören zu lassen und die Konten der Künstler sicher zu halten.
@@ -459,34 +570,47 @@ Wir verkaufen nichts an niemanden, und sonst steht niemand auf dieser Liste.
   daran, zu wissen, ob das Projekt genutzt wird, und seinen Nutzern mitzuteilen, was sie
   betrifft. Du kannst beidem jederzeit widersprechen.
 
-Du bist nicht verpflichtet, uns irgendwelche Daten zu geben. Ohne Konto können wir schlicht keine
-Synchronisation anbieten, und ohne deinen Stripe-Schlüssel können wir keine Kartentrinkgelder
-anzeigen. Wir treffen keine automatisierten Entscheidungen über dich, die rechtliche Wirkung haben
-oder dich in ähnlicher Weise erheblich beeinträchtigen.
+Du bist nicht verpflichtet, uns irgendwelche Daten zu geben. Ohne Konto können wir schlicht
+keine Synchronisation anbieten, und ohne einen Stripe-Schlüssel auf einem deiner Geräte kann
+die App keine Kartentrinkgelder verbinden. Wir treffen keine automatisierten Entscheidungen
+über dich, die rechtliche Wirkung haben oder dich in ähnlicher Weise erheblich beeinträchtigen.
 
 ## Dinge löschen
 
 Das zählt mehr als jedes Versprechen, das wir dazu geben könnten, also hier genau, was es
 heute gibt.
 
+- **Dein Stripe-Schlüssel**: Beim Abmelden wird er von diesem Gerät gelöscht. Trennst du Stripe
+  in der App, wird er von dem Gerät gelöscht, auf dem du es tust; deine anderen Geräte behalten
+  ihre Kopie, bis du sie dort entfernst oder dich abmeldest. Nur wenn du den Schlüssel in
+  Stripe löschst, endet er überall.
+- **Der Webhook**: Wenn du auf einem Gerät, das den Schlüssel hat, Stripe trennst, eine Band
+  entfernst oder dein Konto löschst, entfernt die App den Webhook aus deinem Stripe-Konto.
+  Solange wir noch einen früheren Schlüssel verwahren, tut das stattdessen unser Server. Ohne
+  Schlüssel kann es keiner von beiden, und die App sagt dir, was in Stripe übrig ist und von
+  dir gelöscht werden muss. Unsere Seite löschen wir so oder so, und wir weisen alles ab, was
+  Stripe noch sendet.
 - **Kein Konto**: Entferne deine Profile in der App und deinstalliere sie dann. Wenn du eine
   Trinkgeldseite hattest, lösche sie zuerst; sonst wird sie nach 90 Tagen Inaktivität gelöscht.
 - **Eine Band**: Entfernst du eine Band in der App, werden ihre Cloud-Daten gelöscht — ihre
-  Einstellungen, ihre Schlüssel, ihre Sessions, ihre Trinkgeld-Historie, ihre Trinkgeldseite und
-  ihre Einträge im Glocken-Feed — zusammen mit der Kopie auf dem Gerät. Abgeschlossen ist das kurz,
-  nachdem du sie entfernt hast.
+  Einstellungen, ihr Signaturgeheimnis, ein Stripe-Schlüssel, den wir noch verwahren, ihre
+  Sessions, ihre Trinkgeld-Historie, ihre Trinkgeldseite und ihre Einträge im Glocken-Feed —
+  zusammen mit der Kopie auf dem Gerät. Abgeschlossen ist das kurz, nachdem du sie entfernt
+  hast.
 - **Eine Trinkgeldseite**: Lösche sie in der App oder erzeuge sie neu, und sie ist sofort aus
   dem Relay getilgt, samt aller noch ausstehenden Trinkgelder.
 - **Push-Benachrichtigungen**: Schalte sie auf einem Gerät aus, und sein Push-Token wird
   gelöscht. Der Glocken-Feed wird mit der Band oder dem Konto geleert.
-- **Ein Gerät**: Einstellungen → Sicherheit listet deine Geräte auf. Du kannst eines
-  widerrufen oder dich überall sonst abmelden. Das Abmelden überall sonst beendet die anderen
-  Sitzungen; ein einzelnes widerrufenes Gerät wird abgemeldet, wenn es das nächste Mal online ist.
-- **Dein ganzes Konto**: Die App löscht es, in den Anmeldeeinstellungen deines Kontos,
-  zusammen mit jeder Band, jeder Trinkgeldseite, jeder Historie und jedem Gerät darunter, dem
-  Stripe-Schlüssel, den wir verwahren, und jedem Webhook, den wir hinzugefügt haben. Wenn du
-  nicht in die App kommst, schreib an **[contact@live.tips](mailto:contact@live.tips)**, und
-  wir erledigen es von Hand.
+- **Ein Gerät**: Einstellungen → Sicherheit listet deine Geräte auf. Du kannst eines widerrufen
+  oder dich überall sonst abmelden. Das Abmelden überall sonst beendet die anderen Sitzungen;
+  ein einzelnes widerrufenes Gerät wird abgemeldet, wenn es das nächste Mal online ist, und
+  sein Stripe-Schlüssel wird dann gelöscht. Ein gestohlenes Gerät behält den Schlüssel
+  möglicherweise, lösche diesen Schlüssel also auch in Stripe.
+- **Dein ganzes Konto**: Die App löscht es, in den Anmeldeeinstellungen deines Kontos, zusammen
+  mit jeder Band, jeder Trinkgeldseite, jeder Historie und jedem Gerät darunter, den
+  Signaturgeheimnissen und jedem Stripe-Schlüssel, den wir noch verwahren. Wenn du nicht in die
+  App kommst, schreib an **[contact@live.tips](mailto:contact@live.tips)**, und wir erledigen
+  es von Hand.
 - **Was eine Zeit lang bleibt**: technische Aufzeichnungen, die nötig sind, um die Löschung
   abzuschließen und wiederholte Meldungen von Stripe zu ignorieren, für einige Tage, und etwaige
   Datenbank-Backups, bis sie ablaufen. Produkte, Preise, Songwunsch-Links und Zahlungen im eigenen

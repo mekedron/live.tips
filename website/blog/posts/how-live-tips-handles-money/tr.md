@@ -27,32 +27,37 @@ dürüst.
 
 ## Anahtarların ve nerede durdukları
 
-Kurulum, canlı bir gizli anahtar değil, *kısıtlı* bir Stripe API anahtarı ister —
-öylelerini düpedüz reddederiz. "Kısıtlı", anahtarın iki şey yapabildiği anlamına
-gelir: "ne kadar istersen öde" bahşiş bağlantısını oluşturmak ve hesabındaki ödemeleri
-okumak. Bakiyeni okuyamaz, para çekimlerini tetikleyemez, iade yapamaz ya da para
-taşıyamaz. Ödeme kayıtlarını ise *okuyabilir* ve bunlar, ad veya e-posta adresi gibi,
-Stripe'ın ödeyen hakkında bildiklerini içerir. Yarın sızsa, biri sen anahtarı iptal edene
-kadar hesabında bahşiş bağlantıları oluşturabilir ve o kayıtları okuyabilir. Bu, korumaya
-değer.
+Kurulum, canlı bir gizli anahtar değil, *kısıtlı* bir Stripe API anahtarı ister — öylelerini
+düpedüz reddederiz. "Kısıtlı", anahtarın yalnızca birkaç şey yapabildiği anlamına gelir: "ne
+kadar istersen öde" bahşiş bağlantısını oluşturmak, hesabındaki ödemeleri okumak ve Apple veya
+Google ile oturum açarsan Stripe'ın bize göndereceği bildirimleri kurmak. Bakiyeni okuyamaz,
+para çekimlerini tetikleyemez, iade yapamaz ya da para taşıyamaz. Ödeme kayıtlarını ise
+*okuyabilir* ve bunlar, ad veya e-posta adresi gibi, Stripe'ın ödeyen hakkında bildiklerini
+içerir. Yarın sızsa, biri sen anahtarı iptal edene kadar hesabında bahşiş bağlantıları
+oluşturabilir ve o kayıtları okuyabilir. Bu, korumaya değer.
 
-**Hesap yokken, o anahtar bize asla ulaşmaz.** Cihazının kendi anahtar zincirinde durur
-ve yalnızca TLS üzerinden `api.stripe.com` adresine gönderilir. Tarayıcı sürümünde
-anahtar zinciri yoktur: anahtar o tarayıcının kendi deposunda durur; bu daha zayıf bir
-korumadır, o yüzden onu yalnızca güvendiğin bir cihazda kullan. Yalnızca Stripe
-kullandığın sürece hiçbir live.tips sunucusu anahtarını ya da bahşişlerini görmez.
-Uygulama herkese açık döviz kurlarını çeker ve Google'ın Firebase yazılımını yükler;
-ikisine de ne anahtar ne de bahşiş verilir.
+**Bağladığın anahtar, oturum açsan da açmasan da kendi cihazlarında kalır.** Cihazının kendi
+anahtar zincirinde durur ve uygulama onu yalnızca TLS üzerinden `api.stripe.com` ile konuşmak
+için kullanır. Tarayıcı sürümünde anahtar zinciri yoktur: anahtar o tarayıcının kendi deposunda
+durur; bu daha zayıf bir korumadır, o yüzden onu yalnızca güvendiğin bir cihazda kullan.
+Yalnızca Stripe kullandığın ve hesap kullanmadığın sürece hiçbir live.tips sunucusu anahtarını
+ya da bahşişlerini görmez. Uygulama herkese açık döviz kurlarını çeker ve Google'ın Firebase
+yazılımını yükler; ikisine de ne anahtar ne de bahşiş verilir.
 
-**Oturum açtığında, anahtar bize taşınır** — çünkü yalnızca tek bir telefonda var
-olan bir anahtar, sahnedeki tablete de hizmet edemez. Onu şifreleriz (her sır için
-ayrı bir AES-256 anahtarı, o da Google Cloud KMS tarafından sarmalanır) ve hiçbir
-hesabın, seninkinin bile geri okuyamayacağı, veritabanına bakanın yalnızca şifreli
-metin göreceği bir yerde saklarız. Fonksiyonlarımız onun şifresini çözebilir, çünkü
-onu senin adına Stripe ile konuşmak için kullanırlar. Onu yalnızca bunun için
-kullanırlar ve anahtar bir daha asla bir cihaza verilmez. Açıkça söyleyelim: oturum
-açmak, Stripe ile bahşiş geçmişin arasındaki yola bir live.tips sunucusu koyar. Asla
-paraya değil — veriye.
+**Oturum açtığında da anahtar sende kalır.** Sahnedeki tablet onu yalnızca sen oraya koyarsan
+alır: onu yapıştırırsın ya da bir kod tararsın ve anahtar iki cihazın arasında şifreli olarak
+yol alır. Yolda sunucumuzdan geçer ve onu açamayız. Apple veya Google ile oturum açarsan,
+anahtar yerine Stripe'tan bir *imzalama sırrı* alırız. Bu sır, bir ödeme bildiriminin gerçekten
+Stripe'tan geldiğini kanıtlar ve hesabında hiçbir şeyi açmaz. Onu şifreli olarak tutarız.
+Gerisini açıkça söyleyelim: oturum açmak, Stripe ile bahşiş geçmişin arasındaki yola bir
+live.tips sunucusu koyar. Asla paraya değil — veriye.
+
+**Önceki sürümler bunu farklı yapıyordu.** Oturum açmış bir sanatçının anahtarını sunucumuza
+taşıyorlardı. Stripe'ı bu şekilde bağladıysan anahtar hâlâ oradadır, şifreli olarak (her sır
+için ayrı bir AES-256 anahtarı, o da Google Cloud KMS tarafından sarmalanır) ve
+fonksiyonlarımız onu yalnızca senin adına Stripe ile konuşmak için kullanır. Uygulamanın güncel
+sürümünde yeni bir anahtar bağladığında gider. Uygulama senden bunu isteyecek ve kalan
+anahtarları hangi günden sonra sildiğimizi gösterecek.
 
 ## Sunucular ve yapamadıkları
 
@@ -67,13 +72,13 @@ yalnızca sahnedeki cihazın onu gösterene kadar bekler ve kimsenin dönüp alm
 şey yaklaşık 70 dakika içinde süpürülür. Hiç para görmez ve 90 günlük hareketsizliğin ardından kendini
 siler. Yalnızca Stripe kullanıyor ve hiç oturum açmıyorsan, aktarıcı hiçbir zaman bir bahşiş görmez.
 
-**Stripe tarafı** yalnızca oturum açtığında var olur. Anahtarın artık bizde durduğu
-için, uygulaman bahşiş bağlantını oluşturmayı ve bahşişlerini okumayı, sabit bir
-işlem listesi içinden, bizim küçük bir fonksiyon grubumuzdan ister. Anahtarın
-webhook'lara izin veriyorsa, Stripe her bahşişi ayrıca doğrudan bize bildirir;
-böylece setler arasında gelenler de ulaşır. Bu, bir olayın kopyasıdır, paranın
-kopyası değil. Tek bir kuruşu bile kıpırdatamaz ve yalnızca ait olduğu o tek hesaba
-hizmet eder.
+**Stripe tarafı** yalnızca Apple veya Google ile oturum açtığında var olur. Stripe, hesabındaki
+ödemeleri bize ait bir adrese bildirir; böylece bahşişlerin tüm cihazlarına ulaşır, setler
+arasında gelenler de. Buna bahşiş olmayan ödemeler de dahildir: o bildirimleri, bunları ayırt
+etmek için okuruz ve bu ödemelerden hiçbir şey saklamayız. Kart okuyucuda yapılan ödemelerin
+hepsi bahşiş sayılır. Bu, bir olayın kopyasıdır, paranın kopyası değil. Tek bir kuruşu bile
+kıpırdatamaz. (Bir misafir hesabının böyle bir adresi yoktur: cihazı Stripe'a kendisi sorar ve
+bahşişleri hesaba kaydeder.)
 
 İki sunucu da bir pay alamaz, çünkü ikisi de paranın yanına bile yaklaşmaz. İkisinin
 de yapabileceği en fazla şey arızalanmaktır — ve yalnızca Stripe kullanan, hesapsız
@@ -86,15 +91,14 @@ bahşiş kavanozun, anahtarın ve bahşiş geçmişin cihazında yaşıyor. (Rev
 veya Monzo'yu açarsan, yukarıdaki aktarıcı bahşiş sayfanı da tutar.) Kaydolunacak bir şey
 yok.
 
-Oturum açmak — Apple ile, Google ile ya da misafir olarak — artık mümkün ve tek bir
-sebep için var: ikinci bir cihaz. Sahnedeki tablet ile cebindeki telefon aynı geceyi
-gösterecekse, aralarında bir şeyin durması gerekir; o şey de Google'ın veritabanı
-Firestore. Grupların, ayarların ve bahşiş geçmişin — hayran adları ve mesajları dahil —
-orada durur; yukarıda anlatıldığı gibi şifrelenmiş Stripe anahtarın da. Sana ait köşeyi
-başka hiçbir kullanıcı okuyamaz. İşletmeci olarak biz teknik olarak okuyabiliriz ve bu
-erişimi yalnızca hizmeti çalıştırmak, güvenliğini sağlamak ve onarmak için kullanırız.
-Adlar ve mesajlar 24 ay sonra kaldırılır. Oturum açma işleminin kendisi, yani Firebase
-Authentication, Amerika Birleşik Devletleri'nde işlenir.
+Oturum açmak — Apple ile, Google ile ya da misafir olarak — artık mümkün ve tek bir sebep için
+var: ikinci bir cihaz. Sahnedeki tablet ile cebindeki telefon aynı geceyi gösterecekse,
+aralarında bir şeyin durması gerekir; o şey de Google'ın veritabanı Firestore. Grupların,
+ayarların ve bahşiş geçmişin — hayran adları ve mesajları dahil — orada durur. Bağladığın
+Stripe anahtarı ise orada durmaz. Sana ait köşeyi başka hiçbir kullanıcı okuyamaz. İşletmeci
+olarak biz teknik olarak okuyabiliriz ve bu erişimi yalnızca hizmeti çalıştırmak, güvenliğini
+sağlamak ve onarmak için kullanırız. Adlar ve mesajlar 24 ay sonra kaldırılır. Oturum açma
+işleminin kendisi, yani Firebase Authentication, Amerika Birleşik Devletleri'nde işlenir.
 
 Bu, gizlilik hikâyesinde gerçek bir değişiklik ve sonradan keşfedilmektense açıkça
 söylenmeyi hak ediyor: hesap yokken ve yalnızca Stripe ile, hiçbir live.tips sunucusu bir

@@ -136,17 +136,17 @@ fel: akkor jelennek meg, amikor a rajongó elküldi az űrlapot, akár befejezi 
 fizetést, akár nem. A saját banki alkalmazásod alapján egyezteted őket. Ez az ára
 annak, hogy senki sem áll középen, és inkább ideírjuk, mint hogy elhallgatnánk.
 
-A kártyás borravaló a megerősített út, és a Stripe-on keresztül fut. Ez egy
-Stripe-fiókot jelent a te nevedben — a Stripe elvégzi a saját
-személyazonosság-ellenőrzését, ahogy minden szabályozott feldolgozónak kell. Amit
-viszont nem jelent, az egy fiók *nálunk*: létrehozol egy korlátozott API-kulcsot,
-beilleszted, és az alkalmazás egyenesen az `api.stripe.com` címről olvassa ki a
-borravalóidat, live.tips-szerver nélkül a kettő között.
-Bejelentkezni *lehet*, ha azt szeretnéd, hogy a zenekaraid és az előzményeid egy
-második eszközre is elkísérjenek — ekkor a kulcsodat, titkosítva, és a
-borravaló-előzményeidet a szerverünkön tároljuk. De semmi nem kéri ezt tőled, és az
-alapértelmezett a kijelentkezett állapot. A pénz teljes útját megírtuk itt: [hogyan bánik a pénzzel a
-live.tips](post:how-live-tips-handles-money).
+A kártyás borravaló a megerősített út, és a Stripe-on keresztül fut. Ez egy Stripe-fiókot
+jelent a te nevedben — a Stripe elvégzi a saját személyazonosság-ellenőrzését, ahogy minden
+szabályozott feldolgozónak kell. Amit viszont nem jelent, az egy fiók *nálunk*: létrehozol egy
+korlátozott API-kulcsot, beilleszted, és az alkalmazás egyenesen az `api.stripe.com` címről
+olvassa ki a borravalóidat, live.tips-szerver nélkül a kettő között. Bejelentkezni *lehet*, ha
+azt szeretnéd, hogy a zenekaraid és az előzményeid egy második eszközre is elkísérjenek — ekkor
+a borravaló-előzményeidet a szerverünkön tároljuk, az általad csatlakoztatott kulcs viszont a
+saját eszközeiden marad. Apple- vagy Google-fiókkal a Stripe a fizetéseidet a szerverünknek is
+jelenti; egy vendégfióknál nincsenek ilyen jelentések. De semmi nem kéri ezt tőled, és az
+alapértelmezett a kijelentkezett állapot. A pénz teljes útját megírtuk itt: [hogyan bánik a
+pénzzel a live.tips](post:how-live-tips-handles-money).
 
 ## Minden egy oldalon
 

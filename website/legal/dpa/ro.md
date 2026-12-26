@@ -5,11 +5,13 @@ updated: 2026-12-23
 updated_label: Ultima actualizare 23 decembrie 2026
 ---
 
-Acest acord face parte din [Termenii de utilizare](/ro/terms/). El se aplică între **tine, artistul**
-(operatorul) și **Nikita Rabykin**, administratorul live.tips (persoana împuternicită de operator),
-ori de câte ori datele cu caracter personal ale fanilor tăi trec printr-un server live.tips. Îl
-accepți împreună cu termenii, când creezi un cont sau o pagină de bacșiș. Dacă folosești doar Stripe
-și niciun cont, nimic nu trece prin serverul nostru, iar acest acord nu are ce să acopere.
+Acest acord face parte din [Termenii de utilizare](/ro/terms/). El se aplică între **tine,
+artistul** (operatorul) și **Nikita Rabykin**, administratorul live.tips (persoana
+împuternicită de operator), ori de câte ori datele cu caracter personal ale fanilor tăi trec
+printr-un server live.tips. În acest acord, „fanii tăi” înseamnă și celelalte persoane care
+plătesc prin contul tău Stripe. Îl accepți împreună cu termenii, în modurile pe care le descriu
+termenii. Dacă folosești doar Stripe și niciun cont, nimic nu trece prin serverul nostru, iar
+acest acord nu are ce să acopere.
 
 ## Ce prelucrăm pentru tine
 
@@ -17,8 +19,9 @@ accepți împreună cu termenii, când creezi un cont sau o pagină de bacșiș.
 | --- | --- |
 | **Scopul** | Afișarea bacșișurilor și a cererilor de melodii pe ecranul tău, notificarea ta și păstrarea istoricului tău de bacșișuri |
 | **Ce facem cu ele** | Primire, stocare, afișare, trimitere către dispozitivele tale, ștergere |
-| **Persoanele vizate** | Fanii tăi |
-| **Ce date** | Nume sau poreclă, mesaj, sumă, monedă, oră, metodă de plată, melodia cerută |
+| **Persoanele vizate** | Fanii tăi și celelalte persoane care plătesc prin contul tău Stripe |
+| **Ce date** | Nume sau poreclă, mesaj, sumă, monedă, oră, metodă de plată, referința Stripe a plății, melodia cerută |
+| **Plăți care nu sunt bacșișuri** | Dacă te autentifici cu Apple sau Google și conectezi Stripe în aplicația actuală, Stripe ne anunță despre fiecare checkout finalizat și despre fiecare plată reușită din contul tău, împreună cu ce știe despre plătitor. Cât timp încă păstrăm o cheie Stripe dintr-o versiune anterioară a aplicației, și serverul nostru dă peste aceste plăți când îți citește bacșișurile. Le citim doar ca să îți găsim bacșișurile și nu stocăm nimic din celelalte. Fiecare plată la cititorul de carduri se consideră bacșiș |
 | **Cât timp** | Cât timp folosești serviciul. Numele și mesajele sunt eliminate după 24 de luni. Pe o pagină de bacșiș fără cont, bacșișurile nelivrate sunt șterse în aproximativ 70 de minute |
 
 Nu le cerem fanilor date sensibile. Un fan poate totuși să scrie ceva sensibil într-un mesaj, așa că
@@ -26,9 +29,11 @@ nu îi invita să facă asta.
 
 ## Pentru ce răspunzi tu
 
-Te asiguri că ai voie să colectezi aceste date și că fanii tăi sunt informați despre asta. Pagina de
-bacșiș le spune esențialul în locul tău. Pagina de plată Stripe este afișată sub propriul tău cont
-Stripe. Tu răspunzi la întrebările fanilor tăi despre datele lor, iar noi te ajutăm.
+Te asiguri că ai voie să colectezi aceste date și că fanii tăi sunt informați despre asta.
+Pagina de bacșiș le spune esențialul în locul tău. Persoanele care te plătesc pentru altceva nu
+văd acea pagină, așa că le informezi tu însuți. Pagina de plată Stripe este afișată sub
+propriul tău cont Stripe. Tu răspunzi la întrebările fanilor tăi despre datele lor, iar noi te
+ajutăm.
 
 ## La ce ne angajăm
 
@@ -39,9 +44,11 @@ Stripe. Tu răspunzi la întrebările fanilor tăi despre datele lor, iar noi te
    Dacă credem că o instrucțiune încalcă legislația privind protecția datelor, îți spunem.
 2. **Confidențialitate.** Oricine poate accesa datele este obligat să le păstreze confidențiale.
    Astăzi este vorba de o singură persoană, administratorul serviciului.
-3. **Securitate.** Datele sunt criptate în tranzit și în repaus. Conturile sunt separate prin reguli
-   de acces. Cheile Stripe sunt criptate a doua oară cu o cheie ținută în Google Cloud KMS. Codul este
-   public.
+3. **Securitate.** Datele sunt criptate în tranzit și în repaus. Conturile sunt separate prin
+   reguli de acces. O cheie Stripe pe care o conectezi în aplicația actuală rămâne pe
+   dispozitivele tale, iar serverul nostru nu o poate citi. Secretele de semnare ale
+   webhookurilor tale și cheile Stripe din versiuni anterioare ale aplicației pe care încă le
+   păstrăm sunt criptate a doua oară cu o cheie ținută în Google Cloud KMS. Codul este public.
 4. **Drepturile fanilor tăi.** Te ajutăm să răspunzi cererilor de a vedea, rectifica, șterge,
    restricționa sau muta datele ori de a înceta folosirea lor.
 5. **Incidente de securitate.** Dacă aflăm de o încălcare care afectează datele fanilor tăi, îți

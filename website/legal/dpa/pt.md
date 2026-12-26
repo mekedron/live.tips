@@ -5,11 +5,12 @@ updated: 2026-12-23
 updated_label: Última atualização em 23 de dezembro de 2026
 ---
 
-Este acordo faz parte dos [Termos de Utilização](/pt/terms/). Aplica-se entre **si, o artista** (o
-responsável pelo tratamento) e **Nikita Rabykin**, o operador do live.tips (o subcontratante), sempre
-que os dados pessoais dos seus fãs passem por um servidor live.tips. Aceita-o juntamente com os termos,
-quando cria uma conta ou uma página de gorjetas. Se usar apenas a Stripe e nenhuma conta, nada passa
-pelo nosso servidor e este acordo não tem nada a abranger.
+Este acordo faz parte dos [Termos de Utilização](/pt/terms/). Aplica-se entre **si, o artista**
+(o responsável pelo tratamento) e **Nikita Rabykin**, o operador do live.tips (o
+subcontratante), sempre que os dados pessoais dos seus fãs passem por um servidor live.tips.
+Neste acordo, «os seus fãs» abrange também as outras pessoas que pagam através da sua conta
+Stripe. Aceita-o juntamente com os termos, das formas que os termos descrevem. Se usar apenas a
+Stripe e nenhuma conta, nada passa pelo nosso servidor e este acordo não tem nada a abranger.
 
 ## O que tratamos por si
 
@@ -17,8 +18,9 @@ pelo nosso servidor e este acordo não tem nada a abranger.
 | --- | --- |
 | **Finalidade** | Mostrar as gorjetas e os pedidos de música no seu ecrã, notificá-lo e manter o seu histórico de gorjetas |
 | **O que fazemos com os dados** | Receber, guardar, mostrar, enviar para os seus dispositivos, apagar |
-| **De quem são os dados** | Dos seus fãs |
-| **Que dados** | Nome ou alcunha, mensagem, valor, moeda, hora, método de pagamento, música pedida |
+| **De quem são os dados** | Dos seus fãs e das outras pessoas que pagam através da sua conta Stripe |
+| **Que dados** | Nome ou alcunha, mensagem, valor, moeda, hora, método de pagamento, referência do pagamento atribuída pela Stripe, música pedida |
+| **Pagamentos que não são gorjetas** | Se iniciar sessão com a Apple ou a Google e ligar a Stripe na app atual, a Stripe comunica-nos cada checkout concluído e cada pagamento bem-sucedido na sua conta, com o que sabe sobre o pagador. Enquanto ainda guardarmos uma chave Stripe de uma versão anterior da app, o nosso servidor também encontra estes pagamentos quando lê as suas gorjetas. Lemo-los apenas para encontrar as suas gorjetas e não guardamos nada dos outros. Cada pagamento num leitor de cartões conta como gorjeta |
 | **Durante quanto tempo** | Enquanto usar o serviço. Os nomes e as mensagens são removidos ao fim de 24 meses. Numa página de gorjetas sem conta, as gorjetas não entregues são eliminadas no prazo de cerca de 70 minutos |
 
 Não pedimos dados sensíveis aos fãs. Ainda assim, um fã pode escrever algo sensível numa mensagem, por
@@ -26,10 +28,11 @@ isso não os convide a fazê-lo.
 
 ## Aquilo por que é responsável
 
-Assegura-se de que tem o direito de recolher estes dados e de que os seus fãs são informados disso. A
-página de gorjetas diz-lhes o essencial por si. A página de pagamento da Stripe é mostrada sob a sua
-própria conta Stripe. É você que responde às perguntas dos seus fãs sobre os dados deles, e nós
-ajudamos.
+Assegura-se de que tem o direito de recolher estes dados e de que os seus fãs são informados
+disso. A página de gorjetas diz-lhes o essencial por si. As pessoas que lhe pagam por outra
+coisa não veem essa página, por isso é você que as informa. A página de pagamento da Stripe é
+mostrada sob a sua própria conta Stripe. É você que responde às perguntas dos seus fãs sobre os
+dados deles, e nós ajudamos.
 
 ## Aquilo a que nos comprometemos
 
@@ -40,9 +43,11 @@ ajudamos.
    legislação de proteção de dados, dizemos-lho.
 2. **Confidencialidade.** Qualquer pessoa que possa aceder aos dados está obrigada a mantê-los
    confidenciais. Hoje, é uma só pessoa, o operador.
-3. **Segurança.** Os dados são cifrados em trânsito e em repouso. As contas estão separadas por regras
-   de acesso. As chaves Stripe são cifradas uma segunda vez com uma chave guardada na Google Cloud KMS.
-   O código é público.
+3. **Segurança.** Os dados são cifrados em trânsito e em repouso. As contas estão separadas por
+   regras de acesso. Uma chave Stripe que liga na app atual fica nos seus dispositivos, e o
+   nosso servidor não a consegue ler. Os segredos de assinatura dos seus webhooks, e as chaves
+   Stripe de versões anteriores da app que ainda guardamos, são cifrados uma segunda vez com
+   uma chave guardada na Google Cloud KMS. O código é público.
 4. **Os direitos dos seus fãs.** Ajudamo-lo a responder aos pedidos para ver, corrigir, apagar, limitar
    ou transferir dados, ou para deixar de os usar.
 5. **Incidentes de segurança.** Se tivermos conhecimento de uma violação de dados que afete os dados dos

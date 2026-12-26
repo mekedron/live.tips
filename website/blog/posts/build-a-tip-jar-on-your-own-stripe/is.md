@@ -207,13 +207,16 @@ og bakslagi; skjár sem áhorfendur sjá, með markmiðinu og síðustu skilabo�
 læsing svo ókunnugur fikti ekki í spjaldtölvunni milli setta; og lagið með þúsund smáákvörðunum um hvað gerist þegar wifi staðarins
 dettur út í miðju setti.
 
-Það er einmitt það sem [live.tips](https://github.com/mekedron/live.tips) er — nákvæmlega þessi högun, fullkláruð, með MIT-leyfi.
-Takmarkaði lykillinn með þessum fimm heimildum — auk *Charges: Read*, til að sjá þjórfé sem greitt er á kortalesara — bendilslykkjan á
-`/v1/events`, sköpun Product/Price/Payment Link — allt keyrandi í tæki listamannsins, gegn hans eigin reikningi. Án aðgangs er enginn
-live.tips-netþjónn á Stripe-leiðinni; ef þú skráir þig inn fyrir annað tæki færast lykillinn og fyrirspurnalykkjan yfir á okkar. Í
-vafraútgáfunni án aðgangs er lykillinn vissulega í geymslu vafrans, svo notaðu uppsett app þar sem þú getur. Það er engin
-live.tips-innstæða neins staðar, sem við skrifuðum sérstaklega um í
-[hvernig live.tips fer með peninga](post:how-live-tips-handles-money).
+Það er einmitt það sem [live.tips](https://github.com/mekedron/live.tips) er — nákvæmlega þessi
+högun, fullkláruð, með MIT-leyfi. Takmarkaði lykillinn með þessum fimm heimildum — auk
+*Charges: Read*, til að sjá þjórfé sem greitt er á kortalesara — bendilslykkjan á `/v1/events`,
+sköpun Product/Price/Payment Link — allt keyrandi í tæki listamannsins, gegn hans eigin
+reikningi. Án aðgangs er enginn live.tips-netþjónn á Stripe-leiðinni; ef þú skráir þig inn
+fyrir annað tæki verður lykillinn sem þú tengir samt áfram í tækjunum þínum, og þjórféð þitt er
+vistað á þjóninum okkar, tilkynnt með vefkróki nema þú sért gestur. Í vafraútgáfunni er
+lykillinn vissulega í geymslu vafrans, svo notaðu uppsett app þar sem þú getur. Það er engin
+live.tips-innstæða neins staðar, sem við skrifuðum sérstaklega um í [hvernig live.tips fer með
+peninga](post:how-live-tips-handles-money).
 
 Lestu kóðann, taktu þá hluta sem þú vilt, eða notaðu hann bara. Punkturinn í þessari færslu er sá að högunin er hvorki leyndarmál né
 erfið: **Stripe hýsir þjórfékrukkuna þína ókeypis, og takmarkaður lykill auk fyrirspurnarlykkju er allt sem stendur á milli

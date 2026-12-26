@@ -5,11 +5,12 @@ updated: 2026-12-23
 updated_label: Sidst opdateret 23. december 2026
 ---
 
-Denne aftale er en del af [Brugsvilkårene](/da/terms/). Den gælder mellem **dig, kunstneren** (den
-dataansvarlige), og **Nikita Rabykin**, operatøren af live.tips (databehandleren), hver gang dine
-fans' personoplysninger passerer gennem en live.tips-server. Du accepterer den sammen med vilkårene,
-når du opretter en konto eller en drikkepengeside. Bruger du kun Stripe og ingen konto, passerer
-intet gennem vores server, og denne aftale har ikke noget at dække.
+Denne aftale er en del af [Brugsvilkårene](/da/terms/). Den gælder mellem **dig, kunstneren**
+(den dataansvarlige), og **Nikita Rabykin**, operatøren af live.tips (databehandleren), hver
+gang dine fans' personoplysninger passerer gennem en live.tips-server. I denne aftale betyder
+“dine fans” også de andre personer, der betaler gennem din Stripe-konto. Du accepterer den
+sammen med vilkårene, på de måder, vilkårene beskriver. Bruger du kun Stripe og ingen konto,
+passerer intet gennem vores server, og denne aftale har ikke noget at dække.
 
 ## Hvad vi behandler for dig
 
@@ -17,8 +18,9 @@ intet gennem vores server, og denne aftale har ikke noget at dække.
 | --- | --- |
 | **Formål** | At vise drikkepenge og sangønsker på din skærm, give dig besked og føre din drikkepengehistorik |
 | **Hvad vi gør med det** | Modtager, gemmer, viser, sender til dine enheder, sletter |
-| **Hvis data** | Dine fans' |
-| **Hvilke data** | Navn eller kaldenavn, hilsen, beløb, valuta, tidspunkt, betalingsmetode, ønsket sang |
+| **Hvis data** | Dine fans' og de andre personers, der betaler gennem din Stripe-konto |
+| **Hvilke data** | Navn eller kaldenavn, hilsen, beløb, valuta, tidspunkt, betalingsmetode, Stripes reference for betalingen, ønsket sang |
+| **Betalinger, der ikke er drikkepenge** | Hvis du logger ind med Apple eller Google og forbinder Stripe i den nuværende app, melder Stripe hvert gennemført betalingsforløb og hver vellykket betaling på din konto til os, med det, Stripe ved om betaleren. Så længe vi stadig opbevarer en Stripe-nøgle fra en tidligere version af appen, støder vores server også på disse betalinger, når den læser dine drikkepenge. Vi læser dem kun for at finde dine drikkepenge og gemmer intet af de andre. Hver betaling på en kortlæser tæller som drikkepenge |
 | **Hvor længe** | Så længe du bruger tjenesten. Navne og hilsner fjernes efter 24 måneder. På en drikkepengeside uden konto ryddes ikke-leverede drikkepenge inden for cirka 70 minutter |
 
 Vi beder ikke fans om følsomme data. En fan kan stadig skrive noget følsomt i en hilsen, så opfordr
@@ -27,7 +29,8 @@ dem ikke til det.
 ## Hvad du er ansvarlig for
 
 Du sørger for, at du har lov til at indsamle disse data, og at dine fans får besked om det.
-Drikkepengesiden fortæller dem det vigtigste for dig. Stripes betalingsside vises under din egen
+Drikkepengesiden fortæller dem det vigtigste for dig. Folk, der betaler dig for noget andet,
+ser ikke den side, så dem giver du selv besked. Stripes betalingsside vises under din egen
 Stripe-konto. Du svarer på dine fans' spørgsmål om deres data, og vi hjælper.
 
 ## Hvad vi forpligter os til
@@ -39,9 +42,11 @@ Stripe-konto. Du svarer på dine fans' spørgsmål om deres data, og vi hjælper
    fortæller vi dig det.
 2. **Fortrolighed.** Enhver, der har adgang til dataene, er forpligtet til at holde dem fortrolige. I
    dag er det én person, operatøren.
-3. **Sikkerhed.** Data er krypteret under overførsel og i hvile. Konti er adskilt af adgangsregler.
-   Stripe-nøgler krypteres endnu en gang med en nøgle, der opbevares i Google Cloud KMS. Koden er
-   offentlig.
+3. **Sikkerhed.** Data er krypteret under overførsel og i hvile. Konti er adskilt af
+   adgangsregler. En Stripe-nøgle, du forbinder i den nuværende app, bliver på dine enheder, og
+   vores server kan ikke læse den. Dine webhooks' signeringshemmeligheder og Stripe-nøgler fra
+   tidligere versioner af appen, som vi stadig opbevarer, krypteres endnu en gang med en nøgle,
+   der opbevares i Google Cloud KMS. Koden er offentlig.
 4. **Dine fans' rettigheder.** Vi hjælper dig med at besvare anmodninger om at se, rette, slette,
    begrænse eller flytte data eller om at holde op med at bruge dem.
 5. **Sikkerhedshændelser.** Får vi kendskab til et brud, der berører dine fans' data, fortæller vi dig

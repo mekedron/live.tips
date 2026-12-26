@@ -5,11 +5,12 @@ updated: 2026-12-23
 updated_label: Síðast uppfært 23. desember 2026
 ---
 
-Þessi samningur er hluti af [notkunarskilmálunum](/is/terms/). Hann gildir milli **þín, listamannsins**
-(ábyrgðaraðila), og **Nikita Rabykin**, rekstraraðila live.tips (vinnsluaðila), hvenær sem persónuupplýsingar
-aðdáenda þinna fara um live.tips-þjón. Þú samþykkir hann ásamt skilmálunum þegar þú stofnar aðgang eða býrð til
-þjórfjársíðu. Ef þú notar eingöngu Stripe og engan aðgang fer ekkert um þjóninn okkar og þessi samningur hefur
-ekkert til að ná yfir.
+Þessi samningur er hluti af [notkunarskilmálunum](/is/terms/). Hann gildir milli **þín,
+listamannsins** (ábyrgðaraðila), og **Nikita Rabykin**, rekstraraðila live.tips (vinnsluaðila),
+hvenær sem persónuupplýsingar aðdáenda þinna fara um live.tips-þjón. Í þessum samningi merkir
+„aðdáendur þínir“ einnig annað fólk sem greiðir í gegnum Stripe-reikninginn þinn. Þú samþykkir
+hann ásamt skilmálunum, með þeim hætti sem skilmálarnir lýsa. Ef þú notar eingöngu Stripe og
+engan aðgang fer ekkert um þjóninn okkar og þessi samningur hefur ekkert til að ná yfir.
 
 ## Hvað við vinnum fyrir þig
 
@@ -17,8 +18,9 @@ ekkert til að ná yfir.
 | --- | --- |
 | **Tilgangur** | Að sýna þjórfé og lagabeiðnir á skjánum þínum, láta þig vita og geyma þjórfésöguna þína |
 | **Hvað við gerum við gögnin** | Tökum við þeim, geymum, birtum, sendum í tækin þín, eyðum |
-| **Um hverja gögnin eru** | Aðdáendur þína |
-| **Hvaða gögn** | Nafn eða gælunafn, skilaboð, upphæð, gjaldmiðill, tími, greiðsluleið, umbeðið lag |
+| **Um hverja gögnin eru** | Aðdáendur þína, og annað fólk sem greiðir í gegnum Stripe-reikninginn þinn |
+| **Hvaða gögn** | Nafn eða gælunafn, skilaboð, upphæð, gjaldmiðill, tími, greiðsluleið, tilvísun Stripe í greiðsluna, umbeðið lag |
+| **Greiðslur sem eru ekki þjórfé** | Ef þú skráir þig inn með Apple eða Google og tengir Stripe í núverandi útgáfu appsins tilkynnir Stripe okkur um öll kaup sem lokið er á greiðslusíðu og allar greiðslur sem takast á reikningnum þínum, með því sem Stripe veit um greiðandann. Meðan við geymum enn Stripe-lykil úr eldri útgáfu appsins rekst þjónninn okkar líka á þessar greiðslur þegar hann les þjórféð þitt. Við lesum þær aðeins til að finna þjórféð þitt og geymum ekkert af hinum. Hver greiðsla um kortalesara telst þjórfé |
 | **Hversu lengi** | Meðan þú notar þjónustuna. Nöfn og skilaboð eru fjarlægð eftir 24 mánuði. Á þjórfjársíðu án aðgangs er óafhent þjórfé hreinsað burt innan um 70 mínútna |
 
 Við biðjum aðdáendur ekki um viðkvæm gögn. Aðdáandi getur samt skrifað eitthvað viðkvæmt í skilaboð, svo ekki
@@ -26,9 +28,10 @@ hvetja til þess.
 
 ## Á hverju þú berð ábyrgð
 
-Þú sérð til þess að þér sé heimilt að safna þessum gögnum og að aðdáendum þínum sé sagt frá því. Þjórfjársíðan
-segir þeim aðalatriðin fyrir þig. Greiðslusíða Stripe er sýnd undir þínum eigin Stripe-reikningi. Þú svarar
-spurningum aðdáenda þinna um gögn þeirra, og við hjálpum til.
+Þú sérð til þess að þér sé heimilt að safna þessum gögnum og að aðdáendum þínum sé sagt frá
+því. Þjórfjársíðan segir þeim aðalatriðin fyrir þig. Fólk sem greiðir þér fyrir eitthvað annað
+sér ekki þá síðu, svo þú segir því frá þessu sjálf(ur). Greiðslusíða Stripe er sýnd undir þínum
+eigin Stripe-reikningi. Þú svarar spurningum aðdáenda þinna um gögn þeirra, og við hjálpum til.
 
 ## Hvað við skuldbindum okkur til
 
@@ -38,8 +41,11 @@ spurningum aðdáenda þinna um gögn þeirra, og við hjálpum til.
    Ef við teljum að fyrirmæli brjóti gegn persónuverndarlögum látum við þig vita.
 2. **Trúnaður.** Allir sem hafa aðgang að gögnunum eru bundnir trúnaði um þau. Í dag er það ein manneskja,
    rekstraraðilinn.
-3. **Öryggi.** Gögn eru dulkóðuð í flutningi og í hvíld. Aðgangar eru aðskildir með aðgangsreglum. Stripe-lyklar
-   eru dulkóðaðir í annað sinn með lykli sem er geymdur í Google Cloud KMS. Kóðinn er opinber.
+3. **Öryggi.** Gögn eru dulkóðuð í flutningi og í hvíld. Aðgangar eru aðskildir með
+   aðgangsreglum. Stripe-lykill sem þú tengir í núverandi útgáfu appsins verður áfram í
+   tækjunum þínum, og þjónninn okkar getur ekki lesið hann. Staðfestingarleyndarmál vefkrókanna
+   þinna, og Stripe-lyklar úr eldri útgáfum appsins sem við geymum enn, eru dulkóðuð í annað
+   sinn með lykli sem er geymdur í Google Cloud KMS. Kóðinn er opinber.
 4. **Réttindi aðdáenda þinna.** Við hjálpum þér að svara beiðnum um að sjá, leiðrétta, eyða, takmarka eða flytja
    gögn, eða um að hætta að nota þau.
 5. **Öryggisbrestir.** Ef við fáum vitneskju um öryggisbrest sem snertir gögn aðdáenda þinna látum við þig vita án
