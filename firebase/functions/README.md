@@ -405,8 +405,9 @@ node scripts/remind-key-move.mjs --until 2027-02-02 --apply  # send
   reminded, so a second run skips it. The switches for tips and song requests do
   not matter here, the device's own push switch does. An account that moves while
   the script runs gets nothing, and a device that several entries or accounts
-  name gets one push. A push that Google could not deliver may still arrive
-  until the end date.
+  name gets one push. It can get a second one in a later run when it belongs to
+  two accounts and the first one has moved by then, because the other still has
+  to. A push that Google could not deliver may still arrive until the end date.
 
 ### Keys that were synced in plaintext
 
