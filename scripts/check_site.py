@@ -84,8 +84,8 @@ class Checker:
                 self.fail(rel, "hreflang=%s points at %s which was never written"
                           % (hreflang, href))
 
-        # The footer links every legal document from every page, and the legal
-        # texts link each other: a missing one is a dead link in every locale.
+        # The footer links every legal document and /changelog/ from every page,
+        # and the legal texts link each other: a missing one is a dead link in every locale.
         # /app/ and /stage/ are assembled after this build.
         for href in sorted(set(INTERNAL_RE.findall(html))):
             if href.startswith(("/app/", "/stage/")):

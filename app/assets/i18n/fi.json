@@ -615,5 +615,11 @@
   "widgets.tip_tile.hours_ago": "{n} h sitten",
   "widgets.tip_tile.just_now": "juuri nyt",
   "widgets.tip_tile.min_ago": "{n} min sitten",
-  "widgets.tip_tile.no_message": "Ei viestiä"
+  "widgets.tip_tile.no_message": "Ei viestiä",
+  "news.title": "Uutta",
+  "news.row_subtitle": "live.tipsin muutokset",
+  "news.read_more": "Lue lisää",
+  "news.important": "Tärkeää",
+  "news.empty_title": "Ei vielä uutisia",
+  "news.empty_subtitle": "Kun live.tips muuttuu, voit lukea siitä täältä."
 }

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="{{html_lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{doc_title}}{{title_suffix}}</title>
+<meta name="description" content="{{meta_description}}">
+<!-- Self-referential, like every other page here. -->
+<link rel="canonical" href="{{canonical_url}}">
+{{hreflang_links}}
+<meta name="robots" content="index, follow">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF6F1">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14110E">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="live.tips">
+<meta property="og:url" content="{{og_url}}">
+<meta property="og:title" content="{{doc_title}}">
+<meta property="og:description" content="{{meta_description}}">
+<meta property="og:image" content="{{og_image}}">
+<meta property="og:image:alt" content="{{og_image_alt}}">
+<meta property="og:locale" content="{{og_locale}}">
+{{og_locale_alternates}}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{doc_title}}">
+<meta name="twitter:description" content="{{meta_description}}">
+<meta name="twitter:image" content="{{og_image}}">
+
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+{{font_preloads}}
+<style>
+{{> partials/style.css}}
+{{> partials/blog.css}}
+
+  .news { list-style: none; margin: 40px 0 0; padding: 0; }
+  .news > li { padding: 28px 0; border-top: 1px solid var(--border); }
+  .news h2 {
+    font-family: Outfit, 'Noto Sans', system-ui, sans-serif;
+    font-size: 24px; font-weight: 700; line-height: 1.25;
+    letter-spacing: -.01em; margin: 8px 0 10px;
+  }
+  .news p { font-size: 17px; line-height: 1.7; margin: 0 0 12px; }
+  .news p:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+
+{{> partials/langbar.html}}
+
+{{> partials/header.html}}
+
+<main id="top">
+  <article class="wrap post-wrap">
+    <header class="post-header">
+      <h1>{{doc_title}}</h1>
+      <p class="lede">{{doc_lede}}</p>
+    </header>
+    <ol class="news">
+{{news_items}}
+    </ol>
+  </article>
+</main>
+
+{{> partials/footer.html}}
+
+<!-- data-cfasync opts this script out of Cloudflare Rocket Loader: deferring it
+     would flash the wrong theme. Shared verbatim with the landing and the blog. -->
+<script data-cfasync="false">
+(function () {
+  'use strict';
+
+{{> partials/chrome.js}}
+})();
+</script>
+</body>
+</html>

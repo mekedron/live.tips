@@ -6,6 +6,7 @@ the localized blog; both read the same locale registry, fill the same
 `{{placeholder}}` templates, and splice in the same `website/i18n/partials/`
 chrome. Everything they agree on lives here.
 """
+import datetime
 import html
 import json
 import os
@@ -19,6 +20,8 @@ I18N = os.path.join(WEB, "i18n")
 STRINGS = os.path.join(I18N, "strings")
 PARTIALS = os.path.join(I18N, "partials")
 TEMPLATES = os.path.join(I18N, "templates")
+APP_I18N = os.path.join(ROOT, "app", "assets", "i18n")
+NEWS = os.path.join(ROOT, "app", "assets", "news.json")
 
 PLACEHOLDER_RE = re.compile(r"\{\{\s*([\w.\-]+)\s*\}\}")
 
@@ -28,6 +31,11 @@ PLACEHOLDER_RE = re.compile(r"\{\{\s*([\w.\-]+)\s*\}\}")
 # tokens. Partials are stored without a trailing newline; the include token's
 # own line break supplies it.
 INCLUDE_RE = re.compile(r"\{\{>\s*([\w./\-]+)\s*\}\}")
+
+
+class BuildError(Exception):
+    """A content mistake the author must fix; fails the build rather than
+    quietly publishing a broken page."""
 
 
 def load_json(path):
@@ -60,6 +68,12 @@ def legal_path(slug, code, default):
     it through build_legal would make build_blog import it circularly.
     """
     return "/%s/" % slug if code == default else "/%s/%s/" % (code, slug)
+
+
+def changelog_path(code, default):
+    """URL of the "What's new" page in one language. Here for the same reason as
+    `legal_path`: the shared footer links to it from every page."""
+    return legal_path("changelog", code, default)
 
 
 def resolve_includes(text, depth=0):
@@ -200,3 +214,99 @@ def sitemap_document(entries):
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
             '        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
             + "\n".join(entries) + "\n</urlset>\n")
+
+
+# --- News: one list for the app and for /changelog/ -------------------------
+
+# What an entry may say about whom it concerns, and which screen its button may
+# open. The app's enums (app/lib/domain/news.dart) carry the same names.
+NEWS_AUDIENCES = ("stripe", "account")
+NEWS_ACTIONS = ("songRequests",)
+
+NEWS_KEYS = {"id", "date", "important", "for", "opens", "text"}
+
+# `{settings.requests.row_title}` in a news text stands for the name the app
+# shows for that row or button in the reader's language.
+NEWS_NAME_RE = re.compile(r"\{([\w.]+)\}")
+
+
+def load_news(codes, path=NEWS):
+    """Every news entry, newest first. Raises BuildError naming every gap."""
+    news, errors = load_json(path), []
+    app_en = load_json(os.path.join(APP_I18N, "en.json"))
+    seen = set()
+    for n, entry in enumerate(news):
+        where = "news.json: %s" % entry.get("id", "entry %d" % (n + 1))
+
+        def fail(msg):
+            errors.append("%s: %s" % (where, msg))
+
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", str(entry.get("id", ""))):
+            fail("`id` must be lower-case words joined by dashes")
+        if entry.get("id") in seen:
+            fail("`id` is used twice")
+        seen.add(entry.get("id"))
+        try:
+            if datetime.date.fromisoformat(entry["date"]).isoformat() != entry["date"]:
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            fail("`date` must be a day like 2026-08-06")
+        for key in sorted(set(entry) - NEWS_KEYS):
+            fail("unknown field `%s`" % key)
+        if not isinstance(entry.get("important", False), bool):
+            fail("`important` must be true or false")
+        for audience in entry.get("for", []):
+            if audience not in NEWS_AUDIENCES:
+                fail("`for` knows %s, not %r" % (", ".join(NEWS_AUDIENCES), audience))
+        if "opens" in entry:
+            if entry["opens"] not in NEWS_ACTIONS:
+                fail("`opens` knows %s, not %r" % (", ".join(NEWS_ACTIONS), entry["opens"]))
+            if not entry.get("important"):
+                fail("only an important entry has a page, and so a button")
+
+        fields = {"title", "body"}
+        if entry.get("important"):
+            fields.add("summary")
+        if "opens" in entry:
+            fields.add("button")
+        text = entry.get("text", {})
+        for code in sorted(set(text) - set(codes)):
+            fail("%s is not a language of live.tips" % code)
+        names = None
+        for code in codes:
+            if code not in text:
+                fail("no text in %s" % code)
+                continue
+            t = text[code]
+            for key in sorted(fields - set(t)):
+                fail("%s has no `%s`" % (code, key))
+            for key in sorted(set(t) - fields):
+                fail("%s has a `%s` this entry does not use" % (code, key))
+            body = t.get("body", [])
+            if not isinstance(body, list) or not body:
+                fail("%s: `body` must be a list of paragraphs" % code)
+                body = []
+            strings = [t[k] for k in ("title", "summary", "button") if k in t] + body
+            if not all(isinstance(v, str) and v.strip() for v in strings):
+                fail("%s has an empty text" % code)
+                continue
+            used = sorted(NEWS_NAME_RE.findall(" ".join(strings)))
+            for key in used:
+                if key not in app_en:
+                    fail("%s names {%s}, which app/assets/i18n/en.json does not have"
+                         % (code, key))
+            if names is None:
+                names = used
+            elif used != names:
+                fail("%s names other rows or buttons than %s" % (code, codes[0]))
+    dates = [str(e.get("date")) for e in news]
+    if dates != sorted(dates, reverse=True):
+        errors.append("news.json: the newest entry must come first")
+    if errors:
+        raise BuildError("\n".join(errors))
+    return news
+
+
+def news_text(text, app_strings):
+    """`text` with every {app.key} replaced by the name the app shows for it."""
+    return NEWS_NAME_RE.sub(lambda m: app_strings[m.group(1)], text)

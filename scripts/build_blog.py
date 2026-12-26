@@ -40,7 +40,7 @@ import shutil
 
 import markdown
 
-from site_common import (I18N, WEB, esc, font_preloads, js_literal, legal_path,
+from site_common import (I18N, WEB, BuildError, changelog_path, esc, font_preloads, js_literal, legal_path,
                          load_strings, load_template, render, sitemap_url, write)
 
 BLOG = os.path.join(WEB, "blog")
@@ -64,11 +64,6 @@ WORDS_PER_MINUTE = 200
 LINK_TARGET_RE = re.compile(r'(?<=\]\()([^)\s]+)((?:\s+"[^"]*")?\))')
 
 FRONTMATTER_FENCE = "---"
-
-
-class BuildError(Exception):
-    """A content mistake the author must fix; fails the build rather than
-    quietly publishing a broken page."""
 
 
 # --------------------------------------------------------------------------
@@ -514,6 +509,7 @@ def build(out_dir, base, ctx):
             "privacy_href": legal_path("privacy", lang, default),
             "terms_href": legal_path("terms", lang, default),
             "dpa_href": legal_path("dpa", lang, default),
+            "changelog_href": changelog_path(lang, default),
             "gh_stars_badge": ctx["gh_stars_badge"],
             "html_lang": lang,
             "lang_switcher_options": "".join(

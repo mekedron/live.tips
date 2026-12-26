@@ -15,3 +15,48 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## News ("What's new")
+
+[`assets/news.json`](assets/news.json) is the one list of news, newest first. It feeds the
+app (a dialog after an update, and "What's new" in Settings) and the public page
+<https://live.tips/changelog/>. The app ships it inside the build: reading news makes no
+request, and which entries were read stays on the device.
+
+**A change that artists or fans notice adds an entry in the same pull request:**
+
+1. Put it at the top of `assets/news.json`:
+
+   ```json
+   {
+     "id": "song-requests",
+     "date": "2026-07-14",
+     "text": {
+       "en": { "title": "Fans can request songs", "body": ["One paragraph.", "Another."] },
+       "de": { "title": "…", "body": ["…"] }
+     }
+   }
+   ```
+
+   Every language of the app is required. `id` never changes after the release, because the
+   device remembers the entry by it.
+2. Run `python3 tool/gen_news.py`. It refuses an incomplete entry and writes
+   `lib/domain/news_entries.g.dart`. Commit both files.
+3. Run `flutter test test/news_test.dart`. The website build makes the same check, so an
+   incomplete entry also stops the deploy.
+
+Name a row or button by its key from `assets/i18n/en.json`, for example
+`{settings.requests.row_title}`. The app and the website fill in the name the app shows in
+that language, which is still English where the translation is missing.
+
+Optional fields:
+
+| Field | Meaning |
+| --- | --- |
+| `"important": true` | The dialog shows only the `summary`, which every language then needs. The entry stays unread, with a dot on Settings, until the artist opens its page. Use it when the artist has to do something. |
+| `"for": ["stripe", "account"]` | Only artists to whom all of these apply see it in the app. The website shows every entry. |
+| `"opens": "songRequests"` | A button on the page of an important entry, with the text `button` in every language. The screens are `NewsAction` in `lib/domain/news.dart` and `NEWS_ACTIONS` in `../scripts/site_common.py`. |
+
+A device without a profile and account marks every entry as skipped, so a new artist gets
+no old news. To see the dialog again in the browser, delete the key
+`flutter.news_marks_v1` from the site's local storage and reload.

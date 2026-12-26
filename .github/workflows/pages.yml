@@ -24,6 +24,8 @@ on:
       - 'website/**'
       - 'scripts/build_site.py'
       - 'scripts/build_blog.py'
+      - 'scripts/build_legal.py'
+      - 'scripts/build_changelog.py'
       - 'scripts/site_common.py'
       - 'scripts/check_site.py'
       - 'scripts/requirements.txt'

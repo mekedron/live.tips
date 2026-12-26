@@ -14,6 +14,7 @@ import '../../domain/device_kind.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/news.dart';
 import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
 import '../../state/root_world.dart';
@@ -21,6 +22,8 @@ import '../../widgets/language_switcher.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/sign_in_sheet.dart';
+import '../news/news_screen.dart';
+import '../news/news_widgets.dart';
 import '../shell/app_shell.dart';
 import 'account_details_screen.dart';
 import 'cloud_account_screen.dart';
@@ -175,7 +178,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               )
             : activeProfile);
 
+    final unreadNews = ref.watch(unreadImportantNewsProvider);
+
     final sections = <Widget>[
+      for (final entry in unreadNews) UnreadNewsCard(entry: entry),
       // --------------------------------------------------- cloud account ---
       // TWO rows, mirroring the profile group below: who is signed in (a door
       // to everything that edits the ACCOUNT — name, sign-in methods,
@@ -494,6 +500,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: s.t('settings.device_kind.row_subtitle'),
             chevron: true,
             onTap: _confirmChangeDeviceKind,
+          ),
+        ],
+      ),
+      // --------------------------------------------------------- news ---
+      LtRowGroup(
+        children: [
+          LtRow(
+            leading: LtUnreadDot(
+              unread: unreadNews.isNotEmpty,
+              semanticLabel: s.t('news.important'),
+              child: Icon(Icons.campaign_rounded,
+                  size: 22, color: c.textSecondary),
+            ),
+            title: s.t('news.title'),
+            subtitle: s.t('news.row_subtitle'),
+            chevron: true,
+            onTap: () => Navigator.of(context).push(
+              RootBoundRoute(builder: (_) => const NewsScreen()),
+            ),
           ),
         ],
       ),
