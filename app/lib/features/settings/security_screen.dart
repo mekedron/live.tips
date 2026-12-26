@@ -307,6 +307,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           duration: const Duration(seconds: 10),
         ));
     final attempt = await leftovers.begin(StripeLeaving.account, cleanUps);
+    // Closed already, and nobody was asked.
+    if (!mounted) return leftovers.refused(attempt);
     List<String> stranded;
     try {
       stranded = await runAccountDelete(ref,

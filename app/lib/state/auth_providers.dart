@@ -849,6 +849,54 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       await forgetCloudAccountOnDevice(ref, uid, bandIds);
     });
 
+/// [forgetCloudAccountOnDevice] for an account whose session has ended by
+/// itself, which is why nobody can name its bands any more.
+final forgetAccountProvider = Provider<Future<void> Function(String uid)>(
+    (ref) => (uid) => forgetCloudAccountOnDevice(ref, uid, const []));
+
+/// Account [uid], the open one, was deleted on the server: it goes from this device, too,
+/// and the session ends.
+///
+/// The same broom, in the same order, as the venue scrub: secrets first, while
+/// the repository can still NAME the bands (after the sign-out the band list is
+/// gone), then the prefs, then the session, then the directory row.
+final leaveDeletedAccountProvider =
+    Provider<Future<void> Function(String uid)>((ref) => (uid) async {
+          final local = ref.read(localStoreProvider);
+          final secure = ref.read(secureStoreProvider);
+          final bandIds =
+              ref.read(accountsDirectoryProvider).activeAccountId == uid
+                  ? ref
+                      .read(accountDataRepositoryProvider)
+                      .listBands()
+                      .map((b) => b.id)
+                      .toList()
+                  : const <String>[];
+          for (final id in {...bandIds, ...local.readStripeKeyBands(uid)}) {
+            try {
+              await secure.wipeAccount(id);
+            } catch (_) {
+              // Locked keychain: tombstone so the boot-time retry finishes the
+              // job.
+              await local.addPendingSecretWipe(id);
+            }
+            await local.wipeAccount(id);
+          }
+          await local.clearStripeKeyBands(uid);
+          await local.clearActiveCloudBand(uid);
+          // The account is gone; the device falls back to another it did not
+          // choose. Land on the chooser, not auto-opened into the fallback's
+          // lone profile — the same rule sign-out obeys
+          // (holdPickerAfterAccountExit). Set before the sign-out flips the
+          // active account, which is what schedules that reload.
+          ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+          await ref.read(authControllerProvider.notifier).signOut();
+          // No collapsed switcher row this time: an ordinary sign-out keeps the
+          // entry so you can come back, and there is nothing left to come back
+          // to.
+          await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+        });
+
 /// Everything this device holds FOR the cloud account [uid], dropped: the
 /// keychain secrets and device-local blobs of [bandIds] (the profiles it
 /// cached), which profile it was on, and its entry in the account switcher.

@@ -839,6 +839,68 @@ class FirestoreRepository implements AccountDataRepository {
     );
   }
 
+  /// [fetchStripeBand] for every band the server has, with its name. Null for
+  /// one that is there but cannot be read.
+  Future<Map<String, ({String name, StripeBand stripe})?>>
+      fetchStripeBands() async {
+    final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs;
+    try {
+      docs = (await _serverGet(_bandsCol)).docs;
+    } catch (_) {
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
+    return {
+      for (final doc in docs)
+        doc.id: switch (_decodeBand(doc.id, doc.data())) {
+          final band? => (
+              name: band.account.name,
+              stripe: (
+                connection: band.stripeConnection,
+                tipJar: band.tipJar,
+                settings: band.bandSettings ?? const BandSettings(),
+              ),
+            ),
+          null => null,
+        },
+    };
+  }
+
+  /// Whether the server still has the record that every sign-in writes for the
+  /// account. Other parts of that document do not count: the app also writes
+  /// those on its own, even into an account that was just deleted.
+  Future<bool> fetchAccountStands() async {
+    try {
+      final get = serverDocOverride;
+      final doc = await (get != null
+          ? get(_userDoc)
+          : _userDoc.get(const GetOptions(source: Source.server)));
+      return doc.data()?['authProvider'] != null;
+    } catch (_) {
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
+  }
+
+  /// The rest of a disconnect that the server has done: the band lets go of
+  /// tip link [linkId]. False, with nothing changed, when another device has
+  /// connected Stripe or made another link in the meantime.
+  Future<bool> clearDisconnectedTipJar(String bandId, String linkId) async {
+    final cleared = await _db.runTransaction<bool>((tx) async {
+      final data = (await tx.get(_bandDoc(bandId))).data();
+      final band = data == null ? null : _decodeBand(bandId, data);
+      if (band == null || band.stripeConnection != null) return false;
+      final jar = band.tipJar;
+      if (jar == null) return true;
+      if (jar.paymentLinkId != linkId) return false;
+      tx.update(_bandDoc(bandId), {
+        'tipJar': FieldValue.delete(),
+        'updatedAtMs': _nowMs,
+      });
+      return true;
+    });
+    if (cleared) _bands[bandId]?.tipJar = null;
+    return cleared;
+  }
+
   /// Makes a test's server unreachable: fake_cloud_firestore always answers.
   @visibleForTesting
   Future<DocumentSnapshot<Map<String, dynamic>>> Function(

@@ -18,6 +18,8 @@ import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
+import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
@@ -93,10 +95,12 @@ void main() {
 
   /// The app is killed and starts again.
   Future<StripeDevice> restart(
-      WidgetTester tester, StripeWorld w, StripeDevice device) async {
+      WidgetTester tester, StripeWorld w, StripeDevice device,
+      {bool signedIn = true, bool guest = false}) async {
     await tester.pumpWidget(const SizedBox());
     late StripeDevice again;
-    await tester.runAsync(() async => again = await w.device(restarts: device));
+    await tester.runAsync(() async => again = await w.device(
+        restarts: device, signedIn: signedIn, guest: guest));
     await start(tester, again);
     return again;
   }
@@ -295,7 +299,7 @@ void main() {
       final phone = await w.device();
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       final laptop = await w.device(id: 'laptop');
-      await laptop.stripe.disconnect();
+      await laptop.stripe.disconnect(StripeWorld.band);
       await pumpEventQueue();
       await laptop.stripe.connect(other, draft: StripeDevice.draft);
       await pumpEventQueue();
@@ -690,11 +694,18 @@ void main() {
     Future<void> erase(WidgetTester tester, StripeWorld w) =>
         tester.runAsync(() async {
           await w.bandDoc().delete();
+          await w.db.doc('users/${StripeWorld.uid}').delete();
           await pumpEventQueue();
         });
 
+    /// The lists, without the note that a deletion was tried.
+    List<KeptLeftovers> lists(StripeDevice device) => [
+          for (final kept in device.local.readStripeLeftovers())
+            if (!kept.isAccountTry) kept,
+        ];
+
     StripeLeftovers? saved(StripeDevice device) =>
-        device.local.readStripeLeftovers().singleOrNull?.left;
+        lists(device).singleOrNull?.left;
 
     bool linkWorks(StripeWorld w) =>
         w.stripe.links.values.single['active'] as bool;
@@ -937,14 +948,14 @@ void main() {
       await deleteAccount(tester);
       final repo = phone.container.read(accountDataRepositoryProvider)
           as FirestoreRepository;
-      repo.serverDocOverride = (_) async => throw Exception('offline');
+      repo.serverGetOverride = (_) async => throw Exception('offline');
       await erase(tester, w);
       await settle(tester);
       expect(repo.listBands(), isEmpty);
       expectUntouched(w);
       expect(await phone.key, key);
 
-      repo.serverDocOverride = null;
+      repo.serverGetOverride = null;
       for (final state in [
         AppLifecycleState.inactive,
         AppLifecycleState.resumed,
@@ -960,9 +971,9 @@ void main() {
       final repo = tablet.container.read(accountDataRepositoryProvider)
           as FirestoreRepository;
       var asked = 0;
-      repo.serverDocOverride = (doc) {
+      repo.serverGetOverride = (query) {
         asked++;
-        return doc.get();
+        return query.get();
       };
       w.liveTips.losesAnswerOf = 'stripeDisconnect';
       await open(tester, tablet, const StripeKeyScreen());
@@ -1020,12 +1031,12 @@ void main() {
 
       account.fails = AccountCallErrorKind.network;
       await deleteAccount(tester);
-      final first = tablet.local.readStripeLeftovers().single.toJson();
+      final first = lists(tablet).single.toJson();
       account.fails = AccountCallErrorKind.unauthenticated;
       await deleteAccount(tester);
       ScaffoldMessenger.of(tester.element(find.byType(SecurityScreen)))
           .clearSnackBars();
-      expect(tablet.local.readStripeLeftovers().single.toJson(), first);
+      expect(lists(tablet).single.toJson(), first);
       expect(cleanUp, findsNothing);
 
       await erase(tester, w);
@@ -1062,20 +1073,406 @@ void main() {
       expectUntouched(w);
     });
 
-    testWidgets('a list from before a new connection is dropped',
-        (tester) async {
-      final account = _Account()..fails = AccountCallErrorKind.network;
-      final (w, tablet) =
-          await moved(tester, withKey: false, account: account);
-      await open(tester, tablet, const SecurityScreen());
-      await deleteAccount(tester);
+    // --- The artist goes on using the app ---
+
+    final gone = find.text('Your account and everything in it are gone.');
+
+    /// What another device, or this one, changes on the band meanwhile.
+    Future<void> change(WidgetTester tester, StripeWorld w,
+        {String? link, String? connection}) async {
       await tester.runAsync(() async {
-        await w.bandDoc().update({'stripeConnection.connectionId': 'conn_new'});
+        if (link != null) {
+          w.stripe.links[link] = {'account': 'A', 'active': true};
+        }
+        await w.bandDoc().update({
+          if (link != null) 'tipJar': w.jar(link).toJson(),
+          'stripeConnection.connectionId': ?connection,
+        });
         await pumpEventQueue();
       });
       await settle(tester);
+    }
+
+    /// The try was [ago].
+    Future<void> age(StripeDevice device, Duration? ago) async {
+      final all = [
+        for (final kept in device.local.readStripeLeftovers())
+          jsonDecode(jsonEncode(kept.toJson())) as Map<String, dynamic>,
+      ];
+      for (final kept in all) {
+        final mark = kept['unconfirmed'] as Map;
+        ago == null
+            ? mark.remove('atMs')
+            : mark['atMs'] =
+                DateTime.now().subtract(ago).millisecondsSinceEpoch;
+      }
+      await device.local.replaceStripeLeftovers(
+          {for (final kept in all) kept['id'] as String},
+          [for (final kept in all) KeptLeftovers.fromJson(kept)]);
+    }
+
+    /// An account whose deletion got no answer, and which is still there.
+    Future<(StripeWorld, StripeDevice, _Account)> tried(WidgetTester tester,
+        {required bool withKey}) async {
+      final account = _Account()..fails = AccountCallErrorKind.network;
+      final (w, device) =
+          await moved(tester, withKey: withKey, account: account);
+      await open(tester, device, const SecurityScreen());
+      await deleteAccount(tester);
+      return (w, device, account);
+    }
+
+    for (final withKey in [true, false]) {
+      final which = withKey ? 'with the key' : 'without the key';
+
+      testWidgets('1. a guest, $which: a new tip link is no disconnect',
+          (tester) async {
+        final w = StripeWorld()
+          ..stripe.allow(key, denied: {'webhook_endpoints'});
+        late StripeDevice phone;
+        await tester.runAsync(() async {
+          await w.addBand();
+          phone = await w.device(guest: true);
+          await phone.stripe.connect(key, draft: StripeDevice.draft);
+          if (!withKey) await phone.stripe.removeKey();
+          await pumpEventQueue();
+        });
+        await start(tester, phone);
+        w.liveTips.unreachable = 'stripeDisconnect';
+        await tester.runAsync(() => expectLater(
+            phone.stripe.disconnect(StripeWorld.band), throwsA(anything)));
+        await settle(tester);
+        expect(lists(phone), hasLength(1));
+
+        await change(tester, w, link: 'plink_new');
+        await settle(tester);
+        expect(lists(phone), isEmpty);
+        expect(cleanUp, findsNothing);
+        expect(await phone.key, withKey ? key : isNull);
+        expect(phone.app.tipJar!.paymentLinkId, 'plink_new');
+        expect(((await w.bandData())['tipJar'] as Map)['paymentLinkId'],
+            'plink_new');
+        expect(w.stripe.links['plink_new']!['active'], isTrue);
+      });
+
+      testWidgets('2. account, $which: the list follows the band',
+          (tester) async {
+        final (w, device, _) = await tried(tester, withKey: withKey);
+        await change(tester, w, link: 'plink_new', connection: 'conn_new');
+        expect(cleanUp, findsNothing);
+        final kept = lists(device).single;
+        expect(kept.id, 'plink_new');
+        expect(kept.left.webhook, endsWith('/conn_new'));
+        expect(kept.unconfirmed!.atMs, isNotNull);
+
+        await erase(tester, w);
+        await settle(tester);
+        expect(w.stripe.links['plink_new']!['active'], !withKey);
+        expect(await device.key, isNull);
+        expect(cleanUp, withKey ? findsNothing : findsOneWidget);
+        expect(find.textContaining('/conn_new'),
+            withKey ? findsNothing : findsOneWidget);
+      });
+
+      testWidgets('3. $which: the session ends by itself', (tester) async {
+        final (w, device, _) = await tried(tester, withKey: withKey);
+        await erase(tester, w);
+        final again = await restart(tester, w, device, signedIn: false);
+        expect(again.secure.values, isEmpty);
+        expect(again.local.readStripeKeyBands(StripeWorld.uid), isEmpty);
+        expect(
+            again.container
+                .read(accountsDirectoryProvider)
+                .contains(StripeWorld.uid),
+            isFalse);
+        // Nobody can know, so nothing is switched off.
+        expect(cleanUp, findsOneWidget);
+        expect(linkWorks(w), isTrue);
+      });
+
+      testWidgets('4. $which: a deleted account does not stay open',
+          (tester) async {
+        final (w, device, _) = await tried(tester, withKey: withKey);
+        expect(unclear, findsOneWidget);
+        await erase(tester, w);
+        await settle(tester);
+        expect(gone, findsOneWidget);
+        expect(unclear, findsNothing);
+        expect(device.container.read(authControllerProvider).user, isNull);
+        expect(
+            device.container
+                .read(accountsDirectoryProvider)
+                .contains(StripeWorld.uid),
+            isFalse);
+        await expectCleanedUp(tester, w, device, withKey: withKey);
+      });
+
+      testWidgets('4. $which: nor after a restart', (tester) async {
+        final (w, device, _) = await tried(tester, withKey: withKey);
+        // Closed before it hears of the deletion.
+        await tester.pumpWidget(const SizedBox());
+        await erase(tester, w);
+        final again = await restart(tester, w, device);
+        expect(gone, findsOneWidget);
+        expect(again.container.read(authControllerProvider).user, isNull);
+        await expectCleanedUp(tester, w, again, withKey: withKey);
+      });
+    }
+
+    testWidgets('1. what a second device connects after the look at the server '
+        'stays', (tester) async {
+      final (w, phone) = await moved(tester, withKey: true);
+      final repo = phone.container.read(accountDataRepositoryProvider)
+          as FirestoreRepository;
+      w.liveTips.losesAnswerOf = 'stripeDisconnect';
+      final connection = (await w.bandData())['stripeConnection'] as Map;
+      var raced = false;
+      repo.serverGetOverride = (query) async {
+        final answer = await query.get();
+        final data = answer.docs.single.data() as Map;
+        if (!raced && data['stripeConnection'] == null) {
+          raced = true;
+          await w.bandDoc().update({
+            'tipJar': w.jar('plink_new').toJson(),
+            'stripeConnection': {...connection, 'connectionId': 'conn_new'},
+          });
+        }
+        return answer;
+      };
+      await start(tester, phone);
+      await tester.runAsync(() => expectLater(
+          phone.stripe.disconnect(StripeWorld.band), throwsA(anything)));
+      await settle(tester);
+      expect(raced, isTrue);
+      final data = await w.bandData();
+      expect((data['tipJar'] as Map)['paymentLinkId'], 'plink_new');
+      expect((data['stripeConnection'] as Map)['connectionId'], 'conn_new');
+      expect(await phone.key, key);
+      expect(lists(phone), isEmpty);
       expect(cleanUp, findsNothing);
-      expect(saved(tablet), isNull);
+    });
+
+    testWidgets('1. a disconnect: the list goes when Stripe is connected again',
+        (tester) async {
+      final (w, tablet) = await moved(tester, withKey: false);
+      w.liveTips.unreachable = 'stripeDisconnect';
+      await start(tester, tablet);
+      await tester.runAsync(() => expectLater(
+          tablet.stripe.disconnect(StripeWorld.band), throwsA(anything)));
+      expect(lists(tablet), hasLength(1));
+      await change(tester, w, connection: 'conn_new');
+      expect(cleanUp, findsNothing);
+      expect(lists(tablet), isEmpty);
+    });
+
+    testWidgets('2. profile: the list follows the band', (tester) async {
+      final (w, tablet) = await moved(tester, withKey: false);
+      final leftovers =
+          tablet.container.read(stripeLeftoversProvider.notifier);
+      await start(tester, tablet);
+      await tester.runAsync(() async => leftovers.unclear(await leftovers.begin(
+          StripeLeaving.profile,
+          [await tablet.stripe.cleanUpFor(StripeWorld.band)])));
+      await settle(tester);
+      await change(tester, w, link: 'plink_new', connection: 'conn_new');
+      expect(lists(tablet).single.id, 'plink_new');
+      await tester.runAsync(() async {
+        await w.bandDoc().delete();
+        await pumpEventQueue();
+      });
+      await settle(tester);
+      expect(cleanUp, findsOneWidget);
+      expect(find.textContaining('/conn_new'), findsOneWidget);
+      expect(gone, findsNothing);
+    });
+
+    testWidgets('2. a profile made after the try is in the list, too',
+        (tester) async {
+      final (w, tablet, _) = await tried(tester, withKey: false);
+      await tester.runAsync(() async {
+        await w.addBand(id: 'acc_two', name: 'Two', link: 'plink_two');
+        await pumpEventQueue();
+      });
+      await settle(tester);
+      expect({for (final kept in lists(tablet)) kept.left.bandName},
+          {'Neon Foxes', 'Two'});
+      expect(cleanUp, findsNothing);
+      // The session ends: both are shown.
+      await restart(tester, w, tablet, signedIn: false);
+      expect(find.text('Tips — Neon Foxes'), findsWidgets);
+      expect(lists(tablet), hasLength(2));
+    });
+
+    testWidgets('4. an account that never had Stripe', (tester) async {
+      for (final restarts in [false, true]) {
+        final w = StripeWorld();
+        final account = _Account()..fails = AccountCallErrorKind.network;
+        late StripeDevice phone;
+        await tester.runAsync(() async {
+          await w.addBand();
+          phone = await w.device(
+              also: [accountServiceProvider.overrideWithValue(account)]);
+        });
+        await open(tester, phone, const SecurityScreen());
+        await deleteAccount(tester);
+        expect(unclear, findsOneWidget);
+        expect(phone.container.read(authControllerProvider).user, isNotNull);
+        if (restarts) await tester.pumpWidget(const SizedBox());
+        await erase(tester, w);
+        if (restarts) phone = await restart(tester, w, phone);
+        await settle(tester);
+        expect(gone, findsOneWidget);
+        expect(cleanUp, findsNothing);
+        expect(phone.container.read(authControllerProvider).user, isNull);
+        expect(phone.local.readStripeLeftovers(), isEmpty);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('4. one missing profile of two is no proof', (tester) async {
+      final (w, phone, _) = await tried(tester, withKey: true);
+      await tester.runAsync(() async {
+        await w.addBand(id: 'acc_two', name: 'Two');
+        await pumpEventQueue();
+        await w.bandDoc().delete();
+        // Not even when nothing else is left of the account.
+        await w.db.doc('users/${StripeWorld.uid}').delete();
+        await pumpEventQueue();
+      });
+      await settle(tester);
+      expect(gone, findsNothing);
+      expect(phone.container.read(authControllerProvider).user, isNotNull);
+    });
+
+    testWidgets('4. a failed read is no proof', (tester) async {
+      final (w, phone, _) = await tried(tester, withKey: true);
+      final repo = phone.container.read(accountDataRepositoryProvider)
+          as FirestoreRepository;
+      repo.serverDocOverride = (_) async => throw Exception('offline');
+      await erase(tester, w);
+      await settle(tester);
+      expect(gone, findsNothing);
+      expect(phone.container.read(authControllerProvider).user, isNotNull);
+      expect(await phone.key, key);
+    });
+
+    for (final here in [true, false]) {
+      testWidgets(
+          '4. the last profile was deleted by hand on '
+          '${here ? 'this' : 'another'} device', (tester) async {
+        final (w, phone, _) = await tried(tester, withKey: true);
+        if (here) {
+          await open(tester, phone, const AccountDetailsScreen());
+          await deleteProfile(tester);
+        } else {
+          await tester.runAsync(() async {
+            await w.bandDoc().delete();
+            await pumpEventQueue();
+          });
+        }
+        await settle(tester);
+        expect(phone.container.read(accountDataRepositoryProvider).listBands(),
+            isEmpty);
+        final again = await restart(tester, w, phone);
+        expect(gone, findsNothing);
+        expect(again.container.read(authControllerProvider).user, isNotNull);
+      });
+    }
+
+    testWidgets('4. the account goes a moment after its profiles',
+        (tester) async {
+      final (w, phone, _) = await tried(tester, withKey: true);
+      final repo = phone.container.read(accountDataRepositoryProvider)
+          as FirestoreRepository;
+      var asked = 0;
+      repo.serverDocOverride = (doc) async {
+        if (doc.path == 'users/${StripeWorld.uid}' && ++asked == 3) {
+          await doc.delete();
+        }
+        return doc.get();
+      };
+      await tester.runAsync(() async {
+        await w.bandDoc().delete();
+        await pumpEventQueue();
+      });
+      await settle(tester);
+      expect(gone, findsOneWidget);
+      expect(phone.container.read(authControllerProvider).user, isNull);
+    });
+
+    testWidgets('5. a day after the try the list goes, once the server shows '
+        'the band', (tester) async {
+      var (w, tablet, account) = await tried(tester, withKey: false);
+      await age(tablet, const Duration(hours: 23));
+      tablet = await restart(tester, w, tablet);
+      expect(lists(tablet), hasLength(1), reason: 'not a day yet');
+
+      // Without a network the server shows nothing, however old the list is.
+      await age(tablet, const Duration(days: 21));
+      final repo = tablet.container.read(accountDataRepositoryProvider)
+          as FirestoreRepository;
+      repo.serverGetOverride = (_) async => throw Exception('offline');
+      Future<void> look() async {
+        tester.binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await settle(tester);
+      }
+
+      await look();
+      expect(lists(tablet), hasLength(1));
+
+      // Nothing has changed on this device: the app asks all the same.
+      repo.serverGetOverride = null;
+      await look();
+      expect(tablet.local.readStripeLeftovers(), isEmpty,
+          reason: 'with the note of the try');
+
+      // So a sign-out says nothing about a deletion any more.
+      await tester.runAsync(() => tablet.container.read(signOutProvider)());
+      await settle(tester);
+      expect(cleanUp, findsNothing);
+      expect(account.asked, 1);
+    });
+
+    testWidgets('5. signed out after three weeks the list is still shown',
+        (tester) async {
+      final (w, tablet, _) = await tried(tester, withKey: false);
+      await age(tablet, const Duration(days: 21));
+      await restart(tester, w, tablet, signedIn: false);
+      expect(cleanUp, findsOneWidget);
+    });
+
+    testWidgets('5. a new try starts the day again', (tester) async {
+      final (w, tablet, account) = await tried(tester, withKey: false);
+      await age(tablet, const Duration(days: 2));
+      await deleteAccount(tester);
+      expect(account.asked, 2);
+      final again = await restart(tester, w, tablet);
+      expect(lists(again), hasLength(1));
+    });
+
+    testWidgets('5. a list without a time is not dropped by its age',
+        (tester) async {
+      final (w, tablet, _) = await tried(tester, withKey: false);
+      await age(tablet, null);
+      final again = await restart(tester, w, tablet);
+      expect(lists(again), hasLength(1));
+    });
+
+    testWidgets('5. a disconnect and a profile, after a day', (tester) async {
+      for (final leaving in [StripeLeaving.disconnect, StripeLeaving.profile]) {
+        final (w, tablet) = await moved(tester, withKey: false);
+        final leftovers =
+            tablet.container.read(stripeLeftoversProvider.notifier);
+        await tester.runAsync(() async => leftovers.unclear(
+            await leftovers.begin(leaving,
+                [await tablet.stripe.cleanUpFor(StripeWorld.band)])));
+        await age(tablet, const Duration(hours: 25));
+        await restart(tester, w, tablet);
+        expect(lists(tablet), isEmpty, reason: '$leaving');
+        expect(cleanUp, findsNothing);
+      }
     });
 
     testWidgets('another account in front is not a sign-out', (tester) async {
@@ -1124,12 +1521,160 @@ void main() {
           bandId: 'b',
           connectionId: 'c',
           endpointIds: ['we_1'],
-          linkIds: ['plink_1']);
+          linkIds: ['plink_1'],
+          atMs: 1);
       final kept = KeptLeftovers('a', old.left, uid: 'u', unconfirmed: mark);
       final loaded = KeptLeftovers.fromJson(
           jsonDecode(jsonEncode(kept.toJson())) as Map<String, dynamic>);
       expect(loaded.toJson(), kept.toJson());
     });
+  });
+
+  /// Two bands with Stripe, a song link each, and the first one open.
+  Future<(StripeWorld, StripeDevice, FakeCallables)> twoBands() async {
+    final w = StripeWorld()..stripe.allow(key);
+    Map<String, dynamic> settings(String link) => {
+          'songRequests': SongRequestSettings(enabled: true, songs: [
+            SongEntry(
+              id: 'sng_$link',
+              title: 'Wonderwall',
+              stripe: StripeSongLink(
+                productId: 'prod_s',
+                priceId: 'price_s',
+                paymentLinkId: link,
+                url: 'https://buy.stripe.com/$link',
+                priceMinor: 500,
+                title: 'Wonderwall',
+              ),
+            ),
+          ]).toJson(),
+        };
+    await w.addBand(settings: settings('plink_song_a'));
+    await w.addBand(id: 'acc_two', name: 'Two', settings: settings('plink_song_b'));
+    for (final link in ['plink_song_a', 'plink_song_b']) {
+      w.stripe.links[link] = {'account': 'A', 'active': true};
+    }
+    final pages = FakeCallables();
+    final phone = await w.device(also: [
+      relayClientProvider.overrideWithValue(fakeRelayClient(pages)),
+    ]);
+    final app = phone.container.read(appStateProvider.notifier);
+    for (final id in ['acc_two', StripeWorld.band]) {
+      await phone.secure.writeRelaySecret(id, 'secret');
+      await phone.container.read(accountDataRepositoryProvider).saveRelayJar(
+          id,
+          RelayJar(
+              jarId: 'jar_$id',
+              tipUrl: 'https://tip.live.tips/t/$id',
+              artistName: id,
+              currency: 'eur',
+              createdAtMs: 1));
+      await app.switchAccount(id);
+      await phone.stripe.connect(key, draft: StripeDevice.draft);
+      await pumpEventQueue();
+    }
+    pages.calls.clear();
+    return (w, phone, pages);
+  }
+
+  for (final at in ['Stripe', 'the server', 'the queue']) {
+    test('6. another band opened while $at is asked is not touched', () async {
+      final (w, phone, pages) = await twoBands();
+      final app = phone.container.read(appStateProvider.notifier);
+      expect(phone.app.accountId, StripeWorld.band);
+      final before = await w.bandData('acc_two');
+      final tipLink = phone.app.tipJar!.paymentLinkId;
+
+      final Future<KeptLeftovers?> done;
+      if (at == 'the queue') {
+        final waiting = phone.stripe.check();
+        done = phone.stripe.disconnect(StripeWorld.band);
+        await app.switchAccount('acc_two');
+        await waiting;
+      } else {
+        final here = Completer<void>();
+        final go = Completer<void>();
+        w.liveTips.before = (name) async {
+          if (name != 'stripeDisconnect') return;
+          here.complete();
+          await go.future;
+        };
+        if (at == 'Stripe') {
+          w.stripe.onWrite = () async {
+            w.stripe.onWrite = null;
+            await app.switchAccount('acc_two');
+          };
+          w.liveTips.before = null;
+          done = phone.stripe.disconnect(StripeWorld.band);
+        } else {
+          done = phone.stripe.disconnect(StripeWorld.band);
+          await here.future;
+          await app.switchAccount('acc_two');
+          go.complete();
+        }
+      }
+      expect(await done, isNull);
+      await pumpEventQueue();
+
+      expect(phone.app.accountId, 'acc_two');
+      expect(phone.app.hasStripe, isTrue);
+      expect(phone.app.apiKey, key);
+      expect(await phone.secure.readDeviceKey('acc_two'), key);
+      final two = await w.bandData('acc_two');
+      for (final field in ['tipJar', 'bandSettings']) {
+        expect(two[field], before[field], reason: field);
+      }
+      expect((two['stripeConnection'] as Map)['connectionId'],
+          (before['stripeConnection'] as Map)['connectionId']);
+      expect(w.stripe.links['plink_song_b']!['active'], isTrue);
+      expect(w.liveTips.argsOf('stripeDisconnect'),
+          [{'bandId': StripeWorld.band}]);
+
+      // And the band of the question is through with it.
+      expect(await phone.key, isNull);
+      final one = await w.bandData();
+      expect(one.keys, isNot(contains('tipJar')));
+      expect(one.keys, isNot(contains('stripeConnection')));
+      expect(jsonEncode(one['bandSettings']), isNot(contains('paymentLinkId')));
+      // Its card button goes from its own fan page.
+      expect([for (final call in pages.calls) call.args['jarId']],
+          ['jar_${StripeWorld.band}']);
+      expect(w.stripe.links[tipLink]!['active'], isFalse);
+      expect(w.stripe.links['plink_song_a']!['active'], isFalse);
+    });
+  }
+
+  testWidgets('7. the screen is closed while the server deletes the account',
+      (tester) async {
+    final account = _Account()..answers = Completer<void>();
+    final (w, phone) = await moved(tester, withKey: true, account: account);
+    await open(tester, phone, const SecurityScreen());
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'DELETE');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
+    Future<void> wait() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(pumpEventQueue);
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    await wait();
+    expect(account.asked, 1);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await wait();
+    expect(find.byType(SecurityScreen), findsNothing);
+
+    account.answers!.complete();
+    await settle(tester);
+    expect(phone.container.read(authControllerProvider).user, isNull);
+    expect(phone.secure.values, isEmpty);
+    expect(phone.local.readStripeLeftovers(), isEmpty);
+    expect(w.stripe.links.values.single['active'], isFalse);
+    expect(find.text('Your account and everything in it are gone.'),
+        findsOneWidget);
   });
 
   testWidgets('the links are named as Stripe lists them, with the songs only '
@@ -1285,12 +1830,14 @@ class _Account extends AccountService {
   /// How the call ends for the app. What the server did is another matter.
   AccountCallErrorKind? fails;
   bool hangs = false;
+  Completer<void>? answers;
   int asked = 0;
 
   @override
   Future<List<String>> deleteAccount() async {
     asked++;
     if (hangs) await Completer<void>().future;
+    await answers?.future;
     if (fails case final kind?) throw AccountCallError(kind);
     return stranded;
   }

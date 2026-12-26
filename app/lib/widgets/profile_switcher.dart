@@ -945,7 +945,8 @@ class _AccountSheet extends ConsumerWidget {
       ),
     );
     if (confirmed != true) return;
-    await ref.read(accountsDirectoryProvider.notifier).remove(account.id);
+    // Its Stripe key goes too: nobody can sign in here to remove it later.
+    await ref.read(forgetAccountProvider)(account.id);
   }
 
   Future<void> _signInAnother(BuildContext context, WidgetRef ref) async {

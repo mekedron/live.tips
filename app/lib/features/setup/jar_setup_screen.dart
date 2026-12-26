@@ -183,7 +183,9 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       if (ref.read(artistKindProvider) == ArtistKind.noAccount) {
         await ref.read(appStateProvider.notifier).cancelStripeSetup();
       } else {
-        await ref.read(stripeKeyProvider.notifier).disconnect();
+        await ref
+            .read(stripeKeyProvider.notifier)
+            .disconnect(ref.read(appStateProvider).accountId);
       }
     } on StripeApiException catch (e) {
       if (mounted) setState(() => _error = e.friendlyMessage);
