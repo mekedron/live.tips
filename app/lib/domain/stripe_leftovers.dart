@@ -26,11 +26,10 @@ class StripeLeftovers {
 
   bool get isEmpty => webhook == null && !links;
 
-  /// With the webhook [endpoints] the server names, by their ids at Stripe.
-  StripeLeftovers withWebhook(List<String> endpoints) => StripeLeftovers(
+  StripeLeftovers withWebhook(String address) => StripeLeftovers(
         bandName: bandName,
         pageName: pageName,
-        webhook: endpoints.isEmpty ? webhook : endpoints.join(', '),
+        webhook: address,
         links: links,
         songs: songs,
         livemode: livemode,

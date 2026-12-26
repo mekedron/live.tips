@@ -41,6 +41,7 @@ import {
   stripeHookActivateHandler,
   stripeHookReserveHandler,
   stripeLinksSyncHandler,
+  stripeWebhookAddressHandler,
   webhookUrlFor,
 } from "../src/stripe-hook";
 import { chooseTapBand, lateTipUpdate, setAt, type SetWindow } from "../src/stripe-ledger";
@@ -728,6 +729,50 @@ describe("two bands on one Stripe account", () => {
     expect((await deliver(a.connectionId, a.secret, event)).body).toEqual({ received: true, tip: false });
     await deliver(b.connectionId, b.secret, event);
     expect(placesOf("cs_b")).toEqual([`${bandPath(B)}/relayTips/cs_b`]);
+  });
+});
+
+describe("stripeWebhookAddress", () => {
+  const ask = async (band: string) => (await stripeWebhookAddressHandler(call({ bandId: band }))).webhook;
+
+  it.each([true, false])("names the address that was registered at Stripe, and changes nothing (live: %s)", async (livemode) => {
+    // Moved: the app registered what the reservation said.
+    const { reserved, input } = await connect(B);
+    // Not moved: the server had registered it itself, at the same place.
+    const id = await seedStoredKey(A, { livemode, webhookEndpointId: "we_old" });
+    docs.set(`users/${UID}/private/stripe`, { connections: { [A]: id, [B]: reserved.connectionId } });
+    const before = JSON.stringify([...docs]);
+    expect(await ask(B)).toEqual({ endpointId: input.endpointId, url: reserved.url });
+    expect(await ask(A)).toEqual({ endpointId: "we_old", url: `https://tip.live.tips/stripe/webhook/${id}` });
+    expect(JSON.stringify([...docs])).toBe(before);
+    expect(stripeCalls).not.toHaveBeenCalled();
+  });
+
+  it("follows the setting that the registration follows", async () => {
+    vi.stubEnv("STRIPE_WEBHOOK_BASE", "https://staging.example.test/hook/");
+    const { reserved } = await connect(A);
+    expect(reserved.url).toBe(`https://staging.example.test/hook/${reserved.connectionId}`);
+    expect((await ask(A))!.url).toBe(reserved.url);
+  });
+
+  it("names nothing without a webhook, without a connection and after a disconnect", async () => {
+    expect(await ask(A)).toBeNull();
+    await seedStoredKey(A);
+    expect(await ask(A)).toBeNull();
+    await connect(A);
+    expect(await ask(A)).not.toBeNull();
+    await stripeDisconnectHandler(call({ bandId: A }));
+    expect(await ask(A)).toBeNull();
+  });
+
+  it("tells nobody else, no revoked session, and refuses other fields", async () => {
+    await connect(A);
+    const other = { auth: { uid: "uid_other", token: { auth_time: NOW / 1000 } }, data: { bandId: A } } as never;
+    expect(await stripeWebhookAddressHandler(other)).toEqual({ webhook: null });
+    await expect(stripeWebhookAddressHandler({ data: { bandId: A } } as never)).rejects.toMatchObject({ code: "unauthenticated" });
+    await expect(stripeWebhookAddressHandler(call({ bandId: A, key: "x" }))).rejects.toMatchObject({ code: "invalid-argument" });
+    docs.set(`users/${UID}/private/security`, { sessionsValidAfterMs: NOW + MIN });
+    await expect(ask(A)).rejects.toMatchObject({ code: "unauthenticated" });
   });
 });
 

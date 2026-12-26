@@ -429,6 +429,16 @@ describe("older builds, and bands that have not moved", () => {
     expect((await band(B).collection("relayTips").doc("cs_song").get()).data()).toMatchObject({ songId: "old", songTitle: "Removed" });
   });
 
+  it("the address of the webhook is the one the app was told to register, and it hears Stripe", async () => {
+    const reserved = await ok("stripeHookReserve", { bandId: A });
+    const input = activation(A, reserved);
+    await ok("stripeHookActivate", input);
+    expect(await ok("stripeWebhookAddress", { bandId: A })).toEqual({ webhook: { endpointId: input.endpointId, url: reserved.url } });
+    const id = reserved.url.split("/").at(-1);
+    expect((await deliver({ id, secret: input.signingSecret }, checkout("cs_1", NOW))).status).toBe(200);
+    expect(await ok("stripeWebhookAddress", { bandId: B })).toEqual({ webhook: null });
+  });
+
   it("a disconnect names the endpoint that stays at Stripe, and a deleted band leaves nothing here", async () => {
     const a = await connect(A);
     expect(await ok("stripeDisconnect", { bandId: A })).toEqual({ ok: true, strandedEndpoints: [a.input.endpointId] });

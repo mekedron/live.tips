@@ -141,12 +141,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final notifier = ref.read(appStateProvider.notifier);
     var removed = false;
     try {
-      final asked = cleanUp.webhookUnknown;
-      cleanUp = await keys.askForWebhook(app.accountId, cleanUp);
-      // From here on the band no longer knows its webhook.
-      if (asked) await leftovers.expect([cleanUp.webhookOnly]);
+      cleanUp = await keys.askForWebhook(cleanUp);
       removed = await notifier.removeAccount(app.accountId);
-      if (asked && !removed) await leftovers.cleanUp([cleanUp.webhookOnly]);
     } on StripeNetworkException {
       // The server was not reached, so the wipe would not get through either.
     } on StripeApiException {

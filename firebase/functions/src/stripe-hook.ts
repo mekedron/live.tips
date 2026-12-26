@@ -7,6 +7,7 @@
 ///   stripeHookActivate   the endpoint is registered: switch the band to it
 ///   stripeLinksSync      a new tip page or song link, before a fan sees it
 ///   stripeCatchUp        tips the device read from Stripe itself
+///   stripeWebhookAddress what the artist has to look for at Stripe
 ///
 /// None of them takes a key, and an unknown field is refused, so that a key
 /// sent by mistake fails loudly instead of travelling unnoticed.
@@ -155,6 +156,29 @@ export async function stripeHookReserveHandler(request: CallableRequest): Promis
 }
 
 const noBand = () => refuse("failed-precondition", "no-band", "no such band in this account");
+
+// ---------------------------------------------------------------------------
+// stripeWebhookAddress
+
+/**
+ * {bandId} → the webhook the band has at Stripe, or null. Changes nothing. An
+ * app asks before it leaves: afterwards nobody knows the webhook any more. The
+ * address is what Stripe's own list shows, the id is what its API takes.
+ *
+ * A function of its own and not a flag on stripeDisconnect: a server that does
+ * not know the flag would disconnect.
+ */
+export async function stripeWebhookAddressHandler(
+  request: CallableRequest,
+): Promise<{ webhook: { endpointId: string; url: string } | null }> {
+  const uid = requireUid(request);
+  const { bandId } = valueOf(parseBandOnly(dataObject(request)));
+  await requireFreshSession(db(), uid, request);
+  const existing = await lookupConnection(uid, bandId);
+  const endpointId = existing?.doc.webhookEndpointId ?? null;
+  if (existing === null || endpointId === null) return { webhook: null };
+  return { webhook: { endpointId, url: webhookUrlFor(STRIPE_WEBHOOK_BASE.value(), existing.connectionId) } };
+}
 
 // ---------------------------------------------------------------------------
 // stripeHookActivate

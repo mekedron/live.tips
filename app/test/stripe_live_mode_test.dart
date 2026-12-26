@@ -239,10 +239,27 @@ void main() {
             livemode: isLive,
             connection: StripeWorld.onServer('wxyz', live: isLive));
         final phone = await w.device();
-        w.liveTips.stranded = ['we_1'];
+        final address = w.addOldWebhook();
         final left = (await phone.stripe.disconnect())!.left;
-        expect(left.webhook, 'we_1');
+        expect(left.webhook, address);
+        expect(left.webhook, w.stripe.endpoints.values.single['url']);
         expect(left.links, isTrue);
+        expect(left.livemode, isLive);
+      });
+
+      test('what stays after a move to another account is named by its address',
+          () async {
+        final w = StripeWorld()..stripe.allow(keyOf(isLive), account: 'B');
+        await w.addBand(
+            link: w.stripe.addLink(),
+            livemode: isLive,
+            connection: StripeWorld.onServer('wxyz', live: isLive));
+        final address = w.addOldWebhook();
+        final phone = await w.device();
+        await phone.stripe.connect(keyOf(isLive),
+            draft: StripeDevice.draft, changeAccount: true);
+        final left = phone.local.readStripeLeftovers().single.left;
+        expect(left.webhook, address);
         expect(left.livemode, isLive);
       });
 

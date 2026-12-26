@@ -14,6 +14,7 @@ import '../../domain/tip_jar.dart';
 import '../local_store.dart';
 import '../relay/relay_client.dart' show CallableInvoker;
 import '../secure_store.dart';
+import '../stripe/stripe_clean_up.dart' show StripeWebhookAddress;
 import '../stripe/stripe_client.dart';
 import '../stripe/stripe_custody.dart';
 import 'account_data_repository.dart';
@@ -843,15 +844,25 @@ class FirestoreRepository implements AccountDataRepository {
   Future<DocumentSnapshot<Map<String, dynamic>>> Function(
       DocumentReference<Map<String, dynamic>> doc)? serverDocOverride;
 
+  /// The webhook of the band as the server knows it. Changes nothing. Throws
+  /// when the server cannot be reached.
+  Future<StripeWebhookAddress?> stripeWebhook(String bandId) async {
+    final answer = await _custody('stripeWebhookAddress', {'bandId': bandId});
+    final webhook = answer['webhook'];
+    return webhook is Map
+        ? (
+            endpointId: webhook['endpointId'] as String,
+            url: webhook['url'] as String,
+          )
+        : null;
+  }
+
   /// The server forgets the band's Stripe connection, whichever kind it is.
-  /// Throws, with nothing changed, when it cannot be reached. Returns the
-  /// webhook endpoints it knew: it has no key to remove them at Stripe.
-  Future<List<String>> disconnectStripe(String bandId) async {
-    final answer = await _custody('stripeDisconnect', {'bandId': bandId});
+  /// Throws, with nothing changed, when it cannot be reached.
+  Future<void> disconnectStripe(String bandId) async {
+    await _custody('stripeDisconnect', {'bandId': bandId});
     noteStripeConnection(bandId, null);
     _secrets[bandId]?.stripeKey = null;
-    final left = answer['strandedEndpoints'];
-    return left is List ? left.whereType<String>().toList() : const [];
   }
 
   Future<Map<String, dynamic>> _custody(

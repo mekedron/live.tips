@@ -13,6 +13,7 @@ class StripeDeviceState {
     this.leavingName,
     this.oldKeyHint,
     this.staleEndpoints = const [],
+    this.leftWebhook,
     this.caughtUpToMs,
     this.sawWebhook = false,
   });
@@ -47,6 +48,11 @@ class StripeDeviceState {
   /// Webhook endpoints of ours that still have to be deleted at Stripe.
   final List<String> staleEndpoints;
 
+  /// The address of the webhook the band had when this device began to leave
+  /// it. When that broke off after the server let go of the connection, nobody
+  /// else knows it any more.
+  final String? leftWebhook;
+
   /// Everything paid before this moment has been handed to the server.
   final int? caughtUpToMs;
 
@@ -66,6 +72,7 @@ class StripeDeviceState {
     Object? leavingName = _unset,
     Object? oldKeyHint = _unset,
     List<String>? staleEndpoints,
+    Object? leftWebhook = _unset,
     Object? caughtUpToMs = _unset,
     bool? sawWebhook,
   }) =>
@@ -85,6 +92,8 @@ class StripeDeviceState {
         oldKeyHint:
             oldKeyHint == _unset ? this.oldKeyHint : oldKeyHint as String?,
         staleEndpoints: staleEndpoints ?? this.staleEndpoints,
+        leftWebhook:
+            leftWebhook == _unset ? this.leftWebhook : leftWebhook as String?,
         caughtUpToMs:
             caughtUpToMs == _unset ? this.caughtUpToMs : caughtUpToMs as int?,
         sawWebhook: sawWebhook ?? this.sawWebhook,
@@ -110,6 +119,7 @@ class StripeDeviceState {
           for (final id in json['staleEndpoints'] as List? ?? const [])
             if (id is String) id,
         ],
+        leftWebhook: json['leftWebhook'] as String?,
         caughtUpToMs: (json['caughtUpToMs'] as num?)?.toInt(),
         sawWebhook: json['sawWebhook'] == true,
       );
@@ -124,6 +134,7 @@ class StripeDeviceState {
         'leavingName': ?leavingName,
         'oldKeyHint': ?oldKeyHint,
         if (staleEndpoints.isNotEmpty) 'staleEndpoints': staleEndpoints,
+        'leftWebhook': ?leftWebhook,
         'caughtUpToMs': ?caughtUpToMs,
         if (sawWebhook) 'sawWebhook': true,
       };

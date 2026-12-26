@@ -402,14 +402,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// Disconnects the open band. With a working key the webhook and the links
   /// are removed at Stripe first; when Stripe cannot be reached nothing
   /// happens at all, and the error is thrown: [StripeTipLinkOff] when it was
-  /// too late for that. Returns what stays there, held for the caller to show.
+  /// too late for that. The same when the server cannot name the webhook. Returns what stays there, held for the caller to show.
   Future<KeptLeftovers?> disconnect() => _inTurn(() async {
         final app = ref.read(appStateProvider);
         final repo = _repo;
         var left = const StripeLeftovers(bandName: '');
         var linkOff = false;
         if (repo != null) {
-          final cleanUp = await cleanUpFor(app.accountId);
+          final cleanUp = await askForWebhook(await cleanUpFor(app.accountId));
           try {
             left = await cleanUp.run();
           } on StripeApiException catch (e) {
@@ -422,15 +422,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           }
           linkOff = cleanUp.tipLinkOff;
         }
-        final List<String> stranded;
         try {
-          stranded =
-              await ref.read(appStateProvider.notifier).disconnectStripe();
+          await ref.read(appStateProvider.notifier).disconnectStripe();
         } catch (_) {
           if (linkOff) throw const StripeTipLinkOff();
           rethrow;
         }
-        if (app.stripeUnmoved) left = left.withWebhook(stranded);
         final kept = left.isEmpty
             ? null
             : KeptLeftovers(
@@ -438,6 +435,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
                 uid: repo?.uid);
         if (kept != null) {
           await ref.read(stripeLeftoversProvider.notifier).hold(kept);
+        }
+        final local = ref.read(localStoreProvider);
+        final notes = local.readStripeDeviceState(app.accountId);
+        if (notes.leftWebhook != null) {
+          await local.saveStripeDeviceState(
+              app.accountId, notes.copyWith(leftWebhook: null));
         }
         await _pointTipPageAt(null);
         // Their links are gone; a later connect has to make new ones.
@@ -492,26 +495,39 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       all: StripeLeftovers(
         bandName: name,
         pageName: jar?.displayName,
-        webhook: connectionId == null ? null : stripeWebhookUrl(connectionId),
+        webhook: connectionId == null
+            ? notes.leftWebhook
+            : stripeWebhookUrl(connectionId),
         links: jar != null,
         songs: songLinks.length,
         livemode: connection?.livemode ?? jar?.livemode ?? true,
       ),
-      webhookUnknown: connection != null && !connection.onDevices,
+      unmovedBand: connection == null || connection.onDevices ? null : bandId,
       endpointIds: {?connection?.endpointId, ...notes.staleEndpoints}.toList(),
       linkIds: [?jar?.paymentLinkId, ...songLinks],
     );
   }
 
-  /// Before [bandId] is deleted: a deletion does not say which webhook it
-  /// leaves behind, a disconnect does. Throws, with nothing changed, when the
+  /// Before a band is left: [cleanUp] with the webhook that only the server
+  /// knows. It is noted on this device as well, for a try that breaks off after
+  /// the server let go of the band. Throws, with nothing changed, when the
   /// server cannot be reached.
-  Future<StripeCleanUp> askForWebhook(
-          String bandId, StripeCleanUp cleanUp) async =>
-      cleanUp.webhookUnknown
-          ? cleanUp.withWebhook(
-              await _repo?.disconnectStripe(bandId) ?? const [])
-          : cleanUp;
+  Future<StripeCleanUp> askForWebhook(StripeCleanUp cleanUp) async {
+    final bandId = cleanUp.unmovedBand;
+    if (bandId == null) return cleanUp;
+    final webhook = await _repo?.stripeWebhook(bandId);
+    if (webhook == null) return cleanUp;
+    final local = ref.read(localStoreProvider);
+    final notes = local.readStripeDeviceState(bandId);
+    await local.saveStripeDeviceState(
+        bandId,
+        notes.copyWith(
+          leftWebhook: webhook.url,
+          staleEndpoints:
+              {...notes.staleEndpoints, webhook.endpointId}.toList(),
+        ));
+    return cleanUp.withWebhook(webhook);
+  }
 }
 
 /// A disconnect stopped after the tip link was switched off.

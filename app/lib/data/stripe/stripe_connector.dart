@@ -283,6 +283,7 @@ class StripeConnector {
           (n) => n.copyWith(
                 // Of the account the band left: the new key cannot help there.
                 staleEndpoints: notes.leavingLinks.isEmpty ? null : const [],
+                leftWebhook: null,
                 unfitFor: null,
                 sawWebhook: !guest,
                 // A band's first tip link has no past to catch up with.
@@ -360,7 +361,7 @@ class StripeConnector {
       webhook: stale.isEmpty
           ? null
           : oldConnection == null
-              ? stale.join(', ')
+              ? notes.leftWebhook ?? stale.join(', ')
               : stripeWebhookUrl(oldConnection),
       links: true,
       songs: notes.leavingLinks.length - 1,

@@ -8,6 +8,7 @@ import '../../data/firebase/account_service.dart';
 import '../../data/firebase/auth_service.dart';
 import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
+import '../../data/stripe/stripe_client.dart';
 import '../../domain/app_account.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
@@ -279,9 +280,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     }
     final word = s.t('settings.sign_in_methods.delete_word');
     // Gathered now: the keys go with the account.
+    final keys = ref.read(stripeKeyProvider.notifier);
     var cleanUps = [
       for (final band in ref.read(accountDataRepositoryProvider).listBands())
-        await ref.read(stripeKeyProvider.notifier).cleanUpFor(band.id),
+        await keys.cleanUpFor(band.id),
     ];
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
@@ -302,23 +304,21 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     void tell(String key) =>
         messenger.showSnackBar(SnackBar(content: Text(s.t(key))));
     List<String> stranded;
-    var named = false;
     try {
+      // After the deletion nobody could say any more which webhook is whose.
+      cleanUps = await Future.wait(cleanUps.map(keys.askForWebhook));
       stranded = await runAccountDelete(ref,
-          onDeleted: (stranded) {
-        // The webhooks of bands that have not moved: only the server knew them.
-        final ours = {for (final cleanUp in cleanUps) ...cleanUp.endpointIds};
-        final unknown = [
-          for (final endpoint in stranded)
-            if (!ours.contains(endpoint)) endpoint,
-        ];
-        final at = cleanUps.indexWhere((cleanUp) => cleanUp.webhookUnknown);
-        if (at >= 0 && unknown.isNotEmpty) {
-          cleanUps = [...cleanUps]..[at] = cleanUps[at].withWebhook(unknown);
-          named = true;
-        }
-        return leftovers.expect(cleanUps, accountDeleted: true);
-      });
+          onDeleted: () => leftovers.expect(cleanUps, accountDeleted: true));
+    } on StripeNetworkException {
+      if (mounted) setState(() => _busy = false);
+      tell('settings.sign_in_methods.delete_failed');
+      return;
+    } on StripeApiException catch (e) {
+      if (mounted) setState(() => _busy = false);
+      tell(e.code == 'unauthenticated'
+          ? 'settings.sign_in_methods.delete_stale'
+          : 'settings.sign_in_methods.delete_failed');
+      return;
     } on AccountCallError catch (e) {
       if (mounted) setState(() => _busy = false);
       // Never "deleted anyway": a refused or half-finished delete is an
@@ -333,7 +333,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     // endpoint on the artist's own Stripe account. The server has no key, so
     // it names the ones this device removes too.
     final ours = {for (final cleanUp in cleanUps) ...cleanUp.endpointIds};
-    tell(named || ours.containsAll(stranded)
+    tell(ours.containsAll(stranded)
         ? 'settings.sign_in_methods.deleted_snack'
         : 'settings.sign_in_methods.delete_stripe_leftover');
     await leftovers.cleanUp(cleanUps);

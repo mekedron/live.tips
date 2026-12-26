@@ -26,9 +26,9 @@ import '../../state/providers.dart';
 /// [AccountCallError] when the server refused: nothing local is touched,
 /// because the account still exists.
 ///
-/// [onDeleted] gets them as soon as the server has answered.
+/// [onDeleted] runs as soon as the server has answered.
 Future<List<String>> runAccountDelete(WidgetRef ref,
-    {Future<void> Function(List<String> stranded)? onDeleted}) async {
+    {Future<void> Function()? onDeleted}) async {
   final user = ref.read(authControllerProvider).user;
   if (user == null) return const [];
   final uid = user.uid;
@@ -37,7 +37,7 @@ Future<List<String>> runAccountDelete(WidgetRef ref,
   final auth = ref.read(authControllerProvider.notifier);
   final accounts = ref.read(accountsDirectoryProvider.notifier);
   final stranded = await ref.read(accountServiceProvider).deleteAccount();
-  await onDeleted?.call(stranded);
+  await onDeleted?.call();
 
   // The same broom, in the same order, as the venue scrub: secrets first,
   // while the repository can still NAME the bands (after the sign-out the band

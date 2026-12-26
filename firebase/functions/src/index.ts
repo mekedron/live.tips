@@ -41,6 +41,7 @@ import {
   stripeHookActivateHandler,
   stripeHookReserveHandler,
   stripeLinksSyncHandler,
+  stripeWebhookAddressHandler,
 } from "./stripe-hook";
 import { stripeWebhookHandler } from "./stripe-webhook";
 import { tipHandler } from "./tip";
@@ -115,6 +116,7 @@ export const stripeHookReserve = onCall({ cors: true }, stripeHookReserveHandler
 export const stripeHookActivate = onCall({ cors: true, timeoutSeconds: 120 }, stripeHookActivateHandler);
 export const stripeLinksSync = onCall({ cors: true }, stripeLinksSyncHandler);
 export const stripeCatchUp = onCall({ cors: true, timeoutSeconds: 120 }, stripeCatchUpHandler);
+export const stripeWebhookAddress = onCall({ cors: true }, stripeWebhookAddressHandler);
 export const stripeDisconnect = onCall({ cors: true }, stripeDisconnectHandler);
 /** The oldest app builds disconnect by leaving a tombstone in this doc
  * (stripe-disconnect.ts). Retried, because nobody else would come back for a

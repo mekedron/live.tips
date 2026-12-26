@@ -86,7 +86,7 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   re-authenticate afterwards).
 - Cloud Stripe (signed-in accounts only, see the dedicated section):
   `stripeHookReserve`, `stripeHookActivate`, `stripeLinksSync`,
-  `stripeCatchUp`, `stripeDisconnect` (callables) and `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the
+  `stripeCatchUp`, `stripeWebhookAddress`, `stripeDisconnect` (callables) and `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the
   Hosting rewrite).
 - Scheduled: `sweepPendingTips` (10 min — fan text at rest ≤ ~70 min; also
   sweeps the cloud accounts' expired `stripeTips`), `expireJars` (daily;
@@ -212,6 +212,12 @@ names the endpoint that was registered; an app that removed it ignores that.
 `deleteAccount` answers with the same list. A device without the key, and an app
 build from before the move, leave the webhook and the tip link at Stripe. A
 payment through that link still reaches the artist, and no tip is shown.
+
+`stripeWebhookAddress {bandId}` → `{webhook: {endpointId, url} | null}` changes
+nothing. The app asks it before it disconnects or deletes a band that has not
+moved, because only the server knows that webhook, and shows the artist `url`:
+Stripe's list of webhooks shows addresses and no ids. Without an answer the app
+does not go on.
 
 The oldest app builds do not call `stripeDisconnect`. They leave
 `stripeKeyDeletedAtMs` in `users/{uid}/bands/{bandId}/secrets/v1`, and

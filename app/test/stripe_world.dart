@@ -203,8 +203,10 @@ class FakeLiveTips {
   /// How many of the next catch-up calls the server is not ready for.
   int waiting = 0;
 
-  /// The webhook of a band that has not moved, which only the server knows.
-  List<String> stranded = const [];
+  /// The webhooks of bands that have not moved, by the band's path. Only the
+  /// server knows them, and it forgets them with the connection.
+  final oldWebhooks =
+      <String, ({String connectionId, String endpointId, String url})>{};
 
   /// Active connections by id.
   final connections = <String, Map<String, dynamic>>{};
@@ -232,13 +234,20 @@ class FakeLiveTips {
       String uid, String name, Map<String, dynamic> args) async {
     final band = db.doc('users/$uid/bands/${args['bandId']}');
     final now = (await band.get()).data()?['stripeConnection'] as Map?;
+    final old = oldWebhooks[band.path];
     switch (name) {
+      case 'stripeWebhookAddress':
+        return {
+          'webhook': old == null
+              ? null
+              : {'endpointId': old.endpointId, 'url': old.url},
+        };
       case 'stripeHookReserve':
         final id = 'conn_${++_n}';
         return {
           'connectionId': id,
           'url': 'https://tip.live.tips/stripe/webhook/$id',
-          'replaces': now?['connectionId'],
+          'replaces': now?['connectionId'] ?? old?.connectionId,
           'active': now?['custody'] == 'device'
               ? {
                   'connectionId': now!['connectionId'],
@@ -258,10 +267,13 @@ class FakeLiveTips {
         final id = args['connectionId'] as String;
         final replaced = now?['connectionId'] == id
             ? connections[id]!['replacedEndpointId']
-            : connections[now?['connectionId']]?['endpointId'];
-        if (now?['connectionId'] != id && now?['connectionId'] != args['replaces']) {
+            : connections[now?['connectionId']]?['endpointId'] ??
+                old?.endpointId;
+        if (now?['connectionId'] != id &&
+            (now?['connectionId'] ?? old?.connectionId) != args['replaces']) {
           throw _Refused('replaced');
         }
+        oldWebhooks.remove(band.path);
         connections[id] = {
           'band': band.path,
           'endpointId': args['endpointId'],
@@ -279,8 +291,12 @@ class FakeLiveTips {
         });
         return {'replacedEndpointId': replaced};
       case 'stripeDisconnect':
+        oldWebhooks.remove(band.path);
         await band.update({'stripeConnection': FieldValue.delete()});
-        return {'ok': true, 'strandedEndpoints': stranded};
+        return {
+          'ok': true,
+          'strandedEndpoints': [?old?.endpointId],
+        };
       case 'stripeCatchUp':
         final status = waiting > 0 ? 'waiting' : 'stored';
         if (waiting > 0) waiting--;
@@ -359,6 +375,23 @@ class StripeWorld {
         'stripeConnection': ?connection,
         'bandSettings': ?settings,
       });
+
+  /// The webhook that the server registered for a band when it still had the
+  /// key. Returns the address, which is all that Stripe's list shows.
+  String addOldWebhook([String id = band]) {
+    final (connectionId, endpointId) = ('old_$id', 'we_old_$id');
+    final url = 'https://tip.live.tips/stripe/webhook/$connectionId';
+    stripe.endpoints[endpointId] = {
+      'id': endpointId,
+      'account': 'A',
+      'url': url,
+      'status': 'enabled',
+      'enabled_events': ['checkout.session.completed'],
+    };
+    liveTips.oldWebhooks[bandDoc(id).path] =
+        (connectionId: connectionId, endpointId: endpointId, url: url);
+    return url;
+  }
 
   /// A band that was connected in an earlier version and has not moved.
   static Map<String, dynamic> onServer(String tail, {bool live = false}) =>

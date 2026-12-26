@@ -1234,29 +1234,25 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Disconnects Stripe from the active band: the connection, the tip jar and
   /// the key on this device go. Relay methods, history, and other bands stay,
   /// and so do the keys on the artist's other devices. What is left at Stripe
-  /// is the caller's job ([StripeKeyController.disconnect]). Returned are the
-  /// webhook endpoints the server knew.
-  Future<List<String>> disconnectStripe() async {
+  /// is the caller's job ([StripeKeyController.disconnect]).
+  Future<void> disconnectStripe() async {
     final accountId = state.accountId;
     final repo = ref.read(accountDataRepositoryProvider);
-    final stranded = await _forgetStripe(accountId);
+    await _forgetStripe(accountId);
     await repo.clearTipJar(accountId);
-    if (state.accountId != accountId) return stranded;
+    if (state.accountId != accountId) return;
     state = state.copyWith(
         apiKey: null,
         stripeKeyTrouble: null,
         stripeConnection: null,
         tipJar: null);
-    return stranded;
   }
 
   /// Throws the app's Stripe exceptions, with nothing changed, when the server
   /// did not take the disconnect.
-  Future<List<String>> _forgetStripe(String accountId) async {
+  Future<void> _forgetStripe(String accountId) async {
     final repo = ref.read(accountDataRepositoryProvider);
-    final stranded = repo is FirestoreRepository
-        ? await repo.disconnectStripe(accountId)
-        : const <String>[];
+    if (repo is FirestoreRepository) await repo.disconnectStripe(accountId);
     try {
       await repo.deleteApiKey(accountId);
     } catch (_) {
@@ -1264,7 +1260,6 @@ class AppStateNotifier extends Notifier<AppState> {
       // next boot re-reads the entry and the user can disconnect again.
     }
     _stripeRefreshes++;
-    return stranded;
   }
 
   /// Drops a band the user walked away from without ever configuring:

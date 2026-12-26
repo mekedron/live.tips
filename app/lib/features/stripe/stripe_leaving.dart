@@ -391,7 +391,10 @@ class StripeStaysRows extends StatelessWidget {
 Future<bool> showStripeLeftovers(
     BuildContext context, List<StripeLeftovers> left,
     {bool deleted = false}) async {
-  final hooks = [for (final band in left) ?band.webhook];
+  final hooks = [
+    for (final band in left)
+      if (band.webhook != null) band,
+  ];
   final read = await showDialog<bool>(
     context: context,
     // Nobody finds these addresses again after a tap beside the dialog.
@@ -427,16 +430,22 @@ Future<bool> showStripeLeftovers(
                 const SizedBox(height: 16),
                 Text(s.t('stripe.warn.left_hook'),
                     style: outfitStyle(14, c.text, weight: FontWeight.w600)),
-                for (final hook in hooks) SelectableText(hook, style: detail),
-                const SizedBox(height: 10),
                 for (final livemode in {
-                  for (final band in left)
-                    if (band.webhook != null) band.livemode,
-                })
+                  for (final band in hooks) band.livemode,
+                }) ...[
+                  for (final band in hooks)
+                    if (band.livemode == livemode) ...[
+                      if (hooks.length > 1)
+                        Text(stripeBandName(s, band.bandName),
+                            style: detail.copyWith(color: c.text)),
+                      SelectableText(band.webhook!, style: detail),
+                    ],
+                  const SizedBox(height: 10),
                   StripeDashboardButton(
                     label: s.t('stripe.warn.left_open_hook'),
                     url: webhooksDashboardUrl(livemode: livemode),
                   ),
+                ],
               ],
               if (left.any((band) => band.links)) ...[
                 const SizedBox(height: 16),
