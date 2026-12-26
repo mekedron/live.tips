@@ -6,9 +6,12 @@ deleted) and keeps its validation, deep-link composition, SSR tip page, rate
 caps, dedupe, and privacy invariants; the Worker's Durable Object storage
 became the Firestore model below.
 
-Since the cloud-Stripe change it is also the **key-custody backend** for
-signed-in accounts: the artist's Stripe restricted key lives here (encrypted,
-see below), and the app reaches Stripe through `stripeProxy`. See
+It also receives **card tips from Stripe's webhook** for signed-in accounts. The
+artist's Stripe key stays on the artist's devices, and the server keeps only the
+webhook's signing secret: see [Connections without a key](#connections-without-a-key).
+For bands that connected in an earlier version of the app it is still the
+**key-custody backend**: their key lives here (encrypted, see below), and the app
+reaches Stripe through `stripeProxy`. See
 [Cloud Stripe](#cloud-stripe-key-custody-webhook-tips-and-the-proxy) — and
 read [What changed in the trust model](#what-changed-in-the-trust-model-read-this)
 before touching any of it.

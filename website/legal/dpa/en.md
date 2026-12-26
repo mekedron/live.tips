@@ -17,8 +17,9 @@ through our server and this agreement has nothing to cover.
 | --- | --- |
 | **Purpose** | Showing tips and song requests on your screen, notifying you, and keeping your tip history |
 | **What we do with it** | Receiving, storing, displaying, sending to your devices, deleting |
-| **Whose data** | Your fans |
-| **Which data** | Name or nickname, message, amount, currency, time, payment method, requested song |
+| **Whose data** | Your fans, and the other people who pay through your Stripe account |
+| **Which data** | Name or nickname, message, amount, currency, time, payment method, Stripe's reference of the payment, requested song |
+| **Payments that are not tips** | If you sign in and connect Stripe, Stripe reports every completed checkout and every successful payment on your account to us, with what it knows about the payer. We read each report only to find your tips and store nothing of the others. Every card-reader payment counts as a tip |
 | **How long** | While you use the service. Names and messages are removed after 24 months. On a tip page with no account, undelivered tips are cleared within about 70 minutes |
 
 We do not ask fans for sensitive data. A fan can still write something sensitive in a message, so
@@ -40,7 +41,9 @@ account. You answer your fans' questions about their data, and we help.
 2. **Confidentiality.** Anyone who can access the data is bound to keep it confidential. Today that
    is one person, the operator.
 3. **Security.** Data is encrypted in transit and at rest. Accounts are separated by access rules.
-   Stripe keys are encrypted a second time with a key held in Google Cloud KMS. The code is public.
+   A Stripe key you connect in the current app stays on your devices, and our server cannot read it.
+   The signing secrets of your webhooks, and Stripe keys from earlier versions of the app that we
+   still hold, are encrypted a second time with a key held in Google Cloud KMS. The code is public.
 4. **Your fans' rights.** We help you answer requests to see, correct, delete, restrict or move
    data, or to stop using it.
 5. **Security incidents.** If we learn of a breach that affects your fans' data, we tell you

@@ -229,16 +229,15 @@ somewhere to keep the key that is not `localStorage`, a lock so a stranger canno
 poke the tablet between sets, and the thousand-small-decisions layer of what
 happens when the venue Wi-Fi drops mid-set.
 
-That is what [live.tips](https://github.com/mekedron/live.tips) is — this exact
-architecture, finished, MIT-licensed. The restricted key with those five scopes — plus *Charges:
-Read*, to see tips tapped on a card reader — the
-`/v1/events` cursor loop, the Product/Price/Payment Link creation, all of it running
-on the performer's device against their own account. Without an account there is no
-live.tips server in the Stripe path; if you sign in for a second device, the key and the
-polling move to ours. In the browser version without an account, the key does sit in the
-browser's own storage, so use an installed app where you can. There is no live.tips
-balance anywhere, which we wrote up separately in
-[how live.tips handles money](post:how-live-tips-handles-money).
+That is what [live.tips](https://github.com/mekedron/live.tips) is — this exact architecture,
+finished, MIT-licensed. The restricted key with those five scopes — plus *Charges: Read*, to see
+tips tapped on a card reader — the `/v1/events` cursor loop, the Product/Price/Payment Link
+creation, all of it running on the performer's device against their own account. Without an
+account there is no live.tips server in the Stripe path; if you sign in for a second device, the
+key you connect still stays on your devices, and a webhook reports the tips to our server. In
+the browser version the key does sit in the browser's own storage, so use an installed app where
+you can. There is no live.tips balance anywhere, which we wrote up separately in [how live.tips
+handles money](post:how-live-tips-handles-money).
 
 Read the source, lift the parts you want, or just use it. The point of this post is
 that the architecture is not a secret and not hard: **Stripe will host your tip jar

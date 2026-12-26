@@ -1,32 +1,29 @@
 # Architecture
 
-One Flutter app, serverless by default. With **no account** (the default) the
-artist's device talks straight to `api.stripe.com` with a restricted key
-created by the artist — no live.tips backend sees the key or the tips. An **optional
-connected mode** adds Revolut/MobilePay via a minimal relay (`firebase/`,
-`tip.live.tips`); it is described in [Optional relay](#optional-relay-firebasetiplivetips)
-below and keeps no tip history for a no-account jar. An **optional account**
-(Firebase Auth) syncs bands, settings and history across an artist's devices and
-lets several of them watch one live session — see
-[Accounts](#accounts-optional-and-what-signing-in-changes). Signing in also
-**moves the Stripe key off the device to the server** (envelope-encrypted under
-Cloud KMS), so every device can use it through that server and none has to hold it, and
-turns on push notifications; the details are in
-[Signing in moves the key and the ingestion path](#signing-in-moves-the-key-and-the-ingestion-path).
-Without an account and with only Stripe, the key and the tips stay between the device and
-Stripe. This document
+One Flutter app, serverless by default. With **no account** (the default) the artist's device
+talks straight to `api.stripe.com` with a restricted key created by the artist — no live.tips
+backend sees the key or the tips. An **optional connected mode** adds Revolut/MobilePay via a
+minimal relay (`firebase/`, `tip.live.tips`); it is described in [Optional
+relay](#optional-relay-firebasetiplivetips) below and keeps no tip history for a no-account jar.
+An **optional account** (Firebase Auth) syncs bands, settings and history across an artist's
+devices and lets several of them watch one live session — see
+[Accounts](#accounts-optional-and-what-signing-in-changes). The Stripe key stays on the artist's
+devices there too: signing in adds a **webhook**, so that Stripe reports tips to a server that
+holds only the webhook's signing secret, and it makes push notifications available. The details
+are in [Signing in changes the ingestion path, not where the key
+lives](#signing-in-changes-the-ingestion-path-not-where-the-key-lives). Without an account and
+with only Stripe, the key and the tips stay between the device and Stripe. This document
 explains the moving parts and the reasoning.
 
 ## The core loop: polling instead of webhooks
 
-> **This section describes the no-account (device-local) path.** A tablet on a
-> stage has no public HTTPS endpoint, so a no-account setup polls Stripe from the
-> device. **Once the artist signs in, the key lives on the server**, and the same
-> poll goes through the `stripeProxy` callable instead (a webhook is an extra, where the
-> key allows one). See
-> [Signing in moves the key and the ingestion path](#signing-in-moves-the-key-and-the-ingestion-path).
-> The event-shape and dedupe reasoning below is identical on both paths; only who
-> makes the Stripe call moves.
+> **This section describes the no-account (device-local) path.** A tablet on a stage has no
+> public HTTPS endpoint, so a no-account setup polls Stripe from the device. A guest account
+> does the same. **For any other account Stripe pushes tips to a webhook on our server**, and a
+> leading device that holds the key polls as well, so a broken webhook does not silence the
+> stage. See [Signing in changes the ingestion path, not where the key
+> lives](#signing-in-changes-the-ingestion-path-not-where-the-key-lives). The event-shape and
+> dedupe reasoning below is identical on both paths.
 
 Webhooks need a public HTTPS endpoint — a tablet on a stage doesn't have one.
 Stripe recommends webhooks and does **not** document polling as a sanctioned
@@ -238,38 +235,49 @@ overwrite each other). Both stay in prefs.
 The **relay jar secret** stays keychain-first: it lives under the account (hashed
 in the relay's own `jars/{jarId}/private/auth`, and mirrored to the device
 keychain for the fast path) so any device can serve the tip page offline. The
-**Stripe restricted key does not** — it moves to a separate, harder custody, next.
+**Stripe restricted key does not sync at all** — it stays on the devices the artist put it on, next.
 
-### Signing in moves the key and the ingestion path
+### Signing in changes the ingestion path, not where the key lives
 
-Two things change the moment an account owns a band, a guest account included. Both are
-new since the device-local era, and both are why a signed-in account has a server
-in its data path where the local profile has none.
+- **The key stays on the device.** The app saves it under `stripe_device_key_<bandId>` in the
+  keychain (on the web, in browser storage) and calls `api.stripe.com` itself. No callable takes
+  it. A device's registry entry lists the bands it holds a key for, so the app can say where the
+  key is.
+- **The webhook.** For an account that is not a guest, the app registers an endpoint in the
+  artist's Stripe account that points at `tip.live.tips/stripe/webhook/{connectionId}`:
+  `stripeHookReserve` hands out the address, the app creates the endpoint, `stripeHookActivate`
+  stores the signing secret. A guest gets no endpoint, because nobody could come back to remove
+  it: a guest's device polls and writes its own tips, like a local profile.
+- **What the server keeps.** `stripeConnections/{connectionId}` holds the signing secret, sealed
+  with envelope encryption — a per-secret AES-256-GCM data key wrapped by **Cloud KMS**
+  (`europe-west1`, key ring `livetips/stripe-secrets`) — with the endpoint's id, the ids of the
+  tip and song links, and a tag shared by the artist's bands on one Stripe account. The rules deny
+  that doc to **every** principal, the owning artist included. The band doc carries a non-secret
+  `stripeConnection {livemode, keyHint, connectedAtMs, custody: "device", connectionId,
+  endpointId, verifiedAtMs}`.
+- **Not every report is a tip.** Stripe reports every completed checkout and every successful charge
+  on the account. `tipFromEvent` keeps checkouts through the band's own links and card-present
+  charges. Everything else is answered 200 and not stored, and not logged with its contents.
+- **One writer, one copy.** The webhook, the leading device's poll and the catch-up of earlier tips
+  (`stripeCatchUp`) all end in `storeStripeTip`. It writes the tip and an entry in the band's
+  `stripeLedger` in one transaction and skips a tip that has an entry. The tip goes into the set
+  that ran when it was **paid**, otherwise into the band's `relayTips` archive.
+- **A device without the key** runs sets, shows tips and history, and cannot change anything at
+  Stripe. A venue device never gets a key.
+- **Moving the key.** One signed-in device shows a code, the other scans it. The code holds a random
+  32-byte secret that never reaches the server. The key travels through
+  `users/{uid}/keyTransfers/{id}`, encrypted with AES-256-GCM under a key derived from that secret
+  (HKDF-SHA256) and bound to the account and the transfer. The rules serve the doc for five minutes,
+  to the owner only, and a sweep every ten minutes removes what is left.
 
-- **Key custody.** On connect, the key is validated, then sealed with envelope
-  encryption — a per-secret AES-256-GCM data key wrapped by **Cloud KMS**
-  (`europe-west1`, key ring `livetips/stripe-secrets`) — and stored in a top-level
-  `stripeConnections/{connectionId}` doc. The Firestore rules deny that doc to
-  **every** principal, the owning artist included (`allow read, write: if false`):
-  it is unsealed only inside Cloud Functions, used, and **never handed back to a
-  device**. The band doc carries only a
-  non-secret `stripeConnection {livemode, keyHint, connectedAtMs}`. A key an older app
-  version wrote in plaintext is sealed on sight by `bandSecretsWritten`, and the
-  plaintext removed.
-- **Ingestion.** A live session polls through `stripeProxy listEvents`: the same cursor and
-  dedupe as the local path, over the server's copy of the key. If the key has the optional
-  webhook permission and the account is not a guest (nobody could come back to remove a
-  guest's endpoint), the band also registers a webhook on the artist's own Stripe account pointing at
-  `tip.live.tips/stripe/webhook/{connectionId}`. Stripe pushes tip / song-request /
-  card-present events there; the function verifies the signature against that
-  connection's sealed signing secret and writes the tip **straight into the
-  account** via the shared destination router (`tip-destination.ts`) — into
-  `sessions/{id}/tips` if a set is live, else the band's `relayTips` archive. Both
-  use the Stripe object id, so a tip seen twice counts once. Without a webhook, a card tip
-  between sets shows up in History but raises no notification. The app reaches Stripe only
-  through the strict-allowlist `stripeProxy` callable (create tip link, mint a
-  song-request link, read events, list tips/taps) — the device never sees
-  the key.
+**Keys connected in an earlier version.** Those versions gave the server the key itself, guests
+included. Such a band has no `custody` in its `stripeConnection`. Its key is sealed in
+`stripeConnections/*` like a signing secret, is opened only inside Cloud Functions and is never
+handed back to a device. The app reaches Stripe for it through the strict-allowlist `stripeProxy`
+callable. A key that a still older version wrote in plaintext is sealed on sight by
+`bandSecretsWritten`. When the artist connects a new key, `stripeHookActivate` deletes the old
+connection, sealed key included, in the same transaction; for a guest the app calls
+`stripeDisconnect`. Keys that are left when the time for the move ends are deleted.
 
 The **relay** money path converges on the same router: for a **cloud** jar
 (carrying `ownerUid` + `bandId`) a Revolut/MobilePay/Monzo tip is written directly
@@ -280,18 +288,17 @@ messages removed after 24 months. The
 is now taken **only** for a jar without a complete route — i.e. no-account jars
 (forever) and old cloud jars until their next claim installs the route.
 
-**Signing in changes the privacy story, and the change deserves to be said out
-loud.** In a Stripe-only local profile no live.tips server sees tips, fan names, fan
-messages or the Stripe key; the key is sent only to Stripe. (On the web there is no
-keychain, so the key sits in browser storage.) In a
-signed-in account both do — a night's tips (messages included) are written **by the
-server** into Firestore under the artist's own uid, and the key is sealed on the
-server. No other account can read any of it: the rules grant `users/{uid}/**` to
-that uid alone, and `stripeConnections/*` to nobody, so cross-account reads
-(URL-guessing included) are denied by the rules. The operator has technical access to the
-database. Fan names and messages are removed after 24 months. "No live.tips server sees a
-tip" holds only for a Stripe-only local profile. That is the price of the second device,
-and it is the artist's to pay or refuse.
+**Signing in changes the privacy story, and the change deserves to be said out loud.** In a
+Stripe-only local profile no live.tips server sees tips, fan names, fan messages or the Stripe
+key; the key is sent only to Stripe. (On the web there is no keychain, so the key sits in
+browser storage, signed in or not.) In a signed-in account the server sees the tips — a night's
+tips (messages included) are stored in Firestore under the artist's own uid, and Stripe reports
+the account's other payments to the webhook, which discards them. It does not see the key. No
+other account can read any of it: the rules grant `users/{uid}/**` to that uid alone, and
+`stripeConnections/*` to nobody, so cross-account reads (URL-guessing included) are denied by
+the rules. The operator has technical access to the database. Fan names and messages are removed
+after 24 months. "No live.tips server sees a tip" holds only for a Stripe-only local profile.
+That is the price of the second device, and it is the artist's to pay or refuse.
 
 ## Sessions & persistence
 
@@ -330,17 +337,17 @@ coordination doc sits at a *fixed* path — `users/{uid}/live/current` — so tw
 exactly one through. The loser is told which band is already live, and the shell
 shows "Live session running in {band}" with a Join button instead.
 
-> **Tip ingestion for a cloud jar goes through the server.** The leader polls Stripe
-> through `stripeProxy`; webhook tips, where there is a webhook, and relay tips are
-> written straight into the account (see
-> [Signing in moves the key and the ingestion path](#signing-in-moves-the-key-and-the-ingestion-path)),
-> and the shared object id keeps the two from double counting.
-> The server writes into the same `sessions/{sessionId}/tips` subcollection the
-> devices listen to, and it reads the leader lease to decide *live session vs.
-> archive*. What the leader still owns is coordination and publishing the fan-page
-> request-queue aggregate; presentation ("shown", confetti) is device-local. A jar
-> that predates this — or a no-account jar — still ingests through a polling/relay
-> **leader** exactly as below.
+> **Tip ingestion for a cloud jar goes through the server.** Webhook tips and relay tips are
+> written straight into the account (see [Signing in changes the ingestion path, not where the
+> key lives](#signing-in-changes-the-ingestion-path-not-where-the-key-lives)), and a leader that
+> holds the key polls Stripe and hands what it finds to `stripeCatchUp`. The shared object id
+> keeps the two from double counting. A guest's leader writes its Stripe tips itself. For a band
+> whose key the server still holds, the leader polls through `stripeProxy`. The server writes
+> into the same `sessions/{sessionId}/tips` subcollection the devices listen to, and it reads
+> the leader lease to decide *live session vs. archive*. What the leader still owns is
+> coordination and publishing the fan-page request-queue aggregate; presentation ("shown",
+> confetti) is device-local. A jar that predates this — or a no-account jar — still ingests
+> through a polling/relay **leader** exactly as below.
 
 Two roles:
 
@@ -356,16 +363,14 @@ Two roles:
   latency-compensated local echo, so nothing is delayed, and the dedupe-by-id makes
   the echo free.
 
-The leader holds a **lease**: `leaderLeaseUntilMs = now + 45 s`, stamped on
-every poll tick — and stamped *before* the poll, so a failing Stripe call still
-keeps the lease. (An outage must not hand leadership around for nobody's
-benefit.) A follower that sees the lease stale by more than two minutes may take
-over, in another transaction, and backfills the session window in case the dead
-leader died holding unpublished tips. It may do so **only if it has the band's
-Stripe key** to poll with — a key-less device (someone's tablet on the merch
-table) stays a follower forever. A zombie leader waking from a long sleep keeps
-polling harmlessly: its writes are idempotent and its stop still flips the same
-doc.
+The leader holds a **lease**: `leaderLeaseUntilMs = now + 45 s`, stamped on every poll tick —
+and stamped *before* the poll, so a failing Stripe call still keeps the lease. (An outage must
+not hand leadership around for nobody's benefit.) A follower that sees the lease stale by more
+than two minutes may take over, in another transaction, and backfills the session window in case
+the dead leader died holding unpublished tips. For a band with a webhook it needs no Stripe key,
+because the server delivers the tips. For a guest's band it needs one to poll with. A zombie
+leader waking from a long sleep keeps polling harmlessly: its writes are idempotent and its stop
+still flips the same doc.
 
 Stop belongs to the stopping device: it flips `active: false` — but only if the
 doc still names *its* session, because a stale-lease successor's night is not
@@ -487,8 +492,8 @@ thing. The screen stays awake during sessions via `wakelock_plus`.
 
 ## Security posture
 
-- Restricted key, least privilege (6 permissions — three of them read-only, and
-  the in-person path added a read, never a write), verified per-permission at
+- Restricted key, least privilege (6 permissions, three of them read-only; a signed-in
+  artist who is not a guest adds a seventh, Webhook Endpoints: Write), verified per-permission at
   connect time with clear errors. Nothing the key can do moves money: no
   refunds, no balance, no payouts. It can read payment records, payer details included.
 - `sk_live_…` keys are refused outright; test keys get a loud banner.
@@ -497,13 +502,15 @@ thing. The screen stays awake during sessions via `wakelock_plus`.
   In Stripe-only mode on the local
   profile the app calls `api.stripe.com` and Stripe's own checkout page, fetches public
   exchange rates, and loads the Firebase SDK (on the web, from `gstatic.com`); connected mode adds the relay, and a signed-in account
-  adds Firebase Auth + Firestore, the server-side Stripe custody (Cloud KMS, the
-  Stripe proxy and the optional webhook), and — if turned on — Firebase Cloud Messaging for push (see below).
-- Signing in moves data off the device on purpose: an account's bands, settings
-  and tip history (fan names and messages included) live in Firestore under its
-  own uid, readable by no other user, though the operator has technical access. The **Stripe key is stricter still** — it
-  lives in `stripeConnections/*`, KMS-sealed and denied to every client, the
-  owner included; only the server functions can open it. A Stripe-only local profile stores all of it on the device.
+  adds Firebase Auth + Firestore, the Stripe webhook (with its signing secret under Cloud
+  KMS), and — if turned on — Firebase Cloud Messaging for push (see below).
+- Signing in moves data off the device on purpose: an account's bands, settings and tip history
+  (fan names and messages included) live in Firestore under its own uid, readable by no other
+  user, though the operator has technical access. The **Stripe key does not move**: it stays on
+  the artist's devices. `stripeConnections/*`, denied to every client, holds the KMS-sealed
+  signing secrets, and the keys of artists who connected in an earlier version and have not
+  moved. Only the server functions can open them. A Stripe-only local profile stores all of it
+  on the device.
 - Pinned `Stripe-Version: 2024-06-20` so parsing is stable regardless of the
   account's default API version.
 
@@ -531,11 +538,12 @@ the smallest server that makes this possible: Cloud Functions (2nd gen, Node
   so a crash in between redelivers rather than loses — the app dedupes by document
   id. The queue is bounded (`MAX_PENDING`) and swept after `PENDING_TTL_MS` = 1 h
   whether or not anyone came back for it. For a no-account jar this queue is the
-  *only* place fan-written text is stored server-side, and nothing in it is a tip
-  history: it is a delivery buffer that empties itself. **A cloud jar skips the
-  queue entirely** — the server writes the tip straight into the account's own
-  kept history (see [Signing in moves the key and the ingestion path](#signing-in-moves-the-key-and-the-ingestion-path)),
-  which is fan-written text at rest for up to 24 months, under the artist's uid.
+  *only* place fan-written text is stored server-side, and nothing in it is a tip history: it is
+  a delivery buffer that empties itself. **A cloud jar skips the queue entirely** — the server
+  writes the tip straight into the account's own kept history (see [Signing in changes the
+  ingestion path, not where the key
+  lives](#signing-in-changes-the-ingestion-path-not-where-the-key-lives)), which is fan-written
+  text at rest for up to 24 months, under the artist's uid.
 - Jar lifecycle runs through six callables — `createJar`, `claimJar`,
   `updateJarProfile`, `rotateJarSecret`, `jarSeen`, `deleteJar`. The secret
   remains the root credential; `claimJar` exchanges it for read access by

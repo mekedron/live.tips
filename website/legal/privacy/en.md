@@ -28,8 +28,12 @@ name for as long as you keep the band" than claim we keep nothing and be wrong.
 - **We never touch your money.** Tips go straight from the fan to the artist's own
   Stripe, Revolut, MobilePay or Monzo account. There is no live.tips balance, ever.
 - **With no account and only Stripe, your key and your tips never reach a live.tips server.**
-  If you sign in, that changes: your Stripe key moves to our server and your tips pass through us, so we can put them on your other devices. That is the honest cost of signing in,
-  and it is set out in full below.
+  If you sign in, your tips pass through us, so we can put them on your other devices. That is
+  the honest cost of signing in, and it is set out in full below.
+- **A Stripe key you connect in the current app stays on your devices,** signed in or not. Our
+  server cannot read it. Keys that signed-in artists connected in an earlier version are
+  still on our server, encrypted, until the artist moves or we delete them. See *Stripe keys we
+  still hold*.
 - **Push notifications are new, optional, and only for signed-in accounts.** Nothing is
   pushed to a device that never turned them on, and a no-account device is never sent one
   at all.
@@ -42,7 +46,8 @@ name for as long as you keep the band" than claim we keep nothing and be wrong.
 - **We are the controller** (the one who decides why and how data is used) for accounts and
   devices, for security and anti-abuse, for visit statistics, and for emails about the service.
 - **The artist is the controller for their fans' tips**: the names, messages, amounts and song
-  requests. We handle those for the artist, as their processor, under our
+  requests. The same goes for the other payments that Stripe reports to us from the artist's
+  account. We handle both for the artist, as their processor, under our
   [Data Processing Agreement](/dpa/). If you are a fan, you can contact the artist or us; we
   pass on what concerns the artist and help them answer.
 
@@ -151,8 +156,8 @@ The server is **Firebase**, which is Google. There are three ways to have an acc
   over your name only the very first time you sign in.)
 - **A guest account** — an anonymous account with no email and no name. It syncs and it
   can be revoked, but there is nothing to recover it with if you lose the device. It is a
-  uid and nothing more. Your Stripe key is stored the same way as for any other
-  account, but a guest account gets no push notifications.
+  uid and nothing more. Card tips work differently for a guest, see *Your Stripe key when you
+  sign in*, and a guest account gets no push notifications.
 
 **We can see that email address and name.** They appear in our Firebase console, in the
 list of accounts. We use them to run your account and, rarely, to write to you about the
@@ -169,17 +174,19 @@ Inside it:
 | What | Why it is there |
 | --- | --- |
 | Your **bands** — names, tip-jar and payment-method settings, poster wording, goals, and your **song-request list** | so a band exists on every device you sign in on |
+| The **state of each band's Stripe connection** — test or live, the kind and the last four characters of the key (`rk_live_…wxyz`), when you connected, Stripe's id for the webhook, and when Stripe first reached us | so every device can show whether card tips are connected |
+| A **list of stored card tips** — Stripe's id of each tip and where in your history it is, with no names and no messages | so a tip that is reported twice is stored once |
 | **App settings**, including your notification preferences | so a device you add is already set up |
 | **Session records and tip history** — including **the names and the messages fans attach to their tips**, and any **song a fan requested** | because that history is exactly what you asked to see on the other device |
 | The **live session** running right now | so a second screen can join tonight's set |
-| Your **devices** — the name each one gives itself ("Nikita's iPhone"), its platform and model, its interface language, when it was first and last seen, and (if you turned notifications on) a **push token** | so Settings → Security can list them, so a notification reaches the right device in the right language, and so you can revoke one |
+| Your **devices** — the name each one gives itself ("Nikita's iPhone"), its platform and model, its interface language, whether it is a venue device, for which bands it holds a Stripe key and the last four characters of that key, when it was first and last seen, and (if you turned notifications on) a **push token** | so Settings → Security can list them, so the app can tell you where your key is, so a notification reaches the right device in the right language, and so you can revoke one |
 | A small **profile document** — the account name you chose, which provider you used, which version of the terms you accepted, in which language and when, and when the app first showed you a change to them | so the account switcher can label it, and so we can tell which terms apply to you |
 | A **bell feed** — a capped list of recent tips and song requests that arrived while no set was running | so you can catch up on what you missed |
 
 Now the important part, plainly: **with no account and only Stripe, a fan's name and message
 never reach our server. With an account, they are stored on Google's servers under the
-artist's uid, as part of that artist's own synced history**, and — as the next two
-sections explain — **it is now our server that writes them there.** No other account can
+artist's uid, as part of that artist's own synced history**, and — as the next
+sections explain — **it is now mostly our server that writes them there.** No other account can
 read them, and nothing is derived from them. As the operator we have technical access to the
 database, and we use it only to run, secure and repair the service. The names and messages are
 removed after **24 months**; the amounts stay as long as the band does.
@@ -187,30 +194,96 @@ removed after **24 months**; the amounts stay as long as the band does.
 Signing out puts the device back into the local mode. It does not delete the account's
 data — see *Deleting things*, below.
 
-#### Your Stripe key, when you sign in, moves to our server
+#### Your Stripe key when you sign in
 
-This is the biggest change, and the one most worth reading.
+**A key you connect in the current app stays on your devices.** The app saves it on the device
+where you paste it and uses it only to talk to Stripe. Our server cannot read it or use it. The key
+passes through our server only if you move it to another device, and then it is encrypted and we
+cannot open it. This holds with an account, as a guest and without an account.
 
-**With no account, your Stripe restricted key never leaves your device.** That is Mode
-one, and it is unchanged.
+- **In an installed app** the key is in the device keychain.
+- **In a browser, a signed-in artist's key is now in that browser's own storage too.** That is
+  weaker protection than a keychain: a harmful script on our page could read it. Use the browser
+  version only on a device you trust, and prefer an installed app where you can.
+- **Another device gets the key only if you put it there,** by pasting it or by moving it, see
+  below. A device without the key still runs sets and shows your tips.
+- **A venue device never gets a key.**
 
-**When you sign in, it does leave — to us.** The key is encrypted (a per-secret AES-256
-key, itself wrapped by Google Cloud KMS) and stored on our server, where **no account can read
-it back, not even yours**. Our Cloud Functions can decrypt it: that is how they talk to
-Stripe on your behalf, and the only thing they use it for. It is never handed to a device
-again.
+#### What we keep instead of the key
 
-Because the key now lives with us, **your app reaches Stripe through our server**, using a
-narrow, fixed list of operations: creating your tip link, minting a song-request link, and
-reading your own tips. During a set, tips pass through our server on their way to your
-screen and are saved in your account's history (see below). If your key also has Stripe's
-webhook permission, which we do not ask for, we register a webhook on your Stripe account,
-and Stripe then tells us about each tip directly, between sets too.
+If you are signed in with Apple or Google, the app sets up a **webhook** in your Stripe account,
+so that card tips reach all your devices. That is an address on our server to which Stripe
+reports payments. For each band we keep:
 
-So, said without euphemism: **for a signed-in account there is now a live.tips server in
-the path between Stripe and your history.** We still never touch the money — a card tip is
+- the webhook's **signing secret**. It proves that a report really comes from Stripe. It gives no
+  access to your Stripe account. We store it encrypted (a per-secret AES-256 key, itself wrapped
+  by Google Cloud KMS);
+- the **ids** of your account, the band and the webhook, and whether it is in test or live mode;
+- the ids of your **tip link** and your **song-request links**, earlier ones included, with the
+  song titles, so we can recognise a tip;
+- a random **mark** that shows which of your bands share one Stripe account, so a card-reader
+  payment is counted once;
+- **when** you connected, when Stripe first reached us, and how far we have got in listing your
+  older tips.
+
+No account can read this record, not even yours. The parts your app needs are in the table above.
+The record goes when you disconnect Stripe, remove the band or delete the account.
+
+**A guest account has no webhook, and we keep no such record for it.** Card tips arrive only while
+the app is open on the device that holds the key. That device asks Stripe itself and saves the
+tips in the guest's account. The same applies to a signed-in artist whose key does not allow
+webhooks, until they create a new one.
+
+#### What Stripe reports to us, also when it is not a tip
+
+A webhook cannot be limited to tips. **Stripe reports every completed checkout and every successful
+payment on your Stripe account to us,** also those that have nothing to do with live.tips. Such a
+report can contain what Stripe knows about the payer, such as a name, an email address, an amount
+and the last digits of a card.
+
+Our server reads each report to tell whether it is a tip. **A tip** is a payment through one of
+your live.tips links, or a payment on a card reader. Card-reader payments carry nothing that tells
+a tip from a sale, so **every one of them counts as a tip**, without a name. If you also sell things
+with a card reader, use a separate Stripe account for that.
+
+**Of everything else we store nothing:** no name, no amount, no copy of the report, and no log entry
+with its contents.
+
+#### Moving the key to another device
+
+You can move the key between two devices that are signed in to your account. One shows a code, the
+other scans it. **The key passes through our server encrypted, and we cannot open it:** what opens
+it is only in the code on the screen, and that never reaches us. While the move is open we also
+hold the ids of the band and of the device that asked. The encrypted key can be fetched for five
+minutes, and only from your account. The record is deleted when the other device has the key,
+otherwise within about 15 minutes.
+
+#### Stripe keys we still hold
+
+Earlier versions of the app moved a signed-in artist's or a guest's key to our server. If you
+connected Stripe that way, this applies until you move:
+
+- **The key is still on our server,** encrypted in the same way as the signing secret. No account
+  can read it back, not even yours. Our server can decrypt it.
+- **We use it only to reach Stripe for you:** to create and change your tip links and song-request
+  links, to read your tips, and to manage a webhook where the key allows one. Your app reaches
+  Stripe through our server for this.
+- **An earlier version of the app still works this way,** also for a key you connect in it now, as
+  long as our server accepts keys from it. Update the app to keep a new key on your device.
+
+**How it ends.** The app will ask you to create a new key in Stripe, which then stays on your
+device. When it does, it shows the last day for this. The time is 30 days, and it starts for
+everyone on the same day. **As soon as your new key is connected, we delete our copy of the old
+one.** Delete the old key in Stripe as well; the app shows you which one it is.
+
+**If you do not move in time, we delete the stored key after that day.** Fans can still pay you, but
+card tips may no longer arrive in the app until you connect a new key. We keep the band's record of
+tip links, without the key, so that your links are still recognised when you come back.
+
+So, said without euphemism: **for a signed-in account there is a live.tips server in the path
+between Stripe and your history.** We still never touch the money — a card tip is
 created against your Stripe account, settles into your Stripe balance, and is paid out on
-your Stripe schedule, exactly as before. What changed is the *data* path, not the *money*
+your Stripe schedule. What signing in changes is the *data* path, not the *money*
 path. If you never sign in, none of this applies and the app still talks straight to
 `api.stripe.com` and to nobody else.
 
@@ -220,7 +293,8 @@ To add a device you show a QR code from a device that is already signed in. The 
 random, **single-use, and expires in two minutes**, and the new device gets nothing until
 you tap *confirm* on the old one. While that handshake is open we hold the code, the name
 the new device gave itself, and its platform — and the record is deleted when it expires.
-A photographed QR code is useless without your confirming tap.
+A photographed QR code is useless without your confirming tap. Adding a device never gives it your
+Stripe key.
 
 ## Song requests
 
@@ -257,7 +331,7 @@ your stage is live sends nothing — you are already watching it.
 
 ## Where all this physically lives
 
-Cloud Firestore, our Cloud Functions and the Cloud KMS key that wraps your Stripe secret are
+Cloud Firestore, our Cloud Functions and the Cloud KMS key that protects the secrets above are
 hosted in the **European Union** — the database in Google's `eur3` multi-region, the functions
 and the key ring in `europe-west1`.
 
@@ -294,12 +368,15 @@ How your tips reach you depends on the mode:
 - **With no account**, the artist's app reads their own tips from Stripe using the artist's
   own restricted key — straight from the device to `api.stripe.com`. **There is no
   live.tips server in that path.**
-- **When signed in**, the key lives on our server (encrypted, as above), and the app reads
-  tips through that server. If the key allows webhooks, Stripe also reports each tip to us
-  directly. The tips are kept in that artist's own Firestore history. **In
-  this mode there is a live.tips server in the path** — for the tip data, never for the
+- **When signed in**, Stripe reports payments to our server, and we save the tips in that artist's
+  own Firestore history. A device that holds the key also reads tips from Stripe itself, during a
+  set and to catch up on earlier ones, and sends them to our server, which stores each tip once.
+  **In this mode there is a live.tips server in the path** — for the tip data, never for the
   money. A fan's name and message, if they left one, travel with the tip into that artist's
-  own history and stop there.
+  own history and stop there. With each tip we keep Stripe's reference of the payment.
+- **As a guest**, the device reads the tips straight from Stripe and saves them in the guest's own
+  Firestore history.
+- **While we still hold an earlier key**, the app reads tips from Stripe through our server.
 
 ## The relay — only if Revolut, MobilePay or Monzo are switched on
 
@@ -385,11 +462,11 @@ know whether the thing is used at all. It is a number. It contains no fan data.
 
 | Who | What they get | Why |
 | --- | --- | --- |
-| **Google (Firebase)** | Accounts, a signed-in artist's synced data, the encrypted Stripe key, the relay, push tokens and delivery, server logs | The optional account, the optional relay, and push notifications |
-| **Google Cloud KMS** | The key that wraps a signed-in artist's Stripe secret (never the secret in the clear) | Keeping the stored Stripe key unreadable at rest |
+| **Google (Firebase)** | Accounts, a signed-in artist's synced data, the encrypted signing secret, a Stripe key we still hold (encrypted), a key on its way between two devices (encrypted, and we cannot open it), the reports Stripe sends us, the relay, push tokens and delivery, server logs | The optional account, the optional relay, and push notifications |
+| **Google Cloud KMS** | The keys that wrap a signing secret or a Stripe key we still hold (never the secret in the clear) | Keeping them unreadable at rest |
 | **Apple** | Your sign-in, if you use Sign in with Apple, and push notifications on Apple devices | Sign-in and push |
 | **Exchange-rate services** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | The IP address of the device asking for the day's rates | Showing amounts in one currency |
-| **Stripe** | The fan's payment data, as an independent controller; and, for a signed-in artist, the requests our server makes with their key and any tip events sent to our webhook | Card tips |
+| **Stripe** | The fan's payment data, as an independent controller; the requests the app makes with the artist's key, straight from the device; and, while we still hold an earlier key, the requests our server makes with it | Card tips |
 | **Cloudflare** | The IP and user-agent of anyone loading this website; the visit statistics described above; and the fan's IP, for the Turnstile check on the tip page. And our DNS. | Delivering and protecting the website, counting visits, keeping bots off the tip form |
 | **Resend** | The email address, name and text of a message we send to a signed-in user | Sending email from live.tips |
 | **GitHub** | The IP and user-agent of anyone loading this website | Hosting the website |
@@ -400,12 +477,16 @@ We sell nothing to anyone, and there is nobody else on that list.
 
 ## Legal basis, if you need one (GDPR)
 
-- Running an account you asked for, syncing your own data to your own devices, holding your
-  Stripe key, running the relay for an artist who switched it on, and sending a push you turned
+- Running an account you asked for, syncing your own data to your own devices, connecting your
+  Stripe account, passing an encrypted key between your devices, holding an earlier Stripe key
+  until you move, running the relay for an artist who switched it on, and sending a push you turned
   on: **performance of a contract** with the artist, Article 6(1)(b).
 - Showing a fan's tip on the artist's screen and keeping it in the artist's history:
   **legitimate interest**, Article 6(1)(f). The interest is the artist's, in seeing and recording
   the tips they receive. Name and message are optional, and you can object.
+- Reading Stripe's reports to find the tips among an artist's payments: **legitimate interest**,
+  Article 6(1)(f). The interest is the artist's, in getting their card tips. Of the other payments
+  we store nothing.
 - Rate limiting, Turnstile, hashed-IP quotas and device revocation: **legitimate
   interest**, Article 6(1)(f), in keeping a free, open service from being destroyed by bots and fraud, and
   in keeping artists' accounts secure.
@@ -415,29 +496,38 @@ We sell nothing to anyone, and there is nobody else on that list.
   object to either at any time.
 
 You are not obliged to give us any data. Without an account we simply cannot offer sync, and
-without your Stripe key we cannot show card tips. We make no decisions about you by automated
-means that have legal or similarly significant effects.
+without a Stripe key on one of your devices the app cannot connect card tips. We make no
+decisions about you by automated means that have legal or similarly significant effects.
 
 ## Deleting things
 
 This matters more than any promise we could make about it, so here is exactly what exists
 today.
 
+- **Your Stripe key**: signing out deletes it from that device. Disconnecting Stripe in the app
+  deletes it from the device you do it on; your other devices keep their copy until you remove it
+  there or sign out. Only deleting the key in Stripe ends it everywhere.
+- **The webhook**: when you disconnect Stripe, remove a band or delete your account on a device
+  that holds the key, the app removes the webhook from your Stripe account. Without the key it
+  cannot. The app then tells you what is left in Stripe for you to delete. We delete our side
+  either way, and turn away anything Stripe still sends.
 - **No account**: remove your profiles in the app, then uninstall it. If you had a tip page, delete
   it first; otherwise it is deleted after 90 days of inactivity.
-- **A band**: removing a band in the app deletes that band's cloud data — its settings,
-  its keys, its sessions, its tip history, its tip page and its entries in the bell feed — along
-  with the copy on the device. This finishes shortly after you remove it.
+- **A band**: removing a band in the app deletes that band's cloud data — its settings, its
+  signing secret, a Stripe key we still hold, its sessions, its tip history, its tip page and
+  its entries in the bell feed — along with the copy on the device. This finishes shortly after
+  you remove it.
 - **A tip page**: delete or regenerate it in the app and it is wiped from the relay at
   once, any pending tips included.
 - **Push notifications**: turn them off on a device and its push token is deleted. The bell
   feed clears with the band or the account.
 - **A device**: Settings → Security lists your devices. You can revoke one, or sign out
   everywhere else. Signing out everywhere else ends the other sessions; a single revoked device
-  is signed out when it is next online.
+  is signed out when it is next online, and its Stripe key is deleted then. A stolen device may
+  keep the key, so delete that key in Stripe as well.
 - **Your whole account**: the app deletes it, from your account's sign-in settings, along
-  with every band, tip page, history and device under it, the Stripe key we hold and any
-  webhook we added. If you cannot get into the app, write to
+  with every band, tip page, history and device under it, the signing secrets and any Stripe key
+  we still hold. If you cannot get into the app, write to
   **[contact@live.tips](mailto:contact@live.tips)** and we will do it by hand.
 - **What stays for a while**: technical records needed to finish the deletion and to ignore
   repeated messages from Stripe, for a few days, and any database backups until they expire.
