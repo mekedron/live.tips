@@ -44,6 +44,15 @@ stripeConnections/{connectionId} one connected band's Stripe custody doc:
                                  and doubles as the webhook URL token.
                                  Server-only for EVERY principal, the owner
                                  included — rules grant nothing, explicitly
+                                 A connection made by stripeHookActivate has
+                                 state "active" and NO key: see Connections
+                                 without a key
+users/{uid}/bands/{bandId}/      server-written: where a Stripe tip of such a
+  stripeLedger/{cs_…|ch_…}       band was stored ({place, sessionId?,
+                                 storedAtMs}). No fan data, no expiry
+users/{uid}/keyTransfers/{id}    a sealed Stripe key on its way between two of
+                                 the artist's devices ({deviceId, bandId,
+                                 createdAt, sealed?}); rules serve it for 5 min
 users/{uid}/private/stripe       { connections: {bandId: connectionId} } —
                                  server-only pointer (NOT client-readable:
                                  rules now open private/security alone)
@@ -76,7 +85,9 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   device flags + `revokeRefreshTokens` — the caller must silently
   re-authenticate afterwards).
 - Cloud Stripe (signed-in accounts only, see the dedicated section):
-  `stripeConnect`, `stripeProxy`, `stripeDisconnect` (callables) and
+  `stripeConnect`, `stripeProxy`, `stripeDisconnect` (callables),
+  `stripeHookReserve`, `stripeHookActivate`, `stripeLinksSync`,
+  `stripeCatchUp` (callables, see Connections without a key) and
   `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the
   Hosting rewrite).
 - Scheduled: `sweepPendingTips` (10 min — fan text at rest ≤ ~70 min; also
@@ -329,6 +340,50 @@ The blast radius is bounded by the restricted key's own permission list —
 which is why `stripeConnect` refuses anything stronger than it needs, and
 especially any `sk_` key, server-side and unconditionally.
 
+### Connections without a key
+
+The key stays on the artist's devices and the app calls Stripe itself. The
+server hands out a webhook address, keeps the signing secret and stores the
+tips (`src/stripe-hook.ts`, `src/stripe-ledger.ts`). Guests get none of this.
+A refusal carries `details.reason`.
+
+1. `stripeHookReserve {bandId}` → `{connectionId, url, replaces, active}`. The
+   reservation lasts 15 minutes. `active` is the band's webhook connection now,
+   for an app that lost the answer to its activation.
+2. The app creates the endpoint at Stripe for `url`.
+3. `stripeHookActivate {bandId, connectionId, replaces, endpointId,
+   signingSecret, livemode, keyHint, paymentLinkId, requestLinks,
+   sharesAccountWith}` → `{ok, connectionId, replacedEndpointId, ledgerBuilt}`.
+   One transaction switches the band and deletes the previous connection, a
+   stored key included. Repeating the call gives the same answer. If the band
+   was connected elsewhere meanwhile: `aborted`, reason `replaced`.
+4. The first signed delivery, tip or not, sets `verifiedAtMs` on the
+   connection and in the band's `stripeConnection`.
+5. `stripeLinksSync {bandId, paymentLinkId, requestLinks}` → `{ok}` adds links
+   before a fan can pay through them. Nothing is ever removed.
+6. `stripeCatchUp {bandId, tips}` → `{ok, ledgerBuilt, results: [{id,
+   status}]}` takes up to 100 tips the device read from Stripe. `waiting` means
+   not stored yet, send it again.
+
+`stripeDisconnect` returns `strandedEndpoints`: endpoints that are still
+registered at Stripe, because the server has no key to remove them with.
+`stripeProxy` answers `listEvents` and `listTips` of such a band with nothing
+and refuses the rest with reason `update-app`, and so does `stripeConnect`.
+
+**One tip, one copy.** Every tip of such a band goes through `storeStripeTip`.
+It writes the tip and its ledger entry in one transaction, skips a tip that has
+an entry and never overwrites a stored one. The tip goes into the set that ran
+when it was PAID, otherwise into the archive. A set that has ended keeps its
+tips in its own document too, because that is what the app reads. A tip older
+than 10 minutes makes no push. The first activation enters the band's older
+tips into the ledger; if it does not finish, the next `stripeCatchUp` goes on,
+and past tips wait until then. If this code is ever reverted and released again,
+raise `LEDGER_VERSION`: tips stored in between are missing from the ledgers.
+
+**Card-reader taps** name no band, and Stripe reports them to every band on the
+account. `sharesAccountWith` puts those bands under one `accountTag`, and
+`chooseTapBand` picks the one that played, or played last, or connected first.
+
 ### Keys that were synced in plaintext
 
 The app used to keep the key readable in
@@ -422,8 +477,30 @@ npm run build   # tsc
 npm test        # vitest, pure logic only (no emulator)
 ```
 
-Emulators (auth, firestore, functions, hosting): `firebase emulators:start`
-from `firebase/`. Nothing is deployed yet — billing is not enabled.
+### Emulators
+
+They need Java (used here: 25) and
+`npm ci` in `firebase/rules-test`, which brings the Firebase CLI. If the
+functions emulator fails with "socket hang up", set `TMPDIR=/tmp`.
+
+```sh
+npm run test:emulator   # test-emulator/: the webhook scenarios, about a minute
+npm run emulator        # auth, firestore and functions, to try things
+```
+
+Both run the project `demo-livetips`. There is no Cloud KMS in the emulator, so
+a demo project seals with a throwaway key from the source (`src/kms.ts`,
+`isLocalDemo`). That needs the emulator AND a project called `demo-…`; the
+deployed functions have neither, and `test/kms.test.ts` pins it.
+
+To let Stripe's test mode deliver to the emulator, open a tunnel to port 5001
+and put its address into `.env.local`, which git ignores and only the emulator
+reads:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:5001
+echo 'STRIPE_WEBHOOK_BASE=https://<tunnel>/demo-livetips/europe-west1/stripeWebhook/stripe/webhook' > .env.local
+```
 
 ## Deliberate deviations from the old Worker
 
