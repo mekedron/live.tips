@@ -9,6 +9,7 @@ import '../domain/band_account.dart';
 import '../domain/pending_redirect.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/venue/venue_reapproval_screen.dart';
+import '../features/stripe/stripe_leaving.dart';
 import '../l10n/app_localizations.dart';
 import '../state/auth_providers.dart';
 import '../state/live_session_controller.dart';
@@ -612,14 +613,19 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
     return;
   }
   final anonymous = user.kind == AccountKind.anonymous;
+  final stake = await stripeKeysAtStake(ref);
+  if (!context.mounted) return;
   final choice = await showDialog<_SignOutChoice>(
     context: context,
     builder: (context) => AlertDialog(
+      constraints: const BoxConstraints(maxWidth: 440),
+      scrollable: true,
       title: Text(s.t('settings.account.sign_out_title')),
-      content: Text(
+      content: DialogWithWarning(
         anonymous
             ? s.t('settings.account.sign_out_anonymous_body')
             : s.t('settings.account.sign_out_body_device'),
+        warning: stake == null ? null : StripeKeysAtStakeBox(stake),
       ),
       actions: [
         TextButton(

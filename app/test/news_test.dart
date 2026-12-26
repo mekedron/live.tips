@@ -725,7 +725,13 @@ void main() {
   testWidgets('long German fits a small phone', (tester) async {
     final local = await _artist();
     await local.saveSettings(local.readSettings().copyWith(localeCode: 'de'));
+    // Large enough to be read in an isolate, which a test does not wait for.
     await _start(tester, local, news: kNews, size: const Size(360, 640));
+    for (var i = 0; i < 20 && find.text('Neuigkeiten').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
     expect(find.text('Neuigkeiten'), findsOneWidget);
     expect(find.text('Verstanden').hitTestable(), findsOneWidget);

@@ -134,12 +134,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Future<void> _loadMore({bool reset = false}) async {
     if (_loading) return;
     final requests = ref.read(stripeRequestsProvider);
-    final jar = ref.read(appStateProvider).effectiveTipJar;
-    if (requests == null || jar == null || jar.isDemo) return;
+    final app = ref.read(appStateProvider);
+    final jar = app.effectiveTipJar;
+    if (jar == null || jar.isDemo) return;
+    if (requests == null) {
+      if (app.stripeMoved) _showStored();
+      return;
+    }
 
     setState(() {
       _loading = true;
       if (reset) {
+        _stored = false;
         _tips.clear();
         _hasMore = true;
         _error = null;
@@ -157,14 +163,36 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (!mounted) return;
+      if (app.stripeMoved && _tips.isEmpty) return _showStored();
+      setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
+  /// Without a key that works, the list is what the account has stored.
+  bool _stored = false;
+
+  void _showStored() => setState(() {
+        _stored = true;
+        _hasMore = false;
+        _error = null;
+        _tips
+          ..clear()
+          ..addAll(storedCardTips(ref.read(accountDataRepositoryProvider),
+              ref.read(appStateProvider).accountId));
+      });
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(repoRevisionProvider, (_, _) {
+      if (_stored) _showStored();
+    });
+    ref.listen(stripeRequestsProvider.select((r) => r == null), (_, _) {
+      _stored = false;
+      _loadMore(reset: true);
+    });
     // A session that just ended likely brought in tips this list hasn't seen —
     // reload from Stripe the moment live mode exits so History isn't stuck on a
     // pre-session snapshot. (History stays mounted in the shell's IndexedStack,

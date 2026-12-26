@@ -24,6 +24,9 @@ class DeviceInfo {
     this.fcmToken,
     this.fcmTokenAtMs,
     this.isCurrent = false,
+    this.kind,
+    this.stripeKeyBands = const {},
+    this.stripeKeyHints = const {},
   });
 
   final String id;
@@ -51,6 +54,22 @@ class DeviceInfo {
   final int? fcmTokenAtMs;
   final bool isCurrent;
 
+  /// What the device is ([DeviceKind.name]). Null on entries from before the
+  /// field existed.
+  final String? kind;
+
+  /// The bands whose Stripe key is on that device, and for each of them the
+  /// last four characters of the key THERE, which need not be the key the
+  /// band is connected with.
+  final Set<String> stripeKeyBands;
+  final Map<String, String> stripeKeyHints;
+
+  bool get isVenue => kind == 'venue';
+
+  /// A revoked device never counts, whatever its entry still says.
+  bool hasStripeKey(String bandId) =>
+      !revoked && stripeKeyBands.contains(bandId);
+
   factory DeviceInfo.fromJson(
     String id,
     Map<String, dynamic> json, {
@@ -68,6 +87,16 @@ class DeviceInfo {
         fcmToken: json['fcmToken'] as String?,
         fcmTokenAtMs: (json['fcmTokenAtMs'] as num?)?.toInt(),
         isCurrent: isCurrent,
+        kind: json['kind'] as String?,
+        stripeKeyBands: {
+          for (final id in json['stripeKeyBands'] as List? ?? const [])
+            if (id is String) id,
+        },
+        stripeKeyHints: {
+          for (final e in (json['stripeKeyHints'] as Map? ?? const {}).entries)
+            if (e.key is String && e.value is String)
+              e.key as String: e.value as String,
+        },
       );
 
   /// The doc as the app writes it. `revoked` is included only on CREATE (the
@@ -94,6 +123,9 @@ class DeviceInfo {
         fcmToken: fcmToken,
         fcmTokenAtMs: fcmTokenAtMs,
         isCurrent: isCurrent ?? this.isCurrent,
+        kind: kind,
+        stripeKeyBands: stripeKeyBands,
+        stripeKeyHints: stripeKeyHints,
       );
 }
 
@@ -193,6 +225,7 @@ class DeviceRegistry {
   DeviceRegistry({
     required FirebaseFirestore? db,
     required this.deviceId,
+    this.kind,
     Future<DeviceDescription> Function()? describe,
   })  : _db = db,
         _describe = describe ?? describeThisDevice;
@@ -201,6 +234,10 @@ class DeviceRegistry {
 
   /// This device's stable id (`LocalStore.deviceId()`).
   final String deviceId;
+
+  /// What this device is ([DeviceKind.name]), so that the artist's other
+  /// devices can refuse to send a key to a venue's tablet.
+  final String? kind;
 
   final Future<DeviceDescription> Function() _describe;
 
@@ -231,6 +268,7 @@ class DeviceRegistry {
           'name': description.name,
           'platform': description.platform,
           if (description.model != null) 'model': description.model,
+          'kind': ?kind,
           'lastSeenAtMs': now,
         });
         return true;
@@ -239,6 +277,7 @@ class DeviceRegistry {
         'name': description.name,
         'platform': description.platform,
         if (description.model != null) 'model': description.model,
+        'kind': ?kind,
         'createdAtMs': now,
         'lastSeenAtMs': now,
         'revoked': false,
@@ -250,6 +289,25 @@ class DeviceRegistry {
       // heartbeat; nothing in the app blocks on this.
       debugPrint('device registration failed: $e');
       return false;
+    }
+  }
+
+  /// The entry's fields for [tails], band id to the last four characters of
+  /// this device's key for it.
+  static Map<String, dynamic> stripeKeyFields(Map<String, String> tails) => {
+        'stripeKeyBands': tails.keys.toList(),
+        'stripeKeyHints': tails,
+      };
+
+  /// Says for which bands this device has a Stripe key: the whole truth each
+  /// time, so that an entry that missed one change is right after the next.
+  Future<void> publishStripeKeys(String uid, Map<String, String> tails) async {
+    final devices = _devices(uid);
+    if (devices == null) return;
+    try {
+      await devices.doc(deviceId).update(stripeKeyFields(tails));
+    } catch (e) {
+      debugPrint('stripe key entry not written: $e');
     }
   }
 

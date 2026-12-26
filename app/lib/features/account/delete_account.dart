@@ -26,11 +26,19 @@ import '../../state/providers.dart';
 /// (ordinarily none) — the one residue we cannot clear from here. Throws
 /// [AccountCallError] when the server refused: nothing local is touched,
 /// because the account still exists.
-Future<List<String>> runAccountDelete(WidgetRef ref) async {
+///
+/// [onDeleted] runs as soon as the server has answered.
+Future<List<String>> runAccountDelete(WidgetRef ref,
+    {Future<void> Function()? onDeleted}) async {
   final user = ref.read(authControllerProvider).user;
   if (user == null) return const [];
   final uid = user.uid;
+  // Taken now: the change of the account closes the screen [ref] belongs to.
+  final app = ref.read(appStateProvider.notifier);
+  final auth = ref.read(authControllerProvider.notifier);
+  final accounts = ref.read(accountsDirectoryProvider.notifier);
   final stranded = await ref.read(accountServiceProvider).deleteAccount();
+  await onDeleted?.call();
 
   // The same broom, in the same order, as the venue scrub: secrets first,
   // while the repository can still NAME the bands (after the sign-out the band
@@ -44,7 +52,7 @@ Future<List<String>> runAccountDelete(WidgetRef ref) async {
           .map((b) => b.id)
           .toList()
       : const <String>[];
-  for (final id in bandIds) {
+  for (final id in {...bandIds, ...local.readStripeKeyBands(uid)}) {
     try {
       await secure.wipeAccount(id);
     } catch (_) {
@@ -53,15 +61,16 @@ Future<List<String>> runAccountDelete(WidgetRef ref) async {
     }
     await local.wipeAccount(id);
   }
+  await local.clearStripeKeyBands(uid);
   await local.clearActiveCloudBand(uid);
   // The account is gone; the device falls back to another it did not choose.
   // Land on the chooser, not auto-opened into the fallback's lone profile —
   // the same rule sign-out obeys (holdPickerAfterAccountExit). Set before the
   // sign-out flips the active account, which is what schedules that reload.
-  ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
-  await ref.read(authControllerProvider.notifier).signOut();
+  app.holdPickerAfterAccountExit();
+  await auth.signOut();
   // No collapsed switcher row this time: an ordinary sign-out keeps the entry
   // so you can come back, and there is nothing left to come back to.
-  await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+  await accounts.remove(uid);
   return stranded;
 }
