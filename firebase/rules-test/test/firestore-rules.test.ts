@@ -31,7 +31,9 @@ import {
   getDoc,
   getDocs,
   query,
+  serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
   type Firestore,
@@ -62,6 +64,7 @@ const A_DEVICE = `users/${UID_A}/devices/dev1`;
 const A_NOTIFICATION = `users/${UID_A}/notifications/n1`;
 const A_PRIVATE_SECURITY = `users/${UID_A}/private/security`;
 const A_PRIVATE_STRIPE = `users/${UID_A}/private/stripe`;
+const A_KEY_TRANSFER = `users/${UID_A}/keyTransfers/0123456789abcdef0123456789abcdef`;
 
 // Top-level collections.
 const JAR = "jars/jar1";
@@ -139,6 +142,7 @@ describe("cross-account isolation: artist B is locked out of artist A's tree", (
       A_NOTIFICATION,
       A_PRIVATE_SECURITY,
       A_PRIVATE_STRIPE,
+      A_KEY_TRANSFER,
     ]) {
       await assertFails(getDoc(doc(db, path)));
     }
@@ -158,6 +162,7 @@ describe("cross-account isolation: artist B is locked out of artist A's tree", (
       A_NOTIFICATION,
       A_PRIVATE_SECURITY,
       A_PRIVATE_STRIPE,
+      A_KEY_TRANSFER,
     ]) {
       await assertFails(setDoc(doc(db, path), { hijacked: true }));
     }
@@ -434,6 +439,68 @@ describe("list vs get: single-document rules do not permit an open query", () =>
     await assertFails(getDoc(doc(authed(UID_B), LINK_CODE)));
     await assertFails(getDoc(doc(anon(), LINK_CODE)));
     await assertFails(setDoc(doc(authed(UID_A), LINK_CODE), { uid: UID_A, status: "hijack" }));
+  });
+});
+
+describe("keyTransfers: a sealed key passes between two devices of one account", () => {
+  const request = () => ({ deviceId: "tablet_1", bandId: "band1", createdAt: serverTimestamp() });
+  const SEALED = "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=";
+  const minutesAgo = (minutes: number) => Timestamp.fromMillis(Date.now() - minutes * 60_000);
+
+  it("lets A's devices request, seal once, read and delete", async () => {
+    const ref = doc(authed(UID_A), A_KEY_TRANSFER);
+    await assertSucceeds(setDoc(ref, request()));
+    await assertSucceeds(updateDoc(ref, { sealed: SEALED }));
+    await assertSucceeds(getDoc(ref));
+    await assertFails(updateDoc(ref, { sealed: SEALED.replace("q", "r") }));
+    await assertSucceeds(deleteDoc(ref));
+    // The other device is still listening when the document goes.
+    await assertSucceeds(getDoc(ref));
+  });
+
+  it("denies everyone else, and A itself a list of them", async () => {
+    await seed(A_KEY_TRANSFER, { deviceId: "tablet_1", bandId: "band1", createdAt: Timestamp.now(), sealed: SEALED });
+    for (const db of [authed(UID_B), authed(UID_RELAY), anon()]) {
+      const ref = doc(db, A_KEY_TRANSFER);
+      await assertFails(getDoc(ref));
+      await assertFails(setDoc(ref, request()));
+      await assertFails(updateDoc(ref, { sealed: SEALED }));
+      await assertFails(deleteDoc(ref));
+    }
+    await assertFails(getDocs(collection(authed(UID_A), `users/${UID_A}/keyTransfers`)));
+  });
+
+  it("denies a request with extra or missing fields, or a time of its own", async () => {
+    const ref = doc(authed(UID_A), A_KEY_TRANSFER);
+    await assertFails(setDoc(ref, { ...request(), note: "x" }));
+    await assertFails(setDoc(ref, { ...request(), sealed: SEALED }));
+    await assertFails(setDoc(ref, { deviceId: "tablet_1", createdAt: serverTimestamp() }));
+    await assertFails(setDoc(ref, { ...request(), createdAt: Timestamp.fromMillis(Date.now() + 3_600_000) }));
+    await assertFails(setDoc(doc(authed(UID_A), `users/${UID_A}/keyTransfers/short`), request()));
+  });
+
+  it("denies an answer that changes the request, adds a field or is a readable key", async () => {
+    await seed(A_KEY_TRANSFER, { deviceId: "tablet_1", bandId: "band1", createdAt: Timestamp.now() });
+    const ref = doc(authed(UID_A), A_KEY_TRANSFER);
+    await assertFails(updateDoc(ref, { sealed: SEALED, deviceId: "tablet_2" }));
+    await assertFails(updateDoc(ref, { sealed: SEALED, key: "x" }));
+    await assertFails(updateDoc(ref, { sealed: `rk_${"test"}_${"A1b2".repeat(20)}` }));
+    await assertSucceeds(updateDoc(ref, { sealed: SEALED }));
+  });
+
+  it("stops serving after five minutes", async () => {
+    await seed(A_KEY_TRANSFER, { deviceId: "tablet_1", bandId: "band1", createdAt: minutesAgo(4) });
+    const ref = doc(authed(UID_A), A_KEY_TRANSFER);
+    await assertSucceeds(getDoc(ref));
+    await seed(A_KEY_TRANSFER, { deviceId: "tablet_1", bandId: "band1", createdAt: minutesAgo(6) });
+    await assertFails(getDoc(ref));
+    await assertFails(updateDoc(ref, { sealed: SEALED }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it("denies a session from before the revocation watermark", async () => {
+    await seed(A_PRIVATE_SECURITY, { sessionsValidAfterMs: Date.now() });
+    await assertFails(setDoc(doc(authed(UID_A, 1_000), A_KEY_TRANSFER), request()));
   });
 });
 

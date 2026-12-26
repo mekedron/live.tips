@@ -36,7 +36,6 @@ import type {
   CollectionReference,
   DocumentReference,
   Firestore,
-  WriteBatch,
 } from "firebase-admin/firestore";
 import { FieldValue } from "firebase-admin/firestore";
 import type { MulticastMessage } from "firebase-admin/messaging";
@@ -102,7 +101,7 @@ export interface TipNotificationInput {
  * given device should stay quiet is that device's own affair (the stage
  * skip in [sendTipPushHandler]), never the account's. Callers must not let
  * this fail the tip: the relay path wraps it in try/catch AFTER its own
- * write landed; the Stripe path hands in its tombstone `batch`, which makes
+ * write landed; the Stripe paths hand in their `batch` or transaction, which makes
  * this a free rider on the existing all-or-nothing commit.
  */
 export function recordTipNotification(
@@ -111,7 +110,7 @@ export function recordTipNotification(
   bandId: string,
   tip: TipNotificationInput,
   nowMs: number,
-  batch?: WriteBatch,
+  batch?: { set(ref: DocumentReference, doc: Record<string, unknown>): unknown },
 ): Promise<void> | void {
   const doc = {
     kind: tip.songId !== undefined ? "songRequest" : "tip",

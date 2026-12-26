@@ -27,6 +27,7 @@ import {
   bandRef,
   bandSecretsRef,
   isValidBandId,
+  isDeviceHeld,
   isValidPaymentLinkId,
   keyHint,
   stripeConnectionRef,
@@ -66,6 +67,15 @@ export async function sealVerified(secret: string, wrapper: KeyWrapper): Promise
     throw new Error("sealed secret did not open to the same value");
   }
   return envelope;
+}
+
+/** What an app that still expects the key on the server is told. */
+export function updateAppError(): HttpsError {
+  return new HttpsError(
+    "failed-precondition",
+    "Update the app: this Stripe key now lives on your devices",
+    { reason: "update-app" },
+  );
 }
 
 /** The band's own record of its song-request links (#64), whoever minted
@@ -111,7 +121,8 @@ export interface SealedKeyCommit {
  * aborts instead.
  *
  * Returns the new connection id, or null when onlyIfPlaintext no longer holds
- * (the doc moved on; the write that moved it has its own trigger run).
+ * (the doc moved on; the write that moved it has its own trigger run) or the
+ * band's key moved to the artist's devices meanwhile.
  */
 export async function commitSealedKey(firestore: Firestore, commit: SealedKeyCommit): Promise<string | null> {
   const { uid, bandId, key, existing } = commit;
@@ -131,8 +142,14 @@ export async function commitSealedKey(firestore: Firestore, commit: SealedKeyCom
     // The pointer may name a connection whose doc is already gone; that reads
     // as "not connected" to the caller, so compare against what is really there.
     const pointed = pointer?.connections?.[bandId] ?? null;
-    const dangling = pointed !== null && existing === null
-      && !(await tx.get(stripeConnectionRef(firestore, pointed))).exists;
+    const pointedDoc = pointed === null
+      ? undefined
+      : (await tx.get(stripeConnectionRef(firestore, pointed))).data() as StripeConnectionDoc | undefined;
+    if (isDeviceHeld(pointedDoc)) {
+      if (commit.onlyIfPlaintext) return null;
+      throw updateAppError();
+    }
+    const dangling = pointed !== null && existing === null && pointedDoc === undefined;
     if (!dangling && pointed !== (existing?.connectionId ?? null)) {
       throw new HttpsError("aborted", "this band was connected somewhere else just now — try again");
     }
@@ -237,7 +254,8 @@ export async function tryDeleteEndpoint(api: StripeApi, endpointId: string, cont
  *
  * Stripe-side cleanup is best effort THROUGHOUT — the artist may have revoked
  * the key in their dashboard already, and a dead key must never leave our
- * ciphertext lingering. Our side is cleaned up regardless. Returns false when
+ * ciphertext lingering. A connection without a key has only our side: the app
+ * cleans up at Stripe itself. Our side is cleaned up regardless. Returns false when
  * an endpoint survived on their account (the one residue we cannot fix from
  * here, and therefore the one we must report).
  *
@@ -253,9 +271,10 @@ export async function tearDownConnection(
 ): Promise<boolean> {
   let endpointRemoved = doc.webhookEndpointId === null;
   const link = deactivateLink ? doc.paymentLinkId : null;
-  if (doc.webhookEndpointId !== null || link !== null) {
+  const { key } = doc;
+  if (key !== undefined && (doc.webhookEndpointId !== null || link !== null)) {
     try {
-      const api = new StripeApi(await openSecret(doc.key, kmsKeyWrapper()));
+      const api = new StripeApi(await openSecret(key, kmsKeyWrapper()));
       if (doc.webhookEndpointId !== null) {
         endpointRemoved = await tryDeleteEndpoint(api, doc.webhookEndpointId, context);
       }
@@ -290,6 +309,10 @@ type SecretsEvent = FirestoreEvent<Change<DocumentSnapshot> | undefined, { uid: 
  *    was deleted: the sealed key goes too. (An old build that disconnects
  *    retires the payment link itself, with its own copy of the key.)
  *
+ * A band whose key moved to the artist's devices is left alone in both cases.
+ * Its connection has no key to seal or replace, and it is removed by
+ * stripeDisconnect, bandDeleted and deleteAccount only.
+ *
  * A deleted band takes its tip link with it. bandDeleted (band-delete.ts) runs
  * for the same deletion in either order, and the key that can deactivate the
  * link is gone after whichever teardown comes first, so both do it.
@@ -312,6 +335,7 @@ export async function bandSecretsWrittenHandler(event: SecretsEvent): Promise<vo
     }
     if (!(await bandRef(firestore, uid, bandId).get()).exists) return;
     const existing = await lookupConnection(uid, bandId);
+    if (isDeviceHeld(existing?.doc)) return;
     const committed = await commitSealedKey(firestore, {
       uid,
       bandId,
@@ -329,7 +353,7 @@ export async function bandSecretsWrittenHandler(event: SecretsEvent): Promise<vo
 
   if (!snap.exists || typeof data?.["stripeKeyDeletedAtMs"] === "number") {
     const existing = await lookupConnection(uid, bandId);
-    if (existing === null) return;
+    if (existing === null || isDeviceHeld(existing.doc)) return;
     const bandGone = !(await bandRef(firestore, uid, bandId).get()).exists;
     await tearDownConnection(firestore, existing.connectionId, existing.doc, {
       deactivateLink: bandGone,
@@ -348,6 +372,7 @@ export async function removeReplacedEndpoint(
 ): Promise<void> {
   if (old.webhookEndpointId === null) return;
   if (newApi !== null && (await tryDeleteEndpoint(newApi, old.webhookEndpointId, context))) return;
+  if (old.key === undefined) return;
   try {
     const oldKey = await openSecret(old.key, kmsKeyWrapper());
     await tryDeleteEndpoint(new StripeApi(oldKey), old.webhookEndpointId, context);

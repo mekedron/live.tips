@@ -13,8 +13,12 @@ export const docs = new Map<string, Data>();
 
 const DELETE = FieldValue.delete();
 const isDelete = (v: unknown): boolean => v instanceof FieldValue && v.isEqual(DELETE);
+// Plain objects only: a Timestamp or a FieldValue is a value, not a map.
 const isMap = (v: unknown): v is Data =>
-  typeof v === "object" && v !== null && !Array.isArray(v) && !(v instanceof FieldValue);
+  typeof v === "object" && v !== null && Object.getPrototypeOf(v) === Object.prototype;
+
+const copy = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(copy) : isMap(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copy(x)])) : v;
 
 function merged(into: Data, patch: Data): Data {
   const out = { ...into };
@@ -34,8 +38,8 @@ function snap(path: string) {
     ref: ref(path),
     // Every write puts a new object in the map, so its identity is a version.
     updateTime: data,
-    data: () => (data === undefined ? undefined : structuredClone(data)),
-    get: (field: string) => data?.[field],
+    data: () => (data === undefined ? undefined : (copy(data) as Data)),
+    get: (field: string) => copy(data?.[field]),
   };
 }
 
@@ -47,6 +51,8 @@ interface QueryState {
   match: (path: string) => boolean;
   filters: { field: string; op: string; value: unknown }[];
   orders: Order[];
+  /** Firestore turns the documentId() tie-break around with the last order. */
+  descending: boolean;
   after: unknown[] | null;
   cap: number;
 }
@@ -68,7 +74,8 @@ function compare(a: unknown[], b: unknown[]): number {
 function query(q: QueryState) {
   return {
     where: (field: string, op: string, value: unknown) => query({ ...q, filters: [...q.filters, { field, op, value }] }),
-    orderBy: (order: Order) => query({ ...q, orders: [...q.orders, order] }),
+    orderBy: (order: Order, direction?: "asc" | "desc") =>
+      query({ ...q, orders: [...q.orders, order], descending: direction === "desc" }),
     startAfter: (...values: unknown[]) => query({ ...q, after: values.map(pathOf) }),
     limit: (cap: number) => query({ ...q, cap }),
     get: async () => {
@@ -79,11 +86,14 @@ function query(q: QueryState) {
           const actual = docs.get(path)![field];
           if (op === "==") return actual === value;
           // Firestore compares within one type only.
+          if (op === "<=") return typeof actual === typeof value && (actual as number) <= (value as number);
           if (op === "<") return typeof actual === typeof value && (actual as number) < (value as number);
           throw new Error(`unsupported operator ${op}`);
         }))
         .filter((path) => q.after === null || compare(key(path), q.after) > 0)
-        .sort((a, b) => compare(key(a), key(b)))
+        // A doc without the field a query orders by is not in its result.
+        .filter((path) => key(path).every((v) => v !== undefined))
+        .sort((a, b) => compare(key(a), key(b)) * (q.descending ? -1 : 1))
         .slice(0, q.cap);
       reads.push(hits);
       return { docs: hits.map(snap), empty: hits.length === 0, size: hits.length };
@@ -91,12 +101,12 @@ function query(q: QueryState) {
   };
 }
 
-const everything = { filters: [], orders: [], after: null, cap: Infinity };
+const everything = { filters: [], orders: [], descending: false, after: null, cap: Infinity };
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
 
 const ops = {
   create(path: string, data: Data) {
-    if (docs.has(path)) throw new Error(`create on existing ${path}`);
+    if (docs.has(path)) throw Object.assign(new Error(`create on existing ${path}`), { code: 6 });
     docs.set(path, { ...data });
   },
   set(path: string, data: Data, opts?: { merge?: boolean }) {
@@ -104,8 +114,18 @@ const ops = {
   },
   update(path: string, data: Data) {
     const existing = docs.get(path);
-    if (existing === undefined) throw new Error(`update on missing ${path}`);
-    docs.set(path, { ...existing, ...data });
+    if (existing === undefined) throw Object.assign(new Error(`update on missing ${path}`), { code: 5 });
+    // A dotted key is a path into a map; any other value replaces the field.
+    const next = copy(existing) as Data;
+    for (const [key, value] of Object.entries(data)) {
+      const parts = key.split(".");
+      const last = parts.pop()!;
+      let into = next;
+      for (const part of parts) into = (into[part] = isMap(into[part]) ? into[part] : {}) as Data;
+      if (isDelete(value)) delete into[last];
+      else into[last] = value;
+    }
+    docs.set(path, next);
   },
   delete(path: string) {
     docs.delete(path);
@@ -117,6 +137,7 @@ interface Ref {
   collection: (name: string) => { doc: (id: string) => Ref };
   get: () => Promise<ReturnType<typeof snap>>;
   set: (data: Data, opts?: { merge?: boolean }) => Promise<void>;
+  create: (data: Data) => Promise<void>;
   update: (data: Data) => Promise<void>;
   delete: () => Promise<void>;
   listCollections: () => Promise<{ path: string }[]>;
@@ -134,6 +155,7 @@ export function ref(path: string): Ref {
     collection: (name) => col(`${path}/${name}`),
     get: async () => snap(path),
     set: async (data, opts) => ops.set(path, data, opts),
+    create: async (data) => ops.create(path, data),
     update: async (data) => ops.update(path, data),
     delete: async () => ops.delete(path),
     listCollections: async () => {
@@ -161,6 +183,7 @@ export const fakeDb = {
     };
   },
   bulkWriter: () => ({
+    create: async (r: Ref, data: Data) => ops.create(r.path, data),
     update: async (r: Ref, data: Data, precondition?: { lastUpdateTime?: unknown }) => {
       await Promise.resolve(); // not at once: a page's writes land after it was read
       const current = docs.get(r.path);
@@ -179,7 +202,8 @@ export const fakeDb = {
         if (writes.length > 0) throw new Error("transaction reads must come before writes");
       };
       const result = await fn({
-        get: async (r: Ref) => { read(); return snap(r.path); },
+        // A query brings its own get(); a doc reference is read by path.
+        get: async (r: Ref) => { read(); return "where" in r && !("set" in r) ? r.get() : snap(r.path); },
         create: (r: Ref, d: Data) => writes.push(() => ops.create(r.path, d)),
         set: (r: Ref, d: Data, o?: { merge?: boolean }) => writes.push(() => ops.set(r.path, d, o)),
         update: (r: Ref, d: Data) => writes.push(() => ops.update(r.path, d)),

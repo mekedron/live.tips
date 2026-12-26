@@ -222,7 +222,7 @@ describe("a signed-in cloud account still passes every handler", () => {
 
     const result = await stripeDisconnectHandler(signedIn({ bandId: BAND }));
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, strandedEndpoints: [] });
     expect(docs.has(`stripeConnections/${CONN}`)).toBe(false);
   });
 });
