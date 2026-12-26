@@ -56,7 +56,10 @@ String? stripeKeyFormatError(AppLocalizations s, String key,
       !(allowTestSecret && key.startsWith('sk_test_'))) {
     return s.t('settings.stripe_key.error_format');
   }
-  return null;
+  // Anything else came along with the copy, and could not even be sent.
+  return RegExp(r'^[A-Za-z0-9]+_[a-z]+_[A-Za-z0-9_]+$').hasMatch(key)
+      ? null
+      : s.t('settings.stripe_key.error_format');
 }
 
 String stripeConnectError(AppLocalizations s, Object error) => switch (error) {
@@ -137,10 +140,11 @@ class StripeNotice extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               ),
+              // The button picks the colour: a disabled one has another.
               child: Text(
                 action!,
-                style:
-                    outfitStyle(13.5, c.onAccent, weight: FontWeight.w700),
+                style: const TextStyle(
+                    fontSize: 13.5, fontWeight: FontWeight.w700),
               ),
             ),
           ],

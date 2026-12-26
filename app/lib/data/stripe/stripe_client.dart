@@ -138,6 +138,8 @@ class StripeClient {
       _send(path, () => _http.delete(_uri(path), headers: _headers),
           const Duration(seconds: 30));
 
+  static const _unreachable = 'Could not reach Stripe.';
+
   Future<Map<String, dynamic>> _send(String path,
       Future<http.Response> Function() request, Duration timeout) async {
     try {
@@ -147,7 +149,11 @@ class StripeClient {
     } on TimeoutException {
       throw const StripeNetworkException('Request to Stripe timed out.');
     } on http.ClientException catch (e) {
-      throw StripeNetworkException(e.message);
+      throw StripeNetworkException(
+          e.message.contains(_apiKey) ? _unreachable : e.message);
+    } catch (_) {
+      // Whatever it is, it may quote the header with the key.
+      throw const StripeNetworkException(_unreachable);
     }
   }
 
