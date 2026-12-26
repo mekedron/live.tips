@@ -126,7 +126,8 @@ The loop that worked, in order. It is deliberately serial at the merge point.
 2. **Tell the agent what its base already contains.** Long sessions move `main` under running
    agents. When it does, message them to `git fetch && git rebase origin/main` and re-read the
    files — an agent that finishes against a stale tree builds on a screen that no longer exists.
-3. **Merge one at a time, run the full suite after each.** `flutter test` (~600) and
+3. **Merge one at a time, run the full suite before each.** Bring the branch up to date with
+   `origin/main` first, so the suite sees the result of the merge. `flutter test` (~600) and
    `cd firebase/functions && npm test` (~210), plus `flutter analyze` / `npm run check`. **If the
    diff touched `firebase/firestore.rules`, also run the perimeter suite:
    `cd firebase/rules-test && npm test`** — it loads the real rules into the Firestore emulator and
@@ -141,7 +142,9 @@ The loop that worked, in order. It is deliberately serial at the merge point.
    in real Stripe key shape, even in a test. Follow `stripe-api.test.ts`: build it through
    interpolation, and keep the comment explaining why (a scanner taught to wave through fixtures
    stops protecting the real thing).
-6. **Push to `main` — that is the deploy.** No PRs, no branches (the user's standing rule).
+6. **Branch, pull request, local checks, merge — the merge is the deploy.** Never push to `main`
+   directly (the user's standing rule): a change is reviewed before it deploys. GitHub runs no
+   tests on a pull request, so run the checks from step 3 locally and put the totals in its body.
    `firebase.yml` fires on `firebase/**`, `pages.yml` on `app/**` + site paths. CI deploys with
    `--force`, so functions deleted from source really do disappear from prod (verify it — that was
    the whole point of #22).
