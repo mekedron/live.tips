@@ -60,6 +60,42 @@ class FakeSecureStore extends SecureStore {
   }
 
   @override
+  Future<String?> readDeviceKey(String bandId) async {
+    _check();
+    return values['${SecureStore.kDeviceKeyBase}_$bandId'];
+  }
+
+  @override
+  Future<void> writeDeviceKey(String bandId, String key) async {
+    _check();
+    values['${SecureStore.kDeviceKeyBase}_$bandId'] = key.trim();
+  }
+
+  @override
+  Future<void> deleteDeviceKey(String bandId) async {
+    _check();
+    values.remove('${SecureStore.kDeviceKeyBase}_$bandId');
+  }
+
+  @override
+  Future<String?> readPendingKey(String bandId) async {
+    _check();
+    return values['${SecureStore.kPendingKeyBase}_$bandId'];
+  }
+
+  @override
+  Future<void> writePendingKey(String bandId, String key) async {
+    _check();
+    values['${SecureStore.kPendingKeyBase}_$bandId'] = key.trim();
+  }
+
+  @override
+  Future<void> deletePendingKey(String bandId) async {
+    _check();
+    values.remove('${SecureStore.kPendingKeyBase}_$bandId');
+  }
+
+  @override
   Future<String?> readRelaySecret(String accountId) async {
     _check();
     return values['${SecureStore.kRelaySecretBase}_$accountId'];
@@ -79,8 +115,8 @@ class FakeSecureStore extends SecureStore {
 
   @override
   Future<void> wipeAccount(String accountId) async {
-    await deleteApiKey(accountId);
-    await deleteRelaySecret(accountId);
+    // The real one: a secret it forgets must be missing here too.
+    await super.wipeAccount(accountId);
   }
 
   @override

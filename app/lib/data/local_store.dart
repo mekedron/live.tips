@@ -13,6 +13,7 @@ import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
 import '../domain/pending_redirect.dart';
 import '../domain/relay_jar.dart';
+import '../domain/stripe_device_state.dart';
 import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
 
@@ -102,6 +103,7 @@ class LocalStore {
   static const kRelayLinkReplacedBase = 'relay_link_replaced_v1';
   static const kBandSettingsBase = 'band_settings_v1';
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
+  static const kStripeDeviceStateBase = 'stripe_device_state_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -138,6 +140,7 @@ class LocalStore {
     kRelayLinkReplacedBase,
     kBandSettingsBase,
     kTipsPresentedAtBase,
+    kStripeDeviceStateBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -543,6 +546,47 @@ class LocalStore {
     await _setString(accountKey(kTipsPresentedAtBase, accountId),
         jsonEncode({'ms': ms, 'ids': ids}));
   }
+
+  // --- Stripe, as far as this device goes ---
+
+  /// What this device still has to do, or must not do, with the Stripe key it
+  /// holds for a band. Never the key itself.
+  StripeDeviceState readStripeDeviceState(String bandId) {
+    final raw = _owned(bandId)
+        ? _getString(accountKey(kStripeDeviceStateBase, bandId))
+        : null;
+    if (raw == null) return const StripeDeviceState();
+    try {
+      return StripeDeviceState.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return const StripeDeviceState();
+    }
+  }
+
+  Future<void> saveStripeDeviceState(
+      String bandId, StripeDeviceState state) async {
+    if (!_owned(bandId)) return;
+    await _setString(accountKey(kStripeDeviceStateBase, bandId),
+        jsonEncode(state.toJson()));
+  }
+
+  static String _stripeKeyBands(String uid) => 'stripe_key_bands_v1_$uid';
+
+  /// The bands of account [uid] this device ever saved a Stripe key for. A
+  /// sign-out or a revoke wipes these too: before the first cloud data has
+  /// arrived, the account's own band list is empty.
+  List<String> readStripeKeyBands(String uid) =>
+      _prefs.getStringList(_stripeKeyBands(uid)) ?? const [];
+
+  Future<void> noteStripeKeyBand(String uid, String bandId) async {
+    final known = readStripeKeyBands(uid);
+    if (known.contains(bandId)) return;
+    await _prefs.setStringList(_stripeKeyBands(uid), [...known, bandId]);
+  }
+
+  Future<void> clearStripeKeyBands(String uid) =>
+      _prefs.remove(_stripeKeyBands(uid));
 
   /// The tip URL of a jar that stopped working and was auto-replaced, kept
   /// until the artist dismisses the "please reprint" notice. Null when there

@@ -1,0 +1,100 @@
+import 'tip_jar.dart';
+
+/// This device's own notes about a band's Stripe key: small facts that must
+/// survive a restart. None of them is a secret.
+class StripeDeviceState {
+  const StripeDeviceState({
+    this.unfitFor,
+    this.unfitTold,
+    this.reservedId,
+    this.reservedOver,
+    this.pendingJar,
+    this.staleEndpoints = const [],
+    this.caughtUpToMs,
+    this.sawWebhook = false,
+  });
+
+  /// The tip link (`plink_…`) the key on this device cannot see. While it is
+  /// the band's tip link the app does not use the key.
+  final String? unfitFor;
+
+  /// The tip link the artist was already told about on Home, which happens
+  /// once.
+  final String? unfitTold;
+
+  /// The connection id of a connect that is under way or was interrupted.
+  final String? reservedId;
+
+  /// The connection that connect was going to replace.
+  final String? reservedOver;
+
+  /// The tip link made for that connect, when it needed a new one.
+  final TipJar? pendingJar;
+
+  /// Webhook endpoints of ours that still have to be deleted at Stripe.
+  final List<String> staleEndpoints;
+
+  /// Everything paid before this moment has been handed to the server.
+  final int? caughtUpToMs;
+
+  /// This device has known a webhook of the band. When the band has none any
+  /// more, somebody disconnected it on purpose, and it is not made again.
+  final bool sawWebhook;
+
+  static const _unset = Object();
+
+  StripeDeviceState copyWith({
+    Object? unfitFor = _unset,
+    Object? unfitTold = _unset,
+    Object? reservedId = _unset,
+    Object? reservedOver = _unset,
+    Object? pendingJar = _unset,
+    List<String>? staleEndpoints,
+    Object? caughtUpToMs = _unset,
+    bool? sawWebhook,
+  }) =>
+      StripeDeviceState(
+        unfitFor: unfitFor == _unset ? this.unfitFor : unfitFor as String?,
+        unfitTold: unfitTold == _unset ? this.unfitTold : unfitTold as String?,
+        reservedId:
+            reservedId == _unset ? this.reservedId : reservedId as String?,
+        reservedOver: reservedOver == _unset
+            ? this.reservedOver
+            : reservedOver as String?,
+        pendingJar:
+            pendingJar == _unset ? this.pendingJar : pendingJar as TipJar?,
+        staleEndpoints: staleEndpoints ?? this.staleEndpoints,
+        caughtUpToMs:
+            caughtUpToMs == _unset ? this.caughtUpToMs : caughtUpToMs as int?,
+        sawWebhook: sawWebhook ?? this.sawWebhook,
+      );
+
+  factory StripeDeviceState.fromJson(Map<String, dynamic> json) =>
+      StripeDeviceState(
+        unfitFor: json['unfitFor'] as String?,
+        unfitTold: json['unfitTold'] as String?,
+        reservedId: json['reservedId'] as String?,
+        reservedOver: json['reservedOver'] as String?,
+        pendingJar: json['pendingJar'] is Map
+            ? TipJar.fromJson(
+                Map<String, dynamic>.from(json['pendingJar'] as Map))
+            : null,
+        staleEndpoints: [
+          for (final id in json['staleEndpoints'] as List? ?? const [])
+            if (id is String) id,
+        ],
+        caughtUpToMs: (json['caughtUpToMs'] as num?)?.toInt(),
+        sawWebhook: json['sawWebhook'] == true,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'unfitFor': ?unfitFor,
+        'unfitTold': ?unfitTold,
+        'reservedId': ?reservedId,
+        'reservedOver': ?reservedOver,
+        'pendingJar': ?pendingJar?.toJson(),
+        if (staleEndpoints.isNotEmpty) 'staleEndpoints': staleEndpoints,
+        'caughtUpToMs': ?caughtUpToMs,
+        if (sawWebhook) 'sawWebhook': true,
+      };
+}
