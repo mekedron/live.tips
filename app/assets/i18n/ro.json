@@ -615,5 +615,11 @@
   "widgets.tip_tile.hours_ago": "acum {n} h",
   "widgets.tip_tile.just_now": "chiar acum",
   "widgets.tip_tile.min_ago": "acum {n} min",
-  "widgets.tip_tile.no_message": "Fără mesaj"
+  "widgets.tip_tile.no_message": "Fără mesaj",
+  "news.title": "Noutăți",
+  "news.row_subtitle": "Schimbări în live.tips",
+  "news.read_more": "Citește mai mult",
+  "news.important": "Important",
+  "news.empty_title": "Încă nu sunt noutăți",
+  "news.empty_subtitle": "Când live.tips se schimbă, poți citi despre asta aici."
 }

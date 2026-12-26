@@ -615,5 +615,11 @@
   "widgets.tip_tile.hours_ago": "{n} órája",
   "widgets.tip_tile.just_now": "épp most",
   "widgets.tip_tile.min_ago": "{n} perce",
-  "widgets.tip_tile.no_message": "Nincs üzenet"
+  "widgets.tip_tile.no_message": "Nincs üzenet",
+  "news.title": "Újdonságok",
+  "news.row_subtitle": "Változások a live.tipsben",
+  "news.read_more": "Tovább",
+  "news.important": "Fontos",
+  "news.empty_title": "Még nincsenek újdonságok",
+  "news.empty_subtitle": "Ha a live.tips változik, itt olvashatsz róla."
 }

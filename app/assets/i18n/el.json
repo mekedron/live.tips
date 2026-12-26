@@ -615,5 +615,11 @@
   "widgets.tip_tile.hours_ago": "{n} ω πριν",
   "widgets.tip_tile.just_now": "μόλις τώρα",
   "widgets.tip_tile.min_ago": "{n} λεπτά πριν",
-  "widgets.tip_tile.no_message": "Χωρίς μήνυμα"
+  "widgets.tip_tile.no_message": "Χωρίς μήνυμα",
+  "news.title": "Τι νέο υπάρχει",
+  "news.row_subtitle": "Αλλαγές στο live.tips",
+  "news.read_more": "Διάβασε περισσότερα",
+  "news.important": "Σημαντικό",
+  "news.empty_title": "Δεν υπάρχουν νέα ακόμη",
+  "news.empty_subtitle": "Όταν αλλάζει κάτι στο live.tips, μπορείς να το διαβάσεις εδώ."
 }

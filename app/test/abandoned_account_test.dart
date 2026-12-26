@@ -27,6 +27,7 @@ const _relayCfg = RelayJar(
 Future<LocalStore> _store() async {
   SharedPreferences.setMockInitialValues({});
   final local = LocalStore(await SharedPreferences.getInstance());
+  await readAllNews(local);
   await local.saveAccountsRegistry(const AccountsRegistry(
     accounts: [
       BandAccount(id: 'acc_cfg', name: 'The Configured', createdAtMs: 0),

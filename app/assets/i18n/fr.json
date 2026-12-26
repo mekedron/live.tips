@@ -615,5 +615,11 @@
   "widgets.tip_tile.hours_ago": "il y a {n} h",
   "widgets.tip_tile.just_now": "à l'instant",
   "widgets.tip_tile.min_ago": "il y a {n} min",
-  "widgets.tip_tile.no_message": "Aucun message"
+  "widgets.tip_tile.no_message": "Aucun message",
+  "news.title": "Nouveautés",
+  "news.row_subtitle": "Les changements dans live.tips",
+  "news.read_more": "En savoir plus",
+  "news.important": "Important",
+  "news.empty_title": "Pas encore de nouveautés",
+  "news.empty_subtitle": "Quand live.tips change, vous pouvez le lire ici."
 }
