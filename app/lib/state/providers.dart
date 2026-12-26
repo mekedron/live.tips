@@ -520,6 +520,8 @@ class AppStateNotifier extends Notifier<AppState> {
           ? StripeKeyTrouble.dead
           : null);
 
+  int _stripeRefreshes = 0;
+
   /// Reads everything about the open band's Stripe connection again, after
   /// something about it changed on this device.
   Future<void> refreshStripe({bool keyWorks = false}) async {
@@ -534,6 +536,7 @@ class AppStateNotifier extends Notifier<AppState> {
     if (state.accountId != accountId) return;
     final jar = repo.readTipJar(accountId);
     final trouble = _troubleNow(key, jar);
+    _stripeRefreshes++;
     state = state.copyWith(
       apiKey: key,
       stripeKeyTrouble:
@@ -729,10 +732,13 @@ class AppStateNotifier extends Notifier<AppState> {
 
   Future<void> _refreshSecrets(String accountId) async {
     final repo = ref.read(accountDataRepositoryProvider);
+    final before = _stripeRefreshes;
     try {
       final apiKey = await repo.readApiKey(accountId);
       final relaySecret = await repo.readRelaySecret(accountId);
       if (state.accountId != accountId) return;
+      // [refreshStripe] read a key saved meanwhile: this answer is older.
+      if (_stripeRefreshes != before) return _refreshSecrets(accountId);
       if (apiKey != state.apiKey || relaySecret != state.relaySecret) {
         state = state.copyWith(
           apiKey: apiKey,
