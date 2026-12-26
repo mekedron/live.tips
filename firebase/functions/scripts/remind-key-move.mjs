@@ -10,7 +10,9 @@
 // An account is reminded once: the marker is written before the push, so a run
 // that dies in between leaves an account without the reminder, never with two.
 // It is taken back only when Google refused every one of the account's devices.
-// A device gets one push, also when several entries or accounts name it.
+// A device that several entries or accounts name gets one push, with one
+// exception: when the account it was reminded for has moved, a later run reminds
+// it for another account that has not.
 import { DAY_MS, GoogleError, connections, documents, each, fieldsOf, google, now, options, project, query, read } from "./google-rest.mjs";
 import { reminder } from "./key-move-reminder.mjs";
 

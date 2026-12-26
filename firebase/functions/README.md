@@ -337,8 +337,9 @@ node scripts/retire-key-version.mjs --keys-deleted-at <time> --apply  # twice
   reminded, so a second run skips it. The switches for tips and song requests do
   not matter here, the device's own push switch does. An account that moves while
   the script runs gets nothing, and a device that several entries or accounts
-  name gets one push. A push that Google could not deliver may still arrive
-  until the end date.
+  name gets one push. It can get a second one in a later run when it belongs to
+  two accounts and the first one has moved by then, because the other still has
+  to. A push that Google could not deliver may still arrive until the end date.
 
 - `delete-stored-keys.mjs` deletes every sealed key in `stripeConnections` and
   every readable one in `secrets/v1`. The connections stay, with their links and
