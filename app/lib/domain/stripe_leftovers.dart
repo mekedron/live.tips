@@ -27,10 +27,54 @@ class StripeLeftovers {
   bool get isEmpty => webhook == null && !links;
 }
 
+/// What the artist did to let go of a band's Stripe account.
+enum StripeLeaving { account, profile, disconnect }
+
+/// Goes with a list that was saved before the server was asked, while nobody
+/// knows whether it did what it was asked.
+class UnconfirmedLeaving {
+  const UnconfirmedLeaving(
+    this.leaving, {
+    required this.bandId,
+    this.connectionId,
+    this.endpointIds = const [],
+    this.linkIds = const [],
+  });
+
+  final StripeLeaving leaving;
+  final String bandId;
+
+  /// The band's connection at that time. Another one now means that the artist
+  /// has connected Stripe again since.
+  final String? connectionId;
+
+  /// What this device's key can still remove at Stripe. Empty without a key.
+  final List<String> endpointIds;
+  final List<String> linkIds;
+
+  factory UnconfirmedLeaving.fromJson(Map<String, dynamic> json) =>
+      UnconfirmedLeaving(
+        StripeLeaving.values.byName(json['leaving'] as String),
+        bandId: json['bandId'] as String,
+        connectionId: json['connectionId'] as String?,
+        endpointIds: (json['endpointIds'] as List).cast(),
+        linkIds: (json['linkIds'] as List).cast(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'leaving': leaving.name,
+        'bandId': bandId,
+        'connectionId': ?connectionId,
+        'endpointIds': endpointIds,
+        'linkIds': linkIds,
+      };
+}
+
 /// [StripeLeftovers] this device keeps until the artist has read them. No
 /// secret is among them.
 class KeptLeftovers {
-  const KeptLeftovers(this.id, this.left, {required this.uid});
+  const KeptLeftovers(this.id, this.left,
+      {required this.uid, this.unconfirmed});
 
   /// One id for one webhook with its links, so that a second try replaces what
   /// the first one kept.
@@ -39,6 +83,9 @@ class KeptLeftovers {
   /// The account they belong to. Null when that account is deleted.
   final String? uid;
   final StripeLeftovers left;
+
+  /// Null once it is known that the band let go of its Stripe account.
+  final UnconfirmedLeaving? unconfirmed;
 
   KeptLeftovers withoutAccount() => KeptLeftovers(id, left, uid: null);
 
@@ -53,6 +100,10 @@ class KeptLeftovers {
           livemode: json['livemode'] as bool,
         ),
         uid: json['uid'] as String?,
+        unconfirmed: switch (json['unconfirmed']) {
+          final Map<String, dynamic> mark => UnconfirmedLeaving.fromJson(mark),
+          _ => null,
+        },
       );
 
   Map<String, dynamic> toJson() => {
@@ -64,5 +115,6 @@ class KeptLeftovers {
         'links': left.links,
         'songs': left.songs,
         'livemode': left.livemode,
+        'unconfirmed': ?unconfirmed?.toJson(),
       };
 }

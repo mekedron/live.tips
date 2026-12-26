@@ -9,6 +9,7 @@ import '../../data/firebase/auth_service.dart';
 import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
 import '../../domain/app_account.dart';
+import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
@@ -280,10 +281,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     final word = s.t('settings.sign_in_methods.delete_word');
     final onServer = _keysOnServer();
     // Gathered now: the keys go with the account.
-    final cleanUps = [
-      for (final band in ref.read(accountDataRepositoryProvider).listBands())
-        await ref.read(stripeKeyProvider.notifier).cleanUpFor(band.id),
-    ];
+    final cleanUps =
+        await ref.read(stripeKeyProvider.notifier).cleanUpsForAccount();
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -302,18 +301,26 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
     void tell(String key) =>
-        messenger.showSnackBar(SnackBar(content: Text(s.t(key))));
+        messenger.showSnackBar(SnackBar(
+          content: Text(s.t(key)),
+          // Long enough to read all of it.
+          duration: const Duration(seconds: 10),
+        ));
+    final attempt = await leftovers.begin(StripeLeaving.account, cleanUps);
     List<String> stranded;
     try {
       stranded = await runAccountDelete(ref,
-          onDeleted: () => leftovers.expect(cleanUps, accountDeleted: true));
+          onDeleted: () => leftovers.confirm(attempt));
     } on AccountCallError catch (e) {
       if (mounted) setState(() => _busy = false);
-      // Never "deleted anyway": a refused or half-finished delete is an
-      // account that still exists, and the server says so.
-      tell(e.kind == AccountCallErrorKind.unauthenticated
+      // Only this refusal comes before the server starts. After any other
+      // error it may be deleting the account, or have done it already. So may
+      // an earlier try, which is then why this one is refused.
+      final refused = e.kind == AccountCallErrorKind.unauthenticated;
+      tell(refused && !attempt.again
           ? 'settings.sign_in_methods.delete_stale'
           : 'settings.sign_in_methods.delete_failed');
+      await (refused ? leftovers.refused(attempt) : leftovers.unclear(attempt));
       return;
     }
     if (navigator.mounted) navigator.popUntil((route) => route.isFirst);

@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
 import '../../data/stripe/stripe_client.dart';
 import '../../domain/app_account.dart';
+import '../../domain/stripe_leftovers.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
@@ -139,10 +140,17 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
-    final removed = await ref
-        .read(appStateProvider.notifier)
-        .removeAccount(ref.read(appStateProvider).accountId);
+    final notifier = ref.read(appStateProvider.notifier);
+    final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
+    final bool removed;
+    try {
+      removed = await notifier.removeAccount(app.accountId);
+    } catch (_) {
+      await leftovers.unclear(attempt);
+      rethrow;
+    }
     if (!removed) {
+      await leftovers.refused(attempt);
       // A cloud band's wipe refuses offline rather than half-deleting.
       // Nothing was removed — and a silent no-op would read as a dead
       // button. The snack points at the removal that DOES work offline.
@@ -151,7 +159,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       );
       return;
     }
-    await leftovers.expect([cleanUp]);
+    await leftovers.confirm(attempt);
     if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
     await leftovers.cleanUp([cleanUp]);
   }

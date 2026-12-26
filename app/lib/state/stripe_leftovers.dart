@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local_store.dart';
@@ -5,10 +7,14 @@ import '../data/stripe/stripe_clean_up.dart';
 import '../domain/stripe_leftovers.dart';
 import 'auth_providers.dart';
 import 'providers.dart';
+import 'stripe_key_controller.dart';
 
 /// What stays at Stripe after a band changed its Stripe account or was
 /// deleted, until the artist has read it. It is on the device's disk, so a
 /// restart does not lose it, and only the account it belongs to sees it.
+///
+/// It is saved before the server is asked, and stays out of sight until it is
+/// known that the server did it ([StripeKeyController.settleLeftovers]).
 class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// Kept already, but not to be shown yet: the clean-up still runs, or
   /// another dialog shows them.
@@ -35,14 +41,36 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       await _local.dropStripeLeftovers({for (final kept in lastRun) kept.id});
       if (!ref.mounted) return;
     }
-    final uid = ref.read(authControllerProvider).user?.uid;
     state = [
-      ..._lastRun!,
+      for (final kept in _lastRun!)
+        if (!kept.left.isEmpty) kept,
       for (final kept in _local.readStripeLeftovers())
-        if (!_held.contains(kept.id) && (kept.uid == null || kept.uid == uid))
-          kept,
+        if (!_held.contains(kept.id) && !kept.left.isEmpty && _due(kept)) kept,
     ];
   }
+
+  bool _due(KeptLeftovers kept) {
+    final uid = kept.uid;
+    if (uid == null) return true;
+    return switch (kept.unconfirmed?.leaving) {
+      null => uid == ref.read(authControllerProvider).user?.uid,
+      // Nobody can ask any more whether the account is gone, and the artist
+      // did want to delete it.
+      StripeLeaving.account => !_signedIn(uid),
+      StripeLeaving.profile || StripeLeaving.disconnect => false,
+    };
+  }
+
+  /// Another account may be open while this one is still signed in.
+  bool _signedIn(String uid) =>
+      ref.read(authControllerProvider).user?.uid == uid ||
+      ref
+              .read(accountSessionsProvider)
+              .sessionFor(uid)
+              ?.auth
+              .currentUser
+              ?.uid ==
+          uid;
 
   /// The artist has closed the sheet with [seen].
   Future<void> read(Iterable<KeptLeftovers> seen) async {
@@ -65,22 +93,106 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     await show();
   }
 
-  /// Right after the bands of [cleanUps] are deleted: until [cleanUp] knows
-  /// better, everything stays. [accountDeleted] when their account is gone too.
-  Future<void> expect(List<StripeCleanUp> cleanUps,
-      {bool accountDeleted = false}) async {
+  /// Lists of account [uid] of which nobody knows yet whether they are due.
+  /// Without the ones whose answer is still awaited.
+  List<KeptLeftovers> unconfirmed(String uid) => [
+        for (final kept in _local.readStripeLeftovers())
+          if (kept.uid == uid &&
+              kept.unconfirmed != null &&
+              !_held.contains(kept.id))
+            kept,
+      ];
+
+  /// Right before the server is asked to let go of the bands of [cleanUps]:
+  /// saves everything there is, so that a lost answer or a closed app does not
+  /// lose it. [confirm], [refused] or [unclear] follows.
+  Future<StripeLeavingAttempt> begin(
+      StripeLeaving leaving, List<StripeCleanUp> cleanUps) async {
     final uid = ref.read(authControllerProvider).user?.uid;
-    if (accountDeleted && uid != null) {
-      await _local.disownStripeLeftovers(uid);
+    final own = [
+      for (final cleanUp in cleanUps)
+        if (uid != null && !cleanUp.all.isEmpty) cleanUp,
+    ];
+    final ids = {for (final cleanUp in own) cleanUp.id};
+    final attempt = StripeLeavingAttempt._(uid, leaving, own, [
+      for (final kept in _local.readStripeLeftovers())
+        if (kept.uid == uid && ids.contains(kept.id)) kept,
+    ]);
+    for (final cleanUp in own) {
+      await hold(KeptLeftovers(
+        cleanUp.id,
+        cleanUp.all,
+        uid: uid,
+        unconfirmed: UnconfirmedLeaving(
+          leaving,
+          bandId: cleanUp.bandId,
+          connectionId: cleanUp.connectionId,
+          endpointIds: cleanUp.possible ? cleanUp.endpointIds : const [],
+          linkIds: cleanUp.possible ? cleanUp.linkIds : const [],
+        ),
+      ));
     }
-    for (final cleanUp in cleanUps) {
-      if (cleanUp.all.isEmpty) continue;
-      await hold(KeptLeftovers(cleanUp.id, cleanUp.all,
-          uid: accountDeleted ? null : uid));
+    return attempt;
+  }
+
+  /// The clean-up of [attempt] ran before the server was asked, and only
+  /// [left] stays.
+  Future<void> narrow(StripeLeavingAttempt attempt, StripeLeftovers left) async {
+    for (final kept in _of(attempt)) {
+      final mark = kept.unconfirmed!;
+      await _local.keepStripeLeftovers(KeptLeftovers(
+        kept.id,
+        left,
+        uid: kept.uid,
+        unconfirmed: UnconfirmedLeaving(mark.leaving,
+            bandId: mark.bandId, connectionId: mark.connectionId),
+      ));
     }
   }
 
-  /// Runs [cleanUps] after [expect] and shows what really stays.
+  /// The server did it. [cleanUp] follows, and shows what stays.
+  Future<void> confirm(StripeLeavingAttempt attempt) async {
+    final uid = attempt.uid;
+    if (attempt.leaving == StripeLeaving.account) {
+      if (uid != null) await _local.disownStripeLeftovers(uid);
+      return;
+    }
+    for (final kept in _of(attempt)) {
+      await settled(KeptLeftovers(kept.id, kept.left, uid: uid));
+    }
+  }
+
+  /// The server did nothing. What an earlier attempt of unknown outcome had
+  /// saved is kept: this refusal says nothing about that one.
+  Future<void> refused(StripeLeavingAttempt attempt) async {
+    await _local.dropStripeLeftovers(attempt._ids);
+    for (final kept in attempt._before) {
+      await _local.keepStripeLeftovers(kept);
+    }
+    await unclear(attempt);
+  }
+
+  /// It is known that the band let go, and that [kept] is what stays.
+  Future<void> settled(KeptLeftovers kept) async {
+    if (!kept.left.isEmpty) return _local.keepStripeLeftovers(kept);
+    _held.remove(kept.id);
+    await _local.dropStripeLeftovers({kept.id});
+  }
+
+  /// Nobody knows what the server did.
+  Future<void> unclear(StripeLeavingAttempt attempt) async {
+    _held.removeAll(attempt._ids);
+    await show();
+    if (!ref.mounted) return;
+    unawaited(ref.read(stripeKeyProvider.notifier).settleLeftovers());
+  }
+
+  List<KeptLeftovers> _of(StripeLeavingAttempt attempt) => [
+        for (final kept in _local.readStripeLeftovers())
+          if (attempt._ids.contains(kept.id) && kept.unconfirmed != null) kept,
+      ];
+
+  /// Runs [cleanUps] after [confirm] and shows what really stays.
   Future<void> cleanUp(List<StripeCleanUp> cleanUps) async {
     for (final cleanUp in cleanUps) {
       final left = await cleanUp.runAfterwards();
@@ -98,6 +210,25 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     }
     await show();
   }
+}
+
+/// One try to let go of bands, from before the server is asked to its answer.
+class StripeLeavingAttempt {
+  const StripeLeavingAttempt._(
+      this.uid, this.leaving, this.cleanUps, this._before);
+
+  final String? uid;
+  final StripeLeaving leaving;
+  final List<StripeCleanUp> cleanUps;
+
+  /// What was kept for the same bands until this try.
+  final List<KeptLeftovers> _before;
+
+  Set<String> get _ids => {for (final cleanUp in cleanUps) cleanUp.id};
+
+  /// An earlier try to delete the account may have come through.
+  bool get again => _before
+      .any((kept) => kept.unconfirmed?.leaving == StripeLeaving.account);
 }
 
 final stripeLeftoversProvider =

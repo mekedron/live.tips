@@ -519,18 +519,36 @@ class StripeLeftoversHost extends ConsumerStatefulWidget {
       _StripeLeftoversHostState();
 }
 
-class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost> {
+class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost>
+    with WidgetsBindingObserver {
   bool _open = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _look());
   }
 
-  void _look() {
-    if (mounted) unawaited(ref.read(stripeLeftoversProvider.notifier).show());
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _look();
+  }
+
+  void _look() {
+    if (!mounted) return;
+    unawaited(ref.read(stripeLeftoversProvider.notifier).show());
+    _settle();
+  }
+
+  void _settle() =>
+      unawaited(ref.read(stripeKeyProvider.notifier).settleLeftovers());
 
   Future<void> _show() async {
     if (_open) return;
@@ -556,6 +574,8 @@ class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost> {
     });
     ref.listen(authControllerProvider.select((auth) => auth.user?.uid),
         (_, _) => _look());
+    // What the server did after a lost answer arrives like any other change.
+    ref.listen(repoRevisionProvider, (_, _) => _settle());
     return widget.child;
   }
 }

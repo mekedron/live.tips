@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -11,7 +13,9 @@ import 'package:http/testing.dart';
 import 'package:live_tips/core/stripe_onboarding.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
+import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
@@ -670,13 +674,431 @@ void main() {
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       final leftovers = phone.container.read(stripeLeftoversProvider.notifier);
       final cleanUps = [await phone.stripe.cleanUpFor(StripeWorld.band)];
-      await leftovers.expect(cleanUps);
+      await leftovers
+          .confirm(await leftovers.begin(StripeLeaving.profile, cleanUps));
       await leftovers.show();
       expect(phone.local.readStripeLeftovers().single.left.links, isTrue);
       expect(phone.container.read(stripeLeftoversProvider), isEmpty);
       await leftovers.cleanUp(cleanUps);
       expect(phone.local.readStripeLeftovers(), isEmpty);
       expect(phone.container.read(stripeLeftoversProvider), isEmpty);
+    });
+  });
+
+  group('when the answer never comes', () {
+    /// Everything of the account's bands is gone at the server.
+    Future<void> erase(WidgetTester tester, StripeWorld w) =>
+        tester.runAsync(() async {
+          await w.bandDoc().delete();
+          await pumpEventQueue();
+        });
+
+    StripeLeftovers? saved(StripeDevice device) =>
+        device.local.readStripeLeftovers().singleOrNull?.left;
+
+    bool linkWorks(StripeWorld w) =>
+        w.stripe.links.values.single['active'] as bool;
+
+    /// Nothing is left with the key, and everything is said without it.
+    Future<void> expectCleanedUp(WidgetTester tester, StripeWorld w,
+        StripeDevice device, {required bool withKey}) async {
+      expect(cleanUp, withKey ? findsNothing : findsOneWidget);
+      expect(linkWorks(w), !withKey);
+      expect(w.stripe.endpoints, withKey ? isEmpty : hasLength(1));
+      expect(await device.key, isNull);
+      if (withKey) {
+        expect(device.local.readStripeLeftovers(), isEmpty);
+        return;
+      }
+      expect(find.text('Tips — Neon Foxes'), findsOneWidget);
+      expect(find.textContaining('https://tip.live.tips/stripe/webhook/'),
+          findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      expect(cleanUp, findsNothing);
+      expect(device.local.readStripeLeftovers(), isEmpty);
+    }
+
+    /// Nothing was shown, and nothing changed at Stripe.
+    void expectUntouched(StripeWorld w) {
+      expect(cleanUp, findsNothing);
+      expect(linkWorks(w), isTrue);
+      expect(w.stripe.endpoints, hasLength(1));
+    }
+
+    final unclear =
+        find.textContaining('We could not check whether your account was');
+
+    for (final withKey in [true, false]) {
+      final which = withKey ? 'with the key' : 'without the key';
+
+      testWidgets('account, $which: settled in the same run', (tester) async {
+        final account = _Account()..fails = AccountCallErrorKind.network;
+        final (w, device) =
+            await moved(tester, withKey: withKey, account: account);
+        await open(tester, device, const SecurityScreen());
+        await deleteAccount(tester);
+        expect(unclear, findsOneWidget);
+        expectUntouched(w);
+
+        await erase(tester, w);
+        await settle(tester);
+        await expectCleanedUp(tester, w, device, withKey: withKey);
+      });
+
+      testWidgets('account, $which: the app was closed', (tester) async {
+        final account = _Account()..hangs = true;
+        final (w, device) =
+            await moved(tester, withKey: withKey, account: account);
+        await open(tester, device, const SecurityScreen());
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
+        await settle(tester);
+        await tester.enterText(find.byType(TextField), 'DELETE');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
+        for (var i = 0; i < 4; i++) {
+          await tester.runAsync(pumpEventQueue);
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(account.asked, 1);
+        expect(saved(device)!.links, isTrue);
+        expect(jsonEncode([
+          for (final kept in device.local.readStripeLeftovers()) kept.toJson(),
+        ]), isNot(contains('rk_')));
+
+        await erase(tester, w);
+        expectUntouched(w);
+        final again = await restart(tester, w, device);
+        await expectCleanedUp(tester, w, again, withKey: withKey);
+      });
+
+      testWidgets('account, $which: it still exists', (tester) async {
+        final account = _Account()..fails = AccountCallErrorKind.network;
+        final (w, device) =
+            await moved(tester, withKey: withKey, account: account);
+        await open(tester, device, const SecurityScreen());
+        await deleteAccount(tester);
+        final again = await restart(tester, w, device);
+        expectUntouched(w);
+        expect(await again.key, withKey ? key : isNull);
+        expect(saved(again), isNotNull);
+
+        // Signed out: nobody can ask any more, so the artist gets the list and
+        // the app touches nothing.
+        await tester.runAsync(() => again.container.read(signOutProvider)());
+        await settle(tester);
+        expect(cleanUp, findsOneWidget);
+        expect(linkWorks(w), isTrue);
+        expect(w.stripe.endpoints, hasLength(1));
+
+        // And back in: the account is there.
+        await tester.runAsync(() => again.container
+            .read(authControllerProvider.notifier)
+            .signInWithGoogle());
+        await settle(tester);
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .popUntil((route) => route.isFirst);
+        await settle(tester);
+        expectUntouched(w);
+        expect(saved(again), isNotNull);
+      });
+
+      testWidgets('profile, $which: the app was closed', (tester) async {
+        final (w, device) = await moved(tester, withKey: withKey);
+        final repo = device.container.read(accountDataRepositoryProvider)
+            as FirestoreRepository;
+        final asked = Completer<void>();
+        repo.serverGetOverride = (_) {
+          if (!asked.isCompleted) asked.complete();
+          return Completer<QuerySnapshot<Map<String, dynamic>>>().future;
+        };
+        await open(tester, device, const AccountDetailsScreen());
+        await tester.tap(find.text('Delete this profile'));
+        await settle(tester);
+        await tester.enterText(
+            find.descendant(
+                of: find.byType(AlertDialog), matching: find.byType(TextField)),
+            'DELETE');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        for (var i = 0; i < 4; i++) {
+          await tester.runAsync(pumpEventQueue);
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(asked.isCompleted, isTrue);
+        expect(saved(device)!.links, isTrue);
+
+        // Not there yet: the profile is in use.
+        var again = await restart(tester, w, device);
+        expectUntouched(w);
+        await erase(tester, w);
+        again = await restart(tester, w, again);
+        await expectCleanedUp(tester, w, again, withKey: withKey);
+      });
+
+      testWidgets('profile, $which: the last step fails after the deletion',
+          (tester) async {
+        final (w, device) = await moved(tester, withKey: withKey);
+        final leftovers =
+            device.container.read(stripeLeftoversProvider.notifier);
+        await start(tester, device);
+        await tester.runAsync(() async {
+          final attempt = await leftovers.begin(StripeLeaving.profile,
+              [await device.stripe.cleanUpFor(StripeWorld.band)]);
+          await w.bandDoc().delete();
+          await pumpEventQueue();
+          expect(device.container.read(stripeLeftoversProvider), isEmpty,
+              reason: 'the answer may still come');
+          await leftovers.unclear(attempt);
+        });
+        await settle(tester);
+        await expectCleanedUp(tester, w, device, withKey: withKey);
+      });
+
+      Future<void> disconnect(WidgetTester tester) async {
+        await tester.tap(find.byType(LtDangerButton));
+        await settle(tester);
+        await tester.tap(find.text(withKey ? 'Disconnect' : 'Disconnect anyway')
+            .last);
+      }
+
+      /// The band as a completed disconnect leaves it.
+      Future<void> expectDisconnected(StripeWorld w, StripeDevice device) async {
+        expect(device.app.hasStripe, isFalse);
+        expect((await w.bandData()).keys, isNot(contains('tipJar')));
+      }
+
+      testWidgets('disconnect, $which: settled in the same run',
+          (tester) async {
+        final (w, device) = await moved(tester, withKey: withKey);
+        w.liveTips.losesAnswerOf = 'stripeDisconnect';
+        await open(tester, device, const StripeKeyScreen());
+        await disconnect(tester);
+        await settle(tester);
+        await expectCleanedUp(tester, w, device, withKey: withKey);
+        await expectDisconnected(w, device);
+      });
+
+      testWidgets('disconnect, $which: the app was closed', (tester) async {
+        final (w, device) = await moved(tester, withKey: withKey);
+        // The server does it, and the app never hears.
+        w.liveTips.before = (name) async {
+          if (name != 'stripeDisconnect') return;
+          await w.bandDoc().update({'stripeConnection': FieldValue.delete()});
+          await Completer<void>().future;
+        };
+        await open(tester, device, const StripeKeyScreen());
+        await disconnect(tester);
+        for (var i = 0; i < 6; i++) {
+          await tester.runAsync(pumpEventQueue);
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(saved(device)!.isEmpty, withKey);
+
+        w.liveTips.before = null;
+        final again = await restart(tester, w, device);
+        await expectCleanedUp(tester, w, again, withKey: withKey);
+        await expectDisconnected(w, again);
+      });
+
+      testWidgets('disconnect, $which: the call never arrived',
+          (tester) async {
+        final (w, device) = await moved(tester, withKey: withKey);
+        w.liveTips.unreachable = 'stripeDisconnect';
+        await open(tester, device, const StripeKeyScreen());
+        await disconnect(tester);
+        await settle(tester);
+        expect(cleanUp, findsNothing);
+        final again = await restart(tester, w, device);
+        expect(cleanUp, findsNothing);
+        expect(again.app.hasStripe, isTrue);
+
+        // Signing out says nothing about a disconnect.
+        await tester.runAsync(() => again.container.read(signOutProvider)());
+        await settle(tester);
+        expect(cleanUp, findsNothing);
+      });
+    }
+
+    testWidgets('without a network nothing is known, whatever this device '
+        'remembers', (tester) async {
+      final account = _Account()..fails = AccountCallErrorKind.network;
+      final (w, phone) = await moved(tester, withKey: true, account: account);
+      await open(tester, phone, const SecurityScreen());
+      await deleteAccount(tester);
+      final repo = phone.container.read(accountDataRepositoryProvider)
+          as FirestoreRepository;
+      repo.serverDocOverride = (_) async => throw Exception('offline');
+      await erase(tester, w);
+      await settle(tester);
+      expect(repo.listBands(), isEmpty);
+      expectUntouched(w);
+      expect(await phone.key, key);
+
+      repo.serverDocOverride = null;
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await settle(tester);
+      await expectCleanedUp(tester, w, phone, withKey: true);
+    });
+
+    testWidgets('a device memory without the band is no proof',
+        (tester) async {
+      final account = _Account()..fails = AccountCallErrorKind.network;
+      final (w, phone) = await moved(tester, withKey: true, account: account);
+      await open(tester, phone, const SecurityScreen());
+      await deleteAccount(tester);
+      final repo = phone.container.read(accountDataRepositoryProvider)
+          as FirestoreRepository;
+      await tester.runAsync(() async {
+        repo.applyBandsSnapshot(const {}, fromCache: true);
+        await pumpEventQueue();
+      });
+      await settle(tester);
+      expectUntouched(w);
+      expect(await phone.key, key);
+    });
+
+    testWidgets('what the key may not remove is shown', (tester) async {
+      final account = _Account()..fails = AccountCallErrorKind.unknown;
+      final (w, phone) = await moved(tester, withKey: true, account: account);
+      await open(tester, phone, const SecurityScreen());
+      await deleteAccount(tester);
+      w.stripe.allow(key, denied: {'webhook_endpoints:write'});
+      await erase(tester, w);
+      await settle(tester);
+      expect(cleanUp, findsOneWidget);
+      expect(linkWorks(w), isFalse);
+      expect(find.text('Tips — Neon Foxes'), findsNothing);
+      expect(await phone.key, isNull);
+    });
+
+    testWidgets('a refusal removes the list, but not the one of an earlier try',
+        (tester) async {
+      final account = _Account()..fails = AccountCallErrorKind.unauthenticated;
+      final (w, tablet) =
+          await moved(tester, withKey: false, account: account);
+      await open(tester, tablet, const SecurityScreen());
+      await deleteAccount(tester);
+      expect(find.textContaining('This session is too old'), findsOneWidget);
+      expect(saved(tablet), isNull);
+
+      account.fails = AccountCallErrorKind.network;
+      await deleteAccount(tester);
+      final first = tablet.local.readStripeLeftovers().single.toJson();
+      account.fails = AccountCallErrorKind.unauthenticated;
+      await deleteAccount(tester);
+      ScaffoldMessenger.of(tester.element(find.byType(SecurityScreen)))
+          .clearSnackBars();
+      expect(tablet.local.readStripeLeftovers().single.toJson(), first);
+      expect(cleanUp, findsNothing);
+
+      await erase(tester, w);
+      await settle(tester);
+      expect(cleanUp, findsOneWidget);
+    });
+
+    testWidgets('a second try that comes through replaces the first list',
+        (tester) async {
+      final account = _Account()..fails = AccountCallErrorKind.network;
+      final (w, tablet) =
+          await moved(tester, withKey: false, account: account);
+      await open(tester, tablet, const SecurityScreen());
+      await deleteAccount(tester);
+      account.fails = null;
+      await deleteAccount(tester);
+      expect(cleanUp, findsOneWidget);
+      final kept = tablet.local.readStripeLeftovers().single;
+      expect(kept.uid, isNull);
+      expect(kept.unconfirmed, isNull);
+      expect(w.stripe.endpoints, hasLength(1));
+    });
+
+    testWidgets('a profile that was refused leaves no list', (tester) async {
+      final (w, phone) = await moved(tester, withKey: true);
+      (phone.container.read(accountDataRepositoryProvider)
+              as FirestoreRepository)
+          .serverGetOverride = (_) async => throw Exception('offline');
+      await open(tester, phone, const AccountDetailsScreen());
+      await deleteProfile(tester);
+      expect(find.textContaining("Can't delete this profile right now"),
+          findsOneWidget);
+      expect(saved(phone), isNull);
+      expectUntouched(w);
+    });
+
+    testWidgets('a list from before a new connection is dropped',
+        (tester) async {
+      final account = _Account()..fails = AccountCallErrorKind.network;
+      final (w, tablet) =
+          await moved(tester, withKey: false, account: account);
+      await open(tester, tablet, const SecurityScreen());
+      await deleteAccount(tester);
+      await tester.runAsync(() async {
+        await w.bandDoc().update({'stripeConnection.connectionId': 'conn_new'});
+        await pumpEventQueue();
+      });
+      await settle(tester);
+      expect(cleanUp, findsNothing);
+      expect(saved(tablet), isNull);
+    });
+
+    testWidgets('another account in front is not a sign-out', (tester) async {
+      const left = StripeLeftovers(bandName: 'Neon Foxes', links: true);
+      final w = StripeWorld();
+      final auth = MockFirebaseAuth(
+          signedIn: true, mockUser: MockUser(uid: 'the other one'));
+      final sessions = AccountSessions(
+        readSlots: () => const {'the other one': 'acct_slot_0'},
+        saveSlots: (_) async {},
+        openApp: (_) async => SessionHandles(auth: auth),
+        closeApp: (_) async {},
+      );
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        await sessions.restore();
+        await w.addBand();
+        phone = await w.device(
+            also: [accountSessionsProvider.overrideWithValue(sessions)]);
+        await phone.local.keepStripeLeftovers(const KeptLeftovers('a', left,
+            uid: 'the other one',
+            unconfirmed:
+                UnconfirmedLeaving(StripeLeaving.account, bandId: 'b')));
+      });
+      await start(tester, phone);
+      expect(cleanUp, findsNothing);
+      await tester.runAsync(() => sessions.remove('the other one'));
+      await tester.runAsync(
+          phone.container.read(stripeLeftoversProvider.notifier).show);
+      await settle(tester);
+      expect(cleanUp, findsOneWidget);
+    });
+
+    test('a list saved by the build before still loads', () {
+      final old = KeptLeftovers.fromJson(const {
+        'id': 'plink_1',
+        'uid': 'u',
+        'bandName': 'Neon Foxes',
+        'links': true,
+        'songs': 0,
+        'livemode': true,
+      });
+      expect(old.unconfirmed, isNull);
+      expect(KeptLeftovers.fromJson(old.toJson()).toJson(), old.toJson());
+      const mark = UnconfirmedLeaving(StripeLeaving.disconnect,
+          bandId: 'b',
+          connectionId: 'c',
+          endpointIds: ['we_1'],
+          linkIds: ['plink_1']);
+      final kept = KeptLeftovers('a', old.left, uid: 'u', unconfirmed: mark);
+      final loaded = KeptLeftovers.fromJson(
+          jsonDecode(jsonEncode(kept.toJson())) as Map<String, dynamic>);
+      expect(loaded.toJson(), kept.toJson());
     });
   });
 
@@ -830,8 +1252,18 @@ class _Account extends AccountService {
   /// The server has no key for a band that moved, so it always names these.
   List<String> stranded = const [];
 
+  /// How the call ends for the app. What the server did is another matter.
+  AccountCallErrorKind? fails;
+  bool hangs = false;
+  int asked = 0;
+
   @override
-  Future<List<String>> deleteAccount() async => stranded;
+  Future<List<String>> deleteAccount() async {
+    asked++;
+    if (hangs) await Completer<void>().future;
+    if (fails case final kind?) throw AccountCallError(kind);
+    return stranded;
+  }
 }
 
 class _Loaded extends LocalizationsDelegate<AppLocalizations> {
