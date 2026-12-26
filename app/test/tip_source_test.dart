@@ -74,6 +74,7 @@ class FakeRequests extends StripeRequests {
   @override
   Future<TipEventsPage> listTipEvents({
     String? endingBefore,
+    String? startingAfter,
     int? createdGte,
     int limit = 100,
   }) async {
@@ -134,6 +135,7 @@ void main() {
         reason: 'the tip that arrived while the app was dead is recovered');
     // the window starts a safety margin before the session start
     expect(requests.createdGteCalls.first, 1751500000 - 60);
+    source.accept();
     expect(source.cursor, 'evt_missed');
   });
 
@@ -157,7 +159,30 @@ void main() {
 
     final fresh = await source.pollNew();
     expect(fresh.map((d) => d.id).toList(), ['cs_a', 'cs_b']);
+    expect(source.cursor, isNot('evt_2'),
+        reason: 'the tips are not stored anywhere yet');
+    source.accept();
     expect(source.cursor, 'evt_2');
+  });
+
+  test('tips that were not accepted come again; accepted ones do not',
+      () async {
+    final page = TipEventsPage(
+      events: [
+        sessionEvent('evt_1', created: 10, session: paidSession('cs_a')),
+      ],
+      hasMore: false,
+    );
+    final source = StripeTipSource(
+        FakeRequests([page, page, page]),
+        paymentLinkId: 'plink_ours');
+    await source.prime(DateTime.now(), resumeCursor: 'evt_0');
+
+    expect((await source.pollNew()).single.id, 'cs_a');
+    expect((await source.pollNew()).single.id, 'cs_a');
+    expect(source.reports.single.paidAtMs, 10000);
+    source.accept();
+    expect(await source.pollNew(), isEmpty);
   });
 
   test('filters other links, unpaid sessions, and duplicate tips',
@@ -188,6 +213,7 @@ void main() {
 
     final fresh = await source.pollNew();
     expect(fresh.map((d) => d.id).toList(), ['cs_ok', 'cs_dup']);
+    source.accept();
     expect(source.cursor, 'evt_5');
   });
 
@@ -318,6 +344,7 @@ void main() {
     await source.prime(DateTime.now());
 
     expect((await source.pollNew()).single.id, 'ch_tap');
+    source.accept();
     expect(await source.pollNew(), isEmpty);
   });
 
@@ -347,6 +374,7 @@ void main() {
     await source.prime(DateTime.now());
 
     expect(await source.pollNew(), isEmpty);
+    source.accept();
     expect(source.cursor, 'evt_4', reason: 'the cursor still advances');
   });
 

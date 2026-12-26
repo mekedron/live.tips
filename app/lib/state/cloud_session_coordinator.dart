@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../data/relay/jar_claimer.dart';
 import '../data/repository/account_data_repository.dart';
 import '../data/stripe/stripe_client.dart';
+import '../data/stripe/stripe_hook_api.dart';
 import '../data/tip_channel.dart';
 import '../data/tip_source.dart';
 import '../domain/live_session.dart';
@@ -32,8 +33,10 @@ import 'session_coordinator.dart';
 ///   archive entry the history mirror reads — stop must NOT also append via
 ///   the repository, or the night would be archived twice.
 ///
-/// One device — the leader — runs the Stripe poll and writes its fresh tips
-/// to the tips subcollection. Fan-page (relay) tips do NOT pass through the
+/// One device — the leader — runs the Stripe poll. While the server holds the
+/// band's key, or there is no webhook, it writes its fresh tips to the tips
+/// subcollection; for a band whose key is on the artist's devices it shows
+/// them and hands them to the server, the one writer of card tips there. Fan-page (relay) tips do NOT pass through the
 /// leader at all (#71): the SERVER writes them straight into the same
 /// subcollection, so no client runs a relay channel and no queue needs a
 /// reader — a dead leader can no longer strand fan money. EVERY device (the
@@ -68,7 +71,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
     required JarClaimer? claimer,
     required int pollIntervalSec,
     required SessionEvents events,
+    Future<int> Function(List<StripeTipReport> tips)? handOver,
   })  : _db = db,
+        _handOver = handOver,
         _uid = uid,
         _bandId = bandId,
         _deviceId = deviceId,
@@ -108,6 +113,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
   final JarClaimer? _claimer;
   final int _pollIntervalSec;
   final SessionEvents _events;
+
+  /// Gives polled tips to the server, for a band whose key is on the artist's
+  /// devices: there the server is the only one to write card tips. Returns how
+  /// many it wants to be sent again. Null for every other band, whose leader
+  /// writes the tips itself.
+  final Future<int> Function(List<StripeTipReport> tips)? _handOver;
 
   String _sessionId = '';
   bool _isLeader = false;
@@ -329,12 +340,43 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final fresh = await _source.pollNew();
       if (_disposed) return;
       _events.onPollOk();
-      _publish(fresh);
+      if (_handOver case final handOver?) {
+        // On this stage at once. The session knows a tip by its id, so the
+        // copy that comes back from the server is not a second one.
+        if (fresh.isNotEmpty) _events.onTips(fresh);
+        await _deliver(handOver);
+      } else {
+        _source.accept();
+        _publish(fresh);
+      }
     } catch (e) {
       if (e is StripeApiException && e.isRateLimited) _skipTicks = 3;
       if (!_disposed) _events.onPollError(e);
     } finally {
       _polling = false;
+    }
+  }
+
+  /// Tips the server has been offered, and when it may be offered them again.
+  final Set<String> _offered = {};
+  int _offerAgainAtMs = 0;
+  static const _offerPauseMs = 15 * 1000;
+
+  /// The poll's position moves only when the server has the tips for good.
+  /// Until then every poll finds them again, and they are offered again: at
+  /// once when a new one is among them, otherwise after a pause.
+  Future<void> _deliver(
+      Future<int> Function(List<StripeTipReport> tips) handOver) async {
+    final reports = _source.reports;
+    if (reports.isEmpty) return _source.accept();
+    final ids = {for (final report in reports) report.tip.id};
+    if (_offered.containsAll(ids) && _nowMs < _offerAgainAtMs) return;
+    _offered.addAll(ids);
+    _offerAgainAtMs = _nowMs + _offerPauseMs;
+    try {
+      if (await handOver(reports) == 0) _source.accept();
+    } catch (e) {
+      debugPrint('cloud session: tips not handed over: ${e.runtimeType}');
     }
   }
 
@@ -619,6 +661,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       // the start transaction treats as free for takeover anyway.
       debugPrint('cloud session: stop transaction failed: $e');
     }
+    await _collectLastTips(session);
     // Finalize the archive doc with the full assembled set. This IS the
     // history entry — no repository append, or the night doubles.
     final archive =
@@ -640,6 +683,37 @@ class CloudSessionCoordinator implements SessionCoordinator {
     await _commitArchive(archive);
     await _repo.clearActiveSession(_bandId);
   }
+
+  /// The server puts a tip into the running set until the set is marked as
+  /// ended. One it wrote just before that mark has not reached this device
+  /// yet, and the final list would be written without it. So the list is read
+  /// once more, and only now: read any earlier, the gap would still be open.
+  Future<void> _collectLastTips(LiveSession session) async {
+    try {
+      final snap = await _tipsCol
+          .get(const GetOptions(source: Source.server))
+          .timeout(lastTipsTimeout);
+      final known = {for (final tip in session.tips) tip.id};
+      final late = [
+        for (final doc in snap.docs)
+          ?_decodeTip(doc.data()),
+      ]
+        ..removeWhere((tip) => known.contains(tip.id))
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      if (late.isEmpty) return;
+      // The usual way in, which also archives what has to be archived.
+      _events.onTips(late);
+      late.forEach(session.addTip);
+      session.applyRollovers();
+    } catch (e) {
+      // Offline. The tips are in the subcollection and the history reads them
+      // back from there.
+      debugPrint('cloud session: last tips not read: ${e.runtimeType}');
+    }
+  }
+
+  /// The stage waits for this at the end of a set.
+  static const lastTipsTimeout = Duration(seconds: 3);
 
   /// How long a durable stop waits for the archive before it gives up and
   /// says so. Generous enough for a bad bar Wi-Fi round trip, short enough

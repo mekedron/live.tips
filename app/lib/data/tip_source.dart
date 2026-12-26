@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../domain/tip.dart';
 import '../domain/tip_method.dart';
+import 'stripe/stripe_hook_api.dart';
 import 'stripe/stripe_requests.dart';
 
 /// Feeds a live session with newly arrived tips. The session controller
@@ -15,8 +16,16 @@ abstract class TipSource {
   Future<void> prime(DateTime sessionStart,
       {String? resumeCursor, bool backfill = false});
 
-  /// Returns only tips not seen before (chronological order).
+  /// Returns only tips not seen before (chronological order). Until [accept]
+  /// is called the next poll returns the same ones again.
   Future<List<Tip>> pollNew();
+
+  /// The last poll's tips the way the server takes them. Only a source that
+  /// reads from Stripe has any.
+  List<StripeTipReport> get reports => const [];
+
+  /// The last poll's tips are in safe hands: the position moves past them.
+  void accept() {}
 
   /// Opaque cursor to persist for crash/restart recovery.
   String? get cursor;
@@ -59,6 +68,21 @@ class StripeTipSource extends TipSource {
   int? _createdGte;
   final Set<String> _seenTipIds = {};
 
+  /// Where the last poll got to and what it found, until [accept].
+  ({String? cursor, List<StripeTipReport> reports})? _polled;
+
+  @override
+  List<StripeTipReport> get reports => _polled?.reports ?? const [];
+
+  @override
+  void accept() {
+    final polled = _polled;
+    if (polled == null) return;
+    _polled = null;
+    _cursor = polled.cursor;
+    _seenTipIds.addAll([for (final r in polled.reports) r.tip.id]);
+  }
+
   @override
   String? get cursor => _cursor;
 
@@ -92,28 +116,31 @@ class StripeTipSource extends TipSource {
 
   @override
   Future<List<Tip>> pollNew() async {
-    final fresh = <Tip>[];
+    _polled = null;
+    var cursor = _cursor;
+    final fresh = <String, StripeTipReport>{};
     // With `ending_before`, Stripe returns the events immediately newer than
     // the cursor; keep advancing until has_more is false. Page cap is a
     // safety valve — 500 new tips per tick would be a great problem.
     for (var page = 0; page < 5; page++) {
       final result = await _requests.listTipEvents(
-        endingBefore: _cursor,
-        createdGte: _cursor == null ? _createdGte : null,
+        endingBefore: cursor,
+        createdGte: cursor == null ? _createdGte : null,
       );
       if (result.events.isEmpty) break;
 
       for (final event in result.events.reversed) {
-        final tip = _tipOf(event);
-        if (tip == null) continue;
+        final report = _reportOf(event);
         // completed + async_payment_succeeded can both fire for one payment.
-        if (_seenTipIds.add(tip.id)) fresh.add(tip);
+        if (report == null || _seenTipIds.contains(report.tip.id)) continue;
+        fresh.putIfAbsent(report.tip.id, () => report);
       }
 
-      _cursor = result.events.first.id;
+      cursor = result.events.first.id;
       if (!result.hasMore) break;
     }
-    return fresh;
+    _polled = (cursor: cursor, reports: fresh.values.toList());
+    return [for (final report in fresh.values) report.tip];
   }
 
   /// The tip an event represents, or null if it is not one of ours.
@@ -141,23 +168,20 @@ class StripeTipSource extends TipSource {
   /// docs/onboarding/create-restricted-key.md) that the artist's Stripe account
   /// is dedicated to tips: any card-present payment in it is a tip. Sell merch
   /// through the same account and the merch sale lands in the jar.
-  Tip? _tipOf(TipEvent event) {
-    final object = event.object;
-    if (event.isCheckoutSession) {
-      if (object['payment_status'] != 'paid') return null;
-      final link = object['payment_link'];
-      if (link == paymentLinkId) return Tip.fromCheckoutSession(object);
-      final song = link is String ? songLinks[link] : null;
-      if (song == null) return null;
-      // A request: the same verified tip, with the song stamped on. The
-      // title comes from the map — what the link was minted FOR — so a
-      // later library rename never rewrites what the fan paid for.
-      return Tip.fromCheckoutSession(object)
-          .copyWith(songId: song.songId, songTitle: song.title);
-    }
-    // charge.succeeded — the only other type we ask Stripe for.
-    if (!Tip.isCardPresentCharge(object)) return null;
-    return Tip.fromCardPresentCharge(object);
+  StripeTipReport? _reportOf(TipEvent event) {
+    final report = StripeTipReport.fromEvent(event);
+    if (report == null || report.tip.inPerson) return report;
+    if (report.paymentLinkId == paymentLinkId) return report;
+    final song = songLinks[report.paymentLinkId];
+    if (song == null) return null;
+    // A request: the same verified tip, with the song stamped on. The title
+    // comes from the map — what the link was minted FOR — so a later library
+    // rename never rewrites what the fan paid for.
+    return StripeTipReport(
+      tip: report.tip.copyWith(songId: song.songId, songTitle: song.title),
+      paymentLinkId: report.paymentLinkId,
+      paidAtMs: report.paidAtMs,
+    );
   }
 }
 

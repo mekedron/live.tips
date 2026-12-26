@@ -9,6 +9,14 @@ import 'helpers.dart';
 // Assembled, never literal — see stripe_requests_test.dart.
 final _apiKey = ['rk', 'test', 'sync_fake'].join('_');
 
+/// The server's refusal at its 200th link, told by its reason.
+class _CapRefusal extends FakeFunctionsException {
+  _CapRefusal() : super('failed-precondition', 'too many links');
+
+  @override
+  Object? get details => {'reason': 'song-link-cap'};
+}
+
 /// Scripted minter: records every call, mints predictable ids, and fails
 /// exactly the songs the test names.
 class _FakeMinter extends StripeRequests {
@@ -43,8 +51,7 @@ class _FakeMinter extends StripeRequests {
       throw const StripeApiException(statusCode: 402, message: 'no');
     }
     if (capAfter != null && created.length >= capAfter!) {
-      throw FakeFunctionsException(
-          'failed-precondition', 'this connection already tracks 200 links');
+      throw _CapRefusal();
     }
     created.add(
         (songId: songId, title: title, priceMinor: priceMinor, currency: currency));
@@ -231,6 +238,29 @@ void main() {
         reason: 'the cap is its own verdict, not a per-song failure');
     expect(outcome.songs.map((s) => s.stripe?.paymentLinkId).toList(),
         ['plink_1', null, null]);
+  });
+
+  test('a fresh link is announced before it is kept, and retired when the '
+      'server did not take it', () async {
+    final minter = _FakeMinter();
+    final announced = <String>[];
+    final next = SongRequestSettings(
+        enabled: true,
+        defaultPriceMinor: 500,
+        songs: [_song('sng_a', 'First'), _song('sng_b', 'Second')]);
+
+    final outcome = await StripeSongLinkSync(minter, announce: (links) async {
+      if (links.values.single.songId == 'sng_b') {
+        throw const StripeNetworkException('offline');
+      }
+      announced.addAll(links.keys);
+    }).sync(previousSongs: const [], next: next, currency: 'eur');
+
+    expect(announced, ['plink_1']);
+    expect(outcome.songs.map((s) => s.stripe?.paymentLinkId).toList(),
+        ['plink_1', null]);
+    expect(minter.deactivated, ['plink_2']);
+    expect(outcome.failures, 1);
   });
 
   test('a failed deactivate of a stale link keeps the record — the link is '
