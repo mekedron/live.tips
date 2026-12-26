@@ -521,6 +521,8 @@ class AppStateNotifier extends Notifier<AppState> {
           ? StripeKeyTrouble.dead
           : null);
 
+  /// Moves whenever this device gave the open band other keys. A read of the
+  /// keychain that began before is then out of date ([_refreshSecrets]).
   int _stripeRefreshes = 0;
 
   /// Reads everything about the open band's Stripe connection again, after
@@ -672,6 +674,7 @@ class AppStateNotifier extends Notifier<AppState> {
     if (accountId.isNotEmpty && accountId != repo.readActiveBandId()) {
       await repo.saveActiveBandId(accountId);
     }
+    _stripeRefreshes++;
     state = _stateOf(
       repo,
       accountId,
@@ -738,7 +741,7 @@ class AppStateNotifier extends Notifier<AppState> {
       final apiKey = await repo.readApiKey(accountId);
       final relaySecret = await repo.readRelaySecret(accountId);
       if (state.accountId != accountId) return;
-      // [refreshStripe] read a key saved meanwhile: this answer is older.
+      // The keys changed meanwhile: this answer is older.
       if (_stripeRefreshes != before) return _refreshSecrets(accountId);
       if (apiKey != state.apiKey || relaySecret != state.relaySecret) {
         state = state.copyWith(
@@ -1031,6 +1034,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
 
     await repo.saveActiveBandId(id);
+    _stripeRefreshes++;
     state = _stateOf(
       repo,
       id,
@@ -1259,6 +1263,7 @@ class AppStateNotifier extends Notifier<AppState> {
       // Locked keychain: the in-memory key still goes away this session; the
       // next boot re-reads the entry and the user can disconnect again.
     }
+    _stripeRefreshes++;
     return stranded;
   }
 
