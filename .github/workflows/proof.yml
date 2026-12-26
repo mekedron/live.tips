@@ -1,0 +1,15 @@
+name: Proof, never merge
+
+# Exists only to show that the check `workflows` refuses this trigger.
+on:
+  workflow_run:
+    workflows: ["Workflow rules"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  nothing:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "nothing"
