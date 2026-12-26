@@ -1,0 +1,205 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/external_link.dart';
+import '../../core/stripe_onboarding.dart';
+import '../../core/theme.dart';
+import '../../data/stripe/stripe_connector.dart';
+import '../../data/stripe/stripe_requests.dart';
+import '../../domain/stripe_connection.dart';
+import '../../l10n/app_localizations.dart';
+import '../../state/auth_providers.dart';
+import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
+import '../../widgets/lt_ui.dart';
+import 'stripe_widgets.dart';
+
+/// Takes the key of an account's band, checks and connects it. On an error it
+/// stays, with the field filled.
+class StripeKeyForm extends ConsumerStatefulWidget {
+  const StripeKeyForm({
+    super.key,
+    required this.title,
+    required this.buttonLabel,
+    required this.onConnected,
+    this.onBusy,
+    this.onCreate,
+    this.mayChangeAccount = false,
+    this.draft,
+    this.busyElsewhere = false,
+  });
+
+  final String title;
+  final String buttonLabel;
+  final void Function(StripeConnectResult result, String key) onConnected;
+
+  /// The form is about to connect, or is done with it. The page around must
+  /// keep the form in place in between.
+  final ValueChanged<bool>? onBusy;
+
+  /// Leads to the step that creates a key. Without it there is no such link.
+  final VoidCallback? onCreate;
+
+  /// The key of another Stripe account is offered as a change of the account.
+  /// Otherwise it is refused.
+  final bool mayChangeAccount;
+
+  /// What a new tip link says; from the band's details when null.
+  final TipPageDraft? draft;
+  final bool busyElsewhere;
+
+  @override
+  ConsumerState<StripeKeyForm> createState() => _StripeKeyFormState();
+}
+
+class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
+  final _key = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  KeyCheckResult? _checks;
+
+  @override
+  void dispose() {
+    _key.dispose();
+    super.dispose();
+  }
+
+  Future<void> _connect({bool changeAccount = false}) async {
+    if (_busy || widget.busyElsewhere) return;
+    final s = context.s;
+    final key = _key.text.trim();
+    final formatError = stripeKeyFormatError(s, key);
+    setState(() {
+      _error = formatError;
+      _checks = null;
+    });
+    if (formatError != null) return;
+
+    setState(() => _busy = true);
+    widget.onBusy?.call(true);
+    var ask = false;
+    try {
+      final result = await ref.read(stripeKeyProvider.notifier).connect(
+            key,
+            draft: widget.draft ?? tipPageDraft(s, ref.read(appStateProvider)),
+            changeAccount: changeAccount,
+          );
+      if (mounted) widget.onConnected(result, key);
+      return;
+    } on StripeConnectException catch (e) {
+      if (!mounted) return;
+      ask = widget.mayChangeAccount &&
+          (e.failure == StripeConnectFailure.account ||
+              e.failure == StripeConnectFailure.mode);
+      setState(() {
+        _checks = e.checks;
+        _error = ask ? null : stripeConnectError(s, e);
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = stripeConnectError(s, e));
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        widget.onBusy?.call(false);
+      }
+    }
+    if (ask && mounted && await _confirmChange() && mounted) {
+      await _connect(changeAccount: true);
+    }
+  }
+
+  /// 5h.
+  Future<bool> _confirmChange() async {
+    final band = ref.read(appStateProvider).displayName;
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) {
+            final s = context.s;
+            return AlertDialog(
+              constraints: const BoxConstraints(maxWidth: 440),
+              scrollable: true,
+              title: Text(s.t('stripe.change.title')),
+              content: Text(s.t(
+                  'stripe.change.body', {'band': stripeBandName(s, band)})),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: Text(s.t('common.cancel')),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: Text(s.t('stripe.change.confirm')),
+                ),
+              ],
+            );
+          },
+        ) ??
+        false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final checks = _checks;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StripeKeyFieldCard(
+          title: widget.title,
+          note: s.t(ref.watch(keyInBrowserStorageProvider)
+              ? 'stripe.paste.note_web'
+              : 'stripe.paste.note'),
+          controller: _key,
+          error: _error,
+          enabled: !_busy,
+          onChanged: () => setState(() {
+            _error = null;
+            _checks = null;
+          }),
+          onSubmitted: _connect,
+        ),
+        const SizedBox(height: 14),
+        LtPrimaryButton(
+          label: widget.buttonLabel,
+          busy: _busy,
+          onPressed: widget.busyElsewhere ? null : _connect,
+        ),
+        const SizedBox(height: 6),
+        if (_busy)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              s.t('stripe.paste.checking'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: kFontBody,
+                fontSize: 13,
+                color: context.lt.textSecondary,
+              ),
+            ),
+          )
+        else ...[
+          if (checks != null)
+            TextButton(
+              onPressed: () => openExternal(
+                  apiKeysDashboardUrl(livemode: stripeKeyIsLive(_key.text))),
+              child: Text(s.t('onboarding.key_guide.open_dashboard')),
+            ),
+          if (widget.onCreate != null)
+            TextButton(
+              onPressed: widget.onCreate,
+              child: Text(s.t('stripe.paste.create')),
+            ),
+        ],
+        if (checks != null) ...[
+          const SizedBox(height: 8),
+          StripeCheckList(checks),
+        ],
+      ],
+    );
+  }
+}

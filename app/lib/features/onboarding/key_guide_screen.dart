@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/lt_ui.dart';
 import '../../state/auth_providers.dart';
+import '../../state/providers.dart';
 
 /// In-app version of docs/onboarding/create-restricted-key.md — the full
 /// walkthrough with screenshots lives in the repository.
@@ -16,6 +17,8 @@ class KeyGuideScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
+    final kind = ref.watch(artistKindProvider);
+    final webhook = kind == ArtistKind.signedIn;
     return Scaffold(
       appBar: AppBar(
         title: Text(context.s.t('onboarding.key_guide.title')),
@@ -71,7 +74,7 @@ class KeyGuideScreen extends ConsumerWidget {
                         textStyle: outfitStyle(12, Colors.white),
                         minimumSize: Size.zero,
                       ),
-                      onPressed: () => openExternal(kCreateKeyUrl),
+                      onPressed: () => openExternal(createKeyUrl(webhook: webhook)),
                       child: Text(
                         context.s.t('onboarding.key_guide.open_form'),
                       ),
@@ -105,7 +108,7 @@ class KeyGuideScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 8),
-                    for (final p in kRequiredPermissions)
+                    for (final p in requiredPermissions(webhook: webhook))
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         child: Row(
@@ -156,15 +159,21 @@ class KeyGuideScreen extends ConsumerWidget {
               _StepCard(
                 number: 6,
                 title: context.s.t('onboarding.key_guide.step6_title'),
-                body: context.s.t(ref.watch(accountsDirectoryProvider).active.isLocal
-                    ? (ref.watch(keyInBrowserStorageProvider)
+                body: context.s.t(switch (kind) {
+                  ArtistKind.signedIn =>
+                    'onboarding.key_guide.step6_body_cloud',
+                  ArtistKind.guest => 'onboarding.key_guide.step6_body_guest',
+                  ArtistKind.noAccount =>
+                    ref.watch(keyInBrowserStorageProvider)
                         ? 'onboarding.key_guide.step6_body_web'
-                        : 'onboarding.key_guide.step6_body')
-                    : 'onboarding.key_guide.step6_body_cloud'),
+                        : 'onboarding.key_guide.step6_body',
+                }),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
-                onPressed: () => openExternal(kApiKeysDashboardUrl),
+                onPressed: () => openExternal(apiKeysDashboardUrl(
+                    livemode:
+                        ref.read(appStateProvider).tipJar?.livemode ?? true)),
                 icon: Icon(
                   Icons.open_in_new_rounded,
                   size: 18,

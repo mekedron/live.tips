@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/profile_switcher.dart';
+import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../widgets/live_session_banner.dart';
 import '../account/terms_notice_gate.dart';
@@ -14,6 +15,7 @@ import '../notifications/notifications_bell.dart';
 import '../poster/poster_screen.dart';
 import '../requests/requests_screen.dart';
 import '../settings/settings_screen.dart';
+import '../stripe/stripe_key_sheet.dart';
 
 /// Above this width the bottom tab bar becomes a 240px side rail.
 const double kRailBreakpoint = 940;
@@ -198,6 +200,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     final body = Column(
       children: [
         const LiveSessionBanner(),
+        StripeUnfitNotice(
+            active: tab == ShellTab.home &&
+                ref.watch(liveSessionProvider.select((live) => live == null))),
         Expanded(child: stack),
       ],
     );
