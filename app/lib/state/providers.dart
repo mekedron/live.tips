@@ -520,6 +520,10 @@ class AppStateNotifier extends Notifier<AppState> {
           ? StripeKeyTrouble.dead
           : null);
 
+  /// Moves whenever this device gave the open band other keys. A read of the
+  /// keychain that began before is then out of date ([_refreshSecrets]).
+  int _stripeRefreshes = 0;
+
   /// Reads everything about the open band's Stripe connection again, after
   /// something about it changed on this device.
   Future<void> refreshStripe({bool keyWorks = false}) async {
@@ -534,6 +538,7 @@ class AppStateNotifier extends Notifier<AppState> {
     if (state.accountId != accountId) return;
     final jar = repo.readTipJar(accountId);
     final trouble = _troubleNow(key, jar);
+    _stripeRefreshes++;
     state = state.copyWith(
       apiKey: key,
       stripeKeyTrouble:
@@ -668,6 +673,7 @@ class AppStateNotifier extends Notifier<AppState> {
     if (accountId.isNotEmpty && accountId != repo.readActiveBandId()) {
       await repo.saveActiveBandId(accountId);
     }
+    _stripeRefreshes++;
     state = _stateOf(
       repo,
       accountId,
@@ -729,10 +735,13 @@ class AppStateNotifier extends Notifier<AppState> {
 
   Future<void> _refreshSecrets(String accountId) async {
     final repo = ref.read(accountDataRepositoryProvider);
+    final before = _stripeRefreshes;
     try {
       final apiKey = await repo.readApiKey(accountId);
       final relaySecret = await repo.readRelaySecret(accountId);
       if (state.accountId != accountId) return;
+      // The keys changed meanwhile: this answer is older.
+      if (_stripeRefreshes != before) return _refreshSecrets(accountId);
       if (apiKey != state.apiKey || relaySecret != state.relaySecret) {
         state = state.copyWith(
           apiKey: apiKey,
@@ -1024,6 +1033,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
 
     await repo.saveActiveBandId(id);
+    _stripeRefreshes++;
     state = _stateOf(
       repo,
       id,
@@ -1252,6 +1262,7 @@ class AppStateNotifier extends Notifier<AppState> {
       // Locked keychain: the in-memory key still goes away this session; the
       // next boot re-reads the entry and the user can disconnect again.
     }
+    _stripeRefreshes++;
     return stranded;
   }
 
