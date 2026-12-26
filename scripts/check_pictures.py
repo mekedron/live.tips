@@ -26,7 +26,7 @@ ALLOWED = (
 )
 
 EXTENSIONS = (
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".heic", ".heif",
+    ".png", ".apng", ".jpg", ".jpeg", ".jfif", ".jxl", ".gif", ".webp", ".avif", ".heic", ".heif",
     ".bmp", ".tif", ".tiff", ".svg", ".ico", ".icns", ".psd", ".pdf",
     ".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv",
 )
@@ -51,7 +51,8 @@ def main():
     args = parser.parse_args()
 
     paths = git("ls-tree", "-r", "-z", "--name-only", "--full-tree", "HEAD")
-    paths += git("log", "-z", "--format=", "--name-only", "--no-renames",
+    # -m also lists what a merge commit itself added.
+    paths += git("log", "-m", "-z", "--format=", "--name-only", "--no-renames",
                  "--diff-filter=A", "HEAD", "--not", args.base)
 
     found = stray(paths)

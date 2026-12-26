@@ -1,6 +1,8 @@
 # Secret scan for .github/workflows/secrets.yml. Run it locally from the root:
 #
-#   gitleaks git . --log-opts=HEAD --redact && gitleaks dir . --redact
+#   gitleaks git . --log-opts="-m HEAD" --redact && gitleaks dir . --redact
+#
+# The workflow also scans the files that the default settings skip.
 #
 # Every exception below names one invented or public value, or one kind of text
 # that is not a secret. Never add a real key here, also not a revoked one: write
@@ -12,13 +14,26 @@ title = "live.tips"
 [extend]
 useDefault = true
 
-# The default rules see a webhook signing secret only next to a word like
-# "secret". This one finds it anywhere.
+# The default rules find these keys only before a quote, a space, a semicolon or
+# the end of the line, and a webhook secret only next to a word like "secret".
+# These rules do not look at the text around the key.
 [[rules]]
-id = "stripe-webhook-signing-secret"
+id = "stripe-key-anywhere"
+description = "Stripe secret or restricted key"
+regex = '''[rs]k_(?:test|live)_[A-Za-z0-9]{24,}'''
+keywords = ["sk_test_", "sk_live_", "rk_test_", "rk_live_"]
+
+[[rules]]
+id = "stripe-webhook-secret-anywhere"
 description = "Stripe webhook signing secret"
-regex = '''\bwhsec_[A-Za-z0-9]{32,}'''
+regex = '''whsec_[A-Za-z0-9]{32,}'''
 keywords = ["whsec_"]
+
+[[rules]]
+id = "google-api-key-anywhere"
+description = "Google API key"
+regex = '''AIza[A-Za-z0-9_-]{35}'''
+keywords = ["aiza"]
 
 [[allowlists]]
 description = "Invented Stripe values in the tests"
