@@ -188,7 +188,7 @@ without `state`. The webhook of such a connection, if it has one, goes on
 bringing tips. Without a webhook the band gets no card tips until the artist
 opens the new app and moves the key.
 
-**One tip, one copy.** Every tip of such a band goes through `storeStripeTip`.
+**One tip, one copy.** Every tip of a moved band goes through `storeStripeTip`.
 It writes the tip and its ledger entry in one transaction, skips a tip that has
 an entry and never overwrites a stored one. The tip goes into the set that ran
 when it was PAID, otherwise into the archive. A set that has ended keeps its
