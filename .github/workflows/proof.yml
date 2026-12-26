@@ -1,0 +1,13 @@
+name: Proof, never merge
+
+# Exists only to show that the check `workflows` refuses this trigger.
+on:
+  pull_request_target:
+
+permissions: {}
+
+jobs:
+  nothing:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "nothing"
