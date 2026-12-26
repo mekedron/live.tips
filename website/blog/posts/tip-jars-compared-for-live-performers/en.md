@@ -130,11 +130,11 @@ Card tips are the verified path, and they run through Stripe. That means a Strip
 your name — Stripe does its own identity check, as any regulated processor must. What it does
 not mean is an account with *us*: you create a restricted API key, paste it in, and the app
 reads your tips straight from `api.stripe.com`, with no live.tips server in between. You *can*
-sign in, if you want your bands and your history to follow you onto a second device — then
-Stripe reports your tips to our server and your tip history is stored there, while the key you
-connect stays on your own devices. But nothing asks you to, and signed out is the default. We
-wrote up the whole money path in [how live.tips handles
-money](post:how-live-tips-handles-money).
+sign in, if you want your bands and your history to follow you onto a second device — then your
+tip history is stored on our server, while the key you connect stays on your own devices. With
+an Apple or Google account, Stripe also reports your payments to our server; a guest account has
+no such reports. But nothing asks you to, and signed out is the default. We wrote up the whole
+money path in [how live.tips handles money](post:how-live-tips-handles-money).
 
 ## Everything on one page
 

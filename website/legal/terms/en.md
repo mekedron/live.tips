@@ -11,8 +11,9 @@ Rabykin**, an individual developer — not a company, not a team — and is rele
 and open-source software under the
 [MIT licence](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-You accept these terms when you create an account or a tip page. If you do not accept them,
-do not create one. The rules for fans, the limits on our liability and the rules on content
+You accept these terms when you create an account or a tip page, or when you connect a Stripe
+key to your account and the app says beside the button that you accept them by continuing. If
+you do not accept them, do not do any of these. The rules for fans, the limits on our liability and the rules on content
 apply to everyone who uses the hosted service.
 
 If you perform with live.tips, you must be **at least 18**, or have the consent of your parent
@@ -116,12 +117,13 @@ You are responsible for:
   device that holds the key as you would treat cash, move the key only to a device that is
   yours, and delete the key in your Stripe dashboard if a device goes missing. We hold no copy
   and cannot give you a lost key back.
-- **A Stripe key we still hold.** If you connected Stripe while signed in to an earlier version of
-  the app, our server still has that key, encrypted, and uses it only to reach your Stripe account
-  for you, as you authorised. This ends when you connect a new key in the current app: we then
-  delete our copy. The app will ask you to do so and show the last day, 30 days after it starts
-  asking. **After that day we delete the keys that are left**, and card tips may stop arriving in the
-  app until you connect a new key. Your money is not affected.
+- **A Stripe key we still hold.** If you connected Stripe while signed in to an earlier version
+  of the app, our server still has that key, encrypted, and uses it only to reach your Stripe
+  account for you, as you authorised. This ends when you connect a new key in the current app:
+  we then delete our copy. The app will ask you to do so and show the last day. It is the same
+  day for everyone, 30 days after the app first starts asking artists, even if you open the app
+  later. **After that day we delete the keys that are left**, and card tips may stop arriving in
+  the app until you connect a new key. Your money is not affected.
 - **If a secret is exposed.** If we learn that a Stripe key or a signing secret we hold may have been
   exposed, we will tell you without undue delay.
 - **Your bands, and the fan messages you put on screen.** A name and a message are shown

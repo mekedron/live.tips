@@ -7,8 +7,9 @@ updated_label: Last updated 23 December 2026
 
 This agreement is part of the [Terms of Use](/terms/). It applies between **you, the artist**
 (the controller) and **Nikita Rabykin**, the operator of live.tips (the processor), whenever your
-fans' personal data passes through a live.tips server. You accept it together with the terms,
-when you create an account or a tip page. If you use only Stripe and no account, nothing passes
+fans' personal data passes through a live.tips server. In this agreement, "your fans" also means
+the other people who pay through your Stripe account. You accept it together with the terms, in
+the ways the terms describe. If you use only Stripe and no account, nothing passes
 through our server and this agreement has nothing to cover.
 
 ## What we process for you
@@ -19,7 +20,7 @@ through our server and this agreement has nothing to cover.
 | **What we do with it** | Receiving, storing, displaying, sending to your devices, deleting |
 | **Whose data** | Your fans, and the other people who pay through your Stripe account |
 | **Which data** | Name or nickname, message, amount, currency, time, payment method, Stripe's reference of the payment, requested song |
-| **Payments that are not tips** | If you sign in and connect Stripe, Stripe reports every completed checkout and every successful payment on your account to us, with what it knows about the payer. We read each report only to find your tips and store nothing of the others. Every card-reader payment counts as a tip |
+| **Payments that are not tips** | If you sign in with Apple or Google and connect Stripe in the current app, Stripe reports every completed checkout and every successful payment on your account to us, with what it knows about the payer. While we still hold a Stripe key from an earlier version of the app, our server also comes across these payments when it reads your tips. We read them only to find your tips and store nothing of the others. Every card-reader payment counts as a tip |
 | **How long** | While you use the service. Names and messages are removed after 24 months. On a tip page with no account, undelivered tips are cleared within about 70 minutes |
 
 We do not ask fans for sensitive data. A fan can still write something sensitive in a message, so
@@ -28,7 +29,8 @@ do not invite them to.
 ## What you are responsible for
 
 You make sure that you are allowed to collect this data and that your fans are told about it. The
-tip page tells them the essentials for you. Stripe's checkout page is shown under your own Stripe
+tip page tells them the essentials for you. People who pay you for something else do not see that
+page, so you tell them yourself. Stripe's checkout page is shown under your own Stripe
 account. You answer your fans' questions about their data, and we help.
 
 ## What we commit to

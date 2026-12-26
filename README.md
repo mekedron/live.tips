@@ -42,7 +42,7 @@ at once — see [Accounts](#accounts-optional) below.
   edited mid-set. **With no account**, the app polls Stripe's
   [`/v1/events`](https://docs.stripe.com/api/events) endpoint directly from the device —
   a tablet on a stage has no public HTTPS endpoint to receive a webhook, so this polls a
-  documented endpoint instead. **Once the artist signs in**, the app also registers a
+  documented endpoint instead. **Once the artist signs in with Apple or Google**, the app also registers a
   webhook in the artist's Stripe account. Stripe then reports tips to our server, which
   holds the webhook's signing secret and not the key, so tips reach every signed-in
   device and arrive between sets too. A guest account has no webhook and polls. See
@@ -125,7 +125,7 @@ Stripe key, tip jar and QR code.
   included) are stored in Firestore under the artist's own uid. No other
   account can read them; the operator technically can. They are kept as long as the band,
   except that fan names and messages are removed after 24 months. The local profile stores
-  them only on the device. Stripe's webhook also reports the artist's other payments; the
+  them only on the device. With an Apple or Google account, Stripe's webhook also reports the artist's other payments; the
   server reads them to tell them apart and stores nothing of them. Card-reader payments all
   count as tips. Syncing is opt-in for exactly that reason.
 

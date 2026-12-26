@@ -234,10 +234,10 @@ finished, MIT-licensed. The restricted key with those five scopes — plus *Char
 tips tapped on a card reader — the `/v1/events` cursor loop, the Product/Price/Payment Link
 creation, all of it running on the performer's device against their own account. Without an
 account there is no live.tips server in the Stripe path; if you sign in for a second device, the
-key you connect still stays on your devices, and a webhook reports the tips to our server. In
-the browser version the key does sit in the browser's own storage, so use an installed app where
-you can. There is no live.tips balance anywhere, which we wrote up separately in [how live.tips
-handles money](post:how-live-tips-handles-money).
+key you connect still stays on your devices, and your tips are saved on our server, reported by
+a webhook unless you are a guest. In the browser version the key does sit in the browser's own
+storage, so use an installed app where you can. There is no live.tips balance anywhere, which we
+wrote up separately in [how live.tips handles money](post:how-live-tips-handles-money).
 
 Read the source, lift the parts you want, or just use it. The point of this post is
 that the architecture is not a secret and not hard: **Stripe will host your tip jar
