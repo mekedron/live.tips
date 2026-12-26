@@ -6,9 +6,11 @@ name: Workflow rules
 # pull_request_target and workflow_run, a secret outside an environment, a
 # self-hosted runner, an action not pinned to a commit, wide permissions, and
 # text from outside in a script. Its rules: https://docs.zizmor.sh/audits/
-# A comment or a settings file in the repository cannot silence it.
+# The options below keep zizmor's own ignore comments, its settings file and
+# .gitignore from hiding a workflow from it.
 #
-# It does not see a tool installed as @latest.
+# It does not see a tool installed as @latest, or a self-hosted runner that is
+# named only by a label of its own.
 #
 # It catches a mistake. It does not stop somebody with write access, who can edit
 # this file too. Against that, the secrets are in environments only main may use.
@@ -47,5 +49,5 @@ jobs:
       # self-hosted runners. Below medium it only has remarks on style.
       - name: Look for dangerous patterns
         run: |
-          "$RUNNER_TEMP/zizmor" --offline --no-config --no-ignores --strict-collection \
+          "$RUNNER_TEMP/zizmor" --offline --no-config --no-ignores --collect=all --strict-collection \
             --persona auditor --min-severity medium --no-progress .
