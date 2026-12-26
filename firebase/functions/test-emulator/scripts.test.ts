@@ -6,11 +6,12 @@ import { getFirestore } from "firebase-admin/firestore";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { LANGUAGES, reminder } from "../scripts/key-move-reminder.mjs";
 import { pushStrings } from "../src/push-strings";
+import { openSecret, sealSecret, type KeyWrapper } from "../src/stripe-crypto";
 import { fakeGoogle, run, type GoogleAnswer, type GoogleCall } from "./scripts-setup";
 
 const PROJECT = "demo-scripts";
 const DAY = 24 * 60 * 60_000;
-// Assembled, never written whole (see test/stripe-api.test.ts).
+// Assembled, never written whole (see test/stripe-hook.test.ts).
 const KEY = `rk_live_51${"Stored"}BCDEFGHJKLMNPQRSTUVWXYZ0123`;
 const SEALED = { v: 1, kmsKeyName: "k", wrappedDek: "d3JhcHBlZA==", iv: "aXY=", ciphertext: "c2VhbGVk" };
 
@@ -202,5 +203,277 @@ describe("remind-key-move", () => {
     expect(LANGUAGES).toHaveLength(20);
     expect(reminder("de-AT", lastDay)).toEqual(reminder("de", lastDay));
     expect(reminder("constructor", lastDay)).toEqual(english);
+  });
+});
+
+describe("delete-stored-keys", () => {
+  const del = (...args: string[]) => script("delete-stored-keys.mjs", args);
+  const secrets = (uid: string, data: object, bandId = "a", id = "v1") =>
+    db.doc(`users/${uid}/bands/${bandId}/secrets/${id}`).set(data);
+
+  async function seed() {
+    await connection("leak1", "a", { ...stored, webhookEndpointId: "we_1", webhookSecret: SEALED });
+    await connection("leak1", "b", { ...stored, requestLinks: { plink_9: { songId: "s", title: "T" } } });
+    await connection("leak2", "a", { key: "not an envelope" });
+    await connection("leak3", "a", { key: null }, false);
+    await connection("leak4", "a", { ...moved, verifiedAtMs: 5 });
+    await secrets("leak1", { stripeKey: KEY, relaySecret: "leaksecret" });
+    await secrets("leak2", { stripeKey: "" });
+    await secrets("leak3", { stripeKey: 7 });
+    await secrets("leak4", { stripeKey: { odd: [1] }, stripeKeyDeletedAtMs: 5 });
+    await secrets("leak5", { stripeKey: null }); // its band is gone
+    await secrets("leak6", { relaySecret: "leaksecret", stripeKeyDeletedAtMs: 5 });
+  }
+  const TOTALS = "stored keys: 4 sealed, 5 readable";
+  const path = (line: string) => line.split(" ")[0]!;
+
+  it("a dry run counts every kind of leftover and changes nothing", async () => {
+    await seed();
+    const before = await everything();
+    expect(await del()).toEqual({ code: 0,
+      out: `connections: 5, moved: 1, moved but not reached by Stripe for over a day: 0\n${TOTALS}\n` });
+    expect(await everything()).toEqual(before);
+  });
+
+  it("removes the keys and nothing else", async () => {
+    await seed();
+    const before = await everything();
+    const real = await del("--apply");
+    expect(real.code).toBe(0);
+    expect(real.out).toMatch(/handled: 9, still stored: 0\n.*--keys-deleted-at \d{4}-/);
+    expectNoLeak(real.out);
+    const after = await everything();
+    expect(after.map(path)).toEqual(before.map(path)); // no document came or went
+    expect(after.join("\n")).not.toMatch(/"key":|"stripeKey":/);
+    // Documents without a key were not even written.
+    const untouched = before.filter((line) => !/"key":|"stripeKey":/.test(line));
+    expect(after).toEqual(expect.arrayContaining(untouched));
+    // The rest of a document that had one is what it was.
+    const strip = (line: string) => {
+      const { key: _k, stripeKey, stripeKeyDeletedAtMs, ...rest } = JSON.parse(line.slice(line.indexOf("{")));
+      return { ...rest, ...(stripeKey === undefined && stripeKeyDeletedAtMs !== undefined ? { stripeKeyDeletedAtMs } : {}) };
+    };
+    expect(after.map(strip)).toEqual(before.map(strip));
+    expect((await del("--apply")).out).toContain("handled: 0, still stored: 0");
+  });
+
+  it("goes on after a stop halfway", async () => {
+    await seed();
+    expect(await del("--apply", "--limit", "4")).toMatchObject({ code: 0, out: expect.stringContaining("handled: 4, still stored: 5") });
+    expect((await del()).out).toContain("stored keys: 4 sealed, 1 readable");
+    expect(await del("--apply")).toMatchObject({ code: 0, out: expect.stringContaining("handled: 5, still stored: 0") });
+  });
+
+  it("refuses while Stripe has not reached a moved connection for over a day", async () => {
+    await seed();
+    await connection("leak7", "a", moved);
+    const before = await everything();
+    const dayLater = { FAKE_CLOCK_AHEAD_MS: String(DAY + 60_000) };
+    const refused = await script("delete-stored-keys.mjs", ["--apply"], dayLater);
+    expect(refused).toMatchObject({ code: 1, out: expect.stringContaining("moved but not reached by Stripe for over a day: 1") });
+    expect(refused.out).toContain("not allowed");
+    expect(await everything()).toEqual(before);
+    // Within its first day the same connection stops nothing, although it
+    // carries the createdAtMs of the one it replaced.
+    expect(await del("--apply")).toMatchObject({ code: 0, out: expect.stringContaining("still stored: 0") });
+  });
+});
+
+describe("retire-key-version", () => {
+  const KEY_NAME = `projects/${PROJECT}/locations/europe-west1/keyRings/livetips/cryptoKeys/stripe-secrets`;
+  const DELETED = new Date(Date.now() - 1000).toISOString();
+  const AFTER_WEEK = 7 * DAY + 60_000;
+  const clock = { ms: AFTER_WEEK };
+  let versions: { name: string; state: string; createTime: string; destroyTime?: string }[] = [];
+  let primary = "";
+  /** What Google's side does besides the documented answers. */
+  let before: ((call: GoogleCall) => GoogleAnswer | null) = () => null;
+
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const version = (n: number) => versions[n - 1]!;
+  /** Cloud KMS as its documentation describes it, with the version readable in
+   * the ciphertext. It is not the real one: see README.md. */
+  const kms = (call: GoogleCall): GoogleAnswer => before(call) ?? kmsAnswer(call);
+  function kmsAnswer(call: GoogleCall): GoogleAnswer {
+    const [method, url] = call.path.split(" ") as [string, string];
+    const [resource, action] = decodeURIComponent(url.slice("/v1/".length)).split("?")[0]!.split(":") as [string, string?];
+    const target = versions.find((v) => v.name === (action === "encrypt" && resource === KEY_NAME ? primary : resource));
+    if (action === "encrypt") {
+      return { status: 200, body: { name: target!.name, ciphertext: btoa(JSON.stringify([target!.name, call.body.plaintext])) } };
+    }
+    if (action === "decrypt") {
+      let name = "", plaintext = "";
+      try { [name, plaintext] = JSON.parse(atob(call.body.ciphertext)); } catch { return { status: 400 }; }
+      if (versions.find((v) => v.name === name)?.state !== "ENABLED") return { status: 400 };
+      return { status: 200, body: { plaintext, ...(name === primary ? { usedPrimary: true } : {}) } };
+    }
+    if (action === "updatePrimaryVersion") {
+      primary = `${KEY_NAME}/cryptoKeyVersions/${call.body.cryptoKeyVersionId}`;
+      return { status: 200, body: {} };
+    }
+    if (action === "destroy") {
+      Object.assign(target!, { state: "DESTROY_SCHEDULED", destroyTime: iso(Date.now() + clock.ms + 30 * DAY) });
+      return { status: 200, body: target };
+    }
+    if (resource === KEY_NAME) return { status: 200, body: { name: KEY_NAME, primary: versions.find((v) => v.name === primary) } };
+    if (method === "GET") return { status: 200, body: { cryptoKeyVersions: versions } };
+    versions.push({ name: `${KEY_NAME}/cryptoKeyVersions/${versions.length + 1}`, state: "ENABLED", createTime: iso(Date.now() + clock.ms) });
+    return { status: 200, body: versions.at(-1) };
+  }
+  /** The wrapper the functions use, on the same fake. */
+  const functions: KeyWrapper = {
+    kmsKeyName: KEY_NAME,
+    wrap: async (dek) => Buffer.from((kms({ path: `POST /v1/${KEY_NAME}:encrypt`, body: { plaintext: dek.toString("base64") } }).body as any).ciphertext, "base64"),
+    unwrap: async (wrapped) => {
+      const { status, body } = kms({ path: `POST /v1/${KEY_NAME}:decrypt`, body: { ciphertext: wrapped.toString("base64") } });
+      if (status !== 200) throw new Error("KMS refused");
+      return Buffer.from((body as any).plaintext, "base64");
+    },
+  };
+  const retire = (...args: string[]) =>
+    script("retire-key-version.mjs", ["--keys-deleted-at", DELETED, ...args], { FAKE_CLOCK_AHEAD_MS: String(clock.ms) });
+  const states = () => versions.map((v) => v.state);
+  const signing = async (uid: string, secret: string) =>
+    connection(uid, "a", { ...moved, verifiedAtMs: 5, webhookSecret: await sealSecret(secret, functions) });
+  const opened = async (id: string) => openSecret((await db.doc(`stripeConnections/${id}`).get()).get("webhookSecret"), functions);
+  const changes = () => google.calls.filter((c) => /:(destroy|updatePrimaryVersion|encrypt)|POST .*cryptoKeyVersions$/.test(c.path));
+
+  let first = "", second = "";
+  beforeEach(async () => {
+    clock.ms = AFTER_WEEK;
+    before = () => null;
+    answer = kms;
+    versions = [1, 2].map((n) => ({ name: `${KEY_NAME}/cryptoKeyVersions/${n}`, state: "ENABLED", createTime: iso(Date.now() - (30 - n) * DAY) }));
+    // One secret from before a rotation, one from after it.
+    primary = version(1).name;
+    first = await signing("leak1", "whsec_leakone");
+    primary = version(2).name;
+    second = await signing("leak2", "whsec_leaktwo");
+    await connection("leak3", "a", { state: "pending" }, false);
+  });
+
+  it("a dry run opens every secret, prints totals and changes nothing", async () => {
+    const start = await everything();
+    expect(await retire()).toEqual({ code: 0, out:
+      "stored Stripe keys: 0, old key versions not destroyed: 2, version in use: old\n" +
+      "signing secrets: 2, opened with the version in use: 1, with another one: 1, not opened: 0\n" });
+    expect(await everything()).toEqual(start);
+    expect(changes()).toEqual([]);
+  });
+
+  it("seals again in the first run and destroys the old versions in a later one", async () => {
+    const one = await retire("--apply");
+    expect(one).toMatchObject({ code: 0, out: expect.stringContaining("made a new key version\nsealed again: 2 of 2\nthe old version stays for now") });
+    expectNoLeak(one.out);
+    expect(states()).toEqual(["ENABLED", "ENABLED", "ENABLED"]);
+    expect(await opened(first)).toBe("whsec_leakone");
+
+    // Too early: nothing new is made and nothing is destroyed.
+    clock.ms += DAY / 2;
+    expect((await retire("--apply")).out).toContain("the old version stays for now");
+    expect(states()).toEqual(["ENABLED", "ENABLED", "ENABLED"]);
+
+    clock.ms += DAY;
+    const two = await retire("--apply");
+    expect(two).toMatchObject({ code: 0, out: expect.stringContaining("old key versions scheduled for destruction: 2. They can be restored until ") });
+    expectNoLeak(two.out);
+    expect(states()).toEqual(["DESTROY_SCHEDULED", "DESTROY_SCHEDULED", "ENABLED"]);
+    expect([await opened(first), await opened(second)]).toEqual(["whsec_leakone", "whsec_leaktwo"]);
+    expect(await retire("--apply")).toMatchObject({ code: 0, out: expect.stringContaining("nothing left to do") });
+  });
+
+  it("a secret sealed with the old version after the first run is sealed again before anything is destroyed", async () => {
+    await retire("--apply");
+    const current = primary;
+    primary = version(2).name; // a function that has not seen the new version yet
+    const late = await signing("leak4", "whsec_leaklate");
+    primary = current;
+    clock.ms += 2 * DAY;
+    const log = await retire("--apply");
+    expect(log.out).toContain("sealed again: 1 of 1");
+    expect(states()).toEqual(["DESTROY_SCHEDULED", "DESTROY_SCHEDULED", "ENABLED"]);
+    expect(await opened(late)).toBe("whsec_leaklate");
+    // Every secret was opened after the last change and before the first destroy.
+    const order = google.calls.map((c) => c.path.split(":").at(-1)!);
+    const opens = order.slice(order.lastIndexOf("encrypt"), order.indexOf("destroy")).filter((a) => a === "decrypt");
+    expect(opens.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("destroys nothing while one secret does not open", async () => {
+    await retire("--apply");
+    const broken = await connection("leak5", "a", { ...moved, verifiedAtMs: 5, webhookSecret: SEALED });
+    clock.ms += 2 * DAY;
+    const refused = await retire("--apply");
+    expect(refused).toMatchObject({ code: 1, out: expect.stringContaining("not opened: 1") });
+    expect(refused.out).toContain("not allowed");
+    expect(states()).toEqual(["ENABLED", "ENABLED", "ENABLED"]);
+    await db.doc(`stripeConnections/${broken}`).update({ webhookSecret: "no envelope" });
+    expect(await retire("--apply")).toMatchObject({ code: 1, out: expect.stringContaining("not opened: 1") });
+    expect(states()).toEqual(["ENABLED", "ENABLED", "ENABLED"]);
+  });
+
+  it("destroys nothing when the last look still finds an old version in use", async () => {
+    await retire("--apply");
+    clock.ms += 2 * DAY;
+    // The new version stops counting as the one in use between the two looks.
+    let decrypts = 0;
+    before = (call) => {
+      if (call.path.endsWith(":decrypt") && ++decrypts === 3) primary = version(2).name;
+      return null;
+    };
+    const refused = await retire("--apply");
+    expect(refused).toMatchObject({ code: 1, out: expect.stringContaining("still needs an old version") });
+    expect(states()).not.toContain("DESTROY_SCHEDULED");
+  });
+
+  it("goes on after a stop without making another version", async () => {
+    before = (call) => {
+      if (!call.path.endsWith(":encrypt")) return null;
+      before = () => null;
+      return { status: 503 }; // stops the first run after the new version exists
+    };
+    expect((await retire("--apply")).code).toBe(1);
+    expect(await opened(first)).toBe("whsec_leakone");
+    // The next one finds it in use, makes no other, and finishes the work.
+    expect((await retire("--apply")).out).toContain("sealed again: 2 of 2");
+    expect(versions).toHaveLength(3);
+  });
+
+  it("does not bring back or overwrite a connection that changed meanwhile", async () => {
+    const replacement = await sealSecret("whsec_leaknew", functions);
+    // The documents are read by now, and nothing is written before this answer.
+    before = (call) => {
+      if (!call.path.endsWith("updatePrimaryVersion")) return null;
+      return { ...kmsAnswer(call), after: Promise.all([
+        db.doc(`stripeConnections/${first}`).delete(),
+        db.doc(`stripeConnections/${second}`).update({ webhookSecret: replacement }),
+      ]) };
+    };
+    expect(await retire("--apply")).toMatchObject({ code: 0, out: expect.stringContaining("sealed again: 0 of 2") });
+    expect((await db.doc(`stripeConnections/${first}`).get()).exists).toBe(false);
+    expect(await opened(second)).toBe("whsec_leaknew");
+  });
+
+  it.each([
+    ["a sealed key is left", async () => { await connection("leak6", "a", stored); }, "delete-stored-keys.mjs has to finish first"],
+    ["a readable key is left", async () => { await db.doc("users/leak6/bands/a/secrets/v1").set({ stripeKey: KEY }); }, "delete-stored-keys.mjs has to finish first"],
+    ["a week has not passed", async () => { clock.ms = 6 * DAY; }, "seven days have to pass"],
+  ])("refuses when %s", async (_name, prepare, reason) => {
+    await prepare();
+    expect(await retire("--apply")).toMatchObject({ code: 1, out: expect.stringContaining(reason) });
+    expect(changes()).toEqual([]);
+  });
+
+  it("stops without a change when KMS refuses the person who runs it", async () => {
+    before = (call) => (call.path.endsWith(":decrypt") ? { status: 403 } : null);
+    const refused = await retire("--apply");
+    expect(refused).toMatchObject({ code: 1, out: expect.stringContaining("cloudkms answered 403") });
+    expectNoLeak(refused.out.replace(/file:\/\/\S+|\/Users\/\S+/g, ""));
+    expect(changes()).toEqual([]);
+  });
+
+  it.each([[[]], [["--keys-deleted-at", "yesterday"]], [["--keys-deleted-at", iso(Date.now() + 30 * DAY)]]])("refuses %j", async (args) => {
+    expect((await script("retire-key-version.mjs", [...args, "--apply"])).code).toBe(1);
+    expect(google.calls).toEqual([]);
   });
 });

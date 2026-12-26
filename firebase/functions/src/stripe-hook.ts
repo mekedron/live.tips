@@ -15,6 +15,7 @@
 /// not-connected, reservation-gone, replaced, song-link-cap.
 
 import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
+import { defineString } from "firebase-functions/params";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { newJarId } from "./auth";
 import { requireFreshSession } from "./devices";
@@ -22,10 +23,8 @@ import { dataObject, requireUid } from "./jars";
 import { kmsKeyWrapper } from "./kms";
 import { isAnonymousProvider } from "./linkcodes";
 import { bumpQuota, db } from "./store";
-import { webhookUrlFor } from "./stripe-api";
-import { STRIPE_WEBHOOK_BASE } from "./stripe-connect";
-import type { Envelope } from "./stripe-crypto";
-import { lookupConnection, sealVerified, type ConnectionLookup } from "./stripe-custody";
+import { sealVerified, type Envelope } from "./stripe-crypto";
+import { lookupConnection, type ConnectionLookup } from "./stripe-disconnect";
 import {
   mapCatchUpTip,
   parseActivate,
@@ -54,6 +53,20 @@ import {
   type StripeConnectionStatus,
   type StripePointerDoc,
 } from "./stripe-store";
+
+/**
+ * Where the artist's Stripe account will POST events: the Hosting rewrite in
+ * front of the stripeWebhook function. A string param so emulators/staging
+ * can point endpoints somewhere reachable.
+ */
+export const STRIPE_WEBHOOK_BASE = defineString("STRIPE_WEBHOOK_BASE", {
+  default: "https://tip.live.tips/stripe/webhook",
+});
+
+/** Where one connection's events land: base + the 128-bit connectionId. */
+export function webhookUrlFor(base: string, connectionId: string): string {
+  return `${base.replace(/\/+$/, "")}/${connectionId}`;
+}
 
 /** How long one call works on the ledger before it answers. */
 const LEDGER_BUDGET_MS = 20_000;

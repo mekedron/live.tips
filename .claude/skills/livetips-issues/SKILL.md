@@ -139,7 +139,7 @@ The loop that worked, in order. It is deliberately serial at the merge point.
 4. **Never `git add -A`.** It swept the user's untracked `marketing/producthunt/` into a commit.
    Stage explicit paths.
 5. **Fake keys must be assembled, never written whole** — GitHub push protection blocks a literal
-   in real Stripe key shape, even in a test. Follow `stripe-api.test.ts`: build it through
+   in real Stripe key shape, even in a test. Follow `stripe-hook.test.ts`: build it through
    interpolation, and keep the comment explaining why (a scanner taught to wave through fixtures
    stops protecting the real thing).
 6. **Branch, pull request, local checks, merge — the merge is the deploy.** Never push to `main`

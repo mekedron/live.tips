@@ -45,11 +45,14 @@ service cloud.firestore {
       // control anyway.
       //
       // One thing the owner may NOT write: a Stripe key. secrets/v1.stripeKey
-      // is where the app used to sync it in plaintext; the key now goes to
-      // stripeConnect and is sealed. A tab still running an old build is
-      // refused here instead of leaving a readable key behind. Keeping a value
-      // that is already there is allowed, so that a key not yet sealed does
-      // not block the other fields of its doc.
+      // is where the app used to sync it in plaintext; the key now stays on
+      // the artist's devices. A tab still running an old build is refused here
+      // instead of leaving a readable key behind. Keeping a value that is
+      // already there is allowed: `request.resource` is the whole document
+      // after the write, so refusing the field outright would refuse every
+      // write to a document that still has one. Once
+      // functions/scripts/delete-stored-keys.mjs has removed them all, both
+      // conditions can become a plain "no stripeKey".
       match /bands/{document=**} {
         allow read, delete: if isOwner(uid) && notRevoked(uid);
         allow create: if isOwner(uid) && notRevoked(uid)
@@ -142,7 +145,7 @@ service cloud.firestore {
       // write it). Deliberately NOT a {document=**} read grant anymore:
       // private/stripe — the pointer to the account's Stripe connections —
       // and anything added here later fall through to the default deny,
-      // because the Stripe custody path (stripeConnections/*, see below)
+      // because the Stripe connections (stripeConnections/*, see below)
       // must have NO client-reachable edge, its owner included.
       match /private/security {
         allow read: if isOwner(uid) && notRevoked(uid);
@@ -193,8 +196,8 @@ service cloud.firestore {
     // write here could forge "already done" over a deletion that never ran.
     match /accountDeletions/{uid} { allow read, write: if false; }
 
-    // Cloud Stripe connections: the webhook signing secret and, for a band
-    // connected through stripeConnect, the restricted key (both KMS-wrapped —
+    // Cloud Stripe connections: the webhook signing secret and, until it is
+    // deleted, the stored key of a band that has not moved (both KMS-wrapped —
     // a Firestore dump alone is worthless, see functions/src/stripe-crypto.ts).
     // Server-only, ALWAYS, for every principal including the owning artist:
     // no device needs either of them from here, so no rule may ever grant a

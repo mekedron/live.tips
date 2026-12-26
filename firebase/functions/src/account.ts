@@ -11,9 +11,9 @@
 ///    artist's OWN Stripe account both need admin credentials, which no device
 ///    has, and never will.
 ///
-/// Guests included, deliberately. requireNonAnonymousUid guards the Stripe
-/// custody surface because a guest could never come back to disconnect a key —
-/// but the way OUT of an unrecoverable account is the one door a guest needs
+/// Guests included, deliberately. Other functions turn a guest away who could
+/// never come back to undo what they set up (requireNonAnonymousUid) — but the
+/// way OUT of an unrecoverable account is the one door a guest needs
 /// most, so this one asks only for a signed-in caller and a fresh session
 /// (requireFreshSession, the same watermark the device ceremonies enforce:
 /// deleting an account is at least as sensitive as revoking a device).
@@ -35,7 +35,6 @@ import { getAuth } from "firebase-admin/auth";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { requireFreshSession } from "./devices";
 import { purgeJar, requireUid } from "./jars";
-import { tearDownConnection } from "./stripe-custody";
 import {
   stripeConnectionRef,
   stripePointerRef,
@@ -71,9 +70,6 @@ const QUOTA_KEYS = (uid: string): string[] => [
   `create-uid-${uid}`,
   `jar-requests-${uid}`,
   `test-push-${uid}`,
-  `stripe-connect-${uid}`,
-  `stripe-proxy-${uid}`,
-  `stripe-events-${uid}`,
   `stripe-tips-${uid}`,
   `stripe-hooks-${uid}`,
   `stripe-links-${uid}`,
@@ -84,17 +80,18 @@ const QUOTA_KEYS = (uid: string): string[] => [
 // The stages
 
 /**
- * The Stripe connections: for each, the webhook endpoint comes off the
- * ARTIST'S account, then the sealed key + signing secret go, then the pointer.
+ * The Stripe connections: the documents with their signing secrets, then the
+ * pointer. The server cannot touch the artist's Stripe account; an app that
+ * holds the key cleans up there before it calls.
  *
  * Enumerated from BOTH the pointer and a uid query — the query is not
  * redundant. An orphaned connection (#19(c): a doc whose pointer entry was
- * lost) holds a sealed key and a LIVE endpoint that the pointer can no longer
- * see and that nothing else would ever collect. "Delete everything" means the
+ * lost) still takes tips at an address the pointer can no longer see, and
+ * nothing else would ever collect it. "Delete everything" means the
  * ones we lost track of too.
  *
- * Returns the endpoints Stripe would not let us remove — the residue we name
- * instead of hiding (the artist can delete them in their own dashboard).
+ * Returns the endpoints registered at Stripe — the residue we name instead of
+ * hiding (the artist can delete them in their own dashboard).
  */
 async function deleteStripe(firestore: Firestore, uid: string): Promise<string[]> {
   const pointer = (await stripePointerRef(firestore, uid).get()).data() as StripePointerDoc | undefined;
@@ -113,14 +110,8 @@ async function deleteStripe(firestore: Firestore, uid: string): Promise<string[]
     // A dangling pointer entry (already torn down) is nothing to do; a doc
     // owned by somebody else is not ours to touch, pointer or no pointer.
     if (!doc || doc.uid !== uid) continue;
-    const removed = await tearDownConnection(firestore, connectionId, doc, {
-      // The link is the artist's own object on their own account: deactivating
-      // it stops NEW payments to a page that no longer exists anywhere. Their
-      // past payments stay theirs — see the confirmation copy.
-      deactivateLink: true,
-      context: "deleteAccount",
-    });
-    if (!removed && doc.webhookEndpointId !== null) stranded.push(doc.webhookEndpointId);
+    await stripeConnectionRef(firestore, connectionId).delete();
+    if (doc.webhookEndpointId !== null) stranded.push(doc.webhookEndpointId);
   }
   await stripePointerRef(firestore, uid).delete();
   return stranded;

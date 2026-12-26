@@ -6,12 +6,11 @@ deleted) and keeps its validation, deep-link composition, SSR tip page, rate
 caps, dedupe, and privacy invariants; the Worker's Durable Object storage
 became the Firestore model below.
 
-Since the cloud-Stripe change it is also the **key-custody backend** for
-signed-in accounts: the artist's Stripe restricted key lives here (encrypted,
-see below), and the app reaches Stripe through `stripeProxy`. See
-[Cloud Stripe](#cloud-stripe-key-custody-webhook-tips-and-the-proxy) — and
-read [What changed in the trust model](#what-changed-in-the-trust-model-read-this)
-before touching any of it.
+It also receives the card tips of signed-in artists. **No function here takes,
+reads or uses a Stripe key**: it stays on the artist's devices, and nothing in
+`src` calls Stripe. The server keeps one secret per connected band, the signing
+secret of its webhook. See
+[Card tips of signed-in artists](#card-tips-of-signed-in-artists).
 
 ## Data model
 
@@ -36,17 +35,18 @@ linkCodes/{codeId}               QR add-device handshake (top-level: the
                                  status pending→claimed→confirmed→used |
                                  expired, attempts, requester?, redeemNonceHash,
                                  expiresAt = createdAtMs + 2 min
-stripeConnections/{connectionId} one connected band's Stripe custody doc:
-                                 uid, bandId, key (ENVELOPE — see Cloud
-                                 Stripe), livemode, webhookEndpointId,
-                                 webhookSecret (envelope), paymentLinkId,
-                                 createdAtMs. connectionId is 128-bit random
-                                 and doubles as the webhook URL token.
-                                 Server-only for EVERY principal, the owner
-                                 included — rules grant nothing, explicitly
-                                 A connection made by stripeHookActivate has
-                                 state "active" and NO key: see Connections
-                                 without a key
+stripeConnections/{connectionId} one connected band: uid, bandId, state,
+                                 livemode, webhookEndpointId, webhookSecret
+                                 (ENVELOPE, see The signing secret),
+                                 paymentLinkId, requestLinks, createdAtMs.
+                                 connectionId is 128-bit random and doubles as
+                                 the webhook URL token. Server-only for EVERY
+                                 principal, the owner included — rules grant
+                                 nothing, explicitly.
+                                 Without `state` the band has not moved its key
+                                 to the artist's devices yet; `key` is then a
+                                 sealed Stripe key no code can use, until
+                                 delete-stored-keys.mjs removes it
 users/{uid}/bands/{bandId}/      server-written: where a Stripe tip of such a
   stripeLedger/{cs_…|ch_…}       band was stored ({place, sessionId?,
                                  storedAtMs}). No fan data, no expiry
@@ -85,17 +85,15 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   device flags + `revokeRefreshTokens` — the caller must silently
   re-authenticate afterwards).
 - Cloud Stripe (signed-in accounts only, see the dedicated section):
-  `stripeConnect`, `stripeProxy`, `stripeDisconnect` (callables),
   `stripeHookReserve`, `stripeHookActivate`, `stripeLinksSync`,
-  `stripeCatchUp` (callables, see Connections without a key) and
-  `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the
+  `stripeCatchUp`, `stripeDisconnect` (callables) and `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the
   Hosting rewrite).
 - Scheduled: `sweepPendingTips` (10 min — fan text at rest ≤ ~70 min; also
   sweeps the cloud accounts' expired `stripeTips`), `expireJars` (daily;
   unowned jars past expiresAt), `sweepRateLimits` (hourly), `sweepLinkCodes`
   (hourly; link codes past expiresAt), `scrubOldTips` (daily, see Retention).
-- Triggers: `bandDeleted` (see Deleting a band), `bandSecretsWritten` (see Keys
-  that were synced in plaintext), `sendTipPush`.
+- Triggers: `bandDeleted` (see Deleting a band), `bandSecretsWritten` (see
+  Disconnecting), `sendTipPush`.
 
 ## What the tip page tells a fan
 
@@ -110,9 +108,7 @@ pays by card never sees that form, so the footer has to say it too.
 ## Card tips carry the nickname or nothing
 
 Stripe also sends `customer_details.name`, the payer's legal name. It is never
-used: `tipFromEvent` leaves a tip without a nickname nameless, and `stripeProxy`
-sends `customer_details: { name: null }`. The key stays, because app builds in
-the field parse it and would put that name on stage.
+used: `tipFromEvent` leaves a tip without a nickname nameless.
 
 ## Deleting a band
 
@@ -122,10 +118,8 @@ connection, anything still under the band's path, and its bell-feed entries. It
 acts only while the band doc is absent, so a band that was written again under
 the same id keeps its data.
 
-`bandSecretsWritten` runs for the same deletion. Either may come first, and the
-Stripe key is gone after the first teardown, so both deactivate the main tip
-link when the band no longer exists. Removing or replacing only the key leaves
-the link active. Song-request links are not deactivated by either.
+The band's webhook and payment links at Stripe are the app's to remove, before
+it deletes the band. The server cannot reach them.
 
 ## Retention: names and messages go after 24 months
 
@@ -163,68 +157,77 @@ approves) once existed and was deleted in the #22 cleanup — it had no callers
 after the venue tablet was routed through `redeemLinkCode`. It is recoverable
 from git history if a guest-account second-screen route is ever wanted.
 
-## Cloud Stripe (key custody, webhook tips, and the proxy)
+## Card tips of signed-in artists
 
-For a **cloud account** (guests included) that connected before the key moved to
-the artist's devices, this server holds the Stripe restricted key and calls
-Stripe with it:
+The key stays on the artist's devices and the app calls Stripe itself. The
+server hands out a webhook address, keeps the signing secret and stores the
+tips (`src/stripe-hook.ts`, `src/stripe-ledger.ts`). Guests get none of this,
+and the local mode without an account touches none of these functions.
+A refusal carries `details.reason`.
 
-1. `stripeConnect` **refuses every key** with `failed-precondition`, reason
-   `update-app` and the text "Update the app to connect Stripe", which an older
-   app shows as it is. The keys stored before keep working until their band
-   moves (see Connections without a key), so their number only falls. Such a
-   band has `stripeConnection {livemode, keyHint, connectedAtMs}` on its doc,
-   the only trace of the key a client can read.
-2. A running set **polls** `stripeProxy listEvents`. With a webhook, Stripe
-   also pushes each tip to `stripeWebhook`; both use the Stripe object id, so
-   a tip seen twice counts once.
-3. `stripeProxy {bandId, op, params?}` covers the handful of non-realtime
-   calls the app still needs — a **strict allowlist** (`src/stripe-ops.ts`),
-   not a passthrough. The operations mirror the app's `StripeRequests`:
-   `checkKey`, `createTipJar`,
-   `updateTipJarDetails`, `deactivatePaymentLink`, the song-link trio,
-   `listEvents`, `listTips`, `listTaps`.
+1. `stripeHookReserve {bandId}` → `{connectionId, url, replaces, active}`. The
+   reservation lasts 15 minutes. `active` is the band's webhook connection now,
+   for an app that lost the answer to its activation.
+2. The app creates the endpoint at Stripe for `url`.
+3. `stripeHookActivate {bandId, connectionId, replaces, endpointId,
+   signingSecret, livemode, keyHint, paymentLinkId, requestLinks,
+   sharesAccountWith}` → `{ok, connectionId, replacedEndpointId, ledgerBuilt}`.
+   One transaction switches the band and deletes the previous connection, a
+   stored key included. Repeating the call gives the same answer. If the band
+   was connected elsewhere meanwhile: `aborted`, reason `replaced`.
+4. The first signed delivery, tip or not, sets `verifiedAtMs` on the
+   connection and in the band's `stripeConnection`.
+5. `stripeLinksSync {bandId, paymentLinkId, requestLinks}` → `{ok}` adds links
+   before a fan can pay through them. Nothing is ever removed.
+6. `stripeCatchUp {bandId, tips}` → `{ok, ledgerBuilt, results: [{id,
+   status}]}` takes up to 100 tips the device read from Stripe. `waiting` means
+   not stored yet, send it again.
 
-   `listTips` and `listTaps` are the **reconciliation pair**, and they exist
-   because the webhook is a delivery mechanism, not a guarantee: Stripe can
-   be late, our function can be down, an artist can disable or delete the
-   endpoint in their own dashboard. Both take an optional
-   `createdAfterMs` window ("everything since the set started", floored to
-   Stripe's whole-second `created[gte]`) plus the usual
-   `startingAfter`/`limit` paging, so the app can ask "what did this account
-   actually take in since T" on live-session start/resume and periodically
-   as a safety net. `listTips` re-reads the QR checkouts; `listTaps`
-   (`GET /v1/charges`, filtered server-side to succeeded+paid
-   **card-present** charges) is the one that MUST exist: an in-person tap
-   appears in no other list, so without it a dropped webhook loses that tip
-   from History permanently. The card-present filter is the same
-   double-count guard as the webhook's (a QR checkout also produces a
-   charge, card-NOT-present), and the sanitizer strips the payer before
-   anything goes to a device — above all `billing_details.name`, the
-   cardholder read off the chip: a tap is anonymous on stage by design.
-   Both return `{…, hasMore, nextCursor}` where `nextCursor` is the last
-   RAW item's id — a page can sanitize to nothing (a busy QR night is a
-   page of card-not-present charges) and the loop must still advance.
-4. `stripeDisconnect {bandId, deactivateLink?}` deletes the webhook endpoint
-   from the artist's dashboard (best effort — a revoked key must not strand
-   our cleanup), optionally deactivates the payment link, and deletes the
-   ciphertext and pointer. Idempotent.
+A band that connected before the key moved to the devices has a connection
+without `state`. The webhook of such a connection, if it has one, goes on
+bringing tips. Without a webhook the band gets no card tips until the artist
+opens the new app and moves the key.
 
-**The local, no-account mode is UNCHANGED and none of this touches it**: its
-key stays in the device keychain, its calls go straight to `api.stripe.com`,
-and its polling loop is untouched. "No live.tips server between you and
-Stripe" remains literally true for that mode — nothing in these functions can
-even be addressed without a Firebase uid and a stored connection.
+**One tip, one copy.** Every tip of such a band goes through `storeStripeTip`.
+It writes the tip and its ledger entry in one transaction, skips a tip that has
+an entry and never overwrites a stored one. The tip goes into the set that ran
+when it was PAID, otherwise into the archive. A set that has ended keeps its
+tips in its own document too, because that is what the app reads. A tip older
+than 10 minutes makes no push. The first activation enters the band's older
+tips into the ledger; if it does not finish, the next `stripeCatchUp` goes on,
+and past tips wait until then. If this code is ever reverted and released again,
+raise `LEDGER_VERSION`: tips stored in between are missing from the ledgers.
 
-### Key custody: envelope encryption with Cloud KMS
+**Card-reader taps** name no band, and Stripe reports them to every band on the
+account. `sharesAccountWith` puts those bands under one `accountTag`, and
+`chooseTapBand` picks the one that played, or played last, or connected first.
 
-The restricted key and the webhook signing secret are **never stored in
-plaintext**. Each is sealed with a fresh one-shot AES-256-GCM data key, and
-only that DEK goes to Cloud KMS to be wrapped (`src/stripe-crypto.ts`).
-Firestore holds `{wrapped DEK, IV, ciphertext+tag}` — **a Firestore dump
-alone is worthless**; reading a key back requires a `cryptoKeys.decrypt`
-call that only the functions' service account is allowed to make. KMS never
-sees a Stripe key; Firestore never sees a usable one.
+### Disconnecting
+
+`stripeDisconnect {bandId}` → `{ok, strandedEndpoints}` deletes the connection,
+the pointer and the status on the band. It is idempotent and works for both
+kinds of connection. The app removes the webhook and deactivates the tip link at
+Stripe before it calls, because only the app has the key. `strandedEndpoints`
+names the endpoint that was registered; an app that removed it ignores that.
+`deleteAccount` answers with the same list. A device without the key, and an app
+build from before the move, leave the webhook and the tip link at Stripe. A
+payment through that link still reaches the artist, and no tip is shown.
+
+The oldest app builds do not call `stripeDisconnect`. They leave
+`stripeKeyDeletedAtMs` in `users/{uid}/bands/{bandId}/secrets/v1`, and
+`bandSecretsWritten` (`src/stripe-disconnect.ts`) then removes the connection of
+a band that has not moved. It never touches a moved band, and it does nothing
+about a readable `stripeKey` in that doc: `firestore.rules` lets no new one in,
+and `delete-stored-keys.mjs` removes the old ones.
+
+### The signing secret: envelope encryption with Cloud KMS
+
+A webhook signing secret is **never stored in plaintext**. It is sealed with a
+fresh one-shot AES-256-GCM data key, and only that DEK goes to Cloud KMS to be
+wrapped (`src/stripe-crypto.ts`). Firestore holds `{wrapped DEK, IV,
+ciphertext+tag}` — **a Firestore dump alone is worthless**; opening it requires
+a `cryptoKeys.decrypt` call that only the functions' service account is allowed
+to make.
 
 One-time setup (owner, `gcloud`), before first deploy of these functions:
 
@@ -242,13 +245,13 @@ gcloud kms keys create stripe-secrets \
 ```
 
 (KMS key rotation re-keys future wraps automatically; old envelopes keep
-decrypting because KMS retains prior key versions. Envelopes record the key
-resource in `kmsKeyName` so a manual re-wrap migration is possible later.)
+decrypting because KMS retains prior key versions, until
+`retire-key-version.mjs` destroys them.)
 
 IAM — grant the functions' runtime service account encrypt/decrypt on that
 key and nothing wider (2nd-gen functions run as the Compute Engine default
 service account unless configured otherwise; check with
-`gcloud functions describe stripeConnect --region=europe-west1 --format='value(serviceConfig.serviceAccountEmail)'`):
+`gcloud functions describe stripeWebhook --region=europe-west1 --format='value(serviceConfig.serviceAccountEmail)'`):
 
 ```sh
 PROJECT_NUMBER=$(gcloud projects describe livetips-app --format='value(projectNumber)')
@@ -261,26 +264,8 @@ gcloud kms keys add-iam-policy-binding stripe-secrets \
 The key resource is resolved at runtime as
 `projects/$GCLOUD_PROJECT/locations/europe-west1/keyRings/livetips/cryptoKeys/stripe-secrets`;
 override with the `KMS_KEY_RESOURCE` string param if it ever lives elsewhere.
-If KMS is unreachable or unconfigured, every custody path **fails closed**
-(`internal` / 500) — nothing is ever stored or used unencrypted.
-
-### Permissions of a stored key
-
-What the create-key form asked for, and `stripeProxy checkKey` probes:
-
-| Resource               | Permission | Why                                            |
-| ---------------------- | ---------- | ---------------------------------------------- |
-| Checkout Sessions      | **Read**   | History (`listTips`)                           |
-| Events                 | **Read**   | the live feed of a running set (`listEvents`)  |
-| Charges                | **Read**   | in-person tap tips (payloads + `listTaps`)     |
-| Payment Links          | **Write**  | create / edit / deactivate the tip link        |
-| Products               | **Write**  | the "Tip" product                              |
-| Prices                 | **Write**  | the pay-what-you-want price                    |
-
-**Webhook Endpoints — Write is optional.** A connection whose key had it got a
-webhook, so tips between sets arrive too; the others work through the app's
-poll, and a card tip between sets then raises no notification. Nothing the key
-can do moves money: no refunds, no payouts, no transfers, no balance.
+If KMS is unreachable or unconfigured, activation and the webhook **fail
+closed** (`internal` / 500), and nothing is stored or used unencrypted.
 
 ### The webhook pipeline, precisely
 
@@ -309,87 +294,34 @@ can do moves money: no refunds, no payouts, no transfers, no balance.
 - **Fast 2xx.** The whole handler is one signature check, one mapping, one
   small batch — far inside Stripe's 20 s timeout.
 
-### What changed in the trust model (read this)
+### What a full compromise of this backend would allow
 
-Bluntly: **for a signed-in cloud account, live.tips is now IN the Stripe
-path.** Before, the promise was "your key never leaves your device and no
-live.tips server sits between you and Stripe" — that promise now belongs to
-the local, no-account mode ONLY, where it remains literally true. A cloud
-account instead trusts this backend to hold a restricted key and sign Stripe
-requests with it.
+- **Could:** read the tips stored here (nicknames, messages, amounts), watch new
+  ones arrive, and invent tips, because it holds the signing secrets.
+- **Could NOT:** call Stripe for an artist, change a payment link or see anything
+  else on their Stripe account. A signing secret opens nothing at Stripe.
 
-What a full compromise of this backend (code + KMS decrypt rights) would
-allow, and would not:
-
-- **Could:** read connected artists' tip/checkout data (names, messages,
-  amounts); create or deactivate payment links, products and prices on their
-  accounts; register or delete webhook endpoints; watch tips arrive.
-  Payment links it created would still pay **the artist** — the key grants
-  no way to redirect funds.
-- **Could NOT:** move money out (no refunds, payouts, transfers, balance or
-  account permissions on the key); see full card numbers (Stripe never
-  exposes them to any key); touch local-mode artists at all (their keys are
-  not here); read the keys from a Firestore dump alone (envelope + KMS) or
-  from logs (never logged).
-
-The blast radius is bounded by the restricted key's own permission list —
-and no `sk_` key was ever taken.
-
-### Connections without a key
-
-The key stays on the artist's devices and the app calls Stripe itself. The
-server hands out a webhook address, keeps the signing secret and stores the
-tips (`src/stripe-hook.ts`, `src/stripe-ledger.ts`). Guests get none of this.
-A refusal carries `details.reason`.
-
-1. `stripeHookReserve {bandId}` → `{connectionId, url, replaces, active}`. The
-   reservation lasts 15 minutes. `active` is the band's webhook connection now,
-   for an app that lost the answer to its activation.
-2. The app creates the endpoint at Stripe for `url`.
-3. `stripeHookActivate {bandId, connectionId, replaces, endpointId,
-   signingSecret, livemode, keyHint, paymentLinkId, requestLinks,
-   sharesAccountWith}` → `{ok, connectionId, replacedEndpointId, ledgerBuilt}`.
-   One transaction switches the band and deletes the previous connection, a
-   stored key included. Repeating the call gives the same answer. If the band
-   was connected elsewhere meanwhile: `aborted`, reason `replaced`.
-4. The first signed delivery, tip or not, sets `verifiedAtMs` on the
-   connection and in the band's `stripeConnection`.
-5. `stripeLinksSync {bandId, paymentLinkId, requestLinks}` → `{ok}` adds links
-   before a fan can pay through them. Nothing is ever removed.
-6. `stripeCatchUp {bandId, tips}` → `{ok, ledgerBuilt, results: [{id,
-   status}]}` takes up to 100 tips the device read from Stripe. `waiting` means
-   not stored yet, send it again.
-
-`stripeDisconnect` returns `strandedEndpoints`: endpoints that are still
-registered at Stripe, because the server has no key to remove them with.
-`stripeProxy` answers `listEvents` and `listTips` of such a band with nothing
-and refuses the rest with reason `update-app`, and so does `stripeConnect`.
-
-**One tip, one copy.** Every tip of such a band goes through `storeStripeTip`.
-It writes the tip and its ledger entry in one transaction, skips a tip that has
-an entry and never overwrites a stored one. The tip goes into the set that ran
-when it was PAID, otherwise into the archive. A set that has ended keeps its
-tips in its own document too, because that is what the app reads. A tip older
-than 10 minutes makes no push. The first activation enters the band's older
-tips into the ledger; if it does not finish, the next `stripeCatchUp` goes on,
-and past tips wait until then. If this code is ever reverted and released again,
-raise `LEDGER_VERSION`: tips stored in between are missing from the ledgers.
-
-**Card-reader taps** name no band, and Stripe reports them to every band on the
-account. `sharesAccountWith` puts those bands under one `accountTag`, and
-`chooseTapBand` picks the one that played, or played last, or connected first.
+This is true once `delete-stored-keys.mjs` has finished. Until then the database
+still holds the sealed keys of the bands that have not moved, and whoever can
+use the KMS key can open them.
 
 ### Leaving key custody
 
 The scripts for the way out. They run on the machine of whoever does the step,
 with that person's `gcloud` token, print totals only, and change nothing without
-`--apply`.
+`--apply`. Every one can be run again after it stopped halfway.
 
 ```sh
 export ACCESS_TOKEN=$(gcloud auth print-access-token)
 node scripts/count-key-moves.mjs                             # only reads
 node scripts/remind-key-move.mjs --until 2027-02-02          # count only
 node scripts/remind-key-move.mjs --until 2027-02-02 --apply  # send
+node scripts/delete-stored-keys.mjs                          # count only
+node scripts/delete-stored-keys.mjs --apply --limit 1        # one, then look
+node scripts/delete-stored-keys.mjs --apply                  # the rest
+npm run build                                                # for the next one
+node scripts/retire-key-version.mjs --keys-deleted-at <time>          # look
+node scripts/retire-key-version.mjs --keys-deleted-at <time> --apply  # twice
 ```
 
 - `count-key-moves.mjs` counts bands, live and test mode apart: with the key on
@@ -403,23 +335,34 @@ node scripts/remind-key-move.mjs --until 2027-02-02 --apply  # send
   reminded, so a second run skips it. The switches for tips and song requests do
   not matter here, the device's own push switch does.
 
-### Keys that were synced in plaintext
+- `delete-stored-keys.mjs` deletes every sealed key in `stripeConnections` and
+  every readable one in `secrets/v1`. The connections stay, with their links and
+  webhooks. It refuses while a moved connection older than a day has never been
+  reached by Stripe. When nothing is left it prints the time the next script
+  asks for. **There is no way back**: an artist who had not moved connects again
+  with a new key.
+- `retire-key-version.mjs` makes the sealed keys unreadable wherever a copy may
+  be, a backup included. It refuses while a key is still stored, before seven
+  days have passed since the deletion, and when a signing secret does not open.
+  The first run with `--apply` makes a new KMS key version and seals every
+  signing secret again with it. A later one, at least a day after, opens every
+  secret with the new version and only then schedules the old versions for
+  destruction. Whoever runs it needs `roles/cloudkms.admin` and
+  `roles/cloudkms.cryptoKeyEncrypterDecrypter` on the key. The way back, until
+  the time it prints:
 
-The app used to keep the key readable in
-`users/{uid}/bands/{bandId}/secrets/v1.stripeKey`. `bandSecretsWritten`
-(`src/stripe-custody.ts`) runs on every write to that doc and seals whatever
-key it finds, removing the plaintext in the same transaction, after checking
-that the sealed copy opens. It calls Stripe for nothing. Existing docs are
-migrated by touching them; the script never reads a key and prints no ids:
+  ```sh
+  gcloud kms keys versions restore <n> --key=stripe-secrets \
+    --keyring=livetips --location=europe-west1 --project=livetips-app
+  gcloud kms keys versions enable <n> --key=stripe-secrets \
+    --keyring=livetips --location=europe-west1 --project=livetips-app
+  ```
 
-```sh
-export ACCESS_TOKEN=$(gcloud auth print-access-token)
-node scripts/seal-existing-keys.mjs                      # count only
-node scripts/seal-existing-keys.mjs --apply --limit 1    # one, then look
-node scripts/seal-existing-keys.mjs --apply              # the rest
-```
+  A restored version is disabled, so it needs the second command too.
 
-`firestore.rules` refuses a new plaintext key, so this can only find old ones.
+The tests run these scripts against the Firestore emulator and a stand-in for
+KMS and FCM (`test-emulator/scripts.test.ts`). They do not prove the permissions
+of the person who runs them, nor the timing and exact answers of the real KMS.
 
 ## Secrets (required — handlers fail closed when unset)
 
@@ -438,8 +381,8 @@ The cloud-Stripe surface adds two non-secret **string params** (defaults are
 right for production; override for emulators/staging):
 
 - `KMS_KEY_RESOURCE` — the KMS key wrapping the DEKs (default derived from
-  the project, see Cloud Stripe above). The Stripe keys themselves are NOT
-  function secrets: they are per-artist data, envelope-encrypted in Firestore.
+  the project, see The signing secret above). The signing secrets are NOT
+  function secrets: they are per-band data, envelope-encrypted in Firestore.
 - `STRIPE_WEBHOOK_BASE` — where registered endpoints point (default
   `https://tip.live.tips/stripe/webhook`; the Hosting rewrite routes it to
   the `stripeWebhook` function).

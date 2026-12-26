@@ -19,7 +19,7 @@ import type { Timestamp } from "firebase-admin/firestore";
 import { sealSecret } from "../src/stripe-crypto";
 
 // ---------------------------------------------------------------------------
-// Module mocks, stripe-connect.test.ts style: ./store's Admin SDK and KMS are
+// Module mocks: ./store's Admin SDK and KMS are
 // replaced by in-memory stand-ins. Values the handler under test never
 // touches are absent on purpose (a call would fail loudly).
 

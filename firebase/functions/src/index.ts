@@ -35,15 +35,13 @@ import {
   sweepPendingTipsHandler,
   sweepRateLimitsHandler,
 } from "./sweeps";
-import { stripeConnectHandler, stripeDisconnectHandler } from "./stripe-connect";
-import { bandSecretsWrittenHandler } from "./stripe-custody";
+import { bandSecretsWrittenHandler, stripeDisconnectHandler } from "./stripe-disconnect";
 import {
   stripeCatchUpHandler,
   stripeHookActivateHandler,
   stripeHookReserveHandler,
   stripeLinksSyncHandler,
 } from "./stripe-hook";
-import { stripeProxyHandler } from "./stripe-proxy";
 import { stripeWebhookHandler } from "./stripe-webhook";
 import { tipHandler } from "./tip";
 
@@ -83,7 +81,7 @@ export const revokeAllOtherDevices = onCall({ cors: true }, revokeAllOtherDevice
 // ------------------------------------------------------- account deletion ---
 //
 // The account, erased: every band, the relay jars behind the public tip pages,
-// the sealed Stripe key AND the webhook endpoint on the artist's own account,
+// the Stripe connections (what stays at Stripe is named in the answer),
 // the device registry, the link codes, the watermark — and the Auth user last.
 // Guests included: the way out is the one door an unrecoverable account most
 // needs. Fresh session required, fail-closed, resumable (see account.ts).
@@ -105,32 +103,26 @@ export const bandDeleted = onDocumentDeleted(
 // to the app as a custom token. A caller mints only for the uid it already is.
 export const mintSessionToken = onCall({ cors: true }, mintSessionTokenHandler);
 
-// ------------------------------------------- cloud Stripe (key custody path)
+// ------------------------------------------------------------- cloud Stripe
 //
-// Cloud accounts, guests included, that connected before the key moved to the
-// artist's devices. Their restricted key lives here — envelope-encrypted,
-// KMS-wrapped — and the app reaches Stripe, its live feed included, through
-// stripeProxy. No key is added any more: stripeConnect refuses. The local no-account
-// mode never touches any of these functions: its key stays in the device
-// keychain and talks to api.stripe.com directly, exactly as before.
+// Card tips of signed-in artists. The Stripe key stays on the artist's devices:
+// the app talks to Stripe and registers the webhook itself, and the server gets
+// the signing secret only (stripe-hook.ts). No function here takes a key, and
+// none calls Stripe. The local no-account mode never touches any of them.
 
-export const stripeConnect = onCall({ cors: true }, stripeConnectHandler);
-export const stripeProxy = onCall({ cors: true }, stripeProxyHandler);
+export const stripeHookReserve = onCall({ cors: true }, stripeHookReserveHandler);
+// Longer than the default, for a band with a long history.
+export const stripeHookActivate = onCall({ cors: true, timeoutSeconds: 120 }, stripeHookActivateHandler);
+export const stripeLinksSync = onCall({ cors: true }, stripeLinksSyncHandler);
+export const stripeCatchUp = onCall({ cors: true, timeoutSeconds: 120 }, stripeCatchUpHandler);
 export const stripeDisconnect = onCall({ cors: true }, stripeDisconnectHandler);
-/** Seals any plaintext key that turns up in an account's own subtree: the
- * migration, and the guard against tabs on an old build (stripe-custody.ts).
- * Retried, because a KMS outage must not leave a readable key behind. */
+/** The oldest app builds disconnect by leaving a tombstone in this doc
+ * (stripe-disconnect.ts). Retried, because nobody else would come back for a
+ * connection that outlived its disconnect. */
 export const bandSecretsWritten = onDocumentWritten(
   { document: "users/{uid}/bands/{bandId}/secrets/{docId}", retry: true },
   bandSecretsWrittenHandler,
 );
-// The other kind of connection: the key stays on the artist's devices, the app
-// registers the webhook itself, and the server gets the signing secret only
-// (stripe-hook.ts). Longer than the default, for a band with a long history.
-export const stripeHookReserve = onCall({ cors: true }, stripeHookReserveHandler);
-export const stripeHookActivate = onCall({ cors: true, timeoutSeconds: 120 }, stripeHookActivateHandler);
-export const stripeLinksSync = onCall({ cors: true }, stripeLinksSyncHandler);
-export const stripeCatchUp = onCall({ cors: true, timeoutSeconds: 120 }, stripeCatchUpHandler);
 /** POST /stripe/webhook/:connectionId, via the Hosting rewrite. Public; the
  * per-connection Stripe signature is the authentication. */
 export const stripeWebhook = onRequest(stripeWebhookHandler);

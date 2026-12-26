@@ -191,15 +191,13 @@ export function isCardPresentCharge(charge: Record<string, unknown>): boolean {
  * One verified event → the tip it represents, or null if it is not one of
  * this artist's tips (in which case the caller stores NOTHING).
  *
- * `paymentLinkId` is the tip-jar link (or links, once it was replaced) recorded on the connection — stamped by
- * the createTipJar proxy op, or handed to stripeConnect for a pre-existing
- * jar. Null means no jar yet, so no checkout event can be ours. The
+ * `paymentLinkId` is the tip-jar link (or links, once it was replaced) recorded on the connection. Null means no jar yet, so no checkout event can be ours. The
  * in-person path cannot be narrowed to a link (a tap has nothing of ours on
  * it) and rests on the documented assumption that the account is dedicated
  * to tips — same as the app's poller always has (docs/architecture.md).
  *
  * `requestLinks` is the OTHER recognizer, from the same connection doc: the
- * song-request links minted by createSongLink, keyed by plink id. A paid
+ * song-request links the app made, keyed by plink id. A paid
  * session through one of them is a request tip carrying songId/songTitle.
  * Both matches are STRICT id lookups against links WE minted and recorded —
  * never `metadata.managed_by` alone, which would swallow any unrelated link

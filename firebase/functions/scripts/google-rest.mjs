@@ -4,8 +4,8 @@
 //
 //   ACCESS_TOKEN=$(gcloud auth print-access-token) node scripts/<name>.mjs
 //
-// Nothing here prints a document, an id or a value. Errors carry the HTTP
-// status alone, because Google's messages can quote a path.
+// Nothing here prints a document, an id or a value. Errors carry Google's status
+// alone, because its messages can quote a path.
 //
 // With FIRESTORE_EMULATOR_HOST set, everything is local: Firestore is the
 // emulator, the other APIs are the fake at FAKE_GOOGLE_ORIGIN, and
@@ -33,9 +33,10 @@ export function options(own = {}) {
 }
 
 export class GoogleError extends Error {
-  constructor(service, status) {
-    super(`${service} answered ${status}`);
+  constructor(service, status, reason) {
+    super(`${service} answered ${status} ${reason}`);
     this.status = status;
+    this.reason = reason;
   }
 }
 
@@ -52,7 +53,10 @@ export async function google(service, method, path, body) {
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
-  if (!res.ok) throw new GoogleError(service, res.status);
+  if (!res.ok) {
+    const reason = (await res.json().catch(() => null))?.error?.status;
+    throw new GoogleError(service, res.status, /^[A-Z_]+$/.test(reason) ? reason : "");
+  }
   return res.json();
 }
 
@@ -91,6 +95,27 @@ export async function read(name, fields = ["__name__"]) {
     return fieldsOf(await google("firestore", "GET", `${name}?${mask}`));
   } catch (e) {
     if (e instanceof GoogleError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/**
+ * Changes [fields] of a document; those without a value go away. False when the
+ * document is gone or, with [updateTime], was written since that moment.
+ */
+export async function patch(name, fields, values = {}, updateTime) {
+  const write = {
+    update: { name, fields: values },
+    updateMask: { fieldPaths: fields },
+    // Without a condition, a document that is gone would come back.
+    currentDocument: updateTime === undefined ? { exists: true } : { updateTime },
+  };
+  try {
+    // Not a PATCH: the emulator misreads an updateTime in the address.
+    await google("firestore", "POST", `${documents}:commit`, { writes: [write] });
+    return true;
+  } catch (e) {
+    if (e instanceof GoogleError && ["NOT_FOUND", "FAILED_PRECONDITION"].includes(e.reason)) return false;
     throw e;
   }
 }
@@ -140,4 +165,11 @@ export async function readableKeys() {
     from: [{ collectionId: "secrets" }], orderBy: [{ field: { fieldPath: "stripeKey" } }],
   }));
   return hits.flat().map((doc) => doc.name).filter((name) => name.endsWith("/secrets/v1"));
+}
+
+/** The names of the connections that still hold a stored key, whatever is in
+ * the field. It is sealed, and nothing of it is kept. */
+export async function sealedKeys() {
+  const found = await query(documents, { from: [{ collectionId: "stripeConnections" }] }, ["key"]);
+  return found.filter((doc) => doc.fields !== undefined && "key" in doc.fields).map((doc) => doc.name);
 }
