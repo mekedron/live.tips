@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -73,15 +75,21 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         _whileConnecting = null;
       });
 
-  void _onConnected(StripeConnectResult result, String key) => setState(() {
-        _connected = StripeConnected(
-          newKey: stripeKeyTail(key),
-          oldTail: result.oldKeyTail,
-          hadTipLink: result.hadTipLink,
-          changedAccount: result.changedAccount,
-          oldKeyLive: result.oldKeyLive,
-        );
-      });
+  void _onConnected(StripeConnectResult result, String key) {
+    setState(() {
+      _connected = StripeConnected(
+        newKey: stripeKeyTail(key),
+        oldTail: result.oldKeyTail,
+        hadTipLink: result.hadTipLink,
+        changedAccount: result.changedAccount,
+        oldKeyLive: result.oldKeyLive,
+      );
+    });
+    // In the account the band just left.
+    if (!result.left.isEmpty) {
+      unawaited(showStripeLeftovers(context, [result.left], deleted: true));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

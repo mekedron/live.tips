@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/stripe_onboarding.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/stripe_device_state.dart';
 import '../../domain/tip_jar.dart';
 import '../local_store.dart';
 import '../repository/firestore_repository.dart';
+import 'stripe_clean_up.dart';
 import 'stripe_client.dart';
 import 'stripe_hook_api.dart';
 import 'stripe_requests.dart';
@@ -61,6 +63,8 @@ class StripeConnectResult {
     required this.newTipLink,
     required this.oldKeyTail,
     this.oldKeyLive,
+    this.leftLinks = const [],
+    this.left = const StripeLeftovers(bandName: ''),
   });
 
   /// The band's tip link now.
@@ -76,6 +80,11 @@ class StripeConnectResult {
 
   /// The mode of the key the band used until now. Null when there was none.
   final bool? oldKeyLive;
+
+  /// The links of the account the band left, and what could not be removed
+  /// there.
+  final List<String> leftLinks;
+  final StripeLeftovers left;
 
   bool get changedAccount => hadTipLink && newTipLink;
 }
@@ -105,6 +114,8 @@ class StripeConnector {
     required this.api,
     required this.clientFor,
     required this.guest,
+    required this.stillHere,
+    required this.afterConnect,
     this.repairDelay = Duration.zero,
   });
 
@@ -116,6 +127,15 @@ class StripeConnector {
   /// A guest has one device, so there is nobody for the server to tell: no
   /// webhook, and the device asks Stripe itself.
   final bool guest;
+
+  /// Whether the account is still signed in on this device. A key must not
+  /// arrive in the keychain after the sign-out has cleared it.
+  final bool Function() stillHere;
+
+  /// What the rest of the app has to do once the band's key is saved. An error
+  /// means that it has to be done again.
+  final Future<void> Function(String bandId, StripeConnectResult result)
+      afterConnect;
 
   /// How long a broken connection is watched before it is repaired.
   final Duration repairDelay;
@@ -139,7 +159,13 @@ class StripeConnector {
     required TipPageDraft draft,
     bool changeAccount = false,
   }) async {
-    final band = await _fetch(bandId);
+    var band = await _fetch(bandId);
+    final unfinished = await repo.readPendingKey(bandId);
+    if (unfinished != null && _accepted(bandId, band)) {
+      final done = await _finish(bandId, unfinished);
+      if (unfinished == key) return done;
+      band = await _fetch(bandId);
+    }
     final oldJar = band.tipJar;
     if (oldJar != null &&
         !changeAccount &&
@@ -162,30 +188,38 @@ class StripeConnector {
       if (misfit != null && !changeAccount) throw StripeConnectException(misfit);
 
       final fits = oldJar != null && misfit == null;
-      final jar = fits
-          ? oldJar
-          : await _newJar(bandId, key, requests, draft);
-      final oldKey =
-          band.connection?.keyHint ?? await repo.readApiKey(bandId) ?? '';
-      final oldTail = stripeKeyTail(oldKey);
-      await _connect(bandId, key, requests, band, jar: jar, kept: fits);
-      return StripeConnectResult(
-        jar: jar,
-        hadTipLink: oldJar != null,
-        newTipLink: !fits,
-        oldKeyTail:
-            oldTail.isEmpty || oldTail == stripeKeyTail(key) ? null : oldTail,
-        oldKeyLive: oldTail.isEmpty
-            ? null
-            : band.connection?.livemode ?? stripeKeyIsLive(oldKey),
-      );
+      final oldKey = band.connection == null
+          ? await repo.readApiKey(bandId)
+          : null;
+      await _note(
+          bandId,
+          (n) => n.copyWith(
+                leavingLinks: fits || oldJar == null
+                    ? const []
+                    : [
+                        oldJar.paymentLinkId,
+                        ...band.settings.songRequests.stripeLinkTargets.keys,
+                      ],
+                oldKeyHint: oldKey == null || oldKey.length < 12
+                    ? band.connection?.keyHint
+                    : stripeKeyHint(oldKey),
+              ));
+      final TipJar jar;
+      if (fits) {
+        jar = oldJar;
+        // Of an earlier attempt that wanted another link.
+        await _note(bandId, (n) => n.copyWith(pendingJar: null));
+      } else {
+        jar = await _newJar(bandId, key, requests, draft);
+      }
+      return await _connect(bandId, key, requests, band, jar: jar, kept: fits);
     } finally {
       requests.close();
     }
   }
 
-  /// From "the key and the link fit together" to "the key is saved".
-  Future<void> _connect(
+  /// From "the key and the link fit together" to "everything is done".
+  Future<StripeConnectResult> _connect(
     String bandId,
     String key,
     StripeRequests requests,
@@ -193,6 +227,7 @@ class StripeConnector {
     required TipJar jar,
     required bool kept,
   }) async {
+    if (!stillHere()) throw _gone;
     await repo.writePendingKey(bandId, key);
     try {
       if (guest) {
@@ -201,7 +236,6 @@ class StripeConnector {
         if (band.connection != null) {
           await _atServer(() => repo.disconnectStripe(bandId));
         }
-        await _confirm(bandId, key);
       } else {
         await _register(bandId, key, requests, band, jar: jar, kept: kept);
       }
@@ -211,12 +245,144 @@ class StripeConnector {
       final unknown = e is StripeConnectException &&
           (e.failure == StripeConnectFailure.offline ||
               e.failure == StripeConnectFailure.server);
-      if (!unknown) await _forgetAttempt(bandId, requests);
+      if (!unknown) {
+        await _forgetAttempt(bandId, requests);
+      } else if (!stillHere()) {
+        await repo.deletePendingKey(bandId);
+      }
       rethrow;
     }
-    if (!kept) await repo.saveTipJar(bandId, jar);
-    await _note(bandId, (n) => n.copyWith(pendingJar: null));
-    if (!guest) await _deleteStale(bandId, requests);
+    return _finish(bandId, key);
+  }
+
+  static const _gone = StripeConnectException(StripeConnectFailure.server);
+
+  /// Whether the server has taken the connect these notes are about.
+  bool _accepted(String bandId, StripeBand band) {
+    final notes = _notes(bandId);
+    return notes.reservedId != null &&
+            notes.reservedId == band.connection?.connectionId ||
+        notes.pendingJar != null &&
+            notes.pendingJar!.paymentLinkId == band.tipJar?.paymentLinkId;
+  }
+
+  /// Everything after the server took the connection. The key that is not
+  /// confirmed and the notes about the attempt go last, so whatever stops this
+  /// in the middle, the next check does it again from the start. Nothing here
+  /// may drop the attempt: the server already listens to it.
+  Future<StripeConnectResult> _finish(String bandId, String key) async {
+    final notes = _notes(bandId);
+    final made = notes.pendingJar;
+    final requests = StripeRequests(clientFor(key));
+    try {
+      if (made != null) await repo.saveTipJar(bandId, made);
+      // With the old key, which the new one is about to replace.
+      final left = await _leaveAccount(bandId, key, notes);
+      await _saveKey(bandId, key);
+      await _note(
+          bandId,
+          (n) => n.copyWith(
+                unfitFor: null,
+                sawWebhook: !guest,
+                // A band's first tip link has no past to catch up with.
+                caughtUpToMs: made == null
+                    ? n.caughtUpToMs
+                    : DateTime.now().millisecondsSinceEpoch,
+              ));
+      final oldHint = notes.oldKeyHint;
+      final oldTail = stripeKeyTail(oldHint ?? '');
+      final result = StripeConnectResult(
+        jar: made ?? repo.readTipJar(bandId)!,
+        hadTipLink: made == null || notes.leavingLinks.isNotEmpty,
+        newTipLink: made != null,
+        oldKeyTail:
+            oldTail.isEmpty || oldTail == stripeKeyTail(key) ? null : oldTail,
+        oldKeyLive: oldHint == null ? null : stripeKeyIsLive(oldHint),
+        leftLinks: notes.leavingLinks,
+        left: left,
+      );
+      await afterConnect(bandId, result);
+      if (!guest) await _deleteStale(bandId, requests);
+      await _note(
+          bandId,
+          (n) => n.copyWith(
+                pendingJar: null,
+                leavingLinks: const [],
+                oldKeyHint: null,
+                reservedId: null,
+                reservedOver: null,
+              ));
+      await repo.deletePendingKey(bandId);
+      return result;
+    } on StripeConnectException {
+      rethrow;
+    } catch (e) {
+      debugPrint('stripe connect, finishing: ${e.runtimeType}');
+      throw const StripeConnectException(StripeConnectFailure.server);
+    } finally {
+      requests.close();
+    }
+  }
+
+  /// The key becomes the band's key on this device, unless the account left
+  /// the device meanwhile: that took the unconfirmed key with it.
+  Future<void> _saveKey(String bandId, String key) async {
+    Future<bool> wanted() async =>
+        stillHere() && await repo.readPendingKey(bandId) == key;
+    if (await wanted()) {
+      await repo.writeApiKey(bandId, key);
+      if (await wanted()) return;
+    }
+    await repo.deleteApiKey(bandId);
+    throw _gone;
+  }
+
+  /// After a change of the Stripe account: the old one's links stop selling
+  /// and its webhook goes. Only the old key can do that, and only to it does a
+  /// webhook that is not found mean one that is gone.
+  Future<StripeLeftovers> _leaveAccount(
+      String bandId, String newKey, StripeDeviceState notes) async {
+    if (notes.leavingLinks.isEmpty) {
+      return const StripeLeftovers(bandName: '');
+    }
+    final oldKey = await repo.readApiKey(bandId);
+    final tail = stripeKeyTail(notes.oldKeyHint ?? '');
+    final oldConnection = notes.reservedOver;
+    final stale = notes.staleEndpoints;
+    final all = StripeLeftovers(
+      bandName:
+          repo.listBands().where((b) => b.id == bandId).firstOrNull?.name ?? '',
+      webhook: stale.isEmpty
+          ? null
+          : oldConnection == null
+              ? stale.join(', ')
+              : stripeWebhookUrl(oldConnection),
+      links: true,
+      songs: notes.leavingLinks.length - 1,
+      livemode: tail.isEmpty || stripeKeyIsLive(notes.oldKeyHint!),
+    );
+    // The new key is in place only after this ran to its end.
+    if (oldKey == newKey) return const StripeLeftovers(bandName: '');
+    var left = all;
+    if (oldKey != null) {
+      final requests = StripeRequests(clientFor(oldKey));
+      try {
+        if (await requests.linkVisible(notes.leavingLinks.first)) {
+          left = await StripeCleanUp(
+            requests: requests,
+            all: all,
+            endpointIds: stale,
+            linkIds: notes.leavingLinks,
+          ).run();
+        }
+      } catch (_) {
+        // Told to the artist instead.
+      } finally {
+        requests.close();
+      }
+    }
+    await _note(bandId, (n) => n.copyWith(staleEndpoints: const []));
+    return left;
   }
 
   /// A link for a band that has none this key can see. The one an interrupted
@@ -284,35 +450,18 @@ class StripeConnector {
         links: kept ? band.settings.songRequests.stripeLinkTargets : const {},
         sharesAccountWith: await _bandsOnThisAccount(bandId, key, requests),
       );
+      String? replaced;
       switch (outcome) {
         case _Activated(:final replacedEndpointId):
-          repo.noteStripeConnection(
-            bandId,
-            StripeConnection(
-              livemode: stripeKeyIsLive(key),
-              keyHint: stripeKeyHint(key),
-              connectedAtMs: DateTime.now().millisecondsSinceEpoch,
-              custody: StripeConnection.kDeviceCustody,
-              connectionId: reservation.connectionId,
-              endpointId: endpoint.id,
-            ),
-          );
-          await _confirm(bandId, key);
-          await _note(
-              bandId,
-              (n) => n.copyWith(
-                    staleEndpoints: {
-                      ...n.staleEndpoints,
-                      ?replacedEndpointId,
-                    }.toList(),
-                    // A band's first tip link has no past to catch up with.
-                    caughtUpToMs: kept
-                        ? n.caughtUpToMs
-                        : DateTime.now().millisecondsSinceEpoch,
-                  ));
-          return;
+          replaced = replacedEndpointId;
         case _Refused(:final reason):
-          // The server does not listen to this endpoint and never will.
+          // Unless an earlier try did get through and only its answer was
+          // lost, the server does not listen to this endpoint and never will.
+          final now = await _atServer(() => api.reserve(bandId));
+          if (now.activeId == reservation.connectionId) {
+            replaced = now.activeReplacedEndpointId;
+            break;
+          }
           await _bestEffort(() => requests.deleteWebhookEndpoint(endpoint.id));
           await _note(bandId, (n) => n.copyWith(reservedId: null));
           if (reason == 'reservation-gone' && attempt == 0) continue;
@@ -320,6 +469,21 @@ class StripeConnector {
               ? StripeConnectFailure.elsewhere
               : StripeConnectFailure.server);
       }
+      repo.noteStripeConnection(
+        bandId,
+        StripeConnection(
+          livemode: stripeKeyIsLive(key),
+          keyHint: stripeKeyHint(key),
+          connectedAtMs: DateTime.now().millisecondsSinceEpoch,
+          custody: StripeConnection.kDeviceCustody,
+          connectionId: reservation.connectionId,
+          endpointId: endpoint.id,
+        ),
+      );
+      if (replaced != null) {
+        await _bestEffort(() => _noteStale(bandId, replaced!));
+      }
+      return;
     }
   }
 
@@ -360,20 +524,23 @@ class StripeConnector {
     }
   }
 
-  /// The key becomes the band's key on this device.
-  Future<void> _confirm(String bandId, String key) async {
-    await repo.writeApiKey(bandId, key);
-    await repo.deletePendingKey(bandId);
-    await _note(bandId, (n) => n.copyWith(
-            unfitFor: null, reservedId: null, sawWebhook: !guest));
-  }
+  Future<void> _noteStale(String bandId, String endpointId) => _note(
+      bandId,
+      (n) => n.copyWith(
+          staleEndpoints: {...n.staleEndpoints, endpointId}.toList()));
 
   /// Drops an attempt that failed for good: its endpoint, its link, its key.
   Future<void> _forgetAttempt(String bandId, StripeRequests requests) async {
     await repo.deletePendingKey(bandId);
     final jar = _notes(bandId).pendingJar;
     if (jar != null) await requests.retireOrphan(jar);
-    await _note(bandId, (n) => n.copyWith(pendingJar: null, reservedId: null));
+    await _note(
+        bandId,
+        (n) => n.copyWith(
+            pendingJar: null,
+            leavingLinks: const [],
+            oldKeyHint: null,
+            reservedId: null));
   }
 
   /// Deletes the endpoint an interrupted attempt may have left at Stripe. It
@@ -470,6 +637,8 @@ class StripeConnector {
               jar: jar,
               kept: true,
               expected: (connectionId: connection?.connectionId));
+          await _note(bandId,
+              (n) => n.copyWith(reservedId: null, sawWebhook: true));
         }
       } on StripeConnectException catch (e) {
         if (e.failure != StripeConnectFailure.permissions) rethrow;
@@ -509,6 +678,20 @@ class StripeConnector {
     final band = await _fetch(bandId);
     final requests = StripeRequests(clientFor(key));
     try {
+      final reserved = _notes(bandId).reservedId;
+      if (_accepted(bandId, band)) {
+        // It did succeed; only this device never got to the end.
+        if (reserved != null && band.connection?.connectionId == reserved) {
+          final reservation = await _atServer(() => api.reserve(bandId));
+          final replaced = reservation.activeReplacedEndpointId;
+          if (reservation.activeId == reserved && replaced != null) {
+            await _noteStale(bandId, replaced);
+          }
+        }
+        await _finish(bandId, key);
+        return;
+      }
+
       final made = _notes(bandId).pendingJar;
       final jar = made ?? band.tipJar;
       final StripeConnectFailure? misfit;
@@ -524,27 +707,6 @@ class StripeConnector {
       }
       if (misfit != null) return await _forgetAttempt(bandId, requests);
 
-      final reserved = _notes(bandId).reservedId;
-      if (reserved != null && band.connection?.connectionId == reserved) {
-        // It did succeed; only this device never heard.
-        final reservation = await _atServer(() => api.reserve(bandId));
-        await _confirm(bandId, key);
-        await _note(
-            bandId,
-            (n) => n.copyWith(
-                  staleEndpoints: {
-                    ...n.staleEndpoints,
-                    if (reservation.activeId == reserved)
-                      ?reservation.activeReplacedEndpointId,
-                  }.toList(),
-                  pendingJar: null,
-                  caughtUpToMs: made == null
-                      ? n.caughtUpToMs
-                      : DateTime.now().millisecondsSinceEpoch,
-                ));
-        if (made != null) await repo.saveTipJar(bandId, made);
-        return;
-      }
       final now = band.connection;
       if (now != null &&
           now.onDevices &&
@@ -553,7 +715,7 @@ class StripeConnector {
         // and this key is good for everything else if it sees the same link.
         await _sweepReserved(bandId, requests, active: now.connectionId);
         if (made != null) return await _forgetAttempt(bandId, requests);
-        await _confirm(bandId, key);
+        await _finish(bandId, key);
         return;
       }
       await _connect(bandId, key, requests, band,

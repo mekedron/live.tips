@@ -15,6 +15,7 @@ import '../data/stripe/stripe_song_link_sync.dart';
 import '../domain/song_request_settings.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
+import 'auth_providers.dart';
 import 'device_providers.dart';
 import 'providers.dart';
 
@@ -71,6 +72,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         clientFor: _client,
         guest: ref.read(artistKindProvider) == ArtistKind.guest,
         repairDelay: ref.read(stripeRepairDelayProvider),
+        stillHere: () =>
+            ref.mounted &&
+            ref
+                .read(accountsDirectoryProvider)
+                .accounts
+                .any((account) => account.id == repo.uid),
+        afterConnect: _afterConnect,
       );
 
   bool _isOpen(String bandId) =>
@@ -91,63 +99,57 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         if (repo == null) {
           throw const StripeConnectException(StripeConnectFailure.server);
         }
-        final before = ref.read(appStateProvider);
-        final bandId = before.accountId;
-        final notifier = ref.read(appStateProvider.notifier);
+        final bandId = ref.read(appStateProvider).accountId;
         final result = await _connector(repo).connect(bandId, key.trim(),
             draft: draft, changeAccount: changeAccount);
         _known = (
           repo.readStripeConnection(bandId)?.connectionId,
           result.jar.paymentLinkId,
         );
-
-        if (!result.hadTipLink) await notifier.purgeSimulatedData(bandId);
         if (!_isOpen(bandId)) return result;
-        if (before.demo) notifier.exitDemo();
-        if (result.newTipLink) await notifier.setTipJar(result.jar);
-        await notifier.refreshStripe(keyWorks: true);
-        if (result.changedAccount) await _moveLinks(before);
-        if (result.newTipLink) await _pointTipPageAt(result.jar.url);
         state = StripeCheckVerdict.healthy;
         await publishKeys();
         return result;
       });
 
-  /// After a change of the Stripe account: the old account's links stop
-  /// selling, and the songs get links in the new one.
-  Future<void> _moveLinks(AppState before) async {
-    final songs = before.band.songRequests.songs;
-    final oldKey = before.usableKey;
-    if (oldKey != null) {
-      await _retireLinks(oldKey, before.tipJar, songs);
+  /// The steps after the band's new key is saved, also when they were cut off
+  /// and the next check resumes them.
+  Future<void> _afterConnect(
+      String bandId, StripeConnectResult result) async {
+    final notifier = ref.read(appStateProvider.notifier);
+    if (!result.hadTipLink) await notifier.purgeSimulatedData(bandId);
+    if (!_isOpen(bandId)) {
+      if (!result.newTipLink) return;
+      // Finished when the artist opens the band again.
+      throw StateError('another band is open');
     }
-    if (!songs.any((song) => song.stripe != null)) return;
-    final next = before.band.songRequests.copyWith(
-        songs: [for (final song in songs) song.copyWith(stripe: null)]);
-    final outcome = await syncSongLinks(previousSongs: const [], next: next);
-    final app = ref.read(appStateProvider);
-    if (app.accountId != before.accountId) return;
-    await ref.read(appStateProvider.notifier).updateBand(app.band.copyWith(
-        songRequests: next.copyWith(songs: outcome?.songs ?? next.songs)));
+    if (ref.read(appStateProvider).demo) notifier.exitDemo();
+    if (result.newTipLink) await notifier.setTipJar(result.jar);
+    await notifier.refreshStripe(keyWorks: true);
+    if (result.changedAccount) await _moveSongLinks(bandId, result.leftLinks);
+    if (result.newTipLink) await _pointTipPageAt(result.jar.url);
   }
 
-  Future<void> _retireLinks(
-      String key, TipJar? jar, Iterable<SongEntry> songs) async {
-    final requests = StripeRequests(_client(key));
+  /// After a change of the Stripe account the songs get links in the new one.
+  /// [left] are the links of the old one.
+  Future<void> _moveSongLinks(String bandId, List<String> left) async {
+    final requests = ref.read(appStateProvider).band.songRequests;
+    bool stays(SongEntry song) => !left.contains(song.stripe?.paymentLinkId);
+    if (requests.songs.every(stays)) return;
+    final next = requests.copyWith(songs: [
+      for (final song in requests.songs)
+        stays(song) ? song : song.copyWith(stripe: null),
+    ]);
+    SongLinkSyncOutcome? outcome;
     try {
-      for (final id in [
-        if (jar != null && !jar.isDemo) jar.paymentLinkId,
-        for (final song in songs) ?song.stripe?.paymentLinkId,
-      ]) {
-        try {
-          await requests.deactivatePaymentLink(id);
-        } catch (_) {
-          // Already gone, or the key was. The link stays in the old account.
-        }
-      }
-    } finally {
-      requests.close();
+      outcome = await syncSongLinks(previousSongs: const [], next: next);
+    } catch (e) {
+      debugPrint('stripe song links: ${e.runtimeType}');
     }
+    final app = ref.read(appStateProvider);
+    if (app.accountId != bandId) return;
+    await ref.read(appStateProvider.notifier).updateBand(app.band.copyWith(
+        songRequests: next.copyWith(songs: outcome?.songs ?? next.songs)));
   }
 
   /// The card button of the fan page follows the tip link. Best effort: the

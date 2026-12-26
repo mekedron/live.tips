@@ -9,6 +9,8 @@ class StripeDeviceState {
     this.reservedId,
     this.reservedOver,
     this.pendingJar,
+    this.leavingLinks = const [],
+    this.oldKeyHint,
     this.staleEndpoints = const [],
     this.caughtUpToMs,
     this.sawWebhook = false,
@@ -31,6 +33,13 @@ class StripeDeviceState {
   /// The tip link made for that connect, when it needed a new one.
   final TipJar? pendingJar;
 
+  /// The links of the Stripe account that connect leaves for another one: the
+  /// tip link, then those of the songs. Empty when the account stays.
+  final List<String> leavingLinks;
+
+  /// `rk_live_…wxyz` of the key the band used before that connect.
+  final String? oldKeyHint;
+
   /// Webhook endpoints of ours that still have to be deleted at Stripe.
   final List<String> staleEndpoints;
 
@@ -49,6 +58,8 @@ class StripeDeviceState {
     Object? reservedId = _unset,
     Object? reservedOver = _unset,
     Object? pendingJar = _unset,
+    List<String>? leavingLinks,
+    Object? oldKeyHint = _unset,
     List<String>? staleEndpoints,
     Object? caughtUpToMs = _unset,
     bool? sawWebhook,
@@ -63,6 +74,9 @@ class StripeDeviceState {
             : reservedOver as String?,
         pendingJar:
             pendingJar == _unset ? this.pendingJar : pendingJar as TipJar?,
+        leavingLinks: leavingLinks ?? this.leavingLinks,
+        oldKeyHint:
+            oldKeyHint == _unset ? this.oldKeyHint : oldKeyHint as String?,
         staleEndpoints: staleEndpoints ?? this.staleEndpoints,
         caughtUpToMs:
             caughtUpToMs == _unset ? this.caughtUpToMs : caughtUpToMs as int?,
@@ -79,6 +93,11 @@ class StripeDeviceState {
             ? TipJar.fromJson(
                 Map<String, dynamic>.from(json['pendingJar'] as Map))
             : null,
+        leavingLinks: [
+          for (final id in json['leavingLinks'] as List? ?? const [])
+            if (id is String) id,
+        ],
+        oldKeyHint: json['oldKeyHint'] as String?,
         staleEndpoints: [
           for (final id in json['staleEndpoints'] as List? ?? const [])
             if (id is String) id,
@@ -93,6 +112,8 @@ class StripeDeviceState {
         'reservedId': ?reservedId,
         'reservedOver': ?reservedOver,
         'pendingJar': ?pendingJar?.toJson(),
+        if (leavingLinks.isNotEmpty) 'leavingLinks': leavingLinks,
+        'oldKeyHint': ?oldKeyHint,
         if (staleEndpoints.isNotEmpty) 'staleEndpoints': staleEndpoints,
         'caughtUpToMs': ?caughtUpToMs,
         if (sawWebhook) 'sawWebhook': true,

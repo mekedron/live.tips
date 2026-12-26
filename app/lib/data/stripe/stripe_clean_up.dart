@@ -54,14 +54,6 @@ class StripeCleanUp {
     var hookStays = false;
     var linksStay = false;
     try {
-      for (final id in endpointIds) {
-        try {
-          await requests.deleteWebhookEndpoint(id);
-        } on StripeApiException catch (e) {
-          if (!e.isPermissionError) rethrow;
-          hookStays = true;
-        }
-      }
       for (final id in linkIds) {
         try {
           await requests.deactivatePaymentLink(id);
@@ -69,6 +61,16 @@ class StripeCleanUp {
           if (e.isNotFound) continue;
           if (!e.isPermissionError) rethrow;
           linksStay = true;
+        }
+      }
+      // Last: another device of the artist makes a missing webhook again while
+      // the band is still connected.
+      for (final id in endpointIds) {
+        try {
+          await requests.deleteWebhookEndpoint(id);
+        } on StripeApiException catch (e) {
+          if (!e.isPermissionError) rethrow;
+          hookStays = true;
         }
       }
     } finally {

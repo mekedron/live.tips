@@ -187,6 +187,12 @@ class FakeLiveTips {
   String? unreachable;
   String? losesAnswerOf;
 
+  /// Runs before a call is answered.
+  Future<void> Function(String name)? before;
+
+  /// How many of the next catch-up calls the server is not ready for.
+  int waiting = 0;
+
   /// Active connections by id.
   final connections = <String, Map<String, dynamic>>{};
   final calls = <({String name, Map<String, dynamic> args})>[];
@@ -200,6 +206,7 @@ class FakeLiveTips {
       (name, args) async {
         if (unreachable == name) throw http.ClientException('offline');
         calls.add((name: name, args: args));
+        await before?.call(name);
         final answer = await _run(uid, name, args);
         if (losesAnswerOf == name) {
           losesAnswerOf = null;
@@ -262,10 +269,12 @@ class FakeLiveTips {
         await band.update({'stripeConnection': FieldValue.delete()});
         return {'ok': true, 'strandedEndpoints': <String>[]};
       case 'stripeCatchUp':
+        final status = waiting > 0 ? 'waiting' : 'stored';
+        if (waiting > 0) waiting--;
         return {
           'results': [
             for (final tip in args['tips'] as List)
-              {'id': (tip as Map)['id'], 'status': 'stored'},
+              {'id': (tip as Map)['id'], 'status': status},
           ],
         };
       default:
@@ -273,6 +282,9 @@ class FakeLiveTips {
     }
   }
 }
+
+/// The server's no, with its reason.
+Exception hookRefusal(String reason) => _Refused(reason);
 
 class _Refused extends FakeFunctionsException {
   _Refused(this.reason) : super('failed-precondition', 'no');
@@ -336,23 +348,31 @@ class StripeWorld {
   static Map<String, dynamic> onServer(String tail, {bool live = false}) =>
       {'livemode': live, 'keyHint': 'rk_${live ? 'live' : 'test'}_…$tail'};
 
+  /// [restarts] starts the app again on a device: what it had stored is still
+  /// there, and nothing it was doing goes on.
   Future<StripeDevice> device({
     String id = 'phone',
     bool guest = false,
     DeviceKind kind = DeviceKind.performer,
+    StripeDevice? restarts,
   }) async {
-    final local = await seededStore();
-    await local.saveAccountsDirectory(AccountsDirectory(
-      accounts: [
-        const AppAccount(id: kLocalAccountId, name: '', kind: AccountKind.local),
-        AppAccount(
-            id: uid,
-            name: 'Casey',
-            kind: guest ? AccountKind.anonymous : AccountKind.google),
-      ],
-      activeAccountId: uid,
-    ));
-    final secure = FakeSecureStore();
+    final local = restarts?.local ?? await seededStore();
+    if (restarts == null) {
+      await local.saveAccountsDirectory(AccountsDirectory(
+        accounts: [
+          const AppAccount(
+              id: kLocalAccountId, name: '', kind: AccountKind.local),
+          AppAccount(
+              id: uid,
+              name: 'Casey',
+              kind: guest ? AccountKind.anonymous : AccountKind.google),
+        ],
+        activeAccountId: uid,
+      ));
+    } else {
+      restarts.container.dispose();
+    }
+    final secure = FakeSecureStore(restarts?.secure.values);
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(secure),

@@ -39,6 +39,10 @@ class FakeSecureStore extends SecureStore {
   /// mode (locked device, denied prompt).
   bool failing = false;
 
+  /// Runs before a key is written into a slot, named by its base: the place
+  /// for a test to look around, to fail, or to end the app.
+  Future<void> Function(String base)? beforeWrite;
+
   void _check() {
     if (failing) throw Exception('keychain unavailable');
   }
@@ -70,6 +74,7 @@ class FakeSecureStore extends SecureStore {
   @override
   Future<void> writeDeviceKey(String bandId, String key) async {
     _check();
+    await beforeWrite?.call(SecureStore.kDeviceKeyBase);
     values['${SecureStore.kDeviceKeyBase}_$bandId'] = key.trim();
   }
 

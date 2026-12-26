@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
+import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
+import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 
@@ -303,6 +309,261 @@ void main() {
     });
   });
 
+  /// Connected to account A with [other] and a song that has a link there.
+  /// [key] belongs to account B.
+  Future<(StripeWorld, StripeDevice)> leavingA(
+      {Set<String> deniedLater = const {}}) async {
+    final w = StripeWorld()
+      ..stripe.allow(other)
+      ..stripe.allow(key, account: 'B');
+    await w.addBand();
+    final phone = await w.device();
+    await phone.stripe.connect(other, draft: StripeDevice.draft);
+    final songLink = w.stripe.addLink();
+    final app = phone.container.read(appStateProvider.notifier);
+    await app.updateBand(phone.app.band.copyWith(
+        songRequests: SongRequestSettings(enabled: true, songs: [
+      SongEntry(
+        id: 'sng_1',
+        title: 'Wonderwall',
+        stripe: StripeSongLink(
+          productId: 'prod_s',
+          priceId: 'price_s',
+          paymentLinkId: songLink,
+          url: 'https://buy.stripe.com/s',
+          priceMinor: 500,
+          title: 'Wonderwall',
+        ),
+      ),
+    ])));
+    await pumpEventQueue();
+    w.stripe.allow(other, denied: deniedLater);
+    return (w, phone);
+  }
+
+  /// The band is in account B, and nothing of it works in account A any more.
+  Future<void> expectMovedToB(StripeWorld w, StripeDevice phone) async {
+    await pumpEventQueue();
+    final links = {
+      for (final link in w.stripe.links.entries)
+        if (link.value['active'] == true) link.key: link.value['account'],
+    };
+    final song = phone.app.band.songRequests.songs.single.stripe;
+    expect(links, {
+      phone.app.tipJar!.paymentLinkId: 'B',
+      song!.paymentLinkId: 'B',
+    });
+    expect(((await w.bandData())['tipJar'] as Map)['paymentLinkId'],
+        phone.app.tipJar!.paymentLinkId);
+    final hook = w.stripe.endpoints.values.single;
+    expect(hook['account'], 'B');
+    expect(phone.app.stripeConnection!.endpointId, hook['id']);
+    expect(await phone.key, key);
+    expect(phone.app.canChangeStripe, isTrue);
+    expect(phone.secure.values.keys,
+        isNot(contains(startsWith(SecureStore.kPendingKeyBase))));
+    final notes = phone.local.readStripeDeviceState(StripeWorld.band);
+    expect(notes.pendingJar, isNull);
+    expect(notes.reservedId, isNull);
+    expect(notes.leavingLinks, isEmpty);
+  }
+
+  group('finishing a connect', () {
+    test('a change of the account leaves nothing behind in the old one',
+        () async {
+      final (w, phone) = await leavingA();
+      final result = await phone.stripe
+          .connect(key, draft: StripeDevice.draft, changeAccount: true);
+      expect(result.left.isEmpty, isTrue);
+      await expectMovedToB(w, phone);
+    });
+
+    test('what the old key may not delete is named', () async {
+      final (w, phone) =
+          await leavingA(deniedLater: {'webhook_endpoints:write'});
+      final before = phone.app.stripeConnection!.connectionId;
+      final result = await phone.stripe
+          .connect(key, draft: StripeDevice.draft, changeAccount: true);
+      expect(result.left.webhook,
+          'https://tip.live.tips/stripe/webhook/$before');
+      expect(result.left.links, isFalse);
+      expect(w.stripe.endpoints, hasLength(2));
+    });
+
+    test('an old key that is gone leaves everything to the artist', () async {
+      final (w, phone) = await leavingA();
+      w.stripe.keys.remove(other);
+      final result = await phone.stripe
+          .connect(key, draft: StripeDevice.draft, changeAccount: true);
+      expect(result.left.webhook, isNotNull);
+      expect(result.left.links, isTrue);
+      expect(result.left.songs, 1);
+    });
+
+    test('killed before the key is saved: the band has the new link already, '
+        'and the next start does the rest', () async {
+      final (w, phone) = await leavingA();
+      final reached = Completer<void>();
+      phone.secure.beforeWrite = (_) {
+        reached.complete();
+        return Completer<void>().future;
+      };
+      unawaited(phone.stripe
+          .connect(key, draft: StripeDevice.draft, changeAccount: true));
+      await reached.future;
+      final link =
+          ((await w.bandData())['tipJar'] as Map)['paymentLinkId'] as String;
+      expect(w.stripe.links[link]!['account'], 'B');
+
+      final again = await w.device(restarts: phone);
+      expect(await again.stripe.check(), isTrue);
+      await expectMovedToB(w, again);
+    });
+
+    test('killed before it heard that the server took it: the same', () async {
+      final (w, phone) = await leavingA();
+      w.liveTips
+        ..losesAnswerOf = 'stripeHookActivate'
+        ..before = (name) async {
+          if (name == 'stripeHookActivate') w.liveTips.unreachable = name;
+        };
+      await expectLater(
+          phone.stripe
+              .connect(key, draft: StripeDevice.draft, changeAccount: true),
+          failsWith(StripeConnectFailure.server));
+      expect(await phone.key, other);
+      w.liveTips
+        ..unreachable = null
+        ..before = null;
+
+      final again = await w.device(restarts: phone);
+      expect(await again.stripe.check(), isTrue);
+      await expectMovedToB(w, again);
+    });
+
+    test('a first connect that is resumed clears the simulated tips', () async {
+      final w = StripeWorld()..stripe.allow(key);
+      await w.addBand();
+      final phone = await w.device();
+      final simulated = LiveSession(
+        id: 'demo',
+        startedAt: DateTime.utc(2026, 7, 3),
+        endedAt: DateTime.utc(2026, 7, 3, 1),
+        currency: 'eur',
+        goalMinor: 10000,
+        tips: [
+          Tip(
+            id: 'demo_1',
+            amountMinor: 500,
+            currency: 'eur',
+            createdAt: DateTime.utc(2026, 7, 3),
+            livemode: false,
+          ),
+        ],
+      );
+      await w
+          .bandDoc()
+          .collection('sessions')
+          .doc('demo')
+          .set(simulated.toJson());
+      phone.secure.beforeWrite = (_) => throw Exception('keychain refuses');
+      await expectLater(phone.stripe.connect(key, draft: StripeDevice.draft),
+          failsWith(StripeConnectFailure.server));
+      phone.secure.beforeWrite = null;
+      expect((await w.bandDoc().collection('sessions').get()).docs,
+          hasLength(1));
+      await phone.stripe.check();
+      await pumpEventQueue();
+      expect((await w.bandDoc().collection('sessions').get()).docs, isEmpty);
+    });
+
+    test('the keychain refuses after the server took the connection: nothing '
+        'is dropped, and trying again finishes it', () async {
+      final w = StripeWorld()..stripe.allow(key);
+      await w.addBand();
+      final phone = await w.device();
+      phone.secure.beforeWrite = (_) => throw Exception('keychain refuses');
+      await expectLater(phone.stripe.connect(key, draft: StripeDevice.draft),
+          failsWith(StripeConnectFailure.server));
+      expect(w.stripe.links.values.single['active'], isTrue);
+      expect(w.stripe.endpoints, hasLength(1));
+      expect(await phone.secure.readPendingKey(StripeWorld.band), key);
+      expect((await w.bandData())['tipJar'], isNotNull);
+
+      phone.secure.beforeWrite = null;
+      final result = await phone.stripe.connect(key, draft: StripeDevice.draft);
+      expect(result.newTipLink, isTrue);
+      expect(await phone.key, key);
+      expect(await phone.secure.readPendingKey(StripeWorld.band), isNull);
+      expect(w.stripe.links, hasLength(1));
+      expect(w.stripe.endpoints, hasLength(1));
+    });
+
+    test('a sign-out in the middle: no key arrives after it', () async {
+      final w = StripeWorld()..stripe.allow(key);
+      await w.addBand();
+      final phone = await w.device();
+      w.liveTips.before = (name) async {
+        if (name == 'stripeHookActivate') {
+          await phone.container.read(signOutProvider)();
+        }
+      };
+      await expectLater(phone.stripe.connect(key, draft: StripeDevice.draft),
+          throwsA(isA<StripeConnectException>()));
+      expect(phone.secure.values, isEmpty);
+    });
+
+    test('a revoke that has only just cleared the keychain: no key arrives '
+        'after it', () async {
+      final w = StripeWorld()..stripe.allow(key);
+      await w.addBand();
+      final phone = await w.device();
+      // Between the wipe and the end of the session.
+      phone.secure.beforeWrite =
+          (_) => phone.secure.wipeAccount(StripeWorld.band);
+      await expectLater(phone.stripe.connect(key, draft: StripeDevice.draft),
+          throwsA(isA<StripeConnectException>()));
+      expect(phone.secure.values, isEmpty);
+    });
+
+    test('a refusal after a lost answer: the webhook the server listens to '
+        'stays', () async {
+      final w = StripeWorld()..stripe.allow(key);
+      await w.addBand(
+          link: w.stripe.addLink(), connection: StripeWorld.onServer('wxyz'));
+      final phone = await w.device();
+      var calls = 0;
+      w.liveTips
+        ..losesAnswerOf = 'stripeHookActivate'
+        ..before = (name) async {
+          if (name == 'stripeHookActivate' && ++calls == 2) {
+            throw hookRefusal('reservation-gone');
+          }
+        };
+      await phone.stripe.connect(key, draft: StripeDevice.draft);
+      await pumpEventQueue();
+      expect(w.stripe.endpoints.keys.single,
+          phone.app.stripeConnection!.endpointId);
+      expect([for (final r in w.stripe.writes) if (r.method == 'DELETE') r],
+          isEmpty);
+      expect(await phone.key, key);
+    });
+
+    test('a refusal that is one: the webhook goes and nothing is saved',
+        () async {
+      final w = StripeWorld()..stripe.allow(key);
+      await w.addBand(link: w.stripe.addLink());
+      final phone = await w.device();
+      w.liveTips.before = (name) async {
+        if (name == 'stripeHookActivate') throw hookRefusal('replaced');
+      };
+      await expectLater(phone.stripe.connect(key, draft: StripeDevice.draft),
+          failsWith(StripeConnectFailure.elsewhere));
+      expect(w.stripe.endpoints, isEmpty);
+      expect(phone.secure.values, isEmpty);
+    });
+  });
+
   group('repairing', () {
     Future<(StripeWorld, StripeDevice)> connected() async {
       final w = StripeWorld()..stripe.allow(key);
@@ -482,6 +743,8 @@ void main() {
       expect(left.isEmpty, isTrue);
       expect(w.stripe.endpoints, isEmpty);
       expect(w.stripe.links.values.single['active'], isFalse);
+      expect(w.stripe.writes.last.method, 'DELETE',
+          reason: 'the webhook goes last');
       expect(await phone.key, isNull);
       expect(phone.app.hasStripe, isFalse);
     });
