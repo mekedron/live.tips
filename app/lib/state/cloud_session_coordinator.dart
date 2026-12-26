@@ -324,6 +324,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
     unawaited(_tick());
   }
 
+  @visibleForTesting
+  Future<void> pollNow() => _tick();
+
   Future<void> _tick() async {
     if (_polling || _disposed) return;
     if (_skipTicks > 0) {
@@ -344,7 +347,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
         // On this stage at once. The session knows a tip by its id, so the
         // copy that comes back from the server is not a second one.
         if (fresh.isNotEmpty) _events.onTips(fresh);
-        await _deliver(handOver);
+        // Not waited for: a slow server must not keep the next poll, and with
+        // it the next tip, from the stage.
+        unawaited(_deliver(handOver));
       } else {
         _source.accept();
         _publish(fresh);
@@ -361,22 +366,28 @@ class CloudSessionCoordinator implements SessionCoordinator {
   final Set<String> _offered = {};
   int _offerAgainAtMs = 0;
   static const _offerPauseMs = 15 * 1000;
+  bool _delivering = false;
 
   /// The poll's position moves only when the server has the tips for good.
   /// Until then every poll finds them again, and they are offered again: at
   /// once when a new one is among them, otherwise after a pause.
   Future<void> _deliver(
       Future<int> Function(List<StripeTipReport> tips) handOver) async {
-    final reports = _source.reports;
-    if (reports.isEmpty) return _source.accept();
-    final ids = {for (final report in reports) report.tip.id};
+    final poll = _source.lastPoll;
+    // What this poll found on top of a delivery under way comes with the next.
+    if (poll == null || _delivering) return;
+    if (poll.reports.isEmpty) return _source.accept(poll);
+    final ids = {for (final report in poll.reports) report.tip.id};
     if (_offered.containsAll(ids) && _nowMs < _offerAgainAtMs) return;
     _offered.addAll(ids);
     _offerAgainAtMs = _nowMs + _offerPauseMs;
+    _delivering = true;
     try {
-      if (await handOver(reports) == 0) _source.accept();
+      if (await handOver(poll.reports) == 0) _source.accept(poll);
     } catch (e) {
       debugPrint('cloud session: tips not handed over: ${e.runtimeType}');
+    } finally {
+      _delivering = false;
     }
   }
 

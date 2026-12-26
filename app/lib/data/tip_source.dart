@@ -5,6 +5,9 @@ import '../domain/tip_method.dart';
 import 'stripe/stripe_hook_api.dart';
 import 'stripe/stripe_requests.dart';
 
+/// Where a poll got to and what it found, the way the server takes it.
+typedef TipPoll = ({String? cursor, List<StripeTipReport> reports});
+
 /// Feeds a live session with newly arrived tips. The session controller
 /// calls [pollNew] on a timer; the source keeps its own cursor.
 abstract class TipSource {
@@ -20,12 +23,13 @@ abstract class TipSource {
   /// is called the next poll returns the same ones again.
   Future<List<Tip>> pollNew();
 
-  /// The last poll's tips the way the server takes them. Only a source that
-  /// reads from Stripe has any.
-  List<StripeTipReport> get reports => const [];
+  /// The last poll, until it is accepted. Only a source that reads from Stripe
+  /// has any.
+  TipPoll? get lastPoll => null;
 
-  /// The last poll's tips are in safe hands: the position moves past them.
-  void accept() {}
+  /// The tips of [poll] are in safe hands: the position moves past them, and
+  /// past nothing a later poll has found. Without it, the last poll is meant.
+  void accept([TipPoll? poll]) {}
 
   /// Opaque cursor to persist for crash/restart recovery.
   String? get cursor;
@@ -68,17 +72,16 @@ class StripeTipSource extends TipSource {
   int? _createdGte;
   final Set<String> _seenTipIds = {};
 
-  /// Where the last poll got to and what it found, until [accept].
-  ({String? cursor, List<StripeTipReport> reports})? _polled;
+  TipPoll? _polled;
 
   @override
-  List<StripeTipReport> get reports => _polled?.reports ?? const [];
+  TipPoll? get lastPoll => _polled;
 
   @override
-  void accept() {
-    final polled = _polled;
+  void accept([TipPoll? poll]) {
+    final polled = poll ?? _polled;
     if (polled == null) return;
-    _polled = null;
+    if (polled == _polled) _polled = null;
     _cursor = polled.cursor;
     _seenTipIds.addAll([for (final r in polled.reports) r.tip.id]);
   }

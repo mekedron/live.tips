@@ -180,7 +180,7 @@ void main() {
 
     expect((await source.pollNew()).single.id, 'cs_a');
     expect((await source.pollNew()).single.id, 'cs_a');
-    expect(source.reports.single.paidAtMs, 10000);
+    expect(source.lastPoll!.reports.single.paidAtMs, 10000);
     source.accept();
     expect(await source.pollNew(), isEmpty);
   });
