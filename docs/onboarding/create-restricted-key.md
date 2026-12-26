@@ -3,14 +3,15 @@
 live.tips talks to Stripe **as you**. With no account it does so straight from your
 device; if you sign in, it does so through our server. To make that
 possible you create a *restricted API key* in your own Stripe dashboard and paste
-it into the app. The key can only do the six things the app needs, nothing else:
+it into the app. Stripe's dashboard calls it a **secret key** with limited
+permissions. The key can only do the six things the app needs, nothing else:
 it cannot move money, issue refunds, see your balance, or touch payouts.
 
 It takes about two minutes, once.
 
 > **Tip — the fast path:** on the app's *Connect Stripe* screen, tap
 > **“Create the key (pre-filled) in Stripe”** (or scan the QR with your laptop).
-> It opens the form from step 4 with the key name and all six permissions
+> It opens the key form with the key name and all six permissions
 > already selected — you just review and click **Create key**. The steps below
 > are the manual path, and useful to understand what you're granting.
 
@@ -31,26 +32,17 @@ Sign in at [dashboard.stripe.com](https://dashboard.stripe.com) and open
 [dashboard.stripe.com/apikeys](https://dashboard.stripe.com/apikeys)
 (or click **Developers** in the bottom-left corner → **API keys**).
 
-![The API keys page with the Create restricted key button](img/01-apikeys-page.png)
+## Step 2 — Create a secret key
 
-## Step 2 — Create a restricted key
+Click **Create secret key**. Stripe asks how you'll use the key — choose the
+option for a **third-party** application or plugin (live.tips is the third
+party). If Stripe asks who that is, enter the name `live.tips` and the URL
+`https://live.tips`.
 
-Click **Create restricted key**. Stripe asks how you'll use it — choose
-**“Providing this key to a third-party application”** (live.tips is the
-third-party application).
+## Step 3 — Grant exactly six permissions
 
-![Choosing the key purpose](img/02-key-purpose.png)
-
-## Step 3 — Name it and customize permissions
-
-- **Name:** `live.tips`
-- **URL:** `https://live.tips`
-- Tick **“Customize permissions for this key”** — the default third-party
-  template grants far more than this app needs, and we want the minimum.
-
-![Filling the third-party details](img/03-key-details.png)
-
-## Step 4 — Grant exactly six permissions
+Choose **custom permissions**. Don't take a template or full access: both can
+grant far more than this app needs.
 
 In the permissions table, set these six rows — and leave **everything else on
 “None”** (also leave the whole *Connect permissions* column on “None”):
@@ -64,8 +56,6 @@ In the permissions table, set these six rows — and leave **everything else on
 | **Products** | Write | Create the "Tips" product behind the link |
 | **Prices** | Write | Create the pay-what-you-want price |
 
-![The permissions form with the key name and Events: Read selected](img/04-key-form-top.png)
-
 > Rows are grouped by product area — *Checkout Sessions* and *Payment Links*
 > have their own sections further down the page; *Prices* is under the Billing
 > group. The search box in your browser (Cmd/Ctrl-F) finds them quickly.
@@ -75,12 +65,15 @@ lets the app *see* payments; it cannot create one, refund one, or move a cent.
 Leave *Charges* on **Read** — never Write. Least privilege is the whole point of
 this key.
 
-Click **Create key** at the bottom.
+## Step 4 — Name the key, create it and copy it
 
-## Step 5 — Copy the key into the app
+Name the key `live.tips`, check the summary against the table above and click
+**Create key**. The key starts with `rk_live_…`.
 
-Back on the API keys page, find your new **live.tips** key in the *Restricted
-keys* list and use **Click to copy**. The key starts with `rk_live_…`.
+**Copy it right away.** Stripe shows a live key only once. If you lose it,
+delete that key and create a new one.
+
+## Step 5 — Paste the key into the app
 
 Getting it from laptop to phone/tablet safely: AirDrop, a password manager, or
 a synced clipboard (Universal Clipboard on Apple devices) all work. Avoid
@@ -147,7 +140,7 @@ never sees a card-present charge.
   may use that name.)
 - **“That's your full live secret key …”** — you pasted `sk_live_…`. The app
   deliberately refuses it: it can do *everything* to your account. Create a
-  restricted key (`rk_live_…`) as described above instead.
+  key with limited permissions (`rk_live_…`) as described above instead.
 - **“That's a publishable key”** — `pk_…` keys are for websites, not for this
   app. Copy the restricted key instead.
 - **Nothing shows up in the live feed** — check the device's internet
@@ -166,7 +159,7 @@ Everything works identically in a Stripe sandbox:
 
 1. In the dashboard, open the account picker (top-left) and switch to a
    **sandbox** (or open [dashboard.stripe.com/test/apikeys](https://dashboard.stripe.com/test/apikeys)).
-2. Create the restricted key the same way — it will start with `rk_test_…`.
+2. Create the key the same way — it will start with `rk_test_…`.
 3. Connect it in the app — you'll see a permanent **TEST MODE** banner.
 4. Scan your QR code and "pay" with Stripe's test card:
    `4242 4242 4242 4242`, any future expiry, any CVC.

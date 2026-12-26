@@ -1,0 +1,53 @@
+# Secret scan for .github/workflows/secrets.yml. Run it locally from the root:
+#
+#   gitleaks git . --log-opts=HEAD --redact && gitleaks dir . --redact
+#
+# Every exception below names one invented or public value, or one kind of text
+# that is not a secret. Never add a real key here, also not a revoked one: write
+# test keys so that they match an invented prefix below, or assemble them from
+# parts as firebase/functions/test/stripe-api.test.ts does.
+
+title = "live.tips"
+
+[extend]
+useDefault = true
+
+# The default rules see a webhook signing secret only next to a word like
+# "secret". This one finds it anywhere.
+[[rules]]
+id = "stripe-webhook-signing-secret"
+description = "Stripe webhook signing secret"
+regex = '''\bwhsec_[A-Za-z0-9]{32,}'''
+keywords = ["whsec_"]
+
+[[allowlists]]
+description = "Invented Stripe values in the tests"
+regexes = [
+  '''^rk_test_0123456789abcd''',
+  '''^rk_test_51NxyzABCDEFGH''',
+  '''^[rs]k_(test|live)_abcdefghijklmn''',
+  '''^whsec_9f8e7d6c5b4a''',
+]
+
+# Firebase web keys identify the project and ship in every client. Access is
+# decided by firestore.rules. Named by prefix, so another Google key still fails.
+[[allowlists]]
+description = "Public Firebase web API keys of livetips-app"
+regexes = ['''^AIzaSyDVU''', '''^AIzaSyDfL''', '''^AIzaSyDhL''']
+
+[[allowlists]]
+description = "curl examples that read the key from a shell variable"
+targetRules = ["curl-auth-user"]
+regexes = ['''^["']?\$[A-Z_]+:["']?$''']
+
+[[allowlists]]
+description = "Names of storage slots, such as keychain_migrated_v1"
+targetRules = ["generic-api-key"]
+regexes = ['''^[a-z]+(_[a-z]+)+_v\d+$''']
+
+[[allowlists]]
+description = "CocoaPods checksums"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)Podfile\.lock$''']
+regexes = ['''^[0-9a-f]{40}$''']
