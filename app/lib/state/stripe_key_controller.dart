@@ -347,7 +347,18 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   // --- The device entry ---
 
-  /// Writes into this device's entry for which bands it has a key.
+  /// Whether [key] is known not to be good for [bandId], like after the band
+  /// went to another Stripe account. Such a key helps nobody, so neither this
+  /// device nor another one may count on it.
+  bool fits(String bandId, String key) {
+    final jar = ref.read(accountDataRepositoryProvider).readTipJar(bandId);
+    return jar == null ||
+        stripeKeyIsLive(key) == jar.livemode &&
+            ref.read(localStoreProvider).readStripeDeviceState(bandId).unfitFor !=
+                jar.paymentLinkId;
+  }
+
+  /// Writes into this device's entry for which bands it has a key that fits.
   Future<void> publishKeys() async {
     final repo = _repo;
     if (repo == null) return;
@@ -356,7 +367,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     try {
       for (final id in ref.read(localStoreProvider).readStripeKeyBands(repo.uid)) {
         final key = await secure.readDeviceKey(id);
-        if (key != null) tails[id] = stripeKeyTail(key);
+        if (key != null && fits(id, key)) tails[id] = stripeKeyTail(key);
       }
     } catch (_) {
       return; // Locked keychain: what the entry says stands.
@@ -446,9 +457,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
     final open = ref.read(appStateProvider);
     final usable = key != null &&
-        !(jar != null &&
-            (notes.unfitFor == jar.paymentLinkId ||
-                stripeKeyIsLive(key) != jar.livemode)) &&
+        fits(bandId, key) &&
         !(open.accountId == bandId &&
             open.stripeKeyTrouble == StripeKeyTrouble.dead);
     final connectionId = connection?.connectionId;

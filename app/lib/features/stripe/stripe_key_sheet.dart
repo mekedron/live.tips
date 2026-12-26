@@ -130,6 +130,15 @@ class _StripeKeySheet extends ConsumerWidget {
         ? const <DeviceInfo>[]
         : otherDevicesWithKey(ref.watch(devicesProvider), app.accountId);
     final trouble = app.stripeKeyTrouble;
+    // The key fits again, so there is nothing left to say.
+    ref.listen(appStateProvider.select((app) => app.stripeKeyTrouble),
+        (previous, now) {
+      if (previous == StripeKeyTrouble.unfit &&
+          now == null &&
+          (ModalRoute.of(context)?.isCurrent ?? false)) {
+        Navigator.of(context).pop();
+      }
+    });
     final hint = stripeHint(stripeKeyTail(app.apiKey ?? ''));
 
     final (title, body) = venue
