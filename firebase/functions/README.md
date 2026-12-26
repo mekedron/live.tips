@@ -165,16 +165,15 @@ from git history if a guest-account second-screen route is ever wanted.
 
 ## Cloud Stripe (key custody, webhook tips, and the proxy)
 
-For a **cloud account** (guests included), the app no longer holds the
-artist's Stripe restricted key and never calls `api.stripe.com` with it once
-it is connected:
+For a **cloud account** (guests included) that connected before the key moved to
+the artist's devices, this server holds the Stripe restricted key and calls
+Stripe with it:
 
-1. `stripeConnect {bandId, key, paymentLinkId?, retirePreviousLink?}`
-   validates the key (must be `rk_…`; `sk_…` is refused), probes its
-   permissions, **seals it, checks that it opens, and commits** — and only
-   then touches the artist's Stripe account: old endpoint and link out, and a
-   webhook in if the key allows one. Returns `{ok, livemode, webhook, checks}`.
-   The band doc gets `stripeConnection {livemode, keyHint, connectedAtMs}`,
+1. `stripeConnect` **refuses every key** with `failed-precondition`, reason
+   `update-app` and the text "Update the app to connect Stripe", which an older
+   app shows as it is. The keys stored before keep working until their band
+   moves (see Connections without a key), so their number only falls. Such a
+   band has `stripeConnection {livemode, keyHint, connectedAtMs}` on its doc,
    the only trace of the key a client can read.
 2. A running set **polls** `stripeProxy listEvents`. With a webhook, Stripe
    also pushes each tip to `stripeWebhook`; both use the Stripe object id, so
@@ -265,9 +264,9 @@ override with the `KMS_KEY_RESOURCE` string param if it ever lives elsewhere.
 If KMS is unreachable or unconfigured, every custody path **fails closed**
 (`internal` / 500) — nothing is ever stored or used unencrypted.
 
-### Stripe restricted-key permissions (the app's onboarding checklist)
+### Permissions of a stored key
 
-The key the app's create-key form asks for, and `stripeConnect` probes:
+What the create-key form asked for, and `stripeProxy checkKey` probes:
 
 | Resource               | Permission | Why                                            |
 | ---------------------- | ---------- | ---------------------------------------------- |
@@ -278,13 +277,10 @@ The key the app's create-key form asks for, and `stripeConnect` probes:
 | Products               | **Write**  | the "Tip" product                              |
 | Prices                 | **Write**  | the pay-what-you-want price                    |
 
-**Webhook Endpoints — Write is optional.** The form does not ask for it. A key
-that has it gets a webhook as an extra, so tips between sets arrive too; one
-that does not works through the app's poll, and a card tip between sets then
-raises no notification. `stripeConnect` probes each of these
-read-side and refuses a key that cannot do the job, listing every missing
-permission (`failed-precondition`, `details.checks`). Nothing the key can do
-moves money: no refunds, no payouts, no transfers, no balance.
+**Webhook Endpoints — Write is optional.** A connection whose key had it got a
+webhook, so tips between sets arrive too; the others work through the app's
+poll, and a card tip between sets then raises no notification. Nothing the key
+can do moves money: no refunds, no payouts, no transfers, no balance.
 
 ### The webhook pipeline, precisely
 
@@ -337,8 +333,7 @@ allow, and would not:
   from logs (never logged).
 
 The blast radius is bounded by the restricted key's own permission list —
-which is why `stripeConnect` refuses anything stronger than it needs, and
-especially any `sk_` key, server-side and unconditionally.
+and no `sk_` key was ever taken.
 
 ### Connections without a key
 
@@ -384,6 +379,30 @@ raise `LEDGER_VERSION`: tips stored in between are missing from the ledgers.
 account. `sharesAccountWith` puts those bands under one `accountTag`, and
 `chooseTapBand` picks the one that played, or played last, or connected first.
 
+### Leaving key custody
+
+The scripts for the way out. They run on the machine of whoever does the step,
+with that person's `gcloud` token, print totals only, and change nothing without
+`--apply`.
+
+```sh
+export ACCESS_TOKEN=$(gcloud auth print-access-token)
+node scripts/count-key-moves.mjs                             # only reads
+node scripts/remind-key-move.mjs --until 2027-02-02          # count only
+node scripts/remind-key-move.mjs --until 2027-02-02 --apply  # send
+```
+
+- `count-key-moves.mjs` counts bands, live and test mode apart: with the key on
+  the artist's devices, those of them Stripe has reached, those it has not
+  reached for over a day, and those with the key still here. A new band that
+  connected without ever storing a key here counts as moved. A guest who moved
+  counts nowhere: a guest's band has no connection afterwards.
+- `remind-key-move.mjs` sends one push to every account that still has a band
+  with its key here, on each device with push switched on. `--until` is the end
+  date the app shows. `users/{uid}/private/keyMoveReminder` marks an account as
+  reminded, so a second run skips it. The switches for tips and song requests do
+  not matter here, the device's own push switch does.
+
 ### Keys that were synced in plaintext
 
 The app used to keep the key readable in
@@ -400,13 +419,7 @@ node scripts/seal-existing-keys.mjs --apply --limit 1    # one, then look
 node scripts/seal-existing-keys.mjs --apply              # the rest
 ```
 
-Order matters: KMS and IAM, then the functions, then the app, then this
-script, and last the `firestore.rules` change that refuses new plaintext keys.
-Migrating before the app is out would cut signed-in artists off from Stripe on
-any device without a copy of its own.
-
-Guests (anonymous cloud accounts) get custody as well, but never a webhook:
-nobody could come back to remove it from their Stripe account.
+`firestore.rules` refuses a new plaintext key, so this can only find old ones.
 
 ## Secrets (required — handlers fail closed when unset)
 
@@ -488,7 +501,8 @@ npm run test:emulator   # test-emulator/: the webhook scenarios, about a minute
 npm run emulator        # auth, firestore and functions, to try things
 ```
 
-Both run the project `demo-livetips`. There is no Cloud KMS in the emulator, so
+On other ports, pass a copy of `firebase.json` with `--config` and the functions
+port as `FUNCTIONS_PORT`. Both run the project `demo-livetips`. There is no Cloud KMS in the emulator, so
 a demo project seals with a throwaway key from the source (`src/kms.ts`,
 `isLocalDemo`). That needs the emulator AND a project called `demo-…`; the
 deployed functions have neither, and `test/kms.test.ts` pins it.

@@ -1,6 +1,7 @@
-/// Taking a Stripe key into custody — the one commit both doors share: the
-/// stripeConnect callable (a key typed into the app) and the Firestore trigger
-/// below (a key found in plaintext in the account's own subtree).
+/// Stripe keys in our custody: finding a band's connection, taking it down, and
+/// the one door through which a key still gets in — the Firestore trigger
+/// below, for a key found in plaintext in the account's own subtree. That key is
+/// on the server already; sealing it adds none. stripeConnect refuses new ones.
 ///
 /// The trigger is the migration AND the guard after it. The app used to sync
 /// the key through users/{uid}/bands/{bandId}/secrets/v1.stripeKey in the

@@ -64,10 +64,6 @@ export const STRIPE_PROXY_PER_UID_PER_HOUR = 300;
  */
 export const STRIPE_EVENTS_PER_UID_PER_HOUR = 3600;
 
-/** stripeConnect attempts per uid per hour: connecting is a once-per-band
- * act, and each attempt costs Stripe probes + KMS + webhook churn. */
-export const STRIPE_CONNECTS_PER_UID_PER_HOUR = 10;
-
 /** stripeHookReserve + stripeHookActivate calls per uid per hour. Reserving is
  * also how the app asks which connection is active before it cleans up. */
 export const STRIPE_HOOKS_PER_UID_PER_HOUR = 60;
