@@ -9,6 +9,7 @@ import 'package:live_tips/data/stripe/stripe_clean_up.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/data/stripe/stripe_custody.dart';
+import 'package:live_tips/data/stripe/stripe_hook_api.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_settings.dart';
@@ -210,6 +211,62 @@ void main() {
         expect(phone.app.isTestMode, !isLive);
       });
 
+      test('a half-made tip link of the other mode is not used', () async {
+        final w = StripeWorld()
+          ..stripe.allow(live)
+          ..stripe.allow(test_);
+        await w.addBand();
+        final phone = await w.device();
+        w.liveTips.unreachable = 'stripeHookActivate';
+        await expectLater(
+            phone.stripe.connect(keyOf(!isLive), draft: StripeDevice.draft),
+            throwsA(isA<StripeConnectException>()));
+        final half = phone.local
+            .readStripeDeviceState(StripeWorld.band)
+            .pendingJar!;
+        expect(half.livemode, !isLive);
+        w.liveTips.unreachable = null;
+        final result = await phone.stripe
+            .connect(keyOf(isLive), draft: StripeDevice.draft);
+        expect(result.jar.livemode, isLive);
+        expect(result.jar.paymentLinkId, isNot(half.paymentLinkId));
+      });
+
+      test('before the move the server is asked in the band\'s mode', () async {
+        final w = StripeWorld();
+        await w.addBand(
+            link: w.stripe.addLink(),
+            livemode: isLive,
+            connection: StripeWorld.onServer('wxyz', live: isLive));
+        final phone = await w.device();
+        final requests = phone.container.read(stripeRequestsFactoryProvider)();
+        expect((requests! as ProxyStripeRequests).livemode, isLive);
+      });
+
+      test('what stays after disconnecting before the move is in that mode',
+          () async {
+        final w = StripeWorld();
+        await w.addBand(
+            link: w.stripe.addLink(),
+            livemode: isLive,
+            connection: StripeWorld.onServer('wxyz', live: isLive));
+        final phone = await w.device();
+        w.liveTips.stranded = ['we_1'];
+        final left = await phone.stripe.disconnect();
+        expect(left.webhook, 'we_1');
+        expect(left.livemode, isLive);
+      });
+
+      test('a key of the other mode is not used to clean up', () async {
+        final (w, phone, link) = await moved();
+        await phone.secure.writeDeviceKey(StripeWorld.band, keyOf(!isLive));
+        w.stripe.allow(keyOf(!isLive));
+        final cleanUp = await phone.stripe.cleanUpFor(StripeWorld.band);
+        expect(cleanUp.possible, isFalse);
+        expect(cleanUp.linkIds, [link]);
+        expect(cleanUp.all.livemode, isLive);
+      });
+
       test('disconnecting without the key names the mode to look in',
           () async {
         final (w, _, _) = await moved();
@@ -326,6 +383,42 @@ void main() {
             (await requests.listPayments('checkout/sessions', createdGte: 0))
                 .items
                 .single['livemode'],
+            isLive);
+      }
+    });
+
+    test('of a card on the reader is the key\'s', () async {
+      for (final isLive in [true, false]) {
+        final charge = {
+          'account': 'A',
+          'id': 'ch_1',
+          'status': 'succeeded',
+          'paid': true,
+          'amount': 500,
+          'currency': 'eur',
+          'created': 1,
+          'payment_method_details': {
+            'type': 'card_present',
+            'card_present': {'brand': 'visa'},
+          },
+        };
+        final stripe = FakeStripe()..allow(keyOf(isLive));
+        stripe.charges.add(charge);
+        stripe.events.add({
+          'account': 'A',
+          'id': 'evt_1',
+          'type': 'charge.succeeded',
+          'created': 1,
+          'data': {'object': charge},
+        });
+        final requests = StripeRequests(
+            StripeClient(keyOf(isLive), httpClient: stripe.client()));
+        final event = (await requests.listTipEvents()).events.single;
+        expect(StripeTipReport.fromEvent(event)!.tip.livemode, isLive);
+        final listed =
+            (await requests.listPayments('charges', createdGte: 0)).items.single;
+        expect(
+            StripeTipReport.fromObject(listed, checkout: false)!.tip.livemode,
             isLive);
       }
     });
@@ -617,6 +710,34 @@ void main() {
                   oldKeyLive: isLive,
                   hadTipLink: true,
                   changedAccount: true,
+                ),
+                onDone: () {},
+              ),
+            ),
+            device: phone);
+        await tester.tap(find.text('Open your keys in Stripe'));
+        await tester.pump();
+        expect(urls, [apiKeysDashboardUrl(livemode: isLive)]);
+      });
+
+      testWidgets('an old key of unknown mode is looked for on the $mode page '
+          'of a $mode band', (tester) async {
+        final urls = opened(tester);
+        final w = StripeWorld();
+        late StripeDevice phone;
+        await tester.runAsync(() async {
+          await w.addBand(link: w.stripe.addLink(), livemode: isLive);
+          phone = await w.device(guest: true);
+        });
+        await open(
+            tester,
+            Scaffold(
+              body: StripeConnectedView(
+                connected: const StripeConnected(
+                  newKey: 'abcd',
+                  oldTail: 'wxyz',
+                  hadTipLink: true,
+                  changedAccount: false,
                 ),
                 onDone: () {},
               ),

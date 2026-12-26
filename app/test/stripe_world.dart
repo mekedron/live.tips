@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -32,6 +33,7 @@ class FakeStripe {
   final requests = <({String method, String path, String key})>[];
   final events = <Map<String, dynamic>>[];
   final sessions = <Map<String, dynamic>>[];
+  final charges = <Map<String, dynamic>>[];
 
   bool offline = false;
 
@@ -145,6 +147,11 @@ class FakeStripe {
           'data': [for (final s in sessions) if (mine(s)) s],
           'has_more': false,
         });
+      case ('GET', 'charges', null):
+        return (200, {
+          'data': [for (final c in charges) if (mine(c)) c],
+          'has_more': false,
+        });
       case ('GET', _, null):
         return (200, {'data': <dynamic>[], 'has_more': false});
       default:
@@ -192,6 +199,9 @@ class FakeLiveTips {
 
   /// How many of the next catch-up calls the server is not ready for.
   int waiting = 0;
+
+  /// Webhooks the server says it could not remove, of a key it held.
+  List<String> stranded = const [];
 
   /// Active connections by id.
   final connections = <String, Map<String, dynamic>>{};
@@ -267,7 +277,7 @@ class FakeLiveTips {
         return {'replacedEndpointId': replaced};
       case 'stripeDisconnect':
         await band.update({'stripeConnection': FieldValue.delete()});
-        return {'ok': true, 'strandedEndpoints': <String>[]};
+        return {'ok': true, 'strandedEndpoints': stranded};
       case 'stripeCatchUp':
         final status = waiting > 0 ? 'waiting' : 'stored';
         if (waiting > 0) waiting--;
@@ -355,6 +365,7 @@ class StripeWorld {
     bool guest = false,
     DeviceKind kind = DeviceKind.performer,
     StripeDevice? restarts,
+    List<Override> also = const [],
   }) async {
     final local = restarts?.local ?? await seededStore();
     if (restarts == null) {
@@ -393,6 +404,7 @@ class StripeWorld {
         kind: kind.name,
         describe: () async => DeviceDescription(name: id, platform: 'ios'),
       )),
+      ...also,
     ]);
     addTearDown(container.dispose);
     await db.doc('users/$uid/devices/$id').set({
