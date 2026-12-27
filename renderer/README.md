@@ -7,7 +7,7 @@ full vessels into two small pyramids at its sides; open beer glasses stand in
 rows there. The money can look like
 euros, dollars, gold or no currency at all. Two renderers, one bridge:
 
-- **`src/stage3d/`** — three.js (vendored r180): 13 vessels, 7 scenes. The
+- **`src/stage3d/`** — three.js (vendored r180): 13 vessels, 8 scenes. The
   pint, the hat, the tin, the bucket, the medieval fair, the metro underpass, the pub, the night street, the concert stage and the café are models baked into
   the files (see `src/stage3d/models.js`), the rest is made in code; PMREM reflections, bloom quality tier,
   orbit camera.
@@ -51,6 +51,19 @@ works everywhere without a fetch, also from `file://` in the app.
 The code is in `src/stage3d/scenes/files.js`. What a scene file takes from `stage.js` is in
 `src/stage3d/scenes/kit.js`. Models are packed without loss by `pack.mjs`.
 
+| First download, packed with gzip | KB |
+|---|---|
+| `stage.js` with the scene `abstract` | 238 |
+| and the pub | 37 more |
+| and the café | 40 more |
+| and the metro | 33 more |
+| and the concert stage | 31 more |
+| and the night street | 25 more |
+| and the fair by day (25 for the shape, 70 for its light and sky) | 95 more |
+| and the fair in the evening (the same 25, and 63) | 88 more |
+
+`npm run build` prints these sizes.
+
 ## Models
 
 The hat, the tin, the bucket, the money bag, the fair, the metro, the pub, the street, the concert stage and the café come from Blender scripts in
@@ -62,7 +75,8 @@ when one is missing there.
 
 | | Limit |
 |---|---|
-| `stage.js` | 1.6 MB, 760 KB packed with gzip |
+| `stage.js` | 260 KB packed with gzip (now 238) |
+| All files of one scene together | 120 KB packed with gzip |
 | Whole frame | 90 draw calls, 160,000 triangles |
 | Scene | 40 draw calls, 60,000 triangles, pictures up to 2048 pixels |
 | Vessel | 3,000 triangles, 1,500 for its full copy, file 60 KB |
