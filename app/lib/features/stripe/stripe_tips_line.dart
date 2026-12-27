@@ -72,7 +72,7 @@ class StripeTipsLine extends StatelessWidget {
         : TextButton(
             onPressed: action,
             child: Text(s.t(problem.needsNewKey
-                ? 'stripe.card.button'
+                ? 'onboarding.connect.title'
                 : 'stripe.late.retry')),
           );
     return Padding(

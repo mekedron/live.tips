@@ -36,8 +36,8 @@ class StripeCleanUp {
   bool _tipLinkOff = false;
 
   /// Returns what is left. Throws when Stripe cannot be reached or refuses the
-  /// key.
-  Future<StripeLeftovers> run() async {
+  /// key. [onTipLinkOff] runs as soon as [tipLinkOff] is true.
+  Future<StripeLeftovers> run({Future<void> Function()? onTipLinkOff}) async {
     final requests = this.requests;
     if (requests == null) return all;
     var hookStays = false;
@@ -46,7 +46,10 @@ class StripeCleanUp {
       for (final id in linkIds) {
         try {
           await requests.deactivatePaymentLink(id);
-          if (all.links && id == linkIds.first) _tipLinkOff = true;
+          if (all.links && id == linkIds.first) {
+            _tipLinkOff = true;
+            await onTipLinkOff?.call();
+          }
         } on StripeApiException catch (e) {
           if (e.isNotFound) continue;
           if (!e.isPermissionError) rethrow;

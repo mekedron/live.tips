@@ -137,7 +137,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         : ref
             .read(authControllerProvider.notifier)
             .recordTermsAcceptance(repo.uid, termsLanguage);
+    // Before its turn: a disconnect that is being finished right now stops.
+    final noted = repo == null
+        ? null
+        : ref
+            .read(stripeLeftoversProvider.notifier)
+            .connectingAgain(repo.uid, bandId);
     return _inTurn(() async {
+      await noted;
       if (repo == null || _repo != repo) {
         throw const StripeConnectException(StripeConnectFailure.server);
       }
@@ -158,6 +165,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       } finally {
         await _showLeftovers();
       }
+      await ref
+          .read(stripeLeftoversProvider.notifier)
+          .closeDisconnect(repo.uid, bandId);
+      _showOffTipLinks();
       if (!_isOpen(bandId)) return result;
       _known = (
         repo.readStripeConnection(bandId)?.connectionId,
@@ -173,6 +184,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// old one, whatever became of the page the key was pasted on.
   Future<void> _showLeftovers() async {
     if (ref.mounted) await ref.read(stripeLeftoversProvider.notifier).show();
+  }
+
+  void _showOffTipLinks() {
+    if (ref.mounted) {
+      ref.read(appStateProvider.notifier).refreshOffTipLinks();
+    }
   }
 
   /// The steps after the band's new key is saved, also when they were cut off
@@ -688,7 +705,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       var resumes = true;
       try {
         resumes = await repo.readPendingKey(bandId) != null;
-        if (!resumes && app.stripeKeyTrouble == StripeKeyTrouble.dead) {
+        if (!resumes &&
+            // A repair would work against the disconnect that is not finished
+            // ([settleLeftovers]).
+            (app.tipLinkOff || app.stripeKeyTrouble == StripeKeyTrouble.dead)) {
           return true;
         }
         final verdict = await _connector(repo).check(bandId);
@@ -919,16 +939,41 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       // The other device waits for this entry. Without a network it is
       // written later, and the key is here all the same.
       unawaited(publishKeys(transfer: transfer));
+      // A disconnect may have waited for a key.
+      unawaited(settleLeftovers(ask: true));
     });
   }
 
   // --- Leaving ---
 
+  /// How many pages for a new key are open.
+  int _keyPages = 0;
+
+  /// A page for a new key opens: the artist may want this band on Stripe again,
+  /// so the app finishes no disconnect by itself until it is closed with
+  /// [keyPageClosed].
+  void keyPageOpened() => _keyPages++;
+
+  void keyPageClosed() => _keyPages--;
+
+  /// The artist goes for a key for the open band, in Stripe or from another
+  /// device. From here on, also after a restart, only the artist finishes a
+  /// disconnect that was cut off.
+  Future<void> goesForKey() async {
+    final repo = _repo;
+    if (repo == null) return;
+    await ref
+        .read(stripeLeftoversProvider.notifier)
+        .connectingAgain(repo.uid, ref.read(appStateProvider).accountId);
+  }
+
   /// Disconnects band [bandId], and touches no other one: until this is done
   /// the artist can open another. With a working key the webhook and the links
   /// are removed at Stripe first; when Stripe cannot be reached nothing
   /// happens at all, and the error is thrown: [StripeTipLinkOff] when it was
-  /// too late for that. Returns what stays there, held for the caller to show.
+  /// too late for that. The app then finishes by itself as soon as it can
+  /// ([settleLeftovers]), also after a restart. Returns what stays there, held
+  /// for the caller to show.
   Future<KeptLeftovers?> disconnect(String bandId) {
     final data = ref.read(accountDataRepositoryProvider);
     return _inTurn(() async {
@@ -936,80 +981,115 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         // Another account is open by now.
         throw const StripeNetworkException('Could not reach live.tips.');
       }
-      final repo = data is FirestoreRepository ? data : null;
-      final connection = data.readStripeConnection(bandId);
-      final jar = data.readTipJar(bandId);
-      var left = const StripeLeftovers(bandName: '');
-      var linkOff = false;
-      final leftovers = ref.read(stripeLeftoversProvider.notifier);
-      StripeLeavingAttempt? attempt;
-      final onServer = connection != null && !connection.onDevices;
-      if (onServer) {
-        // The server's key cleans up the webhook; the link goes first.
-        final requests = repo == null
-            ? null
-            : ProxyStripeRequests(
-                invoke: ref.read(accountCallablesProvider)(repo.uid),
-                bandId: bandId,
-                livemode: connection.livemode,
-              );
-        try {
-          if (jar != null) {
-            await requests?.deactivatePaymentLink(jar.paymentLinkId);
-            linkOff = requests != null;
-          }
-        } catch (_) {
-        } finally {
-          requests?.close();
-        }
-      } else if (repo != null) {
-        final cleanUp = await cleanUpFor(bandId);
-        attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp]);
-        try {
-          left = await cleanUp.run();
-          await leftovers.narrow(attempt, left);
-        } on StripeApiException catch (e) {
-          await leftovers.refused(attempt);
-          // Stripe turned the key down: that is another question.
-          if (e.statusCode == 401 || !cleanUp.tipLinkOff) rethrow;
-          throw const StripeTipLinkOff();
-        } catch (_) {
-          await leftovers.refused(attempt);
-          if (cleanUp.tipLinkOff) throw const StripeTipLinkOff();
-          rethrow;
-        }
-        linkOff = cleanUp.tipLinkOff;
-      }
-      final List<String> stranded;
       try {
-        stranded = await ref
-            .read(appStateProvider.notifier)
-            .disconnectStripe(data, bandId);
+        return await _disconnect(data, bandId);
+      } finally {
+        _showOffTipLinks();
+      }
+    });
+  }
+
+  /// [resumes] is the list of the disconnect that this one goes on with.
+  Future<KeptLeftovers?> _disconnect(AccountDataRepository data, String bandId,
+      {KeptLeftovers? resumes}) async {
+    final repo = data is FirestoreRepository ? data : null;
+    final connection = data.readStripeConnection(bandId);
+    final jar = data.readTipJar(bandId);
+    var left = const StripeLeftovers(bandName: '');
+    var linkOff = false;
+    final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    StripeLeavingAttempt? attempt;
+    final onServer = connection != null && !connection.onDevices;
+    if (onServer) {
+      // The server's key cleans up the webhook; the link goes first.
+      final requests = repo == null
+          ? null
+          : ProxyStripeRequests(
+              invoke: ref.read(accountCallablesProvider)(repo.uid),
+              bandId: bandId,
+              livemode: connection.livemode,
+            );
+      try {
+        if (jar != null) {
+          await requests?.deactivatePaymentLink(jar.paymentLinkId);
+          linkOff = requests != null;
+          // One that is resumed has this note already.
+          if (repo != null && resumes == null) {
+            await leftovers.tipLinkIsOffFor(repo.uid, bandId,
+                linkId: jar.paymentLinkId,
+                connectedAtMs: connection.connectedAtMs);
+          }
+        }
       } catch (_) {
-        if (attempt != null) await leftovers.unclear(attempt);
-        if (linkOff) throw const StripeTipLinkOff();
+      } finally {
+        requests?.close();
+      }
+    } else if (repo != null) {
+      final cleanUp = await cleanUpFor(bandId);
+      attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp],
+          resumes: resumes != null);
+      try {
+        left = await cleanUp.run(
+            onTipLinkOff: () => leftovers.tipLinkIsOff(attempt!));
+        await leftovers.narrow(attempt, left);
+      } on StripeApiException catch (e) {
+        cleanUp.tipLinkOff
+            ? await leftovers.unclear(attempt, ask: resumes == null)
+            : await leftovers.refused(attempt, ask: resumes == null);
+        // Stripe turned the key down: that is another question.
+        if (e.statusCode == 401 || !cleanUp.tipLinkOff) rethrow;
+        throw const StripeTipLinkOff();
+      } catch (_) {
+        // Without a network nobody knows whether the link is off by now.
+        await leftovers.unclear(attempt, ask: resumes == null);
+        if (cleanUp.tipLinkOff) throw const StripeTipLinkOff();
         rethrow;
       }
-      if (attempt != null) await leftovers.confirm(attempt);
-      if (onServer && stranded.isNotEmpty) {
-        left = StripeLeftovers(
-            bandName: _nameOf(data, bandId),
-            webhook: stranded.join(', '),
-            livemode: connection.livemode);
+      linkOff = cleanUp.tipLinkOff;
+    }
+    final List<String> stranded;
+    try {
+      if (resumes != null) {
+        final now = await repo!.fetchStripeBand(bandId);
+        if (now == null ||
+            _letGo(resumes, now) != null ||
+            _keyPages > 0 ||
+            leftovers.isConnectingAgain(repo.uid, bandId)) {
+          // Another device was faster, or the artist connects again. The next
+          // look sorts it out.
+          throw const StripeNetworkException('The band has changed.');
+        }
       }
-      final kept = left.isEmpty
-          ? null
-          : KeptLeftovers(
-              attempt?.cleanUps.firstOrNull?.id ??
-                  jar?.paymentLinkId ??
-                  left.webhook ??
-                  '',
-              left,
-              uid: repo?.uid);
-      if (kept != null) await leftovers.hold(kept);
-      await _afterDisconnect(data, bandId);
-      return kept;
-    });
+      stranded = await ref
+          .read(appStateProvider.notifier)
+          .disconnectStripe(data, bandId);
+    } catch (_) {
+      if (attempt != null) {
+        await leftovers.unclear(attempt, ask: resumes == null);
+      }
+      if (linkOff) throw const StripeTipLinkOff();
+      rethrow;
+    }
+    if (attempt != null) await leftovers.confirm(attempt);
+    if (repo != null) await leftovers.closeDisconnect(repo.uid, bandId);
+    if (onServer && stranded.isNotEmpty) {
+      left = StripeLeftovers(
+          bandName: _nameOf(data, bandId),
+          webhook: stranded.join(', '),
+          livemode: connection.livemode);
+    }
+    final kept = left.isEmpty
+        ? null
+        : KeptLeftovers(
+            attempt?.cleanUps.firstOrNull?.id ??
+                jar?.paymentLinkId ??
+                left.webhook ??
+                '',
+            left,
+            uid: repo?.uid);
+    if (kept != null) await leftovers.hold(kept);
+    await _afterDisconnect(data, bandId);
+    return kept;
   }
 
   /// What fans and the artist know the band as.
@@ -1060,7 +1140,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   ///
   /// When the server did what it was asked, the rest of the work is done here,
   /// and what stays at Stripe is shown. While it has not, the lists follow what
-  /// it has, and are dropped after a day.
+  /// it has, and are dropped after a day. A disconnect that stopped after the
+  /// tip link was switched off is finished instead.
   Future<void> settleLeftovers({bool ask = false}) async {
     if (!await _look(ask: ask) || _watching) return;
     // The bands go first and the account last, so the end can be near.
@@ -1103,6 +1184,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         debugPrint('stripe leftovers: ${e.runtimeType}');
       }
       if (ref.mounted) await ref.read(stripeLeftoversProvider.notifier).show();
+      _showOffTipLinks();
       return emptied;
     });
   }
@@ -1145,7 +1227,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       } else if (bands[mark.bandId]?.stripe case final band?
           when mark.leaving == StripeLeaving.disconnect) {
         final letGo = _letGo(kept, band);
-        if (letGo == null) continue;
+        if (letGo == null) {
+          await _resumeDisconnect(repo, kept, band);
+          continue;
+        }
         if (letGo) {
           // Something changed since the server was read: another look.
           if (!await repo.clearDisconnectedTipJar(mark.bandId, kept.id)) {
@@ -1154,7 +1239,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           }
           done.add(mark.bandId);
           await _finish(repo, kept, bandGone: false);
-        } else {
+        } else if (!await _stillOff(repo, kept, band)) {
           await leftovers.read([kept]);
         }
       }
@@ -1171,7 +1256,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     ];
     await leftovers.read([
       for (final kept in stands)
-        if (kept.unconfirmed!.agedAt(now)) kept,
+        if (!kept.tipLinkOff && kept.unconfirmed!.agedAt(now)) kept,
     ]);
     await _followBands(repo, {
       for (final MapEntry(:key, :value) in bands.entries)
@@ -1192,11 +1277,131 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final link = band.tipJar?.paymentLinkId;
     if (link != null && link != kept.id) return false;
     if (band.connection case final connection?) {
-      return connection.connectionId == before ? null : false;
+      return connection.connectionId == before &&
+              (connection.onDevices ||
+                  connection.connectedAtMs == kept.unconfirmed!.connectedAtMs)
+          ? null
+          : false;
     }
     // A guest has no connection, only the tip link.
-    return before != null || link == null ? true : null;
+    return before != null ||
+            kept.unconfirmed!.connectedAtMs != null ||
+            link == null
+        ? true
+        : null;
   }
+
+  /// Whether the tip link of [kept] is off at Stripe. Null when this device has
+  /// no key that could say so.
+  Future<bool?> _tipLinkOff(FirestoreRepository repo, KeptLeftovers kept) async {
+    final bandId = kept.unconfirmed!.bandId;
+    final key = await workingKey(bandId);
+    if (key == null) return null;
+    final requests = StripeRequests(_client(key));
+    try {
+      return switch (await requests.linkActive(kept.id)) {
+        null => null,
+        final active => !active,
+      };
+    } on StripeApiException catch (e) {
+      if (e.isAuthError && _isOpen(bandId)) {
+        final app = ref.read(appStateProvider);
+        if (app.apiKey == key) {
+          ref.read(appStateProvider.notifier).stripeKeyRefused(app.keyInUse);
+        }
+      }
+      if (e.isAuthError || e.isPermissionError) return null;
+      rethrow;
+    } finally {
+      requests.close();
+    }
+  }
+
+  /// Whether [band] has got another connection since the disconnect of [kept]
+  /// stopped, and still the tip link that is off. Nobody can tell whether the
+  /// artist wanted that, so Home goes on asking.
+  Future<bool> _stillOff(
+      FirestoreRepository repo, KeptLeftovers kept, StripeBand band) async {
+    if (!kept.tipLinkOff || band.tipJar?.paymentLinkId != kept.id) return false;
+    if (_plays) {
+      _looked = null;
+      return true;
+    }
+    try {
+      return await _tipLinkOff(repo, kept) ?? false;
+    } catch (_) {
+      _looked = null;
+      return true;
+    }
+  }
+
+  /// Goes on with the disconnect of [kept], which the artist has confirmed.
+  /// The server still has the band as it was then ([band]), but that alone does
+  /// not prove that nobody connected it again: a guest's connection leaves no
+  /// trace there. A link that works does. Without a key that can look, it goes
+  /// on only when nothing else is left to remove at Stripe. Once the artist
+  /// connects the band again, or may be about to, it only looks.
+  Future<void> _resumeDisconnect(
+      FirestoreRepository repo, KeptLeftovers kept, StripeBand band) async {
+    final bandId = kept.unconfirmed!.bandId;
+    final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    if (_plays) {
+      _looked = null;
+      return;
+    }
+    try {
+      var list = kept;
+      if (band.connection == null || band.connection!.onDevices) {
+        final off = await _tipLinkOff(repo, kept);
+        if (off == false) {
+          await leftovers.read([kept]);
+          _showOffTipLinks();
+          unawaited(check());
+          return;
+        }
+        if (off == true && !kept.tipLinkOff) {
+          final local = ref.read(localStoreProvider);
+          // As it is now: Stripe took its time.
+          final now = local
+              .readStripeLeftovers()
+              .where((now) => now.id == kept.id && now.unconfirmed != null)
+              .firstOrNull;
+          if (now == null) return;
+          list = now.withTipLinkOff();
+          await local.keepStripeLeftovers(list);
+        }
+        if (off == null && !(await cleanUpFor(bandId)).all.isEmpty) return;
+      }
+      if (!list.tipLinkOff ||
+          leftovers.isConnectingAgain(repo.uid, bandId)) {
+        return;
+      }
+      if (!repo.isWarm ||
+          _plays ||
+          _keyPages > 0 ||
+          _letGo(list, _stripeHere(repo, bandId)) != null) {
+        // Not the moment: this device does not know the band yet, or plays, or
+        // the artist has a page for a new key open.
+        _looked = null;
+        return;
+      }
+      final stays = await _disconnect(repo, bandId, resumes: list);
+      if (stays != null) await leftovers.release(stays);
+    } catch (e) {
+      // Home says that it is not finished, and the next look tries again.
+      _looked = null;
+      debugPrint('stripe disconnect, finishing: ${e.runtimeType}');
+    }
+  }
+
+  /// During a set nothing asks Stripe about an open disconnect.
+  bool get _plays => ref.read(liveSessionProvider) != null;
+
+  static StripeBand _stripeHere(FirestoreRepository repo, String bandId) => (
+        connection: repo.readStripeConnection(bandId),
+        tipJar: repo.readTipJar(bandId),
+        settings: repo.readBandSettings(bandId),
+      );
 
   /// The server did what [kept] was saved for.
   Future<void> _finish(FirestoreRepository repo, KeptLeftovers kept,
@@ -1402,11 +1607,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       return StripeCleanUp(
           requests: null, all: StripeLeftovers(bandName: name));
     }
-    return _cleanUpOfBand(repo, bandId, name, (
-      connection: repo.readStripeConnection(bandId),
-      tipJar: repo.readTipJar(bandId),
-      settings: repo.readBandSettings(bandId),
-    ));
+    return _cleanUpOfBand(repo, bandId, name, _stripeHere(repo, bandId));
   }
 
   Future<StripeCleanUp> _cleanUpOfBand(FirestoreRepository repo, String bandId,
@@ -1432,13 +1633,20 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         !(open.accountId == bandId &&
             open.stripeKeyTrouble == StripeKeyTrouble.dead);
     final connectionId = connection?.connectionId;
+    // Already switched off, and no song has one.
+    final linksDone = !usable &&
+        songLinks.isEmpty &&
+        ref
+            .read(localStoreProvider)
+            .readOffTipLinks()
+            .contains(jar?.paymentLinkId);
     return StripeCleanUp(
       requests: usable ? StripeRequests(_client(key)) : null,
       all: StripeLeftovers(
         bandName: name,
         pageName: jar?.displayName,
         webhook: connectionId == null ? null : stripeWebhookUrl(connectionId),
-        links: jar != null,
+        links: jar != null && !linksDone,
         songs: songLinks.length,
         livemode: connection?.livemode ?? jar?.livemode ?? true,
       ),

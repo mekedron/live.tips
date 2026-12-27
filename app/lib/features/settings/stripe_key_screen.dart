@@ -5,11 +5,9 @@ import '../../core/theme.dart';
 import '../../data/stripe/stripe_client.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
-import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
-import '../shell/app_shell.dart' show kRailBreakpoint;
 import '../stripe/stripe_settings_view.dart';
 import '../stripe/stripe_widgets.dart';
 
@@ -84,7 +82,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       setState(() => _checks = result);
       if (!result.allOk) {
         setState(
-          () => _error = context.s.t('settings.stripe_key.error_permissions'),
+          () => _error = context.s.t('stripe.error.permissions'),
         );
         return;
       }
@@ -261,7 +259,6 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     final app = ref.watch(appStateProvider);
     final connected = app.hasStripe;
     final s = context.s;
-    final wide = MediaQuery.sizeOf(context).width >= kRailBreakpoint;
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.stripe_key.title'))),
@@ -298,22 +295,13 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
             StripeReplaceWarning(s.t('settings.stripe_key.replace_warning')),
             const SizedBox(height: 14),
           ],
-          StripeCreateKeyCard(
-            title: s.t('settings.stripe_key.create_key_heading'),
-            webhook: false,
-          ),
-          if (wide) ...[
-            const SizedBox(height: 14),
-            const StripePermissionsCard(webhook: false),
-          ],
+          const StripeCreateKeyCard(webhook: false),
           const SizedBox(height: 14),
           StripeKeyFieldCard(
             title: s.t(connected
                 ? 'settings.stripe_key.paste_title_connected'
                 : 'settings.stripe_key.paste_title_new'),
-            note: s.t(ref.watch(keyInBrowserStorageProvider)
-                ? 'settings.stripe_key.storage_note_web'
-                : 'settings.stripe_key.storage_note'),
+            note: stripeKeyNote(s, ref),
             controller: _keyController,
             error: _error,
             onChanged: () => setState(() {

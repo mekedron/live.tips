@@ -286,11 +286,13 @@ Future<void> offerToReplaceStripeKeys(
 
 /// "Disconnect Stripe", from the question to what is left to do. True when the
 /// band is disconnected. Throws the app's Stripe exceptions with nothing
-/// changed. [onStart] is called when the work begins.
+/// changed. [onStart] is called when the work begins. [confirmed] when the
+/// artist has answered the first question before.
 Future<bool> disconnectStripeWithQuestions(
   BuildContext context,
   WidgetRef ref, {
   required VoidCallback onStart,
+  bool confirmed = false,
 }) async {
   if (ref.read(venueModeActiveProvider)) {
     await showStripeKeySheet(context, ref);
@@ -302,7 +304,8 @@ Future<bool> disconnectStripeWithQuestions(
   final serverCleansUp = app.stripeOnServer &&
       !stripeMoveOver(ref.read(stripeMoveEndsProvider));
   if (serverCleansUp || (!app.stripeOnServer && app.canChangeStripe)) {
-    if (!await _confirmDisconnect(context) || !context.mounted) return false;
+    if (!confirmed && !await _confirmDisconnect(context)) return false;
+    if (!context.mounted) return false;
     onStart();
     try {
       return await _disconnect(context, ref, app.accountId);
@@ -319,11 +322,63 @@ Future<bool> disconnectStripeWithQuestions(
       notifier.stripeKeyRefused(app.keyInUse);
     }
   }
-  if (!await _confirmWithoutKey(context, ref) || !context.mounted) {
-    return false;
-  }
+  // With nothing left at Stripe, the key makes no difference.
+  final nothingStays = app.tipLinkOff &&
+      (await ref.read(stripeKeyProvider.notifier).cleanUpFor(app.accountId))
+          .all
+          .isEmpty;
+  if (!context.mounted) return false;
+  if (!nothingStays && !await _confirmWithoutKey(context, ref)) return false;
+  if (!context.mounted) return false;
   onStart();
   return _disconnect(context, ref, app.accountId);
+}
+
+/// On Home while a disconnect is not finished and the tip link is already off.
+/// The app goes on by itself when it can ([StripeKeyController.settleLeftovers]);
+/// this is for when it cannot.
+class StripeDisconnectCard extends ConsumerStatefulWidget {
+  const StripeDisconnectCard({super.key});
+
+  @override
+  ConsumerState<StripeDisconnectCard> createState() =>
+      _StripeDisconnectCardState();
+}
+
+class _StripeDisconnectCardState extends ConsumerState<StripeDisconnectCard> {
+  bool _busy = false;
+
+  Future<void> _finish() async {
+    // The card goes when it is done.
+    final messenger = ScaffoldMessenger.of(context);
+    final s = context.s;
+    void say(String key) => messenger
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(s.t(key))));
+    try {
+      final done = await disconnectStripeWithQuestions(context, ref,
+          confirmed: true, onStart: () => setState(() => _busy = true));
+      if (done) say('settings.stripe_key.disconnected_snack');
+    } catch (_) {
+      say('stripe.disconnect_link_off');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return StripeNotice(
+      icon: Icons.link_off_rounded,
+      title: s.t('stripe.card_link_off.title'),
+      body: s.t('stripe.card_link_off.body'),
+      action: s.t('stripe.card_link_off.button'),
+      onAction: _busy ? null : _finish,
+      link: s.t('onboarding.connect.title'),
+      onLink: _busy ? null : () => openStripeSteps(context),
+    );
+  }
 }
 
 Future<bool> _disconnect(
@@ -380,7 +435,11 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(s.t('stripe.warn.disc_body')),
-            StripeStaysRows(webhook: app.stripeConnection?.endpointId != null),
+            StripeStaysRows(
+              webhook: app.stripeConnection?.endpointId != null,
+              links: !app.tipLinkOff ||
+                  app.band.songRequests.stripeLinkTargets.isNotEmpty,
+            ),
             const SizedBox(height: 18),
             Consumer(builder: (context, ref, _) {
               final get = devicesToAskForKey(ref.watch(devicesProvider), app)
@@ -410,7 +469,7 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
   if (choice == _WithoutKey.anyway) return true;
   if (choice != null && context.mounted) {
     await (choice == _WithoutKey.get
-        ? openGetStripeKey(context, ref)
+        ? openGetStripeKey(context, ref, toDisconnect: true)
         : openStripeSteps(context));
   }
   return false;
@@ -418,9 +477,10 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
 
 /// What stays at Stripe, in the words of a dialog that asks before.
 class StripeStaysRows extends StatelessWidget {
-  const StripeStaysRows({super.key, required this.webhook});
+  const StripeStaysRows({super.key, required this.webhook, this.links = true});
 
   final bool webhook;
+  final bool links;
 
   @override
   Widget build(BuildContext context) {
@@ -431,7 +491,7 @@ class StripeStaysRows extends StatelessWidget {
       children: [
         for (final text in [
           if (webhook) s.t('stripe.warn.disc_hook'),
-          s.t('stripe.warn.disc_links'),
+          if (links) s.t('stripe.warn.disc_links'),
         ])
           Padding(
             padding: const EdgeInsets.only(top: 12),

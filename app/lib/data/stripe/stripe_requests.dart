@@ -166,11 +166,11 @@ class StripeRequests {
   static const _permissionLabels = {
     'checkout/sessions': 'Checkout Sessions',
     'events': 'Events',
-    'charges': 'Charges',
+    'charges': 'Charges and Refunds',
     'payment_links': 'Payment Links',
     'products': 'Products',
     'prices': 'Prices',
-    _kWebhookEndpoints: 'Webhook Endpoints',
+    _kWebhookEndpoints: 'Webhook Endpoints, Event Destinations',
   };
 
   /// The check list for a key that failed at creating something: reading was
@@ -187,14 +187,23 @@ class StripeRequests {
 
   /// Whether this key's Stripe account has [paymentLinkId]. Only a 404 says
   /// no: every other failure says nothing about the link and is thrown.
-  Future<bool> linkVisible(String paymentLinkId) async {
+  Future<bool> linkVisible(String paymentLinkId) async =>
+      await linkActive(paymentLinkId) != null;
+
+  /// Whether fans can pay through [paymentLinkId]. Null when this key's Stripe
+  /// account does not have it.
+  Future<bool?> linkActive(String paymentLinkId) async {
     try {
-      await client.get('payment_links/$paymentLinkId');
-      return true;
+      final link = await client.get('payment_links/$paymentLinkId');
+      return link['active'] != false;
     } on StripeApiException catch (e) {
-      if (e.isNotFound) return false;
+      if (e.isNotFound) return null;
       rethrow;
     }
+  }
+
+  Future<void> activatePaymentLink(String paymentLinkId) async {
+    await client.post('payment_links/$paymentLinkId', {'active': 'true'});
   }
 
   // --- The webhook endpoint through which Stripe reports to the server ---

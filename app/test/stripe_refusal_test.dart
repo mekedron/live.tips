@@ -359,7 +359,7 @@ void main() {
                   when(dead && !c.complete));
               expect(find.text(_t('stripe.card_no_read.body')),
                   when(forbidden && !c.complete));
-              expect(find.text(_t('stripe.card.button')),
+              expect(find.text(_t('onboarding.connect.title')),
                   when(dead || forbidden && !c.complete));
 
               // The list, which a phone does not have.
@@ -406,7 +406,7 @@ void main() {
         final c = _Case(artist);
         await tester.runAsync(c.start);
         await c.open(tester, const HomeScreen());
-        expect(find.text(_t('stripe.card.button')), findsNothing);
+        expect(find.text(_t('onboarding.connect.title')), findsNothing);
         expect(c.app.stripeKeyTrouble, isNull);
       });
 
@@ -461,7 +461,7 @@ void main() {
           ..listen(stripeRequestsProvider, (_, _) {})
           ..listen(pushNudgeVisibleProvider, (_, _) {});
         await c.open(tester, const HomeScreen(), size: const Size(599, 1600));
-        await tester.tap(find.text(_t('stripe.card.button')));
+        await tester.tap(find.text(_t('onboarding.connect.title')));
         await c.settle(tester);
         if (artist == _Artist.noAccount) {
           expect(find.byType(StripeKeyScreen), findsOneWidget);
@@ -519,7 +519,9 @@ void main() {
       );
       await c.open(tester, moving);
       expect(find.text(_t('stripe.card_dead.body_missing')), findsOneWidget);
-      expect(find.text(_t('stripe.card.title')), findsNothing);
+      // Both cards have the same title and button.
+      expect(find.text(_t('stripe.card.title')), findsOneWidget);
+      expect(find.textContaining('We kept the key'), findsNothing);
     });
 
     testWidgets('"Try again" asks once more', (tester) async {
@@ -562,7 +564,7 @@ void main() {
                   key == line ? findsOneWidget : findsNothing);
             }
             expect(
-                find.text(_t('stripe.card.button')),
+                find.text(_t('onboarding.connect.title')),
                 line == 'home.tips.after_connect'
                     ? findsOneWidget
                     : findsNothing);
@@ -599,7 +601,7 @@ void main() {
         expect(find.text(_t('stripe.unfit.remove')),
             own ? findsNothing : findsOneWidget);
         if (!own) return;
-        await tester.tap(find.text(_t('stripe.card.button')));
+        await tester.tap(find.text(_t('onboarding.connect.title')));
         await c.settle(tester);
         expect(
             find.byType(artist == _Artist.noAccount
@@ -616,7 +618,7 @@ void main() {
         await save(tester, c);
         _nothingRaw(tester);
         expect(find.text(_t('stripe.no_permission.body')), findsOneWidget);
-        expect(find.text(_t('stripe.card.button')), findsOneWidget);
+        expect(find.text(_t('onboarding.connect.title')), findsOneWidget);
         expect(c.app.stripeKeyTrouble, isNull, reason: 'the key still works');
       });
 
@@ -632,7 +634,7 @@ void main() {
           await save(tester, c);
           _nothingRaw(tester);
           expect(find.text(_t(text)), findsOneWidget);
-          expect(find.text(_t('stripe.card.button')), findsNothing);
+          expect(find.text(_t('onboarding.connect.title')), findsNothing);
         });
       }
     }
@@ -674,7 +676,7 @@ void main() {
       await tester.tap(find.byType(LtPrimaryButton).first);
       await c.settle(tester);
       expect(find.byType(JarSetupScreen), findsNothing);
-      await tester.tap(find.text(_t('stripe.card.button')));
+      await tester.tap(find.text(_t('onboarding.connect.title')));
       await c.settle(tester);
       expect(find.byType(StripeKeyScreen), findsOneWidget);
     });
