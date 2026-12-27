@@ -2,7 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local_store.dart';
+import '../data/relay/jar_claimer.dart';
 import '../data/relay/relay_client.dart';
+import '../data/repository/firestore_repository.dart';
 import '../domain/relay_jar.dart';
 import 'providers.dart';
 
@@ -108,6 +110,11 @@ class SeenPingService {
 /// posters) never expires while the artist plays with another band. Uses the
 /// *stored* jars (not the demo substitute) so real jars stay alive even
 /// while playing with demo mode.
+///
+/// It also connects every page of the open account to its band as soon as the
+/// page is known here: when the app opens, when a page is created, when a
+/// profile moves in. Until then the server queues the page's tips for an hour,
+/// and nothing in an account reads that queue.
 class RelayKeepalive extends ConsumerStatefulWidget {
   const RelayKeepalive({super.key, required this.child});
 
@@ -121,22 +128,67 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     with WidgetsBindingObserver {
   final _service = SeenPingService();
 
+  /// One per page of the open account, by band and jar. A claim that failed
+  /// for want of a network retries on its own.
+  final _claimers = <String, JarClaimer>{};
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _pingAll());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pingAll();
+      _connectPages();
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _dropClaimers();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _pingAll();
+    if (state != AppLifecycleState.resumed) return;
+    _pingAll();
+    for (final claimer in _claimers.values) {
+      claimer.reconnectNow();
+    }
+    _connectPages();
+  }
+
+  void _dropClaimers() {
+    for (final claimer in _claimers.values) {
+      claimer.dispose();
+    }
+    _claimers.clear();
+  }
+
+  Future<void> _connectPages() async {
+    if (!mounted) return;
+    // The repository, not the app state: it says whose bands these are, and
+    // exists only while that account is the one the relay client signs as.
+    final repo = ref.read(accountDataRepositoryProvider);
+    if (repo is! FirestoreRepository) return;
+    for (final band in repo.listBands()) {
+      final jar = repo.readRelayJar(band.id);
+      if (jar == null) continue;
+      final page = '${band.id}/${jar.jarId}';
+      if (_claimers.containsKey(page)) continue;
+      final secret = await repo.readRelaySecret(band.id);
+      // The account can change during the read: its pages must never be
+      // claimed by the next one.
+      if (!mounted ||
+          !identical(repo, ref.read(accountDataRepositoryProvider))) {
+        return;
+      }
+      if (secret == null || _claimers.containsKey(page)) continue;
+      final claimer = ref.read(jarClaimerFactoryProvider)(
+          demo: false, jar: jar, secret: secret, bandId: band.id);
+      if (claimer != null) _claimers[page] = claimer..start();
+    }
   }
 
   Future<void> _pingAll() async {
@@ -201,5 +253,14 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen(accountDataRepositoryProvider, (previous, next) {
+      _dropClaimers();
+      _connectPages();
+    });
+    ref.listen(repoRevisionProvider, (previous, next) => _connectPages());
+    ref.listen(appStateProvider.select((s) => s.relayJar?.jarId),
+        (previous, next) => _connectPages());
+    return widget.child;
+  }
 }

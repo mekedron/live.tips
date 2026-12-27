@@ -163,9 +163,9 @@ class _NotificationSettingsScreenState
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
-              // A guest account's jar is never claimed as owned, so its tips
-              // never reach the notification service at all — say it HERE,
-              // where the toggles would otherwise promise otherwise.
+              // Push is not offered to a guest account
+              // ([pushAccountIsGuestProvider]) — say it HERE, where the
+              // toggles would otherwise promise otherwise.
               if (ref.watch(pushAccountIsGuestProvider)) ...[
                 Container(
                   padding: const EdgeInsets.all(14),

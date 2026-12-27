@@ -278,7 +278,10 @@ collections are the artist's own history, kept as long as the band, with fan nam
 messages removed after 24 months. The
 `pendingTips` delivery queue described under [Optional relay](#optional-relay-firebasetiplivetips)
 is now taken **only** for a jar without a complete route — i.e. no-account jars
-(forever) and old cloud jars until their next claim installs the route.
+(forever) and cloud jars until a claim installs the route. The app claims every page of
+the open account when it opens and right after a page is created (`RelayKeepalive`), and a
+live set claims its own again. Tips still in the queue at that moment stay there and are
+swept: the fan was told that they are deleted after about an hour.
 
 **Signing in changes the privacy story, and the change deserves to be said out
 loud.** In a Stripe-only local profile no live.tips server sees tips, fan names, fan
@@ -547,7 +550,8 @@ the smallest server that makes this possible: Cloud Functions (2nd gen, Node
   signs in anonymously purely as a *transport credential*
   (`RelayAuth.ensureRelayUid`). That uid never enters the accounts directory,
   the switcher, or the cloud repository: it exists to be authorized and nothing
-  else. Only a real (Apple/Google) account is recorded as a jar's `ownerUid`.
+  else. A jar's `ownerUid` is always an account: Apple, Google or guest. The accounts
+  directory tells a guest's uid from the transport one (`RelayAuth.ownsJars`).
 - The app treats relayed tips as **unverified**: they count toward the session
   with a visible badge, never get the "big tipper" treatment, and History
   labels them as reported-not-confirmed.

@@ -145,10 +145,9 @@ final thisDevicePushEnabledProvider = Provider<bool>((ref) {
   return info.pushEnabled ?? (info.fcmToken != null);
 });
 
-/// A guest (anonymous) account's jar is never claimed as owned
-/// (RelayAuth.ownsJars), so its tips never take the server-direct path — and
-/// a notification service that will never be handed a tip has nothing to
-/// offer. The nudge stands down; the settings page says why.
+/// Push is not offered to a guest (anonymous) account: the terms and the
+/// privacy policy say it gets none. The nudge stands down; the settings page
+/// says how to get it.
 final pushAccountIsGuestProvider = Provider<bool>((ref) =>
     ref.watch(authControllerProvider.select((s) => s.user?.kind)) ==
     AccountKind.anonymous);
