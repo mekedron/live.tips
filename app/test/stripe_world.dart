@@ -160,12 +160,12 @@ class FakeStripe {
         });
       case ('GET', 'payment_links', final String id):
         return mine(links[id])
-            ? (200, {'id': id})
+            ? (200, {'id': id, 'active': links[id]!['active']})
             : _error(404, 'resource_missing');
       case ('POST', 'payment_links', final String id):
         final link = links[id];
         if (!mine(link)) return _error(404, 'resource_missing');
-        if (body['active'] == 'false') link!['active'] = false;
+        if (body['active'] case final active?) link!['active'] = active == 'true';
         for (final e in [...endpoints.values]) {
           if (mine(e) &&
               e['status'] == 'enabled' &&

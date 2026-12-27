@@ -664,6 +664,12 @@ class LocalStore {
     }
   }
 
+  /// The tip links a disconnect switched off before it stopped.
+  Set<String> readOffTipLinks() => {
+        for (final kept in readStripeLeftovers())
+          if (kept.tipLinkOff) kept.id,
+      };
+
   Future<void> _saveStripeLeftovers(List<KeptLeftovers> all) => all.isEmpty
       ? _prefs.remove(_kStripeLeftovers)
       : _prefs.setString(_kStripeLeftovers,

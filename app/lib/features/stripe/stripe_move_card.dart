@@ -11,6 +11,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_move.dart';
 import '../../state/venue_providers.dart';
 import 'stripe_key_sheet.dart';
+import 'stripe_leaving.dart';
 import 'stripe_steps_screen.dart';
 import 'stripe_widgets.dart';
 
@@ -47,8 +48,9 @@ class StripeMoveCard extends ConsumerWidget {
   }
 }
 
-/// The one card about the Stripe key on Home. A key that does not work comes
-/// before the move: until there is a new one, nothing else matters.
+/// The one card about the Stripe key on Home. A disconnect that is not finished
+/// comes first. A key that does not work comes before the move: until there is
+/// a new one, nothing else matters.
 ///
 /// Home asks Stripe once when it opens and once whenever the app comes back to
 /// the front. The start of a band whose tips arrive without the key has its own
@@ -106,7 +108,9 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
       if (!latest.isReloading) problem = latest.value?.problem;
     }
     final Widget card;
-    if (dead) {
+    if (ref.watch(appStateProvider.select((app) => app.tipLinkOff))) {
+      card = const StripeDisconnectCard();
+    } else if (dead) {
       card = StripeNotice(
         icon: Icons.warning_amber_rounded,
         title: s.t('stripe.card_late.title'),

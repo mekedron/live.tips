@@ -150,7 +150,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final live = ref.watch(liveSessionProvider);
     final isRail = AppShellScope.of(context)?.isRail ?? false;
 
-    final goalCard = _GoalCard(
+    // Nobody could tip: a disconnect of Stripe is not finished, and there is no
+    // other link. The card above says so ([StripeHomeCard]).
+    final noLink = app.tipLinkOff && app.activeQrUrl == null && live == null;
+    final goalCard = noLink ? null : _GoalCard(
       goalMinor: _goalMinor,
       currency: app.currency,
       live: live,
@@ -245,7 +248,7 @@ class _MobileHome extends StatelessWidget {
   const _MobileHome({required this.app, required this.goalCard});
 
   final AppState app;
-  final Widget goalCard;
+  final Widget? goalCard;
 
   @override
   Widget build(BuildContext context) {
@@ -285,8 +288,10 @@ class _MobileHome extends StatelessWidget {
                   const StripeHomeCard(),
                   const _ReprintNoticeCard(),
                   const PushNudgeCard(),
-                  const SizedBox(height: 14),
-                  goalCard,
+                  if (goalCard case final card?) ...[
+                    const SizedBox(height: 14),
+                    card,
+                  ],
                   if (url != null) ...[
                     const SizedBox(height: 14),
                     _TipLinkRowCard(url: url),
@@ -313,7 +318,7 @@ class _DesktopHome extends ConsumerWidget {
   const _DesktopHome({required this.app, required this.goalCard});
 
   final AppState app;
-  final Widget goalCard;
+  final Widget? goalCard;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -345,8 +350,10 @@ class _DesktopHome extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        goalCard,
-                        const SizedBox(height: 24),
+                        if (goalCard case final card?) ...[
+                          card,
+                          const SizedBox(height: 24),
+                        ],
                         _RecentTipsCard(compact: false),
                       ],
                     ),

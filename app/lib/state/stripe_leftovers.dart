@@ -143,11 +143,17 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       for (final cleanUp in cleanUps)
         if (uid != null && !cleanUp.all.isEmpty) cleanUp,
     ];
+    // A link that an earlier try switched off is still off.
+    final off = _local.readOffTipLinks();
     final now = DateTime.now().millisecondsSinceEpoch;
     final next = [
       if (uid != null && leaving == StripeLeaving.account)
         KeptLeftovers.accountTry(uid, atMs: now),
-      for (final cleanUp in own) _unconfirmed(cleanUp, uid!, leaving, now),
+      for (final cleanUp in own)
+        if (_unconfirmed(cleanUp, uid!, leaving, now) case final kept)
+          leaving == StripeLeaving.disconnect && off.contains(kept.id)
+              ? kept.withTipLinkOff()
+              : kept,
     ];
     final ids = {for (final kept in next) kept.id};
     final attempt = StripeLeavingAttempt._(uid, leaving, own, ids, [
@@ -201,17 +207,50 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// [left] stays.
   Future<void> narrow(StripeLeavingAttempt attempt, StripeLeftovers left) async {
     for (final kept in _of(attempt)) {
-      final mark = kept.unconfirmed!;
       await _local.keepStripeLeftovers(KeptLeftovers(
         kept.id,
         left,
         uid: kept.uid,
-        unconfirmed: UnconfirmedLeaving(mark.leaving,
-            bandId: mark.bandId,
-            connectionId: mark.connectionId,
-            atMs: mark.atMs),
+        unconfirmed: kept.unconfirmed!
+            .copyWith(endpointIds: const [], linkIds: const []),
       ));
     }
+  }
+
+  /// The disconnect of [attempt] has switched the tip link off.
+  Future<void> tipLinkIsOff(StripeLeavingAttempt attempt) async {
+    for (final kept in _of(attempt)) {
+      await _local.keepStripeLeftovers(kept.withTipLinkOff());
+    }
+  }
+
+  /// The same for band [bandId], whose key the server holds: it has no list,
+  /// because the server cleans up. This is only the note that it is not done.
+  Future<void> tipLinkIsOffFor(String uid, String bandId,
+          {required String linkId, required int? connectedAtMs}) =>
+      _local.keepStripeLeftovers(KeptLeftovers(
+        linkId,
+        const StripeLeftovers(bandName: ''),
+        uid: uid,
+        unconfirmed: UnconfirmedLeaving(StripeLeaving.disconnect,
+            bandId: bandId,
+            connectedAtMs: connectedAtMs,
+            atMs: DateTime.now().millisecondsSinceEpoch,
+            tipLinkOff: true),
+      ));
+
+  /// Band [bandId] of account [uid] is disconnected, or connected again: no
+  /// disconnect of it is open any more.
+  Future<void> closeDisconnect(String uid, String bandId) {
+    final ids = {
+      for (final kept in _local.readStripeLeftovers())
+        if (kept.uid == uid &&
+            kept.unconfirmed?.leaving == StripeLeaving.disconnect &&
+            kept.unconfirmed!.bandId == bandId)
+          kept.id,
+    };
+    _held.removeAll(ids);
+    return _local.dropStripeLeftovers(ids);
   }
 
   /// The server did it. [cleanUp] follows, and shows what stays.
@@ -246,11 +285,12 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     await _local.dropStripeLeftovers({kept.id});
   }
 
-  /// Nobody knows what the server did.
-  Future<void> unclear(StripeLeavingAttempt attempt) async {
+  /// Nobody knows what the server did, or a disconnect stopped half-way. The
+  /// app looks into it at once, unless this is what it was doing ([ask]).
+  Future<void> unclear(StripeLeavingAttempt attempt, {bool ask = true}) async {
     _held.removeAll(attempt._ids);
     await show();
-    if (!ref.mounted) return;
+    if (!ref.mounted || !ask) return;
     unawaited(
         ref.read(stripeKeyProvider.notifier).settleLeftovers(ask: true));
   }
