@@ -2,12 +2,13 @@
 """Render the social-share banner (website/og-image.png, 1200x630).
 
 This is the picture chat apps and social feeds show when someone shares a
-live.tips link (Open Graph / Twitter Card). It mirrors the landing hero:
-cream canvas, coral accent, the volunteer_activism brand glyph and Outfit
+live.tips link (Open Graph / Twitter Card). On the left it mirrors the landing
+hero: cream canvas, coral accent, the volunteer_activism brand glyph and Outfit
 type — brand colour and glyph are imported from gen_icons.py so a rebrand
-there carries over here.
+there carries over here. On the right it shows the stage as the demo opens,
+cut out of website/look/poster-wide.webp (see gen_look_pictures.py).
 
-Rerun after a rebrand or copy change:  python3 scripts/gen_og_image.py
+Rerun after a rebrand, a copy change or new look pictures:  python3 scripts/gen_og_image.py
 Requirements: Pillow (+ an SVG rasterizer for gen_icons, see its docstring).
 The Outfit TTF is fetched from the google/fonts repo on every run.
 """
@@ -15,7 +16,7 @@ import os
 import tempfile
 import urllib.request
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 import gen_icons
 from gen_icons import CORAL, GLYPH, R_FAVICON
@@ -29,6 +30,9 @@ ON_SOFT = "#8A2E14"
 
 W, H = 1200, 630
 SS = 2                       # supersample factor; drawn at 2x, downscaled once
+STAGE = os.path.join(gen_icons.ROOT, "website", "look", "poster-wide.webp")
+STAGE_X = 772                # the stage fills the banner from here to the right edge
+STAGE_CROP = (395, 165, 895, 900)  # the hat under the canopy, in poster-wide.webp
 OUT = os.path.join(gen_icons.ROOT, "website", "og-image.png")
 OUTFIT_URL = ("https://raw.githubusercontent.com/google/fonts/main/"
               "ofl/outfit/Outfit%5Bwght%5D.ttf")
@@ -57,8 +61,8 @@ def main():
 
         f_word = outfit(ttf, 42, 700)      # logo wordmark
         f_pill = outfit(ttf, 22, 600)      # top-right badge
-        f_head = outfit(ttf, 96, 800)      # headline
-        f_sub = outfit(ttf, 31, 500)       # subline
+        f_head = outfit(ttf, 80, 800)      # headline
+        f_sub = outfit(ttf, 25, 500)       # subline
 
         img = Image.new("RGB", (W * SS, H * SS), BG)
         draw = ImageDraw.Draw(img)
@@ -67,10 +71,10 @@ def main():
             draw.text((xy[0] * SS, xy[1] * SS), s, font=font, fill=fill)
             return font.getlength(s) / SS
 
-        # soft watermark: big tilted glyph, mostly in frame so the giving-hand
-        # mark stays recognizable, bleeding a little off the right edge
-        wm = tinted_glyph(430 * SS, SOFT).rotate(-8, Image.BICUBIC, expand=True)
-        img.paste(wm, (795 * SS, 165 * SS), wm)
+        # the stage, full height at the right edge
+        box = ((W - STAGE_X) * SS, H * SS)
+        img.paste(ImageOps.fit(Image.open(STAGE).convert("RGB").crop(STAGE_CROP), box, Image.LANCZOS),
+                  (STAGE_X * SS, 0))
 
         # logo: coral tile + white glyph + wordmark (same geometry as favicon)
         tile, margin = 68, 80
@@ -84,10 +88,10 @@ def main():
         draw.text((margin * SS + tile * SS + 20 * SS, (64 + tile / 2) * SS),
                   "live.tips", font=f_word, fill=INK, anchor="lm")
 
-        # top-right pill: "Open source · MIT"
+        # pill at the right end of the text: "Open source · MIT"
         pill_txt = "Open source · MIT"
         pw = f_pill.getlength(pill_txt) / SS
-        px1, py0, pad_x, ph = W - margin, 78, 22, 40
+        px1, py0, pad_x, ph = STAGE_X - 44, 78, 22, 40
         px0 = px1 - pw - 2 * pad_x
         draw.rounded_rectangle(
             [px0 * SS, py0 * SS, px1 * SS, (py0 + ph) * SS],
@@ -95,15 +99,14 @@ def main():
         draw.text(((px0 + pad_x) * SS, (py0 + ph / 2) * SS), pill_txt,
                   font=f_pill, fill=ON_SOFT, anchor="lm")
 
-        # headline — two lines, accent on the promise
-        y1, y2 = 226, 336
-        text((margin, y1), "Your live tip jar.", f_head, INK)
-        w = text((margin, y2), "On stage ", f_head, INK)
-        text((margin + w, y2), "in minutes.", f_head, CORAL)
+        # headline — three lines, accent on the promise
+        text((margin, 178), "Your live tip jar.", f_head, INK)
+        text((margin, 270), "On stage", f_head, INK)
+        text((margin, 362), "in minutes.", f_head, CORAL)
 
         # subline — two lines
-        text((margin, 492), "One QR code on stage — fans scan, tip, leave a message.", f_sub, INK2)
-        text((margin, 538), "Straight into your own Stripe. No platform, no cut.", f_sub, INK2)
+        text((margin, 494), "One QR code on stage — fans scan, tip, leave a message.", f_sub, INK2)
+        text((margin, 534), "Straight into your own Stripe. No platform, no cut.", f_sub, INK2)
 
         img.resize((W, H), Image.LANCZOS).save(OUT, optimize=True)
         print(f"wrote website/og-image.png ({os.path.getsize(OUT) / 1024:.0f} KB)")
