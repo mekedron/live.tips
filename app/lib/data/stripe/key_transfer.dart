@@ -49,7 +49,11 @@ class KeyTransferCode {
   static KeyTransferCode? parse(String raw) {
     final match = _pattern.firstMatch(raw.trim());
     if (match == null) return null;
-    return KeyTransferCode._(match[1]!, base64Url.decode('${match[2]!}='));
+    try {
+      return KeyTransferCode._(match[1]!, base64Url.decode('${match[2]!}='));
+    } on FormatException {
+      return null; // Its message would hold the secret.
+    }
   }
 
   /// Whether [raw] is meant to be such a code, readable or not. The scanners
@@ -289,9 +293,11 @@ class KeyTransfers {
     return (device: device, bandId: bandId);
   }
 
-  /// Fires once, when the server's entry of [device] says that it has the key
-  /// ending like [stripeKey] for [bandId].
+  /// Fires once, when the server's entry of [device] says that the transfer of
+  /// [code] ended there with [stripeKey] saved for [bandId]. The key alone
+  /// proves nothing: the entry may have listed it before.
   Stream<void> confirmed(
+    KeyTransferCode code,
     DeviceInfo device, {
     required String bandId,
     required String stripeKey,
@@ -302,6 +308,7 @@ class KeyTransfers {
           .where((snap) => !snap.metadata.isFromCache && snap.exists)
           .map((snap) => DeviceInfo.fromJson(snap.id, snap.data()!))
           .where((now) =>
+              now.stripeKeyTransfer == code.id &&
               now.hasStripeKey(bandId) &&
               now.stripeKeyHints[bandId] == stripeKeyTail(stripeKey))
           .take(1);

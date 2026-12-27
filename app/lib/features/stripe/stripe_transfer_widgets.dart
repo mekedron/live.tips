@@ -171,6 +171,53 @@ class _TransferCodeCardState extends State<TransferCodeCard> {
       );
 }
 
+/// The way on after a code that led nowhere: the camera again on the device
+/// that [scanned], a new code on the one that showed it.
+class TransferAgainButton extends StatelessWidget {
+  const TransferAgainButton(
+      {super.key, required this.scanned, required this.onPressed});
+
+  final bool scanned;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => LtPrimaryButton(
+        label: context.s.t(
+            scanned ? 'stripe.late.retry' : 'settings.add_device.regenerate'),
+        icon: Icons.refresh_rounded,
+        onPressed: onPressed,
+      );
+}
+
+/// The camera did not open. It may the next time, when the artist allows it.
+class TransferNoCameraCard extends StatelessWidget {
+  const TransferNoCameraCard(
+      {super.key, required this.onShow, required this.onScan});
+
+  final VoidCallback onShow;
+  final VoidCallback onScan;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return TransferCard(
+      icon: Icons.no_photography_rounded,
+      text: s.t('stripe.code.camera'),
+      children: [
+        LtPrimaryButton(
+          label: s.t('stripe.code.show'),
+          icon: Icons.qr_code_rounded,
+          onPressed: onShow,
+        ),
+        OutlinedButton(
+          onPressed: onScan,
+          child: Text(s.t('stripe.late.retry')),
+        ),
+      ],
+    );
+  }
+}
+
 /// A code that led nowhere: why, and what to do.
 class TransferFailedCard extends StatelessWidget {
   const TransferFailedCard(

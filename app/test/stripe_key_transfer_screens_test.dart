@@ -126,19 +126,21 @@ void main() {
     DeviceKind tabletKind = DeviceKind.performer,
     bool phoneCamera = true,
     bool tabletCamera = true,
-    String phonePlatform = 'ios',
   }) async {
     final w = StripeWorld()..stripe.allow(key);
     late StripeDevice phone, tablet;
     await tester.runAsync(() async {
       await w.addBand();
       phone = await w.device(
-          platform: phonePlatform, also: [camera(works: phoneCamera)]);
+          canScan: phoneCamera, also: [camera(works: phoneCamera)]);
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       await phone.stripe.testConnection();
       await pumpEventQueue();
       tablet = await w.device(
-          id: 'tablet', kind: tabletKind, also: [camera(works: tabletCamera)]);
+          id: 'tablet',
+          kind: tabletKind,
+          canScan: tabletCamera,
+          also: [camera(works: tabletCamera)]);
       if (tabletKind == DeviceKind.venue) {
         await tablet.local.saveDeviceKind(DeviceKind.venue);
         tablet = await w.device(
@@ -203,9 +205,18 @@ void main() {
         phone: () => const StripeSendKeyScreen(),
         tablet: () => const StripeGetKeyScreen(),
       });
-      // No camera, so no question about it.
+      // No camera, so no question about it, and no way to one.
+      expect(text(phone, 'Scan with this device instead" there'),
+          findsOneWidget); // the text
+      expect(
+          on(phone,
+              find.widgetWithText(TextButton, 'Scan with this device instead')),
+          findsNothing);
       expect(on(phone, find.byType(CodeScanner)), findsNothing);
-      await tap(tester, tablet, 'Scan with this device instead');
+      expect(text(phone, "A computer can't scan it."), findsOneWidget);
+      if (on(tablet, find.byType(CodeScanner)).evaluate().isEmpty) {
+        await tap(tester, tablet, 'Scan with this device instead');
+      }
       expect(await transfers(tester, w), isEmpty);
       await scan(tester, tablet, shown(tester, phone));
       // The device that needs the key wrote the request here too.
@@ -220,10 +231,10 @@ void main() {
       expect(await transfers(tester, w), isEmpty);
     });
 
-    testWidgets('a browser cannot scan, so the tablet starts with its camera',
+    testWidgets('a computer cannot scan, so the tablet starts with its camera',
         (tester) async {
       final (w, phone, tablet) =
-          await two(tester, phonePlatform: 'web', phoneCamera: false);
+          await two(tester, phoneCamera: false);
       await show(tester, {
         phone: () => const StripeSendKeyScreen(),
         tablet: () => const StripeKeyScreen(),
@@ -236,10 +247,10 @@ void main() {
       expect(await transfers(tester, w), isEmpty);
     });
 
-    testWidgets('a browser is not named when a phone has the key too',
+    testWidgets('a computer is not named when a phone has the key too',
         (tester) async {
       final (w, phone, tablet) =
-          await two(tester, phonePlatform: 'web', phoneCamera: false);
+          await two(tester, phoneCamera: false);
       await tester.runAsync(() async {
         final entry = w.db.doc('users/$_uid/devices/phone');
         await w.db
@@ -247,7 +258,7 @@ void main() {
             .set({
           ...(await entry.get()).data()!,
           'name': 'pocket',
-          'platform': 'android',
+          'canScan': true,
         });
         await pumpEventQueue();
       });
@@ -321,10 +332,205 @@ void main() {
       expect(text(phone, 'tablet did not confirm that it has the key'),
           findsOneWidget);
       expect(text(phone, 'Try again'), findsOneWidget);
+      expect(on(phone, find.byIcon(Icons.warning_amber_rounded)),
+          findsOneWidget);
+      expect(on(phone, find.widgetWithText(OutlinedButton, 'Done')),
+          findsOneWidget);
       w.stripe.offline = false;
       await tap(tester, tablet, 'Try again');
       expect(text(phone, 'Key sent'), findsOneWidget);
       expect(text(phone, 'did not confirm'), findsNothing);
+    });
+  });
+
+  group('"Key sent" belongs to this transfer', () {
+    testWidgets('when both have the same old key, and Stripe turned it down',
+        (tester) async {
+      final (w, phone, tablet) = await two(tester);
+      await tester.runAsync(() => w.db.doc('users/$_uid/devices/tablet').update({
+            ...DeviceRegistry.stripeKeyFields({_band: 'abcd'}),
+          }));
+      await show(tester, {
+        phone: () => const StripeSendKeyScreen(),
+        tablet: () => const StripeGetKeyScreen(),
+      });
+      await scan(tester, phone, shown(tester, tablet));
+      w.stripe.allow(key, account: 'B');
+      await tap(tester, phone, 'Send the key');
+      expect(text(tablet, 'This key does not fit Neon Foxes.'), findsOneWidget);
+      expect(text(phone, 'Key sent'), findsNothing);
+      expect(text(phone, 'Waiting for tablet'), findsOneWidget);
+    });
+
+    testWidgets('when the entry lists a key that the tablet cannot save',
+        (tester) async {
+      final (w, phone, tablet) = await two(tester);
+      await tester.runAsync(() => w.db.doc('users/$_uid/devices/tablet').update({
+            ...DeviceRegistry.stripeKeyFields({_band: 'abcd'}),
+          }));
+      await show(tester, {
+        phone: () => const StripeSendKeyScreen(),
+        tablet: () => const StripeGetKeyScreen(),
+      });
+      await scan(tester, phone, shown(tester, tablet));
+      tablet.secure.failing = true;
+      await tap(tester, phone, 'Send the key');
+      expect(text(phone, 'Key sent'), findsNothing);
+      tablet.secure.failing = false;
+      await tap(tester, tablet, 'Try again');
+      expect(await tablet.key, key);
+      expect(text(phone, 'Key sent'), findsOneWidget);
+    });
+  });
+
+  group('two computers', () {
+    testWidgets('the one without the key says so and shows no code',
+        (tester) async {
+      final (w, _, tablet) =
+          await two(tester, phoneCamera: false, tabletCamera: false);
+      await show(tester, {tablet: () => const StripeKeyScreen()});
+      await tap(tester, tablet, 'Get the Stripe key');
+      expect(
+          text(tablet, 'Neither this device nor phone can scan a code. '
+              'Your phone can: sign in to live.tips there'),
+          findsOneWidget);
+      expect(on(tablet, find.byType(TransferCodeCard)), findsNothing);
+      expect(text(tablet, 'Scan with this device'), findsNothing);
+      expect(text(tablet, 'Try again'), findsNothing);
+      expect(await transfers(tester, w), isEmpty);
+
+      // As the text says: the key goes to a phone, which then scans here.
+      await tester.runAsync(() async {
+        final entry = await w.db.doc('users/$_uid/devices/phone').get();
+        await w.db.doc('users/$_uid/devices/zz').set(
+            {...entry.data()!, 'name': 'pocket', 'canScan': true});
+      });
+      await settle(tester);
+      expect(text(tablet, 'On pocket, open Settings'), findsOneWidget);
+      expect(on(tablet, find.byType(TransferCodeCard)), findsOneWidget);
+      // And back, when the phone is signed out before that.
+      await tester.runAsync(() =>
+          w.db.doc('users/$_uid/devices/zz').update({'revoked': true}));
+      await settle(tester);
+      expect(text(tablet, 'Neither this device nor phone'), findsOneWidget);
+      expect(await transfers(tester, w), isEmpty);
+
+      await tap(tester, tablet, 'Paste a key');
+      expect(on(tablet, find.byType(StripeGetKeyScreen)), findsNothing);
+      expect(on(tablet, find.byType(TextField)), findsWidgets);
+    });
+
+    testWidgets('an entry that does not say it can scan cannot',
+        (tester) async {
+      final (w, _, tablet) = await two(tester, tabletCamera: false);
+      await tester.runAsync(() => w.db
+          .doc('users/$_uid/devices/phone')
+          .update({'canScan': FieldValue.delete()}));
+      await show(tester, {tablet: () => const StripeKeyScreen()});
+      await tap(tester, tablet, 'Get the Stripe key');
+      expect(text(tablet, 'Neither this device nor phone'), findsOneWidget);
+    });
+
+    testWidgets('seen only while the request is written: still no code',
+        (tester) async {
+      var (w, _, tablet) =
+          await two(tester, phoneCamera: false, tabletCamera: false);
+      final slow = _Slow(
+          db: w.db,
+          uid: _uid,
+          registry: tablet.container.read(deviceRegistryProvider));
+      final devices = StreamController<List<DeviceInfo>>();
+      late List<DeviceInfo> list;
+      addTearDown(devices.close);
+      await tester.runAsync(() async {
+        list =
+            await tablet.container.read(deviceRegistryProvider).listDevices(_uid);
+        tablet = await w.device(id: 'tablet', restarts: tablet, also: [
+          camera(works: false),
+          keyTransfersProvider.overrideWithValue(slow),
+          devicesProvider.overrideWith((ref) => devices.stream),
+        ]);
+      });
+      await show(tester, {tablet: () => const StripeGetKeyScreen()});
+      expect(text(tablet, 'Neither'), findsNothing);
+      devices.add(list);
+      await settle(tester);
+      slow.go.complete();
+      await tester.runAsync(() => pumpEventQueue(times: 30));
+      await tester.pump();
+      expect(on(tablet, find.byType(TransferCodeCard)), findsNothing);
+      expect(text(tablet, 'Neither this device nor phone'), findsOneWidget);
+      expect(await transfers(tester, w), isEmpty);
+    });
+
+    testWidgets('a tablet whose camera does not open is told how to open it',
+        (tester) async {
+      final (w, _, tablet) = await two(tester, phoneCamera: false);
+      await show(tester, {tablet: () => const StripeKeyScreen()});
+      await tap(tester, tablet, 'Get the Stripe key');
+      // A code shown here could not be scanned by anyone.
+      expect(text(tablet, 'Show a code instead'), findsOneWidget); // the text
+      expect(on(tablet, find.widgetWithText(TextButton, 'Show a code instead')),
+          findsNothing);
+      tester
+          .widget<CodeScanner>(on(tablet, find.byType(CodeScanner)))
+          .onUnavailable();
+      await settle(tester);
+      expect(text(tablet, 'Neither'), findsNothing);
+      expect(
+          text(tablet, 'This device needs its camera to scan the code on '
+              'phone. Tap "Try again" and allow the camera.'),
+          findsOneWidget);
+      expect(on(tablet, find.widgetWithText(OutlinedButton, 'Paste a key')),
+          findsOneWidget);
+      expect(on(tablet, find.byType(TransferCodeCard)), findsNothing);
+      expect(await transfers(tester, w), isEmpty);
+      await tap(tester, tablet, 'Try again');
+      expect(on(tablet, find.byType(CodeScanner)), findsOneWidget);
+    });
+
+    testWidgets('a sending phone whose camera was refused finds the way back',
+        (tester) async {
+      final (_, phone, tablet) = await two(tester, tabletCamera: false);
+      await show(tester, {
+        phone: () => const StripeSendKeyScreen(),
+        tablet: () => const StripeGetKeyScreen(),
+      });
+      void refuse() => tester
+          .widget<CodeScanner>(on(phone, find.byType(CodeScanner)))
+          .onUnavailable();
+      refuse();
+      await settle(tester);
+      await tap(tester, phone, 'Try again');
+      expect(on(phone, find.byType(CodeScanner)), findsOneWidget);
+      refuse();
+      await settle(tester);
+      await tap(tester, phone, 'Show a code');
+      // Both show a code now.
+      expect(on(tablet, find.byType(TransferCodeCard)), findsOneWidget);
+      expect(text(phone, "A computer can't scan it."), findsOneWidget);
+      await tap(tester, phone, 'Scan with this device instead');
+      await scan(tester, phone, shown(tester, tablet));
+      await tap(tester, phone, 'Send the key');
+      expect(text(phone, 'Key sent'), findsOneWidget);
+      expect(await tablet.key, key);
+    });
+
+    testWidgets('a refused camera, and then the phone that could scan is gone',
+        (tester) async {
+      final (w, _, tablet) = await two(tester);
+      await show(tester, {tablet: () => const StripeGetKeyScreen()});
+      await tap(tester, tablet, 'Scan with this device instead');
+      tester
+          .widget<CodeScanner>(on(tablet, find.byType(CodeScanner)))
+          .onUnavailable();
+      await settle(tester);
+      expect(text(tablet, "The camera isn't available."), findsOneWidget);
+      await tester.runAsync(() => w.db
+          .doc('users/$_uid/devices/phone')
+          .update({'canScan': false}));
+      await settle(tester);
+      expect(text(tablet, 'This device needs its camera'), findsOneWidget);
     });
   });
 
@@ -344,7 +550,7 @@ void main() {
       }
       expect(await transfers(tester, w), isEmpty);
       await tap(tester, tablet, 'New code');
-      await tap(tester, phone, 'Try again');
+      await tap(tester, phone, 'New code');
       expect(shown(tester, tablet), isNot(old));
       expect(shown(tester, phone), isNot(sent));
     });
@@ -374,13 +580,80 @@ void main() {
       expect(text(tablet, 'This is not a code for a Stripe key.'),
           findsOneWidget);
       expect(await transfers(tester, w), isEmpty);
+      // Both scanned, so both scan again.
+      for (final device in [phone, tablet]) {
+        expect(text(device, 'New code'), findsNothing);
+        await tap(tester, device, 'Try again');
+        expect(on(device, find.byType(CodeScanner)), findsOneWidget);
+      }
+    });
+
+    testWidgets('scanned here and expired: the camera again', (tester) async {
+      final (w, phone, tablet) = await two(tester, phoneCamera: false);
+      await show(tester, {
+        phone: () => const StripeSendKeyScreen(),
+        tablet: () => const StripeKeyScreen(),
+      });
+      await tap(tester, tablet, 'Get the Stripe key');
+      await scan(tester, tablet, shown(tester, phone));
+      await tester.pump(const Duration(minutes: 5));
+      await settle(tester);
+      expect(text(tablet, 'This code expired.'), findsOneWidget);
+      await tap(tester, tablet, 'Try again');
+      expect(on(tablet, find.byType(CodeScanner)), findsOneWidget);
+      expect(await transfers(tester, w), isEmpty);
+    });
+
+    testWidgets('whose request got through without an answer leaves nothing',
+        (tester) async {
+      var (w, _, tablet) = await two(tester);
+      final lossy = _LosesTheAnswer(
+          db: w.db,
+          uid: _uid,
+          registry: tablet.container.read(deviceRegistryProvider));
+      await tester.runAsync(() async {
+        tablet = await w.device(id: 'tablet', restarts: tablet, also: [
+          camera(),
+          keyTransfersProvider.overrideWithValue(lossy),
+        ]);
+      });
+      await show(tester, {tablet: () => const StripeGetKeyScreen()});
+      expect(lossy.written, 1);
+      expect(text(tablet, 'No connection'), findsOneWidget);
+      expect(await transfers(tester, w), isEmpty);
+    });
+
+    testWidgets('leaving while the phone reads who asks is no error',
+        (tester) async {
+      var (w, phone, tablet) = await two(tester);
+      final slow = _Slow(
+          db: w.db,
+          uid: _uid,
+          registry: phone.container.read(deviceRegistryProvider));
+      await tester.runAsync(() async {
+        phone = await w.device(restarts: phone, also: [
+          camera(),
+          keyTransfersProvider.overrideWithValue(slow),
+        ]);
+      });
+      await show(tester, {
+        phone: () => const StripeSendKeyScreen(),
+        tablet: () => const StripeGetKeyScreen(),
+      });
+      await scan(tester, phone, shown(tester, tablet));
+      await tester.tap(on(phone, find.byType(BackButton)));
+      await settle(tester);
+      expect(on(phone, find.byType(StripeSendKeyScreen)), findsNothing);
+      slow.go.complete();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('of another account is refused', (tester) async {
       final (_, phone, _) = await two(tester);
       await show(tester, {phone: () => const StripeSendKeyScreen()});
       await scan(tester, phone, KeyTransferCode.fresh().text);
-      expect(text(phone, 'both devices use the same account'), findsOneWidget);
+      expect(text(phone, 'signed in to the same account'), findsOneWidget);
     });
 
     testWidgets('for a band whose key is not here says which', (tester) async {
@@ -393,6 +666,8 @@ void main() {
       await scan(tester, phone, shown(tester, tablet));
       expect(text(phone, 'This device has no key for Neon Foxes.'),
           findsOneWidget);
+      expect(text(phone, 'Try again'), findsNothing);
+      expect(text(phone, 'Done'), findsOneWidget);
       expect((await transfers(tester, w)).single, isNot(contains('sealed')));
     });
 
@@ -409,6 +684,11 @@ void main() {
             .onUnavailable();
         await settle(tester);
         expect(text(device, "The camera isn't available."), findsOneWidget);
+        await tap(tester, device, 'Try again');
+        tester
+            .widget<CodeScanner>(on(device, find.byType(CodeScanner)))
+            .onUnavailable();
+        await settle(tester);
         await tap(tester, device, 'Show a code');
         expect(on(device, find.byType(TransferCodeCard)), findsOneWidget);
       }
@@ -715,6 +995,39 @@ class _Opens extends ConsumerWidget {
           child: const Text('go'),
         ),
       );
+}
+
+class _LosesTheAnswer extends KeyTransfers {
+  _LosesTheAnswer(
+      {required super.db, required super.uid, required super.registry});
+
+  int written = 0;
+
+  @override
+  Future<void> request(KeyTransferCode code, {required String bandId}) async {
+    await super.request(code, bandId: bandId);
+    written++;
+    throw const KeyTransferException(KeyTransferFailure.offline);
+  }
+}
+
+class _Slow extends KeyTransfers {
+  _Slow({required super.db, required super.uid, required super.registry});
+
+  final go = Completer<void>();
+
+  @override
+  Future<void> request(KeyTransferCode code, {required String bandId}) async {
+    await super.request(code, bandId: bandId);
+    await go.future;
+  }
+
+  @override
+  Future<KeyTransferRequest> look(KeyTransferCode code) async {
+    final request = await super.look(code);
+    await go.future;
+    return request;
+  }
 }
 
 /// A camera that opens and sees what a test holds in front of it.

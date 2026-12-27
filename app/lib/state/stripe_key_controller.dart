@@ -377,7 +377,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   /// Writes into this device's entry for which bands it has a key that fits.
-  Future<void> publishKeys() async {
+  /// [transfer] is the key transfer that brought one of them just now.
+  Future<void> publishKeys({String? transfer}) async {
     final repo = _repo;
     if (repo == null) return;
     final secure = ref.read(secureStoreProvider);
@@ -391,7 +392,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       return; // Locked keychain: what the entry says stands.
     }
     if (!ref.mounted) return;
-    await ref.read(deviceRegistryProvider).publishStripeKeys(repo.uid, tails);
+    await ref.read(deviceRegistryProvider).publishStripeKeys(repo.uid, tails, transfer: transfer);
   }
 
   Future<void> removeKey() => _inTurn(() async {
@@ -417,9 +418,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     return key == null || dead || !fits(bandId, key) ? null : key;
   }
 
-  /// Checks a key another device sent for [bandId] and saves it. Throws
-  /// [StripeConnectException] or [StripeApiException] with nothing saved.
-  Future<void> receive(String bandId, String key) => _inTurn(() async {
+  /// Checks a key another device sent for [bandId] with [transfer] and saves
+  /// it. Throws [StripeConnectException] or [StripeApiException] with nothing
+  /// saved.
+  Future<void> receive(String bandId, String key,
+          {required String transfer}) =>
+      _inTurn(() async {
         final repo = _repo;
         if (repo == null ||
             ref.read(artistKindProvider) != ArtistKind.signedIn ||
@@ -437,7 +441,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         }
         // The other device waits for this entry. Without a network it is
         // written later, and the key is here all the same.
-        unawaited(publishKeys());
+        unawaited(publishKeys(transfer: transfer));
       });
 
   // --- Leaving ---

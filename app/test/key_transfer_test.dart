@@ -61,6 +61,8 @@ void main() {
         '${_text}A',
         'https://live.tips/$_text',
         'LTKEY1.a/b/$_id.${_text.split('.').last}',
+        // Not a last character that 32 bytes can end with.
+        '${_text.substring(0, _text.length - 1)}9',
       ]) {
         expect(KeyTransferCode.parse(wrong), isNull, reason: wrong);
       }
@@ -312,14 +314,14 @@ void main() {
           t.has.send(code, key, to: to), fails(KeyTransferFailure.unknown));
     });
 
-    test('counts as confirmed only with this key for this band', () async {
+    test('counts as confirmed only by this transfer, with this key for this band', () async {
       final t = await setUpTwo();
       final code = KeyTransferCode.fresh();
       await t.wants.request(code, bandId: band);
       final to = await t.has.look(code);
       var confirmed = 0;
       final sub = t.has
-          .confirmed(to.device, bandId: band, stripeKey: key)
+          .confirmed(code, to.device, bandId: band, stripeKey: key)
           .listen((_) => confirmed++);
       addTearDown(sub.cancel);
       final entry = t.w.db.doc('users/$uid/devices/tablet');
@@ -333,14 +335,26 @@ void main() {
           'stripeKeyBands': ['another'],
           'stripeKeyHints': {'another': 'abcd'},
         },
+        // The same key, there from before or from another transfer.
+        {
+          'stripeKeyBands': [band],
+          'stripeKeyHints': {band: 'abcd'},
+          'stripeKeyTransfer': FieldValue.delete(),
+        },
+        {
+          'stripeKeyBands': [band],
+          'stripeKeyHints': {band: 'abcd'},
+          'stripeKeyTransfer': _id,
+        },
       ]) {
-        await entry.update(other);
+        await entry.update({'stripeKeyTransfer': code.id, ...other});
         await pumpEventQueue();
         expect(confirmed, 0);
       }
       await entry.update({
         'stripeKeyBands': [band],
         'stripeKeyHints': {band: 'abcd'},
+        'stripeKeyTransfer': code.id,
       });
       await pumpEventQueue();
       expect(confirmed, 1);
@@ -351,7 +365,7 @@ void main() {
     test('checks it, saves it, uses it and says so', () async {
       final t = await setUpTwo();
       expect(t.tablet.app.canChangeStripe, isFalse);
-      await t.tablet.stripe.receive(band, key);
+      await t.tablet.stripe.receive(band, key, transfer: _id);
       await pumpEventQueue();
       expect(await t.tablet.key, key);
       expect(t.tablet.app.canChangeStripe, isTrue);
@@ -359,6 +373,7 @@ void main() {
           (await t.w.db.doc('users/$uid/devices/tablet').get()).data()!;
       expect(entry['stripeKeyBands'], [band]);
       expect(entry['stripeKeyHints'], {band: 'abcd'});
+      expect(entry['stripeKeyTransfer'], _id);
       expect(t.w.everythingOnTheServer, isNot(contains(key)));
       // The connection is the one the phone made.
       expect(t.w.stripe.endpoints, hasLength(1));
@@ -378,18 +393,18 @@ void main() {
         (live, StripeConnectFailure.mode),
       ]) {
         await expectLater(
-            t.tablet.stripe.receive(band, wrong),
+            t.tablet.stripe.receive(band, wrong, transfer: _id),
             throwsA(isA<StripeConnectException>()
                 .having((e) => e.failure, 'why', why)
                 .having((e) => '$e', 'text', isNot(contains(wrong)))));
         expect(t.tablet.secure.values, isEmpty);
       }
       t.w.stripe.offline = true;
-      await expectLater(t.tablet.stripe.receive(band, key),
+      await expectLater(t.tablet.stripe.receive(band, key, transfer: _id),
           throwsA(isA<StripeConnectException>()));
       expect(t.tablet.secure.values, isEmpty);
       t.w.stripe.offline = false;
-      await t.tablet.stripe.receive(band, key);
+      await t.tablet.stripe.receive(band, key, transfer: _id);
       expect(await t.tablet.key, key);
     });
 
@@ -397,12 +412,12 @@ void main() {
       final t = await setUpTwo(tabletKind: DeviceKind.venue);
       await t.tablet.local.saveDeviceKind(DeviceKind.venue);
       final tablet = await t.w.device(id: 'tablet', restarts: t.tablet);
-      await expectLater(tablet.stripe.receive(band, key), throwsA(anything));
+      await expectLater(tablet.stripe.receive(band, key, transfer: _id), throwsA(anything));
       expect(tablet.secure.values, isEmpty);
 
       final guest = await t.w.device(id: 'guest', guest: true);
       expect(guest.app.artist, ArtistKind.guest);
-      await expectLater(guest.stripe.receive(band, key), throwsA(anything));
+      await expectLater(guest.stripe.receive(band, key, transfer: _id), throwsA(anything));
       expect(guest.secure.values, isEmpty);
     });
   });

@@ -25,6 +25,8 @@ class DeviceInfo {
     this.fcmTokenAtMs,
     this.isCurrent = false,
     this.kind,
+    this.canScan = false,
+    this.stripeKeyTransfer,
     this.stripeKeyBands = const {},
     this.stripeKeyHints = const {},
   });
@@ -66,9 +68,11 @@ class DeviceInfo {
 
   bool get isVenue => kind == 'venue';
 
-  /// Whether live.tips can scan a code there: only the app on a phone or a
-  /// tablet does.
-  bool get canScan => platform == 'ios' || platform == 'android';
+  /// Whether live.tips can scan a code there, by that device's own word.
+  final bool canScan;
+
+  /// The last key transfer that ended with the key saved there.
+  final String? stripeKeyTransfer;
 
   /// A revoked device never counts, whatever its entry still says.
   bool hasStripeKey(String bandId) =>
@@ -92,6 +96,8 @@ class DeviceInfo {
         fcmTokenAtMs: (json['fcmTokenAtMs'] as num?)?.toInt(),
         isCurrent: isCurrent,
         kind: json['kind'] as String?,
+        canScan: json['canScan'] == true,
+        stripeKeyTransfer: json['stripeKeyTransfer'] as String?,
         stripeKeyBands: {
           for (final id in json['stripeKeyBands'] as List? ?? const [])
             if (id is String) id,
@@ -128,6 +134,8 @@ class DeviceInfo {
         fcmTokenAtMs: fcmTokenAtMs,
         isCurrent: isCurrent ?? this.isCurrent,
         kind: kind,
+        canScan: canScan,
+        stripeKeyTransfer: stripeKeyTransfer,
         stripeKeyBands: stripeKeyBands,
         stripeKeyHints: stripeKeyHints,
       );
@@ -155,13 +163,8 @@ Future<DeviceDescription> describeThisDevice([DeviceInfoPlugin? plugin]) async {
   try {
     if (kIsWeb) {
       final web = await info.webBrowserInfo;
-      final browser = web.browserName.name;
-      final os = _webOsName(web.platform ?? '');
-      final pretty = browser.isEmpty
-          ? 'Browser'
-          : '${browser[0].toUpperCase()}${browser.substring(1)}';
       return DeviceDescription(
-        name: os == null ? pretty : '$pretty on $os',
+        name: webDeviceName(web.browserName.name, web.platform ?? ''),
         platform: 'web',
         model: web.userAgent,
       );
@@ -211,12 +214,32 @@ Future<DeviceDescription> describeThisDevice([DeviceInfoPlugin? plugin]) async {
   }
 }
 
+/// "Chrome on Android". [platform] is the browser's own `navigator.platform`,
+/// which says "Linux" on an Android phone and "MacIntel" on an iPad;
+/// [defaultTargetPlatform] knows better.
+@visibleForTesting
+String webDeviceName(String browser, String platform) {
+  final os = _webOsName(platform);
+  final pretty = browser.isEmpty
+      ? 'Browser'
+      : '${browser[0].toUpperCase()}${browser.substring(1)}';
+  return os == null ? pretty : '$pretty on $os';
+}
+
 String? _webOsName(String platform) {
   final p = platform.toLowerCase();
+  if (p.contains('ipad') ||
+      p.contains('mac') && defaultTargetPlatform == TargetPlatform.iOS) {
+    return 'iPad';
+  }
+  if (p.contains('linux') &&
+      defaultTargetPlatform == TargetPlatform.android) {
+    return 'Android';
+  }
   if (p.contains('mac')) return 'macOS';
   if (p.contains('win')) return 'Windows';
   if (p.contains('linux')) return 'Linux';
-  if (p.contains('iphone') || p.contains('ipad')) return 'iOS';
+  if (p.contains('iphone')) return 'iOS';
   if (p.contains('android')) return 'Android';
   return null;
 }
@@ -230,6 +253,7 @@ class DeviceRegistry {
     required FirebaseFirestore? db,
     required this.deviceId,
     this.kind,
+    this.canScan = false,
     Future<DeviceDescription> Function()? describe,
   })  : _db = db,
         _describe = describe ?? describeThisDevice;
@@ -242,6 +266,10 @@ class DeviceRegistry {
   /// What this device is ([DeviceKind.name]), so that the artist's other
   /// devices can refuse to send a key to a venue's tablet.
   final String? kind;
+
+  /// Whether this device can scan a code, so that the artist's other devices
+  /// know which of the two has to show it.
+  final bool canScan;
 
   final Future<DeviceDescription> Function() _describe;
 
@@ -273,6 +301,7 @@ class DeviceRegistry {
           'platform': description.platform,
           if (description.model != null) 'model': description.model,
           'kind': ?kind,
+          'canScan': canScan,
           'lastSeenAtMs': now,
         });
         return true;
@@ -282,6 +311,7 @@ class DeviceRegistry {
         'platform': description.platform,
         if (description.model != null) 'model': description.model,
         'kind': ?kind,
+        'canScan': canScan,
         'createdAtMs': now,
         'lastSeenAtMs': now,
         'revoked': false,
@@ -305,11 +335,17 @@ class DeviceRegistry {
 
   /// Says for which bands this device has a Stripe key: the whole truth each
   /// time, so that an entry that missed one change is right after the next.
-  Future<void> publishStripeKeys(String uid, Map<String, String> tails) async {
+  /// [transfer] is the key transfer one of them came with just now: the device
+  /// that sent it waits for that id.
+  Future<void> publishStripeKeys(String uid, Map<String, String> tails,
+      {String? transfer}) async {
     final devices = _devices(uid);
     if (devices == null) return;
     try {
-      await devices.doc(deviceId).update(stripeKeyFields(tails));
+      await devices.doc(deviceId).update({
+        ...stripeKeyFields(tails),
+        'stripeKeyTransfer': ?transfer,
+      });
     } catch (e) {
       debugPrint('stripe key entry not written: $e');
     }

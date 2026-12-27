@@ -61,6 +61,9 @@ enum _Phase {
   /// 5e.
   noCamera,
 
+  /// Neither this device nor one with the key can scan.
+  noScanner,
+
   /// The code led nowhere; [_StripeGetKeyScreenState._error] says why.
   failed,
 }
@@ -84,14 +87,22 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
   _Phase _phase = _Phase.busy;
   String? _error;
 
+  /// Whether this device scanned last, and not showed a code: that is what
+  /// trying again means then.
+  bool _scanned = false;
+
+  /// Its camera did not open.
+  bool _cameraOff = false;
+
   /// The request that is open. The page takes it with it.
   KeyTransferCode? _asked;
   DateTime _expiresAt = DateTime.now();
   StreamSubscription<String>? _answer;
   Timer? _expiry;
 
-  /// A key that arrived and is not checked yet. In memory only.
-  String? _arrived;
+  /// A key that arrived and is not checked yet, and the transfer it came with.
+  /// In memory only.
+  ({String key, String transfer})? _arrived;
   String? _checkError;
 
   @override
@@ -100,14 +111,36 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
     _transfers = ref.read(keyTransfersProvider);
     _keys = ref.read(stripeKeyProvider.notifier);
     _bandId = ref.read(appStateProvider).accountId;
-    final from =
-        devicesToAskForKey(ref.read(devicesProvider), ref.read(appStateProvider));
-    // No device with the key can scan, so this one does.
-    if (ref.read(scannerAvailableProvider) &&
-        !(from?.firstOrNull?.canScan ?? true)) {
-      _phase = _Phase.scanning;
-    } else {
+    if (!_onlyWeScan) {
       unawaited(_show());
+    } else if (ref.read(scannerAvailableProvider)) {
+      _phase = _Phase.scanning;
+      _scanned = true;
+    } else {
+      _phase = _Phase.noScanner;
+    }
+  }
+
+  /// Whether no device with the key can scan, so that a code shown here is of
+  /// no use.
+  bool get _onlyWeScan {
+    final from = devicesToAskForKey(
+        ref.read(devicesProvider), ref.read(appStateProvider));
+    return from != null && from.isNotEmpty && !from.first.canScan;
+  }
+
+  bool get _nobodyScans =>
+      _onlyWeScan && (_cameraOff || !ref.read(scannerAvailableProvider));
+
+  /// The key may reach a phone while this page is open, or leave it.
+  void _devicesChanged() {
+    if (_phase == _Phase.noScanner && !_nobodyScans) {
+      _showNewCode();
+    } else if (_phase == _Phase.showing && _nobodyScans) {
+      _forget();
+      _enter(_Phase.noScanner);
+    } else if (_phase == _Phase.noCamera && _nobodyScans) {
+      _enter(_Phase.noScanner);
     }
   }
 
@@ -140,11 +173,21 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
 
   void _showNewCode() => unawaited(_show());
 
-  Future<void> _show() => _ask(KeyTransferCode.fresh(), then: _Phase.showing);
+  Future<void> _show() {
+    _scanned = false;
+    return _ask(KeyTransferCode.fresh(), then: _Phase.showing);
+  }
 
   void _scan() {
     _forget();
+    _scanned = true;
+    _cameraOff = false;
     _enter(_Phase.scanning);
+  }
+
+  void _noCamera() {
+    _cameraOff = true;
+    _enter(_nobodyScans ? _Phase.noScanner : _Phase.noCamera);
   }
 
   void _onCode(String raw) {
@@ -167,6 +210,10 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
       }
       await transfers.request(code, bandId: _bandId);
     } on KeyTransferException catch (e) {
+      // The request may have arrived all the same, with only the answer lost.
+      if (e.failure == KeyTransferFailure.offline) {
+        unawaited(transfers?.forget(code));
+      }
       if (mounted) {
         _enter(_Phase.failed, error: keyTransferError(context.s, e));
       }
@@ -175,6 +222,11 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
     if (!mounted) {
       unawaited(transfers.forget(code));
       return;
+    }
+    if (then == _Phase.showing && _nobodyScans) {
+      // The list of devices came, or changed, in the meantime.
+      unawaited(transfers.forget(code));
+      return _enter(_Phase.noScanner);
     }
     _asked = code;
     _expiresAt = expiresAt;
@@ -199,19 +251,20 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
       }
       return;
     }
-    _arrived = key;
+    _arrived = (key: key, transfer: code.id);
     await _check();
   }
 
   /// This device's own check, and only then the key is saved.
   Future<void> _check() async {
-    final key = _arrived;
-    if (key == null) return;
+    final arrived = _arrived;
+    if (arrived == null) return;
     if (mounted) _enter(_Phase.checking);
     _Phase next;
     String? error;
     try {
-      await _keys.receive(_bandId, key);
+      await _keys.receive(_bandId, arrived.key,
+          transfer: arrived.transfer);
       _arrived = null;
       next = _Phase.done;
     } on StripeConnectException catch (e) {
@@ -260,17 +313,21 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
     final s = context.s;
     final app = ref.watch(appStateProvider);
     final band = stripeBandName(s, app.displayName);
+    ref.listen(devicesProvider, (_, _) => _devicesChanged());
     final from = devicesToAskForKey(ref.watch(devicesProvider), app);
     final device =
         from == null || from.isEmpty ? null : deviceName(s, from.first);
     String intro(String key) => device == null
         ? s.t('${key}_any')
         : s.t(key, {'device': device});
-    final newCode = LtPrimaryButton(
-      label: s.t('settings.add_device.regenerate'),
-      icon: Icons.refresh_rounded,
-      onPressed: _showNewCode,
+    final again = TransferAgainButton(
+      scanned: _scanned,
+      onPressed: _scanned ? _scan : _showNewCode,
     );
+    Widget link(String key, VoidCallback onPressed) => TextButton(
+          onPressed: onPressed,
+          child: Text(s.t(key), textAlign: TextAlign.center),
+        );
 
     return switch (_phase) {
       _Phase.busy => const [
@@ -288,28 +345,20 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
           ),
           const SizedBox(height: 14),
           if (ref.watch(scannerAvailableProvider))
-            TextButton(
-              onPressed: _scan,
-              child: Text(s.t('stripe.get.use_camera'),
-                  textAlign: TextAlign.center),
-            ),
-          TextButton(
-            onPressed: _paste,
-            child:
-                Text(s.t('stripe.get.no_camera'), textAlign: TextAlign.center),
-          ),
+            link('stripe.get.use_camera', _scan),
+          link('stripe.get.no_camera', _paste),
         ],
       _Phase.scanning => [
           TransferIntro(intro('stripe.get.scan_intro')),
           CodeScanner(
             onCode: _onCode,
-            onUnavailable: () => _enter(_Phase.noCamera),
+            onUnavailable: _noCamera,
           ),
           const SizedBox(height: 14),
-          TextButton(
-            onPressed: _showNewCode,
-            child: Text(s.t('stripe.send.show'), textAlign: TextAlign.center),
-          ),
+          if (_onlyWeScan)
+            link('stripe.get.no_camera', _paste)
+          else
+            link('stripe.send.show', _showNewCode),
         ],
       _Phase.waiting => [
           TransferCard(
@@ -337,7 +386,7 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
             icon: Icons.error_outline_rounded,
             text: s.t('stripe.get.unfit', {'band': band}),
             children: [
-              newCode,
+              again,
               OutlinedButton(
                 onPressed: _paste,
                 child: Text(s.t('stripe.sheet.paste')),
@@ -358,20 +407,36 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
           ),
         ],
       _Phase.noCamera => [
+          TransferNoCameraCard(onShow: _showNewCode, onScan: _scan),
+        ],
+      // Its camera did not open, and no other device can scan.
+      _Phase.noScanner when ref.watch(scannerAvailableProvider) => [
           TransferCard(
             icon: Icons.no_photography_rounded,
-            text: s.t('stripe.code.camera'),
+            text: s.t('stripe.get.camera_needed', {'device': ?device}),
+            children: [
+              TransferAgainButton(scanned: true, onPressed: _scan),
+              OutlinedButton(
+                onPressed: _paste,
+                child: Text(s.t('stripe.sheet.paste')),
+              ),
+            ],
+          ),
+        ],
+      _Phase.noScanner => [
+          TransferCard(
+            icon: Icons.no_photography_rounded,
+            text: s.t('stripe.get.no_scanner', {'device': ?device}),
             children: [
               LtPrimaryButton(
-                label: s.t('stripe.code.show'),
-                icon: Icons.qr_code_rounded,
-                onPressed: _showNewCode,
+                label: s.t('stripe.sheet.paste'),
+                onPressed: _paste,
               ),
             ],
           ),
         ],
       _Phase.failed => [
-          TransferFailedCard(text: _error ?? '', button: newCode),
+          TransferFailedCard(text: _error ?? '', button: again),
         ],
     };
   }

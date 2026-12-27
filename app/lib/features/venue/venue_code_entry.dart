@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -18,7 +19,7 @@ import '../../widgets/lt_ui.dart';
 /// story. A provider so tests (whose defaultTargetPlatform claims android
 /// with no camera plugin behind it) can switch the scanner off.
 final venueCameraAvailableProvider =
-    Provider<bool>((ref) => ref.watch(scannerAvailableProvider));
+    Provider<bool>((ref) => !kIsWeb && ref.watch(scannerAvailableProvider));
 
 enum _Phase { idle, redeeming, waiting, finishing, failed }
 

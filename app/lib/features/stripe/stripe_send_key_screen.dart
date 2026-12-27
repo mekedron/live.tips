@@ -57,6 +57,9 @@ enum _Phase {
   /// 5f.
   venue,
 
+  /// The key it was asked for is not here.
+  noKey,
+
   /// [_StripeSendKeyScreenState._error] says why.
   failed,
 }
@@ -76,6 +79,10 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
   late final StripeKeyController _keys;
 
   late _Phase _phase;
+
+  /// Whether this device scanned last, and not showed a code: that is what
+  /// trying again means then.
+  bool _scanned = false;
   String? _error;
   KeyTransferCode? _code;
   DateTime _expiresAt = DateTime.now();
@@ -92,7 +99,7 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
     super.initState();
     _transfers = ref.read(keyTransfersProvider);
     _keys = ref.read(stripeKeyProvider.notifier);
-    _start();
+    ref.read(scannerAvailableProvider) ? _scan() : _show();
   }
 
   @override
@@ -108,16 +115,13 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
     _timer = null;
   }
 
-  void _start() {
-    if (ref.read(scannerAvailableProvider)) {
-      _stop();
-      _phase = _Phase.scanning;
-    } else {
-      _show();
-    }
+  void _scan() {
+    _stop();
+    _scanned = true;
+    _phase = _Phase.scanning;
   }
 
-  void _restart() => setState(_start);
+  void _restart() => setState(_scanned ? _scan : _show);
 
   void _enter(_Phase phase, {String? error}) => setState(() {
         _phase = phase;
@@ -128,6 +132,7 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
 
   void _show() {
     _stop();
+    _scanned = false;
     final code = KeyTransferCode.fresh();
     _code = code;
     _expiresAt = DateTime.now().add(kKeyTransferLifetime);
@@ -160,12 +165,12 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
         throw const KeyTransferException(KeyTransferFailure.offline);
       }
       final request = await transfers.look(code);
+      if (!mounted) return;
       final band = ref
           .read(accountDataRepositoryProvider)
           .listBands()
           .where((band) => band.id == request.bandId)
           .firstOrNull;
-      if (!mounted) return;
       if (band == null) {
         throw const KeyTransferException(KeyTransferFailure.unknown);
       }
@@ -183,7 +188,7 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
   }
 
   void _noKey() {
-    if (mounted) _fail(context.s.t('stripe.code.no_key', {'band': _band}));
+    if (mounted) _enter(_Phase.noKey);
   }
 
   void _refused(KeyTransferException e) {
@@ -213,7 +218,8 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
     _enter(_Phase.waiting);
     _timer = Timer(kKeyTransferLifetime, () => _enter(_Phase.unconfirmed));
     _sub = transfers
-        .confirmed(request.device, bandId: request.bandId, stripeKey: key)
+        .confirmed(_code!, request.device,
+            bandId: request.bandId, stripeKey: key)
         .listen((_) {
       _stop();
       _enter(_Phase.done);
@@ -232,18 +238,9 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
     final c = context.lt;
     final s = context.s;
     final names = {'device': _device, 'band': _band};
-    final retry = LtPrimaryButton(
-      label: s.t('stripe.late.retry'),
-      icon: Icons.refresh_rounded,
-      onPressed: _restart,
-    );
-    Widget done({bool primary = true}) {
-      final label = s.t('settings.add_device.done');
-      void close() => Navigator.of(context).pop();
-      return primary
-          ? LtPrimaryButton(label: label, onPressed: close)
-          : TextButton(onPressed: close, child: Text(label));
-    }
+    void close() => Navigator.of(context).pop();
+    final done = LtPrimaryButton(
+        label: s.t('settings.add_device.done'), onPressed: close);
 
     return switch (_phase) {
       _Phase.scanning => [
@@ -265,6 +262,14 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
             code: _code!,
             expiresAt: _expiresAt,
           ),
+          const SizedBox(height: 18),
+          TransferIntro(s.t('stripe.send.show_hint')),
+          if (ref.watch(scannerAvailableProvider))
+            TextButton(
+              onPressed: () => setState(_scan),
+              child: Text(s.t('stripe.get.use_camera'),
+                  textAlign: TextAlign.center),
+            ),
         ],
       _Phase.busy => const [
           Padding(
@@ -296,9 +301,16 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
       _Phase.waiting => [TransferCard(text: s.t('stripe.send.waiting', names))],
       _Phase.unconfirmed => [
           TransferCard(
-            icon: Icons.error_outline_rounded,
+            icon: Icons.warning_amber_rounded,
+            iconColor: c.warning,
             text: s.t('stripe.send.failed', names),
-            children: [retry, done(primary: false)],
+            children: [
+              TransferAgainButton(scanned: true, onPressed: _restart),
+              OutlinedButton(
+                onPressed: close,
+                child: Text(s.t('settings.add_device.done')),
+              ),
+            ],
           ),
         ],
       _Phase.done => [
@@ -307,31 +319,32 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
             iconColor: c.success,
             title: s.t('stripe.send.done_title'),
             text: s.t('stripe.send.done_body', names),
-            children: [done()],
+            children: [done],
           ),
         ],
       _Phase.noCamera => [
-          TransferCard(
-            icon: Icons.no_photography_rounded,
-            text: s.t('stripe.code.camera'),
-            children: [
-              LtPrimaryButton(
-                label: s.t('stripe.code.show'),
-                icon: Icons.qr_code_rounded,
-                onPressed: () => setState(_show),
-              ),
-            ],
+          TransferNoCameraCard(
+            onShow: () => setState(_show),
+            onScan: () => setState(_scan),
           ),
         ],
       _Phase.venue => [
           TransferCard(
             icon: Icons.block_rounded,
             text: s.t('stripe.code.venue', names),
-            children: [done()],
+            children: [done],
           ),
         ],
+      _Phase.noKey => [
+          TransferFailedCard(
+              text: s.t('stripe.code.no_key', names), button: done),
+        ],
       _Phase.failed => [
-          TransferFailedCard(text: _error ?? '', button: retry),
+          TransferFailedCard(
+            text: _error ?? '',
+            button:
+                TransferAgainButton(scanned: _scanned, onPressed: _restart),
+          ),
         ],
     };
   }

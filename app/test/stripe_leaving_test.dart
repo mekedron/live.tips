@@ -422,7 +422,7 @@ void main() {
       expect(shared, findsOneWidget);
       expect(
           find.textContaining(
-              'Choose "Get the key from another device" there.'),
+              'Choose "Get the Stripe key" there.'),
           findsOneWidget);
     });
 
