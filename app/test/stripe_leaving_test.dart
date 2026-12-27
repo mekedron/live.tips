@@ -509,11 +509,11 @@ void main() {
 
     testWidgets('offers a change of the account only with a working key',
         (tester) async {
-      const change = 'Paste a new key to move accounts';
+      const change = 'To use another account or a new key';
       for (final withKey in [true, false]) {
         final (_, device) = await moved(tester, withKey: withKey);
         await open(tester, device, const StripeKeyScreen());
-        expect(find.textContaining('Card tips settle straight'), findsOneWidget);
+        expect(find.textContaining('Card tips go straight'), findsOneWidget);
         expect(find.textContaining(change),
             withKey ? findsOneWidget : findsNothing);
         await tester.pumpWidget(const SizedBox());
@@ -589,7 +589,7 @@ void main() {
       await open(tester, phone, const StripeKeyScreen());
       await tester.enterText(find.byType(TextField), other);
       await tester.pump();
-      await tester.tap(find.text('Verify & update'));
+      await tester.tap(find.text('Use this key'));
       await settle(tester);
       return (w, phone);
     }
@@ -2060,6 +2060,30 @@ void main() {
     expect(find.textContaining('songs: 0'), findsNothing);
   });
 
+  for (final guest in [false, true]) {
+    testWidgets(
+        'questions about the key: the help says what it may do, '
+        '${guest ? 'without' : 'with'} the reports to live.tips',
+        (tester) async {
+      final w = StripeWorld();
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        if (!guest) await w.addBand();
+        phone = await w.device(guest: guest);
+      });
+      await open(tester, phone, const StripeStepsScreen());
+      await tester.tap(find.text('Questions about the key?'));
+      await settle(tester);
+      expect(find.text('About the key'), findsOneWidget);
+      expect(
+          find.text('Move your money, make refunds, or see your balance and '
+              'payouts.'),
+          findsOneWidget);
+      expect(find.textContaining('tell live.tips about your payments'),
+          guest ? findsNothing : findsOneWidget);
+    });
+  }
+
   testWidgets('a key without a permission: a new key comes first',
       (tester) async {
     final urls = <String>[];
@@ -2081,17 +2105,21 @@ void main() {
     await open(tester, phone, const StripeKeyScreen());
     await tester.enterText(find.byType(TextField), key);
     await tester.pump();
-    await tester.tap(find.text('Verify & connect'));
+    await tester.tap(find.widgetWithText(LtPrimaryButton, 'Connect'));
     await settle(tester);
     expect(
-        find.text('This key is missing a permission, marked below. Create a '
-            'new key in Stripe, then paste it here.'),
+        find.text('This key does not allow everything the app needs. Create a '
+            "new one, and change nothing on Stripe's page."),
         findsOneWidget);
+    // Only what is missing, in the words of Stripe's own form.
+    expect(find.text("Missing, in Stripe's words"), findsOneWidget);
+    expect(find.text('Products'), findsOneWidget);
+    expect(find.text('Payment Links'), findsNothing);
     final create = find.text('Create a new key in Stripe');
     expect(
         tester.getCenter(create).dy,
         lessThan(
-            tester.getCenter(find.text('Open dashboard.stripe.com/apikeys')).dy));
+            tester.getCenter(find.text("Missing, in Stripe's words")).dy));
     await tester.tap(create);
     await tester.pump();
     expect(urls, ['${Uri.parse(createKeyUrl(webhook: true))}']);
@@ -2122,11 +2150,11 @@ void main() {
           ...kTestL10nDelegates.skip(1),
         ],
         theme: buildLightTheme(),
-        home: const StripeStepsScreen(move: true),
+        home: const StripeStepsScreen(),
       ),
     ));
     await tester.pumpAndSettle();
-    for (final id in ['stripe.steps.title', 'settings.stripe_key.open_form']) {
+    for (final id in ['onboarding.connect.title', 'settings.stripe_key.open_form']) {
       final text = find.text(de.t(id));
       final paragraph = tester.renderObject<RenderParagraph>(
           find.descendant(of: text, matching: find.byType(RichText)));

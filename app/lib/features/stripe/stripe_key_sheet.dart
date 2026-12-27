@@ -291,7 +291,7 @@ class _StripeKeySheet extends ConsumerWidget {
               )
             else if (create)
               LtPrimaryButton(
-                label: s.t('stripe.card.button'),
+                label: s.t('onboarding.connect.title'),
                 onPressed: () => choose(_SheetChoice.create),
               )
             else if (canGet) ...[

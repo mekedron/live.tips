@@ -292,16 +292,16 @@ void main() {
   group('where the Stripe key is kept', () {
     testWidgets('installed app, no account', (tester) async {
       await _pump(tester, await _world(), const ConnectScreen());
-      expect(find.textContaining("this device's secure storage"),
+      expect(find.textContaining('Saved securely on this device.'),
           findsOneWidget);
     });
 
     testWidgets('browser, no account: browser storage, trusted device',
         (tester) async {
       await _pump(tester, await _world(web: true), const ConnectScreen());
-      expect(find.textContaining("this browser's own storage"), findsOneWidget);
-      expect(find.textContaining('only on a device you trust'), findsOneWidget);
-      expect(find.textContaining('secure storage'), findsNothing);
+      expect(find.textContaining('Saved in this browser.'), findsOneWidget);
+      expect(find.textContaining('Use a device you trust'), findsOneWidget);
+      expect(find.textContaining('Saved securely'), findsNothing);
     });
 
     testWidgets('with an account: on this device, never on the server',

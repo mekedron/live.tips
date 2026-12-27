@@ -89,7 +89,7 @@ void main() {
                         if (!c.ok) c.label,
                     ],
                 'missing',
-                ['Webhook Endpoints'])),
+                ['Webhook Endpoints, Event Destinations'])),
       );
       expect(w.stripe.writes, isEmpty);
       expect(await phone.key, isNull);
@@ -111,7 +111,7 @@ void main() {
                     if (!c.ok) c.label,
                 ],
             'missing',
-            ['Webhook Endpoints'])),
+            ['Webhook Endpoints, Event Destinations'])),
       );
       expect(w.stripe.links.values.single['active'], isFalse);
       expect(await phone.key, isNull);

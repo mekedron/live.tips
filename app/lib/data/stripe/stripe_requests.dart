@@ -166,11 +166,11 @@ class StripeRequests {
   static const _permissionLabels = {
     'checkout/sessions': 'Checkout Sessions',
     'events': 'Events',
-    'charges': 'Charges',
+    'charges': 'Charges and Refunds',
     'payment_links': 'Payment Links',
     'products': 'Products',
     'prices': 'Prices',
-    _kWebhookEndpoints: 'Webhook Endpoints',
+    _kWebhookEndpoints: 'Webhook Endpoints, Event Destinations',
   };
 
   /// The check list for a key that failed at creating something: reading was

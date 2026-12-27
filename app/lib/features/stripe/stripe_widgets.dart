@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/external_link.dart';
 import '../../core/stripe_onboarding.dart';
@@ -8,11 +9,9 @@ import '../../data/stripe/stripe_connector.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
-import '../../widgets/qr_card.dart';
-import '../onboarding/key_guide_screen.dart';
-import '../shell/app_shell.dart' show kRailBreakpoint;
 
 /// The pieces every screen about a Stripe key is made of.
 
@@ -62,6 +61,12 @@ String? stripeKeyFormatError(AppLocalizations s, String key,
       : s.t('settings.stripe_key.error_format');
 }
 
+/// Where the key is kept on this device.
+String stripeKeyNote(AppLocalizations s, WidgetRef ref) =>
+    s.t(ref.watch(keyInBrowserStorageProvider)
+        ? 'stripe.paste.note_web'
+        : 'stripe.paste.note');
+
 /// Why something that needs Stripe did not work, for a screen that has no
 /// better words. Never what the error itself says.
 String stripeErrorText(AppLocalizations s, Object error) =>
@@ -81,8 +86,7 @@ String stripeConnectError(AppLocalizations s, Object error) => switch (error) {
         s.t('stripe.error.${failure.name}'),
       _ => s.t(switch (stripeProblemOf(error)) {
           StripeProblem.dead => 'stripe.error.invalid',
-          StripeProblem.noPermission =>
-            'settings.stripe_key.error_permissions',
+          StripeProblem.noPermission => 'stripe.error.permissions',
           StripeProblem.offline => 'stripe.error.offline',
           StripeProblem.busy => 'stripe.error.busy',
         }),
@@ -219,14 +223,11 @@ class StripeReplaceWarning extends StatelessWidget {
 class StripeCreateKeyCard extends StatelessWidget {
   const StripeCreateKeyCard({
     super.key,
-    required this.title,
     required this.webhook,
     this.lastStep,
     this.prominent = false,
     this.onOpened,
   });
-
-  final String title;
 
   /// Whether the key has to be able to create the webhook too.
   final bool webhook;
@@ -247,15 +248,13 @@ class StripeCreateKeyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.lt;
     final s = context.s;
-    // On a phone the permissions live behind a "?" so what comes next is not
-    // buried below the fold.
-    final wide = MediaQuery.sizeOf(context).width >= kRailBreakpoint;
     final label = s.t('settings.stripe_key.open_form');
     return LtCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: outfitStyle(16, c.text, weight: FontWeight.w700)),
+          Text(s.t('stripe.create.title'),
+              style: outfitStyle(16, c.text, weight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(
             s.t('settings.stripe_key.create_key_subtitle'),
@@ -268,50 +267,21 @@ class StripeCreateKeyCard extends StatelessWidget {
           const SizedBox(height: 10),
           _NumberedLine(3, lastStep ?? s.t('settings.stripe_key.step3')),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: prominent
-                    ? LtPrimaryButton(
-                        label: label,
-                        icon: Icons.open_in_new_rounded,
-                        onPressed: _open,
-                      )
-                    : FilledButton.tonalIcon(
-                        onPressed: _open,
-                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                        label: Text(label),
-                      ),
-              ),
-              if (!wide || prominent) ...[
-                const SizedBox(width: 8),
-                LtIconCircleButton(
-                  icon: Icons.help_outline_rounded,
-                  tooltip: s.t('settings.stripe_key.key_permissions_title'),
-                  size: 48,
-                  onTap: () => _showPermissions(context, webhook: webhook),
+          prominent
+              ? LtPrimaryButton(
+                  label: label,
+                  icon: Icons.open_in_new_rounded,
+                  onPressed: _open,
+                )
+              : FilledButton.tonalIcon(
+                  onPressed: _open,
+                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                  label: Text(label),
                 ),
-              ],
-            ],
-          ),
           const SizedBox(height: 6),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 6,
-            children: [
-              TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                      builder: (_) => const KeyGuideScreen()),
-                ),
-                child: Text(s.t('settings.stripe_key.guide_button')),
-              ),
-              TextButton(
-                onPressed: () =>
-                    showFullscreenQr(context, createKeyUrl(webhook: webhook)),
-                child: Text(s.t('settings.stripe_key.qr_button')),
-              ),
-            ],
+          TextButton(
+            onPressed: () => _showHelp(context, webhook: webhook),
+            child: Text(s.t('stripe.help.link')),
           ),
         ],
       ),
@@ -319,7 +289,7 @@ class StripeCreateKeyCard extends StatelessWidget {
   }
 }
 
-void _showPermissions(BuildContext context, {required bool webhook}) {
+void _showHelp(BuildContext context, {required bool webhook}) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -328,45 +298,59 @@ void _showPermissions(BuildContext context, {required bool webhook}) {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.8,
         ),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(24, 18, 24, 20),
-          children: [
-            Text(
-              context.s.t('settings.stripe_key.key_permissions_title'),
-              style:
-                  outfitStyle(18, context.lt.text, weight: FontWeight.w700),
-            ),
-            const SizedBox(height: 6),
-            _PermissionsList(webhook: webhook),
-          ],
-        ),
+        child: _KeyHelp(webhook: webhook),
       ),
     ),
   );
 }
 
-/// The permissions in full, where there is room for them.
-class StripePermissionsCard extends StatelessWidget {
-  const StripePermissionsCard({super.key, required this.webhook});
+/// What an artist may ask about the key while creating it.
+class _KeyHelp extends ConsumerWidget {
+  const _KeyHelp({required this.webhook});
 
   final bool webhook;
 
   @override
-  Widget build(BuildContext context) => LtCard(
-        child: Column(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.lt;
+    final s = context.s;
+    final text = _body.copyWith(fontSize: 13, color: c.textSecondary);
+    Widget title(String id) => Padding(
+          padding: const EdgeInsets.only(top: 14, bottom: 4),
+          child: Text(s.t(id),
+              style: outfitStyle(14, c.text, weight: FontWeight.w700)),
+        );
+    Widget line(String id) => Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              context.s.t('settings.stripe_key.key_permissions_title'),
-              style:
-                  outfitStyle(16, context.lt.text, weight: FontWeight.w700),
-            ),
-            const SizedBox(height: 4),
-            _PermissionsList(webhook: webhook),
+            SizedBox(width: 16, child: Text('•', style: text)),
+            Expanded(child: Text(s.t(id), style: text)),
           ],
-        ),
-      );
+        );
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 20),
+      children: [
+        Text(s.t('stripe.help.title'),
+            style: outfitStyle(18, c.text, weight: FontWeight.w700)),
+        title('stripe.help.stuck_title'),
+        line('stripe.help.stuck_account'),
+        line('stripe.help.stuck_code'),
+        line('stripe.help.stuck_form'),
+        line('stripe.help.stuck_lost'),
+        title('stripe.help.can_title'),
+        line('stripe.help.can_read'),
+        line('stripe.help.can_links'),
+        if (webhook) line('stripe.help.can_reports'),
+        title('stripe.help.cannot_title'),
+        Text(s.t('stripe.help.cannot'), style: text),
+        title('stripe.help.kept_title'),
+        Text(stripeKeyNote(s, ref), style: text),
+        title('stripe.help.stop_title'),
+        Text(s.t('stripe.help.stop'), style: text),
+      ],
+    );
+  }
 }
 
 class _NumberedLine extends StatelessWidget {
@@ -396,95 +380,8 @@ class _NumberedLine extends StatelessWidget {
   }
 }
 
-/// The permission table plus the "everything else is None" caveat.
-class _PermissionsList extends StatelessWidget {
-  const _PermissionsList({required this.webhook});
-
-  final bool webhook;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.lt;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (i, permission)
-            in requiredPermissions(webhook: webhook).indexed) ...[
-          if (i > 0) Divider(height: 1, color: c.divider),
-          _PermissionRow(permission: permission),
-        ],
-        const SizedBox(height: 8),
-        Text(
-          context.s.t('settings.stripe_key.permissions_caveat'),
-          style: _body.copyWith(fontSize: 12, color: c.textMuted),
-        ),
-      ],
-    );
-  }
-}
-
-class _PermissionRow extends StatelessWidget {
-  const _PermissionRow({required this.permission});
-
-  final RequiredPermission permission;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.lt;
-    final write = permission.access == 'Write';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  permission.resource,
-                  style: TextStyle(
-                    fontFamily: kFontBody,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: c.text,
-                  ),
-                ),
-                Text(
-                  context.s.t('enum.perm_why.${permission.slug}'),
-                  style: TextStyle(
-                    fontFamily: kFontBody,
-                    fontSize: 12,
-                    height: 1.35,
-                    color: c.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(
-              color: write ? c.accentSoft : c.chip,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              permission.access,
-              style: TextStyle(
-                fontFamily: kFontBody,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: write ? c.onAccentSoft : c.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// What the check of a key found, permission by permission.
+/// The permissions the pasted key lacks, by the names on Stripe's form. Empty
+/// when it has them all.
 class StripeCheckList extends StatelessWidget {
   const StripeCheckList(this.result, {super.key});
 
@@ -493,29 +390,32 @@ class StripeCheckList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.lt;
+    final missing = [
+      for (final check in result.checks)
+        if (!check.ok) check.label,
+    ];
+    if (missing.isEmpty) return const SizedBox.shrink();
     return LtCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, check) in result.checks.indexed) ...[
-            if (i > 0) Divider(height: 1, color: c.divider),
+          Text(
+            context.s.t('stripe.check.missing'),
+            style: _body.copyWith(fontSize: 12, color: c.textMuted),
+          ),
+          for (final label in missing)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.only(top: 8),
               child: Row(
                 children: [
-                  Icon(
-                    check.ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                    size: 20,
-                    color: check.ok ? c.success : c.danger,
-                  ),
-                  const SizedBox(width: 12),
+                  Icon(Icons.close_rounded, size: 18, color: c.danger),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      check.label,
+                      label,
                       style: TextStyle(
                         fontFamily: kFontBody,
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
                         color: c.text,
                       ),
                     ),
@@ -523,7 +423,6 @@ class StripeCheckList extends StatelessWidget {
                 ],
               ),
             ),
-          ],
         ],
       ),
     );

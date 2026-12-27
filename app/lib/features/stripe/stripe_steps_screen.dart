@@ -13,14 +13,13 @@ import 'stripe_widgets.dart';
 /// Create a key, paste it, see it work. Pops with true once the key is saved.
 Future<bool> openStripeSteps(
   BuildContext context, {
-  bool move = false,
   bool paste = false,
   String? oldKeyTail,
 }) async =>
     await Navigator.of(context).push(
       MaterialPageRoute<bool>(
         builder: (_) => StripeStepsScreen(
-            move: move, paste: paste, oldKeyTail: oldKeyTail),
+            paste: paste, oldKeyTail: oldKeyTail),
       ),
     ) ??
     false;
@@ -28,13 +27,9 @@ Future<bool> openStripeSteps(
 class StripeStepsScreen extends ConsumerStatefulWidget {
   const StripeStepsScreen({
     super.key,
-    this.move = false,
     this.paste = false,
     this.oldKeyTail,
   });
-
-  /// Opened to move a key off the server; only the title differs.
-  final bool move;
 
   /// Starts at the second step.
   final bool paste;
@@ -78,8 +73,7 @@ class _StripeStepsScreenState extends ConsumerState<StripeStepsScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: _Title(
-              s.t(widget.move ? 'stripe.steps.title' : 'stripe.card.button')),
+          title: _Title(s.t('onboarding.connect.title')),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 16),
@@ -103,7 +97,6 @@ class _StripeStepsScreenState extends ConsumerState<StripeStepsScreen> {
               )
             else if (_step == 1) ...[
               StripeCreateKeyCard(
-                title: s.t('stripe.create.title'),
                 lastStep: s.t('stripe.create.line3'),
                 webhook: webhook,
                 prominent: true,

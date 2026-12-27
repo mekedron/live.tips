@@ -15,7 +15,7 @@ import 'stripe_leaving.dart';
 import 'stripe_steps_screen.dart';
 import 'stripe_widgets.dart';
 
-/// Asks an artist whose key is still on the server to create a new one, 1a and
+/// Asks an artist whose key is still on the server to connect Stripe again, 1a and
 /// after the end date 1b. Empty while the switch for the move is off, and for
 /// a band that has moved.
 class StripeMoveCard extends ConsumerWidget {
@@ -42,8 +42,8 @@ class StripeMoveCard extends ConsumerWidget {
                 .format(ends)
                 .replaceAll(' ', '\u00A0'),
           }),
-      action: s.t('stripe.card.button'),
-      onAction: () => openStripeSteps(context, move: true),
+      action: s.t('onboarding.connect.title'),
+      onAction: () => openStripeSteps(context),
     );
   }
 }
@@ -116,7 +116,7 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
         title: s.t('stripe.card_late.title'),
         body: s.t(
             reports ? 'stripe.card_dead.body' : 'stripe.card_dead.body_missing'),
-        action: s.t('stripe.card.button'),
+        action: s.t('onboarding.connect.title'),
         onAction: () => openNewStripeKey(context, artist),
       );
     } else if (problem == StripeProblem.noPermission && !reports) {
@@ -125,7 +125,7 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
         warning: false,
         title: s.t('stripe.card_permission.title'),
         body: s.t('stripe.card_no_read.body'),
-        action: s.t('stripe.card.button'),
+        action: s.t('onboarding.connect.title'),
         onAction: () => openNewStripeKey(context, artist),
       );
     } else if (StripeMoveCard.shows(ref)) {
@@ -141,7 +141,7 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
         warning: false,
         title: s.t('stripe.card_permission.title'),
         body: s.t('stripe.card_permission.body'),
-        action: s.t('stripe.card.button'),
+        action: s.t('onboarding.connect.title'),
         onAction: () => openStripeSteps(context),
       );
     } else {

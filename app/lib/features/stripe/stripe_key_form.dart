@@ -6,9 +6,7 @@ import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../data/stripe/stripe_requests.dart';
-import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
-import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/terms_notice.dart';
@@ -169,9 +167,7 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
       children: [
         StripeKeyFieldCard(
           title: widget.title,
-          note: s.t(ref.watch(keyInBrowserStorageProvider)
-              ? 'stripe.paste.note_web'
-              : 'stripe.paste.note'),
+          note: stripeKeyNote(s, ref),
           controller: _key,
           error: _error,
           enabled: !_busy,
@@ -218,12 +214,6 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
                       webhook:
                           ref.read(artistKindProvider) != ArtistKind.guest)),
               child: Text(s.t('stripe.paste.create')),
-            ),
-          if (checks != null)
-            TextButton(
-              onPressed: () => openExternal(
-                  apiKeysDashboardUrl(livemode: stripeKeyIsLive(_key.text))),
-              child: Text(s.t('onboarding.key_guide.open_dashboard')),
             ),
         ],
         if (checks != null) ...[
