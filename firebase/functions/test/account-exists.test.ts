@@ -1,15 +1,25 @@
-/// accountExists: "false" makes the app remove a Stripe key for good, so every
-/// answer of the sign-in service but one has to be something else.
+/// accountExists: "exists: false" and "signedOut: true" make the app remove a
+/// Stripe key for good, so nothing else may ever look like one of them.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const records = new Set<string>();
+/** "uid/deviceId" to the entry of that device. */
+const devices = new Map<string, Record<string, unknown>>();
+let devicesFail = false;
 let allowed = true;
 const quotaKeys: string[] = [];
 
 vi.mock("../src/store", () => ({
   db: () => ({}),
   userRef: (_db: unknown, uid: string) => ({ get: async () => ({ exists: records.has(uid) }) }),
+  deviceRef: (_db: unknown, uid: string, id: string) => ({
+    get: async () => {
+      if (devicesFail) throw new Error("firestore down");
+      const entry = devices.get(`${uid}/${id}`);
+      return { exists: entry !== undefined, get: (field: string) => entry?.[field] };
+    },
+  }),
   bumpQuota: async (_db: unknown, key: string) => {
     quotaKeys.push(key);
     return allowed;
@@ -31,6 +41,8 @@ const refuse = (code: string) => getUser.mockRejectedValue(Object.assign(new Err
 
 beforeEach(() => {
   records.clear();
+  devices.clear();
+  devicesFail = false;
   allowed = true;
   quotaKeys.length = 0;
   getUser.mockReset();
@@ -40,14 +52,14 @@ beforeEach(() => {
 describe("accountExists", () => {
   it("needs no session, and says only whether the account is there", async () => {
     getUser.mockResolvedValue({ uid: UID, email: "casey@example.com", disabled: true });
-    expect(await ask()).toEqual({ exists: true });
+    expect(await ask()).toEqual({ exists: true, signedOut: false });
   });
 
   it("is false only when the user and the record are both gone", async () => {
     refuse("auth/user-not-found");
-    expect(await ask()).toEqual({ exists: false });
+    expect(await ask()).toEqual({ exists: false, signedOut: false });
     records.add(UID);
-    expect(await ask()).toEqual({ exists: true });
+    expect(await ask()).toEqual({ exists: true, signedOut: false });
   });
 
   it.each(["auth/internal-error", "auth/insufficient-permission", "auth/network-request-failed", "app/invalid-credential"])(
@@ -66,6 +78,48 @@ describe("accountExists", () => {
       await expect(ask({ uid })).rejects.toMatchObject({ code: "invalid-argument" });
     }
     expect(getUser).not.toHaveBeenCalled();
+  });
+
+  describe("signedOut", () => {
+    const DEVICE = "dev_0a1b2c3d4e5f60718293";
+    const signedOut = async (deviceId: unknown = DEVICE) => (await ask({ uid: UID, deviceId })).signedOut;
+    beforeEach(() => {
+      getUser.mockResolvedValue({ uid: UID });
+    });
+
+    it("is true only for the device whose own entry says so", async () => {
+      devices.set(`${UID}/${DEVICE}`, { revoked: true });
+      expect(await signedOut()).toBe(true);
+      expect(await signedOut("dev_other")).toBe(false);
+      devices.set(`uid_other/${DEVICE}`, { revoked: true });
+      devices.set(`${UID}/${DEVICE}`, { revoked: false });
+      expect(await signedOut()).toBe(false);
+    });
+
+    it("needs a real true, not a missing entry or anything like it", async () => {
+      expect(await signedOut()).toBe(false);
+      for (const revoked of [undefined, null, "true", 1]) {
+        devices.set(`${UID}/${DEVICE}`, { revoked, revokedAtMs: 5 });
+        expect(await signedOut()).toBe(false);
+      }
+    });
+
+    it("an entry that cannot be read is no answer", async () => {
+      devicesFail = true;
+      await expect(signedOut()).rejects.toThrow();
+    });
+
+    it("never builds a path from what is not a device id", async () => {
+      devicesFail = true;
+      expect((await ask()).signedOut).toBe(false);
+      for (const id of [7, "", "a/b", "..", "x".repeat(65)]) expect(await signedOut(id)).toBe(false);
+    });
+
+    it("is not said about an account that is gone", async () => {
+      devices.set(`${UID}/${DEVICE}`, { revoked: true });
+      refuse("auth/user-not-found");
+      expect(await ask({ uid: UID, deviceId: DEVICE })).toEqual({ exists: false, signedOut: false });
+    });
   });
 
   it("has a quota per address, and keeps no readable address", async () => {

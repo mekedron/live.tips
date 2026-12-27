@@ -7,12 +7,13 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/deep_links.dart';
 import '../../core/theme.dart';
-import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
 import '../../data/stripe/key_transfer.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
+import '../../state/root_world.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../stripe/stripe_added_notice.dart';
@@ -54,9 +55,13 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
 
   bool _manualMode = false;
 
+  /// What the routes beneath this one are about, see [CodeEntryRoute].
+  late final RootWorld _pushedOver;
+
   @override
   void initState() {
     super.initState();
+    _pushedOver = ref.read(rootWorldProvider);
     final initial = widget.initialCode;
     if (initial != null) {
       unawaited(_redeem(initial));
@@ -113,12 +118,20 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
       _phase = _Phase.redeeming;
       _error = null;
     });
-    final service = ref.read(linkCodeServiceProvider);
-    final termsLanguage = context.s.locale.languageCode;
+    final deletedAccounts = ref.read(deletedAccountsProvider);
     // The account that opens may take this screen with it.
     final justAdded = ref.read(deviceJustAddedProvider.notifier);
     try {
-      final description = await describeThisDevice();
+      final description = await ref.read(describeDeviceProvider)();
+      // Was this device signed out before, the old keys go first.
+      if (!await deletedAccounts.clearedForCode()) {
+        throw const LinkCodeError(LinkCodeErrorKind.network, 'no answer');
+      }
+      if (!mounted) return;
+      // The one from before belongs to the session that may have ended now.
+      final service = ref.read(linkCodeServiceProvider);
+      // Not before the first wait: a code link gets here from [initState].
+      final termsLanguage = context.s.locale.languageCode;
       final nonce = await service.redeemLinkCode(
         code: code,
         deviceName: description.name,
@@ -188,6 +201,20 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final navigator = Navigator.of(context);
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop || ref.read(rootWorldProvider) == _pushedOver) return;
+        // Not while the navigator is still closing this one.
+        scheduleMicrotask(() {
+          if (navigator.mounted) unwindToRoot(navigator);
+        });
+      },
+      child: _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     final s = context.s;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.scan_device.title'))),

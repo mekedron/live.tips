@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../data/firebase/account_service.dart';
-import '../../data/firebase/auth_service.dart';
 import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
 import '../../domain/app_account.dart';
@@ -14,11 +13,14 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
+import '../../state/sign_out_others.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../account/delete_account.dart';
+import '../account/sign_out_others_result.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_leaving.dart';
 import 'add_device_screen.dart';
@@ -192,22 +194,19 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           if (lostStripeKeys(ref, device) case final keys when keys.isNotEmpty)
             (name: deviceName(s, device), keys: keys),
     ];
-    final deviceId = ref.read(deviceRegistryProvider).deviceId;
-    RevokedSessions revoked;
-    try {
-      revoked = await ref
-          .read(linkCodeServiceProvider)
-          .revokeAllOtherDevices(deviceId);
-    } on LinkCodeError {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(s.t('settings.security.sign_out_others_failed')),
-      ));
+    // The rest does not depend on this page: the artist may leave it.
+    final others = ref.read(signOutOthersProvider.notifier);
+    final result = await others.start();
+    if (mounted) setState(() => _busy = false);
+    if (result == null) return;
+    if (!mounted) return others.keep(result);
+    await showSignOutOthersResult(context, others, result, onPage: true);
+    if (!mounted ||
+        result.revoked == null ||
+        withKey.isEmpty ||
+        !others.isOpen(result)) {
       return;
     }
-    await _reenter(revoked);
-    if (!mounted || withKey.isEmpty) return;
     await offerToReplaceStripeKeys(
       context,
       ref,
@@ -217,51 +216,6 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           for (final key in device.keys) key,
       }.toList(),
     );
-  }
-
-  /// Redeems the token the kill switch handed back: the same uid, on this
-  /// account's own session, with an auth_time of now — which is precisely what
-  /// the freshly-stamped watermark demands. A plain API call on our own origin.
-  Future<void> _reenter(RevokedSessions revoked) async {
-    final s = context.s;
-    final token = revoked.token;
-    AuthUser? refreshed;
-    if (token != null) {
-      try {
-        refreshed = await ref
-            .read(authControllerProvider.notifier)
-            .signInWithCustomToken(token, inPlace: true);
-      } catch (_) {
-        refreshed = null;
-      }
-    }
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (refreshed == null) {
-      // We could NOT re-seat the session — and we do not sign the artist out of
-      // the one they are still holding. That is what this screen used to do,
-      // and it is the whole bug: the session in hand is valid until its ID
-      // token expires, the token stays good for an hour, and a guest has no
-      // provider to come back with. So: say it, and offer another go.
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(s.t('settings.security.reauth_failed')),
-        action: token == null
-            ? null
-            : SnackBarAction(
-                label: s.t('settings.security.reauth_retry'),
-                onPressed: () {
-                  setState(() => _busy = true);
-                  unawaited(_reenter(revoked));
-                },
-              ),
-      ));
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(s.t('settings.security.sign_out_others_done', {
-        'count': '${revoked.revokedCount}',
-      })),
-    ));
   }
 
   /// The irreversible one. Type-to-confirm, and the dialog states what SURVIVES
@@ -444,7 +398,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                             onPressed: _busy
                                 ? null
                                 : () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
+                                      CodeEntryRoute<void>(
                                         builder: (_) => const ScanDeviceScreen(),
                                       ),
                                     ),

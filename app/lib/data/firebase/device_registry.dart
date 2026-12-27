@@ -274,7 +274,7 @@ class DeviceRegistry {
 
   final Future<DeviceDescription> Function() _describe;
 
-  /// See [fetchAccountExists]. Asked before this device's entry is created: a
+  /// See [fetchAccountStanding]. Asked before this device's entry is created: a
   /// missing entry can mean that the account was deleted on another device.
   final Future<bool?> Function(String uid)? accountExists;
 
@@ -419,20 +419,33 @@ class DeviceRegistry {
       return b.lastSeenAtMs.compareTo(a.lastSeenAtMs);
     });
 
-  /// True once THIS device's doc says revoked — the cooperative signal the
-  /// app honours by signing itself out. A doc that was never created (or is
-  /// unreadable because the session is already dead) reads as "not revoked":
-  /// the guard must never sign out over a transient miss.
-  Stream<bool> watchOwnRevocation(String uid, String deviceId) {
+  /// True once the SERVER says that THIS device's doc is revoked — the
+  /// cooperative signal the app honours by signing itself out. The cache does
+  /// not count: "Add device" may have let this device in again since. A doc
+  /// that was never created reads as "not revoked".
+  ///
+  /// Null when the server refuses to show the doc. "Sign out everywhere else"
+  /// ends the session, so this can be all a signed-out device gets to see, but
+  /// it proves nothing: it is the moment to ask ([fetchAccountStanding]). The
+  /// stream says nothing more after that.
+  Stream<bool?> watchOwnRevocation(String uid, String deviceId) {
     final db = _db;
     if (db == null) return Stream.value(false);
     return db
         .doc('users/$uid/devices/$deviceId')
-        .snapshots()
-        .map((snap) => snap.data()?['revoked'] == true)
-        .handleError((Object e) {
-      debugPrint('revocation watch failed: $e');
-    });
+        // Otherwise the server's word is not reported when it agrees with the
+        // cache.
+        .snapshots(includeMetadataChanges: true)
+        .map<bool?>((snap) =>
+            !snap.metadata.isFromCache && snap.data()?['revoked'] == true)
+        .transform(StreamTransformer.fromHandlers(
+      handleError: (e, _, sink) {
+        debugPrint('revocation watch failed: $e');
+        if (e is FirebaseException && e.code == 'permission-denied') {
+          sink.add(null);
+        }
+      },
+    ));
   }
 
   /// Whether the SERVER has no entry for this device. The deletion of the

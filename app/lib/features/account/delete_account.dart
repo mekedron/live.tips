@@ -34,7 +34,7 @@ Future<({List<String> stranded, bool wasOpen})> runAccountDelete(WidgetRef ref,
   final user = ref.read(authControllerProvider).user;
   if (user == null) return (stranded: const <String>[], wasOpen: true);
   // Taken now: the change of the account closes the screen [ref] belongs to.
-  final leave = ref.read(leaveDeletedAccountProvider);
+  final leave = ref.read(leaveAccountProvider);
   final deletedAccounts = ref.read(deletedAccountsProvider);
   final service = ref.read(accountServiceProvider);
   return deletedAccounts.exceptWhile(user.uid, () async {

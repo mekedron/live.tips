@@ -15,6 +15,7 @@ import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/account_service.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
+import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
@@ -252,6 +253,36 @@ void main() {
       await deleteAccount(tester);
       expect(phone.secure.values, isEmpty);
     });
+  });
+
+  testWidgets('"Sign out everywhere else" that did not reach every device says '
+      'so, and then still offers to replace the key', (tester) async {
+    final w = StripeWorld();
+    late StripeDevice phone;
+    await tester.runAsync(() async {
+      await w.addBand();
+      phone = await w.device(also: [
+        linkCodeServiceProvider.overrideWithValue(_Unfinished()),
+      ]);
+      await w.db.doc('users/${StripeWorld.uid}/devices/old').set({
+        'name': 'Old Pixel',
+        'platform': 'android',
+        'revoked': false,
+        'stripeKeyBands': [StripeWorld.band],
+      });
+    });
+    await open(tester, phone, const SecurityScreen());
+    await tester.tap(find.text('Sign out everywhere else'));
+    await settle(tester);
+    await tester.tap(find.text('Sign out others'));
+    await settle(tester);
+    final offer = find.text('Is Old Pixel lost or stolen?');
+    expect(find.textContaining('Not every device was reached.'), findsOneWidget);
+    expect(offer, findsNothing);
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(offer, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('deleting a profile without the key says what stays',
@@ -2192,4 +2223,10 @@ class _Loaded extends LocalizationsDelegate<AppLocalizations> {
 
   @override
   bool shouldReload(_Loaded old) => false;
+}
+
+class _Unfinished extends LinkCodeService {
+  @override
+  Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId) async =>
+      const RevokedSessions(revokedCount: 0, token: 'token', unfinished: true);
 }

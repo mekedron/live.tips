@@ -621,14 +621,17 @@ class LiveSessionController extends Notifier<LiveState?> {
         failureTrace = st;
       }
     }
-    state = null;
-    ref.read(storedSessionProvider.notifier).refresh();
-    // Tips that arrived during the set aren't in the home preview's cached
-    // Stripe query — refresh it so Recent tips reflects the night just played.
-    ref.invalidate(recentTipsProvider);
-    // An account flip that landed mid-set held its profile reload back —
-    // this is the moment it runs (see AppStateNotifier.onSessionEnded).
-    ref.read(appStateProvider.notifier).onSessionEnded();
+    // Another set may be running by now: a sign-out does not wait for ever.
+    if (state?.session.id == session.id) {
+      state = null;
+      ref.read(storedSessionProvider.notifier).refresh();
+      // Tips that arrived during the set aren't in the home preview's cached
+      // Stripe query — refresh it so Recent tips reflects the night just played.
+      ref.invalidate(recentTipsProvider);
+      // An account flip that landed mid-set held its profile reload back —
+      // this is the moment it runs (see AppStateNotifier.onSessionEnded).
+      ref.read(appStateProvider.notifier).onSessionEnded();
+    }
     if (failure != null) {
       Error.throwWithStackTrace(failure, failureTrace ?? StackTrace.current);
     }
@@ -651,6 +654,15 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// another device: there is nothing left to archive it in.
   void accountDeleted(String uid) {
     if (_accountUid == uid) _onRemoteEnded();
+  }
+
+  /// This device was signed out of account [uid], which is still there: its set
+  /// is archived in it when that is possible. [open] says that the account is
+  /// the open one, and then a demo set ends as well.
+  Future<void> accountSignedOut(String uid, {required bool open}) async {
+    if (_accountUid == uid || open && _accountUid == null) {
+      await stop(durable: true);
+    }
   }
 
   void _teardown() {

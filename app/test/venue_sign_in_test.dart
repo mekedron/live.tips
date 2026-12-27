@@ -309,8 +309,10 @@ void main() {
     );
     String? delivered;
 
+    final store = await seededStore();
     Widget host({required bool showEntry}) => ProviderScope(
           overrides: [
+            localStoreProvider.overrideWithValue(store),
             linkCodeServiceProvider.overrideWithValue(link),
             venueCameraAvailableProvider.overrideWithValue(false),
             deviceRegistryProvider.overrideWithValue(

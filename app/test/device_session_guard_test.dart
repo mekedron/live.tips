@@ -89,7 +89,7 @@ void main() {
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
         locale: const Locale('en'),
-        // A Scaffold under the guard: _onRevoked's "signed out" snackbar
+        // A Scaffold under the guard: the "signed out" snackbar
         // needs one registered with the messenger.
         home: const DeviceSessionGuard(child: Scaffold(body: SizedBox())),
       ),

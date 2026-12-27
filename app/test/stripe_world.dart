@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:live_tips/core/legal.dart';
+import 'package:live_tips/data/firebase/account_service.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
@@ -23,6 +24,7 @@ import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
+import 'session_archive_durability_test.dart' show QueuedFirestore;
 
 /// Never a whole key in the source: GitHub refuses a push with one.
 String fakeKey(String tail, {bool live = false}) =>
@@ -468,6 +470,21 @@ class StripeWorld {
   /// What the server says about an account. Null is no answer at all.
   final exists = <String, bool>{};
 
+  /// Holds back every answer about an account until it completes.
+  Future<void>? answering;
+
+  /// The server's `accountExists` for device [id] (account-exists.ts).
+  Future<AccountStanding?> standing(String uid, String id) async {
+    await answering;
+    final there = exists[uid];
+    if (there == null) return null;
+    if (!there) return AccountStanding.gone;
+    final entry = await db.doc('users/$uid/devices/$id').get();
+    return entry.data()?['revoked'] == true
+        ? AccountStanding.signedOut
+        : AccountStanding.stands;
+  }
+
   DocumentReference<Map<String, dynamic>> bandDoc([String id = band]) =>
       db.doc('users/$uid/bands/$id');
 
@@ -509,6 +526,7 @@ class StripeWorld {
   /// there, and nothing it was doing goes on. Without [signedIn] the session of
   /// the account has ended by itself. With [sessions] several accounts are
   /// signed in, each in its own. [terms] is the version the account accepted.
+  /// [through] is the session of this device, when a test wants to end it.
   Future<StripeDevice> device({
     String id = 'phone',
     bool guest = false,
@@ -519,6 +537,7 @@ class StripeWorld {
     AccountSessions? sessions,
     DeviceRegistry? registry,
     String? terms = kTermsVersion,
+    EndableSession? through,
     List<Override> also = const [],
   }) async {
     final local = restarts?.local ?? await seededStore();
@@ -553,14 +572,15 @@ class StripeWorld {
                   kind: guest ? AccountKind.anonymous : AccountKind.google,
                   displayName: 'Casey',
                   providers: guest ? const [] : const [AccountKind.google]))),
-      firestoreProvider.overrideWithValue(db),
-      accountExistsProvider.overrideWithValue((uid) async => exists[uid]),
+      firestoreProvider.overrideWithValue(through ?? db),
+      deviceIdProvider.overrideWithValue(id),
+      accountStandingProvider.overrideWithValue((uid) => standing(uid, id)),
       stripeHttpClientProvider.overrideWithValue(stripe.client),
       stripeRepairDelayProvider.overrideWithValue(repairDelay),
       accountCallablesProvider.overrideWithValue(liveTips.forUser),
       deviceRegistryProvider.overrideWithValue(registry ??
           DeviceRegistry(
-            db: db,
+            db: through ?? db,
             deviceId: id,
             kind: kind.name,
             canScan: canScan,
@@ -577,10 +597,13 @@ class StripeWorld {
         if (terms != null) 'termsAcceptance': {'version': terms},
       });
     }
-    await db.doc('users/$uid/devices/$id').set({
+    final entry = db.doc('users/$uid/devices/$id');
+    await entry.set({
       'name': id,
       'platform': 'ios',
-      'revoked': false,
+      // A device cannot lift its own mark (firestore.rules).
+      'revoked':
+          restarts != null && (await entry.get()).data()?['revoked'] == true,
       'kind': kind.name,
       'canScan': canScan,
     });
@@ -611,4 +634,102 @@ class StripeDevice {
     displayName: 'Neon Foxes',
     thankYouMessage: 'Thanks',
   );
+}
+
+/// The database as a device gets to see it whose session can end: from then on
+/// the server refuses its reads and writes, and ends its watch of its own
+/// entry with permission-denied (firestore.rules, `notRevoked`).
+class EndableSession extends QueuedFirestore {
+  EndableSession(super.inner);
+
+  final _end = StreamController<void>.broadcast(sync: true);
+
+  static final refused = FirebaseException(
+      plugin: 'cloud_firestore', code: 'permission-denied');
+
+  /// "Sign out everywhere else" on another device, or this device's own session
+  /// while it is being replaced: [resume] is the new one.
+  void end() {
+    failing = true;
+    _end.add(null);
+  }
+
+  void resume() => failing = false;
+
+  /// The server does not answer a transaction before [answered]
+  /// completes.
+  bool silent = false;
+  final answered = Completer<void>();
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> handler,
+          {Duration timeout = const Duration(seconds: 30),
+          int maxAttempts = 5}) =>
+      (silent ? answered.future : Future<void>.value()).then((_) =>
+          super.runTransaction(handler,
+              timeout: timeout, maxAttempts: maxAttempts));
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc(String path) =>
+      path.contains('/devices/')
+          ? _EndableEntry(inner.doc(path), super.doc(path), this)
+          : super.doc(path);
+}
+
+// ignore: subtype_of_sealed_class
+class _EndableEntry extends Fake
+    implements DocumentReference<Map<String, dynamic>> {
+  _EndableEntry(this.inner, this.queued, this.session);
+
+  final DocumentReference<Map<String, dynamic>> inner;
+  final DocumentReference<Map<String, dynamic>> queued;
+  final EndableSession session;
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
+      queued.set(data, options);
+
+  @override
+  Future<void> update(Map<Object, Object?> data) => queued.update(data);
+
+  @override
+  Future<void> delete() => queued.delete();
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      session.failing
+          ? Future.error(EndableSession.refused)
+          : inner.get(options);
+
+  @override
+  Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) {
+    late StreamController<DocumentSnapshot<Map<String, dynamic>>> out;
+    final subs = <StreamSubscription<Object?>>[];
+    void refuse(Object? _) {
+      for (final sub in subs) {
+        unawaited(sub.cancel());
+      }
+      if (out.isClosed) return;
+      out.addError(EndableSession.refused);
+      unawaited(out.close());
+    }
+
+    out = StreamController(
+      onListen: () {
+        if (session.failing) return refuse(null);
+        subs
+          ..add(session._end.stream.listen(refuse))
+          ..add(inner.snapshots().listen(out.add));
+      },
+      onCancel: () {
+        for (final sub in subs) {
+          unawaited(sub.cancel());
+        }
+      },
+    );
+    return out.stream;
+  }
 }

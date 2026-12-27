@@ -1225,30 +1225,32 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   final _leaving = <String>{};
 
   /// The server did delete account [uid]: the app leaves it like after a normal
-  /// deletion.
-  Future<void> leaveAccount(String uid) async {
+  /// deletion. Not [deleted]: the artist signed this device out of it.
+  Future<void> leaveAccount(String uid, {bool deleted = true}) async {
     _leaving.add(uid);
     try {
-      await _leaveAccount(uid);
+      await _leaveAccount(uid, deleted);
     } finally {
       _leaving.remove(uid);
     }
   }
 
-  Future<void> _leaveAccount(String uid) async {
+  Future<void> _leaveAccount(String uid, bool deleted) async {
     final local = ref.read(localStoreProvider);
     if (ref.read(accountsDirectoryProvider).activeAccountId == uid) {
       ref.read(accountClosingProvider.notifier).tell();
     }
-    final wasOpen = await ref.read(leaveDeletedAccountProvider)(uid);
-    await local.disownStripeLeftovers(uid);
+    final wasOpen = await ref.read(leaveAccountProvider)(uid);
+    if (deleted) await local.disownStripeLeftovers(uid);
     if (!ref.mounted) return;
     // With another account or profile open it would read as if that one were
     // gone. After a restart the account may not have been opened again.
     if (wasOpen ||
         ref.read(accountsDirectoryProvider).active.isLocal &&
             ref.read(appStateProvider).accounts.isEmpty) {
-      ref.read(accountGoneProvider.notifier).tell();
+      ref
+          .read((deleted ? accountGoneProvider : signedOutHereProvider).notifier)
+          .tell();
     }
   }
 

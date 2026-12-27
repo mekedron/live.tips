@@ -1894,7 +1894,7 @@ void main() {
         (tester) async {
       final signOut = Completer<bool>();
       final s = await scene(tester, also: [
-        leaveDeletedAccountProvider.overrideWithValue((_) => signOut.future),
+        leaveAccountProvider.overrideWithValue((_) => signOut.future),
       ]);
       await save(tester, s, currency: true, stopAt: 5, leave: false,
           meanwhile: () async {
