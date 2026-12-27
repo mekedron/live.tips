@@ -10,6 +10,7 @@
 /// staging). Fail closed: no resolvable project, no wrapper — the callers
 /// refuse the request rather than store anything unencrypted.
 
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { KeyManagementServiceClient } from "@google-cloud/kms";
 import { defineString } from "firebase-functions/params";
 import type { KeyWrapper } from "./stripe-crypto";
@@ -32,7 +33,43 @@ export function resolveKmsKeyName(): string | null {
   return `projects/${project}/locations/europe-west1/keyRings/livetips/cryptoKeys/stripe-secrets`;
 }
 
+/**
+ * Whether this process is the local functions emulator running a demo project.
+ *
+ * Production fails both halves. Only the emulator sets FUNCTIONS_EMULATOR. And
+ * GCLOUD_PROJECT is the project that was deployed to, livetips-app: the
+ * Firebase CLI refuses to take that name from an .env file. So one variable set
+ * by mistake is not enough to get here.
+ */
+export function isLocalDemo(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env["FUNCTIONS_EMULATOR"] === "true" && (env["GCLOUD_PROJECT"] ?? "").startsWith("demo-");
+}
+
+/**
+ * There is no Cloud KMS in the emulator. A demo project wraps with a key anyone
+ * can read here, which protects nothing and is not meant to. Its envelopes
+ * carry their own kmsKeyName and do not open anywhere else.
+ */
+function localDemoWrapper(): KeyWrapper {
+  const key = createHash("sha256").update("live.tips emulator, not a secret").digest();
+  return {
+    kmsKeyName: "local-demo",
+    async wrap(dek: Buffer): Promise<Buffer> {
+      const iv = randomBytes(12);
+      const cipher = createCipheriv("aes-256-gcm", key, iv);
+      const body = Buffer.concat([cipher.update(dek), cipher.final()]);
+      return Buffer.concat([iv, cipher.getAuthTag(), body]);
+    },
+    async unwrap(wrapped: Buffer): Promise<Buffer> {
+      const decipher = createDecipheriv("aes-256-gcm", key, wrapped.subarray(0, 12));
+      decipher.setAuthTag(wrapped.subarray(12, 28));
+      return Buffer.concat([decipher.update(wrapped.subarray(28)), decipher.final()]);
+    },
+  };
+}
+
 export function kmsKeyWrapper(): KeyWrapper {
+  if (isLocalDemo()) return localDemoWrapper();
   const kmsKeyName = resolveKmsKeyName();
   if (!kmsKeyName) throw new Error("KMS key resource is not configured");
   return {

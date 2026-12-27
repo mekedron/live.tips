@@ -15,6 +15,7 @@ import {
   DAY_MS,
   MAX_READER_UIDS,
   REQUESTS_PER_UID_PER_HOUR,
+  accountDeletionRef,
   bumpQuota,
   db,
   expiryTimestamp,
@@ -105,6 +106,11 @@ export async function createJarHandler(
   if (!salt) throw new HttpsError("internal", "server misconfigured");
 
   const firestore = db();
+  // A token outlives its account by up to an hour, and nobody would come back
+  // for a guest's page made in that time.
+  if ((await accountDeletionRef(firestore, uid).get()).exists) {
+    throw new HttpsError("failed-precondition", "this account was deleted");
+  }
   const now = Date.now();
   // NOT rawRequest.ip: the platform-appended header entry is the only
   // address a caller cannot write (see client-ip.ts).

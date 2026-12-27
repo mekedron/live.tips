@@ -200,6 +200,23 @@ describe("listEvents: the live feed through the proxy", () => {
   });
 });
 
+describe("createTipJar: a new tip link through the proxy", () => {
+  it.each([true, false])("says the mode Stripe made it in (live: %s)", async (livemode) => {
+    await seedConnection();
+    vi.stubGlobal("fetch", (async (url: RequestInfo | URL) => {
+      const resource = String(url).replace("https://api.stripe.com/v1/", "");
+      return json(200, { id: `${resource}_1`, url: "https://buy.stripe.com/x", livemode });
+    }) as typeof fetch);
+
+    const jar = await stripeProxyHandler(signedIn({
+      bandId: BAND, op: "createTipJar",
+      params: { currency: "eur", displayName: "The Midnight Foxes", thankYouMessage: "Thanks" },
+    }));
+
+    expect(jar).toMatchObject({ paymentLinkId: "payment_links_1", livemode });
+  });
+});
+
 describe("a signed-in cloud account still passes every handler", () => {
   it("stripeConnect stores the connection", async () => {
     const result = await stripeConnectHandler(signedIn({ bandId: BAND, key: KEY }));
@@ -222,7 +239,7 @@ describe("a signed-in cloud account still passes every handler", () => {
 
     const result = await stripeDisconnectHandler(signedIn({ bandId: BAND }));
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, strandedEndpoints: [] });
     expect(docs.has(`stripeConnections/${CONN}`)).toBe(false);
   });
 });
