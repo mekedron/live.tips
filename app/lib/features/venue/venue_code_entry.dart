@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../data/firebase/link_codes.dart';
 import '../../data/stripe/key_transfer.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
 import '../../widgets/code_scanner.dart';
 import '../../widgets/lt_ui.dart';
@@ -105,7 +106,12 @@ class _VenueCodeEntryState extends ConsumerState<VenueCodeEntry> {
     });
     try {
       final service = ref.read(linkCodeServiceProvider);
+      final deletedAccounts = ref.read(deletedAccountsProvider);
       final description = await ref.read(describeDeviceProvider)();
+      // Was this device signed out before, the old keys go first.
+      if (!await deletedAccounts.clearedForCode()) {
+        throw const LinkCodeError(LinkCodeErrorKind.network, 'no answer');
+      }
       final nonce = await service.redeemLinkCode(
         code: code,
         deviceName: description.name,

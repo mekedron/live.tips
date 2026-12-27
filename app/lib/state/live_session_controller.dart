@@ -653,6 +653,15 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (_accountUid == uid) _onRemoteEnded();
   }
 
+  /// This device was signed out of account [uid], which is still there: its set
+  /// is archived in it when that is possible. [open] says that the account is
+  /// the open one, and then a demo set ends as well.
+  Future<void> accountSignedOut(String uid, {required bool open}) async {
+    if (_accountUid == uid || open && _accountUid == null) {
+      await stop(durable: true);
+    }
+  }
+
   void _teardown() {
     _fxSub?.close();
     _fxSub = null;

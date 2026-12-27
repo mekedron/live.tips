@@ -316,7 +316,13 @@ class AccountGoneNotifier extends Notifier<int> {
 final accountGoneProvider =
     NotifierProvider<AccountGoneNotifier, int>(AccountGoneNotifier.new);
 
+/// The same after the artist signed this device out of the open account from
+/// another one.
+final signedOutHereProvider =
+    NotifierProvider<AccountGoneNotifier, int>(AccountGoneNotifier.new);
+
 /// Counts up right before the app leaves the open account, because it was
-/// deleted: the pages above the first one are about it, and close.
+/// deleted or this device was signed out of it: the pages above the first one
+/// are about it, and close.
 final accountClosingProvider =
     NotifierProvider<AccountGoneNotifier, int>(AccountGoneNotifier.new);

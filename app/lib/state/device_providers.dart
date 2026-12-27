@@ -2,6 +2,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/deep_links.dart';
+import '../data/firebase/account_service.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/device_registry.dart';
 import '../data/firebase/link_codes.dart';
@@ -49,7 +50,11 @@ final deviceRegistryProvider = Provider<DeviceRegistry>((ref) => DeviceRegistry(
       // Through the provider, not the bare function: tests override it so
       // registration doesn't hang on the device-info platform channel.
       describe: ref.watch(describeDeviceProvider),
-      accountExists: ref.watch(accountExistsProvider),
+      accountExists: (uid) async =>
+          switch (await ref.read(accountStandingProvider)(uid)) {
+        null => null,
+        final standing => standing != AccountStanding.gone,
+      },
     ));
 
 /// How this device names itself when asking to be let into an account —
@@ -72,9 +77,9 @@ final devicesProvider = StreamProvider<List<DeviceInfo>>((ref) {
   return ref.watch(deviceRegistryProvider).watchDevices(uid);
 });
 
-/// True once THIS device's own doc says revoked — the cooperative signal
-/// [DeviceSessionGuard] acts on. Always false when signed out.
-final ownDeviceRevokedProvider = StreamProvider<bool>((ref) {
+/// See [DeviceRegistry.watchOwnRevocation]: what [DeviceSessionGuard] acts on.
+/// Always false when signed out.
+final ownDeviceRevokedProvider = StreamProvider<bool?>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
   if (uid == null) return Stream.value(false);
   final registry = ref.watch(deviceRegistryProvider);

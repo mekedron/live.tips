@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -206,6 +208,47 @@ void main() {
     expect(doc.data()!['name'], "Casey's iPhone", reason: 'the rest refreshes');
   });
 
+  group('the mark that this device was signed out', () {
+    late StreamController<DocumentSnapshot<Map<String, dynamic>>> server;
+    late List<bool?> seen;
+    setUp(() {
+      server = StreamController();
+      seen = [];
+      final sub = DeviceRegistry(
+              db: _Watched(server.stream), deviceId: _thisDevice)
+          .watchOwnRevocation(_uid, _thisDevice)
+          .listen(seen.add);
+      addTearDown(sub.cancel);
+    });
+
+    test('counts only from the server: "Add device" may have lifted it since',
+        () async {
+      server.add(_Entry(revoked: true, cached: true));
+      await pumpEventQueue();
+      expect(seen, isNot(contains(true)));
+      server.add(_Entry(revoked: false, cached: false));
+      await pumpEventQueue();
+      expect(seen, isNot(contains(true)));
+      server.add(_Entry(revoked: true, cached: true));
+      server.add(_Entry(revoked: true, cached: false));
+      await pumpEventQueue();
+      expect(seen.last, isTrue);
+    });
+
+    test('is unknown when the server refuses to show it', () async {
+      server.addError(_RuledDevice._refused);
+      await pumpEventQueue();
+      expect(seen, [null]);
+    });
+
+    test('any other error says nothing', () async {
+      server.addError(FirebaseException(
+          plugin: 'cloud_firestore', code: 'unavailable'));
+      await pumpEventQueue();
+      expect(seen, isEmpty);
+    });
+  });
+
   test('a first registration declares itself un-revoked', () async {
     final db = FakeFirebaseFirestore();
     final registry = await _registry(db);
@@ -269,4 +312,55 @@ class _RuledDevice extends Fake
       rules.beingDeleted || !(await device.get()).exists
           ? throw _refused
           : await device.update(data);
+}
+
+/// A database whose documents all report what a test says.
+class _Watched extends Fake implements FirebaseFirestore {
+  _Watched(this.snapshots);
+
+  final Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc(String path) =>
+      _WatchedDoc(snapshots);
+}
+
+// ignore: subtype_of_sealed_class
+class _WatchedDoc extends Fake
+    implements DocumentReference<Map<String, dynamic>> {
+  _WatchedDoc(this.all);
+
+  final Stream<DocumentSnapshot<Map<String, dynamic>>> all;
+
+  /// Like the real one: without [includeMetadataChanges] nobody hears that the
+  /// server agrees with the cache.
+  @override
+  Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) =>
+      includeMetadataChanges
+          ? all
+          : all.distinct((a, b) => a.data()?['revoked'] == b.data()?['revoked']);
+}
+
+// ignore: subtype_of_sealed_class
+class _Entry extends Fake implements DocumentSnapshot<Map<String, dynamic>> {
+  _Entry({required this.revoked, required this.cached});
+
+  final bool revoked;
+  final bool cached;
+
+  @override
+  Map<String, dynamic>? data() => {'revoked': revoked};
+
+  @override
+  SnapshotMetadata get metadata => _Metadata(cached);
+}
+
+class _Metadata extends Fake implements SnapshotMetadata {
+  _Metadata(this.isFromCache);
+
+  @override
+  final bool isFromCache;
 }

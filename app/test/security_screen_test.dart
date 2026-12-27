@@ -267,7 +267,8 @@ void main() {
 
     // The dialog is honest about what revoking can and cannot do.
     expect(find.text('Revoke Old Pixel?'), findsOneWidget);
-    expect(find.textContaining('asks that device to sign out'), findsOneWidget);
+    expect(find.textContaining('If it stays offline, it keeps the key.'),
+        findsOneWidget);
     expect(service.revoked, isEmpty); // nothing happened yet
 
     await tester.tap(find.widgetWithText(FilledButton, 'Revoke'));

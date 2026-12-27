@@ -1129,8 +1129,11 @@ class FirestoreRepository implements AccountDataRepository {
     _relayTips.remove(accountId);
     await _commitChunked(
         _db, [for (final ref in refs) (batch) => batch.delete(ref)]);
-    // The device-local crash snapshot and notices go too.
-    await _local.wipeAccount(accountId);
+    // The device-local crash snapshot and notices go too, unless they belong
+    // to the profile without an account that was uploaded from here.
+    if (!_local.bandsBesides(uid).contains(accountId)) {
+      await _local.wipeAccount(accountId);
+    }
   }
 
   @override

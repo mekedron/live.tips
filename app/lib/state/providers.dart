@@ -1254,12 +1254,23 @@ class AppStateNotifier extends Notifier<AppState> {
       settings: state.settings,
     );
 
+    final local = ref.read(localStoreProvider);
+    final from = repo is FirestoreRepository ? repo.uid : kLocalAccountId;
+    if (local.bandsBesides(from).contains(id)) {
+      try {
+        await returnKey(ref, id, from: from);
+      } catch (_) {
+        // Locked keychain: [StripeKeyController.forgetDeletedBands] tries
+        // again.
+      }
+      return;
+    }
     try {
       await repo.wipeAccountSecrets(id);
     } catch (_) {
       // A locked keychain leaves the secrets behind — tombstone them so
       // the boot-time retry deletes them once the keychain cooperates.
-      await ref.read(localStoreProvider).addPendingSecretWipe(id);
+      await local.addPendingSecretWipe(id);
     }
     // Nothing to push at the archives: RelayHistoryNotifier watches the band
     // id and the cloud revision, so it rebuilds itself. Invalidating it from

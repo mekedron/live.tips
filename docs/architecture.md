@@ -393,8 +393,9 @@ delete a device row at all: delete-and-recreate would launder a revocation away.
 Revocation comes in two strengths, and it is worth being clear which is which:
 
 - **Revoke a device** is *cooperative*. It sets the flag; the device watches its
-  own doc and signs itself out when it sees it. A device that never comes back
-  online never finds out.
+  own doc, and when the server shows it the flag, it removes the account's Stripe
+  keys and signs itself out. A device that never comes back online never finds
+  out, and keeps the key.
 - **Sign out everywhere else** is the real kill switch. `revokeAllOtherDevices`
   stamps a watermark at `users/{uid}/private/security.sessionsValidAfterMs` and
   calls Firebase's `revokeRefreshTokens`. Every rule under `users/**` compares
@@ -407,6 +408,12 @@ Revocation comes in two strengths, and it is worth being clear which is which:
   that. No provider round-trip at the one moment the account's credentials are
   down, which is also why a **guest account** may pull this switch.
 
+  The flags of the other devices are set in the same write as the watermark.
+  Those devices can no longer read them, so they ask the server instead: see
+  "When this device was signed out from another one" below. The switch ends the
+  sessions of a hostile device, too, but it cannot take a key from one, nor from
+  a device that stays offline.
+
 Adding a device is a QR handshake, and the load-bearing part is that the
 already-signed-in device must **confirm** it. The signed-in device displays
 `https://tip.live.tips/link#c=<code>`. The new device is unauthenticated — which
@@ -417,6 +424,28 @@ tap to confirm, and only then does `collectLinkToken` return a single-use custom
 token. Codes are single-use, attempt-capped, and expire in two minutes. Without
 that confirm tap a code shoulder-surfed off a screen would be a silent account
 takeover; with it, it is a request the artist can refuse.
+
+### When this device was signed out from another one
+
+"Revoke" and "Sign out everywhere else" both cost the device its Stripe keys.
+`DeletedAccounts` (`app/lib/state/deleted_accounts.dart`) removes them, for the
+open account and for every other one the device knows or holds a key of. Two
+things count, and both are the server's word about this very device: its own
+entry with `revoked: true`, read from the server and not from the cache, or
+`signedOut: true` from the `accountExists` callable, which reads the same entry
+for a device whose session is dead. A refused read, an ended session, a missing
+entry and the watermark prove nothing: the device that signs out the others also
+has a dead session for a moment. They are a reason to ask, at once and three
+more times within the next minute, then with every heartbeat.
+
+The keys go first. The running set gets 20 seconds to be saved, because the
+server may refuse that or never answer. Then the session ends, the account
+leaves the switcher, and the pages above the first one close. The message about
+it appears only when the account was the open one. When the key storage is
+locked, the removal is finished at the next start.
+
+A code from "Add device" lifts the flag, so a device with a key asks before it
+uses one. Without an answer it does not use the code.
 
 ### When the account was deleted on another device
 

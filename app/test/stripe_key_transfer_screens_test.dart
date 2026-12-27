@@ -39,8 +39,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final key = fakeKey('abcd');
 
-  late _FakeCamera lens;
-  setUp(() => MobileScannerPlatform.instance = lens = _FakeCamera());
+  late FakeCamera lens;
+  setUp(() => MobileScannerPlatform.instance = lens = FakeCamera());
 
   /// Not pumpAndSettle: a spinner never settles.
   Future<void> settle(WidgetTester tester) async {
@@ -1100,7 +1100,7 @@ class _Slow extends KeyTransfers {
 }
 
 /// A camera that opens and sees what a test holds in front of it.
-class _FakeCamera extends MobileScannerPlatform {
+class FakeCamera extends MobileScannerPlatform {
   final _seen = StreamController<BarcodeCapture?>.broadcast();
 
   void see(String text) =>

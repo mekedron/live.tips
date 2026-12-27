@@ -90,22 +90,40 @@ class AccountService {
       };
 }
 
-/// Whether account [uid] still exists (`accountExists`,
-/// firebase/functions/src/account-exists.ts). It needs no session, because a
-/// deleted account has none, and the SDKs report a deleted user and an ended
-/// session with the same error.
+/// What the server says about an account and this device.
+enum AccountStanding {
+  /// The account is there, and nobody signed this device out of it.
+  stands,
+
+  /// The artist signed this device out from another one.
+  signedOut,
+
+  /// The account was deleted.
+  gone,
+}
+
+/// Whether account [uid] still exists, and whether device [deviceId] was signed
+/// out of it (`accountExists`, firebase/functions/src/account-exists.ts). It
+/// needs no session: a deleted account has none, "Sign out everywhere else"
+/// ends it, and the SDKs report both like a session that has expired.
 ///
 /// Null means that nobody could say: no network, an error, a server without
-/// the function, an answer of another shape. False is the only proof that an
-/// account was deleted, and the only thing that may cost a device its keys.
-Future<bool?> fetchAccountExists(
-    FirebaseFunctions? functions, String uid) async {
+/// the function, an answer of another shape. [AccountStanding.gone] and
+/// [AccountStanding.signedOut] are the only answers that may cost a device its
+/// keys.
+Future<AccountStanding?> fetchAccountStanding(
+    FirebaseFunctions? functions, String uid, String deviceId) async {
   if (functions == null) return null;
   try {
-    final answer =
-        await callCallable(functions, 'accountExists', {'uid': uid}, false);
-    final exists = answer['exists'];
-    return exists is bool ? exists : null;
+    final answer = await callCallable(functions, 'accountExists',
+        {'uid': uid, 'deviceId': deviceId}, false);
+    return switch (answer['exists']) {
+      true => answer['signedOut'] == true
+          ? AccountStanding.signedOut
+          : AccountStanding.stands,
+      false => AccountStanding.gone,
+      _ => null,
+    };
   } catch (e) {
     debugPrint('account check: ${e.runtimeType}');
     return null;

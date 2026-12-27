@@ -2,7 +2,8 @@
 ///
 /// Two revocation layers, honestly separated:
 ///  - revokeDevice flips users/{uid}/devices/{id}.revoked — a COOPERATIVE
-///    signal only. The target app observes its own doc and signs out; a
+///    signal only. The target app observes its own doc, or asks accountExists
+///    when it cannot, removes the account's Stripe keys and signs out; a
 ///    hostile client can simply ignore it. It exists for the common case
 ///    ("my old phone is in a drawer"), not the hostile one.
 ///  - revokeAllOtherDevices is the real kill switch: it stamps the
@@ -425,6 +426,30 @@ function requireDeviceId(value: unknown): string {
 }
 
 /**
+ * What marks a device as revoked. It is not pushed to either: the trigger
+ * filters on `revoked` anyway (notifications.ts), and dropping the token stops
+ * a dead credential from lingering on the doc.
+ */
+function revocation(atMs: number) {
+  return {
+    revoked: true,
+    revokedAtMs: atMs,
+    fcmToken: FieldValue.delete(),
+    fcmTokenAtMs: FieldValue.delete(),
+  };
+}
+
+/** Every device of the account but [currentDeviceId] that is not revoked yet. */
+async function otherDevices(
+  firestore: Firestore, uid: string, currentDeviceId: string,
+): Promise<DocumentReference[]> {
+  const devices = await devicesCol(firestore, uid).get();
+  return devices.docs
+    .filter((doc) => doc.id !== currentDeviceId && doc.get("revoked") !== true)
+    .map((doc) => doc.ref);
+}
+
+/**
  * Cooperative single-device revocation: flips the flag the target device
  * watches and signs itself out on. It does NOT invalidate any Firebase
  * session — a hostile or offline client keeps its access until
@@ -441,15 +466,7 @@ export async function revokeDeviceHandler(
   await requireFreshSession(firestore, uid, request);
 
   try {
-    await deviceRef(firestore, uid, deviceId).update({
-      revoked: true,
-      revokedAtMs: Date.now(),
-      // A revoked device is not pushed to either — the trigger filters on
-      // `revoked` anyway (notifications.ts); dropping the token here just
-      // stops a dead credential from lingering on the doc.
-      fcmToken: FieldValue.delete(),
-      fcmTokenAtMs: FieldValue.delete(),
-    });
+    await deviceRef(firestore, uid, deviceId).update(revocation(Date.now()));
   } catch {
     throw new HttpsError("not-found", "not found");
   }
@@ -465,8 +482,10 @@ export async function revokeDeviceHandler(
  *     unauthenticated and mints POST-watermark tokens, so a code the stolen
  *     session already confirmed would otherwise walk straight through the
  *     revocation;
- *  3. every device doc except currentDeviceId gets revoked:true (the
- *     cooperative sign-out signal, plus honest UI state);
+ *  3. every device doc except currentDeviceId gets revoked:true, in the same
+ *     write as 1 when it can be. Those devices may no longer read it, so they
+ *     ask accountExists, and on this mark they remove the account's Stripe
+ *     keys;
  *  4. admin revokeRefreshTokens(uid) — stolen sessions cannot renew, so they
  *     die for good when their current ID token expires (≤1h);
  *  5. a custom token for the CALLER, minted LAST (and never inside the second
@@ -499,10 +518,28 @@ export async function revokeAllOtherDevicesHandler(
   const firestore = db();
   await requireFreshSession(firestore, uid, request);
 
-  const now = Date.now();
-  // Watermark first: from this write on, every pre-existing token is out,
-  // whatever happens to the rest of this handler.
-  await securityRef(firestore, uid).set({ sessionsValidAfterMs: now }, { merge: true });
+  // Moves 1 and 3 in one write, so that a device whose session just ended
+  // finds itself marked when it asks why (account-exists.ts). Whatever goes
+  // wrong with the list of devices, the watermark is written, and the devices
+  // get another try below.
+  let now = Date.now();
+  let revokedCount = 0;
+  const watermark = () => ({ sessionsValidAfterMs: now });
+  try {
+    const others = await otherDevices(firestore, uid, currentDeviceId);
+    now = Date.now();
+    const batch = firestore.batch();
+    batch.set(securityRef(firestore, uid), watermark(), { merge: true });
+    // A batch holds 500 writes. Nobody has that many devices, and the loop
+    // below takes the rest.
+    for (const ref of others.slice(0, 400)) batch.update(ref, revocation(now));
+    await batch.commit();
+    revokedCount = Math.min(others.length, 400);
+  } catch (e) {
+    console.error("revokeAllOtherDevices: devices not marked yet", (e as { code?: unknown }).code);
+    now = Date.now();
+    await securityRef(firestore, uid).set(watermark(), { merge: true });
+  }
 
   // Move 2: the grant sweep. It rides the same (uid ASC, expiresAt ASC)
   // composite index as createLinkCode, status filtered in-memory. A 'used'
@@ -522,29 +559,15 @@ export async function revokeAllOtherDevicesHandler(
   }
   await grants.commit();
 
-  const devices = await devicesCol(firestore, uid).get();
-  let revokedCount = 0;
-  let batch = firestore.batch();
-  let inBatch = 0;
-  for (const doc of devices.docs) {
-    if (doc.id === currentDeviceId) continue;
-    if (doc.get("revoked") === true) continue;
-    batch.update(doc.ref, {
-      revoked: true,
-      revokedAtMs: now,
-      // Same rider as revokeDevice: no pushes to a device that was just
-      // locked out.
-      fcmToken: FieldValue.delete(),
-      fcmTokenAtMs: FieldValue.delete(),
-    });
-    revokedCount++;
-    if (++inBatch === 400) {
-      await batch.commit();
-      batch = firestore.batch();
-      inBatch = 0;
-    }
+  // Again, for a device that signed in between the list and the watermark, and
+  // for all of them when the write above failed.
+  const rest = await otherDevices(firestore, uid, currentDeviceId);
+  for (let i = 0; i < rest.length; i += 400) {
+    const batch = firestore.batch();
+    for (const ref of rest.slice(i, i + 400)) batch.update(ref, revocation(now));
+    await batch.commit();
   }
-  if (inBatch > 0) await batch.commit();
+  revokedCount += rest.length;
 
   await getAuth().revokeRefreshTokens(uid);
 

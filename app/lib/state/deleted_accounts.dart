@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/firebase/account_service.dart';
 import 'auth_providers.dart';
 import 'live_session_controller.dart';
 import 'providers.dart';
@@ -9,15 +11,16 @@ import 'stripe_key_controller.dart';
 import 'stripe_leftovers.dart';
 import 'venue_providers.dart';
 
-/// Leaves accounts that were deleted on another device, and removes their
-/// Stripe keys from this one.
+/// Leaves accounts that were deleted on another device, or that the artist
+/// signed this device out of from there ("Revoke", "Sign out everywhere else"),
+/// and removes their Stripe keys from this one.
 ///
 /// It looks after every account this device knows or holds a key of: the open
 /// one, others that are signed in, and those whose session has ended. A removed
 /// key cannot be brought back and may be the artist's only one, so the one
-/// thing that counts is the server's clear "this account does not exist"
-/// ([accountExistsProvider]). Missing data, a refused read or an ended session
-/// are at most a reason to ask now.
+/// thing that counts is the server's clear word about the account and this
+/// device ([accountStandingProvider]). Missing data, a refused read or an ended
+/// session are at most a reason to ask now.
 class DeletedAccounts {
   DeletedAccounts(this._ref);
 
@@ -30,9 +33,32 @@ class DeletedAccounts {
   final _except = <String>{};
   Future<void> _last = Future.value();
 
+  /// The accounts this device is being signed out of right now.
+  final _signingOut = <String, Future<void>>{};
+
+  /// How long the end of a set may hold up the sign-out. Its keys are gone by
+  /// then.
+  static const _setPatience = Duration(seconds: 20);
+
   /// Asks about the accounts whose turn it is, and about [suspect] in any case.
   Future<void> look({String? suspect}) =>
       _last = _last.then((_) => _look(suspect)).catchError((Object _) {});
+
+  /// Asks about every account this device has a Stripe key of, right before a
+  /// code may let it into one of them again: that takes the mark away by which
+  /// it learns that it was signed out, and an old key would stay. False when
+  /// one of them got no answer.
+  Future<bool> clearedForCode() async {
+    final open = _ref.read(localStoreProvider).readStripeKeyAccounts();
+    final look = _last.then((_) => _look(null, all: true, unanswered: open));
+    _last = look.catchError((Object _) {});
+    try {
+      await look;
+    } catch (_) {
+      return false;
+    }
+    return open.isEmpty;
+  }
 
   /// Runs [work], which deletes account [uid] itself and leaves it itself.
   Future<T> exceptWhile<T>(String uid, Future<T> Function() work) async {
@@ -50,19 +76,64 @@ class DeletedAccounts {
         ..._ref.read(localStoreProvider).readStripeKeyAccounts(),
       };
 
-  Future<void> _look(String? suspect) async {
+  /// Asks about [all] accounts, or only the ones whose turn it is. The answered
+  /// ones leave [unanswered].
+  Future<void> _look(String? suspect,
+      {bool all = false, Set<String>? unanswered}) async {
     for (final uid in _known) {
       if (!_ref.mounted) return;
       final now = _ref.read(clockProvider)();
       final seen = _seenAt[uid];
-      if (uid != suspect && seen != null && now.difference(seen) < _restFor) {
+      if (!all &&
+          uid != suspect &&
+          seen != null &&
+          now.difference(seen) < _restFor) {
         continue;
       }
-      final exists = await _ref.read(accountExistsProvider)(uid);
+      final standing = await _ref.read(accountStandingProvider)(uid);
       if (!_ref.mounted) return;
-      if (exists == true) _seenAt[uid] = now;
-      if (exists == false && !_except.contains(uid)) await _leave(uid);
+      switch (standing) {
+        case AccountStanding.stands:
+          _seenAt[uid] = now;
+        case AccountStanding.signedOut:
+          await signedOut(uid);
+        case AccountStanding.gone:
+          if (!_except.contains(uid)) await _leave(uid);
+        case null:
+          continue;
+      }
+      unanswered?.remove(uid);
     }
+  }
+
+  /// The server says that the artist signed this device out of account [uid]:
+  /// its keys go first, then its set and its session end.
+  Future<void> signedOut(String uid) =>
+      _signingOut[uid] ??= _signOut(uid).whenComplete(() {
+        // Not returned: it is this very future, which would wait for itself.
+        _signingOut.remove(uid);
+      });
+
+  Future<void> _signOut(String uid) async {
+    final open = _ref.read(authControllerProvider).user?.uid == uid;
+    // Archiving the set needs the session, so the session has to wait for it.
+    // The keys do not, and the server may refuse the archive or never answer.
+    final set = _ref
+        .read(liveSessionProvider.notifier)
+        .accountSignedOut(uid, open: open)
+        .timeout(_setPatience)
+        // The tips are in the account already, and the history rebuilds the set
+        // from them.
+        .catchError((Object e) => debugPrint('signed out: set not saved: $e'));
+    await forgetAccountBands(_ref, uid, cloudBandIds(_ref, uid));
+    await set;
+    if (!_ref.mounted) return;
+    // The stage does not wait for a set that got no answer.
+    _ref.read(liveSessionProvider.notifier).accountDeleted(uid);
+    await _ref
+        .read(stripeKeyProvider.notifier)
+        .leaveAccount(uid, deleted: false);
+    await _endVenueSession(uid);
   }
 
   Future<void> _leave(String uid) async {
@@ -79,11 +150,14 @@ class DeletedAccounts {
     }
     _ref.read(liveSessionProvider.notifier).accountDeleted(uid);
     await keys.leaveAccount(uid);
+    await _endVenueSession(uid);
     if (!_ref.mounted) return;
-    if (_ref.read(venueSessionProvider)?.uid == uid) {
-      await _ref.read(venueSessionProvider.notifier).endSession();
-    }
     await _ref.read(stripeLeftoversProvider.notifier).show();
+  }
+
+  Future<void> _endVenueSession(String uid) async {
+    if (!_ref.mounted || _ref.read(venueSessionProvider)?.uid != uid) return;
+    await _ref.read(venueSessionProvider.notifier).endSession();
   }
 }
 

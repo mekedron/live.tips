@@ -31,6 +31,12 @@ function fakeSnap(path: string) {
 
 type Filter = { field: string; op: string; value: unknown };
 
+/** How many of the next reads of a device list, and commits, fail. */
+let failingLists = 0;
+let failingCommits = 0;
+/** Runs right after a commit. */
+let onCommit: () => void = () => {};
+
 /** Timestamps arrive as real Timestamp (query values) or {toMillis} (doc data). */
 function toComparable(value: unknown): unknown {
   const maybe = value as { toMillis?: () => number } | null | undefined;
@@ -51,6 +57,7 @@ function fakeQuery(prefix: string, filters: Filter[] = []) {
     where: (field: string, op: string, value: unknown) =>
       fakeQuery(prefix, [...filters, { field, op, value }]),
     get: async () => {
+      if (prefix.endsWith("/devices") && failingLists-- > 0) throw new Error("list failed");
       const out = [];
       for (const [path, data] of docs) {
         if (!path.startsWith(`${prefix}/`)) continue;
@@ -84,12 +91,17 @@ const fakeDb = {
   batch: () => {
     const writes: Array<() => void> = [];
     return {
+      set: (ref: { path: string }, data: Record<string, unknown>) => {
+        writes.push(() => docs.set(ref.path, { ...docs.get(ref.path), ...data }));
+      },
       update: (ref: { path: string }, patch: Record<string, unknown>) => {
         writes.push(() => applyUpdate(ref.path, patch));
       },
       commit: async () => {
+        if (writes.length > 0 && failingCommits-- > 0) throw new Error("commit failed");
         for (const write of writes) write();
         writes.length = 0;
+        onCommit();
       },
     };
   },
@@ -198,6 +210,9 @@ function seedDevices(uid = VICTIM) {
 
 beforeEach(() => {
   docs.clear();
+  failingLists = 0;
+  failingCommits = 0;
+  onCommit = () => {};
   createCustomToken.mockReset();
   createCustomToken.mockResolvedValue("caller-token");
   revokeRefreshTokens.mockReset();
@@ -249,6 +264,53 @@ describe("confirm, THEN revoke, THEN collect — the link-code kill switch", () 
     expect(docs.get(`linkCodes/${CODE}`)!["status"]).toBe("expired");
     expect(docs.get(`linkCodes/${usedCode}`)!["status"]).toBe("used");
     expect(docs.get(`linkCodes/${otherCode}`)!["status"]).toBe("confirmed");
+  });
+});
+
+// A device whose session just ended asks accountExists why, and drops the
+// Stripe key on its mark. Without the mark it keeps the key.
+describe("the other devices are marked together with the end of their sessions", () => {
+  const revoke = () => revokeAllOtherDevicesHandler(signedIn(VICTIM, { currentDeviceId: "phone-1" }));
+  const ended = () => docs.get(`users/${VICTIM}/private/security`)?.["sessionsValidAfterMs"];
+  const marked = (id = "device-b") => docs.get(`users/${VICTIM}/devices/${id}`)!["revoked"];
+
+  it("no moment has one without the other, and the caller is never marked", async () => {
+    seedDevices();
+    const seen: unknown[] = [];
+    onCommit = () => seen.push([typeof ended(), marked(), marked("phone-1")]);
+    expect((await revoke()).revokedCount).toBe(1);
+    expect(seen[0]).toEqual(["number", true, false]);
+    expect(marked("phone-1")).toBe(false);
+  });
+
+  it("a device that got in meanwhile is marked, too", async () => {
+    seedDevices();
+    onCommit = () => {
+      onCommit = () => {};
+      docs.set(`users/${VICTIM}/devices/late`, { revoked: false });
+    };
+    expect((await revoke()).revokedCount).toBe(2);
+    expect(marked("late")).toBe(true);
+  });
+
+  it.each(["list", "commit"])("the sessions end although the %s fails, and the devices get another try", async (what) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    seedDevices();
+    if (what === "list") failingLists = 1;
+    else failingCommits = 1;
+    const result = await revoke();
+    expect(ended()).toBeTypeOf("number");
+    expect(marked()).toBe(true);
+    expect(result).toMatchObject({ revokedCount: 1, token: "caller-token" });
+  });
+
+  it("the sessions end although the devices cannot be marked at all", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    seedDevices();
+    failingLists = 9;
+    await expect(revoke()).rejects.toThrow("list failed");
+    expect(ended()).toBeTypeOf("number");
+    expect(createCustomToken).not.toHaveBeenCalled();
   });
 });
 

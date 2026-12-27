@@ -7,11 +7,11 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/deep_links.dart';
 import '../../core/theme.dart';
-import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
 import '../../data/stripe/key_transfer.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
@@ -114,11 +114,16 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
       _error = null;
     });
     final service = ref.read(linkCodeServiceProvider);
+    final deletedAccounts = ref.read(deletedAccountsProvider);
     final termsLanguage = context.s.locale.languageCode;
     // The account that opens may take this screen with it.
     final justAdded = ref.read(deviceJustAddedProvider.notifier);
     try {
-      final description = await describeThisDevice();
+      final description = await ref.read(describeDeviceProvider)();
+      // Was this device signed out before, the old keys go first.
+      if (!await deletedAccounts.clearedForCode()) {
+        throw const LinkCodeError(LinkCodeErrorKind.network, 'no answer');
+      }
       final nonce = await service.redeemLinkCode(
         code: code,
         deviceName: description.name,
