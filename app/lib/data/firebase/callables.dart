@@ -34,6 +34,10 @@ const _kCallTimeout = Duration(seconds: 70);
 /// signed in (the venue tablet redeeming a link code) simply sends no
 /// Authorization header, exactly as the SDK would.
 ///
+/// Without [signed] nobody signs the call, whoever is signed in: for a question
+/// about an account whose own session may be dead, where the ID token could not
+/// even be fetched.
+///
 /// Returns the callable's `result` object (an empty map when it isn't one).
 /// A refusal throws [FirebaseFunctionsException] with the server's own code
 /// (`failed-precondition`, `not-found`, …) so existing call sites keep
@@ -45,8 +49,11 @@ Future<Map<String, dynamic>> callCallable(
   FirebaseFunctions functions,
   String name, [
   Map<String, dynamic> args = const {},
+  bool signed = true,
 ]) async {
-  final user = FirebaseAuth.instanceFor(app: functions.app).currentUser;
+  final user = signed
+      ? FirebaseAuth.instanceFor(app: functions.app).currentUser
+      : null;
   // getIdToken caches and refreshes on its own — no bookkeeping here.
   final idToken = user == null ? null : await user.getIdToken();
   final projectId = functions.app.options.projectId;

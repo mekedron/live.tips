@@ -1,4 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 
 import 'callables.dart';
 
@@ -87,4 +88,26 @@ class AccountService {
         'unavailable' || 'deadline-exceeded' => AccountCallErrorKind.network,
         _ => AccountCallErrorKind.unknown,
       };
+}
+
+/// Whether account [uid] still exists (`accountExists`,
+/// firebase/functions/src/account-exists.ts). It needs no session, because a
+/// deleted account has none, and the SDKs report a deleted user and an ended
+/// session with the same error.
+///
+/// Null means that nobody could say: no network, an error, a server without
+/// the function, an answer of another shape. False is the only proof that an
+/// account was deleted, and the only thing that may cost a device its keys.
+Future<bool?> fetchAccountExists(
+    FirebaseFunctions? functions, String uid) async {
+  if (functions == null) return null;
+  try {
+    final answer =
+        await callCallable(functions, 'accountExists', {'uid': uid}, false);
+    final exists = answer['exists'];
+    return exists is bool ? exists : null;
+  } catch (e) {
+    debugPrint('account check: ${e.runtimeType}');
+    return null;
+  }
 }

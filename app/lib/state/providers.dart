@@ -82,7 +82,10 @@ final accountDataRepositoryProvider = Provider<AccountDataRepository>((ref) {
       db: db,
       local: local,
       resolveSecure: () => ref.read(secureStoreProvider),
-      onChanged: () => ref.read(repoRevisionProvider.notifier).bump(),
+      onChanged: () {
+        // A write that was under way when the account went still echoes here.
+        if (ref.mounted) ref.read(repoRevisionProvider.notifier).bump();
+      },
     );
     ref.onDispose(repo.dispose);
     return repo;
@@ -764,6 +767,10 @@ class AppStateNotifier extends Notifier<AppState> {
     final accountId = state.accountId;
     final trimmed = apiKey.trim();
     final repo = ref.read(accountDataRepositoryProvider);
+    if (!repo.listBands().any((band) => band.id == accountId)) {
+      // Its account was deleted a moment ago. Nobody would find the key again.
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
     await repo.writeApiKey(accountId, trimmed);
     await purgeSimulatedData(accountId);
     if (state.accountId != accountId) return; // switched bands mid-await
@@ -1084,10 +1091,14 @@ class AppStateNotifier extends Notifier<AppState> {
   ///
   /// It leaves the onboarding draft and the step counter alone: this is the run
   /// already in progress, not a new one. Returns null when refused (a live
-  /// session).
+  /// session), or when the account was deleted at that moment.
   Future<BandAccount?> createFirstBand() async {
     if (accountActionsBlocked) return null;
+    String active() => ref.read(accountsDirectoryProvider).activeAccountId;
+    final owner = active();
     final account = await _mintBand();
+    // The account went meanwhile, and the band with it.
+    if (active() != owner) return null;
     // A whole new AppState, never copyWith: the band that was open may have had
     // a Stripe key, a jar and a relay secret, and carrying those over onto a
     // profile that owns none of them is another band's gig on this one's screen.

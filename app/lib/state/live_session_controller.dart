@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/money.dart';
+import '../data/repository/firestore_repository.dart';
 import '../data/tip_channel.dart';
 import '../data/stripe/stripe_client.dart';
 import '../domain/tip.dart';
@@ -90,6 +91,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Created per session alongside the coordinator; dies with it.
   JarRequestsPublisher? _publisher;
   ProviderSubscription<FxRates?>? _fxSub;
+
+  /// The account the running set belongs to. The switcher can move meanwhile.
+  String? _accountUid;
 
   /// WHERE this session persists, snapshotted at [_begin] alongside its key
   /// and jars — every persistence write goes to these slots, so a session can
@@ -186,6 +190,8 @@ class LiveSessionController extends Notifier<LiveState?> {
     _teardown();
     final app = ref.read(appStateProvider);
     _accountId = app.storageId;
+    final repo = ref.read(accountDataRepositoryProvider);
+    _accountUid = repo is FirestoreRepository && !app.demo ? repo.uid : null;
     // Rates for the goal bar when a set mixes currencies (a £5 Monzo tip in a
     // EUR session). Whatever is cached right now — the stage never waits on the
     // network — and the listener below swaps in a fresher table if one lands
@@ -637,6 +643,12 @@ class LiveSessionController extends Notifier<LiveState?> {
     ref.read(storedSessionProvider.notifier).refresh();
     ref.invalidate(recentTipsProvider);
     ref.read(appStateProvider.notifier).onSessionEnded();
+  }
+
+  /// Account [uid] was deleted. Its set ends like one that was stopped on
+  /// another device: there is nothing left to archive it in.
+  void accountDeleted(String uid) {
+    if (_accountUid == uid) _onRemoteEnded();
   }
 
   void _teardown() {

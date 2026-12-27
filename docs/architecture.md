@@ -409,6 +409,28 @@ token. Codes are single-use, attempt-capped, and expire in two minutes. Without
 that confirm tap a code shoulder-surfed off a screen would be a silent account
 takeover; with it, it is a request the artist can refuse.
 
+### When the account was deleted on another device
+
+`DeletedAccounts` (`app/lib/state/deleted_accounts.dart`) leaves such an account,
+ends its set and removes its Stripe keys. It covers every account the device
+knows or holds a key of, also one that is not open or whose session has ended.
+A removed key cannot be brought back, so only one thing counts: the server's
+clear `exists: false` from the `accountExists` callable. No network, a refused
+read, an ended session and a missing function are at most a reason to ask again.
+It asks at the start, on resume, with the heartbeat (once an hour for an account
+that is there), and at once when the server no longer has this device's entry.
+On the server side see "Deleting an account" in `firebase/functions/README.md`.
+
+A **profile** that was deleted elsewhere takes its key with it, too. There the
+proof is a read of the profiles from the server, followed by a write that the
+server takes. It takes none while the whole account is being deleted.
+
+An upload that was cut off can leave one profile, and its one key, with two
+accounts or with the profile that has no account. The key then stays for the
+other one, under the name it is looked for there. When the account was the open
+one, the pages above the first one close, and a key that is being saved at that
+moment is not kept.
+
 ## Push notifications (signed-in accounts, opt-in)
 
 Push exists for one case: a tip or song request that lands **while no set is

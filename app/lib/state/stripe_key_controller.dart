@@ -22,6 +22,7 @@ import '../domain/stripe_leftovers.dart';
 import '../domain/tip_jar.dart';
 import 'auth_providers.dart';
 import 'device_providers.dart';
+import 'live_session_controller.dart';
 import 'providers.dart';
 import 'stripe_leftovers.dart';
 import 'venue_providers.dart';
@@ -81,6 +82,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         repairDelay: ref.read(stripeRepairDelayProvider),
         stillHere: () =>
             ref.mounted &&
+            !_leaving.contains(repo.uid) &&
             ref
                 .read(accountsDirectoryProvider)
                 .accounts
@@ -711,7 +713,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
 
     if (gone) {
-      await _leaveAccount(repo);
+      await leaveAccount(repo.uid);
       return false;
     }
     final stands = [
@@ -753,7 +755,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       {required bool bandGone}) async {
     final bandId = kept.unconfirmed!.bandId;
     final left = await (await _cleanUpOf(repo, kept)).runAfterwards();
-    if (bandGone) await _forgetBand(bandId);
+    if (bandGone) await _forgetBand(repo, bandId);
     await ref.read(stripeLeftoversProvider.notifier).settled(KeptLeftovers(
         kept.id, left,
         uid: _ofAccount(kept) ? null : kept.uid));
@@ -770,14 +772,81 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     await _afterDisconnect(repo, bandId);
   }
 
-  /// The server did delete the account: the app leaves it like after a normal
+  /// Accounts the app is leaving. A key that is being connected right now is
+  /// not saved for them any more, or removed again.
+  final _leaving = <String>{};
+
+  /// The server did delete account [uid]: the app leaves it like after a normal
   /// deletion.
-  Future<void> _leaveAccount(FirestoreRepository repo) async {
+  Future<void> leaveAccount(String uid) async {
+    _leaving.add(uid);
+    try {
+      await _leaveAccount(uid);
+    } finally {
+      _leaving.remove(uid);
+    }
+  }
+
+  Future<void> _leaveAccount(String uid) async {
     final local = ref.read(localStoreProvider);
-    final wasOpen = await ref.read(leaveDeletedAccountProvider)(repo.uid);
-    await local.disownStripeLeftovers(repo.uid);
-    // With another account open it would read as if that one were gone.
-    if (wasOpen && ref.mounted) ref.read(accountGoneProvider.notifier).tell();
+    if (ref.read(accountsDirectoryProvider).activeAccountId == uid) {
+      ref.read(accountClosingProvider.notifier).tell();
+    }
+    final wasOpen = await ref.read(leaveDeletedAccountProvider)(uid);
+    await local.disownStripeLeftovers(uid);
+    if (!ref.mounted) return;
+    // With another account or profile open it would read as if that one were
+    // gone. After a restart the account may not have been opened again.
+    if (wasOpen ||
+        ref.read(accountsDirectoryProvider).active.isLocal &&
+            ref.read(appStateProvider).accounts.isEmpty) {
+      ref.read(accountGoneProvider.notifier).tell();
+    }
+  }
+
+  bool _forgetting = false;
+
+  /// Bands that were deleted on another device: their keys go from this one.
+  /// That this device does not see a band proves nothing. The server has to
+  /// say so itself, and to take a write a moment later. It takes none once the
+  /// deletion of the whole account has begun, which may stop half-way: there
+  /// [DeletedAccounts] decides. A band somebody here still cleans up after, or
+  /// plays with, is left for the next look.
+  Future<void> forgetDeletedBands() async {
+    final repo = _repo;
+    if (repo == null || !repo.isWarm || _forgetting) return;
+    final local = ref.read(localStoreProvider);
+    Set<String> missing() {
+      final here = {
+        for (final band in repo.listBands()) band.id,
+        for (final kept in _unconfirmed(repo)) kept.unconfirmed!.bandId,
+      };
+      return local.readStripeKeyBands(repo.uid).toSet().difference(here);
+    }
+
+    if (missing().isEmpty || ref.read(liveSessionProvider) != null) return;
+    _forgetting = true;
+    try {
+      await _inTurn(() async {
+        final bands = await repo.fetchStripeBands();
+        final taken = await ref
+            .read(deviceRegistryProvider)
+            .touch(repo.uid)
+            .timeout(const Duration(seconds: 10), onTimeout: () => false);
+        if (!taken || !ref.mounted || _repo != repo) return;
+        final gone = missing().difference(bands.keys.toSet());
+        for (final id in gone) {
+          await _forgetBand(repo, id);
+          await local.forgetStripeKeyBand(repo.uid, id);
+        }
+        if (gone.isNotEmpty) await publishKeys();
+      });
+    } catch (e) {
+      // Not known: the next look tries again.
+      debugPrint('deleted bands: ${e.runtimeType}');
+    } finally {
+      _forgetting = false;
+    }
   }
 
   /// Brings the lists of unfinished deletions up to date with [bands], which
@@ -815,9 +884,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     ], next);
   }
 
-  /// The band is gone, and its key goes from this device.
-  Future<void> _forgetBand(String bandId) async {
+  /// The band is gone from the account of [repo], and its key goes from this
+  /// device, unless something else here has the band, too.
+  Future<void> _forgetBand(FirestoreRepository repo, String bandId) async {
     final local = ref.read(localStoreProvider);
+    if (local.bandsBesides(repo.uid).contains(bandId)) {
+      return returnKey(ref, bandId, from: repo.uid);
+    }
     try {
       await ref.read(secureStoreProvider).wipeAccount(bandId);
     } catch (_) {
