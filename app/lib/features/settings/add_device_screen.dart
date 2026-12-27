@@ -188,7 +188,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
               LtPill(
                 icon: Icons.timer_outlined,
                 label: s.t('settings.add_device.expires_in', {
-                  'time': _mmss(_remaining),
+                  'time': mmss(_remaining),
                 }),
               ),
             ],
@@ -437,7 +437,8 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
   }
 }
 
-String _mmss(Duration d) {
+/// "4:05".
+String mmss(Duration d) {
   final minutes = d.inMinutes;
   final seconds = d.inSeconds % 60;
   return '$minutes:${seconds.toString().padLeft(2, '0')}';

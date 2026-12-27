@@ -19,8 +19,11 @@ import 'features/setup/jar_setup_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'features/venue/venue_banner.dart';
 import 'features/venue/venue_gate.dart';
+import 'features/stripe/stripe_key_guard.dart';
+import 'features/stripe/stripe_leaving.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
+import 'state/news.dart';
 import 'state/providers.dart';
 import 'state/route_depth.dart';
 import 'state/seen_ping.dart';
@@ -92,7 +95,11 @@ class LiveTipsApp extends ConsumerWidget {
             // owner in the tree.
             child: PushTokenGuard(
               child: DeepLinkGate(
-                child: RedirectSignInGate(child: RootGate()),
+                child: RedirectSignInGate(
+                  child: StripeKeyGuard(
+                    child: StripeLeftoversHost(child: RootGate()),
+                  ),
+                ),
               ),
             ),
           ),
@@ -147,6 +154,9 @@ class RootGate extends ConsumerWidget {
     // VenueGate whatever any account is doing, and a demo install re-enters
     // demo on boot (the demo flag itself is in-memory only).
     final kind = ref.watch(deviceKindProvider);
+    // Alive from the first frame, whatever screen that is: only a device that
+    // is still empty can tell that the artist who sets it up is new.
+    ref.watch(newsMarksProvider.notifier);
     if (kind == DeviceKind.venue) return const VenueGate();
     final app = ref.watch(appStateProvider);
     if (kind == DeviceKind.demo && !app.demo) {
@@ -162,7 +172,7 @@ class RootGate extends ConsumerWidget {
         ? const WelcomeScreen()
         : render == ProfileRender.pick || render == ProfileRender.create
         ? const ProfilePickScreen(asRoot: true)
-        : (app.hasStripe && app.effectiveTipJar == null)
+        : app.stripeNeedsJar
         ? const JarSetupScreen()
         : const AppShell();
     // Keyed by band: a switch remounts the whole subtree, so every widget-

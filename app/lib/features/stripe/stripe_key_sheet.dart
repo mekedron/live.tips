@@ -1,0 +1,353 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/theme.dart';
+import '../../data/firebase/device_registry.dart';
+import '../../data/stripe/stripe_client.dart';
+import '../../domain/stripe_connection.dart';
+import '../../l10n/app_localizations.dart';
+import '../../state/device_providers.dart';
+import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
+import '../../state/venue_providers.dart';
+import '../../widgets/lt_ui.dart';
+import '../settings/security_screen.dart' show devicePlatformIcon;
+import 'stripe_get_key_screen.dart';
+import 'stripe_steps_screen.dart';
+import 'stripe_widgets.dart';
+
+String deviceName(AppLocalizations s, DeviceInfo device) =>
+    device.name.isEmpty ? s.t('settings.security.unnamed_device') : device.name;
+
+/// The artist's other devices that hold the key of [bandId], or null while the
+/// list is not known.
+List<DeviceInfo>? otherDevicesWithKey(
+        AsyncValue<List<DeviceInfo>> devices, String bandId) =>
+    devices.hasValue && !devices.hasError
+        ? [
+            for (final device in devices.requireValue)
+              if (!device.isCurrent && device.hasStripeKey(bandId)) device,
+          ]
+        : null;
+
+/// The devices this one can get the open band's key from. One with the same
+/// broken key as here is no help. Those that can scan a code come first.
+/// Null while the list is not known.
+List<DeviceInfo>? devicesToAskForKey(
+    AsyncValue<List<DeviceInfo>> devices, AppState app) {
+  if (app.artist != ArtistKind.signedIn) return const [];
+  final key = app.apiKey;
+  final broken = app.stripeKeyTrouble == null || key == null
+      ? null
+      : stripeKeyTail(key);
+  final others = otherDevicesWithKey(devices, app.accountId);
+  if (others == null) return null;
+  final useful = [
+    for (final device in others)
+      if (broken == null || device.stripeKeyHints[app.accountId] != broken)
+        device,
+  ];
+  return [
+    ...useful.where((device) => device.canScan),
+    ...useful.where((device) => !device.canScan),
+  ];
+}
+
+/// Whether something that needs Stripe may go on. When this device cannot
+/// change anything there, the sheet that says why opens instead. A band
+/// without card tips needs no key.
+Future<bool> ensureStripeKey(BuildContext context, WidgetRef ref) async {
+  final app = ref.read(appStateProvider);
+  if (app.demo || !app.hasStripe) return true;
+  final venue = ref.read(venueModeActiveProvider);
+  if (app.canChangeStripe && !(venue && app.stripeMoved)) return true;
+  await showStripeKeySheet(context, ref);
+  return false;
+}
+
+/// Whether [error] is Stripe turning this device's key down, which the sheet
+/// then says (3f). The key stays.
+Future<bool> stripeKeyWasRefused(
+    BuildContext context, WidgetRef ref, Object error) async {
+  final app = ref.read(appStateProvider);
+  if (error is! StripeApiException ||
+      error.statusCode != 401 ||
+      app.artist == ArtistKind.noAccount ||
+      app.stripeOnServer) {
+    return false;
+  }
+  ref.read(appStateProvider.notifier).stripeKeyRefused();
+  await showStripeKeySheet(context, ref);
+  return true;
+}
+
+/// Says why this device cannot change anything at Stripe (3a to 3f).
+Future<void> showStripeKeySheet(BuildContext context, WidgetRef ref) async {
+  final choice = await showModalBottomSheet<_SheetChoice>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 640),
+    builder: (_) => const _StripeKeySheet(),
+  );
+  if (!context.mounted) return;
+  switch (choice) {
+    case _SheetChoice.get:
+      await openGetStripeKey(context, ref);
+    case _SheetChoice.paste:
+      await openStripeSteps(context, paste: true);
+    case _SheetChoice.remove:
+      await confirmRemoveStripeKey(context, ref);
+    case null:
+      break;
+  }
+}
+
+/// 3g.
+Future<void> confirmRemoveStripeKey(
+    BuildContext context, WidgetRef ref) async {
+  final s = context.s;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      constraints: const BoxConstraints(maxWidth: 440),
+      scrollable: true,
+      title: Text(s.t('stripe.remove.title')),
+      content: Text(s.t('stripe.remove.body')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(s.t('common.cancel')),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(s.t('stripe.unfit.remove')),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  await ref.read(stripeKeyProvider.notifier).removeKey();
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(s.t('stripe.unfit.removed'))));
+}
+
+enum _SheetChoice { get, paste, remove }
+
+class _StripeKeySheet extends ConsumerWidget {
+  const _StripeKeySheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.lt;
+    final s = context.s;
+    final app = ref.watch(appStateProvider);
+    final venue = ref.watch(venueModeActiveProvider);
+    final guest = app.artist == ArtistKind.guest;
+    final verified = app.stripeConnection?.verified ?? false;
+    final others = guest || venue
+        ? const <DeviceInfo>[]
+        : otherDevicesWithKey(ref.watch(devicesProvider), app.accountId);
+    final trouble = app.stripeKeyTrouble;
+    final ask = guest || venue
+        ? const <DeviceInfo>[]
+        : devicesToAskForKey(ref.watch(devicesProvider), app);
+    // When nobody knows where the key is, the artist may.
+    final canGet = ask == null ? trouble == null : ask.isNotEmpty;
+    final paste =
+        s.t(trouble == null ? 'stripe.sheet.paste' : 'stripe.unfit.paste');
+    void choose(_SheetChoice choice) => Navigator.of(context).pop(choice);
+    // The key fits again, so there is nothing left to say.
+    ref.listen(appStateProvider.select((app) => app.stripeKeyTrouble),
+        (previous, now) {
+      if (previous == StripeKeyTrouble.unfit &&
+          now == null &&
+          (ModalRoute.of(context)?.isCurrent ?? false)) {
+        Navigator.of(context).pop();
+      }
+    });
+    final hint = stripeHint(stripeKeyTail(app.apiKey ?? ''));
+
+    final (title, body) = venue
+        ? (s.t('stripe.venue.title'), s.t('stripe.venue.body'))
+        : switch (trouble) {
+            StripeKeyTrouble.unfit => (
+                s.t('stripe.unfit.title',
+                    {'band': stripeBandName(s, app.displayName)}),
+                s.t('stripe.unfit.body', {'hint': hint}),
+              ),
+            StripeKeyTrouble.dead => (
+                s.t('stripe.dead.title'),
+                s.t(
+                    guest
+                        ? 'stripe.dead.body_guest'
+                        : verified
+                            ? 'stripe.dead.body'
+                            : 'stripe.dead.body_unverified',
+                    {'hint': hint}),
+              ),
+            null => (
+                s.t('stripe.sheet.title'),
+                guest
+                    ? s.t('stripe.sheet.body_guest')
+                    : others != null && others.isEmpty
+                        ? s.t('stripe.sheet.nowhere')
+                        : verified
+                            ? s.t('stripe.sheet.body')
+                            : s.t('stripe.sheet.body_unverified'),
+              ),
+          };
+    final text = TextStyle(
+      fontFamily: kFontBody,
+      fontSize: 14,
+      height: 1.5,
+      color: c.textSecondary,
+    );
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title,
+                style: outfitStyle(20, c.text, weight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Text(body, style: text),
+            if (!venue && trouble == null && !guest) ...[
+              if (others == null) ...[
+                const SizedBox(height: 10),
+                Text(s.t('stripe.sheet.unknown'), style: text),
+              ] else if (others.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _DeviceBox(devices: others),
+              ],
+            ],
+            const SizedBox(height: 18),
+            if (venue)
+              LtPrimaryButton(
+                label: s.t('stripe.venue.ok'),
+                onPressed: () => Navigator.of(context).pop(),
+              )
+            else if (canGet) ...[
+              LtPrimaryButton(
+                label: s.t('stripe.sheet.get'),
+                icon: Icons.qr_code_rounded,
+                onPressed: () => choose(_SheetChoice.get),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: () => choose(_SheetChoice.paste),
+                child: Text(paste),
+              ),
+            ] else
+              LtPrimaryButton(
+                label: paste,
+                onPressed: () => choose(_SheetChoice.paste),
+              ),
+            if (!venue && trouble != null) ...[
+              const SizedBox(height: 10),
+              LtDangerButton(
+                label: s.t('stripe.unfit.remove'),
+                icon: Icons.delete_outline_rounded,
+                onPressed: () => choose(_SheetChoice.remove),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Your key is on", and the devices.
+class _DeviceBox extends StatelessWidget {
+  const _DeviceBox({required this.devices});
+
+  final List<DeviceInfo> devices;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
+    final s = context.s;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+      decoration: BoxDecoration(
+        color: c.bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LtSectionLabel(s.t('stripe.sheet.where')),
+          for (final (i, device) in devices.indexed) ...[
+            if (i > 0) Divider(height: 1, color: c.divider),
+            LtRow(
+              icon: devicePlatformIcon(device.platform),
+              title: deviceName(s, device),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Opens 3c by itself, once per tip link, when the check found that the key on
+/// this device does not fit. [active] while Home is in front and nothing else
+/// has the artist's attention.
+class StripeUnfitNotice extends ConsumerStatefulWidget {
+  const StripeUnfitNotice({super.key, required this.active});
+
+  final bool active;
+
+  @override
+  ConsumerState<StripeUnfitNotice> createState() => _StripeUnfitNoticeState();
+}
+
+class _StripeUnfitNoticeState extends ConsumerState<StripeUnfitNotice> {
+  bool _open = false;
+
+  Future<void> _tell() async {
+    if (_open || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) {
+      return;
+    }
+    final app = ref.read(appStateProvider);
+    final link = app.tipJar?.paymentLinkId;
+    final local = ref.read(localStoreProvider);
+    final notes = local.readStripeDeviceState(app.accountId);
+    if (app.stripeKeyTrouble != StripeKeyTrouble.unfit ||
+        link == null ||
+        notes.unfitTold == link) {
+      return;
+    }
+    _open = true;
+    unawaited(local.saveStripeDeviceState(
+        app.accountId, notes.copyWith(unfitTold: link)));
+    await showStripeKeySheet(context, ref);
+    _open = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unfit = ref.watch(appStateProvider.select((app) =>
+        !app.demo && app.stripeKeyTrouble == StripeKeyTrouble.unfit));
+    // Watched through the route, so coming back to Home asks again.
+    final current = ModalRoute.of(context)?.isCurrent ?? false;
+    if (unfit &&
+        current &&
+        widget.active &&
+        !ref.watch(venueModeActiveProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tell());
+    }
+    return const SizedBox.shrink();
+  }
+}

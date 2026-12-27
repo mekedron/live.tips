@@ -1,4 +1,5 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 
@@ -40,6 +41,46 @@ Future<void> _seedDevice(
 }
 
 void main() {
+  test('the entry says whether live.tips can scan there', () async {
+    final db = FakeFirebaseFirestore();
+    DeviceRegistry registry(bool canScan) => DeviceRegistry(
+          db: db,
+          deviceId: _thisDevice,
+          canScan: canScan,
+          describe: () async =>
+              const DeviceDescription(name: 'Safari on iOS', platform: 'web'),
+        );
+    // Created, then updated by a later version or browser.
+    for (final canScan in [true, false, true]) {
+      await registry(canScan).registerThisDevice(_uid);
+      final own = (await registry(canScan).listDevices(_uid)).single;
+      expect(own.canScan, canScan);
+    }
+    // One that says nothing, whatever it is.
+    await _seedDevice(db, 'dev_old', revoked: false);
+    await db.doc('users/$_uid/devices/dev_old').update({'platform': 'ios'});
+    final old = (await registry(true).listDevices(_uid)).last;
+    expect((old.id, old.canScan), ('dev_old', false));
+  });
+
+  test('a browser names the device the artist holds', () {
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final (platform, system, name) in [
+      ('Linux armv81', TargetPlatform.android, 'Chrome on Android'),
+      ('Linux x86_64', TargetPlatform.linux, 'Chrome on Linux'),
+      ('MacIntel', TargetPlatform.iOS, 'Chrome on iPad'),
+      ('iPad', TargetPlatform.iOS, 'Chrome on iPad'),
+      ('iPhone', TargetPlatform.iOS, 'Chrome on iOS'),
+      ('MacIntel', TargetPlatform.macOS, 'Chrome on macOS'),
+      ('Win32', TargetPlatform.windows, 'Chrome on Windows'),
+      // Flutter calls what it does not know Android.
+      ('', TargetPlatform.android, 'Chrome'),
+    ]) {
+      debugDefaultTargetPlatformOverride = system;
+      expect(webDeviceName('chrome', platform), name);
+    }
+  });
+
   test('a revoked device leaves the list; the live ones stay', () async {
     final db = FakeFirebaseFirestore();
     final registry = await _registry(db);

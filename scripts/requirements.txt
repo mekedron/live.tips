@@ -4,4 +4,5 @@
 # the only dependency the site build has. Pinned exactly so a CI build and a
 # local build render identical HTML. Markdown is pure Python (no native
 # extension), so there is no wheel/platform matrix to worry about.
-Markdown==3.10.2
+# The hash is that of the wheel on PyPI; pip refuses any other file.
+Markdown==3.10.2 --hash=sha256:e91464b71ae3ee7afd3017d9f358ef0baf158fd9a298db92f1d4761133824c36

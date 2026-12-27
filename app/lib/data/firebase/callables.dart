@@ -4,6 +4,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
+import 'emulators.dart';
+
 /// Where the app's Cloud Functions live (index.ts pins the region).
 const kFunctionsRegion = 'europe-west1';
 
@@ -50,7 +52,7 @@ Future<Map<String, dynamic>> callCallable(
   final projectId = functions.app.options.projectId;
   final response = await http
       .post(
-        Uri.https('$kFunctionsRegion-$projectId.cloudfunctions.net', '/$name'),
+        callableUri(projectId, name),
         headers: {
           'Content-Type': 'application/json',
           if (idToken != null && idToken.isNotEmpty)

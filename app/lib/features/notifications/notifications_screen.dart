@@ -305,26 +305,10 @@ class _NotificationRow extends StatelessWidget {
         : Icons.volunteer_activism_rounded;
 
     return LtRow(
-      leading: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Icon(icon, size: 22, color: c.textSecondary),
-          if (unread)
-            Positioned(
-              top: -2,
-              right: -3,
-              child: Container(
-                key: ValueKey('unread-dot-${item.id}'),
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: c.accent,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.card, width: 1.5),
-                ),
-              ),
-            ),
-        ],
+      leading: LtUnreadDot(
+        unread: unread,
+        dotKey: ValueKey('unread-dot-${item.id}'),
+        child: Icon(icon, size: 22, color: c.textSecondary),
       ),
       title: title,
       subtitle: item.kind == NotificationKind.songRequest &&

@@ -27,6 +27,8 @@ import '../settings/stage_preview_screen.dart';
 import '../settings/stage_settings_section.dart';
 import '../setup/jar_setup_screen.dart';
 import '../shell/app_shell.dart';
+import '../stripe/stripe_key_sheet.dart';
+import '../stripe/stripe_move_card.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -278,6 +280,7 @@ class _MobileHome extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
                   const BandNameButton(fontSize: 24, weight: FontWeight.w700),
+                  const StripeHomeCard(),
                   const _ReprintNoticeCard(),
                   const PushNudgeCard(),
                   const SizedBox(height: 14),
@@ -329,6 +332,7 @@ class _DesktopHome extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const BandNameButton(fontSize: 32, weight: FontWeight.w800),
+              const StripeHomeCard(),
               const _ReprintNoticeCard(),
               const SizedBox(height: 28),
               Row(
@@ -1155,13 +1159,15 @@ class _NewTipLinkButton extends ConsumerWidget {
         // thank-you message plus a warning that the old link and its QR
         // codes stop working. The old link is only retired once the new one
         // is created. Connected mode confirms, then swaps the relay jar.
-        onPressed: () => connected
-            ? confirmAndRegenerateRelayJar(context, ref)
-            : Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const JarSetupScreen(recreate: true),
-                ),
-              ),
+        onPressed: () async {
+          if (connected) return confirmAndRegenerateRelayJar(context, ref);
+          if (!await ensureStripeKey(context, ref) || !context.mounted) return;
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const JarSetupScreen(recreate: true),
+            ),
+          );
+        },
         style: TextButton.styleFrom(
           foregroundColor: c.textSecondary,
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1185,14 +1191,19 @@ class _NewTipLinkButton extends ConsumerWidget {
 /// One preview list from two feeds: the Stripe API's latest tips and
 /// the device-local tip-page (Revolut/MobilePay) archive — which Stripe
 /// never sees, so without this merge relay tips were invisible here.
-/// Both inputs arrive newest-first; the result is newest-first, capped.
+/// The server's archive holds card tips too, so one tip can be in both: it is
+/// shown once. Both inputs arrive newest-first; the result is newest-first,
+/// capped.
 @visibleForTesting
 List<Tip> mergeRecentTips(
   List<Tip> stripe,
   List<Tip> relay, {
   int limit = 5,
 }) {
-  final merged = [...stripe.take(limit), ...relay.take(limit)]
+  final merged = {
+    for (final tip in [...relay, ...stripe])
+      tip.id: tip,
+  }.values.toList()
     ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   return merged.take(limit).toList();
 }

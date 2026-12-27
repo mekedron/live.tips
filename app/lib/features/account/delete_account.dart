@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../state/auth_providers.dart';
-import '../../state/providers.dart';
 
 /// Deleting the cloud account, end to end.
 ///
@@ -23,45 +22,19 @@ import '../../state/providers.dart';
 /// refuses to build.
 ///
 /// Returns the webhook endpoints Stripe would not let the server remove
-/// (ordinarily none) — the one residue we cannot clear from here. Throws
+/// (ordinarily none) — the one residue we cannot clear from here — and whether
+/// the account was still the open one when it went. Throws
 /// [AccountCallError] when the server refused: nothing local is touched,
 /// because the account still exists.
-Future<List<String>> runAccountDelete(WidgetRef ref) async {
+///
+/// [onDeleted] runs as soon as the server has answered.
+Future<({List<String> stranded, bool wasOpen})> runAccountDelete(WidgetRef ref,
+    {Future<void> Function()? onDeleted}) async {
   final user = ref.read(authControllerProvider).user;
-  if (user == null) return const [];
-  final uid = user.uid;
+  if (user == null) return (stranded: const <String>[], wasOpen: true);
+  // Taken now: the change of the account closes the screen [ref] belongs to.
+  final leave = ref.read(leaveDeletedAccountProvider);
   final stranded = await ref.read(accountServiceProvider).deleteAccount();
-
-  // The same broom, in the same order, as the venue scrub: secrets first,
-  // while the repository can still NAME the bands (after the sign-out the band
-  // list is gone), then the prefs, then the session, then the directory row.
-  final local = ref.read(localStoreProvider);
-  final secure = ref.read(secureStoreProvider);
-  final bandIds = ref.read(accountsDirectoryProvider).activeAccountId == uid
-      ? ref
-          .read(accountDataRepositoryProvider)
-          .listBands()
-          .map((b) => b.id)
-          .toList()
-      : const <String>[];
-  for (final id in bandIds) {
-    try {
-      await secure.wipeAccount(id);
-    } catch (_) {
-      // Locked keychain: tombstone so the boot-time retry finishes the job.
-      await local.addPendingSecretWipe(id);
-    }
-    await local.wipeAccount(id);
-  }
-  await local.clearActiveCloudBand(uid);
-  // The account is gone; the device falls back to another it did not choose.
-  // Land on the chooser, not auto-opened into the fallback's lone profile —
-  // the same rule sign-out obeys (holdPickerAfterAccountExit). Set before the
-  // sign-out flips the active account, which is what schedules that reload.
-  ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
-  await ref.read(authControllerProvider.notifier).signOut();
-  // No collapsed switcher row this time: an ordinary sign-out keeps the entry
-  // so you can come back, and there is nothing left to come back to.
-  await ref.read(accountsDirectoryProvider.notifier).remove(uid);
-  return stranded;
+  await onDeleted?.call();
+  return (stranded: stranded, wasOpen: await leave(user.uid));
 }

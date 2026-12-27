@@ -42,10 +42,16 @@ import 'account_data_repository.dart';
 ///   Emptiness is only ever the server's word — [isWarm] and
 ///   [accountHasData] both wait for it.
 ///
-/// The Stripe key is NOT a synced secret. It lives sealed on the server; the
-/// band doc carries a [StripeConnection] saying so, and once it does this
-/// device keeps no copy. `secrets/v1.stripeKey` is only ever READ here, for an
-/// account whose key the server has not sealed yet.
+/// The Stripe key is NOT a synced secret. It lives in this device's own key
+/// store and never travels through here. A band that has not moved yet is the
+/// exception: its key is on the server ([StripeConnection.onDevices] is
+/// false), and this device has none. `secrets/v1.stripeKey` is only ever READ,
+/// for an account whose key the server has not sealed yet.
+///
+/// Nothing the server says removes a key from this device. A missing
+/// connection, a tombstone or somebody else's disconnect only change what the
+/// app shows; the key goes when the artist signs out, disconnects here, or
+/// presses "Remove".
 ///
 /// The relay secret stays keychain-first: the keychain is the fast path and the only
 /// store trusted while offline-and-signed-out, and the `secrets/v1` doc is
@@ -83,7 +89,7 @@ class FirestoreRepository implements AccountDataRepository {
   final SecureStore Function() _resolveSecure;
 
   /// The server's Stripe callables, signed as [uid]. Null in a build without
-  /// Firebase Functions: connecting and disconnecting then fail politely.
+  /// Firebase Functions: disconnecting then fails politely.
   final CallableInvoker? _invoke;
 
   /// Fired after every remote snapshot that changed a mirror.
@@ -210,19 +216,19 @@ class FirestoreRepository implements AccountDataRepository {
     for (final entry in docs.entries) {
       final band = _decodeBand(entry.key, entry.value);
       if (band == null) continue; // a malformed doc costs itself, not the boot
-      if (_unconfirmed.containsKey(entry.key)) {
-        final expected = _unconfirmed[entry.key];
-        if (band.stripeConnection == expected) {
-          _unconfirmed.remove(entry.key);
+      if (_unconfirmed[entry.key] case final change?) {
+        if (change.stale.any((c) => _sameConnection(band.stripeConnection, c))) {
+          band.stripeConnection = change.expected;
         } else {
-          band.stripeConnection = expected;
+          // The server has spoken: our own change, or a newer one.
+          _unconfirmed.remove(entry.key);
         }
       }
       next[entry.key] = band;
       // Secrets listeners are eager per band: the keychain write-through has
       // to happen before anyone asks for the key, not after.
       _ensureSecretsListener(entry.key);
-      if (band.stripeConnection != null) _purgeDeviceKey(entry.key);
+      _tidyOldKey(entry.key, band.stripeConnection, fromCache: fromCache);
     }
     _bands
       ..clear()
@@ -273,86 +279,84 @@ class FirestoreRepository implements AccountDataRepository {
       // uploaded". A present value always outranks it: write and delete
       // touch both fields in one doc write, so a snapshot carrying both is
       // a pair mid-replacement — trust the key.
-      final keyTombstoned =
-          nextKey == null && data['stripeKeyDeletedAtMs'] is num;
       final secretTombstoned =
           nextSecret == null && data['relaySecretDeletedAtMs'] is num;
       final secretChanged = mirror.relaySecret != nextSecret;
       // Edge-triggered: a fresh mirror starts untombstoned, so a device that
       // slept through the disconnect still revokes on its first snapshot,
       // while later echoes of the same tombstone don't re-delete.
-      final keyRevoked = keyTombstoned && !mirror.stripeKeyTombstoned;
       final secretRevoked = secretTombstoned && !mirror.relaySecretTombstoned;
       mirror
         ..stripeKey = nextKey
-        ..stripeKeyTombstoned = keyTombstoned
         ..relaySecret = nextSecret
         ..relaySecretTombstoned = secretTombstoned;
-      // Write-through to the keychain (the relay secret only — the Stripe key
-      // is on its way OFF devices) so what another device configured is
-      // there before anyone asks. Additions and tombstones only — a doc
-      // with no key AND no tombstone says nothing about a keychain that has
-      // one (a migration may have skipped secrets), so bare absence must
-      // never delete; an explicit disconnect elsewhere must.
-      if (keyRevoked) {
-        // Disconnected, here or elsewhere: nothing older may outvote it.
-        if (_unconfirmed[bandId] != null) _unconfirmed.remove(bandId);
-        _keychainBestEffort(() => _secure.deleteApiKey(bandId));
-      }
+      // Write-through to the keychain (the relay secret only — a Stripe key
+      // is each device's own, and its tombstone here is not about it) so what
+      // another device configured is there before anyone asks. Additions and
+      // tombstones only — a doc with no secret AND no tombstone says nothing
+      // about a keychain that has one (a migration may have skipped secrets),
+      // so bare absence must never delete; an explicit removal elsewhere must.
       if (secretChanged && nextSecret != null) {
         _keychainBestEffort(() => _secure.writeRelaySecret(bandId, nextSecret));
       }
       if (secretRevoked) {
         _keychainBestEffort(() => _secure.deleteRelaySecret(bandId));
       }
-      if (nextKey == null && !keyTombstoned && !snap.metadata.isFromCache) {
-        unawaited(_handOverDeviceKey(bandId));
-      }
       _notify();
     }, onError: _ignore);
   }
 
   /// What a connect or disconnect made HERE is known to have left on the band
-  /// doc, until a snapshot agrees. The server writes that field, so the
-  /// snapshot raised by this device's very next write to the band (saving the
-  /// new jar, clearing the old one) still carries the previous value, and
-  /// believing it would flash "not connected" at an artist who just connected.
-  final Map<String, StripeConnection?> _unconfirmed = {};
+  /// doc, until a snapshot shows something other than the value before it. The
+  /// server writes that field, so the snapshot raised by this device's very
+  /// next write to the band (saving the new jar, clearing the old one) still
+  /// carries the previous value, and believing it would flash "not connected"
+  /// at an artist who just connected.
+  final Map<String, ({List<StripeConnection?> stale, StripeConnection? expected})>
+      _unconfirmed = {};
 
-  final Set<String> _deviceKeysPurged = {};
-  final Set<String> _handOversTried = {};
+  static bool _sameConnection(StripeConnection? a, StripeConnection? b) =>
+      a?.connectionId == b?.connectionId &&
+      a?.custody == b?.custody &&
+      a?.keyHint == b?.keyHint &&
+      a?.livemode == b?.livemode;
 
-  /// The server holds the key, so this device's copy goes. Once per band per
-  /// run: snapshots are frequent and a keychain prompt is not free.
-  void _purgeDeviceKey(String bandId) {
-    if (!_deviceKeysPurged.add(bandId)) return;
-    _keychainBestEffort(() => _secure.deleteApiKey(bandId));
+  /// Records what a server call of this device changed, readable at once.
+  void noteStripeConnection(String bandId, StripeConnection? connection) {
+    final mirror = _mirrorFor(bandId);
+    _unconfirmed[bandId] = (
+      stale: [...?_unconfirmed[bandId]?.stale, mirror.stripeConnection]
+        ..removeWhere((c) => _sameConnection(c, connection)),
+      expected: connection,
+    );
+    mirror.stripeConnection = connection;
   }
 
-  /// A key only this device holds — a local profile just moved into the
-  /// account, or an old build that could not sync it — goes to the server too.
-  /// Failure costs nothing: the key keeps working from here, and the next run
-  /// tries again.
-  Future<void> _handOverDeviceKey(String bandId) async {
-    if (_invoke == null || !_handOversTried.add(bandId)) return;
-    try {
-      final key = await _secure.readApiKey(bandId);
-      if (key == null) return;
-      // Asked of the server, not the mirror: sealing removes the synced key
-      // and marks the band in one commit, but the two listeners can deliver
-      // it in either order, and a sealed key must not be connected twice.
-      final band =
-          (await _bandDoc(bandId).get(const GetOptions(source: Source.server)))
-              .data();
-      if (band == null || band['stripeConnection'] != null) return;
-      await _connect(
-        bandId,
-        key,
-        paymentLinkId:
-            _decodeField(band['tipJar'], TipJar.fromJson)?.paymentLinkId,
-      );
-      _notify();
-    } catch (_) {}
+  final Set<String> _oldKeysTidied = {};
+
+  /// A key under the name used before keys belonged to devices. A profile
+  /// uploaded from the no-account mode has one, and it moves to the new name.
+  /// For a band whose key the server still holds it is a leftover copy, and it
+  /// goes. Only on the server's word, and once per band and run: a cache
+  /// proves what exists, never what is absent.
+  void _tidyOldKey(String bandId, StripeConnection? connection,
+      {required bool fromCache}) {
+    if (fromCache || !_oldKeysTidied.add(bandId)) return;
+    final onServer = connection != null && !connection.onDevices;
+    _keychainBestEffort(() => onServer
+        ? _secure.deleteApiKey(bandId)
+        : _adoptOldKey(bandId));
+  }
+
+  Future<void> _adoptOldKey(String bandId) async {
+    final old = await _secure.readApiKey(bandId);
+    if (old == null) return;
+    // Written before the old one goes: a crash between the two leaves two
+    // copies, never none.
+    if (await _secure.readDeviceKey(bandId) == null) {
+      await writeApiKey(bandId, old);
+    }
+    await _secure.deleteApiKey(bandId);
   }
 
   void _ensureSessionsListener(String bandId) {
@@ -769,62 +773,148 @@ class FirestoreRepository implements AccountDataRepository {
 
   @override
   Future<String?> readApiKey(String accountId) async {
-    // Sealed on the server: whatever a keychain still holds is a leftover on
-    // its way out, and using it would keep the device path alive.
-    if (readStripeConnection(accountId) != null) return null;
-    String? cached;
+    final connection = readStripeConnection(accountId);
+    // Still on the server: this device has nothing to use directly.
+    if (connection != null && !connection.onDevices) return null;
+    String? own;
     try {
-      cached = await _secure.readApiKey(accountId);
+      own = await _secure.readDeviceKey(accountId) ??
+          await _secure.readApiKey(accountId);
     } catch (_) {
       // Locked keychain — the mirror below still answers.
     }
-    return cached ?? _secrets[accountId]?.stripeKey;
+    return own ?? _secrets[accountId]?.stripeKey;
   }
 
   @override
-  Future<void> writeApiKey(String accountId, String key,
-          {String? paymentLinkId}) =>
-      _connect(accountId, key,
-          paymentLinkId: paymentLinkId, retirePreviousLink: true);
-
-  Future<void> _connect(
-    String bandId,
-    String key, {
-    String? paymentLinkId,
-    bool retirePreviousLink = false,
-  }) async {
-    final trimmed = key.trim();
-    final result = await _custody('stripeConnect', {
-      'bandId': bandId,
-      'key': trimmed,
-      'paymentLinkId': ?paymentLinkId,
-      if (retirePreviousLink) 'retirePreviousLink': true,
-    });
-    // The server has already written this to the band doc; mirroring it now
-    // lets the caller read it back before the snapshot lands.
-    final connection = StripeConnection(
-      livemode: result['livemode'] as bool? ?? trimmed.startsWith('rk_live_'),
-      keyHint: '${trimmed.substring(0, 8)}…'
-          '${trimmed.substring(trimmed.length - 4)}',
-    );
-    _mirrorFor(bandId).stripeConnection = _unconfirmed[bandId] = connection;
-    _secrets[bandId]?.stripeKey = null;
-    _deviceKeysPurged.remove(bandId);
-    _purgeDeviceKey(bandId);
+  Future<void> writeApiKey(String accountId, String key) async {
+    // The note first: a key nobody knows about could not be wiped.
+    await _local.noteStripeKeyBand(uid, accountId);
+    await _secure.writeDeviceKey(accountId, key);
   }
 
+  /// Keeps [key] while it is being connected, so that an app killed in the
+  /// middle still has it. [writeApiKey] is what makes it the band's key.
+  Future<void> writePendingKey(String bandId, String key) async {
+    await _local.noteStripeKeyBand(uid, bandId);
+    await _secure.writePendingKey(bandId, key);
+  }
+
+  Future<String?> readPendingKey(String bandId) =>
+      _secure.readPendingKey(bandId);
+
+  Future<void> deletePendingKey(String bandId) =>
+      _secure.deletePendingKey(bandId);
+
+  /// This device forgets the key. The band's connection is not touched: that
+  /// is [disconnectStripe].
   @override
   Future<void> deleteApiKey(String accountId) async {
-    // The server first, and a failure propagates: this device forgetting is
-    // not a disconnect while a sealed key still answers for the band. The
-    // server also stamps the tombstone every other device acts on.
-    await _custody('stripeDisconnect', {'bandId': accountId});
-    _bands[accountId]?.stripeConnection = null;
-    _unconfirmed[accountId] = null;
-    _secrets.putIfAbsent(accountId, _SecretsMirror.new)
-      ..stripeKey = null
-      ..stripeKeyTombstoned = true;
+    await _secure.deleteDeviceKey(accountId);
+    await _secure.deletePendingKey(accountId);
     await _secure.deleteApiKey(accountId);
+  }
+
+  /// The band as the SERVER has it now, never the cache: a device that was
+  /// offline must not repair a connection from what it remembers. Throws when
+  /// the server cannot be reached. Null when there is no such band.
+  Future<StripeBand?> fetchStripeBand(String bandId) async {
+    final Map<String, dynamic>? data;
+    try {
+      final get = serverDocOverride;
+      data = (get != null
+              ? await get(_bandDoc(bandId))
+              : await _bandDoc(bandId)
+                  .get(const GetOptions(source: Source.server)))
+          .data();
+    } catch (_) {
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
+    final band = data == null ? null : _decodeBand(bandId, data);
+    if (band == null) return null;
+    return (
+      connection: band.stripeConnection,
+      tipJar: band.tipJar,
+      settings: band.bandSettings ?? const BandSettings(),
+    );
+  }
+
+  /// [fetchStripeBand] for every band the server has, with its name. Null for
+  /// one that is there but cannot be read.
+  Future<Map<String, ({String name, StripeBand stripe})?>>
+      fetchStripeBands() async {
+    final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs;
+    try {
+      docs = (await _serverGet(_bandsCol)).docs;
+    } catch (_) {
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
+    return {
+      for (final doc in docs)
+        doc.id: switch (_decodeBand(doc.id, doc.data())) {
+          final band? => (
+              name: band.account.name,
+              stripe: (
+                connection: band.stripeConnection,
+                tipJar: band.tipJar,
+                settings: band.bandSettings ?? const BandSettings(),
+              ),
+            ),
+          null => null,
+        },
+    };
+  }
+
+  /// Whether the server still has the record that every sign-in writes for the
+  /// account. Other parts of that document do not count: the app also writes
+  /// those on its own, even into an account that was just deleted.
+  Future<bool> fetchAccountStands() async {
+    try {
+      final get = serverDocOverride;
+      final doc = await (get != null
+          ? get(_userDoc)
+          : _userDoc.get(const GetOptions(source: Source.server)));
+      return doc.data()?['authProvider'] != null;
+    } catch (_) {
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
+  }
+
+  /// The rest of a disconnect that the server has done: the band lets go of
+  /// tip link [linkId]. False, with nothing changed, when another device has
+  /// connected Stripe or made another link in the meantime.
+  Future<bool> clearDisconnectedTipJar(String bandId, String linkId) async {
+    final cleared = await _db.runTransaction<bool>((tx) async {
+      final data = (await tx.get(_bandDoc(bandId))).data();
+      final band = data == null ? null : _decodeBand(bandId, data);
+      if (band == null || band.stripeConnection != null) return false;
+      final jar = band.tipJar;
+      if (jar == null) return true;
+      if (jar.paymentLinkId != linkId) return false;
+      tx.update(_bandDoc(bandId), {
+        'tipJar': FieldValue.delete(),
+        'updatedAtMs': _nowMs,
+      });
+      return true;
+    });
+    if (cleared) _bands[bandId]?.tipJar = null;
+    return cleared;
+  }
+
+  /// Makes a test's server unreachable: fake_cloud_firestore always answers.
+  @visibleForTesting
+  Future<DocumentSnapshot<Map<String, dynamic>>> Function(
+      DocumentReference<Map<String, dynamic>> doc)? serverDocOverride;
+
+  /// The server forgets the band's Stripe connection, whichever kind it is.
+  /// Throws, with nothing changed, when it cannot be reached. Returns the
+  /// webhook endpoints it could not remove at Stripe.
+  Future<List<String>> disconnectStripe(String bandId) async {
+    final answer = await _custody('stripeDisconnect', {'bandId': bandId});
+    noteStripeConnection(bandId, null);
+    _secrets[bandId]?.stripeKey = null;
+    final left = answer['strandedEndpoints'];
+    return left is List ? left.whereType<String>().toList() : const [];
   }
 
   Future<Map<String, dynamic>> _custody(
@@ -935,9 +1025,15 @@ class FirestoreRepository implements AccountDataRepository {
       // remove it, unreachable and undeletable. Enumerate them and take them
       // with it, the same way [wipeAccountData] does.
       final tipRefs = <DocumentReference<Map<String, dynamic>>>[];
-      for (final ref in doomed) {
-        tipRefs.addAll(
-            (await ref.collection('tips').get()).docs.map((d) => d.reference));
+      for (final ref in [...doomed]) {
+        final tips = (await ref.collection('tips').get()).docs;
+        // A real tip the document does not list yet: the set stays.
+        if (tips.any((tip) => tip.data()['livemode'] != false)) {
+          doomed.remove(ref);
+          doomedIds.remove(ref.id);
+          continue;
+        }
+        tipRefs.addAll(tips.map((d) => d.reference));
       }
       _sessions[accountId]?.removeWhere((s) => doomedIds.contains(s.id));
       _sessionTips[accountId]?.removeWhere((id, _) => doomedIds.contains(id));
@@ -1038,6 +1134,13 @@ class FirestoreRepository implements AccountDataRepository {
   }
 }
 
+/// What connecting and repairing need to know of a band.
+typedef StripeBand = ({
+  StripeConnection? connection,
+  TipJar? tipJar,
+  BandSettings settings,
+});
+
 /// One band's slice of the mirror: the switcher entry plus the blobs that
 /// live as fields on its Firestore doc.
 class _BandMirror {
@@ -1056,7 +1159,6 @@ class _BandMirror {
 /// disconnect instead of on every echo.
 class _SecretsMirror {
   String? stripeKey;
-  bool stripeKeyTombstoned = false;
   String? relaySecret;
   bool relaySecretTombstoned = false;
 }
