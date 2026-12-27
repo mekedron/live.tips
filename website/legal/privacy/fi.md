@@ -294,9 +294,8 @@ avaimeen, enintään 15. tammikuuta 2027 asti:
   tunnisteen ja allekirjoitussalaisuuden.
 - **Kun luemme tippejäsi, palvelimemme kohtaa myös muut Stripe-tilisi maksut.** Emme tallenna
   niistä mitään.
-- **Sovelluksen aiempi versio toimii edelleen näin,** myös avaimella, jonka yhdistät siinä nyt,
-  niin kauan kuin palvelimemme hyväksyy siltä avaimia. Päivitä sovellus, jotta uusi avain pysyy
-  laitteellasi.
+- **Palvelimemme ei ota vastaan uusia avaimia.** Sovelluksen aiempi versio ei voi enää yhdistää
+  avainta. Päivitä sovellus, jotta voit yhdistää Stripen; uusi avain pysyy silloin laitteellasi.
 
 **Miten tämä päättyy.** Sovellus pyytää sinua luomaan Stripessä uuden avaimen, joka sitten
 pysyy laitteellasi. **Viimeinen päivä tälle on 14. tammikuuta 2027**, sama päivä kaikille.

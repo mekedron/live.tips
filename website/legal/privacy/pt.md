@@ -296,9 +296,8 @@ mudança, e no máximo até 15 de janeiro de 2027:
   o id e o segredo de assinatura desse webhook.
 - **Quando lemos as suas gorjetas, o nosso servidor encontra também os outros pagamentos da sua
   conta Stripe.** Não guardamos nada deles.
-- **Uma versão anterior da app continua a funcionar assim,** também para uma chave que ligue
-  nela agora, enquanto o nosso servidor aceitar chaves vindas dela. Atualize a app para que uma
-  chave nova fique no seu dispositivo.
+- **O nosso servidor não aceita chaves novas.** Uma versão anterior da app já não consegue ligar
+  nenhuma. Atualize a app para ligar o Stripe; a chave nova fica então no seu dispositivo.
 
 **Como termina.** A app vai pedir-lhe que crie uma chave nova na Stripe, que passa então a
 ficar no seu dispositivo. **O último dia para isso é 14 de janeiro de 2027**, o mesmo dia

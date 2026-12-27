@@ -292,9 +292,8 @@ tengdir Stripe þannig gildir þetta þar til þú skiptir yfir, í síðasta la
   auðkenni hans og staðfestingarleyndarmál.
 - **Þegar við lesum þjórféð þitt rekst þjónninn okkar líka á hinar greiðslurnar á
   Stripe-reikningnum þínum.** Við geymum ekkert af þeim.
-- **Eldri útgáfa appsins virkar enn svona,** líka fyrir lykil sem þú tengir í henni núna, svo
-  lengi sem þjónninn okkar tekur við lyklum frá henni. Uppfærðu appið til að halda nýjum lykli
-  í tækinu þínu.
+- **Þjónninn okkar tekur ekki við nýjum lyklum.** Eldri útgáfa appsins getur ekki lengur tengt
+  lykil. Uppfærðu appið til að tengja Stripe; nýi lykillinn er þá áfram í tækinu þínu.
 
 **Hvernig þessu lýkur.** Appið mun biðja þig um að búa til nýjan lykil í Stripe, sem verður
 síðan áfram í tækinu þínu. **Síðasti dagurinn fyrir þetta er 14. janúar 2027**, sami dagur

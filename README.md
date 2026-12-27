@@ -110,7 +110,8 @@ Stripe key, tip jar and QR code.
 - **Keys from earlier versions.** Earlier versions moved a signed-in artist's key to the
   server. Such a key stays there, encrypted the same way and used only to reach that
   artist's Stripe account, until the artist connects a new key or the time for that ends.
-  Then it is deleted. An app that was not updated still works this way.
+  Then it is deleted. The server takes no new key: an app that was not updated asks the
+  artist to update it.
 - **One live session per account**, enforced by a single Firestore doc rather than by
   policy. Every device joins from a "Live session running in <band>" banner and follows
   the same tip feed — fed by the server webhook, and by the

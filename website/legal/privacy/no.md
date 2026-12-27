@@ -279,9 +279,8 @@ senest til 15. januar 2027:
   også webhookens id og signeringshemmelighet.
 - **Når vi leser tipsene dine, kommer serveren vår også over de andre betalingene på
   Stripe-kontoen din.** Vi lagrer ingenting av dem.
-- **En tidligere versjon av appen virker fortsatt på denne måten,** også for en nøkkel du
-  kobler til i den nå, så lenge serveren vår tar imot nøkler fra den. Oppdater appen for å
-  beholde en ny nøkkel på enheten din.
+- **Serveren vår tar ikke imot nye nøkler.** En tidligere versjon av appen kan ikke lenger koble
+  til en nøkkel. Oppdater appen for å koble til Stripe; den nye nøkkelen blir da på enheten din.
 
 **Slik tar det slutt.** Appen kommer til å be deg om å lage en ny nøkkel i Stripe, som
 deretter blir på enheten din. **Siste dag for dette er 14. januar 2027**, den samme dagen

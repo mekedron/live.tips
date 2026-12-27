@@ -1,13 +1,8 @@
-/// The custody surface's auth line, driven through the real handlers.
+/// Who may use a stored key, driven through the real handlers. Guests are cloud
+/// accounts and may: their connection serves them like anyone else's. Nobody
+/// without a session gets anywhere.
 ///
-/// A guest is a cloud account: its key sat in Firestore like anyone else's, so
-/// it gets custody too. What issue #18 was about still holds — a guest uid is
-/// unrecoverable, and nothing of ours may stay behind on a Stripe account
-/// nobody could come back to clean up — so a guest never gets a webhook.
-/// The relay-transport identity is anonymous as well, but owns no band, and
-/// that is what stops it.
-///
-/// Unlike stripe-connect.test.ts, ./devices is NOT mocked here — the real
+/// ./devices is NOT mocked here — the real
 /// guard (and the real requireFreshSession, over a never-revoked security
 /// doc) is exactly what is under test.
 
@@ -17,7 +12,7 @@ import type { StripeConnectionDoc } from "../src/stripe-store";
 import { docs, resetDocs } from "./fake-firestore";
 
 // ---------------------------------------------------------------------------
-// Module mocks, stripe-connect.test.ts style: ./store's Admin SDK and KMS are
+// Module mocks: ./store's Admin SDK and KMS are
 // in-memory stand-ins. ./devices stays real (see the header).
 
 vi.mock("../src/store", async () => {
@@ -31,7 +26,7 @@ vi.mock("../src/store", async () => {
   };
 });
 
-/** Identity "KMS", as in stripe-connect.test.ts. */
+/** Identity "KMS": the envelope around it is real, only the wrap is not. */
 const { testWrapper } = vi.hoisted(() => ({
   testWrapper: {
     kmsKeyName: "projects/test/locations/x/keyRings/r/cryptoKeys/k",
@@ -70,9 +65,6 @@ const fakeStripeFetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
   stripeRequests.push(`${method} ${path}`);
   // The five key probes are plain list GETs; grant them all.
   if (method === "GET") return json(200, { object: "list", data: [] });
-  if (method === "POST" && path === "webhook_endpoints") {
-    return json(200, { id: "we_1", object: "webhook_endpoint", secret: "whsec_1" });
-  }
   if (method === "DELETE") return json(200, { deleted: true });
   return json(400, { error: { message: `unexpected ${method} ${path}` } });
 }) as typeof fetch;
@@ -130,27 +122,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("a guest gets custody, minus the webhook (issue #18)", () => {
-  it("stripeConnect seals the key and registers nothing on the Stripe account", async () => {
-    const result = await stripeConnectHandler(anonymous({ bandId: BAND, key: KEY }));
-
-    expect(result).toMatchObject({ ok: true, webhook: false });
-    expect(stripeRequests.every((r) => r.startsWith("GET "))).toBe(true);
-  });
-
+describe("a guest's stored key keeps working", () => {
   it("stripeProxy and stripeDisconnect serve the guest's own connection", async () => {
     await seedConnection();
     expect((await stripeProxyHandler(anonymous({ bandId: BAND, op: "checkKey" })))["allOk"]).toBe(true);
     await stripeDisconnectHandler(anonymous({ bandId: BAND }));
     expect(docs.has(`stripeConnections/${CONN}`)).toBe(false);
-  });
-
-  it("an anonymous uid with no band — the relay transport — stores nothing", async () => {
-    resetDocs();
-    await expect(
-      stripeConnectHandler(anonymous({ bandId: BAND, key: KEY })),
-    ).rejects.toMatchObject({ code: "failed-precondition" });
-    expect(docs.size).toBe(0);
   });
 
   it("nobody at all is refused before Stripe hears of it", async () => {
@@ -218,14 +195,6 @@ describe("createTipJar: a new tip link through the proxy", () => {
 });
 
 describe("a signed-in cloud account still passes every handler", () => {
-  it("stripeConnect stores the connection", async () => {
-    const result = await stripeConnectHandler(signedIn({ bandId: BAND, key: KEY }));
-
-    expect(result.ok).toBe(true);
-    const pointer = docs.get(`users/${UID}/private/stripe`)!;
-    expect((pointer["connections"] as Record<string, string>)[BAND]).toBeDefined();
-  });
-
   it("stripeProxy answers a checkKey probe", async () => {
     await seedConnection();
 
