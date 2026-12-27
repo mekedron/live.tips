@@ -1,6 +1,6 @@
 /**
  * The change of vessels: what the audience sees between "full" and the next
- * empty one. Three motions: `pour` for the hat, `push` for a glass on a bar and
+ * empty one. Three motions: `pour` for a heap, `push` for a glass on a bar and
  * `slide` for everything else; and `still` for artists who switched motion off.
  *
  * A changeover only moves things. It knows no counts and no money: the

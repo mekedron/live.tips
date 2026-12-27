@@ -29,7 +29,7 @@ export function heapPlaces(h, coinR, coinH, rng) {
         const dir = phase + (i / n) * Math.PI * 2 + (rng() - 0.5) * 0.2;
         const d = Math.max(0, a + (rng() - 0.5) * 0.07);
         const y = h.floor + s;
-        if (d > h.open - coinR && y < h.brim(d, dir) + 0.10) continue; // that is the hat itself
+        if (d > h.open - coinR && y < h.brim(d, dir) + 0.10) continue; // that is the vessel itself
         let m = 0.004;
         while (m <= 1 && s > heapHeight(h, m, d)) m += 0.008;
         if (m > 1) continue;

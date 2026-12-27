@@ -186,7 +186,8 @@ test('50 changes of vessels leave nothing on the graphics card', { pct: 0.5, ban
 
 
 // ---- what a level looks like
-const HEIGHTS = { hat: [0.42, 0.72, 0.9], stage: [0.35, 0.6, 0.93], mug: [0.35, 0.6, 0.9], jar3: [0.35, 0.6, 0.93], bowl: [0.45, 0.65, 0.93] };
+const HEAP = [0.42, 0.72, 0.9], GLASS = [0.35, 0.6, 0.93];
+const HEIGHTS = { hat: HEAP, tin: HEAP, bucket: HEAP, stage: GLASS, mug: GLASS, caviar: GLASS, jar05: GLASS, jar1: GLASS, jar2: GLASS, jar3: GLASS, jar5: GLASS, bowl: [0.45, 0.65, 0.93] };
 for (const [vessel, [a, b, c]] of Object.entries(HEIGHTS)) {
   test(`${vessel}: the pile stands as high as its level`, { vessel, pct: 0 }, (s) => {
     const h = [0, 0.25, 0.5, 1].map((p) => { s.send({ type: 'syncState', state: { jarPct: p, bankedJars: 0 }, instant: true }); s.pump(0.2); return s.d.drawn.height; });
@@ -204,9 +205,75 @@ for (const vessel of ['mug', 'hat', 'pint']) {
   }
 }
 
-test('the hat fills as a heap, higher in the middle', { pct: 0.25 }, (s) => {
-  const { middle, edge } = s.d.drawn;
-  return middle > edge + 0.06 ? [] : [`at a quarter the middle is ${middle.toFixed(2)} high, the edge ${edge.toFixed(2)}`];
+for (const vessel of ['hat', 'tin', 'bucket']) {
+  test(`the ${vessel} fills as a heap, higher in the middle`, { vessel, pct: 0.25 }, (s) => {
+    const { middle, edge } = s.d.drawn;
+    return middle > edge + 0.06 ? [] : [`at a quarter the middle is ${middle.toFixed(2)} high, the edge ${edge.toFixed(2)}`];
+  });
+}
+// the tin and the bucket are poured like the hat
+for (const vessel of ['tin', 'bucket']) {
+  for (const n of [1, 5]) {
+    test(`${vessel}: one tip fills ${n}`, { scene: 'street', vessel, pct: 0.9 }, (s) => { s.tip(0.25, n); rest(s); return settled(s, { banked: n, level: 0.25, full: 1, done: n }); });
+  }
+  for (const banked of [0, 1]) {
+    test(`${vessel}: lifts and pours to the ${banked ? 'right' : 'left'}`, { scene: 'street', vessel, pct: 0.95, banked }, (s) => {
+      s.tip(0.3, 1); during(s);
+      const bad = []; let up = 0, last = 1;
+      while (s.d.changing && s.d.changeTime < 6) {
+        const p = s.d.places[0], h = s.d.drawn.coins / s.d.inside;
+        if (p) up = Math.max(up, p.y);
+        if (h > last + 1e-6) bad.push('coins come back while it pours');
+        last = h; s.pump(1 / 30);
+      }
+      if (up < 1) bad.push(`it was lifted only ${up.toFixed(2)}`);
+      rest(s);
+      return [...bad.slice(0, 2), ...settled(s, { banked: banked + 1, level: 0.3, full: 1, done: 1 })];
+    });
+  }
+  for (const banked of [0, 1]) {
+    test(`${vessel}: pours over its lowest edge into the bag at the ${banked ? 'right' : 'left'}`, { scene: 'street', vessel, pct: 0.95, banked }, (s) => {
+      s.tip(0.3, 1); during(s);
+      const bad = []; let seen = 0;
+      while (s.d.changing && s.d.changeTime < 1.7) {
+        if (s.d.changeTime > 1.05) {
+          const p = s.d.pour; seen++;
+          if (!p) { bad.push('no bag'); break; }
+          if (Math.hypot(p.low.x - p.bag.x, p.low.z - p.bag.z) > p.bag.r) bad.push('the lowest edge is not over the bag');
+          if (p.low.y < p.bag.top + 0.1) bad.push('the lowest edge hangs in the bag');
+          if (p.kinds < 3) bad.push(`only ${p.kinds} kinds of coins fall`);
+        }
+        s.pump(1 / 30);
+      }
+      return seen > 10 ? bad.slice(0, 3) : ['it never poured'];
+    });
+  }
+  test(`${vessel}: another tip, and a new vessel while it pours`, { scene: 'street', vessel, pct: 0.95 }, (s) => {
+    s.tip(0.1, 1); during(s); s.pump(1); s.tip(0.4); s.pump(0.3); s.set({ vessel: 'jar1' }); s.pump(0.3); s.set({ vessel }); rest(s);
+    return settled(s, { banked: 1, level: 0.4, full: 1 });
+  });
+  test(`${vessel}: the first small tip can be seen`, { scene: 'street', vessel, pct: 0, reduced: true, size: [600, 600] }, (s) => {
+    s.pump(8); // the camera has come to rest
+    const all = [0.3, 0.2, 0.4, 0.6], a = pixels(s, all); setTo(s, 0.02); const b = pixels(s, all);
+    const n = a.filter((p, i) => Math.abs(p[0] - b[i][0]) + Math.abs(p[1] - b[i][1]) > 60).length;
+    return n > 150 ? [] : [`only ${n} pixels changed`];
+  });
+}
+for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bowl']) {
+  test(`${vessel}: no coin goes through the glass`, { vessel, pct: 0.999 }, (s) => { const o = s.d.outside; return o < 0.08 ? [] : [`a coin stands ${o.toFixed(2)} of its radius outside`]; });
+}
+for (const vessel of ['bowl', 'jar3']) {
+  test(`${vessel}: falling coins stay inside the glass`, { vessel, pct: 0 }, (s) => {
+    s.tip(0.4); let worst = -9;
+    for (let i = 0; i < 40; i++) { s.pump(1 / 15); if (s.d.drawn.coins) worst = Math.max(worst, s.d.outside); }
+    return worst < 0.08 && worst > -9 ? [] : [`a coin stands ${worst.toFixed(2)} of its radius outside`];
+  });
+}
+test('changes of the vessel leave nothing on the graphics card', { scene: 'street', vessel: 'jar1', pct: 0.5, banked: 4 }, async (s) => {
+  const round = () => { for (const vessel of ['tin', 'jar5', 'bucket', 'jar05', 'jar3', 'mug', 'hat', 'bowl', 'jar1']) { s.set({ vessel }); s.pump(0.2); } };
+  round(); await sleep(200); round();
+  const a = s.d.gpu; round(); round(); const b = s.d.gpu;
+  return [a.textures !== b.textures && `textures ${a.textures} to ${b.textures}`, a.geometries !== b.geometries && `geometries ${a.geometries} to ${b.geometries}`].filter(Boolean).concat(settled(s, { banked: 4, level: 0.5 }));
 });
 
 // ---- beer: the top of the foam is the level, and it is the same for both drinks
@@ -404,7 +471,7 @@ for (const [name, size, shown] of [['phone', [390, 844], true], ['small phone', 
   });
 }
 for (const size of [[390, 844], [1024, 768], [1280, 720]]) {
-  test(`street: money stands out from the alley, ${size[0]} wide`, { scene: 'street', vessel: 'jar1', pct: 0.6, reduced: true, size, config: { insets: APP } }, (s) => {
+  test(`street: money stands out from the alley, ${size[0]} wide`, { scene: 'street', vessel: 'jar2', pct: 0.6, reduced: true, size, config: { insets: APP } }, (s) => {
     // the height of the money in the picture is found by looking: the bright rows in the middle
     let y = 0.2; while (y < 0.9 && lum(s.look([0.47, y, 0.06, 0.01])) < 0.2) y += 0.01;
     const money = lum(s.look([0.47, y + 0.03, 0.06, 0.05])), back = lum(s.look([0.47, y - 0.06, 0.06, 0.04]));

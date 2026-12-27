@@ -8,6 +8,8 @@ B="blender -b --factory-startup --python"
 M=../src/stage3d/models
 $B hat.py   -- $M/hat.glb
 $B bag.py   -- $M/bag.glb
+$B tin.py   -- set $M/tin.glb
+$B bucket.py -- set $M/bucket.glb
 $B fair.py  -- set $M/fair.glb
 $B fair.py  -- sky $M/fair-sky.jpg
 $B metro.py -- set $M/metro.glb
@@ -25,5 +27,5 @@ result in `dev.html`, and add new files to `../ASSETS.md`.
 - **Light in a set is baked** into the corners of its faces, so the stage needs no
   lamps and no shadows for it. A corner that is hidden inside another part bakes
   black: keep corners in the open, and use enough of them where a shadow falls.
-- **A hat or a bag** gets only soft contact shade, because the scene lights it.
+- **A vessel or a bag** gets only soft contact shade, because the scene lights it.
 - **Behind the vessel it stays dark and calm.** Only the money is gold.

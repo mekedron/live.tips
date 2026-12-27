@@ -9,6 +9,8 @@ characters of a real festival, film, game or company.
 |---|---|---|---|---|---|
 | `pint.glb` | Beer glass with its liquid shapes | live.tips, modelled in Blender | as this repository | 2026-08-06 | none |
 | `hat.glb` | Felt hat with a feather | live.tips, `models-src/hat.py` | as this repository | 2026-12-27 | none |
+| `tin.glb` | Old tin can with its lid bent open | live.tips, `models-src/tin.py` | as this repository | 2026-12-27 | none |
+| `bucket.glb` | Wooden pail with iron hoops | live.tips, `models-src/bucket.py` | as this repository | 2026-12-27 | none |
 | `bag.glb` | Leather money bag, open and closed | live.tips, `models-src/bag.py` | as this repository | 2026-12-27 | none |
 | `fair.glb` | Medieval fair: booth, table, meadow | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |
 | `fair-sky.jpg` | Medieval fair: tents, trees and castle far away | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |
@@ -16,5 +18,5 @@ characters of a real festival, film, game or company.
 | `pub.glb` | Irish pub: bar, shelves with bottles, tap tower, mirrors | live.tips, `models-src/pub.py` | as this repository | 2026-12-27 | none |
 | `street.glb` | Night street: shops, alley, lanterns, crates | live.tips, `models-src/street.py` | as this repository | 2026-12-27 | none |
 
-The faces of coins and notes, the posters, signs, tiles and wood are drawn in
-code (`money.js`, `scenes/`). They copy no real coin, note or poster.
+The faces of coins and notes, the labels, posters, signs, tiles and wood are drawn in
+code (`money.js`, `labels.js`, `scenes/`). They copy no real coin, note or poster.

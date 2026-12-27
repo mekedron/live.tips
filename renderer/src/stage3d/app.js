@@ -26,7 +26,8 @@ import { THEMES, applyCssTheme, hexGl } from '../shared/themes.js';
 import { createSound } from '../shared/sound.js';
 import { SCENES } from './scenes/index.js';
 import { paintPlanks } from './scenes/lib.js';
-import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile, lidShape } from './vessels.js';
+import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile, lidShape, facet, clipParts } from './vessels.js';
+import { paintTinLabel, paintPickleLabel } from './labels.js';
 import { shelfClass, shelfLayout } from './pyramid.js';
 import { heapPlaces } from './heap.js';
 import { pour, slide, push, lanePlace, still } from './changeovers/index.js';
@@ -260,7 +261,7 @@ export function createStage(ctx) {
   // A clear glass still needs a readable outline: a thin light that only
   // appears where the wall turns away from the eye.
   // The full copies are small: theirs is thinner.
-  // `shine`: a modelled glass also mirrors two tall windows.
+  // `shine`: 'glass' (modelled) and 'jar' (turned) also mirror two tall windows.
   function makeGlassEdge(geo, copy = false, shine = false) {
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
@@ -279,15 +280,15 @@ export function createStage(ctx) {
         }`,
       fragmentShader: `varying vec3 vN; varying vec3 vV; uniform vec3 uCol; ${shine ? 'varying vec4 vS; varying float vOut;' : ''}
         void main() {
-          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), ${shine ? '3.0' : '4.0'});
-          float a = ${copy ? 'f * 0.5' : shine ? 'f * 0.85' : '1.0 - pow(1.0 - f * 0.5, 10.0)'};
+          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), ${shine === 'glass' ? '3.0' : '4.0'});
+          float a = ${copy ? 'f * 0.5' : shine === 'glass' ? 'f * 0.85' : '1.0 - pow(1.0 - f * 0.5, 10.0)'};
           ${shine ? `if (vOut > 0.0) {
             float x = normalize(vS.xyz).x, tall = smoothstep(${(spec.topY * 0.10).toFixed(3)}, ${(spec.topY * 0.2).toFixed(3)}, vS.w) * smoothstep(${(spec.topY * 0.97).toFixed(3)}, ${(spec.topY * 0.86).toFixed(3)}, vS.w);
             float win = smoothstep(0.50, 0.55, x) * smoothstep(0.76, 0.70, x) * 0.34 + smoothstep(-0.80, -0.77, x) * smoothstep(-0.66, -0.70, x) * 0.22;
-            a = max(a, win * tall);
-            // the thick foot gathers light
+            a = max(a, win * tall${shine === 'jar' ? ' * 0.55' : ''});
+            ${shine === 'jar' ? '' : `// the thick foot gathers light
             float foot = smoothstep(${(spec.topY * 0.075).toFixed(3)}, ${(spec.topY * 0.03).toFixed(3)}, vS.w);
-            a = max(a, foot * (0.10 + 0.30 * smoothstep(0.1, 0.9, x) + 0.35 * smoothstep(0.022, 0.012, abs(vS.w / ${spec.topY.toFixed(3)} - 0.022))));
+            a = max(a, foot * (0.10 + 0.30 * smoothstep(0.1, 0.9, x) + 0.35 * smoothstep(0.022, 0.012, abs(vS.w / ${spec.topY.toFixed(3)} - 0.022))));`}
           }` : ''}
           gl_FragColor = vec4(uCol, a);
         }`,
@@ -303,12 +304,13 @@ export function createStage(ctx) {
       side: THREE.DoubleSide, ...o,
     }));
   }
-  const METAL = { roughness: 0.32, metalness: 0.75, envMapIntensity: 1.1, side: THREE.FrontSide };
+  const PARTS = { plume: { roughness: 0.7, envMapIntensity: 0.7 }, metal: { roughness: 0.32, metalness: 0.75, envMapIntensity: 1.1, side: THREE.FrontSide } }; // by the part's name
 
   function dropMeshes(list) {
     for (const m of list) {
       m.removeFromParent();
       if (!m.geometry.userData.keepForever) m.geometry.dispose();
+      if (m.material.map) m.material.map.dispose();
       m.material.dispose();
     }
   }
@@ -330,9 +332,10 @@ export function createStage(ctx) {
     // an async swap the moment the model resolves (boot-time races only —
     // parses start at module load)
     const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
-    const geo = modelGeo || new THREE.LatheGeometry(vesselProfile(spec), 48);
+    const geo = modelGeo || turnedVessel();
     vesselMeshes = makeGlassPair(geo, ge, !!modelGeo);
-    if (SCENE.glassEdge) vesselMeshes.push(makeGlassEdge(geo, false, !!modelGeo));
+    if (SCENE.glassEdge) vesselMeshes.push(makeGlassEdge(geo, false, modelGeo ? 'glass' : 'jar'));
+    vesselMeshes.push(...trims());
     if (spec.handle) vesselMeshes.push(...buildMugHandle(ge));
     // the twin wears the very same glass
     for (const m of vesselMeshes) {
@@ -356,7 +359,7 @@ export function createStage(ctx) {
       return;
     }
     const L = lidShape(spec);
-    lidMesh = new THREE.Mesh(lidGeometry(L), lidMaterial());
+    lidMesh = new THREE.Mesh(lidGeometry(L), lidMaterial(L));
     lidMesh.position.y = L.y;
     lidMesh.visible = false;
     live.add(lidMesh);
@@ -376,12 +379,12 @@ export function createStage(ctx) {
   }
 
   function buildHeapVessel() {
-    const hat = dressedModel(spec.model), bag = dressedModel('bag');
-    if (!hat || !bag) {
+    const parts = dressedModel(spec.model), bag = dressedModel('bag');
+    if (!parts || !bag) {
       redressWhen(Promise.all([whenDressed(spec.model), whenDressed('bag')]).then((r) => r.every(Boolean)));
       return;
     }
-    vesselMeshes = [dressedMesh(hat.cloth), dressedMesh(hat.plume, { roughness: 0.7, envMapIntensity: 0.7 }), dressedMesh(hat.metal, METAL)];
+    vesselMeshes = Object.entries(parts).map(([part, geo]) => dressedMesh(geo, part === 'label' ? { map: canvasTexture(512, 160, paintTinLabel), roughness: 0.7 } : PARTS[part]));
     live.add(...vesselMeshes);
     bagMesh = dressedMesh(bag.open);
     bagMesh.visible = false;
@@ -389,13 +392,32 @@ export function createStage(ctx) {
     vesselMeshes.push(bagMesh);
   }
 
-  function lidGeometry({ r, h }, around = 32) {
-    const pts = [[0.001, h], [r * 0.86, h], [r * 0.95, h * 0.93], [r, h * 0.76], [r, h * 0.2], [r * 1.02, h * 0.12], [r * 1.02, 0], [r * 0.9, 0]];
-    return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), around);
+  /** The glass of the current vessel; `small` for the full copies at the sides. */
+  function turnedVessel(small = false) {
+    const geo = new THREE.LatheGeometry(vesselProfile(spec, small), small ? (spec.sides ? 24 : 20) : 48);
+    return spec.sides ? facet(geo, spec) : geo;
   }
-  // enamel red: on a full jar only the money may be gold
-  function lidMaterial() {
-    return new THREE.MeshStandardMaterial({ color: 0x9a2a2c, roughness: 0.34, metalness: 0.15, envMapIntensity: 0.7, side: THREE.DoubleSide });
+
+  // what a jar wears besides its glass: wire and rubber ring, a paper label
+  function trims(small = false) {
+    const out = [], add = (geo, o) => out.push(new THREE.Mesh(geo, new THREE.MeshStandardMaterial(o)));
+    if (spec.clip) {
+      const { wire, rubber } = clipParts(spec, small);
+      add(wire, { color: 0xb9c2c9, roughness: 0.3, metalness: 0.8, envMapIntensity: 1.2 });
+      add(rubber, { color: 0x8a3524, roughness: 0.85, metalness: 0 });
+    }
+    if (spec.paper) { // turned to the right, so the level can be read beside it
+      const h = spec.topY * 0.2, geo = new THREE.CylinderGeometry(spec.R * 1.008, spec.R * 1.008, h, small ? 6 : 16, 1, true, 0.12, 1.05).translate(0, spec.topY * 0.24, 0);
+      add(geo, { map: canvasTexture(256, 160, paintPickleLabel), roughness: 0.85, metalness: 0, envMapIntensity: 0.4 });
+    }
+    return out;
+  }
+
+  function lidGeometry({ r, h, line }, around = 32) {
+    return new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(Math.max(0.001, x * r), y * h)), around);
+  }
+  function lidMaterial({ color, metal, shiny }) {
+    return new THREE.MeshStandardMaterial({ color, roughness: shiny ? 0.2 : 0.34, metalness: metal || 0.15, envMapIntensity: shiny ? 0.35 : 0.7, side: THREE.DoubleSide });
   }
 
   // D-shaped glass handle for the beer mug — a C-arc torus whose open ends bury
@@ -415,9 +437,9 @@ export function createStage(ctx) {
       m.rotation.z = -arc / 2; // center the C on +X — the default camera's profile
       return m;
     };
-    const back = make(THREE.BackSide, 0xbfd9e8, 0.07, 0.5);
+    const back = make(THREE.BackSide, 0xbfd9e8, 0.03, 0.4);
     back.renderOrder = 1;
-    const front = make(THREE.FrontSide, 0xdceef8, 0.16, 1.55);
+    const front = make(THREE.FrontSide, 0xdceef8, 0.07, 1.4);
     front.renderOrder = 5;
     if (!SCENE.glassEdge) return [back, front];
     const edge = makeGlassEdge(geo, copy);
@@ -525,7 +547,7 @@ export function createStage(ctx) {
     }
 
     const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
-    const geo = modelGeo ? turnedGlass(modelGeo.userData.shape, spec.topY, true) : new THREE.LatheGeometry(vesselProfile(spec, true), 20);
+    const geo = modelGeo ? turnedGlass(modelGeo.userData.shape, spec.topY, true) : turnedVessel(true);
     // so small, the far side of the glass is not worth drawing
     const [back, front] = makeGlassPair(geo, ge, !!modelGeo);
     back.material.dispose();
@@ -551,9 +573,10 @@ export function createStage(ctx) {
       shootPile();
       parts.push(P(body, new THREE.MeshBasicMaterial({ map: pileShot.texture }), I, 0));
       const L = lidShape(spec);
-      parts.push(P(lidGeometry(L, 18), lidMaterial(), new THREE.Matrix4().setPosition(0, L.y, 0), 0));
+      parts.push(P(lidGeometry(L, 18), lidMaterial(L), new THREE.Matrix4().setPosition(0, L.y, 0), 0));
       H = L.y + L.h;
     }
+    for (const m of trims(true)) parts.push(P(m.geometry, m.material, I, 0));
     parts.push(P(geo, front.material, I, 5));
     if (SCENE.glassEdge) parts.push(P(geo, makeGlassEdge(geo, true).material, I, 6));
     if (spec.handle) { // retired mugs keep the handle
@@ -942,15 +965,14 @@ export function createStage(ctx) {
       }
     }
 
-    // ---- the large jars hold thousands of coins, and the ones deep inside are
+    // ---- the large jars hold very many coins, and the ones deep inside are
     // never seen: `core` with its picture stands there. Keep the wall, the top
     // of the full pile and enough of the rest for a lively surface on the way up.
     if (spec.kind !== 'heap' && items.length > 900) {
-      const huge = items.length > 5000;
-      const top = spec.fillTop - (huge ? 1.6 : 3.2) * spec.layerStep;
-      const keep = huge ? 0.04 : 0.45 - items.length / 12000;
+      const top = spec.fillTop - 3.2 * spec.layerStep;
+      const keep = 0.45 - items.length / 12000;
       items = items.filter((it) => it.kind === 'bill' || it.pos.y > top
-        || Math.hypot(it.pos.x, it.pos.z) > spec.rIn(it.pos.y) - 0.02 - cr * (huge ? 1.7 : 2.6) || rng() < keep);
+        || Math.hypot(it.pos.x, it.pos.z) > spec.rIn(it.pos.y) - 0.02 - cr * 2.6 || rng() < keep);
     }
 
     // ---- "full": a dozen coins roll onto the table around the vessel. They
@@ -1014,7 +1036,7 @@ export function createStage(ctx) {
       m.material.dispose();
       m.dispose(); // frees instance buffers
     }
-    if (stream) { stream.removeFromParent(); stream.material.dispose(); stream.dispose(); }
+    if (stream) { stream.removeFromParent(); for (const m of stream.children) { m.material.dispose(); m.dispose(); } }
     if (coinGeo) coinGeo.dispose();
     if (bentGeo) bentGeo.dispose();
     bentGeo = null;
@@ -1036,7 +1058,7 @@ export function createStage(ctx) {
     buildCore();
     if (items.length > 900) { // coins so small that fewer corners look round
       coinGeo.dispose();
-      coinGeo = coinGeometry(spec.coinR, spec.coinH, items.length > 2600 ? 7 : items.length > 2200 ? 8 : 10);
+      coinGeo = coinGeometry(spec.coinR, spec.coinH, 10);
     }
     buildStream();
     if (money.notes === 'always' && spec.kind !== 'heap') {
@@ -1074,24 +1096,43 @@ export function createStage(ctx) {
   }
 
   // Coins in the air during a change of vessels: poured into the bag, or
-  // raining into the vessel while a large tip fills several.
+  // raining into the vessel while a large tip fills several. They are the same mix
+  // as the money inside, one mesh for each kind.
   const STREAM = 56;
+  let falling = [];                // coin number i → { mesh, slot, s }
   function buildStream() {
-    const gold = KINDS[tableBucket];
-    stream = new THREE.InstancedMesh(coinGeo, coinMaterial(gold), STREAM);
-    stream.frustumCulled = false;
+    const rng = mulberry32(61), c = new THREE.Color(), kinds = new Map();
+    stream = new THREE.Group();
     stream.visible = false;
-    const c = new THREE.Color();
-    for (let i = 0; i < STREAM; i++) stream.setColorAt(i, c.setHex(gold.tints[i % gold.tints.length]));
+    falling = [];
+    for (let i = 0; i < STREAM; i++) {
+      const b = money.pickCoin(rng), B = KINDS[b];
+      if (!kinds.has(b)) {
+        const m = new THREE.InstancedMesh(coinGeo, coinMaterial(B), STREAM);
+        m.frustumCulled = false;
+        m.count = 0;
+        kinds.set(b, m);
+        stream.add(m);
+      }
+      const mesh = kinds.get(b), slot = mesh.count++;
+      mesh.setColorAt(slot, c.setHex(B.tints[i % B.tints.length]));
+      falling.push({ mesh, slot, s: (B.scale[0] + B.scale[1]) / 2 });
+    }
+    for (const m of stream.children) m.count = 0;
     scene.add(stream);
   }
   const SE = new THREE.Euler(), SQ = new THREE.Quaternion(), SP = new THREE.Vector3(), SS = new THREE.Vector3(), SM = new THREE.Matrix4();
   const streamCtl = {
-    show(n) { stream.count = n; stream.visible = n > 0; },
+    show(n) {
+      stream.visible = n > 0;
+      for (const m of stream.children) m.count = 0;
+      for (let i = 0; i < n; i++) falling[i].mesh.count++;
+    },
     at(i, x, y, z) {
       SQ.setFromEuler(SE.set(i * 1.7 + y * 2.6, i * 2.9, i * 0.8 + y * 1.9));
-      stream.setMatrixAt(i, SM.compose(SP.set(x, y, z), SQ, SS.setScalar(1)));
-      stream.instanceMatrix.needsUpdate = true;
+      const { mesh, slot, s } = falling[i];
+      mesh.setMatrixAt(slot, SM.compose(SP.set(x, y, z), SQ, SS.setScalar(s)));
+      mesh.instanceMatrix.needsUpdate = true;
     },
   };
 
@@ -1524,7 +1565,7 @@ export function createStage(ctx) {
     change = {
       n, first: bankedJars, t: 0, landed: 0, arrived: false, rainAt: -1, table: 1,
       co: motion({
-        k: spec.k, live, next, lid: lidMesh, bag: bagMesh, money: FULL_LEVEL, stream: streamCtl, spot,
+        k: spec.k, rim: spec.rim, live, next, lid: lidMesh, bag: bagMesh, money: FULL_LEVEL, stream: streamCtl, spot,
         // once it has landed it belongs to the shelf, and may already fade
         copy: { put: (x, y, z, s, turn) => { if (!change || !change.landed) putCopy(spot.slot, x, y, z, s, turn); }, hide: () => hideCopy(spot.slot) },
         glow: setGlow, shade: shadeCtl,
@@ -1741,6 +1782,9 @@ export function createStage(ctx) {
   const displayPct = () =>
     spec.fillMode === 'liquid' ? liquidPct : pctFromCount(hudCount());
 
+  // how much room a falling coin needs to the glass; a heap has none around it
+  const coinReach = () => (spec.kind === 'heap' ? 0.115 : spec.coinR + 0.01);
+
   function tickMoney(dt) {
     let touched = false;
 
@@ -1772,7 +1816,7 @@ export function createStage(ctx) {
         // funnel: never let a falling item poke through the neck/shoulder glass
         // (coins for the table fall OUTSIDE the glass — no funnel for them)
         if (!it.out) {
-          const ext = it.kind === 'coin' ? 0.115 : 0.27;
+          const ext = it.kind === 'coin' ? coinReach() : 0.27;
           const rr = Math.hypot(x, z);
           const rMax = Math.max(0.02, spec.rIn(y) - 0.03 - ext);
           if (rr > rMax) { const c = rMax / rr; x *= c; z *= c; }
@@ -1807,7 +1851,7 @@ export function createStage(ctx) {
       // coins from the table rise outside the glass — no funnel
       let dx = it.pos.x, dz = it.pos.z;
       if (!it.out) {
-        const ext = (it.kind === 'coin' ? 0.115 : 0.27) * (1 - k);
+        const ext = (it.kind === 'coin' ? coinReach() : 0.27) * (1 - k);
         const rr = Math.hypot(dx, dz);
         const rMax = Math.max(0.02, spec.rIn(Math.min(spec.topY - 0.05, y)) - 0.02 - ext);
         if (rr > rMax) { const c = rMax / rr; dx *= c; dz *= c; }
@@ -1925,7 +1969,7 @@ export function createStage(ctx) {
   function warmUp() {
     cold = false;
     const hidden = [next, glowMesh, stream, lidMesh, bagMesh, ...shades, core, core && core.userData.cap, ...(liquid ? liquid.late : [])].filter((o) => o && !o.visible);
-    const none = [stream, ...meshes, ...shelfParts.map((p) => p.mesh)].filter((m) => !m.count);
+    const none = [...stream.children, ...meshes, ...shelfParts.map((p) => p.mesh)].filter((m) => !m.count);
     for (const o of hidden) o.visible = true;
     for (const m of none) m.count = 1;
     renderFrame();
@@ -2220,6 +2264,36 @@ export function createStage(ctx) {
     const part = (y) => Math.max(0, (y - spec.fillBottom) / (spec.fillTop - spec.fillBottom));
     return { coins, table, height: part(top), middle: part(middle), edge: part(edge), beer: liquid ? part(liquid.drawn.beer) : 0 };
   }
+  // how far the worst coin reaches through the glass that is drawn, in parts of its radius
+  function coinsOutside() {
+    const ray = new THREE.Raycaster(), from = new THREE.Vector3(), dir = new THREE.Vector3();
+    let worst = -9;
+    live.updateMatrixWorld(true);
+    meshes.forEach((m, b) => {
+      if (b === tableBucket) return;
+      for (let i = 0; i < m.count; i += 2) {
+        const [x, y, z] = m.instanceMatrix.array.subarray(i * 16 + 12, i * 16 + 15), d = Math.hypot(x, z);
+        if (d < spec.coinR) continue;
+        ray.set(from.set(0, y, 0), dir.set(x / d, 0, z / d));
+        const hit = ray.intersectObject(vesselMeshes[0])[0];
+        if (hit) worst = Math.max(worst, (d + spec.coinR - hit.distance) / spec.coinR);
+      }
+    });
+    return worst;
+  }
+  // the lowest point of a stiff rim and the open bag under it, while a heap vessel pours
+  function pouring() {
+    if (!spec.rim || !bagMesh || !bagMesh.visible) return null;
+    live.updateMatrixWorld(true);
+    const p = new THREE.Vector3(), low = { x: 0, y: 99, z: 0 };
+    for (let a = 0; a < 6.283; a += 0.1) {
+      p.set(Math.cos(a) * spec.rim[0], spec.rim[1], Math.sin(a) * spec.rim[0]).applyMatrix4(live.matrixWorld);
+      if (p.y < low.y) Object.assign(low, { x: p.x, y: p.y, z: p.z });
+    }
+    bagMesh.geometry.computeBoundingBox();
+    const b = bagMesh.position, box = bagMesh.geometry.boundingBox;
+    return { low, bag: { x: b.x, z: b.z, top: b.y + box.max.y * bagMesh.scale.y, r: 0.45 * bagMesh.scale.x }, kinds: stream.children.filter((m) => stream.visible && m.count).length };
+  }
   // mean colour of the picture of the full pile, 0..255
   function pilePicture() {
     if (!pileShot) return null;
@@ -2404,6 +2478,8 @@ export function createStage(ctx) {
       jet: liquid && liquid.jetEnd !== null ? (liquid.jetEnd - spec.fillBottom) / (spec.fillTop - spec.fillBottom) : null,
       get drawn() { return drawnMoney(); },
       get picture() { return pilePicture(); },
+      get outside() { return coinsOutside(); },
+      get pour() { return pouring(); },
       atRest: !change && !leaving.length && spawnedN === targetN && !air.length && !drains.length && !liquidPour,
       // anything a change may leave behind
       stray: [
