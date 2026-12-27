@@ -576,7 +576,7 @@
     .wrap { padding-left: 18px; padding-right: 18px; }
   }
   /* the controls of the demo on a phone, upright and sideways */
-  @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
+  @media (max-width: 720px), (max-height: 560px) and (orientation: landscape) {
     .hud-watch { display: none; }
     .hud-dock { padding: 0 10px 12px; gap: 8px; }
     .dock-row { flex-direction: column-reverse; width: 100%; gap: 10px; }
@@ -592,8 +592,11 @@
   /* A phone held sideways: the demo takes nearly the whole screen, with the amount on
      the left, the vessel in the middle and the controls in a column on the right. The
      same condition stands in template.html, which tells the stage what is free. */
-  @media (max-height: 500px) and (orientation: landscape) {
-    body > header { position: static; }
+  @media (max-height: 560px) and (orientation: landscape) {
+    /* Out of sight, but still sticky: with `static`, Chrome jumps to the top of the page
+       when the phone is turned. The keyboard brings the header back. */
+    body > header { top: -100px; }
+    body > header:has(:focus-visible) { top: 0; }
     .device { width: 100%; border-radius: 34px; padding: 8px; }
     .device::before, .device-notch, .device-buttons, .device-action { display: none; }
     .stage-card { aspect-ratio: auto; height: calc(100vh - 36px); min-height: 0; border-radius: 26px; }

@@ -84,7 +84,7 @@
     <span class="device-action" aria-hidden="true"></span>
     <div class="stage-card">
       <iframe id="stage-frame" data-src="/stage/index.html?v={{stage_v}}" title="live.tips 3D tip jar" loading="lazy"></iframe>
-      <picture class="stage-poster" id="stage-poster"><source media="(max-height: 500px) and (orientation: landscape)" srcset="/look/poster-low.webp?v={{look_v}}"><source media="(max-width: 720px)" srcset="/look/poster-phone.webp?v={{look_v}}"><img src="/look/poster-wide.webp?v={{look_v}}" alt=""></picture>
+      <picture class="stage-poster" id="stage-poster"><source media="(max-height: 560px) and (orientation: landscape)" srcset="/look/poster-low.webp?v={{look_v}}"><source media="(max-width: 720px)" srcset="/look/poster-phone.webp?v={{look_v}}"><img src="/look/poster-wide.webp?v={{look_v}}" alt=""></picture>
       <div class="stage-shield" aria-hidden="true"></div>
       <div class="stage-hud">
         <div class="hud-pill hud-live"><div class="dot"></div><span class="hud-live-label">{{hud_live}}</span></div>
@@ -420,7 +420,7 @@
 
   /* A phone held sideways has the amount on the left and the controls on the right; the
      same condition stands in style.css. */
-  var sideways = window.matchMedia('(max-height: 500px) and (orientation: landscape)');
+  var sideways = window.matchMedia('(max-height: 560px) and (orientation: landscape)');
 
   /* The vessel frames itself into the room that the amount and the controls leave. */
   function insets() {
@@ -500,7 +500,14 @@
   function visitorActs() {
     if (readyAt) { touched = true; revealStage(); }
   }
-  frame.addEventListener('load', sendInit);
+  frame.addEventListener('load', function () {
+    sendInit();
+    // The stage page is loaded, or the browser gave up on it. A stage that is still
+    // silent 20 s later is not coming, so the label goes and the still picture stays.
+    setTimeout(function () {
+      if (!readyAt) document.getElementById('stage-loading').classList.add('is-hidden');
+    }, 20000);
+  });
   sendInit();
 
   /* HUD */
