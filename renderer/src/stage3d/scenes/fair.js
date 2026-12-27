@@ -50,13 +50,12 @@ function lanterns() {
 
 export default {
   key: 'fair', label: 'Medieval fair',
-  needs: ['fair'], fit: true, sides: true, film: true, orbit: 0.5,
+  needs: ['fair'], orbit: 0.5,
   dome: ['#4a4a30', '#8f8a6a', '#bcd4e6', '#fff6e0'],
   hemi: [0xe6f1ff, 0x6a5a3a, 0.6],
   keyL: [0xfff0d2, 1.6], rimL: [0xfff2dc, 0.8],
   exposure: 1.05, bloom: { threshold: 0.92, strength: 0.22 },
   bg: ['#bcd9ec', '#bcd9ec', '#bcd9ec'], glassEnv: 0.7, glassEdge: 0xcfe2f0,
-  archY: -2.4,
 
   build(gr, spec) {
     const m = dressedModel('fair');

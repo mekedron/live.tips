@@ -95,7 +95,6 @@ function shapeSpec(c) {
       dropY: heap.floor + heap.height + 0.25,
       fillBottom: heap.floor, fillTop: heap.floor + heap.height,
       rIn: (y) => (y < heap.openY ? heap.open : 9),
-      centerY: 1.155, camSpan: 3.3,
     };
   }
   if (c.kind === 'stage') {
@@ -108,7 +107,6 @@ function shapeSpec(c) {
       R: 0.84 * S, wall: 0.06 * S, coinH: 0.032, layerStep: 0.052, density: 0.66,
       wallTop: 2.55 * S, shoulderEnd: 2.90 * S, neckR: 0.554 * S, topY: 3.28 * S,
       fillBottom: 0.16 * S, fillTop: 2.90 * S + 0.06, mouthR: 0.49 * S,
-      centerY: 1.66 * S, camSpan: 3.95 * S + 0.35,
       rIn(y) {
         if (y <= 2.55 * S) return 0.81 * S;
         if (y >= 2.90 * S) return 0.53 * S;
@@ -182,8 +180,6 @@ function shapeSpec(c) {
     spec.fillBottom = wall + 0.012; // liquid pools from the floor — no coin clearance
     rebuildLiquidMaps(spec);
   }
-  spec.centerY = spec.topY * 0.5;
-  spec.camSpan = spec.topY + 1.1;
   return spec;
 }
 

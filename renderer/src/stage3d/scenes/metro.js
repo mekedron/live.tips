@@ -99,13 +99,12 @@ function paintArt(g, w, h) {
 
 export default {
   key: 'metro', label: 'Metro underpass',
-  needs: ['metro'], fit: true, sides: true, film: true, orbit: 0.42,
+  needs: ['metro'], orbit: 0.42,
   dome: ['#15181b', '#3a3a38', '#8d7c60', '#ffe3b4'],
   hemi: [0xffe9cc, 0x1c2126, 0.75],
   keyL: [0xfff0d8, 3.4], rimL: [0xbfe0ff, 1.0], coinEnv: 1.5,
   exposure: 1.05, bloom: { threshold: 0.9, strength: 0.28 },
   bg: ['#050708', '#050708', '#050708'], glassEnv: 0.3, glassEdge: 0xcfe0ea,
-  archY: -2.2,
 
   build(gr, spec) {
     const m = dressedModel('metro');

@@ -211,13 +211,13 @@ function paintSky(g, w, h) {
 
 export default {
   key: 'street', label: 'Night street',
-  needs: ['street'], fit: true, sides: true, film: true, orbit: 0.42,
+  needs: ['street'], orbit: 0.42,
   dome: ['#0c1018', '#26303f', '#6f7280', '#ffe0b0'],
   hemi: [0xd6e0ff, 0x1a1c24, 0.7],
   keyL: [0xfff0d8, 3.2], rimL: [0x9fc0ff, 1.3], coinEnv: 1.5,
   exposure: 1.05, bloom: { threshold: 0.88, strength: 0.3 },
   bg: ['#070c18', '#070c18', '#070c18'], glassEnv: 0.3, glassEdge: 0xd4e4f2,
-  glow: 0xffb070, archY: -2.5,
+  glow: 0xffb070,
 
   build(gr, spec) {
     const m = dressedModel('street');

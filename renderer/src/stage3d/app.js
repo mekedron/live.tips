@@ -25,7 +25,6 @@ import { mulberry32 } from '../shared/ui.js';
 import { THEMES, applyCssTheme, hexGl } from '../shared/themes.js';
 import { createSound } from '../shared/sound.js';
 import { SCENES } from './scenes/index.js';
-import { paintPlanks } from './scenes/lib.js';
 import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile, lidShape, facet, clipParts } from './vessels.js';
 import { paintTinLabel, paintPickleLabel } from './labels.js';
 import { shelfClass, shelfLayout } from './pyramid.js';
@@ -96,6 +95,7 @@ export function createStage(ctx) {
     theme = t;
     applyCssTheme(t);
     paintBackdrop();
+    if (SCENE.themed) buildScenery();
     confPalette = t.confetti.map(hexGl);
   }
 
@@ -588,7 +588,6 @@ export function createStage(ctx) {
   }
 
   let shelfCls = null, shelfGroup = null, shelfParts = [], shelf = null, shelfStale = false;
-  const shelfTables = {};   // side → { group, grow }
   const OUT = 2;            // spare places, one per side: vessels that find the shelf full
 
   const pv = new THREE.Vector3(), sv = new THREE.Vector3(), pq = new THREE.Quaternion();
@@ -634,56 +633,9 @@ export function createStage(ctx) {
         putCopy(i, s.x, s.y, s.z, s.scale, s.turn);
       } else hideCopy(i);
     }
-    // a scene whose own table is too small lends each pyramid a little one
-    for (const side of [-1, 1]) {
-      delete shelfTables[side];
-      if (SCENE.sides) continue;
-      const group = shelfTable(side);
-      shelfGroup.add(group);
-      shelfTables[side] = { group, grow: standing() > (side < 0 ? 0 : 1) ? 1 : 0 };
-      group.visible = shelfTables[side].grow > 0;
-    }
     trimCopies();
     scene.add(shelfGroup);
     cold = true;
-  }
-
-  // a small dark wooden side table under one pyramid, down to the scene's floor
-  function shelfTable(side) {
-    const gr = new THREE.Group();
-    const inner = shelf.x0 - shelf.r * 1.25, outer = shelf.halfWidth + shelf.r * 0.25;
-    // deep enough for the vessel that finds the shelf full and lands in front
-    const w = outer - inner, d = shelf.r * (shelf.flat ? 6.6 : 5.2), front = shelf.r * (shelf.flat ? 2 : 0.9);
-    // it grows from here; a hair under the scene's own table, which covers it where they meet
-    gr.position.set(side * (inner + w / 2), -0.028, shelf.z + front);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, d), new THREE.MeshStandardMaterial({
-      map: canvasTexture(256, 64, (g, W, H) => paintPlanks(g, W, H, { base: '#4a3120', planks: 3, seed: 31, horizontal: true })),
-      roughness: 0.85, envMapIntensity: 0.22,
-    }));
-    top.position.y = -0.045;
-    gr.add(top);
-    const floorY = SCENE.archY !== undefined ? SCENE.archY : -0.02;
-    const legH = -0.11 - floorY;
-    if (legH > 0.2) {
-      const mat = new THREE.MeshStandardMaterial({ color: 0x35220f, roughness: 0.85, envMapIntensity: 0.18 });
-      const geo = new THREE.CylinderGeometry(0.035, 0.045, legH, 8);
-      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        const leg = new THREE.Mesh(geo, mat);
-        leg.position.set(sx * (w / 2 - 0.09), floorY + 0.028 + legH / 2, sz * (d / 2 - 0.09));
-        gr.add(leg);
-      }
-    }
-    return gr;
-  }
-
-  function updateShelfTables(dt, need) {
-    for (const side of [-1, 1]) {
-      const t = shelfTables[side];
-      if (!t || t.grow >= 1 || need <= (side < 0 ? 0 : 1)) continue;
-      t.grow = Math.min(1, t.grow + dt / 0.35);
-      t.group.visible = true;
-      t.group.scale.setScalar(Math.max(0.01, 1 - (1 - t.grow) ** 3));
-    }
   }
 
   // ---------------------------------------------------------------- scenery
@@ -722,7 +674,7 @@ export function createStage(ctx) {
   function buildScenery() {
     if (sceneryGroup) disposeGroup(sceneryGroup);
     sceneryGroup = new THREE.Group();
-    sky = SCENE.build(sceneryGroup, spec) || null;
+    sky = SCENE.build(sceneryGroup, spec, theme) || null;
     scene.add(sceneryGroup);
     buildShades();
     frameScenery();
@@ -747,7 +699,7 @@ export function createStage(ctx) {
       poolMesh.position.y = 0.012;
       scene.add(poolMesh);
     }
-    poolMesh.scale.setScalar(SCENE.fit ? (spec.footR || spec.R) * 1.5 : Math.max(0.55, (spec.R + 1.0) / 1.85));
+    poolMesh.scale.setScalar((spec.footR || spec.R) * 1.5);
   }
 
   // On a bar the glasses slide, and each takes its contact shadow along. These are twins
@@ -781,23 +733,47 @@ export function createStage(ctx) {
   };
 
   // Things of a set that must not be cut at the lower edge (userData.whole): seen from
-  // the place of rest they are in the picture completely, or not at all.
+  // the place of rest they are in the picture completely, or not at all. One that hangs
+  // from its origin may get smaller to fit, down to its userData.least. Things at the
+  // sides (userData.wide) must fit between the left and the right edge.
   const restCam = new THREE.PerspectiveCamera();
   function frameScenery() {
-    const list = sceneryGroup && sceneryGroup.userData.whole;
-    if (!list || !host.clientHeight) return;
+    const { whole = [], wide = [] } = sceneryGroup ? sceneryGroup.userData : {};
+    if (!(whole.length || wide.length) || !host.clientHeight) return;
     const lean = 11 * Math.PI / 180;
-    restCam.fov = camera.fov; restCam.aspect = camera.aspect;
-    restCam.updateProjectionMatrix();
+    restCam.projectionMatrix.copy(camera.projectionMatrix);
     restCam.position.set(camTarget.x, camTarget.y + autoRadius * Math.sin(lean), camTarget.z + autoRadius * Math.cos(lean));
     restCam.lookAt(camTarget);
     restCam.updateMatrixWorld();
     sceneryGroup.updateMatrixWorld(true);
-    for (const m of list) {
+    const at = (m, x, y, z) => m.localToWorld(new THREE.Vector3(x, y, z)).project(restCam);
+    const edge = -1 + 2 * insets.bottom / host.clientHeight;
+    for (const m of whole) {
       m.geometry.computeBoundingBox();
-      const b = m.geometry.boundingBox, low = new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y, b.max.z);
-      m.visible = m.localToWorld(low).project(restCam).y > -1 + 2 * insets.bottom / host.clientHeight + 0.05;
+      const b = m.geometry.boundingBox;
+      m.visible = false;
+      for (let s = 1; s >= (m.userData.least || 1) - 1e-6 && !m.visible; s -= 0.05) {
+        m.scale.setScalar(s);
+        m.updateWorldMatrix(false, true);
+        m.visible = at(m, (b.min.x + b.max.x) / 2, b.min.y, b.max.z).y > edge + (m.userData.least ? 0.02 : 0.05);
+      }
     }
+    for (const m of wide) {
+      m.geometry.computeBoundingBox();
+      const b = m.geometry.boundingBox;
+      m.visible = [b.min.x, b.max.x].every((x) => Math.abs(at(m, x, (b.min.y + b.max.y) / 2, b.min.z).x) < 1);
+    }
+  }
+  // the same things as they are now: seen, size, and how far above the reserved space, in pixels
+  function framed() {
+    const { whole = [], wide = [] } = sceneryGroup.userData;
+    return {
+      whole: whole.map((m) => {
+        const b = m.geometry.boundingBox, y = m.localToWorld(new THREE.Vector3(0, b.min.y, b.max.z)).project(camera).y;
+        return { seen: m.visible, size: m.scale.x, above: Math.round((y + 1) / 2 * host.clientHeight - insets.bottom) };
+      }),
+      wide: wide.map((m) => m.visible),
+    };
   }
 
   // ---------------------------------------------------------------- pile precompute
@@ -979,7 +955,7 @@ export function createStage(ctx) {
     // ---- "full": a dozen coins roll onto the table around the vessel. They
     // are decoration for the last moment; the level itself is all inside.
     const nIn = items.length;
-    const reach = SCENE.fit ? spec.R + 0.5 * spec.k : SCENE.spillR ? SCENE.spillR(spec) : spec.R + 0.34;
+    const reach = spec.R + 0.5 * spec.k;
     const r0 = spec.R + cr + 0.05, r1 = Math.max(r0 + 0.04, reach);
     const gold = KINDS[tableBucket];
     for (let j = 0; j < CFG.tableCoins; j++) {
@@ -1597,10 +1573,9 @@ export function createStage(ctx) {
       return f < 1;
     });
     if (!change && had && !leaving.length) trimCopies();
-    if (!change) { updateShelfTables(dt, standing()); return; }
+    if (!change) return;
     const c = change;
     c.t += dt;
-    updateShelfTables(dt, Math.min(shelf.capacity, c.first + c.landed + 1));
     const st = c.co.update(c.t);
     if (c.table > 0) {
       const f = 1 - easeSm((c.t - 0.45) / 0.4);
@@ -1680,10 +1655,6 @@ export function createStage(ctx) {
       if (i >= standing()) { hideCopy(i); continue; }
       const s = shelfSpot(i);
       putCopy(i, s.x, s.y, s.z, s.scale, s.turn);
-    }
-    for (const side of [-1, 1]) {
-      const t = shelfTables[side];
-      if (t && standing() <= (side < 0 ? 0 : 1)) { t.grow = 0; t.group.visible = false; }
     }
     trimCopies();
   }
@@ -1925,7 +1896,6 @@ export function createStage(ctx) {
 
   // a set that is built like a theatre can only be seen from the front
   function limitOrbit() {
-    if (!SCENE.orbit) return;
     theta = THREE.MathUtils.clamp(theta, -SCENE.orbit, SCENE.orbit);
     phi = Math.max(phi, 1.12);
   }
@@ -1985,7 +1955,7 @@ export function createStage(ctx) {
       renderer.render(scene, camera);
       return;
     }
-    bloomFx.render(scene, camera, { film: SCENE.film, ...SCENE.bloom });
+    bloomFx.render(scene, camera, SCENE.bloom);
   }
 
   // ---------------------------------------------------------------- resize + loop
@@ -2008,9 +1978,8 @@ export function createStage(ctx) {
     const topPad = insets.top + 6;
     const botPad = insets.bottom + 24;
     const bandFrac = Math.max(0.3, (h - topPad - botPad) / h);
-    // a set that scales with the vessel (`fit`) always keeps the same picture
-    const camSpan = SCENE.fit ? 3.3 * spec.k : spec.camSpan;
-    const centerY = SCENE.fit ? 1.155 * spec.k : spec.centerY;
+    // the set scales with the vessel, so it always keeps the same picture
+    const camSpan = 3.3 * spec.k, centerY = 1.155 * spec.k;
     const span = camSpan / bandFrac; // world units visible vertically
     autoRadius = span / (2 * Math.tan((camera.fov * Math.PI) / 360));
     const bandCenterFrac = (topPad + (h - topPad - botPad) / 2) / h;
@@ -2156,7 +2125,7 @@ export function createStage(ctx) {
       : items.length > 0 && hn === items.length;
     if (!change && full && owed.length && !celebrated200) {
       celebrated200 = true;
-      if (!REDUCED) spawnConfetti(CONF, SCENE.fit ? Math.max(0.6, spec.k) : 1);
+      if (!REDUCED) spawnConfetti(CONF, Math.max(0.6, spec.k));
       sound.chime();
       emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
       beginChange();
@@ -2213,6 +2182,7 @@ export function createStage(ctx) {
     drains.length = 0;
     drainedDone.clear();
     spawnedN = 0; targetN = 0; spawnAcc = 0;
+    liquidPour = null; // a jar would never finish what the beer began
     buildVessel();
     buildScenery();
     buildMoney();
@@ -2321,7 +2291,15 @@ export function createStage(ctx) {
     }
     bagMesh.geometry.computeBoundingBox();
     const b = bagMesh.position, box = bagMesh.geometry.boundingBox;
-    return { low, bag: { x: b.x, z: b.z, top: b.y + box.max.y * bagMesh.scale.y, r: 0.45 * bagMesh.scale.x }, kinds: stream.children.filter((m) => stream.visible && m.count).length };
+    const coins = [];
+    for (const m of stream.visible ? stream.children : []) {
+      for (let i = 0; i < m.count; i++) {
+        const [x, y, z] = m.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15);
+        // h: its height in the vessel, 1 is the opening
+        if (y > -9) coins.push({ x, y, z, h: live.worldToLocal(new THREE.Vector3(x, y, z)).y / spec.rim[1] });
+      }
+    }
+    return { coins, low, bag: { x: b.x, z: b.z, top: b.y + box.max.y * bagMesh.scale.y, r: 0.45 * bagMesh.scale.x }, kinds: stream.children.filter((m) => stream.visible && m.count).length };
   }
   // mean colour of the picture of the full pile, 0..255
   function pilePicture() {
@@ -2387,7 +2365,6 @@ export function createStage(ctx) {
     endChange();
     bankedJars = Math.max(0, Math.floor(state.bankedJars || 0));
     refreshShelf();
-    for (const side of [-1, 1]) if (shelfTables[side] && standing() > (side < 0 ? 0 : 1)) updateShelfTables(1, standing());
     const pct = toInternalPct(state.jarPct);
     if (instant) fillInstant(pct);
     else fillTo(pct);
@@ -2495,7 +2472,6 @@ export function createStage(ctx) {
       level: displayPct() / pctScale(), asked: currentPct() / pctScale(),
       shelf: {
         cls: shelf.cls, capacity: shelf.capacity, shown: shownCopies(), stale: shelfStale, spare: spareScales(),
-        tables: [-1, 1].filter((n) => shelfTables[n] && shelfTables[n].group.visible).length,
       },
       changeTime: change ? change.t : 0,
       // where the current vessel and the one that comes in stand, in sizes of the vessel's world
@@ -2509,6 +2485,7 @@ export function createStage(ctx) {
       get picture() { return pilePicture(); },
       get outside() { return coinsOutside(); },
       get pour() { return pouring(); },
+      get framed() { return framed(); },
       get edge() { return glassOutline(); },
       atRest: !change && !leaving.length && spawnedN === targetN && !air.length && !drains.length && !liquidPour,
       // anything a change may leave behind
