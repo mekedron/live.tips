@@ -11,6 +11,7 @@ import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
+import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/stripe/stripe_get_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
@@ -694,6 +695,26 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('"Connect Stripe" on the card leads to the steps',
+        (tester) async {
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        final (w, before) = await cutOff();
+        phone = await restart(w, before);
+      });
+      await show(tester, phone);
+      await tester.tap(find.text('Connect Stripe'));
+      await settle(tester);
+      expect(find.byType(StripeStepsScreen), findsOneWidget);
+      await tester.tap(find.text('I have copied the key'));
+      await settle(tester);
+      expect(find.text('Paste the new key'), findsOneWidget);
+      await tester.tap(find.text('Questions about the key?'));
+      await settle(tester);
+      expect(find.text('About the key'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('with a key that Stripe refuses: the question what to do',
         (tester) async {
       late StripeWorld w;
@@ -773,5 +794,35 @@ void main() {
       expect(find.byType(QrBlock), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
+
+    for (final size in const [Size(820, 1180), Size(1440, 1000)]) {
+      testWidgets('"Recent tips" only with tips, ${size.width.round()} wide',
+          (tester) async {
+        for (final tips in [false, true]) {
+          late StripeDevice tablet;
+          await tester.runAsync(() async {
+            final (w, before) = await cutOff();
+            tablet = await restart(w, before);
+          });
+          if (tips) {
+            await tester.runAsync(() => tablet.container
+                .read(accountDataRepositoryProvider)
+                .appendRelayHistory(StripeWorld.band, [
+                    Tip(
+                        id: 'tip_1',
+                        amountMinor: 500,
+                        currency: 'eur',
+                        createdAt: DateTime(2026, 12, 1),
+                        name: 'Maya'),
+                  ]));
+          }
+          await show(tester, tablet, size: size);
+          expect(card, findsOneWidget);
+          expect(find.text('Recent tips'),
+              tips ? findsOneWidget : findsNothing);
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+    }
   });
 }

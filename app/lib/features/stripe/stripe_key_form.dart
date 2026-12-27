@@ -230,6 +230,10 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
               },
               child: Text(s.t('stripe.paste.create')),
             ),
+          // Elsewhere the card that says how to create a key has it.
+          if (widget.onCreate != null)
+            StripeHelpLink(
+                webhook: ref.watch(artistKindProvider) != ArtistKind.guest),
         ],
         if (checks != null) ...[
           const SizedBox(height: 8),

@@ -168,9 +168,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
 
     if (isRail) {
-      return _DesktopHome(app: app, goalCard: goalCard);
+      return _DesktopHome(app: app, goalCard: goalCard, noLink: noLink);
     }
-    return _MobileHome(app: app, goalCard: goalCard);
+    return _MobileHome(app: app, goalCard: goalCard, noLink: noLink);
   }
 }
 
@@ -245,10 +245,12 @@ class _ReprintNoticeCard extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 
 class _MobileHome extends StatelessWidget {
-  const _MobileHome({required this.app, required this.goalCard});
+  const _MobileHome(
+      {required this.app, required this.goalCard, required this.noLink});
 
   final AppState app;
   final Widget? goalCard;
+  final bool noLink;
 
   @override
   Widget build(BuildContext context) {
@@ -298,7 +300,7 @@ class _MobileHome extends StatelessWidget {
                   ],
                   if (isTablet) ...[
                     const SizedBox(height: 14),
-                    _RecentTipsCard(compact: true),
+                    _RecentTipsCard(compact: true, noLink: noLink),
                   ],
                 ],
               ),
@@ -315,10 +317,12 @@ class _MobileHome extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _DesktopHome extends ConsumerWidget {
-  const _DesktopHome({required this.app, required this.goalCard});
+  const _DesktopHome(
+      {required this.app, required this.goalCard, required this.noLink});
 
   final AppState app;
   final Widget? goalCard;
+  final bool noLink;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -354,7 +358,7 @@ class _DesktopHome extends ConsumerWidget {
                           card,
                           const SizedBox(height: 24),
                         ],
-                        _RecentTipsCard(compact: false),
+                        _RecentTipsCard(compact: false, noLink: noLink),
                       ],
                     ),
                   ),
@@ -1218,15 +1222,37 @@ List<Tip> mergeRecentTips(
 }
 
 class _RecentTipsCard extends ConsumerWidget {
-  const _RecentTipsCard({required this.compact});
+  const _RecentTipsCard({required this.compact, required this.noLink});
 
   final bool compact;
+
+  /// Nobody could tip, so without tips the card has nothing true to say.
+  final bool noLink;
+
+  /// [latest] is what Stripe answered, if it did.
+  List<Tip> _shown(WidgetRef ref, List<Tip>? latest) {
+    final app = ref.watch(appStateProvider);
+    ref.watch(repoRevisionProvider);
+    return mergeRecentTips(
+      latest ??
+          (app.hasStripe
+              ? storedCardTips(
+                  ref.watch(accountDataRepositoryProvider), app.accountId)
+              : const []),
+      // Refreshed by the session controller the moment a tip-page tip lands,
+      // so this card updates mid-session — just like it shows Stripe tips.
+      ref.watch(relayHistoryProvider),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
     final recent = ref.watch(recentTipsProvider);
+    if (noLink && _shown(ref, recent.value?.tips).isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return LtCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -1288,17 +1314,7 @@ class _RecentTipsCard extends ConsumerWidget {
   Widget _list(BuildContext context, WidgetRef ref, LatestCardTips latest) {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
-    ref.watch(repoRevisionProvider);
-    final shown = mergeRecentTips(
-      latest.tips ??
-          (app.hasStripe
-              ? storedCardTips(
-                  ref.watch(accountDataRepositoryProvider), app.accountId)
-              : const []),
-      // Refreshed by the session controller the moment a tip-page tip lands,
-      // so this card updates mid-session — just like it shows Stripe tips.
-      ref.watch(relayHistoryProvider),
-    );
+    final shown = _shown(ref, latest.tips);
     final problem = stripeListProblem(app, latest.problem);
     // Above stored tips the card on top of Home already speaks of the key.
     final line = problem == null || problem.needsNewKey && shown.isNotEmpty

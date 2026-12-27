@@ -285,14 +285,24 @@ class StripeCreateKeyCard extends ConsumerWidget {
                   label: Text(label),
                 ),
           const SizedBox(height: 6),
-          TextButton(
-            onPressed: () => _showHelp(context, webhook: webhook),
-            child: Text(s.t('stripe.help.link')),
-          ),
+          StripeHelpLink(webhook: webhook),
         ],
       ),
     );
   }
+}
+
+/// "Questions about the key?", wherever the artist is about to need one.
+class StripeHelpLink extends StatelessWidget {
+  const StripeHelpLink({super.key, required this.webhook});
+
+  final bool webhook;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: () => _showHelp(context, webhook: webhook),
+        child: Text(context.s.t('stripe.help.link')),
+      );
 }
 
 void _showHelp(BuildContext context, {required bool webhook}) {

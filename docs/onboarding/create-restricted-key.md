@@ -98,8 +98,8 @@ If you never take payments in person, nothing changes for you.
 ## Troubleshooting
 
 - **"This key does not allow everything the app needs."** The app names the missing
-  permission. Tap **Create a new key in Stripe** and change nothing on Stripe's page. Then
-  paste the new key.
+  permission. Tap **Create a new key in Stripe**, or **Open Stripe** when you do not see that
+  button, and change nothing on Stripe's page. Then paste the new key.
 - **"This key can do everything in your Stripe account …"** You pasted `sk_live_…`. The app
   refuses it. Paste the key you get after tapping **Create key** in step 2.
 - **"This is a different key from your Stripe account."** `pk_…` keys are for websites.

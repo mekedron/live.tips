@@ -375,6 +375,8 @@ class _StripeDisconnectCardState extends ConsumerState<StripeDisconnectCard> {
       body: s.t('stripe.card_link_off.body'),
       action: s.t('stripe.card_link_off.button'),
       onAction: _busy ? null : _finish,
+      link: s.t('onboarding.connect.title'),
+      onLink: _busy ? null : () => openStripeSteps(context),
     );
   }
 }

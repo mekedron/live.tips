@@ -50,7 +50,7 @@ String createKeyUrl({required bool webhook}) =>
 /// may read, so the charge.succeeded feed (in-person contactless tips) needs it
 /// as well as Events.
 const kCreateKeyUrl =
-    'https://dashboard.stripe.com/apikeys/create?name=live.tips%20app'
+    'https://dashboard.stripe.com/apikeys/create?name=live.tips'
     '&permissions[0]=rak_bucket_checkout_read'
     '&permissions[1]=rak_event_read'
     '&permissions[2]=rak_charge_read'
