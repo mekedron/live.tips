@@ -1,8 +1,8 @@
 ---
 title: Datenschutzerklärung
 description: live.tips setzt keine eigenen Cookies, hat keine Werbung und kein websiteübergreifendes Tracking, nur eine einfache Besuchsstatistik ohne Cookies, und funktioniert ganz ohne Konto. Wenn du dich anmeldest, steht hier genau, was gespeichert wird, wo, von wem und wie lange.
-updated: 2026-12-27
-updated_label: Zuletzt aktualisiert am 27. Dezember 2026
+updated: 2026-12-28
+updated_label: Zuletzt aktualisiert am 28. Dezember 2026
 ---
 
 live.tips ist ein quelloffenes Trinkgeldglas für Künstlerinnen und Künstler. Betrieben wird
@@ -296,9 +296,9 @@ wenn das andere Gerät den Schlüssel hat, andernfalls innerhalb von etwa 15 Min
 
 #### Stripe-Schlüssel, die wir noch verwahren
 
-Frühere Versionen der App haben den Schlüssel eines angemeldeten Künstlers oder eines Gasts auf
-unseren Server verschoben. Wenn du Stripe auf diese Weise verbunden hast, gilt Folgendes, bis
-du umstellst:
+Frühere Versionen der App haben den Schlüssel eines angemeldeten Künstlers oder eines Gasts
+auf unseren Server verschoben. Wenn du Stripe auf diese Weise verbunden hast, gilt
+Folgendes, bis du umstellst, längstens bis zum 15. Januar 2027:
 
 - **Der Schlüssel liegt weiterhin auf unserem Server,** auf dieselbe Weise verschlüsselt wie
   das Signaturgeheimnis. Kein Konto kann ihn zurücklesen, nicht einmal deines. Unser Server
@@ -316,18 +316,17 @@ du umstellst:
   jetzt darin verbindest, solange unser Server Schlüssel von ihr annimmt. Aktualisiere die App,
   damit ein neuer Schlüssel auf deinem Gerät bleibt.
 
-**Wie das endet.** Die App wird dich bitten, in Stripe einen neuen Schlüssel zu erstellen, der
-dann auf deinem Gerät bleibt. Wenn sie das tut, zeigt sie den letzten Tag dafür an. Die Frist
-beträgt 30 Tage, und sie beginnt für alle am selben Tag. **Sobald dein neuer Schlüssel
-verbunden ist, löschen wir unsere Kopie des alten.** Lösche den alten Schlüssel auch in Stripe;
-die App zeigt dir, welcher es ist.
+**Wie das endet.** Die App wird dich bitten, in Stripe einen neuen Schlüssel zu erstellen,
+der dann auf deinem Gerät bleibt. **Der letzte Tag dafür ist der 14. Januar 2027**, für alle
+derselbe Tag. **Sobald dein neuer Schlüssel verbunden ist, löschen wir unsere Kopie des
+alten.** Lösche den alten Schlüssel auch in Stripe; die App zeigt dir, welcher es ist.
 
-**Wenn du nicht rechtzeitig umstellst, löschen wir den gespeicherten Schlüssel nach diesem
-Tag.** Das kann nach diesem Tag noch einige Zeit dauern. Bis er gelöscht ist, bleibt der
-Schlüssel verschlüsselt, und wir nutzen ihn nur wie oben beschrieben. Fans können dich
-weiterhin bezahlen, aber Kartentrinkgelder kommen möglicherweise nicht mehr in der App an, bis
-du einen neuen Schlüssel verbindest. Wir behalten die Aufzeichnung der Trinkgeld-Links der
-Band, ohne den Schlüssel, damit deine Links noch erkannt werden, wenn du zurückkommst.
+**Wenn du nicht rechtzeitig umstellst, löschen wir den gespeicherten Schlüssel am 15. Januar
+2027.** Bis er gelöscht ist, bleibt der Schlüssel verschlüsselt, und wir nutzen ihn nur wie
+oben beschrieben. Fans können dich weiterhin bezahlen, aber Kartentrinkgelder kommen
+möglicherweise nicht mehr in der App an, bis du einen neuen Schlüssel verbindest. Wir
+behalten die Aufzeichnung der Trinkgeld-Links der Band, ohne den Schlüssel, damit deine
+Links noch erkannt werden, wenn du zurückkommst.
 
 #### Was sich durch die Anmeldung ändert
 

@@ -1,8 +1,8 @@
 ---
 title: Gizlilik Politikası
 description: live.tips kendi çerezini yerleştirmez, reklam ve siteler arası takip içermez; yalnızca çerezsiz, temel ziyaret istatistikleri vardır ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
-updated: 2026-12-27
-updated_label: Son güncelleme 27 Aralık 2026
+updated: 2026-12-28
+updated_label: Son güncelleme 28 Aralık 2026
 ---
 
 live.tips, sahne sanatçıları için açık kaynaklı bir bahşiş kavanozudur. Bir şirket değil,
@@ -282,8 +282,8 @@ içinde silinir.
 #### Hâlâ bizde duran Stripe anahtarları
 
 Uygulamanın önceki sürümleri, oturum açmış bir sanatçının ya da bir misafirin anahtarını
-sunucumuza taşırdı. Stripe'ı bu şekilde bağladıysanız, yeni bir anahtara geçene kadar şunlar
-geçerlidir:
+sunucumuza taşırdı. Stripe'ı bu şekilde bağladıysanız, yeni bir anahtara geçene kadar, en
+geç 15 Ocak 2027'ye kadar, şunlar geçerlidir:
 
 - **Anahtar hâlâ sunucumuzdadır,** imzalama sırrıyla aynı şekilde şifrelenmiş olarak. Hiçbir
   hesap, sizinki bile, onu geri okuyamaz. Sunucumuz onun şifresini çözebilir.
@@ -300,17 +300,16 @@ geçerlidir:
   sürece, şimdi onun içinde bağladığınız bir anahtar için de. Yeni bir anahtarın cihazınızda
   kalması için uygulamayı güncelleyin.
 
-**Bu nasıl sona erer.** Uygulama sizden Stripe'ta yeni bir anahtar oluşturmanızı isteyecek; bu
-anahtar sonra cihazınızda kalır. Bunu istediğinde, bunun için son günü de gösterir. Süre 30
-gündür ve herkes için aynı gün başlar. **Yeni anahtarınız bağlanır bağlanmaz, eskisinin bizdeki
-kopyasını sileriz.** Eski anahtarı Stripe'ta da silin; uygulama size hangisi olduğunu gösterir.
+**Bu nasıl sona erer.** Uygulama sizden Stripe'ta yeni bir anahtar oluşturmanızı isteyecek;
+bu anahtar sonra cihazınızda kalır. **Bunun için son gün 14 Ocak 2027'dir** ve herkes için
+aynıdır. **Yeni anahtarınız bağlanır bağlanmaz, eskisinin bizdeki kopyasını sileriz.** Eski
+anahtarı Stripe'ta da silin; uygulama size hangisi olduğunu gösterir.
 
-**Zamanında yeni bir anahtara geçmezseniz, saklanan anahtarı o günden sonra sileriz.** Bu, o
-günden sonra biraz zaman alabilir. Silinene kadar anahtar şifreli kalır ve onu yalnızca
-yukarıda anlatıldığı gibi kullanırız. Hayranlar size yine ödeme yapabilir, ancak siz yeni bir
-anahtar bağlayana kadar kartlı bahşişler artık uygulamaya gelmeyebilir. Grubun bahşiş
-bağlantıları kaydını, anahtar olmadan tutarız; böylece geri döndüğünüzde bağlantılarınız hâlâ
-tanınır.
+**Zamanında yeni bir anahtara geçmezseniz, saklanan anahtarı 15 Ocak 2027'de sileriz.**
+Silinene kadar anahtar şifreli kalır ve onu yalnızca yukarıda anlatıldığı gibi kullanırız.
+Hayranlar size yine ödeme yapabilir, ancak siz yeni bir anahtar bağlayana kadar kartlı
+bahşişler artık uygulamaya gelmeyebilir. Grubun bahşiş bağlantıları kaydını, anahtar olmadan
+tutarız; böylece geri döndüğünüzde bağlantılarınız hâlâ tanınır.
 
 #### Oturum açmak neyi değiştirir
 

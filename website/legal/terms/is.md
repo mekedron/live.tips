@@ -1,8 +1,8 @@
 ---
 title: Notkunarskilmálar
 description: live.tips er frjáls hugbúnaður með opnum kóða. Við erum ekki greiðsluþjónusta, við geymum peningana þína aldrei og við lofum engu um þjórfé sem við sjáum ekki. Smáatriðin, á mannamáli.
-updated: 2026-12-27
-updated_label: Síðast uppfært 27. desember 2026
+updated: 2026-12-28
+updated_label: Síðast uppfært 28. desember 2026
 ---
 
 Þessir skilmálar ná yfir live.tips-appið, þessa vefsíðu, valfrjálsa live.tips-**aðganginn**
@@ -122,14 +122,15 @@ Ef þú átt aðgang:
   færðu lykilinn aðeins yfir í tæki sem er þitt, og eyddu lyklinum í Stripe-stjórnborðinu þínu
   ef tæki týnist. Við geymum ekkert afrit sem við getum opnað og getum ekki látið þig fá týndan
   lykil aftur.
-- **Stripe-lykli sem við geymum enn.** Ef þú tengdir Stripe meðan þú varst innskráð(ur) í eldri
-  útgáfu appsins geymir þjónninn okkar þann lykil enn, dulkóðaðan, og notar hann aðeins til að
-  ná í Stripe-reikninginn þinn fyrir þig, eins og þú heimilaðir. Þessu lýkur þegar þú tengir
-  nýjan lykil í núverandi útgáfu appsins: þá eyðum við okkar afriti. Appið mun biðja þig um að
-  gera það og sýna síðasta daginn. Það er sami dagur fyrir alla, 30 dögum eftir að appið byrjar
-  fyrst að biðja listamenn um þetta, jafnvel þótt þú opnir appið síðar. **Eftir þann dag eyðum
-  við þeim lyklum sem eftir eru**, og kortaþjórfé kann að hætta að berast í appið þar til þú
-  tengir nýjan lykil. Þetta hefur engin áhrif á peningana þína.
+- **Stripe-lykli úr eldri útgáfu appsins.** Ef þú tengdir Stripe meðan þú varst innskráð(ur)
+  í eldri útgáfu appsins geymir þjónninn okkar þann lykil, dulkóðaðan, í síðasta lagi
+  til 15. janúar 2027 og notar hann aðeins til að ná í Stripe-reikninginn þinn fyrir þig,
+  eins og þú heimilaðir. Þessu lýkur fyrr ef þú tengir nýjan lykil í núverandi útgáfu
+  appsins: þá eyðum við okkar afriti. Appið mun biðja þig um að gera það. **Síðasti dagurinn
+  fyrir þetta er 14. janúar 2027**, sami dagur fyrir alla, jafnvel þótt þú opnir appið
+  síðar. **Þann 15. janúar 2027 eyðum við þeim lyklum sem eftir eru**, og kortaþjórfé kann
+  að hætta að berast í appið þar til þú tengir nýjan lykil. Þetta hefur engin áhrif á
+  peningana þína.
 - **Ef leyndarmál lekur.** Ef við komumst að því að Stripe-lykill eða staðfestingarleyndarmál
   sem við geymum kunni að hafa lekið látum við þig vita án ótilhlýðilegrar tafar.
 - **Hljómsveitunum þínum, og skilaboðum aðdáenda sem þú setur á skjáinn.** Nafn og skilaboð

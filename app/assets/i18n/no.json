@@ -709,7 +709,7 @@
   "stripe.warn.wipe_body": "Dette fjerner nøkkelen for {bands} fra denne enheten for godt. For å endre låtpriser eller betalingssiden trenger du en ny nøkkel.",
   "terms_notice.accept": "Godta",
   "terms_notice.accept_note": "Ved å velge «Godta» godtar du [Bruksvilkårene](terms) og [Databehandleravtalen](dpa). Vi har også oppdatert [Personvernerklæringen](privacy).",
-  "terms_notice.change_1": "En ny Stripe-nøkkel blir på dine egne enheter. Nøklene vi fortsatt oppbevarer, slettes 30 dager etter at appen begynner å be artister om nye.",
+  "terms_notice.change_1": "En ny Stripe-nøkkel blir på dine egne enheter. Hvis vi fortsatt oppbevarer den gamle, må du koble til Stripe på nytt senest 14. januar 2027. Den 15. januar 2027 sletter vi alle nøklene vi fortsatt oppbevarer.",
   "terms_notice.change_2": "Hvis du logger inn med Apple eller Google og bruker Stripe, forteller Stripe oss om hver betaling på Stripe-kontoen din. Vi beholder bare tipsene dine. Hver kortleserbetaling teller som tips.",
   "terms_notice.change_3": "Å koble til en Stripe-nøkkel kan nå også bety at du godtar vilkårene. Appen sier det ved siden av knappen.",
   "terms_notice.change_4": "Navn og hilsener fra fans fjernes fra historikken din etter 24 måneder. Beløpene blir værende.",

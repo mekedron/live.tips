@@ -1,8 +1,8 @@
 ---
 title: Termini di utilizzo
 description: live.tips è software libero e open source. Non siamo un fornitore di servizi di pagamento, non deteniamo mai il tuo denaro e non facciamo promesse su mance che non possiamo vedere. I dettagli, in parole semplici.
-updated: 2026-12-27
-updated_label: Ultimo aggiornamento 27 dicembre 2026
+updated: 2026-12-28
+updated_label: Ultimo aggiornamento 28 dicembre 2026
 ---
 
 Questi termini riguardano l'app live.tips, questo sito, l'**account** live.tips facoltativo e il
@@ -123,15 +123,15 @@ Sei responsabile di:
   contanti, trasferisci la chiave solo su un dispositivo tuo, e cancella la chiave nella tua
   dashboard Stripe se perdi un dispositivo. Noi non ne abbiamo alcuna copia che possiamo aprire
   e non possiamo restituirti una chiave persa.
-- **Una chiave Stripe che conserviamo ancora.** Se hai collegato Stripe in una versione
-  precedente dell'app, con l'accesso effettuato, il nostro server ha ancora quella chiave,
-  cifrata, e la usa solo per raggiungere il tuo account Stripe per te, come hai autorizzato.
-  Questo finisce quando colleghi una nuova chiave nell'app attuale: a quel punto cancelliamo la
-  nostra copia. L'app ti chiederà di farlo e mostrerà l'ultimo giorno. È lo stesso giorno per
-  tutti, 30 giorni dopo che l'app inizia per la prima volta a chiederlo agli artisti, anche se
-  apri l'app più tardi. **Dopo quel giorno cancelliamo le chiavi rimaste**, e le mance con
-  carta potrebbero smettere di arrivare nell'app finché non colleghi una nuova chiave. Il tuo
-  denaro non ne è toccato.
+- **Una chiave Stripe di una versione precedente dell'app.** Se hai collegato Stripe in una
+  versione precedente dell'app, con l'accesso effettuato, il nostro server conserva quella
+  chiave, cifrata, al massimo fino al 15 gennaio 2027, e la usa solo per raggiungere il tuo
+  account Stripe per te, come hai autorizzato. Questo finisce prima se colleghi una nuova
+  chiave nell'app attuale: a quel punto cancelliamo la nostra copia. L'app ti chiederà di
+  farlo. **L'ultimo giorno utile è il 14 gennaio 2027**, lo stesso giorno per tutti, anche
+  se apri l'app più tardi. **Il 15 gennaio 2027 cancelliamo le chiavi rimaste**, e le mance
+  con carta potrebbero smettere di arrivare nell'app finché non colleghi una nuova chiave.
+  Il tuo denaro non ne è toccato.
 - **Se un segreto viene esposto.** Se veniamo a sapere che una chiave Stripe o un segreto di
   firma in nostro possesso potrebbe essere stato esposto, te lo comunicheremo senza
   ingiustificato ritardo.

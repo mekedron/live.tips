@@ -1,8 +1,8 @@
 ---
 title: Integritetspolicy
 description: live.tips sätter inga egna kakor, har inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
-updated: 2026-12-27
-updated_label: Senast uppdaterad 27 december 2026
+updated: 2026-12-28
+updated_label: Senast uppdaterad 28 december 2026
 ---
 
 live.tips är en dricksburk med öppen källkod för artister. Den drivs av **Nikita Rabykin**, en
@@ -268,8 +268,9 @@ enheten har nyckeln, annars inom ungefär 15 minuter.
 
 #### Stripe-nycklar vi fortfarande har
 
-Tidigare versioner av appen flyttade en inloggad artists eller en gästs nyckel till vår server.
-Om du kopplade Stripe på det sättet gäller detta tills du går över:
+Tidigare versioner av appen flyttade en inloggad artists eller en gästs nyckel till vår
+server. Om du kopplade Stripe på det sättet gäller detta tills du går över, längst till den
+15 januari 2027:
 
 - **Nyckeln finns fortfarande på vår server,** krypterad på samma sätt som
   signeringshemligheten. Inget konto kan läsa tillbaka den, inte ens ditt. Vår server kan
@@ -286,16 +287,16 @@ Om du kopplade Stripe på det sättet gäller detta tills du går över:
   som du kopplar i den nu, så länge vår server tar emot nycklar från den. Uppdatera appen för
   att behålla en ny nyckel på din enhet.
 
-**Hur det upphör.** Appen kommer att be dig skapa en ny nyckel i Stripe, som sedan stannar på
-din enhet. När den gör det visar den sista dagen för detta. Tiden är 30 dagar, och den börjar
-för alla på samma dag. **Så snart din nya nyckel är kopplad raderar vi vår kopia av den
-gamla.** Radera den gamla nyckeln i Stripe också; appen visar dig vilken det är.
+**Hur det upphör.** Appen kommer att be dig skapa en ny nyckel i Stripe, som sedan stannar
+på din enhet. **Sista dagen för detta är den 14 januari 2027**, samma dag för alla. **Så
+snart din nya nyckel är kopplad raderar vi vår kopia av den gamla.** Radera den gamla
+nyckeln i Stripe också; appen visar dig vilken det är.
 
-**Om du inte går över i tid raderar vi den lagrade nyckeln efter den dagen.** Det kan ta en tid
-efter den dagen. Tills den är raderad förblir nyckeln krypterad, och vi använder den bara så
-som beskrivs ovan. Fans kan fortfarande betala dig, men kortdricks kanske inte längre kommer in
-i appen förrän du kopplar en ny nyckel. Vi behåller bandets post över drickslänkar, utan
-nyckeln, så att dina länkar fortfarande känns igen när du kommer tillbaka.
+**Om du inte går över i tid raderar vi den lagrade nyckeln den 15 januari 2027.** Tills den
+är raderad förblir nyckeln krypterad, och vi använder den bara så som beskrivs ovan. Fans
+kan fortfarande betala dig, men kortdricks kanske inte längre kommer in i appen förrän du
+kopplar en ny nyckel. Vi behåller bandets post över drickslänkar, utan nyckeln, så att dina
+länkar fortfarande känns igen när du kommer tillbaka.
 
 #### Vad inloggningen ändrar
 

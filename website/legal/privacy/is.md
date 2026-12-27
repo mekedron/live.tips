@@ -1,8 +1,8 @@
 ---
 title: Persónuverndarstefna
 description: live.tips setur engar eigin vafrakökur, er án auglýsinga og án rakningar milli vefsvæða, með aðeins einfalda heimsóknatölfræði án vafrakaka, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
-updated: 2026-12-27
-updated_label: Síðast uppfært 27. desember 2026
+updated: 2026-12-28
+updated_label: Síðast uppfært 28. desember 2026
 ---
 
 live.tips er þjórfékrukka fyrir listafólk, byggð á opnum hugbúnaði. Hún er rekin af
@@ -277,7 +277,8 @@ Færslunni er eytt þegar hitt tækið er komið með lykilinn, annars innan um 
 #### Stripe-lyklar sem við geymum enn
 
 Eldri útgáfur appsins færðu lykil innskráðs listamanns eða gests yfir á þjóninn okkar. Ef þú
-tengdir Stripe þannig gildir þetta þar til þú skiptir yfir:
+tengdir Stripe þannig gildir þetta þar til þú skiptir yfir, í síðasta lagi til 15. janúar
+2027:
 
 - **Lykillinn er enn á þjóninum okkar,** dulkóðaður á sama hátt og staðfestingarleyndarmálið.
   Enginn aðgangur getur lesið hann til baka, ekki einu sinni þinn eigin. Þjónninn okkar getur
@@ -296,17 +297,15 @@ tengdir Stripe þannig gildir þetta þar til þú skiptir yfir:
   í tækinu þínu.
 
 **Hvernig þessu lýkur.** Appið mun biðja þig um að búa til nýjan lykil í Stripe, sem verður
-síðan áfram í tækinu þínu. Þegar það gerir það sýnir það síðasta daginn fyrir þetta. Fresturinn
-er 30 dagar, og hann hefst hjá öllum sama daginn. **Um leið og nýi lykillinn þinn er tengdur
-eyðum við afriti okkar af þeim gamla.** Eyddu gamla lyklinum líka í Stripe; appið sýnir þér
-hver hann er.
+síðan áfram í tækinu þínu. **Síðasti dagurinn fyrir þetta er 14. janúar 2027**, sami dagur
+fyrir alla. **Um leið og nýi lykillinn þinn er tengdur eyðum við afriti okkar af þeim
+gamla.** Eyddu gamla lyklinum líka í Stripe; appið sýnir þér hver hann er.
 
-**Ef þú skiptir ekki yfir í tæka tíð eyðum við geymda lyklinum eftir þann dag.** Það getur
-tekið einhvern tíma eftir þann dag. Þar til honum er eytt er lykillinn áfram dulkóðaður, og við
-notum hann aðeins eins og lýst er hér að ofan. Aðdáendur geta enn greitt þér, en kortaþjórfé
-kann að hætta að berast í appið þar til þú tengir nýjan lykil. Við höldum færslu
-hljómsveitarinnar um þjórféhlekki, án lykilsins, svo hlekkirnir þínir þekkist enn þegar þú
-kemur aftur.
+**Ef þú skiptir ekki yfir í tæka tíð eyðum við geymda lyklinum þann 15. janúar 2027.** Þar
+til honum er eytt er lykillinn áfram dulkóðaður, og við notum hann aðeins eins og lýst er
+hér að ofan. Aðdáendur geta enn greitt þér, en kortaþjórfé kann að hætta að berast í appið
+þar til þú tengir nýjan lykil. Við höldum færslu hljómsveitarinnar um þjórféhlekki, án
+lykilsins, svo hlekkirnir þínir þekkist enn þegar þú kemur aftur.
 
 #### Hverju innskráning breytir
 

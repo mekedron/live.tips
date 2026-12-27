@@ -709,7 +709,7 @@
   "stripe.warn.wipe_body": "Þetta fjarlægir lykilinn endanlega úr þessu tæki ({bands}). Til að breyta lagaverði eða greiðslusíðunni þarftu nýjan lykil.",
   "terms_notice.accept": "Samþykkja",
   "terms_notice.accept_note": "Með því að velja „Samþykkja“ samþykkir þú [notkunarskilmálana](terms) og [vinnslusamninginn](dpa). Við höfum einnig uppfært [persónuverndarstefnuna](privacy).",
-  "terms_notice.change_1": "Nýr Stripe-lykill er áfram í þínum eigin tækjum. Lyklunum sem við geymum enn er eytt 30 dögum eftir að appið byrjar að biðja listamenn um nýja.",
+  "terms_notice.change_1": "Nýr Stripe-lykill er áfram í þínum eigin tækjum. Ef við geymum enn gamla lykilinn þinn skaltu tengja Stripe aftur í síðasta lagi 14. janúar 2027. Þann 15. janúar 2027 eyðum við öllum lyklum sem við geymum enn.",
   "terms_notice.change_2": "Ef þú skráir þig inn með Apple eða Google og notar Stripe lætur Stripe okkur vita af hverri greiðslu á Stripe-reikningnum þínum. Við geymum aðeins þjórféð þitt. Hver greiðsla um kortalesara telst þjórfé.",
   "terms_notice.change_3": "Að tengja Stripe-lykil getur nú líka þýtt að þú samþykkir skilmálana. Appið segir frá því við hliðina á hnappinum.",
   "terms_notice.change_4": "Nöfn og skilaboð aðdáenda eru fjarlægð úr sögunni þinni eftir 24 mánuði. Upphæðirnar haldast.",

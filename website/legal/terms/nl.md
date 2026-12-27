@@ -1,8 +1,8 @@
 ---
 title: Gebruiksvoorwaarden
 description: live.tips is gratis, open-source software. We zijn geen betaaldienstverlener, we houden je geld nooit vast, en we doen geen beloftes over fooien die we niet kunnen zien. De details, in gewone taal.
-updated: 2026-12-27
-updated_label: Laatst bijgewerkt op 27 december 2026
+updated: 2026-12-28
+updated_label: Laatst bijgewerkt op 28 december 2026
 ---
 
 Deze voorwaarden gelden voor de live.tips-app, deze website, het optionele live.tips-**account** en
@@ -122,15 +122,15 @@ Jij bent verantwoordelijk voor:
   contant geld zou behandelen, zet de sleutel alleen over naar een apparaat dat van jou is, en
   verwijder de sleutel in je Stripe-dashboard als een apparaat zoekraakt. Wij hebben geen kopie
   die we kunnen openen, en kunnen je een verloren sleutel niet teruggeven.
-- **Een Stripe-sleutel die we nog bewaren.** Als je Stripe hebt gekoppeld terwijl je was
-  ingelogd in een eerdere versie van de app, heeft onze server die sleutel nog, versleuteld, en
-  gebruikt hij die alleen om voor jou je Stripe-account te bereiken, waartoe je ons hebt
-  gemachtigd. Dit eindigt wanneer je in de huidige app een nieuwe sleutel koppelt: dan
-  verwijderen we onze kopie. De app zal je dat vragen en de laatste dag tonen. Het is voor
-  iedereen dezelfde dag, 30 dagen nadat de app het artiesten voor het eerst begint te vragen,
-  ook als je de app later opent. **Na die dag verwijderen we de sleutels die over zijn**, en
-  kaartfooien komen mogelijk niet meer in de app binnen tot je een nieuwe sleutel koppelt. Je
-  geld wordt hierdoor niet geraakt.
+- **Een Stripe-sleutel uit een eerdere versie van de app.** Als je Stripe hebt gekoppeld
+  terwijl je was ingelogd in een eerdere versie van de app, bewaart onze server die sleutel,
+  versleuteld, uiterlijk tot 15 januari 2027, en gebruikt hij die alleen om voor jou je
+  Stripe-account te bereiken, waartoe je ons hebt gemachtigd. Dit eindigt eerder wanneer je
+  in de huidige app een nieuwe sleutel koppelt: dan verwijderen we onze kopie. De app zal je
+  dat vragen. **De laatste dag hiervoor is 14 januari 2027**, voor iedereen dezelfde dag,
+  ook als je de app later opent. **Op 15 januari 2027 verwijderen we de sleutels die over
+  zijn**, en kaartfooien komen mogelijk niet meer in de app binnen tot je een nieuwe sleutel
+  koppelt. Je geld wordt hierdoor niet geraakt.
 - **Als een geheim wordt blootgesteld.** Als we horen dat een Stripe-sleutel of een
   ondertekeningsgeheim dat wij bewaren mogelijk is blootgesteld, laten we het je zonder
   onredelijke vertraging weten.

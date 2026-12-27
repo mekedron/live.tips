@@ -709,7 +709,7 @@
   "stripe.warn.wipe_body": "Det här tar bort nyckeln för {bands} från den här enheten för gott. För att ändra låtpriser eller betalningssidan behöver du en ny nyckel.",
   "terms_notice.accept": "Acceptera",
   "terms_notice.accept_note": "Genom att välja ”Acceptera” accepterar du [Användarvillkoren](terms) och [Personuppgiftsbiträdesavtalet](dpa). Vi har också uppdaterat [Integritetspolicyn](privacy).",
-  "terms_notice.change_1": "En ny Stripe-nyckel stannar på dina egna enheter. Nycklarna vi fortfarande sparar raderas 30 dagar efter att appen börjar be artister om nya.",
+  "terms_notice.change_1": "En ny Stripe-nyckel stannar på dina egna enheter. Om vi fortfarande sparar din gamla ska du koppla Stripe igen senast den 14 januari 2027. Den 15 januari 2027 raderar vi alla nycklar vi fortfarande sparar.",
   "terms_notice.change_2": "Om du loggar in med Apple eller Google och använder Stripe berättar Stripe för oss om varje betalning på ditt Stripe-konto. Vi sparar bara din dricks. Varje kortläsarbetalning räknas som dricks.",
   "terms_notice.change_3": "Att koppla en Stripe-nyckel kan nu också innebära att du accepterar villkoren. Appen säger det bredvid knappen.",
   "terms_notice.change_4": "Fansens namn och hälsningar tas bort ur din historik efter 24 månader. Beloppen finns kvar.",

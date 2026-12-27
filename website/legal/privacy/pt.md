@@ -1,8 +1,8 @@
 ---
 title: Política de Privacidade
 description: O live.tips não instala cookies próprios, não tem publicidade nem rastreio entre sites, apenas estatísticas de visitas básicas e sem cookies, e funciona sem conta nenhuma. Se optar por iniciar sessão, aqui fica exatamente o que é guardado, onde, por quem e durante quanto tempo.
-updated: 2026-12-27
-updated_label: Última atualização em 27 de dezembro de 2026
+updated: 2026-12-28
+updated_label: Última atualização em 28 de dezembro de 2026
 ---
 
 O live.tips é um frasco de gorjetas open source para artistas. É gerido por **Nikita Rabykin**,
@@ -282,7 +282,8 @@ registo é apagado quando o outro dispositivo tem a chave; caso contrário, no p
 #### Chaves Stripe que ainda guardamos
 
 As versões anteriores da app passavam para o nosso servidor a chave de um artista com sessão
-iniciada ou de um convidado. Se ligou a Stripe dessa forma, isto aplica-se até fazer a mudança:
+iniciada ou de um convidado. Se ligou a Stripe dessa forma, isto aplica-se até fazer a
+mudança, e no máximo até 15 de janeiro de 2027:
 
 - **A chave continua no nosso servidor,** cifrada da mesma forma que o segredo de assinatura.
   Nenhuma conta a consegue voltar a ler, nem sequer a sua. O nosso servidor consegue
@@ -300,16 +301,15 @@ iniciada ou de um convidado. Se ligou a Stripe dessa forma, isto aplica-se até 
   chave nova fique no seu dispositivo.
 
 **Como termina.** A app vai pedir-lhe que crie uma chave nova na Stripe, que passa então a
-ficar no seu dispositivo. Quando lho pedir, mostra o último dia para isso. O prazo é de 30
-dias, e começa para todos no mesmo dia. **Assim que a sua chave nova estiver ligada, apagamos a
-nossa cópia da antiga.** Apague também a chave antiga na Stripe; a app mostra-lhe qual é.
+ficar no seu dispositivo. **O último dia para isso é 14 de janeiro de 2027**, o mesmo dia
+para todos. **Assim que a sua chave nova estiver ligada, apagamos a nossa cópia da antiga.**
+Apague também a chave antiga na Stripe; a app mostra-lhe qual é.
 
-**Se não fizer a mudança a tempo, apagamos a chave guardada depois desse dia.** Isto pode
-demorar algum tempo depois desse dia. Até ser apagada, a chave continua cifrada, e usamo-la
-apenas como descrito acima. Os fãs continuam a poder pagar-lhe, mas as gorjetas por cartão
-podem deixar de chegar à app até ligar uma chave nova. Conservamos o registo dos links de
-gorjetas da banda, sem a chave, para que os seus links continuem a ser reconhecidos quando
-voltar.
+**Se não fizer a mudança a tempo, apagamos a chave guardada a 15 de janeiro de 2027.** Até
+ser apagada, a chave continua cifrada, e usamo-la apenas como descrito acima. Os fãs
+continuam a poder pagar-lhe, mas as gorjetas por cartão podem deixar de chegar à app até
+ligar uma chave nova. Conservamos o registo dos links de gorjetas da banda, sem a chave,
+para que os seus links continuem a ser reconhecidos quando voltar.
 
 #### O que muda ao iniciar sessão
 

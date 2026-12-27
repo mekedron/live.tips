@@ -709,7 +709,7 @@
   "stripe.warn.wipe_body": "Dette fjerner nøglen til {bands} fra denne enhed for altid. For at ændre sangpriser eller betalingssiden skal du bruge en ny nøgle.",
   "terms_notice.accept": "Acceptér",
   "terms_notice.accept_note": "Ved at vælge “Acceptér” accepterer du [Brugsvilkårene](terms) og [Databehandleraftalen](dpa). Vi har også opdateret [Privatlivspolitikken](privacy).",
-  "terms_notice.change_1": "En ny Stripe-nøgle bliver på dine egne enheder. De nøgler, vi stadig opbevarer, slettes 30 dage efter, at appen begynder at bede kunstnere om nye.",
+  "terms_notice.change_1": "En ny Stripe-nøgle bliver på dine egne enheder. Hvis vi stadig opbevarer din gamle, så forbind Stripe igen senest den 14. januar 2027. Den 15. januar 2027 sletter vi alle de nøgler, vi stadig opbevarer.",
   "terms_notice.change_2": "Hvis du logger ind med Apple eller Google og bruger Stripe, fortæller Stripe os om hver betaling på din Stripe-konto. Vi gemmer kun dine drikkepenge. Hver betaling på en kortlæser tæller som drikkepenge.",
   "terms_notice.change_3": "At forbinde en Stripe-nøgle kan nu også betyde, at du accepterer vilkårene. Appen siger det ved siden af knappen.",
   "terms_notice.change_4": "Fans’ navne og hilsner fjernes fra din historik efter 24 måneder. Beløbene bliver.",

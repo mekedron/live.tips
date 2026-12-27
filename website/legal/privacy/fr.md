@@ -1,8 +1,8 @@
 ---
 title: Politique de confidentialité
 description: live.tips ne dépose aucun cookie qui lui soit propre, n’a ni publicité ni traçage d’un site à l’autre, seulement des statistiques de visite élémentaires et sans cookies, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
-updated: 2026-12-27
-updated_label: Dernière mise à jour le 27 décembre 2026
+updated: 2026-12-28
+updated_label: Dernière mise à jour le 28 décembre 2026
 ---
 
 live.tips est un pot à pourboires open source pour artistes. Il est géré par **Nikita
@@ -308,8 +308,8 @@ appareil a la clé, sinon dans un délai d’environ 15 minutes.
 #### Les clés Stripe que nous détenons encore
 
 Les versions antérieures de l’app envoyaient la clé d’un artiste connecté ou d’un invité sur
-notre serveur. Si vous avez connecté Stripe de cette façon, ce qui suit s’applique jusqu’à ce
-que vous fassiez la transition :
+notre serveur. Si vous avez connecté Stripe de cette façon, ce qui suit s’applique jusqu’à
+ce que vous fassiez la transition, et au plus tard jusqu’au 15 janvier 2027 :
 
 - **La clé se trouve encore sur notre serveur,** chiffrée de la même façon que le secret de
   signature. Aucun compte ne peut la relire, pas même le vôtre. Notre serveur peut la
@@ -329,17 +329,17 @@ que vous fassiez la transition :
   proviennent. Mettez l’app à jour pour garder une nouvelle clé sur votre appareil.
 
 **Comment cela prend fin.** L’app vous demandera de créer une nouvelle clé dans Stripe, qui
-reste ensuite sur votre appareil. À ce moment-là, elle affiche le dernier jour pour le faire.
-Le délai est de 30 jours, et il commence le même jour pour tout le monde. **Dès que votre
-nouvelle clé est connectée, nous supprimons notre copie de l’ancienne.** Supprimez aussi
-l’ancienne clé dans Stripe ; l’app vous montre laquelle c’est.
+reste ensuite sur votre appareil. **Le dernier jour pour cela est le 14 janvier 2027**, le
+même jour pour tout le monde. **Dès que votre nouvelle clé est connectée, nous supprimons
+notre copie de l’ancienne.** Supprimez aussi l’ancienne clé dans Stripe ; l’app vous montre
+laquelle c’est.
 
-**Si vous ne faites pas la transition à temps, nous supprimons la clé stockée après ce jour.**
-Cela peut prendre un certain temps après ce jour. Jusqu’à sa suppression, la clé reste
-chiffrée, et nous ne l’utilisons que comme décrit ci-dessus. Les fans peuvent toujours vous
-payer, mais il se peut que les pourboires par carte n’arrivent plus dans l’app jusqu’à ce que
-vous connectiez une nouvelle clé. Nous conservons l’enregistrement des liens de pourboire du
-groupe, sans la clé, pour que vos liens soient toujours reconnus quand vous revenez.
+**Si vous ne faites pas la transition à temps, nous supprimons la clé stockée le 15 janvier
+2027.** Jusqu’à sa suppression, la clé reste chiffrée, et nous ne l’utilisons que comme
+décrit ci-dessus. Les fans peuvent toujours vous payer, mais il se peut que les pourboires
+par carte n’arrivent plus dans l’app jusqu’à ce que vous connectiez une nouvelle clé. Nous
+conservons l’enregistrement des liens de pourboire du groupe, sans la clé, pour que vos
+liens soient toujours reconnus quand vous revenez.
 
 #### Ce que change la connexion
 

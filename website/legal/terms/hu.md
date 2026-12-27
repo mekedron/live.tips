@@ -1,8 +1,8 @@
 ---
 title: Felhasználási feltételek
 description: A live.tips ingyenes, nyílt forráskódú szoftver. Nem vagyunk fizetési szolgáltató, soha nem tartjuk a pénzedet, és nem ígérünk semmit olyan borravalókról, amelyeket nem látunk. A részletek, egyszerű szavakkal.
-updated: 2026-12-27
-updated_label: Utoljára frissítve 2026. december 27-án
+updated: 2026-12-28
+updated_label: Utoljára frissítve 2026. december 28-án
 ---
 
 Ezek a feltételek a live.tips alkalmazásra, erre a weboldalra, az opcionális
@@ -128,16 +128,16 @@ Te felelsz a következőkért:
   ahogy a készpénzzel bánnál, a kulcsot csak olyan készülékre vidd át, amely a tiéd, és töröld
   a kulcsot a Stripe-irányítópultodon, ha egy készülék elveszik. Nálunk nincs olyan másolat,
   amelyet meg tudnánk nyitni, és nem tudunk visszaadni neked egy elveszett kulcsot.
-- **Egy Stripe-kulcs, amely még nálunk van.** Ha az alkalmazás egy korábbi verziójában
-  bejelentkezve csatlakoztattad a Stripe-ot, az a kulcs titkosítva még a szerverünkön van, és a
-  szerverünk csak arra használja, hogy a nevedben elérje a Stripe-fiókodat, ahogyan arra
-  felhatalmaztál minket. Ez akkor ér véget, amikor az alkalmazás jelenlegi verziójában új
-  kulcsot csatlakoztatsz: ekkor töröljük a nálunk lévő másolatot. Az alkalmazás meg fog kérni
-  erre, és megmutatja az utolsó napot. Ez mindenkinek ugyanaz a nap, 30 nappal azután, hogy az
-  alkalmazás először elkezdi kérni erre az előadókat, akkor is, ha te később nyitod meg az
-  alkalmazást. **Az után a nap után töröljük a megmaradt kulcsokat**, és előfordulhat, hogy a
-  kártyás borravalók nem érkeznek meg többé az alkalmazásba, amíg nem csatlakoztatsz egy új
-  kulcsot. A pénzedet ez nem érinti.
+- **Egy Stripe-kulcs az alkalmazás egy korábbi verziójából.** Ha az alkalmazás egy korábbi
+  verziójában bejelentkezve csatlakoztattad a Stripe-ot, azt a kulcsot a szerverünk
+  titkosítva, legkésőbb 2027. január 15-ig őrzi, és csak arra használja, hogy a nevedben
+  elérje a Stripe-fiókodat, ahogyan arra felhatalmaztál minket. Ez korábban véget ér, ha az
+  alkalmazás jelenlegi verziójában új kulcsot csatlakoztatsz: ekkor töröljük a nálunk lévő
+  másolatot. Az alkalmazás meg fog kérni erre. **Az utolsó nap erre 2027. január 14.**,
+  mindenkinek ugyanaz a nap, akkor is, ha te később nyitod meg az
+  alkalmazást. **2027. január 15-én töröljük a megmaradt kulcsokat**, és előfordulhat, hogy
+  a kártyás borravalók nem érkeznek meg többé az alkalmazásba, amíg nem csatlakoztatsz egy
+  új kulcsot. A pénzedet ez nem érinti.
 - **Ha egy titok illetéktelenek kezébe kerül.** Ha megtudjuk, hogy egy nálunk lévő Stripe-kulcs
   vagy aláírási titok illetéktelenek kezébe kerülhetett, indokolatlan késedelem nélkül szólunk
   neked.

@@ -709,7 +709,7 @@
   "stripe.warn.wipe_body": "Dit verwijdert de sleutel voor {bands} voorgoed van dit apparaat. Om nummerprijzen of de betaalpagina te wijzigen heb je een nieuwe sleutel nodig.",
   "terms_notice.accept": "Aanvaarden",
   "terms_notice.accept_note": "Als je ‘Aanvaarden’ kiest, ga je akkoord met de [Gebruiksvoorwaarden](terms) en de [Verwerkersovereenkomst](dpa). We hebben ook het [Privacybeleid](privacy) bijgewerkt.",
-  "terms_notice.change_1": "Een nieuwe Stripe-sleutel blijft op je eigen apparaten. De sleutels die we nog bewaren, worden verwijderd 30 dagen nadat de app artiesten om nieuwe begint te vragen.",
+  "terms_notice.change_1": "Een nieuwe Stripe-sleutel blijft op je eigen apparaten. Als we je oude nog bewaren, koppel Stripe dan uiterlijk op 14 januari 2027 opnieuw. Op 15 januari 2027 verwijderen we alle sleutels die we nog bewaren.",
   "terms_notice.change_2": "Als je inlogt met Apple of Google en Stripe gebruikt, meldt Stripe ons elke betaling op je Stripe-account. We bewaren alleen je fooien. Elke betaling via een kaartlezer telt als fooi.",
   "terms_notice.change_3": "Een Stripe-sleutel koppelen kan nu ook betekenen dat je de voorwaarden aanvaardt. De app zegt dat dan bij de knop.",
   "terms_notice.change_4": "Namen en berichten van fans worden na 24 maanden uit je geschiedenis verwijderd. Bedragen blijven staan.",
