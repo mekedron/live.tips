@@ -220,7 +220,19 @@ def census(obs):
     print('MODEL parts', sorted(n.items(), key=lambda q: -q[1]))
 
 
+DETAIL = set()
+
+
+def detail(*names):
+    """Names of small things that nobody misses. The quality "Low" leaves them out."""
+    DETAIL.update(names)
+
+
 def join(obs, name):
+    for o in obs:
+        if o.name.split('.')[0] in DETAIL:
+            at = o.data.attributes.new('detail', 'INT', 'FACE')
+            at.data.foreach_set('value', [1] * len(at.data))
     if len(obs) > 12:
         census(obs)
     bpy.ops.object.select_all(action='DESELECT')
@@ -340,10 +352,20 @@ def _srgb8(v):
     return np.round(np.where(v <= .0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - .055) * 255).astype(np.uint8)
 
 
-def write_glb(path, obs, normals=True, uvs=(), step=1):
+def keep_light(ob, name):
+    """Puts the baked light aside under a name, so that the same model can be baked in another light."""
+    me = ob.data
+    to = me.color_attributes.new(name, 'FLOAT_COLOR', 'CORNER')
+    v = np.empty(len(me.loops) * 4, dtype=np.float32)
+    me.color_attributes['Col'].data.foreach_get('color', v)
+    to.data.foreach_set('color', v)
+
+
+def write_glb(path, obs, normals=True, uvs=(), step=1, lights=('Col',)):
     """One mesh node per object, named after its part. 16-bit positions, 8-bit normals and
     sRGB vertex colours (more steps in the dark; the stage turns them back into linear).
-    normals: all or none, or the names of the parts that need them. step: rounds positions to that many of the 65536 steps, which makes large sets pack better."""
+    normals: all or none, or the names of the parts that need them. step: rounds positions to that many of the 65536 steps, which makes large sets pack better.
+    lights: names of the baked colours, written as COLOR_0, COLOR_1 and so on."""
     bin_ = bytearray()
     j = {'asset': {'version': '2.0', 'generator': 'live.tips models-src'}, 'scene': 0, 'scenes': [{'nodes': []}],
          'nodes': [], 'meshes': [], 'accessors': [], 'bufferViews': [], 'buffers': [],
@@ -370,7 +392,6 @@ def write_glb(path, obs, normals=True, uvs=(), step=1):
         me.calc_loop_triangles()
         mw = ob.matrix_world
         nm = mw.to_3x3().inverted().transposed()
-        col = me.color_attributes['Col'].data
         uvl = me.uv_layers[0].data if ob['part'] in uvs and me.uv_layers else None
         rows, idx, seen = [], [], {}
         pts = np.array([tuple(mw @ v.co) for v in me.vertices])
@@ -378,8 +399,12 @@ def write_glb(path, obs, normals=True, uvs=(), step=1):
         mid = (pts.max(0) + pts.min(0)) / 2
         half = float((pts.max(0) - pts.min(0)).max() / 2) or 1
         qp = np.clip(np.round((pts - mid) / half * 32767 / step).astype(int) * step, -32767, 32767)
-        c8 = _srgb8(np.array([tuple(c.color)[:3] for c in col]))
-        for t in me.loop_triangles:
+        c8 = np.concatenate([_srgb8(np.array([tuple(c.color)[:3] for c in me.color_attributes[l].data])) for l in lights], 1)
+        nc = 6 + 3 * len(lights)
+        small = me.attributes['detail'].data if 'detail' in me.attributes else None
+        is_small = lambda t: small[t.polygon_index].value if small else 0
+        least = 0                      # corners of all but the details, which come last
+        for t in sorted(me.loop_triangles, key=is_small):
             tri = []
             for li in t.loops:
                 vi = me.loops[li].vertex_index
@@ -391,6 +416,8 @@ def write_glb(path, obs, normals=True, uvs=(), step=1):
                 tri.append(seen[key])
             if len(set(tri)) == 3:
                 idx += tri
+                if not is_small(t):
+                    least = len(idx)
         n = len(rows)
         total += len(idx) // 3
         at = {}
@@ -398,15 +425,17 @@ def write_glb(path, obs, normals=True, uvs=(), step=1):
                              min=[max(-1, min(r[i] for r in rows) / 32767) for i in range(3)], max=[max(r[i] for r in rows) / 32767 for i in range(3)])
         if nrm:
             at['NORMAL'] = acc(view(b''.join(struct.pack('<4b', *r[3:6], 0) for r in rows), 34962, 4), 5120, n, 'VEC3', True)
-        at['COLOR_0'] = acc(view(b''.join(struct.pack('<4B', *r[6:9], 255) for r in rows), 34962, 4), 5121, n, 'VEC4', True)
+        for k in range(len(lights)):
+            at[f'COLOR_{k}'] = acc(view(b''.join(struct.pack('<4B', *r[6 + 3 * k:9 + 3 * k], 255) for r in rows), 34962, 4), 5121, n, 'VEC4', True)
         if uvl:
-            at['TEXCOORD_0'] = acc(view(b''.join(struct.pack('<2H', r[9], 65535 - r[10]) for r in rows), 34962, 4), 5123, n, 'VEC2', True)
+            at['TEXCOORD_0'] = acc(view(b''.join(struct.pack('<2H', r[nc], 65535 - r[nc + 1]) for r in rows), 34962, 4), 5123, n, 'VEC2', True)
         big = n > 65535
         ia = acc(view(struct.pack('<%d%s' % (len(idx), 'I' if big else 'H'), *idx), 34963), 5125 if big else 5123, len(idx), 'SCALAR', False)
         j['meshes'].append({'primitives': [{'attributes': at, 'indices': ia}]})
-        j['nodes'].append({'name': ob['part'], 'mesh': len(j['meshes']) - 1, 'translation': [float(v) for v in mid], 'scale': [half] * 3})
+        j['nodes'].append({'name': ob['part'], 'mesh': len(j['meshes']) - 1, 'translation': [float(v) for v in mid], 'scale': [half] * 3,
+                           **({'extras': {'least': least}} if least < len(idx) else {})})
         j['scenes'][0]['nodes'].append(len(j['nodes']) - 1)
-        print('MODEL', ob['part'], 'triangles', len(idx) // 3, 'vertices', n)
+        print('MODEL', ob['part'], 'triangles', len(idx) // 3, 'without details', least // 3, 'vertices', n)
     while len(bin_) % 4:
         bin_.append(0)
     j['buffers'] = [{'byteLength': len(bin_)}]

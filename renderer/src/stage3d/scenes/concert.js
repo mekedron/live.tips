@@ -6,13 +6,14 @@
  * The set is a model with its light baked in (models-src/concert.py). Grain and cloth
  * are drawn in code.
  */
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from './three.js';
 import { repeating, paintGrain, paintCloth, bakedMesh, softShadow } from './lib.js';
 import { dressedModel } from '../models.js';
+import concertGlb from '../models/concert.glb';
 
 export default {
   key: 'concert', label: 'Concert stage',
-  needs: ['concert'], orbit: 0.42,
+  models: { concert: concertGlb }, orbit: 0.42,
   dome: ['#120d14', '#3a2030', '#7c5a58', '#ffe0b4'],
   hemi: [0xffdcd8, 0x201420, 0.65],
   keyL: [0xfff0dc, 3.0], rimL: [0xff9ab8, 1.0], coinEnv: 1.4,

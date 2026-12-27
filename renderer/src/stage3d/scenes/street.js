@@ -7,10 +7,11 @@
  * grain, shop windows, signs and posters are drawn in code. The signs are pictures, so
  * they need no translation.
  */
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from './three.js';
 import { mulberry32 } from '../../shared/ui.js';
 import { canvasTexture, repeating, paintGrain, bakedMesh, softShadow } from './lib.js';
 import { dressedModel } from '../models.js';
+import streetGlb from '../models/street.glb';
 
 // bricks in running bond, 4 x 10 on one repeat
 function paintBricks(g, w, h) {
@@ -211,7 +212,7 @@ function paintSky(g, w, h) {
 
 export default {
   key: 'street', label: 'Night street',
-  needs: ['street'], orbit: 0.42,
+  models: { street: streetGlb }, orbit: 0.42,
   dome: ['#0c1018', '#26303f', '#6f7280', '#ffe0b0'],
   hemi: [0xd6e0ff, 0x1a1c24, 0.7],
   keyL: [0xfff0d8, 3.2], rimL: [0x9fc0ff, 1.3], coinEnv: 1.5,
@@ -236,6 +237,7 @@ export default {
     Object.assign(gloss.material, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     const sign = bakedMesh(m.sign, { map: art, bright: 1.6 });
     gr.userData.whole = [sign]; // never cut at the lower edge
+    gr.userData.detail = [gloss];
     set.add(
       sky, sign, gloss,
       bakedMesh(m.set, { bright: 1.25 }),

@@ -24,7 +24,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { mulberry32 } from '../shared/ui.js';
 import { THEMES, applyCssTheme, hexGl } from '../shared/themes.js';
 import { createSound } from '../shared/sound.js';
-import { SCENES } from './scenes/index.js';
+import { BUILT_IN } from './scenes/index.js';
+import { sceneNow, knowsScene, wantScene } from './scenes/files.js';
 import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile, lidShape, facet, clipParts } from './vessels.js';
 import { paintTinLabel, paintPickleLabel } from './labels.js';
 import { shelfClass, shelfLayout } from './pyramid.js';
@@ -32,7 +33,7 @@ import { heapPlaces } from './heap.js';
 import { pour, slide, push, lanePlace, still } from './changeovers/index.js';
 import { DEFAULT_DRINK, drinkByKey } from './drinks.js';
 import { FALL, createLiquid, fullGlass } from './liquid.js';
-import { modelGeometry, turnedGlass, whenModelReady, dressedModel, whenDressed } from './models.js';
+import { modelGeometry, turnedGlass, dressedModel } from './models.js';
 import { createMoney, coinGeometry, moneyLook } from './money.js';
 import { createBloom } from './bloom.js';
 import { canvasTexture } from './tex.js';
@@ -41,7 +42,7 @@ const CFG = {
   billW: 0.50, billH: 0.26,
   billRatio: 0.10,
   gravity: 14,
-  dprMax: 1.75,
+  dprMax: 1.75, dprLow: 1.25, // device pixels for a point of the page at most, and with "Low"
   tableCoins: 12,    // the coins around a full vessel
 };
 
@@ -63,7 +64,7 @@ export function createStage(ctx) {
   let container = CONTAINERS.find(c => c.key === config.vessel)
     || CONTAINERS.find(c => c.key === DEFAULT_CONTAINER);
   let spec = containerSpec(container);
-  let SCENE = SCENES.find(s => s.key === config.scene) || SCENES[0];
+  let SCENE = sceneNow(config.scene) || BUILT_IN; // main.js has asked for its file
   let billsOn = !!config.notes;
   let moneyWish = config.money, currency = config.currency;
   let drinkKey = drinkByKey(config.drink || DEFAULT_DRINK).key;
@@ -102,7 +103,9 @@ export function createStage(ctx) {
   // ---------------------------------------------------------------- renderer
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, CFG.dprMax));
+  let quality = config.quality || 'high';
+  const sharpness = () => Math.min(devicePixelRatio || 1, quality === 'low' ? CFG.dprLow : CFG.dprMax);
+  renderer.setPixelRatio(sharpness());
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
   host.appendChild(renderer.domElement);
@@ -329,9 +332,7 @@ export function createStage(ctx) {
     // warm scene domes reflect across the whole glass and read as frosting —
     // scenes tune the glass reflectivity down via glassEnv
     const ge = SCENE.glassEnv;
-    // the modeled mesh when its parse already landed, else the lathe now and
-    // an async swap the moment the model resolves (boot-time races only —
-    // parses start at module load)
+    // the modeled mesh, or the lathe when its file is broken
     const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
     const geo = modelGeo || turnedVessel();
     vesselMeshes = makeGlassPair(geo, ge, !!modelGeo);
@@ -347,7 +348,6 @@ export function createStage(ctx) {
       next.add(t);
     }
     live.add(...vesselMeshes);
-    if (spec.model && !modelGeo) redressWhen(whenModelReady(spec.model));
     if (spec.fillMode === 'liquid') {
       // the modeled wall replaces the analytic taper before the liquid is
       // built — beer inside the REAL glass, not inside the approximation
@@ -367,24 +367,9 @@ export function createStage(ctx) {
     vesselMeshes.push(lidMesh);
   }
 
-  // still the same vessel and nothing rebuilt meanwhile → redress
-  function redressWhen(promise) {
-    const wanted = spec.key;
-    promise.then((ok) => {
-      if (!ok || container.key !== wanted) return;
-      const pct = settle(); // a change in progress lands first, nothing is left flying
-      buildVessel();
-      buildShelf();
-      if (pct !== null) fillInstant(pct);
-    });
-  }
-
   function buildHeapVessel() {
     const parts = dressedModel(spec.model), bag = dressedModel('bag');
-    if (!parts || !bag) {
-      redressWhen(Promise.all([whenDressed(spec.model), whenDressed('bag')]).then((r) => r.every(Boolean)));
-      return;
-    }
+    if (!parts || !bag) return;
     vesselMeshes = Object.entries(parts).map(([part, geo]) => dressedMesh(geo, part === 'label' ? { map: canvasTexture(512, 160, paintTinLabel), roughness: 0.7 } : PARTS[part]));
     live.add(...vesselMeshes);
     bagMesh = dressedMesh(bag.open);
@@ -671,20 +656,28 @@ export function createStage(ctx) {
   // Swap the whole set: dispose the previous group, build the new one sized to
   // the vessel.
   let sceneryGroup = null, sky = null;  // sky: a far picture that travels with the camera
+  // "Low" leaves out what a scene calls a detail. In a model the details come last.
+  function simplify() {
+    const low = quality === 'low';
+    for (const m of sceneryGroup.userData.detail || []) m.visible = !low;
+    sceneryGroup.traverse(({ geometry: g }) => { if (g && g.userData.least) g.setDrawRange(0, low ? g.userData.least : Infinity); });
+  }
+
+  // triangles of the scene that are drawn
+  function sceneSize() {
+    let n = 0;
+    sceneryGroup.traverseVisible(({ geometry: g }) => { if (g) n += Math.min(g.drawRange.count, (g.index || g.attributes.position).count) / 3; });
+    return n;
+  }
+
   function buildScenery() {
     if (sceneryGroup) disposeGroup(sceneryGroup);
     sceneryGroup = new THREE.Group();
     sky = SCENE.build(sceneryGroup, spec, theme) || null;
     scene.add(sceneryGroup);
+    simplify();
     buildShades();
     frameScenery();
-    // a set built from a model shows up the moment the model is parsed
-    const wait = (SCENE.needs || []).filter((k) => !dressedModel(k));
-    if (wait.length) {
-      const S = SCENE;
-      Promise.all(wait.map(whenDressed)).then(() => { if (SCENE === S && !(SCENE.needs || []).some((k) => !dressedModel(k))) buildScenery(); });
-    }
-
     if (!poolMesh) {
       // one texture: spotlight pool on the support + contact shadow under the vessel
       poolCanvas = document.createElement('canvas');
@@ -776,6 +769,24 @@ export function createStage(ctx) {
     };
   }
 
+  // How much of the vessel the camera cannot see, 0..1, because something solid of the
+  // scene is in between: a wall, or the side of a room (for debug()).
+  function hidden() {
+    const solid = [], ray = new THREE.Raycaster(), to = new THREE.Vector3(), side = new THREE.Vector3();
+    scene.updateMatrixWorld(true);
+    sceneryGroup.traverseVisible((m) => { if (m.isMesh && ![].concat(m.material)[0].transparent) solid.push(m); });
+    side.setFromMatrixColumn(camera.matrixWorld, 0);
+    let n = 0, behind = 0;
+    for (let y = 0.1; y < 1; y += 0.2) for (let x = -0.8; x < 1; x += 0.4) {
+      to.set(0, THREE.MathUtils.lerp(spec.fillBottom, spec.fillTop, y), 0).addScaledVector(side, x * spec.R).sub(camera.position);
+      ray.far = to.length() - spec.R;
+      ray.set(camera.position, to.normalize());
+      n++;
+      if (ray.intersectObjects(solid, false).length) behind++;
+    }
+    return behind / n;
+  }
+
   // ---------------------------------------------------------------- pile precompute
 
   let money = createMoney(moneyLook(moneyWish, currency), CFG);
@@ -820,15 +831,14 @@ export function createStage(ctx) {
 
     // per-vessel deterministic stream → a vessel's pile is identical every
     // session, independent of build order
-    const rng = mulberry32(9000 + [...spec.key].reduce((a, ch) => a + ch.charCodeAt(0), 0) + (billsOn && money.notes === 'switch' ? 7 : 0));
+    const rng = mulberry32(9000 + [...spec.key].reduce((a, ch) => a + ch.charCodeAt(0), 0) + (billsOn && money.bills.length ? 7 : 0));
 
     // notes only when enabled, and never in vessels narrower than a folded bill
-    const notesOn = money.notes === 'always' || (money.notes === 'switch' && billsOn);
-    const billRatio = (notesOn && spec.rIn(spec.fillBottom + 0.05) > 0.32) ? money.billRatio : 0;
-    // Notes that always come along (dollars) lie against the glass, face
-    // outwards: in the middle of a jar nobody would see them. Enough to cover
-    // about half of the wall, so that the coins still show the level.
-    const wallNotes = billRatio > 0 && money.notes === 'always';
+    const billRatio = (billsOn && money.bills.length && spec.rIn(spec.fillBottom + 0.05) > 0.32) ? money.billRatio : 0;
+    // Dollar notes lie against the glass, face outwards: in the middle of a jar
+    // nobody would see them. Enough to cover about half of the wall, so that the
+    // coins still show the level.
+    const wallNotes = billRatio > 0 && money.atWall;
     // They end under the shoulder: a stiff note does not fit through a neck.
     const wallTop = Math.min(spec.fillTop, spec.kind === 'jar' ? spec.wallTop : 9);
     const wallH = wallTop - 0.12 - spec.fillBottom;
@@ -1038,7 +1048,7 @@ export function createStage(ctx) {
       coinGeo = coinGeometry(spec.coinR, spec.coinH, 10);
     }
     buildStream();
-    if (money.notes === 'always' && spec.kind !== 'heap') {
+    if (money.atWall && spec.kind !== 'heap') {
       bentGeo = bendNote(money.billGeo, spec.rIn(spec.fillBottom + 0.3) + 0.012);
     }
 
@@ -1903,11 +1913,12 @@ export function createStage(ctx) {
   function updateCamera(t) {
     const idle = (t - lastInteract) > 3 && pointers.size === 0;
     swayAmp += (((idle && !REDUCED) ? 1 : 0) - swayAmp) * 0.02;
-    // dolly-in intro on load
+    // A short move towards the vessel at the start. It has to stay small: further to the
+    // side or further back the camera stands behind the walls of a room or the curtain of a stage.
     const ik = REDUCED ? 1 : easeSm(Math.min(1, t / 1.7));
-    const th = theta - 0.7 * (1 - ik) + Math.sin(t * 0.3) * 0.055 * swayAmp;
+    const th = theta - 0.2 * (1 - ik) + Math.sin(t * 0.3) * 0.055 * swayAmp;
     const ph = phi + Math.sin(t * 0.21) * 0.012 * swayAmp;
-    const radius = autoRadius * zoomK * (1 + 0.45 * (1 - ik));
+    const radius = autoRadius * zoomK * (1 + 0.08 * (1 - ik));
     camera.position.set(
       camTarget.x + radius * Math.sin(ph) * Math.sin(th),
       camTarget.y + radius * Math.cos(ph),
@@ -1922,13 +1933,13 @@ export function createStage(ctx) {
 
   // ---------------------------------------------------------------- bloom + render
 
-  // quality: 'low' disables bloom, anything else keeps it. The performer's
+  // quality: 'low' disables bloom, draws fewer pixels and leaves the small details of
+  // the scene out, anything else keeps all of it. The performer's
   // pick stands as-is — no fps monitor second-guesses it. (A transient dip
   // during a pour used to latch the whole stage into low quality.)
   function bloomFromQuality(q) {
     return q !== 'low';
   }
-  let quality = config.quality || 'high';
   let bloomOn = bloomFromQuality(quality);
 
   const bloomFx = createBloom(renderer);
@@ -2194,9 +2205,7 @@ export function createStage(ctx) {
 
   // swap the backdrop set: rebuild the scenery around the same vessel + pile,
   // re-bake reflections and retint beam/dust/pool/background
-  function setScene(key) {
-    const s = SCENES.find(x => x.key === key);
-    if (!s) return;
+  function setScene(s) {
     const flushed = settle();
     const keepPct = flushed !== null ? flushed : currentPct();
     SCENE = s;
@@ -2212,6 +2221,13 @@ export function createStage(ctx) {
     limitOrbit();
     resize();
     fillInstant(keepPct);
+  }
+
+  // The scene of today stays until the new one is here.
+  function chooseScene(key) {
+    if (!knowsScene(key)) return;
+    wantScene(key, (s) => { if (s !== SCENE) setScene(s); },
+      () => emit({ type: 'error', message: `scene '${key}' could not be loaded, trying again`, fatal: false }));
   }
 
   // full copies that can really be seen, read back from what is drawn
@@ -2382,6 +2398,8 @@ export function createStage(ctx) {
       cold = true; // the two tiers use different shaders
       quality = cfg.quality;
       bloomOn = bloomFromQuality(quality);
+      simplify();
+      if (renderer.getPixelRatio() !== sharpness()) { renderer.setPixelRatio(sharpness()); resize(); }
     }
     if (cfg.notes !== undefined && !!cfg.notes !== billsOn) {
       billsOn = !!cfg.notes;
@@ -2418,7 +2436,7 @@ export function createStage(ctx) {
       }
     }
     if (cfg.vessel !== undefined && cfg.vessel !== container.key) setContainer(cfg.vessel);
-    if (cfg.scene !== undefined && cfg.scene !== SCENE.key) setScene(cfg.scene);
+    if (cfg.scene !== undefined) chooseScene(cfg.scene);
   }
 
   function setPaused(v) {
@@ -2449,11 +2467,10 @@ export function createStage(ctx) {
   renderer.setAnimationLoop(loop);
   // Announce from boot, not from the render loop: an embedded WebView can
   // sit paused/invisible at init and the first frame may be far away — the
-  // host only needs the handshake to complete. Models that this look needs are
-  // unpacked first, so the audience never sees a half-built set.
-  const models = [...(SCENE.needs || []), ...(spec.kind === 'heap' ? [spec.model, 'bag'] : [])].filter((k) => !dressedModel(k));
-  if (models.length) Promise.all(models.map(whenDressed)).then(() => queueMicrotask(ctx.ready));
-  else ctx.ready();
+  // host only needs the handshake to complete.
+  ctx.ready();
+  // Its file did not arrive in time: the built-in scene shows, and this one follows.
+  chooseScene(config.scene);
 
   return {
     applyTip,
@@ -2487,6 +2504,7 @@ export function createStage(ctx) {
       get pour() { return pouring(); },
       get framed() { return framed(); },
       get edge() { return glassOutline(); },
+      get hidden() { return hidden(); },
       atRest: !change && !leaving.length && spawnedN === targetN && !air.length && !drains.length && !liquidPour,
       // anything a change may leave behind
       stray: [
@@ -2496,7 +2514,7 @@ export function createStage(ctx) {
         stream.visible && 'falling coins', liquid && liquid.pouring && 'falling beer', glowMesh.visible && 'glow',
         shades.some((m) => m.visible) && 'travelling shadow', shades.length && sceneryGroup.userData.shade.material.opacity !== 1 && 'no shadow',
       ].filter(Boolean),
-      scene: SCENE.key, vessel: spec.key, money: money.look, pieces: items.length, inside: pile.nIn,
+      scene: SCENE.key, sceneSize: sceneSize(), sharpness: renderer.getPixelRatio(), vessel: spec.key, money: money.look, pieces: items.length, notes: items.filter((it) => KINDS[it.bucket].kind === 'bill').length, inside: pile.nIn,
       gpu: { textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs.length },
     }),
   };

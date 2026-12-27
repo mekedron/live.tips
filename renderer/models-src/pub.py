@@ -18,6 +18,8 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
+detail('ball', 'jug', 'jugh', 'cloth', 'stripe', 'tooth', 'flute')
+
 mode, out = out_path(0), out_path(1)
 sc = reset()
 MAHO, MAHO_D, MAHO_L = map(hexc, ('#6b3a22', '#3a1c12', '#875030'))
@@ -256,7 +258,7 @@ def room():
         x, y, z = s * (NX + .27), 2.62, BZ + .52
         brass.append(tube('arm', [(x, y - .34, BZ + .22), (x, y - .40, BZ + .36), (x, y - .30, z), (x, y - .16, z)], .024, 6, BRASS))
         brass.append(lathe('cup', [(.03, -.20), (.10, -.15), (.115, -.09)], 12, BRASS, warp=lambda a, b, c, p=(x, y, z): (p[0] + a, p[1] + b, p[2] + c)))
-        GLOW.append(lathe('globe', [(.001, .15), (.075, .13), (.13, .075), (.15, 0), (.13, -.075), (.09, -.12)], 14, hexc('#ffd79a'), warp=lambda a, b, c, p=(x, y, z): (p[0] + a, p[1] + b, p[2] + c)))
+        GLOW.append(lathe('globe', [(max(.001, .15 * math.sin(i / 14 * 2.5)), .15 * math.cos(i / 14 * 2.5)) for i in range(15)], 26, hexc('#ffd79a'), warp=lambda a, b, c, p=(x, y, z): (p[0] + a, p[1] + b, p[2] + c)))
         pt = bpy.data.lights.new('globe', 'POINT'); pt.energy, pt.shadow_soft_size, pt.color = 26, .16, hexc('#ffc98a')
         o = bpy.data.objects.new('globe', pt); bpy.context.collection.objects.link(o); o.location = B((x, y, z + .05))
         # enamel lamps over the two ends of the counter

@@ -20,6 +20,8 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
+detail('tub', 'stem', 'leaves', 'iron', 'edge')
+
 mode, out = out_path(0), out_path(1)
 sc = reset()
 WALL_L, WALL_R, STONE, STONE_D = map(hexc, ('#6f6258', '#5d6470', '#7d7a78', '#3b3d44'))

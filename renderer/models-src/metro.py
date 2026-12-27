@@ -13,6 +13,8 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
+detail('cable', 'switch', 'footr', 'foot')
+
 mode, out = out_path(0), out_path(1)
 sc = reset()
 TILE, GREEN, GREEN_D, IRON = map(hexc, ('#e6dcc0', '#1f6e58', '#123f35', '#20272b'))

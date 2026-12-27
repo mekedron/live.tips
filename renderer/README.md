@@ -7,9 +7,9 @@ full vessels into two small pyramids at its sides; open beer glasses stand in
 rows there. The money can look like
 euros, dollars, gold or no currency at all. Two renderers, one bridge:
 
-- **`src/stage3d/`** — three.js (vendored r180): 13 vessels, 7 scenes. The
+- **`src/stage3d/`** — three.js (vendored r180): 13 vessels, 8 scenes. The
   pint, the hat, the tin, the bucket, the medieval fair, the metro underpass, the pub, the night street, the concert stage and the café are models baked into
-  the bundle (see `src/stage3d/models.js`), the rest is made in code; PMREM reflections, bloom quality tier,
+  the files (see `src/stage3d/models.js`), the rest is made in code; PMREM reflections, bloom quality tier,
   orbit camera.
 - **`src/stage2d/`** — pure Canvas 2D for the weakest tablets: pre-rendered
   sprites, settled money baked to offscreen layers, rAF stops when idle;
@@ -25,13 +25,50 @@ no physics engine (see the header comment in `src/stage3d/app.js`).
 
 ```sh
 npm install        # once (esbuild only)
-npm run build      # → ../app/assets/stage/stage.js (single-file IIFE)
+npm run build      # → ../app/assets/stage/: stage.js, scene-*.js, the version in index.html
 npm run watch      # rebuild on save
 ```
 
-**The artifact is committed** (`app/assets/stage/stage.js` +
-`app/assets/stage/index.html`), so `flutter build` never needs node. Re-run
-the build and commit both whenever `src/` changes.
+**The built files are committed** (`app/assets/stage/`), so `flutter build` never needs
+node. Re-run the build and commit all of them whenever `src/` changes.
+
+**Build with Node 25.6.0**, as `package.json` says. The same source then gives exactly the
+committed files. Another version may compress the models differently: the stage works, but
+every built file shows up as changed.
+
+## Scenes in files of their own
+
+`stage.js` holds everything shared, all vessels and one scene, `abstract`. Every other
+scene is a script beside it, `scene-<name>.js`, and is loaded when it is chosen. A script
+works everywhere without a fetch, also from `file://` in the app.
+
+- **A file cannot be loaded:** the scene that shows now stays. At the start the stage waits
+  three seconds, then it shows `abstract` and says `ready`. It tries again after 5, 15, 30
+  and then every 60 seconds, and as soon as the connection is back.
+- **Two builds never mix:** every file has a version, a hash of its content. `stage.js`
+  accepts only the scene files it was built with, and `index.html` asks for exactly its
+  `stage.js`.
+- **A stage that is older than the server** gets only files of the other build. It refuses
+  four of them, then it stops asking until a scene is chosen again.
+- **Without a connection:** the app has all files on the device. In the web app the stage
+  fetches the missing ones 20 seconds after its start, one after the other. The demo on the
+  website never does, so a visitor downloads only what was chosen.
+
+The code is in `src/stage3d/scenes/files.js`. What a scene file takes from `stage.js` is in
+`src/stage3d/scenes/kit.js`. Models are packed without loss by `pack.mjs`.
+
+| First download, packed with gzip | KB |
+|---|---|
+| `stage.js` with the scene `abstract` | 239 |
+| and the pub | 37 more |
+| and the café | 40 more |
+| and the metro | 33 more |
+| and the concert stage | 31 more |
+| and the night street | 25 more |
+| and the fair by day (25 for the shape, 70 for its light and sky) | 95 more |
+| and the fair in the evening (the same 25, and 63) | 88 more |
+
+`npm run build` prints these sizes.
 
 ## Models
 
@@ -44,7 +81,8 @@ when one is missing there.
 
 | | Limit |
 |---|---|
-| `stage.js` | 1.6 MB, 760 KB packed with gzip |
+| `stage.js` | 260 KB packed with gzip (now 238) |
+| All files of one scene together | 120 KB packed with gzip |
 | Whole frame | 90 draw calls, 160,000 triangles |
 | Scene | 40 draw calls, 60,000 triangles, pictures up to 2048 pixels |
 | Vessel | 3,000 triangles, 1,500 for its full copy, file 60 KB |

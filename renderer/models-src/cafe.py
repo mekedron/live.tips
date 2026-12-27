@@ -15,6 +15,8 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
+detail('cup', 'ear', 'plate', 'berry', 'steam', 'bracket')
+
 mode, out = out_path(0), out_path(1)
 sc = reset()
 WALL, PANEL, PANEL_D, RAIL = map(hexc, ('#2f7f80', '#1f5c60', '#123c40', '#2a6d70'))
@@ -199,7 +201,7 @@ def cat(x, y, z, k=1.18):
     add(box('tip', H(0, -.02, .195), (.034, .022, .02), hexc('#d98a86'), bevel=0))
     for s in (-1, 1):
         a = s * .10
-        ob = mesh('ear', [H(a - .065, .06, .03), H(a + .065, .06, .03), H(a + s * .03, .25, .0), H(a, .06, -.05)], [(0, 1, 2), (1, 3, 2), (3, 0, 2)], lambda f, v: hexc('#c98f8c') if f == 0 else dark, smooth=False); ob['solid'] = True; add(ob)
+        ob = mesh('earC', [H(a - .065, .06, .03), H(a + .065, .06, .03), H(a + s * .03, .25, .0), H(a, .06, -.05)], [(0, 1, 2), (1, 3, 2), (3, 0, 2)], lambda f, v: hexc('#c98f8c') if f == 0 else dark, smooth=False); ob['solid'] = True; add(ob)
         add(tube('eye', [H(s * .07 - .03, .03, .148), H(s * .07, .015, .158), H(s * .07 + .03, .03, .148)], .008, 3, INK))
     add(tube('tail', [P(-.38, .14, .02), P(-.30, .13, .25), P(-.06, .12, .345), P(.14, .13, .36)], lambda t: .055 - .015 * t, 6, lambda f, v: white if f >= 12 else dark))
 

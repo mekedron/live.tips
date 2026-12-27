@@ -12,10 +12,16 @@
 import { createBridge, PROTOCOL } from './bridge.js';
 import { createStage as createStage3d } from './stage3d/app.js';
 import { createStage as createStage2d } from './stage2d/app.js';
+import { sceneNow, knowsScene, loadScene, keepScenes } from './stage3d/scenes/files.js';
 
 const bridge = createBridge();
 
+// So long the start waits for the file of its scene, in ms. After that the built-in
+// scene shows. The host gives up on a stage that is not ready after 8 s.
+const SCENE_WAIT = 3000;
+
 let controller = null;
+let started = false;        // `init` came; the file of its scene may still be on its way
 let queued = [];           // messages that arrived between init and ready
 let hostPaused = false;    // host-driven (app background / route covered)
 // Deliberately NOT seeded from document.hidden: embedded WKWebViews report
@@ -44,7 +50,8 @@ function demoPulse() {
 function handle(msg) {
   switch (msg.type) {
     case 'init': {
-      if (controller) return; // re-init needs a page reload (host reloads on crash)
+      if (started) return; // re-init needs a page reload (host reloads on crash)
+      started = true;
       const config = msg.config || {};
       const state = msg.state || {};
       const reduced = !!config.reducedMotion
@@ -68,8 +75,22 @@ function handle(msg) {
           });
         },
       };
-      controller = (msg.renderer === '2d' ? createStage2d : createStage3d)(ctx);
-      applyPaused();
+      const start = (createStage) => { controller = createStage(ctx); applyPaused(); };
+      if (msg.renderer === '2d') { start(createStage2d); break; }
+      let waiting = true;
+      const go = () => {
+        if (!waiting) return;
+        waiting = false;
+        try {
+          start(createStage3d);
+          keepScenes();
+        } catch (e) {
+          bridge.emit({ type: 'error', message: `starting: ${e && e.stack || e}`, fatal: true });
+        }
+      };
+      if (sceneNow(config.scene) || !knowsScene(config.scene)) { go(); break; }
+      loadScene(config.scene).then(go);
+      setTimeout(go, SCENE_WAIT);
       break;
     }
     case 'tip':

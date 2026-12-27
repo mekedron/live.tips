@@ -159,7 +159,7 @@ same JSON bridge the Flutter app uses
 (first user gesture, or when the card is mostly on screen) so the WebGL boot
 never lands in the critical path — this is what keeps mobile PageSpeed at 100.
 
-There is **no copy of the renderer here.** `stage/index.html` and `stage/stage.js`
+There is **no copy of the renderer here.** `stage/index.html` and the scripts beside it
 are assembled at deploy time from the committed build in
 [`app/assets/stage/`](../app/assets/stage/) — the single source of truth,
 rebuilt from `renderer/src/` via `npm run build`. Do not add a `stage/` folder
@@ -188,7 +188,7 @@ The stage is same-origin, so serve the assembled tree over HTTP (not `file://`):
 # from the repo root
 python3 scripts/build_site.py --out /tmp/lt-site
 mkdir -p /tmp/lt-site/stage
-cp app/assets/stage/index.html app/assets/stage/stage.js /tmp/lt-site/stage/
+cp app/assets/stage/index.html app/assets/stage/*.js /tmp/lt-site/stage/
 python3 -m http.server 8080 --directory /tmp/lt-site
 # → http://127.0.0.1:8080/      (English root)
 # → http://127.0.0.1:8080/de/   (Deutsch), /ru/, /el/, …

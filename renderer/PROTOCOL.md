@@ -71,9 +71,12 @@ the bridge, and neither does the goal.
 bowl pint`; the dev harness also knows `pint-proc`, the procedural twin of
 the modeled pint), `drink` (`lager stout` — what pours into a liquid vessel;
 jars remember it silently), `scene` (`abstract pub concert street metro
-cafe fair`), `theme` (`golden-hour nord-sky forest-signal rose-pulse cobalt-stage
-graphite-lime`), `notes:bool` (banknotes in the mix; coin vessels only; no effect on
-dollars, which always have notes, nor on `gold` and `plain`, which have none),
+cafe fair fair-evening`; all but `abstract` are loaded when they are chosen: the scene
+of before stays until then, also when that fails, and a non-fatal `error` tells once),
+`theme` (`golden-hour nord-sky forest-signal rose-pulse cobalt-stage
+graphite-lime`), `notes:bool` (banknotes among the coins, for euros and dollars alike; off when
+the field is missing; no effect on beer, on vessels too narrow for a note, nor on
+`gold` and `plain`, which have no notes),
 `currency` (the session's currency as an ISO code in any case, for example
 `usd`), `money` (`auto eur usd gold plain` — how the money looks: `auto`
 follows `currency`, which gives euros for `eur`, dollars for `usd` and `plain`
@@ -82,7 +85,9 @@ a host that sends neither field gets euros),
 `sound:bool` (synth coin clinks / pour glugs + milestone chimes; muted
 default), `tipSound:bool` (a throttled "ta-da!" fanfare on every
 `tip`/`demoPulse` so the artist HEARS money arrive; muted default,
-independent of `sound`), `quality:'auto'|'high'|'low'` (bloom tier, 3D),
+independent of `sound`), `quality:'auto'|'high'|'low'` (3D; `auto` is
+`high`; `low` has no glow around lights, at most 1.25 device pixels for a point of the
+page and no small details in the scenes; nothing switches by itself),
 `reducedMotion:bool`, `insets:{top,bottom,right?,left?}` (logical px the
 host's native HUD/chrome occupies — the vessel frames itself into the free
 band; `right` reserves the wide-stage QR rail so the jar centres to its

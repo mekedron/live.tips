@@ -12,6 +12,7 @@ $B tin.py   -- set $M/tin.glb
 $B bucket.py -- set $M/bucket.glb
 $B fair.py  -- set $M/fair.glb
 $B fair.py  -- sky $M/fair-sky.jpg
+$B fair.py  -- sky $M/fair-evening-sky.jpg evening
 $B metro.py -- set $M/metro.glb
 $B pub.py   -- set $M/pub.glb
 $B street.py -- set $M/street.glb
@@ -29,5 +30,9 @@ result in `dev.html`, and add new files to `../ASSETS.md`.
 - **Light in a set is baked** into the corners of its faces, so the stage needs no
   lamps and no shadows for it. A corner that is hidden inside another part bakes
   black: keep corners in the open, and use enough of them where a shadow falls.
+- **Two lights for one model:** `fair.py` bakes the day and the evening into the same corners,
+  as `COLOR_0` and `COLOR_1`. The stage stores the shape once and each light in the file of its scene.
 - **A vessel or a bag** gets only soft contact shade, because the scene lights it.
+- **`detail('tufts', 'dot')`** names the small things that the quality "Low" leaves out. Pick only
+  what nobody misses, and nothing whose baked shadow would stay behind as a stain.
 - **Behind the vessel it stays dark and calm.** Only the money is gold.
