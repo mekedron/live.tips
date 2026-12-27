@@ -97,29 +97,31 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     String key, {
     required TipPageDraft draft,
     bool changeAccount = false,
-  }) =>
-      _inTurn(() async {
-        final repo = _repo;
-        if (repo == null) {
-          throw const StripeConnectException(StripeConnectFailure.server);
-        }
-        final bandId = ref.read(appStateProvider).accountId;
-        final StripeConnectResult result;
-        try {
-          result = await _connector(repo).connect(bandId, key.trim(),
-              draft: draft, changeAccount: changeAccount);
-        } finally {
-          await _showLeftovers();
-        }
-        _known = (
-          repo.readStripeConnection(bandId)?.connectionId,
-          result.jar.paymentLinkId,
-        );
-        if (!_isOpen(bandId)) return result;
-        state = StripeCheckVerdict.healthy;
-        await publishKeys();
-        return result;
-      });
+  }) {
+    // Taken before the wait: by the time it is over another band can be open.
+    final repo = _repo;
+    final bandId = ref.read(appStateProvider).accountId;
+    return _inTurn(() async {
+      if (repo == null || _repo != repo) {
+        throw const StripeConnectException(StripeConnectFailure.server);
+      }
+      final StripeConnectResult result;
+      try {
+        result = await _connector(repo).connect(bandId, key.trim(),
+            draft: draft, changeAccount: changeAccount);
+      } finally {
+        await _showLeftovers();
+      }
+      if (!_isOpen(bandId)) return result;
+      _known = (
+        repo.readStripeConnection(bandId)?.connectionId,
+        result.jar.paymentLinkId,
+      );
+      state = StripeCheckVerdict.healthy;
+      await publishKeys();
+      return result;
+    });
+  }
 
   /// A band that went to another Stripe account may have left something in the
   /// old one, whatever became of the page the key was pasted on.
@@ -141,7 +143,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     if (ref.read(appStateProvider).demo) notifier.exitDemo();
     if (result.newTipLink) await notifier.setTipJar(result.jar);
     await notifier.refreshStripe(keyWorks: true);
-    if (result.changedAccount) await _moveSongLinks(bandId, result.leftLinks);
+    if (result.changedAccount) {
+      if (!_isOpen(bandId)) throw StateError('another band is open');
+      await _moveSongLinks(bandId, result.leftLinks);
+    }
     if (result.newTipLink) {
       await _pointTipPageAt(
           ref.read(accountDataRepositoryProvider), bandId, result.jar.url);
@@ -151,6 +156,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// After a change of the Stripe account the songs get links in the new one.
   /// [left] are the links of the old one.
   Future<void> _moveSongLinks(String bandId, List<String> left) async {
+    final repo = ref.read(accountDataRepositoryProvider);
     final requests = ref.read(appStateProvider).band.songRequests;
     bool stays(SongEntry song) => !left.contains(song.stripe?.paymentLinkId);
     if (requests.songs.every(stays)) return;
@@ -164,10 +170,17 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     } catch (e) {
       debugPrint('stripe song links: ${e.runtimeType}');
     }
-    final app = ref.read(appStateProvider);
-    if (app.accountId != bandId) return;
-    await ref.read(appStateProvider.notifier).updateBand(app.band.copyWith(
-        songRequests: next.copyWith(songs: outcome?.songs ?? next.songs)));
+    await _saveSongs(
+        repo, bandId, next.copyWith(songs: outcome?.songs ?? next.songs));
+  }
+
+  /// Saves the songs of [bandId], whichever band is open by now.
+  Future<void> _saveSongs(AccountDataRepository repo, String bandId,
+      SongRequestSettings songs) async {
+    final next = repo.readBandSettings(bandId).copyWith(songRequests: songs);
+    _isOpen(bandId) && !ref.read(appStateProvider).demo
+        ? await ref.read(appStateProvider.notifier).updateBand(next)
+        : await repo.saveBandSettings(bandId, next);
   }
 
   /// The card button of the band's fan page follows the tip link. Best effort:
@@ -254,6 +267,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           _known = _nowIn(repo, bandId);
           await ref.read(appStateProvider.notifier).refreshStripe(
               keyWorks: verdict == StripeCheckVerdict.healthy);
+          if (!_isOpen(bandId)) return true;
           state = verdict;
           await publishKeys();
           if (verdict == StripeCheckVerdict.healthy) {
@@ -399,11 +413,17 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     await ref.read(deviceRegistryProvider).publishStripeKeys(repo.uid, tails);
   }
 
-  Future<void> removeKey() => _inTurn(() async {
-        await ref.read(appStateProvider.notifier).removeStripeKey();
-        state = null;
-        await publishKeys();
-      });
+  /// Removes the key of the band that is open now, whichever is open when the
+  /// turn comes.
+  Future<void> removeKey() {
+    final repo = ref.read(accountDataRepositoryProvider);
+    final bandId = ref.read(appStateProvider).accountId;
+    return _inTurn(() async {
+      await ref.read(appStateProvider.notifier).removeStripeKey(repo, bandId);
+      if (_isOpen(bandId)) state = null;
+      await publishKeys();
+    });
+  }
 
   // --- Leaving ---
 
@@ -513,13 +533,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final band = repo.readBandSettings(bandId);
     final songs = band.songRequests.songs;
     if (songs.any((song) => song.stripe != null)) {
-      final next = band.copyWith(
-          songRequests: band.songRequests.copyWith(songs: [
-        for (final song in songs) song.copyWith(stripe: null),
-      ]));
-      _isOpen(bandId) && !ref.read(appStateProvider).demo
-          ? await ref.read(appStateProvider.notifier).updateBand(next)
-          : await repo.saveBandSettings(bandId, next);
+      await _saveSongs(
+          repo,
+          bandId,
+          band.songRequests.copyWith(songs: [
+            for (final song in songs) song.copyWith(stripe: null),
+          ]));
     }
     if (_isOpen(bandId)) {
       _known = (null, null);

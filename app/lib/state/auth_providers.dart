@@ -777,6 +777,22 @@ class AuthController extends Notifier<AuthState> {
         .setActive(kLocalAccountId);
     state = state.copyWith(clearUser: true, busy: false);
   }
+
+  /// Ends the session of [uid] and of nobody else, whichever account is open.
+  Future<void> endSession(String uid) async {
+    final sessions = ref.read(accountSessionsProvider);
+    try {
+      if (sessions.isAlive(uid)) {
+        await sessions.remove(uid);
+      } else if (state.user?.uid == uid) {
+        // No slot to drop, see [signOut].
+        await ref.read(authServiceProvider).signOut();
+      }
+    } catch (e) {
+      debugPrint('sign-out failed: $e');
+    }
+    if (state.user?.uid == uid) state = state.copyWith(clearUser: true);
+  }
 }
 
 /// SIGN OUT, as the word promises: the account's Firebase session ends AND the
@@ -854,8 +870,9 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
 final forgetAccountProvider = Provider<Future<void> Function(String uid)>(
     (ref) => (uid) => forgetCloudAccountOnDevice(ref, uid, const []));
 
-/// Account [uid], the open one, was deleted on the server: it goes from this device, too,
-/// and the session ends.
+/// Account [uid] was deleted on the server: it goes from this device, too, and
+/// its session ends. The artist may have opened another account meanwhile, which
+/// stays as it is.
 ///
 /// The same broom, in the same order, as the venue scrub: secrets first, while
 /// the repository can still NAME the bands (after the sign-out the band list is
@@ -884,13 +901,16 @@ final leaveDeletedAccountProvider =
           }
           await local.clearStripeKeyBands(uid);
           await local.clearActiveCloudBand(uid);
+          await ref.read(authControllerProvider.notifier).endSession(uid);
           // The account is gone; the device falls back to another it did not
           // choose. Land on the chooser, not auto-opened into the fallback's
           // lone profile — the same rule sign-out obeys
-          // (holdPickerAfterAccountExit). Set before the sign-out flips the
-          // active account, which is what schedules that reload.
-          ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
-          await ref.read(authControllerProvider.notifier).signOut();
+          // (holdPickerAfterAccountExit). Set before the removal flips the
+          // active account, which is what schedules that reload. When the
+          // artist has opened another account meanwhile, nothing flips.
+          if (ref.read(accountsDirectoryProvider).activeAccountId == uid) {
+            ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+          }
           // No collapsed switcher row this time: an ordinary sign-out keeps the
           // entry so you can come back, and there is nothing left to come back
           // to.

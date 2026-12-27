@@ -325,7 +325,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       await (refused ? leftovers.refused(attempt) : leftovers.unclear(attempt));
       return;
     }
-    if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
+    // Not when the artist is somewhere else by now, or in another account.
+    if (mounted) navigator.popUntil((route) => route.isFirst);
     // The one residue we could not clear, named rather than buried: an
     // endpoint on the artist's own Stripe account that a revoked key kept us
     // from deleting. The server names the ones this device removes too: it has

@@ -555,12 +555,12 @@ class AppStateNotifier extends Notifier<AppState> {
     state = state.copyWith(stripeKeyTrouble: StripeKeyTrouble.dead);
   }
 
-  /// The artist removes the key from this device. Nothing else changes.
-  Future<void> removeStripeKey() async {
-    await ref
-        .read(accountDataRepositoryProvider)
-        .deleteApiKey(state.accountId);
-    await refreshStripe();
+  /// The artist removes the key of band [accountId] of [repo] from this device.
+  /// Nothing else changes.
+  Future<void> removeStripeKey(
+      AccountDataRepository repo, String accountId) async {
+    await repo.deleteApiKey(accountId);
+    if (state.accountId == accountId) await refreshStripe();
   }
 
   /// The profiles [repo] can vouch for right now. A cold cloud mirror is

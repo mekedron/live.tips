@@ -15,9 +15,13 @@ import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/account_service.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
+import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
+import 'package:live_tips/data/stripe/stripe_connector.dart';
+import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
@@ -109,7 +113,9 @@ void main() {
 
   /// A band that has moved, and [withKey] a device that has its key.
   Future<(StripeWorld, StripeDevice)> moved(WidgetTester tester,
-      {required bool withKey, _Account? account}) async {
+      {required bool withKey,
+      _Account? account,
+      AccountSessions? sessions}) async {
     final w = StripeWorld()..stripe.allow(key);
     late StripeDevice device;
     await tester.runAsync(() async {
@@ -122,6 +128,7 @@ void main() {
       device = await w.device(
           id: withKey ? 'phone' : 'tablet',
           restarts: withKey ? phone : null,
+          sessions: sessions,
           also: [
             if (account != null)
               accountServiceProvider.overrideWithValue(account),
@@ -1188,6 +1195,10 @@ void main() {
         // Nobody can know, so nothing is switched off.
         expect(cleanUp, findsOneWidget);
         expect(linkWorks(w), isTrue);
+        // Nothing here names the account any more once the list is read.
+        await tester.tap(find.text('Done'));
+        await settle(tester);
+        expect(again.local.readStripeLeftovers(), isEmpty);
       });
 
       testWidgets('4. $which: a deleted account does not stay open',
@@ -1675,6 +1686,276 @@ void main() {
     expect(w.stripe.links.values.single['active'], isFalse);
     expect(find.text('Your account and everything in it are gone.'),
         findsOneWidget);
+  });
+
+  for (final guest in [false, true]) {
+    for (final late in [false, true]) {
+      testWidgets(
+          '8. ${guest ? 'a guest' : 'an account'} opened '
+          '${late ? 'while the app cleans up in Stripe' : 'before the answer'}'
+          ' stays open', (tester) async {
+        const uidB = 'uid_b';
+        var slots = {StripeWorld.uid: 'acct_slot_0', uidB: 'acct_slot_1'};
+        final sessions = AccountSessions(
+          readSlots: () => slots,
+          saveSlots: (next) async => slots = Map.of(next),
+          openApp: (name) async {
+            final first = name == 'acct_slot_0';
+            return SessionHandles(
+                auth: MockFirebaseAuth(
+                    signedIn: true,
+                    mockUser: MockUser(
+                        uid: first ? StripeWorld.uid : uidB,
+                        isAnonymous: !first && guest)));
+          },
+          closeApp: (_) async {},
+        );
+        await tester.runAsync(sessions.restore);
+        final account = _Account();
+        late
+            ? account.fails = AccountCallErrorKind.network
+            : account.answers = Completer<void>();
+        final (w, phone) = await moved(tester,
+            withKey: true, account: account, sessions: sessions);
+        final directory =
+            phone.container.read(accountsDirectoryProvider.notifier);
+        await tester.runAsync(() async {
+          await w.db.doc('users/$uidB/bands/acc_b').set(
+              {'name': 'Second Act', 'createdAtMs': 1});
+          await phone.local.noteStripeKeyBand(uidB, 'acc_b');
+          await phone.secure.writeDeviceKey('acc_b', other);
+          await directory.upsert(AppAccount(
+              id: uidB,
+              name: 'B',
+              kind: guest ? AccountKind.anonymous : AccountKind.google));
+        });
+        Future<void> openB() async {
+          await directory.setActive(uidB);
+          await pumpEventQueue();
+        }
+
+        await open(tester, phone, const SecurityScreen());
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
+        await settle(tester);
+        await tester.enterText(find.byType(TextField), 'DELETE');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
+        for (var i = 0; i < 4; i++) {
+          await tester.runAsync(pumpEventQueue);
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        expect(account.asked, 1);
+        if (late) {
+          w.stripe.onWrite = () async {
+            w.stripe.onWrite = null;
+            await openB();
+          };
+          await tester.runAsync(() async {
+            await w.bandDoc().delete();
+            await w.db.doc('users/${StripeWorld.uid}').delete();
+            await pumpEventQueue();
+          });
+        } else {
+          await tester.runAsync(openB);
+          account.answers!.complete();
+        }
+        await settle(tester);
+
+        // A is gone, with its session, its key and what it had at Stripe.
+        expect(sessions.liveUids, [uidB]);
+        expect(slots.keys, [uidB]);
+        expect(await phone.key, isNull);
+        expect(w.stripe.links.values.single['active'], isFalse);
+        expect(w.stripe.endpoints, isEmpty);
+        expect(phone.local.readStripeLeftovers(), isEmpty);
+        // B is as it was.
+        final now = phone.container.read(accountsDirectoryProvider);
+        expect(now.activeAccountId, uidB);
+        expect(now.contains(StripeWorld.uid), isFalse);
+        expect(phone.container.read(authControllerProvider).user?.uid, uidB);
+        expect(phone.app.accountId, 'acc_b');
+        expect(await phone.secure.readDeviceKey('acc_b'), other);
+        // Nor does the profile chooser wait for the next account.
+        await tester.runAsync(() async {
+          await directory.setActive(kLocalAccountId);
+          await pumpEventQueue();
+        });
+        expect(phone.app.accountId, kTestAccountId);
+      });
+    }
+  }
+
+  /// [twoBands], but Stripe is connected to neither.
+  Future<(StripeWorld, StripeDevice, FakeCallables)> twoNewBands() async {
+    final w = StripeWorld()..stripe.allow(key);
+    await w.addBand();
+    await w.addBand(id: 'acc_two', name: 'Two');
+    final pages = FakeCallables();
+    final phone = await w.device(also: [
+      relayClientProvider.overrideWithValue(fakeRelayClient(pages)),
+    ]);
+    for (final id in ['acc_two', StripeWorld.band]) {
+      await phone.secure.writeRelaySecret(id, 'secret');
+      await phone.container.read(accountDataRepositoryProvider).saveRelayJar(
+          id,
+          RelayJar(
+              jarId: 'jar_$id',
+              tipUrl: 'https://tip.live.tips/t/$id',
+              artistName: id,
+              currency: 'eur',
+              createdAtMs: 1));
+    }
+    await phone.container
+        .read(appStateProvider.notifier)
+        .switchAccount(StripeWorld.band);
+    await pumpEventQueue();
+    pages.calls.clear();
+    return (w, phone, pages);
+  }
+
+  test('9. a key pasted while the queue is busy goes to its own band',
+      () async {
+    final (w, phone, _) = await twoNewBands();
+    final app = phone.container.read(appStateProvider.notifier);
+    final before = await w.bandData('acc_two');
+    final waiting = phone.stripe.check();
+    final done = phone.stripe
+        .connect(key, draft: StripeDevice.draft)
+        .then<Object?>((_) => null, onError: (Object e) => e);
+    await app.switchAccount('acc_two');
+    await waiting;
+    await done;
+    await pumpEventQueue();
+    expect(phone.app.accountId, 'acc_two');
+    expect(phone.app.hasStripe, isFalse);
+    expect(await w.bandData('acc_two'), before);
+    expect(await phone.secure.readDeviceKey('acc_two'), isNull);
+    expect(await phone.secure.readPendingKey('acc_two'), isNull);
+
+    // The rest follows when the artist comes back to the band.
+    await app.switchAccount(StripeWorld.band);
+    expect(await phone.stripe.check(), isTrue);
+    await pumpEventQueue();
+    expect(await phone.key, key);
+    expect(phone.app.hasStripe, isTrue);
+  });
+
+  test('9. a key pasted before another account was opened goes nowhere',
+      () async {
+    final (w, phone, _) = await twoNewBands();
+    final waiting = phone.stripe.check();
+    final done = expectLater(
+        phone.stripe.connect(key, draft: StripeDevice.draft),
+        throwsA(isA<StripeConnectException>()));
+    await phone.container
+        .read(accountsDirectoryProvider.notifier)
+        .setActive(kLocalAccountId);
+    await waiting;
+    await done;
+    expect(w.stripe.writes, isEmpty);
+    expect(phone.secure.values.values, isNot(contains(key)));
+  });
+
+  test('9. removing the key: another band opened meanwhile keeps its own',
+      () async {
+    final (_, phone, _) = await twoBands();
+    final waiting = phone.stripe.check();
+    final done = phone.stripe.removeKey();
+    await phone.container
+        .read(appStateProvider.notifier)
+        .switchAccount('acc_two');
+    await waiting;
+    await done;
+    expect(await phone.key, isNull);
+    expect(await phone.secure.readDeviceKey('acc_two'), key);
+    expect(phone.app.apiKey, key);
+  });
+
+  test('10. another band opened late while connecting: the tip page of each '
+      'band keeps its own link', () async {
+    var late = 0;
+    // The other band opens at each moment the new key is read, one by one.
+    for (var moment = 1; moment <= 8; moment++) {
+      final (_, phone, pages) = await twoNewBands();
+      var reads = 0;
+      phone.secure.onReadDeviceKey = (bandId) async {
+        if (bandId != StripeWorld.band ||
+            await phone.secure.readPendingKey(bandId) == null ||
+            ++reads != moment) {
+          return;
+        }
+        await phone.container
+            .read(appStateProvider.notifier)
+            .switchAccount('acc_two');
+      };
+      try {
+        await phone.stripe.connect(key, draft: StripeDevice.draft);
+      } on StripeConnectException {
+        // Too early: finished when the band is opened again.
+      }
+      await pumpEventQueue();
+      for (final call in pages.calls) {
+        expect(call.args['jarId'], 'jar_${StripeWorld.band}',
+            reason: 'moment $moment');
+      }
+      if (phone.app.accountId == 'acc_two' && pages.calls.isNotEmpty) late++;
+      phone.container.dispose();
+    }
+    expect(late, isPositive, reason: 'the link went out with the other open');
+  });
+
+  testWidgets('10. without an account: another profile opened while Stripe is '
+      'asked is not touched', (tester) async {
+    final w = StripeWorld()..stripe.allow(key);
+    late LocalStore local;
+    late FakeSecureStore secure;
+    late ProviderContainer container;
+    await tester.runAsync(() async {
+      local = await seededStore(accountId: 'acc_a', bandName: 'A');
+      await local.saveAccountsRegistry(const AccountsRegistry(accounts: [
+        BandAccount(id: 'acc_a', name: 'A', createdAtMs: 0),
+        BandAccount(id: 'acc_b', name: 'B', createdAtMs: 1),
+      ], activeId: 'acc_a'));
+      secure = FakeSecureStore();
+      for (final id in ['acc_a', 'acc_b']) {
+        w.stripe.links['plink_$id'] = {'account': 'A', 'active': true};
+        await local.saveTipJar(id, w.jar('plink_$id'));
+        await secure.writeApiKey(id, key);
+      }
+      container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(local),
+        secureStoreProvider.overrideWithValue(secure),
+        initialApiKeyProvider.overrideWithValue(key),
+        stripeHttpClientProvider.overrideWithValue(w.stripe.client),
+      ]);
+      container.listen(appStateProvider, (_, _) {});
+      await pumpEventQueue();
+    });
+    addTearDown(container.dispose);
+    final go = Completer<void>();
+    w.stripe.onWrite = () => go.future;
+    await open(tester, StripeDevice(container, local, secure),
+        const StripeKeyScreen());
+    await tester.tap(find.textContaining('Disconnect').last);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Disconnect'));
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await tester.runAsync(() async {
+      await container.read(appStateProvider.notifier).switchAccount('acc_b');
+      go.complete();
+      await pumpEventQueue();
+    });
+    await settle(tester);
+    expect(container.read(appStateProvider).accountId, 'acc_b');
+    expect(container.read(appStateProvider).tipJar?.paymentLinkId,
+        'plink_acc_b');
+    expect(local.readTipJar('acc_b'), isNotNull);
+    expect(await secure.readApiKey('acc_b'), key);
+    expect(local.readTipJar('acc_a'), isNull);
+    expect(await secure.readApiKey('acc_a'), isNull);
   });
 
   testWidgets('the links are named as Stripe lists them, with the songs only '

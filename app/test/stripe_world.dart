@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/local_store.dart';
@@ -367,13 +368,15 @@ class StripeWorld {
 
   /// [restarts] starts the app again on a device: what it had stored is still
   /// there, and nothing it was doing goes on. Without [signedIn] the session of
-  /// the account has ended by itself.
+  /// the account has ended by itself. With [sessions] several accounts are
+  /// signed in, each in its own.
   Future<StripeDevice> device({
     String id = 'phone',
     bool guest = false,
     DeviceKind kind = DeviceKind.performer,
     StripeDevice? restarts,
     bool signedIn = true,
+    AccountSessions? sessions,
     List<Override> also = const [],
   }) async {
     final local = restarts?.local ?? await seededStore();
@@ -397,7 +400,10 @@ class StripeWorld {
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(secure),
       initialApiKeyProvider.overrideWithValue(null),
-      authServiceProvider.overrideWithValue(FakeAuthService(
+      if (sessions != null)
+        accountSessionsProvider.overrideWithValue(sessions)
+      else
+        authServiceProvider.overrideWithValue(FakeAuthService(
           user: !signedIn
               ? null
               : AuthUser(

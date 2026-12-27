@@ -60,6 +60,10 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     };
     for (final uid in ended) {
       if (!ref.mounted) return;
+      final all = _local.readStripeLeftovers().where((kept) => kept.uid == uid);
+      if (all.every((kept) => kept.isAccountTry)) {
+        await _local.dropStripeLeftovers({for (final kept in all) kept.id});
+      }
       if (_local.readStripeKeyBands(uid).isEmpty &&
           !ref.read(accountsDirectoryProvider).contains(uid)) {
         continue;
