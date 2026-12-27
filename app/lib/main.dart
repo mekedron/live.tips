@@ -15,6 +15,7 @@ import 'data/firebase/account_sessions.dart';
 import 'data/firebase/auth_bridge.dart';
 import 'data/firebase/auth_domain.dart';
 import 'data/firebase/emulators.dart';
+import 'data/firebase/firestore_settings.dart';
 import 'data/local_store.dart';
 import 'data/migrations.dart';
 import 'data/secure_store.dart';
@@ -109,6 +110,7 @@ Future<void> main() async {
       firebaseAuth = FirebaseAuth.instance;
       applyCustomAuthDomain(firebaseAuth);
       firestore = FirebaseFirestore.instance;
+      configureFirestore(firestore);
       await useEmulators(firebaseAuth, firestore);
     } catch (e) {
       debugPrint('firebase unavailable, running local-only: $e');

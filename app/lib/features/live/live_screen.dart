@@ -15,6 +15,7 @@ import '../../core/theme.dart';
 import '../../data/tip_channel.dart';
 import '../../domain/live_session.dart';
 import '../../domain/stage_settings.dart';
+import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/notifications_providers.dart';
 import '../../state/providers.dart';
@@ -122,7 +123,26 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   /// closes itself.
   bool _stopping = false;
 
+  /// The last set whose summary was shown. "Stop" can be tapped again, also on
+  /// a stage that was reopened while the first stop still waits.
+  /// The object and not its id: a set that was joined again has the same id,
+  /// and its own summary.
+  static LiveSession? _summaryShownFor;
+
+  /// Closes [stage] and no other page: by the time this runs, something may lie
+  /// on top of the stage, or the stage may be gone.
+  static void _close(NavigatorState navigator, ModalRoute<Object?> stage) {
+    if (stage.isCurrent) {
+      navigator.pop();
+    } else if (stage.isActive) {
+      navigator.removeRoute(stage);
+    }
+  }
+
   Future<void> _confirmStop() async {
+    if (_stopping) return;
+    final navigator = Navigator.of(context);
+    final stage = ModalRoute.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -140,15 +160,44 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
     _stopping = true;
-    final session = await ref.read(liveSessionProvider.notifier).stop();
-    if (!mounted || session == null) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => _SessionSummaryDialog(session: session),
-    );
-    if (mounted) Navigator.of(context).pop();
+    // The summary names a fan, so it is only for the artist who played. Someone
+    // else may be here before it opens, or while it is open.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final account = accountsDirectoryProvider.select((d) => d.activeAccountId);
+    final artist = container.read(account);
+    DialogRoute<void>? summary;
+    final accountWatch = container.listen(account, (_, now) {
+      final open = summary;
+      if (now != artist && open != null) _close(navigator, open);
+    });
+    try {
+      LiveSession? session;
+      try {
+        session = await container.read(liveSessionProvider.notifier).stop();
+      } catch (e) {
+        // The set is over all the same, and so is its stage.
+        debugPrint('live stage: stop failed: $e');
+      }
+      if (!navigator.mounted) return;
+      // Every question or sheet about the set goes with it. An artist who left
+      // the stage meanwhile gets the summary where they are now.
+      if (stage.isActive) navigator.popUntil((route) => route == stage);
+      if (session != null &&
+          !identical(session, _summaryShownFor) &&
+          container.read(account) == artist) {
+        final ended = _summaryShownFor = session;
+        summary = DialogRoute<void>(
+          context: navigator.context,
+          builder: (_) => _SessionSummaryDialog(session: ended),
+        );
+        await navigator.push(summary);
+      }
+      if (navigator.mounted) _close(navigator, stage);
+    } finally {
+      accountWatch.close();
+    }
   }
 
   Future<void> _handleBack() async {
@@ -158,6 +207,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       return;
     }
     if (live.locked) return; // locked = no navigation
+    if (_stopping) return _leaveStage(); // already answered
     final choice = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -181,7 +231,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     );
     if (!mounted) return;
     if (choice == 'leave') {
-      Navigator.of(context).pop();
+      _leaveStage();
     } else if (choice == 'stop') {
       await _confirmStop();
     }
@@ -193,7 +243,8 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   /// for the way back. The accidental path (system back / swipe) keeps its
   /// confirmation dialog in [_handleBack]; this arrow is the one-tap answer
   /// the artist reaches for on purpose.
-  void _leaveStage() => Navigator.of(context).pop();
+  void _leaveStage() =>
+      _close(Navigator.of(context), ModalRoute.of(context)!);
 
   // The lock button only shows where device auth exists (see canLock), so
   // locking just flips the flag — the OS prompt comes on unlock.
