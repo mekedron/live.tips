@@ -17,6 +17,7 @@ characters of a real festival, film, game or company.
 | `metro.glb` | Metro underpass: room, amplifier, guitar | live.tips, `models-src/metro.py` | as this repository | 2026-12-27 | none |
 | `pub.glb` | Irish pub: bar, shelves with bottles, tap tower, mirrors | live.tips, `models-src/pub.py` | as this repository | 2026-12-27 | none |
 | `street.glb` | Night street: shops, alley, lanterns, crates | live.tips, `models-src/street.py` | as this repository | 2026-12-27 | none |
+| `concert.glb` | Concert stage: flight case, drapes, amplifiers, lamps, guitar, drum | live.tips, `models-src/concert.py` | as this repository | 2026-12-27 | none |
 
 The faces of coins and notes, the labels, posters, signs, tiles and wood are drawn in
 code (`money.js`, `labels.js`, `scenes/`). They copy no real coin, note or poster.

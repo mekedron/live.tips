@@ -89,6 +89,18 @@ export function paintGrain(g, w, h) {
   }
 }
 
+// the woven front of an amplifier
+export function paintCloth(g, w, h) {
+  g.fillStyle = '#b9ada0';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 16; i++) {
+    for (let j = 0; j < 16; j++) {
+      g.fillStyle = (i + j) % 2 ? 'rgba(20,14,10,0.6)' : 'rgba(255,240,214,0.5)';
+      g.fillRect(i * w / 16, j * h / 16, w / 16 - 1, h / 16 - 1);
+    }
+  }
+}
+
 const FIELD = 40; // a model's texture coordinates span this many units
 
 /** A pattern that repeats every `along` x `across` units of a model. */

@@ -484,6 +484,37 @@ test('street: an empty glass can be seen', { scene: 'street', vessel: 'pint', pc
   const best = [0.42, 0.48, 0.54].map((y) => { const r = px(y), dark = [...r].sort((a, b) => a - b)[Math.floor(r.length * 0.4)]; return Math.max(...r.slice(80, 240)) / dark; });
   return Math.min(...best) >= 3 ? [] : [`the edge has a contrast of ${best.map((v) => v.toFixed(1))}`];
 });
+// ---- what holds in every scene of the new look
+for (const scene of ['concert']) {
+  for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bowl', 'pint']) {
+    test(`${scene}: the whole outline of an empty ${vessel} can be seen`, { scene, vessel, pct: 0, reduced: true, size: [1024, 768], config: { insets: APP } }, (s) => {
+      s.pump(8);
+      const px = pixels(s, [0, 0, 1, 1]), k = Math.sqrt(px.length / (1024 * 768)), bad = [];   // k: pixels of the screen for one of the page
+      const L = (x, y) => lum(px[Math.round(y * k) * 1024 * k + Math.round(x * k)]);
+      for (const [part, points] of Object.entries(s.d.edge)) {
+        for (const [x, y, nx, ny] of points) {
+          let edge = 0; for (let d = -9; d <= 11; d++) edge = Math.max(edge, L(x + nx * d, y + ny * d));
+          const near = []; for (let d = 13; d <= 19; d++) near.push(L(x + nx * d, y + ny * d));
+          const c = edge / near.sort((a, b) => a - b)[3];
+          if (c < 3) bad.push(`${part} at ${Math.round(x)}, ${Math.round(y)}: contrast ${c.toFixed(1)}`);
+        }
+      }
+      return bad.slice(0, 4);
+    });
+  }
+  for (const size of [[390, 844], [1024, 768], [1280, 720]]) {
+    test(`${scene}: the amount can be read, ${size[0]} wide`, { scene, vessel: 'jar1', pct: 0.5, reduced: true, size, config: { insets: APP } }, (s) => {
+      const [w, h] = size, px = pixels(s, [0.5 - 130 / w, 30 / h, 260 / w, 110 / h]).map(lum).sort((a, b) => a - b);
+      const c = 1.05 / px[Math.floor(px.length * 0.998)];
+      return c >= 4.5 ? [] : [`white on the brightest place behind it: ${c.toFixed(1)}`];
+    });
+  }
+  test(`${scene}: the feather and the coins of the hat are not burnt out`, { scene, vessel: 'hat', pct: 0.6, reduced: true, size: [1024, 768], config: { insets: APP, quality: 'high' } }, (s) => {
+    s.pump(8);
+    const px = pixels(s, [0.25, 0.2, 0.5, 0.5]), white = px.filter((p) => Math.min(...p) > 250).length / px.length;
+    return white < 0.004 ? [] : [`${(white * 100).toFixed(1)} % of the picture is pure white`];
+  });
+}
 test('pint: in a scene without a bar one tip fills two', { scene: 'metro', vessel: 'pint', pct: 0.9 }, (s) => { s.tip(0.4, 2); rest(s); return settled(s, { banked: 2, level: 0.4, full: 1, done: 2 }); });
 for (const drink of ['lager', 'stout']) {
   test(`full ${drink} keeps its foam at the side`, { scene: 'pub', vessel: 'pint', pct: 0, reduced: true, size: [600, 450], config: { drink } }, (s) => {

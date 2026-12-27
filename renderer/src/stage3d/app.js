@@ -262,7 +262,8 @@ export function createStage(ctx) {
   // appears where the wall turns away from the eye.
   // The full copies are small: theirs is thinner.
   // `shine`: 'glass' (modelled) and 'jar' (turned) also mirror two tall windows.
-  function makeGlassEdge(geo, copy = false, shine = false) {
+  // `sharp`: how close to the outline the light stays; a thin round cord needs a wide one.
+  function makeGlassEdge(geo, copy = false, shine = false, sharp = shine === 'glass' ? 3 : 4) {
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
       uniforms: { uCol: { value: new THREE.Color(SCENE.glassEdge) } },
@@ -280,7 +281,7 @@ export function createStage(ctx) {
         }`,
       fragmentShader: `varying vec3 vN; varying vec3 vV; uniform vec3 uCol; ${shine ? 'varying vec4 vS; varying float vOut;' : ''}
         void main() {
-          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), ${shine === 'glass' ? '3.0' : '4.0'});
+          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), ${sharp.toFixed(1)});
           float a = ${copy ? 'f * 0.5' : shine === 'glass' ? 'f * 0.85' : '1.0 - pow(1.0 - f * 0.5, 10.0)'};
           ${shine ? `if (vOut > 0.0) {
             float x = normalize(vS.xyz).x, tall = smoothstep(${(spec.topY * 0.10).toFixed(3)}, ${(spec.topY * 0.2).toFixed(3)}, vS.w) * smoothstep(${(spec.topY * 0.97).toFixed(3)}, ${(spec.topY * 0.86).toFixed(3)}, vS.w);
@@ -442,7 +443,7 @@ export function createStage(ctx) {
     const front = make(THREE.FrontSide, 0xdceef8, 0.07, 1.4);
     front.renderOrder = 5;
     if (!SCENE.glassEdge) return [back, front];
-    const edge = makeGlassEdge(geo, copy);
+    const edge = makeGlassEdge(geo, copy, false, copy ? 4 : 2.2);
     edge.position.copy(front.position);
     edge.rotation.copy(front.rotation);
     return [back, front, edge];
@@ -2281,6 +2282,34 @@ export function createStage(ctx) {
     });
     return worst;
   }
+  // the outline of the glass in the picture: points [x, y, outwards x, outwards y] in pixels of the stage
+  function glassOutline() {
+    if (spec.kind === 'heap') return null;
+    live.updateMatrixWorld(true);
+    const geo = vesselMeshes[0].geometry, w = host.clientWidth, h = host.clientHeight, out = { left: [], right: [] };
+    const at = (x, y) => { const v = new THREE.Vector3(x, y, 0).project(camera); return [(v.x * 0.5 + 0.5) * w, (0.5 - v.y * 0.5) * h]; };
+    // the first column of a turned body is its profile, from the foot over the rim to the inside
+    const p = geo.attributes.position, line = [];
+    for (let i = 0; i < geo.parameters.points.length; i++) line.push([Math.hypot(p.getX(i), p.getZ(i)), p.getY(i)]);
+    for (let i = 1; i < line.length && line[i - 1][1] < spec.topY * 0.985; i++) {
+      const [x0, y0] = line[i - 1], [x1, y1] = line[i], l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (y1 - y0) / l, ny = (x0 - x1) / l;
+      if (nx < 0.5) continue; // the underside
+      for (let k = 0, n = Math.max(1, Math.round((l / spec.topY) * 20)); k < n; k++) {
+        const f = (k + 0.5) / n, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f;
+        if (y < spec.topY * 0.05) continue;
+        // the wire of a clip-top jar hangs beside its neck
+        if (spec.clip && y > spec.topY * 0.7) continue;
+        out.left.push([...at(-x, y), -nx, -ny]);
+        out.right.push([...at(x, y), nx, -ny]);
+      }
+    }
+    if (spec.handle) {
+      const r = spec.topY * 0.3, cx = spec.R - r * Math.cos(1.4) - 0.02;
+      out.handle = [-1.1, -0.8, -0.4, 0, 0.4, 0.8, 1.1].map((a) => [...at(cx + Math.cos(a) * (r + 0.042), spec.topY * 0.5 + Math.sin(a) * (r + 0.042)), Math.cos(a), -Math.sin(a)]);
+      out.right = out.right.filter((q) => out.handle.every((c) => Math.abs(c[1] - q[1]) > 14));
+    }
+    return out;
+  }
   // the lowest point of a stiff rim and the open bag under it, while a heap vessel pours
   function pouring() {
     if (!spec.rim || !bagMesh || !bagMesh.visible) return null;
@@ -2480,6 +2509,7 @@ export function createStage(ctx) {
       get picture() { return pilePicture(); },
       get outside() { return coinsOutside(); },
       get pour() { return pouring(); },
+      get edge() { return glassOutline(); },
       atRest: !change && !leaving.length && spawnedN === targetN && !air.length && !drains.length && !liquidPour,
       // anything a change may leave behind
       stray: [

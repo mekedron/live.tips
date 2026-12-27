@@ -7,7 +7,7 @@
  */
 import * as THREE from '../../vendor/three.module.min.js';
 import { mulberry32 } from '../../shared/ui.js';
-import { canvasTexture, repeating, bakedMesh, softShadow } from './lib.js';
+import { canvasTexture, repeating, paintCloth, bakedMesh, softShadow } from './lib.js';
 import { dressedModel } from '../models.js';
 
 // bricks laid in running bond, 4 x 8 on one repeat of 2.4 x 2.4 units
@@ -32,17 +32,6 @@ function paintTiles(g, w, h) {
   for (let i = 0; i < 40; i++) { // age
     g.fillStyle = `rgba(120,98,60,${0.03 + r() * 0.05})`;
     g.fillRect(r() * w, r() * h, 3 + r() * 14, 2 + r() * 8);
-  }
-}
-
-function paintCloth(g, w, h) {
-  g.fillStyle = '#b9ada0';
-  g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 16; i++) {
-    for (let j = 0; j < 16; j++) {
-      g.fillStyle = (i + j) % 2 ? 'rgba(20,14,10,0.6)' : 'rgba(255,240,214,0.5)';
-      g.fillRect(i * w / 16, j * h / 16, w / 16 - 1, h / 16 - 1);
-    }
   }
 }
 
