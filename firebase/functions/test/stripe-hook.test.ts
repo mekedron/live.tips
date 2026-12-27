@@ -768,7 +768,7 @@ describe("the older functions and a moved band", () => {
     await connect(A);
     const before = JSON.stringify([...docs]);
     await expect(stripeConnectHandler(call({ bandId: A, key: KEY }))).rejects.toMatchObject({
-      message: expect.stringContaining("Update the app"), details: { reason: "update-app" },
+      message: expect.stringContaining("Reload the page"), details: { reason: "update-app" },
     });
     expect(JSON.stringify([...docs])).toBe(before);
     expect(stripeCalls).not.toHaveBeenCalled();
