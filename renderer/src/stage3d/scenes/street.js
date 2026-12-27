@@ -121,8 +121,7 @@ export default {
   dome: ['#0a0d15', '#1b2434', '#3c4d69', '#96abd0'],
   hemi: [0x9db4e8, 0x11141f, 0.55],
   keyL: [0xcdd9ff, 1.3], rimL: [0xffc37a, 0.75],
-  beamInt: 0.07, beamColor: [0.62, 0.74, 1.0], dustColor: [0.62, 0.74, 1.0], poolColor: '170,195,255',
-  bg: streetSky, glassEnv: 1,
+  bg: streetSky, glassEnv: 0.25, glassEdge: 0x9fb2bf, coinEnv: 1.5, film: true,
   spillR: (spec) => Math.max(2.7, spec.R * 2 + 0.6) / 2 - 0.12, // crate top (inscribed)
   archY: -2.52, // cobbles below the crate
 

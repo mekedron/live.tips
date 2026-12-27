@@ -253,3 +253,48 @@ export function addSideSpot(gr, from, color, intensity, spec) {
   head.position.copy(from);
   gr.add(head);
 }
+
+/**
+ * A part of a model whose light is already baked into its colours. `map` is a
+ * pattern laid over it, `bright` a factor, `fade` [from, to] the distance from
+ * the middle, to the sides and the back, over which it dissolves into the far
+ * picture.
+ */
+export function bakedMesh(geo, o = {}) {
+  const mat = new THREE.MeshBasicMaterial({
+    vertexColors: true, toneMapped: false, side: THREE.DoubleSide, map: o.map || null,
+    color: new THREE.Color().setScalar(o.bright || 1), transparent: !!o.fade,
+  });
+  if (o.fade) {
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('void main() {', 'varying float vFar;\nvoid main() {\n vFar = length(vec2(position.x, min(0.0, position.z)));');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('void main() {', 'varying float vFar;\nvoid main() {')
+        .replace('#include <opaque_fragment>', `diffuseColor.a *= 1.0 - smoothstep(${o.fade[0].toFixed(2)}, ${o.fade[1].toFixed(2)}, vFar);\n#include <opaque_fragment>`);
+    };
+  }
+  const m = new THREE.Mesh(geo, mat);
+  if (o.fade) m.renderOrder = -1;
+  return m;
+}
+
+/** The contact shade under the vessel, in the units of a set that scales with it. */
+export function softShadow(spec) {
+  const r = (spec.footR || spec.R) / spec.k;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 4, r * 4), new THREE.MeshBasicMaterial({
+    map: canvasTexture(128, 128, (g) => {
+      const grad = g.createRadialGradient(64, 64, 14, 64, 64, 63);
+      grad.addColorStop(0, 'rgba(0,0,0,0.8)');
+      grad.addColorStop(0.48, 'rgba(0,0,0,0.6)');
+      grad.addColorStop(0.7, 'rgba(0,0,0,0.2)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+    }),
+    transparent: true, depthWrite: false,
+  }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(0.05 * r, -0.004, -0.06 * r);
+  return m;
+}

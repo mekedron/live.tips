@@ -1,0 +1,18 @@
+# Models and pictures in the stage
+
+Every file in `src/stage3d/models/` has a row here. `npm run check:assets` fails
+when one is missing. Only our own work, or work whose licence allows commercial
+use and open source (CC0 preferred), may go in. Nothing with names, logos or
+characters of a real festival, film, game or company.
+
+| File | What it is | Made by, source | Licence | Date | Changes |
+|---|---|---|---|---|---|
+| `pint.glb` | Beer glass with its liquid shapes | live.tips, modelled in Blender | as this repository | 2026-08-06 | none |
+| `hat.glb` | Felt hat with a feather | live.tips, `models-src/hat.py` | as this repository | 2026-12-27 | none |
+| `bag.glb` | Leather money bag, open and closed | live.tips, `models-src/bag.py` | as this repository | 2026-12-27 | none |
+| `fair.glb` | Medieval fair: booth, table, meadow | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |
+| `fair-sky.jpg` | Medieval fair: tents, trees and castle far away | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |
+| `metro.glb` | Metro underpass: room, amplifier, guitar | live.tips, `models-src/metro.py` | as this repository | 2026-12-27 | none |
+
+The faces of coins and notes, the posters, signs, tiles and wood are drawn in
+code (`money.js`, `scenes/`). They copy no real coin, note or poster.

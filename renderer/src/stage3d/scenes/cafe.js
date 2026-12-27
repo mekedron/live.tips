@@ -72,8 +72,7 @@ export default {
   dome: ['#1b120a', '#40301c', '#775833', '#e7c184'],
   hemi: [0xffd9a8, 0x2c1a0e, 0.78],
   keyL: [0xffe3bd, 1.3], rimL: [0xffb060, 0.5],
-  beamInt: 0, beamColor: [1, 0.8, 0.5], dustColor: [1, 0.8, 0.5], poolColor: '255,200,130',
-  bg: ['#211308', '#140b04', '#080401'], glassEnv: 0.7,
+  bg: ['#211308', '#140b04', '#080401'], glassEnv: 0.25, glassEdge: 0x9fb2bf, coinEnv: 1.5, film: true,
   spillR: (spec) => Math.max(2.0, spec.R + 0.55) - 0.12, // café table top
   archY: -3.32, // café floor below the pedestal table
 

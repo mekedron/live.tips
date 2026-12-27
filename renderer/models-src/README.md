@@ -1,0 +1,27 @@
+# Model scripts
+
+Each script builds its model from nothing and writes the finished file. Made
+with **Blender 5.3.1**, run without a window from this folder:
+
+```sh
+B="blender -b --factory-startup --python"
+M=../src/stage3d/models
+$B hat.py   -- $M/hat.glb
+$B bag.py   -- $M/bag.glb
+$B fair.py  -- set $M/fair.glb
+$B fair.py  -- sky $M/fair-sky.jpg
+$B metro.py -- set $M/metro.glb
+```
+
+`fair.py` and `metro.py` also draw a quick preview: `-- look preview.png`, and
+`-- look preview.png phone` for a tall one. Then run `npm run build`, look at the
+result in `dev.html`, and add new files to `../ASSETS.md`.
+
+- **Coordinates** are the stage's: x right, y up, z towards the audience. The
+  vessel stands on the origin. Size 1 is the hat; the stage scales a set so that
+  every vessel gets the same picture.
+- **Light in a set is baked** into the corners of its faces, so the stage needs no
+  lamps and no shadows for it. A corner that is hidden inside another part bakes
+  black: keep corners in the open, and use enough of them where a shadow falls.
+- **A hat or a bag** gets only soft contact shade, because the scene lights it.
+- **Behind the vessel it stays dark and calm.** Only the money is gold.

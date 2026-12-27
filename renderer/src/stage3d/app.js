@@ -13,34 +13,36 @@
  *  - No DOM chrome, no URL params, no localStorage — the HOST owns all state and
  *    drives everything through the bridge (see ../main.js and PROTOCOL.md).
  *  - The host speaks fill fractions (0..1 of the vessel's capacity); this file
- *    converts them to item counts internally. A coin vessel's "full" is the
- *    whole 0–200 interior+overflow-mound spectacle (fraction × 200), a liquid
- *    vessel's is a plain full glass (× 100) — see pctScale(). Money truth
- *    lives in the host — we are spectacle.
+ *    converts them to item counts internally. Inside this file a coin vessel
+ *    counts 0–200 and a liquid one 0–100 — see pctScale(). The level shows in
+ *    or on the vessel itself all the way; a dozen coins on the table mark
+ *    "full". Money truth lives in the host — we are spectacle.
  *  - Rollovers are COMMANDED: a tip message says how many vessels retire. We
  *    never decide that ourselves; we only choreograph the moment.
  */
 import * as THREE from '../vendor/three.module.min.js';
 import { mulberry32 } from '../shared/ui.js';
-import { THEMES, applyCssTheme, beamGl, hexGl } from '../shared/themes.js';
+import { THEMES, applyCssTheme, hexGl } from '../shared/themes.js';
 import { createSound } from '../shared/sound.js';
 import { SCENES } from './scenes/index.js';
-import { BEAM_VS, BEAM_FS } from './scenes/lib.js';
-import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile } from './vessels.js';
-import { PYRAMID_MAX_ROWS, pyramidCapacity, pyramidRows, pyramidSpots } from './pyramid.js';
+import { paintPlanks } from './scenes/lib.js';
+import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile, lidShape } from './vessels.js';
+import { shelfClass, shelfLayout } from './pyramid.js';
+import { heapPlaces } from './heap.js';
+import { pour, slide, still } from './changeovers/index.js';
 import { DEFAULT_DRINK, drinkByKey } from './drinks.js';
 import { createLiquid } from './liquid.js';
-import { modelGeometry, whenModelReady } from './models.js';
-import { createMoneyAssets } from './money.js';
+import { modelGeometry, whenModelReady, dressedModel, whenDressed } from './models.js';
+import { createMoney, coinGeometry, moneyLook } from './money.js';
 import { createBloom } from './bloom.js';
 import { canvasTexture } from './tex.js';
 
 const CFG = {
-  coinR: 0.105,
   billW: 0.50, billH: 0.26,
   billRatio: 0.10,
   gravity: 14,
   dprMax: 1.75,
+  tableCoins: 12,    // the coins around a full vessel
 };
 
 export function createStage(ctx) {
@@ -63,6 +65,7 @@ export function createStage(ctx) {
   let spec = containerSpec(container);
   let SCENE = SCENES.find(s => s.key === config.scene) || SCENES[0];
   let billsOn = !!config.notes;
+  let moneyWish = config.money, currency = config.currency;
   let drinkKey = drinkByKey(config.drink || DEFAULT_DRINK).key;
   let insets = { top: 0, bottom: 0, ...(config.insets || {}) };
 
@@ -72,15 +75,16 @@ export function createStage(ctx) {
   let liquidTarget = 0;   // where the running pour ends
   let liquidPour = null;  // { from, to, t, dur } while pouring
 
-  // trophies already earned (host-authoritative count restores the shelf)
+  // full vessels already banked (host-authoritative count restores the shelf)
   let bankedJars = Math.max(0, Math.floor((ctx.state && ctx.state.bankedJars) || 0));
 
   // host-commanded rollover choreography (see applyTip)
   let pendingRollovers = 0;
   let afterPct = -1; // internal pct target once the queue drains; -1 = none
+  let levelPct = 0;  // the last commanded level, exact; coin counts round it
 
   // The bridge speaks fractions of vessel capacity in [0,1]; internally a coin
-  // vessel spreads its capacity over the 0–200 interior+mound scale while a
+  // vessel spreads its capacity over the scale 0–200 while a
   // liquid one is simply 0–100. All boundary conversions go through these.
   function pctScale(s = spec) { return s.fillMode === 'liquid' ? 100 : 200; }
   function toInternalPct(frac) {
@@ -90,23 +94,8 @@ export function createStage(ctx) {
   function setTheme(t) {
     theme = t;
     applyCssTheme(t);
-    applySceneTints();
-    confPalette = t.confetti.map(hexGl);
-  }
-
-  // beam / dust / light-pool / background follow the theme on scenes that ask
-  // for it ('theme'); dressed sets keep their own fixed atmosphere colors
-  function sceneRGB(v) { return v === 'theme' ? beamGl(theme) : v; }
-
-  function applySceneTints() {
-    const bc = sceneRGB(SCENE.beamColor);
-    if (beamMat) beamMat.uniforms.uColor.value.set(bc[0], bc[1], bc[2]);
-    if (dustMat) {
-      const dc = sceneRGB(SCENE.dustColor);
-      dustMat.uniforms.uColor.value.set(dc[0], dc[1], dc[2]);
-    }
-    if (poolTex) paintPool();
     paintBackdrop();
+    confPalette = t.confetti.map(hexGl);
   }
 
   // ---------------------------------------------------------------- renderer
@@ -118,7 +107,7 @@ export function createStage(ctx) {
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80);
   const camTarget = new THREE.Vector3(0, 1.55, 0);
 
   // Cheap studio environment for metal/glass reflections: a few emissive planes
@@ -162,11 +151,18 @@ export function createStage(ctx) {
     put(0xffd0e8, 3.5, 3, 7, 8, 1, -2);    // rose right (brand)
     put(0x333344, 1.5, 14, 14, 0, -6, 0);  // dim floor bounce
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const tex = pmrem.fromScene(es, 0).texture; // sharp env → crisp glints on coins/glass
+    const target = pmrem.fromScene(es, 0); // sharp env → crisp glints on coins/glass
     pmrem.dispose();
-    return tex;
+    disposeGroup(es);
+    return target;
   }
-  scene.environment = buildEnvironment(SCENE.dome);
+  let envTarget = null;
+  function applyEnvironment() {
+    if (envTarget) envTarget.dispose(); // the target owns the picture AND its frame buffer
+    envTarget = buildEnvironment(SCENE.dome);
+    scene.environment = envTarget.texture;
+  }
+  applyEnvironment();
 
   // Backdrop drawn inside the scene (not CSS) so post-processing composites a
   // fully-opaque frame — premultiplied-alpha clamping would band otherwise.
@@ -207,10 +203,16 @@ export function createStage(ctx) {
   rim.position.set(-3, 3.5, -4);
   scene.add(rim);
 
+  // Every scene may set its own exposure and glow (see scenes/index.js)
+  function applyGrade() {
+    renderer.toneMappingExposure = SCENE.exposure || 1.06;
+  }
+  applyGrade();
+
   // scene switch re-bakes the reflection env + relights the rig
   function applySceneAtmosphere() {
-    if (scene.environment) scene.environment.dispose();
-    scene.environment = buildEnvironment(SCENE.dome);
+    applyEnvironment();
+    applyGrade();
     hemi.color.setHex(SCENE.hemi[0]);
     hemi.groundColor.setHex(SCENE.hemi[1]);
     hemi.intensity = SCENE.hemi[2];
@@ -218,45 +220,98 @@ export function createStage(ctx) {
     key.intensity = SCENE.keyL[1];
     rim.color.setHex(SCENE.rimL[0]);
     rim.intensity = SCENE.rimL[1];
-    applySceneTints();
+    paintBackdrop();
   }
 
   // ---------------------------------------------------------------- vessel
 
   // The two-pass transparent glass over one geometry — back faces then front
-  // faces, shared by the live vessel, the mug handle and the trophies. The
+  // faces, shared by the live vessel, the mug handle and the full copies. The
   // glass front closes the in-glass render order chain (liquid body 2 →
   // surface 3 → bubbles 4 → glass front 5); coin vessels simply have nothing
   // at 2–4. `thin` is for modeled DOUBLE-WALL meshes: they stack twice the
   // layers, so each must carry half the milk or the beer behind them washes
   // out to cream.
   function makeGlassPair(geo, ge, thin = false) {
+    const veil = SCENE.glassEdge ? 0.55 : 1; // with an outline the pane itself can stay clearer
     const back = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
       color: 0xbfd9e8, roughness: 0.06, metalness: 0,
-      transparent: true, opacity: thin ? 0.028 : 0.055, side: THREE.BackSide,
+      transparent: true, opacity: (thin ? 0.028 : 0.055) * veil, side: THREE.BackSide,
       depthWrite: false, envMapIntensity: (thin ? 0.3 : 0.5) * ge,
     }));
     back.renderOrder = 1;
     const front = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
       color: 0xdceef8, roughness: 0.05, metalness: 0,
-      transparent: true, opacity: thin ? 0.045 : 0.09, side: THREE.FrontSide,
+      transparent: true, opacity: (thin ? 0.045 : 0.09) * veil, side: THREE.FrontSide,
       depthWrite: false, envMapIntensity: (thin ? 0.9 : 1.55) * ge,
     }));
     front.renderOrder = 5;
     return [back, front];
   }
 
-  let vesselMeshes = [];
-  function buildVessel() {
-    for (const m of vesselMeshes) {
-      scene.remove(m);
+  // Everything that belongs to the current vessel hangs in `live`, its coins
+  // included, so the change of vessels moves it as one thing. At rest the group
+  // sits on the origin. `next` is the empty twin that comes in when it leaves.
+  const live = new THREE.Group(), next = new THREE.Group();
+  next.visible = false;
+  scene.add(live, next);
+  let vesselMeshes = [], lidMesh = null, bagMesh = null;
+
+  // A clear glass still needs a readable outline: a thin light that only
+  // appears where the wall turns away from the eye.
+  // The full copies are small: theirs is thinner.
+  function makeGlassEdge(geo, copy = false) {
+    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uCol: { value: new THREE.Color(SCENE.glassEdge) } },
+      vertexShader: `varying vec3 vN; varying vec3 vV;
+        void main() {
+          mat4 m = modelMatrix;
+          #ifdef USE_INSTANCING
+          m = m * instanceMatrix;
+          #endif
+          vec4 w = m * vec4(position, 1.0);
+          vN = normalize(mat3(m) * normal);
+          vV = normalize(cameraPosition - w.xyz);
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: `varying vec3 vN; varying vec3 vV; uniform vec3 uCol;
+        void main() {
+          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 4.0);
+          gl_FragColor = vec4(uCol, ${copy ? 'f * 0.5' : '1.0 - pow(1.0 - f * 0.5, 10.0)'});
+        }`,
+    }));
+    m.renderOrder = 6;
+    return m;
+  }
+
+  // painted parts of a dressed model (models.js), lit by the stage
+  function dressedMesh(geo, o = {}) {
+    return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.5,
+      side: THREE.DoubleSide, ...o,
+    }));
+  }
+  const METAL = { roughness: 0.32, metalness: 0.75, envMapIntensity: 1.1, side: THREE.FrontSide };
+
+  function dropMeshes(list) {
+    for (const m of list) {
+      m.removeFromParent();
       if (!m.geometry.userData.keepForever) m.geometry.dispose();
       m.material.dispose();
     }
+  }
+
+  function buildVessel() {
+    dropMeshes(vesselMeshes);
+    vesselMeshes = [];
+    lidMesh = bagMesh = null;
+    next.clear();
     if (liquid) {
       disposeGroup(liquid.group);
       liquid = null;
     }
+    if (spec.kind === 'heap') { buildHeapVessel(); return; }
     // warm scene domes reflect across the whole glass and read as frosting —
     // scenes tune the glass reflectivity down via glassEnv
     const ge = SCENE.glassEnv;
@@ -266,22 +321,18 @@ export function createStage(ctx) {
     const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
     const geo = modelGeo || new THREE.LatheGeometry(vesselProfile(spec), 48);
     vesselMeshes = makeGlassPair(geo, ge, !!modelGeo);
-    scene.add(...vesselMeshes);
-    if (spec.handle) {
-      const hs = buildMugHandle(ge);
-      vesselMeshes.push(...hs);
-      scene.add(...hs);
+    if (SCENE.glassEdge) vesselMeshes.push(makeGlassEdge(geo));
+    if (spec.handle) vesselMeshes.push(...buildMugHandle(ge));
+    // the twin wears the very same glass
+    for (const m of vesselMeshes) {
+      const t = new THREE.Mesh(m.geometry, m.material);
+      t.position.copy(m.position);
+      t.rotation.copy(m.rotation);
+      t.renderOrder = m.renderOrder;
+      next.add(t);
     }
-    if (spec.model && !modelGeo) {
-      const wanted = spec.key;
-      whenModelReady(spec.model).then(() => {
-        // still the same vessel and nothing rebuilt meanwhile → redress
-        if (container.key === wanted) {
-          buildVessel();
-          buildArchives();
-        }
-      });
-    }
+    live.add(...vesselMeshes);
+    if (spec.model && !modelGeo) redressWhen(whenModelReady(spec.model));
     if (spec.fillMode === 'liquid') {
       // the modeled wall replaces the analytic taper before the liquid is
       // built — beer inside the REAL glass, not inside the approximation
@@ -299,14 +350,56 @@ export function createStage(ctx) {
         pourGeo: fullGeo || null,
       });
       liquid.setLevel(liquidPct);
-      scene.add(liquid.group);
+      live.add(liquid.group);
+      return;
     }
+    const L = lidShape(spec);
+    lidMesh = new THREE.Mesh(lidGeometry(L), lidMaterial());
+    lidMesh.position.y = L.y;
+    lidMesh.visible = false;
+    live.add(lidMesh);
+    vesselMeshes.push(lidMesh);
+  }
+
+  // still the same vessel and nothing rebuilt meanwhile → redress
+  function redressWhen(promise) {
+    const wanted = spec.key;
+    promise.then((ok) => {
+      if (!ok || container.key !== wanted) return;
+      const pct = settle(); // a change in progress lands first, nothing is left flying
+      buildVessel();
+      buildShelf();
+      if (pct !== null) fillInstant(pct);
+    });
+  }
+
+  function buildHeapVessel() {
+    const hat = dressedModel(spec.model), bag = dressedModel('bag');
+    if (!hat || !bag) {
+      redressWhen(Promise.all([whenDressed(spec.model), whenDressed('bag')]).then((r) => r.every(Boolean)));
+      return;
+    }
+    vesselMeshes = [dressedMesh(hat.cloth), dressedMesh(hat.plume, { roughness: 0.7, envMapIntensity: 0.7 }), dressedMesh(hat.metal, METAL)];
+    live.add(...vesselMeshes);
+    bagMesh = dressedMesh(bag.open);
+    bagMesh.visible = false;
+    scene.add(bagMesh);
+    vesselMeshes.push(bagMesh);
+  }
+
+  function lidGeometry({ r, h }, around = 32) {
+    const pts = [[0.001, h], [r * 0.86, h], [r * 0.95, h * 0.93], [r, h * 0.76], [r, h * 0.2], [r * 1.02, h * 0.12], [r * 1.02, 0], [r * 0.9, 0]];
+    return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), around);
+  }
+  // enamel red: on a full jar only the money may be gold
+  function lidMaterial() {
+    return new THREE.MeshStandardMaterial({ color: 0x9a2a2c, roughness: 0.34, metalness: 0.15, envMapIntensity: 0.7, side: THREE.DoubleSide });
   }
 
   // D-shaped glass handle for the beer mug — a C-arc torus whose open ends bury
   // themselves in the wall. Rendered back-then-front like the vessel body, with
   // the same transparent-glass materials, so it reads as one piece of glass.
-  function buildMugHandle(ge) {
+  function buildMugHandle(ge, copy = false) {
     const rH = spec.topY * 0.3;
     const arc = 2.8; // ~160° — the ends turn INTO the wall, not along it
     const geo = new THREE.TorusGeometry(rH, 0.042, 12, 32, arc);
@@ -324,54 +417,118 @@ export function createStage(ctx) {
     back.renderOrder = 1;
     const front = make(THREE.FrontSide, 0xdceef8, 0.16, 1.55);
     front.renderOrder = 5;
-    return [back, front];
+    if (!SCENE.glassEdge) return [back, front];
+    const edge = makeGlassEdge(geo, copy);
+    edge.position.copy(front.position);
+    edge.rotation.copy(front.rotation);
+    return [back, front, edge];
   }
 
-  // ------------------------------------------------------- retired-vessel trophies
-  // At a rollover the full vessel "retires" onto the trophy pyramid in the
-  // background and a fresh one takes its place. A trophy is CHEAP — glass
-  // lathe + one solid "money mass" lathe wearing a painted coin-heap texture,
-  // and the whole pyramid renders as one InstancedMesh per part, so 36
-  // trophies cost the same handful of draw calls as one.
+  // ------------------------------------------------------- the full vessels
+  // Two small pyramids beside the current vessel (pyramid.js). A full copy is
+  // CHEAP: a leather bag, or glass + lid around one solid "money mass" that
+  // wears a picture of the real pile. All copies of a part are one
+  // InstancedMesh, made with room for every place up front, so a change of
+  // vessels creates nothing: it only writes matrices.
 
-  function paintCoinHeap(g, w, h) {
-    const r = mulberry32(9);
-    g.fillStyle = '#4a350f';
-    g.fillRect(0, 0, w, h);
-    const tints = ['#b98c33', '#a87e2e', '#93702a', '#9c6432', '#a9adb3', '#c29b3f'];
-    for (let i = 0; i < 150; i++) {
-      const x = r() * w, y = r() * h, cr = 10 + r() * 10;
-      g.fillStyle = tints[(r() * tints.length) | 0];
-      g.beginPath(); g.arc(x, y, cr, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(40,24,4,0.7)';
-      g.lineWidth = 2.5;
-      g.stroke();
-      g.fillStyle = 'rgba(255,236,190,0.16)';
-      g.beginPath(); g.arc(x - cr * 0.3, y - cr * 0.3, cr * 0.4, 0, 7); g.fill();
+  // The real pile, photographed once from the front. The copies are small and
+  // seen from the front, so the picture on a round body reads as real coins.
+  // It always shows the complete pile at rest, whatever the live coins do, and
+  // stays valid until the money is built again or the graphics are lost.
+  let pileShot = null, topShot = null; // from the front, from above
+  let shotStale = true;
+  function pileTarget() {
+    if (!pileShot) {
+      [pileShot, topShot] = [0, 1].map(() => {
+        const t = new THREE.WebGLRenderTarget(256, 256, {
+          samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter,
+        });
+        t.texture.anisotropy = 4;
+        return t;
+      });
     }
+    return pileShot;
+  }
+  function shootPile() {
+    if (!shotStale) return;
+    shotStale = false;
+    pileTarget();
+    const now = meshes.map((m) => m.instanceMatrix.array.slice());
+    for (const it of items) setTransform(it, it.pos.x, it.pos.y, it.pos.z, it.quat, it.s);
+    for (const m of meshes) m.instanceMatrix.needsUpdate = true;
+    const home = { p: live.position.clone(), r: live.rotation.clone(), s: live.scale.x, v: live.visible };
+    // during a change it may stand anywhere
+    live.position.set(0, 0, 0); live.rotation.set(0, 0, 0); live.scale.setScalar(1); live.visible = true;
+    const cam = new THREE.OrthographicCamera(-spec.R, spec.R, spec.fillTop + 0.03, 0, 0.1, 20);
+    cam.position.set(0, 0, 8);
+    const counts = meshes.map((m) => m.count);
+    const hidden = scene.children.filter((o) => o.visible && !o.isLight && o !== live);
+    const inside = live.children.filter((o) => o.visible && !meshes.includes(o));
+    for (const o of [...hidden, ...inside]) o.visible = false;
+    meshes.forEach((m, b) => { m.count = b === tableBucket ? 0 : pile.bucketCounts[b]; });
+    const bg = scene.background;
+    scene.background = new THREE.Color(0x2a1804);
+    key.position.set(2, 5.5, 3.4);
+    renderer.setRenderTarget(pileShot);
+    renderer.render(scene, cam);
+    const down = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
+    const rTop = Math.max(0.05, spec.rIn(spec.fillTop - 0.05) - spec.coinR);
+    down.left = down.bottom = -rTop; down.right = down.top = rTop;
+    down.updateProjectionMatrix();
+    down.position.set(0, spec.topY + 2, 0);
+    down.up.set(0, 0, -1);
+    down.lookAt(0, 0, 0);
+    renderer.setRenderTarget(topShot);
+    // the lamp overhead shines right back at this camera
+    scene.environmentIntensity = 0.3;
+    key.intensity *= 0.45;
+    renderer.render(scene, down);
+    scene.environmentIntensity = 1;
+    key.intensity = SCENE.keyL[1];
+    renderer.setRenderTarget(null);
+    scene.background = bg;
+    meshes.forEach((m, b) => {
+      m.count = counts[b];
+      m.instanceMatrix.array.set(now[b]);
+      m.instanceMatrix.needsUpdate = true;
+    });
+    live.position.copy(home.p); live.rotation.copy(home.r); live.scale.setScalar(home.s); live.visible = home.v;
+    for (const o of [...hidden, ...inside]) o.visible = true;
   }
 
-  // One set of geometries/materials per rebuild, shared by every pyramid slot
-  // and by the in-flight trophy. Each part carries its local transform so the
-  // instanced pyramid and the one-off flyer compose identically.
-  function archiveJarParts() {
+  // One set of geometries/materials per rebuild. Each part carries its local
+  // transform.
+  function copyParts() {
     const ge = SCENE.glassEnv;
     const P = (geo, mat, local, renderOrder) => ({ geo, mat, local, renderOrder });
     const I = new THREE.Matrix4();
+    // soft contact shadow so the copy sits on the table instead of floating
+    const shadow = (r) => P(new THREE.PlaneGeometry(r * 3, r * 3), new THREE.MeshBasicMaterial({
+      map: canvasTexture(64, 64, (g) => {
+        const grad = g.createRadialGradient(32, 32, 4, 32, 32, 31);
+        grad.addColorStop(0, 'rgba(0,0,0,0.62)');
+        grad.addColorStop(0.45, 'rgba(0,0,0,0.34)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 64, 64);
+      }),
+      transparent: true, depthWrite: false,
+    }), new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 0.03, 0), 0);
+
+    if (spec.kind === 'heap') {
+      const bag = dressedModel('bag');
+      if (!bag) return { R: 0.5, H: 0.95, stack: 0.52, under: 0.95, parts: [] };
+      const m = dressedMesh(bag.closed);
+      return { R: 0.5, H: 0.95, stack: 0.52, under: 0.95, parts: [shadow(0.5), P(bag.closed, m.material, I, 0)] };
+    }
+
     const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
-    const geo = modelGeo || new THREE.LatheGeometry(vesselProfile(spec), 32);
-    const thin = !!modelGeo; // double-wall models carry half the milk
-    const back = new THREE.MeshStandardMaterial({
-      color: 0xbfd9e8, roughness: 0.06, metalness: 0,
-      transparent: true, opacity: thin ? 0.028 : 0.055, side: THREE.BackSide,
-      depthWrite: false, envMapIntensity: (thin ? 0.3 : 0.5) * ge,
-    });
-    const front = new THREE.MeshStandardMaterial({
-      color: 0xdceef8, roughness: 0.05, metalness: 0,
-      transparent: true, opacity: thin ? 0.045 : 0.09, side: THREE.FrontSide,
-      depthWrite: false, envMapIntensity: (thin ? 0.9 : 1.55) * ge,
-    });
-    let fillGeo, fillMat, foamGeo = null, foamMat = null;
+    const geo = modelGeo || new THREE.LatheGeometry(vesselProfile(spec, true), 20);
+    // so small, the far side of the glass is not worth drawing
+    const [back, front] = makeGlassPair(geo, ge, !!modelGeo);
+    back.material.dispose();
+    const parts = [shadow(spec.R)];
+    let H = spec.topY;
     if (spec.fillMode === 'liquid') {
       // a retired glass is frozen FULL: solid beer to the fill line plus a
       // settled foam cap — no clip shader needed, nothing animates back
@@ -379,9 +536,8 @@ export function createStage(ctx) {
       // beats the profile lathe.
       const drink = drinkByKey(drinkKey);
       const fullGeo = modelGeo && modelGeo.userData.fullGeo;
-      if (fullGeo) {
-        fillGeo = fullGeo;
-      } else {
+      let fillGeo = fullGeo;
+      if (!fillGeo) {
         const pts = [new THREE.Vector2(0.001, 0.03)];
         for (let i = 0; i <= 16; i++) {
           const y = 0.03 + (spec.fillTop - 0.03) * (i / 16);
@@ -390,11 +546,11 @@ export function createStage(ctx) {
         pts.push(new THREE.Vector2(0.001, spec.fillTop));
         fillGeo = new THREE.LatheGeometry(pts, 24);
       }
-      fillMat = new THREE.MeshStandardMaterial({
+      parts.push(P(fillGeo, new THREE.MeshStandardMaterial({
         color: new THREE.Color(drink.body.deep).lerp(new THREE.Color(drink.body.top), 0.55),
         roughness: 0.55, metalness: 0, envMapIntensity: 0.35 * ge,
         emissive: new THREE.Color(drink.body.top), emissiveIntensity: 0.12,
-      });
+      }), I, 0));
       // the cream head rides the pour's crown
       const capY = fullGeo
         ? fullGeo.boundingBox.max.y - spec.topY * 0.015
@@ -406,254 +562,151 @@ export function createStage(ctx) {
       F(fr * 0.96, capY); F(fr, capY + fh * 0.3);
       F(fr * 0.85, capY + fh * 0.8); F(fr * 0.5, capY + fh * 0.97);
       F(0.001, capY + fh);
-      foamGeo = new THREE.LatheGeometry(fpts, 24);
-      foamMat = new THREE.MeshStandardMaterial({
+      parts.push(P(new THREE.LatheGeometry(fpts, 24), new THREE.MeshStandardMaterial({
         color: drink.foam.color, roughness: 0.92, metalness: 0, envMapIntensity: 0.2 * ge,
-      });
+      }), I, 0));
+      H = Math.max(H, capY + fh);
     } else {
-      // solid fill following the inner profile, domed like a heaped pour
+      // solid body along the inner wall, domed like a heaped pour
+      const top = spec.fillTop + 0.01;
       const pts = [new THREE.Vector2(0.001, 0.03)];
       for (let i = 0; i <= 12; i++) {
-        const y = 0.03 + (spec.fillTop - 0.03) * (i / 12);
+        const y = 0.03 + (top - 0.03) * (i / 12);
         pts.push(new THREE.Vector2(Math.max(0.01, spec.rIn(y) - 0.012), y));
       }
-      const domeR = Math.max(0.02, spec.rIn(spec.fillTop) - 0.012);
-      pts.push(new THREE.Vector2(domeR * 0.66, spec.fillTop + domeR * 0.08));
-      pts.push(new THREE.Vector2(0.001, spec.fillTop + domeR * 0.12));
-      const heapTex = canvasTexture(256, 256, paintCoinHeap);
-      heapTex.wrapS = heapTex.wrapT = THREE.RepeatWrapping;
-      heapTex.repeat.set(3, Math.max(1, Math.round(spec.fillTop * 1.2)));
-      fillGeo = new THREE.LatheGeometry(pts, 24);
-      fillMat = new THREE.MeshStandardMaterial({
-        map: heapTex, color: 0xcfa552, roughness: 0.5, metalness: 0.42, envMapIntensity: 0.45,
-      });
+      pts.push(new THREE.Vector2(0.001, top));
+      const body = new THREE.LatheGeometry(pts, 24);
+      const p = body.attributes.position, uv = body.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / spec.R / 2 + 0.5, p.getY(i) / (spec.fillTop + 0.03));
+      shootPile();
+      parts.push(P(body, new THREE.MeshBasicMaterial({ map: pileShot.texture }), I, 0));
+      const L = lidShape(spec);
+      parts.push(P(lidGeometry(L, 18), lidMaterial(), new THREE.Matrix4().setPosition(0, L.y, 0), 0));
+      H = L.y + L.h;
     }
-    // soft contact shadow so the trophy sits on the floor instead of floating
-    const shadowMat = new THREE.MeshBasicMaterial({
-      map: canvasTexture(64, 64, (g) => {
-        const grad = g.createRadialGradient(32, 32, 4, 32, 32, 31);
-        grad.addColorStop(0, 'rgba(0,0,10,0.5)');
-        grad.addColorStop(1, 'rgba(0,0,10,0)');
-        g.fillStyle = grad;
-        g.fillRect(0, 0, 64, 64);
-      }),
-      transparent: true, depthWrite: false,
-    });
-    const shadowLocal = new THREE.Matrix4()
-      .makeRotationX(-Math.PI / 2)
-      .setPosition(0, 0.015, 0);
-    const parts = [
-      P(new THREE.PlaneGeometry(spec.R * 2.9, spec.R * 2.9), shadowMat, shadowLocal, 0),
-      P(fillGeo, fillMat, I, 0),
-      P(geo, back, I, 1),
-      P(geo, front, I, 5),
-    ];
-    if (foamGeo) parts.push(P(foamGeo, foamMat, I, 0));
+    parts.push(P(geo, front.material, I, 5));
+    if (SCENE.glassEdge) parts.push(P(geo, makeGlassEdge(geo, true).material, I, 6));
     if (spec.handle) { // retired mugs keep the handle
-      const rH = spec.topY * 0.3;
-      const arc = 2.8;
-      const hGeo = new THREE.TorusGeometry(rH, 0.042, 12, 32, arc);
-      const hLocal = new THREE.Matrix4()
-        .makeRotationZ(-arc / 2)
-        .setPosition(spec.R - rH * Math.cos(arc / 2) - 0.02, spec.topY * 0.5, 0);
-      const hBack = new THREE.MeshStandardMaterial({
-        color: 0xbfd9e8, roughness: 0.05, metalness: 0, transparent: true,
-        opacity: 0.07, side: THREE.BackSide, depthWrite: false, envMapIntensity: 0.5 * ge,
-      });
-      const hFront = new THREE.MeshStandardMaterial({
-        color: 0xdceef8, roughness: 0.05, metalness: 0, transparent: true,
-        opacity: 0.16, side: THREE.FrontSide, depthWrite: false, envMapIntensity: 1.55 * ge,
-      });
-      parts.push(P(hGeo, hBack, hLocal, 1), P(hGeo, hFront, hLocal, 5));
+      const hs = buildMugHandle(ge, true);
+      for (const h of hs) { h.updateMatrix(); parts.push(P(h.geometry, h.material, h.matrix.clone(), h.renderOrder)); }
     }
-    return parts;
+    return { R: spec.R, H, stack: 0.99, under: 1, parts };
   }
 
-  // The one-off trophy that FLIES to its pyramid slot (the standing pyramid is
-  // instanced). Reuses the shared part geometries — disposal is idempotent.
-  function makeArchiveJar(scale = 0.85) {
-    const gr = new THREE.Group();
-    archParts = archParts || archiveJarParts();
-    for (const part of archParts) {
-      const m = new THREE.Mesh(part.geo, part.mat);
-      m.renderOrder = part.renderOrder;
-      m.matrixAutoUpdate = false;
-      m.matrix.copy(part.local);
-      gr.add(m);
+  let shelfCls = null, shelfGroup = null, shelfParts = [], shelf = null, shelfStale = false;
+  const shelfTables = {};   // side → { group, grow }
+  const OUT = 2;            // spare places, one per side: vessels that find the shelf full
+
+  const pv = new THREE.Vector3(), sv = new THREE.Vector3(), pq = new THREE.Quaternion();
+  const PM = new THREE.Matrix4(), PL = new THREE.Matrix4(), UPY = new THREE.Vector3(0, 1, 0);
+  function putCopy(i, x, y, z, scale, turn) {
+    PL.compose(pv.set(x, y, z), pq.setFromAxisAngle(UPY, turn), sv.setScalar(Math.max(1e-4, scale)));
+    for (const p of shelfParts) {
+      p.mesh.setMatrixAt(i, PM.multiplyMatrices(PL, p.local));
+      p.mesh.instanceMatrix.needsUpdate = true;
+      p.mesh.count = Math.max(p.mesh.count, i + 1);
     }
-    gr.scale.setScalar(scale);
-    return gr;
+  }
+  const hideCopy = (i) => putCopy(i, 0, -50, 0, 0, 0);
+  // places after the last vessel are not drawn at all
+  const trimCopies = () => { for (const p of shelfParts) p.mesh.count = leaving.length ? shelf.capacity + OUT : standing(); };
+  const standing = () => Math.min(bankedJars, shelf.capacity);
+
+  /** Where full vessel number i (from 0) goes; past the last place it lands in front of the row. */
+  function shelfSpot(i) {
+    const s = shelf.spot(i);
+    const over = i >= shelf.capacity;
+    if (over) { s.x = s.side * (shelf.x0 + shelf.step * 0.5); s.y = -0.02; s.z = shelf.z + shelf.r * 2.1; }
+    return { ...s, scale: shelf.scale, slot: over ? shelf.capacity + (i % 2) : i, over };
   }
 
-  // The pyramid stands BEHIND the vessel (default camera looks from +Z) — far
-  // enough back that the trophies read as set dressing, not foreground. It
-  // caps at 8 rows (36 vessels); past that the HUD count keeps the truth and
-  // new arrivals are absorbed without growing it.
-  const ARCH_MAX = pyramidCapacity(PYRAMID_MAX_ROWS);
-  const ARCH_SCALE = 0.85; // a touch smaller — perspective humility
-
-  // The pyramid stands on its own wooden riser in every scene — trophies on
-  // the bare floor behind the set read as clutter (and behind a table they
-  // sink out of sight entirely). The pyramid's BASE sits level with the
-  // vessel's own support plane, and the riser runs from there down to the
-  // scene floor, however deep that is (pub: −3.65).
-  const ARCH_BASE_Y = -0.02;
-
-  function archRiserH() {
-    const floorY = SCENE.archY !== undefined ? SCENE.archY : -0.02;
-    return Math.max(0.4, ARCH_BASE_Y - floorY + 0.06);
-  }
-
-  function archLayout(n) {
-    const rowCount = pyramidRows(Math.max(1, n)).length;
-    return pyramidSpots(n, {
-      // shoulder to shoulder — glasses in a row TOUCH (a hair of clearance);
-      // anything wider reads as room for one more glass between them
-      dx: spec.R * 2 * ARCH_SCALE + 0.03,
-      dy: spec.topY * ARCH_SCALE * 0.98,
-      y0: ARCH_BASE_Y,
-      // taller pyramids step slightly further back to stay framed
-      z: -(Math.max(7.0, spec.R * 2 + 5.2) + rowCount * 0.4),
+  function buildShelf() {
+    if (shelfGroup) disposeGroup(shelfGroup);
+    shelfGroup = new THREE.Group();
+    shelfStale = false;
+    leaving = []; // a place that was spare may be a real one on the new shelf
+    const copy = copyParts();
+    shelf = shelfLayout(shelfCls || 'wide', spec, copy); // no size yet: any valid one
+    shelfParts = copy.parts.map((part) => {
+      const mesh = new THREE.InstancedMesh(part.geo, part.mat, shelf.capacity + OUT);
+      mesh.renderOrder = part.renderOrder;
+      mesh.frustumCulled = false; // instance bounds don't follow the matrices
+      shelfGroup.add(mesh);
+      return { mesh, local: part.local };
     });
-  }
-
-  function archSlotScale(spot) {
-    return ARCH_SCALE * Math.pow(0.96, spot.row);
-  }
-
-  let archGroup = null, archAnim = null, archParts = null;
-  function buildArchives(excludeSlot) {
-    if (archGroup) disposeGroup(archGroup);
-    archAnim = null;
-    archGroup = new THREE.Group();
-    archParts = null;
-    const n = Math.min(ARCH_MAX, bankedJars);
-    if (n > 0) {
-      archParts = archiveJarParts();
-      const spots = archLayout(n);
-      const M = new THREE.Matrix4();
-      const q = new THREE.Quaternion();
-      const e = new THREE.Euler();
-      const pv = new THREE.Vector3(), sv = new THREE.Vector3();
-      for (const part of archParts) {
-        const im = new THREE.InstancedMesh(part.geo, part.mat, n);
-        im.renderOrder = part.renderOrder;
-        // instance bounds don't follow the spread-out matrices — never cull
-        im.frustumCulled = false;
-        for (let k = 0; k < n; k++) {
-          if (k === excludeSlot) {
-            M.makeScale(0, 0, 0); // the flyer is mid-air — hide its slot
-          } else {
-            const s = spots[k];
-            const sc = archSlotScale(s);
-            q.setFromEuler(e.set(0, (k * 1.7) % (Math.PI * 2), 0));
-            M.compose(pv.set(s.x, s.y, s.z), q, sv.set(sc, sc, sc));
-            M.multiply(part.local);
-          }
-          im.setMatrixAt(k, M);
-        }
-        im.instanceMatrix.needsUpdate = true;
-        archGroup.add(im);
-      }
-      archGroup.add(archRiser(spots));
+    for (let i = 0; i < shelf.capacity + OUT; i++) {
+      if (i < standing()) {
+        const s = shelfSpot(i);
+        putCopy(i, s.x, s.y, s.z, s.scale, s.turn);
+      } else hideCopy(i);
     }
-    scene.add(archGroup);
+    // a scene whose own table is too small lends each pyramid a little one
+    for (const side of [-1, 1]) {
+      delete shelfTables[side];
+      if (SCENE.sides) continue;
+      const group = shelfTable(side);
+      shelfGroup.add(group);
+      shelfTables[side] = { group, grow: standing() > (side < 0 ? 0 : 1) ? 1 : 0 };
+      group.visible = shelfTables[side].grow > 0;
+    }
+    trimCopies();
+    scene.add(shelfGroup);
+    cold = true;
   }
 
-  function paintPlanks(g, w, h) {
-    const r = mulberry32(31);
-    g.fillStyle = '#5d4226';
-    g.fillRect(0, 0, w, h);
-    const planks = 5;
-    for (let p = 0; p < planks; p++) {
-      const y = (p / planks) * h;
-      g.fillStyle = `rgba(${70 + (r() * 26) | 0},${48 + (r() * 18) | 0},${26 + (r() * 10) | 0},0.55)`;
-      g.fillRect(0, y + 1, w, h / planks - 2);
-      g.strokeStyle = 'rgba(24,14,6,0.8)';
-      g.lineWidth = 2;
-      g.strokeRect(-2, y, w + 4, h / planks);
-      // grain streaks
-      g.strokeStyle = 'rgba(30,18,8,0.25)';
-      g.lineWidth = 1;
-      for (let s = 0; s < 7; s++) {
-        const gy = y + 3 + r() * (h / planks - 6);
-        g.beginPath();
-        g.moveTo(0, gy);
-        g.bezierCurveTo(w * 0.3, gy + (r() - 0.5) * 4, w * 0.7, gy + (r() - 0.5) * 4, w, gy);
-        g.stroke();
-      }
-    }
-  }
-
-  // The trophy table: a plank top under the whole bottom row, standing on
-  // four legs down to the scene floor. On flat-floor scenes (abstract,
-  // metro) the legs would be stubs, so the top lies as a low board instead.
-  function archRiser(spots) {
-    let minX = Infinity, maxX = -Infinity, y = 0, z = 0;
-    for (const s of spots) {
-      if (s.row !== 0) continue;
-      minX = Math.min(minX, s.x);
-      maxX = Math.max(maxX, s.x);
-      y = s.y; z = s.z;
-    }
+  // a small dark wooden side table under one pyramid, down to the scene's floor
+  function shelfTable(side) {
     const gr = new THREE.Group();
-    const w = (maxX - minX) + spec.R * 2.7;
-    const d = spec.R * 2.9;
-    const cx = (minX + maxX) / 2;
-    const topH = 0.14;
-    const tex = canvasTexture(256, 128, paintPlanks);
-    const top = new THREE.Mesh(
-      new THREE.BoxGeometry(w, topH, d),
-      new THREE.MeshStandardMaterial({
-        map: tex, color: 0xb99a78, roughness: 0.9, metalness: 0, envMapIntensity: 0.22,
-      })
-    );
-    top.position.set(cx, y - topH / 2, z);
+    const inner = shelf.x0 - shelf.r * 1.25, outer = shelf.halfWidth + shelf.r * 0.25;
+    // deep enough for the vessel that finds the shelf full and lands in front
+    const w = outer - inner, d = shelf.r * 5.2, front = shelf.r * 0.9;
+    // it grows from here; a hair under the scene's own table, which covers it where they meet
+    gr.position.set(side * (inner + w / 2), -0.028, shelf.z + front);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, d), new THREE.MeshStandardMaterial({
+      map: canvasTexture(256, 64, (g, W, H) => paintPlanks(g, W, H, { base: '#4a3120', planks: 3, seed: 31, horizontal: true })),
+      roughness: 0.85, envMapIntensity: 0.22,
+    }));
+    top.position.y = -0.045;
     gr.add(top);
     const floorY = SCENE.archY !== undefined ? SCENE.archY : -0.02;
-    const legH = y - topH - floorY;
-    if (legH > 0.25) {
-      const legMat = new THREE.MeshStandardMaterial({
-        color: 0x4a3520, roughness: 0.85, metalness: 0, envMapIntensity: 0.18,
-      });
-      const legGeo = new THREE.CylinderGeometry(0.07, 0.09, legH, 10);
-      const ix = Math.max(0.16, w / 2 - 0.3);
-      const iz = Math.max(0.14, d / 2 - 0.24);
+    const legH = -0.11 - floorY;
+    if (legH > 0.2) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x35220f, roughness: 0.85, envMapIntensity: 0.18 });
+      const geo = new THREE.CylinderGeometry(0.035, 0.045, legH, 8);
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        const leg = new THREE.Mesh(legGeo, legMat);
-        leg.position.set(cx + sx * ix, floorY + legH / 2, z + sz * iz);
+        const leg = new THREE.Mesh(geo, mat);
+        leg.position.set(sx * (w / 2 - 0.09), floorY + 0.028 + legH / 2, sz * (d / 2 - 0.09));
         gr.add(leg);
       }
     }
     return gr;
   }
 
+  function updateShelfTables(dt, need) {
+    for (const side of [-1, 1]) {
+      const t = shelfTables[side];
+      if (!t || t.grow >= 1 || need <= (side < 0 ? 0 : 1)) continue;
+      t.grow = Math.min(1, t.grow + dt / 0.35);
+      t.group.visible = true;
+      t.group.scale.setScalar(Math.max(0.01, 1 - (1 - t.grow) ** 3));
+    }
+  }
+
   // ---------------------------------------------------------------- scenery
 
   let poolCanvas = null, poolTex = null, poolMesh = null;
   function paintPool() {
-    const col = SCENE.poolColor === 'theme' ? theme.beam : SCENE.poolColor;
     const g = poolCanvas.getContext('2d');
-    g.clearRect(0, 0, 256, 256);
-    if (SCENE.beamInt > 0) {
-      const grad = g.createRadialGradient(128, 128, 10, 128, 128, 126);
-      grad.addColorStop(0, `rgba(${col},0.30)`);
-      grad.addColorStop(0.55, `rgba(${col},0.10)`);
-      grad.addColorStop(1, `rgba(${col},0)`);
-      g.fillStyle = grad;
-      g.fillRect(0, 0, 256, 256);
-    }
     const sh = g.createRadialGradient(128, 128, 8, 128, 128, 52);
-    sh.addColorStop(0, 'rgba(0,0,12,0.55)');
-    sh.addColorStop(1, 'rgba(0,0,12,0)');
+    sh.addColorStop(0, 'rgba(0,0,0,0.55)');
+    sh.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = sh;
     g.fillRect(0, 0, 256, 256);
-    poolTex.needsUpdate = true;
   }
 
   // Dispose a prop group fully — geometries, materials, canvas maps,
   // instances. Model geometries are cache-owned (userData.keepForever) and
-  // survive every sweep: vessel, trophies and the next rebuild share them.
+  // survive every sweep: vessel, full copies and the next rebuild share them.
   function disposeGroup(gr) {
     scene.remove(gr);
     gr.traverse((o) => {
@@ -670,14 +723,19 @@ export function createStage(ctx) {
   }
 
   // Swap the whole set: dispose the previous group, build the new one sized to
-  // the vessel; the retired-jar trophies re-dress themselves for the new set.
-  let sceneryGroup = null;
+  // the vessel.
+  let sceneryGroup = null, sky = null;  // sky: a far picture that travels with the camera
   function buildScenery() {
     if (sceneryGroup) disposeGroup(sceneryGroup);
     sceneryGroup = new THREE.Group();
-    SCENE.build(sceneryGroup, spec);
+    sky = SCENE.build(sceneryGroup, spec) || null;
     scene.add(sceneryGroup);
-    buildArchives();
+    // a set built from a model shows up the moment the model is parsed
+    const wait = (SCENE.needs || []).filter((k) => !dressedModel(k));
+    if (wait.length) {
+      const S = SCENE;
+      Promise.all(wait.map(whenDressed)).then(() => { if (SCENE === S && !(SCENE.needs || []).some((k) => !dressedModel(k))) buildScenery(); });
+    }
 
     if (!poolMesh) {
       // one texture: spotlight pool on the support + contact shadow under the vessel
@@ -693,129 +751,75 @@ export function createStage(ctx) {
       poolMesh.position.y = 0.012;
       scene.add(poolMesh);
     }
-    poolMesh.scale.setScalar(Math.max(0.55, (spec.R + 1.0) / 1.85));
-    if (beamMesh) beamMesh.visible = SCENE.beamInt > 0;
-    if (dustPts) dustPts.visible = SCENE.beamInt > 0; // the dust lives in the beam
+    poolMesh.scale.setScalar(SCENE.fit ? (spec.footR || spec.R) * 1.5 : Math.max(0.55, (spec.R + 1.0) / 1.85));
   }
-
-  // ---------------------------------------------------------------- beam + dust
-
-  let beamMat = null, beamMesh = null;
-  function sizeBeam() {
-    const h = spec.topY + 2.1;
-    const geo = new THREE.CylinderGeometry(
-      Math.max(0.3, spec.mouthR + 0.25),
-      THREE.MathUtils.clamp(spec.R * 2.4, 1.5, 3.2),
-      h, 40, 1, true
-    );
-    if (beamMesh) {
-      beamMesh.geometry.dispose();
-      beamMesh.geometry = geo;
-    } else {
-      beamMesh = new THREE.Mesh(geo, beamMat);
-      beamMesh.frustumCulled = false;
-      scene.add(beamMesh);
-    }
-    beamMesh.position.y = h / 2 + 0.05;
-    beamMesh.visible = SCENE.beamInt > 0;
-  }
-
-  function buildBeam() {
-    const c = sceneRGB(SCENE.beamColor);
-    beamMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      uniforms: {
-        uInt: { value: SCENE.beamInt },
-        uColor: { value: new THREE.Vector3(c[0], c[1], c[2]) },
-      },
-      vertexShader: BEAM_VS,
-      fragmentShader: BEAM_FS,
-    });
-  }
-  buildBeam();
-
-  // Dust motes drifting down through the beam — fully shader-animated, zero CPU.
-  let dustMat = null, dustPts = null;
-  function buildDust() {
-    const N = 110;
-    const pos = new Float32Array(N * 3);
-    const seed = new Float32Array(N);
-    const size = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
-      const r = Math.sqrt(rng()) * 2.0, th = rng() * Math.PI * 2;
-      pos[i * 3] = Math.cos(th) * r;
-      pos[i * 3 + 1] = rng() * 4.6;
-      pos[i * 3 + 2] = Math.sin(th) * r;
-      seed[i] = rng();
-      size[i] = 0.02 + rng() * 0.035;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
-    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-    const dc = sceneRGB(SCENE.dustColor);
-    dustMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uScale: { value: 600 },
-        uColor: { value: new THREE.Vector3(dc[0], dc[1], dc[2]) },
-      },
-      vertexShader: `
-        attribute float aSeed; attribute float aSize;
-        uniform float uTime; uniform float uScale;
-        varying float vA;
-        void main() {
-          vec3 p = position;
-          p.y = mod(p.y - uTime * (0.05 + aSeed * 0.1), 4.6);
-          p.x += sin(uTime * 0.25 + aSeed * 40.0) * 0.1;
-          float hFade = smoothstep(0.0, 0.5, p.y) * (1.0 - smoothstep(3.6, 4.6, p.y));
-          float rFade = 1.0 - smoothstep(1.1, 2.1, length(p.xz));
-          vA = (0.22 + aSeed * 0.3) * hFade * rFade;
-          vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * uScale / max(0.1, -mv.z);
-          gl_Position = projectionMatrix * mv;
-        }`,
-      fragmentShader: `
-        varying float vA; uniform vec3 uColor;
-        void main() {
-          float r = length(gl_PointCoord * 2.0 - 1.0);
-          gl_FragColor = vec4(uColor, vA * pow(max(0.0, 1.0 - r), 2.0));
-        }`,
-    });
-    dustPts = new THREE.Points(geo, dustMat);
-    dustPts.frustumCulled = false;
-    scene.add(dustPts);
-  }
-  if (!REDUCED) buildDust();
 
   // ---------------------------------------------------------------- pile precompute
 
-  const { BUCKETS, billGeo } = createMoneyAssets(CFG);
+  let money = createMoney(moneyLook(moneyWish, currency), CFG);
+  // one extra kind at the end: the gold coins that lie on the table
+  let KINDS = [], tableBucket = -1;
+  function applyMoney() {
+    KINDS = [...money.buckets, money.buckets.find((b) => b.key === 'gold')];
+    tableBucket = KINDS.length - 1;
+  }
+  applyMoney();
+
+  // Coins of a heap vessel, in the order that keeps the heap round (heap.js).
+  // Notes stand upright in the middle and stick out at the top.
+  function heapItems(rng, billRatio) {
+    const eul = new THREE.Euler();
+    return heapPlaces(spec.heap, spec.coinR, spec.coinH, rng).map((p) => {
+      const isBill = p.d < 0.5 && rng() < billRatio * 1.15;
+      const bucket = isBill ? money.pickBill(rng) : money.pickCoin(rng);
+      const B = KINDS[bucket];
+      const quat = new THREE.Quaternion();
+      if (isBill) {
+        const turn = (rng() - 0.5) * 1.7 + (rng() < 0.3 ? Math.PI : 0); // some show their back
+        quat.setFromEuler(eul.set((rng() - 0.5) * 0.4, turn, (rng() - 0.5) * 0.55, 'YXZ'));
+      } else {
+        quat.setFromEuler(eul.set(
+          (rng() - 0.5) * 0.5 + Math.sin(p.dir) * p.lean, rng() * Math.PI * 2,
+          (rng() - 0.5) * 0.5 - Math.cos(p.dir) * p.lean, 'XZY'));
+      }
+      return {
+        kind: B.kind, bucket, pos: new THREE.Vector3(p.x, p.y + (isBill ? 0.09 : 0), p.z), quat,
+        tint: Math.floor(rng() * B.tints.length),
+        s: B.scale[0] + rng() * (B.scale[1] - B.scale[0]), slot: 0,
+      };
+    });
+  }
 
   function buildPile() {
-    const items = [];
+    let items = [];
     const eul = new THREE.Euler();
     const qYaw = new THREE.Quaternion(), qTilt = new THREE.Quaternion(), qFlat = new THREE.Quaternion();
     qFlat.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
 
     // per-vessel deterministic stream → a vessel's pile is identical every
     // session, independent of build order
-    const rng = mulberry32(9000 + [...spec.key].reduce((a, ch) => a + ch.charCodeAt(0), 0) + (billsOn ? 7 : 0));
+    const rng = mulberry32(9000 + [...spec.key].reduce((a, ch) => a + ch.charCodeAt(0), 0) + (billsOn && money.notes === 'switch' ? 7 : 0));
 
     // notes only when enabled, and never in vessels narrower than a folded bill
-    const billRatio = (billsOn && spec.rIn(spec.fillBottom + 0.05) > 0.32) ? CFG.billRatio : 0;
+    const notesOn = money.notes === 'always' || (money.notes === 'switch' && billsOn);
+    const billRatio = (notesOn && spec.rIn(spec.fillBottom + 0.05) > 0.32) ? money.billRatio : 0;
+    // Notes that always come along (dollars) lie against the glass, face
+    // outwards: in the middle of a jar nobody would see them. Enough to cover
+    // about half of the wall, so that the coins still show the level.
+    const wallNotes = billRatio > 0 && money.notes === 'always';
+    // They end under the shoulder: a stiff note does not fit through a neck.
+    const wallTop = Math.min(spec.fillTop, spec.kind === 'jar' ? spec.wallTop : 9);
+    const wallH = wallTop - 0.12 - spec.fillBottom;
+    const wallCount = wallNotes ? Math.round(1.05 * Math.PI * spec.rIn(spec.fillBottom + wallH * 0.4) * wallH / (money.noteW * money.noteH)) : 0;
+    let wallNext = spec.fillBottom + 0.10, wallTurn = rng() * 7;
 
-    const cr = CFG.coinR;
+    if (spec.kind === 'heap') items = heapItems(rng, billRatio);
+
+    const cr = spec.coinR;
     let y = spec.fillBottom;
-    while (y <= spec.fillTop) {
+    while (spec.kind !== 'heap' && y <= spec.fillTop) {
       const rl = spec.rIn(y);
-      const mr = Math.max(0.02, rl - 0.02 - cr);
+      const mr = Math.max(0.02, rl + 0.012 - cr); // the outermost coins touch the glass
       const rlcr = rl / cr;
       // narrow vessels leave no room to tilt — coins lie nearly flat, like real
       // coins in a tiny jar; wide vessels get a gently tumbled look
@@ -833,7 +837,7 @@ export function createStage(ctx) {
         }
       } else {
         // exact concentric-ring packing for ALL real vessels: coins in a layer
-        // can never overlap sideways (inner rings first — mound stays central)
+        // can never overlap sideways (inner rings first)
         const rings = [];
         for (let r = mr; r > cr * 0.55; r -= cr * 2.02) rings.push(r);
         if (!rings.length || rings[rings.length - 1] >= cr * 2.0) rings.push(0);
@@ -845,7 +849,7 @@ export function createStage(ctx) {
           const phase = rng() * Math.PI * 2;
           for (let j = 0; j < cnt; j++) {
             slots.push({
-              rad: Math.min(mr, rr * (1 + (rng() - 0.5) * 0.05)),
+              rad: rr === mr ? rr * (1 - rng() * 0.01) : Math.min(mr, rr * (1 + (rng() - 0.5) * 0.05)),
               th: phase + ((j + (rng() - 0.5) * 0.14) / cnt) * Math.PI * 2,
             });
           }
@@ -855,7 +859,7 @@ export function createStage(ctx) {
         let rad = slot.rad;
         const th = slot.th;
         const quat = new THREE.Quaternion();
-        const isBill = rng() < billRatio;
+        const isBill = !wallNotes && rng() < billRatio;
         // bills are wide — keep them off the glass wall
         if (isBill) rad = Math.min(rad, Math.max(0.03, spec.rIn(y) - 0.04 - 0.27));
         const yJit = spec.stage ? 0.03 : spec.coinH;
@@ -869,18 +873,29 @@ export function createStage(ctx) {
         }
         let bucket;
         if (isBill) {
-          const r = rng();
-          bucket = r < 0.35 ? 3 : r < 0.65 ? 4 : r < 0.85 ? 5 : 6; // €5/€10/€20/€50
+          bucket = money.pickBill(rng);
         } else {
-          const r = rng();
-          bucket = r < 0.2 ? 1 : r < 0.75 ? 0 : 2; // copper / gold / bimetallic
+          bucket = money.pickCoin(rng);
         }
-        const B = BUCKETS[bucket];
+        const B = KINDS[bucket];
         items.push({
           kind: B.kind, bucket, pos, quat,
           tint: Math.floor(rng() * B.tints.length),
-          s: isBill ? 0.93 + rng() * 0.14 : B.scale[0] + rng() * (B.scale[1] - B.scale[0]),
+          s: B.scale[0] + rng() * (B.scale[1] - B.scale[0]),
           slot: 0,
+        });
+      }
+      while (wallNotes && y >= wallNext && y <= wallTop - 0.12) {
+        const bucket = money.pickBill(rng), th = wallTurn;
+        wallTurn += 2.399963; // golden angle: they never line up
+        wallNext += wallH / wallCount;
+        // right behind the glass, in front of the coins, leaning with the wall
+        const lean = Math.atan((spec.rIn(y + 0.11) - spec.rIn(y - 0.05)) / 0.16);
+        const rad = spec.rIn(y + 0.03) + (spec.kind === 'sphere' ? -0.012 : 0.012);
+        items.push({
+          kind: 'bill', bucket, tint: 0, s: 1, slot: 0,
+          pos: new THREE.Vector3(Math.cos(th) * rad, y + 0.03, Math.sin(th) * rad),
+          quat: new THREE.Quaternion().setFromEuler(eul.set(lean, Math.PI / 2 - th, (rng() - 0.5) * 0.9, 'YXZ')),
         });
       }
       // flatter coins stack tighter (real small-jar behaviour)
@@ -891,8 +906,8 @@ export function createStage(ctx) {
     // The last few bills stand up in the neck, poking out of the mouth —
     // the iconic full-tip-jar look. Only for jars with a real neck.
     const poked = [];
-    if (spec.kind === 'jar' && spec.mouthR > 0.17) {
-      const pokeY = Math.min(spec.topY - 0.1, spec.fillTop + 0.16);
+    if (spec.kind === 'jar' && spec.mouthR > 0.17 && !wallNotes) {
+      const pokeY = Math.min(spec.topY - 0.42, spec.fillTop + 0.05); // stays under the lid
       for (let i = items.length - 1; i >= Math.floor(items.length * 0.86) && poked.length < 6; i--) {
         const it = items[i];
         if (it.kind !== 'bill') continue;
@@ -905,71 +920,41 @@ export function createStage(ctx) {
       }
     }
 
-    // ---- clean pile top: trim the raw sim to the vessel's round target so the
-    // 100% moment looks intentional (the host never sees these euros — fill is
-    // commanded in goal fractions — but the trim keeps piles tidy and stable).
-    if (spec.target && !billRatio) {
-      let total = 0;
-      for (const it of items) total += BUCKETS[it.bucket].value;
-      while (items.length > 1 && total - BUCKETS[items[items.length - 1].bucket].value >= spec.target) {
-        total -= BUCKETS[items.pop().bucket].value;
-      }
-      for (let i = items.length - 1; i >= 0 && total - spec.target >= 0.5; i--) {
-        const it = items[i];
-        if (it.kind !== 'coin') continue;
-        const v = BUCKETS[it.bucket].value;
-        if (v === 2 && total - spec.target >= 1.5) { it.bucket = 0; total -= 1.5; }
-        else if (v === 0.5) { it.bucket = 1; total -= 0.45; }
-      }
+    // ---- the large jars hold thousands of coins, and the ones deep inside are
+    // never seen: `core` with its picture stands there. Keep the wall, the top
+    // of the full pile and enough of the rest for a lively surface on the way up.
+    if (spec.kind !== 'heap' && items.length > 900) {
+      const huge = items.length > 5000;
+      const top = spec.fillTop - (huge ? 1.6 : 3.2) * spec.layerStep;
+      const keep = huge ? 0.04 : 0.45 - items.length / 12000;
+      items = items.filter((it) => it.kind === 'bill' || it.pos.y > top
+        || Math.hypot(it.pos.x, it.pos.z) > spec.rIn(it.pos.y) - 0.02 - cr * (huge ? 1.7 : 2.6) || rng() < keep);
     }
 
-    // ---- overflow (100–200%): when tips exceed the goal, coins land AROUND
-    // the vessel on the scene's support — a growing ring mound. Same
-    // deterministic ring packing, on an annulus from the vessel foot out to
-    // the scene's spill radius. Coins only; capped at ~the inside value or a
-    // sane mound height, whichever comes first.
+    // ---- "full": a dozen coins roll onto the table around the vessel. They
+    // are decoration for the last moment; the level itself is all inside.
     const nIn = items.length;
-    let vIn = 0;
-    for (const it of items) vIn += BUCKETS[it.bucket].value;
-    const footR = spec.kind === 'bucket' ? spec.rBot : spec.R; // sphere: start beyond the bulge
-    const r0 = footR + cr + 0.06;
-    const r1 = Math.max(SCENE.spillR ? SCENE.spillR(spec) : spec.R + 0.34, r0 + 0.23);
-    const oy0 = -0.02 + spec.coinH * 0.5 + 0.004; // resting on the support top
-    const oyMax = oy0 + Math.max(0.28, Math.min(0.9, spec.topY * 0.3));
-    let oy = oy0, vOut = 0;
-    while (vOut < vIn && oy < oyMax) {
-      const rTop = Math.max(r0 + 0.09, r1 - (oy - oy0) * 0.7); // talus slope — the mound tapers
-      const tilt = 0.05 + Math.min(0.1, (rTop - r0) * 0.1);
-      for (let rr = r0; rr <= rTop + 0.001; rr += cr * 2.02) {
-        const cnt = Math.max(1, Math.floor(Math.PI / Math.asin(Math.min(1, cr / Math.max(rr, cr * 1.02)))));
-        const phase = rng() * Math.PI * 2;
-        for (let j = 0; j < cnt; j++) {
-          const th = phase + ((j + (rng() - 0.5) * 0.14) / cnt) * Math.PI * 2;
-          const rad = rr + (rng() - 0.5) * 0.02;
-          const quat = new THREE.Quaternion().setFromEuler(
-            eul.set((rng() - 0.5) * 2 * tilt, rng() * Math.PI * 2, (rng() - 0.5) * 2 * tilt));
-          const r = rng();
-          const bucket = r < 0.2 ? 1 : r < 0.75 ? 0 : 2; // copper / gold / bimetallic
-          const B = BUCKETS[bucket];
-          items.push({
-            kind: 'coin', bucket, out: true,
-            pos: new THREE.Vector3(Math.cos(th) * rad, oy + (rng() - 0.5) * spec.coinH * 0.6, Math.sin(th) * rad),
-            quat, tint: Math.floor(rng() * B.tints.length),
-            s: B.scale[0] + rng() * (B.scale[1] - B.scale[0]),
-            slot: 0,
-          });
-          vOut += B.value;
-        }
-      }
-      oy += spec.layerStep * 0.86 * (0.94 + rng() * 0.12);
+    const reach = SCENE.fit ? spec.R + 0.5 * spec.k : SCENE.spillR ? SCENE.spillR(spec) : spec.R + 0.34;
+    const r0 = spec.R + cr + 0.05, r1 = Math.max(r0 + 0.04, reach);
+    const gold = KINDS[tableBucket];
+    for (let j = 0; j < CFG.tableCoins; j++) {
+      const th = ((j + 0.5 + (rng() - 0.5) * 0.7) / CFG.tableCoins) * Math.PI * 2;
+      const rad = r0 + (r1 - r0) * rng();
+      items.push({
+        kind: 'coin', bucket: tableBucket, out: true,
+        pos: new THREE.Vector3(Math.cos(th) * rad, -0.02 + spec.coinH * 0.5 + 0.004 + 0.012, Math.sin(th) * rad),
+        quat: new THREE.Quaternion().setFromEuler(eul.set((rng() - 0.5) * 0.1, rng() * Math.PI * 2, (rng() - 0.5) * 0.1, 'XYZ')),
+        tint: Math.floor(rng() * gold.tints.length),
+        s: gold.scale[0] + rng() * (gold.scale[1] - gold.scale[0]), slot: 0,
+      });
     }
 
     // per-bucket slots + prefix counts (sequence prefix → InstancedMesh.count)
-    const bucketCounts = BUCKETS.map(() => 0);
-    const prefs = BUCKETS.map(() => [0]);
+    const bucketCounts = KINDS.map(() => 0);
+    const prefs = KINDS.map(() => [0]);
     for (const it of items) {
       it.slot = bucketCounts[it.bucket]++;
-      for (let b = 0; b < BUCKETS.length; b++) prefs[b].push(bucketCounts[b]);
+      for (let b = 0; b < KINDS.length; b++) prefs[b].push(bucketCounts[b]);
     }
     return { items, bucketCounts, prefs, poked, nIn };
   }
@@ -979,45 +964,75 @@ export function createStage(ctx) {
   let meshes = [];
   let coinGeo = null;
 
+  let bentGeo = null, stream = null, core = null;
+
+  // a note that lies against the inside of a round glass
+  function bendNote(geo, radius) {
+    const g = geo.clone(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = p.getX(i) / radius, rr = radius + p.getZ(i) * 0.6;
+      p.setX(i, Math.sin(a) * rr);
+      p.setZ(i, Math.cos(a) * rr - radius);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+
+  function coinMaterial(B) {
+    // metalness < 1 leaves a diffuse floor so coins never go fully black
+    return new THREE.MeshStandardMaterial({
+      map: B.map, metalness: 0.82, roughness: 0.34, envMapIntensity: 1.25 * (SCENE.coinEnv || 1),
+      emissive: SCENE.coinWarm || 0, emissiveMap: SCENE.coinWarm ? B.map : null,
+    });
+  }
+
   function buildMoney() {
     for (const m of meshes) {
-      scene.remove(m);
-      const mats = Array.isArray(m.material) ? m.material : [m.material];
-      for (const mat of mats) mat.dispose();
+      m.removeFromParent();
+      m.material.dispose();
       m.dispose(); // frees instance buffers
     }
+    if (stream) { stream.removeFromParent(); stream.material.dispose(); stream.dispose(); }
     if (coinGeo) coinGeo.dispose();
+    if (bentGeo) bentGeo.dispose();
+    bentGeo = null;
+    coinGeo = coinGeometry(spec.coinR, spec.coinH);
     if (spec.fillMode === 'liquid') {
+      buildStream();
       // beer, not coins: the whole instanced-money machinery goes dormant
       // (empty pile → every coin path in the loop self-disables)
-      coinGeo = null;
-      pile = { items: [], bucketCounts: BUCKETS.map(() => 0), prefs: BUCKETS.map(() => [0]), poked: [], nIn: 0 };
+      pile = { items: [], bucketCounts: KINDS.map(() => 0), prefs: KINDS.map(() => [0]), poked: [], nIn: 0 };
       items = pile.items;
+      buildCore();
       meshes = [];
       return;
     }
-    coinGeo = new THREE.CylinderGeometry(CFG.coinR, CFG.coinR, spec.coinH, 16);
 
     pile = buildPile();
     items = pile.items;
+    shotStale = true;
+    buildCore();
+    if (items.length > 900) { // coins so small that fewer corners look round
+      coinGeo.dispose();
+      coinGeo = coinGeometry(spec.coinR, spec.coinH, items.length > 2600 ? 7 : items.length > 2200 ? 8 : 10);
+    }
+    buildStream();
+    if (money.notes === 'always' && spec.kind !== 'heap') {
+      bentGeo = bendNote(money.billGeo, spec.rIn(spec.fillBottom + 0.3) + 0.012);
+    }
 
-    meshes = BUCKETS.map((B, b) => {
+    meshes = KINDS.map((B, b) => {
       const cap = Math.max(1, pile.bucketCounts[b]);
-      let mesh;
-      if (B.kind === 'coin') {
-        // cylinder groups: [side, top, bottom] — caps get the face, side stays clean metal
-        // metalness < 1 leaves a diffuse floor so coins never go fully black
-        const capMat = new THREE.MeshStandardMaterial({ map: B.map, metalness: 0.82, roughness: 0.34, envMapIntensity: 1.25 });
-        const sideMat = new THREE.MeshStandardMaterial({ color: B.side, metalness: 0.85, roughness: 0.36, envMapIntensity: 1.2 });
-        mesh = new THREE.InstancedMesh(coinGeo, [sideMat, capMat, capMat], cap);
-      } else {
-        mesh = new THREE.InstancedMesh(billGeo, new THREE.MeshStandardMaterial({
-          map: B.map, metalness: 0, roughness: 0.8, side: THREE.DoubleSide, envMapIntensity: 0.4,
+      const mesh = B.kind === 'coin'
+        ? new THREE.InstancedMesh(coinGeo, coinMaterial(B), cap)
+        : new THREE.InstancedMesh(bentGeo || money.billGeo, new THREE.MeshStandardMaterial({
+          map: B.map, metalness: 0, roughness: 0.8, envMapIntensity: 0.4,
+          side: money.look === 'usd' ? THREE.FrontSide : THREE.DoubleSide,
         }), cap);
-      }
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false; // matrices stream in; geometry-based culling would be wrong
-      scene.add(mesh);
+      // the money moves with the vessel, the coins on the table stay
+      (b === tableBucket ? scene : live).add(mesh);
       return mesh;
     });
 
@@ -1025,7 +1040,7 @@ export function createStage(ctx) {
     const M = new THREE.Matrix4();
     for (const it of items) {
       const mesh = meshes[it.bucket];
-      col.setHex(BUCKETS[it.bucket].tints[it.tint]);
+      col.setHex(KINDS[it.bucket].tints[it.tint]);
       mesh.setColorAt(it.slot, col);
       M.compose(it.pos, it.quat, new THREE.Vector3(it.s, it.s, it.s));
       mesh.setMatrixAt(it.slot, M);
@@ -1035,6 +1050,28 @@ export function createStage(ctx) {
       m.count = 0;
     }
   }
+
+  // Coins in the air during a change of vessels: poured into the bag, or
+  // raining into the vessel while a large tip fills several.
+  const STREAM = 56;
+  function buildStream() {
+    const gold = KINDS[tableBucket];
+    stream = new THREE.InstancedMesh(coinGeo, coinMaterial(gold), STREAM);
+    stream.frustumCulled = false;
+    stream.visible = false;
+    const c = new THREE.Color();
+    for (let i = 0; i < STREAM; i++) stream.setColorAt(i, c.setHex(gold.tints[i % gold.tints.length]));
+    scene.add(stream);
+  }
+  const SE = new THREE.Euler(), SQ = new THREE.Quaternion(), SP = new THREE.Vector3(), SS = new THREE.Vector3(), SM = new THREE.Matrix4();
+  const streamCtl = {
+    show(n) { stream.count = n; stream.visible = n > 0; },
+    at(i, x, y, z) {
+      SQ.setFromEuler(SE.set(i * 1.7 + y * 2.6, i * 2.9, i * 0.8 + y * 1.9));
+      stream.setMatrixAt(i, SM.compose(SP.set(x, y, z), SQ, SS.setScalar(1)));
+      stream.instanceMatrix.needsUpdate = true;
+    },
+  };
 
   // ---------------------------------------------------------------- sparkles
 
@@ -1235,7 +1272,7 @@ export function createStage(ctx) {
       const i = confCursor;
       confCursor = (confCursor + 1) % CONF;
       confPos[i * 3] = (rng() - 0.5) * 0.6;
-      confPos[i * 3 + 1] = spec.topY + 0.15 + rng() * 0.2;
+      confPos[i * 3 + 1] = (spec.dropY || spec.topY) + 0.15 + rng() * 0.2;
       confPos[i * 3 + 2] = (rng() - 0.5) * 0.6;
       confVel[i * 3] = (rng() - 0.5) * 3.6;
       confVel[i * 3 + 1] = 2.0 + rng() * 2.6;
@@ -1296,6 +1333,54 @@ export function createStage(ctx) {
 
   function updateCounts() {
     for (let b = 0; b < meshes.length; b++) meshes[b].count = pile.prefs[b][spawnedN];
+    fillCore(spawnedN - air.length);
+  }
+
+  // Coins lie loosely, and through a clear jar one would see the gaps between
+  // them. A body behind the outer coins wears the picture of the pile and ends
+  // a little below its top.
+  function buildCore() {
+    if (core) {
+      for (const m of [core, core.userData.cap]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
+      core = null;
+    }
+    if (spec.kind === 'heap' || !items.length || spec.rIn(spec.fillBottom + 0.05) < 0.3) return;
+    const pts = [];
+    for (let i = 0; i <= 12; i++) {
+      const y = spec.fillBottom + (spec.fillTop - spec.fillBottom) * (i / 12);
+      pts.push(new THREE.Vector2(Math.max(0.02, spec.rIn(y) - spec.coinR * 1.5), y));
+    }
+    const geo = new THREE.LatheGeometry(pts, 24);
+    const p = geo.attributes.position, uv = geo.attributes.uv;
+    // half a coin aside from the real ones, or it would only repeat their gaps
+    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 - p.getX(i) / spec.R / 2, (p.getY(i) + 0.05) / (spec.fillTop + 0.09));
+    const mat = new THREE.MeshBasicMaterial({ map: pileTarget().texture, side: THREE.DoubleSide });
+    const top = { value: 0 };
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTop = top;
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vUp;\nvoid main() {\n vUp = position.y;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vUp; uniform float uTop;\nvoid main() {\n if (vUp > uTop) discard;');
+    };
+    core = new THREE.Mesh(geo, mat);
+    core.userData.top = top;
+    core.userData.radius = (y) => Math.max(0.02, spec.rIn(y) - spec.coinR * 1.5);
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ map: topShot.texture, color: mat.color }));
+    cap.rotation.x = -Math.PI / 2;
+    cap.visible = false;
+    core.userData.cap = cap;
+    live.add(cap);
+    core.visible = false;
+    live.add(core);
+  }
+  function fillCore(n) {
+    if (!core) return;
+    const top = n > 12 ? items[Math.min(pile.nIn, n) - 1].pos.y - 0.07 : 0;
+    core.visible = top > spec.fillBottom;
+    core.userData.top.value = top;
+    const cap = core.userData.cap;
+    cap.visible = core.visible;
+    cap.position.y = top;
+    cap.scale.setScalar(core.userData.radius(top));
   }
 
   function randomQuat() {
@@ -1309,14 +1394,14 @@ export function createStage(ctx) {
     const it = items[i];
     let from;
     if (it.out) {
-      // overflow coins rain down OUTSIDE the glass: spawn on a ring just past
+      // the coins on the table fall OUTSIDE the glass: spawn on a ring just past
       // the widest radius, roughly above the landing angle (a short chord never
       // crosses the vessel)
       const a = Math.atan2(it.pos.z, it.pos.x) + (rng() - 0.5) * 0.5;
-      const sr = spec.R + 0.24 + rng() * 0.15;
+      const sr = Math.max(spec.R + 0.2, Math.hypot(it.pos.x, it.pos.z)) + rng() * 0.1;
       from = new THREE.Vector3(
         Math.cos(a) * sr,
-        spec.topY + 0.25 + rng() * 0.35,
+        (spec.dropY || spec.topY) + 0.25 + rng() * 0.35,
         Math.sin(a) * sr
       );
     } else {
@@ -1328,7 +1413,7 @@ export function createStage(ctx) {
       spawnSeq++;
       from = new THREE.Vector3(
         Math.cos(ga) * gr,
-        spec.topY + 0.2 + rng() * 0.32,
+        (spec.dropY || spec.topY) + 0.2 + rng() * 0.32,
         Math.sin(ga) * gr
       );
     }
@@ -1338,60 +1423,208 @@ export function createStage(ctx) {
     setTransform(it, from.x, from.y, from.z, Q1.copy(it.quat), it.s * 0.9);
   }
 
-  // The 0–200% scale: 0–100 fills the vessel (nIn items), 100–200 fills the
-  // overflow zone around it (the remaining items). Both mappings are linear.
+  // The level: everything below "full" happens in or on the vessel (nIn items);
+  // only "full" itself adds the coins on the table.
   function countFromPct(pct) {
-    pct = THREE.MathUtils.clamp(pct, 0, 200);
-    const nIn = pile.nIn, nOut = items.length - nIn;
-    if (pct <= 100 || !nOut) return Math.round(nIn * Math.min(pct, 100) / 100);
-    return nIn + Math.round(nOut * (pct - 100) / 100);
+    if (pct >= 199.95) return items.length;
+    if (pct <= 0) return 0;
+    return Math.max(1, Math.round((pile.nIn * pct) / 200)); // the first tip is always seen
   }
 
   function pctFromCount(c) {
-    const nIn = pile.nIn, nOut = items.length - nIn;
-    if (c <= nIn || !nOut) return nIn ? (c / nIn) * 100 : 0;
-    return 100 + ((c - nIn) / nOut) * 100;
+    return pile.nIn ? Math.min(200, (c / pile.nIn) * 200) : 0;
   }
 
-  // Host-commanded rollover: bank the trophy, fly the full vessel to its
-  // pyramid slot in the background, and put a fresh empty vessel in its
-  // place. The HOST already did the accounting — we only perform the theater
-  // and report `rolloverDone` for haptics. Past the pyramid cap the flyer
-  // lands on the top slot and is absorbed — the pyramid stops growing while
-  // the HUD keeps counting.
-  function retireVessel() {
-    bankedJars++;
-    const slot = Math.min(bankedJars, ARCH_MAX) - 1;
-    buildArchives(slot); // re-dress older trophies, keep the landing spot free
-    const spots = archLayout(Math.min(ARCH_MAX, bankedJars));
-    const s = spots[slot];
-    const jar = makeArchiveJar(archSlotScale(s));
-    archGroup.add(jar);
-    archAnim = { jar, from: new THREE.Vector3(0, 0, 0), to: new THREE.Vector3(s.x, s.y, s.z), t: 0, dur: REDUCED ? 0.001 : 1.35 };
-    // the vessel empties INSTANTLY — the money visibly left with the trophy
-    targetN = 0; spawnedN = 0;
-    air.length = 0; drains.length = 0; drainedDone.clear(); spawnAcc = 0;
-    updateCounts();
-    for (const m of meshes) m.instanceMatrix.needsUpdate = true;
-    liquidPour = null;
-    liquidPct = 0;
-    liquidTarget = 0;
-    if (liquid) liquid.setLevel(0);
-    milestonesFired.clear();
-    celebrated = false; celebrated200 = false;
-    sound.blip();
-    emit({ type: 'event', kind: 'rolloverDone', jarPct: 0 });
+  // ------------------------------------------------------- the change of vessels
+  // The HOST already did the accounting. The director here owns the counts and
+  // the order; the motion comes from changeovers/. The contract (PROTOCOL.md):
+  // one `vesselFull` per tip that fills a vessel, one `rolloverDone` per full
+  // vessel that reaches the side, and at rest the picture always equals the
+  // host's numbers.
 
-    // more vessels owed (a giant tip) → fill the fresh one right back up;
-    // otherwise pour whatever remainder the last tip left us
-    pendingRollovers = Math.max(0, pendingRollovers - 1);
-    if (pendingRollovers > 0) {
-      fillInstant(pctScale());
-    } else if (afterPct >= 0) {
-      const p = afterPct;
-      afterPct = -1;
-      fillTo(p);
+  let change = null;       // the running change, see beginChange
+  const owed = [];         // vessels to retire, one entry per tip that filled any
+  let leaving = [];        // full copies that found no place and fade away
+
+  const glowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+    map: canvasTexture(128, 128, (g) => {
+      const grad = g.createRadialGradient(64, 64, 4, 64, 64, 63);
+      grad.addColorStop(0, 'rgba(255,205,110,0.75)');
+      grad.addColorStop(0.4, 'rgba(255,190,90,0.28)');
+      grad.addColorStop(1, 'rgba(255,190,90,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+    }),
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+  }));
+  glowMesh.visible = false;
+  scene.add(glowMesh);
+  function setGlow(v) {
+    glowMesh.visible = v > 0.01;
+    glowMesh.material.opacity = v;
+    glowMesh.scale.setScalar(4.4 * spec.k);
+    glowMesh.position.set(0, 1.1 * spec.k, -0.45 * spec.k);
+  }
+
+  const FULL_LEVEL = {
+    level(f) {
+      if (liquid) { liquid.setLevel(f * 100); return; }
+      const n = Math.round(pile.nIn * f);
+      for (let b = 0; b < meshes.length; b++) if (b !== tableBucket) meshes[b].count = pile.prefs[b][n];
+      fillCore(n);
+    },
+  };
+
+  function tableCoins(f) { // 1 = they lie there, 0 = gone
+    if (!meshes.length) return;
+    const m = meshes[tableBucket];
+    m.count = f > 0 ? pile.bucketCounts[tableBucket] : 0;
+    for (let i = pile.nIn; i < items.length; i++) {
+      const it = items[i];
+      setTransform(it, it.pos.x, it.pos.y, it.pos.z, it.quat, it.s * (f > 0 ? f : 1));
     }
+    m.instanceMatrix.needsUpdate = true;
+  }
+
+  function beginChange() {
+    const n = owed.shift();
+    const spot = shelfSpot(bankedJars);
+    // from here on the pile is empty; what the audience sees is the full
+    // vessel in the hands of the changeover
+    targetN = 0; spawnedN = 0; spawnAcc = 0; levelPct = 0;
+    air.length = 0; drains.length = 0; drainedDone.clear();
+    liquidPour = null; liquidPct = 0; liquidTarget = 0;
+    milestonesFired.clear();
+    FULL_LEVEL.level(1);
+    const motion = REDUCED ? still : spec.change === 'pour' && bagMesh ? pour : slide;
+    change = {
+      n, first: bankedJars, t: 0, landed: 0, arrived: false, rainAt: -1, table: 1,
+      co: motion({
+        k: spec.k, live, next, lid: lidMesh, bag: bagMesh, money: FULL_LEVEL, stream: streamCtl, spot,
+        // once it has landed it belongs to the shelf, and may already fade
+        copy: { put: (x, y, z, s, turn) => { if (!change || !change.landed) putCopy(spot.slot, x, y, z, s, turn); }, hide: () => hideCopy(spot.slot) },
+        glow: setGlow,
+      }),
+    };
+  }
+
+  // one full vessel stands at the side: count it, say so
+  function land(i) {
+    const s = shelfSpot(i);
+    putCopy(s.slot, s.x, s.y, s.z, s.scale, s.turn);
+    if (s.over) leaving = [...leaving.filter((o) => o.slot !== s.slot), { ...s, t: 0 }];
+    change.landed++;
+    bankedJars++;
+    pendingRollovers = Math.max(0, pendingRollovers - 1);
+    sparkleAt(V3.set(s.x, s.y + 0.5 * spec.k, s.z), 0.09 * Math.max(0.5, spec.k));
+    sound.clink();
+    emit({ type: 'event', kind: 'rolloverDone', jarPct: 0 });
+  }
+
+  function updateChange(dt) {
+    const had = leaving.length;
+    leaving = leaving.filter((s) => {
+      s.t += dt;
+      const f = Math.min(1, s.t / 0.45);
+      if (f < 1) putCopy(s.slot, s.x, s.y + f * 0.25 * spec.k, s.z, s.scale * (1 - f * f), s.turn);
+      else hideCopy(s.slot);
+      return f < 1;
+    });
+    if (!change && had && !leaving.length) trimCopies();
+    if (!change) { updateShelfTables(dt, standing()); return; }
+    const c = change;
+    c.t += dt;
+    updateShelfTables(dt, Math.min(shelf.capacity, c.first + c.landed + 1));
+    const st = c.co.update(c.t);
+    if (c.table > 0) {
+      const f = 1 - easeSm((c.t - 0.45) / 0.4);
+      c.table = f;
+      tableCoins(f);
+    }
+    if (st.done && c.landed === 0) land(c.first);
+    if (st.arrived) c.arrived = true;
+    if (!c.arrived || c.landed === 0) return;
+
+    // a large tip: coins rain into the vessel without a pause while one full
+    // vessel after another lands at the side
+    const more = c.n - 1;
+    if (more > 0) {
+      if (c.rainAt < 0) c.rainAt = c.t;
+      const gap = REDUCED ? 0 : Math.min(0.4, 1.5 / more), fall = REDUCED ? 0.01 : 0.3;
+      const t = c.t - c.rainAt;
+      for (let j = c.landed - 1; j < more; j++) {
+        const f = (t - j * gap) / fall;
+        if (f < 0) break;
+        if (f >= 1) { land(c.first + 1 + j); continue; }
+        const s = shelfSpot(c.first + 1 + j);
+        if (leaving.some((o) => o.slot === s.slot)) continue; // one still fades at this very spot
+        putCopy(s.slot, s.x, s.y + (1 - f * f) * 1.3 * spec.k, s.z, s.scale, s.turn);
+      }
+      if (!REDUCED && !liquid) {
+        const k = spec.k, top = (spec.dropY || spec.topY) + 1.6 * k, low = spec.fillBottom + 0.05;
+        const wide = spec.kind === 'heap' ? 0.42 : Math.max(0.04, spec.mouthR * 0.7);
+        for (let i = 0; i < STREAM; i++) {
+          const f = (i / STREAM + t * 1.3) % 1;
+          const on = t - f / 1.3 > 0;
+          streamCtl.at(i, (((i * 37) % 23) / 11 - 1) * wide, on ? top + (low - top) * f * f : -99, (((i * 53) % 19) / 9 - 1) * wide);
+        }
+        streamCtl.show(STREAM);
+      }
+      if (c.landed < c.n) return;
+    }
+    endChange();
+    if (owed.length) fillTo(pctScale());      // another tip filled one meanwhile
+    else landRemainder();
+  }
+
+  // Everything back at rest: vessel on its place, nothing in the air.
+  function endChange() {
+    if (!change) return;
+    change.co.cancel();
+    change = null;
+    streamCtl.show(0);
+    tableCoins(0);
+    celebrated200 = false;
+    refreshShelf();
+    if (shelfStale) { buildShelf(); resize(); } // turned meanwhile: a new shelf, and the picture that fits it
+  }
+
+  function landRemainder() {
+    const p = Math.max(0, afterPct);
+    afterPct = -1;
+    if (REDUCED) fillInstant(p); else fillTo(p);
+  }
+
+  // the shelf shows exactly the vessels that are counted
+  function refreshShelf() {
+    for (let i = 0; i < shelf.capacity + OUT; i++) {
+      if (leaving.some((o) => o.slot === i)) continue;
+      if (i >= standing()) { hideCopy(i); continue; }
+      const s = shelfSpot(i);
+      putCopy(i, s.x, s.y, s.z, s.scale, s.turn);
+    }
+    for (const side of [-1, 1]) {
+      const t = shelfTables[side];
+      if (t && standing() <= (side < 0 ? 0 : 1)) { t.grow = 0; t.group.visible = false; }
+    }
+    trimCopies();
+  }
+
+  // Settings changed or the vessel was rebuilt while a change was owed or
+  // running: the host has already banked those vessels, so they stand at the
+  // side at once. Returns the level that was waiting, or null if none was.
+  function settle() {
+    if (!change && pendingRollovers === 0) return null;
+    const waiting = Math.max(0, afterPct);
+    bankedJars += pendingRollovers;
+    pendingRollovers = 0;
+    owed.length = 0;
+    afterPct = -1;
+    leaving = [];
+    endChange();
+    refreshShelf();
+    levelPct = waiting;
+    return waiting;
   }
 
   function pourToCount(n) {
@@ -1447,20 +1680,22 @@ export function createStage(ctx) {
   }
 
   function fillTo(pct) {
+    levelPct = pct;
     if (spec.fillMode === 'liquid') pourToLevel(pct);
     else pourToCount(countFromPct(pct));
   }
 
   function fillInstant(pct) {
     if (spec.fillMode !== 'liquid') { setInstant(pct); return; }
-    pct = THREE.MathUtils.clamp(Math.round(pct || 0), 0, 100);
+    pct = THREE.MathUtils.clamp(pct || 0, 0, 100);
+    levelPct = pct;
     liquidPour = null;
     liquidPct = pct;
     liquidTarget = pct;
     if (liquid) liquid.setLevel(pct);
-    celebrated = false; // the interior-crest beat is a coin thing
-    celebrated200 = pct >= 100;
-    rolloverAt = (celebrated200 && pendingRollovers > 0) ? clockTime + 2.5 : -1;
+    // "already celebrated" only while a change is owed: a glass that merely
+    // LOOKS full must still celebrate when the next tip fills it
+    celebrated200 = pct >= 100 && pendingRollovers > 0;
     milestonesFired.clear();
     for (const m of MILESTONES) if (pct >= m) milestonesFired.add(m);
   }
@@ -1497,7 +1732,7 @@ export function createStage(ctx) {
         let x = f.from.x + (it.pos.x - f.from.x) * ke;
         let z = f.from.z + (it.pos.z - f.from.z) * ke;
         // funnel: never let a falling item poke through the neck/shoulder glass
-        // (overflow items fall OUTSIDE the glass — no funnel for them)
+        // (coins for the table fall OUTSIDE the glass — no funnel for them)
         if (!it.out) {
           const ext = it.kind === 'coin' ? 0.115 : 0.27;
           const rr = Math.hypot(x, z);
@@ -1531,7 +1766,7 @@ export function createStage(ctx) {
       const k = Math.min(1, dr.t / 0.38);
       const y = it.pos.y + k * k * (spec.topY * 0.3 + 0.35);
       // same funnel on the way out (items shrink, so allowance shrinks too);
-      // overflow items rise outside the glass — no funnel
+      // coins from the table rise outside the glass — no funnel
       let dx = it.pos.x, dz = it.pos.z;
       if (!it.out) {
         const ext = (it.kind === 'coin' ? 0.115 : 0.27) * (1 - k);
@@ -1555,6 +1790,7 @@ export function createStage(ctx) {
     if (popped) { updateCounts(); touched = true; }
 
     if (touched) {
+      fillCore(spawnedN - air.length - drains.length);
       for (const m of meshes) m.instanceMatrix.needsUpdate = true;
     }
     return touched;
@@ -1562,7 +1798,7 @@ export function createStage(ctx) {
 
   // ---------------------------------------------------------------- camera controls
 
-  let theta = 0.0, phi = 1.22;
+  let theta = 0.0, phi = Math.PI / 2 - 11 * Math.PI / 180; // looks down 11°
   let zoomK = 1, autoRadius = 8.0; // base distance comes from resize() framing
   let lastInteract = -10, swayAmp = 1;
   const pointers = new Map();
@@ -1584,7 +1820,8 @@ export function createStage(ctx) {
     lastInteract = clockTime;
     if (pointers.size === 1) {
       theta -= (e.clientX - p.x) * 0.005;
-      phi = THREE.MathUtils.clamp(phi - (e.clientY - p.y) * 0.004, 0.92, 1.42);
+      phi = THREE.MathUtils.clamp(phi - (e.clientY - p.y) * 0.004, 0.92, 1.47);
+      limitOrbit();
     }
     p.x = e.clientX; p.y = e.clientY;
     if (pointers.size === 2) {
@@ -1603,6 +1840,13 @@ export function createStage(ctx) {
     zoomK = THREE.MathUtils.clamp(zoomK * (1 + e.deltaY * 0.0012), 0.5, 1.5);
   }, { passive: false });
 
+  // a set that is built like a theatre can only be seen from the front
+  function limitOrbit() {
+    if (!SCENE.orbit) return;
+    theta = THREE.MathUtils.clamp(theta, -SCENE.orbit, SCENE.orbit);
+    phi = Math.max(phi, 1.12);
+  }
+
   function updateCamera(t) {
     const idle = (t - lastInteract) > 3 && pointers.size === 0;
     swayAmp += (((idle && !REDUCED) ? 1 : 0) - swayAmp) * 0.02;
@@ -1617,6 +1861,7 @@ export function createStage(ctx) {
       camTarget.z + radius * Math.sin(ph) * Math.cos(th)
     );
     camera.lookAt(camTarget);
+    if (sky) sky.position.copy(camera.position);
     // light rig tracks the camera: key ~30° to the right, rim from behind-left
     key.position.set(Math.sin(th + 0.55) * 4, 5.5, Math.cos(th + 0.55) * 4);
     rim.position.set(Math.sin(th + Math.PI - 0.5) * 4, 3.5, Math.cos(th + Math.PI - 0.5) * 4);
@@ -1635,13 +1880,29 @@ export function createStage(ctx) {
 
   const bloomFx = createBloom(renderer);
 
+  // Things that first show up during a change would stop the picture for a
+  // moment while the graphics card takes them in. After every rebuild they are
+  // drawn once, and the real frame is drawn over them before anybody sees it.
+  let cold = true;
+  function warmUp() {
+    cold = false;
+    const hidden = [next, glowMesh, stream, lidMesh, bagMesh, core, core && core.userData.cap].filter((o) => o && !o.visible);
+    const none = [stream, ...meshes, ...shelfParts.map((p) => p.mesh)].filter((m) => !m.count);
+    for (const o of hidden) o.visible = true;
+    for (const m of none) m.count = 1;
+    renderFrame();
+    for (const o of hidden) o.visible = false;
+    for (const m of none) m.count = 0;
+  }
+
   function renderFrame() {
+    if (cold) warmUp();
     if (!bloomOn) {
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
       return;
     }
-    bloomFx.render(scene, camera);
+    bloomFx.render(scene, camera, { film: SCENE.film, ...SCENE.bloom });
   }
 
   // ---------------------------------------------------------------- resize + loop
@@ -1657,7 +1918,6 @@ export function createStage(ctx) {
     sparkMat.uniforms.uScale.value = pScale;
     starMat.uniforms.uScale.value = pScale;
     confMat.uniforms.uScale.value = pScale;
-    if (dustMat) dustMat.uniforms.uScale.value = pScale;
     if (liquid) for (const m of liquid.pointMaterials) m.uniforms.uScale.value = pScale;
 
     // frame the jar into the free band the host left us between its native
@@ -1665,14 +1925,30 @@ export function createStage(ctx) {
     const topPad = insets.top + 6;
     const botPad = insets.bottom + 24;
     const bandFrac = Math.max(0.3, (h - topPad - botPad) / h);
-    const span = Math.min(14, spec.camSpan / bandFrac); // world units visible vertically
+    // a set that scales with the vessel (`fit`) always keeps the same picture
+    const camSpan = SCENE.fit ? 3.3 * spec.k : spec.camSpan;
+    const centerY = SCENE.fit ? 1.155 * spec.k : spec.centerY;
+    const span = camSpan / bandFrac; // world units visible vertically
     autoRadius = span / (2 * Math.tan((camera.fov * Math.PI) / 360));
     const bandCenterFrac = (topPad + (h - topPad - botPad) / 2) / h;
-    camTarget.y = spec.centerY + (bandCenterFrac - 0.5) * span;
-    // horizontal safety: the vessel (+ sway margin) must fit the width too
-    const needHalf = spec.R * 2.1 + 0.4;
-    const halfW = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * autoRadius;
-    if (halfW < needHalf) autoRadius *= needHalf / halfW;
+    camTarget.y = centerY + (bandCenterFrac - 0.5) * span;
+    // the vessel and the full ones at its sides must fit the free width, which
+    // is what the QR panel leaves over
+    const freeRatio = Math.max(0.2, (w - (insets.left || 0) - (insets.right || 0)) / h);
+    const cls = shelfClass(freeRatio, shelfCls);
+    if (cls !== shelfCls) {
+      shelfCls = cls;
+      // never touch a running change; it finishes on the old shelf
+      if (change) shelfStale = true;
+      else if (shelf) buildShelf();
+    }
+    const needHalf = shelf ? shelf.halfWidth + 0.06 * spec.k : spec.R * 2.1 + 0.4;
+    const halfW = Math.tan((camera.fov * Math.PI) / 360) * freeRatio * autoRadius;
+    if (halfW < needHalf) {
+      // further away: keep the vessel's foot where it is, show more above it
+      autoRadius *= needHalf / halfW;
+      camTarget.y = centerY + (bandCenterFrac - 0.5) * span * (needHalf / halfW);
+    }
     // On wide stages the host reserves a strip on the right for the QR rail
     // (insets.right). Frame the jar into the band to its LEFT with an off-axis
     // LENS shift — a projection nudge, NOT a camTarget move: camTarget stays on
@@ -1689,14 +1965,23 @@ export function createStage(ctx) {
   }
   addEventListener('resize', resize);
 
+  // Tablets take the graphics away when memory runs short and give them back
+  // empty. three.js uploads its own things again; pictures that were drawn
+  // here once have to be drawn again.
+  function redrawPictures() {
+    applyEnvironment();
+    shotStale = true;
+    if (pileShot && pile.nIn && spec.kind !== 'heap') shootPile();
+    cold = true;
+  }
+  renderer.domElement.addEventListener('webglcontextrestored', redrawPictures);
+
   let clockTime = 0, lastT = performance.now();
   let emaDt = 1 / 60;
   let twinkleAcc = 0, twinkleNext = 0.5;
-  let settle = null, settleAcc = 0, settleNext = 6; // overflow-mound micro-settle
-  let celebrated = false, celebrated200 = false;
-  let celebrateUntil = -1; // host-commanded goal celebration's beam-flare end
-  let rolloverAt = -1;    // clockTime when the pending rollover's retire fires
-  const MILESTONES = [25, 50, 75, 125, 150, 175];
+  let celebrated200 = false;
+  let celebrateUntil = -1; // host-commanded goal celebration: when its glow ends
+  const MILESTONES = [25, 50, 75, 100, 125, 150, 175];
   const milestonesFired = new Set();
   const E1 = new THREE.Euler();
 
@@ -1713,10 +1998,10 @@ export function createStage(ctx) {
     clockTime += dt;
 
     tickMoney(dt);
+    updateChange(dt);
     updateSparks(dt);
     updateStars(dt);
     updateConfetti(dt);
-    if (dustMat) dustMat.uniforms.uTime.value = clockTime;
 
     // liquid vessels: advance the pour, keep foam/bubbles alive
     if (liquid) {
@@ -1733,24 +2018,18 @@ export function createStage(ctx) {
     const hn = hudCount();
     const pctNow = displayPct();
 
-    // near-full escalation: brighter beam + livelier glints past 75% of the
-    // interior; the host's goal celebration adds a decaying flare on top
-    const heat = Math.max(0, Math.min(1, (pctNow - 75) / 25));
-    const flare = celebrateUntil > clockTime
-      ? 0.14 * Math.min(1, (celebrateUntil - clockTime) / 2)
-      : 0;
-    beamMat.uniforms.uInt.value = SCENE.beamInt + heat * 0.08 + flare;
+    // near-full escalation: livelier glints over the last quarter
+    const heat = Math.max(0, Math.min(1, (pctNow / pctScale() - 0.75) / 0.25));
+    // the host's goal celebration: warm light behind the vessel, fading out
+    if (!change) setGlow(0.8 * Math.min(1, (celebrateUntil - clockTime) / 2));
 
     twinkleAcc += dt;
     if (twinkleAcc > twinkleNext && !REDUCED) {
       twinkleAcc = 0;
       twinkleNext = (0.25 + rng() * 0.6) * (1 - 0.62 * heat);
       if (hn > 8) {
-        // the overflow mound is the freshest thing on screen — favour it a bit
-        const outN = hn - pile.nIn;
-        const gi = outN > 5 && rng() < 0.35
-          ? pile.nIn + Math.floor(rng() * outN)
-          : Math.floor(rng() * hn);
+        // the money that landed last lies on top and is easiest to see
+        const gi = rng() < 0.6 ? Math.floor(hn * (0.8 + rng() * 0.2)) : Math.floor(rng() * hn);
         // most twinkles are a proper 4-ray star flash, the rest stay tiny dust
         if (rng() < 0.6) starAt(items[gi].pos);
         else sparkleAt(items[gi].pos, 0.045 + rng() * 0.05);
@@ -1771,47 +2050,10 @@ export function createStage(ctx) {
       meshes[it.bucket].instanceMatrix.needsUpdate = true;
     }
 
-    // overflow-mound life: while the jar is idle, now and then a coin near the
-    // top of the mound rocks under the pile's weight and re-seats itself
-    const simIdle = air.length === 0 && drains.length === 0;
-    if (!REDUCED && simIdle && hn > pile.nIn + 8) {
-      settleAcc += dt;
-      if (!settle && settleAcc > settleNext) {
-        settleAcc = 0;
-        settleNext = 3 + rng() * 5;
-        const outN = hn - pile.nIn;
-        // the last-poured coins sit highest — they're the precarious ones
-        const i = pile.nIn + Math.min(outN - 1, Math.floor(outN * (0.55 + rng() * 0.45)));
-        settle = { i, t: 0, dur: 0.5, ax: rng() - 0.5, az: rng() - 0.5 };
-      }
-    }
-    if (settle) {
-      const it = items[settle.i];
-      if (!simIdle || settle.i >= Math.min(targetN, spawnedN)) {
-        // the sim reclaimed this item (pour/drain started) → hand it back untouched
-        restoreItem(settle.i);
-        meshes[it.bucket].instanceMatrix.needsUpdate = true;
-        settle = null;
-      } else {
-        settle.t += dt;
-        const k = Math.min(1, settle.t / settle.dur);
-        const e = Math.sin(Math.PI * k); // lift … drop back
-        Q1.setFromEuler(E1.set(settle.ax * 0.34 * e, 0, settle.az * 0.34 * e));
-        Q1.multiply(it.quat);
-        setTransform(it, it.pos.x, it.pos.y + e * 0.016, it.pos.z, Q1, it.s);
-        meshes[it.bucket].instanceMatrix.needsUpdate = true;
-        if (k >= 1) {
-          restoreItem(settle.i);
-          starAt(it.pos, 0.24); // the re-seated coin catches the light
-          if (rng() < 0.4) sound.clink();
-          settle = null;
-        }
-      }
-    }
-
-    // milestone mini-bursts on the way up (interior and into the mound)
+    // milestone mini-bursts on the way up
     for (const m of MILESTONES) {
-      if (pctNow >= m && pctNow < (m < 100 ? 99.9 : 199.9) && !milestonesFired.has(m)) {
+      if (m >= pctScale() || change) break;
+      if (pctNow >= m && pctNow < pctScale() - 0.1 && !milestonesFired.has(m)) {
         milestonesFired.add(m);
         if (!REDUCED) spawnConfetti(45, 0.7);
         sound.blip();
@@ -1821,65 +2063,22 @@ export function createStage(ctx) {
       }
     }
 
-    if (spec.fillMode === 'liquid') {
-      // a full glass AND the host owes us a rollover → the vesselFull moment,
-      // then the retire theater sends it to the pyramid
-      if (liquidPct >= 99.9 && !liquidPour && pendingRollovers > 0 && !celebrated200) {
-        celebrated200 = true;
-        if (!REDUCED) spawnConfetti(CONF);
-        sound.chime();
-        emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
-        rolloverAt = clockTime + (REDUCED ? 1.0 : 2.3); // let the moment land first
-      } else if (liquidPct < 95) {
-        celebrated200 = false;
-        if (pendingRollovers === 0) rolloverAt = -1;
-      }
-    } else {
-      // pile crests the rim (the mound starts) → a cosmetic beat, no event:
-      // the vessel is only half-way to its capacity here, and the goal is the
-      // host's to celebrate (a `celebrate` message) — re-arms below 95%
-      if (hn >= pile.nIn && pile.nIn > 0 && !celebrated) {
-        celebrated = true;
-        if (!REDUCED) spawnConfetti(CONF);
-        sound.chime();
-      } else if (hn < pile.nIn * 0.95) {
-        celebrated = false;
-      }
-      // vessel visually full (interior + mound) AND the host owes us a
-      // rollover → the big moment… then the full vessel RETIRES to the
-      // pyramid. Without a commanded rollover it simply stays brim-full (the
-      // host's eager accounting means this only happens transiently).
-      if (hn === items.length && items.length > pile.nIn && pendingRollovers > 0 && !celebrated200) {
-        celebrated200 = true;
-        if (!REDUCED) { spawnConfetti(CONF); }
-        sound.chime();
-        emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
-        rolloverAt = clockTime + (REDUCED ? 1.0 : 2.3); // let the moment land first
-      } else if (pctNow < 190) {
-        celebrated200 = false;
-        if (pendingRollovers === 0) rolloverAt = -1; // drained back below — keep the jar
-      }
+    // the vessel is full, the last coin has landed AND the host owes us a
+    // rollover → the big moment, and the change of vessels begins at once.
+    // Without a commanded rollover it simply stays full.
+    const full = spec.fillMode === 'liquid'
+      ? liquidPct >= 99.9 && !liquidPour
+      : items.length > 0 && hn === items.length;
+    if (!change && full && owed.length && !celebrated200) {
+      celebrated200 = true;
+      if (!REDUCED) spawnConfetti(CONF, SCENE.fit ? Math.max(0.6, spec.k) : 1);
+      sound.chime();
+      emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
+      beginChange();
+    } else if (!change && pctNow < pctScale() * 0.95) {
+      celebrated200 = false;
     }
-    if (rolloverAt > 0 && clockTime >= rolloverAt) {
-      rolloverAt = -1;
-      retireVessel();
-    }
-
-    // the retiring trophy flies to its shelf spot on a gentle arc
-    if (archAnim) {
-      archAnim.t += dt;
-      const k = Math.min(1, archAnim.t / archAnim.dur);
-      const e = easeSm(k);
-      archAnim.jar.position.lerpVectors(archAnim.from, archAnim.to, e);
-      archAnim.jar.position.y += Math.sin(Math.PI * e) * (1.1 + spec.topY * 0.18);
-      archAnim.jar.rotation.y = e * 2.2;
-      if (k >= 1) {
-        sparkleAt(V3.set(archAnim.to.x, archAnim.to.y + spec.topY * 0.7, archAnim.to.z), 0.09);
-        archAnim = null;
-        sound.clink();
-        buildArchives(); // absorb the flyer into the static row
-      }
-    }
+    if (sceneryGroup && sceneryGroup.userData.tick && !REDUCED) sceneryGroup.userData.tick(clockTime);
 
     updateCamera(clockTime);
     renderFrame();
@@ -1893,42 +2092,30 @@ export function createStage(ctx) {
 
   // fill the vessel instantly (restore / vessel switch) — no pour animation
   function setInstant(pct) {
-    pct = THREE.MathUtils.clamp(Math.round(pct || 0), 0, 200);
+    pct = THREE.MathUtils.clamp(pct || 0, 0, 200);
+    levelPct = pct;
+    // whatever was in the air is where it belongs
+    air.length = 0; drains.length = 0; drainedDone.clear(); spawnAcc = 0;
+    for (let i = 0; i < items.length; i++) restoreItem(i);
     targetN = countFromPct(pct);
     spawnedN = targetN;
     updateCounts();
     for (const m of meshes) m.instanceMatrix.needsUpdate = true;
-    celebrated = targetN >= pile.nIn && targetN > 0;
-    celebrated200 = targetN === items.length && items.length > pile.nIn;
-    // instant-full with jars still owed → schedule the retire theater
-    rolloverAt = (celebrated200 && pendingRollovers > 0) ? clockTime + 2.5 : -1;
+    // "already celebrated" only while a change is owed (see fillInstant)
+    celebrated200 = targetN === items.length && items.length > 0 && pendingRollovers > 0;
     milestonesFired.clear();
     for (const m of MILESTONES) if (pct >= m) milestonesFired.add(m);
   }
 
-  // Settings changed mid-rollover-storm: the host has already banked those
-  // jars, so fold the pending theater into the shelf and land on the remainder.
-  function flushPendingRollovers() {
-    if (pendingRollovers > 0) {
-      bankedJars += pendingRollovers;
-      pendingRollovers = 0;
-      const p = afterPct >= 0 ? afterPct : 0;
-      afterPct = -1;
-      rolloverAt = -1;
-      return p;
-    }
-    return null;
-  }
-
+  // the level to carry over: what waits for the next vessel, else the last one asked for
   function currentPct() {
-    if (spec.fillMode === 'liquid') return Math.round(liquidTarget);
-    return items.length ? Math.round(pctFromCount(targetN)) : 0;
+    return change || pendingRollovers > 0 ? Math.max(0, afterPct) : levelPct;
   }
 
   function setContainer(key, opts = {}) {
     const c = CONTAINERS.find(x => x.key === key);
     if (!c) return;
-    const flushed = flushPendingRollovers();
+    const flushed = settle();
     const keepPct = opts.pct !== undefined ? opts.pct
       : flushed !== null ? flushed
       : currentPct();
@@ -1943,13 +2130,10 @@ export function createStage(ctx) {
     spawnedN = 0; targetN = 0; spawnAcc = 0;
     buildVessel();
     buildScenery();
-    sizeBeam();
-    if (dustPts) {
-      const k = Math.max(0.5, spec.R / 0.84);
-      dustPts.scale.set(k, Math.max(0.45, (spec.topY + 1.3) / 4.8), k);
-    }
     buildMoney();
-    resize();
+    resize();       // decides wide or narrow
+    buildShelf();   // photographs the new pile, so after the money
+    resize();       // fits the new shelf into the width
     fillInstant(keepFrac * pctScale());
   }
 
@@ -1958,7 +2142,7 @@ export function createStage(ctx) {
   function setScene(key) {
     const s = SCENES.find(x => x.key === key);
     if (!s) return;
-    const flushed = flushPendingRollovers();
+    const flushed = settle();
     const keepPct = flushed !== null ? flushed : currentPct();
     SCENE = s;
     air.length = 0;
@@ -1967,9 +2151,53 @@ export function createStage(ctx) {
     spawnedN = 0; targetN = 0; spawnAcc = 0;
     buildVessel();  // per-scene glass reflectivity
     buildScenery();
-    buildMoney();   // per-scene overflow spill zone
+    buildMoney();   // per-scene coin light and table
     applySceneAtmosphere();
+    buildShelf();
+    limitOrbit();
+    resize();
     fillInstant(keepPct);
+  }
+
+  // full copies that can really be seen, read back from what is drawn
+  // What is really on the stage, read back from what gets drawn (for debug()).
+  function drawnMoney() {
+    let coins = 0, top = 0, table = 0, middle = 0, edge = 0;
+    meshes.forEach((m, b) => {
+      const a = m.instanceMatrix.array;
+      for (let i = 0; i < m.count; i++) {
+        if (Math.hypot(a[i * 16], a[i * 16 + 1], a[i * 16 + 2]) < 1e-3) continue;
+        if (b === tableBucket) { table++; continue; }
+        coins++;
+        const y = a[i * 16 + 13], d = Math.hypot(a[i * 16 + 12], a[i * 16 + 14]) / spec.k;
+        top = Math.max(top, y);
+        if (d < 0.2) middle = Math.max(middle, y);
+        if (d > 0.45) edge = Math.max(edge, y);
+      }
+    });
+    if (core && core.visible) top = Math.max(top, core.userData.top.value);
+    if (liquid) top = spec.levelFromPct(liquidPct);
+    const part = (y) => Math.max(0, (y - spec.fillBottom) / (spec.fillTop - spec.fillBottom));
+    return { coins, table, height: part(top), middle: part(middle), edge: part(edge) };
+  }
+  // mean colour of the picture of the full pile, 0..255
+  function pilePicture() {
+    if (!pileShot) return null;
+    const px = new Uint8Array(256 * 256 * 4), sum = [0, 0, 0];
+    renderer.readRenderTargetPixels(pileShot, 0, 0, 256, 256, px);
+    for (let i = 0; i < px.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += px[i + c];
+    return sum.map((v) => +(v / 65536).toFixed(1));
+  }
+  function spareScales() {
+    const a = shelfParts.length ? shelfParts[0].mesh.instanceMatrix.array : [];
+    return [0, 1].map((n) => Math.hypot(a[(shelf.capacity + n) * 16] || 0, a[(shelf.capacity + n) * 16 + 2] || 0)).map((v) => (v > 1e-3 ? v : 0));
+  }
+  function shownCopies() {
+    const p = shelfParts[shelfParts.length - 1];
+    if (!p) return standing();
+    let n = 0;
+    for (let i = 0; i < p.mesh.count; i++) if (p.mesh.instanceMatrix.array[i * 16 + 13] > -10) n++;
+    return n;
   }
 
   // ---------------------------------------------------------------- controller
@@ -1986,9 +2214,15 @@ export function createStage(ctx) {
     if (rolls > 0) {
       pendingRollovers += rolls;
       afterPct = after;
-      fillTo(pctScale()); // drive to the brim; the loop takes it from there
-    } else if (pendingRollovers > 0) {
-      afterPct = after; // tip landed mid-theater — update the final remainder
+      // each tip that fills a vessel gets its own moment; from the third in a
+      // row on they join the last one, so the show never falls behind
+      if (owed.length >= 2) {
+        owed[owed.length - 1] += rolls;
+        emit({ type: 'event', kind: 'vesselFull', jarPct: 1 });
+      } else owed.push(rolls);
+      if (!change) fillTo(pctScale()); // drive to the brim; the loop takes it from there
+    } else if (pendingRollovers > 0 || change) {
+      afterPct = after; // tip landed during a change — the newest level wins
     } else {
       fillTo(after);
     }
@@ -1996,10 +2230,13 @@ export function createStage(ctx) {
 
   function syncState(state, instant) {
     pendingRollovers = 0;
+    owed.length = 0;
     afterPct = -1;
-    rolloverAt = -1;
+    leaving = [];
+    endChange();
     bankedJars = Math.max(0, Math.floor(state.bankedJars || 0));
-    buildArchives();
+    refreshShelf();
+    for (const side of [-1, 1]) if (shelfTables[side] && standing() > (side < 0 ? 0 : 1)) updateShelfTables(1, standing());
     const pct = toInternalPct(state.jarPct);
     if (instant) fillInstant(pct);
     else fillTo(pct);
@@ -2014,6 +2251,7 @@ export function createStage(ctx) {
     if (cfg.sound !== undefined) sound.setCoins(!!cfg.sound);
     if (cfg.tipSound !== undefined) sound.setFanfare(!!cfg.tipSound);
     if (cfg.quality !== undefined) {
+      cold = true; // the two tiers use different shaders
       quality = cfg.quality;
       bloomOn = bloomFromQuality(quality);
     }
@@ -2021,15 +2259,28 @@ export function createStage(ctx) {
       billsOn = !!cfg.notes;
       setContainer(container.key); // rebuild the pile with/without bills
     }
+    if (cfg.money !== undefined || cfg.currency !== undefined) {
+      if (cfg.money !== undefined) moneyWish = cfg.money;
+      if (cfg.currency !== undefined) currency = cfg.currency;
+      const look = moneyLook(moneyWish, currency);
+      if (look !== money.look) {
+        const old = money;
+        money = createMoney(look, CFG);
+        applyMoney();
+        setContainer(container.key);
+        old.dispose();
+      }
+    }
     if (cfg.drink !== undefined) {
       const dk = drinkByKey(cfg.drink).key;
       if (dk !== drinkKey) {
         drinkKey = dk;
         // only liquid vessels wear the drink; jars remember it silently
         if (spec.fillMode === 'liquid') {
+          const waiting = settle();
           buildVessel();
-          buildArchives();
-          if (liquid) liquid.setLevel(liquidPct);
+          buildShelf();
+          if (waiting !== null) fillInstant(waiting);
           resize(); // the fresh bubble material joins the uScale list
         }
       }
@@ -2052,7 +2303,7 @@ export function createStage(ctx) {
 
   // The night's goal is the HOST's moment — with capacity-based fill the
   // renderer can't see it, so the celebration arrives as a command: full
-  // confetti, chime, and a beam flare that decays over ~2 s.
+  // confetti, chime, and a glow behind the vessel that fades over ~2 s.
   function celebrate() {
     if (!REDUCED) spawnConfetti(CONF);
     sound.chime();
@@ -2066,8 +2317,11 @@ export function createStage(ctx) {
   renderer.setAnimationLoop(loop);
   // Announce from boot, not from the render loop: an embedded WebView can
   // sit paused/invisible at init and the first frame may be far away — the
-  // host only needs the handshake to complete.
-  ctx.ready();
+  // host only needs the handshake to complete. Models that this look needs are
+  // unpacked first, so the audience never sees a half-built set.
+  const models = [...(SCENE.needs || []), ...(spec.kind === 'heap' ? [spec.model, 'bag'] : [])].filter((k) => !dressedModel(k));
+  if (models.length) Promise.all(models.map(whenDressed)).then(() => queueMicrotask(ctx.ready));
+  else ctx.ready();
 
   return {
     applyTip,
@@ -2075,12 +2329,32 @@ export function createStage(ctx) {
     setConfig,
     setPaused,
     celebrate,
-    jarPct: () => spec.fillMode === 'liquid'
-      ? THREE.MathUtils.clamp(liquidTarget / 100, 0, 1)
-      : THREE.MathUtils.clamp(pctFromCount(targetN) / pctScale(), 0, 1),
+    jarPct: () => THREE.MathUtils.clamp(currentPct() / pctScale(), 0, 1),
     perf: () => ({
       fps: paused ? 0 : Math.round(1 / emaDt),
       quality: bloomOn ? 'high' : 'low',
+    }),
+    // read-only, for contract.html and the dev page
+    debug: () => ({
+      banked: bankedJars, pending: pendingRollovers, changing: !!change,
+      level: displayPct() / pctScale(), asked: currentPct() / pctScale(),
+      shelf: {
+        cls: shelf.cls, capacity: shelf.capacity, shown: shownCopies(), stale: shelfStale, spare: spareScales(),
+        tables: [-1, 1].filter((n) => shelfTables[n] && shelfTables[n].group.visible).length,
+      },
+      changeTime: change ? change.t : 0, distance: autoRadius,
+      get drawn() { return drawnMoney(); },
+      get picture() { return pilePicture(); },
+      atRest: !change && !leaving.length && spawnedN === targetN && !air.length && !drains.length && !liquidPour,
+      // anything a change may leave behind
+      stray: [
+        live.position.lengthSq() > 1e-9 && 'vessel moved', live.scale.x !== 1 && 'vessel scaled', !live.visible && 'vessel hidden',
+        Math.abs(live.rotation.x) + Math.abs(live.rotation.y) + Math.abs(live.rotation.z) > 1e-6 && 'vessel tilted',
+        next.visible && 'twin', lidMesh && lidMesh.visible && 'lid', bagMesh && bagMesh.visible && 'bag',
+        stream.visible && 'falling coins', glowMesh.visible && 'glow',
+      ].filter(Boolean),
+      scene: SCENE.key, vessel: spec.key, money: money.look, pieces: items.length, inside: pile.nIn,
+      gpu: { textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs.length },
     }),
   };
 }

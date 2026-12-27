@@ -1,6 +1,6 @@
 /**
  * Real vessel meshes — .glb files baked into the bundle as bytes (see
- * build.mjs `loader`), parsed once at module load, normalized, cached.
+ * build.mjs), parsed once at module load, normalized, cached.
  *
  * The contract with vessels.js: a model is a VISUAL stand-in only. The
  * container's analytic spec (rIn, fillTop, mouthR…) keeps driving liquid,
@@ -15,9 +15,17 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
+import { inflate } from './inflate.js';
 import pintGlb from './models/pint.glb';
+import hatGlb from './models/hat.glb';
+import bagGlb from './models/bag.glb';
+import fairGlb from './models/fair.glb';
+import metroGlb from './models/metro.glb';
 
 const BYTES = { pint: pintGlb };
+
+// what build.mjs packed: 4 bytes length, then the data
+const unpack = (b) => inflate(b.subarray(4), b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)).buffer;
 
 const parsed = new Map();   // key → Promise<BufferGeometry|null> (raw, unscaled)
 const ready = new Map();    // key → BufferGeometry|null once the promise settled
@@ -26,8 +34,7 @@ function parseModel(key) {
   const bytes = BYTES[key];
   if (!bytes) return Promise.resolve(null);
   return new Promise((resolve) => {
-    const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-    new GLTFLoader().parse(buf, '', (gltf) => {
+    new GLTFLoader().parse(unpack(bytes), '', (gltf) => {
       try {
         resolve(normalize(gltf.scene, key));
       } catch (e) {
@@ -248,6 +255,75 @@ export function modelGeometry(key, height) {
     sized.set(id, g);
   }
   return g;
+}
+
+// ---------------------------------------------------------------- dressed models
+// Our own scripts (renderer/models-src) write models that bring their paint:
+// one mesh per part, colours and baked light in the vertices. Parsed on first
+// use, so an artist who never picks the fair never pays for it.
+
+const DRESSED = { hat: hatGlb, bag: bagGlb, fair: fairGlb, metro: metroGlb };
+const dressed = new Map();       // key → { part: BufferGeometry } once parsed
+const dressing = new Map();      // key → Promise
+
+const TO_LINEAR = Uint16Array.from({ length: 256 }, (_, i) => {
+  const v = i / 255;
+  return Math.round((v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * 65535);
+});
+
+function dress(gltf) {
+  const parts = {};
+  gltf.scene.updateWorldMatrix(true, true);
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const src = o.geometry, g = new THREE.BufferGeometry();
+    g.setIndex(src.index);
+    // the file holds 16-bit positions; the stage wants plain floats in its own units
+    const p = src.attributes.position, xyz = new Float32Array(p.count * 3);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).toArray(xyz, i * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(xyz, 3));
+    if (src.attributes.normal) {
+      const n = src.attributes.normal, nn = new Float32Array(n.count * 3);
+      for (let i = 0; i < n.count; i++) v.fromBufferAttribute(n, i).normalize().toArray(nn, i * 3);
+      g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
+    }
+    if (src.attributes.uv) g.setAttribute('uv', src.attributes.uv);
+    // colours travel as sRGB bytes (finer steps in the dark), the shader wants linear
+    const c = src.attributes.color, rgba = new Uint16Array(c.count * 4);
+    for (let i = 0; i < c.count; i++) {
+      rgba[i * 4] = TO_LINEAR[Math.round(c.getX(i) * 255)];
+      rgba[i * 4 + 1] = TO_LINEAR[Math.round(c.getY(i) * 255)];
+      rgba[i * 4 + 2] = TO_LINEAR[Math.round(c.getZ(i) * 255)];
+      rgba[i * 4 + 3] = 65535;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(rgba, 4, true));
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    g.userData.keepForever = true;
+    parts[o.name] = g;
+  });
+  return parts;
+}
+
+/** The parts of a dressed model, or null until it is parsed (see whenDressed). */
+export function dressedModel(key) {
+  return dressed.get(key) || null;
+}
+
+/** Parses on first call; resolves with the parts, or null when the file is broken. */
+export function whenDressed(key) {
+  if (!dressing.has(key)) {
+    const b = DRESSED[key];
+    dressing.set(key, new Promise((resolve) => {
+      new GLTFLoader().parse(unpack(b), '', (gltf) => {
+        const parts = dress(gltf);
+        dressed.set(key, parts);
+        resolve(parts);
+      }, (e) => { console.warn(`model '${key}': parse failed`, e); resolve(null); });
+    }));
+  }
+  return dressing.get(key);
 }
 
 /** Resolves when `key`'s parse settles (with the geometry or null). */

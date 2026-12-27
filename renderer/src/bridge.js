@@ -37,6 +37,7 @@ export function createBridge() {
   const api = {
     emit,
     onMessage: null,
+    debug: null,
     markReady() {
       if (ready) return;
       ready = true;
@@ -46,6 +47,8 @@ export function createBridge() {
   };
 
   window.__stage = {
+    // what the stage shows right now; for the test pages only, not part of the protocol
+    debug: () => (api.debug ? api.debug() : null),
     dispatch(raw) {
       let msg = null;
       try {

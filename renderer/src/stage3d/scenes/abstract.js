@@ -6,10 +6,9 @@ export default {
   dome: ['#26232e', '#55525f', '#8a8896', '#cfc6b8'],
   hemi: [0x8b93c4, 0x1e1830, 0.65],
   keyL: [0xfff1e0, 1.5], rimL: [0x8fb4ff, 0.8],
-  beamInt: 0.14, beamColor: 'theme', dustColor: 'theme', poolColor: 'theme',
-  bg: 'theme', glassEnv: 1,
-  spillR: (spec) => spec.R + 0.34, // overflow coins stay on the table disc
-  archY: -0.02, archPedestal: true, // retired jars float on their own discs
+  bg: 'theme', glassEnv: 0.25, glassEdge: 0x9fb2bf, coinEnv: 1.5, film: true,
+  spillR: (spec) => spec.R + 0.34, // coins around a full vessel stay on the table disc
+  archY: -0.02, // no floor: the little side tables float
 
   build(gr, spec) {
     const tr = spec.R + 0.42;
