@@ -18,6 +18,7 @@ import http.server
 import io
 import json
 import os
+import threading
 
 from PIL import Image
 
@@ -85,7 +86,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_response(204)
         self.end_headers()
         if self.path == "/done":
-            self.server.finished = True
+            threading.Thread(target=self.server.shutdown).start()
             return
         # Only a name of the list becomes a file.
         s = next(s for s in self.todo if self.path == "/picture/" + s["name"])
@@ -109,10 +110,8 @@ def main():
     args = ap.parse_args()
     Handler.todo = [s for s in shots() if not args.names or s["name"] in args.names]
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    server.finished = False
     print("Open http://127.0.0.1:%d/ and keep the tab in front." % args.port, flush=True)
-    while not server.finished:
-        server.handle_request()
+    server.serve_forever()
 
 
 if __name__ == "__main__":
