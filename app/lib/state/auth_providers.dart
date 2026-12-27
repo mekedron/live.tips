@@ -14,6 +14,7 @@ import '../data/firebase/auth_service.dart';
 import '../data/firebase/device_registry.dart';
 import '../data/firebase/callables.dart';
 import '../domain/app_account.dart';
+import '../domain/device_kind.dart';
 import '../domain/pending_redirect.dart';
 import 'onboarding_draft.dart';
 import 'providers.dart';
@@ -133,6 +134,22 @@ final accountServiceProvider = Provider<AccountService>((ref) {
       sessions.defaultFunctions(kFunctionsRegion);
   return AccountService(functions: functions);
 });
+
+/// [forgetCloudAccountOnDevice] for an account whose session has ended by
+/// itself, which is why nobody can name its bands any more.
+final forgetAccountProvider = Provider<Future<void> Function(String uid)>(
+    (ref) => (uid) => forgetCloudAccountOnDevice(ref, uid, const []));
+
+/// How an account and this device stand: [fetchAccountStanding], asked through
+/// the default app, which is there whatever became of the account's own session.
+final accountStandingProvider =
+    Provider<Future<AccountStanding?> Function(String uid)>(
+        (ref) => (uid) => fetchAccountStanding(
+            ref
+                .read(accountSessionsProvider)
+                .defaultFunctions(kFunctionsRegion),
+            uid,
+            ref.read(deviceIdProvider)));
 
 /// Every profile this device knows (the local one plus signed-in Firebase
 /// accounts) and which is active. Persisted device-wide in prefs.
@@ -334,25 +351,41 @@ class AuthController extends Notifier<AuthState> {
   Future<AuthUser?> signInAnonymously({String? termsLanguage}) =>
       _run((s) => s.signInAnonymously(), termsLanguage: termsLanguage);
 
-  /// Redeems a custom token. A new device's token (the QR handshake, the venue
-  /// tablet) signs a NEW account in and gets its own slot; [inPlace] is for the
-  /// token the server mints for a session we ALREADY hold — the kill switch's
-  /// way back in (#34), which is the same uid on the same account and must
-  /// re-seat that account's own instance rather than open a second one beside
-  /// it.
+  /// Redeems the custom token of a new device (the QR handshake, the venue
+  /// tablet): it signs a NEW account in and gets its own slot.
   Future<AuthUser?> signInWithCustomToken(String token,
-          {bool inPlace = false, String? termsLanguage}) =>
-      _run((s) => s.signInWithCustomToken(token),
-          inPlace: inPlace, termsLanguage: termsLanguage);
+          {String? termsLanguage}) =>
+      _run((s) => s.signInWithCustomToken(token), termsLanguage: termsLanguage);
+
+  /// Redeems the token the server mints for a session this device ALREADY
+  /// holds, the kill switch's way back in (#34): account [uid] signs in again
+  /// on its own instance, [service]. Nothing is adopted, so whichever account
+  /// is open stays open.
+  Future<bool> signInAgain(
+      AuthService service, String uid, String token) async {
+    try {
+      final user = await service.signInWithCustomToken(token);
+      if (user == null) return false;
+      // The SDK may have dropped the ended session, and its news of the new
+      // one is lost while another sign-in runs.
+      if (state.user == null &&
+          ref.read(accountsDirectoryProvider).activeAccountId == uid) {
+        state = state.copyWith(user: user);
+      }
+      return true;
+    } catch (e) {
+      debugPrint('signing in again failed: $e');
+      return false;
+    }
+  }
 
   /// The ONLY door into an account: every sign-in the artist actually asked
   /// for comes through here, and only what comes through here is adopted.
   ///
   /// A fresh sign-in runs on a NEW slot ([AccountSessions.begin]) so the
   /// accounts already signed in on this device are never disturbed. [inPlace]
-  /// runs on the ACTIVE account's own instance instead — a link (upgrading the
-  /// current anonymous user), or a re-seat of the session that account is
-  /// already signed in with. Where slots don't exist (no Firebase, tests that
+  /// runs on the ACTIVE account's own instance instead — a link, upgrading the
+  /// current anonymous user. Where slots don't exist (no Firebase, tests that
   /// stub [authServiceProvider]) the active service is the only door there is
   /// — today's single-session behavior, unchanged.
   Future<AuthUser?> _run(
@@ -777,7 +810,32 @@ class AuthController extends Notifier<AuthState> {
         .setActive(kLocalAccountId);
     state = state.copyWith(clearUser: true, busy: false);
   }
+
+  /// Ends the session of [uid] and of nobody else, whichever account is open.
+  Future<void> endSession(String uid) async {
+    final sessions = ref.read(accountSessionsProvider);
+    try {
+      if (sessions.isAlive(uid)) {
+        await sessions.remove(uid);
+      } else if (state.user?.uid == uid) {
+        // No slot to drop, see [signOut].
+        await ref.read(authServiceProvider).signOut();
+      }
+    } catch (e) {
+      debugPrint('sign-out failed: $e');
+    }
+    if (state.user?.uid == uid) state = state.copyWith(clearUser: true);
+  }
 }
+
+/// The bands of account [uid] while it is signed in and open. Once its session
+/// is gone, the repository of the profile without an account stands in, and the
+/// bands of that profile stay on this device.
+List<String> cloudBandIds(Ref ref, String uid) => [
+      if (ref.read(authControllerProvider).user?.uid == uid)
+        for (final band in ref.read(accountDataRepositoryProvider).listBands())
+          band.id,
+    ];
 
 /// SIGN OUT, as the word promises: the account's Firebase session ends AND the
 /// account leaves this device — the cached copies of its profiles, their
@@ -815,10 +873,7 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       // Named while the account's repository is still standing: the sign-out
       // below swaps it for the local profile's, and the only list of the
       // profiles this device cached goes with it.
-      final bandIds = [
-        for (final band in ref.read(accountDataRepositoryProvider).listBands())
-          band.id,
-      ];
+      final bandIds = cloudBandIds(ref, uid);
       // Drop this device's push registration while the account's session can
       // still write it (afterwards the handle is dead and the rules say no).
       // Intent goes too: signing out IS leaving this device, and a stale
@@ -849,6 +904,106 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       await forgetCloudAccountOnDevice(ref, uid, bandIds);
     });
 
+/// Account [uid] was deleted on the server, or the artist signed this device
+/// out of it from another one: it goes from this device, and its session ends.
+/// The artist may have opened another account meanwhile, which stays as it is.
+/// Returns whether [uid] was still the open one.
+///
+/// The same broom, in the same order, as the venue scrub: secrets first, while
+/// the repository can still NAME the bands (after the sign-out the band list is
+/// gone), then the prefs, then the session, then the directory row.
+final leaveAccountProvider =
+    Provider<Future<bool> Function(String uid)>((ref) => (uid) async {
+          final local = ref.read(localStoreProvider);
+          await forgetAccountBands(ref, uid, cloudBandIds(ref, uid));
+          if (local.readCloudUploadPending()?.uid == uid) {
+            await local.clearCloudUploadPending();
+          }
+          // The account is gone; the device falls back to another it did not
+          // choose. Land on the chooser, not auto-opened into the fallback's
+          // lone profile — the same rule sign-out obeys
+          // (holdPickerAfterAccountExit). Set before the session ends: from
+          // then on the row can go (StripeLeftoversNotifier), which flips the
+          // active account and schedules that reload. When the artist has
+          // opened another account meanwhile, nothing flips.
+          final open =
+              ref.read(accountsDirectoryProvider).activeAccountId == uid;
+          if (open) {
+            ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+          }
+          await ref.read(authControllerProvider.notifier).endSession(uid);
+          // No collapsed switcher row this time: an ordinary sign-out keeps the
+          // entry so you can come back, and there is nothing left to come back
+          // to.
+          await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+          // The open profile may be one that just got its key back.
+          if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
+          return open;
+        });
+
+/// Drops what this device holds of the bands of account [uid]: their secrets
+/// and local data, and which one was open. [bandIds] are bands the caller can
+/// still name; the last open one and every band with a Stripe key here are known
+/// anyway. A band that something else on this device has, too, stays, and so
+/// does its key ([returnKey]).
+///
+/// Can run twice: the second time finds nothing left to do.
+Future<void> forgetAccountBands(
+  Ref ref,
+  String uid,
+  List<String> bandIds,
+) async {
+  final local = ref.read(localStoreProvider);
+  // A venue tablet keeps nothing of anybody.
+  final shared = local.readDeviceKind() == DeviceKind.venue
+      ? const <String>{}
+      : local.bandsBesides(uid);
+  final locked = <String>[];
+  for (final id in {
+    ...bandIds,
+    ?local.readActiveCloudBand(uid),
+    ...local.readStripeKeyBands(uid),
+  }) {
+    if (shared.contains(id)) {
+      try {
+        await returnKey(ref, id, from: uid);
+      } catch (_) {
+        locked.add(id);
+      }
+      continue;
+    }
+    try {
+      await ref.read(secureStoreProvider).wipeAccount(id);
+    } catch (_) {
+      // Locked keychain: tombstone so the boot-time retry finishes the job.
+      await local.addPendingSecretWipe(id);
+    }
+    await local.wipeAccount(id);
+  }
+  await local.clearStripeKeyBands(uid);
+  // Locked keychain: with the note the next look at the account tries again.
+  for (final id in locked) {
+    await local.noteStripeKeyBand(uid, id);
+  }
+  await local.clearActiveCloudBand(uid);
+  await local.clearPendingTermsAcceptance(uid);
+}
+
+/// Band [id] is gone from account [from] and stays here, because something else
+/// on this device has it, too. The profile without an account finds a key only
+/// under the name it had before the upload.
+Future<void> returnKey(Ref ref, String id, {required String from}) async {
+  final local = ref.read(localStoreProvider);
+  if (local.readAccountsRegistry()?.contains(id) != true) return;
+  final secure = ref.read(secureStoreProvider);
+  final key = await secure.readDeviceKey(id);
+  if (key == null) return;
+  if (await secure.readApiKey(id) == null) await secure.writeApiKey(id, key);
+  final others = local.readStripeKeyAccounts().difference({from});
+  if (others.any((uid) => local.readStripeKeyBands(uid).contains(id))) return;
+  await secure.deleteDeviceKey(id);
+}
+
 /// Everything this device holds FOR the cloud account [uid], dropped: the
 /// keychain secrets and device-local blobs of [bandIds] (the profiles it
 /// cached), which profile it was on, and its entry in the account switcher.
@@ -867,19 +1022,7 @@ Future<void> forgetCloudAccountOnDevice(
   List<String> bandIds,
 ) async {
   if (uid == kLocalAccountId) return; // the local profile is not an account
-  final local = ref.read(localStoreProvider);
-  for (final id in {...bandIds, ...local.readStripeKeyBands(uid)}) {
-    try {
-      await ref.read(secureStoreProvider).wipeAccount(id);
-    } catch (_) {
-      // Locked keychain: tombstone so the boot-time retry finishes the job.
-      await local.addPendingSecretWipe(id);
-    }
-    await local.wipeAccount(id);
-  }
-  await local.clearStripeKeyBands(uid);
-  await local.clearActiveCloudBand(uid);
-  await local.clearPendingTermsAcceptance(uid);
+  await forgetAccountBands(ref, uid, bandIds);
   // The switcher must not keep listing an account the artist deliberately
   // left. This also moves the active flag off [uid] when it was still there
   // (see AccountsDirectory.withoutAccount) — the device lands on the local

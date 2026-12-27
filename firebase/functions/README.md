@@ -6,9 +6,12 @@ deleted) and keeps its validation, deep-link composition, SSR tip page, rate
 caps, dedupe, and privacy invariants; the Worker's Durable Object storage
 became the Firestore model below.
 
-Since the cloud-Stripe change it is also the **key-custody backend** for
-signed-in accounts: the artist's Stripe restricted key lives here (encrypted,
-see below), and the app reaches Stripe through `stripeProxy`. See
+It also receives **card tips from Stripe's webhook** for signed-in accounts. The
+artist's Stripe key stays on the artist's devices, and the server keeps only the
+webhook's signing secret: see [Connections without a key](#connections-without-a-key).
+For bands that connected in an earlier version of the app it is still the
+**key-custody backend**: their key lives here (encrypted, see below), and the app
+reaches Stripe through `stripeProxy`. See
 [Cloud Stripe](#cloud-stripe-key-custody-webhook-tips-and-the-proxy) — and
 read [What changed in the trust model](#what-changed-in-the-trust-model-read-this)
 before touching any of it.
@@ -63,6 +66,10 @@ users/{uid}/bands/{bandId}/      webhook-fed tip queue, doc id = the Stripe
                                  expiresAt = arrival + 1h. Owner-readable and
                                  owner-deletable (delivery IS deletion, like
                                  pendingTips); created by the webhook
+accountDeletions/{uid}           server-only: a deletion of the account that is
+                                 under way (its stages), and for about two
+                                 hours after it only {uid, completedAtMs}. See
+                                 Deleting an account
 retentionState/{collection}      server-only: how far the 24-month scrub has
                                  walked (frontier and recheck, {value, path})
 ```
@@ -81,9 +88,17 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   tap); `collectLinkToken {code, nonce}` (no auth, polled) → `{pending:true}`
   until confirmed, then `{token}` (single-use custom token).
 - Revocation: `revokeDevice {deviceId}` (cooperative flag only) and
-  `revokeAllOtherDevices {currentDeviceId}` (NON-anonymous; watermark +
-  device flags + `revokeRefreshTokens` — the caller must silently
-  re-authenticate afterwards).
+  `revokeAllOtherDevices {currentDeviceId}` (watermark + device flags in one
+  write, then `revokeRefreshTokens`) → `{revokedCount, token, unfinished}`. The
+  caller's session ends, too, so it signs in again with `token`. When the
+  devices cannot be listed or marked within three seconds each, the watermark is
+  written alone and the flags get a second try. A step that fails or hangs never
+  costs the caller its token: `unfinished` is true then, and calling again
+  finishes the job.
+- `accountExists {uid, deviceId}` (no auth, IP-limited) → `{exists, signedOut}`.
+  `signedOut` is true only when the account's entry of that device says
+  `revoked: true`: a device whose session was ended cannot read it itself, and
+  removes its Stripe keys on this answer. See also Deleting an account.
 - Cloud Stripe (signed-in accounts only, see the dedicated section):
   `stripeConnect`, `stripeProxy`, `stripeDisconnect` (callables),
   `stripeHookReserve`, `stripeHookActivate`, `stripeLinksSync`,
@@ -126,6 +141,25 @@ the same id keeps its data.
 Stripe key is gone after the first teardown, so both deactivate the main tip
 link when the band no longer exists. Removing or replacing only the key leaves
 the link active. Song-request links are not deactivated by either.
+
+## Deleting an account
+
+`deleteAccount` (`src/account.ts`) erases the bands, their pages and Stripe
+connections, everything else under `users/{uid}`, and the sign-in last.
+`accountDeletions/{uid}` stands from the beginning. While it does, the rules
+take no create or update under `users/{uid}`, and `createJar` refuses the
+account: another device may still hold a valid token for up to an hour. After
+the deletion the note keeps only the uid and the time. The hourly
+`sweepAccountDeletions` runs every stage once more when the note is two hours
+old, and then deletes it.
+
+The artist's other devices leave the account by themselves. A deleted user and
+an ended session look the same to the Firebase SDKs, so they ask
+`accountExists`. It answers `false` only when the sign-in service says that it
+has no such user and the account's document is gone too. Every other failure is
+an error, never `false`: a device removes its Stripe key on `false`. It
+needs no sign-in, because the account that asks has none any more, and a uid
+cannot be guessed.
 
 ## Retention: names and messages go after 24 months
 
@@ -312,11 +346,11 @@ can do moves money: no refunds, no payouts, no transfers, no balance.
 ### What changed in the trust model (read this)
 
 Bluntly: **for a signed-in cloud account, live.tips is now IN the Stripe
-path.** Before, the promise was "your key never leaves your device and no
-live.tips server sits between you and Stripe" — that promise now belongs to
-the local, no-account mode ONLY, where it remains literally true. A cloud
-account instead trusts this backend to hold a restricted key and sign Stripe
-requests with it.
+path** of the tips. With no account and only Stripe, no live.tips server sits
+between the artist and Stripe. The Stripe key stays on the artist's devices in
+both modes. For an account this backend holds the signing secret of the
+webhook, and keys connected in earlier versions of the app until those are
+replaced or deleted. It signs Stripe requests only with such an earlier key.
 
 What a full compromise of this backend (code + KMS decrypt rights) would
 allow, and would not:

@@ -138,7 +138,7 @@ vi.mock("../src/kms", () => ({ kmsKeyWrapper: () => testWrapper }));
 const deleteUser = vi.fn<(uid: string) => Promise<void>>();
 vi.mock("firebase-admin/auth", () => ({ getAuth: () => ({ deleteUser }) }));
 
-import { deleteAccountHandler, resumeAccountDeletions } from "../src/account";
+import { closeAccountDeletions, deleteAccountHandler, resumeAccountDeletions } from "../src/account";
 
 // ---------------------------------------------------------------------------
 // The fake Stripe: endpoint deletes are what we care about.
@@ -251,6 +251,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fakeStripeFetch);
 });
 
+/** What a finished deletion leaves: no name, no address, no list of stages. */
+function expectOnlyTheNote() {
+  expect(docs.get(`accountDeletions/${UID}`)).toEqual({ uid: UID, completedAtMs: expect.any(Number) });
+}
+
 describe("deleteAccount erases the whole account", () => {
   it("takes every surface with it — and nobody else's", async () => {
     await seedAccount();
@@ -282,8 +287,8 @@ describe("deleteAccount erases the whole account", () => {
     expect([...docs.keys()].filter((p) => p.startsWith("rateLimits/"))).toEqual(["rateLimits/test-push-uid_other"]);
     expect(deleteUser).toHaveBeenCalledWith(UID);
 
-    // The ledger is gone too: there is nothing left to finish.
-    expect(docs.has(`accountDeletions/${UID}`)).toBe(false);
+    // Of the ledger only the uid and the time stay, to keep late writes out.
+    expectOnlyTheNote();
 
     // Somebody else's account is untouched — the queries are uid-scoped.
     expect(docs.has("users/uid_other")).toBe(true);
@@ -392,7 +397,7 @@ describe("a partial delete is recorded, never reported as done, and resumes", ()
     expect(finished).toBe(1);
     expect([...docs.keys()].filter((p) => p.startsWith(`users/${UID}`))).toEqual([]);
     expect(deleteUser).toHaveBeenCalledWith(UID);
-    expect(docs.has(`accountDeletions/${UID}`)).toBe(false);
+    expectOnlyTheNote();
     // The finished stages are not redone: no second Stripe round trip.
     expect(stripeRequests).toEqual([]);
   });
@@ -407,7 +412,7 @@ describe("a partial delete is recorded, never reported as done, and resumes", ()
     const result = await deleteAccountHandler(signedIn());
 
     expect(result.ok).toBe(true);
-    expect(docs.has(`accountDeletions/${UID}`)).toBe(false);
+    expectOnlyTheNote();
     // Same ledger, resumed — not a second deletion started from scratch.
     expect(requestedAtMs).toBeTypeOf("number");
     expect(deleteUser).toHaveBeenCalledTimes(1);
@@ -426,5 +431,71 @@ describe("a partial delete is recorded, never reported as done, and resumes", ()
     expect(finished).toBe(0);
     expect(docs.has(`accountDeletions/${UID}`)).toBe(true);
     expect(deleteUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("what arrives after the deletion", () => {
+  const HOUR = 3_600_000;
+  const NOTE = `accountDeletions/${UID}`;
+  const notFound = Object.assign(new Error("no user"), { code: "auth/user-not-found" });
+  const ofTheAccount = () =>
+    [...docs.entries()].filter(([path, data]) =>
+      path.includes(UID) || data["uid"] === UID || data["ownerUid"] === UID).map(([path]) => path);
+
+  it("is erased two hours later, and the note with it", async () => {
+    await seedAccount();
+    await deleteAccountHandler(signedIn());
+    deleteUser.mockRejectedValue(notFound);
+    // Functions do not ask the rules.
+    docs.set(`users/${UID}/devices/laptop`, { name: "Casey's laptop" });
+    docs.set(`jars/${"k".repeat(24)}`, { ownerUid: UID, readerUids: [UID] });
+    docs.set(`linkCodes/${"C".repeat(22)}`, { uid: UID });
+    docs.set(`rateLimits/test-push-${UID}`, { count: 1 });
+    await seedConnection(CONN, "we_late", true);
+
+    expect(await closeAccountDeletions(fakeDb as never, Date.now() + HOUR)).toBe(0);
+    expect(docs.has(NOTE)).toBe(true);
+
+    expect(await closeAccountDeletions(fakeDb as never, Date.now() + 2 * HOUR + 1000)).toBe(1);
+    expect(ofTheAccount()).toEqual([]);
+    expect(docs.has("users/uid_other")).toBe(true);
+  });
+
+  it("a user that a late custom token created again goes, and the wait starts over", async () => {
+    await seedAccount();
+    await deleteAccountHandler(signedIn());
+    docs.set(NOTE, { uid: UID, completedAtMs: 1 });
+    deleteUser.mockResolvedValue(undefined);
+
+    expect(await closeAccountDeletions(fakeDb as never, Date.now())).toBe(0);
+    expect(docs.get(NOTE)!["completedAtMs"]).toBeGreaterThan(1);
+
+    deleteUser.mockRejectedValue(notFound);
+    expect(await closeAccountDeletions(fakeDb as never, Date.now() + 3 * HOUR)).toBe(1);
+    expect(docs.has(NOTE)).toBe(false);
+  });
+
+  it("a second pass that fails is tried again", async () => {
+    docs.set(NOTE, { uid: UID, completedAtMs: 1 });
+    recursiveDeleteFailsUnder = `users/${UID}`;
+    expect(await closeAccountDeletions(fakeDb as never, Date.now())).toBe(0);
+    expect(docs.get(NOTE)).toEqual({ uid: UID, completedAtMs: 1 });
+  });
+
+  it("the sweep of unfinished deletions leaves a finished one alone", async () => {
+    await seedAccount();
+    await deleteAccountHandler(signedIn());
+    deleteUser.mockClear();
+    expect(await resumeAccountDeletions(fakeDb as never, Date.now() + HOUR, 0)).toBe(0);
+    expect(deleteUser).not.toHaveBeenCalled();
+    expectOnlyTheNote();
+  });
+
+  it("a device that lost the answer may ask again", async () => {
+    await seedAccount();
+    await deleteAccountHandler(signedIn());
+    deleteUser.mockRejectedValue(notFound);
+    expect(await deleteAccountHandler(signedIn())).toEqual({ ok: true, strandedEndpoints: [] });
+    expectOnlyTheNote();
   });
 });

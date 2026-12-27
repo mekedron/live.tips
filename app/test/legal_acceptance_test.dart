@@ -198,7 +198,8 @@ void main() {
     expect(await _acceptance(w.db), isNull);
 
     await auth.signInWithGoogle(link: true);
-    await auth.signInWithCustomToken('t', inPlace: true);
+    await auth.signInAgain(
+        w.container.read(authServiceProvider), 'uid_test', 't');
     await pumpEventQueue();
     expect(await _acceptance(w.db), isNull);
   });

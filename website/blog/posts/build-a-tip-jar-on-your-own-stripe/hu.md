@@ -212,13 +212,16 @@ kurzorával és a backoffjával; egy képernyő, amit a közönség lát, rajta 
 kulcsnak, aminek nem `localStorage` a neve; egy zár, hogy idegen ne piszkálja a tabletet a szettek között; és az
 ezer-apró-döntés réteg arról, mi történik, ha a helyszín wifije szett közben elszáll.
 
-Pontosan ez a [live.tips](https://github.com/mekedron/live.tips) — ez az architektúra, befejezve, MIT-licenc alatt.
-A korlátozott kulcs azzal az öt jogosultsággal — plusz a *Charges: Read*, hogy lássa a kártyaolvasón adott
-borravalókat —, a `/v1/events` kurzoros ciklus, a Product/Price/Payment Link létrehozása — mind az előadó eszközén fut,
-az ő saját fiókja ellen. Fiók nélkül a Stripe útvonalán nincs live.tips-szerver; ha bejelentkezel egy második eszköz
-miatt, a kulcs és a lekérdezés a miénkre költözik. A böngészős változatban, fiók nélkül, a kulcs valóban a böngésző saját
-tárhelyén van, ezért ahol lehet, használd a telepített alkalmazást. live.tips-egyenleg sehol nincs — erről külön írtunk:
-[hogyan bánik a live.tips a pénzzel](post:how-live-tips-handles-money).
+Pontosan ez a [live.tips](https://github.com/mekedron/live.tips) — ez az architektúra,
+befejezve, MIT-licenc alatt. A korlátozott kulcs azzal az öt jogosultsággal — plusz a *Charges:
+Read*, hogy lássa a kártyaolvasón adott borravalókat —, a `/v1/events` kurzoros ciklus, a
+Product/Price/Payment Link létrehozása — mind az előadó eszközén fut, az ő saját fiókja ellen.
+Fiók nélkül a Stripe útvonalán nincs live.tips-szerver; ha bejelentkezel egy második eszköz
+miatt, az általad csatlakoztatott kulcs akkor is az eszközeiden marad, a borravalóidat pedig a
+szerverünkön mentjük el; ezeket egy webhook jelenti, kivéve, ha vendég vagy. A böngészős
+változatban a kulcs valóban a böngésző saját tárhelyén van, ezért ahol lehet, használd a
+telepített alkalmazást. live.tips-egyenleg sehol nincs — erről külön írtunk: [hogyan bánik a
+live.tips a pénzzel](post:how-live-tips-handles-money).
 
 Olvasd el a forrást, emeld ki, amire szükséged van, vagy egyszerűen használd. Ennek a cikknek az a lényege, hogy az
 architektúra se nem titok, se nem nehéz: **a Stripe ingyen hosztolja a borravalós perselyedet, és egy korlátozott

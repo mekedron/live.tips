@@ -286,8 +286,11 @@ class CloudMigrator {
     // The Stripe key is not uploaded: it never goes into Firestore readable.
     // It stays on this device under the same band id, where the cloud
     // repository finds it and gives it its new name ([FirestoreRepository]).
+    // It has that name already when another account got the band before, by an
+    // upload that was cut off.
     try {
-      if (await _secure.readApiKey(band.id) != null) {
+      if (await _secure.readApiKey(band.id) != null ||
+          await _secure.readDeviceKey(band.id) != null) {
         await _local.noteStripeKeyBand(uid, band.id);
       }
       final relaySecret = await _secure.readRelaySecret(band.id);

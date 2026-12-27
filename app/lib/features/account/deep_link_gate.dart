@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/device_kind.dart';
 import '../../state/device_providers.dart';
+import '../../state/root_world.dart';
 import '../../state/venue_providers.dart';
 import '../settings/scan_device_screen.dart';
 
@@ -43,7 +44,7 @@ class _DeepLinkGateState extends ConsumerState<DeepLinkGate> {
     if (_redeeming) return;
     _redeeming = true;
     Navigator.of(context)
-        .push(MaterialPageRoute<void>(
+        .push(CodeEntryRoute<void>(
           builder: (_) => ScanDeviceScreen(initialCode: code),
         ))
         .whenComplete(() => _redeeming = false);

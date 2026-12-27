@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import '../../core/external_link.dart';
 import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
-import '../../data/stripe/stripe_client.dart';
 import '../../data/stripe/stripe_connector.dart';
+import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -62,15 +62,30 @@ String? stripeKeyFormatError(AppLocalizations s, String key,
       : s.t('settings.stripe_key.error_format');
 }
 
+/// Why something that needs Stripe did not work, for a screen that has no
+/// better words. Never what the error itself says.
+String stripeErrorText(AppLocalizations s, Object error) =>
+    s.t(switch (stripeProblemOf(error)) {
+      StripeProblem.dead => 'stripe.error.invalid',
+      StripeProblem.noPermission => 'stripe.no_permission.body',
+      StripeProblem.offline => 'stripe.error.no_connection',
+      StripeProblem.busy => 'stripe.error.busy',
+    });
+
+/// Why a pasted key was not taken.
 String stripeConnectError(AppLocalizations s, Object error) => switch (error) {
       StripeConnectException(:final needsLive?) =>
         '${s.t('stripe.error.mode')}\n\n'
             '${needsLive ? '${s.t('widgets.lt_ui.status_live')}: rk_live_…' : '${s.t('widgets.lt_ui.status_test')}: rk_test_…'}',
       StripeConnectException(:final failure) =>
         s.t('stripe.error.${failure.name}'),
-      StripeApiException(:final friendlyMessage) => friendlyMessage,
-      StripeNetworkException() => s.t('stripe.error.offline'),
-      _ => s.t('stripe.error.server'),
+      _ => s.t(switch (stripeProblemOf(error)) {
+          StripeProblem.dead => 'stripe.error.invalid',
+          StripeProblem.noPermission =>
+            'settings.stripe_key.error_permissions',
+          StripeProblem.offline => 'stripe.error.offline',
+          StripeProblem.busy => 'stripe.error.busy',
+        }),
     };
 
 const _body = TextStyle(fontFamily: kFontBody, height: 1.5);
@@ -86,6 +101,8 @@ class StripeNotice extends StatelessWidget {
     this.warning = true,
     this.action,
     this.onAction,
+    this.link,
+    this.onLink,
   });
 
   final IconData icon;
@@ -96,6 +113,10 @@ class StripeNotice extends StatelessWidget {
   final bool warning;
   final String? action;
   final VoidCallback? onAction;
+
+  /// Lighter than [action], for a way out beside the dialog's own buttons.
+  final String? link;
+  final VoidCallback? onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +167,14 @@ class StripeNotice extends StatelessWidget {
                 style: const TextStyle(
                     fontSize: 13.5, fontWeight: FontWeight.w700),
               ),
+            ),
+          ],
+          if (link != null) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: onLink,
+              child: Text(link!),
             ),
           ],
         ],

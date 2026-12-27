@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/legal.dart';
+import '../data/repository/firestore_repository.dart';
 import '../domain/app_account.dart';
 import '../domain/device_kind.dart';
 import 'auth_providers.dart';
@@ -92,6 +93,38 @@ final termsNoticeProvider = FutureProvider<TermsNoticeTarget?>((ref) async {
   } catch (e) {
     debugPrint('terms acceptance read failed: $e');
     return null;
+  }
+});
+
+/// Whether the active account has accepted [kTermsVersion], or null while that
+/// is not known. Unlike [termsNoticeProvider] this is also false after the
+/// notice was closed: closing accepts nothing. True without an account, where
+/// nothing depends on it.
+final termsAcceptedProvider = StreamProvider<bool?>((ref) async* {
+  final active =
+      ref.watch(accountsDirectoryProvider.select((d) => d.activeAccountId));
+  if (active == kLocalAccountId) {
+    yield true;
+    return;
+  }
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
+  final db = ref.watch(firestoreProvider);
+  yield null;
+  if (uid != active || db == null) return;
+  try {
+    await for (final snap in db
+        .doc('users/$active')
+        .snapshots(includeMetadataChanges: true)) {
+      if (provesTermsAccepted(snap)) {
+        yield true;
+      } else if (!snap.metadata.isFromCache) {
+        // A cached doc without the acceptance only says that this device has
+        // not heard of one.
+        yield false;
+      }
+    }
+  } catch (e) {
+    debugPrint('terms acceptance watch failed: $e');
   }
 });
 

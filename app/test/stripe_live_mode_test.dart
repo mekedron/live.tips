@@ -22,7 +22,6 @@ import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/onboarding/key_guide_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
-import 'package:live_tips/features/setup/jar_setup_screen.dart';
 import 'package:live_tips/features/stripe/stripe_connected_view.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
@@ -252,7 +251,7 @@ void main() {
             connection: StripeWorld.onServer('wxyz', live: isLive));
         final phone = await w.device();
         w.liveTips.stranded = ['we_1'];
-        final left = (await phone.stripe.disconnect())!.left;
+        final left = (await phone.stripe.disconnect(StripeWorld.band))!.left;
         expect(left.webhook, 'we_1');
         expect(left.livemode, isLive);
       });
@@ -289,7 +288,7 @@ void main() {
           () async {
         final (w, _, _) = await moved();
         final tablet = await w.device(id: 'tablet');
-        expect((await tablet.stripe.disconnect())!.left.livemode, isLive);
+        expect((await tablet.stripe.disconnect(StripeWorld.band))!.left.livemode, isLive);
       });
     });
 
@@ -869,18 +868,15 @@ void main() {
             key: keyOf(isLive),
             jar: StripeWorld().jar('plink_1', livemode: isLive));
         await open(tester, const KeyGuideScreen(), container: container);
+        double top(Finder finder) => tester.getTopLeft(finder).dy;
+        final toKeysPage =
+            find.widgetWithIcon(OutlinedButton, Icons.open_in_new_rounded);
+        expect(top(find.text('Open form')),
+            lessThan(top(find.text('Sign in to your Stripe dashboard'))));
+        expect(top(toKeysPage), greaterThan(top(find.text('Open API keys'))));
+        expect(top(toKeysPage), lessThan(top(find.text('Start a new key'))));
         await tester.scrollUntilVisible(
             find.widgetWithIcon(OutlinedButton, Icons.open_in_new_rounded), 300);
-        await tester.tap(
-            find.widgetWithIcon(OutlinedButton, Icons.open_in_new_rounded));
-        await tester.pumpWidget(const SizedBox());
-
-        // The new link cannot be made: the fake Stripe does not know the key.
-        await open(tester, const JarSetupScreen(recreate: true),
-            container: container);
-        await tester.tap(find.byType(LtPrimaryButton));
-        await tester.runAsync(() => pumpEventQueue(times: 50));
-        await tester.pumpAndSettle();
         await tester.tap(
             find.widgetWithIcon(OutlinedButton, Icons.open_in_new_rounded));
         await tester.pumpWidget(const SizedBox());
@@ -900,7 +896,7 @@ void main() {
         await tester.tap(find.text('Open dashboard.stripe.com/apikeys'));
         await tester.pump();
 
-        expect(urls, List.filled(3, apiKeysDashboardUrl(livemode: isLive)));
+        expect(urls, List.filled(2, apiKeysDashboardUrl(livemode: isLive)));
       });
     }
 

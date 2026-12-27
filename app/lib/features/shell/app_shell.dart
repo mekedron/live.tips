@@ -18,6 +18,7 @@ import '../notifications/notifications_bell.dart';
 import '../poster/poster_screen.dart';
 import '../requests/requests_screen.dart';
 import '../settings/settings_screen.dart';
+import '../stripe/stripe_added_notice.dart';
 import '../stripe/stripe_key_sheet.dart';
 
 /// Above this width the bottom tab bar becomes a 240px side rail.
@@ -200,12 +201,13 @@ class _AppShellState extends ConsumerState<AppShell> {
     );
     // The account-is-live-elsewhere banner sits above every tab: whatever
     // the artist is doing here, the running session is one tap away.
+    final quietHome = tab == ShellTab.home &&
+        ref.watch(liveSessionProvider.select((live) => live == null));
     final body = Column(
       children: [
         const LiveSessionBanner(),
-        StripeUnfitNotice(
-            active: tab == ShellTab.home &&
-                ref.watch(liveSessionProvider.select((live) => live == null))),
+        StripeUnfitNotice(active: quietHome),
+        StripeAddedNotice(active: quietHome),
         Expanded(child: stack),
       ],
     );

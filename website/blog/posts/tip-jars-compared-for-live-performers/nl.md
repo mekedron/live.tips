@@ -134,15 +134,16 @@ verschijnen zodra de fan het formulier verstuurt, of hij nu wel of niet betaalt.
 Je stemt af tegen je eigen bankapp. Dat is de prijs van niemand in het midden, en
 we drukken hem liever hier af dan hem te begraven.
 
-Kaartfooien zijn het bevestigde pad, en ze lopen via Stripe. Dat betekent een
-Stripe-account op jouw naam — Stripe doet zijn eigen identiteitscontrole, zoals
-elke gereguleerde verwerker moet. Wat het niet betekent, is een account bij *ons*:
-je maakt een beperkte API-sleutel aan, plakt hem in, en de app leest je fooien rechtstreeks van
-`api.stripe.com`, zonder live.tips-server ertussen. Je *kunt* inloggen, als je wilt dat je bands en
-je geschiedenis met je meegaan naar een tweede apparaat — dan worden je sleutel, versleuteld, en je
-fooiengeschiedenis op onze server bewaard. Maar niets vraagt je
-erom, en uitgelogd is de standaard. We schreven het hele geldpad uit in
-[hoe live.tips met geld omgaat](post:how-live-tips-handles-money).
+Kaartfooien zijn het bevestigde pad, en ze lopen via Stripe. Dat betekent een Stripe-account op
+jouw naam — Stripe doet zijn eigen identiteitscontrole, zoals elke gereguleerde verwerker moet.
+Wat het niet betekent, is een account bij *ons*: je maakt een beperkte API-sleutel aan, plakt
+hem in, en de app leest je fooien rechtstreeks van `api.stripe.com`, zonder live.tips-server
+ertussen. Je *kunt* inloggen, als je wilt dat je bands en je geschiedenis met je meegaan naar
+een tweede apparaat — dan wordt je fooiengeschiedenis op onze server bewaard, terwijl de
+sleutel die je koppelt op je eigen apparaten blijft. Met een Apple- of Google-account meldt
+Stripe je betalingen ook aan onze server; een gastaccount heeft zulke meldingen niet. Maar
+niets vraagt je erom, en uitgelogd is de standaard. We schreven het hele geldpad uit in [hoe
+live.tips met geld omgaat](post:how-live-tips-handles-money).
 
 ## Alles op één pagina
 

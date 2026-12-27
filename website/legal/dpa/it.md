@@ -1,14 +1,15 @@
 ---
 title: Accordo sul trattamento dei dati
 description: Quando un fan lascia un nome o un messaggio per un artista, è l'artista a decidere perché, e live.tips li tratta per suo conto. Questo accordo stabilisce cosa possiamo e cosa non possiamo fare con quei dati, come richiede l'articolo 28 del GDPR.
-updated: 2026-12-23
-updated_label: Ultimo aggiornamento 23 dicembre 2026
+updated: 2026-12-27
+updated_label: Ultimo aggiornamento 27 dicembre 2026
 ---
 
 Questo accordo fa parte dei [Termini di utilizzo](/it/terms/). Si applica tra **te, l'artista**
-(il titolare del trattamento) e **Nikita Rabykin**, il gestore di live.tips (il responsabile del
-trattamento), ogni volta che i dati personali dei tuoi fan passano da un server live.tips. Lo
-accetti insieme ai termini, quando crei un account o una pagina delle mance. Se usi solo Stripe e
+(il titolare del trattamento) e **Nikita Rabykin**, il gestore di live.tips (il responsabile
+del trattamento), ogni volta che i dati personali dei tuoi fan passano da un server live.tips.
+In questo accordo, «i tuoi fan» indica anche le altre persone che pagano tramite il tuo account
+Stripe. Lo accetti insieme ai termini, nei modi che i termini descrivono. Se usi solo Stripe e
 nessun account, nulla passa dal nostro server e questo accordo non ha nulla da disciplinare.
 
 ## Cosa trattiamo per te
@@ -17,8 +18,9 @@ nessun account, nulla passa dal nostro server e questo accordo non ha nulla da d
 | --- | --- |
 | **Finalità** | Mostrare le mance e le richieste di brani sul tuo schermo, avvisarti e conservare lo storico delle tue mance |
 | **Cosa ne facciamo** | Ricezione, conservazione, visualizzazione, invio ai tuoi dispositivi, cancellazione |
-| **Interessati** | I tuoi fan |
-| **Quali dati** | Nome o soprannome, messaggio, importo, valuta, ora, metodo di pagamento, brano richiesto |
+| **Interessati** | I tuoi fan e le altre persone che pagano tramite il tuo account Stripe |
+| **Quali dati** | Nome o soprannome, messaggio, importo, valuta, ora, metodo di pagamento, riferimento del pagamento di Stripe, brano richiesto |
+| **Pagamenti che non sono mance** | Se effettui l'accesso con Apple o Google e colleghi Stripe nell'app attuale, Stripe ci segnala ogni checkout completato e ogni pagamento riuscito sul tuo account, con ciò che sa di chi paga. Finché conserviamo ancora una chiave Stripe proveniente da una versione precedente dell'app, anche il nostro server incontra questi pagamenti quando legge le tue mance e, se quella chiave consentiva un webhook, anche Stripe ce li segnala. Li leggiamo solo per trovare le tue mance e degli altri non conserviamo nulla. Ogni pagamento con lettore di carte conta come mancia |
 | **Per quanto tempo** | Finché usi il servizio. I nomi e i messaggi vengono rimossi dopo 24 mesi. Su una pagina delle mance senza account, le mance non consegnate vengono eliminate entro circa 70 minuti |
 
 Non chiediamo ai fan dati sensibili. Un fan può comunque scrivere qualcosa di sensibile in un
@@ -26,10 +28,11 @@ messaggio, quindi non invitarlo a farlo.
 
 ## Di cosa sei responsabile tu
 
-Ti assicuri di essere autorizzato a raccogliere questi dati e che i tuoi fan ne siano informati.
-La pagina delle mance comunica loro l'essenziale per te. La pagina di pagamento di Stripe viene
-mostrata sotto il tuo account Stripe. Tu rispondi alle domande dei tuoi fan sui loro dati, e noi
-ti aiutiamo.
+Ti assicuri di essere autorizzato a raccogliere questi dati e che i tuoi fan ne siano
+informati. La pagina delle mance comunica loro l'essenziale per te. Le persone che ti pagano
+per qualcos'altro non vedono quella pagina, quindi le informi tu stesso. La pagina di pagamento
+di Stripe viene mostrata sotto il tuo account Stripe. Tu rispondi alle domande dei tuoi fan sui
+loro dati, e noi ti aiutiamo.
 
 ## A cosa ci impegniamo
 
@@ -40,9 +43,12 @@ ti aiutiamo.
    riteniamo che un'istruzione violi la normativa sulla protezione dei dati, te lo diciamo.
 2. **Riservatezza.** Chiunque possa accedere ai dati è tenuto a mantenerli riservati. Oggi si
    tratta di una sola persona, il gestore.
-3. **Sicurezza.** I dati sono cifrati in transito e a riposo. Gli account sono separati da regole
-   di accesso. Le chiavi Stripe sono cifrate una seconda volta con una chiave custodita in Google
-   Cloud KMS. Il codice è pubblico.
+3. **Sicurezza.** I dati sono cifrati in transito e a riposo. Gli account sono separati da
+   regole di accesso. Una chiave Stripe che colleghi nell'app attuale resta sui tuoi
+   dispositivi, e il nostro server non può leggerla. I segreti di firma dei tuoi webhook, e le
+   chiavi Stripe provenienti da versioni precedenti dell'app che conserviamo ancora, sono
+   cifrati una seconda volta con una chiave custodita in Google Cloud KMS. Il codice è
+   pubblico.
 4. **I diritti dei tuoi fan.** Ti aiutiamo a rispondere alle richieste di accedere ai dati,
    rettificarli, cancellarli, limitarne il trattamento o trasferirli, o di smettere di usarli.
 5. **Incidenti di sicurezza.** Se veniamo a sapere di una violazione che riguarda i dati dei tuoi

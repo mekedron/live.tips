@@ -204,7 +204,14 @@ class ProxyStripeRequests implements StripeRequests {
   }
 
   @override
-  Future<TipsPage> listTips({String? startingAfter, int limit = 25}) async {
+  Future<TipsPage> listTips({
+    String? startingAfter,
+    int limit = 25,
+    Duration patience = const Duration(seconds: 20),
+  }) =>
+      _listTips(startingAfter, limit).timeout(patience);
+
+  Future<TipsPage> _listTips(String? startingAfter, int limit) async {
     // The server drops unpaid sessions, so a page can come back empty with
     // more behind it. The caller pages by the last tip it was given and could
     // never get past that; step over such pages here, by the raw cursor.

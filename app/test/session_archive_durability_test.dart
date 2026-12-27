@@ -15,6 +15,7 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/deleted_accounts.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
@@ -384,13 +385,7 @@ void main() {
         if (next.value == true && !revoked.isCompleted) revoked.complete();
       });
       await revoked.future.timeout(const Duration(seconds: 5));
-      // What DeviceSessionGuard._onRevoked does, in its order.
-      try {
-        await container.read(liveSessionProvider.notifier).stop(durable: true);
-      } catch (_) {
-        fail('a healthy device must be able to commit its archive');
-      }
-      await container.read(authControllerProvider.notifier).signOut();
+      await container.read(deletedAccountsProvider).signedOut(_uid);
       await settle();
 
       final data = await archive(session.id);

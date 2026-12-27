@@ -9,7 +9,9 @@ import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
+import 'package:live_tips/state/root_world.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/providers.dart';
@@ -27,13 +29,17 @@ class RecordingLinkCodeService extends LinkCodeService {
   /// (#34). Null models a server that mints none — the revoke still happened.
   String? mintedToken = 'token-for-uid_1';
 
+  /// Whether the server could not finish every step.
+  bool unfinished = false;
+
   @override
   Future<void> revokeDevice(String deviceId) async => revoked.add(deviceId);
 
   @override
   Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId) async {
     revokedAllFor = currentDeviceId;
-    return RevokedSessions(revokedCount: 2, token: mintedToken);
+    return RevokedSessions(
+        revokedCount: 2, token: mintedToken, unfinished: unfinished);
   }
 }
 
@@ -203,8 +209,10 @@ Future<_DeleteHarness> _pumpDelete(
         ))
         .withActive(user.uid),
   );
+  await localStore.noteStripeKeyBand(user.uid, 'band_1');
   final secure = FakeSecureStore({
     '${SecureStore.kApiKeyBase}_$kTestAccountId': 'sk_test_seeded',
+    '${SecureStore.kDeviceKeyBase}_band_1': 'rk_test_seeded',
   });
   final service = account ?? FakeAccountService();
   await tester.pumpWidget(
@@ -254,6 +262,19 @@ void main() {
     expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
   });
 
+  testWidgets('"Scan QR" opens a page that outlives the account beneath it',
+      (tester) async {
+    await _pump(tester, devices: [
+      _device(id: 'dev_a', name: "Casey's iPhone", isCurrent: true),
+    ]);
+    await tester.tap(find.text('Scan QR'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+        ModalRoute.of(tester.element(find.byType(ScanDeviceScreen))),
+        isA<CodeEntryRoute<void>>());
+  });
+
   testWidgets('revoking asks first, then calls revokeDevice', (tester) async {
     final (service, _) = await _pump(tester, devices: [
       _device(id: 'dev_a', name: "Casey's iPhone", isCurrent: true),
@@ -265,7 +286,8 @@ void main() {
 
     // The dialog is honest about what revoking can and cannot do.
     expect(find.text('Revoke Old Pixel?'), findsOneWidget);
-    expect(find.textContaining('asks that device to sign out'), findsOneWidget);
+    expect(find.textContaining('If it stays offline, it keeps the key.'),
+        findsOneWidget);
     expect(service.revoked, isEmpty); // nothing happened yet
 
     await tester.tap(find.widgetWithText(FilledButton, 'Revoke'));
@@ -448,6 +470,45 @@ void main() {
     expect(find.text('Sign-in methods'), findsOneWidget);
   });
 
+  for (final kind in [AccountKind.google, AccountKind.anonymous]) {
+    testWidgets(
+        'a sign-out that did not reach every device: this one signs in again '
+        'first, then says so, and the next tap finishes it (${kind.name})',
+        (tester) async {
+      final (service, auth) = await _pump(tester,
+          kind: kind,
+          ownDeviceId: 'dev_a',
+          devices: [
+            _device(id: 'dev_a', name: 'This phone', isCurrent: true),
+            _device(id: 'dev_b', name: 'Old Pixel', platform: 'android'),
+          ]);
+      final unfinished = find.text('Not every device was reached. You are '
+          'still signed in here. Tap "Sign out everywhere else" again to '
+          'finish.');
+      Future<void> signOutOthers() async {
+        await tester.tap(find.text('Sign out everywhere else'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Sign out others'));
+        await tester.pumpAndSettle();
+      }
+
+      service.unfinished = true;
+      await signOutOthers();
+      expect(auth.tokens, ['token-for-uid_1']);
+      expect(unfinished, findsOneWidget);
+      expect(find.textContaining('Signed out 2'), findsNothing);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      service.unfinished = false;
+      await signOutOthers();
+      expect(auth.tokens, hasLength(2));
+      expect(auth.providerSignIns, 0);
+      expect(unfinished, findsNothing);
+      expect(find.text('Signed out 2 other device(s).'), findsOneWidget);
+    });
+  }
+
   testWidgets('an empty account still renders its (empty) list', (
     tester,
   ) async {
@@ -504,7 +565,9 @@ void main() {
     // The server erases the account; the device lets go of its copy only then.
     expect(harness.account.calls, 1);
     expect(harness.store.readAccountsDirectory()!.contains('uid_1'), isFalse);
-    expect(await harness.secure.readApiKey(kTestAccountId), isNull);
+    expect(await harness.secure.readDeviceKey('band_1'), isNull);
+    // The profile without an account keeps its own.
+    expect(await harness.secure.readApiKey(kTestAccountId), 'sk_test_seeded');
     expect(find.text('Your account and everything in it are gone.'),
         findsOneWidget);
   });

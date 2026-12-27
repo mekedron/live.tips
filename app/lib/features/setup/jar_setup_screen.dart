@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../core/external_link.dart';
 
 import '../../core/currencies.dart';
-import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
-import '../../data/stripe/stripe_client.dart';
+import '../../data/relay/relay_client.dart';
+import '../../data/repository/account_data_repository.dart';
+import '../../data/stripe/stripe_requests.dart';
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
@@ -43,13 +43,24 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
   bool _busy = false;
   String? _error;
   TipJar? _created;
+
+  /// What made [_created], and can switch it off again whatever becomes of the
+  /// key.
+  StripeRequests? _maker;
   TipJar? _previousJar;
   bool _appliedThanksDefault = false;
+
+  /// The band this page is about. Another one can be open by the time Stripe
+  /// has answered.
+  late final AccountDataRepository _repo;
+  late final String _bandId;
 
   @override
   void initState() {
     super.initState();
     final app = ref.read(appStateProvider);
+    _repo = ref.read(accountDataRepositoryProvider);
+    _bandId = app.accountId;
     _previousJar = app.tipJar;
     if (widget.recreate && app.tipJar != null) {
       _nameController.text = app.tipJar!.displayName;
@@ -77,6 +88,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
 
   @override
   void dispose() {
+    _maker?.close();
     _nameController.dispose();
     _thanksController.dispose();
     super.dispose();
@@ -88,14 +100,36 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       setState(() => _error = context.s.t('setup.error_name_required'));
       return;
     }
-    final requests = ref.read(stripeRequestsProvider);
-    if (requests == null) return;
+    if (ref.read(appStateProvider).accountId != _bandId) return;
+    // Not the shared one: that is closed as soon as another band is open.
+    var requests = ref.read(stripeRequestsFactoryProvider)();
+    if (requests == null) {
+      await ensureStripeKey(context, ref);
+      return;
+    }
+    // Another one may be in use by its turn.
+    var key = ref.read(appStateProvider).keyInUse;
+    final keys = ref.read(stripeKeyProvider.notifier);
 
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
+      requests = await keys.requestsForTipLink(requests, _repo, _bandId,
+          using: (now) => key = now);
+      if (!mounted) return;
+      if (requests == null) {
+        if (_keyWorks) {
+          // It could not be read just now.
+          setState(() => _error = context.s.t('stripe.error.busy'));
+        } else {
+          await tellStripeKeyIsNoUse(context, ref);
+        }
+        return;
+      }
+      // The link that the new one replaces.
+      _previousJar = _repo.readTipJar(_bandId);
       final jar = await requests.createTipJar(
         currency: _currency,
         displayName: name,
@@ -103,55 +137,104 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
             ? context.s.t('setup.thanks_fallback')
             : _thanksController.text.trim(),
       );
-      await ref.read(stripeKeyProvider.notifier).announceTipLink(requests, jar);
-      if (mounted) setState(() => _created = jar);
-    } on StripeApiException catch (e) {
-      if (!mounted || await stripeKeyWasRefused(context, ref, e) || !mounted) {
+      await keys.announceTipLink(requests, _repo, _bandId, jar);
+      if (!mounted) {
+        // Left before the new link was shown: the band keeps the old one.
+        await requests.retireOrphan(jar);
         return;
       }
-      setState(
-        () => _error = e.isPermissionError
-            ? context.s.t('setup.error_permission', {
-                'message': e.friendlyMessage,
-              })
-            : e.friendlyMessage,
-      );
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      _maker = requests;
+      requests = null; // Closed with the page.
+      setState(() => _created = jar);
+    } catch (e) {
+      if (!mounted) return;
+      final text = await tellStripeError(context, ref, key, e);
+      if (mounted) setState(() => _error = text);
     } finally {
+      requests?.close();
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  /// Commits the new jar to app state; when recreating, retires the old
-  /// link first so stale QR codes stop working predictably.
+  /// Whether this device has a key for the band that it knows nothing bad of.
+  bool get _keyWorks {
+    final app = ref.read(appStateProvider);
+    return app.accountId == _bandId && app.canChangeStripe;
+  }
+
+  /// Commits the new jar to the band; when recreating, retires the old link
+  /// then, so stale QR codes stop working predictably. The link was shown for
+  /// a while: when the band has got another link or Stripe account since, the
+  /// new one is switched off, and the artist starts again.
   Future<void> _finish({ShellTab? thenOpen}) async {
     final jar = _created;
-    if (jar == null) return;
+    if (jar == null || _busy) return;
     // Captured up front: setTipJar can swap RootGate's home away from this
     // screen (fresh onboarding), unmounting us before the pushes below.
     final navigator = Navigator.of(context);
     final app = ref.read(appStateProvider);
-    if (widget.recreate && _previousJar != null && !_previousJar!.isDemo) {
-      try {
-        await ref
-            .read(stripeRequestsProvider)
-            ?.deactivatePaymentLink(_previousJar!.paymentLinkId);
-      } catch (_) {}
+    if (app.accountId != _bandId) return;
+    final relay = ref.read(relayClientProvider);
+    final tabs = ref.read(shellTabRequestProvider.notifier);
+    final keys = ref.read(stripeKeyProvider.notifier);
+    final maker = _maker!;
+    var requests = ref.read(stripeRequestsFactoryProvider)();
+    var key = app.keyInUse;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      Future<bool>? given;
+      if (requests != null) {
+        (:requests, :given) = await keys.giveTipLink(
+            requests, _repo, _bandId, jar,
+            replaces: _previousJar, using: (now) => key = now);
+      }
+      final busy = mounted ? context.s.t('stripe.error.busy') : null;
+      if (requests == null && mounted && _keyWorks) {
+        // It could not be read just now.
+        setState(() => _error = busy);
+        return;
+      }
+      if (requests == null || given == null) {
+        await maker.retireOrphan(jar);
+        maker.close();
+        if (!mounted) return;
+        setState(() => _created = null);
+        _keyWorks
+            ? setState(() => _error = busy)
+            : await tellStripeKeyIsNoUse(context, ref);
+        return;
+      }
+      if (!await given) {
+        await requests.retireOrphan(jar);
+        return;
+      }
+      if (widget.recreate && _previousJar != null && !_previousJar!.isDemo) {
+        await requests.retireOrphan(_previousJar!);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      final text = await tellStripeError(context, ref, key, e);
+      if (mounted) setState(() => _error = text);
+      return;
+    } finally {
+      requests?.close();
+      if (mounted) setState(() => _busy = false);
     }
-    await ref.read(appStateProvider.notifier).setTipJar(jar);
     // Connected mode: the fan page's card button must follow the new
     // Stripe link (and name). Best effort — never blocks the artist.
     final relayJar = app.relayJar;
     final relaySecret = app.relaySecret;
     if (relayJar != null && relaySecret != null) {
-      unawaited(_syncRelayStripeUrl(relayJar, relaySecret, jar));
+      unawaited(_syncRelayStripeUrl(relay, relayJar, relaySecret, jar));
     }
     if (thenOpen != null) {
-      ref.read(shellTabRequestProvider.notifier).request(thenOpen);
+      tabs.request(thenOpen);
     }
     if (widget.recreate) {
-      navigator.pop();
+      if (mounted) navigator.pop();
       return;
     }
     // Fresh (RootGate's hasStripe-but-no-jar fallback): setTipJar swaps
@@ -183,12 +266,14 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       if (ref.read(artistKindProvider) == ArtistKind.noAccount) {
         await ref.read(appStateProvider.notifier).cancelStripeSetup();
       } else {
-        await ref.read(stripeKeyProvider.notifier).disconnect();
+        await ref
+            .read(stripeKeyProvider.notifier)
+            .disconnect(ref.read(appStateProvider).accountId);
       }
-    } on StripeApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = context.s.t('stripe.disconnect_failed'));
+      }
     }
   }
 
@@ -196,12 +281,13 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
   /// card button never points at a retired payment link. Silent on failure:
   /// the page just keeps the old link until the next successful update.
   Future<void> _syncRelayStripeUrl(
+    RelayClient relay,
     RelayJar relayJar,
     String secret,
     TipJar jar,
   ) async {
     try {
-      await ref.read(relayClientProvider).updateJar(
+      await relay.updateJar(
             jar: relayJar,
             secret: secret,
             artistName: jar.displayName,
@@ -417,26 +503,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
-          Text(
-            _error!,
-            style: TextStyle(
-              fontFamily: kFontBody,
-              fontSize: 13,
-              height: 1.45,
-              color: c.danger,
-            ),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => openExternal(apiKeysDashboardUrl(
-                livemode: !ref.read(appStateProvider).isTestMode)),
-            icon: Icon(
-              Icons.open_in_new_rounded,
-              size: 18,
-              color: c.textSecondary,
-            ),
-            label: Text(context.s.t('setup.edit_key_permissions')),
-          ),
+          _ErrorText(_error!),
         ],
         const SizedBox(height: 20),
         LtPrimaryButton(
@@ -526,8 +593,13 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
             ),
           ],
         ),
+        if (_error != null) ...[
+          const SizedBox(height: 16),
+          _ErrorText(_error!),
+        ],
         const SizedBox(height: 32),
         LtPrimaryButton(
+          busy: _busy,
           label: widget.recreate
               ? context.s.t('setup.done')
               : context.s.t('setup.go_home'),
@@ -536,6 +608,23 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       ],
     );
   }
+}
+
+class _ErrorText extends StatelessWidget {
+  const _ErrorText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: TextStyle(
+          fontFamily: kFontBody,
+          fontSize: 13,
+          height: 1.45,
+          color: context.lt.danger,
+        ),
+      );
 }
 
 class _FieldLabel extends StatelessWidget {

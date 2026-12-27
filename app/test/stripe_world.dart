@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -7,9 +8,13 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:live_tips/core/legal.dart';
+import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/device_kind.dart';
@@ -19,6 +24,7 @@ import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
+import 'session_archive_durability_test.dart' show QueuedFirestore;
 
 /// Never a whole key in the source: GitHub refuses a push with one.
 String fakeKey(String tail, {bool live = false}) =>
@@ -31,11 +37,31 @@ class FakeStripe {
   final endpoints = <String, Map<String, dynamic>>{};
   final links = <String, Map<String, dynamic>>{};
   final requests = <({String method, String path, String key})>[];
+
+  /// How often the short list of Home was asked for.
+  int homeLists = 0;
   final events = <Map<String, dynamic>>[];
   final sessions = <Map<String, dynamic>>[];
   final charges = <Map<String, dynamic>>[];
 
   bool offline = false;
+
+  /// No request gets an answer, and none fails.
+  bool silent = false;
+
+  /// Stripe itself is down.
+  bool outage = false;
+
+  /// Keys that ran out. Stripe says so with another code than for a deleted
+  /// one.
+  final expired = <String>{};
+
+  /// Runs before the next change is made.
+  Future<void> Function()? onWrite;
+
+  /// Holds an answer back until it completes. What Stripe says is decided
+  /// after that.
+  Future<void>? Function(String path, String key)? slow;
 
   /// Requests of this method that never arrive.
   String? lost;
@@ -56,16 +82,27 @@ class FakeStripe {
   List<({String method, String path, String key})> get writes =>
       [for (final r in requests) if (r.method != 'GET') r];
 
-  http.Client client() => MockClient((request) async {
+  /// Runs while a request is on its way, whatever it asks.
+  Future<void> Function(String path)? onRequest;
+
+  http.Client client() => _ClosingClient(MockClient((request) async {
         if (offline || request.method == lost) throw http.ClientException('offline');
         final key =
             request.headers['Authorization']!.replaceFirst('Bearer ', '');
         final path = request.url.path.replaceFirst('/v1/', '');
         requests.add((method: request.method, path: path, key: key));
+        if (path == 'checkout/sessions' &&
+            request.url.queryParameters['limit'] == '5') {
+          homeLists++;
+        }
+        if (silent) await Completer<void>().future;
+        await slow?.call(path, key);
+        if (request.method != 'GET') await onWrite?.call();
+        await onRequest?.call(path);
         final (status, body) = _answer(request, path, key);
         return http.Response(jsonEncode(body), status,
             headers: {'content-type': 'application/json'});
-      });
+      }));
 
   static (int, Map<String, dynamic>) _error(int status, String code,
           [String message = 'no']) =>
@@ -73,6 +110,10 @@ class FakeStripe {
 
   (int, Map<String, dynamic>) _answer(
       http.Request request, String path, String key) {
+    if (outage) return _error(500, 'api_error', 'Something went wrong for $key');
+    if (expired.contains(key)) {
+      return _error(401, 'api_key_expired', 'Expired API Key provided: $key');
+    }
     final known = keys[key];
     if (known == null) {
       return _error(401, 'invalid_api_key', 'Invalid API Key provided: $key');
@@ -168,6 +209,30 @@ class FakeStripe {
       ];
 }
 
+/// A real client that is closed drops what it was asked for. [MockClient] goes
+/// on answering.
+class _ClosingClient extends http.BaseClient {
+  _ClosingClient(this._inner);
+
+  final http.Client _inner;
+  bool _closed = false;
+
+  void _check() {
+    if (_closed) throw http.ClientException('the client is closed');
+  }
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    _check();
+    final answer = await _inner.send(request);
+    _check();
+    return answer;
+  }
+
+  @override
+  void close() => _closed = true;
+}
+
 /// The live.tips functions a device-held key meets (functions
 /// `stripe-hook.ts`), over the same Firestore the app reads.
 class FakeLiveTips {
@@ -179,8 +244,10 @@ class FakeLiveTips {
           .firstOrNull;
       if (active == null) return;
       final doc = db.doc(active['band'] as String);
+      final band = (await doc.get()).data();
+      if (band == null) return;
       final connection = Map<String, dynamic>.of(
-          (await doc.get()).data()!['stripeConnection'] as Map<String, dynamic>);
+          band['stripeConnection'] as Map<String, dynamic>);
       await doc.update({
         'stripeConnection': {...connection, 'verifiedAtMs': 1},
       });
@@ -200,8 +267,14 @@ class FakeLiveTips {
   /// Runs before a call is answered.
   Future<void> Function(String name)? before;
 
+  /// Runs once a call has done its work, before the answer goes out.
+  Future<void> Function(String name)? after;
+
   /// How many of the next catch-up calls the server is not ready for.
   int waiting = 0;
+
+  /// The key the server holds for a band that has not moved.
+  String? serverKey;
 
   /// Webhooks the server says it could not remove, of a key it held.
   List<String> stranded = const [];
@@ -210,6 +283,17 @@ class FakeLiveTips {
   final connections = <String, Map<String, dynamic>>{};
   final calls = <({String name, Map<String, dynamic> args})>[];
   int _n = 0;
+
+  /// Stripe reports a payment through [link] to the band's connection. Whether
+  /// it is stored: one through a link the connection does not know is not.
+  Future<bool> pay(String bandPath, String link) async {
+    final band = db.doc(bandPath);
+    final now = (await band.get()).data()?['stripeConnection'] as Map?;
+    final known = connections[now?['connectionId']]?['links'] as Set<String>?;
+    if (!(known?.contains(link) ?? false)) return false;
+    await band.collection('relayTips').add({'link': link});
+    return true;
+  }
 
   Iterable<Map<String, dynamic>> argsOf(String name) =>
       [for (final c in calls) if (c.name == name) c.args];
@@ -221,12 +305,35 @@ class FakeLiveTips {
         calls.add((name: name, args: args));
         await before?.call(name);
         final answer = await _run(uid, name, args);
+        await after?.call(name);
         if (losesAnswerOf == name) {
           losesAnswerOf = null;
           throw http.ClientException('connection closed');
         }
         return answer;
       };
+
+  /// stripe-proxy.ts, for the lists and for one change.
+  Future<Map<String, dynamic>> _proxy(Map<String, dynamic> args) async {
+    final client = StripeClient(serverKey!, httpClient: stripe.client());
+    try {
+      final query = {'limit': '${(args['params'] as Map)['limit']}'};
+      switch (args['op']) {
+        case 'listTips':
+          final page = await client.get('checkout/sessions', query: query);
+          return {'sessions': page['data'], 'hasMore': page['has_more']};
+        case 'listEvents':
+          final page = await client.get('events', query: query);
+          return {'events': page['data'], 'hasMore': page['has_more']};
+        default:
+          return await client.post('products/p', {});
+      }
+    } on StripeApiException catch (e) {
+      throw _Passed(e);
+    } on StripeNetworkException {
+      throw FakeFunctionsException('unavailable', 'could not reach Stripe');
+    }
+  }
 
   Future<Map<String, dynamic>> _run(
       String uid, String name, Map<String, dynamic> args) async {
@@ -262,10 +369,22 @@ class FakeLiveTips {
         if (now?['connectionId'] != id && now?['connectionId'] != args['replaces']) {
           throw _Refused('replaced');
         }
+        // A new connection knows the links it is told, and those of the one
+        // before only when both have the same tip link.
+        final before = connections[now?['connectionId']];
+        final kept = before?['paymentLinkId'] == args['paymentLinkId']
+            ? before
+            : null;
         connections[id] = {
           'band': band.path,
           'endpointId': args['endpointId'],
           'replacedEndpointId': replaced,
+          'paymentLinkId': args['paymentLinkId'],
+          'links': <String>{
+            args['paymentLinkId'] as String,
+            ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
+            ...?(kept?['links'] as Set<String>?),
+          },
         };
         await band.update({
           'stripeConnection': {
@@ -278,6 +397,17 @@ class FakeLiveTips {
           },
         });
         return {'replacedEndpointId': replaced};
+      case 'stripeLinksSync':
+        final connection = connections[now?['connectionId']];
+        final tipLink = args['paymentLinkId'] as String?;
+        if (tipLink != null) connection?['paymentLinkId'] = tipLink;
+        (connection?['links'] as Set<String>?)?.addAll([
+          ?tipLink,
+          ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
+        ]);
+        return const {'ok': true};
+      case 'stripeProxy' when serverKey != null:
+        return _proxy(args);
       case 'stripeDisconnect':
         await band.update({'stripeConnection': FieldValue.delete()});
         return {'ok': true, 'strandedEndpoints': stranded};
@@ -294,6 +424,19 @@ class FakeLiveTips {
         return const {};
     }
   }
+}
+
+/// Stripe's no on its way through the server, stripe-connect.ts
+/// `stripeToHttpsError`.
+class _Passed extends FakeFunctionsException {
+  _Passed(this.error)
+      : super(error.isAuthError ? 'failed-precondition' : 'invalid-argument',
+            'Stripe rejected the stored key');
+  final StripeApiException error;
+
+  @override
+  Object? get details =>
+      {'stripeStatus': error.statusCode, 'stripeCode': error.code};
 }
 
 /// The server's no, with its reason.
@@ -323,6 +466,24 @@ class StripeWorld {
   /// How long devices watch a broken connection before they repair it.
   Duration repairDelay = Duration.zero;
   late final FakeLiveTips liveTips;
+
+  /// What the server says about an account. Null is no answer at all.
+  final exists = <String, bool>{};
+
+  /// Holds back every answer about an account until it completes.
+  Future<void>? answering;
+
+  /// The server's `accountExists` for device [id] (account-exists.ts).
+  Future<AccountStanding?> standing(String uid, String id) async {
+    await answering;
+    final there = exists[uid];
+    if (there == null) return null;
+    if (!there) return AccountStanding.gone;
+    final entry = await db.doc('users/$uid/devices/$id').get();
+    return entry.data()?['revoked'] == true
+        ? AccountStanding.signedOut
+        : AccountStanding.stands;
+  }
 
   DocumentReference<Map<String, dynamic>> bandDoc([String id = band]) =>
       db.doc('users/$uid/bands/$id');
@@ -362,12 +523,21 @@ class StripeWorld {
       {'livemode': live, 'keyHint': 'rk_${live ? 'live' : 'test'}_…$tail'};
 
   /// [restarts] starts the app again on a device: what it had stored is still
-  /// there, and nothing it was doing goes on.
+  /// there, and nothing it was doing goes on. Without [signedIn] the session of
+  /// the account has ended by itself. With [sessions] several accounts are
+  /// signed in, each in its own. [terms] is the version the account accepted.
+  /// [through] is the session of this device, when a test wants to end it.
   Future<StripeDevice> device({
     String id = 'phone',
     bool guest = false,
     DeviceKind kind = DeviceKind.performer,
+    bool canScan = true,
     StripeDevice? restarts,
+    bool signedIn = true,
+    AccountSessions? sessions,
+    DeviceRegistry? registry,
+    String? terms = kTermsVersion,
+    EndableSession? through,
     List<Override> also = const [],
   }) async {
     final local = restarts?.local ?? await seededStore();
@@ -391,30 +561,51 @@ class StripeWorld {
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(secure),
       initialApiKeyProvider.overrideWithValue(null),
-      authServiceProvider.overrideWithValue(FakeAuthService(
-          user: AuthUser(
-              uid: uid,
-              kind: guest ? AccountKind.anonymous : AccountKind.google,
-              displayName: 'Casey',
-              providers: guest ? const [] : const [AccountKind.google]))),
-      firestoreProvider.overrideWithValue(db),
+      if (sessions != null)
+        accountSessionsProvider.overrideWithValue(sessions)
+      else
+        authServiceProvider.overrideWithValue(FakeAuthService(
+          user: !signedIn
+              ? null
+              : AuthUser(
+                  uid: uid,
+                  kind: guest ? AccountKind.anonymous : AccountKind.google,
+                  displayName: 'Casey',
+                  providers: guest ? const [] : const [AccountKind.google]))),
+      firestoreProvider.overrideWithValue(through ?? db),
+      deviceIdProvider.overrideWithValue(id),
+      accountStandingProvider.overrideWithValue((uid) => standing(uid, id)),
       stripeHttpClientProvider.overrideWithValue(stripe.client),
       stripeRepairDelayProvider.overrideWithValue(repairDelay),
       accountCallablesProvider.overrideWithValue(liveTips.forUser),
-      deviceRegistryProvider.overrideWithValue(DeviceRegistry(
-        db: db,
-        deviceId: id,
-        kind: kind.name,
-        describe: () async => DeviceDescription(name: id, platform: 'ios'),
-      )),
+      deviceRegistryProvider.overrideWithValue(registry ??
+          DeviceRegistry(
+            db: through ?? db,
+            deviceId: id,
+            kind: kind.name,
+            canScan: canScan,
+            describe: () async => DeviceDescription(name: id, platform: 'ios'),
+            accountExists: (uid) async => exists[uid],
+          )),
       ...also,
     ]);
     addTearDown(container.dispose);
-    await db.doc('users/$uid/devices/$id').set({
+    // What a sign-in writes; a restart does not.
+    if (restarts == null) {
+      await db.doc('users/$uid').set({
+        'authProvider': 'google',
+        if (terms != null) 'termsAcceptance': {'version': terms},
+      });
+    }
+    final entry = db.doc('users/$uid/devices/$id');
+    await entry.set({
       'name': id,
       'platform': 'ios',
-      'revoked': false,
+      // A device cannot lift its own mark (firestore.rules).
+      'revoked':
+          restarts != null && (await entry.get()).data()?['revoked'] == true,
       'kind': kind.name,
+      'canScan': canScan,
     });
     container.listen(appStateProvider, (_, _) {});
     container.listen(stripeKeyProvider, (_, _) {});
@@ -443,4 +634,102 @@ class StripeDevice {
     displayName: 'Neon Foxes',
     thankYouMessage: 'Thanks',
   );
+}
+
+/// The database as a device gets to see it whose session can end: from then on
+/// the server refuses its reads and writes, and ends its watch of its own
+/// entry with permission-denied (firestore.rules, `notRevoked`).
+class EndableSession extends QueuedFirestore {
+  EndableSession(super.inner);
+
+  final _end = StreamController<void>.broadcast(sync: true);
+
+  static final refused = FirebaseException(
+      plugin: 'cloud_firestore', code: 'permission-denied');
+
+  /// "Sign out everywhere else" on another device, or this device's own session
+  /// while it is being replaced: [resume] is the new one.
+  void end() {
+    failing = true;
+    _end.add(null);
+  }
+
+  void resume() => failing = false;
+
+  /// The server does not answer a transaction before [answered]
+  /// completes.
+  bool silent = false;
+  final answered = Completer<void>();
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> handler,
+          {Duration timeout = const Duration(seconds: 30),
+          int maxAttempts = 5}) =>
+      (silent ? answered.future : Future<void>.value()).then((_) =>
+          super.runTransaction(handler,
+              timeout: timeout, maxAttempts: maxAttempts));
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc(String path) =>
+      path.contains('/devices/')
+          ? _EndableEntry(inner.doc(path), super.doc(path), this)
+          : super.doc(path);
+}
+
+// ignore: subtype_of_sealed_class
+class _EndableEntry extends Fake
+    implements DocumentReference<Map<String, dynamic>> {
+  _EndableEntry(this.inner, this.queued, this.session);
+
+  final DocumentReference<Map<String, dynamic>> inner;
+  final DocumentReference<Map<String, dynamic>> queued;
+  final EndableSession session;
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
+      queued.set(data, options);
+
+  @override
+  Future<void> update(Map<Object, Object?> data) => queued.update(data);
+
+  @override
+  Future<void> delete() => queued.delete();
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      session.failing
+          ? Future.error(EndableSession.refused)
+          : inner.get(options);
+
+  @override
+  Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) {
+    late StreamController<DocumentSnapshot<Map<String, dynamic>>> out;
+    final subs = <StreamSubscription<Object?>>[];
+    void refuse(Object? _) {
+      for (final sub in subs) {
+        unawaited(sub.cancel());
+      }
+      if (out.isClosed) return;
+      out.addError(EndableSession.refused);
+      unawaited(out.close());
+    }
+
+    out = StreamController(
+      onListen: () {
+        if (session.failing) return refuse(null);
+        subs
+          ..add(session._end.stream.listen(refuse))
+          ..add(inner.snapshots().listen(out.add));
+      },
+      onCancel: () {
+        for (final sub in subs) {
+          unawaited(sub.cancel());
+        }
+      },
+    );
+    return out.stream;
+  }
 }

@@ -66,7 +66,10 @@ void main() {
     await open(tester, phone);
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpWidget(const SizedBox());
-    await tester.runAsync(() => pumpEventQueue(times: 200));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => pumpEventQueue(times: 40));
+      await tester.pump();
+    }
     expect(tester.takeException(), isNull);
     expect(phone.app.band.songRequests.songs.single.stripe, isNotNull);
   });
@@ -85,7 +88,13 @@ void main() {
         SongEntry(id: 'sng_a', title: 'Blackbird')
       ]);
       final made =
-          await phone.stripe.syncSongLinks(previousSongs: const [], next: requests);
+          await phone.stripe.syncSongLinks(
+              phone.container.read(stripeRequestsFactoryProvider)(),
+              phone.container.read(accountDataRepositoryProvider),
+              StripeWorld.band,
+              previousSongs: const [],
+              next: requests,
+              save: (_) async {});
       await phone.container.read(appStateProvider.notifier).updateBand(phone
           .app.band
           .copyWith(songRequests: requests.copyWith(songs: made!.songs)));

@@ -20,6 +20,7 @@ import 'auth_providers.dart';
 import '../data/stripe/stripe_client.dart';
 import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
+import '../data/stripe/stripe_problem.dart';
 import '../data/stripe/stripe_requests.dart';
 import '../domain/app_settings.dart';
 import '../domain/band_account.dart';
@@ -28,6 +29,7 @@ import '../domain/device_kind.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
 import '../domain/relay_jar.dart';
+import '../domain/song_request_settings.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
 import '../domain/tip_method.dart';
@@ -37,6 +39,7 @@ import 'jar_requests_publisher.dart';
 import 'live_session_controller.dart';
 import 'onboarding_draft.dart';
 import 'session_coordinator.dart';
+import 'stripe_key_controller.dart';
 import 'venue_providers.dart';
 
 /// Overridden in main() with initialized instances.
@@ -82,7 +85,10 @@ final accountDataRepositoryProvider = Provider<AccountDataRepository>((ref) {
       db: db,
       local: local,
       resolveSecure: () => ref.read(secureStoreProvider),
-      onChanged: () => ref.read(repoRevisionProvider.notifier).bump(),
+      onChanged: () {
+        // A write that was under way when the account went still echoes here.
+        if (ref.mounted) ref.read(repoRevisionProvider.notifier).bump();
+      },
     );
     ref.onDispose(repo.dispose);
     return repo;
@@ -144,9 +150,17 @@ enum StripeKeyTrouble {
   /// It belongs to another Stripe account or mode than the band's tip link.
   unfit,
 
-  /// Stripe refused it when the artist wanted something changed.
+  /// Stripe refused it. The server's key can be dead too.
   dead,
 }
+
+/// The key of a band: [key] on this device, or the one the server holds, which
+/// only its connection tells apart.
+typedef StripeKeyInUse = ({
+  String bandId,
+  String? key,
+  StripeConnection? server,
+});
 
 class AppState {
   const AppState({
@@ -222,6 +236,10 @@ class AppState {
   /// The band's key is on the artist's devices, though maybe not on this one.
   bool get stripeMoved => stripeConnection?.onDevices ?? false;
 
+  /// Stripe reports every card tip to the band's account, whatever becomes of
+  /// the key. What is stored is then complete.
+  bool get stripeReports => stripeMoved && stripeConnection!.verified;
+
   /// The server still holds the band's key.
   bool get stripeOnServer => stripeConnection != null && !stripeMoved;
 
@@ -241,9 +259,17 @@ class AppState {
       ? null
       : apiKey;
 
+  /// Which key the app uses for the band, null without one. Whoever asks Stripe
+  /// for something keeps it, to know later whose refusal has come back.
+  StripeKeyInUse? get keyInUse => stripeOnServer
+      ? (bandId: accountId, key: null, server: stripeConnection)
+      : usableKey == null
+          ? null
+          : (bandId: accountId, key: usableKey, server: null);
+
   /// Whether this device can change anything at Stripe for the band.
   bool get canChangeStripe =>
-      stripeOnServer || (usableKey != null && stripeKeyTrouble == null);
+      stripeKeyTrouble == null && (stripeOnServer || usableKey != null);
 
   /// The band takes card tips. True on every device of the account, with or
   /// without the key.
@@ -299,6 +325,17 @@ class AppState {
 
   String get currency =>
       effectiveTipJar?.currency ?? effectiveRelayJar?.currency ?? 'usd';
+
+  /// Whether these details change something at Stripe: what fans see on the
+  /// payment page is written there.
+  bool detailsAtStripeChange(
+          String name, String currency, String thankYouMessage) =>
+      switch (tipJar) {
+        final jar? when !jar.isDemo => jar.currency != currency ||
+            jar.displayName != name ||
+            jar.thankYouMessage != thankYouMessage,
+        _ => false,
+      };
 
   /// [BandSettings.qrMode] clamped to what's actually configured: the
   /// setting may name a mode whose jar doesn't exist (defaults,
@@ -514,9 +551,13 @@ class AppStateNotifier extends Notifier<AppState> {
 
   /// Trouble after a change of the key or the tip link. That Stripe refused a
   /// key is remembered only as long as it is this key, and never on disk.
-  StripeKeyTrouble? _troubleNow(String? key, TipJar? jar) =>
+  StripeKeyTrouble? _troubleNow(
+          String? key, TipJar? jar, StripeConnection? connection) =>
       _unfit(state.accountId, state.artist, key, jar) ??
-      (key == state.apiKey && state.stripeKeyTrouble == StripeKeyTrouble.dead
+      (key == state.apiKey &&
+              // The server's key is known by its connection only.
+              (key != null || connection == state.stripeConnection) &&
+              state.stripeKeyTrouble == StripeKeyTrouble.dead
           ? StripeKeyTrouble.dead
           : null);
 
@@ -537,30 +578,38 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     if (state.accountId != accountId) return;
     final jar = repo.readTipJar(accountId);
-    final trouble = _troubleNow(key, jar);
+    final connection = repo.readStripeConnection(accountId);
+    final trouble = _troubleNow(key, jar, connection);
     _stripeRefreshes++;
     state = state.copyWith(
       apiKey: key,
       stripeKeyTrouble:
           keyWorks && trouble == StripeKeyTrouble.dead ? null : trouble,
-      stripeConnection: repo.readStripeConnection(accountId),
+      stripeConnection: connection,
       tipJar: jar,
       band: state.demo ? null : repo.readBandSettings(accountId),
     );
   }
 
-  /// Stripe refused the key when the artist wanted something changed.
-  void stripeKeyRefused() {
-    if (state.usableKey == null) return;
+  /// Stripe refused [key]. An answer that comes after the band got another key,
+  /// or about another band, says nothing about the one in use.
+  void stripeKeyRefused(StripeKeyInUse? key) {
+    if (key == null || key != state.keyInUse) return;
     state = state.copyWith(stripeKeyTrouble: StripeKeyTrouble.dead);
   }
 
-  /// The artist removes the key from this device. Nothing else changes.
-  Future<void> removeStripeKey() async {
-    await ref
-        .read(accountDataRepositoryProvider)
-        .deleteApiKey(state.accountId);
-    await refreshStripe();
+  /// Stripe accepted the band's key, so an earlier refusal was a passing one.
+  void stripeKeyAccepted() {
+    if (state.stripeKeyTrouble != StripeKeyTrouble.dead) return;
+    state = state.copyWith(stripeKeyTrouble: null);
+  }
+
+  /// The artist removes the key of band [accountId] of [repo] from this device.
+  /// Nothing else changes.
+  Future<void> removeStripeKey(
+      AccountDataRepository repo, String accountId) async {
+    await repo.deleteApiKey(accountId);
+    if (state.accountId == accountId) await refreshStripe();
   }
 
   /// The profiles [repo] can vouch for right now. A cold cloud mirror is
@@ -720,10 +769,11 @@ class AppStateNotifier extends Notifier<AppState> {
       return;
     }
     final tipJar = repo.readTipJar(accountId);
+    final connection = repo.readStripeConnection(accountId);
     state = state.copyWith(
       accounts: accounts,
-      stripeKeyTrouble: _troubleNow(state.apiKey, tipJar),
-      stripeConnection: repo.readStripeConnection(accountId),
+      stripeKeyTrouble: _troubleNow(state.apiKey, tipJar, connection),
+      stripeConnection: connection,
       tipJar: tipJar,
       relayJar: repo.readRelayJar(accountId),
       band: repo.readBandSettings(accountId),
@@ -745,7 +795,8 @@ class AppStateNotifier extends Notifier<AppState> {
       if (apiKey != state.apiKey || relaySecret != state.relaySecret) {
         state = state.copyWith(
           apiKey: apiKey,
-          stripeKeyTrouble: _troubleNow(apiKey, state.tipJar),
+          stripeKeyTrouble: _troubleNow(
+              apiKey, state.tipJar, state.stripeConnection),
           relaySecret: relaySecret,
         );
       }
@@ -757,17 +808,35 @@ class AppStateNotifier extends Notifier<AppState> {
   AccountsRegistry get _registry =>
       AccountsRegistry(accounts: state.accounts, activeId: state.accountId);
 
+  /// Whether [repo] still has band [accountId]: neither the band was deleted
+  /// nor did its account leave this device. Writing to it otherwise would bring
+  /// the band back.
+  ///
+  /// What is saved after a wait for Stripe or the server names its band with
+  /// these two, taken before the wait: by then the artist can have another one
+  /// open.
+  bool hasBand(AccountDataRepository repo, String accountId) =>
+      ref.mounted &&
+      (repo is! FirestoreRepository ||
+          ref.read(accountsDirectoryProvider).contains(repo.uid)) &&
+      repo.listBands().any((band) => band.id == accountId);
+
   /// Saves the key of a band without an account. The key of an account's band
   /// goes through [StripeKeyController.connect], which also tells the server
   /// where Stripe reports to.
-  Future<void> connect(String apiKey) async {
-    final accountId = state.accountId;
+  Future<void> connect(
+      AccountDataRepository repo, String accountId, String apiKey) async {
     final trimmed = apiKey.trim();
-    final repo = ref.read(accountDataRepositoryProvider);
+    if (!hasBand(repo, accountId)) {
+      // Its account was deleted a moment ago. Nobody would find the key again.
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
     await repo.writeApiKey(accountId, trimmed);
-    await purgeSimulatedData(accountId);
+    if (!hasBand(repo, accountId)) return repo.deleteApiKey(accountId);
+    await repo.purgeSimulatedData(accountId);
     if (state.accountId != accountId) return; // switched bands mid-await
-    state = state.copyWith(apiKey: trimmed, demo: false);
+    state =
+        state.copyWith(apiKey: trimmed, stripeKeyTrouble: null, demo: false);
   }
 
   /// A newly connected account must not inherit demo/test tips from earlier
@@ -798,50 +867,64 @@ class AppStateNotifier extends Notifier<AppState> {
     );
   }
 
-  Future<void> setTipJar(TipJar jar) async {
-    final accountId = state.accountId;
-    await ref.read(accountDataRepositoryProvider).saveTipJar(accountId, jar);
+  /// False, with nothing saved, when the band is gone ([hasBand]): the link of
+  /// [jar] is then nobody's, and the caller has to switch it off.
+  ///
+  /// The app has the change at once. This waits for the database, which offline
+  /// may take for ever.
+  Future<bool> setTipJar(
+      AccountDataRepository repo, String accountId, TipJar jar,
+      {bool takesItsName = true}) async {
+    if (!hasBand(repo, accountId)) return false;
+    final saved = repo.saveTipJar(accountId, jar);
+    if (state.accountId == accountId) state = state.copyWith(tipJar: jar);
     // A jar names the band — adopt its display name as the registry name so
     // the switcher never shows "Unnamed band" for a configured one.
-    await _renameInRegistry(accountId, jar.displayName);
-    if (state.accountId != accountId) return;
-    state = state.copyWith(tipJar: jar);
+    await Future.wait([
+      saved,
+      if (takesItsName) _renameInRegistry(repo, accountId, jar.displayName),
+    ]);
+    return hasBand(repo, accountId);
   }
 
   /// Adopts a freshly created relay jar: the secret goes to the keychain,
   /// the jar itself to local prefs. Like [connect], a real account must not
-  /// inherit demo/test tips from earlier play.
-  Future<void> setRelayJar(RelayJar jar, String secret) async {
-    final accountId = state.accountId;
-    final repo = ref.read(accountDataRepositoryProvider);
+  /// inherit demo/test tips from earlier play. False, with nothing saved, when
+  /// the band is gone ([hasBand]).
+  Future<bool> setRelayJar(AccountDataRepository repo, String accountId,
+      RelayJar jar, String secret) async {
+    if (!hasBand(repo, accountId)) return false;
     await repo.writeRelaySecret(accountId, secret);
     await repo.saveRelayJar(accountId, jar);
     await repo.purgeSimulatedData(accountId);
-    final current = _registry;
-    if (current.contains(accountId) &&
-        current.accounts.firstWhere((a) => a.id == accountId).name.isEmpty) {
-      await _renameInRegistry(accountId, jar.artistName);
+    if (repo.listBands().any((b) => b.id == accountId && b.name.isEmpty)) {
+      await _renameInRegistry(repo, accountId, jar.artistName);
     }
-    if (state.accountId != accountId) return;
-    state = state.copyWith(relayJar: jar, relaySecret: secret, demo: false);
+    if (state.accountId == accountId) {
+      state = state.copyWith(relayJar: jar, relaySecret: secret, demo: false);
+    }
+    return true;
   }
 
   /// Saves an edited relay jar (rename etc.) locally — the secret is
-  /// untouched and telling the relay itself is the caller's job.
-  Future<void> updateRelayJarLocal(RelayJar jar) async {
-    final accountId = state.accountId;
-    await ref
-        .read(accountDataRepositoryProvider)
-        .saveRelayJar(accountId, jar);
-    if (state.accountId != accountId) return;
-    state = state.copyWith(relayJar: jar);
+  /// untouched and telling the relay itself is the caller's job. A jar the
+  /// band no longer has stays gone.
+  Future<void> updateRelayJarLocal(
+      AccountDataRepository repo, String accountId, RelayJar jar) async {
+    if (!hasBand(repo, accountId) ||
+        repo.readRelayJar(accountId)?.jarId != jar.jarId) {
+      return;
+    }
+    final saved = repo.saveRelayJar(accountId, jar);
+    if (state.accountId == accountId) state = state.copyWith(relayJar: jar);
+    await saved;
   }
 
   /// Forgets the relay jar on this device. Deleting it on the relay itself
   /// (network DELETE) is the caller's job.
-  Future<void> clearRelayJar() async {
-    final accountId = state.accountId;
-    final repo = ref.read(accountDataRepositoryProvider);
+  Future<void> clearRelayJar(
+      AccountDataRepository repo, String accountId) async {
+    if (!hasBand(repo, accountId)) return;
     await repo.deleteRelaySecret(accountId);
     await repo.clearRelayJar(accountId);
     await repo.clearRelayLinkReplaced(accountId);
@@ -896,39 +979,52 @@ class AppStateNotifier extends Notifier<AppState> {
     state = state.copyWith(band: band);
   }
 
-  /// Renames the active band everywhere local: the registry (the switcher's
-  /// label) and both jars' embedded names. Pushing the new name to the relay
-  /// stays the caller's job (best effort, needs the network).
-  Future<void> renameBand(String name) async {
-    final accountId = state.accountId;
-    final repo = ref.read(accountDataRepositoryProvider);
-    await _renameInRegistry(accountId, name);
-    final tipJar = state.tipJar;
-    final relayJar = state.relayJar;
-    if (tipJar != null) {
-      await repo.saveTipJar(accountId, tipJar.copyWith(displayName: name));
+  /// Saves the song requests of the band, or the demo, that is stored under
+  /// [storageId] of [repo], whichever is open by now.
+  Future<void> saveSongRequests(AccountDataRepository repo, String storageId,
+      SongRequestSettings requests) async {
+    if (storageId != LocalStore.kDemoAccountId && !hasBand(repo, storageId)) {
+      return;
     }
-    if (relayJar != null) {
-      await repo.saveRelayJar(
-          accountId, relayJar.copyWith(artistName: name));
+    final saved = repo.saveBandSettings(storageId,
+        repo.readBandSettings(storageId).copyWith(songRequests: requests));
+    if (state.storageId == storageId) {
+      state = state.copyWith(band: state.band.copyWith(songRequests: requests));
     }
-    if (state.accountId != accountId) return;
-    state = state.copyWith(
-      tipJar: tipJar?.copyWith(displayName: name),
-      relayJar: relayJar?.copyWith(artistName: name),
-      accounts: _registry.withRenamed(accountId, name).accounts,
-    );
+    await saved;
   }
 
-  Future<void> _renameInRegistry(String accountId, String name) async {
+  /// Renames band [accountId] of [repo] everywhere local: the registry (the
+  /// switcher's label) and both jars' embedded names. Pushing the new name to
+  /// the relay stays the caller's job (best effort, needs the network).
+  Future<void> renameBand(
+      AccountDataRepository repo, String accountId, String name) async {
+    if (!hasBand(repo, accountId)) return;
+    final tipJar = repo.readTipJar(accountId)?.copyWith(displayName: name);
+    final relayJar = repo.readRelayJar(accountId)?.copyWith(artistName: name);
+    final saved = [
+      _renameInRegistry(repo, accountId, name),
+      if (tipJar != null) repo.saveTipJar(accountId, tipJar),
+      if (relayJar != null) repo.saveRelayJar(accountId, relayJar),
+    ];
+    if (state.accountId == accountId) {
+      state = state.copyWith(tipJar: tipJar, relayJar: relayJar);
+    }
+    await Future.wait(saved);
+  }
+
+  Future<void> _renameInRegistry(
+      AccountDataRepository repo, String accountId, String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
-    final renamed = _registry.withRenamed(accountId, trimmed);
     final entry =
-        renamed.accounts.where((a) => a.id == accountId).firstOrNull;
+        repo.listBands().where((band) => band.id == accountId).firstOrNull;
     if (entry == null) return;
-    await ref.read(accountDataRepositoryProvider).upsertBandEntry(entry);
-    state = state.copyWith(accounts: renamed.accounts);
+    final saved = repo.upsertBandEntry(entry.copyWith(name: trimmed));
+    // No entry in there while another account is open.
+    state = state.copyWith(
+        accounts: _registry.withRenamed(accountId, trimmed).accounts);
+    await saved;
   }
 
   /// Why the account's DATA can't be reshaped right now — add/remove a
@@ -1084,10 +1180,14 @@ class AppStateNotifier extends Notifier<AppState> {
   ///
   /// It leaves the onboarding draft and the step counter alone: this is the run
   /// already in progress, not a new one. Returns null when refused (a live
-  /// session).
+  /// session), or when the account was deleted at that moment.
   Future<BandAccount?> createFirstBand() async {
     if (accountActionsBlocked) return null;
+    String active() => ref.read(accountsDirectoryProvider).activeAccountId;
+    final owner = active();
     final account = await _mintBand();
+    // The account went meanwhile, and the band with it.
+    if (active() != owner) return null;
     // A whole new AppState, never copyWith: the band that was open may have had
     // a Stripe key, a jar and a relay secret, and carrying those over onto a
     // profile that owns none of them is another band's gig on this one's screen.
@@ -1206,12 +1306,23 @@ class AppStateNotifier extends Notifier<AppState> {
       settings: state.settings,
     );
 
+    final local = ref.read(localStoreProvider);
+    final from = repo is FirestoreRepository ? repo.uid : kLocalAccountId;
+    if (local.bandsBesides(from).contains(id)) {
+      try {
+        await returnKey(ref, id, from: from);
+      } catch (_) {
+        // Locked keychain: [StripeKeyController.forgetDeletedBands] tries
+        // again.
+      }
+      return;
+    }
     try {
       await repo.wipeAccountSecrets(id);
     } catch (_) {
       // A locked keychain leaves the secrets behind — tombstone them so
       // the boot-time retry deletes them once the keychain cooperates.
-      await ref.read(localStoreProvider).addPendingSecretWipe(id);
+      await local.addPendingSecretWipe(id);
     }
     // Nothing to push at the archives: RelayHistoryNotifier watches the band
     // id and the cloud revision, so it rebuilds itself. Invalidating it from
@@ -1224,22 +1335,22 @@ class AppStateNotifier extends Notifier<AppState> {
   /// then falls back to the shell (relay-only band) or welcome.
   Future<void> cancelStripeSetup() async {
     final accountId = state.accountId;
-    await _forgetStripe(accountId);
+    await _forgetStripe(ref.read(accountDataRepositoryProvider), accountId);
     if (state.accountId != accountId) return;
     state = state.copyWith(
         apiKey: null, stripeKeyTrouble: null, stripeConnection: null);
   }
 
-  /// Disconnects Stripe from the active band: the connection, the tip jar and
-  /// the key on this device go. Relay methods, history, and other bands stay,
-  /// and so do the keys on the artist's other devices. What is left at Stripe
-  /// is the caller's job ([StripeKeyController.disconnect]), except for the
+  /// Disconnects Stripe from band [accountId] of [repo]: the connection, the
+  /// tip jar and the key on this device go. Both are named by the caller, since
+  /// the artist can open another band while Stripe and the server are asked.
+  /// Relay methods, history, and other bands stay, and so do the keys on the
+  /// artist's other devices. What is left at Stripe is the caller's job ([StripeKeyController.disconnect]), except for the
   /// webhook of a key the server held: returned is what it could not remove.
-  Future<List<String>> disconnectStripe() async {
-    final accountId = state.accountId;
-    final repo = ref.read(accountDataRepositoryProvider);
-    final stranded = await _forgetStripe(accountId);
-    await repo.clearTipJar(accountId);
+  Future<List<String>> disconnectStripe(
+      AccountDataRepository repo, String accountId) async {
+    final stranded = await _forgetStripe(repo, accountId);
+    await answeredSoon(repo.clearTipJar(accountId));
     if (state.accountId != accountId) return stranded;
     state = state.copyWith(
         apiKey: null,
@@ -1251,8 +1362,8 @@ class AppStateNotifier extends Notifier<AppState> {
 
   /// Throws the app's Stripe exceptions, with nothing changed, when the server
   /// did not take the disconnect.
-  Future<List<String>> _forgetStripe(String accountId) async {
-    final repo = ref.read(accountDataRepositoryProvider);
+  Future<List<String>> _forgetStripe(
+      AccountDataRepository repo, String accountId) async {
     final stranded = repo is FirestoreRepository
         ? await repo.disconnectStripe(accountId)
         : const <String>[];
@@ -1680,30 +1791,39 @@ final stripeRequestsProvider = Provider<StripeRequests?>((ref) {
   return requests;
 });
 
-/// Small preview of latest tips for the home screen. Asked of Stripe where
-/// this device can; on a device without the key they are the card tips the
-/// account has stored.
-final recentTipsProvider =
-    FutureProvider.autoDispose<List<Tip>>((ref) async {
-  final requests = ref.watch(stripeRequestsProvider);
-  final (demo, bandId, jar, moved) = ref.watch(appStateProvider.select(
-      (s) => (s.demo, s.accountId, s.effectiveTipJar, s.stripeMoved)));
-  if (demo || jar == null || jar.isDemo) return const [];
-  List<Tip> stored() {
-    ref.watch(repoRevisionProvider);
-    return storedCardTips(ref.watch(accountDataRepositoryProvider), bandId)
-        .take(5)
-        .toList();
-  }
+/// How long a list waits for Stripe before it says that there is no
+/// connection.
+const kStripePatience = Duration(seconds: 8);
 
-  if (requests == null) return moved ? stored() : const [];
+/// What Stripe answered about the latest card tips. Without [tips] it could not
+/// be asked, for the reason [problem] when there is one.
+typedef LatestCardTips = ({List<Tip>? tips, StripeProblem? problem});
+
+/// Asks Stripe for the latest card tips of the open band, for Home. The same
+/// answer tells whether the key still works, so Home needs no other request.
+///
+/// It never fails: a provider that does is asked again by Riverpod, up to ten
+/// times in 38 seconds, and shows nothing until then.
+final recentTipsProvider =
+    FutureProvider.autoDispose<LatestCardTips>((ref) async {
+  final requests = ref.watch(stripeRequestsProvider);
+  final link = ref.watch(appStateProvider.select((s) {
+    final jar = s.effectiveTipJar;
+    return s.demo || (jar?.isDemo ?? true) ? null : jar!.paymentLinkId;
+  }));
+  if (requests == null || link == null) return (tips: null, problem: null);
+  LatestCardTips answer;
   try {
-    return (await requests.listTips(limit: 5)).tips;
-  } catch (_) {
-    // The server stores a moved band's tips whatever became of this key.
-    if (!moved) rethrow;
+    final page =
+        await requests.listTips(limit: 5, patience: kStripePatience);
+    answer = (tips: page.tips, problem: null);
+  } catch (e) {
+    answer = (tips: null, problem: stripeProblemOf(e));
   }
-  return stored();
+  if (ref.mounted) {
+    ref.read(stripeKeyProvider.notifier).answered(requests, answer.problem);
+  }
+  return answer;
 });
 
 /// The card tips stored for a band, in its sets and between them, newest

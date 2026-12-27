@@ -132,15 +132,16 @@ maksaako hän loppuun vai ei. Täsmäytät ne omaa pankkisovellustasi vasten. Se
 hinta siitä, ettei kukaan seiso välissä, ja painamme sen mieluummin tähän kuin
 hautaamme sen.
 
-Korttitipit ovat vahvistettu reitti, ja ne kulkevat Stripen kautta. Se tarkoittaa
-Stripe-tiliä sinun nimissäsi — Stripe tekee oman henkilöllisyystarkistuksensa, kuten
-jokaisen säännellyn maksunvälittäjän on tehtävä. Mitä se ei tarkoita, on tiliä
-*meillä*: luot rajoitetun API-avaimen, liität sen, ja sovellus lukee tippisi suoraan
-osoitteesta `api.stripe.com`, ilman live.tips-palvelinta välissä. Voit *halutessasi*
-kirjautua sisään, jos haluat bändiesi ja historiasi seuraavan sinua toiselle laitteelle —
-silloin avaimesi, salattuna, ja tippihistoriasi tallennetaan palvelimellemme. Mutta mikään
-ei vaadi sitä, ja oletuksena olet kirjautumatta. Kirjoitimme koko rahan reitin auki
-artikkelissa [miten live.tips käsittelee rahaa](post:how-live-tips-handles-money).
+Korttitipit ovat vahvistettu reitti, ja ne kulkevat Stripen kautta. Se tarkoittaa Stripe-tiliä
+sinun nimissäsi — Stripe tekee oman henkilöllisyystarkistuksensa, kuten jokaisen säännellyn
+maksunvälittäjän on tehtävä. Mitä se ei tarkoita, on tiliä *meillä*: luot rajoitetun
+API-avaimen, liität sen, ja sovellus lukee tippisi suoraan osoitteesta `api.stripe.com`, ilman
+live.tips-palvelinta välissä. Voit *halutessasi* kirjautua sisään, jos haluat bändiesi ja
+historiasi seuraavan sinua toiselle laitteelle — silloin tippihistoriasi tallennetaan
+palvelimellemme, mutta yhdistämäsi avain pysyy omilla laitteillasi. Apple- tai Google-tilillä
+Stripe raportoi maksuistasi myös palvelimellemme; vierastilillä tällaisia raportteja ei ole.
+Mutta mikään ei vaadi sitä, ja oletuksena olet kirjautumatta. Kirjoitimme koko rahan reitin
+auki artikkelissa [miten live.tips käsittelee rahaa](post:how-live-tips-handles-money).
 
 ## Kaikki yhdellä sivulla
 

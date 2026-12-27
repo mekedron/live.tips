@@ -137,15 +137,16 @@ formularul, indiferent dacă termină sau nu de plătit. Le reconciliezi după p
 aplicație bancară. Ăsta e prețul faptului că nu stă nimeni la mijloc, și mai
 degrabă îl tipărim aici decât să-l îngropăm.
 
-Bacșișurile cu cardul sunt calea verificată și trec prin Stripe. Asta înseamnă un
-cont Stripe pe numele tău — Stripe își face propria verificare de identitate, așa
-cum orice procesator reglementat trebuie. Ce nu înseamnă e un cont la *noi*: creezi
-o cheie API restricționată, o lipești, iar aplicația îți citește bacșișurile direct
-de la `api.stripe.com`, fără niciun server live.tips la mijloc. *Poți* să te
-autentifici, dacă vrei ca trupele și istoricul tău să te urmeze pe un al doilea
-dispozitiv — atunci cheia ta, criptată, și istoricul tău de bacșișuri sunt stocate
-pe serverul nostru. Dar nimic nu ți-o cere, iar neautentificat e varianta implicită.
-Am descris tot drumul banilor în [cum se descurcă live.tips cu
+Bacșișurile cu cardul sunt calea verificată și trec prin Stripe. Asta înseamnă un cont Stripe
+pe numele tău — Stripe își face propria verificare de identitate, așa cum orice procesator
+reglementat trebuie. Ce nu înseamnă e un cont la *noi*: creezi o cheie API restricționată, o
+lipești, iar aplicația îți citește bacșișurile direct de la `api.stripe.com`, fără niciun
+server live.tips la mijloc. *Poți* să te autentifici, dacă vrei ca trupele și istoricul tău să
+te urmeze pe un al doilea dispozitiv — atunci istoricul tău de bacșișuri este stocat pe
+serverul nostru, în timp ce cheia pe care o conectezi rămâne pe propriile tale dispozitive. Cu
+un cont Apple sau Google, Stripe anunță și serverul nostru despre plățile tale; un cont de
+invitat nu are astfel de înștiințări. Dar nimic nu ți-o cere, iar neautentificat e varianta
+implicită. Am descris tot drumul banilor în [cum se descurcă live.tips cu
 banii](post:how-live-tips-handles-money).
 
 ## Totul pe o singură pagină

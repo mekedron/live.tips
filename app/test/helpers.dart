@@ -68,9 +68,13 @@ class FakeSecureStore extends SecureStore {
     values.remove('${SecureStore.kApiKeyBase}_$accountId');
   }
 
+  /// Runs before a key is read.
+  Future<void> Function(String bandId)? onReadDeviceKey;
+
   @override
   Future<String?> readDeviceKey(String bandId) async {
     _check();
+    await onReadDeviceKey?.call(bandId);
     final key = values['${SecureStore.kDeviceKeyBase}_$bandId'];
     await afterRead?.call();
     return key;

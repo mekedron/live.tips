@@ -1,8 +1,8 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../domain/song_request_settings.dart';
-import 'stripe_client.dart';
 import 'stripe_hook_api.dart';
+import 'stripe_problem.dart';
 import 'stripe_requests.dart';
 
 /// What one editor save did to the band's Stripe song links.
@@ -11,7 +11,7 @@ class SongLinkSyncOutcome {
     required this.songs,
     required this.failures,
     required this.capReached,
-    this.refused = false,
+    this.keyProblem,
   });
 
   /// The library with fresh link records stamped on (and records the sync
@@ -30,8 +30,9 @@ class SongLinkSyncOutcome {
   /// is not transient, and saving again will not fix it.
   final bool capReached;
 
-  /// Stripe did not accept the key.
-  final bool refused;
+  /// A failure that saving again does not repair: Stripe did not accept the
+  /// key, or the key lacks a permission.
+  final StripeProblem? keyProblem;
 }
 
 /// Diffs the song library against its own [SongEntry.stripe] records and
@@ -67,6 +68,21 @@ class StripeSongLinkSync {
           error.details is Map &&
           (error.details as Map)['reason'] == 'song-link-cap';
 
+  /// Whether [sync] would have anything to do at Stripe.
+  static bool changes(
+      List<SongEntry> previousSongs, SongRequestSettings next) {
+    final kept = {for (final song in next.songs) song.id};
+    return next.songs.any((song) => !_sells(song, next)) ||
+        previousSongs
+            .any((song) => song.stripe != null && !kept.contains(song.id));
+  }
+
+  /// Whether the link of [song] sells exactly this song at its price.
+  static bool _sells(SongEntry song, SongRequestSettings next) =>
+      song.stripe != null &&
+      song.stripe!.priceMinor == (song.priceMinor ?? next.defaultPriceMinor) &&
+      song.stripe!.title == song.title;
+
   /// Brings Stripe in line with [next]. [previousSongs] is the library as it
   /// was before this save — the only witness to deletions.
   Future<SongLinkSyncOutcome> sync({
@@ -76,10 +92,11 @@ class StripeSongLinkSync {
   }) async {
     var failures = 0;
     var capReached = false;
-    var refused = false;
+    StripeProblem? keyProblem;
     void failed(Object e) {
       failures++;
-      if (e is StripeApiException && e.statusCode == 401) refused = true;
+      final problem = stripeProblemOf(e);
+      if (problem.needsNewKey) keyProblem = problem;
     }
 
 
@@ -102,10 +119,8 @@ class StripeSongLinkSync {
     for (final song in next.songs) {
       final record = song.stripe;
       final priceMinor = song.priceMinor ?? next.defaultPriceMinor;
-      if (record != null &&
-          record.priceMinor == priceMinor &&
-          record.title == song.title) {
-        songs.add(song); // the link still sells exactly this song
+      if (_sells(song, next)) {
+        songs.add(song);
         continue;
       }
 
@@ -161,7 +176,7 @@ class StripeSongLinkSync {
       songs: songs,
       failures: failures,
       capReached: capReached,
-      refused: refused,
+      keyProblem: keyProblem,
     );
   }
 }

@@ -136,16 +136,17 @@ verificadas*: surgem quando o fã envia o formulário, quer acabe de pagar quer 
 reconciliação fá-la contra a tua própria app bancária. É o preço de não haver ninguém
 no meio, e preferimos imprimi-lo aqui do que enterrá-lo.
 
-As gorjetas com cartão são o caminho verificado, e passam pelo Stripe. Isso significa
-uma conta Stripe em teu nome — o Stripe faz a sua própria verificação de identidade,
-como qualquer processador regulado tem de fazer. O que não significa é uma conta
-*connosco*: crias uma chave de API restrita, colas-la, e a app lê as tuas gorjetas
-diretamente de `api.stripe.com`, sem nenhum servidor live.tips pelo meio. *Podes* iniciar
-sessão, se quiseres que as tuas bandas e o teu histórico te sigam para um segundo
-dispositivo — nesse caso, a tua chave, cifrada, e o teu histórico de gorjetas ficam
-guardados no nosso servidor. Mas nada te pede isso, e sem sessão iniciada é o predefinido. Escrevemos todo o percurso do dinheiro
-em
-[como o live.tips lida com o dinheiro](post:how-live-tips-handles-money).
+As gorjetas com cartão são o caminho verificado, e passam pelo Stripe. Isso significa uma conta
+Stripe em teu nome — o Stripe faz a sua própria verificação de identidade, como qualquer
+processador regulado tem de fazer. O que não significa é uma conta *connosco*: crias uma chave
+de API restrita, colas-la, e a app lê as tuas gorjetas diretamente de `api.stripe.com`, sem
+nenhum servidor live.tips pelo meio. *Podes* iniciar sessão, se quiseres que as tuas bandas e o
+teu histórico te sigam para um segundo dispositivo — nesse caso, o teu histórico de gorjetas
+fica guardado no nosso servidor, enquanto a chave que ligas fica nos teus próprios
+dispositivos. Com uma conta Apple ou Google, o Stripe também comunica os teus pagamentos ao
+nosso servidor; uma conta de convidado não tem esses avisos. Mas nada te pede isso, e sem
+sessão iniciada é o predefinido. Escrevemos todo o percurso do dinheiro em [como o live.tips
+lida com o dinheiro](post:how-live-tips-handles-money).
 
 ## Tudo numa página só
 

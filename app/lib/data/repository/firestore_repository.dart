@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/legal.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/band_account.dart';
 import '../../domain/band_settings.dart';
@@ -17,6 +18,16 @@ import '../secure_store.dart';
 import '../stripe/stripe_client.dart';
 import '../stripe/stripe_custody.dart';
 import 'account_data_repository.dart';
+
+/// Whether [snap], a read of users/{uid}, proves that the server has an
+/// acceptance of the current terms. One that is still on its way there does
+/// not count.
+bool provesTermsAccepted(DocumentSnapshot<Map<String, dynamic>> snap) {
+  final accepted = snap.data()?['termsAcceptance'];
+  return !snap.metadata.hasPendingWrites &&
+      accepted is Map &&
+      isCurrentTermsVersion(accepted['version']);
+}
 
 /// A signed-in account's bands, served from `users/{uid}/**` in Firestore
 /// under the same contract as [LocalStoreRepository].
@@ -778,8 +789,11 @@ class FirestoreRepository implements AccountDataRepository {
     if (connection != null && !connection.onDevices) return null;
     String? own;
     try {
-      own = await _secure.readDeviceKey(accountId) ??
-          await _secure.readApiKey(accountId);
+      // A key whose removal is not finished is gone already.
+      if (!_local.readPendingSecretWipes().contains(accountId)) {
+        own = await _secure.readDeviceKey(accountId) ??
+            await _secure.readApiKey(accountId);
+      }
     } catch (_) {
       // Locked keychain — the mirror below still answers.
     }
@@ -791,6 +805,8 @@ class FirestoreRepository implements AccountDataRepository {
     // The note first: a key nobody knows about could not be wiped.
     await _local.noteStripeKeyBand(uid, accountId);
     await _secure.writeDeviceKey(accountId, key);
+    // An unfinished removal was about the key that stood here before.
+    await _local.removePendingSecretWipe(accountId);
   }
 
   /// Keeps [key] while it is being connected, so that an app killed in the
@@ -837,6 +853,80 @@ class FirestoreRepository implements AccountDataRepository {
       tipJar: band.tipJar,
       settings: band.bandSettings ?? const BandSettings(),
     );
+  }
+
+  /// [fetchStripeBand] for every band the server has, with its name. Null for
+  /// one that is there but cannot be read.
+  Future<Map<String, ({String name, StripeBand stripe})?>>
+      fetchStripeBands() async {
+    final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs;
+    try {
+      docs = (await _serverGet(_bandsCol)).docs;
+    } catch (_) {
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
+    return {
+      for (final doc in docs)
+        doc.id: switch (_decodeBand(doc.id, doc.data())) {
+          final band? => (
+              name: band.account.name,
+              stripe: (
+                connection: band.stripeConnection,
+                tipJar: band.tipJar,
+                settings: band.bandSettings ?? const BandSettings(),
+              ),
+            ),
+          null => null,
+        },
+    };
+  }
+
+  /// Whether the server still has the record that every sign-in writes for the
+  /// account. Other parts of that document do not count: the app also writes
+  /// those on its own, even into an account that was just deleted.
+  Future<bool> fetchAccountStands() async {
+    try {
+      final get = serverDocOverride;
+      final doc = await (get != null
+          ? get(_userDoc)
+          : _userDoc.get(const GetOptions(source: Source.server)));
+      return doc.data()?['authProvider'] != null;
+    } catch (_) {
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
+  }
+
+  /// Whether the server has an acceptance of the current terms.
+  Future<bool> fetchTermsAccepted() async {
+    try {
+      final get = serverDocOverride;
+      return provesTermsAccepted(await (get != null
+          ? get(_userDoc)
+          : _userDoc.get(const GetOptions(source: Source.server))));
+    } catch (_) {
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
+  }
+
+  /// The rest of a disconnect that the server has done: the band lets go of
+  /// tip link [linkId]. False, with nothing changed, when another device has
+  /// connected Stripe or made another link in the meantime.
+  Future<bool> clearDisconnectedTipJar(String bandId, String linkId) async {
+    final cleared = await _db.runTransaction<bool>((tx) async {
+      final data = (await tx.get(_bandDoc(bandId))).data();
+      final band = data == null ? null : _decodeBand(bandId, data);
+      if (band == null || band.stripeConnection != null) return false;
+      final jar = band.tipJar;
+      if (jar == null) return true;
+      if (jar.paymentLinkId != linkId) return false;
+      tx.update(_bandDoc(bandId), {
+        'tipJar': FieldValue.delete(),
+        'updatedAtMs': _nowMs,
+      });
+      return true;
+    });
+    if (cleared) _bands[bandId]?.tipJar = null;
+    return cleared;
   }
 
   /// Makes a test's server unreachable: fake_cloud_firestore always answers.
@@ -1044,8 +1134,11 @@ class FirestoreRepository implements AccountDataRepository {
     _relayTips.remove(accountId);
     await _commitChunked(
         _db, [for (final ref in refs) (batch) => batch.delete(ref)]);
-    // The device-local crash snapshot and notices go too.
-    await _local.wipeAccount(accountId);
+    // The device-local crash snapshot and notices go too, unless they belong
+    // to the profile without an account that was uploaded from here.
+    if (!_local.bandsBesides(uid).contains(accountId)) {
+      await _local.wipeAccount(accountId);
+    }
   }
 
   @override

@@ -36,6 +36,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
 } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
@@ -539,5 +540,59 @@ describe("server-owned collections are unwritable (and unreadable) by clients", 
     await seed("someFutureThing/x", { a: 1 });
     await assertFails(getDoc(doc(authed(UID_A), "someFutureThing/x")));
     await assertFails(setDoc(doc(authed(UID_A), "someFutureThing/x"), { a: 2 }));
+  });
+});
+
+describe("a deleted account: nothing is written back into it", () => {
+  // What the devices of the artist write on their own or by a tap, all with a
+  // token that is still valid.
+  const WRITES: [string, Record<string, unknown>][] = [
+    [A_ROOT, { authProvider: "google" }],
+    [A_BAND, { name: "New profile" }],
+    [A_BAND_SECRET, { relaySecret: "r" }],
+    [A_SESSION_TIP, { amount: 500 }],
+    [A_RELAY_TIP, { amount: 500 }],
+    [A_SETTINGS, { theme: "dark" }],
+    [A_LIVE, { active: true }],
+    [A_DEVICE, { name: "Casey's laptop", revoked: false, createdAtMs: 1 }],
+    [`users/${UID_A}/keyTransfers/abcdefghijklmnopqrstuvwx`,
+      { deviceId: "dev1", bandId: "band1", createdAt: serverTimestamp() }],
+  ];
+
+  for (const [when, ledger] of [
+    ["while the deletion runs", { uid: UID_A, requestedAtMs: 1, done: [], attempts: 0 }],
+    ["after it", { uid: UID_A, completedAtMs: 1 }],
+  ] as const) {
+    it(`refuses every new document ${when}`, async () => {
+      await testEnv.clearFirestore();
+      const db = authed(UID_A);
+      for (const [path, data] of WRITES) await assertSucceeds(setDoc(doc(db, path), data));
+      await testEnv.clearFirestore();
+      await seed(ACCOUNT_DELETION, ledger);
+      for (const [path, data] of WRITES) await assertFails(setDoc(doc(db, path), data));
+    });
+
+    it(`refuses changes ${when}, and still lets the owner read and delete`, async () => {
+      await seed(ACCOUNT_DELETION, ledger);
+      for (const path of [A_ROOT, A_BAND, A_BAND_SECRET, A_SETTINGS, A_LIVE, A_DEVICE]) {
+        await seed(path, { name: "old", revoked: false });
+        await assertFails(updateDoc(doc(authed(UID_A), path), { name: "new" }));
+        await assertSucceeds(getDoc(doc(authed(UID_A), path)));
+      }
+      await assertSucceeds(deleteDoc(doc(authed(UID_A), A_BAND)));
+    });
+  }
+
+  it("is about that account only", async () => {
+    await seed(ACCOUNT_DELETION, { uid: UID_A, completedAtMs: 1 });
+    await assertSucceeds(setDoc(doc(authed(UID_B), `users/${UID_B}/bands/b`), { name: "B" }));
+  });
+
+  it("a batch as large as the app's own stays inside the limits of the rules", async () => {
+    const db = authed(UID_A);
+    await seed(A_PRIVATE_SECURITY, { sessionsValidAfterMs: 0 });
+    const batch = writeBatch(db);
+    for (let i = 0; i < 400; i++) batch.set(doc(db, `${A_BAND}/relayTips/t${i}`), { amount: i });
+    await assertSucceeds(batch.commit());
   });
 });

@@ -1,8 +1,8 @@
 ---
 title: Conditions d’utilisation
 description: live.tips est un logiciel libre et open source. Nous ne sommes pas un prestataire de paiement, nous ne détenons jamais votre argent, et nous ne promettons rien sur des pourboires que nous ne pouvons pas voir. Les détails, en mots simples.
-updated: 2026-12-23
-updated_label: Dernière mise à jour le 23 décembre 2026
+updated: 2026-12-27
+updated_label: Dernière mise à jour le 27 décembre 2026
 ---
 
 Ces conditions couvrent l’app live.tips, ce site, le **compte** live.tips facultatif et le
@@ -11,10 +11,11 @@ est géré par **Nikita Rabykin**, un développeur indépendant — pas une soci
 équipe — et est publié comme logiciel libre et open source sous
 [licence MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Vous acceptez ces conditions lorsque vous créez un compte ou une page de pourboires. Si
-vous ne les acceptez pas, n’en créez pas. Les règles destinées aux fans, les limites de
-notre responsabilité et les règles sur les contenus s’appliquent à toute personne qui
-utilise le service hébergé.
+Vous acceptez ces conditions lorsque vous créez un compte ou une page de pourboires, ou lorsque
+vous connectez une clé Stripe à votre compte et que l’app indique à côté du bouton que vous les
+acceptez en continuant. Si vous ne les acceptez pas, ne faites rien de tout cela. Les règles
+destinées aux fans, les limites de notre responsabilité et les règles sur les contenus
+s’appliquent à toute personne qui utilise le service hébergé.
 
 Si vous vous produisez avec live.tips, vous devez avoir **au moins 18 ans**, ou avoir le
 consentement de votre parent ou tuteur.
@@ -125,19 +126,31 @@ Vous êtes responsable de :
   rien donner en échange nécessite une autorisation.
 - **Ce que vous publiez.** Votre nom d’artiste et votre message apparaissent sur une page
   de pourboires publique ; qu’ils restent licites et bien les vôtres.
-- **Votre clé Stripe.** C’est une clé restreinte que vous avez créée vous-même. **Sans
-  compte, elle ne vit que sur votre appareil.** Si vous vous connectez, elle passe sur
-  notre serveur, où elle est stockée chiffrée et où aucun compte ne peut la relire, pas
-  même le vôtre. Notre serveur peut la déchiffrer, et ne le fait que pour accéder à votre
-  compte Stripe pour vous ; vos appareils n’utilisent la clé qu’à travers nous. En
-  connectant une clé alors que vous êtes connecté à un compte, vous nous autorisez à
-  l’utiliser pour créer et gérer vos liens de pourboire, pour lire les enregistrements de
-  vos pourboires et, lorsque la clé le permet, pour enregistrer un webhook. N’accordez que
-  les autorisations que nous indiquons. Selon les conditions de Stripe, vous restez
-  responsable de votre compte Stripe : traitez un appareil qui détient la clé comme vous
-  traiteriez de l’argent liquide, et révoquez la clé dans votre tableau de bord Stripe si
-  l’un d’eux venait à disparaître. Si nous apprenons qu’une clé que nous détenons a pu
-  être exposée, nous vous en informerons dans les meilleurs délais.
+- **Votre clé Stripe.** C’est une clé restreinte que vous avez créée vous-même. **Une clé que
+  vous connectez dans l’app actuelle ne vit que sur vos propres appareils**, avec ou sans
+  compte. Notre serveur ne peut pas la lire, même quand vous la transférez entre vos appareils.
+  L’app l’utilise pour créer et gérer vos liens de pourboire et pour lire les enregistrements
+  de vos pourboires. Si vous vous connectez avec Apple ou Google, l’app l’utilise aussi pour
+  enregistrer un webhook, et vous nous autorisez à recevoir les signalements de paiement que
+  Stripe envoie alors, à conserver le secret de signature du webhook et à stocker les
+  pourboires. N’accordez que les autorisations que l’app indique. Selon les conditions de
+  Stripe, vous restez responsable de votre compte Stripe : traitez un appareil qui détient la
+  clé comme vous traiteriez de l’argent liquide, ne transférez la clé que vers un appareil qui
+  vous appartient, et supprimez la clé dans votre tableau de bord Stripe si un appareil venait
+  à disparaître. Nous n’en détenons aucune copie que nous puissions ouvrir et ne pouvons pas
+  vous rendre une clé perdue.
+- **Une clé Stripe que nous détenons encore.** Si vous avez connecté Stripe en étant connecté à
+  votre compte dans une version antérieure de l’app, notre serveur a encore cette clé,
+  chiffrée, et ne l’utilise que pour accéder à votre compte Stripe pour vous, comme vous l’avez
+  autorisé. Cela prend fin quand vous connectez une nouvelle clé dans l’app actuelle : nous
+  supprimons alors notre copie. L’app vous demandera de le faire et affichera le dernier jour.
+  C’est le même jour pour tout le monde, 30 jours après que l’app commence pour la première
+  fois à le demander aux artistes, même si vous ouvrez l’app plus tard. **Après ce jour, nous
+  supprimons les clés qui restent**, et il se peut que les pourboires par carte cessent
+  d’arriver dans l’app jusqu’à ce que vous connectiez une nouvelle clé. Votre argent n’est pas
+  concerné.
+- **Si un secret est exposé.** Si nous apprenons qu’une clé Stripe ou un secret de signature
+  que nous détenons a pu être exposé, nous vous en informerons dans les meilleurs délais.
 - **Vos groupes, et les messages de fans que vous affichez à l’écran.** Un nom et un
   message sont montrés à une salle pleine de monde, et ce que vous y affichez relève de
   votre responsabilité. live.tips ne le vérifie pas avant l’affichage.

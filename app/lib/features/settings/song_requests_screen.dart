@@ -1,10 +1,12 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
+import '../../data/repository/account_data_repository.dart';
+import '../../data/stripe/stripe_problem.dart';
+import '../../data/stripe/stripe_requests.dart';
 import '../../domain/song_request_settings.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
@@ -80,18 +82,22 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   /// Persists [next] locally, mints/retires Stripe song links to match when
   /// this device can, then pushes the fresh config to the jar — so the
   /// publish carries the new `stripeUrl`s in the same save.
+  ///
+  /// All of it is about the band that is open now: the artist can open another
+  /// one before Stripe or the server has answered.
   Future<void> _apply(SongRequestSettings next) async {
-    final band = _container.read(appStateProvider).band;
-    final previousSongs = band.songRequests.songs;
-    final wasEnabled = band.songRequests.enabled;
-    final bandId = ref.read(appStateProvider).accountId;
-    if (_needsStripe(band.songRequests, next) &&
-        !await ensureStripeKey(context, ref)) {
+    final app = _container.read(appStateProvider);
+    final repo = _container.read(accountDataRepositoryProvider);
+    final notifier = _container.read(appStateProvider.notifier);
+    final now = app.band.songRequests;
+    if (_needsStripe(now, next) && !await ensureStripeKey(context, ref)) {
       return;
     }
-    await _container
-        .read(appStateProvider.notifier)
-        .updateBand(band.copyWith(songRequests: next));
+    if (_container.read(appStateProvider).storageId != app.storageId) return;
+    final requests = _sellsThroughStripe(next)
+        ? _container.read(stripeRequestsFactoryProvider)()
+        : null;
+    await notifier.saveSongRequests(repo, app.storageId, next);
     // Flipping the MASTER switch while a set runs on this device must reach
     // tonight's session too: the config publish below tells the fan page
     // what's on the menu, but only an armed open window lets fans order —
@@ -101,46 +107,64 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     // enabled TRANSITION speaks: library edits with the feature already on
     // must not overrule the artist's go-live choice or a mid-set pause.
     // (Profile switching is refused during a set, so a running session is
-    // always this band's.)
-    if (wasEnabled != next.enabled) {
+    // always the open band's.)
+    if (now.enabled != next.enabled && _isOpen(app)) {
       _container.read(liveSessionProvider.notifier).setRequestsOpen(next.enabled);
     }
-    final synced = await _syncStripeLinks(previousSongs, next);
-    // The artist has moved on to another profile: that one has its own songs.
-    if (_container.read(appStateProvider).accountId != bandId) return;
-    await _publish(synced ?? next);
+    final synced =
+        await _syncStripeLinks(requests, app, repo, now.songs, next);
+    await _publish(app, synced ?? next);
   }
+
+  /// Whether the band of [app] is still the open one.
+  bool _isOpen(AppState app) =>
+      _container.read(appStateProvider).storageId == app.storageId;
 
   /// Makes the band's Stripe payment links match the library — only when the
   /// feature is on, card is ticked, and Stripe is connected (without it the
-  /// card checkbox row says so). The diff itself lives in [StripeSongLinkSync]; this is
-  /// the glue: persist what landed, surface what didn't, once.
+  /// card checkbox row says so), which is when there are [requests]. The diff
+  /// itself lives in [StripeSongLinkSync]; this is the glue: persist what
+  /// landed, surface what didn't, once.
   Future<SongRequestSettings?> _syncStripeLinks(
+    StripeRequests? requests,
+    AppState app,
+    AccountDataRepository repo,
     List<SongEntry> previousSongs,
     SongRequestSettings next,
   ) async {
-    if (!_sellsThroughStripe(next)) return null;
-    final bandId = _container.read(appStateProvider).accountId;
+    // The save may find another key by its turn.
+    var key = app.keyInUse;
+    var result = next;
     final outcome = await _container
         .read(stripeKeyProvider.notifier)
-        .syncSongLinks(previousSongs: previousSongs, next: next);
-    if (outcome == null ||
-        _container.read(appStateProvider).accountId != bandId) {
+        .syncSongLinks(requests, repo, app.accountId,
+            previousSongs: previousSongs,
+            next: next,
+            save: (songs) {
+              result = next.copyWith(songs: songs);
+              return _container
+                  .read(appStateProvider.notifier)
+                  .saveSongRequests(repo, app.storageId, result);
+            },
+            using: (now) => key = now);
+    if (outcome == null) {
+      if (requests != null && mounted && _isOpen(app)) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(context.s.t('settings.requests.stripe_sync_failed'))));
+      }
       return null;
     }
 
-    var result = next;
-    if (!listEquals(outcome.songs, next.songs)) {
-      result = next.copyWith(songs: outcome.songs);
-      final band = _container.read(appStateProvider).band;
-      await _container
-          .read(appStateProvider.notifier)
-          .updateBand(band.copyWith(songRequests: result));
-    }
-    if (outcome.refused && _container.read(appStateProvider).canChangeStripe) {
-      _container.read(appStateProvider.notifier).stripeKeyRefused();
-      if (mounted && !_container.read(appStateProvider).canChangeStripe) {
-        await showStripeKeySheet(context, ref);
+    if (!_isOpen(app)) return result;
+    if (outcome.keyProblem case final problem?
+        when _container.read(appStateProvider).canChangeStripe &&
+            _container.read(appStateProvider).keyInUse == key) {
+      if (problem == StripeProblem.dead) {
+        _container.read(appStateProvider.notifier).stripeKeyRefused(key);
+      }
+      if (mounted) {
+        await showStripeKeySheet(context, ref,
+            noPermission: problem == StripeProblem.noPermission);
         return result;
       }
     }
@@ -156,11 +180,11 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     return result;
   }
 
-  /// Best-effort copy to the fan page — only when a relay jar exists to
-  /// carry it. The band doc already holds the truth, so a failure costs a
-  /// stale fan page, not data; the next save retries with the full config.
-  Future<void> _publish(SongRequestSettings requests) async {
-    final app = _container.read(appStateProvider);
+  /// Best-effort copy to the fan page of the band of [app] — only when a relay
+  /// jar exists to carry it. The band doc already holds the truth, so a failure
+  /// costs a stale fan page, not data; the next save retries with the full
+  /// config.
+  Future<void> _publish(AppState app, SongRequestSettings requests) async {
     final jar = app.relayJar;
     final secret = app.relaySecret;
     if (jar == null || secret == null) return;

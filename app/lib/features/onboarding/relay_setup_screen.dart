@@ -80,6 +80,10 @@ Future<void> confirmAndRegenerateRelayJar(
   final old = app.relayJar;
   final secret = app.relaySecret;
   if (old == null || secret == null) return;
+  // Taken now: another band can be open when the artist or the server has
+  // answered.
+  final repo = ref.read(accountDataRepositoryProvider);
+  final notifier = ref.read(appStateProvider.notifier);
 
   final noAccount = ref.read(accountsDirectoryProvider).active.isLocal;
   final confirmed = await showDialog<bool>(
@@ -139,9 +143,12 @@ Future<void> confirmAndRegenerateRelayJar(
       mobilepayBoxId: old.hasMobilePay ? old.mobilepayBoxId : null,
       monzoUsername: old.hasMonzo ? old.monzoUsername : null,
     );
-    await ref
-        .read(appStateProvider.notifier)
-        .setRelayJar(result.jar, result.secret);
+    if (!await notifier.setRelayJar(
+        repo, app.accountId, result.jar, result.secret)) {
+      // A page without a band.
+      await client.deleteJar(jarId: result.jar.jarId, secret: result.secret);
+      return;
+    }
     messenger.showSnackBar(SnackBar(content: Text(successMessage)));
   } on RelayApiException catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(e.friendlyMessage)));

@@ -4,8 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/money.dart';
+import '../data/repository/firestore_repository.dart';
 import '../data/tip_channel.dart';
-import '../data/stripe/stripe_client.dart';
+import '../data/stripe/stripe_problem.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
@@ -21,7 +22,7 @@ class LiveState {
   const LiveState({
     required this.session,
     this.health = PollHealth.connecting,
-    this.lastError,
+    this.problem,
     this.locked = false,
     this.lastTip,
     this.confettiTick = 0,
@@ -31,7 +32,9 @@ class LiveState {
 
   final LiveSession session;
   final PollHealth health;
-  final String? lastError;
+
+  /// Why the tips could not be read, while [health] is an error.
+  final StripeProblem? problem;
 
   /// Health of the relay tip feed (MobilePay/Revolut fan page), or null
   /// when this session runs without a relay channel — the stage shows no
@@ -58,7 +61,7 @@ class LiveState {
   LiveState copyWith({
     LiveSession? session,
     PollHealth? health,
-    String? lastError,
+    StripeProblem? problem,
     bool clearError = false,
     bool? locked,
     Tip? lastTip,
@@ -69,7 +72,7 @@ class LiveState {
       LiveState(
         session: session ?? this.session,
         health: health ?? this.health,
-        lastError: clearError ? null : (lastError ?? this.lastError),
+        problem: clearError ? null : (problem ?? this.problem),
         locked: locked ?? this.locked,
         lastTip: lastTip ?? this.lastTip,
         confettiTick: confettiTick ?? this.confettiTick,
@@ -90,6 +93,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Created per session alongside the coordinator; dies with it.
   JarRequestsPublisher? _publisher;
   ProviderSubscription<FxRates?>? _fxSub;
+
+  /// The account the running set belongs to. The switcher can move meanwhile.
+  String? _accountUid;
 
   /// WHERE this session persists, snapshotted at [_begin] alongside its key
   /// and jars — every persistence write goes to these slots, so a session can
@@ -186,6 +192,8 @@ class LiveSessionController extends Notifier<LiveState?> {
     _teardown();
     final app = ref.read(appStateProvider);
     _accountId = app.storageId;
+    final repo = ref.read(accountDataRepositoryProvider);
+    _accountUid = repo is FirestoreRepository && !app.demo ? repo.uid : null;
     // Rates for the goal bar when a set mixes currencies (a £5 Monzo tip in a
     // EUR session). Whatever is cached right now — the stage never waits on the
     // network — and the listener below swaps in a fresher table if one lands
@@ -412,12 +420,12 @@ class LiveSessionController extends Notifier<LiveState?> {
 
   void _reportError(Object e) {
     debugPrint('live poll error: $e');
-    final message = switch (e) {
-      StripeApiException(:final friendlyMessage) => friendlyMessage,
-      StripeNetworkException() => 'No connection — retrying…',
-      _ => e.toString(),
-    };
-    state = state?.copyWith(health: PollHealth.error, lastError: message);
+    final problem = stripeProblemOf(e);
+    if (problem.needsNewKey && ref.read(appStateProvider).stripeReports) {
+      // The tips arrive without this key: nothing is wrong with the set.
+      return _markPollOk();
+    }
+    state = state?.copyWith(health: PollHealth.error, problem: problem);
   }
 
   /// The app is on screen again — redial the relay feed rather than wait for
@@ -613,14 +621,17 @@ class LiveSessionController extends Notifier<LiveState?> {
         failureTrace = st;
       }
     }
-    state = null;
-    ref.read(storedSessionProvider.notifier).refresh();
-    // Tips that arrived during the set aren't in the home preview's cached
-    // Stripe query — refresh it so Recent tips reflects the night just played.
-    ref.invalidate(recentTipsProvider);
-    // An account flip that landed mid-set held its profile reload back —
-    // this is the moment it runs (see AppStateNotifier.onSessionEnded).
-    ref.read(appStateProvider.notifier).onSessionEnded();
+    // Another set may be running by now: a sign-out does not wait for ever.
+    if (state?.session.id == session.id) {
+      state = null;
+      ref.read(storedSessionProvider.notifier).refresh();
+      // Tips that arrived during the set aren't in the home preview's cached
+      // Stripe query — refresh it so Recent tips reflects the night just played.
+      ref.invalidate(recentTipsProvider);
+      // An account flip that landed mid-set held its profile reload back —
+      // this is the moment it runs (see AppStateNotifier.onSessionEnded).
+      ref.read(appStateProvider.notifier).onSessionEnded();
+    }
     if (failure != null) {
       Error.throwWithStackTrace(failure, failureTrace ?? StackTrace.current);
     }
@@ -637,6 +648,21 @@ class LiveSessionController extends Notifier<LiveState?> {
     ref.read(storedSessionProvider.notifier).refresh();
     ref.invalidate(recentTipsProvider);
     ref.read(appStateProvider.notifier).onSessionEnded();
+  }
+
+  /// Account [uid] was deleted. Its set ends like one that was stopped on
+  /// another device: there is nothing left to archive it in.
+  void accountDeleted(String uid) {
+    if (_accountUid == uid) _onRemoteEnded();
+  }
+
+  /// This device was signed out of account [uid], which is still there: its set
+  /// is archived in it when that is possible. [open] says that the account is
+  /// the open one, and then a demo set ends as well.
+  Future<void> accountSignedOut(String uid, {required bool open}) async {
+    if (_accountUid == uid || open && _accountUid == null) {
+      await stop(durable: true);
+    }
   }
 
   void _teardown() {
