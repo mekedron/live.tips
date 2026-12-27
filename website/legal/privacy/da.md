@@ -186,7 +186,7 @@ gætte URL'er. Indeni:
 | **Appens indstillinger**, herunder dine notifikationspræferencer | så en enhed, du tilføjer, allerede er sat op |
 | **Sessionsregistreringer og drikkepengehistorik** — herunder **de navne og hilsner, fans knytter til deres drikkepenge**, og enhver **sang, en fan har ønsket** | fordi netop den historik er det, du bad om at kunne se på den anden enhed |
 | Den **live-session**, der kører lige nu | så en skærm nummer to kan slutte sig til aftenens sæt |
-| Dine **enheder** — det navn, hver enkelt giver sig selv (“Nikitas iPhone”), dens platform og model, dens brugerfladesprog, om den er et spillesteds enhed, hvilke bands den har en Stripe-nøgle til og de sidste fire tegn af den nøgle, hvornår den blev set første og sidste gang, og (hvis du slog notifikationer til) et **push-token** | så Indstillinger → Sikkerhed kan liste dem, så appen kan fortælle dig, hvor din nøgle er, så en notifikation når den rette enhed på det rette sprog, og så du kan tilbagekalde en |
+| Dine **enheder** — det navn, hver enkelt giver sig selv (“Nikitas iPhone”), dens platform og model, dens brugerfladesprog, om den er et spillesteds enhed, hvilke bands den har en Stripe-nøgle til og de sidste fire tegn af den nøgle, om den kan scanne en kode, id'et for den seneste overførsel af en nøgle til den, hvornår den blev set første og sidste gang, og (hvis du slog notifikationer til) et **push-token** | så Indstillinger → Sikkerhed kan liste dem, så appen kan fortælle dig, hvor din nøgle er, så den kan overføre nøglen til en anden enhed, så en notifikation når den rette enhed på det rette sprog, og så du kan tilbagekalde en |
 | Et lille **profildokument** — det kontonavn, du valgte, hvilken udbyder du brugte, hvilken version af vilkårene du accepterede, på hvilket sprog og hvornår, og hvornår appen første gang viste dig en ændring af dem | så kontovælgeren kan sætte navn på den, og så vi kan se, hvilke vilkår der gælder for dig |
 | Et **klokke-feed** — en begrænset liste over nylige drikkepenge og sangønsker, der ankom, mens intet sæt kørte | så du kan indhente det, du gik glip af |
 
@@ -341,6 +341,11 @@ det til, pr. enhed, og kun efter at din enheds styresystem har givet tilladelse.
 af én grund: drikkepenge eller et sangønske, der lander, **mens du ikke kører et sæt**, så
 du hører om de drikkepenge, du ellers ville have gået glip af. Drikkepenge, der ankommer,
 mens din scene er live, sender intet — du ser jo allerede på dem.
+
+Der er én undtagelse. Hvis vores server stadig har din Stripe-nøgle, sender vi dig også
+**én** påmindelse før den sidste dag for at oprette en ny nøgle, der bliver på din enhed.
+Den går til hver enhed, hvor du har slået notifikationer til. Vi noterer på din konto,
+hvornår vi sendte den, så du ikke får den to gange. Notatet slettes sammen med din konto.
 
 - For at levere en push har Googles **Firebase Cloud Messaging (FCM)** brug for et
   **push-token** til enheden. På Apple-enheder går beskeden også gennem Apple. Vi gemmer tokenet

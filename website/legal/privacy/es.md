@@ -191,7 +191,7 @@ Dentro de él:
 | Los **ajustes de la app**, incluidas tus preferencias de notificación | para que un dispositivo que añadas ya esté configurado |
 | **Registros de sesiones e historial de propinas** — incluidos **los nombres y los mensajes que los fans adjuntan a sus propinas**, y cualquier **canción que un fan haya pedido** | porque ese historial es exactamente lo que pediste ver en el otro dispositivo |
 | La **sesión en directo** que se está ejecutando ahora mismo | para que una segunda pantalla pueda unirse al concierto de esta noche |
-| Tus **dispositivos** — el nombre que cada uno se da a sí mismo («iPhone de Nikita»), su plataforma y su modelo, su idioma de interfaz, si es un dispositivo compartido del local, para qué bandas tiene una clave de Stripe y los cuatro últimos caracteres de esa clave, cuándo se vio por primera y última vez y (si activaste las notificaciones) un **token push** | para que Ajustes → Seguridad pueda listarlos, para que la app pueda decirte dónde está tu clave, para que una notificación llegue al dispositivo correcto en el idioma correcto, y para que puedas revocar uno |
+| Tus **dispositivos** — el nombre que cada uno se da a sí mismo («iPhone de Nikita»), su plataforma y su modelo, su idioma de interfaz, si es un dispositivo compartido del local, para qué bandas tiene una clave de Stripe y los cuatro últimos caracteres de esa clave, si puede escanear un código, el identificador del último traslado de una clave a él, cuándo se vio por primera y última vez y (si activaste las notificaciones) un **token push** | para que Ajustes → Seguridad pueda listarlos, para que la app pueda decirte dónde está tu clave, para que pueda trasladar la clave a otro dispositivo, para que una notificación llegue al dispositivo correcto en el idioma correcto, y para que puedas revocar uno |
 | Un pequeño **documento de perfil** — el nombre de cuenta que elegiste, qué proveedor usaste, qué versión de las condiciones aceptaste, en qué idioma y cuándo, y cuándo te mostró la app por primera vez un cambio en ellas | para que el selector de cuentas pueda etiquetarla, y para que podamos saber qué condiciones se te aplican |
 | Un **buzón de avisos** — una lista limitada de propinas y peticiones de canciones recientes que llegaron mientras no había ninguna sesión en marcha | para que puedas ponerte al día de lo que te perdiste |
 
@@ -359,6 +359,12 @@ permiso. Existe para una sola cosa: una propina o una petición de canción que 
 no tienes una sesión en marcha**, para que te enteres de la propina que de otro modo te habrías
 perdido. Una propina que llega mientras tu escenario está en directo no envía nada — ya la
 estás viendo.
+
+Hay una excepción. Si nuestro servidor todavía conserva tu clave de Stripe, te enviamos
+además **un** recordatorio, antes del último día para crear una clave nueva que se queda en
+tu dispositivo. Llega a cada dispositivo en el que activaste las notificaciones. Anotamos en
+tu cuenta cuándo lo enviamos, para que no lo recibas dos veces. La anotación se borra con tu
+cuenta.
 
 - Para entregar una push, **Firebase Cloud Messaging (FCM)** de Google necesita un **token
   push** del dispositivo. En los dispositivos Apple, el mensaje pasa también por Apple. Guardamos el

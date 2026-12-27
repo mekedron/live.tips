@@ -180,7 +180,7 @@ Inside it:
 | **App settings**, including your notification preferences | so a device you add is already set up |
 | **Session records and tip history** — including **the names and the messages fans attach to their tips**, and any **song a fan requested** | because that history is exactly what you asked to see on the other device |
 | The **live session** running right now | so a second screen can join tonight's set |
-| Your **devices** — the name each one gives itself ("Nikita's iPhone"), its platform and model, its interface language, whether it is a venue device, for which bands it holds a Stripe key and the last four characters of that key, when it was first and last seen, and (if you turned notifications on) a **push token** | so Settings → Security can list them, so the app can tell you where your key is, so a notification reaches the right device in the right language, and so you can revoke one |
+| Your **devices** — the name each one gives itself ("Nikita's iPhone"), its platform and model, its interface language, whether it is a venue device, for which bands it holds a Stripe key and the last four characters of that key, whether it can scan a code, the id of the last key move to it, when it was first and last seen, and (if you turned notifications on) a **push token** | so Settings → Security can list them, so the app can tell you where your key is, so it can move the key to another device, so a notification reaches the right device in the right language, and so you can revoke one |
 | A small **profile document** — the account name you chose, which provider you used, which version of the terms you accepted, in which language and when, and when the app first showed you a change to them | so the account switcher can label it, and so we can tell which terms apply to you |
 | A **bell feed** — a capped list of recent tips and song requests that arrived while no set was running | so you can catch up on what you missed |
 
@@ -329,6 +329,11 @@ it on, per device, and only after your device's operating system grants permissi
 exists for one thing: a tip or a song request that lands **while you are not running a
 set**, so you hear about the tip you would otherwise have missed. A tip that arrives while
 your stage is live sends nothing — you are already watching it.
+
+There is one exception. If our server still holds your Stripe key, we also send you **one**
+reminder, before the last day for creating a new key that stays on your device. It goes to
+each device where you turned notifications on. We note in your account when we sent it, so
+that you do not get it twice. The note is deleted with your account.
 
 - To deliver a push, Google's **Firebase Cloud Messaging (FCM)** needs a **push token** for
   the device. On Apple devices the message also passes through Apple. We store the token, and the device's interface language, on the device's

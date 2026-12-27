@@ -186,7 +186,7 @@ URL-osoitteita arvaamalla. Sen sisällä on:
 | **Sovelluksen asetukset**, ilmoitusasetuksesi mukaan lukien | jotta lisäämäsi laite on jo valmiiksi konfiguroitu |
 | **Sessiotietueet ja tippihistoria** — mukaan lukien **nimet ja viestit, jotka fanit liittävät tippeihinsä**, ja mahdollinen **fanin toivoma biisi** | koska juuri tuota historiaa pyysit näkyviin toiselle laitteelle |
 | Parhaillaan käynnissä oleva **live-sessio** | jotta toinen ruutu voi liittyä tämän illan settiin |
-| **Laitteesi** — nimi, jonka kukin niistä itselleen antaa (”Nikitan iPhone”), sen alusta ja malli, sen käyttöliittymän kieli, onko se keikkapaikan yhteiskäyttölaite, minkä bändien Stripe-avain sillä on ja kyseisen avaimen neljä viimeistä merkkiä, milloin se nähtiin ensimmäisen ja viimeisen kerran, ja (jos kytkit ilmoitukset päälle) **push-token** | jotta Asetukset → Turvallisuus voi listata ne, jotta sovellus voi kertoa sinulle, missä avaimesi on, jotta ilmoitus tavoittaa oikean laitteen oikealla kielellä ja jotta voit perua jonkin niistä |
+| **Laitteesi** — nimi, jonka kukin niistä itselleen antaa (”Nikitan iPhone”), sen alusta ja malli, sen käyttöliittymän kieli, onko se keikkapaikan yhteiskäyttölaite, minkä bändien Stripe-avain sillä on ja kyseisen avaimen neljä viimeistä merkkiä, pystyykö se skannaamaan koodin, viimeisimmän sille tehdyn avaimen siirron tunniste, milloin se nähtiin ensimmäisen ja viimeisen kerran, ja (jos kytkit ilmoitukset päälle) **push-token** | jotta Asetukset → Turvallisuus voi listata ne, jotta sovellus voi kertoa sinulle, missä avaimesi on, jotta se voi siirtää avaimen toiselle laitteelle, jotta ilmoitus tavoittaa oikean laitteen oikealla kielellä ja jotta voit perua jonkin niistä |
 | Pieni **profiilidokumentti** — valitsemasi tilinimi, käyttämäsi palveluntarjoaja, minkä version ehdoista hyväksyit, millä kielellä ja milloin, sekä milloin sovellus näytti sinulle ensimmäisen kerran niiden muutoksen | jotta tilinvaihdin osaa nimetä sen ja jotta tiedämme, mitkä ehdot koskevat sinua |
 | **Ilmoitussyöte** — rajattu lista viimeaikaisista tipeistä ja biisitoiveista, jotka saapuivat, kun mikään setti ei ollut käynnissä | jotta voit katsoa jälkikäteen, mitä jäi näkemättä |
 
@@ -345,6 +345,12 @@ kytket sen päälle laitekohtaisesti ja vasta sen jälkeen, kun laitteesi käytt
 myöntänyt luvan. Se on olemassa yhtä asiaa varten: tippi tai biisitoive, joka saapuu **silloin,
 kun et pidä settiä**, jotta kuulet tipistä, joka muuten jäisi sinulta huomaamatta. Tippi, joka
 saapuu lavasi ollessa live, ei lähetä mitään — katsot sitä jo muutenkin.
+
+Tähän on yksi poikkeus. Jos Stripe-avaimesi on vielä palvelimellamme, lähetämme sinulle myös
+**yhden** muistutuksen ennen viimeistä päivää, jona voit luoda uuden, laitteellasi pysyvän
+avaimen. Se lähetetään jokaiselle laitteelle, jolla olet kytkenyt ilmoitukset päälle.
+Merkitsemme tiliisi, milloin lähetimme sen, jotta et saa sitä kahdesti. Merkintä poistetaan
+tilisi mukana.
 
 - Push-ilmoituksen toimittaakseen Googlen **Firebase Cloud Messaging (FCM)** tarvitsee laitteelle
   **push-tokenin**. Applen laitteilla viesti kulkee myös Applen kautta. Säilytämme tokenin ja laitteen käyttöliittymän kielen laitteen omassa

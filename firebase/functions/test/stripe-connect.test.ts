@@ -234,6 +234,21 @@ describe("stripeConnect: the reconnect carry-over", () => {
   });
 });
 
+// The mode of a connection is that of its key, for the app that asked and for
+// every device that reads the band.
+describe("stripeConnect: live and test mode", () => {
+  // Assembled like the others: no literal in the shape of a real key.
+  const live = ["rk", "live", KEY_B.slice("rk_test_".length)].join("_");
+
+  it.each([[live, true], [KEY_B, false]])("a key's mode is stored and answered (%#)", async (key, livemode) => {
+    const result = await stripeConnectHandler(connectRequest(key));
+
+    expect(result.livemode).toBe(livemode);
+    expect(currentConnection().livemode).toBe(livemode);
+    expect(docs.get(BAND_PATH)!["stripeConnection"]).toMatchObject({ livemode });
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Issue #19(c): the lookup→commit race. The lookup happens BEFORE the Stripe
 // round-trips, so two connects for one band can both be holding the same
