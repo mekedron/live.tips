@@ -184,7 +184,7 @@ vefslóðir. Þar inni er:
 | **Stillingar appsins**, þar með taldar tilkynningastillingarnar þínar | svo tæki sem þú bætir við sé þegar uppsett |
 | **Lotuskrár og þjórfésaga** — þar með talin **nöfnin og skilaboðin sem aðdáendur láta fylgja þjórfénu sínu**, og hvaða **lag aðdáandi bað um** | því þessi saga er nákvæmlega það sem þú baðst um að sjá í hinu tækinu |
 | **Lifandi lotan** sem er í gangi núna | svo annar skjár geti tengst settinu í kvöld |
-| **Tækin þín** — nafnið sem hvert þeirra gefur sér („iPhone Nikita“), stýrikerfi og gerð, tungumál viðmótsins, hvort það er sameiginlegt tæki staðarins, fyrir hvaða hljómsveitir það geymir Stripe-lykil og síðustu fjórir stafir þess lykils, hvenær það sást fyrst og síðast, og (ef þú kveiktir á tilkynningum) **ýtitóki** | svo Stillingar → Öryggi geti talið þau upp, svo appið geti sagt þér hvar lykillinn þinn er, svo tilkynning berist í rétt tæki á réttu tungumáli, og svo þú getir afturkallað eitt |
+| **Tækin þín** — nafnið sem hvert þeirra gefur sér („iPhone Nikita“), stýrikerfi og gerð, tungumál viðmótsins, hvort það er sameiginlegt tæki staðarins, fyrir hvaða hljómsveitir það geymir Stripe-lykil og síðustu fjórir stafir þess lykils, hvort það getur skannað kóða, auðkenni síðasta flutnings lykils yfir á það, hvenær það sást fyrst og síðast, og (ef þú kveiktir á tilkynningum) **ýtitóki** | svo Stillingar → Öryggi geti talið þau upp, svo appið geti sagt þér hvar lykillinn þinn er, svo það geti flutt lykilinn yfir á annað tæki, svo tilkynning berist í rétt tæki á réttu tungumáli, og svo þú getir afturkallað eitt |
 | Lítið **prófílskjal** — aðgangsnafnið sem þú valdir, hvaða þjónustuveitanda þú notaðir, hvaða útgáfu skilmálanna þú samþykktir, á hvaða tungumáli og hvenær, og hvenær appið sýndi þér fyrst breytingu á þeim | svo aðgangsvalið geti merkt hann, og svo við vitum hvaða skilmálar gilda um þig |
 | **Bjölluveita** — takmarkaður listi yfir nýleg þjórfé og lagabeiðnir sem bárust meðan ekkert sett var í gangi | svo þú getir náð í það sem þú misstir af |
 
@@ -343,6 +343,10 @@ aðgangs búa allur lagabeiðnalistinn og saga hans aðeins í tækinu.
 fyrir eitt: þjórfé eða lagabeiðni sem berst **meðan þú ert ekki með sett í gangi**, svo þú
 fréttir af þjórfénu sem þú hefðir annars misst af. Þjórfé sem berst meðan sviðið þitt er í
 beinni sendir ekkert — þú ert þegar að fylgjast með því.
+
+Á þessu er ein undantekning. Ef þjónninn okkar geymir enn Stripe-lykilinn þinn sendum við
+þér líka **eina** ýtitilkynningu fyrir síðasta daginn til að minna þig á að búa til nýjan
+lykil sem verður áfram í tækinu þínu.
 
 - Til að afhenda ýtitilkynningu þarf **Firebase Cloud Messaging (FCM)** hjá Google
   **ýtitóka** fyrir tækið. Í Apple-tækjum fara skilaboðin einnig í gegnum Apple. Við geymum tókann, og

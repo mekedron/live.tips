@@ -190,7 +190,7 @@ innemu** — żadne inne konto nie może go odczytać, także przez zgadywanie a
 | **Ustawienia aplikacji**, w tym Twoje preferencje powiadomień | żeby urządzenie, które dodasz, było już skonfigurowane |
 | **Zapisy sesji i historia napiwków** — w tym **imiona i wiadomości, które fani dołączają do swoich napiwków**, oraz każda **piosenka, o którą poprosił fan** | bo właśnie tę historię chciałeś zobaczyć na drugim urządzeniu |
 | **Sesja na żywo**, która trwa właśnie teraz | żeby drugi ekran mógł dołączyć do dzisiejszego koncertu |
-| Twoje **urządzenia** — nazwa, którą każde sobie nadaje („iPhone Nikity”), jego platforma i model, jego język interfejsu, czy jest wspólnym urządzeniem lokalu, dla których zespołów przechowuje klucz Stripe i cztery ostatnie znaki tego klucza, kiedy zostało zobaczone pierwszy i ostatni raz oraz (jeśli włączyłeś powiadomienia) **token push** | żeby Ustawienia → Bezpieczeństwo mogły je wypisać, żeby aplikacja mogła Ci powiedzieć, gdzie jest Twój klucz, żeby powiadomienie trafiło do właściwego urządzenia we właściwym języku i żebyś mógł któreś unieważnić |
+| Twoje **urządzenia** — nazwa, którą każde sobie nadaje („iPhone Nikity”), jego platforma i model, jego język interfejsu, czy jest wspólnym urządzeniem lokalu, dla których zespołów przechowuje klucz Stripe i cztery ostatnie znaki tego klucza, czy potrafi zeskanować kod, identyfikator ostatniego przeniesienia klucza na nie, kiedy zostało zobaczone pierwszy i ostatni raz oraz (jeśli włączyłeś powiadomienia) **token push** | żeby Ustawienia → Bezpieczeństwo mogły je wypisać, żeby aplikacja mogła Ci powiedzieć, gdzie jest Twój klucz, żeby mogła przenieść klucz na inne urządzenie, żeby powiadomienie trafiło do właściwego urządzenia we właściwym języku i żebyś mógł któreś unieważnić |
 | Niewielki **dokument profilu** — wybrana nazwa konta, użyty dostawca logowania, zaakceptowana wersja warunków, język i czas ich akceptacji oraz to, kiedy aplikacja po raz pierwszy pokazała Ci ich zmianę | żeby przełącznik kont mógł je podpisać i żebyśmy mogli ustalić, które warunki Cię obowiązują |
 | **Kanał dzwonka** — ograniczona lista ostatnich napiwków i próśb o piosenki, które przyszły, gdy nie trwał żaden koncert | żebyś mógł nadrobić to, co Cię ominęło |
 
@@ -352,6 +352,10 @@ urządzenia udzieli na to zgody. Istnieje w jednym celu: napiwek albo prośba o 
 przychodzą, **gdy nie prowadzisz koncertu**, żebyś usłyszał o napiwku, który inaczej by Cię
 ominął. Napiwek, który przychodzi, gdy Twoja scena jest na żywo, nie wysyła niczego — już go
 oglądasz.
+
+Jest jeden wyjątek. Jeśli nasz serwer nadal przechowuje Twój klucz Stripe, przed ostatnim
+dniem wyślemy Ci też **jedno** powiadomienie push z przypomnieniem, żebyś utworzył nowy
+klucz, który zostaje na Twoim urządzeniu.
 
 - Żeby dostarczyć push, **Firebase Cloud Messaging (FCM)** od Google potrzebuje **tokenu
   push** dla urządzenia. Na urządzeniach Apple wiadomość przechodzi także przez Apple.

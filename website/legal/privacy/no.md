@@ -172,7 +172,7 @@ til ingen andre** — ingen annen konto kan lese den, heller ikke ved å gjette 
 | **Appinnstillinger**, inkludert varselpreferansene dine | slik at en enhet du legger til, allerede er satt opp |
 | **Øktregistreringer og tipshistorikk** — inkludert **navnene og hilsenene fansen legger ved tipsene sine**, og **enhver sang en fan har ønsket seg** | fordi den historikken er nøyaktig det du ba om å få se på den andre enheten |
 | Den **liveøkten** som kjører akkurat nå | slik at en skjerm nummer to kan bli med på kveldens sett |
-| **Enhetene** dine — navnet hver av dem gir seg selv («Nikitas iPhone»), plattformen og modellen, grensesnittspråket, om den er en delt enhet for spillestedet, hvilke band den holder en Stripe-nøkkel for, og de fire siste tegnene i den nøkkelen, når den ble sett første og siste gang, og (hvis du slo på varsler) en **push-token** | slik at Innstillinger → Sikkerhet kan liste dem opp, slik at appen kan fortelle deg hvor nøkkelen din er, slik at et varsel når riktig enhet på riktig språk, og slik at du kan tilbakekalle én |
+| **Enhetene** dine — navnet hver av dem gir seg selv («Nikitas iPhone»), plattformen og modellen, grensesnittspråket, om den er en delt enhet for spillestedet, hvilke band den holder en Stripe-nøkkel for, og de fire siste tegnene i den nøkkelen, om den kan skanne en kode, id-en til den siste flyttingen av en nøkkel til den, når den ble sett første og siste gang, og (hvis du slo på varsler) en **push-token** | slik at Innstillinger → Sikkerhet kan liste dem opp, slik at appen kan fortelle deg hvor nøkkelen din er, slik at den kan flytte nøkkelen til en annen enhet, slik at et varsel når riktig enhet på riktig språk, og slik at du kan tilbakekalle én |
 | Et lite **profildokument** — kontonavnet du valgte, hvilken leverandør du brukte, hvilken versjon av vilkårene du godtok, på hvilket språk og når, og når appen første gang viste deg en endring av dem | slik at kontovelgeren kan sette navn på den, og slik at vi kan se hvilke vilkår som gjelder for deg |
 | En **klokkefeed** — en avgrenset liste over nylige tips og sangønsker som kom mens ingen sett kjørte | slik at du kan ta igjen det du gikk glipp av |
 
@@ -329,6 +329,10 @@ enhet, og bare etter at operativsystemet på enheten din gir tillatelse. Det fin
 tips eller et sangønske som lander **mens du ikke kjører et sett**, slik at du hører om tipset du
 ellers ville gått glipp av. Et tips som kommer mens scenen din er live, sender ingenting — du
 følger allerede med på det.
+
+Det finnes ett unntak. Hvis serveren vår fortsatt har Stripe-nøkkelen din, sender vi deg
+også **ett** push-varsel før den siste dagen for å minne deg på å
+lage en ny nøkkel som blir på enheten din.
 
 - For å levere et push-varsel trenger Googles **Firebase Cloud Messaging (FCM)** en **push-token**
   for enheten. På Apple-enheter går meldingen også gjennom Apple. Vi lagrer tokenen, og enhetens

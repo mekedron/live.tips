@@ -187,7 +187,7 @@ vermez** — URL tahmin etmek de dahil, başka hiçbir hesap orayı okuyamaz. İ
 | **Uygulama ayarları**, bildirim tercihleriniz dahil | eklediğiniz bir cihaz baştan ayarlı gelsin diye |
 | **Oturum kayıtları ve bahşiş geçmişi** — **hayranların bahşişlerine ekledikleri adlar ve mesajlar** ve bir **hayranın istediği herhangi bir şarkı** dahil | çünkü diğer cihazda görmek istediğiniz şey tam olarak bu geçmiş |
 | Şu anda süren **canlı oturum** | ikinci bir ekran bu geceki sete katılabilsin diye |
-| **Cihazlarınız** — her birinin kendine verdiği ad ("Nikita'nın iPhone'u"), platformu ve modeli, arayüz dili, mekânın ortak cihazı olup olmadığı, hangi gruplar için Stripe anahtarı tuttuğu ve o anahtarın son dört karakteri, ilk ve son görüldüğü zaman ve (bildirimleri açtıysanız) bir **anlık bildirim jetonu** | Ayarlar → Güvenlik onları listeleyebilsin, uygulama anahtarınızın nerede olduğunu size söyleyebilsin, bir bildirim doğru cihaza doğru dilde ulaşabilsin ve siz birini iptal edebilesiniz diye |
+| **Cihazlarınız** — her birinin kendine verdiği ad ("Nikita'nın iPhone'u"), platformu ve modeli, arayüz dili, mekânın ortak cihazı olup olmadığı, hangi gruplar için Stripe anahtarı tuttuğu ve o anahtarın son dört karakteri, bir kodu tarayıp tarayamadığı, ona yapılan son anahtar taşımanın kimliği, ilk ve son görüldüğü zaman ve (bildirimleri açtıysanız) bir **anlık bildirim jetonu** | Ayarlar → Güvenlik onları listeleyebilsin, uygulama anahtarınızın nerede olduğunu size söyleyebilsin, anahtarı başka bir cihaza taşıyabilsin, bir bildirim doğru cihaza doğru dilde ulaşabilsin ve siz birini iptal edebilesiniz diye |
 | Küçük bir **profil belgesi** — seçtiğiniz hesap adı, hangi sağlayıcıyı kullandığınız, koşulların hangi sürümünü hangi dilde ve ne zaman kabul ettiğiniz ve uygulamanın koşullardaki bir değişikliği size ilk kez ne zaman gösterdiği | hesap değiştirici onu etiketleyebilsin ve sizin için hangi koşulların geçerli olduğunu bilelim diye |
 | Bir **zil akışı** — hiçbir set çalışmazken gelen son bahşişlerin ve şarkı isteklerinin sınırlı bir listesi | kaçırdıklarınızı sonradan görebilesiniz diye |
 
@@ -348,6 +348,10 @@ başına onu açarsanız ve yalnızca cihazınızın işletim sistemi izin verdi
 için vardır: **bir set çalıştırmadığınız sırada** gelen bir bahşiş ya da bir şarkı isteği;
 böylece aksi hâlde kaçıracağınız bahşişten haberdar olursunuz. Sahneniz canlıyken gelen bir
 bahşiş hiçbir şey göndermez — onu zaten izliyorsunuz.
+
+Bunun bir istisnası vardır. Stripe anahtarınız hâlâ sunucumuzdaysa, son günden önce size
+**bir** anlık bildirim daha göndeririz; bu bildirim, cihazınızda kalan yeni bir anahtar
+oluşturmanızı hatırlatır.
 
 - Bir anlık bildirimi teslim etmek için Google'ın **Firebase Cloud Messaging (FCM)**
   hizmetinin cihaza ait bir **anlık bildirim jetonuna** ihtiyacı vardır. Apple cihazlarında ileti Apple üzerinden de geçer. Jetonu ve cihazın

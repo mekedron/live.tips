@@ -207,7 +207,7 @@ compris en devinant des URL. À l’intérieur :
 | **Les réglages de l’app**, y compris vos préférences de notifications | pour qu’un appareil que vous ajoutez soit déjà configuré |
 | **Les enregistrements de sessions et l’historique des pourboires** — y compris **les noms et les messages que les fans joignent à leurs pourboires**, et **toute chanson qu’un fan a demandée** | parce que cet historique est exactement ce que vous avez demandé à voir sur l’autre appareil |
 | La **session en direct** en cours en ce moment | pour qu’un deuxième écran puisse rejoindre le set de ce soir |
-| Vos **appareils** — le nom que chacun se donne (« l’iPhone de Nikita »), sa plateforme et son modèle, sa langue d’interface, s’il s’agit d’un appareil partagé de la salle, pour quels groupes il détient une clé Stripe et les quatre derniers caractères de cette clé, la date de première et de dernière apparition, et (si vous avez activé les notifications) un **jeton push** | pour que Réglages → Sécurité puisse les lister, que l’app puisse vous dire où se trouve votre clé, qu’une notification atteigne le bon appareil dans la bonne langue, et que vous puissiez en révoquer un |
+| Vos **appareils** — le nom que chacun se donne (« l’iPhone de Nikita »), sa plateforme et son modèle, sa langue d’interface, s’il s’agit d’un appareil partagé de la salle, pour quels groupes il détient une clé Stripe et les quatre derniers caractères de cette clé, s’il peut scanner un code, l’identifiant du dernier transfert de clé vers lui, la date de première et de dernière apparition, et (si vous avez activé les notifications) un **jeton push** | pour que Réglages → Sécurité puisse les lister, que l’app puisse vous dire où se trouve votre clé, qu’elle puisse transférer la clé vers un autre appareil, qu’une notification atteigne le bon appareil dans la bonne langue, et que vous puissiez en révoquer un |
 | Un petit **document de profil** — le nom de compte que vous avez choisi, le fournisseur utilisé, la version des conditions que vous avez acceptée, dans quelle langue et quand, et la date à laquelle l’app vous a montré pour la première fois une modification de ces conditions | pour que le sélecteur de compte puisse l’étiqueter, et pour que nous sachions quelles conditions s’appliquent à vous |
 | Un **fil de notifications** — une liste plafonnée des pourboires et demandes de chansons récents arrivés alors qu’aucun set n’était en cours | pour que vous puissiez rattraper ce que vous avez manqué |
 
@@ -381,6 +381,10 @@ chose : un pourboire ou une demande de chanson qui arrive **alors que vous n’�
 train de faire un set**, afin que vous soyez au courant du pourboire que vous auriez
 sinon manqué. Un pourboire qui arrive pendant que votre scène est en direct n’envoie rien
 — vous êtes déjà en train de le regarder.
+
+Il y a une exception. Si notre serveur détient encore votre clé Stripe, nous vous envoyons
+aussi **une seule** notification push avant le dernier jour, pour vous rappeler de créer une
+nouvelle clé qui reste sur votre appareil.
 
 - Pour délivrer une push, le **Firebase Cloud Messaging (FCM)** de Google a besoin d’un
   **jeton push** pour l’appareil. Sur les appareils Apple, le message passe aussi par

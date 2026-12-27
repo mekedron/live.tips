@@ -187,7 +187,7 @@ provando a indovinare gli URL. Al suo interno:
 | **Impostazioni dell'app**, incluse le tue preferenze di notifica | perché un dispositivo che aggiungi sia già configurato |
 | **Registri delle sessioni e storico delle mance** — inclusi **i nomi e i messaggi che i fan allegano alle loro mance** e qualsiasi **brano richiesto da un fan** | perché quello storico è esattamente ciò che hai chiesto di vedere sull'altro dispositivo |
 | La **sessione dal vivo** in corso in questo momento | perché un secondo schermo possa unirsi al set di stasera |
-| I tuoi **dispositivi** — il nome che ciascuno si dà («iPhone di Nikita»), la sua piattaforma e il modello, la sua lingua dell'interfaccia, se è un dispositivo condiviso del locale, per quali band contiene una chiave Stripe e gli ultimi quattro caratteri di quella chiave, quando è stato visto la prima e l'ultima volta e (se hai attivato le notifiche) un **token push** | perché Impostazioni → Sicurezza possa elencarli, perché l'app possa dirti dove si trova la tua chiave, perché una notifica raggiunga il dispositivo giusto nella lingua giusta e perché tu possa revocarne uno |
+| I tuoi **dispositivi** — il nome che ciascuno si dà («iPhone di Nikita»), la sua piattaforma e il modello, la sua lingua dell'interfaccia, se è un dispositivo condiviso del locale, per quali band contiene una chiave Stripe e gli ultimi quattro caratteri di quella chiave, se può scansionare un codice, l'id dell'ultimo trasferimento di una chiave su di esso, quando è stato visto la prima e l'ultima volta e (se hai attivato le notifiche) un **token push** | perché Impostazioni → Sicurezza possa elencarli, perché l'app possa dirti dove si trova la tua chiave, perché possa trasferire la chiave su un altro dispositivo, perché una notifica raggiunga il dispositivo giusto nella lingua giusta e perché tu possa revocarne uno |
 | Un piccolo **documento di profilo** — il nome dell'account che hai scelto, il provider che hai usato, quale versione dei termini hai accettato, in quale lingua e quando, e quando l'app ti ha mostrato per la prima volta una loro modifica | perché il selettore degli account possa etichettarlo e perché noi possiamo sapere quali termini si applicano a te |
 | Un **feed della campanella** — un elenco limitato di mance e richieste di brani recenti arrivate mentre non era in corso alcun set | perché tu possa recuperare ciò che ti sei perso |
 
@@ -354,6 +354,10 @@ dispositivo per dispositivo, e solo dopo che il sistema operativo del tuo dispos
 permesso. Esiste per una cosa sola: una mancia o una richiesta di brano che arriva **mentre non
 stai conducendo un set**, così da venire a sapere della mancia che altrimenti ti saresti perso.
 Una mancia che arriva mentre il tuo palco è dal vivo non invia nulla — la stai già guardando.
+
+C'è un'eccezione. Se il nostro server conserva ancora la tua chiave Stripe, prima
+dell'ultimo giorno ti inviamo anche **una** notifica push per ricordarti di creare una nuova
+chiave che resta sul tuo dispositivo.
 
 - Per consegnare una push, il **Firebase Cloud Messaging (FCM)** di Google ha bisogno di un
   **token push** per il dispositivo. Sui dispositivi Apple il messaggio passa anche da Apple.

@@ -284,6 +284,19 @@ void main() {
         expect(cleanUp.all.livemode, isLive);
       });
 
+      test('disconnecting with a key that may not clean up names it, too',
+          () async {
+        final (w, phone, link) = await moved();
+        final address = w.stripe.endpoints.values.single['url'];
+        w.stripe.allow(keyOf(isLive),
+            denied: {'webhook_endpoints:write', 'payment_links:write'});
+        final left = (await phone.stripe.disconnect(StripeWorld.band))!.left;
+        expect(w.stripe.links[link]!['active'], isTrue);
+        expect(left.webhook, address);
+        expect(left.links, isTrue);
+        expect(left.livemode, isLive);
+      });
+
       test('disconnecting without the key names the mode to look in',
           () async {
         final (w, _, _) = await moved();
@@ -331,6 +344,24 @@ void main() {
             reason: 'the band has a mode, not the key');
         expect((await phone.stripe.cleanUpFor(StripeWorld.band)).possible,
             isFalse);
+      });
+
+      test('at the start the key is not used, before anything is checked',
+          () async {
+        final w = StripeWorld()..stripe.allow(keyOf(isLive));
+        await w.addBand(link: w.stripe.addLink(), livemode: !isLive, connection: {
+          ...StripeWorld.onServer('wxyz', live: !isLive),
+          'custody': 'device',
+          'connectionId': 'conn_x',
+          'endpointId': 'we_x',
+        });
+        final phone = await w.device();
+        await phone.secure.writeDeviceKey(StripeWorld.band, keyOf(isLive));
+        await phone.container.read(appStateProvider.notifier).refreshStripe();
+        expect(phone.app.apiKey, keyOf(isLive));
+        expect(phone.app.stripeKeyTrouble, StripeKeyTrouble.unfit);
+        expect(phone.app.usableKey, isNull);
+        expect(w.stripe.requests, isEmpty);
       });
 
       test('an interrupted move with it is given up', () async {

@@ -177,7 +177,7 @@ Därinne:
 | **Appinställningar**, inklusive dina notisinställningar | så att en enhet du lägger till redan är konfigurerad |
 | **Sessionsposter och drickshistorik** — inklusive **namnen och hälsningarna som fansen bifogar sin dricks**, och varje **låt ett fan önskat** | eftersom den historiken är precis vad du bad om att få se på den andra enheten |
 | Den **livesession** som pågår just nu | så att en andra skärm kan haka på kvällens set |
-| Dina **enheter** — namnet var och en ger sig själv (”Nikitas iPhone”), dess plattform och modell, dess gränssnittsspråk, om den är en delad enhet för spelstället, för vilka band den håller en Stripe-nyckel och den nyckelns fyra sista tecken, när den sågs första och senaste gången, och (om du slog på notiser) en **push-token** | så att Inställningar → Säkerhet kan lista dem, så att appen kan tala om för dig var din nyckel finns, så att en notis når rätt enhet på rätt språk, och så att du kan återkalla en |
+| Dina **enheter** — namnet var och en ger sig själv (”Nikitas iPhone”), dess plattform och modell, dess gränssnittsspråk, om den är en delad enhet för spelstället, för vilka band den håller en Stripe-nyckel och den nyckelns fyra sista tecken, om den kan skanna en kod, id:t för den senaste flytten av en nyckel till den, när den sågs första och senaste gången, och (om du slog på notiser) en **push-token** | så att Inställningar → Säkerhet kan lista dem, så att appen kan tala om för dig var din nyckel finns, så att den kan flytta nyckeln till en annan enhet, så att en notis når rätt enhet på rätt språk, och så att du kan återkalla en |
 | Ett litet **profildokument** — kontonamnet du valde, vilken leverantör du använde, vilken version av villkoren du accepterade, på vilket språk och när, och när appen första gången visade dig en ändring av dem | så att kontoväxlaren kan sätta en etikett på det, och så att vi vet vilka villkor som gäller för dig |
 | Ett **klockflöde** — en begränsad lista över nyliga dricksar och låtönskningar som kom in medan inget set pågick | så att du kan ta igen det du missade |
 
@@ -330,6 +330,10 @@ och bara efter att din enhets operativsystem gett tillstånd. Den finns för en 
 eller en låtönskning som landar **medan du inte kör ett set**, så att du hör om dricksen du annars
 hade missat. En dricks som kommer in medan din scen är live skickar ingenting — du tittar redan
 på den.
+
+Det finns ett undantag. Om vår server fortfarande har din Stripe-nyckel skickar vi dig också
+**en** pushnotis före den sista dagen för att påminna dig om att skapa en ny nyckel som
+stannar på din enhet.
 
 - För att leverera en push behöver Googles **Firebase Cloud Messaging (FCM)** en **push-token**
   för enheten. På Apple-enheter går meddelandet också genom Apple. Vi lagrar denna token, och enhetens

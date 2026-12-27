@@ -181,7 +181,7 @@ altcuiva** — niciun alt cont nu îl poate citi, nici măcar ghicind adrese URL
 | **Setările aplicației**, inclusiv preferințele tale de notificare | ca un dispozitiv pe care îl adaugi să fie deja configurat |
 | **Înregistrările sesiunilor și istoricul bacșișurilor** — inclusiv **numele și mesajele pe care fanii le atașează bacșișurilor** și orice **melodie cerută de un fan** | pentru că exact acel istoric ai cerut să îl vezi pe celălalt dispozitiv |
 | **Sesiunea live** care se desfășoară chiar acum | ca un al doilea ecran să se poată alătura concertului din seara asta |
-| **Dispozitivele** tale — numele pe care fiecare și-l dă („iPhone-ul lui Nikita”), platforma și modelul lui, limba interfeței lui, dacă este un dispozitiv partajat al localului, pentru ce trupe ține o cheie Stripe și ultimele patru caractere ale acelei chei, când a fost văzut prima și ultima oară și (dacă ai activat notificările) un **token de push** | ca Setări → Securitate să le poată lista, ca aplicația să îți poată spune unde se află cheia ta, ca o notificare să ajungă la dispozitivul potrivit în limba potrivită și ca tu să poți revoca unul |
+| **Dispozitivele** tale — numele pe care fiecare și-l dă („iPhone-ul lui Nikita”), platforma și modelul lui, limba interfeței lui, dacă este un dispozitiv partajat al localului, pentru ce trupe ține o cheie Stripe și ultimele patru caractere ale acelei chei, dacă poate scana un cod, id-ul ultimului transfer al unei chei pe el, când a fost văzut prima și ultima oară și (dacă ai activat notificările) un **token de push** | ca Setări → Securitate să le poată lista, ca aplicația să îți poată spune unde se află cheia ta, ca să poată transfera cheia pe alt dispozitiv, ca o notificare să ajungă la dispozitivul potrivit în limba potrivită și ca tu să poți revoca unul |
 | Un mic **document de profil** — numele de cont pe care l-ai ales, furnizorul pe care l-ai folosit, ce versiune a termenilor ai acceptat, în ce limbă și când, precum și când ți-a arătat aplicația prima dată o modificare a lor | ca selectorul de conturi să îl poată eticheta și ca noi să putem ști ce termeni ți se aplică |
 | Un **flux de clopoțel** — o listă plafonată cu bacșișurile și cererile de melodii recente care au sosit cât timp nu rula niciun concert | ca să poți recupera ce ai ratat |
 
@@ -346,6 +346,10 @@ per dispozitiv, și numai după ce sistemul de operare al dispozitivului tău ac
 pentru un singur lucru: un bacșiș sau o cerere de melodie care sosește **cât timp nu rulezi niciun
 concert**, ca să afli de bacșișul pe care altfel l-ai fi ratat. Un bacșiș care sosește cât timp scena
 ta este live nu trimite nimic — deja îl urmărești.
+
+Există o singură excepție. Dacă serverul nostru încă păstrează cheia ta Stripe, îți trimitem
+și **o** notificare push înainte de ultima zi, ca să îți amintim să creezi o cheie nouă,
+care rămâne pe dispozitivul tău.
 
 - Ca să livreze un push, **Firebase Cloud Messaging (FCM)** al Google are nevoie de un **token de
   push** pentru dispozitiv. Pe dispozitivele Apple, mesajul trece și prin Apple. Stocăm tokenul, și

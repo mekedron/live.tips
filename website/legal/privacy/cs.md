@@ -180,7 +180,7 @@ nikomu jinému** — žádný jiný účet ho nepřečte, hádání URL v to po�
 | **Nastavení aplikace**, včetně vašich předvoleb oznámení | aby zařízení, které přidáte, bylo rovnou nastavené |
 | **Záznamy o vystoupeních a historie spropitného** — včetně **jmen a vzkazů, které fanoušci ke svému spropitnému připojí**, a **jakékoli písničky, o kterou fanoušek požádal** | protože přesně tuhle historii jste chtěli vidět na druhém zařízení |
 | **Živé vystoupení**, které právě běží | aby se druhá obrazovka mohla připojit k dnešnímu setu |
-| Vaše **zařízení** — jméno, které si každé z nich dá („Nikitův iPhone“), jeho platforma a model, jazyk jeho rozhraní, zda jde o sdílené zařízení podniku, pro které kapely drží klíč ke Stripe a poslední čtyři znaky toho klíče, kdy bylo poprvé a naposledy vidět, a (pokud jste zapnuli oznámení) **push token** | aby je Nastavení → Zabezpečení mohlo vypsat, aby vám aplikace mohla říct, kde váš klíč je, aby oznámení dorazilo na správné zařízení ve správném jazyce a abyste některé mohli odvolat |
+| Vaše **zařízení** — jméno, které si každé z nich dá („Nikitův iPhone“), jeho platforma a model, jazyk jeho rozhraní, zda jde o sdílené zařízení podniku, pro které kapely drží klíč ke Stripe a poslední čtyři znaky toho klíče, zda umí naskenovat kód, id posledního přesunu klíče na něj, kdy bylo poprvé a naposledy vidět, a (pokud jste zapnuli oznámení) **push token** | aby je Nastavení → Zabezpečení mohlo vypsat, aby vám aplikace mohla říct, kde váš klíč je, aby mohla klíč přesunout na jiné zařízení, aby oznámení dorazilo na správné zařízení ve správném jazyce a abyste některé mohli odvolat |
 | Malý **dokument profilu** — jméno účtu, které jste si zvolili, přes kterého poskytovatele jste se přihlásili, kterou verzi podmínek jste přijali, v jakém jazyce a kdy, a kdy vám aplikace poprvé ukázala jejich změnu | aby ho přepínač účtů uměl označit a abychom mohli určit, které podmínky pro vás platí |
 | **Kanál u zvonku** — omezený seznam nedávného spropitného a žádostí o písničky, které dorazily, když neběžel žádný set | abyste dohnali, co vám uteklo |
 
@@ -333,6 +333,10 @@ povolení. Existuje pro jedinou věc: spropitné nebo žádost o písničku, kte
 zrovna neběží žádný set**, abyste se dozvěděli o spropitném, které byste jinak minuli.
 Spropitné, které přijde, když je vaše pódium živé, neposílá nic — už se na něj stejně
 díváte.
+
+Je tu jedna výjimka. Pokud náš server stále uchovává váš klíč ke Stripe, pošleme vám před
+posledním dnem ještě **jednu** push notifikaci, která vám připomene, abyste si vytvořili
+nový klíč, který zůstane na vašem zařízení.
 
 - Aby se push doručila, potřebuje **Firebase Cloud Messaging (FCM)** od Googlu pro zařízení
   **push token**. Na zařízeních Apple prochází zpráva také přes Apple. Ten token a jazyk
