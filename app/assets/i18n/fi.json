@@ -349,6 +349,7 @@
   "settings.account_details.name_help": "Fanit näkevät tämän tippisivullasi, lavalla ja julisteissa.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Artistin tai bändin nimi",
+  "settings.account_details.not_saved": "Kaikkia profiilin {name} muutoksia ei tallennettu. Avaa profiilin tiedot ja tallenna uudelleen.",
   "settings.account_details.replace_link_body": "Stripe ei voi vaihtaa linkin valuuttaa, joten sen vaihtaminen luo uuden maksulinkin. Vanhalla pelkällä Stripe-linkillä tulostetut QR-koodit lakkaavat toimimasta. Tippisivusi QR ei muutu.",
   "settings.account_details.replace_link_confirm": "Korvaa linkki",
   "settings.account_details.replace_link_title": "Korvataanko Stripe-linkkisi?",

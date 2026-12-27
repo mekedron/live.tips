@@ -134,7 +134,10 @@ class _OnboardingDetailsScreenState
         );
     // The registry name is what the switcher and home show — set it now so a
     // half-finished band never reads "Unnamed band".
-    await ref.read(appStateProvider.notifier).renameBand(name);
+    await ref.read(appStateProvider.notifier).renameBand(
+        ref.read(accountDataRepositoryProvider),
+        ref.read(appStateProvider).accountId,
+        name);
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
     Navigator.of(

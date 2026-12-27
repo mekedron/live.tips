@@ -349,6 +349,7 @@
   "settings.account_details.name_help": "Les fans le voient sur votre page de pourboires, la scène et les affiches.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Nom d'artiste ou de groupe",
+  "settings.account_details.not_saved": "Certaines modifications de {name} n'ont pas été enregistrées. Ouvrez les détails du profil et enregistrez à nouveau.",
   "settings.account_details.replace_link_body": "Stripe ne peut pas changer la devise d'un lien, donc en changer crée un nouveau lien de paiement. Les QR codes imprimés avec l'ancien lien Stripe uniquement cessent de fonctionner. Le QR de votre page de pourboires n'est pas affecté.",
   "settings.account_details.replace_link_confirm": "Remplacer le lien",
   "settings.account_details.replace_link_title": "Remplacer votre lien Stripe ?",

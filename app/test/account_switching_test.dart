@@ -365,7 +365,10 @@ void main() {
     final (local, secure) = await _twoBands();
     final container = _container(local, secure, initialApiKey: 'rk_live_a');
 
-    await container.read(appStateProvider.notifier).renameBand('Nightbirds');
+    await container.read(appStateProvider.notifier).renameBand(
+        container.read(accountDataRepositoryProvider),
+        container.read(appStateProvider).accountId,
+        'Nightbirds');
     final app = container.read(appStateProvider);
     expect(app.displayName, 'Nightbirds');
     expect(app.tipJar?.displayName, 'Nightbirds');

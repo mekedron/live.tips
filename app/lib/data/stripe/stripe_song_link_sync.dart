@@ -68,6 +68,21 @@ class StripeSongLinkSync {
           error.details is Map &&
           (error.details as Map)['reason'] == 'song-link-cap';
 
+  /// Whether [sync] would have anything to do at Stripe.
+  static bool changes(
+      List<SongEntry> previousSongs, SongRequestSettings next) {
+    final kept = {for (final song in next.songs) song.id};
+    return next.songs.any((song) => !_sells(song, next)) ||
+        previousSongs
+            .any((song) => song.stripe != null && !kept.contains(song.id));
+  }
+
+  /// Whether the link of [song] sells exactly this song at its price.
+  static bool _sells(SongEntry song, SongRequestSettings next) =>
+      song.stripe != null &&
+      song.stripe!.priceMinor == (song.priceMinor ?? next.defaultPriceMinor) &&
+      song.stripe!.title == song.title;
+
   /// Brings Stripe in line with [next]. [previousSongs] is the library as it
   /// was before this save — the only witness to deletions.
   Future<SongLinkSyncOutcome> sync({
@@ -104,10 +119,8 @@ class StripeSongLinkSync {
     for (final song in next.songs) {
       final record = song.stripe;
       final priceMinor = song.priceMinor ?? next.defaultPriceMinor;
-      if (record != null &&
-          record.priceMinor == priceMinor &&
-          record.title == song.title) {
-        songs.add(song); // the link still sells exactly this song
+      if (_sells(song, next)) {
+        songs.add(song);
         continue;
       }
 

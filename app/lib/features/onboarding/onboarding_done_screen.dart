@@ -10,6 +10,7 @@ import '../../domain/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
 import '../poster/poster_screen.dart';
@@ -59,7 +60,11 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
   }
 
   Future<void> _prepare() async {
+    // Taken now: another band can be open when the server has answered.
     final app = ref.read(appStateProvider);
+    final repo = ref.read(accountDataRepositoryProvider);
+    final notifier = ref.read(appStateProvider.notifier);
+    final relay = ref.read(relayClientProvider);
     final draft = ref.read(onboardingDraftProvider);
     final revolut = (draft?.revolutUsername?.trim().isNotEmpty ?? false)
         ? draft!.revolutUsername
@@ -74,7 +79,7 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
 
     if (wantsRelay && app.relayJar == null) {
       try {
-        final result = await ref.read(relayClientProvider).createJar(
+        final result = await relay.createJar(
           artistName: draft!.name.isNotEmpty ? draft.name : app.displayName,
           message: draft.thankYouMessage.isEmpty ? null : draft.thankYouMessage,
           currency: draft.currency,
@@ -83,9 +88,13 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
           mobilepayBoxId: mobilepay,
           monzoUsername: monzo,
         );
-        await ref
-            .read(appStateProvider.notifier)
-            .setRelayJar(result.jar, result.secret);
+        if (!await notifier.setRelayJar(
+            repo, app.accountId, result.jar, result.secret)) {
+          // A page without a band.
+          await relay.deleteJar(jarId: result.jar.jarId, secret: result.secret);
+          if (mounted) _finish();
+          return;
+        }
         if (!mounted) return;
         setState(() {
           _url = result.jar.tipUrl;
@@ -131,6 +140,10 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The page is about the band that was set up. Once another one is open, a
+    // retry would make that one a page with this one's names, and the link shown
+    // would be its link.
+    ref.listen(rootWorldProvider, (_, _) => _finish());
     final c = context.lt;
     return Scaffold(
       appBar: AppBar(automaticallyImplyLeading: false),

@@ -77,6 +77,7 @@ class _Case {
       }
       if (trouble != null) make(trouble);
       final secure = FakeSecureStore();
+      await secure.writeApiKey(band, key);
       final container = ProviderContainer(overrides: [
         localStoreProvider.overrideWithValue(store),
         secureStoreProvider.overrideWithValue(secure),
@@ -187,12 +188,35 @@ class _Case {
     await settle(tester);
   }
 
-  /// The band gets another key: pasted, or [sent] by another device.
-  Future<void> newKey(WidgetTester tester, {bool sent = false}) async {
+  /// The band gets another key: pasted, or [sent] by another device. Both wait
+  /// for a save of the details, so during one only [stored] brings the key.
+  Future<void> newKey(WidgetTester tester,
+      {bool sent = false, bool stored = false}) async {
     w.stripe.allow(fresh);
     await tester.runAsync(() async {
+      if (stored && artist != _Artist.noAccount) {
+        if (artist == _Artist.onServer) {
+          // Another device has moved the band.
+          await w.bandDoc().update({
+            'stripeConnection': {
+              ...StripeWorld.onServer('frsh'),
+              'custody': 'device',
+              'connectionId': 'conn_other',
+              'endpointId': 'we_other',
+              'connectedAtMs': 1,
+            },
+          });
+          await pumpEventQueue();
+        }
+        await device.secure.writeDeviceKey(band, fresh);
+        await device.container
+            .read(appStateProvider.notifier)
+            .refreshStripe(keyWorks: true);
+        return;
+      }
       if (artist == _Artist.noAccount) {
-        await device.container.read(appStateProvider.notifier).connect(fresh);
+        await device.container.read(appStateProvider.notifier).connect(
+            device.container.read(accountDataRepositoryProvider), band, fresh);
       } else if (sent) {
         await device.stripe.receive(band, fresh, transfer: 'transfer');
       } else {
@@ -813,7 +837,7 @@ void main() {
         await tester.tap(find.byType(Checkbox).first);
         await c.settle(tester);
         expect(waiting(), greaterThan(0));
-        await c.newKey(tester);
+        await c.newKey(tester, stored: true);
         await c.release(tester);
         expect(tester.takeException(), isNull);
         nothingIsWrong(c);
@@ -835,7 +859,7 @@ void main() {
         await tester.tap(find.byType(LtPrimaryButton).first);
         await c.settle(tester);
         expect(waiting(), greaterThan(0));
-        await c.newKey(tester);
+        await c.newKey(tester, stored: true);
         await c.release(tester);
         _nothingRaw(tester);
         nothingIsWrong(c);

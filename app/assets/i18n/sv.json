@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "Fansen ser detta på din drickssida, scenen och affischerna.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Artist- eller bandnamn",
+  "settings.account_details.not_saved": "Vissa ändringar av {name} sparades inte. Öppna profilens uppgifter och spara igen.",
   "settings.account_details.replace_link_body": "Stripe kan inte ändra en länks valuta, så att byta den skapar en ny betalningslänk. Utskrivna QR-koder med den gamla Stripe-länken slutar fungera. Din drickssidas QR påverkas inte.",
   "settings.account_details.replace_link_confirm": "Ersätt länk",
   "settings.account_details.replace_link_title": "Ersätta din Stripe-länk?",

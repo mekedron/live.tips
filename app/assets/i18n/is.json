@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "Aðdáendur sjá þetta á þjórfjársíðunni þinni, sviðinu og plakötum.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Nafn listamanns eða hljómsveitar",
+  "settings.account_details.not_saved": "Ekki voru allar breytingar á {name} vistaðar. Opnaðu upplýsingar prófílsins og vistaðu aftur.",
   "settings.account_details.replace_link_body": "Stripe getur ekki breytt gjaldmiðli hlekks, svo það býr til nýjan greiðsluhlekk að skipta um hann. Prentaðir QR-kóðar með gamla Stripe-hlekknum hætta að virka. Þjórfjársíðu-QR-inn þinn helst óbreyttur.",
   "settings.account_details.replace_link_confirm": "Skipta um hlekk",
   "settings.account_details.replace_link_title": "Skipta um Stripe-hlekkinn þinn?",

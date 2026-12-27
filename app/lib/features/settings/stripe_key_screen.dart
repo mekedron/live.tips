@@ -7,6 +7,7 @@ import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import '../shell/app_shell.dart' show kRailBreakpoint;
 import '../stripe/stripe_settings_view.dart';
@@ -64,8 +65,12 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     });
     if (formatError != null) return;
 
+    // Taken now: the artist can leave this page and open another band before
+    // Stripe has answered.
     final app = ref.read(appStateProvider);
+    final repo = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
+    final relay = ref.read(relayClientProvider);
     final oldJar = app.tipJar;
     final oldKey = app.apiKey;
     final replacing = app.hasStripe;
@@ -94,12 +99,18 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         thankYouMessage: draft.thankYouMessage,
       );
       try {
-        await notifier.connect(key);
+        if (!notifier.hasBand(repo, app.accountId)) throw const BandGone();
+        await notifier.connect(repo, app.accountId, key);
+        if (!await notifier.setTipJar(repo, app.accountId, jar)) {
+          throw const BandGone();
+        }
       } catch (_) {
-        await StripeRequests(probe).retireOrphan(jar);
+        // Unless the band has it, and only its name could not be saved.
+        if (repo.readTipJar(app.accountId)?.paymentLinkId != jar.paymentLinkId) {
+          await StripeRequests(probe).retireOrphan(jar);
+        }
         rethrow;
       }
-      await notifier.setTipJar(jar);
 
       // Retire the previous link with the previous key (best effort — it may
       // live in a different account the new key can't touch).
@@ -120,7 +131,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       final secret = app.relaySecret;
       if (relayJar != null && secret != null) {
         try {
-          await ref.read(relayClientProvider).updateJar(
+          await relay.updateJar(
                 jar: relayJar,
                 secret: secret,
                 artistName: jar.displayName,
@@ -144,6 +155,8 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         );
         Navigator.of(context).pop();
       }
+    } on BandGone {
+      // Deleted meanwhile, and nothing was made for it.
     } catch (e) {
       if (mounted) setState(() => _error = stripeConnectError(context.s, e));
     } finally {

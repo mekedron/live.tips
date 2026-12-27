@@ -12,6 +12,7 @@ class StripeDeviceState {
     this.leavingLinks = const [],
     this.leavingName,
     this.oldKeyHint,
+    this.connected = false,
     this.staleEndpoints = const [],
     this.caughtUpToMs,
     this.sawWebhook = false,
@@ -44,6 +45,10 @@ class StripeDeviceState {
   /// `rk_live_…wxyz` of the key the band used before that connect.
   final String? oldKeyHint;
 
+  /// The server took that connect and this device has its key. What is left is
+  /// the account's database, which has not confirmed everything yet.
+  final bool connected;
+
   /// Webhook endpoints of ours that still have to be deleted at Stripe.
   final List<String> staleEndpoints;
 
@@ -65,6 +70,7 @@ class StripeDeviceState {
     List<String>? leavingLinks,
     Object? leavingName = _unset,
     Object? oldKeyHint = _unset,
+    bool? connected,
     List<String>? staleEndpoints,
     Object? caughtUpToMs = _unset,
     bool? sawWebhook,
@@ -84,6 +90,7 @@ class StripeDeviceState {
             leavingName == _unset ? this.leavingName : leavingName as String?,
         oldKeyHint:
             oldKeyHint == _unset ? this.oldKeyHint : oldKeyHint as String?,
+        connected: connected ?? this.connected,
         staleEndpoints: staleEndpoints ?? this.staleEndpoints,
         caughtUpToMs:
             caughtUpToMs == _unset ? this.caughtUpToMs : caughtUpToMs as int?,
@@ -106,6 +113,7 @@ class StripeDeviceState {
         ],
         leavingName: json['leavingName'] as String?,
         oldKeyHint: json['oldKeyHint'] as String?,
+        connected: json['connected'] == true,
         staleEndpoints: [
           for (final id in json['staleEndpoints'] as List? ?? const [])
             if (id is String) id,
@@ -123,6 +131,7 @@ class StripeDeviceState {
         if (leavingLinks.isNotEmpty) 'leavingLinks': leavingLinks,
         'leavingName': ?leavingName,
         'oldKeyHint': ?oldKeyHint,
+        if (connected) 'connected': true,
         if (staleEndpoints.isNotEmpty) 'staleEndpoints': staleEndpoints,
         'caughtUpToMs': ?caughtUpToMs,
         if (sawWebhook) 'sawWebhook': true,
