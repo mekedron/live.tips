@@ -98,10 +98,9 @@ export default {
   dome: ['#170e07', '#3c2513', '#77491e', '#dfa04b'],
   hemi: [0xffc98a, 0x2a1408, 0.62],
   keyL: [0xffdcae, 1.35], rimL: [0xff9a4d, 0.6],
-  beamInt: 0.11, beamColor: [1.0, 0.73, 0.38], dustColor: [1.0, 0.73, 0.38], poolColor: '255,196,120',
-  bg: ['#241206', '#120a04', '#070402'], glassEnv: 0.7,
+  bg: ['#241206', '#120a04', '#070402'], glassEnv: 0.25, glassEdge: 0x9fb2bf, coinEnv: 1.5, film: true,
   spillR: (spec) => Math.max(1.35, spec.R + 0.3) - 0.08, // stool seat edge
-  archY: -3.65, // pub floor (stool height) — retired jars stand around it
+  archY: -3.65, // pub floor (stool height) — the side tables stand on it
 
   build(gr, spec) {
     const floorY = addStool(gr, spec);

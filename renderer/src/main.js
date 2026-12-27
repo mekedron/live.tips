@@ -104,6 +104,7 @@ function handle(msg) {
 }
 
 bridge.onMessage = handle;
+bridge.debug = () => (controller && controller.debug ? controller.debug() : null);
 
 // Belt-and-braces alongside the host's setPaused: a hidden page stops burning
 // the battery even if the host forgot to pause us.

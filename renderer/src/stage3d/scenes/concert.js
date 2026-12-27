@@ -61,8 +61,7 @@ export default {
   dome: ['#140a0e', '#371420', '#6d2331', '#e6b160'],
   hemi: [0xd890a8, 0x200a14, 0.55],
   keyL: [0xffe2c4, 1.45], rimL: [0xff5a8c, 0.9],
-  beamInt: 0.17, beamColor: 'theme', dustColor: 'theme', poolColor: 'theme',
-  bg: ['#1c060d', '#0d0308', '#040104'], glassEnv: 1,
+  bg: ['#1c060d', '#0d0308', '#040104'], glassEnv: 0.25, glassEdge: 0x9fb2bf, coinEnv: 1.5, film: true,
   spillR: (spec) => Math.max(2.6, spec.R * 2 + 0.7) / 2 - 0.12, // riser top (inscribed)
   archY: -1.92, // stage boards below the riser
 

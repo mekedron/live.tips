@@ -17,30 +17,32 @@ export const MM = 0.21 / 25.75;
 export const COINS_PER_LITER = 556;
 export const AVG_COIN_VALUE = 0.785;
 
-// Sorted by capacity — artists pick a vessel as a goal, so the picker reads
-// as a clean € ladder: 20 / 50 / 100 / 125 / 250 / 500 / 1,000 / 1,500 /
-// 3,000 / 6,000. `target` is the exact goal the pile is trimmed to (see
-// buildPile); dims/fill are padded so the raw sim lands a few % above it.
+// Sorted by capacity: the picker reads as a ladder of about
+// 20 / 50 / 100 / 125 / 250 / 500 / 1,000 / 1,500 / 3,000 / 6,000 euros.
+// Full means full to the top: the height decides, not the worth of the coins.
 export const CONTAINERS = [
-  { key: 'caviar', kind: 'jar',    label: 'Caviar jar — 95 ml',  liters: 0.095, bodyD: 71,  bodyH: 52,  neckD: 56,  target: 20 },
-  { key: 'tin',    kind: 'mug',    label: 'Tin can — 0.3 L',     liters: 0.3,   bodyD: 78,  bodyH: 84,  fill: 0.92, target: 50 },
-  { key: 'mug',    kind: 'mug',    label: 'Beer mug — 0.5 L',    liters: 0.5,   bodyD: 82,  bodyH: 98,  fill: 0.97, target: 100, handle: true },
-  { key: 'jar05',  kind: 'jar',    label: 'Jar — 0.5 L',         liters: 0.5,   bodyD: 86,  bodyH: 130, neckD: 66,  target: 125 },
-  { key: 'jar1',   kind: 'jar',    label: 'Jar — 1 L',           liters: 1,     bodyD: 106, bodyH: 166, neckD: 76,  target: 250 },
-  { key: 'jar2',   kind: 'jar',    label: 'Jar — 2 L',           liters: 2,     bodyD: 122, bodyH: 214, neckD: 82,  target: 500 },
-  { key: 'stage',  kind: 'stage',  label: 'Stage jar — stylized 2 L', target: 500 },
-  { key: 'jar3',   kind: 'jar',    label: 'Jar — 3 L',           liters: 3,     bodyD: 153, bodyH: 242, neckD: 84,  target: 1000 },
-  { key: 'jar5',   kind: 'jar',    label: 'Pickle jar — 5 L',    liters: 5,     bodyD: 170, bodyH: 290, neckD: 110, target: 1500 },
-  { key: 'bucket', kind: 'bucket', label: 'Bucket — 10 L',       liters: 10,    bodyD: 260, bodyH: 230, botD: 220, fill: 0.96, target: 3000 },
-  { key: 'bowl',   kind: 'sphere', label: 'Fishbowl — 20 L',     liters: 20,    bodyD: 340, bodyH: 330, neckD: 180, fill: 0.64, target: 6000 },
+  { key: 'caviar', kind: 'jar',    label: 'Caviar jar — 95 ml',  liters: 0.095, bodyD: 71,  bodyH: 52,  neckD: 56 },
+  { key: 'tin',    kind: 'mug',    label: 'Tin can — 0.3 L',     liters: 0.3,   bodyD: 78,  bodyH: 84,  fill: 0.92 },
+  { key: 'mug',    kind: 'mug',    label: 'Beer mug — 0.5 L',    liters: 0.5,   bodyD: 82,  bodyH: 98,  fill: 0.97, handle: true },
+  // A heap vessel: not transparent, so the money grows over the rim (heap.js).
+  // Holds 100 like the beer mug, which an older app shows in its place.
+  { key: 'hat',    kind: 'heap',   label: 'Hat with a feather', model: 'hat', change: 'pour' },
+  { key: 'jar05',  kind: 'jar',    label: 'Jar — 0.5 L',         liters: 0.5,   bodyD: 86,  bodyH: 130, neckD: 66 },
+  { key: 'jar1',   kind: 'jar',    label: 'Jar — 1 L',           liters: 1,     bodyD: 106, bodyH: 166, neckD: 76 },
+  { key: 'jar2',   kind: 'jar',    label: 'Jar — 2 L',           liters: 2,     bodyD: 122, bodyH: 214, neckD: 82 },
+  { key: 'stage',  kind: 'stage',  label: 'Stage jar — stylized 2 L' },
+  { key: 'jar3',   kind: 'jar',    label: 'Jar — 3 L',           liters: 3,     bodyD: 153, bodyH: 242, neckD: 84 },
+  { key: 'jar5',   kind: 'jar',    label: 'Pickle jar — 5 L',    liters: 5,     bodyD: 170, bodyH: 290, neckD: 110 },
+  { key: 'bucket', kind: 'bucket', label: 'Bucket — 10 L',       liters: 10,    bodyD: 260, bodyH: 230, botD: 220, fill: 0.96 },
+  { key: 'bowl',   kind: 'sphere', label: 'Fishbowl — 20 L',     liters: 20,    bodyD: 340, bodyH: 330, neckD: 180, fill: 0.64 },
 
   // Drink vessels: they fill with LIQUID, not coins (fillMode), and their
   // visual mesh comes from a real model when `model` names one (models.js;
   // the lathe profile below stays as the fallback and the packing truth).
   // pint-proc is the dev-harness twin that keeps the procedural silhouette
   // for comparing against the modeled glass — the app never offers it.
-  { key: 'pint',      kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.86, target: 10, model: 'pint' },
-  { key: 'pint-proc', kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint (procedural)', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.86, target: 10 },
+  { key: 'pint',      kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.86, model: 'pint' },
+  { key: 'pint-proc', kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint (procedural)', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.86 },
 ];
 export const DEFAULT_CONTAINER = 'stage';
 
@@ -52,24 +54,54 @@ export function containerLabel(c) {
 
 // Derive world-space geometry + packing parameters from real dimensions.
 export function containerSpec(c) {
+  const spec = shapeSpec(c);
+  // The size of the vessel's world, 1 = the hat. Sets that scale with the
+  // vessel, the side pyramids and the change of vessels all measure in it.
+  spec.k = Math.max(spec.topY / 2.5, spec.R / 0.98);
+  if (c.kind === 'heap') spec.k = 1;
+  spec.coinR = spec.coinR || 0.105;
+  spec.change = c.change || 'slide';
+  return spec;
+}
+
+// The upper side of the hat's brim, as models-src/hat.py bends it.
+function hatBrim(d, a) {
+  const t = Math.min(1, Math.max(0, (d - 0.70) / 0.54));
+  const wave = 0.105 * Math.sin(2 * a + 0.5) + 0.035 * Math.sin(5 * a) - 0.05 * Math.max(0, Math.sin(a)) ** 2;
+  return 0.99 + 0.2 * Math.max(0, d - 0.75) + t * t * (3 - 2 * t) * wave;
+}
+
+function shapeSpec(c) {
+  if (c.kind === 'heap') {
+    // Numbers of models-src/hat.py. The lining is a shallow floor just under
+    // the rim: the front of the brim hides everything deeper at the stage's 11°
+    // camera, and the first coin has to be seen lying on something.
+    const heap = { floor: 0.875, height: 1.30, open: 0.735, openY: 1.0, r0: 0.60, r1: 1.02, brim: hatBrim };
+    return {
+      key: c.key, kind: 'heap', heap, model: c.model,
+      R: 1.24, footR: 0.66, coinR: 0.15, coinH: 0.032, layerStep: 0.031,
+      topY: 1.1, mouthR: 0.62, dropY: heap.floor + heap.height + 0.25,
+      fillBottom: heap.floor, fillTop: heap.floor + heap.height,
+      rIn: (y) => (y < heap.openY ? heap.open : 9),
+      centerY: 1.155, camSpan: 3.3,
+    };
+  }
   if (c.kind === 'stage') {
     // The original stylized look with its loose theatrical packing, scaled so
     // the simulated capacity matches a REAL 2 L jar (≈€485): the unscaled body
     // held €947 — nearly the 3 L jar — which broke the picker's honest ladder.
-    // Scaled so the raw capacity lands a touch above the €500 target (the
-    // pile is then trimmed to exactly €500); fill reaches into the shoulder.
     const S = 0.84;
     return {
-      key: c.key, kind: 'jar', stage: true, liters: 2, target: c.target,
+      key: c.key, kind: 'jar', stage: true, liters: 2,
       R: 0.84 * S, wall: 0.06 * S, coinH: 0.032, layerStep: 0.052, density: 0.66,
       wallTop: 2.55 * S, shoulderEnd: 2.90 * S, neckR: 0.554 * S, topY: 3.28 * S,
-      fillBottom: 0.16 * S, fillTop: 2.88 * S, mouthR: 0.49 * S,
+      fillBottom: 0.16 * S, fillTop: 2.90 * S + 0.06, mouthR: 0.49 * S,
       centerY: 1.66 * S, camSpan: 3.95 * S + 0.35,
       rIn(y) {
-        if (y <= 2.55 * S) return 0.78 * S;
-        if (y >= 2.90 * S) return 0.505 * S;
+        if (y <= 2.55 * S) return 0.81 * S;
+        if (y >= 2.90 * S) return 0.53 * S;
         const k = (y - 2.55 * S) / (0.35 * S), s = k * k * (3 - 2 * k);
-        return (0.78 + (0.505 - 0.78) * s) * S;
+        return (0.81 + (0.53 - 0.81) * s) * S;
       },
     };
   }
@@ -77,7 +109,7 @@ export function containerSpec(c) {
   const H = c.bodyH * MM;
   const wall = Math.max(0.02, Math.min(0.04, R * 0.07));
   const spec = {
-    key: c.key, kind: c.kind, liters: c.liters, target: c.target, handle: c.handle,
+    key: c.key, kind: c.kind, liters: c.liters, handle: c.handle,
     R, H, wall,
     coinH: 0.018,               // real €2 thickness (2.2 mm)
     layerStep: 0.018 * 1.42,    // settled layer pitch incl. tilts
@@ -92,7 +124,7 @@ export function containerSpec(c) {
     spec.shoulderEnd = spec.wallTop + shoulderH;
     spec.neckR = neckR;
     spec.topY = H;
-    spec.fillTop = Math.max(spec.wallTop * 0.9, spec.shoulderEnd - shoulderH * 0.35);
+    spec.fillTop = Math.min(spec.shoulderEnd + 0.06, H - 0.06); // up into the neck, under the lid
     spec.mouthR = neckR - wall * 0.8;
     spec.rIn = (y) => {
       const rb = R - wall, rn = neckR - wall * 0.8;
@@ -194,8 +226,18 @@ export function applyModelProfile(spec, profile, floorY = null) {
   rebuildLiquidMaps(spec);
 }
 
+/** The lid that closes a full vessel: { r, h, y }. null for a glass of beer. */
+export function lidShape(spec) {
+  if (spec.fillMode === 'liquid' || spec.kind === 'heap') return null;
+  const r = spec.kind === 'jar' ? spec.neckR * 1.15
+    : spec.kind === 'sphere' ? spec.mouthR * 1.02 : spec.R * 1.07;
+  const h = Math.max(0.05, Math.min(0.13, r * 0.26));
+  return { r, h, y: spec.topY - h * 0.62 };
+}
+
 // Lathe profile for a container spec — the glass silhouette.
-export function vesselProfile(spec) {
+// `small` is for the full copies at the sides.
+export function vesselProfile(spec, small = false) {
   const pts = [];
   const P = (r, y) => pts.push(new THREE.Vector2(Math.max(0.001, r), y));
   if (spec.kind === 'jar') {
@@ -232,8 +274,9 @@ export function vesselProfile(spec) {
     const a0 = Math.asin(Math.max(-1, (0 - cy) / R));
     const a1 = Math.asin(Math.min(1, (topY - cy) / R));
     P(0.001, 0);
-    for (let i = 0; i <= 22; i++) {
-      const a = a0 + (a1 - a0) * (i / 22);
+    const n = small ? 11 : 22;
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (a1 - a0) * (i / n);
       P(Math.cos(a) * R, cy + Math.sin(a) * R);
     }
     P(mouthR * 0.9, topY);

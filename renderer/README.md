@@ -1,15 +1,14 @@
 # live.tips stage library
 
 The tip-jar stage visualization the app embeds in a WebView: a glass vessel
-that fills toward its CAPACITY — coin jars with euro-like coins/banknotes
-(interior first, then an overflow mound around the glass), the beer glass
-with shader-clipped lager or stout under a foam head — and retires full
-vessels onto a trophy pyramid on a wooden riser. Two renderers, one bridge:
+that fills toward its CAPACITY — coin jars, a hat with a heap of coins, the
+beer glass with shader-clipped lager or stout under a foam head — and puts
+full vessels into two small pyramids at its sides. The money can look like
+euros, dollars, gold or no currency at all. Two renderers, one bridge:
 
-- **`src/stage3d/`** — three.js (vendored r180): 12 real-dimension vessels
-  (one a real Blender-modeled pint baked into the bundle — see
-  `src/stage3d/models.js`), 6 procedural backdrop scenes (abstract / pub /
-  concert / street / metro / cafe), PMREM reflections, bloom quality tier,
+- **`src/stage3d/`** — three.js (vendored r180): 13 vessels, 7 scenes. The
+  pint, the hat, the medieval fair and the metro underpass are models baked into
+  the bundle (see `src/stage3d/models.js`), the rest is made in code; PMREM reflections, bloom quality tier,
   orbit camera.
 - **`src/stage2d/`** — pure Canvas 2D for the weakest tablets: pre-rendered
   sprites, settled money baked to offscreen layers, rAF stops when idle;
@@ -33,6 +32,36 @@ npm run watch      # rebuild on save
 `app/assets/stage/index.html`), so `flutter build` never needs node. Re-run
 the build and commit both whenever `src/` changes.
 
+## Models
+
+The hat, the money bag, the fair and the metro come from Blender scripts in
+[`models-src/`](models-src/README.md). Every model and picture is listed with
+its source and licence in [`ASSETS.md`](ASSETS.md); `npm run check:assets` fails
+when one is missing there.
+
+## Budgets
+
+| | Limit |
+|---|---|
+| `stage.js` | 1.6 MB, 620 KB packed with gzip |
+| Whole frame | 90 draw calls, 160,000 triangles |
+| Scene | 40 draw calls, 60,000 triangles, pictures up to 2048 pixels |
+| Vessel | 3,000 triangles, 1,500 for its full copy, file 60 KB |
+| Start | 150 ms, 400 ms with the processor slowed four times |
+| Longest stop during a change of vessels | 50 ms, slowed four times |
+| After many changes of scene or vessel | no new objects on the graphics card |
+
+`dev.html` shows frames per second, draw calls, triangles and live graphics
+objects while you try things.
+
+## Tests
+
+`http://127.0.0.1:8917/renderer/contract.html` plays the message sequences of
+[PROTOCOL.md](PROTOCOL.md) against the built `stage.js` and prints PASS or FAIL.
+It takes about a minute. Run it after every change in `src/stage3d/`. It also
+compares what is asked for with what is really drawn, so a new case can read
+both from `__stage.debug()`.
+
 ## Dev harness
 
 ```sh
@@ -44,4 +73,4 @@ python3 -m http.server 8917
 `dev.html` fakes the host side of the bridge: boot either renderer, fire tips
 (including rollover storms), sync absolute states, toggle scene/vessel/theme/
 notes/sound, pause — and watch the JS→host message log live. Screenshots for
-visual QA belong in `.validation/` (gitignored), never in the repo.
+visual QA belong on the issue or in `.validation/` (gitignored), never in the repo.
