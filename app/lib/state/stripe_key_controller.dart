@@ -137,7 +137,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         : ref
             .read(authControllerProvider.notifier)
             .recordTermsAcceptance(repo.uid, termsLanguage);
+    // Before its turn: a disconnect that is being finished right now stops.
+    final noted = repo == null
+        ? null
+        : ref
+            .read(stripeLeftoversProvider.notifier)
+            .connectingAgain(repo.uid, bandId);
     return _inTurn(() async {
+      await noted;
       if (repo == null || _repo != repo) {
         throw const StripeConnectException(StripeConnectFailure.server);
       }
@@ -985,7 +992,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         if (jar != null) {
           await requests?.deactivatePaymentLink(jar.paymentLinkId);
           linkOff = requests != null;
-          if (repo != null) {
+          // One that is resumed has this note already.
+          if (repo != null && resumes == null) {
             await leftovers.tipLinkIsOffFor(repo.uid, bandId,
                 linkId: jar.paymentLinkId,
                 connectedAtMs: connection.connectedAtMs);
@@ -1005,7 +1013,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       } on StripeApiException catch (e) {
         cleanUp.tipLinkOff
             ? await leftovers.unclear(attempt, ask: resumes == null)
-            : await leftovers.refused(attempt);
+            : await leftovers.refused(attempt, ask: resumes == null);
         // Stripe turned the key down: that is another question.
         if (e.statusCode == 401 || !cleanUp.tipLinkOff) rethrow;
         throw const StripeTipLinkOff();
@@ -1021,8 +1029,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     try {
       if (resumes != null) {
         final now = await repo!.fetchStripeBand(bandId);
-        if (now == null || _letGo(resumes, now) != null) {
-          // Another device was faster. The next look sorts it out.
+        if (now == null ||
+            _letGo(resumes, now) != null ||
+            leftovers.isConnectingAgain(repo.uid, bandId)) {
+          // Another device was faster, or the artist connects again. The next
+          // look sorts it out.
           throw const StripeNetworkException('The band has changed.');
         }
       }
@@ -1289,6 +1300,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   Future<bool> _stillOff(
       FirestoreRepository repo, KeptLeftovers kept, StripeBand band) async {
     if (!kept.tipLinkOff || band.tipJar?.paymentLinkId != kept.id) return false;
+    if (_plays) {
+      _looked = null;
+      return true;
+    }
     try {
       return await _tipLinkOff(repo, kept) ?? false;
     } catch (_) {
@@ -1301,11 +1316,16 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// The server still has the band as it was then ([band]), but that alone does
   /// not prove that nobody connected it again: a guest's connection leaves no
   /// trace there. A link that works does. Without a key that can look, it goes
-  /// on only when nothing else is left to remove at Stripe.
+  /// on only when nothing else is left to remove at Stripe. Once the artist has
+  /// pressed "Connect", it only looks.
   Future<void> _resumeDisconnect(
       FirestoreRepository repo, KeptLeftovers kept, StripeBand band) async {
     final bandId = kept.unconfirmed!.bandId;
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    if (_plays) {
+      _looked = null;
+      return;
+    }
     try {
       var list = kept;
       if (band.connection == null || band.connection!.onDevices) {
@@ -1322,9 +1342,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         }
         if (off == null && !(await cleanUpFor(bandId)).all.isEmpty) return;
       }
-      if (!list.tipLinkOff) return;
+      if (!list.tipLinkOff ||
+          leftovers.isConnectingAgain(repo.uid, bandId)) {
+        return;
+      }
       if (!repo.isWarm ||
-          ref.read(liveSessionProvider) != null ||
+          _plays ||
           _letGo(list, _stripeHere(repo, bandId)) != null) {
         // Not the moment: this device does not know the band yet, or plays.
         _looked = null;
@@ -1338,6 +1361,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       debugPrint('stripe disconnect, finishing: ${e.runtimeType}');
     }
   }
+
+  /// During a set nothing asks Stripe about an open disconnect.
+  bool get _plays => ref.read(liveSessionProvider) != null;
 
   static StripeBand _stripeHere(FirestoreRepository repo, String bandId) => (
         connection: repo.readStripeConnection(bandId),

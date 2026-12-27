@@ -239,16 +239,30 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
             tipLinkOff: true),
       ));
 
+  /// The disconnects of band [bandId] of account [uid] that are not finished.
+  List<KeptLeftovers> _openDisconnects(String uid, String bandId) => [
+        for (final kept in _local.readStripeLeftovers())
+          if (kept.uid == uid &&
+              kept.unconfirmed?.leaving == StripeLeaving.disconnect &&
+              kept.unconfirmed!.bandId == bandId)
+            kept,
+      ];
+
+  /// The artist has pressed "Connect" for band [bandId].
+  Future<void> connectingAgain(String uid, String bandId) async {
+    for (final kept in _openDisconnects(uid, bandId)) {
+      await _local.keepStripeLeftovers(kept.withConnectingAgain());
+    }
+  }
+
+  bool isConnectingAgain(String uid, String bandId) =>
+      _openDisconnects(uid, bandId)
+          .any((kept) => kept.unconfirmed!.connectingAgain);
+
   /// Band [bandId] of account [uid] is disconnected, or connected again: no
   /// disconnect of it is open any more.
   Future<void> closeDisconnect(String uid, String bandId) {
-    final ids = {
-      for (final kept in _local.readStripeLeftovers())
-        if (kept.uid == uid &&
-            kept.unconfirmed?.leaving == StripeLeaving.disconnect &&
-            kept.unconfirmed!.bandId == bandId)
-          kept.id,
-    };
+    final ids = {for (final kept in _openDisconnects(uid, bandId)) kept.id};
     _held.removeAll(ids);
     return _local.dropStripeLeftovers(ids);
   }
@@ -270,12 +284,12 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   /// The server did nothing. What an earlier attempt of unknown outcome had
   /// saved is kept: this refusal says nothing about that one.
-  Future<void> refused(StripeLeavingAttempt attempt) async {
+  Future<void> refused(StripeLeavingAttempt attempt, {bool ask = true}) async {
     await _local.dropStripeLeftovers(attempt._ids);
     for (final kept in attempt._before) {
       await _local.keepStripeLeftovers(kept);
     }
-    await unclear(attempt);
+    await unclear(attempt, ask: ask);
   }
 
   /// It is known that the band let go, and that [kept] is what stays.

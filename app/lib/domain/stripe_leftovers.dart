@@ -42,6 +42,7 @@ class UnconfirmedLeaving {
     this.atMs,
     this.connectedAtMs,
     this.tipLinkOff = false,
+    this.connectingAgain = false,
   });
 
   final StripeLeaving leaving;
@@ -72,6 +73,11 @@ class UnconfirmedLeaving {
   /// cannot pay through it, while the band still counts as connected.
   final bool tipLinkOff;
 
+  /// The artist has pressed "Connect" since. The app does not finish this
+  /// disconnect by itself any more, however the connecting ended: only the
+  /// artist does, on Home.
+  final bool connectingAgain;
+
   /// What this device's key can still remove at Stripe. Empty without a key.
   final List<String> endpointIds;
   final List<String> linkIds;
@@ -80,6 +86,7 @@ class UnconfirmedLeaving {
     List<String>? endpointIds,
     List<String>? linkIds,
     bool? tipLinkOff,
+    bool? connectingAgain,
   }) =>
       UnconfirmedLeaving(
         leaving,
@@ -90,6 +97,7 @@ class UnconfirmedLeaving {
         atMs: atMs,
         connectedAtMs: connectedAtMs,
         tipLinkOff: tipLinkOff ?? this.tipLinkOff,
+        connectingAgain: connectingAgain ?? this.connectingAgain,
       );
 
   factory UnconfirmedLeaving.fromJson(Map<String, dynamic> json) =>
@@ -102,6 +110,7 @@ class UnconfirmedLeaving {
         atMs: (json['atMs'] as num?)?.toInt(),
         connectedAtMs: (json['connectedAtMs'] as num?)?.toInt(),
         tipLinkOff: json['tipLinkOff'] == true,
+        connectingAgain: json['connectingAgain'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -113,6 +122,7 @@ class UnconfirmedLeaving {
         'atMs': ?atMs,
         'connectedAtMs': ?connectedAtMs,
         if (tipLinkOff) 'tipLinkOff': true,
+        if (connectingAgain) 'connectingAgain': true,
       };
 }
 
@@ -146,6 +156,9 @@ class KeptLeftovers {
 
   KeptLeftovers withTipLinkOff() => KeptLeftovers(id, left,
       uid: uid, unconfirmed: unconfirmed!.copyWith(tipLinkOff: true));
+
+  KeptLeftovers withConnectingAgain() => KeptLeftovers(id, left,
+      uid: uid, unconfirmed: unconfirmed!.copyWith(connectingAgain: true));
 
   bool get isAccountTry =>
       unconfirmed?.leaving == StripeLeaving.account &&

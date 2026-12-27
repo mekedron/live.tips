@@ -10,6 +10,7 @@ import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 import 'package:live_tips/widgets/qr_card.dart';
@@ -200,7 +201,106 @@ void main() {
     });
   });
 
+  for (final status in [500, 429]) {
+    test('Stripe answers the retry with $status: one try, no loop', () async {
+      final (w, phone) = await cutOff();
+      online(w);
+      w.stripe.refusesChanges = status;
+      w.stripe.requests.clear();
+      final again = await w.device(restarts: phone);
+      await again.stripe.settleLeftovers(ask: true);
+      await pumpEventQueue(times: 200);
+      expect([for (final r in w.stripe.requests) r.method], ['GET', 'POST']);
+      expect(again.app.tipLinkOff, isTrue);
+
+      w.stripe.refusesChanges = null;
+      await expectFinished(w, await restart(w, again));
+    });
+  }
+
+  test('during a set nothing asks Stripe about it', () async {
+    final (w, phone) = await cutOff();
+    online(w);
+    final again = await w.device(restarts: phone);
+    await again.container
+        .read(liveSessionProvider.notifier)
+        .start(goalMinor: 1000);
+    await pumpEventQueue();
+    w.stripe.requests.clear();
+    for (var i = 0; i < 3; i++) {
+      await again.stripe.settleLeftovers(ask: true);
+    }
+    // Another connection on the same dead link is no reason to ask either.
+    await w.bandDoc().update({'stripeConnection.connectionId': 'conn_new'});
+    await pumpEventQueue();
+    await again.stripe.settleLeftovers(ask: true);
+    expect(w.stripe.requests.where((r) => r.path.startsWith('payment_links')),
+        isEmpty);
+    expect(again.app.tipLinkOff, isTrue);
+    expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
+  });
+
   group('nobody is disconnected against their will', () {
+    for (final guest in [false, true]) {
+      test('connecting again failed, ${guest ? 'a guest' : 'an account'}: only '
+          'the artist finishes, and the printed QR code can work again',
+          () async {
+        final (w, phone) = await cutOff(guest: guest);
+        final printed = phone.app.tipJar!.url;
+        online(w);
+        // The network goes before the link is on again.
+        w.stripe.lost = 'POST';
+        await expectLater(
+            phone.stripe.connect(key, draft: StripeDevice.draft),
+            throwsA(isA<StripeConnectException>()));
+        expect(linkWorks(w), isFalse);
+        online(w);
+        await phone.stripe.settleLeftovers(ask: true);
+        expect(phone.app.tipLinkOff, isTrue);
+        expect(phone.app.hasStripe, isTrue);
+        final again = await restart(w, phone, guest: guest);
+        expect(again.app.tipLinkOff, isTrue);
+        expect(again.app.hasStripe, isTrue);
+        expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
+
+        await again.stripe.connect(key, draft: StripeDevice.draft);
+        await pumpEventQueue();
+        await expectConnected(w, again);
+        expect(again.app.activeQrUrl, printed);
+        expect(w.stripe.links, hasLength(1));
+      });
+    }
+
+    test('connecting again failed, then "Finish disconnecting"', () async {
+      final (w, phone) = await cutOff();
+      online(w);
+      w.stripe.lost = 'POST';
+      await expectLater(phone.stripe.connect(key, draft: StripeDevice.draft),
+          throwsA(isA<StripeConnectException>()));
+      online(w);
+      final again = await restart(w, phone);
+      await again.stripe.disconnect(StripeWorld.band);
+      await pumpEventQueue();
+      await expectFinished(w, again);
+    });
+
+    test('"Connect" pressed while the app is finishing', () async {
+      final (w, phone) = await cutOff(at: 'Stripe');
+      online(w);
+      Future<void>? connecting;
+      w.stripe.onRequest = (path) async {
+        if (!path.startsWith('webhook_endpoints/we_')) return;
+        w.stripe.onRequest = null;
+        connecting = phone.stripe.connect(key, draft: StripeDevice.draft);
+        await pumpEventQueue();
+      };
+      await phone.stripe.settleLeftovers(ask: true);
+      await connecting!;
+      await pumpEventQueue();
+      await expectConnected(w, phone);
+      expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
+    });
+
     test('a disconnect that did not reach Stripe at all', () async {
       final w = StripeWorld()..stripe.allow(key);
       await w.addBand();

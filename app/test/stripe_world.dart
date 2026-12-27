@@ -52,6 +52,9 @@ class FakeStripe {
   /// Stripe itself is down.
   bool outage = false;
 
+  /// Stripe answers reads, and every change with this status.
+  int? refusesChanges;
+
   /// Keys that ran out. Stripe says so with another code than for a deleted
   /// one.
   final expired = <String>{};
@@ -99,7 +102,10 @@ class FakeStripe {
         await slow?.call(path, key);
         if (request.method != 'GET') await onWrite?.call();
         await onRequest?.call(path);
-        final (status, body) = _answer(request, path, key);
+        final refusal = request.method == 'GET' ? null : refusesChanges;
+        final (status, body) = refusal == null
+            ? _answer(request, path, key)
+            : _error(refusal, 'refused', 'Not now.');
         return http.Response(jsonEncode(body), status,
             headers: {'content-type': 'application/json'});
       }));
