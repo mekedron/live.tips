@@ -9,7 +9,7 @@ from common import *
 
 out = out_path(1)
 reset()
-TIN, TIN_D, PAPER, INSIDE = map(hexc, ('#b9bec4', '#7d848c', '#1f5a6e', '#23272c'))
+TIN, TIN_D, INSIDE = map(hexc, ('#b9bec4', '#7d848c', '#23272c'))
 R, H, N = .88, 1.28, 40
 
 # the wall: foot rim, ribs above and below the label, top rim
@@ -21,9 +21,12 @@ prof += [(R - .012, 1.05), (R + .008, 1.08), (R - .012, 1.11), (R - .012, 1.17),
 wall = lathe('wall', prof, N, TIN)
 inner = lathe('inner', [(R - .03, 1.25), (R - .045, 1.16), (R - .06, 1.13), (.001, 1.125)], N, lambda u, v: mix(TIN_D, INSIDE, ss(0, .5, v)))   # dark, so that the first coins stand out
 
-# the label, painted by the stage (labels.js): u around the front half, v from the top
-label = surf('label', lambda u, v: (math.cos(math.pi * (1 - u)) * (R + .004), 1.0 - v * .69, math.sin(math.pi * (1 - u)) * (R + .004)), 22, 2, (.8, .8, .8), uvs=True)
-back = surf('back', lambda u, v: (math.cos(math.pi * u) * (R + .004), 1.0 - v * .69, -math.sin(math.pi * u) * (R + .004)), 18, 2, PAPER)
+# the label, painted by the stage (labels.js): u around the front half, v from the top.
+# The back half is its mirror image, so the two meet without a seam when the tin turns.
+def paper(side):
+    return lambda u, v: (math.cos(math.pi * (1 - u)) * (R + .004), 1.0 - v * .69, side * math.sin(math.pi * (1 - u)) * (R + .004))
+label = surf('label', paper(1), 22, 2, (.8, .8, .8), uvs=True)
+back = surf('back', paper(-1), 18, 2, (.8, .8, .8), uvs=True, flip=True)
 back['solid'] = label['solid'] = False
 
 # the lid, still held by a strip at the right; turned up and away from the money
@@ -42,8 +45,8 @@ disc = lathe('lid', [(.001, .0), (L * .42, .0), (L * .46, .022), (L * .50, 0), (
 strip = tube('strip', [(R - .02, H - .04, -.10), (R + .02, H + .01, -.10), (R + .06, H + .06, -.115)], .045, 6, TIN)
 
 metal = join([wall, disc, strip], 'metal')
-paint = join([back, inner], 'paint')
-label = join([label], 'label')
+paint = join([inner], 'paint')
+label = join([label, back], 'label')
 for o in (metal, paint, label):
     bake_ao(o, floor=.45)
 write_glb(out, [paint, label, metal], uvs=('label',))

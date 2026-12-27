@@ -1,7 +1,7 @@
 /** The paper labels on vessels: pictures without words, so nothing has to be translated. */
 const CREAM = '#efe2c4', RED = '#b33a2c';
 
-/** Around the tin: a sun with a star, between two cream bands. */
+/** Half way around the tin, mirrored at its back: a sun with a star, between two cream bands. */
 export function paintTinLabel(g, w, h) {
   const x = w / 2, y = h / 2;
   g.fillStyle = '#1f5a6e';
