@@ -382,7 +382,7 @@ describe("older builds, and bands that have not moved", () => {
         const { error, result } = await call("stripeConnect", { bandId, key, paymentLinkId: LINK, retirePreviousLink: true }, as);
         expect(result).toBeUndefined();
         expect(error).toMatchObject({
-          status: "FAILED_PRECONDITION", message: "Update the app to connect Stripe", details: { reason: "update-app" },
+          status: "FAILED_PRECONDITION", message: "This version of live.tips is too old to connect Stripe. Reload the page and try again.", details: { reason: "update-app" },
         });
       }
     }

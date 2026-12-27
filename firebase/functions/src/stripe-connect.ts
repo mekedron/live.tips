@@ -60,7 +60,7 @@ function requireBandId(data: Record<string, unknown>): string {
  */
 export async function stripeConnectHandler(request: CallableRequest): Promise<never> {
   requireUid(request);
-  throw new HttpsError("failed-precondition", "Update the app to connect Stripe", { reason: "update-app" });
+  throw new HttpsError("failed-precondition", "This version of live.tips is too old to connect Stripe. Reload the page and try again.", { reason: "update-app" });
 }
 
 // ---------------------------------------------------------------------------

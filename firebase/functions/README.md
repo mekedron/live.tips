@@ -204,8 +204,8 @@ the artist's devices, this server holds the Stripe restricted key and calls
 Stripe with it:
 
 1. `stripeConnect` **refuses every key** with `failed-precondition`, reason
-   `update-app` and the text "Update the app to connect Stripe", which an older
-   app shows as it is. The keys stored before keep working until their band
+   `update-app` and the text "This version of live.tips is too old to connect
+   Stripe. Reload the page and try again.", which an older app shows as it is. The keys stored before keep working until their band
    moves (see Connections without a key), so their number only falls. Such a
    band has `stripeConnection {livemode, keyHint, connectedAtMs}` on its doc,
    the only trace of the key a client can read.

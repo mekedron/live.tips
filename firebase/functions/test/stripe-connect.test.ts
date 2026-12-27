@@ -40,7 +40,7 @@ describe("stripeConnect", () => {
     const logs = (["log", "warn", "error"] as const).map((level) => vi.spyOn(console, level));
     const before = JSON.stringify([...docs]);
     await expect(connect(data, provider)).rejects.toMatchObject({
-      code: "failed-precondition", message: "Update the app to connect Stripe", details: { reason: "update-app" },
+      code: "failed-precondition", message: "This version of live.tips is too old to connect Stripe. Reload the page and try again.", details: { reason: "update-app" },
     });
     expect(JSON.stringify([...docs])).toBe(before);
     expect(fetchSpy).not.toHaveBeenCalled();
