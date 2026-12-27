@@ -353,9 +353,11 @@ futtatsz fellépést**, hogy értesülj arról a borravalóról, amely különbe
 borravaló, amely akkor érkezik, amikor a színpadod élőben van, semmit nem küld — hiszen már úgyis
 nézed.
 
-Van egy kivétel. Ha a szerverünk még őrzi a Stripe-kulcsodat, az utolsó nap előtt küldünk
-neked **egy** push-értesítést is, amely emlékeztet, hogy hozz létre egy új kulcsot, amely a
-készülékeden marad.
+Van egy kivétel. Ha a szerverünk még őrzi a Stripe-kulcsodat, küldünk neked **egy**
+emlékeztetőt is, még az utolsó nap előtt, ameddig létrehozhatsz egy új kulcsot, amely a
+készülékeden marad. Minden olyan készülékre megérkezik, amelyen bekapcsoltad az
+értesítéseket. A fiókodban feljegyezzük, mikor küldtük el, hogy ne kapd meg kétszer. A
+feljegyzést a fiókoddal együtt töröljük.
 
 - A push kézbesítéséhez a Google **Firebase Cloud Messaging (FCM)** szolgáltatásának egy **push
   tokenre** van szüksége a készülékhez. Apple-készülékeken az üzenet az Apple-ön is áthalad. A tokent és a készülék felületének nyelvét a készülék

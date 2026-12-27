@@ -353,9 +353,11 @@ przychodzą, **gdy nie prowadzisz koncertu**, żebyś usłyszał o napiwku, któ
 ominął. Napiwek, który przychodzi, gdy Twoja scena jest na żywo, nie wysyła niczego — już go
 oglądasz.
 
-Jest jeden wyjątek. Jeśli nasz serwer nadal przechowuje Twój klucz Stripe, przed ostatnim
-dniem wyślemy Ci też **jedno** powiadomienie push z przypomnieniem, żebyś utworzył nowy
-klucz, który zostaje na Twoim urządzeniu.
+Jest jeden wyjątek. Jeśli nasz serwer nadal przechowuje Twój klucz Stripe, wyślemy Ci też
+**jedno** przypomnienie, przed ostatnim dniem na utworzenie nowego klucza, który zostaje na
+Twoim urządzeniu. Trafi ono na każde urządzenie, na którym włączyłeś powiadomienia.
+Zapisujemy na Twoim koncie, kiedy je wysłaliśmy, żebyś nie dostał go dwa razy. Ten zapis
+jest usuwany razem z Twoim kontem.
 
 - Żeby dostarczyć push, **Firebase Cloud Messaging (FCM)** od Google potrzebuje **tokenu
   push** dla urządzenia. Na urządzeniach Apple wiadomość przechodzi także przez Apple.

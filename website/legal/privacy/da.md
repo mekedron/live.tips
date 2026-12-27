@@ -343,8 +343,9 @@ du hører om de drikkepenge, du ellers ville have gået glip af. Drikkepenge, de
 mens din scene er live, sender intet — du ser jo allerede på dem.
 
 Der er én undtagelse. Hvis vores server stadig har din Stripe-nøgle, sender vi dig også
-**én** push-notifikation før den sidste dag for at minde dig om at oprette en ny nøgle, der
-bliver på din enhed.
+**én** påmindelse før den sidste dag for at oprette en ny nøgle, der bliver på din enhed.
+Den går til hver enhed, hvor du har slået notifikationer til. Vi noterer på din konto,
+hvornår vi sendte den, så du ikke får den to gange. Notatet slettes sammen med din konto.
 
 - For at levere en push har Googles **Firebase Cloud Messaging (FCM)** brug for et
   **push-token** til enheden. På Apple-enheder går beskeden også gennem Apple. Vi gemmer tokenet

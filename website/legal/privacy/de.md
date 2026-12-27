@@ -369,8 +369,10 @@ erfährst, das du sonst verpasst hättest. Ein Trinkgeld, das eintrifft, währen
 live ist, sendet nichts — du siehst es ohnehin schon.
 
 Es gibt eine Ausnahme. Wenn unser Server deinen Stripe-Schlüssel noch verwahrt, senden wir
-dir vor dem letzten Tag außerdem **eine** Push-Benachrichtigung, die dich daran erinnert,
-einen neuen Schlüssel zu erstellen, der auf deinem Gerät bleibt.
+dir außerdem **eine** Erinnerung, und zwar vor dem letzten Tag, an dem du einen neuen
+Schlüssel erstellen kannst, der auf deinem Gerät bleibt. Sie geht an jedes Gerät, auf dem du
+Benachrichtigungen eingeschaltet hast. Wir vermerken in deinem Konto, wann wir sie gesendet
+haben, damit du sie nicht zweimal bekommst. Der Vermerk wird mit deinem Konto gelöscht.
 
 - Um eine Push-Nachricht zuzustellen, braucht Googles **Firebase Cloud Messaging (FCM)** ein
   **Push-Token** für das Gerät. Auf Apple-Geräten läuft die Nachricht zusätzlich über Apple. Wir

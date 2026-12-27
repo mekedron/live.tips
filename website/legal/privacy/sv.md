@@ -332,8 +332,10 @@ hade missat. En dricks som kommer in medan din scen är live skickar ingenting �
 på den.
 
 Det finns ett undantag. Om vår server fortfarande har din Stripe-nyckel skickar vi dig också
-**en** pushnotis före den sista dagen för att påminna dig om att skapa en ny nyckel som
-stannar på din enhet.
+**en** påminnelse, före den sista dagen för att skapa en ny nyckel som stannar på din enhet.
+Den går till varje enhet där du har slagit på notiser. Vi noterar på ditt konto när vi
+skickade den, så att du inte får den två gånger. Noteringen raderas tillsammans med ditt
+konto.
 
 - För att leverera en push behöver Googles **Firebase Cloud Messaging (FCM)** en **push-token**
   för enheten. På Apple-enheter går meddelandet också genom Apple. Vi lagrar denna token, och enhetens

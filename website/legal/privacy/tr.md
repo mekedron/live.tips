@@ -349,9 +349,10 @@ için vardır: **bir set çalıştırmadığınız sırada** gelen bir bahşiş 
 böylece aksi hâlde kaçıracağınız bahşişten haberdar olursunuz. Sahneniz canlıyken gelen bir
 bahşiş hiçbir şey göndermez — onu zaten izliyorsunuz.
 
-Bunun bir istisnası vardır. Stripe anahtarınız hâlâ sunucumuzdaysa, son günden önce size
-**bir** anlık bildirim daha göndeririz; bu bildirim, cihazınızda kalan yeni bir anahtar
-oluşturmanızı hatırlatır.
+Bunun bir istisnası vardır. Stripe anahtarınız hâlâ sunucumuzdaysa, cihazınızda kalan yeni
+bir anahtar oluşturmak için son günden önce size **bir** hatırlatma da göndeririz. Bu
+hatırlatma, bildirimleri açtığınız her cihaza gider. İki kez almamanız için, onu ne zaman
+gönderdiğimizi hesabınıza not ederiz. Bu not, hesabınızla birlikte silinir.
 
 - Bir anlık bildirimi teslim etmek için Google'ın **Firebase Cloud Messaging (FCM)**
   hizmetinin cihaza ait bir **anlık bildirim jetonuna** ihtiyacı vardır. Apple cihazlarında ileti Apple üzerinden de geçer. Jetonu ve cihazın

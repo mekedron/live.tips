@@ -345,9 +345,11 @@ apparaat, en alleen nadat het besturingssysteem van je apparaat toestemming geef
 hoort van de fooi die je anders zou zijn misgelopen. Een fooi die binnenkomt terwijl je podium live
 is, stuurt niets — je kijkt er al naar.
 
-Er is één uitzondering. Als onze server je Stripe-sleutel nog bewaart, sturen we je vóór de
-laatste dag ook **één** pushmelding om je eraan te herinneren een nieuwe sleutel aan te maken
-die op je apparaat blijft.
+Er is één uitzondering. Als onze server je Stripe-sleutel nog bewaart, sturen we je ook
+**één** herinnering, vóór de laatste dag waarop je een nieuwe sleutel kunt aanmaken die op
+je apparaat blijft. Die gaat naar elk apparaat waarop je meldingen hebt aangezet. We noteren
+in je account wanneer we de herinnering hebben gestuurd, zodat je die niet twee keer krijgt.
+De notitie wordt samen met je account verwijderd.
 
 - Om een push af te leveren heeft Googles **Firebase Cloud Messaging (FCM)** een **pushtoken** voor
   het apparaat nodig. Op Apple-apparaten gaat het bericht ook via Apple. We bewaren het token, en de

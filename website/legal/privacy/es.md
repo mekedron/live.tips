@@ -361,8 +361,10 @@ perdido. Una propina que llega mientras tu escenario está en directo no envía 
 estás viendo.
 
 Hay una excepción. Si nuestro servidor todavía conserva tu clave de Stripe, te enviamos
-además **una** notificación push antes del último día para recordarte que crees una clave
-nueva que se queda en tu dispositivo.
+además **un** recordatorio, antes del último día para crear una clave nueva que se queda en
+tu dispositivo. Llega a cada dispositivo en el que activaste las notificaciones. Anotamos en
+tu cuenta cuándo lo enviamos, para que no lo recibas dos veces. La anotación se borra con tu
+cuenta.
 
 - Para entregar una push, **Firebase Cloud Messaging (FCM)** de Google necesita un **token
   push** del dispositivo. En los dispositivos Apple, el mensaje pasa también por Apple. Guardamos el

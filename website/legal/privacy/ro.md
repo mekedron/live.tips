@@ -348,8 +348,10 @@ concert**, ca să afli de bacșișul pe care altfel l-ai fi ratat. Un bacșiș c
 ta este live nu trimite nimic — deja îl urmărești.
 
 Există o singură excepție. Dacă serverul nostru încă păstrează cheia ta Stripe, îți trimitem
-și **o** notificare push înainte de ultima zi, ca să îți amintim să creezi o cheie nouă,
-care rămâne pe dispozitivul tău.
+și **un** memento, înainte de ultima zi în care poți crea o cheie nouă, care rămâne pe
+dispozitivul tău. Ajunge pe fiecare dispozitiv pe care ai activat notificările. Notăm în
+contul tău când l-am trimis, ca să nu îl primești de două ori. Nota este ștearsă odată cu
+contul tău.
 
 - Ca să livreze un push, **Firebase Cloud Messaging (FCM)** al Google are nevoie de un **token de
   push** pentru dispozitiv. Pe dispozitivele Apple, mesajul trece și prin Apple. Stocăm tokenul, și

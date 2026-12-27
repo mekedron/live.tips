@@ -334,9 +334,11 @@ zrovna neběží žádný set**, abyste se dozvěděli o spropitném, které bys
 Spropitné, které přijde, když je vaše pódium živé, neposílá nic — už se na něj stejně
 díváte.
 
-Je tu jedna výjimka. Pokud náš server stále uchovává váš klíč ke Stripe, pošleme vám před
-posledním dnem ještě **jednu** push notifikaci, která vám připomene, abyste si vytvořili
-nový klíč, který zůstane na vašem zařízení.
+Je tu jedna výjimka. Pokud náš server stále uchovává váš klíč ke Stripe, pošleme vám také
+**jednu** připomínku, a to před posledním dnem, kdy si můžete vytvořit nový klíč, který
+zůstane na vašem zařízení. Přijde na každé zařízení, na kterém jste zapnuli oznámení. K
+vašemu účtu si poznamenáme, kdy jsme ji poslali, abyste ji nedostali dvakrát. Tato poznámka
+se smaže spolu s vaším účtem.
 
 - Aby se push doručila, potřebuje **Firebase Cloud Messaging (FCM)** od Googlu pro zařízení
   **push token**. Na zařízeních Apple prochází zpráva také přes Apple. Ten token a jazyk

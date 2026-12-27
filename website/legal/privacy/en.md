@@ -331,7 +331,9 @@ set**, so you hear about the tip you would otherwise have missed. A tip that arr
 your stage is live sends nothing — you are already watching it.
 
 There is one exception. If our server still holds your Stripe key, we also send you **one**
-push, before the last day, to remind you to create a new key that stays on your device.
+reminder, before the last day for creating a new key that stays on your device. It goes to
+each device where you turned notifications on. We note in your account when we sent it, so
+that you do not get it twice. The note is deleted with your account.
 
 - To deliver a push, Google's **Firebase Cloud Messaging (FCM)** needs a **push token** for
   the device. On Apple devices the message also passes through Apple. We store the token, and the device's interface language, on the device's

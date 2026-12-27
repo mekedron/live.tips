@@ -355,9 +355,11 @@ permesso. Esiste per una cosa sola: una mancia o una richiesta di brano che arri
 stai conducendo un set**, così da venire a sapere della mancia che altrimenti ti saresti perso.
 Una mancia che arriva mentre il tuo palco è dal vivo non invia nulla — la stai già guardando.
 
-C'è un'eccezione. Se il nostro server conserva ancora la tua chiave Stripe, prima
-dell'ultimo giorno ti inviamo anche **una** notifica push per ricordarti di creare una nuova
-chiave che resta sul tuo dispositivo.
+C'è un'eccezione. Se il nostro server conserva ancora la tua chiave Stripe, ti inviamo anche
+**un** promemoria, prima dell'ultimo giorno utile per creare una nuova chiave che resta sul
+tuo dispositivo. Arriva su ogni dispositivo su cui hai attivato le notifiche. Annotiamo nel
+tuo account quando lo abbiamo inviato, così non lo ricevi due volte. L'annotazione viene
+cancellata insieme al tuo account.
 
 - Per consegnare una push, il **Firebase Cloud Messaging (FCM)** di Google ha bisogno di un
   **token push** per il dispositivo. Sui dispositivi Apple il messaggio passa anche da Apple.

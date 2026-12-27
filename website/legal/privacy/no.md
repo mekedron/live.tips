@@ -331,8 +331,9 @@ ellers ville gått glipp av. Et tips som kommer mens scenen din er live, sender 
 følger allerede med på det.
 
 Det finnes ett unntak. Hvis serveren vår fortsatt har Stripe-nøkkelen din, sender vi deg
-også **ett** push-varsel før den siste dagen for å minne deg på å
-lage en ny nøkkel som blir på enheten din.
+også **én** påminnelse, før den siste dagen for å lage en ny nøkkel som blir på enheten din.
+Den går til hver enhet der du har slått på varsler. Vi noterer på kontoen din når vi sendte
+den, slik at du ikke får den to ganger. Notatet slettes sammen med kontoen din.
 
 - For å levere et push-varsel trenger Googles **Firebase Cloud Messaging (FCM)** en **push-token**
   for enheten. På Apple-enheter går meldingen også gjennom Apple. Vi lagrer tokenen, og enhetens

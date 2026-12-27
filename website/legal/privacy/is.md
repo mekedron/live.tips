@@ -345,8 +345,10 @@ fréttir af þjórfénu sem þú hefðir annars misst af. Þjórfé sem berst me
 beinni sendir ekkert — þú ert þegar að fylgjast með því.
 
 Á þessu er ein undantekning. Ef þjónninn okkar geymir enn Stripe-lykilinn þinn sendum við
-þér líka **eina** ýtitilkynningu fyrir síðasta daginn til að minna þig á að búa til nýjan
-lykil sem verður áfram í tækinu þínu.
+þér líka **eina** áminningu, fyrir síðasta daginn til að búa til nýjan lykil sem verður
+áfram í tækinu þínu. Hún fer í hvert tæki þar sem þú kveiktir á tilkynningum. Við skráum hjá
+aðgangnum þínum hvenær við sendum hana, svo þú fáir hana ekki tvisvar. Þeirri skráningu er
+eytt með aðgangnum þínum.
 
 - Til að afhenda ýtitilkynningu þarf **Firebase Cloud Messaging (FCM)** hjá Google
   **ýtitóka** fyrir tækið. Í Apple-tækjum fara skilaboðin einnig í gegnum Apple. Við geymum tókann, og

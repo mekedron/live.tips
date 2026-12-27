@@ -351,8 +351,9 @@ perdido. Uma gorjeta que chega enquanto o seu palco está ao vivo não envia nad
 ver.
 
 Há uma exceção. Se o nosso servidor ainda guardar a sua chave Stripe, enviamos-lhe também
-**uma** notificação push antes do último dia, para lhe lembrar que crie
-uma chave nova, que fica no seu dispositivo.
+**um** lembrete, antes do último dia para criar uma chave nova que fica no seu dispositivo.
+Chega a cada dispositivo em que ativou as notificações. Anotamos na sua conta quando o
+enviámos, para que não o receba duas vezes. A anotação é apagada com a sua conta.
 
 - Para entregar uma notificação push, o **Firebase Cloud Messaging (FCM)** da Google precisa
   de um **token push** do dispositivo. Nos dispositivos Apple, a mensagem passa também pela Apple.

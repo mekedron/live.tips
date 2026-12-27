@@ -383,8 +383,10 @@ sinon manqué. Un pourboire qui arrive pendant que votre scène est en direct n�
 — vous êtes déjà en train de le regarder.
 
 Il y a une exception. Si notre serveur détient encore votre clé Stripe, nous vous envoyons
-aussi **une seule** notification push avant le dernier jour, pour vous rappeler de créer une
-nouvelle clé qui reste sur votre appareil.
+aussi **un seul** rappel, avant le dernier jour pour créer une nouvelle clé qui reste sur
+votre appareil. Il est envoyé à chaque appareil sur lequel vous avez activé les
+notifications. Nous notons dans votre compte quand nous l’avons envoyé, afin que vous ne le
+receviez pas deux fois. Cette note est supprimée avec votre compte.
 
 - Pour délivrer une push, le **Firebase Cloud Messaging (FCM)** de Google a besoin d’un
   **jeton push** pour l’appareil. Sur les appareils Apple, le message passe aussi par

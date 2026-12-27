@@ -346,9 +346,11 @@ myöntänyt luvan. Se on olemassa yhtä asiaa varten: tippi tai biisitoive, joka
 kun et pidä settiä**, jotta kuulet tipistä, joka muuten jäisi sinulta huomaamatta. Tippi, joka
 saapuu lavasi ollessa live, ei lähetä mitään — katsot sitä jo muutenkin.
 
-Tähän on yksi poikkeus. Jos Stripe-avaimesi on vielä palvelimellamme, lähetämme sinulle
-ennen viimeistä päivää myös **yhden** push-ilmoituksen, joka muistuttaa sinua luomaan uuden
-avaimen, joka pysyy laitteellasi.
+Tähän on yksi poikkeus. Jos Stripe-avaimesi on vielä palvelimellamme, lähetämme sinulle myös
+**yhden** muistutuksen ennen viimeistä päivää, jona voit luoda uuden, laitteellasi pysyvän
+avaimen. Se lähetetään jokaiselle laitteelle, jolla olet kytkenyt ilmoitukset päälle.
+Merkitsemme tiliisi, milloin lähetimme sen, jotta et saa sitä kahdesti. Merkintä poistetaan
+tilisi mukana.
 
 - Push-ilmoituksen toimittaakseen Googlen **Firebase Cloud Messaging (FCM)** tarvitsee laitteelle
   **push-tokenin**. Applen laitteilla viesti kulkee myös Applen kautta. Säilytämme tokenin ja laitteen käyttöliittymän kielen laitteen omassa
