@@ -292,9 +292,9 @@ onze server. Heb je Stripe op die manier gekoppeld, dan geldt dit tot je oversta
   we ook de id en het ondertekeningsgeheim daarvan.
 - **Als we je fooien lezen, komt onze server ook de andere betalingen op je Stripe-account
   tegen.** We slaan daar niets van op.
-- **Een eerdere versie van de app werkt nog steeds zo,** ook voor een sleutel die je er nu in
-  koppelt, zolang onze server sleutels van die versie accepteert. Werk de app bij om een nieuwe
-  sleutel op je apparaat te houden.
+- **Onze server neemt geen nieuwe sleutels aan.** Een eerdere versie van de app kan geen sleutel
+  meer koppelen. Werk de app bij om Stripe te koppelen; de nieuwe sleutel blijft dan op je
+  apparaat.
 
 **Hoe het eindigt.** De app zal je vragen in Stripe een nieuwe sleutel aan te maken, die dan op
 je apparaat blijft. Op dat moment toont de app de laatste dag hiervoor. De termijn is 30 dagen,

@@ -284,9 +284,8 @@ jste Stripe připojili takto, platí do doby, než přejdete na nový klíč, to
   podpisové tajemství.
 - **Když čteme vaše spropitné, narazí náš server i na ostatní platby na vašem účtu Stripe.**
   Nic z nich neukládáme.
-- **Dřívější verze aplikace takto funguje stále,** i pro klíč, který v ní připojíte teď, dokud
-  od ní náš server klíče přijímá. Aby nový klíč zůstal na vašem zařízení, aplikaci
-  aktualizujte.
+- **Náš server už nové klíče nepřijímá.** Dřívější verze aplikace už žádný klíč připojit nemůže.
+  Chcete-li připojit Stripe, aktualizujte aplikaci; nový klíč pak zůstane na vašem zařízení.
 
 **Jak to skončí.** Aplikace vás požádá, abyste si ve Stripe vytvořili nový klíč, který pak
 zůstane na vašem zařízení. Až to udělá, ukáže poslední den, kdy je to možné. Lhůta je 30 dní a

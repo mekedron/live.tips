@@ -312,9 +312,9 @@ du umstellst:
   Webhook zuließ, bewahren wir auch dessen ID und Signaturgeheimnis auf.
 - **Wenn wir deine Trinkgelder lesen, stößt unser Server auch auf die anderen Zahlungen auf
   deinem Stripe-Konto.** Wir speichern nichts davon.
-- **Eine frühere Version der App arbeitet weiterhin so,** auch bei einem Schlüssel, den du
-  jetzt darin verbindest, solange unser Server Schlüssel von ihr annimmt. Aktualisiere die App,
-  damit ein neuer Schlüssel auf deinem Gerät bleibt.
+- **Unser Server nimmt keine neuen Schlüssel an.** Eine frühere Version der App kann keinen
+  Schlüssel mehr verbinden. Aktualisiere die App, um Stripe zu verbinden; der neue Schlüssel
+  bleibt dann auf deinem Gerät.
 
 **Wie das endet.** Die App wird dich bitten, in Stripe einen neuen Schlüssel zu erstellen, der
 dann auf deinem Gerät bleibt. Wenn sie das tut, zeigt sie den letzten Tag dafür an. Die Frist

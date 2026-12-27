@@ -9,14 +9,25 @@ import { fileURLToPath } from "node:url";
 export interface GoogleCall { path: string; body: any }
 export interface GoogleAnswer { status: number; body?: object; /** Hangs up without an answer. */ drop?: boolean; /** Has to finish before the answer goes out. */ after?: Promise<unknown> }
 
-/** A local server for every API but Firestore. [answer] plays Google. */
-export async function fakeGoogle(answer: (call: GoogleCall) => GoogleAnswer) {
+/** A local server for every API but Firestore. [answer] plays Google, and
+ * [providers] the sign-in methods of an account, which are not in the calls. */
+export async function fakeGoogle(answer: (call: GoogleCall) => GoogleAnswer, providers: (uid: string) => string[] | null) {
   const calls: GoogleCall[] = [];
+  const lookup = { status: 200 };
   const server = createServer((req, res) => {
     let raw = "";
     req.on("data", (chunk) => { raw += chunk; });
     req.on("end", async () => {
       const call = { path: `${req.method} ${req.url}`, body: raw === "" ? undefined : JSON.parse(raw) };
+      if (call.path.endsWith("/accounts:lookup")) {
+        const users = (call.body.localId as string[]).flatMap((localId) => {
+          const linked = providers(localId);
+          // As the real one: a guest has no providerUserInfo, and an account that is gone no entry.
+          return linked === null ? [] : [{ localId, ...(linked.length === 0 ? {} : { providerUserInfo: linked.map((providerId) => ({ providerId })) }) }];
+        });
+        res.writeHead(lookup.status, { "Content-Type": "application/json" }).end(JSON.stringify({ users }));
+        return;
+      }
       calls.push(call);
       const { status, body = {}, drop, after } = answer(call);
       await after;
@@ -27,6 +38,7 @@ export async function fakeGoogle(answer: (call: GoogleCall) => GoogleAnswer) {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
     calls,
+    lookup,
     origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     close: () => new Promise((resolve) => server.close(resolve)),
   };

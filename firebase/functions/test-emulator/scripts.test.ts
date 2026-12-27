@@ -17,6 +17,7 @@ const SEALED = { v: 1, kmsKeyName: "k", wrappedDek: "d3JhcHBlZA==", iv: "aXY=", 
 const db = getFirestore(initializeApp({ projectId: PROJECT }, "scripts"));
 let google: Awaited<ReturnType<typeof fakeGoogle>>;
 let answer: (call: GoogleCall) => GoogleAnswer = () => ({ status: 200 });
+let providers: Record<string, string[] | null> = {};
 
 const script = (name: string, args: string[] = [], env = {}) =>
   run(name, args, { PROJECT_ID: PROJECT, FAKE_GOOGLE_ORIGIN: google.origin, ...env });
@@ -55,12 +56,14 @@ async function everything(): Promise<string[]> {
 }
 const expectNoLeak = (out: string) => expect(out).not.toMatch(/leak|rk_|plink_|we_1|users\/|stripeConnections|d3JhcHB|c2VhbGVk/);
 
-beforeAll(async () => { google = await fakeGoogle((call) => answer(call)); });
+beforeAll(async () => { google = await fakeGoogle((call) => answer(call), (uid) => uid in providers ? providers[uid]! : ["google.com"]); });
 afterAll(async () => { await google.close(); });
 beforeEach(async () => {
   await fetch(`http://${process.env["FIRESTORE_EMULATOR_HOST"]}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: "DELETE" });
   google.calls.length = 0;
+  google.lookup.status = 200;
   answer = () => ({ status: 200 });
+  providers = {};
 });
 
 describe("count-key-moves", () => {
@@ -138,7 +141,7 @@ describe("remind-key-move", () => {
     await seed();
     const before = await everything();
     expect(await remind()).toEqual({ code: 0,
-      out: "accounts with a key on the server: 3, reminded before: 0, without push: 1, reached through another account: 0, to remind: 2 on 3 devices\n" });
+      out: "accounts with a key on the server: 3, guests: 0, reminded before: 0, without push: 1, reached through another account: 0, to remind: 2 on 3 devices\n" });
     expect(await everything()).toEqual(before);
     expect(google.calls).toEqual([]);
   });
@@ -161,6 +164,25 @@ describe("remind-key-move", () => {
     const again = await remind("--apply");
     expect(again.out).toContain("reminded before: 2, without push: 1, reached through another account: 0, to remind: 0 on 0 devices");
     expect(google.calls).toHaveLength(3);
+  });
+
+  it("skips a guest, whose device can be registered all the same", async () => {
+    await seed();
+    providers = { leak1: ["apple.com"], leak3: null, leak5: [] };
+    const log = await remind("--apply");
+    expect(log).toMatchObject({ code: 0, out: expect.stringContaining("accounts with a key on the server: 3, guests: 2, reminded before: 0, without push: 0,") });
+    expectNoLeak(log.out);
+    expect(tokens()).toEqual(["leaktoken-leak1-laptop", "leaktoken-leak1-phone"]);
+    expect((await db.doc("users/leak5/private/keyMoveReminder").get()).exists).toBe(false);
+  });
+
+  it("sends nothing when the sign-in methods cannot be read", async () => {
+    await seed();
+    google.lookup.status = 403;
+    const log = await remind("--apply");
+    expect(log).toMatchObject({ code: 1, out: expect.stringContaining("identitytoolkit answered 403") });
+    expectNoLeak(log.out);
+    expect(google.calls).toEqual([]);
   });
 
   it("two runs at the same moment send one push", async () => {

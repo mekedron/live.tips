@@ -298,9 +298,9 @@ co następuje:
   przechowujemy też jego identyfikator i sekret podpisujący.
 - **Kiedy odczytujemy Twoje napiwki, nasz serwer natrafia też na pozostałe płatności na Twoim
   koncie Stripe.** Niczego z nich nie zapisujemy.
-- **Wcześniejsza wersja aplikacji nadal działa w ten sposób,** także dla klucza, który
-  podłączysz w niej teraz, dopóki nasz serwer przyjmuje od niej klucze. Zaktualizuj aplikację,
-  żeby nowy klucz pozostał na Twoim urządzeniu.
+- **Nasz serwer nie przyjmuje nowych kluczy.** Wcześniejsza wersja aplikacji nie może już
+  podłączyć klucza. Zaktualizuj aplikację, aby podłączyć Stripe; nowy klucz pozostaje wtedy na
+  Twoim urządzeniu.
 
 **Jak to się kończy.** Aplikacja poprosi Cię o utworzenie w Stripe nowego klucza, który
 pozostanie potem na Twoim urządzeniu. Kiedy to zrobi, pokaże ostatni dzień, w którym można to

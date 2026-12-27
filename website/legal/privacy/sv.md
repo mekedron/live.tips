@@ -282,9 +282,8 @@ Om du kopplade Stripe på det sättet gäller detta tills du går över:
   dess id och signeringshemlighet.
 - **När vi läser dina dricksar stöter vår server också på de andra betalningarna på ditt
   Stripe-konto.** Vi lagrar ingenting av dem.
-- **En tidigare version av appen fungerar fortfarande på det här sättet,** även för en nyckel
-  som du kopplar i den nu, så länge vår server tar emot nycklar från den. Uppdatera appen för
-  att behålla en ny nyckel på din enhet.
+- **Vår server tar inte emot nya nycklar.** En tidigare version av appen kan inte längre koppla
+  en nyckel. Uppdatera appen för att koppla Stripe; den nya nyckeln stannar då på din enhet.
 
 **Hur det upphör.** Appen kommer att be dig skapa en ny nyckel i Stripe, som sedan stannar på
 din enhet. När den gör det visar den sista dagen för detta. Tiden är 30 dagar, och den börjar

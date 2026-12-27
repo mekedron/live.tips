@@ -324,9 +324,9 @@ que vous fassiez la transition :
   signature.
 - **Quand nous lisons vos pourboires, notre serveur rencontre aussi les autres paiements de
   votre compte Stripe.** Nous n’en stockons rien.
-- **Une version antérieure de l’app fonctionne toujours de cette façon,** y compris pour une
-  clé que vous y connectez maintenant, tant que notre serveur accepte les clés qui en
-  proviennent. Mettez l’app à jour pour garder une nouvelle clé sur votre appareil.
+- **Notre serveur n’accepte plus de nouvelles clés.** Une version antérieure de l’app ne peut
+  plus en connecter. Mettez l’app à jour pour connecter Stripe ; la nouvelle clé reste alors sur
+  votre appareil.
 
 **Comment cela prend fin.** L’app vous demandera de créer une nouvelle clé dans Stripe, qui
 reste ensuite sur votre appareil. À ce moment-là, elle affiche le dernier jour pour le faire.

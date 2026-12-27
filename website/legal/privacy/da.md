@@ -292,9 +292,8 @@ server. Har du forbundet Stripe på den måde, gælder dette, indtil du skifter 
   dens id og signeringshemmelighed.
 - **Når vi læser dine drikkepenge, støder vores server også på de andre betalinger på din
   Stripe-konto.** Vi gemmer intet af dem.
-- **En tidligere version af appen fungerer stadig sådan,** også for en nøgle, du forbinder i
-  den nu, så længe vores server tager imod nøgler fra den. Opdater appen for at beholde en ny
-  nøgle på din enhed.
+- **Vores server tager ikke imod nye nøgler.** En tidligere version af appen kan ikke længere
+  forbinde en nøgle. Opdater appen for at forbinde Stripe; den nye nøgle bliver så på din enhed.
 
 **Hvordan det slutter.** Appen vil bede dig om at oprette en ny nøgle i Stripe, som så bliver
 på din enhed. Når den gør det, viser den den sidste dag for dette. Fristen er 30 dage, og den

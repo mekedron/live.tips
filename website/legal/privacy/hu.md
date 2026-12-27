@@ -298,9 +298,9 @@ kulcsra:
   azonosítóját és aláírási titkát is őrizzük.
 - **Amikor kiolvassuk a borravalóidat, a szerverünk a Stripe-fiókod többi fizetésével is
   találkozik.** Ezekből semmit nem tárolunk.
-- **Az alkalmazás egy korábbi verziója még mindig így működik,** olyan kulccsal is, amelyet
-  most csatlakoztatsz benne, ameddig a szerverünk kulcsokat fogad tőle. Frissítsd az
-  alkalmazást, hogy egy új kulcs a készülékeden maradjon.
+- **A szerverünk nem fogad új kulcsokat.** Az alkalmazás egy korábbi verziója már nem tud
+  kulcsot csatlakoztatni. A Stripe csatlakoztatásához frissítsd az alkalmazást; az új kulcs
+  ekkor a készülékeden marad.
 
 **Hogyan ér véget.** Az alkalmazás meg fog kérni, hogy hozz létre egy új kulcsot a Stripe-ban,
 amely azután a készülékeden marad. Amikor ezt teszi, megmutatja az utolsó napot is. Az idő 30

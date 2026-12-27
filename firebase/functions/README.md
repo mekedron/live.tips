@@ -422,8 +422,8 @@ with that person's `gcloud` token, print totals only, and change nothing without
 ```sh
 export ACCESS_TOKEN=$(gcloud auth print-access-token)
 node scripts/count-key-moves.mjs                             # only reads
-node scripts/remind-key-move.mjs --until 2027-02-02          # count only
-node scripts/remind-key-move.mjs --until 2027-02-02 --apply  # send
+node scripts/remind-key-move.mjs --until 2027-01-14          # count only
+node scripts/remind-key-move.mjs --until 2027-01-14 --apply  # send
 ```
 
 - `count-key-moves.mjs` counts bands, live and test mode apart: with the key on
@@ -434,14 +434,15 @@ node scripts/remind-key-move.mjs --until 2027-02-02 --apply  # send
   but not reached by Stripe for over a day" is what stops the deletion of the
   stored keys, connections without a band included.
 - `remind-key-move.mjs` sends one push to every account that still has a band
-  with its key here, on each device with push switched on. `--until` is the end
-  date the app shows. `users/{uid}/private/keyMoveReminder` marks an account as
+  with its key here, on each device with push switched on. A guest gets none, as
+  the terms say: the script asks Firebase Auth for the sign-in methods and stops
+  when it gets no answer. `--until` is the last day the app shows. `users/{uid}/private/keyMoveReminder` marks an account as
   reminded, so a second run skips it. The switches for tips and song requests do
   not matter here, the device's own push switch does. An account that moves while
   the script runs gets nothing, and a device that several entries or accounts
   name gets one push. It can get a second one in a later run when it belongs to
   two accounts and the first one has moved by then, because the other still has
-  to. A push that Google could not deliver may still arrive until the end date.
+  to. A push that Google could not deliver may still arrive until the last day ends.
 
 ### Keys that were synced in plaintext
 
