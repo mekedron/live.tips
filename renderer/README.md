@@ -8,7 +8,7 @@ rows there. The money can look like
 euros, dollars, gold or no currency at all. Two renderers, one bridge:
 
 - **`src/stage3d/`** — three.js (vendored r180): 13 vessels, 7 scenes. The
-  pint, the hat, the medieval fair, the metro underpass and the pub are models baked into
+  pint, the hat, the medieval fair, the metro underpass, the pub and the night street are models baked into
   the bundle (see `src/stage3d/models.js`), the rest is made in code; PMREM reflections, bloom quality tier,
   orbit camera.
 - **`src/stage2d/`** — pure Canvas 2D for the weakest tablets: pre-rendered
@@ -35,7 +35,7 @@ the build and commit both whenever `src/` changes.
 
 ## Models
 
-The hat, the money bag, the fair, the metro and the pub come from Blender scripts in
+The hat, the money bag, the fair, the metro, the pub and the street come from Blender scripts in
 [`models-src/`](models-src/README.md). Every model and picture is listed with
 its source and licence in [`ASSETS.md`](ASSETS.md); `npm run check:assets` fails
 when one is missing there.

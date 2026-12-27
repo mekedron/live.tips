@@ -7,10 +7,8 @@
  */
 import * as THREE from '../../vendor/three.module.min.js';
 import { mulberry32 } from '../../shared/ui.js';
-import { canvasTexture, bakedMesh, softShadow } from './lib.js';
+import { canvasTexture, repeating, bakedMesh, softShadow } from './lib.js';
 import { dressedModel } from '../models.js';
-
-const FIELD = 40; // the model's texture coordinates span this many units
 
 // bricks laid in running bond, 4 x 8 on one repeat of 2.4 x 2.4 units
 function paintTiles(g, w, h) {
@@ -110,14 +108,6 @@ function paintArt(g, w, h) {
   });
 }
 
-function repeating(size, w, h, paint) {
-  const t = canvasTexture(w, h, paint);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(FIELD / size, FIELD / size);
-  t.anisotropy = 8;
-  return t;
-}
-
 export default {
   key: 'metro', label: 'Metro underpass',
   needs: ['metro'], fit: true, sides: true, film: true, orbit: 0.42,
@@ -140,8 +130,8 @@ export default {
     room.add(
       bakedMesh(m.set),
       bakedMesh(m.lamps, { bright: 1.15 }),
-      bakedMesh(m.tiles, { map: repeating(2.4, 512, 512, paintTiles) }),
-      bakedMesh(m.cloth, { map: repeating(0.36, 128, 128, paintCloth) }),
+      bakedMesh(m.tiles, { map: repeating(2.4, 2.4, 512, 512, paintTiles) }),
+      bakedMesh(m.cloth, { map: repeating(0.36, 0.36, 128, 128, paintCloth) }),
       bakedMesh(m.art, { map: art, bright: 1.3 }),
       softShadow(spec),
     );
