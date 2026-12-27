@@ -505,9 +505,10 @@ Future<bool> showStripeLeftovers(
                 const SizedBox(height: 16),
                 Text(s.t('stripe.warn.left_hook'),
                     style: outfitStyle(14, c.text, weight: FontWeight.w600)),
-                for (final livemode in {
+                for (final (i, livemode) in {
                   for (final band in hooks) band.livemode,
-                }) ...[
+                }.indexed) ...[
+                  if (i > 0) const SizedBox(height: 14),
                   for (final band in hooks)
                     if (band.livemode == livemode) ...[
                       if (hooks.length > 1)
@@ -526,9 +527,10 @@ Future<bool> showStripeLeftovers(
                 const SizedBox(height: 16),
                 Text(s.t('stripe.warn.left_links'),
                     style: outfitStyle(14, c.text, weight: FontWeight.w600)),
-                for (final livemode in {
+                for (final (i, livemode) in {
                   for (final band in links) band.livemode,
-                }) ...[
+                }.indexed) ...[
+                  if (i > 0) const SizedBox(height: 14),
                   for (final band in links)
                     if (band.livemode == livemode)
                       Text(
