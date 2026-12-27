@@ -22,19 +22,19 @@ import '../../state/auth_providers.dart';
 /// refuses to build.
 ///
 /// Returns the webhook endpoints Stripe would not let the server remove
-/// (ordinarily none) — the one residue we cannot clear from here. Throws
+/// (ordinarily none) — the one residue we cannot clear from here — and whether
+/// the account was still the open one when it went. Throws
 /// [AccountCallError] when the server refused: nothing local is touched,
 /// because the account still exists.
 ///
 /// [onDeleted] runs as soon as the server has answered.
-Future<List<String>> runAccountDelete(WidgetRef ref,
+Future<({List<String> stranded, bool wasOpen})> runAccountDelete(WidgetRef ref,
     {Future<void> Function()? onDeleted}) async {
   final user = ref.read(authControllerProvider).user;
-  if (user == null) return const [];
+  if (user == null) return (stranded: const <String>[], wasOpen: true);
   // Taken now: the change of the account closes the screen [ref] belongs to.
   final leave = ref.read(leaveDeletedAccountProvider);
   final stranded = await ref.read(accountServiceProvider).deleteAccount();
   await onDeleted?.call();
-  await leave(user.uid);
-  return stranded;
+  return (stranded: stranded, wasOpen: await leave(user.uid));
 }

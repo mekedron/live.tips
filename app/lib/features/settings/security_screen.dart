@@ -309,9 +309,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     final attempt = await leftovers.begin(StripeLeaving.account, cleanUps);
     // Closed already, and nobody was asked.
     if (!mounted) return leftovers.refused(attempt);
-    List<String> stranded;
+    final List<String> stranded;
+    final bool wasOpen;
     try {
-      stranded = await runAccountDelete(ref,
+      (:stranded, :wasOpen) = await runAccountDelete(ref,
           onDeleted: () => leftovers.confirm(attempt));
     } on AccountCallError catch (e) {
       if (mounted) setState(() => _busy = false);
@@ -332,9 +333,12 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     // from deleting. The server names the ones this device removes too: it has
     // no key for those.
     final ours = {for (final cleanUp in cleanUps) ...cleanUp.endpointIds};
-    tell(ours.containsAll(stranded)
-        ? 'settings.sign_in_methods.deleted_snack'
-        : 'settings.sign_in_methods.delete_stripe_leftover');
+    if (!ours.containsAll(stranded)) {
+      tell('settings.sign_in_methods.delete_stripe_leftover');
+    } else if (wasOpen) {
+      // With another account open it would read as if that one were gone.
+      tell('settings.sign_in_methods.deleted_snack');
+    }
     await leftovers.cleanUp(cleanUps);
   }
 

@@ -872,13 +872,13 @@ final forgetAccountProvider = Provider<Future<void> Function(String uid)>(
 
 /// Account [uid] was deleted on the server: it goes from this device, too, and
 /// its session ends. The artist may have opened another account meanwhile, which
-/// stays as it is.
+/// stays as it is. Returns whether [uid] was still the open one.
 ///
 /// The same broom, in the same order, as the venue scrub: secrets first, while
 /// the repository can still NAME the bands (after the sign-out the band list is
 /// gone), then the prefs, then the session, then the directory row.
 final leaveDeletedAccountProvider =
-    Provider<Future<void> Function(String uid)>((ref) => (uid) async {
+    Provider<Future<bool> Function(String uid)>((ref) => (uid) async {
           final local = ref.read(localStoreProvider);
           final secure = ref.read(secureStoreProvider);
           final bandIds =
@@ -901,20 +901,24 @@ final leaveDeletedAccountProvider =
           }
           await local.clearStripeKeyBands(uid);
           await local.clearActiveCloudBand(uid);
-          await ref.read(authControllerProvider.notifier).endSession(uid);
           // The account is gone; the device falls back to another it did not
           // choose. Land on the chooser, not auto-opened into the fallback's
           // lone profile — the same rule sign-out obeys
-          // (holdPickerAfterAccountExit). Set before the removal flips the
-          // active account, which is what schedules that reload. When the
-          // artist has opened another account meanwhile, nothing flips.
-          if (ref.read(accountsDirectoryProvider).activeAccountId == uid) {
+          // (holdPickerAfterAccountExit). Set before the session ends: from
+          // then on the row can go (StripeLeftoversNotifier), which flips the
+          // active account and schedules that reload. When the artist has
+          // opened another account meanwhile, nothing flips.
+          final open =
+              ref.read(accountsDirectoryProvider).activeAccountId == uid;
+          if (open) {
             ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
           }
+          await ref.read(authControllerProvider.notifier).endSession(uid);
           // No collapsed switcher row this time: an ordinary sign-out keeps the
           // entry so you can come back, and there is nothing left to come back
           // to.
           await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+          return open;
         });
 
 /// Everything this device holds FOR the cloud account [uid], dropped: the

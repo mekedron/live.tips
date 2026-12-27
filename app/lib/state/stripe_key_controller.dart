@@ -727,9 +727,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// deletion.
   Future<void> _leaveAccount(FirestoreRepository repo) async {
     final local = ref.read(localStoreProvider);
-    await ref.read(leaveDeletedAccountProvider)(repo.uid);
+    final wasOpen = await ref.read(leaveDeletedAccountProvider)(repo.uid);
     await local.disownStripeLeftovers(repo.uid);
-    if (ref.mounted) ref.read(accountGoneProvider.notifier).tell();
+    // With another account open it would read as if that one were gone.
+    if (wasOpen && ref.mounted) ref.read(accountGoneProvider.notifier).tell();
   }
 
   /// Brings the lists of unfinished deletions up to date with [bands], which

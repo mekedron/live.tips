@@ -1689,11 +1689,15 @@ void main() {
   });
 
   for (final guest in [false, true]) {
-    for (final late in [false, true]) {
+    for (final (late, withKey) in [
+      (false, true),
+      (true, true),
+      (false, false),
+    ]) {
       testWidgets(
           '8. ${guest ? 'a guest' : 'an account'} opened '
           '${late ? 'while the app cleans up in Stripe' : 'before the answer'}'
-          ' stays open', (tester) async {
+          ' stays open${withKey ? '' : ', without the key'}', (tester) async {
         const uidB = 'uid_b';
         var slots = {StripeWorld.uid: 'acct_slot_0', uidB: 'acct_slot_1'};
         final sessions = AccountSessions(
@@ -1716,7 +1720,7 @@ void main() {
             ? account.fails = AccountCallErrorKind.network
             : account.answers = Completer<void>();
         final (w, phone) = await moved(tester,
-            withKey: true, account: account, sessions: sessions);
+            withKey: withKey, account: account, sessions: sessions);
         final directory =
             phone.container.read(accountsDirectoryProvider.notifier);
         await tester.runAsync(() async {
@@ -1761,13 +1765,22 @@ void main() {
         }
         await settle(tester);
 
+        // What stays at Stripe is still said.
+        expect(cleanUp, withKey ? findsNothing : findsOneWidget);
+        if (!withKey) {
+          await tester.tap(find.text('Done'));
+          await settle(tester);
+        }
         // A is gone, with its session, its key and what it had at Stripe.
         expect(sessions.liveUids, [uidB]);
         expect(slots.keys, [uidB]);
         expect(await phone.key, isNull);
-        expect(w.stripe.links.values.single['active'], isFalse);
-        expect(w.stripe.endpoints, isEmpty);
+        expect(w.stripe.links.values.single['active'], !withKey);
+        expect(w.stripe.endpoints, withKey ? isEmpty : hasLength(1));
         expect(phone.local.readStripeLeftovers(), isEmpty);
+        // The message would read as if B were gone.
+        expect(find.text('Your account and everything in it are gone.'),
+            findsNothing);
         // B is as it was.
         final now = phone.container.read(accountsDirectoryProvider);
         expect(now.activeAccountId, uidB);
@@ -1784,6 +1797,41 @@ void main() {
       });
     }
   }
+
+  testWidgets('8. after a lost answer the profile chooser opens, also when the '
+      'session takes a moment to close', (tester) async {
+    var slots = {StripeWorld.uid: 'acct_slot_0'};
+    final closes = Completer<void>();
+    final sessions = AccountSessions(
+      readSlots: () => slots,
+      saveSlots: (next) async => slots = Map.of(next),
+      openApp: (_) async => SessionHandles(
+          auth: MockFirebaseAuth(
+              signedIn: true, mockUser: MockUser(uid: StripeWorld.uid))),
+      closeApp: (_) => closes.future,
+    );
+    await tester.runAsync(sessions.restore);
+    final account = _Account()..fails = AccountCallErrorKind.network;
+    final (w, phone) = await moved(tester,
+        withKey: true, account: account, sessions: sessions);
+    await open(tester, phone, const SecurityScreen());
+    await deleteAccount(tester);
+    await tester.runAsync(() async {
+      await w.bandDoc().delete();
+      await w.db.doc('users/${StripeWorld.uid}').delete();
+      await pumpEventQueue();
+    });
+    await settle(tester);
+    closes.complete();
+    await settle(tester);
+
+    expect(phone.container.read(accountsDirectoryProvider).activeAccountId,
+        kLocalAccountId);
+    expect(phone.app.accounts.map((band) => band.id), [kTestAccountId]);
+    expect(phone.app.accountId, isEmpty);
+    expect(find.text('Your account and everything in it are gone.'),
+        findsOneWidget);
+  });
 
   /// [twoBands], but Stripe is connected to neither.
   Future<(StripeWorld, StripeDevice, FakeCallables)> twoNewBands() async {
