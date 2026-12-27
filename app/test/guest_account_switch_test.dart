@@ -127,6 +127,12 @@ void main() {
       'removed from the device', (tester) async {
     final container =
         await _pumpSwitcher(tester, session: null, activeId: kLocalAccountId);
+    // TIP-24: its Stripe key would stay here for good.
+    final secure = container.read(secureStoreProvider) as FakeSecureStore;
+    await container
+        .read(localStoreProvider)
+        .noteStripeKeyBand('uid_guest', 'acc_guest');
+    await secure.writeDeviceKey('acc_guest', 'the key');
 
     expect(find.text(_lockedSubtitle), findsOneWidget);
 
@@ -146,5 +152,6 @@ void main() {
     expect(container.read(accountsDirectoryProvider).contains('uid_guest'),
         isFalse);
     expect(find.text('Nightbirds'), findsNothing);
+    expect(await secure.readDeviceKey('acc_guest'), isNull);
   });
 }

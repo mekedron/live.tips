@@ -680,7 +680,7 @@ void main() {
       final phone = await w.device(id: 'phone2');
       w.stripe.allow(other, account: 'B');
       // The phone disconnects and connects the band to another account.
-      await phone.stripe.disconnect();
+      await phone.stripe.disconnect(StripeWorld.band);
       await pumpEventQueue();
       await phone.stripe.connect(other, draft: StripeDevice.draft);
       await pumpEventQueue();
@@ -705,7 +705,7 @@ void main() {
       final phone = await w.device(id: 'phone2');
       w.stripe.allow(other, account: 'B');
       final oldJar = (await w.bandData())['tipJar'];
-      await phone.stripe.disconnect();
+      await phone.stripe.disconnect(StripeWorld.band);
       await phone.stripe.connect(other, draft: StripeDevice.draft);
       await pumpEventQueue();
       final newJar = (await w.bandData())['tipJar'];
@@ -784,7 +784,7 @@ void main() {
       await w.addBand();
       final phone = await w.device();
       await phone.stripe.connect(key, draft: StripeDevice.draft);
-      final left = await phone.stripe.disconnect();
+      final left = await phone.stripe.disconnect(StripeWorld.band);
       await pumpEventQueue();
 
       expect(left, isNull);
@@ -805,7 +805,7 @@ void main() {
       final tablet = await w.device(id: 'tablet');
       final id = tablet.app.stripeConnection!.connectionId;
 
-      final left = (await tablet.stripe.disconnect())!.left;
+      final left = (await tablet.stripe.disconnect(StripeWorld.band))!.left;
       expect(left.webhook, 'https://tip.live.tips/stripe/webhook/$id');
       expect(left.links, isTrue);
       expect(left.bandName, 'Neon Foxes');
@@ -818,7 +818,7 @@ void main() {
       final phone = await w.device();
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       w.stripe.offline = true;
-      await expectLater(phone.stripe.disconnect(), throwsA(anything));
+      await expectLater(phone.stripe.disconnect(StripeWorld.band), throwsA(anything));
       expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
       expect(await phone.key, key);
       expect(phone.app.stripeMoved, isTrue);
@@ -834,7 +834,7 @@ void main() {
       await tablet.secure.writeDeviceKey(StripeWorld.band, key);
       await tablet.container.read(appStateProvider.notifier).refreshStripe();
 
-      await phone.stripe.disconnect();
+      await phone.stripe.disconnect(StripeWorld.band);
       await pumpEventQueue();
       expect(await tablet.key, key);
       expect(tablet.app.stripeKeyIdle, isTrue);
@@ -895,7 +895,7 @@ void main() {
           .data()!;
       expect((await entry())['stripeKeyBands'], [StripeWorld.band]);
       expect((await entry())['stripeKeyHints'], {StripeWorld.band: 'abcd'});
-      await phone.stripe.disconnect();
+      await phone.stripe.disconnect(StripeWorld.band);
       expect((await entry())['stripeKeyBands'], isEmpty);
     });
   });

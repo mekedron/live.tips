@@ -184,7 +184,12 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+    // Taken now: the artist can leave this page and open another band before
+    // Stripe has answered.
+    final repo = ref.read(accountDataRepositoryProvider);
+    final notifier = ref.read(appStateProvider.notifier);
+    final relay = ref.read(relayClientProvider);
 
     setState(() {
       _busy = true;
@@ -204,7 +209,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       // Drop the card button from the connected-mode fan page.
       if (relayJar != null && relaySecret != null) {
         try {
-          await ref.read(relayClientProvider).updateJar(
+          await relay.updateJar(
                 jar: relayJar,
                 secret: relaySecret,
                 artistName: relayJar.artistName,
@@ -215,7 +220,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
           // Best effort — the card button goes on the next sync otherwise.
         }
       }
-      await ref.read(appStateProvider.notifier).disconnectStripe();
+      await notifier.disconnectStripe(repo, app.accountId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

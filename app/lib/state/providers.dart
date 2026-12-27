@@ -555,12 +555,12 @@ class AppStateNotifier extends Notifier<AppState> {
     state = state.copyWith(stripeKeyTrouble: StripeKeyTrouble.dead);
   }
 
-  /// The artist removes the key from this device. Nothing else changes.
-  Future<void> removeStripeKey() async {
-    await ref
-        .read(accountDataRepositoryProvider)
-        .deleteApiKey(state.accountId);
-    await refreshStripe();
+  /// The artist removes the key of band [accountId] of [repo] from this device.
+  /// Nothing else changes.
+  Future<void> removeStripeKey(
+      AccountDataRepository repo, String accountId) async {
+    await repo.deleteApiKey(accountId);
+    if (state.accountId == accountId) await refreshStripe();
   }
 
   /// The profiles [repo] can vouch for right now. A cold cloud mirror is
@@ -1224,21 +1224,21 @@ class AppStateNotifier extends Notifier<AppState> {
   /// then falls back to the shell (relay-only band) or welcome.
   Future<void> cancelStripeSetup() async {
     final accountId = state.accountId;
-    await _forgetStripe(accountId);
+    await _forgetStripe(ref.read(accountDataRepositoryProvider), accountId);
     if (state.accountId != accountId) return;
     state = state.copyWith(
         apiKey: null, stripeKeyTrouble: null, stripeConnection: null);
   }
 
-  /// Disconnects Stripe from the active band: the connection, the tip jar and
-  /// the key on this device go. Relay methods, history, and other bands stay,
-  /// and so do the keys on the artist's other devices. What is left at Stripe
-  /// is the caller's job ([StripeKeyController.disconnect]), except for the
+  /// Disconnects Stripe from band [accountId] of [repo]: the connection, the
+  /// tip jar and the key on this device go. Both are named by the caller, since
+  /// the artist can open another band while Stripe and the server are asked.
+  /// Relay methods, history, and other bands stay, and so do the keys on the
+  /// artist's other devices. What is left at Stripe is the caller's job ([StripeKeyController.disconnect]), except for the
   /// webhook of a key the server held: returned is what it could not remove.
-  Future<List<String>> disconnectStripe() async {
-    final accountId = state.accountId;
-    final repo = ref.read(accountDataRepositoryProvider);
-    final stranded = await _forgetStripe(accountId);
+  Future<List<String>> disconnectStripe(
+      AccountDataRepository repo, String accountId) async {
+    final stranded = await _forgetStripe(repo, accountId);
     await repo.clearTipJar(accountId);
     if (state.accountId != accountId) return stranded;
     state = state.copyWith(
@@ -1251,8 +1251,8 @@ class AppStateNotifier extends Notifier<AppState> {
 
   /// Throws the app's Stripe exceptions, with nothing changed, when the server
   /// did not take the disconnect.
-  Future<List<String>> _forgetStripe(String accountId) async {
-    final repo = ref.read(accountDataRepositoryProvider);
+  Future<List<String>> _forgetStripe(
+      AccountDataRepository repo, String accountId) async {
     final stranded = repo is FirestoreRepository
         ? await repo.disconnectStripe(accountId)
         : const <String>[];

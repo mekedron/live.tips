@@ -247,6 +247,7 @@ Future<bool> disconnectStripeWithQuestions(
     return false;
   }
   final app = ref.read(appStateProvider);
+  final notifier = ref.read(appStateProvider.notifier);
   // After the end date the server has no key any more either.
   final serverCleansUp = app.stripeOnServer &&
       !stripeMoveOver(ref.read(stripeMoveEndsProvider));
@@ -254,24 +255,29 @@ Future<bool> disconnectStripeWithQuestions(
     if (!await _confirmDisconnect(context) || !context.mounted) return false;
     onStart();
     try {
-      return await _disconnect(context, ref);
+      return await _disconnect(context, ref, app.accountId);
     } on StripeApiException catch (e) {
       // Stripe turned the key down, so it cannot clean up.
       if (e.statusCode != 401 || app.stripeOnServer) rethrow;
-      ref.read(appStateProvider.notifier).stripeKeyRefused();
-      if (!context.mounted) return false;
+      // The rest is about the band that was open, and its key.
+      if (!context.mounted ||
+          ref.read(appStateProvider).accountId != app.accountId) {
+        return false;
+      }
+      notifier.stripeKeyRefused();
     }
   }
   if (!await _confirmWithoutKey(context, ref) || !context.mounted) {
     return false;
   }
   onStart();
-  return _disconnect(context, ref);
+  return _disconnect(context, ref, app.accountId);
 }
 
-Future<bool> _disconnect(BuildContext context, WidgetRef ref) async {
+Future<bool> _disconnect(
+    BuildContext context, WidgetRef ref, String bandId) async {
   final leftovers = ref.read(stripeLeftoversProvider.notifier);
-  final kept = await ref.read(stripeKeyProvider.notifier).disconnect();
+  final kept = await ref.read(stripeKeyProvider.notifier).disconnect(bandId);
   if (kept == null) return true;
   final read =
       context.mounted && await showStripeLeftovers(context, [kept.left]);
@@ -519,18 +525,45 @@ class StripeLeftoversHost extends ConsumerStatefulWidget {
       _StripeLeftoversHostState();
 }
 
-class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost> {
+class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost>
+    with WidgetsBindingObserver {
   bool _open = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _look());
   }
 
-  void _look() {
-    if (mounted) unawaited(ref.read(stripeLeftoversProvider.notifier).show());
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _look();
+  }
+
+  void _look() {
+    if (!mounted) return;
+    unawaited(ref.read(stripeLeftoversProvider.notifier).show());
+    _settle(ask: true);
+  }
+
+  void _settle({bool ask = false}) => unawaited(
+      ref.read(stripeKeyProvider.notifier).settleLeftovers(ask: ask));
+
+  void _tellAccountGone() => ScaffoldMessenger.of(context)
+    // It takes back that nobody knows whether the account was deleted.
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(
+      content: Text(context.s.t('settings.sign_in_methods.deleted_snack')),
+      // As long as after a normal deletion.
+      duration: const Duration(seconds: 10),
+    ));
 
   Future<void> _show() async {
     if (_open) return;
@@ -556,6 +589,9 @@ class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost> {
     });
     ref.listen(authControllerProvider.select((auth) => auth.user?.uid),
         (_, _) => _look());
+    ref.listen(accountGoneProvider, (_, _) => _tellAccountGone());
+    // What the server did after a lost answer arrives like any other change.
+    ref.listen(repoRevisionProvider, (_, _) => _settle());
     return widget.child;
   }
 }
