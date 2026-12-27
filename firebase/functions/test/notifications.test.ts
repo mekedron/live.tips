@@ -107,6 +107,10 @@ vi.mock("../src/fcm", () => ({
   fcm: () => ({ sendEachForMulticast: sendMock, send: sendSingleMock }),
 }));
 
+/** The account's sign-in methods, per test. A guest has none. */
+const getUserMock = vi.fn<(uid: string) => Promise<{ providerData: Array<{ providerId: string }> }>>();
+vi.mock("firebase-admin/auth", () => ({ getAuth: () => ({ getUser: getUserMock }) }));
+
 import {
   MAX_NOTIFICATIONS,
   NOTIFICATIONS_LINK,
@@ -167,6 +171,8 @@ beforeEach(() => {
   }));
   sendSingleMock.mockReset();
   sendSingleMock.mockResolvedValue("msg_id");
+  getUserMock.mockReset();
+  getUserMock.mockResolvedValue({ providerData: [{ providerId: "google.com" }] });
   quotaMock.mockReset();
   quotaMock.mockResolvedValue(true);
 });
@@ -390,6 +396,44 @@ describe("sendTipPushHandler: the fan-out", () => {
     expect(updates).toHaveLength(0);
   });
 
+  it("a guest's registered device is never pushed to — until Apple or Google is added", async () => {
+    deviceDocs = [device("dev_a", { fcmToken: "tok_a", locale: "en", pushEnabled: true })];
+    getUserMock.mockResolvedValue({ providerData: [] });
+
+    await sendTipPushHandler(evt(note()));
+    expect(getUserMock).toHaveBeenCalledWith(UID);
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(updates).toHaveLength(0); // the registration stays for later
+
+    for (const providerId of ["apple.com", "google.com"]) {
+      sendMock.mockClear();
+      getUserMock.mockResolvedValue({ providerData: [{ providerId }] });
+      await sendTipPushHandler(evt(note()));
+      expect(sendMock).toHaveBeenCalledTimes(1);
+      expect((sendMock.mock.calls[0]![0] as Doc)["tokens"]).toEqual(["tok_a"]);
+    }
+  });
+
+  it("sign-in methods that cannot be read mean no push, and no throw", async () => {
+    deviceDocs = [device("dev_a", { fcmToken: "tok_a" })];
+    getUserMock.mockRejectedValue(new Error("auth down"));
+
+    await sendTipPushHandler(evt(note()));
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it("a guest's feed is still trimmed", async () => {
+    deviceDocs = [device("dev_a", { fcmToken: "tok_a" })];
+    getUserMock.mockResolvedValue({ providerData: [] });
+    for (let i = 0; i <= MAX_NOTIFICATIONS; i++) {
+      docs.set(`${NOTES}/relay_${i}`, note({ createdAtMs: NOW + i }));
+    }
+
+    await sendTipPushHandler(evt(note()));
+    expect([...docs.keys()].filter((p) => p.startsWith(NOTES))).toHaveLength(MAX_NOTIFICATIONS);
+    expect(docs.has(`${NOTES}/relay_0`)).toBe(false);
+  });
+
   it("trims the feed to the newest MAX_NOTIFICATIONS — prefs off included", async () => {
     docs.set(`users/${UID}/settings/notifications`, { tips: false });
     for (let i = 1; i <= MAX_NOTIFICATIONS + 2; i++) {
@@ -436,6 +480,17 @@ describe("sendTestPushHandler: one real push to the caller's own device", () => 
     docs.set(DEVICE, { revoked: false });
 
     expect(await call()).toEqual({ sent: false, reason: "no-token" });
+    expect(sendSingleMock).not.toHaveBeenCalled();
+  });
+
+  it("a guest gets no test push either, nor does an account that cannot be checked", async () => {
+    docs.set(DEVICE, { fcmToken: "tok_self" });
+
+    getUserMock.mockResolvedValue({ providerData: [] });
+    expect(await call()).toEqual({ sent: false, reason: "guest" });
+
+    getUserMock.mockRejectedValue(new Error("auth down"));
+    expect(await call()).toEqual({ sent: false, reason: "send-failed" });
     expect(sendSingleMock).not.toHaveBeenCalled();
   });
 
