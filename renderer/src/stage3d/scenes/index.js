@@ -39,6 +39,8 @@
  *
  *   gr.userData.whole — meshes that must not be cut at the lower edge: whole or hidden.
  *                    With userData.least they get smaller first, hanging from their origin.
+ *   gr.userData.detail — meshes that the quality "Low" leaves out. Small things inside a
+ *                    model are named in its script, with detail() of models-src/common.py
  *   gr.userData.wide — meshes at the sides, hidden when the screen is too narrow for them
  *
  * Adding a scene = drop a file here and name it in SCENE_FILES. A set from a model:

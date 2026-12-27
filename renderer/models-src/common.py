@@ -220,7 +220,19 @@ def census(obs):
     print('MODEL parts', sorted(n.items(), key=lambda q: -q[1]))
 
 
+DETAIL = set()
+
+
+def detail(*names):
+    """Names of small things that nobody misses. The quality "Low" leaves them out."""
+    DETAIL.update(names)
+
+
 def join(obs, name):
+    for o in obs:
+        if o.name.split('.')[0] in DETAIL:
+            at = o.data.attributes.new('detail', 'INT', 'FACE')
+            at.data.foreach_set('value', [1] * len(at.data))
     if len(obs) > 12:
         census(obs)
     bpy.ops.object.select_all(action='DESELECT')
@@ -389,7 +401,10 @@ def write_glb(path, obs, normals=True, uvs=(), step=1, lights=('Col',)):
         qp = np.clip(np.round((pts - mid) / half * 32767 / step).astype(int) * step, -32767, 32767)
         c8 = np.concatenate([_srgb8(np.array([tuple(c.color)[:3] for c in me.color_attributes[l].data])) for l in lights], 1)
         nc = 6 + 3 * len(lights)
-        for t in me.loop_triangles:
+        small = me.attributes['detail'].data if 'detail' in me.attributes else None
+        is_small = lambda t: small[t.polygon_index].value if small else 0
+        least = 0                      # corners of all but the details, which come last
+        for t in sorted(me.loop_triangles, key=is_small):
             tri = []
             for li in t.loops:
                 vi = me.loops[li].vertex_index
@@ -401,6 +416,8 @@ def write_glb(path, obs, normals=True, uvs=(), step=1, lights=('Col',)):
                 tri.append(seen[key])
             if len(set(tri)) == 3:
                 idx += tri
+                if not is_small(t):
+                    least = len(idx)
         n = len(rows)
         total += len(idx) // 3
         at = {}
@@ -415,9 +432,10 @@ def write_glb(path, obs, normals=True, uvs=(), step=1, lights=('Col',)):
         big = n > 65535
         ia = acc(view(struct.pack('<%d%s' % (len(idx), 'I' if big else 'H'), *idx), 34963), 5125 if big else 5123, len(idx), 'SCALAR', False)
         j['meshes'].append({'primitives': [{'attributes': at, 'indices': ia}]})
-        j['nodes'].append({'name': ob['part'], 'mesh': len(j['meshes']) - 1, 'translation': [float(v) for v in mid], 'scale': [half] * 3})
+        j['nodes'].append({'name': ob['part'], 'mesh': len(j['meshes']) - 1, 'translation': [float(v) for v in mid], 'scale': [half] * 3,
+                           **({'extras': {'least': least}} if least < len(idx) else {})})
         j['scenes'][0]['nodes'].append(len(j['nodes']) - 1)
-        print('MODEL', ob['part'], 'triangles', len(idx) // 3, 'vertices', n)
+        print('MODEL', ob['part'], 'triangles', len(idx) // 3, 'without details', least // 3, 'vertices', n)
     while len(bin_) % 4:
         bin_.append(0)
     j['buffers'] = [{'byteLength': len(bin_)}]

@@ -253,9 +253,11 @@ function dress(meshes, shape = null) {
       const s = shape[m.name];
       if (s.attributes.position.count !== m.color.length / 3) throw new Error(`${m.name}: colours of another model`);
       g.setIndex(s.index);
+      g.userData.least = s.userData.least;
       for (const [k, a] of Object.entries(s.attributes)) g.setAttribute(k, a);
     } else {
       g.setIndex(new THREE.BufferAttribute(m.index, 1));
+      g.userData.least = m.least; // see simplify() in app.js
       g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
       if (m.normal) g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
       if (m.uv) g.setAttribute('uv', new THREE.BufferAttribute(m.uv, 2, true));

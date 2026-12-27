@@ -42,7 +42,7 @@ const CFG = {
   billW: 0.50, billH: 0.26,
   billRatio: 0.10,
   gravity: 14,
-  dprMax: 1.75,
+  dprMax: 1.75, dprLow: 1.25, // device pixels for a point of the page at most, and with "Low"
   tableCoins: 12,    // the coins around a full vessel
 };
 
@@ -103,7 +103,9 @@ export function createStage(ctx) {
   // ---------------------------------------------------------------- renderer
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, CFG.dprMax));
+  let quality = config.quality || 'high';
+  const sharpness = () => Math.min(devicePixelRatio || 1, quality === 'low' ? CFG.dprLow : CFG.dprMax);
+  renderer.setPixelRatio(sharpness());
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
   host.appendChild(renderer.domElement);
@@ -654,11 +656,26 @@ export function createStage(ctx) {
   // Swap the whole set: dispose the previous group, build the new one sized to
   // the vessel.
   let sceneryGroup = null, sky = null;  // sky: a far picture that travels with the camera
+  // "Low" leaves out what a scene calls a detail. In a model the details come last.
+  function simplify() {
+    const low = quality === 'low';
+    for (const m of sceneryGroup.userData.detail || []) m.visible = !low;
+    sceneryGroup.traverse(({ geometry: g }) => { if (g && g.userData.least) g.setDrawRange(0, low ? g.userData.least : Infinity); });
+  }
+
+  // triangles of the scene that are drawn
+  function sceneSize() {
+    let n = 0;
+    sceneryGroup.traverseVisible(({ geometry: g }) => { if (g) n += Math.min(g.drawRange.count, (g.index || g.attributes.position).count) / 3; });
+    return n;
+  }
+
   function buildScenery() {
     if (sceneryGroup) disposeGroup(sceneryGroup);
     sceneryGroup = new THREE.Group();
     sky = SCENE.build(sceneryGroup, spec, theme) || null;
     scene.add(sceneryGroup);
+    simplify();
     buildShades();
     frameScenery();
     if (!poolMesh) {
@@ -1897,13 +1914,13 @@ export function createStage(ctx) {
 
   // ---------------------------------------------------------------- bloom + render
 
-  // quality: 'low' disables bloom, anything else keeps it. The performer's
+  // quality: 'low' disables bloom, draws fewer pixels and leaves the small details of
+  // the scene out, anything else keeps all of it. The performer's
   // pick stands as-is — no fps monitor second-guesses it. (A transient dip
   // during a pour used to latch the whole stage into low quality.)
   function bloomFromQuality(q) {
     return q !== 'low';
   }
-  let quality = config.quality || 'high';
   let bloomOn = bloomFromQuality(quality);
 
   const bloomFx = createBloom(renderer);
@@ -2362,6 +2379,8 @@ export function createStage(ctx) {
       cold = true; // the two tiers use different shaders
       quality = cfg.quality;
       bloomOn = bloomFromQuality(quality);
+      simplify();
+      if (renderer.getPixelRatio() !== sharpness()) { renderer.setPixelRatio(sharpness()); resize(); }
     }
     if (cfg.notes !== undefined && !!cfg.notes !== billsOn) {
       billsOn = !!cfg.notes;
@@ -2475,7 +2494,7 @@ export function createStage(ctx) {
         stream.visible && 'falling coins', liquid && liquid.pouring && 'falling beer', glowMesh.visible && 'glow',
         shades.some((m) => m.visible) && 'travelling shadow', shades.length && sceneryGroup.userData.shade.material.opacity !== 1 && 'no shadow',
       ].filter(Boolean),
-      scene: SCENE.key, vessel: spec.key, money: money.look, pieces: items.length, notes: items.filter((it) => KINDS[it.bucket].kind === 'bill').length, inside: pile.nIn,
+      scene: SCENE.key, sceneSize: sceneSize(), sharpness: renderer.getPixelRatio(), vessel: spec.key, money: money.look, pieces: items.length, notes: items.filter((it) => KINDS[it.bucket].kind === 'bill').length, inside: pile.nIn,
       gpu: { textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs.length },
     }),
   };

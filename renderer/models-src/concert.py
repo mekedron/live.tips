@@ -15,6 +15,8 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
+detail('lace', 'lug', 'string', 'wheel')
+
 mode, out = out_path(0), out_path(1)
 sc = reset()
 CASE, CASE_L, ALU, ALU_D, STEEL = map(hexc, ('#2b2d38', '#3a3d4a', '#a9afb8', '#6a7079', '#16171c'))

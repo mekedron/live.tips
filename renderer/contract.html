@@ -734,6 +734,32 @@ test('files: the website fetches only the chosen scene', { scene: 'abstract' }, 
   return now === 'pub' ? [] : [`fetched ${now}`];
 });
 
+// ---- the quality "Low"
+for (const scene of ['pub', 'concert', 'street', 'metro', 'cafe', 'fair', 'fair-evening']) {
+  test(`${scene}: "Low" leaves details out, also when it is switched during the show`, { scene, vessel: 'jar1', pct: 0.5, config: { quality: 'high' } }, (s) => {
+    const all = s.d.sceneSize; s.set({ quality: 'low' }); s.pump(0.1);
+    const low = s.d.sceneSize; s.set({ vessel: 'jar3' }); s.pump(0.1); s.set({ vessel: 'jar1' }); s.pump(0.1); // some things show only beside some vessels
+    const kept = s.d.sceneSize; s.set({ quality: 'auto' }); s.pump(0.1);
+    return [...(low < all * 0.97 ? [] : [`${low} of ${all} triangles`]), ...(kept === low ? [] : ['the details come back with another vessel']), ...(s.d.sceneSize === all ? [] : ['the details do not come back']), ...lit(s), ...settled(s, { banked: 0, level: 0.5 })];
+  });
+}
+for (const [screen, high, low] of [[1, 1, 1], [1.25, 1.25, 1.25], [2, 1.75, 1.25], [3, 1.75, 1.25]]) {
+  test(`"Low" draws at most 1.25 pixels for a point, screen with ${screen}`, { scene: 'pub', vessel: 'jar1', pct: 0.5, config: { quality: 'high' } }, (s) => {
+    Object.defineProperty(s.w, 'devicePixelRatio', { value: screen });
+    const cv = s.w.document.querySelector('canvas'), bad = [];
+    for (const [quality, want] of [['low', low], ['high', high], ['low', low], ['auto', high]]) {
+      s.set({ quality }); s.pump(0.1);
+      if (s.d.sharpness !== want || cv.width !== Math.floor(WIDE[0] * want)) bad.push(`${quality}: ${s.d.sharpness}, ${cv.width} pixels wide`);
+    }
+    return [...bad, ...lit(s), ...settled(s, { banked: 0, level: 0.5 })];
+  });
+}
+test('nothing but the switch changes the quality', { scene: 'pub', vessel: 'jar1', pct: 0.5, config: { quality: 'high' } }, (s) => {
+  const a = [s.d.sharpness, s.d.sceneSize];
+  for (let i = 0; i < 60; i++) s.w.pump(1, 1); // a minute with one picture a second
+  return String(a) === String([s.d.sharpness, s.d.sceneSize]) ? [] : ['it changed on a slow device'];
+});
+
 // ---- wide and narrow
 test('the QR panel takes its width away', { pct: 0.5, banked: 3 }, (s) => {
   const a = s.d.shelf.cls; s.set({ insets: { top: 0, bottom: 0, left: 0, right: 200 } }); s.pump(0.2);

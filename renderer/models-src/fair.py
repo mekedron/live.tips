@@ -13,6 +13,8 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
+detail('tufts', 'dot', 'cap', 'stem')
+
 mode, out = out_path(0), out_path(1)
 more_args = sys.argv[sys.argv.index('--') + 3:]
 EVENING = 'evening' in more_args

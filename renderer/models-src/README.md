@@ -33,4 +33,6 @@ result in `dev.html`, and add new files to `../ASSETS.md`.
 - **Two lights for one model:** `fair.py` bakes the day and the evening into the same corners,
   as `COLOR_0` and `COLOR_1`. The stage stores the shape once and each light in the file of its scene.
 - **A vessel or a bag** gets only soft contact shade, because the scene lights it.
+- **`detail('tufts', 'dot')`** names the small things that the quality "Low" leaves out. Pick only
+  what nobody misses, and nothing whose baked shadow would stay behind as a stain.
 - **Behind the vessel it stays dark and calm.** Only the money is gold.

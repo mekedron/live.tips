@@ -85,7 +85,9 @@ a host that sends neither field gets euros),
 `sound:bool` (synth coin clinks / pour glugs + milestone chimes; muted
 default), `tipSound:bool` (a throttled "ta-da!" fanfare on every
 `tip`/`demoPulse` so the artist HEARS money arrive; muted default,
-independent of `sound`), `quality:'auto'|'high'|'low'` (bloom tier, 3D),
+independent of `sound`), `quality:'auto'|'high'|'low'` (3D; `auto` is
+`high`; `low` has no glow around lights, at most 1.25 device pixels for a point of the
+page and no small details in the scenes; nothing switches by itself),
 `reducedMotion:bool`, `insets:{top,bottom,right?,left?}` (logical px the
 host's native HUD/chrome occupies — the vessel frames itself into the free
 band; `right` reserves the wide-stage QR rail so the jar centres to its

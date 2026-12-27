@@ -9,7 +9,8 @@
  *   deflate( 4 bytes length of the header, header as JSON, then for each mesh its planes )
  *
  * Header, one entry per mesh:
- *   name, n corners, i indices, has: letters of what is stored, in this order
+ *   name, n corners, i indices, least: how many of the indices to draw without the small
+ *   details (if there are any), has: letters of what is stored, in this order
  *     p  positions as whole numbers; stage units = min(32767, p * step) / 32767 * s + t
  *     f  positions as 32-bit floats, already in place
  *     n  normals, a signed byte each       u  texture coordinates, 16 bits each
@@ -70,7 +71,7 @@ export function packGlb(buf, part = '') {
       planes.push(byteSteps(g), byteSteps(r.map((v, k) => v - g[k])), byteSteps(b.map((v, k) => v - g[k])));
     };
     if (node.children || node.matrix || n > 65535) throw new Error(`${name}: not a flat model with up to 65535 corners`);
-    const entry = { name, n, i: only ? 0 : index.length, has: '' };
+    const entry = { name, n, i: only ? 0 : index.length, least: only || !node.extras ? undefined : node.extras.least, has: '' };
     if (only) { colours(); head.push(entry); continue; }
     // corners stand in the order of their first use, so an index is a small step back from the newest
     let newest = 0;

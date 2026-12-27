@@ -237,6 +237,7 @@ export default {
     Object.assign(gloss.material, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     const sign = bakedMesh(m.sign, { map: art, bright: 1.6 });
     gr.userData.whole = [sign]; // never cut at the lower edge
+    gr.userData.detail = [gloss];
     set.add(
       sky, sign, gloss,
       bakedMesh(m.set, { bright: 1.25 }),

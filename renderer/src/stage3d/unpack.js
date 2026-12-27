@@ -1,6 +1,6 @@
 /**
  * Unpacks a model that renderer/pack.mjs packed; the format is described there.
- * Returns its meshes: { name, index, position, normal?, uv?, color? }, positions in
+ * Returns its meshes: { name, least?, index, position, normal?, uv?, color? }, positions in
  * stage units, normals of length 1, uv in 0..65535, colours as sRGB bytes.
  */
 import { inflate } from './inflate.js';
@@ -24,8 +24,8 @@ export function unpack(bytes) {
     for (let c = 0; c < 3; c++) { const p = plane(n); for (let k = 0, v = 0; k < n; k++) { v += p[k]; out[k * 3 + c] = v; } }
     return out;
   };
-  return head.map(({ name, n, i, has, step, t, s }) => {
-    const m = { name, index: new Uint16Array(i) };
+  return head.map(({ name, n, i, least, has, step, t, s }) => {
+    const m = { name, least, index: new Uint16Array(i) };
     const lo = plane(i), hi = plane(i);
     for (let k = 0, newest = 0; k < i; k++) { const back = lo[k] | (hi[k] << 8); m.index[k] = newest - back; if (!back) newest++; }
     if (has.includes('p')) {

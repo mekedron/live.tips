@@ -18,6 +18,8 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
+detail('ball', 'jug', 'jugh', 'cloth', 'stripe', 'tooth', 'flute')
+
 mode, out = out_path(0), out_path(1)
 sc = reset()
 MAHO, MAHO_D, MAHO_L = map(hexc, ('#6b3a22', '#3a1c12', '#875030'))
