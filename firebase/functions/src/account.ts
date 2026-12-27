@@ -128,11 +128,11 @@ async function deleteStripe(firestore: Firestore, uid: string): Promise<string[]
  * the account: a page that keeps taking money for a deleted artist is the
  * loudest possible residue.
  *
- * Two sources, and both are needed. ownerUid pins a jar to a REAL account
- * (RelayAuth.ownsJars refuses to pin one to a guest uid, so a guest's page
- * would survive an ownerUid query untouched) — and the band docs name every
- * jar the account actually holds, read from the SERVER, which is the whole
- * point of doing this here instead of on a device.
+ * Two sources, and both are needed. ownerUid pins a jar to its account, but
+ * only once the app has claimed it: a page an older build made for a guest has
+ * no owner and would survive an ownerUid query untouched. The band docs name
+ * every jar the account actually holds, read from the SERVER, which is the
+ * whole point of doing this here instead of on a device.
  *
  * A jar a band doc names is checked first (holdsJar): that doc is written by
  * the client, and the id of any jar is public.

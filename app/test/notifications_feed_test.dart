@@ -334,7 +334,7 @@ void main() {
 
   testWidgets(
       'the status panel says REGISTERED (with the token date) when this '
-      'device carries one, and a guest account gets the honest notice',
+      'device carries one',
       (tester) async {
     final db = FakeFirebaseFirestore();
     await db.doc('users/$uid/devices/$deviceId').set({
@@ -348,7 +348,6 @@ void main() {
     await pump(
       tester,
       db: db,
-      kind: AccountKind.anonymous,
       home: const NotificationSettingsScreen(),
       extra: [
         pushServiceProvider.overrideWithValue(_FakePushService()),
@@ -360,10 +359,39 @@ void main() {
         find.text('Notifications are active on this device'), findsOneWidget);
     expect(find.textContaining('Registered Jul 15, 18:42'), findsOneWidget);
     expect(find.text('Send test notification'), findsOneWidget);
-    // The guest truth, right where the toggles would otherwise overpromise.
     expect(find.text("Guest accounts don't get tip notifications"),
-        findsOneWidget);
+        findsNothing);
   });
+
+  for (final status in [PushStatus.canRequest, PushStatus.granted]) {
+    testWidgets(
+        'a guest account gets the explanation and nothing to switch on, '
+        'registered device or not (${status.name})', (tester) async {
+      final db = FakeFirebaseFirestore();
+      await db.doc('users/$uid/devices/$deviceId').set({
+        'name': 'Test phone',
+        'platform': 'web',
+        'revoked': false,
+        if (status == PushStatus.granted) 'fcmToken': 'tok_test',
+      });
+      await pump(
+        tester,
+        db: db,
+        kind: AccountKind.anonymous,
+        home: const NotificationSettingsScreen(),
+        extra: [
+          pushServiceProvider.overrideWithValue(_FakePushService()),
+          pushStatusProvider.overrideWith((ref) async => status),
+        ],
+      );
+
+      expect(find.text("Guest accounts don't get tip notifications"),
+          findsOneWidget);
+      expect(find.text('Enable notifications'), findsNothing);
+      expect(find.text('Send test notification'), findsNothing);
+      expect(find.byType(Switch), findsNothing);
+    });
+  }
 
   testWidgets(
       'a venue device is never nudged, and its settings toggle is dead, off '

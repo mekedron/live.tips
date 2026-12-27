@@ -105,7 +105,7 @@ export interface JarDoc {
    * did not name a band — a stale bandId would route money into the OLD
    * owner's subtree. Absent on jars claimed before #71 (they keep the queue
    * until their next claim backfills the route) and on local jars forever
-   * (anonymous uids never claim ownership).
+   * (the app's transport uid never claims ownership; a guest account does).
    */
   bandId?: string | null;
   readerUids: string[];
