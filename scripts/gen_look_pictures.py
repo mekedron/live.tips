@@ -33,12 +33,12 @@ VESSELS = ["hat", "mug", "jar1", "jar3", "jar5", "bucket", "bowl", "tin", "cavia
 SCENES = ["fair", "fair-evening", "concert", "pub", "street", "metro", "cafe", "abstract"]
 
 
-def shot(name, look, stage, size, top, bottom, crop=None, level=LEVEL):
+def shot(name, look, stage, size, top, bottom, crop=None, level=LEVEL, left=0, right=0):
     """`stage` is the size of the stage on the page, `crop` a part of it (left, top, right,
     bottom as fractions), `size` the size of the saved picture in pixels."""
     config = {"theme": "golden-hour", "currency": "usd", "money": "auto", "notes": False,
               "sound": False, "tipSound": False, "quality": "high", "reducedMotion": True,
-              "insets": {"top": top, "bottom": bottom}}
+              "insets": {"top": top, "bottom": bottom, "left": left, "right": right}}
     config.update(look)
     return {"name": name, "config": config, "stage": stage, "size": size, "crop": crop,
             "level": level, "settle": 2.5}
@@ -46,9 +46,11 @@ def shot(name, look, stage, size, top, bottom, crop=None, level=LEVEL):
 
 def shots():
     # The still pictures have the size and the free band of the demo, so that the stage
-    # takes over without a jump: a phone of 390 px and a wide screen.
+    # takes over without a jump.
     out = [shot("poster-phone", HAT, (304, 658), (608, 1316), 180, 145),
-           shot("poster-wide", HAT, (853, 640), (1200, 900), 180, 77)]
+           shot("poster-wide", HAT, (853, 640), (1200, 900), 180, 77),
+           # a phone of 844 px held sideways: amount on the left, controls on the right
+           shot("poster-low", HAT, (780, 354), (1200, 545), 8, 0, left=234, right=265)]
     out += [shot("s-" + s, {"scene": s, "vessel": "hat"}, (640, 480), (192, 144), 60, 40) for s in SCENES]
     part = (.15, .19, .85, .89)
     tile = dict(stage=(420, 420), size=(168, 168), top=50, bottom=30)

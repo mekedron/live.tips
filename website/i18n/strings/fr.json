@@ -101,6 +101,7 @@
   "sec_kicker": "Sécurité",
   "sec_lede": "Sans compte et avec Stripe seul, votre clé et vos pourboires n’atteignent jamais un serveur live.tips : l’app parle directement à api.stripe.com. (Elle récupère aussi des taux de change publics et charge le logiciel Firebase de Google ; aucun des deux ne reçoit votre clé ni vos pourboires.) Connectez-vous et la clé passe sur notre serveur, chiffrée, et votre historique de pourboires — noms et messages des fans compris — y est stocké aussi, pour que vos autres appareils le voient. Les autres utilisateurs ne peuvent pas le lire ; en tant qu’exploitant, nous le pouvons techniquement, et les noms et les messages sont supprimés après 24 mois. Activez Revolut, MobilePay ou Monzo et ces pourboires passent par un petit relais open source, même sans compte. Dans tous les cas, l’argent va directement de votre fan vers votre propre compte ; nous n’y touchons jamais.",
   "stage_caption": "C’est le vrai moteur de rendu, en direct dans votre navigateur — la scène côté public que voit chaque spectateur pendant un set. <strong>Chaque pièce qui tombe est un vrai pourboire.</strong>",
+  "stage_loading": "Chargement de la démo…",
   "step1_h3": "Connectez votre Stripe",
   "step1_p": "Créez une clé API restreinte dans votre propre tableau de bord Stripe — deux minutes, entièrement guidé — puis collez-la. L’app génère automatiquement votre lien de pourboire à prix libre.",
   "step2_h3": "Placez un QR sur scène",

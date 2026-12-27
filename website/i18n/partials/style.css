@@ -280,15 +280,21 @@
   .hud-bar > div { height: 100%; border-radius: 3px; background: #FF7C55; width: 0%; transition: width .9s cubic-bezier(.2,.8,.2,1); }
   .hud-goal { color: rgba(255,255,255,.95); font-family: Outfit, 'Noto Sans', sans-serif; font-weight: 600; font-size: 13.5px; margin-top: 8px; padding: 0 14px; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.85); transition: color .4s ease; }
   .hud-goal.reached { color: #4FCB8D; }
+  .hud-note { display: grid; justify-items: center; width: 100%; margin-top: 16px; padding: 0 24px; }
+  .hud-note > * { grid-area: 1 / 1; min-width: 0; }
   .hud-toast {
-    display: flex; align-items: center; gap: 12px; margin-top: 16px;
+    display: flex; align-items: center; gap: 12px;
     background: rgba(20,17,20,.9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(255,124,85,.45); border-radius: 18px; padding: 11px 18px;
     box-shadow: 0 8px 32px rgba(0,0,0,.4);
     opacity: 0; transform: translateY(-6px); transition: opacity .4s ease, transform .4s ease;
-    max-width: calc(100% - 48px);
+    max-width: 100%;
   }
   .hud-toast.show { opacity: 1; transform: translateY(0); }
+  /* on the still picture, until the stage has taken over or a message needs the place */
+  .stage-loading { align-self: start; padding: 7px 14px; font-weight: 600; font-size: 12.5px; transition: opacity .4s ease; }
+  .stage-loading .dot { width: 7px; height: 7px; border-radius: 50%; background: #FF7C55; animation: lt-pulse 1.6s ease-in-out infinite; }
+  .stage-loading.is-hidden, .hud-toast.show ~ .stage-loading { opacity: 0; }
   .hud-toast .avatar {
     width: 36px; height: 36px; border-radius: 50%; background: #3E2018; color: #FFB79F;
     font-family: Outfit, 'Noto Sans', sans-serif; font-weight: 700; font-size: 14px;
@@ -344,14 +350,14 @@
   .tile input:focus-visible + img, .tile input:focus-visible + .sw { outline: 3px solid #fff; outline-offset: 1px; }
   .tab:focus-visible { outline: 3px solid #FF7C55; outline-offset: 1px; }
   .tile:has(input:disabled) { opacity: .4; cursor: default; }
-  .picking .hud-zoom, .picking .hud-toast { visibility: hidden; }
+  .picking .hud-zoom, .picking .hud-note { visibility: hidden; }
   /* A still picture of the first look, until the stage has drawn the same thing. It
      stays for good for crawlers and visits without JavaScript, where /stage/ never
      loads (see robots.txt). */
   .stage-poster {
     position: absolute; inset: 0; pointer-events: none; transition: opacity .5s ease;
     /* the colours of the picture, for the seconds before it arrives */
-    background: linear-gradient(#7A2230 0, #4A1420 34%, #120A0E 42%, #120A0E 56%, #3A2215 60%, #1D2450 64%, #4F6A34 86%, #7C9A4C 100%);
+    background: linear-gradient(#7A2230 0, #4A1420 34%, #120A0E 44%, #120A0E 58%, #4F6A34 84%, #7C9A4C 100%);
   }
   .stage-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .stage-poster.is-hidden { opacity: 0; }
@@ -561,6 +567,16 @@
     }
     .hud-top { top: 52px; }
     .hud-live, .hud-watch { top: 24px; }
+    .hud-zoom { right: 12px; bottom: 152px; }
+    /* the LIVE-DEMO label collides with the total on narrow screens — keep the
+       pulsing dot, drop the label, and shrink the pill to a neat circle */
+    .hud-live-label { display: none; }
+    .hud-live { width: 40px; padding: 0; justify-content: center; }
+    section.block { padding-top: 48px; padding-bottom: 48px; }
+    .wrap { padding-left: 18px; padding-right: 18px; }
+  }
+  /* the controls of the demo on a phone, upright and sideways */
+  @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
     .hud-watch { display: none; }
     .hud-dock { padding: 0 10px 12px; gap: 8px; }
     .dock-row { flex-direction: column-reverse; width: 100%; gap: 10px; }
@@ -572,13 +588,30 @@
     .tile { width: 74px; }
     .btn-tip { max-width: 100%; font-size: 14.5px; line-height: 1.15; padding: 12px 18px; white-space: normal; }
     .picking .btn-tip { display: none; }
-    .hud-zoom { right: 12px; bottom: 152px; }
-    /* the LIVE-DEMO label collides with the total on narrow screens — keep the
-       pulsing dot, drop the label, and shrink the pill to a neat circle */
-    .hud-live-label { display: none; }
-    .hud-live { width: 40px; padding: 0; justify-content: center; }
-    section.block { padding-top: 48px; padding-bottom: 48px; }
-    .wrap { padding-left: 18px; padding-right: 18px; }
+  }
+  /* A phone held sideways: the demo takes nearly the whole screen, with the amount on
+     the left, the vessel in the middle and the controls in a column on the right. The
+     same condition stands in template.html, which tells the stage what is free. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    body > header { position: static; }
+    .device { width: 100%; border-radius: 34px; padding: 8px; }
+    .device::before, .device-notch, .device-buttons, .device-action { display: none; }
+    .stage-card { aspect-ratio: auto; height: calc(100vh - 36px); min-height: 0; border-radius: 26px; }
+    @supports (height: 100svh) { .stage-card { height: calc(100svh - 36px); } }
+    .hud-live { display: none; }
+    .hud-top { top: 16px; left: 16px; right: auto; width: min(28%, 230px); align-items: flex-start; }
+    .hud-total { font-size: 34px; }
+    .hud-bar { width: 100%; }
+    .hud-goal { padding: 3px 9px; text-align: left; background: rgba(20,17,14,.6); border-radius: 10px; }
+    .hud-note { justify-items: start; margin-top: 12px; padding: 0; }
+    .hud-toast { max-width: 100%; gap: 8px; padding: 8px 12px 8px 8px; }
+    .hud-zoom { left: 16px; right: auto; bottom: 14px; flex-direction: row; }
+    .hud-dock { top: 0; left: auto; width: clamp(206px, 34%, 290px); padding: 10px 10px 10px 0; justify-content: flex-end; }
+    .pick:not([hidden]) { display: flex; flex: 0 1 auto; min-height: 0; }
+    .strip { flex: 1; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; }
+    .strip fieldset, .strip fieldset + fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 10px 8px; flex: none; }
+    .strip fieldset + fieldset { border-left: 0; padding-left: 0; border-top: 1px solid rgba(255,255,255,.2); padding-top: 14px; }
+    .tile, #pick-scene .tile { width: auto; min-width: 0; }
   }
   @media (max-width: 500px) {
     /* icon-only on phones: a perfect circle matching the other header buttons

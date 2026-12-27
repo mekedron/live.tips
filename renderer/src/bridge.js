@@ -47,7 +47,8 @@ export function createBridge() {
   };
 
   window.__stage = {
-    // what the stage shows right now; for the test pages only, not part of the protocol
+    // what the stage shows right now; not part of the protocol. The test pages use it, and
+    // the demo on the home page: it waits until `scene` is the chosen one.
     debug: () => (api.debug ? api.debug() : null),
     dispatch(raw) {
       let msg = null;
