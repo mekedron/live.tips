@@ -113,7 +113,7 @@ class SeenPingService {
 ///
 /// It also connects every page of the open account to its band as soon as the
 /// page is known here: when the app opens, when a page is created, when a
-/// profile moves in. Until then the server queues the page's tips for an hour,
+/// profile has moved in. Until then the server queues the page's tips for an hour,
 /// and nothing in an account reads that queue.
 class RelayKeepalive extends ConsumerStatefulWidget {
   const RelayKeepalive({super.key, required this.child});
@@ -132,9 +132,15 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
   /// for want of a network retries on its own.
   final _claimers = <String, JarClaimer>{};
 
+  late final LocalStore _local;
+
   @override
   void initState() {
     super.initState();
+    // Told by the store, because a move resumed at boot runs outside the
+    // providers.
+    _local = ref.read(localStoreProvider);
+    _local.accountsRegistryChanges.addListener(_connectPages);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _pingAll();
@@ -145,6 +151,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _local.accountsRegistryChanges.removeListener(_connectPages);
     _dropClaimers();
     super.dispose();
   }
@@ -153,6 +160,12 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     _pingAll();
+    // A refusal is not always for good: an overloaded server refuses too, and
+    // a phone can keep the app open for weeks.
+    _claimers.removeWhere((_, claimer) {
+      if (claimer.refused) claimer.dispose();
+      return claimer.refused;
+    });
     for (final claimer in _claimers.values) {
       claimer.reconnectNow();
     }
@@ -166,6 +179,10 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     _claimers.clear();
   }
 
+  bool _isOnThisDevice(String bandId) =>
+      _local.readAccountsRegistry()?.accounts.any((b) => b.id == bandId) ??
+      false;
+
   Future<void> _connectPages() async {
     if (!mounted) return;
     // The repository, not the app state: it says whose bands these are, and
@@ -173,6 +190,10 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     final repo = ref.read(accountDataRepositoryProvider);
     if (repo is! FirestoreRepository) return;
     for (final band in repo.listBands()) {
+      // A profile still on this device is being moved into the account, or the
+      // move failed. The local profile cannot take a claimed page back, so the
+      // page is connected once the move is through.
+      if (_isOnThisDevice(band.id)) continue;
       final jar = repo.readRelayJar(band.id);
       if (jar == null) continue;
       final page = '${band.id}/${jar.jarId}';

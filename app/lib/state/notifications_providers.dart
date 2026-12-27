@@ -146,8 +146,8 @@ final thisDevicePushEnabledProvider = Provider<bool>((ref) {
 });
 
 /// Push is not offered to a guest (anonymous) account: the terms and the
-/// privacy policy say it gets none. The nudge stands down; the settings page
-/// says how to get it.
+/// privacy policy say it gets none, and the server sends it none. The nudge
+/// stands down; the settings page says how to get it.
 final pushAccountIsGuestProvider = Provider<bool>((ref) =>
     ref.watch(authControllerProvider.select((s) => s.user?.kind)) ==
     AccountKind.anonymous);

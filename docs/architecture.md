@@ -280,7 +280,8 @@ messages removed after 24 months. The
 is now taken **only** for a jar without a complete route — i.e. no-account jars
 (forever) and cloud jars until a claim installs the route. The app claims every page of
 the open account when it opens and right after a page is created (`RelayKeepalive`), and a
-live set claims its own again. Tips still in the queue at that moment stay there and are
+live set claims its own again. A page whose profile is still on the device waits until
+the move into the account is finished. Tips still in the queue at that moment stay there and are
 swept: the fan was told that they are deleted after about an hour.
 
 **Signing in changes the privacy story, and the change deserves to be said out
@@ -431,8 +432,9 @@ during a live set pushes nothing.
 - **Tokens** live on `users/{uid}/devices/{deviceId}.fcmToken` (+ `fcmTokenAtMs`,
   `locale`), written only after the user enables notifications on that device and
   the OS grants permission. Sign-out, revocation, and toggling off all delete the
-  field. A guest account and a no-account device never register one, so they never
-  get a push.
+  field. A no-account device never registers one. The app offers a guest account no
+  switch, and both senders (`sendTipPush`, `sendTestPush`) ask Firebase Auth for Apple
+  or Google before they send, so a guest never gets a push.
 - **Web** registers `firebase-messaging-sw.js` at the **origin root** (the FCM SDK
   ignores the `/app/` base href), which `pages.yml` copies to `_site/`. The SW
   pulls the Firebase messaging SDK from `gstatic.com` on first use. iOS/macOS/

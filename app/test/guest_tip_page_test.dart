@@ -2,12 +2,14 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
@@ -221,6 +223,89 @@ void main() {
 
     await tester.pump(const Duration(minutes: 5));
     expect(world.claims, hasLength(2), reason: 'connected: nothing to retry');
+  });
+
+  for (final code in ['unauthenticated', 'resource-exhausted']) {
+    testWidgets('a page the server refused ($code) is tried again when the '
+        'artist comes back', (tester) async {
+      var refusing = true;
+      final world = await _world(user: _guest, pages: {
+        _guest: {'band_g': 'jar_g'},
+      }, routes: {
+        'claimJar': (_) =>
+            refusing ? throw FakeFunctionsException(code) : const {},
+      });
+      await _open(tester, world);
+      await tester.pump(const Duration(minutes: 5));
+      expect(world.claims, hasLength(1), reason: 'no hammering meanwhile');
+
+      refusing = false;
+      for (var i = 0; i < 2; i++) {
+        tester.binding
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+      }
+      expect(world.claims, hasLength(2),
+          reason: 'one more try, and none once connected');
+    });
+  }
+
+  testWidgets('a move into the account connects every moved page, and only '
+      'once the profiles have left the device', (tester) async {
+    late final _World world;
+    final onDeviceAtClaim = <int>[];
+    world = await _world(user: _google, pages: {
+      _google: {'band_x': null},
+    }, routes: {
+      'claimJar': (_) {
+        onDeviceAtClaim
+            .add(world.store.readAccountsRegistry()!.accounts.length);
+        return const {};
+      },
+    });
+    final secure = world.container.read(secureStoreProvider);
+    for (final id in ['band_m', 'band_n']) {
+      await world.store.saveRelayJar(id, RelayJar.fromJson(_jarJson('jar_$id')));
+      await secure.writeRelaySecret(id, 'sec_jar_$id');
+    }
+    await world.store.saveAccountsRegistry(const AccountsRegistry(accounts: [
+      BandAccount(id: 'band_m', name: 'M', createdAtMs: 1),
+      BandAccount(id: 'band_n', name: 'N', createdAtMs: 2),
+    ], activeId: 'band_m'));
+    await _open(tester, world);
+
+    await CloudMigrator(local: world.store, secure: secure, db: world.db)
+        .uploadLocalBands(_google.uid);
+    await tester.pumpAndSettle();
+
+    expect(
+        world.claims,
+        unorderedEquals([
+          _routed('jar_band_m', 'band_m'),
+          _routed('jar_band_n', 'band_n'),
+        ]));
+    expect(onDeviceAtClaim, everyElement(0));
+  });
+
+  testWidgets('a move that stopped halfway leaves the page with the profile '
+      'on the device', (tester) async {
+    final world = await _world(user: _google, pages: {
+      _google: {'band_m': 'jar_m', 'band_x': 'jar_x'},
+    });
+    // In the account already, and still here.
+    await world.store.saveAccountsRegistry(const AccountsRegistry(accounts: [
+      BandAccount(id: 'band_m', name: 'M', createdAtMs: 1),
+    ], activeId: 'band_m'));
+    await _open(tester, world);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(world.claims, [_routed('jar_x', 'band_x')]);
+
+    await world.store.saveAccountsRegistry(
+        const AccountsRegistry(accounts: [], activeId: ''));
+    await tester.pumpAndSettle();
+    expect(world.claims,
+        [_routed('jar_x', 'band_x'), _routed('jar_m', 'band_m')]);
   });
 
   testWidgets('an artist without an account never claims a page',

@@ -66,6 +66,10 @@ class JarClaimer {
   @visibleForTesting
   bool get claimed => _claimed;
 
+  /// The relay said no for good: this claimer never asks again. Whoever wants
+  /// another try makes a new one.
+  bool get refused => _terminal;
+
   void start() {
     if (_started || _disposed) return;
     _started = true;
