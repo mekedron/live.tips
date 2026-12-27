@@ -723,7 +723,7 @@
   "stripe.get.waiting_title": "Confirmez sur l'autre appareil",
   "stripe.help.can_links": "Créer et modifier des liens de paiement, des produits et des prix.",
   "stripe.help.can_read": "Voir les paiements de votre compte Stripe et qui a payé. C'est ainsi que les pourboires par carte arrivent dans l'app.",
-  "stripe.help.can_reports": "Demander à Stripe d'informer live.tips de vos paiements. Nous ne gardons que vos pourboires.",
+  "stripe.help.can_reports": "Demander à Stripe d'informer live.tips de vos paiements. Nous n'enregistrons que la liste de vos pourboires. L'argent reste sur votre compte Stripe.",
   "stripe.help.can_title": "Ce que la clé peut faire",
   "stripe.help.cannot": "Déplacer votre argent, effectuer des remboursements ou voir votre solde et vos virements.",
   "stripe.help.cannot_title": "Ce qu'elle ne peut pas faire",

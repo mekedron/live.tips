@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -54,6 +56,7 @@ class StripeKeyForm extends ConsumerStatefulWidget {
 
 class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
   final _key = TextEditingController();
+  late final StripeKeyController _keys;
   bool _busy = false;
   String? _error;
   KeyCheckResult? _checks;
@@ -62,7 +65,14 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
   bool _termsMissing = false;
 
   @override
+  void initState() {
+    super.initState();
+    _keys = ref.read(stripeKeyProvider.notifier)..keyPageOpened();
+  }
+
+  @override
   void dispose() {
+    _keys.keyPageClosed();
     _key.dispose();
     super.dispose();
   }
@@ -209,10 +219,15 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
           // the form otherwise has no such link.
           if (widget.onCreate != null || checks != null)
             TextButton(
-              onPressed: widget.onCreate ??
-                  () => openExternal(createKeyUrl(
-                      webhook:
-                          ref.read(artistKindProvider) != ArtistKind.guest)),
+              onPressed: () {
+                // Saved before Stripe's page takes over. Not awaited: a browser
+                // opens a page only right at the tap.
+                unawaited(_keys.goesForKey());
+                if (widget.onCreate case final create?) return create();
+                openExternal(createKeyUrl(
+                    webhook:
+                        ref.read(artistKindProvider) != ArtistKind.guest));
+              },
               child: Text(s.t('stripe.paste.create')),
             ),
         ],

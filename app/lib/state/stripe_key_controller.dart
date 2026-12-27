@@ -946,6 +946,27 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   // --- Leaving ---
 
+  /// How many pages for a new key are open.
+  int _keyPages = 0;
+
+  /// A page for a new key opens: the artist may want this band on Stripe again,
+  /// so the app finishes no disconnect by itself until it is closed with
+  /// [keyPageClosed].
+  void keyPageOpened() => _keyPages++;
+
+  void keyPageClosed() => _keyPages--;
+
+  /// The artist goes for a key for the open band, in Stripe or from another
+  /// device. From here on, also after a restart, only the artist finishes a
+  /// disconnect that was cut off.
+  Future<void> goesForKey() async {
+    final repo = _repo;
+    if (repo == null) return;
+    await ref
+        .read(stripeLeftoversProvider.notifier)
+        .connectingAgain(repo.uid, ref.read(appStateProvider).accountId);
+  }
+
   /// Disconnects band [bandId], and touches no other one: until this is done
   /// the artist can open another. With a working key the webhook and the links
   /// are removed at Stripe first; when Stripe cannot be reached nothing
@@ -1005,7 +1026,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       }
     } else if (repo != null) {
       final cleanUp = await cleanUpFor(bandId);
-      attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp]);
+      attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp],
+          resumes: resumes != null);
       try {
         left = await cleanUp.run(
             onTipLinkOff: () => leftovers.tipLinkIsOff(attempt!));
@@ -1031,6 +1053,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         final now = await repo!.fetchStripeBand(bandId);
         if (now == null ||
             _letGo(resumes, now) != null ||
+            _keyPages > 0 ||
             leftovers.isConnectingAgain(repo.uid, bandId)) {
           // Another device was faster, or the artist connects again. The next
           // look sorts it out.
@@ -1316,8 +1339,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// The server still has the band as it was then ([band]), but that alone does
   /// not prove that nobody connected it again: a guest's connection leaves no
   /// trace there. A link that works does. Without a key that can look, it goes
-  /// on only when nothing else is left to remove at Stripe. Once the artist has
-  /// pressed "Connect", it only looks.
+  /// on only when nothing else is left to remove at Stripe. Once the artist
+  /// connects the band again, or may be about to, it only looks.
   Future<void> _resumeDisconnect(
       FirestoreRepository repo, KeptLeftovers kept, StripeBand band) async {
     final bandId = kept.unconfirmed!.bandId;
@@ -1337,8 +1360,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           return;
         }
         if (off == true && !kept.tipLinkOff) {
-          list = kept.withTipLinkOff();
-          await ref.read(localStoreProvider).keepStripeLeftovers(list);
+          final local = ref.read(localStoreProvider);
+          // As it is now: Stripe took its time.
+          final now = local
+              .readStripeLeftovers()
+              .where((now) => now.id == kept.id && now.unconfirmed != null)
+              .firstOrNull;
+          if (now == null) return;
+          list = now.withTipLinkOff();
+          await local.keepStripeLeftovers(list);
         }
         if (off == null && !(await cleanUpFor(bandId)).all.isEmpty) return;
       }
@@ -1348,8 +1378,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       }
       if (!repo.isWarm ||
           _plays ||
+          _keyPages > 0 ||
           _letGo(list, _stripeHere(repo, bandId)) != null) {
-        // Not the moment: this device does not know the band yet, or plays.
+        // Not the moment: this device does not know the band yet, or plays, or
+        // the artist has a page for a new key open.
         _looked = null;
         return;
       }

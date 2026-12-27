@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Bestätige auf dem anderen Gerät",
   "stripe.help.can_links": "Zahlungs-Links, Produkte und Preise erstellen und ändern.",
   "stripe.help.can_read": "Sehen, welche Zahlungen in deinem Stripe-Konto eingehen und wer bezahlt hat. So kommen Kartentrinkgelder in die App.",
-  "stripe.help.can_reports": "Stripe bitten, live.tips deine Zahlungen zu melden. Wir behalten nur deine Trinkgelder.",
+  "stripe.help.can_reports": "Stripe bitten, live.tips deine Zahlungen zu melden. Wir speichern nur die Liste deiner Trinkgelder. Das Geld bleibt auf deinem Stripe-Konto.",
   "stripe.help.can_title": "Was der Schlüssel kann",
   "stripe.help.cannot": "Dein Geld bewegen, Zahlungen erstatten oder dein Guthaben und deine Auszahlungen sehen.",
   "stripe.help.cannot_title": "Was er nicht kann",

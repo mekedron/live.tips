@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -9,10 +12,13 @@ import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/home/home_screen.dart';
+import 'package:live_tips/features/stripe/stripe_get_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
+import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
 import 'package:live_tips/widgets/qr_card.dart';
 
 import 'helpers.dart';
@@ -385,6 +391,247 @@ void main() {
       final again = await restart(w, phone);
       expect(w.stripe.endpoints, isEmpty);
       expect(again.app.tipLinkOff, isTrue);
+    });
+  });
+
+  group('an artist who goes for a key', () {
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => pumpEventQueue(times: 60));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    /// The app, with a button that opens [page] over it.
+    Future<void> open(WidgetTester tester, StripeDevice device,
+        void Function(BuildContext, WidgetRef) page) async {
+      tester.view.physicalSize = const Size(600, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(launcher, (_) async => true);
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(launcher, null));
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: device.container,
+        child: MaterialApp(
+          localizationsDelegates: kTestL10nDelegates,
+          theme: buildLightTheme(),
+          home: StripeLeftoversHost(
+            child: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) => TextButton(
+                    onPressed: () => page(context, ref),
+                    child: const Text('open')),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await settle(tester);
+      await tester.tap(find.text('open'));
+      await settle(tester);
+    }
+
+    void steps(BuildContext context, WidgetRef _) =>
+        unawaited(openStripeSteps(context));
+
+    /// To Stripe's page and back.
+    Future<void> awayAndBack(WidgetTester tester, StripeWorld w) async {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      online(w);
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await settle(tester);
+    }
+
+    Future<(StripeWorld, StripeDevice)> cutOffOnServer() async {
+      final w = StripeWorld()
+        ..stripe.allow(other)
+        ..stripe.allow(key)
+        ..liveTips.serverKey = other;
+      await w.addBand(link: w.stripe.addLink(), connection: {
+        ...StripeWorld.onServer('wxyz'),
+        'connectedAtMs': 5,
+      });
+      final phone = await w.device();
+      w.liveTips.unreachable = 'stripeDisconnect';
+      await expectLater(phone.stripe.disconnect(StripeWorld.band),
+          throwsA(isA<StripeTipLinkOff>()));
+      return (w, phone);
+    }
+
+    for (final (who, guest, onServer) in [
+      ('an account', false, false),
+      ('a guest', true, false),
+      ('a key the server still holds', false, true),
+    ]) {
+      testWidgets('$who: back from Stripe with a network, "Connect" brings the '
+          'printed QR code back', (tester) async {
+        late StripeWorld w;
+        late StripeDevice phone;
+        await tester.runAsync(() async {
+          final (world, before) =
+              await (onServer ? cutOffOnServer() : cutOff(guest: guest));
+          w = world..stripe.offline = true;
+          phone = await restart(w, before, guest: guest);
+        });
+        final printed = phone.app.tipJar!.url;
+        await open(tester, phone, steps);
+        await tester.tap(find.text('Open Stripe'));
+        await awayAndBack(tester, w);
+        expect(phone.app.hasStripe, isTrue);
+
+        // The system closed the app meanwhile, and no such page is open.
+        await tester.pumpWidget(const SizedBox());
+        await tester.runAsync(() async {
+          phone = await restart(w, phone, guest: guest);
+          expect(phone.app.hasStripe, isTrue);
+        });
+        expect(phone.app.tipLinkOff, isTrue);
+        expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
+
+        await open(tester, phone, steps);
+        await tester.tap(find.text('I have copied the key'));
+        await settle(tester);
+        await tester.enterText(find.byType(TextField), key);
+        await tester.tap(find.byType(LtPrimaryButton));
+        await settle(tester);
+        await tester.runAsync(() => expectConnected(w, phone));
+        expect(phone.app.activeQrUrl, printed);
+        expect(w.stripe.links, hasLength(1));
+        // The last step waits for Stripe's first report. The fake Firestore does
+        // not always tell of a change made between two frames, one more write
+        // does.
+        await tester.runAsync(() => w.bandDoc().update({'seen': true}));
+        await settle(tester);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('only a look at the page: nothing is finished while it is '
+        'open, and later the app goes on', (tester) async {
+      late StripeWorld w;
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        final (world, before) = await cutOff();
+        w = world..stripe.offline = true;
+        phone = await restart(w, before);
+      });
+      await open(tester, phone, steps);
+      await awayAndBack(tester, w);
+      expect(phone.app.hasStripe, isTrue);
+      await tester.tap(find.text('I have copied the key'));
+      await settle(tester);
+      await awayAndBack(tester, w);
+      expect(phone.app.hasStripe, isTrue);
+      expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
+
+      await tester.tap(find.byType(BackButton));
+      await settle(tester);
+      await awayAndBack(tester, w);
+      await tester.runAsync(() => expectFinished(w, phone));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the page opens while the app is finishing', (tester) async {
+      late StripeWorld w;
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        final (world, before) = await cutOff(at: 'Stripe');
+        w = world..stripe.offline = true;
+        phone = await restart(w, before);
+        online(w);
+        w.stripe.onRequest = (path) async {
+          if (!path.startsWith('webhook_endpoints/we_')) return;
+          w.stripe.onRequest = null;
+          phone.stripe.keyPageOpened();
+        };
+        await phone.stripe.settleLeftovers(ask: true);
+      });
+      expect(phone.app.hasStripe, isTrue);
+      expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
+    });
+
+    testWidgets('"Create a new key in Stripe" counts too', (tester) async {
+      late StripeWorld w;
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        final (world, before) = await cutOff();
+        w = world..stripe.offline = true;
+        phone = await restart(w, before);
+      });
+      await open(tester, phone,
+          (context, _) => unawaited(openStripeSteps(context, paste: true)));
+      await tester.tap(find.text('Create a new key in Stripe'));
+      await settle(tester);
+      await tester.pumpWidget(const SizedBox());
+      online(w);
+      await tester.runAsync(() => restart(w, phone));
+      expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
+    });
+
+    for (final toDisconnect in [false, true]) {
+      testWidgets(
+          'the key from another device, '
+          '${toDisconnect ? 'to disconnect: the app finishes' : 'to connect: the app does not finish'}',
+          (tester) async {
+        late StripeWorld w;
+        late StripeDevice phone;
+        await tester.runAsync(() async {
+          final (world, before) = await cutOff(at: 'Stripe');
+          await before.stripe.removeKey();
+          w = world;
+          online(w);
+          phone = await restart(w, before);
+        });
+        await open(
+            tester,
+            phone,
+            (context, ref) => unawaited(
+                openGetStripeKey(context, ref, toDisconnect: toDisconnect)));
+        await tester.runAsync(() async {
+          await phone.stripe.receive(StripeWorld.band, key, transfer: 't');
+          await pumpEventQueue(times: 60);
+        });
+        await tester.pumpWidget(const SizedBox());
+        expect(phone.app.hasStripe, !toDisconnect);
+        expect(w.liveTips.argsOf('stripeDisconnect'),
+            toDisconnect ? isNotEmpty : isEmpty);
+      });
+    }
+
+    test('during a retry that Stripe refuses: it stays known', () async {
+      final (w, phone) = await cutOff();
+      online(w);
+      w.stripe.refusesChanges = 429;
+      final again = await w.device(restarts: phone);
+      var asked = 0;
+      w.stripe.onRequest = (path) async {
+        // The second request is the change that is refused.
+        if (++asked == 2) await again.stripe.goesForKey();
+      };
+      await again.stripe.settleLeftovers(ask: true);
+      await pumpEventQueue(times: 60);
+      expect(asked, 2);
+      w.stripe
+        ..onRequest = null
+        ..refusesChanges = null;
+      expect((await restart(w, again)).app.hasStripe, isTrue);
+      expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
     });
   });
 

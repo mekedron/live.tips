@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Bevestig op het andere apparaat",
   "stripe.help.can_links": "Betaallinks, producten en prijzen aanmaken en wijzigen.",
   "stripe.help.can_read": "De betalingen in je Stripe-account zien en wie er betaalde. Zo komen kaartfooien in de app.",
-  "stripe.help.can_reports": "Stripe vragen om live.tips over je betalingen te vertellen. We bewaren alleen je fooien.",
+  "stripe.help.can_reports": "Stripe vragen om live.tips over je betalingen te vertellen. We slaan alleen de lijst van je fooien op. Het geld blijft op je Stripe-account.",
   "stripe.help.can_title": "Wat de sleutel kan",
   "stripe.help.cannot": "Je geld verplaatsen, terugbetalingen doen, of je saldo en uitbetalingen zien.",
   "stripe.help.cannot_title": "Wat hij niet kan",

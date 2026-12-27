@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Confirma en el otro dispositivo",
   "stripe.help.can_links": "Crear y cambiar enlaces de pago, productos y precios.",
   "stripe.help.can_read": "Ver los pagos de tu cuenta de Stripe y quién ha pagado. Así llegan las propinas con tarjeta a la app.",
-  "stripe.help.can_reports": "Pedir a Stripe que avise a live.tips de tus pagos. Solo guardamos tus propinas.",
+  "stripe.help.can_reports": "Pedir a Stripe que avise a live.tips de tus pagos. Solo guardamos la lista de tus propinas. El dinero se queda en tu cuenta de Stripe.",
   "stripe.help.can_title": "Qué puede hacer la clave",
   "stripe.help.cannot": "Mover tu dinero, hacer reembolsos ni ver tu saldo o tus transferencias.",
   "stripe.help.cannot_title": "Qué no puede hacer",

@@ -723,7 +723,7 @@
   "stripe.get.waiting_title": "Conferma sull'altro dispositivo",
   "stripe.help.can_links": "Creare e modificare link di pagamento, prodotti e prezzi.",
   "stripe.help.can_read": "Vedere i pagamenti nel tuo account Stripe e chi ha pagato. È così che le mance con carta arrivano nell'app.",
-  "stripe.help.can_reports": "Chiedere a Stripe di informare live.tips dei tuoi pagamenti. Noi conserviamo solo le tue mance.",
+  "stripe.help.can_reports": "Chiedere a Stripe di informare live.tips dei tuoi pagamenti. Noi salviamo solo l'elenco delle tue mance. I soldi restano sul tuo account Stripe.",
   "stripe.help.can_title": "Cosa può fare la chiave",
   "stripe.help.cannot": "Spostare i tuoi soldi, fare rimborsi o vedere il tuo saldo e i tuoi accrediti.",
   "stripe.help.cannot_title": "Cosa non può fare",

@@ -73,8 +73,8 @@ class UnconfirmedLeaving {
   /// cannot pay through it, while the band still counts as connected.
   final bool tipLinkOff;
 
-  /// The artist has pressed "Connect" since. The app does not finish this
-  /// disconnect by itself any more, however the connecting ended: only the
+  /// The artist has gone for a key since, or pressed "Connect". The app does not
+  /// finish this disconnect by itself any more, however that ended: only the
   /// artist does, on Home.
   final bool connectingAgain;
 

@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Bekræft på den anden enhed",
   "stripe.help.can_links": "Oprette og ændre betalingslinks, produkter og priser.",
   "stripe.help.can_read": "Se betalingerne på din Stripe-konto, og hvem der har betalt. Sådan kommer kortdrikkepenge ind i appen.",
-  "stripe.help.can_reports": "Bede Stripe om at fortælle live.tips om dine betalinger. Vi gemmer kun dine drikkepenge.",
+  "stripe.help.can_reports": "Bede Stripe om at fortælle live.tips om dine betalinger. Vi gemmer kun listen over dine drikkepenge. Pengene bliver på din Stripe-konto.",
   "stripe.help.can_title": "Hvad nøglen kan",
   "stripe.help.cannot": "Flytte dine penge, foretage refusioner eller se din saldo og dine udbetalinger.",
   "stripe.help.cannot_title": "Hvad den ikke kan",

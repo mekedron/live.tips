@@ -723,7 +723,7 @@
   "stripe.get.waiting_title": "Confirmă pe celălalt dispozitiv",
   "stripe.help.can_links": "Să creeze și să modifice linkuri de plată, produse și prețuri.",
   "stripe.help.can_read": "Să vadă plățile din contul tău Stripe și cine a plătit. Așa ajung bacșișurile cu cardul în aplicație.",
-  "stripe.help.can_reports": "Să ceară ca Stripe să anunțe live.tips despre plățile tale. Noi păstrăm doar bacșișurile tale.",
+  "stripe.help.can_reports": "Să ceară ca Stripe să anunțe live.tips despre plățile tale. Noi salvăm doar lista bacșișurilor tale. Banii rămân în contul tău Stripe.",
   "stripe.help.can_title": "Ce poate face cheia",
   "stripe.help.cannot": "Să îți mute banii, să facă rambursări sau să îți vadă soldul și viramentele.",
   "stripe.help.cannot_title": "Ce nu poate face",

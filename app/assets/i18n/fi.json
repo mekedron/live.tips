@@ -723,7 +723,7 @@
   "stripe.get.waiting_title": "Vahvista toisella laitteella",
   "stripe.help.can_links": "Luoda ja muuttaa maksulinkkejä, tuotteita ja hintoja.",
   "stripe.help.can_read": "Nähdä Stripe-tilisi maksut ja sen, kuka maksoi. Näin korttitipit tulevat sovellukseen.",
-  "stripe.help.can_reports": "Pyytää Stripeä kertomaan live.tipsille maksuistasi. Säilytämme vain tippisi.",
+  "stripe.help.can_reports": "Pyytää Stripeä kertomaan live.tipsille maksuistasi. Tallennamme vain luettelon tipeistäsi. Rahat pysyvät Stripe-tililläsi.",
   "stripe.help.can_title": "Mitä avain voi tehdä",
   "stripe.help.cannot": "Siirtää rahojasi, tehdä palautuksia tai nähdä saldoasi ja tilityksiäsi.",
   "stripe.help.cannot_title": "Mitä se ei voi tehdä",

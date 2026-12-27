@@ -920,7 +920,7 @@
   "stripe.get.waiting_title": "Confirm on the other device",
   "stripe.help.can_links": "Create and change payment links, products and prices.",
   "stripe.help.can_read": "See the payments in your Stripe account and who paid. This is how card tips get into the app.",
-  "stripe.help.can_reports": "Ask Stripe to tell live.tips about your payments. We keep only your tips.",
+  "stripe.help.can_reports": "Ask Stripe to tell live.tips about your payments. We save only the list of your tips. The money stays in your Stripe account.",
   "stripe.help.can_title": "What the key can do",
   "stripe.help.cannot": "Move your money, make refunds, or see your balance and payouts.",
   "stripe.help.cannot_title": "What it cannot do",

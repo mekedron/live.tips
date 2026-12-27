@@ -467,7 +467,7 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
   if (choice == _WithoutKey.anyway) return true;
   if (choice != null && context.mounted) {
     await (choice == _WithoutKey.get
-        ? openGetStripeKey(context, ref)
+        ? openGetStripeKey(context, ref, toDisconnect: true)
         : openStripeSteps(context));
   }
   return false;

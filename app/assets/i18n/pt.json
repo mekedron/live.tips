@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Confirma no outro dispositivo",
   "stripe.help.can_links": "Criar e mudar links de pagamento, produtos e preços.",
   "stripe.help.can_read": "Ver os pagamentos na tua conta Stripe e quem pagou. É assim que as gorjetas por cartão chegam à app.",
-  "stripe.help.can_reports": "Pedir ao Stripe que avise o live.tips dos teus pagamentos. Só guardamos as tuas gorjetas.",
+  "stripe.help.can_reports": "Pedir ao Stripe que avise o live.tips dos teus pagamentos. Só guardamos a lista das tuas gorjetas. O dinheiro fica na tua conta Stripe.",
   "stripe.help.can_title": "O que a chave pode fazer",
   "stripe.help.cannot": "Mover o teu dinheiro, fazer reembolsos ou ver o teu saldo e as tuas transferências.",
   "stripe.help.cannot_title": "O que não pode fazer",

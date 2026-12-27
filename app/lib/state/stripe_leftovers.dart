@@ -135,9 +135,11 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   /// Right before the server is asked to let go of the bands of [cleanUps]:
   /// saves everything there is, so that a lost answer or a closed app does not
-  /// lose it. [confirm], [refused] or [unclear] follows.
+  /// lose it. [confirm], [refused] or [unclear] follows. When the app
+  /// [resumes] a disconnect, it stays known that the artist connects again.
   Future<StripeLeavingAttempt> begin(
-      StripeLeaving leaving, List<StripeCleanUp> cleanUps) async {
+      StripeLeaving leaving, List<StripeCleanUp> cleanUps,
+      {bool resumes = false}) async {
     final uid = ref.read(authControllerProvider).user?.uid;
     final own = [
       for (final cleanUp in cleanUps)
@@ -150,10 +152,11 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       if (uid != null && leaving == StripeLeaving.account)
         KeptLeftovers.accountTry(uid, atMs: now),
       for (final cleanUp in own)
-        if (_unconfirmed(cleanUp, uid!, leaving, now) case final kept)
-          leaving == StripeLeaving.disconnect && off.contains(kept.id)
-              ? kept.withTipLinkOff()
-              : kept,
+        _unconfirmed(cleanUp, uid!, leaving, now,
+            tipLinkOff: leaving == StripeLeaving.disconnect &&
+                off.contains(cleanUp.id),
+            connectingAgain:
+                resumes && isConnectingAgain(uid, cleanUp.bandId)),
     ];
     final ids = {for (final kept in next) kept.id};
     final attempt = StripeLeavingAttempt._(uid, leaving, own, ids, [
@@ -166,7 +169,8 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   }
 
   static KeptLeftovers _unconfirmed(StripeCleanUp cleanUp, String uid,
-          StripeLeaving leaving, int? atMs) =>
+          StripeLeaving leaving, int? atMs,
+          {bool tipLinkOff = false, bool connectingAgain = false}) =>
       KeptLeftovers(
         cleanUp.id,
         cleanUp.all,
@@ -178,6 +182,8 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
           endpointIds: cleanUp.possible ? cleanUp.endpointIds : const [],
           linkIds: cleanUp.possible ? cleanUp.linkIds : const [],
           atMs: atMs,
+          tipLinkOff: tipLinkOff,
+          connectingAgain: connectingAgain,
         ),
       );
 
@@ -248,7 +254,8 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
             kept,
       ];
 
-  /// The artist has pressed "Connect" for band [bandId].
+  /// The artist wants band [bandId] on Stripe again: pressed "Connect", or went
+  /// for a key.
   Future<void> connectingAgain(String uid, String bandId) async {
     for (final kept in _openDisconnects(uid, bandId)) {
       await _local.keepStripeLeftovers(kept.withConnectingAgain());
@@ -285,10 +292,14 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// The server did nothing. What an earlier attempt of unknown outcome had
   /// saved is kept: this refusal says nothing about that one.
   Future<void> refused(StripeLeavingAttempt attempt, {bool ask = true}) async {
-    await _local.dropStripeLeftovers(attempt._ids);
-    for (final kept in attempt._before) {
-      await _local.keepStripeLeftovers(kept);
-    }
+    await _local.replaceStripeLeftovers(attempt._ids, [
+      for (final kept in attempt._before)
+        // Perhaps the artist went to connect again only during this try.
+        kept.unconfirmed?.leaving == StripeLeaving.disconnect &&
+                isConnectingAgain(kept.uid!, kept.unconfirmed!.bandId)
+            ? kept.withConnectingAgain()
+            : kept,
+    ]);
     await unclear(attempt, ask: ask);
   }
 

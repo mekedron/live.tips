@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Bekräfta på den andra enheten",
   "stripe.help.can_links": "Skapa och ändra betalningslänkar, produkter och priser.",
   "stripe.help.can_read": "Se betalningarna i ditt Stripe-konto och vem som har betalat. Det är så kortdricks kommer in i appen.",
-  "stripe.help.can_reports": "Be Stripe berätta för live.tips om dina betalningar. Vi sparar bara din dricks.",
+  "stripe.help.can_reports": "Be Stripe berätta för live.tips om dina betalningar. Vi sparar bara listan över din dricks. Pengarna stannar på ditt Stripe-konto.",
   "stripe.help.can_title": "Vad nyckeln kan göra",
   "stripe.help.cannot": "Flytta dina pengar, göra återbetalningar eller se ditt saldo och dina utbetalningar.",
   "stripe.help.cannot_title": "Vad den inte kan göra",

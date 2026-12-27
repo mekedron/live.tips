@@ -5,6 +5,7 @@ import '../../data/stripe/stripe_connector.dart';
 import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import 'stripe_connected_view.dart';
 import 'stripe_key_form.dart';
@@ -44,6 +45,19 @@ class StripeStepsScreen extends ConsumerStatefulWidget {
 class _StripeStepsScreenState extends ConsumerState<StripeStepsScreen> {
   late int _step = widget.paste ? 2 : 1;
   StripeConnected? _connected;
+  late final StripeKeyController _keys;
+
+  @override
+  void initState() {
+    super.initState();
+    _keys = ref.read(stripeKeyProvider.notifier)..keyPageOpened();
+  }
+
+  @override
+  void dispose() {
+    _keys.keyPageClosed();
+    super.dispose();
+  }
 
   void _onConnected(StripeConnectResult result, String key) {
     final tail = stripeKeyTail(key);

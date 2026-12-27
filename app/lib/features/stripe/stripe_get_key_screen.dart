@@ -23,11 +23,18 @@ import 'stripe_widgets.dart';
 
 /// Brings the open band's Stripe key here from another of the artist's
 /// devices. True once this device has a key, that one or a pasted one.
-Future<bool> openGetStripeKey(BuildContext context, WidgetRef ref) async {
+///
+/// Whoever gets a key wants the band on Stripe, so the app does not finish a
+/// disconnect that was cut off any more. [toDisconnect] is the exception.
+Future<bool> openGetStripeKey(BuildContext context, WidgetRef ref,
+    {bool toDisconnect = false}) async {
   if (ref.read(artistKindProvider) != ArtistKind.signedIn ||
       ref.read(venueModeActiveProvider)) {
     await showStripeKeySheet(context, ref);
     return false;
+  }
+  if (!toDisconnect) {
+    unawaited(ref.read(stripeKeyProvider.notifier).goesForKey());
   }
   return await Navigator.of(context).push(
         RootBoundRoute<bool>(builder: (_) => const StripeGetKeyScreen()),

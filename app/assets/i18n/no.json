@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Bekreft på den andre enheten",
   "stripe.help.can_links": "Lage og endre betalingslenker, produkter og priser.",
   "stripe.help.can_read": "Se betalingene i Stripe-kontoen din og hvem som betalte. Det er slik korttips kommer inn i appen.",
-  "stripe.help.can_reports": "Be Stripe fortelle live.tips om betalingene dine. Vi beholder bare tipsene dine.",
+  "stripe.help.can_reports": "Be Stripe fortelle live.tips om betalingene dine. Vi lagrer bare listen over tipsene dine. Pengene blir på Stripe-kontoen din.",
   "stripe.help.can_title": "Hva nøkkelen kan gjøre",
   "stripe.help.cannot": "Flytte pengene dine, foreta refusjoner eller se saldoen og utbetalingene dine.",
   "stripe.help.cannot_title": "Hva den ikke kan gjøre",

@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Potwierdź na drugim urządzeniu",
   "stripe.help.can_links": "Tworzyć i zmieniać linki do płatności, produkty i ceny.",
   "stripe.help.can_read": "Widzieć płatności na Twoim koncie Stripe i kto zapłacił. Tak napiwki kartą trafiają do aplikacji.",
-  "stripe.help.can_reports": "Poprosić Stripe, aby informował live.tips o Twoich płatnościach. Zachowujemy tylko Twoje napiwki.",
+  "stripe.help.can_reports": "Poprosić Stripe, aby informował live.tips o Twoich płatnościach. Zapisujemy tylko listę Twoich napiwków. Pieniądze zostają na Twoim koncie Stripe.",
   "stripe.help.can_title": "Co klucz może",
   "stripe.help.cannot": "Przenosić Twoich pieniędzy, robić zwrotów ani widzieć Twojego salda i wypłat.",
   "stripe.help.cannot_title": "Czego nie może",

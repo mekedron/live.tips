@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Diğer cihazda onayla",
   "stripe.help.can_links": "Ödeme bağlantıları, ürünler ve fiyatlar oluşturabilir ve değiştirebilir.",
   "stripe.help.can_read": "Stripe hesabındaki ödemeleri ve kimin ödediğini görebilir. Kart bahşişleri uygulamaya böyle gelir.",
-  "stripe.help.can_reports": "Stripe'tan ödemelerini live.tips'e bildirmesini isteyebilir. Biz yalnızca bahşişlerini saklarız.",
+  "stripe.help.can_reports": "Stripe'tan ödemelerini live.tips'e bildirmesini isteyebilir. Biz yalnızca bahşişlerinin listesini kaydederiz. Para Stripe hesabında kalır.",
   "stripe.help.can_title": "Anahtar ne yapabilir",
   "stripe.help.cannot": "Paranı taşıyamaz, iade yapamaz, bakiyeni ve sana yapılan aktarımları göremez.",
   "stripe.help.cannot_title": "Ne yapamaz",

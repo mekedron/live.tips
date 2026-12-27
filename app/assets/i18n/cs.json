@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Potvrď to na druhém zařízení",
   "stripe.help.can_links": "Vytvářet a měnit platební odkazy, produkty a ceny.",
   "stripe.help.can_read": "Vidět platby na tvém účtu Stripe a kdo zaplatil. Tak se spropitné kartou dostane do aplikace.",
-  "stripe.help.can_reports": "Požádat Stripe, aby live.tips dával vědět o tvých platbách. My si necháváme jen tvé spropitné.",
+  "stripe.help.can_reports": "Požádat Stripe, aby live.tips dával vědět o tvých platbách. Ukládáme jen seznam tvého spropitného. Peníze zůstávají na tvém účtu Stripe.",
   "stripe.help.can_title": "Co klíč může",
   "stripe.help.cannot": "Přesouvat tvé peníze, vracet platby ani vidět tvůj zůstatek a výplaty.",
   "stripe.help.cannot_title": "Co nemůže",

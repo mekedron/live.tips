@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,7 @@ import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 
 /// The pieces every screen about a Stripe key is made of.
@@ -220,7 +223,7 @@ class StripeReplaceWarning extends StatelessWidget {
 }
 
 /// How to create the key: three lines, the button to Stripe's form, and help.
-class StripeCreateKeyCard extends StatelessWidget {
+class StripeCreateKeyCard extends ConsumerWidget {
   const StripeCreateKeyCard({
     super.key,
     required this.webhook,
@@ -239,13 +242,16 @@ class StripeCreateKeyCard extends StatelessWidget {
   final bool prominent;
   final VoidCallback? onOpened;
 
-  void _open() {
+  void _open(WidgetRef ref) {
+    // Saved before Stripe's page takes over. Not awaited: a browser opens a page
+    // only right at the tap.
+    unawaited(ref.read(stripeKeyProvider.notifier).goesForKey());
     openExternal(createKeyUrl(webhook: webhook));
     onOpened?.call();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     final s = context.s;
     final label = s.t('settings.stripe_key.open_form');
@@ -271,10 +277,10 @@ class StripeCreateKeyCard extends StatelessWidget {
               ? LtPrimaryButton(
                   label: label,
                   icon: Icons.open_in_new_rounded,
-                  onPressed: _open,
+                  onPressed: () => _open(ref),
                 )
               : FilledButton.tonalIcon(
-                  onPressed: _open,
+                  onPressed: () => _open(ref),
                   icon: const Icon(Icons.open_in_new_rounded, size: 18),
                   label: Text(label),
                 ),

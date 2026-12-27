@@ -598,7 +598,7 @@
   "stripe.get.waiting_title": "Staðfestu í hinu tækinu",
   "stripe.help.can_links": "Búið til og breytt greiðsluhlekkjum, vörum og verði.",
   "stripe.help.can_read": "Séð greiðslurnar á Stripe-reikningnum þínum og hver greiddi. Þannig berst kortaþjórfé í appið.",
-  "stripe.help.can_reports": "Beðið Stripe að láta live.tips vita af greiðslunum þínum. Við geymum aðeins þjórféð þitt.",
+  "stripe.help.can_reports": "Beðið Stripe að láta live.tips vita af greiðslunum þínum. Við vistum aðeins listann yfir þjórféð þitt. Peningarnir eru áfram á Stripe-reikningnum þínum.",
   "stripe.help.can_title": "Hvað lykillinn getur gert",
   "stripe.help.cannot": "Fært peningana þína, endurgreitt eða séð innistæðuna þína og útborganir.",
   "stripe.help.cannot_title": "Hvað hann getur ekki gert",
