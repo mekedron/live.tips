@@ -19,6 +19,8 @@ import 'features/setup/jar_setup_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'features/venue/venue_banner.dart';
 import 'features/venue/venue_gate.dart';
+import 'features/stripe/stripe_key_guard.dart';
+import 'features/stripe/stripe_leaving.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
 import 'state/news.dart';
@@ -93,7 +95,11 @@ class LiveTipsApp extends ConsumerWidget {
             // owner in the tree.
             child: PushTokenGuard(
               child: DeepLinkGate(
-                child: RedirectSignInGate(child: RootGate()),
+                child: RedirectSignInGate(
+                  child: StripeKeyGuard(
+                    child: StripeLeftoversHost(child: RootGate()),
+                  ),
+                ),
               ),
             ),
           ),
@@ -166,7 +172,7 @@ class RootGate extends ConsumerWidget {
         ? const WelcomeScreen()
         : render == ProfileRender.pick || render == ProfileRender.create
         ? const ProfilePickScreen(asRoot: true)
-        : (app.hasStripe && app.effectiveTipJar == null)
+        : app.stripeNeedsJar
         ? const JarSetupScreen()
         : const AppShell();
     // Keyed by band: a switch remounts the whole subtree, so every widget-

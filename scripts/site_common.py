@@ -220,10 +220,15 @@ def sitemap_document(entries):
 
 # What an entry may say about whom it concerns, and which screen its button may
 # open. The app's enums (app/lib/domain/news.dart) carry the same names.
-NEWS_AUDIENCES = ("stripe", "account")
-NEWS_ACTIONS = ("songRequests",)
+NEWS_AUDIENCES = ("stripe", "account", "stripeOnServer")
+NEWS_ACTIONS = ("songRequests", "stripeKeyMove")
 
-NEWS_KEYS = {"id", "date", "important", "for", "opens", "text"}
+NEWS_KEYS = {"id", "date", "important", "for", "opens", "withKeyMove", "text"}
+
+# The switch of the app for the move of Stripe keys. News of the move is out
+# only while it is set.
+KEY_MOVE = os.path.join(ROOT, "app", "lib", "state", "stripe_move.dart")
+KEY_MOVE_RE = re.compile(r"^const kStripeKeyMoveLastDay = '([^']*)';$", re.M)
 
 # `{settings.requests.row_title}` in a news text stands for the name the app
 # shows for that row or button in the reader's language.
@@ -253,8 +258,9 @@ def load_news(codes, path=NEWS):
             fail("`date` must be a day like 2026-08-06")
         for key in sorted(set(entry) - NEWS_KEYS):
             fail("unknown field `%s`" % key)
-        if not isinstance(entry.get("important", False), bool):
-            fail("`important` must be true or false")
+        for key in ("important", "withKeyMove"):
+            if not isinstance(entry.get(key, False), bool):
+                fail("`%s` must be true or false" % key)
         for audience in entry.get("for", []):
             if audience not in NEWS_AUDIENCES:
                 fail("`for` knows %s, not %r" % (", ".join(NEWS_AUDIENCES), audience))
@@ -305,6 +311,29 @@ def load_news(codes, path=NEWS):
     if errors:
         raise BuildError("\n".join(errors))
     return news
+
+
+def key_move_ends(path=KEY_MOVE):
+    """The last day of the key move, or "" while it is switched off. The
+    environment variable STRIPE_KEY_MOVE_ENDS wins, to look at a build."""
+    with open(path, encoding="utf-8") as fh:
+        found = KEY_MOVE_RE.findall(fh.read())
+    if len(found) != 1:
+        raise BuildError("%s: kStripeKeyMoveLastDay not found" % path)
+    day = os.environ.get("STRIPE_KEY_MOVE_ENDS", found[0])
+    try:
+        if day and datetime.date.fromisoformat(day).isoformat() != day:
+            raise ValueError
+    except ValueError:
+        raise BuildError("the last day of the key move must be a day like "
+                         "2027-01-31, not %r" % day) from None
+    return day
+
+
+def published_news(codes):
+    """The entries that are out, as the app decides it (newsEntriesProvider)."""
+    moving = key_move_ends()
+    return [e for e in load_news(codes) if moving or not e.get("withKeyMove")]
 
 
 def news_text(text, app_strings):

@@ -8,18 +8,19 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/deep_links.dart';
 import '../../core/theme.dart';
 import '../../data/firebase/link_codes.dart';
+import '../../data/stripe/key_transfer.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
+import '../../widgets/code_scanner.dart';
 import '../../widgets/lt_ui.dart';
 
 /// Same platform heuristic as the phone-side scanner: a camera is only worth
 /// opening on iOS/Android — everywhere else the typed code is the whole
 /// story. A provider so tests (whose defaultTargetPlatform claims android
 /// with no camera plugin behind it) can switch the scanner off.
-final venueCameraAvailableProvider = Provider<bool>((ref) =>
-    !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.android));
+final venueCameraAvailableProvider =
+    Provider<bool>((ref) => !kIsWeb && ref.watch(scannerAvailableProvider));
 
 enum _Phase { idle, redeeming, waiting, finishing, failed }
 
@@ -67,7 +68,7 @@ class _VenueCodeEntryState extends ConsumerState<VenueCodeEntry> {
   }
 
   void _onDetect(BarcodeCapture capture) {
-    if (_busy) return;
+    if (_busy || _phase != _Phase.idle) return;
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
       if (raw == null) continue;
@@ -76,18 +77,22 @@ class _VenueCodeEntryState extends ConsumerState<VenueCodeEntry> {
         unawaited(_redeem(code));
         return;
       }
+      // Read, but it goes nowhere: a venue device never gets a Stripe key.
+      if (KeyTransferCode.looksLike(raw)) return _refuse();
     }
+  }
+
+  void _refuse() {
+    unawaited(_scanner?.stop());
+    setState(() {
+      _error = context.s.t('venue.code_entry.error_invalid');
+      _phase = _Phase.failed;
+    });
   }
 
   void _submitManual() {
     final code = parseLinkCode(_manual.text);
-    if (code == null) {
-      setState(() {
-        _error = context.s.t('venue.code_entry.error_invalid');
-        _phase = _Phase.failed;
-      });
-      return;
-    }
+    if (code == null) return _refuse();
     unawaited(_redeem(code));
   }
 
@@ -100,8 +105,15 @@ class _VenueCodeEntryState extends ConsumerState<VenueCodeEntry> {
       _error = null;
     });
     try {
-      final service = ref.read(linkCodeServiceProvider);
+      final deletedAccounts = ref.read(deletedAccountsProvider);
       final description = await ref.read(describeDeviceProvider)();
+      // Was this device signed out before, the old keys go first.
+      if (!await deletedAccounts.clearedForCode()) {
+        throw const LinkCodeError(LinkCodeErrorKind.network, 'no answer');
+      }
+      if (!mounted) return;
+      // The one from before belongs to the session that may have ended now.
+      final service = ref.read(linkCodeServiceProvider);
       final nonce = await service.redeemLinkCode(
         code: code,
         deviceName: description.name,

@@ -16,7 +16,7 @@ import '../l10n/app_locale.dart';
 ///    `python3 tool/gen_en_strings.py`. Rewrite the same keys in every other
 ///    locale file or delete them there, which falls back to English: a
 ///    translation left behind tells people about the wrong change.
-const kTermsVersion = '2026-12-23';
+const kTermsVersion = '2026-12-27';
 
 /// Whether [version], as stored beside an acceptance or a shown notice, covers
 /// the terms this build knows. A NEWER one does too: another device of the

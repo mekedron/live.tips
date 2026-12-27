@@ -129,6 +129,16 @@ Map<String, dynamic> _routed(String jarId, String bandId) => {
       'bandId': bandId,
     };
 
+/// Saves a page for the open band, as the setup screen does.
+Future<bool> _saveNewPage(_World world, String jarId) {
+  final app = world.container.read(appStateProvider);
+  return world.container.read(appStateProvider.notifier).setRelayJar(
+      world.container.read(accountDataRepositoryProvider),
+      app.accountId,
+      RelayJar.fromJson(_jarJson(jarId)),
+      'sec_$jarId');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -195,9 +205,7 @@ void main() {
       await _open(tester, world);
       expect(world.claims, isEmpty);
 
-      await world.container
-          .read(appStateProvider.notifier)
-          .setRelayJar(RelayJar.fromJson(_jarJson('jar_new')), 'sec_jar_new');
+      expect(await _saveNewPage(world, 'jar_new'), isTrue);
       await tester.pumpAndSettle();
 
       expect(world.claims, [_routed('jar_new', 'band_1')]);
@@ -314,9 +322,7 @@ void main() {
     world.auth.user = const AuthUser(
         uid: 'uid_transport', kind: AccountKind.anonymous);
     await _open(tester, world);
-    await world.container
-        .read(appStateProvider.notifier)
-        .setRelayJar(RelayJar.fromJson(_jarJson('jar_l')), 'sec_jar_l');
+    expect(await _saveNewPage(world, 'jar_l'), isTrue);
     await tester.pumpAndSettle();
 
     expect(world.container.read(relayAuthProvider).ownsJars, isFalse);

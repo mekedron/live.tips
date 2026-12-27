@@ -133,15 +133,16 @@ de vises, når fanen indsender formularen, uanset om de gør betalingen færdig 
 ej. Du afstemmer mod din egen bankapp. Det er prisen for, at ingen står i midten,
 og vi vil hellere trykke det her end begrave det.
 
-Kort-tips er den bekræftede vej, og de går gennem Stripe. Det betyder en
-Stripe-konto i dit navn — Stripe laver sin egen identitetskontrol, som enhver
-reguleret betalingsudbyder må. Hvad det ikke betyder, er en konto hos *os*: du
-opretter en begrænset API-nøgle, indsætter den, og appen læser dine tips direkte fra
-`api.stripe.com` uden nogen live.tips-server imellem. Du *kan* logge ind, hvis du vil have dine
-bands og din historik med over på en enhed nummer to — så gemmes din nøgle, krypteret, og din
-drikkepengehistorik på vores server. Men intet beder dig om det,
-og logget ud er standard. Vi har skrevet hele pengevejen op i
-[hvordan live.tips håndterer penge](post:how-live-tips-handles-money).
+Kort-tips er den bekræftede vej, og de går gennem Stripe. Det betyder en Stripe-konto i dit
+navn — Stripe laver sin egen identitetskontrol, som enhver reguleret betalingsudbyder må. Hvad
+det ikke betyder, er en konto hos *os*: du opretter en begrænset API-nøgle, indsætter den, og
+appen læser dine tips direkte fra `api.stripe.com` uden nogen live.tips-server imellem. Du
+*kan* logge ind, hvis du vil have dine bands og din historik med over på en enhed nummer to —
+så gemmes din drikkepengehistorik på vores server, mens den nøgle, du forbinder, bliver på dine
+egne enheder. Med en Apple- eller Google-konto melder Stripe også dine betalinger til vores
+server; en gæstekonto har ingen sådanne meldinger. Men intet beder dig om det, og logget ud er
+standard. Vi har skrevet hele pengevejen op i [hvordan live.tips håndterer
+penge](post:how-live-tips-handles-money).
 
 ## Alt på én side
 

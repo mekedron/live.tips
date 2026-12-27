@@ -648,7 +648,7 @@ void main() {
     testWidgets('names the version by its date and links all three documents',
         (tester) async {
       final opened = await pump(tester, const Size(700, 1400));
-      expect(find.text('Version of December 23, 2026'), findsOneWidget);
+      expect(find.text('Version of December 27, 2026'), findsOneWidget);
       final note = tester.widget<RichText>(find.byWidgetPredicate((w) =>
           w is RichText && w.text.toPlainText().startsWith('By choosing')));
       note.text.visitChildren((span) {
@@ -665,7 +665,15 @@ void main() {
 
     testWidgets('the date speaks the UI language', (tester) async {
       await pump(tester, const Size(700, 1400), locale: const Locale('fi'));
-      expect(find.textContaining('joulukuuta 2026'), findsOneWidget);
+      // A table this size is decoded in an isolate, which the test's own
+      // clock never waits for.
+      final date = find.textContaining('joulukuuta 2026');
+      for (var i = 0; i < 100 && date.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pumpAndSettle();
+      }
+      expect(date, findsOneWidget);
     });
 
     for (final (size, scale) in [

@@ -54,8 +54,9 @@ Optional fields:
 | Field | Meaning |
 | --- | --- |
 | `"important": true` | The dialog shows only the `summary`, which every language then needs. The entry stays unread, with a dot on Settings, until the artist opens its page. Use it when the artist has to do something. |
-| `"for": ["stripe", "account"]` | Only artists to whom all of these apply see it in the app. The website shows every entry. |
+| `"for": ["stripe", "account"]` | Only artists to whom all of these apply see it in the app. The website shows it to everybody. The groups are `NewsAudience` in `lib/domain/news.dart`. |
 | `"opens": "songRequests"` | A button on the page of an important entry, with the text `button` in every language. The screens are `NewsAction` in `lib/domain/news.dart` and `NEWS_ACTIONS` in `../scripts/site_common.py`. |
+| `"withKeyMove": true` | Neither the app nor the website shows the entry before artists are asked to move their Stripe key. `kStripeKeyMoveLastDay` in `lib/state/stripe_move.dart` is the one switch for that card and this news. On the day you set it, set the `date` of the entry to that day and run `gen_news.py`. |
 
 A device without a profile and account marks every entry as skipped, so a new artist gets
 no old news. To see the dialog again in the browser, delete the key

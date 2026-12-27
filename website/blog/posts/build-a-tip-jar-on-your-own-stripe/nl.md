@@ -223,15 +223,17 @@ laatste bericht erop, een plek voor de key die geen `localStorage` heet, een slo
 vreemde niet tussen de sets door aan de tablet zit te prutsen, en de duizend-kleine-beslissingen
 laag van wat er gebeurt als de wifi van de zaal midden in de set wegvalt.
 
-Dat is [live.tips](https://github.com/mekedron/live.tips) — precies deze architectuur, afgebouwd,
-MIT-gelicenseerd. De restricted key met die vijf scopes — plus *Charges: Read*, om fooien te zien die
-op een kaartlezer zijn getikt — de `/v1/events`-cursorloop, het aanmaken
-van Product/Price/Payment Link, alles draaiend op het apparaat van de artiest tegen diens eigen
-account. Zonder account bij ons staat er geen live.tips-server in het Stripe-pad; log je in voor een
-tweede apparaat, dan verhuizen de key en het pollen naar de onze. In de browserversie zonder account
-staat de key wél in de eigen opslag van de browser, dus gebruik een geïnstalleerde app waar dat kan. Er
-is nergens een live.tips-saldo — dat
-schreven we apart op in [hoe live.tips met geld omgaat](post:how-live-tips-handles-money).
+Dat is [live.tips](https://github.com/mekedron/live.tips) — precies deze architectuur,
+afgebouwd, MIT-gelicenseerd. De beperkte sleutel (restricted key) met die vijf scopes — plus
+*Charges: Read*, om fooien te zien die op een kaartlezer zijn getikt — de
+`/v1/events`-cursorloop, het aanmaken van Product/Price/Payment Link, alles draaiend op het
+apparaat van de artiest tegen diens eigen account. Zonder account staat er geen
+live.tips-server in het Stripe-pad; log je in voor een tweede apparaat, dan blijft de sleutel
+die je koppelt nog steeds op je apparaten, en worden je fooien op onze server opgeslagen,
+gemeld door een webhook tenzij je gast bent. In de browserversie staat de sleutel wél in de
+eigen opslag van de browser, dus gebruik een geïnstalleerde app waar dat kan. Er is nergens een
+live.tips-saldo — dat schreven we apart op in [hoe live.tips met geld
+omgaat](post:how-live-tips-handles-money).
 
 Lees de broncode, pak eruit wat je wilt, of gebruik het gewoon. De kern van dit stuk is dat de
 architectuur geen geheim en niet moeilijk is: **Stripe host je fooienpot gratis, en een restricted

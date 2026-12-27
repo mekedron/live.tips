@@ -1,8 +1,8 @@
 ---
 title: Política de privacidad
 description: live.tips no instala cookies propias, no tiene anuncios ni rastreo entre sitios, solo unas estadísticas de visitas básicas y sin cookies, y funciona sin ninguna cuenta. Si eliges iniciar sesión, aquí tienes exactamente qué se guarda, dónde, quién lo guarda y durante cuánto tiempo.
-updated: 2026-12-23
-updated_label: Última actualización 23 de diciembre de 2026
+updated: 2026-12-27
+updated_label: Última actualización 27 de diciembre de 2026
 ---
 
 live.tips es un bote de propinas de código abierto para artistas. Lo gestiona **Nikita
@@ -31,8 +31,14 @@ mientras mantengas la banda» antes que afirmar que no guardamos nada y estar eq
 - **Nunca tocamos tu dinero.** Las propinas van directamente del fan a la cuenta propia del
   artista en Stripe, Revolut, MobilePay o Monzo. Nunca hay ningún saldo de live.tips.
 - **Sin cuenta y solo con Stripe, tu clave y tus propinas nunca llegan a un servidor de
-  live.tips.** Si inicias sesión, eso cambia: tu clave de Stripe se traslada a nuestro servidor y tus propinas pasan por nosotros, para que podamos ponerlas en tus otros dispositivos. Ese es el precio
-  honesto de iniciar sesión, y se explica por completo más abajo.
+  live.tips.** Si inicias sesión, tus propinas pasan por nosotros, para que podamos ponerlas en
+  tus otros dispositivos. Ese es el precio honesto de iniciar sesión, y se explica por completo
+  más abajo.
+- **Una clave de Stripe que conectas en la app actual se queda en tus dispositivos,** con
+  sesión iniciada o sin ella. Nuestro servidor no puede leerla. Las claves que artistas con
+  sesión iniciada conectaron en una versión anterior siguen en nuestro servidor, cifradas,
+  hasta que el artista haga el cambio o nosotros las borremos. Véase *Claves de Stripe que
+  todavía conservamos*.
 - **Las notificaciones push son nuevas, opcionales y solo para cuentas con sesión iniciada.**
   No se envía nada a un dispositivo que nunca las activó, y a un dispositivo sin cuenta nunca
   se le envía ninguna.
@@ -45,11 +51,13 @@ mientras mantengas la banda» antes que afirmar que no guardamos nada y estar eq
 - **Nosotros somos el responsable del tratamiento** (quien decide por qué y cómo se usan los
   datos) para las cuentas y los dispositivos, la seguridad y la prevención de abusos, las
   estadísticas de visitas y los correos sobre el servicio.
-- **El artista es el responsable del tratamiento de las propinas de sus fans**: los nombres, los
-  mensajes, los importes y las peticiones de canciones. Nosotros los tratamos por cuenta del
-  artista, como su encargado del tratamiento, conforme a nuestro
-  [Acuerdo de tratamiento de datos](/es/dpa/). Si eres fan, puedes dirigirte al artista o a
-  nosotros; le trasladamos lo que le concierne y le ayudamos a responder.
+- **El artista es el responsable del tratamiento de las propinas de sus fans**: los nombres,
+  los mensajes, los importes y las peticiones de canciones. Lo mismo vale para los demás pagos
+  de la cuenta del artista que Stripe nos comunica. Tratamos ambas cosas por cuenta del
+  artista, como su encargado del tratamiento, conforme a nuestro [Acuerdo de tratamiento de
+  datos](/es/dpa/). Si eres fan, o pagaste al artista por otra cosa, es el artista quien
+  responde de tus datos. Puedes dirigirte al artista o a nosotros; le trasladamos lo que le
+  concierne y le ayudamos a responder.
 
 ## Este sitio web
 
@@ -160,8 +168,8 @@ El servidor es **Firebase**, que es Google. Hay tres maneras de tener una cuenta
   de reenvío en su lugar, y solo entrega tu nombre la primerísima vez que inicias sesión.)
 - **Una cuenta de invitado** — una cuenta anónima sin correo y sin nombre. Sincroniza y se
   puede revocar, pero no hay nada con lo que recuperarla si pierdes el dispositivo. Es un uid y
-  nada más. Tu clave de Stripe se guarda igual que en cualquier otra cuenta, pero una cuenta de
-  invitado no recibe notificaciones push.
+  nada más. Las propinas con tarjeta funcionan de otra manera para un invitado, véase *Tu clave
+  de Stripe cuando inicias sesión*, y una cuenta de invitado no recibe notificaciones push.
 
 **Podemos ver esa dirección de correo y ese nombre.** Aparecen en nuestra consola de Firebase,
 en la lista de cuentas. Los usamos para gestionar tu cuenta y, rara vez, para escribirte sobre
@@ -178,51 +186,150 @@ Dentro de él:
 | Qué | Por qué está ahí |
 | --- | --- |
 | Tus **bandas** — nombres, ajustes del bote de propinas y de los métodos de pago, texto del cartel, metas y tu **lista de peticiones de canciones** | para que una banda exista en todos los dispositivos en los que inicies sesión |
+| El **estado de la conexión con Stripe de cada banda** — modo de prueba o real, el tipo y los cuatro últimos caracteres de la clave (`rk_live_…wxyz`), cuándo la conectaste, nuestro identificador de la conexión, el identificador de Stripe del webhook y cuándo nos contactó Stripe por primera vez | para que todos los dispositivos puedan mostrar si las propinas con tarjeta están conectadas |
+| Una **lista de propinas con tarjeta guardadas** — el identificador de Stripe de cada propina, en qué lugar de tu historial está y cuándo la guardamos, sin nombres y sin mensajes | para que una propina que se comunica dos veces se guarde una sola vez |
 | Los **ajustes de la app**, incluidas tus preferencias de notificación | para que un dispositivo que añadas ya esté configurado |
 | **Registros de sesiones e historial de propinas** — incluidos **los nombres y los mensajes que los fans adjuntan a sus propinas**, y cualquier **canción que un fan haya pedido** | porque ese historial es exactamente lo que pediste ver en el otro dispositivo |
 | La **sesión en directo** que se está ejecutando ahora mismo | para que una segunda pantalla pueda unirse al concierto de esta noche |
-| Tus **dispositivos** — el nombre que cada uno se da a sí mismo («iPhone de Nikita»), su plataforma y su modelo, su idioma de interfaz, cuándo se vio por primera y última vez y (si activaste las notificaciones) un **token push** | para que Ajustes → Seguridad pueda listarlos, para que una notificación llegue al dispositivo correcto en el idioma correcto, y para que puedas revocar uno |
+| Tus **dispositivos** — el nombre que cada uno se da a sí mismo («iPhone de Nikita»), su plataforma y su modelo, su idioma de interfaz, si es un dispositivo compartido del local, para qué bandas tiene una clave de Stripe y los cuatro últimos caracteres de esa clave, si puede escanear un código, el identificador del último traslado de una clave a él, cuándo se vio por primera y última vez y (si activaste las notificaciones) un **token push** | para que Ajustes → Seguridad pueda listarlos, para que la app pueda decirte dónde está tu clave, para que pueda trasladar la clave a otro dispositivo, para que una notificación llegue al dispositivo correcto en el idioma correcto, y para que puedas revocar uno |
 | Un pequeño **documento de perfil** — el nombre de cuenta que elegiste, qué proveedor usaste, qué versión de las condiciones aceptaste, en qué idioma y cuándo, y cuándo te mostró la app por primera vez un cambio en ellas | para que el selector de cuentas pueda etiquetarla, y para que podamos saber qué condiciones se te aplican |
 | Un **buzón de avisos** — una lista limitada de propinas y peticiones de canciones recientes que llegaron mientras no había ninguna sesión en marcha | para que puedas ponerte al día de lo que te perdiste |
 
 Y ahora lo importante, sin rodeos: **sin cuenta y solo con Stripe, el nombre y el mensaje de un
 fan nunca llegan a nuestro servidor. Con cuenta, se guardan en los servidores de Google bajo el
-uid del artista, como parte del historial sincronizado de ese mismo artista**, y — como explican
-las dos secciones siguientes — **ahora es nuestro servidor el que los escribe ahí.** Ninguna otra
-cuenta puede leerlos, y de ellos no se deriva nada. Como operador tenemos acceso técnico a la base
-de datos, y lo usamos solo para operar, proteger y reparar el servicio. Los nombres y los mensajes
-se eliminan a los **24 meses**; los importes permanecen mientras la banda exista.
+uid del artista, como parte del historial sincronizado de ese mismo artista**, y — como
+explican las secciones siguientes — **ahora es sobre todo nuestro servidor el que los escribe
+ahí.** Ninguna otra cuenta puede leerlos, y de ellos no se deriva nada. Como operador tenemos
+acceso técnico a la base de datos, y lo usamos solo para operar, proteger y reparar el
+servicio. Los nombres y los mensajes se eliminan a los **24 meses**; los importes permanecen
+mientras la banda exista.
 
 Cerrar sesión devuelve el dispositivo al modo local. No borra los datos de la cuenta — véase
 *Cómo se borra cada cosa*, más abajo.
 
-#### Tu clave de Stripe, al iniciar sesión, se traslada a nuestro servidor
+#### Tu clave de Stripe cuando inicias sesión
 
-Este es el cambio más grande, y el que más vale la pena leer.
+**Una clave que conectas en la app actual se queda en tus dispositivos.** La app la guarda en
+el dispositivo en el que la pegas y la usa solo para hablar con Stripe. Nuestro servidor no
+puede leerla ni usarla. La clave pasa por nuestro servidor solo si la trasladas a otro
+dispositivo, y entonces va cifrada y no podemos abrirla. Esto vale con una cuenta, como
+invitado y sin cuenta.
 
-**Sin cuenta, tu clave restringida de Stripe nunca sale de tu dispositivo.** Ese es el Modo
-uno, y no ha cambiado.
+- **En una app instalada**, la clave está en el llavero del dispositivo.
+- **En un navegador, la clave de un artista con sesión iniciada está ahora también en el
+  almacenamiento de ese mismo navegador.** Eso protege menos que un llavero: un script dañino
+  en nuestra página podría leerla. Usa la versión de navegador solo en un dispositivo en el que
+  confíes, y prefiere una app instalada siempre que puedas.
+- **Otro dispositivo recibe la clave solo si tú la pones ahí,** pegándola o trasladándola,
+  véase más abajo. Un dispositivo sin la clave sigue pudiendo llevar sesiones en directo y
+  muestra tus propinas.
+- **Un dispositivo compartido del local nunca recibe una clave.**
 
-**Al iniciar sesión, sí sale — hacia nosotros.** La clave se cifra (una clave AES-256 por
-secreto, envuelta a su vez por Google Cloud KMS) y se guarda en nuestro servidor, donde
-**ninguna cuenta puede volver a leerla, ni siquiera la tuya**. Nuestras Cloud Functions pueden
-descifrarla: así es como hablan con Stripe en tu nombre, y es lo único para lo que la usan. No
-se vuelve a entregar nunca a un dispositivo.
+#### Qué conservamos en lugar de la clave
 
-Como la clave vive ahora con nosotros, **tu app llega a Stripe a través de nuestro servidor**,
-mediante una lista estrecha y fija de operaciones: crear tu enlace de propina, generar un
-enlace de petición de canción y leer tus propias propinas. Durante una sesión, las propinas
-pasan por nuestro servidor de camino a tu pantalla y se guardan en el historial de tu cuenta
-(véase más abajo). Si además tu clave tiene el permiso de webhooks de Stripe, que nosotros no
-pedimos, registramos un webhook en tu cuenta de Stripe, y entonces Stripe nos avisa
-directamente de cada propina, también entre una sesión y otra.
+Si has iniciado sesión con Apple o Google, la app configura un **webhook** en tu cuenta de
+Stripe, para que las propinas con tarjeta lleguen a todos tus dispositivos. Es una dirección en
+nuestro servidor a la que Stripe comunica los pagos. Por cada banda conservamos:
 
-Así que, dicho sin eufemismos: **para una cuenta con sesión iniciada ahora hay un servidor de
-live.tips en el camino entre Stripe y tu historial.** Seguimos sin tocar nunca el dinero — una
-propina con tarjeta se crea contra tu cuenta de Stripe, se asienta en tu saldo de Stripe y se
-abona según tu calendario de Stripe, exactamente como antes. Lo que cambió es el camino de los
-*datos*, no el del *dinero*. Si nunca inicias sesión, nada de esto se aplica y la app sigue
-hablando directamente con `api.stripe.com` y con nadie más.
+- el **secreto de firma** del webhook. Demuestra que un aviso viene realmente de Stripe. No da
+  ningún acceso a tu cuenta de Stripe. Lo guardamos cifrado (una clave AES-256 por secreto,
+  envuelta a su vez por Google Cloud KMS);
+- los **identificadores** de tu cuenta, de la banda, del webhook y del webhook al que
+  sustituyó, y si está en modo de prueba o real;
+- los identificadores de tu **enlace de propina** y de tus **enlaces de petición de canción**,
+  incluidos los anteriores, con los títulos de las canciones, para que podamos reconocer una
+  propina;
+- una **marca** aleatoria que muestra cuáles de tus bandas comparten una misma cuenta de
+  Stripe, para que un pago con lector de tarjetas se cuente una sola vez;
+- **cuándo** la conectaste, cuándo nos contactó Stripe por primera vez y hasta dónde hemos
+  llegado al listar tus propinas más antiguas.
+
+Ninguna cuenta puede leer este registro, ni siquiera la tuya. Las partes que tu app necesita
+están en la tabla de arriba. El registro desaparece cuando desconectas Stripe, eliminas la
+banda o borras la cuenta.
+
+**Una cuenta de invitado no tiene webhook, y una vez que la clave de un invitado está solo en
+su dispositivo, no conservamos ningún registro de este tipo para ella.** Las propinas con
+tarjeta llegan solo mientras la app está abierta en el dispositivo que tiene la clave. Ese
+dispositivo pregunta él mismo a Stripe y guarda las propinas en la cuenta del invitado. Lo
+mismo vale para un artista con sesión iniciada cuya clave no permite webhooks, hasta que cree
+una nueva.
+
+#### Qué nos comunica Stripe, también cuando no es una propina
+
+Un webhook no se puede limitar a las propinas. **Stripe nos comunica cada proceso de pago
+completado y cada pago realizado con éxito en tu cuenta de Stripe,** también los que no tienen
+nada que ver con live.tips. Un aviso así puede contener lo que Stripe sabe del pagador, como un
+nombre, una dirección de correo, un importe y las últimas cifras de una tarjeta.
+
+Nuestro servidor lee cada aviso para saber si es una propina. **Una propina** es un pago a
+través de uno de tus enlaces de live.tips, o un pago en un lector de tarjetas. Los pagos con
+lector de tarjetas no llevan nada que distinga una propina de una venta, así que **cada uno de
+ellos cuenta como propina**, sin nombre. Cuando la app se pone al día por primera vez con las
+propinas anteriores, se remonta como máximo a dos días antes de que creases la banda, así que
+las ventas con lector de tarjetas de antes de que conectases Stripe también pueden aparecer
+como propinas. Si además vendes cosas con un lector de tarjetas, usa para eso una cuenta de
+Stripe aparte.
+
+**De todo lo demás no guardamos nada:** ni nombre, ni importe, ni copia del aviso, ni ninguna
+entrada de registro con su contenido.
+
+Mientras haces la conexión, Stripe también nos comunica un cambio en tu enlace de pago. La app
+hace ese cambio para probar la conexión, y el aviso no contiene nada sobre ningún pagador.
+
+#### Trasladar la clave a otro dispositivo
+
+Puedes trasladar la clave entre dos dispositivos que tengan la sesión iniciada en tu cuenta.
+Uno muestra un código, el otro lo escanea. **La clave pasa por nuestro servidor cifrada, y no
+podemos abrirla:** lo que la abre está solo en el código de la pantalla, y eso nunca nos llega.
+Mientras el traslado está abierto, conservamos también los identificadores de la banda y del
+dispositivo que lo pidió. La clave cifrada se puede recoger durante cinco minutos, y solo desde
+tu cuenta. El registro se borra cuando el otro dispositivo tiene la clave; de lo contrario, en
+un plazo de unos 15 minutos.
+
+#### Claves de Stripe que todavía conservamos
+
+Las versiones anteriores de la app trasladaban a nuestro servidor la clave de un artista con
+sesión iniciada o de un invitado. Si conectaste Stripe de esa manera, esto se aplica hasta que
+hagas el cambio:
+
+- **La clave sigue en nuestro servidor,** cifrada de la misma manera que el secreto de firma.
+  Ninguna cuenta puede volver a leerla, ni siquiera la tuya. Nuestro servidor puede
+  descifrarla.
+- **La usamos solo para acceder a Stripe por ti:** para crear y modificar tus enlaces de
+  propina y tus enlaces de petición de canción, para leer tus propinas y para gestionar un
+  webhook cuando la clave lo permite. Para esto, tu app llega a Stripe a través de nuestro
+  servidor.
+- **Junto con la clave conservamos** los identificadores de tu cuenta y de la banda, y tu
+  enlace de propina y tus enlaces de petición de canción con los títulos de las canciones. Si
+  la clave permitía un webhook, conservamos también su identificador y su secreto de firma.
+- **Cuando leemos tus propinas, nuestro servidor también se encuentra con los demás pagos de tu
+  cuenta de Stripe.** No guardamos nada de ellos.
+- **Una versión anterior de la app sigue funcionando así,** también para una clave que conectes
+  en ella ahora, mientras nuestro servidor acepte claves de esa versión. Actualiza la app para
+  que una clave nueva se quede en tu dispositivo.
+
+**Cómo termina.** La app te pedirá que crees una clave nueva en Stripe, que a partir de
+entonces se queda en tu dispositivo. Cuando te lo pida, te mostrará el último día para ello. El
+plazo es de 30 días, y empieza para todos el mismo día. **En cuanto tu clave nueva está
+conectada, borramos nuestra copia de la antigua.** Borra también la clave antigua en Stripe; la
+app te muestra cuál es.
+
+**Si no haces el cambio a tiempo, borramos la clave guardada después de ese día.** Esto puede
+tardar algún tiempo después de ese día. Hasta que se borre, la clave sigue cifrada, y la usamos
+solo como se describe arriba. Los fans pueden seguir pagándote, pero es posible que las
+propinas con tarjeta dejen de llegar a la app hasta que conectes una clave nueva. Conservamos
+el registro de enlaces de propina de la banda, sin la clave, para que tus enlaces se sigan
+reconociendo cuando vuelvas.
+
+#### Qué cambia al iniciar sesión
+
+Dicho sin eufemismos: **para una cuenta con sesión iniciada hay un servidor de live.tips en el
+camino entre Stripe y tu historial.** Seguimos sin tocar nunca el dinero — una propina con
+tarjeta se crea contra tu cuenta de Stripe, se asienta en tu saldo de Stripe y se abona según
+tu calendario de Stripe. Lo que cambia al iniciar sesión es el camino de los *datos*, no el del
+*dinero*. Si nunca inicias sesión, nada de esto se aplica y la app sigue hablando directamente
+con `api.stripe.com` y con nadie más.
 
 #### Añadir un dispositivo con un código QR
 
@@ -231,7 +338,7 @@ sesión. El código es aleatorio, **de un solo uso, y caduca a los dos minutos**
 dispositivo no recibe nada hasta que tocas *confirmar* en el antiguo. Mientras ese apretón de
 manos está abierto, conservamos el código, el nombre que el nuevo dispositivo se dio a sí mismo
 y su plataforma — y el registro se borra cuando caduca. Un código QR fotografiado no sirve de
-nada sin tu toque de confirmación.
+nada sin tu toque de confirmación. Añadir un dispositivo nunca le da tu clave de Stripe.
 
 ## Peticiones de canciones
 
@@ -253,6 +360,12 @@ no tienes una sesión en marcha**, para que te enteres de la propina que de otro
 perdido. Una propina que llega mientras tu escenario está en directo no envía nada — ya la
 estás viendo.
 
+Hay una excepción. Si nuestro servidor todavía conserva tu clave de Stripe, te enviamos
+además **un** recordatorio, antes del último día para crear una clave nueva que se queda en
+tu dispositivo. Llega a cada dispositivo en el que activaste las notificaciones. Anotamos en
+tu cuenta cuándo lo enviamos, para que no lo recibas dos veces. La anotación se borra con tu
+cuenta.
+
 - Para entregar una push, **Firebase Cloud Messaging (FCM)** de Google necesita un **token
   push** del dispositivo. En los dispositivos Apple, el mensaje pasa también por Apple. Guardamos el
   token, y el idioma de interfaz del dispositivo, en el
@@ -273,9 +386,9 @@ estás viendo.
 
 ## Dónde vive todo esto, físicamente
 
-Cloud Firestore, nuestras Cloud Functions y la clave de Cloud KMS que envuelve tu secreto de Stripe
-están alojadas en la **Unión Europea** — la base de datos en la multirregión `eur3` de Google, las
-funciones y el anillo de claves en `europe-west1`.
+Cloud Firestore, nuestras Cloud Functions y la clave de Cloud KMS que protege los secretos
+mencionados arriba están alojadas en la **Unión Europea** — la base de datos en la multirregión
+`eur3` de Google, las funciones y el anillo de claves en `europe-west1`.
 
 **Firebase Authentication funciona en los Estados Unidos.** Si inicias sesión, tu identificador de
 usuario y, salvo que seas invitado, tu dirección de correo y tu nombre se tratan allí. Firebase
@@ -311,13 +424,18 @@ Cómo te llegan tus propinas depende del modo:
 - **Sin cuenta**, la app del artista lee sus propias propinas de Stripe usando la clave
   restringida del propio artista — directamente del dispositivo a `api.stripe.com`. **No hay
   ningún servidor de live.tips en ese camino.**
-- **Con sesión iniciada**, la clave vive en nuestro servidor (cifrada, como se ha explicado), y
-  la app lee las propinas a través de ese servidor. Si la clave permite webhooks, Stripe
-  también nos informa directamente de cada propina. Las propinas se conservan en el propio
-  historial de Firestore de ese artista. **En este modo sí hay un servidor de live.tips en el
+- **Con sesión iniciada con Apple o Google**, Stripe comunica los pagos a nuestro servidor, y
+  nosotros guardamos las propinas en el propio historial de Firestore de ese artista. Un
+  dispositivo que tiene la clave también lee él mismo las propinas de Stripe, durante una
+  sesión en directo y para ponerse al día con las anteriores, y las envía a nuestro servidor,
+  que guarda cada propina una sola vez. **En este modo hay un servidor de live.tips en el
   camino** — para los datos de la propina, nunca para el dinero. El nombre y el mensaje de un
   fan, si dejó alguno, viajan con la propina hasta el propio historial de ese artista y ahí se
-  detienen.
+  detienen. Con cada propina conservamos la referencia del pago de Stripe.
+- **Como invitado**, el dispositivo lee las propinas directamente de Stripe y las guarda en el
+  propio historial de Firestore del invitado.
+- **Mientras todavía conservemos una clave anterior**, la app lee las propinas de Stripe a
+  través de nuestro servidor.
 
 ## El relé — solo si Revolut, MobilePay o Monzo están activados
 
@@ -410,11 +528,11 @@ de fans.
 
 | Quién | Qué recibe | Por qué |
 | --- | --- | --- |
-| **Google (Firebase)** | Las cuentas, los datos sincronizados de un artista con sesión iniciada, la clave de Stripe cifrada, el relé, los tokens push y su entrega, los registros del servidor | La cuenta opcional, el relé opcional y las notificaciones push |
-| **Google Cloud KMS** | La clave que envuelve el secreto de Stripe de un artista con sesión iniciada (nunca el secreto en claro) | Mantener ilegible en reposo la clave de Stripe guardada |
+| **Google (Firebase)** | Las cuentas, los datos sincronizados de un artista con sesión iniciada, el secreto de firma cifrado, una clave de Stripe que todavía conservamos (cifrada), una clave de camino entre dos dispositivos (cifrada, y no podemos abrirla), los avisos que Stripe nos envía, el relé, los tokens push y su entrega, los registros del servidor | La cuenta opcional, el relé opcional y las notificaciones push |
+| **Google Cloud KMS** | Las claves que envuelven un secreto de firma o una clave de Stripe que todavía conservamos (nunca el secreto en claro) | Mantenerlos ilegibles en reposo |
 | **Apple** | Tu inicio de sesión, si usas Iniciar sesión con Apple, y las notificaciones push en los dispositivos Apple | Inicio de sesión y push |
 | **Servicios de tipos de cambio** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | La dirección IP del dispositivo que pide los tipos del día | Mostrar los importes en una sola moneda |
-| **Stripe** | Los datos de pago del fan, como responsable independiente; y, para un artista con sesión iniciada, las peticiones que nuestro servidor hace con su clave y los eventos de propina que se envíen a nuestro webhook | Las propinas con tarjeta |
+| **Stripe** | Los datos de pago del fan, como responsable independiente; las peticiones que la app hace con la clave del artista, directamente desde el dispositivo; y, mientras todavía conservemos una clave anterior, las peticiones que nuestro servidor hace con ella | Las propinas con tarjeta |
 | **Cloudflare** | La IP y el user-agent de quien cargue este sitio web; las estadísticas de visitas descritas más arriba; y la IP del fan, para la comprobación de Turnstile en la página de propinas. Y nuestro DNS. | Entregar y proteger el sitio web, contar las visitas, mantener a los bots fuera del formulario de propinas |
 | **Resend** | La dirección de correo, el nombre y el texto de un mensaje que enviamos a un usuario con sesión iniciada | Enviar correo desde live.tips |
 | **GitHub** | La IP y el user-agent de quien cargue este sitio web | Alojar el sitio web |
@@ -426,13 +544,16 @@ No vendemos nada a nadie, y no hay nadie más en esa lista.
 ## Base jurídica, por si la necesitas (RGPD)
 
 - Gestionar una cuenta que has pedido, sincronizar tus propios datos en tus propios
-  dispositivos, custodiar tu clave de Stripe, ejecutar el relé para un artista que lo activó y
-  enviar una push que activaste: **ejecución de un contrato** con el artista, artículo 6, apartado
-  1, letra b).
-- Mostrar la propina de un fan en la pantalla del artista y conservarla en el historial del
-  artista: **interés legítimo**, artículo 6, apartado 1, letra f). El interés es el del artista, en
-  ver y registrar las propinas que recibe. El nombre y el mensaje son opcionales, y puedes
-  oponerte.
+  dispositivos, conectar tu cuenta de Stripe, pasar una clave cifrada entre tus dispositivos,
+  conservar una clave de Stripe anterior hasta que hagas el cambio, ejecutar el relé para un
+  artista que lo activó y enviar una push que activaste: **ejecución de un contrato** con el
+  artista, artículo 6, apartado 1, letra b).
+- En cuanto a las propinas de los fans, y a los demás pagos que vemos en la cuenta de Stripe de
+  un artista, el artista decide y nosotros actuamos por cuenta del artista. La base jurídica
+  es, por tanto, la del artista: normalmente el **interés legítimo**, artículo 6, apartado 1,
+  letra f), en ver y registrar las propinas que recibe y en encontrarlas entre sus pagos. El
+  nombre y el mensaje son opcionales, y puedes oponerte. De los pagos que no son propinas no
+  guardamos nada.
 - Limitación de frecuencia, Turnstile, cuotas por IP con hash y revocación de dispositivos:
   **interés legítimo**, artículo 6, apartado 1, letra f), en evitar que un servicio abierto y
   gratuito sea destruido por bots y fraude, y en mantener seguras las cuentas de los artistas.
@@ -441,38 +562,53 @@ No vendemos nada a nadie, y no hay nadie más en esa lista.
   en saber si el proyecto se usa y en contar a sus usuarios lo que les afecta. Puedes oponerte
   a cualquiera de las dos cosas en cualquier momento.
 
-No tienes ninguna obligación de darnos datos. Sin una cuenta, sencillamente no podemos ofrecerte
-sincronización, y sin tu clave de Stripe no podemos mostrar propinas con tarjeta. No tomamos
-decisiones sobre ti por medios automatizados que produzcan efectos jurídicos o te afecten
-significativamente de modo similar.
+No tienes ninguna obligación de darnos datos. Sin una cuenta, sencillamente no podemos
+ofrecerte sincronización, y sin una clave de Stripe en uno de tus dispositivos la app no puede
+conectar las propinas con tarjeta. No tomamos decisiones sobre ti por medios automatizados que
+produzcan efectos jurídicos o te afecten significativamente de modo similar.
 
 ## Cómo se borra cada cosa
 
 Esto importa más que cualquier promesa que pudiéramos hacer al respecto, así que aquí está
 exactamente lo que existe hoy.
 
+- **Tu clave de Stripe**: cerrar sesión la borra de ese dispositivo. Desconectar Stripe en la
+  app la borra del dispositivo en el que lo haces; tus otros dispositivos conservan su copia
+  hasta que la elimines ahí o cierres sesión. Solo borrar la clave en Stripe acaba con ella en
+  todas partes.
+- **El webhook**: cuando desconectas Stripe, eliminas una banda o borras tu cuenta en un
+  dispositivo que tiene la clave, la app elimina el webhook de tu cuenta de Stripe. Mientras
+  todavía conservemos una clave anterior, lo hace nuestro servidor en su lugar. Sin una clave,
+  ninguno de los dos puede hacerlo, y la app te dice qué queda en Stripe para que lo borres tú.
+  En cualquier caso borramos nuestra parte y rechazamos todo lo que Stripe siga enviando.
 - **Sin cuenta**: elimina tus perfiles en la app y luego desinstálala. Si tenías una página de
   propinas, bórrala primero; de lo contrario, se borra tras 90 días de inactividad.
 - **Una banda**: eliminar una banda en la app borra los datos de esa banda en la nube — sus
-  ajustes, sus claves, sus sesiones, su historial de propinas, su página de propinas y sus entradas
-  en el buzón de avisos — junto con la copia del dispositivo. Esto termina poco después de que la
-  elimines.
+  ajustes, su secreto de firma, una clave de Stripe que todavía conservemos, sus sesiones, su
+  historial de propinas, su página de propinas y sus entradas en el buzón de avisos — junto con
+  la copia del dispositivo. Esto termina poco después de que la elimines.
 - **Una página de propinas**: bórrala o regenérala en la app y queda eliminada del relé al
   instante, incluidas las propinas pendientes.
 - **Las notificaciones push**: apágalas en un dispositivo y su token push se borra. El buzón de
   avisos se vacía junto con la banda o la cuenta.
 - **Un dispositivo**: Ajustes → Seguridad lista tus dispositivos. Puedes revocar uno, o cerrar
-  sesión en todos los demás. Cerrar sesión en todos los demás termina las otras sesiones; un único
-  dispositivo revocado queda con la sesión cerrada la próxima vez que se conecta.
+  sesión en todos los demás. Cerrar sesión en todos los demás termina las otras sesiones; un
+  único dispositivo revocado queda con la sesión cerrada la próxima vez que se conecta, y es
+  entonces cuando se borra la clave de Stripe que tiene. Un dispositivo robado puede conservar
+  la clave, así que borra también esa clave en Stripe.
 - **Tu cuenta entera**: la app la borra, desde los ajustes de inicio de sesión de tu cuenta,
-  junto con todas las bandas, páginas de propinas, historiales y dispositivos que contiene, la
-  clave de Stripe que guardamos y cualquier webhook que hayamos añadido. Si no puedes entrar en
-  la app, escribe a **[contact@live.tips](mailto:contact@live.tips)** y lo haremos a mano.
-- **Lo que queda durante un tiempo**: los registros técnicos necesarios para terminar el borrado y
-  para ignorar mensajes repetidos de Stripe, durante unos días, y las copias de seguridad de la base
-  de datos que pueda haber, hasta que caduquen. Los productos, los precios, los enlaces de petición
-  de canción y los pagos que hay en la cuenta de Stripe del propio artista pertenecen al artista y
-  permanecen ahí; el artista puede desactivar los enlaces en Stripe.
+  junto con todas las bandas, páginas de propinas, historiales y dispositivos que contiene, los
+  secretos de firma y cualquier clave de Stripe que todavía conservemos. Tus demás dispositivos
+  salen entonces de la cuenta por sí solos y borran las claves de Stripe de esa cuenta: uno que
+  tenga la app abierta, poco después; uno cerrado o sin conexión, la próxima vez que abras la
+  app en él con conexión. Si no puedes entrar en la app, escribe a
+  **[contact@live.tips](mailto:contact@live.tips)** y lo haremos a mano.
+- **Lo que queda durante un tiempo**: los registros técnicos necesarios para terminar el
+  borrado, para impedir que tus demás dispositivos escriban en una cuenta borrada y para
+  ignorar mensajes repetidos de Stripe, durante unos días, y las copias de seguridad de la base
+  de datos que pueda haber, hasta que caduquen. Los productos, los precios, los enlaces de
+  petición de canción y los pagos que hay en la cuenta de Stripe del propio artista pertenecen
+  al artista y permanecen ahí; el artista puede desactivar los enlaces en Stripe.
 - **Cuentas sin usar**: no borramos una cuenta automáticamente porque no se use. Bórrala tú mismo o
   pídenos que lo hagamos.
 

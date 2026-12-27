@@ -4,7 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// browser, which has none: there the plugin keeps it in localStorage, and the
 /// UI says so ([keyInBrowserStorageProvider]). Held here are each band's
 /// Stripe restricted key and connected-mode relay jar secret, stored under
-/// keys suffixed with the band's account id. (The stage lock uses the
+/// names suffixed with the band's account id. (The stage lock uses the
 /// device's own auth, so there's no app-managed secret for it.)
 class SecureStore {
   SecureStore([FlutterSecureStorage? storage])
@@ -22,6 +22,17 @@ class SecureStore {
   static const kApiKeyBase = 'stripe_api_key';
   static const kRelaySecretBase = 'relay_jar_secret';
 
+  /// A key of an ACCOUNT's band. Its own name, because an older build in a
+  /// stale tab uploads or deletes whatever sits under [kApiKeyBase].
+  static const kDeviceKeyBase = 'stripe_device_key';
+
+  /// A key that is being connected and that the server has not accepted yet.
+  /// Kept so that an app killed in the middle still has it at the next start.
+  static const kPendingKeyBase = 'stripe_device_key_pending';
+
+  static String _deviceKey(String bandId) => '${kDeviceKeyBase}_$bandId';
+  static String _pendingKey(String bandId) => '${kPendingKeyBase}_$bandId';
+
   static String _apiKey(String accountId) => '${kApiKeyBase}_$accountId';
   static String _relaySecret(String accountId) =>
       '${kRelaySecretBase}_$accountId';
@@ -35,6 +46,24 @@ class SecureStore {
   Future<void> deleteApiKey(String accountId) =>
       _storage.delete(key: _apiKey(accountId));
 
+  Future<String?> readDeviceKey(String bandId) =>
+      _storage.read(key: _deviceKey(bandId));
+
+  Future<void> writeDeviceKey(String bandId, String key) =>
+      _storage.write(key: _deviceKey(bandId), value: key.trim());
+
+  Future<void> deleteDeviceKey(String bandId) =>
+      _storage.delete(key: _deviceKey(bandId));
+
+  Future<String?> readPendingKey(String bandId) =>
+      _storage.read(key: _pendingKey(bandId));
+
+  Future<void> writePendingKey(String bandId, String key) =>
+      _storage.write(key: _pendingKey(bandId), value: key.trim());
+
+  Future<void> deletePendingKey(String bandId) =>
+      _storage.delete(key: _pendingKey(bandId));
+
   Future<String?> readRelaySecret(String accountId) =>
       _storage.read(key: _relaySecret(accountId));
 
@@ -44,9 +73,11 @@ class SecureStore {
   Future<void> deleteRelaySecret(String accountId) =>
       _storage.delete(key: _relaySecret(accountId));
 
-  /// Removes both of [accountId]'s secrets.
+  /// Removes every secret of [accountId].
   Future<void> wipeAccount(String accountId) async {
     await deleteApiKey(accountId);
+    await deleteDeviceKey(accountId);
+    await deletePendingKey(accountId);
     await deleteRelaySecret(accountId);
   }
 

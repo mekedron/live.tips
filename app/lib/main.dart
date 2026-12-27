@@ -14,12 +14,14 @@ import 'data/cloud_migrator.dart';
 import 'data/firebase/account_sessions.dart';
 import 'data/firebase/auth_bridge.dart';
 import 'data/firebase/auth_domain.dart';
+import 'data/firebase/emulators.dart';
 import 'data/local_store.dart';
 import 'data/migrations.dart';
 import 'data/secure_store.dart';
 import 'data/venue_boot.dart';
 import 'domain/app_account.dart';
 import 'domain/device_kind.dart';
+import 'domain/stripe_connection.dart';
 import 'features/venue/venue_boot_blocked_screen.dart';
 import 'firebase_options.dart';
 import 'l10n/app_locale.dart';
@@ -101,11 +103,13 @@ Future<void> main() async {
       // livetips-app.firebaseapp.com — see data/firebase/auth_domain.dart for
       // why the domain is layered on here instead of in the generated options.
       firebaseOptions =
-          withCustomAuthDomain(DefaultFirebaseOptions.currentPlatform);
+          emulatorOptions(withCustomAuthDomain(
+              DefaultFirebaseOptions.currentPlatform));
       await Firebase.initializeApp(options: firebaseOptions);
       firebaseAuth = FirebaseAuth.instance;
       applyCustomAuthDomain(firebaseAuth);
       firestore = FirebaseFirestore.instance;
+      await useEmulators(firebaseAuth, firestore);
     } catch (e) {
       debugPrint('firebase unavailable, running local-only: $e');
     }
@@ -243,7 +247,12 @@ Future<void> main() async {
         // profile's active band came from readActiveCloudBand above.
         if (activeId == registry.activeId) activeId = swept.activeId;
       }
-      apiKey = await secureStore.readApiKey(activeId);
+      final cloud = directory != null &&
+          directory.activeAccountId != kLocalAccountId &&
+          sessions.isAlive(directory.activeAccountId);
+      apiKey = cloud
+          ? await secureStore.readDeviceKey(activeId)
+          : await secureStore.readApiKey(activeId);
       relaySecret = await secureStore.readRelaySecret(activeId);
     } catch (_) {
       // Keychain read can fail transiently (fresh installs, locked keychain);
@@ -251,17 +260,7 @@ Future<void> main() async {
     }
   }
 
-  // A real account — live Stripe key or a connected relay jar — must never
-  // surface tips left over from demo or test play. connect()/setRelayJar()
-  // scrub on the way in; this covers accounts that were already connected
-  // before that scrubbing existed. Test-mode sessions are the user's own
-  // real integration tests, so they're left alone here.
-  final hasRealAccount =
-      (apiKey != null && !apiKey.contains('_test_')) ||
-      localStore.readRelayJar(activeId) != null;
-  if (hasRealAccount) {
-    await localStore.purgeSimulatedData(activeId);
-  }
+  await purgeSimulatedAtStart(localStore, activeId, apiKey);
 
   runApp(
     ProviderScope(
@@ -277,4 +276,18 @@ Future<void> main() async {
       child: const LiveTipsApp(),
     ),
   );
+}
+
+/// A real account — live Stripe key or a connected relay jar — must never
+/// surface tips left over from demo or test play. connect()/setRelayJar()
+/// scrub on the way in; this covers accounts that were already connected
+/// before that scrubbing existed. Test-mode sessions are the user's own
+/// real integration tests, so they're left alone here.
+@visibleForTesting
+Future<void> purgeSimulatedAtStart(
+    LocalStore local, String bandId, String? apiKey) async {
+  if (apiKey != null && stripeKeyIsLive(apiKey) ||
+      local.readRelayJar(bandId) != null) {
+    await local.purgeSimulatedData(bandId);
+  }
 }

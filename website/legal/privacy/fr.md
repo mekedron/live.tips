@@ -1,8 +1,8 @@
 ---
 title: Politique de confidentialité
 description: live.tips ne dépose aucun cookie qui lui soit propre, n’a ni publicité ni traçage d’un site à l’autre, seulement des statistiques de visite élémentaires et sans cookies, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
-updated: 2026-12-23
-updated_label: Dernière mise à jour le 23 décembre 2026
+updated: 2026-12-27
+updated_label: Dernière mise à jour le 27 décembre 2026
 ---
 
 live.tips est un pot à pourboires open source pour artistes. Il est géré par **Nikita
@@ -33,11 +33,15 @@ prétendre ne rien conserver et avoir tort.
 - **Nous ne touchons jamais à votre argent.** Les pourboires vont directement du fan
   vers le compte Stripe, Revolut, MobilePay ou Monzo de l’artiste. Il n’y a jamais de
   solde live.tips.
-- **Sans compte et avec Stripe seul, votre clé et vos pourboires n’atteignent jamais un
-  serveur live.tips.** Si vous vous connectez, cela change : votre clé Stripe passe sur
-  notre serveur et vos pourboires passent par nous, pour que nous puissions les afficher
-  sur vos autres appareils. C’est le coût honnête de la connexion, et il est exposé en
-  entier ci-dessous.
+- **Sans compte et avec Stripe seul, votre clé et vos pourboires n’atteignent jamais un serveur
+  live.tips.** Si vous vous connectez, vos pourboires passent par nous, pour que nous puissions
+  les afficher sur vos autres appareils. C’est le coût honnête de la connexion, et il est
+  exposé en entier ci-dessous.
+- **Une clé Stripe que vous connectez dans l’app actuelle reste sur vos appareils,** que vous
+  soyez connecté ou non. Notre serveur ne peut pas la lire. Les clés que des artistes connectés
+  à leur compte ont ajoutées dans une version antérieure se trouvent encore sur notre serveur,
+  chiffrées, jusqu’à ce que l’artiste fasse la transition ou que nous les supprimions. Voir
+  *Les clés Stripe que nous détenons encore*.
 - **Les notifications push sont nouvelles, facultatives, et réservées aux comptes
   connectés.** Rien n’est poussé vers un appareil qui ne les a jamais activées, et un
   appareil sans compte n’en reçoit jamais aucune.
@@ -51,11 +55,13 @@ prétendre ne rien conserver et avoir tort.
   données sont utilisées) pour les comptes et les appareils, pour la sécurité et la lutte
   contre les abus, pour les statistiques de visite et pour les e-mails au sujet du
   service.
-- **L’artiste est le responsable du traitement pour les pourboires de ses fans** : les
-  noms, les messages, les montants et les demandes de chansons. Nous les traitons pour
-  l’artiste, en tant que son sous-traitant, au titre de notre [Accord sur le traitement
-  des données](/fr/dpa/). Si vous êtes un fan, vous pouvez contacter l’artiste ou nous ;
-  nous transmettons à l’artiste ce qui le concerne et nous l’aidons à répondre.
+- **L’artiste est le responsable du traitement pour les pourboires de ses fans** : les noms,
+  les messages, les montants et les demandes de chansons. Il en va de même pour les autres
+  paiements que Stripe nous signale depuis le compte de l’artiste. Nous traitons les uns et les
+  autres pour l’artiste, en tant que son sous-traitant, au titre de notre [Accord sur le
+  traitement des données](/fr/dpa/). Si vous êtes un fan, ou si vous avez payé l’artiste pour
+  autre chose, c’est l’artiste qui répond de vos données. Vous pouvez contacter l’artiste ou
+  nous ; nous transmettons à l’artiste ce qui le concerne et nous l’aidons à répondre.
 
 ## Ce site
 
@@ -174,10 +180,11 @@ compte :
   adresse e-mail et un nom. (Avec Apple, vous pouvez masquer votre e-mail ; Apple nous
   donne alors une adresse relais à la place, et il ne transmet votre nom que la toute
   première fois où vous vous connectez.)
-- **Un compte invité** — un compte anonyme sans e-mail et sans nom. Il se synchronise et
-  il peut être révoqué, mais il n’y a rien pour le récupérer si vous perdez l’appareil.
-  C’est un uid, et rien de plus. Votre clé Stripe est stockée de la même façon que pour
-  n’importe quel autre compte, mais un compte invité ne reçoit aucune notification push.
+- **Un compte invité** — un compte anonyme sans e-mail et sans nom. Il se synchronise et il
+  peut être révoqué, mais il n’y a rien pour le récupérer si vous perdez l’appareil. C’est un
+  uid, et rien de plus. Les pourboires par carte fonctionnent différemment pour un invité, voir
+  *Votre clé Stripe quand vous vous connectez*, et un compte invité ne reçoit aucune
+  notification push.
 
 **Nous pouvons voir cette adresse e-mail et ce nom.** Ils apparaissent dans notre console
 Firebase, dans la liste des comptes. Nous les utilisons pour faire fonctionner votre
@@ -195,65 +202,163 @@ compris en devinant des URL. À l’intérieur :
 | Quoi | Pourquoi c’est là |
 | --- | --- |
 | Vos **groupes** — noms, réglages du pot à pourboires et des moyens de paiement, texte de l’affiche, objectifs, et votre **liste de demandes de chansons** | pour qu’un groupe existe sur chaque appareil où vous vous connectez |
+| L’**état de la connexion Stripe de chaque groupe** — test ou live, le type et les quatre derniers caractères de la clé (`rk_live_…wxyz`), la date à laquelle vous l’avez connectée, notre identifiant de la connexion, l’identifiant du webhook chez Stripe, et la date à laquelle Stripe nous a joints pour la première fois | pour que chaque appareil puisse indiquer si les pourboires par carte sont connectés |
+| Une **liste des pourboires par carte enregistrés** — l’identifiant Stripe de chaque pourboire, sa place dans votre historique et la date à laquelle nous l’avons enregistré, sans aucun nom ni aucun message | pour qu’un pourboire signalé deux fois ne soit enregistré qu’une fois |
 | **Les réglages de l’app**, y compris vos préférences de notifications | pour qu’un appareil que vous ajoutez soit déjà configuré |
 | **Les enregistrements de sessions et l’historique des pourboires** — y compris **les noms et les messages que les fans joignent à leurs pourboires**, et **toute chanson qu’un fan a demandée** | parce que cet historique est exactement ce que vous avez demandé à voir sur l’autre appareil |
 | La **session en direct** en cours en ce moment | pour qu’un deuxième écran puisse rejoindre le set de ce soir |
-| Vos **appareils** — le nom que chacun se donne (« l’iPhone de Nikita »), sa plateforme et son modèle, sa langue d’interface, la date de première et de dernière apparition, et (si vous avez activé les notifications) un **jeton push** | pour que Réglages → Sécurité puisse les lister, qu’une notification atteigne le bon appareil dans la bonne langue, et que vous puissiez en révoquer un |
+| Vos **appareils** — le nom que chacun se donne (« l’iPhone de Nikita »), sa plateforme et son modèle, sa langue d’interface, s’il s’agit d’un appareil partagé de la salle, pour quels groupes il détient une clé Stripe et les quatre derniers caractères de cette clé, s’il peut scanner un code, l’identifiant du dernier transfert de clé vers lui, la date de première et de dernière apparition, et (si vous avez activé les notifications) un **jeton push** | pour que Réglages → Sécurité puisse les lister, que l’app puisse vous dire où se trouve votre clé, qu’elle puisse transférer la clé vers un autre appareil, qu’une notification atteigne le bon appareil dans la bonne langue, et que vous puissiez en révoquer un |
 | Un petit **document de profil** — le nom de compte que vous avez choisi, le fournisseur utilisé, la version des conditions que vous avez acceptée, dans quelle langue et quand, et la date à laquelle l’app vous a montré pour la première fois une modification de ces conditions | pour que le sélecteur de compte puisse l’étiqueter, et pour que nous sachions quelles conditions s’appliquent à vous |
 | Un **fil de notifications** — une liste plafonnée des pourboires et demandes de chansons récents arrivés alors qu’aucun set n’était en cours | pour que vous puissiez rattraper ce que vous avez manqué |
 
-Et maintenant l’essentiel, dit clairement : **sans compte et avec Stripe seul, le nom et
-le message d’un fan n’atteignent jamais notre serveur. Avec un compte, ils sont stockés
-sur les serveurs de Google, sous l’uid de l’artiste, dans le cadre de l’historique
-synchronisé de cet artiste, et — comme l’expliquent les deux sections suivantes — c’est
-désormais notre serveur qui les y écrit.** Aucun autre compte ne peut les lire, et rien
-n’en est déduit. En tant qu’exploitant, nous avons un accès technique à la base de
-données, et nous ne l’utilisons que pour faire fonctionner, sécuriser et réparer le
-service. Les noms et les messages sont supprimés après **24 mois** ; les montants restent
-aussi longtemps que le groupe.
+Et maintenant l’essentiel, dit clairement : **sans compte et avec Stripe seul, le nom et le
+message d’un fan n’atteignent jamais notre serveur. Avec un compte, ils sont stockés sur les
+serveurs de Google, sous l’uid de l’artiste, dans le cadre de l’historique synchronisé de cet
+artiste**, et — comme l’expliquent les sections suivantes — **c’est désormais le plus souvent
+notre serveur qui les y écrit.** Aucun autre compte ne peut les lire, et rien n’en est déduit.
+En tant qu’exploitant, nous avons un accès technique à la base de données, et nous ne
+l’utilisons que pour faire fonctionner, sécuriser et réparer le service. Les noms et les
+messages sont supprimés après **24 mois** ; les montants restent aussi longtemps que le groupe.
 
 Se déconnecter remet l’appareil en mode local. Cela ne supprime pas les données du compte
 — voir *Supprimer des choses*, ci-dessous.
 
-#### Votre clé Stripe, quand vous vous connectez, passe sur notre serveur
+#### Votre clé Stripe quand vous vous connectez
 
-C’est le plus grand changement, et celui qui mérite le plus d’être lu.
+**Une clé que vous connectez dans l’app actuelle reste sur vos appareils.** L’app l’enregistre
+sur l’appareil où vous la collez et ne l’utilise que pour dialoguer avec Stripe. Notre serveur
+ne peut ni la lire ni l’utiliser. La clé ne passe par notre serveur que si vous la transférez
+vers un autre appareil, et elle est alors chiffrée et nous ne pouvons pas l’ouvrir. Cela vaut
+avec un compte, en tant qu’invité et sans compte.
 
-**Sans compte, votre clé restreinte Stripe ne quitte jamais votre appareil.** C’est le
-Mode un, et il est inchangé.
+- **Dans une app installée**, la clé se trouve dans le trousseau de l’appareil.
+- **Dans un navigateur, la clé d’un artiste connecté se trouve désormais, elle aussi, dans le
+  stockage propre à ce navigateur.** Cette protection est plus faible que celle d’un trousseau
+  : un script malveillant sur notre page pourrait la lire. N’utilisez la version navigateur que
+  sur un appareil auquel vous faites confiance, et préférez une app installée quand vous le
+  pouvez.
+- **Un autre appareil n’obtient la clé que si vous l’y mettez,** en la collant ou en la
+  transférant, voir ci-dessous. Un appareil sans la clé peut quand même lancer des sets et
+  afficher vos pourboires.
+- **Un appareil partagé de la salle ne reçoit jamais de clé.**
 
-**Quand vous vous connectez, elle quitte bien l’appareil — vers nous.** La clé est
-chiffrée (une clé AES-256 propre à chaque secret, elle-même enveloppée par Google Cloud
-KMS) et stockée sur notre serveur, où **aucun compte ne peut la relire, pas même le
-vôtre**. Nos Cloud Functions peuvent la déchiffrer : c’est ainsi qu’elles dialoguent avec
-Stripe en votre nom, et c’est la seule chose à laquelle elles l’utilisent. Elle n’est plus
-jamais remise à un appareil.
+#### Ce que nous conservons à la place de la clé
 
-Parce que la clé vit désormais chez nous, **votre app atteint Stripe en passant par notre
-serveur**, au moyen d’une liste étroite et fixe d’opérations : créer votre lien de
-pourboire, générer un lien de demande de chanson et lire vos propres pourboires. Pendant
-un set, les pourboires passent par notre serveur avant d’arriver sur votre écran et sont
-enregistrés dans l’historique de votre compte (voir plus bas). Si votre clé dispose aussi
-de l’autorisation webhook de Stripe, que nous ne demandons pas, nous enregistrons un
-webhook sur votre compte Stripe, et Stripe nous signale alors chaque pourboire
-directement, y compris entre les sets.
+Si vous êtes connecté avec Apple ou Google, l’app met en place un **webhook** dans votre compte
+Stripe, pour que les pourboires par carte atteignent tous vos appareils. C’est une adresse sur
+notre serveur à laquelle Stripe signale les paiements. Pour chaque groupe, nous conservons :
 
-Donc, dit sans euphémisme : **pour un compte connecté, il y a désormais un serveur
-live.tips sur le chemin entre Stripe et votre historique.** Nous ne touchons toujours
-jamais à l’argent — un pourboire par carte est créé sur votre compte Stripe, arrive sur
-votre solde Stripe et est versé selon votre calendrier Stripe, exactement comme avant. Ce
-qui a changé, c’est le chemin des *données*, pas celui de l’*argent*. Si vous ne vous
-connectez jamais, rien de tout cela ne s’applique et l’app parle toujours directement à
-`api.stripe.com` et à personne d’autre.
+- le **secret de signature** du webhook. Il prouve qu’un signalement provient bien de Stripe.
+  Il ne donne aucun accès à votre compte Stripe. Nous le stockons chiffré (une clé AES-256
+  propre à chaque secret, elle-même enveloppée par Google Cloud KMS) ;
+- les **identifiants** de votre compte, du groupe, du webhook et du webhook qu’il a remplacé,
+  ainsi que le mode, test ou live ;
+- les identifiants de votre **lien de pourboire** et de vos **liens de demande de chanson**, y
+  compris les anciens, avec les titres des chansons, pour que nous puissions reconnaître un
+  pourboire ;
+- une **marque** aléatoire qui montre lesquels de vos groupes partagent un même compte Stripe,
+  pour qu’un paiement par terminal de carte ne soit compté qu’une fois ;
+- **quand** vous avez connecté Stripe, quand Stripe nous a joints pour la première fois, et où
+  nous en sommes dans le relevé de vos pourboires plus anciens.
+
+Aucun compte ne peut lire cet enregistrement, pas même le vôtre. Les éléments dont votre app a
+besoin figurent dans le tableau ci-dessus. L’enregistrement disparaît quand vous déconnectez
+Stripe, supprimez le groupe ou supprimez le compte.
+
+**Un compte invité n’a pas de webhook, et dès que la clé d’un invité ne se trouve plus que sur
+son appareil, nous ne conservons aucun enregistrement de ce type pour elle.** Les pourboires
+par carte n’arrivent que pendant que l’app est ouverte sur l’appareil qui détient la clé. Cet
+appareil interroge lui-même Stripe et enregistre les pourboires dans le compte de l’invité. Il
+en va de même pour un artiste connecté dont la clé n’autorise pas les webhooks, jusqu’à ce
+qu’il en crée une nouvelle.
+
+#### Ce que Stripe nous signale, même quand ce n’est pas un pourboire
+
+Un webhook ne peut pas être limité aux pourboires. **Stripe nous signale chaque passage en
+caisse terminé et chaque paiement réussi sur votre compte Stripe,** y compris ceux qui n’ont
+rien à voir avec live.tips. Un tel signalement peut contenir ce que Stripe sait du payeur,
+comme un nom, une adresse e-mail, un montant et les derniers chiffres d’une carte.
+
+Notre serveur lit chaque signalement pour déterminer s’il s’agit d’un pourboire. **Un
+pourboire** est un paiement effectué par l’un de vos liens live.tips, ou un paiement sur un
+terminal de carte. Les paiements par terminal de carte ne comportent rien qui distingue un
+pourboire d’une vente ; **chacun d’eux compte donc comme un pourboire**, sans nom. Lorsque
+l’app récupère pour la première fois les pourboires antérieurs, elle remonte au plus à deux
+jours avant la création du groupe ; des ventes par terminal de carte antérieures à votre
+connexion de Stripe peuvent donc aussi apparaître comme des pourboires. Si vous vendez aussi
+des choses avec un terminal de carte, utilisez pour cela un compte Stripe distinct.
+
+**De tout le reste, nous ne stockons rien :** aucun nom, aucun montant, aucune copie du
+signalement et aucune entrée de journal reprenant son contenu.
+
+Pendant que vous connectez Stripe, Stripe nous signale aussi une modification de votre lien de
+paiement. L’app effectue cette modification pour tester la connexion, et le signalement ne
+contient rien sur un payeur.
+
+#### Transférer la clé vers un autre appareil
+
+Vous pouvez transférer la clé entre deux appareils connectés à votre compte. L’un affiche un
+code, l’autre le scanne. **La clé passe par notre serveur chiffrée, et nous ne pouvons pas
+l’ouvrir :** ce qui l’ouvre se trouve uniquement dans le code affiché à l’écran, et cela ne
+nous parvient jamais. Tant que le transfert est ouvert, nous conservons aussi les identifiants
+du groupe et de l’appareil qui a fait la demande. La clé chiffrée peut être récupérée pendant
+cinq minutes, et uniquement depuis votre compte. L’enregistrement est supprimé quand l’autre
+appareil a la clé, sinon dans un délai d’environ 15 minutes.
+
+#### Les clés Stripe que nous détenons encore
+
+Les versions antérieures de l’app envoyaient la clé d’un artiste connecté ou d’un invité sur
+notre serveur. Si vous avez connecté Stripe de cette façon, ce qui suit s’applique jusqu’à ce
+que vous fassiez la transition :
+
+- **La clé se trouve encore sur notre serveur,** chiffrée de la même façon que le secret de
+  signature. Aucun compte ne peut la relire, pas même le vôtre. Notre serveur peut la
+  déchiffrer.
+- **Nous ne l’utilisons que pour accéder à Stripe pour vous :** pour créer et modifier vos
+  liens de pourboire et vos liens de demande de chanson, pour lire vos pourboires, et pour
+  gérer un webhook lorsque la clé le permet. Pour cela, votre app atteint Stripe en passant par
+  notre serveur.
+- **Avec la clé, nous conservons** les identifiants de votre compte et du groupe, ainsi que
+  votre lien de pourboire et vos liens de demande de chanson avec les titres des chansons. Si
+  la clé autorisait un webhook, nous conservons aussi son identifiant et son secret de
+  signature.
+- **Quand nous lisons vos pourboires, notre serveur rencontre aussi les autres paiements de
+  votre compte Stripe.** Nous n’en stockons rien.
+- **Une version antérieure de l’app fonctionne toujours de cette façon,** y compris pour une
+  clé que vous y connectez maintenant, tant que notre serveur accepte les clés qui en
+  proviennent. Mettez l’app à jour pour garder une nouvelle clé sur votre appareil.
+
+**Comment cela prend fin.** L’app vous demandera de créer une nouvelle clé dans Stripe, qui
+reste ensuite sur votre appareil. À ce moment-là, elle affiche le dernier jour pour le faire.
+Le délai est de 30 jours, et il commence le même jour pour tout le monde. **Dès que votre
+nouvelle clé est connectée, nous supprimons notre copie de l’ancienne.** Supprimez aussi
+l’ancienne clé dans Stripe ; l’app vous montre laquelle c’est.
+
+**Si vous ne faites pas la transition à temps, nous supprimons la clé stockée après ce jour.**
+Cela peut prendre un certain temps après ce jour. Jusqu’à sa suppression, la clé reste
+chiffrée, et nous ne l’utilisons que comme décrit ci-dessus. Les fans peuvent toujours vous
+payer, mais il se peut que les pourboires par carte n’arrivent plus dans l’app jusqu’à ce que
+vous connectiez une nouvelle clé. Nous conservons l’enregistrement des liens de pourboire du
+groupe, sans la clé, pour que vos liens soient toujours reconnus quand vous revenez.
+
+#### Ce que change la connexion
+
+Dit sans euphémisme : **pour un compte connecté, il y a un serveur live.tips sur le chemin
+entre Stripe et votre historique.** Nous ne touchons toujours jamais à l’argent — un pourboire
+par carte est créé sur votre compte Stripe, arrive sur votre solde Stripe et est versé selon
+votre calendrier Stripe. Ce que change la connexion, c’est le chemin des *données*, pas celui
+de l’*argent*. Si vous ne vous connectez jamais, rien de tout cela ne s’applique et l’app parle
+toujours directement à `api.stripe.com` et à personne d’autre.
 
 #### Ajouter un appareil avec un QR code
 
-Pour ajouter un appareil, vous affichez un QR code depuis un appareil déjà connecté. Le
-code est aléatoire, **à usage unique, et expire au bout de deux minutes**, et le nouvel
-appareil n’obtient rien tant que vous n’avez pas appuyé sur *confirmer* sur l’ancien.
-Pendant que cette poignée de main est ouverte, nous conservons le code, le nom que le
-nouvel appareil s’est donné et sa plateforme — et l’enregistrement est supprimé à
-l’expiration. Un QR code photographié ne sert à rien sans votre appui de confirmation.
+Pour ajouter un appareil, vous affichez un QR code depuis un appareil déjà connecté. Le code
+est aléatoire, **à usage unique, et expire au bout de deux minutes**, et le nouvel appareil
+n’obtient rien tant que vous n’avez pas appuyé sur *confirmer* sur l’ancien. Pendant que cette
+poignée de main est ouverte, nous conservons le code, le nom que le nouvel appareil s’est donné
+et sa plateforme — et l’enregistrement est supprimé à l’expiration. Un QR code photographié ne
+sert à rien sans votre appui de confirmation. Ajouter un appareil ne lui donne jamais votre clé
+Stripe.
 
 ## Demandes de chansons
 
@@ -277,6 +382,12 @@ train de faire un set**, afin que vous soyez au courant du pourboire que vous au
 sinon manqué. Un pourboire qui arrive pendant que votre scène est en direct n’envoie rien
 — vous êtes déjà en train de le regarder.
 
+Il y a une exception. Si notre serveur détient encore votre clé Stripe, nous vous envoyons
+aussi **un seul** rappel, avant le dernier jour pour créer une nouvelle clé qui reste sur
+votre appareil. Il est envoyé à chaque appareil sur lequel vous avez activé les
+notifications. Nous notons dans votre compte quand nous l’avons envoyé, afin que vous ne le
+receviez pas deux fois. Cette note est supprimée avec votre compte.
+
 - Pour délivrer une push, le **Firebase Cloud Messaging (FCM)** de Google a besoin d’un
   **jeton push** pour l’appareil. Sur les appareils Apple, le message passe aussi par
   Apple. Nous stockons le jeton, ainsi que la langue d’interface de l’appareil, sur
@@ -298,9 +409,9 @@ sinon manqué. Un pourboire qui arrive pendant que votre scène est en direct n�
 
 ## Où tout cela vit physiquement
 
-Cloud Firestore, nos Cloud Functions et la clé Cloud KMS qui enveloppe votre secret Stripe
-sont hébergés dans l’**Union européenne** — la base de données dans la multirégion `eur3`
-de Google, les fonctions et le trousseau de clés dans `europe-west1`.
+Cloud Firestore, nos Cloud Functions et la clé Cloud KMS qui protège les secrets mentionnés
+ci-dessus sont hébergés dans l’**Union européenne** — la base de données dans la multirégion
+`eur3` de Google, les fonctions et le trousseau de clés dans `europe-west1`.
 
 **Firebase Authentication s’exécute aux États-Unis.** Si vous vous connectez, votre
 identifiant d’utilisateur et, sauf si vous êtes un invité, votre adresse e-mail et votre
@@ -340,13 +451,18 @@ La façon dont vos pourboires vous parviennent dépend du mode :
 - **Sans compte**, l’app de l’artiste lit ses propres pourboires depuis Stripe à l’aide
   de la clé restreinte de l’artiste — directement de l’appareil vers `api.stripe.com`.
   **Il n’y a aucun serveur live.tips sur ce chemin.**
-- **Quand vous êtes connecté**, la clé vit sur notre serveur (chiffrée, comme ci-dessus),
-  et l’app lit les pourboires à travers ce serveur. Si la clé autorise les webhooks,
-  Stripe nous rapporte aussi chaque pourboire directement. Les pourboires sont conservés
-  dans l’historique Firestore propre à cet artiste. **Dans ce mode, il y a un serveur
-  live.tips sur le chemin** — pour les données du pourboire, jamais pour l’argent. Le nom
-  et le message d’un fan, s’il en a laissé, voyagent avec le pourboire jusque dans
-  l’historique propre à cet artiste et s’arrêtent là.
+- **Quand vous êtes connecté avec Apple ou Google**, Stripe signale les paiements à notre
+  serveur, et nous enregistrons les pourboires dans l’historique Firestore propre à cet
+  artiste. Un appareil qui détient la clé lit aussi lui-même les pourboires depuis Stripe,
+  pendant un set et pour rattraper les précédents, et les envoie à notre serveur, qui stocke
+  chaque pourboire une seule fois. **Dans ce mode, il y a un serveur live.tips sur le chemin**
+  — pour les données du pourboire, jamais pour l’argent. Le nom et le message d’un fan, s’il en
+  a laissé, voyagent avec le pourboire jusque dans l’historique propre à cet artiste et
+  s’arrêtent là. Avec chaque pourboire, nous conservons la référence du paiement chez Stripe.
+- **En tant qu’invité**, l’appareil lit les pourboires directement depuis Stripe et les
+  enregistre dans l’historique Firestore propre à l’invité.
+- **Tant que nous détenons encore une clé antérieure**, l’app lit les pourboires depuis Stripe
+  en passant par notre serveur.
 
 ## Le relais — uniquement si Revolut, MobilePay ou Monzo sont activés
 
@@ -449,11 +565,11 @@ nombre. Il ne contient aucune donnée de fan.
 
 | Qui | Ce qu’ils reçoivent | Pourquoi |
 | --- | --- | --- |
-| **Google (Firebase)** | Les comptes, les données synchronisées d’un artiste connecté, la clé Stripe chiffrée, le relais, les jetons push et leur livraison, les journaux serveur | Le compte facultatif, le relais facultatif et les notifications push |
-| **Google Cloud KMS** | La clé qui enveloppe le secret Stripe d’un artiste connecté (jamais le secret en clair) | Garder la clé Stripe stockée illisible au repos |
+| **Google (Firebase)** | Les comptes, les données synchronisées d’un artiste connecté, le secret de signature chiffré, une clé Stripe que nous détenons encore (chiffrée), une clé en transit entre deux appareils (chiffrée, et que nous ne pouvons pas ouvrir), les signalements que Stripe nous envoie, le relais, les jetons push et leur livraison, les journaux serveur | Le compte facultatif, le relais facultatif et les notifications push |
+| **Google Cloud KMS** | Les clés qui enveloppent un secret de signature ou une clé Stripe que nous détenons encore (jamais le secret en clair) | Les garder illisibles au repos |
 | **Apple** | Votre connexion, si vous utilisez Se connecter avec Apple, et les notifications push sur les appareils Apple | La connexion et les notifications push |
 | **Services de taux de change** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | L’adresse IP de l’appareil qui demande les taux du jour | Afficher les montants dans une seule devise |
-| **Stripe** | Les données de paiement du fan, en tant que responsable du traitement indépendant ; et, pour un artiste connecté, les requêtes que notre serveur effectue avec sa clé et les éventuels événements de pourboire envoyés à notre webhook | Les pourboires par carte |
+| **Stripe** | Les données de paiement du fan, en tant que responsable du traitement indépendant ; les requêtes que l’app effectue avec la clé de l’artiste, directement depuis l’appareil ; et, tant que nous détenons encore une clé antérieure, les requêtes que notre serveur effectue avec elle | Les pourboires par carte |
 | **Cloudflare** | L’IP et le user-agent de toute personne qui charge ce site ; les statistiques de visite décrites ci-dessus ; et l’IP du fan, pour la vérification Turnstile sur la page de pourboires. Et notre DNS. | Distribuer et protéger le site, compter les visites, tenir les bots à l’écart du formulaire de pourboire |
 | **Resend** | L’adresse e-mail, le nom et le texte d’un message que nous envoyons à un utilisateur connecté | L’envoi d’e-mails depuis live.tips |
 | **GitHub** | L’IP et le user-agent de toute personne qui charge ce site | L’hébergement du site |
@@ -464,15 +580,17 @@ Nous ne vendons rien à personne, et il n’y a personne d’autre sur cette lis
 
 ## Base légale, si vous en avez besoin (RGPD)
 
-- Faire fonctionner un compte que vous avez demandé, synchroniser vos propres données vers
-  vos propres appareils, conserver votre clé Stripe, faire fonctionner le relais pour un
-  artiste qui l’a activé et envoyer une push que vous avez activée : **exécution d’un
-  contrat** avec l’artiste, article 6, paragraphe 1, point b).
-- Afficher le pourboire d’un fan sur l’écran de l’artiste et le conserver dans
-  l’historique de l’artiste : **intérêt légitime**, article 6, paragraphe 1, point f). Cet
-  intérêt est celui de l’artiste, qui est de voir et d’enregistrer les pourboires qu’il
-  reçoit. Le nom et le message sont facultatifs, et vous pouvez vous opposer à ce
-  traitement.
+- Faire fonctionner un compte que vous avez demandé, synchroniser vos propres données vers vos
+  propres appareils, connecter votre compte Stripe, faire passer une clé chiffrée entre vos
+  appareils, conserver une clé Stripe antérieure jusqu’à ce que vous fassiez la transition,
+  faire fonctionner le relais pour un artiste qui l’a activé et envoyer une push que vous avez
+  activée : **exécution d’un contrat** avec l’artiste, article 6, paragraphe 1, point b).
+- Pour les pourboires des fans, et pour les autres paiements que nous voyons sur le compte
+  Stripe d’un artiste, c’est l’artiste qui décide et nous agissons pour l’artiste. La base
+  légale est donc celle de l’artiste : normalement l’**intérêt légitime**, article 6,
+  paragraphe 1, point f), à voir et à enregistrer les pourboires qu’il reçoit et à les
+  retrouver parmi ses paiements. Le nom et le message sont facultatifs, et vous pouvez vous
+  opposer à ce traitement. Des paiements qui ne sont pas des pourboires, nous ne stockons rien.
 - Limitation de débit, Turnstile, quotas fondés sur l’IP hachée et révocation
   d’appareils : **intérêt légitime**, article 6, paragraphe 1, point f), à empêcher qu’un
   service gratuit et ouvert ne soit détruit par les bots et la fraude, et à garder les
@@ -482,43 +600,57 @@ Nous ne vendons rien à personne, et il n’y a personne d’autre sur cette lis
   légitime** à savoir si le projet est utilisé et à informer ses utilisateurs de ce qui
   les concerne. Vous pouvez vous opposer à l’un comme à l’autre à tout moment.
 
-Vous n’êtes pas obligé de nous fournir des données. Sans compte, nous ne pouvons
-simplement pas proposer la synchronisation, et sans votre clé Stripe, nous ne pouvons pas
-afficher les pourboires par carte. Nous ne prenons à votre sujet, par des moyens
-automatisés, aucune décision produisant des effets juridiques ou des effets significatifs
-similaires.
+Vous n’êtes pas obligé de nous fournir des données. Sans compte, nous ne pouvons simplement pas
+proposer la synchronisation, et sans clé Stripe sur l’un de vos appareils, l’app ne peut pas
+connecter les pourboires par carte. Nous ne prenons à votre sujet, par des moyens automatisés,
+aucune décision produisant des effets juridiques ou des effets significatifs similaires.
 
 ## Supprimer des choses
 
 Cela compte plus que n’importe quelle promesse que nous pourrions faire à ce sujet, alors
 voici exactement ce qui existe aujourd’hui.
 
+- **Votre clé Stripe** : vous déconnecter de votre compte la supprime de cet appareil.
+  Déconnecter Stripe dans l’app la supprime de l’appareil sur lequel vous le faites ; vos
+  autres appareils gardent leur copie jusqu’à ce que vous l’y supprimiez ou que vous vous y
+  déconnectiez. Seule la suppression de la clé dans Stripe y met fin partout.
+- **Le webhook** : quand vous déconnectez Stripe, supprimez un groupe ou supprimez votre compte
+  sur un appareil qui détient la clé, l’app retire le webhook de votre compte Stripe. Tant que
+  nous détenons encore une clé antérieure, c’est notre serveur qui le fait à sa place. Sans
+  clé, ni l’une ni l’autre ne le peut, et l’app vous indique ce qu’il vous reste à supprimer
+  dans Stripe. Dans tous les cas, nous supprimons ce qui se trouve de notre côté et refusons
+  tout ce que Stripe envoie encore.
 - **Sans compte** : supprimez vos profils dans l’app, puis désinstallez-la. Si vous aviez
   une page de pourboires, supprimez-la d’abord ; sinon, elle est supprimée après 90 jours
   d’inactivité.
-- **Un groupe** : supprimer un groupe dans l’app efface les données cloud de ce groupe —
-  ses réglages, ses clés, ses sessions, son historique de pourboires, sa page de
-  pourboires et ses entrées dans le fil de notifications — en même temps que la copie sur
-  l’appareil. L’opération se termine peu après la suppression du groupe.
+- **Un groupe** : supprimer un groupe dans l’app efface les données cloud de ce groupe — ses
+  réglages, son secret de signature, une clé Stripe que nous détenons encore, ses sessions, son
+  historique de pourboires, sa page de pourboires et ses entrées dans le fil de notifications —
+  en même temps que la copie sur l’appareil. L’opération se termine peu après la suppression du
+  groupe.
 - **Une page de pourboires** : supprimez-la ou régénérez-la dans l’app et elle est effacée
   du relais aussitôt, pourboires en attente compris.
 - **Les notifications push** : désactivez-les sur un appareil et son jeton push est
   supprimé. Le fil de notifications se vide avec le groupe ou le compte.
-- **Un appareil** : Réglages → Sécurité liste vos appareils. Vous pouvez en révoquer un,
-  ou vous déconnecter partout ailleurs. Se déconnecter partout ailleurs met fin aux autres
-  sessions ; un appareil révoqué individuellement est déconnecté la prochaine fois qu’il
-  est en ligne.
+- **Un appareil** : Réglages → Sécurité liste vos appareils. Vous pouvez en révoquer un, ou
+  vous déconnecter partout ailleurs. Se déconnecter partout ailleurs met fin aux autres
+  sessions ; un appareil révoqué individuellement est déconnecté la prochaine fois qu’il est en
+  ligne, et sa clé Stripe est supprimée à ce moment-là. Un appareil volé peut garder la clé ;
+  supprimez donc aussi cette clé dans Stripe.
 - **Votre compte entier** : l’app le supprime, depuis les réglages de connexion de votre
-  compte, avec tous les groupes, pages de pourboires, historiques et appareils qu’il
-  contient, la clé Stripe que nous détenons et tout webhook que nous avons ajouté. Si vous
-  ne pouvez pas accéder à l’app, écrivez à
-  **[contact@live.tips](mailto:contact@live.tips)** et nous le ferons à la main.
-- **Ce qui reste un certain temps** : les enregistrements techniques nécessaires pour
-  terminer la suppression et pour ignorer les messages répétés de Stripe, pendant quelques
-  jours, et les éventuelles sauvegardes de la base de données jusqu’à leur expiration. Les
-  produits, les prix, les liens de demande de chanson et les paiements présents dans le
-  compte Stripe de l’artiste appartiennent à l’artiste et y restent ; l’artiste peut
-  désactiver les liens dans Stripe.
+  compte, avec tous les groupes, pages de pourboires, historiques et appareils qu’il contient,
+  les secrets de signature et toute clé Stripe que nous détenons encore. Vos autres appareils
+  quittent ensuite le compte d’eux-mêmes et suppriment les clés Stripe de ce compte : un
+  appareil où l’app est ouverte, peu après ; un appareil où elle est fermée ou qui est hors
+  ligne, la prochaine fois que vous y ouvrez l’app avec une connexion. Si vous ne pouvez pas
+  accéder à l’app, écrivez à **[contact@live.tips](mailto:contact@live.tips)** et nous le
+  ferons à la main.
+- **Ce qui reste un certain temps** : les enregistrements techniques nécessaires pour terminer
+  la suppression, pour empêcher vos autres appareils d’écrire dans un compte supprimé et pour
+  ignorer les messages répétés de Stripe, pendant quelques jours, et les éventuelles
+  sauvegardes de la base de données jusqu’à leur expiration. Les produits, les prix, les liens
+  de demande de chanson et les paiements présents dans le compte Stripe de l’artiste
+  appartiennent à l’artiste et y restent ; l’artiste peut désactiver les liens dans Stripe.
 - **Comptes inutilisés** : nous ne supprimons pas automatiquement un compte parce qu’il
   n’est pas utilisé. Supprimez-le vous-même, ou demandez-nous de le faire.
 

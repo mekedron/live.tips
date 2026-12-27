@@ -1,8 +1,8 @@
 ---
 title: Nutzungsbedingungen
 description: live.tips ist kostenlose Open-Source-Software. Wir sind kein Zahlungsdienstleister, wir halten dein Geld nie, und wir versprechen nichts über Trinkgelder, die wir nicht sehen können. Die Einzelheiten, in klaren Worten.
-updated: 2026-12-23
-updated_label: Zuletzt aktualisiert am 23. Dezember 2026
+updated: 2026-12-27
+updated_label: Zuletzt aktualisiert am 27. Dezember 2026
 ---
 
 Diese Bedingungen gelten für die live.tips-App, diese Website, das optionale
@@ -11,9 +11,11 @@ live.tips-**Konto** und das optionale Relay hinter den Trinkgeldseiten unter
 Entwickler — kein Unternehmen, kein Team — und ist als freie und quelloffene Software unter
 der [MIT-Lizenz](https://github.com/mekedron/live.tips/blob/main/LICENSE) veröffentlicht.
 
-Du akzeptierst diese Bedingungen, wenn du ein Konto oder eine Trinkgeldseite anlegst. Wenn du sie
-nicht akzeptierst, leg keines von beiden an. Die Regeln für Fans, die Grenzen unserer Haftung und
-die Regeln zu Inhalten gelten für alle, die den gehosteten Dienst nutzen.
+Du akzeptierst diese Bedingungen, wenn du ein Konto oder eine Trinkgeldseite anlegst oder wenn
+du einen Stripe-Schlüssel mit deinem Konto verbindest und die App neben dem Button sagt, dass
+du sie akzeptierst, indem du fortfährst. Wenn du sie nicht akzeptierst, tu nichts davon. Die
+Regeln für Fans, die Grenzen unserer Haftung und die Regeln zu Inhalten gelten für alle, die
+den gehosteten Dienst nutzen.
 
 Wenn du mit live.tips auftrittst, musst du **mindestens 18 Jahre alt** sein oder die Zustimmung
 deiner Eltern oder deines Vormunds haben.
@@ -116,18 +118,32 @@ Du bist verantwortlich für:
   Gegenleistung zu geben.
 - **Was du veröffentlichst.** Dein Künstlername und deine Nachricht erscheinen auf einer
   öffentlichen Trinkgeldseite; halte sie rechtmäßig und mach sie dir zu eigen.
-- **Deinen Stripe-Schlüssel.** Es ist ein eingeschränkter Schlüssel, den du dir selbst
-  erstellt hast. **Ohne Konto liegt er nur auf deinem Gerät.** Meldest du dich an, wandert er
-  auf unseren Server, wo er verschlüsselt gespeichert wird und ihn kein Konto zurücklesen
-  kann, nicht einmal deines. Unser Server kann ihn entschlüsseln und tut das nur, um für
-  dich dein Stripe-Konto zu erreichen; deine Geräte nutzen den Schlüssel nur über uns. Indem du
-  einen Schlüssel verbindest, während du angemeldet bist, ermächtigst du uns, ihn zu verwenden, um
-  deine Trinkgeld-Links zu erstellen und zu verwalten, deine Trinkgeld-Aufzeichnungen zu lesen und,
-  wo der Schlüssel es zulässt, einen Webhook zu registrieren. Erteile nur die Berechtigungen, die
-  wir auflisten. Nach den Bedingungen von Stripe bleibst du für dein Stripe-Konto verantwortlich:
-  Behandle ein Gerät, das den Schlüssel hält, so, wie du Bargeld behandeln würdest, und widerrufe
-  den Schlüssel in deinem Stripe-Dashboard, wenn eines abhandenkommt. Erfahren wir, dass ein
-  Schlüssel, den wir verwahren, möglicherweise offengelegt wurde, sagen wir es dir unverzüglich.
+- **Deinen Stripe-Schlüssel.** Es ist ein eingeschränkter Schlüssel, den du dir selbst erstellt
+  hast. **Ein Schlüssel, den du in der aktuellen App verbindest, liegt nur auf deinen eigenen
+  Geräten**, mit oder ohne Konto. Unser Server kann ihn nicht lesen, auch dann nicht, wenn du
+  ihn zwischen deinen Geräten überträgst. Die App nutzt ihn, um deine Trinkgeld-Links zu
+  erstellen und zu verwalten und um deine Trinkgeld-Aufzeichnungen zu lesen. Wenn du dich mit
+  Apple oder Google anmeldest, nutzt die App ihn auch, um einen Webhook zu registrieren, und du
+  ermächtigst uns, die Zahlungsmeldungen zu empfangen, die Stripe dann sendet, das
+  Signaturgeheimnis des Webhooks aufzubewahren und die Trinkgelder zu speichern. Erteile nur
+  die Berechtigungen, die die App auflistet. Nach den Bedingungen von Stripe bleibst du für
+  dein Stripe-Konto verantwortlich: Behandle ein Gerät, das den Schlüssel hält, so, wie du
+  Bargeld behandeln würdest, übertrage den Schlüssel nur auf ein Gerät, das dir gehört, und
+  lösche den Schlüssel in deinem Stripe-Dashboard, wenn ein Gerät abhandenkommt. Wir haben
+  keine Kopie, die wir öffnen können, und können dir einen verlorenen Schlüssel nicht
+  zurückgeben.
+- **Einen Stripe-Schlüssel, den wir noch verwahren.** Wenn du Stripe verbunden hast, während du
+  in einer früheren Version der App angemeldet warst, hat unser Server diesen Schlüssel noch,
+  verschlüsselt, und nutzt ihn nur, um für dich dein Stripe-Konto zu erreichen, wozu du uns
+  ermächtigt hast. Das endet, wenn du in der aktuellen App einen neuen Schlüssel verbindest:
+  Dann löschen wir unsere Kopie. Die App wird dich darum bitten und den letzten Tag anzeigen.
+  Es ist für alle derselbe Tag, 30 Tage nachdem die App erstmals beginnt, Künstler zu bitten,
+  auch wenn du die App erst später öffnest. **Nach diesem Tag löschen wir die Schlüssel, die
+  übrig sind**, und Kartentrinkgelder kommen möglicherweise nicht mehr in der App an, bis du
+  einen neuen Schlüssel verbindest. Dein Geld ist davon nicht betroffen.
+- **Falls ein Geheimnis offengelegt wird.** Erfahren wir, dass ein Stripe-Schlüssel oder ein
+  Signaturgeheimnis, das wir verwahren, möglicherweise offengelegt wurde, sagen wir es dir
+  unverzüglich.
 - **Deine Bands und die Fan-Nachrichten, die du auf den Bildschirm bringst.** Ein Name und
   eine Nachricht werden einem Raum voller Menschen gezeigt, und was du dort zeigst, ist deine
   Verantwortung. live.tips prüft es nicht, bevor es erscheint.

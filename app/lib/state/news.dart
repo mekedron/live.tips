@@ -11,10 +11,20 @@ import '../domain/news_entries.g.dart';
 import 'auth_providers.dart';
 import 'live_session_controller.dart';
 import 'providers.dart';
+import 'stripe_move.dart';
 import 'venue_providers.dart';
 
 /// Every entry this build ships, newest first. A seam for tests.
-final newsEntriesProvider = Provider<List<NewsEntry>>((ref) => kNews);
+final shippedNewsProvider = Provider<List<NewsEntry>>((ref) => kNews);
+
+/// The entries that are out: news of the key move waits for its switch.
+final newsEntriesProvider = Provider<List<NewsEntry>>((ref) {
+  final moving = ref.watch(stripeMoveEndsProvider) != null;
+  return [
+    for (final e in ref.watch(shippedNewsProvider))
+      if (moving || !e.withKeyMove) e,
+  ];
+});
 
 /// What this device remembers about the news, by entry id. It never leaves the
 /// device.
@@ -83,13 +93,14 @@ final newsMarksProvider =
 
 /// Everything that is true about the artist, for entries that address some.
 Set<NewsAudience> _audience(Ref ref) {
-  final (:demo, :stripe) = ref.watch(
-      appStateProvider.select((s) => (demo: s.demo, stripe: s.hasStripe)));
+  final (:demo, :stripe, :onServer) = ref.watch(appStateProvider.select((s) =>
+      (demo: s.demo, stripe: s.hasStripe, onServer: s.stripeOnServer)));
   final account =
       ref.watch(accountsDirectoryProvider.select((d) => !d.active.isLocal));
   return {
     if (stripe && !demo) NewsAudience.stripe,
     if (account && !demo) NewsAudience.account,
+    if (onServer && !demo) NewsAudience.stripeOnServer,
   };
 }
 

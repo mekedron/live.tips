@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/money.dart';
 import '../../core/theme.dart';
+import '../../data/stripe/stripe_problem.dart';
 import '../../l10n/app_localizations.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/tip.dart';
@@ -27,6 +28,9 @@ import '../settings/stage_preview_screen.dart';
 import '../settings/stage_settings_section.dart';
 import '../setup/jar_setup_screen.dart';
 import '../shell/app_shell.dart';
+import '../stripe/stripe_key_sheet.dart';
+import '../stripe/stripe_move_card.dart';
+import '../stripe/stripe_tips_line.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -278,6 +282,7 @@ class _MobileHome extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
                   const BandNameButton(fontSize: 24, weight: FontWeight.w700),
+                  const StripeHomeCard(),
                   const _ReprintNoticeCard(),
                   const PushNudgeCard(),
                   const SizedBox(height: 14),
@@ -329,6 +334,7 @@ class _DesktopHome extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const BandNameButton(fontSize: 32, weight: FontWeight.w800),
+              const StripeHomeCard(),
               const _ReprintNoticeCard(),
               const SizedBox(height: 28),
               Row(
@@ -1155,13 +1161,15 @@ class _NewTipLinkButton extends ConsumerWidget {
         // thank-you message plus a warning that the old link and its QR
         // codes stop working. The old link is only retired once the new one
         // is created. Connected mode confirms, then swaps the relay jar.
-        onPressed: () => connected
-            ? confirmAndRegenerateRelayJar(context, ref)
-            : Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const JarSetupScreen(recreate: true),
-                ),
-              ),
+        onPressed: () async {
+          if (connected) return confirmAndRegenerateRelayJar(context, ref);
+          if (!await ensureStripeKey(context, ref) || !context.mounted) return;
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const JarSetupScreen(recreate: true),
+            ),
+          );
+        },
         style: TextButton.styleFrom(
           foregroundColor: c.textSecondary,
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1185,14 +1193,19 @@ class _NewTipLinkButton extends ConsumerWidget {
 /// One preview list from two feeds: the Stripe API's latest tips and
 /// the device-local tip-page (Revolut/MobilePay) archive — which Stripe
 /// never sees, so without this merge relay tips were invisible here.
-/// Both inputs arrive newest-first; the result is newest-first, capped.
+/// The server's archive holds card tips too, so one tip can be in both: it is
+/// shown once. Both inputs arrive newest-first; the result is newest-first,
+/// capped.
 @visibleForTesting
 List<Tip> mergeRecentTips(
   List<Tip> stripe,
   List<Tip> relay, {
   int limit = 5,
 }) {
-  final merged = [...stripe.take(limit), ...relay.take(limit)]
+  final merged = {
+    for (final tip in [...relay, ...stripe])
+      tip.id: tip,
+  }.values.toList()
     ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   return merged.take(limit).toList();
 }
@@ -1207,9 +1220,6 @@ class _RecentTipsCard extends ConsumerWidget {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
     final recent = ref.watch(recentTipsProvider);
-    // Refreshed by the session controller the moment a tip-page tip lands,
-    // so this card updates mid-session — just like it shows Stripe tips.
-    final relayRecent = ref.watch(relayHistoryProvider);
 
     return LtCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -1251,52 +1261,70 @@ class _RecentTipsCard extends ConsumerWidget {
             )
           else
             recent.when(
-              data: (tips) {
-                final shown = mergeRecentTips(tips, relayRecent);
-                return shown.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(
-                          context.s.t('home.no_tips_yet'),
-                          style: TextStyle(
-                            fontFamily: kFontBody,
-                            fontSize: 13.5,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      )
-                    : Column(
-                        children: [
-                          for (var i = 0; i < shown.length; i++) ...[
-                            if (i > 0) Divider(height: 1, color: c.divider),
-                            TipTile(
-                              tip: shown[i],
-                              showTime: !compact,
-                            ),
-                          ],
-                        ],
-                      );
-              },
+              // After "Try again" the list says that it is trying.
+              skipLoadingOnRefresh: recent.value?.problem == null,
+              data: (latest) => _list(context, ref, latest),
               loading: () => const Padding(
                 padding: EdgeInsets.all(20),
                 child: Center(
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 ),
               ),
-              error: (error, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  context.s.t('home.recent_tips_error', {'error': error}),
-                  style: TextStyle(
-                    fontFamily: kFontBody,
-                    fontSize: 13,
-                    color: c.danger,
-                  ),
-                ),
-              ),
+              error: (_, _) => _list(
+                  context, ref, (tips: null, problem: StripeProblem.busy)),
             ),
         ],
       ),
+    );
+  }
+
+  Widget _list(BuildContext context, WidgetRef ref, LatestCardTips latest) {
+    final c = context.lt;
+    final app = ref.watch(appStateProvider);
+    ref.watch(repoRevisionProvider);
+    final shown = mergeRecentTips(
+      latest.tips ??
+          (app.hasStripe
+              ? storedCardTips(
+                  ref.watch(accountDataRepositoryProvider), app.accountId)
+              : const []),
+      // Refreshed by the session controller the moment a tip-page tip lands,
+      // so this card updates mid-session — just like it shows Stripe tips.
+      ref.watch(relayHistoryProvider),
+    );
+    final problem = stripeListProblem(app, latest.problem);
+    // Above stored tips the card on top of Home already speaks of the key.
+    final line = problem == null || problem.needsNewKey && shown.isNotEmpty
+        ? null
+        : StripeTipsLine(
+            problem: problem,
+            empty: shown.isEmpty,
+            onRetry: () => ref.invalidate(recentTipsProvider),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?line,
+        if (shown.isEmpty && line == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              context.s.t('home.no_tips_yet'),
+              style: TextStyle(
+                fontFamily: kFontBody,
+                fontSize: 13.5,
+                color: c.textSecondary,
+              ),
+            ),
+          ),
+        for (var i = 0; i < shown.length; i++) ...[
+          if (i > 0) Divider(height: 1, color: c.divider),
+          TipTile(
+            tip: shown[i],
+            showTime: !compact,
+          ),
+        ],
+      ],
     );
   }
 }

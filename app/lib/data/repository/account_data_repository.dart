@@ -9,6 +9,14 @@ import '../../domain/tip_jar.dart';
 import '../local_store.dart';
 import '../secure_store.dart';
 
+/// Waits a moment for the database's answer to [write], and throws when it is a
+/// no. A cloud database answers only with a network, so without an answer it
+/// goes on: the app has the change already, and it is sent later. False when
+/// it did: a change that is not sent yet can be lost with the app.
+Future<bool> answeredSoon(Future<void> write) => write
+    .then((_) => true)
+    .timeout(const Duration(seconds: 5), onTimeout: () => false);
+
 /// Everything a band (and the device) persists, behind one seam: the
 /// local no-account profile is served by [LocalStoreRepository] over
 /// SharedPreferences + the keychain, and a signed-in account will be served
@@ -84,25 +92,20 @@ abstract interface class AccountDataRepository {
       String accountId, LiveSession session, String? cursor);
   Future<void> clearActiveSession(String accountId);
 
-  /// The band's server-held Stripe key, when there is one. Synchronous and
-  /// from the same mirror as [readTipJar], so the two always arrive together.
-  /// Always null for the local profile, whose key never leaves the device.
+  /// What the band doc says about the band's Stripe connection. Synchronous
+  /// and from the same mirror as [readTipJar], so the two always arrive
+  /// together. Always null for the local profile, which has no server.
   StripeConnection? readStripeConnection(String accountId);
 
   // --- Secrets (keychain-backed; reads/writes may throw transiently) ---
 
-  /// The key as long as THIS device holds it; null once the server does.
+  /// The key THIS device holds; null while the server still has it.
   Future<String?> readApiKey(String accountId);
 
-  /// Connects [key]. Locally that is a keychain write. For a cloud band it
-  /// hands the key to the server, which keeps the only copy: it needs the
-  /// network, and throws the app's Stripe exceptions with nothing changed when
-  /// it fails. [paymentLinkId] is the jar made with this key.
-  Future<void> writeApiKey(String accountId, String key,
-      {String? paymentLinkId});
+  /// Saves [key] on this device. It goes nowhere else.
+  Future<void> writeApiKey(String accountId, String key);
 
-  /// Disconnects. Same split: a cloud band's key is only gone once the server
-  /// says so, and this throws until then.
+  /// Removes the key from this device, and from nothing else.
   Future<void> deleteApiKey(String accountId);
   Future<String?> readRelaySecret(String accountId);
   Future<void> writeRelaySecret(String accountId, String secret);
@@ -289,8 +292,7 @@ class LocalStoreRepository implements AccountDataRepository {
   StripeConnection? readStripeConnection(String accountId) => null;
 
   @override
-  Future<void> writeApiKey(String accountId, String key,
-          {String? paymentLinkId}) =>
+  Future<void> writeApiKey(String accountId, String key) =>
       _secure.writeApiKey(accountId, key);
 
   @override

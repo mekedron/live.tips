@@ -238,13 +238,14 @@ la tablette entre deux sets, et la couche des mille petites décisions sur ce qu
 quand le wifi de la salle lâche en plein set.
 
 C'est exactement ce qu'est [live.tips](https://github.com/mekedron/live.tips) : cette
-architecture-là, finie, sous licence MIT. La clé restreinte avec ces cinq permissions —
-plus *Charges: Read*, pour voir les pourboires réglés sur un terminal de carte —, la
-boucle à curseur sur `/v1/events`, la création Product/Price/Payment Link — le tout
-tournant sur l'appareil de l'artiste, contre son propre compte. Sans compte, il n'y a
-aucun serveur live.tips sur le chemin Stripe ; si vous vous connectez pour un deuxième
-appareil, la clé et le sondage passent chez nous. Dans la version navigateur sans compte,
-la clé se trouve bel et bien dans le stockage propre au navigateur : utilisez donc une app
+architecture-là, finie, sous licence MIT. La clé restreinte avec ces cinq permissions — plus
+*Charges: Read*, pour voir les pourboires réglés sur un terminal de carte —, la boucle à
+curseur sur `/v1/events`, la création Product/Price/Payment Link — le tout tournant sur
+l'appareil de l'artiste, contre son propre compte. Sans compte, il n'y a aucun serveur
+live.tips sur le chemin Stripe ; si vous vous connectez pour un deuxième appareil, la clé que
+vous connectez reste toujours sur vos appareils, et vos pourboires sont enregistrés sur notre
+serveur, signalés par un webhook sauf si vous êtes un invité. Dans la version navigateur, la
+clé se trouve bel et bien dans le stockage propre au navigateur : utilisez donc une app
 installée quand vous le pouvez. Il n'y a de solde live.tips nulle part, ce que nous avons
 détaillé dans [comment live.tips gère l'argent](post:how-live-tips-handles-money).
 

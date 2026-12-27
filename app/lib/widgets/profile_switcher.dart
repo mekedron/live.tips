@@ -9,6 +9,7 @@ import '../domain/band_account.dart';
 import '../domain/pending_redirect.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/venue/venue_reapproval_screen.dart';
+import '../features/stripe/stripe_leaving.dart';
 import '../l10n/app_localizations.dart';
 import '../state/auth_providers.dart';
 import '../state/live_session_controller.dart';
@@ -612,14 +613,18 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
     return;
   }
   final anonymous = user.kind == AccountKind.anonymous;
-  final choice = await showDialog<_SignOutChoice>(
-    context: context,
-    builder: (context) => AlertDialog(
+  final choice = await askWithStripeKeysAtStake<_SignOutChoice>(
+    context,
+    ref,
+    builder: (context, warning) => AlertDialog(
+      constraints: const BoxConstraints(maxWidth: 440),
+      scrollable: true,
       title: Text(s.t('settings.account.sign_out_title')),
-      content: Text(
+      content: DialogWithWarning(
         anonymous
             ? s.t('settings.account.sign_out_anonymous_body')
             : s.t('settings.account.sign_out_body_device'),
+        warning: warning,
       ),
       actions: [
         TextButton(
@@ -651,6 +656,7 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
       ],
     ),
   );
+  if (choice == null) return;
   final auth = ref.read(authControllerProvider.notifier);
   switch (choice) {
     case _SignOutChoice.signOut:
@@ -667,7 +673,6 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
     case _SignOutChoice.linkGoogle:
       await auth.signInWithGoogle(link: true, origin: RedirectOrigin.settings);
     case _SignOutChoice.cancel:
-    case null:
       break;
   }
 }
@@ -939,7 +944,8 @@ class _AccountSheet extends ConsumerWidget {
       ),
     );
     if (confirmed != true) return;
-    await ref.read(accountsDirectoryProvider.notifier).remove(account.id);
+    // Its Stripe key goes too: nobody can sign in here to remove it later.
+    await ref.read(forgetAccountProvider)(account.id);
   }
 
   Future<void> _signInAnother(BuildContext context, WidgetRef ref) async {

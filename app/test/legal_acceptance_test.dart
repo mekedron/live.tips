@@ -198,7 +198,8 @@ void main() {
     expect(await _acceptance(w.db), isNull);
 
     await auth.signInWithGoogle(link: true);
-    await auth.signInWithCustomToken('t', inPlace: true);
+    await auth.signInAgain(
+        w.container.read(authServiceProvider), 'uid_test', 't');
     await pumpEventQueue();
     expect(await _acceptance(w.db), isNull);
   });
@@ -303,14 +304,21 @@ void main() {
       expect(find.textContaining('secure storage'), findsNothing);
     });
 
-    testWidgets('signed in: on the server, and what it may do with it',
+    testWidgets('with an account: on this device, never on the server',
         (tester) async {
+      await _pump(tester, await _world(signedIn: true), const ConnectScreen());
+      expect(
+          find.text('Saved securely on this device. The app sends it only to '
+              'Stripe. We never see it.'),
+          findsOneWidget);
+    });
+
+    testWidgets('with an account, in a browser', (tester) async {
       await _pump(
           tester, await _world(signedIn: true, web: true), const ConnectScreen());
       expect(
-          find.textContaining('Stored encrypted on the live.tips server. Our '
-              'server can use the key to read your tips and manage your tip '
-              'links.'),
+          find.textContaining('Saved in this browser. The app sends it only to '
+              'Stripe. We never see it.'),
           findsOneWidget);
     });
   });

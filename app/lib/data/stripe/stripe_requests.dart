@@ -65,12 +65,47 @@ class KeyCheckResult {
   bool get allOk => checks.every((c) => c.ok);
 }
 
+class StripeWebhookEndpoint {
+  const StripeWebhookEndpoint({
+    required this.id,
+    required this.url,
+    required this.enabled,
+    required this.events,
+  });
+
+  factory StripeWebhookEndpoint.fromJson(Map<String, dynamic> json) =>
+      StripeWebhookEndpoint(
+        id: json['id'] as String,
+        url: json['url'] as String? ?? '',
+        enabled: json['status'] != 'disabled',
+        events: [
+          for (final type in json['enabled_events'] as List? ?? const [])
+            if (type is String) type,
+        ],
+      );
+
+  final String id;
+  final String url;
+  final bool enabled;
+  final List<String> events;
+
+  /// Its address ends with the connection it reports to.
+  bool reportsTo(String connectionId) => url.endsWith('/$connectionId');
+  bool get hearsPing => events.contains('payment_link.updated');
+  bool get hearsTips =>
+      StripeRequests._tipEventTypes.every(events.contains);
+}
+
 /// Typed Stripe operations used by the app. Everything runs against the
 /// artist's own account with their restricted key.
 class StripeRequests {
   StripeRequests(this.client);
 
   final StripeClient client;
+
+  /// A payment that does not say its mode has the key's.
+  Map<String, dynamic> _withMode(Map<String, dynamic> object) =>
+      {'livemode': client.livemode, ...object};
 
   /// Releases the HTTP client. Whoever built this instance calls it.
   void close() => client.close();
@@ -99,38 +134,160 @@ class StripeRequests {
   ];
 
   /// Verifies the key can do everything the app needs, without creating any
-  /// objects. Write permissions are exercised for real on first jar creation,
-  /// where errors are surfaced with the missing permission spelled out.
-  Future<KeyCheckResult> checkKeyPermissions() async {
-    Future<PermissionCheck> probe(
-      String label,
-      Future<void> Function() call,
-    ) async {
+  /// objects. Write permissions are exercised for real on first use, where the
+  /// caller names the missing one ([StripeApiException.resource]).
+  ///
+  /// The labels are the names of the rows in Stripe's own form. [webhook] adds
+  /// the permission only a signed-in artist's key needs. Anything but a missing
+  /// permission (a refused key, no network, an outage) says nothing about
+  /// permissions and is thrown.
+  Future<KeyCheckResult> checkKeyPermissions({bool webhook = false}) async {
+    Future<PermissionCheck> probe(String label, String path) async {
       try {
-        await call();
+        await client.get(path, query: {'limit': '1'});
         return PermissionCheck(label: label, ok: true);
       } on StripeApiException catch (e) {
-        return PermissionCheck(label: label, ok: false, detail: e.friendlyMessage);
+        if (!e.isPermissionError) rethrow;
+        return PermissionCheck(label: label, ok: false);
       }
     }
 
-    final checks = await Future.wait([
-      probe('Checkout Sessions — Read (see tips)',
-          () => client.get('checkout/sessions', query: {'limit': '1'})),
-      probe('Events — polling (live feed)',
-          () => client.get('events', query: {'limit': '1'})),
-      // A restricted key sees an event only if it may also read the object
-      // inside it, so the in-person tap feed (charge.succeeded) needs Charges
-      // read on top of Events read — otherwise taps would silently never
-      // arrive, which is exactly the failure this screen exists to prevent.
-      probe('Charges — Read (in-person tap tips)',
-          () => client.get('charges', query: {'limit': '1'})),
-      probe('Payment Links — access (your tip link)',
-          () => client.get('payment_links', query: {'limit': '1'})),
-      probe('Products & Prices — access (the “Tip” item)',
-          () => client.get('products', query: {'limit': '1'})),
-    ]);
-    return KeyCheckResult(checks);
+    return KeyCheckResult(await Future.wait([
+      for (final MapEntry(key: path, value: label) in _permissionLabels.entries)
+        if (webhook || path != _kWebhookEndpoints) probe(label, path),
+    ]));
+  }
+
+  static const _kWebhookEndpoints = 'webhook_endpoints';
+
+  /// A restricted key sees an event only if it may also read the object inside
+  /// it, so the in-person tap feed (charge.succeeded) needs Charges on top of
+  /// Events.
+  static const _permissionLabels = {
+    'checkout/sessions': 'Checkout Sessions',
+    'events': 'Events',
+    'charges': 'Charges',
+    'payment_links': 'Payment Links',
+    'products': 'Products',
+    'prices': 'Prices',
+    _kWebhookEndpoints: 'Webhook Endpoints',
+  };
+
+  /// The check list for a key that failed at creating something: reading was
+  /// allowed, writing was not.
+  static KeyCheckResult permissionsWithout(String? resource,
+          {required bool webhook}) =>
+      KeyCheckResult([
+        for (final MapEntry(key: path, value: label)
+            in _permissionLabels.entries)
+          if (webhook || path != _kWebhookEndpoints)
+            PermissionCheck(
+                label: label, ok: path.split('/').first != resource),
+      ]);
+
+  /// Whether this key's Stripe account has [paymentLinkId]. Only a 404 says
+  /// no: every other failure says nothing about the link and is thrown.
+  Future<bool> linkVisible(String paymentLinkId) async {
+    try {
+      await client.get('payment_links/$paymentLinkId');
+      return true;
+    } on StripeApiException catch (e) {
+      if (e.isNotFound) return false;
+      rethrow;
+    }
+  }
+
+  // --- The webhook endpoint through which Stripe reports to the server ---
+
+  /// What the endpoint listens to for good, and the one extra event that a
+  /// connection test needs ([ping]).
+  static const _pingEventType = 'payment_link.updated';
+
+  static Map<String, String> _enabledEvents(List<String> types) => {
+        for (final (i, type) in types.indexed) 'enabled_events[$i]': type,
+      };
+
+  Future<({String id, String secret})> createWebhookEndpoint(String url) async {
+    final endpoint = await client.post(_kWebhookEndpoints, {
+      'url': url,
+      // Pinned: the server reads one shape, whatever the account's default is.
+      'api_version': StripeClient.apiVersion,
+      'description':
+          'live.tips — live tip feed (delete by disconnecting Stripe in the app)',
+      'metadata[managed_by]': 'live.tips',
+      ..._enabledEvents(const [..._tipEventTypes, _pingEventType]),
+    });
+    return (id: endpoint['id'] as String, secret: endpoint['secret'] as String);
+  }
+
+  /// Null when it does not exist (any more).
+  Future<StripeWebhookEndpoint?> getWebhookEndpoint(String id) async {
+    try {
+      return StripeWebhookEndpoint.fromJson(
+          await client.get('$_kWebhookEndpoints/$id'));
+    } on StripeApiException catch (e) {
+      if (e.isNotFound) return null;
+      rethrow;
+    }
+  }
+
+  /// All of the account's endpoints. Stripe allows 16 per mode.
+  Future<List<StripeWebhookEndpoint>> listWebhookEndpoints() async {
+    final page =
+        await client.get(_kWebhookEndpoints, query: {'limit': '100'});
+    return [
+      for (final item in page['data'] as List? ?? const [])
+        if (item is Map<String, dynamic>) StripeWebhookEndpoint.fromJson(item),
+    ];
+  }
+
+  /// [testing] adds the event [ping] causes; without it the endpoint hears of
+  /// tips only.
+  Future<void> setWebhookEvents(String endpointId, {required bool testing}) =>
+      client.post(
+          '$_kWebhookEndpoints/$endpointId',
+          _enabledEvents(
+              [..._tipEventTypes, if (testing) _pingEventType]));
+
+  Future<void> deleteWebhookEndpoint(String id) async {
+    try {
+      await client.delete('$_kWebhookEndpoints/$id');
+    } on StripeApiException catch (e) {
+      if (!e.isNotFound) rethrow;
+    }
+  }
+
+  /// Changes a note on the tip link, so that Stripe reports the change through
+  /// the webhook at once.
+  Future<void> ping(String paymentLinkId) =>
+      client.post('payment_links/$paymentLinkId', {
+        'metadata[livetips_ping]': '${DateTime.now().millisecondsSinceEpoch}',
+      });
+
+  // --- Reading back what was paid ---
+
+  /// One page of checkouts or card payments as Stripe returns them, newest
+  /// first. [path] is `checkout/sessions` or `charges`.
+  Future<({List<Map<String, dynamic>> items, bool hasMore})> listPayments(
+    String path, {
+    required int createdGte,
+    String? startingAfter,
+  }) async {
+    final sessions = path != 'charges';
+    final page = await client.get(path, query: {
+      if (sessions) 'status': 'complete',
+      if (sessions) 'expand[]': 'data.payment_link',
+      'created[gte]': '$createdGte',
+      'limit': '100',
+      'starting_after': ?startingAfter,
+    });
+    return (
+      items: [
+        for (final item in page['data'] as List? ?? const [])
+          if (item is Map<String, dynamic>) _withMode(item),
+      ],
+      hasMore: page['has_more'] as bool? ?? false,
+    );
   }
 
   /// Creates Product → pay-what-you-want Price → Payment Link, all tagged
@@ -188,7 +345,7 @@ class StripeRequests {
       url: link['url'] as String,
       currency: currency,
       displayName: displayName,
-      livemode: link['livemode'] as bool? ?? false,
+      livemode: link['livemode'] as bool? ?? client.livemode,
       thankYouMessage: thankYouMessage,
     );
   }
@@ -312,9 +469,10 @@ class StripeRequests {
   /// Lists the [_tipEventTypes] success events, newest first.
   ///
   /// Pass [endingBefore] (an event id) to get only events newer than it, or
-  /// [createdGte] for the first poll of a session.
+  /// [createdGte] for the first poll of a session. [startingAfter] pages back.
   Future<TipEventsPage> listTipEvents({
     String? endingBefore,
+    String? startingAfter,
     int? createdGte,
     int limit = 100,
   }) async {
@@ -322,6 +480,7 @@ class StripeRequests {
       'types[]': _tipEventTypes,
       'limit': '$limit',
       'ending_before': ?endingBefore,
+      'starting_after': ?startingAfter,
       if (createdGte != null) 'created[gte]': '$createdGte',
     });
 
@@ -336,7 +495,7 @@ class StripeRequests {
         id: item['id'] as String,
         created: (item['created'] as num?)?.toInt() ?? 0,
         type: type,
-        object: object,
+        object: _withMode(object),
       ));
     }
     return TipEventsPage(
@@ -353,19 +512,20 @@ class StripeRequests {
   Future<TipsPage> listTips({
     String? startingAfter,
     int limit = 25,
+    Duration patience = const Duration(seconds: 20),
   }) async {
     final response = await client.get('checkout/sessions', query: {
       'status': 'complete',
       'expand[]': 'data.payment_link',
       'limit': '$limit',
       'starting_after': ?startingAfter,
-    });
+    }, patience: patience);
 
     final tips = <Tip>[];
     for (final item in (response['data'] as List? ?? const [])) {
       if (item is! Map<String, dynamic>) continue;
       if (item['payment_status'] != 'paid') continue;
-      tips.add(Tip.fromCheckoutSession(item));
+      tips.add(Tip.fromCheckoutSession(_withMode(item)));
     }
     return TipsPage(
       tips: tips,

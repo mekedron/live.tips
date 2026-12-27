@@ -207,13 +207,16 @@ sin; en skjerm publikum kan se, med målet og den siste meldinga; et sted til n�
 fremmed ikke tukler med nettbrettet mellom settene; og laget av tusen små avgjørelser om hva som skjer når lokalets wifi ryker midt
 i settet.
 
-Det er hva [live.tips](https://github.com/mekedron/live.tips) er — nøyaktig denne arkitekturen, ferdigbygd, MIT-lisensiert. Den
-begrensede nøkkelen med de fem tillatelsene — pluss *Charges: Read*, for å se tips som betales på en kortleser — markør-løkka mot
-`/v1/events`, opprettelsen av Product/Price/Payment Link — alt kjører på artistens enhet, mot artistens egen konto. Uten konto finnes
-det ingen live.tips-server i Stripe-veien; logger du inn for en enhet nummer to, flytter nøkkelen og pollingen til vår. I
-nettleserversjonen uten konto ligger nøkkelen faktisk i nettleserens egen lagring, så bruk en installert app der du kan. Det finnes
-ingen live.tips-saldo noe sted, noe vi
-skrev om separat i [hvordan live.tips håndterer penger](post:how-live-tips-handles-money).
+Det er hva [live.tips](https://github.com/mekedron/live.tips) er — nøyaktig denne arkitekturen,
+ferdigbygd, MIT-lisensiert. Den begrensede nøkkelen med de fem tillatelsene — pluss *Charges:
+Read*, for å se tips som betales på en kortleser — markør-løkka mot `/v1/events`, opprettelsen
+av Product/Price/Payment Link — alt kjører på artistens enhet, mot artistens egen konto. Uten
+konto finnes det ingen live.tips-server i Stripe-veien; logger du inn for en enhet nummer to,
+blir nøkkelen du kobler til, likevel på enhetene dine, og tipsene dine lagres på serveren vår,
+rapportert av en webhook med mindre du er gjest. I nettleserversjonen ligger nøkkelen faktisk i
+nettleserens egen lagring, så bruk en installert app der du kan. Det finnes ingen
+live.tips-saldo noe sted, noe vi skrev om separat i [hvordan live.tips håndterer
+penger](post:how-live-tips-handles-money).
 
 Les kildekoden, plukk delene du vil ha, eller bare bruk den. Poenget med dette innlegget er at arkitekturen verken er en hemmelighet
 eller vanskelig: **Stripe hoster tipskrukka di gratis, og en begrenset nøkkel pluss en polling-løkke er alt som står mellom en artist
