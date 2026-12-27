@@ -84,6 +84,7 @@
     <span class="device-action" aria-hidden="true"></span>
     <div class="stage-card">
       <iframe id="stage-frame" data-src="/stage/index.html" title="live.tips 3D tip jar" loading="lazy"></iframe>
+      <picture class="stage-poster" id="stage-poster"><source media="(max-width: 720px)" srcset="/look/poster-phone.webp"><img src="/look/poster-wide.webp" alt=""></picture>
       <div class="stage-shield" aria-hidden="true"></div>
       <div class="stage-hud">
         <div class="hud-pill hud-live"><div class="dot"></div><span class="hud-live-label">{{hud_live}}</span></div>
@@ -104,53 +105,59 @@
           <button class="zoom-btn" id="zoom-in" title="{{a11y_zoom_in}}" aria-label="{{a11y_zoom_in}}"><svg class="ms" viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z"/></svg></button>
           <button class="zoom-btn" id="zoom-out" title="{{a11y_zoom_out}}" aria-label="{{a11y_zoom_out}}"><svg class="ms" viewBox="0 -960 960 960" aria-hidden="true"><path d="M240-440q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h480q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H240Z"/></svg></button>
         </div>
-        <div class="hud-bottom">
-          <button class="btn btn-primary btn-tip" id="tip-btn"><svg class="ms" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm23.5-130.5Q514-221 514-235v-15q50-9 86-39t36-89q0-42-24-77t-96-61q-60-20-83-35t-23-41q0-26 18.5-41t53.5-15q20 0 35 7t25 19q10 12 22.5 16.5t23.5-.5q15-6 20.5-20.5T606-653q-16-23-39.5-39T516-710v-15q0-14-10.5-24.5T481-760q-14 0-24.5 10.5T446-725v15q-50 11-78 44t-28 74q0 47 27.5 76t86.5 50q63 23 87.5 41t24.5 47q0 33-23.5 48.5T486-314q-26 0-47-12.5T404-364q-8-14-21-19t-26 0q-14 5-20.5 19t-.5 27q16 34 43 55.5t65 29.5v17q0 14 10.5 24.5T479-200q14 0 24.5-10.5Z"/></svg>{{tip_btn}}</button>
+        <div class="hud-dock" id="dock">
+          <div class="pick" id="pick-scene" hidden><div class="strip">
+            <fieldset><legend>{{ctl_scene}}</legend>
+              <label class="tile"><input type="radio" name="demo-scene" value="fair" checked><img src="/look/s-fair.webp" width="96" height="72" alt="" loading="lazy"><span>{{scene_fair}}</span></label>
+              <label class="tile"><input type="radio" name="demo-scene" value="fair-evening"><img src="/look/s-fair-evening.webp" width="96" height="72" alt="" loading="lazy"><span>{{scene_fair-evening}}</span></label>
+              <label class="tile"><input type="radio" name="demo-scene" value="concert"><img src="/look/s-concert.webp" width="96" height="72" alt="" loading="lazy"><span>{{scene_concert}}</span></label>
+              <label class="tile"><input type="radio" name="demo-scene" value="pub"><img src="/look/s-pub.webp" width="96" height="72" alt="" loading="lazy"><span>{{scene_pub}}</span></label>
+              <label class="tile"><input type="radio" name="demo-scene" value="street"><img src="/look/s-street.webp" width="96" height="72" alt="" loading="lazy"><span>{{scene_street}}</span></label>
+              <label class="tile"><input type="radio" name="demo-scene" value="metro"><img src="/look/s-metro.webp" width="96" height="72" alt="" loading="lazy"><span>{{scene_metro}}</span></label>
+              <label class="tile"><input type="radio" name="demo-scene" value="cafe"><img src="/look/s-cafe.webp" width="96" height="72" alt="" loading="lazy"><span>{{scene_cafe}}</span></label>
+              <label class="tile"><input type="radio" name="demo-scene" value="abstract"><img src="/look/s-abstract.webp" width="96" height="72" alt="" loading="lazy"><span>{{scene_abstract}}</span></label>
+            </fieldset>
+          </div></div>
+          <div class="pick" id="pick-vessel" hidden><div class="strip">
+            <fieldset><legend>{{ctl_vessel}}</legend>
+              <label class="tile"><input type="radio" name="demo-vessel" value="hat" checked><img src="/look/v-hat.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_hat}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="stout"><img src="/look/v-stout.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_stout}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="lager"><img src="/look/v-lager.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_lager}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="mug"><img src="/look/v-mug.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_mug}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="jar1"><img src="/look/v-jar1.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_jar1}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="jar3"><img src="/look/v-jar3.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_jar3}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="jar5"><img src="/look/v-jar5.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_jar5}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="bucket"><img src="/look/v-bucket.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_bucket}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="bowl"><img src="/look/v-bowl.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_bowl}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="tin"><img src="/look/v-tin.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_tin}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="caviar"><img src="/look/v-caviar.webp" width="84" height="84" alt="" loading="lazy"><span>{{vessel_caviar}}</span></label>
+            </fieldset>
+          </div></div>
+          <div class="pick" id="pick-more" hidden><div class="strip">
+            <fieldset><legend>{{money_usd}} / {{money_gold}}</legend>
+              <label class="tile"><input type="radio" name="demo-money" value="auto" checked><img src="/look/m-usd.webp" width="84" height="84" alt="" loading="lazy"><span>{{money_usd}}</span></label>
+              <label class="tile"><input type="radio" name="demo-money" value="gold"><img src="/look/m-gold.webp" width="84" height="84" alt="" loading="lazy"><span>{{money_gold}}</span></label>
+            </fieldset>
+            <fieldset><legend>{{theme}}</legend>
+              <label class="tile"><input type="radio" name="demo-theme" value="golden-hour" checked><i class="sw" style="--a:#fbbf24;--b:#221a44"></i><span>{{theme_golden-hour}}</span></label>
+              <label class="tile"><input type="radio" name="demo-theme" value="nord-sky"><i class="sw" style="--a:#38bdf8;--b:#12234a"></i><span>{{theme_nord-sky}}</span></label>
+              <label class="tile"><input type="radio" name="demo-theme" value="forest-signal"><i class="sw" style="--a:#4ade80;--b:#0a2e20"></i><span>{{theme_forest-signal}}</span></label>
+              <label class="tile"><input type="radio" name="demo-theme" value="rose-pulse"><i class="sw" style="--a:#fb7185;--b:#341423"></i><span>{{theme_rose-pulse}}</span></label>
+              <label class="tile"><input type="radio" name="demo-theme" value="cobalt-stage"><i class="sw" style="--a:#818cf8;--b:#1b2150"></i><span>{{theme_cobalt-stage}}</span></label>
+              <label class="tile"><input type="radio" name="demo-theme" value="graphite-lime"><i class="sw" style="--a:#a3e635;--b:#1d240f"></i><span>{{theme_graphite-lime}}</span></label>
+            </fieldset>
+          </div></div>
+          <div class="dock-row">
+            <div class="tabs">
+              <button class="tab" type="button" aria-expanded="false" aria-controls="pick-scene"><img src="/look/s-fair.webp" width="34" height="34" alt=""><span>{{ctl_scene}}</span></button>
+              <button class="tab" type="button" aria-expanded="false" aria-controls="pick-vessel"><img src="/look/v-hat.webp" width="34" height="34" alt=""><span>{{ctl_vessel}}</span></button>
+              <button class="tab" type="button" aria-expanded="false" aria-controls="pick-more"><b><svg class="ms" viewBox="0 -960 960 960" aria-hidden="true"><path d="M240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 33-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800-480q0 33-23.5 56.5T720-400Z"/></svg></b><span>{{ctl_more}}</span></button>
+            </div>
+            <button class="btn btn-primary btn-tip" id="tip-btn"><svg class="ms" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm23.5-130.5Q514-221 514-235v-15q50-9 86-39t36-89q0-42-24-77t-96-61q-60-20-83-35t-23-41q0-26 18.5-41t53.5-15q20 0 35 7t25 19q10 12 22.5 16.5t23.5-.5q15-6 20.5-20.5T606-653q-16-23-39.5-39T516-710v-15q0-14-10.5-24.5T481-760q-14 0-24.5 10.5T446-725v15q-50 11-78 44t-28 74q0 47 27.5 76t86.5 50q63 23 87.5 41t24.5 47q0 33-23.5 48.5T486-314q-26 0-47-12.5T404-364q-8-14-21-19t-26 0q-14 5-20.5 19t-.5 27q16 34 43 55.5t65 29.5v17q0 14 10.5 24.5T479-200q14 0 24.5-10.5Z"/></svg>{{tip_btn}}</button>
+          </div>
         </div>
       </div>
-      <div class="stage-placeholder" id="stage-placeholder" aria-hidden="true"><span class="dot"></span>{{stage_loading}}</div>
     </div>
-    </div>
-    <div class="stage-controls">
-      <div class="ctrl-row">
-        <div class="ctrl-label">{{ctrl_jar}}</div>
-        <div class="ctrl-chips" id="vessel-chips">
-          <button class="chip" data-vessel="caviar">{{vessel_caviar}}</button>
-          <button class="chip" data-vessel="tin">{{vessel_tin}}</button>
-          <button class="chip" data-vessel="mug">{{vessel_mug}}</button>
-          <button class="chip" data-vessel="jar05">{{vessel_jar05}}</button>
-          <button class="chip" data-vessel="jar1">{{vessel_jar1}}</button>
-          <button class="chip" data-vessel="jar2">{{vessel_jar2}}</button>
-          <button class="chip" data-vessel="stage">{{vessel_stage}}</button>
-          <button class="chip active" data-vessel="jar3">{{vessel_jar3}}</button>
-          <button class="chip" data-vessel="jar5">{{vessel_jar5}}</button>
-          <button class="chip" data-vessel="bucket">{{vessel_bucket}}</button>
-          <button class="chip" data-vessel="bowl">{{vessel_bowl}}</button>
-          <button class="chip" data-vessel="pint">{{vessel_pint}}</button>
-        </div>
-      </div>
-      <div class="ctrl-row">
-        <div class="ctrl-label">{{ctrl_scene}}</div>
-        <div class="ctrl-chips" id="scene-chips">
-          <button class="chip active" data-scene="concert">{{scene_concert}}</button>
-          <button class="chip" data-scene="pub">{{scene_pub}}</button>
-          <button class="chip" data-scene="street">{{scene_street}}</button>
-          <button class="chip" data-scene="metro">{{scene_metro}}</button>
-          <button class="chip" data-scene="cafe">{{scene_cafe}}</button>
-          <button class="chip" data-scene="abstract">{{scene_abstract}}</button>
-        </div>
-      </div>
-      <div class="ctrl-row">
-        <div class="ctrl-label">{{ctrl_theme}}</div>
-        <div class="ctrl-chips" id="theme-chips">
-          <button class="chip active" data-theme="golden-hour">{{theme_golden-hour}}</button>
-          <button class="chip" data-theme="nord-sky">{{theme_nord-sky}}</button>
-          <button class="chip" data-theme="forest-signal">{{theme_forest-signal}}</button>
-          <button class="chip" data-theme="rose-pulse">{{theme_rose-pulse}}</button>
-          <button class="chip" data-theme="cobalt-stage">{{theme_cobalt-stage}}</button>
-          <button class="chip" data-theme="graphite-lime">{{theme_graphite-lime}}</button>
-        </div>
-      </div>
     </div>
     <div class="stage-caption">{{stage_caption}}</div>
   </div>
@@ -394,13 +401,24 @@
   } else {
     loadStage();
   }
-  /* capacity ladder from the renderer's vessels.js — goal that fits each jar */
-  var VESSEL_GOALS = { caviar: 20, tin: 50, mug: 100, jar05: 125, jar1: 250, jar2: 500, stage: 500, jar3: 1000, jar5: 1500, bucket: 3000, bowl: 6000, pint: 10 };
-  var GOAL = VESSEL_GOALS.jar3;
-  var state = { total: 436, jarPct: 0.436, banked: 0 };
-  var cfg = { vessel: 'jar3', scene: 'concert', theme: 'golden-hour' };
+  /* One goal for every vessel, so that a few tips fill whatever stands there.
+     The first tips are fixed: 58 -> 68, 83, 88, 108, the fourth one fills the hat. */
+  var GOAL = 100;
+  var FIRST_TIPS = [10, 15, 5, 20];
+  var state = { total: 58, jarPct: 0.58, banked: 0 };
+  var cfg = { vessel: 'hat', drink: 'stout', scene: 'fair', theme: 'golden-hour', money: 'auto' };
   var inited = false;
+  var shown = false; // the still picture is gone, the 3D stage is what the visitor sees
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var hud = document.querySelector('.stage-hud');
+  var dock = document.getElementById('dock');
+  function picking() { return hud.classList.contains('picking'); }
+
+  /* The vessel frames itself between the amount and the controls at the bottom. */
+  function insets() {
+    return { top: picking() ? 165 : 180, bottom: dock.offsetHeight + 8 };
+  }
 
   function dispatch(msg) {
     try {
@@ -422,10 +440,11 @@
       type: 'init',
       renderer: '3d',
       config: {
-        vessel: cfg.vessel, scene: cfg.scene, theme: cfg.theme,
+        vessel: cfg.vessel, drink: cfg.drink, scene: cfg.scene, theme: cfg.theme,
+        currency: 'usd', money: cfg.money,
         notes: false, sound: false, tipSound: false, quality: 'auto',
         reducedMotion: reduced,
-        insets: { top: 180, bottom: 100 }
+        insets: insets()
       },
       state: { jarPct: state.jarPct, bankedJars: state.banked }
     });
@@ -445,11 +464,22 @@
     var msg;
     try { msg = JSON.parse(raw); } catch (err) { return; }
     if (msg.type === 'hello') { inited = false; sendInit(); }
-    if (msg.type === 'ready') {
-      var placeholder = document.getElementById('stage-placeholder');
-      if (placeholder) placeholder.classList.add('is-hidden');
-    }
+    if (msg.type === 'ready') revealStage(Date.now() + 20000);
   });
+  /* On a slow connection the stage says `ready` while the file of its scene is still
+     on the way, and shows a plain backdrop until then. The still picture stays for that
+     time, so the visitor never sees another scene flash by. */
+  function revealStage(latest) {
+    if (shown) return;
+    var scene = null;
+    try { scene = frame.contentWindow.__stage.debug().scene; } catch (e) { /* not there yet */ }
+    if (scene !== cfg.scene && Date.now() < latest) {
+      setTimeout(function () { revealStage(latest); }, 300);
+      return;
+    }
+    shown = true;
+    document.getElementById('stage-poster').classList.add('is-hidden');
+  }
   frame.addEventListener('load', sendInit);
   sendInit();
 
@@ -537,8 +567,10 @@
   var tipId = 0;
 
   function tossTip() {
-    var fan = FANS[Math.floor(Math.random() * FANS.length)];
-    var amount = fan.amt != null ? fan.amt : AMOUNTS[Math.floor(Math.random() * AMOUNTS.length)];
+    var amount = FIRST_TIPS.shift();
+    var fans = amount ? FANS.filter(function (f) { return f.amt == null; }) : FANS;
+    var fan = fans[Math.floor(Math.random() * fans.length)];
+    if (!amount) amount = fan.amt != null ? fan.amt : AMOUNTS[Math.floor(Math.random() * AMOUNTS.length)];
     var delta = amount / GOAL;
     var after = state.jarPct + delta;
     var rollovers = 0;
@@ -570,46 +602,56 @@
   document.getElementById('zoom-in').addEventListener('click', function () { stageZoom(-1); });
   document.getElementById('zoom-out').addEventListener('click', function () { stageZoom(1); });
 
-  /* scene / theme chips */
-  function wireChips(containerId, attr, key) {
-    var box = document.getElementById(containerId);
-    box.addEventListener('click', function (e) {
-      var btn = e.target.closest('.chip');
-      if (!btn) return;
-      var val = btn.getAttribute(attr);
-      if (!val || val === cfg[key]) return;
-      cfg[key] = val;
-      box.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', c === btn); });
-      var patch = {};
-      patch[key] = val;
-      dispatch({ type: 'setConfig', config: patch });
+  /* chooser: three buttons, one row of pictures open at a time */
+  var tabs = [].slice.call(dock.querySelectorAll('.tab'));
+  function rowOf(tab) { return document.getElementById(tab.getAttribute('aria-controls')); }
+  function openTab() { return tabs.filter(function (t) { return t.getAttribute('aria-expanded') === 'true'; })[0]; }
+  function setOpen(tab) { // nothing closes the row
+    tabs.forEach(function (t) {
+      t.setAttribute('aria-expanded', String(t === tab));
+      rowOf(t).hidden = t !== tab;
     });
+    hud.classList.toggle('picking', !!tab);
+    if (!tab) return;
+    var strip = rowOf(tab).firstElementChild;
+    var tile = strip.querySelector('input:checked').parentNode;
+    strip.scrollLeft = tile.offsetLeft - (strip.clientWidth - tile.offsetWidth) / 2;
   }
-  wireChips('scene-chips', 'data-scene', 'scene');
-  wireChips('theme-chips', 'data-theme', 'theme');
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { setOpen(t === openTab() ? null : t); });
+  });
+  document.querySelector('.stage-shield').addEventListener('click', function () { setOpen(null); });
+  dock.addEventListener('keydown', function (e) {
+    var open = openTab();
+    if (e.key === 'Escape' && open) { setOpen(null); open.focus(); }
+  });
+  /* every change of the row, the width or the font moves the vessel along */
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(function () { dispatch({ type: 'setConfig', config: { insets: insets() } }); }).observe(dock);
+  }
 
-  /* vessel chips — swap the jar, re-fit the goal, keep the tipped total */
-  var vesselBox = document.getElementById('vessel-chips');
-  vesselBox.addEventListener('click', function (e) {
-    var btn = e.target.closest('.chip');
-    if (!btn) return;
-    var key = btn.getAttribute('data-vessel');
-    if (!key || key === cfg.vessel) return;
-    cfg.vessel = key;
-    GOAL = VESSEL_GOALS[key];
-    var totalPct = state.total / GOAL;
-    state.banked = Math.floor(totalPct);
-    state.jarPct = totalPct - state.banked;
-    vesselBox.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', c === btn); });
-    dispatch({ type: 'setConfig', config: { vessel: key } });
-    dispatch({ type: 'syncState', state: { jarPct: state.jarPct, bankedJars: state.banked }, instant: true });
-    renderHud();
+  dock.addEventListener('change', function (e) {
+    var input = e.target, key = input.name.replace('demo-', ''), patch = {};
+    var beer = input.value === 'stout' || input.value === 'lager';
+    if (beer) patch = { vessel: 'pint', drink: input.value };
+    else patch[key] = input.value;
+    Object.assign(cfg, patch);
+    dispatch({ type: 'setConfig', config: patch });
+    if (key === 'vessel') {
+      // another vessel shows the same level at once, and beer has no coins to choose
+      dispatch({ type: 'syncState', state: { jarPct: state.jarPct, bankedJars: state.banked }, instant: true });
+      dock.querySelectorAll('[name="demo-money"]').forEach(function (i) { i.disabled = beer; });
+    }
+    if (key === 'scene' || key === 'vessel') {
+      dock.querySelector('[aria-controls="pick-' + key + '"] img').src = input.nextElementSibling.src;
+    }
+    input.parentNode.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
 
   /* auto tips + pause when the jar is offscreen */
   var visible = true;
   var autoTimer = setInterval(function () {
-    if (visible && inited && !document.hidden) tossTip();
+    if (visible && shown && !picking() && !document.hidden) tossTip();
   }, 9000);
 
   if ('IntersectionObserver' in window) {

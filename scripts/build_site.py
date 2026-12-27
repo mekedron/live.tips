@@ -48,7 +48,7 @@ JS_KEYS = ("goal_tmpl", "goal_reached_tmpl", "tip_tmpl", "theme")
 
 # The demo HUD's initial numbers, matching the renderer boot state in the
 # template's script, so localized static text doesn't flash then change.
-INIT = {"total": "$436.00", "done": "$436", "goal": "$1,000", "pct": "44",
+INIT = {"total": "$58.00", "done": "$58", "goal": "$100", "pct": "58",
         "name": "Anna S.", "amount": "$5.00"}
 
 
