@@ -408,6 +408,11 @@ Revocation comes in two strengths, and it is worth being clear which is which:
   that. No provider round-trip at the one moment the account's credentials are
   down, which is also why a **guest account** may pull this switch.
 
+  No step after the watermark may keep that token back: without it the caller is
+  locked out, and a guest for good. Each step has three seconds. When one fails,
+  the answer says `unfinished`. The app signs in with the token first and then
+  asks the artist to tap the button again.
+
   The flags of the other devices are set in the same write as the watermark.
   Those devices can no longer read them, so they ask the server instead: see
   "When this device was signed out from another one" below. The switch ends the

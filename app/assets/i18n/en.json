@@ -717,6 +717,7 @@
   "settings.security.sign_out_others_guest": "This works on a guest account too — this device is handed a new session, so there is nothing to sign in with. Linking Apple or Google is still how you get back in on another device.",
   "settings.security.sign_out_others_header": "Lost a device?",
   "settings.security.sign_out_others_subtitle": "Signs out all your other devices. Each one removes your Stripe key the next time it opens live.tips online. A device that stays offline keeps the key. This device stays signed in.",
+  "settings.security.sign_out_others_unfinished": "Not every device was reached. You are still signed in here. Tap \"Sign out everywhere else\" again to finish.",
   "settings.security.sign_out_others_title": "Sign out everywhere else?",
   "settings.security.sign_out_self_body": "This is the device in your hand. It signs out of the account here and keeps nothing — your other devices are untouched.",
   "settings.security.sign_out_self_title": "Sign out this device?",

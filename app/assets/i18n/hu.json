@@ -757,6 +757,7 @@
   "settings.security.revoke": "Eltávolítás",
   "settings.security.sign_out_others_body": "A többi készüléked kijelentkezik, és eltűnik erről a listáról. Mindegyik törli a Stripe-kulcsodat, amikor legközelebb internetkapcsolattal megnyitja a live.tips appot. Az a készülék, amelyik offline marad, megtartja a kulcsot. A saját készülékeidet újra hozzáadhatod itt: „Add device”. Ez a készülék bejelentkezve marad.",
   "settings.security.sign_out_others_subtitle": "Kijelentkezteti az összes többi készülékedet. Mindegyik törli a Stripe-kulcsodat, amikor legközelebb internetkapcsolattal megnyitja a live.tips appot. Az a készülék, amelyik offline marad, megtartja a kulcsot. Ez a készülék bejelentkezve marad.",
+  "settings.security.sign_out_others_unfinished": "Nem sikerült minden készüléket elérni. Itt továbbra is be vagy jelentkezve. A befejezéshez koppints újra erre: „Sign out everywhere else”.",
   "settings.security.unnamed_device": "Névtelen készülék",
   "settings.main.this_profile_fallback": "ez a profil",
   "settings.sign_in_methods.delete_body_moved": "Minden törlődik, ami ehhez a fiókhoz tartozik: minden profil, a borravalóoldalaik, az előzményeik és minden készülék. Ez nem vonható vissza.",

@@ -727,6 +727,7 @@ const Map<String, String> kEnStrings = {
   "settings.security.sign_out_others_header": "Lost a device?",
   "settings.security.sign_out_others_subtitle": "Signs out all your other devices. Each one removes your Stripe key the next time it opens live.tips online. A device that stays offline keeps the key. This device stays signed in.",
   "settings.security.sign_out_others_title": "Sign out everywhere else?",
+  "settings.security.sign_out_others_unfinished": "Not every device was reached. You are still signed in here. Tap \"Sign out everywhere else\" again to finish.",
   "settings.security.sign_out_self_body": "This is the device in your hand. It signs out of the account here and keeps nothing — your other devices are untouched.",
   "settings.security.sign_out_self_title": "Sign out this device?",
   "settings.security.signed_out": "Sign in to see the devices on your account.",

@@ -258,6 +258,24 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       ));
       return;
     }
+    if (revoked.unfinished) {
+      // Not a message at the bottom: the offer to replace the key would cover
+      // it.
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          constraints: const BoxConstraints(maxWidth: 440),
+          content: Text(s.t('settings.security.sign_out_others_unfinished')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(s.t('common.ok')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(s.t('settings.security.sign_out_others_done', {
         'count': '${revoked.revokedCount}',

@@ -439,14 +439,18 @@ function revocation(atMs: number) {
   };
 }
 
-/** How long the end of the old sessions waits for the devices to be marked. */
-const MARK_PATIENCE_MS = 3000;
+/**
+ * How long revokeAllOtherDevices waits for any one answer. In the worst case it
+ * waits seven times in a row and a second more, which is well below the
+ * function's own limit (60 s) and the app's (70 s, callables.dart).
+ */
+const STEP_PATIENCE_MS = 3000;
 
-/** [work], or an error when it takes longer than [ms]. It is not cancelled. */
-async function within<T>(ms: number, work: Promise<T>): Promise<T> {
+/** [work], or an error when it takes too long. It is not cancelled. */
+async function inTime<T>(work: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("took too long")), ms);
+    timer = setTimeout(() => reject(new Error("took too long")), STEP_PATIENCE_MS);
   });
   try {
     return await Promise.race([work, late]);
@@ -455,9 +459,9 @@ async function within<T>(ms: number, work: Promise<T>): Promise<T> {
   }
 }
 
-function notMarkedYet(e: unknown): void {
+function logUnfinished(step: string, e: unknown): void {
   const { code, message } = e as { code?: unknown; message?: unknown };
-  console.error("revokeAllOtherDevices: devices not marked yet", code ?? message);
+  console.error(`revokeAllOtherDevices: ${step} not finished`, code ?? message);
 }
 
 /** Every device of the account but [currentDeviceId] that is not revoked yet. */
@@ -517,9 +521,11 @@ export async function revokeDeviceHandler(
  * The caller is caught by 1 and 4 like everyone else — that is what makes the
  * switch real — so move 5 is how it comes back: signInWithCustomToken, same
  * uid, auth_time of NOW, which is exactly what the watermark stamped in move 1
- * demands. The order is the point. Nothing is minted before the revoke, so
- * nothing survives it; and a handler that throws anywhere above returns no
- * token at all (#34). The client used to re-run an INTERACTIVE Apple/Google
+ * demands. The order is the point: nothing is minted before the revoke, so
+ * nothing survives it (#34). And nothing in between may stop it. From the
+ * watermark on the caller cannot even ask again, and a guest has no other way
+ * back. So a step that fails or hangs is left behind, `unfinished` says so, and
+ * the caller pulls the switch once more with its new session. The client used to re-run an INTERACTIVE Apple/Google
  * sign-in here, at the one moment the account's credentials were down — and
  * signed the artist out when that round-trip did not come back.
  *
@@ -532,7 +538,7 @@ export async function revokeDeviceHandler(
  */
 export async function revokeAllOtherDevicesHandler(
   request: CallableRequest,
-): Promise<{ ok: true; revokedCount: number; token: string }> {
+): Promise<{ ok: true; revokedCount: number; token: string; unfinished: boolean }> {
   const uid = requireUid(request);
   const data = dataObject(request);
   const currentDeviceId = requireDeviceId(data["currentDeviceId"]);
@@ -546,15 +552,25 @@ export async function revokeAllOtherDevicesHandler(
   // try below.
   let others: DocumentReference[] = [];
   try {
-    others = await within(MARK_PATIENCE_MS, otherDevices(firestore, uid, currentDeviceId));
+    others = await inTime(otherDevices(firestore, uid, currentDeviceId));
   } catch (e) {
-    notMarkedYet(e);
+    logUnfinished("first list of devices", e);
   }
   // One time for both writes: a commit that took too long may still land after
   // the second one, and must not set the watermark back.
   const now = Date.now();
   const watermark = { sessionsValidAfterMs: now };
   let revokedCount = 0;
+  let unfinished = false;
+  /** Runs [work], which may fail: the caller's way back in must still come. */
+  const step = async (name: string, work: () => Promise<void>) => {
+    try {
+      await work();
+    } catch (e) {
+      unfinished = true;
+      logUnfinished(name, e);
+    }
+  };
   try {
     const batch = firestore.batch();
     batch.set(securityRef(firestore, uid), watermark, { merge: true });
@@ -562,42 +578,54 @@ export async function revokeAllOtherDevicesHandler(
     // below takes the rest.
     const first = others.slice(0, 400);
     for (const ref of first) batch.update(ref, revocation(now));
-    await within(MARK_PATIENCE_MS, batch.commit());
+    await inTime(batch.commit());
     revokedCount = first.length;
   } catch (e) {
-    notMarkedYet(e);
-    await securityRef(firestore, uid).set(watermark, { merge: true });
+    logUnfinished("first marks", e);
+    // Not the end of the function either: the write above may have landed, or
+    // may still land.
+    await step("watermark", async () => {
+      await inTime(securityRef(firestore, uid).set(watermark, { merge: true }));
+    });
   }
 
-  // Move 2: the grant sweep. It rides the same (uid ASC, expiresAt ASC)
-  // composite index as createLinkCode, status filtered in-memory. A 'used'
-  // code keeps its history: it already handed its token over, and the token
-  // is what the watermark kills.
-  const ownedCodes = await firestore
-    .collection("linkCodes")
-    .where("uid", "==", uid)
-    .where("expiresAt", ">", Timestamp.fromMillis(now))
-    .get();
-  const grants = firestore.batch();
-  for (const doc of ownedCodes.docs) {
-    const status = doc.get("status") as LinkCodeStatus;
-    if (status === "pending" || status === "claimed" || status === "confirmed") {
-      grants.update(doc.ref, { status: "expired" satisfies LinkCodeStatus });
-    }
-  }
-  await grants.commit();
-
-  // Again, for a device that signed in between the list and the watermark, and
-  // for all of them when the write above failed.
-  const rest = await otherDevices(firestore, uid, currentDeviceId);
-  for (let i = 0; i < rest.length; i += 400) {
-    const batch = firestore.batch();
-    for (const ref of rest.slice(i, i + 400)) batch.update(ref, revocation(now));
-    await batch.commit();
-  }
-  revokedCount += rest.length;
-
-  await getAuth().revokeRefreshTokens(uid);
+  await Promise.all([
+    // Move 2: the grant sweep. It rides the same (uid ASC, expiresAt ASC)
+    // composite index as createLinkCode, status filtered in-memory. A 'used'
+    // code keeps its history: it already handed its token over, and the token
+    // is what the watermark kills.
+    step("link codes", async () => {
+      const ownedCodes = await inTime(firestore
+        .collection("linkCodes")
+        .where("uid", "==", uid)
+        .where("expiresAt", ">", Timestamp.fromMillis(now))
+        .get());
+      const grants = firestore.batch();
+      for (const doc of ownedCodes.docs) {
+        const status = doc.get("status") as LinkCodeStatus;
+        if (status === "pending" || status === "claimed" || status === "confirmed") {
+          grants.update(doc.ref, { status: "expired" satisfies LinkCodeStatus });
+        }
+      }
+      await inTime(grants.commit());
+    }),
+    // Move 3 again, for a device that signed in between the list and the
+    // watermark, and for all of them when the write above failed.
+    step("marks", async () => {
+      const rest = await inTime(otherDevices(firestore, uid, currentDeviceId));
+      const batches = [];
+      for (let i = 0; i < rest.length; i += 400) {
+        const batch = firestore.batch();
+        for (const ref of rest.slice(i, i + 400)) batch.update(ref, revocation(now));
+        batches.push(batch.commit());
+      }
+      await inTime(Promise.all(batches));
+      revokedCount += rest.length;
+    }),
+    // Move 4. Landing late it does not touch the caller's new session: the time
+    // it writes is the time of this call.
+    step("refresh tokens", () => inTime(getAuth().revokeRefreshTokens(uid))),
+  ]);
 
   // auth_time has SECOND resolution, and notRevoked() (rules) and
   // requireFreshSession (here) both compare auth_time * 1000 against a
@@ -615,6 +643,10 @@ export async function revokeAllOtherDevicesHandler(
   // Move 5, and only now that every credential this account had is dead: the
   // caller's way back in. Redeeming it is a plain API call on the client's own
   // origin — no provider page, no redirect, nothing to cancel.
-  const token = await getAuth().createCustomToken(uid);
-  return { ok: true, revokedCount, token };
+  const mint = () => inTime(getAuth().createCustomToken(uid));
+  const token = await mint().catch((e) => {
+    logUnfinished("first token", e);
+    return mint();
+  });
+  return { ok: true, revokedCount, token, unfinished };
 }

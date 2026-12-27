@@ -29,13 +29,17 @@ class RecordingLinkCodeService extends LinkCodeService {
   /// (#34). Null models a server that mints none — the revoke still happened.
   String? mintedToken = 'token-for-uid_1';
 
+  /// Whether the server could not finish every step.
+  bool unfinished = false;
+
   @override
   Future<void> revokeDevice(String deviceId) async => revoked.add(deviceId);
 
   @override
   Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId) async {
     revokedAllFor = currentDeviceId;
-    return RevokedSessions(revokedCount: 2, token: mintedToken);
+    return RevokedSessions(
+        revokedCount: 2, token: mintedToken, unfinished: unfinished);
   }
 }
 
@@ -465,6 +469,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sign-in methods'), findsOneWidget);
   });
+
+  for (final kind in [AccountKind.google, AccountKind.anonymous]) {
+    testWidgets(
+        'a sign-out that did not reach every device: this one signs in again '
+        'first, then says so, and the next tap finishes it (${kind.name})',
+        (tester) async {
+      final (service, auth) = await _pump(tester,
+          kind: kind,
+          ownDeviceId: 'dev_a',
+          devices: [
+            _device(id: 'dev_a', name: 'This phone', isCurrent: true),
+            _device(id: 'dev_b', name: 'Old Pixel', platform: 'android'),
+          ]);
+      final unfinished = find.text('Not every device was reached. You are '
+          'still signed in here. Tap "Sign out everywhere else" again to '
+          'finish.');
+      Future<void> signOutOthers() async {
+        await tester.tap(find.text('Sign out everywhere else'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Sign out others'));
+        await tester.pumpAndSettle();
+      }
+
+      service.unfinished = true;
+      await signOutOthers();
+      expect(auth.tokens, ['token-for-uid_1']);
+      expect(unfinished, findsOneWidget);
+      expect(find.textContaining('Signed out 2'), findsNothing);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      service.unfinished = false;
+      await signOutOthers();
+      expect(auth.tokens, hasLength(2));
+      expect(auth.providerSignIns, 0);
+      expect(unfinished, findsNothing);
+      expect(find.text('Signed out 2 other device(s).'), findsOneWidget);
+    });
+  }
 
   testWidgets('an empty account still renders its (empty) list', (
     tester,

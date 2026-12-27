@@ -38,6 +38,14 @@ let failingCommits = 0;
 let silentLists = 0;
 let heldCommits = 0;
 let land: () => void = () => {};
+/** What goes wrong with a call to the database, by its name. */
+type Fault = "hangs" | "fails" | undefined;
+let fault: (call: string) => Fault = () => undefined;
+async function asked(call: string): Promise<void> {
+  const what = fault(call);
+  if (what === "hangs") await new Promise(() => {});
+  if (what === "fails") throw new Error(`${call} failed`);
+}
 /** Runs right after a commit. */
 let onCommit: () => void = () => {};
 
@@ -61,6 +69,7 @@ function fakeQuery(prefix: string, filters: Filter[] = []) {
     where: (field: string, op: string, value: unknown) =>
       fakeQuery(prefix, [...filters, { field, op, value }]),
     get: async () => {
+      await asked(prefix.endsWith("/devices") ? "list devices" : `list ${prefix}`);
       if (prefix.endsWith("/devices")) {
         if (silentLists-- > 0) await new Promise(() => {});
         if (failingLists-- > 0) throw new Error("list failed");
@@ -97,14 +106,20 @@ const fakeDb = {
   collection: (name: string) => fakeQuery(name),
   batch: () => {
     const writes: Array<() => void> = [];
+    const paths: string[] = [];
     return {
       set: (ref: { path: string }, data: Record<string, unknown>) => {
+        paths.push(ref.path);
         writes.push(() => docs.set(ref.path, { ...docs.get(ref.path), ...data }));
       },
       update: (ref: { path: string }, patch: Record<string, unknown>) => {
+        paths.push(ref.path);
         writes.push(() => applyUpdate(ref.path, patch));
       },
       commit: async () => {
+        for (const kind of ["devices", "linkCodes", "security"]) {
+          if (paths.some((path) => path.includes(kind))) await asked(`commit ${kind}`);
+        }
         if (writes.length > 0 && failingCommits-- > 0) throw new Error("commit failed");
         const run = () => {
           for (const write of writes) write();
@@ -131,6 +146,7 @@ vi.mock("../src/store", () => ({
       path,
       get: async () => fakeSnap(path),
       set: async (data: Record<string, unknown>) => {
+        await asked("set watermark");
         docs.set(path, { ...docs.get(path), ...data });
       },
     };
@@ -225,6 +241,7 @@ beforeEach(() => {
   failingCommits = 0;
   silentLists = 0;
   heldCommits = 0;
+  fault = () => undefined;
   onCommit = () => {};
   createCustomToken.mockReset();
   createCustomToken.mockResolvedValue("caller-token");
@@ -337,15 +354,6 @@ describe("the other devices are marked together with the end of their sessions",
     land();
     expect(ended()).toBe(end);
   });
-
-  it("the sessions end although the devices cannot be marked at all", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    seedDevices();
-    failingLists = 9;
-    await expect(revoke()).rejects.toThrow("list failed");
-    expect(ended()).toBeTypeOf("number");
-    expect(createCustomToken).not.toHaveBeenCalled();
-  });
 });
 
 // The other half of the kill switch, and the half nothing tested (#34): what
@@ -374,16 +382,6 @@ describe("the caller keeps its session", () => {
     // Its own uid, nobody else's — the caller can only ever come back as
     // itself, which is what makes handing it a token safe.
     expect(createCustomToken).toHaveBeenCalledExactlyOnceWith(VICTIM);
-  });
-
-  it("hands out no token when the revoke itself fails", async () => {
-    seedDevices();
-    revokeRefreshTokens.mockRejectedValue(new Error("admin sdk down"));
-
-    await expect(
-      revokeAllOtherDevicesHandler(signedIn(VICTIM, { currentDeviceId: "phone-1" })),
-    ).rejects.toThrow();
-    expect(createCustomToken).not.toHaveBeenCalled();
   });
 
   it("still refuses a session older than the watermark — and mints it nothing",
@@ -439,6 +437,95 @@ describe("the caller keeps its session", () => {
       .toBeTypeOf("number");
     expect(revokeRefreshTokens).toHaveBeenCalledWith(GUEST);
     expect(result.token).toBe("caller-token");
+  });
+});
+
+// From the watermark on the caller cannot ask again without the new session, and
+// a guest has no other way back.
+describe("no step after the watermark can lock the caller out", () => {
+  const security = (uid: string) => docs.get(`users/${uid}/private/security`);
+  const other = (uid: string) => docs.get(`users/${uid}/devices/device-b`)!["revoked"];
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers();
+    return () => vi.useRealTimers();
+  });
+
+  /** One tap on the button, and how long the answer took. */
+  async function tap(uid: string) {
+    const started = Date.now();
+    const request = (uid === GUEST ? guest : signedIn)(uid, { currentDeviceId: "phone-1" });
+    const answer = revokeAllOtherDevicesHandler(request).then((result) =>
+      ({ ...result, took: Date.now() - started }));
+    answer.catch(() => {});
+    await vi.advanceTimersByTimeAsync(60_000);
+    return answer;
+  }
+
+  /** The calls that go wrong, and what stays undone. */
+  const steps: Array<[string, string[], "codes" | "marks" | "nothing"]> = [
+    ["the list of open codes", ["list linkCodes"], "codes"],
+    ["cancelling the codes", ["commit linkCodes"], "codes"],
+    ["both lists of the devices", ["list devices"], "marks"],
+    ["both tries to mark them", ["commit devices"], "marks"],
+    ["revokeRefreshTokens", ["refresh tokens"], "nothing"],
+    ["the watermark on its own", ["commit devices", "set watermark"], "marks"],
+  ];
+  for (const [uid, who] of [[VICTIM, "an artist"], [GUEST, "a guest"]] as const) {
+    for (const what of ["hangs", "fails"] as const) {
+      it.each(steps)(`%s ${what}: ${who} gets a new session, and a second tap finishes the job`,
+        async (_, calls, undone) => {
+          seedDevices(uid);
+          seedClaimedLinkCode(uid);
+          fault = (call) => (calls.includes(call) ? what : undefined);
+          revokeRefreshTokens.mockImplementation(() => asked("refresh tokens"));
+
+          const first = await tap(uid);
+          expect(first).toMatchObject({ token: "caller-token", unfinished: true });
+          expect(createCustomToken.mock.invocationCallOrder[0]).toBeGreaterThan(
+            revokeRefreshTokens.mock.invocationCallOrder[0]!);
+          expect(docs.get(`linkCodes/${CODE}`)!["status"]).toBe(undone === "codes" ? "claimed" : "expired");
+          expect(other(uid)).toBe(undone !== "marks");
+          if (!calls.includes("set watermark")) {
+            expect(security(uid)!["sessionsValidAfterMs"]).toBeTypeOf("number");
+          }
+
+          fault = () => undefined;
+          const second = await tap(uid);
+          expect(second).toMatchObject({ token: "caller-token", unfinished: false });
+          expect(docs.get(`linkCodes/${CODE}`)!["status"]).toBe("expired");
+          expect(other(uid)).toBe(true);
+          expect(docs.get(`users/${uid}/devices/phone-1`)!["revoked"]).toBe(false);
+          expect(revokeRefreshTokens).toHaveBeenCalledTimes(2);
+        });
+    }
+  }
+
+  it("says that everything is done when the second try to mark the devices works", async () => {
+    seedDevices();
+    failingCommits = 1;
+    expect(await tap(VICTIM)).toMatchObject({ revokedCount: 1, unfinished: false });
+  });
+
+  it.each(["hangs", "fails"])("the token itself gets a second try when the first %s", async (what) => {
+    seedDevices();
+    createCustomToken.mockImplementationOnce(async () => {
+      if (what === "hangs") await new Promise(() => {});
+      throw new Error("no token");
+    });
+    expect(await tap(VICTIM)).toMatchObject({ token: "caller-token", unfinished: false });
+  });
+
+  it("answers long before the app stops waiting (70 s), whatever hangs", async () => {
+    seedDevices();
+    seedClaimedLinkCode();
+    fault = () => "hangs";
+    revokeRefreshTokens.mockImplementation(() => new Promise(() => {}));
+    createCustomToken.mockImplementationOnce(() => new Promise(() => {}));
+    const { took, ...answer } = await tap(VICTIM);
+    expect(answer).toMatchObject({ token: "caller-token", unfinished: true });
+    expect(took).toBeLessThan(25_000);
   });
 });
 
