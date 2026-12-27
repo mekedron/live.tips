@@ -1,111 +1,87 @@
-/** Cozy café — pedestal table, fairy-light strands, chalkboard menu wall. */
+/**
+ * Cozy café in the evening — a long walnut table in front of a tall dark window. Blue-green
+ * walls, a coffee machine, shelves and a sleeping cat at the sides; lamps hang only there
+ * and at the upper edge, so nothing bright crosses the money or the amount.
+ *
+ * The room is a model with its light baked in (models-src/cafe.py). The town behind the
+ * window, the two pictures on the wall and the grain of the wood are drawn in code.
+ */
 import * as THREE from '../../vendor/three.module.min.js';
 import { mulberry32 } from '../../shared/ui.js';
-import {
-  ROOM_R, ROOM_TOP, canvasTexture, paintPlanks, roomWall, floorDisc, ceilingDisc,
-  addFairyLights, addTableProp,
-} from './lib.js';
+import { canvasTexture, repeating, paintGrain, bakedMesh, softShadow } from './lib.js';
+import { dressedModel } from '../models.js';
 
-function paintCafeWall(g, w, h) {
-  const r = mulberry32(53);
-  const grad = g.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#150c06');
-  grad.addColorStop(0.55, '#2e1e10');
-  grad.addColorStop(1, '#402c18');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 60; i++) { // plaster blotches
-    g.fillStyle = `rgba(${r() > 0.5 ? '255,220,180' : '0,0,0'},${0.02 + r() * 0.04})`;
-    g.beginPath();
-    g.ellipse(r() * w, r() * h, 30 + r() * 90, 20 + r() * 60, r() * 3, 0, 7);
-    g.fill();
-  }
-  const eye = h * 0.75;
-  for (let i = 0; i < 6; i++) { // warm sconces
-    const x = w * (0.06 + i * 0.16 + r() * 0.03);
-    const gl = g.createRadialGradient(x, eye - 60, 8, x, eye - 60, 150);
-    gl.addColorStop(0, 'rgba(255,196,120,0.5)');
-    gl.addColorStop(1, 'rgba(255,196,120,0)');
-    g.fillStyle = gl;
-    g.fillRect(x - 150, eye - 210, 300, 300);
-    g.fillStyle = '#ffe2b0';
-    g.fillRect(x - 3, eye - 66, 6, 12);
-  }
-  // chalkboard menu
-  const cx = w * 0.5 - 110, cy = eye - 205;
-  g.fillStyle = '#4a3018';
-  g.fillRect(cx - 10, cy - 10, 240, 180);
-  g.fillStyle = '#141a14';
-  g.fillRect(cx, cy, 220, 160);
-  g.fillStyle = 'rgba(226,238,226,0.85)';
-  g.font = '700 34px Georgia, serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('MENU', cx + 110, cy + 36);
-  g.strokeStyle = 'rgba(226,238,226,0.5)';
-  g.lineWidth = 3;
-  for (let i = 0; i < 4; i++) {
-    g.beginPath();
-    g.moveTo(cx + 26, cy + 70 + i * 22);
-    g.lineTo(cx + 194 - r() * 40, cy + 70 + i * 22);
-    g.stroke();
-  }
-  // shelves with potted plants
-  for (const ux of [0.2, 0.78]) {
-    const sx = w * ux - 130, sy = eye - 130;
-    g.fillStyle = '#5a3a1c';
-    g.fillRect(sx, sy, 260, 9);
-    for (let i = 0; i < 4; i++) {
-      const x = sx + 20 + i * 62, s = 0.7 + r() * 0.5;
-      g.fillStyle = '#7a4a22';
-      g.fillRect(x, sy - 22 * s, 26 * s, 22 * s);
-      g.fillStyle = '#2e5424';
-      g.beginPath(); g.arc(x + 13 * s, sy - 30 * s, 16 * s, 0, 7); g.fill();
-      g.beginPath(); g.arc(x + 4 * s, sy - 24 * s, 10 * s, 0, 7); g.fill();
-      g.beginPath(); g.arc(x + 23 * s, sy - 24 * s, 10 * s, 0, 7); g.fill();
+// left half: the town at night, dark and low; right half: two pictures without words
+function paintArt(g, w, h) {
+  const r = mulberry32(91), W = w / 2;
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#050914'); sky.addColorStop(0.75, '#0c1630'); sky.addColorStop(1, '#16213c');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, h);
+  for (const [col, base, step] of [['#0a1226', 0.70, 64], ['#060b18', 0.79, 88]]) { // two rows of roofs
+    for (let x = -20; x < W; x += step * (0.8 + r() * 0.3)) {
+      const y = h * (base + r() * 0.05), b = step * 0.98;
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(x, h); g.lineTo(x, y); g.lineTo(x + b / 2, y - step * 0.42); g.lineTo(x + b, y); g.lineTo(x + b, h);
+      g.fill();
+      g.fillRect(x + b * 0.68, y - step * 0.42, step * 0.13, step * 0.4);
+      g.fillStyle = 'rgba(190,130,70,0.30)'; // a few windows, too dim to compete
+      for (let k = 0; k < 2; k++) if (r() > 0.45) g.fillRect(x + b * (0.24 + k * 0.32), y + step * 0.18, step * 0.13, step * 0.2);
     }
   }
+  const P = W / 2, card = (i, bg) => { g.setTransform(1, 0, 0, 1, W + i * P, 0); g.fillStyle = bg; g.fillRect(0, 0, P, h); };
+  const cx = P / 2;
+  card(0, '#e9d9b8'); // a steaming cup
+  g.fillStyle = '#d9793f'; g.beginPath(); g.arc(cx, h * 0.45, P * 0.36, 0, 7); g.fill();
+  g.fillStyle = '#1f5c60'; g.beginPath(); g.ellipse(cx, h * 0.76, P * 0.36, h * 0.035, 0, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(cx - P * 0.25, h * 0.5); g.bezierCurveTo(cx - P * 0.24, h * 0.8, cx + P * 0.24, h * 0.8, cx + P * 0.25, h * 0.5); g.fill();
+  g.strokeStyle = '#1f5c60'; g.lineWidth = P * 0.05; g.beginPath(); g.arc(cx + P * 0.26, h * 0.58, P * 0.09, -1.6, 1.7); g.stroke();
+  g.fillStyle = '#3a2016'; g.beginPath(); g.ellipse(cx, h * 0.5, P * 0.25, h * 0.024, 0, 0, 7); g.fill();
+  g.strokeStyle = '#f6ecd6'; g.lineWidth = P * 0.035; g.lineCap = 'round';
+  for (const k of [-0.1, 0, 0.1]) { g.beginPath(); g.moveTo(cx + k * P, h * 0.44); g.bezierCurveTo(cx + (k + 0.08) * P, h * 0.38, cx + (k - 0.08) * P, h * 0.34, cx + k * P, h * 0.26); g.stroke(); }
+  card(1, '#24504f'); // a croissant under a moon
+  g.fillStyle = '#efdcae'; g.beginPath(); g.arc(cx, h * 0.33, P * 0.2, 0, 7); g.fill();
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI * (0.10 + i * 0.133), s = 1 - Math.abs(i - 3) * 0.2;
+    g.save();
+    g.translate(cx + Math.cos(a) * P * 0.27, h * 0.76 - Math.sin(a) * P * 0.25);
+    g.rotate(-a + Math.PI / 2);
+    g.fillStyle = i % 2 ? '#d58a3c' : '#e7a552';
+    g.beginPath(); g.ellipse(0, 0, P * 0.085, P * 0.17 * s, 0, 0, 7); g.fill();
+    g.restore();
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 export default {
   key: 'cafe', label: 'Cozy café',
-  dome: ['#1b120a', '#40301c', '#775833', '#e7c184'],
-  hemi: [0xffd9a8, 0x2c1a0e, 0.78],
-  keyL: [0xffe3bd, 1.3], rimL: [0xffb060, 0.5],
-  bg: ['#211308', '#140b04', '#080401'], glassEnv: 0.25, glassEdge: 0x9fb2bf, coinEnv: 1.5, film: true,
-  spillR: (spec) => Math.max(2.0, spec.R + 0.55) - 0.12, // café table top
-  archY: -3.32, // café floor below the pedestal table
+  needs: ['cafe'], fit: true, sides: true, film: true, orbit: 0.42,
+  dome: ['#1a1410', '#3a3428', '#8a6c48', '#ffe0ac'],
+  hemi: [0xffe6c8, 0x1c2624, 0.7],
+  keyL: [0xfff0d8, 3.0], rimL: [0xffc890, 1.0], coinEnv: 1.4,
+  exposure: 1.05, bloom: { threshold: 0.88, strength: 0.28 },
+  bg: ['#070b14', '#070b14', '#070b14'], glassEnv: 0.3, glassEdge: 0xdbe8ee,
+  archY: -2.5,
 
   build(gr, spec) {
-    const tR = Math.max(2.0, spec.R + 0.55), tH = 3.3; // pedestal table
-    const top = new THREE.Mesh(
-      new THREE.CylinderGeometry(tR, tR * 0.97, 0.14, 40),
-      new THREE.MeshStandardMaterial({
-        map: canvasTexture(512, 512, (g, w, h) => paintPlanks(g, w, h, { base: '#5a3a1c', planks: 8, light: 26, seed: 71 })),
-        roughness: 0.55, envMapIntensity: 0.45,
-      })
+    const m = dressedModel('cafe');
+    if (!m) return null;
+    const set = new THREE.Group();
+    set.scale.setScalar(spec.k);
+    set.position.y = -0.02 + 0.02 * spec.k;
+    const art = canvasTexture(1024, 512, paintArt);
+    art.flipY = false; // the model counts from the top
+    art.anisotropy = 4;
+    set.add(
+      bakedMesh(m.set, { bright: 1.25 }),
+      bakedMesh(m.lamps, { bright: 1.15 }),
+      bakedMesh(m.wood, { map: repeating(5.2, 1.3, 512, 256, paintGrain), bright: 1.6 }),
+      bakedMesh(m.art, { map: art, bright: 1.3 }),
+      bakedMesh(m.view, { map: art, bright: 1.1 }),
+      softShadow(spec),
     );
-    top.position.y = -0.09;
-    gr.add(top);
-    const metal = new THREE.MeshStandardMaterial({ color: 0x1c1a19, roughness: 0.5, metalness: 0.6 });
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, tH - 0.3, 12), metal);
-    stem.position.y = -0.16 - (tH - 0.3) / 2;
-    gr.add(stem);
-    const floorY = -0.02 - tH;
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.15, 0.12, 24), metal);
-    base.position.y = floorY + 0.06;
-    gr.add(base);
-    gr.add(floorDisc(ROOM_R + 0.6, floorY - 0.01,
-      (g, w, h) => paintPlanks(g, w, h, { base: '#2c1c0e', planks: 13, horizontal: true, light: 22, seed: 77 })));
-    gr.add(roomWall(ROOM_R, floorY, ROOM_TOP, paintCafeWall));
-    gr.add(ceilingDisc(ROOM_R, ROOM_TOP, 0x120a05));
-    // fairy-light strands low behind the table — the cozy carry of this scene
-    addFairyLights(gr, new THREE.Vector3(-6.5, 5.2, -3.8), new THREE.Vector3(7, 4.6, -3.0), 1.6, 30);
-    addFairyLights(gr, new THREE.Vector3(-5.5, 4.2, -5.6), new THREE.Vector3(6.5, 5.0, -5.2), 1.4, 26);
-    addFairyLights(gr, new THREE.Vector3(-7, 4.4, 2.8), new THREE.Vector3(7.5, 5.2, 1.6), 1.8, 32);
-    // mid-ground café tables with candles
-    addTableProp(gr, -6.5, -9.5, floorY, 1.5);
-    addTableProp(gr, 7.2, -10.5, floorY, 1.5);
-    addTableProp(gr, 11.5, -2.5, floorY, 1.4);
+    gr.add(set);
+    return null;
   },
 };
