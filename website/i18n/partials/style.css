@@ -485,6 +485,15 @@
     .foot-links a { padding: 5px 0; font-size: 14px; }
     .foot-note { margin-top: 18px; line-height: 1.55; }
   }
+  /* The header in one line needs up to 1065px, in Russian; English needs 922px. A
+     narrower page gets tighter links first, then none. */
+  @media (max-width: 1080px) {
+    nav.main { gap: 0; }
+    nav.main a { padding: 8px 7px; }
+  }
+  @media (max-width: 1010px) {
+    nav.main { display: none; }
+  }
   @media (max-width: 860px) {
     .steps { grid-template-columns: 1fr; }
     .sec-grid { grid-template-columns: 1fr; gap: 32px; }
@@ -544,12 +553,14 @@
     section.block { padding-top: 48px; padding-bottom: 48px; }
     .wrap { padding-left: 18px; padding-right: 18px; }
   }
-  @media (max-width: 460px) {
+  @media (max-width: 500px) {
     /* icon-only on phones: a perfect circle matching the other header buttons
        (desktop keeps the wide labelled "Open the app" pill) */
     .btn-hdr span.label { display: none; }
     .btn-hdr { width: 36px; height: 36px; padding: 0; margin-left: 0; }
     .btn-hdr .ms { font-size: 18px; }
+  }
+  @media (max-width: 460px) {
     .mini-grid { grid-template-columns: 1fr; }
   }
 
@@ -571,7 +582,7 @@
      with the native picker overlaid invisibly on top — tapping it still opens a
      picker that lists every language by name, since it carries the full options. */
   .lang-mini { display: none; }
-  @media (max-width: 560px) {
+  @media (max-width: 620px) {
     .lang-select--full { display: none; }
     .lang-mini {
       position: relative; display: inline-flex; flex-shrink: 0;
