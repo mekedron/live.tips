@@ -7,6 +7,7 @@ import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/stage_settings.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/domain/stripe_connection.dart';
@@ -786,6 +787,171 @@ void main() {
     await pumpEventQueue();
     expect((await settingsDoc.get()).data()!.containsKey('localeCode'),
         isFalse);
+  });
+
+  group('stage look', () {
+    CollectionReference<Map<String, dynamic>> settingsCol() =>
+        db.collection('users').doc(_uid).collection('settings');
+    Future<Map<String, dynamic>?> stored(String id) async =>
+        (await settingsCol().doc(id).get()).data();
+
+    // What the app before the new scenes does on every save: it replaces the
+    // whole document with the names it knows.
+    Future<void> olderAppSaves(StageSettings stage, {String? locale}) async {
+      await settingsCol().doc('app').set(
+          AppSettings(stage: stage, localeCode: locale).toJson());
+      await pumpEventQueue();
+    }
+
+    const fairAndHat =
+        StageSettings(scene: JarScene.fair, vessel: JarVessel.hat);
+    const pubAndMug =
+        StageSettings(scene: JarScene.pub, vessel: JarVessel.mug);
+
+    test('older apps get the stand-ins and cannot erase the choice', () async {
+      final repo = makeRepo();
+      await pumpEventQueue();
+      await repo.saveSettings(const AppSettings(stage: fairAndHat));
+      await pumpEventQueue();
+
+      final app = (await stored('app'))!;
+      expect(app['stage'], containsPair('scene', 'pub'));
+      expect(app['stage'], containsPair('vessel', 'mug'));
+      expect(await stored('stageLook'), containsPair('scene', 'fair'));
+
+      await olderAppSaves(pubAndMug.copyWith(railWidth: 500), locale: 'fi');
+      expect(repo.readSettings().stage, fairAndHat.copyWith(railWidth: 500));
+      expect(repo.readSettings().localeCode, 'fi');
+
+      await olderAppSaves(pubAndMug.copyWith(scene: JarScene.street));
+      expect(repo.readSettings().stage.scene, JarScene.street,
+          reason: 'picked on purpose on the older device');
+      expect(repo.readSettings().stage.vessel, JarVessel.hat);
+    });
+
+    test('a save that keeps the look leaves the second document alone',
+        () async {
+      await settingsCol().doc('stageLook').set({
+        'scene': 'castle',
+        'sceneStandIn': 'pub',
+        'updatedAtMs': 1,
+      });
+      await olderAppSaves(pubAndMug);
+      final repo = makeRepo();
+      await pumpEventQueue();
+
+      final before = repo.readSettings();
+      expect(before.stage.scene, JarScene.pub);
+      await repo.saveSettings(before.copyWith(localeCode: 'de'));
+      expect(await stored('app'), containsPair('localeCode', 'de'));
+      expect(await stored('stageLook'),
+          {'scene': 'castle', 'sceneStandIn': 'pub', 'updatedAtMs': 1});
+    });
+
+    test('a small change keeps the look from another device',
+        () async {
+      final repo = makeRepo();
+      await pumpEventQueue();
+      await repo.saveSettings(const AppSettings());
+
+      // Another device picks the fair and the hat while this one is on stage.
+      await settingsCol().doc('stageLook').set({
+        'scene': 'fair',
+        'sceneStandIn': 'pub',
+        'vessel': 'hat',
+        'vesselStandIn': 'mug',
+      });
+      await olderAppSaves(pubAndMug);
+
+      // The artist drags the QR panel here.
+      final newest = repo.readSettings();
+      await repo.saveSettings(newest.copyWith(
+          stage: newest.stage.copyWith(railWidth: 500)));
+      await pumpEventQueue();
+      expect(repo.readSettings().stage, fairAndHat.copyWith(railWidth: 500));
+      expect(await stored('stageLook'), containsPair('vessel', 'hat'));
+    });
+
+    test('nothing is written before the documents have loaded', () async {
+      await settingsCol().doc('stageLook').set({
+        'scene': 'fair',
+        'sceneStandIn': 'pub',
+      });
+      await settingsCol().doc('app').set(const AppSettings(
+              stage: pubAndMug, themeMode: AppThemeMode.dark)
+          .toJson());
+      final repo = makeRepo();
+
+      // Right after the start: what is on screen are the local defaults.
+      final before = repo.readSettings();
+      await repo.saveSettings(before.copyWith(localeCode: 'de'));
+      expect(repo.readSettings().localeCode, 'de');
+      expect((await stored('app'))!.containsKey('localeCode'), isFalse);
+
+      await pumpEventQueue();
+      expect(repo.readSettings().stage.scene, JarScene.fair);
+      expect(repo.readSettings().themeMode, AppThemeMode.dark);
+      expect(await stored('app'), containsPair('localeCode', 'de'));
+      expect(await stored('stageLook'), containsPair('scene', 'fair'));
+    });
+
+    test('a cache without the second document does not prove it is missing',
+        () async {
+      final app = const AppSettings(stage: pubAndMug).toJson();
+      // Never let the listener speak: this device is offline.
+      final repo = makeRepo();
+      await repo.dispose();
+      repo.applySettingsSnapshot({'app': app}, fromCache: true);
+
+      // Everything every app knows is saved at once, the hat waits.
+      final before = repo.readSettings();
+      await repo.saveSettings(
+        before.copyWith(
+          localeCode: 'de',
+          stage: before.stage
+              .copyWith(vessel: JarVessel.hat, theme: JarTheme.rosePulse),
+        ));
+      expect(repo.readSettings().stage.vessel, JarVessel.hat);
+      expect(await stored('app'), containsPair('localeCode', 'de'));
+      expect(await stored('stageLook'), isNull);
+
+      // The server has a scene from another device. Both choices stay.
+      final look = {'scene': 'fair', 'sceneStandIn': 'pub'};
+      await settingsCol().doc('stageLook').set(look);
+      repo.applySettingsSnapshot(
+          {'app': (await stored('app'))!, 'stageLook': look},
+          fromCache: false);
+      await pumpEventQueue();
+      expect(repo.readSettings().stage,
+          fairAndHat.copyWith(theme: JarTheme.rosePulse));
+      expect(await stored('stageLook'), containsPair('scene', 'fair'));
+      expect(await stored('stageLook'), containsPair('vessel', 'hat'));
+    });
+
+    test('an empty cache says nothing about the settings', () async {
+      final repo = makeRepo();
+      await repo.dispose();
+      repo.applySettingsSnapshot(const {}, fromCache: true);
+      await repo.saveSettings(const AppSettings(stage: fairAndHat));
+      expect(await stored('app'), isNull);
+      expect(await stored('stageLook'), isNull);
+
+      // The server confirms that there are none: now both are written.
+      repo.applySettingsSnapshot(const {}, fromCache: false);
+      await pumpEventQueue();
+      expect(await stored('stageLook'), containsPair('vessel', 'hat'));
+      expect(repo.readSettings().stage, fairAndHat);
+    });
+
+    test('settings taken along into a new account keep the look', () async {
+      await local.saveSettings(const AppSettings(stage: fairAndHat));
+      final repo = makeRepo();
+      await pumpEventQueue();
+      final before = repo.readSettings();
+      expect(before.stage, fairAndHat);
+      await repo.saveSettings(before.copyWith(localeCode: 'de'));
+      expect(await stored('stageLook'), containsPair('scene', 'fair'));
+    });
   });
 
   test('the active band id is a device pref keyed by uid', () async {

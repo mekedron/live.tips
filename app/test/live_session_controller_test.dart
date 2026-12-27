@@ -203,10 +203,9 @@ void main() {
 
   test('start seeds the session capacity from the stage settings', () async {
     await setUpContainer([[]]);
-    final app = container.read(appStateProvider);
     await container.read(appStateProvider.notifier).updateSettings(
-        app.settings.copyWith(
-            stage: app.settings.stage.copyWith(
+        (s) => s.copyWith(
+            stage: s.stage.copyWith(
                 vessel: JarVessel.pint, capacityOverrideMinor: 750)));
     final controller = container.read(liveSessionProvider.notifier);
     await controller.start(goalMinor: 10000);
@@ -220,9 +219,8 @@ void main() {
 
   test('under the Auto vessel a goal edit moves the capacity too', () async {
     await setUpContainer([[]]);
-    final app = container.read(appStateProvider);
-    await container.read(appStateProvider.notifier).updateSettings(app.settings
-        .copyWith(stage: app.settings.stage.copyWith(vessel: JarVessel.auto)));
+    await container.read(appStateProvider.notifier).updateSettings(
+        (s) => s.copyWith(stage: s.stage.copyWith(vessel: JarVessel.auto)));
     final controller = container.read(liveSessionProvider.notifier);
     await controller.start(goalMinor: 10000);
     await settle();
@@ -232,6 +230,26 @@ void main() {
     final state = container.read(liveSessionProvider)!;
     expect(state.session.capacityMinor, 4000,
         reason: 'Auto keeps one vessel = the whole goal');
+  });
+
+  test('a goal edit leaves the size of a vessel another device picked',
+      () async {
+    await setUpContainer([[]]);
+    await container.read(appStateProvider.notifier).updateSettings(
+        (s) => s.copyWith(stage: s.stage.copyWith(vessel: JarVessel.auto)));
+    final controller = container.read(liveSessionProvider.notifier);
+    await controller.start(goalMinor: 10000);
+    await settle();
+
+    // This screen still shows Auto. The other device sent the jar's size.
+    final store = container.read(localStoreProvider);
+    final newest = store.readSettings();
+    await store.saveSettings(newest.copyWith(
+        stage: newest.stage.copyWith(vessel: JarVessel.jar1)));
+    controller.editCapacity(25000);
+    controller.editGoal(4000);
+    expect(
+        container.read(liveSessionProvider)!.session.capacityMinor, 25000);
   });
 
   test('editCapacity downward banks owed rollovers on the spot', () async {

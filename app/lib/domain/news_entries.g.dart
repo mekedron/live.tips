@@ -7,6 +7,152 @@ import 'news.dart';
 
 const List<NewsEntry> kNews = [
   NewsEntry(
+    id: "medieval-fair",
+    date: "2026-12-27",
+    text: {
+      "en": NewsText(
+        title: "A medieval fair and a hat for your stage",
+        body: [
+          "Tap {home.stage_look} on {shell.tab_home}. Pick “{enum.scene.fair}” as the scene and “{enum.vessel.hat}” as the vessel. There is also a fair in the evening.",
+          "If you take dollars, you now see dollar coins on stage. With currencies other than euros and dollars, you now see plain coins. Or switch on “{settings.stage.gold_title}”.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Ein Mittelaltermarkt und ein Hut für deine Bühne",
+        body: [
+          "Tippe unter „{shell.tab_home}“ auf „{home.stage_look}“. Wähle als Szene „{enum.scene.fair}“ und als Gefäß „{enum.vessel.hat}“. Den Markt gibt es auch am Abend.",
+          "Wenn du Dollar annimmst, siehst du jetzt Dollarmünzen auf der Bühne. Bei anderen Währungen als Euro und Dollar siehst du jetzt neutrale Münzen. Oder schalte „{settings.stage.gold_title}“ ein.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Une foire médiévale et un chapeau pour votre scène",
+        body: [
+          "Dans « {shell.tab_home} », touchez « {home.stage_look} ». Choisissez « {enum.scene.fair} » comme décor et « {enum.vessel.hat} » comme récipient. La foire existe aussi le soir.",
+          "Si vous acceptez les dollars, vous voyez maintenant des pièces en dollars sur scène. Avec une autre monnaie que l’euro ou le dollar, vous voyez maintenant des pièces neutres. Ou activez « {settings.stage.gold_title} ».",
+        ],
+      ),
+      "es": NewsText(
+        title: "Una feria medieval y un sombrero para tu escenario",
+        body: [
+          "En «{shell.tab_home}», toca «{home.stage_look}». Elige «{enum.scene.fair}» como escena y «{enum.vessel.hat}» como recipiente. La feria también existe al anochecer.",
+          "Si aceptas dólares, ahora ves monedas de dólar en el escenario. Con monedas distintas del euro y el dólar, ahora ves piezas neutras. O activa «{settings.stage.gold_title}».",
+        ],
+      ),
+      "it": NewsText(
+        title: "Una fiera medievale e un cappello per il tuo palco",
+        body: [
+          "In «{shell.tab_home}» tocca «{home.stage_look}». Scegli «{enum.scene.fair}» come scena e «{enum.vessel.hat}» come recipiente. C’è anche la fiera di sera.",
+          "Se accetti dollari, ora sul palco vedi monete in dollari. Con valute diverse da euro e dollaro ora vedi monete neutre. Oppure attiva «{settings.stage.gold_title}».",
+        ],
+      ),
+      "pt": NewsText(
+        title: "Uma feira medieval e um chapéu para o teu palco",
+        body: [
+          "Em «{shell.tab_home}», toca em «{home.stage_look}». Escolhe «{enum.scene.fair}» como cena e «{enum.vessel.hat}» como recipiente. A feira também existe ao anoitecer.",
+          "Se aceitas dólares, vês agora moedas de dólar no palco. Com moedas que não sejam o euro ou o dólar, vês agora moedas neutras. Ou liga «{settings.stage.gold_title}».",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Een middeleeuwse markt en een hoed voor je podium",
+        body: [
+          "Tik bij ‘{shell.tab_home}’ op ‘{home.stage_look}’. Kies ‘{enum.scene.fair}’ als decor en ‘{enum.vessel.hat}’ als pot. De markt is er ook in de avond.",
+          "Neem je dollars aan, dan zie je nu dollarmunten op het podium. Bij andere valuta dan euro’s en dollars zie je nu neutrale munten. Of zet ‘{settings.stage.gold_title}’ aan.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Jarmark średniowieczny i kapelusz na Twojej scenie",
+        body: [
+          "Na ekranie „{shell.tab_home}” dotknij „{home.stage_look}”. Wybierz scenę „{enum.scene.fair}” i naczynie „{enum.vessel.hat}”. Jarmark jest też w wersji wieczornej.",
+          "Jeśli przyjmujesz dolary, zobaczysz teraz na scenie monety dolarowe. Przy walutach innych niż euro i dolar zobaczysz teraz neutralne monety. Możesz też włączyć „{settings.stage.gold_title}”.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Середньовічний ярмарок і капелюх для вашої сцени",
+        body: [
+          "На екрані «{shell.tab_home}» торкніться «{home.stage_look}». Виберіть сцену «{enum.scene.fair}» і посудину «{enum.vessel.hat}». Ярмарок є також увечері.",
+          "Якщо ви приймаєте долари, тепер на сцені видно доларові монети. Для інших валют, крім євро та долара, тепер видно нейтральні монети. Або ввімкніть «{settings.stage.gold_title}».",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Středověký trh a klobouk pro tvé pódium",
+        body: [
+          "Na obrazovce „{shell.tab_home}“ klepni na „{home.stage_look}“. Jako scénu vyber „{enum.scene.fair}“ a jako nádobu „{enum.vessel.hat}“. Trh je k dispozici i večer.",
+          "Pokud přijímáš dolary, uvidíš teď na pódiu dolarové mince. U jiných měn než eura a dolaru teď uvidíš neutrální mince. Nebo zapni „{settings.stage.gold_title}“.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "Középkori vásár és kalap a színpadodra",
+        body: [
+          "A(z) „{shell.tab_home}” képernyőn koppints erre: „{home.stage_look}”. Színtérnek válaszd ezt: „{enum.scene.fair}”, edénynek pedig ezt: „{enum.vessel.hat}”. A vásár este is választható.",
+          "Ha dollárt fogadsz el, mostantól dollárérméket látsz a színpadon. Az eurótól és a dollártól eltérő pénznemeknél mostantól semleges érméket látsz. Vagy kapcsold be ezt: „{settings.stage.gold_title}”.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Un târg medieval și o pălărie pentru scena ta",
+        body: [
+          "În „{shell.tab_home}”, atinge „{home.stage_look}”. Alege „{enum.scene.fair}” ca decor și „{enum.vessel.hat}” ca recipient. Târgul există și seara.",
+          "Dacă accepți dolari, acum vezi pe scenă monede de dolari. La alte monede decât euro și dolarul vezi acum piese neutre. Sau activează „{settings.stage.gold_title}”.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Ένα μεσαιωνικό πανηγύρι και ένα καπέλο για τη σκηνή σου",
+        body: [
+          "Στην οθόνη «{shell.tab_home}» πάτησε «{home.stage_look}». Διάλεξε «{enum.scene.fair}» για σκηνικό και «{enum.vessel.hat}» για δοχείο. Το πανηγύρι υπάρχει και το βράδυ.",
+          "Αν δέχεσαι δολάρια, βλέπεις τώρα κέρματα δολαρίου στη σκηνή. Με άλλα νομίσματα εκτός από ευρώ και δολάρια, βλέπεις τώρα ουδέτερα κέρματα. Ή ενεργοποίησε το «{settings.stage.gold_title}».",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Sahnen için bir Orta Çağ panayırı ve bir şapka",
+        body: [
+          "“{shell.tab_home}” ekranında “{home.stage_look}” seçeneğine dokun. Sahne olarak “{enum.scene.fair}”, kap olarak “{enum.vessel.hat}” seç. Panayırın akşam hâli de var.",
+          "Dolar kabul ediyorsan artık sahnede dolar paraları görürsün. Euro ve dolar dışındaki para birimlerinde artık sade paralar görürsün. Ya da “{settings.stage.gold_title}” seçeneğini aç.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "En medeltidsmarknad och en hatt för din scen",
+        body: [
+          "Tryck på ”{home.stage_look}” under ”{shell.tab_home}”. Välj ”{enum.scene.fair}” som scen och ”{enum.vessel.hat}” som kärl. Marknaden finns också på kvällen.",
+          "Tar du emot dollar ser du nu dollarmynt på scenen. Med andra valutor än euro och dollar ser du nu neutrala mynt. Eller slå på ”{settings.stage.gold_title}”.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Et middelaldermarked og en hat til din scene",
+        body: [
+          "Tryk på »{home.stage_look}« under »{shell.tab_home}«. Vælg »{enum.scene.fair}« som scene og »{enum.vessel.hat}« som beholder. Markedet findes også om aftenen.",
+          "Tager du imod dollars, ser du nu dollarmønter på scenen. Med andre valutaer end euro og dollars ser du nu neutrale mønter. Eller slå »{settings.stage.gold_title}« til.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Et middelaldermarked og en hatt til scenen din",
+        body: [
+          "Trykk på «{home.stage_look}» under «{shell.tab_home}». Velg «{enum.scene.fair}» som miljø og «{enum.vessel.hat}» som beholder. Markedet finnes også om kvelden.",
+          "Tar du imot dollar, ser du nå dollarmynter på scenen. Med andre valutaer enn euro og dollar ser du nå nøytrale mynter. Eller slå på «{settings.stage.gold_title}».",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Keskiaikamarkkinat ja hattu lavallesi",
+        body: [
+          "Napauta näkymässä ”{shell.tab_home}” kohtaa ”{home.stage_look}”. Valitse miljööksi ”{enum.scene.fair}” ja astiaksi ”{enum.vessel.hat}”. Markkinat saa myös iltaan.",
+          "Jos otat vastaan dollareita, näet lavalla nyt dollarikolikoita. Muilla valuutoilla kuin eurolla ja dollarilla näet nyt neutraaleja kolikoita. Voit myös kytkeä päälle asetuksen ”{settings.stage.gold_title}”.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Miðaldamarkaður og hattur á sviðið þitt",
+        body: [
+          "Ýttu á „{home.stage_look}“ undir „{shell.tab_home}“. Veldu „{enum.scene.fair}“ sem sviðsmynd og „{enum.vessel.hat}“ sem ílát. Markaðurinn er líka til að kvöldi.",
+          "Ef þú tekur við dollurum sérðu nú dollaramynt á sviðinu. Með öðrum gjaldmiðlum en evrum og dollurum sérðu nú hlutlausa mynt. Eða kveiktu á „{settings.stage.gold_title}“.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Средневековая ярмарка и шляпа для вашей сцены",
+        body: [
+          "На экране «{shell.tab_home}» нажмите «{home.stage_look}». Выберите сцену «{enum.scene.fair}» и сосуд «{enum.vessel.hat}». Ярмарка есть и вечером.",
+          "Если вы принимаете доллары, теперь на сцене видны долларовые монеты. Для других валют, кроме евро и доллара, теперь видны нейтральные монеты. Или включите «{settings.stage.gold_title}».",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "beer-glass",
     date: "2026-08-06",
     text: {

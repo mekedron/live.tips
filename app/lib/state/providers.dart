@@ -696,10 +696,25 @@ class AppStateNotifier extends Notifier<AppState> {
     ref.read(relayLinkNoticeProvider.notifier).refresh();
   }
 
-  Future<void> updateSettings(AppSettings settings) async {
-    await ref.read(accountDataRepositoryProvider).saveSettings(settings);
-    state = state.copyWith(settings: settings);
+  /// Applies [change] to the newest settings, not to the ones on the screen.
+  /// During a set those can be old, and an open list keeps the ones it was
+  /// opened with. The screen follows at once, before the save is confirmed.
+  Future<void> updateSettings(AppSettings Function(AppSettings) change) async {
+    final repo = ref.read(accountDataRepositoryProvider);
+    final saved = repo.saveSettings(change(repo.readSettings()));
+    // After a change of account mid-set the set still shows the old account's
+    // settings, and [repo] is already the new one's.
+    state = state.copyWith(
+        settings: _reloadHeld ? change(state.settings) : repo.readSettings());
+    await saved;
   }
+
+  /// The settings with what other devices changed during a set. The screen
+  /// takes those over only when the set is over.
+  AppSettings get newestSettings => _reloadHeld
+      ? state.settings
+      : ref.read(accountDataRepositoryProvider).readSettings();
+
 
   /// Persists the active band's own preferences (QR mode, goal, poster) —
   /// under [AppState.storageId], so a demo's goal and stage look are the

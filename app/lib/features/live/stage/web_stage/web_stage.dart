@@ -176,6 +176,7 @@ class _WebStageState extends ConsumerState<WebStage> {
         renderer: widget.renderer,
         config: stageConfigJson(
           widget.config.copyWith(vessel: vessel),
+          currency: widget.snapshot.currency,
           reducedMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
           insetTop: kStageHudTopInset,
           insetBottom: kStageHudBottomInset,
@@ -232,6 +233,9 @@ class _WebStageState extends ConsumerState<WebStage> {
       if (n.theme != o.theme) 'theme': n.theme.wire,
       if (n.drink != o.drink) 'drink': n.drink.wire,
       if (n.showNotes != o.showNotes) 'notes': n.showNotes,
+      if (n.money != o.money) 'money': n.money.wire,
+      if (widget.snapshot.currency != old.snapshot.currency)
+        'currency': widget.snapshot.currency,
       if (n.soundEnabled != o.soundEnabled) 'sound': n.soundEnabled,
       if (n.tipSoundEnabled != o.tipSoundEnabled)
         'tipSound': n.tipSoundEnabled,
