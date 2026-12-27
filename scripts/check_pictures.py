@@ -22,6 +22,7 @@ ALLOWED = (
     "app/windows/runner/resources/",
     "docs/onboarding/img/",
     "marketing/",
+    "renderer/src/stage3d/models/",
     "website/",
 )
 

@@ -9,6 +9,8 @@
 
 // [steps outwards, row] of a slot within one side
 const PLACES = [[0, 0], [1, 0], [0.5, 1], [2, 0], [1.5, 1], [1, 2]];
+// Open glasses do not stand on each other: two rows, the one at the back first
+const FLAT = [[0, 0], [1, 0], [0.5, 1], [2, 0], [1.5, 1], [2.5, 1]];
 
 /** Full vessels that fit on one side. */
 export const SIDE_CAPACITY = { wide: 6, narrow: 3 };
@@ -26,7 +28,8 @@ export function shelfClass(ratio, current) {
 
 /**
  * The layout for one vessel. `copy` is the full copy at its natural size:
- * { R, H, stack } with `stack` = how much of its height the next row climbs.
+ * { R, H, stack } with `stack` = how much of its height the next row climbs,
+ * 0 for open glasses, whose next row stands in front.
  */
 export function shelfLayout(cls, spec, copy) {
   const k = spec.k, wide = cls === 'wide';
@@ -35,17 +38,19 @@ export function shelfLayout(cls, spec, copy) {
   const step = r * 2 + 0.03 * k;
   const x0 = Math.max((wide ? 1.55 : 1.34) * k, spec.R * (copy.under || 1) + r + 0.1 * k);
   const rise = copy.H * scale * copy.stack;
-  const perSide = SIDE_CAPACITY[cls];
+  const perSide = SIDE_CAPACITY[cls], flat = !copy.stack;
+  const zBack = (flat ? -0.78 : -0.55) * k, deep = r * 1.9;
   return {
     cls, scale, r, step, x0, perSide,
     capacity: perSide * 2,
-    halfWidth: x0 + step * (wide ? 2 : 1) + r,
-    z: -0.55 * k,
+    halfWidth: x0 + step * (wide ? (flat ? 2.5 : 2) : 1) + r,
+    z: zBack, flat,
     spot(i) {
       const side = i % 2 ? 1 : -1;
-      const [out, row] = PLACES[Math.min(i >> 1, perSide - 1) % PLACES.length];
+      const [out, row] = (flat ? FLAT : PLACES)[Math.min(i >> 1, perSide - 1) % PLACES.length];
       return {
-        x: side * (x0 + out * step), y: -0.02 + row * rise, z: this.z - row * 0.02 * k,
+        x: side * (x0 + out * step), y: -0.02 + row * rise, z: this.z + (flat ? row * deep : -row * 0.02 * k),
+        lane: zBack + deep + r * 2.1, near: step * 0.7, // the way in front of the rows, and where to turn in
         side, row, turn: Math.sin(i * 2.4) * 0.22,
       };
     },

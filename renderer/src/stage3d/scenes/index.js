@@ -22,12 +22,14 @@
  *   fit            — the set scales with the vessel (spec.k), the picture is
  *                    the same for every vessel
  *   sides          — its own table is wide enough for the full vessels
+ *   bar            — its table is a long counter: glasses of beer are pushed along it
  *   orbit          — how far the camera may turn to each side, in radians
  *   film           — colours in "high" quality are graded like in "low" one,
  *                    which keeps the dark parts of a set dark
  *   coinEnv        — how strongly coins reflect the dome (1)
  *   exposure       — brightness of the lit things (1.06)
  *   bloom          — { threshold, strength } of the glow (0.68, 0.45)
+ *   glow           — tint of the warm light behind a full vessel
  *   glassEdge      — colour of a thin outline on clear glass
  *
  *   build(gr, spec)— add meshes to the THREE.Group `gr`. The vessel sits at

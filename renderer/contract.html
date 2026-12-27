@@ -29,7 +29,7 @@ const FRAME = `<!doctype html><style>html,body{margin:0;height:100%;overflow:hid
   window.requestAnimationFrame = (f) => q.push(f);
   window.cancelAnimationFrame = () => {};
   window.pump = (sec, dt = 1 / 30) => { for (let n = Math.round(sec / dt); n > 0; n--) { T += dt * 1000; const c = q; q = []; c.forEach((f) => f(T)); } };
-<\/script><script src="../app/assets/stage/stage.js?${Date.now()}"><\/script>`;
+<\/script><script src="${new URLSearchParams(location.search).get("js") || "../app/assets/stage/stage.js"}?${Date.now()}"><\/script>`;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -104,6 +104,9 @@ const during = (s) => s.until(() => s.d.changing);
 const VESSELS = ['hat', 'stage', 'pint'];
 
 for (const vessel of VESSELS) {
+  // beer stands where it is pushed along the counter; the other scenes lift it like a jar
+  const scene = vessel === 'pint' ? 'pub' : 'fair';
+  const test = (name, opts, run) => CASES.push({ name, opts: { scene, ...opts }, run });
   for (const n of [1, 2, 5, 12]) {
     test(`${vessel}: one tip fills ${n}`, { vessel, pct: 0.9 }, (s) => { s.tip(0.25, n); rest(s); return settled(s, { banked: n, level: 0.25, full: 1, done: n }); });
   }
@@ -115,7 +118,7 @@ for (const vessel of VESSELS) {
     s.tip(0.6, 1); during(s); s.pump(0.6); s.tip(0.2, 1); rest(s, 60);
     return settled(s, { banked: 2, level: 0.2, full: 2, done: 2 });
   });
-  for (const [what, cfg] of [['scene', { scene: 'pub' }], ['vessel', { vessel: 'mug' }], ['money', { money: 'gold' }], ['currency', { currency: 'usd' }]]) {
+  for (const [what, cfg] of [['scene', { scene: vessel === 'pint' ? 'fair' : 'pub' }], ['vessel', { vessel: 'mug' }], ['money', { money: 'gold' }], ['currency', { currency: 'usd' }]]) {
     for (const wait of [0.7, 1.9]) {
       test(`${vessel}: change of ${what} ${wait} s into the change`, { vessel, pct: 0.95 }, (s) => {
         s.tip(0.3, 2); during(s); s.pump(wait); const before = s.count('rolloverDone'); s.set(cfg); rest(s);
@@ -204,6 +207,205 @@ test('the hat fills as a heap, higher in the middle', { pct: 0.25 }, (s) => {
   return middle > edge + 0.06 ? [] : [`at a quarter the middle is ${middle.toFixed(2)} high, the edge ${edge.toFixed(2)}`];
 });
 
+// ---- beer: the top of the foam is the level, and it is the same for both drinks
+const LEVELS = [0, 0.02, 0.1, 0.25, 0.5, 0.75, 0.85, 0.9, 0.95, 0.99, 1];
+const setTo = (s, p) => { s.send({ type: 'syncState', state: { jarPct: p, bankedJars: 0 }, instant: true }); s.pump(0.1); };
+// the first bright row in the middle of the picture, from the top; that is the foam. The brass rail lies below
+function foamRow(s) {
+  s.pump(1 / 30);
+  const src = s.w.document.querySelector('canvas'), h = src.height, c = document.createElement('canvas');
+  c.width = 1; c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(src, src.width / 2 - 2, 0, 4, h, 0, 0, 1, h);
+  const d = g.getImageData(0, 0, 1, h).data;
+  for (let y = 0; y < h * 0.78; y++) if (d[y * 4] > 165 && d[y * 4 + 1] > 150 && d[y * 4 + 2] > 120) return y / h;
+  return 1;
+}
+for (const scene of ['pub', 'fair']) {
+  test(`${scene}: lager and stout stand at the same height at every level`, { scene, vessel: 'pint', pct: 0, reduced: true, size: [480, 480] }, (s) => {
+    const see = {}, know = {}, beer = {}, bad = [];
+    for (const drink of ['lager', 'stout']) {
+      s.set({ drink });
+      see[drink] = []; know[drink] = []; beer[drink] = [];
+      for (const p of LEVELS) { setTo(s, p); see[drink].push(foamRow(s)); know[drink].push(s.d.drawn.height); beer[drink].push(s.d.drawn.beer); }
+    }
+    LEVELS.forEach((p, i) => {
+      if (Math.abs(know.lager[i] - know.stout[i]) > 1e-6) bad.push(`at ${p} lager is ${know.lager[i]} high, stout ${know.stout[i]}`);
+      if (p && Math.abs(see.lager[i] - see.stout[i]) > 0.012) bad.push(`at ${p} the picture shows lager at ${see.lager[i].toFixed(3)}, stout at ${see.stout[i].toFixed(3)}`);
+      if (!i) return;
+      for (const drink of ['lager', 'stout']) {
+        if (know[drink][i] <= know[drink][i - 1]) bad.push(`${drink} does not rise from ${LEVELS[i - 1]} to ${p}`);
+        if (beer[drink][i] <= beer[drink][i - 1]) bad.push(`the ${drink} under the foam does not rise from ${LEVELS[i - 1]} to ${p}`);
+        if (i > 1 && see[drink][i] > see[drink][i - 1]) bad.push(`the picture shows ${drink} lower at ${p}`);
+        if (i > 1 && LEVELS[i] - LEVELS[i - 1] >= 0.05 && see[drink][i] > see[drink][i - 1] - 0.008) bad.push(`the picture shows no step for ${drink} from ${LEVELS[i - 1]} to ${p}`);
+      }
+    });
+    if (see.lager[0] < 0.9 && scene === 'pub') bad.push('something bright in the empty glass');
+    if (Math.abs(know.lager[10] - 1) > 1e-6) bad.push(`full is ${know.lager[10]}`);
+    return bad.slice(0, 4);
+  });
+}
+test('beer: half of the money is half of the volume, a little over half of the height', { scene: 'pub', vessel: 'pint', pct: 0.5, config: { drink: 'stout' } }, (s) => {
+  const h = s.d.drawn.height;
+  return h > 0.5 && h < 0.65 ? [] : [`half stands ${h.toFixed(2)} high`];
+});
+
+// ---- the change of glasses on the bar
+for (const drink of ['lager', 'stout']) {
+  for (const banked of [0, 1]) {
+    test(`pub: a full ${drink} is pushed along the counter to the ${banked ? 'right' : 'left'}`, { scene: 'pub', vessel: 'pint', pct: 0.95, banked, config: { drink } }, (s) => {
+      s.tip(0.3, 1); during(s);
+      const bad = [], side = banked ? 1 : -1;
+      let gone = 0, most = 0, out = 0, came = 0;
+      while (s.d.changing && s.d.changeTime < 6) {
+        const [a, b] = s.d.places;
+        for (const v of [a, b]) if (v && Math.abs(v.y) > 0.06) bad.push(`a glass is ${v.y.toFixed(2)} above the counter`);
+        if (a && s.d.drawn.height < 0.99 && !came) bad.push(`the leaving glass is only ${s.d.drawn.height.toFixed(2)} full`);
+        if (a) out = Math.max(out, a.x * side);
+        if (b) came = b.x * side < 0 || came;
+        const there = [a, b].some((v) => v && Math.abs(v.x) < 0.75);
+        gone = there ? 0 : gone + 1 / 30; most = Math.max(most, gone);
+        s.pump(1 / 30);
+      }
+      if (out < 1.3) bad.push(`it moved only ${out.toFixed(2)} to its side`);
+      if (!came) bad.push('no empty glass came from the other side');
+      if (most > 0.31) bad.push(`the middle was empty for ${most.toFixed(2)} s`);
+      rest(s);
+      return [...bad.slice(0, 3), ...settled(s, { banked: banked + 1, level: 0.3, full: 1, done: 1 })];
+    });
+  }
+}
+test('a new drink replaces the old one', { scene: 'pub', vessel: 'pint', pct: 1, reduced: true, size: [480, 480], config: { drink: 'lager' } }, (s) => {
+  s.set({ drink: 'stout' }); setTo(s, 0);
+  return foamRow(s) < 0.9 ? ['the old beer is still in the glass'] : [];
+});
+test('pint: five filled, nothing left to pour', { scene: 'pub', vessel: 'pint', pct: 0.9 }, (s) => { s.tip(0, 5); rest(s); return settled(s, { banked: 5, level: 0, full: 1, done: 5 }); });
+test('pint: syncState while five are filled', { scene: 'pub', vessel: 'pint', pct: 0.9 }, (s) => {
+  s.tip(0.4, 5); s.until(() => s.count('rolloverDone') >= 3); s.send({ type: 'syncState', state: { jarPct: 0.4, bankedJars: 5 }, instant: true }); rest(s);
+  return settled(s, { banked: 5, level: 0.4 });
+});
+// ---- shadows, bubbles, the pour and the sign
+for (const drink of ['lager', 'stout']) {
+  test(`pub: each pushed ${drink} takes its shadow along`, { scene: 'pub', vessel: 'pint', pct: 0.95, config: { drink } }, (s) => {
+    s.tip(0.3, 1); during(s);
+    const bad = []; let light = 1;
+    while (s.d.changing && s.d.changeTime < 6) {
+      const { places, shades } = s.d;
+      places.forEach((v, i) => {
+        const m = shades.glasses[i];
+        if (!v || Math.abs(v.x) < 0.3 || Math.abs(v.x) > 3) return;
+        if (!m || m.a < 0.5) bad.push(`a glass ${v.x.toFixed(2)} from the middle has no shadow`);
+        else if (Math.abs(m.x - v.x) > 0.1) bad.push(`a shadow lies ${Math.abs(m.x - v.x).toFixed(2)} beside its glass`);
+      });
+      if (!places.some((v) => v && Math.abs(v.x) < 0.9)) light = Math.min(light, shades.spot);
+      s.pump(1 / 30);
+    }
+    if (light > 0.05) bad.push(`the shadow on the empty mat stays: ${light.toFixed(2)}`);
+    rest(s);
+    const end = s.d.shades;
+    if (end.spot !== 1 || end.glasses.some(Boolean)) bad.push('the shadow is not back under the glass');
+    return bad.slice(0, 3);
+  });
+}
+for (const size of [WIDE, NARROW]) {
+  test(`pub: one tip fills five, no glass touches the one in the middle, ${size[0]} wide`, { scene: 'pub', vessel: 'pint', pct: 0.9, size }, (s) => {
+    s.tip(0.3, 5); during(s);
+    let least = 9;
+    while (s.d.changing) {
+      const d = s.d;
+      // a glass on its way may lie over the middle only while the middle one is away
+      if (d.places[0] && Math.abs(d.places[0].x) < 0.01 && !d.places[1]) for (const c of d.copies) least = Math.min(least, Math.hypot(c.x, c.z) - c.r - d.radius);
+      s.pump(1 / 60);
+    }
+    return least > 0.02 && least < 9 ? [] : [`the gap is ${least.toFixed(3)}`];
+  });
+}
+test('a new drink during a pour: the beer still falls', { scene: 'pub', vessel: 'pint', pct: 0.1, config: { drink: 'lager' } }, (s) => {
+  s.tip(0.9); s.pump(1); const before = s.d.jet;
+  s.set({ drink: 'stout' }); s.pump(1 / 30);
+  const bad = before === null ? ['no beer falls before the change'] : s.d.jet === null ? ['the falling beer is gone'] : Math.abs(s.d.jet - s.d.drawn.height) > 0.05 ? ['the beer hangs in the air'] : [];
+  rest(s);
+  return [...bad, ...settled(s, { banked: 0, level: 0.9 })];
+});
+for (const vessel of ['pint', 'pint-proc']) {
+  test(`${vessel}: an empty glass stays empty until the beer lands`, { scene: 'pub', vessel, pct: 0 }, (s) => {
+    s.tip(0.5); const bad = []; let air = 0;
+    for (let i = 0; i < 60 && !s.d.drawn.height; i++) { if (s.d.jet !== null) air++; s.pump(1 / 60); }
+    if (air < 5) bad.push(`beer fell for only ${air} pictures`);
+    if (s.d.jet === null || s.d.jet > s.d.drawn.height + 0.05) bad.push(`the drink stands ${s.d.drawn.height.toFixed(2)} high, the beer ends at ${s.d.jet}`);
+    rest(s);
+    return [...bad, ...settled(s, { banked: 0, level: 0.5 })];
+  });
+}
+// pixels of a part of the picture, [x, y, w, h] in 0..1, in its real size
+function pixels(s, [x, y, a, b]) {
+  s.pump(1 / 30);
+  const src = s.w.document.querySelector('canvas'), c = document.createElement('canvas');
+  c.width = Math.round(a * src.width); c.height = Math.max(1, Math.round(b * src.height));
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, Math.round(x * src.width), Math.round(y * src.height), c.width, c.height, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height).data, out = [];
+  for (let i = 0; i < d.length; i += 4) out.push([d[i], d[i + 1], d[i + 2]]);
+  return out;
+}
+for (const pct of [0.3, 0.4, 0.6]) {
+  test(`lager ${pct * 100} %: no bubble on the foam`, { scene: 'pub', vessel: 'pint', pct, size: [900, 900], config: { drink: 'lager' } }, (s) => {
+    s.pump(6); // the camera stands still enough
+    // a bubble adds light: the foam under it burns out to white
+    let n = 0, foam = 0, beer = 0;
+    for (let i = 0; i < 12; i++) {
+      s.pump(0.35);
+      const px = pixels(s, [0.44, 0.2, 0.12, 0.6]);
+      for (const [r, g, b] of px) {
+        if (r > 200 && g > 190 && b > 170) foam++;
+        if (r > 246 && g > 236 && b > 222) n++;
+        if (r > 235 && g > 200 && b > 60 && b < 160) beer++;
+      }
+    }
+    return [...(foam < 5000 ? ['no foam found'] : []), ...(n > 6 ? [`${n} burnt out pixels on the foam`] : []), ...(beer < 20 ? ['no bubbles in the beer'] : [])];
+  });
+}
+test('lager is gold, and clear against the bar', { scene: 'pub', vessel: 'pint', pct: 0.6, reduced: true, size: [600, 600], config: { drink: 'lager', insets: { top: 78, bottom: 0 } } }, (s) => {
+  const c = s.look([0.48, 0.62, 0.04, 0.05]), back = s.look([0.3, 0.45, 0.03, 0.05]);
+  const lum = (m) => m.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0.05);
+  const bad = [];
+  if (c[1] / c[0] < 0.62 || c[1] / c[0] > 0.85) bad.push(`rgb ${c.map(Math.round)} is not gold`);
+  if (lum(c) / lum(back) < 4) bad.push(`contrast ${(lum(c) / lum(back)).toFixed(1)}`);
+  return bad;
+});
+for (const [name, size, shown] of [['phone', [390, 844], true], ['tablet', [1024, 768], false], ['tablet upright', [768, 1024], null], ['wide', [1280, 720], false]]) {
+  for (const vessel of ['pint', 'jar1']) {
+    test(`pub sign on a ${name}, ${vessel}: whole or not there`, { scene: 'pub', vessel, pct: 0.3, reduced: true, size }, (s) => {
+      // the board is green, everything else on the front of the bar is red wood or brass
+      const green = (y) => pixels(s, [0.42, y, 0.16, 0.004]).filter(([r, g, b]) => g > r + 6 && g > 18).length;
+      const rows = []; for (let y = 0.7; y < 0.995; y += 0.01) rows.push(green(y) > 4);
+      const front = rows.slice(12), bad = [];
+      if (front[front.length - 1]) bad.push('the sign is cut at the lower edge');
+      if (shown === true && !front.some(Boolean)) bad.push('the sign is missing');
+      return bad;
+    });
+  }
+}
+test('pint: in a scene without a bar one tip fills two', { scene: 'metro', vessel: 'pint', pct: 0.9 }, (s) => { s.tip(0.4, 2); rest(s); return settled(s, { banked: 2, level: 0.4, full: 1, done: 2 }); });
+for (const drink of ['lager', 'stout']) {
+  test(`full ${drink} keeps its foam at the side`, { scene: 'pub', vessel: 'pint', pct: 0, reduced: true, size: [600, 450], config: { drink } }, (s) => {
+    const cream = () => {
+      s.pump(1 / 30);
+      const src = s.w.document.querySelector('canvas'), c = document.createElement('canvas');
+      c.width = 200; c.height = 100;
+      const g = c.getContext('2d'); let n = 0;
+      g.drawImage(src, src.width * 0.08, src.height * 0.52, src.width * 0.26, src.height * 0.2, 0, 0, 200, 100);
+      const d = g.getImageData(0, 0, 200, 100).data;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] > 165 && d[i + 2] > 135) n++;
+      return n;
+    };
+    const none = cream(); setTo(s, 0);
+    s.send({ type: 'syncState', state: { jarPct: 0, bankedJars: 1 }, instant: true }); const one = cream();
+    s.send({ type: 'syncState', state: { jarPct: 0, bankedJars: 3 }, instant: true }); const two = cream();
+    return none < 40 && one > none + 150 && two > one * 1.5 ? [] : [`bright pixels with none, one and two glasses there: ${none}, ${one}, ${two}`];
+  });
+}
+
 // ---- models that arrive late
 test('the hat is still unpacked when a tip fills it', { scene: 'pub', vessel: 'mug', pct: 0.95 }, async (s) => {
   s.set({ vessel: 'hat' }); s.tip(0.5, 1);
@@ -256,7 +458,7 @@ test('started without a size', { vessel: 'stage', pct: 0.95, size: [0, 0] }, asy
 
 // ---- the full vessels at the sides
 const same = (a, b, max, what) => (Math.max(...a.map((v, i) => Math.abs(v - b[i]))) > max ? [`${what}: ${a.map(Math.round)} became ${b.map(Math.round)}`] : []);
-test('sets without room at the sides get little tables, one by one', { scene: 'pub', vessel: 'stage', pct: 0.95 }, (s) => {
+test('sets without room at the sides get little tables, one by one', { scene: 'cafe', vessel: 'stage', pct: 0.95 }, (s) => {
   const n = [s.d.shelf.tables]; s.tip(0.95, 1); rest(s); n.push(s.d.shelf.tables); s.tip(0.5, 1); rest(s); n.push(s.d.shelf.tables);
   s.set({ scene: 'metro' }); s.pump(0.2); n.push(s.d.shelf.tables);
   return n.join() === '0,1,2,0' ? [] : [`tables ${n.join()}, expected 0,1,2,0`];

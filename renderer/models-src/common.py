@@ -86,6 +86,16 @@ def mesh(name, verts, faces, col, uv=None, smooth=True, part=None, mat=None):
     return ob
 
 
+def with_uv(ob, f):
+    """uv from the stage position: f(x, y, z)"""
+    me = ob.data
+    l = me.uv_layers.get('UV') or me.uv_layers.new(name='UV')
+    for lp in me.loops:
+        p = me.vertices[lp.vertex_index].co
+        l.data[lp.index].uv = f(p.x, p.z, -p.y)
+    return ob
+
+
 def surf(name, f, nu, nv, col, close_u=False, flip=False, **k):
     """Parametric surface f(u, v) -> point. col = colour or f(u, v): at the middle of a
     face (crisp stripes), or with soft=True at the corner points."""
@@ -333,7 +343,7 @@ def _srgb8(v):
 def write_glb(path, obs, normals=True, uvs=(), step=1):
     """One mesh node per object, named after its part. 16-bit positions, 8-bit normals and
     sRGB vertex colours (more steps in the dark; the stage turns them back into linear).
-    step: rounds positions to that many of the 65536 steps, which makes large sets pack better."""
+    normals: all or none, or the names of the parts that need them. step: rounds positions to that many of the 65536 steps, which makes large sets pack better."""
     bin_ = bytearray()
     j = {'asset': {'version': '2.0', 'generator': 'live.tips models-src'}, 'scene': 0, 'scenes': [{'nodes': []}],
          'nodes': [], 'meshes': [], 'accessors': [], 'bufferViews': [], 'buffers': [],
@@ -355,6 +365,7 @@ def write_glb(path, obs, normals=True, uvs=(), step=1):
 
     total = 0
     for ob in obs:
+        nrm = normals if isinstance(normals, bool) else ob['part'] in normals
         me = ob.data
         me.calc_loop_triangles()
         mw = ob.matrix_world
@@ -372,7 +383,7 @@ def write_glb(path, obs, normals=True, uvs=(), step=1):
             tri = []
             for li in t.loops:
                 vi = me.loops[li].vertex_index
-                n = (nm @ me.corner_normals[li].vector).normalized() if normals else (0, 0, 0)
+                n = (nm @ me.corner_normals[li].vector).normalized() if nrm else (0, 0, 0)
                 key = (*qp[vi], *(round(v * 127) for v in (n[0], n[2], -n[1])), *(int(v) for v in c8[li]),
                        *((round(max(0, min(1, v)) * 65535) for v in uvl[li].uv) if uvl else ()))
                 if key not in seen:
@@ -385,7 +396,7 @@ def write_glb(path, obs, normals=True, uvs=(), step=1):
         at = {}
         at['POSITION'] = acc(view(b''.join(struct.pack('<4h', *r[:3], 0) for r in rows), 34962, 8), 5122, n, 'VEC3', True,
                              min=[max(-1, min(r[i] for r in rows) / 32767) for i in range(3)], max=[max(r[i] for r in rows) / 32767 for i in range(3)])
-        if normals:
+        if nrm:
             at['NORMAL'] = acc(view(b''.join(struct.pack('<4b', *r[3:6], 0) for r in rows), 34962, 4), 5120, n, 'VEC3', True)
         at['COLOR_0'] = acc(view(b''.join(struct.pack('<4B', *r[6:9], 255) for r in rows), 34962, 4), 5121, n, 'VEC4', True)
         if uvl:
