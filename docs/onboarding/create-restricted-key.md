@@ -4,15 +4,11 @@ live.tips works with a key that you create in your own Stripe account. You creat
 once, copy it and paste it into the app. It takes about two minutes, and one phone is
 enough.
 
-It is a *restricted* key. It can do only what you allow in step 3. It cannot move money,
-make refunds, or see your balance and payouts.
+It is a *restricted* key. It can do only what the permissions listed
+[below](#creating-the-key-by-hand) allow. It cannot move money, make refunds, or see your
+balance and payouts.
 
 The key stays on your own devices. The app sends it only to Stripe, never to live.tips.
-
-> **The fast way:** on the app's *Connect Stripe* screen, tap **Open pre-filled form**.
-> Stripe opens with the name and all permissions already chosen. Check them, choose
-> **Create key** and go on with [step 4](#step-4--copy-the-key-into-the-app). The steps
-> before it are for creating the key by hand.
 
 ## Before you start
 
@@ -23,52 +19,24 @@ The key stays on your own devices. The app sends it only to Stripe, never to liv
 - To try everything without real money first, use a Stripe **sandbox**. See
   [Test mode](#test-mode-rehearsal) at the end.
 
-## Step 1 — Open the API keys page
+## Step 1 — Open Stripe from the app
 
-Open [dashboard.stripe.com/apikeys](https://dashboard.stripe.com/apikeys) and sign in to
-the account that should receive the tips.
+On the app's *Connect Stripe* screen, tap **Open Stripe** and sign in to the account that
+should receive the tips. Stripe opens a form with the name and all permissions already
+filled in.
 
-## Step 2 — Start a new key
+## Step 2 — Create the key
 
-Choose **Create secret key**. If Stripe asks how you will use the key, choose the option
-for a third-party plugin: live.tips is the third party.
+Tap **Create key**. You do not need to change anything. Stripe may send you a code to check
+that it is you.
 
-Stripe changes this page from time to time, so a button may have another name for you.
-The permissions in step 3 are what counts.
+## Step 3 — Copy the key into the app
 
-## Step 3 — Set the permissions
+Copy the key. It starts with `rk_live_…`. Do this right away: Stripe does not show a live
+key a second time. If you lost it, create another one.
 
-Set the permissions yourself instead of taking one of Stripe's templates: they allow more
-than live.tips needs. Never choose full access.
-
-Set these rows, and leave **everything else on "None"**:
-
-| Resource | Permission | Why the app needs it |
-| --- | --- | --- |
-| **Checkout Sessions** | Read | See the tips fans pay online |
-| **Events** | Read | Notice new tips during a set |
-| **Charges** | Read | See tips you take with a card reader or your phone |
-| **Payment Links** | Write | Create the link your fans pay through |
-| **Products** | Write | Create the "Tips" product behind that link |
-| **Prices** | Write | Let fans choose the amount |
-| **Webhook Endpoints** | Write | Only if you sign in with Apple or Google: let Stripe report your card tips to live.tips |
-
-So there are **seven** permissions if you are signed in to live.tips with Apple or Google,
-and **six** if you use a guest account or no account.
-
-Leave *Charges* on **Read**, never Write. With Read the app sees payments, but it cannot
-charge or refund anybody.
-
-Name the key `live.tips`, so that you recognise it later. Then choose **Create key**.
-Stripe may ask you to confirm that it is you.
-
-## Step 4 — Copy the key into the app
-
-Click the key to copy it. It starts with `rk_live_…`. Do this right away: Stripe does not
-show a live key a second time. If you lost it, delete it and create a new one.
-
-Go back to live.tips, paste the key and tap **Verify & connect**. The app checks every
-permission and names the one that is missing.
+Go back to live.tips, paste the key and tap **Connect**. The app checks every permission
+and names the one that is missing.
 
 If you created the key on another device, bring it over with AirDrop, a password manager
 or a shared clipboard. Do not send it by email or chat.
@@ -129,29 +97,28 @@ If you never take payments in person, nothing changes for you.
 
 ## Troubleshooting
 
-- **A permission is missing.** Open
-  [dashboard.stripe.com/apikeys](https://dashboard.stripe.com/apikeys), open the **⋯** menu
-  next to the live.tips key, choose **Edit key** and set the row that the app names. Then
-  verify again in the app. Or create a new key with the pre-filled form.
-- **"That's your full live secret key …"** You pasted `sk_live_…`. The app refuses it,
-  because it can do *everything* in your account. Create a restricted key (`rk_live_…`)
-  instead.
-- **"That's a *publishable* key."** `pk_…` keys are for websites. Copy the restricted key
-  instead.
+- **"This key does not allow everything the app needs."** The app names the missing
+  permission. Tap **Create a new key in Stripe** and change nothing on Stripe's page. Then
+  paste the new key.
+- **"This key can do everything in your Stripe account …"** You pasted `sk_live_…`. The app
+  refuses it. Paste the key you get after tapping **Create key** in step 2.
+- **"This is a different key from your Stripe account."** `pk_…` keys are for websites.
+  Paste the key you get after tapping **Create key** in step 2.
+- **"This does not look like the whole key."** Copy the key in Stripe again. If Stripe no
+  longer shows it, create another one.
 - **No tips arrive.** Check the internet connection of the device, and that the tip was
   paid through *your* tip link or on your card reader. Refunded and unpaid payments do not
   appear.
-- **Tips from the card reader do not arrive.** The key is missing **Charges: Read**. Set it
-  with **Edit key** as above, and verify again in the app.
+- **Tips from the card reader do not arrive.** The key is missing **Charges and Refunds:
+  Read**. Create a new key from the app and paste it there.
 
 ## Test mode (rehearsal)
 
 Everything works the same in a Stripe sandbox:
 
-1. In the Stripe dashboard, open the account menu and switch to a **sandbox**. Or open
-   [dashboard.stripe.com/test/apikeys](https://dashboard.stripe.com/test/apikeys).
-2. Create the restricted key in the same way. It starts with `rk_test_…`.
-3. Connect it in the app. The app says that payments are simulated.
+1. In the Stripe dashboard, open the account menu and switch to a **sandbox**.
+2. Create the key there [by hand](#creating-the-key-by-hand). It starts with `rk_test_…`.
+3. Paste it into the app and tap **Connect**. The app says "Test key: no real money".
 4. Scan your QR code and "pay" with Stripe's test card: `4242 4242 4242 4242`, any future
    date, any security code.
 
@@ -173,3 +140,38 @@ device out: Settings → Security on another device.
 **Why does the app need "Write" for payment links, products and prices?** To create your
 tip link, and to make new links when you change your currency or your song prices. These
 permissions create things to pay for. They do not move money.
+
+## Creating the key by hand
+
+You need this only when the form does not open, or for a sandbox.
+
+1. Open [dashboard.stripe.com/apikeys](https://dashboard.stripe.com/apikeys) and sign in to
+   the account that should receive the tips. For a sandbox, open
+   [dashboard.stripe.com/test/apikeys](https://dashboard.stripe.com/test/apikeys).
+2. Choose **Create secret key**. If Stripe asks how you will use the key, choose **Sharing
+   with a third-party service**. Enter `live.tips` as the vendor name and
+   `https://live.tips` as the URL.
+3. Set the permissions yourself instead of taking one of Stripe's templates: they allow
+   more than live.tips needs. Never choose full access.
+4. Set these rows, and leave **everything else on "None"**:
+
+   | Permission in Stripe | Set it to | Why the app needs it |
+   | --- | --- | --- |
+   | **Checkout Sessions** | Read | See the tips fans pay online |
+   | **Events** | Read | Notice new tips during a set |
+   | **Charges and Refunds** | Read | See tips you take with a card reader or your phone |
+   | **Payment Links** | Write | Create the link your fans pay through |
+   | **Products** | Write | Create the "Tips" product behind that link |
+   | **Prices** | Write | Let fans choose the amount |
+   | **Webhook Endpoints, Event Destinations** | Write | Only if you sign in with Apple or Google: let Stripe report your card tips to live.tips |
+
+5. Choose **Create key** and go on with [step 3](#step-3--copy-the-key-into-the-app).
+
+So there are **seven** permissions if you are signed in to live.tips with Apple or Google,
+and **six** if you use a guest account or no account.
+
+Leave *Charges and Refunds* on **Read**, never Write. With Read the app sees payments, but
+it cannot charge or refund anybody.
+
+Stripe changes this page from time to time, so a button may have another name for you. The
+permissions are what counts.

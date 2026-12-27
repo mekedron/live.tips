@@ -566,8 +566,8 @@ thing. The screen stays awake during sessions via `wakelock_plus`.
 ## Security posture
 
 - Restricted key, least privilege (6 permissions, three of them read-only; a signed-in
-  artist who is not a guest adds a seventh, Webhook Endpoints: Write), verified per-permission at
-  connect time with clear errors. Nothing the key can do moves money: no
+  artist who is not a guest adds a seventh, Webhook Endpoints, Event Destinations: Write),
+  verified per-permission at connect time with clear errors. Nothing the key can do moves money: no
   refunds, no balance, no payouts. It can read payment records, payer details included.
 - `sk_live_…` keys are refused outright; test keys get a loud banner.
 - No analytics SDK, no ad tech, no crash reporter in the app. The website and the page
