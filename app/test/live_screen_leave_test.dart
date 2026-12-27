@@ -5,13 +5,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/tip_source.dart';
+import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
+import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/session_coordinator.dart';
+import 'package:live_tips/state/venue_providers.dart';
 
 import 'helpers.dart';
 
@@ -29,15 +35,27 @@ class _SilentSource extends TipSource {
   String? get cursor => null;
 }
 
-/// Ends the set only when the test says so, as a cloud set does while it waits
-/// for its last tips.
+/// The first "Stop" ends the set only when the test says so, as a cloud set does
+/// while it waits for its last tips. Another one meanwhile ends it at once, and
+/// the first still answers with the set.
 class _SlowStop extends LiveSessionController {
-  final release = Completer<void>();
+  Completer<void> release = Completer<void>();
+  bool _waiting = false;
+
+  /// What the first "Stop" fails with, once the set is over.
+  Object? failure;
 
   @override
   Future<LiveSession?> stop({bool durable = false}) async {
+    if (_waiting) return super.stop(durable: durable);
+    _waiting = true;
+    final session = state?.session;
     await release.future;
-    return super.stop(durable: durable);
+    _waiting = false;
+    await super.stop(durable: durable);
+    final failure = this.failure;
+    if (failure != null) throw failure;
+    return session;
   }
 }
 
@@ -77,8 +95,10 @@ void main() {
   /// A container whose [liveSessionProvider] runs a real (demo) session —
   /// classic stage forced (no WebView in a test), no tips scripted.
   Future<ProviderContainer> liveContainer(
-      {LiveSessionController Function()? controller}) async {
-    final store = await seededStore();
+      {LiveSessionController Function()? controller,
+      bool sharedDevice = false}) async {
+    final store = await seededStore(
+        values: {if (sharedDevice) LocalStore.kDeviceKind: 'venue'});
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(store),
       tipSourceFactoryProvider.overrideWithValue(
@@ -86,6 +106,11 @@ void main() {
               _SilentSource()),
       stageCapabilityProvider.overrideWithValue(false),
       if (controller != null) liveSessionProvider.overrideWith(controller),
+      if (sharedDevice) ...[
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        authServiceProvider.overrideWithValue(FakeAuthService(
+            user: const AuthUser(uid: 'uid_v', kind: AccountKind.google))),
+      ],
     ]);
     addTearDown(container.dispose);
     container.read(appStateProvider.notifier).enterDemo();
@@ -183,12 +208,23 @@ void main() {
 
   group('leaving the stage while the set is being stopped', () {
     late _SlowStop controller;
+    late ProviderContainer container;
 
     /// On the stage, "Stop" confirmed, the set not over yet.
-    Future<void> stopping(WidgetTester tester) async {
+    Future<void> stopping(WidgetTester tester,
+        {bool sharedDevice = false}) async {
       mockWakelock();
       controller = _SlowStop();
-      final container = await liveContainer(controller: () => controller);
+      container = await liveContainer(
+          controller: () => controller, sharedDevice: sharedDevice);
+      if (sharedDevice) {
+        final accounts = container.read(accountsDirectoryProvider.notifier);
+        await accounts.upsert(const AppAccount(
+            id: 'uid_v', name: 'Vera', kind: AccountKind.google));
+        await accounts.setActive('uid_v');
+        await container.read(venueSessionProvider.notifier).start('uid_v');
+        container.read(appStateProvider.notifier).enterDemo();
+      }
       await container
           .read(liveSessionProvider.notifier)
           .start(goalMinor: 10000);
@@ -320,6 +356,93 @@ void main() {
       await pumpRoute(tester);
       controller.release.complete();
       await summaryThenHome(tester);
+    });
+
+    testWidgets('the set could not be saved: the stage closes all the same',
+        (tester) async {
+      await stopping(tester);
+      controller.failure = StateError('storage is full');
+      controller.release.complete();
+      await pumpRoute(tester);
+      expect(find.byType(LiveScreen), findsNothing);
+      expect(find.byKey(const Key('open-stage')).hitTestable(), findsOneWidget,
+          reason: 'never a blank app');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a set that was joined again gets its own summary',
+        (tester) async {
+      await stopping(tester);
+      final first = container.read(liveSessionProvider)!.session;
+      controller.release.complete();
+      await summaryThenHome(tester);
+
+      controller.release = Completer()..complete();
+      await controller.join(ActiveSessionInfo(
+        active: true,
+        goalUpdatedAtMs: 0,
+        bandId: kTestAccountId,
+        sessionId: first.id,
+        startedAtMs: first.startedAt.millisecondsSinceEpoch,
+        currency: first.currency,
+        goalMinor: first.goalMinor,
+        capacityMinor: first.capacityMinor,
+        leaderDeviceId: 'other',
+        leaderLeaseUntilMs: 0,
+      ));
+      await tester.tap(find.byKey(const Key('open-stage')));
+      await pumpRoute(tester);
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await pumpRoute(tester);
+      await tester.tap(find.text('Stop'));
+      await summaryThenHome(tester);
+    });
+
+    group('"End session" on a shared device', () {
+      /// Ends the artist's stay, and proves that it did.
+      Future<void> endSession(WidgetTester tester) async {
+        await tester.runAsync(
+            () => container.read(venueSessionProvider.notifier).endSession());
+        expect(container.read(accountsDirectoryProvider).activeAccountId,
+            kLocalAccountId);
+      }
+
+      void expectNothingLeft() {
+        expect(find.text('Session done'), findsNothing,
+            reason: 'it names a fan of the artist who left');
+        expect(find.byType(LiveScreen), findsNothing);
+        expect(
+            find.byKey(const Key('open-stage')).hitTestable(), findsOneWidget);
+      }
+
+      testWidgets('after "Back to home": no summary', (tester) async {
+        await stopping(tester, sharedDevice: true);
+        await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+        await pumpRoute(tester);
+        await endSession(tester);
+        controller.release.complete();
+        await pumpRoute(tester);
+        expectNothingLeft();
+      });
+
+      testWidgets('while the stage waits: it closes without a summary',
+          (tester) async {
+        await stopping(tester, sharedDevice: true);
+        await endSession(tester);
+        controller.release.complete();
+        await pumpRoute(tester);
+        expectNothingLeft();
+      });
+
+      testWidgets('while the summary is open: it closes', (tester) async {
+        await stopping(tester, sharedDevice: true);
+        controller.release.complete();
+        await pumpRoute(tester);
+        expect(find.text('Session done'), findsOneWidget);
+        await endSession(tester);
+        await pumpRoute(tester);
+        expectNothingLeft();
+      });
     });
   });
 }

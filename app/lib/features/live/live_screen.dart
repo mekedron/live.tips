@@ -15,6 +15,7 @@ import '../../core/theme.dart';
 import '../../data/tip_channel.dart';
 import '../../domain/live_session.dart';
 import '../../domain/stage_settings.dart';
+import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/notifications_providers.dart';
 import '../../state/providers.dart';
@@ -124,7 +125,9 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
 
   /// The last set whose summary was shown. "Stop" can be tapped again, also on
   /// a stage that was reopened while the first stop still waits.
-  static String? _summaryShownFor;
+  /// The object and not its id: a set that was joined again has the same id,
+  /// and its own summary.
+  static LiveSession? _summaryShownFor;
 
   /// Closes [stage] and no other page: by the time this runs, something may lie
   /// on top of the stage, or the stage may be gone.
@@ -159,19 +162,42 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     );
     if (confirmed != true || !mounted) return;
     _stopping = true;
-    final session = await ref.read(liveSessionProvider.notifier).stop();
-    if (session == null || !navigator.mounted) return;
-    // The set is over, and so is every question or sheet about it. An artist
-    // who left the stage meanwhile gets the summary where they are now.
-    if (stage.isActive) navigator.popUntil((route) => route == stage);
-    if (_summaryShownFor != session.id) {
-      _summaryShownFor = session.id;
-      await showDialog<void>(
-        context: navigator.context,
-        builder: (_) => _SessionSummaryDialog(session: session),
-      );
+    // The summary names a fan, so it is only for the artist who played. Someone
+    // else may be here before it opens, or while it is open.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final account = accountsDirectoryProvider.select((d) => d.activeAccountId);
+    final artist = container.read(account);
+    DialogRoute<void>? summary;
+    final accountWatch = container.listen(account, (_, now) {
+      final open = summary;
+      if (now != artist && open != null) _close(navigator, open);
+    });
+    try {
+      LiveSession? session;
+      try {
+        session = await container.read(liveSessionProvider.notifier).stop();
+      } catch (e) {
+        // The set is over all the same, and so is its stage.
+        debugPrint('live stage: stop failed: $e');
+      }
+      if (!navigator.mounted) return;
+      // Every question or sheet about the set goes with it. An artist who left
+      // the stage meanwhile gets the summary where they are now.
+      if (stage.isActive) navigator.popUntil((route) => route == stage);
+      if (session != null &&
+          !identical(session, _summaryShownFor) &&
+          container.read(account) == artist) {
+        final ended = _summaryShownFor = session;
+        summary = DialogRoute<void>(
+          context: navigator.context,
+          builder: (_) => _SessionSummaryDialog(session: ended),
+        );
+        await navigator.push(summary);
+      }
+      if (navigator.mounted) _close(navigator, stage);
+    } finally {
+      accountWatch.close();
     }
-    if (navigator.mounted) _close(navigator, stage);
   }
 
   Future<void> _handleBack() async {
