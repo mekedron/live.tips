@@ -123,7 +123,7 @@ function requireLinkCode(data: Record<string, unknown>): string {
 }
 
 /** Salted per-IP quota, failing closed on a missing salt like createJar. */
-async function bumpIpQuota(
+export async function bumpIpQuota(
   firestore: Firestore,
   request: CallableRequest,
   scope: string,

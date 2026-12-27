@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../state/auth_providers.dart';
+import '../../state/deleted_accounts.dart';
 
 /// Deleting the cloud account, end to end.
 ///
@@ -34,7 +35,11 @@ Future<({List<String> stranded, bool wasOpen})> runAccountDelete(WidgetRef ref,
   if (user == null) return (stranded: const <String>[], wasOpen: true);
   // Taken now: the change of the account closes the screen [ref] belongs to.
   final leave = ref.read(leaveDeletedAccountProvider);
-  final stranded = await ref.read(accountServiceProvider).deleteAccount();
-  await onDeleted?.call();
-  return (stranded: stranded, wasOpen: await leave(user.uid));
+  final deletedAccounts = ref.read(deletedAccountsProvider);
+  final service = ref.read(accountServiceProvider);
+  return deletedAccounts.exceptWhile(user.uid, () async {
+    final stranded = await service.deleteAccount();
+    await onDeleted?.call();
+    return (stranded: stranded, wasOpen: await leave(user.uid));
+  });
 }

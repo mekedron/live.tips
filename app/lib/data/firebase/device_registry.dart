@@ -255,6 +255,7 @@ class DeviceRegistry {
     this.kind,
     this.canScan = false,
     Future<DeviceDescription> Function()? describe,
+    this.accountExists,
   })  : _db = db,
         _describe = describe ?? describeThisDevice;
 
@@ -272,6 +273,10 @@ class DeviceRegistry {
   final bool canScan;
 
   final Future<DeviceDescription> Function() _describe;
+
+  /// See [fetchAccountExists]. Asked before this device's entry is created: a
+  /// missing entry can mean that the account was deleted on another device.
+  final Future<bool?> Function(String uid)? accountExists;
 
   CollectionReference<Map<String, dynamic>>? _devices(String uid) =>
       _db?.collection('users/$uid/devices');
@@ -306,6 +311,7 @@ class DeviceRegistry {
         });
         return true;
       }
+      if (await accountExists?.call(uid) == false) return false;
       await ref.set({
         'name': description.name,
         'platform': description.platform,
@@ -355,18 +361,28 @@ class DeviceRegistry {
   /// A doc that is missing (registration never landed, or the doc was
   /// deleted server-side) is re-registered through [registerThisDevice] —
   /// the only writer that knows to stamp `revoked: false` — instead of
-  /// letting `update()` fail silently forever.
-  Future<void> touch(String uid) async {
+  /// letting `update()` fail silently forever. The rules answer
+  /// `permission-denied` for a missing doc, and for much else: whether it is
+  /// missing, [registerThisDevice] looks itself.
+  ///
+  /// Whether the server took the update. It takes none while the account is
+  /// being deleted (firestore.rules).
+  Future<bool> touch(String uid) async {
     final devices = _devices(uid);
-    if (devices == null) return;
+    if (devices == null) return false;
     final ref = devices.doc(deviceId);
     try {
       await ref.update({
         'lastSeenAtMs': DateTime.now().millisecondsSinceEpoch,
       });
+      return true;
     } catch (e) {
-      debugPrint('device touch failed, re-registering: $e');
-      await registerThisDevice(uid);
+      debugPrint('device touch failed: $e');
+      if (e is FirebaseException &&
+          (e.code == 'not-found' || e.code == 'permission-denied')) {
+        await registerThisDevice(uid);
+      }
+      return false;
     }
   }
 
@@ -416,6 +432,24 @@ class DeviceRegistry {
         .map((snap) => snap.data()?['revoked'] == true)
         .handleError((Object e) {
       debugPrint('revocation watch failed: $e');
+    });
+  }
+
+  /// Whether the SERVER has no entry for this device. The deletion of the
+  /// account takes the entry with it, so this is the moment to ask whether the
+  /// account still exists. It proves nothing by itself: a device that has just
+  /// signed in has no entry either.
+  Stream<bool> watchOwnEntryMissing(String uid) {
+    final devices = _devices(uid);
+    if (devices == null) return Stream.value(false);
+    return devices
+        .doc(deviceId)
+        .snapshots()
+        // The cache does not know what is absent.
+        .where((snap) => snap.exists || !snap.metadata.isFromCache)
+        .map((snap) => !snap.exists)
+        .handleError((Object e) {
+      debugPrint('device entry watch failed: $e');
     });
   }
 }

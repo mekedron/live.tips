@@ -398,6 +398,9 @@ class StripeWorld {
   Duration repairDelay = Duration.zero;
   late final FakeLiveTips liveTips;
 
+  /// What the server says about an account. Null is no answer at all.
+  final exists = <String, bool>{};
+
   DocumentReference<Map<String, dynamic>> bandDoc([String id = band]) =>
       db.doc('users/$uid/bands/$id');
 
@@ -482,6 +485,7 @@ class StripeWorld {
                   displayName: 'Casey',
                   providers: guest ? const [] : const [AccountKind.google]))),
       firestoreProvider.overrideWithValue(db),
+      accountExistsProvider.overrideWithValue((uid) async => exists[uid]),
       stripeHttpClientProvider.overrideWithValue(stripe.client),
       stripeRepairDelayProvider.overrideWithValue(repairDelay),
       accountCallablesProvider.overrideWithValue(liveTips.forUser),
@@ -491,6 +495,7 @@ class StripeWorld {
         kind: kind.name,
         canScan: canScan,
         describe: () async => DeviceDescription(name: id, platform: 'ios'),
+        accountExists: (uid) async => exists[uid],
       )),
       ...also,
     ]);

@@ -654,6 +654,8 @@ class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost>
     });
     ref.listen(authControllerProvider.select((auth) => auth.user?.uid),
         (_, _) => _look());
+    ref.listen(accountClosingProvider, (_, _) =>
+        Navigator.of(context).popUntil((route) => route.isFirst));
     ref.listen(accountGoneProvider, (_, _) => _tellAccountGone());
     // What the server did after a lost answer arrives like any other change.
     ref.listen(repoRevisionProvider, (_, _) => _settle());

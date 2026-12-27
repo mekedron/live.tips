@@ -51,8 +51,8 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   }
 
   /// The session of an account that was perhaps deleted has ended by itself.
-  /// Its key goes from this device, as after any sign-out. What it has left at
-  /// Stripe is saved already.
+  /// The note of the try goes once nothing is left to show. The account and its
+  /// key stay until it is known that it was deleted ([DeletedAccounts]).
   Future<void> _forgetEnded() async {
     final ended = {
       for (final uid in _triedToDelete())
@@ -64,11 +64,6 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       if (all.every((kept) => kept.isAccountTry)) {
         await _local.dropStripeLeftovers({for (final kept in all) kept.id});
       }
-      if (_local.readStripeKeyBands(uid).isEmpty &&
-          !ref.read(accountsDirectoryProvider).contains(uid)) {
-        continue;
-      }
-      await ref.read(forgetAccountProvider)(uid);
     }
   }
 
@@ -319,4 +314,9 @@ class AccountGoneNotifier extends Notifier<int> {
 }
 
 final accountGoneProvider =
+    NotifierProvider<AccountGoneNotifier, int>(AccountGoneNotifier.new);
+
+/// Counts up right before the app leaves the open account, because it was
+/// deleted: the pages above the first one are about it, and close.
+final accountClosingProvider =
     NotifierProvider<AccountGoneNotifier, int>(AccountGoneNotifier.new);

@@ -591,7 +591,15 @@ class LocalStore {
         jsonEncode(state.toJson()));
   }
 
-  static String _stripeKeyBands(String uid) => 'stripe_key_bands_v1_$uid';
+  static const _kStripeKeyBandsBase = 'stripe_key_bands_v1_';
+  static String _stripeKeyBands(String uid) => '$_kStripeKeyBandsBase$uid';
+
+  /// The accounts this device may hold a Stripe key of, signed in or not.
+  Set<String> readStripeKeyAccounts() => {
+        for (final key in _prefs.getKeys())
+          if (key.startsWith(_kStripeKeyBandsBase))
+            key.substring(_kStripeKeyBandsBase.length),
+      };
 
   /// The bands of account [uid] this device ever saved a Stripe key for. A
   /// sign-out or a revoke wipes these too: before the first cloud data has
@@ -599,10 +607,31 @@ class LocalStore {
   List<String> readStripeKeyBands(String uid) =>
       _prefs.getStringList(_stripeKeyBands(uid)) ?? const [];
 
+  /// The bands that are not only account [uid]'s: the profile without an
+  /// account or another account here has them, too. An upload keeps a band's
+  /// id, so one that was cut off leaves the band, and its one key, with both.
+  Set<String> bandsBesides(String uid) => {
+        for (final band
+            in readAccountsRegistry()?.accounts ?? const <BandAccount>[])
+          band.id,
+        for (final other in readStripeKeyAccounts())
+          if (other != uid) ...readStripeKeyBands(other),
+      };
+
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
     final known = readStripeKeyBands(uid);
     if (known.contains(bandId)) return;
     await _prefs.setStringList(_stripeKeyBands(uid), [...known, bandId]);
+  }
+
+  Future<void> forgetStripeKeyBand(String uid, String bandId) async {
+    final left = [
+      for (final id in readStripeKeyBands(uid))
+        if (id != bandId) id,
+    ];
+    left.isEmpty
+        ? await clearStripeKeyBands(uid)
+        : await _prefs.setStringList(_stripeKeyBands(uid), left);
   }
 
   Future<void> clearStripeKeyBands(String uid) =>

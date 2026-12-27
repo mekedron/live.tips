@@ -118,6 +118,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     super.dispose();
   }
 
+  /// The set is being stopped from this page, which shows the summary and then
+  /// closes itself.
+  bool _stopping = false;
+
   Future<void> _confirmStop() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -137,6 +141,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       ),
     );
     if (confirmed != true) return;
+    _stopping = true;
     final session = await ref.read(liveSessionProvider.notifier).stop();
     if (!mounted || session == null) return;
     await showDialog<void>(
@@ -239,6 +244,11 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     );
 
     ref.listen<LiveState?>(liveSessionProvider, (previous, next) {
+      if (previous != null && next == null && !_stopping) {
+        // It ended elsewhere, and there is nothing to show here any more.
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        return;
+      }
       if (previous != null &&
           next != null &&
           next.confettiTick > previous.confettiTick) {

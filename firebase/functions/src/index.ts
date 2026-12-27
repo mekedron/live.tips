@@ -6,6 +6,7 @@ import { onDocumentCreated, onDocumentDeleted, onDocumentWritten } from "firebas
 import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { deleteAccountHandler } from "./account";
+import { accountExistsHandler } from "./account-exists";
 import { bandDeletedHandler } from "./band-delete";
 import {
   claimJarHandler,
@@ -88,6 +89,9 @@ export const revokeAllOtherDevices = onCall({ cors: true }, revokeAllOtherDevice
 // Guests included: the way out is the one door an unrecoverable account most
 // needs. Fresh session required, fail-closed, resumable (see account.ts).
 export const deleteAccount = onCall({ cors: true }, deleteAccountHandler);
+/** Asked by the artist's other devices, which leave a deleted account and drop
+ * its Stripe key. Unauthenticated, hence the salted per-IP quota. */
+export const accountExists = onCall({ cors: true, secrets: [IP_HASH_SALT] }, accountExistsHandler);
 
 /** The band's share of the same: whatever the client's own wipe does not reach
  * (the public tip page, the bell feed, the Stripe connection). Retried, because

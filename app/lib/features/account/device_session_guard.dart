@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
@@ -15,7 +16,9 @@ import '../../state/providers.dart';
 ///  - a sign-in (or a cold start already signed in) registers this device;
 ///  - every resume bumps its `lastSeenAtMs`, so "last seen" means it;
 ///  - when the account revokes THIS device, the app signs itself out and
-///    scrubs the account's cached band secrets from the keychain.
+///    scrubs the account's cached band secrets from the keychain;
+///  - when an account was deleted on another device, this one leaves it
+///    ([DeletedAccounts]).
 ///
 /// The revocation half is cooperative and honest about it: a flag in Firestore
 /// that this client chooses to obey. It cannot evict a hostile or offline
@@ -44,6 +47,15 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   String? _registeredUid;
   Timer? _heartbeat;
 
+  /// The server deletes an account's sign-in last, a moment after this device's
+  /// entry. Later than that the heartbeat asks.
+  static const _askAgainAfter = [
+    Duration(seconds: 3),
+    Duration(seconds: 10),
+    Duration(seconds: 30),
+  ];
+  Timer? _askAgain;
+
   @override
   void initState() {
     super.initState();
@@ -52,6 +64,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final uid = ref.read(authControllerProvider).user?.uid;
       if (uid != null) unawaited(_register(uid));
+      _lookForDeleted();
     });
     // The lifecycle observer alone is not a heartbeat: an always-visible
     // web tab never emits `resumed`, so its "last seen" froze at page load.
@@ -61,6 +74,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   @override
   void dispose() {
     _heartbeat?.cancel();
+    _askAgain?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -74,12 +88,34 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   /// Freshens the device doc — or finishes a registration that hasn't
   /// succeeded yet ([DeviceRegistry.touch] re-registers a missing doc).
   void _onHeartbeat() {
+    _lookForDeleted();
     final uid = ref.read(authControllerProvider).user?.uid;
     if (uid == null) return;
     if (_registeredUid == uid) {
       unawaited(ref.read(deviceRegistryProvider).touch(uid));
     } else {
       unawaited(_register(uid));
+    }
+  }
+
+  void _lookForDeleted({String? suspect}) => unawaited(ref
+      .read(deletedAccountsProvider)
+      .look(suspect: suspect ?? _withoutEntry));
+
+  /// The open account when the server has no entry of this device in it.
+  String? get _withoutEntry =>
+      ref.read(ownEntryMissingProvider).value == true
+          ? ref.read(authControllerProvider).user?.uid
+          : null;
+
+  void _onEntryMissing([int times = 0]) {
+    _askAgain?.cancel();
+    _askAgain = null;
+    if (!mounted || _withoutEntry == null) return;
+    _lookForDeleted();
+    if (times < _askAgainAfter.length) {
+      _askAgain =
+          Timer(_askAgainAfter[times], () => _onEntryMissing(times + 1));
     }
   }
 
@@ -105,10 +141,13 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
         (previous, uid) {
       if (uid == null) {
         _registeredUid = null;
+        // The web SDK ends the session of a deleted user by itself.
+        if (previous != null) _lookForDeleted(suspect: previous);
         return;
       }
       unawaited(_register(uid));
     });
+    ref.listen(ownEntryMissingProvider, (_, _) => _onEntryMissing());
     // Registration is driven by "there is an authenticated handle for this
     // uid", not by "the app booted": the registry rebuilds whenever the
     // Firestore handle resolves differently (an account slot's session
