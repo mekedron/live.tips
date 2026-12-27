@@ -54,6 +54,33 @@ function paintArt(g, w, h) {
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
+// The cup once more, on a small board that hangs from the front edge of the table: on a
+// phone the walls are out of the picture, and this still says what the place is.
+function cupSign(art) {
+  const W = 1.0, H = 0.84, face = new THREE.PlaneGeometry(W, H), uv = face.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.505 + uv.getX(i) * 0.24, 0.84 - uv.getY(i) * 0.63); // the wall picture, counted from the top
+  const wood = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
+  const box = new THREE.BoxGeometry(W + 0.12, H + 0.12, 0.07), n = box.attributes.normal, col = [];
+  const lit = new THREE.Color('#9a6a42'), side = new THREE.Color('#5a3a24');
+  for (let i = 0; i < n.count; i++) (n.getY(i) > 0.5 ? lit : side).toArray(col, i * 3);
+  box.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const sign = new THREE.Mesh(box, wood({ vertexColors: true }));
+  const picture = new THREE.Mesh(face, wood({ map: art, color: new THREE.Color().setScalar(0.72) }));
+  picture.position.z = 0.04;
+  sign.add(picture);
+  for (const s of [-1, 1]) {
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 5), wood({ color: '#a87c40' }));
+    cord.position.set(s * 0.36, -0.05, 0);
+    sign.add(cord);
+  }
+  // everything hangs from the origin, so that the stage can make it smaller where there is little room
+  box.translate(0, -0.58, 0);
+  picture.position.y = -0.58;
+  sign.position.set(0, -0.03, 1.2);
+  sign.userData.least = 0.4;
+  return sign;
+}
+
 export default {
   key: 'cafe', label: 'Cozy café',
   needs: ['cafe'], orbit: 0.42,
@@ -72,7 +99,10 @@ export default {
     const art = canvasTexture(1024, 512, paintArt);
     art.flipY = false; // the model counts from the top
     art.anisotropy = 4;
+    const sign = cupSign(art);
+    gr.userData.whole = [sign]; // never cut at the lower edge
     set.add(
+      sign,
       bakedMesh(m.set, { bright: 1.25 }),
       bakedMesh(m.lamps, { bright: 1.15 }),
       bakedMesh(m.wood, { map: repeating(5.2, 1.3, 512, 256, paintGrain), bright: 1.6 }),

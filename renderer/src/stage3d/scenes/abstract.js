@@ -105,12 +105,13 @@ export default {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       geo.setIndex(I);
-      add(geo, light({ vertexColors: true, side: THREE.DoubleSide }));
+      return add(geo, light({ vertexColors: true, side: THREE.DoubleSide }));
     };
-    arc(3.5, 0.03, accent, 0.55, 0.85);
-    arc(3.5, 0.42, accent, 0.09, 0.85);
-    arc(4.5, 0.025, second, 0.34, 0.75);
-    arc(5.6, 0.02, accent, 0.2, 0.65);
+    // on a narrow screen only short pieces of them would be left at the edges
+    gr.userData.wide = [
+      arc(3.5, 0.03, accent, 0.55, 0.85), arc(3.5, 0.42, accent, 0.09, 0.85),
+      arc(4.5, 0.025, second, 0.34, 0.75), arc(5.6, 0.02, accent, 0.2, 0.65),
+    ];
     set.add(softShadow(spec));
     gr.add(set);
     return null;

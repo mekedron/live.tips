@@ -33,6 +33,10 @@
  *                    materials, canvas maps, instance buffers. May return an
  *                    object that travels with the camera (a far picture).
  *
+ *   gr.userData.whole — meshes that must not be cut at the lower edge: whole or hidden.
+ *                    With userData.least they get smaller first, hanging from their origin.
+ *   gr.userData.wide — meshes at the sides, hidden when the screen is too narrow for them
+ *
  * Adding a scene = drop a file here, import it below, add it to the array.
  * A set from a model: write a script in renderer/models-src, list the file in
  * models.js and renderer/ASSETS.md, name it in `needs` and add its parts in

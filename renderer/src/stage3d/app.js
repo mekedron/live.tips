@@ -733,23 +733,47 @@ export function createStage(ctx) {
   };
 
   // Things of a set that must not be cut at the lower edge (userData.whole): seen from
-  // the place of rest they are in the picture completely, or not at all.
+  // the place of rest they are in the picture completely, or not at all. One that hangs
+  // from its origin may get smaller to fit, down to its userData.least. Things at the
+  // sides (userData.wide) must fit between the left and the right edge.
   const restCam = new THREE.PerspectiveCamera();
   function frameScenery() {
-    const list = sceneryGroup && sceneryGroup.userData.whole;
-    if (!list || !host.clientHeight) return;
+    const { whole = [], wide = [] } = sceneryGroup ? sceneryGroup.userData : {};
+    if (!(whole.length || wide.length) || !host.clientHeight) return;
     const lean = 11 * Math.PI / 180;
-    restCam.fov = camera.fov; restCam.aspect = camera.aspect;
-    restCam.updateProjectionMatrix();
+    restCam.projectionMatrix.copy(camera.projectionMatrix);
     restCam.position.set(camTarget.x, camTarget.y + autoRadius * Math.sin(lean), camTarget.z + autoRadius * Math.cos(lean));
     restCam.lookAt(camTarget);
     restCam.updateMatrixWorld();
     sceneryGroup.updateMatrixWorld(true);
-    for (const m of list) {
+    const at = (m, x, y, z) => m.localToWorld(new THREE.Vector3(x, y, z)).project(restCam);
+    const edge = -1 + 2 * insets.bottom / host.clientHeight;
+    for (const m of whole) {
       m.geometry.computeBoundingBox();
-      const b = m.geometry.boundingBox, low = new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y, b.max.z);
-      m.visible = m.localToWorld(low).project(restCam).y > -1 + 2 * insets.bottom / host.clientHeight + 0.05;
+      const b = m.geometry.boundingBox;
+      m.visible = false;
+      for (let s = 1; s >= (m.userData.least || 1) - 1e-6 && !m.visible; s -= 0.05) {
+        m.scale.setScalar(s);
+        m.updateWorldMatrix(false, true);
+        m.visible = at(m, (b.min.x + b.max.x) / 2, b.min.y, b.max.z).y > edge + (m.userData.least ? 0.02 : 0.05);
+      }
     }
+    for (const m of wide) {
+      m.geometry.computeBoundingBox();
+      const b = m.geometry.boundingBox;
+      m.visible = [b.min.x, b.max.x].every((x) => Math.abs(at(m, x, (b.min.y + b.max.y) / 2, b.min.z).x) < 1);
+    }
+  }
+  // the same things as they are now: seen, size, and how far above the reserved space, in pixels
+  function framed() {
+    const { whole = [], wide = [] } = sceneryGroup.userData;
+    return {
+      whole: whole.map((m) => {
+        const b = m.geometry.boundingBox, y = m.localToWorld(new THREE.Vector3(0, b.min.y, b.max.z)).project(camera).y;
+        return { seen: m.visible, size: m.scale.x, above: Math.round((y + 1) / 2 * host.clientHeight - insets.bottom) };
+      }),
+      wide: wide.map((m) => m.visible),
+    };
   }
 
   // ---------------------------------------------------------------- pile precompute
@@ -2158,6 +2182,7 @@ export function createStage(ctx) {
     drains.length = 0;
     drainedDone.clear();
     spawnedN = 0; targetN = 0; spawnAcc = 0;
+    liquidPour = null; // a jar would never finish what the beer began
     buildVessel();
     buildScenery();
     buildMoney();
@@ -2266,7 +2291,15 @@ export function createStage(ctx) {
     }
     bagMesh.geometry.computeBoundingBox();
     const b = bagMesh.position, box = bagMesh.geometry.boundingBox;
-    return { low, bag: { x: b.x, z: b.z, top: b.y + box.max.y * bagMesh.scale.y, r: 0.45 * bagMesh.scale.x }, kinds: stream.children.filter((m) => stream.visible && m.count).length };
+    const coins = [];
+    for (const m of stream.visible ? stream.children : []) {
+      for (let i = 0; i < m.count; i++) {
+        const [x, y, z] = m.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15);
+        // h: its height in the vessel, 1 is the opening
+        if (y > -9) coins.push({ x, y, z, h: live.worldToLocal(new THREE.Vector3(x, y, z)).y / spec.rim[1] });
+      }
+    }
+    return { coins, low, bag: { x: b.x, z: b.z, top: b.y + box.max.y * bagMesh.scale.y, r: 0.45 * bagMesh.scale.x }, kinds: stream.children.filter((m) => stream.visible && m.count).length };
   }
   // mean colour of the picture of the full pile, 0..255
   function pilePicture() {
@@ -2452,6 +2485,7 @@ export function createStage(ctx) {
       get picture() { return pilePicture(); },
       get outside() { return coinsOutside(); },
       get pour() { return pouring(); },
+      get framed() { return framed(); },
       get edge() { return glassOutline(); },
       atRest: !change && !leaving.length && spawnedN === targetN && !air.length && !drains.length && !liquidPour,
       // anything a change may leave behind

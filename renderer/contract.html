@@ -234,7 +234,7 @@ for (const vessel of ['tin', 'bucket']) {
   for (const banked of [0, 1]) {
     test(`${vessel}: pours over its lowest edge into the bag at the ${banked ? 'right' : 'left'}`, { scene: 'street', vessel, pct: 0.95, banked }, (s) => {
       s.tip(0.3, 1); during(s);
-      const bad = []; let seen = 0;
+      const bad = []; let seen = 0, fell = 0;
       while (s.d.changing && s.d.changeTime < 1.7) {
         if (s.d.changeTime > 1.05) {
           const p = s.d.pour; seen++;
@@ -242,10 +242,19 @@ for (const vessel of ['tin', 'bucket']) {
           if (Math.hypot(p.low.x - p.bag.x, p.low.z - p.bag.z) > p.bag.r) bad.push('the lowest edge is not over the bag');
           if (p.low.y < p.bag.top + 0.1) bad.push('the lowest edge hangs in the bag');
           if (p.kinds < 3) bad.push(`only ${p.kinds} kinds of coins fall`);
+          // below the rim: every coin that falls is beside the lowest edge and right over the bag
+          const below = p.coins.filter((c) => c.y < p.low.y - 0.05), far = (c, q) => Math.hypot(c.x - q.x, c.z - q.z);
+          if (s.d.changeTime < 1.6) fell = Math.max(fell, below.length);
+          for (const c of below) {
+            if (far(c, p.bag) > p.bag.r) bad.push(`a coin falls ${far(c, p.bag).toFixed(2)} beside the middle of the bag`);
+            if (far(c, p.low) > 0.45) bad.push(`a coin falls ${far(c, p.low).toFixed(2)} beside the lowest edge`);
+          }
+          const inside = p.coins.filter((c) => c.y > p.low.y + 0.05 && c.h < 0.97);
+          if (inside.length) bad.push(`${inside.length} coins are not in the opening, but behind the wall`);
         }
         s.pump(1 / 30);
       }
-      return seen > 10 ? bad.slice(0, 3) : ['it never poured'];
+      return seen > 10 && fell > 5 ? bad.slice(0, 3) : [`it poured in ${seen} pictures, with ${fell} coins under the rim`];
     });
   }
   test(`${vessel}: another tip, and a new vessel while it pours`, { scene: 'street', vessel, pct: 0.95 }, (s) => {
@@ -265,7 +274,7 @@ for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 
 for (const vessel of ['bowl', 'jar3']) {
   test(`${vessel}: falling coins stay inside the glass`, { vessel, pct: 0 }, (s) => {
     s.tip(0.4); let worst = -9;
-    for (let i = 0; i < 40; i++) { s.pump(1 / 15); if (s.d.drawn.coins) worst = Math.max(worst, s.d.outside); }
+    for (let i = 0; i < 90; i++) { s.pump(1 / 15); if (s.d.drawn.coins) worst = Math.max(worst, s.d.outside); }
     return worst < 0.08 && worst > -9 ? [] : [`a coin stands ${worst.toFixed(2)} of its radius outside`];
   });
 }
@@ -513,6 +522,27 @@ for (const scene of ['concert', 'cafe', 'abstract']) {
     s.pump(8);
     const px = pixels(s, [0.25, 0.2, 0.5, 0.5]), white = px.filter((p) => Math.min(...p) > 250).length / px.length;
     return white < 0.004 ? [] : [`${(white * 100).toFixed(1)} % of the picture is pure white`];
+  });
+}
+for (const size of [[390, 844], [360, 640]]) {
+  for (const vessel of ['caviar', 'tin', 'mug', 'hat', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bucket', 'bowl', 'pint']) {
+    test(`cafe: the sign with the cup is whole on a phone, ${vessel}, ${size.join(' x ')}`, { scene: 'cafe', vessel, pct: 0.5, banked: 4, reduced: true, size, config: { insets: APP } }, (s) => {
+      s.pump(8);
+      const [sign] = s.d.framed.whole;
+      return sign.seen && sign.above > 0 ? [] : [`seen: ${sign.seen}, ${sign.above} pixels above the reserved space`];
+    });
+  }
+}
+test('abstract: the rings are in the picture on a wide screen, and gone on a narrow one', { scene: 'abstract', vessel: 'jar1', pct: 0.5, size: [1280, 720], config: { insets: APP } }, async (s) => {
+  const seen = () => s.d.framed.wide.filter(Boolean).length, a = seen(); await s.resize([390, 844]); const b = seen(); await s.resize([1280, 720]);
+  return a === 4 && b === 0 && seen() === 4 ? [] : [`${a}, ${b} and ${seen()} parts of 4, 0 and 4`];
+});
+for (const scene of ['pub', 'cafe']) {
+  test(`${scene}: a jar comes to rest when it takes the place of a glass that is being filled`, { scene, vessel: 'pint', pct: 0.9 }, (s) => {
+    s.tip(0.6, 1); during(s); s.until(() => !s.d.changing); s.pump(0.3);
+    if (s.d.atRest) return ['nothing was being poured'];
+    s.set({ vessel: 'jar1' }); rest(s, 20);
+    return settled(s, { banked: 1, level: 0.6, full: 1 });
   });
 }
 test('abstract: the edge of the table follows the theme, also while a full vessel is changed', { scene: 'abstract', vessel: 'jar1', pct: 0.95, reduced: true, size: [1024, 768], config: { insets: APP, theme: 'golden-hour' } }, (s) => {
