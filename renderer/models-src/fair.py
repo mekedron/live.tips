@@ -179,11 +179,34 @@ def table():
             g = i in (1, n - 3) or i in (3, n - 5) or (j == len(path) - 3 and 0 < i < n - 2)
             cs.append(GOLD if g else NIGHT)
     o.append(mesh('runner', vs, fs, lambda f, v: cs[f]))
-    # embroidered sun on the hanging part
-    def disc(r, k, col, z, cy=-1.0, m=1.0):
-        P = [(0, cy, z)] + [(math.cos(a) * rr, cy + math.sin(a) * rr, z) for a, rr in ((i / k * TAU, r * (1 if i % 2 == 0 else m)) for i in range(k))]
-        return mesh('sun', P, [(0, i + 1, (i + 1) % k + 1) for i in range(k)], col, smooth=False)
-    o += [disc(.42, 32, CREAM, 1.215, m=.62), disc(.225, 20, NIGHT, 1.222), disc(.18, 20, CREAM, 1.229)]
+    # embroidered lute on the hanging part: flat patches, `a` across and `b` along the neck, leaning to the right.
+    # It hangs high, so that wide pictures, which cut the cloth, still show the rose.
+    lean, cy, size = math.radians(32), -.80, .92
+    ca, sa = size * math.cos(lean), size * math.sin(lean)
+
+    def patch(pts, col, layer):
+        P = [(a * ca + b * sa, cy - a * sa + b * ca, 1.215 + .006 * layer) for a, b in pts]
+        m = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P), P[0][2])
+        return mesh('lute', [m, *P], [(0, (i + 1) % len(P) + 1, i + 1) for i in range(len(P))], col, smooth=False)
+
+    def bar(a0, b0, a1, b1, w0, w1, col, layer):
+        d = math.hypot(a1 - a0, b1 - b0)
+        x, y = (b1 - b0) / d, -(a1 - a0) / d
+        return patch([(a0 - x * w0, b0 - y * w0), (a0 + x * w0, b0 + y * w0), (a1 + x * w1, b1 + y * w1), (a1 - x * w1, b1 - y * w1)], col, layer)
+
+    def body(g, col, layer):       # a pear, g wider all around; no corner under the rose, it would bake black
+        half = smooth_profile([(.001, -.62 - g), (.17 + g * .6, -.575 - g * .8), (.285 + g, -.38), (.255 + g, -.17), (.14 + g, .05), (.05 + g, .20)], 14)
+        n = len(half)
+        P = [(s * a * ca + b * sa, cy - s * a * sa + b * ca, 1.215 + .006 * layer) for s in (-1, 1) for a, b in half]
+        return mesh('lute', P, [(i, n + i, n + i + 1, i + 1) for i in range(n - 1)], col, smooth=False)
+
+    def ring(r, b0, k=16):
+        return [(r * math.cos(i / k * TAU), b0 + r * math.sin(i / k * TAU)) for i in range(k)]
+    o += [body(.035, GOLD, 0), body(0, CREAM, 1)]
+    o += [bar(0, .10, 0, .60, .052, .042, GOLD, 2), bar(.03, .585, -.25, .52, .045, .03, GOLD, 3)]      # neck, and the head bent back
+    o += [bar(a, .555 + a * .23 - .075, a, .555 + a * .23 + .10, .013, .013, CREAM, 1) for a in (-.07, -.135, -.20)]     # pegs
+    o += [patch(ring(.105, -.17), NIGHT, 2), patch(ring(.062, -.17, 12), GOLD, 3)]                       # rose
+    o.append(bar(-.12, -.44, .12, -.44, .022, .022, NIGHT, 2))                                              # bridge
     return t, o
 
 
