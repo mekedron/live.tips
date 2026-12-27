@@ -57,8 +57,8 @@ export async function bandDeletedHandler(event: BandDeletedEvent): Promise<void>
 }
 
 /**
- * The jars routed to this band, plus the one the deleted doc named: a guest's
- * jar carries no ownerUid (RelayAuth.ownsJars), and one claimed without a band
+ * The jars routed to this band, plus the one the deleted doc named: a jar the
+ * app has not claimed yet carries no ownerUid, and one claimed without a band
  * carries no bandId.
  *
  * The named one is checked. The band doc is client-written and a jarId is
