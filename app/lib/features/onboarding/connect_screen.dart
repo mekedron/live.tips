@@ -11,6 +11,7 @@ import '../../domain/tip_method.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import '../shell/app_shell.dart' show kRailBreakpoint;
 import '../stripe/stripe_connected_view.dart';
@@ -67,6 +68,11 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     });
     if (formatError != null) return;
 
+    // Taken now: the artist can go back and open another band before Stripe has
+    // answered.
+    final repo = ref.read(accountDataRepositoryProvider);
+    final bandId = ref.read(appStateProvider).accountId;
+    final notifier = ref.read(appStateProvider.notifier);
     setState(() => _busy = true);
     final client =
         StripeClient(key, httpClient: ref.read(stripeHttpClientProvider)());
@@ -85,22 +91,28 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           thankYouMessage: draft.thankYouMessage,
         );
         try {
-          await ref.read(appStateProvider.notifier).connect(key);
+          if (!notifier.hasBand(repo, bandId)) throw const BandGone();
+          await notifier.connect(repo, bandId, key);
+          if (!await notifier.setTipJar(repo, bandId, jar)) {
+            throw const BandGone();
+          }
         } catch (_) {
-          await StripeRequests(client).retireOrphan(jar);
+          // Unless the band has it, and only its name could not be saved.
+          if (repo.readTipJar(bandId)?.paymentLinkId != jar.paymentLinkId) {
+            await StripeRequests(client).retireOrphan(jar);
+          }
           rethrow;
         }
-        await ref.read(appStateProvider.notifier).setTipJar(jar);
         if (mounted) _next();
       } else {
         setState(() {
           _error = context.s.t('onboarding.connect.permissions_missing');
         });
       }
-    } on StripeApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } on BandGone {
+      // Deleted meanwhile, and nothing was made for it.
+    } catch (e) {
+      if (mounted) setState(() => _error = stripeConnectError(context.s, e));
     } finally {
       client.close();
       if (mounted) setState(() => _busy = false);

@@ -72,6 +72,9 @@ final rootWorldProvider = Provider<RootWorld>((ref) => RootWorld(
 /// step that mints the profile as it names it (#44). They deliberately move the
 /// root under themselves and carry on; they push plain routes and end with their
 /// own `popUntil`. Describe the world → bind. Build it → do not.
+///
+/// The page for an "Add device" code builds the world, too, and stands above
+/// routes that describe it: [CodeEntryRoute].
 class RootBoundRoute<T> extends MaterialPageRoute<T> {
   RootBoundRoute({required WidgetBuilder builder, super.settings})
       : super(
@@ -80,6 +83,18 @@ class RootBoundRoute<T> extends MaterialPageRoute<T> {
           ),
         );
 }
+
+/// The page that takes an "Add device" code. It leads into an account, so it
+/// stays when the account beneath it goes: the code may be the very reason why
+/// the app found out that this device was signed out.
+class CodeEntryRoute<T> extends MaterialPageRoute<T> {
+  CodeEntryRoute({required super.builder});
+}
+
+/// The world that the pages above the first one describe is gone: they close,
+/// down to a [CodeEntryRoute]. The routes beneath that one close with it.
+void unwindToRoot(NavigatorState navigator) => navigator
+    .popUntil((route) => route.isFirst || route is CodeEntryRoute);
 
 class _RootBound extends ConsumerStatefulWidget {
   const _RootBound({required this.child});
@@ -111,7 +126,7 @@ class _RootBoundState extends ConsumerState<_RootBound> {
     // whole stack come down together.
     ref.listen(rootWorldProvider, (_, world) {
       if (world == _pushedOver || !mounted) return;
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      unwindToRoot(Navigator.of(context));
     });
     return widget.child;
   }

@@ -1,8 +1,8 @@
 ---
 title: Adatvédelmi tájékoztató
 description: A live.tips nem helyez el saját sütiket, nincsenek benne hirdetések és webhelyeken átívelő nyomkövetés, csak alapvető, sütimentes látogatottsági statisztika, és fiók nélkül is működik. Ha úgy döntesz, hogy bejelentkezel, itt pontosan leírjuk, mi tárolódik, hol, ki által és mennyi ideig.
-updated: 2026-12-23
-updated_label: Utoljára frissítve 2026. december 23-án
+updated: 2026-12-27
+updated_label: Utoljára frissítve 2026. december 27-án
 ---
 
 A live.tips egy nyílt forráskódú borravalós persely előadóknak. **Nikita Rabykin**
@@ -28,10 +28,15 @@ sem tárolunk, és tévedjünk.
   elrejtheted. Csak arra használjuk, hogy magáról a szolgáltatásról írjunk neked, marketingre soha.
 - **A pénzedhez soha nem nyúlunk.** A borravaló egyenesen a rajongótól az előadó saját
   Stripe-, Revolut-, MobilePay- vagy Monzo-fiókjába megy. Nincs live.tips-egyenleg, soha.
-- **Ha nincs fiókod, és csak a Stripe-ot használod, a kulcsod és a borravalóid soha nem jutnak el
-  live.tips-szerverre.** Ha bejelentkezel, ez megváltozik: a Stripe-kulcsod a szerverünkre
-  kerül, a borravalóid pedig rajtunk keresztül mennek, hogy rátehessük őket a többi
-  készülékedre. Ez a bejelentkezés őszinte ára, és alább teljes egészében leírjuk.
+- **Ha nincs fiókod, és csak a Stripe-ot használod, a kulcsod és a borravalóid soha nem jutnak
+  el live.tips-szerverre.** Ha bejelentkezel, a borravalóid rajtunk keresztül mennek, hogy
+  rátehessük őket a többi készülékedre. Ez a bejelentkezés őszinte ára, és alább teljes
+  egészében leírjuk.
+- **Az a Stripe-kulcs, amelyet az alkalmazás jelenlegi verziójában csatlakoztatsz, a
+  készülékeiden marad,** akár be vagy jelentkezve, akár nem. A szerverünk nem tudja elolvasni.
+  Azok a kulcsok, amelyeket bejelentkezett előadók egy korábbi verzióban csatlakoztattak,
+  titkosítva még mindig a szerverünkön vannak, amíg az előadó át nem áll új kulcsra, vagy mi
+  nem töröljük őket. Lásd: *Stripe-kulcsok, amelyek még nálunk vannak*.
 - **A push-értesítések újak, opcionálisak, és csak bejelentkezett fiókoknak szólnak.** Semmit
   nem küldünk push formájában olyan készülékre, amely soha nem kapcsolta be őket, egy fiók
   nélküli készülék pedig egyáltalán soha nem kap ilyet.
@@ -45,9 +50,11 @@ sem tárolunk, és tévedjünk.
 - **Mi vagyunk az adatkezelő** (vagyis az, aki eldönti, miért és hogyan használják fel az adatokat) a
   fiókok és a készülékek, a biztonság és a visszaélések elleni védelem, a látogatottsági
   statisztika, valamint a szolgáltatásról szóló e-mailek esetében.
-- **A rajongók borravalói esetében az előadó az adatkezelő**: a nevek, az üzenetek, az összegek és a
-  dalkérések tekintetében. Ezeket az előadó nevében, adatfeldolgozójaként kezeljük, az
-  [Adatfeldolgozási megállapodás](/hu/dpa/) szerint. Ha rajongó vagy, fordulhatsz az előadóhoz vagy
+- **A rajongók borravalói esetében az előadó az adatkezelő**: a nevek, az üzenetek, az összegek
+  és a dalkérések tekintetében. Ugyanez érvényes azokra az egyéb fizetésekre, amelyeket a
+  Stripe az előadó fiókjából jelent nekünk. Mindkettőt az előadó nevében, adatfeldolgozójaként
+  kezeljük, az [Adatfeldolgozási megállapodásunk](/hu/dpa/) szerint. Ha rajongó vagy, vagy
+  másért fizettél az előadónak, az adataidért az előadó felel. Fordulhatsz az előadóhoz vagy
   hozzánk; ami az előadót érinti, azt továbbítjuk neki, és segítünk neki válaszolni.
 
 ## Ez a weboldal
@@ -158,8 +165,8 @@ A szerver a **Firebase**, vagyis a Google. Háromféleképpen lehet fiókod:
   címet ad nekünk helyette, a nevedet pedig csak a legelső bejelentkezéskor adja át.)
 - **Vendégfiók** — névtelen fiók e-mail-cím és név nélkül. Szinkronizál, és vissza lehet vonni,
   de semmi sincs, amivel visszaszerezhető lenne, ha elveszíted a készüléket. Ez egy uid, és
-  semmi több. A Stripe-kulcsodat ugyanúgy tároljuk, mint bármely más fiók esetében, de egy
-  vendégfiók nem kap push-értesítéseket.
+  semmi több. A kártyás borravaló egy vendégnél másképp működik, lásd: *A Stripe-kulcsod,
+  amikor bejelentkezel*, és egy vendégfiók nem kap push-értesítéseket.
 
 **Ezt az e-mail-címet és nevet láthatjuk.** Megjelennek a Firebase-konzolunkban, a fiókok
 listájában. A fiókod működtetésére használjuk őket, és ritkán arra, hogy magáról a szolgáltatásról
@@ -176,52 +183,146 @@ is beleértve. Ami benne van:
 | Mi | Miért van ott |
 | --- | --- |
 | A **zenekaraid** — nevek, a borravalós persely és a fizetési módok beállításai, a plakát szövege, célok és a **dalkéréslistád** | hogy egy zenekar minden készüléken létezzen, amelyen bejelentkezel |
+| Az **egyes zenekarok Stripe-kapcsolatának állapota** — teszt vagy éles, a kulcs fajtája és utolsó négy karaktere (`rk_live_…wxyz`), mikor csatlakoztattad, a kapcsolat nálunk használt azonosítója, a webhook Stripe-azonosítója, és hogy a Stripe mikor ért el minket először | hogy minden készülék meg tudja mutatni, csatlakoztatva van-e a kártyás borravaló |
+| A **tárolt kártyás borravalók listája** — az egyes borravalók Stripe-azonosítója, az, hogy hol vannak az előzményeidben, és mikor tároltuk el őket, nevek és üzenetek nélkül | hogy a kétszer jelentett borravalót csak egyszer tároljuk |
 | **Az alkalmazás beállításai**, beleértve az értesítési beállításaidat | hogy egy újonnan hozzáadott készülék már be legyen állítva |
 | **Munkamenet-bejegyzések és borravalóelőzmények** — beleértve **azokat a neveket és üzeneteket, amelyeket a rajongók a borravalójukhoz csatolnak**, és bármely **dalt, amelyet egy rajongó kért** | mert pontosan ezt az előzményt akartad látni a másik készüléken |
 | Az éppen futó **élő munkamenet** | hogy egy második képernyő is csatlakozhasson a ma esti fellépéshez |
-| A **készülékeid** — a név, amit mindegyik ad magának („Nikita iPhone-ja"), a platformja és a modellje, a felület nyelve, mikor láttuk először és utoljára, és (ha bekapcsoltad az értesítéseket) egy **push token** | hogy a Beállítások → Biztonság fel tudja sorolni őket, hogy egy értesítés a megfelelő nyelven a megfelelő készülékre érkezzen, és vissza tudj vonni egyet |
+| A **készülékeid** — a név, amit mindegyik ad magának („Nikita iPhone-ja"), a platformja és a modellje, a felület nyelve, hogy helyszíni közös készülék-e, mely zenekarokhoz van rajta Stripe-kulcs, és annak a kulcsnak az utolsó négy karaktere, mikor láttuk először és utoljára, és (ha bekapcsoltad az értesítéseket) egy **push token** | hogy a Beállítások → Biztonság fel tudja sorolni őket, hogy az alkalmazás meg tudja mondani neked, hol van a kulcsod, hogy egy értesítés a megfelelő nyelven a megfelelő készülékre érkezzen, és vissza tudj vonni egyet |
 | Egy kis **profildokumentum** — a választott fióknév, az, hogy melyik szolgáltatót használtad, a feltételek melyik változatát fogadtad el, milyen nyelven és mikor, valamint hogy az alkalmazás mikor mutatta meg neked először a feltételek változását | hogy a fiókváltó fel tudja címkézni, és hogy tudjuk, mely feltételek vonatkoznak rád |
 | Egy **értesítési lista** — a közelmúltbeli borravalók és dalkérések felső korláttal ellátott listája, amelyek akkor érkeztek, amikor nem futott fellépés | hogy utólag át tudd nézni, mi maradt le |
 
-És most a lényeg, kertelés nélkül: **fiók nélkül, kizárólag Stripe használatával a rajongó neve és
-üzenete soha nem jut el a szerverünkre. Fiókkal viszont a Google szerverein tárolódnak, az előadó
-uid-je alatt, az adott előadó saját szinkronizált előzményeinek részeként**, és — ahogy a következő
-két szakasz elmagyarázza — **immár a mi szerverünk az, ami odaírja őket.** Semmilyen másik fiók nem
-tudja elolvasni őket, és semmit nem vezetünk le belőlük. Üzemeltetőként technikai hozzáférésünk van
-az adatbázishoz, és ezt csak a szolgáltatás működtetésére, védelmére és javítására használjuk. A
-neveket és az üzeneteket **24 hónap** után eltávolítjuk; az összegek addig maradnak, ameddig a
-zenekar.
+És most a lényeg, kertelés nélkül: **fiók nélkül, kizárólag Stripe használatával a rajongó neve
+és üzenete soha nem jut el a szerverünkre. Fiókkal viszont a Google szerverein tárolódnak, az
+előadó uid-je alatt, az adott előadó saját szinkronizált előzményeinek részeként**, és — ahogy
+a következő szakaszok elmagyarázzák — **immár többnyire a mi szerverünk az, ami odaírja őket.**
+Semmilyen másik fiók nem tudja elolvasni őket, és semmit nem vezetünk le belőlük.
+Üzemeltetőként technikai hozzáférésünk van az adatbázishoz, és ezt csak a szolgáltatás
+működtetésére, védelmére és javítására használjuk. A neveket és az üzeneteket **24 hónap** után
+eltávolítjuk; az összegek addig maradnak, ameddig a zenekar.
 
 A kijelentkezés visszateszi a készüléket a helyi üzemmódba. A fiók adatait nem törli — lásd
 *Dolgok törlése* alább.
 
-#### A Stripe-kulcsod, amikor bejelentkezel, a szerverünkre kerül
+#### A Stripe-kulcsod, amikor bejelentkezel
 
-Ez a legnagyobb változás, és a leginkább elolvasásra érdemes.
+**Az a kulcs, amelyet az alkalmazás jelenlegi verziójában csatlakoztatsz, a készülékeiden
+marad.** Az alkalmazás azon a készüléken menti el, amelyen beilleszted, és csak arra használja,
+hogy a Stripe-pal kommunikáljon. A szerverünk nem tudja elolvasni és nem tudja használni. A
+kulcs csak akkor halad át a szerverünkön, ha átviszed egy másik készülékre, és akkor titkosítva
+van, és nem tudjuk megnyitni. Ez fiókkal, vendégként és fiók nélkül is így van.
 
-**Fiók nélkül a Stripe korlátozott kulcsod soha nem hagyja el a készülékedet.** Ez az első mód,
-és ez változatlan.
+- **Telepített alkalmazásban** a kulcs a készülék kulcstárában van.
+- **Böngészőben immár a bejelentkezett előadó kulcsa is az adott böngésző saját tárhelyén
+  van.** Ez gyengébb védelem, mint a kulcstár: egy kártékony szkript az oldalunkon ki tudná
+  olvasni. A böngészős változatot csak olyan készüléken használd, amelyben megbízol, és ahol
+  lehet, válaszd inkább a telepített alkalmazást.
+- **Egy másik készülék csak akkor kapja meg a kulcsot, ha te ráteszed,** beillesztéssel vagy
+  átvitellel, lásd alább. Egy kulcs nélküli készülék is futtatja a fellépéseket, és mutatja a
+  borravalóidat.
+- **Egy helyszíni közös készülék soha nem kap kulcsot.**
 
-**Amikor bejelentkezel, viszont elhagyja — hozzánk kerül.** A kulcsot titkosítjuk (egy
-titkonkénti AES-256 kulccsal, amelyet magát a Google Cloud KMS zár le), és a szerverünkön tároljuk,
-ahol **egyetlen fiók sem tudja visszaolvasni, még a tiéd sem**. A Cloud Functions függvényeink
-vissza tudják fejteni: így beszélnek a nevedben a Stripe-pal, és semmi másra nem használják. Soha
-többé nem adjuk át egyetlen készüléknek sem.
+#### Mit őrzünk a kulcs helyett
 
-Mivel a kulcs immár nálunk él, **az alkalmazásod a szerverünkön keresztül éri el a Stripe-ot**, egy
-szűk, rögzített műveletlistával: a borravalós linked létrehozása, egy dalkérési link kibocsátása és
-a saját borravalóid kiolvasása. Fellépés közben a borravalók a szerverünkön haladnak át a képernyőd
-felé, és a fiókod előzményeibe mentjük őket (lásd lentebb). Ha a kulcsod a Stripe
-webhook-engedélyével is rendelkezik, amelyet mi nem kérünk, regisztrálunk egy webhookot a
-Stripe-fiókodon, és a Stripe ekkor közvetlenül szól nekünk minden borravalóról, a fellépések között
-is.
+Ha az Apple-lel vagy a Google-lel vagy bejelentkezve, az alkalmazás beállít egy **webhookot** a
+Stripe-fiókodban, hogy a kártyás borravalók minden készülékedre eljussanak. Ez egy cím a
+szerverünkön, amelyre a Stripe a fizetéseket jelenti. Minden zenekarhoz a következőket őrizzük:
 
-Tehát, eufemizmus nélkül kimondva: **egy bejelentkezett fiók esetében immár van egy
-live.tips-szerver a Stripe és az előzményeid közötti útvonalban.** A pénzhez továbbra sem nyúlunk
-— egy kártyás borravaló a te Stripe-fiókodban jön létre, a te Stripe-egyenlegedre kerül, és a te
-Stripe-ütemterved szerint fizetik ki, pontosan úgy, mint korábban. Ami megváltozott, az az *adat*
-útvonala, nem a *pénzé*. Ha soha nem jelentkezel be, ebből semmi nem vonatkozik rád, és az
-alkalmazás továbbra is egyenesen az `api.stripe.com` címmel és senki mással nem kommunikál.
+- a webhook **aláírási titkát**. Ez bizonyítja, hogy egy jelentés valóban a Stripe-tól jön. Nem
+  ad hozzáférést a Stripe-fiókodhoz. Titkosítva tároljuk (egy titkonkénti AES-256 kulccsal,
+  amelyet magát a Google Cloud KMS zár le);
+- a fiókod, a zenekar, a webhook és az általa leváltott webhook **azonosítóit**, valamint azt,
+  hogy teszt- vagy éles módban van-e;
+- a **borravalós linked** és a **dalkérési linkjeid** azonosítóit, a korábbiakat is beleértve,
+  a dalok címével együtt, hogy felismerjünk egy borravalót;
+- egy véletlenszerű **jelölést**, amely megmutatja, hogy mely zenekaraid használják ugyanazt a
+  Stripe-fiókot, hogy egy kártyaolvasós fizetést egyszer számoljunk;
+- azt, hogy **mikor** csatlakoztál, mikor ért el minket először a Stripe, és meddig jutottunk a
+  régebbi borravalóid listázásában.
+
+Ezt a bejegyzést egyetlen fiók sem tudja elolvasni, még a tiéd sem. Azok a részek, amelyekre az
+alkalmazásodnak szüksége van, a fenti táblázatban vannak. A bejegyzés törlődik, amikor
+leválasztod a Stripe-ot, eltávolítod a zenekart vagy törlöd a fiókot.
+
+**Egy vendégfióknak nincs webhookja, és amint egy vendég kulcsa már csak a saját készülékén
+van, nem őrzünk hozzá ilyen bejegyzést.** A kártyás borravalók csak addig érkeznek meg, amíg az
+alkalmazás nyitva van azon a készüléken, amelyen a kulcs van. Ez a készülék maga kérdezi le a
+Stripe-ot, és a borravalókat a vendég fiókjába menti. Ugyanez érvényes arra a bejelentkezett
+előadóra, akinek a kulcsa nem engedélyezi a webhookokat, amíg létre nem hoz egy újat.
+
+#### Mit jelent nekünk a Stripe, akkor is, ha nem borravaló
+
+Egy webhookot nem lehet a borravalókra korlátozni. **A Stripe minden befejezett fizetési
+folyamatot és minden sikeres fizetést jelent nekünk a Stripe-fiókodból,** azokat is, amelyeknek
+semmi közük a live.tips-hez. Egy ilyen jelentés tartalmazhatja azt, amit a Stripe a fizető
+félről tud, például egy nevet, egy e-mail-címet, egy összeget és egy kártya utolsó számjegyeit.
+
+A szerverünk minden jelentést elolvas, hogy megállapítsa, borravaló-e. **Borravaló** az a
+fizetés, amely valamelyik live.tips-linkeden keresztül érkezik, vagy amely kártyaolvasón
+történik. A kártyaolvasós fizetésekben semmi sincs, ami a borravalót megkülönböztetné egy
+eladástól, ezért **mindegyikük borravalónak számít**, név nélkül. Amikor az alkalmazás először
+lekéri a korábbi borravalókat, legfeljebb a zenekar létrehozását két nappal megelőző időpontig
+tekint vissza, így a Stripe csatlakoztatása előtti kártyaolvasós eladások is megjelenhetnek
+borravalóként. Ha árulsz is valamit kártyaolvasóval, használj arra külön Stripe-fiókot.
+
+**Minden másból semmit nem tárolunk:** se nevet, se összeget, se másolatot a jelentésről, se
+olyan naplóbejegyzést, amely a tartalmát őrizné.
+
+Csatlakoztatás közben a Stripe a fizetési linked egy módosítását is jelenti. Ezt a módosítást
+az alkalmazás végzi, hogy ellenőrizze a kapcsolatot, és a jelentés semmit nem tartalmaz fizető
+félről.
+
+#### A kulcs átvitele egy másik készülékre
+
+A kulcsot átviheted két olyan készülék között, amely be van jelentkezve a fiókodba. Az egyik
+megjelenít egy kódot, a másik beolvassa. **A kulcs titkosítva halad át a szerverünkön, és nem
+tudjuk megnyitni:** ami megnyitja, az csak a képernyőn lévő kódban van, és soha nem jut el
+hozzánk. Amíg az átvitel nyitva van, a zenekar és a kérő készülék azonosítóját is tároljuk. A
+titkosított kulcs öt percig kérhető le, és csak a te fiókodból. A bejegyzés törlődik, amikor a
+másik készülék megkapta a kulcsot, egyébként körülbelül 15 percen belül.
+
+#### Stripe-kulcsok, amelyek még nálunk vannak
+
+Az alkalmazás korábbi verziói egy bejelentkezett előadó vagy egy vendég kulcsát a szerverünkre
+vitték. Ha így csatlakoztattad a Stripe-ot, a következők érvényesek, amíg át nem állsz új
+kulcsra:
+
+- **A kulcs még a szerverünkön van,** ugyanúgy titkosítva, mint az aláírási titok. Egyetlen
+  fiók sem tudja visszaolvasni, még a tiéd sem. A szerverünk vissza tudja fejteni.
+- **Csak arra használjuk, hogy a nevedben elérjük a Stripe-ot:** a borravalós linkjeid és a
+  dalkérési linkjeid létrehozására és módosítására, a borravalóid kiolvasására, és egy webhook
+  kezelésére, ha a kulcs megengedi. Az alkalmazásod ehhez a szerverünkön keresztül éri el a
+  Stripe-ot.
+- **A kulccsal együtt őrizzük** a fiókod és a zenekar azonosítóit, valamint a borravalós
+  linkedet és a dalkérési linkjeidet a dalok címével. Ha a kulcs engedélyezett webhookot, annak
+  azonosítóját és aláírási titkát is őrizzük.
+- **Amikor kiolvassuk a borravalóidat, a szerverünk a Stripe-fiókod többi fizetésével is
+  találkozik.** Ezekből semmit nem tárolunk.
+- **Az alkalmazás egy korábbi verziója még mindig így működik,** olyan kulccsal is, amelyet
+  most csatlakoztatsz benne, ameddig a szerverünk kulcsokat fogad tőle. Frissítsd az
+  alkalmazást, hogy egy új kulcs a készülékeden maradjon.
+
+**Hogyan ér véget.** Az alkalmazás meg fog kérni, hogy hozz létre egy új kulcsot a Stripe-ban,
+amely azután a készülékeden marad. Amikor ezt teszi, megmutatja az utolsó napot is. Az idő 30
+nap, és mindenkinek ugyanazon a napon kezdődik. **Amint az új kulcsod csatlakoztatva van,
+töröljük a régiről nálunk lévő másolatot.** Töröld a régi kulcsot a Stripe-ban is; az
+alkalmazás megmutatja, melyik az.
+
+**Ha nem állsz át időben, az után a nap után töröljük a tárolt kulcsot.** Ez az után a nap után
+eltarthat egy ideig. Amíg nem töröltük, a kulcs titkosítva marad, és csak a fent leírt módon
+használjuk. A rajongók továbbra is tudnak fizetni neked, de előfordulhat, hogy a kártyás
+borravalók nem érkeznek meg többé az alkalmazásba, amíg nem csatlakoztatsz egy új kulcsot. A
+zenekar borravalós linkjeinek nyilvántartását a kulcs nélkül megőrizzük, hogy a linkjeidet
+akkor is felismerjük, amikor visszatérsz.
+
+#### Mit változtat a bejelentkezés
+
+Eufemizmus nélkül kimondva: **egy bejelentkezett fiók esetében van egy live.tips-szerver a
+Stripe és az előzményeid közötti útvonalban.** A pénzhez továbbra sem nyúlunk soha — egy
+kártyás borravaló a te Stripe-fiókodban jön létre, a te Stripe-egyenlegedre kerül, és a te
+Stripe-ütemterved szerint fizetik ki. Amit a bejelentkezés megváltoztat, az az *adat* útvonala,
+nem a *pénzé*. Ha soha nem jelentkezel be, ebből semmi nem vonatkozik rád, és az alkalmazás
+továbbra is egyenesen az `api.stripe.com` címmel és senki mással nem kommunikál.
 
 #### Készülék hozzáadása QR-kóddal
 
@@ -229,7 +330,8 @@ Készülék hozzáadásához egy már bejelentkezett készüléken jeleníted me
 véletlenszerű, **egyszer használható, és két perc alatt lejár**, az új készülék pedig semmit
 nem kap, amíg a régin rá nem koppintasz a *megerősítés* gombra. Amíg ez a kézfogás nyitva van,
 tároljuk a kódot, az új készülék által magának adott nevet és a platformját — és a bejegyzés
-törlődik, amikor lejár. Egy lefényképezett QR-kód semmit sem ér a megerősítő koppintásod nélkül.
+törlődik, amikor lejár. Egy lefényképezett QR-kód semmit sem ér a megerősítő koppintásod
+nélkül. Egy készülék hozzáadásával az soha nem kapja meg a Stripe-kulcsodat.
 
 ## Dalkérések
 
@@ -269,9 +371,9 @@ nézed.
 
 ## Hol él mindez fizikailag
 
-A Cloud Firestore, a Cloud Functions függvényeink és az a Cloud KMS-kulcs, amely a Stripe-titkodat
-zárja le, az **Európai Unióban** található — az adatbázis a Google `eur3` több régióra kiterjedő
-zónájában, a függvények és a kulcstartó az `europe-west1` régióban.
+A Cloud Firestore, a Cloud Functions függvényeink és az a Cloud KMS-kulcs, amely a fenti
+titkokat védi, az **Európai Unióban** található — az adatbázis a Google `eur3` több régióra
+kiterjedő zónájában, a függvények és a kulcstartó az `europe-west1` régióban.
 
 **A Firebase Authentication az Egyesült Államokban fut.** Ha bejelentkezel, ott dolgozzák fel a
 felhasználói azonosítódat és — hacsak nem vendég vagy — az e-mail-címedet és a nevedet. A
@@ -307,12 +409,18 @@ Hogy a borravalóid hogyan jutnak el hozzád, az az üzemmódtól függ:
 - **Fiók nélkül** az előadó alkalmazása az előadó saját korlátozott kulcsával olvassa ki a saját
   borravalóit a Stripe-ból — egyenesen a készülékről az `api.stripe.com` címre. **Ebben az
   útvonalban nincs live.tips-szerver.**
-- **Bejelentkezve** a kulcs a szerverünkön él (titkosítva, a fentiek szerint), és az alkalmazás
-  ezen a szerveren keresztül olvassa ki a borravalókat. Ha a kulcs engedélyezi a webhookokat, a
-  Stripe közvetlenül is jelent nekünk minden borravalót. A borravalókat az adott előadó saját
-  Firestore-előzményeiben őrizzük. **Ebben az üzemmódban van egy live.tips-szerver az útvonalban**
-  — a borravaló adataiért, soha nem a pénzért. A rajongó neve és üzenete, ha hagyott ilyet, a
-  borravalóval együtt utazik az adott előadó saját előzményeibe, és ott meg is áll.
+- **Ha az Apple-lel vagy a Google-lel vagy bejelentkezve**, a Stripe a szerverünknek jelenti a
+  fizetéseket, mi pedig az adott előadó saját Firestore-előzményeibe mentjük a borravalókat. Az
+  a készülék, amelyen a kulcs van, maga is kiolvassa a borravalókat a Stripe-ból, fellépés
+  közben és a korábbiak pótlására, és elküldi őket a szerverünknek, amely minden borravalót
+  egyszer tárol. **Ebben az üzemmódban van egy live.tips-szerver az útvonalban** — a borravaló
+  adataiért, soha nem a pénzért. A rajongó neve és üzenete, ha hagyott ilyet, a borravalóval
+  együtt utazik az adott előadó saját előzményeibe, és ott meg is áll. Minden borravalóval
+  együtt megőrizzük a fizetés Stripe-hivatkozását.
+- **Vendégként** a készülék egyenesen a Stripe-ból olvassa ki a borravalókat, és a vendég saját
+  Firestore-előzményeibe menti őket.
+- **Amíg egy korábbi kulcs még nálunk van**, az alkalmazás a szerverünkön keresztül olvassa ki
+  a borravalókat a Stripe-ból.
 
 ## A továbbító — csak ha a Revolut, a MobilePay vagy a Monzo be van kapcsolva
 
@@ -404,11 +512,11 @@ Semmilyen rajongói adatot nem tartalmaz.
 
 | Ki | Mit kap meg | Miért |
 | --- | --- | --- |
-| **Google (Firebase)** | A fiókok, egy bejelentkezett előadó szinkronizált adatai, a titkosított Stripe-kulcs, a továbbító, a push tokenek és a kézbesítés, a szervernaplók | Az opcionális fiók, az opcionális továbbító és a push-értesítések |
-| **Google Cloud KMS** | Az a kulcs, amely egy bejelentkezett előadó Stripe-titkát zárja le (soha nem magát a titkot nyílt formában) | Hogy a tárolt Stripe-kulcs nyugalmi állapotban olvashatatlan maradjon |
+| **Google (Firebase)** | A fiókok, egy bejelentkezett előadó szinkronizált adatai, a titkosított aláírási titok, egy még nálunk lévő Stripe-kulcs (titkosítva), egy két készülék között úton lévő kulcs (titkosítva, és nem tudjuk megnyitni), a Stripe által nekünk küldött jelentések, a továbbító, a push tokenek és a kézbesítés, a szervernaplók | Az opcionális fiók, az opcionális továbbító és a push-értesítések |
+| **Google Cloud KMS** | Azok a kulcsok, amelyek egy aláírási titkot vagy egy még nálunk lévő Stripe-kulcsot zárnak le (soha nem magát a titkot nyílt formában) | Hogy ezek nyugalmi állapotban olvashatatlanok maradjanak |
 | **Apple** | A bejelentkezésed, ha az Apple-lel való bejelentkezést használod, és a push-értesítések az Apple-készülékeken | Bejelentkezés és push |
 | **Árfolyam-szolgáltatások** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | Az aznapi árfolyamokat lekérő készülék IP-címe | Az összegek megjelenítése egyetlen pénznemben |
-| **Stripe** | A rajongó fizetési adatai, önálló adatkezelőként; és egy bejelentkezett előadó esetében a szerverünk által a kulcsával indított kérések és a webhookunknak esetleg elküldött borravaló-események | Kártyás borravalók |
+| **Stripe** | A rajongó fizetési adatai, önálló adatkezelőként; az alkalmazás által az előadó kulcsával, egyenesen a készülékről indított kérések; és amíg egy korábbi kulcs még nálunk van, a szerverünk által azzal indított kérések | Kártyás borravalók |
 | **Cloudflare** | Bárki IP-címe és user-agentje, aki betölti ezt a weboldalt; a fent leírt látogatottsági statisztika; és a rajongó IP-címe, a borravalóoldalon futó Turnstile-ellenőrzéshez. És a DNS-ünk. | A weboldal kézbesítése és védelme, a látogatások számlálása, és hogy a botok távol maradjanak a borravalóűrlaptól |
 | **Resend** | Egy bejelentkezett felhasználónak küldött üzenetünk szövege, valamint a felhasználó e-mail-címe és neve | E-mailek küldése a live.tips nevében |
 | **GitHub** | Bárki IP-címe és user-agentje, aki betölti ezt a weboldalt | A weboldal tárhelye |
@@ -420,12 +528,16 @@ Senkinek nem adunk el semmit, és nincs más ezen a listán.
 ## Jogalap, ha kell (GDPR)
 
 - Az általad kért fiók működtetése, a saját adataid szinkronizálása a saját készülékeidre, a
-  Stripe-kulcsod őrzése, a továbbító üzemeltetése egy olyan előadó számára, aki bekapcsolta, és egy
-  általad bekapcsolt push elküldése: az előadóval kötött **szerződés teljesítése**, a 6. cikk (1)
-  bekezdésének b) pontja.
-- A rajongó borravalójának megjelenítése az előadó képernyőjén és megőrzése az előadó
-  előzményeiben: **jogos érdek**, a 6. cikk (1) bekezdésének f) pontja. Az érdek az előadóé: hogy
-  lássa és nyilvántartsa a kapott borravalókat. A név és az üzenet opcionális, és tiltakozhatsz.
+  Stripe-fiókod csatlakoztatása, egy titkosított kulcs továbbítása a készülékeid között, egy
+  korábbi Stripe-kulcs őrzése, amíg át nem állsz egy új kulcsra, a továbbító üzemeltetése egy
+  olyan előadó számára, aki bekapcsolta, és egy általad bekapcsolt push elküldése: az előadóval
+  kötött **szerződés teljesítése**, a 6. cikk (1) bekezdésének b) pontja.
+- A rajongók borravalóiról és az előadó Stripe-fiókjában látott többi fizetésről az előadó
+  dönt, és mi az előadó nevében járunk el. A jogalap ezért az előadóé: rendszerint **jogos
+  érdek**, a 6. cikk (1) bekezdésének f) pontja, amely ahhoz fűződik, hogy lássa és
+  nyilvántartsa a kapott borravalókat, és megtalálja őket a fizetései között. A név és az
+  üzenet opcionális, és tiltakozhatsz. Azokból a fizetésekből, amelyek nem borravalók, semmit
+  nem tárolunk.
 - Kérésszám-korlátozás, Turnstile, hashelt IP-alapú kvóták és készülékek visszavonása: **jogos
   érdek**, a 6. cikk (1) bekezdésének f) pontja, abban, hogy egy ingyenes, nyílt szolgáltatást ne
   tegyenek tönkre botok és csalások, és hogy az előadók fiókjai biztonságban maradjanak.
@@ -434,37 +546,55 @@ Senkinek nem adunk el semmit, és nincs más ezen a listán.
   abban, hogy tudjuk, használják-e a projektet, és hogy szóljunk a felhasználóinak arról, ami
   érinti őket. Bármelyik ellen bármikor tiltakozhatsz.
 
-Nem vagy köteles semmilyen adatot megadni nekünk. Fiók nélkül egyszerűen nem tudunk szinkronizálást
-kínálni, a Stripe-kulcsod nélkül pedig nem tudjuk megjeleníteni a kártyás borravalókat. Nem hozunk
-rólad automatizált módon olyan döntést, amely joghatással vagy hasonlóan jelentős hatással járna.
+Nem vagy köteles semmilyen adatot megadni nekünk. Fiók nélkül egyszerűen nem tudunk
+szinkronizálást kínálni, és ha egyik készülékeden sincs Stripe-kulcs, az alkalmazás nem tudja
+csatlakoztatni a kártyás borravalókat. Nem hozunk rólad automatizált módon olyan döntést, amely
+joghatással vagy hasonlóan jelentős hatással járna.
 
 ## Dolgok törlése
 
 Ez többet számít bármilyen ígéretnél, amit tehetnénk róla, ezért itt pontosan az áll, ami ma
 létezik.
 
+- **A Stripe-kulcsod**: a kijelentkezés törli az adott készülékről. Ha az alkalmazásban
+  leválasztod a Stripe-ot, az arról a készülékről törli, amelyen ezt teszed; a többi készüléked
+  megtartja a saját másolatát, amíg ott el nem távolítod, vagy ki nem jelentkezel. Csak a kulcs
+  törlése a Stripe-ban szünteti meg mindenhol.
+- **A webhook**: amikor egy olyan készüléken választod le a Stripe-ot, távolítasz el egy
+  zenekart vagy törlöd a fiókodat, amelyen a kulcs van, az alkalmazás eltávolítja a webhookot a
+  Stripe-fiókodból. Amíg egy korábbi kulcs még nálunk van, ezt helyette a szerverünk végzi el.
+  Kulcs nélkül egyikük sem tudja, és az alkalmazás megmondja, mi maradt a Stripe-ban, amit
+  neked kell törölnöd. A nálunk lévő részt minden esetben töröljük, és elutasítunk mindent,
+  amit a Stripe még küld.
 - **Nincs fiók**: távolítsd el a profiljaidat az alkalmazásban, majd távolítsd el magát az
   alkalmazást. Ha volt borravalóoldalad, előbb azt töröld; különben 90 nap inaktivitás után törlődik.
-- **Egy zenekar**: ha eltávolítasz egy zenekart az alkalmazásban, azzal törlődnek az adott zenekar
-  felhőbeli adatai — a beállításai, a kulcsai, a munkamenetei, a borravalóelőzményei, a
-  borravalóoldala és az értesítési listában lévő bejegyzései — a készüléken lévő másolattal együtt.
-  Ez röviddel azután fejeződik be, hogy eltávolítottad.
+- **Egy zenekar**: ha eltávolítasz egy zenekart az alkalmazásban, azzal törlődnek az adott
+  zenekar felhőbeli adatai — a beállításai, az aláírási titka, egy még nálunk lévő
+  Stripe-kulcs, a munkamenetei, a borravalóelőzményei, a borravalóoldala és az értesítési
+  listában lévő bejegyzései — a készüléken lévő másolattal együtt. Ez röviddel azután fejeződik
+  be, hogy eltávolítottad.
 - **Egy borravalóoldal**: töröld vagy generáld újra az alkalmazásban, és azonnal letörlődik a
   továbbítóról, a függőben lévő borravalókkal együtt.
 - **Push-értesítések**: kapcsold ki őket egy készüléken, és a push tokenje törlődik. Az értesítési
   lista a zenekarral vagy a fiókkal együtt ürül ki.
 - **Egy készülék**: a Beállítások → Biztonság felsorolja a készülékeidet. Visszavonhatsz egyet,
-  vagy kijelentkezhetsz mindenhol máshol. A mindenhol máshol való kijelentkezés megszünteti a többi
-  munkamenetet; egyetlen visszavont készülék akkor jelentkezik ki, amikor legközelebb online lesz.
-- **A teljes fiókod**: az alkalmazás törli, a fiókod bejelentkezési beállításaiban, az alatta lévő
-  összes zenekarral, borravalóoldallal, előzménnyel és készülékkel, az általunk tárolt
-  Stripe-kulccsal és minden általunk hozzáadott webhookkal együtt. Ha nem tudsz bejutni az
+  vagy kijelentkezhetsz mindenhol máshol. A mindenhol máshol való kijelentkezés megszünteti a
+  többi munkamenetet; egyetlen visszavont készülék akkor jelentkezik ki, amikor legközelebb
+  online lesz, és a Stripe-kulcsa is akkor törlődik róla. Egy ellopott készüléken megmaradhat a
+  kulcs, ezért azt a kulcsot a Stripe-ban is töröld.
+- **A teljes fiókod**: az alkalmazás törli, a fiókod bejelentkezési beállításaiban, az alatta
+  lévő összes zenekarral, borravalóoldallal, előzménnyel és készülékkel, az aláírási titkokkal
+  és minden még nálunk lévő Stripe-kulccsal együtt. A többi készüléked ezután magától kilép a
+  fiókból, és törli a fiók Stripe-kulcsait: amelyiken az alkalmazás nyitva van, az röviddel
+  ezután, amelyiken be van zárva vagy amelyik offline, az akkor, amikor legközelebb
+  internetkapcsolat mellett megnyitod rajta az alkalmazást. Ha nem tudsz bejutni az
   alkalmazásba, írj a **[contact@live.tips](mailto:contact@live.tips)** címre, és kézzel
   elvégezzük.
-- **Ami egy ideig megmarad**: a törlés befejezéséhez és a Stripe ismételt üzeneteinek figyelmen kívül
-  hagyásához szükséges technikai bejegyzések néhány napig, az esetleges adatbázis-mentések pedig a
-  lejáratukig. Az előadó saját Stripe-fiókjában lévő termékek, árak, dalkérési linkek és fizetések az
-  előadóéi, és ott maradnak; a linkeket az előadó a Stripe-ban kikapcsolhatja.
+- **Ami egy ideig megmarad**: a törlés befejezéséhez, annak megakadályozásához, hogy a többi
+  készüléked egy törölt fiókba írjon, és a Stripe ismételt üzeneteinek figyelmen kívül
+  hagyásához szükséges technikai bejegyzések néhány napig, az esetleges adatbázis-mentések
+  pedig a lejáratukig. Az előadó saját Stripe-fiókjában lévő termékek, árak, dalkérési linkek
+  és fizetések az előadóéi, és ott maradnak; a linkeket az előadó a Stripe-ban kikapcsolhatja.
 - **Nem használt fiókok**: nem törlünk automatikusan egy fiókot azért, mert nem használják. Töröld
   te magad, vagy kérj meg minket rá.
 

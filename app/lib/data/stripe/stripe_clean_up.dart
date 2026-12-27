@@ -14,7 +14,9 @@ class StripeCleanUp {
     required this.all,
     this.endpointIds = const [],
     this.linkIds = const [],
-    this.unmovedBand,
+    this.bandId = '',
+    this.connectionId,
+    this.unmoved = false,
   });
 
   /// Null when this device has no key that could do it.
@@ -25,9 +27,13 @@ class StripeCleanUp {
   final List<String> endpointIds;
   final List<String> linkIds;
 
-  /// The band's id while it has not moved: whether it has a webhook, only the
-  /// server knows.
-  final String? unmovedBand;
+  /// Whose it is, and through which connection. That is empty for one of an
+  /// earlier version, which has no id the app knows.
+  final String bandId;
+  final String? connectionId;
+
+  /// The band has not moved: whether it has a webhook, only the server knows.
+  final bool unmoved;
 
   bool get possible => requests != null;
 
@@ -37,6 +43,8 @@ class StripeCleanUp {
         all: all.withWebhook(webhook.url),
         endpointIds: {...endpointIds, webhook.endpointId}.toList(),
         linkIds: linkIds,
+        bandId: bandId,
+        connectionId: connectionId,
       );
 
   /// See [KeptLeftovers.id].

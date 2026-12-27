@@ -79,9 +79,14 @@ class LinkCode {
 /// What the kill switch gives back: how many devices it flagged, and this
 /// device's own way back in.
 class RevokedSessions {
-  const RevokedSessions({required this.revokedCount, this.token});
+  const RevokedSessions(
+      {required this.revokedCount, this.token, this.unfinished = false});
 
   final int revokedCount;
+
+  /// A step got no answer or an error on the server, so another device may not
+  /// have been reached. The switch has to be pulled again, with the new session.
+  final bool unfinished;
 
   /// A custom token for the caller's own uid, minted by the server AFTER it
   /// revoked every refresh token this account had — including ours. Redeeming
@@ -301,6 +306,7 @@ class LinkCodeService {
     return RevokedSessions(
       revokedCount: (data['revokedCount'] as num?)?.toInt() ?? 0,
       token: token == null || token.isEmpty ? null : token,
+      unfinished: data['unfinished'] == true,
     );
   }
 }

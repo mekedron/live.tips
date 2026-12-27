@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
-import '../../data/stripe/stripe_client.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
@@ -13,10 +12,12 @@ import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../shell/app_shell.dart' show kRailBreakpoint;
 import 'stripe_connected_view.dart';
+import 'stripe_get_key_screen.dart';
 import 'stripe_key_form.dart';
 import 'stripe_key_sheet.dart';
 import 'stripe_leaving.dart';
 import 'stripe_move_card.dart';
+import 'stripe_send_key_screen.dart';
 import 'stripe_steps_screen.dart';
 import 'stripe_widgets.dart';
 
@@ -68,9 +69,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
           _linkOff = _linkOff || e is StripeTipLinkOff;
           _error = _linkOff
               ? context.s.t('stripe.disconnect_link_off')
-              : e is StripeApiException
-                  ? e.friendlyMessage
-                  : context.s.t('stripe.disconnect_failed');
+              : context.s.t('stripe.disconnect_failed');
         });
         _showError();
       }
@@ -108,6 +107,15 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
   @override
   Widget build(BuildContext context) {
     final connected = _connected;
+    // A disconnect whose answer was lost came through after all.
+    ref.listen(appStateProvider.select((app) => app.hasStripe), (_, connected) {
+      if (!connected && _error != null) {
+        setState(() {
+          _error = null;
+          _linkOff = false;
+        });
+      }
+    });
     return Scaffold(
       appBar:
           AppBar(title: Text(context.s.t('settings.stripe_key.title'))),
@@ -163,7 +171,32 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         const StripeMoveCard(),
       ] else ...[
         if (moved || idle) ...[
-          LtRowGroup(children: [_keyRow(app, venue: venue)]),
+          LtRowGroup(children: [
+            _keyRow(app, venue: venue),
+            if (moved && !venue)
+              if (!works) ...[
+                if (devicesToAskForKey(ref.watch(devicesProvider), app)
+                        ?.isNotEmpty ??
+                    false)
+                  LtRow(
+                    icon: Icons.qr_code_rounded,
+                    title: s.t('stripe.row.get'),
+                    chevron: true,
+                    onTap: _removing
+                        ? null
+                        : () => openGetStripeKey(context, ref),
+                  ),
+              ] else if (app.artist == ArtistKind.signedIn)
+                LtRow(
+                  icon: Icons.devices_rounded,
+                  title: s.t('stripe.row.send'),
+                  subtitle: s.t('stripe.row.send_sub'),
+                  chevron: true,
+                  onTap: _removing
+                      ? null
+                      : () => openSendStripeKey(context, ref),
+                ),
+          ]),
           const SizedBox(height: 14),
         ],
         if (!venue) ...[

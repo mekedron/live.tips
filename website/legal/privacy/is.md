@@ -1,8 +1,8 @@
 ---
 title: Persónuverndarstefna
 description: live.tips setur engar eigin vafrakökur, er án auglýsinga og án rakningar milli vefsvæða, með aðeins einfalda heimsóknatölfræði án vafrakaka, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
-updated: 2026-12-23
-updated_label: Síðast uppfært 23. desember 2026
+updated: 2026-12-27
+updated_label: Síðast uppfært 27. desember 2026
 ---
 
 live.tips er þjórfékrukka fyrir listafólk, byggð á opnum hugbúnaði. Hún er rekin af
@@ -30,9 +30,14 @@ hafa rangt fyrir okkur.
   markaðsskyni.
 - **Við snertum peningana þína aldrei.** Þjórfé fer beint frá aðdáandanum inn á Stripe-,
   Revolut-, MobilePay- eða Monzo-reikning listamannsins sjálfs. Við erum ekki á þeirri leið.
-- **Án aðgangs og með Stripe eingöngu berast lykillinn þinn og þjórféð þitt aldrei til live.tips-þjóns.**
-  Ef þú skráir þig inn breytist það: Stripe-lykillinn þinn færist yfir á þjóninn okkar og þjórféð þitt fer í gegnum okkur, svo við getum sett það í hin tækin þín. Það er
-  heiðarlegi kostnaðurinn við að skrá sig inn, og hann er útlistaður að fullu hér að neðan.
+- **Án aðgangs og með Stripe eingöngu berast lykillinn þinn og þjórféð þitt aldrei til
+  live.tips-þjóns.** Ef þú skráir þig inn fer þjórféð þitt í gegnum okkur, svo við getum sett
+  það í hin tækin þín. Það er heiðarlegi kostnaðurinn við að skrá sig inn, og hann er
+  útlistaður að fullu hér að neðan.
+- **Stripe-lykill sem þú tengir í núverandi útgáfu appsins verður áfram í tækjunum þínum,**
+  hvort sem þú ert innskráð(ur) eða ekki. Þjónninn okkar getur ekki lesið hann. Lyklar sem
+  innskráðir listamenn tengdu í eldri útgáfu eru enn á þjóninum okkar, dulkóðaðir, þar til
+  listamaðurinn skiptir yfir eða við eyðum þeim. Sjá *Stripe-lyklar sem við geymum enn*.
 - **Ýtitilkynningar eru nýjar, valfrjálsar og aðeins fyrir innskráða aðganga.** Ekkert er
   ýtt í tæki sem kveikti aldrei á þeim, og tæki án aðgangs fær aldrei neina.
 - Þjónarnir sem við rekum eru á Firebase hjá Google. Þeir eru til ef listamaður kveikir á
@@ -43,10 +48,13 @@ hafa rangt fyrir okkur.
 
 - **Við erum ábyrgðaraðili** (sá sem ákveður hvers vegna og hvernig gögn eru notuð) vegna aðganga og
   tækja, vegna öryggis og varna gegn misnotkun, vegna heimsóknatölfræði og vegna tölvupósts um þjónustuna.
-- **Listamaðurinn er ábyrgðaraðili vegna þjórfjár frá aðdáendum sínum**: nafnanna, skilaboðanna,
-  upphæðanna og lagabeiðnanna. Við meðhöndlum það fyrir listamanninn, sem vinnsluaðili hans, samkvæmt
-  [vinnslusamningnum](/is/dpa/) okkar. Ef þú ert aðdáandi geturðu haft samband við listamanninn eða
-  okkur; við komum því áleiðis sem varðar listamanninn og hjálpum honum að svara.
+- **Listamaðurinn er ábyrgðaraðili vegna þjórfjár frá aðdáendum sínum**: nafnanna,
+  skilaboðanna, upphæðanna og lagabeiðnanna. Hið sama gildir um aðrar greiðslur sem Stripe
+  tilkynnir okkur um af reikningi listamannsins. Við meðhöndlum hvort tveggja fyrir
+  listamanninn, sem vinnsluaðili hans, samkvæmt [vinnslusamningnum](/is/dpa/) okkar. Ef þú ert
+  aðdáandi, eða greiddir listamanninum fyrir eitthvað annað, er það listamaðurinn sem svarar
+  fyrir gögnin þín. Þú getur haft samband við listamanninn eða okkur; við komum því áleiðis sem
+  varðar listamanninn og hjálpum honum að svara.
 
 ## Þessi vefsíða
 
@@ -151,10 +159,10 @@ heiðarlegi kostnaðurinn við annað tækið.**
   þjónustuveitandinn afhendir: notandaauðkenni (uid) og, að jafnaði, netfang og nafn. (Hjá
   Apple máttu fela netfangið þitt; Apple gefur okkur þá endurvarpsnetfang í staðinn, og það
   afhendir nafnið þitt aðeins allra fyrsta skiptið sem þú skráir þig inn.)
-- **Gestaaðgangur** — nafnlaus aðgangur án netfangs og án nafns. Hann samstillir og hægt er
-  að afturkalla hann, en það er ekkert til að endurheimta hann með ef þú týnir tækinu. Hann
-  er uid og ekkert annað. Stripe-lykillinn þinn er geymdur á sama hátt og hjá öllum öðrum
-  aðgöngum, en gestaaðgangur fær engar ýtitilkynningar.
+- **Gestaaðgangur** — nafnlaus aðgangur án netfangs og án nafns. Hann samstillir og hægt er að
+  afturkalla hann, en það er ekkert til að endurheimta hann með ef þú týnir tækinu. Hann er uid
+  og ekkert annað. Kortaþjórfé virkar öðruvísi hjá gesti, sjá *Stripe-lykillinn þinn þegar þú
+  skráir þig inn*, og gestaaðgangur fær engar ýtitilkynningar.
 
 **Við getum séð þetta netfang og nafn.** Þau birtast í Firebase-stjórnborðinu okkar, á
 listanum yfir aðganga. Við notum þau til að reka aðganginn þinn og, sjaldan, til að skrifa
@@ -171,59 +179,152 @@ vefslóðir. Þar inni er:
 | Hvað | Af hverju það er þarna |
 | --- | --- |
 | **Hljómsveitirnar þínar** — nöfn, stillingar þjórfékrukkunnar og greiðsluleiða, orðalag plakatsins, markmið og **lagabeiðnalistinn þinn** | svo hljómsveit sé til í hverju því tæki sem þú skráir þig inn í |
+| **Staða Stripe-tengingar hverrar hljómsveitar** — prufuhamur eða raunhamur, tegund lykilsins og síðustu fjórir stafir hans (`rk_live_…wxyz`), hvenær þú tengdir, auðkenni okkar fyrir tenginguna, auðkenni Stripe fyrir vefkrókinn, og hvenær Stripe náði fyrst til okkar | svo hvert tæki geti sýnt hvort kortaþjórfé er tengt |
+| **Listi yfir geymt kortaþjórfé** — auðkenni Stripe fyrir hvert þjórfé, hvar í sögunni þinni það er og hvenær við geymdum það, án nafna og án skilaboða | svo þjórfé sem tilkynnt er tvisvar sé geymt einu sinni |
 | **Stillingar appsins**, þar með taldar tilkynningastillingarnar þínar | svo tæki sem þú bætir við sé þegar uppsett |
 | **Lotuskrár og þjórfésaga** — þar með talin **nöfnin og skilaboðin sem aðdáendur láta fylgja þjórfénu sínu**, og hvaða **lag aðdáandi bað um** | því þessi saga er nákvæmlega það sem þú baðst um að sjá í hinu tækinu |
 | **Lifandi lotan** sem er í gangi núna | svo annar skjár geti tengst settinu í kvöld |
-| **Tækin þín** — nafnið sem hvert þeirra gefur sér („iPhone Nikita“), stýrikerfi og gerð, tungumál viðmótsins, hvenær það sást fyrst og síðast, og (ef þú kveiktir á tilkynningum) **ýtitóki** | svo Stillingar → Öryggi geti talið þau upp, svo tilkynning berist í rétt tæki á réttu tungumáli, og þú getir afturkallað eitt |
+| **Tækin þín** — nafnið sem hvert þeirra gefur sér („iPhone Nikita“), stýrikerfi og gerð, tungumál viðmótsins, hvort það er sameiginlegt tæki staðarins, fyrir hvaða hljómsveitir það geymir Stripe-lykil og síðustu fjórir stafir þess lykils, hvenær það sást fyrst og síðast, og (ef þú kveiktir á tilkynningum) **ýtitóki** | svo Stillingar → Öryggi geti talið þau upp, svo appið geti sagt þér hvar lykillinn þinn er, svo tilkynning berist í rétt tæki á réttu tungumáli, og svo þú getir afturkallað eitt |
 | Lítið **prófílskjal** — aðgangsnafnið sem þú valdir, hvaða þjónustuveitanda þú notaðir, hvaða útgáfu skilmálanna þú samþykktir, á hvaða tungumáli og hvenær, og hvenær appið sýndi þér fyrst breytingu á þeim | svo aðgangsvalið geti merkt hann, og svo við vitum hvaða skilmálar gilda um þig |
 | **Bjölluveita** — takmarkaður listi yfir nýleg þjórfé og lagabeiðnir sem bárust meðan ekkert sett var í gangi | svo þú getir náð í það sem þú misstir af |
 
 Og svo það mikilvæga, umbúðalaust: **án aðgangs og með Stripe eingöngu berast nafn og skilaboð
-aðdáanda aldrei á þjóninn okkar. Með aðgangi eru þau geymd á þjónum Google undir uid listamannsins,
-sem hluti af hans eigin samstilltu sögu** — og, eins og næstu tveir kaflar útskýra, **er það nú
-þjónninn okkar sem skrifar þau þangað.** Enginn annar aðgangur getur lesið þau, og ekkert er leitt af
-þeim. Sem rekstraraðili höfum við tæknilegan aðgang að gagnagrunninum, og við notum hann aðeins til að
-reka, tryggja og lagfæra þjónustuna. Nöfnin og skilaboðin eru fjarlægð eftir **24 mánuði**;
-upphæðirnar haldast svo lengi sem hljómsveitin er til.
+aðdáanda aldrei á þjóninn okkar. Með aðgangi eru þau geymd á þjónum Google undir uid
+listamannsins, sem hluti af hans eigin samstilltu sögu** — og, eins og næstu kaflar útskýra,
+**er það nú að mestu þjónninn okkar sem skrifar þau þangað.** Enginn annar aðgangur getur lesið
+þau, og ekkert er leitt af þeim. Sem rekstraraðili höfum við tæknilegan aðgang að
+gagnagrunninum, og við notum hann aðeins til að reka, tryggja og lagfæra þjónustuna. Nöfnin og
+skilaboðin eru fjarlægð eftir **24 mánuði**; upphæðirnar haldast svo lengi sem hljómsveitin er
+til.
 
 Að skrá sig út setur tækið aftur í staðbundna háttinn. Það eyðir ekki gögnum aðgangsins —
 sjá *Að eyða hlutum* hér að neðan.
 
-#### Stripe-lykillinn þinn færist yfir á þjóninn okkar þegar þú skráir þig inn
+#### Stripe-lykillinn þinn þegar þú skráir þig inn
 
-Þetta er stærsta breytingin, og sú sem mest er þess virði að lesa.
+**Lykill sem þú tengir í núverandi útgáfu appsins verður áfram í tækjunum þínum.** Appið vistar
+hann í tækinu þar sem þú límir hann inn og notar hann aðeins til að tala við Stripe. Þjónninn
+okkar getur hvorki lesið hann né notað hann. Lykillinn fer aðeins í gegnum þjóninn okkar ef þú
+færir hann yfir í annað tæki, og þá er hann dulkóðaður og við getum ekki opnað hann. Þetta
+gildir með aðgangi, sem gestur og án aðgangs.
 
-**Án aðgangs fer takmarkaði Stripe-lykillinn þinn aldrei úr tækinu.** Það er fyrsti háttur,
-og hann er óbreyttur.
+- **Í uppsettu appi** er lykillinn í lyklakippu tækisins.
+- **Í vafra er lykill innskráðs listamanns nú líka í geymslu þess vafra.** Það er veikari vörn
+  en lyklakippa: skaðleg skrifta á síðunni okkar gæti lesið hann. Notaðu vafraútgáfuna aðeins í
+  tæki sem þú treystir, og veldu frekar uppsett app þar sem þú getur.
+- **Annað tæki fær lykilinn aðeins ef þú setur hann þangað,** með því að líma hann inn eða með
+  því að færa hann, sjá hér að neðan. Tæki án lykilsins keyrir samt sett og sýnir þjórféð þitt.
+- **Sameiginlegt tæki staðarins fær aldrei lykil.**
 
-**Þegar þú skráir þig inn fer hann — til okkar.** Lykillinn er dulkóðaður (AES-256-lykill
-fyrir hvert leyndarmál, sem er sjálfur pakkaður inn af Google Cloud KMS) og geymdur á
-þjóninum okkar, þar sem **enginn aðgangur getur lesið hann til baka, ekki einu sinni þinn
-eigin**. Cloud Functions-föllin okkar geta afkóðað hann: þannig tala þau við Stripe fyrir
-þína hönd, og það er það eina sem þau nota hann til. Hann er aldrei afhentur tæki aftur.
+#### Það sem við geymum í stað lykilsins
 
-Af því að lykillinn býr nú hjá okkur **nær appið þitt í Stripe í gegnum þjóninn okkar**,
-með þröngum, föstum lista yfir aðgerðir: að búa til þjórféhlekkinn þinn, að útbúa
-lagabeiðnahlekk og að lesa þitt eigið þjórfé. Meðan á setti stendur fer þjórfé í gegnum
-þjóninn okkar á leið sinni á skjáinn þinn og er vistað í sögu aðgangsins þíns (sjá að
-neðan). Ef lykillinn þinn hefur líka vefkrókaheimild (webhook) Stripe, sem við biðjum ekki
-um, skráum við vefkrók á Stripe-reikninginn þinn, og Stripe lætur okkur þá vita beint af
-hverju þjórfé, líka á milli setta.
+Ef þú ert innskráð(ur) með Apple eða Google setur appið upp **vefkrók** (webhook) á
+Stripe-reikningnum þínum, svo kortaþjórfé berist í öll tækin þín. Það er vistfang á þjóninum
+okkar sem Stripe tilkynnir greiðslur til. Fyrir hverja hljómsveit geymum við:
 
-Sem sagt, án fegrunar: **fyrir innskráðan aðgang er nú til live.tips-þjónn á leiðinni milli
-Stripe og sögunnar þinnar.** Við snertum enn aldrei peningana — kortaþjórfé er stofnað á
+- **staðfestingarleyndarmál** vefkróksins (signing secret). Það sannar að tilkynning komi
+  raunverulega frá Stripe. Það veitir engan aðgang að Stripe-reikningnum þínum. Við geymum það
+  dulkóðað (AES-256-lykill fyrir hvert leyndarmál, sem er sjálfur pakkaður inn af Google Cloud
+  KMS);
+- **auðkenni** aðgangsins þíns, hljómsveitarinnar, vefkróksins og vefkróksins sem hann kom í
+  staðinn fyrir, og hvort hann er í prufuham eða raunham;
+- auðkenni **þjórféhlekksins** þíns og **lagabeiðnahlekkjanna** þinna, þar með talinna eldri
+  hlekkja, með lagaheitunum, svo við getum þekkt þjórfé;
+- tilviljanakennt **merki** sem sýnir hverjar af hljómsveitunum þínum deila einum og sama
+  Stripe-reikningnum, svo greiðsla um kortalesara sé talin einu sinni;
+- **hvenær** þú tengdir, hvenær Stripe náði fyrst til okkar, og hversu langt við erum komin í
+  að telja upp eldra þjórféð þitt.
+
+Enginn aðgangur getur lesið þessa færslu, ekki einu sinni þinn eigin. Þeir hlutar sem appið
+þitt þarf eru í töflunni hér að ofan. Færslan hverfur þegar þú aftengir Stripe, fjarlægir
+hljómsveitina eða eyðir aðganginum.
+
+**Gestaaðgangur hefur engan vefkrók, og þegar lykill gests er aðeins í tæki hans geymum við
+enga slíka færslu fyrir hann.** Kortaþjórfé berst aðeins meðan appið er opið í tækinu sem
+geymir lykilinn. Það tæki spyr Stripe sjálft og vistar þjórféð í aðgangi gestsins. Hið sama
+gildir um innskráðan listamann með lykil sem leyfir ekki vefkróka, þar til hann býr til nýjan.
+
+#### Það sem Stripe tilkynnir okkur, líka þegar það er ekki þjórfé
+
+Ekki er hægt að takmarka vefkrók við þjórfé. **Stripe tilkynnir okkur um öll kaup sem lokið er
+á greiðslusíðu og allar greiðslur sem takast á Stripe-reikningnum þínum,** líka þær sem koma
+live.tips ekkert við. Slík tilkynning getur innihaldið það sem Stripe veit um greiðandann, svo
+sem nafn, netfang, upphæð og síðustu tölustafi korts.
+
+Þjónninn okkar les hverja tilkynningu til að greina hvort um þjórfé er að ræða. **Þjórfé** er
+greiðsla í gegnum einn af live.tips-hlekkjunum þínum, eða greiðsla á kortalesara. Greiðslur um
+kortalesara bera ekkert með sér sem greinir þjórfé frá sölu, svo **hver einasta þeirra telst
+þjórfé**, án nafns. Þegar appið sækir eldra þjórfé í fyrsta sinn leitar það í mesta lagi aftur
+til tveggja daga áður en þú bjóst hljómsveitina til, svo sala um kortalesara frá því áður en þú
+tengdir Stripe getur líka birst sem þjórfé. Ef þú selur líka hluti með kortalesara skaltu nota
+sérstakan Stripe-reikning fyrir það.
+
+**Af öllu öðru geymum við ekkert:** ekkert nafn, enga upphæð, ekkert afrit af tilkynningunni og
+enga skráningu í þjónsskrá með innihaldi hennar.
+
+Meðan þú ert að tengja tilkynnir Stripe líka um breytingu á greiðsluhlekknum þínum. Appið gerir
+þá breytingu til að prófa tenginguna, og tilkynningin inniheldur ekkert um neinn greiðanda.
+
+#### Að færa lykilinn yfir í annað tæki
+
+Þú getur fært lykilinn milli tveggja tækja sem eru skráð inn á aðganginn þinn. Annað sýnir
+kóða, hitt skannar hann. **Lykillinn fer dulkóðaður í gegnum þjóninn okkar, og við getum ekki
+opnað hann:** það sem opnar hann er aðeins í kóðanum á skjánum, og það berst aldrei til okkar.
+Meðan flutningurinn er opinn geymum við líka auðkenni hljómsveitarinnar og tækisins sem bað um
+lykilinn. Hægt er að sækja dulkóðaða lykilinn í fimm mínútur, og aðeins úr aðganginum þínum.
+Færslunni er eytt þegar hitt tækið er komið með lykilinn, annars innan um það bil 15 mínútna.
+
+#### Stripe-lyklar sem við geymum enn
+
+Eldri útgáfur appsins færðu lykil innskráðs listamanns eða gests yfir á þjóninn okkar. Ef þú
+tengdir Stripe þannig gildir þetta þar til þú skiptir yfir:
+
+- **Lykillinn er enn á þjóninum okkar,** dulkóðaður á sama hátt og staðfestingarleyndarmálið.
+  Enginn aðgangur getur lesið hann til baka, ekki einu sinni þinn eigin. Þjónninn okkar getur
+  afkóðað hann.
+- **Við notum hann aðeins til að ná í Stripe fyrir þig:** til að búa til og breyta
+  þjórféhlekkjunum þínum og lagabeiðnahlekkjunum þínum, til að lesa þjórféð þitt, og til að
+  stýra vefkróki þar sem lykillinn leyfir hann. Appið þitt nær í Stripe í gegnum þjóninn okkar
+  til þessa.
+- **Með lyklinum geymum við** auðkenni aðgangsins þíns og hljómsveitarinnar, og þjórféhlekkinn
+  þinn og lagabeiðnahlekkina þína með lagaheitunum. Ef lykillinn leyfði vefkrók geymum við líka
+  auðkenni hans og staðfestingarleyndarmál.
+- **Þegar við lesum þjórféð þitt rekst þjónninn okkar líka á hinar greiðslurnar á
+  Stripe-reikningnum þínum.** Við geymum ekkert af þeim.
+- **Eldri útgáfa appsins virkar enn svona,** líka fyrir lykil sem þú tengir í henni núna, svo
+  lengi sem þjónninn okkar tekur við lyklum frá henni. Uppfærðu appið til að halda nýjum lykli
+  í tækinu þínu.
+
+**Hvernig þessu lýkur.** Appið mun biðja þig um að búa til nýjan lykil í Stripe, sem verður
+síðan áfram í tækinu þínu. Þegar það gerir það sýnir það síðasta daginn fyrir þetta. Fresturinn
+er 30 dagar, og hann hefst hjá öllum sama daginn. **Um leið og nýi lykillinn þinn er tengdur
+eyðum við afriti okkar af þeim gamla.** Eyddu gamla lyklinum líka í Stripe; appið sýnir þér
+hver hann er.
+
+**Ef þú skiptir ekki yfir í tæka tíð eyðum við geymda lyklinum eftir þann dag.** Það getur
+tekið einhvern tíma eftir þann dag. Þar til honum er eytt er lykillinn áfram dulkóðaður, og við
+notum hann aðeins eins og lýst er hér að ofan. Aðdáendur geta enn greitt þér, en kortaþjórfé
+kann að hætta að berast í appið þar til þú tengir nýjan lykil. Við höldum færslu
+hljómsveitarinnar um þjórféhlekki, án lykilsins, svo hlekkirnir þínir þekkist enn þegar þú
+kemur aftur.
+
+#### Hverju innskráning breytir
+
+Sagt án fegrunar: **fyrir innskráðan aðgang er live.tips-þjónn á leiðinni milli Stripe og
+sögunnar þinnar.** Við snertum enn aldrei peningana — kortaþjórfé er stofnað á
 Stripe-reikningnum þínum, sest inn á Stripe-innistæðuna þína og er greitt út samkvæmt
-Stripe-áætluninni þinni, nákvæmlega eins og áður. Það sem breyttist er *gagna*leiðin, ekki
-*peninga*leiðin. Ef þú skráir þig aldrei inn á ekkert af þessu við og appið talar enn beint
-við `api.stripe.com` og engan annan.
+Stripe-áætluninni þinni. Það sem innskráning breytir er *gagna*leiðin, ekki *peninga*leiðin. Ef
+þú skráir þig aldrei inn á ekkert af þessu við og appið talar enn beint við `api.stripe.com` og
+engan annan.
 
 #### Að bæta við tæki með QR-kóða
 
 Til að bæta við tæki sýnir þú QR-kóða úr tæki sem er þegar innskráð. Kóðinn er
-tilviljanakenndur, **einnota, og rennur út eftir tvær mínútur**, og nýja tækið fær ekkert
-fyrr en þú ýtir á *staðfesta* í því gamla. Meðan þetta handaband stendur yfir geymum við
-kóðann, nafnið sem nýja tækið gaf sér og stýrikerfi þess — og færslunni er eytt þegar hún
-rennur út. Ljósmyndaður QR-kóði er einskis virði án staðfestingar þinnar.
+tilviljanakenndur, **einnota, og rennur út eftir tvær mínútur**, og nýja tækið fær ekkert fyrr
+en þú ýtir á *staðfesta* í því gamla. Meðan þetta handaband stendur yfir geymum við kóðann,
+nafnið sem nýja tækið gaf sér og stýrikerfi þess — og færslunni er eytt þegar hún rennur út.
+Ljósmyndaður QR-kóði er einskis virði án staðfestingar þinnar. Að bæta við tæki gefur því
+aldrei Stripe-lykilinn þinn.
 
 ## Lagabeiðnir
 
@@ -261,9 +362,9 @@ beinni sendir ekkert — þú ert þegar að fylgjast með því.
 
 ## Hvar allt þetta býr í raun og veru
 
-Cloud Firestore, Cloud Functions-föllin okkar og Cloud KMS-lykillinn sem pakkar inn
-Stripe-leyndarmálinu þínu eru hýst í **Evrópusambandinu** — gagnagrunnurinn í `eur3` fjölsvæðinu hjá
-Google, föllin og lyklahringurinn í `europe-west1`.
+Cloud Firestore, Cloud Functions-föllin okkar og Cloud KMS-lykillinn sem ver leyndarmálin hér
+að ofan eru hýst í **Evrópusambandinu** — gagnagrunnurinn í `eur3` fjölsvæðinu hjá Google,
+föllin og lyklahringurinn í `europe-west1`.
 
 **Firebase Authentication keyrir í Bandaríkjunum.** Ef þú skráir þig inn er notandaauðkennið þitt unnið
 þar og, nema þú sért gestur, netfangið þitt og nafnið þitt. Firebase Cloud Messaging, sem flytur
@@ -297,12 +398,16 @@ Hvernig þjórféð þitt berst þér fer eftir hættinum:
 - **Án aðgangs** les app listamannsins hans eigið þjórfé frá Stripe með takmarkaða lyklinum
   hans sjálfs — beint úr tækinu til `api.stripe.com`. **Það er enginn live.tips-þjónn á
   þeirri leið.**
-- **Þegar innskráð(ur)** býr lykillinn á þjóninum okkar (dulkóðaður, eins og að ofan), og
-  appið les þjórfé í gegnum þann þjón. Ef lykillinn leyfir vefkróka tilkynnir Stripe okkur
-  líka hvert þjórfé beint. Þjórféð er geymt í eigin Firestore-sögu listamannsins. **Í
-  þessum hætti er live.tips-þjónn á leiðinni** — fyrir þjórfégögnin, aldrei fyrir
-  peningana. Nafn og skilaboð aðdáanda, ef hann skildi eitthvað eftir, ferðast með þjórfénu
-  inn í hans eigin sögu listamannsins og stöðvast þar.
+- **Þegar þú ert innskráð(ur) með Apple eða Google** tilkynnir Stripe þjóninum okkar um
+  greiðslur, og við vistum þjórféð í eigin Firestore-sögu listamannsins. Tæki sem geymir
+  lykilinn les líka þjórfé frá Stripe sjálft, meðan á setti stendur og til að ná í eldra
+  þjórfé, og sendir það á þjóninn okkar, sem geymir hvert þjórfé einu sinni. **Í þessum hætti
+  er live.tips-þjónn á leiðinni** — fyrir þjórfégögnin, aldrei fyrir peningana. Nafn og
+  skilaboð aðdáanda, ef hann skildi eitthvað eftir, ferðast með þjórfénu inn í eigin sögu
+  listamannsins og stöðvast þar. Með hverju þjórfé geymum við tilvísun Stripe í greiðsluna.
+- **Sem gestur** les tækið þjórféð beint frá Stripe og vistar það í eigin Firestore-sögu
+  gestsins.
+- **Meðan við geymum enn eldri lykil** les appið þjórfé frá Stripe í gegnum þjóninn okkar.
 
 ## Milliliðurinn — aðeins ef kveikt er á Revolut, MobilePay eða Monzo
 
@@ -395,11 +500,11 @@ inniheldur engin gögn um aðdáendur.
 
 | Hver | Hvað þeir fá | Af hverju |
 | --- | --- | --- |
-| **Google (Firebase)** | Aðgangar, samstillt gögn innskráðs listamanns, dulkóðaði Stripe-lykillinn, milliliðurinn, ýtitókar og afhending, þjónsskrár | Valfrjálsi aðgangurinn, valfrjálsi milliliðurinn og ýtitilkynningar |
-| **Google Cloud KMS** | Lykillinn sem pakkar inn Stripe-leyndarmáli innskráðs listamanns (aldrei leyndarmálið á berum stöfum) | Að halda geymda Stripe-lyklinum ólæsilegum í hvíld |
+| **Google (Firebase)** | Aðgangar, samstillt gögn innskráðs listamanns, dulkóðaða staðfestingarleyndarmálið, Stripe-lykill sem við geymum enn (dulkóðaður), lykill á leið milli tveggja tækja (dulkóðaður, og við getum ekki opnað hann), tilkynningarnar sem Stripe sendir okkur, milliliðurinn, ýtitókar og afhending, þjónsskrár | Valfrjálsi aðgangurinn, valfrjálsi milliliðurinn og ýtitilkynningar |
+| **Google Cloud KMS** | Lyklarnir sem pakka inn staðfestingarleyndarmáli eða Stripe-lykli sem við geymum enn (aldrei leyndarmálið á berum stöfum) | Að halda þeim ólæsilegum í hvíld |
 | **Apple** | Innskráningin þín, ef þú notar innskráningu með Apple, og ýtitilkynningar í Apple-tækjum | Innskráning og ýtitilkynningar |
 | **Gengisþjónustur** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | IP-tala tækisins sem biður um gengi dagsins | Að sýna upphæðir í einum gjaldmiðli |
-| **Stripe** | Greiðslugögn aðdáandans, sem sjálfstæður ábyrgðaraðili; og, fyrir innskráðan listamann, beiðnirnar sem þjónninn okkar gerir með lykli hans og þeir þjórféviðburðir sem kunna að vera sendir til vefkróksins okkar | Þjórfé með korti |
+| **Stripe** | Greiðslugögn aðdáandans, sem sjálfstæður ábyrgðaraðili; beiðnirnar sem appið gerir með lykli listamannsins, beint úr tækinu; og, meðan við geymum enn eldri lykil, beiðnirnar sem þjónninn okkar gerir með honum | Þjórfé með korti |
 | **Cloudflare** | IP-tala og vafraauðkenni allra sem hlaða þessari vefsíðu; heimsóknatölfræðin sem lýst er hér að ofan; og IP-tala aðdáandans, vegna Turnstile-athugunar á þjórfjársíðunni. Og DNS-inn okkar. | Að afhenda og verja vefsíðuna, telja heimsóknir og halda vélmennum frá þjórfjárforminu |
 | **Resend** | Netfang, nafn og texti skilaboða sem við sendum innskráðum notanda | Að senda tölvupóst frá live.tips |
 | **GitHub** | IP-tala og vafraauðkenni allra sem hlaða þessari vefsíðu | Hýsing vefsíðunnar |
@@ -410,12 +515,16 @@ Við seljum engum neitt, og það er enginn annar á þeim lista.
 
 ## Lagagrundvöllur, ef þú þarft slíkan (GDPR)
 
-- Að reka aðgang sem þú baðst um, að samstilla þín eigin gögn í þín eigin tæki, að geyma
-  Stripe-lykilinn þinn, að reka milliliðinn fyrir listamann sem kveikti á honum, og að senda
-  ýtitilkynningu sem þú kveiktir á: **framkvæmd samnings** við listamanninn, b-liður 1. mgr. 6. gr.
-- Að sýna þjórfé frá aðdáanda á skjá listamannsins og geyma það í sögu listamannsins: **lögmætir
-  hagsmunir**, f-liður 1. mgr. 6. gr. Hagsmunirnir eru listamannsins, af því að sjá og skrá þjórféð sem
-  hann fær. Nafn og skilaboð eru valfrjáls, og þú getur andmælt.
+- Að reka aðgang sem þú baðst um, að samstilla þín eigin gögn í þín eigin tæki, að tengja
+  Stripe-reikninginn þinn, að koma dulkóðuðum lykli á milli tækjanna þinna, að geyma eldri
+  Stripe-lykil þar til þú skiptir yfir, að reka milliliðinn fyrir listamann sem kveikti á
+  honum, og að senda ýtitilkynningu sem þú kveiktir á: **framkvæmd samnings** við listamanninn,
+  b-liður 1. mgr. 6. gr.
+- Um þjórfé aðdáenda, og um aðrar greiðslur sem við sjáum á Stripe-reikningi listamanns, tekur
+  listamaðurinn ákvarðanirnar og við komum fram fyrir hann. Lagagrundvöllurinn er því
+  listamannsins: að jafnaði **lögmætir hagsmunir**, f-liður 1. mgr. 6. gr., af því að sjá og
+  skrá þjórféð sem hann fær og af því að finna það meðal greiðslna sinna. Nafn og skilaboð eru
+  valfrjáls, og þú getur andmælt. Af greiðslum sem eru ekki þjórfé geymum við ekkert.
 - Tíðnitakmarkanir, Turnstile, kvótar byggðir á tættum IP-tölum og afturköllun tækja:
   **lögmætir hagsmunir**, f-liður 1. mgr. 6. gr., af því að verja ókeypis og opna þjónustu fyrir eyðileggingu af
   völdum vélmenna og svika, og af því að halda aðgöngum listafólks öruggum.
@@ -424,36 +533,53 @@ Við seljum engum neitt, og það er enginn annar á þeim lista.
   því að vita hvort verkefnið er notað og að segja notendum þess frá því sem snertir þá. Þú
   getur andmælt hvoru sem er, hvenær sem er.
 
-Þér er ekki skylt að veita okkur nein gögn. Án aðgangs getum við einfaldlega ekki boðið samstillingu, og
-án Stripe-lykilsins þíns getum við ekki sýnt kortaþjórfé. Við tökum engar sjálfvirkar ákvarðanir um þig
-sem hafa réttaráhrif eða snerta þig á sambærilegan hátt að verulegu leyti.
+Þér er ekki skylt að veita okkur nein gögn. Án aðgangs getum við einfaldlega ekki boðið
+samstillingu, og án Stripe-lykils í einhverju tækja þinna getur appið ekki tengt kortaþjórfé.
+Við tökum engar sjálfvirkar ákvarðanir um þig sem hafa réttaráhrif eða snerta þig á
+sambærilegan hátt að verulegu leyti.
 
 ## Að eyða hlutum
 
 Þetta skiptir meira máli en nokkurt loforð sem við gætum gefið um það, svo hér er nákvæmlega
 það sem er til í dag.
 
+- **Stripe-lykillinn þinn**: útskráning eyðir honum úr því tæki. Að aftengja Stripe í appinu
+  eyðir honum úr tækinu sem þú gerir það í; hin tækin þín halda sínu afriti þar til þú
+  fjarlægir það þar eða skráir þig út. Aðeins það að eyða lyklinum í Stripe bindur enda á hann
+  alls staðar.
+- **Vefkrókurinn**: þegar þú aftengir Stripe, fjarlægir hljómsveit eða eyðir aðganginum þínum í
+  tæki sem geymir lykilinn fjarlægir appið vefkrókinn af Stripe-reikningnum þínum. Meðan við
+  geymum enn eldri lykil gerir þjónninn okkar þetta í staðinn. Án lykils getur hvorugt þeirra
+  það, og appið segir þér hvað er eftir í Stripe sem þú þarft að eyða. Við eyðum okkar hlið í
+  öllum tilvikum, og vísum frá öllu sem Stripe sendir enn.
 - **Enginn aðgangur**: fjarlægðu prófílana þína í appinu og fjarlægðu síðan appið. Ef þú varst með
   þjórfjársíðu skaltu eyða henni fyrst; annars er henni eytt eftir 90 daga án virkni.
 - **Hljómsveit**: að fjarlægja hljómsveit í appinu eyðir skýjagögnum þeirrar hljómsveitar —
-  stillingum hennar, lyklum, lotum, þjórfésögu, þjórfjársíðu og færslum hennar í bjölluveitunni — ásamt
-  afritinu í tækinu. Þessu lýkur skömmu eftir að þú fjarlægir hana.
+  stillingum hennar, staðfestingarleyndarmáli hennar, Stripe-lykli sem við geymum enn, lotum,
+  þjórfésögu, þjórfjársíðu og færslum hennar í bjölluveitunni — ásamt afritinu í tækinu. Þessu
+  lýkur skömmu eftir að þú fjarlægir hana.
 - **Þjórfjársíða**: eyddu henni eða endurgerðu hana í appinu og henni er samstundis eytt
   hjá milliliðnum, ásamt öllu þjórfé sem bíður afhendingar.
 - **Ýtitilkynningar**: slökktu á þeim í tæki og ýtitóka þess er eytt. Bjölluveitan hreinsast
   með hljómsveitinni eða aðgangnum.
-- **Tæki**: Stillingar → Öryggi telja upp tækin þín. Þú getur afturkallað eitt, eða skráð
-  þig út alls staðar annars staðar. Það að skrá sig út alls staðar annars staðar bindur enda á hinar
-  loturnar; stakt afturkallað tæki er skráð út næst þegar það tengist netinu.
-- **Allur aðgangurinn þinn**: appið eyðir honum, úr innskráningarstillingum aðgangsins
-  þíns, ásamt öllum hljómsveitum, þjórfjársíðum, sögu og tækjum undir honum,
-  Stripe-lyklinum sem við geymum og hverjum þeim vefkróki sem við bættum við. Ef þú kemst
-  ekki inn í appið skaltu skrifa á **[contact@live.tips](mailto:contact@live.tips)** og við
-  gerum það í höndunum.
-- **Það sem verður eftir um tíma**: tæknilegar færslur sem þarf til að ljúka eyðingunni og til að hunsa
-  endurtekin skilaboð frá Stripe, í nokkra daga, og öryggisafrit af gagnagrunninum, ef einhver eru, þar
-  til þau renna út. Vörur, verð, lagabeiðnahlekkir og greiðslur á Stripe-reikningi listamannsins sjálfs
-  tilheyra listamanninum og verða þar áfram; listamaðurinn getur slökkt á hlekkjunum í Stripe.
+- **Tæki**: Stillingar → Öryggi telja upp tækin þín. Þú getur afturkallað eitt, eða skráð þig
+  út alls staðar annars staðar. Það að skrá sig út alls staðar annars staðar bindur enda á
+  hinar loturnar; stakt afturkallað tæki er skráð út næst þegar það tengist netinu, og
+  Stripe-lykli þess er þá eytt. Stolið tæki kann að halda lyklinum, svo eyddu þeim lykli líka í
+  Stripe.
+- **Allur aðgangurinn þinn**: appið eyðir honum, úr innskráningarstillingum aðgangsins þíns,
+  ásamt öllum hljómsveitum, þjórfjársíðum, sögu og tækjum undir honum,
+  staðfestingarleyndarmálunum og hverjum þeim Stripe-lykli sem við geymum enn. Hin tækin þín
+  fara þá sjálfkrafa út af aðganginum og eyða Stripe-lyklum hans: tæki þar sem appið er opið,
+  skömmu síðar; tæki þar sem það er lokað eða sem er án nettengingar, þegar þú opnar appið þar
+  næst með nettengingu. Ef þú kemst ekki inn í appið skaltu skrifa á
+  **[contact@live.tips](mailto:contact@live.tips)** og við gerum það í höndunum.
+- **Það sem verður eftir um tíma**: tæknilegar færslur sem þarf til að ljúka eyðingunni, til að
+  koma í veg fyrir að hin tækin þín skrifi í aðgang sem hefur verið eytt og til að hunsa
+  endurtekin skilaboð frá Stripe, í nokkra daga, og öryggisafrit af gagnagrunninum, ef einhver
+  eru, þar til þau renna út. Vörur, verð, lagabeiðnahlekkir og greiðslur á Stripe-reikningi
+  listamannsins sjálfs tilheyra listamanninum og verða þar áfram; listamaðurinn getur slökkt á
+  hlekkjunum í Stripe.
 - **Ónotaðir aðgangar**: við eyðum ekki aðgangi sjálfkrafa vegna þess að hann er ekki notaður. Eyddu honum
   sjálf(ur), eða biddu okkur um það.
 

@@ -5,20 +5,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../data/firebase/account_service.dart';
-import '../../data/firebase/auth_service.dart';
 import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
 import '../../data/stripe/stripe_client.dart';
 import '../../domain/app_account.dart';
+import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
+import '../../state/sign_out_others.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../account/delete_account.dart';
+import '../account/sign_out_others_result.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_leaving.dart';
 import 'add_device_screen.dart';
@@ -117,17 +120,16 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   /// doing something to a device somewhere else.
   Future<void> _confirmSignOutSelf() async {
     final s = context.s;
-    final stake = await stripeKeysAtStake(ref);
-    if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
+    final confirmed = await askWithStripeKeysAtStake<bool>(
+      context,
+      ref,
+      builder: (context, warning) => AlertDialog(
         constraints: const BoxConstraints(maxWidth: 440),
         scrollable: true,
         title: Text(s.t('settings.security.sign_out_self_title')),
         content: DialogWithWarning(
           s.t('settings.security.sign_out_self_body'),
-          warning: stake == null ? null : StripeKeysAtStakeBox(stake),
+          warning: warning,
         ),
         actions: [
           TextButton(
@@ -193,22 +195,19 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           if (lostStripeKeys(ref, device) case final keys when keys.isNotEmpty)
             (name: deviceName(s, device), keys: keys),
     ];
-    final deviceId = ref.read(deviceRegistryProvider).deviceId;
-    RevokedSessions revoked;
-    try {
-      revoked = await ref
-          .read(linkCodeServiceProvider)
-          .revokeAllOtherDevices(deviceId);
-    } on LinkCodeError {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(s.t('settings.security.sign_out_others_failed')),
-      ));
+    // The rest does not depend on this page: the artist may leave it.
+    final others = ref.read(signOutOthersProvider.notifier);
+    final result = await others.start();
+    if (mounted) setState(() => _busy = false);
+    if (result == null) return;
+    if (!mounted) return others.keep(result);
+    await showSignOutOthersResult(context, others, result, onPage: true);
+    if (!mounted ||
+        result.revoked == null ||
+        withKey.isEmpty ||
+        !others.isOpen(result)) {
       return;
     }
-    await _reenter(revoked);
-    if (!mounted || withKey.isEmpty) return;
     await offerToReplaceStripeKeys(
       context,
       ref,
@@ -218,51 +217,6 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           for (final key in device.keys) key,
       }.toList(),
     );
-  }
-
-  /// Redeems the token the kill switch handed back: the same uid, on this
-  /// account's own session, with an auth_time of now — which is precisely what
-  /// the freshly-stamped watermark demands. A plain API call on our own origin.
-  Future<void> _reenter(RevokedSessions revoked) async {
-    final s = context.s;
-    final token = revoked.token;
-    AuthUser? refreshed;
-    if (token != null) {
-      try {
-        refreshed = await ref
-            .read(authControllerProvider.notifier)
-            .signInWithCustomToken(token, inPlace: true);
-      } catch (_) {
-        refreshed = null;
-      }
-    }
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (refreshed == null) {
-      // We could NOT re-seat the session — and we do not sign the artist out of
-      // the one they are still holding. That is what this screen used to do,
-      // and it is the whole bug: the session in hand is valid until its ID
-      // token expires, the token stays good for an hour, and a guest has no
-      // provider to come back with. So: say it, and offer another go.
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(s.t('settings.security.reauth_failed')),
-        action: token == null
-            ? null
-            : SnackBarAction(
-                label: s.t('settings.security.reauth_retry'),
-                onPressed: () {
-                  setState(() => _busy = true);
-                  unawaited(_reenter(revoked));
-                },
-              ),
-      ));
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(s.t('settings.security.sign_out_others_done', {
-        'count': '${revoked.revokedCount}',
-      })),
-    ));
   }
 
   /// The irreversible one. Type-to-confirm, and the dialog states what SURVIVES
@@ -281,10 +235,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     final word = s.t('settings.sign_in_methods.delete_word');
     // Gathered now: the keys go with the account.
     final keys = ref.read(stripeKeyProvider.notifier);
-    var cleanUps = [
-      for (final band in ref.read(accountDataRepositoryProvider).listBands())
-        await keys.cleanUpFor(band.id),
-    ];
+    var cleanUps = await keys.cleanUpsForAccount();
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -295,47 +246,68 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     );
     if (confirmed != true || !mounted) return;
 
+    // Taken now: the artist can leave this screen, the change of the account
+    // closes it, and what is still to do must not depend on it.
+    final deletion = accountDeletion(ref);
+    if (deletion == null) return;
     setState(() => _busy = true);
-    // Taken now: the change of the account closes this screen, and what is
-    // still to do must not depend on it.
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
     void tell(String key) =>
-        messenger.showSnackBar(SnackBar(content: Text(s.t(key))));
-    List<String> stranded;
+        messenger.showSnackBar(SnackBar(
+          content: Text(s.t(key)),
+          // Long enough to read all of it.
+          duration: const Duration(seconds: 10),
+        ));
+    void failed({required bool stale}) {
+      if (mounted) setState(() => _busy = false);
+      tell(stale
+          ? 'settings.sign_in_methods.delete_stale'
+          : 'settings.sign_in_methods.delete_failed');
+    }
+
     try {
       // After the deletion nobody could say any more which webhook is whose.
       cleanUps = await Future.wait(cleanUps.map(keys.askForWebhook));
-      stranded = await runAccountDelete(ref,
-          onDeleted: () => leftovers.expect(cleanUps, accountDeleted: true));
-    } on StripeNetworkException {
-      if (mounted) setState(() => _busy = false);
-      tell('settings.sign_in_methods.delete_failed');
-      return;
-    } on StripeApiException catch (e) {
-      if (mounted) setState(() => _busy = false);
-      tell(e.code == 'unauthenticated'
-          ? 'settings.sign_in_methods.delete_stale'
-          : 'settings.sign_in_methods.delete_failed');
-      return;
-    } on AccountCallError catch (e) {
-      if (mounted) setState(() => _busy = false);
-      // Never "deleted anyway": a refused or half-finished delete is an
-      // account that still exists, and the server says so.
-      tell(e.kind == AccountCallErrorKind.unauthenticated
-          ? 'settings.sign_in_methods.delete_stale'
-          : 'settings.sign_in_methods.delete_failed');
+    } on Exception catch (e) {
+      // The deletion was not asked for. An earlier one may have come through.
+      final again = leftovers.maybeDeleted(deletion.uid);
+      failed(
+          stale: !again &&
+              e is StripeApiException &&
+              e.code == 'unauthenticated');
+      if (again) await keys.settleLeftovers(ask: true);
       return;
     }
-    if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
+    final attempt = await leftovers.begin(StripeLeaving.account, cleanUps,
+        of: deletion.uid);
+    final List<String> stranded;
+    final bool wasOpen;
+    try {
+      (:stranded, :wasOpen) =
+          await deletion.run(onDeleted: () => leftovers.confirm(attempt));
+    } on AccountCallError catch (e) {
+      // Only this refusal comes before the server starts. After any other
+      // error it may be deleting the account, or have done it already. So may
+      // an earlier try, which is then why this one is refused.
+      final refused = e.kind == AccountCallErrorKind.unauthenticated;
+      failed(stale: refused && !attempt.again);
+      await (refused ? leftovers.refused(attempt) : leftovers.unclear(attempt));
+      return;
+    }
+    // Not when the artist is somewhere else by now, or in another account.
+    if (mounted) navigator.popUntil((route) => route.isFirst);
     // The one residue we could not clear, named rather than buried: an
     // endpoint on the artist's own Stripe account. The server has no key, so
     // it names the ones this device removes too.
     final ours = {for (final cleanUp in cleanUps) ...cleanUp.endpointIds};
-    tell(ours.containsAll(stranded)
-        ? 'settings.sign_in_methods.deleted_snack'
-        : 'settings.sign_in_methods.delete_stripe_leftover');
+    if (!ours.containsAll(stranded)) {
+      tell('settings.sign_in_methods.delete_stripe_leftover');
+    } else if (wasOpen) {
+      // With another account open it would read as if that one were gone.
+      tell('settings.sign_in_methods.deleted_snack');
+    }
     await leftovers.cleanUp(cleanUps);
   }
 
@@ -433,7 +405,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                             onPressed: _busy
                                 ? null
                                 : () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
+                                      CodeEntryRoute<void>(
                                         builder: (_) => const ScanDeviceScreen(),
                                       ),
                                     ),

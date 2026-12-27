@@ -129,15 +129,15 @@ fanoušek odešle formulář, ať už platbu dokončí, nebo ne. Srovnáváš si
 vlastní bankovní aplikace. To je cena za to, že nikdo nestojí uprostřed, a radši to
 sem vytiskneme, než abychom to zametli pod koberec.
 
-Spropitné kartou je ověřená cesta a jde přes Stripe. To znamená účet Stripe na tvoje
-jméno — Stripe si dělá vlastní ověření totožnosti, jak každý regulovaný zpracovatel
-musí. Co to neznamená, je účet u *nás*: vytvoříš omezený API klíč, vložíš ho a
-aplikace čte tvoje spropitné přímo z `api.stripe.com`, bez serveru live.tips mezi
-tím. Přihlásit se *můžeš*, pokud chceš, aby tě tvoje kapely a tvoje historie
-následovaly i na druhé zařízení — pak se tvůj klíč, zašifrovaný, a historie
-spropitného ukládají na našem serveru. Ale nikdo tě k tomu nenutí a výchozí stav je
-odhlášený. Celou cestu peněz jsme sepsali v [jak live.tips zachází s
-penězi](post:how-live-tips-handles-money).
+Spropitné kartou je ověřená cesta a jde přes Stripe. To znamená účet Stripe na tvoje jméno —
+Stripe si dělá vlastní ověření totožnosti, jak každý regulovaný zpracovatel musí. Co to
+neznamená, je účet u *nás*: vytvoříš omezený API klíč, vložíš ho a aplikace čte tvoje spropitné
+přímo z `api.stripe.com`, bez serveru live.tips mezi tím. Přihlásit se *můžeš*, pokud chceš,
+aby tě tvoje kapely a tvoje historie následovaly i na druhé zařízení — pak se tvoje historie
+spropitného ukládá na našem serveru, zatímco klíč, který připojíš, zůstává na tvých vlastních
+zařízeních. S účtem Apple nebo Google hlásí Stripe tvoje platby také našemu serveru; účet hosta
+žádná taková hlášení nemá. Ale nikdo tě k tomu nenutí a výchozí stav je odhlášený. Celou cestu
+peněz jsme sepsali v [jak live.tips zachází s penězi](post:how-live-tips-handles-money).
 
 ## Všechno na jedné stránce
 

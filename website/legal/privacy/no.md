@@ -1,8 +1,8 @@
 ---
 title: Personvernerklæring
 description: live.tips setter ingen egne informasjonskapsler, har ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
-updated: 2026-12-23
-updated_label: Sist oppdatert 23. desember 2026
+updated: 2026-12-27
+updated_label: Sist oppdatert 27. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
@@ -26,9 +26,13 @@ lenge du beholder bandet» enn å påstå at vi ikke beholder noe og ta feil.
   bruker den bare til å skrive til deg om selve tjenesten, aldri til markedsføring.
 - **Vi rører aldri pengene dine.** Tips går rett fra fansen til artistens egen
   Stripe-, Revolut-, MobilePay- eller Monzo-konto. Det finnes aldri noen live.tips-saldo.
-- **Uten konto og med bare Stripe når nøkkelen din og tipsene dine aldri en live.tips-server.** Logger
-  du inn, endrer det seg: Stripe-nøkkelen din flytter til serveren vår, og tipsene dine går via oss, slik at vi kan legge dem på de andre enhetene dine. Det er den ærlige prisen for å logge
-  inn, og den står i sin helhet nedenfor.
+- **Uten konto og med bare Stripe når nøkkelen din og tipsene dine aldri en live.tips-server.**
+  Logger du inn, går tipsene dine via oss, slik at vi kan legge dem på de andre enhetene dine.
+  Det er den ærlige prisen for å logge inn, og den står i sin helhet nedenfor.
+- **En Stripe-nøkkel du kobler til i den nåværende appen, blir på enhetene dine,** enten du er
+  innlogget eller ikke. Serveren vår kan ikke lese den. Nøkler som innloggede artister koblet
+  til i en tidligere versjon, ligger fortsatt på serveren vår, kryptert, til artisten går over
+  eller vi sletter dem. Se *Stripe-nøkler vi fortsatt har*.
 - **Push-varsler er nye, valgfrie og bare for innloggede kontoer.** Ingenting pushes til en enhet
   som aldri slo dem på, og en enhet uten konto får aldri ett i det hele tatt.
 - Serverne vi driver, ligger på Googles Firebase. De finnes hvis en artist slår på Revolut,
@@ -39,10 +43,12 @@ lenge du beholder bandet» enn å påstå at vi ikke beholder noe og ta feil.
 
 - **Vi er behandlingsansvarlig** (den som bestemmer hvorfor og hvordan opplysninger brukes) for kontoer
   og enheter, for sikkerhet og misbruksvern, for besøksstatistikk og for e-poster om tjenesten.
-- **Artisten er behandlingsansvarlig for tipsene fra fansen sin**: navnene, hilsenene, beløpene og
-  sangønskene. Dem håndterer vi for artisten, som artistens databehandler, etter vår
-  [databehandleravtale](/no/dpa/). Er du fan, kan du kontakte artisten eller oss; vi gir videre det som
-  gjelder artisten, og hjelper artisten med å svare.
+- **Artisten er behandlingsansvarlig for tipsene fra fansen sin**: navnene, hilsenene, beløpene
+  og sangønskene. Det samme gjelder de andre betalingene som Stripe rapporterer til oss fra
+  artistens konto. Begge deler håndterer vi for artisten, som artistens databehandler, etter
+  vår [databehandleravtale](/no/dpa/). Er du fan, eller har du betalt artisten for noe annet,
+  er det artisten som svarer for opplysningene dine. Du kan kontakte artisten eller oss; vi gir
+  videre det som gjelder artisten, og hjelper artisten med å svare.
 
 ## Dette nettstedet
 
@@ -143,9 +149,9 @@ Tjeneren er **Firebase**, altså Google. Det finnes tre måter å ha en konto p�
   e-postadressen din; Apple gir oss da en relé-adresse i stedet, og gir fra seg navnet ditt bare
   aller første gang du logger inn.)
 - **En gjestekonto** — en anonym konto uten e-post og uten navn. Den synkroniserer og den kan
-  tilbakekalles, men det finnes ingenting å gjenopprette den med om du mister enheten. Den er en
-  uid og ikke noe mer. Stripe-nøkkelen din lagres på samme måte som for enhver annen konto, men en
-  gjestekonto får ingen push-varsler.
+  tilbakekalles, men det finnes ingenting å gjenopprette den med om du mister enheten. Den er
+  en uid og ikke noe mer. Korttips virker annerledes for en gjest, se *Stripe-nøkkelen din når
+  du logger inn*, og en gjestekonto får ingen push-varsler.
 
 **Vi kan se den e-postadressen og det navnet.** De vises i Firebase-konsollen vår, i listen over
 kontoer. Vi bruker dem til å drive kontoen din og, sjelden, til å skrive til deg om selve
@@ -161,56 +167,150 @@ til ingen andre** — ingen annen konto kan lese den, heller ikke ved å gjette 
 | Hva | Hvorfor det ligger der |
 | --- | --- |
 | **Bandene** dine — navn, innstillinger for tipskrukke og betalingsmåter, plakattekst, mål og **listen din over sangønsker** | slik at et band finnes på hver enhet du logger inn på |
+| **Tilstanden til hvert bands Stripe-tilkobling** — test eller live, hva slags nøkkel det er og de fire siste tegnene i den (`rk_live_…wxyz`), når du koblet til, vår id for tilkoblingen, Stripes id for webhooken, og når Stripe først nådde oss | slik at hver enhet kan vise om korttips er koblet til |
+| En **liste over lagrede korttips** — Stripes id for hvert tips, hvor i historikken din det er, og når vi lagret det, uten navn og uten hilsener | slik at et tips som rapporteres to ganger, lagres én gang |
 | **Appinnstillinger**, inkludert varselpreferansene dine | slik at en enhet du legger til, allerede er satt opp |
 | **Øktregistreringer og tipshistorikk** — inkludert **navnene og hilsenene fansen legger ved tipsene sine**, og **enhver sang en fan har ønsket seg** | fordi den historikken er nøyaktig det du ba om å få se på den andre enheten |
 | Den **liveøkten** som kjører akkurat nå | slik at en skjerm nummer to kan bli med på kveldens sett |
-| **Enhetene** dine — navnet hver av dem gir seg selv («Nikitas iPhone»), plattformen og modellen, grensesnittspråket, når den ble sett første og siste gang, og (hvis du slo på varsler) en **push-token** | slik at Innstillinger → Sikkerhet kan liste dem opp, slik at et varsel når riktig enhet på riktig språk, og slik at du kan tilbakekalle én |
+| **Enhetene** dine — navnet hver av dem gir seg selv («Nikitas iPhone»), plattformen og modellen, grensesnittspråket, om den er en delt enhet for spillestedet, hvilke band den holder en Stripe-nøkkel for, og de fire siste tegnene i den nøkkelen, når den ble sett første og siste gang, og (hvis du slo på varsler) en **push-token** | slik at Innstillinger → Sikkerhet kan liste dem opp, slik at appen kan fortelle deg hvor nøkkelen din er, slik at et varsel når riktig enhet på riktig språk, og slik at du kan tilbakekalle én |
 | Et lite **profildokument** — kontonavnet du valgte, hvilken leverandør du brukte, hvilken versjon av vilkårene du godtok, på hvilket språk og når, og når appen første gang viste deg en endring av dem | slik at kontovelgeren kan sette navn på den, og slik at vi kan se hvilke vilkår som gjelder for deg |
 | En **klokkefeed** — en avgrenset liste over nylige tips og sangønsker som kom mens ingen sett kjørte | slik at du kan ta igjen det du gikk glipp av |
 
-Og så det viktige, rett fram: **uten konto og med bare Stripe når en fans navn og hilsen aldri serveren
-vår. Med konto lagres de på Googles tjenere under artistens uid, som en del av artistens egen
-synkroniserte historikk**, og — som de neste to seksjonene forklarer — **er det nå serveren vår som
-skriver dem dit.** Ingen annen konto kan lese dem, og ingenting utledes av dem. Som driftsansvarlig har
-vi teknisk tilgang til databasen, og vi bruker den bare til å drive, sikre og reparere tjenesten. Navnene
-og hilsenene fjernes etter **24 måneder**; beløpene blir liggende så lenge bandet gjør det.
+Og så det viktige, rett fram: **uten konto og med bare Stripe når en fans navn og hilsen aldri
+serveren vår. Med konto lagres de på Googles tjenere under artistens uid, som en del av
+artistens egen synkroniserte historikk**, og — som de neste seksjonene forklarer — **er det nå
+for det meste serveren vår som skriver dem dit.** Ingen annen konto kan lese dem, og ingenting
+utledes av dem. Som driftsansvarlig har vi teknisk tilgang til databasen, og vi bruker den bare
+til å drive, sikre og reparere tjenesten. Navnene og hilsenene fjernes etter **24 måneder**;
+beløpene blir liggende så lenge bandet gjør det.
 
 Logger du ut, går enheten tilbake til lokal modus. Det sletter ikke kontoens data — se *Å slette
 ting*, nedenfor.
 
-#### Stripe-nøkkelen din flytter til serveren vår når du logger inn
+#### Stripe-nøkkelen din når du logger inn
 
-Dette er den største endringen, og den det er mest verdt å lese.
+**En nøkkel du kobler til i den nåværende appen, blir på enhetene dine.** Appen lagrer den på
+enheten der du limer den inn, og bruker den bare til å snakke med Stripe. Serveren vår kan ikke
+lese den eller bruke den. Nøkkelen går gjennom serveren vår bare hvis du flytter den til en
+annen enhet, og da er den kryptert og vi kan ikke åpne den. Dette gjelder med konto, som gjest
+og uten konto.
 
-**Uten konto forlater den begrensede Stripe-nøkkelen din aldri enheten.** Det er Modus én, og den
-er uendret.
+- **I en installert app** ligger nøkkelen i enhetens nøkkelring.
+- **I en nettleser ligger nøkkelen til en innlogget artist nå også i den nettleserens egen
+  lagring.** Det er svakere beskyttelse enn en nøkkelring: et skadelig skript på siden vår
+  kunne lese den. Bruk nettleserversjonen bare på en enhet du stoler på, og velg heller en
+  installert app der du kan.
+- **En annen enhet får nøkkelen bare hvis du legger den der,** ved å lime den inn eller ved å
+  flytte den, se nedenfor. En enhet uten nøkkelen kjører likevel sett og viser tipsene dine.
+- **En delt enhet for spillestedet får aldri en nøkkel.**
 
-**Når du logger inn, forlater den enheten — til oss.** Nøkkelen krypteres (en AES-256-nøkkel per
-hemmelighet, som selv er pakket inn av Google Cloud KMS) og lagres på serveren vår, der **ingen
-konto kan lese den tilbake, ikke engang din**. Våre Cloud Functions kan dekryptere den: det er
-slik de snakker med Stripe på dine vegne, og det er det eneste de bruker den til. Den overleveres
-aldri til en enhet igjen.
+#### Det vi har i stedet for nøkkelen
 
-Fordi nøkkelen nå bor hos oss, **når appen din Stripe gjennom serveren vår**, med en smal, fast
-liste av operasjoner: å opprette tipslenken din, å lage en lenke for sangønsker, og å lese dine
-egne tips. Under et sett går tipsene gjennom serveren vår på vei til skjermen din og lagres i
-kontoens historikk (se nedenfor). Hvis nøkkelen din også har Stripes webhook-tillatelse, som vi
-ikke ber om, registrerer vi en webhook på Stripe-kontoen din, og da forteller Stripe oss om hvert
-tips direkte, også mellom sett.
+Hvis du er innlogget med Apple eller Google, setter appen opp en **webhook** i Stripe-kontoen
+din, slik at korttips når alle enhetene dine. Det er en adresse på serveren vår som Stripe
+rapporterer betalinger til. For hvert band oppbevarer vi:
 
-Så, sagt uten omskrivning: **for en innlogget konto finnes det nå en live.tips-server i veien
-mellom Stripe og historikken din.** Vi rører fortsatt aldri pengene — et korttips opprettes mot
-Stripe-kontoen din, havner i Stripe-saldoen din og utbetales etter Stripe-planen din, akkurat som
-før. Det som endret seg, er *data*veien, ikke pengeveien. Logger du aldri inn, gjelder ingenting
-av dette, og appen snakker fremdeles rett med `api.stripe.com` og med ingen andre.
+- webhookens **signeringshemmelighet**. Den beviser at en rapport virkelig kommer fra Stripe.
+  Den gir ingen tilgang til Stripe-kontoen din. Vi lagrer den kryptert (en AES-256-nøkkel per
+  hemmelighet, som selv er pakket inn av Google Cloud KMS);
+- **id-ene** til kontoen din, bandet, webhooken og webhooken den erstattet, og om den er i
+  testmodus eller livemodus;
+- id-ene til **tipslenken** din og **lenkene dine for sangønsker**, tidligere lenker inkludert,
+  med sangtitlene, slik at vi kan kjenne igjen et tips;
+- et tilfeldig **merke** som viser hvilke av bandene dine som deler én og samme Stripe-konto,
+  slik at en kortleserbetaling telles én gang;
+- **når** du koblet til, når Stripe først nådde oss, og hvor langt vi har kommet med å liste
+  opp de eldre tipsene dine.
+
+Ingen konto kan lese denne oppføringen, ikke engang din. De delene appen din trenger, står i
+tabellen ovenfor. Oppføringen forsvinner når du kobler fra Stripe, fjerner bandet eller sletter
+kontoen.
+
+**En gjestekonto har ingen webhook, og når nøkkelen til en gjest først bare ligger på gjestens
+enhet, har vi ingen slik oppføring for den.** Korttips kommer inn bare mens appen er åpen på
+enheten som holder nøkkelen. Den enheten spør Stripe selv og lagrer tipsene i gjestens konto.
+Det samme gjelder en innlogget artist med en nøkkel som ikke tillater webhooker, til artisten
+lager en ny.
+
+#### Det Stripe rapporterer til oss, også når det ikke er tips
+
+En webhook kan ikke begrenses til tips. **Stripe rapporterer hvert fullført kjøp på
+betalingssiden og hver vellykket betaling på Stripe-kontoen din til oss,** også de som ikke har
+noe med live.tips å gjøre. En slik rapport kan inneholde det Stripe vet om betaleren, for
+eksempel et navn, en e-postadresse, et beløp og de siste sifrene på et kort.
+
+Serveren vår leser hver rapport for å avgjøre om det er et tips. **Et tips** er en betaling
+gjennom en av live.tips-lenkene dine, eller en betaling på en kortleser. Kortleserbetalinger
+har ikke noe ved seg som skiller et tips fra et salg, så **hver eneste av dem teller som
+tips**, uten navn. Når appen for første gang henter inn tidligere tips, ser den høyst tilbake
+til to dager før du opprettet bandet, så kortlesersalg fra før du koblet til Stripe, kan også
+dukke opp som tips. Hvis du også selger ting med en kortleser, bruk en egen Stripe-konto til
+det.
+
+**Av alt annet lagrer vi ingenting:** ikke noe navn, ikke noe beløp, ingen kopi av rapporten og
+ingen loggoppføring med innholdet i den.
+
+Mens du kobler til, rapporterer Stripe også en endring av betalingslenken din. Appen gjør den
+endringen for å teste tilkoblingen, og rapporten inneholder ingenting om noen som betaler.
+
+#### Å flytte nøkkelen til en annen enhet
+
+Du kan flytte nøkkelen mellom to enheter som er innlogget på kontoen din. Den ene viser en
+kode, den andre skanner den. **Nøkkelen går gjennom serveren vår kryptert, og vi kan ikke åpne
+den:** det som åpner den, finnes bare i koden på skjermen, og det når aldri oss. Så lenge
+flyttingen står åpen, holder vi også på id-ene til bandet og til enheten som ba om nøkkelen.
+Den krypterte nøkkelen kan hentes i fem minutter, og bare fra kontoen din. Oppføringen slettes
+når den andre enheten har nøkkelen, ellers innen omtrent 15 minutter.
+
+#### Stripe-nøkler vi fortsatt har
+
+Tidligere versjoner av appen flyttet nøkkelen til en innlogget artist eller en gjest til
+serveren vår. Hvis du koblet til Stripe på den måten, gjelder dette til du går over:
+
+- **Nøkkelen ligger fortsatt på serveren vår,** kryptert på samme måte som
+  signeringshemmeligheten. Ingen konto kan lese den tilbake, ikke engang din. Serveren vår kan
+  dekryptere den.
+- **Vi bruker den bare til å nå Stripe for deg:** til å opprette og endre tipslenkene dine og
+  lenkene dine for sangønsker, til å lese tipsene dine, og til å administrere en webhook der
+  nøkkelen tillater en. Appen din når Stripe gjennom serveren vår for dette.
+- **Sammen med nøkkelen oppbevarer vi** id-ene til kontoen din og bandet, og tipslenken din og
+  lenkene dine for sangønsker med sangtitlene. Hvis nøkkelen tillot en webhook, oppbevarer vi
+  også webhookens id og signeringshemmelighet.
+- **Når vi leser tipsene dine, kommer serveren vår også over de andre betalingene på
+  Stripe-kontoen din.** Vi lagrer ingenting av dem.
+- **En tidligere versjon av appen virker fortsatt på denne måten,** også for en nøkkel du
+  kobler til i den nå, så lenge serveren vår tar imot nøkler fra den. Oppdater appen for å
+  beholde en ny nøkkel på enheten din.
+
+**Slik tar det slutt.** Appen kommer til å be deg om å lage en ny nøkkel i Stripe, som deretter
+blir på enheten din. Når den gjør det, viser den siste dag for dette. Fristen er 30 dager, og
+den starter for alle på samme dag. **Så snart den nye nøkkelen din er koblet til, sletter vi
+vår kopi av den gamle.** Slett den gamle nøkkelen i Stripe også; appen viser deg hvilken det
+er.
+
+**Hvis du ikke går over i tide, sletter vi den lagrede nøkkelen etter den dagen.** Dette kan ta
+noe tid etter den dagen. Til den er slettet, forblir nøkkelen kryptert, og vi bruker den bare
+slik det er beskrevet ovenfor. Fansen kan fortsatt betale deg, men det kan hende at korttips
+ikke lenger kommer inn i appen før du kobler til en ny nøkkel. Vi beholder bandets oppføring
+over tipslenker, uten nøkkelen, slik at lenkene dine fortsatt gjenkjennes når du kommer
+tilbake.
+
+#### Hva innloggingen endrer
+
+Sagt uten omskrivning: **for en innlogget konto finnes det en live.tips-server i veien mellom
+Stripe og historikken din.** Vi rører fortsatt aldri pengene — et korttips opprettes mot
+Stripe-kontoen din, havner i Stripe-saldoen din og utbetales etter Stripe-planen din. Det som
+endres når du logger inn, er *data*veien, ikke *penge*veien. Logger du aldri inn, gjelder
+ingenting av dette, og appen snakker fremdeles rett med `api.stripe.com` og med ingen andre.
 
 #### Å legge til en enhet med QR-kode
 
 For å legge til en enhet viser du en QR-kode fra en enhet som allerede er innlogget. Koden er
 tilfeldig, **kan bare brukes én gang, og utløper etter to minutter**, og den nye enheten får
-ingenting før du trykker *bekreft* på den gamle. Så lenge det håndtrykket står åpent, holder vi på
-koden, navnet den nye enheten ga seg selv, og plattformen dens — og oppføringen slettes når den
-utløper. En avfotografert QR-kode er verdiløs uten det bekreftende trykket ditt.
+ingenting før du trykker *bekreft* på den gamle. Så lenge det håndtrykket står åpent, holder vi
+på koden, navnet den nye enheten ga seg selv, og plattformen dens — og oppføringen slettes når
+den utløper. En avfotografert QR-kode er verdiløs uten det bekreftende trykket ditt. Å legge
+til en enhet gir den aldri Stripe-nøkkelen din.
 
 ## Sangønsker
 
@@ -246,9 +346,9 @@ følger allerede med på det.
 
 ## Hvor alt dette fysisk ligger
 
-Cloud Firestore, våre Cloud Functions og Cloud KMS-nøkkelen som pakker inn Stripe-hemmeligheten din,
-driftes i **Den europeiske union** — databasen i Googles `eur3`-multiregion, funksjonene og nøkkelringen
-i `europe-west1`.
+Cloud Firestore, våre Cloud Functions og Cloud KMS-nøkkelen som beskytter hemmelighetene
+ovenfor, driftes i **Den europeiske union** — databasen i Googles `eur3`-multiregion,
+funksjonene og nøkkelringen i `europe-west1`.
 
 **Firebase Authentication kjører i USA.** Logger du inn, behandles bruker-id-en din der, og, med mindre
 du er gjest, e-postadressen og navnet ditt. Firebase Cloud Messaging, som formidler push-varsler, kan
@@ -281,12 +381,17 @@ Hvordan tipsene når fram til deg avhenger av modusen:
 
 - **Uten konto** leser artistens app sine egne tips fra Stripe med artistens egen begrensede nøkkel
   — rett fra enheten til `api.stripe.com`. **Det finnes ingen live.tips-server i den veien.**
-- **Når du er innlogget** bor nøkkelen på serveren vår (kryptert, som ovenfor), og appen leser
-  tipsene gjennom den serveren. Hvis nøkkelen tillater webhooker, rapporterer Stripe også hvert
-  tips direkte til oss. Tipsene lagres i den artistens egen Firestore-historikk. **I denne modusen
-  finnes det en live.tips-server i veien** — for tipsdataene, aldri for pengene. Navnet og
-  hilsenen til en fan, hvis de la igjen noe, reiser med tipset inn i den artistens egen historikk
-  og stopper der.
+- **Når du er innlogget med Apple eller Google**, rapporterer Stripe betalinger til serveren
+  vår, og vi lagrer tipsene i den artistens egen Firestore-historikk. En enhet som holder
+  nøkkelen, leser også tips fra Stripe selv, under et sett og for å ta igjen tidligere tips, og
+  sender dem til serveren vår, som lagrer hvert tips én gang. **I denne modusen finnes det en
+  live.tips-server i veien** — for tipsdataene, aldri for pengene. Navnet og hilsenen til en
+  fan, hvis de la igjen noe, reiser med tipset inn i den artistens egen historikk og stopper
+  der. Sammen med hvert tips oppbevarer vi Stripes referanse for betalingen.
+- **Som gjest** leser enheten tipsene rett fra Stripe og lagrer dem i gjestens egen
+  Firestore-historikk.
+- **Mens vi fortsatt har en tidligere nøkkel**, leser appen tips fra Stripe gjennom serveren
+  vår.
 
 ## Reléet — bare hvis Revolut, MobilePay eller Monzo er slått på
 
@@ -369,11 +474,11 @@ og vite om greia i det hele tatt brukes. Det er et tall. Det inneholder ingen fa
 
 | Hvem | Hva de får | Hvorfor |
 | --- | --- | --- |
-| **Google (Firebase)** | Kontoene, en innlogget artists synkroniserte data, den krypterte Stripe-nøkkelen, reléet, push-token-er og levering, tjenerlogger | Den valgfrie kontoen, det valgfrie reléet og push-varsler |
-| **Google Cloud KMS** | Nøkkelen som pakker inn en innlogget artists Stripe-hemmelighet (aldri hemmeligheten i klartekst) | Å holde den lagrede Stripe-nøkkelen uleselig i ro |
+| **Google (Firebase)** | Kontoene, en innlogget artists synkroniserte data, den krypterte signeringshemmeligheten, en Stripe-nøkkel vi fortsatt har (kryptert), en nøkkel på vei mellom to enheter (kryptert, og vi kan ikke åpne den), rapportene Stripe sender oss, reléet, push-token-er og levering, tjenerlogger | Den valgfrie kontoen, det valgfrie reléet og push-varsler |
+| **Google Cloud KMS** | Nøklene som pakker inn en signeringshemmelighet eller en Stripe-nøkkel vi fortsatt har (aldri hemmeligheten i klartekst) | Å holde dem uleselige i ro |
 | **Apple** | Innloggingen din, hvis du bruker Logg inn med Apple, og push-varsler på Apple-enheter | Innlogging og push |
 | **Valutakurstjenester** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | IP-adressen til enheten som spør om dagens kurser | Å vise beløp i én valuta |
-| **Stripe** | Fansens betalingsopplysninger, som selvstendig behandlingsansvarlig; og, for en innlogget artist, forespørslene serveren vår gjør med artistens nøkkel, og eventuelle tips-hendelser sendt til webhooken vår | Korttips |
+| **Stripe** | Fansens betalingsopplysninger, som selvstendig behandlingsansvarlig; forespørslene appen gjør med artistens nøkkel, rett fra enheten; og, mens vi fortsatt har en tidligere nøkkel, forespørslene serveren vår gjør med den | Korttips |
 | **Cloudflare** | IP-adressen og user-agenten til alle som laster dette nettstedet; besøksstatistikken beskrevet ovenfor; og fansens IP-adresse, til Turnstile-sjekken på tipssiden. Og DNS-en vår. | Å levere og beskytte nettstedet, telle besøk og holde bot-er unna tipsskjemaet |
 | **Resend** | E-postadressen, navnet og teksten i en melding vi sender til en innlogget bruker | Å sende e-post fra live.tips |
 | **GitHub** | IP-adressen og user-agenten til alle som laster dette nettstedet | Drift av nettstedet |
@@ -384,12 +489,16 @@ Vi selger ingenting til noen, og det står ingen andre på den lista.
 
 ## Behandlingsgrunnlag, hvis du trenger et (GDPR)
 
-- Å drive en konto du har bedt om, å synkronisere dine egne data til dine egne enheter, å holde på
-  Stripe-nøkkelen din, å drive reléet for en artist som har slått det på, og å sende et push-varsel du
-  slo på: **oppfyllelse av en avtale** med artisten, artikkel 6 nr. 1 bokstav b.
-- Å vise en fans tips på artistens skjerm og beholde det i artistens historikk: **berettiget
-  interesse**, artikkel 6 nr. 1 bokstav f. Interessen er artistens: å se og registrere tipsene
-  vedkommende mottar. Navn og hilsen er valgfrie, og du kan protestere.
+- Å drive en konto du har bedt om, å synkronisere dine egne data til dine egne enheter, å koble
+  til Stripe-kontoen din, å føre en kryptert nøkkel mellom enhetene dine, å holde på en
+  tidligere Stripe-nøkkel til du går over, å drive reléet for en artist som har slått det på,
+  og å sende et push-varsel du slo på: **oppfyllelse av en avtale** med artisten, artikkel 6
+  nr. 1 bokstav b.
+- For tipsene fra fansen, og for de andre betalingene vi ser på en artists Stripe-konto, er det
+  artisten som bestemmer, og vi som handler for artisten. Behandlingsgrunnlaget er derfor
+  artistens: normalt **berettiget interesse**, artikkel 6 nr. 1 bokstav f, i å se og registrere
+  tipsene artisten mottar, og i å finne dem blant betalingene sine. Navn og hilsen er valgfrie,
+  og du kan protestere. Av betalinger som ikke er tips, lagrer vi ingenting.
 - Frekvensbegrensning, Turnstile, kvoter basert på hashet IP og tilbakekalling av enheter:
   **berettiget interesse**, artikkel 6 nr. 1 bokstav f, i å hindre at en gratis, åpen tjeneste ødelegges av bot-er og svindel,
   og i å holde artistenes kontoer sikre.
@@ -398,34 +507,51 @@ Vi selger ingenting til noen, og det står ingen andre på den lista.
   om prosjektet brukes, og i å fortelle brukerne hva som berører dem. Du kan når som helst
   protestere mot begge deler.
 
-Du er ikke forpliktet til å gi oss noen opplysninger. Uten konto kan vi rett og slett ikke tilby
-synkronisering, og uten Stripe-nøkkelen din kan vi ikke vise korttips. Vi tar ingen automatiserte
-avgjørelser om deg som har rettsvirkning eller på tilsvarende måte påvirker deg i betydelig grad.
+Du er ikke forpliktet til å gi oss noen opplysninger. Uten konto kan vi rett og slett ikke
+tilby synkronisering, og uten en Stripe-nøkkel på en av enhetene dine kan appen ikke koble til
+korttips. Vi tar ingen automatiserte avgjørelser om deg som har rettsvirkning eller på
+tilsvarende måte påvirker deg i betydelig grad.
 
 ## Å slette ting
 
 Dette betyr mer enn noe løfte vi kunne gitt om det, så her er nøyaktig hva som finnes i dag.
 
+- **Stripe-nøkkelen din**: å logge ut sletter den fra den enheten. Å koble fra Stripe i appen
+  sletter den fra enheten du gjør det på; de andre enhetene dine beholder kopien sin til du
+  fjerner den der eller logger ut. Bare det å slette nøkkelen i Stripe gjør slutt på den
+  overalt.
+- **Webhooken**: når du kobler fra Stripe, fjerner et band eller sletter kontoen din på en
+  enhet som holder nøkkelen, fjerner appen webhooken fra Stripe-kontoen din. Mens vi fortsatt
+  har en tidligere nøkkel, gjør serveren vår dette i stedet. Uten en nøkkel kan ingen av dem
+  gjøre det, og appen forteller deg hva som er igjen i Stripe som du må slette. Vi sletter vår
+  side uansett, og avviser alt Stripe fortsatt sender.
 - **Ingen konto**: fjern profilene dine i appen, og avinstaller den deretter. Hadde du en tipsside, slett
   den først; ellers slettes den etter 90 dager uten aktivitet.
-- **Et band**: å fjerne et band i appen sletter bandets skydata — innstillingene, nøklene, øktene,
-  tipshistorikken, tipssiden og oppføringene i klokkefeeden — sammen med kopien på enheten. Dette
-  fullføres kort tid etter at du fjerner det.
+- **Et band**: å fjerne et band i appen sletter bandets skydata — innstillingene,
+  signeringshemmeligheten, en Stripe-nøkkel vi fortsatt har, øktene, tipshistorikken, tipssiden
+  og oppføringene i klokkefeeden — sammen med kopien på enheten. Dette fullføres kort tid etter
+  at du fjerner det.
 - **En tipsside**: slett eller lag den på nytt i appen, og den viskes ut fra reléet med det samme,
   ventende tips inkludert.
 - **Push-varsler**: slå dem av på en enhet, og enhetens push-token slettes. Klokkefeeden tømmes
   sammen med bandet eller kontoen.
-- **En enhet**: Innstillinger → Sikkerhet lister opp enhetene dine. Du kan tilbakekalle én, eller
-  logge ut alle andre steder. Å logge ut alle andre steder avslutter de andre øktene; en enkelt
-  tilbakekalt enhet logges ut neste gang den er på nett.
-- **Hele kontoen din**: appen sletter den, fra kontoens innloggingsinnstillinger, sammen med alle
-  band, tipssider, historikk og enheter under den, Stripe-nøkkelen vi oppbevarer, og eventuelle
-  webhooker vi har lagt til. Kommer du ikke inn i appen, skriv til
-  **[contact@live.tips](mailto:contact@live.tips)**, så gjør vi det for hånd.
-- **Det som blir værende en stund**: tekniske opplysninger som trengs for å fullføre slettingen og for å
-  ignorere gjentatte meldinger fra Stripe, i noen få dager, og eventuelle sikkerhetskopier av databasen
-  til de utløper. Produkter, priser, lenker for sangønsker og betalinger i artistens egen Stripe-konto
-  tilhører artisten og blir værende der; artisten kan slå av lenkene i Stripe.
+- **En enhet**: Innstillinger → Sikkerhet lister opp enhetene dine. Du kan tilbakekalle én,
+  eller logge ut alle andre steder. Å logge ut alle andre steder avslutter de andre øktene; en
+  enkelt tilbakekalt enhet logges ut neste gang den er på nett, og Stripe-nøkkelen på den
+  slettes da. En stjålet enhet kan fortsatt ha nøkkelen, så slett den nøkkelen i Stripe også.
+- **Hele kontoen din**: appen sletter den, fra kontoens innloggingsinnstillinger, sammen med
+  alle band, tipssider, historikk og enheter under den, signeringshemmelighetene og enhver
+  Stripe-nøkkel vi fortsatt har. De andre enhetene dine forlater deretter kontoen av seg selv
+  og sletter Stripe-nøklene dens: en enhet der appen er åpen, kort tid etter, og en enhet der
+  den er lukket, eller som er uten nett, neste gang du åpner appen der med tilkobling. Kommer
+  du ikke inn i appen, skriv til **[contact@live.tips](mailto:contact@live.tips)**, så gjør vi
+  det for hånd.
+- **Det som blir værende en stund**: tekniske opplysninger som trengs for å fullføre
+  slettingen, for å hindre de andre enhetene dine i å skrive til en slettet konto og for å
+  ignorere gjentatte meldinger fra Stripe, i noen få dager, og eventuelle sikkerhetskopier av
+  databasen til de utløper. Produkter, priser, lenker for sangønsker og betalinger i artistens
+  egen Stripe-konto tilhører artisten og blir værende der; artisten kan slå av lenkene i
+  Stripe.
 - **Ubrukte kontoer**: vi sletter ikke en konto automatisk fordi den ikke er i bruk. Slett den selv,
   eller be oss om å gjøre det.
 

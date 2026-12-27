@@ -1,12 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/currencies.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
-import '../../data/stripe/stripe_client.dart';
 import '../../domain/app_account.dart';
-import '../../domain/tip_jar.dart';
+import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
@@ -48,10 +49,15 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
   String? _error;
   bool _seededThanks = false;
 
+  /// The band the fields were filled from. The page can outlive it: a band
+  /// deleted on another device takes the next one to the front.
+  late final String _bandId;
+
   @override
   void initState() {
     super.initState();
     final app = ref.read(appStateProvider);
+    _bandId = app.accountId;
     _nameController.text = app.displayName;
     _currency = app.currency;
   }
@@ -139,16 +145,25 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
     final notifier = ref.read(appStateProvider.notifier);
-    var removed = false;
     try {
       cleanUp = await keys.askForWebhook(cleanUp);
+    } on Exception {
+      // The server was not reached or refused, and nothing was removed.
+      messenger.showSnackBar(
+        SnackBar(content: Text(s.t('settings.main.delete_offline_snack'))),
+      );
+      return;
+    }
+    final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
+    final bool removed;
+    try {
       removed = await notifier.removeAccount(app.accountId);
-    } on StripeNetworkException {
-      // The server was not reached, so the wipe would not get through either.
-    } on StripeApiException {
-      // It refused, and the band stays as it is.
+    } catch (_) {
+      await leftovers.unclear(attempt);
+      rethrow;
     }
     if (!removed) {
+      await leftovers.refused(attempt);
       // A cloud band's wipe refuses offline rather than half-deleting.
       // Nothing was removed — and a silent no-op would read as a dead
       // button. The snack points at the removal that DOES work offline.
@@ -157,7 +172,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       );
       return;
     }
-    await leftovers.expect([cleanUp]);
+    await leftovers.confirm(attempt);
     if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
     await leftovers.cleanUp([cleanUp]);
   }
@@ -165,7 +180,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
   Future<void> _save() async {
     final s = context.s;
     final app = ref.read(appStateProvider);
-    final notifier = ref.read(appStateProvider.notifier);
     final name = _nameController.text.trim();
     final currency = _currency;
     final thankYou = _thanksController.text.trim().isEmpty
@@ -178,17 +192,25 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       );
       return;
     }
-    final relayJar = app.relayJar;
     final tipJar = app.tipJar;
-    final currencyChanged =
-        tipJar != null && !tipJar.isDemo && tipJar.currency != currency;
+    final pageChanged = app.detailsAtStripeChange(name, currency, thankYou);
+    final currencyChanged = pageChanged && tipJar!.currency != currency;
+    final notSaved = s.t('settings.account_details.not_saved', {
+      'name': app.displayName.isEmpty
+          ? s.t('settings.main.your_profile_fallback')
+          : app.displayName,
+    });
+    // Whether the page still shows the band of this save.
+    bool here() =>
+        mounted && ref.read(appStateProvider).accountId == _bandId;
+    final data = ref.read(accountDataRepositoryProvider);
+    final notifier = ref.read(appStateProvider.notifier);
+    // Another band is open. Of a deleted one there is nothing to say.
+    void lost() => notifier.hasBand(data, _bandId)
+        ? setState(() => _error = notSaved)
+        : Navigator.of(context).pop();
+    if (!here()) return lost();
 
-    // What fans see on the payment page is written with the key.
-    final pageChanged = tipJar != null &&
-        !tipJar.isDemo &&
-        (currencyChanged ||
-            tipJar.displayName != name ||
-            tipJar.thankYouMessage != thankYou);
     if (pageChanged && !await ensureStripeKey(context, ref)) return;
     if (!mounted) return;
 
@@ -217,92 +239,64 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
           ],
         ),
       );
-      if (ok != true) return;
+      if (ok != true || !mounted) return;
+    }
+    if (!here()) return lost();
+    if (currencyChanged && ref.read(stripeRequestsProvider) == null) {
+      // The key went away while the artist was asked.
+      await showStripeKeySheet(context, ref);
+      return;
     }
 
     setState(() {
       _busy = true;
       _error = null;
     });
+    // Taken now: the save goes on when the artist leaves the page, and has to
+    // say it when it fails then.
+    final messenger = ScaffoldMessenger.of(context);
+    final route = ModalRoute.of(context);
+    bool there() => here() && (route?.isActive ?? true);
+    void failed(String message) => mounted && (route?.isActive ?? true)
+        ? setState(() => _error = message)
+        : messenger.showSnackBar(SnackBar(content: Text(notSaved)));
+    // The save may find another key by its turn.
+    var key = ref.read(appStateProvider).keyInUse;
     try {
-      // ------------------------------------------------------------ Stripe
-      TipJar? newTipJar;
-      if (pageChanged) {
-        final requests = ref.read(stripeRequestsProvider);
-        if (currencyChanged) {
-          if (requests == null) {
-            throw StripeNetworkException(
-              s.t('settings.account_details.error_stripe_key_unavailable'),
-            );
-          }
-          newTipJar = await requests.createTipJar(
-            currency: currency,
-            displayName: name,
-            thankYouMessage: thankYou,
-          );
-          await ref
-              .read(stripeKeyProvider.notifier)
-              .announceTipLink(requests, newTipJar);
-          try {
-            await requests.deactivatePaymentLink(tipJar.paymentLinkId);
-          } catch (_) {
-            // Best effort — the new link matters more than retiring the old.
-          }
-        } else {
-          // Name / message only: edit the product + link in place, link lives.
-          await requests?.updateTipJarDetails(
-            productId: tipJar.productId,
-            paymentLinkId: tipJar.paymentLinkId,
-            displayName: name,
-            thankYouMessage: thankYou,
-          );
-          newTipJar = tipJar.copyWith(
-            displayName: name,
+      final save = await ref.read(stripeKeyProvider.notifier).saveDetails(
+            name: name,
             currency: currency,
             thankYouMessage: thankYou,
+            using: (now) => key = now,
           );
+      // Said whenever it comes. Without a network there is no answer yet.
+      unawaited(save.confirmed.then((_) {}, onError: (Object _) {
+        if (messenger.mounted && notifier.hasBand(data, _bandId)) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(notSaved)));
         }
-        await notifier.setTipJar(newTipJar);
-      }
-
-      // ------------------------------------------------------------- relay
-      if (relayJar != null) {
-        final secret = app.relaySecret;
-        final updated = relayJar.copyWith(
-          artistName: name,
-          currency: currency,
-          message: thankYou,
-        );
-        if (secret != null) {
-          await ref.read(relayClientProvider).updateJar(
-                jar: updated,
-                secret: secret,
-                artistName: name,
-                message: thankYou,
-                stripeUrl: newTipJar?.url ?? app.tipJar?.url,
-              );
-        }
-        await notifier.updateRelayJarLocal(updated);
-      }
-
-      // Registry name (the switcher's label) + re-affirm both jar names.
-      await notifier.renameBand(name);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      }));
+      if (mounted && (route?.isCurrent ?? true)) {
+        messenger.showSnackBar(
           SnackBar(content: Text(s.t('settings.profile_details.saved_snack'))),
         );
         Navigator.of(context).pop();
       }
-    } on StripeApiException catch (e) {
-      if (!mounted || await stripeKeyWasRefused(context, ref, e)) return;
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } on RelayApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on RelayNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } on BandGone {
+      if (mounted && (route?.isCurrent ?? true)) Navigator.of(context).pop();
+    } on DetailsNotSaved {
+      if (mounted && there() && !ref.read(appStateProvider).canChangeStripe) {
+        await tellStripeKeyIsNoUse(context, ref);
+      } else {
+        failed(notSaved);
+      }
+    } on RelayApiException {
+      failed(s.t('settings.error_server'));
+    } catch (e) {
+      if (!mounted || !there()) return failed(notSaved);
+      final text = await tellStripeError(context, ref, key, e);
+      if (text != null) failed(text);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

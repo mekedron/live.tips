@@ -27,6 +27,14 @@
 /// LAST stage deletes the Auth user: after that the artist could not call
 /// again if they tried.
 ///
+/// LATE WRITES. An ID token stays valid for up to an hour after its user is
+/// gone, so another device of the artist, an old build above all, can still
+/// write. While accountDeletions/{uid} exists the rules refuse that, and so
+/// does createJar. The document therefore outlives the deletion, reduced to
+/// the uid and the time (AccountDeletedDoc). LATE_WRITES_MS later the sweep
+/// runs every stage once more, for what came in through other functions, and
+/// removes it.
+///
 /// Stage order is not arbitrary: Stripe reads the pointer under users/{uid},
 /// and the jar sweep reads the band docs there, so both must run BEFORE the
 /// subtree they read is deleted. The Auth user goes last of all.
@@ -46,6 +54,7 @@ import {
   bandsCol,
   db,
   userRef,
+  type AccountDeletedDoc,
   type AccountDeletionDoc,
   holdsJar,
   jarRef,
@@ -174,13 +183,15 @@ async function deleteUserData(firestore: Firestore, uid: string): Promise<void> 
 }
 
 /** The Firebase Auth user itself — nothing in the app called user.delete()
- * before this. Last, and idempotent: a user already gone is a stage done. */
-async function deleteAuthUser(uid: string): Promise<void> {
+ * before this. Last, and idempotent: a user already gone is a stage done.
+ * Returns whether there was one. */
+async function deleteAuthUser(uid: string): Promise<boolean> {
   try {
     await getAuth().deleteUser(uid);
+    return true;
   } catch (e) {
     const code = (e as { code?: string }).code;
-    if (code === "auth/user-not-found") return;
+    if (code === "auth/user-not-found") return false;
     throw e;
   }
 }
@@ -253,10 +264,49 @@ async function runDeletion(
     throw e;
   }
 
-  // Everything is gone, including the account that asked — so the ledger has
-  // nothing left to remember.
-  await ref.delete();
+  // Everything is gone, including the account that asked. set() without merge:
+  // of the ledger only the uid stays.
+  await ref.set(deletedNow(uid));
   return { strandedEndpoints: stranded };
+}
+
+const deletedNow = (uid: string): AccountDeletedDoc => ({ uid, completedAtMs: Date.now() });
+
+/** An ID token lives for an hour, and so does a custom token (session-token.ts)
+ * that is redeemed for one: nothing issued before the deletion works longer. */
+const LATE_WRITES_MS = 2 * 3_600_000;
+
+/**
+ * The second pass over deletions that are done, once nothing can write into
+ * them any more: erases what came in late, and then the last trace. A custom
+ * token redeemed after the deletion creates the user again, under the same
+ * uid; then the wait starts over.
+ */
+export async function closeAccountDeletions(firestore: Firestore, nowMs: number): Promise<number> {
+  const due = await firestore
+    .collection("accountDeletions")
+    .where("completedAtMs", "<", nowMs - LATE_WRITES_MS)
+    .limit(20)
+    .get();
+  let closed = 0;
+  for (const doc of due.docs) {
+    const { uid } = doc.data() as AccountDeletedDoc;
+    try {
+      await deleteStripe(firestore, uid);
+      await deleteJars(firestore, uid);
+      await deleteLinkCodes(firestore, uid);
+      await deleteQuotas(firestore, uid);
+      await deleteUserData(firestore, uid);
+      const cameBack = await deleteAuthUser(uid);
+      const ref = accountDeletionRef(firestore, uid);
+      await (cameBack ? ref.set(deletedNow(uid)) : ref.delete());
+      if (!cameBack) closed++;
+    } catch (e) {
+      // The next sweep tries again.
+      console.error("closeAccountDeletions: failed", e);
+    }
+  }
+  return closed;
 }
 
 /**
@@ -307,7 +357,10 @@ export async function deleteAccountHandler(
   await requireFreshSession(firestore, uid, request);
 
   const ref = accountDeletionRef(firestore, uid);
-  const existing = (await ref.get()).data() as AccountDeletionDoc | undefined;
+  const noted = (await ref.get()).data() as Partial<AccountDeletionDoc & AccountDeletedDoc> | undefined;
+  // One that is done already runs again: the answer to it may have been lost.
+  const done = noted?.completedAtMs !== undefined;
+  const existing = done ? undefined : (noted as AccountDeletionDoc | undefined);
   // The intent is written BEFORE the first deletion: if this process dies at
   // any point after it, the ledger is what finishes the job.
   const record: AccountDeletionDoc = existing ?? {
@@ -316,7 +369,7 @@ export async function deleteAccountHandler(
     done: [],
     attempts: 0,
   };
-  if (!existing) await ref.create(record);
+  if (!existing) await (done ? ref.set(record) : ref.create(record));
 
   try {
     const { strandedEndpoints } = await runDeletion(firestore, record);

@@ -1,8 +1,8 @@
 ---
 title: Terms of Use
 description: live.tips is free, open-source software. We are not a payment provider, we never hold your money, and we make no promises about tips we cannot see. The details, in plain words.
-updated: 2026-12-23
-updated_label: Last updated 23 December 2026
+updated: 2026-12-27
+updated_label: Last updated 27 December 2026
 ---
 
 These terms cover the live.tips app, this website, the optional live.tips **account**, and
@@ -11,8 +11,9 @@ Rabykin**, an individual developer — not a company, not a team — and is rele
 and open-source software under the
 [MIT licence](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-You accept these terms when you create an account or a tip page. If you do not accept them,
-do not create one. The rules for fans, the limits on our liability and the rules on content
+You accept these terms when you create an account or a tip page, or when you connect a Stripe
+key to your account and the app says beside the button that you accept them by continuing. If
+you do not accept them, do not do any of these. The rules for fans, the limits on our liability and the rules on content
 apply to everyone who uses the hosted service.
 
 If you perform with live.tips, you must be **at least 18**, or have the consent of your parent
@@ -106,16 +107,25 @@ You are responsible for:
   some countries, collecting money without giving anything in return needs a permit.
 - **What you publish.** Your artist name and message appear on a public tip page; keep
   them lawful and your own.
-- **Your Stripe key.** It is a restricted key you created yourself. **With no account it
-  lives only on your device.** If you sign in, it moves to our server, where it is stored
-  encrypted and no account can read it back, not even yours. Our server can decrypt it, and
-  does so only to reach your Stripe account for you; your devices use the key only through us.
-  By connecting a key while signed in, you authorise us to use it to create and manage your
-  tip links, to read your tip records and, where the key allows it, to register a webhook.
-  Grant only the permissions we list. Under Stripe's terms you remain responsible for your
-  Stripe account: treat a device that holds the key as you would treat cash, and revoke the
-  key in your Stripe dashboard if one goes missing. If we learn that a key we hold may have
-  been exposed, we will tell you without undue delay.
+- **Your Stripe key.** It is a restricted key you created yourself. **A key you connect in the
+  current app lives only on your own devices**, with or without an account. Our server cannot
+  read it, even when you move it between your devices. The app uses it to create and manage your
+  tip links and to read your tip records. If you sign in with Apple or Google, the app also uses
+  it to register a webhook, and you authorise us to receive the payment reports that Stripe then
+  sends, to keep the webhook's signing secret, and to store the tips. Grant only the permissions
+  the app lists. Under Stripe's terms you remain responsible for your Stripe account: treat a
+  device that holds the key as you would treat cash, move the key only to a device that is
+  yours, and delete the key in your Stripe dashboard if a device goes missing. We hold no copy
+  that we can open, and cannot give you a lost key back.
+- **A Stripe key we still hold.** If you connected Stripe while signed in to an earlier version
+  of the app, our server still has that key, encrypted, and uses it only to reach your Stripe
+  account for you, as you authorised. This ends when you connect a new key in the current app:
+  we then delete our copy. The app will ask you to do so and show the last day. It is the same
+  day for everyone, 30 days after the app first starts asking artists, even if you open the app
+  later. **After that day we delete the keys that are left**, and card tips may stop arriving in
+  the app until you connect a new key. Your money is not affected.
+- **If a secret is exposed.** If we learn that a Stripe key or a signing secret we hold may have been
+  exposed, we will tell you without undue delay.
 - **Your bands, and the fan messages you put on screen.** A name and a message are shown
   to a room full of people, and what you show there is your responsibility. live.tips does not
   check it before it appears.

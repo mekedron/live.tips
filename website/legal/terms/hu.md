@@ -1,8 +1,8 @@
 ---
 title: Felhasználási feltételek
 description: A live.tips ingyenes, nyílt forráskódú szoftver. Nem vagyunk fizetési szolgáltató, soha nem tartjuk a pénzedet, és nem ígérünk semmit olyan borravalókról, amelyeket nem látunk. A részletek, egyszerű szavakkal.
-updated: 2026-12-23
-updated_label: Utoljára frissítve 2026. december 23-án
+updated: 2026-12-27
+updated_label: Utoljára frissítve 2026. december 27-án
 ---
 
 Ezek a feltételek a live.tips alkalmazásra, erre a weboldalra, az opcionális
@@ -12,10 +12,11 @@ magánszemély fejlesztő — nem cég, nem csapat —, és a szoftver ingyenes,
 szoftverként jelenik meg az
 [MIT-licenc](https://github.com/mekedron/live.tips/blob/main/LICENSE) alatt.
 
-Ezeket a feltételeket akkor fogadod el, amikor fiókot vagy borravalóoldalt hozol létre. Ha nem fogadod
-el őket, ne hozz létre ilyet. A rajongókra vonatkozó szabályok, a felelősségünk korlátai és a
-tartalomra vonatkozó szabályok mindenkire érvényesek, aki az általunk üzemeltetett szolgáltatást
-használja.
+Ezeket a feltételeket akkor fogadod el, amikor fiókot vagy borravalóoldalt hozol létre, vagy
+amikor Stripe-kulcsot csatlakoztatsz a fiókodhoz, és az alkalmazás a gomb mellett jelzi, hogy a
+folytatással elfogadod őket. Ha nem fogadod el őket, ezek egyikét se tedd meg. A rajongókra
+vonatkozó szabályok, a felelősségünk korlátai és a tartalomra vonatkozó szabályok mindenkire
+érvényesek, aki az általunk üzemeltetett szolgáltatást használja.
 
 Ha a live.tips-szel lépsz fel, **legalább 18 évesnek** kell lenned, vagy rendelkezned kell a szülőd
 vagy a gyámod hozzájárulásával.
@@ -114,17 +115,32 @@ Te felelsz a következőkért:
   gyűjts pénzt.
 - **Amit közzéteszel.** Az előadói neved és üzeneted egy nyilvános borravalóoldalon jelenik meg;
   tartsd őket törvényesnek és sajátodnak.
-- **A Stripe-kulcsod.** Ez egy korlátozott kulcs, amelyet te magad hoztál létre. **Fiók nélkül
-  kizárólag a készülékeden él.** Ha bejelentkezel, a szerverünkre kerül, ahol titkosítva tároljuk,
-  és egyetlen fiók sem tudja visszaolvasni, még a tiéd sem. A szerverünk vissza tudja fejteni, és
-  ezt csak azért teszi, hogy a nevedben elérje a Stripe-fiókodat; a készülékeid kizárólag rajtunk
-  keresztül használják a kulcsot. Azzal, hogy bejelentkezve csatlakoztatsz egy kulcsot, felhatalmazol
-  minket arra, hogy a borravalós linkjeid létrehozására és kezelésére, a borravalóid adatainak
-  kiolvasására és — ha a kulcs megengedi — egy webhook regisztrálására használjuk. Csak azokat az
-  engedélyeket add meg, amelyeket felsorolunk. A Stripe feltételei szerint továbbra is te felelsz a
-  Stripe-fiókodért: úgy bánj a kulcsot tároló készülékkel, ahogy a készpénzzel bánnál, és vond vissza a
-  kulcsot a Stripe-irányítópultodon, ha valamelyik elveszik. Ha megtudjuk, hogy egy nálunk lévő kulcs
-  illetéktelenek kezébe kerülhetett, indokolatlan késedelem nélkül szólunk neked.
+- **A Stripe-kulcsod.** Ez egy korlátozott kulcs, amelyet te magad hoztál létre. **Az a kulcs,
+  amelyet az alkalmazás jelenlegi verziójában csatlakoztatsz, kizárólag a saját készülékeiden
+  él**, akár van fiókod, akár nincs. A szerverünk nem tudja elolvasni, akkor sem, amikor
+  átviszed a készülékeid között. Az alkalmazás a borravalós linkjeid létrehozására és
+  kezelésére, valamint a borravalóid adatainak kiolvasására használja. Ha az Apple-lel vagy a
+  Google-lel jelentkezel be, az alkalmazás egy webhook regisztrálására is használja, és
+  felhatalmazol minket arra, hogy fogadjuk a fizetésekről szóló jelentéseket, amelyeket a
+  Stripe ezután küld, hogy őrizzük a webhook aláírási titkát, és hogy tároljuk a borravalókat.
+  Csak azokat az engedélyeket add meg, amelyeket az alkalmazás felsorol. A Stripe feltételei
+  szerint továbbra is te felelsz a Stripe-fiókodért: úgy bánj a kulcsot tároló készülékkel,
+  ahogy a készpénzzel bánnál, a kulcsot csak olyan készülékre vidd át, amely a tiéd, és töröld
+  a kulcsot a Stripe-irányítópultodon, ha egy készülék elveszik. Nálunk nincs olyan másolat,
+  amelyet meg tudnánk nyitni, és nem tudunk visszaadni neked egy elveszett kulcsot.
+- **Egy Stripe-kulcs, amely még nálunk van.** Ha az alkalmazás egy korábbi verziójában
+  bejelentkezve csatlakoztattad a Stripe-ot, az a kulcs titkosítva még a szerverünkön van, és a
+  szerverünk csak arra használja, hogy a nevedben elérje a Stripe-fiókodat, ahogyan arra
+  felhatalmaztál minket. Ez akkor ér véget, amikor az alkalmazás jelenlegi verziójában új
+  kulcsot csatlakoztatsz: ekkor töröljük a nálunk lévő másolatot. Az alkalmazás meg fog kérni
+  erre, és megmutatja az utolsó napot. Ez mindenkinek ugyanaz a nap, 30 nappal azután, hogy az
+  alkalmazás először elkezdi kérni erre az előadókat, akkor is, ha te később nyitod meg az
+  alkalmazást. **Az után a nap után töröljük a megmaradt kulcsokat**, és előfordulhat, hogy a
+  kártyás borravalók nem érkeznek meg többé az alkalmazásba, amíg nem csatlakoztatsz egy új
+  kulcsot. A pénzedet ez nem érinti.
+- **Ha egy titok illetéktelenek kezébe kerül.** Ha megtudjuk, hogy egy nálunk lévő Stripe-kulcs
+  vagy aláírási titok illetéktelenek kezébe kerülhetett, indokolatlan késedelem nélkül szólunk
+  neked.
 - **A zenekaraidért és a rajongói üzenetekért, amelyeket kiteszel a képernyőre.** Egy nevet és
   egy üzenetet egy teremnyi ember lát, és az, amit ott megjelenítesz, a te felelősséged. A live.tips
   nem ellenőrzi, mielőtt megjelenik.

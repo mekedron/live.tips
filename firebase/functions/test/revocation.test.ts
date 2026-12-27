@@ -31,6 +31,24 @@ function fakeSnap(path: string) {
 
 type Filter = { field: string; op: string; value: unknown };
 
+/** How many of the next reads of a device list, and commits, fail. */
+let failingLists = 0;
+let failingCommits = 0;
+/** The next device list never answers, and the next commit lands only when called. */
+let silentLists = 0;
+let heldCommits = 0;
+let land: () => void = () => {};
+/** What goes wrong with a call to the database, by its name. */
+type Fault = "hangs" | "fails" | undefined;
+let fault: (call: string) => Fault = () => undefined;
+async function asked(call: string): Promise<void> {
+  const what = fault(call);
+  if (what === "hangs") await new Promise(() => {});
+  if (what === "fails") throw new Error(`${call} failed`);
+}
+/** Runs right after a commit. */
+let onCommit: () => void = () => {};
+
 /** Timestamps arrive as real Timestamp (query values) or {toMillis} (doc data). */
 function toComparable(value: unknown): unknown {
   const maybe = value as { toMillis?: () => number } | null | undefined;
@@ -51,6 +69,11 @@ function fakeQuery(prefix: string, filters: Filter[] = []) {
     where: (field: string, op: string, value: unknown) =>
       fakeQuery(prefix, [...filters, { field, op, value }]),
     get: async () => {
+      await asked(prefix.endsWith("/devices") ? "list devices" : `list ${prefix}`);
+      if (prefix.endsWith("/devices")) {
+        if (silentLists-- > 0) await new Promise(() => {});
+        if (failingLists-- > 0) throw new Error("list failed");
+      }
       const out = [];
       for (const [path, data] of docs) {
         if (!path.startsWith(`${prefix}/`)) continue;
@@ -83,13 +106,28 @@ const fakeDb = {
   collection: (name: string) => fakeQuery(name),
   batch: () => {
     const writes: Array<() => void> = [];
+    const paths: string[] = [];
     return {
+      set: (ref: { path: string }, data: Record<string, unknown>) => {
+        paths.push(ref.path);
+        writes.push(() => docs.set(ref.path, { ...docs.get(ref.path), ...data }));
+      },
       update: (ref: { path: string }, patch: Record<string, unknown>) => {
+        paths.push(ref.path);
         writes.push(() => applyUpdate(ref.path, patch));
       },
       commit: async () => {
-        for (const write of writes) write();
-        writes.length = 0;
+        for (const kind of ["devices", "linkCodes", "security"]) {
+          if (paths.some((path) => path.includes(kind))) await asked(`commit ${kind}`);
+        }
+        if (writes.length > 0 && failingCommits-- > 0) throw new Error("commit failed");
+        const run = () => {
+          for (const write of writes) write();
+          writes.length = 0;
+          onCommit();
+        };
+        if (heldCommits-- > 0) await new Promise<void>((done) => { land = () => { run(); done(); }; });
+        else run();
       },
     };
   },
@@ -108,6 +146,7 @@ vi.mock("../src/store", () => ({
       path,
       get: async () => fakeSnap(path),
       set: async (data: Record<string, unknown>) => {
+        await asked("set watermark");
         docs.set(path, { ...docs.get(path), ...data });
       },
     };
@@ -198,6 +237,12 @@ function seedDevices(uid = VICTIM) {
 
 beforeEach(() => {
   docs.clear();
+  failingLists = 0;
+  failingCommits = 0;
+  silentLists = 0;
+  heldCommits = 0;
+  fault = () => undefined;
+  onCommit = () => {};
   createCustomToken.mockReset();
   createCustomToken.mockResolvedValue("caller-token");
   revokeRefreshTokens.mockReset();
@@ -252,6 +297,65 @@ describe("confirm, THEN revoke, THEN collect — the link-code kill switch", () 
   });
 });
 
+// A device whose session just ended asks accountExists why, and drops the
+// Stripe key on its mark. Without the mark it keeps the key.
+describe("the other devices are marked together with the end of their sessions", () => {
+  const revoke = () => revokeAllOtherDevicesHandler(signedIn(VICTIM, { currentDeviceId: "phone-1" }));
+  const ended = () => docs.get(`users/${VICTIM}/private/security`)?.["sessionsValidAfterMs"];
+  const marked = (id = "device-b") => docs.get(`users/${VICTIM}/devices/${id}`)!["revoked"];
+
+  it("no moment has one without the other, and the caller is never marked", async () => {
+    seedDevices();
+    const seen: unknown[] = [];
+    onCommit = () => seen.push([typeof ended(), marked(), marked("phone-1")]);
+    expect((await revoke()).revokedCount).toBe(1);
+    expect(seen[0]).toEqual(["number", true, false]);
+    expect(marked("phone-1")).toBe(false);
+  });
+
+  it("a device that got in meanwhile is marked, too", async () => {
+    seedDevices();
+    onCommit = () => {
+      onCommit = () => {};
+      docs.set(`users/${VICTIM}/devices/late`, { revoked: false });
+    };
+    expect((await revoke()).revokedCount).toBe(2);
+    expect(marked("late")).toBe(true);
+  });
+
+  it.each(["list", "commit"])("the sessions end although the %s fails, and the devices get another try", async (what) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    seedDevices();
+    if (what === "list") failingLists = 1;
+    else failingCommits = 1;
+    const result = await revoke();
+    expect(ended()).toBeTypeOf("number");
+    expect(marked()).toBe(true);
+    expect(result).toMatchObject({ revokedCount: 1, token: "caller-token" });
+  });
+
+  it("the sessions end within seconds although the list never answers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    seedDevices();
+    silentLists = 1;
+    const started = Date.now();
+    expect(await revoke()).toMatchObject({ revokedCount: 1, token: "caller-token" });
+    expect((ended() as number) - started).toBeLessThan(4000);
+    expect(marked()).toBe(true);
+  });
+
+  it("a commit that lands late does not set the end of the sessions back", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    seedDevices();
+    heldCommits = 1;
+    expect(await revoke()).toMatchObject({ revokedCount: 1, token: "caller-token" });
+    const end = ended();
+    expect(end).toBeTypeOf("number");
+    land();
+    expect(ended()).toBe(end);
+  });
+});
+
 // The other half of the kill switch, and the half nothing tested (#34): what
 // the CALLER is left holding. These tests assert not what the handler revokes
 // but that the artist who pulled the switch can still act afterwards.
@@ -278,16 +382,6 @@ describe("the caller keeps its session", () => {
     // Its own uid, nobody else's — the caller can only ever come back as
     // itself, which is what makes handing it a token safe.
     expect(createCustomToken).toHaveBeenCalledExactlyOnceWith(VICTIM);
-  });
-
-  it("hands out no token when the revoke itself fails", async () => {
-    seedDevices();
-    revokeRefreshTokens.mockRejectedValue(new Error("admin sdk down"));
-
-    await expect(
-      revokeAllOtherDevicesHandler(signedIn(VICTIM, { currentDeviceId: "phone-1" })),
-    ).rejects.toThrow();
-    expect(createCustomToken).not.toHaveBeenCalled();
   });
 
   it("still refuses a session older than the watermark — and mints it nothing",
@@ -343,6 +437,95 @@ describe("the caller keeps its session", () => {
       .toBeTypeOf("number");
     expect(revokeRefreshTokens).toHaveBeenCalledWith(GUEST);
     expect(result.token).toBe("caller-token");
+  });
+});
+
+// From the watermark on the caller cannot ask again without the new session, and
+// a guest has no other way back.
+describe("no step after the watermark can lock the caller out", () => {
+  const security = (uid: string) => docs.get(`users/${uid}/private/security`);
+  const other = (uid: string) => docs.get(`users/${uid}/devices/device-b`)!["revoked"];
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers();
+    return () => vi.useRealTimers();
+  });
+
+  /** One tap on the button, and how long the answer took. */
+  async function tap(uid: string) {
+    const started = Date.now();
+    const request = (uid === GUEST ? guest : signedIn)(uid, { currentDeviceId: "phone-1" });
+    const answer = revokeAllOtherDevicesHandler(request).then((result) =>
+      ({ ...result, took: Date.now() - started }));
+    answer.catch(() => {});
+    await vi.advanceTimersByTimeAsync(60_000);
+    return answer;
+  }
+
+  /** The calls that go wrong, and what stays undone. */
+  const steps: Array<[string, string[], "codes" | "marks" | "nothing"]> = [
+    ["the list of open codes", ["list linkCodes"], "codes"],
+    ["cancelling the codes", ["commit linkCodes"], "codes"],
+    ["both lists of the devices", ["list devices"], "marks"],
+    ["both tries to mark them", ["commit devices"], "marks"],
+    ["revokeRefreshTokens", ["refresh tokens"], "nothing"],
+    ["the watermark on its own", ["commit devices", "set watermark"], "marks"],
+  ];
+  for (const [uid, who] of [[VICTIM, "an artist"], [GUEST, "a guest"]] as const) {
+    for (const what of ["hangs", "fails"] as const) {
+      it.each(steps)(`%s ${what}: ${who} gets a new session, and a second tap finishes the job`,
+        async (_, calls, undone) => {
+          seedDevices(uid);
+          seedClaimedLinkCode(uid);
+          fault = (call) => (calls.includes(call) ? what : undefined);
+          revokeRefreshTokens.mockImplementation(() => asked("refresh tokens"));
+
+          const first = await tap(uid);
+          expect(first).toMatchObject({ token: "caller-token", unfinished: true });
+          expect(createCustomToken.mock.invocationCallOrder[0]).toBeGreaterThan(
+            revokeRefreshTokens.mock.invocationCallOrder[0]!);
+          expect(docs.get(`linkCodes/${CODE}`)!["status"]).toBe(undone === "codes" ? "claimed" : "expired");
+          expect(other(uid)).toBe(undone !== "marks");
+          if (!calls.includes("set watermark")) {
+            expect(security(uid)!["sessionsValidAfterMs"]).toBeTypeOf("number");
+          }
+
+          fault = () => undefined;
+          const second = await tap(uid);
+          expect(second).toMatchObject({ token: "caller-token", unfinished: false });
+          expect(docs.get(`linkCodes/${CODE}`)!["status"]).toBe("expired");
+          expect(other(uid)).toBe(true);
+          expect(docs.get(`users/${uid}/devices/phone-1`)!["revoked"]).toBe(false);
+          expect(revokeRefreshTokens).toHaveBeenCalledTimes(2);
+        });
+    }
+  }
+
+  it("says that everything is done when the second try to mark the devices works", async () => {
+    seedDevices();
+    failingCommits = 1;
+    expect(await tap(VICTIM)).toMatchObject({ revokedCount: 1, unfinished: false });
+  });
+
+  it.each(["hangs", "fails"])("the token itself gets a second try when the first %s", async (what) => {
+    seedDevices();
+    createCustomToken.mockImplementationOnce(async () => {
+      if (what === "hangs") await new Promise(() => {});
+      throw new Error("no token");
+    });
+    expect(await tap(VICTIM)).toMatchObject({ token: "caller-token", unfinished: false });
+  });
+
+  it("answers long before the app stops waiting (70 s), whatever hangs", async () => {
+    seedDevices();
+    seedClaimedLinkCode();
+    fault = () => "hangs";
+    revokeRefreshTokens.mockImplementation(() => new Promise(() => {}));
+    createCustomToken.mockImplementationOnce(() => new Promise(() => {}));
+    const { took, ...answer } = await tap(VICTIM);
+    expect(answer).toMatchObject({ token: "caller-token", unfinished: true });
+    expect(took).toBeLessThan(25_000);
   });
 });
 

@@ -591,18 +591,48 @@ class LocalStore {
         jsonEncode(state.toJson()));
   }
 
-  static String _stripeKeyBands(String uid) => 'stripe_key_bands_v1_$uid';
+  static const _kStripeKeyBandsBase = 'stripe_key_bands_v1_';
+  static String _stripeKeyBands(String uid) => '$_kStripeKeyBandsBase$uid';
 
-  /// The bands of account [uid] this device ever saved a Stripe key for. A
+  /// The accounts this device may hold a Stripe key of, signed in or not.
+  Set<String> readStripeKeyAccounts() => {
+        for (final key in _prefs.getKeys())
+          if (key.startsWith(_kStripeKeyBandsBase))
+            key.substring(_kStripeKeyBandsBase.length),
+      };
+
+  /// The bands of account [uid] this device ever saved a Stripe key for, or a
+  /// note about a webhook ([StripeKeyController.askForWebhook]). A
   /// sign-out or a revoke wipes these too: before the first cloud data has
   /// arrived, the account's own band list is empty.
   List<String> readStripeKeyBands(String uid) =>
       _prefs.getStringList(_stripeKeyBands(uid)) ?? const [];
 
+  /// The bands that are not only account [uid]'s: the profile without an
+  /// account or another account here has them, too. An upload keeps a band's
+  /// id, so one that was cut off leaves the band, and its one key, with both.
+  Set<String> bandsBesides(String uid) => {
+        for (final band
+            in readAccountsRegistry()?.accounts ?? const <BandAccount>[])
+          band.id,
+        for (final other in readStripeKeyAccounts())
+          if (other != uid) ...readStripeKeyBands(other),
+      };
+
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
     final known = readStripeKeyBands(uid);
     if (known.contains(bandId)) return;
     await _prefs.setStringList(_stripeKeyBands(uid), [...known, bandId]);
+  }
+
+  Future<void> forgetStripeKeyBand(String uid, String bandId) async {
+    final left = [
+      for (final id in readStripeKeyBands(uid))
+        if (id != bandId) id,
+    ];
+    left.isEmpty
+        ? await clearStripeKeyBands(uid)
+        : await _prefs.setStringList(_stripeKeyBands(uid), left);
   }
 
   Future<void> clearStripeKeyBands(String uid) =>
@@ -638,15 +668,25 @@ class LocalStore {
         kept,
       ]);
 
-  Future<void> dropStripeLeftovers(Set<String> ids) => _saveStripeLeftovers([
+  Future<void> dropStripeLeftovers(Set<String> ids) =>
+      replaceStripeLeftovers(ids, const []);
+
+  /// [next] takes the place of [ids], in one step.
+  Future<void> replaceStripeLeftovers(
+          Set<String> ids, List<KeptLeftovers> next) =>
+      _saveStripeLeftovers([
         for (final kept in readStripeLeftovers())
           if (!ids.contains(kept.id)) kept,
+        ...next,
       ]);
 
   /// Account [uid] is deleted: what it has left is for whoever deleted it.
   Future<void> disownStripeLeftovers(String uid) => _saveStripeLeftovers([
         for (final kept in readStripeLeftovers())
-          kept.uid == uid ? kept.withoutAccount() : kept,
+          if (kept.uid != uid)
+            kept
+          else if (!kept.left.isEmpty)
+            kept.withoutAccount(),
       ]);
 
   /// The tip URL of a jar that stopped working and was auto-replaced, kept

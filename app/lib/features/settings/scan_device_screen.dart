@@ -7,13 +7,16 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/deep_links.dart';
 import '../../core/theme.dart';
-import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
+import '../../data/stripe/key_transfer.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
+import '../../state/root_world.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../stripe/stripe_added_notice.dart';
 
 /// Whether this build can show a camera. mobile_scanner also runs on macOS
 /// and the web, but a laptop webcam pointed at a phone is a worse experience
@@ -52,9 +55,13 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
 
   bool _manualMode = false;
 
+  /// What the routes beneath this one are about, see [CodeEntryRoute].
+  late final RootWorld _pushedOver;
+
   @override
   void initState() {
     super.initState();
+    _pushedOver = ref.read(rootWorldProvider);
     final initial = widget.initialCode;
     if (initial != null) {
       unawaited(_redeem(initial));
@@ -75,7 +82,7 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
   }
 
   void _onDetect(BarcodeCapture capture) {
-    if (_busy) return;
+    if (_busy || _phase != _Phase.scanning) return;
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
       if (raw == null) continue;
@@ -84,18 +91,22 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
         unawaited(_redeem(code));
         return;
       }
+      // A Stripe key's code: not one for this, and it goes nowhere.
+      if (KeyTransferCode.looksLike(raw)) return _refuse();
     }
+  }
+
+  void _refuse() {
+    unawaited(_scanner?.stop());
+    setState(() {
+      _error = LinkCodeErrorKind.notFound;
+      _phase = _Phase.failed;
+    });
   }
 
   void _submitManual() {
     final code = parseLinkCode(_manual.text);
-    if (code == null) {
-      setState(() {
-        _error = LinkCodeErrorKind.notFound;
-        _phase = _Phase.failed;
-      });
-      return;
-    }
+    if (code == null) return _refuse();
     unawaited(_redeem(code));
   }
 
@@ -107,10 +118,20 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
       _phase = _Phase.redeeming;
       _error = null;
     });
-    final service = ref.read(linkCodeServiceProvider);
-    final termsLanguage = context.s.locale.languageCode;
+    final deletedAccounts = ref.read(deletedAccountsProvider);
+    // The account that opens may take this screen with it.
+    final justAdded = ref.read(deviceJustAddedProvider.notifier);
     try {
-      final description = await describeThisDevice();
+      final description = await ref.read(describeDeviceProvider)();
+      // Was this device signed out before, the old keys go first.
+      if (!await deletedAccounts.clearedForCode()) {
+        throw const LinkCodeError(LinkCodeErrorKind.network, 'no answer');
+      }
+      if (!mounted) return;
+      // The one from before belongs to the session that may have ended now.
+      final service = ref.read(linkCodeServiceProvider);
+      // Not before the first wait: a code link gets here from [initState].
+      final termsLanguage = context.s.locale.languageCode;
       final nonce = await service.redeemLinkCode(
         code: code,
         deviceName: description.name,
@@ -140,6 +161,7 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
       if (user == null) {
         throw const LinkCodeError(LinkCodeErrorKind.unknown, 'sign-in failed');
       }
+      justAdded.set();
       // Claim our place in the account's device list before leaving — the
       // Security screen on the other device should list us immediately.
       await ref.read(deviceRegistryProvider).registerThisDevice(user.uid);
@@ -179,6 +201,20 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final navigator = Navigator.of(context);
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop || ref.read(rootWorldProvider) == _pushedOver) return;
+        // Not while the navigator is still closing this one.
+        scheduleMicrotask(() {
+          if (navigator.mounted) unwindToRoot(navigator);
+        });
+      },
+      child: _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     final s = context.s;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.scan_device.title'))),

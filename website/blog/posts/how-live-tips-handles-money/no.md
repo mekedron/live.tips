@@ -27,31 +27,37 @@ ikke pengeveien, og de neste to delene er ærlige om nøyaktig hvordan.
 
 ## Nøklene dine, og hvor de ligger
 
-Oppsettet ber om en *begrenset* Stripe-API-nøkkel, ikke en live secret key – dem
-avviser vi blankt. Begrenset betyr at nøkkelen kan gjøre to ting: opprette
-betal-hva-du-vil-tipslenken og lese betalingene i kontoen din. Den kan ikke lese
-saldoen din, utløse utbetalinger, foreta refusjoner eller flytte penger. Den *kan* lese
-betalingsopplysninger, og de omfatter det Stripe vet om betaleren, for eksempel et navn
-eller en e-postadresse. Hvis den lekket i morgen, kunne noen lage tipslenker i kontoen
-din og lese de opplysningene til du tilbakekalte nøkkelen. Det er verdt å beskytte.
+Oppsettet ber om en *begrenset* Stripe-API-nøkkel, ikke en live secret key – dem avviser vi
+blankt. Begrenset betyr at nøkkelen bare kan gjøre noen få ting: opprette
+betal-hva-du-vil-tipslenken, lese betalingene i kontoen din og, hvis du logger inn med Apple
+eller Google, sette opp Stripes rapporter til oss. Den kan ikke lese saldoen din, utløse
+utbetalinger, foreta refusjoner eller flytte penger. Den *kan* lese betalingsopplysninger, og
+de omfatter det Stripe vet om betaleren, for eksempel et navn eller en e-postadresse. Hvis den
+lekket i morgen, kunne noen lage tipslenker i kontoen din og lese de opplysningene til du
+tilbakekalte nøkkelen. Det er verdt å beskytte.
 
-**Uten konto når den nøkkelen aldri oss.** Den ligger i enhetens egen nøkkelring og
-sendes bare noensinne til `api.stripe.com` over TLS. I nettleserversjonen finnes det
-ingen nøkkelring: nøkkelen ligger i den nettleserens egen lagring, som er svakere
-beskyttelse, så bruk den bare på en enhet du stoler på. Så lenge du bare bruker Stripe,
-ser ingen live.tips-server nøkkelen din eller tipsene dine. Appen henter riktignok
-offentlige valutakurser og laster Googles Firebase-programvare, men ingen av dem får en
-nøkkel eller et tips.
+**Nøkkelen du kobler til, blir på dine egne enheter, enten du er innlogget eller ikke.** Den
+ligger i enhetens egen nøkkelring, og appen bruker den bare til å snakke med `api.stripe.com`
+over TLS. I nettleserversjonen finnes det ingen nøkkelring: nøkkelen ligger i den nettleserens
+egen lagring, som er svakere beskyttelse, så bruk den bare på en enhet du stoler på. Så lenge
+du bare bruker Stripe og ingen konto, ser ingen live.tips-server nøkkelen din eller tipsene
+dine. Appen henter riktignok offentlige valutakurser og laster Googles Firebase-programvare,
+men ingen av dem får en nøkkel eller et tips.
 
-**Når du logger inn, flytter nøkkelen til oss** – fordi en nøkkel som bare finnes på
-én telefon, ikke kan betjene nettbrettet på scenen også. Vi krypterer den (en
-AES-256-nøkkel per hemmelighet, som selv er pakket inn av Google Cloud KMS) og
-lagrer den et sted der ingen konto kan lese den tilbake, ikke engang din, og der et
-blikk i databasen bare viser kryptert tekst. Funksjonene våre kan dekryptere den,
-fordi de bruker den til å snakke med Stripe på dine vegne. Det er det eneste de
-bruker den til, og den overleveres aldri til en enhet igjen. Sagt rett ut: å logge
-inn setter en live.tips-server i veien mellom Stripe og tipshistorikken din. Aldri
-pengene – dataene.
+**Når du logger inn, blir nøkkelen fortsatt hos deg.** Nettbrettet på scenen får den bare hvis
+du legger den der: du limer den inn, eller du skanner en kode og nøkkelen reiser kryptert
+mellom de to enhetene dine. Den går gjennom serveren vår på veien, og vi kan ikke åpne den.
+Logger du inn med Apple eller Google, får vi i stedet en *signeringshemmelighet* fra Stripe.
+Den beviser at en rapport om en betaling virkelig kom fra Stripe, og den åpner ingenting i
+kontoen din. Vi oppbevarer den kryptert. Resten sagt rett ut: å logge inn setter en
+live.tips-server i veien mellom Stripe og tipshistorikken din. Aldri pengene – dataene.
+
+**Tidligere versjoner gjorde det annerledes.** De flyttet nøkkelen til en innlogget artist til
+serveren vår. Hvis du koblet til Stripe på den måten, ligger nøkkelen fortsatt der, kryptert
+(en AES-256-nøkkel per hemmelighet, som selv er pakket inn av Google Cloud KMS), og funksjonene
+våre bruker den bare til å snakke med Stripe på dine vegne. Den forsvinner når du kobler til en
+ny nøkkel i den nåværende appen. Appen kommer til å be deg om det, og den kommer til å vise den
+siste dagen; etter den sletter vi nøklene som er igjen.
 
 ## Serverne, og hva de ikke kan gjøre
 
@@ -66,13 +72,13 @@ venter bare til scene-enheten din viser det, og alt ingen kom tilbake etter, fei
 innen omtrent 70 minutter. Det ser ingen penger og sletter seg selv etter 90 dager uten
 aktivitet. Bruker du bare Stripe og aldri logger inn, ser reléet aldri et tips.
 
-**Stripe-delen** finnes bare når du først har logget inn. Fordi nøkkelen din nå bor
-hos oss, ber appen din et lite sett funksjoner hos oss om å opprette tipslenken din
-og lese tipsene dine, fra en fast liste av operasjoner. Hvis nøkkelen din tillater
-webhooker, rapporterer Stripe også hvert tips direkte til oss, slik at de som kommer
-mellom sett, også når fram. Det er en kopi av en hendelse, ikke en kopi av pengene.
-Denne delen kan ikke flytte en eneste krone, og den betjener bare noensinne den ene
-kontoen den hører til.
+**Stripe-delen** finnes bare når du først har logget inn med Apple eller Google. Stripe
+rapporterer betalingene på kontoen din til en adresse hos oss, slik at tipsene dine når alle
+enhetene dine, også de som kommer mellom sett. Det omfatter betalinger som ikke er tips: vi
+leser de rapportene for å skille dem fra hverandre og lagrer ingenting av dem. Betalinger på en
+kortleser teller alle som tips. Det er en kopi av en hendelse, ikke en kopi av pengene. Den kan
+ikke flytte en eneste krone. (En gjestekonto har ingen slik adresse: enheten dens spør Stripe
+selv og lagrer tipsene i kontoen.)
 
 Ingen av serverne kan ta en andel, fordi ingen av dem er i nærheten av pengene. Det
 meste hver av dem kan gjøre, er å svikte – og et oppsett med bare Stripe og uten
@@ -85,14 +91,14 @@ har vært: tipskrukka di, nøkkelen din og tipshistorikken din ligger på enhete
 på Revolut, MobilePay eller Monzo, holder reléet ovenfor også tipssiden din.) Det er
 ingenting å registrere seg for.
 
-Å logge inn – med Apple, med Google eller som gjest – er nå mulig, og det finnes av
-én grunn: en enhet nummer to. Skal nettbrettet på scenen og telefonen i lomma vise
-den samme kvelden, må noe sitte mellom dem, og det noe er Firestore, Googles database.
-Bandene, innstillingene og tipshistorikken din – inkludert navnene og hilsenene fra
-fansen – ligger der, og det gjør også Stripe-nøkkelen din, kryptert som ovenfor. Ingen
-annen bruker kan lese din krok av den. Som driftsansvarlig kan vi det rent teknisk, og
-vi bruker den tilgangen bare til å drive, sikre og reparere tjenesten. Navn og hilsener
-fjernes etter 24 måneder. Selve innloggingen, Firebase Authentication, behandles i USA.
+Å logge inn – med Apple, med Google eller som gjest – er nå mulig, og det finnes av én grunn:
+en enhet nummer to. Skal nettbrettet på scenen og telefonen i lomma vise den samme kvelden, må
+noe sitte mellom dem, og det noe er Firestore, Googles database. Bandene, innstillingene og
+tipshistorikken din – inkludert navnene og hilsenene fra fansen – ligger der. Stripe-nøkkelen
+du kobler til, gjør det ikke. Ingen annen bruker kan lese din krok av den. Som driftsansvarlig
+kan vi det rent teknisk, og vi bruker den tilgangen bare til å drive, sikre og reparere
+tjenesten. Navn og hilsener fjernes etter 24 måneder. Selve innloggingen, Firebase
+Authentication, behandles i USA.
 
 Det er en reell endring i personvernhistorien, og den fortjener å bli sagt rett ut
 heller enn å bli oppdaget: uten konto og med bare Stripe ser ingen live.tips-server et

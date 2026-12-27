@@ -63,6 +63,10 @@ users/{uid}/bands/{bandId}/      webhook-fed tip queue, doc id = the Stripe
                                  expiresAt = arrival + 1h. Owner-readable and
                                  owner-deletable (delivery IS deletion, like
                                  pendingTips); created by the webhook
+accountDeletions/{uid}           server-only: a deletion of the account that is
+                                 under way (its stages), and for about two
+                                 hours after it only {uid, completedAtMs}. See
+                                 Deleting an account
 retentionState/{collection}      server-only: how far the 24-month scrub has
                                  walked (frontier and recheck, {value, path})
 ```
@@ -81,13 +85,22 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   tap); `collectLinkToken {code, nonce}` (no auth, polled) → `{pending:true}`
   until confirmed, then `{token}` (single-use custom token).
 - Revocation: `revokeDevice {deviceId}` (cooperative flag only) and
-  `revokeAllOtherDevices {currentDeviceId}` (NON-anonymous; watermark +
-  device flags + `revokeRefreshTokens` — the caller must silently
-  re-authenticate afterwards).
+  `revokeAllOtherDevices {currentDeviceId}` (watermark + device flags in one
+  write, then `revokeRefreshTokens`) → `{revokedCount, token, unfinished}`. The
+  caller's session ends, too, so it signs in again with `token`. When the
+  devices cannot be listed or marked within three seconds each, the watermark is
+  written alone and the flags get a second try. A step that fails or hangs never
+  costs the caller its token: `unfinished` is true then, and calling again
+  finishes the job.
+- `accountExists {uid, deviceId}` (no auth, IP-limited) → `{exists, signedOut}`.
+  `signedOut` is true only when the account's entry of that device says
+  `revoked: true`: a device whose session was ended cannot read it itself, and
+  removes its Stripe keys on this answer. See also Deleting an account.
 - Cloud Stripe (signed-in accounts only, see the dedicated section):
   `stripeHookReserve`, `stripeHookActivate`, `stripeLinksSync`,
-  `stripeCatchUp`, `stripeWebhookAddress`, `stripeDisconnect` (callables) and `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the
-  Hosting rewrite).
+  `stripeCatchUp`, `stripeWebhookAddress`, `stripeDisconnect` (callables) and
+  `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the Hosting
+  rewrite).
 - Scheduled: `sweepPendingTips` (10 min — fan text at rest ≤ ~70 min; also
   sweeps the cloud accounts' expired `stripeTips`), `expireJars` (daily;
   unowned jars past expiresAt), `sweepRateLimits` (hourly), `sweepLinkCodes`
@@ -120,6 +133,25 @@ the same id keeps its data.
 
 The band's webhook and payment links at Stripe are the app's to remove, before
 it deletes the band. The server cannot reach them.
+
+## Deleting an account
+
+`deleteAccount` (`src/account.ts`) erases the bands, their pages and Stripe
+connections, everything else under `users/{uid}`, and the sign-in last.
+`accountDeletions/{uid}` stands from the beginning. While it does, the rules
+take no create or update under `users/{uid}`, and `createJar` refuses the
+account: another device may still hold a valid token for up to an hour. After
+the deletion the note keeps only the uid and the time. The hourly
+`sweepAccountDeletions` runs every stage once more when the note is two hours
+old, and then deletes it.
+
+The artist's other devices leave the account by themselves. A deleted user and
+an ended session look the same to the Firebase SDKs, so they ask
+`accountExists`. It answers `false` only when the sign-in service says that it
+has no such user and the account's document is gone too. Every other failure is
+an error, never `false`: a device removes its Stripe key on `false`. It
+needs no sign-in, because the account that asks has none any more, and a uid
+cannot be guessed.
 
 ## Retention: names and messages go after 24 months
 

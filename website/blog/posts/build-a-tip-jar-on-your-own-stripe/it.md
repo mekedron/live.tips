@@ -227,14 +227,16 @@ estraneo non smanetti il tablet tra un set e l'altro, e lo strato delle mille pi
 su cosa succede quando il wi-fi del locale cade a metà set.
 
 Questo è [live.tips](https://github.com/mekedron/live.tips): esattamente questa architettura,
-finita, con licenza MIT. La chiave limitata con quei cinque permessi — più *Charges: Read*, per
-vedere le mance pagate su un lettore di carte —, il loop a cursore su `/v1/events`, la
-creazione di Product/Price/Payment Link — tutto in esecuzione sul dispositivo dell'artista,
-contro il suo account. Senza un account non c'è alcun server live.tips nel percorso Stripe; se
-accedi per usare un secondo dispositivo, la chiave e il polling si spostano da noi. Nella
-versione browser senza account la chiave sta proprio nell'archiviazione del browser, quindi usa
-un'app installata quando puoi. Non c'è alcun saldo live.tips da nessuna parte, cosa che abbiamo
-raccontato a parte in [come live.tips gestisce il denaro](post:how-live-tips-handles-money).
+finita, con licenza MIT. La chiave con permessi limitati, con quei cinque permessi — più
+*Charges: Read*, per vedere le mance pagate su un lettore di carte —, il loop a cursore su
+`/v1/events`, la creazione di Product/Price/Payment Link — tutto in esecuzione sul dispositivo
+dell'artista, contro il suo account. Senza un account non c'è alcun server live.tips nel
+percorso Stripe; se accedi per usare un secondo dispositivo, la chiave che colleghi resta
+comunque sui tuoi dispositivi, e le tue mance vengono salvate sul nostro server, segnalate da
+un webhook a meno che tu non sia un ospite. Nella versione browser la chiave sta proprio
+nell'archiviazione del browser, quindi usa un'app installata quando puoi. Non c'è alcun saldo
+live.tips da nessuna parte, cosa che abbiamo raccontato a parte in [come live.tips gestisce il
+denaro](post:how-live-tips-handles-money).
 
 Leggi il codice, prendi i pezzi che ti servono, o semplicemente usalo. Il punto di questo
 articolo è che l'architettura non è né un segreto né difficile: **Stripe ospiterà il tuo

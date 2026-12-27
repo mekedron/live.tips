@@ -1,15 +1,16 @@
 ---
 title: Smlouva o zpracování osobních údajů
 description: Když fanoušek zanechá umělci jméno nebo vzkaz, o tom, proč, rozhoduje umělec a live.tips tyto údaje zpracovává pro něj. Tato smlouva stanoví, co s nimi smíme a nesmíme dělat, jak to vyžaduje článek 28 GDPR.
-updated: 2026-12-23
-updated_label: Naposledy aktualizováno 23. prosince 2026
+updated: 2026-12-27
+updated_label: Naposledy aktualizováno 27. prosince 2026
 ---
 
 Tato smlouva je součástí [Podmínek použití](/cs/terms/). Platí mezi **vámi, umělcem**
-(správcem), a **Nikitou Rabykinem**, provozovatelem live.tips (zpracovatelem), vždy, když osobní
-údaje vašich fanoušků procházejí serverem live.tips. Přijímáte ji spolu s podmínkami, když si
-vytvoříte účet nebo stránku pro spropitné. Pokud používáte jen Stripe a žádný účet, naším
-serverem nic neprochází a tato smlouva nemá co upravovat.
+(správcem), a **Nikitou Rabykinem**, provozovatelem live.tips (zpracovatelem), vždy, když
+osobní údaje vašich fanoušků procházejí serverem live.tips. V této smlouvě „vaši fanoušci“
+znamenají i ostatní lidi, kteří platí přes váš účet Stripe. Přijímáte ji spolu s podmínkami,
+způsoby, které podmínky popisují. Pokud používáte jen Stripe a žádný účet, naším serverem nic
+neprochází a tato smlouva nemá co upravovat.
 
 ## Co pro vás zpracováváme
 
@@ -17,8 +18,9 @@ serverem nic neprochází a tato smlouva nemá co upravovat.
 | --- | --- |
 | **Účel** | Zobrazovat spropitné a žádosti o písničky na vaší obrazovce, upozorňovat vás a vést historii vašeho spropitného |
 | **Co s nimi děláme** | Přijímáme, ukládáme, zobrazujeme, posíláme na vaše zařízení, mažeme |
-| **Čí údaje** | Vašich fanoušků |
-| **Které údaje** | Jméno nebo přezdívka, vzkaz, částka, měna, čas, platební metoda, požadovaná písnička |
+| **Čí údaje** | Vašich fanoušků a ostatních lidí, kteří platí přes váš účet Stripe |
+| **Které údaje** | Jméno nebo přezdívka, vzkaz, částka, měna, čas, platební metoda, reference platby ze Stripe, požadovaná písnička |
+| **Platby, které nejsou spropitné** | Pokud se přihlásíte přes Apple nebo Google a připojíte Stripe v aktuální verzi aplikace, Stripe nám hlásí každý dokončený checkout a každou úspěšnou platbu na vašem účtu spolu s tím, co ví o plátci. Dokud stále uchováváme klíč ke Stripe z dřívější verze aplikace, naráží na tyto platby i náš server, když čte vaše spropitné, a pokud ten klíč umožňoval webhook, hlásí nám je také Stripe. Čteme je jen proto, abychom našli vaše spropitné, a z ostatních neukládáme nic. Každá platba z platebního terminálu se počítá jako spropitné |
 | **Jak dlouho** | Dokud službu používáte. Jména a vzkazy se odstraňují po 24 měsících. Na stránce pro spropitné bez účtu se nedoručené spropitné vymaže přibližně do 70 minut |
 
 Fanoušků se na citlivé údaje neptáme. Fanoušek přesto může do vzkazu něco citlivého napsat,
@@ -26,9 +28,10 @@ takže ho k tomu nevybízejte.
 
 ## Za co odpovídáte vy
 
-Zajišťujete, že tyto údaje smíte shromažďovat a že o tom vaši fanoušci vědí. To podstatné jim za
-vás sděluje stránka pro spropitné. Platební stránka Stripe se zobrazuje pod vaším vlastním účtem
-Stripe. Na dotazy fanoušků k jejich údajům odpovídáte vy a my vám pomáháme.
+Zajišťujete, že tyto údaje smíte shromažďovat a že o tom vaši fanoušci vědí. To podstatné jim
+za vás sděluje stránka pro spropitné. Lidé, kteří vám platí za něco jiného, tuto stránku
+nevidí, takže je informujete sami. Platební stránka Stripe se zobrazuje pod vaším vlastním
+účtem Stripe. Na dotazy fanoušků k jejich údajům odpovídáte vy a my vám pomáháme.
 
 ## K čemu se zavazujeme my
 
@@ -40,8 +43,10 @@ Stripe. Na dotazy fanoušků k jejich údajům odpovídáte vy a my vám pomáh�
 2. **Mlčenlivost.** Každý, kdo má k údajům přístup, je vázán povinností zachovat jejich
    důvěrnost. Dnes je to jeden člověk, provozovatel.
 3. **Zabezpečení.** Údaje jsou šifrované při přenosu i v klidu. Účty jsou oddělené přístupovými
-   pravidly. Klíče ke Stripe jsou šifrované podruhé klíčem uloženým v Google Cloud KMS. Kód je
-   veřejný.
+   pravidly. Klíč ke Stripe, který připojíte v aktuální verzi aplikace, zůstává na vašich
+   zařízeních a náš server ho nemůže přečíst. Podpisová tajemství vašich webhooků a klíče ke
+   Stripe z dřívějších verzí aplikace, které stále uchováváme, jsou šifrované podruhé klíčem
+   uloženým v Google Cloud KMS. Kód je veřejný.
 4. **Práva vašich fanoušků.** Pomáháme vám odpovídat na žádosti o zobrazení, opravu, smazání,
    omezení nebo přenesení údajů nebo o ukončení jejich používání.
 5. **Bezpečnostní incidenty.** Pokud se dozvíme o porušení zabezpečení, které se týká údajů

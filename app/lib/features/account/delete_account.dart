@@ -1,14 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../state/auth_providers.dart';
-import '../../state/providers.dart';
+import '../../state/deleted_accounts.dart';
 
 /// Deleting the cloud account, end to end.
 ///
 /// The SERVER erases it (firebase/functions/src/account.ts): every band, the
 /// relay jars behind the public tip pages, the Stripe connections, the
-/// devices, the link codes, the watermark — and the Firebase Auth user itself, last of all. Only
-/// once that callable ANSWERS does this device let go of its copy: cached
+/// devices, the link codes, the watermark — and the Firebase Auth user itself,
+/// last of all. Only once that callable ANSWERS does this device let go of its copy: cached
 /// secrets, band data, the session slot, the directory row.
 ///
 /// Server first, deliberately. A local wipe that ran ahead of a refused call
@@ -21,55 +21,30 @@ import '../../state/providers.dart';
 /// A controller reaching back down for it is a circular dependency Riverpod
 /// refuses to build.
 ///
-/// Returns the webhook endpoints the server knew. It has no key to remove them
-/// at Stripe. Throws
-/// [AccountCallError] when the server refused: nothing local is touched,
+/// Returns the webhook endpoints the server knew, which it has no key to remove
+/// at Stripe, and whether the account was still the open one when it went.
+/// Throws [AccountCallError] when the server refused: nothing local is touched,
 /// because the account still exists.
 ///
 /// [onDeleted] runs as soon as the server has answered.
-Future<List<String>> runAccountDelete(WidgetRef ref,
-    {Future<void> Function()? onDeleted}) async {
-  final user = ref.read(authControllerProvider).user;
-  if (user == null) return const [];
-  final uid = user.uid;
-  // Taken now: the change of the account closes the screen [ref] belongs to.
-  final app = ref.read(appStateProvider.notifier);
-  final auth = ref.read(authControllerProvider.notifier);
-  final accounts = ref.read(accountsDirectoryProvider.notifier);
-  final stranded = await ref.read(accountServiceProvider).deleteAccount();
-  await onDeleted?.call();
+typedef AccountDeletion = Future<({List<String> stranded, bool wasOpen})>
+    Function({Future<void> Function()? onDeleted});
 
-  // The same broom, in the same order, as the venue scrub: secrets first,
-  // while the repository can still NAME the bands (after the sign-out the band
-  // list is gone), then the prefs, then the session, then the directory row.
-  final local = ref.read(localStoreProvider);
-  final secure = ref.read(secureStoreProvider);
-  final bandIds = ref.read(accountsDirectoryProvider).activeAccountId == uid
-      ? ref
-          .read(accountDataRepositoryProvider)
-          .listBands()
-          .map((b) => b.id)
-          .toList()
-      : const <String>[];
-  for (final id in {...bandIds, ...local.readStripeKeyBands(uid)}) {
-    try {
-      await secure.wipeAccount(id);
-    } catch (_) {
-      // Locked keychain: tombstone so the boot-time retry finishes the job.
-      await local.addPendingSecretWipe(id);
-    }
-    await local.wipeAccount(id);
-  }
-  await local.clearStripeKeyBands(uid);
-  await local.clearActiveCloudBand(uid);
-  // The account is gone; the device falls back to another it did not choose.
-  // Land on the chooser, not auto-opened into the fallback's lone profile —
-  // the same rule sign-out obeys (holdPickerAfterAccountExit). Set before the
-  // sign-out flips the active account, which is what schedules that reload.
-  app.holdPickerAfterAccountExit();
-  await auth.signOut();
-  // No collapsed switcher row this time: an ordinary sign-out keeps the entry
-  // so you can come back, and there is nothing left to come back to.
-  await accounts.remove(uid);
-  return stranded;
+/// The deletion of the open account, to be run later. Everything it needs is
+/// taken from [ref] now: the artist can leave the screen [ref] belongs to, or
+/// open another account, before it runs and while it does.
+({String uid, AccountDeletion run})? accountDeletion(WidgetRef ref) {
+  final user = ref.read(authControllerProvider).user;
+  if (user == null) return null;
+  final leave = ref.read(leaveAccountProvider);
+  final deletedAccounts = ref.read(deletedAccountsProvider);
+  final service = ref.read(accountServiceProvider);
+  return (
+    uid: user.uid,
+    run: ({onDeleted}) => deletedAccounts.exceptWhile(user.uid, () async {
+          final stranded = await service.deleteAccount();
+          await onDeleted?.call();
+          return (stranded: stranded, wasOpen: await leave(user.uid));
+        }),
+  );
 }

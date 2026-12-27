@@ -214,13 +214,16 @@ cursorul și backoff-ul ei; un ecran pe care publicul îl poate vedea, cu obiect
 cheie care să nu se numească `localStorage`; o blocare ca un străin să nu umble la tabletă între seturi; și stratul
 celor o mie de decizii mărunte despre ce se întâmplă când cade wi-fi-ul sălii la mijlocul setului.
 
-Exact asta este [live.tips](https://github.com/mekedron/live.tips) — fix această arhitectură, terminată, sub
-licență MIT. Cheia restricționată cu acele cinci permisiuni — plus *Charges: Read*, ca să vezi bacșișurile plătite
-la un cititor de carduri —, bucla cu cursor pe `/v1/events`, crearea Product/Price/Payment Link — toate rulând pe
-dispozitivul artistului, pe contul lui. Fără cont nu există niciun server live.tips pe traseul Stripe; dacă te
-autentifici pentru un al doilea dispozitiv, cheia și polling-ul se mută la noi. În versiunea de browser fără cont,
-cheia chiar stă în spațiul de stocare propriu al browserului, așa că folosește o aplicație instalată când poți. Nu
-există niciun sold live.tips nicăieri, lucru pe care l-am scris separat în [cum se poartă live.tips cu
+Exact asta este [live.tips](https://github.com/mekedron/live.tips) — fix această arhitectură,
+terminată, sub licență MIT. Cheia restricționată cu acele cinci permisiuni — plus *Charges:
+Read*, ca să vezi bacșișurile plătite la un cititor de carduri —, bucla cu cursor pe
+`/v1/events`, crearea Product/Price/Payment Link — toate rulând pe dispozitivul artistului, pe
+contul lui. Fără cont nu există niciun server live.tips pe traseul Stripe; dacă te autentifici
+pentru un al doilea dispozitiv, cheia pe care o conectezi rămâne tot pe dispozitivele tale, iar
+bacșișurile tale sunt salvate pe serverul nostru, anunțate printr-un webhook, cu excepția
+cazului în care ești un invitat. În versiunea de browser, cheia chiar stă în spațiul de stocare
+propriu al browserului, așa că folosește o aplicație instalată când poți. Nu există niciun sold
+live.tips nicăieri, lucru pe care l-am scris separat în [cum se poartă live.tips cu
 banii](post:how-live-tips-handles-money).
 
 Citește sursa, ia bucățile care te interesează sau pur și simplu folosește-l. Ideea acestui articol este că

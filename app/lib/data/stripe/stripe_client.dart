@@ -5,7 +5,8 @@ import 'package:http/http.dart' as http;
 
 import '../../domain/stripe_connection.dart';
 
-/// Error returned by the Stripe API, mapped to something we can show artists.
+/// Error returned by the Stripe API. What an artist reads about it is decided
+/// by `stripeProblemOf`.
 class StripeApiException implements Exception {
   const StripeApiException({
     required this.statusCode,
@@ -69,20 +70,6 @@ class StripeApiException implements Exception {
   bool get isNotFound => statusCode == 404;
   bool get isRateLimited => statusCode == 429;
 
-  String get friendlyMessage {
-    if (isAuthError) {
-      return 'Stripe rejected this API key. It may have been revoked or '
-          'mistyped — reconnect with a fresh key.';
-    }
-    if (isPermissionError) {
-      return 'The API key is missing a permission.';
-    }
-    if (isRateLimited) {
-      return 'Stripe is rate-limiting requests — retrying more slowly.';
-    }
-    return message;
-  }
-
   @override
   String toString() => 'StripeApiException($statusCode, $code): $message';
 }
@@ -122,12 +109,26 @@ class StripeClient {
   Uri _uri(String path, [Map<String, dynamic>? query]) =>
       Uri.https('api.stripe.com', '/v1/$path', query);
 
+  /// Reads. After [patience] the request is cancelled: Chrome lets an equal one
+  /// wait for it otherwise. Only here, since a change must not be cut off.
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, dynamic>? query,
-  }) =>
-      _send(path, () => _http.get(_uri(path, query), headers: _headers),
-          const Duration(seconds: 20));
+    Duration patience = const Duration(seconds: 20),
+  }) async {
+    final givenUp = Completer<void>();
+    final request = http.AbortableRequest('GET', _uri(path, query),
+        abortTrigger: givenUp.future)
+      ..headers.addAll(_headers);
+    try {
+      return await _send(
+          path,
+          () async => http.Response.fromStream(await _http.send(request)),
+          patience);
+    } finally {
+      givenUp.complete();
+    }
+  }
 
   Future<Map<String, dynamic>> post(String path, Map<String, String> body) =>
       _send(path, () => _http.post(_uri(path), headers: _headers, body: body),

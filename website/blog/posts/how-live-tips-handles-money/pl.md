@@ -29,33 +29,39 @@ dokładnie.
 
 ## Twoje klucze i gdzie mieszkają
 
-Konfiguracja prosi o *ograniczony* klucz API Stripe, a nie o prawdziwy klucz
-tajny — te odrzucamy z góry. Ograniczony oznacza, że klucz może robić dwie rzeczy:
-utworzyć link do napiwków „zapłać, ile chcesz" i odczytywać płatności na twoim
-koncie. Nie może odczytać twojego salda, uruchomić wypłat, wystawić zwrotów ani
-przenieść pieniędzy. *Może* natomiast odczytywać zapisy płatności, a w nich jest
-to, co Stripe wie o płacącym, na przykład imię i nazwisko albo adres e-mail. Gdyby
-jutro wyciekł, ktoś mógłby tworzyć linki do napiwków na twoim koncie i czytać te
-zapisy, dopóki nie unieważnisz klucza. To warto chronić.
+Konfiguracja prosi o *ograniczony* klucz API Stripe, a nie o prawdziwy klucz tajny — te
+odrzucamy z góry. Ograniczony oznacza, że klucz może robić tylko kilka rzeczy: utworzyć link do
+napiwków „zapłać, ile chcesz”, odczytywać płatności na twoim koncie i, jeśli logujesz się przez
+Apple lub Google, skonfigurować zgłoszenia, które Stripe nam wysyła. Nie może odczytać twojego
+salda, uruchomić wypłat, wystawić zwrotów ani przenieść pieniędzy. *Może* natomiast odczytywać
+zapisy płatności, a w nich jest to, co Stripe wie o płacącym, na przykład imię i nazwisko albo
+adres e-mail. Gdyby jutro wyciekł, ktoś mógłby tworzyć linki do napiwków na twoim koncie i
+czytać te zapisy, dopóki nie unieważnisz klucza. To warto chronić.
 
-**Bez konta ten klucz nigdy do nas nie trafia.** Leży w pęku kluczy samego
-urządzenia i jest wysyłany wyłącznie do `api.stripe.com` przez TLS. W wersji
-przeglądarkowej nie ma pęku kluczy: klucz leży we własnej pamięci tej przeglądarki,
-a to słabsza ochrona, więc używaj jej tylko na urządzeniu, któremu ufasz. Dopóki
-używasz tylko Stripe, żaden serwer live.tips nie widzi twojego klucza ani twoich
-napiwków. Aplikacja pobiera wprawdzie publiczne kursy walut i wczytuje
-oprogramowanie Firebase od Google, ale ani jedno, ani drugie nie dostaje klucza ani
+**Klucz, który podłączasz, zostaje na twoich własnych urządzeniach, niezależnie od tego, czy
+jesteś zalogowany.** Leży w pęku kluczy samego urządzenia, a aplikacja używa go tylko do
+rozmowy z `api.stripe.com` przez TLS. W wersji przeglądarkowej nie ma pęku kluczy: klucz leży
+we własnej pamięci tej przeglądarki, a to słabsza ochrona, więc używaj jej tylko na urządzeniu,
+któremu ufasz. Dopóki używasz tylko Stripe i nie masz konta, żaden serwer live.tips nie widzi
+twojego klucza ani twoich napiwków. Aplikacja pobiera wprawdzie publiczne kursy walut i
+wczytuje oprogramowanie Firebase od Google, ale ani jedno, ani drugie nie dostaje klucza ani
 napiwku.
 
-**Kiedy się logujesz, klucz przenosi się do nas** — bo klucz, który istnieje tylko
-na jednym telefonie, nie obsłuży też tabletu na scenie. Szyfrujemy go (klucz
-AES-256 osobny dla każdego sekretu, sam opakowany przez Google Cloud KMS) i
-przechowujemy tam, gdzie żadne konto nie może go odczytać z powrotem, nawet twoje,
-a zajrzenie do bazy danych pokazuje wyłącznie szyfrogram. Nasze funkcje mogą go
-odszyfrować, bo używają go do rozmowy ze Stripe w twoim imieniu. Tylko do tego go
-używają i nigdy więcej nie jest przekazywany urządzeniu. Powiedzmy to wprost:
-zalogowanie umieszcza serwer live.tips na drodze między Stripe a twoją historią
-napiwków. Nigdy pieniądze — dane.
+**Kiedy się logujesz, klucz nadal zostaje u ciebie.** Tablet na scenie dostaje go tylko wtedy,
+gdy sam go tam umieścisz: wklejasz go albo skanujesz kod, a klucz wędruje między twoimi dwoma
+urządzeniami zaszyfrowany. Po drodze przechodzi przez nasz serwer, a my nie możemy go otworzyć.
+Jeśli logujesz się przez Apple lub Google, zamiast klucza dostajemy od Stripe *sekret
+podpisujący*. Dowodzi on, że zgłoszenie płatności naprawdę przyszło od Stripe, i nie otwiera
+niczego na twoim koncie. Przechowujemy go w postaci zaszyfrowanej. Resztę powiedzmy wprost:
+zalogowanie umieszcza serwer live.tips na drodze między Stripe a twoją historią napiwków. Nigdy
+pieniądze — dane.
+
+**Wcześniejsze wersje robiły to inaczej.** Przenosiły klucz zalogowanego artysty na nasz
+serwer. Jeśli podłączyłeś Stripe w ten sposób, klucz nadal tam jest, zaszyfrowany (klucz
+AES-256 osobny dla każdego sekretu, sam opakowany przez Google Cloud KMS), a nasze funkcje
+używają go tylko do rozmowy ze Stripe w twoim imieniu. Znika, gdy podłączysz nowy klucz w
+aktualnej wersji aplikacji. Aplikacja poprosi cię o to i pokaże dzień, po którym usuwamy
+klucze, które pozostały.
 
 ## Serwery i czego nie potrafią
 
@@ -72,13 +78,13 @@ to, po co nikt nie wrócił, zostaje sprzątnięte w ciągu około 70 minut. Nie
 pieniędzy i samoczynnie usuwa się po 90 dniach bezczynności. Jeśli używasz tylko
 Stripe i nigdy się nie logujesz, przekaźnik nigdy nie widzi napiwku.
 
-**Część związana ze Stripe** istnieje dopiero wtedy, gdy się zalogujesz. Ponieważ
-twój klucz mieszka teraz u nas, twoja aplikacja prosi niewielki zestaw naszych
-funkcji o utworzenie twojego linku do napiwków i odczytanie twoich napiwków, według
-ustalonej listy operacji. Jeśli twój klucz pozwala na webhooki, Stripe dodatkowo
-zgłasza nam każdy napiwek bezpośrednio, więc docierają też te, które przyszły
-między koncertami. To kopia zdarzenia, a nie kopia pieniędzy. Nie może ruszyć ani
-centa i służy wyłącznie temu jednemu kontu, do którego należy.
+**Część związana ze Stripe** istnieje dopiero wtedy, gdy zalogujesz się przez Apple lub Google.
+Stripe zgłasza płatności na twoim koncie na nasz adres, więc twoje napiwki docierają na
+wszystkie twoje urządzenia, także te, które przyszły między koncertami. Obejmuje to też
+płatności, które nie są napiwkami: odczytujemy te zgłoszenia, żeby je odróżnić, i niczego z
+nich nie zapisujemy. Płatności na terminalu kartowym wszystkie liczą się jako napiwki. To kopia
+zdarzenia, a nie kopia pieniędzy. Nie może ruszyć ani centa. (Konto gościa nie ma takiego
+adresu: jego urządzenie samo pyta Stripe i zapisuje napiwki na koncie.)
 
 Żaden z serwerów nie może pobrać prowizji, bo żaden nie znajduje się nigdzie w
 pobliżu pieniędzy. Najwięcej, co któryś może zrobić, to zawieść — a konfiguracja
@@ -91,16 +97,15 @@ zawsze: twój słoik na napiwki, twój klucz i twoja historia napiwków są na
 urządzeniu. (Jeśli włączysz Revolut, MobilePay lub Monzo, opisany wyżej przekaźnik
 przechowuje także twoją stronę napiwków.) Nie ma się do czego zapisywać.
 
-Zalogowanie się — przez Apple, przez Google albo jako gość — jest teraz możliwe i
-istnieje z jednego powodu: drugie urządzenie. Jeśli tablet na scenie i telefon w
-twojej kieszeni mają pokazywać ten sam wieczór, coś musi znaleźć się między nimi, a
-tym czymś jest Firestore, baza danych Google. Mieszkają tam twoje zespoły,
-ustawienia i historia napiwków — łącznie z imionami i wiadomościami fanów — a także
-twój klucz Stripe, zaszyfrowany jak wyżej. Żaden inny użytkownik nie może odczytać
-twojego kąta. My jako operator technicznie możemy i korzystamy z tego dostępu
-wyłącznie do prowadzenia, zabezpieczania i naprawiania usługi. Imiona i wiadomości
-są usuwane po 24 miesiącach. Samo logowanie, Firebase Authentication, jest
-przetwarzane w Stanach Zjednoczonych.
+Zalogowanie się — przez Apple, przez Google albo jako gość — jest teraz możliwe i istnieje z
+jednego powodu: drugie urządzenie. Jeśli tablet na scenie i telefon w twojej kieszeni mają
+pokazywać ten sam wieczór, coś musi znaleźć się między nimi, a tym czymś jest Firestore, baza
+danych Google. Mieszkają tam twoje zespoły, ustawienia i historia napiwków — łącznie z imionami
+i wiadomościami fanów. Klucz Stripe, który podłączasz, tam nie mieszka. Żaden inny użytkownik
+nie może odczytać twojego kąta. My jako operator technicznie możemy i korzystamy z tego dostępu
+wyłącznie do prowadzenia, zabezpieczania i naprawiania usługi. Imiona i wiadomości są usuwane
+po 24 miesiącach. Samo logowanie, Firebase Authentication, jest przetwarzane w Stanach
+Zjednoczonych.
 
 To realna zmiana w opowieści o prywatności i zasługuje na to, by powiedzieć ją
 wprost, a nie zostawić do odkrycia: bez konta i tylko ze Stripe żaden serwer

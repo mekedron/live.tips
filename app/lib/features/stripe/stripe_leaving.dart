@@ -14,11 +14,14 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import 'stripe_get_key_screen.dart';
 import 'stripe_key_sheet.dart';
+import 'stripe_send_key_screen.dart';
 import 'stripe_steps_screen.dart';
 import 'stripe_widgets.dart';
 
@@ -52,7 +55,8 @@ Future<StripeKeysAtStake?> stripeKeysAtStake(WidgetRef ref) async {
   final noted = ref.read(localStoreProvider).readStripeKeyBands(uid);
   final keys = ref.read(stripeKeyProvider.notifier);
   for (final band in repo.listBands()) {
-    if (!noted.contains(band.id)) continue;
+    // A key Stripe refused is no loss, and no use to another device.
+    if (!noted.contains(band.id) || keys.refused(band.id)) continue;
     try {
       final key = await secure.readDeviceKey(band.id);
       if (key == null || !keys.fits(band.id, key)) continue;
@@ -64,9 +68,12 @@ Future<StripeKeysAtStake?> stripeKeysAtStake(WidgetRef ref) async {
   if (here.isEmpty) return null;
 
   List<DeviceInfo>? devices;
+  // Asked for and not taken from [devicesProvider]: that one rests while a page
+  // covers the first screen, and a key may have been sent since.
   try {
     devices = await ref
-        .read(devicesProvider.future)
+        .read(deviceRegistryProvider)
+        .listDevices(uid)
         .timeout(const Duration(seconds: 4));
   } catch (_) {}
   // This device is always in its own list. Without it the list is not one.
@@ -90,12 +97,53 @@ Future<StripeKeysAtStake?> stripeKeysAtStake(WidgetRef ref) async {
   );
 }
 
-/// The yellow box of 6a. [wipe] for the dialog that changes what the device is.
+/// Asks before something that takes the keys off this device, with the box of
+/// 6a in it when there is one to lose. Comes back after a key was sent
+/// elsewhere, with the bands that are left. [wipe] for the dialog that changes
+/// what the device is.
+Future<T?> askWithStripeKeysAtStake<T>(
+  BuildContext context,
+  WidgetRef ref, {
+  bool wipe = false,
+  required Widget Function(BuildContext context, Widget? warning) builder,
+}) async {
+  final world = ref.read(rootWorldProvider);
+  while (true) {
+    final stake = await stripeKeysAtStake(ref);
+    if (!context.mounted) return null;
+    var send = false;
+    final answer = await showDialog<T>(
+      context: context,
+      builder: (context) => builder(
+        context,
+        stake == null
+            ? null
+            : StripeKeysAtStakeBox(
+                stake,
+                wipe: wipe,
+                onSend: () {
+                  send = true;
+                  Navigator.of(context).pop();
+                },
+              ),
+      ),
+    );
+    if (!send) return answer;
+    if (!context.mounted) return null;
+    await openSendStripeKey(context, ref);
+    // Another account by now: the question was not about that one.
+    if (!context.mounted || ref.read(rootWorldProvider) != world) return null;
+  }
+}
+
+/// The yellow box of 6a.
 class StripeKeysAtStakeBox extends StatelessWidget {
-  const StripeKeysAtStakeBox(this.stake, {super.key, this.wipe = false});
+  const StripeKeysAtStakeBox(this.stake,
+      {super.key, this.wipe = false, required this.onSend});
 
   final StripeKeysAtStake stake;
   final bool wipe;
+  final VoidCallback onSend;
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +164,8 @@ class StripeKeysAtStakeBox extends StatelessWidget {
         'bands': joinNames(s,
             [for (final band in stake.bands) stripeBandName(s, band.name)]),
       }),
+      link: s.t('stripe.row.send'),
+      onLink: onSend,
     );
   }
 }
@@ -245,28 +295,37 @@ Future<bool> disconnectStripeWithQuestions(
     await showStripeKeySheet(context, ref);
     return false;
   }
-  if (ref.read(appStateProvider).canChangeStripe) {
+  final app = ref.read(appStateProvider);
+  final notifier = ref.read(appStateProvider.notifier);
+  if (app.canChangeStripe) {
     if (!await _confirmDisconnect(context) || !context.mounted) return false;
     onStart();
     try {
-      return await _disconnect(context, ref);
+      return await _disconnect(context, ref, app.accountId);
     } on StripeApiException catch (e) {
       // Stripe turned the key down, so it cannot clean up.
       if (e.statusCode != 401) rethrow;
-      ref.read(appStateProvider.notifier).stripeKeyRefused();
-      if (!context.mounted) return false;
+      // The rest is about the band that was open, and its key.
+      if (!context.mounted ||
+          ref.read(appStateProvider).accountId != app.accountId) {
+        return false;
+      }
+      // The band got another key meanwhile, with which it can work.
+      if (ref.read(appStateProvider).keyInUse != app.keyInUse) rethrow;
+      notifier.stripeKeyRefused(app.keyInUse);
     }
   }
   if (!await _confirmWithoutKey(context, ref) || !context.mounted) {
     return false;
   }
   onStart();
-  return _disconnect(context, ref);
+  return _disconnect(context, ref, app.accountId);
 }
 
-Future<bool> _disconnect(BuildContext context, WidgetRef ref) async {
+Future<bool> _disconnect(
+    BuildContext context, WidgetRef ref, String bandId) async {
   final leftovers = ref.read(stripeLeftoversProvider.notifier);
-  final kept = await ref.read(stripeKeyProvider.notifier).disconnect();
+  final kept = await ref.read(stripeKeyProvider.notifier).disconnect(bandId);
   if (kept == null) return true;
   final read =
       context.mounted && await showStripeLeftovers(context, [kept.left]);
@@ -299,11 +358,14 @@ Future<bool> _confirmDisconnect(BuildContext context) async =>
     ) ??
     false;
 
-/// 6f. True for "Disconnect anyway". Whether a band that has not moved has a
-/// webhook shows only afterwards, so its row is missing here.
+enum _WithoutKey { get, create, anyway }
+
+/// 6d, or 6f when no other device has the key. True for "Disconnect anyway".
+/// Whether a band that has not moved has a webhook shows only afterwards, so
+/// its row is missing here.
 Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
   final app = ref.read(appStateProvider);
-  final anyway = await showDialog<bool>(
+  final choice = await showDialog<_WithoutKey>(
     context: context,
     builder: (context) {
       final s = context.s;
@@ -318,14 +380,20 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
             Text(s.t('stripe.warn.disc_body')),
             StripeStaysRows(webhook: app.stripeConnection?.endpointId != null),
             const SizedBox(height: 18),
-            LtPrimaryButton(
-              label: s.t('stripe.card.button'),
-              onPressed: () => Navigator.of(context).pop(false),
-            ),
+            Consumer(builder: (context, ref, _) {
+              final get = devicesToAskForKey(ref.watch(devicesProvider), app)
+                      ?.isNotEmpty ??
+                  false;
+              return LtPrimaryButton(
+                label: s.t(get ? 'stripe.warn.disc_get' : 'stripe.card.button'),
+                onPressed: () => Navigator.of(context)
+                    .pop(get ? _WithoutKey.get : _WithoutKey.create),
+              );
+            }),
             const SizedBox(height: 10),
             LtDangerButton(
               label: s.t('stripe.warn.disc_go'),
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: () => Navigator.of(context).pop(_WithoutKey.anyway),
             ),
             const SizedBox(height: 4),
             TextButton(
@@ -337,10 +405,13 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
       );
     },
   );
-  if (anyway == false && context.mounted) {
-    await openStripeSteps(context, move: app.stripeUnmoved);
+  if (choice == _WithoutKey.anyway) return true;
+  if (choice != null && context.mounted) {
+    await (choice == _WithoutKey.get
+        ? openGetStripeKey(context, ref)
+        : openStripeSteps(context, move: app.stripeUnmoved));
   }
-  return anyway ?? false;
+  return false;
 }
 
 /// What stays at Stripe, in the words of a dialog that asks before.
@@ -395,6 +466,10 @@ Future<bool> showStripeLeftovers(
     for (final band in left)
       if (band.webhook != null) band,
   ];
+  final links = [
+    for (final band in left)
+      if (band.links) band,
+  ];
   final read = await showDialog<bool>(
     context: context,
     // Nobody finds these addresses again after a tap beside the dialog.
@@ -447,33 +522,33 @@ Future<bool> showStripeLeftovers(
                   ),
                 ],
               ],
-              if (left.any((band) => band.links)) ...[
+              if (links.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(s.t('stripe.warn.left_links'),
                     style: outfitStyle(14, c.text, weight: FontWeight.w600)),
-                for (final band in left)
-                  if (band.links)
-                    Text(
-                      s.t(
-                          band.songs > 0
-                              ? 'stripe.warn.left_links_songs'
-                              : 'stripe.warn.left_links_sub',
-                          {
-                            'name': band.pageName ??
-                                stripeBandName(s, band.bandName),
-                            'count': '${band.songs}',
-                          }),
-                      style: detail,
-                    ),
-                const SizedBox(height: 10),
                 for (final livemode in {
-                  for (final band in left)
-                    if (band.links) band.livemode,
-                })
+                  for (final band in links) band.livemode,
+                }) ...[
+                  for (final band in links)
+                    if (band.livemode == livemode)
+                      Text(
+                        s.t(
+                            band.songs > 0
+                                ? 'stripe.warn.left_links_songs'
+                                : 'stripe.warn.left_links_sub',
+                            {
+                              'name': band.pageName ??
+                                  stripeBandName(s, band.bandName),
+                              'count': '${band.songs}',
+                            }),
+                        style: detail,
+                      ),
+                  const SizedBox(height: 10),
                   StripeDashboardButton(
                     label: s.t('stripe.warn.left_open_links'),
                     url: paymentLinksDashboardUrl(livemode: livemode),
                   ),
+                ],
               ],
             ],
           ),
@@ -526,18 +601,45 @@ class StripeLeftoversHost extends ConsumerStatefulWidget {
       _StripeLeftoversHostState();
 }
 
-class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost> {
+class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost>
+    with WidgetsBindingObserver {
   bool _open = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _look());
   }
 
-  void _look() {
-    if (mounted) unawaited(ref.read(stripeLeftoversProvider.notifier).show());
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _look();
+  }
+
+  void _look() {
+    if (!mounted) return;
+    unawaited(ref.read(stripeLeftoversProvider.notifier).show());
+    _settle(ask: true);
+  }
+
+  void _settle({bool ask = false}) => unawaited(
+      ref.read(stripeKeyProvider.notifier).settleLeftovers(ask: ask));
+
+  void _tellAccountGone() => ScaffoldMessenger.of(context)
+    // It takes back that nobody knows whether the account was deleted.
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(
+      content: Text(context.s.t('settings.sign_in_methods.deleted_snack')),
+      // As long as after a normal deletion.
+      duration: const Duration(seconds: 10),
+    ));
 
   Future<void> _show() async {
     if (_open) return;
@@ -563,6 +665,11 @@ class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost> {
     });
     ref.listen(authControllerProvider.select((auth) => auth.user?.uid),
         (_, _) => _look());
+    ref.listen(accountClosingProvider,
+        (_, _) => unwindToRoot(Navigator.of(context)));
+    ref.listen(accountGoneProvider, (_, _) => _tellAccountGone());
+    // What the server did after a lost answer arrives like any other change.
+    ref.listen(repoRevisionProvider, (_, _) => _settle());
     return widget.child;
   }
 }

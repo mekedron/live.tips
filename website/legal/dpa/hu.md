@@ -1,15 +1,17 @@
 ---
 title: Adatfeldolgozási megállapodás
 description: Amikor egy rajongó nevet vagy üzenetet hagy egy előadónak, az előadó dönti el, miért, a live.tips pedig az ő nevében kezeli. Ez a megállapodás rögzíti, mit tehetünk és mit nem tehetünk ezekkel az adatokkal, ahogyan azt a GDPR 28. cikke előírja.
-updated: 2026-12-23
-updated_label: Utoljára frissítve 2026. december 23-án
+updated: 2026-12-27
+updated_label: Utoljára frissítve 2026. december 27-án
 ---
 
 Ez a megállapodás a [Felhasználási feltételek](/hu/terms/) része. **Közted, az előadó** (az
-adatkezelő) és **Nikita Rabykin**, a live.tips üzemeltetője (az adatfeldolgozó) között érvényes,
-valahányszor a rajongóid személyes adatai áthaladnak egy live.tips-szerveren. A feltételekkel együtt
-fogadod el, amikor fiókot vagy borravalóoldalt hozol létre. Ha csak a Stripe-ot használod, fiók
-nélkül, semmi nem halad át a szerverünkön, és ennek a megállapodásnak nincs mire vonatkoznia.
+adatkezelő) és **Nikita Rabykin**, a live.tips üzemeltetője (az adatfeldolgozó) között
+érvényes, valahányszor a rajongóid személyes adatai áthaladnak egy live.tips-szerveren. Ebben a
+megállapodásban „a rajongóid” azokat a más embereket is jelenti, akik a Stripe-fiókodon
+keresztül fizetnek. A feltételekkel együtt fogadod el, a feltételekben leírt módokon. Ha csak a
+Stripe-ot használod, fiók nélkül, semmi nem halad át a szerverünkön, és ennek a megállapodásnak
+nincs mire vonatkoznia.
 
 ## Mit kezelünk a nevedben
 
@@ -17,8 +19,9 @@ nélkül, semmi nem halad át a szerverünkön, és ennek a megállapodásnak ni
 | --- | --- |
 | **Cél** | A borravalók és a dalkérések megjelenítése a képernyődön, a te értesítésed és a borravalóelőzményeid megőrzése |
 | **Mit teszünk velük** | Fogadás, tárolás, megjelenítés, a készülékeidre küldés, törlés |
-| **Kinek az adatai** | A rajongóidéi |
-| **Mely adatok** | Név vagy becenév, üzenet, összeg, pénznem, időpont, fizetési mód, kért dal |
+| **Kinek az adatai** | A rajongóidéi és azoké a más embereké, akik a Stripe-fiókodon keresztül fizetnek |
+| **Mely adatok** | Név vagy becenév, üzenet, összeg, pénznem, időpont, fizetési mód, a fizetés Stripe-hivatkozása, kért dal |
+| **Fizetések, amelyek nem borravalók** | Ha az Apple-lel vagy a Google-lel jelentkezel be, és az alkalmazás jelenlegi verziójában csatlakoztatod a Stripe-ot, a Stripe minden befejezett fizetési folyamatot és minden sikeres fizetést jelent nekünk a fiókodból, azzal együtt, amit a fizető félről tud. Amíg az alkalmazás egy korábbi verziójából származó Stripe-kulcs még nálunk van, a szerverünk is találkozik ezekkel a fizetésekkel, amikor kiolvassa a borravalóidat, és ha az a kulcs lehetővé tette a webhookot, a Stripe is jelenti őket nekünk. Csak azért olvassuk el őket, hogy megtaláljuk a borravalóidat, és a többiből semmit nem tárolunk. Minden kártyaolvasós fizetés borravalónak számít |
 | **Meddig** | Amíg a szolgáltatást használod. A neveket és az üzeneteket 24 hónap után eltávolítjuk. Egy fiók nélküli borravalóoldalon a kézbesítetlen borravalókat körülbelül 70 percen belül töröljük |
 
 Nem kérünk érzékeny adatokat a rajongóktól. Egy rajongó ettől még írhat valami érzékenyet egy
@@ -27,9 +30,10 @@ Nem kérünk érzékeny adatokat a rajongóktól. Egy rajongó ettől még írha
 ## Miért felelsz te
 
 Te gondoskodsz arról, hogy jogosult legyél ezeket az adatokat gyűjteni, és hogy a rajongóid
-tájékoztatást kapjanak erről. A lényeget a borravalóoldal helyetted közli velük. A Stripe fizetési
-oldala a saját Stripe-fiókod alatt jelenik meg. A rajongóid adataikkal kapcsolatos kérdéseire te
-válaszolsz, mi pedig segítünk.
+tájékoztatást kapjanak erről. A lényeget a borravalóoldal helyetted közli velük. Akik másért
+fizetnek neked, nem látják azt az oldalt, ezért őket te magad tájékoztatod. A Stripe fizetési
+oldala a saját Stripe-fiókod alatt jelenik meg. A rajongóid adataikkal kapcsolatos kérdéseire
+te válaszolsz, mi pedig segítünk.
 
 ## Mit vállalunk mi
 
@@ -40,9 +44,12 @@ válaszolsz, mi pedig segítünk.
    tiltja. Ha úgy gondoljuk, hogy egy utasítás sérti az adatvédelmi jogot, szólunk neked.
 2. **Titoktartás.** Mindenki, aki hozzáférhet az adatokhoz, köteles azokat bizalmasan kezelni. Ma ez
    egyetlen személy, az üzemeltető.
-3. **Biztonság.** Az adatok továbbítás közben és tárolva is titkosítottak. A fiókokat hozzáférési
-   szabályok választják el egymástól. A Stripe-kulcsokat másodszor is titkosítjuk egy, a Google Cloud
-   KMS-ben tartott kulccsal. A kód nyilvános.
+3. **Biztonság.** Az adatok továbbítás közben és tárolva is titkosítottak. A fiókokat
+   hozzáférési szabályok választják el egymástól. Az a Stripe-kulcs, amelyet az alkalmazás
+   jelenlegi verziójában csatlakoztatsz, a készülékeiden marad, és a szerverünk nem tudja
+   elolvasni. A webhookjaid aláírási titkait és az alkalmazás korábbi verzióiból származó, még
+   nálunk lévő Stripe-kulcsokat másodszor is titkosítjuk egy, a Google Cloud KMS-ben tartott
+   kulccsal. A kód nyilvános.
 4. **A rajongóid jogai.** Segítünk megválaszolni azokat a kérelmeket, amelyek az adatok
    megtekintésére, helyesbítésére, törlésére, korlátozására vagy hordozására, illetve a
    felhasználásuk megszüntetésére irányulnak.

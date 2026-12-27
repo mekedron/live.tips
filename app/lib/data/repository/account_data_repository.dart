@@ -9,6 +9,14 @@ import '../../domain/tip_jar.dart';
 import '../local_store.dart';
 import '../secure_store.dart';
 
+/// Waits a moment for the database's answer to [write], and throws when it is a
+/// no. A cloud database answers only with a network, so without an answer it
+/// goes on: the app has the change already, and it is sent later. False when
+/// it did: a change that is not sent yet can be lost with the app.
+Future<bool> answeredSoon(Future<void> write) => write
+    .then((_) => true)
+    .timeout(const Duration(seconds: 5), onTimeout: () => false);
+
 /// Everything a band (and the device) persists, behind one seam: the
 /// local no-account profile is served by [LocalStoreRepository] over
 /// SharedPreferences + the keychain, and a signed-in account will be served

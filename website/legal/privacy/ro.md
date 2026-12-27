@@ -1,8 +1,8 @@
 ---
 title: Politica de confidențialitate
 description: live.tips nu setează cookie-uri proprii, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
-updated: 2026-12-23
-updated_label: Ultima actualizare 23 decembrie 2026
+updated: 2026-12-27
+updated_label: Ultima actualizare 27 decembrie 2026
 ---
 
 live.tips este un borcan de bacșiș open-source pentru artiști. Este administrat de **Nikita Rabykin**,
@@ -28,9 +28,14 @@ păstrăm numele atâta timp cât păstrezi trupa” decât să pretindem că nu
 - **Nu-ți atingem niciodată banii.** Bacșișurile ajung direct de la fan în contul propriu de
   Stripe, Revolut, MobilePay sau Monzo al artistului. Nu există niciodată vreun sold live.tips.
 - **Fără cont și doar cu Stripe, cheia ta și bacșișurile tale nu ajung niciodată la un server
-  live.tips.** Dacă te autentifici, asta se schimbă: cheia ta Stripe se mută pe serverul nostru, iar
-  bacșișurile tale trec prin noi, ca să le putem pune pe celelalte dispozitive ale tale. Acesta este
-  prețul onest al autentificării și este descris în întregime mai jos.
+  live.tips.** Dacă te autentifici, bacșișurile tale trec prin noi, ca să le putem pune pe
+  celelalte dispozitive ale tale. Acesta este prețul onest al autentificării și este descris în
+  întregime mai jos.
+- **O cheie Stripe pe care o conectezi în aplicația actuală rămâne pe dispozitivele tale,** fie
+  că ești autentificat, fie că nu. Serverul nostru nu o poate citi. Cheile pe care artiștii
+  autentificați le-au conectat într-o versiune anterioară sunt încă pe serverul nostru,
+  criptate, până când artistul face trecerea sau noi le ștergem. Vezi *Cheile Stripe pe care
+  încă le păstrăm*.
 - **Notificările push sunt noi, opționale și doar pentru conturile autentificate.** Nimic nu este
   trimis către un dispozitiv care nu le-a activat niciodată, iar unui dispozitiv fără cont nu i se
   trimite niciodată vreuna.
@@ -43,10 +48,13 @@ păstrăm numele atâta timp cât păstrezi trupa” decât să pretindem că nu
 - **Noi suntem operatorul** (cel care decide de ce și cum sunt folosite datele) pentru conturi și
   dispozitive, pentru securitate și protecția împotriva abuzurilor, pentru statisticile de vizitare și
   pentru e-mailurile despre serviciu.
-- **Artistul este operatorul pentru bacșișurile fanilor săi**: numele, mesajele, sumele și cererile de
-  melodii. Noi le prelucrăm pentru artist, ca persoană împuternicită de el, conform [Acordului de
-  prelucrare a datelor](/ro/dpa/). Dacă ești fan, poți contacta artistul sau pe noi; noi îi transmitem
-  artistului ce îl privește și îl ajutăm să răspundă.
+- **Artistul este operatorul pentru bacșișurile fanilor săi**: numele, mesajele, sumele și
+  cererile de melodii. Același lucru este valabil pentru celelalte plăți despre care Stripe ne
+  anunță din contul artistului. Noi le prelucrăm și pe unele, și pe celelalte pentru artist, ca
+  persoană împuternicită de el, conform [Acordului de prelucrare a datelor](/ro/dpa/). Dacă
+  ești fan sau l-ai plătit pe artist pentru altceva, artistul este cel care răspunde pentru
+  datele tale. Poți contacta artistul sau pe noi; noi îi transmitem artistului ce îl privește
+  și îl ajutăm să răspundă.
 
 ## Acest site
 
@@ -149,10 +157,10 @@ Serverul este **Firebase**, care înseamnă Google. Există trei feluri de a ave
   furnizorul: un id de utilizator (uid) și, de obicei, o adresă de e-mail și un nume. (La Apple poți
   să îți ascunzi adresa de e-mail; Apple ne dă atunci o adresă de redirecționare în locul ei și ne
   predă numele tău doar chiar prima oară când te autentifici.)
-- **Un cont de invitat** — un cont anonim, fără e-mail și fără nume. Se sincronizează și poate fi
-  revocat, dar nu există nimic cu care să îl recuperezi dacă pierzi dispozitivul. Este un uid și nimic
-  mai mult. Cheia ta Stripe este stocată la fel ca pentru orice alt cont, dar un cont de invitat nu
-  primește notificări push.
+- **Un cont de invitat** — un cont anonim, fără e-mail și fără nume. Se sincronizează și poate
+  fi revocat, dar nu există nimic cu care să îl recuperezi dacă pierzi dispozitivul. Este un
+  uid și nimic mai mult. Bacșișurile cu cardul funcționează diferit pentru un invitat, vezi
+  *Cheia ta Stripe când te autentifici*, iar un cont de invitat nu primește notificări push.
 
 **Putem vedea acea adresă de e-mail și acel nume.** Ele apar în consola noastră Firebase, în lista de
 conturi. Le folosim ca să îți administrăm contul și, rareori, ca să îți scriem despre serviciul în sine:
@@ -168,58 +176,158 @@ altcuiva** — niciun alt cont nu îl poate citi, nici măcar ghicind adrese URL
 | Ce | De ce se află acolo |
 | --- | --- |
 | **Trupele** tale — nume, setările borcanului de bacșiș și ale metodelor de plată, textul afișului, obiectivele și **lista ta de cereri de melodii** | ca o trupă să existe pe fiecare dispozitiv pe care te autentifici |
+| **Starea conexiunii Stripe a fiecărei trupe** — test sau live, tipul și ultimele patru caractere ale cheii (`rk_live_…wxyz`), când ai conectat-o, id-ul nostru pentru conexiune, id-ul Stripe al webhookului și când a ajuns Stripe prima oară la noi | ca fiecare dispozitiv să poată arăta dacă bacșișurile cu cardul sunt conectate |
+| O **listă a bacșișurilor cu cardul stocate** — id-ul Stripe al fiecărui bacșiș, unde se află în istoricul tău și când l-am stocat, fără nume și fără mesaje | ca un bacșiș anunțat de două ori să fie stocat o singură dată |
 | **Setările aplicației**, inclusiv preferințele tale de notificare | ca un dispozitiv pe care îl adaugi să fie deja configurat |
 | **Înregistrările sesiunilor și istoricul bacșișurilor** — inclusiv **numele și mesajele pe care fanii le atașează bacșișurilor** și orice **melodie cerută de un fan** | pentru că exact acel istoric ai cerut să îl vezi pe celălalt dispozitiv |
 | **Sesiunea live** care se desfășoară chiar acum | ca un al doilea ecran să se poată alătura concertului din seara asta |
-| **Dispozitivele** tale — numele pe care fiecare și-l dă („iPhone-ul lui Nikita”), platforma și modelul lui, limba interfeței lui, când a fost văzut prima și ultima oară și (dacă ai activat notificările) un **token de push** | ca Setări → Securitate să le poată lista, ca o notificare să ajungă la dispozitivul potrivit în limba potrivită și ca tu să poți revoca unul |
+| **Dispozitivele** tale — numele pe care fiecare și-l dă („iPhone-ul lui Nikita”), platforma și modelul lui, limba interfeței lui, dacă este un dispozitiv partajat al localului, pentru ce trupe ține o cheie Stripe și ultimele patru caractere ale acelei chei, când a fost văzut prima și ultima oară și (dacă ai activat notificările) un **token de push** | ca Setări → Securitate să le poată lista, ca aplicația să îți poată spune unde se află cheia ta, ca o notificare să ajungă la dispozitivul potrivit în limba potrivită și ca tu să poți revoca unul |
 | Un mic **document de profil** — numele de cont pe care l-ai ales, furnizorul pe care l-ai folosit, ce versiune a termenilor ai acceptat, în ce limbă și când, precum și când ți-a arătat aplicația prima dată o modificare a lor | ca selectorul de conturi să îl poată eticheta și ca noi să putem ști ce termeni ți se aplică |
 | Un **flux de clopoțel** — o listă plafonată cu bacșișurile și cererile de melodii recente care au sosit cât timp nu rula niciun concert | ca să poți recupera ce ai ratat |
 
-Iar acum partea importantă, pe șleau: **fără cont și doar cu Stripe, numele și mesajul unui fan nu
-ajung niciodată pe serverul nostru. Cu cont, ele se stochează pe serverele Google, sub uid-ul
-artistului, ca parte din istoricul propriu sincronizat al acelui artist**, iar — după cum explică
-următoarele două secțiuni — **acum serverul nostru este cel care le scrie acolo.** Niciun alt cont nu
-le poate citi și nu deducem nimic din ele. În calitate de administrator al serviciului avem acces
-tehnic la baza de date și îl folosim doar ca să rulăm, să securizăm și să reparăm serviciul. Numele
-și mesajele sunt eliminate după **24 de luni**; sumele rămân atâta timp cât trăiește trupa.
+Iar acum partea importantă, pe șleau: **fără cont și doar cu Stripe, numele și mesajul unui fan
+nu ajung niciodată pe serverul nostru. Cu cont, ele se stochează pe serverele Google, sub
+uid-ul artistului, ca parte din istoricul propriu sincronizat al acelui artist**, iar — după
+cum explică secțiunile următoare — **acum cel mai adesea serverul nostru este cel care le scrie
+acolo.** Niciun alt cont nu le poate citi și nu deducem nimic din ele. În calitate de
+administrator al serviciului avem acces tehnic la baza de date și îl folosim doar ca să rulăm,
+să securizăm și să reparăm serviciul. Numele și mesajele sunt eliminate după **24 de luni**;
+sumele rămân atâta timp cât trăiește trupa.
 
 Deconectarea readuce dispozitivul în modul local. Nu șterge datele contului — vezi *Ștergerea
 lucrurilor*, mai jos.
 
-#### Cheia ta Stripe, când te autentifici, se mută pe serverul nostru
+#### Cheia ta Stripe când te autentifici
 
-Aceasta este cea mai mare schimbare și cea care merită citită cel mai mult.
+**O cheie pe care o conectezi în aplicația actuală rămâne pe dispozitivele tale.** Aplicația o
+salvează pe dispozitivul pe care o lipești și o folosește doar ca să comunice cu Stripe.
+Serverul nostru nu o poate citi și nu o poate folosi. Cheia trece prin serverul nostru doar
+dacă o transferi pe un alt dispozitiv, iar atunci este criptată și noi nu o putem deschide.
+Acest lucru este valabil cu cont, ca invitat și fără cont.
 
-**Fără cont, cheia ta restricționată Stripe nu-ți părăsește niciodată dispozitivul.** Acesta este
-Modul unu și rămâne neschimbat.
+- **Într-o aplicație instalată**, cheia stă în seiful de chei al dispozitivului.
+- **Într-un browser, și cheia unui artist autentificat stă acum în spațiul de stocare propriu
+  al acelui browser.** Este o protecție mai slabă decât un seif de chei: un script dăunător de
+  pe pagina noastră ar putea să o citească. Folosește versiunea de browser doar pe un
+  dispozitiv în care ai încredere și preferă o aplicație instalată când poți.
+- **Un alt dispozitiv primește cheia doar dacă o pui tu acolo,** lipind-o sau transferând-o,
+  vezi mai jos. Un dispozitiv fără cheie poate totuși să ruleze concerte și să îți arate
+  bacșișurile.
+- **Un dispozitiv partajat al localului nu primește niciodată o cheie.**
 
-**Când te autentifici, ea chiar pleacă — la noi.** Cheia este criptată (o cheie AES-256 per-secret, la
-rândul ei împachetată de Google Cloud KMS) și stocată pe serverul nostru, unde **niciun cont nu o poate
-citi înapoi, nici măcar al tău**. Cloud Functions-urile noastre o pot decripta: așa vorbesc cu Stripe în
-numele tău, și este singurul lucru pentru care o folosesc. Nu mai este predată niciodată vreunui
-dispozitiv.
+#### Ce păstrăm în locul cheii
 
-Pentru că acum cheia stă la noi, **aplicația ta ajunge la Stripe prin serverul nostru**, folosind o
-listă îngustă și fixă de operațiuni: crearea linkului tău de bacșiș, generarea unui link de cerere de
-melodie și citirea propriilor tale bacșișuri. În timpul unui concert, bacșișurile trec prin serverul
-nostru în drum spre ecranul tău și sunt salvate în istoricul contului tău (vezi mai jos). Dacă cheia ta
-are și permisiunea Stripe pentru webhookuri, pe care noi nu o cerem, înregistrăm un webhook pe contul
-tău Stripe, iar Stripe ne anunță atunci direct despre fiecare bacșiș, inclusiv între concerte.
+Dacă ești autentificat cu Apple sau Google, aplicația configurează un **webhook** în contul tău
+Stripe, ca bacșișurile cu cardul să ajungă pe toate dispozitivele tale. Acesta este o adresă de
+pe serverul nostru la care Stripe anunță plățile. Pentru fiecare trupă păstrăm:
 
-Așadar, spus fără eufemisme: **pentru un cont autentificat, există acum un server live.tips pe traseul
-dintre Stripe și istoricul tău.** Tot nu atingem niciodată banii — un bacșiș cu cardul este creat în
-contul tău Stripe, se decontează în soldul tău Stripe și este plătit după calendarul tău Stripe, exact
-ca înainte. Ceea ce s-a schimbat este traseul *datelor*, nu traseul *banilor*. Dacă nu te autentifici
-niciodată, nimic din toate acestea nu se aplică, iar aplicația comunică în continuare direct cu
-`api.stripe.com` și cu nimeni altcineva.
+- **secretul de semnare** al webhookului. El dovedește că o înștiințare vine cu adevărat de la
+  Stripe. Nu oferă niciun acces la contul tău Stripe. Îl stocăm criptat (o cheie AES-256
+  per-secret, la rândul ei împachetată de Google Cloud KMS);
+- **id-urile** contului tău, trupei, webhookului și webhookului pe care l-a înlocuit, precum și
+  dacă este în modul test sau live;
+- id-urile **linkului tău de bacșiș** și ale **linkurilor tale de cerere de melodie**, inclusiv
+  ale celor anterioare, cu titlurile melodiilor, ca să putem recunoaște un bacșiș;
+- un **marcaj** aleatoriu care arată care dintre trupele tale folosesc același cont Stripe, ca
+  o plată la cititorul de carduri să fie numărată o singură dată;
+- **când** ai conectat Stripe, când a ajuns Stripe prima oară la noi și cât de departe am ajuns
+  cu listarea bacșișurilor tale mai vechi.
+
+Niciun cont nu poate citi această înregistrare, nici măcar al tău. Părțile de care are nevoie
+aplicația ta sunt în tabelul de mai sus. Înregistrarea dispare când deconectezi Stripe, elimini
+trupa sau ștergi contul.
+
+**Un cont de invitat nu are webhook și, odată ce cheia unui invitat se află doar pe
+dispozitivul lui, nu păstrăm nicio astfel de înregistrare pentru ea.** Bacșișurile cu cardul
+sosesc doar cât timp aplicația este deschisă pe dispozitivul care ține cheia. Acel dispozitiv
+întreabă el însuși Stripe și salvează bacșișurile în contul invitatului. Același lucru este
+valabil pentru un artist autentificat a cărui cheie nu permite webhookuri, până când își
+creează una nouă.
+
+#### Despre ce ne anunță Stripe, și atunci când nu este un bacșiș
+
+Un webhook nu poate fi limitat la bacșișuri. **Stripe ne anunță despre fiecare checkout
+finalizat și despre fiecare plată reușită din contul tău Stripe,** inclusiv despre cele care nu
+au nicio legătură cu live.tips. O astfel de înștiințare poate conține ce știe Stripe despre
+plătitor, cum ar fi un nume, o adresă de e-mail, o sumă și ultimele cifre ale unui card.
+
+Serverul nostru citește fiecare înștiințare ca să afle dacă este vorba de un bacșiș. **Un
+bacșiș** este o plată făcută printr-unul dintre linkurile tale live.tips sau o plată la un
+cititor de carduri. Plățile la cititorul de carduri nu conțin nimic care să deosebească un
+bacșiș de o vânzare, așa că **fiecare dintre ele se consideră bacșiș**, fără nume. Când
+aplicația recuperează pentru prima dată bacșișurile mai vechi, se uită înapoi cel mult până la
+două zile înainte să fi creat trupa, așa că și vânzările la cititorul de carduri dinainte să fi
+conectat Stripe pot apărea ca bacșișuri. Dacă vinzi și lucruri cu un cititor de carduri,
+folosește pentru asta un cont Stripe separat.
+
+**Din tot restul nu stocăm nimic:** niciun nume, nicio sumă, nicio copie a înștiințării și
+nicio intrare în jurnal cu conținutul ei.
+
+În timp ce conectezi Stripe, Stripe ne anunță și despre o modificare a linkului tău de plată.
+Aplicația face acea modificare ca să testeze conexiunea, iar înștiințarea nu conține nimic
+despre un plătitor.
+
+#### Transferarea cheii pe un alt dispozitiv
+
+Poți transfera cheia între două dispozitive autentificate în contul tău. Unul arată un cod,
+celălalt îl scanează. **Cheia trece prin serverul nostru criptată, iar noi nu o putem
+deschide:** ceea ce o deschide se află doar în codul de pe ecran, iar acesta nu ajunge
+niciodată la noi. Cât timp transferul este deschis, păstrăm și id-urile trupei și ale
+dispozitivului care a făcut cererea. Cheia criptată poate fi preluată timp de cinci minute și
+doar din contul tău. Înregistrarea se șterge când celălalt dispozitiv are cheia, iar altfel în
+aproximativ 15 minute.
+
+#### Cheile Stripe pe care încă le păstrăm
+
+Versiunile anterioare ale aplicației mutau pe serverul nostru cheia unui artist autentificat
+sau a unui invitat. Dacă ai conectat Stripe în acel fel, cele de mai jos se aplică până când
+faci trecerea:
+
+- **Cheia se află încă pe serverul nostru,** criptată la fel ca secretul de semnare. Niciun
+  cont nu o poate citi înapoi, nici măcar al tău. Serverul nostru o poate decripta.
+- **O folosim doar ca să ajungem la Stripe pentru tine:** ca să creăm și să modificăm linkurile
+  tale de bacșiș și linkurile tale de cerere de melodie, ca să îți citim bacșișurile și ca să
+  administrăm un webhook acolo unde cheia permite unul. Pentru asta, aplicația ta ajunge la
+  Stripe prin serverul nostru.
+- **Împreună cu cheia păstrăm** id-urile contului tău și ale trupei, precum și linkul tău de
+  bacșiș și linkurile tale de cerere de melodie, cu titlurile melodiilor. Dacă cheia permitea
+  un webhook, păstrăm și id-ul și secretul de semnare ale acestuia.
+- **Când îți citim bacșișurile, serverul nostru dă și peste celelalte plăți din contul tău
+  Stripe.** Din ele nu stocăm nimic.
+- **O versiune anterioară a aplicației încă funcționează așa,** inclusiv pentru o cheie pe care
+  o conectezi în ea acum, atâta timp cât serverul nostru acceptă chei de la ea. Actualizează
+  aplicația ca să păstrezi o cheie nouă pe dispozitivul tău.
+
+**Cum se încheie.** Aplicația îți va cere să creezi o cheie nouă în Stripe, care apoi rămâne pe
+dispozitivul tău. Când îți cere asta, îți arată ultima zi în care o poți face. Termenul este de
+30 de zile și începe pentru toți în aceeași zi. **De îndată ce noua ta cheie este conectată,
+ștergem copia noastră a celei vechi.** Șterge cheia veche și din Stripe; aplicația îți arată
+care este.
+
+**Dacă nu faci trecerea la timp, ștergem cheia stocată după acea zi.** Poate dura ceva timp
+după acea zi. Până când este ștearsă, cheia rămâne criptată și o folosim doar așa cum este
+descris mai sus. Fanii te pot plăti în continuare, dar este posibil ca bacșișurile cu cardul să
+nu mai sosească în aplicație până când conectezi o cheie nouă. Păstrăm înregistrarea linkurilor
+de bacșiș ale trupei, fără cheie, ca linkurile tale să fie recunoscute în continuare când
+revii.
+
+#### Ce schimbă autentificarea
+
+Spus fără eufemisme: **pentru un cont autentificat, există un server live.tips pe traseul
+dintre Stripe și istoricul tău.** Tot nu atingem niciodată banii — un bacșiș cu cardul este
+creat în contul tău Stripe, se decontează în soldul tău Stripe și este plătit după calendarul
+tău Stripe. Ceea ce schimbă autentificarea este traseul *datelor*, nu traseul *banilor*. Dacă
+nu te autentifici niciodată, nimic din toate acestea nu se aplică, iar aplicația comunică în
+continuare direct cu `api.stripe.com` și cu nimeni altcineva.
 
 #### Adăugarea unui dispozitiv prin cod QR
 
 Ca să adaugi un dispozitiv, afișezi un cod QR de pe un dispozitiv deja autentificat. Codul este
-aleatoriu, **de unică folosință și expiră în două minute**, iar dispozitivul nou nu primește nimic
-până când nu apeși *confirmă* pe cel vechi. Cât timp acel schimb este deschis, păstrăm codul, numele
-pe care și l-a dat dispozitivul nou și platforma lui — iar înregistrarea se șterge când codul expiră.
-Un cod QR fotografiat nu ajută la nimic fără apăsarea ta de confirmare.
+aleatoriu, **de unică folosință și expiră în două minute**, iar dispozitivul nou nu primește
+nimic până când nu apeși *confirmă* pe cel vechi. Cât timp acel schimb este deschis, păstrăm
+codul, numele pe care și l-a dat dispozitivul nou și platforma lui — iar înregistrarea se
+șterge când codul expiră. Un cod QR fotografiat nu ajută la nimic fără apăsarea ta de
+confirmare. Adăugarea unui dispozitiv nu îi dă niciodată cheia ta Stripe.
 
 ## Cererile de melodii
 
@@ -256,9 +364,9 @@ ta este live nu trimite nimic — deja îl urmărești.
 
 ## Unde stau fizic toate acestea
 
-Cloud Firestore, Cloud Functions ale noastre și cheia Cloud KMS care împachetează secretul tău Stripe
-sunt găzduite în **Uniunea Europeană** — baza de date în multiregiunea `eur3` a Google, funcțiile și
-inelul de chei în `europe-west1`.
+Cloud Firestore, Cloud Functions ale noastre și cheia Cloud KMS care protejează secretele de
+mai sus sunt găzduite în **Uniunea Europeană** — baza de date în multiregiunea `eur3` a Google,
+funcțiile și inelul de chei în `europe-west1`.
 
 **Firebase Authentication rulează în Statele Unite.** Dacă te autentifici, id-ul tău de utilizator și,
 dacă nu ești invitat, adresa ta de e-mail și numele tău sunt prelucrate acolo. Firebase Cloud
@@ -294,12 +402,18 @@ Cum ajung bacșișurile la tine depinde de mod:
 - **Fără cont**, aplicația artistului își citește propriile bacșișuri din Stripe folosind cheia
   restricționată a artistului — direct de pe dispozitiv către `api.stripe.com`. **Pe acel traseu nu
   există niciun server live.tips.**
-- **Când ești autentificat**, cheia stă pe serverul nostru (criptată, ca mai sus), iar aplicația citește
-  bacșișurile prin acel server. Dacă cheia permite webhookuri, Stripe ne raportează și direct fiecare
-  bacșiș. Bacșișurile sunt păstrate în istoricul propriu din Firestore al acelui artist. **În acest mod
-  există un server live.tips pe traseu** — pentru datele bacșișului, niciodată pentru bani. Numele și
-  mesajul unui fan, dacă a lăsat vreunul, călătoresc cu bacșișul în istoricul propriu al acelui artist
-  și se opresc acolo.
+- **Când ești autentificat cu Apple sau Google**, Stripe anunță serverul nostru despre plăți,
+  iar noi salvăm bacșișurile în istoricul propriu din Firestore al acelui artist. Un dispozitiv
+  care ține cheia citește și el însuși bacșișurile din Stripe, în timpul unui concert și ca să
+  le recupereze pe cele anterioare, și le trimite serverului nostru, care stochează fiecare
+  bacșiș o singură dată. **În acest mod există un server live.tips pe traseu** — pentru datele
+  bacșișului, niciodată pentru bani. Numele și mesajul unui fan, dacă a lăsat vreunul,
+  călătoresc cu bacșișul în istoricul propriu al acelui artist și se opresc acolo. Împreună cu
+  fiecare bacșiș păstrăm referința Stripe a plății.
+- **Ca invitat**, dispozitivul citește bacșișurile direct din Stripe și le salvează în
+  istoricul propriu din Firestore al invitatului.
+- **Cât timp încă păstrăm o cheie anterioară**, aplicația citește bacșișurile din Stripe prin
+  serverul nostru.
 
 ## Releul — doar dacă Revolut, MobilePay sau Monzo sunt activate
 
@@ -388,11 +502,11 @@ să știm dacă lucrul acesta este folosit măcar. Este un număr. Nu conține d
 
 | Cine | Ce primește | De ce |
 | --- | --- | --- |
-| **Google (Firebase)** | Conturile, datele sincronizate ale unui artist autentificat, cheia Stripe criptată, releul, tokenii de push și livrarea lor, jurnalele de server | Contul opțional, releul opțional și notificările push |
-| **Google Cloud KMS** | Cheia care împachetează secretul Stripe al unui artist autentificat (niciodată secretul în clar) | Menținerea cheii Stripe stocate ilizibilă în repaus |
+| **Google (Firebase)** | Conturile, datele sincronizate ale unui artist autentificat, secretul de semnare criptat, o cheie Stripe pe care încă o păstrăm (criptată), o cheie aflată pe drum între două dispozitive (criptată, iar noi nu o putem deschide), înștiințările pe care ni le trimite Stripe, releul, tokenii de push și livrarea lor, jurnalele de server | Contul opțional, releul opțional și notificările push |
+| **Google Cloud KMS** | Cheile care împachetează un secret de semnare sau o cheie Stripe pe care încă o păstrăm (niciodată secretul în clar) | Menținerea lor ilizibile în repaus |
 | **Apple** | Autentificarea ta, dacă folosești Autentificare cu Apple, și notificările push pe dispozitivele Apple | Autentificarea și notificările push |
 | **Servicii de curs valutar** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | Adresa IP a dispozitivului care cere cursurile zilei | Afișarea sumelor într-o singură monedă |
-| **Stripe** | Datele de plată ale fanului, în calitate de operator independent; și, pentru un artist autentificat, cererile pe care serverul nostru le face cu cheia lui și eventualele evenimente de bacșiș trimise către webhookul nostru | Bacșișurile cu cardul |
+| **Stripe** | Datele de plată ale fanului, în calitate de operator independent; cererile pe care aplicația le face cu cheia artistului, direct de pe dispozitiv; și, cât timp încă păstrăm o cheie anterioară, cererile pe care serverul nostru le face cu ea | Bacșișurile cu cardul |
 | **Cloudflare** | IP-ul și user-agentul oricui încarcă acest site; statisticile de vizitare descrise mai sus; și IP-ul fanului, pentru verificarea Turnstile de pe pagina de bacșiș. Și DNS-ul nostru. | Livrarea și protejarea site-ului, numărarea vizitelor, ținerea boților departe de formularul de bacșiș |
 | **Resend** | Adresa de e-mail, numele și textul unui mesaj pe care îl trimitem unui utilizator autentificat | Trimiterea de e-mailuri de la live.tips |
 | **GitHub** | IP-ul și user-agentul oricui încarcă acest site | Găzduirea site-ului |
@@ -404,13 +518,16 @@ Nu vindem nimic nimănui, iar pe acea listă nu mai există nimeni altcineva.
 ## Temeiul legal, dacă ai nevoie de unul (GDPR)
 
 - Menținerea unui cont pe care l-ai cerut, sincronizarea propriilor tale date pe propriile tale
-  dispozitive, păstrarea cheii tale Stripe, rularea releului pentru un artist care l-a activat și
-  trimiterea unui push pe care l-ai activat: **executarea unui contract** cu artistul, articolul 6
-  alineatul (1) litera (b).
-- Afișarea bacșișului unui fan pe ecranul artistului și păstrarea lui în istoricul artistului:
-  **interesul legitim**, articolul 6 alineatul (1) litera (f). Interesul este al artistului, de a
-  vedea și de a înregistra bacșișurile pe care le primește. Numele și mesajul sunt opționale, iar tu
-  te poți opune.
+  dispozitive, conectarea contului tău Stripe, trecerea unei chei criptate între dispozitivele
+  tale, păstrarea unei chei Stripe anterioare până când faci trecerea, rularea releului pentru
+  un artist care l-a activat și trimiterea unui push pe care l-ai activat: **executarea unui
+  contract** cu artistul, articolul 6 alineatul (1) litera (b).
+- Pentru bacșișurile fanilor și pentru celelalte plăți pe care le vedem în contul Stripe al
+  unui artist, artistul decide, iar noi acționăm pentru artist. Temeiul legal este așadar al
+  artistului: în mod normal **interesul legitim**, articolul 6 alineatul (1) litera (f), de a
+  vedea și de a înregistra bacșișurile pe care le primește și de a le găsi printre plățile
+  sale. Numele și mesajul sunt opționale, iar tu te poți opune. Din plățile care nu sunt
+  bacșișuri nu stocăm nimic.
 - Limitarea ratei, Turnstile, cotele bazate pe IP-uri hashuite și revocarea dispozitivelor:
   **interesul legitim**, articolul 6 alineatul (1) litera (f), de a împiedica distrugerea de către
   boți și fraudă a unui serviciu gratuit și deschis, și de a păstra conturile artiștilor în siguranță.
@@ -419,37 +536,54 @@ Nu vindem nimic nimănui, iar pe acea listă nu mai există nimeni altcineva.
   a ști dacă proiectul este folosit și de a le spune utilizatorilor lui ce îi afectează. Te poți opune
   oricăreia dintre ele, oricând.
 
-Nu ești obligat să ne dai date. Fără cont pur și simplu nu putem oferi sincronizarea, iar
-fără cheia ta Stripe nu putem afișa bacșișurile cu cardul. Nu luăm în privința ta, prin mijloace
-automatizate, decizii care produc efecte juridice sau efecte similare semnificative.
+Nu ești obligat să ne dai date. Fără cont pur și simplu nu putem oferi sincronizarea, iar fără
+o cheie Stripe pe unul dintre dispozitivele tale aplicația nu poate conecta bacșișurile cu
+cardul. Nu luăm în privința ta, prin mijloace automatizate, decizii care produc efecte juridice
+sau efecte similare semnificative.
 
 ## Ștergerea lucrurilor
 
 Asta contează mai mult decât orice promisiune pe care am putea-o face în legătură cu ea, așa că iată
 exact ce există astăzi.
 
+- **Cheia ta Stripe**: deconectarea din cont o șterge de pe acel dispozitiv. Deconectarea
+  Stripe în aplicație o șterge de pe dispozitivul pe care faci asta; celelalte dispozitive ale
+  tale își păstrează copia până când o elimini de acolo sau te deconectezi din cont. Doar
+  ștergerea cheii în Stripe îi pune capăt peste tot.
+- **Webhookul**: când deconectezi Stripe, elimini o trupă sau îți ștergi contul pe un
+  dispozitiv care ține cheia, aplicația elimină webhookul din contul tău Stripe. Cât timp încă
+  păstrăm o cheie anterioară, serverul nostru face asta în locul ei. Fără o cheie nu o poate
+  face niciunul dintre ele, iar aplicația îți spune ce a rămas în Stripe de șters de către
+  tine. În orice caz ștergem ce se află la noi și respingem tot ce mai trimite Stripe.
 - **Fără cont**: elimină-ți profilurile din aplicație, apoi dezinstaleaz-o. Dacă ai avut o pagină de
   bacșiș, șterge-o mai întâi; altfel, este ștearsă după 90 de zile de inactivitate.
 - **O trupă**: eliminarea unei trupe din aplicație șterge datele din cloud ale acelei trupe —
-  setările, cheile, sesiunile, istoricul ei de bacșișuri, pagina ei de bacșiș și intrările ei din
-  fluxul de clopoțel — împreună cu copia de pe dispozitiv. Ștergerea se încheie la scurt timp după ce
-  o elimini.
+  setările, secretul de semnare, o cheie Stripe pe care încă o păstrăm, sesiunile, istoricul ei
+  de bacșișuri, pagina ei de bacșiș și intrările ei din fluxul de clopoțel — împreună cu copia
+  de pe dispozitiv. Ștergerea se încheie la scurt timp după ce o elimini.
 - **O pagină de bacșiș**: șterge-o sau regenereaz-o din aplicație și este ștearsă din releu pe loc,
   inclusiv orice bacșișuri în așteptare.
 - **Notificările push**: oprește-le pe un dispozitiv și tokenul lui de push este șters. Fluxul de
   clopoțel se golește odată cu trupa sau cu contul.
-- **Un dispozitiv**: Setări → Securitate îți listează dispozitivele. Poți revoca unul sau te poți
-  deconecta peste tot în altă parte. Deconectarea peste tot în altă parte încheie celelalte sesiuni;
-  un singur dispozitiv revocat este deconectat data viitoare când este online.
-- **Întregul tău cont**: aplicația îl șterge, din setările de autentificare ale contului tău, împreună
-  cu fiecare trupă, pagină de bacșiș, istoric și dispozitiv care ține de el, cu cheia Stripe pe care o
-  păstrăm și cu orice webhook pe care l-am adăugat. Dacă nu poți intra în aplicație, scrie la
-  **[contact@live.tips](mailto:contact@live.tips)** și o vom face noi, de mână.
-- **Ce rămâne o vreme**: înregistrările tehnice necesare pentru a finaliza ștergerea și pentru a
-  ignora mesajele repetate de la Stripe, timp de câteva zile, și eventualele copii de rezervă ale
-  bazei de date până când expiră. Produsele, prețurile, linkurile de cereri de melodii și plățile din
-  propriul cont Stripe al artistului îi aparțin artistului și rămân acolo; artistul poate dezactiva
-  linkurile în Stripe.
+- **Un dispozitiv**: Setări → Securitate îți listează dispozitivele. Poți revoca unul sau te
+  poți deconecta peste tot în altă parte. Deconectarea peste tot în altă parte încheie
+  celelalte sesiuni; un singur dispozitiv revocat este deconectat data viitoare când este
+  online, iar cheia lui Stripe este ștearsă atunci. Un dispozitiv furat poate păstra cheia, așa
+  că șterge acea cheie și din Stripe.
+- **Întregul tău cont**: aplicația îl șterge, din setările de autentificare ale contului tău,
+  împreună cu fiecare trupă, pagină de bacșiș, istoric și dispozitiv care ține de el, cu
+  secretele de semnare și cu orice cheie Stripe pe care încă o păstrăm. Celelalte dispozitive
+  ale tale părăsesc apoi singure contul și îi șterg cheile Stripe: cel pe care aplicația este
+  deschisă, la scurt timp după aceea, iar cel pe care este închisă sau care este offline, când
+  deschizi data viitoare aplicația pe el cu o conexiune la internet. Dacă nu poți intra în
+  aplicație, scrie la **[contact@live.tips](mailto:contact@live.tips)** și o vom face noi, de
+  mână.
+- **Ce rămâne o vreme**: înregistrările tehnice necesare pentru a finaliza ștergerea, pentru a
+  împiedica celelalte dispozitive ale tale să scrie într-un cont șters și pentru a ignora
+  mesajele repetate de la Stripe, timp de câteva zile, și eventualele copii de rezervă ale
+  bazei de date până când expiră. Produsele, prețurile, linkurile de cereri de melodii și
+  plățile din propriul cont Stripe al artistului îi aparțin artistului și rămân acolo; artistul
+  poate dezactiva linkurile în Stripe.
 - **Conturile nefolosite**: nu ștergem automat un cont pentru că nu este folosit. Șterge-l tu sau
   cere-ne nouă să o facem.
 

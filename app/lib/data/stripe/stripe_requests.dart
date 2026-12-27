@@ -505,13 +505,14 @@ class StripeRequests {
   Future<TipsPage> listTips({
     String? startingAfter,
     int limit = 25,
+    Duration patience = const Duration(seconds: 20),
   }) async {
     final response = await client.get('checkout/sessions', query: {
       'status': 'complete',
       'expand[]': 'data.payment_link',
       'limit': '$limit',
       'starting_after': ?startingAfter,
-    });
+    }, patience: patience);
 
     final tips = <Tip>[];
     for (final item in (response['data'] as List? ?? const [])) {

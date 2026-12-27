@@ -26,6 +26,18 @@ service cloud.firestore {
              >= get(/databases/$(database)/documents/users/$(uid)/private/security).data.sessionsValidAfterMs;
     }
 
+    // A new or changed document. An ID token outlives its account by up to an
+    // hour, so a device that has not heard of the deletion, or that comes back
+    // with writes it saved offline, could write into the emptied subtree.
+    // functions/src/account.ts keeps accountDeletions/{uid} from the start of a
+    // deletion until no such token can be left. Reading and deleting stay
+    // allowed. Cost note: one more document read per write, and a third of the
+    // 10 a rule may make.
+    function mayWrite(uid) {
+      return isOwner(uid) && notRevoked(uid)
+        && !exists(/databases/$(database)/documents/accountDeletions/$(uid));
+    }
+
     // A user's own subtree. Nothing inside is visible to any other uid —
     // cross-account reads are impossible by construction, URL-guessing
     // included. NO recursive owner wildcard here: overlapping matches are
@@ -35,7 +47,8 @@ service cloud.firestore {
     // matched explicitly instead; anything unlisted falls to default deny.
     match /users/{uid} {
       // Root profile doc.
-      allow read, write: if isOwner(uid) && notRevoked(uid);
+      allow read, delete: if isOwner(uid) && notRevoked(uid);
+      allow create, update: if mayWrite(uid);
 
       // Bands and everything nested under them (secrets/v1, sessions,
       // relayTips, the stripeLedger, and the old stripeTips queue — the
@@ -55,16 +68,17 @@ service cloud.firestore {
       // conditions can become a plain "no stripeKey".
       match /bands/{document=**} {
         allow read, delete: if isOwner(uid) && notRevoked(uid);
-        allow create: if isOwner(uid) && notRevoked(uid)
+        allow create: if mayWrite(uid)
           && !('stripeKey' in request.resource.data);
-        allow update: if isOwner(uid) && notRevoked(uid)
+        allow update: if mayWrite(uid)
           && (!('stripeKey' in request.resource.data)
               || request.resource.data.stripeKey == resource.data.get('stripeKey', null));
       }
 
       // App settings (settings/app today).
       match /settings/{document=**} {
-        allow read, write: if isOwner(uid) && notRevoked(uid);
+        allow read, delete: if isOwner(uid) && notRevoked(uid);
+        allow create, update: if mayWrite(uid);
       }
 
       // Live-session coordination (live/current): the account's devices
@@ -72,7 +86,8 @@ service cloud.firestore {
       // heartbeat the leader lease, edit the goal, and stop. One doc for
       // the whole account — that IS the "one session at a time" invariant.
       match /live/{document=**} {
-        allow read, write: if isOwner(uid) && notRevoked(uid);
+        allow read, delete: if isOwner(uid) && notRevoked(uid);
+        allow create, update: if mayWrite(uid);
       }
 
       // Device registry. The app creates and maintains its own doc (name,
@@ -83,10 +98,10 @@ service cloud.firestore {
       // revoked:true back to false.
       match /devices/{deviceId} {
         allow read: if isOwner(uid) && notRevoked(uid);
-        allow create: if isOwner(uid) && notRevoked(uid)
+        allow create: if mayWrite(uid)
           && request.resource.data.revoked == false
           && !('revokedAtMs' in request.resource.data);
-        allow update: if isOwner(uid) && notRevoked(uid)
+        allow update: if mayWrite(uid)
           && request.resource.data.revoked == resource.data.revoked
           && request.resource.data.get('revokedAtMs', null) == resource.data.get('revokedAtMs', null);
         allow delete: if false;
@@ -122,7 +137,7 @@ service cloud.firestore {
         }
         allow get: if isOwner(uid) && notRevoked(uid)
           && (resource == null || open(resource.data));
-        allow create: if isOwner(uid) && notRevoked(uid)
+        allow create: if mayWrite(uid)
           && transferId.matches('^[A-Za-z0-9-]{20,64}$')
           && request.resource.data.keys().hasOnly(['deviceId', 'bandId', 'createdAt'])
           && request.resource.data.keys().hasAll(['deviceId', 'bandId', 'createdAt'])
@@ -131,7 +146,7 @@ service cloud.firestore {
           && request.resource.data.bandId is string
           && request.resource.data.bandId.matches('^[A-Za-z0-9_-]{1,64}$')
           && request.resource.data.createdAt == request.time;
-        allow update: if isOwner(uid) && notRevoked(uid)
+        allow update: if mayWrite(uid)
           && open(resource.data)
           && !('sealed' in resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sealed'])
@@ -190,8 +205,9 @@ service cloud.firestore {
     // Quota buckets (salted IP hashes, uid day-buckets): server-only.
     match /rateLimits/{key} { allow read, write: if false; }
 
-    // Account deletions in flight (functions/src/account.ts): the ledger that
-    // makes a deletion resumable. Server-only, and not even readable by the
+    // Account deletions (functions/src/account.ts): the ledger that makes one
+    // resumable, and for a few hours after it what mayWrite() asks for.
+    // Server-only, and not even readable by the
     // uid it names — that account is being erased, and a client that could
     // write here could forge "already done" over a deletion that never ran.
     match /accountDeletions/{uid} { allow read, write: if false; }
