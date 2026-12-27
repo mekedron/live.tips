@@ -48,7 +48,7 @@ arrive between `init` and `ready` are queued and replayed in order.
 `jarPct`/`jarPctAfter`/`deltaPct` are **fractions of the vessel's capacity in
 [0, 1]**: `1.0` = the vessel is full and (with a commanded rollover) moves
 to the full ones at its sides. The level is always read in or on the vessel
-itself: money in a jar, a heap on a hat, beer in a glass. Only `1.0` adds a
+itself: money in a jar, a heap on a hat, a tin or a bucket, beer in a glass. Only `1.0` adds a
 dozen coins on the table around it; a beer glass is simply full to the rim.
 In beer the **top of the foam at the glass is the level**, the same for lager
 and stout: the head takes its room from the beer below it, so a thick head
@@ -113,8 +113,8 @@ if it fills another vessel, that one follows. If `scene`, `vessel`, `money`,
 at once, without events. The count always converges to the host's `bankedJars`.
 The sides show at most 12 full vessels, 6 on a narrow stage; a further one
 lands and fades away, and the HUD carries the true count. The motion of the
-change belongs to the vessel and the scene: in a scene with a bar (`pub`) a full
-beer is pushed along the counter and keeps its foam.
+change belongs to the vessel and the scene: a full hat, tin or bucket
+is poured into a leather bag, and in a scene with a bar (`pub`) a full beer is pushed along the counter and keeps its foam.
 
 `contract.html` plays these sequences and prints PASS or FAIL.
 

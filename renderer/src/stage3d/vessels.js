@@ -12,6 +12,7 @@
  * packing fields (rIn, fillBottom/fillTop, mouthR…) keep driving the pour.
  */
 import * as THREE from '../vendor/three.module.min.js';
+import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 
 export const MM = 0.21 / 25.75;
 export const COINS_PER_LITER = 556;
@@ -21,20 +22,24 @@ export const AVG_COIN_VALUE = 0.785;
 // 20 / 50 / 100 / 125 / 250 / 500 / 1,000 / 1,500 / 3,000 / 6,000 euros.
 // Full means full to the top: the height decides, not the worth of the coins.
 export const CONTAINERS = [
-  { key: 'caviar', kind: 'jar',    label: 'Caviar jar — 95 ml',  liters: 0.095, bodyD: 71,  bodyH: 52,  neckD: 56 },
-  { key: 'tin',    kind: 'mug',    label: 'Tin can — 0.3 L',     liters: 0.3,   bodyD: 78,  bodyH: 84,  fill: 0.92 },
+  //
+  // What makes the jars tell apart: `lid` (LIDS below), `sides` a faceted body,
+  // `belly` a rounded one, `clip` the wire of a clip-top jar, `paper` a label.
+  // `coinR` larger coins: small ones turn into noise in a big vessel.
+  { key: 'caviar', kind: 'jar',    label: 'Caviar jar — 95 ml',  liters: 0.095, bodyD: 76,  bodyH: 50,  neckD: 64, lid: 'flat' },
+  // Heap vessels: not transparent, so the money grows over the rim (heap.js).
+  { key: 'tin',    kind: 'heap',   label: 'Tin can — 0.3 L', model: 'tin', change: 'pour' },
   { key: 'mug',    kind: 'mug',    label: 'Beer mug — 0.5 L',    liters: 0.5,   bodyD: 82,  bodyH: 98,  fill: 0.97, handle: true },
-  // A heap vessel: not transparent, so the money grows over the rim (heap.js).
   // Holds 100 like the beer mug, which an older app shows in its place.
   { key: 'hat',    kind: 'heap',   label: 'Hat with a feather', model: 'hat', change: 'pour' },
-  { key: 'jar05',  kind: 'jar',    label: 'Jar — 0.5 L',         liters: 0.5,   bodyD: 86,  bodyH: 130, neckD: 66 },
-  { key: 'jar1',   kind: 'jar',    label: 'Jar — 1 L',           liters: 1,     bodyD: 106, bodyH: 166, neckD: 76 },
-  { key: 'jar2',   kind: 'jar',    label: 'Jar — 2 L',           liters: 2,     bodyD: 122, bodyH: 214, neckD: 82 },
+  { key: 'jar05',  kind: 'jar',    label: 'Jar — 0.5 L',         liters: 0.5,   bodyD: 98,  bodyH: 114, neckD: 74, sides: 8 },
+  { key: 'jar1',   kind: 'jar',    label: 'Jar — 1 L',           liters: 1,     bodyD: 104, bodyH: 166, neckD: 88, lid: 'dome', clip: true },
+  { key: 'jar2',   kind: 'jar',    label: 'Jar — 2 L',           liters: 2,     bodyD: 124, bodyH: 218, neckD: 74, lid: 'zinc' },
   { key: 'stage',  kind: 'stage',  label: 'Stage jar — stylized 2 L' },
-  { key: 'jar3',   kind: 'jar',    label: 'Jar — 3 L',           liters: 3,     bodyD: 153, bodyH: 242, neckD: 84 },
-  { key: 'jar5',   kind: 'jar',    label: 'Pickle jar — 5 L',    liters: 5,     bodyD: 170, bodyH: 290, neckD: 110 },
-  { key: 'bucket', kind: 'bucket', label: 'Bucket — 10 L',       liters: 10,    bodyD: 260, bodyH: 230, botD: 220, fill: 0.96 },
-  { key: 'bowl',   kind: 'sphere', label: 'Fishbowl — 20 L',     liters: 20,    bodyD: 340, bodyH: 330, neckD: 180, fill: 0.64 },
+  { key: 'jar3',   kind: 'jar',    label: 'Jar — 3 L',           liters: 3,     bodyD: 190, bodyH: 212, neckD: 112, belly: 0.2, lid: 'button', coinR: 0.118 },
+  { key: 'jar5',   kind: 'jar',    label: 'Pickle jar — 5 L',    liters: 5,     bodyD: 182, bodyH: 280, neckD: 146, lid: 'green', paper: 'pickle', coinR: 0.145 },
+  { key: 'bucket', kind: 'heap',   label: 'Bucket — 10 L', model: 'bucket', change: 'pour' },
+  { key: 'bowl',   kind: 'sphere', label: 'Fishbowl — 20 L',     liters: 20,    bodyD: 340, bodyH: 330, neckD: 180, fill: 0.64, coinR: 0.2 },
 
   // Drink vessels: they fill with LIQUID, not coins (fillMode), and their
   // visual mesh comes from a real model when `model` names one (models.js;
@@ -71,16 +76,22 @@ function hatBrim(d, a) {
   return 0.99 + 0.2 * Math.max(0, d - 0.75) + t * t * (3 - 2 * t) * wave;
 }
 
+// Numbers of the models in models-src. The floor lies just under the rim: the front
+// of the rim hides everything deeper at the stage's 11° camera, and the first coin
+// has to be seen lying on something.
+const HEAPS = {
+  hat: { R: 1.24, footR: 0.66, topY: 1.1, mouthR: 0.62, heap: { floor: 0.875, height: 1.30, open: 0.735, openY: 1.0, r0: 0.60, r1: 1.02, brim: hatBrim } },
+  tin: { R: 0.91, footR: 0.88, topY: 1.28, mouthR: 0.58, heap: { floor: 1.145, height: 1.02, open: 0.80, openY: 1.28, r0: 0.50, r1: 0.86, brim: () => 1.25 } },
+  bucket: { R: 1.05, footR: 0.80, topY: 1.24, mouthR: 0.62, heap: { floor: 1.085, height: 1.12, open: 0.89, openY: 1.24, r0: 0.56, r1: 0.97, brim: () => 1.22 } },
+};
+
 function shapeSpec(c) {
   if (c.kind === 'heap') {
-    // Numbers of models-src/hat.py. The lining is a shallow floor just under
-    // the rim: the front of the brim hides everything deeper at the stage's 11°
-    // camera, and the first coin has to be seen lying on something.
-    const heap = { floor: 0.875, height: 1.30, open: 0.735, openY: 1.0, r0: 0.60, r1: 1.02, brim: hatBrim };
+    const { heap, ...size } = HEAPS[c.key];
     return {
       key: c.key, kind: 'heap', heap, model: c.model,
-      R: 1.24, footR: 0.66, coinR: 0.15, coinH: 0.032, layerStep: 0.031,
-      topY: 1.1, mouthR: 0.62, dropY: heap.floor + heap.height + 0.25,
+      coinR: 0.15, coinH: 0.032, layerStep: 0.031, ...size,
+      dropY: heap.floor + heap.height + 0.25,
       fillBottom: heap.floor, fillTop: heap.floor + heap.height,
       rIn: (y) => (y < heap.openY ? heap.open : 9),
       centerY: 1.155, camSpan: 3.3,
@@ -108,17 +119,20 @@ function shapeSpec(c) {
   const R = (c.bodyD / 2) * MM;
   const H = c.bodyH * MM;
   const wall = Math.max(0.02, Math.min(0.04, R * 0.07));
+  const big = (c.coinR || 0.105) / 0.105;
   const spec = {
     key: c.key, kind: c.kind, liters: c.liters, handle: c.handle,
     R, H, wall,
-    coinH: 0.018,               // real €2 thickness (2.2 mm)
-    layerStep: 0.018 * 1.42,    // settled layer pitch incl. tilts
+    coinR: c.coinR || 0.105,
+    coinH: 0.018 * big,               // real €2 thickness (2.2 mm)
+    layerStep: 0.018 * 1.42 * big,    // settled layer pitch incl. tilts
+    lid: c.lid, sides: c.sides, clip: c.clip, paper: c.paper,
     density: 0.86,              // coins per layer ≈ (rIn/coinR)² × density
     fillBottom: wall + 0.05,
   };
   if (c.kind === 'jar') {
     const neckR = (c.neckD / 2) * MM;
-    const shoulderH = Math.max(0.06, Math.min(H * 0.18, (R - neckR) * 1.2 + 0.04));
+    const shoulderH = Math.max(0.06, Math.min(H * 0.18, (R * (1 - (c.belly || 0)) - neckR) * 1.2 + 0.04));
     const neckH = Math.max(0.05, Math.min(15 * MM, H * 0.2));
     spec.wallTop = H - shoulderH - neckH;
     spec.shoulderEnd = spec.wallTop + shoulderH;
@@ -126,9 +140,12 @@ function shapeSpec(c) {
     spec.topY = H;
     spec.fillTop = Math.min(spec.shoulderEnd + 0.06, H - 0.06); // up into the neck, under the lid
     spec.mouthR = neckR - wall * 0.8;
+    // the body's radius: straight, or rounded with its widest place a little below the middle
+    spec.body = (y) => R * (1 - (c.belly || 0) * ((y / spec.wallTop - 0.45) / 0.55) ** 2);
+    const flat = c.sides ? Math.cos(Math.PI / c.sides) : 1; // coins fit between the flat faces
     spec.rIn = (y) => {
-      const rb = R - wall, rn = neckR - wall * 0.8;
-      if (y <= spec.wallTop) return rb;
+      if (y <= spec.wallTop) return spec.body(y) * flat - wall;
+      const rb = spec.body(spec.wallTop) * flat - wall, rn = neckR - wall * 0.8;
       if (y >= spec.shoulderEnd) return rn;
       const k = (y - spec.wallTop) / (spec.shoulderEnd - spec.wallTop);
       const s = k * k * (3 - 2 * k);
@@ -139,13 +156,6 @@ function shapeSpec(c) {
     spec.fillTop = H * (c.fill || 0.88);
     spec.mouthR = R - wall;
     spec.rIn = () => R - wall;
-  } else if (c.kind === 'bucket') {
-    const rBot = (c.botD / 2) * MM;
-    spec.rBot = rBot;
-    spec.topY = H;
-    spec.fillTop = H * (c.fill || 0.9);
-    spec.mouthR = R - wall;
-    spec.rIn = (y) => rBot + (R - rBot) * Math.min(1, Math.max(0, y / H)) - wall;
   } else if (c.kind === 'glass') {
     // Tapered drinking glass: straight cone from foot to rim. The analytic
     // rIn stays authoritative for the liquid even when a modeled mesh stands
@@ -227,13 +237,59 @@ export function applyModelProfile(spec, profile, floorY = null) {
   rebuildLiquidMaps(spec);
 }
 
-/** The lid that closes a full vessel: { r, h, y }. null for a glass of beer. */
+// Lids: outline from the top, [part of the radius, part of the height]. On a full
+// vessel only the money may be gold.
+const SCREW = [[0, 1], [0.86, 1], [0.95, 0.93], [1, 0.76], [1, 0.2], [1.02, 0.12], [1.02, 0], [0.9, 0]];
+const LIDS = {
+  red: { color: 0x9a2a2c, line: SCREW },
+  green: { color: 0x2c6a48, line: SCREW },
+  flat: { color: 0x24466e, line: SCREW, tall: 0.8 },
+  zinc: { color: 0x9aa4ad, metal: 0.7, line: [[0, 0.9], [0.72, 0.9], [0.76, 1], [0.93, 1], [1, 0.86], [1, 0.62], [1.04, 0.56], [1, 0.5], [1, 0.12], [1.05, 0.06], [1.05, 0], [0.9, 0]], tall: 1.25 },
+  dome: { color: 0xa9cfd2, shiny: true, line: [[0, 1], [0.4, 0.98], [0.66, 0.86], [0.84, 0.6], [0.92, 0.36], [1.03, 0.34], [1.03, 0.06], [0.9, 0]], tall: 1.1 },
+  button: { color: 0xd9cdb6, line: [[0, 1], [0.2, 1], [0.27, 0.93], [0.27, 0.72], [0.18, 0.6], [0.18, 0.5], [0.8, 0.42], [1, 0.3], [1.02, 0.05], [0.9, 0]], tall: 1.7 },
+};
+
+/** The lid that closes a full vessel: { r, h, y, color, line … }. null for a glass of beer. */
 export function lidShape(spec) {
   if (spec.fillMode === 'liquid' || spec.kind === 'heap') return null;
+  const look = LIDS[spec.lid || 'red'];
   const r = spec.kind === 'jar' ? spec.neckR * 1.15
     : spec.kind === 'sphere' ? spec.mouthR * 1.02 : spec.R * 1.07;
-  const h = Math.max(0.05, Math.min(0.13, r * 0.26));
-  return { r, h, y: spec.topY - h * 0.62 };
+  const h = Math.max(0.05, Math.min(0.13, r * 0.26)) * (look.tall || 1);
+  return { ...look, r, h, y: spec.topY - h * (look.line === SCREW ? 0.62 : 0.3) };
+}
+
+/** Turns a round body into one with flat faces; the shoulder leads back to a round neck. */
+export function facet(geo, spec) {
+  const p = geo.attributes.position, step = (Math.PI * 2) / spec.sides;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const a = Math.atan2(z, x), off = a - Math.round(a / step) * step;
+    const up = Math.min(1, Math.max(0, (y - spec.wallTop) / (spec.shoulderEnd - spec.wallTop)));
+    const k = 1 + (Math.cos(step / 2) / Math.cos(off) - 1) * (1 - up);
+    p.setXYZ(i, x * k, y, z * k);
+  }
+  geo.computeVertexNormals();
+  // the first and the last column are the same place
+  const n = geo.attributes.normal, rows = geo.parameters.points.length, last = geo.parameters.segments * rows;
+  for (let j = 0; j < rows; j++) {
+    const v = [0, 1, 2].map((c) => n.getComponent(j, c) + n.getComponent(last + j, c)), l = Math.hypot(...v) || 1;
+    for (let c = 0; c < 3; c++) { n.setComponent(j, c, v[c] / l); n.setComponent(last + j, c, v[c] / l); }
+  }
+  return geo;
+}
+
+/** The wire and the rubber ring of a clip-top jar → { wire, rubber } */
+export function clipParts(spec, small = false) {
+  const { neckR, topY, shoulderEnd } = spec, r = neckR * 1.05, w = neckR * 0.035, y0 = (shoulderEnd + topY) / 2 - 0.02;
+  const ring = new THREE.TorusGeometry(r, w, small ? 3 : 6, small ? 16 : 40).rotateX(Math.PI / 2).translate(0, y0, 0);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), d = neckR * 0.22, out = [ring];
+  const line = (pts) => out.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.2), small ? 8 : 20, w, small ? 3 : 6));
+  // the clasp hangs at the right, the hinge stands at the left
+  line([V(r, y0, d), V(r * 1.16, y0 - neckR * 0.12, d), V(r * 1.2, y0 - neckR * 0.42, d * 0.8), V(r * 1.2, y0 - neckR * 0.42, -d * 0.8), V(r * 1.16, y0 - neckR * 0.12, -d), V(r, y0, -d)]);
+  line([V(-r, y0, d), V(-r * 1.12, y0 + neckR * 0.12, d), V(-r * 1.12, y0 + neckR * 0.12, -d), V(-r, y0, -d)]);
+  const rubber = new THREE.TorusGeometry(neckR * 1.06, neckR * 0.05, small ? 4 : 8, small ? 16 : 40).rotateX(Math.PI / 2).translate(0, topY - neckR * 0.02, 0);
+  return { wire: mergeGeometries(out.map((g) => g.toNonIndexed())), rubber };
 }
 
 // Lathe profile for a container spec — the glass silhouette.
@@ -244,10 +300,12 @@ export function vesselProfile(spec, small = false) {
   if (spec.kind === 'jar') {
     const { R, wallTop, shoulderEnd, neckR, topY } = spec;
     const rimH = Math.min(0.05, (topY - shoulderEnd) * 0.45);
-    P(0.001, 0); P(R * 0.8, 0); P(R * 0.95, R * 0.06); P(R, R * 0.2);
-    P(R, wallTop);
-    P(R * 0.96, wallTop + (shoulderEnd - wallTop) * 0.4);
-    P((R + neckR) * 0.5, wallTop + (shoulderEnd - wallTop) * 0.8);
+    const body = spec.body || (() => R), foot = body(0), top = body(wallTop), low = Math.min(R * 0.2, wallTop * 0.4);
+    P(0.001, 0); P(foot * 0.8, 0); P(foot * 0.95, low * 0.3); P(body(low), low);
+    if (body(low) !== top) for (let i = 1, n = small ? 5 : 12; i < n; i++) { const y = low + (wallTop - low) * (i / n); P(body(y), y); }
+    P(top, wallTop);
+    P(top * 0.96, wallTop + (shoulderEnd - wallTop) * 0.4);
+    P((top + neckR) * 0.5, wallTop + (shoulderEnd - wallTop) * 0.8);
     P(neckR * 1.02, shoulderEnd);
     P(neckR, shoulderEnd + 0.01);
     P(neckR, topY - rimH);
@@ -259,11 +317,6 @@ export function vesselProfile(spec, small = false) {
     const { R, topY } = spec;
     P(0.001, 0); P(R * 0.85, 0); P(R, R * 0.15);
     P(R, topY - 0.02); P(R * 1.04, topY - 0.01); P(R * 1.04, topY); P(R * 0.9, topY);
-  } else if (spec.kind === 'bucket') {
-    const { R, rBot, topY } = spec;
-    P(0.001, 0); P(rBot * 0.9, 0); P(rBot, 0.04);
-    P(R, topY - 0.03);
-    P(R * 1.06, topY - 0.015); P(R * 1.06, topY); P(R * 0.93, topY);
   } else if (spec.kind === 'glass') {
     // procedural pint: thick foot, straight tapered wall, thin rim — the
     // fallback silhouette when the vessel's model is absent or fails to parse
