@@ -56,7 +56,8 @@ Future<StripeKeysAtStake?> stripeKeysAtStake(WidgetRef ref) async {
   final noted = ref.read(localStoreProvider).readStripeKeyBands(uid);
   final keys = ref.read(stripeKeyProvider.notifier);
   for (final band in repo.listBands()) {
-    if (!noted.contains(band.id)) continue;
+    // A key Stripe refused is no loss, and no use to another device.
+    if (!noted.contains(band.id) || keys.refused(band.id)) continue;
     try {
       final key = await secure.readDeviceKey(band.id);
       if (key == null || !keys.fits(band.id, key)) continue;
@@ -313,7 +314,9 @@ Future<bool> disconnectStripeWithQuestions(
           ref.read(appStateProvider).accountId != app.accountId) {
         return false;
       }
-      notifier.stripeKeyRefused();
+      // The band got another key meanwhile, with which it can work.
+      if (ref.read(appStateProvider).keyInUse != app.keyInUse) rethrow;
+      notifier.stripeKeyRefused(app.keyInUse);
     }
   }
   if (!await _confirmWithoutKey(context, ref) || !context.mounted) {
@@ -651,6 +654,8 @@ class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost>
     });
     ref.listen(authControllerProvider.select((auth) => auth.user?.uid),
         (_, _) => _look());
+    ref.listen(accountClosingProvider, (_, _) =>
+        Navigator.of(context).popUntil((route) => route.isFirst));
     ref.listen(accountGoneProvider, (_, _) => _tellAccountGone());
     // What the server did after a lost answer arrives like any other change.
     ref.listen(repoRevisionProvider, (_, _) => _settle());

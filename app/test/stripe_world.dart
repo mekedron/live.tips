@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -12,6 +13,7 @@ import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/device_kind.dart';
@@ -33,14 +35,31 @@ class FakeStripe {
   final endpoints = <String, Map<String, dynamic>>{};
   final links = <String, Map<String, dynamic>>{};
   final requests = <({String method, String path, String key})>[];
+
+  /// How often the short list of Home was asked for.
+  int homeLists = 0;
   final events = <Map<String, dynamic>>[];
   final sessions = <Map<String, dynamic>>[];
   final charges = <Map<String, dynamic>>[];
 
   bool offline = false;
 
+  /// No request gets an answer, and none fails.
+  bool silent = false;
+
+  /// Stripe itself is down.
+  bool outage = false;
+
+  /// Keys that ran out. Stripe says so with another code than for a deleted
+  /// one.
+  final expired = <String>{};
+
   /// Runs before the next change is made.
   Future<void> Function()? onWrite;
+
+  /// Holds an answer back until it completes. What Stripe says is decided
+  /// after that.
+  Future<void>? Function(String path, String key)? slow;
 
   /// Requests of this method that never arrive.
   String? lost;
@@ -67,6 +86,12 @@ class FakeStripe {
             request.headers['Authorization']!.replaceFirst('Bearer ', '');
         final path = request.url.path.replaceFirst('/v1/', '');
         requests.add((method: request.method, path: path, key: key));
+        if (path == 'checkout/sessions' &&
+            request.url.queryParameters['limit'] == '5') {
+          homeLists++;
+        }
+        if (silent) await Completer<void>().future;
+        await slow?.call(path, key);
         if (request.method != 'GET') await onWrite?.call();
         final (status, body) = _answer(request, path, key);
         return http.Response(jsonEncode(body), status,
@@ -79,6 +104,10 @@ class FakeStripe {
 
   (int, Map<String, dynamic>) _answer(
       http.Request request, String path, String key) {
+    if (outage) return _error(500, 'api_error', 'Something went wrong for $key');
+    if (expired.contains(key)) {
+      return _error(401, 'api_key_expired', 'Expired API Key provided: $key');
+    }
     final known = keys[key];
     if (known == null) {
       return _error(401, 'invalid_api_key', 'Invalid API Key provided: $key');
@@ -209,6 +238,9 @@ class FakeLiveTips {
   /// How many of the next catch-up calls the server is not ready for.
   int waiting = 0;
 
+  /// The key the server holds for a band that has not moved.
+  String? serverKey;
+
   /// Webhooks the server says it could not remove, of a key it held.
   List<String> stranded = const [];
 
@@ -233,6 +265,28 @@ class FakeLiveTips {
         }
         return answer;
       };
+
+  /// stripe-proxy.ts, for the lists and for one change.
+  Future<Map<String, dynamic>> _proxy(Map<String, dynamic> args) async {
+    final client = StripeClient(serverKey!, httpClient: stripe.client());
+    try {
+      final query = {'limit': '${(args['params'] as Map)['limit']}'};
+      switch (args['op']) {
+        case 'listTips':
+          final page = await client.get('checkout/sessions', query: query);
+          return {'sessions': page['data'], 'hasMore': page['has_more']};
+        case 'listEvents':
+          final page = await client.get('events', query: query);
+          return {'events': page['data'], 'hasMore': page['has_more']};
+        default:
+          return await client.post('products/p', {});
+      }
+    } on StripeApiException catch (e) {
+      throw _Passed(e);
+    } on StripeNetworkException {
+      throw FakeFunctionsException('unavailable', 'could not reach Stripe');
+    }
+  }
 
   Future<Map<String, dynamic>> _run(
       String uid, String name, Map<String, dynamic> args) async {
@@ -284,6 +338,8 @@ class FakeLiveTips {
           },
         });
         return {'replacedEndpointId': replaced};
+      case 'stripeProxy' when serverKey != null:
+        return _proxy(args);
       case 'stripeDisconnect':
         await band.update({'stripeConnection': FieldValue.delete()});
         return {'ok': true, 'strandedEndpoints': stranded};
@@ -300,6 +356,19 @@ class FakeLiveTips {
         return const {};
     }
   }
+}
+
+/// Stripe's no on its way through the server, stripe-connect.ts
+/// `stripeToHttpsError`.
+class _Passed extends FakeFunctionsException {
+  _Passed(this.error)
+      : super(error.isAuthError ? 'failed-precondition' : 'invalid-argument',
+            'Stripe rejected the stored key');
+  final StripeApiException error;
+
+  @override
+  Object? get details =>
+      {'stripeStatus': error.statusCode, 'stripeCode': error.code};
 }
 
 /// The server's no, with its reason.
@@ -329,6 +398,9 @@ class StripeWorld {
   /// How long devices watch a broken connection before they repair it.
   Duration repairDelay = Duration.zero;
   late final FakeLiveTips liveTips;
+
+  /// What the server says about an account. Null is no answer at all.
+  final exists = <String, bool>{};
 
   DocumentReference<Map<String, dynamic>> bandDoc([String id = band]) =>
       db.doc('users/$uid/bands/$id');
@@ -415,6 +487,7 @@ class StripeWorld {
                   displayName: 'Casey',
                   providers: guest ? const [] : const [AccountKind.google]))),
       firestoreProvider.overrideWithValue(db),
+      accountExistsProvider.overrideWithValue((uid) async => exists[uid]),
       stripeHttpClientProvider.overrideWithValue(stripe.client),
       stripeRepairDelayProvider.overrideWithValue(repairDelay),
       accountCallablesProvider.overrideWithValue(liveTips.forUser),
@@ -424,6 +497,7 @@ class StripeWorld {
         kind: kind.name,
         canScan: canScan,
         describe: () async => DeviceDescription(name: id, platform: 'ios'),
+        accountExists: (uid) async => exists[uid],
       )),
       ...also,
     ]);

@@ -299,6 +299,53 @@ void main() {
       expect(text(phone, 'Waiting for tablet to save the key'), findsOneWidget);
     });
 
+    testWidgets('a key Stripe turned down during the question is not sent',
+        (tester) async {
+      final (w, phone, tablet) = await two(tester);
+      await show(tester, {
+        phone: () => const StripeSendKeyScreen(),
+        tablet: () => const StripeGetKeyScreen(),
+      });
+      await scan(tester, phone, shown(tester, tablet));
+      phone.container
+          .read(appStateProvider.notifier)
+          .stripeKeyRefused(phone.app.keyInUse);
+      await tap(tester, phone, 'Send the key');
+      expect(text(phone, 'This device has no key for Neon Foxes'),
+          findsOneWidget);
+      expect((await transfers(tester, w)).single, isNot(contains('sealed')));
+    });
+
+    for (final (what, breaks, says) in <(String, void Function(StripeWorld), String)>[
+      ('an expired key', (w) => w.stripe.expired.add(key), 'does not fit'),
+      (
+        'a missing permission',
+        (w) => w.stripe.allow(key, denied: {'payment_links'}),
+        'does not fit'
+      ),
+      ('an outage', (w) => w.stripe.outage = true, 'No connection to Stripe'),
+    ]) {
+      testWidgets("nothing of Stripe's own words is shown: $what",
+          (tester) async {
+        final (w, phone, tablet) = await two(tester);
+        await show(tester, {
+          phone: () => const StripeSendKeyScreen(),
+          tablet: () => const StripeGetKeyScreen(),
+        });
+        await scan(tester, phone, shown(tester, tablet));
+        breaks(w);
+        await tap(tester, phone, 'Send the key');
+        expect(text(tablet, says), findsOneWidget);
+        for (final shown in tester.widgetList<RichText>(find.byType(RichText))) {
+          expect(
+              shown.text.toPlainText(),
+              isNot(matches(RegExp(
+                  r'Exception|HTTP|_expired|_error|_required|[rs]k_(test|live)|acct_|went wrong'))));
+        }
+        expect(tablet.secure.values, isEmpty);
+      });
+    }
+
     testWidgets('a check without a network can be repeated without a new code',
         (tester) async {
       final (w, phone, tablet) = await two(tester);
@@ -822,7 +869,7 @@ void main() {
         'another one', (tester) async {
       final (w, phone, _) = await two(tester);
       final tablet = w.db.doc('users/$_uid/devices/tablet');
-      phone.container.read(appStateProvider.notifier).stripeKeyRefused();
+      phone.container.read(appStateProvider.notifier).stripeKeyRefused(phone.app.keyInUse);
       for (final (tail, offered) in [('abcd', false), ('wxyz', true)]) {
         await tester.runAsync(() =>
             tablet.update(DeviceRegistry.stripeKeyFields({_band: tail})));
@@ -866,6 +913,28 @@ void main() {
         expect(await phone.key, key);
       });
     }
+
+    testWidgets('a key Stripe turned down is not offered to another device',
+        (tester) async {
+      final (_, phone, _) = await two(tester);
+      phone.container
+          .read(appStateProvider.notifier)
+          .stripeKeyRefused(phone.app.keyInUse);
+      for (final (page, question) in [
+        (() => const _Opens(confirmSignOut), 'Sign out?'),
+        (() => const SettingsRouteScreen(), 'Wipe this device?'),
+      ]) {
+        await show(tester, {phone: page});
+        await _ask(tester, on(phone, find.byType(Scaffold)), settle);
+        expect(text(phone, question), findsWidgets);
+        expect(text(phone, 'The only device with your Stripe key'),
+            findsNothing);
+        expect(text(phone, 'Send the key to another device'), findsNothing);
+      }
+      await show(tester, {phone: () => const StripeKeyScreen()});
+      expect(text(phone, 'Stripe no longer accepts'), findsWidgets);
+      expect(text(phone, 'Send the key to another device'), findsNothing);
+    });
 
     testWidgets('unsent it warns again', (tester) async {
       final (_, phone, _) = await two(tester);

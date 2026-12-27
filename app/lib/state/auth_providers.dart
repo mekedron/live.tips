@@ -134,6 +134,18 @@ final accountServiceProvider = Provider<AccountService>((ref) {
   return AccountService(functions: functions);
 });
 
+/// [forgetCloudAccountOnDevice] for an account whose session has ended by
+/// itself, which is why nobody can name its bands any more.
+final forgetAccountProvider = Provider<Future<void> Function(String uid)>(
+    (ref) => (uid) => forgetCloudAccountOnDevice(ref, uid, const []));
+
+/// Whether an account still exists: [fetchAccountExists], asked through the
+/// default app, which is there whatever became of the account's own session.
+final accountExistsProvider = Provider<Future<bool?> Function(String uid)>(
+    (ref) => (uid) => fetchAccountExists(
+        ref.read(accountSessionsProvider).defaultFunctions(kFunctionsRegion),
+        uid));
+
 /// Every profile this device knows (the local one plus signed-in Firebase
 /// accounts) and which is active. Persisted device-wide in prefs.
 class AccountsDirectoryNotifier extends Notifier<AccountsDirectory> {
@@ -795,6 +807,15 @@ class AuthController extends Notifier<AuthState> {
   }
 }
 
+/// The bands of account [uid] while it is signed in and open. Once its session
+/// is gone, the repository of the profile without an account stands in, and the
+/// bands of that profile stay on this device.
+List<String> _cloudBandIds(Ref ref, String uid) => [
+      if (ref.read(authControllerProvider).user?.uid == uid)
+        for (final band in ref.read(accountDataRepositoryProvider).listBands())
+          band.id,
+    ];
+
 /// SIGN OUT, as the word promises: the account's Firebase session ends AND the
 /// account leaves this device — the cached copies of its profiles, their
 /// keychain secrets, the memory of which profile it was on, and its row in the
@@ -831,10 +852,7 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       // Named while the account's repository is still standing: the sign-out
       // below swaps it for the local profile's, and the only list of the
       // profiles this device cached goes with it.
-      final bandIds = [
-        for (final band in ref.read(accountDataRepositoryProvider).listBands())
-          band.id,
-      ];
+      final bandIds = _cloudBandIds(ref, uid);
       // Drop this device's push registration while the account's session can
       // still write it (afterwards the handle is dead and the rules say no).
       // Intent goes too: signing out IS leaving this device, and a stale
@@ -865,11 +883,6 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       await forgetCloudAccountOnDevice(ref, uid, bandIds);
     });
 
-/// [forgetCloudAccountOnDevice] for an account whose session has ended by
-/// itself, which is why nobody can name its bands any more.
-final forgetAccountProvider = Provider<Future<void> Function(String uid)>(
-    (ref) => (uid) => forgetCloudAccountOnDevice(ref, uid, const []));
-
 /// Account [uid] was deleted on the server: it goes from this device, too, and
 /// its session ends. The artist may have opened another account meanwhile, which
 /// stays as it is. Returns whether [uid] was still the open one.
@@ -881,15 +894,22 @@ final leaveDeletedAccountProvider =
     Provider<Future<bool> Function(String uid)>((ref) => (uid) async {
           final local = ref.read(localStoreProvider);
           final secure = ref.read(secureStoreProvider);
-          final bandIds =
-              ref.read(accountsDirectoryProvider).activeAccountId == uid
-                  ? ref
-                      .read(accountDataRepositoryProvider)
-                      .listBands()
-                      .map((b) => b.id)
-                      .toList()
-                  : const <String>[];
-          for (final id in {...bandIds, ...local.readStripeKeyBands(uid)}) {
+          final shared = local.bandsBesides(uid);
+          final locked = <String>[];
+          final bandIds = {
+            ..._cloudBandIds(ref, uid),
+            ?local.readActiveCloudBand(uid),
+            ...local.readStripeKeyBands(uid),
+          };
+          for (final id in bandIds) {
+            if (shared.contains(id)) {
+              try {
+                await returnKey(ref, id, from: uid);
+              } catch (_) {
+                locked.add(id);
+              }
+              continue;
+            }
             try {
               await secure.wipeAccount(id);
             } catch (_) {
@@ -900,7 +920,16 @@ final leaveDeletedAccountProvider =
             await local.wipeAccount(id);
           }
           await local.clearStripeKeyBands(uid);
+          // Locked keychain: with the note the next look at the account tries
+          // again.
+          for (final id in locked) {
+            await local.noteStripeKeyBand(uid, id);
+          }
           await local.clearActiveCloudBand(uid);
+          await local.clearPendingTermsAcceptance(uid);
+          if (local.readCloudUploadPending()?.uid == uid) {
+            await local.clearCloudUploadPending();
+          }
           // The account is gone; the device falls back to another it did not
           // choose. Land on the chooser, not auto-opened into the fallback's
           // lone profile — the same rule sign-out obeys
@@ -918,8 +947,25 @@ final leaveDeletedAccountProvider =
           // entry so you can come back, and there is nothing left to come back
           // to.
           await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+          // The open profile may be one that just got its key back.
+          if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
           return open;
         });
+
+/// Band [id] is gone from account [from] and stays here, because something else
+/// on this device has it, too. The profile without an account finds a key only
+/// under the name it had before the upload.
+Future<void> returnKey(Ref ref, String id, {required String from}) async {
+  final local = ref.read(localStoreProvider);
+  if (local.readAccountsRegistry()?.contains(id) != true) return;
+  final secure = ref.read(secureStoreProvider);
+  final key = await secure.readDeviceKey(id);
+  if (key == null) return;
+  if (await secure.readApiKey(id) == null) await secure.writeApiKey(id, key);
+  final others = local.readStripeKeyAccounts().difference({from});
+  if (others.any((uid) => local.readStripeKeyBands(uid).contains(id))) return;
+  await secure.deleteDeviceKey(id);
+}
 
 /// Everything this device holds FOR the cloud account [uid], dropped: the
 /// keychain secrets and device-local blobs of [bandIds] (the profiles it

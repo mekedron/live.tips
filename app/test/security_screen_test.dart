@@ -203,8 +203,10 @@ Future<_DeleteHarness> _pumpDelete(
         ))
         .withActive(user.uid),
   );
+  await localStore.noteStripeKeyBand(user.uid, 'band_1');
   final secure = FakeSecureStore({
     '${SecureStore.kApiKeyBase}_$kTestAccountId': 'sk_test_seeded',
+    '${SecureStore.kDeviceKeyBase}_band_1': 'rk_test_seeded',
   });
   final service = account ?? FakeAccountService();
   await tester.pumpWidget(
@@ -504,7 +506,9 @@ void main() {
     // The server erases the account; the device lets go of its copy only then.
     expect(harness.account.calls, 1);
     expect(harness.store.readAccountsDirectory()!.contains('uid_1'), isFalse);
-    expect(await harness.secure.readApiKey(kTestAccountId), isNull);
+    expect(await harness.secure.readDeviceKey('band_1'), isNull);
+    // The profile without an account keeps its own.
+    expect(await harness.secure.readApiKey(kTestAccountId), 'sk_test_seeded');
     expect(find.text('Your account and everything in it are gone.'),
         findsOneWidget);
   });

@@ -3,7 +3,7 @@
 /// queries over expiresAt fields.
 
 import { Timestamp, type Firestore, type Query } from "firebase-admin/firestore";
-import { resumeAccountDeletions } from "./account";
+import { closeAccountDeletions, resumeAccountDeletions } from "./account";
 import { db } from "./store";
 
 const BATCH = 250;
@@ -130,6 +130,8 @@ export async function sweepAccountDeletionsHandler(): Promise<void> {
   const firestore = db();
   const finished = await resumeAccountDeletions(firestore, Date.now(), DELETION_GRACE_MS);
   if (finished > 0) console.log(`sweepAccountDeletions: finished ${finished} unfinished account deletions`);
+  const closed = await closeAccountDeletions(firestore, Date.now());
+  if (closed > 0) console.log(`sweepAccountDeletions: closed ${closed} account deletions`);
 }
 
 /** Quota buckets outlive their usefulness after ~2h; clear them hourly. */

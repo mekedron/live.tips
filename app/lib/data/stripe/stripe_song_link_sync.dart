@@ -1,8 +1,8 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../domain/song_request_settings.dart';
-import 'stripe_client.dart';
 import 'stripe_hook_api.dart';
+import 'stripe_problem.dart';
 import 'stripe_requests.dart';
 
 /// What one editor save did to the band's Stripe song links.
@@ -11,7 +11,7 @@ class SongLinkSyncOutcome {
     required this.songs,
     required this.failures,
     required this.capReached,
-    this.refused = false,
+    this.keyProblem,
   });
 
   /// The library with fresh link records stamped on (and records the sync
@@ -30,8 +30,9 @@ class SongLinkSyncOutcome {
   /// is not transient, and saving again will not fix it.
   final bool capReached;
 
-  /// Stripe did not accept the key.
-  final bool refused;
+  /// A failure that saving again does not repair: Stripe did not accept the
+  /// key, or the key lacks a permission.
+  final StripeProblem? keyProblem;
 }
 
 /// Diffs the song library against its own [SongEntry.stripe] records and
@@ -76,10 +77,11 @@ class StripeSongLinkSync {
   }) async {
     var failures = 0;
     var capReached = false;
-    var refused = false;
+    StripeProblem? keyProblem;
     void failed(Object e) {
       failures++;
-      if (e is StripeApiException && e.statusCode == 401) refused = true;
+      final problem = stripeProblemOf(e);
+      if (problem.needsNewKey) keyProblem = problem;
     }
 
 
@@ -161,7 +163,7 @@ class StripeSongLinkSync {
       songs: songs,
       failures: failures,
       capReached: capReached,
-      refused: refused,
+      keyProblem: keyProblem,
     );
   }
 }

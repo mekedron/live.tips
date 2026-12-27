@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,89 @@ Future<void> _seedDevice(
 }
 
 void main() {
+  group('a missing entry', () {
+    late FakeFirebaseFirestore db;
+    bool? exists;
+    setUp(() => db = FakeFirebaseFirestore());
+    DeviceRegistry registry() => DeviceRegistry(
+          db: db,
+          deviceId: _thisDevice,
+          describe: () async =>
+              const DeviceDescription(name: 'Phone', platform: 'ios'),
+          accountExists: (_) async => exists,
+        );
+    Future<bool> there() async =>
+        (await db.doc('users/$_uid/devices/$_thisDevice').get()).exists;
+
+    test('is not written into an account that was deleted', () async {
+      exists = false;
+      expect(await registry().registerThisDevice(_uid), isFalse);
+      expect(await registry().touch(_uid), isFalse);
+      expect(await there(), isFalse);
+    });
+
+    test('is written when the account is there, or nobody can say', () async {
+      for (final answer in [true, null]) {
+        db = FakeFirebaseFirestore();
+        exists = answer;
+        expect(await registry().touch(_uid), isFalse);
+        expect(await there(), isTrue);
+        expect(await registry().touch(_uid), isTrue);
+      }
+    });
+
+    group('with the answers of the real rules', () {
+      late _Ruled ruled;
+      var described = 0;
+      setUp(() {
+        ruled = _Ruled(db);
+        described = 0;
+      });
+      DeviceRegistry phone() => DeviceRegistry(
+            db: ruled,
+            deviceId: _thisDevice,
+            describe: () async {
+              described++;
+              return const DeviceDescription(name: 'Phone', platform: 'ios');
+            },
+            accountExists: (_) async => exists,
+          );
+
+      test('it is written again', () async {
+        exists = true;
+        expect(await phone().touch(_uid), isFalse);
+        expect(await there(), isTrue);
+        expect(await phone().touch(_uid), isTrue);
+      });
+
+      test('but not into an account that was deleted', () async {
+        exists = false;
+        expect(await phone().touch(_uid), isFalse);
+        expect(described, 1, reason: 'it did try');
+        expect(await there(), isFalse);
+      });
+
+      test('nor while the account is being deleted', () async {
+        exists = true;
+        ruled.beingDeleted = true;
+        expect(await phone().touch(_uid), isFalse);
+        expect(await there(), isFalse);
+      });
+    });
+
+    test('is reported, and reported again when it is back', () async {
+      final seen = <bool>[];
+      final sub = registry().watchOwnEntryMissing(_uid).listen(seen.add);
+      await pumpEventQueue();
+      exists = true;
+      await registry().registerThisDevice(_uid);
+      await pumpEventQueue();
+      expect(seen.first, isTrue);
+      expect(seen.last, isFalse);
+      await sub.cancel();
+    });
+  });
+
   test('the entry says whether live.tips can scan there', () async {
     final db = FakeFirebaseFirestore();
     DeviceRegistry registry(bool canScan) => DeviceRegistry(
@@ -132,4 +216,57 @@ void main() {
     expect(doc.data()!['revoked'], isFalse);
     expect(doc.data()!.containsKey('revokedAtMs'), isFalse);
   });
+}
+
+/// The database as firestore.rules leaves it to a signed-in device: an update
+/// of a missing document is refused, and every write while the account is being
+/// deleted.
+class _Ruled extends Fake implements FirebaseFirestore {
+  _Ruled(this.db);
+
+  final FakeFirebaseFirestore db;
+  bool beingDeleted = false;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _RuledDevices(this, db.collection(path));
+}
+
+// ignore: subtype_of_sealed_class
+class _RuledDevices extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  _RuledDevices(this.rules, this.devices);
+
+  final _Ruled rules;
+  final CollectionReference<Map<String, dynamic>> devices;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _RuledDevice(rules, devices.doc(path));
+}
+
+// ignore: subtype_of_sealed_class
+class _RuledDevice extends Fake
+    implements DocumentReference<Map<String, dynamic>> {
+  _RuledDevice(this.rules, this.device);
+
+  final _Ruled rules;
+  final DocumentReference<Map<String, dynamic>> device;
+
+  static final _refused = FirebaseException(
+      plugin: 'cloud_firestore', code: 'permission-denied');
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      device.get();
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) async =>
+      rules.beingDeleted ? throw _refused : await device.set(data);
+
+  @override
+  Future<void> update(Map<Object, Object?> data) async =>
+      rules.beingDeleted || !(await device.get()).exists
+          ? throw _refused
+          : await device.update(data);
 }

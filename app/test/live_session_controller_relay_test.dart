@@ -435,7 +435,7 @@ void main() {
       expect(state, isNotNull);
       expect(state!.session.totalMinor, 700,
           reason: 'the tip landed; only the fan page mirror went stale');
-      expect(state.lastError, isNull);
+      expect(state.problem, isNull);
     });
   });
 

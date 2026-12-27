@@ -3,12 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../core/external_link.dart';
 
 import '../../core/currencies.dart';
-import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
-import '../../data/stripe/stripe_client.dart';
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
@@ -90,6 +87,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     }
     final requests = ref.read(stripeRequestsProvider);
     if (requests == null) return;
+    final key = ref.read(appStateProvider).keyInUse;
 
     setState(() {
       _busy = true;
@@ -105,19 +103,10 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       );
       await ref.read(stripeKeyProvider.notifier).announceTipLink(requests, jar);
       if (mounted) setState(() => _created = jar);
-    } on StripeApiException catch (e) {
-      if (!mounted || await stripeKeyWasRefused(context, ref, e) || !mounted) {
-        return;
-      }
-      setState(
-        () => _error = e.isPermissionError
-            ? context.s.t('setup.error_permission', {
-                'message': e.friendlyMessage,
-              })
-            : e.friendlyMessage,
-      );
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (!mounted) return;
+      final text = await tellStripeError(context, ref, key, e);
+      if (mounted) setState(() => _error = text);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -187,10 +176,10 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
             .read(stripeKeyProvider.notifier)
             .disconnect(ref.read(appStateProvider).accountId);
       }
-    } on StripeApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = context.s.t('stripe.disconnect_failed'));
+      }
     }
   }
 
@@ -427,17 +416,6 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
               height: 1.45,
               color: c.danger,
             ),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => openExternal(apiKeysDashboardUrl(
-                livemode: !ref.read(appStateProvider).isTestMode)),
-            icon: Icon(
-              Icons.open_in_new_rounded,
-              size: 18,
-              color: c.textSecondary,
-            ),
-            label: Text(context.s.t('setup.edit_key_permissions')),
           ),
         ],
         const SizedBox(height: 20),

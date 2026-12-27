@@ -36,6 +36,7 @@ import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/features/stripe/stripe_widgets.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/deleted_accounts.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/root_world.dart';
@@ -1187,20 +1188,24 @@ void main() {
         final (w, device, _) = await tried(tester, withKey: withKey);
         await erase(tester, w);
         final again = await restart(tester, w, device, signedIn: false);
-        expect(again.secure.values, isEmpty);
-        expect(again.local.readStripeKeyBands(StripeWorld.uid), isEmpty);
-        expect(
-            again.container
-                .read(accountsDirectoryProvider)
-                .contains(StripeWorld.uid),
-            isFalse);
-        // Nobody can know, so nothing is switched off.
+        // Nobody can know, so the key stays and nothing is switched off.
+        bool known() => again.container
+            .read(accountsDirectoryProvider)
+            .contains(StripeWorld.uid);
+        expect(await again.key, withKey ? key : isNull);
+        expect(known(), isTrue);
         expect(cleanUp, findsOneWidget);
         expect(linkWorks(w), isTrue);
-        // Nothing here names the account any more once the list is read.
         await tester.tap(find.text('Done'));
         await settle(tester);
         expect(again.local.readStripeLeftovers(), isEmpty);
+        // Now the server says that the account is gone.
+        w.exists[StripeWorld.uid] = false;
+        await tester.runAsync(
+            () => again.container.read(deletedAccountsProvider).look());
+        expect(again.secure.values, isEmpty);
+        expect(again.local.readStripeKeyAccounts(), isEmpty);
+        expect(known(), isFalse);
       });
 
       testWidgets('4. $which: a deleted account does not stay open',

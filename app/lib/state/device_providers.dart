@@ -49,6 +49,7 @@ final deviceRegistryProvider = Provider<DeviceRegistry>((ref) => DeviceRegistry(
       // Through the provider, not the bare function: tests override it so
       // registration doesn't hang on the device-info platform channel.
       describe: ref.watch(describeDeviceProvider),
+      accountExists: ref.watch(accountExistsProvider),
     ));
 
 /// How this device names itself when asking to be let into an account —
@@ -78,6 +79,13 @@ final ownDeviceRevokedProvider = StreamProvider<bool>((ref) {
   if (uid == null) return Stream.value(false);
   final registry = ref.watch(deviceRegistryProvider);
   return registry.watchOwnRevocation(uid, registry.deviceId);
+});
+
+/// See [DeviceRegistry.watchOwnEntryMissing]. Always false when signed out.
+final ownEntryMissingProvider = StreamProvider<bool>((ref) {
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
+  if (uid == null) return Stream.value(false);
+  return ref.watch(deviceRegistryProvider).watchOwnEntryMissing(uid);
 });
 
 /// The URL this app was launched with, captured at the very top of main()

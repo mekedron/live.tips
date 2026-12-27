@@ -14,7 +14,8 @@ import '../../state/terms_notice.dart';
 /// Invisible: has the open band's Stripe key looked after when the app starts,
 /// when another band opens, when a set starts, when the terms it waited for are
 /// accepted and when another device changed the connection. What could not be
-/// checked is checked again when the app comes back to the front.
+/// checked is checked again when the app comes back to the front. The keys of
+/// bands that were deleted on another device go.
 class StripeKeyGuard extends ConsumerStatefulWidget {
   const StripeKeyGuard({super.key, required this.child});
 
@@ -44,8 +45,13 @@ class _StripeKeyGuardState extends ConsumerState<StripeKeyGuard>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _due) unawaited(_check());
+    if (state != AppLifecycleState.resumed) return;
+    if (_due) unawaited(_check());
+    _forgetDeletedBands();
   }
+
+  void _forgetDeletedBands() =>
+      unawaited(ref.read(stripeKeyProvider.notifier).forgetDeletedBands());
 
   Future<void> _check() async {
     if (!mounted) return;
@@ -71,10 +77,11 @@ class _StripeKeyGuardState extends ConsumerState<StripeKeyGuard>
         _due = false;
         unawaited(_check());
       }
+      _forgetDeletedBands();
     });
     ref.listen(liveSessionProvider.select((live) => live != null),
         (previous, live) {
-      if (live) unawaited(_check());
+      live ? unawaited(_check()) : _forgetDeletedBands();
     });
     // What waited for the terms goes on once they are accepted.
     ref.listen(termsAcceptedProvider.select((accepted) => accepted.value),

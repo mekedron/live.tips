@@ -13,6 +13,7 @@ import '../data/stripe/stripe_client.dart';
 import '../data/stripe/stripe_connector.dart';
 import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
+import '../data/stripe/stripe_problem.dart';
 import '../data/stripe/stripe_requests.dart';
 import '../data/stripe/stripe_song_link_sync.dart';
 import '../domain/device_kind.dart';
@@ -22,6 +23,7 @@ import '../domain/stripe_leftovers.dart';
 import '../domain/tip_jar.dart';
 import 'auth_providers.dart';
 import 'device_providers.dart';
+import 'live_session_controller.dart';
 import 'providers.dart';
 import 'stripe_leftovers.dart';
 import 'venue_providers.dart';
@@ -82,6 +84,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         termsAccepted: repo.fetchTermsAccepted,
         stillHere: () =>
             ref.mounted &&
+            !_leaving.contains(repo.uid) &&
             ref
                 .read(accountsDirectoryProvider)
                 .accounts
@@ -95,8 +98,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   // --- Connecting ---
 
   /// Makes [key] the open band's key on this device. Throws
-  /// [StripeConnectException], or a [StripeApiException] whose message Stripe
-  /// wrote for people.
+  /// [StripeConnectException] or [StripeApiException].
   ///
   /// [termsLanguage] is the language of the acceptance line ([LegalNotice])
   /// beside the button. Pressing the button is then the acceptance, and it is
@@ -276,22 +278,45 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   // --- Checking ---
 
+  /// Stripe answered [asked], which read or changed something for the band
+  /// that was open. An answer about another band or an older key is dropped.
+  void answered(StripeRequests asked, StripeProblem? problem) {
+    if (!ref.mounted || ref.read(stripeRequestsProvider) != asked) return;
+    final app = ref.read(appStateProvider.notifier);
+    switch (problem) {
+      case StripeProblem.dead:
+        app.stripeKeyRefused(ref.read(appStateProvider).keyInUse);
+      case null || StripeProblem.noPermission:
+        app.stripeKeyAccepted();
+      case StripeProblem.offline || StripeProblem.busy:
+        break;
+    }
+  }
+
   /// Finishes an interrupted connect and repairs the webhook when it is
   /// broken, then hands the server what it missed. Failures are silent: the
   /// next start of the app or of a set tries again. False when Stripe or the
-  /// server could not be asked.
+  /// server could not be asked. A key that Stripe refused is not asked about
+  /// again.
   Future<bool> check() => _inTurn(() async {
         final repo = _repo;
         final app = ref.read(appStateProvider);
         final bandId = app.accountId;
         if (repo == null || app.demo || bandId.isEmpty) return true;
         if (!repo.isWarm) return false;
+        // Then a refusal can be about the key that is not confirmed yet.
+        var resumes = true;
         try {
+          resumes = await repo.readPendingKey(bandId) != null;
+          if (!resumes && app.stripeKeyTrouble == StripeKeyTrouble.dead) {
+            return true;
+          }
           final verdict = await _connector(repo).check(bandId);
           if (!_isOpen(bandId)) return true;
           _known = _nowIn(repo, bandId);
           await ref.read(appStateProvider.notifier).refreshStripe(
-              keyWorks: verdict == StripeCheckVerdict.healthy);
+              keyWorks: verdict == StripeCheckVerdict.healthy ||
+                  verdict == StripeCheckVerdict.needsPermission);
           if (!_isOpen(bandId)) return true;
           state = verdict;
           await publishKeys();
@@ -301,6 +326,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           return true;
         } catch (e) {
           debugPrint('stripe check: $e');
+          if (!resumes &&
+              _isOpen(bandId) &&
+              stripeProblemOf(e) == StripeProblem.dead) {
+            _known = _nowIn(repo, bandId);
+            ref.read(appStateProvider.notifier).stripeKeyRefused(app.keyInUse);
+            return true;
+          }
           return false;
         } finally {
           await _showLeftovers();
@@ -462,10 +494,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     } catch (_) {
       // Locked keychain: as good as no key.
     }
+    return key == null || refused(bandId) || !fits(bandId, key) ? null : key;
+  }
+
+  /// Whether Stripe turned down the key of [bandId] on this device. Known for
+  /// the open band only.
+  bool refused(String bandId) {
     final open = ref.read(appStateProvider);
-    final dead = open.accountId == bandId &&
+    return open.accountId == bandId &&
         open.stripeKeyTrouble == StripeKeyTrouble.dead;
-    return key == null || dead || !fits(bandId, key) ? null : key;
   }
 
   /// Checks a key another device sent for [bandId] with [transfer] and saves
@@ -733,7 +770,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
 
     if (gone) {
-      await _leaveAccount(repo);
+      await leaveAccount(repo.uid);
       return false;
     }
     final stands = [
@@ -775,7 +812,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       {required bool bandGone}) async {
     final bandId = kept.unconfirmed!.bandId;
     final left = await (await _cleanUpOf(repo, kept)).runAfterwards();
-    if (bandGone) await _forgetBand(bandId);
+    if (bandGone) await _forgetBand(repo, bandId);
     await ref.read(stripeLeftoversProvider.notifier).settled(KeptLeftovers(
         kept.id, left,
         uid: _ofAccount(kept) ? null : kept.uid));
@@ -792,14 +829,81 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     await _afterDisconnect(repo, bandId);
   }
 
-  /// The server did delete the account: the app leaves it like after a normal
+  /// Accounts the app is leaving. A key that is being connected right now is
+  /// not saved for them any more, or removed again.
+  final _leaving = <String>{};
+
+  /// The server did delete account [uid]: the app leaves it like after a normal
   /// deletion.
-  Future<void> _leaveAccount(FirestoreRepository repo) async {
+  Future<void> leaveAccount(String uid) async {
+    _leaving.add(uid);
+    try {
+      await _leaveAccount(uid);
+    } finally {
+      _leaving.remove(uid);
+    }
+  }
+
+  Future<void> _leaveAccount(String uid) async {
     final local = ref.read(localStoreProvider);
-    final wasOpen = await ref.read(leaveDeletedAccountProvider)(repo.uid);
-    await local.disownStripeLeftovers(repo.uid);
-    // With another account open it would read as if that one were gone.
-    if (wasOpen && ref.mounted) ref.read(accountGoneProvider.notifier).tell();
+    if (ref.read(accountsDirectoryProvider).activeAccountId == uid) {
+      ref.read(accountClosingProvider.notifier).tell();
+    }
+    final wasOpen = await ref.read(leaveDeletedAccountProvider)(uid);
+    await local.disownStripeLeftovers(uid);
+    if (!ref.mounted) return;
+    // With another account or profile open it would read as if that one were
+    // gone. After a restart the account may not have been opened again.
+    if (wasOpen ||
+        ref.read(accountsDirectoryProvider).active.isLocal &&
+            ref.read(appStateProvider).accounts.isEmpty) {
+      ref.read(accountGoneProvider.notifier).tell();
+    }
+  }
+
+  bool _forgetting = false;
+
+  /// Bands that were deleted on another device: their keys go from this one.
+  /// That this device does not see a band proves nothing. The server has to
+  /// say so itself, and to take a write a moment later. It takes none once the
+  /// deletion of the whole account has begun, which may stop half-way: there
+  /// [DeletedAccounts] decides. A band somebody here still cleans up after, or
+  /// plays with, is left for the next look.
+  Future<void> forgetDeletedBands() async {
+    final repo = _repo;
+    if (repo == null || !repo.isWarm || _forgetting) return;
+    final local = ref.read(localStoreProvider);
+    Set<String> missing() {
+      final here = {
+        for (final band in repo.listBands()) band.id,
+        for (final kept in _unconfirmed(repo)) kept.unconfirmed!.bandId,
+      };
+      return local.readStripeKeyBands(repo.uid).toSet().difference(here);
+    }
+
+    if (missing().isEmpty || ref.read(liveSessionProvider) != null) return;
+    _forgetting = true;
+    try {
+      await _inTurn(() async {
+        final bands = await repo.fetchStripeBands();
+        final taken = await ref
+            .read(deviceRegistryProvider)
+            .touch(repo.uid)
+            .timeout(const Duration(seconds: 10), onTimeout: () => false);
+        if (!taken || !ref.mounted || _repo != repo) return;
+        final gone = missing().difference(bands.keys.toSet());
+        for (final id in gone) {
+          await _forgetBand(repo, id);
+          await local.forgetStripeKeyBand(repo.uid, id);
+        }
+        if (gone.isNotEmpty) await publishKeys();
+      });
+    } catch (e) {
+      // Not known: the next look tries again.
+      debugPrint('deleted bands: ${e.runtimeType}');
+    } finally {
+      _forgetting = false;
+    }
   }
 
   /// Brings the lists of unfinished deletions up to date with [bands], which
@@ -837,9 +941,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     ], next);
   }
 
-  /// The band is gone, and its key goes from this device.
-  Future<void> _forgetBand(String bandId) async {
+  /// The band is gone from the account of [repo], and its key goes from this
+  /// device, unless something else here has the band, too.
+  Future<void> _forgetBand(FirestoreRepository repo, String bandId) async {
     final local = ref.read(localStoreProvider);
+    if (local.bandsBesides(repo.uid).contains(bandId)) {
+      return returnKey(ref, bandId, from: repo.uid);
+    }
     try {
       await ref.read(secureStoreProvider).wipeAccount(bandId);
     } catch (_) {

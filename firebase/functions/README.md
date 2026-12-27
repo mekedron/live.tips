@@ -66,6 +66,10 @@ users/{uid}/bands/{bandId}/      webhook-fed tip queue, doc id = the Stripe
                                  expiresAt = arrival + 1h. Owner-readable and
                                  owner-deletable (delivery IS deletion, like
                                  pendingTips); created by the webhook
+accountDeletions/{uid}           server-only: a deletion of the account that is
+                                 under way (its stages), and for about two
+                                 hours after it only {uid, completedAtMs}. See
+                                 Deleting an account
 retentionState/{collection}      server-only: how far the 24-month scrub has
                                  walked (frontier and recheck, {value, path})
 ```
@@ -87,6 +91,8 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   `revokeAllOtherDevices {currentDeviceId}` (NON-anonymous; watermark +
   device flags + `revokeRefreshTokens` — the caller must silently
   re-authenticate afterwards).
+- `accountExists {uid}` (no auth, IP-limited) → `{exists}`. See Deleting an
+  account.
 - Cloud Stripe (signed-in accounts only, see the dedicated section):
   `stripeConnect`, `stripeProxy`, `stripeDisconnect` (callables),
   `stripeHookReserve`, `stripeHookActivate`, `stripeLinksSync`,
@@ -129,6 +135,25 @@ the same id keeps its data.
 Stripe key is gone after the first teardown, so both deactivate the main tip
 link when the band no longer exists. Removing or replacing only the key leaves
 the link active. Song-request links are not deactivated by either.
+
+## Deleting an account
+
+`deleteAccount` (`src/account.ts`) erases the bands, their pages and Stripe
+connections, everything else under `users/{uid}`, and the sign-in last.
+`accountDeletions/{uid}` stands from the beginning. While it does, the rules
+take no create or update under `users/{uid}`, and `createJar` refuses the
+account: another device may still hold a valid token for up to an hour. After
+the deletion the note keeps only the uid and the time. The hourly
+`sweepAccountDeletions` runs every stage once more when the note is two hours
+old, and then deletes it.
+
+The artist's other devices leave the account by themselves. A deleted user and
+an ended session look the same to the Firebase SDKs, so they ask
+`accountExists`. It answers `false` only when the sign-in service says that it
+has no such user and the account's document is gone too. Every other failure is
+an error, never `false`: a device removes its Stripe key on `false` alone. It
+needs no sign-in, because the account that asks has none any more, and a uid
+cannot be guessed.
 
 ## Retention: names and messages go after 24 months
 
