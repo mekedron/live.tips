@@ -874,6 +874,7 @@ Future<void> forgetCloudAccountOnDevice(
     await local.wipeAccount(id);
   }
   await local.clearActiveCloudBand(uid);
+  await local.clearHeldSettings(uid);
   await local.clearPendingTermsAcceptance(uid);
   // The switcher must not keep listing an account the artist deliberately
   // left. This also moves the active flag off [uid] when it was still there

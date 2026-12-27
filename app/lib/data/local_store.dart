@@ -637,26 +637,59 @@ class LocalStore {
     final raw = _getString(_kSettings);
     if (raw == null) return none;
     try {
-      final json = jsonDecode(raw) as Map<String, dynamic>;
-      final look = json['stageLook'] is Map
-          ? StageLook(Map<String, dynamic>.from(json['stageLook'] as Map))
-          : const StageLook();
-      return (AppSettings.fromJson(json, look: look), look);
+      return _settingsFromMap(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {
       return none;
     }
   }
 
+  static (AppSettings, StageLook) _settingsFromMap(Map<String, dynamic> json) {
+    final look = json['stageLook'] is Map
+        ? StageLook(Map<String, dynamic>.from(json['stageLook'] as Map))
+        : const StageLook();
+    return (AppSettings.fromJson(json, look: look), look);
+  }
+
+  static Map<String, dynamic> _settingsToMap(
+          AppSettings settings, StageLook look) =>
+      {
+        ...settings.toJson(),
+        if (look.json.isNotEmpty) 'stageLook': look.json,
+      };
+
   Future<void> saveSettings(AppSettings settings) {
     final (stored, storedLook) = _readSettingsAndLook();
     final look = storedLook.pick(from: stored.stage, to: settings.stage);
-    return _setString(
-      _kSettings,
-      jsonEncode({
-        ...settings.toJson(),
-        if (look.json.isNotEmpty) 'stageLook': look.json,
-      }),
-    );
+    return _setString(_kSettings, jsonEncode(_settingsToMap(settings, look)));
+  }
+
+  static const _kHeldSettingsBase = 'settings_held_v1';
+
+  /// A settings change of the account [uid] that this device could not save
+  /// yet, see [HeldSettings].
+  HeldSettings? readHeldSettings(String uid) {
+    final json = _readMap('${_kHeldSettingsBase}_$uid');
+    try {
+      return json == null
+          ? null
+          : (
+              from: _settingsFromMap(json['from'] as Map<String, dynamic>).$1,
+              to: _settingsFromMap(json['to'] as Map<String, dynamic>).$1,
+            );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveHeldSettings(String uid, HeldSettings held) async {
+    Map<String, dynamic> map(AppSettings s) => _settingsToMap(
+        s, const StageLook().pick(from: null, to: s.stage));
+    await _setString('${_kHeldSettingsBase}_$uid',
+        jsonEncode({'from': map(held.from), 'to': map(held.to)}));
+  }
+
+  Future<void> clearHeldSettings(String uid) async {
+    await _prefs.remove('${_kHeldSettingsBase}_$uid');
   }
 
   // --- Exchange rates (device-wide) ---

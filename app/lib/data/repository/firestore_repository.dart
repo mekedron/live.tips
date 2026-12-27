@@ -122,7 +122,11 @@ class FirestoreRepository implements AccountDataRepository {
 
   /// A change made before both documents had settled. Until then nobody knows
   /// what a write would erase, so it waits here and is saved when they have.
-  ({AppSettings from, AppSettings to})? _heldSettings;
+  late HeldSettings? _heldSettings = _heldCopy;
+
+  /// The same change on the device, so that it survives closing the app. It
+  /// stays until the server has the change.
+  late HeldSettings? _heldCopy = _local.readHeldSettings(uid);
 
   /// Flipped by the first bands snapshot that can be BELIEVED: any server
   /// snapshot, or a cache snapshot that actually carries bands. The empty
@@ -287,11 +291,8 @@ class FirestoreRepository implements AccountDataRepository {
       _settings = null; // no cloud settings yet — reads fall back to local
       _appSettled = true;
     }
-    final held = _heldSettings;
-    if (held != null && _appSettled && _lookSettled) {
-      _heldSettings = null;
-      unawaited(
-          saveSettings(held.to, previous: held.from).catchError(_ignore));
+    if (_heldSettings != null && _appSettled && _lookSettled) {
+      unawaited(saveSettings(readSettings()).catchError(_ignore));
     }
     _notify();
   }
@@ -1075,33 +1076,56 @@ class FirestoreRepository implements AccountDataRepository {
   }
 
   @override
-  Future<void> saveSettings(AppSettings settings, {AppSettings? previous}) {
+  Future<void> saveSettings(AppSettings settings) {
     final shown = readSettings();
-    final next =
-        previous == null ? settings : shown.withChanges(previous, settings);
-    if (!_appSettled || !_lookSettled) {
-      _heldSettings = (from: _heldSettings?.from ?? shown, to: next);
+    if (!_appSettled) {
+      final held = _heldSettings ?? (from: shown, to: shown);
+      return _hold(
+          (from: held.from, to: held.to.withChanges(shown, settings)));
     }
-    if (!_appSettled) return Future.value();
 
     // Whole-doc replace, not merge: toJson drops localeCode when the user
     // goes back to the device language, and a merge would keep the old one.
-    final app = {...next.toJson(), 'updatedAtMs': _nowMs};
+    final app = {...settings.toJson(), 'updatedAtMs': _nowMs};
     if (!_lookSettled) {
       // Offline, and the cache holds no look. The settings every app knows
-      // are saved now, as ever; a new name follows from [_heldSettings].
-      _settings = AppSettings.fromJson(app, look: _look);
-      return _settingsCol.doc('app').set(app);
+      // are saved now, as ever; only a new name has to wait.
+      final stored = _settings = AppSettings.fromJson(app, look: _look);
+      final saved = _settingsCol.doc('app').set(app);
+      final held = stored.stage == settings.stage
+          ? _dropHeld()
+          : _hold((from: stored, to: settings));
+      return Future.wait([held, saved]);
     }
-    final look = _look.pick(from: _settings?.stage, to: next.stage);
+    final look = _look.pick(from: _settings?.stage, to: settings.stage);
     final batch = _db.batch()..set(_settingsCol.doc('app'), app);
     if (!identical(look, _look)) {
       batch.set(_settingsCol.doc('stageLook'),
           {...look.json, 'updatedAtMs': _nowMs});
     }
-    _settings = next;
+    _settings = settings;
     _look = look;
-    return batch.commit();
+    final saved = batch.commit();
+    final copy = _heldCopy;
+    if (copy == null) return saved;
+    // The server does not have the held change yet. Should the app close now,
+    // the next start must not bring it back over this newer one.
+    final to = copy.to.withChanges(shown, settings);
+    final held = _hold((from: copy.from, to: to));
+    _heldSettings = null;
+    return Future.wait([held, saved]).then((_) async {
+      if (identical(_heldCopy?.to, to)) await _dropHeld();
+    });
+  }
+
+  Future<void> _hold(HeldSettings held) {
+    _heldSettings = _heldCopy = held;
+    return _local.saveHeldSettings(uid, held);
+  }
+
+  Future<void> _dropHeld() {
+    _heldSettings = _heldCopy = null;
+    return _local.clearHeldSettings(uid);
   }
 }
 

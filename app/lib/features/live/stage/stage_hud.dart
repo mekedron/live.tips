@@ -94,11 +94,19 @@ class StageHud extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(3),
                       child: SizedBox(
-                        height: wide ? 6 : 5,
+                        height: wide ? 7 : 6,
                         child: Stack(
                           children: [
+                            // Dark for the bright scenes, with a light edge
+                            // for the dark ones.
                             Container(
-                              color: Colors.black.withValues(alpha: 0.55),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.55),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.5),
+                                ),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
                             ),
                             FractionallySizedBox(
                               widthFactor: s.progress,

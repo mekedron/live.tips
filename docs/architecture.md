@@ -467,7 +467,10 @@ real name goes into `settings/stageLook` (`StageLook`) together with that
 stand-in. The real name counts only while the stand-in is still in `app`: when
 an older app picks something else, that pick wins. A vessel and its stand-in
 hold the same amount, so all devices count the same. One listener reads both
-documents, and nothing is written before both are known.
+documents, and nothing is written before both are known. A new name picked
+before that waits on the device (`HeldSettings`), also over a restart. Every
+settings change is a function applied to the newest settings, because the ones on
+the screen can be old, above all during a set.
 
 Money truth never leaves Dart. The GOAL is informational — it drives the
 HUD progress line and the host-commanded `celebrate` moment, never the

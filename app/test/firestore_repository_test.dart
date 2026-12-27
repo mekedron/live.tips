@@ -842,19 +842,17 @@ void main() {
 
       final before = repo.readSettings();
       expect(before.stage.scene, JarScene.pub);
-      await repo.saveSettings(before.copyWith(localeCode: 'de'),
-          previous: before);
+      await repo.saveSettings(before.copyWith(localeCode: 'de'));
       expect(await stored('app'), containsPair('localeCode', 'de'));
       expect(await stored('stageLook'),
           {'scene': 'castle', 'sceneStandIn': 'pub', 'updatedAtMs': 1});
     });
 
-    test('a device with old settings on its screen does not undo a choice',
+    test('a small change keeps the look from another device',
         () async {
       final repo = makeRepo();
       await pumpEventQueue();
-      const onScreen = AppSettings();
-      await repo.saveSettings(onScreen);
+      await repo.saveSettings(const AppSettings());
 
       // Another device picks the fair and the hat while this one is on stage.
       await settingsCol().doc('stageLook').set({
@@ -866,10 +864,9 @@ void main() {
       await olderAppSaves(pubAndMug);
 
       // The artist drags the QR panel here.
-      await repo.saveSettings(
-        onScreen.copyWith(stage: onScreen.stage.copyWith(railWidth: 500)),
-        previous: onScreen,
-      );
+      final newest = repo.readSettings();
+      await repo.saveSettings(newest.copyWith(
+          stage: newest.stage.copyWith(railWidth: 500)));
       await pumpEventQueue();
       expect(repo.readSettings().stage, fairAndHat.copyWith(railWidth: 500));
       expect(await stored('stageLook'), containsPair('vessel', 'hat'));
@@ -887,8 +884,7 @@ void main() {
 
       // Right after the start: what is on screen are the local defaults.
       final before = repo.readSettings();
-      await repo.saveSettings(before.copyWith(localeCode: 'de'),
-          previous: before);
+      await repo.saveSettings(before.copyWith(localeCode: 'de'));
       expect(repo.readSettings().localeCode, 'de');
       expect((await stored('app'))!.containsKey('localeCode'), isFalse);
 
@@ -914,9 +910,7 @@ void main() {
           localeCode: 'de',
           stage: before.stage
               .copyWith(vessel: JarVessel.hat, theme: JarTheme.rosePulse),
-        ),
-        previous: before,
-      );
+        ));
       expect(repo.readSettings().stage.vessel, JarVessel.hat);
       expect(await stored('app'), containsPair('localeCode', 'de'));
       expect(await stored('stageLook'), isNull);
@@ -955,8 +949,7 @@ void main() {
       await pumpEventQueue();
       final before = repo.readSettings();
       expect(before.stage, fairAndHat);
-      await repo.saveSettings(before.copyWith(localeCode: 'de'),
-          previous: before);
+      await repo.saveSettings(before.copyWith(localeCode: 'de'));
       expect(await stored('stageLook'), containsPair('scene', 'fair'));
     });
   });

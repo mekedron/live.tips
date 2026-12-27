@@ -143,10 +143,9 @@ abstract interface class AccountDataRepository {
   // --- Device settings ---
   AppSettings readSettings();
 
-  /// [previous] is what the artist saw before the change. With it, only what
-  /// differs from [settings] is taken over, so a device with old settings on
-  /// its screen cannot undo a choice made on another one.
-  Future<void> saveSettings(AppSettings settings, {AppSettings? previous});
+  /// [readSettings] returns [settings] from this call on. The future completes
+  /// when they are stored, for an account when the server has them.
+  Future<void> saveSettings(AppSettings settings);
 }
 
 /// The local no-account profile: a thin delegation to [LocalStore] and
@@ -332,6 +331,6 @@ class LocalStoreRepository implements AccountDataRepository {
   AppSettings readSettings() => _local.readSettings();
 
   @override
-  Future<void> saveSettings(AppSettings settings, {AppSettings? previous}) =>
+  Future<void> saveSettings(AppSettings settings) =>
       _local.saveSettings(settings);
 }

@@ -1,16 +1,25 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_settings.dart';
+import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/stage_settings.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/features/settings/stage_settings_section.dart';
+import 'package:live_tips/l10n/app_locale.dart';
+import 'package:live_tips/l10n/app_localizations.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
 
@@ -18,9 +27,12 @@ Future<LocalStore> _pump(
   WidgetTester tester, {
   required String currency,
   StageSettings stage = const StageSettings(vessel: JarVessel.jar1),
+  double width = 800,
+  AppLocalizations? strings,
+  LiveSessionController Function()? live,
 }) async {
   // Tall enough for every row, and wide: the test font is wider than ours.
-  await tester.binding.setSurfaceSize(const Size(800, 1400));
+  await tester.binding.setSurfaceSize(Size(width, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final store = await seededStore(accountValues: {
     LocalStore.kTipJarBase: jsonEncode(TipJar(
@@ -36,13 +48,18 @@ Future<LocalStore> _pump(
   await store.saveSettings(AppSettings(stage: stage));
   await tester.pumpWidget(
     ProviderScope(
+      key: UniqueKey(),
       overrides: [
+        if (live != null) liveSessionProvider.overrideWith(live),
         localStoreProvider.overrideWithValue(store),
         secureStoreProvider.overrideWithValue(SecureStore()),
         initialApiKeyProvider.overrideWithValue('rk_test_0123456789abcd'),
       ],
       child: MaterialApp(
-        localizationsDelegates: kTestL10nDelegates,
+        localizationsDelegates: [
+          if (strings != null) _Strings(strings),
+          ...kTestL10nDelegates,
+        ],
         locale: const Locale('en'),
         theme: buildLightTheme(),
         home: const Scaffold(
@@ -55,7 +72,7 @@ Future<LocalStore> _pump(
 }
 
 void main() {
-  const notes = 'Banknotes in the jar';
+  const notes = 'Banknotes';
 
   testWidgets('the fair and the hat are in the lists', (tester) async {
     final store = await _pump(tester, currency: 'usd');
@@ -120,4 +137,168 @@ void main() {
     expect(find.text(notes), findsNothing);
     expect(find.text('Gold coins'), findsNothing);
   });
+
+  group('two devices in one set', () {
+    late _Live live;
+
+    // This screen still shows [here], the newest settings are [there], and the
+    // set already counts with [there]'s size.
+    Future<LocalStore> pump(WidgetTester tester, StageSettings here,
+        StageSettings there, int capacityMinor) async {
+      live = _Live(capacityMinor);
+      final store = await _pump(tester,
+          currency: 'usd', stage: here, live: () => live);
+      await store.saveSettings(AppSettings(stage: there));
+      return store;
+    }
+
+    Finder switchOf(String title) => find.descendant(
+        of: find
+            .ancestor(of: find.text(title), matching: find.byType(LtRow))
+            .first,
+        matching: find.byType(Switch));
+
+    for (final (here, there, minor) in const [
+      (JarVessel.hat, JarVessel.jar1, 25000),
+      (JarVessel.jar1, JarVessel.mug, 10000),
+    ]) {
+      testWidgets('"Coin sounds" leaves ${there.name} at its size', (
+        tester,
+      ) async {
+        final store = await pump(tester, StageSettings(vessel: here),
+            StageSettings(vessel: there), minor);
+        await tester.tap(switchOf('Coin sounds'));
+        await tester.pumpAndSettle();
+        expect(store.readSettings().stage.soundEnabled, isTrue);
+        expect(store.readSettings().stage.vessel, there);
+        expect(live.edits, isEmpty);
+      });
+    }
+
+    testWidgets('a picked vessel brings its size', (tester) async {
+      await pump(tester, const StageSettings(vessel: JarVessel.hat),
+          const StageSettings(vessel: JarVessel.jar1), 25000);
+      await tester.tap(find.text('Vessel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Beer mug — 0.5 L'));
+      await tester.pumpAndSettle();
+      expect(live.edits, [10000]);
+    });
+
+    testWidgets('the vessel this screen still shows can be picked again', (
+      tester,
+    ) async {
+      final store = await pump(
+          tester,
+          const StageSettings(vessel: JarVessel.hat),
+          const StageSettings(vessel: JarVessel.jar1),
+          25000);
+      await tester.tap(find.text('Vessel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hat with a feather'));
+      await tester.pumpAndSettle();
+      expect(store.readSettings().stage.vessel, JarVessel.hat);
+      expect(live.edits, [10000]);
+    });
+  });
+
+  // 360 px less the padding of the sheet, and of the card in the settings.
+  for (final locale in kAppLocales) {
+    testWidgets('narrow phone, ${locale.code}: no title breaks inside a word',
+        (tester) async {
+      await tester.runAsync(_loadFonts);
+      final strings = AppLocalizations(Locale(locale.code), {
+        for (final e in (jsonDecode(
+                    File('assets/i18n/${locale.code}.json').readAsStringSync())
+                as Map<String, dynamic>)
+            .entries)
+          e.key: '${e.value}',
+      });
+      int length(String key) => strings.t(key).length;
+      final scenes = [...JarScene.values]..sort((a, b) =>
+          length('enum.scene.${b.wire}') - length('enum.scene.${a.wire}'));
+      final vessels = [...JarVessel.selectable]..sort((a, b) =>
+          length('enum.vessel.${b.wire}') - length('enum.vessel.${a.wire}'));
+
+      for (final vessel in {vessels.first, JarVessel.auto}) {
+        await _pump(tester,
+            currency: 'usd',
+            stage: StageSettings(vessel: vessel, scene: scenes.first),
+            width: 312,
+            strings: strings);
+        for (final row in tester.widgetList<LtRow>(find.byType(LtRow))) {
+          final inRow = find.descendant(
+              of: find.byWidget(row), matching: find.byType(RichText));
+          for (final text in tester.renderObjectList<RenderParagraph>(inRow)) {
+            final shown = text.text.toPlainText();
+            if (shown == row.title) {
+              expect(
+                  text.size.width,
+                  greaterThanOrEqualTo(
+                      text.getMinIntrinsicWidth(double.infinity)),
+                  reason: shown);
+            }
+            if (shown == row.value) {
+              final line = text.getFullHeightForCaret(
+                  const TextPosition(offset: 0));
+              // "Auto — fits your goal · Beer mug — 0.5 L" is two names.
+              final isAuto = shown.contains(' · ') &&
+                  vessel == JarVessel.auto;
+              expect((text.size.height / line).round(),
+                  lessThanOrEqualTo(isAuto ? 3 : 2),
+                  reason: shown);
+            }
+          }
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+}
+
+class _Live extends LiveSessionController {
+  _Live(this._capacityMinor);
+
+  final int _capacityMinor;
+  final edits = <int>[];
+
+  @override
+  LiveState? build() => LiveState(
+        session: LiveSession(
+          id: 'ses_1',
+          startedAt: DateTime(2026),
+          currency: 'usd',
+          goalMinor: 10000,
+          capacityMinor: _capacityMinor,
+        ),
+      );
+
+  @override
+  void editCapacity(int capacityMinor) => edits.add(capacityMinor);
+}
+
+class _Strings extends LocalizationsDelegate<AppLocalizations> {
+  const _Strings(this.strings);
+
+  final AppLocalizations strings;
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) => SynchronousFuture(strings);
+
+  @override
+  bool shouldReload(_Strings old) => old.strings != strings;
+}
+
+/// The real fonts: the one of the tests is much wider.
+Future<void> _loadFonts() async {
+  final loader = FontLoader('Noto Sans');
+  for (final file in ['NotoSans-Regular', 'NotoSans-600']) {
+    loader.addFont(File('assets/fonts/$file.ttf')
+        .readAsBytes()
+        .then((bytes) => ByteData.sublistView(bytes)));
+  }
+  await loader.load();
 }

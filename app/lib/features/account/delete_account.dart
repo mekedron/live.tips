@@ -54,6 +54,7 @@ Future<List<String>> runAccountDelete(WidgetRef ref) async {
     await local.wipeAccount(id);
   }
   await local.clearActiveCloudBand(uid);
+  await local.clearHeldSettings(uid);
   // The account is gone; the device falls back to another it did not choose.
   // Land on the chooser, not auto-opened into the fallback's lone profile —
   // the same rule sign-out obeys (holdPickerAfterAccountExit). Set before the
