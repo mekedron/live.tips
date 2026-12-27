@@ -197,7 +197,7 @@ Raten von URLs. Darin liegen:
 | **App-Einstellungen**, einschließlich deiner Benachrichtigungseinstellungen | damit ein Gerät, das du hinzufügst, schon eingerichtet ist |
 | **Session-Aufzeichnungen und Trinkgeld-Historie** — einschließlich **der Namen und Nachrichten, die Fans ihrem Trinkgeld beilegen**, und **jedes Songs, den ein Fan gewünscht hat** | weil genau diese Historie das ist, was du auf dem anderen Gerät sehen wolltest |
 | Die **Live-Session**, die gerade läuft | damit ein zweiter Bildschirm zum heutigen Set dazustoßen kann |
-| Deine **Geräte** — der Name, den jedes sich selbst gibt („Nikitas iPhone"), Plattform und Modell, seine Oberflächensprache, ob es ein Gerät des Veranstaltungsorts ist, für welche Bands es einen Stripe-Schlüssel hat und die letzten vier Zeichen dieses Schlüssels, wann es zuerst und zuletzt gesehen wurde, und (falls du Benachrichtigungen eingeschaltet hast) ein **Push-Token** | damit Einstellungen → Sicherheit sie auflisten kann, damit die App dir sagen kann, wo dein Schlüssel ist, damit eine Benachrichtigung das richtige Gerät in der richtigen Sprache erreicht und damit du eines widerrufen kannst |
+| Deine **Geräte** — der Name, den jedes sich selbst gibt („Nikitas iPhone"), Plattform und Modell, seine Oberflächensprache, ob es ein Gerät des Veranstaltungsorts ist, für welche Bands es einen Stripe-Schlüssel hat und die letzten vier Zeichen dieses Schlüssels, ob es einen Code scannen kann, die ID der letzten Übertragung eines Schlüssels auf dieses Gerät, wann es zuerst und zuletzt gesehen wurde, und (falls du Benachrichtigungen eingeschaltet hast) ein **Push-Token** | damit Einstellungen → Sicherheit sie auflisten kann, damit die App dir sagen kann, wo dein Schlüssel ist, damit sie den Schlüssel auf ein anderes Gerät übertragen kann, damit eine Benachrichtigung das richtige Gerät in der richtigen Sprache erreicht und damit du eines widerrufen kannst |
 | Ein kleines **Profildokument** — der Kontoname, den du gewählt hast, über welchen Anbieter du dich angemeldet hast, welche Fassung der Bedingungen du akzeptiert hast, in welcher Sprache und wann, und wann die App dir erstmals eine Änderung daran angezeigt hat | damit der Kontowechsler es beschriften kann und damit wir wissen, welche Bedingungen für dich gelten |
 | Ein **Glocken-Feed** — eine begrenzte Liste jüngster Trinkgelder und Songwünsche, die eingingen, während kein Set lief | damit du nachholen kannst, was du verpasst hast |
 
@@ -367,6 +367,12 @@ Erlaubnis erteilt hat. Sie existiert für eine einzige Sache: ein Trinkgeld oder
 Songwunsch, der eintrifft, **während du gerade kein Set spielst**, damit du von dem Trinkgeld
 erfährst, das du sonst verpasst hättest. Ein Trinkgeld, das eintrifft, während deine Bühne
 live ist, sendet nichts — du siehst es ohnehin schon.
+
+Es gibt eine Ausnahme. Wenn unser Server deinen Stripe-Schlüssel noch verwahrt, senden wir
+dir außerdem **eine** Erinnerung, und zwar vor dem letzten Tag, an dem du einen neuen
+Schlüssel erstellen kannst, der auf deinem Gerät bleibt. Sie geht an jedes Gerät, auf dem du
+Benachrichtigungen eingeschaltet hast. Wir vermerken in deinem Konto, wann wir sie gesendet
+haben, damit du sie nicht zweimal bekommst. Der Vermerk wird mit deinem Konto gelöscht.
 
 - Um eine Push-Nachricht zuzustellen, braucht Googles **Firebase Cloud Messaging (FCM)** ein
   **Push-Token** für das Gerät. Auf Apple-Geräten läuft die Nachricht zusätzlich über Apple. Wir

@@ -98,10 +98,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('“Recent tips”, and “Tips” in “History”'),
         findsOneWidget);
-    await tester.tap(find.text('Create a new key'));
+    await tester.tap(find.text('Connect Stripe'));
     await tester.pumpAndSettle();
-    expect(
-        tester.widget<StripeStepsScreen>(find.byType(StripeStepsScreen)).move,
-        isTrue);
+    expect(find.byType(StripeStepsScreen), findsOneWidget);
   });
 }

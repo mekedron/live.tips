@@ -9,11 +9,9 @@ import '../../data/stripe/stripe_requests.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/tip_method.dart';
 import '../../state/onboarding_draft.dart';
-import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
-import '../shell/app_shell.dart' show kRailBreakpoint;
 import '../stripe/stripe_connected_view.dart';
 import '../stripe/stripe_key_form.dart';
 import '../stripe/stripe_widgets.dart';
@@ -106,7 +104,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
         if (mounted) _next();
       } else {
         setState(() {
-          _error = context.s.t('onboarding.connect.permissions_missing');
+          _error = context.s.t('stripe.error.permissions');
         });
       }
     } on BandGone {
@@ -126,7 +124,6 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     final hasAccount = kind != ArtistKind.noAccount;
     final webhook = kind == ArtistKind.signedIn;
     final connected = _connected;
-    final wide = MediaQuery.sizeOf(context).width >= kRailBreakpoint;
     return Scaffold(
       appBar: AppBar(
         title: Text(s.t('onboarding.connect.title')),
@@ -150,19 +147,12 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           if (connected != null)
             StripeConnectedView(connected: connected, onDone: _next)
           else ...[
-            StripeCreateKeyCard(
-              title: s.t('onboarding.connect.create_key_heading'),
-              webhook: webhook,
-            ),
-            if (wide) ...[
-              const SizedBox(height: 14),
-              StripePermissionsCard(webhook: webhook),
-            ],
+            StripeCreateKeyCard(webhook: webhook),
             const SizedBox(height: 14),
             if (hasAccount)
               StripeKeyForm(
                 title: s.t('onboarding.connect.paste_heading'),
-                buttonLabel: s.t('onboarding.connect.verify_button'),
+                buttonLabel: s.t('settings.stripe_key.verify_connect'),
                 draft: _tipPageDraft(),
                 onConnected: (result, key) => setState(() {
                   _connected = StripeConnected(
@@ -177,9 +167,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
             else ...[
               StripeKeyFieldCard(
                 title: s.t('onboarding.connect.paste_heading'),
-                note: s.t(ref.watch(keyInBrowserStorageProvider)
-                    ? 'settings.stripe_key.storage_note_web'
-                    : 'onboarding.connect.paste_help'),
+                note: stripeKeyNote(s, ref),
                 controller: _keyController,
                 error: _error,
                 onChanged: () => setState(() {
@@ -192,7 +180,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
               // steps — so the layout reads the same across every method.
               const SizedBox(height: 20),
               LtPrimaryButton(
-                label: s.t('onboarding.connect.verify_button'),
+                label: s.t('settings.stripe_key.verify_connect'),
                 busy: _busy,
                 onPressed: _verifyAndConnect,
               ),

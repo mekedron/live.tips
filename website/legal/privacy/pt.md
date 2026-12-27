@@ -188,7 +188,7 @@ incluída. Lá dentro:
 | As **definições da app**, incluindo as suas preferências de notificações | para que um dispositivo que acrescente já esteja configurado |
 | Os **registos de sessões e o histórico de gorjetas** — incluindo **os nomes e as mensagens que os fãs juntam às suas gorjetas**, e qualquer **música que um fã tenha pedido** | porque esse histórico é exatamente aquilo que pediu para ver no outro dispositivo |
 | A **sessão ao vivo** que está a decorrer neste momento | para que um segundo ecrã possa juntar-se ao concerto de hoje |
-| Os seus **dispositivos** — o nome que cada um se dá a si próprio («iPhone do Nikita»), a sua plataforma e modelo, o seu idioma de interface, se é um dispositivo partilhado do local, para que bandas tem uma chave Stripe e os quatro últimos caracteres dessa chave, quando foi visto pela primeira e pela última vez, e (se ativou as notificações) um **token push** | para que Definições → Segurança os possa listar, para que a app lhe possa dizer onde está a sua chave, para que uma notificação chegue ao dispositivo certo no idioma certo, e para que possa revogar um |
+| Os seus **dispositivos** — o nome que cada um se dá a si próprio («iPhone do Nikita»), a sua plataforma e modelo, o seu idioma de interface, se é um dispositivo partilhado do local, para que bandas tem uma chave Stripe e os quatro últimos caracteres dessa chave, se consegue ler um código, o id da última transferência de uma chave para ele, quando foi visto pela primeira e pela última vez, e (se ativou as notificações) um **token push** | para que Definições → Segurança os possa listar, para que a app lhe possa dizer onde está a sua chave, para que possa transferir a chave para outro dispositivo, para que uma notificação chegue ao dispositivo certo no idioma certo, e para que possa revogar um |
 | Um pequeno **documento de perfil** — o nome de conta que escolheu, qual o fornecedor que usou, que versão dos termos aceitou, em que idioma e quando, e quando a app lhe mostrou pela primeira vez uma alteração a esses termos | para que o seletor de contas o possa identificar, e para que possamos saber que termos se aplicam a si |
 | Um **feed do sino** — uma lista limitada das gorjetas e pedidos de música recentes que chegaram enquanto não estava a decorrer nenhum concerto | para que possa pôr-se a par do que perdeu |
 
@@ -349,6 +349,11 @@ permissão. Existe para uma só coisa: uma gorjeta ou um pedido de música que c
 não está a decorrer um concerto**, para que fique a saber da gorjeta que de outra forma teria
 perdido. Uma gorjeta que chega enquanto o seu palco está ao vivo não envia nada — já a está a
 ver.
+
+Há uma exceção. Se o nosso servidor ainda guardar a sua chave Stripe, enviamos-lhe também
+**um** lembrete, antes do último dia para criar uma chave nova que fica no seu dispositivo.
+Chega a cada dispositivo em que ativou as notificações. Anotamos na sua conta quando o
+enviámos, para que não o receba duas vezes. A anotação é apagada com a sua conta.
 
 - Para entregar uma notificação push, o **Firebase Cloud Messaging (FCM)** da Google precisa
   de um **token push** do dispositivo. Nos dispositivos Apple, a mensagem passa também pela Apple.

@@ -183,7 +183,7 @@ Daarin staat:
 | **App-instellingen**, inclusief je meldingsvoorkeuren | zodat een apparaat dat je toevoegt al is ingesteld |
 | **Sessieregistraties en fooiengeschiedenis** — inclusief **de namen en de berichten die fans aan hun fooien hangen**, en elk **nummer dat een fan aanvroeg** | omdat die geschiedenis precies is wat je op dat andere apparaat wilde zien |
 | De **live sessie** die op dit moment loopt | zodat een tweede scherm kan aanhaken bij de set van vanavond |
-| Je **apparaten** — de naam die elk zichzelf geeft ("Nikita's iPhone"), het platform en het model, de interfacetaal, of het een apparaat van een locatie is, voor welke bands het een Stripe-sleutel heeft en de laatste vier tekens van die sleutel, wanneer het voor het eerst en het laatst is gezien, en (als je meldingen hebt aangezet) een **pushtoken** | zodat Instellingen → Beveiliging ze kan opsommen, zodat de app je kan vertellen waar je sleutel is, zodat een melding het juiste apparaat in de juiste taal bereikt, en zodat jij er een kunt intrekken |
+| Je **apparaten** — de naam die elk zichzelf geeft ("Nikita's iPhone"), het platform en het model, de interfacetaal, of het een apparaat van een locatie is, voor welke bands het een Stripe-sleutel heeft en de laatste vier tekens van die sleutel, of het een code kan scannen, de id van de laatste overdracht van een sleutel ernaartoe, wanneer het voor het eerst en het laatst is gezien, en (als je meldingen hebt aangezet) een **pushtoken** | zodat Instellingen → Beveiliging ze kan opsommen, zodat de app je kan vertellen waar je sleutel is, zodat de app de sleutel naar een ander apparaat kan overzetten, zodat een melding het juiste apparaat in de juiste taal bereikt, en zodat jij er een kunt intrekken |
 | Een klein **profieldocument** — de accountnaam die je koos, welke aanbieder je gebruikte, welke versie van de voorwaarden je hebt aanvaard, in welke taal en wanneer, en wanneer de app je voor het eerst een wijziging ervan liet zien | zodat de accountwisselaar het kan labelen, en zodat we weten welke voorwaarden voor jou gelden |
 | Een **belfeed** — een begrensde lijst van recente fooien en verzoeknummers die binnenkwamen terwijl er geen set liep | zodat je kunt bijlezen wat je hebt gemist |
 
@@ -344,6 +344,12 @@ apparaat, en alleen nadat het besturingssysteem van je apparaat toestemming geef
 één ding: een fooi of een verzoeknummer dat binnenkomt **terwijl je geen set draait**, zodat je
 hoort van de fooi die je anders zou zijn misgelopen. Een fooi die binnenkomt terwijl je podium live
 is, stuurt niets — je kijkt er al naar.
+
+Er is één uitzondering. Als onze server je Stripe-sleutel nog bewaart, sturen we je ook
+**één** herinnering, vóór de laatste dag waarop je een nieuwe sleutel kunt aanmaken die op
+je apparaat blijft. Die gaat naar elk apparaat waarop je meldingen hebt aangezet. We noteren
+in je account wanneer we de herinnering hebben gestuurd, zodat je die niet twee keer krijgt.
+De notitie wordt samen met je account verwijderd.
 
 - Om een push af te leveren heeft Googles **Firebase Cloud Messaging (FCM)** een **pushtoken** voor
   het apparaat nodig. Op Apple-apparaten gaat het bericht ook via Apple. We bewaren het token, en de

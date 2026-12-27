@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,9 +8,7 @@ import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../data/stripe/stripe_requests.dart';
-import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
-import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/terms_notice.dart';
@@ -56,6 +56,7 @@ class StripeKeyForm extends ConsumerStatefulWidget {
 
 class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
   final _key = TextEditingController();
+  late final StripeKeyController _keys;
   bool _busy = false;
   String? _error;
   KeyCheckResult? _checks;
@@ -64,7 +65,14 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
   bool _termsMissing = false;
 
   @override
+  void initState() {
+    super.initState();
+    _keys = ref.read(stripeKeyProvider.notifier)..keyPageOpened();
+  }
+
+  @override
   void dispose() {
+    _keys.keyPageClosed();
     _key.dispose();
     super.dispose();
   }
@@ -169,9 +177,7 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
       children: [
         StripeKeyFieldCard(
           title: widget.title,
-          note: s.t(ref.watch(keyInBrowserStorageProvider)
-              ? 'stripe.paste.note_web'
-              : 'stripe.paste.note'),
+          note: stripeKeyNote(s, ref),
           controller: _key,
           error: _error,
           enabled: !_busy,
@@ -213,18 +219,21 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
           // the form otherwise has no such link.
           if (widget.onCreate != null || checks != null)
             TextButton(
-              onPressed: widget.onCreate ??
-                  () => openExternal(createKeyUrl(
-                      webhook:
-                          ref.read(artistKindProvider) != ArtistKind.guest)),
+              onPressed: () {
+                // Saved before Stripe's page takes over. Not awaited: a browser
+                // opens a page only right at the tap.
+                unawaited(_keys.goesForKey());
+                if (widget.onCreate case final create?) return create();
+                openExternal(createKeyUrl(
+                    webhook:
+                        ref.read(artistKindProvider) != ArtistKind.guest));
+              },
               child: Text(s.t('stripe.paste.create')),
             ),
-          if (checks != null)
-            TextButton(
-              onPressed: () => openExternal(
-                  apiKeysDashboardUrl(livemode: stripeKeyIsLive(_key.text))),
-              child: Text(s.t('onboarding.key_guide.open_dashboard')),
-            ),
+          // Elsewhere the card that says how to create a key has it.
+          if (widget.onCreate != null)
+            StripeHelpLink(
+                webhook: ref.watch(artistKindProvider) != ArtistKind.guest),
         ],
         if (checks != null) ...[
           const SizedBox(height: 8),

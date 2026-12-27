@@ -19,7 +19,6 @@ import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/features/onboarding/connect_screen.dart';
-import 'package:live_tips/features/onboarding/key_guide_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_connected_view.dart';
@@ -284,6 +283,19 @@ void main() {
         expect(cleanUp.all.livemode, isLive);
       });
 
+      test('disconnecting with a key that may not clean up names it, too',
+          () async {
+        final (w, phone, link) = await moved();
+        final address = w.stripe.endpoints.values.single['url'];
+        w.stripe.allow(keyOf(isLive),
+            denied: {'webhook_endpoints:write', 'payment_links:write'});
+        final left = (await phone.stripe.disconnect(StripeWorld.band))!.left;
+        expect(w.stripe.links[link]!['active'], isTrue);
+        expect(left.webhook, address);
+        expect(left.links, isTrue);
+        expect(left.livemode, isLive);
+      });
+
       test('disconnecting without the key names the mode to look in',
           () async {
         final (w, _, _) = await moved();
@@ -331,6 +343,24 @@ void main() {
             reason: 'the band has a mode, not the key');
         expect((await phone.stripe.cleanUpFor(StripeWorld.band)).possible,
             isFalse);
+      });
+
+      test('at the start the key is not used, before anything is checked',
+          () async {
+        final w = StripeWorld()..stripe.allow(keyOf(isLive));
+        await w.addBand(link: w.stripe.addLink(), livemode: !isLive, connection: {
+          ...StripeWorld.onServer('wxyz', live: !isLive),
+          'custody': 'device',
+          'connectionId': 'conn_x',
+          'endpointId': 'we_x',
+        });
+        final phone = await w.device();
+        await phone.secure.writeDeviceKey(StripeWorld.band, keyOf(isLive));
+        await phone.container.read(appStateProvider.notifier).refreshStripe();
+        expect(phone.app.apiKey, keyOf(isLive));
+        expect(phone.app.stripeKeyTrouble, StripeKeyTrouble.unfit);
+        expect(phone.app.usableKey, isNull);
+        expect(w.stripe.requests, isEmpty);
       });
 
       test('an interrupted move with it is given up', () async {
@@ -659,7 +689,7 @@ void main() {
         expect(error('pk_live', local: local), public);
         expect(error('pk_test', local: local), public);
       }
-      expect(format, allOf(contains('rk_live_'), contains('rk_test_')));
+      expect(format, contains('rk_live_'));
     });
 
     for (final isLive in [true, false]) {
@@ -677,11 +707,11 @@ void main() {
               connection: StripeWorld.onServer('wxyz', live: isLive));
           phone = await w.device();
         });
-        await open(tester, const StripeStepsScreen(move: true, paste: true),
+        await open(tester, const StripeStepsScreen(paste: true),
             device: phone);
         await tester.enterText(find.byType(TextField), wrong);
         await tester.pump();
-        expect(find.textContaining('Test / sandbox key'),
+        expect(find.text('Test key: no real money'),
             isLive ? findsOneWidget : findsNothing);
         await tester.tap(find.byType(LtPrimaryButton));
         await tester.runAsync(() => pumpEventQueue(times: 50));
@@ -819,7 +849,7 @@ void main() {
           await open(tester, screen, container: container);
           await tester.enterText(find.byType(TextField), key);
           await tester.pump();
-          expect(find.textContaining('Test / sandbox key'),
+          expect(find.text('Test key: no real money'),
               key.contains('_test_') ? findsOneWidget : findsNothing);
           await tester.tap(find.byType(LtPrimaryButton));
           await tester.runAsync(() => pumpEventQueue(times: 50));
@@ -832,7 +862,10 @@ void main() {
           } else {
             expect(app.apiKey, isNull);
             expect(stripe.requests, isEmpty);
-            expect(find.textContaining('full live secret key'), findsOneWidget);
+            expect(find.text(tester
+                .element(find.byType(Scaffold).first)
+                .s
+                .t('settings.stripe_key.error_secret')), findsOneWidget);
           }
           await tester.pumpWidget(const SizedBox());
         }
@@ -859,44 +892,6 @@ void main() {
           ], [isLive ? LtKeyStatus.live : LtKeyStatus.test]);
           await tester.pumpWidget(const SizedBox());
         }
-      });
-
-      testWidgets('the guide and a key without a permission open the $mode '
-          'keys page', (tester) async {
-        final urls = opened(tester);
-        final (container, _) = await noAccount(
-            key: keyOf(isLive),
-            jar: StripeWorld().jar('plink_1', livemode: isLive));
-        await open(tester, const KeyGuideScreen(), container: container);
-        double top(Finder finder) => tester.getTopLeft(finder).dy;
-        final toKeysPage =
-            find.widgetWithIcon(OutlinedButton, Icons.open_in_new_rounded);
-        expect(top(find.text('Open form')),
-            lessThan(top(find.text('Sign in to your Stripe dashboard'))));
-        expect(top(toKeysPage), greaterThan(top(find.text('Open API keys'))));
-        expect(top(toKeysPage), lessThan(top(find.text('Start a new key'))));
-        await tester.scrollUntilVisible(
-            find.widgetWithIcon(OutlinedButton, Icons.open_in_new_rounded), 300);
-        await tester.tap(
-            find.widgetWithIcon(OutlinedButton, Icons.open_in_new_rounded));
-        await tester.pumpWidget(const SizedBox());
-
-        final w = StripeWorld()
-          ..stripe.allow(keyOf(isLive), denied: {'webhook_endpoints'});
-        late StripeDevice phone;
-        await tester.runAsync(() async {
-          await w.addBand();
-          phone = await w.device();
-        });
-        await open(tester, const StripeStepsScreen(paste: true), device: phone);
-        await tester.enterText(find.byType(TextField), keyOf(isLive));
-        await tester.tap(find.byType(LtPrimaryButton));
-        await tester.runAsync(() => pumpEventQueue(times: 50));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Open dashboard.stripe.com/apikeys'));
-        await tester.pump();
-
-        expect(urls, List.filled(2, apiKeysDashboardUrl(livemode: isLive)));
       });
     }
 

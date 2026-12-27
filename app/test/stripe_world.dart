@@ -52,6 +52,9 @@ class FakeStripe {
   /// Stripe itself is down.
   bool outage = false;
 
+  /// Stripe answers reads, and every change with this status.
+  int? refusesChanges;
+
   /// Keys that ran out. Stripe says so with another code than for a deleted
   /// one.
   final expired = <String>{};
@@ -99,7 +102,10 @@ class FakeStripe {
         await slow?.call(path, key);
         if (request.method != 'GET') await onWrite?.call();
         await onRequest?.call(path);
-        final (status, body) = _answer(request, path, key);
+        final refusal = request.method == 'GET' ? null : refusesChanges;
+        final (status, body) = refusal == null
+            ? _answer(request, path, key)
+            : _error(refusal, 'refused', 'Not now.');
         return http.Response(jsonEncode(body), status,
             headers: {'content-type': 'application/json'});
       }));
@@ -160,12 +166,12 @@ class FakeStripe {
         });
       case ('GET', 'payment_links', final String id):
         return mine(links[id])
-            ? (200, {'id': id})
+            ? (200, {'id': id, 'active': links[id]!['active']})
             : _error(404, 'resource_missing');
       case ('POST', 'payment_links', final String id):
         final link = links[id];
         if (!mine(link)) return _error(404, 'resource_missing');
-        if (body['active'] == 'false') link!['active'] = false;
+        if (body['active'] case final active?) link!['active'] = active == 'true';
         for (final e in [...endpoints.values]) {
           if (mine(e) &&
               e['status'] == 'enabled' &&

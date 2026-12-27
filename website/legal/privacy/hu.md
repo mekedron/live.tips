@@ -188,7 +188,7 @@ is beleértve. Ami benne van:
 | **Az alkalmazás beállításai**, beleértve az értesítési beállításaidat | hogy egy újonnan hozzáadott készülék már be legyen állítva |
 | **Munkamenet-bejegyzések és borravalóelőzmények** — beleértve **azokat a neveket és üzeneteket, amelyeket a rajongók a borravalójukhoz csatolnak**, és bármely **dalt, amelyet egy rajongó kért** | mert pontosan ezt az előzményt akartad látni a másik készüléken |
 | Az éppen futó **élő munkamenet** | hogy egy második képernyő is csatlakozhasson a ma esti fellépéshez |
-| A **készülékeid** — a név, amit mindegyik ad magának („Nikita iPhone-ja"), a platformja és a modellje, a felület nyelve, hogy helyszíni közös készülék-e, mely zenekarokhoz van rajta Stripe-kulcs, és annak a kulcsnak az utolsó négy karaktere, mikor láttuk először és utoljára, és (ha bekapcsoltad az értesítéseket) egy **push token** | hogy a Beállítások → Biztonság fel tudja sorolni őket, hogy az alkalmazás meg tudja mondani neked, hol van a kulcsod, hogy egy értesítés a megfelelő nyelven a megfelelő készülékre érkezzen, és vissza tudj vonni egyet |
+| A **készülékeid** — a név, amit mindegyik ad magának („Nikita iPhone-ja"), a platformja és a modellje, a felület nyelve, hogy helyszíni közös készülék-e, mely zenekarokhoz van rajta Stripe-kulcs, és annak a kulcsnak az utolsó négy karaktere, be tud-e olvasni egy kódot, a rá történt legutóbbi kulcsátvitel azonosítója, mikor láttuk először és utoljára, és (ha bekapcsoltad az értesítéseket) egy **push token** | hogy a Beállítások → Biztonság fel tudja sorolni őket, hogy az alkalmazás meg tudja mondani neked, hol van a kulcsod, hogy át tudja vinni a kulcsot egy másik készülékre, hogy egy értesítés a megfelelő nyelven a megfelelő készülékre érkezzen, és vissza tudj vonni egyet |
 | Egy kis **profildokumentum** — a választott fióknév, az, hogy melyik szolgáltatót használtad, a feltételek melyik változatát fogadtad el, milyen nyelven és mikor, valamint hogy az alkalmazás mikor mutatta meg neked először a feltételek változását | hogy a fiókváltó fel tudja címkézni, és hogy tudjuk, mely feltételek vonatkoznak rád |
 | Egy **értesítési lista** — a közelmúltbeli borravalók és dalkérések felső korláttal ellátott listája, amelyek akkor érkeztek, amikor nem futott fellépés | hogy utólag át tudd nézni, mi maradt le |
 
@@ -352,6 +352,12 @@ rá. Egyetlen dologért létezik: egy borravaló vagy egy dalkérés, amely akko
 futtatsz fellépést**, hogy értesülj arról a borravalóról, amely különben lemaradt volna. Egy
 borravaló, amely akkor érkezik, amikor a színpadod élőben van, semmit nem küld — hiszen már úgyis
 nézed.
+
+Van egy kivétel. Ha a szerverünk még őrzi a Stripe-kulcsodat, küldünk neked **egy**
+emlékeztetőt is, még az utolsó nap előtt, ameddig létrehozhatsz egy új kulcsot, amely a
+készülékeden marad. Minden olyan készülékre megérkezik, amelyen bekapcsoltad az
+értesítéseket. A fiókodban feljegyezzük, mikor küldtük el, hogy ne kapd meg kétszer. A
+feljegyzést a fiókoddal együtt töröljük.
 
 - A push kézbesítéséhez a Google **Firebase Cloud Messaging (FCM)** szolgáltatásának egy **push
   tokenre** van szüksége a készülékhez. Apple-készülékeken az üzenet az Apple-ön is áthalad. A tokent és a készülék felületének nyelvét a készülék

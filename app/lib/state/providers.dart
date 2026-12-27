@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -171,6 +172,7 @@ class AppState {
     this.stripeKeyTrouble,
     this.stripeConnection,
     this.tipJar,
+    this.offTipLinks = const {},
     this.relayJar,
     this.relaySecret,
     required this.settings,
@@ -197,6 +199,10 @@ class AppState {
   /// What the band's account says about its connection to Stripe.
   final StripeConnection? stripeConnection;
   final TipJar? tipJar;
+
+  /// Tip links that a disconnect on this device switched off before it stopped.
+  /// They are those of any band.
+  final Set<String> offTipLinks;
 
   /// Connected-mode jar on the live.tips relay (MobilePay/Revolut tips).
   /// Either account — Stripe key or relay jar — is enough to run the app.
@@ -303,6 +309,12 @@ class AppState {
         null => apiKey != null && !stripeKeyIsLive(apiKey!),
       };
   TipJar? get effectiveTipJar => demo ? TipJar.demo : tipJar;
+
+  /// The band still counts as connected, but fans cannot pay through its tip
+  /// link: a disconnect is not finished.
+  bool get tipLinkOff =>
+      !demo && tipJar != null && offTipLinks.contains(tipJar!.paymentLinkId);
+  TipJar? get _payableTipJar => tipLinkOff ? null : effectiveTipJar;
   RelayJar? get effectiveRelayJar => demo ? RelayJar.demo : relayJar;
 
   BandAccount? get activeAccount {
@@ -346,21 +358,21 @@ class AppState {
       case QrMode.connected:
         return effectiveRelayJar != null ? QrMode.connected : QrMode.stripe;
       case QrMode.stripe:
-        if (effectiveTipJar != null) return QrMode.stripe;
+        if (_payableTipJar != null) return QrMode.stripe;
         return effectiveRelayJar != null ? QrMode.connected : QrMode.stripe;
     }
   }
 
   /// The one URL every QR surface encodes — Stripe payment link or the
   /// connected-mode fan page, per [effectiveQrMode]. Null only when
-  /// nothing is configured at all.
+  /// nothing is configured at all, or when the only link is off.
   String? get activeQrUrl => effectiveQrMode == QrMode.connected
       ? effectiveRelayJar?.tipUrl
-      : effectiveTipJar?.url;
+      : _payableTipJar?.url;
 
   /// Whether the artist could actually toggle between the two QR modes.
   bool get hasBothQrModes =>
-      effectiveTipJar != null && effectiveRelayJar != null;
+      _payableTipJar != null && effectiveRelayJar != null;
 
   static const _unset = Object();
 
@@ -372,6 +384,7 @@ class AppState {
     Object? stripeKeyTrouble = _unset,
     Object? stripeConnection = _unset,
     Object? tipJar = _unset,
+    Set<String>? offTipLinks,
     Object? relayJar = _unset,
     Object? relaySecret = _unset,
     AppSettings? settings,
@@ -391,6 +404,7 @@ class AppState {
             ? this.stripeConnection
             : stripeConnection as StripeConnection?,
         tipJar: tipJar == _unset ? this.tipJar : tipJar as TipJar?,
+        offTipLinks: offTipLinks ?? this.offTipLinks,
         relayJar:
             relayJar == _unset ? this.relayJar : relayJar as RelayJar?,
         relaySecret: relaySecret == _unset
@@ -500,12 +514,15 @@ class AppStateNotifier extends Notifier<AppState> {
     if (accountId.isNotEmpty && !isLocal) {
       unawaited(_refreshSecrets(accountId));
     }
+    // What main() read belongs to the band that was open at the start. A device
+    // that was wiped since has no band, and must not get the wiped key back.
+    final wiped = isLocal && accountId.isEmpty;
     return _stateOf(
       repo,
       accountId,
       accounts: accounts,
-      apiKey: ref.read(initialApiKeyProvider),
-      relaySecret: ref.read(initialRelaySecretProvider),
+      apiKey: wiped ? null : ref.read(initialApiKeyProvider),
+      relaySecret: wiped ? null : ref.read(initialRelaySecretProvider),
       settings: repo.readSettings(),
     );
   }
@@ -528,6 +545,7 @@ class AppStateNotifier extends Notifier<AppState> {
       stripeKeyTrouble: _unfit(accountId, artist, apiKey, tipJar),
       stripeConnection: repo.readStripeConnection(accountId),
       tipJar: tipJar,
+      offTipLinks: ref.read(localStoreProvider).readOffTipLinks(),
       relayJar: repo.readRelayJar(accountId),
       relaySecret: relaySecret,
       settings: settings,
@@ -589,6 +607,14 @@ class AppStateNotifier extends Notifier<AppState> {
       tipJar: jar,
       band: state.demo ? null : repo.readBandSettings(accountId),
     );
+  }
+
+  /// A disconnect stopped half-way, or came to its end.
+  void refreshOffTipLinks() {
+    final off = ref.read(localStoreProvider).readOffTipLinks();
+    if (!setEquals(off, state.offTipLinks)) {
+      state = state.copyWith(offTipLinks: off);
+    }
   }
 
   /// Stripe refused [key]. An answer that comes after the band got another key,
@@ -1554,8 +1580,15 @@ final tipSourceFactoryProvider = Provider<TipSourceFactory>(
 /// band from [AuthController] — a local-profile artist gets a uid to talk to
 /// the relay with, and nothing else: no directory entry, no switcher row, no
 /// change of active profile.
-final relayAuthProvider =
-    Provider<RelayAuth>((ref) => RelayAuth(ref.watch(authServiceProvider)));
+final relayAuthProvider = Provider<RelayAuth>((ref) => RelayAuth(
+      ref.watch(authServiceProvider),
+      // The local profile's pages are nobody's, even where an old install
+      // keeps a guest signed in on the app the relay uses.
+      isAccount: (uid) {
+        final directory = ref.read(accountsDirectoryProvider);
+        return !directory.active.isLocal && directory.contains(uid);
+      },
+    ));
 
 /// The jar callables. Long-lived: it holds no socket and no connection, so
 /// there is nothing to close.

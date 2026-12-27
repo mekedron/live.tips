@@ -229,6 +229,7 @@ class StripeConnector {
       final TipJar jar;
       if (fits) {
         jar = oldJar;
+        await _switchOn(requests, band);
         // Of an earlier attempt that wanted another link.
         await _note(bandId, (n) => n.copyWith(pendingJar: null));
       } else {
@@ -457,6 +458,18 @@ class StripeConnector {
         ));
     await _note(bandId, (n) => n.copyWith(pendingJar: jar));
     return jar;
+  }
+
+  /// A disconnect that did not get to its end may have switched the links of
+  /// [band] off. The artist connects it again, so fans must be able to pay.
+  Future<void> _switchOn(StripeRequests requests, StripeBand band) async {
+    final link = band.tipJar!.paymentLinkId;
+    if (await _atStripe(() => requests.linkActive(link)) != false) return;
+    // The tip link last: while it is off, this is done again.
+    for (final id in band.settings.songRequests.stripeLinkTargets.keys) {
+      await _bestEffort(() => requests.activatePaymentLink(id));
+    }
+    await _atStripe(() => requests.activatePaymentLink(link));
   }
 
   /// Why the key and the link do not belong together, or null when they do.
@@ -722,6 +735,12 @@ class StripeConnector {
           await _atStripe(requests.listWebhookEndpoints);
         }
         if (!await _reports(requests, connection)) {
+          if (await _atStripe(() => requests.linkActive(jar.paymentLinkId)) ==
+              false) {
+            // Somebody is disconnecting the band, and switched the link off
+            // first. A new webhook would undo that.
+            return StripeCheckVerdict.nothing;
+          }
           // Another device may be in the middle of connecting or leaving, which
           // takes it two writes. Only what stays broken is repaired.
           await Future<void>.delayed(repairDelay);

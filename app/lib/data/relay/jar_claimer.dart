@@ -5,8 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'firestore_tip_channel.dart';
 import 'relay_client.dart';
 
-/// The claim-on-attach a cloud session runs where [FirestoreTipChannel] used
-/// to be (#71).
+/// Connects one tip page to the account band it belongs to (#71): run for
+/// every page when the app opens (RelayKeepalive), and again by a cloud
+/// session where a local one attaches a [FirestoreTipChannel].
 ///
 /// A cloud jar's fan tips are written by the SERVER straight into the
 /// account's own collections — no pendingTips queue, no client drain — so a
@@ -64,6 +65,10 @@ class JarClaimer {
   /// route install actually happened.
   @visibleForTesting
   bool get claimed => _claimed;
+
+  /// The relay said no for good: this claimer never asks again. Whoever wants
+  /// another try makes a new one.
+  bool get refused => _terminal;
 
   void start() {
     if (_started || _disposed) return;

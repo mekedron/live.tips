@@ -40,6 +40,9 @@ class UnconfirmedLeaving {
     this.endpointIds = const [],
     this.linkIds = const [],
     this.atMs,
+    this.connectedAtMs,
+    this.tipLinkOff = false,
+    this.connectingAgain = false,
   });
 
   final StripeLeaving leaving;
@@ -62,9 +65,40 @@ class UnconfirmedLeaving {
   /// has connected Stripe again since.
   final String? connectionId;
 
+  /// Tells apart the connections of a key the server holds, which have no id.
+  /// Null for every other band.
+  final int? connectedAtMs;
+
+  /// A disconnect stopped after the band's tip link was switched off: fans
+  /// cannot pay through it, while the band still counts as connected.
+  final bool tipLinkOff;
+
+  /// The artist has gone for a key since, or pressed "Connect". The app does not
+  /// finish this disconnect by itself any more, however that ended: only the
+  /// artist does, on Home.
+  final bool connectingAgain;
+
   /// What this device's key can still remove at Stripe. Empty without a key.
   final List<String> endpointIds;
   final List<String> linkIds;
+
+  UnconfirmedLeaving copyWith({
+    List<String>? endpointIds,
+    List<String>? linkIds,
+    bool? tipLinkOff,
+    bool? connectingAgain,
+  }) =>
+      UnconfirmedLeaving(
+        leaving,
+        bandId: bandId,
+        connectionId: connectionId,
+        endpointIds: endpointIds ?? this.endpointIds,
+        linkIds: linkIds ?? this.linkIds,
+        atMs: atMs,
+        connectedAtMs: connectedAtMs,
+        tipLinkOff: tipLinkOff ?? this.tipLinkOff,
+        connectingAgain: connectingAgain ?? this.connectingAgain,
+      );
 
   factory UnconfirmedLeaving.fromJson(Map<String, dynamic> json) =>
       UnconfirmedLeaving(
@@ -74,6 +108,9 @@ class UnconfirmedLeaving {
         endpointIds: (json['endpointIds'] as List).cast(),
         linkIds: (json['linkIds'] as List).cast(),
         atMs: (json['atMs'] as num?)?.toInt(),
+        connectedAtMs: (json['connectedAtMs'] as num?)?.toInt(),
+        tipLinkOff: json['tipLinkOff'] == true,
+        connectingAgain: json['connectingAgain'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -83,6 +120,9 @@ class UnconfirmedLeaving {
         'endpointIds': endpointIds,
         'linkIds': linkIds,
         'atMs': ?atMs,
+        'connectedAtMs': ?connectedAtMs,
+        if (tipLinkOff) 'tipLinkOff': true,
+        if (connectingAgain) 'connectingAgain': true,
       };
 }
 
@@ -110,6 +150,15 @@ class KeptLeftovers {
 
   /// Null once it is known that the band let go of its Stripe account.
   final UnconfirmedLeaving? unconfirmed;
+
+  /// See [UnconfirmedLeaving.tipLinkOff]. The link is [id].
+  bool get tipLinkOff => unconfirmed?.tipLinkOff ?? false;
+
+  KeptLeftovers withTipLinkOff() => KeptLeftovers(id, left,
+      uid: uid, unconfirmed: unconfirmed!.copyWith(tipLinkOff: true));
+
+  KeptLeftovers withConnectingAgain() => KeptLeftovers(id, left,
+      uid: uid, unconfirmed: unconfirmed!.copyWith(connectingAgain: true));
 
   bool get isAccountTry =>
       unconfirmed?.leaving == StripeLeaving.account &&

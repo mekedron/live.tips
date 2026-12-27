@@ -1,0 +1,53 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/l10n/app_locale.dart';
+
+/// Reads the files themselves: the app hides a missing translation behind the
+/// English text. Many texts outside of these pages still wait for theirs.
+void main() {
+  Map<String, String> read(String code) =>
+      (jsonDecode(File('assets/i18n/$code.json').readAsStringSync()) as Map)
+          .cast<String, String>();
+
+  Set<String> placeholders(String text) =>
+      {for (final m in RegExp(r'\{\w+\}').allMatches(text)) m[0]!};
+
+  Set<String> stripe(Map<String, String> texts) => {
+        for (final key in texts.keys)
+          if (key.startsWith(RegExp(
+              r'stripe\.|settings\.stripe_key\.|onboarding\.connect\.')))
+            key,
+      };
+
+  final en = read('en');
+
+  for (final locale in kAppLocales) {
+    test('${locale.code} has the texts about the Stripe key that English has', () {
+      final texts = read(locale.code);
+      expect(stripe(texts).difference(stripe(en)), isEmpty,
+          reason: 'not in English');
+      expect(stripe(en).difference(stripe(texts)), isEmpty, reason: 'missing');
+      expect({
+        for (final MapEntry(:key, :value) in en.entries)
+          if (texts[key] case final text?)
+            if (text.trim().isEmpty ||
+                !setEquals(placeholders(text), placeholders(value)))
+              key,
+      }, isEmpty, reason: 'empty, or other placeholders');
+    });
+  }
+
+  test('every text the code names is there', () {
+    final named = RegExp(r"""\bs?\.?t\(\s*'([a-z_]+(?:\.[a-z0-9_]+)+)'""");
+    final missing = <String>{
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File && file.path.endsWith('.dart'))
+          for (final match in named.allMatches(file.readAsStringSync()))
+            if (!en.containsKey(match[1])) '${file.path}: ${match[1]}',
+    };
+    expect(missing, isEmpty);
+  });
+}

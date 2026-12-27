@@ -10,6 +10,7 @@ import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
 
@@ -120,7 +121,7 @@ void main() {
     // Stripe is now a tappable full page with a paste button and a disconnect.
     await tester.tap(find.text('Stripe'));
     await tester.pumpAndSettle();
-    expect(find.text('Verify & update'), findsOneWidget);
+    expect(find.text('Use this key'), findsOneWidget);
     expect(find.byTooltip('Paste'), findsOneWidget);
     expect(find.text('Disconnect Stripe'), findsOneWidget);
 
@@ -147,7 +148,7 @@ void main() {
       // full onboarding jar-setup form (no name / currency / thank-you here).
       await tester.tap(find.text('Add Stripe'));
       await tester.pumpAndSettle();
-      expect(find.text('Verify & connect'), findsOneWidget);
+      expect(find.widgetWithText(LtPrimaryButton, 'Connect'), findsOneWidget);
       expect(find.text('Paste your key'), findsOneWidget);
       expect(find.text('Thank-you message'), findsNothing);
       expect(find.text('Currency'), findsNothing);
