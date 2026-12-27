@@ -1,8 +1,8 @@
 ---
 title: Databehandleraftale
 description: Når en fan efterlader et navn eller en hilsen til en kunstner, bestemmer kunstneren hvorfor, og live.tips behandler det for kunstneren. Denne aftale fastlægger, hvad vi må og ikke må gøre med de data, som artikel 28 i GDPR kræver.
-updated: 2026-12-23
-updated_label: Sidst opdateret 23. december 2026
+updated: 2026-12-27
+updated_label: Sidst opdateret 27. december 2026
 ---
 
 Denne aftale er en del af [Brugsvilkårene](/da/terms/). Den gælder mellem **dig, kunstneren**
@@ -20,7 +20,7 @@ passerer intet gennem vores server, og denne aftale har ikke noget at dække.
 | **Hvad vi gør med det** | Modtager, gemmer, viser, sender til dine enheder, sletter |
 | **Hvis data** | Dine fans' og de andre personers, der betaler gennem din Stripe-konto |
 | **Hvilke data** | Navn eller kaldenavn, hilsen, beløb, valuta, tidspunkt, betalingsmetode, Stripes reference for betalingen, ønsket sang |
-| **Betalinger, der ikke er drikkepenge** | Hvis du logger ind med Apple eller Google og forbinder Stripe i den nuværende app, melder Stripe hvert gennemført betalingsforløb og hver vellykket betaling på din konto til os, med det, Stripe ved om betaleren. Så længe vi stadig opbevarer en Stripe-nøgle fra en tidligere version af appen, støder vores server også på disse betalinger, når den læser dine drikkepenge. Vi læser dem kun for at finde dine drikkepenge og gemmer intet af de andre. Hver betaling på en kortlæser tæller som drikkepenge |
+| **Betalinger, der ikke er drikkepenge** | Hvis du logger ind med Apple eller Google og forbinder Stripe i den nuværende app, melder Stripe hvert gennemført betalingsforløb og hver vellykket betaling på din konto til os, med det, Stripe ved om betaleren. Så længe vi stadig opbevarer en Stripe-nøgle fra en tidligere version af appen, støder vores server også på disse betalinger, når den læser dine drikkepenge, og hvis den nøgle tillod en webhook, melder Stripe dem også til os. Vi læser dem kun for at finde dine drikkepenge og gemmer intet af de andre. Hver betaling på en kortlæser tæller som drikkepenge |
 | **Hvor længe** | Så længe du bruger tjenesten. Navne og hilsner fjernes efter 24 måneder. På en drikkepengeside uden konto ryddes ikke-leverede drikkepenge inden for cirka 70 minutter |
 
 Vi beder ikke fans om følsomme data. En fan kan stadig skrive noget følsomt i en hilsen, så opfordr

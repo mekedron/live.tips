@@ -1,8 +1,8 @@
 ---
 title: Nutzungsbedingungen
 description: live.tips ist kostenlose Open-Source-Software. Wir sind kein Zahlungsdienstleister, wir halten dein Geld nie, und wir versprechen nichts über Trinkgelder, die wir nicht sehen können. Die Einzelheiten, in klaren Worten.
-updated: 2026-12-23
-updated_label: Zuletzt aktualisiert am 23. Dezember 2026
+updated: 2026-12-27
+updated_label: Zuletzt aktualisiert am 27. Dezember 2026
 ---
 
 Diese Bedingungen gelten für die live.tips-App, diese Website, das optionale
@@ -130,7 +130,8 @@ Du bist verantwortlich für:
   dein Stripe-Konto verantwortlich: Behandle ein Gerät, das den Schlüssel hält, so, wie du
   Bargeld behandeln würdest, übertrage den Schlüssel nur auf ein Gerät, das dir gehört, und
   lösche den Schlüssel in deinem Stripe-Dashboard, wenn ein Gerät abhandenkommt. Wir haben
-  keine Kopie und können dir einen verlorenen Schlüssel nicht zurückgeben.
+  keine Kopie, die wir öffnen können, und können dir einen verlorenen Schlüssel nicht
+  zurückgeben.
 - **Einen Stripe-Schlüssel, den wir noch verwahren.** Wenn du Stripe verbunden hast, während du
   in einer früheren Version der App angemeldet warst, hat unser Server diesen Schlüssel noch,
   verschlüsselt, und nutzt ihn nur, um für dich dein Stripe-Konto zu erreichen, wozu du uns

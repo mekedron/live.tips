@@ -1,8 +1,8 @@
 ---
 title: Integritetspolicy
 description: live.tips sätter inga egna kakor, har inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
-updated: 2026-12-23
-updated_label: Senast uppdaterad 23 december 2026
+updated: 2026-12-27
+updated_label: Senast uppdaterad 27 december 2026
 ---
 
 live.tips är en dricksburk med öppen källkod för artister. Den drivs av **Nikita Rabykin**, en
@@ -246,8 +246,10 @@ ett namn, en e-postadress, ett belopp och de sista siffrorna på ett kort.
 Vår server läser varje rapport för att avgöra om det är en dricks. **En dricks** är en
 betalning genom någon av dina live.tips-länkar, eller en betalning på en kortläsare.
 Kortläsarbetalningar bär inget som skiljer dricks från försäljning, så **varenda en av dem
-räknas som dricks**, utan namn. Om du också säljer saker med en kortläsare, använd ett separat
-Stripe-konto för det.
+räknas som dricks**, utan namn. När appen för första gången hämtar in tidigare dricks ser den
+tillbaka som längst till två dagar innan du skapade bandet, så kortläsarförsäljning från tiden
+innan du kopplade Stripe kan också dyka upp som dricks. Om du också säljer saker med en
+kortläsare, använd ett separat Stripe-konto för det.
 
 **Av allt annat lagrar vi ingenting:** inget namn, inget belopp, ingen kopia av rapporten och
 ingen loggpost med dess innehåll.
@@ -525,7 +527,7 @@ i dag.
   enhet som håller nyckeln tar appen bort webhooken från ditt Stripe-konto. Medan vi
   fortfarande har en tidigare nyckel gör vår server detta i stället. Utan nyckel kan ingen av
   dem göra det, och appen talar om vad som finns kvar i Stripe för dig att radera. Vi raderar
-  vår sida i båda fallen, och avvisar allt som Stripe ändå skickar.
+  vår sida i vilket fall som helst, och avvisar allt som Stripe ändå skickar.
 - **Inget konto**: ta bort dina profiler i appen och avinstallera den sedan. Om du hade en drickssida,
   radera den först; annars raderas den efter 90 dagars inaktivitet.
 - **Ett band**: att ta bort ett band i appen raderar det bandets molndata — dess inställningar,
@@ -542,12 +544,17 @@ i dag.
   stulen enhet kan ha kvar nyckeln, så radera den nyckeln i Stripe också.
 - **Hela ditt konto**: appen raderar det, från ditt kontos inloggningsinställningar,
   tillsammans med varje band, drickssida, historik och enhet under det, signeringshemligheterna
-  och eventuell Stripe-nyckel vi fortfarande har. Om du inte kommer in i appen, skriv till
-  **[contact@live.tips](mailto:contact@live.tips)** så gör vi det för hand.
-- **Vad som finns kvar ett tag**: tekniska uppgifter som behövs för att slutföra raderingen och för att
-  ignorera upprepade meddelanden från Stripe, i några dagar, och eventuella säkerhetskopior av databasen
-  tills de löper ut. Produkter, priser, länkar för låtönskningar och betalningar i artistens eget
-  Stripe-konto tillhör artisten och finns kvar där; artisten kan stänga av länkarna i Stripe.
+  och eventuell Stripe-nyckel vi fortfarande har. Dina andra enheter lämnar sedan kontot av sig
+  själva och raderar dess Stripe-nycklar: en enhet där appen är öppen, kort därefter; en där
+  den är stängd eller som är offline, när du nästa gång öppnar appen där med uppkoppling. Om du
+  inte kommer in i appen, skriv till **[contact@live.tips](mailto:contact@live.tips)** så gör
+  vi det för hand.
+- **Vad som finns kvar ett tag**: tekniska uppgifter som behövs för att slutföra raderingen,
+  för att hindra dina andra enheter från att skriva till ett raderat konto och för att ignorera
+  upprepade meddelanden från Stripe, i några dagar, och eventuella säkerhetskopior av databasen
+  tills de löper ut. Produkter, priser, länkar för låtönskningar och betalningar i artistens
+  eget Stripe-konto tillhör artisten och finns kvar där; artisten kan stänga av länkarna i
+  Stripe.
 - **Oanvända konton**: vi raderar inte ett konto automatiskt för att det inte används. Radera det själv,
   eller be oss göra det.
 

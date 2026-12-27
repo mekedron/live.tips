@@ -1,8 +1,8 @@
 ---
 title: Acord de prelucrare a datelor
 description: Când un fan lasă un nume sau un mesaj pentru un artist, artistul decide de ce, iar live.tips le prelucrează pentru el. Acest acord stabilește ce putem și ce nu putem face cu acele date, așa cum cere articolul 28 din GDPR.
-updated: 2026-12-23
-updated_label: Ultima actualizare 23 decembrie 2026
+updated: 2026-12-27
+updated_label: Ultima actualizare 27 decembrie 2026
 ---
 
 Acest acord face parte din [Termenii de utilizare](/ro/terms/). El se aplică între **tine,
@@ -21,7 +21,7 @@ acest acord nu are ce să acopere.
 | **Ce facem cu ele** | Primire, stocare, afișare, trimitere către dispozitivele tale, ștergere |
 | **Persoanele vizate** | Fanii tăi și celelalte persoane care plătesc prin contul tău Stripe |
 | **Ce date** | Nume sau poreclă, mesaj, sumă, monedă, oră, metodă de plată, referința Stripe a plății, melodia cerută |
-| **Plăți care nu sunt bacșișuri** | Dacă te autentifici cu Apple sau Google și conectezi Stripe în aplicația actuală, Stripe ne anunță despre fiecare checkout finalizat și despre fiecare plată reușită din contul tău, împreună cu ce știe despre plătitor. Cât timp încă păstrăm o cheie Stripe dintr-o versiune anterioară a aplicației, și serverul nostru dă peste aceste plăți când îți citește bacșișurile. Le citim doar ca să îți găsim bacșișurile și nu stocăm nimic din celelalte. Fiecare plată la cititorul de carduri se consideră bacșiș |
+| **Plăți care nu sunt bacșișuri** | Dacă te autentifici cu Apple sau Google și conectezi Stripe în aplicația actuală, Stripe ne anunță despre fiecare checkout finalizat și despre fiecare plată reușită din contul tău, împreună cu ce știe despre plătitor. Cât timp încă păstrăm o cheie Stripe dintr-o versiune anterioară a aplicației, și serverul nostru dă peste aceste plăți când îți citește bacșișurile, iar dacă acea cheie permitea un webhook, ne anunță despre ele și Stripe. Le citim doar ca să îți găsim bacșișurile și nu stocăm nimic din celelalte. Fiecare plată la cititorul de carduri se consideră bacșiș |
 | **Cât timp** | Cât timp folosești serviciul. Numele și mesajele sunt eliminate după 24 de luni. Pe o pagină de bacșiș fără cont, bacșișurile nelivrate sunt șterse în aproximativ 70 de minute |
 
 Nu le cerem fanilor date sensibile. Un fan poate totuși să scrie ceva sensibil într-un mesaj, așa că

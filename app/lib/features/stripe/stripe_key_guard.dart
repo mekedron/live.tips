@@ -4,15 +4,17 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repository/firestore_repository.dart';
+import '../../data/stripe/stripe_connector.dart';
 import '../../state/device_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
+import '../../state/terms_notice.dart';
 
 /// Invisible: has the open band's Stripe key looked after when the app starts,
-/// when another band opens, when a set starts and when another device changed
-/// the connection. What could not be checked is checked again when the app
-/// comes back to the front.
+/// when another band opens, when a set starts, when the terms it waited for are
+/// accepted and when another device changed the connection. What could not be
+/// checked is checked again when the app comes back to the front.
 class StripeKeyGuard extends ConsumerStatefulWidget {
   const StripeKeyGuard({super.key, required this.child});
 
@@ -73,6 +75,23 @@ class _StripeKeyGuardState extends ConsumerState<StripeKeyGuard>
     ref.listen(liveSessionProvider.select((live) => live != null),
         (previous, live) {
       if (live) unawaited(_check());
+    });
+    // What waited for the terms goes on once they are accepted.
+    ref.listen(termsAcceptedProvider.select((accepted) => accepted.value),
+        (previous, accepted) {
+      if (accepted == true &&
+          ref.read(stripeKeyProvider) == StripeCheckVerdict.needsTerms) {
+        unawaited(_check());
+      }
+    });
+    // They can also be accepted while a check is under way that has already
+    // asked the server. Only the change counts: a second check with the same
+    // answer does not start a third.
+    ref.listen(stripeKeyProvider, (previous, verdict) {
+      if (verdict == StripeCheckVerdict.needsTerms &&
+          ref.read(termsAcceptedProvider).value == true) {
+        unawaited(_check());
+      }
     });
     // Another device connected the band, or gave it another tip link.
     ref.listen(

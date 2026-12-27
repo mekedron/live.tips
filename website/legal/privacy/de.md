@@ -1,8 +1,8 @@
 ---
 title: Datenschutzerklärung
 description: live.tips setzt keine eigenen Cookies, hat keine Werbung und kein websiteübergreifendes Tracking, nur eine einfache Besuchsstatistik ohne Cookies, und funktioniert ganz ohne Konto. Wenn du dich anmeldest, steht hier genau, was gespeichert wird, wo, von wem und wie lange.
-updated: 2026-12-23
-updated_label: Zuletzt aktualisiert am 23. Dezember 2026
+updated: 2026-12-27
+updated_label: Zuletzt aktualisiert am 27. Dezember 2026
 ---
 
 live.tips ist ein quelloffenes Trinkgeldglas für Künstlerinnen und Künstler. Betrieben wird
@@ -271,8 +271,11 @@ Ziffern einer Karte.
 Unser Server liest jede Meldung, um festzustellen, ob es ein Trinkgeld ist. **Ein Trinkgeld**
 ist eine Zahlung über einen deiner live.tips-Links oder eine Zahlung an einem Kartenlesegerät.
 Zahlungen am Kartenlesegerät enthalten nichts, was ein Trinkgeld von einem Verkauf
-unterscheidet, deshalb **zählt jede einzelne davon als Trinkgeld**, ohne Namen. Wenn du mit
-einem Kartenlesegerät auch Dinge verkaufst, nutze dafür ein eigenes Stripe-Konto.
+unterscheidet, deshalb **zählt jede einzelne davon als Trinkgeld**, ohne Namen. Wenn die App
+zum ersten Mal frühere Trinkgelder nachholt, schaut sie höchstens bis zwei Tage vor dem
+Zeitpunkt zurück, an dem du die Band erstellt hast. Deshalb können auch Verkäufe am
+Kartenlesegerät aus der Zeit, bevor du Stripe verbunden hast, als Trinkgelder erscheinen. Wenn
+du mit einem Kartenlesegerät auch Dinge verkaufst, nutze dafür ein eigenes Stripe-Konto.
 
 **Von allem anderen speichern wir nichts:** keinen Namen, keinen Betrag, keine Kopie der
 Meldung und keinen Log-Eintrag mit ihrem Inhalt.
@@ -608,14 +611,17 @@ heute gibt.
   möglicherweise, lösche diesen Schlüssel also auch in Stripe.
 - **Dein ganzes Konto**: Die App löscht es, in den Anmeldeeinstellungen deines Kontos, zusammen
   mit jeder Band, jeder Trinkgeldseite, jeder Historie und jedem Gerät darunter, den
-  Signaturgeheimnissen und jedem Stripe-Schlüssel, den wir noch verwahren. Wenn du nicht in die
-  App kommst, schreib an **[contact@live.tips](mailto:contact@live.tips)**, und wir erledigen
-  es von Hand.
+  Signaturgeheimnissen und jedem Stripe-Schlüssel, den wir noch verwahren. Deine anderen Geräte
+  verlassen das Konto dann von selbst und löschen dessen Stripe-Schlüssel: ein geöffnetes kurz
+  danach, ein geschlossenes oder eines ohne Verbindung, wenn du die App dort das nächste Mal
+  mit Verbindung öffnest. Wenn du nicht in die App kommst, schreib an
+  **[contact@live.tips](mailto:contact@live.tips)**, und wir erledigen es von Hand.
 - **Was eine Zeit lang bleibt**: technische Aufzeichnungen, die nötig sind, um die Löschung
-  abzuschließen und wiederholte Meldungen von Stripe zu ignorieren, für einige Tage, und etwaige
-  Datenbank-Backups, bis sie ablaufen. Produkte, Preise, Songwunsch-Links und Zahlungen im eigenen
-  Stripe-Konto des Künstlers gehören dem Künstler und bleiben dort; der Künstler kann die Links in
-  Stripe abschalten.
+  abzuschließen, um deine anderen Geräte daran zu hindern, in ein gelöschtes Konto zu
+  schreiben, und um wiederholte Meldungen von Stripe zu ignorieren, für einige Tage, und
+  etwaige Datenbank-Backups, bis sie ablaufen. Produkte, Preise, Songwunsch-Links und Zahlungen
+  im eigenen Stripe-Konto des Künstlers gehören dem Künstler und bleiben dort; der Künstler
+  kann die Links in Stripe abschalten.
 - **Ungenutzte Konten**: Wir löschen ein Konto nicht automatisch, nur weil es nicht genutzt wird.
   Lösche es selbst oder bitte uns darum.
 

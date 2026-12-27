@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/legal.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/band_account.dart';
 import '../../domain/band_settings.dart';
@@ -17,6 +18,16 @@ import '../secure_store.dart';
 import '../stripe/stripe_client.dart';
 import '../stripe/stripe_custody.dart';
 import 'account_data_repository.dart';
+
+/// Whether [snap], a read of users/{uid}, proves that the server has an
+/// acceptance of the current terms. One that is still on its way there does
+/// not count.
+bool provesTermsAccepted(DocumentSnapshot<Map<String, dynamic>> snap) {
+  final accepted = snap.data()?['termsAcceptance'];
+  return !snap.metadata.hasPendingWrites &&
+      accepted is Map &&
+      isCurrentTermsVersion(accepted['version']);
+}
 
 /// A signed-in account's bands, served from `users/{uid}/**` in Firestore
 /// under the same contract as [LocalStoreRepository].
@@ -875,6 +886,18 @@ class FirestoreRepository implements AccountDataRepository {
           ? get(_userDoc)
           : _userDoc.get(const GetOptions(source: Source.server)));
       return doc.data()?['authProvider'] != null;
+    } catch (_) {
+      throw const StripeNetworkException('Could not reach live.tips.');
+    }
+  }
+
+  /// Whether the server has an acceptance of the current terms.
+  Future<bool> fetchTermsAccepted() async {
+    try {
+      final get = serverDocOverride;
+      return provesTermsAccepted(await (get != null
+          ? get(_userDoc)
+          : _userDoc.get(const GetOptions(source: Source.server))));
     } catch (_) {
       throw const StripeNetworkException('Could not reach live.tips.');
     }

@@ -1,8 +1,8 @@
 ---
 title: Kullanım Koşulları
 description: live.tips ücretsiz ve açık kaynaklı bir yazılımdır. Ödeme sağlayıcısı değiliz, paranızı asla elimizde tutmayız ve göremediğimiz bahşişler hakkında söz vermeyiz. Ayrıntılar, sade bir dille.
-updated: 2026-12-23
-updated_label: Son güncelleme 23 Aralık 2026
+updated: 2026-12-27
+updated_label: Son güncelleme 27 Aralık 2026
 ---
 
 Bu koşullar live.tips uygulamasını, bu web sitesini, isteğe bağlı live.tips **hesabını** ve
@@ -121,7 +121,8 @@ Bir hesabınız varsa:
   listelediği izinleri verin. Stripe'ın koşulları uyarınca Stripe hesabınızdan siz sorumlu
   olmaya devam edersiniz: anahtarı tutan bir cihaza, nakde davrandığınız gibi davranın,
   anahtarı yalnızca size ait bir cihaza taşıyın ve bir cihaz kaybolursa anahtarı Stripe
-  panelinizden silin. Bizde bir kopyası yoktur ve kaybolan bir anahtarı size geri veremeyiz.
+  panelinizden silin. Bizde açabileceğimiz bir kopyası yoktur ve kaybolan bir anahtarı size
+  geri veremeyiz.
 - **Hâlâ bizde duran bir Stripe anahtarı.** Stripe'ı, uygulamanın önceki bir sürümünde oturum
   açmışken bağladıysanız, o anahtar şifreli olarak hâlâ sunucumuzdadır ve sunucumuz onu
   yalnızca, yetki verdiğiniz gibi, sizin adınıza Stripe hesabınıza ulaşmak için kullanır. Bu,

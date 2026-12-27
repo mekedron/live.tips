@@ -1,8 +1,8 @@
 ---
 title: Personvernerklæring
 description: live.tips setter ingen egne informasjonskapsler, har ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
-updated: 2026-12-23
-updated_label: Sist oppdatert 23. desember 2026
+updated: 2026-12-27
+updated_label: Sist oppdatert 27. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
@@ -242,7 +242,9 @@ eksempel et navn, en e-postadresse, et beløp og de siste sifrene på et kort.
 Serveren vår leser hver rapport for å avgjøre om det er et tips. **Et tips** er en betaling
 gjennom en av live.tips-lenkene dine, eller en betaling på en kortleser. Kortleserbetalinger
 har ikke noe ved seg som skiller et tips fra et salg, så **hver eneste av dem teller som
-tips**, uten navn. Hvis du også selger ting med en kortleser, bruk en egen Stripe-konto til
+tips**, uten navn. Når appen for første gang henter inn tidligere tips, ser den høyst tilbake
+til to dager før du opprettet bandet, så kortlesersalg fra før du koblet til Stripe, kan også
+dukke opp som tips. Hvis du også selger ting med en kortleser, bruk en egen Stripe-konto til
 det.
 
 **Av alt annet lagrer vi ingenting:** ikke noe navn, ikke noe beløp, ingen kopi av rapporten og
@@ -522,7 +524,7 @@ Dette betyr mer enn noe løfte vi kunne gitt om det, så her er nøyaktig hva so
   enhet som holder nøkkelen, fjerner appen webhooken fra Stripe-kontoen din. Mens vi fortsatt
   har en tidligere nøkkel, gjør serveren vår dette i stedet. Uten en nøkkel kan ingen av dem
   gjøre det, og appen forteller deg hva som er igjen i Stripe som du må slette. Vi sletter vår
-  side i begge tilfeller, og avviser alt Stripe fortsatt sender.
+  side uansett, og avviser alt Stripe fortsatt sender.
 - **Ingen konto**: fjern profilene dine i appen, og avinstaller den deretter. Hadde du en tipsside, slett
   den først; ellers slettes den etter 90 dager uten aktivitet.
 - **Et band**: å fjerne et band i appen sletter bandets skydata — innstillingene,
@@ -539,12 +541,17 @@ Dette betyr mer enn noe løfte vi kunne gitt om det, så her er nøyaktig hva so
   slettes da. En stjålet enhet kan fortsatt ha nøkkelen, så slett den nøkkelen i Stripe også.
 - **Hele kontoen din**: appen sletter den, fra kontoens innloggingsinnstillinger, sammen med
   alle band, tipssider, historikk og enheter under den, signeringshemmelighetene og enhver
-  Stripe-nøkkel vi fortsatt har. Kommer du ikke inn i appen, skriv til
-  **[contact@live.tips](mailto:contact@live.tips)**, så gjør vi det for hånd.
-- **Det som blir værende en stund**: tekniske opplysninger som trengs for å fullføre slettingen og for å
-  ignorere gjentatte meldinger fra Stripe, i noen få dager, og eventuelle sikkerhetskopier av databasen
-  til de utløper. Produkter, priser, lenker for sangønsker og betalinger i artistens egen Stripe-konto
-  tilhører artisten og blir værende der; artisten kan slå av lenkene i Stripe.
+  Stripe-nøkkel vi fortsatt har. De andre enhetene dine forlater deretter kontoen av seg selv
+  og sletter Stripe-nøklene dens: en enhet der appen er åpen, kort tid etter, og en enhet der
+  den er lukket, eller som er uten nett, neste gang du åpner appen der med tilkobling. Kommer
+  du ikke inn i appen, skriv til **[contact@live.tips](mailto:contact@live.tips)**, så gjør vi
+  det for hånd.
+- **Det som blir værende en stund**: tekniske opplysninger som trengs for å fullføre
+  slettingen, for å hindre de andre enhetene dine i å skrive til en slettet konto og for å
+  ignorere gjentatte meldinger fra Stripe, i noen få dager, og eventuelle sikkerhetskopier av
+  databasen til de utløper. Produkter, priser, lenker for sangønsker og betalinger i artistens
+  egen Stripe-konto tilhører artisten og blir værende der; artisten kan slå av lenkene i
+  Stripe.
 - **Ubrukte kontoer**: vi sletter ikke en konto automatisk fordi den ikke er i bruk. Slett den selv,
   eller be oss om å gjøre det.
 

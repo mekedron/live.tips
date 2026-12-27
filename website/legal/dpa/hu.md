@@ -1,8 +1,8 @@
 ---
 title: Adatfeldolgozási megállapodás
 description: Amikor egy rajongó nevet vagy üzenetet hagy egy előadónak, az előadó dönti el, miért, a live.tips pedig az ő nevében kezeli. Ez a megállapodás rögzíti, mit tehetünk és mit nem tehetünk ezekkel az adatokkal, ahogyan azt a GDPR 28. cikke előírja.
-updated: 2026-12-23
-updated_label: Utoljára frissítve 2026. december 23-án
+updated: 2026-12-27
+updated_label: Utoljára frissítve 2026. december 27-án
 ---
 
 Ez a megállapodás a [Felhasználási feltételek](/hu/terms/) része. **Közted, az előadó** (az
@@ -21,7 +21,7 @@ nincs mire vonatkoznia.
 | **Mit teszünk velük** | Fogadás, tárolás, megjelenítés, a készülékeidre küldés, törlés |
 | **Kinek az adatai** | A rajongóidéi és azoké a más embereké, akik a Stripe-fiókodon keresztül fizetnek |
 | **Mely adatok** | Név vagy becenév, üzenet, összeg, pénznem, időpont, fizetési mód, a fizetés Stripe-hivatkozása, kért dal |
-| **Fizetések, amelyek nem borravalók** | Ha az Apple-lel vagy a Google-lel jelentkezel be, és az alkalmazás jelenlegi verziójában csatlakoztatod a Stripe-ot, a Stripe minden befejezett fizetési folyamatot és minden sikeres fizetést jelent nekünk a fiókodból, azzal együtt, amit a fizető félről tud. Amíg az alkalmazás egy korábbi verziójából származó Stripe-kulcs még nálunk van, a szerverünk is találkozik ezekkel a fizetésekkel, amikor kiolvassa a borravalóidat. Csak azért olvassuk el őket, hogy megtaláljuk a borravalóidat, és a többiből semmit nem tárolunk. Minden kártyaolvasós fizetés borravalónak számít |
+| **Fizetések, amelyek nem borravalók** | Ha az Apple-lel vagy a Google-lel jelentkezel be, és az alkalmazás jelenlegi verziójában csatlakoztatod a Stripe-ot, a Stripe minden befejezett fizetési folyamatot és minden sikeres fizetést jelent nekünk a fiókodból, azzal együtt, amit a fizető félről tud. Amíg az alkalmazás egy korábbi verziójából származó Stripe-kulcs még nálunk van, a szerverünk is találkozik ezekkel a fizetésekkel, amikor kiolvassa a borravalóidat, és ha az a kulcs lehetővé tette a webhookot, a Stripe is jelenti őket nekünk. Csak azért olvassuk el őket, hogy megtaláljuk a borravalóidat, és a többiből semmit nem tárolunk. Minden kártyaolvasós fizetés borravalónak számít |
 | **Meddig** | Amíg a szolgáltatást használod. A neveket és az üzeneteket 24 hónap után eltávolítjuk. Egy fiók nélküli borravalóoldalon a kézbesítetlen borravalókat körülbelül 70 percen belül töröljük |
 
 Nem kérünk érzékeny adatokat a rajongóktól. Egy rajongó ettől még írhat valami érzékenyet egy

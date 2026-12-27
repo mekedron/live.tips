@@ -1,8 +1,8 @@
 ---
 title: Politica de confidențialitate
 description: live.tips nu setează cookie-uri proprii, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
-updated: 2026-12-23
-updated_label: Ultima actualizare 23 decembrie 2026
+updated: 2026-12-27
+updated_label: Ultima actualizare 27 decembrie 2026
 ---
 
 live.tips este un borcan de bacșiș open-source pentru artiști. Este administrat de **Nikita Rabykin**,
@@ -254,8 +254,11 @@ plătitor, cum ar fi un nume, o adresă de e-mail, o sumă și ultimele cifre al
 Serverul nostru citește fiecare înștiințare ca să afle dacă este vorba de un bacșiș. **Un
 bacșiș** este o plată făcută printr-unul dintre linkurile tale live.tips sau o plată la un
 cititor de carduri. Plățile la cititorul de carduri nu conțin nimic care să deosebească un
-bacșiș de o vânzare, așa că **fiecare dintre ele se consideră bacșiș**, fără nume. Dacă vinzi
-și lucruri cu un cititor de carduri, folosește pentru asta un cont Stripe separat.
+bacșiș de o vânzare, așa că **fiecare dintre ele se consideră bacșiș**, fără nume. Când
+aplicația recuperează pentru prima dată bacșișurile mai vechi, se uită înapoi cel mult până la
+două zile înainte să fi creat trupa, așa că și vânzările la cititorul de carduri dinainte să fi
+conectat Stripe pot apărea ca bacșișuri. Dacă vinzi și lucruri cu un cititor de carduri,
+folosește pentru asta un cont Stripe separat.
 
 **Din tot restul nu stocăm nimic:** niciun nume, nicio sumă, nicio copie a înștiințării și
 nicio intrare în jurnal cu conținutul ei.
@@ -569,14 +572,18 @@ exact ce există astăzi.
   că șterge acea cheie și din Stripe.
 - **Întregul tău cont**: aplicația îl șterge, din setările de autentificare ale contului tău,
   împreună cu fiecare trupă, pagină de bacșiș, istoric și dispozitiv care ține de el, cu
-  secretele de semnare și cu orice cheie Stripe pe care încă o păstrăm. Dacă nu poți intra în
+  secretele de semnare și cu orice cheie Stripe pe care încă o păstrăm. Celelalte dispozitive
+  ale tale părăsesc apoi singure contul și îi șterg cheile Stripe: cel pe care aplicația este
+  deschisă, la scurt timp după aceea, iar cel pe care este închisă sau care este offline, când
+  deschizi data viitoare aplicația pe el cu o conexiune la internet. Dacă nu poți intra în
   aplicație, scrie la **[contact@live.tips](mailto:contact@live.tips)** și o vom face noi, de
   mână.
-- **Ce rămâne o vreme**: înregistrările tehnice necesare pentru a finaliza ștergerea și pentru a
-  ignora mesajele repetate de la Stripe, timp de câteva zile, și eventualele copii de rezervă ale
-  bazei de date până când expiră. Produsele, prețurile, linkurile de cereri de melodii și plățile din
-  propriul cont Stripe al artistului îi aparțin artistului și rămân acolo; artistul poate dezactiva
-  linkurile în Stripe.
+- **Ce rămâne o vreme**: înregistrările tehnice necesare pentru a finaliza ștergerea, pentru a
+  împiedica celelalte dispozitive ale tale să scrie într-un cont șters și pentru a ignora
+  mesajele repetate de la Stripe, timp de câteva zile, și eventualele copii de rezervă ale
+  bazei de date până când expiră. Produsele, prețurile, linkurile de cereri de melodii și
+  plățile din propriul cont Stripe al artistului îi aparțin artistului și rămân acolo; artistul
+  poate dezactiva linkurile în Stripe.
 - **Conturile nefolosite**: nu ștergem automat un cont pentru că nu este folosit. Șterge-l tu sau
   cere-ne nouă să o facem.
 

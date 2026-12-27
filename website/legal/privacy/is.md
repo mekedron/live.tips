@@ -1,8 +1,8 @@
 ---
 title: Persónuverndarstefna
 description: live.tips setur engar eigin vafrakökur, er án auglýsinga og án rakningar milli vefsvæða, með aðeins einfalda heimsóknatölfræði án vafrakaka, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
-updated: 2026-12-23
-updated_label: Síðast uppfært 23. desember 2026
+updated: 2026-12-27
+updated_label: Síðast uppfært 27. desember 2026
 ---
 
 live.tips er þjórfékrukka fyrir listafólk, byggð á opnum hugbúnaði. Hún er rekin af
@@ -254,8 +254,10 @@ sem nafn, netfang, upphæð og síðustu tölustafi korts.
 Þjónninn okkar les hverja tilkynningu til að greina hvort um þjórfé er að ræða. **Þjórfé** er
 greiðsla í gegnum einn af live.tips-hlekkjunum þínum, eða greiðsla á kortalesara. Greiðslur um
 kortalesara bera ekkert með sér sem greinir þjórfé frá sölu, svo **hver einasta þeirra telst
-þjórfé**, án nafns. Ef þú selur líka hluti með kortalesara skaltu nota sérstakan
-Stripe-reikning fyrir það.
+þjórfé**, án nafns. Þegar appið sækir eldra þjórfé í fyrsta sinn leitar það í mesta lagi aftur
+til tveggja daga áður en þú bjóst hljómsveitina til, svo sala um kortalesara frá því áður en þú
+tengdir Stripe getur líka birst sem þjórfé. Ef þú selur líka hluti með kortalesara skaltu nota
+sérstakan Stripe-reikning fyrir það.
 
 **Af öllu öðru geymum við ekkert:** ekkert nafn, enga upphæð, ekkert afrit af tilkynningunni og
 enga skráningu í þjónsskrá með innihaldi hennar.
@@ -549,7 +551,7 @@ sambærilegan hátt að verulegu leyti.
   tæki sem geymir lykilinn fjarlægir appið vefkrókinn af Stripe-reikningnum þínum. Meðan við
   geymum enn eldri lykil gerir þjónninn okkar þetta í staðinn. Án lykils getur hvorugt þeirra
   það, og appið segir þér hvað er eftir í Stripe sem þú þarft að eyða. Við eyðum okkar hlið í
-  báðum tilvikum, og vísum frá öllu sem Stripe sendir enn.
+  öllum tilvikum, og vísum frá öllu sem Stripe sendir enn.
 - **Enginn aðgangur**: fjarlægðu prófílana þína í appinu og fjarlægðu síðan appið. Ef þú varst með
   þjórfjársíðu skaltu eyða henni fyrst; annars er henni eytt eftir 90 daga án virkni.
 - **Hljómsveit**: að fjarlægja hljómsveit í appinu eyðir skýjagögnum þeirrar hljómsveitar —
@@ -567,13 +569,17 @@ sambærilegan hátt að verulegu leyti.
   Stripe.
 - **Allur aðgangurinn þinn**: appið eyðir honum, úr innskráningarstillingum aðgangsins þíns,
   ásamt öllum hljómsveitum, þjórfjársíðum, sögu og tækjum undir honum,
-  staðfestingarleyndarmálunum og hverjum þeim Stripe-lykli sem við geymum enn. Ef þú kemst ekki
-  inn í appið skaltu skrifa á **[contact@live.tips](mailto:contact@live.tips)** og við gerum
-  það í höndunum.
-- **Það sem verður eftir um tíma**: tæknilegar færslur sem þarf til að ljúka eyðingunni og til að hunsa
-  endurtekin skilaboð frá Stripe, í nokkra daga, og öryggisafrit af gagnagrunninum, ef einhver eru, þar
-  til þau renna út. Vörur, verð, lagabeiðnahlekkir og greiðslur á Stripe-reikningi listamannsins sjálfs
-  tilheyra listamanninum og verða þar áfram; listamaðurinn getur slökkt á hlekkjunum í Stripe.
+  staðfestingarleyndarmálunum og hverjum þeim Stripe-lykli sem við geymum enn. Hin tækin þín
+  fara þá sjálfkrafa út af aðganginum og eyða Stripe-lyklum hans: tæki þar sem appið er opið,
+  skömmu síðar; tæki þar sem það er lokað eða sem er án nettengingar, þegar þú opnar appið þar
+  næst með nettengingu. Ef þú kemst ekki inn í appið skaltu skrifa á
+  **[contact@live.tips](mailto:contact@live.tips)** og við gerum það í höndunum.
+- **Það sem verður eftir um tíma**: tæknilegar færslur sem þarf til að ljúka eyðingunni, til að
+  koma í veg fyrir að hin tækin þín skrifi í aðgang sem hefur verið eytt og til að hunsa
+  endurtekin skilaboð frá Stripe, í nokkra daga, og öryggisafrit af gagnagrunninum, ef einhver
+  eru, þar til þau renna út. Vörur, verð, lagabeiðnahlekkir og greiðslur á Stripe-reikningi
+  listamannsins sjálfs tilheyra listamanninum og verða þar áfram; listamaðurinn getur slökkt á
+  hlekkjunum í Stripe.
 - **Ónotaðir aðgangar**: við eyðum ekki aðgangi sjálfkrafa vegna þess að hann er ekki notaður. Eyddu honum
   sjálf(ur), eða biddu okkur um það.
 

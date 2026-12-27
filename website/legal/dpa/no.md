@@ -1,8 +1,8 @@
 ---
 title: Databehandleravtale
 description: Når en fan legger igjen et navn eller en hilsen til en artist, bestemmer artisten hvorfor, og live.tips håndterer det for artisten. Denne avtalen fastsetter hva vi kan og ikke kan gjøre med opplysningene, slik artikkel 28 i GDPR krever.
-updated: 2026-12-23
-updated_label: Sist oppdatert 23. desember 2026
+updated: 2026-12-27
+updated_label: Sist oppdatert 27. desember 2026
 ---
 
 Denne avtalen er en del av [Bruksvilkårene](/no/terms/). Den gjelder mellom **deg, artisten**
@@ -20,7 +20,7 @@ går ingenting gjennom serveren vår, og da har denne avtalen ingenting å omfat
 | **Hva vi gjør med dem** | Mottar, lagrer, viser, sender til enhetene dine, sletter |
 | **Hvem opplysningene gjelder** | Fansen din, og de andre personene som betaler gjennom Stripe-kontoen din |
 | **Hvilke opplysninger** | Navn eller kallenavn, hilsen, beløp, valuta, tidspunkt, betalingsmåte, Stripes referanse for betalingen, ønsket sang |
-| **Betalinger som ikke er tips** | Hvis du logger inn med Apple eller Google og kobler til Stripe i den nåværende appen, rapporterer Stripe hvert fullført kjøp på betalingssiden og hver vellykket betaling på kontoen din til oss, med det Stripe vet om betaleren. Mens vi fortsatt har en Stripe-nøkkel fra en tidligere versjon av appen, kommer serveren vår også over disse betalingene når den leser tipsene dine. Vi leser dem bare for å finne tipsene dine og lagrer ingenting av de andre. Hver kortleserbetaling teller som tips |
+| **Betalinger som ikke er tips** | Hvis du logger inn med Apple eller Google og kobler til Stripe i den nåværende appen, rapporterer Stripe hvert fullført kjøp på betalingssiden og hver vellykket betaling på kontoen din til oss, med det Stripe vet om betaleren. Mens vi fortsatt har en Stripe-nøkkel fra en tidligere versjon av appen, kommer serveren vår også over disse betalingene når den leser tipsene dine, og hvis den nøkkelen tillot en webhook, rapporterer Stripe dem også til oss. Vi leser dem bare for å finne tipsene dine og lagrer ingenting av de andre. Hver kortleserbetaling teller som tips |
 | **Hvor lenge** | Så lenge du bruker tjenesten. Navn og hilsener fjernes etter 24 måneder. På en tipsside uten konto ryddes uleverte tips bort innen omtrent 70 minutter |
 
 Vi ber ikke fans om sensitive opplysninger. En fan kan likevel skrive noe sensitivt i en hilsen, så ikke

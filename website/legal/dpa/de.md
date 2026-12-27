@@ -1,8 +1,8 @@
 ---
 title: Auftragsverarbeitungsvertrag
 description: Wenn ein Fan einem Künstler einen Namen oder eine Nachricht hinterlässt, entscheidet der Künstler, warum, und live.tips verarbeitet die Angaben für ihn. Dieser Vertrag legt fest, was wir mit diesen Daten tun dürfen und was nicht, wie es Artikel 28 der DSGVO verlangt.
-updated: 2026-12-23
-updated_label: Zuletzt aktualisiert am 23. Dezember 2026
+updated: 2026-12-27
+updated_label: Zuletzt aktualisiert am 27. Dezember 2026
 ---
 
 Dieser Vertrag ist Teil der [Nutzungsbedingungen](/de/terms/). Er gilt zwischen **dir, dem
@@ -21,7 +21,7 @@ läuft nichts über unseren Server, und dieser Vertrag hat nichts zu regeln.
 | **Was wir damit tun** | Empfangen, speichern, anzeigen, an deine Geräte senden, löschen |
 | **Wessen Daten** | Die deiner Fans und der anderen Personen, die über dein Stripe-Konto bezahlen |
 | **Welche Daten** | Name oder Spitzname, Nachricht, Betrag, Währung, Uhrzeit, Zahlungsmethode, Stripes Referenz der Zahlung, gewünschter Song |
-| **Zahlungen, die keine Trinkgelder sind** | Wenn du dich mit Apple oder Google anmeldest und Stripe in der aktuellen App verbindest, meldet Stripe uns jeden abgeschlossenen Bezahlvorgang und jede erfolgreiche Zahlung auf deinem Konto, mit dem, was es über den Zahler weiß. Solange wir noch einen Stripe-Schlüssel aus einer früheren Version der App verwahren, stößt unser Server auch auf diese Zahlungen, wenn er deine Trinkgelder liest. Wir lesen sie nur, um deine Trinkgelder zu finden, und speichern nichts von den anderen. Jede Zahlung am Kartenlesegerät zählt als Trinkgeld |
+| **Zahlungen, die keine Trinkgelder sind** | Wenn du dich mit Apple oder Google anmeldest und Stripe in der aktuellen App verbindest, meldet Stripe uns jeden abgeschlossenen Bezahlvorgang und jede erfolgreiche Zahlung auf deinem Konto, mit dem, was es über den Zahler weiß. Solange wir noch einen Stripe-Schlüssel aus einer früheren Version der App verwahren, stößt unser Server auch auf diese Zahlungen, wenn er deine Trinkgelder liest, und wenn dieser Schlüssel einen Webhook zuließ, meldet Stripe sie uns ebenfalls. Wir lesen sie nur, um deine Trinkgelder zu finden, und speichern nichts von den anderen. Jede Zahlung am Kartenlesegerät zählt als Trinkgeld |
 | **Wie lange** | Solange du den Dienst nutzt. Namen und Nachrichten werden nach 24 Monaten entfernt. Auf einer Trinkgeldseite ohne Konto werden nicht zugestellte Trinkgelder innerhalb von etwa 70 Minuten gelöscht |
 
 Wir fragen Fans nicht nach sensiblen Daten. Ein Fan kann trotzdem etwas Sensibles in eine Nachricht

@@ -1,8 +1,8 @@
 ---
 title: Informativa sulla privacy
 description: live.tips non imposta cookie propri, non ha pubblicità e non traccia nessuno da un sito all'altro, ha solo statistiche di visita essenziali e senza cookie, e funziona senza alcun account. Se scegli di accedere, ecco esattamente cosa viene conservato, dove, da chi e per quanto tempo.
-updated: 2026-12-23
-updated_label: Ultimo aggiornamento 23 dicembre 2026
+updated: 2026-12-27
+updated_label: Ultimo aggiornamento 27 dicembre 2026
 ---
 
 live.tips è un barattolo delle mance open source per artisti. È gestito da **Nikita Rabykin**,
@@ -260,8 +260,11 @@ come un nome, un indirizzo email, un importo e le ultime cifre di una carta.
 Il nostro server legge ogni segnalazione per capire se si tratta di una mancia. **Una mancia**
 è un pagamento tramite uno dei tuoi link live.tips, oppure un pagamento su un lettore di carte.
 I pagamenti con lettore di carte non contengono nulla che distingua una mancia da una vendita,
-quindi **ognuno di essi conta come mancia**, senza nome. Se con un lettore di carte vendi anche
-delle cose, usa per questo un account Stripe separato.
+quindi **ognuno di essi conta come mancia**, senza nome. Quando l'app recupera per la prima
+volta le mance precedenti, risale al massimo a due giorni prima che tu creassi la band, quindi
+anche le vendite con lettore di carte di prima che collegassi Stripe possono comparire come
+mance. Se con un lettore di carte vendi anche delle cose, usa per questo un account Stripe
+separato.
 
 **Di tutto il resto non conserviamo nulla:** nessun nome, nessun importo, nessuna copia della
 segnalazione e nessuna voce di log con il suo contenuto.
@@ -583,13 +586,17 @@ esiste oggi.
   quindi cancella quella chiave anche in Stripe.
 - **L'intero account**: l'app lo cancella, dalle impostazioni di accesso del tuo account,
   insieme a ogni band, pagina delle mance, storico e dispositivo che vi sta sotto, ai segreti
-  di firma e a qualsiasi chiave Stripe che conserviamo ancora. Se non riesci a entrare
-  nell'app, scrivi a **[contact@live.tips](mailto:contact@live.tips)** e lo faremo a mano.
-- **Cosa resta per un po'**: le registrazioni tecniche necessarie a completare la cancellazione e
+  di firma e a qualsiasi chiave Stripe che conserviamo ancora. Gli altri tuoi dispositivi
+  escono poi dall'account da soli e ne cancellano le chiavi Stripe: uno con l'app aperta, poco
+  dopo; uno chiuso o offline, la prossima volta che vi apri l'app con una connessione. Se non
+  riesci a entrare nell'app, scrivi a **[contact@live.tips](mailto:contact@live.tips)** e lo
+  faremo a mano.
+- **Cosa resta per un po'**: le registrazioni tecniche necessarie a completare la
+  cancellazione, a impedire che gli altri tuoi dispositivi scrivano in un account cancellato e
   a ignorare i messaggi ripetuti di Stripe, per qualche giorno, e gli eventuali backup del
   database fino alla loro scadenza. I prodotti, i prezzi, i link per le richieste di brani e i
-  pagamenti nell'account Stripe dell'artista appartengono all'artista e restano lì; l'artista può
-  disattivare i link in Stripe.
+  pagamenti nell'account Stripe dell'artista appartengono all'artista e restano lì; l'artista
+  può disattivare i link in Stripe.
 - **Account inutilizzati**: non cancelliamo automaticamente un account perché non viene usato.
   Cancellalo tu stesso, oppure chiedi a noi di farlo.
 

@@ -1,8 +1,8 @@
 ---
 title: Acordo de Tratamento de Dados
 description: Quando um fã deixa um nome ou uma mensagem a um artista, é o artista que decide porquê, e o live.tips trata esses dados por ele. Este acordo define o que podemos e o que não podemos fazer com esses dados, como exige o artigo 28.º do RGPD.
-updated: 2026-12-23
-updated_label: Última atualização em 23 de dezembro de 2026
+updated: 2026-12-27
+updated_label: Última atualização em 27 de dezembro de 2026
 ---
 
 Este acordo faz parte dos [Termos de Utilização](/pt/terms/). Aplica-se entre **si, o artista**
@@ -20,7 +20,7 @@ Stripe e nenhuma conta, nada passa pelo nosso servidor e este acordo não tem na
 | **O que fazemos com os dados** | Receber, guardar, mostrar, enviar para os seus dispositivos, apagar |
 | **De quem são os dados** | Dos seus fãs e das outras pessoas que pagam através da sua conta Stripe |
 | **Que dados** | Nome ou alcunha, mensagem, valor, moeda, hora, método de pagamento, referência do pagamento atribuída pela Stripe, música pedida |
-| **Pagamentos que não são gorjetas** | Se iniciar sessão com a Apple ou a Google e ligar a Stripe na app atual, a Stripe comunica-nos cada checkout concluído e cada pagamento bem-sucedido na sua conta, com o que sabe sobre o pagador. Enquanto ainda guardarmos uma chave Stripe de uma versão anterior da app, o nosso servidor também encontra estes pagamentos quando lê as suas gorjetas. Lemo-los apenas para encontrar as suas gorjetas e não guardamos nada dos outros. Cada pagamento num leitor de cartões conta como gorjeta |
+| **Pagamentos que não são gorjetas** | Se iniciar sessão com a Apple ou a Google e ligar a Stripe na app atual, a Stripe comunica-nos cada checkout concluído e cada pagamento bem-sucedido na sua conta, com o que sabe sobre o pagador. Enquanto ainda guardarmos uma chave Stripe de uma versão anterior da app, o nosso servidor também encontra estes pagamentos quando lê as suas gorjetas e, se essa chave permitia um webhook, a Stripe também no-los comunica. Lemo-los apenas para encontrar as suas gorjetas e não guardamos nada dos outros. Cada pagamento num leitor de cartões conta como gorjeta |
 | **Durante quanto tempo** | Enquanto usar o serviço. Os nomes e as mensagens são removidos ao fim de 24 meses. Numa página de gorjetas sem conta, as gorjetas não entregues são eliminadas no prazo de cerca de 70 minutos |
 
 Não pedimos dados sensíveis aos fãs. Ainda assim, um fã pode escrever algo sensível numa mensagem, por

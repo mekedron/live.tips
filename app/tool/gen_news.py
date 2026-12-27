@@ -48,6 +48,8 @@ for e in news:
         lines.append("    audience: {%s}," % ", ".join("NewsAudience." + a for a in e["for"]))
     if "opens" in e:
         lines.append(f"    action: NewsAction.{e['opens']},")
+    if e.get("withKeyMove"):
+        lines.append("    withKeyMove: true,")
     lines.append("    text: {")
     for code, t in e["text"].items():
         lines.append(f"      {dart(code)}: NewsText(")

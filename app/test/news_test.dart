@@ -254,6 +254,7 @@ void main() {
             if (e.audience.isNotEmpty)
               'for': [for (final a in e.audience) a.name],
             if (e.action != null) 'opens': e.action!.name,
+            if (e.withKeyMove) 'withKeyMove': true,
             'text': {
               for (final MapEntry(key: code, value: t) in e.text.entries)
                 code: {

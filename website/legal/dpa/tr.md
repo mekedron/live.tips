@@ -1,8 +1,8 @@
 ---
 title: Veri İşleme Sözleşmesi
 description: Bir hayran bir sanatçıya ad veya mesaj bıraktığında, bunun nedenine sanatçı karar verir ve live.tips bunları onun adına işler. Bu sözleşme, GDPR'ın 28. maddesinin gerektirdiği şekilde, bu verilerle neyi yapıp neyi yapamayacağımızı belirler.
-updated: 2026-12-23
-updated_label: Son güncelleme 23 Aralık 2026
+updated: 2026-12-27
+updated_label: Son güncelleme 27 Aralık 2026
 ---
 
 Bu sözleşme, [Kullanım Koşulları](/tr/terms/)'nın bir parçasıdır. Hayranlarınızın kişisel
@@ -21,7 +21,7 @@ sözleşmenin kapsayacağı bir şey yoktur.
 | **Verilerle ne yapıyoruz** | Alma, saklama, gösterme, cihazlarınıza gönderme, silme |
 | **Kimin verileri** | Hayranlarınızın ve Stripe hesabınız üzerinden ödeme yapan diğer kişilerin |
 | **Hangi veriler** | Ad veya takma ad, mesaj, tutar, para birimi, zaman, ödeme yöntemi, Stripe'ın ödeme referansı, istenen şarkı |
-| **Bahşiş olmayan ödemeler** | Apple veya Google ile oturum açar ve Stripe'ı uygulamanın güncel sürümünde bağlarsanız Stripe, hesabınızdaki tamamlanan her ödeme oturumunu ve başarılı her ödemeyi, ödeyen hakkında bildikleriyle birlikte bize bildirir. Uygulamanın önceki bir sürümünden gelen bir Stripe anahtarı hâlâ bizde durduğu sürece, sunucumuz da bahşişlerinizi okurken bu ödemelerle karşılaşır. Onları yalnızca bahşişlerinizi bulmak için okuruz ve diğerlerinden hiçbir şey saklamayız. Kart okuyucuyla yapılan her ödeme bahşiş sayılır |
+| **Bahşiş olmayan ödemeler** | Apple veya Google ile oturum açar ve Stripe'ı uygulamanın güncel sürümünde bağlarsanız Stripe, hesabınızdaki tamamlanan her ödeme oturumunu ve başarılı her ödemeyi, ödeyen hakkında bildikleriyle birlikte bize bildirir. Uygulamanın önceki bir sürümünden gelen bir Stripe anahtarı hâlâ bizde durduğu sürece, sunucumuz da bahşişlerinizi okurken bu ödemelerle karşılaşır; o anahtar bir webhook'a izin verdiyse Stripe da bu ödemeleri bize bildirir. Onları yalnızca bahşişlerinizi bulmak için okuruz ve diğerlerinden hiçbir şey saklamayız. Kart okuyucuyla yapılan her ödeme bahşiş sayılır |
 | **Ne kadar süreyle** | Hizmeti kullandığınız sürece. Adlar ve mesajlar 24 ay sonra kaldırılır. Hesapsız bir bahşiş sayfasında, teslim edilmemiş bahşişler yaklaşık 70 dakika içinde temizlenir |
 
 Hayranlardan hassas veri istemeyiz. Yine de bir hayran, mesajına hassas bir şey yazabilir; bu yüzden onları

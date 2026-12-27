@@ -1,8 +1,8 @@
 ---
 title: Notkunarskilmálar
 description: live.tips er frjáls hugbúnaður með opnum kóða. Við erum ekki greiðsluþjónusta, við geymum peningana þína aldrei og við lofum engu um þjórfé sem við sjáum ekki. Smáatriðin, á mannamáli.
-updated: 2026-12-23
-updated_label: Síðast uppfært 23. desember 2026
+updated: 2026-12-27
+updated_label: Síðast uppfært 27. desember 2026
 ---
 
 Þessir skilmálar ná yfir live.tips-appið, þessa vefsíðu, valfrjálsa live.tips-**aðganginn**
@@ -120,7 +120,8 @@ Ef þú átt aðgang:
   aðeins þær heimildir sem appið telur upp. Samkvæmt skilmálum Stripe berð þú áfram ábyrgð á
   Stripe-reikningnum þínum: farðu með tæki sem geymir lykilinn eins og þú færir með reiðufé,
   færðu lykilinn aðeins yfir í tæki sem er þitt, og eyddu lyklinum í Stripe-stjórnborðinu þínu
-  ef tæki týnist. Við geymum ekkert afrit og getum ekki látið þig fá týndan lykil aftur.
+  ef tæki týnist. Við geymum ekkert afrit sem við getum opnað og getum ekki látið þig fá týndan
+  lykil aftur.
 - **Stripe-lykli sem við geymum enn.** Ef þú tengdir Stripe meðan þú varst innskráð(ur) í eldri
   útgáfu appsins geymir þjónninn okkar þann lykil enn, dulkóðaðan, og notar hann aðeins til að
   ná í Stripe-reikninginn þinn fyrir þig, eins og þú heimilaðir. Þessu lýkur þegar þú tengir

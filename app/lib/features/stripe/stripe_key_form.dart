@@ -11,6 +11,8 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
+import '../../state/terms_notice.dart';
+import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import 'stripe_widgets.dart';
 
@@ -58,13 +60,21 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
   String? _error;
   KeyCheckResult? _checks;
 
+  /// The server has no acceptance, whatever the app knows about it.
+  bool _termsMissing = false;
+
   @override
   void dispose() {
     _key.dispose();
     super.dispose();
   }
 
-  Future<void> _connect({bool changeAccount = false}) async {
+  /// [acceptsTerms]: the acceptance line was on screen beside the button that
+  /// was pressed.
+  Future<void> _connect({
+    bool changeAccount = false,
+    bool acceptsTerms = false,
+  }) async {
     if (_busy || widget.busyElsewhere) return;
     final s = context.s;
     final key = _key.text.trim();
@@ -83,7 +93,9 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
             key,
             draft: widget.draft ?? tipPageDraft(s, ref.read(appStateProvider)),
             changeAccount: changeAccount,
+            termsLanguage: acceptsTerms ? s.locale.languageCode : null,
           );
+      _termsMissing = false;
       if (mounted) widget.onConnected(result, key);
       return;
     } on StripeConnectException catch (e) {
@@ -92,6 +104,7 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
           (e.failure == StripeConnectFailure.account ||
               e.failure == StripeConnectFailure.mode);
       setState(() {
+        if (e.failure == StripeConnectFailure.terms) _termsMissing = true;
         _checks = e.checks;
         _error = ask ? null : stripeConnectError(s, e);
       });
@@ -145,6 +158,12 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
   Widget build(BuildContext context) {
     final s = context.s;
     final checks = _checks;
+    // Whether the button also accepts the terms. Only a key that comes with a
+    // webhook needs that, and only until the artist has accepted.
+    final accepted = ref.watch(termsAcceptedProvider).value;
+    final acceptsTerms =
+        ref.watch(artistKindProvider) == ArtistKind.signedIn &&
+            (accepted == false || _termsMissing);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -160,13 +179,20 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
             _error = null;
             _checks = null;
           }),
-          onSubmitted: _connect,
+          // The keyboard can cover the line, so its key accepts nothing.
+          onSubmitted: acceptsTerms ? () {} : _connect,
         ),
         const SizedBox(height: 14),
+        if (acceptsTerms) ...[
+          const LegalNotice(),
+          const SizedBox(height: 14),
+        ],
         LtPrimaryButton(
           label: widget.buttonLabel,
           busy: _busy,
-          onPressed: widget.busyElsewhere ? null : _connect,
+          onPressed: widget.busyElsewhere
+              ? null
+              : () => _connect(acceptsTerms: acceptsTerms),
         ),
         const SizedBox(height: 6),
         if (_busy)

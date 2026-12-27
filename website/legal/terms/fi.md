@@ -1,8 +1,8 @@
 ---
 title: Käyttöehdot
 description: live.tips on ilmaista, avoimen lähdekoodin ohjelmistoa. Emme ole maksupalvelu, emme koskaan pidä hallussamme rahojasi, emmekä lupaa mitään tipeistä, joita emme voi nähdä. Yksityiskohdat, selkokielellä.
-updated: 2026-12-23
-updated_label: Päivitetty viimeksi 23. joulukuuta 2026
+updated: 2026-12-27
+updated_label: Päivitetty viimeksi 27. joulukuuta 2026
 ---
 
 Nämä ehdot koskevat live.tips-sovellusta, tätä sivustoa, valinnaista live.tips-**tiliä** ja
@@ -122,7 +122,7 @@ Olet vastuussa seuraavista:
   jotka sovellus luettelee. Stripen ehtojen mukaan olet edelleen vastuussa Stripe-tilistäsi:
   kohtele laitetta, jolla avain on, kuin kohtelisit käteistä, siirrä avain vain laitteelle,
   joka on sinun, ja poista avain Stripe-hallintapaneelissasi, jos jokin laite katoaa. Meillä ei
-  ole kopiota, emmekä voi antaa kadonnutta avainta sinulle takaisin.
+  ole kopiota, jonka voisimme avata, emmekä voi antaa kadonnutta avainta sinulle takaisin.
 - **Stripe-avain, joka on vielä hallussamme.** Jos yhdistit Stripen kirjautuneena sovelluksen
   aiempaan versioon, tuo avain on edelleen palvelimellamme salattuna, ja palvelimemme käyttää
   sitä vain tavoittaakseen Stripe-tilisi puolestasi, kuten valtuutit. Tämä päättyy, kun

@@ -1,8 +1,8 @@
 ---
 title: Adatvédelmi tájékoztató
 description: A live.tips nem helyez el saját sütiket, nincsenek benne hirdetések és webhelyeken átívelő nyomkövetés, csak alapvető, sütimentes látogatottsági statisztika, és fiók nélkül is működik. Ha úgy döntesz, hogy bejelentkezel, itt pontosan leírjuk, mi tárolódik, hol, ki által és mennyi ideig.
-updated: 2026-12-23
-updated_label: Utoljára frissítve 2026. december 23-án
+updated: 2026-12-27
+updated_label: Utoljára frissítve 2026. december 27-án
 ---
 
 A live.tips egy nyílt forráskódú borravalós persely előadóknak. **Nikita Rabykin**
@@ -260,8 +260,10 @@ félről tud, például egy nevet, egy e-mail-címet, egy összeget és egy kár
 A szerverünk minden jelentést elolvas, hogy megállapítsa, borravaló-e. **Borravaló** az a
 fizetés, amely valamelyik live.tips-linkeden keresztül érkezik, vagy amely kártyaolvasón
 történik. A kártyaolvasós fizetésekben semmi sincs, ami a borravalót megkülönböztetné egy
-eladástól, ezért **mindegyikük borravalónak számít**, név nélkül. Ha árulsz is valamit
-kártyaolvasóval, használj arra külön Stripe-fiókot.
+eladástól, ezért **mindegyikük borravalónak számít**, név nélkül. Amikor az alkalmazás először
+lekéri a korábbi borravalókat, legfeljebb a zenekar létrehozását két nappal megelőző időpontig
+tekint vissza, így a Stripe csatlakoztatása előtti kártyaolvasós eladások is megjelenhetnek
+borravalóként. Ha árulsz is valamit kártyaolvasóval, használj arra külön Stripe-fiókot.
 
 **Minden másból semmit nem tárolunk:** se nevet, se összeget, se másolatot a jelentésről, se
 olyan naplóbejegyzést, amely a tartalmát őrizné.
@@ -562,7 +564,7 @@ létezik.
   zenekart vagy törlöd a fiókodat, amelyen a kulcs van, az alkalmazás eltávolítja a webhookot a
   Stripe-fiókodból. Amíg egy korábbi kulcs még nálunk van, ezt helyette a szerverünk végzi el.
   Kulcs nélkül egyikük sem tudja, és az alkalmazás megmondja, mi maradt a Stripe-ban, amit
-  neked kell törölnöd. A nálunk lévő részt mindkét esetben töröljük, és elutasítunk mindent,
+  neked kell törölnöd. A nálunk lévő részt minden esetben töröljük, és elutasítunk mindent,
   amit a Stripe még küld.
 - **Nincs fiók**: távolítsd el a profiljaidat az alkalmazásban, majd távolítsd el magát az
   alkalmazást. Ha volt borravalóoldalad, előbb azt töröld; különben 90 nap inaktivitás után törlődik.
@@ -582,12 +584,17 @@ létezik.
   kulcs, ezért azt a kulcsot a Stripe-ban is töröld.
 - **A teljes fiókod**: az alkalmazás törli, a fiókod bejelentkezési beállításaiban, az alatta
   lévő összes zenekarral, borravalóoldallal, előzménnyel és készülékkel, az aláírási titkokkal
-  és minden még nálunk lévő Stripe-kulccsal együtt. Ha nem tudsz bejutni az alkalmazásba, írj a
-  **[contact@live.tips](mailto:contact@live.tips)** címre, és kézzel elvégezzük.
-- **Ami egy ideig megmarad**: a törlés befejezéséhez és a Stripe ismételt üzeneteinek figyelmen kívül
-  hagyásához szükséges technikai bejegyzések néhány napig, az esetleges adatbázis-mentések pedig a
-  lejáratukig. Az előadó saját Stripe-fiókjában lévő termékek, árak, dalkérési linkek és fizetések az
-  előadóéi, és ott maradnak; a linkeket az előadó a Stripe-ban kikapcsolhatja.
+  és minden még nálunk lévő Stripe-kulccsal együtt. A többi készüléked ezután magától kilép a
+  fiókból, és törli a fiók Stripe-kulcsait: amelyiken az alkalmazás nyitva van, az röviddel
+  ezután, amelyiken be van zárva vagy amelyik offline, az akkor, amikor legközelebb
+  internetkapcsolat mellett megnyitod rajta az alkalmazást. Ha nem tudsz bejutni az
+  alkalmazásba, írj a **[contact@live.tips](mailto:contact@live.tips)** címre, és kézzel
+  elvégezzük.
+- **Ami egy ideig megmarad**: a törlés befejezéséhez, annak megakadályozásához, hogy a többi
+  készüléked egy törölt fiókba írjon, és a Stripe ismételt üzeneteinek figyelmen kívül
+  hagyásához szükséges technikai bejegyzések néhány napig, az esetleges adatbázis-mentések
+  pedig a lejáratukig. Az előadó saját Stripe-fiókjában lévő termékek, árak, dalkérési linkek
+  és fizetések az előadóéi, és ott maradnak; a linkeket az előadó a Stripe-ban kikapcsolhatja.
 - **Nem használt fiókok**: nem törlünk automatikusan egy fiókot azért, mert nem használják. Töröld
   te magad, vagy kérj meg minket rá.
 

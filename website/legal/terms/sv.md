@@ -1,8 +1,8 @@
 ---
 title: Användarvillkor
 description: live.tips är fri programvara med öppen källkod. Vi är inte en betaltjänst, vi håller aldrig dina pengar, och vi lovar inget om dricks vi inte kan se. Detaljerna, i klarspråk.
-updated: 2026-12-23
-updated_label: Senast uppdaterad 23 december 2026
+updated: 2026-12-27
+updated_label: Senast uppdaterad 27 december 2026
 ---
 
 Dessa villkor omfattar live.tips-appen, den här webbplatsen, det valfria live.tips-**kontot**
@@ -116,8 +116,8 @@ Du ansvarar för:
   signeringshemlighet och att lagra dricksarna. Ge bara de behörigheter appen listar. Enligt
   Stripes villkor är du fortsatt ansvarig för ditt Stripe-konto: behandla en enhet som håller
   nyckeln som du skulle behandla kontanter, flytta nyckeln bara till en enhet som är din, och
-  radera nyckeln i din Stripe-panel om en enhet försvinner. Vi har ingen kopia och kan inte ge
-  dig tillbaka en förlorad nyckel.
+  radera nyckeln i din Stripe-panel om en enhet försvinner. Vi har ingen kopia som vi kan
+  öppna, och kan inte ge dig tillbaka en förlorad nyckel.
 - **En Stripe-nyckel vi fortfarande har.** Om du kopplade Stripe medan du var inloggad i en
   tidigare version av appen har vår server fortfarande den nyckeln, krypterad, och använder den
   bara för att nå ditt Stripe-konto åt dig, så som du gav tillstånd till. Detta upphör när du

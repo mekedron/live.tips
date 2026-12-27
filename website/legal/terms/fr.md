@@ -1,8 +1,8 @@
 ---
 title: Conditions d’utilisation
 description: live.tips est un logiciel libre et open source. Nous ne sommes pas un prestataire de paiement, nous ne détenons jamais votre argent, et nous ne promettons rien sur des pourboires que nous ne pouvons pas voir. Les détails, en mots simples.
-updated: 2026-12-23
-updated_label: Dernière mise à jour le 23 décembre 2026
+updated: 2026-12-27
+updated_label: Dernière mise à jour le 27 décembre 2026
 ---
 
 Ces conditions couvrent l’app live.tips, ce site, le **compte** live.tips facultatif et le
@@ -137,7 +137,8 @@ Vous êtes responsable de :
   Stripe, vous restez responsable de votre compte Stripe : traitez un appareil qui détient la
   clé comme vous traiteriez de l’argent liquide, ne transférez la clé que vers un appareil qui
   vous appartient, et supprimez la clé dans votre tableau de bord Stripe si un appareil venait
-  à disparaître. Nous n’en détenons aucune copie et ne pouvons pas vous rendre une clé perdue.
+  à disparaître. Nous n’en détenons aucune copie que nous puissions ouvrir et ne pouvons pas
+  vous rendre une clé perdue.
 - **Une clé Stripe que nous détenons encore.** Si vous avez connecté Stripe en étant connecté à
   votre compte dans une version antérieure de l’app, notre serveur a encore cette clé,
   chiffrée, et ne l’utilise que pour accéder à votre compte Stripe pour vous, comme vous l’avez

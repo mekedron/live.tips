@@ -1,8 +1,8 @@
 ---
 title: Gebruiksvoorwaarden
 description: live.tips is gratis, open-source software. We zijn geen betaaldienstverlener, we houden je geld nooit vast, en we doen geen beloftes over fooien die we niet kunnen zien. De details, in gewone taal.
-updated: 2026-12-23
-updated_label: Laatst bijgewerkt op 23 december 2026
+updated: 2026-12-27
+updated_label: Laatst bijgewerkt op 27 december 2026
 ---
 
 Deze voorwaarden gelden voor de live.tips-app, deze website, het optionele live.tips-**account** en
@@ -121,7 +121,7 @@ Jij bent verantwoordelijk voor:
   verantwoordelijk voor je Stripe-account: behandel een apparaat dat de sleutel bevat zoals je
   contant geld zou behandelen, zet de sleutel alleen over naar een apparaat dat van jou is, en
   verwijder de sleutel in je Stripe-dashboard als een apparaat zoekraakt. Wij hebben geen kopie
-  en kunnen je een verloren sleutel niet teruggeven.
+  die we kunnen openen, en kunnen je een verloren sleutel niet teruggeven.
 - **Een Stripe-sleutel die we nog bewaren.** Als je Stripe hebt gekoppeld terwijl je was
   ingelogd in een eerdere versie van de app, heeft onze server die sleutel nog, versleuteld, en
   gebruikt hij die alleen om voor jou je Stripe-account te bereiken, waartoe je ons hebt

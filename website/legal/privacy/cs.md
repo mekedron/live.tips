@@ -1,8 +1,8 @@
 ---
 title: Zásady ochrany osobních údajů
 description: live.tips nenastavuje žádné vlastní cookies, nemá žádné reklamy a žádné sledování napříč weby, jen základní statistiky návštěvnosti bez cookies, a funguje i úplně bez účtu. Pokud se rozhodnete přihlásit, tady je přesně to, co se ukládá, kde, kým a jak dlouho.
-updated: 2026-12-23
-updated_label: Naposledy aktualizováno 23. prosince 2026
+updated: 2026-12-27
+updated_label: Naposledy aktualizováno 27. prosince 2026
 ---
 
 live.tips je open-source kasička na spropitné pro umělce. Provozuje ji **Nikita Rabykin**,
@@ -248,8 +248,10 @@ poslední číslice karty.
 Náš server každé hlášení přečte, aby poznal, zda jde o spropitné. **Spropitné** je platba přes
 některý z vašich odkazů live.tips nebo platba na platebním terminálu. Platby z platebního
 terminálu nenesou nic, podle čeho by se dalo odlišit spropitné od prodeje, takže **každá z nich
-se počítá jako spropitné**, bez jména. Pokud přes platební terminál také něco prodáváte,
-používejte na to samostatný účet Stripe.
+se počítá jako spropitné**, bez jména. Když aplikace poprvé dohání dřívější spropitné, dívá se
+zpět nejvýše na dva dny před tím, než jste kapelu vytvořili, takže se jako spropitné mohou
+objevit i prodeje přes platební terminál z doby předtím, než jste připojili Stripe. Pokud přes
+platební terminál také něco prodáváte, používejte na to samostatný účet Stripe.
 
 **Ze všeho ostatního neukládáme nic:** žádné jméno, žádnou částku, žádnou kopii hlášení ani
 žádný záznam v logu s jeho obsahem.
@@ -556,12 +558,16 @@ přesně to, co dnes existuje.
   zařízení si může klíč ponechat, takže ten klíč smažte i ve Stripe.
 - **Celý váš účet**: aplikace ho smaže v nastavení přihlášení vašeho účtu, spolu s každou
   kapelou, stránkou pro spropitné, historií a zařízením pod ním, podpisovými tajemstvími a
-  každým klíčem ke Stripe, který stále uchováváme. Pokud se do aplikace nemůžete dostat,
-  napište na **[contact@live.tips](mailto:contact@live.tips)** a my to uděláme ručně.
-- **Co na čas zůstává**: technické záznamy potřebné k dokončení smazání a k ignorování
-  opakovaných zpráv od Stripe, po dobu několika dní, a případné zálohy databáze, dokud
-  nevyprší. Produkty, ceny, odkazy pro žádosti o písničky a platby na umělcově vlastním účtu
-  Stripe patří umělci a zůstávají tam; umělec může odkazy ve Stripe vypnout.
+  každým klíčem ke Stripe, který stále uchováváme. Vaše ostatní zařízení potom účet sama opustí
+  a smažou jeho klíče ke Stripe: zařízení s otevřenou aplikací krátce poté, zařízení se
+  zavřenou aplikací nebo offline tehdy, až na něm aplikaci příště otevřete s připojením. Pokud
+  se do aplikace nemůžete dostat, napište na **[contact@live.tips](mailto:contact@live.tips)**
+  a my to uděláme ručně.
+- **Co na čas zůstává**: technické záznamy potřebné k dokončení smazání, k tomu, aby vaše
+  ostatní zařízení nezapisovala do smazaného účtu, a k ignorování opakovaných zpráv od Stripe,
+  po dobu několika dní, a případné zálohy databáze, dokud nevyprší. Produkty, ceny, odkazy pro
+  žádosti o písničky a platby na umělcově vlastním účtu Stripe patří umělci a zůstávají tam;
+  umělec může odkazy ve Stripe vypnout.
 - **Nepoužívané účty**: účet nemažeme automaticky proto, že se nepoužívá. Smažte ho sami,
   nebo nás o to požádejte.
 

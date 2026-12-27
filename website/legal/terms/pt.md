@@ -1,8 +1,8 @@
 ---
 title: Termos de Utilização
 description: O live.tips é software livre e open source. Não somos um prestador de serviços de pagamento, nunca detemos o seu dinheiro e não fazemos promessas sobre gorjetas que não conseguimos ver. Os detalhes, em palavras simples.
-updated: 2026-12-23
-updated_label: Última atualização em 23 de dezembro de 2026
+updated: 2026-12-27
+updated_label: Última atualização em 27 de dezembro de 2026
 ---
 
 Estes termos abrangem a app live.tips, este site, a **conta** live.tips opcional e o relé
@@ -120,7 +120,7 @@ Se tiver uma conta:
   Stripe, continua a ser responsável pela sua conta Stripe: trate um dispositivo que contenha a
   chave como trataria dinheiro vivo, transfira a chave apenas para um dispositivo que seja seu,
   e apague a chave no seu painel Stripe se algum dispositivo desaparecer. Não temos nenhuma
-  cópia e não lhe podemos devolver uma chave perdida.
+  cópia que possamos abrir e não lhe podemos devolver uma chave perdida.
 - **Uma chave Stripe que ainda guardamos.** Se ligou a Stripe com sessão iniciada numa versão
   anterior da app, o nosso servidor ainda tem essa chave, cifrada, e usa-a apenas para aceder à
   sua conta Stripe por si, como autorizou. Isto termina quando liga uma chave nova na app

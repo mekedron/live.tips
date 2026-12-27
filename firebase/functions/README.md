@@ -319,11 +319,11 @@ moves money: no refunds, no payouts, no transfers, no balance.
 ### What changed in the trust model (read this)
 
 Bluntly: **for a signed-in cloud account, live.tips is now IN the Stripe
-path.** Before, the promise was "your key never leaves your device and no
-live.tips server sits between you and Stripe" — that promise now belongs to
-the local, no-account mode ONLY, where it remains literally true. A cloud
-account instead trusts this backend to hold a restricted key and sign Stripe
-requests with it.
+path** of the tips. With no account and only Stripe, no live.tips server sits
+between the artist and Stripe. The Stripe key stays on the artist's devices in
+both modes. For an account this backend holds the signing secret of the
+webhook, and keys connected in earlier versions of the app until those are
+replaced or deleted. It signs Stripe requests only with such an earlier key.
 
 What a full compromise of this backend (code + KMS decrypt rights) would
 allow, and would not:

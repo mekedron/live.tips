@@ -1,8 +1,8 @@
 ---
 title: Polityka prywatności
 description: live.tips nie ustawia własnych plików cookie, nie ma reklam ani śledzenia między stronami, a jedynie podstawowe statystyki odwiedzin bez plików cookie, i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
-updated: 2026-12-23
-updated_label: Ostatnia aktualizacja 23 grudnia 2026
+updated: 2026-12-27
+updated_label: Ostatnia aktualizacja 27 grudnia 2026
 ---
 
 live.tips to otwartoźródłowy słoik na napiwki dla artystów. Prowadzi go **Nikita Rabykin**,
@@ -261,8 +261,10 @@ przykład imię i nazwisko, adres e-mail, kwotę i ostatnie cyfry karty.
 Nasz serwer odczytuje każde zgłoszenie, żeby stwierdzić, czy to napiwek. **Napiwek** to
 płatność przez jeden z Twoich linków live.tips albo płatność na terminalu kartowym. Płatności z
 terminala kartowego nie niosą niczego, co odróżniałoby napiwek od sprzedaży, więc **każda z
-nich liczy się jako napiwek**, bez imienia. Jeśli na terminalu kartowym także coś sprzedajesz,
-używaj do tego osobnego konta Stripe.
+nich liczy się jako napiwek**, bez imienia. Gdy aplikacja po raz pierwszy nadrabia wcześniejsze
+napiwki, sięga wstecz najwyżej do dwóch dni przed utworzeniem przez Ciebie zespołu, więc jako
+napiwki mogą pojawić się także sprzedaże z terminala kartowego sprzed podłączenia Stripe. Jeśli
+na terminalu kartowym także coś sprzedajesz, używaj do tego osobnego konta Stripe.
 
 **Z całej reszty nie zapisujemy niczego:** ani imienia i nazwiska, ani kwoty, ani kopii
 zgłoszenia, ani wpisu w logach z jego treścią.
@@ -586,14 +588,17 @@ to, co istnieje dzisiaj.
   klucz, więc usuń ten klucz także w Stripe.
 - **Całe Twoje konto**: aplikacja usuwa je w ustawieniach logowania Twojego konta, razem ze
   wszystkimi zespołami, stronami napiwków, historią i urządzeniami, które się pod nim znajdują,
-  sekretami podpisującymi i każdym kluczem Stripe, który nadal przechowujemy. Jeśli nie możesz
-  dostać się do aplikacji, napisz na **[contact@live.tips](mailto:contact@live.tips)**, a
-  zrobimy to ręcznie.
-- **Co zostaje na pewien czas**: zapisy techniczne potrzebne do dokończenia usuwania i do
-  ignorowania powtórzonych komunikatów od Stripe — przez kilka dni, oraz ewentualne kopie
-  zapasowe bazy danych — do czasu ich wygaśnięcia. Produkty, ceny, linki próśb o piosenki i
-  płatności na własnym koncie Stripe artysty należą do artysty i tam zostają; artysta może
-  wyłączyć te linki w Stripe.
+  sekretami podpisującymi i każdym kluczem Stripe, który nadal przechowujemy. Twoje pozostałe
+  urządzenia same opuszczają potem konto i usuwają jego klucze Stripe: urządzenie z otwartą
+  aplikacją wkrótce potem, a urządzenie z zamkniętą aplikacją lub offline wtedy, gdy następnym
+  razem otworzysz na nim aplikację, mając połączenie. Jeśli nie możesz dostać się do aplikacji,
+  napisz na **[contact@live.tips](mailto:contact@live.tips)**, a zrobimy to ręcznie.
+- **Co zostaje na pewien czas**: zapisy techniczne potrzebne do dokończenia usuwania, do tego,
+  żeby Twoje pozostałe urządzenia nie zapisywały niczego na usuniętym koncie, i do ignorowania
+  powtórzonych komunikatów od Stripe — przez kilka dni, oraz ewentualne kopie zapasowe bazy
+  danych — do czasu ich wygaśnięcia. Produkty, ceny, linki próśb o piosenki i płatności na
+  własnym koncie Stripe artysty należą do artysty i tam zostają; artysta może wyłączyć te linki
+  w Stripe.
 - **Nieużywane konta**: nie usuwamy konta automatycznie z tego powodu, że nikt go nie używa.
   Usuń je sam albo poproś nas o to.
 

@@ -1,8 +1,8 @@
 ---
 title: Privacy Policy
 description: live.tips sets no cookies of its own, has no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
-updated: 2026-12-23
-updated_label: Last updated 23 December 2026
+updated: 2026-12-27
+updated_label: Last updated 27 December 2026
 ---
 
 live.tips is an open-source tip jar for performers. It is run by **Nikita Rabykin**, an
@@ -246,7 +246,9 @@ and the last digits of a card.
 
 Our server reads each report to tell whether it is a tip. **A tip** is a payment through one of
 your live.tips links, or a payment on a card reader. Card-reader payments carry nothing that tells
-a tip from a sale, so **every one of them counts as a tip**, without a name. If you also sell things
+a tip from a sale, so **every one of them counts as a tip**, without a name. When the app first
+catches up on earlier tips, it looks back at most to two days before you created the band, so
+card-reader sales from before you connected Stripe can appear as tips too. If you also sell things
 with a card reader, use a separate Stripe account for that.
 
 **Of everything else we store nothing:** no name, no amount, no copy of the report, and no log entry
@@ -541,10 +543,13 @@ today.
   keep the key, so delete that key in Stripe as well.
 - **Your whole account**: the app deletes it, from your account's sign-in settings, along
   with every band, tip page, history and device under it, the signing secrets and any Stripe key
-  we still hold. If you cannot get into the app, write to
+  we still hold. Your other devices then leave the account by themselves and delete its Stripe
+  keys: an open one shortly after, a closed or offline one when you next open it with a connection.
+  If you cannot get into the app, write to
   **[contact@live.tips](mailto:contact@live.tips)** and we will do it by hand.
-- **What stays for a while**: technical records needed to finish the deletion and to ignore
-  repeated messages from Stripe, for a few days, and any database backups until they expire.
+- **What stays for a while**: technical records needed to finish the deletion, to keep your
+  other devices from writing into a deleted account, and to ignore repeated messages from Stripe,
+  for a few days, and any database backups until they expire.
   Products, prices, song-request links and payments in the artist's own Stripe account belong to
   the artist and stay there; the artist can switch the links off in Stripe.
 - **Unused accounts**: we do not delete an account automatically because it is not used. Delete

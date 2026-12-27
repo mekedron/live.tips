@@ -1,8 +1,8 @@
 ---
 title: Privacybeleid
 description: live.tips plaatst zelf geen cookies, heeft geen advertenties en geen tracking over websites heen, alleen eenvoudige bezoekstatistieken zonder cookies, en werkt helemaal zonder account. Kies je er toch voor om in te loggen, dan staat hier precies wat er wordt bewaard, waar, door wie, en hoe lang.
-updated: 2026-12-23
-updated_label: Laatst bijgewerkt op 23 december 2026
+updated: 2026-12-27
+updated_label: Laatst bijgewerkt op 27 december 2026
 ---
 
 live.tips is een open-source fooienpot voor artiesten. Hij wordt beheerd door **Nikita Rabykin**, een
@@ -255,8 +255,10 @@ e-mailadres, een bedrag en de laatste cijfers van een kaart.
 Onze server leest elke melding om te bepalen of het een fooi is. **Een fooi** is een betaling
 via een van je live.tips-links, of een betaling op een kaartlezer. Betalingen via een
 kaartlezer bevatten niets waaraan je een fooi van een verkoop kunt onderscheiden, dus **telt
-elk daarvan als fooi**, zonder naam. Verkoop je met een kaartlezer ook dingen, gebruik daar dan
-een apart Stripe-account voor.
+elk daarvan als fooi**, zonder naam. Als de app voor het eerst eerdere fooien ophaalt, kijkt ze
+hooguit terug tot twee dagen voordat je de band aanmaakte, dus ook verkopen via een kaartlezer
+van voordat je Stripe koppelde, kunnen als fooien verschijnen. Verkoop je met een kaartlezer
+ook dingen, gebruik daar dan een apart Stripe-account voor.
 
 **Van al het andere slaan we niets op:** geen naam, geen bedrag, geen kopie van de melding, en
 geen logregel met de inhoud ervan.
@@ -569,12 +571,17 @@ er vandaag bestaat.
   verwijder die sleutel ook in Stripe.
 - **Je hele account**: de app verwijdert het, via de inloginstellingen van je account, samen
   met elke band, fooienpagina, geschiedenis en elk apparaat eronder, de ondertekeningsgeheimen
-  en elke Stripe-sleutel die we nog bewaren. Kom je de app niet in, schrijf dan naar
+  en elke Stripe-sleutel die we nog bewaren. Je andere apparaten verlaten het account daarna
+  vanzelf en verwijderen de Stripe-sleutels ervan: een apparaat waarop de app open is, kort
+  daarna; een apparaat waarop de app gesloten is of dat offline is, zodra je de app daar weer
+  opent met verbinding. Kom je de app niet in, schrijf dan naar
   **[contact@live.tips](mailto:contact@live.tips)** en we doen het met de hand.
-- **Wat nog even blijft**: technische registraties die nodig zijn om de verwijdering af te ronden en om
-  herhaalde berichten van Stripe te negeren, een paar dagen lang, en eventuele databaseback-ups tot ze
-  verlopen. Producten, prijzen, verzoeknummerlinks en betalingen in het eigen Stripe-account van de
-  artiest zijn van de artiest en blijven daar; de artiest kan de links in Stripe uitzetten.
+- **Wat nog even blijft**: technische registraties die nodig zijn om de verwijdering af te
+  ronden, om te voorkomen dat je andere apparaten in een verwijderd account schrijven, en om
+  herhaalde berichten van Stripe te negeren, een paar dagen lang, en eventuele databaseback-ups
+  tot ze verlopen. Producten, prijzen, verzoeknummerlinks en betalingen in het eigen
+  Stripe-account van de artiest zijn van de artiest en blijven daar; de artiest kan de links in
+  Stripe uitzetten.
 - **Ongebruikte accounts**: we verwijderen een account niet automatisch alleen omdat het niet wordt gebruikt.
   Verwijder het zelf, of vraag het ons.
 

@@ -1,8 +1,8 @@
 ---
 title: Vinnslusamningur
 description: Þegar aðdáandi skilur eftir nafn eða skilaboð handa listamanni ákveður listamaðurinn hvers vegna, og live.tips meðhöndlar það fyrir hann. Þessi samningur segir hvað við megum og megum ekki gera við þau gögn, eins og 28. gr. GDPR krefst.
-updated: 2026-12-23
-updated_label: Síðast uppfært 23. desember 2026
+updated: 2026-12-27
+updated_label: Síðast uppfært 27. desember 2026
 ---
 
 Þessi samningur er hluti af [notkunarskilmálunum](/is/terms/). Hann gildir milli **þín,
@@ -20,7 +20,7 @@ engan aðgang fer ekkert um þjóninn okkar og þessi samningur hefur ekkert til
 | **Hvað við gerum við gögnin** | Tökum við þeim, geymum, birtum, sendum í tækin þín, eyðum |
 | **Um hverja gögnin eru** | Aðdáendur þína, og annað fólk sem greiðir í gegnum Stripe-reikninginn þinn |
 | **Hvaða gögn** | Nafn eða gælunafn, skilaboð, upphæð, gjaldmiðill, tími, greiðsluleið, tilvísun Stripe í greiðsluna, umbeðið lag |
-| **Greiðslur sem eru ekki þjórfé** | Ef þú skráir þig inn með Apple eða Google og tengir Stripe í núverandi útgáfu appsins tilkynnir Stripe okkur um öll kaup sem lokið er á greiðslusíðu og allar greiðslur sem takast á reikningnum þínum, með því sem Stripe veit um greiðandann. Meðan við geymum enn Stripe-lykil úr eldri útgáfu appsins rekst þjónninn okkar líka á þessar greiðslur þegar hann les þjórféð þitt. Við lesum þær aðeins til að finna þjórféð þitt og geymum ekkert af hinum. Hver greiðsla um kortalesara telst þjórfé |
+| **Greiðslur sem eru ekki þjórfé** | Ef þú skráir þig inn með Apple eða Google og tengir Stripe í núverandi útgáfu appsins tilkynnir Stripe okkur um öll kaup sem lokið er á greiðslusíðu og allar greiðslur sem takast á reikningnum þínum, með því sem Stripe veit um greiðandann. Meðan við geymum enn Stripe-lykil úr eldri útgáfu appsins rekst þjónninn okkar líka á þessar greiðslur þegar hann les þjórféð þitt, og ef sá lykill leyfði vefkrók (webhook) tilkynnir Stripe okkur líka um þær. Við lesum þær aðeins til að finna þjórféð þitt og geymum ekkert af hinum. Hver greiðsla um kortalesara telst þjórfé |
 | **Hversu lengi** | Meðan þú notar þjónustuna. Nöfn og skilaboð eru fjarlægð eftir 24 mánuði. Á þjórfjársíðu án aðgangs er óafhent þjórfé hreinsað burt innan um 70 mínútna |
 
 Við biðjum aðdáendur ekki um viðkvæm gögn. Aðdáandi getur samt skrifað eitthvað viðkvæmt í skilaboð, svo ekki

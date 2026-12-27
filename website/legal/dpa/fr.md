@@ -1,8 +1,8 @@
 ---
 title: Accord sur le traitement des données
 description: Quand un fan laisse un nom ou un message à un artiste, c’est l’artiste qui décide pourquoi, et live.tips traite ces données pour lui. Cet accord indique ce que nous pouvons faire et ne pouvons pas faire avec ces données, comme l’exige l’article 28 du RGPD.
-updated: 2026-12-23
-updated_label: Dernière mise à jour le 23 décembre 2026
+updated: 2026-12-27
+updated_label: Dernière mise à jour le 27 décembre 2026
 ---
 
 Cet accord fait partie des [Conditions d’utilisation](/fr/terms/). Il s’applique entre **vous,
@@ -21,7 +21,7 @@ ne passe par notre serveur et cet accord n’a rien à couvrir.
 | **Ce que nous en faisons** | Réception, stockage, affichage, envoi vers vos appareils, suppression |
 | **Personnes concernées** | Vos fans, et les autres personnes qui paient par l’intermédiaire de votre compte Stripe |
 | **Données concernées** | Nom ou pseudonyme, message, montant, devise, heure, moyen de paiement, référence du paiement chez Stripe, chanson demandée |
-| **Paiements qui ne sont pas des pourboires** | Si vous vous connectez avec Apple ou Google et connectez Stripe dans l’app actuelle, Stripe nous signale chaque passage en caisse terminé et chaque paiement réussi sur votre compte, avec ce qu’il sait du payeur. Tant que nous détenons encore une clé Stripe provenant d’une version antérieure de l’app, notre serveur rencontre aussi ces paiements quand il lit vos pourboires. Nous ne les lisons que pour trouver vos pourboires et ne stockons rien des autres. Chaque paiement par terminal de carte compte comme un pourboire |
+| **Paiements qui ne sont pas des pourboires** | Si vous vous connectez avec Apple ou Google et connectez Stripe dans l’app actuelle, Stripe nous signale chaque passage en caisse terminé et chaque paiement réussi sur votre compte, avec ce qu’il sait du payeur. Tant que nous détenons encore une clé Stripe provenant d’une version antérieure de l’app, notre serveur rencontre aussi ces paiements quand il lit vos pourboires, et si cette clé autorisait un webhook, Stripe nous les signale également. Nous ne les lisons que pour trouver vos pourboires et ne stockons rien des autres. Chaque paiement par terminal de carte compte comme un pourboire |
 | **Durée** | Tant que vous utilisez le service. Les noms et les messages sont supprimés après 24 mois. Sur une page de pourboires sans compte, les pourboires non livrés sont effacés en 70 minutes environ |
 
 Nous ne demandons pas de données sensibles aux fans. Un fan peut malgré tout écrire

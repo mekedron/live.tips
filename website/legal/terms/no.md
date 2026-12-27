@@ -1,8 +1,8 @@
 ---
 title: Bruksvilkår
 description: live.tips er gratis programvare med åpen kildekode. Vi er ingen betalingsformidler, vi holder aldri pengene dine, og vi lover ingenting om tips vi ikke kan se. Detaljene, med rene ord.
-updated: 2026-12-23
-updated_label: Sist oppdatert 23. desember 2026
+updated: 2026-12-27
+updated_label: Sist oppdatert 27. desember 2026
 ---
 
 Disse vilkårene dekker live.tips-appen, dette nettstedet, den valgfrie live.tips-**kontoen** og det
@@ -115,8 +115,8 @@ Du er ansvarlig for:
   signeringshemmelighet og til å lagre tipsene. Gi bare de tillatelsene appen lister opp. Etter
   Stripes vilkår er du fortsatt ansvarlig for Stripe-kontoen din: behandle en enhet som holder
   nøkkelen, som du ville behandlet kontanter, flytt nøkkelen bare til en enhet som er din, og
-  slett nøkkelen i Stripe-dashbordet ditt hvis en enhet blir borte. Vi har ingen kopi og kan
-  ikke gi deg tilbake en tapt nøkkel.
+  slett nøkkelen i Stripe-dashbordet ditt hvis en enhet blir borte. Vi har ingen kopi som vi
+  kan åpne, og kan ikke gi deg tilbake en tapt nøkkel.
 - **En Stripe-nøkkel vi fortsatt har.** Hvis du koblet til Stripe mens du var innlogget i en
   tidligere versjon av appen, har serveren vår fortsatt den nøkkelen, kryptert, og bruker den
   bare til å nå Stripe-kontoen din for deg, slik du ga fullmakt til. Dette tar slutt når du

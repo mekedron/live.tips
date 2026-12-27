@@ -248,6 +248,10 @@ keychain for the fast path) so any device can serve the tip page offline. The
   `stripeHookReserve` hands out the address, the app creates the endpoint, `stripeHookActivate`
   stores the signing secret. A guest gets no endpoint, because nobody could come back to remove
   it: a guest's device polls and writes its own tips, like a local profile.
+- **Terms before the webhook.** `StripeConnector` creates no endpoint before the server has the
+  artist's acceptance of the current terms (`kTermsVersion`). Where a button connects the key, the
+  line beside it makes the press the acceptance. Where there is none (a guest adds a sign-in, a
+  local profile is uploaded, a repair), it waits until the artist accepts the notice.
 - **What the server keeps.** `stripeConnections/{connectionId}` holds the signing secret, sealed
   with envelope encryption — a per-secret AES-256-GCM data key wrapped by **Cloud KMS**
   (`europe-west1`, key ring `livetips/stripe-secrets`) — with the endpoint's id, the ids of the

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/news.dart';
 import '../../widgets/lt_ui.dart';
 import '../settings/song_requests_screen.dart';
+import '../stripe/stripe_steps_screen.dart';
 import 'news_widgets.dart';
 
 /// Every news entry that concerns the artist, newest first. Ordinary entries
@@ -174,10 +177,13 @@ class _NewsEntryScreenState extends ConsumerState<NewsEntryScreen> {
   }
 
   void _run(NewsAction action) {
-    final screen = switch (action) {
-      NewsAction.songRequests => const SongRequestsScreen(),
-    };
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    switch (action) {
+      case NewsAction.songRequests:
+        Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const SongRequestsScreen()));
+      case NewsAction.stripeKeyMove:
+        unawaited(openStripeSteps(context, move: true));
+    }
   }
 
   @override

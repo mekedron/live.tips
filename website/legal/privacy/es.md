@@ -1,8 +1,8 @@
 ---
 title: Política de privacidad
 description: live.tips no instala cookies propias, no tiene anuncios ni rastreo entre sitios, solo unas estadísticas de visitas básicas y sin cookies, y funciona sin ninguna cuenta. Si eliges iniciar sesión, aquí tienes exactamente qué se guarda, dónde, quién lo guarda y durante cuánto tiempo.
-updated: 2026-12-23
-updated_label: Última actualización 23 de diciembre de 2026
+updated: 2026-12-27
+updated_label: Última actualización 27 de diciembre de 2026
 ---
 
 live.tips es un bote de propinas de código abierto para artistas. Lo gestiona **Nikita
@@ -265,8 +265,11 @@ nombre, una dirección de correo, un importe y las últimas cifras de una tarjet
 Nuestro servidor lee cada aviso para saber si es una propina. **Una propina** es un pago a
 través de uno de tus enlaces de live.tips, o un pago en un lector de tarjetas. Los pagos con
 lector de tarjetas no llevan nada que distinga una propina de una venta, así que **cada uno de
-ellos cuenta como propina**, sin nombre. Si además vendes cosas con un lector de tarjetas, usa
-para eso una cuenta de Stripe aparte.
+ellos cuenta como propina**, sin nombre. Cuando la app se pone al día por primera vez con las
+propinas anteriores, se remonta como máximo a dos días antes de que creases la banda, así que
+las ventas con lector de tarjetas de antes de que conectases Stripe también pueden aparecer
+como propinas. Si además vendes cosas con un lector de tarjetas, usa para eso una cuenta de
+Stripe aparte.
 
 **De todo lo demás no guardamos nada:** ni nombre, ni importe, ni copia del aviso, ni ninguna
 entrada de registro con su contenido.
@@ -589,13 +592,17 @@ exactamente lo que existe hoy.
   la clave, así que borra también esa clave en Stripe.
 - **Tu cuenta entera**: la app la borra, desde los ajustes de inicio de sesión de tu cuenta,
   junto con todas las bandas, páginas de propinas, historiales y dispositivos que contiene, los
-  secretos de firma y cualquier clave de Stripe que todavía conservemos. Si no puedes entrar en
-  la app, escribe a **[contact@live.tips](mailto:contact@live.tips)** y lo haremos a mano.
-- **Lo que queda durante un tiempo**: los registros técnicos necesarios para terminar el borrado y
-  para ignorar mensajes repetidos de Stripe, durante unos días, y las copias de seguridad de la base
-  de datos que pueda haber, hasta que caduquen. Los productos, los precios, los enlaces de petición
-  de canción y los pagos que hay en la cuenta de Stripe del propio artista pertenecen al artista y
-  permanecen ahí; el artista puede desactivar los enlaces en Stripe.
+  secretos de firma y cualquier clave de Stripe que todavía conservemos. Tus demás dispositivos
+  salen entonces de la cuenta por sí solos y borran las claves de Stripe de esa cuenta: uno que
+  tenga la app abierta, poco después; uno cerrado o sin conexión, la próxima vez que abras la
+  app en él con conexión. Si no puedes entrar en la app, escribe a
+  **[contact@live.tips](mailto:contact@live.tips)** y lo haremos a mano.
+- **Lo que queda durante un tiempo**: los registros técnicos necesarios para terminar el
+  borrado, para impedir que tus demás dispositivos escriban en una cuenta borrada y para
+  ignorar mensajes repetidos de Stripe, durante unos días, y las copias de seguridad de la base
+  de datos que pueda haber, hasta que caduquen. Los productos, los precios, los enlaces de
+  petición de canción y los pagos que hay en la cuenta de Stripe del propio artista pertenecen
+  al artista y permanecen ahí; el artista puede desactivar los enlaces en Stripe.
 - **Cuentas sin usar**: no borramos una cuenta automáticamente porque no se use. Bórrala tú mismo o
   pídenos que lo hagamos.
 

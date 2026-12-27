@@ -1,8 +1,8 @@
 ---
 title: Termeni de utilizare
 description: live.tips este software gratuit și open-source. Nu suntem furnizor de plăți, nu îți deținem niciodată banii și nu facem promisiuni despre bacșișuri pe care nu le putem vedea. Detaliile, pe scurt și pe șleau.
-updated: 2026-12-23
-updated_label: Ultima actualizare 23 decembrie 2026
+updated: 2026-12-27
+updated_label: Ultima actualizare 27 decembrie 2026
 ---
 
 Acești termeni acoperă aplicația live.tips, acest site, **contul** live.tips opțional și releul
@@ -118,8 +118,8 @@ Ești responsabil pentru:
   stocăm bacșișurile. Acordă doar permisiunile pe care le enumeră aplicația. Conform termenilor
   Stripe, rămâi responsabil pentru contul tău Stripe: tratează un dispozitiv care ține cheia
   așa cum ai trata banii gheață, transferă cheia doar pe un dispozitiv care este al tău și
-  șterge cheia în panoul tău Stripe dacă un dispozitiv dispare. Noi nu deținem nicio copie și
-  nu îți putem da înapoi o cheie pierdută.
+  șterge cheia în panoul tău Stripe dacă un dispozitiv dispare. Noi nu deținem nicio copie pe
+  care să o putem deschide și nu îți putem da înapoi o cheie pierdută.
 - **O cheie Stripe pe care încă o păstrăm.** Dacă ai conectat Stripe cât timp erai autentificat
   într-o versiune anterioară a aplicației, serverul nostru are încă acea cheie, criptată, și o
   folosește doar ca să ajungă la contul tău Stripe pentru tine, așa cum ai autorizat. Acest

@@ -1,8 +1,8 @@
 ---
 title: Politique de confidentialité
 description: live.tips ne dépose aucun cookie qui lui soit propre, n’a ni publicité ni traçage d’un site à l’autre, seulement des statistiques de visite élémentaires et sans cookies, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
-updated: 2026-12-23
-updated_label: Dernière mise à jour le 23 décembre 2026
+updated: 2026-12-27
+updated_label: Dernière mise à jour le 27 décembre 2026
 ---
 
 live.tips est un pot à pourboires open source pour artistes. Il est géré par **Nikita
@@ -282,9 +282,11 @@ comme un nom, une adresse e-mail, un montant et les derniers chiffres d’une ca
 Notre serveur lit chaque signalement pour déterminer s’il s’agit d’un pourboire. **Un
 pourboire** est un paiement effectué par l’un de vos liens live.tips, ou un paiement sur un
 terminal de carte. Les paiements par terminal de carte ne comportent rien qui distingue un
-pourboire d’une vente ; **chacun d’eux compte donc comme un pourboire**, sans nom. Si vous
-vendez aussi des choses avec un terminal de carte, utilisez pour cela un compte Stripe
-distinct.
+pourboire d’une vente ; **chacun d’eux compte donc comme un pourboire**, sans nom. Lorsque
+l’app récupère pour la première fois les pourboires antérieurs, elle remonte au plus à deux
+jours avant la création du groupe ; des ventes par terminal de carte antérieures à votre
+connexion de Stripe peuvent donc aussi apparaître comme des pourboires. Si vous vendez aussi
+des choses avec un terminal de carte, utilisez pour cela un compte Stripe distinct.
 
 **De tout le reste, nous ne stockons rien :** aucun nom, aucun montant, aucune copie du
 signalement et aucune entrée de journal reprenant son contenu.
@@ -631,15 +633,18 @@ voici exactement ce qui existe aujourd’hui.
   supprimez donc aussi cette clé dans Stripe.
 - **Votre compte entier** : l’app le supprime, depuis les réglages de connexion de votre
   compte, avec tous les groupes, pages de pourboires, historiques et appareils qu’il contient,
-  les secrets de signature et toute clé Stripe que nous détenons encore. Si vous ne pouvez pas
+  les secrets de signature et toute clé Stripe que nous détenons encore. Vos autres appareils
+  quittent ensuite le compte d’eux-mêmes et suppriment les clés Stripe de ce compte : un
+  appareil où l’app est ouverte, peu après ; un appareil où elle est fermée ou qui est hors
+  ligne, la prochaine fois que vous y ouvrez l’app avec une connexion. Si vous ne pouvez pas
   accéder à l’app, écrivez à **[contact@live.tips](mailto:contact@live.tips)** et nous le
   ferons à la main.
-- **Ce qui reste un certain temps** : les enregistrements techniques nécessaires pour
-  terminer la suppression et pour ignorer les messages répétés de Stripe, pendant quelques
-  jours, et les éventuelles sauvegardes de la base de données jusqu’à leur expiration. Les
-  produits, les prix, les liens de demande de chanson et les paiements présents dans le
-  compte Stripe de l’artiste appartiennent à l’artiste et y restent ; l’artiste peut
-  désactiver les liens dans Stripe.
+- **Ce qui reste un certain temps** : les enregistrements techniques nécessaires pour terminer
+  la suppression, pour empêcher vos autres appareils d’écrire dans un compte supprimé et pour
+  ignorer les messages répétés de Stripe, pendant quelques jours, et les éventuelles
+  sauvegardes de la base de données jusqu’à leur expiration. Les produits, les prix, les liens
+  de demande de chanson et les paiements présents dans le compte Stripe de l’artiste
+  appartiennent à l’artiste et y restent ; l’artiste peut désactiver les liens dans Stripe.
 - **Comptes inutilisés** : nous ne supprimons pas automatiquement un compte parce qu’il
   n’est pas utilisé. Supprimez-le vous-même, ou demandez-nous de le faire.
 

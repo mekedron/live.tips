@@ -1,8 +1,8 @@
 ---
 title: Felhasználási feltételek
 description: A live.tips ingyenes, nyílt forráskódú szoftver. Nem vagyunk fizetési szolgáltató, soha nem tartjuk a pénzedet, és nem ígérünk semmit olyan borravalókról, amelyeket nem látunk. A részletek, egyszerű szavakkal.
-updated: 2026-12-23
-updated_label: Utoljára frissítve 2026. december 23-án
+updated: 2026-12-27
+updated_label: Utoljára frissítve 2026. december 27-án
 ---
 
 Ezek a feltételek a live.tips alkalmazásra, erre a weboldalra, az opcionális
@@ -126,8 +126,8 @@ Te felelsz a következőkért:
   Csak azokat az engedélyeket add meg, amelyeket az alkalmazás felsorol. A Stripe feltételei
   szerint továbbra is te felelsz a Stripe-fiókodért: úgy bánj a kulcsot tároló készülékkel,
   ahogy a készpénzzel bánnál, a kulcsot csak olyan készülékre vidd át, amely a tiéd, és töröld
-  a kulcsot a Stripe-irányítópultodon, ha egy készülék elveszik. Nálunk nincs másolat, és nem
-  tudunk visszaadni neked egy elveszett kulcsot.
+  a kulcsot a Stripe-irányítópultodon, ha egy készülék elveszik. Nálunk nincs olyan másolat,
+  amelyet meg tudnánk nyitni, és nem tudunk visszaadni neked egy elveszett kulcsot.
 - **Egy Stripe-kulcs, amely még nálunk van.** Ha az alkalmazás egy korábbi verziójában
   bejelentkezve csatlakoztattad a Stripe-ot, az a kulcs titkosítva még a szerverünkön van, és a
   szerverünk csak arra használja, hogy a nevedben elérje a Stripe-fiókodat, ahogyan arra

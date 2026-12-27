@@ -1,8 +1,8 @@
 ---
 title: Política de Privacidade
 description: O live.tips não instala cookies próprios, não tem publicidade nem rastreio entre sites, apenas estatísticas de visitas básicas e sem cookies, e funciona sem conta nenhuma. Se optar por iniciar sessão, aqui fica exatamente o que é guardado, onde, por quem e durante quanto tempo.
-updated: 2026-12-23
-updated_label: Última atualização em 23 de dezembro de 2026
+updated: 2026-12-27
+updated_label: Última atualização em 27 de dezembro de 2026
 ---
 
 O live.tips é um frasco de gorjetas open source para artistas. É gerido por **Nikita Rabykin**,
@@ -258,8 +258,10 @@ endereço de e-mail, um valor e os últimos dígitos de um cartão.
 O nosso servidor lê cada aviso para perceber se é uma gorjeta. **Uma gorjeta** é um pagamento
 através de um dos seus links live.tips, ou um pagamento num leitor de cartões. Os pagamentos
 num leitor de cartões não trazem nada que distinga uma gorjeta de uma venda, por isso **cada um
-deles conta como gorjeta**, sem nome. Se também vende coisas com um leitor de cartões, use uma
-conta Stripe separada para isso.
+deles conta como gorjeta**, sem nome. Quando a app vai buscar pela primeira vez as gorjetas
+anteriores, recua no máximo até dois dias antes de você ter criado a banda, por isso as vendas
+num leitor de cartões anteriores à ligação da Stripe também podem aparecer como gorjetas. Se
+também vende coisas com um leitor de cartões, use uma conta Stripe separada para isso.
 
 **De tudo o resto não guardamos nada:** nem nome, nem valor, nem cópia do aviso, nem qualquer
 entrada de registo com o seu conteúdo.
@@ -581,14 +583,17 @@ exatamente o que existe hoje.
   pode manter a chave, por isso apague também essa chave na Stripe.
 - **A sua conta inteira**: a app apaga-a, a partir das definições de início de sessão da sua
   conta, juntamente com todas as bandas, páginas de gorjetas, históricos e dispositivos que lhe
-  pertencem, os segredos de assinatura e qualquer chave Stripe que ainda guardemos. Se não
-  conseguir entrar na app, escreva para **[contact@live.tips](mailto:contact@live.tips)** e
-  fá-lo-emos à mão.
-- **O que fica durante algum tempo**: os registos técnicos necessários para concluir a eliminação e
-  para ignorar mensagens repetidas da Stripe, durante alguns dias, e eventuais cópias de segurança da
-  base de dados, até expirarem. Os produtos, os preços, os links de pedido de música e os pagamentos
-  que estão na conta Stripe do próprio artista pertencem ao artista e ficam lá; o artista pode
-  desativar os links no Stripe.
+  pertencem, os segredos de assinatura e qualquer chave Stripe que ainda guardemos. Os seus
+  outros dispositivos saem então da conta por si próprios e apagam as chaves Stripe dessa
+  conta: um que tenha a app aberta, pouco depois; um fechado ou offline, da próxima vez que
+  nele abrir a app com ligação à internet. Se não conseguir entrar na app, escreva para
+  **[contact@live.tips](mailto:contact@live.tips)** e fá-lo-emos à mão.
+- **O que fica durante algum tempo**: os registos técnicos necessários para concluir a
+  eliminação, para impedir que os seus outros dispositivos escrevam numa conta eliminada e para
+  ignorar mensagens repetidas da Stripe, durante alguns dias, e eventuais cópias de segurança
+  da base de dados, até expirarem. Os produtos, os preços, os links de pedido de música e os
+  pagamentos que estão na conta Stripe do próprio artista pertencem ao artista e ficam lá; o
+  artista pode desativar os links no Stripe.
 - **Contas não usadas**: não apagamos uma conta automaticamente por não ser usada. Apague-a você
   mesmo, ou peça-nos que o façamos.
 

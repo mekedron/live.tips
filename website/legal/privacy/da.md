@@ -1,8 +1,8 @@
 ---
 title: Privatlivspolitik
 description: live.tips sætter ingen egne cookies, har ingen reklamer og ingen sporing på tværs af websites, kun enkel besøgsstatistik uden cookies, og virker helt uden konto. Vælger du at logge ind, står her præcis, hvad der gemmes, hvor, af hvem og hvor længe.
-updated: 2026-12-23
-updated_label: Sidst opdateret 23. december 2026
+updated: 2026-12-27
+updated_label: Sidst opdateret 27. december 2026
 ---
 
 live.tips er en open source-drikkepengekrukke til optrædende kunstnere. Den drives af
@@ -256,8 +256,10 @@ e-mailadresse, et beløb og de sidste cifre på et kort.
 Vores server læser hver melding for at afgøre, om det er drikkepenge. **Drikkepenge** er en
 betaling gennem et af dine live.tips-links eller en betaling på en kortlæser. Betalinger på en
 kortlæser indeholder intet, der skelner drikkepenge fra et salg, så **hver eneste af dem tæller
-som drikkepenge**, uden navn. Sælger du også ting med en kortlæser, så brug en separat
-Stripe-konto til det.
+som drikkepenge**, uden navn. Når appen første gang henter tidligere drikkepenge, ser den højst
+tilbage til to dage, før du oprettede bandet, så salg på en kortlæser fra tiden, før du
+forbandt Stripe, kan også dukke op som drikkepenge. Sælger du også ting med en kortlæser, så
+brug en separat Stripe-konto til det.
 
 **Af alt andet gemmer vi intet:** intet navn, intet beløb, ingen kopi af meldingen og ingen
 logpost med dens indhold.
@@ -565,13 +567,16 @@ i dag.
   da. En stjålet enhed kan beholde nøglen, så slet også den nøgle i Stripe.
 - **Hele din konto**: appen sletter den, fra din kontos login-indstillinger, sammen med alle
   bands, drikkepengesider, historikker og enheder under den, signeringshemmelighederne og
-  enhver Stripe-nøgle, vi stadig opbevarer. Kan du ikke komme ind i appen, så skriv til
-  **[contact@live.tips](mailto:contact@live.tips)**, så gør vi det i hånden.
+  enhver Stripe-nøgle, vi stadig opbevarer. Dine andre enheder forlader derefter kontoen af sig
+  selv og sletter dens Stripe-nøgler: en enhed, hvor appen er åben, kort efter, og en enhed,
+  hvor den er lukket, eller som er offline, næste gang du åbner appen dér med forbindelse. Kan
+  du ikke komme ind i appen, så skriv til **[contact@live.tips](mailto:contact@live.tips)**, så
+  gør vi det i hånden.
 - **Hvad der bliver et stykke tid**: tekniske registreringer, der er nødvendige for at gøre
-  sletningen færdig og for at ignorere gentagne beskeder fra Stripe, i nogle få dage, og
-  eventuelle databasebackups, indtil de udløber. Produkter, priser, sangønske-links og betalinger
-  på kunstnerens egen Stripe-konto tilhører kunstneren og bliver der; kunstneren kan slå linkene
-  fra i Stripe.
+  sletningen færdig, for at forhindre dine andre enheder i at skrive til en slettet konto og
+  for at ignorere gentagne beskeder fra Stripe, i nogle få dage, og eventuelle databasebackups,
+  indtil de udløber. Produkter, priser, sangønske-links og betalinger på kunstnerens egen
+  Stripe-konto tilhører kunstneren og bliver der; kunstneren kan slå linkene fra i Stripe.
 - **Ubrugte konti**: vi sletter ikke en konto automatisk, blot fordi den ikke bruges. Slet den selv,
   eller bed os om det.
 

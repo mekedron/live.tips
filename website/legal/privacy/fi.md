@@ -1,8 +1,8 @@
 ---
 title: Tietosuojaseloste
 description: live.tips ei aseta omia evästeitä, siinä ei ole mainoksia eikä sivustojen välistä seurantaa, ainoastaan evästeettömiä peruskävijätilastoja, ja se toimii täysin ilman tiliä. Jos päätät kirjautua sisään, tässä on tarkalleen se, mitä tallennetaan, minne, kenen toimesta ja kuinka kauan.
-updated: 2026-12-23
-updated_label: Päivitetty viimeksi 23. joulukuuta 2026
+updated: 2026-12-27
+updated_label: Päivitetty viimeksi 27. joulukuuta 2026
 ---
 
 live.tips on avoimen lähdekoodin tippipurkki esiintyjille. Sitä ylläpitää **Nikita Rabykin**,
@@ -257,7 +257,10 @@ tietää maksajasta, kuten nimen, sähköpostiosoitteen, summan ja kortin viimei
 Palvelimemme lukee jokaisen raportin selvittääkseen, onko kyse tipistä. **Tippi** on maksu
 jonkin live.tips-linkkisi kautta tai maksu korttipäätteellä. Korttipäätemaksuissa ei ole
 mitään, mikä erottaisi tipin myynnistä, joten **jokainen niistä lasketaan tipiksi**, ilman
-nimeä. Jos myös myyt jotain korttipäätteellä, käytä siihen erillistä Stripe-tiliä.
+nimeä. Kun sovellus ensimmäisen kerran hakee aiemmin maksetut tipit, se katsoo taaksepäin
+enintään hetkeen, joka oli kaksi päivää ennen bändin luomista, joten myös korttipäätemyynti
+ajalta ennen Stripen yhdistämistä voi näkyä tippeinä. Jos myös myyt jotain korttipäätteellä,
+käytä siihen erillistä Stripe-tiliä.
 
 **Kaikesta muusta emme tallenna mitään:** emme nimeä, emme summaa, emme kopiota raportista
 emmekä lokimerkintää sen sisällöstä.
@@ -568,13 +571,17 @@ tarkalleen se, mitä tänään on olemassa.
   Stripessä.
 - **Koko tilisi**: sovellus poistaa sen tilisi kirjautumisasetuksista, ja samalla poistuvat
   kaikki sen alla olevat bändit, tippisivut, historia ja laitteet, allekirjoitussalaisuudet ja
-  mahdollinen Stripe-avain, joka on vielä hallussamme. Jos et pääse sovellukseen, kirjoita
+  mahdollinen Stripe-avain, joka on vielä hallussamme. Muut laitteesi poistuvat sen jälkeen
+  tililtä itsestään ja poistavat sen Stripe-avaimet: laite, jolla sovellus on auki, pian sen
+  jälkeen, ja suljettu tai verkosta poissa oleva laite silloin, kun seuraavan kerran avaat
+  sovelluksen sillä verkkoyhteyden ollessa päällä. Jos et pääse sovellukseen, kirjoita
   osoitteeseen **[contact@live.tips](mailto:contact@live.tips)**, niin teemme sen käsin.
-- **Mitä jää joksikin aikaa**: tekniset tiedot, joita tarvitaan poiston loppuun viemiseen ja Stripen
-  toistuvien viestien ohittamiseen, muutaman päivän ajaksi, sekä mahdolliset tietokannan
-  varmuuskopiot, kunnes ne vanhenevat. Artistin omalla Stripe-tilillä olevat tuotteet, hinnat,
-  biisitoivelinkit ja maksut kuuluvat artistille ja jäävät sinne; artisti voi kytkeä linkit pois
-  päältä Stripessä.
+- **Mitä jää joksikin aikaa**: tekniset tiedot, joita tarvitaan poiston loppuun viemiseen, sen
+  estämiseen, että muut laitteesi kirjoittaisivat poistettuun tiliin, ja Stripen toistuvien
+  viestien ohittamiseen, muutaman päivän ajaksi, sekä mahdolliset tietokannan varmuuskopiot,
+  kunnes ne vanhenevat. Artistin omalla Stripe-tilillä olevat tuotteet, hinnat,
+  biisitoivelinkit ja maksut kuuluvat artistille ja jäävät sinne; artisti voi kytkeä linkit
+  pois päältä Stripessä.
 - **Käyttämättömät tilit**: emme poista tiliä automaattisesti siksi, ettei sitä käytetä. Poista se
   itse tai pyydä meitä poistamaan se.
 

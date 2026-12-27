@@ -1,8 +1,8 @@
 ---
 title: Terms of Use
 description: live.tips is free, open-source software. We are not a payment provider, we never hold your money, and we make no promises about tips we cannot see. The details, in plain words.
-updated: 2026-12-23
-updated_label: Last updated 23 December 2026
+updated: 2026-12-27
+updated_label: Last updated 27 December 2026
 ---
 
 These terms cover the live.tips app, this website, the optional live.tips **account**, and
@@ -116,7 +116,7 @@ You are responsible for:
   the app lists. Under Stripe's terms you remain responsible for your Stripe account: treat a
   device that holds the key as you would treat cash, move the key only to a device that is
   yours, and delete the key in your Stripe dashboard if a device goes missing. We hold no copy
-  and cannot give you a lost key back.
+  that we can open, and cannot give you a lost key back.
 - **A Stripe key we still hold.** If you connected Stripe while signed in to an earlier version
   of the app, our server still has that key, encrypted, and uses it only to reach your Stripe
   account for you, as you authorised. This ends when you connect a new key in the current app:

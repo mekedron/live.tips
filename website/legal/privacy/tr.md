@@ -1,8 +1,8 @@
 ---
 title: Gizlilik Politikası
 description: live.tips kendi çerezini yerleştirmez, reklam ve siteler arası takip içermez; yalnızca çerezsiz, temel ziyaret istatistikleri vardır ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
-updated: 2026-12-23
-updated_label: Son güncelleme 23 Aralık 2026
+updated: 2026-12-27
+updated_label: Son güncelleme 27 Aralık 2026
 ---
 
 live.tips, sahne sanatçıları için açık kaynaklı bir bahşiş kavanozudur. Bir şirket değil,
@@ -259,8 +259,10 @@ Stripe'ın ödeyen hakkında bildiklerini içerebilir.
 Sunucumuz, bahşiş olup olmadığını anlamak için her bildirimi okur. **Bahşiş**, live.tips
 bağlantılarınızdan biri üzerinden yapılan bir ödeme ya da kart okuyucuda yapılan bir ödemedir.
 Kart okuyucu ödemelerinde bir bahşişi bir satıştan ayıran hiçbir şey yoktur; bu nedenle
-**bunların her biri bahşiş sayılır**, adsız olarak. Kart okuyucuyla bir şeyler de satıyorsanız,
-bunun için ayrı bir Stripe hesabı kullanın.
+**bunların her biri bahşiş sayılır**, adsız olarak. Uygulama daha önce ödenmiş bahşişleri ilk
+kez alırken en fazla grubu oluşturmanızdan iki gün öncesine kadar geriye bakar; bu nedenle
+Stripe'ı bağlamanızdan önceki kart okuyucu satışları da bahşiş olarak görünebilir. Kart
+okuyucuyla bir şeyler de satıyorsanız, bunun için ayrı bir Stripe hesabı kullanın.
 
 **Geri kalan her şeyden hiçbir şey saklamayız:** ne ad, ne tutar, ne bildirimin bir kopyası, ne
 de içeriğini taşıyan bir günlük kaydı.
@@ -553,8 +555,8 @@ Bu, bu konuda verebileceğimiz her sözden daha önemlidir; dolayısıyla bugün
   kaldırdığınızda ya da hesabınızı sildiğinizde uygulama, webhook'u Stripe hesabınızdan
   kaldırır. Daha önceki bir anahtar hâlâ bizde durduğu sürece bunu onun yerine sunucumuz yapar.
   Anahtar olmadan ikisi de yapamaz ve uygulama, Stripe'ta silmeniz için neyin kaldığını size
-  söyler. Kendi tarafımızdakini her iki durumda da sileriz ve Stripe'ın hâlâ gönderdiği her
-  şeyi geri çeviririz.
+  söyler. Kendi tarafımızdakini her durumda sileriz ve Stripe'ın hâlâ gönderdiği her şeyi geri
+  çeviririz.
 - **Hesap yoksa**: profillerinizi uygulamadan silin, ardından uygulamayı kaldırın. Bir bahşiş
   sayfanız varsa önce onu silin; aksi hâlde sayfa 90 gün hareketsizlikten sonra silinir.
 - **Bir grup**: uygulamada bir grubu kaldırmak, o grubun buluttaki verilerini — ayarlarını,
@@ -572,12 +574,16 @@ Bu, bu konuda verebileceğimiz her sözden daha önemlidir; dolayısıyla bugün
   kalabilir; bu nedenle o anahtarı Stripe'ta da silin.
 - **Hesabınızın tamamı**: uygulama onu, hesabınızın oturum açma ayarlarından, altındaki her
   grup, bahşiş sayfası, geçmiş ve cihazla, imzalama sırlarıyla ve hâlâ bizde duran Stripe
-  anahtarı varsa onunla birlikte siler. Uygulamaya giremiyorsanız
+  anahtarı varsa onunla birlikte siler. Ardından diğer cihazlarınız hesaptan kendiliğinden
+  çıkar ve hesabın Stripe anahtarlarını siler: uygulamanın açık olduğu bir cihaz kısa süre
+  sonra, uygulamanın kapalı olduğu ya da çevrimdışı olan bir cihaz ise uygulamayı o cihazda
+  internet bağlantısı varken bir sonraki açışınızda. Uygulamaya giremiyorsanız
   **[contact@live.tips](mailto:contact@live.tips)** adresine yazın; bunu elle yaparız.
-- **Bir süre kalanlar**: silme işlemini tamamlamak ve Stripe'tan gelen yinelenen iletileri yok saymak
-  için gereken teknik kayıtlar birkaç gün, varsa veritabanı yedekleri ise süreleri dolana kadar kalır.
-  Sanatçının kendi Stripe hesabındaki ürünler, fiyatlar, şarkı isteği bağlantıları ve ödemeler
-  sanatçıya aittir ve orada kalır; sanatçı bağlantıları Stripe'ta kapatabilir.
+- **Bir süre kalanlar**: silme işlemini tamamlamak, diğer cihazlarınızın silinmiş bir hesaba
+  yazmasını engellemek ve Stripe'tan gelen yinelenen iletileri yok saymak için gereken teknik
+  kayıtlar birkaç gün, varsa veritabanı yedekleri ise süreleri dolana kadar kalır. Sanatçının
+  kendi Stripe hesabındaki ürünler, fiyatlar, şarkı isteği bağlantıları ve ödemeler sanatçıya
+  aittir ve orada kalır; sanatçı bağlantıları Stripe'ta kapatabilir.
 - **Kullanılmayan hesaplar**: bir hesabı kullanılmadığı için otomatik olarak silmeyiz. Kendiniz silin ya
   da silmemizi isteyin.
 

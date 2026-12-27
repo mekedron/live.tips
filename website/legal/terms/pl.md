@@ -1,8 +1,8 @@
 ---
 title: Warunki korzystania
 description: live.tips to darmowe oprogramowanie open source. Nie jesteśmy dostawcą płatności, nigdy nie przechowujemy Twoich pieniędzy i nie składamy obietnic co do napiwków, których nie widzimy. Szczegóły, prostymi słowami.
-updated: 2026-12-23
-updated_label: Ostatnia aktualizacja 23 grudnia 2026
+updated: 2026-12-27
+updated_label: Ostatnia aktualizacja 27 grudnia 2026
 ---
 
 Niniejsze warunki obejmują aplikację live.tips, tę stronę, opcjonalne **konto** live.tips
@@ -126,7 +126,7 @@ Odpowiadasz za:
   Zgodnie z warunkami Stripe nadal odpowiadasz za swoje konto Stripe: traktuj urządzenie, które
   przechowuje klucz, tak, jak traktowałbyś gotówkę, przenoś klucz tylko na urządzenie, które
   należy do Ciebie, a jeśli któreś zaginie, usuń klucz w swoim panelu Stripe. Nie mamy żadnej
-  kopii i nie możemy oddać Ci utraconego klucza.
+  kopii, którą moglibyśmy otworzyć, i nie możemy oddać Ci utraconego klucza.
 - **Klucz Stripe, który nadal przechowujemy.** Jeśli podłączyłeś Stripe, będąc zalogowanym we
   wcześniejszej wersji aplikacji, nasz serwer nadal ma ten klucz, zaszyfrowany, i używa go
   tylko po to, żeby łączyć się dla Ciebie z Twoim kontem Stripe, do czego nas upoważniłeś.

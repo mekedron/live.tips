@@ -1,8 +1,8 @@
 ---
 title: Podmínky použití
 description: live.tips je svobodný, open-source software. Nejsme poskytovatel platebních služeb, nikdy nedržíme vaše peníze a nedáváme sliby o spropitném, které nevidíme. Podrobnosti, srozumitelně.
-updated: 2026-12-23
-updated_label: Naposledy aktualizováno 23. prosince 2026
+updated: 2026-12-27
+updated_label: Naposledy aktualizováno 27. prosince 2026
 ---
 
 Tyto podmínky se vztahují na aplikaci live.tips, na tento web, na volitelný **účet**
@@ -121,7 +121,7 @@ Odpovídáte za:
   oprávnění, která uvádí aplikace. Podle podmínek Stripe za svůj účet Stripe nadále odpovídáte
   vy: se zařízením, které klíč drží, zacházejte jako s hotovostí, klíč přesouvejte jen na
   zařízení, které je vaše, a když se některé ztratí, klíč ve svém dashboardu Stripe smažte.
-  Žádnou kopii nemáme a ztracený klíč vám nemůžeme vrátit.
+  Nemáme žádnou kopii, kterou bychom mohli otevřít, a ztracený klíč vám nemůžeme vrátit.
 - **Klíč ke Stripe, který stále uchováváme.** Pokud jste Stripe připojili jako přihlášení v
   dřívější verzi aplikace, náš server ten klíč stále má, zašifrovaný, a používá ho jen k tomu,
   aby se za vás dostal k vašemu účtu Stripe, jak jste nás k tomu oprávnili. To skončí, když v
