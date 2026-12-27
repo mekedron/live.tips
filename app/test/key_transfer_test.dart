@@ -429,7 +429,7 @@ void main() {
     t.phone.secure.failing = true;
     expect(await t.phone.stripe.workingKey(band), isNull);
     t.phone.secure.failing = false;
-    t.phone.container.read(appStateProvider.notifier).stripeKeyRefused();
+    t.phone.container.read(appStateProvider.notifier).stripeKeyRefused(t.phone.app.keyInUse);
     expect(t.phone.app.stripeKeyTrouble, StripeKeyTrouble.dead);
     expect(await t.phone.stripe.workingKey(band), isNull);
   });

@@ -723,8 +723,8 @@ void main() {
       expect(tablet.app.stripeKeyTrouble, StripeKeyTrouble.unfit);
     });
 
-    test('14: neither an unreachable Stripe nor a revoked key changes '
-        'anything', () async {
+    test('14: an unreachable Stripe changes nothing, and a revoked key stays '
+        'but is known', () async {
       final (w, phone) = await connected();
       w.stripe.offline = true;
       expect(await phone.stripe.check(), isFalse);
@@ -732,10 +732,13 @@ void main() {
 
       w.stripe.offline = false;
       w.stripe.keys.remove(key);
-      expect(await phone.stripe.check(), isFalse);
-      expect(phone.app.canChangeStripe, isTrue);
+      expect(await phone.stripe.check(), isTrue);
+      final asked = w.stripe.requests.length;
+      expect(await phone.stripe.check(), isTrue);
+      expect(w.stripe.requests, hasLength(asked));
+      expect(phone.app.canChangeStripe, isFalse);
       expect(await phone.key, key);
-      expect(phone.app.stripeKeyTrouble, isNull);
+      expect(phone.app.stripeKeyTrouble, StripeKeyTrouble.dead);
     });
 
     test('15: a device with old data asks the server first, and a good webhook '

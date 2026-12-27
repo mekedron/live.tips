@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -130,4 +132,51 @@ void main() {
     expect(recorder.posts.single.bodyFields,
         {'name': 'Request — Champagne Supernova'});
   });
+
+  group('without an answer', () {
+    test('a read is cancelled when the app gives up', () {
+      fakeAsync((async) {
+        final client_ = _Silent();
+        Object? error;
+        StripeRequests(StripeClient(_apiKey, httpClient: client_))
+            .listTips(patience: const Duration(seconds: 8))
+            .then<void>((_) {}, onError: (Object e) => error = e);
+        async.elapse(const Duration(seconds: 7));
+        expect(error, isNull);
+        expect(client_.cancelled, 0);
+        async.elapse(const Duration(seconds: 1));
+        expect(error, isA<StripeNetworkException>());
+        expect(client_.cancelled, 1);
+      });
+    });
+
+    test('a change is never cut off', () {
+      fakeAsync((async) {
+        final client_ = _Silent();
+        final client = StripeClient(_apiKey, httpClient: client_);
+        client.post('products', {'name': 'x'}).then<void>((_) {}, onError: (_) {});
+        client.delete('webhook_endpoints/we_1').then<void>((_) {}, onError: (_) {});
+        async.elapse(const Duration(minutes: 2));
+        expect(client_.sent, hasLength(2));
+        for (final request in client_.sent) {
+          expect(request, isNot(isA<http.Abortable>()));
+        }
+      });
+    });
+  });
+}
+
+/// Never answers, and tells what the app cancelled.
+class _Silent extends http.BaseClient {
+  final sent = <http.BaseRequest>[];
+  int cancelled = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    sent.add(request);
+    if (request case http.Abortable(:final abortTrigger?)) {
+      abortTrigger.then((_) => cancelled++);
+    }
+    return Completer<http.StreamedResponse>().future;
+  }
 }

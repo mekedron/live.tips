@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
-import '../../data/stripe/stripe_client.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
@@ -71,9 +70,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
           _linkOff = _linkOff || e is StripeTipLinkOff;
           _error = _linkOff
               ? context.s.t('stripe.disconnect_link_off')
-              : e is StripeApiException
-                  ? e.friendlyMessage
-                  : context.s.t('stripe.disconnect_failed');
+              : context.s.t('stripe.disconnect_failed');
         });
         _showError();
       }
