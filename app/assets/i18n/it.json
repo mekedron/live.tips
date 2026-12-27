@@ -349,6 +349,7 @@
   "settings.account_details.name_help": "I fan lo vedono sulla tua pagina delle mance, sul palco e sui poster.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Nome artista o band",
+  "settings.account_details.not_saved": "Non tutte le modifiche a {name} sono state salvate. Apri i dettagli del profilo e salva di nuovo.",
   "settings.account_details.replace_link_body": "Stripe non può cambiare la valuta di un link, quindi cambiarla crea un nuovo link di pagamento. I QR code stampati con il vecchio link solo Stripe smettono di funzionare. Il QR della tua pagina delle mance non è interessato.",
   "settings.account_details.replace_link_confirm": "Sostituisci link",
   "settings.account_details.replace_link_title": "Sostituire il tuo link Stripe?",

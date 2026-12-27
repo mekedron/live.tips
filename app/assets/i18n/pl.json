@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "Fani widzą to na Twojej stronie napiwków, scenie i plakatach.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Nazwa artysty lub zespołu",
+  "settings.account_details.not_saved": "Nie wszystkie zmiany w profilu {name} zostały zapisane. Otwórz dane profilu i zapisz ponownie.",
   "settings.account_details.replace_link_body": "Stripe nie może zmienić waluty istniejącego linku, więc jej zmiana tworzy nowy link płatności. Wydrukowane kody QR ze starym linkiem tylko dla Stripe przestają działać. Kod QR Twojej strony napiwków pozostaje bez zmian.",
   "settings.account_details.replace_link_confirm": "Zastąp link",
   "settings.account_details.replace_link_title": "Zastąpić link Stripe?",

@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "Fansen ser dette på tipssiden din, scenen og plakatene.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Artist- eller bandnavn",
+  "settings.account_details.not_saved": "Ikke alle endringene i {name} ble lagret. Åpne profildetaljene og lagre på nytt.",
   "settings.account_details.replace_link_body": "Stripe kan ikke endre valutaen på en lenke, så å bytte den lager en ny betalingslenke. Utskrevne QR-koder med den gamle lenken for kun Stripe slutter å virke. Tipsside-QR-en din påvirkes ikke.",
   "settings.account_details.replace_link_confirm": "Erstatt lenke",
   "settings.account_details.replace_link_title": "Erstatte Stripe-lenken din?",

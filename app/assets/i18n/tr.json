@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "Hayranlar bunu bahşiş sayfanda, sahnede ve afişlerde görür.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Sanatçı ya da grup adı",
+  "settings.account_details.not_saved": "{name} için yapılan bazı değişiklikler kaydedilmedi. Profil bilgilerini aç ve yeniden kaydet.",
   "settings.account_details.replace_link_body": "Stripe bir bağlantının para birimini değiştiremez, bu yüzden değiştirmek yeni bir ödeme bağlantısı oluşturur. Eski, yalnızca Stripe bağlantısını içeren yazdırılmış QR kodları çalışmayı durdurur. Bahşiş sayfası QR kodun etkilenmez.",
   "settings.account_details.replace_link_confirm": "Bağlantıyı değiştir",
   "settings.account_details.replace_link_title": "Stripe bağlantın değiştirilsin mi?",

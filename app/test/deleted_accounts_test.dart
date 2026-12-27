@@ -942,7 +942,10 @@ void main() {
       await tester.runAsync(
           () => phone.container.read(deletedAccountsProvider).look());
       await expectLater(
-          phone.container.read(appStateProvider.notifier).connect(next),
+          phone.container.read(appStateProvider.notifier).connect(
+              phone.container.read(accountDataRepositoryProvider),
+              phone.app.accountId,
+              next),
           throwsA(isA<StripeNetworkException>()));
       expect(phone.secure.values, isEmpty);
     });

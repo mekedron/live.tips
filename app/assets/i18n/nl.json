@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "Fans zien dit op je fooienpagina, het podium en posters.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Artiest- of bandnaam",
+  "settings.account_details.not_saved": "Niet alle wijzigingen van {name} zijn opgeslagen. Open de profielgegevens en sla opnieuw op.",
   "settings.account_details.replace_link_body": "Stripe kan de valuta van een link niet wijzigen, dus wisselen maakt een nieuwe betaallink aan. Geprinte QR-codes met de oude alleen-Stripe-link werken niet meer. Je fooienpagina-QR blijft ongewijzigd.",
   "settings.account_details.replace_link_confirm": "Link vervangen",
   "settings.account_details.replace_link_title": "Je Stripe-link vervangen?",

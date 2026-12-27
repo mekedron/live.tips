@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "Fanoušci to uvidí na tvé stránce se spropitným, na pódiu a na plakátech.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Jméno umělce nebo kapely",
+  "settings.account_details.not_saved": "Některé změny profilu {name} se neuložily. Otevři údaje profilu a ulož je znovu.",
   "settings.account_details.replace_link_body": "Stripe neumí u odkazu změnit měnu, takže její přepnutí vytvoří nový platební odkaz. Vytištěné QR kódy se starým odkazem jen pro Stripe přestanou fungovat. QR tvé stránky se spropitným to neovlivní.",
   "settings.account_details.replace_link_confirm": "Nahradit odkaz",
   "settings.account_details.replace_link_title": "Nahradit tvůj Stripe odkaz?",

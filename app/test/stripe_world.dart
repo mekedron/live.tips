@@ -82,7 +82,10 @@ class FakeStripe {
   List<({String method, String path, String key})> get writes =>
       [for (final r in requests) if (r.method != 'GET') r];
 
-  http.Client client() => MockClient((request) async {
+  /// Runs while a request is on its way, whatever it asks.
+  Future<void> Function(String path)? onRequest;
+
+  http.Client client() => _ClosingClient(MockClient((request) async {
         if (offline || request.method == lost) throw http.ClientException('offline');
         final key =
             request.headers['Authorization']!.replaceFirst('Bearer ', '');
@@ -95,10 +98,11 @@ class FakeStripe {
         if (silent) await Completer<void>().future;
         await slow?.call(path, key);
         if (request.method != 'GET') await onWrite?.call();
+        await onRequest?.call(path);
         final (status, body) = _answer(request, path, key);
         return http.Response(jsonEncode(body), status,
             headers: {'content-type': 'application/json'});
-      });
+      }));
 
   static (int, Map<String, dynamic>) _error(int status, String code,
           [String message = 'no']) =>
@@ -205,6 +209,30 @@ class FakeStripe {
       ];
 }
 
+/// A real client that is closed drops what it was asked for. [MockClient] goes
+/// on answering.
+class _ClosingClient extends http.BaseClient {
+  _ClosingClient(this._inner);
+
+  final http.Client _inner;
+  bool _closed = false;
+
+  void _check() {
+    if (_closed) throw http.ClientException('the client is closed');
+  }
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    _check();
+    final answer = await _inner.send(request);
+    _check();
+    return answer;
+  }
+
+  @override
+  void close() => _closed = true;
+}
+
 /// The live.tips functions a device-held key meets (functions
 /// `stripe-hook.ts`), over the same Firestore the app reads.
 class FakeLiveTips {
@@ -216,8 +244,10 @@ class FakeLiveTips {
           .firstOrNull;
       if (active == null) return;
       final doc = db.doc(active['band'] as String);
+      final band = (await doc.get()).data();
+      if (band == null) return;
       final connection = Map<String, dynamic>.of(
-          (await doc.get()).data()!['stripeConnection'] as Map<String, dynamic>);
+          band['stripeConnection'] as Map<String, dynamic>);
       await doc.update({
         'stripeConnection': {...connection, 'verifiedAtMs': 1},
       });
@@ -237,6 +267,9 @@ class FakeLiveTips {
   /// Runs before a call is answered.
   Future<void> Function(String name)? before;
 
+  /// Runs once a call has done its work, before the answer goes out.
+  Future<void> Function(String name)? after;
+
   /// How many of the next catch-up calls the server is not ready for.
   int waiting = 0;
 
@@ -251,6 +284,17 @@ class FakeLiveTips {
   final calls = <({String name, Map<String, dynamic> args})>[];
   int _n = 0;
 
+  /// Stripe reports a payment through [link] to the band's connection. Whether
+  /// it is stored: one through a link the connection does not know is not.
+  Future<bool> pay(String bandPath, String link) async {
+    final band = db.doc(bandPath);
+    final now = (await band.get()).data()?['stripeConnection'] as Map?;
+    final known = connections[now?['connectionId']]?['links'] as Set<String>?;
+    if (!(known?.contains(link) ?? false)) return false;
+    await band.collection('relayTips').add({'link': link});
+    return true;
+  }
+
   Iterable<Map<String, dynamic>> argsOf(String name) =>
       [for (final c in calls) if (c.name == name) c.args];
 
@@ -261,6 +305,7 @@ class FakeLiveTips {
         calls.add((name: name, args: args));
         await before?.call(name);
         final answer = await _run(uid, name, args);
+        await after?.call(name);
         if (losesAnswerOf == name) {
           losesAnswerOf = null;
           throw http.ClientException('connection closed');
@@ -324,10 +369,22 @@ class FakeLiveTips {
         if (now?['connectionId'] != id && now?['connectionId'] != args['replaces']) {
           throw _Refused('replaced');
         }
+        // A new connection knows the links it is told, and those of the one
+        // before only when both have the same tip link.
+        final before = connections[now?['connectionId']];
+        final kept = before?['paymentLinkId'] == args['paymentLinkId']
+            ? before
+            : null;
         connections[id] = {
           'band': band.path,
           'endpointId': args['endpointId'],
           'replacedEndpointId': replaced,
+          'paymentLinkId': args['paymentLinkId'],
+          'links': <String>{
+            args['paymentLinkId'] as String,
+            ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
+            ...?(kept?['links'] as Set<String>?),
+          },
         };
         await band.update({
           'stripeConnection': {
@@ -340,6 +397,15 @@ class FakeLiveTips {
           },
         });
         return {'replacedEndpointId': replaced};
+      case 'stripeLinksSync':
+        final connection = connections[now?['connectionId']];
+        final tipLink = args['paymentLinkId'] as String?;
+        if (tipLink != null) connection?['paymentLinkId'] = tipLink;
+        (connection?['links'] as Set<String>?)?.addAll([
+          ?tipLink,
+          ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
+        ]);
+        return const {'ok': true};
       case 'stripeProxy' when serverKey != null:
         return _proxy(args);
       case 'stripeDisconnect':
@@ -469,6 +535,7 @@ class StripeWorld {
     StripeDevice? restarts,
     bool signedIn = true,
     AccountSessions? sessions,
+    DeviceRegistry? registry,
     String? terms = kTermsVersion,
     EndableSession? through,
     List<Override> also = const [],
@@ -511,14 +578,15 @@ class StripeWorld {
       stripeHttpClientProvider.overrideWithValue(stripe.client),
       stripeRepairDelayProvider.overrideWithValue(repairDelay),
       accountCallablesProvider.overrideWithValue(liveTips.forUser),
-      deviceRegistryProvider.overrideWithValue(DeviceRegistry(
-        db: through ?? db,
-        deviceId: id,
-        kind: kind.name,
-        canScan: canScan,
-        describe: () async => DeviceDescription(name: id, platform: 'ios'),
-        accountExists: (uid) async => exists[uid],
-      )),
+      deviceRegistryProvider.overrideWithValue(registry ??
+          DeviceRegistry(
+            db: through ?? db,
+            deviceId: id,
+            kind: kind.name,
+            canScan: canScan,
+            describe: () async => DeviceDescription(name: id, platform: 'ios'),
+            accountExists: (uid) async => exists[uid],
+          )),
       ...also,
     ]);
     addTearDown(container.dispose);

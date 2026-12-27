@@ -128,6 +128,21 @@ Future<void> showStripeKeySheet(BuildContext context, WidgetRef ref,
   }
 }
 
+/// [showStripeKeySheet] after it turned out that this device cannot use its
+/// key for the band. When the key does not fit, Home need not say it again.
+Future<void> tellStripeKeyIsNoUse(BuildContext context, WidgetRef ref) async {
+  final app = ref.read(appStateProvider);
+  if (app.stripeKeyTrouble == StripeKeyTrouble.unfit) {
+    final local = ref.read(localStoreProvider);
+    unawaited(local.saveStripeDeviceState(
+        app.accountId,
+        local
+            .readStripeDeviceState(app.accountId)
+            .copyWith(unfitTold: app.tipJar?.paymentLinkId)));
+  }
+  await showStripeKeySheet(context, ref);
+}
+
 /// 3g.
 Future<void> confirmRemoveStripeKey(
     BuildContext context, WidgetRef ref) async {
@@ -364,17 +379,15 @@ class _StripeUnfitNoticeState extends ConsumerState<StripeUnfitNotice> {
     }
     final app = ref.read(appStateProvider);
     final link = app.tipJar?.paymentLinkId;
-    final local = ref.read(localStoreProvider);
-    final notes = local.readStripeDeviceState(app.accountId);
+    final notes =
+        ref.read(localStoreProvider).readStripeDeviceState(app.accountId);
     if (app.stripeKeyTrouble != StripeKeyTrouble.unfit ||
         link == null ||
         notes.unfitTold == link) {
       return;
     }
     _open = true;
-    unawaited(local.saveStripeDeviceState(
-        app.accountId, notes.copyWith(unfitTold: link)));
-    await showStripeKeySheet(context, ref);
+    await tellStripeKeyIsNoUse(context, ref);
     _open = false;
   }
 

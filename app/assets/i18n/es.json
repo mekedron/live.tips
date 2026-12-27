@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "El público lo ve en tu página de propinas, en el escenario y en los carteles.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Nombre del artista o grupo",
+  "settings.account_details.not_saved": "No se guardaron todos los cambios de {name}. Abre los datos del perfil y guarda de nuevo.",
   "settings.account_details.replace_link_body": "Stripe no puede cambiar la moneda de un enlace, así que cambiarla crea un nuevo enlace de pago. Los códigos QR impresos con el antiguo enlace solo de Stripe dejan de funcionar. El QR de tu página de propinas no se ve afectado.",
   "settings.account_details.replace_link_confirm": "Reemplazar enlace",
   "settings.account_details.replace_link_title": "¿Reemplazar tu enlace de Stripe?",

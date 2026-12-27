@@ -349,6 +349,7 @@
   "settings.account_details.name_help": "A rajongók ezt látják a borravalóoldaladon, a színpadon és a plakátokon.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Előadó vagy zenekar neve",
+  "settings.account_details.not_saved": "{name} néhány módosítása nem lett elmentve. Nyisd meg a profil adatait, és mentsd újra.",
   "settings.account_details.replace_link_body": "A Stripe nem tudja megváltoztatni egy link pénznemét, így a váltás új fizetési linket hoz létre. A régi, csak Stripe-os linket tartalmazó nyomtatott QR-kódok nem működnek tovább. A borravalóoldalad QR-kódját ez nem érinti.",
   "settings.account_details.replace_link_confirm": "Link cseréje",
   "settings.account_details.replace_link_title": "Lecseréled a Stripe-linkedet?",

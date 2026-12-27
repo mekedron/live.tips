@@ -48,6 +48,9 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
   bool _removing = false;
   String? _error;
 
+  /// The band the field was filled from.
+  late final String _bandId;
+
   /// i18n keys are suffixed with the method's wire name, so one lookup serves
   /// every method — adding one means adding strings, not another branch.
   String get _wire => widget.method.wire;
@@ -55,8 +58,9 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
   @override
   void initState() {
     super.initState();
-    _controller.text =
-        _jarValue(ref.read(appStateProvider).relayJar, widget.method) ?? '';
+    final app = ref.read(appStateProvider);
+    _bandId = app.accountId;
+    _controller.text = _jarValue(app.relayJar, widget.method) ?? '';
   }
 
   @override
@@ -86,9 +90,17 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
   Future<void> _save({bool removing = false}) async {
     final s = context.s;
     final methodLabel = widget.method.l10nLabel(context);
+    // Taken now: another band can be open when the server has answered.
     final app = ref.read(appStateProvider);
+    final repo = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
     final jar = app.relayJar;
+    if (app.accountId != _bandId) {
+      // Deleted on another device while the page was open: what is in the field
+      // is not the next band's.
+      Navigator.of(context).pop();
+      return;
+    }
 
     // Resolve this method's new value from the field. An empty field clears it.
     String? value;
@@ -170,7 +182,13 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
           mobilepayBoxId: values[TipMethod.mobilepay],
           monzoUsername: values[TipMethod.monzo],
         );
-        await notifier.setRelayJar(result.jar, result.secret);
+        if (!await notifier.setRelayJar(
+            repo, app.accountId, result.jar, result.secret)) {
+          // A page without a band.
+          await client.deleteJar(
+              jarId: result.jar.jarId, secret: result.secret);
+          return;
+        }
         _finish(s.t('settings.relay_method.created_snack'));
       } else if (allEmpty) {
         final secret = app.relaySecret;
@@ -181,7 +199,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
             // Offline or already gone — the local forget still proceeds.
           }
         }
-        await notifier.clearRelayJar();
+        await notifier.clearRelayJar(repo, app.accountId);
         _finish(s.t('settings.relay_method.disconnected_snack'));
       } else {
         // Build the jar explicitly so a cleared method becomes null (copyWith
@@ -204,7 +222,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
           message: jar.message,
           stripeUrl: app.tipJar?.url,
         );
-        await notifier.updateRelayJarLocal(updated);
+        await notifier.updateRelayJarLocal(repo, app.accountId, updated);
         _finish(
           value == null
               ? s.t('settings.relay_method.method_removed_snack', {

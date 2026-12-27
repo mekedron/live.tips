@@ -501,6 +501,7 @@ const Map<String, String> kEnStrings = {
   "settings.account_details.name_help": "Fans see this on your tip page, the stage and posters.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Artist or band name",
+  "settings.account_details.not_saved": "Not all changes to {name} were saved. Open its profile details and save again.",
   "settings.account_details.replace_link_body": "Stripe can't change a link's currency, so switching it creates a new payment link. Printed QR codes with the old Stripe-only link stop working. Your tip page QR is unaffected.",
   "settings.account_details.replace_link_confirm": "Replace link",
   "settings.account_details.replace_link_title": "Replace your Stripe link?",

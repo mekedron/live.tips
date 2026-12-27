@@ -91,7 +91,10 @@ void main() {
 
     final notifier = container.read(appStateProvider.notifier);
     final created = await notifier.createFirstBand();
-    await notifier.renameBand('The Foxes');
+    await notifier.renameBand(
+        container.read(accountDataRepositoryProvider),
+        container.read(appStateProvider).accountId,
+        'The Foxes');
     await pumpEventQueue();
     expect(container.read(appStateProvider).accountId, created!.id);
 
