@@ -231,7 +231,21 @@ class StageSettingsSection extends ConsumerWidget {
             if (picked != null) update(stage.copyWith(theme: picked));
           },
         ),
-      if (isJar)
+      // A glass holds beer, so the money is not on stage there.
+      if (is3d && stage.vessel.kind != VesselKind.beer)
+        LtRow(
+          icon: Icons.paid_rounded,
+          title: context.s.t('settings.stage.gold_title'),
+          subtitle: context.s.t('settings.stage.gold_subtitle'),
+          trailing: Switch(
+            value: stage.money == StageMoney.gold,
+            onChanged: (v) => update(stage.copyWith(
+                money: v ? StageMoney.gold : StageMoney.auto)),
+          ),
+        ),
+      if (isJar &&
+          (!is3d ||
+              stage.notesApply(currency: currency, goalMajor: goalMajor)))
         LtRow(
           icon: Icons.payments_rounded,
           title: context.s.t('settings.stage.notes_title'),

@@ -8,6 +8,7 @@ import '../domain/app_settings.dart';
 import '../domain/band_account.dart';
 import '../domain/band_settings.dart';
 import '../domain/device_kind.dart';
+import '../domain/stage_look.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
@@ -629,18 +630,34 @@ class LocalStore {
 
   // --- Device settings ---
 
-  AppSettings readSettings() {
+  AppSettings readSettings() => _readSettingsAndLook().$1;
+
+  (AppSettings, StageLook) _readSettingsAndLook() {
+    const none = (AppSettings(), StageLook());
     final raw = _getString(_kSettings);
-    if (raw == null) return const AppSettings();
+    if (raw == null) return none;
     try {
-      return AppSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      final look = json['stageLook'] is Map
+          ? StageLook(Map<String, dynamic>.from(json['stageLook'] as Map))
+          : const StageLook();
+      return (AppSettings.fromJson(json, look: look), look);
     } catch (_) {
-      return const AppSettings();
+      return none;
     }
   }
 
-  Future<void> saveSettings(AppSettings settings) =>
-      _setString(_kSettings, jsonEncode(settings.toJson()));
+  Future<void> saveSettings(AppSettings settings) {
+    final (stored, storedLook) = _readSettingsAndLook();
+    final look = storedLook.pick(from: stored.stage, to: settings.stage);
+    return _setString(
+      _kSettings,
+      jsonEncode({
+        ...settings.toJson(),
+        if (look.json.isNotEmpty) 'stageLook': look.json,
+      }),
+    );
+  }
 
   // --- Exchange rates (device-wide) ---
   //

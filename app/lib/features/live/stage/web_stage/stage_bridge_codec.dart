@@ -26,6 +26,7 @@ sealed class StageOutMessage {
 /// resolve it against the goal (see WebStage) before encoding.
 Map<String, dynamic> stageConfigJson(
   StageSettings s, {
+  required String currency,
   required bool reducedMotion,
   required double insetTop,
   required double insetBottom,
@@ -41,6 +42,8 @@ Map<String, dynamic> stageConfigJson(
     // preference survives a jar → glass round-trip without re-picking.
     'drink': s.drink.wire,
     'notes': s.showNotes,
+    'currency': currency,
+    'money': s.money.wire,
     'sound': s.soundEnabled,
     'tipSound': s.tipSoundEnabled,
     'quality': s.quality.wire,

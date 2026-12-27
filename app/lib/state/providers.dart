@@ -697,8 +697,10 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   Future<void> updateSettings(AppSettings settings) async {
-    await ref.read(accountDataRepositoryProvider).saveSettings(settings);
-    state = state.copyWith(settings: settings);
+    final repo = ref.read(accountDataRepositoryProvider);
+    await repo.saveSettings(settings, previous: state.settings);
+    // Read back: a change from another device may have been kept.
+    state = state.copyWith(settings: repo.readSettings());
   }
 
   /// Persists the active band's own preferences (QR mode, goal, poster) —

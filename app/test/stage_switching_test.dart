@@ -240,6 +240,9 @@ void main() {
       expect(init['state']['bankedJars'], 2);
       expect(init['config']['vessel'], 'mug');
       expect(init['config']['drink'], 'lager');
+      expect(init['config']['currency'], 'eur');
+      expect(init['config']['money'], 'auto');
+      expect(init['config']['notes'], isFalse);
       expect(init['config']['theme'], 'golden-hour');
       expect(init['config']['sound'], isFalse);
       expect(init['config']['tipSound'], isTrue);
@@ -293,6 +296,27 @@ void main() {
       await tester.pumpWidget(stage(s: snap(total: 5100, goal: 4000)));
       expect(transport.ofType('celebrate'), hasLength(1),
           reason: 'still past the goal — no re-celebration');
+    });
+
+    testWidgets('the fair, the hat and gold coins reach the stage by name', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage());
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      await tester.pump();
+
+      await tester.pumpWidget(
+        stage(
+          config: const StageSettings(
+            scene: JarScene.fair,
+            vessel: JarVessel.hat,
+            money: StageMoney.gold,
+          ),
+        ),
+      );
+      final patch = transport.ofType('setConfig').single['config'];
+      expect(patch, {'vessel': 'hat', 'scene': 'fair', 'money': 'gold'});
     });
 
     testWidgets('config change diffs into one partial setConfig', (
@@ -451,6 +475,7 @@ void main() {
       expect(
         () => stageConfigJson(
           const StageSettings(vessel: JarVessel.auto),
+          currency: 'eur',
           reducedMotion: false,
           insetTop: 0,
           insetBottom: 0,

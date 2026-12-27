@@ -8,6 +8,7 @@ import '../../domain/band_account.dart';
 import '../../domain/band_settings.dart';
 import '../../domain/live_session.dart';
 import '../../domain/relay_jar.dart';
+import '../../domain/stage_look.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_jar.dart';
@@ -74,7 +75,7 @@ class FirestoreRepository implements AccountDataRepository {
         _resolveSecure = resolveSecure {
     _bandsSub = _bandsCol.snapshots().listen(_onBandsSnapshot, onError: _ignore);
     _settingsSub =
-        _settingsDoc.snapshots().listen(_onSettingsSnapshot, onError: _ignore);
+        _settingsCol.snapshots().listen(_onSettingsSnapshot, onError: _ignore);
   }
 
   final String uid;
@@ -108,7 +109,20 @@ class FirestoreRepository implements AccountDataRepository {
   /// level below the doc that says so.
   final Map<String, Map<String, List<Tip>>> _sessionTips = {};
   final Map<String, List<Tip>> _relayTips = {};
+
+  /// The settings documents as this device knows them: `app`, which every app
+  /// reads and replaces, and `stageLook`, which only newer apps write. The
+  /// look's names are already applied to [_settings].
   AppSettings? _settings;
+  StageLook _look = const StageLook();
+
+  // One-way, per document: it was seen, or the server said it does not exist.
+  bool _appSettled = false;
+  bool _lookSettled = false;
+
+  /// A change made before both documents had settled. Until then nobody knows
+  /// what a write would erase, so it waits here and is saved when they have.
+  ({AppSettings from, AppSettings to})? _heldSettings;
 
   /// Flipped by the first bands snapshot that can be BELIEVED: any server
   /// snapshot, or a cache snapshot that actually carries bands. The empty
@@ -132,7 +146,7 @@ class FirestoreRepository implements AccountDataRepository {
   final Set<String> _relayTipsSettled = {};
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _bandsSub;
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _settingsSub;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _settingsSub;
   final Map<String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>
       _secretSubs = {};
   final Map<String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
@@ -179,8 +193,8 @@ class FirestoreRepository implements AccountDataRepository {
       _bandDoc(id).collection('sessions');
   CollectionReference<Map<String, dynamic>> _relayTipsCol(String id) =>
       _bandDoc(id).collection('relayTips');
-  DocumentReference<Map<String, dynamic>> get _settingsDoc =>
-      _userDoc.collection('settings').doc('app');
+  CollectionReference<Map<String, dynamic>> get _settingsCol =>
+      _userDoc.collection('settings');
 
   static int get _nowMs => DateTime.now().millisecondsSinceEpoch;
 
@@ -240,16 +254,44 @@ class FirestoreRepository implements AccountDataRepository {
     _notify();
   }
 
-  void _onSettingsSnapshot(DocumentSnapshot<Map<String, dynamic>> snap) {
-    final data = snap.data();
-    if (data == null) {
-      _settings = null; // no cloud settings yet — reads fall back to local
-    } else {
+  // One listener for the whole collection: the two settings documents arrive
+  // together, so a look is never read against the other one's old half.
+  void _onSettingsSnapshot(QuerySnapshot<Map<String, dynamic>> snap) =>
+      applySettingsSnapshot(
+        {for (final doc in snap.docs) doc.id: doc.data()},
+        fromCache: snap.metadata.isFromCache,
+      );
+
+  /// Split from the [QuerySnapshot] for the same reason as
+  /// [applyBandsSnapshot]: the fake never raises a from-cache snapshot.
+  @visibleForTesting
+  void applySettingsSnapshot(
+    Map<String, Map<String, dynamic>> docs, {
+    required bool fromCache,
+  }) {
+    final app = docs['app'];
+    final look = docs['stageLook'];
+    // A cache proves what exists, never what is absent.
+    if (look != null || !fromCache) {
+      _look = StageLook(look ?? const {});
+      _lookSettled = true;
+    }
+    if (app != null) {
       try {
-        _settings = AppSettings.fromJson(data);
+        _settings = AppSettings.fromJson(app, look: _look);
       } catch (_) {
         // Keep the last good value over a malformed doc.
       }
+      _appSettled = true;
+    } else if (!fromCache) {
+      _settings = null; // no cloud settings yet — reads fall back to local
+      _appSettled = true;
+    }
+    final held = _heldSettings;
+    if (held != null && _appSettled && _lookSettled) {
+      _heldSettings = null;
+      unawaited(
+          saveSettings(held.to, previous: held.from).catchError(_ignore));
     }
     _notify();
   }
@@ -1024,17 +1066,42 @@ class FirestoreRepository implements AccountDataRepository {
   // --- Device settings ---
 
   @override
-  AppSettings readSettings() =>
-      // Local fallback until the first snapshot, so theme and locale don't
-      // flash defaults on a cold start.
-      _settings ?? _local.readSettings();
+  AppSettings readSettings() {
+    // Local fallback until the first snapshot, so theme and locale don't
+    // flash defaults on a cold start.
+    final stored = _settings ?? _local.readSettings();
+    final held = _heldSettings;
+    return held == null ? stored : stored.withChanges(held.from, held.to);
+  }
 
   @override
-  Future<void> saveSettings(AppSettings settings) {
-    _settings = settings;
+  Future<void> saveSettings(AppSettings settings, {AppSettings? previous}) {
+    final shown = readSettings();
+    final next =
+        previous == null ? settings : shown.withChanges(previous, settings);
+    if (!_appSettled || !_lookSettled) {
+      _heldSettings = (from: _heldSettings?.from ?? shown, to: next);
+    }
+    if (!_appSettled) return Future.value();
+
     // Whole-doc replace, not merge: toJson drops localeCode when the user
     // goes back to the device language, and a merge would keep the old one.
-    return _settingsDoc.set({...settings.toJson(), 'updatedAtMs': _nowMs});
+    final app = {...next.toJson(), 'updatedAtMs': _nowMs};
+    if (!_lookSettled) {
+      // Offline, and the cache holds no look. The settings every app knows
+      // are saved now, as ever; a new name follows from [_heldSettings].
+      _settings = AppSettings.fromJson(app, look: _look);
+      return _settingsCol.doc('app').set(app);
+    }
+    final look = _look.pick(from: _settings?.stage, to: next.stage);
+    final batch = _db.batch()..set(_settingsCol.doc('app'), app);
+    if (!identical(look, _look)) {
+      batch.set(_settingsCol.doc('stageLook'),
+          {...look.json, 'updatedAtMs': _nowMs});
+    }
+    _settings = next;
+    _look = look;
+    return batch.commit();
   }
 }
 

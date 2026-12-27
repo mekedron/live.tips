@@ -1,5 +1,151 @@
 [
   {
+    "id": "medieval-fair",
+    "date": "2026-12-27",
+    "text": {
+      "en": {
+        "title": "A medieval fair and a hat for your stage",
+        "body": [
+          "Tap {home.stage_look} on {shell.tab_home}. Pick “{enum.scene.fair}” as the scene and “{enum.vessel.hat}” as the vessel. There is also a fair in the evening.",
+          "If you take dollars, you now see dollar coins on stage. Or switch on “{settings.stage.gold_title}”."
+        ]
+      },
+      "de": {
+        "title": "Ein Mittelaltermarkt und ein Hut für deine Bühne",
+        "body": [
+          "Tippe unter „{shell.tab_home}“ auf „{home.stage_look}“. Wähle als Szene „{enum.scene.fair}“ und als Gefäß „{enum.vessel.hat}“. Den Markt gibt es auch am Abend.",
+          "Wenn du Dollar annimmst, siehst du jetzt Dollarmünzen auf der Bühne. Oder schalte „{settings.stage.gold_title}“ ein."
+        ]
+      },
+      "fr": {
+        "title": "Une foire médiévale et un chapeau pour votre scène",
+        "body": [
+          "Dans « {shell.tab_home} », touchez « {home.stage_look} ». Choisissez « {enum.scene.fair} » comme décor et « {enum.vessel.hat} » comme récipient. La foire existe aussi le soir.",
+          "Si vous acceptez les dollars, vous voyez maintenant des pièces en dollars sur scène. Ou activez « {settings.stage.gold_title} »."
+        ]
+      },
+      "es": {
+        "title": "Una feria medieval y un sombrero para tu escenario",
+        "body": [
+          "En «{shell.tab_home}», toca «{home.stage_look}». Elige «{enum.scene.fair}» como escena y «{enum.vessel.hat}» como recipiente. La feria también existe al anochecer.",
+          "Si aceptas dólares, ahora ves monedas de dólar en el escenario. O activa «{settings.stage.gold_title}»."
+        ]
+      },
+      "it": {
+        "title": "Una fiera medievale e un cappello per il tuo palco",
+        "body": [
+          "In «{shell.tab_home}» tocca «{home.stage_look}». Scegli «{enum.scene.fair}» come scena e «{enum.vessel.hat}» come recipiente. C’è anche la fiera di sera.",
+          "Se accetti dollari, ora sul palco vedi monete in dollari. Oppure attiva «{settings.stage.gold_title}»."
+        ]
+      },
+      "pt": {
+        "title": "Uma feira medieval e um chapéu para o teu palco",
+        "body": [
+          "Em «{shell.tab_home}», toca em «{home.stage_look}». Escolhe «{enum.scene.fair}» como cena e «{enum.vessel.hat}» como recipiente. A feira também existe ao anoitecer.",
+          "Se aceitas dólares, vês agora moedas de dólar no palco. Ou liga «{settings.stage.gold_title}»."
+        ]
+      },
+      "nl": {
+        "title": "Een middeleeuwse markt en een hoed voor je podium",
+        "body": [
+          "Tik bij ‘{shell.tab_home}’ op ‘{home.stage_look}’. Kies ‘{enum.scene.fair}’ als decor en ‘{enum.vessel.hat}’ als pot. De markt is er ook in de avond.",
+          "Neem je dollars aan, dan zie je nu dollarmunten op het podium. Of zet ‘{settings.stage.gold_title}’ aan."
+        ]
+      },
+      "pl": {
+        "title": "Jarmark średniowieczny i kapelusz na Twojej scenie",
+        "body": [
+          "Na ekranie „{shell.tab_home}” dotknij „{home.stage_look}”. Wybierz scenę „{enum.scene.fair}” i naczynie „{enum.vessel.hat}”. Jarmark jest też w wersji wieczornej.",
+          "Jeśli przyjmujesz dolary, zobaczysz teraz na scenie monety dolarowe. Możesz też włączyć „{settings.stage.gold_title}”."
+        ]
+      },
+      "uk": {
+        "title": "Середньовічний ярмарок і капелюх для вашої сцени",
+        "body": [
+          "На екрані «{shell.tab_home}» торкніться «{home.stage_look}». Виберіть сцену «{enum.scene.fair}» і посудину «{enum.vessel.hat}». Ярмарок є також увечері.",
+          "Якщо ви приймаєте долари, тепер на сцені видно доларові монети. Або ввімкніть «{settings.stage.gold_title}»."
+        ]
+      },
+      "cs": {
+        "title": "Středověký trh a klobouk pro tvé pódium",
+        "body": [
+          "Na obrazovce „{shell.tab_home}“ klepni na „{home.stage_look}“. Jako scénu vyber „{enum.scene.fair}“ a jako nádobu „{enum.vessel.hat}“. Trh je k dispozici i večer.",
+          "Pokud přijímáš dolary, uvidíš teď na pódiu dolarové mince. Nebo zapni „{settings.stage.gold_title}“."
+        ]
+      },
+      "hu": {
+        "title": "Középkori vásár és kalap a színpadodra",
+        "body": [
+          "A(z) „{shell.tab_home}” képernyőn koppints erre: „{home.stage_look}”. Színtérnek válaszd ezt: „{enum.scene.fair}”, edénynek pedig ezt: „{enum.vessel.hat}”. A vásár este is választható.",
+          "Ha dollárt fogadsz el, mostantól dollárérméket látsz a színpadon. Vagy kapcsold be ezt: „{settings.stage.gold_title}”."
+        ]
+      },
+      "ro": {
+        "title": "Un târg medieval și o pălărie pentru scena ta",
+        "body": [
+          "În „{shell.tab_home}”, atinge „{home.stage_look}”. Alege „{enum.scene.fair}” ca decor și „{enum.vessel.hat}” ca recipient. Târgul există și seara.",
+          "Dacă accepți dolari, acum vezi pe scenă monede de dolari. Sau activează „{settings.stage.gold_title}”."
+        ]
+      },
+      "el": {
+        "title": "Ένα μεσαιωνικό πανηγύρι και ένα καπέλο για τη σκηνή σου",
+        "body": [
+          "Στην οθόνη «{shell.tab_home}» πάτησε «{home.stage_look}». Διάλεξε «{enum.scene.fair}» για σκηνικό και «{enum.vessel.hat}» για δοχείο. Το πανηγύρι υπάρχει και το βράδυ.",
+          "Αν δέχεσαι δολάρια, βλέπεις τώρα κέρματα δολαρίου στη σκηνή. Ή ενεργοποίησε το «{settings.stage.gold_title}»."
+        ]
+      },
+      "tr": {
+        "title": "Sahnen için bir Orta Çağ panayırı ve bir şapka",
+        "body": [
+          "“{shell.tab_home}” ekranında “{home.stage_look}” seçeneğine dokun. Sahne olarak “{enum.scene.fair}”, kap olarak “{enum.vessel.hat}” seç. Panayırın akşam hâli de var.",
+          "Dolar kabul ediyorsan artık sahnede dolar paraları görürsün. Ya da “{settings.stage.gold_title}” seçeneğini aç."
+        ]
+      },
+      "sv": {
+        "title": "En medeltidsmarknad och en hatt för din scen",
+        "body": [
+          "Tryck på ”{home.stage_look}” under ”{shell.tab_home}”. Välj ”{enum.scene.fair}” som scen och ”{enum.vessel.hat}” som kärl. Marknaden finns också på kvällen.",
+          "Tar du emot dollar ser du nu dollarmynt på scenen. Eller slå på ”{settings.stage.gold_title}”."
+        ]
+      },
+      "da": {
+        "title": "Et middelaldermarked og en hat til din scene",
+        "body": [
+          "Tryk på »{home.stage_look}« under »{shell.tab_home}«. Vælg »{enum.scene.fair}« som scene og »{enum.vessel.hat}« som beholder. Markedet findes også om aftenen.",
+          "Tager du imod dollars, ser du nu dollarmønter på scenen. Eller slå »{settings.stage.gold_title}« til."
+        ]
+      },
+      "no": {
+        "title": "Et middelaldermarked og en hatt til scenen din",
+        "body": [
+          "Trykk på «{home.stage_look}» under «{shell.tab_home}». Velg «{enum.scene.fair}» som miljø og «{enum.vessel.hat}» som beholder. Markedet finnes også om kvelden.",
+          "Tar du imot dollar, ser du nå dollarmynter på scenen. Eller slå på «{settings.stage.gold_title}»."
+        ]
+      },
+      "fi": {
+        "title": "Keskiaikamarkkinat ja hattu lavallesi",
+        "body": [
+          "Napauta näkymässä ”{shell.tab_home}” kohtaa ”{home.stage_look}”. Valitse miljööksi ”{enum.scene.fair}” ja astiaksi ”{enum.vessel.hat}”. Markkinat saa myös iltaan.",
+          "Jos otat vastaan dollareita, näet lavalla nyt dollarikolikoita. Voit myös kytkeä päälle asetuksen ”{settings.stage.gold_title}”."
+        ]
+      },
+      "is": {
+        "title": "Miðaldamarkaður og hattur á sviðið þitt",
+        "body": [
+          "Ýttu á „{home.stage_look}“ undir „{shell.tab_home}“. Veldu „{enum.scene.fair}“ sem sviðsmynd og „{enum.vessel.hat}“ sem ílát. Markaðurinn er líka til að kvöldi.",
+          "Ef þú tekur við dollurum sérðu nú dollaramynt á sviðinu. Eða kveiktu á „{settings.stage.gold_title}“."
+        ]
+      },
+      "ru": {
+        "title": "Средневековая ярмарка и шляпа для вашей сцены",
+        "body": [
+          "На экране «{shell.tab_home}» нажмите «{home.stage_look}». Выберите сцену «{enum.scene.fair}» и сосуд «{enum.vessel.hat}». Ярмарка есть и вечером.",
+          "Если вы принимаете доллары, теперь на сцене видны долларовые монеты. Или включите «{settings.stage.gold_title}»."
+        ]
+      }
+    }
+  },
+  {
     "id": "beer-glass",
     "date": "2026-08-06",
     "text": {
