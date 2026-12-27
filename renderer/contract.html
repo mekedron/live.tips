@@ -231,6 +231,23 @@ for (const vessel of ['tin', 'bucket']) {
       return [...bad.slice(0, 2), ...settled(s, { banked: banked + 1, level: 0.3, full: 1, done: 1 })];
     });
   }
+  for (const banked of [0, 1]) {
+    test(`${vessel}: pours over its lowest edge into the bag at the ${banked ? 'right' : 'left'}`, { scene: 'street', vessel, pct: 0.95, banked }, (s) => {
+      s.tip(0.3, 1); during(s);
+      const bad = []; let seen = 0;
+      while (s.d.changing && s.d.changeTime < 1.7) {
+        if (s.d.changeTime > 1.05) {
+          const p = s.d.pour; seen++;
+          if (!p) { bad.push('no bag'); break; }
+          if (Math.hypot(p.low.x - p.bag.x, p.low.z - p.bag.z) > p.bag.r) bad.push('the lowest edge is not over the bag');
+          if (p.low.y < p.bag.top + 0.1) bad.push('the lowest edge hangs in the bag');
+          if (p.kinds < 3) bad.push(`only ${p.kinds} kinds of coins fall`);
+        }
+        s.pump(1 / 30);
+      }
+      return seen > 10 ? bad.slice(0, 3) : ['it never poured'];
+    });
+  }
   test(`${vessel}: another tip, and a new vessel while it pours`, { scene: 'street', vessel, pct: 0.95 }, (s) => {
     s.tip(0.1, 1); during(s); s.pump(1); s.tip(0.4); s.pump(0.3); s.set({ vessel: 'jar1' }); s.pump(0.3); s.set({ vessel }); rest(s);
     return settled(s, { banked: 1, level: 0.4, full: 1 });
@@ -244,6 +261,13 @@ for (const vessel of ['tin', 'bucket']) {
 }
 for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bowl']) {
   test(`${vessel}: no coin goes through the glass`, { vessel, pct: 0.999 }, (s) => { const o = s.d.outside; return o < 0.08 ? [] : [`a coin stands ${o.toFixed(2)} of its radius outside`]; });
+}
+for (const vessel of ['bowl', 'jar3']) {
+  test(`${vessel}: falling coins stay inside the glass`, { vessel, pct: 0 }, (s) => {
+    s.tip(0.4); let worst = -9;
+    for (let i = 0; i < 40; i++) { s.pump(1 / 15); if (s.d.drawn.coins) worst = Math.max(worst, s.d.outside); }
+    return worst < 0.08 && worst > -9 ? [] : [`a coin stands ${worst.toFixed(2)} of its radius outside`];
+  });
 }
 test('changes of the vessel leave nothing on the graphics card', { scene: 'street', vessel: 'jar1', pct: 0.5, banked: 4 }, async (s) => {
   const round = () => { for (const vessel of ['tin', 'jar5', 'bucket', 'jar05', 'jar3', 'mug', 'hat', 'bowl', 'jar1']) { s.set({ vessel }); s.pump(0.2); } };

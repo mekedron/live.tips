@@ -78,11 +78,12 @@ function hatBrim(d, a) {
 
 // Numbers of the models in models-src. The floor lies just under the rim: the front
 // of the rim hides everything deeper at the stage's 11° camera, and the first coin
-// has to be seen lying on something.
+// has to be seen lying on something. `rim`: [radius, height] of a stiff edge, over which
+// the coins are poured (changeovers/pour.js); the hat's brim is soft.
 const HEAPS = {
   hat: { R: 1.24, footR: 0.66, topY: 1.1, mouthR: 0.62, heap: { floor: 0.875, height: 1.30, open: 0.735, openY: 1.0, r0: 0.60, r1: 1.02, brim: hatBrim } },
-  tin: { R: 0.91, footR: 0.88, topY: 1.28, mouthR: 0.58, heap: { floor: 1.145, height: 1.02, open: 0.80, openY: 1.28, r0: 0.50, r1: 0.86, brim: () => 1.25 } },
-  bucket: { R: 1.05, footR: 0.80, topY: 1.24, mouthR: 0.62, heap: { floor: 1.085, height: 1.12, open: 0.89, openY: 1.24, r0: 0.56, r1: 0.97, brim: () => 1.22 } },
+  tin: { R: 0.91, footR: 0.88, topY: 1.28, mouthR: 0.58, rim: [0.88, 1.28], heap: { floor: 1.145, height: 1.02, open: 0.80, openY: 1.28, r0: 0.50, r1: 0.86, brim: () => 1.25 } },
+  bucket: { R: 1.05, footR: 0.80, topY: 1.24, mouthR: 0.62, rim: [0.99, 1.24], heap: { floor: 1.085, height: 1.12, open: 0.89, openY: 1.24, r0: 0.56, r1: 0.97, brim: () => 1.22 } },
 };
 
 function shapeSpec(c) {
@@ -245,8 +246,8 @@ const LIDS = {
   green: { color: 0x2c6a48, line: SCREW },
   flat: { color: 0x24466e, line: SCREW, tall: 0.8 },
   zinc: { color: 0x9aa4ad, metal: 0.7, line: [[0, 0.9], [0.72, 0.9], [0.76, 1], [0.93, 1], [1, 0.86], [1, 0.62], [1.04, 0.56], [1, 0.5], [1, 0.12], [1.05, 0.06], [1.05, 0], [0.9, 0]], tall: 1.25 },
-  dome: { color: 0xa9cfd2, shiny: true, line: [[0, 1], [0.4, 0.98], [0.66, 0.86], [0.84, 0.6], [0.92, 0.36], [1.03, 0.34], [1.03, 0.06], [0.9, 0]], tall: 1.1 },
-  button: { color: 0xd9cdb6, line: [[0, 1], [0.2, 1], [0.27, 0.93], [0.27, 0.72], [0.18, 0.6], [0.18, 0.5], [0.8, 0.42], [1, 0.3], [1.02, 0.05], [0.9, 0]], tall: 1.7 },
+  dome: { color: 0x465c62, shiny: true, line: [[0, 1], [0.4, 0.98], [0.66, 0.86], [0.84, 0.6], [0.92, 0.36], [1.03, 0.34], [1.03, 0.06], [0.9, 0]], tall: 1.1 },
+  button: { color: 0x625b4f, line: [[0, 1], [0.2, 1], [0.27, 0.93], [0.27, 0.72], [0.18, 0.6], [0.18, 0.5], [0.8, 0.42], [1, 0.3], [1.02, 0.05], [0.9, 0]], tall: 1.7 },
 };
 
 /** The lid that closes a full vessel: { r, h, y, color, line … }. null for a glass of beer. */
@@ -288,7 +289,8 @@ export function clipParts(spec, small = false) {
   // the clasp hangs at the right, the hinge stands at the left
   line([V(r, y0, d), V(r * 1.16, y0 - neckR * 0.12, d), V(r * 1.2, y0 - neckR * 0.42, d * 0.8), V(r * 1.2, y0 - neckR * 0.42, -d * 0.8), V(r * 1.16, y0 - neckR * 0.12, -d), V(r, y0, -d)]);
   line([V(-r, y0, d), V(-r * 1.12, y0 + neckR * 0.12, d), V(-r * 1.12, y0 + neckR * 0.12, -d), V(-r, y0, -d)]);
-  const rubber = new THREE.TorusGeometry(neckR * 1.06, neckR * 0.05, small ? 4 : 8, small ? 16 : 40).rotateX(Math.PI / 2).translate(0, topY - neckR * 0.02, 0);
+  // on a full copy it shows as a red line under the closed lid
+  const rubber = new THREE.TorusGeometry(neckR * (small ? 1.13 : 1.06), neckR * (small ? 0.1 : 0.05), small ? 4 : 8, small ? 16 : 40).rotateX(Math.PI / 2).translate(0, topY - neckR * (small ? 0.1 : 0.02), 0);
   return { wire: mergeGeometries(out.map((g) => g.toNonIndexed())), rubber };
 }
 

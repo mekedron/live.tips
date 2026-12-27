@@ -1,7 +1,7 @@
 /** The paper labels on vessels: pictures without words, so nothing has to be translated. */
 const CREAM = '#efe2c4', RED = '#b33a2c';
 
-/** Half way around the tin, mirrored at its back: a sun with a star, between two cream bands. */
+/** Half way around the tin, mirrored at its back: a fish between two cream bands. */
 export function paintTinLabel(g, w, h) {
   const x = w / 2, y = h / 2;
   g.fillStyle = '#1f5a6e';
@@ -11,15 +11,19 @@ export function paintTinLabel(g, w, h) {
     g.beginPath(); g.moveTo(x, y); g.arc(x, y, w, (i / 28) * 6.2832, ((i + 1) / 28) * 6.2832); g.fill();
   }
   // the picture bends around the tin, so it is painted a little narrow
-  g.save(); g.translate(x, y); g.scale((w / h) * (0.69 / (Math.PI * 0.88)), 1);
-  g.fillStyle = CREAM; g.beginPath(); g.arc(0, 0, h * 0.32, 0, 7); g.fill();
-  g.strokeStyle = RED; g.lineWidth = h * 0.02; g.beginPath(); g.arc(0, 0, h * 0.28, 0, 7); g.stroke();
-  g.fillStyle = RED; g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5, r = h * (i % 2 ? 0.095 : 0.235);
-    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  g.fill(); g.restore();
+  g.save(); g.translate(x, y); g.scale((w / h) * (0.69 / (Math.PI * 0.88)) * h, h);
+  g.fillStyle = CREAM; g.beginPath(); g.ellipse(0, 0, 0.62, 0.31, 0, 0, 7); g.fill();
+  const fish = (c, k) => { // swims to the left
+    g.fillStyle = c; g.beginPath(); g.moveTo(-0.44 * k, 0.01);
+    g.bezierCurveTo(-0.3, -0.24 * k, 0.06, -0.2 * k, 0.27, -0.03 * k);
+    g.lineTo(0.46 * k, -0.17 * k); g.quadraticCurveTo(0.38, 0, 0.46 * k, 0.17 * k); g.lineTo(0.27, 0.03 * k);
+    g.bezierCurveTo(0.06, 0.2 * k, -0.3, 0.24 * k, -0.44 * k, 0.01); g.fill();
+  };
+  fish('#23566f', 1);
+  g.fillStyle = '#7fb0bd'; g.beginPath(); g.moveTo(-0.4, 0.035); g.bezierCurveTo(-0.24, 0.17, 0.06, 0.15, 0.25, 0.01); g.quadraticCurveTo(-0.06, 0.07, -0.4, 0.035); g.fill();
+  g.strokeStyle = CREAM; g.lineWidth = 0.018; g.beginPath(); g.arc(-0.36, 0, 0.14, -0.75, 0.75); g.stroke();
+  g.fillStyle = CREAM; g.beginPath(); g.arc(-0.31, -0.035, 0.026, 0, 7); g.fill();
+  g.restore();
   for (const [a, b, c] of [[0, 0.1, CREAM], [0.1, 0.135, RED], [0.865, 0.9, RED], [0.9, 1, CREAM]]) { g.fillStyle = c; g.fillRect(0, a * h, w, (b - a) * h + 1); }
 }
 

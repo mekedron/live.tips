@@ -417,7 +417,7 @@ export function createStage(ctx) {
     return new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(Math.max(0.001, x * r), y * h)), around);
   }
   function lidMaterial({ color, metal, shiny }) {
-    return new THREE.MeshStandardMaterial({ color, roughness: shiny ? 0.12 : 0.34, metalness: metal || 0.15, envMapIntensity: 0.7, side: THREE.DoubleSide });
+    return new THREE.MeshStandardMaterial({ color, roughness: shiny ? 0.2 : 0.34, metalness: metal || 0.15, envMapIntensity: shiny ? 0.35 : 0.7, side: THREE.DoubleSide });
   }
 
   // D-shaped glass handle for the beer mug — a C-arc torus whose open ends bury
@@ -1036,7 +1036,7 @@ export function createStage(ctx) {
       m.material.dispose();
       m.dispose(); // frees instance buffers
     }
-    if (stream) { stream.removeFromParent(); stream.material.dispose(); stream.dispose(); }
+    if (stream) { stream.removeFromParent(); for (const m of stream.children) { m.material.dispose(); m.dispose(); } }
     if (coinGeo) coinGeo.dispose();
     if (bentGeo) bentGeo.dispose();
     bentGeo = null;
@@ -1096,24 +1096,43 @@ export function createStage(ctx) {
   }
 
   // Coins in the air during a change of vessels: poured into the bag, or
-  // raining into the vessel while a large tip fills several.
+  // raining into the vessel while a large tip fills several. They are the same mix
+  // as the money inside, one mesh for each kind.
   const STREAM = 56;
+  let falling = [];                // coin number i → { mesh, slot, s }
   function buildStream() {
-    const gold = KINDS[tableBucket];
-    stream = new THREE.InstancedMesh(coinGeo, coinMaterial(gold), STREAM);
-    stream.frustumCulled = false;
+    const rng = mulberry32(61), c = new THREE.Color(), kinds = new Map();
+    stream = new THREE.Group();
     stream.visible = false;
-    const c = new THREE.Color();
-    for (let i = 0; i < STREAM; i++) stream.setColorAt(i, c.setHex(gold.tints[i % gold.tints.length]));
+    falling = [];
+    for (let i = 0; i < STREAM; i++) {
+      const b = money.pickCoin(rng), B = KINDS[b];
+      if (!kinds.has(b)) {
+        const m = new THREE.InstancedMesh(coinGeo, coinMaterial(B), STREAM);
+        m.frustumCulled = false;
+        m.count = 0;
+        kinds.set(b, m);
+        stream.add(m);
+      }
+      const mesh = kinds.get(b), slot = mesh.count++;
+      mesh.setColorAt(slot, c.setHex(B.tints[i % B.tints.length]));
+      falling.push({ mesh, slot, s: (B.scale[0] + B.scale[1]) / 2 });
+    }
+    for (const m of stream.children) m.count = 0;
     scene.add(stream);
   }
   const SE = new THREE.Euler(), SQ = new THREE.Quaternion(), SP = new THREE.Vector3(), SS = new THREE.Vector3(), SM = new THREE.Matrix4();
   const streamCtl = {
-    show(n) { stream.count = n; stream.visible = n > 0; },
+    show(n) {
+      stream.visible = n > 0;
+      for (const m of stream.children) m.count = 0;
+      for (let i = 0; i < n; i++) falling[i].mesh.count++;
+    },
     at(i, x, y, z) {
       SQ.setFromEuler(SE.set(i * 1.7 + y * 2.6, i * 2.9, i * 0.8 + y * 1.9));
-      stream.setMatrixAt(i, SM.compose(SP.set(x, y, z), SQ, SS.setScalar(1)));
-      stream.instanceMatrix.needsUpdate = true;
+      const { mesh, slot, s } = falling[i];
+      mesh.setMatrixAt(slot, SM.compose(SP.set(x, y, z), SQ, SS.setScalar(s)));
+      mesh.instanceMatrix.needsUpdate = true;
     },
   };
 
@@ -1546,7 +1565,7 @@ export function createStage(ctx) {
     change = {
       n, first: bankedJars, t: 0, landed: 0, arrived: false, rainAt: -1, table: 1,
       co: motion({
-        k: spec.k, live, next, lid: lidMesh, bag: bagMesh, money: FULL_LEVEL, stream: streamCtl, spot,
+        k: spec.k, rim: spec.rim, live, next, lid: lidMesh, bag: bagMesh, money: FULL_LEVEL, stream: streamCtl, spot,
         // once it has landed it belongs to the shelf, and may already fade
         copy: { put: (x, y, z, s, turn) => { if (!change || !change.landed) putCopy(spot.slot, x, y, z, s, turn); }, hide: () => hideCopy(spot.slot) },
         glow: setGlow, shade: shadeCtl,
@@ -1763,6 +1782,9 @@ export function createStage(ctx) {
   const displayPct = () =>
     spec.fillMode === 'liquid' ? liquidPct : pctFromCount(hudCount());
 
+  // how much room a falling coin needs to the glass; a heap has none around it
+  const coinReach = () => (spec.kind === 'heap' ? 0.115 : spec.coinR + 0.01);
+
   function tickMoney(dt) {
     let touched = false;
 
@@ -1794,7 +1816,7 @@ export function createStage(ctx) {
         // funnel: never let a falling item poke through the neck/shoulder glass
         // (coins for the table fall OUTSIDE the glass — no funnel for them)
         if (!it.out) {
-          const ext = it.kind === 'coin' ? 0.115 : 0.27;
+          const ext = it.kind === 'coin' ? coinReach() : 0.27;
           const rr = Math.hypot(x, z);
           const rMax = Math.max(0.02, spec.rIn(y) - 0.03 - ext);
           if (rr > rMax) { const c = rMax / rr; x *= c; z *= c; }
@@ -1829,7 +1851,7 @@ export function createStage(ctx) {
       // coins from the table rise outside the glass — no funnel
       let dx = it.pos.x, dz = it.pos.z;
       if (!it.out) {
-        const ext = (it.kind === 'coin' ? 0.115 : 0.27) * (1 - k);
+        const ext = (it.kind === 'coin' ? coinReach() : 0.27) * (1 - k);
         const rr = Math.hypot(dx, dz);
         const rMax = Math.max(0.02, spec.rIn(Math.min(spec.topY - 0.05, y)) - 0.02 - ext);
         if (rr > rMax) { const c = rMax / rr; dx *= c; dz *= c; }
@@ -1947,7 +1969,7 @@ export function createStage(ctx) {
   function warmUp() {
     cold = false;
     const hidden = [next, glowMesh, stream, lidMesh, bagMesh, ...shades, core, core && core.userData.cap, ...(liquid ? liquid.late : [])].filter((o) => o && !o.visible);
-    const none = [stream, ...meshes, ...shelfParts.map((p) => p.mesh)].filter((m) => !m.count);
+    const none = [...stream.children, ...meshes, ...shelfParts.map((p) => p.mesh)].filter((m) => !m.count);
     for (const o of hidden) o.visible = true;
     for (const m of none) m.count = 1;
     renderFrame();
@@ -2259,6 +2281,19 @@ export function createStage(ctx) {
     });
     return worst;
   }
+  // the lowest point of a stiff rim and the open bag under it, while a heap vessel pours
+  function pouring() {
+    if (!spec.rim || !bagMesh || !bagMesh.visible) return null;
+    live.updateMatrixWorld(true);
+    const p = new THREE.Vector3(), low = { x: 0, y: 99, z: 0 };
+    for (let a = 0; a < 6.283; a += 0.1) {
+      p.set(Math.cos(a) * spec.rim[0], spec.rim[1], Math.sin(a) * spec.rim[0]).applyMatrix4(live.matrixWorld);
+      if (p.y < low.y) Object.assign(low, { x: p.x, y: p.y, z: p.z });
+    }
+    bagMesh.geometry.computeBoundingBox();
+    const b = bagMesh.position, box = bagMesh.geometry.boundingBox;
+    return { low, bag: { x: b.x, z: b.z, top: b.y + box.max.y * bagMesh.scale.y, r: 0.45 * bagMesh.scale.x }, kinds: stream.children.filter((m) => stream.visible && m.count).length };
+  }
   // mean colour of the picture of the full pile, 0..255
   function pilePicture() {
     if (!pileShot) return null;
@@ -2444,6 +2479,7 @@ export function createStage(ctx) {
       get drawn() { return drawnMoney(); },
       get picture() { return pilePicture(); },
       get outside() { return coinsOutside(); },
+      get pour() { return pouring(); },
       atRest: !change && !leaving.length && spawnedN === targetN && !air.length && !drains.length && !liquidPour,
       // anything a change may leave behind
       stray: [
