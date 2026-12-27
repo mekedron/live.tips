@@ -72,6 +72,34 @@ export function paintPlanks(g, w, h, o = {}) {
   }
 }
 
+// Wood grain for models: light, so that the baked colour under it decides.
+export function paintGrain(g, w, h) {
+  const r = mulberry32(17);
+  g.fillStyle = '#e9e0d8';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 300; i++) { // long soft streaks, drawn twice so that the picture repeats
+    const y = r() * h, a = r() * 6.28, amp = 1 + r() * 4, dark = r() < 0.62;
+    g.strokeStyle = dark ? `rgba(58,22,10,${0.05 + r() * 0.17})` : `rgba(255,236,214,${0.05 + r() * 0.15})`;
+    g.lineWidth = 0.6 + r() * 2.6;
+    for (const o of [-h, 0, h]) {
+      g.beginPath();
+      for (let x = 0; x <= w; x += w / 32) g.lineTo(x, y + o + Math.sin((x / w) * 6.283 + a) * amp + Math.sin((x / w) * 12.566 + a * 2) * amp * 0.4);
+      g.stroke();
+    }
+  }
+}
+
+const FIELD = 40; // a model's texture coordinates span this many units
+
+/** A pattern that repeats every `along` x `across` units of a model. */
+export function repeating(along, across, w, h, paint) {
+  const t = canvasTexture(w, h, paint);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(FIELD / along, FIELD / across);
+  t.anisotropy = 8;
+  return t;
+}
+
 export function roomWall(radius, y0, y1, paint, arc) {
   const tex = canvasTexture(2048, 512, paint);
   tex.wrapS = THREE.RepeatWrapping;

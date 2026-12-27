@@ -6,28 +6,10 @@
  * lit live, so that it shines. Grain, tiles, mirrors and the sign are drawn in code.
  */
 import * as THREE from '../../vendor/three.module.min.js';
-import { mulberry32 } from '../../shared/ui.js';
-import { canvasTexture, bakedMesh, softShadow } from './lib.js';
+import { canvasTexture, repeating, paintGrain, bakedMesh, softShadow } from './lib.js';
 import { dressedModel } from '../models.js';
 
-const FIELD = 40; // the model's texture coordinates span this many units
 const NAME = ['Fiddle', '& Jar']; // an invented house
-
-function paintGrain(g, w, h) {
-  const r = mulberry32(17);
-  g.fillStyle = '#e9e0d8';
-  g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 300; i++) { // long soft streaks, drawn twice so that the picture repeats
-    const y = r() * h, a = r() * 6.28, amp = 1 + r() * 4, dark = r() < 0.62;
-    g.strokeStyle = dark ? `rgba(58,22,10,${0.05 + r() * 0.17})` : `rgba(255,236,214,${0.05 + r() * 0.15})`;
-    g.lineWidth = 0.6 + r() * 2.6;
-    for (const o of [-h, 0, h]) {
-      g.beginPath();
-      for (let x = 0; x <= w; x += w / 32) g.lineTo(x, y + o + Math.sin((x / w) * 6.283 + a) * amp + Math.sin((x / w) * 12.566 + a * 2) * amp * 0.4);
-      g.stroke();
-    }
-  }
-}
 
 function paintTiles(g, w, h) {
   const cols = 4, rows = 2, tw = w / cols, th = h / rows;
@@ -114,14 +96,6 @@ function paintMat(g, w, h) {
   const c = w / 2;
   const disc = (r, col) => { g.fillStyle = col; g.beginPath(); g.arc(c, h / 2, r * c, 0, 7); g.fill(); };
   disc(0.99, '#b9a98a'); disc(0.96, '#1c5a45'); disc(0.80, '#d9ccac'); disc(0.77, '#1c5a45');
-}
-
-function repeating(along, across, w, h, paint) {
-  const t = canvasTexture(w, h, paint);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(FIELD / along, FIELD / across);
-  t.anisotropy = 8;
-  return t;
 }
 
 // polished or glowing things: the baked colour stays, the lamps of the stage add the shine
