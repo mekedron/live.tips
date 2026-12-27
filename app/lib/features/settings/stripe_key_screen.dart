@@ -144,10 +144,8 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         );
         Navigator.of(context).pop();
       }
-    } on StripeApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = stripeConnectError(context.s, e));
     } finally {
       probe.close();
       if (mounted) setState(() => _busy = false);
@@ -231,10 +229,10 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         );
         Navigator.of(context).pop();
       }
-    } on StripeApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = context.s.t('stripe.disconnect_failed'));
+      }
     } finally {
       if (mounted) {
         setState(() {

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/currencies.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
-import '../../data/stripe/stripe_client.dart';
 import '../../domain/app_account.dart';
 import '../../domain/stripe_leftovers.dart';
 import '../../domain/tip_jar.dart';
@@ -226,6 +225,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       _busy = true;
       _error = null;
     });
+    final key = ref.read(appStateProvider).keyInUse;
     try {
       // ------------------------------------------------------------ Stripe
       TipJar? newTipJar;
@@ -233,9 +233,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         final requests = ref.read(stripeRequestsProvider);
         if (currencyChanged) {
           if (requests == null) {
-            throw StripeNetworkException(
-              s.t('settings.account_details.error_stripe_key_unavailable'),
-            );
+            // The key went away while the artist was asked.
+            if (mounted) await showStripeKeySheet(context, ref);
+            return;
           }
           newTipJar = await requests.createTipJar(
             currency: currency,
@@ -296,15 +296,14 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         );
         Navigator.of(context).pop();
       }
-    } on StripeApiException catch (e) {
-      if (!mounted || await stripeKeyWasRefused(context, ref, e)) return;
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } on RelayApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on RelayNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } on RelayApiException {
+      if (mounted) {
+        setState(() => _error = context.s.t('settings.error_server'));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      final text = await tellStripeError(context, ref, key, e);
+      if (mounted) setState(() => _error = text);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

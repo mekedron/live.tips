@@ -313,7 +313,7 @@ void main() {
     expect(state.session.tips, isEmpty,
         reason: 'no Stripe, no demo — nothing may appear on its own');
     expect(state.confettiTick, 0);
-    expect(state.lastError, isNull);
+    expect(state.problem, isNull);
   });
 
   group('song requests (#64)', () {

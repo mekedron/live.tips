@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
+import '../../data/stripe/stripe_problem.dart';
 import '../../domain/song_request_settings.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
@@ -120,7 +121,8 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     SongRequestSettings next,
   ) async {
     if (!_sellsThroughStripe(next)) return null;
-    final bandId = _container.read(appStateProvider).accountId;
+    final before = _container.read(appStateProvider);
+    final bandId = before.accountId;
     final outcome = await _container
         .read(stripeKeyProvider.notifier)
         .syncSongLinks(previousSongs: previousSongs, next: next);
@@ -137,10 +139,17 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
           .read(appStateProvider.notifier)
           .updateBand(band.copyWith(songRequests: result));
     }
-    if (outcome.refused && _container.read(appStateProvider).canChangeStripe) {
-      _container.read(appStateProvider.notifier).stripeKeyRefused();
-      if (mounted && !_container.read(appStateProvider).canChangeStripe) {
-        await showStripeKeySheet(context, ref);
+    if (outcome.keyProblem case final problem?
+        when _container.read(appStateProvider).canChangeStripe &&
+            _container.read(appStateProvider).keyInUse == before.keyInUse) {
+      if (problem == StripeProblem.dead) {
+        _container
+            .read(appStateProvider.notifier)
+            .stripeKeyRefused(before.keyInUse);
+      }
+      if (mounted) {
+        await showStripeKeySheet(context, ref,
+            noPermission: problem == StripeProblem.noPermission);
         return result;
       }
     }
