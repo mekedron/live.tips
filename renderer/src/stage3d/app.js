@@ -796,15 +796,14 @@ export function createStage(ctx) {
 
     // per-vessel deterministic stream → a vessel's pile is identical every
     // session, independent of build order
-    const rng = mulberry32(9000 + [...spec.key].reduce((a, ch) => a + ch.charCodeAt(0), 0) + (billsOn && money.notes === 'switch' ? 7 : 0));
+    const rng = mulberry32(9000 + [...spec.key].reduce((a, ch) => a + ch.charCodeAt(0), 0) + (billsOn && money.bills.length ? 7 : 0));
 
     // notes only when enabled, and never in vessels narrower than a folded bill
-    const notesOn = money.notes === 'always' || (money.notes === 'switch' && billsOn);
-    const billRatio = (notesOn && spec.rIn(spec.fillBottom + 0.05) > 0.32) ? money.billRatio : 0;
-    // Notes that always come along (dollars) lie against the glass, face
-    // outwards: in the middle of a jar nobody would see them. Enough to cover
-    // about half of the wall, so that the coins still show the level.
-    const wallNotes = billRatio > 0 && money.notes === 'always';
+    const billRatio = (billsOn && money.bills.length && spec.rIn(spec.fillBottom + 0.05) > 0.32) ? money.billRatio : 0;
+    // Dollar notes lie against the glass, face outwards: in the middle of a jar
+    // nobody would see them. Enough to cover about half of the wall, so that the
+    // coins still show the level.
+    const wallNotes = billRatio > 0 && money.atWall;
     // They end under the shoulder: a stiff note does not fit through a neck.
     const wallTop = Math.min(spec.fillTop, spec.kind === 'jar' ? spec.wallTop : 9);
     const wallH = wallTop - 0.12 - spec.fillBottom;
@@ -1014,7 +1013,7 @@ export function createStage(ctx) {
       coinGeo = coinGeometry(spec.coinR, spec.coinH, 10);
     }
     buildStream();
-    if (money.notes === 'always' && spec.kind !== 'heap') {
+    if (money.atWall && spec.kind !== 'heap') {
       bentGeo = bendNote(money.billGeo, spec.rIn(spec.fillBottom + 0.3) + 0.012);
     }
 
@@ -2476,7 +2475,7 @@ export function createStage(ctx) {
         stream.visible && 'falling coins', liquid && liquid.pouring && 'falling beer', glowMesh.visible && 'glow',
         shades.some((m) => m.visible) && 'travelling shadow', shades.length && sceneryGroup.userData.shade.material.opacity !== 1 && 'no shadow',
       ].filter(Boolean),
-      scene: SCENE.key, vessel: spec.key, money: money.look, pieces: items.length, inside: pile.nIn,
+      scene: SCENE.key, vessel: spec.key, money: money.look, pieces: items.length, notes: items.filter((it) => KINDS[it.bucket].kind === 'bill').length, inside: pile.nIn,
       gpu: { textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs.length },
     }),
   };

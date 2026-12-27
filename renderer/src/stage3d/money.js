@@ -245,9 +245,10 @@ const bill = (key, map) => ({ key, kind: 'bill', map, tints: PLAIN_TINTS, scale:
  * One look, ready to pour:
  *   buckets    one entry per kind of coin or note; each becomes one InstancedMesh
  *   coins      [bucket index, weight], weights add up to 1
- *   bills      same, empty for a look without notes
- *   notes      'switch' = the artist's switch decides, 'always', or 'never'
+ *   bills      same, empty for a look without notes. Notes come only when the artist
+ *              has switched them on
  *   billRatio  share of notes among the pieces when they are on
+ *   atWall     notes stand against the glass instead of lying among the coins
  */
 export function createMoney(look, CFG) {
   let set;
@@ -259,9 +260,10 @@ export function createMoney(look, CFG) {
         coin('gold', coinTexture('1'), GOLD_TINTS, [1.02, 1.1], 1),
         ...DOLLAR_NOTES.map((b) => bill('d' + b.n, dollarNote(b))),
       ],
-      coins: [[0, 0.42], [1, 0.30], [2, 0.28]],
+      // coins stand alone unless notes are switched on: mostly gold, or the pile looks grey
+      coins: [[0, 0.30], [1, 0.20], [2, 0.50]],
       bills: [[3, 0.38], [4, 0.24], [5, 0.18], [6, 0.20]],
-      notes: 'always', billRatio: 0.25, noteW: 0.60, noteH: 0.258,
+      atWall: true, billRatio: 0.25, noteW: 0.60, noteH: 0.258,
     };
   } else if (look === 'gold') {
     set = {
@@ -269,7 +271,7 @@ export function createMoney(look, CFG) {
         coin('gold', coinTexture(crown), GOLD_TINTS, [0.98, 1.1], 1),
         coin('silver', coinTexture((g) => star(g, 27)), SILVER_TINTS, [0.92, 1.0], 1),
       ],
-      coins: [[0, 0.9], [1, 0.1]], bills: [], notes: 'never', billRatio: 0,
+      coins: [[0, 0.9], [1, 0.1]], bills: [], billRatio: 0,
     };
   } else if (look === 'plain') {
     set = {
@@ -278,7 +280,7 @@ export function createMoney(look, CFG) {
         coin('silver', coinTexture((g) => star(g, 27)), SILVER_TINTS, [0.98, 1.06], 1),
         coin('copper', coinTexture((g) => star(g, 27)), COPPER_TINTS, [0.8, 0.88], 1),
       ],
-      coins: [[0, 0.5], [1, 0.3], [2, 0.2]], bills: [], notes: 'never', billRatio: 0,
+      coins: [[0, 0.5], [1, 0.3], [2, 0.2]], bills: [], billRatio: 0,
     };
   } else {
     set = {
@@ -290,7 +292,7 @@ export function createMoney(look, CFG) {
       ],
       coins: [[1, 0.2], [0, 0.55], [2, 0.25]],
       bills: [[3, 0.35], [4, 0.30], [5, 0.20], [6, 0.15]],
-      notes: 'switch', billRatio: CFG.billRatio, noteW: CFG.billW, noteH: CFG.billH,
+      billRatio: CFG.billRatio, noteW: CFG.billW, noteH: CFG.billH,
     };
   }
   const draw = (weights) => (rng) => {

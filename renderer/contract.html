@@ -320,6 +320,22 @@ test('changes of the vessel leave nothing on the graphics card', { scene: 'stree
   return [a.textures !== b.textures && `textures ${a.textures} to ${b.textures}`, a.geometries !== b.geometries && `geometries ${a.geometries} to ${b.geometries}`].filter(Boolean).concat(settled(s, { banked: 4, level: 0.5 }));
 });
 
+// banknotes are the artist's choice, for dollars as for euros
+for (const currency of ['eur', 'usd']) {
+  for (const vessel of ['hat', 'tin', 'bucket', 'caviar', 'mug', 'jar05', 'jar1', 'jar2', 'stage', 'jar3', 'jar5', 'bowl']) {
+    test(`${vessel}, ${currency}: no notes, unless they are switched on`, { vessel, pct: 0.6, config: { currency } }, (s) => {
+      const bad = [], n = s.d.notes, level = s.d.drawn.height;
+      if (n) bad.push(`${n} notes without being asked`);
+      s.set({ notes: true }); s.pump(0.2); const on = s.d.notes;
+      if (!on !== ['caviar', 'mug'].includes(vessel)) bad.push(`${on} notes after they were switched on`); // these two are too narrow for a note
+      s.set({ notes: false }); s.pump(0.2);
+      if (s.d.notes) bad.push('notes stay after they were switched off');
+      if (Math.abs(s.d.drawn.height - level) > 1e-6) bad.push('the pile is not the same as before');
+      return [...bad, ...settled(s, { banked: 0, level: 0.6 })];
+    });
+  }
+}
+
 // ---- beer: the top of the foam is the level, and it is the same for both drinks
 const LEVELS = [0, 0.02, 0.1, 0.25, 0.5, 0.75, 0.85, 0.9, 0.95, 0.99, 1];
 const setTo = (s, p) => { s.send({ type: 'syncState', state: { jarPct: p, bankedJars: 0 }, instant: true }); s.pump(0.1); };

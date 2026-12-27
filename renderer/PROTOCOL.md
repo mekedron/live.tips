@@ -74,8 +74,9 @@ jars remember it silently), `scene` (`abstract pub concert street metro
 cafe fair fair-evening`; all but `abstract` are loaded when they are chosen: the scene
 of before stays until then, also when that fails, and a non-fatal `error` tells once),
 `theme` (`golden-hour nord-sky forest-signal rose-pulse cobalt-stage
-graphite-lime`), `notes:bool` (banknotes in the mix; coin vessels only; no effect on
-dollars, which always have notes, nor on `gold` and `plain`, which have none),
+graphite-lime`), `notes:bool` (banknotes among the coins, for euros and dollars alike; off when
+the field is missing; no effect on beer, on vessels too narrow for a note, nor on
+`gold` and `plain`, which have no notes),
 `currency` (the session's currency as an ISO code in any case, for example
 `usd`), `money` (`auto eur usd gold plain` — how the money looks: `auto`
 follows `currency`, which gives euros for `eur`, dollars for `usd` and `plain`
