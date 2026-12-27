@@ -435,6 +435,7 @@
   "settings.relay_method.remove_button": "Odebrat {method}",
   "settings.relay_method.save_button": "Uložit",
   "settings.security.intro": "Všechna zařízení přihlášená k tomuto účtu. Profily, spropitné a historie se synchronizují do každého z nich — takže starý telefon v šuplíku se vyplatí ze seznamu odebrat.",
+  "settings.security.reauth_failed_unfinished": "Nepodařilo se dosáhnout na všechna zařízení a toto zařízení se nedokázalo znovu přihlásit. Klepni na „Try again“.",
   "settings.security.revoke": "Odebrat",
   "settings.security.revoke_body": "To zařízení se odhlásí a smaže tvůj klíč ke Stripe, až se na něm příště otevře live.tips s připojením k internetu. Pokud zůstane offline, klíč si nechá. Později ho můžeš znovu přidat přes „Add device“. Pokud tomu zařízení už nevěříš, použij raději „Sign out everywhere else“.",
   "settings.security.revoke_title": "Odebrat {name}?",

@@ -7,7 +7,9 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
+import '../../state/sign_out_others.dart';
 import '../../state/stripe_leftovers.dart';
+import 'sign_out_others_result.dart';
 
 /// Invisible root widget that keeps this device's entry in the account's
 /// device list honest, and honours a revocation of it.
@@ -16,7 +18,9 @@ import '../../state/stripe_leftovers.dart';
 ///  - every resume bumps its `lastSeenAtMs`, so "last seen" means it;
 ///  - when the artist signs THIS device out from another one, or deletes the
 ///    account there, the app removes the account's keys and leaves it
-///    ([DeletedAccounts]).
+///    ([DeletedAccounts]);
+///  - when "Sign out everywhere else" ends after its page was closed, the
+///    artist learns the result here.
 ///
 /// The sign-out half is cooperative and honest about it: a flag in Firestore
 /// that this client chooses to obey. "Sign out everywhere else"
@@ -147,10 +151,19 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     }
   }
 
+  void _tellSignOutOthers() {
+    final others = ref.read(signOutOthersProvider.notifier);
+    final result = others.take();
+    if (result == null) return;
+    unawaited(showSignOutOthersResult(context, others, result));
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(signOutOthersProvider, (_, _) => _tellSignOutOthers());
     ref.listen(authControllerProvider.select((s) => s.user?.uid),
         (previous, uid) {
+      _tellSignOutOthers();
       if (uid == null) {
         _registeredUid = null;
         // The web SDK ends the session of a deleted user by itself.

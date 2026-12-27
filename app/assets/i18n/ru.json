@@ -435,6 +435,7 @@
   "settings.relay_method.remove_button": "Удалить {method}",
   "settings.relay_method.save_button": "Сохранить",
   "settings.security.intro": "Все устройства, на которых вы вошли в этот аккаунт. Профили, чаевые и история синхронизируются на каждое из них — так что старый телефон в ящике стоит убрать из списка.",
+  "settings.security.reauth_failed_unfinished": "Не до всех устройств удалось достучаться, и это устройство не смогло снова войти в аккаунт. Нажмите «Try again».",
   "settings.security.revoke": "Удалить",
   "settings.security.revoke_body": "Это устройство выйдет из аккаунта и удалит ваш ключ Stripe, когда в следующий раз откроет live.tips с доступом в интернет. Если оно останется без интернета, ключ на нём сохранится. Позже его можно снова добавить через «Add device». Если вы больше не доверяете этому устройству, используйте «Sign out everywhere else».",
   "settings.security.revoke_title": "Удалить {name}?",

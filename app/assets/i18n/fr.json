@@ -420,6 +420,7 @@
   "settings.relay_method.remove_button": "Supprimer {method}",
   "settings.relay_method.save_button": "Enregistrer",
   "settings.security.intro": "Tous les appareils connectés à ce compte. Les profils, les pourboires et l'historique se synchronisent sur chacun d'eux — un vieux téléphone au fond d'un tiroir mérite donc d'être retiré de la liste.",
+  "settings.security.reauth_failed_unfinished": "Tous les appareils n'ont pas été atteints et cet appareil n'a pas pu se reconnecter. Touchez « Try again ».",
   "settings.sign_in_methods.delete_dialog_body": "Supprimés, définitivement :\n• tous les profils et leurs réglages\n• vos pages de pourboires — les liens tip.live.tips cessent de fonctionner\n• votre historique de pourboires et vos sessions passées\n• la clé Stripe que nous détenons, et le webhook que nous avons ajouté à votre compte Stripe\n• tous les appareils connectés ici, et le compte lui-même\n\nCe qui reste : vos paiements, vos virements et vos clients se trouvent dans VOTRE compte Stripe. Ils sont à vous, et nous les y laissons. Les enregistrements techniques de la suppression restent quelques jours, et les éventuelles sauvegardes de la base de données jusqu'à leur expiration.",
   "settings.sign_in_methods.delete_failed": "Nous n'avons pas pu vérifier si votre compte a été supprimé. Connectez-vous à Internet et rouvrez live.tips. Si votre compte est toujours là, supprimez-le à nouveau.",
   "settings.stage.capacity_save": "Enregistrer",

@@ -435,6 +435,7 @@
   "settings.relay_method.remove_button": "Ta bort {method}",
   "settings.relay_method.save_button": "Spara",
   "settings.security.intro": "Alla enheter som är inloggade på det här kontot. Profiler, dricks och historik synkas till dem alla — så en gammal telefon i en låda är värd att ta bort från listan.",
+  "settings.security.reauth_failed_unfinished": "Alla enheter kunde inte nås och den här enheten kunde inte logga in igen. Tryck på ”Try again”.",
   "settings.security.revoke": "Ta bort",
   "settings.security.revoke_body": "Enheten loggar ut och tar bort din Stripe-nyckel nästa gång den öppnar live.tips online. Om den förblir offline behåller den nyckeln. Du kan lägga till den igen senare med ”Add device”. Om du inte längre litar på enheten, använd hellre ”Sign out everywhere else”.",
   "settings.security.revoke_title": "Ta bort {name}?",

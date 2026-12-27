@@ -435,6 +435,7 @@
   "settings.relay_method.remove_button": "{method} verwijderen",
   "settings.relay_method.save_button": "Opslaan",
   "settings.security.intro": "Elk apparaat dat bij dit account is ingelogd. Profielen, fooien en geschiedenis synchroniseren met al die apparaten — een oude telefoon in een la kun je dus beter van de lijst halen.",
+  "settings.security.reauth_failed_unfinished": "Niet elk apparaat is bereikt en dit apparaat kon niet opnieuw inloggen. Tik op 'Try again'.",
   "settings.security.revoke": "Verwijderen",
   "settings.security.revoke_body": "Dat apparaat logt uit en verwijdert je Stripe-sleutel zodra het live.tips weer online opent. Blijft het offline, dan houdt het de sleutel. Je kunt het later weer toevoegen met 'Add device'. Vertrouw je dat apparaat niet meer, gebruik dan liever 'Sign out everywhere else'.",
   "settings.security.revoke_title": "{name} verwijderen?",

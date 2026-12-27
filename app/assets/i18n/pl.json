@@ -435,6 +435,7 @@
   "settings.relay_method.remove_button": "Usuń {method}",
   "settings.relay_method.save_button": "Zapisz",
   "settings.security.intro": "Każde urządzenie zalogowane na to konto. Profile, napiwki i historia synchronizują się na wszystkie — więc stary telefon w szufladzie warto usunąć z listy.",
+  "settings.security.reauth_failed_unfinished": "Nie udało się dotrzeć do wszystkich urządzeń, a to urządzenie nie mogło zalogować się ponownie. Dotknij „Try again”.",
   "settings.security.revoke": "Usuń",
   "settings.security.revoke_body": "To urządzenie wyloguje się i usunie Twój klucz Stripe, gdy następnym razem otworzy live.tips z dostępem do internetu. Jeśli pozostanie offline, zachowa klucz. Możesz je później dodać ponownie przez „Add device”. Jeśli nie ufasz już temu urządzeniu, użyj zamiast tego „Sign out everywhere else”.",
   "settings.security.revoke_title": "Usunąć {name}?",

@@ -435,6 +435,7 @@
   "settings.relay_method.remove_button": "{method} entfernen",
   "settings.relay_method.save_button": "Speichern",
   "settings.security.intro": "Alle Geräte, die in diesem Konto angemeldet sind. Profile, Trinkgelder und Verlauf werden mit allen synchronisiert — ein altes Handy in der Schublade solltest du also von der Liste nehmen.",
+  "settings.security.reauth_failed_unfinished": "Nicht jedes Gerät wurde erreicht, und dieses Gerät konnte sich nicht wieder anmelden. Tippe auf „Try again“.",
   "settings.security.revoke": "Entfernen",
   "settings.security.revoke_body": "Das Gerät meldet sich ab und entfernt deinen Stripe-Schlüssel, sobald es live.tips das nächste Mal online öffnet. Bleibt es offline, behält es den Schlüssel. Mit „Add device“ kannst du es später wieder hinzufügen. Wenn du dem Gerät nicht mehr vertraust, nimm stattdessen „Sign out everywhere else“.",
   "settings.security.revoke_title": "{name} entfernen?",

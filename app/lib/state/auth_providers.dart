@@ -351,25 +351,41 @@ class AuthController extends Notifier<AuthState> {
   Future<AuthUser?> signInAnonymously({String? termsLanguage}) =>
       _run((s) => s.signInAnonymously(), termsLanguage: termsLanguage);
 
-  /// Redeems a custom token. A new device's token (the QR handshake, the venue
-  /// tablet) signs a NEW account in and gets its own slot; [inPlace] is for the
-  /// token the server mints for a session we ALREADY hold — the kill switch's
-  /// way back in (#34), which is the same uid on the same account and must
-  /// re-seat that account's own instance rather than open a second one beside
-  /// it.
+  /// Redeems the custom token of a new device (the QR handshake, the venue
+  /// tablet): it signs a NEW account in and gets its own slot.
   Future<AuthUser?> signInWithCustomToken(String token,
-          {bool inPlace = false, String? termsLanguage}) =>
-      _run((s) => s.signInWithCustomToken(token),
-          inPlace: inPlace, termsLanguage: termsLanguage);
+          {String? termsLanguage}) =>
+      _run((s) => s.signInWithCustomToken(token), termsLanguage: termsLanguage);
+
+  /// Redeems the token the server mints for a session this device ALREADY
+  /// holds, the kill switch's way back in (#34): account [uid] signs in again
+  /// on its own instance, [service]. Nothing is adopted, so whichever account
+  /// is open stays open.
+  Future<bool> signInAgain(
+      AuthService service, String uid, String token) async {
+    try {
+      final user = await service.signInWithCustomToken(token);
+      if (user == null) return false;
+      // The SDK may have dropped the ended session, and its news of the new
+      // one is lost while another sign-in runs.
+      if (state.user == null &&
+          ref.read(accountsDirectoryProvider).activeAccountId == uid) {
+        state = state.copyWith(user: user);
+      }
+      return true;
+    } catch (e) {
+      debugPrint('signing in again failed: $e');
+      return false;
+    }
+  }
 
   /// The ONLY door into an account: every sign-in the artist actually asked
   /// for comes through here, and only what comes through here is adopted.
   ///
   /// A fresh sign-in runs on a NEW slot ([AccountSessions.begin]) so the
   /// accounts already signed in on this device are never disturbed. [inPlace]
-  /// runs on the ACTIVE account's own instance instead — a link (upgrading the
-  /// current anonymous user), or a re-seat of the session that account is
-  /// already signed in with. Where slots don't exist (no Firebase, tests that
+  /// runs on the ACTIVE account's own instance instead — a link, upgrading the
+  /// current anonymous user. Where slots don't exist (no Firebase, tests that
   /// stub [authServiceProvider]) the active service is the only door there is
   /// — today's single-session behavior, unchanged.
   Future<AuthUser?> _run(

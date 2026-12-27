@@ -435,6 +435,7 @@
   "settings.relay_method.remove_button": "Fjarlægja {method}",
   "settings.relay_method.save_button": "Vista",
   "settings.security.intro": "Öll tæki sem eru innskráð á þennan aðgang. Prófílar, þjórfé og saga samstillast í þau öll — svo það borgar sig að taka gamlan síma ofan í skúffu af listanum.",
+  "settings.security.reauth_failed_unfinished": "Ekki náðist í öll tæki og þetta tæki gat ekki skráð sig inn aftur. Ýttu á „Try again“.",
   "settings.security.revoke": "Fjarlægja",
   "settings.security.revoke_body": "Tækið skráir sig út og fjarlægir Stripe-lykilinn þinn næst þegar það opnar live.tips nettengt. Ef það er áfram ótengt heldur það lyklinum. Þú getur bætt því aftur við síðar með „Add device“. Ef þú treystir tækinu ekki lengur skaltu frekar nota „Sign out everywhere else“.",
   "settings.security.revoke_title": "Fjarlægja {name}?",

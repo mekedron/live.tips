@@ -411,7 +411,11 @@ Revocation comes in two strengths, and it is worth being clear which is which:
   No step after the watermark may keep that token back: without it the caller is
   locked out, and a guest for good. Each step has three seconds. When one fails,
   the answer says `unfinished`. The app signs in with the token first and then
-  asks the artist to tap the button again.
+  asks the artist to tap the button again. `SignOutOthers`
+  (`app/lib/state/sign_out_others.dart`) does it, not the page with the button:
+  the artist may leave the page or open another account during the wait, and the
+  token still goes to the account that tapped. A result that the page cannot
+  show appears above whatever page is open, as soon as that account is.
 
   The flags of the other devices are set in the same write as the watermark.
   Those devices can no longer read them, so they ask the server instead: see

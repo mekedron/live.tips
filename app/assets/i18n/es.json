@@ -435,6 +435,7 @@
   "settings.relay_method.remove_button": "Quitar {method}",
   "settings.relay_method.save_button": "Guardar",
   "settings.security.intro": "Todos los dispositivos con sesión iniciada en esta cuenta. Los perfiles, las propinas y el historial se sincronizan con todos ellos, así que conviene quitar de la lista ese móvil viejo que tienes en un cajón.",
+  "settings.security.reauth_failed_unfinished": "No se ha llegado a todos los dispositivos y este no ha podido volver a iniciar sesión. Toca «Try again».",
   "settings.security.revoke": "Quitar",
   "settings.security.revoke_body": "Ese dispositivo cierra la sesión y elimina tu clave de Stripe la próxima vez que abra live.tips con conexión. Si sigue sin conexión, conserva la clave. Puedes volver a añadirlo más tarde con «Add device». Si ya no confías en ese dispositivo, usa «Sign out everywhere else».",
   "settings.security.revoke_title": "¿Quitar {name}?",

@@ -435,6 +435,7 @@
   "settings.relay_method.remove_button": "Fjern {method}",
   "settings.relay_method.save_button": "Lagre",
   "settings.security.intro": "Alle enheter som er logget inn på denne kontoen. Profiler, tips og historikk synkes til alle sammen — så en gammel telefon i en skuff er verdt å ta av listen.",
+  "settings.security.reauth_failed_unfinished": "Ikke alle enhetene ble nådd, og denne enheten kunne ikke logge inn igjen. Trykk på «Try again».",
   "settings.security.revoke": "Fjern",
   "settings.security.revoke_body": "Enheten logger ut og fjerner Stripe-nøkkelen din neste gang den åpner live.tips på nett. Hvis den forblir uten nett, beholder den nøkkelen. Du kan legge den til igjen senere med «Add device». Hvis du ikke lenger stoler på enheten, bruk heller «Sign out everywhere else».",
   "settings.security.revoke_title": "Fjerne {name}?",

@@ -697,6 +697,7 @@
   "settings.security.last_seen_never": "Never seen",
   "settings.security.link_method": "Link Apple or Google",
   "settings.security.reauth_failed": "The other devices were signed out. Refreshing this device's session failed — you are still signed in here.",
+  "settings.security.reauth_failed_unfinished": "Not every device was reached, and this device could not sign in again. Tap \"Try again\".",
   "settings.security.reauth_retry": "Try again",
   "settings.security.revoke": "Revoke",
   "settings.security.revoke_body": "That device signs out and removes your Stripe key the next time it opens live.tips online. If it stays offline, it keeps the key. You can add it back later with \"Add device\". If you no longer trust that device, use \"Sign out everywhere else\" instead.",
