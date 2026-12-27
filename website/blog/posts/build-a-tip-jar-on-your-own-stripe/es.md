@@ -231,15 +231,16 @@ capa de mil pequeñas decisiones sobre qué pasa cuando el wifi de la sala se ca
 del set.
 
 Eso es [live.tips](https://github.com/mekedron/live.tips): exactamente esta arquitectura,
-terminada, con licencia MIT. La clave restringida con esos cinco permisos —más *Charges:
-Read*, para ver las propinas hechas en un lector de tarjetas—, el bucle de cursor sobre
-`/v1/events`, la creación de Product/Price/Payment Link — todo corriendo en el dispositivo
-del artista contra su propia cuenta. Sin cuenta no hay ningún servidor de live.tips en la ruta
-de Stripe; si inicias sesión para usar un segundo dispositivo, la clave y el sondeo pasan al
-nuestro. En la versión de navegador sin cuenta, la clave sí está en el almacenamiento del
-propio navegador, así que usa una app instalada siempre que puedas. No hay ningún saldo de
-live.tips en ninguna parte, algo que escribimos aparte en
-[cómo live.tips maneja el dinero](post:how-live-tips-handles-money).
+terminada, con licencia MIT. La clave restringida con esos cinco permisos —más *Charges: Read*,
+para ver las propinas hechas en un lector de tarjetas—, el bucle de cursor sobre `/v1/events`,
+la creación de Product/Price/Payment Link — todo corriendo en el dispositivo del artista contra
+su propia cuenta. Sin cuenta no hay ningún servidor de live.tips en la ruta de Stripe; si
+inicias sesión para usar un segundo dispositivo, la clave que conectas se queda igualmente en
+tus dispositivos, y tus propinas se guardan en nuestro servidor, comunicadas por un webhook
+salvo que seas un invitado. En la versión de navegador, la clave sí está en el almacenamiento
+del propio navegador, así que usa una app instalada siempre que puedas. No hay ningún saldo de
+live.tips en ninguna parte, algo que escribimos aparte en [cómo live.tips maneja el
+dinero](post:how-live-tips-handles-money).
 
 Lee el código, llévate las piezas que quieras, o simplemente úsalo. La idea de este artículo
 es que la arquitectura no es un secreto ni es difícil: **Stripe alojará tu bote de propinas

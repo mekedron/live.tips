@@ -1,14 +1,15 @@
 ---
 title: Data Processing Agreement
 description: When a fan leaves a name or a message for an artist, the artist decides why, and live.tips handles it for them. This agreement sets out what we may and may not do with that data, as Article 28 of the GDPR requires.
-updated: 2026-12-23
-updated_label: Last updated 23 December 2026
+updated: 2026-12-27
+updated_label: Last updated 27 December 2026
 ---
 
 This agreement is part of the [Terms of Use](/terms/). It applies between **you, the artist**
 (the controller) and **Nikita Rabykin**, the operator of live.tips (the processor), whenever your
-fans' personal data passes through a live.tips server. You accept it together with the terms,
-when you create an account or a tip page. If you use only Stripe and no account, nothing passes
+fans' personal data passes through a live.tips server. In this agreement, "your fans" also means
+the other people who pay through your Stripe account. You accept it together with the terms, in
+the ways the terms describe. If you use only Stripe and no account, nothing passes
 through our server and this agreement has nothing to cover.
 
 ## What we process for you
@@ -17,8 +18,9 @@ through our server and this agreement has nothing to cover.
 | --- | --- |
 | **Purpose** | Showing tips and song requests on your screen, notifying you, and keeping your tip history |
 | **What we do with it** | Receiving, storing, displaying, sending to your devices, deleting |
-| **Whose data** | Your fans |
-| **Which data** | Name or nickname, message, amount, currency, time, payment method, requested song |
+| **Whose data** | Your fans, and the other people who pay through your Stripe account |
+| **Which data** | Name or nickname, message, amount, currency, time, payment method, Stripe's reference of the payment, requested song |
+| **Payments that are not tips** | If you sign in with Apple or Google and connect Stripe in the current app, Stripe reports every completed checkout and every successful payment on your account to us, with what it knows about the payer. While we still hold a Stripe key from an earlier version of the app, our server also comes across these payments when it reads your tips, and if that key allowed a webhook, Stripe reports them to us as well. We read them only to find your tips and store nothing of the others. Every card-reader payment counts as a tip |
 | **How long** | While you use the service. Names and messages are removed after 24 months. On a tip page with no account, undelivered tips are cleared within about 70 minutes |
 
 We do not ask fans for sensitive data. A fan can still write something sensitive in a message, so
@@ -27,7 +29,8 @@ do not invite them to.
 ## What you are responsible for
 
 You make sure that you are allowed to collect this data and that your fans are told about it. The
-tip page tells them the essentials for you. Stripe's checkout page is shown under your own Stripe
+tip page tells them the essentials for you. People who pay you for something else do not see that
+page, so you tell them yourself. Stripe's checkout page is shown under your own Stripe
 account. You answer your fans' questions about their data, and we help.
 
 ## What we commit to
@@ -40,7 +43,9 @@ account. You answer your fans' questions about their data, and we help.
 2. **Confidentiality.** Anyone who can access the data is bound to keep it confidential. Today that
    is one person, the operator.
 3. **Security.** Data is encrypted in transit and at rest. Accounts are separated by access rules.
-   Stripe keys are encrypted a second time with a key held in Google Cloud KMS. The code is public.
+   A Stripe key you connect in the current app stays on your devices, and our server cannot read it.
+   The signing secrets of your webhooks, and Stripe keys from earlier versions of the app that we
+   still hold, are encrypted a second time with a key held in Google Cloud KMS. The code is public.
 4. **Your fans' rights.** We help you answer requests to see, correct, delete, restrict or move
    data, or to stop using it.
 5. **Security incidents.** If we learn of a breach that affects your fans' data, we tell you

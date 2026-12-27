@@ -6,9 +6,12 @@ deleted) and keeps its validation, deep-link composition, SSR tip page, rate
 caps, dedupe, and privacy invariants; the Worker's Durable Object storage
 became the Firestore model below.
 
-Since the cloud-Stripe change it is also the **key-custody backend** for
-signed-in accounts: the artist's Stripe restricted key lives here (encrypted,
-see below), and the app reaches Stripe through `stripeProxy`. See
+It also receives **card tips from Stripe's webhook** for signed-in accounts. The
+artist's Stripe key stays on the artist's devices, and the server keeps only the
+webhook's signing secret: see [Connections without a key](#connections-without-a-key).
+For bands that connected in an earlier version of the app it is still the
+**key-custody backend**: their key lives here (encrypted, see below), and the app
+reaches Stripe through `stripeProxy`. See
 [Cloud Stripe](#cloud-stripe-key-custody-webhook-tips-and-the-proxy) — and
 read [What changed in the trust model](#what-changed-in-the-trust-model-read-this)
 before touching any of it.
@@ -341,11 +344,11 @@ moves money: no refunds, no payouts, no transfers, no balance.
 ### What changed in the trust model (read this)
 
 Bluntly: **for a signed-in cloud account, live.tips is now IN the Stripe
-path.** Before, the promise was "your key never leaves your device and no
-live.tips server sits between you and Stripe" — that promise now belongs to
-the local, no-account mode ONLY, where it remains literally true. A cloud
-account instead trusts this backend to hold a restricted key and sign Stripe
-requests with it.
+path** of the tips. With no account and only Stripe, no live.tips server sits
+between the artist and Stripe. The Stripe key stays on the artist's devices in
+both modes. For an account this backend holds the signing secret of the
+webhook, and keys connected in earlier versions of the app until those are
+replaced or deleted. It signs Stripe requests only with such an earlier key.
 
 What a full compromise of this backend (code + KMS decrypt rights) would
 allow, and would not:

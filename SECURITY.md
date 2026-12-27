@@ -4,6 +4,10 @@ live.tips never holds or moves money: tips go straight from the fan to the artis
 payment account. It does handle restricted Stripe keys and tip records, so a weakness
 here can expose an artist's payment data.
 
+A Stripe key lives on the artist's own devices. The server keeps the signing secret of the
+artist's webhook, and still holds keys that were connected in earlier versions of the app until
+they are replaced or deleted.
+
 ## Reporting a vulnerability
 
 **Do not open a public issue for anything exploitable against production.**
@@ -25,7 +29,12 @@ We will confirm receipt, tell you whether we can reproduce it, and keep you post
 ## What is in scope
 
 - The Cloud Functions behind `tip.live.tips` and `auth.live.tips` (`firebase/functions/`)
-- The server-side Stripe key custody — KMS envelope encryption and the `stripeConnections/*` store — the `stripeProxy` operations that use the key, and the optional Stripe webhook
+- The Stripe webhook and what stands behind it: signature check, signing secrets (KMS envelope
+  encryption, the `stripeConnections/*` store), and the rule that a payment which is not a tip
+  is not stored
+- Moving a Stripe key between two devices: the encryption, the code, and the `keyTransfers` rules
+- Stripe keys from earlier versions that the server still holds, and the `stripeConnect` and
+  `stripeProxy` functions that take and use them
 - Firestore security rules (`firebase/firestore.rules`)
 - The Flutter app's handling of Stripe keys, device identity, and account data (`app/lib/data/`, `app/lib/state/`)
 - The device-linking and venue sign-in ceremonies

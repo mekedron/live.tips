@@ -141,16 +141,17 @@ finisse de payer ou non. Tu fais le rapprochement avec ta propre application
 bancaire. C'est le prix à payer pour que personne ne se tienne au milieu, et nous
 préférons l'écrire ici que l'enterrer.
 
-Les pourboires par carte sont la voie vérifiée, et ils passent par Stripe. Cela
-suppose un compte Stripe à ton nom — Stripe fait sa propre vérification d'identité,
-comme tout processeur réglementé se doit de le faire. Ce que cela ne suppose pas,
-c'est un compte chez *nous* : tu crées une clé API restreinte, tu la colles, et
-l'app lit tes pourboires directement depuis `api.stripe.com`, sans serveur live.tips
-entre les deux. Tu *peux* te connecter, si tu veux que tes groupes et ton historique
-te suivent sur un deuxième appareil — ta clé, chiffrée, et ton historique de
-pourboires sont alors stockés sur notre serveur. Mais rien ne te le demande, et
-déconnecté reste le réglage par défaut. Nous avons détaillé tout le parcours de
-l'argent dans [comment live.tips gère l'argent](post:how-live-tips-handles-money).
+Les pourboires par carte sont la voie vérifiée, et ils passent par Stripe. Cela suppose un
+compte Stripe à ton nom — Stripe fait sa propre vérification d'identité, comme tout processeur
+réglementé se doit de le faire. Ce que cela ne suppose pas, c'est un compte chez *nous* : tu
+crées une clé API restreinte, tu la colles, et l'app lit tes pourboires directement depuis
+`api.stripe.com`, sans serveur live.tips entre les deux. Tu *peux* te connecter, si tu veux que
+tes groupes et ton historique te suivent sur un deuxième appareil — ton historique de
+pourboires est alors stocké sur notre serveur, tandis que la clé que tu connectes reste sur tes
+propres appareils. Avec un compte Apple ou Google, Stripe signale aussi tes paiements à notre
+serveur ; un compte invité n'a pas de tels signalements. Mais rien ne te le demande, et
+déconnecté reste le réglage par défaut. Nous avons détaillé tout le parcours de l'argent dans
+[comment live.tips gère l'argent](post:how-live-tips-handles-money).
 
 ## Tout sur une seule page
 

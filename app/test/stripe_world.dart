@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
@@ -441,7 +442,7 @@ class StripeWorld {
   /// [restarts] starts the app again on a device: what it had stored is still
   /// there, and nothing it was doing goes on. Without [signedIn] the session of
   /// the account has ended by itself. With [sessions] several accounts are
-  /// signed in, each in its own.
+  /// signed in, each in its own. [terms] is the version the account accepted.
   Future<StripeDevice> device({
     String id = 'phone',
     bool guest = false,
@@ -450,6 +451,7 @@ class StripeWorld {
     StripeDevice? restarts,
     bool signedIn = true,
     AccountSessions? sessions,
+    String? terms = kTermsVersion,
     List<Override> also = const [],
   }) async {
     final local = restarts?.local ?? await seededStore();
@@ -502,7 +504,10 @@ class StripeWorld {
     addTearDown(container.dispose);
     // What a sign-in writes; a restart does not.
     if (restarts == null) {
-      await db.doc('users/$uid').set({'authProvider': 'google'});
+      await db.doc('users/$uid').set({
+        'authProvider': 'google',
+        if (terms != null) 'termsAcceptance': {'version': terms},
+      });
     }
     await db.doc('users/$uid/devices/$id').set({
       'name': id,

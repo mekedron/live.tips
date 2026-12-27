@@ -868,6 +868,13 @@ void main() {
             key: keyOf(isLive),
             jar: StripeWorld().jar('plink_1', livemode: isLive));
         await open(tester, const KeyGuideScreen(), container: container);
+        double top(Finder finder) => tester.getTopLeft(finder).dy;
+        final toKeysPage =
+            find.widgetWithIcon(OutlinedButton, Icons.open_in_new_rounded);
+        expect(top(find.text('Open form')),
+            lessThan(top(find.text('Sign in to your Stripe dashboard'))));
+        expect(top(toKeysPage), greaterThan(top(find.text('Open API keys'))));
+        expect(top(toKeysPage), lessThan(top(find.text('Start a new key'))));
         await tester.scrollUntilVisible(
             find.widgetWithIcon(OutlinedButton, Icons.open_in_new_rounded), 300);
         await tester.tap(

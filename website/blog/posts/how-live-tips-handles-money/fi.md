@@ -28,31 +28,37 @@ tarkalleen.
 
 ## Avaimesi, ja missä ne sijaitsevat
 
-Käyttöönotto pyytää *rajoitettua* Stripe-API-avainta, ei live-salaisuusavainta —
-sellaiset me torjumme suoralta kädeltä. Rajoitettu tarkoittaa, että avain osaa kaksi
-asiaa: luoda maksa-mitä-haluat-tippilinkin ja lukea tilisi maksut. Se ei voi lukea
-saldoasi, käynnistää maksatuksia, tehdä hyvityksiä eikä siirtää rahaa. Se *voi* lukea
-maksutietoja, ja niihin kuuluu se, mitä Stripe tietää maksajasta, kuten nimi tai
-sähköpostiosoite. Jos avain vuotaisi huomenna, joku voisi luoda tilillesi tippilinkkejä
-ja lukea noita tietoja, kunnes perut avaimen. Sitä kannattaa suojella.
+Käyttöönotto pyytää *rajoitettua* Stripe-API-avainta, ei live-salaisuusavainta — sellaiset me
+torjumme suoralta kädeltä. Rajoitettu tarkoittaa, että avain osaa vain muutaman asian: luoda
+maksa-mitä-haluat-tippilinkin, lukea tilisi maksut ja, jos kirjaudut Applella tai Googlella,
+ottaa käyttöön Stripen raportit meille. Se ei voi lukea saldoasi, käynnistää maksatuksia, tehdä
+hyvityksiä eikä siirtää rahaa. Se *voi* lukea maksutietoja, ja niihin kuuluu se, mitä Stripe
+tietää maksajasta, kuten nimi tai sähköpostiosoite. Jos avain vuotaisi huomenna, joku voisi
+luoda tilillesi tippilinkkejä ja lukea noita tietoja, kunnes perut avaimen. Sitä kannattaa
+suojella.
 
-**Ilman tiliä tuo avain ei koskaan päädy meille.** Se sijaitsee laitteen omassa
-avainnipussa ja lähetetään aina vain osoitteeseen `api.stripe.com` TLS-yhteydellä.
-Selainversiossa avainnippua ei ole: avain on kyseisen selaimen omassa tallennustilassa,
-joka suojaa heikommin, joten käytä sitä vain laitteella, johon luotat. Niin kauan kuin
-käytät vain Stripeä, yksikään live.tips-palvelin ei näe avaintasi eikä tippejäsi. Sovellus
-hakee kyllä julkiset valuuttakurssit ja lataa Googlen Firebase-ohjelmiston, eikä kummallekaan
-anneta avainta tai tippiä.
+**Yhdistämäsi avain pysyy omilla laitteillasi, olitpa kirjautunut sisään tai et.** Se sijaitsee
+laitteen omassa avainnipussa, ja sovellus käyttää sitä vain puhuakseen osoitteeseen
+`api.stripe.com` TLS-yhteydellä. Selainversiossa avainnippua ei ole: avain on kyseisen selaimen
+omassa tallennustilassa, joka suojaa heikommin, joten käytä sitä vain laitteella, johon luotat.
+Niin kauan kuin käytät vain Stripeä etkä tiliä, yksikään live.tips-palvelin ei näe avaintasi
+eikä tippejäsi. Sovellus hakee kyllä julkiset valuuttakurssit ja lataa Googlen
+Firebase-ohjelmiston, eikä kummallekaan anneta avainta tai tippiä.
 
-**Kun kirjaudut sisään, avain siirtyy meille** — koska avain, joka on olemassa vain
-yhdessä puhelimessa, ei voi palvella myös lavalla olevaa tablettia. Salaamme sen
-(salaisuuskohtaisella AES-256-avaimella, joka on itsessään Google Cloud KMS:n kietoma)
-ja tallennamme sen paikkaan, josta yksikään tili ei voi lukea sitä takaisin, ei edes
-omasi, ja jossa tietokantaan vilkaisu näyttää pelkkää salattua tekstiä. Funktiomme
-pystyvät purkamaan salauksen, koska ne käyttävät avainta puhuakseen Stripen kanssa
-puolestasi. Muuhun ne eivät sitä käytä, eikä sitä koskaan luovuteta enää laitteelle.
-Sanotaan se suoraan: sisäänkirjautuminen asettaa live.tips-palvelimen Stripen ja
-tippihistoriasi väliin. Ei koskaan rahaan — tietoon.
+**Kun kirjaudut sisään, avain pysyy silti sinulla.** Lavalla oleva tabletti saa sen vain, jos
+sinä viet sen sinne: liität sen, tai skannaat koodin ja avain kulkee kahden laitteesi välillä
+salattuna. Matkalla se kulkee palvelimemme kautta, emmekä voi avata sitä. Jos kirjaudut
+Applella tai Googlella, saamme Stripeltä avaimen sijasta *allekirjoitussalaisuuden*. Se
+todistaa, että raportti maksusta todella tuli Stripeltä, eikä se avaa tililläsi mitään.
+Säilytämme sen salattuna. Sanotaan loput suoraan: sisäänkirjautuminen asettaa
+live.tips-palvelimen Stripen ja tippihistoriasi väliin. Ei koskaan rahaan — tietoon.
+
+**Aiemmat versiot tekivät tämän toisin.** Ne siirsivät kirjautuneen artistin avaimen
+palvelimellemme. Jos yhdistit Stripen sillä tavalla, avain on edelleen siellä salattuna
+(salaisuuskohtaisella AES-256-avaimella, joka on itsessään Google Cloud KMS:n kietoma), ja
+funktiomme käyttävät sitä vain puhuakseen Stripen kanssa puolestasi. Se poistuu, kun yhdistät
+uuden avaimen sovelluksen nykyisessä versiossa. Sovellus pyytää sinua tekemään niin ja näyttää
+päivän, jonka jälkeen poistamme jäljellä olevat avaimet.
 
 ## Palvelimet, ja mitä ne eivät voi tehdä
 
@@ -69,12 +75,13 @@ pois noin 70 minuutin kuluessa. Se ei näe rahaa ja poistaa itsensä 90 päivän
 käyttämättömyyden jälkeen. Jos käytät vain Stripeä etkä koskaan kirjaudu sisään, välitin
 ei koskaan näe yhtäkään tippiä.
 
-**Stripe-puoli** on olemassa vasta, kun kirjaudut sisään. Koska avaimesi sijaitsee nyt
-meillä, sovelluksesi pyytää pientä joukkoa funktioitamme luomaan tippilinkkisi ja
-lukemaan tippisi kiinteän toimintolistan puitteissa. Jos avaimesi sallii webhookit,
-Stripe raportoi jokaisen tipin myös suoraan meille, joten settien välilläkin tulevat
-tipit saapuvat perille. Se on kopio tapahtumasta, ei kopio rahasta. Se ei voi siirtää
-senttiäkään, ja se palvelee aina vain sitä yhtä tiliä, johon se kuuluu.
+**Stripe-puoli** on olemassa vasta, kun kirjaudut Applella tai Googlella. Stripe raportoi
+tilisi maksuista meidän osoitteeseemme, joten tippisi tavoittavat kaikki laitteesi, myös
+settien välillä tulevat. Mukana ovat myös maksut, jotka eivät ole tippejä: luemme raportit
+erottaaksemme ne emmekä tallenna tällaisista maksuista mitään. Kaikki korttipäätteellä tehdyt
+maksut lasketaan tipeiksi. Se on kopio tapahtumasta, ei kopio rahasta. Se ei voi siirtää
+senttiäkään. (Vierastilillä ei ole tällaista osoitetta: sen laite kysyy tippejä Stripeltä itse
+ja tallentaa ne tilille.)
 
 Kumpikaan palvelin ei voi ottaa osuutta, koska kumpikaan ei ole lähelläkään rahaa.
 Eniten, mitä kumpikaan voi tehdä, on epäonnistua — eikä pelkkää Stripeä käyttävä,
@@ -87,15 +94,14 @@ tippipurkkisi, avaimesi ja tippihistoriasi elävät laitteellasi. (Jos kytket p�
 Revolutin, MobilePayn tai Monzon, myös yllä kuvattu välitin säilyttää tippisivuasi.)
 Mihinkään ei tarvitse rekisteröityä.
 
-Sisäänkirjautuminen — Applella, Googlella tai vieraana — on nyt mahdollista, ja se
-on olemassa yhdestä syystä: toista laitetta varten. Jos lavalla olevan tabletin ja
-taskussasi olevan puhelimen pitää näyttää sama ilta, jonkin täytyy istua niiden
-välissä, ja se jokin on Firestore, Googlen tietokanta. Bändisi, asetuksesi ja
-tippihistoriasi — fanien nimet ja viestit mukaan lukien — elävät siellä, samoin
-Stripe-avaimesi, yllä kuvatulla tavalla salattuna. Kukaan muu käyttäjä ei voi lukea sinun
-nurkkaasi. Me palvelun ylläpitäjänä teknisesti voimme, ja käytämme tuota pääsyä vain
-palvelun ylläpitämiseen, suojaamiseen ja korjaamiseen. Nimet ja viestit poistetaan
-24 kuukauden kuluttua. Itse sisäänkirjautuminen, Firebase Authentication, käsitellään
+Sisäänkirjautuminen — Applella, Googlella tai vieraana — on nyt mahdollista, ja se on olemassa
+yhdestä syystä: toista laitetta varten. Jos lavalla olevan tabletin ja taskussasi olevan
+puhelimen pitää näyttää sama ilta, jonkin täytyy istua niiden välissä, ja se jokin on
+Firestore, Googlen tietokanta. Bändisi, asetuksesi ja tippihistoriasi — fanien nimet ja viestit
+mukaan lukien — elävät siellä. Yhdistämäsi Stripe-avain ei ole siellä. Kukaan muu käyttäjä ei
+voi lukea sinun nurkkaasi. Me palvelun ylläpitäjänä teknisesti voimme, ja käytämme tuota pääsyä
+vain palvelun ylläpitämiseen, suojaamiseen ja korjaamiseen. Nimet ja viestit poistetaan 24
+kuukauden kuluttua. Itse sisäänkirjautuminen, Firebase Authentication, käsitellään
 Yhdysvalloissa.
 
 Se on todellinen muutos yksityisyystarinaan, ja se ansaitsee tulla sanotuksi suoraan sen

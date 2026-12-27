@@ -210,13 +210,16 @@ olan yoklama döngüsü; seyircinin görebileceği, hedefin ve son mesajın oldu
 olmayan bir yer; setler arasında bir yabancının tablete dokunmasını önleyen bir kilit; ve mekânın wi-fi'ı setin ortasında
 düştüğünde ne olacağına dair bin küçük karar katmanı.
 
-[live.tips](https://github.com/mekedron/live.tips) işte tam olarak bu — bu mimarinin bitmiş, MIT lisanslı hali. O beş
-izinli kısıtlı anahtar — artı kart okuyucuya dokundurularak verilen bahşişleri görmek için *Charges: Read* —,
-`/v1/events` üzerindeki imleç döngüsü, Product/Price/Payment Link oluşturma — hepsi sanatçının cihazında, kendi
-hesabına karşı çalışıyor. Hesap olmadan Stripe yolunda hiçbir live.tips sunucusu yok; ikinci bir cihaz için oturum
-açarsanız anahtar ve yoklama bizim sunucumuza taşınır. Hesapsız tarayıcı sürümünde anahtar gerçekten tarayıcının
-kendi deposunda durur, bu yüzden mümkün olduğunda yüklü bir uygulama kullanın. Hiçbir yerde live.tips bakiyesi yok;
-bunu ayrıca [live.tips parayla nasıl başa çıkıyor](post:how-live-tips-handles-money) yazısında anlattık.
+[live.tips](https://github.com/mekedron/live.tips) işte tam olarak bu — bu mimarinin bitmiş,
+MIT lisanslı hali. O beş izinli kısıtlı anahtar — artı kart okuyucuya dokundurularak verilen
+bahşişleri görmek için *Charges: Read* —, `/v1/events` üzerindeki imleç döngüsü,
+Product/Price/Payment Link oluşturma — hepsi sanatçının cihazında, kendi hesabına karşı
+çalışıyor. Hesap olmadan Stripe yolunda hiçbir live.tips sunucusu yok; ikinci bir cihaz için
+oturum açarsanız bağladığınız anahtar yine cihazlarınızda kalır, bahşişleriniz ise sunucumuza
+kaydedilir ve misafir değilseniz bunları bir webhook bildirir. Tarayıcı sürümünde anahtar
+gerçekten tarayıcının kendi deposunda durur, bu yüzden mümkün olduğunda yüklü bir uygulama
+kullanın. Hiçbir yerde live.tips bakiyesi yok; bunu ayrıca [live.tips parayla nasıl başa
+çıkıyor](post:how-live-tips-handles-money) yazısında anlattık.
 
 Kaynağı okuyun, istediğiniz parçaları alın ya da sadece kullanın. Bu yazının derdi şu: mimari ne bir sır ne de zor:
 **Stripe bahşiş kavanozunuzu bedavaya barındırır ve kısıtlı bir anahtar artı bir yoklama döngüsü, bir sanatçıyla kendi

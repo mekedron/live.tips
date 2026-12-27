@@ -9,8 +9,7 @@ import '../../widgets/lt_ui.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 
-/// In-app version of docs/onboarding/create-restricted-key.md — the full
-/// walkthrough with screenshots lives in the repository.
+/// The short version of docs/onboarding/create-restricted-key.md.
 class KeyGuideScreen extends ConsumerWidget {
   const KeyGuideScreen({super.key});
 
@@ -93,6 +92,21 @@ class KeyGuideScreen extends ConsumerWidget {
                 number: 2,
                 title: context.s.t('onboarding.key_guide.step2_title'),
                 body: context.s.t('onboarding.key_guide.step2_body'),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: OutlinedButton.icon(
+                    onPressed: () => openExternal(apiKeysDashboardUrl(
+                        livemode: ref.read(appStateProvider).tipJar?.livemode ??
+                            true)),
+                    icon: Icon(
+                      Icons.open_in_new_rounded,
+                      size: 18,
+                      color: c.textSecondary,
+                    ),
+                    label:
+                        Text(context.s.t('onboarding.key_guide.open_dashboard')),
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               _StepCard(
@@ -168,18 +182,6 @@ class KeyGuideScreen extends ConsumerWidget {
                         ? 'onboarding.key_guide.step6_body_web'
                         : 'onboarding.key_guide.step6_body',
                 }),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () => openExternal(apiKeysDashboardUrl(
-                    livemode:
-                        ref.read(appStateProvider).tipJar?.livemode ?? true)),
-                icon: Icon(
-                  Icons.open_in_new_rounded,
-                  size: 18,
-                  color: c.textSecondary,
-                ),
-                label: Text(context.s.t('onboarding.key_guide.open_dashboard')),
               ),
             ],
           ),

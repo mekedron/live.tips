@@ -208,14 +208,16 @@ backoff; en skærm, publikum kan se, med målet og den seneste besked; et sted t
 lås, så en fremmed ikke roder med tabletten mellem sættene; og laget af tusind små beslutninger om, hvad der sker, når
 spillestedets wifi ryger midt i sættet.
 
-Det er, hvad [live.tips](https://github.com/mekedron/live.tips) er — præcis denne arkitektur, færdigbygget, MIT-licenseret.
-Den begrænsede nøgle med de fem tilladelser — plus *Charges: Read*, for at se drikkepenge betalt på en kortlæser — markør-løkken
-mod `/v1/events`, oprettelsen af Product/Price/Payment Link — det
-hele kører på kunstnerens enhed mod kunstnerens egen konto. Uden en konto hos os er der ingen live.tips-server i Stripe-vejen;
-logger du ind for at få en enhed nummer to med, flytter nøglen og poll-løkken til vores. I browserversionen uden konto ligger
-nøglen faktisk i browserens egen lagring, så brug en installeret app, hvor du kan. Der er ingen
-live.tips-saldo noget sted, hvilket vi skrev om særskilt i
-[hvordan live.tips håndterer penge](post:how-live-tips-handles-money).
+Det er, hvad [live.tips](https://github.com/mekedron/live.tips) er — præcis denne arkitektur,
+færdigbygget, MIT-licenseret. Den begrænsede nøgle med de fem tilladelser — plus *Charges:
+Read*, for at se drikkepenge betalt på en kortlæser — markør-løkken mod `/v1/events`,
+oprettelsen af Product/Price/Payment Link — det hele kører på kunstnerens enhed mod kunstnerens
+egen konto. Uden en konto er der ingen live.tips-server i Stripe-vejen; logger du ind for at få
+en enhed nummer to med, bliver den nøgle, du forbinder, stadig på dine enheder, og dine
+drikkepenge gemmes på vores server, meldt af en webhook, medmindre du er gæst. I
+browserversionen ligger nøglen faktisk i browserens egen lagring, så brug en installeret app,
+hvor du kan. Der er ingen live.tips-saldo noget sted, hvilket vi skrev om særskilt i [hvordan
+live.tips håndterer penge](post:how-live-tips-handles-money).
 
 Læs koden, tag de dele, du vil have, eller brug den bare. Pointen med dette indlæg er, at arkitekturen hverken er en hemmelighed
 eller svær: **Stripe hoster din drikkepengekrukke gratis, og en begrænset nøgle plus en poll-løkke er alt, hvad der står mellem

@@ -81,6 +81,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         clientFor: _client,
         guest: ref.read(artistKindProvider) == ArtistKind.guest,
         repairDelay: ref.read(stripeRepairDelayProvider),
+        termsAccepted: repo.fetchTermsAccepted,
         stillHere: () =>
             ref.mounted &&
             !_leaving.contains(repo.uid) &&
@@ -98,22 +99,43 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   /// Makes [key] the open band's key on this device. Throws
   /// [StripeConnectException] or [StripeApiException].
+  ///
+  /// [termsLanguage] is the language of the acceptance line ([LegalNotice])
+  /// beside the button. Pressing the button is then the acceptance, and it is
+  /// on the server before anything else happens. Null means the line was not
+  /// on screen, and nothing is recorded.
   Future<StripeConnectResult> connect(
     String key, {
     required TipPageDraft draft,
     bool changeAccount = false,
+    String? termsLanguage,
   }) {
     // Taken before the wait: by the time it is over another band can be open.
     final repo = _repo;
     final bandId = ref.read(appStateProvider).accountId;
+    final accepted = repo == null || termsLanguage == null
+        ? null
+        : ref
+            .read(authControllerProvider.notifier)
+            .recordTermsAcceptance(repo.uid, termsLanguage);
     return _inTurn(() async {
       if (repo == null || _repo != repo) {
         throw const StripeConnectException(StripeConnectFailure.server);
       }
+      // Without a network the write waits for one. The device keeps the
+      // acceptance, and the connector finds that the server lacks it.
+      await accepted?.timeout(ref.read(termsWritePatienceProvider),
+          onTimeout: () {});
       final StripeConnectResult result;
       try {
         result = await _connector(repo).connect(bandId, key.trim(),
             draft: draft, changeAccount: changeAccount);
+      } on StripeConnectException catch (e) {
+        // The artist did accept; it only has not reached the server.
+        if (accepted != null && e.failure == StripeConnectFailure.terms) {
+          throw const StripeConnectException(StripeConnectFailure.server);
+        }
+        rethrow;
       } finally {
         await _showLeftovers();
       }
@@ -1043,6 +1065,10 @@ class StripeTipLinkOff implements Exception {
 /// See [StripeConnector.repairDelay].
 final stripeRepairDelayProvider =
     Provider<Duration>((ref) => const Duration(seconds: 3));
+
+/// How long a connect waits for the acceptance of the terms to be written.
+final termsWritePatienceProvider =
+    Provider<Duration>((ref) => const Duration(seconds: 10));
 
 /// Null where there is no account to move a key in.
 final keyTransfersProvider = Provider<KeyTransfers?>((ref) {

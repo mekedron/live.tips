@@ -1,8 +1,8 @@
 ---
 title: Kullanım Koşulları
 description: live.tips ücretsiz ve açık kaynaklı bir yazılımdır. Ödeme sağlayıcısı değiliz, paranızı asla elimizde tutmayız ve göremediğimiz bahşişler hakkında söz vermeyiz. Ayrıntılar, sade bir dille.
-updated: 2026-12-23
-updated_label: Son güncelleme 23 Aralık 2026
+updated: 2026-12-27
+updated_label: Son güncelleme 27 Aralık 2026
 ---
 
 Bu koşullar live.tips uygulamasını, bu web sitesini, isteğe bağlı live.tips **hesabını** ve
@@ -12,9 +12,11 @@ değil, bir ekip değil — ve
 [MIT lisansı](https://github.com/mekedron/live.tips/blob/main/LICENSE) altında ücretsiz ve
 açık kaynaklı yazılım olarak yayımlanır.
 
-Bu koşulları, bir hesap veya bahşiş sayfası oluşturduğunuzda kabul edersiniz. Kabul etmiyorsanız bunları
-oluşturmayın. Hayranlara ilişkin kurallar, sorumluluğumuzun sınırları ve içeriğe ilişkin kurallar,
-barındırılan hizmeti kullanan herkes için geçerlidir.
+Bu koşulları, bir hesap veya bahşiş sayfası oluşturduğunuzda ya da uygulama, devam ederek
+bunları kabul ettiğinizi düğmenin yanında belirtirken hesabınıza bir Stripe anahtarı
+bağladığınızda kabul edersiniz. Kabul etmiyorsanız bunların hiçbirini yapmayın. Hayranlara
+ilişkin kurallar, sorumluluğumuzun sınırları ve içeriğe ilişkin kurallar, barındırılan hizmeti
+kullanan herkes için geçerlidir.
 
 live.tips ile performans sergiliyorsanız **en az 18 yaşında** olmanız ya da ebeveyninizin veya vasinizin
 onayını almış olmanız gerekir.
@@ -109,16 +111,29 @@ Bir hesabınız varsa:
   gerektirir.
 - **Yayımladıklarınız.** Sanatçı adınız ve mesajınız herkese açık bir bahşiş sayfasında görünür;
   bunları hukuka uygun ve size ait tutun.
-- **Stripe anahtarınız.** O, kendi oluşturduğunuz kısıtlı bir anahtardır. **Hesap yokken
-  yalnızca cihazınızda durur.** Oturum açarsanız sunucumuza taşınır; orada şifreli olarak
-  saklanır ve hiçbir hesap, sizinki bile, onu geri okuyamaz. Sunucumuz onun şifresini çözebilir
-  ve bunu yalnızca sizin adınıza Stripe hesabınıza ulaşmak için yapar; cihazlarınız anahtarı
-  yalnızca bizim aracılığımızla kullanır. Oturum açmışken bir anahtar bağlayarak, onu bahşiş
-  bağlantılarınızı oluşturmak ve yönetmek, bahşiş kayıtlarınızı okumak ve anahtar izin veriyorsa bir webhook
-  kaydetmek için kullanmamıza yetki verirsiniz. Yalnızca listelediğimiz izinleri verin. Stripe'ın koşulları
-  uyarınca Stripe hesabınızdan siz sorumlu olmaya devam edersiniz: anahtarı tutan bir cihaza, nakde
-  davrandığınız gibi davranın ve bir cihaz kaybolursa anahtarı Stripe panelinizden iptal edin. Elimizdeki bir
-  anahtarın açığa çıkmış olabileceğini öğrenirsek, size gereksiz gecikme olmaksızın bildiririz.
+- **Stripe anahtarınız.** O, kendi oluşturduğunuz kısıtlı bir anahtardır. **Uygulamanın güncel
+  sürümünde bağladığınız bir anahtar yalnızca kendi cihazlarınızda durur**, hesabınız olsa da
+  olmasa da. Sunucumuz onu, siz cihazlarınız arasında taşırken bile okuyamaz. Uygulama onu
+  bahşiş bağlantılarınızı oluşturmak ve yönetmek ve bahşiş kayıtlarınızı okumak için kullanır.
+  Apple veya Google ile oturum açarsanız uygulama onu bir webhook kaydetmek için de kullanır ve
+  Stripe'ın bunun ardından gönderdiği ödeme bildirimlerini almamıza, webhook'un imzalama
+  sırrını tutmamıza ve bahşişleri saklamamıza yetki verirsiniz. Yalnızca uygulamanın
+  listelediği izinleri verin. Stripe'ın koşulları uyarınca Stripe hesabınızdan siz sorumlu
+  olmaya devam edersiniz: anahtarı tutan bir cihaza, nakde davrandığınız gibi davranın,
+  anahtarı yalnızca size ait bir cihaza taşıyın ve bir cihaz kaybolursa anahtarı Stripe
+  panelinizden silin. Bizde açabileceğimiz bir kopyası yoktur ve kaybolan bir anahtarı size
+  geri veremeyiz.
+- **Hâlâ bizde duran bir Stripe anahtarı.** Stripe'ı, uygulamanın önceki bir sürümünde oturum
+  açmışken bağladıysanız, o anahtar şifreli olarak hâlâ sunucumuzdadır ve sunucumuz onu
+  yalnızca, yetki verdiğiniz gibi, sizin adınıza Stripe hesabınıza ulaşmak için kullanır. Bu,
+  uygulamanın güncel sürümünde yeni bir anahtar bağladığınızda sona erer: o zaman bizdeki
+  kopyayı sileriz. Uygulama sizden bunu yapmanızı isteyecek ve son günü gösterecek. Bu gün
+  herkes için aynıdır: uygulamanın bunu sanatçılardan ilk kez istemeye başlamasından 30 gün
+  sonrası; uygulamayı daha geç açsanız bile. **O günden sonra kalan anahtarları sileriz** ve
+  siz yeni bir anahtar bağlayana kadar kartlı bahşişlerin uygulamaya gelmesi durabilir. Paranız
+  bundan etkilenmez.
+- **Bir sır açığa çıkarsa.** Elimizdeki bir Stripe anahtarının ya da imzalama sırrının açığa
+  çıkmış olabileceğini öğrenirsek, size gereksiz gecikme olmaksızın bildiririz.
 - **Gruplarınız ve ekrana koyduğunuz hayran mesajları.** Bir ad ve bir mesaj, insan dolu bir
   salona gösterilir ve orada ne gösterdiğiniz sizin sorumluluğunuzdadır. live.tips bunları görünmeden önce
   denetlemez.

@@ -1,8 +1,8 @@
 ---
 title: Integritetspolicy
 description: live.tips sätter inga egna kakor, har inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
-updated: 2026-12-23
-updated_label: Senast uppdaterad 23 december 2026
+updated: 2026-12-27
+updated_label: Senast uppdaterad 27 december 2026
 ---
 
 live.tips är en dricksburk med öppen källkod för artister. Den drivs av **Nikita Rabykin**, en
@@ -26,9 +26,14 @@ namn så länge du behåller bandet” än påstår att vi inte sparar något oc
   använder den bara för att skriva till dig om själva tjänsten, aldrig för marknadsföring.
 - **Vi rör aldrig dina pengar.** Dricksen går direkt från fansen till artistens eget
   konto hos Stripe, Revolut, MobilePay eller Monzo. Vi finns inte i den vägen.
-- **Utan konto och med enbart Stripe når din nyckel och dina dricksar aldrig någon live.tips-server.**
-  Loggar du in ändras det: din Stripe-nyckel flyttas till vår server och dina dricksar går via oss, så att vi kan lägga dem på dina andra enheter. Det är den ärliga kostnaden för att logga
-  in, och den redovisas i sin helhet nedan.
+- **Utan konto och med enbart Stripe når din nyckel och dina dricksar aldrig någon
+  live.tips-server.** Loggar du in går dina dricksar via oss, så att vi kan lägga dem på dina
+  andra enheter. Det är den ärliga kostnaden för att logga in, och den redovisas i sin helhet
+  nedan.
+- **En Stripe-nyckel som du kopplar i den nuvarande appen stannar på dina enheter,** vare sig
+  du är inloggad eller inte. Vår server kan inte läsa den. Nycklar som inloggade artister
+  kopplade i en tidigare version finns fortfarande på vår server, krypterade, tills artisten
+  går över eller vi raderar dem. Se *Stripe-nycklar vi fortfarande har*.
 - **Pushnotiser är nya, valfria och bara för inloggade konton.** Ingenting pushas till en enhet
   som aldrig slagit på dem, och en enhet utan konto får aldrig någon alls.
 - Servrarna vi kör ligger på Googles **Firebase**. De finns där ifall en artist slår på Revolut,
@@ -39,10 +44,13 @@ namn så länge du behåller bandet” än påstår att vi inte sparar något oc
 
 - **Vi är personuppgiftsansvariga** (den som bestämmer varför och hur uppgifter används) för konton
   och enheter, för säkerhet och missbruksskydd, för besöksstatistik och för mejl om tjänsten.
-- **Artisten är personuppgiftsansvarig för sina fans dricksar**: namnen, hälsningarna, beloppen och
-  låtönskningarna. Dem hanterar vi åt artisten, som artistens personuppgiftsbiträde, enligt vårt
-  [Personuppgiftsbiträdesavtal](/sv/dpa/). Är du ett fan kan du kontakta artisten eller oss; vi för
-  vidare det som gäller artisten och hjälper artisten att svara.
+- **Artisten är personuppgiftsansvarig för sina fans dricksar**: namnen, hälsningarna, beloppen
+  och låtönskningarna. Detsamma gäller de andra betalningar som Stripe rapporterar till oss
+  från artistens konto. Båda delarna hanterar vi åt artisten, som artistens
+  personuppgiftsbiträde, enligt vårt [Personuppgiftsbiträdesavtal](/sv/dpa/). Är du ett fan,
+  eller har du betalat artisten för något annat, är det artisten som svarar för dina uppgifter.
+  Du kan kontakta artisten eller oss; vi för vidare det som gäller artisten och hjälper
+  artisten att svara.
 
 ## Den här webbplatsen
 
@@ -145,9 +153,9 @@ Servern är **Firebase**, alltså Google. Det finns tre sätt att ha ett konto:
   (Med Apple kan du dölja din e-post; Apple ger oss då en reläadress i stället, och lämnar över
   ditt namn bara allra första gången du loggar in.)
 - **Ett gästkonto** — ett anonymt konto utan e-post och utan namn. Det synkar och det kan
-  återkallas, men det finns inget att återställa det med om du tappar enheten. Det är ett uid och
-  inget mer. Din Stripe-nyckel lagras på samma sätt som för vilket annat konto som helst, men ett
-  gästkonto får inga pushnotiser.
+  återkallas, men det finns inget att återställa det med om du tappar enheten. Det är ett uid
+  och inget mer. Kortdricks fungerar annorlunda för en gäst, se *Din Stripe-nyckel när du
+  loggar in*, och ett gästkonto får inga pushnotiser.
 
 **Vi kan se den e-postadressen och det namnet.** De syns i vår Firebase-konsol, i listan över
 konton. Vi använder dem för att driva ditt konto och, sällan, för att skriva till dig om själva
@@ -164,47 +172,137 @@ Därinne:
 | Vad | Varför det finns där |
 | --- | --- |
 | Dina **band** — namn, inställningar för dricksburk och betalsätt, affischtext, mål, och din **låtönskningslista** | så att ett band finns på varje enhet du loggar in på |
+| **Läget för varje bands Stripe-koppling** — test eller live, nyckelns typ och dess fyra sista tecken (`rk_live_…wxyz`), när du kopplade, vårt id för kopplingen, Stripes id för webhooken, och när Stripe först nådde oss | så att varje enhet kan visa om kortdricks är kopplat |
+| En **lista över lagrade kortdricksar** — Stripes id för varje dricks, var i din historik den finns och när vi lagrade den, utan namn och utan hälsningar | så att en dricks som rapporteras två gånger lagras en gång |
 | **Appinställningar**, inklusive dina notisinställningar | så att en enhet du lägger till redan är konfigurerad |
 | **Sessionsposter och drickshistorik** — inklusive **namnen och hälsningarna som fansen bifogar sin dricks**, och varje **låt ett fan önskat** | eftersom den historiken är precis vad du bad om att få se på den andra enheten |
 | Den **livesession** som pågår just nu | så att en andra skärm kan haka på kvällens set |
-| Dina **enheter** — namnet var och en ger sig själv (”Nikitas iPhone”), dess plattform och modell, dess gränssnittsspråk, när den sågs första och senaste gången, och (om du slog på notiser) en **push-token** | så att Inställningar → Säkerhet kan lista dem, så att en notis når rätt enhet på rätt språk, och du kan återkalla en |
+| Dina **enheter** — namnet var och en ger sig själv (”Nikitas iPhone”), dess plattform och modell, dess gränssnittsspråk, om den är en delad enhet för spelstället, för vilka band den håller en Stripe-nyckel och den nyckelns fyra sista tecken, när den sågs första och senaste gången, och (om du slog på notiser) en **push-token** | så att Inställningar → Säkerhet kan lista dem, så att appen kan tala om för dig var din nyckel finns, så att en notis når rätt enhet på rätt språk, och så att du kan återkalla en |
 | Ett litet **profildokument** — kontonamnet du valde, vilken leverantör du använde, vilken version av villkoren du accepterade, på vilket språk och när, och när appen första gången visade dig en ändring av dem | så att kontoväxlaren kan sätta en etikett på det, och så att vi vet vilka villkor som gäller för dig |
 | Ett **klockflöde** — en begränsad lista över nyliga dricksar och låtönskningar som kom in medan inget set pågick | så att du kan ta igen det du missade |
 
-Och nu det viktiga, rakt ut: **utan konto och med bara Stripe når ett fans namn och hälsning aldrig
-vår server. Med konto lagras de på Googles servrar under artistens uid, som en del av den artistens
-egen synkade historik**, och — som de två nästa avsnitten förklarar — **är det nu vår server som
-skriver dit dem.** Inget annat konto kan läsa dem, och ingenting härleds ur dem. Som driftansvariga
-har vi teknisk åtkomst till databasen, och vi använder den bara för att driva, säkra och reparera
-tjänsten. Namnen och hälsningarna tas bort efter **24 månader**; beloppen finns kvar så länge bandet
-gör det.
+Och nu det viktiga, rakt ut: **utan konto och med bara Stripe når ett fans namn och hälsning
+aldrig vår server. Med konto lagras de på Googles servrar under artistens uid, som en del av
+den artistens egen synkade historik**, och — som de följande avsnitten förklarar — **är det nu
+för det mesta vår server som skriver dit dem.** Inget annat konto kan läsa dem, och ingenting
+härleds ur dem. Som driftansvariga har vi teknisk åtkomst till databasen, och vi använder den
+bara för att driva, säkra och reparera tjänsten. Namnen och hälsningarna tas bort efter **24
+månader**; beloppen finns kvar så länge bandet gör det.
 
 Att logga ut sätter tillbaka enheten i det lokala läget. Det raderar inte kontots data — se
 *Att radera saker* nedan.
 
-#### Din Stripe-nyckel flyttas till vår server när du loggar in
+#### Din Stripe-nyckel när du loggar in
 
-Detta är den största förändringen, och den mest värd att läsa.
+**En nyckel som du kopplar i den nuvarande appen stannar på dina enheter.** Appen sparar den på
+enheten där du klistrar in den och använder den bara för att prata med Stripe. Vår server kan
+inte läsa den eller använda den. Nyckeln passerar genom vår server bara om du flyttar den till
+en annan enhet, och då är den krypterad och vi kan inte öppna den. Detta gäller med konto, som
+gäst och utan konto.
 
-**Utan konto lämnar din begränsade Stripe-nyckel aldrig din enhet.** Det är Läge ett, och det är
-oförändrat.
+- **I en installerad app** ligger nyckeln i enhetens nyckelring.
+- **I en webbläsare ligger en inloggad artists nyckel nu också i den webbläsarens egen
+  lagring.** Det är ett svagare skydd än en nyckelring: ett skadligt skript på vår sida skulle
+  kunna läsa den. Använd webbläsarversionen bara på en enhet du litar på, och välj hellre en
+  installerad app där du kan.
+- **En annan enhet får nyckeln bara om du lägger den där,** genom att klistra in den eller
+  genom att flytta den, se nedan. En enhet utan nyckeln kör ändå set och visar dina dricksar.
+- **En delad enhet för spelstället får aldrig någon nyckel.**
 
-**Loggar du in lämnar den — till oss.** Nyckeln krypteras (en AES-256-nyckel per hemlighet, som i
-sin tur omsluts av Google Cloud KMS) och lagras på vår server, där **inget konto kan läsa tillbaka
-den, inte ens ditt**. Våra Cloud Functions kan dekryptera den: det är så de pratar med Stripe å
-dina vägnar, och det enda de använder den till. Den lämnas aldrig till en enhet igen.
+#### Vad vi har i stället för nyckeln
 
-Eftersom nyckeln nu bor hos oss **når din app Stripe genom vår server**, med en smal, fast lista
-av operationer: att skapa din drickslänk, att skapa en länk för låtönskning, och att läsa dina
-egna dricksar. Under ett set passerar dricksarna vår server på väg till din skärm och sparas i
-ditt kontos historik (se nedan). Om din nyckel också har Stripes webhook-behörighet, som vi inte
-ber om, registrerar vi en webhook på ditt Stripe-konto, och då berättar Stripe för oss om varje
-dricks direkt, även mellan set.
+Om du är inloggad med Apple eller Google sätter appen upp en **webhook** i ditt Stripe-konto,
+så att kortdricks når alla dina enheter. Det är en adress på vår server dit Stripe rapporterar
+betalningar. För varje band sparar vi:
 
-Så, sagt utan omskrivning: **för ett inloggat konto finns det nu en live.tips-server i vägen
-mellan Stripe och din historik.** Vi rör fortfarande aldrig pengarna — en kortdricks skapas mot
-ditt Stripe-konto, hamnar i ditt Stripe-saldo och betalas ut enligt ditt Stripe-schema, precis
-som förr. Det som ändrades är *data*vägen, inte *penga*vägen. Loggar du aldrig in gäller inget av
+- webhookens **signeringshemlighet**. Den bevisar att en rapport verkligen kommer från Stripe.
+  Den ger ingen åtkomst till ditt Stripe-konto. Vi lagrar den krypterad (en AES-256-nyckel per
+  hemlighet, som i sin tur omsluts av Google Cloud KMS);
+- **id:n** för ditt konto, bandet, webhooken och den webhook som den ersatte, och om den är i
+  testläge eller liveläge;
+- id:n för din **drickslänk** och dina **länkar för låtönskningar**, tidigare länkar inräknade,
+  med låttitlarna, så att vi kan känna igen en dricks;
+- ett slumpmässigt **märke** som visar vilka av dina band som delar ett och samma Stripe-konto,
+  så att en kortläsarbetalning räknas en gång;
+- **när** du kopplade, när Stripe först nådde oss, och hur långt vi har kommit med att lista
+  dina äldre dricksar.
+
+Inget konto kan läsa den här posten, inte ens ditt. De delar som din app behöver finns i
+tabellen ovan. Posten försvinner när du kopplar från Stripe, tar bort bandet eller raderar
+kontot.
+
+**Ett gästkonto har ingen webhook, och när en gästs nyckel väl bara finns på gästens enhet har
+vi ingen sådan post för den.** Kortdricks kommer in bara medan appen är öppen på enheten som
+håller nyckeln. Den enheten frågar Stripe själv och sparar dricksarna i gästens konto. Detsamma
+gäller en inloggad artist vars nyckel inte tillåter webhooks, tills artisten skapar en ny.
+
+#### Vad Stripe rapporterar till oss, även när det inte är dricks
+
+En webhook kan inte begränsas till dricks. **Stripe rapporterar varje slutfört köp i kassan och
+varje lyckad betalning på ditt Stripe-konto till oss,** även sådana som inte har något med
+live.tips att göra. En sådan rapport kan innehålla det Stripe vet om betalaren, till exempel
+ett namn, en e-postadress, ett belopp och de sista siffrorna på ett kort.
+
+Vår server läser varje rapport för att avgöra om det är en dricks. **En dricks** är en
+betalning genom någon av dina live.tips-länkar, eller en betalning på en kortläsare.
+Kortläsarbetalningar bär inget som skiljer dricks från försäljning, så **varenda en av dem
+räknas som dricks**, utan namn. När appen för första gången hämtar in tidigare dricks ser den
+tillbaka som längst till två dagar innan du skapade bandet, så kortläsarförsäljning från tiden
+innan du kopplade Stripe kan också dyka upp som dricks. Om du också säljer saker med en
+kortläsare, använd ett separat Stripe-konto för det.
+
+**Av allt annat lagrar vi ingenting:** inget namn, inget belopp, ingen kopia av rapporten och
+ingen loggpost med dess innehåll.
+
+Medan du kopplar rapporterar Stripe också en ändring av din betalningslänk. Appen gör den
+ändringen för att testa kopplingen, och rapporten innehåller ingenting om någon betalare.
+
+#### Att flytta nyckeln till en annan enhet
+
+Du kan flytta nyckeln mellan två enheter som är inloggade på ditt konto. Den ena visar en kod,
+den andra skannar den. **Nyckeln passerar genom vår server krypterad, och vi kan inte öppna
+den:** det som öppnar den finns bara i koden på skärmen, och det når aldrig oss. Medan flytten
+är öppen håller vi också id:n för bandet och för enheten som bad om nyckeln. Den krypterade
+nyckeln kan hämtas i fem minuter, och bara från ditt konto. Posten raderas när den andra
+enheten har nyckeln, annars inom ungefär 15 minuter.
+
+#### Stripe-nycklar vi fortfarande har
+
+Tidigare versioner av appen flyttade en inloggad artists eller en gästs nyckel till vår server.
+Om du kopplade Stripe på det sättet gäller detta tills du går över:
+
+- **Nyckeln finns fortfarande på vår server,** krypterad på samma sätt som
+  signeringshemligheten. Inget konto kan läsa tillbaka den, inte ens ditt. Vår server kan
+  dekryptera den.
+- **Vi använder den bara för att nå Stripe åt dig:** för att skapa och ändra dina drickslänkar
+  och länkar för låtönskningar, för att läsa dina dricksar, och för att hantera en webhook där
+  nyckeln tillåter en. Din app når Stripe genom vår server för detta.
+- **Tillsammans med nyckeln sparar vi** id:n för ditt konto och bandet, och din drickslänk och
+  dina länkar för låtönskningar med låttitlarna. Om nyckeln tillät en webhook sparar vi också
+  dess id och signeringshemlighet.
+- **När vi läser dina dricksar stöter vår server också på de andra betalningarna på ditt
+  Stripe-konto.** Vi lagrar ingenting av dem.
+- **En tidigare version av appen fungerar fortfarande på det här sättet,** även för en nyckel
+  som du kopplar i den nu, så länge vår server tar emot nycklar från den. Uppdatera appen för
+  att behålla en ny nyckel på din enhet.
+
+**Hur det upphör.** Appen kommer att be dig skapa en ny nyckel i Stripe, som sedan stannar på
+din enhet. När den gör det visar den sista dagen för detta. Tiden är 30 dagar, och den börjar
+för alla på samma dag. **Så snart din nya nyckel är kopplad raderar vi vår kopia av den
+gamla.** Radera den gamla nyckeln i Stripe också; appen visar dig vilken det är.
+
+**Om du inte går över i tid raderar vi den lagrade nyckeln efter den dagen.** Det kan ta en tid
+efter den dagen. Tills den är raderad förblir nyckeln krypterad, och vi använder den bara så
+som beskrivs ovan. Fans kan fortfarande betala dig, men kortdricks kanske inte längre kommer in
+i appen förrän du kopplar en ny nyckel. Vi behåller bandets post över drickslänkar, utan
+nyckeln, så att dina länkar fortfarande känns igen när du kommer tillbaka.
+
+#### Vad inloggningen ändrar
+
+Sagt utan omskrivning: **för ett inloggat konto finns det en live.tips-server i vägen mellan
+Stripe och din historik.** Vi rör fortfarande aldrig pengarna — en kortdricks skapas mot ditt
+Stripe-konto, hamnar i ditt Stripe-saldo och betalas ut enligt ditt Stripe-schema. Det som
+ändras när du loggar in är *data*vägen, inte *penga*vägen. Loggar du aldrig in gäller inget av
 detta, och appen pratar fortfarande direkt med `api.stripe.com` och med ingen annan.
 
 #### Att lägga till en enhet med QR-kod
@@ -213,7 +311,8 @@ För att lägga till en enhet visar du en QR-kod från en enhet som redan är in
 slumpmässig, **kan bara användas en gång, och går ut efter två minuter**, och den nya enheten
 får ingenting förrän du trycker *bekräfta* på den gamla. Medan den handskakningen är öppen
 håller vi koden, namnet den nya enheten gav sig själv, och dess plattform — och posten raderas
-när koden går ut. En fotograferad QR-kod är värdelös utan din bekräftande tryckning.
+när koden går ut. En fotograferad QR-kod är värdelös utan din bekräftande tryckning. Att lägga
+till en enhet ger den aldrig din Stripe-nyckel.
 
 ## Låtönskningar
 
@@ -248,9 +347,9 @@ på den.
 
 ## Var allt detta fysiskt finns
 
-Cloud Firestore, våra Cloud Functions och Cloud KMS-nyckeln som omsluter din Stripe-hemlighet finns i
-**Europeiska unionen** — databasen i Googles multiregion `eur3`, funktionerna och nyckelringen i
-`europe-west1`.
+Cloud Firestore, våra Cloud Functions och Cloud KMS-nyckeln som skyddar hemligheterna ovan
+finns i **Europeiska unionen** — databasen i Googles multiregion `eur3`, funktionerna och
+nyckelringen i `europe-west1`.
 
 **Firebase Authentication körs i USA.** Om du loggar in behandlas ditt användar-id där och, om du inte
 är gäst, din e-postadress och ditt namn. Firebase Cloud Messaging, som förmedlar pushnotiser, kan
@@ -284,12 +383,17 @@ Hur dina dricksar når dig beror på läget:
 - **Utan konto** läser artistens app sin egen dricks från Stripe med artistens egen begränsade
   nyckel — rakt från enheten till `api.stripe.com`. **Det finns ingen live.tips-server i den
   vägen.**
-- **När du är inloggad** bor nyckeln på vår server (krypterad, enligt ovan), och appen läser
-  dricksarna genom den servern. Om nyckeln tillåter webhooks rapporterar Stripe också varje dricks
-  direkt till oss. Dricksarna sparas i den artistens egen Firestore-historik. **I det här läget
+- **När du är inloggad med Apple eller Google** rapporterar Stripe betalningar till vår server,
+  och vi sparar dricksarna i den artistens egen Firestore-historik. En enhet som håller nyckeln
+  läser också dricksar från Stripe själv, under ett set och för att komma ikapp med tidigare
+  dricksar, och skickar dem till vår server, som lagrar varje dricks en gång. **I det här läget
   finns det en live.tips-server i vägen** — för dricksdatan, aldrig för pengarna. Ett fans namn
   och hälsning, om de lämnade någon, färdas med dricksen in i den artistens egen historik och
-  stannar där.
+  stannar där. Med varje dricks sparar vi Stripes referens för betalningen.
+- **Som gäst** läser enheten dricksarna direkt från Stripe och sparar dem i gästens egen
+  Firestore-historik.
+- **Medan vi fortfarande har en tidigare nyckel** läser appen dricksar från Stripe genom vår
+  server.
 
 ## Reläet — bara om Revolut, MobilePay eller Monzo är påslagna
 
@@ -374,11 +478,11 @@ veta om saken används över huvud taget. Det är en siffra. Den innehåller ing
 
 | Vem | Vad de får | Varför |
 | --- | --- | --- |
-| **Google (Firebase)** | Konton, en inloggad artists synkade data, den krypterade Stripe-nyckeln, reläet, push-tokens och leverans, serverloggar | Det valfria kontot, det valfria reläet och pushnotiser |
-| **Google Cloud KMS** | Nyckeln som omsluter en inloggad artists Stripe-hemlighet (aldrig hemligheten i klartext) | Att hålla den lagrade Stripe-nyckeln oläsbar i vila |
+| **Google (Firebase)** | Konton, en inloggad artists synkade data, den krypterade signeringshemligheten, en Stripe-nyckel vi fortfarande har (krypterad), en nyckel på väg mellan två enheter (krypterad, och vi kan inte öppna den), rapporterna Stripe skickar oss, reläet, push-tokens och leverans, serverloggar | Det valfria kontot, det valfria reläet och pushnotiser |
+| **Google Cloud KMS** | Nycklarna som omsluter en signeringshemlighet eller en Stripe-nyckel vi fortfarande har (aldrig hemligheten i klartext) | Att hålla dem oläsbara i vila |
 | **Apple** | Din inloggning, om du använder Logga in med Apple, och pushnotiser på Apple-enheter | Inloggning och push |
 | **Växelkurstjänster** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | IP-adressen för enheten som frågar efter dagens kurser | Att visa belopp i en och samma valuta |
-| **Stripe** | Fansens betalningsuppgifter, som självständig personuppgiftsansvarig; och, för en inloggad artist, förfrågningarna vår server gör med artistens nyckel och eventuella drickshändelser skickade till vår webhook | Kortdricks |
+| **Stripe** | Fansens betalningsuppgifter, som självständig personuppgiftsansvarig; förfrågningarna appen gör med artistens nyckel, direkt från enheten; och, medan vi fortfarande har en tidigare nyckel, förfrågningarna vår server gör med den | Kortdricks |
 | **Cloudflare** | IP-adress och user-agent för alla som laddar den här webbplatsen; besöksstatistiken som beskrivs ovan; och fansens IP, för Turnstile-kontrollen på drickssidan. Och vår DNS. | Att leverera och skydda webbplatsen, räkna besök och hålla bottar borta från dricksformuläret |
 | **Resend** | E-postadressen, namnet och texten i ett meddelande vi skickar till en inloggad användare | Att skicka e-post från live.tips |
 | **GitHub** | IP-adress och user-agent för alla som laddar den här webbplatsen | Att hosta webbplatsen |
@@ -389,12 +493,15 @@ Vi säljer ingenting till någon, och det finns ingen annan på den listan.
 
 ## Rättslig grund, om du behöver en (GDPR)
 
-- Att köra ett konto du bett om, att synka dina egna data till dina egna enheter, att hålla din
-  Stripe-nyckel, att köra reläet för en artist som slagit på det, och att skicka en push du slagit på:
-  **fullgörande av ett avtal** med artisten, artikel 6.1 b.
-- Att visa ett fans dricks på artistens skärm och bevara den i artistens historik: **berättigat
-  intresse**, artikel 6.1 f. Intresset är artistens: att se och dokumentera den dricks artisten får.
-  Namn och hälsning är valfria, och du kan invända.
+- Att köra ett konto du bett om, att synka dina egna data till dina egna enheter, att koppla
+  ditt Stripe-konto, att föra en krypterad nyckel mellan dina enheter, att hålla en tidigare
+  Stripe-nyckel tills du går över, att köra reläet för en artist som slagit på det, och att
+  skicka en push du slagit på: **fullgörande av ett avtal** med artisten, artikel 6.1 b.
+- För fansens dricksar, och för de andra betalningar vi ser på en artists Stripe-konto, är det
+  artisten som bestämmer och vi som agerar åt artisten. Den rättsliga grunden är därför
+  artistens: normalt **berättigat intresse**, artikel 6.1 f, av att se och dokumentera de
+  dricksar artisten får och av att hitta dem bland sina betalningar. Namn och hälsning är
+  valfria, och du kan invända. Av betalningar som inte är dricks lagrar vi ingenting.
 - Rate limiting, Turnstile, kvoter baserade på hashade IP-adresser och återkallande av enheter:
   **berättigat intresse**, artikel 6.1 f, av att hålla en gratis, öppen tjänst från att förstöras av bottar och
   bedrägeri, och av att hålla artisters konton säkra.
@@ -403,35 +510,51 @@ Vi säljer ingenting till någon, och det finns ingen annan på den listan.
   projektet används och av att berätta för dess användare vad som påverkar dem. Du kan när som
   helst invända mot båda.
 
-Du är inte skyldig att ge oss några uppgifter. Utan konto kan vi helt enkelt inte erbjuda synkning, och
-utan din Stripe-nyckel kan vi inte visa kortdricks. Vi fattar inga automatiserade beslut om dig som har
-rättsliga följder eller på liknande sätt i betydande grad påverkar dig.
+Du är inte skyldig att ge oss några uppgifter. Utan konto kan vi helt enkelt inte erbjuda
+synkning, och utan en Stripe-nyckel på någon av dina enheter kan appen inte koppla kortdricks.
+Vi fattar inga automatiserade beslut om dig som har rättsliga följder eller på liknande sätt i
+betydande grad påverkar dig.
 
 ## Att radera saker
 
 Det här spelar större roll än något löfte vi skulle kunna ge om det, så här är exakt vad som finns
 i dag.
 
+- **Din Stripe-nyckel**: att logga ut raderar den från den enheten. Att koppla från Stripe i
+  appen raderar den från enheten du gör det på; dina andra enheter behåller sin kopia tills du
+  tar bort den där eller loggar ut. Bara att radera nyckeln i Stripe gör slut på den överallt.
+- **Webhooken**: när du kopplar från Stripe, tar bort ett band eller raderar ditt konto på en
+  enhet som håller nyckeln tar appen bort webhooken från ditt Stripe-konto. Medan vi
+  fortfarande har en tidigare nyckel gör vår server detta i stället. Utan nyckel kan ingen av
+  dem göra det, och appen talar om vad som finns kvar i Stripe för dig att radera. Vi raderar
+  vår sida i vilket fall som helst, och avvisar allt som Stripe ändå skickar.
 - **Inget konto**: ta bort dina profiler i appen och avinstallera den sedan. Om du hade en drickssida,
   radera den först; annars raderas den efter 90 dagars inaktivitet.
 - **Ett band**: att ta bort ett band i appen raderar det bandets molndata — dess inställningar,
-  dess nycklar, dess sessioner, dess drickshistorik, dess drickssida och dess poster i klockflödet —
-  tillsammans med kopian på enheten. Detta slutförs kort efter att du tagit bort det.
+  dess signeringshemlighet, en Stripe-nyckel vi fortfarande har, dess sessioner, dess
+  drickshistorik, dess drickssida och dess poster i klockflödet — tillsammans med kopian på
+  enheten. Detta slutförs kort efter att du tagit bort det.
 - **En drickssida**: radera eller återskapa den i appen så torkas den bort från reläet på en gång,
   inklusive eventuell väntande dricks.
 - **Pushnotiser**: stäng av dem på en enhet så raderas dess push-token. Klockflödet töms med bandet
   eller kontot.
-- **En enhet**: Inställningar → Säkerhet listar dina enheter. Du kan återkalla en, eller logga ut
-  överallt annars. Att logga ut överallt annars avslutar de andra sessionerna; en enskild återkallad
-  enhet loggas ut nästa gång den är online.
-- **Hela ditt konto**: appen raderar det, från ditt kontos inloggningsinställningar, tillsammans
-  med varje band, drickssida, historik och enhet under det, Stripe-nyckeln vi förvarar och
-  eventuell webhook vi lagt till. Om du inte kommer in i appen, skriv till
-  **[contact@live.tips](mailto:contact@live.tips)** så gör vi det för hand.
-- **Vad som finns kvar ett tag**: tekniska uppgifter som behövs för att slutföra raderingen och för att
-  ignorera upprepade meddelanden från Stripe, i några dagar, och eventuella säkerhetskopior av databasen
-  tills de löper ut. Produkter, priser, länkar för låtönskningar och betalningar i artistens eget
-  Stripe-konto tillhör artisten och finns kvar där; artisten kan stänga av länkarna i Stripe.
+- **En enhet**: Inställningar → Säkerhet listar dina enheter. Du kan återkalla en, eller logga
+  ut överallt annars. Att logga ut överallt annars avslutar de andra sessionerna; en enskild
+  återkallad enhet loggas ut nästa gång den är online, och dess Stripe-nyckel raderas då. En
+  stulen enhet kan ha kvar nyckeln, så radera den nyckeln i Stripe också.
+- **Hela ditt konto**: appen raderar det, från ditt kontos inloggningsinställningar,
+  tillsammans med varje band, drickssida, historik och enhet under det, signeringshemligheterna
+  och eventuell Stripe-nyckel vi fortfarande har. Dina andra enheter lämnar sedan kontot av sig
+  själva och raderar dess Stripe-nycklar: en enhet där appen är öppen, kort därefter; en där
+  den är stängd eller som är offline, när du nästa gång öppnar appen där med uppkoppling. Om du
+  inte kommer in i appen, skriv till **[contact@live.tips](mailto:contact@live.tips)** så gör
+  vi det för hand.
+- **Vad som finns kvar ett tag**: tekniska uppgifter som behövs för att slutföra raderingen,
+  för att hindra dina andra enheter från att skriva till ett raderat konto och för att ignorera
+  upprepade meddelanden från Stripe, i några dagar, och eventuella säkerhetskopior av databasen
+  tills de löper ut. Produkter, priser, länkar för låtönskningar och betalningar i artistens
+  eget Stripe-konto tillhör artisten och finns kvar där; artisten kan stänga av länkarna i
+  Stripe.
 - **Oanvända konton**: vi raderar inte ett konto automatiskt för att det inte används. Radera det själv,
   eller be oss göra det.
 

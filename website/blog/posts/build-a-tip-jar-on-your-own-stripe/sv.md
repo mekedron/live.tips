@@ -210,13 +210,16 @@ en skärm som publiken kan se, med målet och det senaste meddelandet; en plats 
 lås så att en främling inte petar på plattan mellan seten; och lagret av tusen små beslut om vad som händer när lokalens wifi
 faller mitt i setet.
 
-Det är vad [live.tips](https://github.com/mekedron/live.tips) är — exakt den här arkitekturen, färdigbyggd, MIT-licensierad.
-Den begränsade nyckeln med de fem behörigheterna — plus *Charges: Read*, för att se dricks som blippas på en
-kortläsare — markörloopen mot `/v1/events`, skapandet av Product/Price/Payment Link — allt körs på artistens enhet mot
-artistens eget konto. Utan konto finns det ingen live.tips-server i Stripe-vägen; loggar du in för en andra enhet flyttas
-nyckeln och pollningen till vår. I webbläsarversionen utan konto ligger nyckeln faktiskt i webbläsarens egen lagring, så
-använd en installerad app där du kan. Det finns inget live.tips-saldo någonstans, vilket vi skrev om separat i
-[hur live.tips hanterar pengar](post:how-live-tips-handles-money).
+Det är vad [live.tips](https://github.com/mekedron/live.tips) är — exakt den här arkitekturen,
+färdigbyggd, MIT-licensierad. Den begränsade nyckeln med de fem behörigheterna — plus *Charges:
+Read*, för att se dricks som blippas på en kortläsare — markörloopen mot `/v1/events`,
+skapandet av Product/Price/Payment Link — allt körs på artistens enhet mot artistens eget
+konto. Utan konto finns det ingen live.tips-server i Stripe-vägen; loggar du in för en andra
+enhet stannar nyckeln du kopplar ändå på dina enheter, och din dricks sparas på vår server,
+rapporterad av en webhook om du inte är gäst. I webbläsarversionen ligger nyckeln faktiskt i
+webbläsarens egen lagring, så använd en installerad app där du kan. Det finns inget
+live.tips-saldo någonstans, vilket vi skrev om separat i [hur live.tips hanterar
+pengar](post:how-live-tips-handles-money).
 
 Läs källkoden, plocka de delar du vill ha, eller använd den bara. Poängen med det här inlägget är att arkitekturen varken är
 en hemlighet eller svår: **Stripe hostar din dricksburk gratis, och en begränsad nyckel plus en pollningsloop är allt som står

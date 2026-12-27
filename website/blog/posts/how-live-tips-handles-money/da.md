@@ -27,31 +27,37 @@ Det gælder, uanset om du logger ind eller ej. Det, som det at logge ind ændrer
 
 ## Dine nøgler, og hvor de bor
 
-Opsætningen beder om en *begrænset* Stripe-API-nøgle, ikke en live secret key – dem
-afviser vi blankt. Begrænset betyder, at nøglen kan to ting: oprette
-betal-hvad-du-vil-drikkepengelinket og læse betalingerne på din konto. Den kan ikke læse
-din saldo, udløse udbetalinger, foretage refusioner eller flytte penge. Den *kan* læse
-betalingsdata, og de omfatter det, Stripe ved om betaleren, såsom et navn eller en
-e-mailadresse. Hvis den lækkede i morgen, kunne nogen oprette drikkepengelinks på din konto
-og læse de data, indtil du tilbagekaldte nøglen. Det er værd at beskytte.
+Opsætningen beder om en *begrænset* Stripe-API-nøgle, ikke en live secret key – dem afviser vi
+blankt. Begrænset betyder, at nøglen kun kan nogle få ting: oprette
+betal-hvad-du-vil-drikkepengelinket, læse betalingerne på din konto og, hvis du logger ind med
+Apple eller Google, sætte Stripes meldinger til os op. Den kan ikke læse din saldo, udløse
+udbetalinger, foretage refusioner eller flytte penge. Den *kan* læse betalingsdata, og de
+omfatter det, Stripe ved om betaleren, såsom et navn eller en e-mailadresse. Hvis den lækkede i
+morgen, kunne nogen oprette drikkepengelinks på din konto og læse de data, indtil du
+tilbagekaldte nøglen. Det er værd at beskytte.
 
-**Uden en konto når den nøgle aldrig frem til os.** Den sidder i enhedens egen
-nøglering og sendes kun nogensinde til `api.stripe.com` over TLS. I browserversionen er der
-ingen nøglering: nøglen ligger i den browsers egen lagring, som er en svagere beskyttelse,
-så brug den kun på en enhed, du stoler på. Så længe du kun bruger Stripe, ser ingen
-live.tips-server din nøgle eller dine drikkepenge. Appen henter ganske vist offentlige
-valutakurser og indlæser Googles Firebase-software, og ingen af dem får en nøgle eller
-drikkepenge.
+**Den nøgle, du forbinder, bliver på dine egne enheder, uanset om du er logget ind eller ej.**
+Den sidder i enhedens egen nøglering, og appen bruger den kun til at tale med `api.stripe.com`
+over TLS. I browserversionen er der ingen nøglering: nøglen ligger i den browsers egen lagring,
+som er en svagere beskyttelse, så brug den kun på en enhed, du stoler på. Så længe du kun
+bruger Stripe og ingen konto, ser ingen live.tips-server din nøgle eller dine drikkepenge.
+Appen henter ganske vist offentlige valutakurser og indlæser Googles Firebase-software, og
+ingen af dem får en nøgle eller drikkepenge.
 
-**Når du logger ind, flytter nøglen til os** – fordi en nøgle, der kun findes på én
-telefon, ikke også kan betjene tabletten på scenen. Vi krypterer den (en
-AES-256-nøgle pr. hemmelighed, som selv er pakket ind af Google Cloud KMS) og gemmer
-den et sted, hvor ingen konto kan læse den tilbage, ikke engang din, og hvor et blik
-i databasen kun viser krypteret tekst. Vores funktioner kan dekryptere den, fordi de
-bruger den til at tale med Stripe på dine vegne. Det er det eneste, de bruger den
-til, og den gives aldrig til en enhed igen. Sig det ligeud: at logge ind sætter en
-live.tips-server i vejen mellem Stripe og din drikkepengehistorik. Aldrig pengene –
-dataene.
+**Når du logger ind, bliver nøglen stadig hos dig.** Tabletten på scenen får den kun, hvis du
+lægger den der: du indsætter den, eller du scanner en kode, og nøglen rejser krypteret mellem
+dine to enheder. Den passerer gennem vores server undervejs, og vi kan ikke åbne den. Logger du
+ind med Apple eller Google, får vi i stedet en *signeringshemmelighed* fra Stripe. Den beviser,
+at en melding om en betaling virkelig kom fra Stripe, og den åbner intet på din konto. Vi
+opbevarer den krypteret. Sig resten ligeud: at logge ind sætter en live.tips-server i vejen
+mellem Stripe og din drikkepengehistorik. Aldrig pengene – dataene.
+
+**Tidligere versioner gjorde det anderledes.** De flyttede en indlogget kunstners nøgle til
+vores server. Har du forbundet Stripe på den måde, ligger nøglen der stadig, krypteret (en
+AES-256-nøgle pr. hemmelighed, som selv er pakket ind af Google Cloud KMS), og vores funktioner
+bruger den kun til at tale med Stripe på dine vegne. Den forsvinder, når du forbinder en ny
+nøgle i den nuværende app. Appen vil bede dig om det, og den vil vise den dag, hvorefter vi
+sletter de nøgler, der er tilbage.
 
 ## Serverne, og hvad de ikke kan
 
@@ -68,13 +74,13 @@ alt, som ingen kom tilbage efter, fejes væk inden for cirka 70 minutter. Det se
 penge og sletter sig selv efter 90 dages inaktivitet. Bruger du kun Stripe og logger
 aldrig ind, ser relæet aldrig drikkepenge.
 
-**Stripe-delen** findes først, når du logger ind. Fordi din nøgle nu bor hos os,
-beder din app et lille sæt funktioner hos os om at oprette dit drikkepengelink og
-læse dine drikkepenge ud fra en fast liste af operationer. Tillader din nøgle
-webhooks, rapporterer Stripe også hver drikkepengebetaling direkte til os, så dem,
-der kommer mellem sæt, også når frem. Det er en kopi af en hændelse, ikke en kopi af
-pengene. Denne del kan ikke flytte en øre, og den betjener kun nogensinde den ene
-konto, den hører til.
+**Stripe-delen** findes først, når du logger ind med Apple eller Google. Stripe melder
+betalingerne på din konto til en adresse hos os, så dine drikkepenge når alle dine enheder,
+også dem mellem sæt. Det omfatter betalinger, der ikke er drikkepenge: vi læser de meldinger
+for at skelne dem fra hinanden og gemmer intet af sådanne betalinger. Betalinger på en
+kortlæser tæller alle som drikkepenge. Det er en kopi af en hændelse, ikke en kopi af pengene.
+Denne del kan ikke flytte en øre. (En gæstekonto har ingen sådan adresse: dens enhed spørger
+selv Stripe og gemmer drikkepengene på kontoen.)
 
 Ingen af de to servere kan tage en andel, fordi ingen af dem er i nærheden af
 pengene. Det mest, nogen af dem kan gøre, er at fejle – og en opsætning med kun
@@ -87,14 +93,14 @@ været: din drikkepengekrukke, din nøgle og din drikkepengehistorik lever på e
 (Slår du Revolut, MobilePay eller Monzo til, holder relæet ovenfor også din
 drikkepengeside.) Der er ikke noget at melde sig til.
 
-At logge ind – med Apple, med Google eller som gæst – er nu muligt, og det findes af
-én grund: en enhed nummer to. Hvis tabletten på scenen og telefonen i din lomme skal
-vise den samme aften, må noget sidde mellem dem, og det noget er Firestore, Googles
-database. Dine bands, indstillinger og drikkepengehistorik – fans' navne og hilsner
-inklusive – bor der, og det gør din Stripe-nøgle også, krypteret som ovenfor. Ingen anden
-bruger kan læse dit hjørne af den. Som operatør kan vi teknisk set, og vi bruger kun den
-adgang til at drive, sikre og reparere tjenesten. Navne og hilsner fjernes efter 24
-måneder. Selve indlogningen, Firebase Authentication, behandles i USA.
+At logge ind – med Apple, med Google eller som gæst – er nu muligt, og det findes af én grund:
+en enhed nummer to. Hvis tabletten på scenen og telefonen i din lomme skal vise den samme
+aften, må noget sidde mellem dem, og det noget er Firestore, Googles database. Dine bands,
+indstillinger og drikkepengehistorik – fans' navne og hilsner inklusive – bor der. Det gør den
+Stripe-nøgle, du forbinder, ikke. Ingen anden bruger kan læse dit hjørne af den. Som operatør
+kan vi teknisk set, og vi bruger kun den adgang til at drive, sikre og reparere tjenesten.
+Navne og hilsner fjernes efter 24 måneder. Selve indlogningen, Firebase Authentication,
+behandles i USA.
 
 Det er en reel ændring af privatlivsfortællingen, og den fortjener at blive sagt lige ud
 frem for at blive opdaget: uden en konto og med kun Stripe ser ingen live.tips-server
