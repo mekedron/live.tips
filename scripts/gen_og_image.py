@@ -39,7 +39,8 @@ OUTFIT_URL = ("https://raw.githubusercontent.com/google/fonts/main/"
 
 
 def outfit(path, size, weight):
-    f = ImageFont.truetype(path, size * SS)
+    # BASIC: the default layout depends on the libraries installed, and moves the letters
+    f = ImageFont.truetype(path, size * SS, layout_engine=ImageFont.Layout.BASIC)
     f.set_variation_by_axes([weight])
     return f
 
