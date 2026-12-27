@@ -97,7 +97,7 @@ async function tearDownBandConnections(firestore: Firestore, uid: string, bandId
       deactivateLink: true,
       context: "bandDeleted",
     });
-    await clearConnectionTraces(firestore, uid, bandId, snap.id);
+    await clearConnectionTraces(firestore, uid, bandId);
   }
 }
 
