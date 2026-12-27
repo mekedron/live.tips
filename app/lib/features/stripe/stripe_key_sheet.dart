@@ -14,6 +14,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../settings/security_screen.dart' show devicePlatformIcon;
+import 'stripe_get_key_screen.dart';
 import 'stripe_steps_screen.dart';
 import 'stripe_widgets.dart';
 
@@ -30,6 +31,29 @@ List<DeviceInfo>? otherDevicesWithKey(
               if (!device.isCurrent && device.hasStripeKey(bandId)) device,
           ]
         : null;
+
+/// The devices this one can get the open band's key from. One with the same
+/// broken key as here is no help. Those that can scan a code come first.
+/// Null while the list is not known.
+List<DeviceInfo>? devicesToAskForKey(
+    AsyncValue<List<DeviceInfo>> devices, AppState app) {
+  if (app.artist != ArtistKind.signedIn) return const [];
+  final key = app.apiKey;
+  final broken = app.stripeKeyTrouble == null || key == null
+      ? null
+      : stripeKeyTail(key);
+  final others = otherDevicesWithKey(devices, app.accountId);
+  if (others == null) return null;
+  final useful = [
+    for (final device in others)
+      if (broken == null || device.stripeKeyHints[app.accountId] != broken)
+        device,
+  ];
+  return [
+    ...useful.where((device) => device.canScan),
+    ...useful.where((device) => !device.canScan),
+  ];
+}
 
 /// Whether something that needs Stripe may go on. When this device cannot
 /// change anything there, the sheet that says why opens instead. A band
@@ -70,6 +94,8 @@ Future<void> showStripeKeySheet(BuildContext context, WidgetRef ref) async {
   );
   if (!context.mounted) return;
   switch (choice) {
+    case _SheetChoice.get:
+      await openGetStripeKey(context, ref);
     case _SheetChoice.paste:
       await openStripeSteps(context, paste: true);
     case _SheetChoice.remove:
@@ -113,7 +139,7 @@ Future<void> confirmRemoveStripeKey(
       .showSnackBar(SnackBar(content: Text(s.t('stripe.unfit.removed'))));
 }
 
-enum _SheetChoice { paste, remove }
+enum _SheetChoice { get, paste, remove }
 
 class _StripeKeySheet extends ConsumerWidget {
   const _StripeKeySheet();
@@ -130,6 +156,14 @@ class _StripeKeySheet extends ConsumerWidget {
         ? const <DeviceInfo>[]
         : otherDevicesWithKey(ref.watch(devicesProvider), app.accountId);
     final trouble = app.stripeKeyTrouble;
+    final ask = guest || venue
+        ? const <DeviceInfo>[]
+        : devicesToAskForKey(ref.watch(devicesProvider), app);
+    // When nobody knows where the key is, the artist may.
+    final canGet = ask == null ? trouble == null : ask.isNotEmpty;
+    final paste =
+        s.t(trouble == null ? 'stripe.sheet.paste' : 'stripe.unfit.paste');
+    void choose(_SheetChoice choice) => Navigator.of(context).pop(choice);
     // The key fits again, so there is nothing left to say.
     ref.listen(appStateProvider.select((app) => app.stripeKeyTrouble),
         (previous, now) {
@@ -203,19 +237,28 @@ class _StripeKeySheet extends ConsumerWidget {
                 label: s.t('stripe.venue.ok'),
                 onPressed: () => Navigator.of(context).pop(),
               )
-            else
+            else if (canGet) ...[
               LtPrimaryButton(
-                label: s.t(trouble == null
-                    ? 'stripe.sheet.paste'
-                    : 'stripe.unfit.paste'),
-                onPressed: () => Navigator.of(context).pop(_SheetChoice.paste),
+                label: s.t('stripe.sheet.get'),
+                icon: Icons.qr_code_rounded,
+                onPressed: () => choose(_SheetChoice.get),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: () => choose(_SheetChoice.paste),
+                child: Text(paste),
+              ),
+            ] else
+              LtPrimaryButton(
+                label: paste,
+                onPressed: () => choose(_SheetChoice.paste),
               ),
             if (!venue && trouble != null) ...[
               const SizedBox(height: 10),
               LtDangerButton(
                 label: s.t('stripe.unfit.remove'),
                 icon: Icons.delete_outline_rounded,
-                onPressed: () => Navigator.of(context).pop(_SheetChoice.remove),
+                onPressed: () => choose(_SheetChoice.remove),
               ),
             ],
           ],

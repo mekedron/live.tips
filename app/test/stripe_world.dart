@@ -374,6 +374,7 @@ class StripeWorld {
     String id = 'phone',
     bool guest = false,
     DeviceKind kind = DeviceKind.performer,
+    bool canScan = true,
     StripeDevice? restarts,
     bool signedIn = true,
     AccountSessions? sessions,
@@ -419,6 +420,7 @@ class StripeWorld {
         db: db,
         deviceId: id,
         kind: kind.name,
+        canScan: canScan,
         describe: () async => DeviceDescription(name: id, platform: 'ios'),
       )),
       ...also,
@@ -433,6 +435,7 @@ class StripeWorld {
       'platform': 'ios',
       'revoked': false,
       'kind': kind.name,
+      'canScan': canScan,
     });
     container.listen(appStateProvider, (_, _) {});
     container.listen(stripeKeyProvider, (_, _) {});

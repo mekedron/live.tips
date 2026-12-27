@@ -14,12 +14,15 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../state/stripe_move.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import 'stripe_get_key_screen.dart';
 import 'stripe_key_sheet.dart';
+import 'stripe_send_key_screen.dart';
 import 'stripe_steps_screen.dart';
 import 'stripe_widgets.dart';
 
@@ -65,9 +68,12 @@ Future<StripeKeysAtStake?> stripeKeysAtStake(WidgetRef ref) async {
   if (here.isEmpty) return null;
 
   List<DeviceInfo>? devices;
+  // Asked for and not taken from [devicesProvider]: that one rests while a page
+  // covers the first screen, and a key may have been sent since.
   try {
     devices = await ref
-        .read(devicesProvider.future)
+        .read(deviceRegistryProvider)
+        .listDevices(uid)
         .timeout(const Duration(seconds: 4));
   } catch (_) {}
   // This device is always in its own list. Without it the list is not one.
@@ -91,12 +97,53 @@ Future<StripeKeysAtStake?> stripeKeysAtStake(WidgetRef ref) async {
   );
 }
 
-/// The yellow box of 6a. [wipe] for the dialog that changes what the device is.
+/// Asks before something that takes the keys off this device, with the box of
+/// 6a in it when there is one to lose. Comes back after a key was sent
+/// elsewhere, with the bands that are left. [wipe] for the dialog that changes
+/// what the device is.
+Future<T?> askWithStripeKeysAtStake<T>(
+  BuildContext context,
+  WidgetRef ref, {
+  bool wipe = false,
+  required Widget Function(BuildContext context, Widget? warning) builder,
+}) async {
+  final world = ref.read(rootWorldProvider);
+  while (true) {
+    final stake = await stripeKeysAtStake(ref);
+    if (!context.mounted) return null;
+    var send = false;
+    final answer = await showDialog<T>(
+      context: context,
+      builder: (context) => builder(
+        context,
+        stake == null
+            ? null
+            : StripeKeysAtStakeBox(
+                stake,
+                wipe: wipe,
+                onSend: () {
+                  send = true;
+                  Navigator.of(context).pop();
+                },
+              ),
+      ),
+    );
+    if (!send) return answer;
+    if (!context.mounted) return null;
+    await openSendStripeKey(context, ref);
+    // Another account by now: the question was not about that one.
+    if (!context.mounted || ref.read(rootWorldProvider) != world) return null;
+  }
+}
+
+/// The yellow box of 6a.
 class StripeKeysAtStakeBox extends StatelessWidget {
-  const StripeKeysAtStakeBox(this.stake, {super.key, this.wipe = false});
+  const StripeKeysAtStakeBox(this.stake,
+      {super.key, this.wipe = false, required this.onSend});
 
   final StripeKeysAtStake stake;
   final bool wipe;
+  final VoidCallback onSend;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +164,8 @@ class StripeKeysAtStakeBox extends StatelessWidget {
         'bands': joinNames(s,
             [for (final band in stake.bands) stripeBandName(s, band.name)]),
       }),
+      link: s.t('stripe.row.send'),
+      onLink: onSend,
     );
   }
 }
@@ -310,10 +359,12 @@ Future<bool> _confirmDisconnect(BuildContext context) async =>
     ) ??
     false;
 
-/// 6f. True for "Disconnect anyway".
+enum _WithoutKey { get, create, anyway }
+
+/// 6d, or 6f when no other device has the key. True for "Disconnect anyway".
 Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
   final app = ref.read(appStateProvider);
-  final anyway = await showDialog<bool>(
+  final choice = await showDialog<_WithoutKey>(
     context: context,
     builder: (context) {
       final s = context.s;
@@ -328,14 +379,20 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
             Text(s.t('stripe.warn.disc_body')),
             StripeStaysRows(webhook: app.stripeConnection?.endpointId != null),
             const SizedBox(height: 18),
-            LtPrimaryButton(
-              label: s.t('stripe.card.button'),
-              onPressed: () => Navigator.of(context).pop(false),
-            ),
+            Consumer(builder: (context, ref, _) {
+              final get = devicesToAskForKey(ref.watch(devicesProvider), app)
+                      ?.isNotEmpty ??
+                  false;
+              return LtPrimaryButton(
+                label: s.t(get ? 'stripe.warn.disc_get' : 'stripe.card.button'),
+                onPressed: () => Navigator.of(context)
+                    .pop(get ? _WithoutKey.get : _WithoutKey.create),
+              );
+            }),
             const SizedBox(height: 10),
             LtDangerButton(
               label: s.t('stripe.warn.disc_go'),
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: () => Navigator.of(context).pop(_WithoutKey.anyway),
             ),
             const SizedBox(height: 4),
             TextButton(
@@ -347,8 +404,13 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
       );
     },
   );
-  if (anyway == false && context.mounted) await openStripeSteps(context);
-  return anyway ?? false;
+  if (choice == _WithoutKey.anyway) return true;
+  if (choice != null && context.mounted) {
+    await (choice == _WithoutKey.get
+        ? openGetStripeKey(context, ref)
+        : openStripeSteps(context));
+  }
+  return false;
 }
 
 /// What stays at Stripe, in the words of a dialog that asks before.

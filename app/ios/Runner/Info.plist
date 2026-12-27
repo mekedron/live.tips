@@ -42,7 +42,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan the QR code shown on your other device to sign this one into your account.</string>
+	<string>Scan the QR code shown on your other device.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock the stage screen so only you can stop or change your live session.</string>
 	<key>UIApplicationSceneManifest</key>
