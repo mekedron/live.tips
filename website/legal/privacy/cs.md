@@ -1,8 +1,8 @@
 ---
 title: Zásady ochrany osobních údajů
 description: live.tips nenastavuje žádné vlastní cookies, nemá žádné reklamy a žádné sledování napříč weby, jen základní statistiky návštěvnosti bez cookies, a funguje i úplně bez účtu. Pokud se rozhodnete přihlásit, tady je přesně to, co se ukládá, kde, kým a jak dlouho.
-updated: 2026-12-27
-updated_label: Naposledy aktualizováno 27. prosince 2026
+updated: 2026-12-28
+updated_label: Naposledy aktualizováno 28. prosince 2026
 ---
 
 live.tips je open-source kasička na spropitné pro umělce. Provozuje ji **Nikita Rabykin**,
@@ -271,7 +271,8 @@ klíč má, jinak přibližně do 15 minut.
 #### Klíče ke Stripe, které stále uchováváme
 
 Dřívější verze aplikace přesouvaly klíč přihlášeného umělce nebo hosta na náš server. Pokud
-jste Stripe připojili takto, platí do doby, než přejdete na nový klíč, toto:
+jste Stripe připojili takto, platí do doby, než přejdete na nový klíč, nejdéle však
+do 15. ledna 2027, toto:
 
 - **Klíč je stále na našem serveru,** zašifrovaný stejně jako podpisové tajemství. Žádný účet
   ho nepřečte zpět, ani ten váš. Náš server ho dešifrovat může.
@@ -289,15 +290,15 @@ jste Stripe připojili takto, platí do doby, než přejdete na nový klíč, to
   aktualizujte.
 
 **Jak to skončí.** Aplikace vás požádá, abyste si ve Stripe vytvořili nový klíč, který pak
-zůstane na vašem zařízení. Až to udělá, ukáže poslední den, kdy je to možné. Lhůta je 30 dní a
-všem začíná běžet ve stejný den. **Jakmile je váš nový klíč připojený, naši kopii toho starého
-smažeme.** Starý klíč smažte i ve Stripe; aplikace vám ukáže, který to je.
+zůstane na vašem zařízení. **Poslední den na to je 14. ledna 2027**, stejný den pro všechny.
+**Jakmile je váš nový klíč připojený, naši kopii toho starého smažeme.** Starý klíč smažte i
+ve Stripe; aplikace vám ukáže, který to je.
 
-**Pokud na nový klíč nepřejdete včas, po tomto dni uložený klíč smažeme.** Může to po tomto dni
-ještě nějakou dobu trvat. Dokud klíč není smazaný, zůstává zašifrovaný a používáme ho jen tak,
-jak je popsáno výše. Fanoušci vám mohou dál platit, ale spropitné kartou už do aplikace nemusí
-docházet, dokud nepřipojíte nový klíč. Záznam o odkazech na spropitné dané kapely si ponecháme,
-bez klíče, aby se vaše odkazy po vašem návratu stále poznaly.
+**Pokud na nový klíč nepřejdete včas, uložený klíč 15. ledna 2027 smažeme.** Dokud klíč není
+smazaný, zůstává zašifrovaný a používáme ho jen tak, jak je popsáno výše. Fanoušci vám mohou
+dál platit, ale spropitné kartou už do aplikace nemusí docházet, dokud nepřipojíte nový
+klíč. Záznam o odkazech na spropitné dané kapely si ponecháme, bez klíče, aby se vaše odkazy
+po vašem návratu stále poznaly.
 
 #### Co přihlášení mění
 

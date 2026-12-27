@@ -1,8 +1,8 @@
 ---
 title: Käyttöehdot
 description: live.tips on ilmaista, avoimen lähdekoodin ohjelmistoa. Emme ole maksupalvelu, emme koskaan pidä hallussamme rahojasi, emmekä lupaa mitään tipeistä, joita emme voi nähdä. Yksityiskohdat, selkokielellä.
-updated: 2026-12-27
-updated_label: Päivitetty viimeksi 27. joulukuuta 2026
+updated: 2026-12-28
+updated_label: Päivitetty viimeksi 28. joulukuuta 2026
 ---
 
 Nämä ehdot koskevat live.tips-sovellusta, tätä sivustoa, valinnaista live.tips-**tiliä** ja
@@ -123,15 +123,15 @@ Olet vastuussa seuraavista:
   kohtele laitetta, jolla avain on, kuin kohtelisit käteistä, siirrä avain vain laitteelle,
   joka on sinun, ja poista avain Stripe-hallintapaneelissasi, jos jokin laite katoaa. Meillä ei
   ole kopiota, jonka voisimme avata, emmekä voi antaa kadonnutta avainta sinulle takaisin.
-- **Stripe-avain, joka on vielä hallussamme.** Jos yhdistit Stripen kirjautuneena sovelluksen
-  aiempaan versioon, tuo avain on edelleen palvelimellamme salattuna, ja palvelimemme käyttää
-  sitä vain tavoittaakseen Stripe-tilisi puolestasi, kuten valtuutit. Tämä päättyy, kun
-  yhdistät uuden avaimen sovelluksen nykyisessä versiossa: silloin poistamme kopiomme. Sovellus
-  pyytää sinua tekemään niin ja näyttää viimeisen päivän. Se on kaikille sama päivä, 30 päivää
-  siitä, kun sovellus alkaa ensimmäisen kerran pyytää tätä artisteilta, vaikka avaisit
-  sovelluksen myöhemmin. **Tuon päivän jälkeen poistamme jäljellä olevat avaimet**, ja
-  korttitippien saapuminen sovellukseen voi lakata, kunnes yhdistät uuden avaimen. Rahoihisi
-  tämä ei vaikuta.
+- **Stripe-avain sovelluksen aiemmasta versiosta.** Jos yhdistit Stripen kirjautuneena
+  sovelluksen aiempaan versioon, palvelimemme säilyttää tuon avaimen salattuna
+  enintään 15. tammikuuta 2027 asti ja käyttää sitä vain tavoittaakseen Stripe-tilisi
+  puolestasi, kuten valtuutit. Tämä päättyy aikaisemmin, jos yhdistät uuden avaimen
+  sovelluksen nykyisessä versiossa: silloin poistamme kopiomme. Sovellus pyytää sinua
+  tekemään niin. **Viimeinen päivä tälle on 14. tammikuuta 2027**, sama päivä kaikille,
+  vaikka avaisit sovelluksen myöhemmin. **Poistamme jäljellä olevat avaimet 15. tammikuuta
+  2027**, ja korttitippien saapuminen sovellukseen voi lakata, kunnes yhdistät uuden
+  avaimen. Rahoihisi tämä ei vaikuta.
 - **Jos salaisuus paljastuu.** Jos saamme tietää, että hallussamme oleva Stripe-avain tai
   allekirjoitussalaisuus on saattanut paljastua, kerromme siitä sinulle ilman aiheetonta
   viivytystä.

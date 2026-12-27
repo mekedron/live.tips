@@ -1,8 +1,8 @@
 ---
 title: Tietosuojaseloste
 description: live.tips ei aseta omia evästeitä, siinä ei ole mainoksia eikä sivustojen välistä seurantaa, ainoastaan evästeettömiä peruskävijätilastoja, ja se toimii täysin ilman tiliä. Jos päätät kirjautua sisään, tässä on tarkalleen se, mitä tallennetaan, minne, kenen toimesta ja kuinka kauan.
-updated: 2026-12-27
-updated_label: Päivitetty viimeksi 27. joulukuuta 2026
+updated: 2026-12-28
+updated_label: Päivitetty viimeksi 28. joulukuuta 2026
 ---
 
 live.tips on avoimen lähdekoodin tippipurkki esiintyjille. Sitä ylläpitää **Nikita Rabykin**,
@@ -281,7 +281,7 @@ poistetaan, kun toinen laite on saanut avaimen, muussa tapauksessa noin 15 minuu
 
 Sovelluksen aiemmat versiot siirsivät kirjautuneen artistin tai vieraan avaimen
 palvelimellemme. Jos yhdistit Stripen sillä tavalla, tämä pätee, kunnes siirryt uuteen
-avaimeen:
+avaimeen, enintään 15. tammikuuta 2027 asti:
 
 - **Avain on edelleen palvelimellamme,** salattuna samalla tavalla kuin allekirjoitussalaisuus.
   Yksikään tili ei voi lukea sitä takaisin, ei edes omasi. Palvelimemme pystyy purkamaan sen
@@ -299,16 +299,15 @@ avaimeen:
   laitteellasi.
 
 **Miten tämä päättyy.** Sovellus pyytää sinua luomaan Stripessä uuden avaimen, joka sitten
-pysyy laitteellasi. Samalla se näyttää viimeisen päivän tälle. Aikaa on 30 päivää, ja se alkaa
-kaikille samana päivänä. **Heti kun uusi avaimesi on yhdistetty, poistamme oman kopiomme
-vanhasta.** Poista vanha avain myös Stripessä; sovellus näyttää sinulle, mikä se on.
+pysyy laitteellasi. **Viimeinen päivä tälle on 14. tammikuuta 2027**, sama päivä kaikille.
+**Heti kun uusi avaimesi on yhdistetty, poistamme oman kopiomme vanhasta.** Poista vanha
+avain myös Stripessä; sovellus näyttää sinulle, mikä se on.
 
-**Jos et siirry uuteen avaimeen ajoissa, poistamme tallennetun avaimen tuon päivän jälkeen.**
-Se voi kestää jonkin aikaa tuon päivän jälkeen. Kunnes avain on poistettu, se pysyy salattuna,
-ja käytämme sitä vain yllä kuvatulla tavalla. Fanit voivat edelleen maksaa sinulle, mutta
-korttitippejä ei ehkä enää saavu sovellukseen, ennen kuin yhdistät uuden avaimen. Säilytämme
-bändin tietueen tippilinkeistä, ilman avainta, jotta linkkisi tunnistetaan edelleen, kun
-palaat.
+**Jos et siirry uuteen avaimeen ajoissa, poistamme tallennetun avaimen 15. tammikuuta
+2027.** Kunnes avain on poistettu, se pysyy salattuna, ja käytämme sitä vain yllä kuvatulla
+tavalla. Fanit voivat edelleen maksaa sinulle, mutta korttitippejä ei ehkä enää saavu
+sovellukseen, ennen kuin yhdistät uuden avaimen. Säilytämme bändin tietueen tippilinkeistä,
+ilman avainta, jotta linkkisi tunnistetaan edelleen, kun palaat.
 
 #### Mitä sisäänkirjautuminen muuttaa
 

@@ -709,7 +709,7 @@
   "stripe.warn.wipe_body": "To na zawsze usuwa z tego urządzenia klucz do: {bands}. Aby zmienić ceny utworów lub stronę płatności, będziesz potrzebować nowego klucza.",
   "terms_notice.accept": "Akceptuję",
   "terms_notice.accept_note": "Wybierając „Akceptuję”, akceptujesz [Warunki korzystania](terms) i [Umowę powierzenia przetwarzania danych](dpa). Zaktualizowaliśmy też [Politykę prywatności](privacy).",
-  "terms_notice.change_1": "Nowy klucz Stripe zostaje na Twoich własnych urządzeniach. Klucze, które jeszcze przechowujemy, zostaną usunięte 30 dni po tym, jak aplikacja zacznie prosić artystów o nowe.",
+  "terms_notice.change_1": "Nowy klucz Stripe zostaje na Twoich własnych urządzeniach. Jeśli jeszcze przechowujemy Twój stary klucz, podłącz Stripe ponownie najpóźniej 14 stycznia 2027. 15 stycznia 2027 usuniemy wszystkie klucze, które jeszcze przechowujemy.",
   "terms_notice.change_2": "Jeśli logujesz się przez Apple lub Google i używasz Stripe, Stripe zgłasza nam każdą płatność na Twoim koncie Stripe. Przechowujemy tylko Twoje napiwki. Każda płatność z terminala kartowego liczy się jako napiwek.",
   "terms_notice.change_3": "Podłączenie klucza Stripe może teraz także oznaczać, że akceptujesz warunki. Aplikacja informuje o tym obok przycisku.",
   "terms_notice.change_4": "Imiona i wiadomości fanów są usuwane z Twojej historii po 24 miesiącach. Kwoty zostają.",

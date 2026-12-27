@@ -709,7 +709,7 @@
   "stripe.warn.wipe_body": "Tímto se klíč ({bands}) z tohoto zařízení nadobro odebere. Ke změně cen písní nebo platební stránky budeš potřebovat nový klíč.",
   "terms_notice.accept": "Přijmout",
   "terms_notice.accept_note": "Volbou „Přijmout“ přijímáš [Podmínky použití](terms) a [Smlouvu o zpracování osobních údajů](dpa). Aktualizovali jsme také [Zásady ochrany osobních údajů](privacy).",
-  "terms_notice.change_1": "Nový klíč ke Stripe zůstává na tvých vlastních zařízeních. Klíče, které ještě uchováváme, se smažou 30 dní poté, co aplikace začne umělce žádat o nové.",
+  "terms_notice.change_1": "Nový klíč ke Stripe zůstává na tvých vlastních zařízeních. Pokud ještě uchováváme tvůj starý, připoj Stripe znovu do 14. ledna 2027. Dne 15. ledna 2027 smažeme všechny klíče, které ještě uchováváme.",
   "terms_notice.change_2": "Pokud se přihlašuješ přes Apple nebo Google a používáš Stripe, Stripe nám hlásí každou platbu na tvém účtu Stripe. Uchováváme jen tvé spropitné. Každá platba z platebního terminálu se počítá jako spropitné.",
   "terms_notice.change_3": "Připojení klíče ke Stripe teď může také znamenat, že přijímáš podmínky. Aplikace to uvádí vedle tlačítka.",
   "terms_notice.change_4": "Jména a vzkazy fanoušků se z tvé historie odstraní po 24 měsících. Částky zůstávají.",

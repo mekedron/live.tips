@@ -621,7 +621,7 @@
   "stripe.warn.wipe_body": "Questo rimuove per sempre da questo dispositivo la chiave per {bands}. Per cambiare i prezzi delle canzoni o la pagina di pagamento ti servirà una nuova chiave.",
   "terms_notice.accept": "Accetta",
   "terms_notice.accept_note": "Scegliendo Accetta, accetti i [Termini di utilizzo](terms) e l'[Accordo sul trattamento dei dati](dpa). Abbiamo aggiornato anche l'[Informativa sulla privacy](privacy).",
-  "terms_notice.change_1": "Una nuova chiave Stripe resta sui tuoi dispositivi. Le chiavi che conserviamo ancora vengono eliminate 30 giorni dopo che l'app inizia a chiederne di nuove agli artisti.",
+  "terms_notice.change_1": "Una nuova chiave Stripe resta sui tuoi dispositivi. Se conserviamo ancora quella vecchia, ricollega Stripe entro il 14 gennaio 2027. Il 15 gennaio 2027 eliminiamo tutte le chiavi che conserviamo ancora.",
   "terms_notice.change_2": "Se accedi con Apple o Google e usi Stripe, Stripe ci segnala ogni pagamento sul tuo account Stripe. Conserviamo solo le tue mance. Ogni pagamento con lettore di carte conta come mancia.",
   "terms_notice.change_3": "Collegare una chiave Stripe ora può anche significare che accetti i termini. L'app lo dice accanto al pulsante.",
   "terms_notice.change_4": "I nomi e i messaggi dei fan vengono rimossi dalla tua cronologia dopo 24 mesi. Gli importi restano.",

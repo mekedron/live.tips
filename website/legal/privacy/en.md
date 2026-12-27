@@ -1,8 +1,8 @@
 ---
 title: Privacy Policy
 description: live.tips sets no cookies of its own, has no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
-updated: 2026-12-27
-updated_label: Last updated 27 December 2026
+updated: 2026-12-28
+updated_label: Last updated 28 December 2026
 ---
 
 live.tips is an open-source tip jar for performers. It is run by **Nikita Rabykin**, an
@@ -268,8 +268,9 @@ otherwise within about 15 minutes.
 
 #### Stripe keys we still hold
 
-Earlier versions of the app moved a signed-in artist's or a guest's key to our server. If you
-connected Stripe that way, this applies until you move:
+Earlier versions of the app moved a signed-in artist's or a guest's key to our server. If
+you connected Stripe that way, this applies until you move, and until 15 January 2027 at the
+latest:
 
 - **The key is still on our server,** encrypted in the same way as the signing secret. No account
   can read it back, not even yours. Our server can decrypt it.
@@ -283,16 +284,16 @@ connected Stripe that way, this applies until you move:
 - **An earlier version of the app still works this way,** also for a key you connect in it now, as
   long as our server accepts keys from it. Update the app to keep a new key on your device.
 
-**How it ends.** The app will ask you to create a new key in Stripe, which then stays on your
-device. When it does, it shows the last day for this. The time is 30 days, and it starts for
-everyone on the same day. **As soon as your new key is connected, we delete our copy of the old
-one.** Delete the old key in Stripe as well; the app shows you which one it is.
+**How it ends.** The app will ask you to create a new key in Stripe, which then stays on
+your device. **The last day for this is 14 January 2027**, the same day for everyone. **As
+soon as your new key is connected, we delete our copy of the old one.** Delete the old key
+in Stripe as well; the app shows you which one it is.
 
-**If you do not move in time, we delete the stored key after that day.** This can take some time
-after that day. Until it is deleted, the key stays encrypted, and we use it only as described
-above. Fans can still pay you, but
-card tips may no longer arrive in the app until you connect a new key. We keep the band's record of
-tip links, without the key, so that your links are still recognised when you come back.
+**If you do not move in time, we delete the stored key on 15 January 2027.** Until it is
+deleted, the key stays encrypted, and we use it only as described above. Fans can still pay
+you, but card tips may no longer arrive in the app until you connect a new key. We keep the
+band's record of tip links, without the key, so that your links are still recognised when
+you come back.
 
 #### What signing in changes
 

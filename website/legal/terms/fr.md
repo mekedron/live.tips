@@ -1,8 +1,8 @@
 ---
 title: Conditions d’utilisation
 description: live.tips est un logiciel libre et open source. Nous ne sommes pas un prestataire de paiement, nous ne détenons jamais votre argent, et nous ne promettons rien sur des pourboires que nous ne pouvons pas voir. Les détails, en mots simples.
-updated: 2026-12-27
-updated_label: Dernière mise à jour le 27 décembre 2026
+updated: 2026-12-28
+updated_label: Dernière mise à jour le 28 décembre 2026
 ---
 
 Ces conditions couvrent l’app live.tips, ce site, le **compte** live.tips facultatif et le
@@ -139,16 +139,16 @@ Vous êtes responsable de :
   vous appartient, et supprimez la clé dans votre tableau de bord Stripe si un appareil venait
   à disparaître. Nous n’en détenons aucune copie que nous puissions ouvrir et ne pouvons pas
   vous rendre une clé perdue.
-- **Une clé Stripe que nous détenons encore.** Si vous avez connecté Stripe en étant connecté à
-  votre compte dans une version antérieure de l’app, notre serveur a encore cette clé,
-  chiffrée, et ne l’utilise que pour accéder à votre compte Stripe pour vous, comme vous l’avez
-  autorisé. Cela prend fin quand vous connectez une nouvelle clé dans l’app actuelle : nous
-  supprimons alors notre copie. L’app vous demandera de le faire et affichera le dernier jour.
-  C’est le même jour pour tout le monde, 30 jours après que l’app commence pour la première
-  fois à le demander aux artistes, même si vous ouvrez l’app plus tard. **Après ce jour, nous
-  supprimons les clés qui restent**, et il se peut que les pourboires par carte cessent
-  d’arriver dans l’app jusqu’à ce que vous connectiez une nouvelle clé. Votre argent n’est pas
-  concerné.
+- **Une clé Stripe d’une version antérieure de l’app.** Si vous avez connecté Stripe en
+  étant connecté à votre compte dans une version antérieure de l’app, notre serveur conserve
+  cette clé, chiffrée, au plus tard jusqu’au 15 janvier 2027, et ne l’utilise que pour
+  accéder à votre compte Stripe pour vous, comme vous l’avez autorisé. Cela prend fin plus
+  tôt quand vous connectez une nouvelle clé dans l’app actuelle : nous supprimons alors
+  notre copie. L’app vous demandera de le faire. **Le dernier jour pour cela est le 14
+  janvier 2027**, le même jour pour tout le monde, même si vous ouvrez l’app plus tard. **Le
+  15 janvier 2027, nous supprimons les clés qui restent**, et il se peut que les pourboires
+  par carte cessent d’arriver dans l’app jusqu’à ce que vous connectiez une nouvelle clé.
+  Votre argent n’est pas concerné.
 - **Si un secret est exposé.** Si nous apprenons qu’une clé Stripe ou un secret de signature
   que nous détenons a pu être exposé, nous vous en informerons dans les meilleurs délais.
 - **Vos groupes, et les messages de fans que vous affichez à l’écran.** Un nom et un

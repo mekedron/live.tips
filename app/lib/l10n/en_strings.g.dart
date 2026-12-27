@@ -1040,7 +1040,7 @@ const Map<String, String> kEnStrings = {
   "stripe.warn.wipe_body": "This removes the key for {bands} from this device for good. To change song prices or the payment page you will need a new key.",
   "terms_notice.accept": "Accept",
   "terms_notice.accept_note": "By choosing Accept you agree to the [Terms of Use](terms) and the [Data Processing Agreement](dpa). We have also updated the [Privacy Policy](privacy).",
-  "terms_notice.change_1": "A new Stripe key stays on your own devices. The keys we still keep are deleted 30 days after the app starts asking artists for new ones.",
+  "terms_notice.change_1": "A new Stripe key stays on your own devices. If we still keep your old one, connect Stripe again by January 14, 2027. On January 15, 2027, we delete all the keys we still keep.",
   "terms_notice.change_2": "If you sign in with Apple or Google and use Stripe, Stripe tells us about every payment on your Stripe account. We keep only your tips. Every card-reader payment counts as a tip.",
   "terms_notice.change_3": "Connecting a Stripe key can now also mean that you accept the terms. The app says so beside the button.",
   "terms_notice.change_4": "Fans' names and messages are removed from your history after 24 months. Amounts stay.",

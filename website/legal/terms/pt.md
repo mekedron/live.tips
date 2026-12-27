@@ -1,8 +1,8 @@
 ---
 title: Termos de Utilização
 description: O live.tips é software livre e open source. Não somos um prestador de serviços de pagamento, nunca detemos o seu dinheiro e não fazemos promessas sobre gorjetas que não conseguimos ver. Os detalhes, em palavras simples.
-updated: 2026-12-27
-updated_label: Última atualização em 27 de dezembro de 2026
+updated: 2026-12-28
+updated_label: Última atualização em 28 de dezembro de 2026
 ---
 
 Estes termos abrangem a app live.tips, este site, a **conta** live.tips opcional e o relé
@@ -121,14 +121,14 @@ Se tiver uma conta:
   chave como trataria dinheiro vivo, transfira a chave apenas para um dispositivo que seja seu,
   e apague a chave no seu painel Stripe se algum dispositivo desaparecer. Não temos nenhuma
   cópia que possamos abrir e não lhe podemos devolver uma chave perdida.
-- **Uma chave Stripe que ainda guardamos.** Se ligou a Stripe com sessão iniciada numa versão
-  anterior da app, o nosso servidor ainda tem essa chave, cifrada, e usa-a apenas para aceder à
-  sua conta Stripe por si, como autorizou. Isto termina quando liga uma chave nova na app
-  atual: apagamos então a nossa cópia. A app vai pedir-lhe que o faça e mostrar o último dia. É
-  o mesmo dia para todos, 30 dias depois de a app começar a pedi-lo aos artistas, mesmo que
-  abra a app mais tarde. **Depois desse dia apagamos as chaves que restarem**, e as gorjetas
-  por cartão podem deixar de chegar à app até ligar uma chave nova. O seu dinheiro não é
-  afetado.
+- **Uma chave Stripe de uma versão anterior da app.** Se ligou a Stripe com sessão iniciada
+  numa versão anterior da app, o nosso servidor guarda essa chave, cifrada, no máximo até 15
+  de janeiro de 2027, e usa-a apenas para aceder à sua conta Stripe por si, como autorizou.
+  Isto termina mais cedo quando liga uma chave nova na app atual: apagamos então a nossa
+  cópia. A app vai pedir-lhe que o faça. **O último dia para isso é 14 de janeiro de 2027**,
+  o mesmo dia para todos, mesmo que abra a app mais tarde. **A 15 de janeiro de 2027
+  apagamos as chaves que restarem**, e as gorjetas por cartão podem deixar de chegar à app
+  até ligar uma chave nova. O seu dinheiro não é afetado.
 - **Se um segredo ficar exposto.** Se tivermos conhecimento de que uma chave Stripe ou um
   segredo de assinatura que guardamos pode ter ficado exposto, informá-lo-emos sem demora
   injustificada.

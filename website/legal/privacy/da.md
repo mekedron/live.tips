@@ -1,8 +1,8 @@
 ---
 title: Privatlivspolitik
 description: live.tips sætter ingen egne cookies, har ingen reklamer og ingen sporing på tværs af websites, kun enkel besøgsstatistik uden cookies, og virker helt uden konto. Vælger du at logge ind, står her præcis, hvad der gemmes, hvor, af hvem og hvor længe.
-updated: 2026-12-27
-updated_label: Sidst opdateret 27. december 2026
+updated: 2026-12-28
+updated_label: Sidst opdateret 28. december 2026
 ---
 
 live.tips er en open source-drikkepengekrukke til optrædende kunstnere. Den drives af
@@ -279,7 +279,8 @@ anden enhed har nøglen, og ellers inden for cirka 15 minutter.
 #### Stripe-nøgler, vi stadig opbevarer
 
 Tidligere versioner af appen flyttede en indlogget kunstners eller en gæsts nøgle til vores
-server. Har du forbundet Stripe på den måde, gælder dette, indtil du skifter over:
+server. Har du forbundet Stripe på den måde, gælder dette, indtil du skifter over, dog
+længst til den 15. januar 2027:
 
 - **Nøglen ligger stadig på vores server,** krypteret på samme måde som
   signeringshemmeligheden. Ingen konto kan læse den tilbage, ikke engang din. Vores server kan
@@ -296,16 +297,16 @@ server. Har du forbundet Stripe på den måde, gælder dette, indtil du skifter 
   den nu, så længe vores server tager imod nøgler fra den. Opdater appen for at beholde en ny
   nøgle på din enhed.
 
-**Hvordan det slutter.** Appen vil bede dig om at oprette en ny nøgle i Stripe, som så bliver
-på din enhed. Når den gør det, viser den den sidste dag for dette. Fristen er 30 dage, og den
-begynder for alle på samme dag. **Så snart din nye nøgle er forbundet, sletter vi vores kopi af
-den gamle.** Slet også den gamle nøgle i Stripe; appen viser dig, hvilken det er.
+**Hvordan det slutter.** Appen vil bede dig om at oprette en ny nøgle i Stripe, som så
+bliver på din enhed. **Den sidste dag for dette er den 14. januar 2027**, samme dag for
+alle. **Så snart din nye nøgle er forbundet, sletter vi vores kopi af den gamle.** Slet også
+den gamle nøgle i Stripe; appen viser dig, hvilken det er.
 
-**Skifter du ikke over i tide, sletter vi den gemte nøgle efter den dag.** Det kan tage nogen
-tid efter den dag. Indtil den er slettet, forbliver nøglen krypteret, og vi bruger den kun som
-beskrevet ovenfor. Fans kan stadig betale dig, men kortdrikkepenge kommer måske ikke længere
-ind i appen, før du forbinder en ny nøgle. Vi beholder bandets post over drikkepengelinks, uden
-nøglen, så dine links stadig genkendes, når du kommer tilbage.
+**Skifter du ikke over i tide, sletter vi den gemte nøgle den 15. januar 2027.** Indtil den
+er slettet, forbliver nøglen krypteret, og vi bruger den kun som beskrevet ovenfor. Fans kan
+stadig betale dig, men kortdrikkepenge kommer måske ikke længere ind i appen, før du
+forbinder en ny nøgle. Vi beholder bandets post over drikkepengelinks, uden nøglen, så dine
+links stadig genkendes, når du kommer tilbage.
 
 #### Hvad det ændrer at logge ind
 

@@ -1,8 +1,8 @@
 ---
 title: Nutzungsbedingungen
 description: live.tips ist kostenlose Open-Source-Software. Wir sind kein Zahlungsdienstleister, wir halten dein Geld nie, und wir versprechen nichts über Trinkgelder, die wir nicht sehen können. Die Einzelheiten, in klaren Worten.
-updated: 2026-12-27
-updated_label: Zuletzt aktualisiert am 27. Dezember 2026
+updated: 2026-12-28
+updated_label: Zuletzt aktualisiert am 28. Dezember 2026
 ---
 
 Diese Bedingungen gelten für die live.tips-App, diese Website, das optionale
@@ -132,15 +132,16 @@ Du bist verantwortlich für:
   lösche den Schlüssel in deinem Stripe-Dashboard, wenn ein Gerät abhandenkommt. Wir haben
   keine Kopie, die wir öffnen können, und können dir einen verlorenen Schlüssel nicht
   zurückgeben.
-- **Einen Stripe-Schlüssel, den wir noch verwahren.** Wenn du Stripe verbunden hast, während du
-  in einer früheren Version der App angemeldet warst, hat unser Server diesen Schlüssel noch,
-  verschlüsselt, und nutzt ihn nur, um für dich dein Stripe-Konto zu erreichen, wozu du uns
-  ermächtigt hast. Das endet, wenn du in der aktuellen App einen neuen Schlüssel verbindest:
-  Dann löschen wir unsere Kopie. Die App wird dich darum bitten und den letzten Tag anzeigen.
-  Es ist für alle derselbe Tag, 30 Tage nachdem die App erstmals beginnt, Künstler zu bitten,
-  auch wenn du die App erst später öffnest. **Nach diesem Tag löschen wir die Schlüssel, die
-  übrig sind**, und Kartentrinkgelder kommen möglicherweise nicht mehr in der App an, bis du
-  einen neuen Schlüssel verbindest. Dein Geld ist davon nicht betroffen.
+- **Einen Stripe-Schlüssel aus einer früheren Version der App.** Wenn du Stripe verbunden
+  hast, während du in einer früheren Version der App angemeldet warst, verwahrt unser Server
+  diesen Schlüssel, verschlüsselt, längstens bis zum 15. Januar 2027 und nutzt ihn nur, um
+  für dich dein Stripe-Konto zu erreichen, wozu du uns ermächtigt hast. Das endet früher,
+  wenn du in der aktuellen App einen neuen Schlüssel verbindest: Dann löschen wir unsere
+  Kopie. Die App wird dich darum bitten. **Der letzte Tag dafür ist der 14. Januar 2027**,
+  für alle derselbe Tag, auch wenn du die App erst später öffnest. **Am 15. Januar 2027
+  löschen wir die Schlüssel, die übrig sind**, und Kartentrinkgelder kommen möglicherweise
+  nicht mehr in der App an, bis du einen neuen Schlüssel verbindest. Dein Geld ist davon
+  nicht betroffen.
 - **Falls ein Geheimnis offengelegt wird.** Erfahren wir, dass ein Stripe-Schlüssel oder ein
   Signaturgeheimnis, das wir verwahren, möglicherweise offengelegt wurde, sagen wir es dir
   unverzüglich.

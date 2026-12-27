@@ -1,8 +1,8 @@
 ---
 title: Politica de confidențialitate
 description: live.tips nu setează cookie-uri proprii, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
-updated: 2026-12-27
-updated_label: Ultima actualizare 27 decembrie 2026
+updated: 2026-12-28
+updated_label: Ultima actualizare 28 decembrie 2026
 ---
 
 live.tips este un borcan de bacșiș open-source pentru artiști. Este administrat de **Nikita Rabykin**,
@@ -281,7 +281,7 @@ aproximativ 15 minute.
 
 Versiunile anterioare ale aplicației mutau pe serverul nostru cheia unui artist autentificat
 sau a unui invitat. Dacă ai conectat Stripe în acel fel, cele de mai jos se aplică până când
-faci trecerea:
+faci trecerea, cel târziu până la 15 ianuarie 2027:
 
 - **Cheia se află încă pe serverul nostru,** criptată la fel ca secretul de semnare. Niciun
   cont nu o poate citi înapoi, nici măcar al tău. Serverul nostru o poate decripta.
@@ -298,18 +298,16 @@ faci trecerea:
   o conectezi în ea acum, atâta timp cât serverul nostru acceptă chei de la ea. Actualizează
   aplicația ca să păstrezi o cheie nouă pe dispozitivul tău.
 
-**Cum se încheie.** Aplicația îți va cere să creezi o cheie nouă în Stripe, care apoi rămâne pe
-dispozitivul tău. Când îți cere asta, îți arată ultima zi în care o poți face. Termenul este de
-30 de zile și începe pentru toți în aceeași zi. **De îndată ce noua ta cheie este conectată,
-ștergem copia noastră a celei vechi.** Șterge cheia veche și din Stripe; aplicația îți arată
-care este.
+**Cum se încheie.** Aplicația îți va cere să creezi o cheie nouă în Stripe, care apoi rămâne
+pe dispozitivul tău. **Ultima zi pentru asta este 14 ianuarie 2027**, aceeași zi pentru
+toți. **De îndată ce noua ta cheie este conectată, ștergem copia noastră a celei vechi.**
+Șterge cheia veche și din Stripe; aplicația îți arată care este.
 
-**Dacă nu faci trecerea la timp, ștergem cheia stocată după acea zi.** Poate dura ceva timp
-după acea zi. Până când este ștearsă, cheia rămâne criptată și o folosim doar așa cum este
-descris mai sus. Fanii te pot plăti în continuare, dar este posibil ca bacșișurile cu cardul să
-nu mai sosească în aplicație până când conectezi o cheie nouă. Păstrăm înregistrarea linkurilor
-de bacșiș ale trupei, fără cheie, ca linkurile tale să fie recunoscute în continuare când
-revii.
+**Dacă nu faci trecerea la timp, ștergem cheia stocată pe 15 ianuarie 2027.** Până când este
+ștearsă, cheia rămâne criptată și o folosim doar așa cum este descris mai sus. Fanii te pot
+plăti în continuare, dar este posibil ca bacșișurile cu cardul să nu mai sosească în
+aplicație până când conectezi o cheie nouă. Păstrăm înregistrarea linkurilor de bacșiș ale
+trupei, fără cheie, ca linkurile tale să fie recunoscute în continuare când revii.
 
 #### Ce schimbă autentificarea
 

@@ -1,8 +1,8 @@
 ---
 title: Condiciones de uso
 description: live.tips es software libre y de código abierto. No somos un proveedor de pagos, nunca retenemos tu dinero y no hacemos promesas sobre propinas que no podemos ver. Los detalles, en lenguaje claro.
-updated: 2026-12-27
-updated_label: Última actualización 27 de diciembre de 2026
+updated: 2026-12-28
+updated_label: Última actualización 28 de diciembre de 2026
 ---
 
 Estas condiciones cubren la app de live.tips, este sitio web, la **cuenta** opcional de
@@ -121,14 +121,15 @@ Eres responsable de:
   clave solo a un dispositivo que sea tuyo, y borra la clave en tu panel de Stripe si pierdes
   algún dispositivo. No tenemos ninguna copia que podamos abrir y no podemos devolverte una
   clave perdida.
-- **Una clave de Stripe que todavía conservamos.** Si conectaste Stripe con la sesión iniciada
-  en una versión anterior de la app, nuestro servidor todavía tiene esa clave, cifrada, y la
-  usa solo para acceder a tu cuenta de Stripe por ti, tal como autorizaste. Esto termina cuando
-  conectas una clave nueva en la app actual: entonces borramos nuestra copia. La app te pedirá
-  que lo hagas y te mostrará el último día. Es el mismo día para todos, 30 días después de que
-  la app empiece a pedírselo a los artistas, aunque tú abras la app más tarde. **Después de ese
-  día borramos las claves que queden**, y es posible que las propinas con tarjeta dejen de
-  llegar a la app hasta que conectes una clave nueva. Tu dinero no se ve afectado.
+- **Una clave de Stripe de una versión anterior de la app.** Si conectaste Stripe con la
+  sesión iniciada en una versión anterior de la app, nuestro servidor conserva esa clave,
+  cifrada, como máximo hasta el 15 de enero de 2027, y la usa solo para acceder a tu cuenta
+  de Stripe por ti, tal como autorizaste. Esto termina antes si conectas una clave nueva en
+  la app actual: entonces borramos nuestra copia. La app te pedirá que lo hagas. **El último
+  día para ello es el 14 de enero de 2027**, el mismo día para todos, aunque tú abras la app
+  más tarde. **El 15 de enero de 2027 borramos las claves que queden**, y es posible que las
+  propinas con tarjeta dejen de llegar a la app hasta que conectes una clave nueva. Tu
+  dinero no se ve afectado.
 - **Si un secreto queda expuesto.** Si llegamos a saber que una clave de Stripe o un secreto de
   firma que conservamos puede haber quedado expuesto, te lo comunicaremos sin dilación
   indebida.

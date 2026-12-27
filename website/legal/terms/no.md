@@ -1,8 +1,8 @@
 ---
 title: Bruksvilkår
 description: live.tips er gratis programvare med åpen kildekode. Vi er ingen betalingsformidler, vi holder aldri pengene dine, og vi lover ingenting om tips vi ikke kan se. Detaljene, med rene ord.
-updated: 2026-12-27
-updated_label: Sist oppdatert 27. desember 2026
+updated: 2026-12-28
+updated_label: Sist oppdatert 28. desember 2026
 ---
 
 Disse vilkårene dekker live.tips-appen, dette nettstedet, den valgfrie live.tips-**kontoen** og det
@@ -117,14 +117,14 @@ Du er ansvarlig for:
   nøkkelen, som du ville behandlet kontanter, flytt nøkkelen bare til en enhet som er din, og
   slett nøkkelen i Stripe-dashbordet ditt hvis en enhet blir borte. Vi har ingen kopi som vi
   kan åpne, og kan ikke gi deg tilbake en tapt nøkkel.
-- **En Stripe-nøkkel vi fortsatt har.** Hvis du koblet til Stripe mens du var innlogget i en
-  tidligere versjon av appen, har serveren vår fortsatt den nøkkelen, kryptert, og bruker den
-  bare til å nå Stripe-kontoen din for deg, slik du ga fullmakt til. Dette tar slutt når du
-  kobler til en ny nøkkel i den nåværende appen: da sletter vi vår kopi. Appen kommer til å be
-  deg om å gjøre det og vise siste dag. Det er den samme dagen for alle, 30 dager etter at
-  appen først begynner å spørre artister, også om du åpner appen senere. **Etter den dagen
-  sletter vi nøklene som er igjen**, og korttips kan slutte å komme inn i appen til du kobler
-  til en ny nøkkel. Pengene dine påvirkes ikke.
+- **En Stripe-nøkkel fra en tidligere versjon av appen.** Hvis du koblet til Stripe mens du
+  var innlogget i en tidligere versjon av appen, oppbevarer serveren vår den nøkkelen,
+  kryptert, senest til 15. januar 2027, og bruker den bare til å nå Stripe-kontoen din for
+  deg, slik du ga fullmakt til. Dette tar slutt tidligere når du kobler til en ny nøkkel i
+  den nåværende appen: da sletter vi vår kopi. Appen kommer til å be deg om å gjøre det.
+  **Siste dag for dette er 14. januar 2027**, den samme dagen for alle, også om du åpner
+  appen senere. **Den 15. januar 2027 sletter vi nøklene som er igjen**, og korttips kan
+  slutte å komme inn i appen til du kobler til en ny nøkkel. Pengene dine påvirkes ikke.
 - **Hvis en hemmelighet blir eksponert.** Får vi vite at en Stripe-nøkkel eller en
   signeringshemmelighet vi oppbevarer, kan ha blitt eksponert, sier vi fra til deg uten
   ugrunnet opphold.
