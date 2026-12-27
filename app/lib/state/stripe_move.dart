@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// change log: the website build reads this line too (`key_move_ends` in
 /// scripts/site_common.py). On the day it is set, the date of the news entry
 /// with `withKeyMove` in assets/news.json becomes that day.
-const kStripeKeyMoveLastDay = '';
+const kStripeKeyMoveLastDay = '2027-01-14';
 
 /// To look at it without editing: `--dart-define=STRIPE_KEY_MOVE_ENDS=2027-01-31`,
 /// and an environment variable of that name for the website build.

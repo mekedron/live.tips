@@ -50,9 +50,12 @@ String _t(String key) => kEnStrings[key]!;
 
 /// Stripe stops working for an artist who was connected, and the app starts.
 class _Case {
-  _Case(this.artist);
+  _Case(this.artist, {this.moveEnds});
 
   final _Artist artist;
+
+  /// The last day of the move card, whatever the app is released with. Null: off.
+  final DateTime? moveEnds;
   final key = fakeKey('dead');
   final fresh = fakeKey('newk');
   final w = StripeWorld();
@@ -84,6 +87,7 @@ class _Case {
         initialApiKeyProvider.overrideWithValue(key),
         stripeHttpClientProvider.overrideWithValue(w.stripe.client),
         stageCapabilityProvider.overrideWithValue(false),
+        stripeMoveEndsProvider.overrideWithValue(moveEnds),
       ]);
       addTearDown(container.dispose);
       container.listen(appStateProvider, (_, _) {});
@@ -114,7 +118,10 @@ class _Case {
     device = await w.device(
       guest: artist == _Artist.guest,
       restarts: device,
-      also: [stageCapabilityProvider.overrideWithValue(false)],
+      also: [
+        stageCapabilityProvider.overrideWithValue(false),
+        stripeMoveEndsProvider.overrideWithValue(moveEnds),
+      ],
     );
     expect(app.stripeReports, complete);
   }
@@ -447,65 +454,66 @@ void main() {
             reason: '${c.w.stripe.requests}');
       });
 
-      // The switch for the move is off here, as it is when the app is released.
-      testWidgets('${artist.name}: the button leads to a new key, and with it '
-          'the card is gone', (tester) async {
-        final c = _Case(artist);
-        await tester.runAsync(() => c.start(trouble: _Trouble.expired));
-        expect(c.device.container.read(stripeMoveEndsProvider), isNull);
-        final link = c.app.tipJar!.paymentLinkId;
-        // Wider than a phone, for the wide test font on the page with the field.
-        // Kept current while another page covers Home. Riverpod complains in
-        // debug builds when a chain of providers is computed on the way back.
-        c.device.container
-          ..listen(stripeRequestsProvider, (_, _) {})
-          ..listen(pushNudgeVisibleProvider, (_, _) {});
-        await c.open(tester, const HomeScreen(), size: const Size(599, 1600));
-        await tester.tap(find.text(_t('onboarding.connect.title')));
-        await c.settle(tester);
-        if (artist == _Artist.noAccount) {
-          expect(find.byType(StripeKeyScreen), findsOneWidget);
-          expect(find.text(_t('settings.stripe_key.replace_warning')),
-              findsOneWidget);
-        } else {
-          expect(find.byType(StripeStepsScreen), findsOneWidget);
-          await tester.tap(find.text(_t('stripe.create.have')));
+      for (final (move, ends) in [('off', null), ('on', DateTime(2099))]) {
+        testWidgets('${artist.name}, the move card $move: the button leads to '
+            'a new key, and with it the card is gone', (tester) async {
+          final c = _Case(artist, moveEnds: ends);
+          await tester.runAsync(() => c.start(trouble: _Trouble.expired));
+          final link = c.app.tipJar!.paymentLinkId;
+          // Wider than a phone, for the wide test font on the page with the field.
+          // Kept current while another page covers Home. Riverpod complains in
+          // debug builds when a chain of providers is computed on the way back.
+          c.device.container
+            ..listen(stripeRequestsProvider, (_, _) {})
+            ..listen(pushNudgeVisibleProvider, (_, _) {});
+          await c.open(tester, const HomeScreen(), size: const Size(599, 1600));
+          await tester.tap(find.text(_t('onboarding.connect.title')));
           await c.settle(tester);
-        }
+          if (artist == _Artist.noAccount) {
+            expect(find.byType(StripeKeyScreen), findsOneWidget);
+            expect(find.text(_t('settings.stripe_key.replace_warning')),
+                findsOneWidget);
+          } else {
+            expect(find.byType(StripeStepsScreen), findsOneWidget);
+            await tester.tap(find.text(_t('stripe.create.have')));
+            await c.settle(tester);
+          }
 
-        c.w.stripe.allow(c.fresh);
-        c.w.liveTips.hears = true;
-        await tester.enterText(find.byType(TextField), c.fresh);
-        await tester.pump();
-        await tester.tap(find.byType(LtPrimaryButton).last);
-        await c.settle(tester);
-        await tester.runAsync(() => pumpEventQueue(times: 300));
-        await c.settle(tester);
-        expect(tester.takeException(), isNull);
-        expect(c.app.apiKey, c.fresh);
-        expect(c.app.stripeKeyTrouble, isNull);
-        // Without an account a new key makes a new tip link.
-        expect(c.app.tipJar!.paymentLinkId == link,
-            artist != _Artist.noAccount);
-        if (artist != _Artist.noAccount) {
-          expect(c.w.everythingOnTheServer, isNot(contains(c.fresh)));
-          // The fake Firestore does not always tell of a change made between
-          // two frames. One more write does.
-          await tester.runAsync(() async {
-            await c.w.db
-                .doc('users/${StripeWorld.uid}/bands/${StripeWorld.band}')
-                .update({'seen': true});
-            await pumpEventQueue();
-          });
+          c.w.stripe.allow(c.fresh);
+          c.w.liveTips.hears = true;
+          await tester.enterText(find.byType(TextField), c.fresh);
+          await tester.pump();
+          await tester.tap(find.byType(LtPrimaryButton).last);
           await c.settle(tester);
-          tester.state<NavigatorState>(find.byType(Navigator).first)
-              .popUntil((route) => route.isFirst);
-        }
-        await c.settle(tester);
-        expect(find.byType(HomeScreen), findsOneWidget);
-        expect(find.text(_t('stripe.card_late.title')), findsNothing);
-        await tester.pump(const Duration(seconds: 1));
-      });
+          await tester.runAsync(() => pumpEventQueue(times: 300));
+          await c.settle(tester);
+          expect(tester.takeException(), isNull);
+          expect(c.app.apiKey, c.fresh);
+          expect(c.app.stripeKeyTrouble, isNull);
+          // Without an account a new key makes a new tip link.
+          expect(c.app.tipJar!.paymentLinkId == link,
+              artist != _Artist.noAccount);
+          if (artist != _Artist.noAccount) {
+            expect(c.w.everythingOnTheServer, isNot(contains(c.fresh)));
+            // The fake Firestore does not always tell of a change made between
+            // two frames. One more write does.
+            await tester.runAsync(() async {
+              await c.w.db
+                  .doc('users/${StripeWorld.uid}/bands/${StripeWorld.band}')
+                  .update({'seen': true});
+              await pumpEventQueue();
+            });
+            await c.settle(tester);
+            tester.state<NavigatorState>(find.byType(Navigator).first)
+                .popUntil((route) => route.isFirst);
+          }
+          await c.settle(tester);
+          expect(find.byType(HomeScreen), findsOneWidget);
+          expect(find.text(_t('stripe.card_late.title')), findsNothing);
+          expect(find.text(_t('stripe.card.title')), findsNothing);
+          await tester.pump(const Duration(seconds: 1));
+        });
+      }
     }
 
     testWidgets('a dead key comes before the move card', (tester) async {
