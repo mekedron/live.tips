@@ -22,8 +22,12 @@ const WIDE = [480, 340], NARROW = [240, 480];
 const only = new URLSearchParams(location.search).get('only');
 const [part, parts] = (new URLSearchParams(location.search).get('part') || '1/1').split('/').map(Number);
 
+const STAGE = new URLSearchParams(location.search).get('js') || '../app/assets/stage/stage.js';
+const SCENE_FILES = ['cafe', 'concert', 'fair', 'metro', 'pub', 'street'];
+
 // The page inside each frame: own clock, own animation loop, messages in __log.
-const FRAME = `<!doctype html><style>html,body{margin:0;height:100%;overflow:hidden}#stage{position:fixed;inset:0}</style><div id=stage></div><script>
+// The scene files are all there from the start, so a change of scene happens at once.
+const FRAME = (before = '', files = SCENE_FILES) => `<!doctype html><style>html,body{margin:0;height:100%;overflow:hidden}#stage{position:fixed;inset:0}</style><div id=stage></div><script>
   let T = 0, q = [];
   window.__log = [];
   window.LiveTips = { postMessage: (s) => { const m = JSON.parse(s); if (m.type !== 'perf') __log.push(m); } };
@@ -31,17 +35,40 @@ const FRAME = `<!doctype html><style>html,body{margin:0;height:100%;overflow:hid
   window.requestAnimationFrame = (f) => q.push(f);
   window.cancelAnimationFrame = () => {};
   window.pump = (sec, dt = 1 / 30) => { for (let n = Math.round(sec / dt); n > 0; n--) { T += dt * 1000; const c = q; q = []; c.forEach((f) => f(T)); } };
-<\/script><script src="${new URLSearchParams(location.search).get("js") || "../app/assets/stage/stage.js"}?${Date.now()}"><\/script>`;
+<\/script><script src="${STAGE}?${Date.now()}"><\/script>${before}${files.map((f) => `<script src="${STAGE.replace(/[^/]*$/, '')}scene-${f}.js?${Date.now()}"><\/script>`).join('')}`;
+
+// A page without scene files. `answer(file, n)` says what comes back when the stage asks for
+// a file for the nth time: 'file', 'missing', 'page' (a login page of a network), 'other'
+// (the file of another build), 'nothing' (no answer), or a promise of one of these.
+// Waiting takes a twentieth of its time.
+const LOADING = `<script>{
+  const real = window.setTimeout, add = document.head.append.bind(document.head), n = {};
+  window.setTimeout = (f, ms = 0) => real(f, ms / 20);
+  window.__asked = [];
+  document.head.append = async (el) => {
+    const url = el.src, file = /scene-([\\w-]+)\\.js/.exec(url)[1];
+    __asked.push(file); n[file] = (n[file] || 0) + 1;
+    const what = await parent.__answer(window, file, n[file]);
+    if (what === 'nothing') return;
+    if (what === 'missing') el.src = url.replace('scene-', 'gone/scene-');
+    if (what === 'page') el.src = parent.location.pathname + '?/scene-' + file + '.js';
+    if (what === 'other') el.src = 'data:text/javascript,__stageScene("' + file + '","0000000000",()=>{throw new Error("a scene of another build runs")})';
+    add(el);
+  };
+}<\/script>`;
+const answers = new WeakMap();
+window.__answer = (w, file, n) => answers.get(w)(file, n);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function open({ size = WIDE, scene = 'fair', vessel = 'hat', pct = 0, banked = 0, config = {}, reduced = false }) {
+async function open({ size = WIDE, scene = 'fair', vessel = 'hat', pct = 0, banked = 0, config = {}, reduced = false, answer = null }) {
   const f = document.createElement('iframe');
   f.width = size[0]; f.height = size[1];
-  f.srcdoc = FRAME;
+  f.srcdoc = answer ? FRAME(LOADING, []) : FRAME();
   document.body.append(f);
   await new Promise((r) => { f.onload = r; });
   const w = f.contentWindow;
+  if (answer) answers.set(w, answer);
   const s = {
     f, w,
     send: (m) => w.__stage.dispatch({ v: 2, ...m }),
@@ -571,15 +598,108 @@ for (const drink of ['lager', 'stout']) {
   });
 }
 
-// ---- models that arrive late
-test('the hat is still unpacked when a tip fills it', { scene: 'pub', vessel: 'mug', pct: 0.95 }, async (s) => {
-  s.set({ vessel: 'hat' }); s.tip(0.5, 1);
-  await sleep(400); rest(s);
+// ---- a vessel chosen for the first time
+test('the hat is chosen for the first time and a tip fills it', { scene: 'pub', vessel: 'mug', pct: 0.95 }, async (s) => {
+  s.set({ vessel: 'hat' }); s.tip(0.5, 1); rest(s);
   return settled(s, { banked: 1, level: 0.5 });
 });
-test('the hat is still unpacked when it is chosen', { scene: 'pub', vessel: 'mug', pct: 0.6, banked: 2 }, async (s) => {
-  s.set({ vessel: 'hat' }); await sleep(400); rest(s);
+test('the hat is chosen for the first time', { scene: 'pub', vessel: 'mug', pct: 0.6, banked: 2 }, async (s) => {
+  s.set({ vessel: 'hat' }); rest(s);
   return settled(s, { banked: 2, level: 0.6 });
+});
+
+// ---- scenes in files of their own
+const till = async (fn, ms = 6000) => { for (let t = 0; t < ms; t += 20) { if (fn()) return true; await sleep(20); } return false; };
+const later = () => { let give; const p = new Promise((r) => { give = r; }); return [p, give]; };
+const readyOnce = (s) => { const n = s.w.__log.filter((m) => m.type === 'ready').length; return n === 1 ? [] : [`ready ${n} times`]; };
+const noFatal = (s) => s.w.__log.filter((m) => m.type === 'error' && m.fatal).map((m) => 'fatal: ' + m.message);
+const shows = (s, scene) => (s.d && s.d.scene === scene ? [] : [`shows ${s.d && s.d.scene}, expected ${scene}`]);
+// the picture is not black: the middle of the table and the vessel are lit
+const lit = (s) => { const m = s.look([0.3, 0.3, 0.4, 0.5]); return Math.max(...m) > 12 ? [] : [`the picture is black: ${m.map(Math.round)}`]; };
+
+test('files: the chosen scene shows from the start, and only its file is asked for', { answer: () => 'file', scene: 'pub', vessel: 'jar1', pct: 0.5 }, async (s) => {
+  await sleep(1500); // 30 s
+  const asked = s.w.__asked.join();
+  return [...shows(s, 'pub'), ...readyOnce(s), ...(asked === 'pub' ? [] : [`asked for ${asked}`]), ...settled(s, { banked: 0, level: 0.5 })];
+});
+test('files: the built-in scene asks for none', { answer: () => 'file', scene: 'abstract' }, async (s) => { await sleep(300); return [...shows(s, 'abstract'), ...s.w.__asked]; });
+for (const what of ['missing', 'page', 'other', 'nothing']) {
+  test(`files: ${what} at the start, then the file: the built-in scene, later the chosen one`, { answer: (f, n) => (n < 3 ? what : 'file'), scene: 'street', vessel: 'jar1', pct: 0.4 }, async (s) => {
+    const bad = [...shows(s, 'abstract'), ...readyOnce(s), ...lit(s)];
+    s.tip(0.6); rest(s);
+    if (!await till(() => s.d.scene === 'street')) bad.push('the chosen scene never came');
+    rest(s);
+    const told = s.errors().length; s.w.__log = s.w.__log.filter((m) => m.type !== 'error' || m.fatal);
+    if (told !== 1) bad.push(`told the host ${told} times`);
+    return [...bad, ...noFatal(s), ...readyOnce(s), ...settled(s, { banked: 0, level: 0.6 })];
+  });
+  test(`files: ${what} when a scene is chosen, then the file: the old scene stays, later the new one`, { answer: (f, n) => (f === 'metro' && n < 2 ? what : 'file'), scene: 'pub', vessel: 'jar1', pct: 0.4 }, async (s) => {
+    s.set({ scene: 'metro' }); await sleep(100);
+    const bad = [...shows(s, 'pub'), ...lit(s)];
+    if (!await till(() => s.d.scene === 'metro')) bad.push('the new scene never came');
+    return [...bad, ...noFatal(s), ...readyOnce(s)];
+  });
+}
+test('files: a tip fills the vessel while the start waits for a scene', { answer: () => 'nothing', scene: 'fair', vessel: 'jar1', pct: 0.9 }, (s) => {
+  s.tip(0.2, 1); rest(s);
+  return [...shows(s, 'abstract'), ...settled(s, { banked: 1, level: 0.2, full: 1, done: 1 })];
+});
+test('files: of two scenes chosen quickly the last one wins, also when its file is here first', { answer: (f) => (f === 'metro' ? window.slow : 'file'), scene: 'pub' }, async (s) => {
+  let give; [window.slow, give] = later();
+  s.set({ scene: 'metro' }); s.set({ scene: 'cafe' });
+  const bad = [];
+  if (!await till(() => s.d.scene === 'cafe')) bad.push('the last one never came');
+  give('file'); await sleep(300);
+  return [...bad, ...shows(s, 'cafe'), ...s.errors()];
+});
+test('files: of two scenes chosen quickly the last one wins, when its file is here last', { answer: (f) => (f === 'cafe' ? window.slow2 : 'file'), scene: 'pub' }, async (s) => {
+  let give; [window.slow2, give] = later();
+  s.set({ scene: 'metro' }); s.set({ scene: 'cafe' }); await sleep(300);
+  const bad = shows(s, 'pub');
+  give('file'); if (!await till(() => s.d.scene === 'cafe')) bad.push('the last one never came');
+  return [...bad, ...s.errors()];
+});
+test('files: back to the scene of now while another one is on its way', { answer: (f) => (f === 'metro' ? window.slow3 : 'file'), scene: 'pub' }, async (s) => {
+  let give; [window.slow3, give] = later();
+  s.set({ scene: 'metro' }); s.set({ scene: 'pub' }); give('file'); await sleep(300);
+  return [...shows(s, 'pub'), ...s.errors()];
+});
+test('files: chosen during a change of vessels', { answer: () => 'file', scene: 'pub', vessel: 'jar1', pct: 0.95 }, async (s) => {
+  s.tip(0.3, 2); during(s); s.set({ scene: 'metro' });
+  const came = await till(() => { s.pump(0.05); return s.d.scene === 'metro'; });
+  rest(s);
+  return [...(came ? [] : ['the new scene never came']), ...settled(s, { banked: 2, level: 0.3, full: 1 })];
+});
+test('files: a scene nobody knows changes nothing', { answer: () => 'file', scene: 'pub' }, async (s) => { s.set({ scene: 'moon' }); await sleep(200); return [...shows(s, 'pub'), ...s.errors()]; });
+
+// The real page. The web app keeps all scenes for a time without a connection; the website
+// shows the same page from another folder and must not.
+async function realPage(path, scene) {
+  const f = document.createElement('iframe');
+  f.width = WIDE[0]; f.height = WIDE[1]; f.src = '../app/assets/stage/index.html';
+  const log = [], hear = (e) => { if (e.source === f.contentWindow && e.data.liveTipsStage) log.push(JSON.parse(e.data.liveTipsStage)); };
+  addEventListener('message', hear);
+  document.body.append(f);
+  await new Promise((r) => { f.onload = r; });
+  const w = f.contentWindow, real = w.setTimeout.bind(w);
+  w.setTimeout = (fn, ms = 0) => real(fn, ms / 20);
+  if (path) w.history.replaceState(null, '', path);
+  w.__stage.dispatch({ v: 2, type: 'init', renderer: '3d', config: { scene, vessel: 'jar1', theme: 'golden-hour', quality: 'low', sound: false, tipSound: false }, state: { jarPct: 0.3, bankedJars: 0 } });
+  await till(() => log.some((m) => m.type === 'ready'));
+  const files = () => [...new Set(w.performance.getEntriesByType('resource').map((e) => (/scene-([\w-]+)\.js/.exec(e.name) || [])[1]).filter(Boolean))].sort().join();
+  return { w, f, log, files, end: () => { removeEventListener('message', hear); release({ w, f }); } };
+}
+test('files: the web app fetches all scenes after a while', { scene: 'abstract' }, async () => {
+  const p = await realPage(null, 'pub');
+  const start = p.files(), all = await till(() => p.files() === SCENE_FILES.join(), 9000), now = p.files();
+  p.end();
+  return [...(start === 'pub' ? [] : [`at the start: ${start}`]), ...(all ? [] : [`only ${now}`]), ...p.log.filter((m) => m.type === 'error').map((m) => m.message)];
+});
+test('files: the website fetches only the chosen scene', { scene: 'abstract' }, async () => {
+  const p = await realPage('/stage/index.html', 'pub');
+  await sleep(3000); // a minute
+  const now = p.files(); p.end();
+  return now === 'pub' ? [] : [`fetched ${now}`];
 });
 
 // ---- wide and narrow

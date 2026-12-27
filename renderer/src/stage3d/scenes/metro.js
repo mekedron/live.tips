@@ -5,10 +5,11 @@
  * The room is a model with its light baked in (models-src/metro.py), so it needs
  * no lamps here. Tiles, cloth, posters and signs are drawn in code and laid over it.
  */
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from './three.js';
 import { mulberry32 } from '../../shared/ui.js';
 import { canvasTexture, repeating, paintCloth, bakedMesh, softShadow } from './lib.js';
 import { dressedModel } from '../models.js';
+import metroGlb from '../models/metro.glb';
 
 // bricks laid in running bond, 4 x 8 on one repeat of 2.4 x 2.4 units
 function paintTiles(g, w, h) {
@@ -99,7 +100,7 @@ function paintArt(g, w, h) {
 
 export default {
   key: 'metro', label: 'Metro underpass',
-  needs: ['metro'], orbit: 0.42,
+  models: { metro: metroGlb }, orbit: 0.42,
   dome: ['#15181b', '#3a3a38', '#8d7c60', '#ffe3b4'],
   hemi: [0xffe9cc, 0x1c2126, 0.75],
   keyL: [0xfff0d8, 3.4], rimL: [0xbfe0ff, 1.0], coinEnv: 1.5,

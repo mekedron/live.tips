@@ -24,7 +24,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { mulberry32 } from '../shared/ui.js';
 import { THEMES, applyCssTheme, hexGl } from '../shared/themes.js';
 import { createSound } from '../shared/sound.js';
-import { SCENES } from './scenes/index.js';
+import { BUILT_IN } from './scenes/index.js';
+import { sceneNow, knowsScene, wantScene } from './scenes/files.js';
 import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile, lidShape, facet, clipParts } from './vessels.js';
 import { paintTinLabel, paintPickleLabel } from './labels.js';
 import { shelfClass, shelfLayout } from './pyramid.js';
@@ -32,7 +33,7 @@ import { heapPlaces } from './heap.js';
 import { pour, slide, push, lanePlace, still } from './changeovers/index.js';
 import { DEFAULT_DRINK, drinkByKey } from './drinks.js';
 import { FALL, createLiquid, fullGlass } from './liquid.js';
-import { modelGeometry, turnedGlass, whenModelReady, dressedModel, whenDressed } from './models.js';
+import { modelGeometry, turnedGlass, dressedModel } from './models.js';
 import { createMoney, coinGeometry, moneyLook } from './money.js';
 import { createBloom } from './bloom.js';
 import { canvasTexture } from './tex.js';
@@ -63,7 +64,7 @@ export function createStage(ctx) {
   let container = CONTAINERS.find(c => c.key === config.vessel)
     || CONTAINERS.find(c => c.key === DEFAULT_CONTAINER);
   let spec = containerSpec(container);
-  let SCENE = SCENES.find(s => s.key === config.scene) || SCENES[0];
+  let SCENE = sceneNow(config.scene) || BUILT_IN; // main.js has asked for its file
   let billsOn = !!config.notes;
   let moneyWish = config.money, currency = config.currency;
   let drinkKey = drinkByKey(config.drink || DEFAULT_DRINK).key;
@@ -329,9 +330,7 @@ export function createStage(ctx) {
     // warm scene domes reflect across the whole glass and read as frosting —
     // scenes tune the glass reflectivity down via glassEnv
     const ge = SCENE.glassEnv;
-    // the modeled mesh when its parse already landed, else the lathe now and
-    // an async swap the moment the model resolves (boot-time races only —
-    // parses start at module load)
+    // the modeled mesh, or the lathe when its file is broken
     const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
     const geo = modelGeo || turnedVessel();
     vesselMeshes = makeGlassPair(geo, ge, !!modelGeo);
@@ -347,7 +346,6 @@ export function createStage(ctx) {
       next.add(t);
     }
     live.add(...vesselMeshes);
-    if (spec.model && !modelGeo) redressWhen(whenModelReady(spec.model));
     if (spec.fillMode === 'liquid') {
       // the modeled wall replaces the analytic taper before the liquid is
       // built — beer inside the REAL glass, not inside the approximation
@@ -367,24 +365,9 @@ export function createStage(ctx) {
     vesselMeshes.push(lidMesh);
   }
 
-  // still the same vessel and nothing rebuilt meanwhile → redress
-  function redressWhen(promise) {
-    const wanted = spec.key;
-    promise.then((ok) => {
-      if (!ok || container.key !== wanted) return;
-      const pct = settle(); // a change in progress lands first, nothing is left flying
-      buildVessel();
-      buildShelf();
-      if (pct !== null) fillInstant(pct);
-    });
-  }
-
   function buildHeapVessel() {
     const parts = dressedModel(spec.model), bag = dressedModel('bag');
-    if (!parts || !bag) {
-      redressWhen(Promise.all([whenDressed(spec.model), whenDressed('bag')]).then((r) => r.every(Boolean)));
-      return;
-    }
+    if (!parts || !bag) return;
     vesselMeshes = Object.entries(parts).map(([part, geo]) => dressedMesh(geo, part === 'label' ? { map: canvasTexture(512, 160, paintTinLabel), roughness: 0.7 } : PARTS[part]));
     live.add(...vesselMeshes);
     bagMesh = dressedMesh(bag.open);
@@ -678,13 +661,6 @@ export function createStage(ctx) {
     scene.add(sceneryGroup);
     buildShades();
     frameScenery();
-    // a set built from a model shows up the moment the model is parsed
-    const wait = (SCENE.needs || []).filter((k) => !dressedModel(k));
-    if (wait.length) {
-      const S = SCENE;
-      Promise.all(wait.map(whenDressed)).then(() => { if (SCENE === S && !(SCENE.needs || []).some((k) => !dressedModel(k))) buildScenery(); });
-    }
-
     if (!poolMesh) {
       // one texture: spotlight pool on the support + contact shadow under the vessel
       poolCanvas = document.createElement('canvas');
@@ -2194,9 +2170,7 @@ export function createStage(ctx) {
 
   // swap the backdrop set: rebuild the scenery around the same vessel + pile,
   // re-bake reflections and retint beam/dust/pool/background
-  function setScene(key) {
-    const s = SCENES.find(x => x.key === key);
-    if (!s) return;
+  function setScene(s) {
     const flushed = settle();
     const keepPct = flushed !== null ? flushed : currentPct();
     SCENE = s;
@@ -2212,6 +2186,13 @@ export function createStage(ctx) {
     limitOrbit();
     resize();
     fillInstant(keepPct);
+  }
+
+  // The scene of today stays until the new one is here.
+  function chooseScene(key) {
+    if (!knowsScene(key)) return;
+    wantScene(key, (s) => { if (s !== SCENE) setScene(s); },
+      () => emit({ type: 'error', message: `scene '${key}' could not be loaded, trying again`, fatal: false }));
   }
 
   // full copies that can really be seen, read back from what is drawn
@@ -2418,7 +2399,7 @@ export function createStage(ctx) {
       }
     }
     if (cfg.vessel !== undefined && cfg.vessel !== container.key) setContainer(cfg.vessel);
-    if (cfg.scene !== undefined && cfg.scene !== SCENE.key) setScene(cfg.scene);
+    if (cfg.scene !== undefined) chooseScene(cfg.scene);
   }
 
   function setPaused(v) {
@@ -2449,11 +2430,10 @@ export function createStage(ctx) {
   renderer.setAnimationLoop(loop);
   // Announce from boot, not from the render loop: an embedded WebView can
   // sit paused/invisible at init and the first frame may be far away — the
-  // host only needs the handshake to complete. Models that this look needs are
-  // unpacked first, so the audience never sees a half-built set.
-  const models = [...(SCENE.needs || []), ...(spec.kind === 'heap' ? [spec.model, 'bag'] : [])].filter((k) => !dressedModel(k));
-  if (models.length) Promise.all(models.map(whenDressed)).then(() => queueMicrotask(ctx.ready));
-  else ctx.ready();
+  // host only needs the handshake to complete.
+  ctx.ready();
+  // Its file did not arrive in time: the built-in scene shows, and this one follows.
+  chooseScene(config.scene);
 
   return {
     applyTip,

@@ -1,6 +1,6 @@
 /**
- * Real vessel meshes — .glb files baked into the bundle as bytes (see
- * build.mjs), parsed once at module load, normalized, cached.
+ * Real vessel meshes — .glb files that build.mjs packs into the bundle (pack.mjs),
+ * unpacked when first used (unpack.js), normalized, cached.
  *
  * The contract with vessels.js: a model is a VISUAL stand-in only. The
  * container's analytic spec (rIn, fillTop, mouthR…) keeps driving liquid,
@@ -9,50 +9,17 @@
  * node (Blender exports curves as several), bake world transforms, stand it
  * on the origin, and scale its bounding height to the spec's topY.
  *
- * A parse failure resolves to null and the caller keeps the procedural
+ * A broken file gives null and the caller keeps the procedural
  * lathe — the stage never dies over a bad export.
  */
 import * as THREE from '../vendor/three.module.min.js';
-import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
-import { inflate } from './inflate.js';
+import { unpack } from './unpack.js';
 import pintGlb from './models/pint.glb';
 import hatGlb from './models/hat.glb';
 import bagGlb from './models/bag.glb';
-import fairGlb from './models/fair.glb';
-import metroGlb from './models/metro.glb';
-import pubGlb from './models/pub.glb';
-import streetGlb from './models/street.glb';
-import concertGlb from './models/concert.glb';
-import cafeGlb from './models/cafe.glb';
 import tinGlb from './models/tin.glb';
 import bucketGlb from './models/bucket.glb';
-
-const BYTES = { pint: pintGlb };
-
-// what build.mjs packed: 4 bytes length, then the data
-const unpack = (b) => inflate(b.subarray(4), b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)).buffer;
-
-const parsed = new Map();   // key → Promise<BufferGeometry|null> (raw, unscaled)
-const ready = new Map();    // key → BufferGeometry|null once the promise settled
-
-function parseModel(key) {
-  const bytes = BYTES[key];
-  if (!bytes) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    new GLTFLoader().parse(unpack(bytes), '', (gltf) => {
-      try {
-        resolve(normalize(gltf.scene, key));
-      } catch (e) {
-        console.warn(`model '${key}': normalize failed — keeping procedural glass`, e);
-        resolve(null);
-      }
-    }, (e) => {
-      console.warn(`model '${key}': parse failed — keeping procedural glass`, e);
-      resolve(null);
-    });
-  });
-}
 
 // An exporter may ship dedicated volumes as named objects alongside the
 // glass; then the fill uses the exact modeled shapes instead of a profile
@@ -64,23 +31,18 @@ function parseModel(key) {
 const FULL_NAME = /inside[\s_.-]*round/i;
 const LIQUID_NAME = /\binside\b|liquid|beer|fill|drink/i;
 
-function normalize(root, key) {
-  root.updateWorldMatrix(true, true);
+function normalize(meshes, key) {
   const glassGeos = [], liquidGeos = [];
-  root.traverse((o) => {
-    if (!o.isMesh || !o.geometry) return;
-    const label = `${o.name} ${(o.parent && o.parent.name) || ''}`;
-    if (FULL_NAME.test(label)) return;
-    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    g.applyMatrix4(o.matrixWorld);
+  for (const m of meshes) {
+    if (FULL_NAME.test(m.name)) continue;
     // the stage dresses models in its own materials — only positions and
     // normals matter, and merge demands identical attribute sets
-    for (const name of Object.keys(g.attributes)) {
-      if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
-    }
-    if (LIQUID_NAME.test(label)) liquidGeos.push(g);
-    else glassGeos.push(g);
-  });
+    const g = new THREE.BufferGeometry();
+    g.setIndex(new THREE.BufferAttribute(m.index, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+    if (m.normal) g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
+    (LIQUID_NAME.test(m.name) ? liquidGeos : glassGeos).push(g.toNonIndexed());
+  }
   if (!glassGeos.length) {
     console.warn(`model '${key}': no meshes inside — keeping procedural glass`);
     return null;
@@ -220,11 +182,19 @@ export function turnedGlass({ outer, inner, floor }, H, small = false) {
   return new THREE.LatheGeometry(pts, small ? 20 : 40);
 }
 
-/** Kick all parses now — by the time init arrives they are usually done. */
-for (const key of Object.keys(BYTES)) {
-  const p = parseModel(key);
-  parsed.set(key, p);
-  p.then((g) => ready.set(key, g));
+const GLASS = { pint: pintGlb };
+const glass = new Map(); // key → BufferGeometry, null when the file is broken (raw, unscaled)
+function glassModel(key) {
+  if (!glass.has(key)) {
+    let g = null;
+    try {
+      if (GLASS[key]) g = normalize(unpack(GLASS[key]), key);
+    } catch (e) {
+      console.warn(`model '${key}': broken — keeping procedural glass`, e);
+    }
+    glass.set(key, g);
+  }
+  return glass.get(key);
 }
 
 /**
@@ -237,7 +207,7 @@ for (const key of Object.keys(BYTES)) {
 const sized = new Map(); // `${key}@${height}` → BufferGeometry
 
 export function modelGeometry(key, height) {
-  const raw = ready.get(key);
+  const raw = glassModel(key);
   if (!raw) return null;
   const id = `${key}@${height.toFixed(3)}`;
   let g = sized.get(id);
@@ -258,74 +228,52 @@ export function modelGeometry(key, height) {
 
 // ---------------------------------------------------------------- dressed models
 // Our own scripts (renderer/models-src) write models that bring their paint:
-// one mesh per part, colours and baked light in the vertices. Parsed on first
-// use, so an artist who never picks the fair never pays for it.
+// one mesh per part, colours and baked light in the vertices. Unpacked on first
+// use, so an artist who never picks a scene never pays for it.
 
-const DRESSED = { hat: hatGlb, tin: tinGlb, bucket: bucketGlb, bag: bagGlb, fair: fairGlb, metro: metroGlb, pub: pubGlb, street: streetGlb, concert: concertGlb, cafe: cafeGlb };
-const dressed = new Map();       // key → { part: BufferGeometry } once parsed
-const dressing = new Map();      // key → Promise
+const DRESSED = { hat: hatGlb, tin: tinGlb, bucket: bucketGlb, bag: bagGlb };
+const dressed = new Map();       // key → { part: BufferGeometry }, null when the file is broken
+
+/** The models a scene file brings along. */
+export function addModels(models) {
+  Object.assign(DRESSED, models);
+}
 
 const TO_LINEAR = Uint16Array.from({ length: 256 }, (_, i) => {
   const v = i / 255;
   return Math.round((v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * 65535);
 });
 
-function dress(gltf) {
+function dress(meshes) {
   const parts = {};
-  gltf.scene.updateWorldMatrix(true, true);
-  gltf.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const src = o.geometry, g = new THREE.BufferGeometry();
-    g.setIndex(src.index);
-    // the file holds 16-bit positions; the stage wants plain floats in its own units
-    const p = src.attributes.position, xyz = new Float32Array(p.count * 3);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).toArray(xyz, i * 3);
-    g.setAttribute('position', new THREE.BufferAttribute(xyz, 3));
-    if (src.attributes.normal) {
-      const n = src.attributes.normal, nn = new Float32Array(n.count * 3);
-      for (let i = 0; i < n.count; i++) v.fromBufferAttribute(n, i).normalize().toArray(nn, i * 3);
-      g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
-    }
-    if (src.attributes.uv) g.setAttribute('uv', src.attributes.uv);
+  for (const m of meshes) {
+    const g = new THREE.BufferGeometry();
+    g.setIndex(new THREE.BufferAttribute(m.index, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+    if (m.normal) g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
+    if (m.uv) g.setAttribute('uv', new THREE.BufferAttribute(m.uv, 2, true));
     // colours travel as sRGB bytes (finer steps in the dark), the shader wants linear
-    const c = src.attributes.color, rgba = new Uint16Array(c.count * 4);
-    for (let i = 0; i < c.count; i++) {
-      rgba[i * 4] = TO_LINEAR[Math.round(c.getX(i) * 255)];
-      rgba[i * 4 + 1] = TO_LINEAR[Math.round(c.getY(i) * 255)];
-      rgba[i * 4 + 2] = TO_LINEAR[Math.round(c.getZ(i) * 255)];
-      rgba[i * 4 + 3] = 65535;
-    }
+    const n = m.color.length / 3, rgba = new Uint16Array(n * 4).fill(65535);
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) rgba[i * 4 + c] = TO_LINEAR[m.color[i * 3 + c]];
     g.setAttribute('color', new THREE.BufferAttribute(rgba, 4, true));
     g.computeBoundingBox();
     g.computeBoundingSphere();
     g.userData.keepForever = true;
-    parts[o.name] = g;
-  });
+    parts[m.name] = g;
+  }
   return parts;
 }
 
-/** The parts of a dressed model, or null until it is parsed (see whenDressed). */
+/** The parts of a dressed model, or null when its file is broken. */
 export function dressedModel(key) {
-  return dressed.get(key) || null;
-}
-
-/** Parses on first call; resolves with the parts, or null when the file is broken. */
-export function whenDressed(key) {
-  if (!dressing.has(key)) {
-    const b = DRESSED[key];
-    dressing.set(key, new Promise((resolve) => {
-      new GLTFLoader().parse(unpack(b), '', (gltf) => {
-        const parts = dress(gltf);
-        dressed.set(key, parts);
-        resolve(parts);
-      }, (e) => { console.warn(`model '${key}': parse failed`, e); resolve(null); });
-    }));
+  if (!dressed.has(key)) {
+    let parts = null;
+    try {
+      parts = dress(unpack(DRESSED[key]));
+    } catch (e) {
+      console.warn(`model '${key}': broken`, e);
+    }
+    dressed.set(key, parts);
   }
-  return dressing.get(key);
-}
-
-/** Resolves when `key`'s parse settles (with the geometry or null). */
-export function whenModelReady(key) {
-  return parsed.get(key) || Promise.resolve(null);
+  return dressed.get(key);
 }

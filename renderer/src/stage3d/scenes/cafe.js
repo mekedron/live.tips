@@ -6,10 +6,11 @@
  * The room is a model with its light baked in (models-src/cafe.py). The town behind the
  * window, the two pictures on the wall and the grain of the wood are drawn in code.
  */
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from './three.js';
 import { mulberry32 } from '../../shared/ui.js';
 import { canvasTexture, repeating, paintGrain, bakedMesh, softShadow } from './lib.js';
 import { dressedModel } from '../models.js';
+import cafeGlb from '../models/cafe.glb';
 
 // left half: the town at night, dark and low; right half: two pictures without words
 function paintArt(g, w, h) {
@@ -83,7 +84,7 @@ function cupSign(art) {
 
 export default {
   key: 'cafe', label: 'Cozy café',
-  needs: ['cafe'], orbit: 0.42,
+  models: { cafe: cafeGlb }, orbit: 0.42,
   dome: ['#1a1410', '#3a3428', '#8a6c48', '#ffe0ac'],
   hemi: [0xffe6c8, 0x1c2624, 0.7],
   keyL: [0xfff0d8, 3.0], rimL: [0xffc890, 1.0], coinEnv: 1.4,

@@ -5,9 +5,10 @@
  * The room is a model with its light baked in (models-src/pub.py), only the brass is
  * lit live, so that it shines. Grain, tiles, mirrors and the sign are drawn in code.
  */
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from './three.js';
 import { canvasTexture, repeating, paintGrain, bakedMesh, softShadow } from './lib.js';
 import { dressedModel } from '../models.js';
+import pubGlb from '../models/pub.glb';
 
 const NAME = ['Fiddle', '& Jar']; // an invented house
 
@@ -112,7 +113,7 @@ function shiny(geo, glow, o) {
 
 export default {
   key: 'pub', label: 'Irish pub',
-  needs: ['pub'], orbit: 0.42,
+  models: { pub: pubGlb }, orbit: 0.42,
   bar: true, // glasses are pushed along the counter
   dome: ['#1a0f08', '#4a2c16', '#8a5a2c', '#ffd89a'],
   hemi: [0xffe2bd, 0x2a1a10, 0.7],

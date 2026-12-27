@@ -1,8 +1,12 @@
 /**
- * Scene registry — the backdrop sets the vessel can stand in.
+ * The scenes — the backdrop sets the vessel can stand in.
+ *
+ * One scene is part of the first file, all others have files of their own that are
+ * loaded when they are chosen (see files.js). `abstract` is the built-in one: it is the
+ * smallest, the app's default, and what shows when a file cannot be loaded.
  *
  * A scene is a plain object:
- *   key/label      — identity for the picker, ?scene= URL param and the API
+ *   key/label      — its name in the protocol, and a name to read
  *   dome           — 4 gradient stops (floor→zenith) for the PMREM reflection
  *                    dome; re-baked on scene switch so coin/glass reflections
  *                    match the set (amber in the pub, moonlit blue outside)
@@ -15,7 +19,7 @@
  *   orbit          — how far the camera may turn to each side, in radians
  *
  * Optional:
- *   needs          — model keys (models.js) that must be unpacked before build
+ *   models         — { key: packed model }, for dressedModel(key) in build()
  *   themed         — its colours follow the theme: it is built again on a change
  *   bar            — its table is a long counter: glasses of beer are pushed along it
  *   coinEnv        — how strongly coins reflect the dome (1)
@@ -37,17 +41,18 @@
  *                    With userData.least they get smaller first, hanging from their origin.
  *   gr.userData.wide — meshes at the sides, hidden when the screen is too narrow for them
  *
- * Adding a scene = drop a file here, import it below, add it to the array.
- * A set from a model: write a script in renderer/models-src, list the file in
- * models.js and renderer/ASSETS.md, name it in `needs` and add its parts in
- * build() (see metro.js).
+ * Adding a scene = drop a file here and name it in SCENE_FILES. A set from a model:
+ * write a script in renderer/models-src, list the file in renderer/ASSETS.md, import it
+ * in the scene, name it in `models` and add its parts in build() (see metro.js).
  */
-import abstract from './abstract.js';
-import pub from './pub.js';
-import concert from './concert.js';
-import street from './street.js';
-import metro from './metro.js';
-import cafe from './cafe.js';
-import fair from './fair.js';
+export { default as BUILT_IN } from './abstract.js';
 
-export const SCENES = [abstract, pub, concert, street, metro, cafe, fair];
+/** Scene → the files it needs, each one a module in this folder. */
+export const SCENE_FILES = {
+  pub: ['pub'],
+  concert: ['concert'],
+  street: ['street'],
+  metro: ['metro'],
+  cafe: ['cafe'],
+  fair: ['fair'],
+};

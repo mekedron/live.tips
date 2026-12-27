@@ -5,9 +5,10 @@
  * The booth is a model with sun and sky baked in, the fairground behind it one
  * wide picture (both from models-src/fair.py).
  */
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from './three.js';
 import { canvasTexture, paintPlanks, bakedMesh, softShadow } from './lib.js';
 import { dressedModel } from '../models.js';
+import fairGlb from '../models/fair.glb';
 import skyJpg from '../models/fair-sky.jpg';
 
 const D2R = Math.PI / 180;
@@ -50,7 +51,7 @@ function lanterns() {
 
 export default {
   key: 'fair', label: 'Medieval fair',
-  needs: ['fair'], orbit: 0.5,
+  models: { fair: fairGlb }, orbit: 0.5,
   dome: ['#4a4a30', '#8f8a6a', '#bcd4e6', '#fff6e0'],
   hemi: [0xe6f1ff, 0x6a5a3a, 0.6],
   keyL: [0xfff0d2, 1.6], rimL: [0xfff2dc, 0.8],
