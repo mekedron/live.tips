@@ -349,6 +349,7 @@
   "settings.account_details.name_help": "Οι θαυμαστές το βλέπουν στη σελίδα φιλοδωρημάτων σου, στη σκηνή και στις αφίσες.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Όνομα καλλιτέχνη ή μπάντας",
+  "settings.account_details.not_saved": "Δεν αποθηκεύτηκαν όλες οι αλλαγές για το προφίλ {name}. Άνοιξε τα στοιχεία του προφίλ και αποθήκευσε ξανά.",
   "settings.account_details.replace_link_body": "Το Stripe δεν μπορεί να αλλάξει το νόμισμα ενός συνδέσμου, οπότε η αλλαγή δημιουργεί νέο σύνδεσμο πληρωμής. Τα τυπωμένα QR codes με τον παλιό σύνδεσμο μόνο για Stripe σταματούν να λειτουργούν. Το QR της σελίδας φιλοδωρημάτων σου δεν επηρεάζεται.",
   "settings.account_details.replace_link_confirm": "Αντικατάσταση συνδέσμου",
   "settings.account_details.replace_link_title": "Αντικατάσταση του συνδέσμου Stripe σου;",

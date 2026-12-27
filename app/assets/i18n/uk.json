@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "Глядачі бачать це на вашій сторінці чайових, на сцені та постерах.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Ім’я артиста або гурту",
+  "settings.account_details.not_saved": "Не всі зміни профілю {name} збережено. Відкрийте дані профілю та збережіть ще раз.",
   "settings.account_details.replace_link_body": "Stripe не може змінити валюту посилання, тож перемикання створює нове платіжне посилання. Роздруковані QR-коди зі старим посиланням лише для Stripe перестають працювати. Ваш QR сторінки чайових це не зачіпає.",
   "settings.account_details.replace_link_confirm": "Замінити посилання",
   "settings.account_details.replace_link_title": "Замінити ваше посилання Stripe?",

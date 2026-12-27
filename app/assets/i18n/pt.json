@@ -359,6 +359,7 @@
   "settings.account_details.name_help": "O público vê isto na tua página de gorjetas, no palco e nos cartazes.",
   "settings.account_details.name_hint": "The Midnight Foxes",
   "settings.account_details.name_label": "Nome de artista ou banda",
+  "settings.account_details.not_saved": "Nem todas as alterações de {name} foram guardadas. Abre os dados do perfil e guarda novamente.",
   "settings.account_details.replace_link_body": "O Stripe não consegue mudar a moeda de um link, por isso trocá-la cria um novo link de pagamento. Os códigos QR impressos com o antigo link só de Stripe deixam de funcionar. O QR da tua página de gorjetas não é afetado.",
   "settings.account_details.replace_link_confirm": "Substituir link",
   "settings.account_details.replace_link_title": "Substituir o teu link do Stripe?",

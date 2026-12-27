@@ -326,6 +326,27 @@ describe("links", () => {
     expect(docs.get(`${bandPath(A)}/relayTips/cs_song`)).toMatchObject({ songId: "s2", songTitle: "Two" });
   });
 
+  it("takes a link again: nothing changes, and a new connection learns it", async () => {
+    const report = () => stripeLinksSyncHandler(call({ bandId: A, paymentLinkId: "plink_Tip2" }));
+    await connect(A);
+    await report();
+    const once = structuredClone(connectionOf(A));
+    await report();
+    expect(connectionOf(A)).toEqual(once);
+
+    // The band still has the old link, and only that one goes along.
+    const { connectionId, secret } = await connect(A);
+    const pay = (id: string) =>
+      deliver(connectionId, secret, checkout(id, NOW - MIN, { payment_link: "plink_Tip2" }));
+    await pay("cs_before");
+    expect(placesOf("cs_before")).toEqual([]);
+    await report();
+    await report();
+    expect(connectionOf(A)).toMatchObject({ paymentLinkId: "plink_Tip2", pastPaymentLinkIds: [LINK] });
+    await pay("cs_after");
+    expect(placesOf("cs_after")).toHaveLength(1);
+  });
+
   it("refuses more than 200 links and a band that is not connected", async () => {
     await expect(stripeLinksSyncHandler(call({ bandId: A }))).rejects.toMatchObject({ details: { reason: "not-connected" } });
     const many = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`plink_n${i}`, { songId: "s", title: "T" }]));

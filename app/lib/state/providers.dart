@@ -29,6 +29,7 @@ import '../domain/device_kind.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
 import '../domain/relay_jar.dart';
+import '../domain/song_request_settings.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
 import '../domain/tip_method.dart';
@@ -324,6 +325,17 @@ class AppState {
 
   String get currency =>
       effectiveTipJar?.currency ?? effectiveRelayJar?.currency ?? 'usd';
+
+  /// Whether these details change something at Stripe: what fans see on the
+  /// payment page is written there.
+  bool detailsAtStripeChange(
+          String name, String currency, String thankYouMessage) =>
+      switch (tipJar) {
+        final jar? when !jar.isDemo => jar.currency != currency ||
+            jar.displayName != name ||
+            jar.thankYouMessage != thankYouMessage,
+        _ => false,
+      };
 
   /// [BandSettings.qrMode] clamped to what's actually configured: the
   /// setting may name a mode whose jar doesn't exist (defaults,
@@ -796,19 +808,32 @@ class AppStateNotifier extends Notifier<AppState> {
   AccountsRegistry get _registry =>
       AccountsRegistry(accounts: state.accounts, activeId: state.accountId);
 
+  /// Whether [repo] still has band [accountId]: neither the band was deleted
+  /// nor did its account leave this device. Writing to it otherwise would bring
+  /// the band back.
+  ///
+  /// What is saved after a wait for Stripe or the server names its band with
+  /// these two, taken before the wait: by then the artist can have another one
+  /// open.
+  bool hasBand(AccountDataRepository repo, String accountId) =>
+      ref.mounted &&
+      (repo is! FirestoreRepository ||
+          ref.read(accountsDirectoryProvider).contains(repo.uid)) &&
+      repo.listBands().any((band) => band.id == accountId);
+
   /// Saves the key of a band without an account. The key of an account's band
   /// goes through [StripeKeyController.connect], which also tells the server
   /// where Stripe reports to.
-  Future<void> connect(String apiKey) async {
-    final accountId = state.accountId;
+  Future<void> connect(
+      AccountDataRepository repo, String accountId, String apiKey) async {
     final trimmed = apiKey.trim();
-    final repo = ref.read(accountDataRepositoryProvider);
-    if (!repo.listBands().any((band) => band.id == accountId)) {
+    if (!hasBand(repo, accountId)) {
       // Its account was deleted a moment ago. Nobody would find the key again.
       throw const StripeNetworkException('Could not reach live.tips.');
     }
     await repo.writeApiKey(accountId, trimmed);
-    await purgeSimulatedData(accountId);
+    if (!hasBand(repo, accountId)) return repo.deleteApiKey(accountId);
+    await repo.purgeSimulatedData(accountId);
     if (state.accountId != accountId) return; // switched bands mid-await
     state =
         state.copyWith(apiKey: trimmed, stripeKeyTrouble: null, demo: false);
@@ -842,50 +867,64 @@ class AppStateNotifier extends Notifier<AppState> {
     );
   }
 
-  Future<void> setTipJar(TipJar jar) async {
-    final accountId = state.accountId;
-    await ref.read(accountDataRepositoryProvider).saveTipJar(accountId, jar);
+  /// False, with nothing saved, when the band is gone ([hasBand]): the link of
+  /// [jar] is then nobody's, and the caller has to switch it off.
+  ///
+  /// The app has the change at once. This waits for the database, which offline
+  /// may take for ever.
+  Future<bool> setTipJar(
+      AccountDataRepository repo, String accountId, TipJar jar,
+      {bool takesItsName = true}) async {
+    if (!hasBand(repo, accountId)) return false;
+    final saved = repo.saveTipJar(accountId, jar);
+    if (state.accountId == accountId) state = state.copyWith(tipJar: jar);
     // A jar names the band — adopt its display name as the registry name so
     // the switcher never shows "Unnamed band" for a configured one.
-    await _renameInRegistry(accountId, jar.displayName);
-    if (state.accountId != accountId) return;
-    state = state.copyWith(tipJar: jar);
+    await Future.wait([
+      saved,
+      if (takesItsName) _renameInRegistry(repo, accountId, jar.displayName),
+    ]);
+    return hasBand(repo, accountId);
   }
 
   /// Adopts a freshly created relay jar: the secret goes to the keychain,
   /// the jar itself to local prefs. Like [connect], a real account must not
-  /// inherit demo/test tips from earlier play.
-  Future<void> setRelayJar(RelayJar jar, String secret) async {
-    final accountId = state.accountId;
-    final repo = ref.read(accountDataRepositoryProvider);
+  /// inherit demo/test tips from earlier play. False, with nothing saved, when
+  /// the band is gone ([hasBand]).
+  Future<bool> setRelayJar(AccountDataRepository repo, String accountId,
+      RelayJar jar, String secret) async {
+    if (!hasBand(repo, accountId)) return false;
     await repo.writeRelaySecret(accountId, secret);
     await repo.saveRelayJar(accountId, jar);
     await repo.purgeSimulatedData(accountId);
-    final current = _registry;
-    if (current.contains(accountId) &&
-        current.accounts.firstWhere((a) => a.id == accountId).name.isEmpty) {
-      await _renameInRegistry(accountId, jar.artistName);
+    if (repo.listBands().any((b) => b.id == accountId && b.name.isEmpty)) {
+      await _renameInRegistry(repo, accountId, jar.artistName);
     }
-    if (state.accountId != accountId) return;
-    state = state.copyWith(relayJar: jar, relaySecret: secret, demo: false);
+    if (state.accountId == accountId) {
+      state = state.copyWith(relayJar: jar, relaySecret: secret, demo: false);
+    }
+    return true;
   }
 
   /// Saves an edited relay jar (rename etc.) locally — the secret is
-  /// untouched and telling the relay itself is the caller's job.
-  Future<void> updateRelayJarLocal(RelayJar jar) async {
-    final accountId = state.accountId;
-    await ref
-        .read(accountDataRepositoryProvider)
-        .saveRelayJar(accountId, jar);
-    if (state.accountId != accountId) return;
-    state = state.copyWith(relayJar: jar);
+  /// untouched and telling the relay itself is the caller's job. A jar the
+  /// band no longer has stays gone.
+  Future<void> updateRelayJarLocal(
+      AccountDataRepository repo, String accountId, RelayJar jar) async {
+    if (!hasBand(repo, accountId) ||
+        repo.readRelayJar(accountId)?.jarId != jar.jarId) {
+      return;
+    }
+    final saved = repo.saveRelayJar(accountId, jar);
+    if (state.accountId == accountId) state = state.copyWith(relayJar: jar);
+    await saved;
   }
 
   /// Forgets the relay jar on this device. Deleting it on the relay itself
   /// (network DELETE) is the caller's job.
-  Future<void> clearRelayJar() async {
-    final accountId = state.accountId;
-    final repo = ref.read(accountDataRepositoryProvider);
+  Future<void> clearRelayJar(
+      AccountDataRepository repo, String accountId) async {
+    if (!hasBand(repo, accountId)) return;
     await repo.deleteRelaySecret(accountId);
     await repo.clearRelayJar(accountId);
     await repo.clearRelayLinkReplaced(accountId);
@@ -940,39 +979,52 @@ class AppStateNotifier extends Notifier<AppState> {
     state = state.copyWith(band: band);
   }
 
-  /// Renames the active band everywhere local: the registry (the switcher's
-  /// label) and both jars' embedded names. Pushing the new name to the relay
-  /// stays the caller's job (best effort, needs the network).
-  Future<void> renameBand(String name) async {
-    final accountId = state.accountId;
-    final repo = ref.read(accountDataRepositoryProvider);
-    await _renameInRegistry(accountId, name);
-    final tipJar = state.tipJar;
-    final relayJar = state.relayJar;
-    if (tipJar != null) {
-      await repo.saveTipJar(accountId, tipJar.copyWith(displayName: name));
+  /// Saves the song requests of the band, or the demo, that is stored under
+  /// [storageId] of [repo], whichever is open by now.
+  Future<void> saveSongRequests(AccountDataRepository repo, String storageId,
+      SongRequestSettings requests) async {
+    if (storageId != LocalStore.kDemoAccountId && !hasBand(repo, storageId)) {
+      return;
     }
-    if (relayJar != null) {
-      await repo.saveRelayJar(
-          accountId, relayJar.copyWith(artistName: name));
+    final saved = repo.saveBandSettings(storageId,
+        repo.readBandSettings(storageId).copyWith(songRequests: requests));
+    if (state.storageId == storageId) {
+      state = state.copyWith(band: state.band.copyWith(songRequests: requests));
     }
-    if (state.accountId != accountId) return;
-    state = state.copyWith(
-      tipJar: tipJar?.copyWith(displayName: name),
-      relayJar: relayJar?.copyWith(artistName: name),
-      accounts: _registry.withRenamed(accountId, name).accounts,
-    );
+    await saved;
   }
 
-  Future<void> _renameInRegistry(String accountId, String name) async {
+  /// Renames band [accountId] of [repo] everywhere local: the registry (the
+  /// switcher's label) and both jars' embedded names. Pushing the new name to
+  /// the relay stays the caller's job (best effort, needs the network).
+  Future<void> renameBand(
+      AccountDataRepository repo, String accountId, String name) async {
+    if (!hasBand(repo, accountId)) return;
+    final tipJar = repo.readTipJar(accountId)?.copyWith(displayName: name);
+    final relayJar = repo.readRelayJar(accountId)?.copyWith(artistName: name);
+    final saved = [
+      _renameInRegistry(repo, accountId, name),
+      if (tipJar != null) repo.saveTipJar(accountId, tipJar),
+      if (relayJar != null) repo.saveRelayJar(accountId, relayJar),
+    ];
+    if (state.accountId == accountId) {
+      state = state.copyWith(tipJar: tipJar, relayJar: relayJar);
+    }
+    await Future.wait(saved);
+  }
+
+  Future<void> _renameInRegistry(
+      AccountDataRepository repo, String accountId, String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
-    final renamed = _registry.withRenamed(accountId, trimmed);
     final entry =
-        renamed.accounts.where((a) => a.id == accountId).firstOrNull;
+        repo.listBands().where((band) => band.id == accountId).firstOrNull;
     if (entry == null) return;
-    await ref.read(accountDataRepositoryProvider).upsertBandEntry(entry);
-    state = state.copyWith(accounts: renamed.accounts);
+    final saved = repo.upsertBandEntry(entry.copyWith(name: trimmed));
+    // No entry in there while another account is open.
+    state = state.copyWith(
+        accounts: _registry.withRenamed(accountId, trimmed).accounts);
+    await saved;
   }
 
   /// Why the account's DATA can't be reshaped right now — add/remove a
@@ -1287,7 +1339,7 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<List<String>> disconnectStripe(
       AccountDataRepository repo, String accountId) async {
     final stranded = await _forgetStripe(repo, accountId);
-    await repo.clearTipJar(accountId);
+    await answeredSoon(repo.clearTipJar(accountId));
     if (state.accountId != accountId) return stranded;
     state = state.copyWith(
         apiKey: null,

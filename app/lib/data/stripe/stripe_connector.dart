@@ -6,6 +6,7 @@ import '../../domain/stripe_device_state.dart';
 import '../../domain/stripe_leftovers.dart';
 import '../../domain/tip_jar.dart';
 import '../local_store.dart';
+import '../repository/account_data_repository.dart';
 import '../repository/firestore_repository.dart';
 import 'stripe_clean_up.dart';
 import 'stripe_client.dart';
@@ -146,8 +147,9 @@ class StripeConnector {
   final bool Function() stillHere;
 
   /// What the rest of the app has to do once the band's key is saved. An error
-  /// means that it has to be done again.
-  final Future<void> Function(String bandId, StripeConnectResult result)
+  /// means that it has to be done again, and false that the database has not
+  /// confirmed all of it.
+  final Future<bool> Function(String bandId, StripeConnectResult result)
       afterConnect;
 
   /// How long a broken connection is watched before it is repaired.
@@ -180,6 +182,9 @@ class StripeConnector {
       final done = await _finish(bandId, unfinished);
       if (unfinished == key) return done;
       band = await _fetch(bandId);
+    } else if (_notes(bandId).connected) {
+      // The band had that link and lost it again: it may be switched off.
+      await _note(bandId, (n) => n.copyWith(pendingJar: null));
     }
     final oldJar = band.tipJar;
     if (oldJar != null &&
@@ -219,6 +224,7 @@ class StripeConnector {
                 oldKeyHint: oldKey == null || oldKey.length < 12
                     ? band.connection?.keyHint
                     : stripeKeyHint(oldKey),
+                connected: false,
               ));
       final TipJar jar;
       if (fits) {
@@ -293,15 +299,30 @@ class StripeConnector {
   /// confirmed and the notes about the attempt go last, so whatever stops this
   /// in the middle, the next check does it again from the start. Nothing here
   /// may drop the attempt: the server already listens to it.
+  ///
+  /// The same goes for a database that does not answer: the app may be closed
+  /// before it has the new link. The next check brings it the link then.
   Future<StripeConnectResult> _finish(String bandId, String key) async {
     final notes = _notes(bandId);
-    final made = notes.pendingJar;
+    var made = notes.pendingJar;
+    if (notes.connected) {
+      // The artist can have changed the new link since.
+      final now = repo.readTipJar(bandId);
+      if (now != null && !notes.leavingLinks.contains(now.paymentLinkId)) {
+        made = now;
+      }
+    }
     final requests = StripeRequests(clientFor(key));
     try {
-      if (made != null) await repo.saveTipJar(bandId, made);
-      // With the old key, which the new one is about to replace.
-      await _leaveAccount(bandId, key, notes);
-      await _saveKey(bandId, key);
+      var confirmed =
+          made == null || await answeredSoon(repo.saveTipJar(bandId, made));
+      if (!notes.connected) {
+        // With the old key, which the new one is about to replace.
+        await _leaveAccount(bandId, key, notes);
+        await _saveKey(bandId, key);
+      } else if (!stillHere()) {
+        throw _gone;
+      }
       await _note(
           bandId,
           (n) => n.copyWith(
@@ -310,9 +331,10 @@ class StripeConnector {
                 unfitFor: null,
                 sawWebhook: !guest,
                 // A band's first tip link has no past to catch up with.
-                caughtUpToMs: made == null
+                caughtUpToMs: made == null || notes.connected
                     ? n.caughtUpToMs
                     : DateTime.now().millisecondsSinceEpoch,
+                connected: true,
               ));
       final oldHint = notes.oldKeyHint;
       final oldTail = stripeKeyTail(oldHint ?? '');
@@ -325,8 +347,9 @@ class StripeConnector {
         oldKeyLive: oldHint == null ? null : stripeKeyIsLive(oldHint),
         leftLinks: notes.leavingLinks,
       );
-      await afterConnect(bandId, result);
+      confirmed = await afterConnect(bandId, result) && confirmed;
       if (!guest) await _deleteStale(bandId, requests);
+      if (!confirmed) return result;
       await _note(
           bandId,
           (n) => n.copyWith(
@@ -336,6 +359,7 @@ class StripeConnector {
                 oldKeyHint: null,
                 reservedId: null,
                 reservedOver: null,
+                connected: false,
               ));
       await repo.deletePendingKey(bandId);
       return result;
@@ -573,6 +597,7 @@ class StripeConnector {
             leavingLinks: const [],
             leavingName: null,
             oldKeyHint: null,
+            connected: false,
             reservedId: null));
   }
 
@@ -765,6 +790,14 @@ class StripeConnector {
       }
 
       final made = _notes(bandId).pendingJar;
+      if (_notes(bandId).connected && !guest) {
+        // Another device has disconnected or connected the band since. That
+        // stands, and so does a link this device still has to send.
+        if (repo.readTipJar(bandId)?.paymentLinkId == made?.paymentLinkId) {
+          await _note(bandId, (n) => n.copyWith(pendingJar: null));
+        }
+        return await _forgetAttempt(bandId, requests);
+      }
       final jar = made ?? band.tipJar;
       final StripeConnectFailure? misfit;
       try {
