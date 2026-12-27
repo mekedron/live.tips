@@ -49,7 +49,10 @@ arrive between `init` and `ready` are queued and replayed in order.
 [0, 1]**: `1.0` = the vessel is full and (with a commanded rollover) moves
 to the full ones at its sides. The level is always read in or on the vessel
 itself: money in a jar, a heap on a hat, beer in a glass. Only `1.0` adds a
-dozen coins on the table around it. The renderer maps fractions to item counts or liquid levels; euros never cross
+dozen coins on the table around it; a beer glass is simply full to the rim.
+In beer the **top of the foam at the glass is the level**, the same for lager
+and stout: the head takes its room from the beer below it, so a thick head
+never makes a glass look fuller. The renderer maps fractions to item counts or liquid levels; euros never cross
 the bridge, and neither does the goal.
 
 ## Host → JS
@@ -109,7 +112,9 @@ if it fills another vessel, that one follows. If `scene`, `vessel`, `money`,
 `notes` or `drink` changes meanwhile, everything still owed stands at the side
 at once, without events. The count always converges to the host's `bankedJars`.
 The sides show at most 12 full vessels, 6 on a narrow stage; a further one
-lands and fades away, and the HUD carries the true count.
+lands and fades away, and the HUD carries the true count. The motion of the
+change belongs to the vessel and the scene: in a scene with a bar (`pub`) a full
+beer is pushed along the counter and keeps its foam.
 
 `contract.html` plays these sequences and prints PASS or FAIL.
 
@@ -121,5 +126,6 @@ analytic spec keeps driving packing and camera, and a sampled radial
 profile of the model's inner wall re-fits the liquid/foam/bubbles to the
 real silhouette. An export may also include a dedicated liquid-volume mesh
 (any node named `liquid`/`beer`/`fill`/`drink`, same origin and scale as
-the glass): the fill then clips that exact shape by height. Parse failures
-fall back to the procedural lathe — the stage never dies over a bad export.
+the glass): the glass is then turned smoothly from its outline and that of the
+liquid. The foam is no part of an export, `src/stage3d/liquid.js` shapes it for
+each drink. Parse failures fall back to the procedural lathe — the stage never dies over a bad export.

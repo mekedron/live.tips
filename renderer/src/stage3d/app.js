@@ -29,10 +29,10 @@ import { paintPlanks } from './scenes/lib.js';
 import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile, lidShape } from './vessels.js';
 import { shelfClass, shelfLayout } from './pyramid.js';
 import { heapPlaces } from './heap.js';
-import { pour, slide, still } from './changeovers/index.js';
+import { pour, slide, push, lanePlace, still } from './changeovers/index.js';
 import { DEFAULT_DRINK, drinkByKey } from './drinks.js';
-import { createLiquid } from './liquid.js';
-import { modelGeometry, whenModelReady, dressedModel, whenDressed } from './models.js';
+import { FALL, createLiquid, fullGlass } from './liquid.js';
+import { modelGeometry, turnedGlass, whenModelReady, dressedModel, whenDressed } from './models.js';
 import { createMoney, coinGeometry, moneyLook } from './money.js';
 import { createBloom } from './bloom.js';
 import { canvasTexture } from './tex.js';
@@ -260,11 +260,12 @@ export function createStage(ctx) {
   // A clear glass still needs a readable outline: a thin light that only
   // appears where the wall turns away from the eye.
   // The full copies are small: theirs is thinner.
-  function makeGlassEdge(geo, copy = false) {
+  // `shine`: a modelled glass also mirrors two tall windows.
+  function makeGlassEdge(geo, copy = false, shine = false) {
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
       uniforms: { uCol: { value: new THREE.Color(SCENE.glassEdge) } },
-      vertexShader: `varying vec3 vN; varying vec3 vV;
+      vertexShader: `varying vec3 vN; varying vec3 vV; ${shine ? 'varying vec4 vS; varying float vOut;' : ''}
         void main() {
           mat4 m = modelMatrix;
           #ifdef USE_INSTANCING
@@ -273,12 +274,22 @@ export function createStage(ctx) {
           vec4 w = m * vec4(position, 1.0);
           vN = normalize(mat3(m) * normal);
           vV = normalize(cameraPosition - w.xyz);
+          ${shine ? 'vS = vec4((viewMatrix * vec4(vN, 0.0)).xyz, position.y); vOut = dot(normal.xz, position.xz);' : ''}
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,
-      fragmentShader: `varying vec3 vN; varying vec3 vV; uniform vec3 uCol;
+      fragmentShader: `varying vec3 vN; varying vec3 vV; uniform vec3 uCol; ${shine ? 'varying vec4 vS; varying float vOut;' : ''}
         void main() {
-          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 4.0);
-          gl_FragColor = vec4(uCol, ${copy ? 'f * 0.5' : '1.0 - pow(1.0 - f * 0.5, 10.0)'});
+          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), ${shine ? '3.0' : '4.0'});
+          float a = ${copy ? 'f * 0.5' : shine ? 'f * 0.85' : '1.0 - pow(1.0 - f * 0.5, 10.0)'};
+          ${shine ? `if (vOut > 0.0) {
+            float x = normalize(vS.xyz).x, tall = smoothstep(${(spec.topY * 0.10).toFixed(3)}, ${(spec.topY * 0.2).toFixed(3)}, vS.w) * smoothstep(${(spec.topY * 0.97).toFixed(3)}, ${(spec.topY * 0.86).toFixed(3)}, vS.w);
+            float win = smoothstep(0.50, 0.55, x) * smoothstep(0.76, 0.70, x) * 0.34 + smoothstep(-0.80, -0.77, x) * smoothstep(-0.66, -0.70, x) * 0.22;
+            a = max(a, win * tall);
+            // the thick foot gathers light
+            float foot = smoothstep(${(spec.topY * 0.075).toFixed(3)}, ${(spec.topY * 0.03).toFixed(3)}, vS.w);
+            a = max(a, foot * (0.10 + 0.30 * smoothstep(0.1, 0.9, x) + 0.35 * smoothstep(0.022, 0.012, abs(vS.w / ${spec.topY.toFixed(3)} - 0.022))));
+          }` : ''}
+          gl_FragColor = vec4(uCol, a);
         }`,
     }));
     m.renderOrder = 6;
@@ -321,7 +332,7 @@ export function createStage(ctx) {
     const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
     const geo = modelGeo || new THREE.LatheGeometry(vesselProfile(spec), 48);
     vesselMeshes = makeGlassPair(geo, ge, !!modelGeo);
-    if (SCENE.glassEdge) vesselMeshes.push(makeGlassEdge(geo));
+    if (SCENE.glassEdge) vesselMeshes.push(makeGlassEdge(geo, false, !!modelGeo));
     if (spec.handle) vesselMeshes.push(...buildMugHandle(ge));
     // the twin wears the very same glass
     for (const m of vesselMeshes) {
@@ -337,18 +348,9 @@ export function createStage(ctx) {
       // the modeled wall replaces the analytic taper before the liquid is
       // built — beer inside the REAL glass, not inside the approximation
       if (modelGeo) {
-        const lg = modelGeo.userData.liquidGeo;
-        applyModelProfile(spec, modelGeo.userData.innerProfile,
-          lg && lg.boundingBox ? lg.boundingBox.min.y : null);
+        applyModelProfile(spec, modelGeo.userData.innerProfile, modelGeo.userData.floorY);
       }
-      const fullGeo = modelGeo && modelGeo.userData.fullGeo;
-      liquid = createLiquid(spec, drinkByKey(drinkKey), ge, {
-        reduced: REDUCED,
-        foamH: (modelGeo && modelGeo.userData.foamH) || 0,
-        fullProfile: (fullGeo && fullGeo.userData.profile) || null,
-        crownTop: fullGeo && fullGeo.boundingBox ? fullGeo.boundingBox.max.y : 0,
-        pourGeo: fullGeo || null,
-      });
+      liquid = createLiquid(spec, drinkByKey(drinkKey), { reduced: REDUCED, glassGeo: geo });
       liquid.setLevel(liquidPct);
       live.add(liquid.group);
       return;
@@ -523,49 +525,17 @@ export function createStage(ctx) {
     }
 
     const modelGeo = spec.model ? modelGeometry(spec.model, spec.topY) : null;
-    const geo = modelGeo || new THREE.LatheGeometry(vesselProfile(spec, true), 20);
+    const geo = modelGeo ? turnedGlass(modelGeo.userData.shape, spec.topY, true) : new THREE.LatheGeometry(vesselProfile(spec, true), 20);
     // so small, the far side of the glass is not worth drawing
     const [back, front] = makeGlassPair(geo, ge, !!modelGeo);
     back.material.dispose();
     const parts = [shadow(spec.R)];
     let H = spec.topY;
     if (spec.fillMode === 'liquid') {
-      // a retired glass is frozen FULL: solid beer to the fill line plus a
-      // settled foam cap — no clip shader needed, nothing animates back
-      // here. A modeled full-pour volume (the export's "Inside rounded")
-      // beats the profile lathe.
-      const drink = drinkByKey(drinkKey);
-      const fullGeo = modelGeo && modelGeo.userData.fullGeo;
-      let fillGeo = fullGeo;
-      if (!fillGeo) {
-        const pts = [new THREE.Vector2(0.001, 0.03)];
-        for (let i = 0; i <= 16; i++) {
-          const y = 0.03 + (spec.fillTop - 0.03) * (i / 16);
-          pts.push(new THREE.Vector2(Math.max(0.01, spec.rIn(y) - 0.01), y));
-        }
-        pts.push(new THREE.Vector2(0.001, spec.fillTop));
-        fillGeo = new THREE.LatheGeometry(pts, 24);
-      }
-      parts.push(P(fillGeo, new THREE.MeshStandardMaterial({
-        color: new THREE.Color(drink.body.deep).lerp(new THREE.Color(drink.body.top), 0.55),
-        roughness: 0.55, metalness: 0, envMapIntensity: 0.35 * ge,
-        emissive: new THREE.Color(drink.body.top), emissiveIntensity: 0.12,
-      }), I, 0));
-      // the cream head rides the pour's crown
-      const capY = fullGeo
-        ? fullGeo.boundingBox.max.y - spec.topY * 0.015
-        : spec.fillTop;
-      const fh = Math.max(0.05, spec.topY * drink.foam.h * 0.8);
-      const fr = Math.max(0.02, spec.rIn(Math.min(capY, spec.fillTop)) - 0.008);
-      const fpts = [];
-      const F = (r, y) => fpts.push(new THREE.Vector2(Math.max(0.001, r), y));
-      F(fr * 0.96, capY); F(fr, capY + fh * 0.3);
-      F(fr * 0.85, capY + fh * 0.8); F(fr * 0.5, capY + fh * 0.97);
-      F(0.001, capY + fh);
-      parts.push(P(new THREE.LatheGeometry(fpts, 24), new THREE.MeshStandardMaterial({
-        color: drink.foam.color, roughness: 0.92, metalness: 0, envMapIntensity: 0.2 * ge,
-      }), I, 0));
-      H = Math.max(H, capY + fh);
+      // a full glass keeps its foam; nothing moves in it any more
+      const full = fullGlass(spec, drinkByKey(drinkKey));
+      for (const p of full.parts) parts.push(P(p.geo, p.mat, I, 0));
+      H = Math.max(H, full.H);
     } else {
       // solid body along the inner wall, domed like a heaped pour
       const top = spec.fillTop + 0.01;
@@ -590,7 +560,7 @@ export function createStage(ctx) {
       const hs = buildMugHandle(ge, true);
       for (const h of hs) { h.updateMatrix(); parts.push(P(h.geometry, h.material, h.matrix.clone(), h.renderOrder)); }
     }
-    return { R: spec.R, H, stack: 0.99, under: 1, parts };
+    return { R: spec.R, H, stack: spec.fillMode === 'liquid' ? 0 : 0.99, under: 1, parts };
   }
 
   let shelfCls = null, shelfGroup = null, shelfParts = [], shelf = null, shelfStale = false;
@@ -616,7 +586,7 @@ export function createStage(ctx) {
   function shelfSpot(i) {
     const s = shelf.spot(i);
     const over = i >= shelf.capacity;
-    if (over) { s.x = s.side * (shelf.x0 + shelf.step * 0.5); s.y = -0.02; s.z = shelf.z + shelf.r * 2.1; }
+    if (over) { s.x = s.side * (shelf.x0 + shelf.step * 0.5); s.y = -0.02; s.z = shelf.flat ? s.lane : shelf.z + shelf.r * 2.1; }
     return { ...s, scale: shelf.scale, slot: over ? shelf.capacity + (i % 2) : i, over };
   }
 
@@ -659,7 +629,7 @@ export function createStage(ctx) {
     const gr = new THREE.Group();
     const inner = shelf.x0 - shelf.r * 1.25, outer = shelf.halfWidth + shelf.r * 0.25;
     // deep enough for the vessel that finds the shelf full and lands in front
-    const w = outer - inner, d = shelf.r * 5.2, front = shelf.r * 0.9;
+    const w = outer - inner, d = shelf.r * (shelf.flat ? 6.6 : 5.2), front = shelf.r * (shelf.flat ? 2 : 0.9);
     // it grows from here; a hair under the scene's own table, which covers it where they meet
     gr.position.set(side * (inner + w / 2), -0.028, shelf.z + front);
     const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, d), new THREE.MeshStandardMaterial({
@@ -708,7 +678,7 @@ export function createStage(ctx) {
   // instances. Model geometries are cache-owned (userData.keepForever) and
   // survive every sweep: vessel, full copies and the next rebuild share them.
   function disposeGroup(gr) {
-    scene.remove(gr);
+    gr.removeFromParent();
     gr.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();
       if (o.geometry && !o.geometry.userData.keepForever) o.geometry.dispose();
@@ -730,6 +700,8 @@ export function createStage(ctx) {
     sceneryGroup = new THREE.Group();
     sky = SCENE.build(sceneryGroup, spec) || null;
     scene.add(sceneryGroup);
+    buildShades();
+    frameScenery();
     // a set built from a model shows up the moment the model is parsed
     const wait = (SCENE.needs || []).filter((k) => !dressedModel(k));
     if (wait.length) {
@@ -752,6 +724,56 @@ export function createStage(ctx) {
       scene.add(poolMesh);
     }
     poolMesh.scale.setScalar(SCENE.fit ? (spec.footR || spec.R) * 1.5 : Math.max(0.55, (spec.R + 1.0) / 1.85));
+  }
+
+  // On a bar the glasses slide, and each takes its contact shadow along. These are twins
+  // of the one the set has in the middle, hidden while nothing moves.
+  let shades = [];
+  function buildShades() {
+    const rest = SCENE.bar && sceneryGroup.userData.shade;
+    shades = rest ? [0, 1].map(() => {
+      const m = new THREE.Mesh(rest.geometry, rest.material.clone());
+      m.rotation.copy(rest.rotation);
+      m.visible = false;
+      rest.parent.add(m);
+      return m;
+    }) : [];
+    cold = true;
+  }
+  const shadeCtl = {
+    spot(a) {
+      const rest = sceneryGroup && sceneryGroup.userData.shade;
+      if (rest) rest.material.opacity = a;
+      if (poolMesh) poolMesh.material.opacity = a;
+    },
+    under(i, x, z, scale, a) {
+      const m = shades[i], rest = sceneryGroup.userData.shade;
+      if (!m) return;
+      m.visible = a > 0;
+      m.material.opacity = a;
+      m.scale.setScalar(scale);
+      m.position.set(x / spec.k + rest.position.x * scale, rest.position.y, z / spec.k + rest.position.z * scale);
+    },
+  };
+
+  // Things of a set that must not be cut at the lower edge (userData.whole): seen from
+  // the place of rest they are in the picture completely, or not at all.
+  const restCam = new THREE.PerspectiveCamera();
+  function frameScenery() {
+    const list = sceneryGroup && sceneryGroup.userData.whole;
+    if (!list || !host.clientHeight) return;
+    const lean = 11 * Math.PI / 180;
+    restCam.fov = camera.fov; restCam.aspect = camera.aspect;
+    restCam.updateProjectionMatrix();
+    restCam.position.set(camTarget.x, camTarget.y + autoRadius * Math.sin(lean), camTarget.z + autoRadius * Math.cos(lean));
+    restCam.lookAt(camTarget);
+    restCam.updateMatrixWorld();
+    sceneryGroup.updateMatrixWorld(true);
+    for (const m of list) {
+      m.geometry.computeBoundingBox();
+      const b = m.geometry.boundingBox, low = new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y, b.max.z);
+      m.visible = m.localToWorld(low).project(restCam).y > -1 + 2 * insets.bottom / host.clientHeight + 0.05;
+    }
   }
 
   // ---------------------------------------------------------------- pile precompute
@@ -1462,6 +1484,7 @@ export function createStage(ctx) {
   function setGlow(v) {
     glowMesh.visible = v > 0.01;
     glowMesh.material.opacity = v;
+    glowMesh.material.color.setHex(SCENE.glow || 0xffffff);
     glowMesh.scale.setScalar(4.4 * spec.k);
     glowMesh.position.set(0, 1.1 * spec.k, -0.45 * spec.k);
   }
@@ -1496,14 +1519,15 @@ export function createStage(ctx) {
     liquidPour = null; liquidPct = 0; liquidTarget = 0;
     milestonesFired.clear();
     FULL_LEVEL.level(1);
-    const motion = REDUCED ? still : spec.change === 'pour' && bagMesh ? pour : slide;
+    if (liquid) { liquid.pour(false); liquid.calm(); }
+    const motion = REDUCED ? still : spec.change === 'pour' && bagMesh ? pour : liquid && SCENE.bar ? push : slide;
     change = {
       n, first: bankedJars, t: 0, landed: 0, arrived: false, rainAt: -1, table: 1,
       co: motion({
         k: spec.k, live, next, lid: lidMesh, bag: bagMesh, money: FULL_LEVEL, stream: streamCtl, spot,
         // once it has landed it belongs to the shelf, and may already fade
         copy: { put: (x, y, z, s, turn) => { if (!change || !change.landed) putCopy(spot.slot, x, y, z, s, turn); }, hide: () => hideCopy(spot.slot) },
-        glow: setGlow,
+        glow: setGlow, shade: shadeCtl,
       }),
     };
   }
@@ -1550,7 +1574,8 @@ export function createStage(ctx) {
     const more = c.n - 1;
     if (more > 0) {
       if (c.rainAt < 0) c.rainAt = c.t;
-      const gap = REDUCED ? 0 : Math.min(0.4, 1.5 / more), fall = REDUCED ? 0.01 : 0.3;
+      const gap = REDUCED ? 0 : Math.min(0.4, 1.5 / more), along = liquid && SCENE.bar;
+      const fall = REDUCED ? 0.01 : along ? 0.55 : 0.3;
       const t = c.t - c.rainAt;
       for (let j = c.landed - 1; j < more; j++) {
         const f = (t - j * gap) / fall;
@@ -1558,7 +1583,10 @@ export function createStage(ctx) {
         if (f >= 1) { land(c.first + 1 + j); continue; }
         const s = shelfSpot(c.first + 1 + j);
         if (leaving.some((o) => o.slot === s.slot)) continue; // one still fades at this very spot
-        putCopy(s.slot, s.x, s.y + (1 - f * f) * 1.3 * spec.k, s.z, s.scale, s.turn);
+        if (along) { // it comes out from behind the glass that is being filled
+          const a = lanePlace(s, spec.k, { x: s.side * 0.2 * spec.k, z: -1.15 * spec.k, scale: s.scale, clear: spec.R + shelf.r + 0.06 * spec.k }, 1 - (1 - f) ** 2);
+          putCopy(s.slot, a.x, s.y, a.z, a.scale, s.turn * f);
+        } else putCopy(s.slot, s.x, s.y + (1 - f * f) * 1.3 * spec.k, s.z, s.scale, s.turn);
       }
       if (!REDUCED && !liquid) {
         const k = spec.k, top = (spec.dropY || spec.topY) + 1.6 * k, low = spec.fillBottom + 0.05;
@@ -1569,6 +1597,13 @@ export function createStage(ctx) {
           streamCtl.at(i, (((i * 37) % 23) / 11 - 1) * wide, on ? top + (low - top) * f * f : -99, (((i * 53) % 19) / 9 - 1) * wide);
         }
         streamCtl.show(STREAM);
+      } else if (!REDUCED) {
+        // the tap stays open and one glass after another gets full; never faster than the eye likes
+        // the first beer has to land before the level rises
+        const all = more * gap, run = Math.max(0, t - FALL) / (all - FALL), times = Math.max(1, Math.min(more, Math.floor(all / 0.4)));
+        liquid.pour(t < all);
+        liquid.setExcite(0.7);
+        FULL_LEVEL.level(t < all ? (run ? easeSm((run * times) % 1) * 0.99 + 0.01 : 0) : 0);
       }
       if (c.landed < c.n) return;
     }
@@ -1582,6 +1617,7 @@ export function createStage(ctx) {
     if (!change) return;
     change.co.cancel();
     change = null;
+    if (liquid) liquid.pour(false);
     streamCtl.show(0);
     tableCoins(0);
     celebrated200 = false;
@@ -1670,11 +1706,13 @@ export function createStage(ctx) {
     pct = THREE.MathUtils.clamp(pct, 0, 100);
     liquidTarget = pct;
     const delta = Math.abs(pct - liquidPct);
+    if (liquid && pct <= liquidPct) liquid.pour(false);
     if (delta < 0.01) { liquidPour = null; return; }
     const dur = REDUCED ? 0.3 : THREE.MathUtils.clamp(0.6 + delta * 0.03, 0.7, 3.0);
     liquidPour = { from: liquidPct, to: pct, t: 0, dur };
     if (pct > liquidPct) {
-      if (liquid) liquid.setExcite(1);
+      if (liquid) liquidPour.t = -liquid.landsIn; // the level starts when the beer lands
+      if (liquid) { liquid.setExcite(Math.min(1, 0.45 + delta / 60)); liquid.pour(true); }
       sound.pour(dur);
     }
   }
@@ -1692,7 +1730,7 @@ export function createStage(ctx) {
     liquidPour = null;
     liquidPct = pct;
     liquidTarget = pct;
-    if (liquid) liquid.setLevel(pct);
+    if (liquid) { liquid.setLevel(pct); liquid.pour(false); }
     // "already celebrated" only while a change is owed: a glass that merely
     // LOOKS full must still celebrate when the next tip fills it
     celebrated200 = pct >= 100 && pendingRollovers > 0;
@@ -1886,7 +1924,7 @@ export function createStage(ctx) {
   let cold = true;
   function warmUp() {
     cold = false;
-    const hidden = [next, glowMesh, stream, lidMesh, bagMesh, core, core && core.userData.cap].filter((o) => o && !o.visible);
+    const hidden = [next, glowMesh, stream, lidMesh, bagMesh, ...shades, core, core && core.userData.cap, ...(liquid ? liquid.late : [])].filter((o) => o && !o.visible);
     const none = [stream, ...meshes, ...shelfParts.map((p) => p.mesh)].filter((m) => !m.count);
     for (const o of hidden) o.visible = true;
     for (const m of none) m.count = 1;
@@ -1961,6 +1999,7 @@ export function createStage(ctx) {
     const rightPad = insets.right || 0, leftPad = insets.left || 0;
     const bandCenterFracX = (leftPad + (w - leftPad - rightPad) / 2) / w;
     camera.projectionMatrix.elements[8] = 2 * (0.5 - bandCenterFracX);
+    frameScenery();
     bloomFx.resize();
   }
   addEventListener('resize', resize);
@@ -2007,10 +2046,11 @@ export function createStage(ctx) {
     if (liquid) {
       if (liquidPour) {
         liquidPour.t += dt;
-        const k = Math.min(1, liquidPour.t / liquidPour.dur);
+        const k = Math.max(0, Math.min(1, liquidPour.t / liquidPour.dur));
         liquidPct = liquidPour.from + (liquidPour.to - liquidPour.from) * easeSm(k);
         liquid.setLevel(liquidPct);
         if (k >= 1) liquidPour = null;
+        else if (liquidPour.dur - liquidPour.t < 0.15) liquid.pour(false);
       }
       liquid.update(dt, clockTime);
     }
@@ -2176,9 +2216,9 @@ export function createStage(ctx) {
       }
     });
     if (core && core.visible) top = Math.max(top, core.userData.top.value);
-    if (liquid) top = spec.levelFromPct(liquidPct);
+    if (liquid) top = liquid.drawn.top;
     const part = (y) => Math.max(0, (y - spec.fillBottom) / (spec.fillTop - spec.fillBottom));
-    return { coins, table, height: part(top), middle: part(middle), edge: part(edge) };
+    return { coins, table, height: part(top), middle: part(middle), edge: part(edge), beer: liquid ? part(liquid.drawn.beer) : 0 };
   }
   // mean colour of the picture of the full pile, 0..255
   function pilePicture() {
@@ -2191,6 +2231,14 @@ export function createStage(ctx) {
   function spareScales() {
     const a = shelfParts.length ? shelfParts[0].mesh.instanceMatrix.array : [];
     return [0, 1].map((n) => Math.hypot(a[(shelf.capacity + n) * 16] || 0, a[(shelf.capacity + n) * 16 + 2] || 0)).map((v) => (v > 1e-3 ? v : 0));
+  }
+  function copiesDrawn() {
+    const p = shelfParts[shelfParts.length - 1], out = [];
+    for (let i = 0; p && i < p.mesh.count; i++) {
+      const a = p.mesh.instanceMatrix.array.subarray(i * 16, i * 16 + 16);
+      if (a[13] > -10) out.push({ x: a[12] / spec.k, z: a[14] / spec.k, r: shelf.r / shelf.scale * Math.hypot(a[0], a[1], a[2]) / spec.k });
+    }
+    return out;
   }
   function shownCopies() {
     const p = shelfParts[shelfParts.length - 1];
@@ -2281,6 +2329,10 @@ export function createStage(ctx) {
           buildVessel();
           buildShelf();
           if (waiting !== null) fillInstant(waiting);
+          else if (liquidPour && liquidPour.to > liquidPour.from) { // the tap stays open
+            liquid.pour(true, liquidPour.t >= 0);
+            liquid.setExcite(0.6);
+          }
           resize(); // the fresh bubble material joins the uScale list
         }
       }
@@ -2342,7 +2394,14 @@ export function createStage(ctx) {
         cls: shelf.cls, capacity: shelf.capacity, shown: shownCopies(), stale: shelfStale, spare: spareScales(),
         tables: [-1, 1].filter((n) => shelfTables[n] && shelfTables[n].group.visible).length,
       },
-      changeTime: change ? change.t : 0, distance: autoRadius,
+      changeTime: change ? change.t : 0,
+      // where the current vessel and the one that comes in stand, in sizes of the vessel's world
+      places: [live, next].map((g) => g.visible && { x: g.position.x / spec.k, y: g.position.y / spec.k }), distance: autoRadius,
+      // contact shadows on a bar: how dark the one in the middle is, and the two that travel
+      shades: { spot: shades.length ? sceneryGroup.userData.shade.material.opacity : 1, glasses: shades.map((m) => m.visible && { x: m.position.x - sceneryGroup.userData.shade.position.x * m.scale.x, a: m.material.opacity }) },
+      // the full copies that are drawn: place and radius, in sizes of the vessel's world
+      copies: copiesDrawn(), radius: spec.R / spec.k,
+      jet: liquid && liquid.jetEnd !== null ? (liquid.jetEnd - spec.fillBottom) / (spec.fillTop - spec.fillBottom) : null,
       get drawn() { return drawnMoney(); },
       get picture() { return pilePicture(); },
       atRest: !change && !leaving.length && spawnedN === targetN && !air.length && !drains.length && !liquidPour,
@@ -2351,7 +2410,8 @@ export function createStage(ctx) {
         live.position.lengthSq() > 1e-9 && 'vessel moved', live.scale.x !== 1 && 'vessel scaled', !live.visible && 'vessel hidden',
         Math.abs(live.rotation.x) + Math.abs(live.rotation.y) + Math.abs(live.rotation.z) > 1e-6 && 'vessel tilted',
         next.visible && 'twin', lidMesh && lidMesh.visible && 'lid', bagMesh && bagMesh.visible && 'bag',
-        stream.visible && 'falling coins', glowMesh.visible && 'glow',
+        stream.visible && 'falling coins', liquid && liquid.pouring && 'falling beer', glowMesh.visible && 'glow',
+        shades.some((m) => m.visible) && 'travelling shadow', shades.length && sceneryGroup.userData.shade.material.opacity !== 1 && 'no shadow',
       ].filter(Boolean),
       scene: SCENE.key, vessel: spec.key, money: money.look, pieces: items.length, inside: pile.nIn,
       gpu: { textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs.length },

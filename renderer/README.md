@@ -3,11 +3,12 @@
 The tip-jar stage visualization the app embeds in a WebView: a glass vessel
 that fills toward its CAPACITY — coin jars, a hat with a heap of coins, the
 beer glass with shader-clipped lager or stout under a foam head — and puts
-full vessels into two small pyramids at its sides. The money can look like
+full vessels into two small pyramids at its sides; open beer glasses stand in
+rows there. The money can look like
 euros, dollars, gold or no currency at all. Two renderers, one bridge:
 
 - **`src/stage3d/`** — three.js (vendored r180): 13 vessels, 7 scenes. The
-  pint, the hat, the medieval fair and the metro underpass are models baked into
+  pint, the hat, the medieval fair, the metro underpass and the pub are models baked into
   the bundle (see `src/stage3d/models.js`), the rest is made in code; PMREM reflections, bloom quality tier,
   orbit camera.
 - **`src/stage2d/`** — pure Canvas 2D for the weakest tablets: pre-rendered
@@ -34,7 +35,7 @@ the build and commit both whenever `src/` changes.
 
 ## Models
 
-The hat, the money bag, the fair and the metro come from Blender scripts in
+The hat, the money bag, the fair, the metro and the pub come from Blender scripts in
 [`models-src/`](models-src/README.md). Every model and picture is listed with
 its source and licence in [`ASSETS.md`](ASSETS.md); `npm run check:assets` fails
 when one is missing there.
@@ -43,7 +44,7 @@ when one is missing there.
 
 | | Limit |
 |---|---|
-| `stage.js` | 1.6 MB, 620 KB packed with gzip |
+| `stage.js` | 1.6 MB, 760 KB packed with gzip |
 | Whole frame | 90 draw calls, 160,000 triangles |
 | Scene | 40 draw calls, 60,000 triangles, pictures up to 2048 pixels |
 | Vessel | 3,000 triangles, 1,500 for its full copy, file 60 KB |

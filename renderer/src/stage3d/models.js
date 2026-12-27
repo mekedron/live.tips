@@ -21,6 +21,7 @@ import hatGlb from './models/hat.glb';
 import bagGlb from './models/bag.glb';
 import fairGlb from './models/fair.glb';
 import metroGlb from './models/metro.glb';
+import pubGlb from './models/pub.glb';
 
 const BYTES = { pint: pintGlb };
 
@@ -53,16 +54,18 @@ function parseModel(key) {
 // approximation. The pint's contract (and any future glass's):
 //   Outside          → the glass itself
 //   Inside           → the liquid volume, sharp top — clipped by fill level
-//   Inside rounded   → the FULL pour with rounded shoulders — trophies
+//   Inside rounded   → left out: the foam is modelled in liquid.js
 // (generic aliases liquid/beer/fill/drink keep working for the live volume)
 const FULL_NAME = /inside[\s_.-]*round/i;
 const LIQUID_NAME = /\binside\b|liquid|beer|fill|drink/i;
 
 function normalize(root, key) {
   root.updateWorldMatrix(true, true);
-  const glassGeos = [], liquidGeos = [], fullGeos = [];
+  const glassGeos = [], liquidGeos = [];
   root.traverse((o) => {
     if (!o.isMesh || !o.geometry) return;
+    const label = `${o.name} ${(o.parent && o.parent.name) || ''}`;
+    if (FULL_NAME.test(label)) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     g.applyMatrix4(o.matrixWorld);
     // the stage dresses models in its own materials — only positions and
@@ -70,9 +73,7 @@ function normalize(root, key) {
     for (const name of Object.keys(g.attributes)) {
       if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     }
-    const label = `${o.name} ${(o.parent && o.parent.name) || ''}`;
-    if (FULL_NAME.test(label)) fullGeos.push(g);
-    else if (LIQUID_NAME.test(label)) liquidGeos.push(g);
+    if (LIQUID_NAME.test(label)) liquidGeos.push(g);
     else glassGeos.push(g);
   });
   if (!glassGeos.length) {
@@ -92,7 +93,6 @@ function normalize(root, key) {
     return g;
   };
   const liquidGeo = mergeAux(liquidGeos);
-  const fullGeo = mergeAux(fullGeos);
 
   // A glass is taller than it is wide. If the export lies on its side (an
   // unapplied rotation), stand the longest axis up rather than render a
@@ -119,36 +119,14 @@ function normalize(root, key) {
   geo.computeBoundingBox();
   if (liquidGeo) {
     liquidGeo.translate(-c.x, -minY, -c.z);
-    liquidGeo.userData.keepForever = true;
-    geo.userData.liquidGeo = liquidGeo;
-    geo.userData.innerProfile = innerProfile(liquidGeo, { solid: true, height });
+    liquidGeo.computeBoundingBox();
+    // through the thick round wall a drink looks as wide as the glass itself
+    const outer = smooth(innerProfile(geo, { solid: true, height }).rs);
+    const inner = smooth(innerProfile(liquidGeo, { solid: true, height, from: 0 }).rs);
+    geo.userData.shape = { outer, inner, floor: liquidGeo.boundingBox.min.y / height };
+    geo.userData.innerProfile = { rs: outer.map((r) => r * 0.955) };
   } else {
     geo.userData.innerProfile = innerProfile(geo, { height });
-  }
-  if (fullGeo) {
-    fullGeo.translate(-c.x, -minY, -c.z);
-    fullGeo.computeBoundingBox();
-    fullGeo.userData.keepForever = true;
-    geo.userData.fullGeo = fullGeo;
-    // The exporter SIZED the head: the rounded volume pulls away from the
-    // straight one where the foam begins — that divergence-to-crown span is
-    // the modeled head height, and the liquid renderer honors it verbatim.
-    // The full volume's own radial profile rides along so the renderer can
-    // re-seat the crown onto the wall at any fill height.
-    const pf = innerProfile(fullGeo, { solid: true, height });
-    fullGeo.userData.profile = pf;
-    if (liquidGeo) {
-      const pi = innerProfile(liquidGeo, { solid: true, height });
-      let div = -1;
-      for (let b = pi.rs.length - 1; b >= 0; b--) {
-        if (pf.rs[b] < pi.rs[b] * 0.985) div = b;
-        else if (div >= 0) break;
-      }
-      if (div >= 0) {
-        const divY = liquidGeo.boundingBox.min.y + (div / pi.bins) * height;
-        geo.userData.foamH = Math.max(0, fullGeo.boundingBox.max.y - divY);
-      }
-    }
   }
   // survives every disposeGroup sweep — the cache owns this geometry
   geo.userData.keepForever = true;
@@ -163,11 +141,11 @@ function normalize(root, key) {
 // This is what keeps liquid and foam INSIDE a modeled glass whose real wall
 // curves away from the container's analytic taper — a fit, not a raycast:
 // deterministic, computed from vertex data alone.
-function innerProfile(geo, { solid = false, height }) {
+function innerProfile(geo, { solid = false, height, from }) {
   const pos = geo.attributes.position;
   geo.computeBoundingBox();
   const h = height || (geo.boundingBox.max.y - geo.boundingBox.min.y) || 1;
-  const yBase = solid ? geo.boundingBox.min.y : 0;
+  const yBase = from !== undefined ? from : solid ? geo.boundingBox.min.y : 0;
   // fine bins: the rim's rounding spans only a few millimetres — coarse
   // bins smear it downward and the pour reads as an inset cylinder up top
   const BINS = 64;
@@ -214,6 +192,29 @@ function innerProfile(geo, { solid = false, height }) {
   return { bins: BINS, rs: rs.map((r) => r / h) };
 }
 
+// The model is drawn with few rings. A curve through them shows no corners.
+function smooth(rs) {
+  for (let n = 0; n < 12; n++) rs = rs.map((r, i) => (rs[Math.max(0, i - 1)] + 2 * r + rs[Math.min(rs.length - 1, i + 1)]) / 4);
+  return rs;
+}
+
+/** The glass turned from the model's outline; `small` for the full copies at the sides. */
+export function turnedGlass({ outer, inner, floor }, H, small = false) {
+  const at = (rs, y) => { const t = Math.min(rs.length - 1.001, Math.max(0, y * rs.length)), i = Math.floor(t); return rs[i] + (rs[i + 1] - rs[i]) * (t - i); };
+  const pts = [], P = (r, y) => pts.push(new THREE.Vector2(Math.max(0.0005, r * H), y * H));
+  P(0, 0.010); P(at(outer, 0) * 0.90, 0.004); P(at(outer, 0) * 0.965, 0); P(at(outer, 0), 0.012);
+  const n = small ? 8 : 16, lip = 0.975;
+  for (let i = 1; i <= n; i++) P(at(outer, (i / n) * lip), (i / n) * lip);
+  const R = at(outer, lip);
+  P(R + 0.0015, 0.987); P(R - 0.004, 0.998);
+  if (!small) {
+    P(R - 0.011, 1); P(R - 0.016, 0.992);
+    for (let i = 0; i <= 6; i++) { const y = 0.97 + (floor + 0.03 - 0.97) * (i / 6); P(at(inner, y), y); }
+    P(at(inner, floor + 0.03) * 0.86, floor + 0.006); P(0, floor);
+  }
+  return new THREE.LatheGeometry(pts, small ? 20 : 40);
+}
+
 /** Kick all parses now — by the time init arrives they are usually done. */
 for (const key of Object.keys(BYTES)) {
   const p = parseModel(key);
@@ -238,20 +239,13 @@ export function modelGeometry(key, height) {
   if (!g) {
     g = raw.clone();
     const h = raw.boundingBox.max.y - raw.boundingBox.min.y || 1;
-    const k = height / h;
-    g.scale(k, k, k);
+    if (raw.userData.shape) {
+      g = turnedGlass(raw.userData.shape, height);
+      g.userData.floorY = raw.userData.shape.floor * height;
+    } else g.scale(height / h, height / h, height / h);
     g.computeBoundingBox();
-    g.userData = { ...raw.userData, keepForever: true };
-    if (raw.userData.foamH) g.userData.foamH = raw.userData.foamH * k;
-    for (const aux of ['liquidGeo', 'fullGeo']) {
-      if (!raw.userData[aux]) continue;
-      const ag = raw.userData[aux].clone();
-      ag.scale(k, k, k);
-      ag.computeBoundingBox();
-      // profiles are height-normalized — they survive the scale as-is
-      ag.userData = { keepForever: true, profile: raw.userData[aux].userData.profile };
-      g.userData[aux] = ag;
-    }
+    // profiles are height-normalized — they survive the scale as-is
+    g.userData = { ...raw.userData, ...g.userData, keepForever: true };
     sized.set(id, g);
   }
   return g;
@@ -262,7 +256,7 @@ export function modelGeometry(key, height) {
 // one mesh per part, colours and baked light in the vertices. Parsed on first
 // use, so an artist who never picks the fair never pays for it.
 
-const DRESSED = { hat: hatGlb, bag: bagGlb, fair: fairGlb, metro: metroGlb };
+const DRESSED = { hat: hatGlb, bag: bagGlb, fair: fairGlb, metro: metroGlb, pub: pubGlb };
 const dressed = new Map();       // key → { part: BufferGeometry } once parsed
 const dressing = new Map();      // key → Promise
 

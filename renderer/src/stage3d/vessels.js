@@ -41,8 +41,8 @@ export const CONTAINERS = [
   // the lathe profile below stays as the fallback and the packing truth).
   // pint-proc is the dev-harness twin that keeps the procedural silhouette
   // for comparing against the modeled glass — the app never offers it.
-  { key: 'pint',      kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.86, model: 'pint' },
-  { key: 'pint-proc', kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint (procedural)', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.86 },
+  { key: 'pint',      kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.97, model: 'pint' },
+  { key: 'pint-proc', kind: 'glass', fillMode: 'liquid', label: 'Beer glass — pint (procedural)', liters: 0.57, bodyD: 88, bodyH: 150, botD: 60, fill: 0.97 },
 ];
 export const DEFAULT_CONTAINER = 'stage';
 
@@ -178,7 +178,7 @@ function shapeSpec(c) {
 
 // pct → surface height honoring VOLUME: a tapered glass holds more per
 // centimetre near the rim, so equal money must mean equal volume, not equal
-// height. 64-sample cumulative ∫π·rIn(y)² dy, inverted by lerp. Re-run after
+// height. The first drop already covers the floor of the glass. 64-sample cumulative ∫π·rIn(y)² dy, inverted by lerp. Re-run after
 // anything replaces spec.rIn (a fitted model profile).
 function rebuildLiquidMaps(spec) {
   const N = 64;
@@ -189,12 +189,13 @@ function rebuildLiquidMaps(spec) {
     cum[i] = cum[i - 1] + r * r; // π·dy cancels in the normalization
   }
   spec.levelFromPct = (pct) => {
-    const t = (Math.min(100, Math.max(0, pct)) / 100) * cum[N];
+    if (pct <= 0) return spec.fillBottom;
+    const t = (Math.min(100, pct) / 100) * cum[N], floor = spec.topY * 0.035;
     let i = 1;
     while (i < N && cum[i] < t) i++;
     const seg = cum[i] - cum[i - 1] || 1;
     const k = (i - 1 + (t - cum[i - 1]) / seg) / N;
-    return spec.fillBottom + (spec.fillTop - spec.fillBottom) * k;
+    return spec.fillBottom + floor + (spec.fillTop - spec.fillBottom - floor) * k;
   };
   // the bubble shader's analytic bounds: radius lerps r0→r1 over y0→y1
   spec.liquidCone = {

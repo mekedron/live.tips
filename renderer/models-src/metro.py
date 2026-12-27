@@ -23,16 +23,6 @@ AR, AC = 2.8, 1.0                    # tunnel mouth: radius, height of its centr
 UV = lambda a, y: (a / 40 + .5, y / 40 + .5)
 
 
-def with_uv(ob, f):
-    """uv from the stage position: f(x, y, z)"""
-    me = ob.data
-    l = me.uv_layers.get('UV') or me.uv_layers.new(name='UV')
-    for lp in me.loops:
-        p = me.vertices[lp.vertex_index].co
-        l.data[lp.index].uv = f(p.x, p.z, -p.y)
-    return ob
-
-
 def vault_y(x):
     return SPRING + (APEX - SPRING) * math.sqrt(max(0, 1 - (x / WX) ** 2))
 
