@@ -1554,8 +1554,15 @@ final tipSourceFactoryProvider = Provider<TipSourceFactory>(
 /// band from [AuthController] — a local-profile artist gets a uid to talk to
 /// the relay with, and nothing else: no directory entry, no switcher row, no
 /// change of active profile.
-final relayAuthProvider =
-    Provider<RelayAuth>((ref) => RelayAuth(ref.watch(authServiceProvider)));
+final relayAuthProvider = Provider<RelayAuth>((ref) => RelayAuth(
+      ref.watch(authServiceProvider),
+      // The local profile's pages are nobody's, even where an old install
+      // keeps a guest signed in on the app the relay uses.
+      isAccount: (uid) {
+        final directory = ref.read(accountsDirectoryProvider);
+        return !directory.active.isLocal && directory.contains(uid);
+      },
+    ));
 
 /// The jar callables. Long-lived: it holds no socket and no connection, so
 /// there is nothing to close.

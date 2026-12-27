@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/app_account.dart';
@@ -169,8 +170,16 @@ class LocalStore {
     }
   }
 
-  Future<void> saveAccountsRegistry(AccountsRegistry registry) =>
-      _setString(kAccounts, jsonEncode(registry.toJson()));
+  Future<void> saveAccountsRegistry(AccountsRegistry registry) async {
+    await _setString(kAccounts, jsonEncode(registry.toJson()));
+    _accountsRegistryChanges.value++;
+  }
+
+  final _accountsRegistryChanges = ValueNotifier<int>(0);
+
+  /// Fires after every write of the local registry — above all when a move
+  /// into an account has taken its profiles off this device.
+  Listenable get accountsRegistryChanges => _accountsRegistryChanges;
 
   // --- Accounts directory (device profiles: local + signed-in accounts) ---
 

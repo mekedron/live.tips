@@ -187,8 +187,8 @@ class RelayClient {
         mobilepayBoxId: mobilepayBoxId,
         monzoUsername: monzoUsername,
       ),
-      // Only a real account owns its jar; a transport-anonymous uid does not
-      // (see [RelayAuth.ownsJars]).
+      // Only an account owns its jar; the transport uid does not (see
+      // [RelayAuth.ownsJars]).
       if (_auth.ownsJars) 'owned': true,
     });
     return (
@@ -217,10 +217,10 @@ class RelayClient {
   /// writes straight into `users/{uid}/bands/{bandId}/…` — the live
   /// session's tips subcollection during a set, the relayTips archive
   /// otherwise — instead of the consume-once pendingTips queue. Gated
-  /// exactly like [createJar]'s `owned`: only a REAL account may own its
-  /// jar, so a local profile's anonymous transport uid can never route one,
-  /// and the pendingTips path stays local accounts' forever. Old cloud jars
-  /// convert organically: the next claim on a new build backfills the route.
+  /// exactly like [createJar]'s `owned`: only an account, a guest one
+  /// included, may own its jar, so a local profile's anonymous transport uid
+  /// can never route one, and the pendingTips path stays local accounts'
+  /// forever. Cloud jars without a route get it from their next claim.
   ///
   /// The server's claim contract, pinned: `bandId` without `owned` is an
   /// `invalid-argument`, and so is an id outside [bandIdPattern] — and a

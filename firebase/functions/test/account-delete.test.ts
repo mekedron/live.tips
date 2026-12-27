@@ -220,8 +220,8 @@ async function seedAccount({ ownedJar = true }: { ownedJar?: boolean } = {}) {
   docs.set(`users/${UID}/live/current`, { leader: "phone-1" });
   docs.set(`users/${UID}/settings/app`, { themeMode: "dark" });
   docs.set(`users/${UID}/private/security`, { sessionsValidAfterMs: Date.now() - 86_400_000 });
-  // The jar the band names. A GUEST's jar carries ownerUid: null — the app
-  // refuses to pin a public page to an unrecoverable uid (RelayAuth.ownsJars).
+  // The jar the band names. It carries ownerUid: null until the app claims it,
+  // which older builds never did for a guest.
   docs.set(`jars/${"j".repeat(24)}`, {
     ownerUid: ownedJar ? UID : null,
     readerUids: [UID],

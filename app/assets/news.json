@@ -232,6 +232,135 @@
     }
   },
   {
+    "id": "tips-without-sign-in",
+    "date": "2026-12-27",
+    "for": [
+      "account"
+    ],
+    "text": {
+      "en": {
+        "title": "Tips show up without Apple or Google",
+        "body": [
+          "Do you use an account without Apple or Google? Tips through Revolut, MobilePay and Monzo now show up on the stage and in {shell.tab_history}."
+        ]
+      },
+      "de": {
+        "title": "Trinkgeld auch ohne Apple oder Google",
+        "body": [
+          "Nutzt du ein Konto ohne Apple oder Google? Trinkgeld über Revolut, MobilePay und Monzo erscheint jetzt auf der Bühne und unter „{shell.tab_history}“."
+        ]
+      },
+      "fr": {
+        "title": "Vos pourboires s’affichent sans Apple ni Google",
+        "body": [
+          "Vous utilisez un compte sans Apple ni Google ? Les pourboires par Revolut, MobilePay et Monzo s’affichent désormais sur scène et dans « {shell.tab_history} »."
+        ]
+      },
+      "es": {
+        "title": "Tus propinas aparecen sin Apple ni Google",
+        "body": [
+          "¿Usas una cuenta sin Apple ni Google? Las propinas por Revolut, MobilePay y Monzo ya aparecen en el escenario y en «{shell.tab_history}»."
+        ]
+      },
+      "it": {
+        "title": "Le mance compaiono anche senza Apple o Google",
+        "body": [
+          "Usi un account senza Apple o Google? Le mance con Revolut, MobilePay e Monzo ora compaiono sul palco e in «{shell.tab_history}»."
+        ]
+      },
+      "pt": {
+        "title": "As gorjetas aparecem sem Apple nem Google",
+        "body": [
+          "Usas uma conta sem Apple nem Google? As gorjetas por Revolut, MobilePay e Monzo já aparecem no palco e em «{shell.tab_history}»."
+        ]
+      },
+      "nl": {
+        "title": "Fooien verschijnen ook zonder Apple of Google",
+        "body": [
+          "Gebruik je een account zonder Apple of Google? Fooien via Revolut, MobilePay en Monzo verschijnen nu op het podium en bij ‘{shell.tab_history}’."
+        ]
+      },
+      "pl": {
+        "title": "Napiwki widać też bez Apple i Google",
+        "body": [
+          "Używasz konta bez Apple i Google? Napiwki przez Revolut, MobilePay i Monzo pojawiają się teraz na scenie i w sekcji „{shell.tab_history}”."
+        ]
+      },
+      "uk": {
+        "title": "Чайові видно й без Apple чи Google",
+        "body": [
+          "Користуєтеся обліковим записом без Apple чи Google? Чайові через Revolut, MobilePay і Monzo тепер з’являються на сцені та в розділі «{shell.tab_history}»."
+        ]
+      },
+      "cs": {
+        "title": "Spropitné uvidíš i bez Applu a Googlu",
+        "body": [
+          "Používáš účet bez Applu a Googlu? Spropitné přes Revolut, MobilePay a Monzo se teď ukáže na pódiu i v sekci „{shell.tab_history}“."
+        ]
+      },
+      "hu": {
+        "title": "A borravaló Apple és Google nélkül is megjelenik",
+        "body": [
+          "Apple és Google nélküli fiókot használsz? A Revoluttal, MobilePayjel és Monzóval adott borravaló mostantól megjelenik a színpadon és itt: „{shell.tab_history}”."
+        ]
+      },
+      "ro": {
+        "title": "Bacșișurile apar și fără Apple sau Google",
+        "body": [
+          "Folosești un cont fără Apple sau Google? Bacșișurile prin Revolut, MobilePay și Monzo apar acum pe scenă și în „{shell.tab_history}”."
+        ]
+      },
+      "el": {
+        "title": "Τα φιλοδωρήματα εμφανίζονται και χωρίς Apple ή Google",
+        "body": [
+          "Χρησιμοποιείς λογαριασμό χωρίς Apple ή Google; Τα φιλοδωρήματα μέσω Revolut, MobilePay και Monzo εμφανίζονται πλέον στη σκηνή και στην ενότητα «{shell.tab_history}»."
+        ]
+      },
+      "tr": {
+        "title": "Bahşişler Apple veya Google olmadan da görünür",
+        "body": [
+          "Apple veya Google olmadan bir hesap mı kullanıyorsun? Revolut, MobilePay ve Monzo ile gelen bahşişler artık sahnede ve “{shell.tab_history}” bölümünde görünür."
+        ]
+      },
+      "sv": {
+        "title": "Dricksen syns även utan Apple eller Google",
+        "body": [
+          "Använder du ett konto utan Apple eller Google? Dricks via Revolut, MobilePay och Monzo syns nu på scenen och i ”{shell.tab_history}”."
+        ]
+      },
+      "da": {
+        "title": "Drikkepenge vises også uden Apple eller Google",
+        "body": [
+          "Bruger du en konto uden Apple eller Google? Drikkepenge via Revolut, MobilePay og Monzo vises nu på scenen og i “{shell.tab_history}”."
+        ]
+      },
+      "no": {
+        "title": "Tips vises også uten Apple eller Google",
+        "body": [
+          "Bruker du en konto uten Apple eller Google? Tips via Revolut, MobilePay og Monzo vises nå på scenen og i «{shell.tab_history}»."
+        ]
+      },
+      "fi": {
+        "title": "Tipit näkyvät myös ilman Applea tai Googlea",
+        "body": [
+          "Käytätkö tiliä ilman Applea tai Googlea? Revolutilla, MobilePaylla ja Monzolla annetut tipit näkyvät nyt lavalla ja kohdassa ”{shell.tab_history}”."
+        ]
+      },
+      "is": {
+        "title": "Þjórfé birtist líka án Apple eða Google",
+        "body": [
+          "Notarðu aðgang án Apple eða Google? Þjórfé með Revolut, MobilePay og Monzo birtist nú á sviðinu og í „{shell.tab_history}“."
+        ]
+      },
+      "ru": {
+        "title": "Чаевые видны и без Apple или Google",
+        "body": [
+          "Пользуетесь аккаунтом без Apple или Google? Чаевые через Revolut, MobilePay и Monzo теперь появляются на сцене и в разделе «{shell.tab_history}»."
+        ]
+      }
+    }
+  },
+  {
     "id": "beer-glass",
     "date": "2026-08-06",
     "text": {
