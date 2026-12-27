@@ -619,8 +619,6 @@ class LocalStore {
       };
 
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
-    // An unfinished wipe was about the old key, not about the one that comes.
-    await removePendingSecretWipe(bandId);
     final known = readStripeKeyBands(uid);
     if (known.contains(bandId)) return;
     await _prefs.setStringList(_stripeKeyBands(uid), [...known, bandId]);

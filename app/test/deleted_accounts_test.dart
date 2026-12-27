@@ -470,6 +470,29 @@ void main() {
       await expectOut(w, phone);
     });
 
+    testWidgets('during a set whose end is answered late: a new set goes on',
+        (tester) async {
+      final (w, phone) = await signedIn(tester);
+      await start(tester, phone);
+      final set = phone.container.read(liveSessionProvider.notifier);
+      await tester.runAsync(() => set.start(goalMinor: 1000));
+      session.silent = true;
+      await tester.runAsync(() => mark(w));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 20));
+      await settle(tester);
+      await expectOut(w, phone);
+      await tester.runAsync(() async {
+        phone.container.read(appStateProvider.notifier).enterDemo();
+        await set.start(goalMinor: 500);
+        session.answered.complete();
+      });
+      await settle(tester);
+      expect(phone.container.read(liveSessionProvider)?.session.goalMinor, 500);
+      await tester.runAsync(set.stop);
+      expect(phone.container.read(liveSessionProvider), isNull);
+    });
+
     testWidgets('with its key storage locked: the next start removes the key',
         (tester) async {
       final (w, phone) = await signedIn(tester);
@@ -555,10 +578,18 @@ void main() {
                       describeDeviceProvider.overrideWithValue(() async =>
                           const DeviceDescription(
                               name: 'Phone', platform: 'ios')),
-                      linkCodeServiceProvider.overrideWith((ref) => _Codes(
-                          () async => keyAtUse = await ref
-                              .read(secureStoreProvider)
-                              .readDeviceKey(band))),
+                      linkCodeServiceProvider.overrideWith((ref) {
+                        // It speaks through the open account, and is of no
+                        // use after that one was left.
+                        ref.watch(accountsDirectoryProvider
+                            .select((directory) => directory.activeAccountId));
+                        var works = true;
+                        ref.onDispose(() => works = false);
+                        final store = ref.read(secureStoreProvider);
+                        return _Codes(() async {
+                          if (works) keyAtUse = await store.readDeviceKey(band);
+                        });
+                      }),
                     ])))!;
             tester.view.physicalSize = const Size(1200, 2400);
             tester.view.devicePixelRatio = 1;
@@ -646,6 +677,54 @@ void main() {
     await migrateKeychainIfNeeded(
         phone.local, phone.secure, phone.local.readAccountsRegistry()!);
     expect(await phone.key, key);
+  });
+
+  test('a code waits until a sign-out that is under way is over', () async {
+    final w = StripeWorld();
+    final end = Completer<void>();
+    final phone = await w.device(also: [
+      leaveAccountProvider.overrideWith((ref) => (uid) async {
+            await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+            // Its session is still there.
+            await end.future;
+            return true;
+          }),
+    ]);
+    final accounts = phone.container.read(deletedAccountsProvider);
+    final out = accounts.signedOut(uid);
+    await pumpEventQueue();
+    expect(phone.container.read(accountsDirectoryProvider).contains(uid), isFalse);
+    var cleared = false;
+    final code = accounts.clearedForCode().then((ok) => cleared = ok);
+    await pumpEventQueue();
+    expect(cleared, isFalse);
+    end.complete();
+    await out;
+    expect(await code, isTrue);
+  });
+
+  test('a failed connect does not bring back a key whose removal is not '
+      'finished', () async {
+    final next = fakeKey('ef01');
+    final w = StripeWorld()
+      ..stripe.allow(key)
+      ..stripe.allow(next);
+    await w.addBand();
+    final phone = await w.device();
+    await phone.stripe.connect(key, draft: StripeDevice.draft);
+    await phone.local.addPendingSecretWipe(band);
+    w.stripe.lost = 'POST';
+    await expectLater(
+        phone.stripe.connect(next, draft: StripeDevice.draft), throwsA(anything));
+    expect(await phone.key, key);
+    expect(
+        await phone.container
+            .read(accountDataRepositoryProvider)
+            .readApiKey(band),
+        isNot(key));
+    await migrateKeychainIfNeeded(
+        phone.local, phone.secure, phone.local.readAccountsRegistry()!);
+    expect(phone.secure.values, isEmpty);
   });
 
   group('the key stays', () {

@@ -14,6 +14,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
@@ -444,7 +445,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                             onPressed: _busy
                                 ? null
                                 : () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
+                                      CodeEntryRoute<void>(
                                         builder: (_) => const ScanDeviceScreen(),
                                       ),
                                     ),

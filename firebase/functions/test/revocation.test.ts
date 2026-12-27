@@ -34,6 +34,10 @@ type Filter = { field: string; op: string; value: unknown };
 /** How many of the next reads of a device list, and commits, fail. */
 let failingLists = 0;
 let failingCommits = 0;
+/** The next device list never answers, and the next commit lands only when called. */
+let silentLists = 0;
+let heldCommits = 0;
+let land: () => void = () => {};
 /** Runs right after a commit. */
 let onCommit: () => void = () => {};
 
@@ -57,7 +61,10 @@ function fakeQuery(prefix: string, filters: Filter[] = []) {
     where: (field: string, op: string, value: unknown) =>
       fakeQuery(prefix, [...filters, { field, op, value }]),
     get: async () => {
-      if (prefix.endsWith("/devices") && failingLists-- > 0) throw new Error("list failed");
+      if (prefix.endsWith("/devices")) {
+        if (silentLists-- > 0) await new Promise(() => {});
+        if (failingLists-- > 0) throw new Error("list failed");
+      }
       const out = [];
       for (const [path, data] of docs) {
         if (!path.startsWith(`${prefix}/`)) continue;
@@ -99,9 +106,13 @@ const fakeDb = {
       },
       commit: async () => {
         if (writes.length > 0 && failingCommits-- > 0) throw new Error("commit failed");
-        for (const write of writes) write();
-        writes.length = 0;
-        onCommit();
+        const run = () => {
+          for (const write of writes) write();
+          writes.length = 0;
+          onCommit();
+        };
+        if (heldCommits-- > 0) await new Promise<void>((done) => { land = () => { run(); done(); }; });
+        else run();
       },
     };
   },
@@ -212,6 +223,8 @@ beforeEach(() => {
   docs.clear();
   failingLists = 0;
   failingCommits = 0;
+  silentLists = 0;
+  heldCommits = 0;
   onCommit = () => {};
   createCustomToken.mockReset();
   createCustomToken.mockResolvedValue("caller-token");
@@ -302,6 +315,27 @@ describe("the other devices are marked together with the end of their sessions",
     expect(ended()).toBeTypeOf("number");
     expect(marked()).toBe(true);
     expect(result).toMatchObject({ revokedCount: 1, token: "caller-token" });
+  });
+
+  it("the sessions end within seconds although the list never answers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    seedDevices();
+    silentLists = 1;
+    const started = Date.now();
+    expect(await revoke()).toMatchObject({ revokedCount: 1, token: "caller-token" });
+    expect((ended() as number) - started).toBeLessThan(4000);
+    expect(marked()).toBe(true);
+  });
+
+  it("a commit that lands late does not set the end of the sessions back", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    seedDevices();
+    heldCommits = 1;
+    expect(await revoke()).toMatchObject({ revokedCount: 1, token: "caller-token" });
+    const end = ended();
+    expect(end).toBeTypeOf("number");
+    land();
+    expect(ended()).toBe(end);
   });
 
   it("the sessions end although the devices cannot be marked at all", async () => {

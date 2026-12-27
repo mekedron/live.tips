@@ -404,8 +404,12 @@ class StripeWorld {
   /// What the server says about an account. Null is no answer at all.
   final exists = <String, bool>{};
 
+  /// Holds back every answer about an account until it completes.
+  Future<void>? answering;
+
   /// The server's `accountExists` for device [id] (account-exists.ts).
   Future<AccountStanding?> standing(String uid, String id) async {
+    await answering;
     final there = exists[uid];
     if (there == null) return null;
     if (!there) return AccountStanding.gone;
@@ -584,17 +588,18 @@ class EndableSession extends QueuedFirestore {
 
   void resume() => failing = false;
 
-  /// The server never answers a transaction.
+  /// The server does not answer a transaction before [answered]
+  /// completes.
   bool silent = false;
+  final answered = Completer<void>();
 
   @override
   Future<T> runTransaction<T>(TransactionHandler<T> handler,
           {Duration timeout = const Duration(seconds: 30),
           int maxAttempts = 5}) =>
-      silent
-          ? Completer<T>().future
-          : super.runTransaction(handler,
-              timeout: timeout, maxAttempts: maxAttempts);
+      (silent ? answered.future : Future<void>.value()).then((_) =>
+          super.runTransaction(handler,
+              timeout: timeout, maxAttempts: maxAttempts));
 
   @override
   DocumentReference<Map<String, dynamic>> doc(String path) =>

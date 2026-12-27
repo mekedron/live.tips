@@ -9,7 +9,9 @@ import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
+import 'package:live_tips/state/root_world.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/providers.dart';
@@ -254,6 +256,19 @@ void main() {
     // The current device offers no revoke button — you don't kick yourself out
     // from here (that's "Sign out"), and the other one does.
     expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
+  });
+
+  testWidgets('"Scan QR" opens a page that outlives the account beneath it',
+      (tester) async {
+    await _pump(tester, devices: [
+      _device(id: 'dev_a', name: "Casey's iPhone", isCurrent: true),
+    ]);
+    await tester.tap(find.text('Scan QR'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+        ModalRoute.of(tester.element(find.byType(ScanDeviceScreen))),
+        isA<CodeEntryRoute<void>>());
   });
 
   testWidgets('revoking asks first, then calls revokeDevice', (tester) async {

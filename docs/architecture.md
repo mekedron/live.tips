@@ -442,10 +442,14 @@ The keys go first. The running set gets 20 seconds to be saved, because the
 server may refuse that or never answer. Then the session ends, the account
 leaves the switcher, and the pages above the first one close. The message about
 it appears only when the account was the open one. When the key storage is
-locked, the removal is finished at the next start.
+locked, the removal is finished at the next start. Until then the app does not
+use the key, and only a new key that was saved cancels the removal.
 
 A code from "Add device" lifts the flag, so a device with a key asks before it
-uses one. Without an answer it does not use the code.
+uses one. It waits for a question or a sign-out that is under way, whose end
+must not meet the new session. Without an answer it does not use the code. The
+page that takes the code (`CodeEntryRoute`) stays open while the pages beneath
+it close.
 
 ### When the account was deleted on another device
 

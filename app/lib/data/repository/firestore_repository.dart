@@ -789,8 +789,11 @@ class FirestoreRepository implements AccountDataRepository {
     if (connection != null && !connection.onDevices) return null;
     String? own;
     try {
-      own = await _secure.readDeviceKey(accountId) ??
-          await _secure.readApiKey(accountId);
+      // A key whose removal is not finished is gone already.
+      if (!_local.readPendingSecretWipes().contains(accountId)) {
+        own = await _secure.readDeviceKey(accountId) ??
+            await _secure.readApiKey(accountId);
+      }
     } catch (_) {
       // Locked keychain — the mirror below still answers.
     }
@@ -802,6 +805,8 @@ class FirestoreRepository implements AccountDataRepository {
     // The note first: a key nobody knows about could not be wiped.
     await _local.noteStripeKeyBand(uid, accountId);
     await _secure.writeDeviceKey(accountId, key);
+    // An unfinished removal was about the key that stood here before.
+    await _local.removePendingSecretWipe(accountId);
   }
 
   /// Keeps [key] while it is being connected, so that an app killed in the

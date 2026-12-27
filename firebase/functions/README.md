@@ -90,8 +90,8 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
 - Revocation: `revokeDevice {deviceId}` (cooperative flag only) and
   `revokeAllOtherDevices {currentDeviceId}` (watermark + device flags in one
   write, then `revokeRefreshTokens` — the caller must silently re-authenticate
-  afterwards). When the devices cannot be listed or marked, the watermark is
-  written alone and the flags get a second try.
+  afterwards). When the devices cannot be listed or marked within three seconds
+  each, the watermark is written alone and the flags get a second try.
 - `accountExists {uid, deviceId}` (no auth, IP-limited) → `{exists, signedOut}`.
   `signedOut` is true only when the account's entry of that device says
   `revoked: true`: a device whose session was ended cannot read it itself, and

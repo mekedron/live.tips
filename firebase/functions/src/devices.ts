@@ -439,6 +439,27 @@ function revocation(atMs: number) {
   };
 }
 
+/** How long the end of the old sessions waits for the devices to be marked. */
+const MARK_PATIENCE_MS = 3000;
+
+/** [work], or an error when it takes longer than [ms]. It is not cancelled. */
+async function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("took too long")), ms);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function notMarkedYet(e: unknown): void {
+  const { code, message } = e as { code?: unknown; message?: unknown };
+  console.error("revokeAllOtherDevices: devices not marked yet", code ?? message);
+}
+
 /** Every device of the account but [currentDeviceId] that is not revoked yet. */
 async function otherDevices(
   firestore: Firestore, uid: string, currentDeviceId: string,
@@ -519,26 +540,33 @@ export async function revokeAllOtherDevicesHandler(
   await requireFreshSession(firestore, uid, request);
 
   // Moves 1 and 3 in one write, so that a device whose session just ended
-  // finds itself marked when it asks why (account-exists.ts). Whatever goes
-  // wrong with the list of devices, the watermark is written, and the devices
-  // get another try below.
-  let now = Date.now();
-  let revokedCount = 0;
-  const watermark = () => ({ sessionsValidAfterMs: now });
+  // finds itself marked when it asks why (account-exists.ts). When the devices
+  // cannot be listed or marked, or that takes too long, the watermark is
+  // written alone: the old sessions wait for nothing. The devices get another
+  // try below.
+  let others: DocumentReference[] = [];
   try {
-    const others = await otherDevices(firestore, uid, currentDeviceId);
-    now = Date.now();
+    others = await within(MARK_PATIENCE_MS, otherDevices(firestore, uid, currentDeviceId));
+  } catch (e) {
+    notMarkedYet(e);
+  }
+  // One time for both writes: a commit that took too long may still land after
+  // the second one, and must not set the watermark back.
+  const now = Date.now();
+  const watermark = { sessionsValidAfterMs: now };
+  let revokedCount = 0;
+  try {
     const batch = firestore.batch();
-    batch.set(securityRef(firestore, uid), watermark(), { merge: true });
+    batch.set(securityRef(firestore, uid), watermark, { merge: true });
     // A batch holds 500 writes. Nobody has that many devices, and the loop
     // below takes the rest.
-    for (const ref of others.slice(0, 400)) batch.update(ref, revocation(now));
-    await batch.commit();
-    revokedCount = Math.min(others.length, 400);
+    const first = others.slice(0, 400);
+    for (const ref of first) batch.update(ref, revocation(now));
+    await within(MARK_PATIENCE_MS, batch.commit());
+    revokedCount = first.length;
   } catch (e) {
-    console.error("revokeAllOtherDevices: devices not marked yet", (e as { code?: unknown }).code);
-    now = Date.now();
-    await securityRef(firestore, uid).set(watermark(), { merge: true });
+    notMarkedYet(e);
+    await securityRef(firestore, uid).set(watermark, { merge: true });
   }
 
   // Move 2: the grant sweep. It rides the same (uid ASC, expiresAt ASC)

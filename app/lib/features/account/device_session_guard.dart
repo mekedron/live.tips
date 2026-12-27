@@ -43,6 +43,9 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   static const _heartbeatEvery = Duration(minutes: 5);
 
   String? _registeredUid;
+
+  /// The message that this device was signed out, while it is on screen.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _notice;
   Timer? _heartbeat;
 
   /// Without an entry: the server deletes an account's sign-in last, a moment
@@ -154,6 +157,8 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
         if (previous != null) _lookForDeleted(suspect: previous);
         return;
       }
+      // Signed in again, it would say the opposite of what is true.
+      _notice?.close();
       unawaited(_register(uid));
     });
     ref.listen(ownEntryMissingProvider, (_, _) => _onSuspicion());
@@ -176,12 +181,13 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
         _onSuspicion();
       }
     });
-    ref.listen(signedOutHereProvider, (_, _) =>
+    ref.listen(signedOutHereProvider, (_, _) => _notice =
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
           content: Text(context.s.t('settings.security.revoked_notice')),
           // Long enough to read all of it.
           duration: const Duration(seconds: 10),
-        )));
+        ))
+          ?..closed.whenComplete(() => _notice = null));
     return widget.child;
   }
 }

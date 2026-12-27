@@ -46,18 +46,24 @@ class DeletedAccounts {
 
   /// Asks about every account this device has a Stripe key of, right before a
   /// code may let it into one of them again: that takes the mark away by which
-  /// it learns that it was signed out, and an old key would stay. False when
-  /// one of them got no answer.
+  /// it learns that it was signed out, and an old key would stay. A question or
+  /// a sign-out that is under way comes first: its end must not meet the new
+  /// session. False when one of the accounts got no answer.
   Future<bool> clearedForCode() async {
-    final open = _ref.read(localStoreProvider).readStripeKeyAccounts();
-    final look = _last.then((_) => _look(null, all: true, unanswered: open));
+    final unanswered = <String>{};
+    final look = _last.then((_) async {
+      await Future.wait(_signingOut.values.toList());
+      if (!_ref.mounted) return;
+      unanswered.addAll(_ref.read(localStoreProvider).readStripeKeyAccounts());
+      await _look(null, all: true, unanswered: unanswered);
+    });
     _last = look.catchError((Object _) {});
     try {
       await look;
     } catch (_) {
       return false;
     }
-    return open.isEmpty;
+    return unanswered.isEmpty;
   }
 
   /// Runs [work], which deletes account [uid] itself and leaves it itself.
