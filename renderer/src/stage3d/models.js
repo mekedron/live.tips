@@ -23,6 +23,7 @@ import fairGlb from './models/fair.glb';
 import metroGlb from './models/metro.glb';
 import pubGlb from './models/pub.glb';
 import streetGlb from './models/street.glb';
+import concertGlb from './models/concert.glb';
 import tinGlb from './models/tin.glb';
 import bucketGlb from './models/bucket.glb';
 
@@ -259,7 +260,7 @@ export function modelGeometry(key, height) {
 // one mesh per part, colours and baked light in the vertices. Parsed on first
 // use, so an artist who never picks the fair never pays for it.
 
-const DRESSED = { hat: hatGlb, tin: tinGlb, bucket: bucketGlb, bag: bagGlb, fair: fairGlb, metro: metroGlb, pub: pubGlb, street: streetGlb };
+const DRESSED = { hat: hatGlb, tin: tinGlb, bucket: bucketGlb, bag: bagGlb, fair: fairGlb, metro: metroGlb, pub: pubGlb, street: streetGlb, concert: concertGlb };
 const dressed = new Map();       // key → { part: BufferGeometry } once parsed
 const dressing = new Map();      // key → Promise
 

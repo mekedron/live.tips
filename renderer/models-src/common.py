@@ -7,7 +7,7 @@ Every mesh carries its paint in the corner attribute `Alb`. A bake writes `Col`:
   - bake_light(): paint x sun x sky x bounce light. The stage shows it unlit.
   - bake_ao():    paint x soft contact shade. The stage lights it live.
 """
-import bpy, json, math, random, struct, sys
+import bpy, json, math, os, random, struct, sys
 import numpy as np
 from mathutils import Vector
 
@@ -440,6 +440,68 @@ def sun_and_sky(sun=(-.55, .75, .5), strength=3.2, sky=('#8fc1ea', '#dfeefa'), s
     lk.new(r.outputs[0], bg.inputs[0])
     bg.inputs[1].default_value = sky_strength
     return o
+
+
+def light(kind, p, energy, col, size=.1, at=None, angle=60):
+    l = bpy.data.lights.new('l', kind); l.energy, l.color = energy, hexc(col)
+    if kind == 'SUN':
+        l.angle = size
+    else:
+        l.shadow_soft_size = size
+    if kind == 'SPOT':
+        l.spot_size, l.spot_blend = math.radians(angle), 1
+    o = bpy.data.objects.new('l', l); bpy.context.collection.objects.link(o); o.location = B(p)
+    if at:
+        o.rotation_euler = (Vector(B(at)) - Vector(B(p))).to_track_quat('-Z', 'Y').to_euler()
+
+
+def rect(x0, x1, y1, y0, z):
+    """a sheet facing the audience, v runs downwards"""
+    return lambda u, v: (x0 + u * (x1 - x0), y1 + v * (y0 - y1), z)
+
+
+def pictured(field, f, nu, nv, col=(.8, .8, .8)):
+    """A sheet that shows one field (x0, y0, x1, y1 from the top left) of the scene's painted picture."""
+    x0, y0, x1, y1 = field
+    e = .004
+    ob = surf('art', f, nu, nv, col, soft=callable(col))
+    l = ob.data.uv_layers.new(name='UV')
+    for lp in ob.data.loops:
+        k = lp.vertex_index
+        u, v = k % (nu + 1) / nu, k // (nu + 1) / nv
+        l.data[lp.index].uv = (x0 + e + u * (x1 - x0 - 2 * e), 1 - (y0 + e + v * (y1 - y0 - 2 * e)))
+    return ob
+
+
+def glowing(name, k, tint=None):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    n = m.node_tree.nodes
+    p = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
+    if tint:
+        p.inputs['Emission Color'].default_value = (*tint, 1)
+    else:
+        a = n.new('ShaderNodeVertexColor'); a.layer_name = 'Alb'
+        m.node_tree.links.new(a.outputs['Color'], p.inputs['Emission Color'])
+    p.inputs['Emission Strength'].default_value = k
+    return m
+
+
+def write_set(path, parts, unlit=(), uvs=(), rounds=3):
+    """Bakes a whole room and writes it. parts: name -> objects. `unlit` ones keep their paint."""
+    orient([o for obs in parts.values() for o in obs], eye=(0, 1.8, 6.5))
+    M = {k: join(obs, k) for k, obs in parts.items()}
+    for k, ob in M.items():
+        if k in unlit:
+            at = ob.data.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+            for i, d in enumerate(at.data):
+                d.color = ob.data.color_attributes['Alb'].data[i].color
+        else:
+            bake_light(ob, int(os.environ.get('SAMPLES', 200)))
+            if k == 'set':
+                soften(ob, rounds, flat=True)
+            else:
+                soften(ob, rounds)
+    write_glb(path, list(M.values()), normals=False, uvs=uvs, step=8)
 
 
 def preview(path, w=900, h=640, eye=(0, 2.6, 8.2), at=(0, 1.05, 0), fov=36, samples=48):

@@ -36,19 +36,6 @@ F_SIGN_L, F_SIGN_R = (0, .5, .5, .625), (.5, .5, 1, .625)
 F_ROOM, F_POST1, F_POST2, F_BOARD = (0, .625, .25, 1), (.25, .625, .5, 1), (.5, .625, .75, 1), (.75, .625, 1, 1)
 
 
-def light(kind, p, energy, col, size=.1, at=None, angle=60):
-    l = bpy.data.lights.new('l', kind); l.energy, l.color = energy, hexc(col)
-    if kind == 'SUN':
-        l.angle = size
-    else:
-        l.shadow_soft_size = size
-    if kind == 'SPOT':
-        l.spot_size, l.spot_blend = math.radians(angle), 1
-    o = bpy.data.objects.new('l', l); bpy.context.collection.objects.link(o); o.location = B(p)
-    if at:
-        o.rotation_euler = (Vector(B(at)) - Vector(B(p))).to_track_quat('-Z', 'Y').to_euler()
-
-
 def art(field, f, nu, nv, to=None, col=(.8, .8, .8)):
     x0, y0, x1, y1 = field
     e = .004
@@ -60,11 +47,6 @@ def art(field, f, nu, nv, to=None, col=(.8, .8, .8)):
         l.data[lp.index].uv = (x0 + e + u * (x1 - x0 - 2 * e), 1 - (y0 + e + v * (y1 - y0 - 2 * e)))
     (pics if to is None else to).append(ob)
     return ob
-
-
-def rect(x0, x1, y1, y0, z):
-    """a sheet facing the audience, v runs downwards"""
-    return lambda u, v: (x0 + u * (x1 - x0), y1 + v * (y0 - y1), z)
 
 
 def bar(x0, x1, y0, y1, z, col, to=rest, deep=.10):
@@ -278,19 +260,6 @@ light('AREA', (0, 3.2, 8.0), 330, '#d8dcf0', at=(0, -1.2, 0)); bpy.data.lights[-
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (.10, .15, .30, 1)
 w.node_tree.nodes['Background'].inputs[1].default_value = .42
-
-
-def glowing(name, k, tint=None):
-    m = bpy.data.materials.new(name); m.use_nodes = True
-    n = m.node_tree.nodes
-    p = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
-    if tint:
-        p.inputs['Emission Color'].default_value = (*tint, 1)
-    else:
-        a = n.new('ShaderNodeVertexColor'); a.layer_name = 'Alb'
-        m.node_tree.links.new(a.outputs['Color'], p.inputs['Emission Color'])
-    p.inputs['Emission Strength'].default_value = k
-    return m
 
 
 for obs, m in ((GLOW, glowing('glow', 2.0)), (shop, glowing('window', 1.5, WARM))):

@@ -15,9 +15,10 @@ $B fair.py  -- sky $M/fair-sky.jpg
 $B metro.py -- set $M/metro.glb
 $B pub.py   -- set $M/pub.glb
 $B street.py -- set $M/street.glb
+$B concert.py -- set $M/concert.glb
 ```
 
-`fair.py`, `metro.py`, `pub.py` and `street.py` also draw a quick preview: `-- look preview.png`, and
+`fair.py`, `metro.py`, `pub.py`, `street.py` and `concert.py` also draw a quick preview: `-- look preview.png`, and
 `-- look preview.png phone` for a tall one. Then run `npm run build`, look at the
 result in `dev.html`, and add new files to `../ASSETS.md`.
 
