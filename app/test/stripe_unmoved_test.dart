@@ -8,7 +8,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
+import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip.dart';
@@ -448,7 +450,7 @@ void main() {
 
       Future<(StripeWorld, StripeDevice, String)> about(
           WidgetTester tester, Widget page,
-          {_Account? account}) async {
+          {_Account? account, AccountSessions? sessions}) async {
         final w = StripeWorld();
         account?.world = w;
         late StripeDevice phone;
@@ -457,7 +459,7 @@ void main() {
               link: 'plink_1',
               livemode: isLive,
               connection: StripeWorld.onServer('wxyz', live: isLive));
-          phone = await w.device(also: [
+          phone = await w.device(sessions: sessions, also: [
             if (account != null)
               accountServiceProvider.overrideWithValue(account),
           ]);
@@ -753,6 +755,49 @@ void main() {
         expect(phone.secure.values, isEmpty);
         expect(tester.takeException(), isNull);
         await expectNamed(tester, address);
+      });
+
+      testWidgets('another account is opened while the server is asked for the '
+          'webhook: the chosen one is deleted, and only that one',
+          (tester) async {
+        const uidB = 'uid_b';
+        final account = _Account();
+        final sessions = twoAccountSessions();
+        await tester.runAsync(sessions.restore);
+        final (w, phone, address) = await about(tester, const SizedBox(),
+            account: account, sessions: sessions);
+        unawaited(tester.state<NavigatorState>(find.byType(Navigator)).push(
+            MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: SecurityScreen()))));
+        await settle(tester);
+        final directory =
+            phone.container.read(accountsDirectoryProvider.notifier);
+        await tester.runAsync(() async {
+          await w.db
+              .doc('users/$uidB/bands/acc_b')
+              .set({'name': 'Second Act', 'createdAtMs': 1});
+          await directory.upsert(
+              const AppAccount(id: uidB, name: 'B', kind: AccountKind.google));
+        });
+        w.liveTips.before = (name) async {
+          if (name != 'stripeWebhookAddress') return;
+          await directory.setActive(uidB);
+          await pumpEventQueue();
+        };
+        final saved = <String?>{};
+        account.then = () async => saved.addAll([
+              for (final kept in phone.local.readStripeLeftovers()) kept.uid,
+            ]);
+        await deleteAccount(tester);
+        expect(account.calls, 1);
+        expect(saved, {StripeWorld.uid});
+        await expectNamed(tester, address);
+        final accounts = phone.container.read(accountsDirectoryProvider);
+        expect(accounts.contains(StripeWorld.uid), isFalse);
+        expect(accounts.activeAccountId, uidB);
+        expect(phone.app.accountId, 'acc_b');
+        expect(
+            (await w.db.doc('users/$uidB/bands/acc_b').get()).exists, isTrue);
       });
 
       testWidgets('the band moves on another device after a disconnect that '

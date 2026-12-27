@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' show UserInfo;
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -727,4 +729,27 @@ class _EndableEntry extends Fake
     );
     return out.stream;
   }
+}
+
+/// Two accounts signed in on one device: that of [StripeWorld] and `uid_b`.
+AccountSessions twoAccountSessions() {
+  var slots = {StripeWorld.uid: 'acct_slot_0', 'uid_b': 'acct_slot_1'};
+  return AccountSessions(
+    readSlots: () => slots,
+    saveSlots: (next) async => slots = Map.of(next),
+    openApp: (name) async => SessionHandles(
+        auth: MockFirebaseAuth(
+            signedIn: true,
+            mockUser: MockUser(
+                uid: name == 'acct_slot_0' ? StripeWorld.uid : 'uid_b',
+                providerData: [
+              UserInfo.fromJson(const {
+                'providerId': 'google.com',
+                'uid': 'g',
+                'isAnonymous': false,
+                'isEmailVerified': true,
+              }),
+            ]))),
+    closeApp: (_) async {},
+  );
 }
