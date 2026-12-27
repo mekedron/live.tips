@@ -19,14 +19,20 @@ const HERE = ((document.currentScript && document.currentScript.src) || '').repl
 const RETRY = [5, 15, 30, 60];   // seconds until the next try; the last one repeats
 const HANGS = 30000;             // a request without an answer counts as failed
 
+const OUTDATED = 4;              // so many files of another build, then no more requests
+
 const given = new Map();         // file → function(kit) that makes its content
 const asked = new Map();         // file → Promise<boolean> while a request runs
 const tries = new Map();         // file → failed requests so far
+const outdated = new Map();      // file → how often it came from another build
 const made = new Map([[BUILT_IN.key, BUILT_IN]]);
 
 window.__stageScene = (file, version, make) => {
   if (VERSIONS[file] === version) given.set(file, make);
+  else outdated.set(file, (outdated.get(file) || 0) + 1);
 };
+// The server has another build than this open stage. Its file will not fit later either.
+const hopeless = (file) => !given.has(file) && outdated.get(file) >= OUTDATED;
 
 function loadFile(file) {
   if (given.has(file)) return Promise.resolve(true);
@@ -81,13 +87,15 @@ let wish = 0, again = null;
 /**
  * Calls show(scene) once the scene is here: at once when it already is, else as often as
  * needed until it is, or until another one is wanted. The last wish wins. `failed` is
- * called after the first try without success.
+ * called after the first try without success. When the server has only files of another
+ * build, it stops after a few tries, until a scene is wanted again.
  */
 export function wantScene(key, show, failed) {
   const mine = ++wish;
   again = null;
   const now = sceneNow(key);
   if (now) { show(now); return; }
+  if (knowsScene(key)) SCENE_FILES[key].forEach((f) => outdated.delete(f));
   let n = 0, timer = 0;
   const attempt = () => {
     clearTimeout(timer);
@@ -96,6 +104,7 @@ export function wantScene(key, show, failed) {
       if (mine !== wish) return;
       if (scene) { show(scene); return; }
       if (!n && failed) failed();
+      if (knowsScene(key) && SCENE_FILES[key].some(hopeless)) return;
       timer = setTimeout(() => { if (mine === wish) attempt(); }, RETRY[Math.min(n++, RETRY.length - 1)] * 1000);
       again = attempt;
     });
@@ -115,7 +124,7 @@ export function keepScenes(wait = 20000, pause = 1000) {
   if (!/^http/.test(location.protocol) || !/\/assets\/stage\/[^/]*$/.test(location.pathname)) return;
   const files = Object.keys(VERSIONS);
   const next = () => {
-    const f = files.find((k) => !given.has(k));
+    const f = files.find((k) => !given.has(k) && !hopeless(k));
     if (!f) return;
     loadFile(f).then((ok) => {
       if (!ok) files.push(files.splice(files.indexOf(f), 1)[0]); // the others first

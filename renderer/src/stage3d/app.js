@@ -769,6 +769,24 @@ export function createStage(ctx) {
     };
   }
 
+  // How much of the vessel the camera cannot see, 0..1, because something solid of the
+  // scene is in between: a wall, or the side of a room (for debug()).
+  function hidden() {
+    const solid = [], ray = new THREE.Raycaster(), to = new THREE.Vector3(), side = new THREE.Vector3();
+    scene.updateMatrixWorld(true);
+    sceneryGroup.traverseVisible((m) => { if (m.isMesh && ![].concat(m.material)[0].transparent) solid.push(m); });
+    side.setFromMatrixColumn(camera.matrixWorld, 0);
+    let n = 0, behind = 0;
+    for (let y = 0.1; y < 1; y += 0.2) for (let x = -0.8; x < 1; x += 0.4) {
+      to.set(0, THREE.MathUtils.lerp(spec.fillBottom, spec.fillTop, y), 0).addScaledVector(side, x * spec.R).sub(camera.position);
+      ray.far = to.length() - spec.R;
+      ray.set(camera.position, to.normalize());
+      n++;
+      if (ray.intersectObjects(solid, false).length) behind++;
+    }
+    return behind / n;
+  }
+
   // ---------------------------------------------------------------- pile precompute
 
   let money = createMoney(moneyLook(moneyWish, currency), CFG);
@@ -1895,11 +1913,12 @@ export function createStage(ctx) {
   function updateCamera(t) {
     const idle = (t - lastInteract) > 3 && pointers.size === 0;
     swayAmp += (((idle && !REDUCED) ? 1 : 0) - swayAmp) * 0.02;
-    // dolly-in intro on load
+    // A short move towards the vessel at the start. It has to stay small: further to the
+    // side or further back the camera stands behind the walls of a room or the curtain of a stage.
     const ik = REDUCED ? 1 : easeSm(Math.min(1, t / 1.7));
-    const th = theta - 0.7 * (1 - ik) + Math.sin(t * 0.3) * 0.055 * swayAmp;
+    const th = theta - 0.2 * (1 - ik) + Math.sin(t * 0.3) * 0.055 * swayAmp;
     const ph = phi + Math.sin(t * 0.21) * 0.012 * swayAmp;
-    const radius = autoRadius * zoomK * (1 + 0.45 * (1 - ik));
+    const radius = autoRadius * zoomK * (1 + 0.08 * (1 - ik));
     camera.position.set(
       camTarget.x + radius * Math.sin(ph) * Math.sin(th),
       camTarget.y + radius * Math.cos(ph),
@@ -2485,6 +2504,7 @@ export function createStage(ctx) {
       get pour() { return pouring(); },
       get framed() { return framed(); },
       get edge() { return glassOutline(); },
+      get hidden() { return hidden(); },
       atRest: !change && !leaving.length && spawnedN === targetN && !air.length && !drains.length && !liquidPour,
       // anything a change may leave behind
       stray: [

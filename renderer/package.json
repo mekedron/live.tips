@@ -4,6 +4,9 @@
   "private": true,
   "description": "live.tips tip-jar stage library (3D three.js + 2D canvas renderers behind one bridge)",
   "type": "module",
+  "engines": {
+    "node": "25.6.0"
+  },
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",

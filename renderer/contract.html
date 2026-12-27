@@ -69,7 +69,7 @@ window.__answer = (w, file, n) => answers.get(w)(file, n);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function open({ size = WIDE, scene = 'fair', vessel = 'hat', pct = 0, banked = 0, config = {}, reduced = false, answer = null }) {
+async function open({ size = WIDE, scene = 'fair', vessel = 'hat', pct = 0, banked = 0, config = {}, reduced = false, answer = null, first = 0.2 }) {
   const f = document.createElement('iframe');
   f.width = size[0]; f.height = size[1];
   f.srcdoc = answer ? FRAME(LOADING, []) : FRAME();
@@ -110,7 +110,7 @@ async function open({ size = WIDE, scene = 'fair', vessel = 'hat', pct = 0, bank
   s.send({ type: 'init', renderer: '3d', config: { scene, vessel, theme: 'golden-hour', quality: 'low', sound: false, tipSound: false, reducedMotion: reduced, ...config }, state: { jarPct: pct, bankedJars: banked } });
   for (let i = 0; i < 100 && !w.__log.some((m) => m.type === 'ready'); i++) await sleep(20);
   await sleep(40);
-  s.pump(0.2);
+  s.pump(first);
   return s;
 }
 
@@ -666,6 +666,23 @@ for (const what of ['missing', 'page', 'other', 'nothing']) {
     return [...bad, ...noFatal(s), ...readyOnce(s)];
   });
 }
+// a stage that stayed open while the server got a new build
+test('files: only files of another build: asked for a few times, then again when a scene is chosen', { answer: (f) => (f === 'pub' ? 'file' : 'other'), scene: 'pub', vessel: 'jar1', pct: 0.4 }, async (s) => {
+  const bad = [], count = (f) => s.w.__asked.filter((x) => x === f).length;
+  for (const [scene, file, want] of [['metro', 'metro', 4], ['fair', 'fair', 4], ['metro', 'metro', 8]]) {
+    s.set({ scene });
+    await till(() => count(file) >= want, 9000);
+    await sleep(6500); // two minutes
+    s.w.dispatchEvent(new Event('online')); await sleep(200);
+    if (count(file) !== want) bad.push(`asked ${count(file)} times for ${file}, expected ${want}`);
+  }
+  s.w.__log = s.w.__log.filter((m) => m.type !== 'error' || m.fatal);
+  return [...bad, ...noFatal(s), ...shows(s, 'pub'), ...settled(s, { banked: 0, level: 0.4 })];
+});
+test('files: without a connection it never stops asking', { answer: (f, n) => (f === 'metro' && n < 7 ? 'missing' : 'file'), scene: 'pub', vessel: 'jar1', pct: 0.4 }, async (s) => {
+  s.set({ scene: 'metro' });
+  return [...(await till(() => s.d.scene === 'metro', 20000) ? [] : [`gave up after ${s.w.__asked.length - 1} requests`]), ...noFatal(s)];
+});
 test('files: a tip fills the vessel while the start waits for a scene', { answer: () => 'nothing', scene: 'fair', vessel: 'jar1', pct: 0.9 }, (s) => {
   s.tip(0.2, 1); rest(s);
   return [...shows(s, 'abstract'), ...settled(s, { banked: 1, level: 0.2, full: 1, done: 1 })];
@@ -706,7 +723,7 @@ test('files: a scene nobody knows changes nothing', { answer: () => 'file', scen
 
 // The real page. The web app keeps all scenes for a time without a connection; the website
 // shows the same page from another folder and must not.
-async function realPage(path, scene) {
+async function realPage(path, scene, { faster = 20, outdated } = {}) {
   const f = document.createElement('iframe');
   f.width = WIDE[0]; f.height = WIDE[1]; f.src = '../app/assets/stage/index.html';
   const log = [], hear = (e) => { if (e.source === f.contentWindow && e.data.liveTipsStage) log.push(JSON.parse(e.data.liveTipsStage)); };
@@ -714,12 +731,17 @@ async function realPage(path, scene) {
   document.body.append(f);
   await new Promise((r) => { f.onload = r; });
   const w = f.contentWindow, real = w.setTimeout.bind(w);
-  w.setTimeout = (fn, ms = 0) => real(fn, ms / 20);
+  w.setTimeout = (fn, ms = 0) => real(fn, ms / faster);
+  const add = w.document.head.append.bind(w.document.head), refused = [];
+  w.document.head.append = (el) => { // this file comes from another build
+    if (outdated && el.src.includes(`/scene-${outdated}.js`)) { refused.push(el.src); el.src = `data:text/javascript,__stageScene("${outdated}","0000000000")`; }
+    add(el);
+  };
   if (path) w.history.replaceState(null, '', path);
   w.__stage.dispatch({ v: 2, type: 'init', renderer: '3d', config: { scene, vessel: 'jar1', theme: 'golden-hour', quality: 'low', sound: false, tipSound: false }, state: { jarPct: 0.3, bankedJars: 0 } });
   await till(() => log.some((m) => m.type === 'ready'));
   const files = () => [...new Set(w.performance.getEntriesByType('resource').map((e) => (/scene-([\w-]+)\.js/.exec(e.name) || [])[1]).filter(Boolean))].sort().join();
-  return { w, f, log, files, end: () => { removeEventListener('message', hear); release({ w, f }); } };
+  return { w, f, log, files, refused, end: () => { removeEventListener('message', hear); release({ w, f }); } };
 }
 test('files: the web app fetches all scenes after a while', { scene: 'abstract' }, async () => {
   const p = await realPage(null, 'pub');
@@ -727,12 +749,30 @@ test('files: the web app fetches all scenes after a while', { scene: 'abstract' 
   p.end();
   return [...(start === 'pub' ? [] : [`at the start: ${start}`]), ...(all ? [] : [`only ${now}`]), ...p.log.filter((m) => m.type === 'error').map((m) => m.message)];
 });
+test('files: the web app fetches the other scenes too when one is of another build, and stops asking for that one', { scene: 'abstract' }, async () => {
+  const p = await realPage(null, 'pub', { faster: 100, outdated: 'cafe' });
+  const rest = await till(() => p.files() === SCENE_FILES.filter((f) => f !== 'cafe').join() && p.refused.length >= 4, 9000);
+  await sleep(3000); // five minutes
+  const n = p.refused.length, now = p.files(); p.end();
+  return [...(rest ? [] : [`has ${now}`]), ...(n === 4 ? [] : [`asked ${n} times, expected 4`])];
+});
 test('files: the website fetches only the chosen scene', { scene: 'abstract' }, async () => {
   const p = await realPage('/stage/index.html', 'pub');
   await sleep(3000); // a minute
   const now = p.files(); p.end();
   return now === 'pub' ? [] : [`fetched ${now}`];
 });
+
+// ---- the first moment
+for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'metro', 'pub', 'street']) {
+  for (const [name, size] of [['phone', [390, 844]], ['upright tablet', [768, 1024]], ['wide screen', [1280, 720]]]) {
+    test(`${scene}: nothing stands before the vessel when the stage opens, ${name}`, { scene, vessel: 'jar1', pct: 0.5, size, first: 1 / 30, config: { insets: { top: 150, bottom: 96 } } }, (s) => {
+      let worst = 0, at = 0;
+      for (let t = 0; t < 2; t += 0.1) { const h = s.d.hidden; if (h > worst) { worst = h; at = t; } s.pump(0.1); }
+      return [...(worst > 0.1 ? [`${Math.round(worst * 100)}% of the vessel is hidden after ${at.toFixed(1)} s`] : []), ...s.errors()];
+    });
+  }
+}
 
 // ---- the quality "Low"
 for (const scene of ['pub', 'concert', 'street', 'metro', 'cafe', 'fair', 'fair-evening']) {

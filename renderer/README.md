@@ -32,6 +32,10 @@ npm run watch      # rebuild on save
 **The built files are committed** (`app/assets/stage/`), so `flutter build` never needs
 node. Re-run the build and commit all of them whenever `src/` changes.
 
+**Build with Node 25.6.0**, as `package.json` says. The same source then gives exactly the
+committed files. Another version may compress the models differently: the stage works, but
+every built file shows up as changed.
+
 ## Scenes in files of their own
 
 `stage.js` holds everything shared, all vessels and one scene, `abstract`. Every other
@@ -44,6 +48,8 @@ works everywhere without a fetch, also from `file://` in the app.
 - **Two builds never mix:** every file has a version, a hash of its content. `stage.js`
   accepts only the scene files it was built with, and `index.html` asks for exactly its
   `stage.js`.
+- **A stage that is older than the server** gets only files of the other build. It refuses
+  four of them, then it stops asking until a scene is chosen again.
 - **Without a connection:** the app has all files on the device. In the web app the stage
   fetches the missing ones 20 seconds after its start, one after the other. The demo on the
   website never does, so a visitor downloads only what was chosen.
@@ -53,7 +59,7 @@ The code is in `src/stage3d/scenes/files.js`. What a scene file takes from `stag
 
 | First download, packed with gzip | KB |
 |---|---|
-| `stage.js` with the scene `abstract` | 238 |
+| `stage.js` with the scene `abstract` | 239 |
 | and the pub | 37 more |
 | and the café | 40 more |
 | and the metro | 33 more |
