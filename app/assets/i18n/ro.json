@@ -621,7 +621,7 @@
   "stripe.warn.wipe_body": "Această acțiune elimină definitiv cheia pentru {bands} de pe acest dispozitiv. Ca să schimbi prețurile pieselor sau pagina de plată, vei avea nevoie de o cheie nouă.",
   "terms_notice.accept": "Acceptă",
   "terms_notice.accept_note": "Dacă alegi „Acceptă”, accepți [Termenii de utilizare](terms) și [Acordul de prelucrare a datelor](dpa). Am actualizat și [Politica de confidențialitate](privacy).",
-  "terms_notice.change_1": "O cheie Stripe nouă rămâne pe propriile tale dispozitive. Cheile pe care încă le păstrăm se șterg la 30 de zile după ce aplicația începe să le ceară artiștilor chei noi.",
+  "terms_notice.change_1": "O cheie Stripe nouă rămâne pe propriile tale dispozitive. Dacă încă o păstrăm pe cea veche, conectează Stripe din nou cel târziu pe 14 ianuarie 2027. Pe 15 ianuarie 2027 ștergem toate cheile pe care încă le păstrăm.",
   "terms_notice.change_2": "Dacă te autentifici cu Apple sau Google și folosești Stripe, Stripe ne anunță despre fiecare plată din contul tău Stripe. Păstrăm doar bacșișurile tale. Fiecare plată la cititorul de carduri se consideră bacșiș.",
   "terms_notice.change_3": "Conectarea unei chei Stripe poate însemna acum și că accepți termenii. Aplicația spune asta lângă buton.",
   "terms_notice.change_4": "Numele și mesajele fanilor sunt eliminate din istoricul tău după 24 de luni. Sumele rămân.",

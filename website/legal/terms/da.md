@@ -1,8 +1,8 @@
 ---
 title: Brugsvilkår
 description: live.tips er gratis open source-software. Vi er ikke en betalingsudbyder, vi holder aldrig dine penge, og vi lover intet om drikkepenge, vi ikke kan se. Detaljerne, i almindelige ord.
-updated: 2026-12-27
-updated_label: Sidst opdateret 27. december 2026
+updated: 2026-12-28
+updated_label: Sidst opdateret 28. december 2026
 ---
 
 Disse vilkår dækker live.tips-appen, dette website, den valgfrie live.tips-**konto** og det
@@ -122,14 +122,15 @@ Du er ansvarlig for:
   Stripe-konto: behandl en enhed, der holder nøglen, som du ville behandle kontanter, overfør
   kun nøglen til en enhed, der er din, og slet nøglen i dit Stripe-dashboard, hvis en enhed
   forsvinder. Vi har ingen kopi, som vi kan åbne, og kan ikke give dig en mistet nøgle tilbage.
-- **En Stripe-nøgle, vi stadig opbevarer.** Hvis du forbandt Stripe, mens du var logget ind i
-  en tidligere version af appen, har vores server stadig den nøgle, krypteret, og bruger den
-  kun til at nå din Stripe-konto for dig, som du har bemyndiget os til. Det slutter, når du
-  forbinder en ny nøgle i den nuværende app: så sletter vi vores kopi. Appen vil bede dig om at
-  gøre det og vise den sidste dag. Det er den samme dag for alle, 30 dage efter at appen første
-  gang begynder at bede kunstnere om det, også hvis du åbner appen senere. **Efter den dag
-  sletter vi de nøgler, der er tilbage**, og kortdrikkepenge kommer måske ikke længere ind i
-  appen, før du forbinder en ny nøgle. Dine penge berøres ikke.
+- **En Stripe-nøgle fra en tidligere version af appen.** Hvis du forbandt Stripe, mens du
+  var logget ind i en tidligere version af appen, opbevarer vores server den nøgle,
+  krypteret, længst til den 15. januar 2027 og bruger den kun til at nå din Stripe-konto for
+  dig, som du har bemyndiget os til. Det slutter tidligere, når du forbinder en ny nøgle i
+  den nuværende app: så sletter vi vores kopi. Appen vil bede dig om at gøre det. **Den
+  sidste dag for dette er den 14. januar 2027**, samme dag for alle, også hvis du åbner
+  appen senere. **Den 15. januar 2027 sletter vi de nøgler, der er tilbage**, og
+  kortdrikkepenge kommer måske ikke længere ind i appen, før du forbinder en ny nøgle. Dine
+  penge berøres ikke.
 - **Hvis en hemmelighed bliver eksponeret.** Får vi kendskab til, at en Stripe-nøgle eller en
   signeringshemmelighed, vi opbevarer, kan være blevet eksponeret, fortæller vi dig det uden
   unødig forsinkelse.

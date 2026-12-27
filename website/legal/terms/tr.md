@@ -1,8 +1,8 @@
 ---
 title: Kullanım Koşulları
 description: live.tips ücretsiz ve açık kaynaklı bir yazılımdır. Ödeme sağlayıcısı değiliz, paranızı asla elimizde tutmayız ve göremediğimiz bahşişler hakkında söz vermeyiz. Ayrıntılar, sade bir dille.
-updated: 2026-12-27
-updated_label: Son güncelleme 27 Aralık 2026
+updated: 2026-12-28
+updated_label: Son güncelleme 28 Aralık 2026
 ---
 
 Bu koşullar live.tips uygulamasını, bu web sitesini, isteğe bağlı live.tips **hesabını** ve
@@ -123,14 +123,14 @@ Bir hesabınız varsa:
   anahtarı yalnızca size ait bir cihaza taşıyın ve bir cihaz kaybolursa anahtarı Stripe
   panelinizden silin. Bizde açabileceğimiz bir kopyası yoktur ve kaybolan bir anahtarı size
   geri veremeyiz.
-- **Hâlâ bizde duran bir Stripe anahtarı.** Stripe'ı, uygulamanın önceki bir sürümünde oturum
-  açmışken bağladıysanız, o anahtar şifreli olarak hâlâ sunucumuzdadır ve sunucumuz onu
-  yalnızca, yetki verdiğiniz gibi, sizin adınıza Stripe hesabınıza ulaşmak için kullanır. Bu,
-  uygulamanın güncel sürümünde yeni bir anahtar bağladığınızda sona erer: o zaman bizdeki
-  kopyayı sileriz. Uygulama sizden bunu yapmanızı isteyecek ve son günü gösterecek. Bu gün
-  herkes için aynıdır: uygulamanın bunu sanatçılardan ilk kez istemeye başlamasından 30 gün
-  sonrası; uygulamayı daha geç açsanız bile. **O günden sonra kalan anahtarları sileriz** ve
-  siz yeni bir anahtar bağlayana kadar kartlı bahşişlerin uygulamaya gelmesi durabilir. Paranız
+- **Uygulamanın önceki bir sürümünden kalan Stripe anahtarı.** Stripe'ı, uygulamanın önceki
+  bir sürümünde oturum açmışken bağladıysanız, sunucumuz o anahtarı şifreli olarak en geç 15
+  Ocak 2027'ye kadar saklar ve onu yalnızca, yetki verdiğiniz gibi, sizin adınıza Stripe
+  hesabınıza ulaşmak için kullanır. Bu, uygulamanın güncel sürümünde yeni bir anahtar
+  bağladığınızda daha erken sona erer: o zaman bizdeki kopyayı sileriz. Uygulama sizden bunu
+  yapmanızı isteyecek. **Bunun için son gün 14 Ocak 2027'dir**; uygulamayı daha geç açsanız
+  bile bu gün herkes için aynıdır. **15 Ocak 2027'de kalan anahtarları sileriz** ve siz yeni
+  bir anahtar bağlayana kadar kartlı bahşişlerin uygulamaya gelmesi durabilir. Paranız
   bundan etkilenmez.
 - **Bir sır açığa çıkarsa.** Elimizdeki bir Stripe anahtarının ya da imzalama sırrının açığa
   çıkmış olabileceğini öğrenirsek, size gereksiz gecikme olmaksızın bildiririz.

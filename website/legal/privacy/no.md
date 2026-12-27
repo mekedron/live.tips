@@ -1,8 +1,8 @@
 ---
 title: Personvernerklæring
 description: live.tips setter ingen egne informasjonskapsler, har ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
-updated: 2026-12-27
-updated_label: Sist oppdatert 27. desember 2026
+updated: 2026-12-28
+updated_label: Sist oppdatert 28. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
@@ -265,7 +265,8 @@ når den andre enheten har nøkkelen, ellers innen omtrent 15 minutter.
 #### Stripe-nøkler vi fortsatt har
 
 Tidligere versjoner av appen flyttet nøkkelen til en innlogget artist eller en gjest til
-serveren vår. Hvis du koblet til Stripe på den måten, gjelder dette til du går over:
+serveren vår. Hvis du koblet til Stripe på den måten, gjelder dette til du går over, og
+senest til 15. januar 2027:
 
 - **Nøkkelen ligger fortsatt på serveren vår,** kryptert på samme måte som
   signeringshemmeligheten. Ingen konto kan lese den tilbake, ikke engang din. Serveren vår kan
@@ -281,18 +282,16 @@ serveren vår. Hvis du koblet til Stripe på den måten, gjelder dette til du g�
 - **Serveren vår tar ikke imot nye nøkler.** En tidligere versjon av appen kan ikke lenger koble
   til en nøkkel. Oppdater appen for å koble til Stripe; den nye nøkkelen blir da på enheten din.
 
-**Slik tar det slutt.** Appen kommer til å be deg om å lage en ny nøkkel i Stripe, som deretter
-blir på enheten din. Når den gjør det, viser den siste dag for dette. Fristen er 30 dager, og
-den starter for alle på samme dag. **Så snart den nye nøkkelen din er koblet til, sletter vi
-vår kopi av den gamle.** Slett den gamle nøkkelen i Stripe også; appen viser deg hvilken det
-er.
+**Slik tar det slutt.** Appen kommer til å be deg om å lage en ny nøkkel i Stripe, som
+deretter blir på enheten din. **Siste dag for dette er 14. januar 2027**, den samme dagen
+for alle. **Så snart den nye nøkkelen din er koblet til, sletter vi vår kopi av den gamle.**
+Slett den gamle nøkkelen i Stripe også; appen viser deg hvilken det er.
 
-**Hvis du ikke går over i tide, sletter vi den lagrede nøkkelen etter den dagen.** Dette kan ta
-noe tid etter den dagen. Til den er slettet, forblir nøkkelen kryptert, og vi bruker den bare
-slik det er beskrevet ovenfor. Fansen kan fortsatt betale deg, men det kan hende at korttips
-ikke lenger kommer inn i appen før du kobler til en ny nøkkel. Vi beholder bandets oppføring
-over tipslenker, uten nøkkelen, slik at lenkene dine fortsatt gjenkjennes når du kommer
-tilbake.
+**Hvis du ikke går over i tide, sletter vi den lagrede nøkkelen den 15. januar 2027.** Til
+den er slettet, forblir nøkkelen kryptert, og vi bruker den bare slik det er beskrevet
+ovenfor. Fansen kan fortsatt betale deg, men det kan hende at korttips ikke lenger kommer
+inn i appen før du kobler til en ny nøkkel. Vi beholder bandets oppføring over tipslenker,
+uten nøkkelen, slik at lenkene dine fortsatt gjenkjennes når du kommer tilbake.
 
 #### Hva innloggingen endrer
 

@@ -621,7 +621,7 @@
   "stripe.warn.wipe_body": "Tämä poistaa avaimen tältä laitteelta lopullisesti ({bands}). Biisien hintojen tai maksusivun muuttamiseen tarvitset uuden avaimen.",
   "terms_notice.accept": "Hyväksy",
   "terms_notice.accept_note": "Valitsemalla ”Hyväksy” hyväksyt [käyttöehdot](terms) ja [henkilötietojen käsittelysopimuksen](dpa). Olemme päivittäneet myös [tietosuojaselosteen](privacy).",
-  "terms_notice.change_1": "Uusi Stripe-avain pysyy omilla laitteillasi. Avaimet, joita vielä säilytämme, poistetaan 30 päivän kuluttua siitä, kun sovellus alkaa pyytää artisteilta uusia.",
+  "terms_notice.change_1": "Uusi Stripe-avain pysyy omilla laitteillasi. Jos säilytämme vielä vanhaa avaintasi, yhdistä Stripe uudelleen viimeistään 14. tammikuuta 2027. Poistamme kaikki vielä säilyttämämme avaimet 15. tammikuuta 2027.",
   "terms_notice.change_2": "Jos kirjaudut Applella tai Googlella ja käytät Stripeä, Stripe kertoo meille jokaisesta maksusta Stripe-tililläsi. Säilytämme vain tippisi. Jokainen korttipäätemaksu lasketaan tipiksi.",
   "terms_notice.change_3": "Stripe-avaimen yhdistäminen voi nyt tarkoittaa myös sitä, että hyväksyt ehdot. Sovellus kertoo siitä painikkeen vieressä.",
   "terms_notice.change_4": "Fanien nimet ja viestit poistetaan historiastasi 24 kuukauden kuluttua. Summat säilyvät.",

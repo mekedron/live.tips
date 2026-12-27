@@ -621,7 +621,7 @@
   "stripe.warn.wipe_body": "Ez véglegesen eltávolítja a kulcsot erről a készülékről ({bands}). A számok árának vagy a fizetési oldalnak a módosításához új kulcsra lesz szükséged.",
   "terms_notice.accept": "Elfogadom",
   "terms_notice.accept_note": "Az „Elfogadom” gombbal elfogadod a [Felhasználási feltételeket](terms) és az [Adatfeldolgozási megállapodást](dpa). Az [Adatvédelmi tájékoztatót](privacy) is frissítettük.",
-  "terms_notice.change_1": "Az új Stripe-kulcs a saját készülékeiden marad. A még nálunk lévő kulcsokat 30 nappal azután töröljük, hogy az alkalmazás elkezd új kulcsot kérni az előadóktól.",
+  "terms_notice.change_1": "Az új Stripe-kulcs a saját készülékeiden marad. Ha a régi kulcsod még nálunk van, csatlakoztasd újra a Stripe-ot legkésőbb 2027. január 14-ig. 2027. január 15-én töröljük az összes kulcsot, amely még nálunk van.",
   "terms_notice.change_2": "Ha az Apple-lel vagy a Google-lel jelentkezel be, és Stripe-ot használsz, a Stripe a Stripe-fiókod minden fizetéséről értesít minket. Mi csak a borravalóidat őrizzük meg. Minden kártyaolvasós fizetés borravalónak számít.",
   "terms_notice.change_3": "Egy Stripe-kulcs csatlakoztatása mostantól azt is jelentheti, hogy elfogadod a feltételeket. Az alkalmazás ezt a gomb mellett jelzi.",
   "terms_notice.change_4": "A rajongók nevét és üzeneteit 24 hónap után eltávolítjuk az előzményeidből. Az összegek megmaradnak.",

@@ -1,8 +1,8 @@
 ---
 title: Privacybeleid
 description: live.tips plaatst zelf geen cookies, heeft geen advertenties en geen tracking over websites heen, alleen eenvoudige bezoekstatistieken zonder cookies, en werkt helemaal zonder account. Kies je er toch voor om in te loggen, dan staat hier precies wat er wordt bewaard, waar, door wie, en hoe lang.
-updated: 2026-12-27
-updated_label: Laatst bijgewerkt op 27 december 2026
+updated: 2026-12-28
+updated_label: Laatst bijgewerkt op 28 december 2026
 ---
 
 live.tips is een open-source fooienpot voor artiesten. Hij wordt beheerd door **Nikita Rabykin**, een
@@ -278,8 +278,9 @@ sleutel heeft, en anders binnen ongeveer 15 minuten.
 
 #### Stripe-sleutels die we nog bewaren
 
-Eerdere versies van de app verhuisden de sleutel van een ingelogde artiest of van een gast naar
-onze server. Heb je Stripe op die manier gekoppeld, dan geldt dit tot je overstapt:
+Eerdere versies van de app verhuisden de sleutel van een ingelogde artiest of van een gast
+naar onze server. Heb je Stripe op die manier gekoppeld, dan geldt dit tot je overstapt, en
+uiterlijk tot 15 januari 2027:
 
 - **De sleutel staat nog op onze server,** op dezelfde manier versleuteld als het
   ondertekeningsgeheim. Geen enkel account kan hem teruglezen, zelfs het jouwe niet. Onze
@@ -296,18 +297,17 @@ onze server. Heb je Stripe op die manier gekoppeld, dan geldt dit tot je oversta
   meer koppelen. Werk de app bij om Stripe te koppelen; de nieuwe sleutel blijft dan op je
   apparaat.
 
-**Hoe het eindigt.** De app zal je vragen in Stripe een nieuwe sleutel aan te maken, die dan op
-je apparaat blijft. Op dat moment toont de app de laatste dag hiervoor. De termijn is 30 dagen,
-en die begint voor iedereen op dezelfde dag. **Zodra je nieuwe sleutel is gekoppeld,
-verwijderen we onze kopie van de oude.** Verwijder de oude sleutel ook in Stripe; de app laat
-je zien welke het is.
+**Hoe het eindigt.** De app zal je vragen in Stripe een nieuwe sleutel aan te maken, die dan
+op je apparaat blijft. **De laatste dag hiervoor is 14 januari 2027**, voor iedereen
+dezelfde dag. **Zodra je nieuwe sleutel is gekoppeld, verwijderen we onze kopie van de
+oude.** Verwijder de oude sleutel ook in Stripe; de app laat je zien welke het is.
 
-**Als je niet op tijd overstapt, verwijderen we de opgeslagen sleutel na die dag.** Dat kan na
-die dag nog enige tijd duren. Tot hij is verwijderd, blijft de sleutel versleuteld, en
-gebruiken we hem alleen zoals hierboven beschreven. Fans kunnen je nog steeds betalen, maar
-kaartfooien komen mogelijk niet meer in de app binnen tot je een nieuwe sleutel koppelt. We
-bewaren de registratie van de fooienlinks van de band, zonder de sleutel, zodat je links nog
-worden herkend als je terugkomt.
+**Als je niet op tijd overstapt, verwijderen we de opgeslagen sleutel op 15 januari 2027.**
+Tot hij is verwijderd, blijft de sleutel versleuteld, en gebruiken we hem alleen zoals
+hierboven beschreven. Fans kunnen je nog steeds betalen, maar kaartfooien komen mogelijk
+niet meer in de app binnen tot je een nieuwe sleutel koppelt. We bewaren de registratie van
+de fooienlinks van de band, zonder de sleutel, zodat je links nog worden herkend als je
+terugkomt.
 
 #### Wat inloggen verandert
 

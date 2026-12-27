@@ -1,8 +1,8 @@
 ---
 title: Informativa sulla privacy
 description: live.tips non imposta cookie propri, non ha pubblicità e non traccia nessuno da un sito all'altro, ha solo statistiche di visita essenziali e senza cookie, e funziona senza alcun account. Se scegli di accedere, ecco esattamente cosa viene conservato, dove, da chi e per quanto tempo.
-updated: 2026-12-27
-updated_label: Ultimo aggiornamento 27 dicembre 2026
+updated: 2026-12-28
+updated_label: Ultimo aggiornamento 28 dicembre 2026
 ---
 
 live.tips è un barattolo delle mance open source per artisti. È gestito da **Nikita Rabykin**,
@@ -285,9 +285,9 @@ chiave, altrimenti entro circa 15 minuti.
 
 #### Le chiavi Stripe che conserviamo ancora
 
-Le versioni precedenti dell'app spostavano sul nostro server la chiave di un artista che aveva
-effettuato l'accesso o di un ospite. Se hai collegato Stripe in quel modo, finché non effettui
-il passaggio vale quanto segue:
+Le versioni precedenti dell'app spostavano sul nostro server la chiave di un artista che
+aveva effettuato l'accesso o di un ospite. Se hai collegato Stripe in quel modo, finché non
+effettui il passaggio, e al massimo fino al 15 gennaio 2027, vale quanto segue:
 
 - **La chiave è ancora sul nostro server,** cifrata allo stesso modo del segreto di firma.
   Nessun account può rileggerla, nemmeno il tuo. Il nostro server può decifrarla.
@@ -304,18 +304,16 @@ il passaggio vale quanto segue:
   collegarne una. Aggiorna l'app per collegare Stripe; la nuova chiave resta allora sul tuo
   dispositivo.
 
-**Come finisce.** L'app ti chiederà di creare una nuova chiave in Stripe, che poi resta sul tuo
-dispositivo. Quando lo fa, mostra l'ultimo giorno utile. Il tempo a disposizione è di 30 giorni
-e inizia per tutti lo stesso giorno. **Non appena la tua nuova chiave è collegata, cancelliamo
-la nostra copia di quella vecchia.** Cancella la vecchia chiave anche in Stripe; l'app ti
-mostra qual è.
+**Come finisce.** L'app ti chiederà di creare una nuova chiave in Stripe, che poi resta sul
+tuo dispositivo. **L'ultimo giorno utile è il 14 gennaio 2027**, lo stesso giorno per tutti.
+**Non appena la tua nuova chiave è collegata, cancelliamo la nostra copia di quella
+vecchia.** Cancella la vecchia chiave anche in Stripe; l'app ti mostra qual è.
 
-**Se non effettui il passaggio in tempo, cancelliamo la chiave conservata dopo quel giorno.**
-Può volerci un po' di tempo dopo quel giorno. Finché non viene cancellata, la chiave resta
-cifrata e la usiamo solo come descritto sopra. I fan possono ancora pagarti, ma le mance con
-carta potrebbero non arrivare più nell'app finché non colleghi una nuova chiave. Conserviamo il
-record dei link delle mance della band, senza la chiave, così che i tuoi link vengano ancora
-riconosciuti quando torni.
+**Se non effettui il passaggio in tempo, cancelliamo la chiave conservata il 15 gennaio
+2027.** Finché non viene cancellata, la chiave resta cifrata e la usiamo solo come descritto
+sopra. I fan possono ancora pagarti, ma le mance con carta potrebbero non arrivare più
+nell'app finché non colleghi una nuova chiave. Conserviamo il record dei link delle mance
+della band, senza la chiave, così che i tuoi link vengano ancora riconosciuti quando torni.
 
 #### Cosa cambia con l'accesso
 

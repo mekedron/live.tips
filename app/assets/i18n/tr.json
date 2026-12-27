@@ -709,7 +709,7 @@
   "stripe.warn.wipe_body": "Bu işlem {bands} için olan anahtarı bu cihazdan kalıcı olarak kaldırır. Şarkı fiyatlarını ya da ödeme sayfasını değiştirmek için yeni bir anahtara ihtiyacın olacak.",
   "terms_notice.accept": "Kabul et",
   "terms_notice.accept_note": "“Kabul et”i seçerek [Kullanım Koşulları](terms)'nı ve [Veri İşleme Sözleşmesi](dpa)'ni kabul edersin. [Gizlilik Politikası](privacy)'nı da güncelledik.",
-  "terms_notice.change_1": "Yeni bir Stripe anahtarı kendi cihazlarında kalır. Hâlâ sakladığımız anahtarlar, uygulama sanatçılardan yeni anahtar istemeye başladıktan 30 gün sonra silinir.",
+  "terms_notice.change_1": "Yeni bir Stripe anahtarı kendi cihazlarında kalır. Eski anahtarını hâlâ saklıyorsak, Stripe'ı en geç 14 Ocak 2027'de yeniden bağla. Hâlâ sakladığımız tüm anahtarları 15 Ocak 2027'de sileriz.",
   "terms_notice.change_2": "Apple veya Google ile oturum açıp Stripe kullanıyorsan Stripe, Stripe hesabındaki her ödemeyi bize bildirir. Biz yalnızca bahşişlerini saklarız. Kart okuyucuyla yapılan her ödeme bahşiş sayılır.",
   "terms_notice.change_3": "Bir Stripe anahtarı bağlamak artık koşulları kabul ettiğin anlamına da gelebilir. Uygulama bunu düğmenin yanında belirtir.",
   "terms_notice.change_4": "Hayranların adları ve mesajları 24 ay sonra geçmişinden kaldırılır. Tutarlar kalır.",

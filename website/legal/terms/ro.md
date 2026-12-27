@@ -1,8 +1,8 @@
 ---
 title: Termeni de utilizare
 description: live.tips este software gratuit și open-source. Nu suntem furnizor de plăți, nu îți deținem niciodată banii și nu facem promisiuni despre bacșișuri pe care nu le putem vedea. Detaliile, pe scurt și pe șleau.
-updated: 2026-12-27
-updated_label: Ultima actualizare 27 decembrie 2026
+updated: 2026-12-28
+updated_label: Ultima actualizare 28 decembrie 2026
 ---
 
 Acești termeni acoperă aplicația live.tips, acest site, **contul** live.tips opțional și releul
@@ -120,15 +120,15 @@ Ești responsabil pentru:
   așa cum ai trata banii gheață, transferă cheia doar pe un dispozitiv care este al tău și
   șterge cheia în panoul tău Stripe dacă un dispozitiv dispare. Noi nu deținem nicio copie pe
   care să o putem deschide și nu îți putem da înapoi o cheie pierdută.
-- **O cheie Stripe pe care încă o păstrăm.** Dacă ai conectat Stripe cât timp erai autentificat
-  într-o versiune anterioară a aplicației, serverul nostru are încă acea cheie, criptată, și o
-  folosește doar ca să ajungă la contul tău Stripe pentru tine, așa cum ai autorizat. Acest
-  lucru se încheie când conectezi o cheie nouă în aplicația actuală: atunci ștergem copia
-  noastră. Aplicația îți va cere să faci asta și îți va arăta ultima zi. Este aceeași zi pentru
-  toți, la 30 de zile după ce aplicația începe prima oară să le ceară asta artiștilor, chiar
-  dacă deschizi aplicația mai târziu. **După acea zi ștergem cheile rămase**, iar bacșișurile
-  cu cardul ar putea să nu mai sosească în aplicație până când conectezi o cheie nouă. Banii
-  tăi nu sunt afectați.
+- **O cheie Stripe dintr-o versiune anterioară a aplicației.** Dacă ai conectat Stripe cât
+  timp erai autentificat într-o versiune anterioară a aplicației, serverul nostru păstrează
+  acea cheie, criptată, cel târziu până la 15 ianuarie 2027, și o folosește doar ca să
+  ajungă la contul tău Stripe pentru tine, așa cum ai autorizat. Acest lucru se încheie mai
+  devreme când conectezi o cheie nouă în aplicația actuală: atunci ștergem copia noastră.
+  Aplicația îți va cere să faci asta. **Ultima zi pentru asta este 14 ianuarie 2027**,
+  aceeași zi pentru toți, chiar dacă deschizi aplicația mai târziu. **Pe 15 ianuarie 2027
+  ștergem cheile rămase**, iar bacșișurile cu cardul ar putea să nu mai sosească în
+  aplicație până când conectezi o cheie nouă. Banii tăi nu sunt afectați.
 - **Dacă un secret este expus.** Dacă aflăm că o cheie Stripe sau un secret de semnare pe care
   îl deținem ar fi putut fi expus, îți vom spune fără întârzieri nejustificate.
 - **Trupele tale și mesajele fanilor pe care le pui pe ecran.** Un nume și un mesaj sunt arătate unei

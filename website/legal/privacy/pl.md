@@ -1,8 +1,8 @@
 ---
 title: Polityka prywatności
 description: live.tips nie ustawia własnych plików cookie, nie ma reklam ani śledzenia między stronami, a jedynie podstawowe statystyki odwiedzin bez plików cookie, i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
-updated: 2026-12-27
-updated_label: Ostatnia aktualizacja 27 grudnia 2026
+updated: 2026-12-28
+updated_label: Ostatnia aktualizacja 28 grudnia 2026
 ---
 
 live.tips to otwartoźródłowy słoik na napiwki dla artystów. Prowadzi go **Nikita Rabykin**,
@@ -283,9 +283,9 @@ usuwany, gdy drugie urządzenie ma już klucz, a w przeciwnym razie w ciągu oko
 
 #### Klucze Stripe, które nadal przechowujemy
 
-Wcześniejsze wersje aplikacji przenosiły klucz zalogowanego artysty lub gościa na nasz serwer.
-Jeśli podłączyłeś Stripe w ten sposób, to dopóki nie przejdziesz na nowy klucz, obowiązuje to,
-co następuje:
+Wcześniejsze wersje aplikacji przenosiły klucz zalogowanego artysty lub gościa na nasz
+serwer. Jeśli podłączyłeś Stripe w ten sposób, to dopóki nie przejdziesz na nowy klucz, a
+najdłużej do 15 stycznia 2027, obowiązuje to, co następuje:
 
 - **Klucz nadal jest na naszym serwerze,** zaszyfrowany tak samo jak sekret podpisujący. Żadne
   konto nie może go odczytać z powrotem, nawet Twoje. Nasz serwer może go odszyfrować.
@@ -303,17 +303,15 @@ co następuje:
   Twoim urządzeniu.
 
 **Jak to się kończy.** Aplikacja poprosi Cię o utworzenie w Stripe nowego klucza, który
-pozostanie potem na Twoim urządzeniu. Kiedy to zrobi, pokaże ostatni dzień, w którym można to
-zrobić. Czas na to wynosi 30 dni i dla wszystkich zaczyna biec tego samego dnia. **Gdy tylko
-Twój nowy klucz zostanie podłączony, usuwamy naszą kopię starego.** Usuń stary klucz także w
-Stripe; aplikacja pokaże Ci, który to klucz.
+pozostanie potem na Twoim urządzeniu. **Ostatni dzień na to to 14 stycznia 2027**, ten sam
+dzień dla wszystkich. **Gdy tylko Twój nowy klucz zostanie podłączony, usuwamy naszą kopię
+starego.** Usuń stary klucz także w Stripe; aplikacja pokaże Ci, który to klucz.
 
-**Jeśli nie przejdziesz na nowy klucz na czas, po tym dniu usuniemy przechowywany klucz.** Może
-to potrwać jeszcze jakiś czas po tym dniu. Dopóki klucz nie zostanie usunięty, pozostaje
-zaszyfrowany i używamy go tylko tak, jak opisano wyżej. Fani nadal mogą Ci płacić, ale napiwki
-kartą mogą przestać przychodzić do aplikacji, dopóki nie podłączysz nowego klucza. Zachowujemy
-zapis linków do napiwków zespołu, bez klucza, żeby Twoje linki były nadal rozpoznawane, gdy
-wrócisz.
+**Jeśli nie przejdziesz na nowy klucz na czas, 15 stycznia 2027 usuniemy przechowywany
+klucz.** Dopóki klucz nie zostanie usunięty, pozostaje zaszyfrowany i używamy go tylko tak,
+jak opisano wyżej. Fani nadal mogą Ci płacić, ale napiwki kartą mogą przestać przychodzić do
+aplikacji, dopóki nie podłączysz nowego klucza. Zachowujemy zapis linków do napiwków
+zespołu, bez klucza, żeby Twoje linki były nadal rozpoznawane, gdy wrócisz.
 
 #### Co zmienia zalogowanie się
 

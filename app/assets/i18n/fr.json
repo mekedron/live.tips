@@ -621,7 +621,7 @@
   "stripe.warn.wipe_body": "Cela supprime définitivement de cet appareil la clé pour {bands}. Pour modifier le prix des chansons ou la page de paiement, il vous faudra une nouvelle clé.",
   "terms_notice.accept": "Accepter",
   "terms_notice.accept_note": "En choisissant Accepter, vous acceptez les [Conditions d'utilisation](terms) et l'[Accord sur le traitement des données](dpa). Nous avons aussi mis à jour la [Politique de confidentialité](privacy).",
-  "terms_notice.change_1": "Une nouvelle clé Stripe reste sur vos propres appareils. Les clés que nous conservons encore sont supprimées 30 jours après que l'app commence à en demander de nouvelles aux artistes.",
+  "terms_notice.change_1": "Une nouvelle clé Stripe reste sur vos propres appareils. Si nous conservons encore l'ancienne, reconnectez Stripe au plus tard le 14 janvier 2027. Le 15 janvier 2027, nous supprimons toutes les clés que nous conservons encore.",
   "terms_notice.change_2": "Si vous vous connectez avec Apple ou Google et utilisez Stripe, Stripe nous signale chaque paiement sur votre compte Stripe. Nous ne conservons que vos pourboires. Chaque paiement par terminal de carte compte comme un pourboire.",
   "terms_notice.change_3": "Connecter une clé Stripe peut désormais aussi signifier que vous acceptez les conditions. L'app l'indique à côté du bouton.",
   "terms_notice.change_4": "Les noms et les messages des fans sont supprimés de votre historique après 24 mois. Les montants restent.",

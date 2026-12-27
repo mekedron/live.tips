@@ -1,8 +1,8 @@
 ---
 title: Adatvédelmi tájékoztató
 description: A live.tips nem helyez el saját sütiket, nincsenek benne hirdetések és webhelyeken átívelő nyomkövetés, csak alapvető, sütimentes látogatottsági statisztika, és fiók nélkül is működik. Ha úgy döntesz, hogy bejelentkezel, itt pontosan leírjuk, mi tárolódik, hol, ki által és mennyi ideig.
-updated: 2026-12-27
-updated_label: Utoljára frissítve 2026. december 27-án
+updated: 2026-12-28
+updated_label: Utoljára frissítve 2026. december 28-án
 ---
 
 A live.tips egy nyílt forráskódú borravalós persely előadóknak. **Nikita Rabykin**
@@ -283,9 +283,9 @@ másik készülék megkapta a kulcsot, egyébként körülbelül 15 percen belü
 
 #### Stripe-kulcsok, amelyek még nálunk vannak
 
-Az alkalmazás korábbi verziói egy bejelentkezett előadó vagy egy vendég kulcsát a szerverünkre
-vitték. Ha így csatlakoztattad a Stripe-ot, a következők érvényesek, amíg át nem állsz új
-kulcsra:
+Az alkalmazás korábbi verziói egy bejelentkezett előadó vagy egy vendég kulcsát a
+szerverünkre vitték. Ha így csatlakoztattad a Stripe-ot, a következők érvényesek, amíg át
+nem állsz új kulcsra, de legkésőbb 2027. január 15-ig:
 
 - **A kulcs még a szerverünkön van,** ugyanúgy titkosítva, mint az aláírási titok. Egyetlen
   fiók sem tudja visszaolvasni, még a tiéd sem. A szerverünk vissza tudja fejteni.
@@ -302,18 +302,18 @@ kulcsra:
   kulcsot csatlakoztatni. A Stripe csatlakoztatásához frissítsd az alkalmazást; az új kulcs
   ekkor a készülékeden marad.
 
-**Hogyan ér véget.** Az alkalmazás meg fog kérni, hogy hozz létre egy új kulcsot a Stripe-ban,
-amely azután a készülékeden marad. Amikor ezt teszi, megmutatja az utolsó napot is. Az idő 30
-nap, és mindenkinek ugyanazon a napon kezdődik. **Amint az új kulcsod csatlakoztatva van,
-töröljük a régiről nálunk lévő másolatot.** Töröld a régi kulcsot a Stripe-ban is; az
-alkalmazás megmutatja, melyik az.
+**Hogyan ér véget.** Az alkalmazás meg fog kérni, hogy hozz létre egy új kulcsot a
+Stripe-ban, amely azután a készülékeden marad. **Az utolsó nap erre 2027. január 14.**,
+mindenkinek ugyanaz a nap. **Amint az új kulcsod csatlakoztatva van, töröljük a régiről
+nálunk lévő másolatot.** Töröld a régi kulcsot a Stripe-ban is; az alkalmazás megmutatja,
+melyik az.
 
-**Ha nem állsz át időben, az után a nap után töröljük a tárolt kulcsot.** Ez az után a nap után
-eltarthat egy ideig. Amíg nem töröltük, a kulcs titkosítva marad, és csak a fent leírt módon
-használjuk. A rajongók továbbra is tudnak fizetni neked, de előfordulhat, hogy a kártyás
-borravalók nem érkeznek meg többé az alkalmazásba, amíg nem csatlakoztatsz egy új kulcsot. A
-zenekar borravalós linkjeinek nyilvántartását a kulcs nélkül megőrizzük, hogy a linkjeidet
-akkor is felismerjük, amikor visszatérsz.
+**Ha nem állsz át időben, 2027. január 15-én töröljük a tárolt kulcsot.** Amíg nem töröltük,
+a kulcs titkosítva marad, és csak a fent leírt módon használjuk. A rajongók továbbra is
+tudnak fizetni neked, de előfordulhat, hogy a kártyás borravalók nem érkeznek meg többé az
+alkalmazásba, amíg nem csatlakoztatsz egy új kulcsot. A zenekar borravalós linkjeinek
+nyilvántartását a kulcs nélkül megőrizzük, hogy a linkjeidet akkor is felismerjük, amikor
+visszatérsz.
 
 #### Mit változtat a bejelentkezés
 

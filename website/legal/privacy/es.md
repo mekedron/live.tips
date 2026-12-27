@@ -1,8 +1,8 @@
 ---
 title: Política de privacidad
 description: live.tips no instala cookies propias, no tiene anuncios ni rastreo entre sitios, solo unas estadísticas de visitas básicas y sin cookies, y funciona sin ninguna cuenta. Si eliges iniciar sesión, aquí tienes exactamente qué se guarda, dónde, quién lo guarda y durante cuánto tiempo.
-updated: 2026-12-27
-updated_label: Última actualización 27 de diciembre de 2026
+updated: 2026-12-28
+updated_label: Última actualización 28 de diciembre de 2026
 ---
 
 live.tips es un bote de propinas de código abierto para artistas. Lo gestiona **Nikita
@@ -290,8 +290,8 @@ un plazo de unos 15 minutos.
 #### Claves de Stripe que todavía conservamos
 
 Las versiones anteriores de la app trasladaban a nuestro servidor la clave de un artista con
-sesión iniciada o de un invitado. Si conectaste Stripe de esa manera, esto se aplica hasta que
-hagas el cambio:
+sesión iniciada o de un invitado. Si conectaste Stripe de esa manera, esto se aplica hasta
+que hagas el cambio, y como máximo hasta el 15 de enero de 2027:
 
 - **La clave sigue en nuestro servidor,** cifrada de la misma manera que el secreto de firma.
   Ninguna cuenta puede volver a leerla, ni siquiera la tuya. Nuestro servidor puede
@@ -310,17 +310,15 @@ hagas el cambio:
   tu dispositivo.
 
 **Cómo termina.** La app te pedirá que crees una clave nueva en Stripe, que a partir de
-entonces se queda en tu dispositivo. Cuando te lo pida, te mostrará el último día para ello. El
-plazo es de 30 días, y empieza para todos el mismo día. **En cuanto tu clave nueva está
-conectada, borramos nuestra copia de la antigua.** Borra también la clave antigua en Stripe; la
-app te muestra cuál es.
+entonces se queda en tu dispositivo. **El último día para ello es el 14 de enero de 2027**,
+el mismo día para todos. **En cuanto tu clave nueva está conectada, borramos nuestra copia
+de la antigua.** Borra también la clave antigua en Stripe; la app te muestra cuál es.
 
-**Si no haces el cambio a tiempo, borramos la clave guardada después de ese día.** Esto puede
-tardar algún tiempo después de ese día. Hasta que se borre, la clave sigue cifrada, y la usamos
-solo como se describe arriba. Los fans pueden seguir pagándote, pero es posible que las
-propinas con tarjeta dejen de llegar a la app hasta que conectes una clave nueva. Conservamos
-el registro de enlaces de propina de la banda, sin la clave, para que tus enlaces se sigan
-reconociendo cuando vuelvas.
+**Si no haces el cambio a tiempo, borramos la clave guardada el 15 de enero de 2027.** Hasta
+que se borre, la clave sigue cifrada, y la usamos solo como se describe arriba. Los fans
+pueden seguir pagándote, pero es posible que las propinas con tarjeta dejen de llegar a la
+app hasta que conectes una clave nueva. Conservamos el registro de enlaces de propina de la
+banda, sin la clave, para que tus enlaces se sigan reconociendo cuando vuelvas.
 
 #### Qué cambia al iniciar sesión
 

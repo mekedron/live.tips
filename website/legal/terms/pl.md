@@ -1,8 +1,8 @@
 ---
 title: Warunki korzystania
 description: live.tips to darmowe oprogramowanie open source. Nie jesteśmy dostawcą płatności, nigdy nie przechowujemy Twoich pieniędzy i nie składamy obietnic co do napiwków, których nie widzimy. Szczegóły, prostymi słowami.
-updated: 2026-12-27
-updated_label: Ostatnia aktualizacja 27 grudnia 2026
+updated: 2026-12-28
+updated_label: Ostatnia aktualizacja 28 grudnia 2026
 ---
 
 Niniejsze warunki obejmują aplikację live.tips, tę stronę, opcjonalne **konto** live.tips
@@ -127,15 +127,15 @@ Odpowiadasz za:
   przechowuje klucz, tak, jak traktowałbyś gotówkę, przenoś klucz tylko na urządzenie, które
   należy do Ciebie, a jeśli któreś zaginie, usuń klucz w swoim panelu Stripe. Nie mamy żadnej
   kopii, którą moglibyśmy otworzyć, i nie możemy oddać Ci utraconego klucza.
-- **Klucz Stripe, który nadal przechowujemy.** Jeśli podłączyłeś Stripe, będąc zalogowanym we
-  wcześniejszej wersji aplikacji, nasz serwer nadal ma ten klucz, zaszyfrowany, i używa go
-  tylko po to, żeby łączyć się dla Ciebie z Twoim kontem Stripe, do czego nas upoważniłeś.
-  Kończy się to, gdy podłączysz nowy klucz w aktualnej wersji aplikacji: wtedy usuwamy naszą
-  kopię. Aplikacja poprosi Cię o to i pokaże ostatni dzień. Jest to ten sam dzień dla
-  wszystkich, 30 dni po tym, jak aplikacja po raz pierwszy zacznie prosić o to artystów, nawet
-  jeśli otworzysz aplikację później. **Po tym dniu usuwamy klucze, które pozostały**, a napiwki
-  kartą mogą przestać przychodzić do aplikacji, dopóki nie podłączysz nowego klucza. Nie ma to
-  wpływu na Twoje pieniądze.
+- **Klucz Stripe z wcześniejszej wersji aplikacji.** Jeśli podłączyłeś Stripe, będąc
+  zalogowanym we wcześniejszej wersji aplikacji, nasz serwer przechowuje ten klucz,
+  zaszyfrowany, najdłużej do 15 stycznia 2027 i używa go tylko po to, żeby łączyć się dla
+  Ciebie z Twoim kontem Stripe, do czego nas upoważniłeś. Kończy się to wcześniej, gdy
+  podłączysz nowy klucz w aktualnej wersji aplikacji: wtedy usuwamy naszą kopię. Aplikacja
+  poprosi Cię o to. **Ostatni dzień na to to 14 stycznia 2027**, ten sam dzień dla
+  wszystkich, nawet jeśli otworzysz aplikację później. **15 stycznia 2027 usuwamy klucze,
+  które pozostały**, a napiwki kartą mogą przestać przychodzić do aplikacji, dopóki nie
+  podłączysz nowego klucza. Nie ma to wpływu na Twoje pieniądze.
 - **Jeśli jakiś sekret zostanie ujawniony.** Jeśli dowiemy się, że klucz Stripe lub sekret
   podpisujący, który przechowujemy, mógł zostać ujawniony, powiadomimy Cię bez zbędnej zwłoki.
 - **Swoje zespoły i wiadomości fanów, które wyświetlasz na ekranie.** Imię i wiadomość są
