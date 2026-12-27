@@ -34,14 +34,14 @@ enum QrMode {
       values.firstWhere((v) => v.wire == wire, orElse: () => fallback);
 }
 
-/// Device-wide app behavior, persisted locally. Band-scoped preferences
-/// (QR mode, goal, poster wording) live in `BandSettings`, one per band;
-/// legacy blobs that still carry those keys decode fine — the extras are
-/// simply ignored (the boot migration lifts them into the first band).
 /// A change of the settings that waits to be saved: only what differs between
 /// the two counts, see [AppSettings.withChanges].
 typedef HeldSettings = ({AppSettings from, AppSettings to});
 
+/// Device-wide app behavior, persisted locally. Band-scoped preferences
+/// (QR mode, goal, poster wording) live in `BandSettings`, one per band;
+/// legacy blobs that still carry those keys decode fine — the extras are
+/// simply ignored (the boot migration lifts them into the first band).
 class AppSettings {
   const AppSettings({
     this.pollIntervalSec = 4,

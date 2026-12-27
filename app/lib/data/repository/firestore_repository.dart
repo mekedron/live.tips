@@ -74,8 +74,12 @@ class FirestoreRepository implements AccountDataRepository {
         _local = local,
         _resolveSecure = resolveSecure {
     _bandsSub = _bandsCol.snapshots().listen(_onBandsSnapshot, onError: _ignore);
-    _settingsSub =
-        _settingsCol.snapshots().listen(_onSettingsSnapshot, onError: _ignore);
+    // includeMetadataChanges, or a choice made after an offline start is stuck:
+    // when the server only confirms what the cache already showed, the SDK
+    // keeps that to itself, and [_lookSettled] would wait for it forever.
+    _settingsSub = _settingsCol
+        .snapshots(includeMetadataChanges: true)
+        .listen(_onSettingsSnapshot, onError: _ignore);
   }
 
   final String uid;
@@ -119,6 +123,10 @@ class FirestoreRepository implements AccountDataRepository {
   // One-way, per document: it was seen, or the server said it does not exist.
   bool _appSettled = false;
   bool _lookSettled = false;
+
+  /// The documents of the last snapshot, to tell a new one from a mere
+  /// confirmation.
+  String? _settingsSeen;
 
   /// A change made before both documents had settled. Until then nobody knows
   /// what a write would erase, so it waits here and is saved when they have.
@@ -275,26 +283,31 @@ class FirestoreRepository implements AccountDataRepository {
   }) {
     final app = docs['app'];
     final look = docs['stageLook'];
+    // The same documents again say nothing new about the settings. The mirror
+    // can even be ahead of them, by a save that has not come back yet.
+    final seen = docs.toString();
+    final changed = seen != _settingsSeen;
+    _settingsSeen = seen;
     // A cache proves what exists, never what is absent.
     if (look != null || !fromCache) {
-      _look = StageLook(look ?? const {});
+      if (changed) _look = StageLook(look ?? const {});
       _lookSettled = true;
     }
     if (app != null) {
       try {
-        _settings = AppSettings.fromJson(app, look: _look);
+        if (changed) _settings = AppSettings.fromJson(app, look: _look);
       } catch (_) {
         // Keep the last good value over a malformed doc.
       }
       _appSettled = true;
     } else if (!fromCache) {
-      _settings = null; // no cloud settings yet — reads fall back to local
+      if (changed) _settings = null; // none yet — reads fall back to local
       _appSettled = true;
     }
     if (_heldSettings != null && _appSettled && _lookSettled) {
       unawaited(saveSettings(readSettings()).catchError(_ignore));
     }
-    _notify();
+    if (changed) _notify();
   }
 
   // No band is active yet (a cold mirror has none to offer): every read is

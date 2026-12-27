@@ -22,11 +22,12 @@ class _Slow extends FirestoreRepository {
     required super.uid,
     required super.db,
     required super.local,
+    void Function()? onChanged,
   }) : super(
           resolveSecure: SecureStore.new,
           invoke: (n, a) async => {},
           // Mid-set the screen does not follow the snapshots.
-          onChanged: () {},
+          onChanged: onChanged ?? () {},
         );
 
   Completer<void>? gate;
@@ -232,6 +233,56 @@ void main() {
           reason: 'saved, so the copy on the device is gone');
     });
 
+    test('is saved when the server only confirms what the cache showed',
+        () async {
+      final sdk = _SdkDb(db);
+      var redraws = 0;
+      final repo =
+          _Slow(uid: 'u', db: sdk, local: local, onChanged: () => redraws++);
+      await sdk.server.event(fromCache: true); // opened without internet
+      await pickFairAndHat(repo);
+      await sdk.server.event(fromCache: true); // the stand-ins, echoed
+      expect(local.readHeldSettings('u'), isNotNull);
+      expect(sdk.batches, 0);
+
+      // Back online. The account has the same documents as the cache.
+      await sdk.server.event(fromCache: false);
+      final look = await db.doc('users/u/settings/stageLook').get();
+      expect(look.data(), containsPair('scene', 'fair'));
+      expect(local.readHeldSettings('u'), isNull);
+      expect(sdk.batches, 1);
+
+      // Its own save comes back. After that nothing is new any more.
+      await sdk.server.event(fromCache: false);
+      final before = redraws;
+      for (final fromCache in [true, false, true, false]) {
+        await sdk.server.event(fromCache: fromCache);
+      }
+      expect(redraws, before);
+      expect(sdk.batches, 1);
+
+      // The other device picks something else, and that stays.
+      final other = make();
+      await pumpEventQueue();
+      await other.saveSettings(scene(other.readSettings(), JarScene.street));
+      await sdk.server.event(fromCache: false);
+      expect(repo.readSettings().stage.scene, JarScene.street);
+      expect(redraws, before + 1);
+      expect(sdk.batches, 1);
+    });
+
+    test('a confirmation does not take back a save that is on its way',
+        () async {
+      final sdk = _SdkDb(db);
+      final repo = _Slow(uid: 'u', db: sdk, local: local);
+      await sdk.server.event(fromCache: true);
+      final cached = (await app().get()).data()!;
+      repo.applySettingsSnapshot({'app': cached}, fromCache: false);
+      await repo.saveSettings(scene(repo.readSettings(), JarScene.metro));
+      repo.applySettingsSnapshot({'app': cached}, fromCache: false);
+      expect(repo.readSettings().stage.scene, JarScene.metro);
+    });
+
     test('keeps the amount of the vessel', () async {
       final repo = await offline();
       await pickFairAndHat(repo);
@@ -348,4 +399,103 @@ class _HangingBatch extends _Batch {
 
   @override
   Future<void> commit() => Completer<void>().future;
+}
+
+/// The settings listener as the real SDK feeds it, which the fake cannot do:
+/// an event that brings no new document reaches only a listener that asked for
+/// metadata changes.
+class _SdkDb extends Fake implements FirebaseFirestore {
+  _SdkDb(this._db);
+
+  final FakeFirebaseFirestore _db;
+  late final server = _SdkSettings(_db.collection('users/u/settings'));
+  int batches = 0;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      path == 'users' ? _SdkUsers(this) : _db.collection(path);
+
+  @override
+  WriteBatch batch() {
+    batches++;
+    return _db.batch();
+  }
+}
+
+// ignore: subtype_of_sealed_class
+class _SdkUsers extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  _SdkUsers(this._sdk);
+
+  final _SdkDb _sdk;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _SdkUser(_sdk, path!);
+}
+
+// ignore: subtype_of_sealed_class
+class _SdkUser extends Fake implements DocumentReference<Map<String, dynamic>> {
+  _SdkUser(this._sdk, this._uid);
+
+  final _SdkDb _sdk;
+  final String _uid;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      path == 'settings'
+          ? _sdk.server
+          : _sdk._db.collection('users/$_uid/$path');
+}
+
+// ignore: subtype_of_sealed_class, must_be_immutable
+class _SdkSettings extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  _SdkSettings(this._inner);
+
+  final CollectionReference<Map<String, dynamic>> _inner;
+  final _events = StreamController<QuerySnapshot<Map<String, dynamic>>>();
+  bool _metadataToo = false;
+  String? _last;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _inner.doc(path);
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) {
+    _metadataToo = includeMetadataChanges;
+    return _events.stream;
+  }
+
+  Future<void> event({required bool fromCache}) async {
+    final docs = (await _inner.get()).docs;
+    final now = {for (final d in docs) d.id: d.data()}.toString();
+    if (_metadataToo || now != _last) {
+      _events.add(_SdkSnapshot(docs, _SdkMetadata(fromCache)));
+    }
+    _last = now;
+    await pumpEventQueue();
+  }
+}
+
+class _SdkSnapshot extends Fake
+    implements QuerySnapshot<Map<String, dynamic>> {
+  _SdkSnapshot(this.docs, this.metadata);
+
+  @override
+  final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs;
+
+  @override
+  final SnapshotMetadata metadata;
+}
+
+class _SdkMetadata extends Fake implements SnapshotMetadata {
+  _SdkMetadata(this.isFromCache);
+
+  @override
+  final bool isFromCache;
 }
