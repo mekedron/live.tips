@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/tip_source.dart';
+import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
@@ -24,6 +27,18 @@ class _SilentSource extends TipSource {
 
   @override
   String? get cursor => null;
+}
+
+/// Ends the set only when the test says so, as a cloud set does while it waits
+/// for its last tips.
+class _SlowStop extends LiveSessionController {
+  final release = Completer<void>();
+
+  @override
+  Future<LiveSession?> stop({bool durable = false}) async {
+    await release.future;
+    return super.stop(durable: durable);
+  }
 }
 
 /// LiveScreen keeps the screen awake via wakelock_plus, whose pigeon channel
@@ -61,7 +76,8 @@ void main() {
 
   /// A container whose [liveSessionProvider] runs a real (demo) session —
   /// classic stage forced (no WebView in a test), no tips scripted.
-  Future<ProviderContainer> liveContainer() async {
+  Future<ProviderContainer> liveContainer(
+      {LiveSessionController Function()? controller}) async {
     final store = await seededStore();
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(store),
@@ -69,6 +85,7 @@ void main() {
           ({required demo, required apiKey, required jar}) =>
               _SilentSource()),
       stageCapabilityProvider.overrideWithValue(false),
+      if (controller != null) liveSessionProvider.overrideWith(controller),
     ]);
     addTearDown(container.dispose);
     container.read(appStateProvider.notifier).enterDemo();
@@ -162,5 +179,147 @@ void main() {
     await pumpRoute(tester);
     expect(find.byKey(const Key('open-stage')), findsOneWidget,
         reason: 'the summary pops the stage back to home');
+  });
+
+  group('leaving the stage while the set is being stopped', () {
+    late _SlowStop controller;
+
+    /// On the stage, "Stop" confirmed, the set not over yet.
+    Future<void> stopping(WidgetTester tester) async {
+      mockWakelock();
+      controller = _SlowStop();
+      final container = await liveContainer(controller: () => controller);
+      await container
+          .read(liveSessionProvider.notifier)
+          .start(goalMinor: 10000);
+      await tester.pumpWidget(app(container));
+      await tester.tap(find.byKey(const Key('open-stage')));
+      await pumpRoute(tester);
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await pumpRoute(tester);
+      await tester.tap(find.text('Stop'));
+      await pumpRoute(tester);
+    }
+
+    /// The summary shows, "Done" closes it, and Home is there and usable.
+    Future<void> summaryThenHome(WidgetTester tester) async {
+      await pumpRoute(tester);
+      expect(find.text('Session done'), findsOneWidget,
+          reason: 'the artist sees the summary once');
+      await tester.tap(find.text('Done'));
+      await pumpRoute(tester);
+      expect(find.text('Session done'), findsNothing);
+      expect(find.byType(LiveScreen), findsNothing);
+      expect(find.byKey(const Key('open-stage')).hitTestable(), findsOneWidget,
+          reason: 'never a blank app');
+    }
+
+    testWidgets('"Back to home" before the summary', (tester) async {
+      await stopping(tester);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await pumpRoute(tester);
+      expect(find.byKey(const Key('open-stage')), findsOneWidget);
+      controller.release.complete();
+      await summaryThenHome(tester);
+    });
+
+    testWidgets('"Back to home", and the set ends while the page closes',
+        (tester) async {
+      await stopping(tester);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      controller.release.complete();
+      await summaryThenHome(tester);
+    });
+
+    testWidgets('"Back to home" in the frame in which the summary opens',
+        (tester) async {
+      await stopping(tester);
+      controller.release.complete();
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await summaryThenHome(tester);
+    });
+
+    testWidgets('the system back gesture before the summary', (tester) async {
+      await stopping(tester);
+      await tester.binding.handlePopRoute();
+      await pumpRoute(tester);
+      controller.release.complete();
+      await summaryThenHome(tester);
+    });
+
+    testWidgets('"Done" while the stage is still closing', (tester) async {
+      await stopping(tester);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pump();
+      controller.release.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(LiveScreen), findsOneWidget,
+          reason: 'the stage is on its way out');
+      await tester.tap(find.text('Done'));
+      await pumpRoute(tester);
+      expect(find.byType(LiveScreen), findsNothing);
+      expect(find.byKey(const Key('open-stage')).hitTestable(), findsOneWidget,
+          reason: 'never a blank app');
+    });
+
+    testWidgets('the set ends under an open sheet', (tester) async {
+      await stopping(tester);
+      await tester.tap(find.byIcon(Icons.flag_rounded));
+      await pumpRoute(tester);
+      controller.release.complete();
+      await summaryThenHome(tester);
+    });
+
+    testWidgets('"Stop" again on a stage that was reopened', (tester) async {
+      await stopping(tester);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await pumpRoute(tester);
+      await tester.tap(find.byKey(const Key('open-stage')));
+      await pumpRoute(tester);
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await pumpRoute(tester);
+      await tester.tap(find.text('Stop'));
+      controller.release.complete();
+      await summaryThenHome(tester);
+    });
+
+    testWidgets('the set ends on a stage that was reopened', (tester) async {
+      await stopping(tester);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await pumpRoute(tester);
+      await tester.tap(find.byKey(const Key('open-stage')));
+      await pumpRoute(tester);
+      expect(find.byType(LiveScreen), findsOneWidget);
+      controller.release.complete();
+      await summaryThenHome(tester);
+    });
+
+    testWidgets('the system back gesture closes the summary', (tester) async {
+      await stopping(tester);
+      controller.release.complete();
+      await pumpRoute(tester);
+      expect(find.text('Session done'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      // A second one while the summary closes.
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.binding.handlePopRoute();
+      await pumpRoute(tester);
+      expect(find.byType(LiveScreen), findsNothing);
+      expect(find.byKey(const Key('open-stage')).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a second "Stop" shows the summary once', (tester) async {
+      await stopping(tester);
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await pumpRoute(tester);
+      final stop = find.text('Stop');
+      if (stop.evaluate().isNotEmpty) await tester.tap(stop);
+      await pumpRoute(tester);
+      controller.release.complete();
+      await summaryThenHome(tester);
+    });
   });
 }
