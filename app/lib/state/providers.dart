@@ -20,6 +20,7 @@ import 'auth_providers.dart';
 import '../data/stripe/stripe_client.dart';
 import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
+import '../data/stripe/stripe_problem.dart';
 import '../data/stripe/stripe_requests.dart';
 import '../domain/app_settings.dart';
 import '../domain/band_account.dart';
@@ -37,6 +38,7 @@ import 'jar_requests_publisher.dart';
 import 'live_session_controller.dart';
 import 'onboarding_draft.dart';
 import 'session_coordinator.dart';
+import 'stripe_key_controller.dart';
 import 'venue_providers.dart';
 
 /// Overridden in main() with initialized instances.
@@ -147,9 +149,17 @@ enum StripeKeyTrouble {
   /// It belongs to another Stripe account or mode than the band's tip link.
   unfit,
 
-  /// Stripe refused it when the artist wanted something changed.
+  /// Stripe refused it. The server's key can be dead too.
   dead,
 }
+
+/// The key of a band: [key] on this device, or the one the server holds, which
+/// only its connection tells apart.
+typedef StripeKeyInUse = ({
+  String bandId,
+  String? key,
+  StripeConnection? server,
+});
 
 class AppState {
   const AppState({
@@ -225,6 +235,10 @@ class AppState {
   /// The band's key is on the artist's devices, though maybe not on this one.
   bool get stripeMoved => stripeConnection?.onDevices ?? false;
 
+  /// Stripe reports every card tip to the band's account, whatever becomes of
+  /// the key. What is stored is then complete.
+  bool get stripeReports => stripeMoved && stripeConnection!.verified;
+
   /// The server still holds the band's key.
   bool get stripeOnServer => stripeConnection != null && !stripeMoved;
 
@@ -244,9 +258,17 @@ class AppState {
       ? null
       : apiKey;
 
+  /// Which key the app uses for the band, null without one. Whoever asks Stripe
+  /// for something keeps it, to know later whose refusal has come back.
+  StripeKeyInUse? get keyInUse => stripeOnServer
+      ? (bandId: accountId, key: null, server: stripeConnection)
+      : usableKey == null
+          ? null
+          : (bandId: accountId, key: usableKey, server: null);
+
   /// Whether this device can change anything at Stripe for the band.
   bool get canChangeStripe =>
-      stripeOnServer || (usableKey != null && stripeKeyTrouble == null);
+      stripeKeyTrouble == null && (stripeOnServer || usableKey != null);
 
   /// The band takes card tips. True on every device of the account, with or
   /// without the key.
@@ -517,9 +539,13 @@ class AppStateNotifier extends Notifier<AppState> {
 
   /// Trouble after a change of the key or the tip link. That Stripe refused a
   /// key is remembered only as long as it is this key, and never on disk.
-  StripeKeyTrouble? _troubleNow(String? key, TipJar? jar) =>
+  StripeKeyTrouble? _troubleNow(
+          String? key, TipJar? jar, StripeConnection? connection) =>
       _unfit(state.accountId, state.artist, key, jar) ??
-      (key == state.apiKey && state.stripeKeyTrouble == StripeKeyTrouble.dead
+      (key == state.apiKey &&
+              // The server's key is known by its connection only.
+              (key != null || connection == state.stripeConnection) &&
+              state.stripeKeyTrouble == StripeKeyTrouble.dead
           ? StripeKeyTrouble.dead
           : null);
 
@@ -540,22 +566,30 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     if (state.accountId != accountId) return;
     final jar = repo.readTipJar(accountId);
-    final trouble = _troubleNow(key, jar);
+    final connection = repo.readStripeConnection(accountId);
+    final trouble = _troubleNow(key, jar, connection);
     _stripeRefreshes++;
     state = state.copyWith(
       apiKey: key,
       stripeKeyTrouble:
           keyWorks && trouble == StripeKeyTrouble.dead ? null : trouble,
-      stripeConnection: repo.readStripeConnection(accountId),
+      stripeConnection: connection,
       tipJar: jar,
       band: state.demo ? null : repo.readBandSettings(accountId),
     );
   }
 
-  /// Stripe refused the key when the artist wanted something changed.
-  void stripeKeyRefused() {
-    if (state.usableKey == null) return;
+  /// Stripe refused [key]. An answer that comes after the band got another key,
+  /// or about another band, says nothing about the one in use.
+  void stripeKeyRefused(StripeKeyInUse? key) {
+    if (key == null || key != state.keyInUse) return;
     state = state.copyWith(stripeKeyTrouble: StripeKeyTrouble.dead);
+  }
+
+  /// Stripe accepted the band's key, so an earlier refusal was a passing one.
+  void stripeKeyAccepted() {
+    if (state.stripeKeyTrouble != StripeKeyTrouble.dead) return;
+    state = state.copyWith(stripeKeyTrouble: null);
   }
 
   /// The artist removes the key of band [accountId] of [repo] from this device.
@@ -723,10 +757,11 @@ class AppStateNotifier extends Notifier<AppState> {
       return;
     }
     final tipJar = repo.readTipJar(accountId);
+    final connection = repo.readStripeConnection(accountId);
     state = state.copyWith(
       accounts: accounts,
-      stripeKeyTrouble: _troubleNow(state.apiKey, tipJar),
-      stripeConnection: repo.readStripeConnection(accountId),
+      stripeKeyTrouble: _troubleNow(state.apiKey, tipJar, connection),
+      stripeConnection: connection,
       tipJar: tipJar,
       relayJar: repo.readRelayJar(accountId),
       band: repo.readBandSettings(accountId),
@@ -748,7 +783,8 @@ class AppStateNotifier extends Notifier<AppState> {
       if (apiKey != state.apiKey || relaySecret != state.relaySecret) {
         state = state.copyWith(
           apiKey: apiKey,
-          stripeKeyTrouble: _troubleNow(apiKey, state.tipJar),
+          stripeKeyTrouble: _troubleNow(
+              apiKey, state.tipJar, state.stripeConnection),
           relaySecret: relaySecret,
         );
       }
@@ -774,7 +810,8 @@ class AppStateNotifier extends Notifier<AppState> {
     await repo.writeApiKey(accountId, trimmed);
     await purgeSimulatedData(accountId);
     if (state.accountId != accountId) return; // switched bands mid-await
-    state = state.copyWith(apiKey: trimmed, demo: false);
+    state =
+        state.copyWith(apiKey: trimmed, stripeKeyTrouble: null, demo: false);
   }
 
   /// A newly connected account must not inherit demo/test tips from earlier
@@ -1691,30 +1728,39 @@ final stripeRequestsProvider = Provider<StripeRequests?>((ref) {
   return requests;
 });
 
-/// Small preview of latest tips for the home screen. Asked of Stripe where
-/// this device can; on a device without the key they are the card tips the
-/// account has stored.
-final recentTipsProvider =
-    FutureProvider.autoDispose<List<Tip>>((ref) async {
-  final requests = ref.watch(stripeRequestsProvider);
-  final (demo, bandId, jar, moved) = ref.watch(appStateProvider.select(
-      (s) => (s.demo, s.accountId, s.effectiveTipJar, s.stripeMoved)));
-  if (demo || jar == null || jar.isDemo) return const [];
-  List<Tip> stored() {
-    ref.watch(repoRevisionProvider);
-    return storedCardTips(ref.watch(accountDataRepositoryProvider), bandId)
-        .take(5)
-        .toList();
-  }
+/// How long a list waits for Stripe before it says that there is no
+/// connection.
+const kStripePatience = Duration(seconds: 8);
 
-  if (requests == null) return moved ? stored() : const [];
+/// What Stripe answered about the latest card tips. Without [tips] it could not
+/// be asked, for the reason [problem] when there is one.
+typedef LatestCardTips = ({List<Tip>? tips, StripeProblem? problem});
+
+/// Asks Stripe for the latest card tips of the open band, for Home. The same
+/// answer tells whether the key still works, so Home needs no other request.
+///
+/// It never fails: a provider that does is asked again by Riverpod, up to ten
+/// times in 38 seconds, and shows nothing until then.
+final recentTipsProvider =
+    FutureProvider.autoDispose<LatestCardTips>((ref) async {
+  final requests = ref.watch(stripeRequestsProvider);
+  final link = ref.watch(appStateProvider.select((s) {
+    final jar = s.effectiveTipJar;
+    return s.demo || (jar?.isDemo ?? true) ? null : jar!.paymentLinkId;
+  }));
+  if (requests == null || link == null) return (tips: null, problem: null);
+  LatestCardTips answer;
   try {
-    return (await requests.listTips(limit: 5)).tips;
-  } catch (_) {
-    // The server stores a moved band's tips whatever became of this key.
-    if (!moved) rethrow;
+    final page =
+        await requests.listTips(limit: 5, patience: kStripePatience);
+    answer = (tips: page.tips, problem: null);
+  } catch (e) {
+    answer = (tips: null, problem: stripeProblemOf(e));
   }
-  return stored();
+  if (ref.mounted) {
+    ref.read(stripeKeyProvider.notifier).answered(requests, answer.problem);
+  }
+  return answer;
 });
 
 /// The card tips stored for a band, in its sets and between them, newest

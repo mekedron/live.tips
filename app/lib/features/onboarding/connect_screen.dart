@@ -97,10 +97,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           _error = context.s.t('onboarding.connect.permissions_missing');
         });
       }
-    } on StripeApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on StripeNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = stripeConnectError(context.s, e));
     } finally {
       client.close();
       if (mounted) setState(() => _busy = false);

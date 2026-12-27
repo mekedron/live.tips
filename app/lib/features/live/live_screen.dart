@@ -52,6 +52,16 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   /// back to settings on release (see [_commitRailWidth]).
   double? _railWidth;
 
+  /// How far the banners under the controls push the stage's numbers down.
+  double _bannerHeight = 0;
+  final _bannerKey = GlobalKey();
+
+  void _measureBanner() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final height = _bannerKey.currentContext?.size?.height ?? 0;
+        if (height != _bannerHeight) setState(() => _bannerHeight = height);
+      });
+
   void _onRailResize(double width) => setState(() => _railWidth = width);
 
   Future<void> _commitRailWidth() async {
@@ -291,6 +301,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
               // honest enough.
               final relayBanner =
                   live.relay == RelayHealth.down && !app.hasStripe;
+              final keyBanner = live.health == PollHealth.error &&
+                  (live.problem?.needsNewKey ?? false);
+              _measureBanner();
+              final media = MediaQuery.of(context);
               return Stack(
                 children: [
                   // ---- the stage itself, edge to edge ----
@@ -299,7 +313,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                         ? Padding(
                             padding: EdgeInsets.fromLTRB(
                               16,
-                              safeTop + 72,
+                              safeTop + 72 + _bannerHeight,
                               // wide: keep the numbers clear of the QR rail
                               wide ? railInset : 16,
                               wide ? 16 : 100,
@@ -311,18 +325,26 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                               config: effectiveStage,
                             ),
                           )
-                        : JarStageView(
-                            snapshot: StageSnapshot.fromState(live),
-                            tips: live.newTips,
-                            tipSerial: live.confettiTick,
-                            config: effectiveStage,
+                        // The numbers on the stage keep clear of the top inset.
+                        : MediaQuery(
+                            data: media.copyWith(
+                              padding: media.padding.copyWith(
+                                top: media.padding.top + _bannerHeight,
+                              ),
+                            ),
+                            child: JarStageView(
+                              snapshot: StageSnapshot.fromState(live),
+                              tips: live.newTips,
+                              tipSerial: live.confettiTick,
+                              config: effectiveStage,
+                            ),
                           ),
                   ),
                   // ---- wide: floating, drag-resizable QR + messages panel ----
                   if (wide && qrUrl != null)
                     Positioned(
                       right: 16,
-                      top: safeTop + 76,
+                      top: safeTop + 76 + _bannerHeight,
                       bottom: 16,
                       width: railWidth,
                       child: ResizableQrRail(
@@ -367,18 +389,19 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                                 startedAt: live.session.startedAt,
                                 compact: !wide,
                               ),
-                              if (wide) ...[
+                              // The banner below says more than a pill.
+                              if (keyBanner)
+                                const SizedBox.shrink()
+                              else if (wide) ...[
                                 const SizedBox(width: 8),
                                 _HealthPill(
                                   health: live.health,
-                                  error: live.lastError,
                                   okLabel: okLabel,
                                 ),
                               ] else if (live.health != PollHealth.ok) ...[
                                 const SizedBox(width: 8),
                                 _HealthPill(
                                   health: live.health,
-                                  error: live.lastError,
                                   okLabel: okLabel,
                                   dotOnly: true,
                                 ),
@@ -429,7 +452,22 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                                 ),
                             ],
                           ),
-                          if (relayBanner) const _RelayDownBanner(),
+                          Column(
+                            key: _bannerKey,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (relayBanner)
+                                _StageBanner(
+                                  icon: Icons.wifi_off_rounded,
+                                  text: context.s.t('live.relay_down_banner'),
+                                ),
+                              if (keyBanner)
+                                _StageBanner(
+                                  icon: Icons.key_off_rounded,
+                                  text: context.s.t('live.stripe_dead_banner'),
+                                ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -637,13 +675,11 @@ class _PulsingDotState extends State<_PulsingDot>
 class _HealthPill extends StatelessWidget {
   const _HealthPill({
     required this.health,
-    this.error,
     this.dotOnly = false,
     required this.okLabel,
   });
 
   final PollHealth health;
-  final String? error;
   final bool dotOnly;
 
   /// What "everything is fine" means for this session — "Watching Stripe"
@@ -660,7 +696,7 @@ class _HealthPill extends StatelessWidget {
       ),
       PollHealth.error => (
         const Color(0xFFFF6B5E),
-        error ?? context.s.t('live.connection_trouble'),
+        context.s.t('live.connection_trouble'),
       ),
     };
     return _StatusPill(color: color, label: label, dotOnly: dotOnly);
@@ -768,12 +804,15 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
-/// Full-width banner for the worst case: a relay-only session whose feed is
-/// down. Fans can still pay (the fan page itself is fine) but NOTHING will
-/// appear on stage until the socket comes back — the artist must know, so
-/// this is deliberately louder than a pill.
-class _RelayDownBanner extends StatelessWidget {
-  const _RelayDownBanner();
+/// Full-width banner for the worst cases: a relay-only session whose feed is
+/// down, and a Stripe key that does not work. Fans can still pay, but their
+/// tips will not appear on stage — the artist must know, so this is
+/// deliberately louder than a pill.
+class _StageBanner extends StatelessWidget {
+  const _StageBanner({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
 
   static const _amber = Color(0xFFFFC24D);
 
@@ -789,11 +828,11 @@ class _RelayDownBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off_rounded, size: 18, color: _amber),
+          Icon(icon, size: 18, color: _amber),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              context.s.t('live.relay_down_banner'),
+              text,
               style: outfitStyle(13, Colors.white.withValues(alpha: 0.9)),
             ),
           ),

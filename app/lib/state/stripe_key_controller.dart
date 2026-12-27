@@ -13,6 +13,7 @@ import '../data/stripe/stripe_client.dart';
 import '../data/stripe/stripe_connector.dart';
 import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
+import '../data/stripe/stripe_problem.dart';
 import '../data/stripe/stripe_requests.dart';
 import '../data/stripe/stripe_song_link_sync.dart';
 import '../domain/device_kind.dart';
@@ -96,8 +97,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   // --- Connecting ---
 
   /// Makes [key] the open band's key on this device. Throws
-  /// [StripeConnectException], or a [StripeApiException] whose message Stripe
-  /// wrote for people.
+  /// [StripeConnectException] or [StripeApiException].
   Future<StripeConnectResult> connect(
     String key, {
     required TipPageDraft draft,
@@ -256,22 +256,45 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   // --- Checking ---
 
+  /// Stripe answered [asked], which read or changed something for the band
+  /// that was open. An answer about another band or an older key is dropped.
+  void answered(StripeRequests asked, StripeProblem? problem) {
+    if (!ref.mounted || ref.read(stripeRequestsProvider) != asked) return;
+    final app = ref.read(appStateProvider.notifier);
+    switch (problem) {
+      case StripeProblem.dead:
+        app.stripeKeyRefused(ref.read(appStateProvider).keyInUse);
+      case null || StripeProblem.noPermission:
+        app.stripeKeyAccepted();
+      case StripeProblem.offline || StripeProblem.busy:
+        break;
+    }
+  }
+
   /// Finishes an interrupted connect and repairs the webhook when it is
   /// broken, then hands the server what it missed. Failures are silent: the
   /// next start of the app or of a set tries again. False when Stripe or the
-  /// server could not be asked.
+  /// server could not be asked. A key that Stripe refused is not asked about
+  /// again.
   Future<bool> check() => _inTurn(() async {
         final repo = _repo;
         final app = ref.read(appStateProvider);
         final bandId = app.accountId;
         if (repo == null || app.demo || bandId.isEmpty) return true;
         if (!repo.isWarm) return false;
+        // Then a refusal can be about the key that is not confirmed yet.
+        var resumes = true;
         try {
+          resumes = await repo.readPendingKey(bandId) != null;
+          if (!resumes && app.stripeKeyTrouble == StripeKeyTrouble.dead) {
+            return true;
+          }
           final verdict = await _connector(repo).check(bandId);
           if (!_isOpen(bandId)) return true;
           _known = _nowIn(repo, bandId);
           await ref.read(appStateProvider.notifier).refreshStripe(
-              keyWorks: verdict == StripeCheckVerdict.healthy);
+              keyWorks: verdict == StripeCheckVerdict.healthy ||
+                  verdict == StripeCheckVerdict.needsPermission);
           if (!_isOpen(bandId)) return true;
           state = verdict;
           await publishKeys();
@@ -281,6 +304,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           return true;
         } catch (e) {
           debugPrint('stripe check: $e');
+          if (!resumes &&
+              _isOpen(bandId) &&
+              stripeProblemOf(e) == StripeProblem.dead) {
+            _known = _nowIn(repo, bandId);
+            ref.read(appStateProvider.notifier).stripeKeyRefused(app.keyInUse);
+            return true;
+          }
           return false;
         } finally {
           await _showLeftovers();
@@ -442,10 +472,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     } catch (_) {
       // Locked keychain: as good as no key.
     }
+    return key == null || refused(bandId) || !fits(bandId, key) ? null : key;
+  }
+
+  /// Whether Stripe turned down the key of [bandId] on this device. Known for
+  /// the open band only.
+  bool refused(String bandId) {
     final open = ref.read(appStateProvider);
-    final dead = open.accountId == bandId &&
+    return open.accountId == bandId &&
         open.stripeKeyTrouble == StripeKeyTrouble.dead;
-    return key == null || dead || !fits(bandId, key) ? null : key;
   }
 
   /// Checks a key another device sent for [bandId] with [transfer] and saves

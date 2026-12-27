@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/money.dart';
 import '../data/repository/firestore_repository.dart';
 import '../data/tip_channel.dart';
-import '../data/stripe/stripe_client.dart';
+import '../data/stripe/stripe_problem.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
@@ -22,7 +22,7 @@ class LiveState {
   const LiveState({
     required this.session,
     this.health = PollHealth.connecting,
-    this.lastError,
+    this.problem,
     this.locked = false,
     this.lastTip,
     this.confettiTick = 0,
@@ -32,7 +32,9 @@ class LiveState {
 
   final LiveSession session;
   final PollHealth health;
-  final String? lastError;
+
+  /// Why the tips could not be read, while [health] is an error.
+  final StripeProblem? problem;
 
   /// Health of the relay tip feed (MobilePay/Revolut fan page), or null
   /// when this session runs without a relay channel — the stage shows no
@@ -59,7 +61,7 @@ class LiveState {
   LiveState copyWith({
     LiveSession? session,
     PollHealth? health,
-    String? lastError,
+    StripeProblem? problem,
     bool clearError = false,
     bool? locked,
     Tip? lastTip,
@@ -70,7 +72,7 @@ class LiveState {
       LiveState(
         session: session ?? this.session,
         health: health ?? this.health,
-        lastError: clearError ? null : (lastError ?? this.lastError),
+        problem: clearError ? null : (problem ?? this.problem),
         locked: locked ?? this.locked,
         lastTip: lastTip ?? this.lastTip,
         confettiTick: confettiTick ?? this.confettiTick,
@@ -418,12 +420,12 @@ class LiveSessionController extends Notifier<LiveState?> {
 
   void _reportError(Object e) {
     debugPrint('live poll error: $e');
-    final message = switch (e) {
-      StripeApiException(:final friendlyMessage) => friendlyMessage,
-      StripeNetworkException() => 'No connection — retrying…',
-      _ => e.toString(),
-    };
-    state = state?.copyWith(health: PollHealth.error, lastError: message);
+    final problem = stripeProblemOf(e);
+    if (problem.needsNewKey && ref.read(appStateProvider).stripeReports) {
+      // The tips arrive without this key: nothing is wrong with the set.
+      return _markPollOk();
+    }
+    state = state?.copyWith(health: PollHealth.error, problem: problem);
   }
 
   /// The app is on screen again — redial the relay feed rather than wait for
