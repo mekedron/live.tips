@@ -50,16 +50,28 @@ function place({ rotation = [0, 0, 0, 1], scale = [1, 1, 1], translation = [0, 0
   return [a + w * u + y * q - z * v, b + w * v + z * u - x * q, c + w * q + x * v - y * u].map((k, i) => k + translation[i]);
 }
 
-export function packGlb(buf) {
+/**
+ * part: 'shape' leaves the colours out, 'colour0' and 'colour1' pack nothing but one of the
+ * colours, for a model that is shown in two lights (scenes/fairground.js).
+ */
+export function packGlb(buf, part = '') {
+  const only = /^colour(\d)$/.exec(part);
+  if (part && part !== 'shape' && !only) throw new Error(`no part '${part}'`);
   const head = [], planes = [];
   for (const { name, node, index, at } of readGlb(buf)) {
-    const { POSITION: p, NORMAL: nn, TEXCOORD_0: uv, COLOR_0: col } = at;
+    const { POSITION: p, NORMAL: nn, TEXCOORD_0: uv, [`COLOR_${only ? only[1] : 0}`]: col } = at;
     const order = new Map(); // corner in the file → its place here
     for (const i of index) if (!order.has(i)) order.set(i, order.size);
     const corners = [...order.keys()], n = corners.length;
     const pick = (a, c) => corners.map((k) => a.values[k * a.size + c]);
+    const colours = () => {
+      entry.has += 'c';
+      const [r, g, b] = [0, 1, 2].map((c) => pick(col, c));
+      planes.push(byteSteps(g), byteSteps(r.map((v, k) => v - g[k])), byteSteps(b.map((v, k) => v - g[k])));
+    };
     if (node.children || node.matrix || n > 65535) throw new Error(`${name}: not a flat model with up to 65535 corners`);
-    const entry = { name, n, i: index.length, has: '' };
+    const entry = { name, n, i: only ? 0 : index.length, has: '' };
+    if (only) { colours(); head.push(entry); continue; }
     // corners stand in the order of their first use, so an index is a small step back from the newest
     let newest = 0;
     const back = index.map((i) => { const v = newest - order.get(i); if (!v) newest++; return v; });
@@ -76,11 +88,7 @@ export function packGlb(buf) {
     }
     if (nn && nn.type === 5120) { entry.has += 'n'; for (const c of [0, 1, 2]) planes.push(byteSteps(pick(nn, c))); }
     if (uv && uv.type === 5123) { entry.has += 'u'; for (const c of [0, 1]) planes.push(wordSteps(pick(uv, c))); }
-    if (col) {
-      entry.has += 'c';
-      const [r, g, b] = [0, 1, 2].map((c) => pick(col, c));
-      planes.push(byteSteps(g), byteSteps(r.map((v, k) => v - g[k])), byteSteps(b.map((v, k) => v - g[k])));
-    }
+    if (col && part !== 'shape') colours();
     head.push(entry);
   }
   const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v); return b; };

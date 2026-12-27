@@ -47,12 +47,13 @@
  */
 export { default as BUILT_IN } from './abstract.js';
 
-/** Scene → the files it needs, each one a module in this folder. */
+/** Scene → the files it needs, each one a module in this folder. The last one is the scene. */
 export const SCENE_FILES = {
   pub: ['pub'],
   concert: ['concert'],
   street: ['street'],
   metro: ['metro'],
   cafe: ['cafe'],
-  fair: ['fair'],
+  fair: ['fair-set', 'fair'],
+  'fair-evening': ['fair-set', 'fair-evening'],
 };

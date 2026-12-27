@@ -12,8 +12,9 @@ characters of a real festival, film, game or company.
 | `tin.glb` | Old tin can with its lid bent open | live.tips, `models-src/tin.py` | as this repository | 2026-12-27 | none |
 | `bucket.glb` | Wooden pail with iron hoops | live.tips, `models-src/bucket.py` | as this repository | 2026-12-27 | none |
 | `bag.glb` | Leather money bag, open and closed | live.tips, `models-src/bag.py` | as this repository | 2026-12-27 | none |
-| `fair.glb` | Medieval fair: booth, table, meadow | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |
+| `fair.glb` | Medieval fair: booth, table, meadow, in the light of the day and of the evening | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |
 | `fair-sky.jpg` | Medieval fair: tents, trees and castle far away | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |
+| `fair-evening-sky.jpg` | Medieval fair in the evening: tents, trees and castle far away | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |
 | `metro.glb` | Metro underpass: room, amplifier, guitar | live.tips, `models-src/metro.py` | as this repository | 2026-12-27 | none |
 | `pub.glb` | Irish pub: bar, shelves with bottles, tap tower, mirrors | live.tips, `models-src/pub.py` | as this repository | 2026-12-27 | none |
 | `street.glb` | Night street: shops, alley, lanterns, crates | live.tips, `models-src/street.py` | as this repository | 2026-12-27 | none |

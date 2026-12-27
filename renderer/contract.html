@@ -23,11 +23,19 @@ const only = new URLSearchParams(location.search).get('only');
 const [part, parts] = (new URLSearchParams(location.search).get('part') || '1/1').split('/').map(Number);
 
 const STAGE = new URLSearchParams(location.search).get('js') || '../app/assets/stage/stage.js';
-const SCENE_FILES = ['cafe', 'concert', 'fair', 'metro', 'pub', 'street'];
+const SCENE_FILES = ['cafe', 'concert', 'fair', 'fair-evening', 'fair-set', 'metro', 'pub', 'street'];
 
 // The page inside each frame: own clock, own animation loop, messages in __log.
 // The scene files are all there from the start, so a change of scene happens at once.
-const FRAME = (before = '', files = SCENE_FILES) => `<!doctype html><style>html,body{margin:0;height:100%;overflow:hidden}#stage{position:fixed;inset:0}</style><div id=stage></div><script>
+// The page fetches them once: python's small server drops connections when many ask together.
+const NOW = Date.now(), blobs = [];
+const scenesHere = (async () => {
+  for (const f of SCENE_FILES) {
+    const r = await fetch(`${STAGE.replace(/[^/]*$/, '')}scene-${f}.js?${NOW}`);
+    if (r.ok) blobs.push(URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'text/javascript' })));
+  }
+})();
+const FRAME = (before = '', files = blobs) => `<!doctype html><style>html,body{margin:0;height:100%;overflow:hidden}#stage{position:fixed;inset:0}</style><div id=stage></div><script>
   let T = 0, q = [];
   window.__log = [];
   window.LiveTips = { postMessage: (s) => { const m = JSON.parse(s); if (m.type !== 'perf') __log.push(m); } };
@@ -35,7 +43,7 @@ const FRAME = (before = '', files = SCENE_FILES) => `<!doctype html><style>html,
   window.requestAnimationFrame = (f) => q.push(f);
   window.cancelAnimationFrame = () => {};
   window.pump = (sec, dt = 1 / 30) => { for (let n = Math.round(sec / dt); n > 0; n--) { T += dt * 1000; const c = q; q = []; c.forEach((f) => f(T)); } };
-<\/script><script src="${STAGE}?${Date.now()}"><\/script>${before}${files.map((f) => `<script src="${STAGE.replace(/[^/]*$/, '')}scene-${f}.js?${Date.now()}"><\/script>`).join('')}`;
+<\/script><script src="${STAGE}?${NOW}"><\/script>${before}${files.map((f) => `<script src="${f}"><\/script>`).join('')}`;
 
 // A page without scene files. `answer(file, n)` says what comes back when the stage asks for
 // a file for the nth time: 'file', 'missing', 'page' (a login page of a network), 'other'
@@ -198,7 +206,7 @@ test('the level in the hat never goes backwards while it fills', { pct: 0 }, (s)
   return [...bad, ...settled(s, { banked: 0, level: 0.99, full: 0 })];
 });
 test('20 changes of scene leave nothing on the graphics card', { vessel: 'stage', pct: 0.5, banked: 4 }, async (s) => {
-  const keys = ['metro', 'pub', 'fair', 'concert', 'street', 'cafe', 'abstract'];
+  const keys = ['metro', 'pub', 'fair', 'fair-evening', 'concert', 'street', 'cafe', 'abstract'];
   const round = () => { for (const scene of keys) { s.set({ scene }); s.pump(0.2); } };
   round(); await sleep(200); round();
   const a = s.d.gpu; round(); s.pump(0.2); const b = s.d.gpu;
@@ -506,10 +514,12 @@ for (const [name, size, shown] of [['phone', [390, 844], true], ['small phone', 
     return bad;
   });
 }
-for (const size of [[390, 844], [1024, 768], [1280, 720]]) {
-  test(`street: money stands out from the alley, ${size[0]} wide`, { scene: 'street', vessel: 'jar2', pct: 0.6, reduced: true, size, config: { insets: APP } }, (s) => {
-    // the height of the money in the picture is found by looking: the bright rows in the middle
-    let y = 0.2; while (y < 0.9 && lum(s.look([0.47, y, 0.06, 0.01])) < 0.2) y += 0.01;
+for (const [scene, size] of ['street', 'fair-evening'].flatMap((k) => [[390, 844], [1024, 768], [1280, 720]].map((z) => [k, z]))) {
+  test(`${scene}: money stands out from what is behind it, ${size[0]} wide`, { scene, vessel: 'jar2', pct: 0.6, reduced: true, size, config: { insets: APP } }, (s) => {
+    // the height of the money in the picture is found by looking: the first row that is brighter than with an empty vessel
+    const rows = () => Array.from({ length: 70 }, (_, i) => lum(s.look([0.47, 0.2 + i * 0.01, 0.06, 0.01])));
+    const full = rows(); setTo(s, 0); const empty = rows(); setTo(s, 0.6);
+    const y = 0.2 + 0.01 * full.findIndex((v, i) => v > empty[i] + 0.12);
     const money = lum(s.look([0.47, y + 0.03, 0.06, 0.05])), back = lum(s.look([0.47, y - 0.06, 0.06, 0.04]));
     return money / back >= 4 ? [] : [`contrast ${(money / back).toFixed(1)}`];
   });
@@ -521,7 +531,7 @@ test('street: an empty glass can be seen', { scene: 'street', vessel: 'pint', pc
   return Math.min(...best) >= 3 ? [] : [`the edge has a contrast of ${best.map((v) => v.toFixed(1))}`];
 });
 // ---- what holds in every scene of the new look
-for (const scene of ['concert', 'cafe', 'abstract']) {
+for (const scene of ['concert', 'cafe', 'abstract', 'fair-evening']) {
   for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bowl', 'pint']) {
     test(`${scene}: the whole outline of an empty ${vessel} can be seen`, { scene, vessel, pct: 0, reduced: true, size: [1024, 768], config: { insets: APP } }, (s) => {
       s.pump(8);
@@ -658,6 +668,12 @@ test('files: of two scenes chosen quickly the last one wins, when its file is he
   const bad = shows(s, 'pub');
   give('file'); if (!await till(() => s.d.scene === 'cafe')) bad.push('the last one never came');
   return [...bad, ...s.errors()];
+});
+test('files: the two fairs share the file with their shape', { answer: () => 'file', scene: 'fair', vessel: 'hat', pct: 0.5 }, async (s) => {
+  s.set({ scene: 'fair-evening' }); const came = await till(() => s.d.scene === 'fair-evening'); s.pump(0.1);
+  const evening = s.d.gpu.geometries; s.set({ scene: 'fair' }); s.pump(0.1); s.set({ scene: 'fair-evening' }); s.pump(0.1);
+  const asked = [...s.w.__asked].sort().join();
+  return [...(came ? [] : ['the evening never came']), ...(asked === 'fair,fair-evening,fair-set' ? [] : [`asked for ${asked}`]), ...(s.d.gpu.geometries === evening ? [] : ['something stays on the graphics card']), ...lit(s), ...s.errors()];
 });
 test('files: back to the scene of now while another one is on its way', { answer: (f) => (f === 'metro' ? window.slow3 : 'file'), scene: 'pub' }, async (s) => {
   let give; [window.slow3, give] = later();
@@ -803,6 +819,7 @@ window.runAll = async (filter = only) => {
   const list = CASES.filter((c, i) => i % parts === part - 1 && (!filter || c.name.includes(filter)));
   const failed = [];
   let n = 0;
+  await scenesHere;
   async function worker() {
     while (list.length) {
       const c = list.shift();

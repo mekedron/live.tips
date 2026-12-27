@@ -244,18 +244,26 @@ const TO_LINEAR = Uint16Array.from({ length: 256 }, (_, i) => {
   return Math.round((v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * 65535);
 });
 
-function dress(meshes) {
+// `shape`: the parts whose corners these colours belong to; both lights of a model share them
+function dress(meshes, shape = null) {
   const parts = {};
   for (const m of meshes) {
     const g = new THREE.BufferGeometry();
-    g.setIndex(new THREE.BufferAttribute(m.index, 1));
-    g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
-    if (m.normal) g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
-    if (m.uv) g.setAttribute('uv', new THREE.BufferAttribute(m.uv, 2, true));
+    if (shape) {
+      const s = shape[m.name];
+      if (s.attributes.position.count !== m.color.length / 3) throw new Error(`${m.name}: colours of another model`);
+      g.setIndex(s.index);
+      for (const [k, a] of Object.entries(s.attributes)) g.setAttribute(k, a);
+    } else {
+      g.setIndex(new THREE.BufferAttribute(m.index, 1));
+      g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+      if (m.normal) g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
+      if (m.uv) g.setAttribute('uv', new THREE.BufferAttribute(m.uv, 2, true));
+    }
     // colours travel as sRGB bytes (finer steps in the dark), the shader wants linear
-    const n = m.color.length / 3, rgba = new Uint16Array(n * 4).fill(65535);
+    const n = m.color ? m.color.length / 3 : 0, rgba = new Uint16Array(n * 4).fill(65535);
     for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) rgba[i * 4 + c] = TO_LINEAR[m.color[i * 3 + c]];
-    g.setAttribute('color', new THREE.BufferAttribute(rgba, 4, true));
+    if (n) g.setAttribute('color', new THREE.BufferAttribute(rgba, 4, true));
     g.computeBoundingBox();
     g.computeBoundingSphere();
     g.userData.keepForever = true;
@@ -264,12 +272,16 @@ function dress(meshes) {
   return parts;
 }
 
-/** The parts of a dressed model, or null when its file is broken. */
+/**
+ * The parts of a dressed model, or null when its file is broken. 'fair/day' is the model
+ * 'fair', which has only a shape, in the colours of the day.
+ */
 export function dressedModel(key) {
   if (!dressed.has(key)) {
     let parts = null;
     try {
-      parts = dress(unpack(DRESSED[key]));
+      const [shape, light] = key.split('/');
+      parts = dress(unpack(DRESSED[key]), light && dressedModel(shape));
     } catch (e) {
       console.warn(`model '${key}': broken`, e);
     }

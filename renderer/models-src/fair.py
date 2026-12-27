@@ -1,10 +1,12 @@
-"""The medieval fair by day: a striped booth with a table, and the fairground behind it.
+"""The medieval fair by day and in the evening: a striped booth with a table, and the fairground behind it.
 
 Blender -b --factory-startup --python fair.py -- set  ../src/stage3d/models/fair.glb
 Blender -b --factory-startup --python fair.py -- sky  ../src/stage3d/models/fair-sky.jpg
-Blender -b --factory-startup --python fair.py -- look preview.png [phone]
+Blender -b --factory-startup --python fair.py -- sky  ../src/stage3d/models/fair-evening-sky.jpg evening
+Blender -b --factory-startup --python fair.py -- look preview.png [phone] [evening]
 
-`set` bakes sun, sky and bounce light into the near set (one unlit mesh on the stage).
+`set` bakes sun, sky and bounce light into the near set (one unlit mesh on the stage),
+then once more the light of the evening: the same corners with a second colour each.
 `sky` renders everything further away as one wide picture: 150 degrees by 60.
 """
 import os, sys
@@ -12,6 +14,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
 mode, out = out_path(0), out_path(1)
+more_args = sys.argv[sys.argv.index('--') + 3:]
+EVENING = 'evening' in more_args
 sc = reset()
 WINE, WINE_D, RED, GOLD, CREAM = map(hexc, ('#7c2030', '#4b1420', '#a52a33', '#d9a441', '#efe4c8'))
 WOOD, NIGHT, GRASS, GRASS2 = map(hexc, ('#5b3a22', '#1f2450', '#6f9440', '#8fae52'))
@@ -103,7 +107,7 @@ def booth():
         iron = hexc('#2b2522')
         w = lambda x, y, z, L=L: (L[0] + x, L[1] + y, L[2] + z)
         o.append(lathe('lantT', [(.001, .34), (.05, .30), (.17, .19), (.17, .165)], 8, iron, warp=w))
-        o.append(lathe('lantG', [(.115, .17), (.115, -.12)], 8, hexc('#f0d79a'), warp=w))
+        o.append(lathe('lantG', [(.115, .17), (.115, -.12)], 8, GLASS, warp=w))
         o.append(lathe('lantB', [(.14, -.10), (.15, -.15), (.001, -.17)], 8, iron, warp=w))
     return o
 
@@ -271,7 +275,7 @@ def tent(x, z, s, a, b, ry=0.0, flag=None):
     o.append(lathe('wall', [(1.72, 2.05), (1.82, 0)], n * 2, lambda u, v: st(u, v), nv=2, warp=lambda X, y, Z: (X * (1 + .02 * math.sin(math.atan2(Z, X) * 24)), y, Z)))
     o.append(lathe('skirt', [(1.95, 2.0), (1.97, 1.72)], n, lambda u, v: b if int(u * n) // 2 % 2 == 0 else a, nv=1))
     d = hexc('#1d1116')
-    o.append(mesh('door', [(-.42, 0, 1.86), (.42, 0, 1.86), (.05, 1.75, 1.86), (-.05, 1.75, 1.86)], [(0, 1, 2, 3)], d))
+    o.append(mesh('door', [(-.42, 0, 1.86), (.42, 0, 1.86), (.05, 1.75, 1.86), (-.05, 1.75, 1.86)], [(0, 1, 2, 3)], d, mat=glowing('door', 1.0, hexc('#e08038')) if EVENING else None))
     o.append(tube('pole', [(0, 4.5, 0), (0, 5.9, 0)], .035, 5, WOOD))
     fl = flag or a
     o.append(surf('flag', lambda u, v: (u * 1.3, 5.8 - .55 * v * (1 - u * .85) - .2 * u, .12 * math.sin(u * 5)), 10, 2, fl))
@@ -349,6 +353,56 @@ def fairground():
     surf('far', lambda u, v: ((u - .5) * 160, GY - .02, -70 + v * 84), 90, 60, c, soft=True)
 
 
+GLASS = hexc('#f0d79a')            # of the lanterns
+
+
+def dusk(far=False):
+    """The sun is down: an orange sky with violet above it. Two lanterns and a string of small lamps are lit."""
+    for o in [o for o in bpy.data.objects if o.type == 'LIGHT']:
+        bpy.data.objects.remove(o)
+    w = bpy.data.worlds.new('dusk')
+    sc.world = w
+    w.use_nodes = True
+    n, lk = w.node_tree.nodes, w.node_tree.links
+    g, r, s, m = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeValToRGB'), n.new('ShaderNodeSeparateXYZ'), n.new('ShaderNodeMath')
+    m.operation = 'MULTIPLY'; m.inputs[1].default_value = -1
+    lk.new(g.outputs['Incoming'], s.inputs[0]); lk.new(s.outputs[2], m.inputs[0]); lk.new(m.outputs[0], r.inputs[0])
+    e = r.color_ramp.elements
+    while len(e) < 6:
+        e.new(.5)
+    for q, (at, c) in zip(e, ((0, '#f7a45c'), (.09, '#ee8a5a'), (.20, '#c8686c'), (.32, '#86507f'), (.48, '#4d3d76'), (1, '#2b2a58'))):
+        q.position, q.color = at, (*hexc(c), 1)
+    lk.new(r.outputs[0], n['Background'].inputs[0])
+    n['Background'].inputs[1].default_value = 1.0 if far else .85
+    if far:
+        return
+    for q in (-1, 1):
+        light('POINT', (q * (PX - .06), 2.02, FZ + .72), 60, '#ffab58', .10)      # the lantern, in front of its post
+        light('POINT', (q * 1.9, 1.95, FZ - .75), 18, '#ff8f45', .25)              # a glow on the curtains from inside
+        light('POINT', (q * 5.6, 1.9, FZ + .5), 34, '#ffb469', .3)                 # the string of lamps over the meadow
+    light('POINT', (0, 3.3, FZ + 2.4), 190, '#ffc083', .6)                          # and what all of them give to the table
+
+
+def lit(ob):
+    """the glass of the lanterns glows by itself"""
+    al, c = ob.data.color_attributes['Alb'].data, ob.data.color_attributes['Col'].data
+    for a, q in zip(al, c):
+        if max(abs(a.color[i] - GLASS[i]) for i in range(3)) < .004:
+            q.color = (*hexc('#ffe7ae'), 1)
+
+
+def evening_lamps():
+    """small lamps on the lines between the masts, and light in front of the tents"""
+    glow = glowing('lamp', 9, hexc('#ffc67a'))
+    for x0, z0, x1, z1 in ((-12, -11.5, -5, -14), (5, -13, 12.5, -12), (-18, -17, -11, -19), (12, -20, 20, -17)):
+        for i in range(12):
+            t = (i + .5) / 12
+            c = (x0 + (x1 - x0) * t, 3.0 - 1.1 * math.sin(t * math.pi), z0 + (z1 - z0) * t)
+            lathe('bulb', [(.001, .09), (.09, 0), (.001, -.09)], 8, CREAM, mat=glow, warp=lambda x, y, z, c=c: (c[0] + x, c[1] + y, c[2] + z))
+    for x, z in ((-7.1, -6.3), (7.1, -6.8), (-13, -11.5), (13, -12.4), (-3, -24), (3, -22.5), (-18, -8.6), (19, -8.6), (-10, -21), (10, -22)):
+        light('POINT', (x, -.6, z), 80, '#ff9c4c', .3)
+
+
 sun_and_sky(sun=(-.60, .80, .62), strength=3.1, sky=('#5fa4dc', '#d8ebf6'), sky_strength=.95)
 sc.view_settings.exposure = 0
 
@@ -360,18 +414,30 @@ if mode in ('set', 'look'):
     orient([*b, *more, t, g])
     near = join(b + more, 'set')
 if mode == 'look':
+    if EVENING:
+        dusk()
     fairground()
-    if len(sys.argv) > sys.argv.index('--') + 3:
+    if 'phone' in more_args:
         preview(out, 300, 640, eye=(0, 3.4, 12.5), at=(0, .95, 0), fov=42, samples=32)
     else:
         preview(out, 1100, 620, eye=(0, 2.75, 8.6), at=(0, 1.05, 0), samples=32)
 if mode == 'set':
     g['part'] = 'ground'
-    for ob, n in ((near, 160), (t, 160), (g, 128)):
-        bake_light(ob, n)
-    write_glb(out, [near, t, g], normals=False, uvs=('table',), step=8)
+    for light_of in ('Day', 'Evening'):
+        if light_of == 'Evening':
+            dusk()
+        for ob, n in ((near, 160), (t, 160), (g, 128)):
+            bake_light(ob, n if light_of == 'Day' else 2 * n)
+            if light_of == 'Evening' and ob is near:
+                lit(ob)
+            keep_light(ob, light_of)
+    write_glb(out, [near, t, g], normals=False, uvs=('table',), step=8, lights=('Day', 'Evening'))
 if mode == 'sky':
+    if EVENING:
+        dusk(far=True)
     fairground()
+    if EVENING:
+        evening_lamps()
     c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     bpy.context.collection.objects.link(c)
     c.location = B((0, 1.6, 9)); c.rotation_euler = (math.pi / 2, 0, 0)
@@ -394,7 +460,8 @@ if mode == 'sky':
         k = np.exp(-np.arange(-5, 6) ** 2 / (2 * 1.6 ** 2)); k /= k.sum()
         p = np.pad(a, [(5, 5) if i == ax else (0, 0) for i in range(3)], mode='edge')
         a = sum(np.take(p, range(i, i + a.shape[ax]), axis=ax) * k[i] for i in range(11))
-    a[..., :3] = a[..., :3] * .86 + np.array([.80, .88, .92]) * .14
+    veil, k = ((.62, .42, .44), .06) if EVENING else ((.80, .88, .92), .14)
+    a[..., :3] = a[..., :3] * (1 - k) + np.array(veil) * k
     im.pixels = a.astype(np.float32).ravel().tolist()
     im.save(filepath=out, quality=60)
     print('MODEL file', out, 'bytes', os.path.getsize(out))

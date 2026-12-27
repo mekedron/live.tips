@@ -28,7 +28,8 @@ const out = join(here, '..', 'app', 'assets', 'stage');
 const packedModels = {
   name: 'packed-models',
   setup(build) {
-    build.onLoad({ filter: /\.glb$/ }, async ({ path }) => ({ contents: packGlb(await readFile(path)), loader: 'binary' }));
+    // '#shape' and the like name a part of the model, see pack.mjs
+    build.onLoad({ filter: /\.glb$/ }, async ({ path, suffix }) => ({ contents: packGlb(await readFile(path), suffix.slice(1)), loader: 'binary' }));
   },
 };
 

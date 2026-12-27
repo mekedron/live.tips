@@ -71,7 +71,9 @@ the bridge, and neither does the goal.
 bowl pint`; the dev harness also knows `pint-proc`, the procedural twin of
 the modeled pint), `drink` (`lager stout` — what pours into a liquid vessel;
 jars remember it silently), `scene` (`abstract pub concert street metro
-cafe fair`), `theme` (`golden-hour nord-sky forest-signal rose-pulse cobalt-stage
+cafe fair fair-evening`; all but `abstract` are loaded when they are chosen: the scene
+of before stays until then, also when that fails, and a non-fatal `error` tells once),
+`theme` (`golden-hour nord-sky forest-signal rose-pulse cobalt-stage
 graphite-lime`), `notes:bool` (banknotes in the mix; coin vessels only; no effect on
 dollars, which always have notes, nor on `gold` and `plain`, which have none),
 `currency` (the session's currency as an ISO code in any case, for example
