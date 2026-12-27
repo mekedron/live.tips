@@ -56,13 +56,12 @@ function paintArt(g, w, h) {
 
 export default {
   key: 'cafe', label: 'Cozy café',
-  needs: ['cafe'], fit: true, sides: true, film: true, orbit: 0.42,
+  needs: ['cafe'], orbit: 0.42,
   dome: ['#1a1410', '#3a3428', '#8a6c48', '#ffe0ac'],
   hemi: [0xffe6c8, 0x1c2624, 0.7],
   keyL: [0xfff0d8, 3.0], rimL: [0xffc890, 1.0], coinEnv: 1.4,
   exposure: 1.05, bloom: { threshold: 0.88, strength: 0.28 },
   bg: ['#070b14', '#070b14', '#070b14'], glassEnv: 0.3, glassEdge: 0xdbe8ee,
-  archY: -2.5,
 
   build(gr, spec) {
     const m = dressedModel('cafe');

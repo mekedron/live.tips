@@ -12,30 +12,23 @@
  *                    (ctx2d) => {} painter over a 512×512 canvas
  *   glassEnv       — vessel-glass envMapIntensity multiplier (warm domes
  *                    reflect across the whole glass and read as frosting)
- *   spillR(spec)   — usable flat radius around the vessel on the support:
- *                    the coins around a full vessel lie inside this circle
- *   archY          — floor level (world y); the little side tables that carry
- *                    the full vessels stand on it
+ *   orbit          — how far the camera may turn to each side, in radians
  *
  * Optional:
  *   needs          — model keys (models.js) that must be unpacked before build
- *   fit            — the set scales with the vessel (spec.k), the picture is
- *                    the same for every vessel
- *   sides          — its own table is wide enough for the full vessels
+ *   themed         — its colours follow the theme: it is built again on a change
  *   bar            — its table is a long counter: glasses of beer are pushed along it
- *   orbit          — how far the camera may turn to each side, in radians
- *   film           — colours in "high" quality are graded like in "low" one,
- *                    which keeps the dark parts of a set dark
  *   coinEnv        — how strongly coins reflect the dome (1)
  *   exposure       — brightness of the lit things (1.06)
  *   bloom          — { threshold, strength } of the glow (0.68, 0.45)
  *   glow           — tint of the warm light behind a full vessel
  *   glassEdge      — colour of a thin outline on clear glass
  *
- *   build(gr, spec)— add meshes to the THREE.Group `gr`. The vessel sits at
+ *   build(gr, spec, theme) — add meshes to the THREE.Group `gr`. The vessel sits at
  *                    the origin with its base at y = 0; put the support's top
- *                    surface at y ≈ -0.02. `spec` is the vessel spec (R, topY,
- *                    mouthR…) so supports can size themselves. Everything in
+ *                    surface at y ≈ -0.02. The set scales with `spec.k`, so that the
+ *                    picture is the same for every vessel, and its table is wide
+ *                    enough for the full ones at the sides. Everything in
  *                    the group is auto-disposed on scene switch — geometries,
  *                    materials, canvas maps, instance buffers. May return an
  *                    object that travels with the camera (a far picture).

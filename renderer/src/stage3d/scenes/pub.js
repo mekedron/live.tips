@@ -112,14 +112,14 @@ function shiny(geo, glow, o) {
 
 export default {
   key: 'pub', label: 'Irish pub',
-  needs: ['pub'], fit: true, sides: true, film: true, orbit: 0.42,
+  needs: ['pub'], orbit: 0.42,
   bar: true, // glasses are pushed along the counter
   dome: ['#1a0f08', '#4a2c16', '#8a5a2c', '#ffd89a'],
   hemi: [0xffe2bd, 0x2a1a10, 0.7],
   keyL: [0xffeccf, 3.0], rimL: [0xffc48a, 0.9], coinEnv: 1.5,
   exposure: 1.05, bloom: { threshold: 0.88, strength: 0.28 },
   bg: ['#0b0604', '#0b0604', '#0b0604'], glassEnv: 0.3, glassEdge: 0xd8e2e4,
-  glow: 0xff9a5a, archY: -2.5,
+  glow: 0xff9a5a,
 
   build(gr, spec) {
     const m = dressedModel('pub');

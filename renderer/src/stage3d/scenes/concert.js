@@ -12,13 +12,13 @@ import { dressedModel } from '../models.js';
 
 export default {
   key: 'concert', label: 'Concert stage',
-  needs: ['concert'], fit: true, sides: true, film: true, orbit: 0.42,
+  needs: ['concert'], orbit: 0.42,
   dome: ['#120d14', '#3a2030', '#7c5a58', '#ffe0b4'],
   hemi: [0xffdcd8, 0x201420, 0.65],
   keyL: [0xfff0dc, 3.0], rimL: [0xff9ab8, 1.0], coinEnv: 1.4,
   exposure: 1.05, bloom: { threshold: 0.88, strength: 0.28 },
   bg: ['#07070e', '#07070e', '#07070e'], glassEnv: 0.3, glassEdge: 0xdbe4f2,
-  glow: 0xffa070, archY: -2.5,
+  glow: 0xffa070,
 
   build(gr, spec) {
     const m = dressedModel('concert');
