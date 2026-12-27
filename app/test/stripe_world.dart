@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/local_store.dart';
@@ -37,6 +38,9 @@ class FakeStripe {
 
   bool offline = false;
 
+  /// Runs before the next change is made.
+  Future<void> Function()? onWrite;
+
   /// Requests of this method that never arrive.
   String? lost;
 
@@ -62,6 +66,7 @@ class FakeStripe {
             request.headers['Authorization']!.replaceFirst('Bearer ', '');
         final path = request.url.path.replaceFirst('/v1/', '');
         requests.add((method: request.method, path: path, key: key));
+        if (request.method != 'GET') await onWrite?.call();
         final (status, body) = _answer(request, path, key);
         return http.Response(jsonEncode(body), status,
             headers: {'content-type': 'application/json'});
@@ -362,13 +367,17 @@ class StripeWorld {
       {'livemode': live, 'keyHint': 'rk_${live ? 'live' : 'test'}_…$tail'};
 
   /// [restarts] starts the app again on a device: what it had stored is still
-  /// there, and nothing it was doing goes on.
+  /// there, and nothing it was doing goes on. Without [signedIn] the session of
+  /// the account has ended by itself. With [sessions] several accounts are
+  /// signed in, each in its own.
   Future<StripeDevice> device({
     String id = 'phone',
     bool guest = false,
     DeviceKind kind = DeviceKind.performer,
     bool canScan = true,
     StripeDevice? restarts,
+    bool signedIn = true,
+    AccountSessions? sessions,
     List<Override> also = const [],
   }) async {
     final local = restarts?.local ?? await seededStore();
@@ -392,12 +401,17 @@ class StripeWorld {
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(secure),
       initialApiKeyProvider.overrideWithValue(null),
-      authServiceProvider.overrideWithValue(FakeAuthService(
-          user: AuthUser(
-              uid: uid,
-              kind: guest ? AccountKind.anonymous : AccountKind.google,
-              displayName: 'Casey',
-              providers: guest ? const [] : const [AccountKind.google]))),
+      if (sessions != null)
+        accountSessionsProvider.overrideWithValue(sessions)
+      else
+        authServiceProvider.overrideWithValue(FakeAuthService(
+          user: !signedIn
+              ? null
+              : AuthUser(
+                  uid: uid,
+                  kind: guest ? AccountKind.anonymous : AccountKind.google,
+                  displayName: 'Casey',
+                  providers: guest ? const [] : const [AccountKind.google]))),
       firestoreProvider.overrideWithValue(db),
       stripeHttpClientProvider.overrideWithValue(stripe.client),
       stripeRepairDelayProvider.overrideWithValue(repairDelay),
@@ -412,6 +426,10 @@ class StripeWorld {
       ...also,
     ]);
     addTearDown(container.dispose);
+    // What a sign-in writes; a restart does not.
+    if (restarts == null) {
+      await db.doc('users/$uid').set({'authProvider': 'google'});
+    }
     await db.doc('users/$uid/devices/$id').set({
       'name': id,
       'platform': 'ios',

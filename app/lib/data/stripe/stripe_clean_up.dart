@@ -10,6 +10,8 @@ class StripeCleanUp {
     required this.all,
     this.endpointIds = const [],
     this.linkIds = const [],
+    this.bandId = '',
+    this.connectionId,
   });
 
   /// Null when this device has no key that could do it.
@@ -19,6 +21,10 @@ class StripeCleanUp {
   final StripeLeftovers all;
   final List<String> endpointIds;
   final List<String> linkIds;
+
+  /// Whose it is, and through which connection.
+  final String bandId;
+  final String? connectionId;
 
   bool get possible => requests != null;
 

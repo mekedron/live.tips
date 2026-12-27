@@ -638,15 +638,25 @@ class LocalStore {
         kept,
       ]);
 
-  Future<void> dropStripeLeftovers(Set<String> ids) => _saveStripeLeftovers([
+  Future<void> dropStripeLeftovers(Set<String> ids) =>
+      replaceStripeLeftovers(ids, const []);
+
+  /// [next] takes the place of [ids], in one step.
+  Future<void> replaceStripeLeftovers(
+          Set<String> ids, List<KeptLeftovers> next) =>
+      _saveStripeLeftovers([
         for (final kept in readStripeLeftovers())
           if (!ids.contains(kept.id)) kept,
+        ...next,
       ]);
 
   /// Account [uid] is deleted: what it has left is for whoever deleted it.
   Future<void> disownStripeLeftovers(String uid) => _saveStripeLeftovers([
         for (final kept in readStripeLeftovers())
-          kept.uid == uid ? kept.withoutAccount() : kept,
+          if (kept.uid != uid)
+            kept
+          else if (!kept.left.isEmpty)
+            kept.withoutAccount(),
       ]);
 
   /// The tip URL of a jar that stopped working and was auto-replaced, kept

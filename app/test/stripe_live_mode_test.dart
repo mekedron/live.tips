@@ -252,7 +252,7 @@ void main() {
             connection: StripeWorld.onServer('wxyz', live: isLive));
         final phone = await w.device();
         w.liveTips.stranded = ['we_1'];
-        final left = (await phone.stripe.disconnect())!.left;
+        final left = (await phone.stripe.disconnect(StripeWorld.band))!.left;
         expect(left.webhook, 'we_1');
         expect(left.livemode, isLive);
       });
@@ -289,7 +289,7 @@ void main() {
           () async {
         final (w, _, _) = await moved();
         final tablet = await w.device(id: 'tablet');
-        expect((await tablet.stripe.disconnect())!.left.livemode, isLive);
+        expect((await tablet.stripe.disconnect(StripeWorld.band))!.left.livemode, isLive);
       });
     });
 

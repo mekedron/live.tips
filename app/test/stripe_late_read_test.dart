@@ -63,7 +63,7 @@ void main() {
   test('a key removed by a disconnect does not come back', () async {
     final (w, phone) = await band(connected: true);
     final held = await slowRead(w, phone);
-    await phone.stripe.disconnect();
+    await phone.stripe.disconnect(StripeWorld.band);
     await pumpEventQueue();
     await release(held);
     expect(await phone.key, isNull);

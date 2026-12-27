@@ -111,6 +111,15 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
   @override
   Widget build(BuildContext context) {
     final connected = _connected;
+    // A disconnect whose answer was lost came through after all.
+    ref.listen(appStateProvider.select((app) => app.hasStripe), (_, connected) {
+      if (!connected && _error != null) {
+        setState(() {
+          _error = null;
+          _linkOff = false;
+        });
+      }
+    });
     return Scaffold(
       appBar:
           AppBar(title: Text(context.s.t('settings.stripe_key.title'))),

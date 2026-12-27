@@ -777,6 +777,22 @@ class AuthController extends Notifier<AuthState> {
         .setActive(kLocalAccountId);
     state = state.copyWith(clearUser: true, busy: false);
   }
+
+  /// Ends the session of [uid] and of nobody else, whichever account is open.
+  Future<void> endSession(String uid) async {
+    final sessions = ref.read(accountSessionsProvider);
+    try {
+      if (sessions.isAlive(uid)) {
+        await sessions.remove(uid);
+      } else if (state.user?.uid == uid) {
+        // No slot to drop, see [signOut].
+        await ref.read(authServiceProvider).signOut();
+      }
+    } catch (e) {
+      debugPrint('sign-out failed: $e');
+    }
+    if (state.user?.uid == uid) state = state.copyWith(clearUser: true);
+  }
 }
 
 /// SIGN OUT, as the word promises: the account's Firebase session ends AND the
@@ -848,6 +864,62 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       await ref.read(authControllerProvider.notifier).signOut();
       await forgetCloudAccountOnDevice(ref, uid, bandIds);
     });
+
+/// [forgetCloudAccountOnDevice] for an account whose session has ended by
+/// itself, which is why nobody can name its bands any more.
+final forgetAccountProvider = Provider<Future<void> Function(String uid)>(
+    (ref) => (uid) => forgetCloudAccountOnDevice(ref, uid, const []));
+
+/// Account [uid] was deleted on the server: it goes from this device, too, and
+/// its session ends. The artist may have opened another account meanwhile, which
+/// stays as it is. Returns whether [uid] was still the open one.
+///
+/// The same broom, in the same order, as the venue scrub: secrets first, while
+/// the repository can still NAME the bands (after the sign-out the band list is
+/// gone), then the prefs, then the session, then the directory row.
+final leaveDeletedAccountProvider =
+    Provider<Future<bool> Function(String uid)>((ref) => (uid) async {
+          final local = ref.read(localStoreProvider);
+          final secure = ref.read(secureStoreProvider);
+          final bandIds =
+              ref.read(accountsDirectoryProvider).activeAccountId == uid
+                  ? ref
+                      .read(accountDataRepositoryProvider)
+                      .listBands()
+                      .map((b) => b.id)
+                      .toList()
+                  : const <String>[];
+          for (final id in {...bandIds, ...local.readStripeKeyBands(uid)}) {
+            try {
+              await secure.wipeAccount(id);
+            } catch (_) {
+              // Locked keychain: tombstone so the boot-time retry finishes the
+              // job.
+              await local.addPendingSecretWipe(id);
+            }
+            await local.wipeAccount(id);
+          }
+          await local.clearStripeKeyBands(uid);
+          await local.clearActiveCloudBand(uid);
+          // The account is gone; the device falls back to another it did not
+          // choose. Land on the chooser, not auto-opened into the fallback's
+          // lone profile — the same rule sign-out obeys
+          // (holdPickerAfterAccountExit). Set before the session ends: from
+          // then on the row can go (StripeLeftoversNotifier), which flips the
+          // active account and schedules that reload. When the artist has
+          // opened another account meanwhile, nothing flips.
+          final open =
+              ref.read(accountsDirectoryProvider).activeAccountId == uid;
+          if (open) {
+            ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+          }
+          await ref.read(authControllerProvider.notifier).endSession(uid);
+          // No collapsed switcher row this time: an ordinary sign-out keeps the
+          // entry so you can come back, and there is nothing left to come back
+          // to.
+          await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+          return open;
+        });
 
 /// Everything this device holds FOR the cloud account [uid], dropped: the
 /// keychain secrets and device-local blobs of [bandIds] (the profiles it
