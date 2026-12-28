@@ -64,7 +64,8 @@ works everywhere without a fetch, also from `file://` in the app.
 - **A start without a connection:** the web app keeps `stage.js` and the files of
   the chosen look in memory. It opens the page from its copy and tells the stage in
   `window.parent.__stageFiles` where the server's files are (`from`) and which copies there
-  are (`kept`). The stage takes a copy before it asks the server.
+  are (`kept`). The stage takes a copy before it asks the server. A copy that
+  did not fit is not tried again.
 - **Without a connection:** the app has all files on the device. In the web app the stage
   fetches the missing ones 20 seconds after its start, one after the other. The demo on the
   website never does, so a visitor downloads only what was chosen.

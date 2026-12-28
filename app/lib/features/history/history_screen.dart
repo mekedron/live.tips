@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -121,6 +122,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
   /// Gave [_tips], unless they are the stored ones.
   BandTipReader? _reader;
+
+  /// The last answer of Stripe for this band and key. It outlives a failed
+  /// attempt to read the list again.
+  BandTipReader? _lastRead;
+
+  /// The artist looks at this tab of the shell.
+  bool _visible = true;
+
+  /// Something new waits until the artist is back at the top: the list never
+  /// changes above the place where they are reading.
+  bool _due = false;
+
+  bool get _atTop =>
+      !_scrollController.hasClients || _scrollController.position.pixels < 1;
+
+  bool get _canChange => _tips.isEmpty || _atTop;
   bool _hasMore = true;
   bool _loading = false;
 
@@ -141,8 +158,48 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
           _scrollController.position.extentAfter < 300) {
         _loadMore();
       }
+      if (_due && _atTop) _catchUpAfterFrame();
     });
     _loadMore();
+  }
+
+  /// Reads the list again, at once or when the artist is back at the top.
+  void _refresh() {
+    _due = true;
+    _catchUp();
+  }
+
+  void _catchUp() {
+    if (_due && _atTop && _visible && ref.read(liveSessionProvider) == null) {
+      _loadMore(reset: true, keep: true);
+    }
+  }
+
+  /// Once the top is laid out. A list that changes in the same frame keeps its
+  /// place by counting days, and ends up away from the top.
+  void _catchUpAfterFrame() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _catchUp();
+      });
+
+  /// A shorter tab can move the screen to the top without a scroll.
+  void _select(_HistoryTab tab) {
+    setState(() => _tab = tab);
+    _catchUpAfterFrame();
+  }
+
+  /// The screen lives on behind the other tabs. Coming back asks Stripe again:
+  /// the list has to say so when the connection is gone by now.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = Visibility.of(context);
+    final returned = visible && !_visible;
+    _visible = visible;
+    if (!returned || ref.read(liveSessionProvider) != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _refresh();
+    });
   }
 
   @override
@@ -163,7 +220,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       _loadMore();
     } else if (stripeListProblem(ref.read(appStateProvider), _problem) !=
         null) {
-      _loadMore(reset: true, keep: true);
+      _refresh();
     }
   }
 
@@ -194,39 +251,69 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       await reader.readMore(_pageSize);
       if (!mounted || changed()) return;
       ref.read(stripeKeyProvider.notifier).answered(requests, null);
+      // The artist scrolled down while Stripe was asked.
+      if (reset && !_canChange) {
+        _due = true;
+        return;
+      }
       setState(() => _showRead(reader));
     } catch (e) {
       if (!mounted) return;
       final problem = stripeProblemOf(e);
       ref.read(stripeKeyProvider.notifier).answered(requests, problem);
-      reader.tips.isEmpty
-          ? _showStored(problem)
-          : setState(() {
-              _showRead(reader);
-              _moreFailed = true;
-            });
+      if (reset && !_canChange) {
+        _due = true;
+      } else if (reader.tips.isEmpty && _canChange) {
+        _showStored(problem);
+      } else {
+        setState(() {
+          _showRead(reader);
+          _moreFailed = true;
+        });
+      }
     } finally {
       if (mounted) {
         setState(() => _loading = false);
         // Another key came while the old one was asked, whose answer goes.
         if (changed()) {
           unawaited(_loadMore(reset: true));
+        } else {
+          _catchUp();
         }
       }
     }
   }
 
   void _showRead(BandTipReader reader) {
-    _reader = reader;
+    _reader = _lastRead = reader;
     _stored = false;
     _problem = null;
-    _tips
-      ..clear()
-      ..addAll(reader.tips);
     _hasMore = reader.hasMore;
+    _show(reader.withStored(_storedTips()));
+  }
+
+  /// Further down only what is older than the last tip is added. The rest
+  /// waits.
+  void _show(List<Tip> tips) {
+    if (_canChange) {
+      _due = false;
+      _tips
+        ..clear()
+        ..addAll(tips);
+      return;
+    }
+    final shown = {for (final tip in _tips) tip.id};
+    final end = _tips.last.createdAt;
+    _tips.addAll([
+      for (final tip in tips)
+        if (!tip.createdAt.isAfter(end) && shown.add(tip.id)) tip,
+    ]);
+    List<String> ids(List<Tip> tips) => [for (final tip in tips) tip.id];
+    if (!listEquals(ids(_tips), ids(tips))) _due = true;
   }
 
   void _clear() {
+    _due = false;
     _reader = null;
     _stored = false;
     _tips.clear();
@@ -234,18 +321,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     _problem = null;
   }
 
-  /// Without a key that works, the list is what is stored for the band.
+  /// Without an answer of Stripe, the list is what is stored for the band and
+  /// what Stripe gave before.
   bool _stored = false;
+
+  List<Tip> _storedTips() => storedCardTips(
+      ref.read(accountDataRepositoryProvider),
+      ref.read(appStateProvider).accountId);
 
   void _showStored(StripeProblem? problem) => setState(() {
         _reader = null;
         _stored = true;
         _hasMore = false;
         _problem = problem;
-        _tips
-          ..clear()
-          ..addAll(storedCardTips(ref.read(accountDataRepositoryProvider),
-              ref.read(appStateProvider).accountId));
+        _show(newestFirst([...?_lastRead?.tips, ..._storedTips()]));
       });
 
   /// What stands above the list when Stripe could not be asked.
@@ -272,6 +361,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     // Another key, or none: whatever was said about the old one is over.
     // At once, also while the old one is still being asked.
     ref.listen(stripeRequestsProvider, (_, _) {
+      _lastRead = null;
       setState(_clear);
       _loadMore(reset: true);
     });
@@ -475,7 +565,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
               LtSegmented<_HistoryTab>(
                 values: _visibleTabs(relayTabs, showTips),
                 selected: _tab,
-                onChanged: (t) => setState(() => _tab = t),
+                onChanged: _select,
                 labelOf: (t) => _tabLabel(context, t, relayTabs),
               ),
               const SizedBox(height: 14),
@@ -564,7 +654,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
               LtSegmented<_HistoryTab>(
                 values: _visibleTabs(relayTabs, showTips),
                 selected: _tab,
-                onChanged: (t) => setState(() => _tab = t),
+                onChanged: _select,
                 labelOf: (t) => _tabLabel(context, t, relayTabs),
               ),
               const SizedBox(height: 24),
