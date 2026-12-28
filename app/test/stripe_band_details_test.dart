@@ -25,6 +25,7 @@ import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/onboarding/onboarding_done_screen.dart';
 import 'package:live_tips/features/onboarding/relay_setup_screen.dart';
@@ -32,6 +33,7 @@ import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
+import 'package:live_tips/features/stripe/stripe_key_guard.dart';
 import 'package:live_tips/features/setup/jar_setup_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/deleted_accounts.dart';
@@ -572,12 +574,13 @@ void main() {
     });
 
     testWidgets('a new tip link that is taken over', (tester) async {
-      // The question whether the key fits, the report to the server, and
-      // switching the old link off.
+      // The question whether the key fits, the report to the server, the tip
+      // page, and switching the old link off.
       for (final (n, wait) in [
         (6, 'payment_links/old'),
         (7, 'stripeLinksSync'),
-        (8, 'payment_links/old'),
+        (8, 'updateJarProfile'),
+        (9, 'payment_links/old'),
       ]) {
         final (s, reached) = await run(
             tester, n, const JarSetupScreen(recreate: true), (_) async {
@@ -691,8 +694,8 @@ void main() {
           stops.add(s.stoppedAt!);
           await expectNewPageOfA(s, at, revolut: 'rev_$a');
           await expectBandBUntouched(s, at);
-          expect(s.pages.first.name, 'deleteJar', reason: at);
-          expect(s.pages.first.args['jarId'], 'jar_$a', reason: at);
+          expect(s.pages.last.name, 'deleteJar', reason: at);
+          expect(s.pages.last.args['jarId'], 'jar_$a', reason: at);
           expect(s.pages, hasLength(2), reason: at);
           if (account) {
             await expectOtherAccountUntouched(s, at);
@@ -702,7 +705,7 @@ void main() {
           }
           s.phone.container.dispose();
         }
-        expect(stops, ['deleteJar', 'createJar']);
+        expect(stops, ['createJar', 'deleteJar']);
       });
 
       for (final leave in [true, false]) {
@@ -758,7 +761,7 @@ void main() {
       for (final setup in [false, true]) {
         final s = await scene(tester);
         if (setup) await tester.runAsync(() => _endOfSetup(s));
-        final reached = await run(tester, s, setup ? 1 : 2,
+        final reached = await run(tester, s, 1,
             setup ? const OnboardingDoneScreen() : button,
             leave: !setup, act: () async {
           if (setup) return;
@@ -1029,6 +1032,100 @@ void main() {
     });
   });
 
+  testWidgets('a new tip link is on the tip page before the old one goes, '
+      'whatever check is in line', (tester) async {
+    final s = await scene(tester);
+    // As in the app: it checks as soon as it hears of the new link.
+    await openPage(tester, s.phone,
+        const StripeKeyGuard(child: JarSetupScreen(recreate: true)));
+    await tester.tap(find.byType(LtPrimaryButton));
+    await turns(tester);
+    final go = Completer<void>();
+    var checking = false;
+    s.onWait = (what) async {
+      if (!what.startsWith('webhook_endpoints')) return;
+      checking = true;
+      await go.future;
+    };
+    await tester.tap(find.byType(LtPrimaryButton).last);
+    await turns(tester);
+    expect(checking, isTrue);
+    final link = s.phone.app.tipJar!;
+    expect(payable(s, 'A'), [link.paymentLinkId]);
+    expect((s.live['jar_$a']!['methods'] as Map)['stripeUrl'], link.url);
+    go.complete();
+    await turns(tester);
+    s.phone.container.dispose();
+  });
+
+  testWidgets('"New tip page link" on Home shows that it waits, and is made '
+      'once', (tester) async {
+    final s = await scene(tester);
+    await openPage(tester, s.phone, const Scaffold(body: HomeScreen()));
+    final here = Completer<void>();
+    final go = Completer<void>();
+    s.onWait = (_) async {
+      if (here.isCompleted) return;
+      here.complete();
+      await go.future;
+    };
+    final saving = s.phone.stripe.saveDetails(
+        name: 'New Name', currency: 'usd', thankYouMessage: 'Thanks');
+    await turns(tester);
+    expect(here.isCompleted, isTrue);
+    final button = find.widgetWithText(TextButton, 'New tip page link');
+    final spinner = find.descendant(
+        of: button, matching: find.byType(CircularProgressIndicator));
+    expect(spinner, findsNothing);
+    await tester.tap(button);
+    await turns(tester);
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await turns(tester);
+    expect(spinner, findsOneWidget);
+    await tester.tap(button);
+    await turns(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    go.complete();
+    await turns(tester);
+    await turns(tester);
+    await saving;
+    expect(spinner, findsNothing);
+    expect(s.pages.where((call) => call.name == 'createJar'), hasLength(1));
+    expect(s.live.keys, unorderedEquals(['jar_new', 'jar_$b']));
+    await tester.pumpWidget(const SizedBox());
+    s.phone.container.dispose();
+  });
+
+  testWidgets('a payment method and the end of the setup take the currency of '
+      'the card link', (tester) async {
+    for (final setup in [false, true]) {
+      final s = await scene(tester);
+      await tester.runAsync(() async {
+        if (setup) await _endOfSetup(s);
+        // A save replaced the link and did not reach the page.
+        await s.phone.container.read(appStateProvider.notifier).setTipJar(
+            s.repo, a, s.phone.app.tipJar!.copyWith(currency: 'usd'));
+        await pumpEventQueue();
+      });
+      await openPage(
+          tester,
+          s.phone,
+          setup
+              ? const OnboardingDoneScreen()
+              : const RelayMethodScreen(method: TipMethod.revolut));
+      if (!setup) {
+        await tester.enterText(find.byType(TextField), 'newfoxes');
+        await tester.tap(find.byType(LtPrimaryButton));
+        await turns(tester);
+      }
+      final page = s.live[setup ? 'jar_new' : 'jar_$a']!;
+      expect(page['currency'], 'usd', reason: 'setup: $setup');
+      expect(s.phone.app.relayJar!.currency, 'usd', reason: 'setup: $setup');
+      s.phone.container.dispose();
+    }
+  });
+
   group('a key that moves between two devices', () {
     final keyNew = fakeKey('cccc');
     const transfer = 'transfer-0123456789abcdef';
@@ -1155,13 +1252,13 @@ void main() {
     /// Bands A and B of one account whose database can fall silent or refuse.
     /// A is open.
     Future<({StripeWorld w, StripeDevice d, _Database db})> two(
-        {AccountSessions? sessions}) async {
+        {AccountSessions? sessions, List<Override> also = const []}) async {
       final w = StripeWorld()
         ..stripe.allow(keyA, account: 'A')
         ..stripe.allow(keyB, account: 'B');
       await w.addBand(name: 'Band A');
       await w.addBand(id: b, name: 'Band B');
-      final db = _Database();
+      final db = _Database()..firestore = w.db;
       final d = await w.device(
           sessions: sessions, registry: _Registry(db, w.db), also: [
         relayLinkNoticeProvider.overrideWith(_NoNotice.new),
@@ -1179,6 +1276,7 @@ void main() {
           ref.onDispose(repo.dispose);
           return repo;
         }),
+        ...also,
       ]);
       final app = d.container.read(appStateProvider.notifier);
       for (final (id, key) in [(b, keyB), (a, keyA)]) {
@@ -1346,6 +1444,134 @@ void main() {
       expect(find.textContaining('Not all changes'), findsNothing);
       expect(s.d.app.displayName, 'New Name');
       expect(s.db.sent, contains('$a=New Name'));
+    });
+
+    group('"New tip page link",', () {
+      const created = 'New tip page link created';
+      const sorry =
+          'live.tips could not do this right now. Try again in a moment.';
+
+      /// Band A with a tip page, and the dialog answered with yes.
+      Future<({StripeDevice d, _Database db, _Scene fans})> renew(
+          WidgetTester tester,
+          void Function(_Database db, _Scene fans) before) async {
+        late _Scene fans;
+        late ({StripeWorld w, StripeDevice d, _Database db}) s;
+        await tester.runAsync(() async {
+          s = await two(also: [
+            relayClientProvider.overrideWithValue(RelayClient(
+                auth: FakeRelayAuth(),
+                invoke: (name, args) => fans.page(name, args))),
+          ]);
+          fans = _Scene(s.w);
+          await s.d.container.read(appStateProvider.notifier).setRelayJar(
+              s.d.container.read(accountDataRepositoryProvider),
+              a,
+              const RelayJar(
+                  jarId: 'jar_$a',
+                  tipUrl: 'https://tip.live.tips/t/$a',
+                  artistName: 'Band A',
+                  currency: 'eur',
+                  revolutUsername: 'rev_a',
+                  createdAtMs: 1),
+              'secret_$a');
+          await pumpEventQueue();
+        });
+        await openPage(
+            tester,
+            s.d,
+            Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) => TextButton(
+                  onPressed: () => confirmAndRegenerateRelayJar(context, ref),
+                  child: const Text('New tip page link'),
+                ),
+              ),
+            ));
+        before(s.db, fans);
+        await tester.tap(find.text('New tip page link'));
+        await turns(tester);
+        await tester.tap(find.descendant(
+            of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+        await turns(tester);
+        return (d: s.d, db: s.db, fans: fans);
+      }
+
+      Future<void> expectPage(
+          ({StripeDevice d, _Database db, _Scene fans}) s, String jarId) async {
+        final secret = jarId == 'jar_new' ? 'secret_new' : 'secret_$a';
+        final repo = s.d.container.read(accountDataRepositoryProvider);
+        expect(s.d.app.relayJar!.jarId, jarId);
+        expect(s.d.app.relaySecret, secret);
+        expect(repo.readRelayJar(a)!.jarId, jarId);
+        expect(await s.d.secure.readRelaySecret(a), secret);
+      }
+
+      for (final what in ['secret', 'page']) {
+        testWidgets('the account refuses the $what at once: the old one stays',
+            (tester) async {
+          final s = await renew(tester, (db, _) => db.refusesPage = what);
+          await turns(tester);
+          expect(find.text(sorry), findsOneWidget);
+          expect(find.text(created), findsNothing);
+          expect(s.fans.live.keys, isNot(contains('jar_new')));
+          expect(s.fans.live.keys, contains('jar_$a'));
+          await expectPage(s, 'jar_$a');
+        });
+
+        testWidgets('the account refuses the $what late: the old one is back',
+            (tester) async {
+          final s = await renew(tester, (db, _) => db
+            ..refusesPage = what
+            ..silent = true);
+          for (var i = 0; i < 8; i++) {
+            await turns(tester);
+          }
+          // Nobody has confirmed the new one.
+          expect(s.fans.live.keys, containsAll(['jar_$a', 'jar_new']));
+          await expectPage(s, 'jar_new');
+          s.db.answer();
+          await turns(tester);
+          expect(find.text(sorry), findsOneWidget);
+          expect(s.fans.live.keys, isNot(contains('jar_new')));
+          await expectPage(s, 'jar_$a');
+          // With the card link of now.
+          expect((s.fans.live['jar_$a']!['methods'] as Map)['stripeUrl'],
+              s.d.app.tipJar!.url);
+        });
+      }
+
+      testWidgets('the account confirms late: only then the old one goes',
+          (tester) async {
+        final s = await renew(tester, (db, _) => db.silent = true);
+        for (var i = 0; i < 8; i++) {
+          await turns(tester);
+        }
+        expect(s.fans.live.keys, containsAll(['jar_$a', 'jar_new']));
+        s.db.answer();
+        await turns(tester);
+        expect(s.fans.live.keys, isNot(contains('jar_$a')));
+        await expectPage(s, 'jar_new');
+        expect(find.text(sorry), findsNothing);
+      });
+
+      testWidgets('no network: the old one stays, and the next try works',
+          (tester) async {
+        final s = await renew(tester, (_, fans) => fans.offline = true);
+        expect(find.text('No connection. Check the network and try again.'),
+            findsOneWidget);
+        expect(s.fans.live.keys, contains('jar_$a'));
+        await expectPage(s, 'jar_$a');
+        s.fans.offline = false;
+        await tester.tap(find.text('New tip page link'));
+        await turns(tester);
+        await tester.tap(find.descendant(
+            of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+        await turns(tester);
+        expect(find.text(created), findsOneWidget);
+        await expectPage(s, 'jar_new');
+        expect(s.fans.live.keys, isNot(contains('jar_$a')));
+      });
     });
 
     test('is silent: a new tip page and its end hold up no save',
@@ -2631,6 +2857,23 @@ class _Database {
   bool silentSettings = false;
   bool refusesNames = false;
 
+  FirebaseFirestore? firestore;
+
+  /// The write of a new tip page it turns down: its `secret` or the `page`.
+  String? refusesPage;
+
+  /// Like the real one: it shows a change until it turns it down, and then what
+  /// was there before.
+  Future<void> takePage(String what, String path,
+      Future<void> Function() write) async {
+    if (refusesPage != what) return take(write());
+    final doc = firestore!.doc(path);
+    final before = (await doc.get()).data()!;
+    await take(write());
+    await doc.set(before);
+    throw StateError('refused');
+  }
+
   /// The names it was sent, by band.
   final sent = <String>[];
   final _waiting = <Completer<void>>[];
@@ -2696,11 +2939,15 @@ class _Repository extends FirestoreRepository {
 
   @override
   Future<void> saveRelayJar(String accountId, RelayJar jar) =>
-      _base.take(super.saveRelayJar(accountId, jar));
+      _base.takePage('page', 'users/$uid/bands/$accountId',
+          () => super.saveRelayJar(accountId, jar));
 
   @override
   Future<void> writeRelaySecret(String accountId, String secret) =>
-      _base.take(super.writeRelaySecret(accountId, secret));
+      _base.takePage(
+          'secret',
+          'users/$uid/bands/$accountId/secrets/v1',
+          () => super.writeRelaySecret(accountId, secret));
 
   @override
   Future<void> deleteRelaySecret(String accountId) =>
@@ -2742,6 +2989,9 @@ class _Scene {
   /// A call to the fan pages that the server refuses.
   String? failing;
 
+  /// No call to the fan pages arrives.
+  bool offline = false;
+
   Future<void> Function(String what)? onWait;
   String? stoppedAt;
 
@@ -2753,6 +3003,7 @@ class _Scene {
       String name, Map<String, dynamic> args) async {
     pages.add((name: name, args: args));
     await _wait(name);
+    if (offline) throw http.ClientException('offline');
     if (name == failing) throw FakeFunctionsException('internal');
     final profile = args['profile'] as Map<String, dynamic>?;
     if (name != 'createJar') {

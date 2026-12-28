@@ -219,7 +219,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
           jarId: page.jarId,
           tipUrl: page.tipUrl,
           artistName: page.artistName,
-          currency: page.currency,
+          currency: link?.currency ?? page.currency,
           message: page.message,
           revolutUsername: values[TipMethod.revolut],
           mobilepayBoxId: values[TipMethod.mobilepay],

@@ -110,6 +110,10 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         rethrow;
       }
 
+      // Re-point the connected-mode tip page's card button at the new link,
+      // before the old one goes.
+      await keys.followTipLink(repo, app.accountId);
+
       // Retire the previous link with the previous key (best effort — it may
       // live in a different account the new key can't touch).
       if (oldJar != null && oldKey != null && !oldJar.isDemo) {
@@ -123,9 +127,6 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
           oldClient.close();
         }
       }
-
-      // Re-point the connected-mode tip page's card button at the new link.
-      await keys.followTipLink(repo, app.accountId);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

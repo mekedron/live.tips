@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/stripe_onboarding.dart';
+import '../data/relay/relay_client.dart';
 import '../data/repository/account_data_repository.dart';
 import '../data/repository/firestore_repository.dart';
 import '../data/stripe/key_transfer.dart';
@@ -273,6 +274,102 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }, data: data);
   }
 
+  /// Gives band [bandId] of [data] a new tip page, made with [client], in place
+  /// of the one it has. The old page is deleted once the account's database has
+  /// confirmed the new one. When it refuses, now or later, the band keeps the
+  /// old page and the new one is deleted.
+  ///
+  /// Null when the band has no page. Throws when it did not get the new one:
+  /// [BandGone] when the band was deleted. What is returned fails when the
+  /// database turns the new page down later.
+  Future<TipPageReplaced?> replaceTipPage(
+      AccountDataRepository data, String bandId, RelayClient client) {
+    final notifier = ref.read(appStateProvider.notifier);
+    return changeTipPage(data, bandId, (old, secret, link) async {
+      if (old == null || secret == null) return null;
+      final made = await client.createJar(
+        artistName: old.artistName,
+        message: old.message,
+        // The card link takes only its own.
+        currency: link?.currency ?? old.currency,
+        stripeUrl: link?.url,
+        revolutUsername: old.hasRevolut ? old.revolutUsername : null,
+        mobilepayBoxId: old.hasMobilePay ? old.mobilepayBoxId : null,
+        monzoUsername: old.hasMonzo ? old.monzoUsername : null,
+      );
+      Future<void> delete(RelayJar page, String secret) async {
+        try {
+          await client.deleteJar(jarId: page.jarId, secret: secret);
+        } catch (_) {
+          // Best effort.
+        }
+      }
+
+      Future<void> refused() async {
+        if (await _keepTipPage(data, bandId, old, secret, made.jar)) {
+          await delete(made.jar, made.secret);
+        }
+      }
+
+      final ({Future<void> confirmed})? given;
+      try {
+        given =
+            await notifier.giveRelayJar(data, bandId, made.jar, made.secret);
+      } catch (_) {
+        await refused();
+        rethrow;
+      }
+      if (given == null) {
+        await delete(made.jar, made.secret);
+        throw const BandGone();
+      }
+      return (
+        confirmed: given.confirmed.then((_) => delete(old, secret),
+            onError: (Object e, StackTrace stack) async {
+          await _inTurn(refused, data: data);
+          Error.throwWithStackTrace(e, stack);
+        })
+          ..ignore()
+      );
+    });
+  }
+
+  /// Band [bandId] of [data] did not get [made] in place of [old]: it has [old]
+  /// again, with what was changed since. False when it has another page by now,
+  /// which may still be turned down in favour of [made].
+  Future<bool> _keepTipPage(AccountDataRepository data, String bandId,
+      RelayJar old, String secret, RelayJar made) async {
+    final notifier = ref.read(appStateProvider.notifier);
+    final now = _nowOf(data);
+    if (!_signedIn(data) || !notifier.hasBand(now, bandId)) return true;
+    final page = now.readRelayJar(bandId);
+    if (page == null || page.jarId != made.jarId && page.jarId != old.jarId) {
+      return false;
+    }
+    await notifier.putRelayJarBack(
+        now,
+        bandId,
+        page.copyWith(
+            jarId: old.jarId,
+            tipUrl: old.tipUrl,
+            createdAtMs: old.createdAtMs),
+        secret);
+    await _pointTipPageAt(now, bandId, now.readTipJar(bandId)?.url);
+    return true;
+  }
+
+  /// [data], or the open repository of its account, which may have been left
+  /// and opened again since.
+  AccountDataRepository _nowOf(AccountDataRepository data) {
+    final open = ref.read(accountDataRepositoryProvider);
+    return data is FirestoreRepository &&
+            open is FirestoreRepository &&
+            open.uid == data.uid &&
+            open.isWarm
+        ? open
+        : data;
+  }
+
   Future<String?> _pageSecret(AccountDataRepository data, String bandId) async {
     try {
       return await data.readRelaySecret(bandId);
@@ -283,8 +380,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   /// The card button of the fan page follows a tip link that band [bandId] of
-  /// [data] got or lost outside of a turn, or in one that is over. Best effort,
-  /// like [_pointTipPageAt].
+  /// [data] got or lost outside of a turn. Best effort, like [_pointTipPageAt].
   Future<void> followTipLink(AccountDataRepository data, String bandId) =>
       _inTurn(
           () => _pointTipPageAt(data, bandId, data.readTipJar(bandId)?.url),
@@ -375,8 +471,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         }
         final given = ref
             .read(appStateProvider.notifier)
-            .setTipJar(data, bandId, jar);
-        return (requests: now, given: given..ignore());
+            .setTipJar(data, bandId, jar)
+          ..ignore();
+        // In this turn: a check that hears of the new link comes next in line,
+        // and the caller switches the old one off.
+        await _pointTipPageAt(data, bandId, jar.url);
+        return (requests: now, given: given);
       }, data: data);
 
   /// For a page that makes another tip link for band [bandId] of [data]: the
@@ -684,14 +784,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         confirmed = false;
       }
       if (!ref.mounted || !_signedIn(data)) return;
-      // The account may have been left and opened again since.
-      final open = ref.read(accountDataRepositoryProvider);
-      final now = data is FirestoreRepository &&
-              open is FirestoreRepository &&
-              open.uid == data.uid &&
-              open.isWarm
-          ? open
-          : data;
+      final now = _nowOf(data);
       final link = now.readTipJar(bandId)?.paymentLinkId;
       final TipJar left;
       if (confirmed) {
@@ -1710,6 +1803,9 @@ class DetailsNotSaved implements Exception {
 
 /// Told which key is used for something at Stripe.
 typedef StripeKeyUsed = void Function(StripeKeyInUse key);
+
+/// See [StripeKeyController.replaceTipPage].
+typedef TipPageReplaced = ({Future<void> confirmed});
 
 /// See [StripeKeyController.saveDetails].
 typedef DetailsSave = ({Future<void> confirmed});

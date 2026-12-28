@@ -88,7 +88,7 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
             artistName: draft!.name.isNotEmpty ? draft.name : app.displayName,
             message:
                 draft.thankYouMessage.isEmpty ? null : draft.thankYouMessage,
-            currency: draft.currency,
+            currency: link?.currency ?? draft.currency,
             stripeUrl: link?.url,
             revolutUsername: revolut,
             mobilepayBoxId: mobilepay,

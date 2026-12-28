@@ -71,8 +71,7 @@ String? relayMethodHint(TipMethod method) => switch (method) {
 
 /// Confirms, then replaces the connected-mode jar with a fresh one carrying
 /// the profile the band has by then — the shared "New tip page link" action
-/// behind Home and Settings. Deleting the old jar is best effort; failures
-/// surface as SnackBars.
+/// behind Home and Settings. Failures surface as SnackBars.
 Future<void> confirmAndRegenerateRelayJar(
   BuildContext context,
   WidgetRef ref,
@@ -127,42 +126,56 @@ Future<void> confirmAndRegenerateRelayJar(
   final successMessage = context.s.t(
     'onboarding.relay_setup.regenerate_success',
   );
+  final failedMessage = context.s.t('settings.error_server');
+  final offlineMessage = context.s.t('stripe.error.no_connection');
   final client = ref.read(relayClientProvider);
+  final keys = ref.read(stripeKeyProvider.notifier);
+  final renewing = ref.read(renewingTipPagesProvider.notifier);
+  if (!renewing.begin(app.accountId)) return;
+  void say(String message) {
+    if (!messenger.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   try {
-    final replaced = await ref
-        .read(stripeKeyProvider.notifier)
-        .changeTipPage(repo, app.accountId, (old, secret, link) async {
-      // Removed on another device meanwhile.
-      if (old == null || secret == null) return false;
-      // Best effort: the old jar should die, but a fresh link matters more.
-      try {
-        await client.deleteJar(jarId: old.jarId, secret: secret);
-      } catch (_) {}
-      final result = await client.createJar(
-        artistName: old.artistName,
-        message: old.message,
-        // The card link takes only its own.
-        currency: link?.currency ?? old.currency,
-        stripeUrl: link?.url,
-        revolutUsername: old.hasRevolut ? old.revolutUsername : null,
-        mobilepayBoxId: old.hasMobilePay ? old.mobilepayBoxId : null,
-        monzoUsername: old.hasMonzo ? old.monzoUsername : null,
-      );
-      if (await notifier.setRelayJar(
-          repo, app.accountId, result.jar, result.secret)) {
-        return true;
-      }
-      // A page without a band.
-      await client.deleteJar(jarId: result.jar.jarId, secret: result.secret);
-      return false;
-    });
-    if (!replaced) return;
-    messenger.showSnackBar(SnackBar(content: Text(successMessage)));
+    final replaced = await keys.replaceTipPage(repo, app.accountId, client);
+    // Removed on another device meanwhile.
+    if (replaced == null) return;
+    say(successMessage);
+    unawaited(replaced.confirmed.then((_) {}, onError: (Object _) {
+      if (notifier.hasBand(repo, app.accountId)) say(failedMessage);
+    }));
   } on BandGone {
     // Deleted meanwhile, and its page with it.
-  } on RelayApiException catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(e.friendlyMessage)));
-  } on RelayNetworkException catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+  } on RelayNetworkException {
+    say(offlineMessage);
+  } catch (_) {
+    say(failedMessage);
+  } finally {
+    renewing.end(app.accountId);
+  }
+}
+
+/// The bands that wait for a new tip page. Not a matter of the button: it can
+/// be built anew while the page is being made.
+final renewingTipPagesProvider =
+    NotifierProvider<RenewingTipPagesNotifier, Set<String>>(
+        RenewingTipPagesNotifier.new);
+
+class RenewingTipPagesNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  /// False when band [id] waits for one already.
+  bool begin(String id) {
+    if (state.contains(id)) return false;
+    state = {...state, id};
+    return true;
+  }
+
+  void end(String id) {
+    if (ref.mounted) state = {...state}..remove(id);
   }
 }

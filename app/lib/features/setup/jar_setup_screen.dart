@@ -220,9 +220,6 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       requests?.close();
       if (mounted) setState(() => _busy = false);
     }
-    // Connected mode: the fan page's card button must follow the new
-    // Stripe link (and name). Best effort — never blocks the artist.
-    unawaited(keys.followTipLink(_repo, _bandId));
     if (thenOpen != null) {
       tabs.request(thenOpen);
     }
