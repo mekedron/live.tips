@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Everything secret lives in the platform keychain/keystore — except in the
@@ -29,6 +31,24 @@ class SecureStore {
   /// A key that is being connected and that the server has not accepted yet.
   /// Kept so that an app killed in the middle still has it at the next start.
   static const kPendingKeyBase = 'stripe_device_key_pending';
+
+  final _turns = <String, Future<void>>{};
+
+  /// Runs [work] once everything else that changes the Stripe key of band
+  /// [bandId] in several steps is through. [work] must not ask for a turn of
+  /// the same band itself, [wipeAccount] included: it would wait for ever.
+  Future<T> inTurn<T>(String bandId, Future<T> Function() work) async {
+    final before = _turns[bandId];
+    final done = Completer<void>();
+    _turns[bandId] = done.future;
+    try {
+      if (before != null) await before;
+      return await work();
+    } finally {
+      if (identical(_turns[bandId], done.future)) _turns.remove(bandId);
+      done.complete();
+    }
+  }
 
   static String _deviceKey(String bandId) => '${kDeviceKeyBase}_$bandId';
   static String _pendingKey(String bandId) => '${kPendingKeyBase}_$bandId';
@@ -74,12 +94,12 @@ class SecureStore {
       _storage.delete(key: _relaySecret(accountId));
 
   /// Removes every secret of [accountId].
-  Future<void> wipeAccount(String accountId) async {
-    await deleteApiKey(accountId);
-    await deleteDeviceKey(accountId);
-    await deletePendingKey(accountId);
-    await deleteRelaySecret(accountId);
-  }
+  Future<void> wipeAccount(String accountId) => inTurn(accountId, () async {
+        await deleteApiKey(accountId);
+        await deleteDeviceKey(accountId);
+        await deletePendingKey(accountId);
+        await deleteRelaySecret(accountId);
+      });
 
   // --- Venue at-rest encryption key ---
   //
