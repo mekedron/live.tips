@@ -457,6 +457,18 @@ A set starts, runs and stops without the server, and is put right when it is bac
 - **The status** follows Firestore's `isFromCache` and, for the leader, two failed renewals of the
   lease in a row: Firestore alone does not notice a connection that only went silent for a minute
   and more.
+- **The return** (`FirestoreRedialer`, also for a set without an account). After a long outage
+  Firestore can wait for minutes before it tries again: its own wait grows to 90 seconds, and on a
+  phone that of the connection below it to about two and a half minutes. While the status says that
+  the connection is gone, the app asks Firestore's server for any answer every 3 seconds, and has
+  Firestore connect again when one comes. In a healthy set it does nothing. Firestore's
+  own off and on keeps the connection below it, and with it that second wait. So the iPhone redials
+  through `AppDelegate.swift`, and Android first ends that wait in `ReconnectableChannels.kt`.
+  A leader that lost its lease renewals counts as back only when one goes through, not when
+  Firestore answers again: every redial makes it answer again.
+  After an update of Firestore or gRPC, repeat the Android test: cut the servers for five minutes
+  without airplane mode. If the update builds connections in another way, nothing else warns that
+  Android is slow again.
 - **History** shows an ended set from its list only. A set without an end is read from its `tips`
   collection. `settleSet` keeps the list complete.
 
@@ -674,7 +686,14 @@ that only yields to Face ID / Touch ID / device passcode (`local_auth`,
 `biometricOnly: false`) or the in-app PIN fallback. It cannot block the OS
 home gesture — no app can. For a sealed kiosk, pair it with **iOS Guided
 Access** or **Android app pinning**; the README and in-app copy say the same
-thing. The screen stays awake during sessions via `wakelock_plus`.
+thing. The screen stays awake while the stage is open, via `wakelock_plus`
+(`core/screen_awake.dart`). In the web app the package needs a file from the server. Home
+loads it, so that a set can start without internet, and it is asked for until it is here. A
+browser lets the screen go when the artist leaves the tab, so the stage asks again when it is
+back. Safari allows the first request only for seconds after a tap, and a start may wait longer
+for the account. So "Go live" and the other buttons that open the stage ask at the tap itself
+(`ScreenAwake.during`). After a refusal the app asks again at the next tap, also at one on the
+3D stage.
 
 ## Security posture
 

@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/fullscreen.dart';
 import '../../core/money.dart';
+import '../../core/screen_awake.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/theme.dart';
 import '../../data/tip_channel.dart';
@@ -20,6 +20,7 @@ import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/qr_card.dart';
 import '../first_start/set_summary_dialog.dart';
@@ -46,9 +47,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   late final ConfettiController _confetti;
   late final AppLifecycleListener _lifecycle;
 
-  /// Held as a field: dispose() may not touch ref (Riverpod 3), and the
-  /// stage mark must be lifted exactly there.
+  /// Held as fields: dispose() may not touch ref (Riverpod 3), and the stage
+  /// mark must be lifted and the screen let go exactly there.
   late final StagePresence _stage;
+  late final ScreenHold _awake;
 
   /// Live width of the QR rail while the performer drags its handle. Seeded
   /// from the persisted [StageSettings.railWidth] on first paint; committed
@@ -81,7 +83,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _confetti = ConfettiController(
       duration: const Duration(milliseconds: 1400),
     );
-    WakelockPlus.enable();
+    _awake = ref.read(screenAwakeProvider).hold();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     // While this screen is visible, this device sees every tip land — mark
     // it so the push fan-out skips exactly this device (StagePresence). The
@@ -97,6 +99,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       onResume: () {
         ref.read(liveSessionProvider.notifier).relayReconnectNow();
         _stage.enter();
+        _awake.renew();
       },
       onHide: _stage.leave,
     );
@@ -112,7 +115,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _stage.leave();
     _lifecycle.dispose();
     _confetti.dispose();
-    WakelockPlus.disable();
+    _awake.release();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -299,8 +302,13 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
 
     ref.listen<LiveState?>(liveSessionProvider, (previous, next) {
       if (previous != null && next == null && !_stopping) {
-        // It ended elsewhere, and there is nothing to show here any more.
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        // It ended elsewhere, and there is nothing to show here any more. The
+        // page of an "Add device" code stays: its sign-in may have ended a demo
+        // set.
+        final navigator = Navigator.of(context);
+        final stage = ModalRoute.of(context)!;
+        unwindToRoot(navigator);
+        if (!stage.isFirst) _close(navigator, stage);
         return;
       }
       if (previous != null &&

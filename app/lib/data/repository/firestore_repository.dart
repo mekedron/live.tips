@@ -1119,8 +1119,13 @@ class FirestoreRepository implements AccountDataRepository {
   /// The server forgets the band's Stripe connection, whichever kind it is.
   /// Throws, with nothing changed, when it cannot be reached. Returns the
   /// webhook endpoints it could not remove at Stripe.
-  Future<List<String>> disconnectStripe(String bandId) async {
-    final answer = await _custody('stripeDisconnect', {'bandId': bandId});
+  ///
+  /// [connectionId] is the connection that is meant. When the band has another
+  /// one by now, the server refuses, and this throws, too.
+  Future<List<String>> disconnectStripe(String bandId,
+      {String? connectionId}) async {
+    final answer = await _custody('stripeDisconnect',
+        {'bandId': bandId, 'connectionId': ?connectionId});
     noteStripeConnection(bandId, null);
     _secrets.putIfAbsent(bandId, _SecretsMirror.new)
       ..stripeKey = null
