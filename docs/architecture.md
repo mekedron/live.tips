@@ -626,7 +626,11 @@ go-live and syncs across devices like the goal), and each tip is attributed
 at receipt (`JarTipAttribution`: capacity-relative fill delta, absolute
 fill after, rollovers, plus a goal-relative delta for HUD "big tip"
 treatments) — the renderer only choreographs what it is told, so a WebView
-crash can never lose or invent a cent. All HUD text (session total, goal
+crash can never lose or invent a cent. A vessel's size is a number of
+euros, and `likeEuros` turns it into the set's currency with the usual small tip
+as the measure: a beer mug holds 100 euros, 40,000 forint or 10,000 yen. A
+running set keeps the size it has until the vessel, its amount or the goal under
+"Auto" changes, so a set that an older app started is not counted anew. All HUD text (session total, goal
 progress, trophy line) is native Flutter on top of the WebView.
 
 Runtime resilience lives in `stage_resolver.dart` + `web_stage.dart`: a

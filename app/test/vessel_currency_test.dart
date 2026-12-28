@@ -1,0 +1,210 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/currencies.dart';
+import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/stage_settings.dart';
+import 'package:live_tips/domain/suggested_amounts.dart';
+import 'package:live_tips/state/providers.dart';
+
+import 'offline_world.dart';
+
+/// How much a vessel holds in every currency, and that a running set keeps the
+/// size it has.
+void main() {
+  final vessels = [
+    for (final v in JarVessel.values)
+      if (v != JarVessel.auto) v,
+  ];
+
+  int size(JarVessel v, String currency) => StageSettings(vessel: v)
+      .resolvedCapacityMinor(goalMinor: 1, currency: currency);
+
+  group('the size of a vessel', () {
+    test('euro, dollar and pound', () {
+      const today = {
+        'caviar': 2000,
+        'tin': 5000,
+        'mug': 10000,
+        'hat': 10000,
+        'jar05': 12500,
+        'guitar-case': 12500,
+        'jar1': 25000,
+        'cauldron': 25000,
+        'jar2': 50000,
+        'chest': 50000,
+        'stage': 50000,
+        'jar3': 100000,
+        'jar5': 150000,
+        'bucket': 300000,
+        'bowl': 600000,
+        'pint': 1000,
+      };
+      for (final currency in ['eur', 'usd', 'gbp']) {
+        expect({for (final v in vessels) v.wire: size(v, currency)}, today);
+      }
+    });
+
+    test('a beer mug in forint, baht and yen', () {
+      expect(size(JarVessel.mug, 'huf'), 40000 * 100);
+      expect(size(JarVessel.mug, 'thb'), 2000 * 100);
+      expect(size(JarVessel.mug, 'jpy'), 10000);
+      expect(size(JarVessel.mug, 'HUF'), 40000 * 100);
+    });
+
+    test('a small tip fills the same part of it in every currency', () {
+      for (final currency in kNewFlowCurrencies) {
+        for (final v in vessels) {
+          expect(smallTip(currency) / size(v, currency),
+              500 / size(v, 'eur'),
+              reason: '$currency, ${v.wire}');
+        }
+      }
+    });
+
+    test('an amount the artist typed stays, and so does the goal under Auto',
+        () {
+      const typed = StageSettings(capacityOverrideMinor: 12300);
+      const auto = StageSettings(vessel: JarVessel.auto);
+      for (final currency in ['huf', 'jpy', 'eur']) {
+        expect(typed.resolvedCapacityMinor(goalMinor: 1, currency: currency),
+            12300);
+        expect(auto.resolvedCapacityMinor(goalMinor: 777, currency: currency),
+            777);
+      }
+    });
+  });
+
+  test('"Auto" picks the same vessel for the same goal in every currency', () {
+    expect(JarVessel.forGoal(40000 * 100, 'huf'), JarVessel.mug);
+    expect(JarVessel.forGoal(40001 * 100, 'huf'), JarVessel.jar05);
+    for (final currency in kNewFlowCurrencies) {
+      for (final euros in [0, 5, 20, 45, 100, 120, 200, 500, 2500, 100000]) {
+        expect(JarVessel.forGoal(likeEuros(euros, currency), currency),
+            JarVessel.forGoal(euros * 100, 'eur'),
+            reason: '$currency, $euros euros');
+      }
+    }
+  });
+
+  group('a set in forint', () {
+    /// A device of a Hungarian artist.
+    Future<Device> device(OfflineWorld w, String id) async {
+      await w.db
+          .doc('users/$uid/bands/$band')
+          .set({'name': 'The Sondheims', 'createdAtMs': 1, 'currency': 'huf'});
+      final device = await w.device(id);
+      expect(device.container.read(appStateProvider).currency, 'huf');
+      return device;
+    }
+
+    Future<void> tip(OfflineWorld w, String set, String id, int forint) async {
+      await w.setDoc(set).collection('tips').doc(id).set({
+        ...fanTip(id, amount: forint * 100).toJson(),
+        'currency': 'huf',
+      });
+      await w.wait();
+    }
+
+    Future<void> look(Device d, StageSettings Function(StageSettings) change) =>
+        d.container.read(appStateProvider.notifier).updateSettings(
+            (s) => s.copyWith(stage: change(s.stage)));
+
+    offlineTest(
+        'that an older app started keeps its size, total and full jars when '
+        'this app joins it, changes the colours, and comes back to it',
+        (w) async {
+      // What an older app writes: a beer mug of 100 forint.
+      const id = 'ses_old';
+      await w.setDoc(id).set({
+        'id': id,
+        'startedAtMs': inThePast,
+        'currency': 'huf',
+        'goalMinor': 4000000,
+        'capacityMinor': 10000,
+      });
+      await w.live.set({
+        'active': true,
+        'bandId': band,
+        'sessionId': id,
+        'startedAtMs': inThePast,
+        'currency': 'huf',
+        'goalMinor': 4000000,
+        'capacityMinor': 10000,
+        'leaderDeviceId': 'dev_old',
+        'leaderLeaseUntilMs': DateTime.now()
+            .add(const Duration(days: 1))
+            .millisecondsSinceEpoch,
+      });
+      var a = await device(w, 'dev_a');
+      await a.join();
+      await tip(w, id, 'relay_1', 2050);
+
+      Future<void> unchanged(String when) async {
+        await w.wait(const Duration(seconds: 5));
+        final set = a.stage!.session;
+        expect(
+            (set.capacityMinor, set.totalMinor, set.bankedJars,
+                set.currentJarMinor),
+            (10000, 205000, 20, 5000),
+            reason: when);
+        expect((await w.liveData())['capacityMinor'], 10000, reason: when);
+      }
+
+      await unchanged('joined');
+      await look(a, (s) => s.copyWith(theme: JarTheme.nordSky));
+      await unchanged('other colours');
+      a.controller.editGoal(5000000);
+      await unchanged('another goal, which is not the size of a mug');
+      a = await a.restart('dev_a');
+      expect(await a.controller.resumeStored(), isTrue);
+      await unchanged('resumed');
+      await look(a, (s) => s.copyWith(theme: JarTheme.rosePulse));
+      await unchanged('other colours after that');
+    });
+
+    offlineTest('that this app starts has the same full jars in an older app',
+        (w) async {
+      final a = await device(w, 'dev_a');
+      await a.goLive(goal: 4000000);
+      final id = a.stage!.session.id;
+      expect((await w.liveData())['capacityMinor'], 4000000);
+      for (var i = 0; i < 5; i++) {
+        await tip(w, id, 'relay_$i', 20000);
+      }
+      expect(a.stage!.session.bankedJars, 2);
+
+      // An older app takes the size from the set and never asks its vessel.
+      final live = await w.liveData();
+      final older = LiveSession(
+        id: id,
+        startedAt: DateTime.now(),
+        currency: live['currency'] as String,
+        goalMinor: live['goalMinor'] as int,
+        capacityMinor: live['capacityMinor'] as int?,
+      );
+      a.stage!.session.tips.forEach(older.addTipAttributed);
+      expect(older.bankedJars, 2);
+      expect(older.jarPct, a.stage!.session.jarPct);
+    });
+
+    offlineTest(
+        'follows an older app that changes the vessel, and does not answer',
+        (w) async {
+      final a = await device(w, 'dev_a');
+      await a.goLive(goal: 4000000);
+      final id = a.stage!.session.id;
+      await tip(w, id, 'relay_1', 2000);
+      expect(a.stage!.session.bankedJars, 0);
+
+      // The tin of an older app: 50 forint.
+      await w.live.update({'capacityMinor': 5000});
+      await w.wait(const Duration(seconds: 30));
+      expect((await w.liveData())['capacityMinor'], 5000);
+      expect(a.stage!.session.capacityMinor, 5000);
+      expect(a.stage!.session.bankedJars, 40);
+      expect(a.stage!.session.totalMinor, 200000);
+    });
+  });
+}
+
+final inThePast =
+    DateTime.now().subtract(const Duration(minutes: 5)).millisecondsSinceEpoch;

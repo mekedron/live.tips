@@ -5,6 +5,8 @@
 /// back to defaults so an old app build never chokes on newer settings.
 library;
 
+import 'suggested_amounts.dart';
+
 /// How the live screen is rendered.
 enum StageStyle {
   /// Today's numbers-first screen: big total, goal bar, feed. Fully native,
@@ -41,15 +43,16 @@ enum VesselKind { jar, beer }
 
 /// Vessels the 3D renderer can stand on stage (real-world dimensions).
 ///
-/// [capacityMajor] is the vessel's capacity in major currency units — the
-/// money that fills it before it banks and joins the pyramid (the prototype's
-/// clean ladder: 20 / 50 / 100 / … / 6000; a beer glass holds one beer's
-/// price). The performer can override it per venue via
+/// [capacityEuros] is the vessel's capacity in euros — the money that fills it
+/// before it banks and joins the pyramid (the prototype's clean ladder:
+/// 20 / 50 / 100 / … / 6000; a beer glass holds one beer's price). Every other
+/// currency gets its own number from [capacityIn], so that a small tip fills
+/// the same part everywhere. The performer can override it per venue via
 /// [StageSettings.capacityOverrideMinor].
 enum JarVessel {
   /// Not a vessel — the "match my goal" pick. It persists and shows in the
   /// picker, but must never cross the renderer bridge: resolve it with
-  /// [resolveForGoalMajor] wherever a real vessel is needed. Old builds that
+  /// [resolveForGoal] wherever a real vessel is needed. Old builds that
   /// meet a stored `auto` fall back through [fromWire] to a real jar.
   auto('auto', 'Auto — fits your goal', 0),
 
@@ -74,16 +77,19 @@ enum JarVessel {
   bucket('bucket', 'Bucket — 10 L', 3000),
   bowl('bowl', 'Fishbowl — 20 L', 6000),
 
-  // Declared after the jars: [forGoalMajor] walks declaration order, and a
+  // Declared after the jars: [forGoal] walks declaration order, and a
   // drink must never be what "Auto — fits your goal" lands on.
   pint('pint', 'Beer glass — pint', 10, kind: VesselKind.beer);
 
-  const JarVessel(this.wire, this.label, this.capacityMajor,
+  const JarVessel(this.wire, this.label, this.capacityEuros,
       {this.kind = VesselKind.jar, this.standIn});
   final String wire;
   final String label;
-  final int capacityMajor;
+  final int capacityEuros;
   final VesselKind kind;
+
+  /// What fills the vessel in [currency], in its smallest unit.
+  int capacityIn(String currency) => likeEuros(capacityEuros, currency);
 
   /// The vessel an older app shows in place of this one, null when every app
   /// knows it. It holds the same amount, so every device counts the same.
@@ -113,17 +119,17 @@ enum JarVessel {
   /// stadium-sized dreams). Skips the [auto] sentinel — its zero capacity is
   /// not a real jar, and a ≤0 goal must still land on [caviar] — and skips
   /// drinks: an 8€ pint must not hijack small goals.
-  static JarVessel forGoalMajor(num goalMajor) => values.firstWhere(
+  static JarVessel forGoal(int goalMinor, String currency) => values.firstWhere(
       (v) =>
           v != auto &&
           v.kind == VesselKind.jar &&
-          v.capacityMajor >= goalMajor,
+          v.capacityIn(currency) >= goalMinor,
       orElse: () => JarVessel.bowl);
 
   /// The vessel to actually render: [auto] follows the goal via
-  /// [forGoalMajor], a manual pick passes through untouched.
-  JarVessel resolveForGoalMajor(num goalMajor) =>
-      this == auto ? forGoalMajor(goalMajor) : this;
+  /// [forGoal], a manual pick passes through untouched.
+  JarVessel resolveForGoal(int goalMinor, String currency) =>
+      this == auto ? forGoal(goalMinor, currency) : this;
 }
 
 /// What pours into a [VesselKind.beer] vessel. Ignored by jar vessels — the
@@ -264,7 +270,7 @@ class StageSettings {
 
   /// The venue's own price for filling [vessel] (minor units) — e.g. this
   /// bar's 8€ pint against the enum's 10€ default. Null means "use
-  /// [JarVessel.capacityMajor]". Tied to the current vessel: the picker
+  /// [JarVessel.capacityIn]". Tied to the current vessel: the picker
   /// clears it on a vessel switch ([copyWith] `clearCapacityOverride`).
   /// Meaningless under [JarVessel.auto], where capacity follows the goal.
   final int? capacityOverrideMinor;
@@ -326,12 +332,12 @@ class StageSettings {
       );
 
   /// Whether the "Banknotes in the jar" switch changes anything on the 3D
-  /// stage. Only euros and dollars have notes. [goalMajor] resolves an auto
+  /// stage. Only euros and dollars have notes. [goalMinor] resolves an auto
   /// vessel.
-  bool notesApply({required String currency, required num goalMajor}) =>
+  bool notesApply({required String currency, required int goalMinor}) =>
       money == StageMoney.auto &&
       const {'eur', 'usd'}.contains(currency.toLowerCase()) &&
-      vessel.resolveForGoalMajor(goalMajor).holdsNotes;
+      vessel.resolveForGoal(goalMinor, currency).holdsNotes;
 
   /// These settings with only what changed between [from] and [to] taken over.
   /// The rest stays, so a device with old settings on its screen does not undo
@@ -396,15 +402,16 @@ class StageSettings {
   /// into the live session as its fill denominator and banking threshold.
   /// Under [JarVessel.auto] the capacity IS the goal (one vessel = the whole
   /// night); a manual vessel uses the venue override when set, else its rated
-  /// [JarVessel.capacityMajor]. [minorPerMajor] comes from the caller's
-  /// currency (domain stays currency-agnostic).
+  /// [JarVessel.capacityIn] the [currency] of the set. A running set keeps the
+  /// size it has: ask only at its start and when the vessel, its amount or the
+  /// goal changes.
   int resolvedCapacityMinor({
     required int goalMinor,
-    required int minorPerMajor,
+    required String currency,
   }) =>
       vessel == JarVessel.auto
           ? goalMinor
-          : (capacityOverrideMinor ?? vessel.capacityMajor * minorPerMajor);
+          : (capacityOverrideMinor ?? vessel.capacityIn(currency));
 
   @override
   bool operator ==(Object other) =>

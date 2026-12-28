@@ -26,13 +26,13 @@ void main() {
   group('stand-ins', () {
     test('a new vessel and its stand-in hold the same', () {
       for (final v in JarVessel.values.where((v) => v.standIn != null)) {
-        expect(v.standIn!.capacityMajor, v.capacityMajor, reason: v.wire);
+        expect(v.standIn!.capacityEuros, v.capacityEuros, reason: v.wire);
         expect(v.standIn!.kind, v.kind, reason: v.wire);
       }
       expect(
         {
           for (final v in JarVessel.values)
-            if (v.standIn != null) v.wire: (v.standIn!.wire, v.capacityMajor),
+            if (v.standIn != null) v.wire: (v.standIn!.wire, v.capacityEuros),
         },
         {
           'hat': ('mug', 100),
@@ -41,9 +41,9 @@ void main() {
           'chest': ('jar2', 500),
         },
       );
-      for (final minorPerMajor in [1, 100]) {
+      for (final currency in ['jpy', 'eur', 'huf']) {
         int capacity(StageSettings s) => s.resolvedCapacityMinor(
-            goalMinor: 7000, minorPerMajor: minorPerMajor);
+            goalMinor: 7000, currency: currency);
         expect(capacity(_fairAndHat), capacity(_pubAndMug));
       }
     });
@@ -68,7 +68,7 @@ void main() {
 
     test('Auto never picks a vessel with a stand-in', () {
       for (var goal = 0; goal <= 7000; goal++) {
-        expect(JarVessel.forGoalMajor(goal).standIn, isNull,
+        expect(JarVessel.forGoal(goal * 100, 'eur').standIn, isNull,
             reason: 'goal $goal');
       }
     });
@@ -257,8 +257,8 @@ void main() {
   });
 
   group('notesApply', () {
-    bool applies(StageSettings s, String currency, {num goal = 100}) =>
-        s.notesApply(currency: currency, goalMajor: goal);
+    bool applies(StageSettings s, String currency, {int goal = 100}) =>
+        s.notesApply(currency: currency, goalMinor: goal * 100);
     const jar = StageSettings(vessel: JarVessel.jar1);
 
     test('only euros and dollars', () {
