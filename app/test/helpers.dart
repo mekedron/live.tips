@@ -43,6 +43,9 @@ class FakeSecureStore extends SecureStore {
   /// for a test to look around, to fail, or to end the app.
   Future<void> Function(String base)? beforeWrite;
 
+  /// Runs before a key goes from its old slot.
+  Future<void> Function()? beforeDeleteApiKey;
+
   /// Holds back what was read of a band's key, as a slow keychain does.
   Future<void> Function()? afterRead;
 
@@ -65,6 +68,7 @@ class FakeSecureStore extends SecureStore {
   @override
   Future<void> deleteApiKey(String accountId) async {
     _check();
+    await beforeDeleteApiKey?.call();
     values.remove('${SecureStore.kApiKeyBase}_$accountId');
   }
 
