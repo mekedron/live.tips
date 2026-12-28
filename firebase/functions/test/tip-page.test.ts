@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, type TipPageContext } from "../src/tip-page";
+import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, usualAmounts, type TipPageContext } from "../src/tip-page";
 import type { JarProfile, RequestsConfig, RequestsLive } from "../src/types";
 
 const profile: JarProfile = {
@@ -165,6 +165,48 @@ describe("the suggested amounts", () => {
       expect(jpy.chips()).toEqual(["¥500", "¥1000", "¥2000", "Other"]);
       expect([jpy.placeholder, jpy.amount.value]).toEqual(["1000", "1000"]);
     }
+  });
+
+  // The same table is in app/test/suggested_amounts_test.dart: the app must
+  // show what fans see.
+  it.each([
+    ["eur", [200, 500, 1000]],
+    ["usd", [200, 500, 1000]],
+    ["gbp", [200, 500, 1000]],
+    ["cad", [200, 500, 1000]],
+    ["aud", [200, 500, 1000]],
+    ["nzd", [200, 500, 1000]],
+    ["chf", [200, 500, 1000]],
+    ["sgd", [200, 500, 1000]],
+    ["pln", [800, 2000, 4000]],
+    ["ron", [800, 2000, 4000]],
+    ["brl", [800, 2000, 4000]],
+    ["myr", [800, 2000, 4000]],
+    ["aed", [800, 2000, 4000]],
+    ["ils", [800, 2000, 4000]],
+    ["sek", [2000, 5000, 10000]],
+    ["nok", [2000, 5000, 10000]],
+    ["dkk", [2000, 5000, 10000]],
+    ["hkd", [2000, 5000, 10000]],
+    ["czk", [4000, 10000, 20000]],
+    ["mxn", [4000, 10000, 20000]],
+    ["thb", [4000, 10000, 20000]],
+    ["inr", [20000, 50000, 100000]],
+    ["huf", [80000, 200000, 400000]],
+    ["jpy", [500, 1000, 2000]],
+  ])("the usual ones fit the currency: %s", (currency, amounts) => {
+    expect(usualAmounts(currency)).toEqual(amounts);
+  });
+
+  it("in forint are not 2, 5 and 10, unless the artist chose them", () => {
+    const huf = { ...all, currency: "huf" };
+    for (const none of [undefined, null, { currency: "eur", amounts: [300, 700, 1500] }]) {
+      const p = page(huf, none);
+      expect(p.chips().map((c) => c.replace(/\D/g, ""))).toEqual(["800", "2000", "4000", ""]);
+      expect([p.placeholder, p.amount.value]).toEqual(["2000", "2000"]);
+    }
+    const own = page(huf, { currency: "huf", amounts: [200, 500, 1000] });
+    expect(own.chips().map((c) => c.replace(/\D/g, ""))).toEqual(["2", "5", "10", ""]);
   });
 
   it("show the artist's own, cents included, on the button, in the field and as its hint", () => {

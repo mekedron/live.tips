@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../settings/songs_go_off_dialog.dart';
 import 'country_picker.dart';
 import 'no_way_screen.dart';
 import 'practice_tip_screen.dart';
@@ -79,6 +80,13 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
       await _chooseCountry();
       if (!mounted || _country == null) return;
     }
+    final app = ref.read(appStateProvider);
+    if (!_pendingProfile &&
+        app.songsGoOff(currencyOfCountry(_country)) &&
+        (!await confirmSongsGoOff(context, app.knownSongCurrency) ||
+            !mounted)) {
+      return;
+    }
     setState(() => _busy = true);
     try {
       await _save(name, _country!);
@@ -116,7 +124,7 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
       currency: currencyOfCountry(country),
     );
     if (!mounted) return;
-    await setFirstAmounts(ref, before: before, country: country);
+    await setFirstGoal(ref, before: before, country: country);
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
     unawaited(_next(country));
