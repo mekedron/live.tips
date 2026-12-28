@@ -2071,14 +2071,14 @@ final recentTipsProvider =
 
 /// The card tips stored for a band, in its sets and between them, newest
 /// first and each one once.
-List<Tip> storedCardTips(AccountDataRepository repo, String bandId) => {
+List<Tip> storedCardTips(AccountDataRepository repo, String bandId) =>
+    newestFirst([
       for (final tip in [
         ...repo.readRelayHistory(bandId),
         for (final session in repo.readSessionHistory(bandId)) ...session.tips,
       ])
-        if (tip.method == TipMethod.stripe) tip.id: tip,
-    }.values.toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        if (tip.method == TipMethod.stripe) tip,
+    ]);
 
 /// The device-local archive of tip-page (Revolut/MobilePay) tips for the
 /// ACTIVE band, newest first. This device is the only witness to these tips

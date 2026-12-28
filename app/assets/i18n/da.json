@@ -142,7 +142,7 @@
   "home.tips.after_connect": "Dine kortdrikkepenge vises her, når Stripe er forbundet igen.",
   "home.tips.busy": "Stripe svarer ikke lige nu. Her er de drikkepenge, der er gemt i appen.",
   "home.tips.busy_empty": "Stripe svarer ikke lige nu. Dine drikkepenge er i sikkerhed på din Stripe-konto.",
-  "home.tips.offline": "Ingen forbindelse. Her er de drikkepenge, der er gemt i appen.",
+  "home.tips.offline": "Ingen forbindelse. Her er de drikkepenge, der er gemt i appen. Nogle drikkepenge kan mangle, især de nyeste.",
   "home.tips.offline_empty": "Ingen forbindelse. Dine drikkepenge vises her, når du er online igen.",
   "home.tonights_goal": "Aftenens mål",
   "home.unfinished.body": "Dit seneste sæt startede {when}{summary}. Starter du et nyt, kasseres det for altid.",
