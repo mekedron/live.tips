@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../domain/song_request_settings.dart';
+import 'stripe_client.dart';
 import 'stripe_hook_api.dart';
 import 'stripe_problem.dart';
 import 'stripe_requests.dart';
@@ -11,6 +12,8 @@ class SongLinkSyncOutcome {
     required this.songs,
     required this.failures,
     required this.capReached,
+    this.tooCheap = const [],
+    this.offline = false,
     this.keyProblem,
   });
 
@@ -30,27 +33,42 @@ class SongLinkSyncOutcome {
   /// is not transient, and saving again will not fix it.
   final bool capReached;
 
+  /// The titles of songs whose price Stripe does not take, because it is too
+  /// low. Saving again does not help, a higher price does. They are not among
+  /// the [failures].
+  final List<String> tooCheap;
+
+  /// Stripe or live.tips could not be reached, so nothing more was asked.
+  final bool offline;
+
   /// A failure that saving again does not repair: Stripe did not accept the
   /// key, or the key lacks a permission.
   final StripeProblem? keyProblem;
 }
 
 /// Diffs the song library against its own [SongEntry.stripe] records and
-/// makes Stripe match: no record → create; effective price or title drifted
-/// → deactivate + create (Stripe prices are immutable, so "same link, new
+/// makes Stripe match: no record → create; effective price, title or currency
+/// drifted → deactivate + create (Stripe prices are immutable, so "same link, new
 /// price" does not exist as an operation — and the record's title is what
 /// attribution was minted for, so a rename that should reach the stage is
-/// the same surgery); song deleted → deactivate.
+/// the same surgery); song deleted → deactivate. A record that does not say
+/// its currency is asked about at Stripe, and replaced only when it is wrong:
+/// an account gets a limited number of links in its lifetime.
 ///
 /// Per-song and non-blocking throughout: one song's failure never stops the
 /// others, and a failed mint just leaves that song without a record for the
-/// next save to retry. The one exception is [isCapError] — a refusal that
+/// next save to retry. There are two exceptions. [isCapError] is a refusal that
 /// would repeat for every song, so it stops further creates (deactivations
-/// still run: a stale link must not keep selling at the wrong price).
+/// still run: a stale link must not keep selling at the wrong price). And once
+/// there is no connection nothing more is asked: every song would wait for its
+/// own timeout, and everything else of the account waits for this.
 class StripeSongLinkSync {
-  StripeSongLinkSync(this._requests, {this.announce});
+  StripeSongLinkSync(this._requests, {this.announce, this.capReached = false});
 
   final StripeRequests _requests;
+
+  /// The cap said no to another song before: no new link is asked for.
+  final bool capReached;
 
   /// Tells the server about a fresh link before anybody can pay through it.
   /// Null when there is nobody to tell. A link the server did not accept is
@@ -68,20 +86,20 @@ class StripeSongLinkSync {
           error.details is Map &&
           (error.details as Map)['reason'] == 'song-link-cap';
 
-  /// Whether [sync] would have anything to do at Stripe.
-  static bool changes(
-      List<SongEntry> previousSongs, SongRequestSettings next) {
-    final kept = {for (final song in next.songs) song.id};
-    return next.songs.any((song) => !_sells(song, next)) ||
-        previousSongs
-            .any((song) => song.stripe != null && !kept.contains(song.id));
-  }
+  /// Whether [sync] would have anything to do at Stripe for [song].
+  static bool concerns(
+          SongEntry song, SongRequestSettings next, String currency) =>
+      !fits(song, next, currency) || song.stripe!.currency == null;
 
-  /// Whether the link of [song] sells exactly this song at its price.
-  static bool _sells(SongEntry song, SongRequestSettings next) =>
+  /// Whether the link of [song] sells exactly this song at its price in
+  /// [currency], as far as its record says.
+  static bool fits(
+          SongEntry song, SongRequestSettings next, String currency) =>
       song.stripe != null &&
       song.stripe!.priceMinor == (song.priceMinor ?? next.defaultPriceMinor) &&
-      song.stripe!.title == song.title;
+      song.stripe!.title == song.title &&
+      (song.stripe!.currency == null ||
+          song.stripe!.currency == currency.toLowerCase());
 
   /// Brings Stripe in line with [next]. [previousSongs] is the library as it
   /// was before this save — the only witness to deletions.
@@ -91,14 +109,16 @@ class StripeSongLinkSync {
     required String currency,
   }) async {
     var failures = 0;
-    var capReached = false;
+    var capReached = this.capReached;
+    final tooCheap = <String>[];
+    var offline = false;
     StripeProblem? keyProblem;
     void failed(Object e) {
       failures++;
       final problem = stripeProblemOf(e);
+      if (problem == StripeProblem.offline) offline = true;
       if (problem.needsNewKey) keyProblem = problem;
     }
-
 
     // Deleted songs first: their links must stop selling. Best-effort — a
     // failed deactivate leaves a live link selling a song the artist no
@@ -108,6 +128,10 @@ class StripeSongLinkSync {
     for (final song in previousSongs) {
       final record = song.stripe;
       if (record == null || keptIds.contains(song.id)) continue;
+      if (offline) {
+        failures++;
+        continue;
+      }
       try {
         await _requests.deactivateSongLink(record.paymentLinkId);
       } catch (e) {
@@ -116,13 +140,35 @@ class StripeSongLinkSync {
     }
 
     final songs = <SongEntry>[];
-    for (final song in next.songs) {
-      final record = song.stripe;
+    for (var song in next.songs) {
       final priceMinor = song.priceMinor ?? next.defaultPriceMinor;
-      if (_sells(song, next)) {
+      var stands = fits(song, next, currency);
+      if (stands && song.stripe!.currency == null && !offline) {
+        try {
+          final asked =
+              await _requests.linkCurrency(song.stripe!.paymentLinkId);
+          if (asked != null) {
+            song = song.copyWith(stripe: song.stripe!.inCurrency(asked));
+            stands = fits(song, next, currency);
+          }
+        } catch (e) {
+          failed(e);
+          songs.add(song);
+          continue;
+        }
+      }
+      if (stands) {
+        // Not asked about a link without a currency: the next save does.
+        if (song.stripe!.currency == null && offline) failures++;
         songs.add(song);
         continue;
       }
+      if (offline) {
+        failures++;
+        songs.add(song);
+        continue;
+      }
+      final record = song.stripe;
 
       // Stale record: retire the old link before minting — even when the
       // cap blocks the replacement, a link selling the song at the wrong
@@ -165,6 +211,8 @@ class StripeSongLinkSync {
       } catch (e) {
         if (isCapError(e)) {
           capReached = true;
+        } else if (e is StripeApiException && e.code == 'amount_too_small') {
+          tooCheap.add(song.title);
         } else {
           failed(e);
         }
@@ -176,6 +224,8 @@ class StripeSongLinkSync {
       songs: songs,
       failures: failures,
       capReached: capReached,
+      tooCheap: tooCheap,
+      offline: offline,
       keyProblem: keyProblem,
     );
   }

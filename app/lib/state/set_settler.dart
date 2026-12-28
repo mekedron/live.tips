@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/firebase/transact.dart';
 import '../data/local_store.dart';
 import '../data/relay/relay_client.dart' show CallableInvoker;
+import '../data/stripe/stripe_hook_api.dart' show StripeTipReport;
+import '../data/stripe/stripe_problem.dart';
 import '../domain/stopped_set.dart';
 import '../domain/tip.dart';
 import '../domain/tip_method.dart';
@@ -16,9 +18,16 @@ import 'cloud_session_coordinator.dart';
 import 'providers.dart';
 import 'session_coordinator.dart';
 
+/// Reads the card tips paid since [set] began from Stripe, with the key of the
+/// set's own band. [band] is that band's document as the server has it now.
+/// Null when there is no key to read with, or the server keeps the tips by now.
+typedef StoppedSetCards = Future<List<StripeTipReport>?> Function(
+    StoppedSet set, DocumentSnapshot<Map<String, dynamic>> band);
+
 /// Finishes sets that were stopped on this device: ends them in the account,
 /// writes their final list and lets the server put every tip where it belongs
-/// (`settleSet`).
+/// (`settleSet`). Then it asks Stripe once more for card tips that were paid
+/// during the set and that no device saw.
 ///
 /// A set waits as a [StoppedSet] in the device's storage until all of that is
 /// done, so it survives a dead connection, a closed tab and a restart.
@@ -28,11 +37,13 @@ class SetSettler {
     required String Function() deviceId,
     required FirebaseFirestore? Function(String uid) dbFor,
     required CallableInvoker Function(String uid) callFor,
+    required StoppedSetCards readCards,
     void Function()? onChanged,
   })  : _store = store,
         _deviceId = deviceId,
         _dbFor = dbFor,
         _callFor = callFor,
+        _readCards = readCards,
         _onChanged = onChanged;
 
   final LocalStore _store;
@@ -42,12 +53,17 @@ class SetSettler {
   /// set is never written with another account's.
   final FirebaseFirestore? Function(String uid) _dbFor;
   final CallableInvoker Function(String uid) _callFor;
+  final StoppedSetCards _readCards;
   final void Function()? _onChanged;
 
   static const retryEvery = Duration(seconds: 30);
 
   /// Sets whose stop is still collecting their last tips.
   final Set<String> _held = {};
+
+  /// Sets that are finished in the account. Only Stripe is still to be asked.
+  final Set<String> _unread = {};
+  bool _reading = false;
   Timer? _retry;
   Future<void>? _running;
   bool _again = false;
@@ -67,6 +83,15 @@ class SetSettler {
   /// Whether a stopped set of the band is not finished yet.
   bool waits(String uid, String bandId) => _of(uid, bandId).isNotEmpty;
 
+  /// Whether a stopped set of the band still asks Stripe for a card tip paid at
+  /// [paidAtMs].
+  bool willAskFor(String uid, String bandId, int paidAtMs) =>
+      _of(uid, bandId).any((set) =>
+          _mayLackCards(set) &&
+          paidAtMs >=
+              set.session.startedAt.millisecondsSinceEpoch ~/ 1000 * 1000 &&
+          paidAtMs <= set.session.endedAt!.millisecondsSinceEpoch);
+
   /// The tips of the band's stopped sets that are not finished yet.
   Set<String> tipsOf(String uid, String bandId, {required String except}) =>
       tipsOfOtherSets(_of(uid, bandId).map((set) => set.session), except);
@@ -74,6 +99,7 @@ class SetSettler {
   /// Keeps [set]. With [hold] nothing is done with it before [release].
   Future<void> add(StoppedSet set, {bool hold = false}) async {
     if (hold) _held.add(set.session.id);
+    _unread.remove(_key(set));
     await _store.saveStoppedSet(set);
     _changed();
     if (!hold) unawaited(run());
@@ -97,6 +123,9 @@ class SetSettler {
     }
     return _running = _runAll().whenComplete(() {
       _running = null;
+      // On its own: a slow Stripe holds up neither the end of the next set nor
+      // the next "Go live".
+      unawaited(_readAll());
       _plan();
     });
   }
@@ -115,14 +144,19 @@ class SetSettler {
       final unreachable = <String>{};
       for (final set in _store.readStoppedSets()) {
         if (_disposed) return;
-        if (_held.contains(set.session.id) || unreachable.contains(set.uid)) {
+        if (_held.contains(set.session.id) ||
+            _unread.contains(_key(set)) ||
+            unreachable.contains(set.uid)) {
           continue;
         }
         final db = _dbFor(set.uid);
         if (db == null) continue;
         bool done;
+        var inAccount = false;
         try {
-          done = await _finish(db, set);
+          final ended = await _finish(db, set);
+          done = ended != _Ended.later;
+          inAccount = ended == _Ended.inAccount;
         } on TransactionAbandoned {
           continue;
         } catch (e) {
@@ -131,12 +165,67 @@ class SetSettler {
               '${e.runtimeType}');
           if (!done) unreachable.add(set.uid);
         }
-        if (done && _mine(db, set)) {
-          await _store.removeStoppedSet(set.uid, set.session.id);
-          _changed();
+        if (!done || !_mine(db, set)) continue;
+        if (inAccount && _mayLackCards(set)) {
+          _unread.add(_key(set));
+        } else {
+          await _remove(set);
         }
       }
     } while (_again && !_disposed);
+  }
+
+  static String _key(StoppedSet set) => '${set.uid}/${set.session.id}';
+
+  Future<void> _remove(StoppedSet set) async {
+    _unread.remove(_key(set));
+    await _store.removeStoppedSet(set.uid, set.session.id);
+    _changed();
+  }
+
+  /// Stripe keeps events for 30 days. After that there is nothing to read.
+  static const _eventDays = Duration(days: 30);
+
+  static bool _mayLackCards(StoppedSet set) =>
+      !set.serverKeepsCards &&
+      set.links != null &&
+      DateTime.now().difference(set.session.endedAt!) < _eventDays;
+
+  /// Asks Stripe for every set in [_unread]. Never throws.
+  Future<void> _readAll() async {
+    if (_reading) return;
+    _reading = true;
+    try {
+      // Again from the start after each one: more may have come meanwhile.
+      final tried = <String>{};
+      for (;;) {
+        final set = _store
+            .readStoppedSets()
+            .where((set) =>
+                _unread.contains(_key(set)) && !tried.contains(_key(set)))
+            .firstOrNull;
+        if (set == null || _disposed) return;
+        tried.add(_key(set));
+        final db = _dbFor(set.uid);
+        if (db == null) continue;
+        bool done;
+        try {
+          done = await _addUnseen(db, set);
+        } on TransactionAbandoned {
+          continue;
+        } catch (e) {
+          // Without a working key the set stays as it is.
+          done = _isFinal(e) || stripeProblemOf(e).needsNewKey;
+          debugPrint('stopped set: Stripe ${done ? 'given up' : 'later'}: '
+              '${e.runtimeType}');
+        }
+        if (!_mayLackCards(set)) done = true;
+        if (done && _mine(db, set)) await _remove(set);
+      }
+    } finally {
+      _reading = false;
+      _plan();
+    }
   }
 
   /// The set still waits, and its account is still the one we write to. Both
@@ -152,8 +241,8 @@ class SetSettler {
       error is! FirebaseFunctionsException &&
       const {'permission-denied', 'unauthenticated'}.contains(error.code);
 
-  /// True when nothing is left to do for [set].
-  Future<bool> _finish(FirebaseFirestore db, StoppedSet set) async {
+  /// Ends [set] in the account.
+  Future<_Ended> _finish(FirebaseFirestore db, StoppedSet set) async {
     final id = set.session.id;
     final band = db.doc('users/${set.uid}/bands/${set.bandId}');
     final doc = band.collection('sessions').doc(id);
@@ -223,11 +312,13 @@ class SetSettler {
       tx.set(doc, {...session.toJson(), 'updatedAtMs': now});
       return (at: session.endedAt!, wasThere: false);
     }, attempts: 3, wanted: () => _mine(db, set));
-    if (end == null) return true;
+    if (end == null) return _Ended.nothing;
 
     if (end.wasThere) await _addMissing(db, doc, set, end.at);
-    if (!_mine(db, set)) return false;
-    return settle(set.uid, set.bandId, id);
+    if (!_mine(db, set)) return _Ended.later;
+    return await settle(set.uid, set.bandId, id)
+        ? _Ended.inAccount
+        : _Ended.later;
   }
 
   static int _ms(Map<String, dynamic>? data, String key) =>
@@ -279,6 +370,118 @@ class SetSettler {
     }
   }
 
+  static const _fromServer = GetOptions(source: Source.server);
+
+  /// Puts card tips into the ended [set] that were paid during it and that no
+  /// device saw, because it was stopped before the internet came back. A tip
+  /// that is in another set or in the general list stays there. False: later.
+  Future<bool> _addUnseen(FirebaseFirestore db, StoppedSet set) async {
+    final bandRef = db.doc('users/${set.uid}/bands/${set.bandId}');
+    final band = await bandRef.get(_fromServer).timeout(kTransactionPatience);
+    if (!band.exists) return true;
+    final paid = await _readCards(set, band);
+    if (paid == null || paid.isEmpty) return true;
+    if (!_mine(db, set)) return false;
+
+    final doc = bandRef.collection('sessions').doc(set.session.id);
+    final own =
+        (await doc.get(_fromServer).timeout(kTransactionPatience)).data();
+    final listed = _idsOf(own);
+    final missing = [
+      for (final report in paid)
+        if (_paidDuring(report, own) && !listed.contains(report.tip.id)) report,
+    ];
+    if (missing.isEmpty) return true;
+
+    // A card tapped in person names no link, so a set of any band can have it.
+    final tapped = missing.any((report) => report.tip.inPerson);
+    final bands = tapped
+        ? [
+            for (final band in (await db
+                    .collection('users/${set.uid}/bands')
+                    .get(_fromServer)
+                    .timeout(kTransactionPatience))
+                .docs)
+              band.id,
+          ]
+        : [set.bandId];
+    final others = [
+      for (final id in bands) ...await _setsAround(db, set, id),
+    ];
+    final elsewhere = {
+      ...tipsOf(set.uid, set.bandId, except: set.session.id),
+      for (final other in others) ..._idsOf(other.data()),
+    };
+    for (final report in missing) {
+      final tip = report.tip;
+      if (elsewhere.contains(tip.id)) continue;
+      // It was paid while a later set ran, whose own poll brings it.
+      if (others.any((other) =>
+          _ms(other.data(), 'startedAt') > _ms(own, 'startedAt') &&
+          _paidDuring(report, other.data(), running: true))) {
+        continue;
+      }
+      final inSet = doc.collection('tips').doc(tip.id);
+      await transact<void>(db, [
+        doc,
+        inSet,
+        for (final id in bands)
+          db.doc('users/${set.uid}/bands/$id/relayTips/${tip.id}'),
+        for (final other in others)
+          other.reference.collection('tips').doc(tip.id),
+      ], (tx, docs) {
+        if (!_paidDuring(report, docs.first.data())) return;
+        if (docs.skip(1).any((copy) => copy.exists)) return;
+        tx.set(inSet, {
+          ...tip.toJson(),
+          'updatedAtMs': DateTime.now().millisecondsSinceEpoch,
+        });
+      }, attempts: 3, wanted: () => _mine(db, set));
+    }
+    if (!_mine(db, set)) return false;
+    // The server completes the list, which is all the history shows.
+    return settle(set.uid, set.bandId, set.session.id);
+  }
+
+  /// The sets of band [bandId] that may have a tip paid during [set]: a poll
+  /// reaches back a minute before its set, and device clocks differ.
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _setsAround(
+      FirebaseFirestore db, StoppedSet set, String bandId) async {
+    final session = set.session;
+    final found = await db
+        .collection('users/${set.uid}/bands/$bandId/sessions')
+        .where('startedAt',
+            isGreaterThanOrEqualTo: session.startedAt
+                .subtract(const Duration(days: 1))
+                .millisecondsSinceEpoch,
+            isLessThanOrEqualTo: session.endedAt!
+                .add(const Duration(minutes: 10))
+                .millisecondsSinceEpoch)
+        .get(_fromServer)
+        .timeout(kTransactionPatience);
+    return [
+      for (final other in found.docs)
+        if (other.id != session.id) other,
+    ];
+  }
+
+  static Set<Object?> _idsOf(Map<String, dynamic>? setDoc) => {
+        for (final tip in setDoc?['tips'] as List? ?? const [])
+          if (tip is Map) tip['id'],
+      };
+
+  /// Whether the tip was paid between the start and the end in [setDoc].
+  /// Without an end a set counts only as [running].
+  static bool _paidDuring(StripeTipReport report, Map<String, dynamic>? setDoc,
+      {bool running = false}) {
+    final paid = report.paidAtMs;
+    if (setDoc == null || paid == null) return false;
+    // Stripe's times are whole seconds: the second a set starts in is its own.
+    if (paid < _ms(setDoc, 'startedAt') ~/ 1000 * 1000) return false;
+    final end = (setDoc['endedAt'] as num?)?.toInt();
+    return end == null ? running : paid <= end;
+  }
+
   /// Lets the server put every tip of the set where it belongs. False: not
   /// done, try again later. A refusal counts as done, and so does a server that
   /// does not know the call.
@@ -321,6 +524,18 @@ class SetSettler {
   }
 }
 
+/// How far a stopped set got in the account.
+enum _Ended {
+  /// Not finished. Try again.
+  later,
+
+  /// There is nothing to finish: the band is gone, or another device plays on.
+  nothing,
+
+  /// The set has its end and its list there.
+  inAccount,
+}
+
 final setSettlerProvider = Provider<SetSettler>((ref) {
   final settler = SetSettler(
     store: ref.watch(localStoreProvider),
@@ -335,6 +550,7 @@ final setSettlerProvider = Provider<SetSettler>((ref) {
       return open ? ref.read(firestoreProvider) : null;
     },
     callFor: (uid) => ref.read(accountCallablesProvider)(uid),
+    readCards: (set, band) => ref.read(stoppedSetCardsProvider)(set, band),
     onChanged: () {
       if (ref.mounted) ref.read(stoppedSetsProvider.notifier).refresh();
     },

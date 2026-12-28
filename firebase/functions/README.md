@@ -576,19 +576,25 @@ npm run emulator        # auth, firestore and functions, to try things
 ```
 
 On other ports, pass a copy of `firebase.json` with `--config` and the functions
-port as `FUNCTIONS_PORT`. Both run the project `demo-livetips`. There is no Cloud KMS in the emulator, so
+port as `FUNCTIONS_PORT`. The tests run the project `demo-livetips-test`, the
+other one `demo-livetips`. There is no Cloud KMS in the emulator, so
 a demo project seals with a throwaway key from the source (`src/kms.ts`,
 `isLocalDemo`). That needs the emulator AND a project called `demo-…`; the
 deployed functions have neither, and `test/kms.test.ts` pins it.
 
-To let Stripe's test mode deliver to the emulator, open a tunnel to port 5001
-and put its address into `.env.local`, which git ignores and only the emulator
-reads:
+**Before you connect Stripe in the emulator,** open a tunnel to port 5001 and put
+its address into `.env.local`, which git ignores and only the emulator reads.
+Then restart the emulator:
 
 ```sh
 cloudflared tunnel --url http://127.0.0.1:5001
 echo 'STRIPE_WEBHOOK_BASE=https://<tunnel>/demo-livetips/europe-west1/stripeWebhook/stripe/webhook' > .env.local
 ```
+
+Without it the emulator would take the live address from `.env`, and Stripe
+would report your test payments to production. `stripeHookReserve` refuses that
+with reason `live-webhook-base`. The app only says that it did not work; the
+emulator's log names the file.
 
 ## Deploy
 

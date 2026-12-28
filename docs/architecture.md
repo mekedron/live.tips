@@ -440,6 +440,13 @@ A set starts, runs and stops without the server, and is put right when it is bac
   and deletes the record. A set that plays on elsewhere is left alone. An end that is already
   there stays, unless this device led the set until its own later stop. A stop for a sign-out
   leaves no record, and `forgetAccountBands` deletes those that wait.
+- **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
+  before the internet is back. So once such a set is finished in the account, `SetSettler` reads
+  Stripe once more for the time of the set, with the key of the set's own band and the links in the
+  record (`stoppedSetCardsProvider`). It adds a tip by its time of payment, and only one that is in
+  no other set and not in the general list. `settleSet` then completes the list. The record waits
+  while Stripe cannot be reached, and goes when the key is gone or refused. While a record waits,
+  the band's next set leaves tips paid during it alone.
 - **Back online**, the leader calls `settleSet` after its next confirmed lease.
 - **The status** follows Firestore's `isFromCache` and, for the leader, two failed renewals of the
   lease in a row: Firestore alone does not notice a connection that only went silent for a minute

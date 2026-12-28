@@ -196,6 +196,11 @@ class FirestoreRepository implements AccountDataRepository {
   final Map<String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
       _relayTipSubs = {};
 
+  /// The small queries of [keepNewestTips]. One goes when the query of the
+  /// band in [_relayTipSubs] has answered.
+  final Map<String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
+      _newestTipSubs = {};
+
   /// Cancels every listener. The repository must not be used afterwards.
   Future<void> dispose() async {
     final subs = [
@@ -205,6 +210,7 @@ class FirestoreRepository implements AccountDataRepository {
       ..._sessionSubs.values,
       ..._sessionTipSubs.values,
       ..._relayTipSubs.values,
+      ..._newestTipSubs.values,
     ];
     _bandsSub = null;
     _settingsSub = null;
@@ -212,6 +218,7 @@ class FirestoreRepository implements AccountDataRepository {
     _sessionSubs.clear();
     _sessionTipSubs.clear();
     _relayTipSubs.clear();
+    _newestTipSubs.clear();
     for (final sub in subs) {
       await sub?.cancel();
     }
@@ -619,10 +626,41 @@ class FirestoreRepository implements AccountDataRepository {
         .limit(LocalStore.relayHistoryCap)
         .snapshots()
         .listen((snap) {
+      // Not earlier: without a stored copy (a shared device), Firestore forgets
+      // the tips of a query that has ended.
+      unawaited(_newestTipSubs.remove(bandId)?.cancel());
       applyRelayTipsSnapshot(
         bandId,
         [for (final doc in snap.docs) doc.data()],
         fromCache: snap.metadata.isFromCache,
+      );
+    }, onError: _ignore);
+  }
+
+  /// The bell never holds more (functions `notifications.ts`,
+  /// MAX_NOTIFICATIONS).
+  static const _newestTips = 100;
+
+  /// Without a connection, the whole history finds in Firestore's own copy
+  /// what this query brought there.
+  @override
+  void keepNewestTips(String accountId) {
+    if (_noBand(accountId) ||
+        _relayTipSubs.containsKey(accountId) ||
+        _newestTipSubs.containsKey(accountId)) {
+      return;
+    }
+    _newestTipSubs[accountId] = _relayTipsCol(accountId)
+        .orderBy('createdAt', descending: true)
+        .limit(_newestTips)
+        .snapshots()
+        .listen((snap) {
+      // A part of the history proves nothing about the rest, wherever it came
+      // from.
+      applyRelayTipsSnapshot(
+        accountId,
+        [for (final doc in snap.docs) doc.data()],
+        fromCache: true,
       );
     }, onError: _ignore);
   }
@@ -828,7 +866,8 @@ class FirestoreRepository implements AccountDataRepository {
   Future<void> saveBandSettings(String accountId, BandSettings band) {
     _mirrorFor(accountId).bandSettings = band;
     // BandSettings serializes every key unconditionally, so a nested merge
-    // IS a wholesale replace here — no deletion bookkeeping needed.
+    // IS a wholesale replace here — no deletion bookkeeping needed. Only the
+    // currency of the song prices is left out when it is not known, and stays.
     return _bandDoc(accountId).set({
       'bandSettings': band.toJson(),
       'updatedAtMs': _nowMs,

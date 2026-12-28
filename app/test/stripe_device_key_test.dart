@@ -325,7 +325,9 @@ void main() {
     final songLink = w.stripe.addLink();
     final app = phone.container.read(appStateProvider.notifier);
     await app.updateBand(phone.app.band.copyWith(
-        songRequests: SongRequestSettings(enabled: true, songs: [
+        songRequests: SongRequestSettings(enabled: true, methods: const [
+      'stripe'
+    ], songs: [
       SongEntry(
         id: 'sng_1',
         title: 'Wonderwall',
@@ -346,7 +348,8 @@ void main() {
 
   /// The band is in account B, and nothing of it works in account A any more.
   Future<void> expectMovedToB(StripeWorld w, StripeDevice phone) async {
-    await pumpEventQueue();
+    // The song links are made after the connect.
+    await pumpEventQueue(times: 200);
     final links = {
       for (final link in w.stripe.links.entries)
         if (link.value['active'] == true) link.key: link.value['account'],

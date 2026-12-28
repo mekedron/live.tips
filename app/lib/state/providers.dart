@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show DocumentSnapshot, GetOptions, Source;
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
+import '../data/firebase/transact.dart';
 import '../data/fx_source.dart';
 import '../data/local_store.dart';
 import '../data/relay/firestore_tip_channel.dart';
@@ -340,16 +343,37 @@ class AppState {
     return effectiveRelayJar?.artistName ?? '';
   }
 
+  /// Dollars for a profile that has none.
+  String get currency => ownCurrency ?? 'usd';
+
   /// Without a tip link and a tip page it is the one the artist chose, else the
-  /// one of the profile's country. Dollars for a profile that has neither.
-  String get currency =>
+  /// one of the profile's country. Null for a profile that has neither.
+  String? get ownCurrency =>
       effectiveTipJar?.currency ??
       effectiveRelayJar?.currency ??
       activeAccount?.currency ??
       switch (activeAccount?.country) {
-        null => 'usd',
+        null => null,
         final country => currencyOfCountry(country),
       };
+
+  /// What fans pay for the band's songs in: the tip page shows them.
+  String get songCurrency => relayJar?.currency ?? currency;
+
+  /// Whether fans can request songs. Not while the prices are numbers in another
+  /// currency, whatever the switch was before that changed.
+  bool get takesSongRequests =>
+      band.songRequests.enabled && band.songRequests.pricedIn(songCurrency);
+
+  /// What the prices of the songs are in. Null when nobody can say: an app that
+  /// did not note it has forgotten the tip link and the tip page.
+  String? get knownSongCurrency =>
+      band.songRequests.currency ?? relayJar?.currency ?? ownCurrency;
+
+  /// Whether the currency [to] switches song requests off that fans can make
+  /// now. The artist is told before.
+  bool songsGoOff(String to) =>
+      !demo && takesSongRequests && knownSongCurrency != to;
 
   /// Whether these details change something at Stripe: what fans see on the
   /// payment page is written there.
@@ -1040,6 +1064,7 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<void> clearRelayJar(
       AccountDataRepository repo, String accountId) async {
     if (!hasBand(repo, accountId)) return;
+    keepCurrency(repo, accountId).ignore();
     await answeredSoon(repo.deleteRelaySecret(accountId));
     await answeredSoon(repo.clearRelayJar(accountId));
     await repo.clearRelayLinkReplaced(accountId);
@@ -1146,6 +1171,59 @@ class AppStateNotifier extends Notifier<AppState> {
     await saved;
   }
 
+  /// What fans pay for the songs of band [accountId] of [repo] in
+  /// ([AppState.songCurrency]).
+  static String songCurrencyOf(AccountDataRepository repo, String accountId) =>
+      _ownCurrencyOf(repo, accountId) ?? 'usd';
+
+  /// [AppState.ownCurrency] of band [accountId] of [repo], its tip page first.
+  static String? _ownCurrencyOf(AccountDataRepository repo, String accountId) {
+    final page = repo.readRelayJar(accountId)?.currency ??
+        repo.readTipJar(accountId)?.currency;
+    if (page != null) return page;
+    final entry =
+        repo.listBands().where((band) => band.id == accountId).firstOrNull;
+    final country = entry?.country;
+    return entry?.currency ??
+        (country == null ? null : currencyOfCountry(country));
+  }
+
+  /// Has to run before the currency of band [accountId] of [repo] can change:
+  /// from then on nobody could say what prices without a currency are in. When
+  /// nobody can say it now, the requests go off.
+  void noteSongCurrency(AccountDataRepository repo, String accountId) {
+    final songs = repo.readBandSettings(accountId).songRequests;
+    if (songs.currency != null || !songs.enabled && songs.songs.isEmpty) return;
+    final currency = _ownCurrencyOf(repo, accountId);
+    if (currency == null && !songs.enabled) return;
+    saveSongRequests(
+            repo,
+            accountId,
+            currency == null
+                ? songs.copyWith(enabled: false)
+                : songs.copyWith(currency: currency))
+        .ignore();
+  }
+
+  /// The profile of band [accountId] of [repo] gets the currency of its tip link
+  /// or tip page, before the last of them goes.
+  Future<void> keepCurrency(
+      AccountDataRepository repo, String accountId) async {
+    noteSongCurrency(repo, accountId);
+    final kept = repo.readTipJar(accountId)?.currency ??
+        repo.readRelayJar(accountId)?.currency;
+    final entry =
+        repo.listBands().where((band) => band.id == accountId).firstOrNull;
+    if (kept == null || entry == null || kept == entry.currency) return;
+    final saved = repo.upsertBandEntry(entry.copyWith(currency: kept));
+    // No entry in there while another account is open.
+    state = state.copyWith(
+        accounts: _registry
+            .withRenamed(accountId, entry.name, currency: kept)
+            .accounts);
+    await saved;
+  }
+
   /// Saves the amounts band [accountId] of [repo] suggests to fans, null for
   /// the usual ones, whichever band is open by now.
   Future<void> saveSuggestedAmounts(AccountDataRepository repo,
@@ -1170,6 +1248,7 @@ class AppStateNotifier extends Notifier<AppState> {
       AccountDataRepository repo, String accountId, String name,
       {String? country, String? currency, String? thankYouMessage}) async {
     if (!hasBand(repo, accountId)) return;
+    if (currency != null) noteSongCurrency(repo, accountId);
     final tipJar = repo.readTipJar(accountId)?.copyWith(displayName: name);
     final relayJar = repo.readRelayJar(accountId)?.copyWith(artistName: name);
     final saved = [
@@ -1542,6 +1621,8 @@ class AppStateNotifier extends Notifier<AppState> {
   /// webhook of a key the server held: returned is what it could not remove.
   Future<List<String>> disconnectStripe(
       AccountDataRepository repo, String accountId) async {
+    // First: the server's answer can be lost, and the link is gone then.
+    keepCurrency(repo, accountId).ignore();
     final stranded = await _forgetStripe(repo, accountId);
     await answeredSoon(repo.clearTipJar(accountId));
     if (state.accountId != accountId) return stranded;
@@ -1622,13 +1703,14 @@ final appStateProvider =
 /// Whether this device has anything set up at all — the question that
 /// decides whether the first-run pitch (WelcomeScreen) shows.
 ///
-/// True as soon as SOME band of the active profile has a name or a payment
-/// method, or a cloud account is signed in, or the device knows a cloud account
-/// it could sign back into. Only a device where none of that holds is genuinely
-/// on its first run; everywhere else the artist has something to come back to,
-/// and must land in the shell where the switcher, Settings and sign-out live —
-/// never on a marketing page with no chrome. A name is enough: the artist typed
-/// it, and may have left the payment method for later.
+/// True as soon as SOME band of the active profile has a name or holds data
+/// ([AccountDataRepository.accountHasData]), or a cloud account is signed in, or
+/// the device knows a cloud account it could sign back into. Only a device where
+/// none of that holds is genuinely on its first run; everywhere else the artist
+/// has something to come back to, and must land in the shell where the switcher,
+/// Settings and sign-out live — never on a marketing page with no chrome. A name is enough: the artist typed
+/// it, and may have left the payment method for later. So is data without a
+/// name: a band that was in use stays when its last payment method goes.
 ///
 /// Deliberately NOT "what there is to put on screen" — that is
 /// [activeProfileRenderProvider]'s question. Conflating the two is how
@@ -1650,10 +1732,9 @@ final deviceIsSetUpProvider = Provider<bool>((ref) {
   // A cloud snapshot can bring bands in after the first frame.
   ref.watch(repoRevisionProvider);
   final repo = ref.watch(accountDataRepositoryProvider);
-  return app.accounts.any((a) =>
-      a.name.trim().isNotEmpty ||
-      repo.readTipJar(a.id) != null ||
-      repo.readRelayJar(a.id) != null);
+  // "Nobody can say yet" (null) counts as data: it does not prove a new device.
+  return app.accounts.any(
+      (a) => a.name.trim().isNotEmpty || repo.accountHasData(a.id) != false);
 });
 
 /// What the ACTIVE profile has to put on screen — the other half of the
@@ -1987,6 +2068,76 @@ final stripeRequestsFactoryProvider =
                   httpClient: ref.read(stripeHttpClientProvider)()));
         });
 
+/// Reads the card tips of a stopped set from Stripe. The set's band need not be
+/// the open one, nor its account the open account, so everything comes from the
+/// set, the band's own document and the key store.
+final stoppedSetCardsProvider = Provider<StoppedSetCards>((ref) =>
+    (set, band) async {
+      final links = set.links;
+      final raw = band.data()?['stripeConnection'];
+      final connection = raw is Map
+          ? StripeConnection.fromJson(Map<String, dynamic>.from(raw))
+          : null;
+      // The band has moved to a webhook since: the server stores its card tips,
+      // those from before the move included.
+      if (links == null || (connection?.onDevices ?? false)) return null;
+      final StripeRequests requests;
+      if (connection != null) {
+        requests = ProxyStripeRequests(
+          invoke: ref.read(accountCallablesProvider)(set.uid),
+          bandId: set.bandId,
+          livemode: connection.livemode,
+        );
+      } else {
+        final key = await _keyOfBand(ref, band);
+        if (key == null || !ref.mounted) return null;
+        requests = StripeRequests(
+            StripeClient(key, httpClient: ref.read(stripeHttpClientProvider)()));
+      }
+      final source = StripeTipSource(requests,
+          paymentLinkId: links.paymentLinkId,
+          songLinks: links.songs,
+          onDispose: requests.close);
+      try {
+        await source.prime(set.session.startedAt, backfill: true);
+        await source.pollNew();
+        final reports = source.lastPoll?.reports ?? const [];
+        // A card tapped in person names no link. With a key of another Stripe
+        // account it is not this band's.
+        if (connection == null &&
+            reports.any((report) => report.tip.inPerson) &&
+            !await requests.linkVisible(links.paymentLinkId)) {
+          return null;
+        }
+        return reports;
+      } finally {
+        source.dispose();
+      }
+    });
+
+/// The key this device has for the band of [band], as
+/// [FirestoreRepository.readApiKey] finds it for the open account. A key store
+/// that cannot be read throws: that is not a missing key.
+Future<String?> _keyOfBand(
+    Ref ref, DocumentSnapshot<Map<String, dynamic>> band) async {
+  final secure = ref.read(secureStoreProvider);
+  // A key whose removal is not finished is gone already.
+  if (!ref
+      .read(localStoreProvider)
+      .readPendingSecretWipes()
+      .contains(band.id)) {
+    final own =
+        await secure.readDeviceKey(band.id) ?? await secure.readApiKey(band.id);
+    if (own != null) return own;
+  }
+  final secrets = await band.reference
+      .collection('secrets')
+      .doc('v1')
+      .get(const GetOptions(source: Source.server))
+      .timeout(kTransactionPatience);
+  return secrets.data()?['stripeKey'] as String?;
+}
+
 /// Live Stripe API surface for one-off calls (recent tips, jar setup), or
 /// null when in demo mode / signed out. Depends ONLY on the key — settings
 /// or jar changes must not tear down a client somebody may be awaiting.
@@ -2049,14 +2200,14 @@ final recentTipsProvider =
 
 /// The card tips stored for a band, in its sets and between them, newest
 /// first and each one once.
-List<Tip> storedCardTips(AccountDataRepository repo, String bandId) => {
+List<Tip> storedCardTips(AccountDataRepository repo, String bandId) =>
+    newestFirst([
       for (final tip in [
         ...repo.readRelayHistory(bandId),
         for (final session in repo.readSessionHistory(bandId)) ...session.tips,
       ])
-        if (tip.method == TipMethod.stripe) tip.id: tip,
-    }.values.toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        if (tip.method == TipMethod.stripe) tip,
+    ]);
 
 /// The device-local archive of tip-page (Revolut/MobilePay) tips for the
 /// ACTIVE band, newest first. This device is the only witness to these tips
