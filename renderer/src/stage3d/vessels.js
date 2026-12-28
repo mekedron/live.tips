@@ -28,14 +28,19 @@ export const CONTAINERS = [
   // `coinR` larger coins: small ones turn into noise in a big vessel.
   { key: 'caviar', kind: 'jar',    label: 'Caviar jar — 95 ml',  liters: 0.095, bodyD: 76,  bodyH: 50,  neckD: 64, lid: 'flat' },
   // Heap vessels: not transparent, so the money grows over the rim (heap.js).
+  // `standIn`: the model has a file of its own (vessel-files/), and until it is here this
+  // vessel of the same capacity stands in its place.
   { key: 'tin',    kind: 'heap',   label: 'Tin can — 0.3 L', model: 'tin', change: 'pour' },
   { key: 'mug',    kind: 'mug',    label: 'Beer mug — 0.5 L',    liters: 0.5,   bodyD: 82,  bodyH: 98,  fill: 0.97, handle: true },
   // Holds 100 like the beer mug, which an older app shows in its place.
   { key: 'hat',    kind: 'heap',   label: 'Hat with a feather', model: 'hat', change: 'pour' },
   { key: 'jar05',  kind: 'jar',    label: 'Jar — 0.5 L',         liters: 0.5,   bodyD: 98,  bodyH: 114, neckD: 74, sides: 8 },
+  { key: 'guitar-case', kind: 'heap', label: 'Guitar case', model: 'guitar-case', change: 'spill', standIn: 'jar05' },
   { key: 'jar1',   kind: 'jar',    label: 'Jar — 1 L',           liters: 1,     bodyD: 104, bodyH: 166, neckD: 88, lid: 'dome', clip: true },
+  { key: 'cauldron', kind: 'heap', label: 'Cauldron', model: 'cauldron', change: 'pour', standIn: 'jar1' },
   { key: 'jar2',   kind: 'jar',    label: 'Jar — 2 L',           liters: 2,     bodyD: 124, bodyH: 218, neckD: 74, lid: 'zinc' },
   { key: 'stage',  kind: 'stage',  label: 'Stage jar — stylized 2 L' },
+  { key: 'chest',  kind: 'heap',   label: 'Treasure chest', model: 'chest', change: 'shut', standIn: 'jar2' },
   { key: 'jar3',   kind: 'jar',    label: 'Jar — 3 L',           liters: 3,     bodyD: 190, bodyH: 212, neckD: 112, belly: 0.2, lid: 'button', coinR: 0.118 },
   { key: 'jar5',   kind: 'jar',    label: 'Pickle jar — 5 L',    liters: 5,     bodyD: 182, bodyH: 280, neckD: 146, lid: 'green', paper: 'pickle', coinR: 0.145 },
   { key: 'bucket', kind: 'heap',   label: 'Bucket — 10 L', model: 'bucket', change: 'pour' },
@@ -80,10 +85,51 @@ function hatBrim(d, a) {
 // of the rim hides everything deeper at the stage's 11° camera, and the first coin
 // has to be seen lying on something. `rim`: [radius, height] of a stiff edge, over which
 // the coins are poured (changeovers/pour.js); the hat's brim is soft.
+// Oblong vessels: `shade` stretches the contact shade, `table` are the places of the coins
+// that lie around a full one, `outline` its shape from above, for the tests.
+//   hinge  [y, z, angle] of a lid that shuts (changeovers/shut.js); 0 is closed
+//   chute  the ends of a case, over which its money runs (changeovers/spill.js)
+//   aside  [x, z] moves the full copies out and forward, where a long vessel needs the room
+//   copy   the size of its own full copy, the part `full` of the model; else a leather bag
 const HEAPS = {
   hat: { R: 1.24, footR: 0.66, topY: 1.1, mouthR: 0.62, heap: { floor: 0.875, height: 1.30, open: 0.735, openY: 1.0, r0: 0.60, r1: 1.02, brim: hatBrim } },
   tin: { R: 0.91, footR: 0.88, topY: 1.28, mouthR: 0.58, rim: [0.88, 1.28], heap: { floor: 1.145, height: 1.02, open: 0.80, openY: 1.28, r0: 0.50, r1: 0.86, brim: () => 1.25 } },
   bucket: { R: 1.05, footR: 0.80, topY: 1.24, mouthR: 0.62, rim: [0.99, 1.24], heap: { floor: 1.085, height: 1.12, open: 0.89, openY: 1.24, r0: 0.56, r1: 0.97, brim: () => 1.22 } },
+};
+
+HEAPS.chest = {
+  R: 1.06, footR: 1.0, shade: [1.02, 0.66], topY: 0.86, mouthR: 0.5, hinge: [0.86, -0.62, 102 * Math.PI / 180],
+  copy: { R: 1.20, H: 1.30, stack: 0.80, under: 1.20 },
+  outline: [[-1.06, 0.68], [1.06, 0.68], [1.06, -0.66], [-1.06, -0.66]],
+  table: [[-1.62, 0.36], [-1.36, 0.70], [-1.28, 0.10], [-0.98, 0.98], [-0.60, 0.90], [-0.22, 1.02], [0.20, 0.91], [0.56, 1.01], [0.94, 0.90], [1.30, 0.94], [1.27, 0.34], [1.60, 0.60]],
+  // behind it stands the lid, and no coin may lie in its hinge
+  heap: { floor: 0.735, height: 1.06, r0: 0.62, r1: 0.90, sx: 1.17, sz: 0.70,
+    // over the rim a coin may reach a little further, but not past the front: the lid presses it down there
+    taken: (x, y, z, c) => { const room = y < 0.95 ? c : c * 0.4; return z < -0.50 || z > 0.535 - room || Math.abs(x) > 0.955 - room; } },
+};
+
+HEAPS.cauldron = {
+  R: 0.97, footR: 0.80, topY: 1.29, mouthR: 0.55, rim: [0.91, 1.28],
+  heap: { floor: 1.155, height: 1.04, open: 0.79, openY: 1.27, r0: 0.50, r1: 0.88, brim: () => 1.26 },
+};
+
+// Half the width of the guitar case along its length, the neck to the right: OUT in
+// models-src/guitar-case.py. It stands turned by YAW.
+const YAW = 24 * Math.PI / 180;
+const CASE = [[-1.04, 0], [-1.03, 0.20], [-0.97, 0.42], [-0.82, 0.62], [-0.55, 0.74], [-0.28, 0.72], [-0.04, 0.585], [0.12, 0.545], [0.30, 0.565], [0.47, 0.60], [0.64, 0.545], [0.76, 0.40], [0.84, 0.275], [0.98, 0.235], [1.20, 0.235], [1.38, 0.265], [1.52, 0.265], [1.60, 0.20], [1.63, 0]];
+function caseHalf(a) {
+  const i = CASE.findIndex(([x]) => a <= x);
+  if (i < 1) return 0;
+  const [p, q] = [CASE[i - 1], CASE[i]];
+  return p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]);
+}
+HEAPS['guitar-case'] = {
+  R: 1.30, footR: 1.0, shade: [1.10, 0.80], topY: 0.44, mouthR: 0.5, aside: [0.10, 0.40],
+  chute: { left: [1.04, 0.42], right: [1.63, 0.42], yaw: YAW },
+  outline: [...CASE, ...CASE.slice(1, -1).reverse().map(([a, w]) => [a, -w])].map(([a, z]) => [a * Math.cos(YAW) + z * Math.sin(YAW), z * Math.cos(YAW) - a * Math.sin(YAW)]),
+  table: [[-1.62, 0.66], [-1.30, 0.40], [-1.28, 0.86], [-0.94, 1.02], [1.02, 0.34], [0.34, 0.86], [0.66, 1.00], [0.74, 0.62], [1.06, 0.84], [1.38, 0.62], [1.42, 1.00], [1.74, 0.80]],
+  heap: { floor: 0.305, height: 1.06, r0: 0.60, r1: 0.90, sx: 1.0, sz: 0.74, yaw: YAW,
+    taken: (x, y, z, c) => z < -0.60 || (y < 0.50 && Math.abs(z) > caseHalf(x) - 0.10 - c * 0.8) },
 };
 
 function shapeSpec(c) {
@@ -94,7 +140,7 @@ function shapeSpec(c) {
       coinR: 0.15, coinH: 0.032, layerStep: 0.031, ...size,
       dropY: heap.floor + heap.height + 0.25,
       fillBottom: heap.floor, fillTop: heap.floor + heap.height,
-      rIn: (y) => (y < heap.openY ? heap.open : 9),
+      rIn: (y) => (y < heap.openY ? heap.open : 9), // an oblong one has no round neck
     };
   }
   if (c.kind === 'stage') {

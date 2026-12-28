@@ -11,6 +11,9 @@ characters of a real festival, film, game or company.
 | `hat.glb` | Felt hat with a feather | live.tips, `models-src/hat.py` | as this repository | 2026-12-27 | none |
 | `tin.glb` | Old tin can with its lid bent open | live.tips, `models-src/tin.py` | as this repository | 2026-12-27 | none |
 | `bucket.glb` | Wooden pail with iron hoops | live.tips, `models-src/bucket.py` | as this repository | 2026-12-27 | none |
+| `chest.glb` | Treasure chest with its lid, and its small closed copy | live.tips, `models-src/chest.py` | as this repository | 2026-12-28 | none |
+| `cauldron.glb` | Iron cauldron with a wooden ladle | live.tips, `models-src/cauldron.py` | as this repository | 2026-12-28 | none |
+| `guitar-case.glb` | Open guitar case with invented stickers | live.tips, `models-src/guitar-case.py` | as this repository | 2026-12-28 | none |
 | `bag.glb` | Leather money bag, open and closed | live.tips, `models-src/bag.py` | as this repository | 2026-12-27 | none |
 | `fair.glb` | Medieval fair: booth, table, meadow, in the light of the day and of the evening | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |
 | `fair-sky.jpg` | Medieval fair: tents, trees and castle far away | live.tips, `models-src/fair.py` | as this repository | 2026-12-27 | none |

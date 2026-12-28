@@ -36,10 +36,11 @@ export function shelfLayout(cls, spec, copy) {
   const scale = Math.min((wide ? 0.78 : 0.58) * k / copy.H, (wide ? 0.29 : 0.215) * k / copy.R);
   const r = copy.R * scale;
   const step = r * 2 + 0.03 * k;
-  const x0 = Math.max((wide ? 1.55 : 1.34) * k, spec.R * (copy.under || 1) + r + 0.1 * k);
+  const [out, forward] = spec.aside || [0, 0];
+  const x0 = Math.max((wide ? 1.55 : 1.34) * k, spec.R * (copy.under || 1) + r + 0.1 * k) + (wide ? out * k : 0);
   const rise = copy.H * scale * copy.stack;
   const perSide = SIDE_CAPACITY[cls], flat = !copy.stack;
-  const zBack = (flat ? -0.78 : -0.55) * k, deep = r * 1.9;
+  const zBack = (flat ? -0.78 : -0.55) * k + forward * k, deep = r * 1.9;
   return {
     cls, scale, r, step, x0, perSide,
     capacity: perSide * 2,

@@ -74,8 +74,8 @@ export function createBridge() {
   // Uncaught errors before `ready` are fatal (the host falls back to another
   // stage style); after `ready` they are reported but the show goes on.
   addEventListener('error', (e) => {
-    // a scene file that arrived broken: the stage goes on without it (scenes/files.js)
-    if (/\/scene-[\w-]+\.js/.test(e.filename || '')) return;
+    // a scene or vessel file that arrived broken: the stage goes on without it (scenes/files.js)
+    if (/\/(scene|vessel)-[\w-]+\.js/.test(e.filename || '')) return;
     emit({ type: 'error', message: String(e.message || e), fatal: !ready });
   });
   addEventListener('unhandledrejection', (e) => {

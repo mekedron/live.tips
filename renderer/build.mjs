@@ -1,7 +1,8 @@
 /**
  * Builds the stage library into the Flutter app's assets, app/assets/stage/:
- *   stage.js          the first file: everything shared, all vessels, the built-in scene
+ *   stage.js          the first file: everything shared, most vessels, the built-in scene
  *   scene-<name>.js   one for each file named in src/stage3d/scenes/index.js
+ *   vessel-<name>.js  one for each file named in src/stage3d/vessel-files/index.js
  *   index.html        only the version in its link to stage.js
  *
  * The files are COMMITTED so `flutter build` never needs node. Re-run
@@ -9,7 +10,7 @@
  * `npm run watch` rebuilds on save (pair with a static server + dev.html).
  *
  * Every file has a version, a hash of its content. stage.js holds the versions of its
- * scene files and takes no others; index.html holds the version of stage.js. So files of
+ * scene and vessel files and takes no others; index.html holds the version of stage.js. So files of
  * two builds never run together (src/stage3d/scenes/files.js).
  */
 import * as esbuild from 'esbuild';
@@ -74,16 +75,20 @@ const versionOf = (text) => createHash('sha256').update(text).digest('hex').slic
 const kb = (text) => `${(gzipSync(text, { level: 9 }).length / 1024).toFixed(0)} KB packed`;
 
 async function buildAll() {
-  const { outputFiles: [index] } = await esbuild.build({ ...options, format: 'esm', entryPoints: [join(src, 'scenes', 'index.js')] });
-  const { SCENE_FILES } = await import(`data:text/javascript;base64,${Buffer.from(index.contents).toString('base64')}`);
-  const files = [...new Set(Object.values(SCENE_FILES).flat())];
+  const listIn = async (dir) => {
+    const { outputFiles: [index] } = await esbuild.build({ ...options, format: 'esm', entryPoints: [join(src, dir, 'index.js')] });
+    return import(`data:text/javascript;base64,${Buffer.from(index.contents).toString('base64')}`);
+  };
+  const { SCENE_FILES } = await listIn('scenes'), { VESSEL_FILES } = await listIn('vessel-files');
+  const files = [...new Set([...Object.values(SCENE_FILES), ...Object.values(VESSEL_FILES)].flat())];
+  const isVessel = (name) => name.startsWith('vessel-');
 
   const names = Object.fromEntries(await Promise.all(Object.entries(LENT).map(async ([k, f]) => [k, await exportsOf(f)])));
   const versions = {}, written = {};
   await Promise.all(files.map(async (name) => {
     const { outputFiles: [f] } = await esbuild.build({
       ...options,
-      entryPoints: [join(src, 'scenes', `${name}.js`)],
+      entryPoints: [isVessel(name) ? join(src, 'vessel-files', `${name.slice(7)}.js`) : join(src, 'scenes', `${name}.js`)],
       globalName: 'S',
       plugins: [fromKit(names), packedModels],
       // a scene uses something that is missing in scenes/three.js
@@ -91,7 +96,7 @@ async function buildAll() {
     });
     const make = `function(kit){${f.text.trim()}return S.default}`;
     versions[name] = versionOf(make);
-    written[`scene-${name}.js`] = `__stageScene(${JSON.stringify(name)},"${versions[name]}",${make});\n`;
+    written[isVessel(name) ? `${name}.js` : `scene-${name}.js`] = `__stageScene(${JSON.stringify(name)},"${versions[name]}",${make});\n`;
   }));
   const sorted = Object.fromEntries(files.map((f) => [f, versions[f]]));
 
@@ -113,7 +118,7 @@ async function buildAll() {
   if (!link.test(page)) throw new Error('index.html: no link to stage.js');
   await writeFile(join(out, 'index.html'), page.replace(link, `<script src="stage.js?v=${versionOf(stage.text)}">`));
   await Promise.all(Object.entries(written).map(([name, text]) => writeFile(join(out, name), text)));
-  for (const f of await readdir(out)) if (/^scene-.*\.js$/.test(f) && !written[f]) await rm(join(out, f));
+  for (const f of await readdir(out)) if (/^(scene|vessel)-.*\.js$/.test(f) && !written[f]) await rm(join(out, f));
 
   for (const name of Object.keys(written).sort()) console.log(name.padEnd(24), kb(written[name]));
 }
