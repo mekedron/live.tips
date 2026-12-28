@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Everything secret lives in the platform keychain/keystore — except in the
@@ -35,10 +37,17 @@ class SecureStore {
   /// Runs [work] once everything else that changes the Stripe key of band
   /// [bandId] in several steps is through. [work] must not ask for a turn of
   /// the same band itself, [wipeAccount] included: it would wait for ever.
-  Future<T> inTurn<T>(String bandId, Future<T> Function() work) {
-    final result = (_turns[bandId] ?? Future.value()).then((_) => work());
-    _turns[bandId] = result.then((_) {}, onError: (_) {});
-    return result;
+  Future<T> inTurn<T>(String bandId, Future<T> Function() work) async {
+    final before = _turns[bandId];
+    final done = Completer<void>();
+    _turns[bandId] = done.future;
+    try {
+      if (before != null) await before;
+      return await work();
+    } finally {
+      if (identical(_turns[bandId], done.future)) _turns.remove(bandId);
+      done.complete();
+    }
   }
 
   static String _deviceKey(String bandId) => '${kDeviceKeyBase}_$bandId';
