@@ -132,9 +132,7 @@ class _PracticeTipScreenState extends ConsumerState<PracticeTipScreen> {
     final snapshot = StageSnapshot.fromState(
       LiveState(session: _session, lastTip: _lastTip),
     );
-    // Always dark, as on the night.
-    return Theme(
-      data: buildDarkTheme(),
+    return StageTheme(
       child: Scaffold(
         backgroundColor: kStageBlack,
         body: LayoutBuilder(builder: (context, box) {

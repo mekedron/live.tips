@@ -138,6 +138,8 @@ void main() {
 
     // The tip falls by itself, into an empty jar.
     expect(find.text('Practice'), findsOneWidget);
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light,
+        reason: 'the clock stays readable on the dark stage');
     await tester.pump(const Duration(seconds: 2));
     expect(find.textContaining('Anna'), findsWidgets);
     expect(find.text('€5'), findsWidgets);

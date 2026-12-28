@@ -88,7 +88,7 @@ final webManifestProvider =
 
 /// Carries the choice to where the next start looks for it: the signed-in
 /// account, and the version on the Home Screen, which opens without the link.
-/// Watched by RootGate.
+/// Watched by LiveTipsApp.
 final newFlowUpkeepProvider = Provider<void>((ref) {
   if (ref.watch(newFlowReleaseProvider) != NewFlow.link) return;
   // The shared tablet of a bar is not the artist's to choose for.

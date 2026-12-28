@@ -42,6 +42,11 @@ class LiveTipsApp extends ConsumerWidget {
     final localeCode = ref.watch(
       appStateProvider.select((s) => s.settings.localeCode),
     );
+    // Kept alive here, where no route covers it. A covered screen pauses what it
+    // watches, and would work the answer out again in the middle of the build
+    // that uncovers it.
+    ref.listen(newFlowProvider, (_, _) {});
+    ref.listen(newFlowUpkeepProvider, (_, _) {});
     return MaterialApp(
       title: 'live.tips',
       debugShowCheckedModeBanner: false,
@@ -160,7 +165,6 @@ class RootGate extends ConsumerWidget {
     // Alive from the first frame, whatever screen that is: only a device that
     // is still empty can tell that the artist who sets it up is new.
     ref.watch(newsMarksProvider.notifier);
-    ref.watch(newFlowUpkeepProvider);
     if (kind == DeviceKind.venue) return const VenueGate();
     final app = ref.watch(appStateProvider);
     if (kind == DeviceKind.demo && !app.demo) {

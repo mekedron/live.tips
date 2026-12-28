@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/features/onboarding/method_select_screen.dart';
+import 'package:live_tips/state/new_flow.dart';
+
 import 'helpers.dart';
 
 /// Tall surface: the screen is a lazy ListView, and the warning card plus
@@ -12,6 +14,7 @@ Future<void> _pump(WidgetTester tester) async {
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [newFlowReleaseProvider.overrideWithValue(NewFlow.off)],
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
         locale: const Locale('en'),
