@@ -82,6 +82,7 @@
   "history.stat_avg": "Keskimääräinen tippi",
   "history.stat_sessions": "Sessiot",
   "history.stat_tips": "Tipit",
+  "history.stats_note": "Tässä lasketaan vain sessioidesi tipit.",
   "history.tab_sessions": "Sessiot",
   "history.tab_tips": "Tipit",
   "history.tips_empty": "Ei vielä tippejä — ne kaikki näkyvät täällä.",

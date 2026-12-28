@@ -327,11 +327,7 @@ class _DesktopHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final url = app.activeQrUrl;
-    // Cloud mirrors fill in asynchronously — re-read when a snapshot lands.
-    ref.watch(repoRevisionProvider);
-    final sessions = ref
-        .read(accountDataRepositoryProvider)
-        .readSessionHistory(app.storageId);
+    final sessions = watchSavedSessions(ref, app.storageId);
     final last = sessions.isEmpty ? null : sessions.last;
 
     return SingleChildScrollView(
@@ -1407,7 +1403,11 @@ class _LastSessionCard extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    formatAmount(session.totalMinor, session.currency),
+                    formatAmount(
+                      session.totalMinor,
+                      session.currency,
+                      approximate: session.isMixedCurrency,
+                    ),
                     style: moneyStyle(34, c.text),
                   ),
                 ),
@@ -1445,13 +1445,17 @@ class _LastSessionCard extends StatelessWidget {
           if (session.count > 0)
             row(
               context.s.t('home.stat.average_tip'),
-              formatAmount(session.averageMinor, session.currency),
+              formatAmount(
+                session.averageMinor,
+                session.currency,
+                approximate: session.isMixedCurrency,
+              ),
             ),
-          if (session.biggest != null)
+          if (session.biggest case final biggest?)
             row(
               context.s.t('home.stat.biggest_tip'),
-              '${formatAmount(session.biggest!.amountMinor, session.currency)}'
-              ' · ${session.biggest!.displayName}',
+              '${formatAmount(biggest.amountMinor, biggest.currency)}'
+              ' · ${biggest.displayName}',
             ),
         ],
       ),
