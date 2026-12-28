@@ -162,6 +162,8 @@
   "live.connecting": "Verbinden…",
   "live.connection_trouble": "Verbindingsproblemen",
   "live.done": "Klaar",
+  "live.ended_elsewhere_body": "De set is op een ander apparaat gestopt.",
+  "live.ended_elsewhere_title": "Deze set is afgelopen",
   "live.goal_reached_title": "🎉 Doel bereikt!",
   "live.keep_going": "Ga door",
   "live.keep_running": "Laten doorlopen",

@@ -162,6 +162,8 @@
   "live.connecting": "Łączenie…",
   "live.connection_trouble": "Problem z połączeniem",
   "live.done": "Gotowe",
+  "live.ended_elsewhere_body": "Zakończono ją na innym urządzeniu.",
+  "live.ended_elsewhere_title": "Ta sesja się skończyła",
   "live.goal_reached_title": "🎉 Cel osiągnięty!",
   "live.keep_going": "Kontynuuj",
   "live.keep_running": "Nie przerywaj",

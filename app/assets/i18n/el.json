@@ -161,6 +161,8 @@
   "live.connecting": "Σύνδεση…",
   "live.connection_trouble": "Πρόβλημα σύνδεσης",
   "live.done": "Έτοιμο",
+  "live.ended_elsewhere_body": "Σταμάτησε σε άλλη συσκευή.",
+  "live.ended_elsewhere_title": "Αυτό το σετ τελείωσε",
   "live.goal_reached_title": "🎉 Ο στόχος επιτεύχθηκε!",
   "live.keep_going": "Συνέχισε",
   "live.keep_running": "Άφησέ την ενεργή",

@@ -477,7 +477,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       debugPrint('cloud session: claim refused: ${e.runtimeType}');
       _teardown();
       await _repo.clearActiveSession(_bandId);
-      _events.onRemoteEnded();
+      _events.onRefused();
     } finally {
       _claiming = false;
     }
@@ -1130,6 +1130,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {
+    if (_stopping) {
+      if (durable) await _saveStopped(session);
+      return;
+    }
     _stopping = true;
     final endedAt = session.endedAt ??= DateTime.now();
     final led = _isLeader || !_claimed;
@@ -1185,6 +1189,30 @@ class CloudSessionCoordinator implements SessionCoordinator {
     await _commitArchive(
         _sessionDoc.set({...session.toJson(), 'updatedAtMs': _nowMs}));
     await _repo.clearActiveSession(_bandId);
+  }
+
+  /// A sign-out after a normal stop. The settler has the set by now, and the
+  /// server may already have added tips to the list it wrote. So the settler
+  /// goes first, and the list is written here only when it did not get there.
+  Future<void> _saveStopped(LiveSession session) async {
+    await _settler.run().timeout(commitTimeout, onTimeout: () {});
+    if (!_settler.holds(_uid, session.id) && await _isArchived()) return;
+    await _commitArchive(
+        _sessionDoc.set({...session.toJson(), 'updatedAtMs': _nowMs}));
+  }
+
+  /// Whether the server has the set with its end. The settler also drops a set
+  /// that the server refused.
+  Future<bool> _isArchived() async {
+    try {
+      final snap = await _sessionDoc
+          .get(const GetOptions(source: Source.server))
+          .timeout(commitTimeout);
+      return snap.data()?['endedAt'] != null;
+    } catch (e) {
+      debugPrint('cloud session: archive not read: ${e.runtimeType}');
+      return false;
+    }
   }
 
   /// The server puts a tip into the running set until the set is marked as

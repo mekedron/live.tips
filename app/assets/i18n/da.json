@@ -162,6 +162,8 @@
   "live.connecting": "Forbinder…",
   "live.connection_trouble": "Forbindelsesproblemer",
   "live.done": "Færdig",
+  "live.ended_elsewhere_body": "Det blev stoppet på en anden enhed.",
+  "live.ended_elsewhere_title": "Dette sæt er slut",
   "live.goal_reached_title": "🎉 Mål nået!",
   "live.keep_going": "Fortsæt",
   "live.keep_running": "Lad køre videre",
