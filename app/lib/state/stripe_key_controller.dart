@@ -1149,7 +1149,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           ref.read(deviceKindProvider) == DeviceKind.venue) {
         throw const StripeConnectException(StripeConnectFailure.server);
       }
-      await _connector(repo).adopt(bandId, key);
+      try {
+        await _connector(repo).adopt(bandId, key);
+      } finally {
+        await _showLeftovers();
+      }
       if (_isOpen(bandId)) {
         _known = _nowIn(repo, bandId);
         await ref

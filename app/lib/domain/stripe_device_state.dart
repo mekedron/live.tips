@@ -10,6 +10,7 @@ class StripeDeviceState {
     this.unfitTold,
     this.reservedId,
     this.reservedOver,
+    this.reservedJar,
     this.pendingJar,
     this.leavingLinks = const [],
     this.leavingName,
@@ -31,11 +32,16 @@ class StripeDeviceState {
   /// once.
   final String? unfitTold;
 
-  /// The connection id of a connect that is under way or was interrupted.
+  /// The connection id of a connect that is under way or was interrupted. Its
+  /// webhook is at Stripe, unless the app never heard an answer.
   final String? reservedId;
 
   /// The connection that connect was going to replace.
   final String? reservedOver;
+
+  /// The tip link [reservedId] is for. The webhook is in the Stripe account of
+  /// that link, wherever the band is now.
+  final TipJar? reservedJar;
 
   /// The tip link made for that connect, when it needed a new one.
   final TipJar? pendingJar;
@@ -105,6 +111,7 @@ class StripeDeviceState {
     Object? unfitTold = _unset,
     Object? reservedId = _unset,
     Object? reservedOver = _unset,
+    Object? reservedJar = _unset,
     Object? pendingJar = _unset,
     List<String>? leavingLinks,
     Object? leavingName = _unset,
@@ -125,6 +132,8 @@ class StripeDeviceState {
         reservedOver: reservedOver == _unset
             ? this.reservedOver
             : reservedOver as String?,
+        reservedJar:
+            reservedJar == _unset ? this.reservedJar : reservedJar as TipJar?,
         pendingJar:
             pendingJar == _unset ? this.pendingJar : pendingJar as TipJar?,
         leavingLinks: leavingLinks ?? this.leavingLinks,
@@ -148,10 +157,8 @@ class StripeDeviceState {
         unfitTold: json['unfitTold'] as String?,
         reservedId: json['reservedId'] as String?,
         reservedOver: json['reservedOver'] as String?,
-        pendingJar: json['pendingJar'] is Map
-            ? TipJar.fromJson(
-                Map<String, dynamic>.from(json['pendingJar'] as Map))
-            : null,
+        reservedJar: _jar(json['reservedJar']),
+        pendingJar: _jar(json['pendingJar']),
         leavingLinks: [
           for (final id in json['leavingLinks'] as List? ?? const [])
             if (id is String) id,
@@ -173,11 +180,15 @@ class StripeDeviceState {
         reportedAtMs: (json['reportedAtMs'] as num?)?.toInt(),
       );
 
+  static TipJar? _jar(Object? json) =>
+      json is Map ? TipJar.fromJson(Map<String, dynamic>.from(json)) : null;
+
   Map<String, dynamic> toJson() => {
         'unfitFor': ?unfitFor,
         'unfitTold': ?unfitTold,
         'reservedId': ?reservedId,
         'reservedOver': ?reservedOver,
+        'reservedJar': ?reservedJar?.toJson(),
         'pendingJar': ?pendingJar?.toJson(),
         if (leavingLinks.isNotEmpty) 'leavingLinks': leavingLinks,
         'leavingName': ?leavingName,
