@@ -268,6 +268,7 @@ class CloudMigrator {
     await bandDoc.set({
       'name': band.name,
       'createdAtMs': band.createdAtMs,
+      'country': ?band.country,
       if (tipJar != null) 'tipJar': tipJar.toJson(),
       if (relayJar != null) 'relayJar': relayJar.toJson(),
       if (bandSettings != null) 'bandSettings': bandSettings.toJson(),
