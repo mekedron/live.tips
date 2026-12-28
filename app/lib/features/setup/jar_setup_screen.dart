@@ -66,10 +66,12 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       _currency = app.tipJar!.currency;
       _thanksController.text = app.tipJar!.thankYouMessage;
       _appliedThanksDefault = true;
-    } else if (app.relayJar != null) {
+    } else {
       // Adding Stripe to a band that already has a relay jar: match its
       // currency so the two never diverge (e.g. relay in EUR, Stripe in USD).
-      _currency = app.relayJar!.currency;
+      _currency = app.relayJar?.currency ??
+          app.activeAccount?.currency ??
+          _currency;
     }
   }
 
@@ -81,7 +83,10 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     // the existing message above.
     if (!_appliedThanksDefault) {
       _appliedThanksDefault = true;
-      _thanksController.text = context.s.t('setup.thanks_default');
+      final app = ref.read(appStateProvider);
+      _thanksController.text = app.relayJar?.message ??
+          app.activeAccount?.thankYouMessage ??
+          context.s.t('setup.thanks_default');
     }
   }
 

@@ -18,9 +18,13 @@ import 'practice_tip_screen.dart';
 final timeZoneProvider = Provider<String?>((ref) => deviceTimeZone());
 
 /// Whether the currency of the open profile is still the one of its country:
-/// nothing holds one of its own yet.
-bool currencyFollowsCountry(AppState app) =>
-    app.tipJar == null && app.relayJar == null;
+/// nothing holds one of its own yet, and the artist chose no other.
+bool currencyFollowsCountry(AppState app) {
+  final country = app.activeAccount?.country;
+  return app.tipJar == null &&
+      app.relayJar == null &&
+      (country == null || app.currency == currencyOfCountry(country));
+}
 
 /// The amounts a profile paid in [currency] starts to suggest to fans, around a
 /// usual small tip: 2, 5 and 10 euro, but 40, 100 and 200 baht. The app's usual

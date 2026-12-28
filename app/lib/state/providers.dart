@@ -340,11 +340,12 @@ class AppState {
     return effectiveRelayJar?.artistName ?? '';
   }
 
-  /// Without a tip link and a tip page it is the one of the profile's country.
-  /// Dollars for a profile that was never asked for one.
+  /// Without a tip link and a tip page it is the one the artist chose, else the
+  /// one of the profile's country. Dollars for a profile that has neither.
   String get currency =>
       effectiveTipJar?.currency ??
       effectiveRelayJar?.currency ??
+      activeAccount?.currency ??
       switch (activeAccount?.country) {
         null => 'usd',
         final country => currencyOfCountry(country),
@@ -1106,15 +1107,20 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Renames band [accountId] of [repo] everywhere local: the registry (the
   /// switcher's label) and both jars' embedded names. Pushing the new name to
   /// the relay stays the caller's job (best effort, needs the network).
-  /// [country] goes with it when the artist was asked for both.
+  /// [country], [currency] and [thankYouMessage] go with it when the artist was
+  /// asked for them, and stay as they are when null. They reach the profile
+  /// only, not its jars.
   Future<void> renameBand(
       AccountDataRepository repo, String accountId, String name,
-      {String? country}) async {
+      {String? country, String? currency, String? thankYouMessage}) async {
     if (!hasBand(repo, accountId)) return;
     final tipJar = repo.readTipJar(accountId)?.copyWith(displayName: name);
     final relayJar = repo.readRelayJar(accountId)?.copyWith(artistName: name);
     final saved = [
-      _renameInRegistry(repo, accountId, name, country: country),
+      _renameInRegistry(repo, accountId, name,
+          country: country,
+          currency: currency,
+          thankYouMessage: thankYouMessage),
       if (tipJar != null) repo.saveTipJar(accountId, tipJar),
       if (relayJar != null) repo.saveRelayJar(accountId, relayJar),
     ];
@@ -1126,18 +1132,24 @@ class AppStateNotifier extends Notifier<AppState> {
 
   Future<void> _renameInRegistry(
       AccountDataRepository repo, String accountId, String name,
-      {String? country}) async {
+      {String? country, String? currency, String? thankYouMessage}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     final entry =
         repo.listBands().where((band) => band.id == accountId).firstOrNull;
     if (entry == null) return;
-    final saved = repo.upsertBandEntry(
-        entry.copyWith(name: trimmed, country: country));
+    final saved = repo.upsertBandEntry(entry.copyWith(
+        name: trimmed,
+        country: country,
+        currency: currency,
+        thankYouMessage: thankYouMessage));
     // No entry in there while another account is open.
     state = state.copyWith(
         accounts: _registry
-            .withRenamed(accountId, trimmed, country: country)
+            .withRenamed(accountId, trimmed,
+                country: country,
+                currency: currency,
+                thankYouMessage: thankYouMessage)
             .accounts);
     await saved;
   }
