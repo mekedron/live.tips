@@ -230,6 +230,10 @@ class DemoTipSource extends TipSource {
   DemoTipSource({Random? random}) : _random = random ?? Random();
 
   final Random _random;
+
+  /// A tip counts in one set, by its id, and the next set counts from 1 again.
+  final String _run =
+      DateTime.now().microsecondsSinceEpoch.toRadixString(36);
   int _counter = 0;
   bool _first = true;
 
@@ -272,7 +276,7 @@ class DemoTipSource extends TipSource {
           ? (_random.nextBool() ? TipMethod.revolut : TipMethod.mobilepay)
           : TipMethod.stripe;
       return Tip(
-        id: 'demo_$_counter',
+        id: 'demo_${_run}_$_counter',
         amountMinor: _amounts[_random.nextInt(_amounts.length)],
         currency: 'usd',
         createdAt: DateTime.now(),

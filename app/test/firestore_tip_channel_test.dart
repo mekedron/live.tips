@@ -424,6 +424,15 @@ void main() {
     channel.applySnapshot(const [], fromCache: false);
     await pumpEventQueue();
     expect(statuses, [RelayHealth.connecting, RelayHealth.ok]);
+
+    // From the cache after that: the internet is gone, until the server is
+    // back.
+    channel.applySnapshot(const [], fromCache: true);
+    await pumpEventQueue();
+    expect(statuses.last, RelayHealth.down);
+    channel.applySnapshot(const [], fromCache: false);
+    await pumpEventQueue();
+    expect(statuses.last, RelayHealth.ok);
   });
 
   test('an unreachable relay is down, and retried', () async {
