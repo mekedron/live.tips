@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/stripe/stripe_catch_up.dart';
 import 'package:live_tips/data/stripe/stripe_hook_api.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -215,6 +216,9 @@ void main() {
       'startedAt': last.startedAt.millisecondsSinceEpoch,
       'endedAt': last.endedAt!.millisecondsSinceEpoch,
     });
+    await pumpEventQueue();
+    (phone.container.read(accountDataRepositoryProvider) as FirestoreRepository)
+        .applySessionsSnapshot(StripeWorld.band, const [], fromCache: true);
 
     answer = () async => 1;
     await set_.pollNow();
