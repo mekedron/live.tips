@@ -2098,6 +2098,7 @@ export function createStage(ctx) {
     return Math.max(0, spawnedN - air.length - started - drainedDone.size);
   }
 
+  let drawn = false; // the first picture is there
   const loop = () => {
     const now = performance.now();
     const dt = Math.min(0.05, (now - lastT) / 1000);
@@ -2191,6 +2192,7 @@ export function createStage(ctx) {
 
     updateCamera(clockTime);
     renderFrame();
+    if (!drawn) { drawn = true; ctx.drawn(); }
 
     // smoothed frame time, kept only for the perf() readout the host polls —
     // quality never auto-drops from it (the performer's pick stands).
@@ -2561,7 +2563,7 @@ export function createStage(ctx) {
   renderer.setAnimationLoop(loop);
   // Announce from boot, not from the render loop: an embedded WebView can
   // sit paused/invisible at init and the first frame may be far away — the
-  // host only needs the handshake to complete.
+  // host only needs the handshake to complete. `drawn` follows with the first frame.
   ctx.ready();
   // A file did not arrive in time: the built-in scene or the stand-in shows, and the
   // chosen one follows.

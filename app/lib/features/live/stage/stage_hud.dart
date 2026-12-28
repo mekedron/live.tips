@@ -132,6 +132,7 @@ class StageHud extends StatelessWidget {
                                 'current': formatAmount(
                                   s.totalMinor,
                                   s.currency,
+                                  approximate: s.approximateTotal,
                                 ),
                                 'goal': formatAmount(s.goalMinor, s.currency),
                                 'pct': goalPctRounded,

@@ -291,7 +291,10 @@ class BandChip extends ConsumerWidget {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
     final name = app.displayName.isEmpty
-        ? context.s.t('widgets.profile_switcher.new_profile')
+        // No profile is open yet: it is still loading.
+        ? context.s.t(app.accountId.isEmpty
+            ? 'widgets.profile_switcher.your_profile'
+            : 'widgets.profile_switcher.new_profile')
         : app.displayName;
     return Material(
       color: c.chip,

@@ -686,6 +686,11 @@ test('files: the chosen scene shows from the start, and only its file is asked f
   const asked = s.w.__asked.join();
   return [...shows(s, 'pub'), ...readyOnce(s), ...(asked === 'pub' ? [] : [`asked for ${asked}`]), ...settled(s, { banked: 0, level: 0.5 })];
 });
+test('the first picture is told once, after `ready` and not before it is drawn', { scene: 'abstract', first: 0 }, async (s) => {
+  const told = () => s.w.__log.map((m) => m.type).filter((t) => t === 'ready' || t === 'drawn').join();
+  const before = told(); s.pump(1); const after = told();
+  return [...(before === 'ready' ? [] : [`before the first frame: ${before}`]), ...(after === 'ready,drawn' ? [] : [`after it: ${after}`])];
+});
 test('files: the built-in scene asks for none', { answer: () => 'file', scene: 'abstract' }, async (s) => { await sleep(300); return [...shows(s, 'abstract'), ...s.w.__asked]; });
 for (const what of ['missing', 'page', 'other', 'nothing']) {
   test(`files: ${what} at the start, then the file: the built-in scene, later the chosen one`, { answer: (f, n) => (n < 3 ? what : 'file'), scene: 'street', vessel: 'jar1', pct: 0.4 }, async (s) => {

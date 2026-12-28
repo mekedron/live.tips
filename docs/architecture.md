@@ -215,6 +215,20 @@ artist actually asked for. A relay transport uid is a Firebase user like any
 other and still never reaches the switcher, the repository selection, or the
 device list.
 
+**The Firebase keys are limited in Google Cloud.** They are public by design: every
+browser and every app gets one. So each key works only with the five services the
+app calls: Identity Toolkit, Secure Token, Firestore, Firebase Installations and
+FCM Registration. The browser key also works only from `live.tips`,
+`auth.live.tips`, `livetips-app.firebaseapp.com` and `localhost` (any port, but
+not `127.0.0.1`), and the Apple key only in `com.mekedron.LiveTips`. **Add a new
+web address or a new Firebase service to the key first, or Google refuses it.**
+The limits live in the project `livetips-app` under "APIs & Services", then
+"Credentials", not in this repository.
+
+The Android key is not tied to the app. Before anyone ties it, test Sign in with
+Apple on Android: it runs in a browser page, which does not say which app opened
+it, so Google would probably refuse it.
+
 ### What syncs, and what deliberately does not
 
 `AccountDataRepository` is the seam: one contract, two implementations —
@@ -261,6 +275,17 @@ keychain for the fast path) so any device can serve the tip page offline. The
   that doc to **every** principal, the owning artist included. The band doc carries a non-secret
   `stripeConnection {livemode, keyHint, connectedAtMs, custody: "device", connectionId,
   endpointId, verifiedAtMs}`.
+- **Links are reported before they are used.** The app tells the server about every new tip or song
+  link (`stripeLinksSync`) before a fan can see it. A connection that another device makes at that
+  moment can still lack the link. So every device, whenever it checks the open band, compares the
+  band's links with what it knows to be reported, and reports what is missing. The next catch-up
+  goes back to the time when all links were last known, or to the start of the band.
+- **A song link is reported only with proof.** During a move to another Stripe account the band has
+  the new connection before the new song links. The server never forgets a song link and has room
+  for 200. So a device reports one only when its key sees both the connection's webhook and the link
+  at Stripe. It reads the account's links as a list, and asks one by one for those that many other
+  links hide. What it found is reported even when Stripe fails for the rest. The tip link needs no
+  key.
 - **Not every report is a tip.** Stripe reports every completed checkout and every successful charge
   on the account. `tipFromEvent` keeps checkouts through the band's own links and card-present
   charges. Everything else is answered 200 and not stored, and not logged with its contents.
@@ -268,6 +293,9 @@ keychain for the fast path) so any device can serve the tip page offline. The
   (`stripeCatchUp`) all end in `storeStripeTip`. It writes the tip and an entry in the band's
   `stripeLedger` in one transaction and skips a tip that has an entry. The tip goes into the set
   that ran when it was **paid**, otherwise into the band's `relayTips` archive.
+- **A tip can arrive before the server knows its set.** Then it waits in `relayTips` with the mark
+  `unassignedAtMs`, and `settleSet` moves it into the set that ran when it was paid. This covers
+  tips from the fan page, too.
 - **A device without the key** runs sets, shows tips and history, and cannot change anything at
   Stripe. A venue device never gets a key.
 - **Moving the key.** One signed-in device shows a code, the other scans it. The code holds a random

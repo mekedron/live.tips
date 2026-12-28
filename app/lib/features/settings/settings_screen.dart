@@ -32,6 +32,7 @@ import 'relay_method_screen.dart';
 import 'song_requests_screen.dart';
 import '../stripe/stripe_leaving.dart';
 import 'stripe_key_screen.dart';
+import 'suggested_amounts_screen.dart';
 
 /// Settings as a pushed ROUTE, with a Back arrow of its own.
 ///
@@ -378,6 +379,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 MaterialPageRoute(
                   builder: (_) =>
                       const RelayMethodScreen(method: TipMethod.monzo),
+                ),
+              ),
+            ),
+            LtRow(
+              // In line with the icons above, which have a dot before them.
+              leading: Padding(
+                padding: const EdgeInsets.only(left: 21),
+                child: Icon(Icons.sell_rounded, size: 22,
+                    color: c.textSecondary),
+              ),
+              title: s.t('settings.amounts.title'),
+              subtitle: formatSuggestedAmounts(shownAmounts(app)),
+              chevron: true,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SuggestedAmountsScreen(),
                 ),
               ),
             ),

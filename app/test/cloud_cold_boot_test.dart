@@ -11,6 +11,7 @@ import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 
+import 'cache_first_firestore.dart';
 import 'helpers.dart';
 
 /// A cloud repository's band mirror is EMPTY until its first snapshot lands.
@@ -208,6 +209,25 @@ void main() {
         .docs;
     expect(docs, isEmpty,
         reason: 'a warm, empty account writes nothing to Firestore');
+  });
+
+  test('an empty cache is no answer, and the server agreeing with it is one',
+      () async {
+    final empty = CacheFirstFirestore(_uid);
+    final container = _container(await _guestStore(), empty);
+    container.read(appStateProvider);
+
+    empty.report(const {}, fromCache: true);
+    await pumpEventQueue();
+    expect(container.read(activeProfileRenderProvider), ProfileRender.band,
+        reason: 'offline or slow: nobody knows yet whether there are profiles');
+
+    // No document changed, so only a listener that asked for metadata hears it.
+    empty.report(const {}, fromCache: false);
+    await pumpEventQueue();
+    expect(container.read(activeProfileRenderProvider), ProfileRender.create);
+    expect(container.read(appStateProvider).accounts, isEmpty);
+    expect((await _bands(empty).doc(_bandId).get()).exists, isFalse);
   });
 
   test('a band deleted on one device is NOT resurrected by a second device '

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/app.dart';
@@ -18,6 +21,7 @@ import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cache_first_firestore.dart';
 import 'helpers.dart';
 
 /// The soft-lock this file exists for: a user who signs in halfway through
@@ -42,14 +46,17 @@ Future<void> _pumpApp(
   LocalStore local, {
   AuthService? auth,
   FakeFirebaseFirestore? db,
+  FakeSecureStore? secure,
+  Size size = const Size(700, 1400),
+  bool settle = true,
 }) async {
-  await tester.binding.setSurfaceSize(const Size(700, 1400));
+  await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         localStoreProvider.overrideWithValue(local),
-        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        secureStoreProvider.overrideWithValue(secure ?? FakeSecureStore()),
         initialApiKeyProvider.overrideWithValue(null),
         if (auth != null) authServiceProvider.overrideWithValue(auth),
         // Only the cloud tests need one: without a Firestore the repository
@@ -66,7 +73,7 @@ Future<void> _pumpApp(
       child: const LiveTipsApp(),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 Future<LocalStore> _store() async {
@@ -120,6 +127,135 @@ void main() {
         ProviderScope.containerOf(tester.element(find.byType(ProfilePickScreen)));
     expect(container.read(appStateProvider).accounts, isEmpty,
         reason: 'nothing may be minted for an account that has no profile');
+  });
+
+  testWidgets(
+      'opened again after an interrupted sign-up: Home waits while only the '
+      'device has answered, and offers a profile once the server has',
+      (tester) async {
+    final local = await _store();
+    await local.saveAccountsDirectory(
+      AccountsDirectory.initial()
+          .withAccount(const AppAccount(
+            id: 'uid_cloud',
+            name: 'Casey',
+            kind: AccountKind.google,
+          ))
+          .withActive('uid_cloud'),
+    );
+    final db = CacheFirstFirestore('uid_cloud')
+      ..report(const {}, fromCache: true);
+    await _pumpApp(
+      tester,
+      local,
+      auth: FakeAuthService(
+          user: const AuthUser(uid: 'uid_cloud', kind: AccountKind.google)),
+      db: db,
+      settle: false, // the loading circle never settles
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(ProfilePickScreen), findsNothing);
+
+    db.report(const {}, fromCache: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfilePickScreen), findsOneWidget);
+    expect(find.text('Create a new profile'), findsOneWidget);
+  });
+
+  group('a start while the keychain is slow', () {
+    // The logo in the side menu overflows in the test font.
+    setUpAll(() async {
+      final loader = FontLoader('Outfit')
+        ..addFont(rootBundle.load('assets/fonts/Outfit-700.ttf'));
+      await loader.load();
+    });
+
+    const foxes = {'name': 'The Foxes', 'createdAtMs': 1};
+    const duo = {'name': 'Duo', 'createdAtMs': 2};
+
+    /// Starts on a wide screen, where the side menu names the profile, lets
+    /// [bands] arrive and holds the keys back until the returned completer
+    /// completes.
+    Future<Completer<void>> start(
+      WidgetTester tester,
+      Map<String, Map<String, dynamic>> bands, {
+      String? remembered,
+    }) async {
+      final local = await _store();
+      await local.saveAccountsDirectory(
+        AccountsDirectory.initial()
+            .withAccount(const AppAccount(
+              id: 'uid_cloud',
+              name: 'Casey',
+              kind: AccountKind.google,
+            ))
+            .withActive('uid_cloud'),
+      );
+      if (remembered != null) {
+        await local.saveActiveCloudBand('uid_cloud', remembered);
+      }
+      final keys = Completer<void>();
+      final db = CacheFirstFirestore('uid_cloud');
+      await _pumpApp(
+        tester,
+        local,
+        auth: FakeAuthService(
+            user: const AuthUser(uid: 'uid_cloud', kind: AccountKind.google)),
+        db: db,
+        secure: FakeSecureStore()..onReadDeviceKey = (_) => keys.future,
+        size: const Size(1200, 1400),
+        settle: false, // the loading circle never settles
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('New profile'), findsNothing,
+          reason: 'nobody knows yet which profile it is');
+      db.report(bands, fromCache: true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      return keys;
+    }
+
+    for (final (name, bands, remembered) in [
+      ('one profile', {'acc_foxes': foxes}, null),
+      ('a remembered one of several', {'acc_foxes': foxes, 'acc_duo': duo},
+          'acc_foxes'),
+    ]) {
+      testWidgets('$name: Home, without the chooser on the way',
+          (tester) async {
+        final keys = await start(tester, bands, remembered: remembered);
+        expect(find.byType(ProfilePickScreen), findsNothing,
+            reason: 'there is nothing to choose');
+        expect(find.byType(AppShell), findsOneWidget);
+        expect(find.text('New profile'), findsNothing);
+        expect(find.text('Your profile'), findsOneWidget);
+
+        keys.complete();
+        await tester.pumpAndSettle();
+        expect(find.byType(ProfilePickScreen), findsNothing);
+        expect(find.byType(AppShell), findsOneWidget);
+        expect(find.text('The Foxes'), findsWidgets);
+      });
+    }
+
+    testWidgets('several profiles and none remembered: the chooser asks',
+        (tester) async {
+      await start(tester, {'acc_foxes': foxes, 'acc_duo': duo});
+      expect(find.byType(ProfilePickScreen), findsOneWidget);
+      expect(find.text('The Foxes'), findsOneWidget);
+      expect(find.text('Duo'), findsOneWidget);
+    });
+
+    testWidgets('a profile that really has no name is called "New profile"',
+        (tester) async {
+      final keys = await start(tester, {
+        'acc_new': {'name': '', 'createdAtMs': 1},
+      });
+      keys.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(AppShell), findsOneWidget);
+      expect(find.text('New profile'), findsOneWidget);
+    });
   });
 
   testWidgets('an unconfigured band next to a configured one: the shell',

@@ -6,6 +6,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../domain/relay_jar.dart';
 import '../../domain/song_request_settings.dart';
+import '../../domain/suggested_amounts.dart';
+import '../../domain/tip_jar.dart';
 import '../firebase/callables.dart';
 import 'relay_auth.dart';
 
@@ -170,10 +172,11 @@ class RelayClient {
     required String artistName,
     String? message,
     required String currency,
-    String? stripeUrl,
+    TipJar? stripeLink,
     String? revolutUsername,
     String? mobilepayBoxId,
     String? monzoUsername,
+    SuggestedAmounts? suggestedAmounts,
   }) async {
     artistName = _clampName(artistName);
     message = _clampMessage(message);
@@ -182,11 +185,13 @@ class RelayClient {
         artistName: artistName,
         message: message,
         currency: currency,
-        stripeUrl: stripeUrl,
+        stripeUrl: stripeLink?.url,
         revolutUsername: revolutUsername,
         mobilepayBoxId: mobilepayBoxId,
         monzoUsername: monzoUsername,
       ),
+      'suggestedAmounts': ?suggestedAmounts?.toJson(),
+      'stripeLinkCurrency': ?stripeLink?.currency.toLowerCase(),
       // Only an account owns its jar; the transport uid does not (see
       // [RelayAuth.ownsJars]).
       if (_auth.ownsJars) 'owned': true,
@@ -251,14 +256,21 @@ class RelayClient {
   static final bandIdPattern = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 
   /// Updates the jar's public details. The relay wants the full profile back,
-  /// so the untouched methods are re-sent from [jar]; only the Stripe URL is
-  /// supplied fresh (it changes when the payment link is regenerated).
+  /// so the untouched methods are re-sent from [jar]; only the Stripe link is
+  /// supplied fresh (it changes when the payment link is regenerated). Its
+  /// currency goes along beside the profile: without it the card button shows
+  /// no amount.
+  ///
+  /// [suggestedAmounts] travel beside the profile, where a server that does
+  /// not know them yet ignores them. Left out, the page keeps what it has; one
+  /// that returns null takes the page back to the usual amounts.
   Future<void> updateJar({
     required RelayJar jar,
     required String secret,
     required String artistName,
     String? message,
-    String? stripeUrl,
+    TipJar? stripeLink,
+    SuggestedAmounts? Function()? suggestedAmounts,
   }) async {
     await _send('updateJarProfile', {
       'jarId': jar.jarId,
@@ -267,11 +279,14 @@ class RelayClient {
         artistName: _clampName(artistName),
         message: _clampMessage(message),
         currency: jar.currency,
-        stripeUrl: stripeUrl,
+        stripeUrl: stripeLink?.url,
         revolutUsername: jar.revolutUsername,
         mobilepayBoxId: jar.mobilepayBoxId,
         monzoUsername: jar.monzoUsername,
       ),
+      if (suggestedAmounts != null)
+        'suggestedAmounts': suggestedAmounts()?.toJson(),
+      'stripeLinkCurrency': ?stripeLink?.currency.toLowerCase(),
     });
   }
 

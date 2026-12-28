@@ -15,6 +15,7 @@ import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cache_first_firestore.dart';
 import 'helpers.dart';
 
 const _uid = 'uid_1';
@@ -169,6 +170,42 @@ void main() {
     await pumpEventQueue();
     expect(repo.isWarm, isTrue,
         reason: 'a server snapshot — even an empty one — is an answer');
+  });
+
+  test('the server confirming the cached bands is heard once, and later '
+      'answers without a change are not', () async {
+    const bands = {
+      _bandId: {'name': 'Band', 'createdAtMs': 1},
+    };
+    final answers = CacheFirstFirestore(_uid);
+    db = answers;
+    await secure.writeApiKey(_bandId, 'rk_live_old');
+    final repo = makeRepo();
+
+    answers.report(bands, fromCache: true);
+    await pumpEventQueue();
+    expect(await secure.readApiKey(_bandId), 'rk_live_old',
+        reason: 'the old key moves only on the word of the server');
+
+    answers.report(bands, fromCache: false);
+    await pumpEventQueue();
+    expect(await secure.readApiKey(_bandId), isNull);
+    expect(await repo.readApiKey(_bandId), 'rk_live_old');
+
+    // The network goes and comes back, and a write is acknowledged.
+    final before = changes;
+    answers
+      ..report(bands, fromCache: true)
+      ..report(bands, fromCache: false)
+      ..report(bands, fromCache: false);
+    await pumpEventQueue();
+    expect(changes, before, reason: 'nothing on screen has to rebuild');
+
+    // A real change still arrives.
+    answers.report(const {}, fromCache: false);
+    await pumpEventQueue();
+    expect(repo.listBands(), isEmpty);
+    expect(changes, greaterThan(before));
   });
 
   test('a from-cache snapshot WITH bands warms the mirror — an offline '
@@ -513,6 +550,28 @@ void main() {
     // Once a snapshot has agreed, the server is believed again.
     repo.applyBandsSnapshot(before, fromCache: false);
     repo.applyBandsSnapshot(connected, fromCache: false);
+    expect(repo.readStripeConnection(_bandId), isNotNull);
+  });
+
+  test('an answer without a change does not undo what a connect made here is '
+      'known to have changed', () async {
+    const bands = {
+      _bandId: {'name': 'Band', 'createdAtMs': 1},
+    };
+    final answers = CacheFirstFirestore(_uid);
+    db = answers;
+    final repo = makeRepo();
+    answers.report(bands, fromCache: true);
+    await pumpEventQueue();
+
+    repo.noteStripeConnection(_bandId,
+        StripeConnection.fromJson(
+            onDevices['stripeConnection']! as Map<String, dynamic>));
+    answers
+      ..report(bands, fromCache: false)
+      ..report(bands, fromCache: false);
+    await pumpEventQueue();
+
     expect(repo.readStripeConnection(_bandId), isNotNull);
   });
 
