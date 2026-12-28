@@ -309,19 +309,14 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       }
     });
 
-    // Forced dark regardless of the app's light/dark setting: the stage is
-    // meant to be read from a distance during a live performance, not to
-    // match the device's ambient chrome.
     if (live == null) {
       // Session just ended (summary flow pops us) — render nothing.
-      return Theme(
-        data: buildDarkTheme(),
-        child: const Scaffold(backgroundColor: kStageBlack, body: SizedBox()),
+      return const StageTheme(
+        child: Scaffold(backgroundColor: kStageBlack, body: SizedBox()),
       );
     }
 
-    return Theme(
-      data: buildDarkTheme(),
+    return StageTheme(
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
