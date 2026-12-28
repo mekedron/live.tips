@@ -41,6 +41,7 @@ Map<String, dynamic> _pendingTip({
   FakeCallables? backend,
   String? uid = 'uid_relay',
   PendingTipsWatch? watch,
+  Stream<void>? listenersEnded,
 }) {
   final calls = backend ?? FakeCallables();
   final auth = FakeRelayAuth(uid: uid);
@@ -52,6 +53,7 @@ Map<String, dynamic> _pendingTip({
       jarId: _jarId,
       secret: 'sec',
       watch: watch,
+      listenersEnded: listenersEnded,
       // No retries in tests: a failure should be observable, not a timer.
       backoff: (_) => null,
     ),
@@ -304,6 +306,33 @@ void main() {
     await pumpEventQueue();
     expect(listens, 1);
     expect(statuses.last, RelayHealth.unauthorized);
+  });
+
+  test('listens again after the database under it was stopped, which tells the '
+      'listener nothing', () async {
+    final ended = StreamController<void>.broadcast();
+    addTearDown(ended.close);
+    var listens = 0;
+    final (channel: channel, backend: _) = _channel(
+      FakeFirebaseFirestore(),
+      listenersEnded: ended.stream,
+      watch: () {
+        listens++;
+        return const Stream<QuerySnapshot<Map<String, dynamic>>>.empty();
+      },
+    );
+    channel.start();
+    await pumpEventQueue();
+    expect(listens, 1);
+
+    ended.add(null);
+    await pumpEventQueue();
+    expect(listens, 2);
+
+    await channel.dispose();
+    ended.add(null);
+    await pumpEventQueue();
+    expect(listens, 2);
   });
 
   test('any other listener error is down, not unauthorized', () async {

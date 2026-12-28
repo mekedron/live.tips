@@ -10,6 +10,7 @@ import 'auth_domain.dart';
 import 'auth_service.dart' show AuthUnavailableException;
 import 'emulators.dart';
 import 'firestore_settings.dart';
+import 'stored_copy.dart';
 
 /// Thrown by [AccountSessions.begin] at the simultaneous-account cap. The
 /// message rides [AuthUnavailableException]'s existing path onto the sign-in
@@ -27,10 +28,14 @@ class SessionHandles {
     required this.auth,
     this.firestore,
     this.functionsFor,
+    this.storedCopy,
   });
 
   final FirebaseAuth auth;
   final FirebaseFirestore? firestore;
+
+  /// What [firestore] keeps in the app's files.
+  final StoredCopy? storedCopy;
   final FirebaseFunctions Function(String region)? functionsFor;
 }
 
@@ -89,6 +94,8 @@ class AccountSessions {
     SessionHandles? defaultHandles,
     required Map<String, String> Function() readSlots,
     required Future<void> Function(Map<String, String>) saveSlots,
+    List<String>? Function()? readUncleared,
+    Future<void> Function(List<String>)? saveUncleared,
     this.maxAccounts = 5,
     Future<SessionHandles> Function(String appName)? openApp,
     Future<void> Function(String appName)? closeApp,
@@ -96,6 +103,8 @@ class AccountSessions {
         _defaultHandles = defaultHandles,
         _readSlots = readSlots,
         _saveSlots = saveSlots,
+        _readUncleared = readUncleared ?? (() => const []),
+        _saveUncleared = saveUncleared ?? ((_) async {}),
         _openApp = openApp,
         _closeApp = closeApp;
 
@@ -107,6 +116,12 @@ class AccountSessions {
   final SessionHandles? _defaultHandles;
   final Map<String, String> Function() _readSlots;
   final Future<void> Function(Map<String, String>) _saveSlots;
+
+  /// The apps whose stored copy still has to go. Written down before the
+  /// clearing starts, so that a crash or a failure leaves it to the next start.
+  /// Null on a device that never cleared one.
+  final List<String>? Function() _readUncleared;
+  final Future<void> Function(List<String>) _saveUncleared;
   final Future<SessionHandles> Function(String appName)? _openApp;
   final Future<void> Function(String appName)? _closeApp;
 
@@ -131,10 +146,16 @@ class AccountSessions {
   /// registry and an empty set, so slot names do not creep across launches.
   final Set<String> _retired = {};
   final _changes = StreamController<void>.broadcast();
+  final _defaultCleared = StreamController<void>.broadcast();
+  Future<void> _clearingLeftCopies = Future.value();
 
   /// Fires on every add/remove — the providers deriving the active account's
   /// handles listen so the UI re-resolves.
   Stream<void> get changes => _changes.stream;
+
+  /// Fires when the stored copy of the DEFAULT app was cleared. That ends its
+  /// listeners without a word, and guest tips come through one of them.
+  Stream<void> get defaultCleared => _defaultCleared.stream;
 
   bool get available => _defaultHandles != null || _openApp != null;
 
@@ -167,12 +188,7 @@ class AccountSessions {
       final handles = _defaultHandles;
       if (handles != null) return handles;
     }
-    FirebaseApp app;
-    try {
-      app = Firebase.app(appName);
-    } catch (_) {
-      app = await Firebase.initializeApp(name: appName, options: options);
-    }
+    final app = await _app(appName, options);
     final auth = FirebaseAuth.instanceFor(app: app);
     applyCustomAuthDomain(auth);
     final db = FirebaseFirestore.instanceFor(app: app);
@@ -183,14 +199,133 @@ class AccountSessions {
       firestore: db,
       functionsFor: (region) =>
           FirebaseFunctions.instanceFor(app: app, region: region),
+      storedCopy: StoredCopy.of(db),
     );
   }
 
-  Future<void> _close(String appName) async {
+  static Future<FirebaseApp> _app(String name, FirebaseOptions options) async {
+    try {
+      return Firebase.app(name);
+    } catch (_) {
+      return Firebase.initializeApp(name: name, options: options);
+    }
+  }
+
+  /// The stored copy of a slot that nobody is signed in to, without waking up
+  /// its sign-in.
+  Future<StoredCopy?> _copyOf(String appName) async {
+    final custom = _openApp;
+    if (custom != null) return (await custom(appName)).storedCopy;
+    final options = _options;
+    if (options == null) return null;
+    return StoredCopy.of(
+        FirebaseFirestore.instanceFor(app: await _app(appName, options)));
+  }
+
+  static const _patience = Duration(seconds: 5);
+
+  /// Waits until the server has every change of [uid], but not for long: the
+  /// changes that are still here when the session ends are lost.
+  Future<void> flush(String uid) async {
+    try {
+      await _sessions[uid]?.handles.storedCopy?.flush().timeout(_patience);
+    } catch (e) {
+      debugPrint('changes not sent: $e');
+    }
+  }
+
+  Future<void> _stop(StoredCopy? copy) async {
+    try {
+      await copy?.stop().timeout(_patience);
+    } catch (e) {
+      debugPrint('firestore stop failed: $e');
+    }
+  }
+
+  Future<void> _noteUncleared(String appName) async {
+    final names = _readUncleared();
+    // Null stands for every app there may be.
+    if (names == null || names.contains(appName)) return;
+    await _saveUncleared([...names, appName]);
+  }
+
+  /// Deletes the files of [copy], and never throws: what fails stays noted for
+  /// the next start.
+  Future<void> _clear(String appName, StoredCopy? copy) async {
+    if (copy == null || !copy.hasFiles) return;
+    await _noteUncleared(appName);
+    // Only a stopped instance can be cleared, and a screen that still asks for
+    // something starts it again.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        await copy.clear().timeout(_patience);
+        final names = _readUncleared();
+        if (names != null) {
+          await _saveUncleared([...names]..remove(appName));
+        }
+        return;
+      } catch (e) {
+        debugPrint('stored copy of $appName not cleared: $e');
+        await _stop(copy);
+      }
+    }
+  }
+
+  /// Slots that a device may have used before the clearing existed. A name is
+  /// used once per run, so only many sign-ins in one run get beyond.
+  static const _slotsBefore = 20;
+
+  /// Clears the copies of accounts that are not signed in here any more: a
+  /// clearing that failed, a session that died, and everything from before
+  /// sign-outs cleared at all. To be called at the start, once every session is
+  /// back and before the DEFAULT app is used. Waits for that one only.
+  Future<void> clearLeftCopies({String? pendingRedirectApp}) async {
+    if (_defaultHandles?.storedCopy?.hasFiles != true) return;
+    final names = _readUncleared() ??
+        [
+          _defaultSlot,
+          for (var k = 0; k < _slotsBefore; k++) '$_slotPrefix$k',
+        ];
+    final kept = {
+      ..._sessions.values.map((s) => s.appName),
+      ?pendingRedirectApp,
+    };
+    final left = [
+      for (final name in names)
+        if (!kept.contains(name)) name,
+    ];
+    await _saveUncleared(left);
+    if (left.contains(_defaultSlot)) {
+      await _clear(_defaultSlot, _defaultHandles?.storedCopy);
+    }
+    _clearingLeftCopies = () async {
+      for (final name in left) {
+        // An app that was closed in this run cannot be opened again: asking a
+        // deleted one for its Firestore ends an iPhone app. The next start can.
+        // [_retired] also keeps a sign-in of this run off the app opened here,
+        // which stays open: it has none of the settings a session needs.
+        if (name == _defaultSlot || !_retired.add(name)) continue;
+        try {
+          await _clear(name, await _copyOf(name));
+        } catch (e) {
+          debugPrint('left copy of $name not cleared: $e');
+        }
+      }
+    }();
+  }
+
+  /// The slots of [clearLeftCopies].
+  @visibleForTesting
+  Future<void> get leftCopiesCleared => _clearingLeftCopies;
+
+  Future<void> _close(String appName, StoredCopy? copy) async {
     // The default app hosts the relay transport and must outlive any one
     // account; a legacy session there is dropped by sign-out alone.
     if (appName == _defaultSlot) return;
     _retired.add(appName);
+    // The clearing opened it again. Android looks through every open Firestore
+    // for each call, and one of a deleted app fails the calls of all accounts.
+    await _stop(copy);
     final custom = _closeApp;
     if (custom != null) return custom(appName);
     try {
@@ -217,12 +352,14 @@ class AccountSessions {
               uid: entry.key, appName: entry.value, handles: handles);
         } else {
           if (user != null) await handles.auth.signOut();
-          await _close(entry.value);
+          await _clear(entry.value, handles.storedCopy);
+          await _close(entry.value, handles.storedCopy);
           slots.remove(entry.key);
           changed = true;
         }
       } catch (e) {
         debugPrint('session restore failed for ${entry.key}: $e');
+        await _noteUncleared(entry.value);
         slots.remove(entry.key);
         changed = true;
       }
@@ -257,11 +394,14 @@ class AccountSessions {
     if (_sessions.length >= maxAccounts) {
       throw AccountLimitException(maxAccounts);
     }
+    await _clearingLeftCopies;
     // Never a name this run has already closed: the SDK keeps deleted apps in
-    // its registry and hands them back, dead ([_retired]).
+    // its registry and hands them back, dead ([_retired]). Nor one that still
+    // holds the copy of another account.
     final used = {
       ..._sessions.values.map((s) => s.appName),
       ..._retired,
+      ...?_readUncleared(),
     };
     var k = 0;
     while (used.contains('$_slotPrefix$k')) {
@@ -314,20 +454,31 @@ class AccountSessions {
     try {
       if (pending.auth.currentUser != null) await pending.auth.signOut();
     } catch (_) {}
-    await _close(pending.appName);
+    await _clear(pending.appName, pending.handles.storedCopy);
+    await _close(pending.appName, pending.handles.storedCopy);
   }
 
-  /// Signs [uid] out of ITS instance and forgets the slot. Every other
-  /// account's session is untouched — that is the whole point of the slots.
+  /// Signs [uid] out of ITS instance, deletes what that stored on this device
+  /// and forgets the slot. Every other account's session is untouched — that is
+  /// the whole point of the slots. Changes the server does not have yet are
+  /// lost, see [flush].
   Future<void> remove(String uid) async {
     final session = _sessions.remove(uid);
     if (session == null) return;
+    final handles = session.handles;
+    final hasFiles = handles.storedCopy?.hasFiles ?? false;
+    if (hasFiles) await _noteUncleared(session.appName);
+    // Before the sign-out: listeners that are still there would be refused, and
+    // the one for guest tips takes a refusal for the end of the tip page.
+    await _stop(handles.storedCopy);
     try {
       await session.auth.signOut();
     } catch (e) {
       debugPrint('slot sign-out failed: $e');
     }
-    await _close(session.appName);
+    await _clear(session.appName, handles.storedCopy);
+    await _close(session.appName, handles.storedCopy);
+    if (hasFiles && session.appName == _defaultSlot) _defaultCleared.add(null);
     final slots = Map<String, String>.from(_readSlots());
     slots.remove(uid);
     await _saveSlots(slots);
@@ -336,6 +487,7 @@ class AccountSessions {
 
   /// The device-wipe path (changing the device kind): every account out.
   Future<void> removeAll() async {
+    await Future.wait(liveUids.map(flush));
     for (final uid in liveUids) {
       await remove(uid);
     }

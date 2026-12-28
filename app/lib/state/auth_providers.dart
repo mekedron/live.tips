@@ -882,6 +882,10 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       // short leash: an offline sign-out must not hang on Firestore, and the
       // server prunes dead tokens on the first failed send anyway
       // (functions/src/notifications.ts).
+      //
+      // Changes the server does not have yet get the same few seconds: the
+      // sign-out deletes them with the rest of the stored copy.
+      final sent = ref.read(accountSessionsProvider).flush(uid);
       final db = ref.read(firestoreProvider);
       if (db != null) {
         try {
@@ -900,6 +904,7 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
           debugPrint('push token cleanup on sign-out failed: $e');
         }
       }
+      await sent;
       await ref.read(authControllerProvider.notifier).signOut();
       await forgetCloudAccountOnDevice(ref, uid, bandIds);
     });

@@ -1740,6 +1740,7 @@ final relayChannelFactoryProvider = Provider<RelayChannelFactory>(
       client: ref.read(relayClientProvider),
       jarId: jar.jarId,
       secret: secret,
+      listenersEnded: ref.read(accountSessionsProvider).defaultCleared,
     );
   },
 );

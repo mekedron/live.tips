@@ -447,6 +447,20 @@ A set starts, runs and stops without the server, and is put right when it is bac
 - **History** shows an ended set from its list only. A set without an end is read from its `tips`
   collection. `settleSet` keeps the list complete.
 
+### Leaving an account
+
+On iPhone and Android, Firestore keeps a copy of what it read in the app's files, one per account,
+with fans' names in it. The web keeps none.
+
+- **A sign-out** waits up to 5 s for changes the server does not have yet. Then
+  `AccountSessions.remove` stops that account's Firestore, ends the session, deletes the copy and
+  closes its Firebase app. A deleted or revoked account goes the same way without the wait.
+- **What could not be deleted** stays on a list in the device's storage. It never holds up the
+  sign-out, and `clearLeftCopies` tries again at the next start. A device without that list has
+  never cleared anything, so its first start clears every copy that no signed-in account uses.
+- **The default app** also carries guest tips. Stopping its Firestore ends listeners without a word,
+  so a tip feed that is open listens again (`defaultCleared`).
+
 ## Devices, revocation, and adding one by QR
 
 Settings → Security lists the account's devices (`users/{uid}/devices/{deviceId}`).

@@ -1112,6 +1112,18 @@ class LocalStore {
     }
   }
 
+  // --- Firebase apps whose stored copy still has to be deleted ---
+
+  static const _kUnclearedCopies = 'uncleared_copies_v1';
+
+  /// Null on a device that never deleted one, see
+  /// AccountSessions.clearLeftCopies.
+  List<String>? readUnclearedCopies() =>
+      _prefs.getStringList(_kUnclearedCopies);
+
+  Future<void> saveUnclearedCopies(List<String> appNames) =>
+      _prefs.setStringList(_kUnclearedCopies, appNames);
+
   Future<void> wipeAll() async {
     await _prefs.clear();
   }

@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
+import 'package:live_tips/data/firebase/stored_copy.dart';
 
 /// The slot registry itself: N accounts in N apps, each signed out alone,
 /// the cap enforced, and dead slots scrubbed at restore.
@@ -122,4 +126,244 @@ void main() {
     expect(sessions.isAlive('anyone'), isFalse);
     expect(sessions.begin, throwsA(isA<Object>()));
   });
+
+  group('the stored copy', () {
+    late List<String>? uncleared;
+    late Map<String, _FakeCopy> copies;
+    late List<String> log;
+
+    _FakeCopy copyOf(String name) =>
+        copies.putIfAbsent(name, () => _FakeCopy(name, log));
+
+    AccountSessions device({bool hasFiles = true}) => AccountSessions(
+          readSlots: () => slots,
+          saveSlots: (next) async => slots = Map.of(next),
+          readUncleared: () => uncleared,
+          saveUncleared: (next) async => uncleared = List.of(next),
+          defaultHandles: SessionHandles(
+            auth: apps
+                .putIfAbsent(AccountSessions.defaultSlot,
+                    () => SessionHandles(auth: MockFirebaseAuth()))
+                .auth,
+            storedCopy: copyOf(AccountSessions.defaultSlot)
+              ..hasFiles = hasFiles,
+          ),
+          openApp: (name) async => SessionHandles(
+            auth: apps
+                .putIfAbsent(
+                    name, () => SessionHandles(auth: MockFirebaseAuth()))
+                .auth,
+            storedCopy: copyOf(name)..hasFiles = hasFiles,
+          ),
+          closeApp: (name) async => log.add('close $name'),
+        );
+
+    setUp(() {
+      uncleared = [];
+      copies = {};
+      log = [];
+    });
+
+    test('goes with the sign-out, stopped first and before the app', () async {
+      final sessions = device();
+      final a = (await signIn(sessions, 'uid_a')).appName;
+      final b = (await signIn(sessions, 'uid_b')).appName;
+      copies[a]!.running = copies[b]!.running = true;
+
+      await sessions.remove('uid_a');
+
+      expect(log, ['stop $a', 'clear $a', 'stop $a', 'close $a'],
+          reason: 'the clearing opens it, and the app may not go before it');
+      expect(copies[a]!.files, isFalse);
+      expect(copies[b]!.files, isTrue, reason: 'the other account keeps its own');
+      expect(copies[b]!.running, isTrue);
+      expect(uncleared, isEmpty);
+    });
+
+    test('is noted before the clearing, so a killed app finishes it', () async {
+      final sessions = device();
+      final a = (await signIn(sessions, 'uid_a')).appName;
+      final noted = <List<String>>[];
+      copies[a]!.onStop = () => noted.add(List.of(uncleared!));
+      await sessions.remove('uid_a');
+      expect(noted.first, [a]);
+      expect(uncleared, isEmpty);
+    });
+
+    test('a screen that starts it again does not save it', () async {
+      final sessions = device();
+      final a = (await signIn(sessions, 'uid_a')).appName;
+      copies[a]!
+        ..running = true
+        ..restarts = 1;
+      await sessions.remove('uid_a');
+      expect(copies[a]!.files, isFalse);
+      expect(uncleared, isEmpty);
+    });
+
+    test('a failed clearing ends the session, and the next start tries again',
+        () async {
+      final sessions = device();
+      final a = (await signIn(sessions, 'uid_a')).appName;
+      copies[a]!.broken = true;
+      await sessions.remove('uid_a');
+      expect(sessions.isAlive('uid_a'), isFalse);
+      expect(slots, isEmpty);
+      expect(uncleared, [a]);
+
+      final stillBroken = device();
+      await stillBroken.clearLeftCopies();
+      final next = await signIn(stillBroken, 'uid_b');
+      expect(next.appName, isNot(a),
+          reason: 'nobody may get the copy of somebody else');
+
+      copies[a]!.broken = false;
+      final later = device();
+      await later.restore();
+      await later.clearLeftCopies();
+      await later.leftCopiesCleared;
+      expect(copies[a]!.files, isFalse);
+      expect(uncleared, isEmpty);
+    });
+
+    test('from before the clearing goes at the first start, once', () async {
+      uncleared = null;
+      slots = {'uid_a': 'acct_slot_1'};
+      void signedIn() => apps['acct_slot_1'] = SessionHandles(
+          auth: MockFirebaseAuth(
+              signedIn: true, mockUser: MockUser(uid: 'uid_a')));
+      signedIn();
+      final sessions = device();
+      await sessions.restore();
+      await sessions.clearLeftCopies(pendingRedirectApp: 'acct_slot_2');
+      await sessions.leftCopiesCleared;
+
+      expect(copies[AccountSessions.defaultSlot]!.files, isFalse);
+      expect(copies['acct_slot_0']!.files, isFalse);
+      expect(copies['acct_slot_1']!.files, isTrue, reason: 'signed in');
+      expect(copies.containsKey('acct_slot_2'), isFalse,
+          reason: 'a sign-in waits for its return there');
+      expect(uncleared, isEmpty);
+      expect(log.where((l) => l.startsWith('close')), isEmpty);
+      final fresh = await signIn(sessions, 'uid_b');
+      expect(copies[fresh.appName]!.files, isTrue,
+          reason: 'not an app that was opened only to be cleared');
+      await sessions.remove('uid_b');
+
+      log.clear();
+      signedIn();
+      final next = device();
+      await next.restore();
+      await next.clearLeftCopies();
+      await next.leftCopiesCleared;
+      expect(log, isEmpty);
+    });
+
+    test('of an account on the default app stays while it is signed in, and '
+        'its end is told', () async {
+      uncleared = null;
+      final sessions = device();
+      await sessions.adoptDefault('uid_old');
+      await sessions.clearLeftCopies();
+      final copy = copies[AccountSessions.defaultSlot]!;
+      expect(copy.files, isTrue);
+
+      var told = 0;
+      sessions.defaultCleared.listen((_) => told++);
+      await sessions.remove('uid_old');
+      await pumpEventQueue();
+      expect(copy.files, isFalse);
+      expect(log.where((l) => l.startsWith('close ${AccountSessions.defaultSlot}')),
+          isEmpty);
+      expect(told, 1);
+    });
+
+    test('a slot that was closed in this run is left to the next start',
+        () async {
+      uncleared = null;
+      slots = {'uid_a': 'acct_slot_0'};
+      final sessions = device();
+      await sessions.restore();
+      expect(
+          log, ['clear acct_slot_0', 'stop acct_slot_0', 'close acct_slot_0']);
+
+      await sessions.clearLeftCopies();
+      await sessions.leftCopiesCleared;
+      expect(log.where((l) => l.endsWith(' acct_slot_0')),
+          ['clear acct_slot_0', 'stop acct_slot_0', 'close acct_slot_0'],
+          reason: 'a deleted app must not be opened again');
+      expect(uncleared, ['acct_slot_0']);
+    });
+
+    test('of a session that died goes at the start', () async {
+      slots = {'uid_a': 'acct_slot_0'};
+      final sessions = device();
+      await sessions.restore();
+      expect(copies['acct_slot_0']!.files, isFalse);
+      expect(slots, isEmpty);
+    });
+
+    test('does not exist on the web, where nothing is opened for it', () async {
+      uncleared = null;
+      final sessions = device(hasFiles: false);
+      await sessions.clearLeftCopies();
+      await sessions.leftCopiesCleared;
+      final a = (await signIn(sessions, 'uid_a')).appName;
+      await sessions.remove('uid_a');
+      expect(copies.keys, {AccountSessions.defaultSlot, a});
+      expect(log.where((l) => l.startsWith('clear')), isEmpty);
+    });
+
+    test('unsent changes get a few seconds, not more', () {
+      fakeAsync((async) {
+        final sessions = device();
+        unawaited(signIn(sessions, 'uid_a'));
+        async.flushMicrotasks();
+        copies.values.last.offline = true;
+        var done = false;
+        unawaited(sessions.flush('uid_a').then((_) => done = true));
+        async.elapse(const Duration(seconds: 4));
+        expect(done, isFalse);
+        async.elapse(const Duration(seconds: 2));
+        expect(done, isTrue);
+      });
+    });
+  });
+}
+
+/// Like the real one: only a stopped instance can be cleared, and any use
+/// starts it again.
+class _FakeCopy implements StoredCopy {
+  _FakeCopy(this.name, this.log);
+
+  final String name;
+  final List<String> log;
+  bool files = true;
+  bool running = false;
+  bool broken = false;
+  bool offline = false;
+
+  /// How often somebody starts it again right after a stop.
+  int restarts = 0;
+  void Function()? onStop;
+
+  @override
+  bool hasFiles = true;
+
+  @override
+  Future<void> flush() => offline ? Completer<void>().future : Future.value();
+
+  @override
+  Future<void> stop() async {
+    onStop?.call();
+    log.add('stop $name');
+    running = restarts-- > 0;
+  }
+
+  @override
+  Future<void> clear() async {
+    log.add('clear $name');
+    if (running || broken) throw StateError('failed-precondition');
+    files = false;
+  }
 }

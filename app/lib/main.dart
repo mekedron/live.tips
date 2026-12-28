@@ -16,6 +16,7 @@ import 'data/firebase/auth_bridge.dart';
 import 'data/firebase/auth_domain.dart';
 import 'data/firebase/emulators.dart';
 import 'data/firebase/firestore_settings.dart';
+import 'data/firebase/stored_copy.dart';
 import 'data/local_store.dart';
 import 'data/migrations.dart';
 import 'data/secure_store.dart';
@@ -130,9 +131,12 @@ Future<void> main() async {
             firestore: firestore,
             functionsFor: (region) =>
                 FirebaseFunctions.instanceFor(region: region),
+            storedCopy: firestore == null ? null : StoredCopy.of(firestore),
           ),
           readSlots: localStore.readAccountSessionSlots,
           saveSlots: localStore.saveAccountSessionSlots,
+          readUncleared: localStore.readUnclearedCopies,
+          saveUncleared: localStore.saveUnclearedCopies,
         );
   sessions.disableFirestorePersistence = deviceKind == DeviceKind.venue;
   await sessions.restore();
@@ -191,6 +195,10 @@ Future<void> main() async {
       !sessions.isAlive(defaultUid)) {
     await sessions.adoptDefault(defaultUid);
   }
+
+  // After the adoption: until then the default app looks like nobody's.
+  await sessions.clearLeftCopies(
+      pendingRedirectApp: localStore.readPendingRedirect()?.appName);
 
   // A cloud profile can only be active while its session is alive on this
   // device — a signed-out or dead session falls back to the local profile
