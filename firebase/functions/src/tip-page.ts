@@ -1042,6 +1042,7 @@ export function renderTipPage(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${profile.artistName} — tip jar</title>
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <style>${raw(STYLE)}</style>
 </head>
 <body>
@@ -1086,6 +1087,7 @@ export function renderNotFoundPage(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Tip jar not active — live.tips</title>
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <style>${raw(STYLE)}</style>
 </head>
 <body>
@@ -1111,6 +1113,7 @@ export function renderDemoPage(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Demo tip jar — live.tips</title>
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <style>${raw(STYLE)}</style>
 </head>
 <body>

@@ -62,6 +62,10 @@ class FakeStripe {
   /// Runs before the next change is made.
   Future<void> Function()? onWrite;
 
+  /// Reads that Stripe answers with an error of its own, every time. [after] is
+  /// the item a page of a list starts after.
+  bool Function(String path, String? after)? fails;
+
   /// Holds an answer back until it completes. What Stripe says is decided
   /// after that.
   Future<void>? Function(String path, String key)? slow;
@@ -116,7 +120,12 @@ class FakeStripe {
 
   (int, Map<String, dynamic>) _answer(
       http.Request request, String path, String key) {
-    if (outage) return _error(500, 'api_error', 'Something went wrong for $key');
+    if (outage ||
+        request.method == 'GET' &&
+            (fails?.call(path, request.url.queryParameters['starting_after']) ??
+                false)) {
+      return _error(500, 'api_error', 'Something went wrong for $key');
+    }
     if (expired.contains(key)) {
       return _error(401, 'api_key_expired', 'Expired API Key provided: $key');
     }
@@ -134,6 +143,9 @@ class FakeStripe {
     final id = path.contains('/') && resource != path ? path.split('/').last : null;
     final body = Uri.splitQueryString(request.body);
     bool mine(Map<String, dynamic>? o) => o?['account'] == known.account;
+    final from = int.parse(request.url.queryParameters['created[gte]'] ?? '0');
+    bool listed(Map<String, dynamic> o) =>
+        mine(o) && (o['created'] as int? ?? from) >= from;
 
     switch ((request.method, resource, id)) {
       case ('GET', 'webhook_endpoints', null):
@@ -164,6 +176,11 @@ class FakeStripe {
           },
           'secret': 'whsec-of-$id',
         });
+      case ('GET', 'payment_links', null):
+        return _linksPage([
+          for (final MapEntry(key: id, value: link) in links.entries)
+            if (mine(link)) {'id': id, 'active': link['active']},
+        ].reversed.toList(), request.url.queryParameters);
       case ('GET', 'payment_links', final String id):
         return mine(links[id])
             ? (200, {'id': id, 'active': links[id]!['active']})
@@ -188,18 +205,15 @@ class FakeStripe {
           'livemode': key.startsWith('rk_live_'),
         });
       case ('GET', 'events', null):
-        return (200, {
-          'data': [for (final e in events) if (mine(e)) e],
-          'has_more': false,
-        });
+        return _page('event', [for (final e in events) if (listed(e)) e],
+            request.url.queryParameters);
       case ('GET', 'checkout/sessions', null):
-        return (200, {
-          'data': [for (final s in sessions) if (mine(s)) s],
-          'has_more': false,
-        });
+        return _page('checkout.session', [
+          for (final s in sessions) if (listed(s)) s,
+        ], request.url.queryParameters);
       case ('GET', 'charges', null):
         return (200, {
-          'data': [for (final c in charges) if (mine(c)) c],
+          'data': [for (final c in charges) if (listed(c)) c],
           'has_more': false,
         });
       case ('GET', _, null):
@@ -207,6 +221,60 @@ class FakeStripe {
       default:
         return (200, {'id': '${resource}_${++_n}'});
     }
+  }
+
+  /// One page of [all], which is newest first. Without `active` in the query
+  /// Stripe lists the links that are switched off, too.
+  static (int, Map<String, dynamic>) _linksPage(
+      List<Map<String, dynamic>> all, Map<String, String> query) {
+    final limit = int.parse(query['limit'] ?? '10');
+    if (limit < 1 || limit > 100) return _error(400, 'parameter_invalid_integer');
+    final after = query['starting_after'];
+    if (after != null && !all.any((l) => l['id'] == after)) {
+      return _error(400, 'resource_missing', 'No such payment link: $after');
+    }
+    final left = after == null
+        ? all
+        : all.skipWhile((l) => l['id'] != after).skip(1).toList();
+    return (200, {
+      'data': left.take(limit).toList(),
+      'has_more': left.length > limit,
+    });
+  }
+
+  /// One page of [all], which is newest first, the way Stripe cuts it:
+  /// `ending_before` gives the events right after that one, everything else
+  /// starts at the newest.
+  static (int, Map<String, dynamic>) _page(
+      String what, List<Map<String, dynamic>> all, Map<String, String> query) {
+    final from = int.parse(query['created[gte]'] ?? '0');
+    var left = [
+      for (final e in all)
+        if ((e['created'] as int) >= from) e,
+    ];
+    final before = query['ending_before'];
+    final after = query['starting_after'];
+    for (final id in [?before, ?after]) {
+      if (!all.any((e) => e['id'] == id)) {
+        return _error(400, 'resource_missing', 'No such $what: $id');
+      }
+    }
+    if (before != null) {
+      left = left.takeWhile((e) => e['id'] != before).toList();
+    }
+    if (after != null) {
+      left = left.skipWhile((e) => e['id'] != after).skip(1).toList();
+    }
+    final limit = int.parse(query['limit'] ?? '10');
+    final more = left.length > limit;
+    return (200, {
+      'data': !more
+          ? left
+          : before != null
+              ? left.sublist(left.length - limit)
+              : left.sublist(0, limit),
+      'has_more': more,
+    });
   }
 
   static List<String> _events(Map<String, String> body) => [
@@ -285,6 +353,12 @@ class FakeLiveTips {
   /// Webhooks the server says it could not remove, of a key it held.
   List<String> stranded = const [];
 
+  /// The tips the server has stored from a catch-up.
+  final stored = <String>{};
+
+  /// The server's MAX_REQUEST_LINKS.
+  static const maxSongLinks = 200;
+
   /// Active connections by id.
   final connections = <String, Map<String, dynamic>>{};
   final calls = <({String name, Map<String, dynamic> args})>[];
@@ -323,14 +397,41 @@ class FakeLiveTips {
   Future<Map<String, dynamic>> _proxy(Map<String, dynamic> args) async {
     final client = StripeClient(serverKey!, httpClient: stripe.client());
     try {
-      final query = {'limit': '${(args['params'] as Map)['limit']}'};
+      final params = args['params'] as Map;
+      final query = {'limit': '${params['limit']}'};
       switch (args['op']) {
         case 'listTips':
-          final page = await client.get('checkout/sessions', query: query);
-          return {'sessions': page['data'], 'hasMore': page['has_more']};
+          final page = await client.get('checkout/sessions', query: {
+            ...query,
+            'starting_after': ?params['startingAfter'],
+          });
+          final all = page['data'] as List;
+          return {
+            'sessions': [
+              for (final s in all) if ((s as Map)['payment_status'] == 'paid') s,
+            ],
+            'hasMore': page['has_more'],
+            'nextCursor': (all.lastOrNull as Map?)?['id'],
+          };
         case 'listEvents':
-          final page = await client.get('events', query: query);
-          return {'events': page['data'], 'hasMore': page['has_more']};
+          final page = await client.get('events', query: {
+            ...query,
+            'ending_before': ?params['endingBefore'],
+            'starting_after': ?params['startingAfter'],
+            if (params['createdGte'] case final from?) 'created[gte]': '$from',
+          });
+          return {
+            'events': [
+              for (final e in page['data'] as List)
+                {
+                  'id': (e as Map)['id'],
+                  'type': e['type'],
+                  'created': e['created'],
+                  'object': (e['data'] as Map)['object'],
+                },
+            ],
+            'hasMore': page['has_more'],
+          };
         default:
           return await client.post('products/p', {});
       }
@@ -391,6 +492,10 @@ class FakeLiveTips {
             ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
             ...?(kept?['links'] as Set<String>?),
           },
+          'songs': <String>{
+            ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
+            ...?(kept?['songs'] as Set<String>?),
+          },
         };
         await band.update({
           'stripeConnection': {
@@ -399,18 +504,25 @@ class FakeLiveTips {
             'endpointId': args['endpointId'],
             'livemode': args['livemode'],
             'keyHint': args['keyHint'],
-            'connectedAtMs': 1,
+            'connectedAtMs': DateTime.now().millisecondsSinceEpoch,
           },
         });
         return {'replacedEndpointId': replaced};
       case 'stripeLinksSync':
         final connection = connections[now?['connectionId']];
+        // A deleted band.
+        if (now == null) return const {'ok': true};
+        if (connection == null) throw _Refused('not-connected');
+        final songs = {
+          ...connection['songs'] as Set<String>,
+          ...(args['requestLinks'] as Map? ?? const {}).keys.cast<String>(),
+        };
+        // All or nothing.
+        if (songs.length > maxSongLinks) throw _Refused('song-link-cap');
+        connection['songs'] = songs;
         final tipLink = args['paymentLinkId'] as String?;
-        if (tipLink != null) connection?['paymentLinkId'] = tipLink;
-        (connection?['links'] as Set<String>?)?.addAll([
-          ?tipLink,
-          ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
-        ]);
+        if (tipLink != null) connection['paymentLinkId'] = tipLink;
+        (connection['links'] as Set<String>).addAll([?tipLink, ...songs]);
         return const {'ok': true};
       case 'stripeProxy' when serverKey != null:
         return _proxy(args);
@@ -418,12 +530,22 @@ class FakeLiveTips {
         await band.update({'stripeConnection': FieldValue.delete()});
         return {'ok': true, 'strandedEndpoints': stranded};
       case 'stripeCatchUp':
-        final status = waiting > 0 ? 'waiting' : 'stored';
-        if (waiting > 0) waiting--;
+        final waits = waiting > 0;
+        if (waits) waiting--;
+        final known = connections[now?['connectionId']]?['links'] as Set?;
+        if (known == null) throw _Refused('not-connected');
+        String store(Map<dynamic, dynamic> tip) {
+          final id = tip['id'] as String;
+          if (!id.startsWith('ch_') && !known.contains(tip['paymentLinkId'])) {
+            return 'ignored';
+          }
+          if (waits) return 'waiting';
+          return stored.add(id) ? 'stored' : 'duplicate';
+        }
         return {
           'results': [
             for (final tip in args['tips'] as List)
-              {'id': (tip as Map)['id'], 'status': status},
+              {'id': (tip as Map)['id'], 'status': store(tip)},
           ],
         };
       default:

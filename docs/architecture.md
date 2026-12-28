@@ -41,8 +41,10 @@ Two limits this buys us, and they set the poll interval:
   approach the floor. This is why the default interval is 4 s and not 1 s.
 
 1. **Prime:** fetch the newest event id of the polled types → that's the cursor.
-   (If the account has none, fall back to `created[gte] = session start − 60 s`
-   so device clock drift can't hide tips.)
+   Without one, polls read everything with `created[gte] = session start − 60 s`
+   (device clocks drift), paging back with `starting_after`. That is the case
+   when the account has no events, when the newest one is from after
+   the start, and when Stripe could not be asked.
 2. **Tick (every 2–15 s, configurable):** `GET /v1/events?types[]=…&
    ending_before=<cursor>` returns only events newer than the cursor.
    Advance the cursor, keep paging while `has_more`.
@@ -259,6 +261,17 @@ keychain for the fast path) so any device can serve the tip page offline. The
   that doc to **every** principal, the owning artist included. The band doc carries a non-secret
   `stripeConnection {livemode, keyHint, connectedAtMs, custody: "device", connectionId,
   endpointId, verifiedAtMs}`.
+- **Links are reported before they are used.** The app tells the server about every new tip or song
+  link (`stripeLinksSync`) before a fan can see it. A connection that another device makes at that
+  moment can still lack the link. So every device, whenever it checks the open band, compares the
+  band's links with what it knows to be reported, and reports what is missing. The next catch-up
+  goes back to the time when all links were last known, or to the start of the band.
+- **A song link is reported only with proof.** During a move to another Stripe account the band has
+  the new connection before the new song links. The server never forgets a song link and has room
+  for 200. So a device reports one only when its key sees both the connection's webhook and the link
+  at Stripe. It reads the account's links as a list, and asks one by one for those that many other
+  links hide. What it found is reported even when Stripe fails for the rest. The tip link needs no
+  key.
 - **Not every report is a tip.** Stripe reports every completed checkout and every successful charge
   on the account. `tipFromEvent` keeps checkouts through the band's own links and card-present
   charges. Everything else is answered 200 and not stored, and not logged with its contents.

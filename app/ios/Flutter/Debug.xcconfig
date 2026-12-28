@@ -1,2 +1,6 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
+// The simulator app is built for Apple chips only. With two architectures the
+// build fails: Flutter 3.41 checks both in one `lipo -verify_arch` call, and
+// the lipo of Xcode 27 accepts only one.
+EXCLUDED_ARCHS[sdk=iphonesimulator*]=i386 x86_64

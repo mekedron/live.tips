@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp } from "../src/tip-page";
 import type { JarProfile, RequestsConfig, RequestsLive } from "../src/types";
 
@@ -90,6 +92,30 @@ describe("renderTipPage", () => {
 
   it("renders the anti-enumeration 404 page", () => {
     expect(renderNotFoundPage()).toContain("This tip jar isn't active");
+  });
+});
+
+describe("the tab icon", () => {
+  const LINK = '<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">';
+  const HOSTING = fileURLToPath(new URL("../../hosting-public/", import.meta.url));
+
+  it("is named in the head of every page of tip.live.tips", () => {
+    const pages = {
+      tip: renderTipPage(profile, "sitekey"),
+      notFound: renderNotFoundPage(),
+      demo: renderDemoPage(),
+      ...Object.fromEntries(
+        ["index.html", "link.html", "signin.html"].map((f) => [f, readFileSync(HOSTING + f, "utf8")]),
+      ),
+    };
+    for (const [name, page] of Object.entries(pages)) {
+      expect(page.split("</head>")[0], name).toContain(LINK);
+    }
+  });
+
+  it("is a file on the same address, which the CSP allows", () => {
+    expect(existsSync(`${HOSTING}favicon.png`)).toBe(true);
+    expect(tipPageCsp()).toContain("img-src 'self'");
   });
 });
 

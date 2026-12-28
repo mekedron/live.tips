@@ -186,6 +186,7 @@ class ProxyStripeRequests implements StripeRequests {
   }) async {
     final page = await _op('listEvents', {
       'endingBefore': ?endingBefore,
+      'startingAfter': ?startingAfter,
       'createdGte': ?createdGte,
       'limit': limit,
     });
@@ -213,20 +214,24 @@ class ProxyStripeRequests implements StripeRequests {
 
   Future<TipsPage> _listTips(String? startingAfter, int limit) async {
     // The server drops unpaid sessions, so a page can come back empty with
-    // more behind it. The caller pages by the last tip it was given and could
-    // never get past that; step over such pages here, by the raw cursor.
+    // more behind it. Step over such pages here.
     var cursor = startingAfter;
     for (var hop = 0;; hop++) {
       final page = await _op(
           'listTips', {'startingAfter': ?cursor, 'limit': limit});
+      final sessions = _maps(page['sessions']).toList();
       final tips = [
-        for (final session in _maps(page['sessions']))
-          Tip.fromCheckoutSession(session),
+        for (final session in sessions) Tip.fromCheckoutSession(session),
       ];
       final hasMore = page['hasMore'] as bool? ?? false;
       final next = page['nextCursor'] as String?;
       if (tips.isNotEmpty || !hasMore || next == null || hop >= 10) {
-        return TipsPage(tips: tips, hasMore: hasMore);
+        return TipsPage(
+          tips: tips,
+          hasMore: hasMore,
+          links: TipsPage.linksOf(sessions),
+          cursor: next ?? tips.lastOrNull?.id,
+        );
       }
       cursor = next;
     }

@@ -11,7 +11,7 @@ import '../../domain/app_settings.dart';
 import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
 import '../onboarding/relay_setup_screen.dart'
-    show confirmAndRegenerateRelayJar;
+    show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
@@ -327,11 +327,7 @@ class _DesktopHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final url = app.activeQrUrl;
-    // Cloud mirrors fill in asynchronously — re-read when a snapshot lands.
-    ref.watch(repoRevisionProvider);
-    final sessions = ref
-        .read(accountDataRepositoryProvider)
-        .readSessionHistory(app.storageId);
+    final sessions = watchSavedSessions(ref, app.storageId);
     final last = sessions.isEmpty ? null : sessions.last;
 
     return SingleChildScrollView(
@@ -431,7 +427,9 @@ class _GoalCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     final controller = ref.read(liveSessionProvider.notifier);
-    final storedSession = ref.watch(storedSessionProvider);
+    // With today's rates, so that its tips in another currency count.
+    final storedSession = ref.watch(storedSessionProvider)
+      ?..fx = ref.watch(fxRatesProvider);
     final hasStored = live == null && storedSession != null;
 
     final money = InkWell(
@@ -489,6 +487,7 @@ class _GoalCard extends ConsumerWidget {
               'amount': formatAmount(
                 live!.session.totalMinor,
                 live!.session.currency,
+                approximate: live!.session.isMixedCurrency,
               ),
             }),
             icon: Icons.play_arrow_rounded,
@@ -779,7 +778,11 @@ String _tipsSummary(BuildContext context, LiveSession session) =>
     ? context.s.t('home.session.no_tips')
     : context.s.t('home.session.with_tips', {
         'n': session.count,
-        'amount': formatAmount(session.totalMinor, session.currency),
+        'amount': formatAmount(
+          session.totalMinor,
+          session.currency,
+          approximate: session.isMixedCurrency,
+        ),
       });
 
 /// Confirms before wiping a stored session for good — names what's about to
@@ -1165,6 +1168,9 @@ class _NewTipLinkButton extends ConsumerWidget {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
     final connected = !app.demo && app.effectiveQrMode == QrMode.connected;
+    // It can wait for a save or a check that is still under way.
+    final busy = connected &&
+        ref.watch(renewingTipPagesProvider).contains(app.accountId);
     return SizedBox(
       width: double.infinity,
       child: TextButton.icon(
@@ -1172,7 +1178,7 @@ class _NewTipLinkButton extends ConsumerWidget {
         // thank-you message plus a warning that the old link and its QR
         // codes stop working. The old link is only retired once the new one
         // is created. Connected mode confirms, then swaps the relay jar.
-        onPressed: () async {
+        onPressed: busy ? null : () async {
           if (connected) return confirmAndRegenerateRelayJar(context, ref);
           if (!await ensureStripeKey(context, ref) || !context.mounted) return;
           await Navigator.of(context).push(
@@ -1185,7 +1191,16 @@ class _NewTipLinkButton extends ConsumerWidget {
           foregroundColor: c.textSecondary,
           padding: const EdgeInsets.symmetric(vertical: 10),
         ),
-        icon: const Icon(Icons.autorenew_rounded, size: 17),
+        icon: busy
+            ? SizedBox(
+                width: 17,
+                height: 17,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: c.textSecondary,
+                ),
+              )
+            : const Icon(Icons.autorenew_rounded, size: 17),
         label: Text(
           connected
               ? context.s.t('home.new_tip_page_link')
@@ -1229,16 +1244,17 @@ class _RecentTipsCard extends ConsumerWidget {
   /// Nobody could tip, so without tips the card has nothing true to say.
   final bool noLink;
 
-  /// [latest] is what Stripe answered, if it did.
-  List<Tip> _shown(WidgetRef ref, List<Tip>? latest) {
+  /// The stored tips stand in for what Stripe did not give.
+  List<Tip> _shown(WidgetRef ref, LatestCardTips? latest) {
     final app = ref.watch(appStateProvider);
     ref.watch(repoRevisionProvider);
     return mergeRecentTips(
-      latest ??
-          (app.hasStripe
-              ? storedCardTips(
-                  ref.watch(accountDataRepositoryProvider), app.accountId)
-              : const []),
+      [
+        if (app.hasStripe && (latest?.tips == null || latest?.problem != null))
+          ...storedCardTips(
+              ref.watch(accountDataRepositoryProvider), app.accountId),
+        ...?latest?.tips,
+      ],
       // Refreshed by the session controller the moment a tip-page tip lands,
       // so this card updates mid-session — just like it shows Stripe tips.
       ref.watch(relayHistoryProvider),
@@ -1250,7 +1266,7 @@ class _RecentTipsCard extends ConsumerWidget {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
     final recent = ref.watch(recentTipsProvider);
-    if (noLink && _shown(ref, recent.value?.tips).isEmpty) {
+    if (noLink && _shown(ref, recent.value).isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -1314,7 +1330,7 @@ class _RecentTipsCard extends ConsumerWidget {
   Widget _list(BuildContext context, WidgetRef ref, LatestCardTips latest) {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
-    final shown = _shown(ref, latest.tips);
+    final shown = _shown(ref, latest);
     final problem = stripeListProblem(app, latest.problem);
     // Above stored tips the card on top of Home already speaks of the key.
     final line = problem == null || problem.needsNewKey && shown.isNotEmpty
@@ -1407,7 +1423,11 @@ class _LastSessionCard extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    formatAmount(session.totalMinor, session.currency),
+                    formatAmount(
+                      session.totalMinor,
+                      session.currency,
+                      approximate: session.isMixedCurrency,
+                    ),
                     style: moneyStyle(34, c.text),
                   ),
                 ),
@@ -1445,13 +1465,17 @@ class _LastSessionCard extends StatelessWidget {
           if (session.count > 0)
             row(
               context.s.t('home.stat.average_tip'),
-              formatAmount(session.averageMinor, session.currency),
+              formatAmount(
+                session.averageMinor,
+                session.currency,
+                approximate: session.isMixedCurrency,
+              ),
             ),
-          if (session.biggest != null)
+          if (session.biggest case final biggest?)
             row(
               context.s.t('home.stat.biggest_tip'),
-              '${formatAmount(session.biggest!.amountMinor, session.currency)}'
-              ' · ${session.biggest!.displayName}',
+              '${formatAmount(biggest.amountMinor, biggest.currency)}'
+              ' · ${biggest.displayName}',
             ),
         ],
       ),
