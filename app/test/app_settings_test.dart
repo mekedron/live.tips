@@ -55,8 +55,13 @@ void main() {
       expect(const BandSettings().qrMode, QrMode.connected);
     });
 
-    test('lastGoalMinor defaults to 10000 — the default beer mug\'s size', () {
-      expect(const BandSettings().lastGoalMinor, 10000);
+    test('a goal nobody chose stays apart from a chosen one of 10000', () {
+      for (final goal in [null, 10000]) {
+        final band = BandSettings(lastGoalMinor: goal);
+        expect(band.toJson(), containsPair('lastGoalMinor', goal));
+        expect(BandSettings.fromJson(band.toJson()).lastGoalMinor, goal);
+      }
+      expect(BandSettings.fromJson({'qrMode': 'stripe'}).lastGoalMinor, isNull);
       expect(const BandSettings().poster, const PosterSettings());
     });
 

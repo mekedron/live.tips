@@ -65,7 +65,7 @@ class StageSettingsSection extends ConsumerWidget {
     final isJar = stage.style != StageStyle.classic;
 
     final currency = ref.watch(appStateProvider).currency;
-    final goalMinor = ref.watch(appStateProvider).band.lastGoalMinor;
+    final goalMinor = ref.watch(appStateProvider).goalMinor;
 
     // Only the change is passed on: the settings drawn here can be old.
     void update(StageSettings Function(StageSettings) change) => ref
@@ -98,7 +98,7 @@ class StageSettingsSection extends ConsumerWidget {
     );
 
     // What an `auto` pick means right now: resolved against the goal the
-    // performer last set (the live goal editor keeps lastGoalMinor in sync).
+    // performer last set (the live goal editor keeps it in sync).
     final goalMajor = goalMinor / minorUnitsPerMajor(currency);
     String vesselValue(JarVessel v) => v == JarVessel.auto
         ? '${v.l10nLabel(context)} · '

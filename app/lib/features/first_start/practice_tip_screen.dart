@@ -72,7 +72,7 @@ class _PracticeTipScreenState extends ConsumerState<PracticeTipScreen> {
   }
 
   LiveSession _emptySession() {
-    final goal = practiceGoal(widget.currency);
+    final goal = usualGoal(widget.currency);
     return LiveSession(
       id: 'practice',
       startedAt: DateTime.now(),
@@ -285,9 +285,6 @@ class _NumbersFit extends StatelessWidget {
               ),
       );
 }
-
-/// The goal of the practice tip: twenty of them, 100 euro.
-int practiceGoal(String currency) => smallTip(currency) * 20;
 
 class _PracticePill extends StatelessWidget {
   const _PracticePill();

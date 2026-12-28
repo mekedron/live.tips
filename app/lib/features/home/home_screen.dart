@@ -42,7 +42,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late int _goalMinor;
+  /// The goal typed here, until it is saved. Then it comes from the band, like
+  /// on every other screen.
+  int? _unsavedGoal;
+
+  int get _goalMinor => _unsavedGoal ?? ref.read(appStateProvider).goalMinor;
 
   /// Tonight's word on song requests, handed to start(). Defaults on: the
   /// band enabled the feature in settings, so a set that takes requests is
@@ -69,21 +73,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         }
       });
     }
-    _goalMinor = ref.read(appStateProvider).band.lastGoalMinor;
     // Home is on the screen first, then the stage may load (web only).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(stageFilesProvider)?.start();
     });
   }
 
-  void _setGoal(int minor) {
+  Future<void> _setGoal(int minor) async {
     if (minor <= 0) return;
-    setState(() => _goalMinor = minor);
+    setState(() => _unsavedGoal = minor);
     // Persist so the next night starts from tonight's number.
     final app = ref.read(appStateProvider);
-    ref
+    await ref
         .read(appStateProvider.notifier)
         .updateBand(app.band.copyWith(lastGoalMinor: minor));
+    // Not when a newer one was typed meanwhile.
+    if (mounted && _unsavedGoal == minor) setState(() => _unsavedGoal = null);
   }
 
   Future<void> _editGoal(String currency) async {
@@ -92,7 +97,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       initialMinor: _goalMinor,
       currency: currency,
     );
-    if (newGoal != null) _setGoal(newGoal);
+    if (newGoal != null) await _setGoal(newGoal);
   }
 
   Future<void> _startSession() async {

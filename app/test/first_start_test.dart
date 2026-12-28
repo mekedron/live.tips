@@ -358,10 +358,15 @@ void main() {
   testWidgets('the first goal is the one of the practice tip, in the currency',
       (tester) async {
     final container = await start(tester, region: 'HU');
-    int goal() => container.read(appStateProvider).band.lastGoalMinor;
+    int goal() => container.read(appStateProvider).goalMinor;
     await answerName(tester);
     await tester.pump(const Duration(seconds: 2));
     expect(goal(), smallTip('huf') * 20);
+    // Not saved: that would make a band in use out of a profile that was only
+    // started.
+    final local = container.read(localStoreProvider);
+    final id = container.read(appStateProvider).accountId;
+    expect(local.readBandSettingsOrNull(id), isNull);
 
     // Another country before anything is set up: the goal goes with it.
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));

@@ -13,6 +13,10 @@ int smallTip(String currency) {
   return major * minorUnitsPerMajor(currency);
 }
 
+/// The goal of a band whose artist chose none, and of the practice tip: twenty
+/// small tips, about 100 euro.
+int usualGoal(String currency) => smallTip(currency) * 20;
+
 /// The three amounts the artist chose for the buttons of the tip page.
 ///
 /// They keep the currency they were chosen in: an amount in euros must never

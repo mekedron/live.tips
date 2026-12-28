@@ -98,7 +98,7 @@ class _QrReadyScreenState extends ConsumerState<QrReadyScreen> {
       setState(() => _starting = true);
       try {
         await live.start(
-          goalMinor: app.band.lastGoalMinor,
+          goalMinor: app.goalMinor,
           requestsOpen: app.band.songRequests.enabled ? true : null,
         );
       } on SessionAlreadyActiveException {

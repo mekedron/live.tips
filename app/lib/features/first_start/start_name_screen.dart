@@ -109,7 +109,6 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
       _pendingProfile = false;
     }
     final open = ref.read(appStateProvider).activeAccount;
-    final before = open?.country;
     final draft = ref.read(onboardingDraftProvider) ?? const OnboardingDraft();
     ref.read(onboardingDraftProvider.notifier).set(draft.copyWith(
           name: name,
@@ -123,8 +122,6 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
       country: country,
       currency: currencyOfCountry(country),
     );
-    if (!mounted) return;
-    await setFirstGoal(ref, before: before, country: country);
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
     unawaited(_next(country));

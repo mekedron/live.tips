@@ -357,6 +357,14 @@ class AppState {
         final country => currencyOfCountry(country),
       };
 
+  /// The goal of the next set: the last one the band used, else the usual one.
+  ///
+  /// A profile without a country starts with 100 of its currency, the size the
+  /// default beer mug is rated for. So does the demo.
+  int get goalMinor =>
+      band.lastGoalMinor ??
+      (demo || activeAccount?.country == null ? 10000 : usualGoal(currency));
+
   /// What fans pay for the band's songs in: the tip page shows them.
   String get songCurrency => relayJar?.currency ?? currency;
 
