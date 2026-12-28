@@ -180,7 +180,7 @@ URL-osoitteita arvaamalla. Sen sisällä on:
 
 | Mitä | Miksi se on siellä |
 | --- | --- |
-| **Bändisi** — nimet, tippipurkin ja maksutapojen asetukset, julisteen tekstit, tavoitteet ja **biisitoivelistasi** | jotta bändi on olemassa jokaisella laitteella, jolle kirjaudut |
+| **Bändisi** — nimet, maa, jossa saat maksusi, tippipurkin ja maksutapojen asetukset, julisteen tekstit, tavoitteet ja **biisitoivelistasi** | jotta bändi on olemassa jokaisella laitteella, jolle kirjaudut |
 | **Kunkin bändin Stripe-yhteyden tila** — testi- vai live-tila, avaimen laji ja sen neljä viimeistä merkkiä (`rk_live_…wxyz`), milloin yhdistit sen, meidän tunnisteemme yhteydelle, Stripen tunniste webhookille ja milloin Stripe otti meihin ensimmäisen kerran yhteyttä | jotta jokainen laite voi näyttää, onko korttitipit yhdistetty |
 | **Luettelo tallennetuista korttitipeistä** — Stripen tunniste kullekin tipille, missä kohdassa historiaasi tippi on ja milloin tallensimme sen, ilman nimiä ja ilman viestejä | jotta kahdesti raportoitu tippi tallennetaan vain kerran |
 | **Sovelluksen asetukset**, ilmoitusasetuksesi mukaan lukien | jotta lisäämäsi laite on jo valmiiksi konfiguroitu |
