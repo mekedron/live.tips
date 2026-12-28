@@ -85,8 +85,8 @@ function hatBrim(d, a) {
 // of the rim hides everything deeper at the stage's 11° camera, and the first coin
 // has to be seen lying on something. `rim`: [radius, height] of a stiff edge, over which
 // the coins are poured (changeovers/pour.js); the hat's brim is soft.
-// Oblong vessels: `shade` stretches the contact shade, `table` are the places of the coins
-// that lie around a full one, `outline` its shape from above, for the tests.
+// Oblong vessels: `shade` stretches the contact shade. `table` are the places of the coins
+// that lie around a full one, all of them on the narrowest table, `outline` its shape from above, for the tests.
 //   hinge  [y, z, angle] of a lid that shuts (changeovers/shut.js); 0 is closed
 //   chute  the ends of a case, over which its money runs (changeovers/spill.js)
 //   aside  [x, z] moves the full copies out and forward, where a long vessel needs the room
@@ -110,6 +110,7 @@ HEAPS.chest = {
 
 HEAPS.cauldron = {
   R: 0.97, footR: 0.80, topY: 1.29, mouthR: 0.55, rim: [0.91, 1.28],
+  table: [[-1.62, 0.42], [-1.32, 0.62], [-1.27, 0.14], [-1.36, 1.00], [-1.00, 0.86], [-0.64, 1.01], [0.66, 1.00], [0.92, 0.78], [1.18, 1.03], [1.28, 0.20], [1.34, 0.60], [1.62, 0.84]],
   heap: { floor: 1.155, height: 1.04, open: 0.79, openY: 1.27, r0: 0.50, r1: 0.88, brim: () => 1.26 },
 };
 

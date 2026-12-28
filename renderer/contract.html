@@ -840,7 +840,7 @@ test('chest: the lid never moves when motion is switched off', { scene: 'pub', v
   s.tip(0.3, 1); let most = 0; during(s); while (s.d.changing) { most = Math.max(most, s.d.lid); s.pump(1 / 30); } rest(s);
   return [...(most ? [`the lid moves to ${most}`] : []), ...settled(s, { banked: 1, level: 0.3, full: 1, done: 1 })];
 });
-for (const vessel of ['chest', 'guitar-case']) {
+for (const vessel of ['chest', 'cauldron', 'guitar-case']) {
   test(`${vessel}: falling coins land without a jump, and not in the wall`, { vessel, pct: 0 }, (s) => {
     s.tip(0.99); const bad = [], last = new Map(), { outline, rim } = s.d.table; let seen = 0;
     for (let i = 0; i < 400; i++) {

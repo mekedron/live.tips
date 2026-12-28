@@ -2576,7 +2576,7 @@ export function createStage(ctx) {
       lid: hinge ? hinge.shut : 0, heap: meshes.length ? meshes[0].scale.y : 1,
       due: Object.keys(due),  // arrived during a change, shown after it
       get inAir() { return air.filter((f) => !items[f.i].out).map(({ i }) => { const it = items[i], a = meshes[it.bucket].instanceMatrix.array, n = it.slot * 16; return { i, x: a[n + 12], y: a[n + 13], z: a[n + 14] }; }); },
-      get table() { return { r: spec.coinR, rim: spec.topY, outline: spec.outline, coins: items.filter((it) => it.out).map((it) => [it.pos.x, it.pos.z]) }; },
+      get table() { return { r: spec.coinR, rim: spec.topY, outline: spec.outline || Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12) * spec.R, Math.sin(i * Math.PI / 12) * spec.R]), coins: items.filter((it) => it.out).map((it) => [it.pos.x, it.pos.z]) }; },
       get framed() { return framed(); },
       get edge() { return glassOutline(); },
       get hidden() { return hidden(); },
