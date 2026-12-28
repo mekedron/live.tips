@@ -164,16 +164,20 @@ describe("parseProxyRequest — the allowlist boundary", () => {
     expect(parseProxyRequest("listTips", { startingAfter: "cs_../x" }).ok).toBe(false);
   });
 
-  it("listEvents takes the poller's two cursors and no say in the event types", () => {
+  it("listEvents takes the poller's cursors and no say in the event types", () => {
     expect(parseProxyRequest("listEvents", undefined)).toEqual({
-      ok: true, value: { op: "listEvents", endingBefore: null, createdGte: null, limit: 100 },
+      ok: true, value: { op: "listEvents", endingBefore: null, startingAfter: null, createdGte: null, limit: 100 },
     });
     expect(parseProxyRequest("listEvents", { endingBefore: "evt_1Q", limit: 1 })).toEqual({
-      ok: true, value: { op: "listEvents", endingBefore: "evt_1Q", createdGte: null, limit: 1 },
+      ok: true, value: { op: "listEvents", endingBefore: "evt_1Q", startingAfter: null, createdGte: null, limit: 1 },
+    });
+    expect(parseProxyRequest("listEvents", { startingAfter: "evt_1Q", createdGte: 7 })).toEqual({
+      ok: true, value: { op: "listEvents", endingBefore: null, startingAfter: "evt_1Q", createdGte: 7, limit: 100 },
     });
     expect(parseProxyRequest("listEvents", { createdGte: 1_700_000_000 }).ok).toBe(true);
     for (const params of [
       { types: ["payout.paid"] }, { endingBefore: "cs_1" }, { endingBefore: "evt_../x" },
+      { startingAfter: "cs_1" }, { startingAfter: "evt_../x" },
       { createdGte: 0 }, { createdGte: 1.5 }, { createdGte: "1" }, { limit: 101 },
     ]) {
       expect(parseProxyRequest("listEvents", params).ok).toBe(false);
