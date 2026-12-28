@@ -180,7 +180,7 @@ gætte URL'er. Indeni:
 
 | Hvad | Hvorfor det er der |
 | --- | --- |
-| Dine **bands** — navne, indstillinger for drikkepengekrukke og betalingsmetoder, plakattekst, mål og din **liste over sangønsker** | så et band findes på hver enhed, du logger ind på |
+| Dine **bands** — navne, landet du får betaling i, indstillinger for drikkepengekrukke og betalingsmetoder, plakattekst, mål og din **liste over sangønsker** | så et band findes på hver enhed, du logger ind på |
 | **Tilstanden for hvert bands Stripe-forbindelse** — test eller live, typen og de sidste fire tegn af nøglen (`rk_live_…wxyz`), hvornår du forbandt, vores id for forbindelsen, Stripes id for webhooken, og hvornår Stripe første gang nåede os | så hver enhed kan vise, om kortdrikkepenge er forbundet |
 | En **liste over gemte kortdrikkepenge** — Stripes id for hver drikkepengebetaling, hvor i din historik den er, og hvornår vi gemte den, uden navne og uden hilsner | så drikkepenge, der meldes to gange, gemmes én gang |
 | **Appens indstillinger**, herunder dine notifikationspræferencer | så en enhed, du tilføjer, allerede er sat op |
