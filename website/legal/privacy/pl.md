@@ -299,8 +299,8 @@ najdłużej do 15 stycznia 2027, obowiązuje to, co następuje:
 - **Kiedy odczytujemy Twoje napiwki, nasz serwer natrafia też na pozostałe płatności na Twoim
   koncie Stripe.** Niczego z nich nie zapisujemy.
 - **Nasz serwer nie przyjmuje nowych kluczy.** Wcześniejsza wersja aplikacji nie może już
-  podłączyć klucza. Zaktualizuj aplikację, aby podłączyć Stripe; nowy klucz pozostaje wtedy na
-  Twoim urządzeniu.
+  podłączyć klucza. Odśwież stronę lub zaktualizuj aplikację, aby podłączyć Stripe; nowy klucz
+  pozostaje wtedy na Twoim urządzeniu.
 
 **Jak to się kończy.** Aplikacja poprosi Cię o utworzenie w Stripe nowego klucza, który
 pozostanie potem na Twoim urządzeniu. **Ostatni dzień na to to 14 stycznia 2027**, ten sam

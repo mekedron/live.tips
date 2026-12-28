@@ -325,8 +325,8 @@ ce que vous fassiez la transition, et au plus tard jusqu’au 15 janvier 2027 :
 - **Quand nous lisons vos pourboires, notre serveur rencontre aussi les autres paiements de
   votre compte Stripe.** Nous n’en stockons rien.
 - **Notre serveur n’accepte plus de nouvelles clés.** Une version antérieure de l’app ne peut
-  plus en connecter. Mettez l’app à jour pour connecter Stripe ; la nouvelle clé reste alors sur
-  votre appareil.
+  plus en connecter. Rechargez la page ou mettez l’app à jour pour connecter Stripe ; la
+  nouvelle clé reste alors sur votre appareil.
 
 **Comment cela prend fin.** L’app vous demandera de créer une nouvelle clé dans Stripe, qui
 reste ensuite sur votre appareil. **Le dernier jour pour cela est le 14 janvier 2027**, le

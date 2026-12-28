@@ -286,7 +286,8 @@ do 15. ledna 2027, toto:
 - **Když čteme vaše spropitné, narazí náš server i na ostatní platby na vašem účtu Stripe.**
   Nic z nich neukládáme.
 - **Náš server už nové klíče nepřijímá.** Dřívější verze aplikace už žádný klíč připojit nemůže.
-  Chcete-li připojit Stripe, aktualizujte aplikaci; nový klíč pak zůstane na vašem zařízení.
+  Chcete-li připojit Stripe, načtěte stránku znovu nebo aktualizujte aplikaci; nový klíč pak
+  zůstane na vašem zařízení.
 
 **Jak to skončí.** Aplikace vás požádá, abyste si ve Stripe vytvořili nový klíč, který pak
 zůstane na vašem zařízení. **Poslední den na to je 14. ledna 2027**, stejný den pro všechny.

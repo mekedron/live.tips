@@ -282,7 +282,7 @@ latest:
 - **When we read your tips, our server also comes across the other payments on your Stripe
   account.** We store nothing of them.
 - **Our server takes no new keys.** An earlier version of the app can no longer connect one.
-  Update the app to connect Stripe; the new key then stays on your device.
+  Reload the page or update the app to connect Stripe; the new key then stays on your device.
 
 **How it ends.** The app will ask you to create a new key in Stripe, which then stays on
 your device. **The last day for this is 14 January 2027**, the same day for everyone. **As

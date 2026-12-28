@@ -301,8 +301,8 @@ effettui il passaggio, e al massimo fino al 15 gennaio 2027, vale quanto segue:
 - **Quando leggiamo le tue mance, il nostro server incontra anche gli altri pagamenti sul tuo
   account Stripe.** Di quelli non conserviamo nulla.
 - **Il nostro server non accetta nuove chiavi.** Una versione precedente dell'app non può più
-  collegarne una. Aggiorna l'app per collegare Stripe; la nuova chiave resta allora sul tuo
-  dispositivo.
+  collegarne una. Ricarica la pagina o aggiorna l'app per collegare Stripe; la nuova chiave
+  resta allora sul tuo dispositivo.
 
 **Come finisce.** L'app ti chiederà di creare una nuova chiave in Stripe, che poi resta sul
 tuo dispositivo. **L'ultimo giorno utile è il 14 gennaio 2027**, lo stesso giorno per tutti.

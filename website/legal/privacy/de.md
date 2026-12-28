@@ -313,8 +313,8 @@ Folgendes, bis du umstellst, längstens bis zum 15. Januar 2027:
 - **Wenn wir deine Trinkgelder lesen, stößt unser Server auch auf die anderen Zahlungen auf
   deinem Stripe-Konto.** Wir speichern nichts davon.
 - **Unser Server nimmt keine neuen Schlüssel an.** Eine frühere Version der App kann keinen
-  Schlüssel mehr verbinden. Aktualisiere die App, um Stripe zu verbinden; der neue Schlüssel
-  bleibt dann auf deinem Gerät.
+  Schlüssel mehr verbinden. Lade die Seite neu oder aktualisiere die App, um Stripe zu
+  verbinden; der neue Schlüssel bleibt dann auf deinem Gerät.
 
 **Wie das endet.** Die App wird dich bitten, in Stripe einen neuen Schlüssel zu erstellen,
 der dann auf deinem Gerät bleibt. **Der letzte Tag dafür ist der 14. Januar 2027**, für alle

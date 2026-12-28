@@ -306,8 +306,8 @@ que hagas el cambio, y como máximo hasta el 15 de enero de 2027:
 - **Cuando leemos tus propinas, nuestro servidor también se encuentra con los demás pagos de tu
   cuenta de Stripe.** No guardamos nada de ellos.
 - **Nuestro servidor no acepta claves nuevas.** Una versión anterior de la app ya no puede
-  conectar ninguna. Actualiza la app para conectar Stripe; la clave nueva se queda entonces en
-  tu dispositivo.
+  conectar ninguna. Recarga la página o actualiza la app para conectar Stripe; la clave nueva se
+  queda entonces en tu dispositivo.
 
 **Cómo termina.** La app te pedirá que crees una clave nueva en Stripe, que a partir de
 entonces se queda en tu dispositivo. **El último día para ello es el 14 de enero de 2027**,
