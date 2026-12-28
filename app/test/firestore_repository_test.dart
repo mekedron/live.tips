@@ -278,6 +278,22 @@ void main() {
     expect(repo.accountHasData(_bandId), isTrue);
   });
 
+  test('a second tip page that was cut off after its secret keeps the band',
+      () async {
+    await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
+    final before = makeRepo();
+    await before.deleteRelaySecret(_bandId);
+    // The secret evicts the mark; the app closes before the page is saved.
+    await before.writeRelaySecret(_bandId, 'secret_2');
+    await before.dispose();
+
+    final repo = makeRepo();
+    repo.accountHasData(_bandId);
+    await pumpEventQueue();
+    expect(repo.readRelayJar(_bandId), isNull);
+    expect(repo.accountHasData(_bandId), isTrue);
+  });
+
   test('a from-cache history snapshot still proves what exists', () async {
     final repo = makeRepo();
     repo.applySessionsSnapshot(

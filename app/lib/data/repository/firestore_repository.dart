@@ -1113,6 +1113,7 @@ class FirestoreRepository implements AccountDataRepository {
         band?.bandSettings != null ||
         (band?.hadPaymentMethod ?? false) ||
         (_secrets[accountId]?.hadPaymentMethod ?? false) ||
+        _secrets[accountId]?.relaySecret != null ||
         (_sessions[accountId]?.isNotEmpty ?? false) ||
         (_relayTips[accountId]?.isNotEmpty ?? false)) {
       return true;
