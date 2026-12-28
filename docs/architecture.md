@@ -279,6 +279,9 @@ keychain for the fast path) so any device can serve the tip page offline. The
   (`stripeCatchUp`) all end in `storeStripeTip`. It writes the tip and an entry in the band's
   `stripeLedger` in one transaction and skips a tip that has an entry. The tip goes into the set
   that ran when it was **paid**, otherwise into the band's `relayTips` archive.
+- **A tip can arrive before the server knows its set.** Then it waits in `relayTips` with the mark
+  `unassignedAtMs`, and `settleSet` moves it into the set that ran when it was paid. This covers
+  tips from the fan page, too.
 - **A device without the key** runs sets, shows tips and history, and cannot change anything at
   Stripe. A venue device never gets a key.
 - **Moving the key.** One signed-in device shows a code, the other scans it. The code holds a random

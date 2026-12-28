@@ -468,6 +468,8 @@ describe("stripeWebhook: the wire shape is the app's own Tip.toJson", () => {
       viaService: true,
       paymentIntentId: "pi_123",
       updatedAtMs: expect.any(Number) as number,
+      // The server's own mark "no set yet" (set-settle.ts); the app ignores it.
+      unassignedAtMs: expect.any(Number) as number,
     });
   });
 
