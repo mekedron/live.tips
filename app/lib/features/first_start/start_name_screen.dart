@@ -116,7 +116,7 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
       currency: currencyOfCountry(country),
     );
     if (!mounted) return;
-    await setFirstAmounts(ref, before: before, country: country);
+    await setFirstGoal(ref, before: before, country: country);
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
     unawaited(_next(country));
