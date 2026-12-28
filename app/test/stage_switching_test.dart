@@ -465,6 +465,23 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       });
 
+      testWidgets('has that time also after it waited for its vessel', (
+        tester,
+      ) async {
+        await open(tester);
+        transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+        await load(tester, 2);
+        await tester.pump(const Duration(seconds: 20));
+        expect(transport.reloads, 0);
+        await tester.pump(const Duration(seconds: 6));
+        expect(transport.reloads, 1, reason: 'silent for 25 s');
+        // The page starts from the beginning, with the short time for it.
+        await load(tester, 2);
+        await tester.pump(const Duration(seconds: 9));
+        expect(container.read(stageHealthProvider).webViewBroken, isTrue);
+        await tester.pumpWidget(const SizedBox());
+      });
+
       testWidgets('has time to prepare the graphics after an install', (
         tester,
       ) async {

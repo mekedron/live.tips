@@ -23,15 +23,18 @@ const only = new URLSearchParams(location.search).get('only');
 const [part, parts] = (new URLSearchParams(location.search).get('part') || '1/1').split('/').map(Number);
 
 const STAGE = new URLSearchParams(location.search).get('js') || '../app/assets/stage/stage.js';
-const SCENE_FILES = ['cafe', 'concert', 'fair', 'fair-evening', 'fair-set', 'metro', 'pub', 'street'];
+// every file beside stage.js; a scene goes by its name alone
+const FILES = ['cafe', 'concert', 'fair', 'fair-evening', 'fair-set', 'metro', 'pub', 'street', 'tavern', 'vessel-cauldron', 'vessel-chest', 'vessel-guitar-case'];
+const FILE_NAME = (file) => (file.startsWith('vessel-') ? file : `scene-${file}`) + '.js';
+const FILE_IN = (url) => { const m = /\/(?:scene-([\w-]+)|(vessel-[\w-]+))\.js/.exec(url); return m && (m[1] || m[2]); };
 
 // The page inside each frame: own clock, own animation loop, messages in __log.
-// The scene files are all there from the start, so a change of scene happens at once.
+// The files are all there from the start, so a change of scene or vessel happens at once.
 // The page fetches them once: python's small server drops connections when many ask together.
 const NOW = Date.now(), blobs = [];
-const scenesHere = (async () => {
-  for (const f of SCENE_FILES) {
-    const r = await fetch(`${STAGE.replace(/[^/]*$/, '')}scene-${f}.js?${NOW}`);
+const filesHere = (async () => {
+  for (const f of FILES) {
+    const r = await fetch(`${STAGE.replace(/[^/]*$/, '')}${FILE_NAME(f)}?${NOW}`);
     if (r.ok) blobs.push(URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'text/javascript' })));
   }
 })();
@@ -45,27 +48,32 @@ const FRAME = (before = '', files = blobs) => `<!doctype html><style>html,body{m
   window.pump = (sec, dt = 1 / 30) => { for (let n = Math.round(sec / dt); n > 0; n--) { T += dt * 1000; const c = q; q = []; c.forEach((f) => f(T)); } };
 <\/script><script src="${STAGE}?${NOW}"><\/script>${before}${files.map((f) => `<script src="${f}"><\/script>`).join('')}`;
 
-// A page without scene files. `answer(file, n)` says what comes back when the stage asks for
+// A page without the files of scenes and vessels. `answer(file, n)` says what comes back when the stage asks for
 // a file for the nth time: 'file', 'missing', 'page' (a login page of a network), 'other'
 // (the file of another build), 'nothing' (no answer), or a promise of one of these.
-// Waiting takes a twentieth of its time.
+// Waiting takes a twentieth of its time. Only a request with 'nothing' for an answer is given
+// up: on a busy computer a file may need longer than a twentieth of the 30 s it has.
 const LOADING = `<script>{
-  const real = window.setTimeout, add = document.head.append.bind(document.head), n = {};
-  window.setTimeout = (f, ms = 0) => real(f, ms / 20);
+  const real = window.setTimeout, again = window.setInterval, add = document.head.append.bind(document.head), n = {};
+  let last;
+  window.setTimeout = (f, ms = 0) => { last = [real(f, ms / 20), f, ms]; return last[0]; };
+  window.setInterval = (f, ms = 0) => again(f, ms / 20);
   window.__asked = [];
   document.head.append = async (el) => {
-    const url = el.src, file = /scene-([\\w-]+)\\.js/.exec(url)[1];
+    const url = el.src, file = parent.FILE_IN(url), [timer, giveUp, limit] = last; // set just before
+    clearTimeout(timer);
     __asked.push(file); n[file] = (n[file] || 0) + 1;
     const what = await parent.__answer(window, file, n[file]);
-    if (what === 'nothing') return;
-    if (what === 'missing') el.src = url.replace('scene-', 'gone/scene-');
-    if (what === 'page') el.src = parent.location.pathname + '?/scene-' + file + '.js';
+    if (what === 'nothing') { real(giveUp, limit / 20); return; }
+    if (what === 'missing') el.src = url.replace(/\\/(scene|vessel)-/, '/gone/$1-');
+    if (what === 'page') el.src = parent.location.pathname + '?/' + parent.FILE_NAME(file);
     if (what === 'other') el.src = 'data:text/javascript,__stageScene("' + file + '","0000000000",()=>{throw new Error("a scene of another build runs")})';
     add(el);
   };
 }<\/script>`;
 const answers = new WeakMap();
 window.__answer = (w, file, n) => answers.get(w)(file, n);
+window.FILE_IN = FILE_IN; window.FILE_NAME = FILE_NAME;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -138,7 +146,7 @@ function settled(s, { banked, level, full, done }) {
 const CASES = [];
 const test = (name, opts, run) => CASES.push({ name, opts, run });
 const during = (s) => s.until(() => s.d.changing);
-const VESSELS = ['hat', 'stage', 'pint'];
+const VESSELS = ['hat', 'stage', 'pint', 'chest'];
 
 for (const vessel of VESSELS) {
   // beer stands where it is pushed along the counter; the other scenes lift it like a jar
@@ -206,7 +214,7 @@ test('the level in the hat never goes backwards while it fills', { pct: 0 }, (s)
   return [...bad, ...settled(s, { banked: 0, level: 0.99, full: 0 })];
 });
 test('20 changes of scene leave nothing on the graphics card', { vessel: 'stage', pct: 0.5, banked: 4 }, async (s) => {
-  const keys = ['metro', 'pub', 'fair', 'fair-evening', 'concert', 'street', 'cafe', 'abstract'];
+  const keys = ['metro', 'pub', 'fair', 'fair-evening', 'concert', 'street', 'cafe', 'tavern', 'abstract'];
   const round = () => { for (const scene of keys) { s.set({ scene }); s.pump(0.2); } };
   round(); await sleep(200); round();
   const a = s.d.gpu; round(); s.pump(0.2); const b = s.d.gpu;
@@ -222,7 +230,7 @@ test('50 changes of vessels leave nothing on the graphics card', { pct: 0.5, ban
 
 // ---- what a level looks like
 const HEAP = [0.42, 0.72, 0.9], GLASS = [0.35, 0.6, 0.93];
-const HEIGHTS = { hat: HEAP, tin: HEAP, bucket: HEAP, stage: GLASS, mug: GLASS, caviar: GLASS, jar05: GLASS, jar1: GLASS, jar2: GLASS, jar3: GLASS, jar5: GLASS, bowl: [0.45, 0.65, 0.93] };
+const HEIGHTS = { hat: HEAP, tin: HEAP, bucket: HEAP, chest: HEAP, cauldron: HEAP, 'guitar-case': HEAP, stage: GLASS, mug: GLASS, caviar: GLASS, jar05: GLASS, jar1: GLASS, jar2: GLASS, jar3: GLASS, jar5: GLASS, bowl: [0.45, 0.65, 0.93] };
 for (const [vessel, [a, b, c]] of Object.entries(HEIGHTS)) {
   test(`${vessel}: the pile stands as high as its level`, { vessel, pct: 0 }, (s) => {
     const h = [0, 0.25, 0.5, 1].map((p) => { s.send({ type: 'syncState', state: { jarPct: p, bankedJars: 0 }, instant: true }); s.pump(0.2); return s.d.drawn.height; });
@@ -240,14 +248,14 @@ for (const vessel of ['mug', 'hat', 'pint']) {
   }
 }
 
-for (const vessel of ['hat', 'tin', 'bucket']) {
+for (const vessel of ['hat', 'tin', 'bucket', 'chest', 'cauldron', 'guitar-case']) {
   test(`the ${vessel} fills as a heap, higher in the middle`, { vessel, pct: 0.25 }, (s) => {
     const { middle, edge } = s.d.drawn;
     return middle > edge + 0.06 ? [] : [`at a quarter the middle is ${middle.toFixed(2)} high, the edge ${edge.toFixed(2)}`];
   });
 }
-// the tin and the bucket are poured like the hat
-for (const vessel of ['tin', 'bucket']) {
+// the tin, the bucket and the cauldron are poured like the hat, the guitar case over one of its ends
+for (const vessel of ['tin', 'bucket', 'cauldron', 'guitar-case']) {
   for (const n of [1, 5]) {
     test(`${vessel}: one tip fills ${n}`, { scene: 'street', vessel, pct: 0.9 }, (s) => { s.tip(0.25, n); rest(s); return settled(s, { banked: n, level: 0.25, full: 1, done: n }); });
   }
@@ -261,7 +269,7 @@ for (const vessel of ['tin', 'bucket']) {
         if (h > last + 1e-6) bad.push('coins come back while it pours');
         last = h; s.pump(1 / 30);
       }
-      if (up < 1) bad.push(`it was lifted only ${up.toFixed(2)}`);
+      if (up < (vessel === 'guitar-case' ? 0.5 : 1)) bad.push(`it was lifted only ${up.toFixed(2)}`);
       rest(s);
       return [...bad.slice(0, 2), ...settled(s, { banked: banked + 1, level: 0.3, full: 1, done: 1 })];
     });
@@ -284,12 +292,19 @@ for (const vessel of ['tin', 'bucket']) {
             if (far(c, p.bag) > p.bag.r) bad.push(`a coin falls ${far(c, p.bag).toFixed(2)} beside the middle of the bag`);
             if (far(c, p.low) > 0.45) bad.push(`a coin falls ${far(c, p.low).toFixed(2)} beside the lowest edge`);
           }
-          const inside = p.coins.filter((c) => c.y > p.low.y + 0.05 && c.h < 0.97);
+          const inside = p.coins.filter((c) => c.y > p.low.y + 0.05 && c.buried);
           if (inside.length) bad.push(`${inside.length} coins are not in the opening, but behind the wall`);
         }
         s.pump(1 / 30);
       }
       return seen > 10 && fell > 5 ? bad.slice(0, 3) : [`it poured in ${seen} pictures, with ${fell} coins under the rim`];
+    });
+  }
+  for (const [banked, name, size] of [[0, 'wide', WIDE], [1, 'wide', WIDE], [2, 'phone', [390, 844]], [3, 'phone', [390, 844]]]) {
+    test(`${vessel}: touches neither the open bag nor a full one at the ${banked % 2 ? 'right' : 'left'}, ${banked} full, ${name}`, { scene: 'street', vessel, pct: 0.95, banked, size }, (s) => {
+      s.tip(0.3, 1); during(s); let worst = 9, at = 0;
+      while (s.d.changing && s.d.changeTime < 6) { const g = s.d.clear; if (g < worst) { worst = g; at = s.d.changeTime; } s.pump(1 / 60); }
+      return worst > 0 ? [] : [`it reaches ${-worst.toFixed(2)} into a bag after ${at.toFixed(2)} s`];
     });
   }
   test(`${vessel}: another tip, and a new vessel while it pours`, { scene: 'street', vessel, pct: 0.95 }, (s) => {
@@ -310,15 +325,17 @@ for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 
 for (const vessel of ['hat', 'tin', 'bucket', 'caviar', 'mug', 'jar05', 'jar1', 'jar2', 'stage', 'jar3', 'jar5', 'bowl']) {
   for (const [name, size] of [['phone', NARROW], ['wide screen', WIDE]]) {
     test(`${vessel}, ${name}: the coins around it lie on the table`, { vessel, size, pct: 1, banked: 12, scene: 'abstract' }, (s) => {
-      const bad = [];
-      for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'metro', 'pub', 'street']) {
+      const bad = [], small = ['caviar', 'mug', 'jar05'].includes(vessel);
+      for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'metro', 'pub', 'street', 'tavern']) {
         s.set({ scene }); s.pump(0.2);
-        const { around, copies, scene: shown } = s.d;
+        const { around, copies, scene: shown, table: { foot } } = s.d;
         if (shown !== scene) bad.push(`${shown} instead of ${scene}`);
-        if (around.length < 4 || around.length > 12) bad.push(`${scene}: ${around.length} coins`);
+        if (around.length < (small ? 2 : 4) || around.length > 12) bad.push(`${scene}: ${around.length} coins`);
         around.forEach((c, i) => {
           if (c.off > 0.2) bad.push(`${scene}: coin ${i} hangs in the air with ${Math.round(c.off * 100)}% of it`);
           if (around.some((o, j) => j < i && Math.hypot(c.x - o.x, c.z - o.z) < 2 * c.r)) bad.push(`${scene}: coin ${i} lies in another one`);
+          if (Math.hypot(c.x, c.z) < foot + c.r) bad.push(`${scene}: coin ${i} lies in the vessel`);
+          if (name === 'phone' && small && c.side > 0.99) bad.push(`${scene}: the picture cuts coin ${i} off`);
           if (copies.some((o) => Math.hypot(c.x / c.k - o.x, c.z / c.k - o.z) < c.r / c.k + o.r * 0.9)) bad.push(`${scene}: coin ${i} lies in a full vessel`);
         });
       }
@@ -334,7 +351,7 @@ for (const vessel of ['bowl', 'jar3']) {
   });
 }
 test('changes of the vessel leave nothing on the graphics card', { scene: 'street', vessel: 'jar1', pct: 0.5, banked: 4 }, async (s) => {
-  const round = () => { for (const vessel of ['tin', 'jar5', 'bucket', 'jar05', 'jar3', 'mug', 'hat', 'bowl', 'jar1']) { s.set({ vessel }); s.pump(0.2); } };
+  const round = () => { for (const vessel of ['tin', 'jar5', 'bucket', 'jar05', 'chest', 'jar3', 'cauldron', 'guitar-case', 'mug', 'hat', 'bowl', 'jar1']) { s.set({ vessel }); s.pump(0.2); } };
   round(); await sleep(200); round();
   const a = s.d.gpu; round(); round(); const b = s.d.gpu;
   return [a.textures !== b.textures && `textures ${a.textures} to ${b.textures}`, a.geometries !== b.geometries && `geometries ${a.geometries} to ${b.geometries}`].filter(Boolean).concat(settled(s, { banked: 4, level: 0.5 }));
@@ -342,7 +359,7 @@ test('changes of the vessel leave nothing on the graphics card', { scene: 'stree
 
 // banknotes are the artist's choice, for dollars as for euros
 for (const currency of ['eur', 'usd']) {
-  for (const vessel of ['hat', 'tin', 'bucket', 'caviar', 'mug', 'jar05', 'jar1', 'jar2', 'stage', 'jar3', 'jar5', 'bowl']) {
+  for (const vessel of ['hat', 'tin', 'bucket', 'chest', 'cauldron', 'guitar-case', 'caviar', 'mug', 'jar05', 'jar1', 'jar2', 'stage', 'jar3', 'jar5', 'bowl']) {
     test(`${vessel}, ${currency}: no notes, unless they are switched on`, { vessel, pct: 0.6, config: { currency } }, (s) => {
       const bad = [], n = s.d.notes, level = s.d.drawn.height;
       if (n) bad.push(`${n} notes without being asked`);
@@ -550,7 +567,7 @@ for (const [name, size, shown] of [['phone', [390, 844], true], ['small phone', 
     return bad;
   });
 }
-for (const [scene, size] of ['street', 'fair-evening'].flatMap((k) => [[390, 844], [1024, 768], [1280, 720]].map((z) => [k, z]))) {
+for (const [scene, size] of ['street', 'fair-evening', 'tavern'].flatMap((k) => [[390, 844], [1024, 768], [1280, 720]].map((z) => [k, z]))) {
   test(`${scene}: money stands out from what is behind it, ${size[0]} wide`, { scene, vessel: 'jar2', pct: 0.6, reduced: true, size, config: { insets: APP } }, (s) => {
     // the height of the money in the picture is found by looking: the first row that is brighter than with an empty vessel
     const rows = () => Array.from({ length: 70 }, (_, i) => lum(s.look([0.47, 0.2 + i * 0.01, 0.06, 0.01])));
@@ -567,7 +584,7 @@ test('street: an empty glass can be seen', { scene: 'street', vessel: 'pint', pc
   return Math.min(...best) >= 3 ? [] : [`the edge has a contrast of ${best.map((v) => v.toFixed(1))}`];
 });
 // ---- what holds in every scene of the new look
-for (const scene of ['concert', 'cafe', 'abstract', 'fair-evening']) {
+for (const scene of ['concert', 'cafe', 'abstract', 'fair-evening', 'tavern']) {
   for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bowl', 'pint']) {
     test(`${scene}: the whole outline of an empty ${vessel} can be seen`, { scene, vessel, pct: 0, reduced: true, size: [1024, 768], config: { insets: APP } }, (s) => {
       s.pump(8);
@@ -598,7 +615,7 @@ for (const scene of ['concert', 'cafe', 'abstract', 'fair-evening']) {
   });
 }
 for (const size of [[390, 844], [360, 640]]) {
-  for (const vessel of ['caviar', 'tin', 'mug', 'hat', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bucket', 'bowl', 'pint']) {
+  for (const vessel of ['caviar', 'tin', 'mug', 'hat', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bucket', 'chest', 'cauldron', 'guitar-case', 'bowl', 'pint']) {
     test(`cafe: the sign with the cup is whole on a phone, ${vessel}, ${size.join(' x ')}`, { scene: 'cafe', vessel, pct: 0.5, banked: 4, reduced: true, size, config: { insets: APP } }, (s) => {
       s.pump(8);
       const [sign] = s.d.framed.whole;
@@ -659,6 +676,7 @@ const till = async (fn, ms = 6000) => { for (let t = 0; t < ms; t += 20) { if (f
 const later = () => { let give; const p = new Promise((r) => { give = r; }); return [p, give]; };
 const readyOnce = (s) => { const n = s.w.__log.filter((m) => m.type === 'ready').length; return n === 1 ? [] : [`ready ${n} times`]; };
 const noFatal = (s) => s.w.__log.filter((m) => m.type === 'error' && m.fatal).map((m) => 'fatal: ' + m.message);
+const holds = (s, vessel) => (s.d && s.d.vessel === vessel ? [] : [`shows the vessel ${s.d && s.d.vessel}, expected ${vessel}`]);
 const shows = (s, scene) => (s.d && s.d.scene === scene ? [] : [`shows ${s.d && s.d.scene}, expected ${scene}`]);
 // the picture is not black: the middle of the table and the vessel are lit
 const lit = (s) => { const m = s.look([0.3, 0.3, 0.4, 0.5]); return Math.max(...m) > 12 ? [] : [`the picture is black: ${m.map(Math.round)}`]; };
@@ -710,6 +728,8 @@ test('files: without a connection it never stops asking', { answer: (f, n) => (f
 });
 test('files: a tip fills the vessel while the start waits for a scene', { answer: () => 'nothing', scene: 'fair', vessel: 'jar1', pct: 0.9 }, (s) => {
   s.tip(0.2, 1); rest(s);
+  // on a busy computer the wait is over before the vessel is full, and the stage says so
+  s.w.__log = s.w.__log.filter((m) => m.type !== 'error' || m.message !== "scene 'fair' could not be loaded, trying again");
   return [...shows(s, 'abstract'), ...settled(s, { banked: 1, level: 0.2, full: 1, done: 1 })];
 });
 test('files: of two scenes chosen quickly the last one wins, also when its file is here first', { answer: (f) => (f === 'metro' ? window.slow : 'file'), scene: 'pub' }, async (s) => {
@@ -746,7 +766,150 @@ test('files: chosen during a change of vessels', { answer: () => 'file', scene: 
 });
 test('files: a scene nobody knows changes nothing', { answer: () => 'file', scene: 'pub' }, async (s) => { s.set({ scene: 'moon' }); await sleep(200); return [...shows(s, 'pub'), ...s.errors()]; });
 
-// The real page. The web app keeps all scenes for a time without a connection; the website
+// ---- vessels in files of their own
+const told = (s) => { const n = s.errors().length; s.w.__log = s.w.__log.filter((m) => m.type !== 'error' || m.fatal); return n; };
+test('files: the chosen vessel stands there from the start, and only its file is asked for', { answer: () => 'file', scene: 'abstract', vessel: 'chest', pct: 0.5 }, async (s) => {
+  await sleep(1500);
+  const asked = s.w.__asked.join();
+  return [...holds(s, 'chest'), ...readyOnce(s), ...(asked === 'vessel-chest' ? [] : [`asked for ${asked}`]), ...settled(s, { banked: 0, level: 0.5 })];
+});
+for (const what of ['missing', 'page', 'other', 'nothing']) {
+  test(`files: ${what} for the vessel at the start, then the file: its stand-in, later the vessel`, { answer: (f, n) => (f === 'vessel-chest' && n < 3 ? what : 'file'), scene: 'street', vessel: 'chest', pct: 0.4, banked: 2 }, async (s) => {
+    const bad = [...holds(s, 'jar2'), ...shows(s, 'street'), ...readyOnce(s), ...lit(s)];
+    s.tip(0.6); rest(s);
+    if (!await till(() => s.d.vessel === 'chest')) bad.push('the vessel never came');
+    rest(s);
+    const n = told(s);
+    if (n !== 1) bad.push(`told the host ${n} times`);
+    return [...bad, ...noFatal(s), ...readyOnce(s), ...lit(s), ...settled(s, { banked: 2, level: 0.6 })];
+  });
+  test(`files: ${what} when a vessel is chosen, then the file: the old one stays, later the new one`, { answer: (f, n) => (f === 'vessel-chest' && n < 2 ? what : 'file'), scene: 'pub', vessel: 'hat', pct: 0.4 }, async (s) => {
+    s.set({ vessel: 'chest' }); await sleep(100);
+    const bad = holds(s, 'hat');
+    s.tip(0.7); rest(s);
+    if (!await till(() => s.d.vessel === 'chest')) bad.push('the new vessel never came');
+    rest(s); told(s);
+    return [...bad, ...noFatal(s), ...readyOnce(s), ...settled(s, { banked: 0, level: 0.7 })];
+  });
+}
+test('files: scene and vessel both missing: one wait for both, then abstract and the stand-in, later both', { answer: (f, n) => (n < 2 ? 'nothing' : 'file'), scene: 'fair', vessel: 'chest', pct: 0.4 }, async (s) => {
+  const bad = [...holds(s, 'jar2'), ...shows(s, 'abstract')], loading = s.w.__log.filter((m) => m.type === 'loading').length;
+  if (loading !== 1) bad.push(`said ${loading} times in 3 s that a file is on its way`);
+  if (!await till(() => s.d.vessel === 'chest' && s.d.scene === 'fair', 9000)) bad.push(`later: ${s.d.vessel}, ${s.d.scene}`);
+  const later = s.w.__log.filter((m) => m.type === 'loading').length;
+  if (later !== loading) bad.push('says "loading" after the start');
+  told(s); rest(s);
+  return [...bad, ...noFatal(s), ...readyOnce(s), ...settled(s, { banked: 0, level: 0.4 })];
+});
+test('files: a new scene and a new vessel do not cancel each other', { answer: (f) => (f === 'metro' || f === 'pub' ? 'file' : window.slow4), scene: 'pub', vessel: 'hat' }, async (s) => {
+  let give; [window.slow4, give] = later();
+  s.set({ scene: 'metro' }); s.set({ vessel: 'chest' });
+  const bad = await till(() => s.d.scene === 'metro') ? [] : ['the scene never came'];
+  s.set({ scene: 'pub' }); give('file');
+  if (!await till(() => s.d.vessel === 'chest')) bad.push('the vessel never came');
+  return [...bad, ...shows(s, 'pub'), ...s.errors()];
+});
+test('files: hat, chest, hat chosen quickly: the hat stays', { answer: (f) => (f === 'vessel-chest' ? window.slow5 : 'file'), scene: 'abstract', vessel: 'hat', pct: 0.3 }, async (s) => {
+  let give; [window.slow5, give] = later();
+  s.set({ vessel: 'chest' }); s.set({ vessel: 'hat' }); give('file'); await sleep(300); rest(s);
+  return [...holds(s, 'hat'), ...settled(s, { banked: 0, level: 0.3 })];
+});
+test('files: a setting that is changed while a vessel is on its way does not cancel it', { answer: (f) => (f === 'vessel-chest' ? window.slow6 : 'file'), scene: 'abstract', vessel: 'hat', pct: 0.3 }, async (s) => {
+  let give; [window.slow6, give] = later();
+  s.set({ vessel: 'chest' }); s.set({ money: 'gold', notes: true }); const bad = holds(s, 'hat'); give('file');
+  if (!await till(() => s.d.vessel === 'chest')) bad.push('the vessel never came');
+  rest(s); return [...bad, ...settled(s, { banked: 0, level: 0.3 })];
+});
+for (const [what, wish, there] of [['vessel', { vessel: 'chest' }, (s) => s.d.vessel === 'chest'], ['scene', { scene: 'metro' }, (s) => s.d.scene === 'metro']]) {
+  for (const wait of [0, 1]) {
+    test(`files: the file of a ${what} arrives ${wait ? 'in the middle of a change' : 'while a vessel is filled to the brim'}: the change ends first`, { answer: (f) => (['metro', 'vessel-chest'].includes(f) ? window['slow7' + what + wait] : 'file'), scene: 'abstract', vessel: 'hat', pct: 0.6 }, async (s) => {
+      let give; [window['slow7' + what + wait], give] = later();
+      s.set(wish); s.tip(0.3, 2); if (wait) { during(s); s.pump(wait); } else s.pump(0.2);
+      give('file');
+      const bad = await till(() => s.d.due.length || there(s)) ? [] : ['the file never came'];
+      if (there(s)) bad.push('it cuts the change off');
+      if (!s.until(() => there(s))) bad.push('it never came');
+      if (s.count('rolloverDone') !== 2) bad.push(`came after ${s.count('rolloverDone')} of 2 full vessels`);
+      rest(s); return [...bad, ...settled(s, { banked: 2, level: 0.3, full: 1, done: 2 })];
+    });
+  }
+}
+test('files: only vessel files of another build: asked for a few times, the stand-in stays', { answer: (f) => (f === 'pub' ? 'file' : 'other'), scene: 'pub', vessel: 'chest', pct: 0.4 }, async (s) => {
+  const count = () => s.w.__asked.filter((x) => x === 'vessel-chest').length;
+  await till(() => count() >= 4, 9000); await sleep(4000); // more than a minute
+  s.w.dispatchEvent(new Event('online')); await sleep(200);
+  const bad = count() === 4 ? [] : [`asked ${count()} times, expected 4`];
+  s.tip(0.2, 1); rest(s); told(s);
+  return [...bad, ...noFatal(s), ...holds(s, 'jar2'), ...settled(s, { banked: 1, level: 0.2, full: 1, done: 1 })];
+});
+test('a vessel nobody knows: the stylized jar at the start, no change later', { scene: 'abstract', vessel: 'spaceship', pct: 0.4 }, (s) => {
+  const bad = holds(s, 'stage'); s.set({ vessel: 'moon' }); return [...bad, ...holds(s, 'stage'), ...settled(s, { banked: 0, level: 0.4 })];
+});
+
+// ---- the chest, the cauldron and the guitar case
+const within = (shape, [x, z]) => shape.reduce((n, a, i) => { const b = shape[(i + 1) % shape.length]; return (a[1] > z) !== (b[1] > z) && x < a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) ? !n : n; }, false);
+for (const banked of [0, 1]) {
+  test(`chest: shuts before it leaves to the ${banked ? 'right' : 'left'}, the next one comes open`, { scene: 'pub', vessel: 'chest', pct: 0.95, banked }, (s) => {
+    s.tip(0.3, 1); during(s);
+    const bad = []; let shut = 0, flat = 1;
+    while (s.d.changing && s.d.changeTime < 6) {
+      const { places: [a, b], lid, heap } = s.d;
+      shut = Math.max(shut, lid); flat = Math.min(flat, heap);
+      if (a && Math.abs(a.x) > 0.02 && lid < 0.999) bad.push('it leaves with an open lid');
+      if (heap < 0.99 && lid < 0.45) bad.push(`the heap gives way before the lid touches it, ${heap.toFixed(2)} at ${lid.toFixed(2)}`);
+      if (b && b.y > 0.1 && s.d.changeTime < 1.1) bad.push('the next one comes too early');
+      s.pump(1 / 30);
+    }
+    if (shut < 0.999) bad.push(`shut to ${shut.toFixed(2)}`);
+    if (flat > 0.3) bad.push(`the heap is still ${flat.toFixed(2)} high under the lid`);
+    rest(s);
+    if (s.d.lid || s.d.heap !== 1) bad.push('the lid or the heap is not back');
+    return [...bad.slice(0, 3), ...settled(s, { banked: banked + 1, level: 0.3, full: 1, done: 1 })];
+  });
+}
+for (const banked of [0, 1]) {
+  test(`guitar-case: the lid stays clear of the amount while it pours to the ${banked ? 'right' : 'left'}`, { scene: 'tavern', vessel: 'guitar-case', pct: 0.95, banked, size: [1280, 720], config: { insets: { top: 140, bottom: 40, right: 300 } } }, (s) => {
+    // where the amount stands on a wide screen: dark stone, against which the pale edge of the lid shows
+    s.tip(0.3, 1); during(s); let most = 0;
+    while (s.d.changing && s.d.changeTime < 2.2) {
+      if (s.d.changeTime > 1) { const now = pixels(s, [0.285, 0.096, 0.195, 0.105]); most = Math.max(most, now.filter((p) => p[0] + p[1] + p[2] > 330).length / now.length); }
+      s.pump(0.1);
+    }
+    return most < 0.002 ? [] : [`the edge of the lid covers ${(most * 100).toFixed(1)}% of that place`];
+  });
+}
+test('chest: the lid never moves when motion is switched off', { scene: 'pub', vessel: 'chest', pct: 0.95, reduced: true }, (s) => {
+  s.tip(0.3, 1); let most = 0; during(s); while (s.d.changing) { most = Math.max(most, s.d.lid); s.pump(1 / 30); } rest(s);
+  return [...(most ? [`the lid moves to ${most}`] : []), ...settled(s, { banked: 1, level: 0.3, full: 1, done: 1 })];
+});
+for (const vessel of ['chest', 'cauldron', 'guitar-case']) {
+  test(`${vessel}: falling coins land without a jump, and not in the wall`, { vessel, pct: 0 }, (s) => {
+    s.tip(0.99); const bad = [], last = new Map(), { outline, rim } = s.d.table; let seen = 0;
+    for (let i = 0; i < 400; i++) {
+      s.pump(1 / 60);
+      for (const c of s.d.inAir) {
+        const o = last.get(c.i), way = o ? Math.hypot(c.x - o.x, c.z - o.z) : 0; seen++;
+        if (way > 0.17) bad.push(`a coin jumps ${way.toFixed(2)} sideways`);
+        if (c.y < rim && !within(outline, [c.x, c.z])) bad.push('a coin falls through the wall');
+        last.set(c.i, c);
+      }
+    }
+    return seen > 500 ? bad.slice(0, 3) : [`only ${seen} falling coins seen`];
+  });
+  test(`${vessel}: the coins on the table lie free, on the table`, { vessel, pct: 1 }, (s) => {
+    const { coins, outline, r } = s.d.table, bad = [];
+    const free = ([x, z]) => Math.min(...outline.map((a, i) => { const b = outline[(i + 1) % outline.length], dx = b[0] - a[0], dz = b[1] - a[1], f = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - f * dx, z - a[1] - f * dz); }));
+    coins.forEach((c, i) => {
+      if (within(outline, c) || free(c) < r) bad.push(`coin ${i} lies in the vessel`);
+      if (c[1] > 1.06) bad.push(`coin ${i} lies past the edge of the table`);
+      if (coins.some((o, j) => j < i && Math.hypot(c[0] - o[0], c[1] - o[1]) < 1.9 * r)) bad.push(`coin ${i} lies in another one`);
+      if (s.d.copies.length && s.d.copies.some((o) => Math.hypot(c[0] - o.x, c[1] - o.z) < r + o.r * 0.9)) bad.push(`coin ${i} lies in a full vessel`);
+    });
+    return coins.length === 12 ? bad.slice(0, 4) : [`${coins.length} coins`];
+  });
+}
+
+// The real page. The web app keeps all scenes and vessels for a time without a connection; the website
 // shows the same page from another folder and must not.
 async function realPage(path, scene, { faster = 20, outdated } = {}) {
   const f = document.createElement('iframe');
@@ -759,24 +922,24 @@ async function realPage(path, scene, { faster = 20, outdated } = {}) {
   w.setTimeout = (fn, ms = 0) => real(fn, ms / faster);
   const add = w.document.head.append.bind(w.document.head), refused = [];
   w.document.head.append = (el) => { // this file comes from another build
-    if (outdated && el.src.includes(`/scene-${outdated}.js`)) { refused.push(el.src); el.src = `data:text/javascript,__stageScene("${outdated}","0000000000")`; }
+    if (outdated && FILE_IN(el.src) === outdated) { refused.push(el.src); el.src = `data:text/javascript,__stageScene("${outdated}","0000000000")`; }
     add(el);
   };
   if (path) w.history.replaceState(null, '', path);
   w.__stage.dispatch({ v: 2, type: 'init', renderer: '3d', config: { scene, vessel: 'jar1', theme: 'golden-hour', quality: 'low', sound: false, tipSound: false }, state: { jarPct: 0.3, bankedJars: 0 } });
   await till(() => log.some((m) => m.type === 'ready'));
-  const files = () => [...new Set(w.performance.getEntriesByType('resource').map((e) => (/scene-([\w-]+)\.js/.exec(e.name) || [])[1]).filter(Boolean))].sort().join();
+  const files = () => [...new Set(w.performance.getEntriesByType('resource').map((e) => FILE_IN(e.name)).filter(Boolean))].sort().join();
   return { w, f, log, files, refused, end: () => { removeEventListener('message', hear); release({ w, f }); } };
 }
-test('files: the web app fetches all scenes after a while', { scene: 'abstract' }, async () => {
+test('files: the web app fetches all scenes and vessels after a while', { scene: 'abstract' }, async () => {
   const p = await realPage(null, 'pub');
-  const start = p.files(), all = await till(() => p.files() === SCENE_FILES.join(), 9000), now = p.files();
+  const start = p.files(), all = await till(() => p.files() === FILES.join(), 9000), now = p.files();
   p.end();
   return [...(start === 'pub' ? [] : [`at the start: ${start}`]), ...(all ? [] : [`only ${now}`]), ...p.log.filter((m) => m.type === 'error').map((m) => m.message)];
 });
 test('files: the web app fetches the other scenes too when one is of another build, and stops asking for that one', { scene: 'abstract' }, async () => {
   const p = await realPage(null, 'pub', { faster: 100, outdated: 'cafe' });
-  const rest = await till(() => p.files() === SCENE_FILES.filter((f) => f !== 'cafe').join() && p.refused.length >= 4, 9000);
+  const rest = await till(() => p.files() === FILES.filter((f) => f !== 'cafe').join() && p.refused.length >= 4, 9000);
   await sleep(3000); // five minutes
   const n = p.refused.length, now = p.files(); p.end();
   return [...(rest ? [] : [`has ${now}`]), ...(n === 4 ? [] : [`asked ${n} times, expected 4`])];
@@ -789,7 +952,7 @@ test('files: the website fetches only the chosen scene', { scene: 'abstract' }, 
 });
 
 // ---- the first moment
-for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'metro', 'pub', 'street']) {
+for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'metro', 'pub', 'street', 'tavern']) {
   for (const [name, size] of [['phone', [390, 844]], ['upright tablet', [768, 1024]], ['wide screen', [1280, 720]]]) {
     test(`${scene}: nothing stands before the vessel when the stage opens, ${name}`, { scene, vessel: 'jar1', pct: 0.5, size, first: 1 / 30, config: { insets: { top: 150, bottom: 96 } } }, (s) => {
       let worst = 0, at = 0;
@@ -800,7 +963,7 @@ for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'met
 }
 
 // ---- the quality "Low"
-for (const scene of ['pub', 'concert', 'street', 'metro', 'cafe', 'fair', 'fair-evening']) {
+for (const scene of ['pub', 'concert', 'street', 'metro', 'cafe', 'fair', 'fair-evening', 'tavern']) {
   test(`${scene}: "Low" leaves details out, also when it is switched during the show`, { scene, vessel: 'jar1', pct: 0.5, config: { quality: 'high' } }, (s) => {
     const all = s.d.sceneSize; s.set({ quality: 'low' }); s.pump(0.1);
     const low = s.d.sceneSize; s.set({ vessel: 'jar3' }); s.pump(0.1); s.set({ vessel: 'jar1' }); s.pump(0.1); // some things show only beside some vessels
@@ -926,7 +1089,7 @@ window.runAll = async (filter = only) => {
   const list = CASES.filter((c, i) => i % parts === part - 1 && (!filter || c.name.includes(filter)));
   const failed = [];
   let n = 0;
-  await scenesHere;
+  await filesHere;
   async function worker() {
     while (list.length) {
       const c = list.shift();

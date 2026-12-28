@@ -119,5 +119,6 @@ export function softShadow(spec) {
   }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(0.05 * r, -0.004, -0.06 * r);
+  if (spec.shade) m.scale.set(spec.shade[0], spec.shade[1], 1); // an oblong vessel
   return m;
 }
