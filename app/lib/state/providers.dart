@@ -1054,13 +1054,15 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Renames band [accountId] of [repo] everywhere local: the registry (the
   /// switcher's label) and both jars' embedded names. Pushing the new name to
   /// the relay stays the caller's job (best effort, needs the network).
+  /// [country] goes with it when the artist was asked for both.
   Future<void> renameBand(
-      AccountDataRepository repo, String accountId, String name) async {
+      AccountDataRepository repo, String accountId, String name,
+      {String? country}) async {
     if (!hasBand(repo, accountId)) return;
     final tipJar = repo.readTipJar(accountId)?.copyWith(displayName: name);
     final relayJar = repo.readRelayJar(accountId)?.copyWith(artistName: name);
     final saved = [
-      _renameInRegistry(repo, accountId, name),
+      _renameInRegistry(repo, accountId, name, country: country),
       if (tipJar != null) repo.saveTipJar(accountId, tipJar),
       if (relayJar != null) repo.saveRelayJar(accountId, relayJar),
     ];
@@ -1071,16 +1073,20 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   Future<void> _renameInRegistry(
-      AccountDataRepository repo, String accountId, String name) async {
+      AccountDataRepository repo, String accountId, String name,
+      {String? country}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     final entry =
         repo.listBands().where((band) => band.id == accountId).firstOrNull;
     if (entry == null) return;
-    final saved = repo.upsertBandEntry(entry.copyWith(name: trimmed));
+    final saved = repo.upsertBandEntry(
+        entry.copyWith(name: trimmed, country: country));
     // No entry in there while another account is open.
     state = state.copyWith(
-        accounts: _registry.withRenamed(accountId, trimmed).accounts);
+        accounts: _registry
+            .withRenamed(accountId, trimmed, country: country)
+            .accounts);
     await saved;
   }
 
