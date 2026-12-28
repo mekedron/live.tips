@@ -231,8 +231,8 @@
   "onboarding.method.intro_mobilepay": "Azok a rajongók, akik a borravalóoldaladon a Vippset választják, a Boxodhoz kerülnek. A Vipps korábbi neve MobilePay volt.",
   "onboarding.method.intro_monzo": "Azok a rajongók, akik a borravalóoldaladon a Monzo-t választják, a Monzo.me-linkedhez kerülnek.",
   "onboarding.method.intro_revolut": "Azok a rajongók, akik a borravalóoldaladon a Revolutot választják, a @felhasználóneved oldalára kerülnek.",
-  "onboarding.method.mobilepay_help": "A Vippsben: nyisd meg a Boxodat → Megosztás → illeszd be a teljes linket vagy csak a kódot. A Vipps Boxok csak EUR-ban működnek.",
-  "onboarding.method.mobilepay_invalid": "Ez nem tűnik Box-linknek vagy azonosítónak — illeszd be a megosztási linket a Vippsből.",
+  "onboarding.method.mobilepay_help": "A Vippsben: nyisd meg a Boxodat → Megosztás → illeszd be a teljes linket. Csak finnországi Box működik, és csak EUR-ban.",
+  "onboarding.method.mobilepay_invalid": "Ez nem tűnik Box-linknek — illeszd be a megosztási linket a Vippsből.",
   "onboarding.method.mobilepay_label": "Vipps Box",
   "onboarding.method.monzo_help": "A Monzo alkalmazásban: koppints a Monzo.me-bannerre a kezdőképernyődön → Megosztás → illeszd be a teljes linket vagy csak a felhasználóneved. A Monzo.me csak GBP-ben működik.",
   "onboarding.method.monzo_invalid": "Ez nem tűnik Monzo.me-linknek vagy felhasználónévnek — illeszd be a megosztási linket a Monzo alkalmazásból.",
@@ -377,10 +377,10 @@
   "settings.relay_method.disconnect_confirm": "Leválasztás",
   "settings.relay_method.disconnect_title": "Leválasztod a borravalóoldalt?",
   "settings.relay_method.disconnected_snack": "Borravalóoldal leválasztva",
-  "settings.relay_method.error_mobilepay_invalid": "Ez nem tűnik Box-linknek vagy azonosítónak — illeszd be a megosztási linket a Vippsből.",
+  "settings.relay_method.error_mobilepay_invalid": "Ez nem tűnik Box-linknek — illeszd be a megosztási linket a Vippsből.",
   "settings.relay_method.error_monzo_invalid": "Ez nem tűnik Monzo.me-linknek vagy felhasználónévnek — illeszd be a megosztási linket a Monzo alkalmazásból.",
   "settings.relay_method.error_revolut_invalid": "Ez nem tűnik Revolut felhasználónévnek.",
-  "settings.relay_method.help_mobilepay": "A Vippsben: nyisd meg a Boxodat → Megosztás → illeszd be a teljes linket vagy csak a kódot. A Vipps Boxok csak EUR-ban működnek.",
+  "settings.relay_method.help_mobilepay": "A Vippsben: nyisd meg a Boxodat → Megosztás → illeszd be a teljes linket. Csak finnországi Box működik, és csak EUR-ban.",
   "settings.relay_method.help_monzo": "A Monzo alkalmazásban: koppints a Monzo.me-bannerre a kezdőképernyődön → Megosztás → illeszd be a teljes linket vagy csak a felhasználóneved. A Monzo.me csak GBP-ben működik.",
   "settings.relay_method.help_revolut": "A Revolut alkalmazásban: koppints a profilodra → a @felhasználóneved a neved alatt van.",
   "settings.relay_method.hint_revolut": "felhasználónév",
@@ -799,5 +799,7 @@
   "settings.add_device.regenerate": "Új kód",
   "settings.add_device.expires_in": "Lejár: {time}",
   "home.push_nudge.dismiss": "Most nem",
-  "stripe.get.title": "A Stripe-kulcs lekérése"
+  "stripe.get.title": "A Stripe-kulcs lekérése",
+  "settings.main.mobilepay_before": "A Vipps korábbi neve MobilePay volt.",
+  "start.field.mobilepay_error_country": "Ez a Box nem finnországi. A live.tips csak finnországi Boxot tud használni."
 }

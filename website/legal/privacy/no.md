@@ -36,7 +36,7 @@ lenge du beholder bandet» enn å påstå at vi ikke beholder noe og ta feil.
 - **Push-varsler er nye, valgfrie og bare for innloggede kontoer.** Ingenting pushes til en enhet
   som aldri slo dem på, og en enhet uten konto får aldri ett i det hele tatt.
 - Serverne vi driver, ligger på Googles Firebase. De finnes hvis en artist slår på Revolut,
-  Vipps (tidligere MobilePay) eller Monzo — eller hvis vedkommende logger inn. Selve innloggingen (Firebase
+  Vipps (tidligere MobilePay i Danmark og Finland) eller Monzo — eller hvis vedkommende logger inn. Selve innloggingen (Firebase
   Authentication) behandles i **USA**.
 
 ## Hvem som er ansvarlig for hva

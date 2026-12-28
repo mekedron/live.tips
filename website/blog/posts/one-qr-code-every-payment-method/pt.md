@@ -16,7 +16,7 @@ segundos de boa vontade antes de o amigo dizer *anda lá*.
 ## O problema é a bifurcação, não a app
 
 Os fornecedores de pagamento são regionais. A Revolut viaja bem pela Europa. A
-Vipps é como finlandeses e dinamarqueses pagam uns aos outros. A Swish é dona
+Vipps é como finlandeses, dinamarqueses e noruegueses pagam uns aos outros. A Swish é dona
 da Suécia. Um músico de rua em Helsínquia a tocar para uma praça cheia de
 turistas precisa mesmo de mais do que um — essa parte não é um erro.
 

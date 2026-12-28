@@ -111,8 +111,7 @@ işletme ürününü kullan ya da ödemeyi Vipps'i de alabilen Stripe üzerinden
 uygulamanın kodunu basmadan önce koşullarını kontrol et. Bir sağlayıcı, koşullarını ihlal eden bir hesabı
 kısıtlayabilir.
 
-**Her uygulamaya bir kod.** Papara Türkiye'de, Revolut Avrupa'da iyi geziyor, Vipps Danimarkalı ve
-Finlerin birbirine ödeme şekli, Swish İsveç'in sahibi. Turistik bir meydan üç tane istiyor. Gitar
+**Her uygulamaya bir kod.** Papara Türkiye'de, Revolut Avrupa'da iyi geziyor, Vipps Danimarkalıların, Finlerin ve Norveçlilerin birbirine ödeme şekli, Swish İsveç'in sahibi. Turistik bir meydan üç tane istiyor. Gitar
 kılıfına üç kod yapıştır; hayran hangisinin kendisininki olduğunu çözmek zorunda kalır — bu, sekiz
 saniyelik cömertliği kalmış birine verilen bir ev ödevi. Tam bu başarısızlık üzerine
 [Tek QR kod, her ödeme yöntemi](post:one-qr-code-every-payment-method) yazısında yazdık.

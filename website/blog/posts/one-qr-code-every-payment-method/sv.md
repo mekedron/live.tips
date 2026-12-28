@@ -16,7 +16,7 @@ välvilja kvar innan kompisen säger *kom igen*.
 ## Problemet är vägvalet, inte appen
 
 Betalningsleverantörer är regionala. Revolut reser väl genom Europa. Med Vipps
-betalar finnar och danskar varandra. Swish äger Sverige. En gatumusiker i
+betalar finnar, danskar och norrmän varandra. Swish äger Sverige. En gatumusiker i
 Helsingfors som spelar för ett torg fullt av turister behöver verkligen mer än en –
 den delen är inget misstag.
 

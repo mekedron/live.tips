@@ -231,8 +231,8 @@
   "onboarding.method.intro_mobilepay": "Οι θαυμαστές που διαλέγουν Vipps στη σελίδα φιλοδωρημάτων σου κατευθύνονται στο Box σου. Το Vipps λεγόταν παλιότερα MobilePay.",
   "onboarding.method.intro_monzo": "Οι θαυμαστές που διαλέγουν Monzo στη σελίδα φιλοδωρημάτων σου κατευθύνονται στον σύνδεσμο Monzo.me σου.",
   "onboarding.method.intro_revolut": "Οι θαυμαστές που διαλέγουν Revolut στη σελίδα φιλοδωρημάτων σου κατευθύνονται στο @username σου.",
-  "onboarding.method.mobilepay_help": "Στο Vipps: άνοιξε το Box σου → Share → επικόλλησε ολόκληρο τον σύνδεσμο ή μόνο τον κωδικό. Τα Vipps Boxes δέχονται μόνο EUR.",
-  "onboarding.method.mobilepay_invalid": "Αυτό δεν μοιάζει με σύνδεσμο ή id Box — επικόλλησε τον σύνδεσμο κοινοποίησης από το Vipps.",
+  "onboarding.method.mobilepay_help": "Στο Vipps: άνοιξε το Box σου, κοινοποίησε τον σύνδεσμό του και επικόλλησέ τον εδώ ολόκληρο. Λειτουργεί μόνο Box από τη Φινλανδία, και μόνο σε EUR.",
+  "onboarding.method.mobilepay_invalid": "Αυτό δεν μοιάζει με σύνδεσμο Box — επικόλλησε τον σύνδεσμο κοινοποίησης από το Vipps.",
   "onboarding.method.mobilepay_label": "Vipps Box",
   "onboarding.method.monzo_help": "Στο Monzo: πάτα το banner Monzo.me στην αρχική οθόνη σου → Share → επικόλλησε ολόκληρο τον σύνδεσμο ή μόνο το όνομα χρήστη σου. Το Monzo.me δέχεται μόνο GBP.",
   "onboarding.method.monzo_invalid": "Αυτό δεν μοιάζει με σύνδεσμο ή όνομα χρήστη Monzo.me — επικόλλησε τον σύνδεσμο κοινοποίησης από το Monzo.",
@@ -377,10 +377,10 @@
   "settings.relay_method.disconnect_confirm": "Αποσύνδεση",
   "settings.relay_method.disconnect_title": "Αποσύνδεση σελίδας φιλοδωρημάτων;",
   "settings.relay_method.disconnected_snack": "Η σελίδα φιλοδωρημάτων αποσυνδέθηκε",
-  "settings.relay_method.error_mobilepay_invalid": "Αυτό δεν μοιάζει με σύνδεσμο ή id Box — επικόλλησε τον σύνδεσμο κοινοποίησης από το Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "Αυτό δεν μοιάζει με σύνδεσμο Box — επικόλλησε τον σύνδεσμο κοινοποίησης από το Vipps.",
   "settings.relay_method.error_monzo_invalid": "Αυτό δεν μοιάζει με σύνδεσμο ή όνομα χρήστη Monzo.me — επικόλλησε τον σύνδεσμο κοινοποίησης από το Monzo.",
   "settings.relay_method.error_revolut_invalid": "Αυτό δεν μοιάζει με όνομα χρήστη Revolut.",
-  "settings.relay_method.help_mobilepay": "Στο Vipps: άνοιξε το Box σου → Share → επικόλλησε ολόκληρο τον σύνδεσμο ή μόνο τον κωδικό. Τα Vipps Boxes δέχονται μόνο EUR.",
+  "settings.relay_method.help_mobilepay": "Στο Vipps: άνοιξε το Box σου, κοινοποίησε τον σύνδεσμό του και επικόλλησέ τον εδώ ολόκληρο. Λειτουργεί μόνο Box από τη Φινλανδία, και μόνο σε EUR.",
   "settings.relay_method.help_monzo": "Στο Monzo: πάτα το banner Monzo.me στην αρχική οθόνη σου → Share → επικόλλησε ολόκληρο τον σύνδεσμο ή μόνο το όνομα χρήστη σου. Το Monzo.me δέχεται μόνο GBP.",
   "settings.relay_method.help_revolut": "Στην εφαρμογή Revolut: πάτα το προφίλ σου → το @username σου είναι κάτω από το όνομά σου.",
   "settings.relay_method.hint_revolut": "username",
@@ -799,5 +799,7 @@
   "settings.add_device.regenerate": "Νέος κωδικός",
   "settings.add_device.expires_in": "Λήγει σε {time}",
   "home.push_nudge.dismiss": "Όχι τώρα",
-  "stripe.get.title": "Λήψη κλειδιού Stripe"
+  "stripe.get.title": "Λήψη κλειδιού Stripe",
+  "settings.main.mobilepay_before": "Το Vipps λεγόταν παλιότερα MobilePay.",
+  "start.field.mobilepay_error_country": "Αυτό το Box δεν είναι από τη Φινλανδία. Το live.tips μπορεί να χρησιμοποιήσει μόνο Box από τη Φινλανδία."
 }

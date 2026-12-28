@@ -16,7 +16,7 @@ hyväntahtoisuutta jäljellä ennen kuin hänen kaverinsa sanoo *tuu jo*.
 ## Ongelma on haarauma, ei sovellus
 
 Maksupalveluntarjoajat ovat alueellisia. Revolut matkaa hyvin ympäri Eurooppaa.
-Vippsillä suomalaiset ja tanskalaiset maksavat toisilleen. Swish omistaa Ruotsin.
+Vippsillä suomalaiset, tanskalaiset ja norjalaiset maksavat toisilleen. Swish omistaa Ruotsin.
 Helsinkiläinen katusoittaja, joka soittaa turisteja täynnä olevalle aukiolle,
 tarvitsee aidosti useampaa kuin yhtä — se osa ei ole virhe.
 
@@ -42,7 +42,7 @@ kerran, laminoida sen, liimata sen kanteen, ja se toimii edelleen, kun lisäät
 Revolutin ensi keväänä tai poistat Vippsin muuton jälkeen. Lavavarustuksesi
 lakkaa olemasta maksupinosi funktio.
 
-Yksi asia kannattaa tarkistaa ennen kuin kytket muut päälle. Vipps sanoo, että sen Lipas on
+Yksi asia kannattaa tarkistaa ennen kuin kytket muut päälle. Vipps sanoo, että sen lipas on
 vain yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole liiketoimintaa
 varten. Jos esiinnyt ansaitaksesi tuloja, käytä kyseisen palveluntarjoajan yrityksille
 tarkoitettua tuotetta tai ota Vipps-maksut vastaan Stripen kautta. Palveluntarjoajasi voi

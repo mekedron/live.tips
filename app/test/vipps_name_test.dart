@@ -10,6 +10,7 @@ void main() {
   const saysTheOldName = {
     'onboarding.method.intro_mobilepay',
     'onboarding.method_select.mobilepay_subtitle',
+    'settings.main.mobilepay_before',
     'settings.relay_method.intro_mobilepay',
   };
   // The new first start exists in English only.
@@ -36,6 +37,29 @@ void main() {
         {...saysTheOldName, if (language == 'en') ...onlyInEnglish},
       );
       expect(texts['enum.tip_method.mobilepay'], 'Vipps');
+      expect(texts['onboarding.method_select.mobilepay_subtitle'],
+          contains(texts['settings.main.mobilepay_before']));
+    });
+
+    test('$language: only a Box from Finland, and the whole link', () {
+      final texts =
+          (jsonDecode(file.readAsStringSync()) as Map).cast<String, String>();
+      // Finland, Finnland, Suomi, Φινλανδία, … in whatever case it stands.
+      final finland = RegExp('f[ií]n+l|finnorsz|finsk|suom|φινλανδ|финлянд|фінлянд',
+          caseSensitive: false);
+      expect(texts['start.field.mobilepay_error_country'], matches(finland));
+      for (final key in [
+        'onboarding.method.mobilepay_help',
+        'settings.relay_method.help_mobilepay',
+      ]) {
+        expect(texts[key], matches(finland), reason: key);
+        // A bare code does not show its country, so the help never offers one.
+        expect(
+            texts[key],
+            isNot(matches(RegExp('cod|kod|kód|kóð|κωδ|код',
+                caseSensitive: false))),
+            reason: key);
+      }
     });
   }
 

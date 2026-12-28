@@ -231,8 +231,8 @@
   "onboarding.method.intro_mobilepay": "Fanii care aleg Vipps pe pagina ta de bacșiș sunt trimiși către Box-ul tău. Vipps se numea înainte MobilePay.",
   "onboarding.method.intro_monzo": "Fanii care aleg Monzo pe pagina ta de bacșiș sunt trimiși către linkul tău Monzo.me.",
   "onboarding.method.intro_revolut": "Fanii care aleg Revolut pe pagina ta de bacșiș sunt trimiși către @username-ul tău.",
-  "onboarding.method.mobilepay_help": "În Vipps: deschide Box-ul tău → Share → lipește tot linkul sau doar codul. Box-urile Vipps sunt doar în EUR.",
-  "onboarding.method.mobilepay_invalid": "Acela nu pare un link sau un id de Box — lipește linkul de distribuire din Vipps.",
+  "onboarding.method.mobilepay_help": "În Vipps: deschide Box-ul tău, distribuie linkul și lipește-l aici în întregime. Funcționează doar un Box din Finlanda și doar în EUR.",
+  "onboarding.method.mobilepay_invalid": "Acela nu pare un link de Box — lipește linkul de distribuire din Vipps.",
   "onboarding.method.mobilepay_label": "Box Vipps",
   "onboarding.method.monzo_help": "În Monzo: atinge bannerul Monzo.me de pe ecranul principal → Share → lipește tot linkul sau doar numele tău de utilizator. Monzo.me e doar în GBP.",
   "onboarding.method.monzo_invalid": "Acela nu pare un link sau un nume de utilizator Monzo.me — lipește linkul de distribuire din Monzo.",
@@ -377,10 +377,10 @@
   "settings.relay_method.disconnect_confirm": "Deconectează",
   "settings.relay_method.disconnect_title": "Deconectezi pagina de bacșiș?",
   "settings.relay_method.disconnected_snack": "Pagina de bacșiș a fost deconectată",
-  "settings.relay_method.error_mobilepay_invalid": "Acela nu pare un link sau un id de Box — lipește linkul de distribuire din Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "Acela nu pare un link de Box — lipește linkul de distribuire din Vipps.",
   "settings.relay_method.error_monzo_invalid": "Acela nu pare un link sau un nume de utilizator Monzo.me — lipește linkul de distribuire din Monzo.",
   "settings.relay_method.error_revolut_invalid": "Acela nu pare un nume de utilizator Revolut.",
-  "settings.relay_method.help_mobilepay": "În Vipps: deschide Box-ul tău → Share → lipește tot linkul sau doar codul. Box-urile Vipps sunt doar în EUR.",
+  "settings.relay_method.help_mobilepay": "În Vipps: deschide Box-ul tău, distribuie linkul și lipește-l aici în întregime. Funcționează doar un Box din Finlanda și doar în EUR.",
   "settings.relay_method.help_monzo": "În Monzo: atinge bannerul Monzo.me de pe ecranul principal → Share → lipește tot linkul sau doar numele tău de utilizator. Monzo.me e doar în GBP.",
   "settings.relay_method.help_revolut": "În aplicația Revolut: atinge profilul tău → @username-ul tău e sub numele tău.",
   "settings.relay_method.hint_revolut": "username",
@@ -799,5 +799,7 @@
   "settings.add_device.regenerate": "Cod nou",
   "settings.add_device.expires_in": "Expiră în {time}",
   "home.push_nudge.dismiss": "Nu acum",
-  "stripe.get.title": "Obține cheia Stripe"
+  "stripe.get.title": "Obține cheia Stripe",
+  "settings.main.mobilepay_before": "Vipps se numea înainte MobilePay.",
+  "start.field.mobilepay_error_country": "Acest Box nu este din Finlanda. live.tips poate folosi doar un Box din Finlanda."
 }

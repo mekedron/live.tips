@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Ampliar",
   "a11y_zoom_out": "Reduzir",
   "alt_pay_h3": "Também aceita Revolut, Vipps e Monzo",
-  "alt_pay_p": "Opcionais, ao lado do Stripe: ativa-os e o mesmo QR continua a abrir só uma página de gorjetas com todos os métodos de pagamento que aceitas — sem um código separado por app. Estas gorjetas passam pelo nosso pequeno relé e aparecem no ecrã do palco enquanto o fã paga na sua app — marcadas como não verificadas, porque essas apps não conseguem confirmar o pagamento. A Vipps Box e as contas pessoais Revolut e Monzo destinam-se a uso privado, não comercial: se atuas para obter rendimento, usa um produto para empresas ou aceita Vipps através do Stripe.",
+  "alt_pay_p": "Opcionais, ao lado do Stripe: ativa-os e o mesmo QR continua a abrir só uma página de gorjetas com todos os métodos de pagamento que aceitas — sem um código separado por app. Estas gorjetas passam pelo nosso pequeno relé e aparecem no ecrã do palco enquanto o fã paga na sua app — marcadas como não verificadas, porque essas apps não conseguem confirmar o pagamento. A Box do Vipps (anteriormente MobilePay) e as contas pessoais Revolut e Monzo destinam-se a uso privado, não comercial: se atuas para obter rendimento, usa um produto para empresas ou aceita Vipps através do Stripe.",
   "banner": "Este site também está disponível em Português.",
   "btn_open_app": "Abrir a app",
   "changelog_important": "Importante",

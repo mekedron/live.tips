@@ -120,7 +120,7 @@ accettare anche Vipps. Controlla i termini di qualsiasi altra app prima di stamp
 il codice. Un fornitore può limitare un account che li viola.
 
 **Un codice per ogni app.** Satispay è italiana, Revolut viaggia bene in Europa,
-Vipps è come si pagano danesi e finlandesi, Swish possiede la Svezia. Una piazza
+Vipps è come si pagano danesi, finlandesi e norvegesi, Swish possiede la Svezia. Una piazza
 turistica ne richiede tre. Attacca tre codici alla custodia della chitarra e il fan
 dovrà capire quale sia il suo: sono compiti a casa, consegnati a qualcuno che aveva
 circa otto secondi di generosità. Di questo preciso fallimento abbiamo scritto in

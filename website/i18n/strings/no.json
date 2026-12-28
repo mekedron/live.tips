@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Zoom inn",
   "a11y_zoom_out": "Zoom ut",
   "alt_pay_h3": "Tar også imot Revolut, Vipps og Monzo",
-  "alt_pay_p": "Valgfritt ved siden av Stripe: slå dem på, så åpner den samme QR-koden fortsatt bare én tipsside med alle betalingsmåtene du tar imot — ingen egen kode per app. Disse tipsene går gjennom det lille reléet vårt og dukker opp på sceneskjermen mens fansen betaler i appen sin — merket som uverifiserte, fordi de appene ikke kan bekrefte betalingen. Vipps Box og personlige Revolut- og Monzo-kontoer er til privat bruk, ikke til næringsvirksomhet: hvis du opptrer for å tjene penger, bruk et bedriftsprodukt eller ta imot Vipps gjennom Stripe i stedet.",
+  "alt_pay_p": "Valgfritt ved siden av Stripe: slå dem på, så åpner den samme QR-koden fortsatt bare én tipsside med alle betalingsmåtene du tar imot — ingen egen kode per app. Disse tipsene går gjennom det lille reléet vårt og dukker opp på sceneskjermen mens fansen betaler i appen sin — merket som uverifiserte, fordi de appene ikke kan bekrefte betalingen. Box i Vipps (tidligere MobilePay i Danmark og Finland) og personlige Revolut- og Monzo-kontoer er til privat bruk, ikke til næringsvirksomhet: hvis du opptrer for å tjene penger, bruk et bedriftsprodukt eller ta imot Vipps gjennom Stripe i stedet.",
   "banner": "Dette nettstedet er også tilgjengelig på norsk.",
   "btn_open_app": "Åpne appen",
   "changelog_important": "Viktig",

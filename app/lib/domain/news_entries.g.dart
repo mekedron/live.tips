@@ -13,121 +13,121 @@ const List<NewsEntry> kNews = [
       "en": NewsText(
         title: "MobilePay is now called Vipps",
         body: [
-          "MobilePay has a new name: Vipps. live.tips uses the new name too. Your QR code and your Box stay the same. You do not have to do anything.",
+          "MobilePay has a new name: Vipps. live.tips uses the new name too. Your QR code stays the same. You do not have to do anything.",
         ],
       ),
       "de": NewsText(
         title: "MobilePay heißt jetzt Vipps",
         body: [
-          "MobilePay hat einen neuen Namen: Vipps. Auch live.tips verwendet jetzt diesen Namen. Dein QR-Code und deine Box bleiben gleich. Du musst nichts tun.",
+          "MobilePay hat einen neuen Namen: Vipps. Auch live.tips verwendet jetzt diesen Namen. Dein QR-Code bleibt gleich. Du musst nichts tun.",
         ],
       ),
       "fr": NewsText(
         title: "MobilePay s’appelle maintenant Vipps",
         body: [
-          "MobilePay a un nouveau nom : Vipps. live.tips l’utilise aussi. Votre QR code et votre Box restent les mêmes. Vous n’avez rien à faire.",
+          "MobilePay a un nouveau nom : Vipps. live.tips l’utilise aussi. Votre QR code reste le même. Vous n’avez rien à faire.",
         ],
       ),
       "es": NewsText(
         title: "MobilePay ahora se llama Vipps",
         body: [
-          "MobilePay tiene un nombre nuevo: Vipps. live.tips también lo usa ya. Tu código QR y tu Box siguen siendo los mismos. No tienes que hacer nada.",
+          "MobilePay tiene un nombre nuevo: Vipps. live.tips también lo usa ya. Tu código QR sigue siendo el mismo. No tienes que hacer nada.",
         ],
       ),
       "it": NewsText(
         title: "MobilePay ora si chiama Vipps",
         body: [
-          "MobilePay ha un nuovo nome: Vipps. Ora lo usa anche live.tips. Il tuo codice QR e il tuo Box restano gli stessi. Non devi fare nulla.",
+          "MobilePay ha un nuovo nome: Vipps. Ora lo usa anche live.tips. Il tuo codice QR resta lo stesso. Non devi fare nulla.",
         ],
       ),
       "pt": NewsText(
         title: "O MobilePay chama-se agora Vipps",
         body: [
-          "O MobilePay tem um novo nome: Vipps. O live.tips também já o usa. O teu código QR e a tua Box continuam iguais. Não tens de fazer nada.",
+          "O MobilePay tem um novo nome: Vipps. O live.tips também já o usa. O teu código QR continua igual. Não tens de fazer nada.",
         ],
       ),
       "nl": NewsText(
         title: "MobilePay heet nu Vipps",
         body: [
-          "MobilePay heeft een nieuwe naam: Vipps. live.tips gebruikt die naam nu ook. Je QR-code en je Box blijven hetzelfde. Je hoeft niets te doen.",
+          "MobilePay heeft een nieuwe naam: Vipps. live.tips gebruikt die naam nu ook. Je QR-code blijft hetzelfde. Je hoeft niets te doen.",
         ],
       ),
       "pl": NewsText(
         title: "MobilePay nazywa się teraz Vipps",
         body: [
-          "MobilePay ma nową nazwę: Vipps. live.tips też już jej używa. Twój kod QR i Twój Box pozostają bez zmian. Nie musisz nic robić.",
+          "MobilePay ma nową nazwę: Vipps. live.tips też już jej używa. Twój kod QR pozostaje bez zmian. Nie musisz nic robić.",
         ],
       ),
       "uk": NewsText(
         title: "MobilePay тепер називається Vipps",
         body: [
-          "MobilePay має нову назву: Vipps. live.tips теж її використовує. Ваш QR-код і ваш Box залишаються тими самими. Вам нічого не потрібно робити.",
+          "MobilePay має нову назву: Vipps. live.tips теж її використовує. Ваш QR-код залишається тим самим. Вам нічого не потрібно робити.",
         ],
       ),
       "cs": NewsText(
         title: "MobilePay se teď jmenuje Vipps",
         body: [
-          "MobilePay má nový název: Vipps. Používá ho už i live.tips. Tvůj QR kód i tvůj Box zůstávají stejné. Nemusíš nic dělat.",
+          "MobilePay má nový název: Vipps. Používá ho už i live.tips. Tvůj QR kód zůstává stejný. Nemusíš nic dělat.",
         ],
       ),
       "hu": NewsText(
         title: "A MobilePay új neve Vipps",
         body: [
-          "A MobilePay új nevet kapott: Vipps. Mostantól a live.tips is ezt használja. A QR-kódod és a Boxod változatlan marad. Nincs semmi teendőd.",
+          "A MobilePay új nevet kapott: Vipps. Mostantól a live.tips is ezt használja. A QR-kódod változatlan marad. Nincs semmi teendőd.",
         ],
       ),
       "ro": NewsText(
         title: "MobilePay se numește acum Vipps",
         body: [
-          "MobilePay are un nume nou: Vipps. Îl folosește acum și live.tips. Codul tău QR și Box-ul tău rămân aceleași. Nu trebuie să faci nimic.",
+          "MobilePay are un nume nou: Vipps. Îl folosește acum și live.tips. Codul tău QR rămâne același. Nu trebuie să faci nimic.",
         ],
       ),
       "el": NewsText(
         title: "Το MobilePay λέγεται πλέον Vipps",
         body: [
-          "Το MobilePay έχει νέο όνομα: Vipps. Το χρησιμοποιεί πλέον και το live.tips. Ο κωδικός QR και το Box σου μένουν ίδια. Δεν χρειάζεται να κάνεις τίποτα.",
+          "Το MobilePay έχει νέο όνομα: Vipps. Το χρησιμοποιεί πλέον και το live.tips. Ο κωδικός QR σου μένει ίδιος. Δεν χρειάζεται να κάνεις τίποτα.",
         ],
       ),
       "tr": NewsText(
         title: "MobilePay'in yeni adı Vipps",
         body: [
-          "MobilePay'in yeni bir adı var: Vipps. live.tips de artık bu adı kullanıyor. QR kodun ve Box'un aynı kalıyor. Bir şey yapman gerekmiyor.",
+          "MobilePay'in yeni bir adı var: Vipps. live.tips de artık bu adı kullanıyor. QR kodun aynı kalıyor. Bir şey yapman gerekmiyor.",
         ],
       ),
       "sv": NewsText(
         title: "MobilePay heter nu Vipps",
         body: [
-          "MobilePay har fått ett nytt namn: Vipps. live.tips använder också det nya namnet. Din QR-kod och din Box är desamma. Du behöver inte göra något.",
+          "MobilePay har fått ett nytt namn: Vipps. live.tips använder också det nya namnet. Din QR-kod är densamma. Du behöver inte göra något.",
         ],
       ),
       "da": NewsText(
         title: "MobilePay hedder nu Vipps",
         body: [
-          "MobilePay har fået et nyt navn: Vipps. live.tips bruger også det nye navn. Din QR-kode og din Box er de samme. Du skal ikke gøre noget.",
+          "MobilePay har fået et nyt navn: Vipps. live.tips bruger også det nye navn. Din QR-kode er den samme. Du skal ikke gøre noget.",
         ],
       ),
       "no": NewsText(
         title: "MobilePay heter nå Vipps",
         body: [
-          "MobilePay i Danmark og Finland har fått et nytt navn: Vipps. live.tips bruker også det nye navnet. QR-koden og Boksen din er de samme. Du trenger ikke å gjøre noe.",
+          "MobilePay i Danmark og Finland har fått et nytt navn: Vipps. live.tips bruker også det nye navnet. QR-koden din er den samme. Du trenger ikke å gjøre noe.",
         ],
       ),
       "fi": NewsText(
         title: "MobilePayn uusi nimi on Vipps",
         body: [
-          "MobilePay on saanut uuden nimen: Vipps. Myös live.tips käyttää nyt uutta nimeä. QR-koodisi ja lippaasi pysyvät ennallaan. Sinun ei tarvitse tehdä mitään.",
+          "MobilePay on saanut uuden nimen: Vipps. Myös live.tips käyttää nyt uutta nimeä. QR-koodisi pysyy ennallaan. Sinun ei tarvitse tehdä mitään.",
         ],
       ),
       "is": NewsText(
         title: "MobilePay heitir nú Vipps",
         body: [
-          "MobilePay hefur fengið nýtt nafn: Vipps. live.tips notar nú líka nýja nafnið. QR-kóðinn þinn og Box-ið þitt eru óbreytt. Þú þarft ekki að gera neitt.",
+          "MobilePay hefur fengið nýtt nafn: Vipps. live.tips notar nú líka nýja nafnið. QR-kóðinn þinn er óbreyttur. Þú þarft ekki að gera neitt.",
         ],
       ),
       "ru": NewsText(
         title: "MobilePay теперь называется Vipps",
         body: [
-          "У MobilePay новое название: Vipps. live.tips тоже его использует. Ваш QR-код и ваш Box остаются прежними. Вам ничего не нужно делать.",
+          "У MobilePay новое название: Vipps. live.tips тоже его использует. Ваш QR-код остаётся прежним. Вам ничего не нужно делать.",
         ],
       ),
     },

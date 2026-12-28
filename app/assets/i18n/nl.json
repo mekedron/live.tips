@@ -239,8 +239,8 @@
   "onboarding.method.intro_mobilepay": "Fans die op je fooienpagina Vipps kiezen, worden naar je Box gestuurd. Vipps heette eerder MobilePay.",
   "onboarding.method.intro_monzo": "Fans die op je fooienpagina Monzo kiezen, worden naar je Monzo.me-link gestuurd.",
   "onboarding.method.intro_revolut": "Fans die op je fooienpagina Revolut kiezen, worden naar je @gebruikersnaam gestuurd.",
-  "onboarding.method.mobilepay_help": "In Vipps: open je Box → Delen → plak de hele link of alleen de code. Vipps-Boxes zijn alleen in EUR.",
-  "onboarding.method.mobilepay_invalid": "Dat lijkt geen Box-link of -id — plak de deellink uit Vipps.",
+  "onboarding.method.mobilepay_help": "In Vipps: open je Box → Delen → plak de hele link. Alleen een Box uit Finland werkt, en alleen in EUR.",
+  "onboarding.method.mobilepay_invalid": "Dat lijkt geen Box-link — plak de deellink uit Vipps.",
   "onboarding.method.mobilepay_label": "Vipps-Box",
   "onboarding.method.monzo_help": "In Monzo: tik op de Monzo.me-banner op je startscherm → Delen → plak de hele link of alleen je gebruikersnaam. Monzo.me is alleen in GBP.",
   "onboarding.method.monzo_invalid": "Dat lijkt geen Monzo.me-link of gebruikersnaam — plak de deellink uit Monzo.",
@@ -392,10 +392,10 @@
   "settings.relay_method.disconnect_confirm": "Loskoppelen",
   "settings.relay_method.disconnect_title": "Fooienpagina loskoppelen?",
   "settings.relay_method.disconnected_snack": "Fooienpagina losgekoppeld",
-  "settings.relay_method.error_mobilepay_invalid": "Dat lijkt geen Box-link of -id — plak de deellink uit Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "Dat lijkt geen Box-link — plak de deellink uit Vipps.",
   "settings.relay_method.error_monzo_invalid": "Dat lijkt geen Monzo.me-link of gebruikersnaam — plak de deellink uit Monzo.",
   "settings.relay_method.error_revolut_invalid": "Dat lijkt geen Revolut-gebruikersnaam.",
-  "settings.relay_method.help_mobilepay": "In Vipps: open je Box → Delen → plak de hele link of alleen de code. Vipps-Boxes zijn alleen in EUR.",
+  "settings.relay_method.help_mobilepay": "In Vipps: open je Box → Delen → plak de hele link. Alleen een Box uit Finland werkt, en alleen in EUR.",
   "settings.relay_method.help_monzo": "In Monzo: tik op de Monzo.me-banner op je startscherm → Delen → plak de hele link of alleen je gebruikersnaam. Monzo.me is alleen in GBP.",
   "settings.relay_method.help_revolut": "In de Revolut-app: tik op je profiel → je @gebruikersnaam staat onder je naam.",
   "settings.relay_method.hint_revolut": "gebruikersnaam",
@@ -799,5 +799,7 @@
   "widgets.tip_tile.hours_ago": "{n} u geleden",
   "widgets.tip_tile.just_now": "zojuist",
   "widgets.tip_tile.min_ago": "{n} min geleden",
-  "widgets.tip_tile.no_message": "Geen bericht"
+  "widgets.tip_tile.no_message": "Geen bericht",
+  "settings.main.mobilepay_before": "Vipps heette eerder MobilePay.",
+  "start.field.mobilepay_error_country": "Deze Box komt niet uit Finland. live.tips kan alleen een Box uit Finland gebruiken."
 }

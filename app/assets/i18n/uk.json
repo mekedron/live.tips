@@ -239,8 +239,8 @@
   "onboarding.method.intro_mobilepay": "Глядачі, які обирають Vipps на вашій сторінці чайових, потрапляють до вашого Box. Раніше Vipps називався MobilePay.",
   "onboarding.method.intro_monzo": "Глядачі, які обирають Monzo на вашій сторінці чайових, потрапляють на ваше посилання Monzo.me.",
   "onboarding.method.intro_revolut": "Глядачі, які обирають Revolut на вашій сторінці чайових, потрапляють до вашого @username.",
-  "onboarding.method.mobilepay_help": "У Vipps: відкрийте свій Box → Share → вставте все посилання або лише код. Vipps Box працює лише з EUR.",
-  "onboarding.method.mobilepay_invalid": "Це не схоже на посилання чи id Box — вставте посилання для поширення з Vipps.",
+  "onboarding.method.mobilepay_help": "У Vipps: відкрийте свій Box, поділіться посиланням і вставте його сюди повністю. Підходить лише Box із Фінляндії й лише в EUR.",
+  "onboarding.method.mobilepay_invalid": "Це не схоже на посилання на Box — вставте посилання для поширення з Vipps.",
   "onboarding.method.mobilepay_label": "Vipps Box",
   "onboarding.method.monzo_help": "У Monzo: натисніть банер Monzo.me на головному екрані → Share → вставте все посилання або лише своє ім’я користувача. Monzo.me працює лише з GBP.",
   "onboarding.method.monzo_invalid": "Це не схоже на посилання Monzo.me чи ім’я користувача — вставте посилання для поширення з Monzo.",
@@ -392,10 +392,10 @@
   "settings.relay_method.disconnect_confirm": "Відключити",
   "settings.relay_method.disconnect_title": "Відключити сторінку чайових?",
   "settings.relay_method.disconnected_snack": "Сторінку чайових відключено",
-  "settings.relay_method.error_mobilepay_invalid": "Це не схоже на посилання чи id Box — вставте посилання для поширення з Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "Це не схоже на посилання на Box — вставте посилання для поширення з Vipps.",
   "settings.relay_method.error_monzo_invalid": "Це не схоже на посилання Monzo.me чи ім’я користувача — вставте посилання для поширення з Monzo.",
   "settings.relay_method.error_revolut_invalid": "Це не схоже на ім’я користувача Revolut.",
-  "settings.relay_method.help_mobilepay": "У Vipps: відкрийте свій Box → Share → вставте все посилання або лише код. Vipps Box працює лише з EUR.",
+  "settings.relay_method.help_mobilepay": "У Vipps: відкрийте свій Box, поділіться посиланням і вставте його сюди повністю. Підходить лише Box із Фінляндії й лише в EUR.",
   "settings.relay_method.help_monzo": "У Monzo: натисніть банер Monzo.me на головному екрані → Share → вставте все посилання або лише своє ім’я користувача. Monzo.me працює лише з GBP.",
   "settings.relay_method.help_revolut": "У застосунку Revolut: торкніться профілю → ваш @username під вашим ім’ям.",
   "settings.relay_method.hint_revolut": "username",
@@ -799,5 +799,7 @@
   "widgets.tip_tile.hours_ago": "{n} год тому",
   "widgets.tip_tile.just_now": "щойно",
   "widgets.tip_tile.min_ago": "{n} хв тому",
-  "widgets.tip_tile.no_message": "Без повідомлення"
+  "widgets.tip_tile.no_message": "Без повідомлення",
+  "settings.main.mobilepay_before": "Раніше Vipps називався MobilePay.",
+  "start.field.mobilepay_error_country": "Цей Box не з Фінляндії. live.tips може використовувати лише Box із Фінляндії."
 }

@@ -16,7 +16,7 @@ de bunăvoință înainte ca prietenul ei să spună *hai odată*.
 ## Problema e bifurcația, nu aplicația
 
 Furnizorii de plată sunt regionali. Revolut călătorește bine prin Europa.
-Vipps e felul în care finlandezii și danezii își plătesc unii altora. Swish
+Vipps e felul în care finlandezii, danezii și norvegienii își plătesc unii altora. Swish
 stăpânește Suedia. Un muzicant stradal din Helsinki care cântă unei piețe pline
 de turiști chiar are nevoie de mai mult de unul — partea asta nu e o greșeală.
 

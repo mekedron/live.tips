@@ -118,7 +118,7 @@ który potrafi przyjąć także Vipps. Zanim wydrukujesz kod jakiejkolwiek innej
 Dostawca może ograniczyć konto, które je narusza.
 
 **Jeden kod na jedną aplikację.** BLIK rządzi w Polsce, Revolut nieźle radzi sobie w
-całej Europie, Vipps to sposób, w jaki płacą sobie Duńczycy i Finowie, Swish należy
+całej Europie, Vipps to sposób, w jaki płacą sobie Duńczycy, Finowie i Norwegowie, Swish należy
 do Szwecji. Turystyczny rynek potrzebuje trzech. Przyklej trzy kody na futerał od gitary,
 a fan musi sam ustalić, który jest jego — to praca domowa wręczona komuś, kto miał jakieś
 osiem sekund hojności. Pisaliśmy o tej konkretnej porażce w

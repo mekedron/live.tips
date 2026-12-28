@@ -326,8 +326,8 @@
   "onboarding.method.intro_mobilepay": "Fans who pick Vipps on your tip page are sent to your Box. Vipps was called MobilePay before.",
   "onboarding.method.intro_monzo": "Fans who pick Monzo on your tip page are sent to your Monzo.me link.",
   "onboarding.method.intro_revolut": "Fans who pick Revolut on your tip page are sent to your @username.",
-  "onboarding.method.mobilepay_help": "In Vipps: open your Box → Share → paste the whole link or just the code. Vipps Boxes are EUR only.",
-  "onboarding.method.mobilepay_invalid": "That doesn't look like a Box link or id — paste the share link from Vipps.",
+  "onboarding.method.mobilepay_help": "In Vipps: open your Box → Share → paste the whole link. Only a Box from Finland works, and only in EUR.",
+  "onboarding.method.mobilepay_invalid": "That doesn't look like a Box link — paste the share link from Vipps.",
   "onboarding.method.mobilepay_label": "Vipps Box",
   "onboarding.method.monzo_help": "In Monzo: tap the Monzo.me banner on your home screen → Share → paste the whole link or just your username. Monzo.me is GBP only.",
   "onboarding.method.monzo_invalid": "That doesn't look like a Monzo.me link or username — paste the share link from Monzo.",
@@ -597,10 +597,10 @@
   "settings.relay_method.disconnect_confirm": "Disconnect",
   "settings.relay_method.disconnect_title": "Disconnect tip page?",
   "settings.relay_method.disconnected_snack": "Tip page disconnected",
-  "settings.relay_method.error_mobilepay_invalid": "That doesn't look like a Box link or id — paste the share link from Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "That doesn't look like a Box link — paste the share link from Vipps.",
   "settings.relay_method.error_monzo_invalid": "That doesn't look like a Monzo.me link or username — paste the share link from Monzo.",
   "settings.relay_method.error_revolut_invalid": "That doesn't look like a Revolut username.",
-  "settings.relay_method.help_mobilepay": "In Vipps: open your Box → Share → paste the whole link or just the code. Vipps Boxes are EUR only.",
+  "settings.relay_method.help_mobilepay": "In Vipps: open your Box → Share → paste the whole link. Only a Box from Finland works, and only in EUR.",
   "settings.relay_method.help_monzo": "In Monzo: tap the Monzo.me banner on your home screen → Share → paste the whole link or just your username. Monzo.me is GBP only.",
   "settings.relay_method.help_revolut": "In the Revolut app: tap your profile → your @username is under your name.",
   "settings.relay_method.hint_revolut": "username",
@@ -1285,5 +1285,6 @@
   "widgets.tip_tile.hours_ago": "{n} h ago",
   "widgets.tip_tile.just_now": "just now",
   "widgets.tip_tile.min_ago": "{n} min ago",
-  "widgets.tip_tile.no_message": "No message"
+  "widgets.tip_tile.no_message": "No message",
+  "settings.main.mobilepay_before": "Vipps was called MobilePay before."
 }

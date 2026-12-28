@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Þysja inn",
   "a11y_zoom_out": "Þysja út",
   "alt_pay_h3": "Tekur líka við Revolut, Vipps og Monzo",
-  "alt_pay_p": "Valfrjálst við hlið Stripe: kveiktu á þeim og sami QR-kóðinn opnar áfram aðeins eina þjórfjársíðu með öllum greiðsluleiðum sem þú tekur við — enginn sérstakur kóði fyrir hvert app. Þetta þjórfé fer í gegnum litla milliliðinn okkar og birtist á sviðsskjánum meðan aðdáandinn borgar í sínu appi — merkt sem óstaðfest, því þessi öpp geta ekki staðfest greiðsluna. Vipps Box og persónulegir Revolut- og Monzo-reikningar eru til einkanota, ekki fyrir atvinnurekstur: ef þú kemur fram í tekjuskyni skaltu nota fyrirtækjaþjónustu eða taka við Vipps í gegnum Stripe í staðinn.",
+  "alt_pay_p": "Valfrjálst við hlið Stripe: kveiktu á þeim og sami QR-kóðinn opnar áfram aðeins eina þjórfjársíðu með öllum greiðsluleiðum sem þú tekur við — enginn sérstakur kóði fyrir hvert app. Þetta þjórfé fer í gegnum litla milliliðinn okkar og birtist á sviðsskjánum meðan aðdáandinn borgar í sínu appi — merkt sem óstaðfest, því þessi öpp geta ekki staðfest greiðsluna. Box í Vipps (áður MobilePay) og persónulegir Revolut- og Monzo-reikningar eru til einkanota, ekki fyrir atvinnurekstur: ef þú kemur fram í tekjuskyni skaltu nota fyrirtækjaþjónustu eða taka við Vipps í gegnum Stripe í staðinn.",
   "banner": "Þessi vefsíða er einnig í boði á íslensku.",
   "btn_open_app": "Opna appið",
   "changelog_important": "Mikilvægt",

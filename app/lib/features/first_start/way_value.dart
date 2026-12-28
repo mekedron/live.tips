@@ -13,9 +13,7 @@ enum WayProblem { notIt, phoneNumber, otherCountry }
     if (_phoneNumber.hasMatch(raw)) {
       return (value: null, problem: WayProblem.phoneNumber);
     }
-    // A tip page builds a Finnish link for every Box, so one from Denmark or
-    // Norway would lead fans nowhere.
-    if (_foreignBox.hasMatch(raw)) {
+    if (isForeignBox(way, raw)) {
       return (value: null, problem: WayProblem.otherCountry);
     }
   }
@@ -28,6 +26,12 @@ enum WayProblem { notIt, phoneNumber, otherCountry }
 
 /// Digits, with what people write between them. A Box link always has letters.
 final _phoneNumber = RegExp(r'^\+?[\d\s()/.-]{5,}$');
+
+/// Whether [input] is the link of a Box that no tip page can use. A tip page
+/// builds a Finnish link for every Box, so one from Denmark or Norway would
+/// lead fans nowhere. A bare code does not show its country.
+bool isForeignBox(TipMethod way, String input) =>
+    way == TipMethod.mobilepay && _foreignBox.hasMatch(input);
 
 final _foreignBox =
     RegExp(r'(?:mobilepay|vipps)\.(?:dk|no)\b', caseSensitive: false);

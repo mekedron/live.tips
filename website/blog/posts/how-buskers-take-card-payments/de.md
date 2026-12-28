@@ -128,7 +128,7 @@ an, das auch Vipps annehmen kann. Prüf die Bedingungen jeder anderen App, bevor
 Code druckst. Ein Anbieter kann ein Konto einschränken, das gegen sie verstößt.
 
 **Ein Code pro App.** Revolut ist in Europa breit aufgestellt, PayPal kennt in
-Deutschland jeder, Vipps ist, wie Dänen und Finnen einander bezahlen, Swish
+Deutschland jeder, Vipps ist, wie Dänen, Finnen und Norweger einander bezahlen, Swish
 gehört Schweden. Ein Touristenplatz braucht drei. Kleb drei Codes auf den
 Gitarrenkoffer, und der Fan muss herausfinden, welcher seiner ist — das sind
 Hausaufgaben, verteilt an jemanden, der etwa acht Sekunden Großzügigkeit übrig

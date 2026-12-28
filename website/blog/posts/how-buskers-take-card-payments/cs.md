@@ -115,7 +115,7 @@ Vipps. Než vytiskneš kód jakékoli jiné aplikace, zkontroluj její podmínky
 porušuje, omezit.
 
 **Jeden kód na jednu aplikaci.** Bankovní QR platba je česká, Revolut jezdí po Evropě,
-Vipps je způsob, jakým si platí Dánové a Finové, Swish vlastní Švédsko. Turistické náměstí
+Vipps je způsob, jakým si platí Dánové, Finové a Norové, Swish vlastní Švédsko. Turistické náměstí
 potřebuje tři. Nalep na pouzdro od kytary tři kódy a fanoušek musí přijít na to, který je jeho
 — to je domácí úkol, předaný člověku, kterému zbývalo osm vteřin štědrosti. O přesně tomhle
 selhání jsme psali v

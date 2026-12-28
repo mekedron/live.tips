@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Mărește",
   "a11y_zoom_out": "Micșorează",
   "alt_pay_h3": "Acceptă și Revolut, Vipps și Monzo",
-  "alt_pay_p": "Opționale, pe lângă Stripe: activează-le și același cod QR deschide în continuare o singură pagină de bacșișuri cu toate metodele de plată pe care le accepți — fără un cod separat pentru fiecare aplicație. Aceste bacșișuri trec prin micul nostru releu și apar pe ecranul de pe scenă, în timp ce fanul plătește în aplicația lui — marcate ca neverificate, pentru că acele aplicații nu pot confirma plata. Vipps Box și conturile personale Revolut și Monzo sunt pentru uz privat, nu pentru afaceri: dacă ai prestații ca să obții venituri, folosește un produs pentru afaceri sau acceptă Vipps prin Stripe.",
+  "alt_pay_p": "Opționale, pe lângă Stripe: activează-le și același cod QR deschide în continuare o singură pagină de bacșișuri cu toate metodele de plată pe care le accepți — fără un cod separat pentru fiecare aplicație. Aceste bacșișuri trec prin micul nostru releu și apar pe ecranul de pe scenă, în timp ce fanul plătește în aplicația lui — marcate ca neverificate, pentru că acele aplicații nu pot confirma plata. Box-ul din Vipps (anterior MobilePay) și conturile personale Revolut și Monzo sunt pentru uz privat, nu pentru afaceri: dacă ai prestații ca să obții venituri, folosește un produs pentru afaceri sau acceptă Vipps prin Stripe.",
   "banner": "Acest site este disponibil și în română.",
   "btn_open_app": "Deschide aplicația",
   "changelog_important": "Important",

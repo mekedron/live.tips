@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Nagyítás",
   "a11y_zoom_out": "Kicsinyítés",
   "alt_pay_h3": "Revolutot, Vippset és Monzót is elfogad",
-  "alt_pay_p": "Opcionális kiegészítők a Stripe mellett: kapcsold be őket, és ugyanaz a QR-kód továbbra is csak egyetlen borravalóoldalt nyit meg az összes általad elfogadott fizetési móddal — nincs külön kód minden alkalmazáshoz. Ezek a borravalók a kis továbbítónkon haladnak át, és megjelennek a színpadi képernyőn, míg a rajongó a saját alkalmazásában fizet — ellenőrizetlenként jelölve, mert ezek az alkalmazások nem tudják megerősíteni a fizetést. A Vipps Box és a személyes Revolut- és Monzo-fiókok magáncélra valók, nem üzleti célra: ha jövedelemszerzés céljából lépsz fel, használj üzleti terméket, vagy fogadd a Vippset a Stripe-on keresztül.",
+  "alt_pay_p": "Opcionális kiegészítők a Stripe mellett: kapcsold be őket, és ugyanaz a QR-kód továbbra is csak egyetlen borravalóoldalt nyit meg az összes általad elfogadott fizetési móddal — nincs külön kód minden alkalmazáshoz. Ezek a borravalók a kis továbbítónkon haladnak át, és megjelennek a színpadi képernyőn, míg a rajongó a saját alkalmazásában fizet — ellenőrizetlenként jelölve, mert ezek az alkalmazások nem tudják megerősíteni a fizetést. A Vipps (korábban MobilePay) Box és a személyes Revolut- és Monzo-fiókok magáncélra valók, nem üzleti célra: ha jövedelemszerzés céljából lépsz fel, használj üzleti terméket, vagy fogadd a Vippset a Stripe-on keresztül.",
   "banner": "Ez az oldal magyarul is elérhető.",
   "btn_open_app": "Alkalmazás megnyitása",
   "changelog_important": "Fontos",

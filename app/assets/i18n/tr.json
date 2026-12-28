@@ -239,8 +239,8 @@
   "onboarding.method.intro_mobilepay": "Bahşiş sayfanda Vipps'i seçen hayranlar Box'una yönlendirilir. Vipps'in eski adı MobilePay'di.",
   "onboarding.method.intro_monzo": "Bahşiş sayfanda Monzo'yu seçen hayranlar Monzo.me bağlantına yönlendirilir.",
   "onboarding.method.intro_revolut": "Bahşiş sayfanda Revolut'u seçen hayranlar @kullanıcıadına yönlendirilir.",
-  "onboarding.method.mobilepay_help": "Vipps'te: Box'unu aç → Share → tüm bağlantıyı ya da yalnızca kodu yapıştır. Vipps Box'ları yalnızca EUR'dur.",
-  "onboarding.method.mobilepay_invalid": "Bu bir Box bağlantısı ya da kimliğine benzemiyor — Vipps'ten paylaşım bağlantısını yapıştır.",
+  "onboarding.method.mobilepay_help": "Vipps'te: Box'unu aç, bağlantısını paylaş ve tamamını buraya yapıştır. Yalnızca Finlandiya'dan bir Box çalışır, o da yalnızca EUR ile.",
+  "onboarding.method.mobilepay_invalid": "Bu bir Box bağlantısına benzemiyor — Vipps'ten paylaşım bağlantısını yapıştır.",
   "onboarding.method.mobilepay_label": "Vipps Box",
   "onboarding.method.monzo_help": "Monzo'da: ana ekranındaki Monzo.me afişine dokun → Share → tüm bağlantıyı ya da yalnızca kullanıcı adını yapıştır. Monzo.me yalnızca GBP'dir.",
   "onboarding.method.monzo_invalid": "Bu bir Monzo.me bağlantısı ya da kullanıcı adına benzemiyor — Monzo'dan paylaşım bağlantısını yapıştır.",
@@ -392,10 +392,10 @@
   "settings.relay_method.disconnect_confirm": "Bağlantıyı kes",
   "settings.relay_method.disconnect_title": "Bahşiş sayfasının bağlantısı kesilsin mi?",
   "settings.relay_method.disconnected_snack": "Bahşiş sayfasının bağlantısı kesildi",
-  "settings.relay_method.error_mobilepay_invalid": "Bu bir Box bağlantısı ya da kimliğine benzemiyor — Vipps'ten paylaşım bağlantısını yapıştır.",
+  "settings.relay_method.error_mobilepay_invalid": "Bu bir Box bağlantısına benzemiyor — Vipps'ten paylaşım bağlantısını yapıştır.",
   "settings.relay_method.error_monzo_invalid": "Bu bir Monzo.me bağlantısı ya da kullanıcı adına benzemiyor — Monzo'dan paylaşım bağlantısını yapıştır.",
   "settings.relay_method.error_revolut_invalid": "Bu bir Revolut kullanıcı adına benzemiyor.",
-  "settings.relay_method.help_mobilepay": "Vipps'te: Box'unu aç → Share → tüm bağlantıyı ya da yalnızca kodu yapıştır. Vipps Box'ları yalnızca EUR'dur.",
+  "settings.relay_method.help_mobilepay": "Vipps'te: Box'unu aç, bağlantısını paylaş ve tamamını buraya yapıştır. Yalnızca Finlandiya'dan bir Box çalışır, o da yalnızca EUR ile.",
   "settings.relay_method.help_monzo": "Monzo'da: ana ekranındaki Monzo.me afişine dokun → Share → tüm bağlantıyı ya da yalnızca kullanıcı adını yapıştır. Monzo.me yalnızca GBP'dir.",
   "settings.relay_method.help_revolut": "Revolut uygulamasında: profiline dokun → @kullanıcıadın adının altında.",
   "settings.relay_method.hint_revolut": "kullanıcıadı",
@@ -799,5 +799,7 @@
   "widgets.tip_tile.hours_ago": "{n} sa önce",
   "widgets.tip_tile.just_now": "az önce",
   "widgets.tip_tile.min_ago": "{n} dk önce",
-  "widgets.tip_tile.no_message": "Mesaj yok"
+  "widgets.tip_tile.no_message": "Mesaj yok",
+  "settings.main.mobilepay_before": "Vipps'in eski adı MobilePay'di.",
+  "start.field.mobilepay_error_country": "Bu Box Finlandiya'dan değil. live.tips yalnızca Finlandiya'dan bir Box kullanabilir."
 }

@@ -16,7 +16,7 @@ znajomy powie *no chodź*.
 ## Problemem jest rozwidlenie, a nie aplikacja
 
 Dostawcy płatności są regionalni. Revolut dobrze podróżuje po Europie. Vipps
-to sposób, w jaki Finowie i Duńczycy płacą sobie nawzajem. Swish rządzi Szwecją.
+to sposób, w jaki Finowie, Duńczycy i Norwegowie płacą sobie nawzajem. Swish rządzi Szwecją.
 Uliczny grajek w Helsinkach grający dla placu pełnego turystów naprawdę
 potrzebuje więcej niż jednego — ta część nie jest błędem.
 

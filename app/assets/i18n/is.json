@@ -239,8 +239,8 @@
   "onboarding.method.intro_mobilepay": "Aðdáendur sem velja Vipps á þjórfjársíðunni þinni eru sendir í Box-inn þinn. Vipps hét áður MobilePay.",
   "onboarding.method.intro_monzo": "Aðdáendur sem velja Monzo á þjórfjársíðunni þinni eru sendir á Monzo.me-hlekkinn þinn.",
   "onboarding.method.intro_revolut": "Aðdáendur sem velja Revolut á þjórfjársíðunni þinni eru sendir á @notandanafnið þitt.",
-  "onboarding.method.mobilepay_help": "Í Vipps: opnaðu Box-inn þinn → Deila → límdu allan hlekkinn eða bara kóðann. Vipps Box-in eru aðeins í EUR.",
-  "onboarding.method.mobilepay_invalid": "Þetta lítur ekki út eins og Box-hlekkur eða -auðkenni — límdu deilihlekkinn úr Vipps.",
+  "onboarding.method.mobilepay_help": "Í Vipps: opnaðu Box-inn þinn → Deila → límdu allan hlekkinn. Aðeins Box frá Finnlandi virkar, og aðeins í EUR.",
+  "onboarding.method.mobilepay_invalid": "Þetta lítur ekki út eins og Box-hlekkur — límdu deilihlekkinn úr Vipps.",
   "onboarding.method.mobilepay_label": "Vipps Box",
   "onboarding.method.monzo_help": "Í Monzo: ýttu á Monzo.me-borðann á heimaskjánum þínum → Deila → límdu allan hlekkinn eða bara notandanafnið þitt. Monzo.me er aðeins í GBP.",
   "onboarding.method.monzo_invalid": "Þetta lítur ekki út eins og Monzo.me-hlekkur eða -notandanafn — límdu deilihlekkinn úr Monzo.",
@@ -392,10 +392,10 @@
   "settings.relay_method.disconnect_confirm": "Aftengja",
   "settings.relay_method.disconnect_title": "Aftengja þjórfjársíðu?",
   "settings.relay_method.disconnected_snack": "Þjórfjársíða aftengd",
-  "settings.relay_method.error_mobilepay_invalid": "Þetta lítur ekki út eins og Box-hlekkur eða -auðkenni — límdu deilihlekkinn úr Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "Þetta lítur ekki út eins og Box-hlekkur — límdu deilihlekkinn úr Vipps.",
   "settings.relay_method.error_monzo_invalid": "Þetta lítur ekki út eins og Monzo.me-hlekkur eða -notandanafn — límdu deilihlekkinn úr Monzo.",
   "settings.relay_method.error_revolut_invalid": "Þetta lítur ekki út eins og Revolut-notandanafn.",
-  "settings.relay_method.help_mobilepay": "Í Vipps: opnaðu Box-inn þinn → Deila → límdu allan hlekkinn eða bara kóðann. Vipps Box-in eru aðeins í EUR.",
+  "settings.relay_method.help_mobilepay": "Í Vipps: opnaðu Box-inn þinn → Deila → límdu allan hlekkinn. Aðeins Box frá Finnlandi virkar, og aðeins í EUR.",
   "settings.relay_method.help_monzo": "Í Monzo: ýttu á Monzo.me-borðann á heimaskjánum þínum → Deila → límdu allan hlekkinn eða bara notandanafnið þitt. Monzo.me er aðeins í GBP.",
   "settings.relay_method.help_revolut": "Í Revolut-appinu: bankaðu á prófílinn þinn → @notandanafnið þitt er undir nafninu þínu.",
   "settings.relay_method.hint_revolut": "notandanafn",
@@ -799,5 +799,7 @@
   "widgets.tip_tile.hours_ago": "fyrir {n} klst.",
   "widgets.tip_tile.just_now": "rétt í þessu",
   "widgets.tip_tile.min_ago": "fyrir {n} mín.",
-  "widgets.tip_tile.no_message": "Engin skilaboð"
+  "widgets.tip_tile.no_message": "Engin skilaboð",
+  "settings.main.mobilepay_before": "Vipps hét áður MobilePay.",
+  "start.field.mobilepay_error_country": "Þetta Box er ekki frá Finnlandi. live.tips getur aðeins notað Box frá Finnlandi."
 }

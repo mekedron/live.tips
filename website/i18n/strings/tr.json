@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Yakınlaştır",
   "a11y_zoom_out": "Uzaklaştır",
   "alt_pay_h3": "Revolut'u, Vipps'i ve Monzo'yu da kabul eder",
-  "alt_pay_p": "İsteğe bağlı, Stripe'ın yanında: bunları açarsan aynı QR kodu, kabul ettiğin tüm ödeme yöntemlerini sunan tek bir bahşiş sayfasını açmaya devam eder — her uygulama için ayrı bir kod gerekmez. Bu bahşişler küçük aktarıcımızdan geçer ve hayran ödemeyi kendi uygulamasında yaparken sahne ekranında görünür — bu uygulamalar ödemenin gerçekleştiğini doğrulayamadığı için doğrulanmamış olarak işaretlenir. Vipps Box ile kişisel Revolut ve Monzo hesapları ticari değil, özel kullanım içindir: gelir elde etmek için performans sergiliyorsan bir işletme ürünü kullan ya da Vipps'i Stripe üzerinden al.",
+  "alt_pay_p": "İsteğe bağlı, Stripe'ın yanında: bunları açarsan aynı QR kodu, kabul ettiğin tüm ödeme yöntemlerini sunan tek bir bahşiş sayfasını açmaya devam eder — her uygulama için ayrı bir kod gerekmez. Bu bahşişler küçük aktarıcımızdan geçer ve hayran ödemeyi kendi uygulamasında yaparken sahne ekranında görünür — bu uygulamalar ödemenin gerçekleştiğini doğrulayamadığı için doğrulanmamış olarak işaretlenir. Vipps (eski adıyla MobilePay) Box ile kişisel Revolut ve Monzo hesapları ticari değil, özel kullanım içindir: gelir elde etmek için performans sergiliyorsan bir işletme ürünü kullan ya da Vipps'i Stripe üzerinden al.",
   "banner": "Bu site Türkçe olarak da mevcut.",
   "btn_open_app": "Uygulamayı aç",
   "changelog_important": "Önemli",

@@ -239,8 +239,8 @@
   "onboarding.method.intro_mobilepay": "Fanoušci, kteří si na tvé stránce se spropitným zvolí Vipps, jsou přesměrováni na tvůj Box. Vipps se dříve jmenoval MobilePay.",
   "onboarding.method.intro_monzo": "Fanoušci, kteří si na tvé stránce se spropitným zvolí Monzo, jsou přesměrováni na tvůj odkaz Monzo.me.",
   "onboarding.method.intro_revolut": "Fanoušci, kteří si na tvé stránce se spropitným zvolí Revolut, jsou přesměrováni na tvůj @username.",
-  "onboarding.method.mobilepay_help": "Ve Vipps: otevři svůj Box → Sdílet → vlož celý odkaz nebo jen kód. Vipps Boxy jsou jen v EUR.",
-  "onboarding.method.mobilepay_invalid": "Tohle nevypadá jako odkaz na Box ani jeho id — vlož odkaz ke sdílení z Vipps.",
+  "onboarding.method.mobilepay_help": "Ve Vipps: otevři svůj Box → Sdílet → vlož celý odkaz. Funguje jen Box z Finska, a to jen v EUR.",
+  "onboarding.method.mobilepay_invalid": "Tohle nevypadá jako odkaz na Box — vlož odkaz ke sdílení z Vipps.",
   "onboarding.method.mobilepay_label": "Vipps Box",
   "onboarding.method.monzo_help": "V Monzo: klepni na banner Monzo.me na domovské obrazovce → Sdílet → vlož celý odkaz nebo jen své uživatelské jméno. Monzo.me je jen v GBP.",
   "onboarding.method.monzo_invalid": "Tohle nevypadá jako odkaz Monzo.me ani uživatelské jméno — vlož odkaz ke sdílení z Monzo.",
@@ -392,10 +392,10 @@
   "settings.relay_method.disconnect_confirm": "Odpojit",
   "settings.relay_method.disconnect_title": "Odpojit stránku se spropitným?",
   "settings.relay_method.disconnected_snack": "Stránka se spropitným odpojena",
-  "settings.relay_method.error_mobilepay_invalid": "Tohle nevypadá jako odkaz na Box ani jeho id — vlož odkaz ke sdílení z Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "Tohle nevypadá jako odkaz na Box — vlož odkaz ke sdílení z Vipps.",
   "settings.relay_method.error_monzo_invalid": "Tohle nevypadá jako odkaz Monzo.me ani uživatelské jméno — vlož odkaz ke sdílení z Monzo.",
   "settings.relay_method.error_revolut_invalid": "Tohle nevypadá jako uživatelské jméno Revolut.",
-  "settings.relay_method.help_mobilepay": "Ve Vipps: otevři svůj Box → Sdílet → vlož celý odkaz nebo jen kód. Vipps Boxy jsou jen v EUR.",
+  "settings.relay_method.help_mobilepay": "Ve Vipps: otevři svůj Box → Sdílet → vlož celý odkaz. Funguje jen Box z Finska, a to jen v EUR.",
   "settings.relay_method.help_monzo": "V Monzo: klepni na banner Monzo.me na domovské obrazovce → Sdílet → vlož celý odkaz nebo jen své uživatelské jméno. Monzo.me je jen v GBP.",
   "settings.relay_method.help_revolut": "V aplikaci Revolut: klepni na svůj profil → tvůj @username je pod tvým jménem.",
   "settings.relay_method.hint_revolut": "username",
@@ -799,5 +799,7 @@
   "widgets.tip_tile.hours_ago": "před {n} h",
   "widgets.tip_tile.just_now": "právě teď",
   "widgets.tip_tile.min_ago": "před {n} min",
-  "widgets.tip_tile.no_message": "Bez vzkazu"
+  "widgets.tip_tile.no_message": "Bez vzkazu",
+  "settings.main.mobilepay_before": "Vipps se dříve jmenoval MobilePay.",
+  "start.field.mobilepay_error_country": "Tenhle Box není z Finska. live.tips umí použít jen Box z Finska."
 }

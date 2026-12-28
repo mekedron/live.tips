@@ -16,7 +16,7 @@ eftir áður en vinurinn segir *komdu nú*.
 ## Vandinn er vegamótin, ekki forritið
 
 Greiðsluveitendur eru svæðisbundnir. Revolut ferðast vel um Evrópu. Með Vipps
-borga Finnar og Danir hver öðrum. Swish á Svíþjóð. Götuspilari í Helsinki sem spilar
+borga Finnar, Danir og Norðmenn hver öðrum. Swish á Svíþjóð. Götuspilari í Helsinki sem spilar
 fyrir torg fullt af ferðamönnum þarf í raun og veru fleiri en einn — sá hluti er ekki
 mistök.
 

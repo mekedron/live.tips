@@ -111,7 +111,7 @@ Monzo-konti er ikke til erhvervsbrug. Optræder du for at tjene penge, så brug 
 erhvervssatserne gælder og ikke er nul, eller tag imod betalingen gennem Stripe, som også kan tage imod Vipps. Tjek
 vilkårene for enhver anden app, før du printer dens kode. En udbyder kan begrænse en konto, der overtræder dem.
 
-**Én kode pr. app.** Vipps er, hvordan danskere betaler hinanden, Revolut rejser godt gennem Europa,
+**Én kode pr. app.** Vipps er, hvordan danskere, finner og nordmænd betaler hinanden, Revolut rejser godt gennem Europa,
 Swish ejer Sverige. En turistplads har brug for tre. Tape tre koder på guitarkassen, og din fan skal selv
 finde ud af, hvilken der er hans — det er lektier, uddelt til en, der havde omkring otte sekunders gavmildhed
 tilbage. Om præcis den fejl skrev vi i

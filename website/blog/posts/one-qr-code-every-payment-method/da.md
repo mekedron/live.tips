@@ -16,7 +16,7 @@ tilbage, før vennen siger *kom nu*.
 ## Problemet er forgreningen, ikke appen
 
 Betalingsudbydere er regionale. Revolut rejser godt gennem Europa. Med Vipps
-betaler finner og danskere hinanden. Swish ejer Sverige. En gademusiker i Helsinki,
+betaler finner, danskere og nordmænd hinanden. Swish ejer Sverige. En gademusiker i Helsinki,
 der spiller for en plads fuld af turister, har faktisk brug for mere end én – den
 del er ikke en fejl.
 

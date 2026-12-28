@@ -124,7 +124,7 @@ Vipps. Consulta las condiciones de cualquier otra app antes de imprimir su códi
 proveedor puede restringir una cuenta que las incumpla.
 
 **Un código por app.** Bizum manda en España, Revolut viaja bien por Europa,
-Vipps es como se pagan daneses y finlandeses, Swish es dueño de Suecia. Una
+Vipps es como se pagan daneses, finlandeses y noruegos, Swish es dueño de Suecia. Una
 plaza turística necesita tres. Pega tres códigos en la funda de la guitarra y el fan
 tendrá que averiguar cuál es el suyo: son deberes, entregados a alguien que tenía
 unos ocho segundos de generosidad. Escribimos sobre ese fallo concreto en

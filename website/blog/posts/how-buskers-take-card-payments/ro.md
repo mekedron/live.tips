@@ -115,7 +115,7 @@ plata prin Stripe, care poate accepta și Vipps. Verifică termenii oricărei al
 printezi codul. Un furnizor poate restricționa un cont care îi încalcă.
 
 **Un cod pentru fiecare aplicație.** Revolut circulă bine prin Europa, Vipps e felul în care se
-plătesc danezii și finlandezii, Swish deține Suedia. O piață turistică cere trei. Lipește trei
+plătesc danezii, finlandezii și norvegienii, Swish deține Suedia. O piață turistică cere trei. Lipește trei
 coduri pe husa chitarei și fanul trebuie să-și dea seama care e al lui — asta e temă pentru acasă,
 dată cuiva care mai avea vreo opt secunde de generozitate. Despre exact acest eșec am scris în
 [Un singur cod QR, toate metodele de plată](post:one-qr-code-every-payment-method).

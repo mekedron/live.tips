@@ -16,7 +16,7 @@ jóindulata maradt, mielőtt a barátja azt mondja: *gyerünk már*.
 ## A gond az elágazás, nem az app
 
 A fizetési szolgáltatók regionálisak. A Revolut jól utazik Európában. A
-finnek és a dánok a Vipps alkalmazásban fizetnek egymásnak. A Swish uralja
+finnek, a dánok és a norvégok a Vipps alkalmazásban fizetnek egymásnak. A Swish uralja
 Svédországot. Egy helsinki utcazenésznek, aki egy turistákkal teli térnek
 játszik, tényleg kell egynél több — ez a rész nem hiba.
 

@@ -79,7 +79,7 @@ sen henkilöasiakkaiden välillä ovat ilmaisia, ja Vipps Suomessa sanoi samaa a
 400 euron henkilökohtaisista siirroista.
 
 Tähän kuuluu kuitenkin alaviite. **Nuo ilmaiset hinnat koskevat yksityiskäyttöä.** Vipps sanoo, että
-sen Lipas on vain yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole
+sen lipas on vain yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole
 liiketoimintaa varten. Jos esiinnyt ansaitaksesi tuloja, käytä yrityksille tarkoitettua
 tuotetta, jolla on omat maksunsa, tai ota maksu vastaan Stripen kautta — myös Vippsin voi
 ottaa vastaan niin. Palveluntarjoaja voi rajoittaa tiliä, joka rikkoo sen ehtoja.

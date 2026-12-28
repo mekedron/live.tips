@@ -123,8 +123,7 @@ not zero, or take the payment through Stripe, which can take Vipps as well. Chec
 the terms of any other app before you print its code. A provider may restrict an
 account that breaks them.
 
-**One code per app.** Revolut is broad across Europe, Vipps is how Danes and
-Finns pay each other, Swish owns Sweden, Venmo and Cash App own the US. A tourist
+**One code per app.** Revolut is broad across Europe, Vipps is how Danes, Finns and Norwegians pay each other, Swish owns Sweden, Venmo and Cash App own the US. A tourist
 square needs three. Tape three codes to a guitar case and the fan has to work out
 which one is theirs, which is homework, handed to someone who had about eight
 seconds of goodwill. We wrote about that specific failure in

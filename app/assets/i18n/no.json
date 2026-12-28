@@ -239,8 +239,8 @@
   "onboarding.method.intro_mobilepay": "Fans som velger Vipps på tipssiden din, sendes til Boksen din. I Danmark og Finland het Vipps tidligere MobilePay.",
   "onboarding.method.intro_monzo": "Fans som velger Monzo på tipssiden din, sendes til Monzo.me-lenken din.",
   "onboarding.method.intro_revolut": "Fans som velger Revolut på tipssiden din, sendes til @brukernavnet ditt.",
-  "onboarding.method.mobilepay_help": "I Vipps: åpne Boksen din → Del → lim inn hele lenken eller bare koden. Vipps-bokser er kun i EUR.",
-  "onboarding.method.mobilepay_invalid": "Det ser ikke ut som en Boks-lenke eller -id — lim inn dele-lenken fra Vipps.",
+  "onboarding.method.mobilepay_help": "I Vipps: åpne Boksen din → Del → lim inn hele lenken. Bare en Boks fra Finland fungerer, og bare i EUR.",
+  "onboarding.method.mobilepay_invalid": "Det ser ikke ut som en Boks-lenke — lim inn dele-lenken fra Vipps.",
   "onboarding.method.mobilepay_label": "Vipps-boks",
   "onboarding.method.monzo_help": "I Monzo: trykk på Monzo.me-banneret på startskjermen → Del → lim inn hele lenken eller bare brukernavnet ditt. Monzo.me er kun i GBP.",
   "onboarding.method.monzo_invalid": "Det ser ikke ut som en Monzo.me-lenke eller et brukernavn — lim inn dele-lenken fra Monzo.",
@@ -392,10 +392,10 @@
   "settings.relay_method.disconnect_confirm": "Koble fra",
   "settings.relay_method.disconnect_title": "Koble fra tipssiden?",
   "settings.relay_method.disconnected_snack": "Tipsside frakoblet",
-  "settings.relay_method.error_mobilepay_invalid": "Det ser ikke ut som en Boks-lenke eller -id — lim inn dele-lenken fra Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "Det ser ikke ut som en Boks-lenke — lim inn dele-lenken fra Vipps.",
   "settings.relay_method.error_monzo_invalid": "Det ser ikke ut som en Monzo.me-lenke eller et brukernavn — lim inn dele-lenken fra Monzo.",
   "settings.relay_method.error_revolut_invalid": "Det ser ikke ut som et Revolut-brukernavn.",
-  "settings.relay_method.help_mobilepay": "I Vipps: åpne Boksen din → Del → lim inn hele lenken eller bare koden. Vipps-bokser er kun i EUR.",
+  "settings.relay_method.help_mobilepay": "I Vipps: åpne Boksen din → Del → lim inn hele lenken. Bare en Boks fra Finland fungerer, og bare i EUR.",
   "settings.relay_method.help_monzo": "I Monzo: trykk på Monzo.me-banneret på startskjermen → Del → lim inn hele lenken eller bare brukernavnet ditt. Monzo.me er kun i GBP.",
   "settings.relay_method.help_revolut": "I Revolut-appen: trykk på profilen din → @brukernavnet ditt står under navnet ditt.",
   "settings.relay_method.hint_revolut": "brukernavn",
@@ -799,5 +799,7 @@
   "widgets.tip_tile.hours_ago": "for {n} t siden",
   "widgets.tip_tile.just_now": "akkurat nå",
   "widgets.tip_tile.min_ago": "for {n} min siden",
-  "widgets.tip_tile.no_message": "Ingen hilsen"
+  "widgets.tip_tile.no_message": "Ingen hilsen",
+  "settings.main.mobilepay_before": "I Danmark og Finland het Vipps tidligere MobilePay.",
+  "start.field.mobilepay_error_country": "Denne Boksen er ikke fra Finland. live.tips kan bare bruke en Boks fra Finland."
 }

@@ -78,7 +78,7 @@ Vi kunngjør et nytt selskap, eller et som erstatter et annet, på denne siden o
 **minst 14 dager før** det begynner. Har du innvendinger, si fra til oss, eller slutt å bruke den
 driftede tjenesten og slett opplysningene dine før den tid.
 
-Stripe, Revolut, Vipps (tidligere MobilePay), Monzo og selskapene som driver telefonen eller nettleseren din, opptrer etter sine
+Stripe, Revolut, Vipps (tidligere MobilePay i Danmark og Finland), Monzo og selskapene som driver telefonen eller nettleseren din, opptrer etter sine
 egne vilkår, ikke på våre vegne.
 
 ## Resten

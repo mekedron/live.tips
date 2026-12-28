@@ -121,7 +121,7 @@ Vipps. Verifique os termos de qualquer outra app antes de imprimir o código del
 fornecedor pode restringir uma conta que os viole.
 
 **Um código por app.** O MB WAY manda em Portugal, a Revolut viaja bem pela Europa, o
-Vipps é como dinamarqueses e finlandeses se pagam, o Swish é dono da Suécia. Uma
+Vipps é como dinamarqueses, finlandeses e noruegueses se pagam, o Swish é dono da Suécia. Uma
 praça turística precisa de três. Cole três códigos no estojo da guitarra e o fã tem de
 descobrir qual é o seu: são trabalhos de casa, entregues a alguém que tinha cerca de
 oito segundos de generosidade. Escrevemos sobre essa falha específica em

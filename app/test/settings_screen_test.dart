@@ -37,6 +37,7 @@ const _relayJar = RelayJar(
 Future<void> _pumpSettings(
   WidgetTester tester, {
   required bool withStripe,
+  RelayJar relayJar = _relayJar,
 }) async {
   // Tall surface so the whole settings list lays out without a scroll.
   await tester.binding.setSurfaceSize(const Size(600, 1600));
@@ -44,7 +45,7 @@ Future<void> _pumpSettings(
   final localStore = await seededStore(
     accountValues: {
       if (withStripe) LocalStore.kTipJarBase: jsonEncode(_tipJar.toJson()),
-      LocalStore.kRelayJarBase: jsonEncode(_relayJar.toJson()),
+      LocalStore.kRelayJarBase: jsonEncode(relayJar.toJson()),
     },
   );
   await tester.pumpWidget(
@@ -98,6 +99,31 @@ void main() {
         findsOneWidget);
     expect(find.text('Remove from this device'), findsNothing);
     expect(find.text('Remove this profile from this device'), findsNothing);
+  });
+
+  testWidgets('the Vipps row names MobilePay, set or not', (tester) async {
+    await _pumpSettings(tester, withStripe: true);
+    expect(
+        find.text('Not set\nVipps was called MobilePay before.'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pumpSettings(
+      tester,
+      withStripe: true,
+      relayJar: const RelayJar(
+        jarId: 'jar_1',
+        tipUrl: 'https://live.tips/t/jar_1',
+        artistName: 'The Midnight Foxes',
+        currency: 'eur',
+        mobilepayBoxId: '0a1b2c3d-0000-4000-8000-000000000000',
+        createdAtMs: 1,
+      ),
+    );
+    expect(
+      find.textContaining(
+          RegExp(r'^Box 0a1b.*\nVipps was called MobilePay before\.$')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('profile name row opens the Profile Details editor', (tester) async {

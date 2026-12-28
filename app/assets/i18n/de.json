@@ -239,8 +239,8 @@
   "onboarding.method.intro_mobilepay": "Fans, die auf deiner Trinkgeldseite Vipps wählen, werden zu deiner Box geleitet. Vipps hieß früher MobilePay.",
   "onboarding.method.intro_monzo": "Fans, die auf deiner Trinkgeldseite Monzo wählen, werden zu deinem Monzo.me-Link geleitet.",
   "onboarding.method.intro_revolut": "Fans, die auf deiner Trinkgeldseite Revolut wählen, werden zu deinem @Benutzernamen geleitet.",
-  "onboarding.method.mobilepay_help": "In Vipps: Box öffnen → Teilen → den ganzen Link oder nur den Code einfügen. Vipps-Boxen sind nur in EUR.",
-  "onboarding.method.mobilepay_invalid": "Das sieht nicht nach einem Box-Link oder einer ID aus — füge den Teilen-Link aus Vipps ein.",
+  "onboarding.method.mobilepay_help": "In Vipps: Box öffnen → Teilen → den ganzen Link einfügen. Nur eine Box aus Finnland funktioniert, und nur in EUR.",
+  "onboarding.method.mobilepay_invalid": "Das sieht nicht nach einem Box-Link aus — füge den Teilen-Link aus Vipps ein.",
   "onboarding.method.mobilepay_label": "Vipps-Box",
   "onboarding.method.monzo_help": "In Monzo: auf dem Startbildschirm auf das Monzo.me-Banner tippen → Teilen → den ganzen Link oder nur deinen Benutzernamen einfügen. Monzo.me gibt es nur in GBP.",
   "onboarding.method.monzo_invalid": "Das sieht nicht nach einem Monzo.me-Link oder Benutzernamen aus — füge den Teilen-Link aus Monzo ein.",
@@ -392,10 +392,10 @@
   "settings.relay_method.disconnect_confirm": "Trennen",
   "settings.relay_method.disconnect_title": "Trinkgeldseite trennen?",
   "settings.relay_method.disconnected_snack": "Trinkgeldseite getrennt",
-  "settings.relay_method.error_mobilepay_invalid": "Das sieht nicht nach einem Box-Link oder einer ID aus — füge den Teilen-Link aus Vipps ein.",
+  "settings.relay_method.error_mobilepay_invalid": "Das sieht nicht nach einem Box-Link aus — füge den Teilen-Link aus Vipps ein.",
   "settings.relay_method.error_monzo_invalid": "Das sieht nicht nach einem Monzo.me-Link oder Benutzernamen aus — füge den Teilen-Link aus Monzo ein.",
   "settings.relay_method.error_revolut_invalid": "Das sieht nicht nach einem Revolut-Benutzernamen aus.",
-  "settings.relay_method.help_mobilepay": "In Vipps: Box öffnen → Teilen → den ganzen Link oder nur den Code einfügen. Vipps-Boxen sind nur in EUR.",
+  "settings.relay_method.help_mobilepay": "In Vipps: Box öffnen → Teilen → den ganzen Link einfügen. Nur eine Box aus Finnland funktioniert, und nur in EUR.",
   "settings.relay_method.help_monzo": "In Monzo: auf dem Startbildschirm auf das Monzo.me-Banner tippen → Teilen → den ganzen Link oder nur deinen Benutzernamen einfügen. Monzo.me gibt es nur in GBP.",
   "settings.relay_method.help_revolut": "In der Revolut-App: tipp auf dein Profil → dein @Benutzername steht unter deinem Namen.",
   "settings.relay_method.hint_revolut": "Benutzername",
@@ -799,5 +799,7 @@
   "widgets.tip_tile.hours_ago": "vor {n} Std.",
   "widgets.tip_tile.just_now": "gerade eben",
   "widgets.tip_tile.min_ago": "vor {n} Min.",
-  "widgets.tip_tile.no_message": "Keine Nachricht"
+  "widgets.tip_tile.no_message": "Keine Nachricht",
+  "settings.main.mobilepay_before": "Vipps hieß früher MobilePay.",
+  "start.field.mobilepay_error_country": "Diese Box ist nicht aus Finnland. live.tips kann nur eine Box aus Finnland verwenden."
 }

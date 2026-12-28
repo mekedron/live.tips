@@ -16,7 +16,7 @@ secondi di buona volontà prima che l'amico dica *dai, andiamo*.
 ## Il problema è il bivio, non l'app
 
 I fornitori di pagamento sono regionali. Revolut viaggia bene per l'Europa. Con
-Vipps finlandesi e danesi si pagano a vicenda. Swish domina la Svezia. Un artista
+Vipps finlandesi, danesi e norvegesi si pagano a vicenda. Swish domina la Svezia. Un artista
 di strada a Helsinki che suona davanti a una piazza piena di turisti ha davvero bisogno
 di più di uno: quella parte non è l'errore.
 

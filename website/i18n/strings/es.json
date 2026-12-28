@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Acercar",
   "a11y_zoom_out": "Alejar",
   "alt_pay_h3": "También acepta Revolut, Vipps y Monzo",
-  "alt_pay_p": "Opcionales, junto a Stripe: actívalos y el mismo QR sigue abriendo una única página de propinas con todos los métodos de pago que aceptas — sin un código aparte por cada app. Estas propinas pasan por nuestro pequeño relé y aparecen en la pantalla del escenario mientras el fan paga en su app; se muestran como no verificadas, porque esas apps no pueden confirmar el pago. Vipps Box y las cuentas personales de Revolut y Monzo son para uso privado, no comercial: si actúas para obtener ingresos, usa un producto para empresas o acepta Vipps a través de Stripe.",
+  "alt_pay_p": "Opcionales, junto a Stripe: actívalos y el mismo QR sigue abriendo una única página de propinas con todos los métodos de pago que aceptas — sin un código aparte por cada app. Estas propinas pasan por nuestro pequeño relé y aparecen en la pantalla del escenario mientras el fan paga en su app; se muestran como no verificadas, porque esas apps no pueden confirmar el pago. El Box de Vipps (antes MobilePay) y las cuentas personales de Revolut y Monzo son para uso privado, no comercial: si actúas para obtener ingresos, usa un producto para empresas o acepta Vipps a través de Stripe.",
   "banner": "Este sitio también está disponible en español.",
   "btn_open_app": "Abrir la app",
   "changelog_important": "Importante",

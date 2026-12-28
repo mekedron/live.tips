@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Zoomer",
   "a11y_zoom_out": "Dézoomer",
   "alt_pay_h3": "Accepte aussi Revolut, Vipps & Monzo",
-  "alt_pay_p": "En option, à côté de Stripe : activez-les et le même QR continue d’ouvrir une seule page de pourboires avec tous les moyens de paiement que vous acceptez — pas de code séparé par appli. Ces pourboires passent par notre petit relais et s’affichent sur l’écran de scène pendant que le fan paie dans son appli — marqués comme non vérifiés, car ces applis ne peuvent pas confirmer le paiement. Vipps Box et les comptes personnels Revolut et Monzo sont réservés à un usage privé, pas professionnel : si vous vous produisez pour en tirer un revenu, utilisez un produit professionnel ou acceptez plutôt Vipps via Stripe.",
+  "alt_pay_p": "En option, à côté de Stripe : activez-les et le même QR continue d’ouvrir une seule page de pourboires avec tous les moyens de paiement que vous acceptez — pas de code séparé par appli. Ces pourboires passent par notre petit relais et s’affichent sur l’écran de scène pendant que le fan paie dans son appli — marqués comme non vérifiés, car ces applis ne peuvent pas confirmer le paiement. La Box de Vipps (anciennement MobilePay) et les comptes personnels Revolut et Monzo sont réservés à un usage privé, pas professionnel : si vous vous produisez pour en tirer un revenu, utilisez un produit professionnel ou acceptez plutôt Vipps via Stripe.",
   "banner": "Ce site est aussi disponible en français.",
   "btn_open_app": "Ouvrir l’app",
   "changelog_important": "Important",

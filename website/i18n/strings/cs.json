@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Přiblížit",
   "a11y_zoom_out": "Oddálit",
   "alt_pay_h3": "Bere i Revolut, Vipps a Monzo",
-  "alt_pay_p": "Volitelně vedle Stripe: zapni je a stejný QR kód dál otevře jen jednu stránku pro spropitné se všemi platebními metodami, které přijímáš — žádný zvláštní kód pro každou appku. Tohle spropitné prochází naším malým relé a na obrazovce na pódiu se objeví, zatímco fanoušek platí ve své aplikaci — označené jako neověřené, protože tyto aplikace neumí platbu potvrdit. Vipps Box a osobní účty Revolut a Monzo jsou pro soukromé použití, ne pro podnikání: pokud vystupuješ za účelem příjmu, použij produkt pro podnikání, nebo přijímej Vipps přes Stripe.",
+  "alt_pay_p": "Volitelně vedle Stripe: zapni je a stejný QR kód dál otevře jen jednu stránku pro spropitné se všemi platebními metodami, které přijímáš — žádný zvláštní kód pro každou appku. Tohle spropitné prochází naším malým relé a na obrazovce na pódiu se objeví, zatímco fanoušek platí ve své aplikaci — označené jako neověřené, protože tyto aplikace neumí platbu potvrdit. Box ve Vipps (dříve MobilePay) a osobní účty Revolut a Monzo jsou pro soukromé použití, ne pro podnikání: pokud vystupuješ za účelem příjmu, použij produkt pro podnikání, nebo přijímej Vipps přes Stripe.",
   "banner": "Tento web je k dispozici i v češtině.",
   "btn_open_app": "Otevřít aplikaci",
   "changelog_important": "Důležité",

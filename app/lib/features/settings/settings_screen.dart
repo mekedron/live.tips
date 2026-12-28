@@ -362,11 +362,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   connected: app.relayJar?.hasMobilePay ?? false,
                 ),
                 title: 'Vipps',
-                subtitle: (app.relayJar?.hasMobilePay ?? false)
-                    ? s.t('settings.main.box', {
-                        'id': _shortBoxId(app.relayJar!.mobilepayBoxId!),
-                      })
-                    : s.t('settings.main.not_set'),
+                subtitle: [
+                  (app.relayJar?.hasMobilePay ?? false)
+                      ? s.t('settings.main.box', {
+                          'id': _shortBoxId(app.relayJar!.mobilepayBoxId!),
+                        })
+                      : s.t('settings.main.not_set'),
+                  s.t('settings.main.mobilepay_before'),
+                ].join('\n'),
                 chevron: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(

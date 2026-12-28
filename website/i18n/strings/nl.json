@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Inzoomen",
   "a11y_zoom_out": "Uitzoomen",
   "alt_pay_h3": "Neemt ook Revolut, Vipps & Monzo aan",
-  "alt_pay_p": "Optioneel, naast Stripe: zet ze aan en dezelfde QR opent nog steeds maar één fooienpagina met alle betaalmethoden die je accepteert — geen aparte code per app. Deze fooien gaan via ons kleine relay en verschijnen op je podiumscherm terwijl de fan in de app betaalt — gemarkeerd als niet-geverifieerd, omdat die apps de betaling niet kunnen bevestigen. Vipps Box en persoonlijke Revolut- en Monzo-accounts zijn voor privégebruik, niet voor zakelijk gebruik: treed je op om er inkomsten mee te verdienen, gebruik dan een zakelijk product of neem Vipps aan via Stripe.",
+  "alt_pay_p": "Optioneel, naast Stripe: zet ze aan en dezelfde QR opent nog steeds maar één fooienpagina met alle betaalmethoden die je accepteert — geen aparte code per app. Deze fooien gaan via ons kleine relay en verschijnen op je podiumscherm terwijl de fan in de app betaalt — gemarkeerd als niet-geverifieerd, omdat die apps de betaling niet kunnen bevestigen. Box in Vipps (voorheen MobilePay) en persoonlijke Revolut- en Monzo-accounts zijn voor privégebruik, niet voor zakelijk gebruik: treed je op om er inkomsten mee te verdienen, gebruik dan een zakelijk product of neem Vipps aan via Stripe.",
   "banner": "Deze website is ook beschikbaar in het Nederlands.",
   "btn_open_app": "App openen",
   "changelog_important": "Belangrijk",

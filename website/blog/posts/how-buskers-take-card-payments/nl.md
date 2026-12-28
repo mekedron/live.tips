@@ -120,7 +120,7 @@ Stripe, dat ook Vipps kan aannemen. Controleer de voorwaarden van elke andere ap
 je de code ervan print. Een aanbieder kan een account beperken dat ze schendt.
 
 **Eén code per app.** Tikkie is Nederlands, Revolut reist goed door Europa, Vipps
-is hoe Denen en Finnen elkaar betalen, Swish bezit Zweden. Een toeristenplein heeft er
+is hoe Denen, Finnen en Noren elkaar betalen, Swish bezit Zweden. Een toeristenplein heeft er
 drie nodig. Plak drie codes op een gitaarkoffer en de fan moet uitzoeken welke van hem
 is — dat is huiswerk, uitgedeeld aan iemand die ongeveer acht seconden vrijgevigheid
 over had. Over precies dat falen schreven we in

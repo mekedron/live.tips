@@ -116,8 +116,7 @@ transaktion — Handelsbanken listar exempelvis 85 respektive 49 kronor i månad
 Kontrollera villkoren för varje annan app innan du skriver ut dess kod. En leverantör kan begränsa ett konto som
 bryter mot dem.
 
-**En kod per app.** Swish äger Sverige, Revolut reser bra genom Europa, Vipps är hur danskar och
-finländare betalar varandra. Ett turisttorg behöver tre. Tejpa tre koder på gitarrfodralet och ditt
+**En kod per app.** Swish äger Sverige, Revolut reser bra genom Europa, Vipps är hur danskar, finländare och norrmän betalar varandra. Ett turisttorg behöver tre. Tejpa tre koder på gitarrfodralet och ditt
 fan måste lista ut vilken som är hens — det är läxa, utdelad till någon som hade ungefär åtta sekunders
 generositet kvar. Om precis det misslyckandet skrev vi i
 [En QR-kod, alla betalsätt](post:one-qr-code-every-payment-method).

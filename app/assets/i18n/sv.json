@@ -239,8 +239,8 @@
   "onboarding.method.intro_mobilepay": "Fans som väljer Vipps på din drickssida skickas till din Box. Vipps hette tidigare MobilePay.",
   "onboarding.method.intro_monzo": "Fans som väljer Monzo på din drickssida skickas till din Monzo.me-länk.",
   "onboarding.method.intro_revolut": "Fans som väljer Revolut på din drickssida skickas till ditt @användarnamn.",
-  "onboarding.method.mobilepay_help": "I Vipps: öppna din Box → Dela → klistra in hela länken eller bara koden. Vipps Boxes tar bara EUR.",
-  "onboarding.method.mobilepay_invalid": "Det där ser inte ut som en Box-länk eller ett id — klistra in dela-länken från Vipps.",
+  "onboarding.method.mobilepay_help": "I Vipps: öppna din Box → Dela → klistra in hela länken. Bara en Box från Finland fungerar, och bara i EUR.",
+  "onboarding.method.mobilepay_invalid": "Det där ser inte ut som en Box-länk — klistra in dela-länken från Vipps.",
   "onboarding.method.mobilepay_label": "Vipps Box",
   "onboarding.method.monzo_help": "I Monzo: tryck på Monzo.me-bannern på startskärmen → Dela → klistra in hela länken eller bara ditt användarnamn. Monzo.me tar bara GBP.",
   "onboarding.method.monzo_invalid": "Det där ser inte ut som en Monzo.me-länk eller ett användarnamn — klistra in dela-länken från Monzo.",
@@ -392,10 +392,10 @@
   "settings.relay_method.disconnect_confirm": "Koppla från",
   "settings.relay_method.disconnect_title": "Koppla från drickssidan?",
   "settings.relay_method.disconnected_snack": "Drickssidan frånkopplad",
-  "settings.relay_method.error_mobilepay_invalid": "Det där ser inte ut som en Box-länk eller ett id — klistra in dela-länken från Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "Det där ser inte ut som en Box-länk — klistra in dela-länken från Vipps.",
   "settings.relay_method.error_monzo_invalid": "Det där ser inte ut som en Monzo.me-länk eller ett användarnamn — klistra in dela-länken från Monzo.",
   "settings.relay_method.error_revolut_invalid": "Det där ser inte ut som ett Revolut-användarnamn.",
-  "settings.relay_method.help_mobilepay": "I Vipps: öppna din Box → Dela → klistra in hela länken eller bara koden. Vipps Boxes tar bara EUR.",
+  "settings.relay_method.help_mobilepay": "I Vipps: öppna din Box → Dela → klistra in hela länken. Bara en Box från Finland fungerar, och bara i EUR.",
   "settings.relay_method.help_monzo": "I Monzo: tryck på Monzo.me-bannern på startskärmen → Dela → klistra in hela länken eller bara ditt användarnamn. Monzo.me tar bara GBP.",
   "settings.relay_method.help_revolut": "I Revolut-appen: tryck på din profil → ditt @användarnamn står under ditt namn.",
   "settings.relay_method.hint_revolut": "användarnamn",
@@ -799,5 +799,7 @@
   "widgets.tip_tile.hours_ago": "för {n} h sedan",
   "widgets.tip_tile.just_now": "just nu",
   "widgets.tip_tile.min_ago": "för {n} min sedan",
-  "widgets.tip_tile.no_message": "Ingen hälsning"
+  "widgets.tip_tile.no_message": "Ingen hälsning",
+  "settings.main.mobilepay_before": "Vipps hette tidigare MobilePay.",
+  "start.field.mobilepay_error_country": "Den här Boxen är inte från Finland. live.tips kan bara använda en Box från Finland."
 }

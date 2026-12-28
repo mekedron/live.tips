@@ -13,6 +13,7 @@ import '../../state/onboarding_draft.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/provider_terms_warning.dart';
+import '../first_start/way_value.dart' show isForeignBox;
 import 'onboarding_flow.dart';
 import 'relay_setup_screen.dart'
     show parseRelayMethodValue, relayMethodHint;
@@ -98,6 +99,12 @@ class _OnboardingMethodScreenState
     final raw = _controller.text.trim();
     if (raw.isEmpty) {
       _skip();
+      return;
+    }
+
+    if (isForeignBox(widget.method, raw)) {
+      setState(
+          () => _error = context.s.t('start.field.mobilepay_error_country'));
       return;
     }
 

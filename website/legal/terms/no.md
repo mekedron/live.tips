@@ -20,7 +20,7 @@ tjenesten.
 Hvis du opptrer med live.tips, må du være **minst 18 år**, eller ha samtykke fra en forelder eller verge.
 
 live.tips er et **uavhengig prosjekt**. Det er ikke tilknyttet, godkjent av eller sponset av Stripe,
-Revolut, Vipps (tidligere MobilePay), Monzo, Apple, Google eller Cloudflare. Navnene og varemerkene deres tilhører
+Revolut, Vipps (tidligere MobilePay i Danmark og Finland), Monzo, Apple, Google eller Cloudflare. Navnene og varemerkene deres tilhører
 eierne sine og brukes her bare for å identifisere tjenestene deres.
 
 ## Hva live.tips er

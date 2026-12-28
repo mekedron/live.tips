@@ -118,7 +118,7 @@ más app kódja előtt nézd meg az app feltételeit, és csak azután nyomtasd 
 korlátozhatja azt a fiókot, amely megszegi őket.
 
 **Apponként egy kód.** A banki QR magyar, a Revolut jól utazik Európában, a Vipps az,
-ahogy a dánok és a finnek fizetnek egymásnak, a Swish birtokolja Svédországot. Egy turistatér
+ahogy a dánok, a finnek és a norvégok fizetnek egymásnak, a Swish birtokolja Svédországot. Egy turistatér
 hármat kíván. Ragassz három kódot a gitártokra, és a rajongónak ki kell találnia, melyik az
 övé — ez házi feladat, olyasvalakinek kiosztva, akinek nagyjából nyolc másodpercnyi
 nagylelkűsége maradt. Pontosan erről a kudarcról írtunk az

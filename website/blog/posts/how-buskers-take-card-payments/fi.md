@@ -106,14 +106,14 @@ yksityissiirrot ovat maksuttomia alle 400 euron, sen yli menevistä se ottaa 1 %
 
 Siinä on kolme todellista ongelmaa, ja siksi ihmiset jatkavat etsimistä.
 
-**Henkilökohtaiset tilit on tarkoitettu yksityiskäyttöön.** Vipps sanoo, että sen Lipas on vain
+**Henkilökohtaiset tilit on tarkoitettu yksityiskäyttöön.** Vipps sanoo, että sen lipas on vain
 yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole liiketoimintaa varten. Jos esiinnyt
 ansaitaksesi tuloja, käytä palveluntarjoajan yrityksille tarkoitettua tuotetta, jossa pätevät yrityshinnat, jotka
 eivät ole nollia, tai ota maksu vastaan Stripen kautta, joka voi ottaa vastaan myös Vippsin. Tarkista minkä
 tahansa muun sovelluksen ehdot, ennen kuin tulostat sen koodin. Palveluntarjoaja voi rajoittaa tiliä, joka rikkoo
 niitä.
 
-**Yksi koodi per sovellus.** Vipps on tapa, jolla suomalaiset ja tanskalaiset maksavat toisilleen,
+**Yksi koodi per sovellus.** Vipps on tapa, jolla suomalaiset, tanskalaiset ja norjalaiset maksavat toisilleen,
 Revolut matkustaa hyvin Euroopassa, Swish omistaa Ruotsin. Turistitori tarvitsee kolme. Teippaa kolme koodia
 kitarakoteloon, ja fanin pitää itse selvittää, mikä on hänen — se on kotiläksy, annettuna ihmiselle, jolla oli
 noin kahdeksan sekuntia anteliaisuutta jäljellä. Juuri siitä epäonnistumisesta kirjoitimme jutussa

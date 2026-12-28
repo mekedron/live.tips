@@ -16,7 +16,7 @@ peut-être huit secondes de bonne volonté avant que son ami ne dise *allez, vie
 ## Le problème, c'est l'embranchement, pas l'application
 
 Les prestataires de paiement sont régionaux. Revolut voyage bien à travers l'Europe.
-Vipps, c'est ainsi que Finlandais et Danois se paient entre eux. Swish règne sur
+Vipps, c'est ainsi que Finlandais, Danois et Norvégiens se paient entre eux. Swish règne sur
 la Suède. Un musicien de rue à Helsinki qui joue devant une place pleine de touristes
 a réellement besoin de plus d'un — cette partie-là n'est pas une erreur.
 

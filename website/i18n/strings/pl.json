@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Powiększ",
   "a11y_zoom_out": "Pomniejsz",
   "alt_pay_h3": "Przyjmuje też Revolut, Vipps i Monzo",
-  "alt_pay_p": "Opcjonalnie, obok Stripe: włącz je, a ten sam kod QR nadal otwiera tylko jedną stronę napiwków ze wszystkimi metodami płatności, które akceptujesz — żadnego osobnego kodu dla każdej aplikacji. Te napiwki przechodzą przez nasz niewielki przekaźnik i pojawiają się na ekranie sceny, podczas gdy fan płaci w swojej aplikacji — oznaczone jako niezweryfikowane, bo te aplikacje nie potrafią potwierdzić płatności. Vipps Box oraz osobiste konta Revolut i Monzo są do użytku prywatnego, a nie do działalności gospodarczej: jeśli występujesz zarobkowo, użyj produktu dla firm albo przyjmuj Vipps przez Stripe.",
+  "alt_pay_p": "Opcjonalnie, obok Stripe: włącz je, a ten sam kod QR nadal otwiera tylko jedną stronę napiwków ze wszystkimi metodami płatności, które akceptujesz — żadnego osobnego kodu dla każdej aplikacji. Te napiwki przechodzą przez nasz niewielki przekaźnik i pojawiają się na ekranie sceny, podczas gdy fan płaci w swojej aplikacji — oznaczone jako niezweryfikowane, bo te aplikacje nie potrafią potwierdzić płatności. Box w Vipps (dawniej MobilePay) oraz osobiste konta Revolut i Monzo są do użytku prywatnego, a nie do działalności gospodarczej: jeśli występujesz zarobkowo, użyj produktu dla firm albo przyjmuj Vipps przez Stripe.",
   "banner": "Ta strona jest również dostępna po polsku.",
   "btn_open_app": "Otwórz aplikację",
   "changelog_important": "Ważne",

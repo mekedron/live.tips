@@ -18,7 +18,7 @@ jetzt* sagt.
 ## Das Problem ist die Weggabelung, nicht die App
 
 Zahlungsanbieter sind regional. Revolut reist gut durch Europa. Mit Vipps
-bezahlen sich Finnen und Dänen gegenseitig. Swish gehört Schweden. Ein
+bezahlen sich Finnen, Dänen und Norweger gegenseitig. Swish gehört Schweden. Ein
 Straßenmusiker in Helsinki, der vor einem Platz voller Touristen spielt, braucht
 tatsächlich mehr als einen – das ist nicht der Fehler.
 

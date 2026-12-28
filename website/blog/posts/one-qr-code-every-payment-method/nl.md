@@ -16,7 +16,7 @@ goodwill over heeft voordat zijn vriend *kom op* zegt.
 ## Het probleem is de splitsing, niet de app
 
 Betaalproviders zijn regionaal. Revolut reist goed door Europa. Met Vipps
-betalen Finnen en Denen elkaar. Swish heeft Zweden in handen. Een straatmuzikant in
+betalen Finnen, Denen en Noren elkaar. Swish heeft Zweden in handen. Een straatmuzikant in
 Helsinki die speelt voor een plein vol toeristen heeft echt meer dan één nodig –
 dat deel is geen vergissing.
 

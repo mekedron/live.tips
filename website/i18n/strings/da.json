@@ -7,7 +7,7 @@
   "a11y_zoom_in": "Zoom ind",
   "a11y_zoom_out": "Zoom ud",
   "alt_pay_h3": "Tager også imod Revolut, Vipps & Monzo",
-  "alt_pay_p": "Valgfrit ved siden af Stripe: slå dem til, og den samme QR-kode åbner stadig kun én drikkepengeside med alle de betalingsmetoder, du tager imod — ingen separat kode per app. Disse drikkepenge går gennem vores lille relæ og dukker op på din sceneskærm, mens fanen betaler i sin app — markeret som uverificerede, fordi de apps ikke kan bekræfte betalingen. Vipps Box og private Revolut- og Monzo-konti er til privat brug, ikke til erhverv: optræder du for at tjene penge, så brug et erhvervsprodukt, eller tag i stedet imod Vipps gennem Stripe.",
+  "alt_pay_p": "Valgfrit ved siden af Stripe: slå dem til, og den samme QR-kode åbner stadig kun én drikkepengeside med alle de betalingsmetoder, du tager imod — ingen separat kode per app. Disse drikkepenge går gennem vores lille relæ og dukker op på din sceneskærm, mens fanen betaler i sin app — markeret som uverificerede, fordi de apps ikke kan bekræfte betalingen. Box i Vipps (tidligere MobilePay) og private Revolut- og Monzo-konti er til privat brug, ikke til erhverv: optræder du for at tjene penge, så brug et erhvervsprodukt, eller tag i stedet imod Vipps gennem Stripe.",
   "banner": "Denne side findes også på dansk.",
   "btn_open_app": "Åbn app",
   "changelog_important": "Vigtigt",

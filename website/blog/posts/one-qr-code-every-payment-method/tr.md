@@ -16,7 +16,7 @@ iyi niyeti kalmış bir insanın önüne konmuş bir duvar.
 ## Sorun çatal, uygulama değil
 
 Ödeme sağlayıcıları bölgeseldir. Revolut Avrupa genelinde iyi yol alır. Vipps,
-Finlerin ve Danimarkalıların birbirine ödeme yapma biçimidir. Swish İsveç'e
+Finlerin, Danimarkalıların ve Norveçlilerin birbirine ödeme yapma biçimidir. Swish İsveç'e
 hükmeder. Turist dolu bir meydana çalan Helsinkili bir sokak müzisyeninin gerçekten
 birden fazlasına ihtiyacı vardır — işte o kısım hata değil.
 

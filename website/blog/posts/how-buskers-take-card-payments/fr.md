@@ -129,7 +129,7 @@ accepter Vipps. Vérifiez les conditions de toute autre appli avant d'en imprime
 le code. Un prestataire peut restreindre un compte qui les enfreint.
 
 **Un code par appli.** Revolut couvre large en Europe, Lydia et PayPal parlent aux
-Français, Vipps est la façon dont Danois et Finlandais se paient, Swish possède
+Français, Vipps est la façon dont Danois, Finlandais et Norvégiens se paient, Swish possède
 la Suède. Une place touristique en demande trois. Collez trois codes sur un étui de
 guitare et le fan doit deviner lequel est le sien : c'est un devoir à faire, remis
 à quelqu'un qui avait environ huit secondes de générosité. Nous avons écrit sur cet

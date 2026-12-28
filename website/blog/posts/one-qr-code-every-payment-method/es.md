@@ -17,7 +17,7 @@ buena voluntad antes de que su amiga diga *venga, vamos*.
 ## El problema es la bifurcación, no la aplicación
 
 Los proveedores de pago son regionales. Revolut viaja bien por toda Europa. Con
-Vipps se pagan entre sí finlandeses y daneses. Swish es el dueño de Suecia. Un
+Vipps se pagan entre sí finlandeses, daneses y noruegos. Swish es el dueño de Suecia. Un
 músico callejero en Helsinki que toca ante una plaza llena de turistas necesita de
 verdad más de uno: esa parte no es el error.
 

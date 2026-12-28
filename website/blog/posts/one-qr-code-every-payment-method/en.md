@@ -15,7 +15,7 @@ seconds of goodwill left before their friend says *come on*.
 ## The problem is the fork, not the app
 
 Payment providers are regional. Revolut travels well across Europe. Vipps is
-how Finns and Danes pay each other. Swish owns Sweden. A busker in Helsinki
+how Finns, Danes and Norwegians pay each other. Swish owns Sweden. A busker in Helsinki
 playing to a square full of tourists genuinely needs more than one — that part
 is not a mistake.
 

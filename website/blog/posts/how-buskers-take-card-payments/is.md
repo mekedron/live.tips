@@ -107,8 +107,7 @@ Monzo-reikningar eru ekki fyrir atvinnurekstur. Ef þú kemur fram í tekjuskyni
 getur líka tekið við Vipps. Kynntu þér skilmála hvers annars apps áður en þú prentar kóðann þess. Þjónustuveitandi kann
 að takmarka reikning sem brýtur gegn þeim.
 
-**Einn kóði á hvert app.** Aur og Kass eru íslensk, Revolut ferðast vel um Evrópu, Vipps er hvernig Danir og
-Finnar greiða hver öðrum. Ferðamannatorg þarf þrjá. Límdu þrjá kóða á gítarkassann og aðdáandinn þarf sjálfur að
+**Einn kóði á hvert app.** Aur og Kass eru íslensk, Revolut ferðast vel um Evrópu, Vipps er hvernig Danir, Finnar og Norðmenn greiða hver öðrum. Ferðamannatorg þarf þrjá. Límdu þrjá kóða á gítarkassann og aðdáandinn þarf sjálfur að
 átta sig á hvor sé hans — það er heimavinna, afhent einhverjum sem átti eftir um átta sekúndur af örlæti. Um
 nákvæmlega þessi mistök skrifuðum við í
 [Einn QR-kóði, allar greiðsluleiðir](post:one-qr-code-every-payment-method).

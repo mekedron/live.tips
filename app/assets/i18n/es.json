@@ -239,8 +239,8 @@
   "onboarding.method.intro_mobilepay": "Los fans que eligen Vipps en tu página de propinas van a tu Box. Vipps antes se llamaba MobilePay.",
   "onboarding.method.intro_monzo": "Los fans que eligen Monzo en tu página de propinas van a tu enlace de Monzo.me.",
   "onboarding.method.intro_revolut": "Los fans que eligen Revolut en tu página de propinas van a tu @usuario.",
-  "onboarding.method.mobilepay_help": "En Vipps: abre tu Box → Compartir → pega el enlace completo o solo el código. Los Box de Vipps solo funcionan en EUR.",
-  "onboarding.method.mobilepay_invalid": "Esto no parece un enlace ni un id de Box: pega el enlace para compartir de Vipps.",
+  "onboarding.method.mobilepay_help": "En Vipps: abre tu Box → Compartir → pega el enlace completo. Solo funciona un Box de Finlandia, y solo en EUR.",
+  "onboarding.method.mobilepay_invalid": "Esto no parece un enlace de Box: pega el enlace para compartir de Vipps.",
   "onboarding.method.mobilepay_label": "Box de Vipps",
   "onboarding.method.monzo_help": "En Monzo: toca el banner de Monzo.me en tu pantalla de inicio → Compartir → pega el enlace completo o solo tu nombre de usuario. Monzo.me solo funciona en GBP.",
   "onboarding.method.monzo_invalid": "Esto no parece un enlace ni un nombre de usuario de Monzo.me: pega el enlace para compartir de Monzo.",
@@ -392,10 +392,10 @@
   "settings.relay_method.disconnect_confirm": "Desconectar",
   "settings.relay_method.disconnect_title": "¿Desconectar la página de propinas?",
   "settings.relay_method.disconnected_snack": "Página de propinas desconectada",
-  "settings.relay_method.error_mobilepay_invalid": "Esto no parece un enlace ni un id de Box: pega el enlace para compartir de Vipps.",
+  "settings.relay_method.error_mobilepay_invalid": "Esto no parece un enlace de Box: pega el enlace para compartir de Vipps.",
   "settings.relay_method.error_monzo_invalid": "Esto no parece un enlace ni un nombre de usuario de Monzo.me: pega el enlace para compartir de Monzo.",
   "settings.relay_method.error_revolut_invalid": "Esto no parece un nombre de usuario de Revolut.",
-  "settings.relay_method.help_mobilepay": "En Vipps: abre tu Box → Compartir → pega el enlace completo o solo el código. Los Box de Vipps solo funcionan en EUR.",
+  "settings.relay_method.help_mobilepay": "En Vipps: abre tu Box → Compartir → pega el enlace completo. Solo funciona un Box de Finlandia, y solo en EUR.",
   "settings.relay_method.help_monzo": "En Monzo: toca el banner de Monzo.me en tu pantalla de inicio → Compartir → pega el enlace completo o solo tu nombre de usuario. Monzo.me solo funciona en GBP.",
   "settings.relay_method.help_revolut": "En la app de Revolut: toca tu perfil → tu @usuario está bajo tu nombre.",
   "settings.relay_method.hint_revolut": "usuario",
@@ -799,5 +799,7 @@
   "widgets.tip_tile.hours_ago": "hace {n} h",
   "widgets.tip_tile.just_now": "ahora mismo",
   "widgets.tip_tile.min_ago": "hace {n} min",
-  "widgets.tip_tile.no_message": "Sin mensaje"
+  "widgets.tip_tile.no_message": "Sin mensaje",
+  "settings.main.mobilepay_before": "Vipps antes se llamaba MobilePay.",
+  "start.field.mobilepay_error_country": "Este Box no es de Finlandia. live.tips solo puede usar un Box de Finlandia."
 }

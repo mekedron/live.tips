@@ -16,7 +16,7 @@ zastavil, už sáhl po telefonu a má možná osm vteřin dobré vůle, než jeh
 ## Problém je to rozcestí, ne aplikace
 
 Poskytovatelé plateb jsou regionální. Revolut dobře cestuje po Evropě. Vipps
-je způsob, jakým si platí Finové a Dánové. Swish vládne Švédsku. Pouliční
+je způsob, jakým si platí Finové, Dánové a Norové. Swish vládne Švédsku. Pouliční
 muzikant v Helsinkách hrající náměstí plnému turistů skutečně potřebuje víc než
 jeden — to není chyba.
 
