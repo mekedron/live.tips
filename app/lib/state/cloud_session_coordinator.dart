@@ -406,6 +406,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
                   ? startedAtMs
                   : null,
           seen: seen,
+          elsewhere: data != null,
         );
       }
 
@@ -449,14 +450,16 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final claim = await _claim(session, mode, kTransactionPatience);
       if (_disposed) return;
       switch (claim) {
-        case _Refused(:final startedAtMs, :final seen):
+        case _Refused(:final startedAtMs, :final newer, :final seen):
           _teardown();
           await _giveUp(session, startedAtMs, seen: seen);
-          _events.onRemoteEnded();
-        case _Superseded(:final endedAtMs, :final seen):
+          // An older set that still runs did not end one that the account has
+          // never seen.
+          newer || seen ? _events.onRemoteEnded() : _events.onRefused();
+        case _Superseded(:final endedAtMs, :final seen, :final elsewhere):
           _teardown();
           await _giveUp(session, endedAtMs, seen: seen);
-          _events.onRemoteEnded();
+          elsewhere ? _events.onRemoteEnded() : _events.onRefused();
         case _Won(:final leads):
           _claimed = true;
           _markBack();
@@ -1191,28 +1194,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
     await _repo.clearActiveSession(_bandId);
   }
 
-  /// A sign-out after a normal stop. The settler has the set by now, and the
-  /// server may already have added tips to the list it wrote. So the settler
-  /// goes first, and the list is written here only when it did not get there.
+  /// A sign-out after a normal stop. The settler has the set by now, so it
+  /// goes first. The list is written here only while the set has no end in the
+  /// account: once it has one, the server may have added tips to its list.
   Future<void> _saveStopped(LiveSession session) async {
     await _settler.run().timeout(commitTimeout, onTimeout: () {});
-    if (!_settler.holds(_uid, session.id) && await _isArchived()) return;
-    await _commitArchive(
-        _sessionDoc.set({...session.toJson(), 'updatedAtMs': _nowMs}));
-  }
-
-  /// Whether the server has the set with its end. The settler also drops a set
-  /// that the server refused.
-  Future<bool> _isArchived() async {
-    try {
-      final snap = await _sessionDoc
-          .get(const GetOptions(source: Source.server))
-          .timeout(commitTimeout);
-      return snap.data()?['endedAt'] != null;
-    } catch (e) {
-      debugPrint('cloud session: archive not read: ${e.runtimeType}');
-      return false;
-    }
+    await _commitArchive(transact<void>(_db, [_sessionDoc], (tx, docs) {
+      if (docs.single.data()?['endedAt'] != null) return;
+      tx.set(_sessionDoc, {...session.toJson(), 'updatedAtMs': _nowMs});
+    }, attempts: 5));
   }
 
   /// The server puts a tip into the running set until the set is marked as
@@ -1354,7 +1344,12 @@ class _Refused extends _Claim {
 
 /// Ours is over: stopped on another device, or followed by a newer set.
 class _Superseded extends _Claim {
-  const _Superseded({required this.endedAtMs, required this.seen});
+  const _Superseded(
+      {required this.endedAtMs, required this.seen, required this.elsewhere});
   final int? endedAtMs;
   final bool seen;
+
+  /// Another device did it. Without `live/current` nobody can say so: it goes
+  /// when the account is deleted.
+  final bool elsewhere;
 }

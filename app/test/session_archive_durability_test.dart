@@ -496,16 +496,6 @@ void main() {
       expect((data['tips'] as List).length, 1);
       await stop;
     });
-
-    test('gets the error when the set cannot be saved', () async {
-      final (:container, id: _, :stop) = await stopping();
-      db.failing = true;
-      await expectLater(
-          container.read(liveSessionProvider.notifier).stop(durable: true),
-          throwsA(isA<ArchiveNotCommittedException>()));
-      await stop;
-      expect(container.read(liveSessionProvider), isNull);
-    });
   });
 
   group('the tips subcollection is read back', () {

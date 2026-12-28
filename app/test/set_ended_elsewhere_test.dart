@@ -12,6 +12,7 @@ import 'package:live_tips/features/live/stage/web_stage/web_stage.dart';
 import 'package:live_tips/features/settings/stage_preview_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/session_coordinator.dart';
 
 import 'helpers.dart';
 import 'offline_world.dart';
@@ -277,31 +278,169 @@ void main() {
     });
   });
 
-  offlineTest('a sign-out during a stop keeps the tips the server has added',
-      (w) async {
-    final a = await w.device('dev_a');
-    await a.goLive();
-    final id = a.stage!.session.id;
-    final late = fanTip('relay_late');
-    a.onSettle = (_) async {
-      await w.setDoc(id).update({
-        'tips': [late.toJson()],
+  group('a set that began offline, when the internet is back', () {
+    /// The tablet plays a set that the account does not know, and the phone's
+    /// runs there.
+    Future<Device> refused(OfflineWorld w, {required bool older}) async {
+      final tablet = await w.device('dev_tablet');
+      tablet.firestore.offline();
+      await tablet.goLive();
+      await tablet.show();
+      await tablet.openStage();
+      final began = tablet.stage!.session.startedAt.millisecondsSinceEpoch;
+      await w.live.set({
+        'active': true,
+        'bandId': band,
+        'sessionId': 'ses_phone',
+        'startedAtMs': began + (older ? -60000 : 1),
+        'currency': 'usd',
+        'goalMinor': 1000,
+        'leaderDeviceId': 'dev_phone',
+        'leaderLeaseUntilMs':
+            DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
       });
-      return {'more': false};
-    };
-    final gate = a.firestore.silence = Completer<void>();
-    unawaited(a.controller.stop());
-    await w.wait();
-    var saved = false;
-    unawaited(a.controller.stop(durable: true).then((_) => saved = true));
-    await w.wait();
-    expect(saved, isFalse);
-    gate.complete();
-    a.firestore.silence = null;
-    await w.wait(OfflineWorld.second);
+      tablet.firestore.online();
+      await w.wait(const Duration(seconds: 40));
+      await tablet.routes();
+      expect(tablet.stage, isNull);
+      expect((await w.liveData())['active'], isTrue);
+      return tablet;
+    }
 
-    expect(saved, isTrue);
-    expect((await w.setData(id))!['endedAt'], isNotNull);
-    expect(await w.listOf(id), ['relay_late']);
+    offlineTest('and an older one still runs: no message', (w) async {
+      await refused(w, older: true);
+      _expectHomeAlone();
+    });
+
+    offlineTest('and a newer one runs: Home says so', (w) async {
+      await refused(w, older: false);
+      expect(_message, findsOneWidget);
+    });
+  });
+
+  group('a set that was resumed offline, when the internet is back', () {
+    Future<Device> resumed(
+        OfflineWorld w, Future<void> Function() meanwhile) async {
+      var tablet = await w.device('dev_tablet');
+      await tablet.goLive();
+      tablet = await tablet.restart('dev_tablet');
+      tablet.firestore.offline();
+      unawaited(tablet.controller.resumeStored());
+      await w.wait(const Duration(seconds: 12));
+      await tablet.show();
+      await tablet.openStage();
+      await meanwhile();
+      tablet.firestore.online();
+      await w.wait(const Duration(seconds: 40));
+      await tablet.routes();
+      expect(tablet.stage, isNull);
+      return tablet;
+    }
+
+    offlineTest('and it was stopped elsewhere: Home says so', (w) async {
+      await resumed(
+          w,
+          () => w.live.update({
+                'active': false,
+                'endedAtMs': DateTime.now().millisecondsSinceEpoch,
+              }));
+      expect(_message, findsOneWidget);
+    });
+
+    offlineTest('and the account has no word of any set: no message',
+        (w) async {
+      await resumed(w, w.live.delete);
+      _expectHomeAlone();
+    });
+  });
+
+  group('a sign-out during a stop', () {
+    final late = fanTip('relay_late');
+
+    /// Signs out while the first stop still waits. [meanwhile] happens in the
+    /// account before the stop gets there.
+    Future<({String id, Object? error})> signOut(
+      OfflineWorld w, {
+      Future<Map<String, dynamic>> Function(String id)? onSettle,
+      Future<void> Function(String id)? meanwhile,
+      bool offline = false,
+    }) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final id = a.stage!.session.id;
+      if (onSettle != null) a.onSettle = (_) => onSettle(id);
+      final gate = a.firestore.silence = Completer<void>();
+      unawaited(a.controller.stop());
+      await w.wait();
+      Object? error;
+      var done = false;
+      unawaited(a.controller.stop(durable: true).then((_) => done = true,
+          onError: (Object e) {
+        error = e;
+        done = true;
+      }));
+      await w.wait();
+      expect(done, isFalse, reason: 'it waits for the first stop');
+      await meanwhile?.call(id);
+      if (offline) a.firestore.offline();
+      gate.complete();
+      a.firestore.silence = null;
+      await w.wait(const Duration(seconds: 30));
+      expect(done, isTrue);
+      expect(a.stage, isNull);
+      return (id: id, error: error);
+    }
+
+    Future<void> serverAdds(OfflineWorld w, String id) =>
+        w.setDoc(id).update({
+          'tips': [late.toJson()],
+        });
+
+    final answers = {
+      'answers at once': () async => {'more': false},
+      'answers late': () => Future.delayed(
+          const Duration(seconds: 20), () => {'more': false}),
+      'answer is lost': () async => throw TimeoutException('lost'),
+    };
+    for (final MapEntry(key: name, value: answer) in answers.entries) {
+      offlineTest('keeps the tips the server has added: the $name', (w) async {
+        var added = false;
+        final (:id, :error) = await signOut(w, onSettle: (id) async {
+          // Only once: a second time would hide that the tip was lost.
+          if (!added) await serverAdds(w, id);
+          added = true;
+          return answer();
+        });
+        expect(error, isNull);
+        expect((await w.setData(id))!['endedAt'], isNotNull);
+        expect(await w.listOf(id), ['relay_late']);
+      });
+    }
+
+    offlineTest('keeps the longer list of the device that ended the set first',
+        (w) async {
+      final (:id, :error) = await signOut(
+        w,
+        onSettle: (_) async => throw TimeoutException('lost'),
+        meanwhile: (id) async {
+          final end = DateTime.now().millisecondsSinceEpoch - 1;
+          await w.live.update({
+            'active': false,
+            'endedAtMs': end,
+            'leaderDeviceId': 'dev_other',
+          });
+          await w.setDoc(id).update({'endedAt': end});
+          await serverAdds(w, id);
+        },
+      );
+      expect(error, isNull);
+      expect(await w.listOf(id), ['relay_late']);
+    });
+
+    offlineTest('gets the error when the set cannot be saved', (w) async {
+      final (:id, :error) = await signOut(w, offline: true);
+      expect(error, isA<ArchiveNotCommittedException>());
+      expect((await w.setData(id))!['endedAt'], isNull);
+    });
   });
 }
