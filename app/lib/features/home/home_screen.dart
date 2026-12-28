@@ -21,6 +21,7 @@ import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
 import '../live/live_screen.dart';
+import '../live/stage/web_stage/stage_files.dart';
 import '../notifications/notifications_bell.dart';
 import '../notifications/push_nudge_card.dart';
 import '../poster/poster_screen.dart';
@@ -68,6 +69,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       });
     }
     _goalMinor = ref.read(appStateProvider).band.lastGoalMinor;
+    // Home is on the screen first, then the stage may load (web only).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(stageFilesProvider)?.start();
+    });
   }
 
   void _setGoal(int minor) {

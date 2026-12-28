@@ -301,7 +301,13 @@ class _WebStageState extends ConsumerState<WebStage> {
   void _giveUp(String reason) {
     debugPrint('stage failed permanently: $reason');
     _watchdog?.cancel();
-    ref.read(stageHealthProvider.notifier).reportWebViewFailure();
+    final health = ref.read(stageHealthProvider.notifier);
+    if (_transport.filesMissing) {
+      // It comes back by itself, so there is nothing to tell.
+      health.reportFilesMissing();
+      return;
+    }
+    health.reportWebViewFailure();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.s.t('stage.web_unavailable'))),
