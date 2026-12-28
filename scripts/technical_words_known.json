@@ -1,0 +1,890 @@
+{
+ "app/assets/i18n/cs.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/da.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "database",
+   "webhook"
+  ],
+  "settings.sign_in_methods.delete_dialog_body_moved": [
+   "database"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/de.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/el.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/en.json": {
+  "account.profile_upload.body": [
+   "sync",
+   "synced"
+  ],
+  "history.detail_title": [
+   "session"
+  ],
+  "history.relay_empty": [
+   "session"
+  ],
+  "history.session_no_tips": [
+   "session"
+  ],
+  "history.sessions_empty": [
+   "session"
+  ],
+  "history.stat_sessions": [
+   "session"
+  ],
+  "history.stats_note": [
+   "session"
+  ],
+  "history.tab_sessions": [
+   "session"
+  ],
+  "home.already_live": [
+   "session"
+  ],
+  "home.demo_mode": [
+   "session"
+  ],
+  "home.discard.title": [
+   "session"
+  ],
+  "home.last_session": [
+   "session"
+  ],
+  "home.resume_session": [
+   "session"
+  ],
+  "home.return_to_session": [
+   "session"
+  ],
+  "home.unfinished.title": [
+   "session"
+  ],
+  "live.back_to_home": [
+   "session"
+  ],
+  "live.leave_body": [
+   "session"
+  ],
+  "live.session_done": [
+   "session"
+  ],
+  "live.session_running": [
+   "session"
+  ],
+  "live.stop_confirm_body": [
+   "session"
+  ],
+  "live.stop_confirm_title": [
+   "session"
+  ],
+  "live.stop_session": [
+   "session"
+  ],
+  "onboarding.account_step.guest": [
+   "anonymous cloud account",
+   "cloud account"
+  ],
+  "onboarding.account_step.offline_risk_push": [
+   "push"
+  ],
+  "onboarding.account_step.offline_risk_sync": [
+   "syncs"
+  ],
+  "onboarding.install_hint.why_push_title": [
+   "push"
+  ],
+  "onboarding.method_select.relay_bullet_history": [
+   "server"
+  ],
+  "onboarding.method_select.relay_bullet_server": [
+   "server"
+  ],
+  "provider_terms.personal_account": [
+   "provider"
+  ],
+  "requests.join": [
+   "session"
+  ],
+  "settings.account.header": [
+   "cloud account"
+  ],
+  "settings.account.move_profiles_subtitle": [
+   "sync"
+  ],
+  "settings.account.rename_explain": [
+   "cloud account"
+  ],
+  "settings.account.session_gone": [
+   "session"
+  ],
+  "settings.account.sign_out_anonymous_body": [
+   "provider",
+   "server"
+  ],
+  "settings.account.stop_session_move": [
+   "session"
+  ],
+  "settings.account.stop_session_sign_out": [
+   "session"
+  ],
+  "settings.account_details.intro": [
+   "sync"
+  ],
+  "settings.add_device.claimed_risk": [
+   "session"
+  ],
+  "settings.device_kind.change_body": [
+   "cache",
+   "cloud account"
+  ],
+  "settings.main.live_session_header": [
+   "session"
+  ],
+  "settings.main.remove_profile_body_stripe": [
+   "API"
+  ],
+  "settings.main.stop_session_remove_profile": [
+   "session"
+  ],
+  "settings.notifications.enable_no_push": [
+   "push"
+  ],
+  "settings.notifications.row_subtitle": [
+   "push"
+  ],
+  "settings.notifications.test_repairing": [
+   "registration"
+  ],
+  "settings.notifications.test_unreachable": [
+   "push",
+   "registration"
+  ],
+  "settings.security.intro": [
+   "sync"
+  ],
+  "settings.security.reauth_failed": [
+   "session"
+  ],
+  "settings.security.sign_out_others_guest": [
+   "session"
+  ],
+  "settings.sign_in_methods.delete_body": [
+   "webhook"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "database",
+   "session",
+   "webhook"
+  ],
+  "settings.sign_in_methods.delete_dialog_body_moved": [
+   "database",
+   "session"
+  ],
+  "settings.sign_in_methods.delete_stale": [
+   "session"
+  ],
+  "settings.sign_in_methods.delete_stripe_leftover": [
+   "endpoint",
+   "webhook"
+  ],
+  "settings.sign_in_methods.stop_session_delete": [
+   "session"
+  ],
+  "settings.stage.preview_subtitle": [
+   "session"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ],
+  "venue.banner.confirm_end": [
+   "session"
+  ],
+  "venue.banner.end_session": [
+   "session"
+  ],
+  "venue.boot.erase_body": [
+   "cache"
+  ],
+  "venue.boot.locked_body": [
+   "encrypt"
+  ],
+  "venue.boot.restore_body": [
+   "encrypt"
+  ],
+  "venue.intro.point_ceiling": [
+   "session"
+  ],
+  "venue.intro.point_leave": [
+   "cache",
+   "session"
+  ],
+  "venue.intro.warning": [
+   "session"
+  ],
+  "widgets.live_banner.running": [
+   "session"
+  ],
+  "widgets.profile_switcher.live_running_hint": [
+   "session"
+  ],
+  "widgets.profile_switcher.stop_session_add": [
+   "session"
+  ],
+  "widgets.profile_switcher.stop_session_switch": [
+   "session"
+  ]
+ },
+ "app/assets/i18n/es.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/fi.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/fr.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/hu.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/is.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/it.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "database",
+   "webhook"
+  ],
+  "settings.sign_in_methods.delete_dialog_body_moved": [
+   "database"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/nl.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "database",
+   "webhook"
+  ],
+  "settings.sign_in_methods.delete_dialog_body_moved": [
+   "database"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/no.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "database",
+   "webhook"
+  ],
+  "settings.sign_in_methods.delete_dialog_body_moved": [
+   "database"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/pl.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/pt.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/ro.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/ru.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/sv.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "database",
+   "webhook"
+  ],
+  "settings.sign_in_methods.delete_dialog_body_moved": [
+   "database"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/tr.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.sign_in_methods.delete_dialog_body": [
+   "webhook"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "app/assets/i18n/uk.json": {
+  "settings.main.remove_body_stripe": [
+   "API"
+  ],
+  "settings.stripe_key.error_format": [
+   "rk_"
+  ],
+  "setup.cancel_body": [
+   "API"
+  ],
+  "stripe.warn.left_hook": [
+   "webhook"
+  ],
+  "stripe.warn.left_open_hook": [
+   "webhook"
+  ]
+ },
+ "firebase/functions/src/tip-page.ts": {
+  "Your tip goes to the performer's screen. If the screen is away, the tip waits on our server for about an hour and is then deleted. The performer's own device may keep it.": [
+   "server"
+  ]
+ },
+ "website/i18n/strings/cs.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/da.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/de.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/el.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/en.json": {
+  "alt_pay_p": [
+   "relay"
+  ],
+  "mini1_p": [
+   "session"
+  ],
+  "mini4_p": [
+   "session"
+  ],
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec1_p": [
+   "encrypt",
+   "restricted",
+   "secret",
+   "server"
+  ],
+  "sec_lede": [
+   "API",
+   "relay",
+   "server"
+  ],
+  "step1_p": [
+   "API",
+   "restricted"
+  ]
+ },
+ "website/i18n/strings/es.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/fi.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/fr.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/hu.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/is.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/it.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/nl.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/no.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/pl.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/pt.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/ro.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/ru.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/sv.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/tr.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ },
+ "website/i18n/strings/uk.json": {
+  "perm_note": [
+   "endpoint",
+   "webhook"
+  ],
+  "sec_lede": [
+   "API"
+  ],
+  "step1_p": [
+   "API"
+  ]
+ }
+}
