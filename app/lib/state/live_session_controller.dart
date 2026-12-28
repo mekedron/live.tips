@@ -290,7 +290,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (mode != SessionStartMode.fresh &&
         runsOn(now) &&
         (now as FirestoreRepository).accountSettingsConfirmed) {
-      fitVessel();
+      matchVessel();
     }
     return true;
   }
@@ -476,15 +476,31 @@ class LiveSessionController extends Notifier<LiveState?> {
     _coordinator?.onCapacityEdited(current.session);
   }
 
-  /// Makes the set count with the size of the vessel on the stage.
+  /// The artist picked a vessel on this device: the set counts with its size
+  /// at once.
   void fitVessel() {
     final session = state?.session;
     if (session == null) return;
-    editCapacity(ref.read(appStateProvider).settings.stage.resolvedCapacityMinor(
-          goalMinor: session.goalMinor,
-          minorPerMajor: minorUnitsPerMajor(session.currency),
-        ));
+    editCapacity(_vesselSize(session, session.goalMinor));
+    // The size is the goal then, and another device may have changed that.
+    if (ref.read(appStateProvider).settings.stage.vessel == JarVessel.auto) {
+      matchVessel();
+    }
   }
+
+  /// The vessel on the stage was picked on another device, which may not be in
+  /// the set. Then nobody else sends its size.
+  void matchVessel() {
+    final session = state?.session;
+    if (session == null) return;
+    _coordinator?.matchCapacity((goal) => _vesselSize(session, goal));
+  }
+
+  int _vesselSize(LiveSession session, int goalMinor) =>
+      ref.read(appStateProvider).settings.stage.resolvedCapacityMinor(
+            goalMinor: goalMinor,
+            minorPerMajor: minorUnitsPerMajor(session.currency),
+          );
 
   /// Whether the running set belongs to the account that [repo] serves.
   bool runsOn(AccountDataRepository repo) =>

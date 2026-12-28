@@ -133,6 +133,13 @@ class CloudSessionCoordinator implements SessionCoordinator {
   bool _polling = false;
   int _skipTicks = 0;
   int _lastLeaseUntilMs = 0;
+
+  /// Whether this device has joined, resumed or started the set for good.
+  bool _inSet = false;
+
+  /// A size that still has to be matched, see [matchCapacity].
+  int Function(int goalMinor)? _sizeFor;
+  bool _matching = false;
   LiveSession? _session;
 
   Timer? _timer;
@@ -197,6 +204,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
         .snapshots()
         .listen(_onTipsSnapshot, onError: _ignore);
     _docSub = _liveDoc.snapshots().listen(_onLiveDoc, onError: _ignore);
+    _inSet = true;
+    unawaited(_matchCapacity());
 
     if (_isLeader) {
       await _startLeading(session,
@@ -496,6 +505,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
           requests['open'] == true, _decodeStatuses(requests['statuses']));
     }
 
+    // A try that failed, for example without a connection.
+    unawaited(_matchCapacity());
+
     // Event-driven staleness check on top of the follower timer: a doc
     // update that reveals a long-dead lease shouldn't wait for the tick.
     _maybeTakeOver();
@@ -587,6 +599,54 @@ class CloudSessionCoordinator implements SessionCoordinator {
           'capacityUpdatedAtMs': _nowMs,
         }, SetOptions(merge: true))
         .catchError(_ignore));
+  }
+
+  @override
+  void matchCapacity(int Function(int goalMinor) sizeFor) {
+    _sizeFor = sizeFor;
+    unawaited(_matchCapacity());
+  }
+
+  /// One transaction reads the goal and writes the size, so a goal changed at
+  /// the same moment, or while this device was away, counts.
+  Future<void> _matchCapacity() async {
+    final sizeFor = _sizeFor;
+    bool over() => _disposed || _stopping;
+    if (sizeFor == null || !_inSet || _matching || over()) return;
+    _matching = true;
+    _sizeFor = null;
+    var done = false;
+    try {
+      // This device's own writes first: a transaction does not see them, and
+      // they would land on top of it.
+      await _db.waitForPendingWrites();
+      if (over()) return;
+      await _db.runTransaction((tx) async {
+        final data = (await tx.get(_liveDoc)).data();
+        if (over() ||
+            data?['active'] != true ||
+            data?['sessionId'] != _sessionId) {
+          return;
+        }
+        final goal = (data?['goalMinor'] as num?)?.toInt() ?? 0;
+        if (goal <= 0) return;
+        final size = sizeFor(goal);
+        if (size <= 0 || size == data?['capacityMinor']) return;
+        tx.update(_liveDoc, {
+          'capacityMinor': size,
+          'capacityUpdatedAtMs': _nowMs,
+        });
+      });
+      done = true;
+    } catch (e) {
+      // The next news of the set tries again.
+      debugPrint('cloud session: size not matched: $e');
+      _sizeFor ??= sizeFor;
+    } finally {
+      _matching = false;
+    }
+    // Asked for again meanwhile.
+    if (done) await _matchCapacity();
   }
 
   /// The `requests` field on `live/current`, whole: written at claim and on

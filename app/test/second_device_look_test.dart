@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +43,81 @@ class _Source extends TipSource {
 
   @override
   String? get cursor => null;
+}
+
+/// The database as one device sees it: the news of the running set can be held
+/// back, as after a lost connection, when the settings arrive first. The fake
+/// delivers every change to everybody at once, and does not know
+/// [waitForPendingWrites].
+class _FarDb extends Fake implements FirebaseFirestore {
+  _FarDb(this.inner);
+
+  final FakeFirebaseFirestore inner;
+  Completer<void>? held;
+  int failures = 0;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc(String documentPath) {
+    final real = inner.doc(documentPath);
+    return documentPath.endsWith('live/current') ? _FarDoc(real, this) : real;
+  }
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      inner.collection(path);
+
+  @override
+  WriteBatch batch() => inner.batch();
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
+      {Duration timeout = const Duration(seconds: 30),
+      int maxAttempts = 5}) async {
+    if (failures > 0) {
+      failures--;
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+    }
+    return inner.runTransaction(transactionHandler);
+  }
+
+  @override
+  Future<void> waitForPendingWrites() async {}
+}
+
+// Deliberate, like fake_cloud_firestore's own fakes.
+// ignore: subtype_of_sealed_class
+class _FarDoc extends Fake implements DocumentReference<Map<String, dynamic>> {
+  _FarDoc(this.inner, this.db);
+
+  final DocumentReference<Map<String, dynamic>> inner;
+  final _FarDb db;
+
+  @override
+  String get id => inner.id;
+
+  @override
+  String get path => inner.path;
+
+  @override
+  Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) =>
+      inner.snapshots().asyncMap((snap) async {
+        await db.held?.future;
+        return snap;
+      });
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      inner.get(options);
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
+      inner.set(data, options);
+
+  @override
+  Future<void> update(Map<Object, Object?> data) => inner.update(data);
 }
 
 Future<void> settle() async {
@@ -98,13 +176,15 @@ void main() {
   }
 
   Future<ProviderContainer> device(String id,
-      {LocalStore? store, List<Tip> tips = const []}) async {
+      {LocalStore? store,
+      List<Tip> tips = const [],
+      _FarDb? far}) async {
     final own = store ?? await storage();
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(own),
       secureStoreProvider.overrideWithValue(FakeSecureStore(
           {'${SecureStore.kApiKeyBase}_$_bandId': 'sk_test_key'})),
-      firestoreProvider.overrideWithValue(db),
+      firestoreProvider.overrideWithValue(far ?? _FarDb(db)),
       // Every account has its own session, as in the app.
       authServiceProvider.overrideWith((ref) => FakeAuthService(
           user: AuthUser(
@@ -289,6 +369,148 @@ void main() {
     await join(phone);
     expect(size(phone), 10000);
     expect(sizes, [25000, 10000]);
+  });
+
+  group('a device that comes back, with the vessel that fits the goal,', () {
+    Future<void> autoAndGoal(ProviderContainer phone) async {
+      phone.read(liveSessionProvider.notifier).editGoal(80000);
+      await settle();
+      await pick(phone, (s) => toVessel(s, JarVessel.auto));
+      expect(size(phone), 80000);
+      expect(sizes.last, 80000);
+    }
+
+    test('hears of the vessel before it hears of the goal', () async {
+      final far = _FarDb(db);
+      final tablet = await device('tablet', far: far);
+      final phone = await device('phone');
+      await goLive(tablet);
+      await join(phone);
+
+      far.held = Completer();
+      await autoAndGoal(phone);
+      expect(stage(tablet).vessel, JarVessel.auto);
+      expect(tablet.read(liveSessionProvider)!.session.goalMinor, 50000,
+          reason: 'the tablet still knows the old goal');
+      expect(sizes, [25000, 80000]);
+
+      far.held!.complete();
+      far.held = null;
+      await settle();
+      expect([size(tablet), size(phone)], [80000, 80000]);
+      expect(sizes, [25000, 80000]);
+    });
+
+    test('resumes a set whose goal has changed', () async {
+      final store = await storage();
+      final tablet = await device('tablet', store: store);
+      final phone = await device('phone');
+      await goLive(tablet);
+      await join(phone);
+      tablet.dispose();
+      await autoAndGoal(phone);
+
+      final far = _FarDb(db);
+      final back = await device('tablet', store: store, far: far);
+      far.held = Completer();
+      expect(await back.read(liveSessionProvider.notifier).resumeStored(),
+          isTrue);
+      await settle();
+      expect(sizes, [25000, 80000]);
+      far.held!.complete();
+      far.held = null;
+      await settle();
+      expect([size(back), size(phone)], [80000, 80000]);
+      expect(sizes, [25000, 80000]);
+    });
+
+    test('is refused, and leaves the new set alone', () async {
+      final store = await storage();
+      final tablet = await device('tablet', store: store);
+      final phone = await device('phone');
+      await goLive(tablet);
+      tablet.dispose();
+      await join(phone);
+      await phone.read(liveSessionProvider.notifier).stop();
+      await settle();
+      await pick(phone, (s) => toVessel(s, JarVessel.auto));
+      // The id of a set is the time of its start.
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await phone.read(liveSessionProvider.notifier).start(goalMinor: 80000);
+      await settle();
+      expect(sizes, [25000, 80000]);
+
+      final back = await device('tablet', store: store);
+      final repo =
+          back.read(accountDataRepositoryProvider) as FirestoreRepository;
+      final server = (await db.doc('users/$_uid/settings/app').get()).data()!;
+      repo.applySettingsSnapshot(
+          {'app': const AppSettings(stage: start).toJson()},
+          fromCache: true);
+      await settle();
+      final resumed = expectLater(
+          back.read(liveSessionProvider.notifier).resumeStored(),
+          throwsA(isA<SessionAlreadyActiveException>()));
+      expect(back.read(liveSessionProvider), isNotNull);
+      repo.applySettingsSnapshot({'app': server}, fromCache: false);
+      await resumed;
+      await settle();
+      expect(stage(back).vessel, JarVessel.auto);
+      expect(back.read(liveSessionProvider), isNull);
+      expect(size(phone), 80000);
+      expect(sizes, [25000, 80000]);
+    });
+
+    test('writes nothing to a set that has ended', () async {
+      final far = _FarDb(db);
+      final tablet = await device('tablet', far: far);
+      final phone = await device('phone');
+      await goLive(tablet);
+      await join(phone);
+      far.held = Completer();
+      await phone.read(liveSessionProvider.notifier).stop();
+      await settle();
+      await pick(phone, (s) => toVessel(s, JarVessel.hat));
+      expect(stage(tablet).vessel, JarVessel.hat);
+      expect(sizes, [25000]);
+      far.held!.complete();
+      far.held = null;
+      await settle();
+      expect(tablet.read(liveSessionProvider), isNull);
+    });
+
+    test('picks it itself while the goal has changed elsewhere', () async {
+      final far = _FarDb(db);
+      final tablet = await device('tablet', far: far);
+      final phone = await device('phone');
+      await goLive(tablet);
+      await join(phone);
+      far.held = Completer();
+      phone.read(liveSessionProvider.notifier).editGoal(80000);
+      await settle();
+      await pick(tablet, (s) => toVessel(s, JarVessel.auto));
+      far.held!.complete();
+      far.held = null;
+      await settle();
+      expect(sizes.last, 80000);
+      expect([size(tablet), size(phone)], [80000, 80000]);
+    });
+  });
+
+  test('a size that could not be sent goes out with the next news of the set',
+      () async {
+    final far = _FarDb(db);
+    final tablet = await device('tablet', far: far);
+    final phone = await device('phone');
+    await goLive(tablet);
+    far.failures = 1;
+    await pick(phone, (s) => toVessel(s, JarVessel.jar2));
+    expect(sizes, [25000]);
+    await db.doc('users/$_uid/live/current').update({'leaderLeaseUntilMs':
+        DateTime.now().millisecondsSinceEpoch + 45000});
+    await settle();
+    expect(sizes, [25000, 50000]);
+    expect(size(tablet), 50000);
   });
 
   test('during a set nothing but the look is taken over', () async {

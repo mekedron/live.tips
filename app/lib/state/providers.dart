@@ -810,7 +810,7 @@ class AppStateNotifier extends Notifier<AppState> {
     // came from another device: two devices would answer each other for ever.
     if (stage.vessel != before.vessel ||
         stage.capacityOverrideMinor != before.capacityOverrideMinor) {
-      live.fitVessel();
+      live.matchVessel();
     }
   }
 
