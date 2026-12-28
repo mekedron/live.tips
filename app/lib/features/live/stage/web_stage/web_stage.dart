@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../../../core/money.dart';
 import '../../../../core/theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../domain/rollover_math.dart';
@@ -250,8 +249,8 @@ class _WebStageState extends ConsumerState<WebStage> {
 
   /// The vessel the renderer should stand on stage right now: an `auto` pick
   /// resolves against the session goal, a manual pick passes through.
-  JarVessel get _effectiveVessel => widget.config.vessel.resolveForGoalMajor(
-      widget.snapshot.goalMinor / minorUnitsPerMajor(widget.snapshot.currency));
+  JarVessel get _effectiveVessel => widget.config.vessel
+      .resolveForGoal(widget.snapshot.goalMinor, widget.snapshot.currency);
 
   void _sendInit() {
     final railInset = _railInset;
