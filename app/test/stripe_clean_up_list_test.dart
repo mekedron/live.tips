@@ -649,7 +649,10 @@ void main() {
       expect(y(help), greaterThan(y(off)));
       expect(y(help), lessThan(y(reports)));
       expect(find.textContaining('next to "Edit destination"'), findsOneWidget);
-      expect(find.textContaining('Do not delete anything there.'),
+      expect(
+          find.textContaining('If Stripe shows a list instead, it is already '
+              'deleted or you are in another Stripe account. Do not delete '
+              'anything there.'),
           findsOneWidget);
     });
 
@@ -684,10 +687,14 @@ void main() {
       ]);
       expect(find.textContaining('QR codes'), findsNothing);
       expect(
-          find.textContaining('delete only the one that ends in 12345678.'),
+          find.textContaining('Delete only the one that ends in 12345678:'),
           findsOneWidget);
       expect(find.textContaining('next to "Edit destination"'), findsOneWidget);
-      expect(find.textContaining('Do not delete anything'), findsNothing,
+      expect(
+          find.textContaining('If none ends like that, it is already deleted or '
+              'you are in another Stripe account. Do not delete anything there.'),
+          findsOneWidget);
+      expect(find.textContaining('If Stripe shows a list instead'), findsNothing,
           reason: 'here Stripe opens a list on purpose');
       expect(
           tester.getTopLeft(find.textContaining("Stripe doesn't show it?")).dy,
