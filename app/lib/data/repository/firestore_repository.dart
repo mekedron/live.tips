@@ -657,6 +657,8 @@ class FirestoreRepository implements AccountDataRepository {
         name: data['name'] as String? ?? '',
         createdAtMs: (data['createdAtMs'] as num?)?.toInt() ?? 0,
         country: data['country'] as String?,
+        currency: data['currency'] as String?,
+        thankYouMessage: data['thankYouMessage'] as String?,
       ))
         ..tipJar = _decodeField(data['tipJar'], TipJar.fromJson)
         ..stripeConnection =
@@ -730,6 +732,8 @@ class FirestoreRepository implements AccountDataRepository {
       'name': band.name,
       'createdAtMs': band.createdAtMs,
       'country': ?band.country,
+      'currency': ?band.currency,
+      'thankYouMessage': ?band.thankYouMessage,
       'updatedAtMs': _nowMs,
     }, SetOptions(merge: true));
   }

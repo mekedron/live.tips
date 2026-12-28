@@ -77,6 +77,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     _thanksController.text =
         app.tipJar?.thankYouMessage ??
         app.relayJar?.message ??
+        app.activeAccount?.thankYouMessage ??
         context.s.t('settings.account_details.default_thanks');
   }
 
