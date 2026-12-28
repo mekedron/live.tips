@@ -1,8 +1,8 @@
 ---
 title: Notkunarskilmálar
 description: live.tips er frjáls hugbúnaður með opnum kóða. Við erum ekki greiðsluþjónusta, við geymum peningana þína aldrei og við lofum engu um þjórfé sem við sjáum ekki. Smáatriðin, á mannamáli.
-updated: 2026-12-23
-updated_label: Síðast uppfært 23. desember 2026
+updated: 2026-12-28
+updated_label: Síðast uppfært 28. desember 2026
 ---
 
 Þessir skilmálar ná yfir live.tips-appið, þessa vefsíðu, valfrjálsa live.tips-**aðganginn**
@@ -11,9 +11,11 @@ og valfrjálsa milliliðinn að baki þjórfjársíðunum á `tip.live.tips`. li
 frjáls hugbúnaður með opnum kóða undir
 [MIT-leyfinu](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Þú samþykkir þessa skilmála þegar þú stofnar aðgang eða býrð til þjórfjársíðu. Ef þú samþykkir þá ekki
-skaltu hvorki stofna aðgang né búa til síðu. Reglurnar fyrir aðdáendur, takmarkanir á bótaábyrgð okkar og
-reglurnar um efni gilda um alla sem nota hýstu þjónustuna.
+Þú samþykkir þessa skilmála þegar þú stofnar aðgang eða býrð til þjórfjársíðu, eða þegar þú
+tengir Stripe-lykil við aðganginn þinn og appið segir við hlið hnappsins að þú samþykkir þá með
+því að halda áfram. Ef þú samþykkir þá ekki skaltu ekki gera neitt af þessu. Reglurnar fyrir
+aðdáendur, takmarkanir á bótaábyrgð okkar og reglurnar um efni gilda um alla sem nota hýstu
+þjónustuna.
 
 Ef þú kemur fram með live.tips verður þú að vera **að minnsta kosti 18 ára**, eða hafa samþykki foreldris
 eða forráðamanns.
@@ -108,16 +110,28 @@ Ef þú átt aðgang:
   staðbundnu. Í sumum löndum þarf leyfi til að safna peningum án þess að láta neitt í staðinn.
 - **Því sem þú birtir.** Listamannsnafn þitt og skilaboð birtast á opinberri þjórfjársíðu;
   hafðu þau lögleg og þín eigin.
-- **Stripe-lyklinum þínum.** Hann er takmarkaður lykill sem þú bjóst til sjálf(ur). **Án
-  aðgangs býr hann aðeins í tækinu þínu.** Ef þú skráir þig inn færist hann yfir á þjóninn
-  okkar, þar sem hann er geymdur dulkóðaður og enginn aðgangur getur lesið hann til baka,
-  ekki einu sinni þinn eigin. Þjónninn okkar getur afkóðað hann, og gerir það aðeins til að
-  ná í Stripe-reikninginn þinn fyrir þig; tækin þín nota lykilinn aðeins gegnum okkur. Með því að tengja
-  lykil meðan þú ert innskráð(ur) heimilar þú okkur að nota hann til að búa til og stýra þjórféhlekkjunum
-  þínum, til að lesa þjórféfærslurnar þínar og, þar sem lykillinn leyfir það, til að skrá vefkrók
-  (webhook). Veittu aðeins þær heimildir sem við teljum upp. Samkvæmt skilmálum Stripe berð þú áfram
-  ábyrgð á Stripe-reikningnum þínum: farðu með tæki sem geymir lykilinn eins og þú færir með reiðufé, og
-  afturkallaðu lykilinn í Stripe-stjórnborðinu þínu ef slíkt tæki týnist. Ef við komumst að því að lykill
+- **Stripe-lyklinum þínum.** Hann er takmarkaður lykill sem þú bjóst til sjálf(ur). **Lykill
+  sem þú tengir í núverandi útgáfu appsins býr aðeins í þínum eigin tækjum**, með eða án
+  aðgangs. Þjónninn okkar getur ekki lesið hann, ekki einu sinni þegar þú færir hann milli
+  tækjanna þinna. Appið notar hann til að búa til og stýra þjórféhlekkjunum þínum og til að
+  lesa þjórféfærslurnar þínar. Ef þú skráir þig inn með Apple eða Google notar appið hann líka
+  til að skrá vefkrók (webhook), og þú heimilar okkur að taka við greiðslutilkynningunum sem
+  Stripe sendir þá, að geyma staðfestingarleyndarmál vefkróksins og að geyma þjórféð. Veittu
+  aðeins þær heimildir sem appið telur upp. Samkvæmt skilmálum Stripe berð þú áfram ábyrgð á
+  Stripe-reikningnum þínum: farðu með tæki sem geymir lykilinn eins og þú færir með reiðufé,
+  færðu lykilinn aðeins yfir í tæki sem er þitt, og eyddu lyklinum í Stripe-stjórnborðinu þínu
+  ef tæki týnist. Við geymum ekkert afrit sem við getum opnað og getum ekki látið þig fá týndan
+  lykil aftur.
+- **Stripe-lykli úr eldri útgáfu appsins.** Ef þú tengdir Stripe meðan þú varst innskráð(ur)
+  í eldri útgáfu appsins geymir þjónninn okkar þann lykil, dulkóðaðan, í síðasta lagi
+  til 15. janúar 2027 og notar hann aðeins til að ná í Stripe-reikninginn þinn fyrir þig,
+  eins og þú heimilaðir. Þessu lýkur fyrr ef þú tengir nýjan lykil í núverandi útgáfu
+  appsins: þá eyðum við okkar afriti. Appið mun biðja þig um að gera það. **Síðasti dagurinn
+  fyrir þetta er 14. janúar 2027**, sami dagur fyrir alla, jafnvel þótt þú opnir appið
+  síðar. **Þann 15. janúar 2027 eyðum við þeim lyklum sem eftir eru**, og kortaþjórfé kann
+  að hætta að berast í appið þar til þú tengir nýjan lykil. Þetta hefur engin áhrif á
+  peningana þína.
+- **Ef leyndarmál lekur.** Ef við komumst að því að Stripe-lykill eða staðfestingarleyndarmál
   sem við geymum kunni að hafa lekið látum við þig vita án ótilhlýðilegrar tafar.
 - **Hljómsveitunum þínum, og skilaboðum aðdáenda sem þú setur á skjáinn.** Nafn og skilaboð
   eru sýnd fullum sal af fólki, og það sem þú sýnir þar er á þína ábyrgð. live.tips skoðar það ekki áður

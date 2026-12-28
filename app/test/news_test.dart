@@ -30,7 +30,6 @@ import 'package:live_tips/features/onboarding/welcome_screen.dart';
 import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/l10n/app_locale.dart';
-import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/news.dart';
@@ -255,6 +254,7 @@ void main() {
             if (e.audience.isNotEmpty)
               'for': [for (final a in e.audience) a.name],
             if (e.action != null) 'opens': e.action!.name,
+            if (e.withKeyMove) 'withKeyMove': true,
             'text': {
               for (final MapEntry(key: code, value: t) in e.text.entries)
                 code: {
@@ -726,12 +726,13 @@ void main() {
   testWidgets('long German fits a small phone', (tester) async {
     final local = await _artist();
     await local.saveSettings(local.readSettings().copyWith(localeCode: 'de'));
-    // An asset over 50 KB is decoded in an isolate, which the fake clock of a
-    // widget test does not wait for: load it before, hand it over after.
-    await tester.runAsync(() => AppLocalizations.load(const Locale('de')));
+    // Large enough to be read in an isolate, which a test does not wait for.
     await _start(tester, local, news: kNews, size: const Size(360, 640));
-    await tester.runAsync(() async {});
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 20 && find.text('Neuigkeiten').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
     expect(find.text('Neuigkeiten'), findsOneWidget);
     expect(find.text('Verstanden').hitTestable(), findsOneWidget);

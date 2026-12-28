@@ -1,8 +1,8 @@
 ---
 title: Podmínky použití
 description: live.tips je svobodný, open-source software. Nejsme poskytovatel platebních služeb, nikdy nedržíme vaše peníze a nedáváme sliby o spropitném, které nevidíme. Podrobnosti, srozumitelně.
-updated: 2026-12-23
-updated_label: Naposledy aktualizováno 23. prosince 2026
+updated: 2026-12-28
+updated_label: Naposledy aktualizováno 28. prosince 2026
 ---
 
 Tyto podmínky se vztahují na aplikaci live.tips, na tento web, na volitelný **účet**
@@ -11,8 +11,9 @@ live.tips provozuje **Nikita Rabykin**, samostatný vývojář — ne firma, ne 
 jako svobodný a open-source software pod
 [licencí MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Tyto podmínky přijímáte, když si vytvoříte účet nebo stránku pro spropitné. Pokud je
-nepřijímáte, nevytvářejte ani jedno. Pravidla pro fanoušky, omezení naší odpovědnosti a
+Tyto podmínky přijímáte, když si vytvoříte účet nebo stránku pro spropitné, nebo když ke svému
+účtu připojíte klíč ke Stripe a aplikace vedle tlačítka uvádí, že je pokračováním přijímáte.
+Pokud je nepřijímáte, nedělejte nic z toho. Pravidla pro fanoušky, omezení naší odpovědnosti a
 pravidla pro obsah platí pro každého, kdo používá hostovanou službu.
 
 Pokud s live.tips vystupujete, musí vám být **alespoň 18 let**, nebo musíte mít souhlas
@@ -110,17 +111,27 @@ Odpovídáte za:
   potřeba povolení.
 - **To, co zveřejňujete.** Vaše umělecké jméno a vzkaz se objeví na veřejné stránce pro
   spropitné; držte je v mezích zákona a ať jsou vaše vlastní.
-- **Svůj klíč ke Stripe.** Je to omezený klíč, který jste si vytvořili sami. **Bez účtu žije
-  jen na vašem zařízení.** Pokud se přihlásíte, přesune se na náš server, kde je uložený
-  zašifrovaný a žádný účet ho nepřečte zpět, ani ten váš. Náš server ho dešifrovat může a
-  dělá to jen proto, aby se za vás dostal k vašemu účtu Stripe; vaše zařízení klíč používají
-  jen přes nás. Připojením klíče v přihlášeném stavu nás opravňujete, abychom ho používali k
-  vytváření a správě vašich odkazů na spropitné, ke čtení záznamů o vašem spropitném, a
-  pokud to klíč umožňuje, k registraci webhooku. Udělte jen ta oprávnění, která uvádíme.
-  Podle podmínek Stripe za svůj účet Stripe nadále odpovídáte vy: se zařízením, které klíč
-  drží, zacházejte jako s hotovostí, a když se některé ztratí, klíč ve svém dashboardu
-  Stripe zrušte. Pokud se dozvíme, že klíč, který uchováváme, mohl být vyzrazen, sdělíme vám
-  to bez zbytečného odkladu.
+- **Svůj klíč ke Stripe.** Je to omezený klíč, který jste si vytvořili sami. **Klíč, který
+  připojíte v aktuální verzi aplikace, žije jen na vašich vlastních zařízeních**, s účtem i bez
+  něj. Náš server ho nemůže přečíst, ani když ho přesouváte mezi svými zařízeními. Aplikace ho
+  používá k vytváření a správě vašich odkazů na spropitné a ke čtení záznamů o vašem
+  spropitném. Pokud se přihlásíte přes Apple nebo Google, používá ho aplikace také k registraci
+  webhooku a vy nás opravňujete, abychom přijímali hlášení o platbách, která Stripe potom
+  posílá, uchovávali podpisové tajemství webhooku a ukládali spropitné. Udělte jen ta
+  oprávnění, která uvádí aplikace. Podle podmínek Stripe za svůj účet Stripe nadále odpovídáte
+  vy: se zařízením, které klíč drží, zacházejte jako s hotovostí, klíč přesouvejte jen na
+  zařízení, které je vaše, a když se některé ztratí, klíč ve svém dashboardu Stripe smažte.
+  Nemáme žádnou kopii, kterou bychom mohli otevřít, a ztracený klíč vám nemůžeme vrátit.
+- **Klíč ke Stripe z dřívější verze aplikace.** Pokud jste Stripe připojili jako přihlášení
+  v dřívější verzi aplikace, náš server ten klíč uchovává, zašifrovaný, nejdéle do 15. ledna
+  2027 a používá ho jen k tomu, aby se za vás dostal k vašemu účtu Stripe, jak jste nás k
+  tomu oprávnili. Dříve to skončí, když v aktuální verzi aplikace připojíte nový klíč: naši
+  kopii pak smažeme. Aplikace vás o to požádá. **Poslední den na to je 14. ledna 2027**,
+  stejný den pro všechny, i když aplikaci otevřete později. **Dne 15. ledna 2027 klíče,
+  které zbývají, smažeme** a spropitné kartou může přestat do aplikace docházet, dokud
+  nepřipojíte nový klíč. Vašich peněz se to netýká.
+- **Pokud dojde k vyzrazení tajemství.** Pokud se dozvíme, že klíč ke Stripe nebo podpisové
+  tajemství, které uchováváme, mohly být vyzrazeny, sdělíme vám to bez zbytečného odkladu.
 - **Své kapely a vzkazy fanoušků, které pustíte na obrazovku.** Jméno a vzkaz se ukazují
   sálu plnému lidí a za to, co tam ukážete, odpovídáte vy. live.tips to před zobrazením
   nekontroluje.

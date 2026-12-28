@@ -6,9 +6,12 @@ deleted) and keeps its validation, deep-link composition, SSR tip page, rate
 caps, dedupe, and privacy invariants; the Worker's Durable Object storage
 became the Firestore model below.
 
-Since the cloud-Stripe change it is also the **key-custody backend** for
-signed-in accounts: the artist's Stripe restricted key lives here (encrypted,
-see below), and the app reaches Stripe through `stripeProxy`. See
+It also receives **card tips from Stripe's webhook** for signed-in accounts. The
+artist's Stripe key stays on the artist's devices, and the server keeps only the
+webhook's signing secret: see [Connections without a key](#connections-without-a-key).
+For bands that connected in an earlier version of the app it is still the
+**key-custody backend**: their key lives here (encrypted, see below), and the app
+reaches Stripe through `stripeProxy`. See
 [Cloud Stripe](#cloud-stripe-key-custody-webhook-tips-and-the-proxy) — and
 read [What changed in the trust model](#what-changed-in-the-trust-model-read-this)
 before touching any of it.
@@ -44,6 +47,15 @@ stripeConnections/{connectionId} one connected band's Stripe custody doc:
                                  and doubles as the webhook URL token.
                                  Server-only for EVERY principal, the owner
                                  included — rules grant nothing, explicitly
+                                 A connection made by stripeHookActivate has
+                                 state "active" and NO key: see Connections
+                                 without a key
+users/{uid}/bands/{bandId}/      server-written: where a Stripe tip of such a
+  stripeLedger/{cs_…|ch_…}       band was stored ({place, sessionId?,
+                                 storedAtMs}). No fan data, no expiry
+users/{uid}/keyTransfers/{id}    a sealed Stripe key on its way between two of
+                                 the artist's devices ({deviceId, bandId,
+                                 createdAt, sealed?}); rules serve it for 5 min
 users/{uid}/private/stripe       { connections: {bandId: connectionId} } —
                                  server-only pointer (NOT client-readable:
                                  rules now open private/security alone)
@@ -54,6 +66,10 @@ users/{uid}/bands/{bandId}/      webhook-fed tip queue, doc id = the Stripe
                                  expiresAt = arrival + 1h. Owner-readable and
                                  owner-deletable (delivery IS deletion, like
                                  pendingTips); created by the webhook
+accountDeletions/{uid}           server-only: a deletion of the account that is
+                                 under way (its stages), and for about two
+                                 hours after it only {uid, completedAtMs}. See
+                                 Deleting an account
 retentionState/{collection}      server-only: how far the 24-month scrub has
                                  walked (frontier and recheck, {value, path})
 ```
@@ -72,11 +88,21 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   tap); `collectLinkToken {code, nonce}` (no auth, polled) → `{pending:true}`
   until confirmed, then `{token}` (single-use custom token).
 - Revocation: `revokeDevice {deviceId}` (cooperative flag only) and
-  `revokeAllOtherDevices {currentDeviceId}` (NON-anonymous; watermark +
-  device flags + `revokeRefreshTokens` — the caller must silently
-  re-authenticate afterwards).
+  `revokeAllOtherDevices {currentDeviceId}` (watermark + device flags in one
+  write, then `revokeRefreshTokens`) → `{revokedCount, token, unfinished}`. The
+  caller's session ends, too, so it signs in again with `token`. When the
+  devices cannot be listed or marked within three seconds each, the watermark is
+  written alone and the flags get a second try. A step that fails or hangs never
+  costs the caller its token: `unfinished` is true then, and calling again
+  finishes the job.
+- `accountExists {uid, deviceId}` (no auth, IP-limited) → `{exists, signedOut}`.
+  `signedOut` is true only when the account's entry of that device says
+  `revoked: true`: a device whose session was ended cannot read it itself, and
+  removes its Stripe keys on this answer. See also Deleting an account.
 - Cloud Stripe (signed-in accounts only, see the dedicated section):
-  `stripeConnect`, `stripeProxy`, `stripeDisconnect` (callables) and
+  `stripeConnect`, `stripeProxy`, `stripeDisconnect` (callables),
+  `stripeHookReserve`, `stripeHookActivate`, `stripeLinksSync`,
+  `stripeCatchUp` (callables, see Connections without a key) and
   `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the
   Hosting rewrite).
 - Scheduled: `sweepPendingTips` (10 min — fan text at rest ≤ ~70 min; also
@@ -116,6 +142,25 @@ Stripe key is gone after the first teardown, so both deactivate the main tip
 link when the band no longer exists. Removing or replacing only the key leaves
 the link active. Song-request links are not deactivated by either.
 
+## Deleting an account
+
+`deleteAccount` (`src/account.ts`) erases the bands, their pages and Stripe
+connections, everything else under `users/{uid}`, and the sign-in last.
+`accountDeletions/{uid}` stands from the beginning. While it does, the rules
+take no create or update under `users/{uid}`, and `createJar` refuses the
+account: another device may still hold a valid token for up to an hour. After
+the deletion the note keeps only the uid and the time. The hourly
+`sweepAccountDeletions` runs every stage once more when the note is two hours
+old, and then deletes it.
+
+The artist's other devices leave the account by themselves. A deleted user and
+an ended session look the same to the Firebase SDKs, so they ask
+`accountExists`. It answers `false` only when the sign-in service says that it
+has no such user and the account's document is gone too. Every other failure is
+an error, never `false`: a device removes its Stripe key on `false`. It
+needs no sign-in, because the account that asks has none any more, and a uid
+cannot be guessed.
+
 ## Retention: names and messages go after 24 months
 
 `scrubOldTips` (`src/retention.ts`) removes `name` and `message` from
@@ -154,16 +199,15 @@ from git history if a guest-account second-screen route is ever wanted.
 
 ## Cloud Stripe (key custody, webhook tips, and the proxy)
 
-For a **cloud account** (guests included), the app no longer holds the
-artist's Stripe restricted key and never calls `api.stripe.com` with it once
-it is connected:
+For a **cloud account** (guests included) that connected before the key moved to
+the artist's devices, this server holds the Stripe restricted key and calls
+Stripe with it:
 
-1. `stripeConnect {bandId, key, paymentLinkId?, retirePreviousLink?}`
-   validates the key (must be `rk_…`; `sk_…` is refused), probes its
-   permissions, **seals it, checks that it opens, and commits** — and only
-   then touches the artist's Stripe account: old endpoint and link out, and a
-   webhook in if the key allows one. Returns `{ok, livemode, webhook, checks}`.
-   The band doc gets `stripeConnection {livemode, keyHint, connectedAtMs}`,
+1. `stripeConnect` **refuses every key** with `failed-precondition`, reason
+   `update-app` and the text "This version of live.tips is too old to connect
+   Stripe. Reload the page and try again.", which an older app shows as it is. The keys stored before keep working until their band
+   moves (see Connections without a key), so their number only falls. Such a
+   band has `stripeConnection {livemode, keyHint, connectedAtMs}` on its doc,
    the only trace of the key a client can read.
 2. A running set **polls** `stripeProxy listEvents`. With a webhook, Stripe
    also pushes each tip to `stripeWebhook`; both use the Stripe object id, so
@@ -254,9 +298,9 @@ override with the `KMS_KEY_RESOURCE` string param if it ever lives elsewhere.
 If KMS is unreachable or unconfigured, every custody path **fails closed**
 (`internal` / 500) — nothing is ever stored or used unencrypted.
 
-### Stripe restricted-key permissions (the app's onboarding checklist)
+### Permissions of a stored key
 
-The key the app's create-key form asks for, and `stripeConnect` probes:
+What the create-key form asked for, and `stripeProxy checkKey` probes:
 
 | Resource               | Permission | Why                                            |
 | ---------------------- | ---------- | ---------------------------------------------- |
@@ -267,13 +311,10 @@ The key the app's create-key form asks for, and `stripeConnect` probes:
 | Products               | **Write**  | the "Tip" product                              |
 | Prices                 | **Write**  | the pay-what-you-want price                    |
 
-**Webhook Endpoints — Write is optional.** The form does not ask for it. A key
-that has it gets a webhook as an extra, so tips between sets arrive too; one
-that does not works through the app's poll, and a card tip between sets then
-raises no notification. `stripeConnect` probes each of these
-read-side and refuses a key that cannot do the job, listing every missing
-permission (`failed-precondition`, `details.checks`). Nothing the key can do
-moves money: no refunds, no payouts, no transfers, no balance.
+**Webhook Endpoints — Write is optional.** A connection whose key had it got a
+webhook, so tips between sets arrive too; the others work through the app's
+poll, and a card tip between sets then raises no notification. Nothing the key
+can do moves money: no refunds, no payouts, no transfers, no balance.
 
 ### The webhook pipeline, precisely
 
@@ -305,11 +346,11 @@ moves money: no refunds, no payouts, no transfers, no balance.
 ### What changed in the trust model (read this)
 
 Bluntly: **for a signed-in cloud account, live.tips is now IN the Stripe
-path.** Before, the promise was "your key never leaves your device and no
-live.tips server sits between you and Stripe" — that promise now belongs to
-the local, no-account mode ONLY, where it remains literally true. A cloud
-account instead trusts this backend to hold a restricted key and sign Stripe
-requests with it.
+path** of the tips. With no account and only Stripe, no live.tips server sits
+between the artist and Stripe. The Stripe key stays on the artist's devices in
+both modes. For an account this backend holds the signing secret of the
+webhook, and keys connected in earlier versions of the app until those are
+replaced or deleted. It signs Stripe requests only with such an earlier key.
 
 What a full compromise of this backend (code + KMS decrypt rights) would
 allow, and would not:
@@ -326,8 +367,82 @@ allow, and would not:
   from logs (never logged).
 
 The blast radius is bounded by the restricted key's own permission list —
-which is why `stripeConnect` refuses anything stronger than it needs, and
-especially any `sk_` key, server-side and unconditionally.
+and no `sk_` key was ever taken.
+
+### Connections without a key
+
+The key stays on the artist's devices and the app calls Stripe itself. The
+server hands out a webhook address, keeps the signing secret and stores the
+tips (`src/stripe-hook.ts`, `src/stripe-ledger.ts`). Guests get none of this.
+A refusal carries `details.reason`.
+
+1. `stripeHookReserve {bandId}` → `{connectionId, url, replaces, active}`. The
+   reservation lasts 15 minutes. `active` is the band's webhook connection now,
+   for an app that lost the answer to its activation.
+2. The app creates the endpoint at Stripe for `url`.
+3. `stripeHookActivate {bandId, connectionId, replaces, endpointId,
+   signingSecret, livemode, keyHint, paymentLinkId, requestLinks,
+   sharesAccountWith}` → `{ok, connectionId, replacedEndpointId, ledgerBuilt}`.
+   One transaction switches the band and deletes the previous connection, a
+   stored key included. Repeating the call gives the same answer. If the band
+   was connected elsewhere meanwhile: `aborted`, reason `replaced`.
+4. The first signed delivery, tip or not, sets `verifiedAtMs` on the
+   connection and in the band's `stripeConnection`.
+5. `stripeLinksSync {bandId, paymentLinkId, requestLinks}` → `{ok}` adds links
+   before a fan can pay through them. Nothing is ever removed.
+6. `stripeCatchUp {bandId, tips}` → `{ok, ledgerBuilt, results: [{id,
+   status}]}` takes up to 100 tips the device read from Stripe. `waiting` means
+   not stored yet, send it again.
+
+`stripeDisconnect` returns `strandedEndpoints`: endpoints that are still
+registered at Stripe, because the server has no key to remove them with.
+`stripeProxy` answers `listEvents` and `listTips` of such a band with nothing
+and refuses the rest with reason `update-app`, and so does `stripeConnect`.
+
+**One tip, one copy.** Every tip of such a band goes through `storeStripeTip`.
+It writes the tip and its ledger entry in one transaction, skips a tip that has
+an entry and never overwrites a stored one. The tip goes into the set that ran
+when it was PAID, otherwise into the archive. A set that has ended keeps its
+tips in its own document too, because that is what the app reads. A tip older
+than 10 minutes makes no push. The first activation enters the band's older
+tips into the ledger; if it does not finish, the next `stripeCatchUp` goes on,
+and past tips wait until then. If this code is ever reverted and released again,
+raise `LEDGER_VERSION`: tips stored in between are missing from the ledgers.
+
+**Card-reader taps** name no band, and Stripe reports them to every band on the
+account. `sharesAccountWith` puts those bands under one `accountTag`, and
+`chooseTapBand` picks the one that played, or played last, or connected first.
+
+### Leaving key custody
+
+The scripts for the way out. They run on the machine of whoever does the step,
+with that person's `gcloud` token, print totals only, and change nothing without
+`--apply`.
+
+```sh
+export ACCESS_TOKEN=$(gcloud auth print-access-token)
+node scripts/count-key-moves.mjs                             # only reads
+node scripts/remind-key-move.mjs --until 2027-01-14          # count only
+node scripts/remind-key-move.mjs --until 2027-01-14 --apply  # send
+```
+
+- `count-key-moves.mjs` counts bands, live and test mode apart: with the key on
+  the artist's devices, those of them Stripe has reached, those it has not
+  reached for over a day, and those with the key still here. A new band that
+  connected without ever storing a key here counts as moved. A guest who moved
+  counts nowhere: a guest's band has no connection afterwards. The line "moved,
+  but not reached by Stripe for over a day" is what stops the deletion of the
+  stored keys, connections without a band included.
+- `remind-key-move.mjs` sends one push to every account that still has a band
+  with its key here, on each device with push switched on. A guest gets none, as
+  the terms say: the script asks Firebase Auth for the sign-in methods and stops
+  when it gets no answer. `--until` is the last day the app shows. `users/{uid}/private/keyMoveReminder` marks an account as
+  reminded, so a second run skips it. The switches for tips and song requests do
+  not matter here, the device's own push switch does. An account that moves while
+  the script runs gets nothing, and a device that several entries or accounts
+  name gets one push. It can get a second one in a later run when it belongs to
+  two accounts and the first one has moved by then, because the other still has
+  to. A push that Google could not deliver may still arrive until the last day ends.
 
 ### Keys that were synced in plaintext
 
@@ -345,13 +460,7 @@ node scripts/seal-existing-keys.mjs --apply --limit 1    # one, then look
 node scripts/seal-existing-keys.mjs --apply              # the rest
 ```
 
-Order matters: KMS and IAM, then the functions, then the app, then this
-script, and last the `firestore.rules` change that refuses new plaintext keys.
-Migrating before the app is out would cut signed-in artists off from Stripe on
-any device without a copy of its own.
-
-Guests (anonymous cloud accounts) get custody as well, but never a webhook:
-nobody could come back to remove it from their Stripe account.
+`firestore.rules` refuses a new plaintext key, so this can only find old ones.
 
 ## Secrets (required — handlers fail closed when unset)
 
@@ -422,8 +531,31 @@ npm run build   # tsc
 npm test        # vitest, pure logic only (no emulator)
 ```
 
-Emulators (auth, firestore, functions, hosting): `firebase emulators:start`
-from `firebase/`.
+### Emulators
+
+They need Java (used here: 25) and
+`npm ci` in `firebase/rules-test`, which brings the Firebase CLI. If the
+functions emulator fails with "socket hang up", set `TMPDIR=/tmp`.
+
+```sh
+npm run test:emulator   # test-emulator/: the webhook scenarios, about a minute
+npm run emulator        # auth, firestore and functions, to try things
+```
+
+On other ports, pass a copy of `firebase.json` with `--config` and the functions
+port as `FUNCTIONS_PORT`. Both run the project `demo-livetips`. There is no Cloud KMS in the emulator, so
+a demo project seals with a throwaway key from the source (`src/kms.ts`,
+`isLocalDemo`). That needs the emulator AND a project called `demo-…`; the
+deployed functions have neither, and `test/kms.test.ts` pins it.
+
+To let Stripe's test mode deliver to the emulator, open a tunnel to port 5001
+and put its address into `.env.local`, which git ignores and only the emulator
+reads:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:5001
+echo 'STRIPE_WEBHOOK_BASE=https://<tunnel>/demo-livetips/europe-west1/stripeWebhook/stripe/webhook' > .env.local
+```
 
 ## Deploy
 

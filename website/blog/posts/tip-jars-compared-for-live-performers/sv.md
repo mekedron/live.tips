@@ -132,15 +132,16 @@ skickar formuläret, oavsett om det slutför betalningen eller inte. Du stämmer
 mot din egen bankapp. Det är priset för att ingen står i mitten, och vi trycker
 hellre det här än begraver det.
 
-Kortdricks är den bekräftade vägen, och de går genom Stripe. Det betyder ett
-Stripe-konto i ditt namn — Stripe gör sin egen identitetskontroll, som varje
-reglerad förmedlare måste. Vad det inte betyder är ett konto hos *oss*: du skapar
-en begränsad API-nyckel, klistrar in den, och appen läser din dricks direkt från
-`api.stripe.com`, utan någon live.tips-server emellan. Du *kan* logga in, om du vill
-att dina band och din historik ska följa med dig till en andra enhet — då lagras din
-nyckel, krypterad, och din dricks-historik på vår server. Men ingenting ber dig om det,
-och utloggad är standard. Vi skrev ner hela pengavägen i
-[hur live.tips hanterar pengar](post:how-live-tips-handles-money).
+Kortdricks är den bekräftade vägen, och de går genom Stripe. Det betyder ett Stripe-konto i
+ditt namn — Stripe gör sin egen identitetskontroll, som varje reglerad förmedlare måste. Vad
+det inte betyder är ett konto hos *oss*: du skapar en begränsad API-nyckel, klistrar in den,
+och appen läser din dricks direkt från `api.stripe.com`, utan någon live.tips-server emellan.
+Du *kan* logga in, om du vill att dina band och din historik ska följa med dig till en andra
+enhet — då lagras din dricks-historik på vår server, medan nyckeln du kopplar stannar på dina
+egna enheter. Med ett Apple- eller Google-konto rapporterar Stripe också dina betalningar till
+vår server; ett gästkonto har inga sådana rapporter. Men ingenting ber dig om det, och utloggad
+är standard. Vi skrev ner hela pengavägen i [hur live.tips hanterar
+pengar](post:how-live-tips-handles-money).
 
 ## Allt på en sida
 

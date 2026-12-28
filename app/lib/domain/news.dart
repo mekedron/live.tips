@@ -8,10 +8,13 @@ enum NewsAudience {
 
   /// The open profile belongs to an account, a guest account included.
   account,
+
+  /// The server still holds the Stripe key of the open profile.
+  stripeOnServer,
 }
 
 /// The screen an important entry's button opens.
-enum NewsAction { songRequests }
+enum NewsAction { songRequests, stripeKeyMove }
 
 /// One entry of "What's new". The list lives in assets/news.json and reaches
 /// the app as a const (news_entries.g.dart), so reading news needs no network.
@@ -23,6 +26,7 @@ class NewsEntry {
     this.important = false,
     this.audience = const {},
     this.action,
+    this.withKeyMove = false,
     required this.text,
   });
 
@@ -39,6 +43,10 @@ class NewsEntry {
 
   /// Only an important entry has a page to put a button on.
   final NewsAction? action;
+
+  /// Out only while artists are asked to move their Stripe key
+  /// (kStripeKeyMoveLastDay).
+  final bool withKeyMove;
 
   final Map<String, NewsText> text;
 

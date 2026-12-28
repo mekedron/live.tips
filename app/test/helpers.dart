@@ -39,6 +39,13 @@ class FakeSecureStore extends SecureStore {
   /// mode (locked device, denied prompt).
   bool failing = false;
 
+  /// Runs before a key is written into a slot, named by its base: the place
+  /// for a test to look around, to fail, or to end the app.
+  Future<void> Function(String base)? beforeWrite;
+
+  /// Holds back what was read of a band's key, as a slow keychain does.
+  Future<void> Function()? afterRead;
+
   void _check() {
     if (failing) throw Exception('keychain unavailable');
   }
@@ -61,6 +68,49 @@ class FakeSecureStore extends SecureStore {
     values.remove('${SecureStore.kApiKeyBase}_$accountId');
   }
 
+  /// Runs before a key is read.
+  Future<void> Function(String bandId)? onReadDeviceKey;
+
+  @override
+  Future<String?> readDeviceKey(String bandId) async {
+    _check();
+    await onReadDeviceKey?.call(bandId);
+    final key = values['${SecureStore.kDeviceKeyBase}_$bandId'];
+    await afterRead?.call();
+    return key;
+  }
+
+  @override
+  Future<void> writeDeviceKey(String bandId, String key) async {
+    _check();
+    await beforeWrite?.call(SecureStore.kDeviceKeyBase);
+    values['${SecureStore.kDeviceKeyBase}_$bandId'] = key.trim();
+  }
+
+  @override
+  Future<void> deleteDeviceKey(String bandId) async {
+    _check();
+    values.remove('${SecureStore.kDeviceKeyBase}_$bandId');
+  }
+
+  @override
+  Future<String?> readPendingKey(String bandId) async {
+    _check();
+    return values['${SecureStore.kPendingKeyBase}_$bandId'];
+  }
+
+  @override
+  Future<void> writePendingKey(String bandId, String key) async {
+    _check();
+    values['${SecureStore.kPendingKeyBase}_$bandId'] = key.trim();
+  }
+
+  @override
+  Future<void> deletePendingKey(String bandId) async {
+    _check();
+    values.remove('${SecureStore.kPendingKeyBase}_$bandId');
+  }
+
   @override
   Future<String?> readRelaySecret(String accountId) async {
     _check();
@@ -81,8 +131,8 @@ class FakeSecureStore extends SecureStore {
 
   @override
   Future<void> wipeAccount(String accountId) async {
-    await deleteApiKey(accountId);
-    await deleteRelaySecret(accountId);
+    // The real one: a secret it forgets must be missing here too.
+    await super.wipeAccount(accountId);
   }
 
   @override

@@ -27,30 +27,35 @@ To platí, ať už se přihlásíš, nebo ne. Co přihlášení mění, je cesta
 
 ## Tvé klíče a kde žijí
 
-Nastavení si vyžádá *omezený* API klíč Stripe, ne živý tajný klíč — ty odmítáme
-rovnou. Omezený znamená, že klíč umí dvě věci: vytvořit odkaz na spropitné „zaplať,
-kolik chceš" a číst platby ve tvém účtu. Nemůže číst tvůj zůstatek, spouštět výplaty,
-vystavovat refundace ani přesouvat peníze. *Může* ale číst záznamy o platbách a v
-nich je i to, co Stripe ví o plátci, třeba jméno nebo e-mailová adresa. Kdyby zítra
-unikl, mohl by někdo ve tvém účtu vytvářet odkazy na spropitné a číst tyto záznamy,
-dokud klíč nezrušíš. To stojí za ochranu.
+Nastavení si vyžádá *omezený* API klíč Stripe, ne živý tajný klíč — ty odmítáme rovnou. Omezený
+znamená, že klíč umí jen pár věcí: vytvořit odkaz na spropitné „zaplať, kolik chceš“, číst
+platby ve tvém účtu, a pokud se přihlásíš přes Apple nebo Google, nastavit hlášení, která nám
+Stripe posílá. Nemůže číst tvůj zůstatek, spouštět výplaty, vystavovat refundace ani přesouvat
+peníze. *Může* ale číst záznamy o platbách a v nich je i to, co Stripe ví o plátci, třeba jméno
+nebo e-mailová adresa. Kdyby zítra unikl, mohl by někdo ve tvém účtu vytvářet odkazy na
+spropitné a číst tyto záznamy, dokud klíč nezrušíš. To stojí za ochranu.
 
-**Bez účtu se k nám ten klíč nikdy nedostane.** Sedí v klíčence tvého vlastního
-zařízení a odesílá se výhradně na `api.stripe.com` přes TLS. V prohlížečové verzi
-žádná klíčenka není: klíč leží ve vlastním úložišti daného prohlížeče, a to je slabší
-ochrana, takže ji používej jen na zařízení, kterému důvěřuješ. Dokud používáš jen
-Stripe, nevidí žádný server live.tips tvůj klíč ani tvoje spropitné. Aplikace sice
-stahuje veřejné směnné kurzy a načítá software Firebase od Googlu, ale ani jedno
+**Klíč, který připojíš, zůstává na tvých vlastních zařízeních, ať jsi přihlášený, nebo ne.**
+Sedí v klíčence samotného zařízení a aplikace ho používá jen ke komunikaci s `api.stripe.com`
+přes TLS. V prohlížečové verzi žádná klíčenka není: klíč leží ve vlastním úložišti daného
+prohlížeče, a to je slabší ochrana, takže ji používej jen na zařízení, kterému důvěřuješ. Dokud
+používáš jen Stripe a žádný účet, nevidí žádný server live.tips tvůj klíč ani tvoje spropitné.
+Aplikace sice stahuje veřejné směnné kurzy a načítá software Firebase od Googlu, ale ani jedno
 nedostane klíč ani spropitné.
 
-**Když se přihlásíš, klíč se přesune k nám** — protože klíč, který existuje jen na
-jednom telefonu, nemůže obsloužit i tablet na pódiu. Zašifrujeme ho (klíčem AES-256
-zvlášť pro každé tajemství, který je sám obalený přes Google Cloud KMS) a uložíme
-tam, kde ho žádný účet nepřečte zpět, ani ten tvůj, a kde pohled do databáze ukáže
-jen šifrovaný text. Naše funkce ho dešifrovat mohou, protože s ním komunikují se
-Stripe tvým jménem. K ničemu jinému ho nepoužívají a do zařízení se už nikdy nepředá.
-Řekněme to na rovinu: přihlášení staví server live.tips do cesty mezi Stripe a tvou
-historii spropitného. Nikdy ne peníze — data.
+**Když se přihlásíš, klíč zůstává dál u tebe.** Tablet na pódiu ho dostane, jen když ho tam sám
+dáš: vložíš ho, nebo naskenuješ kód a klíč putuje mezi tvými dvěma zařízeními zašifrovaný.
+Cestou prochází naším serverem a my ho nemůžeme otevřít. Pokud se přihlásíš přes Apple nebo
+Google, dostaneme od Stripe místo klíče *podpisové tajemství*. Dokazuje, že hlášení o platbě
+opravdu přišlo od Stripe, a ve tvém účtu neotevírá nic. Uchováváme ho zašifrované. Zbytek
+řekněme na rovinu: přihlášení staví server live.tips do cesty mezi Stripe a tvou historii
+spropitného. Nikdy ne peníze — data.
+
+**Dřívější verze to dělaly jinak.** Přesouvaly klíč přihlášeného umělce na náš server. Pokud
+jsi Stripe připojil takto, klíč tam stále je, zašifrovaný (klíčem AES-256 zvlášť pro každé
+tajemství, který je sám obalený přes Google Cloud KMS), a naše funkce ho používají jen ke
+komunikaci se Stripe tvým jménem. Zmizí, když v aktuální verzi aplikace připojíš nový klíč.
+Aplikace tě o to požádá a ukáže den, po kterém klíče, které zbývají, smažeme.
 
 ## Servery a co nedokážou
 
@@ -66,12 +71,12 @@ zobrazí tvoje pódiové zařízení, a co si nikdo nevyzvedl, je zhruba do 70 m
 smeteno pryč. Nevidí žádné peníze a po 90 dnech nečinnosti se sám smaže. Pokud
 používáš jen Stripe a nikdy se nepřihlásíš, přenašeč nikdy žádné spropitné nevidí.
 
-**Část kolem Stripe** existuje, teprve když se přihlásíš. Protože tvůj klíč teď žije
-u nás, tvoje aplikace žádá malou sadu našich funkcí, aby vytvořily tvůj odkaz na
-spropitné a načetly tvoje spropitné, podle pevného seznamu operací. Pokud tvůj klíč
-povoluje webhooky, Stripe nám navíc hlásí každé spropitné přímo, takže dorazí i to,
-které přišlo mezi sety. Je to kopie události, ne kopie peněz. Nemůže pohnout ani
-centem a slouží jen tomu jednomu účtu, kterému patří.
+**Část kolem Stripe** existuje, teprve když se přihlásíš přes Apple nebo Google. Stripe hlásí
+platby na tvém účtu na naši adresu, takže se tvoje spropitné dostane na všechna tvá zařízení, i
+to, které přišlo mezi sety. Zahrnuje to i platby, které spropitné nejsou: ta hlášení čteme,
+abychom je odlišili, a nic z nich neukládáme. Platby na platebním terminálu se všechny počítají
+jako spropitné. Je to kopie události, ne kopie peněz. Nemůže pohnout ani centem. (Účet hosta
+žádnou takovou adresu nemá: jeho zařízení se Stripe ptá samo a spropitné ukládá do účtu.)
 
 Ani jeden server si nemůže vzít podíl, protože ani jeden není nikde blízko penězům.
 Nejvíc, co který z nich dokáže, je selhat — a nastavení jen se Stripe a bez účtu
@@ -84,14 +89,13 @@ vždycky byla: tvoje kasička, tvůj klíč a tvoje historie spropitného žijí
 (Když zapneš Revolut, MobilePay nebo Monzo, drží výše popsaný přenašeč i tvou stránku
 se spropitným.) Není se kam registrovat.
 
-Přihlásit se — přes Apple, přes Google nebo jako host — teď jde a existuje to z
-jediného důvodu: druhé zařízení. Má-li tablet na pódiu a telefon v tvojí kapse
-ukazovat tentýž večer, něco mezi nimi stát musí, a tím něčím je Firestore, databáze
-Googlu. Žijí tam tvoje kapely, nastavení a historie spropitného — včetně jmen a
-vzkazů fanoušků — a také tvůj klíč ke Stripe, zašifrovaný jak výše. Žádný jiný
-uživatel tvůj kout nepřečte. My jako provozovatel technicky můžeme a ten přístup
-používáme jen k provozu, zabezpečení a opravám služby. Jména a vzkazy se odstraňují
-po 24 měsících. Samotné přihlášení, Firebase Authentication, se zpracovává ve
+Přihlásit se — přes Apple, přes Google nebo jako host — teď jde a existuje to z jediného
+důvodu: druhé zařízení. Má-li tablet na pódiu a telefon v tvojí kapse ukazovat tentýž večer,
+něco mezi nimi stát musí, a tím něčím je Firestore, databáze Googlu. Žijí tam tvoje kapely,
+nastavení a historie spropitného — včetně jmen a vzkazů fanoušků. Klíč ke Stripe, který
+připojíš, tam nežije. Žádný jiný uživatel tvůj kout nepřečte. My jako provozovatel technicky
+můžeme a ten přístup používáme jen k provozu, zabezpečení a opravám služby. Jména a vzkazy se
+odstraňují po 24 měsících. Samotné přihlášení, Firebase Authentication, se zpracovává ve
 Spojených státech.
 
 To je skutečná změna v příběhu o soukromí a zaslouží si být řečena na rovinu, ne

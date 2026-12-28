@@ -219,15 +219,17 @@ objetivo e a última mensagem, um sítio para a chave que não seja `localStorag
 um desconhecido não mexa no tablet entre sets, e a camada das mil pequenas decisões sobre o que
 acontece quando a wi-fi da sala cai a meio do set.
 
-É isso que é o [live.tips](https://github.com/mekedron/live.tips) — exatamente esta arquitetura,
-acabada, com licença MIT. A chave restrita com aquelas cinco permissões — mais *Charges: Read*, para
-ver as gorjetas feitas num leitor de cartões —, o ciclo de cursor sobre `/v1/events`, a criação de
-Product/Price/Payment Link — tudo a correr no dispositivo do artista, contra a conta dele. Sem conta,
-não há servidor live.tips no caminho da Stripe; se iniciar sessão para usar um segundo dispositivo, a
-chave e a sondagem passam para o nosso. Na versão para navegador sem conta, a chave fica mesmo no
-armazenamento do próprio navegador, por isso use uma app instalada sempre que puder. Não há saldo
-live.tips em lado nenhum, coisa que escrevemos à parte em
-[como o live.tips lida com o dinheiro](post:how-live-tips-handles-money).
+É isso que é o [live.tips](https://github.com/mekedron/live.tips) — exatamente esta
+arquitetura, acabada, com licença MIT. A chave restrita com aquelas cinco permissões — mais
+*Charges: Read*, para ver as gorjetas feitas num leitor de cartões —, o ciclo de cursor sobre
+`/v1/events`, a criação de Product/Price/Payment Link — tudo a correr no dispositivo do
+artista, contra a conta dele. Sem conta, não há servidor live.tips no caminho da Stripe; se
+iniciar sessão para usar um segundo dispositivo, a chave que liga continua a ficar nos seus
+dispositivos, e as suas gorjetas são guardadas no nosso servidor, comunicadas por um webhook, a
+não ser que seja um convidado. Na versão para navegador, a chave fica mesmo no armazenamento do
+próprio navegador, por isso use uma app instalada sempre que puder. Não há saldo live.tips em
+lado nenhum, coisa que escrevemos à parte em [como o live.tips lida com o
+dinheiro](post:how-live-tips-handles-money).
 
 Leia o código, leve as peças que quiser, ou simplesmente use-o. A ideia deste artigo é que a
 arquitetura não é um segredo nem é difícil: **a Stripe aloja o seu pote de gorjetas de graça, e uma

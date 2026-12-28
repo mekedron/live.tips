@@ -28,32 +28,38 @@ het geldpad, en de volgende twee secties zijn eerlijk over precies hoe.
 
 ## Je sleutels, en waar ze wonen
 
-Bij het instellen wordt om een *beperkte* Stripe-API-sleutel gevraagd, niet om een
-live secret key – die weigeren we ronduit. Beperkt betekent dat de sleutel twee
-dingen kan: de betaal-wat-je-wilt-fooienlink aanmaken en de betalingen in je account
-lezen. Hij kan je saldo niet lezen, geen uitbetalingen starten, geen
-terugbetalingen doen en geen geld verplaatsen. Hij *kan* wel betaalgegevens lezen, en
-daarin staat wat Stripe over de betaler weet, zoals een naam of een e-mailadres. Als hij
-morgen zou uitlekken, zou iemand fooienlinks in je account kunnen aanmaken en die gegevens
-kunnen lezen tot je de sleutel intrekt. Dat is het beschermen waard.
+Bij het instellen wordt om een *beperkte* Stripe-API-sleutel gevraagd, niet om een live secret
+key – die weigeren we ronduit. Beperkt betekent dat de sleutel maar een paar dingen kan: de
+betaal-wat-je-wilt-fooienlink aanmaken, de betalingen in je account lezen en, als je inlogt met
+Apple of Google, Stripes meldingen aan ons instellen. Hij kan je saldo niet lezen, geen
+uitbetalingen starten, geen terugbetalingen doen en geen geld verplaatsen. Hij *kan* wel
+betaalgegevens lezen, en daarin staat wat Stripe over de betaler weet, zoals een naam of een
+e-mailadres. Als hij morgen zou uitlekken, zou iemand fooienlinks in je account kunnen aanmaken
+en die gegevens kunnen lezen tot je de sleutel intrekt. Dat is het beschermen waard.
 
-**Zonder account bereikt die sleutel ons nooit.** Hij zit in de sleutelbos
-van je eigen apparaat en wordt uitsluitend via TLS naar `api.stripe.com` gestuurd.
-In de browserversie is er geen sleutelbos: de sleutel staat in de eigen opslag van die
-browser, en dat is zwakkere bescherming, dus gebruik die alleen op een apparaat dat je
-vertrouwt. Zolang je alleen Stripe gebruikt, ziet geen live.tips-server je sleutel of je
-fooien. De app haalt wel openbare wisselkoersen op en laadt de Firebase-software van
-Google, en geen van beide krijgt een sleutel of een fooi.
+**De sleutel die je koppelt, blijft op je eigen apparaten, ingelogd of niet.** Hij zit in de
+eigen sleutelbos van het apparaat, en de app gebruikt hem alleen om via TLS met
+`api.stripe.com` te praten. In de browserversie is er geen sleutelbos: de sleutel staat in de
+eigen opslag van die browser, en dat is zwakkere bescherming, dus gebruik die alleen op een
+apparaat dat je vertrouwt. Zolang je alleen Stripe en geen account gebruikt, ziet geen
+live.tips-server je sleutel of je fooien. De app haalt wel openbare wisselkoersen op en laadt
+de Firebase-software van Google, en geen van beide krijgt een sleutel of een fooi.
 
-**Als je inlogt, verhuist de sleutel naar ons** – want een sleutel die alleen op één
-telefoon bestaat, kan de tablet op het podium niet ook bedienen. We versleutelen hem
-(een AES-256-sleutel per geheim, die zelf door Google Cloud KMS wordt ingepakt) en
-bewaren hem op een plek waar geen enkel account hem kan teruglezen, zelfs het jouwe
-niet, en waar een blik op de database alleen versleutelde tekst laat zien. Onze
-functions kunnen hem ontsleutelen, omdat ze hem gebruiken om namens jou met Stripe te
-praten. Dat is het enige waarvoor ze hem gebruiken, en hij wordt nooit meer aan een
-apparaat gegeven. Zeg het ronduit: inloggen zet een live.tips-server in het pad
-tussen Stripe en je fooiengeschiedenis. Nooit het geld — de gegevens.
+**Als je inlogt, blijft de sleutel nog steeds bij jou.** De tablet op het podium krijgt hem
+alleen als jij hem daar zet: je plakt hem, of je scant een code en de sleutel reist versleuteld
+tussen je twee apparaten. Onderweg gaat hij via onze server, en wij kunnen hem niet openen. Als
+je inlogt met Apple of Google, krijgen wij in plaats daarvan een *ondertekeningsgeheim* van
+Stripe. Het bewijst dat een melding van een betaling echt van Stripe kwam, en het opent niets
+in je account. We bewaren het versleuteld. Zeg de rest ronduit: inloggen zet een
+live.tips-server in het pad tussen Stripe en je fooiengeschiedenis. Nooit het geld — de
+gegevens.
+
+**Eerdere versies deden het anders.** Die verhuisden de sleutel van een ingelogde artiest naar
+onze server. Heb je Stripe op die manier gekoppeld, dan staat de sleutel daar nog, versleuteld
+(een AES-256-sleutel per geheim, die zelf door Google Cloud KMS wordt ingepakt), en gebruiken
+onze functions hem alleen om namens jou met Stripe te praten. Hij verdwijnt wanneer je in de
+huidige app een nieuwe sleutel koppelt. De app zal je dat vragen, en zal de dag tonen waarna we
+de sleutels verwijderen die over zijn.
 
 ## De servers, en wat ze niet kunnen
 
@@ -70,13 +76,13 @@ alles waar niemand voor terugkwam, wordt binnen ongeveer 70 minuten opgeruimd. H
 geld en verwijdert zichzelf na 90 dagen inactiviteit. Als je alleen Stripe gebruikt en nooit
 inlogt, ziet de relay nooit een fooi.
 
-**De Stripe-kant** bestaat pas zodra je inlogt. Omdat je sleutel nu bij ons woont,
-vraagt je app een klein stel functies van ons om je fooienlink aan te maken en je
-fooien te lezen, uit een vaste lijst met bewerkingen. Als je sleutel webhooks
-toestaat, meldt Stripe elke fooi ook rechtstreeks aan ons, zodat ook de fooien tussen
-sets door binnenkomen. Het is een kopie van een gebeurtenis, niet een kopie van het
-geld. Deze kant kan geen cent verplaatsen, en bedient alleen ooit het ene account
-waar hij bij hoort.
+**De Stripe-kant** bestaat pas zodra je inlogt met Apple of Google. Stripe meldt de betalingen
+op je account aan een adres van ons, zodat je fooien al je apparaten bereiken, ook die tussen
+sets door. Daar horen ook betalingen bij die geen fooien zijn: we lezen die meldingen om ze uit
+elkaar te houden en slaan van zulke betalingen niets op. Betalingen op een kaartlezer tellen
+allemaal als fooi. Het is een kopie van een gebeurtenis, niet een kopie van het geld. Deze kant
+kan geen cent verplaatsen. (Een gastaccount heeft zo'n adres niet: het apparaat vraagt het zelf
+aan Stripe en slaat de fooien op in het account.)
 
 Geen van beide servers kan een deel afromen, want geen van beide komt ook maar in de
 buurt van het geld. Het meeste wat een van beide kan doen is falen — en een opzet met
@@ -89,15 +95,14 @@ zoals het altijd was: je fooienpot, je sleutel en je fooiengeschiedenis staan op
 het apparaat. (Zet je Revolut, MobilePay of Monzo aan, dan bewaart de relay van hierboven
 ook je fooienpagina.) Er is nergens iets om je voor aan te melden.
 
-Inloggen – met Apple, met Google of als gast – kan nu wel, en dat bestaat om één
-reden: een tweede apparaat. Als de tablet op het podium en de telefoon in je zak
-dezelfde avond moeten tonen, moet er iets tussen zitten, en dat iets is Firestore, de
-database van Google. Je bands, instellingen en fooiengeschiedenis – namen en berichten van
-fans inbegrepen – wonen daar, en je Stripe-sleutel ook, versleuteld zoals hierboven. Geen
-enkele andere gebruiker kan jouw hoekje ervan lezen. Als beheerder kunnen wij dat technisch
-wel, en we gebruiken die toegang alleen om de dienst te laten draaien, te beveiligen en te
-repareren. Namen en berichten worden na 24 maanden verwijderd. Het inloggen zelf, Firebase
-Authentication, wordt verwerkt in de Verenigde Staten.
+Inloggen – met Apple, met Google of als gast – kan nu wel, en dat bestaat om één reden: een
+tweede apparaat. Als de tablet op het podium en de telefoon in je zak dezelfde avond moeten
+tonen, moet er iets tussen zitten, en dat iets is Firestore, de database van Google. Je bands,
+instellingen en fooiengeschiedenis – namen en berichten van fans inbegrepen – wonen daar. De
+Stripe-sleutel die je koppelt niet. Geen enkele andere gebruiker kan jouw hoekje ervan lezen.
+Als beheerder kunnen wij dat technisch wel, en we gebruiken die toegang alleen om de dienst te
+laten draaien, te beveiligen en te repareren. Namen en berichten worden na 24 maanden
+verwijderd. Het inloggen zelf, Firebase Authentication, wordt verwerkt in de Verenigde Staten.
 
 Dat is een echte verandering in het privacyverhaal, en die verdient het om ronduit
 gezegd te worden in plaats van ontdekt: zonder account en met alleen Stripe ziet geen

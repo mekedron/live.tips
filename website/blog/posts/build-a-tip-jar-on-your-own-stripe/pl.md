@@ -215,14 +215,16 @@ kursorem i backoffem, ekran, który widzi publiczność, z celem i ostatnią wia
 które nie nazywa się `localStorage`, blokada, żeby obcy nie grzebał w tablecie między setami, oraz warstwa
 tysiąca drobnych decyzji o tym, co się dzieje, gdy wi-fi klubu pada w środku setu.
 
-Tym właśnie jest [live.tips](https://github.com/mekedron/live.tips) — dokładnie ta architektura, dokończona,
-na licencji MIT. Klucz z ograniczeniami i tymi pięcioma uprawnieniami — plus *Charges: Read*, żeby widzieć
-napiwki zapłacone na terminalu kartowym — pętla kursora na `/v1/events`, tworzenie Product/Price/Payment
-Link — wszystko działa na urządzeniu artysty, na jego własnym koncie. Bez konta w ścieżce Stripe nie ma
-serwera live.tips; jeśli zalogujesz się dla drugiego urządzenia, klucz i odpytywanie Stripe przenoszą się na
-nasz serwer. W wersji przeglądarkowej bez konta klucz jednak leży we własnej pamięci przeglądarki, więc tam,
-gdzie możesz, używaj zainstalowanej aplikacji. Salda live.tips nie ma nigdzie, o czym pisaliśmy osobno w [jak
-live.tips obchodzi się z pieniędzmi](post:how-live-tips-handles-money).
+Tym właśnie jest [live.tips](https://github.com/mekedron/live.tips) — dokładnie ta
+architektura, dokończona, na licencji MIT. Ograniczony klucz z tymi pięcioma uprawnieniami —
+plus *Charges: Read*, żeby widzieć napiwki zapłacone na terminalu kartowym — pętla kursora na
+`/v1/events`, tworzenie Product/Price/Payment Link — wszystko działa na urządzeniu artysty, na
+jego własnym koncie. Bez konta w ścieżce Stripe nie ma serwera live.tips; jeśli zalogujesz się
+dla drugiego urządzenia, klucz, który podłączasz, nadal zostaje na twoich urządzeniach, a twoje
+napiwki są zapisywane na naszym serwerze, zgłaszane przez webhook, chyba że jesteś gościem. W
+wersji przeglądarkowej klucz jednak leży we własnej pamięci przeglądarki, więc tam, gdzie
+możesz, używaj zainstalowanej aplikacji. Salda live.tips nie ma nigdzie, o czym pisaliśmy
+osobno w [jak live.tips obchodzi się z pieniędzmi](post:how-live-tips-handles-money).
 
 Przeczytaj źródła, weź, co ci potrzebne, albo po prostu tego użyj. Sens tego wpisu jest taki, że architektura
 nie jest ani tajemnicą, ani czymś trudnym: **Stripe zahostuje twój słoik na napiwki za darmo, a klucz z

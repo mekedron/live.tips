@@ -131,14 +131,15 @@ staðfesta greiðslu, svo þessi þjórfé birtast á sviðsskjánum þínum mer
 eða ekki. Þú stemmir af á móti þínu eigin bankaappi. Það er verðið fyrir að enginn
 standi í miðjunni, og við prentum það frekar hér en að grafa það.
 
-Kortaþjórfé er staðfesta leiðin, og þau fara í gegnum Stripe. Það þýðir
-Stripe-reikning í þínu nafni — Stripe gerir sína eigin auðkennisstaðfestingu, eins
-og hver eftirlitsskyldur greiðslumiðlari verður að gera. Það sem það þýðir ekki er
-reikningur hjá *okkur*: þú býrð til takmarkaðan API-lykil, límir hann inn, og appið
-les þjórféð þitt beint frá `api.stripe.com`, án nokkurs live.tips-þjóns á milli. Þú
-*getur* skráð þig inn, ef þú vilt að hljómsveitirnar þínar og sagan þín fylgi þér yfir á
-annað tæki — þá eru lykillinn þinn, dulkóðaður, og þjórfjársagan þín geymd á þjóninum
-okkar. En ekkert biður þig um það, og útskráð er sjálfgefið. Við skrifuðum alla
+Kortaþjórfé er staðfesta leiðin, og það fer í gegnum Stripe. Það þýðir Stripe-reikning í þínu
+nafni — Stripe gerir sína eigin auðkennisstaðfestingu, eins og hver eftirlitsskyldur
+greiðslumiðlari verður að gera. Það sem það þýðir ekki er reikningur hjá *okkur*: þú býrð til
+takmarkaðan API-lykil, límir hann inn, og appið les þjórféð þitt beint frá `api.stripe.com`, án
+nokkurs live.tips-þjóns á milli. Þú *getur* skráð þig inn, ef þú vilt að hljómsveitirnar þínar
+og sagan þín fylgi þér yfir á annað tæki — þá er þjórfjársagan þín geymd á þjóninum okkar, en
+lykillinn sem þú tengir verður áfram í þínum eigin tækjum. Með Apple- eða Google-aðgangi
+tilkynnir Stripe þjóninum okkar líka um greiðslurnar þínar; gestaaðgangur hefur engar slíkar
+tilkynningar. En ekkert biður þig um það, og útskráð er sjálfgefið. Við skrifuðum alla
 peningaleiðina í [hvernig live.tips meðhöndlar peninga](post:how-live-tips-handles-money).
 
 ## Allt á einni síðu

@@ -28,31 +28,38 @@ hvernig.
 
 ## Lyklarnir þínir, og hvar þeir búa
 
-Uppsetningin biður um *takmarkaðan* Stripe API-lykil, ekki virkan leynilykil — slíkum
-höfnum við umsvifalaust. Takmarkaður þýðir að lykillinn getur gert tvennt: búið til
-borgaðu-það-sem-þú-vilt-þjórfétengil og lesið greiðslurnar á reikningnum þínum. Hann
-getur ekki lesið innistæðuna þína, ræst útborganir, gefið út endurgreiðslur eða fært
-peninga. Hann *getur* lesið greiðslufærslur, og í þeim er það sem Stripe veit um
-greiðandann, svo sem nafn eða netfang. Ef hann læki á morgun gæti einhver búið til
-þjórfétengla á reikningnum þínum og lesið þær færslur þar til þú afturkallaðir lykilinn.
-Það er þess virði að vernda.
+Uppsetningin biður um *takmarkaðan* Stripe API-lykil, ekki virkan leynilykil — slíkum höfnum
+við umsvifalaust. Takmarkaður þýðir að lykillinn getur aðeins gert fáeina hluti: búið til
+borgaðu-það-sem-þú-vilt-þjórfétengil, lesið greiðslurnar á reikningnum þínum og, ef þú skráir
+þig inn með Apple eða Google, sett upp tilkynningar Stripe til okkar. Hann getur ekki lesið
+innistæðuna þína, ræst útborganir, gefið út endurgreiðslur eða fært peninga. Hann *getur* lesið
+greiðslufærslur, og í þeim er það sem Stripe veit um greiðandann, svo sem nafn eða netfang. Ef
+hann læki á morgun gæti einhver búið til þjórfétengla á reikningnum þínum og lesið þær færslur
+þar til þú afturkallaðir lykilinn. Það er þess virði að vernda.
 
-**Án aðgangs berst sá lykill aldrei til okkar.** Hann situr í lyklakippu tækisins sjálfs
-og er aðeins nokkurn tíma sendur til `api.stripe.com` um TLS. Í vafraútgáfunni er engin
-lyklakippa: lykillinn situr í geymslu þess vafra, sem er veikari vörn, svo notaðu hana
-aðeins í tæki sem þú treystir. Svo lengi sem þú notar eingöngu Stripe sér enginn
-live.tips-þjónn lykilinn þinn eða þjórféð þitt. Appið sækir reyndar opinbert
-gjaldmiðlagengi og hleður Firebase-hugbúnaði Google, en hvorugt fær lykil eða þjórfé.
+**Lykillinn sem þú tengir verður áfram í þínum eigin tækjum, hvort sem þú ert innskráð(ur) eða
+ekki.** Hann situr í lyklakippu tækisins sjálfs, og appið notar hann aðeins til að tala við
+`api.stripe.com` um TLS. Í vafraútgáfunni er engin lyklakippa: lykillinn situr í geymslu þess
+vafra, sem er veikari vörn, svo notaðu hana aðeins í tæki sem þú treystir. Svo lengi sem þú
+notar eingöngu Stripe og engan aðgang sér enginn live.tips-þjónn lykilinn þinn eða þjórféð
+þitt. Appið sækir reyndar opinbert gjaldmiðlagengi og hleður Firebase-hugbúnaði Google, en
+hvorugt fær lykil eða þjórfé.
 
-**Þegar þú skráir þig inn færist lykillinn til okkar** — því lykill sem er aðeins til í
-einum síma getur ekki líka þjónað spjaldtölvunni á sviðinu. Við dulkóðum hann
-(AES-256-lykill fyrir hvert leyndarmál, sem er sjálfur pakkaður inn af Google Cloud KMS)
-og geymum hann þar sem enginn aðgangur getur lesið hann til baka, ekki einu sinni þinn
-eigin, og þar sem sá sem kíkir í gagnagrunninn sér aðeins dulkóðaðan texta. Föllin okkar
-geta afkóðað hann, því þau nota hann til að tala við Stripe fyrir þína hönd. Það er það
-eina sem þau nota hann til, og hann er aldrei afhentur tæki aftur. Sagt umbúðalaust:
-innskráning setur live.tips-þjón á leiðina milli Stripe og þjórfjársögunnar þinnar.
-Aldrei peningana — gögnin.
+**Þegar þú skráir þig inn verður lykillinn samt áfram hjá þér.** Spjaldtölvan á sviðinu fær
+hann aðeins ef þú setur hann þangað: þú límir hann inn, eða þú skannar kóða og lykillinn
+ferðast dulkóðaður milli tækjanna þinna tveggja. Hann fer í gegnum þjóninn okkar á leiðinni, og
+við getum ekki opnað hann. Ef þú skráir þig inn með Apple eða Google fáum við í staðinn
+*staðfestingarleyndarmál* frá Stripe. Það sannar að tilkynning um greiðslu hafi raunverulega
+komið frá Stripe, og það opnar ekkert á reikningnum þínum. Við geymum það dulkóðað. Afgangurinn
+sagður umbúðalaust: innskráning setur live.tips-þjón á leiðina milli Stripe og þjórfjársögunnar
+þinnar. Aldrei peningana — gögnin.
+
+**Eldri útgáfur gerðu þetta öðruvísi.** Þær færðu lykil innskráðs listamanns yfir á þjóninn
+okkar. Ef þú tengdir Stripe þannig er lykillinn þar enn, dulkóðaður (AES-256-lykill fyrir hvert
+leyndarmál, sem er sjálfur pakkaður inn af Google Cloud KMS), og föllin okkar nota hann aðeins
+til að tala við Stripe fyrir þína hönd. Hann hverfur þegar þú tengir nýjan lykil í núverandi
+útgáfu appsins. Appið mun biðja þig um það, og það mun sýna síðasta daginn; eftir hann eyðum
+við þeim lyklum sem eftir eru.
 
 ## Þjónarnir, og hvað þeir geta ekki gert
 
@@ -68,13 +75,13 @@ kom aftur eftir er sópað burt innan um 70 mínútna. Hann sér enga peninga og
 sér eftir 90 daga aðgerðaleysi. Ef þú notar aðeins Stripe og skráir þig aldrei inn sér
 milliliðurinn aldrei þjórfé.
 
-**Stripe-hliðin** er aðeins til þegar þú hefur skráð þig inn. Af því að lykillinn þinn
-býr nú hjá okkur biður appið þitt nokkur lítil föll hjá okkur um að búa til
-þjórfétengilinn þinn og lesa þjórféð þitt, eftir föstum lista yfir aðgerðir. Ef lykillinn
-þinn leyfir vefkróka tilkynnir Stripe okkur líka hvert þjórfé beint, svo það sem berst á
-milli setta skilar sér líka. Þetta er afrit af viðburði, ekki afrit af peningunum. Það
-getur ekki fært einn eyri, og það þjónar aldrei öðrum aðgangi en þeim eina sem það
-tilheyrir.
+**Stripe-hliðin** er aðeins til þegar þú hefur skráð þig inn með Apple eða Google. Stripe
+tilkynnir greiðslurnar á reikningnum þínum á vistfang hjá okkur, svo þjórféð þitt berist í öll
+tækin þín, líka það sem kemur á milli setta. Þar með taldar eru greiðslur sem eru ekki þjórfé:
+við lesum þær tilkynningar til að greina þær að og geymum ekkert af þeim. Greiðslur á
+kortalesara teljast allar þjórfé. Þetta er afrit af viðburði, ekki afrit af peningunum. Það
+getur ekki fært einn eyri. (Gestaaðgangur hefur ekkert slíkt vistfang: tæki hans spyr Stripe
+sjálft og vistar þjórféð í aðganginum.)
 
 Hvorugur þjónninn getur tekið þóknun, því hvorugur er neins staðar nálægt peningunum. Það
 mesta sem hvor um sig getur gert er að bila — og uppsetning sem notar eingöngu Stripe og
@@ -87,15 +94,14 @@ Forritið ræsist enn í tækisbundið snið, alveg eins og það hefur alltaf g
 MobilePay eða Monzo og milliliðurinn hér að ofan geymir þjórfésíðuna þína líka.) Það er
 ekkert að skrá sig fyrir.
 
-Að skrá sig inn — með Apple, með Google eða sem gestur — er nú mögulegt, og það er
-til af einni ástæðu: annað tæki. Ef spjaldtölvan á sviðinu og síminn í vasanum þínum
-eiga að sýna sama kvöldið verður eitthvað að sitja á milli þeirra, og það eitthvað er
-Firestore, gagnagrunnur Google. Hljómsveitirnar þínar, stillingarnar og þjórfjársagan —
-þar með talin nöfn og skilaboð aðdáenda — búa þar, og það gerir Stripe-lykillinn þinn
-líka, dulkóðaður eins og að ofan. Enginn annar notandi getur lesið þitt horn af honum. Sem
-rekstraraðili getum við það tæknilega séð, og við notum þann aðgang aðeins til að reka,
-tryggja og lagfæra þjónustuna. Nöfn og skilaboð eru fjarlægð eftir 24 mánuði. Innskráningin
-sjálf, Firebase Authentication, er unnin í Bandaríkjunum.
+Að skrá sig inn — með Apple, með Google eða sem gestur — er nú mögulegt, og það er til af einni
+ástæðu: annað tæki. Ef spjaldtölvan á sviðinu og síminn í vasanum þínum eiga að sýna sama
+kvöldið verður eitthvað að sitja á milli þeirra, og það eitthvað er Firestore, gagnagrunnur
+Google. Hljómsveitirnar þínar, stillingarnar og þjórfjársagan — þar með talin nöfn og skilaboð
+aðdáenda — búa þar. Stripe-lykillinn sem þú tengir gerir það ekki. Enginn annar notandi getur
+lesið þitt horn af honum. Sem rekstraraðili getum við það tæknilega séð, og við notum þann
+aðgang aðeins til að reka, tryggja og lagfæra þjónustuna. Nöfn og skilaboð eru fjarlægð eftir
+24 mánuði. Innskráningin sjálf, Firebase Authentication, er unnin í Bandaríkjunum.
 
 Það er raunveruleg breyting á persónuverndarsögunni og hún á skilið að vera sögð
 umbúðalaust frekar en að uppgötvast: án aðgangs og með Stripe eingöngu sér enginn

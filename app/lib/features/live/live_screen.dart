@@ -15,6 +15,7 @@ import '../../core/theme.dart';
 import '../../data/tip_channel.dart';
 import '../../domain/live_session.dart';
 import '../../domain/stage_settings.dart';
+import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/notifications_providers.dart';
 import '../../state/providers.dart';
@@ -51,6 +52,16 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   /// from the persisted [StageSettings.railWidth] on first paint; committed
   /// back to settings on release (see [_commitRailWidth]).
   double? _railWidth;
+
+  /// How far the banners under the controls push the stage's numbers down.
+  double _bannerHeight = 0;
+  final _bannerKey = GlobalKey();
+
+  void _measureBanner() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final height = _bannerKey.currentContext?.size?.height ?? 0;
+        if (height != _bannerHeight) setState(() => _bannerHeight = height);
+      });
 
   void _onRailResize(double width) => setState(() => _railWidth = width);
 
@@ -108,7 +119,30 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     super.dispose();
   }
 
+  /// The set is being stopped from this page, which shows the summary and then
+  /// closes itself.
+  bool _stopping = false;
+
+  /// The last set whose summary was shown. "Stop" can be tapped again, also on
+  /// a stage that was reopened while the first stop still waits.
+  /// The object and not its id: a set that was joined again has the same id,
+  /// and its own summary.
+  static LiveSession? _summaryShownFor;
+
+  /// Closes [stage] and no other page: by the time this runs, something may lie
+  /// on top of the stage, or the stage may be gone.
+  static void _close(NavigatorState navigator, ModalRoute<Object?> stage) {
+    if (stage.isCurrent) {
+      navigator.pop();
+    } else if (stage.isActive) {
+      navigator.removeRoute(stage);
+    }
+  }
+
   Future<void> _confirmStop() async {
+    if (_stopping) return;
+    final navigator = Navigator.of(context);
+    final stage = ModalRoute.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -126,14 +160,44 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
-    final session = await ref.read(liveSessionProvider.notifier).stop();
-    if (!mounted || session == null) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => _SessionSummaryDialog(session: session),
-    );
-    if (mounted) Navigator.of(context).pop();
+    if (confirmed != true || !mounted) return;
+    _stopping = true;
+    // The summary names a fan, so it is only for the artist who played. Someone
+    // else may be here before it opens, or while it is open.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final account = accountsDirectoryProvider.select((d) => d.activeAccountId);
+    final artist = container.read(account);
+    DialogRoute<void>? summary;
+    final accountWatch = container.listen(account, (_, now) {
+      final open = summary;
+      if (now != artist && open != null) _close(navigator, open);
+    });
+    try {
+      LiveSession? session;
+      try {
+        session = await container.read(liveSessionProvider.notifier).stop();
+      } catch (e) {
+        // The set is over all the same, and so is its stage.
+        debugPrint('live stage: stop failed: $e');
+      }
+      if (!navigator.mounted) return;
+      // Every question or sheet about the set goes with it. An artist who left
+      // the stage meanwhile gets the summary where they are now.
+      if (stage.isActive) navigator.popUntil((route) => route == stage);
+      if (session != null &&
+          !identical(session, _summaryShownFor) &&
+          container.read(account) == artist) {
+        final ended = _summaryShownFor = session;
+        summary = DialogRoute<void>(
+          context: navigator.context,
+          builder: (_) => _SessionSummaryDialog(session: ended),
+        );
+        await navigator.push(summary);
+      }
+      if (navigator.mounted) _close(navigator, stage);
+    } finally {
+      accountWatch.close();
+    }
   }
 
   Future<void> _handleBack() async {
@@ -143,6 +207,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       return;
     }
     if (live.locked) return; // locked = no navigation
+    if (_stopping) return _leaveStage(); // already answered
     final choice = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -166,7 +231,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     );
     if (!mounted) return;
     if (choice == 'leave') {
-      Navigator.of(context).pop();
+      _leaveStage();
     } else if (choice == 'stop') {
       await _confirmStop();
     }
@@ -178,7 +243,8 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   /// for the way back. The accidental path (system back / swipe) keeps its
   /// confirmation dialog in [_handleBack]; this arrow is the one-tap answer
   /// the artist reaches for on purpose.
-  void _leaveStage() => Navigator.of(context).pop();
+  void _leaveStage() =>
+      _close(Navigator.of(context), ModalRoute.of(context)!);
 
   // The lock button only shows where device auth exists (see canLock), so
   // locking just flips the flag — the OS prompt comes on unlock.
@@ -229,6 +295,11 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     );
 
     ref.listen<LiveState?>(liveSessionProvider, (previous, next) {
+      if (previous != null && next == null && !_stopping) {
+        // It ended elsewhere, and there is nothing to show here any more.
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        return;
+      }
       if (previous != null &&
           next != null &&
           next.confettiTick > previous.confettiTick) {
@@ -281,6 +352,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
               // honest enough.
               final relayBanner =
                   live.relay == RelayHealth.down && !app.hasStripe;
+              final keyBanner = live.health == PollHealth.error &&
+                  (live.problem?.needsNewKey ?? false);
+              _measureBanner();
+              final media = MediaQuery.of(context);
               return Stack(
                 children: [
                   // ---- the stage itself, edge to edge ----
@@ -289,7 +364,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                         ? Padding(
                             padding: EdgeInsets.fromLTRB(
                               16,
-                              safeTop + 72,
+                              safeTop + 72 + _bannerHeight,
                               // wide: keep the numbers clear of the QR rail
                               wide ? railInset : 16,
                               wide ? 16 : 100,
@@ -301,18 +376,26 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                               config: effectiveStage,
                             ),
                           )
-                        : JarStageView(
-                            snapshot: StageSnapshot.fromState(live),
-                            tips: live.newTips,
-                            tipSerial: live.confettiTick,
-                            config: effectiveStage,
+                        // The numbers on the stage keep clear of the top inset.
+                        : MediaQuery(
+                            data: media.copyWith(
+                              padding: media.padding.copyWith(
+                                top: media.padding.top + _bannerHeight,
+                              ),
+                            ),
+                            child: JarStageView(
+                              snapshot: StageSnapshot.fromState(live),
+                              tips: live.newTips,
+                              tipSerial: live.confettiTick,
+                              config: effectiveStage,
+                            ),
                           ),
                   ),
                   // ---- wide: floating, drag-resizable QR + messages panel ----
                   if (wide && qrUrl != null)
                     Positioned(
                       right: 16,
-                      top: safeTop + 76,
+                      top: safeTop + 76 + _bannerHeight,
                       bottom: 16,
                       width: railWidth,
                       child: ResizableQrRail(
@@ -357,18 +440,19 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                                 startedAt: live.session.startedAt,
                                 compact: !wide,
                               ),
-                              if (wide) ...[
+                              // The banner below says more than a pill.
+                              if (keyBanner)
+                                const SizedBox.shrink()
+                              else if (wide) ...[
                                 const SizedBox(width: 8),
                                 _HealthPill(
                                   health: live.health,
-                                  error: live.lastError,
                                   okLabel: okLabel,
                                 ),
                               ] else if (live.health != PollHealth.ok) ...[
                                 const SizedBox(width: 8),
                                 _HealthPill(
                                   health: live.health,
-                                  error: live.lastError,
                                   okLabel: okLabel,
                                   dotOnly: true,
                                 ),
@@ -419,7 +503,22 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                                 ),
                             ],
                           ),
-                          if (relayBanner) const _RelayDownBanner(),
+                          Column(
+                            key: _bannerKey,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (relayBanner)
+                                _StageBanner(
+                                  icon: Icons.wifi_off_rounded,
+                                  text: context.s.t('live.relay_down_banner'),
+                                ),
+                              if (keyBanner)
+                                _StageBanner(
+                                  icon: Icons.key_off_rounded,
+                                  text: context.s.t('live.stripe_dead_banner'),
+                                ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -627,13 +726,11 @@ class _PulsingDotState extends State<_PulsingDot>
 class _HealthPill extends StatelessWidget {
   const _HealthPill({
     required this.health,
-    this.error,
     this.dotOnly = false,
     required this.okLabel,
   });
 
   final PollHealth health;
-  final String? error;
   final bool dotOnly;
 
   /// What "everything is fine" means for this session — "Watching Stripe"
@@ -650,7 +747,7 @@ class _HealthPill extends StatelessWidget {
       ),
       PollHealth.error => (
         const Color(0xFFFF6B5E),
-        error ?? context.s.t('live.connection_trouble'),
+        context.s.t('live.connection_trouble'),
       ),
     };
     return _StatusPill(color: color, label: label, dotOnly: dotOnly);
@@ -758,12 +855,15 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
-/// Full-width banner for the worst case: a relay-only session whose feed is
-/// down. Fans can still pay (the fan page itself is fine) but NOTHING will
-/// appear on stage until the socket comes back — the artist must know, so
-/// this is deliberately louder than a pill.
-class _RelayDownBanner extends StatelessWidget {
-  const _RelayDownBanner();
+/// Full-width banner for the worst cases: a relay-only session whose feed is
+/// down, and a Stripe key that does not work. Fans can still pay, but their
+/// tips will not appear on stage — the artist must know, so this is
+/// deliberately louder than a pill.
+class _StageBanner extends StatelessWidget {
+  const _StageBanner({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
 
   static const _amber = Color(0xFFFFC24D);
 
@@ -779,11 +879,11 @@ class _RelayDownBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off_rounded, size: 18, color: _amber),
+          Icon(icon, size: 18, color: _amber),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              context.s.t('live.relay_down_banner'),
+              text,
               style: outfitStyle(13, Colors.white.withValues(alpha: 0.9)),
             ),
           ),

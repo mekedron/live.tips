@@ -21,7 +21,7 @@ API key can start collecting tips. This document captures what a Stripe App
 
    ```
    https://dashboard.stripe.com/apikeys/create
-     ?name=live.tips%20app
+     ?name=live.tips
      &permissions[0]=rak_bucket_checkout_read     # Checkout Sessions: Read
      &permissions[1]=rak_event_read               # Events: Read
      &permissions[2]=rak_bucket_payment_links_write

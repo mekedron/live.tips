@@ -133,8 +133,8 @@ void main() {
     expect(
         tester.getTopLeft(link).dy,
         greaterThan(tester
-            .getBottomLeft(find.text('Open source · with no account, your key '
-                'never leaves this device'))
+            .getBottomLeft(find.text('Open source · your Stripe key stays on '
+                'your own devices'))
             .dy));
 
     await tester.tap(link);

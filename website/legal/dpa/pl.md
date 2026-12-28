@@ -1,15 +1,16 @@
 ---
 title: Umowa powierzenia przetwarzania danych
 description: Gdy fan zostawia artyście imię lub wiadomość, o celu decyduje artysta, a live.tips przetwarza te dane dla niego. Ta umowa określa, co wolno nam robić z tymi danymi, a czego nie, zgodnie z wymogami art. 28 RODO.
-updated: 2026-12-23
-updated_label: Ostatnia aktualizacja 23 grudnia 2026
+updated: 2026-12-27
+updated_label: Ostatnia aktualizacja 27 grudnia 2026
 ---
 
 Ta umowa jest częścią [Warunków korzystania](/pl/terms/). Obowiązuje między **Tobą, artystą**
 (administratorem), a **Nikitą Rabykinem**, operatorem live.tips (podmiotem przetwarzającym),
-zawsze, gdy dane osobowe Twoich fanów przechodzą przez serwer live.tips. Akceptujesz ją razem z
-warunkami, gdy tworzysz konto lub stronę napiwków. Jeśli używasz tylko Stripe i nie masz konta,
-nic nie przechodzi przez nasz serwer i ta umowa nie ma czego obejmować.
+zawsze, gdy dane osobowe Twoich fanów przechodzą przez serwer live.tips. W tej umowie „Twoi
+fani” oznaczają także inne osoby, które płacą przez Twoje konto Stripe. Akceptujesz ją razem z
+warunkami, w sposób opisany w warunkach. Jeśli używasz tylko Stripe i nie masz konta, nic nie
+przechodzi przez nasz serwer i ta umowa nie ma czego obejmować.
 
 ## Co przetwarzamy dla Ciebie
 
@@ -17,8 +18,9 @@ nic nie przechodzi przez nasz serwer i ta umowa nie ma czego obejmować.
 | --- | --- |
 | **Cel** | Pokazywanie napiwków i próśb o piosenki na Twoim ekranie, powiadamianie Cię i prowadzenie historii Twoich napiwków |
 | **Co z nimi robimy** | Odbieramy, przechowujemy, wyświetlamy, wysyłamy na Twoje urządzenia, usuwamy |
-| **Czyje dane** | Twoich fanów |
-| **Jakie dane** | Imię lub pseudonim, wiadomość, kwota, waluta, czas, metoda płatności, piosenka, o którą poproszono |
+| **Czyje dane** | Twoich fanów i innych osób, które płacą przez Twoje konto Stripe |
+| **Jakie dane** | Imię lub pseudonim, wiadomość, kwota, waluta, czas, metoda płatności, numer referencyjny płatności w Stripe, piosenka, o którą poproszono |
+| **Płatności, które nie są napiwkami** | Jeśli logujesz się przez Apple lub Google i podłączasz Stripe w aktualnej wersji aplikacji, Stripe zgłasza nam każdą zakończoną sesję płatności (checkout) i każdą udaną płatność na Twoim koncie, wraz z tym, co wie o płacącym. Dopóki nadal przechowujemy klucz Stripe z wcześniejszej wersji aplikacji, nasz serwer także natrafia na te płatności, gdy odczytuje Twoje napiwki, a jeśli ten klucz pozwalał na webhook, zgłasza nam je także Stripe. Odczytujemy je tylko po to, żeby znaleźć Twoje napiwki, i nie zapisujemy niczego z pozostałych. Każda płatność z terminala kartowego liczy się jako napiwek |
 | **Jak długo** | Dopóki korzystasz z usługi. Imiona i wiadomości są usuwane po 24 miesiącach. Na stronie napiwków bez konta niedostarczone napiwki są usuwane w ciągu około 70 minut |
 
 Nie prosimy fanów o dane wrażliwe. Fan może mimo to napisać w wiadomości coś wrażliwego, więc
@@ -27,9 +29,10 @@ nie zachęcaj do tego.
 ## Za co odpowiadasz Ty
 
 Dbasz o to, żeby wolno Ci było zbierać te dane i żeby Twoi fani zostali o tym poinformowani.
-Najważniejsze informacje przekazuje im za Ciebie strona napiwków. Strona płatności Stripe
-wyświetla się w ramach Twojego własnego konta Stripe. Na pytania fanów o ich dane odpowiadasz
-Ty, a my pomagamy.
+Najważniejsze informacje przekazuje im za Ciebie strona napiwków. Osoby, które płacą Ci za coś
+innego, nie widzą tej strony, więc informujesz je sam. Strona płatności Stripe wyświetla się w
+ramach Twojego własnego konta Stripe. Na pytania fanów o ich dane odpowiadasz Ty, a my
+pomagamy.
 
 ## Do czego się zobowiązujemy
 
@@ -41,8 +44,11 @@ Ty, a my pomagamy.
 2. **Poufność.** Każdy, kto ma dostęp do danych, jest zobowiązany do zachowania ich w poufności.
    Dziś jest to jedna osoba, operator.
 3. **Bezpieczeństwo.** Dane są szyfrowane podczas przesyłania i w spoczynku. Konta są
-   rozdzielone regułami dostępu. Klucze Stripe są szyfrowane po raz drugi kluczem przechowywanym
-   w Google Cloud KMS. Kod jest publiczny.
+   rozdzielone regułami dostępu. Klucz Stripe, który podłączasz w aktualnej wersji aplikacji,
+   zostaje na Twoich urządzeniach, a nasz serwer nie może go odczytać. Sekrety podpisujące
+   Twoich webhooków oraz klucze Stripe z wcześniejszych wersji aplikacji, które nadal
+   przechowujemy, są szyfrowane po raz drugi kluczem przechowywanym w Google Cloud KMS. Kod
+   jest publiczny.
 4. **Prawa Twoich fanów.** Pomagamy Ci odpowiadać na żądania wglądu w dane, ich sprostowania,
    usunięcia, ograniczenia lub przeniesienia albo zaprzestania ich używania.
 5. **Incydenty bezpieczeństwa.** Jeśli dowiemy się o naruszeniu, które dotyczy danych Twoich

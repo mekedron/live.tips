@@ -30,30 +30,37 @@ sobre cómo exactamente.
 ## Tus claves, y dónde viven
 
 La configuración pide una clave de API de Stripe *restringida*, no una clave secreta de
-producción — esas las rechazamos de plano. Restringida significa que la clave sabe hacer
-dos cosas: crear el enlace de propina de paga-lo-que-quieras y leer los pagos de tu
-cuenta. No puede leer tu saldo, iniciar transferencias, emitir reembolsos ni mover dinero.
-*Sí* puede leer los registros de pago, y esos incluyen lo que Stripe sabe del pagador, como un
-nombre o una dirección de correo. Si se filtrara mañana, alguien podría crear enlaces de propina
-en tu cuenta y leer esos registros hasta que revocaras la clave. Eso merece protegerse.
+producción — esas las rechazamos de plano. Restringida significa que la clave solo puede hacer
+unas pocas cosas: crear el enlace de propina de paga-lo-que-quieras, leer los pagos de tu
+cuenta y, si inicias sesión con Apple o Google, configurar los avisos que Stripe nos envía. No
+puede leer tu saldo, iniciar transferencias, emitir reembolsos ni mover dinero. *Sí* puede leer
+los registros de pago, y esos incluyen lo que Stripe sabe del pagador, como un nombre o una
+dirección de correo. Si se filtrara mañana, alguien podría crear enlaces de propina en tu
+cuenta y leer esos registros hasta que revocaras la clave. Eso merece protegerse.
 
-**Sin cuenta, esa clave nunca llega a nosotros.** Se aloja en el llavero del propio
-dispositivo y solo se envía a `api.stripe.com`, siempre por TLS. En la versión de navegador no
-hay llavero: la clave está en el almacenamiento del propio navegador, que ofrece una protección
-más débil, así que úsala solo en un dispositivo en el que confíes. Mientras uses solo Stripe,
-ningún servidor de live.tips ve tu clave ni tus propinas. La app sí consulta tipos de cambio
-públicos y carga el software Firebase de Google, y a ninguno de los dos se le entrega una clave
-ni una propina.
+**La clave que conectas se queda en tus propios dispositivos, con sesión iniciada o sin ella.**
+Se aloja en el llavero del propio dispositivo, y la app la usa solo para hablar con
+`api.stripe.com` por TLS. En la versión de navegador no hay llavero: la clave está en el
+almacenamiento de ese mismo navegador, que ofrece una protección más débil, así que úsala solo
+en un dispositivo en el que confíes. Mientras uses solo Stripe y ninguna cuenta, ningún
+servidor de live.tips ve tu clave ni tus propinas. La app sí consulta tipos de cambio públicos
+y carga el software Firebase de Google, y a ninguno de los dos se le entrega una clave ni una
+propina.
 
-**Al iniciar sesión, la clave se traslada a nosotros** — porque una clave que solo existe
-en un móvil no puede servir también a la tablet del escenario. La ciframos (una clave
-AES-256 por secreto, envuelta a su vez por Google Cloud KMS) y la guardamos donde ninguna
-cuenta puede volver a leerla, ni siquiera la tuya, y donde un vistazo a la base de datos
-solo muestra texto cifrado. Nuestras funciones pueden descifrarla, porque la usan para
-hablar con Stripe en tu nombre. Es lo único para lo que la usan, y no se vuelve a
-entregar nunca a un dispositivo. Dígase con claridad: iniciar sesión pone un servidor de
-live.tips en el camino entre Stripe y tu historial de propinas. Nunca el dinero — los
-datos.
+**Cuando inicias sesión, la clave sigue contigo.** La tablet del escenario la recibe solo si tú
+la pones ahí: la pegas, o escaneas un código y la clave viaja cifrada entre tus dos
+dispositivos. Por el camino pasa por nuestro servidor, y no podemos abrirla. Si inicias sesión
+con Apple o Google, lo que recibimos de Stripe es, en su lugar, un *secreto de firma*.
+Demuestra que el aviso de un pago vino realmente de Stripe, y no abre nada en tu cuenta. Lo
+conservamos cifrado. Dígase el resto con claridad: iniciar sesión pone un servidor de live.tips
+en el camino entre Stripe y tu historial de propinas. Nunca el dinero — los datos.
+
+**Las versiones anteriores lo hacían de otra manera.** Trasladaban a nuestro servidor la clave
+de un artista con sesión iniciada. Si conectaste Stripe de esa manera, la clave sigue ahí,
+cifrada (una clave AES-256 por secreto, envuelta a su vez por Google Cloud KMS), y nuestras
+funciones la usan solo para hablar con Stripe en tu nombre. Desaparece cuando conectas una
+clave nueva en la app actual. La app te lo pedirá, y te mostrará el día después del cual
+borramos las claves que queden.
 
 ## Los servidores, y lo que no pueden hacer
 
@@ -68,13 +75,13 @@ espera solo hasta que el dispositivo que tienes en el escenario la muestra, y lo
 vino a buscar se barre en unos 70 minutos. No ve dinero y se autoelimina tras 90 días de inactividad. Si
 solo usas Stripe y nunca inicias sesión, el relé nunca ve una propina.
 
-**El lado de Stripe** existe solo en cuanto inicias sesión. Como tu clave vive ahora con
-nosotros, tu app pide a un pequeño conjunto de funciones nuestras que creen tu enlace de
-propina y lean tus propinas, a partir de una lista fija de operaciones. Si tu clave
-permite webhooks, Stripe también nos informa directamente de cada propina, para que
-lleguen también las que caen entre una sesión y otra. Es una copia de un evento, no una
-copia del dinero. No puede mover ni un céntimo, y solo sirve a la única cuenta a la que
-pertenece.
+**El lado de Stripe** existe solo en cuanto inicias sesión con Apple o Google. Stripe comunica
+los pagos de tu cuenta a una dirección nuestra, para que tus propinas lleguen a todos tus
+dispositivos, también las que caen entre una sesión y otra. Eso incluye pagos que no son
+propinas: leemos esos avisos para distinguirlos y no guardamos nada de ellos. Los pagos en un
+lector de tarjetas cuentan todos como propinas. Es una copia de un evento, no una copia del
+dinero. No puede mover ni un céntimo. (Una cuenta de invitado no tiene esa dirección: su
+dispositivo pregunta él mismo a Stripe y guarda las propinas en la cuenta.)
 
 Ninguno de los dos servidores puede llevarse una parte, porque ninguno está ni cerca del
 dinero. Lo máximo que cualquiera de ellos puede hacer es fallar — y una configuración que
@@ -87,15 +94,14 @@ tu bote, tu clave y tu historial de propinas viven en el dispositivo. (Si activa
 MobilePay o Monzo, el relé de arriba guarda también tu página de propinas.) No hay nada a lo que
 registrarse.
 
-Iniciar sesión —con Apple, con Google o como invitado— ya es posible, y existe por una
-sola razón: un segundo dispositivo. Si la tablet del escenario y el móvil de tu bolsillo
-han de mostrar la misma noche, algo tiene que situarse entre ellos, y ese algo es
-Firestore, la base de datos de Google. Tus grupos, tus ajustes y tu historial de propinas —
-nombres y mensajes de los fans incluidos — viven ahí, y también tu clave de Stripe, cifrada como
-se ha dicho. Ningún otro usuario puede leer tu rincón. Nosotros, como operador, técnicamente sí
-podemos, y usamos ese acceso solo para operar, proteger y reparar el servicio. Los nombres y los
-mensajes se eliminan a los 24 meses. El inicio de sesión en sí, Firebase Authentication, se trata
-en los Estados Unidos.
+Iniciar sesión —con Apple, con Google o como invitado— ya es posible, y existe por una sola
+razón: un segundo dispositivo. Si la tablet del escenario y el móvil de tu bolsillo han de
+mostrar la misma noche, algo tiene que situarse entre ellos, y ese algo es Firestore, la base
+de datos de Google. Tus grupos, tus ajustes y tu historial de propinas — nombres y mensajes de
+los fans incluidos — viven ahí. La clave de Stripe que conectas, no. Ningún otro usuario puede
+leer tu rincón. Nosotros, como operador, técnicamente sí podemos, y usamos ese acceso solo para
+operar, proteger y reparar el servicio. Los nombres y los mensajes se eliminan a los 24 meses.
+El inicio de sesión en sí, Firebase Authentication, se trata en los Estados Unidos.
 
 Eso es un cambio real en la historia de la privacidad y merece decirse con claridad en vez de
 descubrirse: sin cuenta y solo con Stripe, ningún servidor de live.tips ve una propina; con

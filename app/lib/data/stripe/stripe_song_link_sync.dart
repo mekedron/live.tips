@@ -1,6 +1,8 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../domain/song_request_settings.dart';
+import 'stripe_hook_api.dart';
+import 'stripe_problem.dart';
 import 'stripe_requests.dart';
 
 /// What one editor save did to the band's Stripe song links.
@@ -9,6 +11,7 @@ class SongLinkSyncOutcome {
     required this.songs,
     required this.failures,
     required this.capReached,
+    this.keyProblem,
   });
 
   /// The library with fresh link records stamped on (and records the sync
@@ -26,6 +29,10 @@ class SongLinkSyncOutcome {
   /// record simply take no card requests. Deserves its own message — this
   /// is not transient, and saving again will not fix it.
   final bool capReached;
+
+  /// A failure that saving again does not repair: Stripe did not accept the
+  /// key, or the key lacks a permission.
+  final StripeProblem? keyProblem;
 }
 
 /// Diffs the song library against its own [SongEntry.stripe] records and
@@ -41,18 +48,40 @@ class SongLinkSyncOutcome {
 /// would repeat for every song, so it stops further creates (deactivations
 /// still run: a stale link must not keep selling at the wrong price).
 class StripeSongLinkSync {
-  StripeSongLinkSync(this._requests);
+  StripeSongLinkSync(this._requests, {this.announce});
 
   final StripeRequests _requests;
 
+  /// Tells the server about a fresh link before anybody can pay through it.
+  /// Null when there is nobody to tell. A link the server did not accept is
+  /// retired again.
+  final Future<void> Function(StripeSongLinks links)? announce;
+
   /// The server's lifetime song-link cap refusing a create — the
   /// `failed-precondition` the stripeProxy `createSongLink` op throws once a
-  /// connection tracks its 200th link (deactivated ones included). The
-  /// direct Stripe path has no such cap — app-minted links live in the
-  /// artist's own account, not on a connection doc — so this
-  /// only ever fires for a band whose key is sealed on the server.
+  /// connection tracks its 200th link (deactivated ones included), and
+  /// `stripeLinksSync` for a key on the device. A profile without an account
+  /// has no cap.
   static bool isCapError(Object error) =>
-      error is FirebaseFunctionsException && error.code == 'failed-precondition';
+      error is StripeHookRefusal && error.reason == 'song-link-cap' ||
+      error is FirebaseFunctionsException &&
+          error.details is Map &&
+          (error.details as Map)['reason'] == 'song-link-cap';
+
+  /// Whether [sync] would have anything to do at Stripe.
+  static bool changes(
+      List<SongEntry> previousSongs, SongRequestSettings next) {
+    final kept = {for (final song in next.songs) song.id};
+    return next.songs.any((song) => !_sells(song, next)) ||
+        previousSongs
+            .any((song) => song.stripe != null && !kept.contains(song.id));
+  }
+
+  /// Whether the link of [song] sells exactly this song at its price.
+  static bool _sells(SongEntry song, SongRequestSettings next) =>
+      song.stripe != null &&
+      song.stripe!.priceMinor == (song.priceMinor ?? next.defaultPriceMinor) &&
+      song.stripe!.title == song.title;
 
   /// Brings Stripe in line with [next]. [previousSongs] is the library as it
   /// was before this save — the only witness to deletions.
@@ -63,6 +92,13 @@ class StripeSongLinkSync {
   }) async {
     var failures = 0;
     var capReached = false;
+    StripeProblem? keyProblem;
+    void failed(Object e) {
+      failures++;
+      final problem = stripeProblemOf(e);
+      if (problem.needsNewKey) keyProblem = problem;
+    }
+
 
     // Deleted songs first: their links must stop selling. Best-effort — a
     // failed deactivate leaves a live link selling a song the artist no
@@ -74,8 +110,8 @@ class StripeSongLinkSync {
       if (record == null || keptIds.contains(song.id)) continue;
       try {
         await _requests.deactivateSongLink(record.paymentLinkId);
-      } catch (_) {
-        failures++;
+      } catch (e) {
+        failed(e);
       }
     }
 
@@ -83,10 +119,8 @@ class StripeSongLinkSync {
     for (final song in next.songs) {
       final record = song.stripe;
       final priceMinor = song.priceMinor ?? next.defaultPriceMinor;
-      if (record != null &&
-          record.priceMinor == priceMinor &&
-          record.title == song.title) {
-        songs.add(song); // the link still sells exactly this song
+      if (_sells(song, next)) {
+        songs.add(song);
         continue;
       }
 
@@ -96,11 +130,11 @@ class StripeSongLinkSync {
       if (record != null) {
         try {
           await _requests.deactivateSongLink(record.paymentLinkId);
-        } catch (_) {
+        } catch (e) {
           // Keep the record: the old link is still live, and forgetting it
           // would both orphan it (nothing would ever retire it) and stop
           // the poller attributing the payments it still takes.
-          failures++;
+          failed(e);
           songs.add(song);
           continue;
         }
@@ -117,12 +151,22 @@ class StripeSongLinkSync {
           priceMinor: priceMinor,
           currency: currency,
         );
+        try {
+          await announce?.call({
+            minted.paymentLinkId: (songId: song.id, title: minted.title),
+          });
+        } catch (_) {
+          try {
+            await _requests.deactivateSongLink(minted.paymentLinkId);
+          } catch (_) {}
+          rethrow;
+        }
         songs.add(song.copyWith(stripe: minted));
       } catch (e) {
         if (isCapError(e)) {
           capReached = true;
         } else {
-          failures++;
+          failed(e);
         }
         songs.add(song.copyWith(stripe: null));
       }
@@ -132,6 +176,7 @@ class StripeSongLinkSync {
       songs: songs,
       failures: failures,
       capReached: capReached,
+      keyProblem: keyProblem,
     );
   }
 }

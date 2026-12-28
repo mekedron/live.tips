@@ -20,9 +20,14 @@ import '../firebase/auth_service.dart';
 /// anonymous sign-in failed). Every caller already tolerates that — the app
 /// runs relay-less, as it does today on Windows/Linux.
 class RelayAuth {
-  RelayAuth(this._auth);
+  RelayAuth(this._auth, {bool Function(String uid)? isAccount})
+      : _isAccount = isAccount ?? ((_) => false);
 
   final AuthService _auth;
+
+  /// Whether an anonymous uid is a guest account rather than the transport
+  /// identity below. Firebase cannot tell the two apart.
+  final bool Function(String uid) _isAccount;
 
   /// De-dupes concurrent sign-ins: the keepalive, a jar create and the tip
   /// channel can all ask at once on a cold start, and each anonymous sign-in
@@ -55,12 +60,14 @@ class RelayAuth {
   }
 
   /// Whether a jar created now should be pinned to the caller's uid
-  /// (`ownerUid`). Only a REAL account may own a jar: pinning one to a
-  /// throwaway transport uid would tie the artist's public page to an
-  /// identity nothing else in the app remembers. For everyone else the jar
-  /// secret stays the sole root credential — exactly the worker's model.
+  /// (`ownerUid`). Every account owns its jars, a guest account included: its
+  /// live set reads tips only from the account, and the server writes them
+  /// there only for an owned jar. Pinning a jar to a throwaway transport uid
+  /// would tie the artist's public page to an identity nothing else in the app
+  /// remembers, so there the jar secret stays the sole root credential.
   bool get ownsJars {
     final user = _auth.currentUser;
-    return user != null && user.kind != AccountKind.anonymous;
+    if (user == null) return false;
+    return user.kind != AccountKind.anonymous || _isAccount(user.uid);
   }
 }

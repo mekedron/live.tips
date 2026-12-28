@@ -67,6 +67,10 @@ export const REQUESTS_PER_UID_PER_HOUR = 720;
  * ~1 poll/s worst case), so this only stops abuse, never a handshake. */
 export const LINK_COLLECTS_PER_IP_PER_HOUR = 600;
 
+/** accountExists calls per (salted) IP hash per hour. A device asks about each
+ * of its accounts once an hour, and a venue has many devices on one address. */
+export const ACCOUNT_CHECKS_PER_IP_PER_HOUR = 600;
+
 let cached: Firestore | null = null;
 
 /// The Admin SDK is initialized HERE, at module load, and unconditionally —
@@ -105,7 +109,7 @@ export interface JarDoc {
    * did not name a band — a stale bandId would route money into the OLD
    * owner's subtree. Absent on jars claimed before #71 (they keep the queue
    * until their next claim backfills the route) and on local jars forever
-   * (anonymous uids never claim ownership).
+   * (the app's transport uid never claims ownership; a guest account does).
    */
   bandId?: string | null;
   readerUids: string[];
@@ -239,6 +243,17 @@ export interface AccountDeletionDoc {
    * silently dropped: the app tells the artist to delete them by hand.
    */
   strandedEndpoints?: string[];
+}
+
+/**
+ * What becomes of the ledger when the deletion is done: for a few hours it
+ * keeps late writes out (firestore.rules, createJar), and then has whatever
+ * still arrived erased (account.ts). Only the uid and the time. It has no
+ * requestedAtMs, so the sweep does not take it for an unfinished deletion.
+ */
+export interface AccountDeletedDoc {
+  uid: string;
+  completedAtMs: number;
 }
 
 export function jarRef(firestore: Firestore, jarId: string): DocumentReference {

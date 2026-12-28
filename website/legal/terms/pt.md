@@ -1,8 +1,8 @@
 ---
 title: Termos de Utilização
 description: O live.tips é software livre e open source. Não somos um prestador de serviços de pagamento, nunca detemos o seu dinheiro e não fazemos promessas sobre gorjetas que não conseguimos ver. Os detalhes, em palavras simples.
-updated: 2026-12-23
-updated_label: Última atualização em 23 de dezembro de 2026
+updated: 2026-12-28
+updated_label: Última atualização em 28 de dezembro de 2026
 ---
 
 Estes termos abrangem a app live.tips, este site, a **conta** live.tips opcional e o relé
@@ -11,9 +11,10 @@ por **Nikita Rabykin**, um programador individual — não uma empresa, não uma
 publicado como software livre e open source ao abrigo da
 [licença MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Aceita estes termos quando cria uma conta ou uma página de gorjetas. Se não os aceitar, não crie
-nenhuma. As regras para os fãs, os limites da nossa responsabilidade e as regras sobre o conteúdo
-aplicam-se a todas as pessoas que usam o serviço alojado.
+Aceita estes termos quando cria uma conta ou uma página de gorjetas, ou quando liga uma chave
+Stripe à sua conta e a app indica junto ao botão que os aceita ao continuar. Se não os aceitar,
+não faça nenhuma destas coisas. As regras para os fãs, os limites da nossa responsabilidade e
+as regras sobre o conteúdo aplicam-se a todas as pessoas que usam o serviço alojado.
 
 Se atua com o live.tips, tem de ter **pelo menos 18 anos**, ou ter o consentimento do seu pai, da sua
 mãe ou do seu tutor.
@@ -109,16 +110,27 @@ Se tiver uma conta:
   que seja local. Em alguns países, recolher dinheiro sem dar nada em troca exige uma licença.
 - **O que publica.** O seu nome de artista e a sua mensagem aparecem numa página de gorjetas
   pública; mantenha-os legais e seus.
-- **A sua chave Stripe.** É uma chave restrita que criou você mesmo. **Sem conta, vive apenas
-  no seu dispositivo.** Se iniciar sessão, passa para o nosso servidor, onde fica guardada
-  cifrada e nenhuma conta a consegue voltar a ler, nem sequer a sua. O nosso servidor consegue
-  decifrá-la, e só o faz para aceder à sua conta Stripe por si; os seus dispositivos usam a
-  chave apenas através de nós. Ao ligar uma chave com sessão iniciada, autoriza-nos a usá-la para criar
-  e gerir os seus links de gorjetas, para ler os registos das suas gorjetas e, quando a chave o
-  permitir, para registar um webhook. Conceda apenas as permissões que indicamos. Nos termos da Stripe,
-  continua a ser responsável pela sua conta Stripe: trate um dispositivo que contenha a chave como
-  trataria dinheiro vivo, e revogue a chave no seu painel Stripe se algum desaparecer. Se tivermos
-  conhecimento de que uma chave que guardamos pode ter ficado exposta, informá-lo-emos sem demora
+- **A sua chave Stripe.** É uma chave restrita que criou você mesmo. **Uma chave que liga na
+  app atual vive apenas nos seus próprios dispositivos**, com ou sem conta. O nosso servidor
+  não a consegue ler, nem mesmo quando a transfere entre os seus dispositivos. A app usa-a para
+  criar e gerir os seus links de gorjetas e para ler os registos das suas gorjetas. Se iniciar
+  sessão com a Apple ou a Google, a app usa-a também para registar um webhook, e autoriza-nos a
+  receber os avisos de pagamento que a Stripe então envia, a guardar o segredo de assinatura do
+  webhook e a guardar as gorjetas. Conceda apenas as permissões que a app indica. Nos termos da
+  Stripe, continua a ser responsável pela sua conta Stripe: trate um dispositivo que contenha a
+  chave como trataria dinheiro vivo, transfira a chave apenas para um dispositivo que seja seu,
+  e apague a chave no seu painel Stripe se algum dispositivo desaparecer. Não temos nenhuma
+  cópia que possamos abrir e não lhe podemos devolver uma chave perdida.
+- **Uma chave Stripe de uma versão anterior da app.** Se ligou a Stripe com sessão iniciada
+  numa versão anterior da app, o nosso servidor guarda essa chave, cifrada, no máximo até 15
+  de janeiro de 2027, e usa-a apenas para aceder à sua conta Stripe por si, como autorizou.
+  Isto termina mais cedo quando liga uma chave nova na app atual: apagamos então a nossa
+  cópia. A app vai pedir-lhe que o faça. **O último dia para isso é 14 de janeiro de 2027**,
+  o mesmo dia para todos, mesmo que abra a app mais tarde. **A 15 de janeiro de 2027
+  apagamos as chaves que restarem**, e as gorjetas por cartão podem deixar de chegar à app
+  até ligar uma chave nova. O seu dinheiro não é afetado.
+- **Se um segredo ficar exposto.** Se tivermos conhecimento de que uma chave Stripe ou um
+  segredo de assinatura que guardamos pode ter ficado exposto, informá-lo-emos sem demora
   injustificada.
 - **As suas bandas, e as mensagens de fãs que põe no ecrã.** Um nome e uma mensagem são
   mostrados a uma sala cheia de gente, e o que lá mostra é da sua responsabilidade. O live.tips não o
