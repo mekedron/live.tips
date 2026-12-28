@@ -70,11 +70,7 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
     if (width == null) return;
     final settings = ref.read(appStateProvider).settings;
     if (settings.stage.railWidth == width) return;
-    await ref
-        .read(appStateProvider.notifier)
-        .updateSettings(
-          (s) => s.copyWith(stage: s.stage.copyWith(railWidth: width)),
-        );
+    await ref.read(appStateProvider.notifier).setRailWidth(width);
   }
 
   @override

@@ -285,6 +285,8 @@ void main() {
       await tester.tap(find.byType(LtPrimaryButton));
       await tester.pumpAndSettle();
       expect(live.edits, [46400 * 100]);
+      // The sheet lets go of its text field a second later.
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 
