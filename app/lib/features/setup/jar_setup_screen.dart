@@ -10,6 +10,7 @@ import '../../data/repository/account_data_repository.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/profile_switcher.dart';
@@ -392,7 +393,9 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
                   final picked = await showLtPicker<String>(
                     context: context,
                     title: context.s.t('setup.currency'),
-                    values: kSupportedCurrencies,
+                    values: ref.read(newFlowProvider)
+                        ? kNewFlowCurrencies
+                        : kSupportedCurrencies,
                     selected: _currency,
                     labelOf: currencyLabel,
                   );

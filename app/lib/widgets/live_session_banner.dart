@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../state/live_session_controller.dart';
 import '../state/providers.dart';
 import '../state/session_coordinator.dart';
+import '../state/set_settler.dart';
 
 /// Attaches this device to the account's running session as a follower —
 /// switching to the session's band first when needed (same profile, so
@@ -68,6 +69,10 @@ class _LiveSessionBannerState extends ConsumerState<LiveSessionBanner> {
   Widget build(BuildContext context) {
     final info = ref.watch(activeSessionProvider).value;
     if (info == null || !info.active) return const SizedBox.shrink();
+    // Stopped here, and the account has not heard of it yet.
+    if (ref.watch(stoppedSetsProvider).contains(info.sessionId)) {
+      return const SizedBox.shrink();
+    }
     // A session on THIS device — attached to the remote one or running its
     // own — means the stage (or its Return button) owns the situation.
     if (ref.watch(liveSessionProvider) != null) {

@@ -6,6 +6,7 @@ import '../data/firebase/auth_service.dart';
 import '../domain/pending_redirect.dart';
 import '../l10n/app_localizations.dart';
 import '../state/auth_providers.dart';
+import '../state/new_flow.dart';
 import 'legal_notice.dart';
 
 /// The shared sign-in entry point: the account switcher's "Sign in to another
@@ -92,14 +93,17 @@ class _SignInSheet extends ConsumerWidget {
                   () => controller.signInWithGoogle(
                       origin: origin, termsLanguage: lang)),
             ),
-            _ProviderRow(
-              leading: Icon(Icons.person_outline_rounded, size: 22, color: c.text),
-              label: context.s.t('onboarding.account_step.guest'),
-              subtitle: context.s.t('onboarding.account_step.guest_subtitle'),
-              enabled: !auth.busy,
-              onTap: () => _attempt(context,
-                  () => controller.signInAnonymously(termsLanguage: lang)),
-            ),
+            // The new flow makes no guests: a profile without a sign-in stays
+            // on the phone.
+            if (!ref.watch(newFlowProvider))
+              _ProviderRow(
+                leading: Icon(Icons.person_outline_rounded, size: 22, color: c.text),
+                label: context.s.t('onboarding.account_step.guest'),
+                subtitle: context.s.t('onboarding.account_step.guest_subtitle'),
+                enabled: !auth.busy,
+                onTap: () => _attempt(context,
+                    () => controller.signInAnonymously(termsLanguage: lang)),
+              ),
             const Padding(
               padding: EdgeInsets.fromLTRB(12, 10, 12, 0),
               child: LegalNotice(),

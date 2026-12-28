@@ -29,6 +29,29 @@ and `signin.html` on every pull request. Run it yourself with
   only shrinks. After you clean a text, run the check with `--remove-clean`.
 - **A new word on a list** also finds texts of today. Clean them in the same pull request.
 
+## The new first start
+
+A new artist starts with two questions: the name, and how they want to get
+tipped. In between, one practice tip falls on their own stage. The screens are
+in `lib/features/first_start/`.
+
+It is switched by one line, `kNewFlow` in `lib/state/new_flow.dart`:
+
+- `off`: nobody has it, whatever a device or an account has stored. This is the
+  way back.
+- `link`: whoever opened `/app/?flow=new` on the web. The device keeps it, and
+  so does the account that signs in there. A bar's shared tablet ignores the link.
+- `everyone`.
+
+The country is guessed from the time zone, then from the region of the phone. The
+time zone is known on the web only.
+
+To try it against the emulators, see the header of `tool/emulator_web.py` and
+open `http://localhost:8090/?flow=new`. Use `localhost`, never `127.0.0.1`: there
+the sign-in goes to production. The emulator needs `IP_HASH_SALT` in
+its environment to make a tip page, with any value. A tip needs
+`TURNSTILE_SECRET` too: Cloudflare has a test key that lets everything pass.
+
 ## News ("What's new")
 
 [`assets/news.json`](assets/news.json) is the one list of news, newest first. It feeds the

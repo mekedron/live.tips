@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../domain/stage_settings.dart';
+import 'web_stage/stage_files.dart';
 
 /// Whether this platform can host the JS-driven jar stage at all — either
 /// via webview_flutter (Android/iOS/macOS) or, on Flutter Web, a same-origin
@@ -34,6 +36,18 @@ class StageHealthController extends Notifier<StageHealth> {
 
   void reportWebViewFailure() =>
       state = state.copyWith(webViewBroken: true);
+
+  /// Web only: the files of the stage did not come. The stage gets another
+  /// chance once they are here. It then starts from the kept files, so it
+  /// cannot end up here again.
+  void reportFilesMissing() {
+    reportWebViewFailure();
+    final reported = state;
+    final files = ref.read(stageFilesProvider)?..start();
+    unawaited(files?.ready.then((_) {
+      if (ref.mounted && identical(state, reported)) reset();
+    }));
+  }
 
   /// Called on session start — every session gets a fresh chance at 3D.
   void reset() => state = const StageHealth();

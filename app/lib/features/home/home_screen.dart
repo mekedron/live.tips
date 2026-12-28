@@ -21,6 +21,7 @@ import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
 import '../live/live_screen.dart';
+import '../live/stage/web_stage/stage_files.dart';
 import '../notifications/notifications_bell.dart';
 import '../notifications/push_nudge_card.dart';
 import '../poster/poster_screen.dart';
@@ -69,6 +70,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       });
     }
     _goalMinor = ref.read(appStateProvider).band.lastGoalMinor;
+    // Home is on the screen first, then the stage may load (web only).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(stageFilesProvider)?.start();
+    });
   }
 
   void _setGoal(int minor) {
@@ -103,6 +108,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
       return;
+    } catch (e) {
+      _showRefused(e);
+      return;
     }
     // start() refuses quietly in edge states (mid band switch, nothing
     // configured) — never open the stage over a session that isn't there.
@@ -118,7 +126,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
       return false;
+    } catch (e) {
+      _showRefused(e);
+      return false;
     }
+  }
+
+  /// The account did not take the set, and the stage stays closed.
+  void _showRefused(Object error) {
+    debugPrint('home: the set did not start: ${error.runtimeType}');
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.s.t('settings.error_server'))));
   }
 
   /// The account is already live on another device — point at the Join

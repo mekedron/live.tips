@@ -711,6 +711,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     required String name,
     required String currency,
     required String thankYouMessage,
+    String? country,
     StripeKeyUsed? using,
   }) {
     final data = ref.read(accountDataRepositoryProvider);
@@ -809,7 +810,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         }
         if (!notifier.hasBand(data, bandId)) mustStand();
         // The switcher's label, and both jars' names once more.
-        write(notifier.renameBand(data, bandId, name));
+        write(notifier.renameBand(data, bandId, name, country: country));
         return (confirmed: Future.wait(writes)..ignore());
       } finally {
         if (link != null) {
