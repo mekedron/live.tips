@@ -774,12 +774,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
       _teardown();
       final session = _session;
       if (!isOurs && _isLeader && session != null) {
-        // Replaced, not stopped: nobody else ends it.
+        // Replaced, not stopped: nobody else ends it. Home looks for a set to
+        // resume when the stage closes, so the snapshot goes first.
         unawaited(_giveUp(session, (data['startedAtMs'] as num?)?.toInt(),
-            seen: true));
-      } else {
-        unawaited(_repo.clearActiveSession(_bandId));
+                seen: true)
+            .catchError(_ignore)
+            .whenComplete(_events.onRemoteEnded));
+        return;
       }
+      unawaited(_repo.clearActiveSession(_bandId));
       _events.onRemoteEnded();
       return;
     }

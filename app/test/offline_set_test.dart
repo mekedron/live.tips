@@ -279,6 +279,8 @@ void main() {
       await a.firestore.hear(fromCache: false);
       await w.wait(const Duration(seconds: 5));
       expect(a.stage, isNull);
+      expect(a.container.read(storedSessionProvider), isNull,
+          reason: 'Home offers no ended set to resume');
       expect(await w.liveData(), other);
       expect((await w.setData(id))!['endedAt'], began);
       expect(await w.listOf(id), ['cs_1']);
