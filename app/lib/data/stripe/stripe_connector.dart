@@ -729,19 +729,24 @@ class StripeConnector {
         for (final MapEntry(:key, :value) in songs.entries)
           if (!known.contains(key)) key: value,
       };
-      final ours = missing.isEmpty || !useKey
-          ? const <String, ({String songId, String title})>{}
-          : await _songsOf(bandId, connection, missing);
-      if (ours.isNotEmpty) {
-        await _atServer(() async {
-          try {
-            await api.syncLinks(bandId, requestLinks: ours);
-          } on StripeHookRefusal catch (e) {
-            // It has no room for them, and will not have any later.
-            if (e.reason != 'song-link-cap') rethrow;
-          }
-        });
-        known.addAll(ours.keys);
+      final ours = <String, ({String songId, String title})>{};
+      try {
+        if (missing.isNotEmpty && useKey) {
+          await _songsOf(bandId, connection, missing, ours);
+        }
+      } finally {
+        // What it found counts, also when Stripe failed for the rest.
+        if (ours.isNotEmpty) {
+          await _atServer(() async {
+            try {
+              await api.syncLinks(bandId, requestLinks: ours);
+            } on StripeHookRefusal catch (e) {
+              // It has no room for them, and will not have any later.
+              if (e.reason != 'song-link-cap') rethrow;
+            }
+          });
+          known.addAll(ours.keys);
+        }
       }
     } finally {
       await _note(
@@ -751,46 +756,74 @@ class StripeConnector {
     }
   }
 
-  /// Those of [songs] that are in the Stripe account of [connection], as far as
-  /// this device's key can tell.
+  static const _maxLinkPages = 5;
+
+  /// Adds to [ours] those of [songs] that are in the Stripe account of
+  /// [connection], as far as this device's key can tell. When it throws, [ours]
+  /// has what was found until then.
   ///
   /// While a band moves to another account it has the new connection before the
   /// new tip link, and that before the new song links. The server never forgets
   /// a song link and has room for [StripeHookApi.maxLinks], so those of the old
   /// account must not get there. A key that sees the connection's webhook is of
   /// its account, and a link that key sees is, too.
-  Future<StripeSongLinks> _songsOf(String bandId, StripeConnection connection,
-      StripeSongLinks songs) async {
+  ///
+  /// It reads the account's links as a list. The account can have many that are
+  /// not the band's, so after [_maxLinkPages] the rest is asked for one by one.
+  Future<void> _songsOf(String bandId, StripeConnection connection,
+      StripeSongLinks songs, StripeSongLinks ours) async {
     final key = await repo.readApiKey(bandId);
     final endpointId = connection.endpointId;
     if (key == null ||
         endpointId == null ||
         stripeKeyIsLive(key) != connection.livemode) {
-      return const {};
+      return;
     }
     final requests = StripeRequests(clientFor(key));
     try {
       if (await _atStripe(() => requests.getWebhookEndpoint(endpointId)) ==
           null) {
-        return const {};
+        return;
       }
-      final ours = <String, ({String songId, String title})>{};
-      final all = songs.entries.toList();
+      final left = {...songs};
+      String? after;
+      // Another page has to save requests: it is one, and so is each link.
+      for (var page = 0; page < _maxLinkPages && page < left.length; page++) {
+        final (:ids, :hasMore) = await _atStripe(
+            () => requests.listPaymentLinks(startingAfter: after));
+        for (final id in ids) {
+          if (left.remove(id) case final song?) ours[id] = song;
+        }
+        if (!hasMore) return;
+        after = ids.lastOrNull;
+      }
+
+      final all = left.entries.toList();
       const atOnce = 10;
+      Object? failure;
       for (var i = 0; i < all.length; i += atOnce) {
+        var answers = 0;
         await Future.wait([
           for (final MapEntry(key: link, value: song)
               in all.skip(i).take(atOnce))
-            _atStripe(() async {
-              if (await requests.linkVisible(link)) ours[link] = song;
-            }),
+            () async {
+              try {
+                if (await _atStripe(() => requests.linkVisible(link))) {
+                  ours[link] = song;
+                }
+                answers++;
+              } catch (e) {
+                failure ??= e;
+              }
+            }(),
         ]);
+        // Then it is not about single links.
+        if (answers == 0) break;
       }
-      return ours;
+      if (failure case final failure?) throw failure;
     } on StripeConnectException catch (e) {
       // Only an outage passes. Everything else is for the check to find out.
       if (e.failure == StripeConnectFailure.offline) rethrow;
-      return const {};
     } finally {
       requests.close();
     }

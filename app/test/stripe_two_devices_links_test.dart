@@ -475,6 +475,116 @@ void main() {
       expect(w.liveTips.stored, contains('cs_song'));
     });
 
+    group('of many song links', () {
+      Set<String> counted() =>
+          w.liveTips.connections['conn_a']!['songs'] as Set<String>;
+
+      /// What Stripe was asked about links other than the tip link.
+      Iterable<String> asked() => [
+            for (final r in w.stripe.requests)
+              if (r.path == 'payment_links' ||
+                  r.path.startsWith('payment_links/plink_song'))
+                r.path,
+          ];
+
+      /// The band has [count] songs with links, and [newer] links that are not
+      /// the band's were made after them.
+      Future<void> many(int count, {int newer = 0}) async {
+        await broken(settings: {'songRequests': songs(count)});
+        for (var i = 0; i < count; i++) {
+          songAtStripe(i);
+        }
+        for (var i = 0; i < newer; i++) {
+          w.stripe.addLink();
+        }
+        phone = await withKey();
+      }
+
+      /// How much Stripe is asked for while the account changes five times.
+      Future<int> fiveChanges({required bool settled}) async {
+        w.stripe.requests.clear();
+        for (var i = 0; i < 5; i++) {
+          await check(phone, settled: settled);
+        }
+        return asked().length;
+      }
+
+      test('one that Stripe fails for does not hold back the others',
+          () async {
+        await many(100);
+        w.stripe.fails = (path, _) => path == 'payment_links/plink_song99';
+        await phone.stripe.check();
+        await pumpEventQueue();
+        expect(counted(), hasLength(100));
+        expect(asked(), ['payment_links']);
+        expect(await fiveChanges(settled: true), 0);
+      });
+
+      test('a page that Stripe fails for does not hold back the one before',
+          () async {
+        await many(150);
+        w.stripe.fails =
+            (path, after) => path == 'payment_links' && after != null;
+        await check(phone, settled: false);
+        expect(counted(), {for (var i = 50; i < 150; i++) 'plink_song$i'});
+        expect(await fiveChanges(settled: false), 10);
+        expect(reports().where((r) => r['requestLinks'] != null),
+            hasLength(1));
+        w.stripe.fails = null;
+        await check(phone);
+        expect(counted(), hasLength(150));
+        expect(await fiveChanges(settled: true), 0);
+      });
+
+      test('while Stripe fails for the whole list, it is not asked for each '
+          'link', () async {
+        await many(100);
+        w.stripe.fails = (path, _) => path.startsWith('payment_links');
+        await check(phone, settled: false);
+        expect(counted(), isEmpty);
+        expect(await fiveChanges(settled: false), 5);
+      });
+
+      test('those behind many other links are asked for one by one, and one '
+          'that Stripe fails for does not hold back the others', () async {
+        await many(30, newer: 700);
+        w.stripe.fails = (path, _) => path == 'payment_links/plink_song0';
+        await check(phone, settled: false);
+        expect(counted(), {for (var i = 1; i < 30; i++) 'plink_song$i'});
+        expect(asked().where((path) => path == 'payment_links'), hasLength(5));
+        expect(asked(), hasLength(5 + 30));
+        // One page and the link itself.
+        expect(await fiveChanges(settled: false), 10);
+        w.stripe.fails = null;
+        await check(phone);
+        expect(counted(), hasLength(30));
+      });
+
+      test('asked for one by one: it stops when Stripe answers for none',
+          () async {
+        await many(30, newer: 700);
+        w.stripe.fails = (path, _) => path.startsWith('payment_links/plink_song');
+        await check(phone, settled: false);
+        expect(counted(), isEmpty);
+        expect(asked(), hasLength(5 + 10));
+      });
+
+      test('counts those that are switched off', () async {
+        await many(3);
+        w.stripe.links['plink_song1']!['active'] = false;
+        await check(phone);
+        expect(counted(), hasLength(3));
+      });
+
+      test('leaves out those of another Stripe account', () async {
+        await many(3);
+        songAtStripe(1, account: 'B');
+        await check(phone);
+        expect(counted(), {'plink_song0', 'plink_song2'});
+        expect(asked(), ['payment_links'], reason: 'the list was complete');
+      });
+    });
+
     test('does not ask Stripe with a key it refused', () async {
       await broken(settings: {'songRequests': songs(1)});
       phone = await withKey();
