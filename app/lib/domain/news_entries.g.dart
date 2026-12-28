@@ -8,7 +8,7 @@ import 'news.dart';
 const List<NewsEntry> kNews = [
   NewsEntry(
     id: "stripe-key-on-your-devices",
-    date: "2026-12-31",
+    date: "2026-12-28",
     important: true,
     audience: {NewsAudience.stripeOnServer},
     action: NewsAction.stripeKeyMove,
