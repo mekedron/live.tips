@@ -224,6 +224,23 @@ class StripeRequests {
     }
   }
 
+  /// One page of the account's payment links, newest first, those that are
+  /// switched off included.
+  Future<({List<String> ids, bool hasMore})> listPaymentLinks(
+      {String? startingAfter}) async {
+    final page = await client.get('payment_links', query: {
+      'limit': '100',
+      'starting_after': ?startingAfter,
+    });
+    return (
+      ids: [
+        for (final item in page['data'] as List? ?? const [])
+          if (item case {'id': final String id}) id,
+      ],
+      hasMore: page['has_more'] as bool? ?? false,
+    );
+  }
+
   Future<void> activatePaymentLink(String paymentLinkId) async {
     await client.post('payment_links/$paymentLinkId', {'active': 'true'});
   }
