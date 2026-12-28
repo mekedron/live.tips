@@ -648,7 +648,11 @@ that only yields to Face ID / Touch ID / device passcode (`local_auth`,
 `biometricOnly: false`) or the in-app PIN fallback. It cannot block the OS
 home gesture — no app can. For a sealed kiosk, pair it with **iOS Guided
 Access** or **Android app pinning**; the README and in-app copy say the same
-thing. The screen stays awake during sessions via `wakelock_plus`.
+thing. The screen stays awake while the stage is open, via `wakelock_plus`
+(`core/screen_awake.dart`). In the web app the package needs a file from the server. Home
+loads it, so that a set can start without internet, and it is asked for until it is here. A
+browser lets the screen go when the artist leaves the tab, so the stage asks again when it is
+back.
 
 ## Security posture
 

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/money.dart';
+import '../../core/screen_awake.dart';
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../l10n/app_localizations.dart';
@@ -69,9 +70,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       });
     }
     _goalMinor = ref.read(appStateProvider).band.lastGoalMinor;
-    // Home is on the screen first, then the stage may load (web only).
+    // Home is on the screen first, then what a set needs may load (web only).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(stageFilesProvider)?.start();
+      if (!mounted) return;
+      ref.read(screenAwakeProvider).prepare();
+      ref.read(stageFilesProvider)?.start();
     });
   }
 
