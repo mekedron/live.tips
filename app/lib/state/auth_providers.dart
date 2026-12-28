@@ -639,16 +639,14 @@ class AuthController extends Notifier<AuthState> {
     // purpose: forgetCloudAccountOnDevice exists so that cleanup paths cannot
     // drift apart. A corpse's slot can still be "alive" here — Firebase
     // restores sessions from local persistence, so a deleted uid's slot
-    // survives until the server refuses its token — and it goes first, while
-    // everything still names it. `const []` bandIds is the venue path's
-    // accepted limitation: a non-active account's cached bands cannot be
-    // enumerated from here. Runs AFTER setActive so the corpse is never the
-    // active entry when its row goes (withoutAccount would bounce the active
-    // pointer to the local profile mid-adopt).
-    final sessions = ref.read(accountSessionsProvider);
+    // survives until the server refuses its token — and the broom ends it,
+    // too. `const []` bandIds is the venue path's accepted limitation: a
+    // non-active account's cached bands cannot be enumerated from here. Runs
+    // AFTER setActive so the corpse is never the active entry when its row goes
+    // (withoutAccount would bounce the active pointer to the local profile
+    // mid-adopt).
     for (final twin in staleEmailTwins(
         entry, ref.read(accountsDirectoryProvider).accounts)) {
-      if (sessions.isAlive(twin.id)) await sessions.remove(twin.id);
       await forgetCloudAccountOnDevice(ref, twin.id, const []);
     }
     unawaited(_writeProfileDoc(entry));
@@ -779,47 +777,22 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  /// Ends the ACTIVE account's Firebase session — its own instance only;
-  /// every other account signed in on this device keeps its session. Lands on
-  /// the local profile.
+  /// Ends the session of [uid] and of nobody else, whichever account is open.
   ///
   /// Half of a sign-out, and the half that has nothing to do with this device's
   /// copy of the account: [signOutProvider] is the whole act, and every button
   /// that says "Sign out" goes through THAT. Calling this alone leaves the
   /// account's profiles cached and its row in the switcher — which is exactly
   /// the bug (#31), so don't.
-  Future<void> signOut() async {
-    if (state.busy) return;
-    state = state.copyWith(busy: true, clearError: true);
-    final sessions = ref.read(accountSessionsProvider);
-    final uid = state.user?.uid ??
-        ref.read(accountsDirectoryProvider).activeAccountId;
-    try {
-      if (sessions.isAlive(uid)) {
-        await sessions.remove(uid);
-      } else if (state.user != null) {
-        // No slot to drop (legacy default-app session, or a stubbed service
-        // in tests) — sign out of the instance the service fronts.
-        await ref.read(authServiceProvider).signOut();
-      }
-    } catch (e) {
-      debugPrint('sign-out failed: $e');
-    }
-    await ref
-        .read(accountsDirectoryProvider.notifier)
-        .setActive(kLocalAccountId);
-    state = state.copyWith(clearUser: true, busy: false);
-  }
-
-  /// Ends the session of [uid] and of nobody else, whichever account is open.
   Future<void> endSession(String uid) async {
     final sessions = ref.read(accountSessionsProvider);
     try {
-      if (sessions.isAlive(uid)) {
-        await sessions.remove(uid);
-      } else if (state.user?.uid == uid) {
-        // No slot to drop, see [signOut].
-        await ref.read(authServiceProvider).signOut();
+      await sessions.remove(uid);
+      final service = ref.read(authServiceProvider);
+      if (service.currentUser?.uid == uid) {
+        // No slot to drop (a stubbed service in tests): sign out of the
+        // instance the service fronts.
+        await service.signOut();
       }
     } catch (e) {
       debugPrint('sign-out failed: $e');
@@ -863,13 +836,6 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       final uid = ref.read(authControllerProvider).user?.uid ??
           ref.read(accountsDirectoryProvider).activeAccountId;
       if (uid == kLocalAccountId) return;
-      // The artist tapped "Sign out" — they are LEAVING this account, not
-      // choosing where to land. The fall-back account (the local mode, or
-      // whichever the directory makes active) must not have its lone profile
-      // auto-opened under them: they are owed the chooser, so they can see
-      // where they now are. Set BEFORE the sign-out flips the active account,
-      // because that flip is what schedules the reload this guards.
-      ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
       // Named while the account's repository is still standing: the sign-out
       // below swaps it for the local profile's, and the only list of the
       // profiles this device cached goes with it.
@@ -882,6 +848,10 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       // short leash: an offline sign-out must not hang on Firestore, and the
       // server prunes dead tokens on the first failed send anyway
       // (functions/src/notifications.ts).
+      //
+      // Changes the server does not have yet get the same few seconds: the
+      // sign-out deletes them with the rest of the stored copy.
+      final sent = ref.read(accountSessionsProvider).flush(uid);
       final db = ref.read(firestoreProvider);
       if (db != null) {
         try {
@@ -900,8 +870,26 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
           debugPrint('push token cleanup on sign-out failed: $e');
         }
       }
-      await ref.read(authControllerProvider.notifier).signOut();
+      await sent;
+      // The artist may have opened another account during the wait. From here
+      // on everything names [uid], and the open account stays as it is.
+      final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
+      if (open) {
+        // The artist tapped "Sign out" — they are LEAVING this account, not
+        // choosing where to land. The local mode must not have its lone profile
+        // auto-opened under them: they are owed the chooser, so they can see
+        // where they now are. Set BEFORE the flip, because that is what
+        // schedules the reload this guards.
+        ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+        // Before the session ends, so that the screens let go of it first.
+        await ref
+            .read(accountsDirectoryProvider.notifier)
+            .setActive(kLocalAccountId);
+      }
+      await ref.read(authControllerProvider.notifier).endSession(uid);
       await forgetCloudAccountOnDevice(ref, uid, bandIds);
+      // The open profile may be one that just got its key back.
+      if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
     });
 
 /// Account [uid] was deleted on the server, or the artist signed this device
@@ -1026,6 +1014,9 @@ Future<void> forgetCloudAccountOnDevice(
   List<String> bandIds,
 ) async {
   if (uid == kLocalAccountId) return; // the local profile is not an account
+  // After a sign-out it is gone already. Any other account may still have one,
+  // also one that failed to open at the start.
+  await ref.read(accountSessionsProvider).remove(uid);
   await forgetAccountBands(ref, uid, bandIds);
   // The switcher must not keep listing an account the artist deliberately
   // left. This also moves the active flag off [uid] when it was still there
