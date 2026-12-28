@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show DocumentSnapshot, GetOptions, Source;
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
+import '../data/firebase/transact.dart';
 import '../data/fx_source.dart';
 import '../data/local_store.dart';
 import '../data/relay/firestore_tip_channel.dart';
@@ -557,7 +560,7 @@ class AppStateNotifier extends Notifier<AppState> {
       accounts: accounts,
       apiKey: wiped ? null : ref.read(initialApiKeyProvider),
       relaySecret: wiped ? null : ref.read(initialRelaySecretProvider),
-      settings: repo.readSettings(),
+      settings: _withOwnRail(repo.readSettings()),
     );
   }
 
@@ -789,7 +792,7 @@ class AppStateNotifier extends Notifier<AppState> {
       accounts: accounts,
       apiKey: apiKey,
       relaySecret: relaySecret,
-      settings: repo.readSettings(),
+      settings: _withOwnRail(repo.readSettings()),
     );
     // The history/stored-session notifiers watch the band id and the cloud
     // revision themselves — pushing refreshes at them from here would make
@@ -805,16 +808,50 @@ class AppStateNotifier extends Notifier<AppState> {
   /// listener fires exactly ONCE per flip, so without this a flip that
   /// landed mid-session left the skipped reload skipped forever, and the
   /// app rendered the departed account until a restart.
+  ///
+  /// Without a held reload it takes over the settings that stayed as they were
+  /// during the set.
   void onSessionEnded() {
-    if (!_reloadHeld) return;
     // A microtask: the controller's stop() is still mid-flight here.
-    unawaited(Future.microtask(_reloadForProfile));
+    unawaited(
+        Future.microtask(_reloadHeld ? _reloadForProfile : _refreshSettings));
+  }
+
+  void _refreshSettings() {
+    if (!ref.mounted || ref.read(liveSessionProvider) != null) return;
+    final repo = ref.read(accountDataRepositoryProvider);
+    final settings =
+        repo is FirestoreRepository ? repo.accountSettings : null;
+    if (settings != null) {
+      state = state.copyWith(settings: _withOwnRail(settings));
+    }
+  }
+
+  /// During a set only the look of the stage follows the other devices.
+  void _followLook() {
+    final live = ref.read(liveSessionProvider.notifier);
+    final repo = ref.read(accountDataRepositoryProvider);
+    // After a change of account mid-set, [repo] is not the set's any more.
+    if (!live.runsOn(repo)) return;
+    final settings = (repo as FirestoreRepository).accountSettings;
+    if (settings == null) return;
+    final before = state.settings.stage;
+    final stage = before.withLookOf(settings.stage);
+    if (stage == before) return;
+    state = state.copyWith(settings: state.settings.copyWith(stage: stage));
+    // The device that picked the vessel may not be in the set, and then nobody
+    // else sends its size. Only a new vessel is answered, never a size that
+    // came from another device: two devices would answer each other for ever.
+    if (stage.vessel != before.vessel ||
+        stage.capacityOverrideMinor != before.capacityOverrideMinor) {
+      live.matchVessel();
+    }
   }
 
   /// A cloud snapshot moved a mirror: fold the fresh reads into state.
   void _onRemoteChange() {
     // Mid-set the session owns the stage; the archives refresh on their own.
-    if (ref.read(liveSessionProvider) != null) return;
+    if (ref.read(liveSessionProvider) != null) return _followLook();
     final repo = ref.read(accountDataRepositoryProvider);
     if (!repo.isWarm) return; // silence — it says nothing about the bands
     final accounts = repo.listBands();
@@ -837,7 +874,7 @@ class AppStateNotifier extends Notifier<AppState> {
       tipJar: tipJar,
       relayJar: repo.readRelayJar(accountId),
       band: repo.readBandSettings(accountId),
-      settings: repo.readSettings(),
+      settings: _withOwnRail(repo.readSettings()),
     );
     // A key synced from another device shows up without a re-entry.
     unawaited(_refreshSecrets(accountId));
@@ -1065,21 +1102,43 @@ class AppStateNotifier extends Notifier<AppState> {
     ref.read(relayLinkNoticeProvider.notifier).refresh();
   }
 
+  AppSettings _withOwnRail(AppSettings settings) => settings.copyWith(
+      stage: settings.stage.copyWith(
+          railWidth: ref.read(localStoreProvider).readRailWidth()));
+
+  /// The artist dragged the QR panel to [width]. It is this device's own, so
+  /// the settings that the account's devices share stay as they are.
+  Future<void> setRailWidth(double width) {
+    final settings = state.settings;
+    final stage = settings.stage.copyWith(railWidth: width);
+    state = state.copyWith(settings: settings.copyWith(stage: stage));
+    return ref.read(localStoreProvider).saveRailWidth(stage.railWidth);
+  }
+
   /// Applies [change] to the newest settings, not to the ones on the screen.
   /// During a set those can be old, and an open list keeps the ones it was
   /// opened with. The screen follows at once, before the save is confirmed.
+  ///
+  /// During a set the screen takes over the [change] and the newest look. What
+  /// else another device changed waits for the end of the set.
   Future<void> updateSettings(AppSettings Function(AppSettings) change) async {
     final repo = ref.read(accountDataRepositoryProvider);
     final saved = repo.saveSettings(change(repo.readSettings()));
     // After a change of account mid-set the set still shows the old account's
     // settings, and [repo] is already the new one's.
-    state = state.copyWith(
-        settings: _reloadHeld ? change(state.settings) : repo.readSettings());
+    var shown = repo.readSettings();
+    if (_reloadHeld) {
+      shown = change(state.settings);
+    } else if (ref.read(liveSessionProvider) != null) {
+      final changed = change(state.settings);
+      shown = changed.copyWith(stage: changed.stage.withLookOf(shown.stage));
+    }
+    state = state.copyWith(settings: _withOwnRail(shown));
     await saved;
   }
 
-  /// The settings with what other devices changed during a set. The screen
-  /// takes those over only when the set is over.
+  /// The settings with everything other devices changed during a set. The
+  /// screen takes over only the look before the set is over.
   AppSettings get newestSettings => _reloadHeld
       ? state.settings
       : ref.read(accountDataRepositoryProvider).readSettings();
@@ -1644,13 +1703,14 @@ final appStateProvider =
 /// Whether this device has anything set up at all — the question that
 /// decides whether the first-run pitch (WelcomeScreen) shows.
 ///
-/// True as soon as SOME band of the active profile has a name or a payment
-/// method, or a cloud account is signed in, or the device knows a cloud account
-/// it could sign back into. Only a device where none of that holds is genuinely
-/// on its first run; everywhere else the artist has something to come back to,
-/// and must land in the shell where the switcher, Settings and sign-out live —
-/// never on a marketing page with no chrome. A name is enough: the artist typed
-/// it, and may have left the payment method for later.
+/// True as soon as SOME band of the active profile has a name or holds data
+/// ([AccountDataRepository.accountHasData]), or a cloud account is signed in, or
+/// the device knows a cloud account it could sign back into. Only a device where
+/// none of that holds is genuinely on its first run; everywhere else the artist
+/// has something to come back to, and must land in the shell where the switcher,
+/// Settings and sign-out live — never on a marketing page with no chrome. A name is enough: the artist typed
+/// it, and may have left the payment method for later. So is data without a
+/// name: a band that was in use stays when its last payment method goes.
 ///
 /// Deliberately NOT "what there is to put on screen" — that is
 /// [activeProfileRenderProvider]'s question. Conflating the two is how
@@ -1672,10 +1732,9 @@ final deviceIsSetUpProvider = Provider<bool>((ref) {
   // A cloud snapshot can bring bands in after the first frame.
   ref.watch(repoRevisionProvider);
   final repo = ref.watch(accountDataRepositoryProvider);
-  return app.accounts.any((a) =>
-      a.name.trim().isNotEmpty ||
-      repo.readTipJar(a.id) != null ||
-      repo.readRelayJar(a.id) != null);
+  // "Nobody can say yet" (null) counts as data: it does not prove a new device.
+  return app.accounts.any(
+      (a) => a.name.trim().isNotEmpty || repo.accountHasData(a.id) != false);
 });
 
 /// What the ACTIVE profile has to put on screen — the other half of the
@@ -2010,6 +2069,76 @@ final stripeRequestsFactoryProvider =
                   httpClient: ref.read(stripeHttpClientProvider)()));
         });
 
+/// Reads the card tips of a stopped set from Stripe. The set's band need not be
+/// the open one, nor its account the open account, so everything comes from the
+/// set, the band's own document and the key store.
+final stoppedSetCardsProvider = Provider<StoppedSetCards>((ref) =>
+    (set, band) async {
+      final links = set.links;
+      final raw = band.data()?['stripeConnection'];
+      final connection = raw is Map
+          ? StripeConnection.fromJson(Map<String, dynamic>.from(raw))
+          : null;
+      // The band has moved to a webhook since: the server stores its card tips,
+      // those from before the move included.
+      if (links == null || (connection?.onDevices ?? false)) return null;
+      final StripeRequests requests;
+      if (connection != null) {
+        requests = ProxyStripeRequests(
+          invoke: ref.read(accountCallablesProvider)(set.uid),
+          bandId: set.bandId,
+          livemode: connection.livemode,
+        );
+      } else {
+        final key = await _keyOfBand(ref, band);
+        if (key == null || !ref.mounted) return null;
+        requests = StripeRequests(
+            StripeClient(key, httpClient: ref.read(stripeHttpClientProvider)()));
+      }
+      final source = StripeTipSource(requests,
+          paymentLinkId: links.paymentLinkId,
+          songLinks: links.songs,
+          onDispose: requests.close);
+      try {
+        await source.prime(set.session.startedAt, backfill: true);
+        await source.pollNew();
+        final reports = source.lastPoll?.reports ?? const [];
+        // A card tapped in person names no link. With a key of another Stripe
+        // account it is not this band's.
+        if (connection == null &&
+            reports.any((report) => report.tip.inPerson) &&
+            !await requests.linkVisible(links.paymentLinkId)) {
+          return null;
+        }
+        return reports;
+      } finally {
+        source.dispose();
+      }
+    });
+
+/// The key this device has for the band of [band], as
+/// [FirestoreRepository.readApiKey] finds it for the open account. A key store
+/// that cannot be read throws: that is not a missing key.
+Future<String?> _keyOfBand(
+    Ref ref, DocumentSnapshot<Map<String, dynamic>> band) async {
+  final secure = ref.read(secureStoreProvider);
+  // A key whose removal is not finished is gone already.
+  if (!ref
+      .read(localStoreProvider)
+      .readPendingSecretWipes()
+      .contains(band.id)) {
+    final own =
+        await secure.readDeviceKey(band.id) ?? await secure.readApiKey(band.id);
+    if (own != null) return own;
+  }
+  final secrets = await band.reference
+      .collection('secrets')
+      .doc('v1')
+      .get(const GetOptions(source: Source.server))
+      .timeout(kTransactionPatience);
+  return secrets.data()?['stripeKey'] as String?;
+}
+
 /// Live Stripe API surface for one-off calls (recent tips, jar setup), or
 /// null when in demo mode / signed out. Depends ONLY on the key — settings
 /// or jar changes must not tear down a client somebody may be awaiting.
@@ -2072,14 +2201,14 @@ final recentTipsProvider =
 
 /// The card tips stored for a band, in its sets and between them, newest
 /// first and each one once.
-List<Tip> storedCardTips(AccountDataRepository repo, String bandId) => {
+List<Tip> storedCardTips(AccountDataRepository repo, String bandId) =>
+    newestFirst([
       for (final tip in [
         ...repo.readRelayHistory(bandId),
         for (final session in repo.readSessionHistory(bandId)) ...session.tips,
       ])
-        if (tip.method == TipMethod.stripe) tip.id: tip,
-    }.values.toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        if (tip.method == TipMethod.stripe) tip,
+    ]);
 
 /// The device-local archive of tip-page (Revolut/MobilePay) tips for the
 /// ACTIVE band, newest first. This device is the only witness to these tips

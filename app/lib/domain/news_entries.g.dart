@@ -7,6 +7,152 @@ import 'news.dart';
 
 const List<NewsEntry> kNews = [
   NewsEntry(
+    id: "second-device-follows",
+    date: "2026-12-28",
+    text: {
+      "en": NewsText(
+        title: "Your second device follows your stage look",
+        body: [
+          "Do you play with two devices, for example a tablet on stage and a phone in your hand? Change the scene or the vessel on one of them, and the other one shows it within seconds. Both devices need the newest version of the app.",
+          "The size of the QR code now belongs to each device. It stays as you set it there.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Dein zweites Gerät übernimmt deinen Bühnen-Look",
+        body: [
+          "Spielst du mit zwei Geräten, zum Beispiel mit einem Tablet auf der Bühne und dem Handy in der Hand? Ändere Szene oder Gefäß auf einem davon, und das andere zeigt es nach wenigen Sekunden. Beide Geräte brauchen die neueste Version der App.",
+          "Die Größe des QR-Codes gehört jetzt zu jedem Gerät. Sie bleibt so, wie du sie dort eingestellt hast.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Votre deuxième appareil suit votre style de scène",
+        body: [
+          "Vous jouez avec deux appareils, par exemple une tablette sur scène et un téléphone en main ? Changez le décor ou le récipient sur l’un, et l’autre l’affiche en quelques secondes. Les deux appareils ont besoin de la dernière version de l’app.",
+          "La taille du QR code est maintenant propre à chaque appareil. Elle reste comme vous l’y avez réglée.",
+        ],
+      ),
+      "es": NewsText(
+        title: "Tu segundo dispositivo sigue el aspecto de tu escenario",
+        body: [
+          "¿Tocas con dos dispositivos, por ejemplo una tableta en el escenario y un teléfono en la mano? Cambia la escena o el recipiente en uno y el otro lo muestra en unos segundos. Los dos dispositivos necesitan la versión más reciente de la app.",
+          "El tamaño del código QR ahora es propio de cada dispositivo. Se queda como lo hayas ajustado allí.",
+        ],
+      ),
+      "it": NewsText(
+        title: "Il tuo secondo dispositivo segue l’aspetto del palco",
+        body: [
+          "Suoni con due dispositivi, per esempio un tablet sul palco e un telefono in mano? Cambia la scena o il recipiente su uno e l’altro lo mostra in pochi secondi. Entrambi i dispositivi devono avere la versione più recente dell’app.",
+          "La dimensione del codice QR ora è propria di ogni dispositivo. Resta come l’hai impostata lì.",
+        ],
+      ),
+      "pt": NewsText(
+        title: "O teu segundo dispositivo segue o aspeto do palco",
+        body: [
+          "Tocas com dois dispositivos, por exemplo um tablet no palco e um telemóvel na mão? Muda a cena ou o recipiente num deles e o outro mostra-o em poucos segundos. Os dois dispositivos precisam da versão mais recente da app.",
+          "O tamanho do código QR agora é próprio de cada dispositivo. Fica como o definiste lá.",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Je tweede apparaat volgt je podiumlook",
+        body: [
+          "Speel je met twee apparaten, bijvoorbeeld een tablet op het podium en een telefoon in je hand? Verander het decor of de pot op het ene, en het andere toont het binnen enkele seconden. Beide apparaten hebben de nieuwste versie van de app nodig.",
+          "De grootte van de QR-code hoort nu bij elk apparaat zelf. Die blijft zoals je hem daar hebt ingesteld.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Drugie urządzenie przejmuje wygląd Twojej sceny",
+        body: [
+          "Grasz z dwoma urządzeniami, na przykład z tabletem na scenie i telefonem w ręce? Zmień scenę lub naczynie na jednym, a drugie pokaże to w kilka sekund. Oba urządzenia muszą mieć najnowszą wersję aplikacji.",
+          "Rozmiar kodu QR należy teraz do każdego urządzenia osobno. Zostaje taki, jaki na nim ustawisz.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Другий пристрій повторює вигляд вашої сцени",
+        body: [
+          "Граєте з двома пристроями, наприклад із планшетом на сцені й телефоном у руці? Змініть сцену чи посудину на одному, і другий покаже це за кілька секунд. На обох пристроях має бути найновіша версія застосунку.",
+          "Розмір QR-коду тепер свій на кожному пристрої. Він лишається таким, яким ви його там задали.",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Druhé zařízení převezme vzhled tvého pódia",
+        body: [
+          "Hraješ se dvěma zařízeními, třeba s tabletem na pódiu a telefonem v ruce? Změň scénu nebo nádobu na jednom a druhé to během pár sekund ukáže. Obě zařízení potřebují nejnovější verzi aplikace.",
+          "Velikost QR kódu teď patří každému zařízení zvlášť. Zůstane taková, jakou na něm nastavíš.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "A második eszközöd követi a színpad kinézetét",
+        body: [
+          "Két eszközzel játszol, például tablettel a színpadon és telefonnal a kezedben? Változtasd meg a színteret vagy az edényt az egyiken, és a másik pár másodpercen belül mutatja. Mindkét eszközön az alkalmazás legújabb verziója kell.",
+          "A QR-kód mérete mostantól minden eszközön külön állítható. Olyan marad, amilyenre ott beállítottad.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Al doilea dispozitiv urmează aspectul scenei tale",
+        body: [
+          "Cânți cu două dispozitive, de exemplu o tabletă pe scenă și un telefon în mână? Schimbă decorul sau recipientul pe unul, iar celălalt îl arată în câteva secunde. Ambele dispozitive au nevoie de cea mai nouă versiune a aplicației.",
+          "Dimensiunea codului QR ține acum de fiecare dispozitiv. Rămâne așa cum ai setat-o acolo.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Η δεύτερη συσκευή σου ακολουθεί την εμφάνιση της σκηνής",
+        body: [
+          "Παίζεις με δύο συσκευές, για παράδειγμα ένα τάμπλετ στη σκηνή και ένα κινητό στο χέρι; Άλλαξε το σκηνικό ή το δοχείο στη μία, και η άλλη το δείχνει σε λίγα δευτερόλεπτα. Και οι δύο συσκευές χρειάζονται την πιο πρόσφατη έκδοση της εφαρμογής.",
+          "Το μέγεθος του κωδικού QR ανήκει τώρα σε κάθε συσκευή. Μένει όπως το όρισες εκεί.",
+        ],
+      ),
+      "tr": NewsText(
+        title: "İkinci cihazın sahne görünümünü takip eder",
+        body: [
+          "İki cihazla mı çalıyorsun, örneğin sahnede bir tablet, elinde bir telefon? Birinde sahneyi ya da kabı değiştir, diğeri birkaç saniye içinde gösterir. Her iki cihazda da uygulamanın en yeni sürümü olmalı.",
+          "QR kodunun boyutu artık her cihaza özel. O cihazda nasıl ayarladıysan öyle kalır.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Din andra enhet följer ditt scenutseende",
+        body: [
+          "Spelar du med två enheter, till exempel en surfplatta på scenen och en telefon i handen? Byt scen eller kärl på den ena, så visar den andra det inom några sekunder. Båda enheterna behöver den senaste versionen av appen.",
+          "QR-kodens storlek hör nu till varje enhet. Den förblir som du har ställt in den där.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Din anden enhed følger dit sceneudseende",
+        body: [
+          "Spiller du med to enheder, for eksempel en tablet på scenen og en telefon i hånden? Skift scene eller beholder på den ene, så viser den anden det inden for få sekunder. Begge enheder skal have den nyeste version af appen.",
+          "QR-kodens størrelse hører nu til hver enhed. Den bliver, som du har indstillet den dér.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Den andre enheten din følger sceneutseendet",
+        body: [
+          "Spiller du med to enheter, for eksempel et nettbrett på scenen og en telefon i hånden? Bytt miljø eller beholder på den ene, så viser den andre det i løpet av noen sekunder. Begge enhetene må ha den nyeste versjonen av appen.",
+          "Størrelsen på QR-koden hører nå til hver enhet. Den blir slik du har stilt den inn der.",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Toinen laitteesi seuraa lavan ilmettä",
+        body: [
+          "Soitatko kahden laitteen kanssa, esimerkiksi tabletti lavalla ja puhelin kädessä? Vaihda miljöö tai astia toisessa, niin toinen näyttää sen muutamassa sekunnissa. Molemmissa laitteissa pitää olla sovelluksen uusin versio.",
+          "QR-koodin koko on nyt jokaisen laitteen oma. Se pysyy sellaisena kuin olet sen siinä asettanut.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Hitt tækið þitt fylgir útliti sviðsins",
+        body: [
+          "Spilar þú með tvö tæki, til dæmis spjaldtölvu á sviðinu og síma í hendinni? Skiptu um sviðsmynd eða ílát á öðru þeirra og hitt sýnir það á nokkrum sekúndum. Bæði tækin þurfa nýjustu útgáfu appsins.",
+          "Stærð QR-kóðans tilheyrir nú hverju tæki. Hún helst eins og þú stilltir hana þar.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Второе устройство повторяет вид вашей сцены",
+        body: [
+          "Играете с двумя устройствами, например с планшетом на сцене и телефоном в руке? Смените сцену или сосуд на одном, и второе покажет это через несколько секунд. На обоих устройствах нужна самая новая версия приложения.",
+          "Размер QR-кода теперь свой на каждом устройстве. Он остаётся таким, каким вы его там задали.",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "amounts-fit-currency",
     date: "2026-12-28",
     text: {

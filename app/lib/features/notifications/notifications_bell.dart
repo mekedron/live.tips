@@ -24,6 +24,7 @@ class NotificationsBell extends ConsumerWidget {
     if (uid == null) return const SizedBox.shrink();
     final c = context.lt;
     final unread = ref.watch(unreadNotificationsProvider);
+    ref.watch(tipsBehindBellProvider);
     // Two digits is a badge; more is a smear. The page itself shows the rest.
     final label = unread > 99 ? '99+' : '$unread';
 

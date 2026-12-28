@@ -440,6 +440,13 @@ A set starts, runs and stops without the server, and is put right when it is bac
   and deletes the record. A set that plays on elsewhere is left alone. An end that is already
   there stays, unless this device led the set until its own later stop. A stop for a sign-out
   leaves no record, and `forgetAccountBands` deletes those that wait.
+- **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
+  before the internet is back. So once such a set is finished in the account, `SetSettler` reads
+  Stripe once more for the time of the set, with the key of the set's own band and the links in the
+  record (`stoppedSetCardsProvider`). It adds a tip by its time of payment, and only one that is in
+  no other set and not in the general list. `settleSet` then completes the list. The record waits
+  while Stripe cannot be reached, and goes when the key is gone or refused. While a record waits,
+  the band's next set leaves tips paid during it alone.
 - **Back online**, the leader calls `settleSet` after its next confirmed lease.
 - **The status** follows Firestore's `isFromCache` and, for the leader, two failed renewals of the
   lease in a row: Firestore alone does not notice a connection that only went silent for a minute
@@ -628,6 +635,19 @@ before that waits on the device (`HeldSettings`), also over a restart. Every
 settings change is a function applied to the newest settings, because the ones on
 the screen can be old, above all during a set.
 
+During a set the look follows the other devices at once: scene, vessel with its
+amount, drink, colours, gold coins and banknotes. Style, quality and sounds wait
+for the end of the set, because a weak tablet or a silent phone must not change
+in the middle of a song. The device that picks a vessel may not be in the set, so
+every device in it answers a new vessel with its size (`matchVessel`). The size
+goes the way of every change of a running set (`_write`) and is worked out only
+when it is sent: from the vessel the device shows then, and from its own goal if
+that is still to be sent, otherwise from the one in `live/current`. So a device
+that was away sends no old size, and it writes nothing to another set or to one
+that has ended. A size that comes from another device is never answered. The
+width of the QR panel belongs to the device (`rail_width_v1`). The one in `settings/app` stays for older apps and is
+where a new device starts.
+
 Money truth never leaves Dart. The GOAL is informational — it drives the
 HUD progress line and the host-commanded `celebrate` moment, never the
 fill. `LiveSession` banks rollovers **eagerly** against `capacityMinor`
@@ -666,7 +686,14 @@ that only yields to Face ID / Touch ID / device passcode (`local_auth`,
 `biometricOnly: false`) or the in-app PIN fallback. It cannot block the OS
 home gesture — no app can. For a sealed kiosk, pair it with **iOS Guided
 Access** or **Android app pinning**; the README and in-app copy say the same
-thing. The screen stays awake during sessions via `wakelock_plus`.
+thing. The screen stays awake while the stage is open, via `wakelock_plus`
+(`core/screen_awake.dart`). In the web app the package needs a file from the server. Home
+loads it, so that a set can start without internet, and it is asked for until it is here. A
+browser lets the screen go when the artist leaves the tab, so the stage asks again when it is
+back. Safari allows the first request only for seconds after a tap, and a start may wait longer
+for the account. So "Go live" and the other buttons that open the stage ask at the tap itself
+(`ScreenAwake.during`). After a refusal the app asks again at the next tap, also at one on the
+3D stage.
 
 ## Security posture
 
