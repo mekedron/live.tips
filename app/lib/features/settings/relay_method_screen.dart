@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
+import '../../data/repository/account_data_repository.dart' show answeredSoon;
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/provider_terms_warning.dart';
@@ -117,12 +119,14 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       }
     }
 
-    // The resulting method set after this edit — the others are untouched.
-    final values = {
+    // The method set of [page] after this edit — the others are untouched.
+    Map<TipMethod, String?> after(RelayJar? page) => {
       for (final m in TipMethod.relayMethods)
-        m: m == widget.method ? value : _jarValue(jar, m),
+        m: m == widget.method ? value : _jarValue(page, m),
     };
-    final allEmpty = values.values.every((v) => v == null || v.isEmpty);
+    bool isEmpty(Map<TipMethod, String?> values) =>
+        values.values.every((v) => v == null || v.isEmpty);
+    final retires = jar != null && isEmpty(after(jar));
 
     // Nothing to add for a band with no tip page and an empty field.
     if (jar == null && value == null) {
@@ -131,7 +135,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
     }
 
     // Clearing the last method retires the whole tip page — confirm first.
-    if (jar != null && allEmpty) {
+    if (retires) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -165,74 +169,77 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
     });
     final client = ref.read(relayClientProvider);
     try {
-      if (jar == null) {
-        if (ref.read(accountsDirectoryProvider).active.isLocal) {
-          unawaited(ref.read(recordLocalTermsAcceptanceProvider)(
-            s.locale.languageCode,
-          ));
-        }
-        // First tip-page method for this band: register a fresh jar. Name,
-        // currency and message ride along from what's already configured.
-        final result = await client.createJar(
-          artistName: app.displayName,
-          currency: app.currency,
-          message: app.tipJar?.thankYouMessage,
-          stripeUrl: app.tipJar?.url,
-          revolutUsername: values[TipMethod.revolut],
-          mobilepayBoxId: values[TipMethod.mobilepay],
-          monzoUsername: values[TipMethod.monzo],
-        );
-        if (!await notifier.setRelayJar(
-            repo, app.accountId, result.jar, result.secret)) {
-          // A page without a band.
-          await client.deleteJar(
-              jarId: result.jar.jarId, secret: result.secret);
-          return;
-        }
-        _finish(s.t('settings.relay_method.created_snack'));
-      } else if (allEmpty) {
-        final secret = app.relaySecret;
-        if (secret != null) {
-          try {
-            await client.deleteJar(jarId: jar.jarId, secret: secret);
-          } catch (_) {
-            // Offline or already gone — the local forget still proceeds.
+      if (jar == null && ref.read(accountsDirectoryProvider).active.isLocal) {
+        unawaited(ref.read(recordLocalTermsAcceptanceProvider)(
+          s.locale.languageCode,
+        ));
+      }
+      final done = await ref
+          .read(stripeKeyProvider.notifier)
+          .changeTipPage(repo, app.accountId, (page, secret, link) async {
+        final values = after(page);
+        if (page == null) {
+          // Removed on another device meanwhile.
+          if (value == null) return 'disconnected_snack';
+          // First tip-page method for this band: register a fresh jar. Name,
+          // currency and message ride along from what's already configured.
+          final result = await client.createJar(
+            artistName: StripeKeyController.nameOf(repo, app.accountId),
+            currency: link?.currency ?? app.currency,
+            message: link?.thankYouMessage,
+            stripeUrl: link?.url,
+            revolutUsername: values[TipMethod.revolut],
+            mobilepayBoxId: values[TipMethod.mobilepay],
+            monzoUsername: values[TipMethod.monzo],
+          );
+          if (!await notifier.setRelayJar(
+              repo, app.accountId, result.jar, result.secret)) {
+            // A page without a band.
+            await client.deleteJar(
+                jarId: result.jar.jarId, secret: result.secret);
+            throw const BandGone();
           }
+          return 'created_snack';
         }
-        await notifier.clearRelayJar(repo, app.accountId);
-        _finish(s.t('settings.relay_method.disconnected_snack'));
-      } else {
+        // Only what the artist was asked about: another method can have come.
+        if (retires && isEmpty(values)) {
+          if (secret != null) {
+            try {
+              await client.deleteJar(jarId: page.jarId, secret: secret);
+            } catch (_) {
+              // Offline or already gone — the local forget still proceeds.
+            }
+          }
+          await notifier.clearRelayJar(repo, app.accountId);
+          return 'disconnected_snack';
+        }
         // Build the jar explicitly so a cleared method becomes null (copyWith
         // can't null a field), then push the full profile to the relay.
         final updated = RelayJar(
-          jarId: jar.jarId,
-          tipUrl: jar.tipUrl,
-          artistName: jar.artistName,
-          currency: jar.currency,
-          message: jar.message,
+          jarId: page.jarId,
+          tipUrl: page.tipUrl,
+          artistName: page.artistName,
+          currency: link?.currency ?? page.currency,
+          message: page.message,
           revolutUsername: values[TipMethod.revolut],
           mobilepayBoxId: values[TipMethod.mobilepay],
           monzoUsername: values[TipMethod.monzo],
-          createdAtMs: jar.createdAtMs,
+          createdAtMs: page.createdAtMs,
         );
         await client.updateJar(
           jar: updated,
-          secret: app.relaySecret!,
-          artistName: jar.artistName,
-          message: jar.message,
-          stripeUrl: app.tipJar?.url,
+          secret: secret!,
+          artistName: page.artistName,
+          message: page.message,
+          stripeUrl: link?.url,
         );
-        await notifier.updateRelayJarLocal(repo, app.accountId, updated);
-        _finish(
-          value == null
-              ? s.t('settings.relay_method.method_removed_snack', {
-                  'method': methodLabel,
-                })
-              : s.t('settings.relay_method.method_saved_snack', {
-                  'method': methodLabel,
-                }),
-        );
-      }
+        await answeredSoon(
+            notifier.updateRelayJarLocal(repo, app.accountId, updated));
+        return value == null ? 'method_removed_snack' : 'method_saved_snack';
+      });
+      _finish(s.t('settings.relay_method.$done', {'method': methodLabel}));
+    } on BandGone {
+      // Deleted meanwhile, and its page with it.
     } on RelayApiException catch (e) {
       if (mounted) setState(() => _error = e.friendlyMessage);
     } on RelayNetworkException catch (e) {

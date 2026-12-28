@@ -100,16 +100,18 @@ class _StripeKeyGuardState extends ConsumerState<StripeKeyGuard>
         unawaited(_check());
       }
     });
-    // Another device connected the band, or gave it another tip link.
+    // Another device connected the band, or gave it or a song another link.
     ref.listen(
         appStateProvider.select((app) => (
               app.accountId,
               app.stripeConnection?.connectionId,
               app.tipJar?.paymentLinkId,
+              app.band.songRequests.stripeLinkTargets.keys.join(' '),
             )),
         (previous, next) {
       if (previous?.$1 != next.$1) return;
-      ref.read(stripeKeyProvider.notifier).connectionSeen(next.$2, next.$3);
+      ref.read(stripeKeyProvider.notifier).connectionSeen(next.$2, next.$3,
+          next.$4.split(' ').where((link) => link.isNotEmpty));
     });
     // The device entry was created or its handle changed: say again what this
     // device holds.

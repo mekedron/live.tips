@@ -11,7 +11,7 @@ import '../../domain/app_settings.dart';
 import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
 import '../onboarding/relay_setup_screen.dart'
-    show confirmAndRegenerateRelayJar;
+    show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
@@ -1168,6 +1168,9 @@ class _NewTipLinkButton extends ConsumerWidget {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
     final connected = !app.demo && app.effectiveQrMode == QrMode.connected;
+    // It can wait for a save or a check that is still under way.
+    final busy = connected &&
+        ref.watch(renewingTipPagesProvider).contains(app.accountId);
     return SizedBox(
       width: double.infinity,
       child: TextButton.icon(
@@ -1175,7 +1178,7 @@ class _NewTipLinkButton extends ConsumerWidget {
         // thank-you message plus a warning that the old link and its QR
         // codes stop working. The old link is only retired once the new one
         // is created. Connected mode confirms, then swaps the relay jar.
-        onPressed: () async {
+        onPressed: busy ? null : () async {
           if (connected) return confirmAndRegenerateRelayJar(context, ref);
           if (!await ensureStripeKey(context, ref) || !context.mounted) return;
           await Navigator.of(context).push(
@@ -1188,7 +1191,16 @@ class _NewTipLinkButton extends ConsumerWidget {
           foregroundColor: c.textSecondary,
           padding: const EdgeInsets.symmetric(vertical: 10),
         ),
-        icon: const Icon(Icons.autorenew_rounded, size: 17),
+        icon: busy
+            ? SizedBox(
+                width: 17,
+                height: 17,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: c.textSecondary,
+                ),
+              )
+            : const Icon(Icons.autorenew_rounded, size: 17),
         label: Text(
           connected
               ? context.s.t('home.new_tip_page_link')
