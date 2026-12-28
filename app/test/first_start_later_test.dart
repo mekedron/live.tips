@@ -15,9 +15,7 @@ import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/first_start/choose_way_screen.dart';
 import 'package:live_tips/features/first_start/qr_ready_screen.dart';
 import 'package:live_tips/features/first_start/set_summary_dialog.dart';
-import 'package:live_tips/features/first_start/practice_tip_screen.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
-import 'package:live_tips/features/first_start/start_flow.dart';
 import 'package:live_tips/features/first_start/way_field_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/suggested_amounts_screen.dart';
@@ -204,8 +202,9 @@ void main() {
       expect(find.byType(AccountDetailsScreen), findsNothing);
       expect(app(tester).activeAccount!.country, 'HU');
       expect(app(tester).currency, 'huf');
-      expect(app(tester).band.lastGoalMinor, practiceAmount('huf') * 20);
-      expect(app(tester).band.suggestedAmounts, firstAmounts('huf'));
+      expect(app(tester).band.lastGoalMinor, smallTip('huf') * 20);
+      expect(app(tester).band.suggestedAmounts, isNull);
+      expect(shownAmounts(app(tester)), SuggestedAmounts.usual('huf'));
     });
 
     testWidgets('after that the ways and the currency stay', (tester) async {
@@ -258,10 +257,7 @@ void main() {
       expect(calls.argsFor('createJar')['suggestedAmounts'], own.toJson());
     });
 
-    for (final (release, usual) in [
-      (NewFlow.everyone, firstAmounts('huf')),
-      (NewFlow.off, SuggestedAmounts.usual('huf')),
-    ]) {
+    for (final release in [NewFlow.everyone, NewFlow.off]) {
       testWidgets('go back to the ones that fit: ${release.name}',
           (tester) async {
         await show(tester, const SettingsScreen(),
@@ -276,9 +272,10 @@ void main() {
         await tester.tap(find.textContaining('Go back to the usual amounts'));
         await tester.pumpAndSettle();
         expect(find.byType(SuggestedAmountsScreen), findsNothing);
-        expect(shownAmounts(app(tester)), usual);
-        expect(calls.argsFor('updateJarProfile')['suggestedAmounts'],
-            release == NewFlow.off ? isNull : usual.toJson());
+        expect(shownAmounts(app(tester)), SuggestedAmounts.usual('huf'));
+        final args = calls.argsFor('updateJarProfile');
+        expect(args.containsKey('suggestedAmounts'), isTrue);
+        expect(args['suggestedAmounts'], isNull);
       });
     }
   });
