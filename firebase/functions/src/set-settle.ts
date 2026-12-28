@@ -20,6 +20,10 @@
 /// A set WITHOUT AN END adopts only while live/current names it as running. An
 /// abandoned one would collect every tip that is paid from then on.
 ///
+/// AN END CAN BE WRONG: a device that was offline stopped the set and another
+/// one plays on. While that one keeps its lease, the set counts as running and
+/// nothing is taken out of it (stillPlays).
+///
 /// Every refusal carries `details.reason` for the app: no-band, no-set,
 /// account-deleted. None of them is `not-found`, which is what the app hears
 /// when this function is not deployed.
@@ -35,9 +39,17 @@ import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { requireFreshSession } from "./devices";
 import { dataObject, requireUid } from "./jars";
 import { accountDeletionRef, bumpQuota, db } from "./store";
-import { isStripeTipId, lateTipUpdate, ledgerRef, num, sessionRef } from "./stripe-ledger";
+import { giveBack, isStripeTipId, lateTipUpdate, ledgerRef, num, sessionRef } from "./stripe-ledger";
 import { bandRef, isValidBandId, processedEventRef, runTransactionWithRetry } from "./stripe-store";
-import { liveCurrentRef, liveSessionId, relayTipRef, sessionTipRef, UNASSIGNED, unassigned } from "./tip-destination";
+import {
+  liveCurrentRef,
+  liveSessionId,
+  playedOn,
+  relayTipRef,
+  sessionTipRef,
+  stillPlays,
+  UNASSIGNED,
+} from "./tip-destination";
 
 type Data = Record<string, unknown>;
 
@@ -106,23 +118,24 @@ interface SetRef {
 /** When the set ran, by our clock. */
 interface Window {
   startMs: number;
-  /** Null while it has no end. */
+  /** Null while it has no end, or still plays in spite of it. */
   endMs: number | null;
 }
 
-function windowOf(set: SetRef, doc: DocumentSnapshot): Window | null {
+function windowOf(set: SetRef, doc: DocumentSnapshot, live: Data | undefined): Window | null {
   const startedAt = num(doc.get("startedAt"));
   const endedAt = num(doc.get("endedAt"));
-  return startedAt === null
-    ? null
-    : { startMs: startedAt + set.clockMs, endMs: endedAt === null ? null : endedAt + set.clockMs };
+  if (startedAt === null) return null;
+  const ended = endedAt !== null && !stillPlays(live, set.bandId, set.sessionId, endedAt, set.nowMs);
+  return { startMs: startedAt + set.clockMs, endMs: ended ? endedAt + set.clockMs : null };
 }
 
 /** Returns whether tips are left for another call. */
 async function settle(set: SetRef): Promise<boolean> {
   const { firestore, uid, bandId, sessionId } = set;
   const setRef = sessionRef(firestore, uid, bandId, sessionId);
-  const window = windowOf(set, await setRef.get());
+  const live = (await liveCurrentRef(firestore, uid).get()).data();
+  const window = windowOf(set, await setRef.get(), live);
   if (window === null) throw refuse("no-set", "no such set in this band");
   if (window.endMs !== null) await endOnServer(set, setRef);
 
@@ -148,7 +161,8 @@ function listedIds(setDoc: DocumentSnapshot): Set<unknown> {
   return new Set(Array.isArray(tips) ? (tips as (Data | null)[]).map((tip) => tip?.["id"]) : []);
 }
 
-/** The stop that never reached live/current. Another set there is left alone. */
+/** The stop that never reached live/current. Another set there is left alone,
+ * and so is this one when a device played on after that end. */
 async function endOnServer(set: SetRef, setRef: DocumentReference): Promise<void> {
   const liveRef = liveCurrentRef(set.firestore, set.uid);
   await runTransactionWithRetry(set.firestore, async (tx) => {
@@ -156,6 +170,7 @@ async function endOnServer(set: SetRef, setRef: DocumentReference): Promise<void
     const live = (await tx.get(liveRef)).data();
     if (endedAt === null || live?.["active"] !== true) return;
     if (live["bandId"] !== set.bandId || live["sessionId"] !== set.sessionId) return;
+    if (playedOn(live, endedAt)) return;
     // The device's time, as the app itself writes it.
     tx.update(liveRef, { active: false, endedAtMs: endedAt });
   });
@@ -168,12 +183,10 @@ async function adopt(set: SetRef, setRef: DocumentReference, tipId: string): Pro
   const inSet = sessionTipRef(firestore, uid, bandId, sessionId, tipId);
   return runTransactionWithRetry(firestore, async (tx) => {
     const setDoc = await tx.get(setRef);
-    const window = windowOf(set, setDoc);
+    const live = (await tx.get(liveCurrentRef(firestore, uid))).data();
+    const window = windowOf(set, setDoc, live);
     if (window === null) return false;
-    if (window.endMs === null) {
-      const live = (await tx.get(liveCurrentRef(firestore, uid))).data();
-      if (liveSessionId(live, bandId, nowMs) !== sessionId) return false;
-    }
+    if (window.endMs === null && liveSessionId(live, bandId, nowMs) !== sessionId) return false;
     const source = await tx.get(archived);
     const paidAtMs = num(source.get(UNASSIGNED));
     if (paidAtMs === null || paidAtMs < window.startMs || paidAtMs > (window.endMs ?? Infinity)) return true;
@@ -186,37 +199,34 @@ async function adopt(set: SetRef, setRef: DocumentReference, tipId: string): Pro
     if (!copy.exists) tx.create(inSet, wire);
     if (late !== null) tx.update(setRef, late);
     tx.update(archived, { [UNASSIGNED]: FieldValue.delete() });
-    enter(tx, set, tipId, { place: "session", sessionId }, paidAtMs);
+    if (isStripeTipId(tipId)) {
+      tx.set(ledgerRef(firestore, uid, bandId, tipId), { place: "session", sessionId, paidAtMs, storedAtMs: nowMs });
+    }
     return true;
   });
 }
 
 /**
  * A tip that an ended set holds and does not list. Paid before the end: into
- * the list. Paid after it: set → archive, the only move that takes a tip out of
- * a set. The write there and the delete here commit together or not at all.
+ * the list. Paid after it: back to the archive.
  */
 async function completeOrGiveBack(set: SetRef, setRef: DocumentReference, tipId: string): Promise<void> {
   const { firestore, uid, bandId, sessionId, nowMs } = set;
   const inSet = sessionTipRef(firestore, uid, bandId, sessionId, tipId);
   await runTransactionWithRetry(firestore, async (tx) => {
     const setDoc = await tx.get(setRef);
-    const endMs = windowOf(set, setDoc)?.endMs ?? null;
+    const live = (await tx.get(liveCurrentRef(firestore, uid))).data();
+    const endMs = windowOf(set, setDoc, live)?.endMs ?? null;
     const tip = (await tx.get(inSet)).data();
     if (endMs === null || tip === undefined || listedIds(setDoc).has(tipId)) return;
     const paidAtMs = await paidAt(tx, set, tipId, tip);
     if (paidAtMs === null) return;
-    const wire: Data = { ...tip, id: tipId, updatedAtMs: nowMs };
-
-    if (paidAtMs <= endMs) {
-      const late = lateTipUpdate(setDoc.data()!, wire, nowMs);
-      if (late !== null) tx.update(setRef, late);
+    if (paidAtMs > endMs) {
+      giveBack(tx, firestore, { uid, bandId, sessionId, tipId }, tip, paidAtMs, nowMs);
       return;
     }
-    // set(): a device may have put its own copy there, without the mark.
-    tx.set(relayTipRef(firestore, uid, bandId, tipId), unassigned(wire, paidAtMs));
-    tx.delete(inSet);
-    enter(tx, set, tipId, { place: "archive" }, paidAtMs);
+    const late = lateTipUpdate(setDoc.data()!, { ...tip, id: tipId }, nowMs);
+    if (late !== null) tx.update(setRef, late);
   });
 }
 
@@ -231,10 +241,4 @@ async function paidAt(tx: Transaction, set: SetRef, tipId: string, tip: Data): P
     if (known !== null) return known;
   }
   return num(tip["createdAt"]);
-}
-
-/** The card ledger says where the tip is now (stripe-ledger.ts). */
-function enter(tx: Transaction, set: SetRef, tipId: string, place: Data, paidAtMs: number): void {
-  if (!isStripeTipId(tipId)) return;
-  tx.set(ledgerRef(set.firestore, set.uid, set.bandId, tipId), { ...place, paidAtMs, storedAtMs: set.nowMs });
 }

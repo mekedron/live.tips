@@ -131,6 +131,13 @@ start and end in the set's document decide, moved to the server's clock by
 4. The same, but paid after the end: it moves to `relayTips` with the mark, and
    the next set can adopt it.
 
+An end does not count while another device plays on: a device that was offline
+stopped the set, and the lease in `live/current` was renewed more than 30 s
+after that end (`stillPlays`). Then the set is treated as running.
+
+A card tip that Stripe or the app reports again gets steps 3 and 4 at once, in
+`storeStripeTip`.
+
 Each tip moves in one transaction that checks where it is, so a failure leaves
 it in one place and a second call changes nothing. One call moves up to 300
 tips; `more` asks for another. Card tips take their time of payment from

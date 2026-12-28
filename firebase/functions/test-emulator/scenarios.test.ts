@@ -347,7 +347,9 @@ describe("settleSet: tips that came while the artist's device was offline", () =
     for (const id of late) await deliver(hook, checkout(id, NOW - 5 * MIN));
     expect(await copiesOf("cs_late0")).toEqual(["band_a/first"]);
 
-    await endedSet(A, "first", NOW - 30 * MIN, NOW - 10 * MIN); // live/current still names it as running
+    // live/current still names it as running, with the last lease before Stop.
+    await endedSet(A, "first", NOW - 30 * MIN, NOW - 10 * MIN);
+    await db.doc(`users/${uid}/live/current`).update({ leaderLeaseUntilMs: NOW - 10 * MIN + 45_000 });
     // Repeated calls and Stripe's redeliveries at the same moment.
     await Promise.all([settle("first"), settle("first"), ...late.map((id) => deliver(hook, checkout(id, NOW - 5 * MIN)))]);
     await settle("first");
@@ -364,6 +366,31 @@ describe("settleSet: tips that came while the artist's device was offline", () =
     expect(await count(`users/${uid}/bands/${A}/sessions/second/tips`)).toBe(late.length);
     expect(await count(`users/${uid}/bands/${A}/sessions/first/tips`)).toBe(1);
     expect(await listed(A, "first")).toEqual(["cs_first"]);
+  });
+
+  it("a tip paid after Stop and reported again goes to the general list, once, without settleSet", async () => {
+    await startSet(A, "tonight", NOW - 30 * MIN);
+    const hook = await connect(A);
+    await deliver(hook, checkout("cs_1", NOW - 5 * MIN));
+    await endedSet(A, "tonight", NOW - 30 * MIN, NOW - 6 * MIN);
+    await db.doc(`users/${uid}/live/current`).update({ leaderLeaseUntilMs: NOW - 6 * MIN + 45_000 });
+    // The app and Stripe, several times at the same moment, and settleSet.
+    await Promise.all([
+      catchUp(A, read("cs_1", NOW - 5 * MIN)), catchUp(A, read("cs_1", NOW - 5 * MIN)),
+      deliver(hook, checkout("cs_1", NOW - 5 * MIN)), settle("tonight"),
+    ]);
+    expect(await catchUp(A, read("cs_1", NOW - 5 * MIN))).toEqual(["duplicate"]);
+    expect(await copiesOf("cs_1")).toEqual(["band_a/archive"]);
+    expect(await archived("cs_1")).toMatchObject({ unassignedAtMs: NOW - 5 * MIN });
+    expect(await ledger("cs_1")).toMatchObject({ place: "archive" });
+    expect(await listed(A, "tonight")).toEqual([]);
+  });
+
+  it("a set that another device plays on is not ended", async () => {
+    await startSet(A, "tonight", NOW - 30 * MIN); // the lease was renewed just now
+    await endedSet(A, "tonight", NOW - 30 * MIN, NOW - 10 * MIN);
+    await settle("tonight");
+    expect(await data(`users/${uid}/live/current`)).toMatchObject({ active: true });
   });
 
   it("a guest may call; another account and a revoked session may not", async () => {

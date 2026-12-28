@@ -41,6 +41,16 @@ import { isValidJarId, MAX_QUEUE_ENTRY_COUNT, MAX_QUEUE_ENTRY_TOTAL, SONG_ID } f
  */
 export const SESSION_LEASE_STALE_MS = 2 * 60_000;
 
+/** How long one lease lasts, the twin of CloudSessionCoordinator.leaseMs. */
+export const SESSION_LEASE_MS = 45_000;
+
+/**
+ * A lease renewed this long after the end of a set means that another device
+ * went on playing it. Less can be two device clocks that differ by seconds, or
+ * a renewal that was under way at Stop. Longer would let a playing set be ended.
+ */
+export const PLAYED_ON_MS = 30_000;
+
 /** users/{uid}/live/current — written by the app's claim transaction. */
 export function liveCurrentRef(firestore: Firestore, uid: string): DocumentReference {
   return firestore.collection("users").doc(uid).collection("live").doc("current");
@@ -112,6 +122,26 @@ export function liveSessionId(
   const leaseUntil = live["leaderLeaseUntilMs"];
   if (typeof leaseUntil !== "number" || leaseUntil <= nowMs - SESSION_LEASE_STALE_MS) return null;
   return sessionId;
+}
+
+/** Whether the leader renewed its lease well after [endedAtMs], the end that
+ * some device wrote into the set's document. Both are device times. The caller
+ * has checked that live/current names that set. */
+export function playedOn(live: Record<string, unknown> | undefined, endedAtMs: number): boolean {
+  const leaseUntil = live?.["leaderLeaseUntilMs"];
+  return typeof leaseUntil === "number" && leaseUntil - SESSION_LEASE_MS > endedAtMs + PLAYED_ON_MS;
+}
+
+/** The set has an end in its document and still plays: a device that was
+ * offline stopped it, and another one leads it. Such an end does not count. */
+export function stillPlays(
+  live: Record<string, unknown> | undefined,
+  bandId: string,
+  sessionId: string,
+  endedAtMs: number,
+  nowMs: number,
+): boolean {
+  return liveSessionId(live, bandId, nowMs) === sessionId && playedOn(live, endedAtMs);
 }
 
 /**

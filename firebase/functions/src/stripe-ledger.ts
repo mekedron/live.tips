@@ -22,7 +22,7 @@
 /// invisible. The app stops listening a moment before it writes the list, so a
 /// tip stored in between is missing there too: whenever a stored tip comes by
 /// again, the list is checked and completed. A tip that was paid after the end
-/// is not added: settleSet (set-settle.ts) takes it out of the set.
+/// does not belong there and goes back to the archive (giveBack).
 ///
 /// A TAP carries no band, and Stripe reports it to every band on the same
 /// Stripe account (`accountTag`). chooseTapBand() names one of them, the same
@@ -55,6 +55,7 @@ import {
   relayTipRef,
   SESSION_LEASE_STALE_MS,
   sessionTipRef,
+  stillPlays,
   stripeTipWire,
   unassigned,
 } from "./tip-destination";
@@ -260,6 +261,28 @@ export function lateTipUpdate(session: Data, wire: Data, nowMs: number): Data | 
 }
 
 /**
+ * Set → archive, for a tip paid after the set had ended: the only move that
+ * takes a tip out of a set. All of it is in the caller's transaction, which has
+ * checked that the tip is not in the set's list. In the archive it carries the
+ * mark, so that the next set can adopt it (set-settle.ts).
+ */
+export function giveBack(
+  tx: Transaction,
+  firestore: Firestore,
+  { uid, bandId, sessionId, tipId }: { uid: string; bandId: string; sessionId: string; tipId: string },
+  tip: Data,
+  paidAtMs: number,
+  nowMs: number,
+): void {
+  // set(): a device may have put its own copy there, without the mark.
+  tx.set(relayTipRef(firestore, uid, bandId, tipId), unassigned({ ...tip, id: tipId, updatedAtMs: nowMs }, paidAtMs));
+  tx.delete(sessionTipRef(firestore, uid, bandId, sessionId, tipId));
+  if (isStripeTipId(tipId)) {
+    tx.set(ledgerRef(firestore, uid, bandId, tipId), { place: "archive", paidAtMs, storedAtMs: nowMs });
+  }
+}
+
+/**
  *  stored     written now
  *  duplicate  it was stored before
  *  waiting    not written, send it again later: its set is just ending, or it
@@ -307,9 +330,16 @@ export async function storeStripeTip(
       if (typeof sessionId === "string") {
         const setDoc = await tx.get(sessionRef(firestore, uid, bandId, sessionId));
         const copy = (await tx.get(sessionTipRef(firestore, uid, bandId, sessionId, id))).data() as Data | undefined;
+        const live = (await tx.get(liveCurrentRef(firestore, uid))).data();
         const endMs = num(setDoc.get("endedAt"));
-        const missing = endMs !== null && paidAtMs <= endMs ? lateTipUpdate(setDoc.data()!, copy ?? newWire, nowMs) : null;
-        if (missing !== null) tx.update(setDoc.ref, missing);
+        const missing = endMs === null ? null : lateTipUpdate(setDoc.data()!, copy ?? newWire, nowMs);
+        if (endMs !== null && missing !== null) {
+          const paid = num(entry.get("paidAtMs")) ?? paidAtMs;
+          if (paid <= endMs) tx.update(setDoc.ref, missing);
+          else if (!stillPlays(live, bandId, sessionId, endMs, nowMs)) {
+            giveBack(tx, firestore, { uid, bandId, sessionId, tipId: id }, copy ?? newWire, paid, nowMs);
+          }
+        }
       }
       return { result: "duplicate" };
     }

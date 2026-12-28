@@ -261,12 +261,12 @@ describe("case 3: Stop without internet", () => {
   it("a set that ends while its tips are adopted takes none from after its end", async () => {
     claim("tonight", 0);
     mark("relay_1", 30 * SEC);
-    mark("relay_2", 2 * MIN);
-    at(3 * MIN);
+    mark("relay_2", 50 * SEC);
+    at(MIN);
     renew();
     const real = fakeDb.runTransaction;
     vi.spyOn(fakeDb, "runTransaction").mockImplementationOnce((body) => {
-      finish("tonight", MIN);
+      finish("tonight", 45 * SEC);
       return real(body);
     });
     await settle("tonight");
@@ -351,6 +351,98 @@ describe("case 3: Stop without internet", () => {
   });
 });
 
+describe("a card tip that is reported again after Stop", () => {
+  /** Stop without internet after a minute; the server thinks the set runs. */
+  async function paidAfterStop() {
+    claim("tonight", 0);
+    at(2 * MIN);
+    await cardTip("cs_1");
+    expect(homesOf("cs_1")).toEqual(["tonight"]);
+    finish("tonight", MIN);
+  }
+
+  it.each([
+    ["the app", () => polled("cs_1", T0 + 2 * MIN)],
+    ["Stripe", () => cardTip("cs_1")],
+  ])("by %s: a tip paid after it is in the general list, once, without settleSet", async (_, again) => {
+    await paidAfterStop();
+    const bells = [...docs.keys()].filter((p) => p.includes("/notifications/")).length;
+    await again();
+    const moved = new Map(docs);
+    await again();
+    expect(docs).toEqual(moved);
+    expect(archived("cs_1")).toMatchObject({ id: "cs_1", amountMinor: 700, unassignedAtMs: T0 + 2 * MIN });
+    expect(inSet("tonight", "cs_1")).toBeUndefined();
+    expect(listed("tonight")).toEqual([]);
+    expect(homesOf("cs_1")).toEqual(["archive"]);
+    expect(ledger("cs_1")).toEqual({ place: "archive", paidAtMs: T0 + 2 * MIN, storedAtMs: T0 + 2 * MIN });
+    expect([...docs.keys()].filter((p) => p.includes("/notifications/"))).toHaveLength(bells);
+  });
+
+  it("the stored time of payment counts, not the one that is reported", async () => {
+    await paidAfterStop();
+    await polled("cs_1", T0 + 30 * SEC);
+    expect(homesOf("cs_1")).toEqual(["archive"]);
+  });
+
+  it("a tip paid before it joins the list, and a listed one stays", async () => {
+    claim("tonight", 0);
+    at(30 * SEC);
+    await cardTip("cs_1");
+    at(2 * MIN);
+    await cardTip("cs_2");
+    finish("tonight", MIN, ["cs_2"]);
+    await polled("cs_1", T0 + 30 * SEC);
+    await polled("cs_2", T0 + 2 * MIN);
+    expect(listed("tonight").sort()).toEqual(["cs_1", "cs_2"]);
+    expect(homesOf("cs_2")).toEqual(["tonight"]);
+  });
+});
+
+describe("a device that was offline stopped a set that another one plays on", () => {
+  /** The laptop's Stop at one minute. The phone's last renewal was at [ms]. */
+  async function phoneRenewed(ms: number) {
+    claim("tonight", 0);
+    at(90 * SEC);
+    await cardTip("cs_1");
+    finish("tonight", MIN);
+    at(ms);
+    renew();
+    at(3 * MIN);
+    mark("relay_1", 100 * SEC);
+  }
+
+  it("the set goes on, keeps its tips and adopts more", async () => {
+    await phoneRenewed(MIN + 31 * SEC);
+    await polled("cs_1", T0 + 90 * SEC);
+    expect(homesOf("cs_1")).toEqual(["tonight"]);
+    await settle("tonight");
+    expect(live()).toMatchObject({ active: true });
+    expect(homesOf("cs_1")).toEqual(["tonight"]);
+    expect(homesOf("relay_1")).toEqual(["tonight"]);
+  });
+
+  it("a renewal up to 30 s after the end is not taken for playing on", async () => {
+    await phoneRenewed(MIN + 30 * SEC);
+    await settle("tonight");
+    expect(live()).toMatchObject({ active: false, endedAtMs: T0 + MIN });
+    expect(homesOf("cs_1")).toEqual(["archive"]);
+    expect(homesOf("relay_1")).toEqual(["archive"]);
+  });
+
+  it("when the other device fell silent: not ended here, the tips follow the end, and return with it", async () => {
+    await phoneRenewed(2 * MIN);
+    at(2 * MIN + 45 * SEC + SESSION_LEASE_STALE_MS);
+    await settle("tonight");
+    expect(live()).toMatchObject({ active: true });
+    expect(homesOf("cs_1")).toEqual(["archive"]);
+    renew();
+    await settle("tonight");
+    expect(homesOf("cs_1")).toEqual(["tonight"]);
+    expect(homesOf("relay_1")).toEqual(["tonight"]);
+  });
+});
+
 describe("giving back fails halfway", () => {
   type Tx = Record<string, (...args: { path: string }[]) => unknown>;
   const real = fakeDb.runTransaction;
@@ -424,7 +516,7 @@ describe("case 4: a new set shortly after", () => {
     // The new stage polls Stripe before the first set is settled. That must not
     // write the tip into the finished list of the first one.
     await polled("cs_1", T0 + 90 * SEC);
-    expect(listed("first")).toEqual([]);
+    expect(homesOf("cs_1")).toEqual(["archive"]);
     await settle("first");
     claim("second", 80 * SEC);
     await polled("cs_1", T0 + 90 * SEC);
@@ -447,8 +539,10 @@ describe("case 4: a new set shortly after", () => {
     for (const order of [["first", "second"], ["second", "first"], ["first", "second", "first"], ["second", "first", "second"]]) {
       resetDocs();
       docs.set(bandPath, { name: "A" });
+      at(0);
       claim("first", 0);
       finish("first", MIN);
+      at(2 * MIN);
       claim("second", 2 * MIN);
       finish("second", 3 * MIN);
       const times = { relay_a: 30, relay_b: 60, relay_c: 90, relay_d: 120, relay_e: 180, relay_f: 200 };
