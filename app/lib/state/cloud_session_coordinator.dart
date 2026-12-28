@@ -497,6 +497,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   // --- The connection to the account ---
 
   bool _heardServer = false;
+  bool _fromCache = false;
   int _missedRenewals = 0;
 
   /// How many lease renewals in a row fail before the connection counts as
@@ -510,6 +511,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   @visibleForTesting
   void onSource({required bool fromCache}) {
     if (_disposed) return;
+    _fromCache = fromCache && _heardServer;
     if (!fromCache) {
       _heardServer = true;
       _markBack();
@@ -524,8 +526,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _events.onPollError(_noConnection);
   }
 
+  /// A write that went through is not enough while Firestore still answers from
+  /// the cache: it can listen again half a minute later, and no tip arrives here
+  /// until then.
   void _markBack() {
-    if (!_lost || !_claimed || _disposed) return;
+    if (_fromCache || !_lost || !_claimed || _disposed) return;
     _lost = false;
     _missedRenewals = 0;
     _settleDue = true;

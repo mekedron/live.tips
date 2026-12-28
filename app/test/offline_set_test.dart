@@ -303,7 +303,13 @@ void main() {
       await w.wait(const Duration(seconds: 20));
       expect(a.stage!.health, PollHealth.error);
 
+      // The lease can be renewed before Firestore listens again, and until it
+      // does no tip reaches this screen.
+      a.firestore.deaf = true;
       a.firestore.online();
+      await w.wait(const Duration(seconds: 20));
+      expect(a.stage!.health, PollHealth.error);
+      a.firestore.deaf = false;
       await a.firestore.hear(fromCache: false);
       await w.wait();
       expect(a.stage!.health, PollHealth.ok);

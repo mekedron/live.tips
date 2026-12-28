@@ -54,6 +54,10 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// Transactions wait until this completes.
   Completer<void>? silence;
 
+  /// Transactions work and the listener is not back yet. Seen in the web app:
+  /// 37 s after the internet had returned.
+  bool deaf = false;
+
   int transactions = 0;
   final _live = <StreamController<DocumentSnapshot<Map<String, dynamic>>>>[];
 
@@ -159,7 +163,7 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
     out = StreamController(
       onListen: () => sub = inner.snapshots().listen((snap) {
         // Offline, nothing new comes in.
-        if (db.refuse == null && db.silence == null) {
+        if (db.refuse == null && db.silence == null && !db.deaf) {
           out.add(_Snap(snap, false));
         }
       }),
