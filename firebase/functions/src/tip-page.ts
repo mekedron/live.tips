@@ -15,7 +15,7 @@ import { bareMethodUrl } from "./deeplinks";
 import { html, raw, SafeHtml } from "./html";
 import { methodCurrency, TIP_METHODS } from "./methods";
 import { amountBounds, escapeHtml, ZERO_DECIMAL } from "./validate";
-import type { JarProfile, RequestsConfig, RequestsLive, StripeLinkCurrency, SuggestedAmounts } from "./types";
+import type { JarProfile, RequestsConfig, RequestsLive, RequestSong, StripeLinkCurrency, SuggestedAmounts } from "./types";
 
 /** Static — never interpolate into this string (it is hashed for CSP). */
 const INLINE_SCRIPT = `(function () {
@@ -33,6 +33,8 @@ const INLINE_SCRIPT = `(function () {
     return p.symLeads ? p.sym + num : num + ' ' + p.sym;
   }
 
+  // What is on offer right now. The server sends the same shapes again with
+  // every answer to /queue, and apply() puts them in place of these.
   var methods = JSON.parse(main.getAttribute('data-methods'));
   var reqAttr = main.getAttribute('data-requests');
   var req = reqAttr ? JSON.parse(reqAttr) : null;
@@ -76,12 +78,62 @@ const INLINE_SCRIPT = `(function () {
   var currentKey = null; // 'card' | 'revolut' | 'mobilepay' | 'monzo'
   var currentLabel = '';
   var isCard = false;
-  var cardHref = '';
+  var amountChosen = false; // the fan typed the amount or tapped a button for it
   var mode = 'tip';      // 'tip' | 'request'
   var reqSong = null;
   var votes = 1;
   var redirected = false;
   var paintSuccessQueue = function () {};
+  var applyRequests = function () {}; // set below when the page has song requests
+  var told = false;      // apply() showed the fan a message
+  var toldAt = 0;
+
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+  function visible(el) { return !!el && !el.closest('[hidden]'); }
+  function tell(el, text) {
+    if (!el) return;
+    el.textContent = text;
+    show(el);
+    told = true;
+    toldAt = Date.now();
+  }
+  // A tap this soon after a notice was meant for what stood there before: a
+  // double tap, or a price that changed under the finger.
+  function unread() { return Date.now() - toldAt < 1000; }
+  function span(className) {
+    var el = document.createElement('span');
+    el.className = className;
+    return el;
+  }
+  // Makes the rows of a payment method list match [rows]. A new row gets
+  // [onClick], the ones from the server already have it.
+  function syncMethodRows(listEl, attr, rows, onClick) {
+    var old = {};
+    each(listEl.querySelectorAll('.method'), function (b) { old[b.getAttribute(attr)] = b; });
+    rows.forEach(function (r) {
+      var b = old[r.key];
+      delete old[r.key];
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'method';
+        b.setAttribute(attr, r.key);
+        var dot = span('radio-dot');
+        dot.setAttribute('aria-hidden', 'true');
+        var copy = span('method-copy');
+        copy.appendChild(span('method-label'));
+        copy.appendChild(span('method-sub'));
+        b.appendChild(dot);
+        b.appendChild(copy);
+        b.addEventListener('click', function () { onClick(b); });
+      }
+      b.setAttribute('data-label', r.name);
+      b.querySelector('.method-label').textContent = r.label;
+      b.querySelector('.method-sub').textContent = r.sub;
+      listEl.appendChild(b);
+    });
+    Object.keys(old).forEach(function (k) { listEl.removeChild(old[k]); });
+  }
 
   function updateProgress() {
     var steps = STEPS[flow];
@@ -162,36 +214,132 @@ const INLINE_SCRIPT = `(function () {
       b.type = 'button';
       b.className = 'chip';
       b.textContent = money(c, p);
-      b.addEventListener('click', function () { amountEl.value = plain(c, p); sizeAmount(); updateCta(); });
+      b.addEventListener('click', function () { amountChosen = true; amountEl.value = plain(c, p); sizeAmount(); updateCta(); });
       chipsEl.appendChild(b);
     });
     var other = document.createElement('button');
     other.type = 'button';
     other.className = 'chip other';
     other.textContent = 'Other';
-    other.addEventListener('click', function () { amountEl.value = ''; sizeAmount(); amountEl.focus(); updateCta(); });
+    other.addEventListener('click', function () { amountChosen = true; amountEl.value = ''; sizeAmount(); amountEl.focus(); updateCta(); });
     chipsEl.appendChild(other);
   }
   function selectMethod(btn) {
     currentKey = btn.getAttribute('data-method');
     current = methods[currentKey];
     isCard = currentKey === 'card';
-    cardHref = btn.getAttribute('data-href') || '';
     currentLabel = btn.getAttribute('data-label') || '';
-    Array.prototype.forEach.call(methodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
+    each(methodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
     btn.classList.add('selected');
-    applySymbol(current);
-    buildChips(current);
     // Pre-fill the middle preset so the amount is a real value from the start.
     amountEl.value = plain(current.chips[1], current);
-    amountEl.placeholder = amountEl.value;
+    amountChosen = false;
+    paintMethod();
+  }
+  function paintMethod() {
+    applySymbol(current);
+    buildChips(current);
+    amountEl.placeholder = plain(current.chips[1], current);
     sizeAmount();
     updateCta();
   }
   function openStripe(href) {
     if (!href) return;
-    if (isDesktop()) window.open(href, '_blank', 'noopener');
-    else location.href = href;
+    if (isDesktop()) {
+      // Not 'noopener': with it the answer is null also when the tab opened,
+      // and a tab that the browser blocked would leave the fan with nothing.
+      var tab = window.open(href, '_blank');
+      if (tab) { tab.opener = null; return; }
+    }
+    location.href = href;
+  }
+
+  // ------------------------------------------------- what the artist changes
+  function applyMethods(next) {
+    if (!methodListEl || JSON.stringify(next) === JSON.stringify(methods)) return;
+    methods = next;
+    var keys = Object.keys(methods);
+    syncMethodRows(methodListEl, 'data-method', keys.map(function (k) {
+      return { key: k, name: methods[k].name, label: methods[k].label, sub: methods[k].sub };
+    }), selectMethod);
+    fallbackEl.textContent = '';
+    keys.forEach(function (k) {
+      if (k === 'card') return;
+      var a = document.createElement('a');
+      a.href = methods[k].href;
+      a.rel = 'noopener';
+      a.textContent = 'Open ' + methods[k].name;
+      fallbackEl.appendChild(a);
+    });
+
+    // The details step of a song belongs to applyRequests.
+    var atDetails = visible(detailsEl) && mode === 'tip';
+    if (!methods[currentKey]) {
+      var gone = currentLabel;
+      selectMethod(methodListEl.querySelector('.method'));
+      if (atDetails) goStep('s-tip');
+      tell(tipErrEl, gone + ' is no longer available here. Check how you pay before you continue.');
+      return;
+    }
+    var before = current.code;
+    current = methods[currentKey];
+    if (before !== current.code && !amountChosen) amountEl.value = plain(current.chips[1], current);
+    paintMethod();
+    if (before !== current.code) {
+      if (atDetails) goStep('s-tip');
+      tell(tipErrEl, 'The currency is now ' + current.code + '. Check the amount before you continue.');
+    }
+  }
+  function closeRequests() {
+    if (tabReq) hide(tabReq);
+    if (flow !== 'request') return;
+    setFlow('tip');
+    tell(tipErrEl, 'Song requests just closed. You can still send a regular tip.');
+  }
+  // Questions are numbered: an answer that was overtaken by a newer one is old.
+  var asked = 0, applied = 0;
+  function apply(data, number) {
+    if (number < applied) return;
+    applied = number;
+    if (data.offer) applyMethods(data.offer.methods);
+    if (data.open) applyRequests(data);
+    else if (req) closeRequests();
+  }
+  // Asks what is on offer now. [then] hears once: 'ok', 'gone' when the page
+  // no longer exists, or 'none' when no answer came. Four seconds, because a
+  // browser lets a tap open a new tab for about five.
+  function refresh(then) {
+    var number = ++asked;
+    var timer = setTimeout(function () { end('none'); }, 4000);
+    function end(state) {
+      if (!then) return;
+      var tellIt = then;
+      then = null;
+      clearTimeout(timer);
+      tellIt(state);
+    }
+    fetch(location.pathname.replace(/\\/+$/, '') + '/queue').then(function (res) {
+      if (res.status === 404) { end('gone'); return null; }
+      if (!res.ok) throw new Error('http ' + res.status);
+      return res.json().then(function (data) { apply(data, number); end('ok'); });
+    }).catch(function () { end('none'); });
+  }
+  // A card payment leaves for Stripe without passing our server, so the page
+  // asks right before. [picked] is what the fan chose and [price] what it
+  // costs: when either is another one after the answer, the fan has not agreed
+  // to it, and apply() has said what is new. Without an answer the link of the
+  // page is still right: a Stripe link never changes its price or currency.
+  function payByCard(btn, errorEl, paint, picked, price, href) {
+    var before = [picked(), price()].join();
+    btn.disabled = true;
+    btn.textContent = 'One moment…';
+    refresh(function (state) {
+      btn.disabled = false;
+      paint();
+      if ([picked(), price()].join() !== before) return;
+      if (state === 'gone') tell(errorEl, 'This tip page is no longer active. Ask the performer for the current QR code.');
+      else openStripe(href());
+    });
   }
   function openDetails(title) {
     hide(errEl);
@@ -203,18 +351,23 @@ const INLINE_SCRIPT = `(function () {
   }
 
   if (methodListEl) {
-    Array.prototype.forEach.call(methodListEl.querySelectorAll('.method'), function (btn) {
+    each(methodListEl.querySelectorAll('.method'), function (btn) {
       btn.addEventListener('click', function () { selectMethod(btn); });
     });
     var firstMethod = methodListEl.querySelector('.method');
     if (firstMethod) selectMethod(firstMethod);
-    amountEl.addEventListener('input', function () { sizeAmount(); updateCta(); });
+    amountEl.addEventListener('input', function () { amountChosen = true; sizeAmount(); updateCta(); });
     ctaEl.addEventListener('click', function () {
+      if (unread()) return;
       hide(tipErrEl);
       if (isCard) {
-        // Stripe fills the amount in; the fan can still change it there.
-        var a = cardAmount();
-        openStripe(cardHref + (a !== null ? '?prefilled_amount=' + a : ''));
+        payByCard(ctaEl, tipErrEl, updateCta, function () {
+          return [flow, stepIdx, currentKey, amountEl.value];
+        }, function () { return current.code; }, function () {
+          // Stripe fills the amount in; the fan can still change it there.
+          var a = cardAmount();
+          return current.href + (a !== null ? '?prefilled_amount=' + a : '');
+        });
         return;
       }
       if (parseAmount() === null) {
@@ -236,6 +389,7 @@ const INLINE_SCRIPT = `(function () {
     });
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
+      if (unread()) return;
       hide(errEl);
       var name = id('f-name').value.trim();
       if (name.indexOf(':') !== -1) {
@@ -247,36 +401,45 @@ const INLINE_SCRIPT = `(function () {
       if (mode === 'request') {
         body.songId = reqSong.id;
         body.votes = votes;
+        // What the title above the form says. The server refuses another price.
+        body.shownAmountMinor = songTotal();
+        body.shownCurrency = req.currency.toLowerCase();
       } else {
         var a = parseAmount();
         if (a === null) { errEl.textContent = 'Please enter a valid amount.'; show(errEl); return; }
         body.amountMinor = a;
+        body.shownCurrency = current.code.toLowerCase();
       }
       var tokenEl = form.querySelector('[name="cf-turnstile-response"]');
       var token = tokenEl ? tokenEl.value : '';
       if (!token) { errEl.textContent = 'Please complete the verification above.'; show(errEl); return; }
       body.turnstileToken = token;
       submitEl.disabled = true;
+      var number = ++asked;
       fetch(location.pathname.replace(/\\/+$/, '') + '/tips', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body)
       }).then(function (res) {
-        if (!res.ok) { var e = new Error('http ' + res.status); e.status = res.status; throw e; }
-        return res.json();
+        if (res.ok) return res.json();
+        return res.json().catch(function () { return {}; }).then(function (refusal) {
+          var e = new Error('http ' + res.status);
+          e.refusal = refusal;
+          throw e;
+        });
       }).then(function (data) {
         redirected = true;
         location.href = data.redirectUrl;
       }).catch(function (e) {
         submitEl.disabled = false;
-        if (mode === 'request' && e && e.status === 409) {
-          // The window closed under a stale page: drop the requests side and
-          // land the fan back on the tip flow with the message showing there.
-          if (tabReq) hide(tabReq);
-          setFlow('tip');
-          tipErrEl.textContent = 'Song requests just closed. You can still send a regular tip.';
-          show(tipErrEl);
-        } else {
+        var refusal = (e && e.refusal) || {};
+        told = false;
+        if (refusal.error === 'requests_closed') closeRequests();
+        // A refusal brings the current offer along.
+        else if (refusal.offer) apply(refusal, number);
+        // Refused before the verification was looked at: it is still good.
+        if (refusal.error === 'price_changed') return;
+        if (!told) {
           errEl.textContent = 'Something went wrong sending your message. You can still pay directly:';
           show(errEl);
           if (mode !== 'request') show(fallbackEl);
@@ -313,15 +476,18 @@ const INLINE_SCRIPT = `(function () {
   }
 
   // ------------------------------------------------------------ song requests
+  function songPrice(s) { return s.priceMinor !== undefined ? s.priceMinor : req.defaultPriceMinor; }
+  function songTotal() { return songPrice(reqSong) * votes; }
   var reqSection = id('requests');
   if (req && reqSection) {
-    req.songs.forEach(function (s, i) { s.idx = i; });
     var byId = {};
     Object.keys(req.queue || {}).forEach(function (k) {
       var e = req.queue[k];
       byId[k] = { t: e.t, c: e.c, s: e.s };
     });
 
+    var songsErrEl = id('songs-error');
+    var reqErrEl = id('req-error');
     var votesEl = id('r-votes');
     var totalEl = id('r-total');
     var songEl = id('r-song');
@@ -337,7 +503,36 @@ const INLINE_SCRIPT = `(function () {
     var groupRestTitle = id('grp-rest-title');
     var reqChoice = null;
 
-    function songPrice(s) { return s.priceMinor !== undefined ? s.priceMinor : req.defaultPriceMinor; }
+    // Takes over the song list of the server and gives every song its card.
+    function setSongs(next) {
+      req = next;
+      var old = {};
+      each(reqSection.querySelectorAll('button.song'), function (c) { old[c.getAttribute('data-song')] = c; });
+      req.songs.forEach(function (s, i) {
+        s.idx = i;
+        var cardEl = old[s.id];
+        delete old[s.id];
+        if (!cardEl) {
+          cardEl = document.createElement('button');
+          cardEl.type = 'button';
+          cardEl.className = 'song';
+          cardEl.setAttribute('data-song', s.id);
+          var rank = span('song-rank');
+          rank.setAttribute('aria-hidden', 'true');
+          var copy = span('song-copy');
+          copy.appendChild(span('song-title'));
+          [rank, copy, span('song-standing'), span('song-badge'), span('song-action')]
+            .forEach(function (el) { cardEl.appendChild(el); });
+          cardEl.addEventListener('click', function () { chooseSong(cardEl); });
+          reqSection.appendChild(cardEl);
+        }
+        cardEl.querySelector('.song-title').textContent = s.title;
+        var artist = cardEl.querySelector('.song-artist');
+        if (s.artist && !artist) artist = cardEl.querySelector('.song-copy').appendChild(span('song-artist'));
+        if (artist) artist.textContent = s.artist || '';
+      });
+      Object.keys(old).forEach(function (k) { old[k].parentNode.removeChild(old[k]); });
+    }
     function isDone(e) { return !!(e && (e.s === 'p' || e.s === 'k')); }
     // Where THIS song would land if the fan added v votes: 1 + everyone whose
     // live total still beats the projected one (ties fall to the earlier song).
@@ -439,64 +634,87 @@ const INLINE_SCRIPT = `(function () {
       if (groupUpTitle) (anyUp ? show : hide)(groupUpTitle);
       if (groupRestTitle) (anyRest ? show : hide)(groupRestTitle);
     }
+    each(reqSection.querySelectorAll('button.song'), function (cardEl) {
+      cardEl.addEventListener('click', function () { chooseSong(cardEl); });
+    });
+    setSongs(req);
     renderSongs();
     if (searchEl) searchEl.addEventListener('input', renderSongs);
 
     function refreshTotal() {
       votesEl.textContent = votes + (votes === 1 ? ' vote' : ' votes');
-      totalEl.textContent = votes + ' × ' + money(songPrice(reqSong), req) + ' = ' + money(songPrice(reqSong) * votes, req);
+      totalEl.textContent = votes + ' × ' + money(songPrice(reqSong), req) + ' = ' + money(songTotal(), req);
       updateRank();
     }
     function updateReqContinue() {
       if (!reqChoice) { reqContinueEl.textContent = 'Continue'; return; }
       reqContinueEl.textContent = reqChoice.getAttribute('data-reqmethod') === 'stripe'
-        ? 'Pay ' + money(songPrice(reqSong) * votes, req) + ' with card →'
+        ? 'Pay ' + money(songTotal(), req) + ' with card →'
         : 'Continue with ' + (reqChoice.getAttribute('data-label') || '') + ' →';
     }
     id('r-minus').addEventListener('click', function () { if (reqSong && votes > 1) { votes -= 1; refreshTotal(); updateReqContinue(); } });
     id('r-plus').addEventListener('click', function () { if (reqSong && votes < 50) { votes += 1; refreshTotal(); updateReqContinue(); } });
 
-    Array.prototype.forEach.call(reqSection.querySelectorAll('button.song'), function (cardEl) {
-      cardEl.addEventListener('click', function () {
-        if (cardEl.disabled) return;
-        var sid = cardEl.getAttribute('data-song');
-        reqSong = null;
-        req.songs.forEach(function (s) { if (s.id === sid) reqSong = s; });
-        if (!reqSong) return;
-        var e = byId[reqSong.id];
-        if (isDone(e)) return; // played/skipped — not donatable
-        votes = 1;
-        songEl.textContent = (e && e.c > 0 ? 'Boost ' : 'Request ') + reqSong.title;
-        standingEl.textContent = e && e.c > 0
-          ? 'Currently #' + (rankedUp().indexOf(reqSong) + 1) + ' · ' + money(e.t, req) + ' from ' + e.c + (e.c === 1 ? ' fan' : ' fans')
-          : 'Be the first to request this song';
-        var stripeRadio = reqMethodListEl.querySelector('[data-reqmethod="stripe"]');
-        if (stripeRadio) (reqSong.stripeUrl ? show : hide)(stripeRadio);
-        Array.prototype.forEach.call(reqMethodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
-        reqChoice = reqMethodListEl.querySelector('.method:not([hidden])');
-        if (reqChoice) reqChoice.classList.add('selected');
-        refreshTotal();
-        updateReqContinue();
-        goStep('s-votes');
-      });
+    function reqKey() { return reqChoice ? reqChoice.getAttribute('data-reqmethod') : ''; }
+    function chooseReqMethod(btn) {
+      each(reqMethodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
+      if (btn) btn.classList.add('selected');
+      reqChoice = btn;
+    }
+    // Offers the methods this song can be paid with and selects [key], or the
+    // first one when the song has no [key].
+    function offerReqMethods(key) {
+      var stripeRadio = reqMethodListEl.querySelector('[data-reqmethod="stripe"]');
+      if (stripeRadio) (reqSong.stripeUrl ? show : hide)(stripeRadio);
+      chooseReqMethod((key && reqMethodListEl.querySelector('[data-reqmethod="' + key + '"]:not([hidden])')) ||
+        reqMethodListEl.querySelector('.method:not([hidden])'));
+    }
+    function showStanding() {
+      var e = byId[reqSong.id];
+      songEl.textContent = (e && e.c > 0 ? 'Boost ' : 'Request ') + reqSong.title;
+      standingEl.textContent = e && e.c > 0
+        ? 'Currently #' + (rankedUp().indexOf(reqSong) + 1) + ' · ' + money(e.t, req) + ' from ' + e.c + (e.c === 1 ? ' fan' : ' fans')
+        : 'Be the first to request this song';
+    }
+    function requestTitle() {
+      return reqSong.title + ' · ' + votes + (votes === 1 ? ' vote' : ' votes') + ' · ' + money(songTotal(), req);
+    }
+    function findSong(sid) { return req.songs.filter(function (s) { return s.id === sid; })[0] || null; }
+    function chooseSong(cardEl) {
+      if (cardEl.disabled) return;
+      var song = findSong(cardEl.getAttribute('data-song'));
+      if (!song || isDone(byId[song.id])) return; // played/skipped — not donatable
+      reqSong = song;
+      votes = 1;
+      hide(songsErrEl);
+      hide(reqErrEl);
+      showStanding();
+      offerReqMethods('');
+      refreshTotal();
+      updateReqContinue();
+      goStep('s-votes');
+    }
+    each(reqMethodListEl.querySelectorAll('.method'), function (btn) {
+      btn.addEventListener('click', function () { pickReqMethod(btn); });
     });
-    Array.prototype.forEach.call(reqMethodListEl.querySelectorAll('.method'), function (btn) {
-      btn.addEventListener('click', function () {
-        Array.prototype.forEach.call(reqMethodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
-        btn.classList.add('selected');
-        reqChoice = btn;
-        updateReqContinue();
-      });
-    });
+    function pickReqMethod(btn) {
+      chooseReqMethod(btn);
+      updateReqContinue();
+    }
     reqContinueEl.addEventListener('click', function () {
-      if (!reqSong || !reqChoice) return;
-      var m = reqChoice.getAttribute('data-reqmethod');
-      if (m === 'stripe') { openStripe(reqSong.stripeUrl); return; }
+      if (!reqSong || !reqChoice || unread()) return;
+      hide(reqErrEl);
+      var m = reqKey();
+      if (m === 'stripe') {
+        payByCard(reqContinueEl, reqErrEl, updateReqContinue, function () {
+          return [flow, stepIdx, reqSong && reqSong.id, votes, reqKey()];
+        }, function () { return reqSong && [req.currency, songPrice(reqSong)]; }, function () { return reqSong.stripeUrl; });
+        return;
+      }
       mode = 'request';
-      currentKey = m;
       currentLabel = reqChoice.getAttribute('data-label') || '';
       methodInput.value = m;
-      openDetails(reqSong.title + ' · ' + votes + (votes === 1 ? ' vote' : ' votes') + ' · ' + money(songPrice(reqSong) * votes, req));
+      openDetails(requestTitle());
     });
 
     paintSuccessQueue = function (el) {
@@ -519,27 +737,65 @@ const INLINE_SCRIPT = `(function () {
       });
     };
 
-    var applyQueue = function (data) {
-      if (!data.open) {
-        if (tabReq) hide(tabReq);
-        if (flow === 'request') setFlow('tip');
-        return;
-      }
+    applyRequests = function (data) {
+      if (tabReq) show(tabReq);
       byId = {};
       data.songs.forEach(function (s) { byId[s.id] = { t: s.totalMinor, c: s.count, s: s.status }; });
+      var next = data.offer && data.offer.requests;
+      if (!next) { renderSongs(); return; }
+
+      var was = reqSong && { key: reqKey(), price: songPrice(reqSong), currency: req.currency };
+      if (reqChoice) was.label = reqChoice.getAttribute('data-label');
+      setSongs(next);
+      syncMethodRows(reqMethodListEl, 'data-reqmethod', req.rows, pickReqMethod);
       renderSongs();
+      if (!reqSong) return;
+
+      var atDetails = visible(detailsEl) && mode === 'request';
+      var atSong = atDetails || visible(id('s-votes'));
+      reqSong = findSong(reqSong.id);
+      if (!reqSong) {
+        if (!atSong) return;
+        goStep('s-songs');
+        tell(songsErrEl, 'This song is no longer on the list. Please pick another one.');
+        return;
+      }
+      offerReqMethods(was.key);
+      showStanding();
+      refreshTotal();
+      if (!reqContinueEl.disabled) updateReqContinue();
+      if (!atSong) return;
+      if (!was.key && reqChoice) hide(reqErrEl);
+
+      var news = [];
+      var otherMethod = was.key && was.key !== reqKey();
+      if (otherMethod && reqChoice) news.push(was.label + ' is no longer available for this song.');
+      if (was.currency !== req.currency) news.push('The currency is now ' + req.currency + '.');
+      if (was.currency !== req.currency || was.price !== songPrice(reqSong)) {
+        news.push('One vote is now ' + money(songPrice(reqSong), req) + '.');
+      }
+      if (atDetails) {
+        titleEl.textContent = requestTitle();
+        if (otherMethod) { goStep('s-votes'); atDetails = false; }
+      }
+      if (!reqChoice) {
+        tell(reqErrEl, 'This song cannot be paid for right now. Please pick another one or try again in a minute.');
+      } else if (news.length) {
+        tell(atDetails ? errEl : reqErrEl, news.join(' ') + ' Check the total before you continue.');
+      }
     };
-    var poll = function () {
-      if (document.visibilityState !== 'visible') return;
-      fetch(location.pathname.replace(/\\/+$/, '') + '/queue').then(function (res) {
-        if (!res.ok) throw new Error('http ' + res.status);
-        return res.json();
-      }).then(applyQueue).catch(function () {});
-    };
-    setInterval(poll, 15000);
+    setInterval(function () { if (document.visibilityState === 'visible') refresh(); }, 15000);
+  }
+
+  // A page that was in the background catches up when the fan returns. Pages
+  // without song requests ask only then and before a card payment: every
+  // question is a database read.
+  if (methodListEl || req) {
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') poll();
+      if (document.visibilityState === 'visible') refresh();
     });
+    // Back from Stripe: some browsers bring the old page back as it was.
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) refresh(); });
   }
 
   renderStep();
@@ -821,20 +1077,118 @@ const SUBTEXT: Record<string, string> = {
   monzo: "Opens the Monzo app to finish",
 };
 
-/** One method radio row (shared by the tip step and the votes step). */
-function methodRow(opts: {
-  attr: "data-method" | "data-reqmethod";
+/** What a payment method's row says. The page's script builds the same row. */
+interface MethodRow {
   key: string;
   name: string;
   label: string;
   sub: string;
-  href?: string;
-  hidden?: boolean;
-}): SafeHtml {
-  return html`<button type="button" class="method"${raw(` ${opts.attr}="${escapeHtml(opts.key)}"`)} data-label="${opts.name}"${opts.href ? raw(` data-href="${escapeHtml(opts.href)}"`) : ""}${opts.hidden ? raw(" hidden") : ""}>
+}
+
+/** One method radio row (shared by the tip step and the votes step). */
+function methodRow(attr: "data-method" | "data-reqmethod", row: MethodRow, hidden = false): SafeHtml {
+  return html`<button type="button" class="method"${raw(` ${attr}="${escapeHtml(row.key)}"`)} data-label="${row.name}"${hidden ? raw(" hidden") : ""}>
     <span class="radio-dot" aria-hidden="true"></span>
-    <span class="method-copy"><span class="method-label">${opts.label}</span><span class="method-sub">${opts.sub}</span></span>
+    <span class="method-copy"><span class="method-label">${row.label}</span><span class="method-sub">${row.sub}</span></span>
   </button>`;
+}
+
+const CARD_LABEL = "Card · Apple Pay · Google Pay";
+
+/** One way to send a tip: its price rules, its row and its link. */
+type MethodOffer = Pricing & Omit<MethodRow, "key"> & { href: string; cardMin?: number | null };
+
+/** The songs on sale and how they can be paid. */
+interface RequestsOffer {
+  currency: string;
+  sym: string;
+  symLeads: boolean;
+  factor: number;
+  defaultPriceMinor: number;
+  rows: MethodRow[];
+  songs: RequestSong[];
+}
+
+/** Everything on a tip page that has a price or a link. The page is rendered
+ * from it, and GET /queue sends it again to pages that are already open. */
+export interface TipOffer {
+  methods: Record<string, MethodOffer>;
+  /** Only while song requests are open. */
+  requests?: RequestsOffer;
+}
+
+export function requestsAreOpen(
+  config: RequestsConfig | undefined,
+  live: RequestsLive | undefined,
+  now: number,
+): boolean {
+  return config?.enabled === true && (live?.openUntilMs ?? 0) > now;
+}
+
+export function tipOffer(
+  profile: JarProfile,
+  config: RequestsConfig | undefined,
+  live: RequestsLive | undefined,
+  context: Pick<TipPageContext, "suggestedAmounts" | "stripeLink">,
+  now: number,
+): TipOffer {
+  const currency = profile.currency; // validated ^[a-z]{3}$
+  // Amounts from before the artist changed the currency are not shown, not
+  // even by a method that still collects in the old one.
+  const own = context.suggestedAmounts?.currency === currency ? context.suggestedAmounts : null;
+  const initial = pricing(currency, own);
+
+  const methods: Record<string, MethodOffer> = {};
+  if (profile.methods.stripeUrl) {
+    methods["card"] = {
+      ...initial,
+      cardMin: cardMin(profile, context.stripeLink),
+      name: "Card",
+      label: CARD_LABEL,
+      sub: "Opens the secure Stripe payment page",
+      href: profile.methods.stripeUrl,
+    };
+  }
+  for (const method of TIP_METHODS) {
+    const href = bareMethodUrl(profile, method);
+    if (href === null) continue;
+    const price = pricing(methodCurrency(method, currency), own);
+    const name = LABELS[method]!;
+    const label = price.code === initial.code ? name : `${name} · ${price.code}`;
+    methods[method] = { ...price, name, label, sub: SUBTEXT[method]!, href };
+  }
+  if (!config || !requestsAreOpen(config, live, now)) return { methods };
+
+  const byCard = config.methods.includes("stripe");
+  const rows: MethodRow[] = TIP_METHODS
+    .filter((m) => methods[m]?.code === initial.code && config.methods.includes(m))
+    .map((m) => ({ key: m, name: LABELS[m]!, label: LABELS[m]!, sub: SUBTEXT[m]! }));
+  if (byCard && config.songs.some((s) => s.stripeUrl !== undefined)) {
+    rows.push({
+      key: "stripe",
+      name: "Card",
+      label: CARD_LABEL,
+      sub: "On the payment page, set the quantity to your number of votes.",
+    });
+  }
+  return {
+    methods,
+    requests: {
+      currency: initial.code,
+      sym: initial.sym,
+      symLeads: initial.symLeads,
+      factor: initial.factor,
+      defaultPriceMinor: config.defaultPriceMinor,
+      rows,
+      songs: config.songs.map((s) => ({
+        id: s.id,
+        title: s.title,
+        ...(s.artist !== undefined ? { artist: s.artist } : {}),
+        ...(s.priceMinor !== undefined ? { priceMinor: s.priceMinor } : {}),
+        ...(byCard && s.stripeUrl !== undefined ? { stripeUrl: s.stripeUrl } : {}),
+      })),
+    },
+  };
 }
 
 const PRIVACY_URL = "https://live.tips/privacy/";
@@ -885,63 +1239,26 @@ export function renderTipPage(
   requestsLive: RequestsLive | undefined,
   context: TipPageContext,
 ): string {
-  const currency = profile.currency; // validated ^[a-z]{3}$
-  // Amounts from before the artist changed the currency are not shown, not
-  // even by a method that still collects in the old one.
-  const own = context.suggestedAmounts?.currency === currency ? context.suggestedAmounts : null;
-  const initial = pricing(currency, own);
+  const offer = tipOffer(profile, requestsConfig, requestsLive, context, Date.now());
+  const initial = pricing(profile.currency);
+  const offered = Object.entries(offer.methods).map(([key, m]) => ({ key, ...m }));
+  const methodRows = offered.map((m) => methodRow("data-method", m));
+  const relayed = offered.filter((m) => m.key !== "card");
+  const fallbackLinks = relayed.map((m) => html`<a href="${m.href}" rel="noopener">Open ${m.name}</a>`);
 
-  const offered = TIP_METHODS.filter((m) => bareMethodUrl(profile, m) !== null);
-  const priced = offered.map((m) => ({ method: m, price: pricing(methodCurrency(m, currency), own) }));
-  const methodPricing: Record<string, Pricing & { cardMin?: number | null }> = Object.fromEntries(priced.map((p) => [p.method, p.price]));
-  if (profile.methods.stripeUrl) {
-    methodPricing["card"] = { ...initial, cardMin: cardMin(profile, context.stripeLink) };
-  }
-
-  const methodRows: SafeHtml[] = [];
-  if (profile.methods.stripeUrl) {
-    methodRows.push(
-      methodRow({
-        attr: "data-method",
-        key: "card",
-        name: "Card",
-        label: "Card · Apple Pay · Google Pay",
-        sub: "Opens the secure Stripe payment page",
-        href: profile.methods.stripeUrl,
-      }),
-    );
-  }
-  for (const { method, price } of priced) {
-    const suffix = price.code === initial.code ? "" : ` · ${price.code}`;
-    methodRows.push(
-      methodRow({ attr: "data-method", key: method, name: LABELS[method]!, label: `${LABELS[method]}${suffix}`, sub: SUBTEXT[method]! }),
-    );
-  }
-
-  const fallbackLinks = offered.map((m) =>
-    html`<a href="${bareMethodUrl(profile, m)!}" rel="noopener">Open ${LABELS[m]}</a>`,
-  );
-
-  const hasForm = offered.length > 0;
+  const hasForm = relayed.length > 0;
 
   // ------------------------------------------------------ song requests (#64)
-  const requestsOpen =
-    requestsConfig?.enabled === true && (requestsLive?.openUntilMs ?? 0) > Date.now();
-
   let requestsAttr: SafeHtml | "" = "";
   let songsStep: SafeHtml | "" = "";
   let votesStep: SafeHtml | "" = "";
   let tabsBar: SafeHtml | "" = "";
   let successQueueSlot: SafeHtml | "" = "";
 
-  if (requestsOpen && requestsConfig && requestsLive) {
-    const liveSongs = requestsLive.songs ?? {};
-    const stripeRequests = requestsConfig.methods.includes("stripe");
-    const relayMethods = priced
-      .filter((p) => requestsConfig.methods.includes(p.method) && p.price.code === initial.code)
-      .map((p) => p.method);
-
-    const ordered = requestsConfig.songs
+  const requests = offer.requests;
+  if (requests) {
+    const liveSongs = requestsLive?.songs ?? {};
+    const ordered = requests.songs
       .map((song, idx) => ({ song, idx, entry: liveSongs[song.id] }))
       .sort((a, b) => {
         const doneA = a.entry?.s === "p" || a.entry?.s === "k";
@@ -960,7 +1277,7 @@ export function renderTipPage(
       const hasVotes = entry !== undefined && entry.c > 0;
       const badge = entry?.s === "p" ? "Played" : entry?.s === "k" ? "Skipped" : "";
       const standing = hasVotes && !done ? `${moneyMinor(entry!.t, initial)} · ${entry!.c} ${entry!.c === 1 ? "fan" : "fans"}` : "";
-      const price = moneyMinor(song.priceMinor ?? requestsConfig.defaultPriceMinor, initial);
+      const price = moneyMinor(song.priceMinor ?? requests.defaultPriceMinor, initial);
       const action = done ? "" : hasVotes ? "Boost" : `Request · ${price}`;
       const actionClass = `song-action${hasVotes && !done ? " boost" : ""}`;
       const rankLabel = hasVotes && !done ? String(++rank) : "";
@@ -974,25 +1291,13 @@ export function renderTipPage(
   </button>`;
     });
 
-    const reqMethodRows: SafeHtml[] = relayMethods.map((m) =>
-      methodRow({ attr: "data-reqmethod", key: m, name: LABELS[m]!, label: LABELS[m]!, sub: SUBTEXT[m]! }),
-    );
-    if (stripeRequests && requestsConfig.songs.some((s) => s.stripeUrl !== undefined)) {
-      reqMethodRows.push(
-        methodRow({
-          attr: "data-reqmethod",
-          key: "stripe",
-          name: "Card",
-          label: "Card · Apple Pay · Google Pay",
-          sub: "On the payment page, set the quantity to your number of votes.",
-          hidden: true,
-        }),
-      );
-    }
+    // The script shows the card for the songs that have a card link.
+    const reqMethodRows = requests.rows.map((row) => methodRow("data-reqmethod", row, row.key === "stripe"));
 
     songsStep = html`
   <section id="s-songs" class="step" hidden>
     <div class="search-wrap"><span class="glass" aria-hidden="true">⌕</span><input type="text" id="req-search" placeholder="Search songs or artists…" autocomplete="off"></div>
+    <p class="tip-error" id="songs-error" role="alert" hidden></p>
     <p class="req-hint">Pick a song and chip in — every vote pushes it up the queue.</p>
     <div id="requests">
       <p class="song-group-title" id="grp-up-title" hidden>Up next</p>
@@ -1019,27 +1324,12 @@ export function renderTipPage(
       ${reqMethodRows}
     </div>
     <button type="button" class="cta" id="req-continue">Continue</button>
+    <p class="tip-error" id="req-error" role="alert" hidden></p>
   </section>`;
 
     successQueueSlot = html`<div id="success-queue" hidden></div>`;
 
-    const reqJson = {
-      currency: initial.code,
-      sym: initial.sym,
-      symLeads: initial.symLeads,
-      factor: initial.factor,
-      defaultPriceMinor: requestsConfig.defaultPriceMinor,
-      methods: relayMethods,
-      songs: requestsConfig.songs.map((s) => ({
-        id: s.id,
-        title: s.title,
-        ...(s.artist !== undefined ? { artist: s.artist } : {}),
-        ...(s.priceMinor !== undefined ? { priceMinor: s.priceMinor } : {}),
-        ...(stripeRequests && s.stripeUrl !== undefined ? { stripeUrl: s.stripeUrl } : {}),
-      })),
-      queue: liveSongs,
-    };
-    requestsAttr = html` data-requests="${JSON.stringify(reqJson)}"`;
+    requestsAttr = html` data-requests="${JSON.stringify({ ...requests, queue: liveSongs })}"`;
 
     tabsBar = html`
   <div class="tabs" role="tablist">
@@ -1054,7 +1344,7 @@ export function renderTipPage(
   <section id="s-tip" class="step">
     <div class="amt-row">
       <span class="amt-sym" id="f-sym-pre" hidden></span>
-      <input id="f-amount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="${formatMinor(initial.chips[1]!, initial.factor)}" aria-label="Amount">
+      <input id="f-amount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="${formatMinor(offered[0]!.chips[1]!, offered[0]!.factor)}" aria-label="Amount">
       <span class="amt-sym" id="f-sym-post"></span>
     </div>
     <div class="chips" id="f-chips"></div>
@@ -1115,7 +1405,7 @@ export function renderTipPage(
 <style>${raw(STYLE)}</style>
 </head>
 <body>
-<main data-methods="${JSON.stringify(methodPricing)}"${requestsAttr}>
+<main data-methods="${JSON.stringify(offer.methods)}"${requestsAttr}>
   <div class="card">
     <header class="hdr">
       <div class="avatar" aria-hidden="true">${initials(profile.artistName)}</div>

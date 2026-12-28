@@ -68,6 +68,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     network: "up" as "up" | "down" | "silent",
     timers: [] as (() => void)[],
     turnstileResets: 0,
+    clock: 10_000,
     /** Set: an answer is taken from the server now and arrives after this. */
     hold: undefined as Promise<void> | undefined,
   };
@@ -80,7 +81,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
   };
   const onWindow: Record<string, (e: unknown) => void> = {};
   runInNewContext(_inlineScriptForTests, {
-    document, location,
+    document, location, Date: { now: () => world.clock },
     window: {
       matchMedia: () => ({ matches: desktop }), scrollTo() {},
       addEventListener: (name: string, fn: (e: unknown) => void) => { onWindow[name] = fn; },
@@ -133,6 +134,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
       click(document.querySelector(`[data-song="${key}"]`));
       for (let i = 1; i < votes; i++) click(id("r-plus"));
     },
+    byCard() { click(document.querySelector('[data-reqmethod="stripe"]')); },
     poll: async () => { poll!(); await settle(); },
     polls: () => poll !== undefined,
     comeBack: async () => {
@@ -141,8 +143,14 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
       await settle();
     },
     fromBfcache: async () => { onWindow["pageshow"]!({ persisted: true }); await settle(); },
-    pay: async (button: string) => { click(id(button)); await settle(); },
+    /** A fan who has read what the page says, unless [hasty]. */
+    pay: async (button: string, hasty = false) => {
+      if (!hasty) world.clock += 1000;
+      click(id(button));
+      await settle();
+    },
     submit: async () => {
+      world.clock += 1000;
       id("s-details").dispatchEvent(new Event("submit", { cancelable: true }));
       await settle();
     },
@@ -190,6 +198,7 @@ describe("an open page follows the artist", () => {
     await p.poll();
     expect(p.song("s1")!.textContent).toContain("Request · 7 €");
     p.chooseSong("s1");
+    p.byCard();
     expect(p.text("req-continue")).toBe("Pay 7 € with card →");
     await p.pay("req-continue");
     expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1b"]);
@@ -316,6 +325,7 @@ describe("a fan never sees one price and pays another", () => {
     const p = await openPage();
     p.click(p.id("tab-requests"));
     p.chooseSong("s1", 3);
+    p.byCard();
     reprice(700, "https://buy.stripe.com/song1b");
     await p.pay("req-continue");
     expect(p.went).toEqual([]);
@@ -327,10 +337,30 @@ describe("a fan never sees one price and pays another", () => {
     expect(p.text("req-error")).toBeNull();
   });
 
+  it("a tap that comes too soon after a new price does not pay it", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.byCard();
+    reprice(700, "https://buy.stripe.com/song1b");
+    await p.poll(); // the price changes under the finger
+    await p.pay("req-continue", true);
+    expect(p.went).toEqual([]);
+    expect(p.text("req-error")).toContain("7 €");
+    reprice(900, "https://buy.stripe.com/song1c");
+    await p.pay("req-continue"); // a double tap
+    await p.pay("req-continue", true);
+    expect(p.went).toEqual([]);
+    expect(p.text("req-error")).toContain("9 €");
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1c"]);
+  });
+
   it("card song: a new link at the same price is used without a word", async () => {
     const p = await openPage();
     p.click(p.id("tab-requests"));
     p.chooseSong("s1");
+    p.byCard();
     reprice(500, "https://buy.stripe.com/song1b");
     await p.pay("req-continue");
     expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1b"]);
@@ -340,6 +370,7 @@ describe("a fan never sees one price and pays another", () => {
     const p = await openPage();
     p.click(p.id("tab-requests"));
     p.chooseSong("s1");
+    p.byCard();
     reprice(700);
     await p.pay("req-continue");
     expect(p.went).toEqual([]);
@@ -371,6 +402,7 @@ describe("a fan never sees one price and pays another", () => {
     const p = await openPage();
     p.click(p.id("tab-requests"));
     p.chooseSong("s1");
+    p.byCard();
     jar!.requestsLive!.openUntilMs = 1;
     await p.pay("req-continue");
     expect(p.went).toEqual([]);
@@ -425,7 +457,7 @@ describe("a fan never sees one price and pays another", () => {
     expect(p.step()).toBe("s-tip");
     expect(p.text("tip-error")).toBe("The currency is now SEK. Check the amount before you continue.");
     expect(p.text("tip-cta")).toBe("Tip 8 kr with Revolut →");
-    p.click(p.id("tip-cta"));
+    await p.pay("tip-cta");
     expect(p.text("f-title")).toBe("Tip 8 kr with Revolut");
     expect(p.value("f-name")).toBe("Bo");
     await p.submit();
