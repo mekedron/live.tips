@@ -50,7 +50,7 @@ arrive between `init` and `ready` are queued and replayed in order.
 `jarPct`/`jarPctAfter`/`deltaPct` are **fractions of the vessel's capacity in
 [0, 1]**: `1.0` = the vessel is full and (with a commanded rollover) moves
 to the full ones at its sides. The level is always read in or on the vessel
-itself: money in a jar, a heap on a hat, a tin, a bucket, a chest, a cauldron or a guitar case, beer in a glass. Only `1.0` adds a
+itself: money in a jar, a heap on a hat, a tin, a bucket, a chest, a cauldron or a guitar case, beer in a glass. Only `1.0` adds up to a
 dozen coins on the table around it; a beer glass is simply full to the rim.
 In beer the **top of the foam at the glass is the level**, the same for lager
 and stout: the head takes its room from the beer below it, so a thick head

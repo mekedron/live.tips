@@ -997,19 +997,26 @@ export function createStage(ctx) {
         || Math.hypot(it.pos.x, it.pos.z) > spec.rIn(it.pos.y) - 0.02 - cr * 2.6 || rng() < keep);
     }
 
-    // ---- "full": a dozen coins roll onto the table around the vessel. They
+    // ---- "full": up to a dozen coins roll onto the table around the vessel. They
     // are decoration for the last moment; the level itself is all inside.
     const nIn = items.length;
-    const reach = spec.R + 0.5 * spec.k;
-    const r0 = spec.R + cr + 0.05, r1 = Math.max(r0 + 0.04, reach);
-    const gold = KINDS[tableBucket];
-    for (let j = 0; j < CFG.tableCoins; j++) {
-      const th = ((j + 0.5 + (rng() - 0.5) * 0.7) / CFG.tableCoins) * Math.PI * 2;
-      const rad = r0 + (r1 - r0) * rng();
-      const [x, z] = spec.table ? spec.table[j] : [Math.cos(th) * rad, Math.sin(th) * rad];
+    const gold = KINDS[tableBucket], lying = [];
+    // Some vessels name the places. For the others there is this room, for all scenes: the
+    // narrowest table ends 1.1 k in front of the middle, and further back than 0.3 k stand the
+    // full vessels. Small jars have large coins for their table, so fewer than a dozen may fit there.
+    const r0 = spec.kind === 'heap' ? Math.max(spec.R + 0.05, spec.footR + cr + 0.02) : spec.R + cr + 0.05, r1 = Math.max(r0 + 3.5 * cr, 1.9 * spec.k);
+    const front = 1.1 * spec.k - cr, back = cr - 0.3 * spec.k;
+    // beside the smallest ones an upright phone shows only this much, and less further in front
+    const tooWide = (x, z) => spec.k < 0.5 && Math.abs(x) + cr > 1.98 * spec.k - 0.3 * z;
+    for (let n = 0; n < 1500 && lying.length < CFG.tableCoins; n++) {
+      const th = (rng() - 0.5) * Math.PI, rad = r0 + (r1 - r0) * rng();
+      let x = Math.cos(th) * rad * (lying.length % 2 ? 1 : -1), z = Math.sin(th) * rad;
+      if (spec.table) [x, z] = spec.table[lying.length];
+      else if (z > front || z < back || tooWide(x, z) || lying.some((o) => Math.hypot(o.x - x, o.z - z) < 2.08 * cr)) continue;
+      const pos = new THREE.Vector3(x, -0.02 + spec.coinH * 0.5 + 0.004 + 0.012, z);
+      lying.push(pos);
       items.push({
-        kind: 'coin', bucket: tableBucket, out: true,
-        pos: new THREE.Vector3(x, -0.02 + spec.coinH * 0.5 + 0.004 + 0.012, z),
+        kind: 'coin', bucket: tableBucket, out: true, pos,
         quat: new THREE.Quaternion().setFromEuler(eul.set((rng() - 0.5) * 0.1, rng() * Math.PI * 2, (rng() - 0.5) * 0.1, 'XYZ')),
         tint: Math.floor(rng() * gold.tints.length),
         s: gold.scale[0] + rng() * (gold.scale[1] - gold.scale[0]), slot: 0,
@@ -2320,6 +2327,26 @@ export function createStage(ctx) {
     });
     return worst;
   }
+  // The coins around a full vessel: place, radius, the size of the vessel's world, and the part
+  // of each that has no table of this scene under it. A gap between two boards is a small part,
+  // a coin past the edge a large one.
+  function coinsAround() {
+    const solid = [], ray = new THREE.Raycaster(), from = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+    scene.updateMatrixWorld(true);
+    sceneryGroup.traverseVisible((m) => { if (m.isMesh && ![].concat(m.material)[0].transparent) solid.push(m); });
+    return items.filter((it) => it.out).map(({ pos: { x, z } }) => {
+      let off = 0;
+      for (let i = 0; i < 40; i++) { // evenly over the coin
+        const r = spec.coinR * Math.sqrt((i + 0.5) / 40), a = i * 2.39996;
+        ray.set(from.set(x + Math.cos(a) * r, 0.1, z + Math.sin(a) * r), down);
+        const hit = ray.intersectObjects(solid, false)[0];
+        if (!hit || Math.abs(hit.point.y + 0.02) > 0.03) off++;
+      }
+      // how far its outer edge is from the middle of the picture, 1 is the edge of the picture
+      const side = Math.abs(from.set(x + Math.sign(x) * spec.coinR, 0, z).project(camera).x);
+      return { x, z, r: spec.coinR, k: spec.k, off: off / 40, side };
+    });
+  }
   // the outline of the glass in the picture: points [x, y, outwards x, outwards y] in pixels of the stage
   function glassOutline() {
     if (spec.kind === 'heap') return null;
@@ -2570,13 +2597,14 @@ export function createStage(ctx) {
       get drawn() { return drawnMoney(); },
       get picture() { return pilePicture(); },
       get outside() { return coinsOutside(); },
+      get around() { return coinsAround(); },
       get pour() { return pouring(); },
       get clear() { return clearance(); },
       // the chest: how far its lid is shut, 0..1, and how high its heap still is
       lid: hinge ? hinge.shut : 0, heap: meshes.length ? meshes[0].scale.y : 1,
       due: Object.keys(due),  // arrived during a change, shown after it
       get inAir() { return air.filter((f) => !items[f.i].out).map(({ i }) => { const it = items[i], a = meshes[it.bucket].instanceMatrix.array, n = it.slot * 16; return { i, x: a[n + 12], y: a[n + 13], z: a[n + 14] }; }); },
-      get table() { return { r: spec.coinR, rim: spec.topY, outline: spec.outline || Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12) * spec.R, Math.sin(i * Math.PI / 12) * spec.R]), coins: items.filter((it) => it.out).map((it) => [it.pos.x, it.pos.z]) }; },
+      get table() { return { r: spec.coinR, foot: spec.kind === 'heap' ? spec.footR : spec.R, rim: spec.topY, outline: spec.outline || Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12) * spec.R, Math.sin(i * Math.PI / 12) * spec.R]), coins: items.filter((it) => it.out).map((it) => [it.pos.x, it.pos.z]) }; },
       get framed() { return framed(); },
       get edge() { return glassOutline(); },
       get hidden() { return hidden(); },

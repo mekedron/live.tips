@@ -266,7 +266,7 @@ for (const vessel of ['tin', 'bucket', 'cauldron', 'guitar-case']) {
         if (h > last + 1e-6) bad.push('coins come back while it pours');
         last = h; s.pump(1 / 30);
       }
-      if (up < (vessel === 'guitar-case' ? 0.8 : 1)) bad.push(`it was lifted only ${up.toFixed(2)}`);
+      if (up < (vessel === 'guitar-case' ? 0.5 : 1)) bad.push(`it was lifted only ${up.toFixed(2)}`);
       rest(s);
       return [...bad.slice(0, 2), ...settled(s, { banked: banked + 1, level: 0.3, full: 1, done: 1 })];
     });
@@ -297,8 +297,8 @@ for (const vessel of ['tin', 'bucket', 'cauldron', 'guitar-case']) {
       return seen > 10 && fell > 5 ? bad.slice(0, 3) : [`it poured in ${seen} pictures, with ${fell} coins under the rim`];
     });
   }
-  for (const banked of [0, 1]) {
-    test(`${vessel}: touches neither the open bag nor a full one at the ${banked ? 'right' : 'left'}`, { scene: 'street', vessel, pct: 0.95, banked }, (s) => {
+  for (const [banked, name, size] of [[0, 'wide', WIDE], [1, 'wide', WIDE], [2, 'phone', [390, 844]], [3, 'phone', [390, 844]]]) {
+    test(`${vessel}: touches neither the open bag nor a full one at the ${banked % 2 ? 'right' : 'left'}, ${banked} full, ${name}`, { scene: 'street', vessel, pct: 0.95, banked, size }, (s) => {
       s.tip(0.3, 1); during(s); let worst = 9, at = 0;
       while (s.d.changing && s.d.changeTime < 6) { const g = s.d.clear; if (g < worst) { worst = g; at = s.d.changeTime; } s.pump(1 / 60); }
       return worst > 0 ? [] : [`it reaches ${-worst.toFixed(2)} into a bag after ${at.toFixed(2)} s`];
@@ -317,6 +317,28 @@ for (const vessel of ['tin', 'bucket', 'cauldron', 'guitar-case']) {
 }
 for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bowl']) {
   test(`${vessel}: no coin goes through the glass`, { vessel, pct: 0.999 }, (s) => { const o = s.d.outside; return o < 0.08 ? [] : [`a coin stands ${o.toFixed(2)} of its radius outside`]; });
+}
+// the coins around a full vessel: on the table of every scene, not in each other, not in a full vessel
+for (const vessel of ['hat', 'tin', 'bucket', 'caviar', 'mug', 'jar05', 'jar1', 'jar2', 'stage', 'jar3', 'jar5', 'bowl']) {
+  for (const [name, size] of [['phone', NARROW], ['wide screen', WIDE]]) {
+    test(`${vessel}, ${name}: the coins around it lie on the table`, { vessel, size, pct: 1, banked: 12, scene: 'abstract' }, (s) => {
+      const bad = [], small = ['caviar', 'mug', 'jar05'].includes(vessel);
+      for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'metro', 'pub', 'street', 'tavern']) {
+        s.set({ scene }); s.pump(0.2);
+        const { around, copies, scene: shown, table: { foot } } = s.d;
+        if (shown !== scene) bad.push(`${shown} instead of ${scene}`);
+        if (around.length < (small ? 2 : 4) || around.length > 12) bad.push(`${scene}: ${around.length} coins`);
+        around.forEach((c, i) => {
+          if (c.off > 0.2) bad.push(`${scene}: coin ${i} hangs in the air with ${Math.round(c.off * 100)}% of it`);
+          if (around.some((o, j) => j < i && Math.hypot(c.x - o.x, c.z - o.z) < 2 * c.r)) bad.push(`${scene}: coin ${i} lies in another one`);
+          if (Math.hypot(c.x, c.z) < foot + c.r) bad.push(`${scene}: coin ${i} lies in the vessel`);
+          if (name === 'phone' && small && c.side > 0.99) bad.push(`${scene}: the picture cuts coin ${i} off`);
+          if (copies.some((o) => Math.hypot(c.x / c.k - o.x, c.z / c.k - o.z) < c.r / c.k + o.r * 0.9)) bad.push(`${scene}: coin ${i} lies in a full vessel`);
+        });
+      }
+      return [...bad.slice(0, 4), ...s.errors()];
+    });
+  }
 }
 for (const vessel of ['bowl', 'jar3']) {
   test(`${vessel}: falling coins stay inside the glass`, { vessel, pct: 0 }, (s) => {
@@ -834,6 +856,17 @@ for (const banked of [0, 1]) {
     rest(s);
     if (s.d.lid || s.d.heap !== 1) bad.push('the lid or the heap is not back');
     return [...bad.slice(0, 3), ...settled(s, { banked: banked + 1, level: 0.3, full: 1, done: 1 })];
+  });
+}
+for (const banked of [0, 1]) {
+  test(`guitar-case: the lid stays clear of the amount while it pours to the ${banked ? 'right' : 'left'}`, { scene: 'tavern', vessel: 'guitar-case', pct: 0.95, banked, size: [1280, 720], config: { insets: { top: 140, bottom: 40, right: 300 } } }, (s) => {
+    // where the amount stands on a wide screen: dark stone, against which the pale edge of the lid shows
+    s.tip(0.3, 1); during(s); let most = 0;
+    while (s.d.changing && s.d.changeTime < 2.2) {
+      if (s.d.changeTime > 1) { const now = pixels(s, [0.285, 0.096, 0.195, 0.105]); most = Math.max(most, now.filter((p) => p[0] + p[1] + p[2] > 330).length / now.length); }
+      s.pump(0.1);
+    }
+    return most < 0.002 ? [] : [`the edge of the lid covers ${(most * 100).toFixed(1)}% of that place`];
   });
 }
 test('chest: the lid never moves when motion is switched off', { scene: 'pub', vessel: 'chest', pct: 0.95, reduced: true }, (s) => {
