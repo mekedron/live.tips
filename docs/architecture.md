@@ -175,7 +175,13 @@ on the side rail, welcome, and jar-setup screens) opens a sheet listing
 every band with its configured methods, plus "Add a band" — which creates
 an empty active band and runs the normal onboarding, since every screen
 already reads "the active band". Abandoned, never-configured bands are
-garbage-collected on switch-away.
+garbage-collected on switch-away. A band counts as used, and stays, when it has
+a payment method, history or saved band settings (the songs are in there), or
+when it once had a payment method. That last one is a mark each disconnect
+leaves: `had_payment_method_v1_<id>` on a device without an account, and the
+`stripeKeyDeletedAtMs` / `relaySecretDeletedAtMs` fields of the band's
+`secrets/v1` in an account. A band that moves from the device into an account
+takes its mark along as `hadPaymentMethod` on the band doc.
 
 ## Accounts (optional), and what signing in changes
 
@@ -623,6 +629,15 @@ the persisted preference is never mutated by a fallback. The watchdog counts onl
 the time the app runs, so a sleeping device does not look like a silent stage. The
 reload is available again after the app was away or the device slept, and after the
 stage has run for five minutes.
+
+The web app keeps the stage's files itself (`stage_files.dart`), because a browser forgets
+them after minutes and a set may start without internet. Once Home is on the screen it loads
+the page, `stage.js` and the files of the chosen scene and vessel, and it follows a change
+of the look. The copies live in memory until the app is closed. Each one is checked against
+its version in `stage_version.g.dart`, so a stage of another build is never kept. The stage
+opens from the copies when they are there. When a set started before they were, the classic
+stage shows, and the jar comes back without a message as soon as the files are here. A
+device that has the files and still cannot show the jar keeps the classic stage.
 
 ## Stage lock — honest threat model
 

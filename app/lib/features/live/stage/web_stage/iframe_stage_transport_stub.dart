@@ -1,4 +1,5 @@
 import 'stage_bridge_codec.dart';
+import 'stage_files.dart';
 import 'stage_transport.dart';
 
 /// Non-web stub, selected everywhere except Flutter Web by the conditional
@@ -7,7 +8,7 @@ import 'stage_transport.dart';
 /// constructor means that guard is broken — fail loudly rather than silently
 /// half-working.
 class IframeStageTransport extends StageTransport {
-  IframeStageTransport() {
+  IframeStageTransport(StageFiles? files) {
     throw UnsupportedError(
         'IframeStageTransport is web-only (see iframe_stage_transport_web.dart)');
   }
