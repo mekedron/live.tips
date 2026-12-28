@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+/// The two places on a device that can each hold a Stripe key of one band: a
+/// cut-off upload leaves the band in an account and in the profile without one.
+enum StripeKeyPlace { account, noAccount }
+
 /// Everything secret lives in the platform keychain/keystore — except in the
 /// browser, which has none: there the plugin keeps it in localStorage, and the
 /// UI says so ([keyInBrowserStorageProvider]). Held here are each band's
@@ -32,6 +36,11 @@ class SecureStore {
   /// Kept so that an app killed in the middle still has it at the next start.
   static const kPendingKeyBase = 'stripe_device_key_pending';
 
+  /// Where the artist changed the band's key last ([StripeKeyPlace]), never
+  /// anything of the key itself. It stands beside the keys, so that it goes and
+  /// stays with them.
+  static const kLastKeyChangeBase = 'stripe_key_last_change';
+
   final _turns = <String, Future<void>>{};
 
   /// Runs [work] once everything else that changes the Stripe key of band
@@ -49,6 +58,41 @@ class SecureStore {
       done.complete();
     }
   }
+
+  /// Runs [work], with which the ARTIST saves or removes the key of band
+  /// [bandId] in [place], and notes that place when the other one has a key,
+  /// too. Moving a key from one place to the other is no such change.
+  ///
+  /// The old note goes first: stopped anywhere in between, nothing is known,
+  /// and nobody deletes a key because of what was true before.
+  Future<void> changeKey(
+    String bandId,
+    StripeKeyPlace place,
+    Future<void> Function() work,
+  ) =>
+      inTurn(bandId, () async {
+        await deleteLastKeyChange(bandId);
+        await work();
+        final other = switch (place) {
+          StripeKeyPlace.account => await readApiKey(bandId),
+          StripeKeyPlace.noAccount => await readDeviceKey(bandId),
+        };
+        if (other != null) await writeLastKeyChange(bandId, place);
+      });
+
+  static String _lastKeyChange(String bandId) =>
+      '${kLastKeyChangeBase}_$bandId';
+
+  /// Null when only one place has a key, or when nobody knows.
+  Future<StripeKeyPlace?> readLastKeyChange(String bandId) async =>
+      StripeKeyPlace.values
+          .asNameMap()[await _storage.read(key: _lastKeyChange(bandId))];
+
+  Future<void> writeLastKeyChange(String bandId, StripeKeyPlace place) =>
+      _storage.write(key: _lastKeyChange(bandId), value: place.name);
+
+  Future<void> deleteLastKeyChange(String bandId) =>
+      _storage.delete(key: _lastKeyChange(bandId));
 
   static String _deviceKey(String bandId) => '${kDeviceKeyBase}_$bandId';
   static String _pendingKey(String bandId) => '${kPendingKeyBase}_$bandId';
@@ -95,6 +139,7 @@ class SecureStore {
 
   /// Removes every secret of [accountId].
   Future<void> wipeAccount(String accountId) => inTurn(accountId, () async {
+        await deleteLastKeyChange(accountId);
         await deleteApiKey(accountId);
         await deleteDeviceKey(accountId);
         await deletePendingKey(accountId);

@@ -453,8 +453,13 @@ class FirestoreRepository implements AccountDataRepository {
         bandId, () => onServer ? _dropOldKey(bandId) : _adoptOldKey(bandId)));
   }
 
+  bool _alsoWithoutAccount(String bandId) =>
+      _local.readAccountsRegistry()?.contains(bandId) ?? false;
+
   Future<void> _dropOldKey(String bandId) async {
-    if (_local.readAccountsRegistry()?.contains(bandId) ?? false) return;
+    if (_alsoWithoutAccount(bandId)) return;
+    // The note first: without the old key it would read as a removal.
+    await _secure.deleteLastKeyChange(bandId);
     await _secure.deleteApiKey(bandId);
   }
 
@@ -462,14 +467,23 @@ class FirestoreRepository implements AccountDataRepository {
     // Removed already. The next start takes it out of the keychain.
     if (_local.readPendingSecretWipes().contains(bandId)) return;
     final old = await _secure.readApiKey(bandId);
-    if (old == null) return;
+    final own = await _secure.readDeviceKey(bandId);
+    // Only one of the two stays, so the one the artist changed last wins. A
+    // removal is a change, too. While both places have the band, each keeps
+    // what it has.
+    final oldWins = !_alsoWithoutAccount(bandId) &&
+        await _secure.readLastKeyChange(bandId) == StripeKeyPlace.noAccount;
     // Written before the old one goes: a crash between the two leaves two
     // copies, never none.
-    if (await _secure.readDeviceKey(bandId) == null) {
+    if (old != null && (own == null || oldWins)) {
       // Not [writeApiKey]: a removal that failed meanwhile stays on the list.
       await _saveDeviceKey(bandId, old);
+    } else if (old == null && oldWins) {
+      await _secure.deleteDeviceKey(bandId);
     }
-    await _dropOldKey(bandId);
+    if (old != null || oldWins) await _dropOldKey(bandId);
+    // The app may have read the other key already.
+    if (oldWins) _notify();
   }
 
   void _ensureSessionsListener(String bandId) {
@@ -917,7 +931,7 @@ class FirestoreRepository implements AccountDataRepository {
 
   @override
   Future<void> writeApiKey(String accountId, String key) =>
-      _secure.inTurn(accountId, () async {
+      _secure.changeKey(accountId, StripeKeyPlace.account, () async {
         await _saveDeviceKey(accountId, key);
         // An unfinished removal was about the key that stood here before.
         await _local.removePendingSecretWipe(accountId);
@@ -947,7 +961,7 @@ class FirestoreRepository implements AccountDataRepository {
   /// is [disconnectStripe].
   @override
   Future<void> deleteApiKey(String accountId) =>
-      _secure.inTurn(accountId, () async {
+      _secure.changeKey(accountId, StripeKeyPlace.account, () async {
         await _secure.deleteDeviceKey(accountId);
         await _secure.deletePendingKey(accountId);
         await _secure.deleteApiKey(accountId);

@@ -546,6 +546,13 @@ other one, under the name it is looked for there. When the account was the open
 one, the pages above the first one close, and a key that is being saved at that
 moment is not kept.
 
+The account and the profile without an account each keep their own copy of the
+key until one of them goes, by a sign-out or by the end of the upload. Then the
+place where the artist changed the key last wins, and a removal counts as a
+change. For that the keychain has a note beside the keys that names the place and
+nothing of the key (`SecureStore.changeKey`). It is written only while both
+places have a key. Without it, the copy of the place that stays is kept.
+
 ## Push notifications (signed-in accounts, opt-in)
 
 Push exists for one case: a tip or song request that lands **while no set is
