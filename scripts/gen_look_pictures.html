@@ -30,8 +30,9 @@ async function take(shot) {
   });
   win.__stage.dispatch({ v: 2, type: 'init', renderer: '3d', config: shot.config, state: { jarPct: shot.level, bankedJars: 0 } });
   await ready;
-  for (let i = 0; win.__stage.debug().scene !== shot.config.scene; i++) {
-    if (i > 50) throw new Error(`${shot.name}: its scene does not load`);
+  const there = ({ scene, vessel }) => scene === shot.config.scene && vessel === shot.config.vessel;
+  for (let i = 0; !there(win.__stage.debug()); i++) {
+    if (i > 50) throw new Error(`${shot.name}: its scene or vessel does not load`);
     await wait(200);
   }
   await wait(shot.settle * 1000);

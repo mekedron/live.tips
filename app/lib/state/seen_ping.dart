@@ -6,6 +6,8 @@ import '../data/relay/jar_claimer.dart';
 import '../data/relay/relay_client.dart';
 import '../data/repository/firestore_repository.dart';
 import '../domain/relay_jar.dart';
+import '../domain/suggested_amounts.dart';
+import '../domain/tip_jar.dart';
 import 'providers.dart';
 
 /// Tells the relay the artist is still around — at most once per 24 h per
@@ -30,9 +32,10 @@ class SeenPingService {
 
   /// Once per [gap], re-pushes the band's full profile to the relay. This is
   /// the keep-alive (the update resets the jar's 90-day timer server-side)
-  /// AND a self-heal: [stripeUrl] is re-sent every time, so a card link that
+  /// AND a self-heal: [stripeLink] is re-sent every time, so a card link that
   /// failed to sync when it was first created (or changed) repairs itself on
-  /// the next launch — no reprint, same link.
+  /// the next launch — no reprint, same link. The same goes for the
+  /// [suggestedAmounts] and for the currency of the link.
   ///
   /// Every failure is swallowed and leaves the timestamp untouched, so the
   /// next launch/resume simply retries. When the relay reports the jar is
@@ -46,7 +49,8 @@ class SeenPingService {
     required RelayJar jar,
     required String secret,
     required RelayClient client,
-    String? stripeUrl,
+    TipJar? stripeLink,
+    SuggestedAmounts? suggestedAmounts,
     Future<void> Function(RelayJar newJar, String newSecret, String oldTipUrl)?
         onRelinked,
     DateTime Function()? now,
@@ -59,7 +63,8 @@ class SeenPingService {
         secret: secret,
         artistName: jar.artistName,
         message: jar.message,
-        stripeUrl: stripeUrl,
+        stripeLink: stripeLink,
+        suggestedAmounts: () => suggestedAmounts,
       );
       await store.writeRelaySeenAt(accountId, nowMs);
     } on RelayApiException catch (e) {
@@ -68,8 +73,8 @@ class SeenPingService {
       // limit) must NEVER trigger a recreate, or a transient server rule
       // would silently churn everyone's links.
       if (onRelinked != null && (e.isNotFound || e.isAuthError)) {
-        await _relink(store, accountId, jar, client, stripeUrl, onRelinked,
-            nowMs);
+        await _relink(store, accountId, jar, client, stripeLink,
+            suggestedAmounts, onRelinked, nowMs);
       }
       // Otherwise swallow: retry on the next resume, timestamp untouched.
     } catch (_) {
@@ -82,7 +87,8 @@ class SeenPingService {
     String accountId,
     RelayJar jar,
     RelayClient client,
-    String? stripeUrl,
+    TipJar? stripeLink,
+    SuggestedAmounts? suggestedAmounts,
     Future<void> Function(RelayJar, String, String) onRelinked,
     int nowMs,
   ) async {
@@ -91,10 +97,11 @@ class SeenPingService {
         artistName: jar.artistName,
         message: jar.message,
         currency: jar.currency,
-        stripeUrl: stripeUrl,
+        stripeLink: stripeLink,
         revolutUsername: jar.revolutUsername,
         mobilepayBoxId: jar.mobilepayBoxId,
         monzoUsername: jar.monzoUsername,
+        suggestedAmounts: suggestedAmounts,
       );
       await onRelinked(created.jar, created.secret, jar.tipUrl);
       await store.writeRelaySeenAt(accountId, nowMs);
@@ -236,7 +243,9 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
           jar: jar,
           secret: secret,
           client: client,
-          stripeUrl: store.readTipJar(account.id)?.url,
+          stripeLink: store.readTipJar(account.id),
+          suggestedAmounts:
+              store.readBandSettings(account.id).suggestedAmounts,
           onRelinked: (newJar, newSecret, oldUrl) async {
             // The replacement jar was born without the band's song-request
             // config — the profile createJar re-sends carries no requests
