@@ -4,7 +4,7 @@
 /// accepted as free-form strings anywhere in the API.
 
 import { methodCurrency } from "./methods";
-import type { JarProfile, RequestsConfig, RequestsLive, RequestSong, TipRequest } from "./types";
+import type { JarProfile, RequestsConfig, RequestsLive, RequestSong, SuggestedAmounts, TipRequest } from "./types";
 
 export type Ok<T> = { ok: true; value: T };
 export type Err = { ok: false; status: number; error: string };
@@ -181,6 +181,39 @@ export function validateProfile(body: Record<string, unknown>): Result<JarProfil
   }
 
   return { ok: true, value: { artistName: artistName.value, message: message.value, currency, methods } };
+}
+
+const SUGGESTED_AMOUNTS_KEYS = ["currency", "amounts"] as const;
+
+/**
+ * The artist's three buttons. Checked against the currency they were chosen
+ * in, not the profile's: amounts kept from an earlier currency are simply not
+ * shown, and must not make a profile save fail.
+ */
+export function validateSuggestedAmounts(raw: unknown): Result<SuggestedAmounts> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return err(422, "suggestedAmounts must be an object");
+  }
+  const body = raw as Record<string, unknown>;
+  const unknown = rejectUnknownKeys(body, SUGGESTED_AMOUNTS_KEYS, "suggestedAmounts");
+  if (unknown) return unknown;
+
+  const currency = body["currency"];
+  if (typeof currency !== "string" || !CURRENCY.test(currency)) {
+    return err(422, "suggestedAmounts currency must be a 3-letter code");
+  }
+  const { min, max } = amountBounds(currency);
+  const amounts = body["amounts"];
+  if (!Array.isArray(amounts) || amounts.length !== 3) {
+    return err(422, "suggestedAmounts must hold three amounts");
+  }
+  for (const a of amounts) {
+    if (typeof a !== "number" || !Number.isSafeInteger(a) || a < min || a > max) {
+      return err(422, `suggested amounts must be integers between ${min} and ${max}`);
+    }
+  }
+  if (new Set(amounts).size !== 3) return err(422, "suggested amounts must differ");
+  return { ok: true, value: { currency, amounts: [...(amounts as number[])].sort((a, b) => a - b) } };
 }
 
 // ---------------------------------------------------------------------------

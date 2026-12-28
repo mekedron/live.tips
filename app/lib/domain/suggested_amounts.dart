@@ -1,0 +1,71 @@
+import '../core/money.dart';
+
+/// The three amounts the artist chose for the buttons of the tip page.
+///
+/// They keep the currency they were chosen in: an amount in euros must never
+/// show up as the same number of yen. The server checks the same limits and
+/// shows them only for methods that collect in [currency] (functions
+/// `validate.ts` and `tip-page.ts`).
+class SuggestedAmounts {
+  SuggestedAmounts({required this.currency, required List<int> amounts})
+      : amounts = List.unmodifiable([...amounts]..sort());
+
+  /// The buttons of a page whose artist chose nothing.
+  factory SuggestedAmounts.usual(String currency) => SuggestedAmounts(
+        currency: currency,
+        amounts: minorUnitsPerMajor(currency) == 1
+            ? const [500, 1000, 2000]
+            : const [200, 500, 1000],
+      );
+
+  final String currency;
+
+  /// Minor units, from small to large.
+  final List<int> amounts;
+
+  /// What a tip in [currency] may be, in minor units.
+  static ({int min, int max}) limits(String currency) =>
+      minorUnitsPerMajor(currency) == 1
+          ? (min: 1, max: 10000)
+          : (min: 100, max: 1000000);
+
+  /// What the artist typed, in minor units. Null when it is no amount in
+  /// [currency] or outside of [limits]. "1,000" is refused, not read as 1.
+  static int? parse(String input, String currency) {
+    final decimals = minorUnitsPerMajor(currency) == 1 ? '' : r'([.,]\d{1,2})?';
+    final text = input.replaceAll(RegExp(r'\s'), '');
+    if (!RegExp('^\\d+$decimals\$').hasMatch(text)) return null;
+    final minor = parseMajorToMinor(text, currency);
+    final (:min, :max) = limits(currency);
+    return minor == null || minor < min || minor > max ? null : minor;
+  }
+
+  Map<String, dynamic> toJson() => {'currency': currency, 'amounts': amounts};
+
+  /// Null for anything the server would refuse: the band has the usual
+  /// amounts then.
+  static SuggestedAmounts? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final currency = json['currency'];
+    final amounts = json['amounts'];
+    if (currency is! String || amounts is! List) return null;
+    final (:min, :max) = limits(currency);
+    final valid = {
+      for (final a in amounts)
+        if (a is num && a >= min && a <= max) a.toInt(),
+    };
+    if (amounts.length != 3 || valid.length != 3) return null;
+    return SuggestedAmounts(currency: currency, amounts: [...valid]);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SuggestedAmounts &&
+      other.currency == currency &&
+      other.amounts[0] == amounts[0] &&
+      other.amounts[1] == amounts[1] &&
+      other.amounts[2] == amounts[2];
+
+  @override
+  int get hashCode => Object.hash(currency, Object.hashAll(amounts));
+}

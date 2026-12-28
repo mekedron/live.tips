@@ -6,6 +6,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../domain/relay_jar.dart';
 import '../../domain/song_request_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../firebase/callables.dart';
 import 'relay_auth.dart';
 
@@ -174,6 +175,7 @@ class RelayClient {
     String? revolutUsername,
     String? mobilepayBoxId,
     String? monzoUsername,
+    SuggestedAmounts? suggestedAmounts,
   }) async {
     artistName = _clampName(artistName);
     message = _clampMessage(message);
@@ -187,6 +189,7 @@ class RelayClient {
         mobilepayBoxId: mobilepayBoxId,
         monzoUsername: monzoUsername,
       ),
+      'suggestedAmounts': ?suggestedAmounts?.toJson(),
       // Only an account owns its jar; the transport uid does not (see
       // [RelayAuth.ownsJars]).
       if (_auth.ownsJars) 'owned': true,
@@ -253,12 +256,17 @@ class RelayClient {
   /// Updates the jar's public details. The relay wants the full profile back,
   /// so the untouched methods are re-sent from [jar]; only the Stripe URL is
   /// supplied fresh (it changes when the payment link is regenerated).
+  ///
+  /// [suggestedAmounts] travel beside the profile, where a server that does
+  /// not know them yet ignores them. Left out, the page keeps what it has; one
+  /// that returns null takes the page back to the usual amounts.
   Future<void> updateJar({
     required RelayJar jar,
     required String secret,
     required String artistName,
     String? message,
     String? stripeUrl,
+    SuggestedAmounts? Function()? suggestedAmounts,
   }) async {
     await _send('updateJarProfile', {
       'jarId': jar.jarId,
@@ -272,6 +280,8 @@ class RelayClient {
         mobilepayBoxId: jar.mobilepayBoxId,
         monzoUsername: jar.monzoUsername,
       ),
+      if (suggestedAmounts != null)
+        'suggestedAmounts': suggestedAmounts()?.toJson(),
     });
   }
 

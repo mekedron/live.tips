@@ -15,7 +15,7 @@ import { bareMethodUrl } from "./deeplinks";
 import { html, raw, SafeHtml } from "./html";
 import { methodCurrency, TIP_METHODS } from "./methods";
 import { amountBounds, escapeHtml, ZERO_DECIMAL } from "./validate";
-import type { JarProfile, RequestsConfig, RequestsLive } from "./types";
+import type { JarProfile, RequestsConfig, RequestsLive, SuggestedAmounts } from "./types";
 
 /** Static — never interpolate into this string (it is hashed for CSP). */
 const INLINE_SCRIPT = `(function () {
@@ -24,9 +24,12 @@ const INLINE_SCRIPT = `(function () {
   function show(el) { if (el) el.removeAttribute('hidden'); }
   function hide(el) { if (el) el.setAttribute('hidden', ''); }
   function isDesktop() { return window.matchMedia('(min-width: 768px)').matches; }
-  function money(minor, p) {
+  function plain(minor, p) {
     var v = minor / p.factor;
-    var num = p.factor === 1 || v === Math.round(v) ? String(v) : v.toFixed(2);
+    return p.factor === 1 || v === Math.round(v) ? String(v) : v.toFixed(2);
+  }
+  function money(minor, p) {
+    var num = plain(minor, p);
     return p.symLeads ? p.sym + num : num + ' ' + p.sym;
   }
 
@@ -133,8 +136,11 @@ const INLINE_SCRIPT = `(function () {
   }
   function updateCta() {
     if (!current) return;
-    if (isCard) { ctaEl.textContent = 'Pay with card →'; return; }
     var a = parseAmount();
+    if (isCard) {
+      ctaEl.textContent = a !== null ? 'Pay ' + money(a, current) + ' with card →' : 'Pay with card →';
+      return;
+    }
     ctaEl.textContent = a !== null
       ? 'Tip ' + money(a, current) + ' with ' + currentLabel + ' →'
       : 'Tip with ' + currentLabel + ' →';
@@ -149,8 +155,8 @@ const INLINE_SCRIPT = `(function () {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip';
-      b.textContent = money(c * p.factor, p);
-      b.addEventListener('click', function () { amountEl.value = String(c); sizeAmount(); updateCta(); });
+      b.textContent = money(c, p);
+      b.addEventListener('click', function () { amountEl.value = plain(c, p); sizeAmount(); updateCta(); });
       chipsEl.appendChild(b);
     });
     var other = document.createElement('button');
@@ -171,7 +177,8 @@ const INLINE_SCRIPT = `(function () {
     applySymbol(current);
     buildChips(current);
     // Pre-fill the middle preset so the amount is a real value from the start.
-    amountEl.value = String(current.chips[1]);
+    amountEl.value = plain(current.chips[1], current);
+    amountEl.placeholder = amountEl.value;
     sizeAmount();
     updateCta();
   }
@@ -198,7 +205,12 @@ const INLINE_SCRIPT = `(function () {
     amountEl.addEventListener('input', function () { sizeAmount(); updateCta(); });
     ctaEl.addEventListener('click', function () {
       hide(tipErrEl);
-      if (isCard) { openStripe(cardHref); return; }
+      if (isCard) {
+        // Stripe fills the amount in; the fan can still change it there.
+        var cardAmount = parseAmount();
+        openStripe(cardHref + (cardAmount !== null ? '?prefilled_amount=' + cardAmount : ''));
+        return;
+      }
       if (parseAmount() === null) {
         tipErrEl.textContent = 'Please enter a valid amount first.';
         show(tipErrEl);
@@ -685,8 +697,10 @@ function symbolFor(currency: string): { sym: string; leads: boolean } {
   return CURRENCY_SYMBOLS[currency] ?? { sym: currency.toUpperCase(), leads: false };
 }
 
-/** How one method prices a tip: currency, symbol/placement, factor, bounds. */
-function pricing(currency: string) {
+/** How one method prices a tip: currency, symbol/placement, factor, bounds,
+ * and the three buttons in minor units. [own] are the artist's amounts; a
+ * method that collects in another currency keeps the usual ones. */
+function pricing(currency: string, own?: SuggestedAmounts | null) {
   const zeroDecimal = ZERO_DECIMAL.has(currency);
   const { sym, leads } = symbolFor(currency);
   return {
@@ -694,7 +708,7 @@ function pricing(currency: string) {
     sym,
     symLeads: leads,
     factor: zeroDecimal ? 1 : 100,
-    chips: zeroDecimal ? [500, 1000, 2000] : [2, 5, 10],
+    chips: own?.currency === currency ? own.amounts : zeroDecimal ? [500, 1000, 2000] : [200, 500, 1000],
     ...amountBounds(currency),
   };
 }
@@ -791,6 +805,7 @@ export interface TipPageContext {
   /** isRouted(jar): tips are kept in an account's history, not in the queue. */
   routed: boolean;
   url: string;
+  suggestedAmounts?: SuggestedAmounts | null;
 }
 
 /**
@@ -822,10 +837,13 @@ export function renderTipPage(
   context: TipPageContext,
 ): string {
   const currency = profile.currency; // validated ^[a-z]{3}$
-  const initial = pricing(currency);
+  // Amounts from before the artist changed the currency are not shown, not
+  // even by a method that still collects in the old one.
+  const own = context.suggestedAmounts?.currency === currency ? context.suggestedAmounts : null;
+  const initial = pricing(currency, own);
 
   const offered = TIP_METHODS.filter((m) => bareMethodUrl(profile, m) !== null);
-  const priced = offered.map((m) => ({ method: m, price: pricing(methodCurrency(m, currency)) }));
+  const priced = offered.map((m) => ({ method: m, price: pricing(methodCurrency(m, currency), own) }));
   const methodPricing: Record<string, Pricing> = Object.fromEntries(priced.map((p) => [p.method, p.price]));
   if (profile.methods.stripeUrl) methodPricing["card"] = initial;
 
@@ -985,7 +1003,7 @@ export function renderTipPage(
   <section id="s-tip" class="step">
     <div class="amt-row">
       <span class="amt-sym" id="f-sym-pre" hidden></span>
-      <input id="f-amount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="${initial.chips[1]!}" aria-label="Amount">
+      <input id="f-amount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="${formatMinor(initial.chips[1]!, initial.factor)}" aria-label="Amount">
       <span class="amt-sym" id="f-sym-post"></span>
     </div>
     <div class="chips" id="f-chips"></div>

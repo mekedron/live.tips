@@ -104,6 +104,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
     const page = renderTipPage(jar.profile, TURNSTILE_SITE_KEY.value(), jar.requestsConfig, jar.requestsLive, {
       routed: isRouted(jar),
       url: `${TIP_URL_BASE}${jarId}`,
+      suggestedAmounts: jar.suggestedAmounts,
     });
     sendHtml(res, page, 200);
     return;

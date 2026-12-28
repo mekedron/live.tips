@@ -457,6 +457,12 @@ describe("GET /t/:jarId: the page tells the fan where THIS jar's tips go", () =>
     expect(html).toContain(encodeURIComponent(`https://tip.live.tips/t/${JAR_ID}`));
   });
 
+  it("the artist's own amounts reach the page, and a page without them stays as it was", async () => {
+    const own = await pageOf({ suggestedAmounts: { currency: plainJar().profile.currency, amounts: [250, 700, 1500] } });
+    expect(own).toContain("&quot;chips&quot;:[250,700,1500]");
+    expect(await pageOf({})).toContain("&quot;chips&quot;:[200,500,1000]");
+  });
+
   it("anything less is the queue: no owner, an owner without a band, a jar from before bandId", async () => {
     for (const over of [{ bandId: null }, { ownerUid: "uid_artist" }, { ownerUid: "uid_artist", bandId: null }, { bandId: "acc_1" }]) {
       const html = await pageOf(over);

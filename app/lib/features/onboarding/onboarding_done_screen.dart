@@ -93,6 +93,8 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
             revolutUsername: revolut,
             mobilepayBoxId: mobilepay,
             monzoUsername: monzo,
+            suggestedAmounts:
+                repo.readBandSettings(app.accountId).suggestedAmounts,
           );
           if (await notifier.setRelayJar(
               repo, app.accountId, result.jar, result.secret)) {

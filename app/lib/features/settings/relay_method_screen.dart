@@ -191,6 +191,8 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
             revolutUsername: values[TipMethod.revolut],
             mobilepayBoxId: values[TipMethod.mobilepay],
             monzoUsername: values[TipMethod.monzo],
+            suggestedAmounts:
+                repo.readBandSettings(app.accountId).suggestedAmounts,
           );
           if (!await notifier.setRelayJar(
               repo, app.accountId, result.jar, result.secret)) {

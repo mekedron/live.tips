@@ -13,6 +13,19 @@ export interface JarProfile {
   };
 }
 
+/**
+ * The three amounts the artist chose for the buttons of the tip page. A
+ * JarDoc SIBLING of `profile`, never inside it, for the reason given at the
+ * song requests below. They carry their own currency: an amount chosen in
+ * euros must never appear as the same number of yen.
+ */
+export interface SuggestedAmounts {
+  /** Lowercase ISO-4217. */
+  currency: string;
+  /** Three different amounts in minor units, from small to large. */
+  amounts: number[];
+}
+
 export type TipMethod = "revolut" | "mobilepay" | "monzo";
 
 /** What the tip form submits (after validation). */

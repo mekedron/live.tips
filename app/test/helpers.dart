@@ -379,9 +379,35 @@ class FakeCallables {
         _checkRequestsStatuses(args);
       }
       if (name == 'claimJar') _checkClaim(args);
+      _checkSuggestedAmounts(name, args);
     }
     final route = routes[name];
     return route == null ? const {} : route(args);
+  }
+
+  /// `validateSuggestedAmounts` from `validate.ts`, and `PROFILE_KEYS`: the
+  /// amounts travel beside the profile, inside it the server refuses them.
+  static void _checkSuggestedAmounts(String name, Map<String, dynamic> args) {
+    if (args['profile'] case final Map profile) {
+      const known = {'artistName', 'message', 'currency', 'methods'};
+      if (profile.keys.any((k) => !known.contains(k))) {
+        throw FakeFunctionsException('invalid-argument', 'unknown field');
+      }
+    }
+    final raw = args['suggestedAmounts'];
+    if (raw == null) return;
+    if (name != 'createJar' && name != 'updateJarProfile') {
+      throw FakeFunctionsException('invalid-argument', 'wrong callable');
+    }
+    final whole = (raw as Map)['currency'] == 'jpy';
+    final amounts = (raw['amounts'] as List).cast<int>();
+    if (raw.length != 2 ||
+        amounts.length != 3 ||
+        amounts.toSet().length != 3 ||
+        amounts.any((a) =>
+            a < (whole ? 1 : 100) || a > (whole ? 10000 : 1000000))) {
+      throw FakeFunctionsException('invalid-argument', 'bad amounts');
+    }
   }
 
   static final _bandId = RegExp(r'^[A-Za-z0-9_-]{1,64}$');

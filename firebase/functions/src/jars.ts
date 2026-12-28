@@ -24,9 +24,10 @@ import {
   type JarDoc,
 } from "./store";
 import { isValidBandId } from "./stripe-store";
-import { isValidJarId, validateProfile, validateRequestsConfig, validateRequestsQueue, validateRequestsStatuses } from "./validate";
+import { isValidJarId, validateProfile, validateRequestsConfig, validateRequestsQueue, validateRequestsStatuses, validateSuggestedAmounts } from "./validate";
 
 import type { Firestore } from "firebase-admin/firestore";
+import type { SuggestedAmounts } from "./types";
 
 export const TIP_URL_BASE = "https://tip.live.tips/t/";
 
@@ -83,6 +84,22 @@ async function authorizeJar(
   throw new HttpsError("permission-denied", "unauthorized");
 }
 
+/**
+ * The artist's own amounts, sent BESIDE the profile. Absent leaves what the
+ * page has: an app from before this setting re-sends the profile regularly and
+ * must not take the amounts away. null goes back to the usual ones.
+ */
+function suggestedAmountsPatch(
+  data: Record<string, unknown>,
+): { suggestedAmounts?: SuggestedAmounts | null } {
+  const raw = data["suggestedAmounts"];
+  if (raw === undefined) return {};
+  if (raw === null) return { suggestedAmounts: null };
+  const amounts = validateSuggestedAmounts(raw);
+  if (!amounts.ok) throw new HttpsError("invalid-argument", amounts.error);
+  return { suggestedAmounts: amounts.value };
+}
+
 // ---------------------------------------------------------------------------
 
 export async function createJarHandler(
@@ -97,6 +114,7 @@ export async function createJarHandler(
   }
   const profile = validateProfile(profileRaw as Record<string, unknown>);
   if (!profile.ok) throw new HttpsError("invalid-argument", profile.error);
+  const amounts = suggestedAmountsPatch(data);
   const owned = data["owned"] === true;
 
   // Fails closed on a missing salt: the quota key is a salted hash of the
@@ -131,6 +149,7 @@ export async function createJarHandler(
 
   const jar: JarDoc = {
     profile: profile.value,
+    ...amounts,
     // ownerUid stays null unless the app explicitly claims ownership; a
     // reader uid alone must not pin the jar to an account's lifetime.
     ownerUid: owned ? uid : null,
@@ -230,6 +249,7 @@ export async function updateJarProfileHandler(request: CallableRequest): Promise
   }
   const profile = validateProfile(profileRaw as Record<string, unknown>);
   if (!profile.ok) throw new HttpsError("invalid-argument", profile.error);
+  const amounts = suggestedAmountsPatch(data);
 
   const { viaSecret } = await authorizeJar(jarId, uid, data["secret"]);
   // Owner-uid path rides only the Firebase session, which onCall accepts for
@@ -240,6 +260,7 @@ export async function updateJarProfileHandler(request: CallableRequest): Promise
   const now = Date.now();
   await jarRef(db(), jarId).update({
     profile: profile.value,
+    ...amounts,
     lastSeenDay: Math.floor(now / DAY_MS),
     expiresAt: expiryTimestamp(now),
   });

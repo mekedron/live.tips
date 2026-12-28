@@ -1,5 +1,171 @@
 [
   {
+    "id": "suggested-amounts",
+    "date": "2026-12-28",
+    "text": {
+      "en": {
+        "title": "Choose the amounts fans can tap",
+        "body": [
+          "Your tip page shows fans three amounts to tap. Now you choose them: open “{settings.main.title}” and tap “{settings.amounts.title}”. If you change nothing, everything stays as it was.",
+          "Your tip link and your printed QR codes stay the same.",
+          "Fans who pay by card from your tip page no longer type the amount twice. It is already filled in on the Stripe page."
+        ]
+      },
+      "de": {
+        "title": "Wähle die Beträge, die Fans antippen",
+        "body": [
+          "Deine Trinkgeldseite zeigt Fans drei Beträge zum Antippen. Jetzt wählst du sie selbst: Öffne „{settings.main.title}“ und tippe auf „{settings.amounts.title}“. Wenn du nichts änderst, bleibt alles wie bisher.",
+          "Dein Trinkgeld-Link und deine gedruckten QR-Codes bleiben gleich.",
+          "Fans, die auf deiner Trinkgeldseite mit Karte zahlen, geben den Betrag nicht mehr zweimal ein. Er steht auf der Seite von Stripe schon da."
+        ]
+      },
+      "fr": {
+        "title": "Choisissez les montants proposés aux fans",
+        "body": [
+          "Votre page de pourboires propose trois montants à toucher. C'est maintenant vous qui les choisissez : ouvrez « {settings.main.title} » et touchez « {settings.amounts.title} ». Si vous ne changez rien, tout reste comme avant.",
+          "Votre lien de pourboire et vos QR codes imprimés restent les mêmes.",
+          "Les fans qui paient par carte depuis votre page de pourboires ne saisissent plus le montant deux fois. Il est déjà rempli sur la page de Stripe."
+        ]
+      },
+      "es": {
+        "title": "Elige los importes que ven tus fans",
+        "body": [
+          "Tu página de propinas muestra a los fans tres importes para tocar. Ahora los eliges tú: abre «{settings.main.title}» y toca «{settings.amounts.title}». Si no cambias nada, todo sigue igual.",
+          "Tu enlace de propinas y tus códigos QR impresos siguen siendo los mismos.",
+          "Los fans que pagan con tarjeta desde tu página de propinas ya no escriben el importe dos veces. Ya aparece en la página de Stripe."
+        ]
+      },
+      "it": {
+        "title": "Scegli gli importi da proporre ai fan",
+        "body": [
+          "La tua pagina delle mance mostra ai fan tre importi da toccare. Ora li scegli tu: apri «{settings.main.title}» e tocca «{settings.amounts.title}». Se non cambi nulla, tutto resta come prima.",
+          "Il tuo link per le mance e i tuoi codici QR stampati restano gli stessi.",
+          "I fan che pagano con carta dalla tua pagina delle mance non scrivono più l'importo due volte. È già inserito nella pagina di Stripe."
+        ]
+      },
+      "pt": {
+        "title": "Escolhe os valores que os fãs veem",
+        "body": [
+          "A tua página de gorjetas mostra aos fãs três valores para tocar. Agora és tu que os escolhes: abre «{settings.main.title}» e toca em «{settings.amounts.title}». Se não mudares nada, tudo fica como antes.",
+          "O teu link de gorjetas e os teus códigos QR impressos continuam os mesmos.",
+          "Os fãs que pagam com cartão a partir da tua página de gorjetas já não escrevem o valor duas vezes. Já aparece preenchido na página da Stripe."
+        ]
+      },
+      "nl": {
+        "title": "Kies de bedragen waar fans op tikken",
+        "body": [
+          "Je fooienpagina toont fans drie bedragen om op te tikken. Nu kies je ze zelf: open ‘{settings.main.title}’ en tik op ‘{settings.amounts.title}’. Als je niets verandert, blijft alles zoals het was.",
+          "Je fooienlink en je geprinte QR-codes blijven hetzelfde.",
+          "Fans die op je fooienpagina met een kaart betalen, vullen het bedrag niet meer twee keer in. Het staat al ingevuld op de pagina van Stripe."
+        ]
+      },
+      "pl": {
+        "title": "Wybierz kwoty, które widzą fani",
+        "body": [
+          "Twoja strona napiwków pokazuje fanom trzy kwoty do wyboru. Teraz to ty je ustalasz: otwórz „{settings.main.title}” i dotknij „{settings.amounts.title}”. Jeśli nic nie zmienisz, wszystko zostanie jak dotąd.",
+          "Twój link do napiwków i wydrukowane kody QR się nie zmieniają.",
+          "Fani, którzy płacą kartą na twojej stronie napiwków, nie wpisują już kwoty dwa razy. Na stronie Stripe jest już wpisana."
+        ]
+      },
+      "uk": {
+        "title": "Виберіть суми, які бачать фани",
+        "body": [
+          "Ваша сторінка чайових показує фанам три суми на вибір. Тепер ви визначаєте їх самі: відкрийте «{settings.main.title}» і торкніться «{settings.amounts.title}». Якщо нічого не змінювати, усе залишиться як було.",
+          "Ваше посилання для чайових і надруковані QR-коди залишаються ті самі.",
+          "Фани, які платять карткою з вашої сторінки чайових, більше не вводять суму двічі. На сторінці Stripe вона вже вписана."
+        ]
+      },
+      "cs": {
+        "title": "Vyber částky, které fanoušci uvidí",
+        "body": [
+          "Tvoje stránka se spropitným ukazuje fanouškům tři částky na klepnutí. Teď si je vybíráš ty: otevři „{settings.main.title}“ a klepni na „{settings.amounts.title}“. Když nic nezměníš, zůstane všechno jako dřív.",
+          "Tvůj odkaz na spropitné i vytištěné QR kódy zůstávají stejné.",
+          "Fanoušci, kteří na tvé stránce se spropitným platí kartou, už nezadávají částku dvakrát. Na stránce Stripe je už vyplněná."
+        ]
+      },
+      "hu": {
+        "title": "Válaszd ki, milyen összegeket látnak a rajongók",
+        "body": [
+          "A borravalóoldalad három összeget kínál a rajongóknak. Mostantól te választod ki őket: nyisd meg ezt: „{settings.main.title}”, és koppints erre: „{settings.amounts.title}”. Ha nem változtatsz semmit, minden marad a régiben.",
+          "A borravalólinked és a kinyomtatott QR-kódjaid nem változnak.",
+          "Aki a borravalóoldaladról kártyával fizet, annak már nem kell kétszer beírnia az összeget. A Stripe oldalán már ki van töltve."
+        ]
+      },
+      "ro": {
+        "title": "Alege sumele pe care le văd fanii",
+        "body": [
+          "Pagina ta de bacșiș le arată fanilor trei sume din care pot alege. Acum le stabilești tu: deschide „{settings.main.title}” și atinge „{settings.amounts.title}”. Dacă nu schimbi nimic, totul rămâne ca înainte.",
+          "Linkul tău de bacșiș și codurile QR tipărite rămân aceleași.",
+          "Fanii care plătesc cu cardul de pe pagina ta de bacșiș nu mai scriu suma de două ori. Este deja completată pe pagina Stripe."
+        ]
+      },
+      "el": {
+        "title": "Διάλεξε τα ποσά που βλέπουν οι θαυμαστές",
+        "body": [
+          "Η σελίδα φιλοδωρημάτων σου δείχνει στους θαυμαστές τρία ποσά για να πατήσουν. Τώρα τα διαλέγεις εσύ: άνοιξε «{settings.main.title}» και πάτησε «{settings.amounts.title}». Αν δεν αλλάξεις τίποτα, όλα μένουν όπως ήταν.",
+          "Ο σύνδεσμος φιλοδωρημάτων σου και οι τυπωμένοι κωδικοί QR μένουν ίδιοι.",
+          "Όσοι πληρώνουν με κάρτα από τη σελίδα φιλοδωρημάτων σου δεν γράφουν πια το ποσό δύο φορές. Είναι ήδη συμπληρωμένο στη σελίδα του Stripe."
+        ]
+      },
+      "tr": {
+        "title": "Hayranlarının göreceği tutarları seç",
+        "body": [
+          "Bahşiş sayfan hayranlarına dokunabilecekleri üç tutar gösterir. Artık bunları sen seçiyorsun: “{settings.main.title}” bölümünü aç ve “{settings.amounts.title}” satırına dokun. Hiçbir şeyi değiştirmezsen her şey eskisi gibi kalır.",
+          "Bahşiş bağlantın ve basılı QR kodların aynı kalır.",
+          "Bahşiş sayfandan kartla ödeyen hayranlar artık tutarı iki kez yazmaz. Tutar Stripe sayfasında hazır yazılı gelir."
+        ]
+      },
+      "sv": {
+        "title": "Välj beloppen som dina fans ser",
+        "body": [
+          "Din drickssida visar tre belopp som fansen kan trycka på. Nu väljer du dem själv: öppna ”{settings.main.title}” och tryck på ”{settings.amounts.title}”. Om du inte ändrar något blir allt som förut.",
+          "Din dricks-länk och dina utskrivna QR-koder är desamma.",
+          "Fans som betalar med kort från din drickssida skriver inte längre beloppet två gånger. Det är redan ifyllt på Stripes sida."
+        ]
+      },
+      "da": {
+        "title": "Vælg de beløb, dine fans ser",
+        "body": [
+          "Din drikkepengeside viser tre beløb, som fans kan trykke på. Nu vælger du dem selv: åbn “{settings.main.title}”, og tryk på “{settings.amounts.title}”. Hvis du ikke ændrer noget, er alt som før.",
+          "Dit drikkepengelink og dine trykte QR-koder er de samme.",
+          "Fans, der betaler med kort fra din drikkepengeside, skriver ikke længere beløbet to gange. Det er allerede udfyldt på Stripes side."
+        ]
+      },
+      "no": {
+        "title": "Velg beløpene fansen ser",
+        "body": [
+          "Tipssiden din viser tre beløp som fansen kan trykke på. Nå velger du dem selv: åpne «{settings.main.title}» og trykk på «{settings.amounts.title}». Hvis du ikke endrer noe, blir alt som før.",
+          "Tipslenken din og de trykte QR-kodene dine er de samme.",
+          "Fans som betaler med kort fra tipssiden din, skriver ikke lenger beløpet to ganger. Det er allerede fylt ut på siden til Stripe."
+        ]
+      },
+      "fi": {
+        "title": "Valitse summat, jotka fanit näkevät",
+        "body": [
+          "Tippisivusi näyttää faneille kolme summaa, joita voi napauttaa. Nyt valitset ne itse: avaa ”{settings.main.title}” ja napauta ”{settings.amounts.title}”. Jos et muuta mitään, kaikki pysyy ennallaan.",
+          "Tippilinkkisi ja tulostetut QR-koodisi pysyvät samoina.",
+          "Fanit, jotka maksavat kortilla tippisivultasi, eivät enää kirjoita summaa kahdesti. Se on valmiiksi täytetty Stripen sivulla."
+        ]
+      },
+      "is": {
+        "title": "Veldu upphæðirnar sem aðdáendur sjá",
+        "body": [
+          "Þjórfjársíðan þín sýnir aðdáendum þrjár upphæðir til að ýta á. Nú velur þú þær: opnaðu „{settings.main.title}“ og ýttu á „{settings.amounts.title}“. Ef þú breytir engu helst allt eins og áður.",
+          "Þjórféhlekkurinn þinn og prentuðu QR-kóðarnir þínir haldast óbreyttir.",
+          "Aðdáendur sem borga með korti af þjórfjársíðunni þinni skrifa upphæðina ekki lengur tvisvar. Hún er þegar útfyllt á síðu Stripe."
+        ]
+      },
+      "ru": {
+        "title": "Выберите суммы, которые видят поклонники",
+        "body": [
+          "Ваша страница чаевых показывает поклонникам три суммы на выбор. Теперь их выбираете вы: откройте «{settings.main.title}» и нажмите «{settings.amounts.title}». Если ничего не менять, всё останется как было.",
+          "Ваша ссылка для чаевых и напечатанные QR-коды остаются прежними.",
+          "Поклонники, которые платят картой с вашей страницы чаевых, больше не вводят сумму дважды. На странице Stripe она уже вписана."
+        ]
+      }
+    }
+  },
+  {
     "id": "stripe-key-on-your-devices",
     "date": "2026-12-28",
     "important": true,

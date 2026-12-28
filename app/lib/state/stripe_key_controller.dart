@@ -296,6 +296,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         revolutUsername: old.hasRevolut ? old.revolutUsername : null,
         mobilepayBoxId: old.hasMobilePay ? old.mobilepayBoxId : null,
         monzoUsername: old.hasMonzo ? old.monzoUsername : null,
+        suggestedAmounts: data.readBandSettings(bandId).suggestedAmounts,
       );
       Future<void> delete(RelayJar page, String secret) async {
         try {
