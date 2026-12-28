@@ -295,8 +295,8 @@ faci trecerea, cel târziu până la 15 ianuarie 2027:
 - **Când îți citim bacșișurile, serverul nostru dă și peste celelalte plăți din contul tău
   Stripe.** Din ele nu stocăm nimic.
 - **Serverul nostru nu acceptă chei noi.** O versiune anterioară a aplicației nu mai poate
-  conecta nicio cheie. Actualizează aplicația ca să conectezi Stripe; cheia nouă rămâne atunci
-  pe dispozitivul tău.
+  conecta nicio cheie. Reîncarcă pagina sau actualizează aplicația ca să conectezi Stripe; cheia
+  nouă rămâne atunci pe dispozitivul tău.
 
 **Cum se încheie.** Aplicația îți va cere să creezi o cheie nouă în Stripe, care apoi rămâne
 pe dispozitivul tău. **Ultima zi pentru asta este 14 ianuarie 2027**, aceeași zi pentru

@@ -299,8 +299,8 @@ nem állsz új kulcsra, de legkésőbb 2027. január 15-ig:
 - **Amikor kiolvassuk a borravalóidat, a szerverünk a Stripe-fiókod többi fizetésével is
   találkozik.** Ezekből semmit nem tárolunk.
 - **A szerverünk nem fogad új kulcsokat.** Az alkalmazás egy korábbi verziója már nem tud
-  kulcsot csatlakoztatni. A Stripe csatlakoztatásához frissítsd az alkalmazást; az új kulcs
-  ekkor a készülékeden marad.
+  kulcsot csatlakoztatni. A Stripe csatlakoztatásához töltsd be újra az oldalt, vagy frissítsd
+  az alkalmazást; az új kulcs ekkor a készülékeden marad.
 
 **Hogyan ér véget.** Az alkalmazás meg fog kérni, hogy hozz létre egy új kulcsot a
 Stripe-ban, amely azután a készülékeden marad. **Az utolsó nap erre 2027. január 14.**,

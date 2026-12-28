@@ -1,6 +1,7 @@
 /// The scripts around the move of the Stripe keys, on a project of their own in
 /// the Firestore emulator, where no function listens.
 
+import { readFileSync } from "node:fs";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -155,7 +156,7 @@ describe("remind-key-move", () => {
     expect(tokens()).toEqual(["leaktoken-leak1-laptop", "leaktoken-leak1-phone", "leaktoken-leak5-phone"]);
     expect(new Set(google.calls.map((c) => c.path))).toEqual(new Set([`POST /v1/projects/${PROJECT}/messages:send`]));
     const german = google.calls.find((c) => c.body.message.token === "leaktoken-leak1-phone")!.body.message;
-    expect(german.notification.title).toBe("Stripe-Schlüssel umziehen");
+    expect(german.notification.title).toBe("Verbinde Stripe neu");
     expect(german.data).toEqual({ kind: "keyMove" });
     const ttl = Number(german.webpush.headers.TTL);
     expect(ttl).toBeGreaterThan(6 * 86_400);
@@ -253,6 +254,13 @@ describe("remind-key-move", () => {
     await seed();
     expect((await script("remind-key-move.mjs", args)).code).not.toBe(0);
     expect(google.calls).toEqual([]);
+  });
+
+  it("has the title of the card in the app, in every language", () => {
+    for (const code of LANGUAGES) {
+      const app = JSON.parse(readFileSync(new URL(`../../../app/assets/i18n/${code}.json`, import.meta.url), "utf8"));
+      expect(reminder(code, 0).title, code).toBe(app["stripe.card.title"]);
+    }
   });
 
   it("speaks every language of the other pushes, and names the day", () => {

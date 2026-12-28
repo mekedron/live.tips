@@ -297,7 +297,8 @@ mudança, e no máximo até 15 de janeiro de 2027:
 - **Quando lemos as suas gorjetas, o nosso servidor encontra também os outros pagamentos da sua
   conta Stripe.** Não guardamos nada deles.
 - **O nosso servidor não aceita chaves novas.** Uma versão anterior da app já não consegue ligar
-  nenhuma. Atualize a app para ligar o Stripe; a chave nova fica então no seu dispositivo.
+  nenhuma. Recarregue a página ou atualize a app para ligar o Stripe; a chave nova fica então no
+  seu dispositivo.
 
 **Como termina.** A app vai pedir-lhe que crie uma chave nova na Stripe, que passa então a
 ficar no seu dispositivo. **O último dia para isso é 14 de janeiro de 2027**, o mesmo dia

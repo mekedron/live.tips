@@ -280,7 +280,8 @@ senest til 15. januar 2027:
 - **Når vi leser tipsene dine, kommer serveren vår også over de andre betalingene på
   Stripe-kontoen din.** Vi lagrer ingenting av dem.
 - **Serveren vår tar ikke imot nye nøkler.** En tidligere versjon av appen kan ikke lenger koble
-  til en nøkkel. Oppdater appen for å koble til Stripe; den nye nøkkelen blir da på enheten din.
+  til en nøkkel. Last inn siden på nytt eller oppdater appen for å koble til Stripe; den nye
+  nøkkelen blir da på enheten din.
 
 **Slik tar det slutt.** Appen kommer til å be deg om å lage en ny nøkkel i Stripe, som
 deretter blir på enheten din. **Siste dag for dette er 14. januar 2027**, den samme dagen

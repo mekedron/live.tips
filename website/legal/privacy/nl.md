@@ -294,8 +294,8 @@ uiterlijk tot 15 januari 2027:
 - **Als we je fooien lezen, komt onze server ook de andere betalingen op je Stripe-account
   tegen.** We slaan daar niets van op.
 - **Onze server neemt geen nieuwe sleutels aan.** Een eerdere versie van de app kan geen sleutel
-  meer koppelen. Werk de app bij om Stripe te koppelen; de nieuwe sleutel blijft dan op je
-  apparaat.
+  meer koppelen. Laad de pagina opnieuw of werk de app bij om Stripe te koppelen; de nieuwe
+  sleutel blijft dan op je apparaat.
 
 **Hoe het eindigt.** De app zal je vragen in Stripe een nieuwe sleutel aan te maken, die dan
 op je apparaat blijft. **De laatste dag hiervoor is 14 januari 2027**, voor iedereen
