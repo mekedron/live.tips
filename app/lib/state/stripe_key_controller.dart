@@ -810,7 +810,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         }
         if (!notifier.hasBand(data, bandId)) mustStand();
         // The switcher's label, and both jars' names once more.
-        write(notifier.renameBand(data, bandId, name, country: country));
+        write(notifier.renameBand(data, bandId, name,
+            country: country,
+            currency: currency,
+            thankYouMessage: thankYouMessage));
         return (confirmed: Future.wait(writes)..ignore());
       } finally {
         if (link != null) {

@@ -58,19 +58,19 @@ class _OnboardingDetailsScreenState
     // again on an empty field reads like the profile was lost. A run that is
     // CREATING a profile prefills nothing — the active band is somebody else,
     // and its name is not a suggestion for the new one.
-    if (!widget.createsProfile) {
-      _nameController.text =
-          ref.read(appStateProvider).activeAccount?.name ?? '';
-    }
+    final open =
+        widget.createsProfile ? null : ref.read(appStateProvider).activeAccount;
+    _nameController.text = open?.name ?? '';
     // Coming back to this step (or re-adding a band) — prefill from the draft.
     final draft = ref.read(onboardingDraftProvider);
     if (draft != null) {
       if (draft.name.isNotEmpty) _nameController.text = draft.name;
-      if (draft.thankYouMessage.isNotEmpty) {
-        _thanksController.text = draft.thankYouMessage;
-      }
+      _thanksController.text = draft.thankYouMessage;
       _currency = draft.currency;
     }
+    // What the profile holds is newer: Settings can change it during the run.
+    _thanksController.text = open?.thankYouMessage ?? _thanksController.text;
+    _currency = open?.currency ?? _currency;
   }
 
   @override
@@ -138,7 +138,9 @@ class _OnboardingDetailsScreenState
       }
       _pendingProfile = false;
     }
-    final thankYou = _thanksController.text.trim();
+    final typed = _thanksController.text.trim();
+    final thankYou =
+        typed.isEmpty ? context.s.t('onboarding.details.thanks_default') : typed;
     // Preserve any methods already picked (back-navigation), just refresh the
     // details.
     final existing = ref.read(onboardingDraftProvider);
@@ -156,7 +158,9 @@ class _OnboardingDetailsScreenState
     await ref.read(appStateProvider.notifier).renameBand(
         ref.read(accountDataRepositoryProvider),
         ref.read(appStateProvider).accountId,
-        name);
+        name,
+        currency: _currency,
+        thankYouMessage: thankYou);
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
     Navigator.of(
