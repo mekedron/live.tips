@@ -6,9 +6,11 @@ import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 
+import 'helpers.dart';
 import 'stripe_world.dart';
 
 /// An upload was cut off, so this device has the band twice: in the account and
@@ -268,13 +270,17 @@ void main() {
 
   group('the profile without an account is removed:', () {
     /// The artist opens it, with the account still on the device.
-    Future<bool> remove() async {
+    Future<void> open() async {
       await phone.container
           .read(accountsDirectoryProvider.notifier)
           .setActive(kLocalAccountId);
       await pumpEventQueue();
       expect(phone.container.read(accountDataRepositoryProvider),
           isA<LocalStoreRepository>());
+    }
+
+    Future<bool> remove() async {
+      await open();
       return phone.container
           .read(appStateProvider.notifier)
           .removeAccount(band);
@@ -313,11 +319,38 @@ void main() {
       });
     }
 
-    test('a locked keychain refuses it, and nothing is gone', () async {
+    test('a locked keychain refuses it, and nothing is gone, the tip page '
+        'included', () async {
+      await phone.local.saveRelayJar(
+          band,
+          const RelayJar(
+            jarId: 'jar_1',
+            tipUrl: 'https://live.tips/t/jar_1',
+            artistName: 'Neon Foxes',
+            currency: 'eur',
+            revolutUsername: 'foxy',
+            createdAtMs: 1,
+          ));
+      await phone.secure.writeRelaySecret(band, 'sec_1');
+      final relay = FakeCallables();
+      phone = await w.device(restarts: phone, also: [
+        relayClientProvider.overrideWithValue(fakeRelayClient(relay)),
+      ]);
       await without().deleteApiKey(band);
+      await open();
+      expect(phone.app.relaySecret, 'sec_1');
+
       phone.secure.failing = true;
       expect(await remove(), isFalse);
       expect(phone.local.readAccountsRegistry()!.contains(band), isTrue);
+      expect(phone.local.readRelayJar(band), isNotNull);
+      expect(relay.names, isNot(contains('deleteJar')));
+      expect(phone.app.switching, isFalse);
+
+      // Once it opens, the removal goes through, tip page and all.
+      phone.secure.failing = false;
+      expect(await remove(), isTrue);
+      expect(relay.names, contains('deleteJar'));
     });
   });
 

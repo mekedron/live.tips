@@ -1499,6 +1499,21 @@ class AppStateNotifier extends Notifier<AppState> {
 
     final repo = ref.read(accountDataRepositoryProvider);
 
+    // What was done to the key in a profile that goes says nothing about the
+    // account that has the band, too. The note must be gone before the band's
+    // entry is, or the next start takes this for a finished upload and may
+    // delete the account's key. First of all, because a locked keychain refuses
+    // the removal here, and then nothing may be gone.
+    if (repo is! FirestoreRepository &&
+        ref.read(localStoreProvider).accountHasToo(id)) {
+      try {
+        await _forgetKeyChange(id);
+      } catch (_) {
+        state = state.copyWith(switching: false);
+        return false;
+      }
+    }
+
     // Best effort: retire the band's connected-mode jar on the relay so the
     // public fan page dies with the local copy. Failures are ignored —
     // jar retirement must never block the removal.
@@ -1529,17 +1544,7 @@ class AppStateNotifier extends Notifier<AppState> {
     // strand them under a deleted band. A refusal deletes nothing, so put
     // the switch flag back and report failure; the user retries online.
     // (The local profile's wipe is all-prefs and never throws.)
-    //
-    // The same goes for the note about the key: what was done in a profile
-    // that goes says nothing about the account that has the band, too. It must
-    // be gone before the band's entry is, or the next start takes this for a
-    // finished upload and may delete the account's key.
     try {
-      if (repo is! FirestoreRepository &&
-          ref.read(localStoreProvider).bandsBesides(kLocalAccountId)
-              .contains(id)) {
-        await _forgetKeyChange(id);
-      }
       await repo.wipeAccountData(id);
     } catch (_) {
       state = state.copyWith(switching: false);
