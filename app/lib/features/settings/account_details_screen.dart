@@ -21,6 +21,7 @@ import '../first_start/country_picker.dart';
 import '../first_start/start_flow.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_leaving.dart';
+import 'songs_go_off_dialog.dart';
 import '../venue/venue_reapproval_screen.dart';
 
 /// Edits everything a band carries from onboarding — the artist/band name,
@@ -77,6 +78,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     _thanksController.text =
         app.tipJar?.thankYouMessage ??
         app.relayJar?.message ??
+        app.activeAccount?.thankYouMessage ??
         context.s.t('settings.account_details.default_thanks');
   }
 
@@ -224,8 +226,14 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         : Navigator.of(context).pop();
     if (!here()) return lost();
 
-    if (pageChanged && !await ensureStripeKey(context, ref)) return;
+    // The links of the songs go off with the old currency.
+    final songLinks = app.songCurrency != currency &&
+        app.band.songRequests.stripeLinkTargets.isNotEmpty;
+    if ((pageChanged || songLinks) && !await ensureStripeKey(context, ref)) {
+      return;
+    }
     if (!mounted) return;
+    final songsGoOff = app.songsGoOff(currency);
 
     // A Stripe price can't switch currency — warn that the link is replaced.
     if (currencyChanged) {
@@ -235,8 +243,12 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
           title: Text(
             context.s.t('settings.account_details.replace_link_title'),
           ),
-          content: Text(
-            context.s.t('settings.account_details.replace_link_body'),
+          content: SingleChildScrollView(
+            child: Text([
+              context.s.t('settings.account_details.replace_link_body'),
+              if (songsGoOff)
+                songsGoOffText(context.s, app.knownSongCurrency),
+            ].join('\n\n')),
           ),
           actions: [
             TextButton(
@@ -253,6 +265,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         ),
       );
       if (ok != true || !mounted) return;
+    } else if (songsGoOff) {
+      final ok = await confirmSongsGoOff(context, app.knownSongCurrency);
+      if (!ok || !mounted) return;
     }
     if (!here()) return lost();
     if (currencyChanged && ref.read(stripeRequestsProvider) == null) {
@@ -284,7 +299,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             using: (now) => key = now,
           );
       if (country != null && country != countryBefore && here()) {
-        unawaited(setFirstAmounts(ref, before: countryBefore, country: country));
+        unawaited(setFirstGoal(ref, before: countryBefore, country: country));
       }
       // Said whenever it comes. Without a network there is no answer yet.
       unawaited(save.confirmed.then((_) {}, onError: (Object _) {

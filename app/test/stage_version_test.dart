@@ -33,9 +33,9 @@ void main() {
       expect(kStageFileVersions[part.uri.pathSegments.last], match[1],
           reason: hint);
     }
-    expect(kStageFileVersions['index.html'], version(page), reason: hint);
+    expect(kStagePage, page, reason: hint);
     expect(kStageFileVersions['stage.js'], version(script), reason: hint);
-    expect(kStageFileVersions, hasLength(parts.length + 2), reason: hint);
+    expect(kStageFileVersions, hasLength(parts.length + 1), reason: hint);
   });
 
   test('the web app opens the page only under that address', () {

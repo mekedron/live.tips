@@ -16,6 +16,7 @@ import '../../widgets/sign_in_sheet.dart';
 import '../onboarding/account_name_screen.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../onboarding/profile_pick_screen.dart';
+import '../stripe/stripe_clean_up_list.dart';
 import '../venue/venue_intro_screen.dart';
 import 'start_widgets.dart';
 
@@ -64,6 +65,7 @@ class StartWelcomeScreen extends ConsumerWidget {
         ),
       ],
       top: [
+        const StripeCleanUpCard(padding: EdgeInsets.only(bottom: 16)),
         const SizedBox(height: 12),
         Center(
           child: Container(

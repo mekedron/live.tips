@@ -737,9 +737,9 @@ void main() {
           findsNothing);
       await tester.tap(find.text('Disconnect anyway'));
       await settle(tester);
-      expect(find.text('Open "Webhooks" in Stripe'), findsOneWidget);
+      expect(find.text("Stripe's reports to live.tips"), findsOneWidget);
       expect(find.text('Tips — Neon Foxes'), findsNothing);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       expect(card, findsNothing);
       expect(await tester.runAsync(() => connectedAtServer(w)), isFalse);

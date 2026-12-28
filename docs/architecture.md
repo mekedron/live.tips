@@ -632,9 +632,11 @@ stage has run for five minutes.
 
 The web app keeps the stage's files itself (`stage_files.dart`), because a browser forgets
 them after minutes and a set may start without internet. Once Home is on the screen it loads
-the page, `stage.js` and the files of the chosen scene and vessel, and it follows a change
+`stage.js` and the files of the chosen scene and vessel, and it follows a change
 of the look. The copies live in memory until the app is closed. Each one is checked against
-its version in `stage_version.g.dart`, so a stage of another build is never kept. The stage
+its version in `stage_version.g.dart`, so a stage of another build is never kept. The
+small page around them is part of the app (`kStagePage`): Cloudflare writes scripts of its
+own into every page of live.tips, so the server's page never matches a version. The stage
 opens from the copies when they are there. When a set started before they were, the classic
 stage shows, and the jar comes back without a message as soon as the files are here. A
 device that has the files and still cannot show the jar keeps the classic stage.
