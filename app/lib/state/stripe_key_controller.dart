@@ -217,11 +217,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
     await notifier.refreshStripe(keyWorks: true);
     if (result.newTipLink) {
-      if (!_isOpen(bandId)) throw StateError('another band is open');
       final repo = ref.read(accountDataRepositoryProvider);
       confirmed =
           await _moveSongLinks(repo, bandId, result.leftLinks) && confirmed;
-      await _pointTipPageAt(repo, bandId, result.jar.url);
+      await _pointTipPageAt(repo, bandId, result.jar);
     }
     return confirmed;
   }
@@ -319,10 +318,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         message: old.message,
         // The card link takes only its own.
         currency: link?.currency ?? old.currency,
-        stripeUrl: link?.url,
+        stripeLink: link,
         revolutUsername: old.hasRevolut ? old.revolutUsername : null,
         mobilepayBoxId: old.hasMobilePay ? old.mobilepayBoxId : null,
         monzoUsername: old.hasMonzo ? old.monzoUsername : null,
+        suggestedAmounts: data.readBandSettings(bandId).suggestedAmounts,
       );
       Future<void> delete(RelayJar page, String secret) async {
         try {
@@ -381,7 +381,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             tipUrl: old.tipUrl,
             createdAtMs: old.createdAtMs),
         secret);
-    await _pointTipPageAt(now, bandId, now.readTipJar(bandId)?.url);
+    await _pointTipPageAt(now, bandId, now.readTipJar(bandId));
     return true;
   }
 
@@ -411,7 +411,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// Best effort, like [_pointTipPageAt].
   Future<void> followTipLink(AccountDataRepository data, String bandId) =>
       _inTurn(() async {
-        await _pointTipPageAt(data, bandId, data.readTipJar(bandId)?.url);
+        await _pointTipPageAt(data, bandId, data.readTipJar(bandId));
         try {
           data.readTipJar(bandId) == null
               ? await _dropSongLinks(data, bandId)
@@ -424,7 +424,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// The card button of the band's fan page follows the tip link. Best effort:
   /// the page keeps the old address until the next change otherwise.
   Future<void> _pointTipPageAt(
-      AccountDataRepository repo, String bandId, String? url) async {
+      AccountDataRepository repo, String bandId, TipJar? link) async {
     final jar = repo.readRelayJar(bandId);
     if (jar == null) return;
     try {
@@ -435,7 +435,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             secret: secret,
             artistName: nameOf(repo, bandId),
             message: jar.message,
-            stripeUrl: url,
+            stripeLink: link,
           );
     } catch (_) {}
   }
@@ -574,7 +574,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             secret: secret,
             artistName: page.artistName,
             message: page.message,
-            stripeUrl: data.readTipJar(bandId)?.url,
+            stripeLink: data.readTipJar(bandId),
           );
       await _publishSongs(data, bandId);
     } catch (e) {
@@ -724,7 +724,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             final given = app.setTipJar(data, bandId, jar)..ignore();
             // In this turn: a check that hears of the new link comes next in
             // line, and the caller switches the old one off.
-            if (paged == null) await _pointTipPageAt(data, bandId, jar.url);
+            if (paged == null) await _pointTipPageAt(data, bandId, jar);
             return (
               requests: now,
               given: given,
@@ -756,7 +756,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           secret: secret,
           artistName: link.displayName,
           message: page.message,
-          stripeUrl: link.url,
+          stripeLink: link,
         );
     return paged;
   }
@@ -1069,7 +1069,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
               secret: secret,
               artistName: name,
               message: thankYouMessage,
-              stripeUrl: data.readTipJar(bandId)?.url,
+              stripeLink: data.readTipJar(bandId),
             );
           }
         }

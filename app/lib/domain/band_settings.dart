@@ -1,6 +1,7 @@
 import 'app_settings.dart';
 import 'poster.dart';
 import 'song_request_settings.dart';
+import 'suggested_amounts.dart';
 
 /// Per-band preferences — everything a band carries with it that isn't a
 /// jar or a secret: which URL its QR encodes, its last session goal (minor
@@ -15,6 +16,7 @@ class BandSettings {
     this.poster = const PosterSettings(),
     this.songRequests = const SongRequestSettings(),
     this.currency,
+    this.suggestedAmounts,
   });
 
   /// Which tip URL this band's QR encodes.
@@ -35,12 +37,19 @@ class BandSettings {
   /// say it otherwise. Null when it never had one.
   final String? currency;
 
+  /// The band's own amounts for the buttons of its tip page. Null means the
+  /// usual ones.
+  final SuggestedAmounts? suggestedAmounts;
+
+  static const _unset = Object();
+
   BandSettings copyWith({
     QrMode? qrMode,
     int? lastGoalMinor,
     PosterSettings? poster,
     SongRequestSettings? songRequests,
     String? currency,
+    Object? suggestedAmounts = _unset,
   }) =>
       BandSettings(
         qrMode: qrMode ?? this.qrMode,
@@ -48,6 +57,9 @@ class BandSettings {
         poster: poster ?? this.poster,
         songRequests: songRequests ?? this.songRequests,
         currency: currency ?? this.currency,
+        suggestedAmounts: suggestedAmounts == _unset
+            ? this.suggestedAmounts
+            : suggestedAmounts as SuggestedAmounts?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -55,6 +67,9 @@ class BandSettings {
         'lastGoalMinor': lastGoalMinor,
         'poster': poster.toJson(),
         'songRequests': songRequests.toJson(),
+        // Also when null: the account's database merges, and a key left out
+        // would keep its old value there.
+        'suggestedAmounts': suggestedAmounts?.toJson(),
         'currency': currency,
       };
 
@@ -72,5 +87,6 @@ class BandSettings {
               )
             : const SongRequestSettings(),
         currency: json['currency'] is String ? json['currency'] as String : null,
+        suggestedAmounts: SuggestedAmounts.fromJson(json['suggestedAmounts']),
       );
 }
