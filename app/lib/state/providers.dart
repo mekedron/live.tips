@@ -1566,13 +1566,14 @@ final appStateProvider =
 /// Whether this device has anything set up at all — the question that
 /// decides whether the first-run pitch (WelcomeScreen) shows.
 ///
-/// True as soon as SOME band of the active profile has a name or a payment
-/// method, or a cloud account is signed in, or the device knows a cloud account
-/// it could sign back into. Only a device where none of that holds is genuinely
-/// on its first run; everywhere else the artist has something to come back to,
-/// and must land in the shell where the switcher, Settings and sign-out live —
-/// never on a marketing page with no chrome. A name is enough: the artist typed
-/// it, and may have left the payment method for later.
+/// True as soon as SOME band of the active profile has a name or holds data
+/// ([AccountDataRepository.accountHasData]), or a cloud account is signed in, or
+/// the device knows a cloud account it could sign back into. Only a device where
+/// none of that holds is genuinely on its first run; everywhere else the artist
+/// has something to come back to, and must land in the shell where the switcher,
+/// Settings and sign-out live — never on a marketing page with no chrome. A name is enough: the artist typed
+/// it, and may have left the payment method for later. So is data without a
+/// name: a band that was in use stays when its last payment method goes.
 ///
 /// Deliberately NOT "what there is to put on screen" — that is
 /// [activeProfileRenderProvider]'s question. Conflating the two is how
@@ -1594,10 +1595,9 @@ final deviceIsSetUpProvider = Provider<bool>((ref) {
   // A cloud snapshot can bring bands in after the first frame.
   ref.watch(repoRevisionProvider);
   final repo = ref.watch(accountDataRepositoryProvider);
-  return app.accounts.any((a) =>
-      a.name.trim().isNotEmpty ||
-      repo.readTipJar(a.id) != null ||
-      repo.readRelayJar(a.id) != null);
+  // "Nobody can say yet" (null) counts as data: it does not prove a new device.
+  return app.accounts.any(
+      (a) => a.name.trim().isNotEmpty || repo.accountHasData(a.id) != false);
 });
 
 /// What the ACTIVE profile has to put on screen — the other half of the
