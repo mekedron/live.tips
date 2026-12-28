@@ -61,10 +61,9 @@ List<String> stageFilesFor(
         StageStyle style, JarScene scene, JarVessel vessel) =>
     switch (style) {
       StageStyle.classic => const [],
-      StageStyle.jar2d => const ['stage.js', 'index.html'],
+      StageStyle.jar2d => const ['stage.js'],
       StageStyle.jar3d => [
           'stage.js',
-          'index.html',
           ...?kStageSceneFiles[scene.wire],
           ...?kStageVesselFiles[vessel.wire],
         ],
@@ -98,8 +97,9 @@ class StageFiles {
   var _running = false;
   var _disposed = false;
 
-  /// The address of the kept page, once the page and its script are here.
-  String? get page => _kept['index.html'];
+  /// The address of the kept page, once its script is here.
+  String? get page => _page;
+  String? _page;
 
   /// Completes when there is a [page].
   Future<void> get ready => _ready.future;
@@ -157,12 +157,9 @@ class StageFiles {
   }
 
   Future<void> _load(String name) async {
-    // The page names the address of its script, so the script has to be here.
-    final script = _kept['stage.js'];
-    if (name == 'index.html' && script == null) return;
     try {
       final version = kStageFileVersions[name]!;
-      var bytes = await _source.fetch(name, version,
+      final bytes = await _source.fetch(name, version,
           fresh: _refused.containsKey(name));
       if (!await _isVersion(name, version, bytes)) {
         _refused[name] = (_refused[name] ?? 0) + 1;
@@ -170,17 +167,17 @@ class StageFiles {
         return;
       }
       if (_disposed) return;
-      if (name == 'index.html') {
-        bytes = utf8.encode(utf8.decode(bytes).replaceFirst(
-            'src="stage.js?v=${kStageFileVersions['stage.js']}"',
-            'src="$script"'));
-        _kept[name] = _source.keep(bytes, 'text/html;charset=utf-8');
-        _ready.complete();
-        return;
-      }
       final address =
           _kept[name] = _source.keep(bytes, 'text/javascript;charset=utf-8');
-      if (name != 'stage.js') _source.share(name, address);
+      if (name != 'stage.js') {
+        _source.share(name, address);
+        return;
+      }
+      _page = _source.keep(
+          utf8.encode(kStagePage.replaceFirst(
+              'src="stage.js?v=$version"', 'src="$address"')),
+          'text/html;charset=utf-8');
+      _ready.complete();
     } catch (e) {
       debugPrint('stage files: $name did not come: $e');
     }
