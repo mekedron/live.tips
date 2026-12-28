@@ -238,12 +238,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         stays(song) ? song : song.copyWith(stripe: null),
     ]);
     SongLinkSyncOutcome? outcome;
+    final client = ref.read(stripeRequestsFactoryProvider)();
     try {
-      outcome = await _syncSongLinks(ref.read(stripeRequestsFactoryProvider)(),
-          repo, bandId,
+      outcome = await _syncSongLinks(client, repo, bandId,
           previousSongs: const [], next: next);
     } catch (e) {
       debugPrint('stripe song links: ${e.runtimeType}');
+    } finally {
+      client?.close();
     }
     return answeredSoon(ref.read(appStateProvider.notifier).saveSongRequests(
         repo, bandId, next.copyWith(songs: outcome?.songs ?? next.songs)));
@@ -357,7 +359,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// with [requests] of that band, which are closed afterwards. Null without
   /// them, or when their key does not fit the band any more: this device cannot
   /// change anything at Stripe. When Stripe cannot say whether it fits, nothing
-  /// changes there, which counts as a failure. [using] is told the key.
+  /// changes there, which counts as a failure. New links are switched off again
+  /// when the band is gone and cannot take them. [using] is told the key.
   ///
   /// [save] gives the band the songs when their links have changed. That is one
   /// turn with the report of the links to the server, so no connect of this
@@ -373,20 +376,51 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }) async {
     if (requests == null) return null;
     Future<void>? saved;
-    final outcome = await _inTurn(() async {
-      final outcome = await _syncSongLinksNow(requests, data, bandId,
-          previousSongs: previousSongs, next: next, using: using);
-      if (outcome != null && !listEquals(outcome.songs, next.songs)) {
-        saved = save(outcome.songs)..ignore();
-      }
+    StripeRequests? used;
+    SongLinkSyncOutcome? outcome;
+    final app = ref.read(appStateProvider.notifier);
+    try {
+      await _inTurn(() async {
+        (used, outcome) = await _syncSongLinksNow(requests, data, bandId,
+            previousSongs: previousSongs, next: next, using: using);
+        final songs = outcome?.songs;
+        if (songs != null &&
+            !listEquals(songs, next.songs) &&
+            app.hasBand(data, bandId)) {
+          saved = save(songs)..ignore();
+        }
+      }, data: data);
+      // Without a network the database may take for ever: the line goes on.
+      await saved;
+      if (saved == null) await _retireSongLinks(used, outcome, next);
       return outcome;
-    }, data: data);
-    // Without a network the database may take for ever: the line goes on.
-    await saved;
-    return outcome;
+    } catch (_) {
+      if (!app.hasBand(data, bandId)) {
+        await _retireSongLinks(used, outcome, next);
+      }
+      rethrow;
+    } finally {
+      used?.close();
+    }
   }
 
-  Future<SongLinkSyncOutcome?> _syncSongLinksNow(
+  /// Switches off the links of [outcome] that [next] did not have yet.
+  Future<void> _retireSongLinks(StripeRequests? requests,
+      SongLinkSyncOutcome? outcome, SongRequestSettings next) async {
+    final before = next.stripeLinkTargets.keys.toSet();
+    for (final song in outcome?.songs ?? const <SongEntry>[]) {
+      final link = song.stripe?.paymentLinkId;
+      if (link == null || before.contains(link)) continue;
+      try {
+        await requests?.deactivateSongLink(link);
+      } catch (_) {
+        // The band is gone, and nobody shows this link.
+      }
+    }
+  }
+
+  /// With the client it was done with, which the caller closes.
+  Future<(StripeRequests?, SongLinkSyncOutcome?)> _syncSongLinksNow(
     StripeRequests requests,
     AccountDataRepository data,
     String bandId, {
@@ -402,15 +436,17 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     } catch (e) {
       final problem = stripeProblemOf(e);
       debugPrint('stripe song links: ${e.runtimeType}');
-      return SongLinkSyncOutcome(
+      final failed = SongLinkSyncOutcome(
         songs: next.songs,
         failures: 1,
         capReached: false,
         keyProblem: problem.needsNewKey ? problem : null,
       );
+      return (null, failed);
     }
-    return _syncSongLinks(now, data, bandId,
+    final outcome = await _syncSongLinks(now, data, bandId,
         previousSongs: previousSongs, next: next);
+    return (now, outcome);
   }
 
   /// [asked] was made before its turn came. What it waited for can have brought
@@ -473,25 +509,21 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     required SongRequestSettings next,
   }) async {
     if (requests == null) return null;
-    try {
-      return await StripeSongLinkSync(
-        requests,
-        announce: data is! FirestoreRepository ||
-                !(data.readStripeConnection(bandId)?.onDevices ?? false)
-            ? null
-            : (links) => _api(data).syncLinks(bandId, requestLinks: links),
-      ).sync(
-        previousSongs: previousSongs,
-        next: next,
-        // Links are priced in the currency the editor showed the artist: the
-        // number they typed must be the number the checkout charges.
-        currency: data.readRelayJar(bandId)?.currency ??
-            data.readTipJar(bandId)?.currency ??
-            'usd',
-      );
-    } finally {
-      requests.close();
-    }
+    return StripeSongLinkSync(
+      requests,
+      announce: data is! FirestoreRepository ||
+              !(data.readStripeConnection(bandId)?.onDevices ?? false)
+          ? null
+          : (links) => _api(data).syncLinks(bandId, requestLinks: links),
+    ).sync(
+      previousSongs: previousSongs,
+      next: next,
+      // Links are priced in the currency the editor showed the artist: the
+      // number they typed must be the number the checkout charges.
+      currency: data.readRelayJar(bandId)?.currency ??
+          data.readTipJar(bandId)?.currency ??
+          'usd',
+    );
   }
 
   // --- Details ---
@@ -1425,9 +1457,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     await _afterDisconnect(repo, bandId);
   }
 
-  /// Accounts the app is leaving. A key that is being connected right now is
-  /// not saved for them any more, or removed again.
-  final _leaving = <String>{};
+  /// A key that is being connected right now is not saved for them any more, or
+  /// removed again.
+  late final _leaving = ref.read(leavingAccountsProvider);
 
   /// The server did delete account [uid]: the app leaves it like after a normal
   /// deletion. Not [deleted]: the artist signed this device out of it.
@@ -1683,6 +1715,11 @@ class StripeTipLinkOff implements Exception {
 /// See [StripeConnector.repairDelay].
 final stripeRepairDelayProvider =
     Provider<Duration>((ref) => const Duration(seconds: 3));
+
+/// The accounts the app is leaving right now, which [StripeKeyController
+/// .leaveAccount] fills. Not the controller itself: [AppStateNotifier] cannot
+/// read what listens to it.
+final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
 
 /// How long a connect waits for the acceptance of the terms to be written.
 final termsWritePatienceProvider =

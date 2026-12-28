@@ -88,7 +88,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
 
   @override
   void dispose() {
-    _maker?.close();
+    // "Done" may still need it, and closes it then.
+    if (!_busy) _maker?.close();
     _nameController.dispose();
     _thanksController.dispose();
     super.dispose();
@@ -177,6 +178,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     final relay = ref.read(relayClientProvider);
     final tabs = ref.read(shellTabRequestProvider.notifier);
     final keys = ref.read(stripeKeyProvider.notifier);
+    final notifier = ref.read(appStateProvider.notifier);
     final maker = _maker!;
     var requests = ref.read(stripeRequestsFactoryProvider)();
     var key = app.keyInUse;
@@ -215,13 +217,14 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         await requests.retireOrphan(_previousJar!);
       }
     } catch (e) {
+      if (!notifier.hasBand(_repo, _bandId)) await maker.retireOrphan(jar);
       if (!mounted) return;
       final text = await tellStripeError(context, ref, key, e);
       if (mounted) setState(() => _error = text);
       return;
     } finally {
       requests?.close();
-      if (mounted) setState(() => _busy = false);
+      mounted ? setState(() => _busy = false) : maker.close();
     }
     // Connected mode: the fan page's card button must follow the new
     // Stripe link (and name). Best effort — never blocks the artist.
