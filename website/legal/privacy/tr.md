@@ -181,7 +181,7 @@ vermez** — URL tahmin etmek de dahil, başka hiçbir hesap orayı okuyamaz. İ
 
 | Ne | Neden orada |
 | --- | --- |
-| **Gruplarınız** — adlar, bahşiş kavanozu ve ödeme yöntemi ayarları, afiş metni, hedefler ve **şarkı isteği listeniz** | oturum açtığınız her cihazda grup var olsun diye |
+| **Gruplarınız** — adlar, ödeme aldığınız ülke, bahşiş kavanozu ve ödeme yöntemi ayarları, afiş metni, hedefler ve **şarkı isteği listeniz** | oturum açtığınız her cihazda grup var olsun diye |
 | **Her grubun Stripe bağlantısının durumu** — test mi canlı mı olduğu, anahtarın türü ve son dört karakteri (`rk_live_…wxyz`), ne zaman bağladığınız, bağlantı için bizim kimliğimiz, webhook için Stripe'ın kimliği ve Stripe'ın bize ilk ne zaman ulaştığı | her cihaz, kartlı bahşişlerin bağlı olup olmadığını gösterebilsin diye |
 | **Saklanan kartlı bahşişlerin listesi** — her bahşişin Stripe'taki kimliği, geçmişinizin neresinde olduğu ve onu ne zaman sakladığımız; adlar ve mesajlar olmadan | iki kez bildirilen bir bahşiş bir kez saklansın diye |
 | **Uygulama ayarları**, bildirim tercihleriniz dahil | eklediğiniz bir cihaz baştan ayarlı gelsin diye |

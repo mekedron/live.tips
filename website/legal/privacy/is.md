@@ -178,7 +178,7 @@ vefslóðir. Þar inni er:
 
 | Hvað | Af hverju það er þarna |
 | --- | --- |
-| **Hljómsveitirnar þínar** — nöfn, stillingar þjórfékrukkunnar og greiðsluleiða, orðalag plakatsins, markmið og **lagabeiðnalistinn þinn** | svo hljómsveit sé til í hverju því tæki sem þú skráir þig inn í |
+| **Hljómsveitirnar þínar** — nöfn, landið þar sem þú færð greitt, stillingar þjórfékrukkunnar og greiðsluleiða, orðalag plakatsins, markmið og **lagabeiðnalistinn þinn** | svo hljómsveit sé til í hverju því tæki sem þú skráir þig inn í |
 | **Staða Stripe-tengingar hverrar hljómsveitar** — prufuhamur eða raunhamur, tegund lykilsins og síðustu fjórir stafir hans (`rk_live_…wxyz`), hvenær þú tengdir, auðkenni okkar fyrir tenginguna, auðkenni Stripe fyrir vefkrókinn, og hvenær Stripe náði fyrst til okkar | svo hvert tæki geti sýnt hvort kortaþjórfé er tengt |
 | **Listi yfir geymt kortaþjórfé** — auðkenni Stripe fyrir hvert þjórfé, hvar í sögunni þinni það er og hvenær við geymdum það, án nafna og án skilaboða | svo þjórfé sem tilkynnt er tvisvar sé geymt einu sinni |
 | **Stillingar appsins**, þar með taldar tilkynningastillingarnar þínar | svo tæki sem þú bætir við sé þegar uppsett |
