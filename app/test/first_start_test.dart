@@ -565,6 +565,26 @@ void main() {
         boxId,
         null
       ),
+      // What else the pasted text names says nothing about the Box.
+      (
+        TipMethod.mobilepay,
+        'https://qr.mobilepay.fi/box/$boxId/pay-in Get the app: '
+            'https://vipps.no',
+        boxId,
+        null
+      ),
+      (
+        TipMethod.mobilepay,
+        'Get the app: https://vipps.no https://qr.vipps.fi/box/$boxId/pay-in',
+        boxId,
+        null
+      ),
+      (
+        TipMethod.mobilepay,
+        'My Box: HTTPS://QR.VIPPS.NO/box/$boxId/pay-in, see https://vipps.fi',
+        null,
+        WayProblem.otherCountry
+      ),
       (TipMethod.monzo, 'https://monzo.me/foxes', 'foxes', null),
       (TipMethod.monzo, 'foxes', 'foxes', null),
       (TipMethod.monzo, 'https://example.com/a', null, WayProblem.notIt),

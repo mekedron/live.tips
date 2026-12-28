@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/onboarding/onboarding_method_screen.dart';
@@ -26,6 +27,7 @@ const _foreign = [
 const _taken = [
   'https://qr.mobilepay.fi/box/$_box/pay-in',
   'https://qr.vipps.fi/box/$_box/pay-in',
+  'https://qr.mobilepay.fi/box/$_box/pay-in Get the app: https://vipps.no',
   _box,
 ];
 const _refusal = {
@@ -45,16 +47,21 @@ const _jar = RelayJar(
 );
 
 Future<ProviderContainer> _pump(
-    WidgetTester tester, String language, Widget home) async {
+    WidgetTester tester, String language, Widget home,
+    {RelayJar jar = _jar, FakeCallables? server}) async {
   await tester.binding.setSurfaceSize(const Size(600, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final local = await seededStore(
     bandName: 'Solo Act',
-    accountValues: {LocalStore.kRelayJarBase: jsonEncode(_jar.toJson())},
+    accountValues: {LocalStore.kRelayJarBase: jsonEncode(jar.toJson())},
   );
   final container = ProviderContainer(overrides: [
     localStoreProvider.overrideWithValue(local),
-    secureStoreProvider.overrideWithValue(FakeSecureStore()),
+    secureStoreProvider.overrideWithValue(FakeSecureStore({
+      '${SecureStore.kRelaySecretBase}_$kTestAccountId': 'secret',
+    })),
+    relayClientProvider
+        .overrideWithValue(fakeRelayClient(server ?? FakeCallables())),
     initialApiKeyProvider.overrideWithValue(null),
   ]);
   addTearDown(container.dispose);
@@ -135,4 +142,23 @@ void main() {
       expect(container.read(onboardingDraftProvider)?.mobilepayBoxId, _box);
     });
   }
+
+  testWidgets('Settings saves a stored Box again', (tester) async {
+    final server = FakeCallables();
+    final container = await _pump(
+      tester,
+      'en',
+      const RelayMethodScreen(method: TipMethod.mobilepay),
+      jar: _jar.copyWith(mobilepayBoxId: _box),
+      server: server,
+    );
+    expect(find.text(_box), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text(_refusal['en']!), findsNothing);
+    final methods = (server.argsFor('updateJarProfile')['profile']
+        as Map)['methods'] as Map;
+    expect(methods['mobilepayBoxId'], _box);
+    expect(container.read(appStateProvider).relayJar?.mobilepayBoxId, _box);
+  });
 }
