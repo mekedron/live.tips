@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -353,6 +354,269 @@ void main() {
     });
     expect(s.linksOn, isEmpty);
   });
+
+  group('two changes in a row', () {
+    /// Four songs, and the fan page has their links.
+    Future<_Scene> four() async {
+      final s = _Scene();
+      await s.start();
+      await s.sell(s.requests.copyWith(songs: [
+        ...s.requests.songs,
+        const SongEntry(id: 'sng_c', title: 'Creep'),
+        const SongEntry(id: 'sng_d', title: 'Dreams'),
+      ]));
+      expect(s.linksOn, hasLength(5));
+      return s;
+    }
+
+    for (final fails in [false, true]) {
+      test('the second price comes while the page gets the first'
+          '${fails ? ', and the page does not get it' : ''}: every button '
+          'works', () async {
+        final s = await four();
+        Future<void>? second;
+        s.begin();
+        s.hold = (_) async {
+          if (s.lastWait != 'setJarRequests' || second != null) return;
+          second = () async {
+            await s.phone.saveSongs(s.requests.copyWith(defaultPriceMinor: 700));
+            s.pageFails = fails;
+            await s.publish(s.phone);
+          }();
+          await pumpEventQueue(times: 5);
+        };
+        await s.phone.saveSongs(s.requests.copyWith(defaultPriceMinor: 900));
+        await s.publish(s.phone);
+        await second;
+        await pumpEventQueue(times: 500);
+        expect(s.deadEnds, isEmpty);
+        s.expectFansCanPay('after both');
+        expect(s.page.songs.values.map((song) => song.price),
+            everyElement(fails ? 900 : 700));
+
+        s.pageFails = false;
+        await s.restart();
+        s.expectFansCanPay('after a restart');
+        expect(s.page.songs.values.map((song) => song.price),
+            everyElement(700));
+        expect(s.linksOn, hasLength(5));
+        expect(await s.linksInUse(), s.linksOn);
+        expect(s.notes, isEmpty);
+      });
+    }
+
+    test('two devices at the same moment: every button works', () async {
+      for (var seed = 0; seed < 40; seed++) {
+        final random = Random(seed);
+        final s = await four();
+        final tablet = await s.other('tablet');
+        s.hold = (_) => pumpEventQueue(times: random.nextInt(25));
+        s.begin();
+        await Future.wait([
+          for (final (device, price) in [(s.phone, 900), (tablet, 700)])
+            () async {
+              if (device == tablet) {
+                await pumpEventQueue(times: random.nextInt(400));
+              }
+              await device.saveSongs(device.app.band.songRequests
+                  .copyWith(defaultPriceMinor: price));
+              await s.publish(device);
+            }(),
+        ]);
+        await pumpEventQueue(times: 1500);
+        s.expectFansCanPay('seed $seed');
+        expect(s.linksOn, containsAll(await s.linksInUse()),
+            reason: 'seed $seed');
+        tablet.container.dispose();
+        s.phone.container.dispose();
+      }
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('a link replaced while others go off waits for the page', () async {
+      final s = await four();
+      s.pageFails = true;
+      await s.sell(s.requests.copyWith(defaultPriceMinor: 900));
+      s.pageFails = false;
+      Future<void>? second;
+      s.begin();
+      // The app starts again, tells the page and switches the first one off.
+      s.hold = (_) async {
+        if (second != null || !s.switchesOff) return;
+        second = () async {
+          await s.phone.saveSongs(s.requests.copyWith(defaultPriceMinor: 700));
+          s.pageFails = true;
+          await s.publish(s.phone);
+        }();
+      };
+      await s.restart();
+      await second;
+      await pumpEventQueue(times: 500);
+      expect(second, isNotNull);
+      expect(s.deadEnds, isEmpty);
+      s.expectFansCanPay('the page has the links from before');
+    });
+  });
+
+  group('Stripe does not answer the switch-off', () {
+    /// How often a change of the fan page asks Stripe to switch a link off.
+    Future<int> asked(_Scene s) async {
+      s.w.stripe.requests.clear();
+      await s.phone.stripe
+          .changeTipPage(s.repo, StripeWorld.band, (_, _, _) async {});
+      await pumpEventQueue(times: 200);
+      return s.w.stripe.requests
+          .where((request) =>
+              request.method == 'POST' &&
+              request.path.startsWith('payment_links/'))
+          .length;
+    }
+
+    Future<_Scene> silent({Duration? pause}) async {
+      final s = _Scene()..pause = pause;
+      await s.start();
+      s.hold = (_) async {
+        if (s.switchesOff) throw http.ClientException('no answer');
+      };
+      await s.sell(s.requests.copyWith(defaultPriceMinor: 900));
+      expect(s.linksOn, hasLength(5));
+      expect(s.notes, hasLength(2));
+      return s;
+    }
+
+    test('later changes do not wait for it, and the next start tries again',
+        () async {
+      final s = await silent();
+      expect(await asked(s), 0);
+      expect(await asked(s), 0);
+      s.hold = null;
+      expect(await asked(s), 0);
+      s.expectFansCanPay('in the pause');
+      await s.restart();
+      expect(s.linksOn, hasLength(3));
+      expect(s.notes, isEmpty);
+    });
+
+    test('after the pause a change tries again', () async {
+      final s = await silent(pause: Duration.zero);
+      expect(await asked(s), 1);
+      s.hold = null;
+      expect(await asked(s), 2);
+      expect(s.linksOn, hasLength(3));
+      expect(s.notes, isEmpty);
+    });
+  });
+
+  group('old links are still noted', () {
+    Future<Set<String>> bandLinks(_Scene s) async {
+      final band = await s.w.bandData();
+      return {
+        (band['tipJar'] as Map)['paymentLinkId'] as String,
+        ...SongRequestSettings.fromJson((band['bandSettings']
+                as Map)['songRequests'] as Map<String, dynamic>)
+            .stripeLinkTargets
+            .keys,
+      };
+    }
+
+    /// Two songs whose old links the page still shows.
+    Future<(_Scene, Set<String>)> noted() async {
+      final s = _Scene();
+      await s.start();
+      s.pageFails = true;
+      await s.sell(s.requests.copyWith(defaultPriceMinor: 900));
+      s.pageFails = false;
+      expect(s.linksOn, hasLength(5));
+      final old = s.notes.toSet().difference(await bandLinks(s));
+      expect(old, hasLength(2));
+      return (s, old);
+    }
+
+    test('a disconnect that another device overtakes switches the band\'s links '
+        'on again, and not the old ones', () async {
+      final (s, old) = await noted();
+      final laptop = await s.other('laptop');
+      s.w.liveTips.before = (name) async {
+        if (name != 'stripeDisconnect') return;
+        s.w.liveTips.before = null;
+        expect(s.linksOn, isEmpty);
+        await laptop.stripe.connect(_Scene.key, draft: StripeDevice.draft);
+      };
+      await expectLater(
+          s.phone.stripe.disconnect(StripeWorld.band), throwsA(anything));
+      await pumpEventQueue(times: 200);
+      expect(s.linksOn.toSet(), await bandLinks(s));
+      expect(s.linksOn, hasLength(3));
+
+      await s.restart();
+      expect(s.linksOn.toSet(), await bandLinks(s));
+      expect(s.linksOn.toSet().intersection(old), isEmpty);
+      s.expectFansCanPay('after a restart');
+      expect(s.notes, isEmpty);
+    });
+
+    for (final during in [true, false]) {
+      test('a disconnect that stops before the old links, and then the band is '
+          'disconnected elsewhere ${during ? 'while' : 'after'} the phone '
+          'switches its links on again: no link stays on', () async {
+        final (s, old) = await noted();
+        final laptop = await s.other('laptop');
+        final stripe = s.w.stripe;
+        // After the tip link and before the rest.
+        stripe.onWrite = () async {
+          stripe.onWrite = null;
+          await laptop.stripe.connect(_Scene.key, draft: StripeDevice.draft);
+          stripe.offline = true;
+        };
+        await expectLater(
+            s.phone.stripe.disconnect(StripeWorld.band), throwsA(anything));
+        await pumpEventQueue(times: 200);
+        expect(s.linksOn, containsAll(old));
+
+        stripe
+          ..offline = false
+          ..onWrite = () async {
+            stripe.onWrite = null;
+            during
+                ? await laptop.stripe.disconnect(StripeWorld.band)
+                : stripe.offline = true;
+          };
+        await s.phone.stripe.settleLeftovers(ask: true);
+        await pumpEventQueue(times: 200);
+        if (!during) {
+          expect(s.linksOn, containsAll(old));
+          stripe.offline = false;
+          await laptop.stripe.disconnect(StripeWorld.band);
+          await s.phone.stripe.settleLeftovers(ask: true);
+          await pumpEventQueue(times: 200);
+        }
+        expect(s.linksOn, isEmpty);
+        expect(s.phone.local.readStripeLeftovers(), isEmpty);
+      });
+    }
+
+    test('a connect to another Stripe account that is given up: the old links '
+        'go off, and the band keeps its own', () async {
+      final (s, old) = await noted();
+      final other = fakeKey('wxyz');
+      s.w.stripe.allow(other, account: 'B');
+      s.w.liveTips.before = (name) async {
+        if (name == 'stripeHookActivate') throw hookRefusal('replaced');
+      };
+      await expectLater(
+          s.phone.stripe.connect(other,
+              draft: StripeDevice.draft, changeAccount: true),
+          throwsA(anything));
+      s.w.liveTips.before = null;
+      await pumpEventQueue(times: 200);
+      expect(s.notes, containsAll(old));
+      s.expectFansCanPay('the connect was given up');
+
+      await s.restart();
+      expect(s.linksOn.toSet(), await bandLinks(s));
+      s.expectFansCanPay('after a restart');
+      expect(s.notes, isEmpty);
+    });
+  });
 }
 
 enum _Breaks { once, answer, forGood }
@@ -387,11 +651,48 @@ class _Scene {
           if (value['active'] == true) key,
       ];
 
+  /// How long the app leaves Stripe alone after no answer, if not as usual.
+  Duration? pause;
+
+  /// The request on its way switches a replaced link off.
+  bool get switchesOff =>
+      w.stripe.requests.lastOrNull?.method == 'POST' &&
+      notes.any((link) => lastWait == 'payment_links/$link');
+
+  /// Another device of the artist with the same key and the same fan page.
+  Future<StripeDevice> other(String id) async {
+    final device = await w.device(id: id, also: [
+      relayClientProvider.overrideWithValue(
+          RelayClient(auth: FakeRelayAuth(), invoke: _callPage)),
+      relayLinkNoticeProvider.overrideWith(_NoNotice.new),
+    ]);
+    await device.secure.writeRelaySecret(StripeWorld.band, 'secret');
+    await device.secure.writeDeviceKey(StripeWorld.band, key);
+    await device.container
+        .read(appStateProvider.notifier)
+        .switchAccount(StripeWorld.band);
+    await pumpEventQueue(times: 100);
+    return device;
+  }
+
+  /// The fan page of the band as [device] has it, unless it fails.
+  Future<void> publish(StripeDevice device) async {
+    try {
+      await device.stripe.publishSongs(
+          device.container.read(accountDataRepositoryProvider),
+          StripeWorld.band);
+    } catch (_) {
+      expect(pageFails, isTrue);
+    }
+  }
+
   Future<void> _device({StripeDevice? restarts}) async {
     phone = await w.device(restarts: restarts, also: [
       relayClientProvider.overrideWithValue(
           RelayClient(auth: FakeRelayAuth(), invoke: _callPage)),
       relayLinkNoticeProvider.overrideWith(_NoNotice.new),
+      if (pause case final pause?)
+        oldLinksPauseProvider.overrideWithValue(pause),
       // Off this device at once.
       leaveAccountProvider.overrideWith((ref) => (uid) async {
             await ref.read(accountsDirectoryProvider.notifier).remove(uid);
@@ -458,11 +759,7 @@ class _Scene {
   /// What the page "Song requests" does with [next].
   Future<void> sell(SongRequestSettings next) async {
     await phone.saveSongs(next);
-    try {
-      await phone.stripe.publishSongs(repo, StripeWorld.band);
-    } catch (_) {
-      expect(pageFails, isTrue);
-    }
+    await publish(phone);
     await pumpEventQueue(times: 200);
   }
 
