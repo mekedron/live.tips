@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/band_settings.dart';
@@ -98,9 +100,10 @@ void main() {
 
   /// `settleSet` as far as it completes the list of an ended set.
   Future<Map<String, dynamic>> complete(
-      OfflineWorld w, Map<String, dynamic> args) async {
-    final doc = w.db
-        .doc('users/$uid/bands/${args['bandId']}/sessions/${args['sessionId']}');
+      FirebaseFirestore db, Map<String, dynamic> args,
+      {String account = uid}) async {
+    final doc = db
+        .doc('users/$account/bands/${args['bandId']}/sessions/${args['sessionId']}');
     final data = (await doc.get()).data()!;
     if (data['endedAt'] == null) return {'more': false};
     final listed = data['tips'] as List;
@@ -116,7 +119,7 @@ void main() {
 
   Future<Device> device(OfflineWorld w, {MemoryPrefs? prefs}) async {
     final a = await w.device('dev_a', prefs: prefs);
-    a.onSettle = (args) => complete(w, args);
+    a.onSettle = (args) => complete(w.db, args);
     return a;
   }
 
@@ -146,13 +149,14 @@ void main() {
   /// A set that began an hour ago and was stopped here after [minutes].
   StoppedSet stopped(int minutes,
           {String id = 'ses_1',
+          String account = uid,
           String bandId = band,
           String link = _link,
           bool serverKeepsCards = false,
           bool led = true,
           List<Tip> tips = const []}) =>
       StoppedSet(
-        uid: uid,
+        uid: account,
         bandId: bandId,
         led: led,
         serverKeepsCards: serverKeepsCards,
@@ -398,7 +402,7 @@ void main() {
       final slow = Completer<void>();
       a.onSettle = (args) async {
         if (args['sessionId'] == 'ses_1') await slow.future;
-        return complete(w, args);
+        return complete(w.db, args);
       };
       online(a);
       await w.wait(const Duration(seconds: 20));
@@ -411,6 +415,39 @@ void main() {
       expect(await collectionOf(w, next), isEmpty);
       expect(a.stage!.session.tips, isEmpty);
       expect(a.store.readStoppedSets(), isEmpty);
+    });
+
+    cardTest('the next set takes the tip when the stopped one has given up',
+        (w) async {
+      final a = await device(w);
+      offline(a);
+      pay('cs_1',
+          at: DateTime.now().subtract(const Duration(seconds: 20)));
+      await settlerOf(a).add(justStopped());
+      await a.goLive();
+      final next = a.stage!.session.id;
+      final slow = Completer<void>();
+      a.onSettle = (args) async {
+        if (args['sessionId'] == 'ses_1') await slow.future;
+        return complete(w.db, args);
+      };
+      online(a);
+      final asked = eventReads();
+      await w.wait(const Duration(seconds: 20));
+      expect(eventReads(), greaterThan(asked));
+      expect(await collectionOf(w, next), isEmpty);
+
+      stripe.expired.add(_key);
+      slow.complete();
+      await w.wait(const Duration(seconds: 2));
+      expect(a.store.readStoppedSets(), isEmpty);
+      expect(await collectionOf(w, 'ses_1'), isEmpty);
+      expect(await collectionOf(w, next), isEmpty);
+
+      stripe.expired.clear();
+      await w.wait(const Duration(seconds: 20));
+      expect(await collectionOf(w, next), ['cs_1']);
+      expect(a.stage!.session.tips.map((t) => t.id), ['cs_1']);
     });
 
     cardTest('a tip the next set has already stays in that one', (w) async {
@@ -453,6 +490,31 @@ void main() {
     expect([for (final tip in doc['tips'] as List) (tip as Map)['id']],
         ['cs_1']);
     expect(stripe.requests.last.key, 'sk_test_two');
+  });
+
+  cardTest('with another account open, the set is read with the key of its own '
+      'band and finished in its own account', (w) async {
+    const other = 'uid_other';
+    w.keys['${SecureStore.kDeviceKeyBase}_band_2'] = 'sk_test_two';
+    stripe.allow('sk_test_two', account: 'B');
+    final db = w.others[other] = FakeFirebaseFirestore();
+    await db.doc('users/$other/bands/band_2').set(bandDoc('plink_two'));
+    w.onSettleOther = (account, args) => complete(db, args, account: account);
+    final a = await device(w);
+    pay('cs_open_account', at: after(1));
+    pay('cs_1', at: after(2), link: 'plink_two');
+    stripe.events.first['account'] = 'B';
+    await settlerOf(a)
+        .add(stopped(5, account: other, bandId: 'band_2', link: 'plink_two'));
+    await w.wait();
+    final doc = await db.doc('users/$other/bands/band_2/sessions/ses_1').get();
+    expect([for (final tip in doc['tips'] as List) (tip as Map)['id']],
+        ['cs_1']);
+    expect(stripe.requests.last.key, 'sk_test_two');
+    expect(a.settled, isEmpty);
+    expect((await w.db.collection('users/$uid/bands/$band/sessions').get()).docs,
+        isEmpty);
+    expect(a.store.readStoppedSets(), isEmpty);
   });
 
   cardTest('a key the server still holds reads through the server', (w) async {

@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
@@ -351,6 +353,24 @@ class _Publisher extends Fake implements JarRequestsPublisher {
   void dispose() {}
 }
 
+/// Accounts that are signed in on the device beside the open one, each with a
+/// Firestore of its own.
+class _OtherAccounts extends AccountSessions {
+  _OtherAccounts(this.databases)
+      : super(readSlots: () => const {}, saveSlots: (_) async {});
+
+  final Map<String, FirebaseFirestore> databases;
+
+  @override
+  AccountSession? sessionFor(String uid) => switch (databases[uid]) {
+        final db? => AccountSession(
+            uid: uid,
+            appName: 'slot_$uid',
+            handles: SessionHandles(auth: MockFirebaseAuth(), firestore: db)),
+        null => null,
+      };
+}
+
 class _NoopRevision extends RepoRevisionNotifier {
   @override
   void bump() {}
@@ -405,6 +425,13 @@ class OfflineWorld {
   /// An account without a sign-in method.
   bool guest = false;
 
+  /// The databases of other accounts that are signed in, too.
+  final Map<String, FirebaseFirestore> others = {};
+
+  /// `settleSet` for one of [others].
+  Future<Map<String, dynamic>> Function(
+      String account, Map<String, dynamic> args)? onSettleOther;
+
   /// The Stripe keys on the devices, by the name they are stored under.
   final keys = {'${SecureStore.kApiKeyBase}_$band': 'sk_test_key'};
 
@@ -426,6 +453,8 @@ class OfflineWorld {
       localStoreProvider.overrideWithValue(store),
       secureStoreProvider.overrideWithValue(FakeSecureStore({...keys})),
       firestoreProvider.overrideWithValue(device.firestore),
+      if (others.isNotEmpty)
+        accountSessionsProvider.overrideWithValue(_OtherAccounts(others)),
       authServiceProvider.overrideWithValue(FakeAuthService(
           user: AuthUser(uid: uid, kind: kind))),
       deviceIdProvider.overrideWithValue(id),
@@ -442,6 +471,9 @@ class OfflineWorld {
       accountCallablesProvider.overrideWithValue((account) => (name, args) {
             if (name != 'settleSet') {
               return device.onCall?.call(name, args) ?? Future.value(const {});
+            }
+            if (others.containsKey(account)) {
+              return onSettleOther!(account, args);
             }
             if (account != uid) throw StateError('settled for $account');
             device.settled.add(args);
