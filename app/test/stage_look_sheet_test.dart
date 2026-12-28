@@ -93,6 +93,36 @@ void main() {
     expect(stage.scene, JarScene.fair);
   });
 
+  testWidgets('the second set is in the lists', (tester) async {
+    final store = await _pump(tester, currency: 'usd');
+
+    await tester.tap(find.text('Scene'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Tavern by torchlight'), 100,
+        scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('Tavern by torchlight'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tavern by torchlight'));
+    await tester.pumpAndSettle();
+    expect(store.readSettings().stage.scene, JarScene.tavern);
+
+    for (final (name, vessel) in const [
+      ('Guitar case', JarVessel.guitarCase),
+      ('Cauldron', JarVessel.cauldron),
+      ('Treasure chest', JarVessel.chest),
+    ]) {
+      await tester.tap(find.text('Vessel'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text(name), 100,
+          scrollable: find.byType(Scrollable).last);
+      await tester.ensureVisible(find.text(name));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(store.readSettings().stage.vessel, vessel);
+    }
+  });
+
   testWidgets('gold coins hide the banknotes and keep the choice', (
     tester,
   ) async {

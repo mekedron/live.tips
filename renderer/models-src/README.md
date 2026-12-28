@@ -10,6 +10,9 @@ $B hat.py   -- $M/hat.glb
 $B bag.py   -- $M/bag.glb
 $B tin.py   -- set $M/tin.glb
 $B bucket.py -- set $M/bucket.glb
+$B chest.py -- set $M/chest.glb
+$B cauldron.py -- set $M/cauldron.glb
+$B guitar-case.py -- set $M/guitar-case.glb
 $B fair.py  -- set $M/fair.glb
 $B fair.py  -- sky $M/fair-sky.jpg
 $B fair.py  -- sky $M/fair-evening-sky.jpg evening
@@ -18,9 +21,10 @@ $B pub.py   -- set $M/pub.glb
 $B street.py -- set $M/street.glb
 $B concert.py -- set $M/concert.glb
 $B cafe.py -- set $M/cafe.glb
+$B tavern.py -- set $M/tavern.glb
 ```
 
-`fair.py`, `metro.py`, `pub.py`, `street.py`, `concert.py` and `cafe.py` also draw a quick preview: `-- look preview.png`, and
+`fair.py`, `metro.py`, `pub.py`, `street.py`, `concert.py`, `cafe.py` and `tavern.py` also draw a quick preview: `-- look preview.png`, and
 `-- look preview.png phone` for a tall one. Then run `npm run build`, look at the
 result in `dev.html`, and add new files to `../ASSETS.md`.
 

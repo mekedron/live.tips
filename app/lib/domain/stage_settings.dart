@@ -56,12 +56,15 @@ enum JarVessel {
   caviar('caviar', 'Caviar jar — 95 ml', 20),
   tin('tin', 'Tin can — 0.3 L', 50),
   mug('mug', 'Beer mug — 0.5 L', 100),
-  // After the mug, which holds the same: "Auto — fits your goal" takes the
-  // first vessel that fits, and must never pick the hat.
+  // A vessel with a stand-in comes after it: both hold the same, and "Auto —
+  // fits your goal" takes the first vessel that fits, so never the new one.
   hat('hat', 'Hat with a feather', 100, standIn: mug),
   jar05('jar05', 'Jar — 0.5 L', 125),
+  guitarCase('guitar-case', 'Guitar case', 125, standIn: jar05),
   jar1('jar1', 'Jar — 1 L', 250),
+  cauldron('cauldron', 'Cauldron', 250, standIn: jar1),
   jar2('jar2', 'Jar — 2 L', 500),
+  chest('chest', 'Treasure chest', 500, standIn: jar2),
   // Hidden from the picker (see [selectable]) but kept in the library so
   // already-saved stages and the renderer bridge keep resolving it. The plain
   // 2 L [jar2] is the selectable stand-in and the default.
@@ -162,7 +165,8 @@ enum JarScene {
   metro('metro', 'Metro underpass'),
   cafe('cafe', 'Cozy café'),
   fair('fair', 'Medieval fair by day', standIn: pub),
-  fairEvening('fair-evening', 'Medieval fair in the evening', standIn: pub);
+  fairEvening('fair-evening', 'Medieval fair in the evening', standIn: pub),
+  tavern('tavern', 'Tavern by torchlight', standIn: pub);
 
   const JarScene(this.wire, this.label, {this.standIn});
   final String wire;

@@ -46,6 +46,8 @@ class _WebStageState extends ConsumerState<WebStage> {
   late final StageTransport _transport;
   late final AppLifecycleListener _lifecycle;
 
+  /// Whether the page is there and has the look to build.
+  var _greeted = false;
   var _ready = false;
 
   /// Whether the first picture is there and the cover may go.
@@ -152,12 +154,15 @@ class _WebStageState extends ConsumerState<WebStage> {
     switch (msg) {
       case StageLoading():
         // A reload now would throw away what has arrived.
-        if (!_ready && _loadingLeft-- > 0) _armReadyDeadline();
+        if (!_ready && _loadingLeft-- > 0) {
+          _armReadyDeadline(_greeted ? _buildTime : _loadTime);
+        }
       case StageHello(:final protocol):
         if (protocol != kStageProtocolVersion) {
           _giveUp('protocol $protocol ≠ $kStageProtocolVersion');
           return;
         }
+        _greeted = true;
         if (!_ready) _armReadyDeadline(_buildTime);
         _sendInit();
       case StageReady():
@@ -230,6 +235,7 @@ class _WebStageState extends ConsumerState<WebStage> {
   void _fail(String reason) {
     if (!_reloadedOnce) {
       _reloadedOnce = true;
+      _greeted = false;
       _ready = false;
       _reportsUndrawn = 0;
       if (mounted) setState(() => _drawn = false);

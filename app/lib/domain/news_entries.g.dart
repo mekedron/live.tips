@@ -7,6 +7,132 @@ import 'news.dart';
 
 const List<NewsEntry> kNews = [
   NewsEntry(
+    id: "tavern-and-treasure-chest",
+    date: "2026-12-28",
+    text: {
+      "en": NewsText(
+        title: "A tavern, a treasure chest and more for your stage",
+        body: [
+          "Tap {home.stage_look} on {shell.tab_home}. Pick “{enum.scene.tavern}” as the scene. As the vessel, you can now also pick “{enum.vessel.chest}”, “{enum.vessel.cauldron}” or “{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Eine Taverne, eine Schatztruhe und mehr für deine Bühne",
+        body: [
+          "Tippe unter „{shell.tab_home}“ auf „{home.stage_look}“. Wähle als Szene „{enum.scene.tavern}“. Als Gefäß gibt es jetzt auch „{enum.vessel.chest}“, „{enum.vessel.cauldron}“ und „{enum.vessel.guitar-case}“.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Une taverne, un coffre au trésor et plus encore pour votre scène",
+        body: [
+          "Dans « {shell.tab_home} », touchez « {home.stage_look} ». Choisissez « {enum.scene.tavern} » comme décor. Comme récipient, vous avez maintenant aussi « {enum.vessel.chest} », « {enum.vessel.cauldron} » et « {enum.vessel.guitar-case} ».",
+        ],
+      ),
+      "es": NewsText(
+        title: "Una taberna, un cofre del tesoro y más para tu escenario",
+        body: [
+          "En «{shell.tab_home}», toca «{home.stage_look}». Elige «{enum.scene.tavern}» como escena. Como recipiente, ahora también tienes «{enum.vessel.chest}», «{enum.vessel.cauldron}» y «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "it": NewsText(
+        title: "Una taverna, un forziere del tesoro e altro per il tuo palco",
+        body: [
+          "In «{shell.tab_home}» tocca «{home.stage_look}». Scegli «{enum.scene.tavern}» come scena. Come recipiente ora ci sono anche «{enum.vessel.chest}», «{enum.vessel.cauldron}» e «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "pt": NewsText(
+        title: "Uma taberna, uma arca do tesouro e mais para o teu palco",
+        body: [
+          "Em «{shell.tab_home}», toca em «{home.stage_look}». Escolhe «{enum.scene.tavern}» como cena. Como recipiente, tens agora também «{enum.vessel.chest}», «{enum.vessel.cauldron}» e «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Een herberg, een schatkist en meer voor je podium",
+        body: [
+          "Tik bij ‘{shell.tab_home}’ op ‘{home.stage_look}’. Kies ‘{enum.scene.tavern}’ als decor. Als pot kun je nu ook ‘{enum.vessel.chest}’, ‘{enum.vessel.cauldron}’ of ‘{enum.vessel.guitar-case}’ kiezen.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Karczma, skrzynia ze skarbem i więcej na Twojej scenie",
+        body: [
+          "Na ekranie „{shell.tab_home}” dotknij „{home.stage_look}”. Wybierz scenę „{enum.scene.tavern}”. Wśród naczyń są teraz także „{enum.vessel.chest}”, „{enum.vessel.cauldron}” i „{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Таверна, скриня зі скарбами та інше для вашої сцени",
+        body: [
+          "На екрані «{shell.tab_home}» торкніться «{home.stage_look}». Виберіть сцену «{enum.scene.tavern}». Серед посудин тепер є також «{enum.vessel.chest}», «{enum.vessel.cauldron}» і «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Krčma, truhla s pokladem a další pro tvé pódium",
+        body: [
+          "Na obrazovce „{shell.tab_home}“ klepni na „{home.stage_look}“. Jako scénu vyber „{enum.scene.tavern}“. Mezi nádobami jsou teď také „{enum.vessel.chest}“, „{enum.vessel.cauldron}“ a „{enum.vessel.guitar-case}“.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "Fogadó, kincsesláda és más újdonságok a színpadodra",
+        body: [
+          "A(z) „{shell.tab_home}” képernyőn koppints erre: „{home.stage_look}”. Színtérnek válaszd ezt: „{enum.scene.tavern}”. Az edények között mostantól ezek is ott vannak: „{enum.vessel.chest}”, „{enum.vessel.cauldron}” és „{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "O tavernă, un cufăr cu comori și altele pentru scena ta",
+        body: [
+          "În „{shell.tab_home}”, atinge „{home.stage_look}”. Alege „{enum.scene.tavern}” ca decor. Ca recipient ai acum și „{enum.vessel.chest}”, „{enum.vessel.cauldron}” și „{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Ένα καπηλειό, ένα σεντούκι θησαυρού και άλλα για τη σκηνή σου",
+        body: [
+          "Στην οθόνη «{shell.tab_home}» πάτησε «{home.stage_look}». Διάλεξε «{enum.scene.tavern}» για σκηνικό. Για δοχείο υπάρχουν τώρα και τα «{enum.vessel.chest}», «{enum.vessel.cauldron}» και «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Sahnen için bir han, bir hazine sandığı ve daha fazlası",
+        body: [
+          "“{shell.tab_home}” ekranında “{home.stage_look}” seçeneğine dokun. Sahne olarak “{enum.scene.tavern}” seç. Kap olarak artık “{enum.vessel.chest}”, “{enum.vessel.cauldron}” ve “{enum.vessel.guitar-case}” de var.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Ett värdshus, en skattkista och mer för din scen",
+        body: [
+          "Tryck på ”{home.stage_look}” under ”{shell.tab_home}”. Välj ”{enum.scene.tavern}” som scen. Som kärl finns nu också ”{enum.vessel.chest}”, ”{enum.vessel.cauldron}” och ”{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "da": NewsText(
+        title: "En kro, en skattekiste og mere til din scene",
+        body: [
+          "Tryk på »{home.stage_look}« under »{shell.tab_home}«. Vælg »{enum.scene.tavern}« som scene. Som beholder er der nu også »{enum.vessel.chest}«, »{enum.vessel.cauldron}« og »{enum.vessel.guitar-case}«.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Et vertshus, en skattekiste og mer til scenen din",
+        body: [
+          "Trykk på «{home.stage_look}» under «{shell.tab_home}». Velg «{enum.scene.tavern}» som miljø. Som beholder finnes nå også «{enum.vessel.chest}», «{enum.vessel.cauldron}» og «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Taverna, aarrearkku ja muuta lavallesi",
+        body: [
+          "Napauta näkymässä ”{shell.tab_home}” kohtaa ”{home.stage_look}”. Valitse miljööksi ”{enum.scene.tavern}”. Astiaksi voit nyt valita myös vaihtoehdon ”{enum.vessel.chest}”, ”{enum.vessel.cauldron}” tai ”{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Krá, fjársjóðskista og fleira á sviðið þitt",
+        body: [
+          "Ýttu á „{home.stage_look}“ undir „{shell.tab_home}“. Veldu „{enum.scene.tavern}“ sem sviðsmynd. Sem ílát eru nú líka til „{enum.vessel.chest}“, „{enum.vessel.cauldron}“ og „{enum.vessel.guitar-case}“.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Таверна, сундук с сокровищами и другое для вашей сцены",
+        body: [
+          "На экране «{shell.tab_home}» нажмите «{home.stage_look}». Выберите сцену «{enum.scene.tavern}». Среди сосудов теперь есть также «{enum.vessel.chest}», «{enum.vessel.cauldron}» и «{enum.vessel.guitar-case}».",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "suggested-amounts",
     date: "2026-12-28",
     text: {
