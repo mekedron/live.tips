@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'screen_awake_native.dart'
@@ -11,12 +12,16 @@ abstract class ScreenLock {
   /// Called when the browser says that the internet is back.
   VoidCallback? onOnline;
 
+  /// Called at every tap, also at one on the 3D stage.
+  VoidCallback? onTap;
+
   /// Brings in what [hold] needs. Throws when it does not come, and can then
   /// be called again.
   Future<void> load();
 
   /// Keeps the screen on, or lets it go dark again. Does nothing when that is
-  /// already so.
+  /// already so. Throws when the browser refuses: Safari allows it only for
+  /// seconds after a tap, until it has allowed it once.
   Future<void> hold(bool on);
 
   void dispose() {}
@@ -28,13 +33,21 @@ final screenAwakeProvider = Provider<ScreenAwake>((ref) {
   return awake;
 });
 
-/// Keeps the screen on while the stage is open.
+/// The web stage runs in a frame of its own. It sends this event to the app's
+/// window for every tap that lands in there.
+const kFrameTapEvent = 'livetips-frame-tap';
+
+/// Keeps the screen on while somebody holds it: the stage, and the tap that
+/// opens it.
 ///
 /// In the web app this needs a small file from the server. Home loads it, so
 /// that a set can start without internet, and it is asked for until it is here.
 class ScreenAwake {
   ScreenAwake(this._lock) {
     _lock.onOnline = _retryNow;
+    _lock.onTap = () {
+      if (_loaded && !_on && _holds.isNotEmpty) unawaited(_run());
+    };
   }
 
   final ScreenLock _lock;
@@ -42,8 +55,11 @@ class ScreenAwake {
   /// Seconds until the next try. The last one repeats.
   static const _retry = [5, 15, 30, 60];
 
-  /// Null until a stage was open.
-  bool? _wanted;
+  final _holds = <ScreenHold>{};
+
+  /// Whether the screen was ever asked for, and whether it was granted.
+  var _asked = false;
+  var _on = false;
   Timer? _timer;
   var _tries = 0;
   var _loaded = false;
@@ -54,16 +70,26 @@ class ScreenAwake {
   /// Loads what is needed, without keeping the screen on.
   void prepare() => _retryNow();
 
-  /// The stage is open, or it is on the screen again: a browser lets the
-  /// screen go when the artist leaves the tab.
-  void on() {
-    _wanted = true;
+  /// Keeps the screen on until [ScreenHold.release], and until everybody else
+  /// has released it too.
+  ScreenHold hold() {
+    final hold = ScreenHold._(this);
+    _holds.add(hold);
     _retryNow();
+    return hold;
   }
 
-  void off() {
-    _wanted = false;
-    _retryNow();
+  /// For a tap that opens the stage after [start], which may wait for seconds.
+  /// By then a browser no longer counts the tap, so the screen is asked for now.
+  Future<T> during<T>(Future<T> Function() start) async {
+    final hold = this.hold();
+    try {
+      return await start();
+    } finally {
+      // The stage opens in the next frame, and holds the screen itself.
+      unawaited(SchedulerBinding.instance.endOfFrame
+          .then((_) => hold.release()));
+    }
   }
 
   void dispose() {
@@ -104,12 +130,29 @@ class ScreenAwake {
         return;
       }
     }
-    final wanted = _wanted;
-    if (wanted == null || _disposed) return;
+    final wanted = _holds.isNotEmpty;
+    if (!wanted && !_asked || _disposed) return;
+    _asked = true;
+    _on = false;
     try {
       await _lock.hold(wanted);
+      _on = wanted;
     } catch (e) {
       debugPrint('screen awake: $wanted refused: $e');
     }
+  }
+}
+
+class ScreenHold {
+  ScreenHold._(this._awake);
+
+  final ScreenAwake _awake;
+
+  /// The app is on the screen again: a browser lets the screen go when the
+  /// artist leaves the tab.
+  void renew() => _awake._retryNow();
+
+  void release() {
+    if (_awake._holds.remove(this)) _awake._retryNow();
   }
 }

@@ -652,7 +652,10 @@ thing. The screen stays awake while the stage is open, via `wakelock_plus`
 (`core/screen_awake.dart`). In the web app the package needs a file from the server. Home
 loads it, so that a set can start without internet, and it is asked for until it is here. A
 browser lets the screen go when the artist leaves the tab, so the stage asks again when it is
-back.
+back. Safari allows the first request only for seconds after a tap, and a start may wait longer
+for the account. So "Go live" and the other buttons that open the stage ask at the tap itself
+(`ScreenAwake.during`). After a refusal the app asks again at the next tap, also at one on the
+3D stage.
 
 ## Security posture
 

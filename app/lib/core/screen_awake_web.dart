@@ -14,9 +14,16 @@ class _BrowserScreenLock extends ScreenLock {
   _BrowserScreenLock() {
     _onOnline = ((web.Event _) => onOnline?.call()).toJS;
     web.window.addEventListener('online', _onOnline);
+    _onTap = ((web.Event _) => onTap?.call()).toJS;
+    for (final type in _taps) {
+      web.window.addEventListener(type, _onTap, true.toJS);
+    }
   }
 
+  static const _taps = ['pointerup', 'touchend', 'keydown', kFrameTapEvent];
+
   late final JSFunction _onOnline;
+  late final JSFunction _onTap;
 
   /// Not `WakelockPlus`: its one instance remembers a failed load for good.
   var _plugin = WakelockPlusWebPlugin();
@@ -38,5 +45,10 @@ class _BrowserScreenLock extends ScreenLock {
   }
 
   @override
-  void dispose() => web.window.removeEventListener('online', _onOnline);
+  void dispose() {
+    web.window.removeEventListener('online', _onOnline);
+    for (final type in _taps) {
+      web.window.removeEventListener(type, _onTap, true.toJS);
+    }
+  }
 }

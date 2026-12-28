@@ -104,9 +104,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final requestsEnabled =
         ref.read(appStateProvider).takesSongRequests;
     try {
-      await ref.read(liveSessionProvider.notifier).start(
-            goalMinor: _goalMinor,
-            requestsOpen: requestsEnabled ? _takeRequests : null,
+      await ref.read(screenAwakeProvider).during(
+            () => ref.read(liveSessionProvider.notifier).start(
+                  goalMinor: _goalMinor,
+                  requestsOpen: requestsEnabled ? _takeRequests : null,
+                ),
           );
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
@@ -125,7 +127,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// shows — a silently dead Resume button teaches the artist nothing.
   Future<bool> _resumeStored() async {
     try {
-      return await ref.read(liveSessionProvider.notifier).resumeStored();
+      return await ref
+          .read(screenAwakeProvider)
+          .during(ref.read(liveSessionProvider.notifier).resumeStored);
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
       return false;

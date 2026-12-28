@@ -49,7 +49,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   /// Held as fields: dispose() may not touch ref (Riverpod 3), and the stage
   /// mark must be lifted and the screen let go exactly there.
   late final StagePresence _stage;
-  late final ScreenAwake _awake;
+  late final ScreenHold _awake;
 
   /// Live width of the QR rail while the performer drags its handle. Seeded
   /// from the persisted [StageSettings.railWidth] on first paint; committed
@@ -86,7 +86,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _confetti = ConfettiController(
       duration: const Duration(milliseconds: 1400),
     );
-    _awake = ref.read(screenAwakeProvider)..on();
+    _awake = ref.read(screenAwakeProvider).hold();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     // While this screen is visible, this device sees every tip land — mark
     // it so the push fan-out skips exactly this device (StagePresence). The
@@ -102,7 +102,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       onResume: () {
         ref.read(liveSessionProvider.notifier).relayReconnectNow();
         _stage.enter();
-        _awake.on();
+        _awake.renew();
       },
       onHide: _stage.leave,
     );
@@ -118,7 +118,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _stage.leave();
     _lifecycle.dispose();
     _confetti.dispose();
-    _awake.off();
+    _awake.release();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }

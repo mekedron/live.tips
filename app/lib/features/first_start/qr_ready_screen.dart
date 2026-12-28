@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/screen_awake.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
 import '../../domain/tip_method.dart';
@@ -97,10 +98,12 @@ class _QrReadyScreenState extends ConsumerState<QrReadyScreen> {
       }
       setState(() => _starting = true);
       try {
-        await live.start(
-          goalMinor: app.band.lastGoalMinor,
-          requestsOpen: app.band.songRequests.enabled ? true : null,
-        );
+        await ref.read(screenAwakeProvider).during(
+              () => live.start(
+                goalMinor: app.band.lastGoalMinor,
+                requestsOpen: app.band.songRequests.enabled ? true : null,
+              ),
+            );
       } on SessionAlreadyActiveException {
         // It runs on another phone, and Home says so and lets the artist join.
         _home();
