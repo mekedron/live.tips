@@ -319,6 +319,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         session: ended,
         led: false,
         serverKeepsCards: _handOver != null,
+        links: _source.links,
       ));
     }
     await _repo.clearActiveSession(_bandId);
@@ -708,14 +709,18 @@ class CloudSessionCoordinator implements SessionCoordinator {
           ..._settler.tipsOf(_uid, _bandId, except: _sessionId),
         };
 
+  int _paidAtMs(Tip tip) {
+    final report = _source.lastPoll?.reports
+        .where((report) => report.tip.id == tip.id)
+        .firstOrNull;
+    return report?.paidAtMs ?? tip.createdAt.millisecondsSinceEpoch;
+  }
+
   bool _paidBeforeSet(Tip tip) {
     // Stripe's times are whole seconds: the second a set starts in is its own.
     final start =
         (_session?.startedAt.millisecondsSinceEpoch ?? 0) ~/ 1000 * 1000;
-    final report = _source.lastPoll?.reports
-        .where((report) => report.tip.id == tip.id)
-        .firstOrNull;
-    return (report?.paidAtMs ?? tip.createdAt.millisecondsSinceEpoch) < start;
+    return _paidAtMs(tip) < start;
   }
 
   /// Polled tips this device has written into the set.
@@ -734,6 +739,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
     final early = [for (final tip in ours) if (_paidBeforeSet(tip)) tip];
     // The others do not wait for the answer.
     _publish([for (final tip in ours) if (!early.contains(tip)) tip]);
+    // A stopped set of the band still asks Stripe for those paid during it.
+    final all = early.length;
+    early.removeWhere(
+        (tip) => _settler.willAskFor(_uid, _bandId, _paidAtMs(tip)));
+    final left = early.length < all;
     if (early.isNotEmpty) {
       final Set<String> placed;
       try {
@@ -745,7 +755,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       if (_disposed) return;
       _publish([for (final tip in early) if (!placed.contains(tip.id)) tip]);
     }
-    _source.accept();
+    if (!left) _source.accept();
   }
 
   /// The tips of the band's last sets, this one included, from the server.
@@ -1141,6 +1151,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
           session: session,
           led: led,
           serverKeepsCards: _handOver != null,
+          links: _source.links,
         );
     // First of all, before anything can hang. Not for a caller that is about to
     // empty this device: a record holds fans' names, and stays.
