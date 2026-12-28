@@ -341,7 +341,7 @@
   "settings.account_details.replace_link_title": "Ersätta din Stripe-länk?",
   "settings.account_details.save_button": "Spara ändringar",
   "settings.account_details.saved_snack": "Kontouppgifter uppdaterade",
-  "settings.account_details.songs_go_off": "Dina låtpriser angavs i {old}. Låtönskningar stängs av. Kontrollera priserna i {new} och slå sedan på dem igen.",
+  "settings.account_details.songs_go_off": "Dina låtpriser angavs i {old}. Låtönskningar stängs av. Kontrollera priserna i {settings}, under {requests}, och slå sedan på dem igen.",
   "settings.account_details.songs_go_off_confirm": "Byt valuta",
   "settings.account_details.thanks_help": "Visas efter en Stripe-dricks och på din drickssida.",
   "settings.account_details.thanks_label": "Tackhälsning",

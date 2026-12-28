@@ -341,7 +341,7 @@
   "settings.account_details.replace_link_title": "Zastąpić link Stripe?",
   "settings.account_details.save_button": "Zapisz zmiany",
   "settings.account_details.saved_snack": "Zaktualizowano dane konta",
-  "settings.account_details.songs_go_off": "Ceny Twoich piosenek ustawiono w {old}. Zamawianie piosenek zostanie wyłączone. Sprawdź ceny w {new}, a potem włącz je ponownie.",
+  "settings.account_details.songs_go_off": "Ceny Twoich piosenek ustawiono w {old}. Zamawianie piosenek zostanie wyłączone. Sprawdź ceny w sekcji {settings}, w pozycji {requests}, a potem włącz je ponownie.",
   "settings.account_details.songs_go_off_confirm": "Zmień walutę",
   "settings.account_details.thanks_help": "Wyświetlane po napiwku przez Stripe i na Twojej stronie napiwków.",
   "settings.account_details.thanks_label": "Wiadomość z podziękowaniem",

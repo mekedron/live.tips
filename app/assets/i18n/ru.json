@@ -341,7 +341,7 @@
   "settings.account_details.replace_link_title": "Заменить вашу ссылку Stripe?",
   "settings.account_details.save_button": "Сохранить изменения",
   "settings.account_details.saved_snack": "Данные аккаунта обновлены",
-  "settings.account_details.songs_go_off": "Цены на песни были указаны в {old}. Заказы песен выключатся. Проверьте цены в {new} и включите их снова.",
+  "settings.account_details.songs_go_off": "Цены на песни были указаны в {old}. Заказы песен выключатся. Проверьте цены в разделе «{settings}», пункт «{requests}», и включите их снова.",
   "settings.account_details.songs_go_off_confirm": "Сменить валюту",
   "settings.account_details.thanks_help": "Показывается после чаевых через Stripe и на вашей странице чаевых.",
   "settings.account_details.thanks_label": "Сообщение с благодарностью",

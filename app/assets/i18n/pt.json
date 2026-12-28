@@ -341,7 +341,7 @@
   "settings.account_details.replace_link_title": "Substituir o teu link do Stripe?",
   "settings.account_details.save_button": "Guardar alterações",
   "settings.account_details.saved_snack": "Detalhes da conta atualizados",
-  "settings.account_details.songs_go_off": "Os preços das tuas músicas foram definidos em {old}. Os pedidos de músicas serão desligados. Verifica os preços em {new} e volta a ligá-los.",
+  "settings.account_details.songs_go_off": "Os preços das tuas músicas foram definidos em {old}. Os pedidos de músicas serão desligados. Verifica os preços em {settings}, na opção {requests}, e volta a ligá-los.",
   "settings.account_details.songs_go_off_confirm": "Mudar moeda",
   "settings.account_details.thanks_help": "Mostrada após uma gorjeta por Stripe e na tua página de gorjetas.",
   "settings.account_details.thanks_label": "Mensagem de agradecimento",

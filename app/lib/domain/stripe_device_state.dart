@@ -21,6 +21,7 @@ class StripeDeviceState {
     this.reportedTo,
     this.reportedLinks = const [],
     this.reportedAtMs,
+    this.makingSongLinks = false,
   });
 
   /// The tip link (`plink_…`) the key on this device cannot see. While it is
@@ -72,6 +73,10 @@ class StripeDeviceState {
   /// When this device last saw that the band's connection knew all its links.
   final int? reportedAtMs;
 
+  /// The songs get their links after a connect, and that is not finished: the
+  /// app was closed, or there was no connection.
+  final bool makingSongLinks;
+
   /// Whether connection [connectionId] knows all of [links].
   bool knows(String? connectionId, Iterable<String> links) =>
       connectionId != null &&
@@ -116,6 +121,7 @@ class StripeDeviceState {
     String? reportedTo,
     List<String>? reportedLinks,
     int? reportedAtMs,
+    bool? makingSongLinks,
   }) =>
       StripeDeviceState(
         unfitFor: unfitFor == _unset ? this.unfitFor : unfitFor as String?,
@@ -140,6 +146,7 @@ class StripeDeviceState {
         reportedTo: reportedTo ?? this.reportedTo,
         reportedLinks: reportedLinks ?? this.reportedLinks,
         reportedAtMs: reportedAtMs ?? this.reportedAtMs,
+        makingSongLinks: makingSongLinks ?? this.makingSongLinks,
       );
 
   factory StripeDeviceState.fromJson(Map<String, dynamic> json) =>
@@ -171,6 +178,7 @@ class StripeDeviceState {
             if (id is String) id,
         ],
         reportedAtMs: (json['reportedAtMs'] as num?)?.toInt(),
+        makingSongLinks: json['makingSongLinks'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -189,5 +197,6 @@ class StripeDeviceState {
         'reportedTo': ?reportedTo,
         if (reportedLinks.isNotEmpty) 'reportedLinks': reportedLinks,
         'reportedAtMs': ?reportedAtMs,
+        if (makingSongLinks) 'makingSongLinks': true,
       };
 }

@@ -239,6 +239,7 @@ class SongRequestSettings {
     this.defaultPriceMinor = 500,
     this.methods = const [],
     this.songs = const [],
+    this.currency,
   });
 
   /// The relay caps the library at this; the editor refuses the 101st song.
@@ -258,6 +259,17 @@ class SongRequestSettings {
   final List<String> methods;
 
   final List<SongEntry> songs;
+
+  /// What all these prices are numbers in, in lower case. Only the artist moves
+  /// them to another currency, by switching the requests on in it. Null in the
+  /// settings of an app that did not note it: they are in the band's currency
+  /// until that changes ([AppStateNotifier.noteSongCurrency]).
+  final String? currency;
+
+  /// Whether a fan who pays in [other] pays what the artist meant. When not, no
+  /// song may be offered and no link made.
+  bool pricedIn(String other) =>
+      currency == null || currency == other.toLowerCase();
 
   /// Payment-link id → the song its checkout sessions request, for every
   /// song holding a link record — what the Stripe poller matches request
@@ -279,12 +291,14 @@ class SongRequestSettings {
     int? defaultPriceMinor,
     List<String>? methods,
     List<SongEntry>? songs,
+    String? currency,
   }) =>
       SongRequestSettings(
         enabled: enabled ?? this.enabled,
         defaultPriceMinor: defaultPriceMinor ?? this.defaultPriceMinor,
         methods: methods ?? this.methods,
         songs: songs ?? this.songs,
+        currency: currency?.toLowerCase() ?? this.currency,
       );
 
   Map<String, dynamic> toJson() => {
@@ -292,6 +306,7 @@ class SongRequestSettings {
         'defaultPriceMinor': defaultPriceMinor,
         'methods': methods,
         'songs': [for (final song in songs) song.toJson()],
+        'currency': currency,
       };
 
   /// Tolerant like the rest of the settings tree: garbage falls back to the
@@ -301,6 +316,7 @@ class SongRequestSettings {
     final price = json['defaultPriceMinor'];
     final methods = json['methods'];
     final songs = json['songs'];
+    final currency = json['currency'];
     return SongRequestSettings(
       enabled: enabled is bool && enabled,
       defaultPriceMinor: price is num ? price.toInt() : 500,
@@ -313,6 +329,7 @@ class SongRequestSettings {
       songs: songs is List
           ? [for (final s in songs) ?SongEntry.fromJson(s)]
           : const [],
+      currency: currency is String ? currency : null,
     );
   }
 
@@ -321,6 +338,7 @@ class SongRequestSettings {
     if (other is! SongRequestSettings) return false;
     if (other.enabled != enabled ||
         other.defaultPriceMinor != defaultPriceMinor ||
+        other.currency != currency ||
         other.methods.length != methods.length ||
         other.songs.length != songs.length) {
       return false;
@@ -335,6 +353,6 @@ class SongRequestSettings {
   }
 
   @override
-  int get hashCode => Object.hash(
-      enabled, defaultPriceMinor, Object.hashAll(methods), songs.length);
+  int get hashCode => Object.hash(enabled, defaultPriceMinor,
+      Object.hashAll(methods), songs.length, currency);
 }

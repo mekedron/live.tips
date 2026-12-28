@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../domain/song_request_settings.dart';
+import 'stripe_client.dart';
 import 'stripe_hook_api.dart';
 import 'stripe_problem.dart';
 import 'stripe_requests.dart';
@@ -11,6 +12,8 @@ class SongLinkSyncOutcome {
     required this.songs,
     required this.failures,
     required this.capReached,
+    this.tooCheap = const [],
+    this.offline = false,
     this.keyProblem,
   });
 
@@ -29,6 +32,14 @@ class SongLinkSyncOutcome {
   /// record simply take no card requests. Deserves its own message — this
   /// is not transient, and saving again will not fix it.
   final bool capReached;
+
+  /// The titles of songs whose price Stripe does not take, because it is too
+  /// low. Saving again does not help, a higher price does. They are not among
+  /// the [failures].
+  final List<String> tooCheap;
+
+  /// Stripe or live.tips could not be reached, so nothing more was asked.
+  final bool offline;
 
   /// A failure that saving again does not repair: Stripe did not accept the
   /// key, or the key lacks a permission.
@@ -52,9 +63,12 @@ class SongLinkSyncOutcome {
 /// there is no connection nothing more is asked: every song would wait for its
 /// own timeout, and everything else of the account waits for this.
 class StripeSongLinkSync {
-  StripeSongLinkSync(this._requests, {this.announce});
+  StripeSongLinkSync(this._requests, {this.announce, this.capReached = false});
 
   final StripeRequests _requests;
+
+  /// The cap said no to another song before: no new link is asked for.
+  final bool capReached;
 
   /// Tells the server about a fresh link before anybody can pay through it.
   /// Null when there is nobody to tell. A link the server did not accept is
@@ -72,15 +86,10 @@ class StripeSongLinkSync {
           error.details is Map &&
           (error.details as Map)['reason'] == 'song-link-cap';
 
-  /// Whether [sync] would have anything to do at Stripe.
-  static bool changes(List<SongEntry> previousSongs, SongRequestSettings next,
-      String currency) {
-    final kept = {for (final song in next.songs) song.id};
-    return next.songs.any((song) =>
-            !fits(song, next, currency) || song.stripe!.currency == null) ||
-        previousSongs
-            .any((song) => song.stripe != null && !kept.contains(song.id));
-  }
+  /// Whether [sync] would have anything to do at Stripe for [song].
+  static bool concerns(
+          SongEntry song, SongRequestSettings next, String currency) =>
+      !fits(song, next, currency) || song.stripe!.currency == null;
 
   /// Whether the link of [song] sells exactly this song at its price in
   /// [currency], as far as its record says.
@@ -100,7 +109,8 @@ class StripeSongLinkSync {
     required String currency,
   }) async {
     var failures = 0;
-    var capReached = false;
+    var capReached = this.capReached;
+    final tooCheap = <String>[];
     var offline = false;
     StripeProblem? keyProblem;
     void failed(Object e) {
@@ -201,6 +211,8 @@ class StripeSongLinkSync {
       } catch (e) {
         if (isCapError(e)) {
           capReached = true;
+        } else if (e is StripeApiException && e.code == 'amount_too_small') {
+          tooCheap.add(song.title);
         } else {
           failed(e);
         }
@@ -212,6 +224,8 @@ class StripeSongLinkSync {
       songs: songs,
       failures: failures,
       capReached: capReached,
+      tooCheap: tooCheap,
+      offline: offline,
       keyProblem: keyProblem,
     );
   }

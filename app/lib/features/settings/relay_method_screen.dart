@@ -221,7 +221,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
           jarId: page.jarId,
           tipUrl: page.tipUrl,
           artistName: page.artistName,
-          currency: link?.currency ?? page.currency,
+          currency: page.currency,
           message: page.message,
           revolutUsername: values[TipMethod.revolut],
           mobilepayBoxId: values[TipMethod.mobilepay],
@@ -238,7 +238,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
         await answeredSoon(
             notifier.updateRelayJarLocal(repo, app.accountId, updated));
         return value == null ? 'method_removed_snack' : 'method_saved_snack';
-      });
+      }, followsLink: true);
       _finish(s.t('settings.relay_method.$done', {'method': methodLabel}));
     } on BandGone {
       // Deleted meanwhile, and its page with it.

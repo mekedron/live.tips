@@ -225,7 +225,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             child: Text([
               context.s.t('settings.account_details.replace_link_body'),
               if (songsGoOff)
-                songsGoOffText(context.s, app.songCurrency, currency),
+                songsGoOffText(context.s, app.songCurrency),
             ].join('\n\n')),
           ),
           actions: [
@@ -244,7 +244,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       );
       if (ok != true || !mounted) return;
     } else if (songsGoOff) {
-      final ok = await confirmSongsGoOff(context, app.songCurrency, currency);
+      final ok = await confirmSongsGoOff(context, app.songCurrency);
       if (!ok || !mounted) return;
     }
     if (!here()) return lost();

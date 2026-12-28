@@ -341,7 +341,7 @@
   "settings.account_details.replace_link_title": "Skipta um Stripe-hlekkinn þinn?",
   "settings.account_details.save_button": "Vista breytingar",
   "settings.account_details.saved_snack": "Reikningsupplýsingar uppfærðar",
-  "settings.account_details.songs_go_off": "Lagaverðin þín voru sett í {old}. Slökkt verður á óskalögum. Athugaðu verðin í {new} og kveiktu svo aftur á þeim.",
+  "settings.account_details.songs_go_off": "Lagaverðin þín voru sett í {old}. Slökkt verður á óskalögum. Athugaðu verðin í {settings}, undir {requests}, og kveiktu svo aftur á þeim.",
   "settings.account_details.songs_go_off_confirm": "Skipta um gjaldmiðil",
   "settings.account_details.thanks_help": "Birtist eftir Stripe-þjórfé og á þjórfjársíðunni þinni.",
   "settings.account_details.thanks_label": "Þakkarskilaboð",

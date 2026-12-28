@@ -14,8 +14,12 @@ import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
+import 'package:live_tips/data/stripe/stripe_requests.dart';
+import 'package:live_tips/data/stripe/stripe_song_link_sync.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/device_kind.dart';
 import 'package:live_tips/state/auth_providers.dart';
@@ -37,6 +41,7 @@ class FakeStripe {
   final endpoints = <String, Map<String, dynamic>>{};
   final links = <String, Map<String, dynamic>>{};
   final _prices = <String, String?>{};
+  final _amounts = <String, int>{};
   final requests = <({String method, String path, String key})>[];
 
   /// How often the short list of Home was asked for.
@@ -55,6 +60,9 @@ class FakeStripe {
 
   /// Stripe answers reads, and every change with this status.
   int? refusesChanges;
+
+  /// Fixed prices below this one get no payment link.
+  int lowestPrice = 0;
 
   /// Keys that ran out. Stripe says so with another code than for a deleted
   /// one.
@@ -204,6 +212,10 @@ class FakeStripe {
         }
         return (200, {'id': id});
       case ('POST', 'payment_links', null):
+        final amount = _amounts[body['line_items[0][price]']];
+        if (amount != null && amount < lowestPrice) {
+          return _error(400, 'amount_too_small');
+        }
         final id = addLink(
             account: known.account,
             currency: _prices[body['line_items[0][price]']]);
@@ -229,6 +241,9 @@ class FakeStripe {
       case ('POST', 'prices', null):
         final id = 'price_${++_n}';
         _prices[id] = body['currency'];
+        if (body['unit_amount'] case final amount?) {
+          _amounts[id] = int.parse(amount);
+        }
         return (200, {'id': id});
       default:
         return (200, {'id': '${resource}_${++_n}'});
@@ -774,6 +789,36 @@ class StripeDevice {
     displayName: 'Neon Foxes',
     thankYouMessage: 'Thanks',
   );
+
+  /// What the page "Song requests" does with [next] at Stripe and in the app,
+  /// for band [bandId] of [data], or the open one.
+  Future<SongLinkSyncOutcome?> saveSongs(SongRequestSettings next,
+      {AccountDataRepository? data,
+      String? bandId,
+      StripeRequests? requests}) =>
+      _saveSongs(
+          next,
+          data ?? container.read(accountDataRepositoryProvider),
+          bandId ?? app.accountId,
+          requests);
+
+  Future<SongLinkSyncOutcome?> _saveSongs(
+      SongRequestSettings next,
+      AccountDataRepository data,
+      String bandId,
+      StripeRequests? requests) async {
+    requests ??= container.read(stripeRequestsFactoryProvider)();
+    final before = data.readBandSettings(bandId).songRequests.songs;
+    final kept = {for (final song in next.songs) song.id};
+    container
+        .read(appStateProvider.notifier)
+        .saveSongRequests(data, bandId, next)
+        .ignore();
+    return stripe.syncSongLinks(requests, data, bandId, removed: [
+      for (final song in before)
+        if (!kept.contains(song.id)) song,
+    ]);
+  }
 }
 
 /// The database as a device gets to see it whose session can end: from then on

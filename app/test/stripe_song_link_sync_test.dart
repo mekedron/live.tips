@@ -210,7 +210,10 @@ void main() {
               priceMinor: 500, title: 'Yesterday', currency: 'nok')),
     ]);
 
-    expect(StripeSongLinkSync.changes(const [], next, 'nok'), isTrue);
+    expect([
+      for (final song in next.songs)
+        StripeSongLinkSync.concerns(song, next, 'nok'),
+    ], [true, false]);
     final outcome = await StripeSongLinkSync(minter)
         .sync(previousSongs: next.songs, next: next, currency: 'nok');
 
@@ -219,10 +222,7 @@ void main() {
     expect([for (final song in outcome.songs) song.stripe!.paymentLinkId],
         ['plink_1', 'plink_b']);
     expect(outcome.songs.first.stripe!.currency, 'nok');
-    expect(
-        StripeSongLinkSync.changes(
-            const [], next.copyWith(songs: outcome.songs), 'nok'),
-        isFalse);
+    expect(StripeSongLinkSync.concerns(outcome.songs.first, next, 'nok'), isFalse);
   });
 
   test('a record without a currency: Stripe is asked, and only a wrong link is '

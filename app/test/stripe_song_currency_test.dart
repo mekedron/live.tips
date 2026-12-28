@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -11,7 +12,11 @@ import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip_jar.dart';
+import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/onboarding/onboarding_details_screen.dart';
+import 'package:live_tips/features/onboarding/method_select_screen.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
+import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/setup/jar_setup_screen.dart';
@@ -302,6 +307,95 @@ void main() {
     expect(s.w.stripe.links[s.songLinks.first]!['active'], isFalse);
   });
 
+  test('there and back: a link that is in use again stays on', () async {
+    final s = await scene();
+    final gate = Completer<void>();
+    s.w.stripe.onRequest = (path) async {
+      if (s.songLinks.any(path.endsWith)) await gate.future;
+    };
+    await s.save('nok');
+    Future<void> back() async {
+      await s.save('usd');
+      await s.sell(s.requests.copyWith(enabled: true));
+    }
+
+    final done = back();
+    // The saves are through by now, or wait for Stripe's answer.
+    await pumpEventQueue(times: 500);
+    gate.complete();
+    await done;
+    await pumpEventQueue(times: 200);
+    expect(s.page.offers, isTrue);
+    final shown = [
+      for (final song in s.page.config!['songs'] as List)
+        (song as Map)['stripeUrl'] as String,
+    ];
+    expect(shown, hasLength(2));
+    for (final url in shown) {
+      final link = s.w.stripe.links[url.split('/').last]!;
+      expect(link['active'], isTrue, reason: 'fans see $url');
+      expect(link['currency'], 'usd');
+    }
+  });
+
+  for (final again in ['a new song', 'the page alone']) {
+    test('the answer about the new currency is lost, and the network with it: '
+        '$again brings no old number', () async {
+      final s = await scene();
+      var gone = false;
+      s.page
+        ..before = (_) {
+          if (gone) throw http.ClientException('offline');
+        }
+        ..losesAnswerOf = 'updateJarProfile'
+        ..onLost = () => gone = true;
+      await expectLater(s.save('nok'), throwsA(anything));
+      await pumpEventQueue();
+      expect(s.page.profile['currency'], 'nok');
+      expect(s.phone.app.songCurrency, 'usd', reason: 'nobody told the app');
+      gone = false;
+      if (again == 'a new song') {
+        await s.sell(s.requests.copyWith(songs: [
+          ...s.requests.songs,
+          const SongEntry(id: 'sng_c', title: 'Help'),
+        ]));
+      } else {
+        await s.phone.stripe.publishSongs(s.repo, band,
+            last: (page: null, secret: null, requests: s.requests));
+      }
+      expect(s.page.wrongPrice, isFalse);
+      expect(s.page.offers, isTrue);
+      expect(s.page.profile['currency'], 'usd');
+    });
+  }
+
+  test('prices an older app saved get their currency before it changes',
+      () async {
+    final s = await scene();
+    await s.forgetPriceCurrency();
+    await s.breakOff();
+    expect(s.requests.currency, 'usd');
+    expect(s.requests.enabled, isTrue);
+  });
+
+  test('songs in another currency than the page are neither offered nor linked',
+      () async {
+    final s = await scene();
+    final links = s.w.stripe.links.length;
+    await s.sell(s.requests.copyWith(currency: 'nok', songs: [
+      ...s.requests.songs,
+      const SongEntry(id: 'sng_c', title: 'Help'),
+    ]).copyWith(enabled: false));
+    await s.phone.saveSongs(s.requests.copyWith(enabled: true));
+    await s.phone.stripe.publishSongs(s.repo, band,
+        last: (page: null, secret: null, requests: s.requests));
+    expect(s.requests.enabled, isTrue);
+    expect(s.requests.currency, 'nok');
+    expect(s.phone.app.takesSongRequests, isFalse);
+    expect(s.page.offers, isFalse);
+    expect(s.w.stripe.links, hasLength(links));
+  });
+
   group('"Create new tip link" in another currency:', () {
     Future<TipJar> give(_Scene s, {String currency = 'nok'}) async {
       final requests = s.phone.container.read(stripeRequestsFactoryProvider)()!;
@@ -360,6 +454,7 @@ void main() {
         displayName: 'Neon Foxes',
         thankYouMessage: 'Thanks',
       ));
+      await pumpEventQueue(times: 200);
       final links = s.requests.stripeLinkTargets.keys.toList();
       expect(links, hasLength(2));
       expect(s.linksOn, containsAll(links));
@@ -371,11 +466,81 @@ void main() {
       expect(s.page.wrongPrice, isFalse);
     });
 
+    test('what is changed while the songs get their links stays', () async {
+      final s = await scene();
+      await s.phone.stripe.disconnect(band);
+      var off = false;
+      s.w.stripe.onRequest = (path) async {
+        if (off || path != 'products' || s.phone.app.tipJar == null) return;
+        off = true;
+        // "Song requests" on this device, while the connect goes on.
+        final notifier = s.phone.container.read(appStateProvider.notifier);
+        await notifier.saveSongRequests(
+            s.repo,
+            band,
+            s.requests.copyWith(enabled: false, songs: [
+              ...s.requests.songs,
+              const SongEntry(id: 'sng_c', title: 'Help'),
+            ]));
+        unawaited(s.phone.stripe.publishSongs(s.repo, band,
+            last: (page: null, secret: null, requests: s.requests)));
+      };
+      await s.phone.stripe.connect(key, draft: (
+        currency: s.phone.app.currency,
+        displayName: 'Neon Foxes',
+        thankYouMessage: 'T',
+      ));
+      await pumpEventQueue(times: 200);
+      expect(off, isTrue);
+      expect(s.requests.enabled, isFalse);
+      expect(s.requests.songs, hasLength(3));
+      expect(s.page.offers, isFalse);
+    });
+
+    test('nobody waits for the links of the songs', () async {
+      final s = await scene();
+      await s.phone.stripe.disconnect(band);
+      final first = Completer<void>(), second = Completer<void>();
+      var products = 0;
+      s.w.stripe.onRequest = (path) async {
+        if (path != 'products' || s.w.stripe.requests.last.method == 'GET') {
+          return;
+        }
+        // The first is the tip link's own.
+        if (++products == 1) return;
+        await (products == 2 ? first : second).future;
+      };
+      await s.phone.stripe.connect(key, draft: (
+        currency: s.phone.app.currency,
+        displayName: 'Neon Foxes',
+        thankYouMessage: 'T',
+      ));
+      expect(s.phone.app.hasStripe, isTrue);
+      await pumpEventQueue(times: 200);
+      expect(products, 2, reason: 'the first song is under way');
+
+      // One song at a time: the save of the name comes in between.
+      final saved = s.phone.stripe.saveDetails(
+          name: 'Other Foxes',
+          currency: s.phone.app.currency,
+          thankYouMessage: 'T');
+      first.complete();
+      await saved;
+      expect(s.page.profile['artistName'], 'Other Foxes');
+      expect(s.requests.stripeLinkTargets, hasLength(1),
+          reason: 'a finished link is saved at once');
+      second.complete();
+      await pumpEventQueue(times: 200);
+      expect(s.requests.stripeLinkTargets, hasLength(2));
+      expect(s.page.wrongPrice, isFalse);
+    });
+
     test('songs that take no cards get no link', () async {
       final s = await scene();
       await s.sell(s.requests.copyWith(methods: const ['revolut']));
       await s.phone.stripe.disconnect(band);
       await s.phone.stripe.connect(key, draft: StripeDevice.draft);
+      await pumpEventQueue(times: 200);
       expect(s.linksOn, [s.phone.app.tipJar!.paymentLinkId]);
     });
 
@@ -473,7 +638,8 @@ void main() {
 
     final warning = find.textContaining(
         'Your song prices were set in USD. Song requests will be switched off. '
-        'Check the prices in NOK, then switch them on again.');
+        'Check the prices in Settings, under Song requests, then switch them on '
+        'again.');
     final linkWarning = find.textContaining("Stripe can't change a link's");
 
     testWidgets('the artist is told before, and switches them on again',
@@ -520,6 +686,130 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Change currency'));
       await turns(tester);
       expectSongsOff(s, 'nok');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    for (final (old, method) in [
+      (false, TipMethod.monzo),
+      (false, TipMethod.revolut),
+      (true, TipMethod.monzo),
+    ]) {
+      testWidgets(
+          'a change that broke off, then ${method.name} is saved: no song is '
+          'sold for the old number${old ? ', nor in a band from before' : ''}',
+          (tester) async {
+        final s = (await tester.runAsync(() async {
+          final s = await scene();
+          if (old) await s.forgetPriceCurrency();
+          await s.breakOff();
+          return s;
+        }))!;
+        await open(tester, s.phone.container, RelayMethodScreen(method: method));
+        await tester.enterText(find.byType(TextField).first, 'neonfoxes');
+        await tester.pump();
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+        expect(s.page.calls, contains('updateJarProfile'));
+        expect(s.page.profile['currency'], 'nok');
+        expect(s.page.wrongPrice, isFalse);
+        expect(s.page.offers, isFalse);
+        expect(s.phone.app.takesSongRequests, isFalse);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('"Set it up" after a disconnect starts with the currency of the '
+        'band, and another one there switches the songs off', (tester) async {
+      final s = (await tester.runAsync(() async {
+        final s = await scene(currency: 'gbp');
+        await s.phone.stripe.disconnect(band);
+        await s.phone.container
+            .read(appStateProvider.notifier)
+            .clearRelayJar(s.repo, band);
+        await pumpEventQueue();
+        return s;
+      }))!;
+      await open(tester, s.phone.container, const OnboardingDetailsScreen());
+      expect(find.textContaining('GBP — '), findsOneWidget);
+
+      await pick(tester, 'GBP', 'NOK');
+      await tester.tap(find.byType(LtPrimaryButton).last);
+      await turns(tester);
+      final told =
+          find.textContaining('Your song prices were set in GBP.');
+      expect(told, findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await turns(tester);
+      expect(find.byType(OnboardingDetailsScreen), findsOneWidget);
+
+      await tester.tap(find.byType(LtPrimaryButton).last);
+      await turns(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Change currency'));
+      await turns(tester);
+      expect(find.byType(MethodSelectScreen), findsOneWidget);
+      await tester.runAsync(() async {
+        await s.phone.stripe.connect(key, draft: (
+          currency: 'nok',
+          displayName: 'Neon Foxes',
+          thankYouMessage: 'T',
+        ));
+        await pumpEventQueue(times: 200);
+      });
+      expect(s.phone.app.songCurrency, 'nok');
+      expect(s.phone.app.takesSongRequests, isFalse);
+      expect(s.linksOn, [s.phone.app.tipJar!.paymentLinkId]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    for (final what in ['a new song', 'an edited song', 'the default price']) {
+      testWidgets('$what, opened before the currency changed, does not switch '
+          'requests on', (tester) async {
+        final s = (await tester.runAsync(scene))!;
+        await open(tester, s.phone.container, const SongRequestsScreen());
+        await tester.tap(find.text(switch (what) {
+          'a new song' => 'Add a song',
+          'an edited song' => 'Blackbird',
+          _ => 'Default price',
+        }));
+        await turns(tester);
+        // Another device, or a save that was still under way.
+        await tester.runAsync(() => s.save('nok'));
+        await turns(tester);
+        if (what == 'the default price') {
+          await tester.enterText(find.byType(TextField).first, '9');
+        } else {
+          await tester.enterText(find.byType(TextField).first, 'Help');
+        }
+        await tester.pump();
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+        expect(s.requests.enabled, isFalse);
+        expect(s.page.offers, isFalse);
+        expect(s.page.wrongPrice, isFalse);
+        expect(s.requests.songs, hasLength(what == 'a new song' ? 3 : 2));
+        if (what == 'an edited song') {
+          expect(s.requests.songs.first.title, 'Help');
+        }
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('a price that is too low by card is named, with what to do',
+        (tester) async {
+      final s = (await tester.runAsync(() async {
+        final s = await scene();
+        await s.save('nok');
+        s.w.stripe.lowestPrice = 600;
+        return s;
+      }))!;
+      await open(tester, s.phone.container, const SongRequestsScreen());
+      await tester.tap(find.byType(Switch));
+      await turns(tester);
+      expect(
+          find.text('Too low for card payments: Blackbird. '
+              'Set a higher price.'),
+          findsOneWidget);
+      expect(s.requests.stripeLinkTargets, hasLength(1));
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -665,23 +955,35 @@ class _Scene {
 
   /// What the page "Song requests" does with [next].
   Future<void> sell(SongRequestSettings next) async {
-    final before = requests.songs;
     final app = phone.app;
-    final sells = next.enabled && next.methods.contains('stripe');
-    final client = sells
-        ? phone.container.read(stripeRequestsFactoryProvider)()
-        : null;
-    final notifier = phone.container.read(appStateProvider.notifier);
-    await notifier.saveSongRequests(repo, app.accountId, next);
-    await phone.stripe.syncSongLinks(client, repo, app.accountId,
-        previousSongs: before,
-        next: next,
-        currency: app.songCurrency,
-        save: (songs) => notifier.saveSongRequests(
-            repo, app.accountId, next.copyWith(songs: songs)));
+    if (next.enabled && !app.takesSongRequests) {
+      next = next.copyWith(currency: app.songCurrency);
+    }
+    await phone.saveSongs(next);
     await phone.stripe.publishSongs(repo, app.accountId,
         last: (page: app.relayJar, secret: app.relaySecret, requests: next));
     await pumpEventQueue();
+  }
+
+  /// The settings as an app wrote them that did not note what currency the
+  /// prices are in.
+  Future<void> forgetPriceCurrency() async {
+    await phone.container.read(appStateProvider.notifier).saveSongRequests(
+        repo,
+        phone.app.accountId,
+        SongRequestSettings.fromJson(requests.toJson()..remove('currency')));
+    await pumpEventQueue();
+    expect(requests.currency, isNull);
+  }
+
+  /// The change to NOK breaks off after the new tip link was made, and the page
+  /// keeps its currency.
+  Future<void> breakOff() async {
+    page.refuses = 'updateJarProfile';
+    await expectLater(save('nok'), throwsA(anything));
+    await pumpEventQueue();
+    expect(phone.app.tipJar!.currency, 'nok');
+    expect(page.profile['currency'], 'usd');
   }
 
   /// The records as an app wrote them that did not note the currency.
@@ -713,6 +1015,7 @@ class _Page {
   String? refuses;
   String? losesAnswerOf;
   void Function(String name)? before;
+  void Function()? onLost;
 
   /// Songs were on sale while the page had another currency than the one they
   /// were put on sale in.
@@ -751,6 +1054,7 @@ class _Page {
     if (offers && _pricedIn != profile['currency']) wrongPrice = true;
     if (losesAnswerOf == name) {
       losesAnswerOf = null;
+      onLost?.call();
       throw http.ClientException('connection closed');
     }
     return const {};

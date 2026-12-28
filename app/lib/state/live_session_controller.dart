@@ -142,7 +142,7 @@ class LiveSessionController extends Notifier<LiveState?> {
         goalMinor: goalMinor,
         minorPerMajor: minorUnitsPerMajor(app.currency),
       ),
-      requestsOpen: requestsOpen ?? app.band.songRequests.enabled,
+      requestsOpen: requestsOpen ?? app.takesSongRequests,
     );
     unawaited(ref
         .read(appStateProvider.notifier)
@@ -278,7 +278,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     // A FRESH start (never resume or join — their sets already have
     // standings the server owns, #71 Phase 3) also wholesale-clears the
     // previous night's leftover map on a routed jar.
-    if ((session.requestsOpen || app.band.songRequests.enabled) &&
+    if ((session.requestsOpen || app.takesSongRequests) &&
         coordinator.publishesRequests) {
       _publisher?.onOpenChanged(session,
           resetQueue: mode == SessionStartMode.fresh);
@@ -407,7 +407,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     final current = state;
     if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
     if (current.session.requestsOpen ||
-        ref.read(appStateProvider).band.songRequests.enabled) {
+        ref.read(appStateProvider).takesSongRequests) {
       _publisher?.onOpenChanged(current.session);
     }
   }

@@ -87,17 +87,7 @@ void main() {
       ], songs: const [
         SongEntry(id: 'sng_a', title: 'Blackbird')
       ]);
-      final made =
-          await phone.stripe.syncSongLinks(
-              phone.container.read(stripeRequestsFactoryProvider)(),
-              phone.container.read(accountDataRepositoryProvider),
-              StripeWorld.band,
-              previousSongs: const [],
-              next: requests,
-              save: (_) async {});
-      await phone.container.read(appStateProvider.notifier).updateBand(phone
-          .app.band
-          .copyWith(songRequests: requests.copyWith(songs: made!.songs)));
+      await phone.saveSongs(requests);
       tablet = await w.device(id: 'tablet');
     });
     final links = w.stripe.links.length;

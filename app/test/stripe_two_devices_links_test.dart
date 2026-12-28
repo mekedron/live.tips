@@ -92,33 +92,33 @@ void main() {
     done.requests?.close();
   }
 
-  /// The tablet makes a link for a song and saves it once [until] completes.
+  /// Runs [work] once, right before or right after the server's part of [name].
+  void once(String name, Future<void> Function() work, {bool after = false}) {
+    Future<void> hook(String called) async {
+      if (called != name) return;
+      after ? w.liveTips.after = null : w.liveTips.before = null;
+      await work();
+    }
+
+    after ? w.liveTips.after = hook : w.liveTips.before = hook;
+  }
+
+  /// The tablet makes a link for a song. The server knows it, and it is saved
+  /// once [until] completes.
   Future<void> addSong({Future<void>? until}) async {
-    final data = tablet.container.read(accountDataRepositoryProvider);
-    const next = SongRequestSettings(
-        enabled: true,
-        methods: ['stripe'],
-        songs: [SongEntry(id: 'sng_a', title: 'Blackbird')]);
-    await tablet.stripe.syncSongLinks(
-        tablet.container.read(stripeRequestsFactoryProvider)(), data, band,
-        previousSongs: const [], next: next, save: (songs) async {
-      await until;
-      await tablet.container
-          .read(appStateProvider.notifier)
-          .saveSongRequests(data, band, next.copyWith(songs: songs));
-    });
+    if (until != null) once('stripeLinksSync', () => until, after: true);
+    await tablet.saveSongs(
+        const SongRequestSettings(
+            enabled: true,
+            methods: ['stripe'],
+            songs: [SongEntry(id: 'sng_a', title: 'Blackbird')]),
+        bandId: band);
   }
 
   /// The phone saves [next].
   Future<void> save(SongRequestSettings next) async {
     final data = phone.container.read(accountDataRepositoryProvider);
-    await phone.stripe.syncSongLinks(
-        phone.container.read(stripeRequestsFactoryProvider)(), data, band,
-        previousSongs: phone.app.band.songRequests.songs,
-        next: next,
-        save: (songs) => phone.container
-            .read(appStateProvider.notifier)
-            .saveSongRequests(data, band, next.copyWith(songs: songs)));
+    await phone.saveSongs(next, data: data, bandId: band);
   }
 
   Set<String> linked() =>
@@ -130,17 +130,6 @@ void main() {
 
   String songLink() =>
       phone.app.band.songRequests.stripeLinkTargets.keys.single;
-
-  /// Runs [work] once, right before or right after the server's part of [name].
-  void once(String name, Future<void> Function() work, {bool after = false}) {
-    Future<void> hook(String called) async {
-      if (called != name) return;
-      after ? w.liveTips.after = null : w.liveTips.before = null;
-      await work();
-    }
-
-    after ? w.liveTips.after = hook : w.liveTips.before = hook;
-  }
 
   group('a new key on the phone, a new link on the tablet:', () {
     testWidgets('the tip link is saved before the new connection',
@@ -200,7 +189,7 @@ void main() {
         });
         await phone.stripe.connect(newKey, draft: StripeDevice.draft);
       });
-      expect(phone.app.band.songRequests.songs, isEmpty);
+      expect(linked(), isEmpty);
       await during(tester, () async {
         saved.complete();
         await adding;
@@ -707,6 +696,10 @@ void main() {
           looked.complete();
           await connecting;
         });
+        // The connect does not wait for the songs.
+        for (var i = 0; i < 20 && linked().length < count; i++) {
+          await settle(tester);
+        }
         await settle(tester);
         expect(linked(), hasLength(count));
         expect(linked().intersection(old), isEmpty);
@@ -786,9 +779,9 @@ void main() {
         await reached.future;
         await pumpEventQueue();
         phone = await w.device(restarts: phone);
-        expect(linked(), old);
+        expect(linked(), call == 'stripeHookActivate' ? old : isEmpty);
         await phone.stripe.check();
-        await pumpEventQueue();
+        await pumpEventQueue(times: 200);
         expect(linked(), hasLength(3));
         expect(linked().intersection(old), isEmpty);
         expect(counted(), linked());

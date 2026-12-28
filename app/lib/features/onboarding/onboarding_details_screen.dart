@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../settings/songs_go_off_dialog.dart';
 import 'method_select_screen.dart';
 import 'onboarding_flow.dart';
 
@@ -58,8 +59,10 @@ class _OnboardingDetailsScreenState
     // CREATING a profile prefills nothing — the active band is somebody else,
     // and its name is not a suggestion for the new one.
     if (!widget.createsProfile) {
-      _nameController.text =
-          ref.read(appStateProvider).activeAccount?.name ?? '';
+      final app = ref.read(appStateProvider);
+      _nameController.text = app.activeAccount?.name ?? '';
+      // The one it had before its last payment method went.
+      if (!app.demo) _currency = app.ownCurrency ?? _currency;
     }
     // Coming back to this step (or re-adding a band) — prefill from the draft.
     final draft = ref.read(onboardingDraftProvider);
@@ -98,6 +101,13 @@ class _OnboardingDetailsScreenState
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() => _error = context.s.t('onboarding.details.name_required'));
+      return;
+    }
+    final app = ref.read(appStateProvider);
+    if (!_pendingProfile &&
+        app.songsGoOff(_currency) &&
+        (!await confirmSongsGoOff(context, app.songCurrency) ||
+            !mounted)) {
       return;
     }
     // THE mint, and the only one. A fresh cloud account walks in here with no

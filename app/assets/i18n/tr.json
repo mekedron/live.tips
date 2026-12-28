@@ -341,7 +341,7 @@
   "settings.account_details.replace_link_title": "Stripe bağlantın değiştirilsin mi?",
   "settings.account_details.save_button": "Değişiklikleri kaydet",
   "settings.account_details.saved_snack": "Hesap bilgileri güncellendi",
-  "settings.account_details.songs_go_off": "Şarkı fiyatların {old} olarak ayarlanmıştı. Şarkı istekleri kapatılacak. Fiyatları {new} olarak kontrol et, sonra yeniden aç.",
+  "settings.account_details.songs_go_off": "Şarkı fiyatların {old} olarak ayarlanmıştı. Şarkı istekleri kapatılacak. Fiyatları {settings} içinde, {requests} altında kontrol et, sonra yeniden aç.",
   "settings.account_details.songs_go_off_confirm": "Para birimini değiştir",
   "settings.account_details.thanks_help": "Bir Stripe bahşişinden sonra ve bahşiş sayfanda gösterilir.",
   "settings.account_details.thanks_label": "Teşekkür mesajı",

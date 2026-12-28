@@ -341,7 +341,7 @@
   "settings.account_details.replace_link_title": "Erstat dit Stripe-link?",
   "settings.account_details.save_button": "Gem ændringer",
   "settings.account_details.saved_snack": "Kontooplysninger opdateret",
-  "settings.account_details.songs_go_off": "Dine sangpriser blev sat i {old}. Sangønsker bliver slået fra. Tjek priserne i {new}, og slå dem til igen.",
+  "settings.account_details.songs_go_off": "Dine sangpriser blev sat i {old}. Sangønsker bliver slået fra. Tjek priserne i {settings} under {requests}, og slå dem til igen.",
   "settings.account_details.songs_go_off_confirm": "Skift valuta",
   "settings.account_details.thanks_help": "Vises efter en Stripe-drikkeskilling og på din drikkepengeside.",
   "settings.account_details.thanks_label": "Tak-hilsen",

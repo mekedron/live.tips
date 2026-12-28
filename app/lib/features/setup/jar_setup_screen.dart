@@ -106,7 +106,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     final app = ref.read(appStateProvider);
     if (app.accountId != _bandId) return;
     if (app.songsGoOff(_currency) &&
-        !await confirmSongsGoOff(context, app.songCurrency, _currency)) {
+        !await confirmSongsGoOff(context, app.songCurrency)) {
       return;
     }
     if (!mounted || ref.read(appStateProvider).accountId != _bandId) return;

@@ -341,7 +341,7 @@
   "settings.account_details.replace_link_title": "Nahradit tvůj Stripe odkaz?",
   "settings.account_details.save_button": "Uložit změny",
   "settings.account_details.saved_snack": "Údaje účtu aktualizovány",
-  "settings.account_details.songs_go_off": "Ceny tvých písniček byly nastavené v {old}. Písničky na přání se vypnou. Zkontroluj ceny v {new} a pak je znovu zapni.",
+  "settings.account_details.songs_go_off": "Ceny tvých písniček byly nastavené v {old}. Písničky na přání se vypnou. Zkontroluj ceny v sekci {settings}, pod položkou {requests}, a pak je znovu zapni.",
   "settings.account_details.songs_go_off_confirm": "Změnit měnu",
   "settings.account_details.thanks_help": "Zobrazí se po spropitném přes Stripe a na tvé stránce se spropitným.",
   "settings.account_details.thanks_label": "Děkovný vzkaz",

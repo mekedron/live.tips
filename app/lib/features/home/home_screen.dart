@@ -93,7 +93,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // The switch only exists while the feature is enabled; with it disabled
     // the controller's default (off) is the truth.
     final requestsEnabled =
-        ref.read(appStateProvider).band.songRequests.enabled;
+        ref.read(appStateProvider).takesSongRequests;
     try {
       await ref.read(liveSessionProvider.notifier).start(
             goalMinor: _goalMinor,
@@ -157,7 +157,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       goalMinor: _goalMinor,
       currency: app.currency,
       live: live,
-      requestsEnabled: app.band.songRequests.enabled,
+      requestsEnabled: app.takesSongRequests,
       takeRequests: _takeRequests,
       onTakeRequests: (v) => setState(() => _takeRequests = v),
       onEditGoal: () => _editGoal(app.currency),

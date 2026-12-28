@@ -338,19 +338,26 @@ class AppState {
     return effectiveRelayJar?.artistName ?? '';
   }
 
-  String get currency =>
+  String get currency => ownCurrency ?? 'usd';
+
+  /// Null for a band that never had one.
+  String? get ownCurrency =>
       effectiveTipJar?.currency ??
       effectiveRelayJar?.currency ??
-      band.currency ??
-      'usd';
+      band.currency;
 
-  /// What the prices of the band's songs are in: the tip page shows them.
+  /// What fans pay for the band's songs in: the tip page shows them.
   String get songCurrency => relayJar?.currency ?? currency;
+
+  /// Whether fans can request songs. Not while the prices are numbers in another
+  /// currency, whatever the switch was before that changed.
+  bool get takesSongRequests =>
+      band.songRequests.enabled && band.songRequests.pricedIn(songCurrency);
 
   /// Whether the currency [to] switches song requests off that fans can make
   /// now. The artist is told before.
   bool songsGoOff(String to) =>
-      !demo && band.songRequests.enabled && songCurrency != to;
+      !demo && takesSongRequests && songCurrency != to;
 
   /// Whether these details change something at Stripe: what fans see on the
   /// payment page is written there.
@@ -1092,6 +1099,24 @@ class AppStateNotifier extends Notifier<AppState> {
     await saved;
   }
 
+  /// What fans pay for the songs of band [accountId] of [repo] in
+  /// ([AppState.songCurrency]).
+  static String songCurrencyOf(AccountDataRepository repo, String accountId) =>
+      repo.readRelayJar(accountId)?.currency ??
+      repo.readTipJar(accountId)?.currency ??
+      repo.readBandSettings(accountId).currency ??
+      'usd';
+
+  /// Has to run before the currency of band [accountId] of [repo] can change:
+  /// from then on nobody could say what prices without a currency are in.
+  void noteSongCurrency(AccountDataRepository repo, String accountId) {
+    final songs = repo.readBandSettings(accountId).songRequests;
+    if (songs.currency != null || !songs.enabled && songs.songs.isEmpty) return;
+    saveSongRequests(repo, accountId,
+            songs.copyWith(currency: songCurrencyOf(repo, accountId)))
+        .ignore();
+  }
+
   /// Band [accountId] of [repo] keeps [currency] while it has neither a tip link
   /// nor a tip page. Without one it is the currency it has now.
   Future<void> keepCurrency(AccountDataRepository repo, String accountId,
@@ -1100,6 +1125,7 @@ class AppStateNotifier extends Notifier<AppState> {
     final kept = currency ??
         repo.readTipJar(accountId)?.currency ??
         repo.readRelayJar(accountId)?.currency;
+    noteSongCurrency(repo, accountId);
     final band = repo.readBandSettings(accountId);
     if (kept == null || kept == band.currency) return;
     final saved =
