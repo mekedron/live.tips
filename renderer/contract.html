@@ -24,7 +24,7 @@ const [part, parts] = (new URLSearchParams(location.search).get('part') || '1/1'
 
 const STAGE = new URLSearchParams(location.search).get('js') || '../app/assets/stage/stage.js';
 // every file beside stage.js; a scene goes by its name alone
-const FILES = ['cafe', 'concert', 'fair', 'fair-evening', 'fair-set', 'metro', 'pub', 'street', 'vessel-cauldron', 'vessel-chest', 'vessel-guitar-case'];
+const FILES = ['cafe', 'concert', 'fair', 'fair-evening', 'fair-set', 'metro', 'pub', 'street', 'tavern', 'vessel-cauldron', 'vessel-chest', 'vessel-guitar-case'];
 const FILE_NAME = (file) => (file.startsWith('vessel-') ? file : `scene-${file}`) + '.js';
 const FILE_IN = (url) => { const m = /\/(?:scene-([\w-]+)|(vessel-[\w-]+))\.js/.exec(url); return m && (m[1] || m[2]); };
 
@@ -211,7 +211,7 @@ test('the level in the hat never goes backwards while it fills', { pct: 0 }, (s)
   return [...bad, ...settled(s, { banked: 0, level: 0.99, full: 0 })];
 });
 test('20 changes of scene leave nothing on the graphics card', { vessel: 'stage', pct: 0.5, banked: 4 }, async (s) => {
-  const keys = ['metro', 'pub', 'fair', 'fair-evening', 'concert', 'street', 'cafe', 'abstract'];
+  const keys = ['metro', 'pub', 'fair', 'fair-evening', 'concert', 'street', 'cafe', 'tavern', 'abstract'];
   const round = () => { for (const scene of keys) { s.set({ scene }); s.pump(0.2); } };
   round(); await sleep(200); round();
   const a = s.d.gpu; round(); s.pump(0.2); const b = s.d.gpu;
@@ -542,7 +542,7 @@ for (const [name, size, shown] of [['phone', [390, 844], true], ['small phone', 
     return bad;
   });
 }
-for (const [scene, size] of ['street', 'fair-evening'].flatMap((k) => [[390, 844], [1024, 768], [1280, 720]].map((z) => [k, z]))) {
+for (const [scene, size] of ['street', 'fair-evening', 'tavern'].flatMap((k) => [[390, 844], [1024, 768], [1280, 720]].map((z) => [k, z]))) {
   test(`${scene}: money stands out from what is behind it, ${size[0]} wide`, { scene, vessel: 'jar2', pct: 0.6, reduced: true, size, config: { insets: APP } }, (s) => {
     // the height of the money in the picture is found by looking: the first row that is brighter than with an empty vessel
     const rows = () => Array.from({ length: 70 }, (_, i) => lum(s.look([0.47, 0.2 + i * 0.01, 0.06, 0.01])));
@@ -559,7 +559,7 @@ test('street: an empty glass can be seen', { scene: 'street', vessel: 'pint', pc
   return Math.min(...best) >= 3 ? [] : [`the edge has a contrast of ${best.map((v) => v.toFixed(1))}`];
 });
 // ---- what holds in every scene of the new look
-for (const scene of ['concert', 'cafe', 'abstract', 'fair-evening']) {
+for (const scene of ['concert', 'cafe', 'abstract', 'fair-evening', 'tavern']) {
   for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bowl', 'pint']) {
     test(`${scene}: the whole outline of an empty ${vessel} can be seen`, { scene, vessel, pct: 0, reduced: true, size: [1024, 768], config: { insets: APP } }, (s) => {
       s.pump(8);
@@ -910,7 +910,7 @@ test('files: the website fetches only the chosen scene', { scene: 'abstract' }, 
 });
 
 // ---- the first moment
-for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'metro', 'pub', 'street']) {
+for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'metro', 'pub', 'street', 'tavern']) {
   for (const [name, size] of [['phone', [390, 844]], ['upright tablet', [768, 1024]], ['wide screen', [1280, 720]]]) {
     test(`${scene}: nothing stands before the vessel when the stage opens, ${name}`, { scene, vessel: 'jar1', pct: 0.5, size, first: 1 / 30, config: { insets: { top: 150, bottom: 96 } } }, (s) => {
       let worst = 0, at = 0;
@@ -921,7 +921,7 @@ for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'met
 }
 
 // ---- the quality "Low"
-for (const scene of ['pub', 'concert', 'street', 'metro', 'cafe', 'fair', 'fair-evening']) {
+for (const scene of ['pub', 'concert', 'street', 'metro', 'cafe', 'fair', 'fair-evening', 'tavern']) {
   test(`${scene}: "Low" leaves details out, also when it is switched during the show`, { scene, vessel: 'jar1', pct: 0.5, config: { quality: 'high' } }, (s) => {
     const all = s.d.sceneSize; s.set({ quality: 'low' }); s.pump(0.1);
     const low = s.d.sceneSize; s.set({ vessel: 'jar3' }); s.pump(0.1); s.set({ vessel: 'jar1' }); s.pump(0.1); // some things show only beside some vessels

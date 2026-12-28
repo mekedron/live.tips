@@ -23,6 +23,7 @@ characters of a real festival, film, game or company.
 | `street.glb` | Night street: shops, alley, lanterns, crates | live.tips, `models-src/street.py` | as this repository | 2026-12-27 | none |
 | `concert.glb` | Concert stage: flight case, drapes, amplifiers, lamps, guitar, drum | live.tips, `models-src/concert.py` | as this repository | 2026-12-27 | none |
 | `cafe.glb` | Cozy café: table, window, coffee machine, shelves, cat, plants | live.tips, `models-src/cafe.py` | as this repository | 2026-12-27 | none |
+| `tavern.glb` | Tavern: stone walls, fireplace, table, barrels, window, two torches | live.tips, `models-src/tavern.py` | as this repository | 2026-12-28 | none |
 
 The faces of coins and notes, the labels, posters, signs, tiles and wood are drawn in
 code (`money.js`, `labels.js`, `scenes/`). They copy no real coin, note or poster.

@@ -56,6 +56,7 @@ export const SCENE_FILES = {
   street: ['street'],
   metro: ['metro'],
   cafe: ['cafe'],
+  tavern: ['tavern'],
   fair: ['fair-set', 'fair'],
   'fair-evening': ['fair-set', 'fair-evening'],
 };
