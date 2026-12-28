@@ -161,6 +161,8 @@ sealed class StageInMessage {
     if (parsed is! Map) return null;
     final map = Map<String, dynamic>.from(parsed);
     switch (map['type']) {
+      case 'loading':
+        return const StageLoading();
       case 'hello':
         return StageHello((map['protocol'] as num?)?.toInt() ?? 0);
       case 'ready':
@@ -183,6 +185,11 @@ sealed class StageInMessage {
         return null;
     }
   }
+}
+
+/// The page is here, and the stage's own file is still on its way.
+class StageLoading extends StageInMessage {
+  const StageLoading();
 }
 
 class StageHello extends StageInMessage {

@@ -32,7 +32,8 @@ renderer-emitted `goalReached`/`zoneFull` events collapsed into `vesselFull`.
 ## Handshake
 
 ```
-page load ──▶ JS: hello{protocol:2}
+page load ──▶ JS: loading{}      (every 2 s, only while stage.js is on its way)
+          ──▶ JS: hello{protocol:2}
 host      ──▶ init{renderer, config, state}
 JS renders its first frame
 JS        ──▶ ready{}            (host reveals the WebView)
@@ -97,6 +98,7 @@ left, panning the pivot/camera; omitted sides default to 0).
 
 | type | payload | notes |
 |---|---|---|
+| `loading` | — | from `index.html`, every 2 s until `stage.js` is here or failed. The host then waits on, about a minute in all, instead of reloading after 8 s |
 | `hello` | `protocol:2` | on every page load |
 | `ready` | — | first frame rendered |
 | `event` | `kind:'milestone'\|'vesselFull'\|'rolloverDone'`, `jarPct` | cosmetic lifecycle beats (haptics, HUD pulses) — **never accounting input**; the host already banked before commanding the rollover. `vesselFull` fires at capacity, right before the change of vessels |

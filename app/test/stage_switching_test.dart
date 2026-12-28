@@ -385,6 +385,73 @@ void main() {
       },
     );
 
+    group('a stage that takes long', () {
+      late ProviderContainer container;
+
+      Future<void> open(WidgetTester tester) => tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            stageTransportFactoryProvider.overrideWithValue(() => transport),
+          ],
+          child: shell(
+            Consumer(
+              builder: (context, ref, _) {
+                container = ProviderScope.containerOf(context);
+                return WebStage(
+                  renderer: '3d',
+                  snapshot: snap(),
+                  tips: const [],
+                  tipSerial: 0,
+                  config: const StageSettings(),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      Future<void> load(WidgetTester tester, int seconds) async {
+        for (var i = 0; i < seconds; i += 2) {
+          await tester.pump(const Duration(seconds: 2));
+          transport.receive({'type': 'loading'});
+        }
+      }
+
+      testWidgets('is not started again while its file arrives', (
+        tester,
+      ) async {
+        await open(tester);
+        await load(tester, 40);
+        transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+        await tester.pump(const Duration(seconds: 7));
+        transport.receive({'type': 'ready'});
+        await tester.pump(const Duration(seconds: 30));
+        expect(transport.reloads, 0);
+        expect(container.read(stageHealthProvider).webViewBroken, isFalse);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('is given up when the file stays away', (tester) async {
+        await open(tester);
+        await load(tester, 60);
+        expect(transport.reloads, 0);
+        await load(tester, 8);
+        expect(transport.reloads, 1);
+        await load(tester, 8);
+        expect(container.read(stageHealthProvider).webViewBroken, isTrue);
+      });
+
+      testWidgets('without a word is started again after 8 seconds', (
+        tester,
+      ) async {
+        await open(tester);
+        await tester.pump(const Duration(seconds: 8));
+        expect(transport.reloads, 1);
+        await tester.pump(const Duration(seconds: 8));
+        expect(container.read(stageHealthProvider).webViewBroken, isTrue);
+      });
+    });
+
     testWidgets('an auto vessel crosses the bridge resolved, never as "auto"', (
       tester,
     ) async {
