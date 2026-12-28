@@ -8,7 +8,7 @@ import 'news.dart';
 const List<NewsEntry> kNews = [
   NewsEntry(
     id: "medieval-fair",
-    date: "2026-12-27",
+    date: "2026-12-28",
     text: {
       "en": NewsText(
         title: "A medieval fair and a hat for your stage",
@@ -148,6 +148,363 @@ const List<NewsEntry> kNews = [
         body: [
           "На экране «{shell.tab_home}» нажмите «{home.stage_look}». Выберите сцену «{enum.scene.fair}» и сосуд «{enum.vessel.hat}». Ярмарка есть и вечером.",
           "Если вы принимаете доллары, теперь на сцене видны долларовые монеты. Для других валют, кроме евро и доллара, теперь видны нейтральные монеты. Или включите «{settings.stage.gold_title}».",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
+    id: "stripe-key-on-your-devices",
+    date: "2026-12-28",
+    important: true,
+    audience: {NewsAudience.stripeOnServer},
+    action: NewsAction.stripeKeyMove,
+    withKeyMove: true,
+    text: {
+      "en": NewsText(
+        title: "Connect Stripe again",
+        summary: "Soon only your own devices will keep the key to your Stripe account. Connecting again takes about two minutes.",
+        button: "Connect Stripe",
+        body: [
+          "This is for you if you take card tips with Stripe and use live.tips with an account, also as a guest. We kept the key to your Stripe account for you. Once you connect again, only your own devices keep it. What we do not have, nobody can take from us.",
+          "The app opens Stripe's page for you, already filled in. Create a new key there, copy it and paste it into the app. When it works, we delete the old key we kept, and the app tells you which old key to delete in Stripe.",
+          "Your printed QR codes and your tip link stay the same.",
+          "Update live.tips on all your devices. In an old version, two lists look empty after the move: “{home.recent_tips}”, and “{history.tab_tips}” in “{shell.tab_history}”. No tip is lost, and your sets and totals stay correct.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Verbinde Stripe neu",
+        summary: "Bald bewahren nur noch deine eigenen Geräte den Schlüssel zu deinem Stripe-Konto auf. Das neue Verbinden dauert etwa zwei Minuten.",
+        button: "Stripe verbinden",
+        body: [
+          "Das betrifft dich, wenn du Kartentrinkgelder mit Stripe annimmst und live.tips mit einem Konto nutzt, auch als Gast. Wir haben den Schlüssel zu deinem Stripe-Konto für dich aufbewahrt. Sobald du Stripe neu verbindest, bewahren ihn nur deine eigenen Geräte auf. Was wir nicht haben, kann uns niemand wegnehmen.",
+          "Die App öffnet die Seite von Stripe für dich, schon ausgefüllt. Erstelle dort einen neuen Schlüssel, kopiere ihn und füge ihn in die App ein. Wenn er funktioniert, löschen wir den alten Schlüssel, den wir aufbewahrt haben, und die App sagt dir, welchen alten Schlüssel du in Stripe löschen sollst.",
+          "Deine ausgedruckten QR-Codes und dein Trinkgeld-Link bleiben gleich.",
+          "Aktualisiere live.tips auf allen deinen Geräten. In einer alten Version sehen zwei Listen nach dem Umzug leer aus: „{home.recent_tips}“ sowie „{history.tab_tips}“ unter „{shell.tab_history}“. Kein Trinkgeld geht verloren, und deine Sets und Summen bleiben richtig.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Reconnectez Stripe",
+        summary: "Bientôt, seuls vos propres appareils conserveront la clé de votre compte Stripe. Reconnecter Stripe prend environ deux minutes.",
+        button: "Connecter Stripe",
+        body: [
+          "Cela vous concerne si vous recevez des pourboires par carte avec Stripe et utilisez live.tips avec un compte, même invité. Nous avons conservé pour vous la clé de votre compte Stripe. Dès que vous reconnectez Stripe, seuls vos propres appareils la conservent. Ce que nous n'avons pas, personne ne peut nous le prendre.",
+          "L'app ouvre pour vous la page de Stripe, déjà remplie. Créez-y une nouvelle clé, copiez-la et collez-la dans l'app. Quand elle fonctionne, nous supprimons l'ancienne clé que nous conservions, et l'app vous dit quelle ancienne clé supprimer dans Stripe.",
+          "Vos QR codes imprimés et votre lien de pourboire restent les mêmes.",
+          "Mettez à jour live.tips sur tous vos appareils. Dans une ancienne version, deux listes semblent vides après le changement : « {home.recent_tips} », et « {history.tab_tips} » dans « {shell.tab_history} ». Aucun pourboire n'est perdu, et vos sets et vos totaux restent corrects.",
+        ],
+      ),
+      "es": NewsText(
+        title: "Vuelve a conectar Stripe",
+        summary: "Pronto solo tus propios dispositivos guardarán la clave de tu cuenta de Stripe. Volver a conectar lleva unos dos minutos.",
+        button: "Conectar Stripe",
+        body: [
+          "Esto es para ti si recibes propinas con tarjeta con Stripe y usas live.tips con una cuenta, también de invitado. Hemos guardado por ti la clave de tu cuenta de Stripe. En cuanto vuelves a conectar Stripe, solo la guardan tus propios dispositivos. Lo que no tenemos, nadie nos lo puede quitar.",
+          "La app te abre la página de Stripe, ya rellenada. Crea allí una clave nueva, cópiala y pégala en la app. Cuando funciona, borramos la clave antigua que guardábamos, y la app te dice qué clave antigua debes borrar en Stripe.",
+          "Tus códigos QR impresos y tu enlace de propinas siguen siendo los mismos.",
+          "Actualiza live.tips en todos tus dispositivos. En una versión antigua, dos listas se ven vacías después del cambio: «{home.recent_tips}», y «{history.tab_tips}» en «{shell.tab_history}». No se pierde ninguna propina, y tus sets y totales siguen siendo correctos.",
+        ],
+      ),
+      "it": NewsText(
+        title: "Ricollega Stripe",
+        summary: "Presto solo i tuoi dispositivi conserveranno la chiave del tuo account Stripe. Ricollegare Stripe richiede circa due minuti.",
+        button: "Collega Stripe",
+        body: [
+          "Riguarda te se ricevi mance con carta tramite Stripe e usi live.tips con un account, anche come ospite. Abbiamo conservato per te la chiave del tuo account Stripe. Una volta che ricolleghi Stripe, la conservano solo i tuoi dispositivi. Quello che non abbiamo, nessuno può portarcelo via.",
+          "L'app ti apre la pagina di Stripe, già compilata. Crea lì una nuova chiave, copiala e incollala nell'app. Quando funziona, eliminiamo la vecchia chiave che conservavamo, e l'app ti dice quale vecchia chiave eliminare in Stripe.",
+          "I tuoi QR code stampati e il tuo link per le mance restano gli stessi.",
+          "Aggiorna live.tips su tutti i tuoi dispositivi. In una vecchia versione, due elenchi sembrano vuoti dopo il passaggio: “{home.recent_tips}”, e “{history.tab_tips}” in “{shell.tab_history}”. Nessuna mancia va persa, e i tuoi set e i totali restano corretti.",
+        ],
+      ),
+      "pt": NewsText(
+        title: "Liga o Stripe de novo",
+        summary: "Em breve, só os teus próprios dispositivos vão guardar a chave da tua conta Stripe. Ligar de novo demora cerca de dois minutos.",
+        button: "Ligar o Stripe",
+        body: [
+          "Isto é para ti se recebes gorjetas por cartão com o Stripe e usas o live.tips com uma conta, também como convidado. Temos guardado por ti a chave da tua conta Stripe. Assim que ligas o Stripe de novo, só os teus próprios dispositivos a guardam. O que não temos, ninguém nos pode tirar.",
+          "A app abre-te a página do Stripe, já preenchida. Cria lá uma chave nova, copia-a e cola-a na app. Quando funciona, apagamos a chave antiga que guardávamos, e a app diz-te que chave antiga deves apagar no Stripe.",
+          "Os teus códigos QR impressos e o teu link de gorjetas continuam iguais.",
+          "Atualiza o live.tips em todos os teus dispositivos. Numa versão antiga, duas listas parecem vazias depois da mudança: «{home.recent_tips}», e «{history.tab_tips}» em «{shell.tab_history}». Nenhuma gorjeta se perde, e as tuas atuações e os teus totais continuam corretos.",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Koppel Stripe opnieuw",
+        summary: "Binnenkort bewaren alleen je eigen apparaten de sleutel van je Stripe-account. Opnieuw koppelen duurt ongeveer twee minuten.",
+        button: "Stripe koppelen",
+        body: [
+          "Dit is voor jou als je kaartfooien ontvangt met Stripe en live.tips gebruikt met een account, ook als gast. We bewaarden de sleutel van je Stripe-account voor je. Zodra je opnieuw koppelt, bewaren alleen je eigen apparaten hem. Wat wij niet hebben, kan niemand van ons afpakken.",
+          "De app opent de pagina van Stripe voor je, al ingevuld. Maak daar een nieuwe sleutel aan, kopieer hem en plak hem in de app. Als hij werkt, verwijderen wij de oude sleutel die we bewaarden, en de app vertelt je welke oude sleutel je in Stripe moet verwijderen.",
+          "Je gedrukte QR-codes en je fooienlink blijven hetzelfde.",
+          "Werk live.tips bij op al je apparaten. In een oude versie lijken twee lijsten leeg na de verhuizing: “{home.recent_tips}”, en “{history.tab_tips}” in “{shell.tab_history}”. Er gaat geen fooi verloren, en je sets en totalen blijven kloppen.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Podłącz Stripe ponownie",
+        summary: "Wkrótce tylko Twoje własne urządzenia będą przechowywać klucz do Twojego konta Stripe. Ponowne podłączenie zajmuje około dwóch minut.",
+        button: "Podłącz Stripe",
+        body: [
+          "To dla Ciebie, jeśli przyjmujesz napiwki kartą przez Stripe i używasz live.tips z kontem, także jako gość. Przechowywaliśmy za Ciebie klucz do Twojego konta Stripe. Gdy podłączysz Stripe ponownie, będą go przechowywać tylko Twoje własne urządzenia. Tego, czego nie mamy, nikt nie może nam zabrać.",
+          "Aplikacja otworzy Ci stronę Stripe, już wypełnioną. Utwórz tam nowy klucz, skopiuj go i wklej do aplikacji. Gdy zadziała, usuniemy stary klucz, który przechowywaliśmy, a aplikacja powie Ci, który stary klucz usunąć w Stripe.",
+          "Twoje wydrukowane kody QR i Twój link do napiwków pozostają takie same.",
+          "Zaktualizuj live.tips na wszystkich swoich urządzeniach. W starej wersji dwie listy wyglądają po przeniesieniu na puste: „{home.recent_tips}” oraz „{history.tab_tips}” w sekcji „{shell.tab_history}”. Żaden napiwek nie ginie, a Twoje sesje i sumy pozostają poprawne.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Підключіть Stripe знову",
+        summary: "Незабаром ключ від вашого акаунта Stripe зберігатимуть лише ваші власні пристрої. Повторне підключення займе приблизно дві хвилини.",
+        button: "Підключити Stripe",
+        body: [
+          "Це стосується вас, якщо ви приймаєте чайові карткою через Stripe і користуєтеся live.tips з акаунтом, зокрема гостьовим. Ми зберігали за вас ключ від вашого акаунта Stripe. Щойно ви підключите Stripe знову, його зберігатимуть лише ваші власні пристрої. Чого ми не маємо, того ніхто не може в нас забрати.",
+          "Застосунок відкриє для вас сторінку Stripe, уже заповнену. Створіть там новий ключ, скопіюйте його і вставте в застосунок. Коли він запрацює, ми видалимо старий ключ, який зберігали, а застосунок скаже вам, який старий ключ видалити у Stripe.",
+          "Ваші надруковані QR-коди й ваше посилання для чайових лишаються тими самими.",
+          "Оновіть live.tips на всіх своїх пристроях. У старій версії після перенесення два списки виглядають порожніми: «{home.recent_tips}», а також «{history.tab_tips}» у розділі «{shell.tab_history}». Жодні чайові не губляться, а ваші сети й підсумки лишаються правильними.",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Připoj Stripe znovu",
+        summary: "Klíč k tvému účtu Stripe budou brzy uchovávat jen tvá vlastní zařízení. Nové připojení zabere asi dvě minuty.",
+        button: "Připojit Stripe",
+        body: [
+          "Týká se tě to, pokud přijímáš spropitné kartou přes Stripe a používáš live.tips s účtem, i jako host. Klíč k tvému účtu Stripe jsme uchovávali za tebe. Jakmile Stripe připojíš znovu, uchovávají ho jen tvá vlastní zařízení. Co nemáme, to nám nikdo nemůže vzít.",
+          "Aplikace ti otevře stránku Stripe, už předvyplněnou. Vytvoř si tam nový klíč, zkopíruj ho a vlož do aplikace. Až bude fungovat, smažeme starý klíč, který jsme uchovávali, a aplikace ti řekne, který starý klíč máš smazat ve Stripe.",
+          "Tvé vytištěné QR kódy a tvůj odkaz na spropitné zůstávají stejné.",
+          "Aktualizuj live.tips na všech svých zařízeních. Ve staré verzi vypadají po přesunu prázdně dva seznamy: „{home.recent_tips}“ a také „{history.tab_tips}“ v sekci „{shell.tab_history}“. Žádné spropitné se neztratí a tvé sety i součty zůstanou správné.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "Csatlakoztasd újra a Stripe-ot",
+        summary: "Hamarosan csak a saját készülékeid őrzik a Stripe-fiókod kulcsát. Az újracsatlakoztatás körülbelül két percig tart.",
+        button: "Stripe csatlakoztatása",
+        body: [
+          "Ez neked szól, ha a Stripe-pal fogadsz kártyás borravalót, és fiókkal használod a live.tipset, akár vendégként is. Eddig mi őriztük helyetted a Stripe-fiókod kulcsát. Ha újra csatlakoztatod a Stripe-ot, már csak a saját készülékeid őrzik. Ami nincs nálunk, azt senki sem veheti el tőlünk.",
+          "Az alkalmazás megnyitja neked a Stripe oldalát, már kitöltve. Hozz létre ott egy új kulcsot, másold ki, és illeszd be az alkalmazásba. Amikor működik, töröljük a nálunk őrzött régi kulcsot, és az alkalmazás megmondja, melyik régi kulcsot töröld a Stripe-ban.",
+          "A kinyomtatott QR-kódjaid és a borravalólinked nem változnak.",
+          "Frissítsd a live.tips-et minden készülékeden. Egy régi verzióban két lista üresnek látszik az áthelyezés után: a „{home.recent_tips}”, valamint az „{shell.tab_history}” alatti „{history.tab_tips}”. Egyetlen borravaló sem vész el, a fellépéseid és az összegeid helyesek maradnak.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Conectează Stripe din nou",
+        summary: "În curând, doar propriile tale dispozitive vor păstra cheia contului tău Stripe. Reconectarea durează cam două minute.",
+        button: "Conectează Stripe",
+        body: [
+          "Este pentru tine dacă primești bacșișuri cu cardul prin Stripe și folosești live.tips cu un cont, chiar și ca invitat. Am păstrat pentru tine cheia contului tău Stripe. După ce conectezi Stripe din nou, doar propriile tale dispozitive o păstrează. Ce nu avem, nimeni nu ne poate lua.",
+          "Aplicația îți deschide pagina Stripe, deja completată. Creează acolo o cheie nouă, copiaz-o și lipește-o în aplicație. Când funcționează, ștergem cheia veche pe care am păstrat-o, iar aplicația îți spune ce cheie veche să ștergi din Stripe.",
+          "Codurile tale QR tipărite și linkul tău de bacșiș rămân aceleași.",
+          "Actualizează live.tips pe toate dispozitivele tale. Într-o versiune veche, două liste par goale după mutare: „{home.recent_tips}”, precum și „{history.tab_tips}” din „{shell.tab_history}”. Niciun bacșiș nu se pierde, iar seturile și totalurile tale rămân corecte.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Σύνδεσε ξανά το Stripe",
+        summary: "Σύντομα μόνο οι δικές σου συσκευές θα κρατούν το κλειδί του λογαριασμού σου Stripe. Η νέα σύνδεση χρειάζεται περίπου δύο λεπτά.",
+        button: "Σύνδεση Stripe",
+        body: [
+          "Αυτό σε αφορά αν δέχεσαι φιλοδωρήματα με κάρτα μέσω Stripe και χρησιμοποιείς το live.tips με λογαριασμό, ακόμη και ως επισκέπτης. Κρατούσαμε για σένα το κλειδί του λογαριασμού σου Stripe. Μόλις συνδέσεις ξανά το Stripe, το κρατούν μόνο οι δικές σου συσκευές. Ό,τι δεν έχουμε, κανείς δεν μπορεί να μας το πάρει.",
+          "Η εφαρμογή ανοίγει για σένα τη σελίδα του Stripe, ήδη συμπληρωμένη. Δημιούργησε εκεί ένα νέο κλειδί, αντίγραψέ το και επικόλλησέ το στην εφαρμογή. Όταν λειτουργήσει, διαγράφουμε το παλιό κλειδί που κρατούσαμε, και η εφαρμογή σού λέει ποιο παλιό κλειδί να διαγράψεις στο Stripe.",
+          "Τα τυπωμένα QR codes σου και ο σύνδεσμος φιλοδωρημάτων σου μένουν ίδια.",
+          "Ενημέρωσε το live.tips σε όλες τις συσκευές σου. Σε παλιά έκδοση, δύο λίστες φαίνονται άδειες μετά τη μεταφορά: «{home.recent_tips}», και «{history.tab_tips}» στο «{shell.tab_history}». Κανένα φιλοδώρημα δεν χάνεται, και τα σετ και τα σύνολά σου μένουν σωστά.",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Stripe'ı yeniden bağla",
+        summary: "Yakında Stripe hesabının anahtarını yalnızca kendi cihazların saklayacak. Yeniden bağlamak yaklaşık iki dakika sürer.",
+        button: "Stripe'ı bağla",
+        body: [
+          "Stripe ile kart bahşişi alıyor ve live.tips'i bir hesapla, misafir olarak bile kullanıyorsan bu seni ilgilendirir. Stripe hesabının anahtarını senin için biz sakladık. Stripe'ı yeniden bağladığında onu yalnızca kendi cihazların saklar. Bizde olmayanı kimse bizden alamaz.",
+          "Uygulama, Stripe'ın sayfasını senin için önceden doldurulmuş olarak açar. Orada yeni bir anahtar oluştur, kopyala ve uygulamaya yapıştır. Çalışınca bizde duran eski anahtarı sileriz ve uygulama sana Stripe'ta hangi eski anahtarı sileceğini söyler.",
+          "Yazdırılmış QR kodların ve bahşiş bağlantın aynı kalır.",
+          "live.tips'i tüm cihazlarında güncelle. Eski bir sürümde taşımadan sonra iki liste boş görünür: “{home.recent_tips}” ve “{shell.tab_history}” içindeki “{history.tab_tips}”. Hiçbir bahşiş kaybolmaz, setlerin ve toplamların doğru kalır.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Koppla Stripe igen",
+        summary: "Snart är det bara dina egna enheter som sparar nyckeln till ditt Stripe-konto. Det tar ungefär två minuter att koppla igen.",
+        button: "Koppla Stripe",
+        body: [
+          "Det här gäller dig som tar emot kortdricks med Stripe och använder live.tips med ett konto, även som gäst. Vi har sparat nyckeln till ditt Stripe-konto åt dig. När du har kopplat igen är det bara dina egna enheter som sparar den. Det vi inte har kan ingen ta från oss.",
+          "Appen öppnar Stripes sida åt dig, redan ifylld. Skapa en ny nyckel där, kopiera den och klistra in den i appen. När den fungerar raderar vi den gamla nyckeln som vi sparade, och appen berättar vilken gammal nyckel du ska radera i Stripe.",
+          "Dina utskrivna QR-koder och din dricks-länk är desamma som förut.",
+          "Uppdatera live.tips på alla dina enheter. I en gammal version ser två listor tomma ut efter flytten: ”{home.recent_tips}”, och ”{history.tab_tips}” i ”{shell.tab_history}”. Ingen dricks går förlorad, och dina set och summor stämmer fortfarande.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Forbind Stripe igen",
+        summary: "Snart er det kun dine egne enheder, der opbevarer nøglen til din Stripe-konto. Det tager cirka to minutter at forbinde igen.",
+        button: "Forbind Stripe",
+        body: [
+          "Dette er til dig, hvis du modtager kortdrikkepenge med Stripe og bruger live.tips med en konto, også som gæst. Vi har opbevaret nøglen til din Stripe-konto for dig. Når du har forbundet igen, er det kun dine egne enheder, der opbevarer den. Det, vi ikke har, kan ingen tage fra os.",
+          "Appen åbner Stripes side for dig, allerede udfyldt. Opret en ny nøgle dér, kopiér den, og indsæt den i appen. Når den virker, sletter vi den gamle nøgle, vi opbevarede, og appen fortæller dig, hvilken gammel nøgle du skal slette i Stripe.",
+          "Dine printede QR-koder og dit drikkepengelink er de samme som før.",
+          "Opdater live.tips på alle dine enheder. I en gammel version ser to lister tomme ud efter flytningen: “{home.recent_tips}”, og “{history.tab_tips}” i “{shell.tab_history}”. Ingen drikkepenge går tabt, og dine sæt og totaler er stadig korrekte.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Koble til Stripe på nytt",
+        summary: "Snart er det bare dine egne enheter som oppbevarer nøkkelen til Stripe-kontoen din. Det tar omtrent to minutter å koble til på nytt.",
+        button: "Koble til Stripe",
+        body: [
+          "Dette gjelder deg hvis du tar imot korttips med Stripe og bruker live.tips med en konto, også som gjest. Vi har oppbevart nøkkelen til Stripe-kontoen din for deg. Når du har koblet til på nytt, er det bare dine egne enheter som oppbevarer den. Det vi ikke har, kan ingen ta fra oss.",
+          "Appen åpner siden hos Stripe for deg, allerede fylt ut. Lag en ny nøkkel der, kopier den og lim den inn i appen. Når den virker, sletter vi den gamle nøkkelen som vi oppbevarte, og appen forteller deg hvilken gammel nøkkel du skal slette i Stripe.",
+          "De trykte QR-kodene dine og tipslenken din er de samme som før.",
+          "Oppdater live.tips på alle enhetene dine. I en gammel versjon ser to lister tomme ut etter flyttingen: «{home.recent_tips}», og «{history.tab_tips}» i «{shell.tab_history}». Ingen tips går tapt, og settene og totalsummene dine stemmer fortsatt.",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Yhdistä Stripe uudelleen",
+        summary: "Pian vain omat laitteesi säilyttävät Stripe-tilisi avaimen. Uudelleen yhdistämiseen menee noin kaksi minuuttia.",
+        button: "Yhdistä Stripe",
+        body: [
+          "Tämä koskee sinua, jos otat vastaan korttitippejä Stripellä ja käytät live.tipsiä tilin kanssa, myös vieraana. Olemme säilyttäneet Stripe-tilisi avainta puolestasi. Kun yhdistät uudelleen, vain omat laitteesi säilyttävät sen. Mitä meillä ei ole, sitä kukaan ei voi meiltä viedä.",
+          "Sovellus avaa Stripen sivun puolestasi, valmiiksi täytettynä. Luo siellä uusi avain, kopioi se ja liitä se sovellukseen. Kun se toimii, poistamme vanhan avaimen, jota säilytimme, ja sovellus kertoo, mikä vanha avain sinun pitää poistaa Stripessä.",
+          "Tulostetut QR-koodisi ja tippilinkkisi pysyvät samoina.",
+          "Päivitä live.tips kaikilla laitteillasi. Vanhassa versiossa kaksi luetteloa näyttää siirron jälkeen tyhjiltä: ”{home.recent_tips}” sekä ”{history.tab_tips}” kohdassa ”{shell.tab_history}”. Yhtään tippiä ei katoa, ja settisi ja summasi pysyvät oikeina.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Tengdu Stripe aftur",
+        summary: "Bráðum geyma aðeins þín eigin tæki lykilinn að Stripe-reikningnum þínum. Það tekur um tvær mínútur að tengja aftur.",
+        button: "Tengja Stripe",
+        body: [
+          "Þetta á við um þig ef þú tekur við kortaþjórfé með Stripe og notar live.tips með aðgangi, líka sem gestur. Við höfum geymt lykilinn að Stripe-reikningnum þínum fyrir þig. Þegar þú hefur tengt aftur geyma aðeins þín eigin tæki hann. Það sem við höfum ekki getur enginn tekið frá okkur.",
+          "Appið opnar síðu Stripe fyrir þig, þegar útfyllta. Búðu til nýjan lykil þar, afritaðu hann og límdu hann inn í appið. Þegar hann virkar eyðum við gamla lyklinum sem við geymdum, og appið segir þér hvaða gamla lykli þú átt að eyða í Stripe.",
+          "Prentuðu QR-kóðarnir þínir og þjórféhlekkurinn þinn haldast óbreyttir.",
+          "Uppfærðu live.tips í öllum tækjunum þínum. Í gamalli útgáfu virðast tveir listar tómir eftir flutninginn: „{home.recent_tips}“, og „{history.tab_tips}“ undir „{shell.tab_history}“. Ekkert þjórfé glatast, og settin þín og samtölur haldast rétt.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Подключите Stripe снова",
+        summary: "Скоро ключ от вашего аккаунта Stripe будут хранить только ваши собственные устройства. Новое подключение займёт около двух минут.",
+        button: "Подключить Stripe",
+        body: [
+          "Это касается вас, если вы принимаете чаевые картой через Stripe и пользуетесь live.tips с аккаунтом, в том числе гостевым. Мы хранили за вас ключ от вашего аккаунта Stripe. Как только вы подключите Stripe снова, его будут хранить только ваши собственные устройства. Чего у нас нет, того никто не может у нас забрать.",
+          "Приложение откроет для вас страницу Stripe, уже заполненную. Создайте там новый ключ, скопируйте его и вставьте в приложение. Когда он заработает, мы удалим старый ключ, который хранили, а приложение подскажет, какой старый ключ удалить в Stripe.",
+          "Ваши напечатанные QR-коды и ваша ссылка для чаевых остаются прежними.",
+          "Обновите live.tips на всех своих устройствах. В старой версии после переноса два списка выглядят пустыми: «{home.recent_tips}», а также «{history.tab_tips}» в разделе «{shell.tab_history}». Никакие чаевые не теряются, а ваши сеты и итоги остаются верными.",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
+    id: "tips-without-sign-in",
+    date: "2026-12-27",
+    audience: {NewsAudience.account},
+    text: {
+      "en": NewsText(
+        title: "Tips show up without Apple or Google",
+        body: [
+          "Do you use an account without Apple or Google? Tips through Revolut, MobilePay and Monzo now show up on the stage and in {shell.tab_history}.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Trinkgeld auch ohne Apple oder Google",
+        body: [
+          "Nutzt du ein Konto ohne Apple oder Google? Trinkgeld über Revolut, MobilePay und Monzo erscheint jetzt auf der Bühne und unter „{shell.tab_history}“.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Vos pourboires s’affichent sans Apple ni Google",
+        body: [
+          "Vous utilisez un compte sans Apple ni Google ? Les pourboires par Revolut, MobilePay et Monzo s’affichent désormais sur scène et dans « {shell.tab_history} ».",
+        ],
+      ),
+      "es": NewsText(
+        title: "Tus propinas aparecen sin Apple ni Google",
+        body: [
+          "¿Usas una cuenta sin Apple ni Google? Las propinas por Revolut, MobilePay y Monzo ya aparecen en el escenario y en «{shell.tab_history}».",
+        ],
+      ),
+      "it": NewsText(
+        title: "Le mance compaiono anche senza Apple o Google",
+        body: [
+          "Usi un account senza Apple o Google? Le mance con Revolut, MobilePay e Monzo ora compaiono sul palco e in «{shell.tab_history}».",
+        ],
+      ),
+      "pt": NewsText(
+        title: "As gorjetas aparecem sem Apple nem Google",
+        body: [
+          "Usas uma conta sem Apple nem Google? As gorjetas por Revolut, MobilePay e Monzo já aparecem no palco e em «{shell.tab_history}».",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Fooien verschijnen ook zonder Apple of Google",
+        body: [
+          "Gebruik je een account zonder Apple of Google? Fooien via Revolut, MobilePay en Monzo verschijnen nu op het podium en bij ‘{shell.tab_history}’.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Napiwki widać też bez Apple i Google",
+        body: [
+          "Używasz konta bez Apple i Google? Napiwki przez Revolut, MobilePay i Monzo pojawiają się teraz na scenie i w sekcji „{shell.tab_history}”.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Чайові видно й без Apple чи Google",
+        body: [
+          "Користуєтеся обліковим записом без Apple чи Google? Чайові через Revolut, MobilePay і Monzo тепер з’являються на сцені та в розділі «{shell.tab_history}».",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Spropitné uvidíš i bez Applu a Googlu",
+        body: [
+          "Používáš účet bez Applu a Googlu? Spropitné přes Revolut, MobilePay a Monzo se teď ukáže na pódiu i v sekci „{shell.tab_history}“.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "A borravaló Apple és Google nélkül is megjelenik",
+        body: [
+          "Apple és Google nélküli fiókot használsz? A Revoluttal, MobilePayjel és Monzóval adott borravaló mostantól megjelenik a színpadon és itt: „{shell.tab_history}”.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Bacșișurile apar și fără Apple sau Google",
+        body: [
+          "Folosești un cont fără Apple sau Google? Bacșișurile prin Revolut, MobilePay și Monzo apar acum pe scenă și în „{shell.tab_history}”.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Τα φιλοδωρήματα εμφανίζονται και χωρίς Apple ή Google",
+        body: [
+          "Χρησιμοποιείς λογαριασμό χωρίς Apple ή Google; Τα φιλοδωρήματα μέσω Revolut, MobilePay και Monzo εμφανίζονται πλέον στη σκηνή και στην ενότητα «{shell.tab_history}».",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Bahşişler Apple veya Google olmadan da görünür",
+        body: [
+          "Apple veya Google olmadan bir hesap mı kullanıyorsun? Revolut, MobilePay ve Monzo ile gelen bahşişler artık sahnede ve “{shell.tab_history}” bölümünde görünür.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Dricksen syns även utan Apple eller Google",
+        body: [
+          "Använder du ett konto utan Apple eller Google? Dricks via Revolut, MobilePay och Monzo syns nu på scenen och i ”{shell.tab_history}”.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Drikkepenge vises også uden Apple eller Google",
+        body: [
+          "Bruger du en konto uden Apple eller Google? Drikkepenge via Revolut, MobilePay og Monzo vises nu på scenen og i “{shell.tab_history}”.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Tips vises også uten Apple eller Google",
+        body: [
+          "Bruker du en konto uten Apple eller Google? Tips via Revolut, MobilePay og Monzo vises nå på scenen og i «{shell.tab_history}».",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Tipit näkyvät myös ilman Applea tai Googlea",
+        body: [
+          "Käytätkö tiliä ilman Applea tai Googlea? Revolutilla, MobilePaylla ja Monzolla annetut tipit näkyvät nyt lavalla ja kohdassa ”{shell.tab_history}”.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Þjórfé birtist líka án Apple eða Google",
+        body: [
+          "Notarðu aðgang án Apple eða Google? Þjórfé með Revolut, MobilePay og Monzo birtist nú á sviðinu og í „{shell.tab_history}“.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Чаевые видны и без Apple или Google",
+        body: [
+          "Пользуетесь аккаунтом без Apple или Google? Чаевые через Revolut, MobilePay и Monzo теперь появляются на сцене и в разделе «{shell.tab_history}».",
         ],
       ),
     },

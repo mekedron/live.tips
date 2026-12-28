@@ -69,6 +69,7 @@ void main() {
 
     expect(tips.single.id, 'cs_1');
     expect(tips.single.name, 'Ann');
+    source.accept();
     expect(source.cursor, 'evt_2');
     expect(backend.calls.last.args, {
       'bandId': 'acc_1',

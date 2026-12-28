@@ -1,8 +1,8 @@
 ---
 title: Gizlilik Politikası
 description: live.tips kendi çerezini yerleştirmez, reklam ve siteler arası takip içermez; yalnızca çerezsiz, temel ziyaret istatistikleri vardır ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
-updated: 2026-12-23
-updated_label: Son güncelleme 23 Aralık 2026
+updated: 2026-12-28
+updated_label: Son güncelleme 28 Aralık 2026
 ---
 
 live.tips, sahne sanatçıları için açık kaynaklı bir bahşiş kavanozudur. Bir şirket değil,
@@ -29,9 +29,14 @@ yanılmaktansa, "grubunuzu tuttuğunuz sürece adınızı saklıyoruz" demeyi te
   asla pazarlama için değil.
 - **Paranıza asla dokunmayız.** Bahşişler doğrudan hayrandan sanatçının kendi Stripe,
   Revolut, MobilePay veya Monzo hesabına gider. Hiçbir zaman bir live.tips bakiyesi yoktur.
-- **Hesap yokken ve yalnızca Stripe ile, anahtarınız ve bahşişleriniz hiçbir zaman bir live.tips
-  sunucusuna ulaşmaz.** Oturum açarsanız bu değişir: Stripe anahtarınız sunucumuza taşınır ve bahşişleriniz bizim üzerimizden geçer; böylece onları diğer cihazlarınıza koyabiliriz. Oturum
-  açmanın dürüst bedeli budur ve aşağıda tam olarak anlatılıyor.
+- **Hesap yokken ve yalnızca Stripe ile, anahtarınız ve bahşişleriniz hiçbir zaman bir
+  live.tips sunucusuna ulaşmaz.** Oturum açarsanız bahşişleriniz bizim üzerimizden geçer;
+  böylece onları diğer cihazlarınıza koyabiliriz. Oturum açmanın dürüst bedeli budur ve aşağıda
+  tam olarak anlatılıyor.
+- **Uygulamanın güncel sürümünde bağladığınız bir Stripe anahtarı cihazlarınızda kalır,**
+  oturum açmış olsanız da olmasanız da. Sunucumuz onu okuyamaz. Oturum açmış sanatçıların
+  önceki bir sürümde bağladığı anahtarlar, sanatçı yeni bir anahtara geçene ya da biz onları
+  silene kadar şifreli olarak hâlâ sunucumuzdadır. Bkz. *Hâlâ bizde duran Stripe anahtarları*.
 - **Anlık bildirimler yeni, isteğe bağlı ve yalnızca oturum açmış hesaplar içindir.** Hiçbir
   zaman açmamış bir cihaza hiçbir bildirim gönderilmez ve hesapsız bir cihaza asla bir tane
   bile gönderilmez.
@@ -44,10 +49,13 @@ yanılmaktansa, "grubunuzu tuttuğunuz sürece adınızı saklıyoruz" demeyi te
 - Hesaplar ve cihazlar, güvenlik ve kötüye kullanımın önlenmesi, ziyaret istatistikleri ve hizmet
   hakkındaki e-postalar bakımından **veri sorumlusu biziz** (verilerin neden ve nasıl
   kullanılacağına karar veren taraf).
-- **Hayranlarının bahşişleri bakımından veri sorumlusu sanatçıdır**: adlar, mesajlar, tutarlar ve
-  şarkı istekleri. Bunları, [Veri İşleme Sözleşmemiz](/tr/dpa/) kapsamında, sanatçının veri işleyeni
-  olarak onun adına işleriz. Hayransanız sanatçıya ya da bize başvurabilirsiniz; sanatçıyı
-  ilgilendiren hususları ona iletir ve yanıt vermesine yardımcı oluruz.
+- **Hayranlarının bahşişleri bakımından veri sorumlusu sanatçıdır**: adlar, mesajlar, tutarlar
+  ve şarkı istekleri. Aynısı, Stripe'ın sanatçının hesabından bize bildirdiği diğer ödemeler
+  için de geçerlidir. Her ikisini de, [Veri İşleme Sözleşmemiz](/tr/dpa/) kapsamında,
+  sanatçının veri işleyeni olarak onun adına işleriz. Hayransanız ya da sanatçıya başka bir şey
+  için ödeme yaptıysanız, verilerinizden sorumlu olan sanatçıdır. Sanatçıya ya da bize
+  başvurabilirsiniz; sanatçıyı ilgilendiren hususları ona iletir ve yanıt vermesine yardımcı
+  oluruz.
 
 ## Bu web sitesi
 
@@ -157,8 +165,8 @@ Sunucu, Google demek olan **Firebase**'dir. Hesap sahibi olmanın üç yolu vard
   adresi verir ve adınızı yalnızca ilk oturum açtığınızda bir kez verir.)
 - **Bir misafir hesabı** — e-postası ve adı olmayan anonim bir hesap. Eşitleme yapar ve iptal
   edilebilir, ama cihazı kaybederseniz onu kurtaracak hiçbir şey yoktur. Yalnızca bir uid'dir,
-  başka bir şey değil. Stripe anahtarınız diğer tüm hesaplardakiyle aynı şekilde saklanır,
-  ancak bir misafir hesabı anlık bildirim almaz.
+  başka bir şey değil. Kartlı bahşişler bir misafir için farklı çalışır, bkz. *Oturum
+  açtığınızda Stripe anahtarınız*; ayrıca bir misafir hesabı anlık bildirim almaz.
 
 **Bu e-posta adresini ve adı görebiliriz.** Firebase konsolumuzda, hesap listesinde
 görünürler. Onları hesabınızı çalıştırmak ve nadiren, hizmetin kendisi hakkında size yazmak
@@ -174,51 +182,143 @@ vermez** — URL tahmin etmek de dahil, başka hiçbir hesap orayı okuyamaz. İ
 | Ne | Neden orada |
 | --- | --- |
 | **Gruplarınız** — adlar, bahşiş kavanozu ve ödeme yöntemi ayarları, afiş metni, hedefler ve **şarkı isteği listeniz** | oturum açtığınız her cihazda grup var olsun diye |
+| **Her grubun Stripe bağlantısının durumu** — test mi canlı mı olduğu, anahtarın türü ve son dört karakteri (`rk_live_…wxyz`), ne zaman bağladığınız, bağlantı için bizim kimliğimiz, webhook için Stripe'ın kimliği ve Stripe'ın bize ilk ne zaman ulaştığı | her cihaz, kartlı bahşişlerin bağlı olup olmadığını gösterebilsin diye |
+| **Saklanan kartlı bahşişlerin listesi** — her bahşişin Stripe'taki kimliği, geçmişinizin neresinde olduğu ve onu ne zaman sakladığımız; adlar ve mesajlar olmadan | iki kez bildirilen bir bahşiş bir kez saklansın diye |
 | **Uygulama ayarları**, bildirim tercihleriniz dahil | eklediğiniz bir cihaz baştan ayarlı gelsin diye |
 | **Oturum kayıtları ve bahşiş geçmişi** — **hayranların bahşişlerine ekledikleri adlar ve mesajlar** ve bir **hayranın istediği herhangi bir şarkı** dahil | çünkü diğer cihazda görmek istediğiniz şey tam olarak bu geçmiş |
 | Şu anda süren **canlı oturum** | ikinci bir ekran bu geceki sete katılabilsin diye |
-| **Cihazlarınız** — her birinin kendine verdiği ad ("Nikita'nın iPhone'u"), platformu ve modeli, arayüz dili, ilk ve son görüldüğü zaman ve (bildirimleri açtıysanız) bir **anlık bildirim jetonu** | Ayarlar → Güvenlik onları listeleyebilsin, bir bildirim doğru cihaza doğru dilde ulaşabilsin ve siz birini iptal edebilesiniz diye |
+| **Cihazlarınız** — her birinin kendine verdiği ad ("Nikita'nın iPhone'u"), platformu ve modeli, arayüz dili, mekânın ortak cihazı olup olmadığı, hangi gruplar için Stripe anahtarı tuttuğu ve o anahtarın son dört karakteri, bir kodu tarayıp tarayamadığı, ona yapılan son anahtar taşımanın kimliği, ilk ve son görüldüğü zaman ve (bildirimleri açtıysanız) bir **anlık bildirim jetonu** | Ayarlar → Güvenlik onları listeleyebilsin, uygulama anahtarınızın nerede olduğunu size söyleyebilsin, anahtarı başka bir cihaza taşıyabilsin, bir bildirim doğru cihaza doğru dilde ulaşabilsin ve siz birini iptal edebilesiniz diye |
 | Küçük bir **profil belgesi** — seçtiğiniz hesap adı, hangi sağlayıcıyı kullandığınız, koşulların hangi sürümünü hangi dilde ve ne zaman kabul ettiğiniz ve uygulamanın koşullardaki bir değişikliği size ilk kez ne zaman gösterdiği | hesap değiştirici onu etiketleyebilsin ve sizin için hangi koşulların geçerli olduğunu bilelim diye |
 | Bir **zil akışı** — hiçbir set çalışmazken gelen son bahşişlerin ve şarkı isteklerinin sınırlı bir listesi | kaçırdıklarınızı sonradan görebilesiniz diye |
 
-Şimdi asıl önemli kısım, açıkça: **hesap yokken ve yalnızca Stripe kullanılırken bir hayranın adı
-ve mesajı sunucumuza asla ulaşmaz. Hesap varken bunlar, sanatçının kendi eşitlenmiş geçmişinin
-parçası olarak, sanatçının uid'i altında Google'ın sunucularında saklanır** ve — sonraki iki
-bölümün açıkladığı gibi — **onları oraya artık bizim sunucumuz yazar.** Başka hiçbir hesap onları
-okuyamaz ve onlardan hiçbir şey türetilmez. İşletmeci olarak veritabanına teknik erişimimiz vardır
-ve bunu yalnızca hizmeti çalıştırmak, güvenliğini sağlamak ve onarmak için kullanırız. Adlar ve
-mesajlar **24 ay** sonra kaldırılır; tutarlar ise grup durdukça kalır.
+Şimdi asıl önemli kısım, açıkça: **hesap yokken ve yalnızca Stripe kullanılırken bir hayranın
+adı ve mesajı sunucumuza asla ulaşmaz. Hesap varken bunlar, sanatçının kendi eşitlenmiş
+geçmişinin parçası olarak, sanatçının uid'i altında Google'ın sunucularında saklanır** ve —
+sonraki bölümlerin açıkladığı gibi — **onları oraya artık çoğunlukla bizim sunucumuz yazar.**
+Başka hiçbir hesap onları okuyamaz ve onlardan hiçbir şey türetilmez. İşletmeci olarak
+veritabanına teknik erişimimiz vardır ve bunu yalnızca hizmeti çalıştırmak, güvenliğini
+sağlamak ve onarmak için kullanırız. Adlar ve mesajlar **24 ay** sonra kaldırılır; tutarlar ise
+grup durdukça kalır.
 
 Oturumu kapatmak cihazı yerel kipe geri döndürür. Hesabın verilerini silmez — aşağıdaki
 *Silme işlemleri* bölümüne bakın.
 
-#### Stripe anahtarınız, oturum açtığınızda sunucumuza taşınır
+#### Oturum açtığınızda Stripe anahtarınız
 
-Bu, en büyük değişikliktir ve okunmaya en çok değer olanıdır.
+**Uygulamanın güncel sürümünde bağladığınız bir anahtar cihazlarınızda kalır.** Uygulama onu,
+yapıştırdığınız cihazda saklar ve yalnızca Stripe ile konuşmak için kullanır. Sunucumuz onu
+okuyamaz ve kullanamaz. Anahtar sunucumuzdan yalnızca siz onu başka bir cihaza taşırsanız
+geçer; o zaman da şifrelidir ve onu açamayız. Bu, hesapla da, misafir olarak da, hesap yokken
+de geçerlidir.
 
-**Hesap yokken, Stripe kısıtlı anahtarınız cihazınızdan asla çıkmaz.** Bu, birinci kiptir ve
-değişmemiştir.
+- **Yüklü bir uygulamada** anahtar, cihazın anahtar zincirindedir.
+- **Bir tarayıcıda, oturum açmış bir sanatçının anahtarı da artık o tarayıcının kendi
+  deposundadır.** Bu, anahtar zincirinden daha zayıf bir korumadır: sayfamızdaki zararlı bir
+  betik onu okuyabilir. Tarayıcı sürümünü yalnızca güvendiğiniz bir cihazda kullanın ve mümkün
+  olduğunda yüklü bir uygulamayı tercih edin.
+- **Başka bir cihaz anahtarı yalnızca siz oraya koyarsanız alır:** yapıştırarak ya da
+  taşıyarak, aşağıya bakın. Anahtarı olmayan bir cihaz yine de setleri çalıştırır ve
+  bahşişlerinizi gösterir.
+- **Bir mekânın ortak cihazı asla anahtar almaz.**
 
-**Oturum açtığınızda ise çıkar — bize.** Anahtar şifrelenir (her sır için ayrı bir AES-256
-anahtarı, o da Google Cloud KMS tarafından sarmalanır) ve sunucumuzda, **hiçbir hesabın,
-sizinkinin bile geri okuyamayacağı** bir yerde saklanır. Cloud Functions'ımız onun şifresini
-çözebilir: Stripe ile sizin adınıza böyle konuşurlar ve onu yalnızca bunun için kullanırlar.
-Anahtar bir daha asla bir cihaza verilmez.
+#### Anahtarın yerine ne tutuyoruz
 
-Anahtar artık bizde durduğu için, **uygulamanız Stripe'a sunucumuz üzerinden ulaşır** ve bunu
-dar, sabit bir işlem listesiyle yapar: bahşiş bağlantınızı oluşturmak, bir şarkı isteği
-bağlantısı üretmek ve kendi bahşişlerinizi okumak. Bir set sırasında bahşişler, ekranınıza
-giderken sunucumuzdan geçer ve hesabınızın geçmişine kaydedilir (aşağıya bakın). Anahtarınızda
-Stripe'ın webhook izni de varsa — biz bu izni istemeyiz — Stripe hesabınıza bir webhook
-kaydederiz ve Stripe o zaman her bahşişi, setler arasında gelenler dahil, bize doğrudan
-bildirir.
+Apple veya Google ile oturum açtıysanız uygulama, kartlı bahşişler tüm cihazlarınıza ulaşsın
+diye Stripe hesabınızda bir **webhook** kurar. Bu, sunucumuzda Stripe'ın ödemeleri bildirdiği
+bir adrestir. Her grup için şunları tutarız:
 
-Yani, dolambaçsız söylersek: **oturum açmış bir hesap için artık Stripe ile geçmişiniz
-arasındaki yolda bir live.tips sunucusu vardır.** Yine de paraya asla dokunmayız — bir kartlı
-bahşiş, tam eskisi gibi, Stripe hesabınıza karşı oluşturulur, Stripe bakiyenize yerleşir ve
-Stripe takviminize göre ödenir. Değişen şey *veri* yoludur, *para* yolu değil. Hiç oturum
-açmazsanız bunların hiçbiri geçerli olmaz ve uygulama yine doğrudan `api.stripe.com` ile
-konuşur, başka hiç kimseyle değil.
+- webhook'un **imzalama sırrı**. Bir bildirimin gerçekten Stripe'tan geldiğini kanıtlar. Stripe
+  hesabınıza erişim vermez. Onu şifreli olarak saklarız (her sır için ayrı bir AES-256
+  anahtarı, o da Google Cloud KMS tarafından sarmalanır);
+- hesabınızın, grubun, webhook'un ve onun yerini aldığı webhook'un **kimlikleri** ile test
+  kipinde mi canlı kipte mi olduğu;
+- **bahşiş bağlantınızın** ve **şarkı isteği bağlantılarınızın** kimlikleri, öncekiler dahil,
+  şarkı adlarıyla birlikte; bir bahşişi tanıyabilelim diye;
+- gruplarınızdan hangilerinin tek bir Stripe hesabını paylaştığını gösteren rastgele bir
+  **işaret**; kart okuyucuyla yapılan bir ödeme bir kez sayılsın diye;
+- **ne zaman** bağlandığınız, Stripe'ın bize ilk ne zaman ulaştığı ve eski bahşişlerinizi
+  listelemede ne kadar ilerlediğimiz.
+
+Bu kaydı hiçbir hesap okuyamaz, sizinki bile. Uygulamanızın ihtiyaç duyduğu kısımlar yukarıdaki
+tablodadır. Stripe bağlantısını kestiğinizde, grubu kaldırdığınızda ya da hesabı sildiğinizde
+kayıt da gider.
+
+**Bir misafir hesabının webhook'u yoktur ve bir misafirin anahtarı artık yalnızca kendi
+cihazında olduğunda, onun için böyle bir kayıt tutmayız.** Kartlı bahşişler yalnızca, anahtarı
+tutan cihazda uygulama açıkken gelir. O cihaz Stripe'a kendisi sorar ve bahşişleri misafirin
+hesabına kaydeder. Aynısı, anahtarı webhook'lara izin vermeyen oturum açmış bir sanatçı için
+de, yeni bir anahtar oluşturana kadar geçerlidir.
+
+#### Stripe'ın bize bildirdikleri, bahşiş olmadığında da
+
+Bir webhook bahşişlerle sınırlandırılamaz. **Stripe, Stripe hesabınızdaki tamamlanan her ödeme
+oturumunu ve başarılı her ödemeyi bize bildirir;** live.tips ile hiçbir ilgisi olmayanları da.
+Böyle bir bildirim, bir ad, bir e-posta adresi, bir tutar ve bir kartın son rakamları gibi,
+Stripe'ın ödeyen hakkında bildiklerini içerebilir.
+
+Sunucumuz, bahşiş olup olmadığını anlamak için her bildirimi okur. **Bahşiş**, live.tips
+bağlantılarınızdan biri üzerinden yapılan bir ödeme ya da kart okuyucuda yapılan bir ödemedir.
+Kart okuyucu ödemelerinde bir bahşişi bir satıştan ayıran hiçbir şey yoktur; bu nedenle
+**bunların her biri bahşiş sayılır**, adsız olarak. Uygulama daha önce ödenmiş bahşişleri ilk
+kez alırken en fazla grubu oluşturmanızdan iki gün öncesine kadar geriye bakar; bu nedenle
+Stripe'ı bağlamanızdan önceki kart okuyucu satışları da bahşiş olarak görünebilir. Kart
+okuyucuyla bir şeyler de satıyorsanız, bunun için ayrı bir Stripe hesabı kullanın.
+
+**Geri kalan her şeyden hiçbir şey saklamayız:** ne ad, ne tutar, ne bildirimin bir kopyası, ne
+de içeriğini taşıyan bir günlük kaydı.
+
+Siz bağlanırken Stripe, ödeme bağlantınızdaki bir değişikliği de bildirir. Bu değişikliği,
+bağlantıyı test etmek için uygulama yapar ve bildirim bir ödeyen hakkında hiçbir şey içermez.
+
+#### Anahtarı başka bir cihaza taşımak
+
+Anahtarı, hesabınızda oturum açmış iki cihaz arasında taşıyabilirsiniz. Biri bir kod gösterir,
+diğeri onu tarar. **Anahtar sunucumuzdan şifreli olarak geçer ve onu açamayız:** onu açan şey
+yalnızca ekrandaki kodun içindedir ve bize asla ulaşmaz. Taşıma açıkken grubun ve anahtarı
+isteyen cihazın kimliklerini de tutarız. Şifreli anahtar beş dakika boyunca ve yalnızca sizin
+hesabınızdan alınabilir. Kayıt, diğer cihaz anahtarı aldığında, aksi hâlde yaklaşık 15 dakika
+içinde silinir.
+
+#### Hâlâ bizde duran Stripe anahtarları
+
+Uygulamanın önceki sürümleri, oturum açmış bir sanatçının ya da bir misafirin anahtarını
+sunucumuza taşırdı. Stripe'ı bu şekilde bağladıysanız, yeni bir anahtara geçene kadar, en
+geç 15 Ocak 2027'ye kadar, şunlar geçerlidir:
+
+- **Anahtar hâlâ sunucumuzdadır,** imzalama sırrıyla aynı şekilde şifrelenmiş olarak. Hiçbir
+  hesap, sizinki bile, onu geri okuyamaz. Sunucumuz onun şifresini çözebilir.
+- **Onu yalnızca sizin adınıza Stripe'a ulaşmak için kullanırız:** bahşiş bağlantılarınızı ve
+  şarkı isteği bağlantılarınızı oluşturmak ve değiştirmek, bahşişlerinizi okumak ve anahtar
+  izin veriyorsa bir webhook'u yönetmek için. Uygulamanız bunun için Stripe'a sunucumuz
+  üzerinden ulaşır.
+- **Anahtarla birlikte tuttuklarımız:** hesabınızın ve grubun kimlikleri ile bahşiş bağlantınız
+  ve şarkı adlarıyla birlikte şarkı isteği bağlantılarınız. Anahtar bir webhook'a izin
+  verdiyse, onun kimliğini ve imzalama sırrını da tutarız.
+- **Bahşişlerinizi okuduğumuzda, sunucumuz Stripe hesabınızdaki diğer ödemelerle de
+  karşılaşır.** Onlardan hiçbir şey saklamayız.
+- **Sunucumuz yeni anahtar kabul etmez.** Uygulamanın önceki bir sürümü artık anahtar
+  bağlayamaz. Stripe'ı bağlamak için sayfayı yeniden yükleyin veya uygulamayı güncelleyin; yeni
+  anahtar o zaman cihazınızda kalır.
+
+**Bu nasıl sona erer.** Uygulama sizden Stripe'ta yeni bir anahtar oluşturmanızı isteyecek;
+bu anahtar sonra cihazınızda kalır. **Bunun için son gün 14 Ocak 2027'dir** ve herkes için
+aynıdır. **Yeni anahtarınız bağlanır bağlanmaz, eskisinin bizdeki kopyasını sileriz.** Eski
+anahtarı Stripe'ta da silin; uygulama size hangisi olduğunu gösterir.
+
+**Zamanında yeni bir anahtara geçmezseniz, saklanan anahtarı 15 Ocak 2027'de sileriz.**
+Silinene kadar anahtar şifreli kalır ve onu yalnızca yukarıda anlatıldığı gibi kullanırız.
+Hayranlar size yine ödeme yapabilir, ancak siz yeni bir anahtar bağlayana kadar kartlı
+bahşişler artık uygulamaya gelmeyebilir. Grubun bahşiş bağlantıları kaydını, anahtar olmadan
+tutarız; böylece geri döndüğünüzde bağlantılarınız hâlâ tanınır.
+
+#### Oturum açmak neyi değiştirir
+
+Dolambaçsız söylersek: **oturum açmış bir hesap için Stripe ile geçmişiniz arasındaki yolda bir
+live.tips sunucusu vardır.** Yine de paraya asla dokunmayız — bir kartlı bahşiş Stripe
+hesabınıza karşı oluşturulur, Stripe bakiyenize yerleşir ve Stripe takviminize göre ödenir.
+Oturum açmanın değiştirdiği şey *veri* yoludur, *para* yolu değil. Hiç oturum açmazsanız
+bunların hiçbiri geçerli olmaz ve uygulama yine doğrudan `api.stripe.com` ile konuşur, başka
+hiç kimseyle değil.
 
 #### QR koduyla cihaz ekleme
 
@@ -226,7 +326,8 @@ Bir cihaz eklemek için, zaten oturum açmış bir cihazdan bir QR kodu gösteri
 rastgeledir, **tek kullanımlıktır ve iki dakikada geçerliliğini yitirir**; siz eski cihazda
 *onayla*'ya dokunana kadar yeni cihaz hiçbir şey almaz. Bu el sıkışma açıkken kodu, yeni
 cihazın kendine verdiği adı ve platformunu tutarız — ve kod süresi dolduğunda kayıt silinir.
-Fotoğrafı çekilmiş bir QR kodu, sizin onay dokunuşunuz olmadan işe yaramaz.
+Fotoğrafı çekilmiş bir QR kodu, sizin onay dokunuşunuz olmadan işe yaramaz. Bir cihaz eklemek,
+ona Stripe anahtarınızı asla vermez.
 
 ## Şarkı istekleri
 
@@ -247,6 +348,11 @@ için vardır: **bir set çalıştırmadığınız sırada** gelen bir bahşiş 
 böylece aksi hâlde kaçıracağınız bahşişten haberdar olursunuz. Sahneniz canlıyken gelen bir
 bahşiş hiçbir şey göndermez — onu zaten izliyorsunuz.
 
+Bunun bir istisnası vardır. Stripe anahtarınız hâlâ sunucumuzdaysa, cihazınızda kalan yeni
+bir anahtar oluşturmak için son günden önce size **bir** hatırlatma da göndeririz. Bu
+hatırlatma, bildirimleri açtığınız her cihaza gider. İki kez almamanız için, onu ne zaman
+gönderdiğimizi hesabınıza not ederiz. Bu not, hesabınızla birlikte silinir.
+
 - Bir anlık bildirimi teslim etmek için Google'ın **Firebase Cloud Messaging (FCM)**
   hizmetinin cihaza ait bir **anlık bildirim jetonuna** ihtiyacı vardır. Apple cihazlarında ileti Apple üzerinden de geçer. Jetonu ve cihazın
   arayüz dilini, hesabınız altındaki cihazın kendi kaydında saklarız; bildirimleri
@@ -265,9 +371,9 @@ bahşiş hiçbir şey göndermez — onu zaten izliyorsunuz.
 
 ## Bütün bunlar fiziksel olarak nerede duruyor
 
-Cloud Firestore, Cloud Functions'ımız ve Stripe sırrınızı sarmalayan Cloud KMS anahtarı **Avrupa
-Birliği**'nde barındırılır: veritabanı Google'ın `eur3` çoklu bölgesinde, fonksiyonlar ve anahtar
-halkası `europe-west1`'de.
+Cloud Firestore, Cloud Functions'ımız ve yukarıdaki sırları koruyan Cloud KMS anahtarı **Avrupa
+Birliği**'nde barındırılır: veritabanı Google'ın `eur3` çoklu bölgesinde, fonksiyonlar ve
+anahtar halkası `europe-west1`'de.
 
 **Firebase Authentication, Amerika Birleşik Devletleri'nde çalışır.** Oturum açarsanız kullanıcı
 kimliğiniz ve misafir değilseniz e-posta adresiniz ile adınız orada işlenir. Anlık bildirimleri taşıyan
@@ -303,12 +409,17 @@ Bahşişlerinizin size nasıl ulaştığı kipe bağlıdır:
 - **Hesap yokken**, sanatçının uygulaması kendi bahşişlerini Stripe'tan sanatçının kendi
   kısıtlı anahtarıyla okur — doğrudan cihazdan `api.stripe.com` adresine. **Bu yolun üzerinde
   hiçbir live.tips sunucusu yoktur.**
-- **Oturum açıldığında**, anahtar sunucumuzda durur (yukarıdaki gibi şifreli) ve uygulama
-  bahşişleri o sunucu üzerinden okur. Anahtar webhook'lara izin veriyorsa, Stripe her bahşişi
-  ayrıca doğrudan bize bildirir. Bahşişler o sanatçının kendi Firestore geçmişinde tutulur.
-  **Bu kipte yolun üzerinde bir live.tips sunucusu vardır** — bahşiş verisi için, asla para
-  için değil. Bir hayranın adı ve mesajı, bıraktıysa, bahşişle birlikte o sanatçının kendi
-  geçmişine gider ve orada durur.
+- **Apple veya Google ile oturum açtığınızda**, Stripe ödemeleri sunucumuza bildirir ve biz
+  bahşişleri o sanatçının kendi Firestore geçmişine kaydederiz. Anahtarı tutan bir cihaz da,
+  set sırasında ve daha önceki bahşişleri yakalamak için, bahşişleri Stripe'tan kendisi okur ve
+  onları sunucumuza gönderir; sunucumuz her bahşişi bir kez saklar. **Bu kipte yolun üzerinde
+  bir live.tips sunucusu vardır** — bahşiş verisi için, asla para için değil. Bir hayranın adı
+  ve mesajı, bıraktıysa, bahşişle birlikte o sanatçının kendi geçmişine gider ve orada durur.
+  Her bahşişle birlikte Stripe'ın ödeme referansını tutarız.
+- **Misafir olarak**, cihaz bahşişleri doğrudan Stripe'tan okur ve misafirin kendi Firestore
+  geçmişine kaydeder.
+- **Daha önceki bir anahtar hâlâ bizde durduğu sürece**, uygulama bahşişleri Stripe'tan
+  sunucumuz üzerinden okur.
 
 ## Aktarıcı — yalnızca Revolut, MobilePay veya Monzo açıksa
 
@@ -398,11 +509,11 @@ sayıdır. Hiçbir hayran verisi içermez.
 
 | Kim | Ne alıyor | Neden |
 | --- | --- | --- |
-| **Google (Firebase)** | Hesaplar, oturum açmış bir sanatçının eşitlenmiş verileri, şifreli Stripe anahtarı, aktarıcı, anlık bildirim jetonları ve teslimatı, sunucu günlükleri | İsteğe bağlı hesap, isteğe bağlı aktarıcı ve anlık bildirimler |
-| **Google Cloud KMS** | Oturum açmış bir sanatçının Stripe sırrını sarmalayan anahtar (sır asla açık hâliyle değil) | Saklanan Stripe anahtarını beklerken okunamaz tutmak |
+| **Google (Firebase)** | Hesaplar, oturum açmış bir sanatçının eşitlenmiş verileri, şifreli imzalama sırrı, hâlâ bizde duran bir Stripe anahtarı (şifreli), iki cihaz arasında yolda olan bir anahtar (şifreli; onu açamayız), Stripe'ın bize gönderdiği bildirimler, aktarıcı, anlık bildirim jetonları ve teslimatı, sunucu günlükleri | İsteğe bağlı hesap, isteğe bağlı aktarıcı ve anlık bildirimler |
+| **Google Cloud KMS** | Bir imzalama sırrını ya da hâlâ bizde duran bir Stripe anahtarını sarmalayan anahtarlar (sır asla açık hâliyle değil) | Onları beklerken okunamaz tutmak |
 | **Apple** | Apple ile oturum açmayı kullanıyorsanız oturum açma işleminiz ve Apple cihazlarındaki anlık bildirimler | Oturum açma ve anlık bildirimler |
 | **Döviz kuru servisleri** (`frankfurter.dev`, `open.er-api.com`, `currency-api.pages.dev`) | Günün kurlarını isteyen cihazın IP adresi | Tutarları tek bir para biriminde göstermek |
-| **Stripe** | Hayranın ödeme verileri, bağımsız veri sorumlusu olarak; ve oturum açmış bir sanatçı için, sunucumuzun onun anahtarıyla yaptığı istekler ile webhook'umuza gönderilen olası bahşiş olayları | Kartlı bahşişler |
+| **Stripe** | Hayranın ödeme verileri, bağımsız veri sorumlusu olarak; uygulamanın sanatçının anahtarıyla doğrudan cihazdan yaptığı istekler; ve daha önceki bir anahtar hâlâ bizde durduğu sürece, sunucumuzun onunla yaptığı istekler | Kartlı bahşişler |
 | **Cloudflare** | Bu web sitesini yükleyen herkesin IP'si ve kullanıcı aracısı; yukarıda anlatılan ziyaret istatistikleri; ve bahşiş sayfasındaki Turnstile denetimi için hayranın IP'si. Bir de DNS'imiz. | Web sitesini sunmak ve korumak, ziyaretleri saymak, bahşiş formunu botlardan uzak tutmak |
 | **Resend** | Oturum açmış bir kullanıcıya gönderdiğimiz iletinin e-posta adresi, adı ve metni | live.tips'ten e-posta göndermek |
 | **GitHub** | Bu web sitesini yükleyen herkesin IP'si ve kullanıcı aracısı | Web sitesini barındırmak |
@@ -413,12 +524,16 @@ Kimseye hiçbir şey satmıyoruz ve bu listede başka kimse yok.
 
 ## Hukuki dayanak, gerekirse (GDPR)
 
-- İstediğiniz hesabı çalıştırmak, kendi verilerinizi kendi cihazlarınıza eşitlemek,
-  Stripe anahtarınızı tutmak, aktarıcıyı açan bir sanatçı için onu çalıştırmak ve açtığınız bir
-  anlık bildirimi göndermek — sanatçıyla yapılan **sözleşmenin ifası**, Madde 6(1)(b).
-- Bir hayranın bahşişini sanatçının ekranında göstermek ve sanatçının geçmişinde tutmak — **meşru
-  menfaat**, Madde 6(1)(f). Buradaki menfaat, aldığı bahşişleri görmek ve kaydetmek bakımından
-  sanatçınındır. Ad ve mesaj isteğe bağlıdır ve itiraz edebilirsiniz.
+- İstediğiniz hesabı çalıştırmak, kendi verilerinizi kendi cihazlarınıza eşitlemek, Stripe
+  hesabınızı bağlamak, şifreli bir anahtarı cihazlarınız arasında iletmek, siz yeni bir
+  anahtara geçene kadar daha önceki bir Stripe anahtarını tutmak, aktarıcıyı açan bir sanatçı
+  için onu çalıştırmak ve açtığınız bir anlık bildirimi göndermek — sanatçıyla yapılan
+  **sözleşmenin ifası**, Madde 6(1)(b).
+- Hayranların bahşişleri ve bir sanatçının Stripe hesabında gördüğümüz diğer ödemeler için
+  kararı sanatçı verir, biz de sanatçı adına hareket ederiz. Bu nedenle hukuki dayanak
+  sanatçınındır: normalde, aldığı bahşişleri görmek ve kaydetmek ve onları ödemeleri arasında
+  bulmak bakımından **meşru menfaat**, Madde 6(1)(f). Ad ve mesaj isteğe bağlıdır ve itiraz
+  edebilirsiniz. Bahşiş olmayan ödemelerden hiçbir şey saklamayız.
 - Hız sınırlama, Turnstile, özetlenmiş IP kotaları ve cihaz iptali — ücretsiz ve açık bir
   hizmetin botlar ve dolandırıcılık tarafından yok edilmesini önlemede ve sanatçıların
   hesaplarını güvende tutmada **meşru menfaat**, Madde 6(1)(f).
@@ -427,34 +542,52 @@ Kimseye hiçbir şey satmıyoruz ve bu listede başka kimse yok.
   projenin kullanılıp kullanılmadığını bilmede ve kullanıcılarına onları etkileyen şeyleri
   bildirmede **meşru menfaat**. Her ikisine de istediğiniz zaman itiraz edebilirsiniz.
 
-Bize herhangi bir veri vermek zorunda değilsiniz. Hesap olmadan eşitleme sunamayız, Stripe anahtarınız
-olmadan da kartlı bahşişleri gösteremeyiz. Hakkınızda, hukuki sonuç doğuran veya sizi benzer şekilde
-önemli ölçüde etkileyen otomatik kararlar almayız.
+Bize herhangi bir veri vermek zorunda değilsiniz. Hesap olmadan eşitleme sunamayız,
+cihazlarınızdan birinde bir Stripe anahtarı olmadan da uygulama kartlı bahşişleri bağlayamaz.
+Hakkınızda, hukuki sonuç doğuran veya sizi benzer şekilde önemli ölçüde etkileyen otomatik
+kararlar almayız.
 
 ## Silme işlemleri
 
 Bu, bu konuda verebileceğimiz her sözden daha önemlidir; dolayısıyla bugün tam olarak neyin mümkün olduğu aşağıda.
 
+- **Stripe anahtarınız**: oturumu kapatmak onu o cihazdan siler. Uygulamada Stripe bağlantısını
+  kesmek onu, bunu yaptığınız cihazdan siler; diğer cihazlarınız, siz onu orada kaldırana ya da
+  oturumu kapatana kadar kendi kopyalarını tutar. Onu her yerde sona erdiren tek şey, anahtarı
+  Stripe'ta silmektir.
+- **Webhook**: anahtarı tutan bir cihazda Stripe bağlantısını kestiğinizde, bir grubu
+  kaldırdığınızda ya da hesabınızı sildiğinizde uygulama, webhook'u Stripe hesabınızdan
+  kaldırır. Daha önceki bir anahtar hâlâ bizde durduğu sürece bunu onun yerine sunucumuz yapar.
+  Anahtar olmadan ikisi de yapamaz ve uygulama, Stripe'ta silmeniz için neyin kaldığını size
+  söyler. Kendi tarafımızdakini her durumda sileriz ve Stripe'ın hâlâ gönderdiği her şeyi geri
+  çeviririz.
 - **Hesap yoksa**: profillerinizi uygulamadan silin, ardından uygulamayı kaldırın. Bir bahşiş
   sayfanız varsa önce onu silin; aksi hâlde sayfa 90 gün hareketsizlikten sonra silinir.
 - **Bir grup**: uygulamada bir grubu kaldırmak, o grubun buluttaki verilerini — ayarlarını,
-  anahtarlarını, oturumlarını, bahşiş geçmişini, bahşiş sayfasını ve zil akışındaki kayıtlarını —
-  cihazdaki kopyasıyla birlikte siler. Bu işlem, grubu kaldırmanızdan kısa süre sonra tamamlanır.
+  imzalama sırrını, hâlâ bizde duran bir Stripe anahtarını, oturumlarını, bahşiş geçmişini,
+  bahşiş sayfasını ve zil akışındaki kayıtlarını — cihazdaki kopyasıyla birlikte siler. Bu
+  işlem, grubu kaldırmanızdan kısa süre sonra tamamlanır.
 - **Bir bahşiş sayfası**: uygulamada silin ya da yeniden oluşturun; bekleyen bahşişler dahil,
   aktarıcıdan anında silinir.
 - **Anlık bildirimler**: bir cihazda onları kapatın, cihazın anlık bildirim jetonu silinir.
   Zil akışı, grup ya da hesapla birlikte temizlenir.
 - **Bir cihaz**: Ayarlar → Güvenlik cihazlarınızı listeler. Birini iptal edebilir ya da diğer
-  her yerde oturumu kapatabilirsiniz. Diğer her yerde oturumu kapatmak öteki oturumları sonlandırır;
-  tek başına iptal edilen bir cihazın oturumu ise cihaz bir sonraki kez çevrimiçi olduğunda kapanır.
+  her yerde oturumu kapatabilirsiniz. Diğer her yerde oturumu kapatmak öteki oturumları
+  sonlandırır; tek başına iptal edilen bir cihazın oturumu ise cihaz bir sonraki kez çevrimiçi
+  olduğunda kapanır ve Stripe anahtarı da o zaman silinir. Çalınan bir cihazda anahtar
+  kalabilir; bu nedenle o anahtarı Stripe'ta da silin.
 - **Hesabınızın tamamı**: uygulama onu, hesabınızın oturum açma ayarlarından, altındaki her
-  grup, bahşiş sayfası, geçmiş ve cihazla, tuttuğumuz Stripe anahtarıyla ve eklediğimiz
-  webhook varsa onunla birlikte siler. Uygulamaya giremiyorsanız
+  grup, bahşiş sayfası, geçmiş ve cihazla, imzalama sırlarıyla ve hâlâ bizde duran Stripe
+  anahtarı varsa onunla birlikte siler. Ardından diğer cihazlarınız hesaptan kendiliğinden
+  çıkar ve hesabın Stripe anahtarlarını siler: uygulamanın açık olduğu bir cihaz kısa süre
+  sonra, uygulamanın kapalı olduğu ya da çevrimdışı olan bir cihaz ise uygulamayı o cihazda
+  internet bağlantısı varken bir sonraki açışınızda. Uygulamaya giremiyorsanız
   **[contact@live.tips](mailto:contact@live.tips)** adresine yazın; bunu elle yaparız.
-- **Bir süre kalanlar**: silme işlemini tamamlamak ve Stripe'tan gelen yinelenen iletileri yok saymak
-  için gereken teknik kayıtlar birkaç gün, varsa veritabanı yedekleri ise süreleri dolana kadar kalır.
-  Sanatçının kendi Stripe hesabındaki ürünler, fiyatlar, şarkı isteği bağlantıları ve ödemeler
-  sanatçıya aittir ve orada kalır; sanatçı bağlantıları Stripe'ta kapatabilir.
+- **Bir süre kalanlar**: silme işlemini tamamlamak, diğer cihazlarınızın silinmiş bir hesaba
+  yazmasını engellemek ve Stripe'tan gelen yinelenen iletileri yok saymak için gereken teknik
+  kayıtlar birkaç gün, varsa veritabanı yedekleri ise süreleri dolana kadar kalır. Sanatçının
+  kendi Stripe hesabındaki ürünler, fiyatlar, şarkı isteği bağlantıları ve ödemeler sanatçıya
+  aittir ve orada kalır; sanatçı bağlantıları Stripe'ta kapatabilir.
 - **Kullanılmayan hesaplar**: bir hesabı kullanılmadığı için otomatik olarak silmeyiz. Kendiniz silin ya
   da silmemizi isteyin.
 

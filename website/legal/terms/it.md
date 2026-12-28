@@ -1,8 +1,8 @@
 ---
 title: Termini di utilizzo
 description: live.tips è software libero e open source. Non siamo un fornitore di servizi di pagamento, non deteniamo mai il tuo denaro e non facciamo promesse su mance che non possiamo vedere. I dettagli, in parole semplici.
-updated: 2026-12-23
-updated_label: Ultimo aggiornamento 23 dicembre 2026
+updated: 2026-12-28
+updated_label: Ultimo aggiornamento 28 dicembre 2026
 ---
 
 Questi termini riguardano l'app live.tips, questo sito, l'**account** live.tips facoltativo e il
@@ -11,9 +11,10 @@ da **Nikita Rabykin**, uno sviluppatore individuale — non una società, non un
 rilasciato come software libero e open source con
 [licenza MIT](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Accetti questi termini quando crei un account o una pagina delle mance. Se non li accetti, non
-crearne. Le regole per i fan, i limiti alla nostra responsabilità e le regole sui contenuti si
-applicano a chiunque usi il servizio ospitato.
+Accetti questi termini quando crei un account o una pagina delle mance, oppure quando colleghi
+una chiave Stripe al tuo account e l'app indica accanto al pulsante che li accetti continuando.
+Se non li accetti, non fare nessuna di queste cose. Le regole per i fan, i limiti alla nostra
+responsabilità e le regole sui contenuti si applicano a chiunque usi il servizio ospitato.
 
 Se ti esibisci con live.tips, devi avere **almeno 18 anni**, oppure avere il consenso di un
 genitore o tutore.
@@ -110,17 +111,30 @@ Sei responsabile di:
   cambio richiede un permesso.
 - **Ciò che pubblichi.** Il tuo nome d'arte e il tuo messaggio compaiono su una pagina delle mance
   pubblica; fa' in modo che siano leciti e tuoi.
-- **La tua chiave Stripe.** È una chiave con permessi limitati che hai creato tu stesso. **Senza
-  account vive soltanto sul tuo dispositivo.** Se effettui l'accesso, si sposta sul nostro server,
-  dove viene conservata cifrata e nessun account può rileggerla, nemmeno il tuo. Il nostro server
-  può decifrarla, e lo fa soltanto per raggiungere il tuo account Stripe per te; i tuoi
-  dispositivi usano la chiave soltanto tramite noi. Collegando una chiave dopo aver effettuato
-  l'accesso, ci autorizzi a usarla per creare e gestire i tuoi link delle mance, per leggere le
-  registrazioni delle tue mance e, se la chiave lo consente, per registrare un webhook. Concedi
-  solo i permessi che indichiamo. In base ai termini di Stripe resti responsabile del tuo account
-  Stripe: tratta un dispositivo che contiene la chiave come tratteresti dei contanti, e revoca la
-  chiave nella tua dashboard Stripe se ne perdi uno. Se veniamo a sapere che una chiave in nostro
-  possesso potrebbe essere stata esposta, te lo comunicheremo senza ingiustificato ritardo.
+- **La tua chiave Stripe.** È una chiave con permessi limitati che hai creato tu stesso. **Una
+  chiave che colleghi nell'app attuale vive soltanto sui tuoi dispositivi**, con o senza
+  account. Il nostro server non può leggerla, nemmeno quando la trasferisci tra i tuoi
+  dispositivi. L'app la usa per creare e gestire i tuoi link delle mance e per leggere le
+  registrazioni delle tue mance. Se effettui l'accesso con Apple o Google, l'app la usa anche
+  per registrare un webhook, e tu ci autorizzi a ricevere le segnalazioni di pagamento che
+  Stripe allora invia, a conservare il segreto di firma del webhook e a salvare le mance.
+  Concedi solo i permessi che l'app indica. In base ai termini di Stripe resti responsabile del
+  tuo account Stripe: tratta un dispositivo che contiene la chiave come tratteresti dei
+  contanti, trasferisci la chiave solo su un dispositivo tuo, e cancella la chiave nella tua
+  dashboard Stripe se perdi un dispositivo. Noi non ne abbiamo alcuna copia che possiamo aprire
+  e non possiamo restituirti una chiave persa.
+- **Una chiave Stripe di una versione precedente dell'app.** Se hai collegato Stripe in una
+  versione precedente dell'app, con l'accesso effettuato, il nostro server conserva quella
+  chiave, cifrata, al massimo fino al 15 gennaio 2027, e la usa solo per raggiungere il tuo
+  account Stripe per te, come hai autorizzato. Questo finisce prima se colleghi una nuova
+  chiave nell'app attuale: a quel punto cancelliamo la nostra copia. L'app ti chiederà di
+  farlo. **L'ultimo giorno utile è il 14 gennaio 2027**, lo stesso giorno per tutti, anche
+  se apri l'app più tardi. **Il 15 gennaio 2027 cancelliamo le chiavi rimaste**, e le mance
+  con carta potrebbero smettere di arrivare nell'app finché non colleghi una nuova chiave.
+  Il tuo denaro non ne è toccato.
+- **Se un segreto viene esposto.** Se veniamo a sapere che una chiave Stripe o un segreto di
+  firma in nostro possesso potrebbe essere stato esposto, te lo comunicheremo senza
+  ingiustificato ritardo.
 - **Le tue band e i messaggi dei fan che mandi sullo schermo.** Un nome e un messaggio vengono
   mostrati a una sala piena di gente, e ciò che mostri lì è sotto la tua responsabilità. live.tips
   non lo controlla prima che compaia.

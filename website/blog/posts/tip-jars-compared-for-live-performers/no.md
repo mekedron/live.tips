@@ -129,15 +129,16 @@ sender inn skjemaet, enten de fullfører betalingen eller ikke. Du avstemmer mot
 egen bankapp. Det er prisen for at ingen står i midten, og vi trykker det heller
 her enn å begrave det.
 
-Korttips er den bekreftede veien, og de går gjennom Stripe. Det betyr en
-Stripe-konto i ditt navn — Stripe gjør sin egen identitetssjekk, slik enhver
-regulert formidler må. Det det ikke betyr, er en konto hos *oss*: du lager en
-begrenset API-nøkkel, limer den inn, og appen leser tipsene dine rett fra
-`api.stripe.com`, uten noen live.tips-server imellom. Du *kan* logge inn, hvis du vil at
-bandene og historikken din skal følge deg over på en enhet nummer to — da lagres
-nøkkelen din, kryptert, og tipshistorikken din på serveren vår. Men ingenting ber deg om
-det, og utlogget er standard. Vi skrev opp hele pengeveien i
-[hvordan live.tips håndterer penger](post:how-live-tips-handles-money).
+Korttips er den bekreftede veien, og de går gjennom Stripe. Det betyr en Stripe-konto i ditt
+navn — Stripe gjør sin egen identitetssjekk, slik enhver regulert formidler må. Det det ikke
+betyr, er en konto hos *oss*: du lager en begrenset API-nøkkel, limer den inn, og appen leser
+tipsene dine rett fra `api.stripe.com`, uten noen live.tips-server imellom. Du *kan* logge inn,
+hvis du vil at bandene og historikken din skal følge deg over på en enhet nummer to — da lagres
+tipshistorikken din på serveren vår, mens nøkkelen du kobler til, blir på dine egne enheter.
+Med en Apple- eller Google-konto rapporterer Stripe også betalingene dine til serveren vår; en
+gjestekonto har ingen slike rapporter. Men ingenting ber deg om det, og utlogget er standard.
+Vi skrev opp hele pengeveien i [hvordan live.tips håndterer
+penger](post:how-live-tips-handles-money).
 
 ## Alt på én side
 

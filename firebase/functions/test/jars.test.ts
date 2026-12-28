@@ -96,6 +96,9 @@ vi.mock("../src/store", () => ({
     path: `users/${uid}/private/security`,
     get: async () => fakeSnap(`users/${uid}/private/security`),
   }),
+  accountDeletionRef: (_db: unknown, uid: string) => ({
+    get: async () => fakeSnap(`accountDeletions/${uid}`),
+  }),
   expiryTimestamp: (now: number) => ({ expiresAtMs: now + 90 * 86_400_000 }),
   bumpQuota: (...args: unknown[]) => bumpQuota(...args),
   DAY_MS: 86_400_000,
@@ -110,6 +113,7 @@ vi.mock("../src/params", () => ({
 import {
   REQUESTS_OPEN_MS,
   claimJarHandler,
+  createJarHandler,
   deleteJarHandler,
   jarSeenHandler,
   setJarRequestsHandler,
@@ -236,6 +240,17 @@ describe("updateJarProfile honours the revocation watermark on the owner path", 
       expect((docs.get(`jars/${JAR_ID}`)!["profile"] as typeof PROFILE).methods)
         .toEqual({ revolutUsername: "ana" });
     });
+});
+
+describe("createJar and a deleted account", () => {
+  it("makes no page while the note of the deletion stands", async () => {
+    docs.set(`accountDeletions/${OWNER}`, { uid: OWNER, completedAtMs: Date.now() });
+
+    await expect(
+      createJarHandler(signedIn(OWNER, { profile: PROFILE }, nowSec())),
+    ).rejects.toMatchObject({ code: "failed-precondition" });
+    expect([...docs.keys()]).toEqual([`accountDeletions/${OWNER}`]);
+  });
 });
 
 // ---------------------------------------------------------------------------

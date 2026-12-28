@@ -237,7 +237,8 @@ class LtPrimaryButton extends StatelessWidget {
             height: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
-              color: c.onAccent,
+              // On the grey of a disabled button.
+              color: c.accent,
             ),
           )
         : Row(
@@ -251,7 +252,8 @@ class LtPrimaryButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),

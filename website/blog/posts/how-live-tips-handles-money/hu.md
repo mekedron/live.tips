@@ -29,33 +29,39 @@ megváltoztat, az az *adat* útvonala, nem a pénzé, és a következő két sza
 
 ## A kulcsaid, és hol élnek
 
-A beállítás egy *korlátozott* Stripe API-kulcsot kér, nem éles titkos kulcsot —
-azokat eleve elutasítjuk. A korlátozott azt jelenti, hogy a kulcs két dolgot tud:
-létrehozni a fizess-amennyit-akarsz borravalós linket, és kiolvasni a fiókodban lévő
-fizetéseket. Nem tudja elolvasni az egyenlegedet, nem indíthat kifizetést, nem
-állíthat ki visszatérítést, és nem mozgathat pénzt. A fizetési adatokat viszont *ki
-tudja* olvasni, és ezekben benne van az, amit a Stripe a fizető félről tud, például egy
-név vagy egy e-mail-cím. Ha holnap kiszivárogna, valaki borravalós linkeket hozhatna
-létre a fiókodban, és olvashatná ezeket az adatokat, amíg vissza nem vonod a kulcsot.
-Ezt érdemes védeni.
+A beállítás egy *korlátozott* Stripe API-kulcsot kér, nem éles titkos kulcsot — azokat eleve
+elutasítjuk. A korlátozott azt jelenti, hogy a kulcs csak néhány dolgot tud: létrehozni a
+fizess-amennyit-akarsz borravalós linket, kiolvasni a fiókodban lévő fizetéseket, és ha az
+Apple-lel vagy a Google-lel jelentkezel be, beállítani a Stripe nekünk küldött jelentéseit. Nem
+tudja elolvasni az egyenlegedet, nem indíthat kifizetést, nem állíthat ki visszatérítést, és
+nem mozgathat pénzt. A fizetési adatokat viszont *ki tudja* olvasni, és ezekben benne van az,
+amit a Stripe a fizető félről tud, például egy név vagy egy e-mail-cím. Ha holnap kiszivárogna,
+valaki borravalós linkeket hozhatna létre a fiókodban, és olvashatná ezeket az adatokat, amíg
+vissza nem vonod a kulcsot. Ezt érdemes védeni.
 
-**Fiók nélkül ez a kulcs soha nem jut el hozzánk.** Az eszköz saját
-kulcstárában ül, és kizárólag az `api.stripe.com` címre küldjük el, TLS-en
-keresztül. A böngészős változatban nincs kulcstár: a kulcs az adott böngésző saját
-tárhelyén van, ami gyengébb védelem, ezért csak olyan eszközön használd, amelyben
-megbízol. Amíg csak a Stripe-ot használod, egyetlen live.tips-szerver sem látja a
-kulcsodat vagy a borravalóidat. Az app lekéri a nyilvános árfolyamokat, és betölti a
+**Az általad csatlakoztatott kulcs a saját eszközeiden marad, akár be vagy jelentkezve, akár
+nem.** Az eszköz saját kulcstárában ül, és az app csak arra használja, hogy TLS-en keresztül az
+`api.stripe.com` címmel kommunikáljon. A böngészős változatban nincs kulcstár: a kulcs az adott
+böngésző saját tárhelyén van, ami gyengébb védelem, ezért csak olyan eszközön használd,
+amelyben megbízol. Amíg csak a Stripe-ot használod, fiók nélkül, egyetlen live.tips-szerver sem
+látja a kulcsodat vagy a borravalóidat. Az app lekéri a nyilvános árfolyamokat, és betölti a
 Google Firebase szoftverét, de egyik sem kap kulcsot vagy borravalót.
 
-**Amikor bejelentkezel, a kulcs hozzánk kerül** — mert egy kulcs, amely csak
-egyetlen telefonon létezik, nem tudja kiszolgálni a színpadon lévő tabletet is.
-Titkosítjuk (egy titkonkénti AES-256 kulccsal, amelyet magát a Google Cloud KMS
-zár le), és oda tesszük, ahol egyetlen fiók sem tudja visszaolvasni, még a tiéd sem,
-és ahol az adatbázisba pillantva csak titkosított szöveg látszik. A függvényeink
-vissza tudják fejteni, mert ezzel beszélnek a nevedben a Stripe-pal. Semmi másra nem
-használják, és soha többé nem adjuk át egyetlen eszköznek sem. Mondjuk ki kereken: a
-bejelentkezés egy live.tips-szervert állít a Stripe és a borravaló-előzményeid
-útvonalába. Soha nem a pénzébe — az adatéba.
+**Amikor bejelentkezel, a kulcs akkor is nálad marad.** A színpadon lévő tablet csak akkor
+kapja meg, ha te ráteszed: beilleszted, vagy beolvasol egy kódot, és a kulcs titkosítva utazik
+a két eszközöd között. Útközben áthalad a szerverünkön, és nem tudjuk megnyitni. Ha az
+Apple-lel vagy a Google-lel jelentkezel be, a kulcs helyett egy *aláírási titkot* kapunk a
+Stripe-tól. Ez bizonyítja, hogy egy fizetésről szóló jelentés valóban a Stripe-tól jött, és
+semmit nem nyit meg a fiókodban. Titkosítva őrizzük. A többit mondjuk ki kereken: a
+bejelentkezés egy live.tips-szervert állít a Stripe és a borravaló-előzményeid útvonalába. Soha
+nem a pénzébe — az adatéba.
+
+**A korábbi verziók ezt másképp csinálták.** Egy bejelentkezett előadó kulcsát a szerverünkre
+vitték. Ha így csatlakoztattad a Stripe-ot, a kulcs még mindig ott van, titkosítva (egy
+titkonkénti AES-256 kulccsal, amelyet magát a Google Cloud KMS zár le), és a függvényeink csak
+arra használják, hogy a nevedben a Stripe-pal beszéljenek. Akkor tűnik el, amikor az app
+jelenlegi verziójában új kulcsot csatlakoztatsz. Az app meg fog kérni erre, és megmutatja azt a
+napot, amely után töröljük a megmaradt kulcsokat.
 
 ## A szerverek, és amit nem tehetnek
 
@@ -73,13 +79,13 @@ senki nem jött vissza, azt körülbelül 70 percen belül elsöpörjük. Nem l�
 90 nap inaktivitás után magától törlődik. Ha csak a Stripe-ot használod, és soha nem
 jelentkezel be, a továbbító soha egyetlen borravalót sem lát.
 
-**A Stripe-hoz tartozó rész** csak akkor létezik, ha bejelentkezel. Mivel a kulcsod
-immár nálunk él, az appod néhány függvényünket kéri meg, hogy hozzák létre a
-borravalós linkedet és olvassák ki a borravalóidat, egy rögzített műveletlista
-alapján. Ha a kulcsod engedélyezi a webhookokat, a Stripe közvetlenül is jelent
-nekünk minden borravalót, így a fellépések között érkezők is megjönnek. Ez egy
-esemény másolata, nem a pénzé. Egyetlen centet sem tud mozgatni, és mindig csak azt
-az egyetlen fiókot szolgálja, amelyhez tartozik.
+**A Stripe-hoz tartozó rész** csak akkor létezik, ha az Apple-lel vagy a Google-lel jelentkezel
+be. A Stripe a fiókod fizetéseit egy nálunk lévő címre jelenti, így a borravalóid minden
+eszközödre eljutnak, a fellépések között érkezők is. Ebben benne vannak azok a fizetések is,
+amelyek nem borravalók: azért olvassuk el ezeket a jelentéseket, hogy megkülönböztessük őket,
+és semmit nem tárolunk belőlük. A kártyaolvasós fizetések mind borravalónak számítanak. Ez egy
+esemény másolata, nem a pénzé. Egyetlen centet sem tud mozgatni. (Egy vendégfióknak nincs ilyen
+címe: az eszköze maga kérdezi le a Stripe-ot, és a borravalókat a fiókba menti.)
 
 Egyik szerver sem tud részt lecsípni, mert egyik sincs a pénz közelében sem. A
 legtöbb, amit bármelyik tehet, az az, hogy meghibásodik — és egy csak Stripe-ot
@@ -92,16 +98,15 @@ borravalós perselyed, a kulcsod és a borravaló-előzményeid az eszközön é
 bekapcsolod a Revolutot, a MobilePayt vagy a Monzót, a fenti továbbító a borravalós
 oldaladat is tárolja.) Nincs mire regisztrálni.
 
-A bejelentkezés — Apple-lel, Google-lel vagy vendégként — most már lehetséges, és
-egyetlen okból létezik: a második eszköz miatt. Ha a színpadon lévő tabletnek és a
-zsebedben lévő telefonnak ugyanazt az estét kell mutatnia, valaminek ülnie kell
-kettejük között, és ez a valami a Firestore, a Google adatbázisa. A zenekaraid, a
-beállításaid és a borravaló-előzményeid — a rajongók neveivel és üzeneteivel együtt —
-ott élnek, és ott van a Stripe-kulcsod is, a fentiek szerint titkosítva. Más
-felhasználó nem tudja elolvasni a te sarkodat. Üzemeltetőként mi technikailag igen, és
-ezt a hozzáférést csak a szolgáltatás működtetésére, védelmére és javítására
-használjuk. A neveket és az üzeneteket 24 hónap után eltávolítjuk. Magát a
-bejelentkezést, a Firebase Authenticationt, az Egyesült Államokban dolgozzák fel.
+A bejelentkezés — Apple-lel, Google-lel vagy vendégként — most már lehetséges, és egyetlen
+okból létezik: a második eszköz miatt. Ha a színpadon lévő tabletnek és a zsebedben lévő
+telefonnak ugyanazt az estét kell mutatnia, valaminek ülnie kell kettejük között, és ez a
+valami a Firestore, a Google adatbázisa. A zenekaraid, a beállításaid és a
+borravaló-előzményeid — a rajongók neveivel és üzeneteivel együtt — ott élnek. Az általad
+csatlakoztatott Stripe-kulcs nem. Más felhasználó nem tudja elolvasni a te sarkodat.
+Üzemeltetőként mi technikailag igen, és ezt a hozzáférést csak a szolgáltatás működtetésére,
+védelmére és javítására használjuk. A neveket és az üzeneteket 24 hónap után eltávolítjuk.
+Magát a bejelentkezést, a Firebase Authenticationt, az Egyesült Államokban dolgozzák fel.
 
 Ez valódi változás az adatvédelmi történetben, és megérdemli, hogy kimondjuk, ahelyett
 hogy magadtól fedeznéd fel: fiók nélkül és csak a Stripe-pal egyetlen live.tips-szerver

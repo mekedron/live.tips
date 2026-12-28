@@ -1,15 +1,17 @@
 ---
 title: Personuppgiftsbiträdesavtal
 description: När ett fan lämnar ett namn eller en hälsning till en artist bestämmer artisten varför, och live.tips hanterar det åt artisten. Det här avtalet anger vad vi får och inte får göra med de uppgifterna, så som artikel 28 i GDPR kräver.
-updated: 2026-12-23
-updated_label: Senast uppdaterad 23 december 2026
+updated: 2026-12-27
+updated_label: Senast uppdaterad 27 december 2026
 ---
 
-Det här avtalet är en del av [Användarvillkoren](/sv/terms/). Det gäller mellan **dig, artisten**
-(personuppgiftsansvarig) och **Nikita Rabykin**, som driver live.tips (personuppgiftsbiträde), alltid när dina
-fans personuppgifter passerar genom en live.tips-server. Du accepterar det tillsammans med villkoren,
-när du skapar ett konto eller en drickssida. Om du bara använder Stripe och inget konto passerar
-ingenting genom vår server, och då finns det inget för avtalet att omfatta.
+Det här avtalet är en del av [Användarvillkoren](/sv/terms/). Det gäller mellan **dig,
+artisten** (personuppgiftsansvarig) och **Nikita Rabykin**, som driver live.tips
+(personuppgiftsbiträde), alltid när dina fans personuppgifter passerar genom en
+live.tips-server. I det här avtalet avser ”dina fans” också de andra personer som betalar genom
+ditt Stripe-konto. Du accepterar det tillsammans med villkoren, på de sätt som villkoren
+beskriver. Om du bara använder Stripe och inget konto passerar ingenting genom vår server, och
+då finns det inget för avtalet att omfatta.
 
 ## Vad vi behandlar åt dig
 
@@ -17,8 +19,9 @@ ingenting genom vår server, och då finns det inget för avtalet att omfatta.
 | --- | --- |
 | **Ändamål** | Att visa dricks och låtönskningar på din skärm, skicka notiser till dig och bevara din drickshistorik |
 | **Vad vi gör med uppgifterna** | Tar emot, lagrar, visar, skickar till dina enheter, raderar |
-| **Vems uppgifter** | Dina fans |
-| **Vilka uppgifter** | Namn eller smeknamn, hälsning, belopp, valuta, tid, betalsätt, önskad låt |
+| **Vems uppgifter** | Dina fans, och de andra personer som betalar genom ditt Stripe-konto |
+| **Vilka uppgifter** | Namn eller smeknamn, hälsning, belopp, valuta, tid, betalsätt, Stripes referens för betalningen, önskad låt |
+| **Betalningar som inte är dricks** | Om du loggar in med Apple eller Google och kopplar Stripe i den nuvarande appen rapporterar Stripe varje slutfört köp i kassan och varje lyckad betalning på ditt konto till oss, med det Stripe vet om betalaren. Medan vi fortfarande har en Stripe-nyckel från en tidigare version av appen stöter vår server också på dessa betalningar när den läser dina dricksar, och om den nyckeln tillät en webhook rapporterar Stripe dem också till oss. Vi läser dem bara för att hitta dina dricksar och lagrar ingenting av de andra. Varje kortläsarbetalning räknas som dricks |
 | **Hur länge** | Så länge du använder tjänsten. Namn och hälsningar tas bort efter 24 månader. På en drickssida utan konto rensas ej levererad dricks bort inom ungefär 70 minuter |
 
 Vi ber inte fans om känsliga uppgifter. Ett fan kan ändå skriva något känsligt i en hälsning, så uppmuntra
@@ -26,9 +29,10 @@ dem inte till det.
 
 ## Vad du ansvarar för
 
-Du ser till att du har rätt att samla in de här uppgifterna och att dina fans får information om det.
-Drickssidan berättar det viktigaste för dem åt dig. Stripes kassasida visas under ditt eget Stripe-konto.
-Du svarar på dina fans frågor om deras uppgifter, och vi hjälper till.
+Du ser till att du har rätt att samla in de här uppgifterna och att dina fans får information
+om det. Drickssidan berättar det viktigaste för dem åt dig. Personer som betalar dig för något
+annat ser inte den sidan, så dem informerar du själv. Stripes kassasida visas under ditt eget
+Stripe-konto. Du svarar på dina fans frågor om deras uppgifter, och vi hjälper till.
 
 ## Vad vi åtar oss
 
@@ -39,9 +43,11 @@ Du svarar på dina fans frågor om deras uppgifter, och vi hjälper till.
    dataskyddslagstiftningen informerar vi dig.
 2. **Konfidentialitet.** Alla som har åtkomst till uppgifterna är skyldiga att hålla dem konfidentiella. I
    dag är det en enda person, den som driver tjänsten.
-3. **Säkerhet.** Uppgifterna är krypterade under överföring och i vila. Konton är åtskilda genom
-   åtkomstregler. Stripe-nycklar krypteras en andra gång med en nyckel som förvaras i Google Cloud KMS.
-   Koden är offentlig.
+3. **Säkerhet.** Uppgifterna är krypterade under överföring och i vila. Konton är åtskilda
+   genom åtkomstregler. En Stripe-nyckel som du kopplar i den nuvarande appen stannar på dina
+   enheter, och vår server kan inte läsa den. Dina webhooks signeringshemligheter, och
+   Stripe-nycklar från tidigare versioner av appen som vi fortfarande har, krypteras en andra
+   gång med en nyckel som förvaras i Google Cloud KMS. Koden är offentlig.
 4. **Dina fans rättigheter.** Vi hjälper dig att besvara begäranden om att få se, rätta, radera, begränsa
    eller flytta uppgifter, eller om att sluta använda dem.
 5. **Säkerhetsincidenter.** Om vi får kännedom om en personuppgiftsincident som rör dina fans uppgifter

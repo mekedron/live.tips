@@ -125,16 +125,16 @@ gönderdiği anda ortaya çıkarlar, ödemeyi tamamlasa da tamamlamasa da. Bunla
 bankacılık uygulamanla karşılaştırırsın. Ortada kimsenin durmamasının bedeli bu, ve
 bunu gömmektense burada basmayı tercih ederiz.
 
-Kartla verilen bahşişler doğrulanmış yoldur, ve Stripe üzerinden geçer. Bu, senin
-adına bir Stripe hesabı demek — Stripe kendi kimlik kontrolünü yapar, tıpkı
-düzenlenmiş her işlemcinin yapması gerektiği gibi. Ne demek olmadığı ise *bizde* bir
-hesap: kısıtlı bir API anahtarı oluşturursun, yapıştırırsın ve uygulama bahşişlerini, arada
-hiçbir live.tips sunucusu olmadan, doğrudan `api.stripe.com` adresinden okur. Gruplarının ve
-geçmişinin ikinci bir cihaza da seninle gelmesini istiyorsan oturum *açabilirsin* — o zaman
-şifrelenmiş anahtarın ve bahşiş geçmişin sunucumuzda saklanır. Ama kimse bunu senden istemiyor
-ve varsayılan, oturum açmamış olmak. Paranın bütün
-yolunu [live.tips parayı nasıl yönetiyor](post:how-live-tips-handles-money)
-yazısında anlattık.
+Kartla verilen bahşişler doğrulanmış yoldur, ve Stripe üzerinden geçer. Bu, senin adına bir
+Stripe hesabı demek — Stripe kendi kimlik kontrolünü yapar, tıpkı düzenlenmiş her işlemcinin
+yapması gerektiği gibi. Ne demek olmadığı ise *bizde* bir hesap: kısıtlı bir API anahtarı
+oluşturursun, yapıştırırsın ve uygulama bahşişlerini, arada hiçbir live.tips sunucusu olmadan,
+doğrudan `api.stripe.com` adresinden okur. Gruplarının ve geçmişinin ikinci bir cihaza da
+seninle gelmesini istiyorsan oturum *açabilirsin* — o zaman bahşiş geçmişin sunucumuzda
+saklanır, bağladığın anahtar ise kendi cihazlarında kalır. Apple veya Google hesabıyla Stripe,
+ödemelerini sunucumuza da bildirir; bir misafir hesabında böyle bildirimler yoktur. Ama kimse
+bunu senden istemiyor ve varsayılan, oturum açmamış olmak. Paranın bütün yolunu [live.tips
+parayı nasıl yönetiyor](post:how-live-tips-handles-money) yazısında anlattık.
 
 ## Her şey tek sayfada
 

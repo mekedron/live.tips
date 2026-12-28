@@ -6,6 +6,7 @@ import { onDocumentCreated, onDocumentDeleted, onDocumentWritten } from "firebas
 import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { deleteAccountHandler } from "./account";
+import { accountExistsHandler } from "./account-exists";
 import { bandDeletedHandler } from "./band-delete";
 import {
   claimJarHandler,
@@ -37,6 +38,12 @@ import {
 } from "./sweeps";
 import { stripeConnectHandler, stripeDisconnectHandler } from "./stripe-connect";
 import { bandSecretsWrittenHandler } from "./stripe-custody";
+import {
+  stripeCatchUpHandler,
+  stripeHookActivateHandler,
+  stripeHookReserveHandler,
+  stripeLinksSyncHandler,
+} from "./stripe-hook";
 import { stripeProxyHandler } from "./stripe-proxy";
 import { stripeWebhookHandler } from "./stripe-webhook";
 import { tipHandler } from "./tip";
@@ -82,6 +89,9 @@ export const revokeAllOtherDevices = onCall({ cors: true }, revokeAllOtherDevice
 // Guests included: the way out is the one door an unrecoverable account most
 // needs. Fresh session required, fail-closed, resumable (see account.ts).
 export const deleteAccount = onCall({ cors: true }, deleteAccountHandler);
+/** Asked by the artist's other devices, which leave a deleted account and drop
+ * its Stripe key. Unauthenticated, hence the salted per-IP quota. */
+export const accountExists = onCall({ cors: true, secrets: [IP_HASH_SALT] }, accountExistsHandler);
 
 /** The band's share of the same: whatever the client's own wipe does not reach
  * (the public tip page, the bell feed, the Stripe connection). Retried, because
@@ -101,9 +111,10 @@ export const mintSessionToken = onCall({ cors: true }, mintSessionTokenHandler);
 
 // ------------------------------------------- cloud Stripe (key custody path)
 //
-// Cloud accounts, guests included. The artist's restricted key lives here —
-// envelope-encrypted, KMS-wrapped, never on a device — and the app reaches
-// Stripe, its live feed included, through stripeProxy. The local no-account
+// Cloud accounts, guests included, that connected before the key moved to the
+// artist's devices. Their restricted key lives here — envelope-encrypted,
+// KMS-wrapped — and the app reaches Stripe, its live feed included, through
+// stripeProxy. No key is added any more: stripeConnect refuses. The local no-account
 // mode never touches any of these functions: its key stays in the device
 // keychain and talks to api.stripe.com directly, exactly as before.
 
@@ -117,6 +128,13 @@ export const bandSecretsWritten = onDocumentWritten(
   { document: "users/{uid}/bands/{bandId}/secrets/{docId}", retry: true },
   bandSecretsWrittenHandler,
 );
+// The other kind of connection: the key stays on the artist's devices, the app
+// registers the webhook itself, and the server gets the signing secret only
+// (stripe-hook.ts). Longer than the default, for a band with a long history.
+export const stripeHookReserve = onCall({ cors: true }, stripeHookReserveHandler);
+export const stripeHookActivate = onCall({ cors: true, timeoutSeconds: 120 }, stripeHookActivateHandler);
+export const stripeLinksSync = onCall({ cors: true }, stripeLinksSyncHandler);
+export const stripeCatchUp = onCall({ cors: true, timeoutSeconds: 120 }, stripeCatchUpHandler);
 /** POST /stripe/webhook/:connectionId, via the Hosting rewrite. Public; the
  * per-connection Stripe signature is the authentication. */
 export const stripeWebhook = onRequest(stripeWebhookHandler);

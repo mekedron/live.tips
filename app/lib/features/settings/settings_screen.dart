@@ -30,6 +30,7 @@ import 'cloud_account_screen.dart';
 import 'notification_settings_screen.dart';
 import 'relay_method_screen.dart';
 import 'song_requests_screen.dart';
+import '../stripe/stripe_leaving.dart';
 import 'stripe_key_screen.dart';
 
 /// Settings as a pushed ROUTE, with a Back arrow of its own.
@@ -84,11 +85,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         sessionKey: 'settings.main.stop_session_remove_profile')) {
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
+    final confirmed = await askWithStripeKeysAtStake<bool>(
+      context,
+      ref,
+      wipe: true,
+      builder: (context, warning) => AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 440),
+        scrollable: true,
         title: Text(s.t('settings.device_kind.change_title')),
-        content: Text(s.t('settings.device_kind.change_body')),
+        content: DialogWithWarning(
+          s.t('settings.device_kind.change_body'),
+          warning: warning,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

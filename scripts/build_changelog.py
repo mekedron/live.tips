@@ -8,6 +8,9 @@ The list is the one the app ships (see "News" in app/README.md), so the page
 and the app never tell two stories. An entry that is incomplete in any language
 fails the build: the footer links here from every page.
 
+An entry with `withKeyMove` appears here together with the card in the app: one
+switch, kStripeKeyMoveLastDay in app/lib/state/stripe_move.dart, turns on both.
+
 An important entry carries its label here but no button: the button opens a
 screen of the app.
 
@@ -16,7 +19,7 @@ Called by build_site.py, which owns the locale registry and merges the sitemap.
 import os
 
 from site_common import (APP_I18N, changelog_path, esc, font_preloads, js_literal, legal_path,
-                         load_news, load_strings, load_template, news_text, render,
+                         load_strings, load_template, news_text, published_news, render,
                          sitemap_url, write)
 
 
@@ -45,7 +48,7 @@ def build(out_dir, base, ctx):
     default, locales, codes = ctx["default"], ctx["locales"], ctx["codes"]
     names, flags = ctx["names"], ctx["flags"]
     template = load_template("templates/changelog.html")
-    news = load_news(codes)
+    news = published_news(codes)
     app_strings, _ = load_strings(APP_I18N, codes)
 
     def abs_url(code):

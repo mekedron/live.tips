@@ -1,8 +1,8 @@
 ---
 title: Brugsvilkår
 description: live.tips er gratis open source-software. Vi er ikke en betalingsudbyder, vi holder aldrig dine penge, og vi lover intet om drikkepenge, vi ikke kan se. Detaljerne, i almindelige ord.
-updated: 2026-12-23
-updated_label: Sidst opdateret 23. december 2026
+updated: 2026-12-28
+updated_label: Sidst opdateret 28. december 2026
 ---
 
 Disse vilkår dækker live.tips-appen, dette website, den valgfrie live.tips-**konto** og det
@@ -11,9 +11,11 @@ Rabykin**, en enkelt udvikler — ikke et selskab, ikke et team — og udgives s
 source-software under
 [MIT-licensen](https://github.com/mekedron/live.tips/blob/main/LICENSE).
 
-Du accepterer disse vilkår, når du opretter en konto eller en drikkepengeside. Accepterer du dem
-ikke, så opret ikke nogen. Reglerne for fans, begrænsningerne af vores ansvar og reglerne om
-indhold gælder for alle, der bruger den hostede tjeneste.
+Du accepterer disse vilkår, når du opretter en konto eller en drikkepengeside, eller når du
+forbinder en Stripe-nøgle til din konto, og appen ved siden af knappen siger, at du accepterer
+dem ved at fortsætte. Accepterer du dem ikke, så gør ikke noget af dette. Reglerne for fans,
+begrænsningerne af vores ansvar og reglerne om indhold gælder for alle, der bruger den hostede
+tjeneste.
 
 Optræder du med live.tips, skal du være **mindst 18 år** eller have samtykke fra din forælder
 eller værge.
@@ -109,17 +111,29 @@ Du er ansvarlig for:
   til gengæld.
 - **Det, du offentliggør.** Dit kunstnernavn og din hilsen vises på en offentlig
   drikkepengeside; hold dem lovlige og dine egne.
-- **Din Stripe-nøgle.** Det er en begrænset nøgle, du selv har oprettet. **Uden en konto bor
-  den kun på din enhed.** Logger du ind, flytter den til vores server, hvor den gemmes
-  krypteret, og ingen konto kan læse den tilbage, ikke engang din. Vores server kan
-  dekryptere den og gør det kun for at nå din Stripe-konto for dig; dine enheder bruger
-  nøglen kun gennem os. Ved at forbinde en nøgle, mens du er logget ind, bemyndiger du os til at
-  bruge den til at oprette og administrere dine drikkepengelinks, til at læse dine
-  drikkepengeregistreringer og, hvor nøglen tillader det, til at registrere en webhook. Giv kun de
-  tilladelser, vi angiver. Efter Stripes vilkår er du fortsat ansvarlig for din Stripe-konto:
-  behandl en enhed, der holder nøglen, som du ville behandle kontanter, og tilbagekald nøglen i dit
-  Stripe-dashboard, hvis en forsvinder. Får vi kendskab til, at en nøgle, vi opbevarer, kan være
-  blevet eksponeret, fortæller vi dig det uden unødig forsinkelse.
+- **Din Stripe-nøgle.** Det er en begrænset nøgle, du selv har oprettet. **En nøgle, du
+  forbinder i den nuværende app, bor kun på dine egne enheder**, med eller uden en konto. Vores
+  server kan ikke læse den, heller ikke når du overfører den mellem dine enheder. Appen bruger
+  den til at oprette og administrere dine drikkepengelinks og til at læse dine
+  drikkepengeregistreringer. Logger du ind med Apple eller Google, bruger appen den også til at
+  registrere en webhook, og du bemyndiger os til at modtage de betalingsmeldinger, Stripe så
+  sender, til at opbevare webhookens signeringshemmelighed og til at gemme drikkepengene. Giv
+  kun de tilladelser, appen angiver. Efter Stripes vilkår er du fortsat ansvarlig for din
+  Stripe-konto: behandl en enhed, der holder nøglen, som du ville behandle kontanter, overfør
+  kun nøglen til en enhed, der er din, og slet nøglen i dit Stripe-dashboard, hvis en enhed
+  forsvinder. Vi har ingen kopi, som vi kan åbne, og kan ikke give dig en mistet nøgle tilbage.
+- **En Stripe-nøgle fra en tidligere version af appen.** Hvis du forbandt Stripe, mens du
+  var logget ind i en tidligere version af appen, opbevarer vores server den nøgle,
+  krypteret, længst til den 15. januar 2027 og bruger den kun til at nå din Stripe-konto for
+  dig, som du har bemyndiget os til. Det slutter tidligere, når du forbinder en ny nøgle i
+  den nuværende app: så sletter vi vores kopi. Appen vil bede dig om at gøre det. **Den
+  sidste dag for dette er den 14. januar 2027**, samme dag for alle, også hvis du åbner
+  appen senere. **Den 15. januar 2027 sletter vi de nøgler, der er tilbage**, og
+  kortdrikkepenge kommer måske ikke længere ind i appen, før du forbinder en ny nøgle. Dine
+  penge berøres ikke.
+- **Hvis en hemmelighed bliver eksponeret.** Får vi kendskab til, at en Stripe-nøgle eller en
+  signeringshemmelighed, vi opbevarer, kan være blevet eksponeret, fortæller vi dig det uden
+  unødig forsinkelse.
 - **Dine bands og de fan-hilsner, du sætter på skærmen.** Et navn og en hilsen vises for et
   lokale fuldt af mennesker, og det, du viser der, er dit ansvar. live.tips tjekker det ikke, før
   det vises.

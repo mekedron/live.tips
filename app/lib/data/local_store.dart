@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/app_account.dart';
@@ -15,6 +16,8 @@ import '../domain/live_session.dart';
 import '../domain/news.dart';
 import '../domain/pending_redirect.dart';
 import '../domain/relay_jar.dart';
+import '../domain/stripe_device_state.dart';
+import '../domain/stripe_leftovers.dart';
 import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
 
@@ -104,6 +107,7 @@ class LocalStore {
   static const kRelayLinkReplacedBase = 'relay_link_replaced_v1';
   static const kBandSettingsBase = 'band_settings_v1';
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
+  static const kStripeDeviceStateBase = 'stripe_device_state_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -140,6 +144,7 @@ class LocalStore {
     kRelayLinkReplacedBase,
     kBandSettingsBase,
     kTipsPresentedAtBase,
+    kStripeDeviceStateBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -166,8 +171,16 @@ class LocalStore {
     }
   }
 
-  Future<void> saveAccountsRegistry(AccountsRegistry registry) =>
-      _setString(kAccounts, jsonEncode(registry.toJson()));
+  Future<void> saveAccountsRegistry(AccountsRegistry registry) async {
+    await _setString(kAccounts, jsonEncode(registry.toJson()));
+    _accountsRegistryChanges.value++;
+  }
+
+  final _accountsRegistryChanges = ValueNotifier<int>(0);
+
+  /// Fires after every write of the local registry — above all when a move
+  /// into an account has taken its profiles off this device.
+  Listenable get accountsRegistryChanges => _accountsRegistryChanges;
 
   // --- Accounts directory (device profiles: local + signed-in accounts) ---
 
@@ -563,6 +576,133 @@ class LocalStore {
     await _setString(accountKey(kTipsPresentedAtBase, accountId),
         jsonEncode({'ms': ms, 'ids': ids}));
   }
+
+  // --- Stripe, as far as this device goes ---
+
+  /// What this device still has to do, or must not do, with the Stripe key it
+  /// holds for a band. Never the key itself.
+  StripeDeviceState readStripeDeviceState(String bandId) {
+    final raw = _owned(bandId)
+        ? _getString(accountKey(kStripeDeviceStateBase, bandId))
+        : null;
+    if (raw == null) return const StripeDeviceState();
+    try {
+      return StripeDeviceState.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return const StripeDeviceState();
+    }
+  }
+
+  Future<void> saveStripeDeviceState(
+      String bandId, StripeDeviceState state) async {
+    if (!_owned(bandId)) return;
+    await _setString(accountKey(kStripeDeviceStateBase, bandId),
+        jsonEncode(state.toJson()));
+  }
+
+  static const _kStripeKeyBandsBase = 'stripe_key_bands_v1_';
+  static String _stripeKeyBands(String uid) => '$_kStripeKeyBandsBase$uid';
+
+  /// The accounts this device may hold a Stripe key of, signed in or not.
+  Set<String> readStripeKeyAccounts() => {
+        for (final key in _prefs.getKeys())
+          if (key.startsWith(_kStripeKeyBandsBase))
+            key.substring(_kStripeKeyBandsBase.length),
+      };
+
+  /// The bands of account [uid] this device ever saved a Stripe key for. A
+  /// sign-out or a revoke wipes these too: before the first cloud data has
+  /// arrived, the account's own band list is empty.
+  List<String> readStripeKeyBands(String uid) =>
+      _prefs.getStringList(_stripeKeyBands(uid)) ?? const [];
+
+  /// The bands that are not only account [uid]'s: the profile without an
+  /// account or another account here has them, too. An upload keeps a band's
+  /// id, so one that was cut off leaves the band, and its one key, with both.
+  Set<String> bandsBesides(String uid) => {
+        for (final band
+            in readAccountsRegistry()?.accounts ?? const <BandAccount>[])
+          band.id,
+        for (final other in readStripeKeyAccounts())
+          if (other != uid) ...readStripeKeyBands(other),
+      };
+
+  Future<void> noteStripeKeyBand(String uid, String bandId) async {
+    final known = readStripeKeyBands(uid);
+    if (known.contains(bandId)) return;
+    await _prefs.setStringList(_stripeKeyBands(uid), [...known, bandId]);
+  }
+
+  Future<void> forgetStripeKeyBand(String uid, String bandId) async {
+    final left = [
+      for (final id in readStripeKeyBands(uid))
+        if (id != bandId) id,
+    ];
+    left.isEmpty
+        ? await clearStripeKeyBands(uid)
+        : await _prefs.setStringList(_stripeKeyBands(uid), left);
+  }
+
+  Future<void> clearStripeKeyBands(String uid) =>
+      _prefs.remove(_stripeKeyBands(uid));
+
+  static const _kStripeLeftovers = 'stripe_leftovers_v1';
+
+  /// What artists still have to clean up at Stripe themselves. Not part of an
+  /// account's data: it outlives the sign-out and the account, and goes only
+  /// when it was read or the device is wiped.
+  List<KeptLeftovers> readStripeLeftovers() {
+    final raw = _prefs.getString(_kStripeLeftovers);
+    if (raw == null) return const [];
+    try {
+      return [
+        for (final kept in jsonDecode(raw) as List)
+          KeptLeftovers.fromJson(kept as Map<String, dynamic>),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The tip links a disconnect switched off before it stopped.
+  Set<String> readOffTipLinks() => {
+        for (final kept in readStripeLeftovers())
+          if (kept.tipLinkOff) kept.id,
+      };
+
+  Future<void> _saveStripeLeftovers(List<KeptLeftovers> all) => all.isEmpty
+      ? _prefs.remove(_kStripeLeftovers)
+      : _prefs.setString(_kStripeLeftovers,
+          jsonEncode([for (final kept in all) kept.toJson()]));
+
+  /// Adds [kept], or replaces what was kept under its id.
+  Future<void> keepStripeLeftovers(KeptLeftovers kept) => _saveStripeLeftovers([
+        for (final other in readStripeLeftovers())
+          if (other.id != kept.id) other,
+        kept,
+      ]);
+
+  Future<void> dropStripeLeftovers(Set<String> ids) =>
+      replaceStripeLeftovers(ids, const []);
+
+  /// [next] takes the place of [ids], in one step.
+  Future<void> replaceStripeLeftovers(
+          Set<String> ids, List<KeptLeftovers> next) =>
+      _saveStripeLeftovers([
+        for (final kept in readStripeLeftovers())
+          if (!ids.contains(kept.id)) kept,
+        ...next,
+      ]);
+
+  /// Account [uid] is deleted: what it has left is for whoever deleted it.
+  Future<void> disownStripeLeftovers(String uid) => _saveStripeLeftovers([
+        for (final kept in readStripeLeftovers())
+          if (kept.uid != uid)
+            kept
+          else if (!kept.left.isEmpty)
+            kept.withoutAccount(),
+      ]);
 
   /// The tip URL of a jar that stopped working and was auto-replaced, kept
   /// until the artist dismisses the "please reprint" notice. Null when there

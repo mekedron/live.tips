@@ -242,17 +242,17 @@ nicht `localStorage` heißt, eine Sperre, damit kein Fremder zwischen den Sets a
 Tablet tippt — und die tausend kleinen Entscheidungen dazu, was passiert, wenn das
 WLAN der Location mitten im Set wegbricht.
 
-Genau das ist [live.tips](https://github.com/mekedron/live.tips) — exakt diese
-Architektur, fertig gebaut, MIT-lizenziert. Der Restricted Key mit diesen fünf
-Berechtigungen — plus *Charges: Read*, um Trinkgelder zu sehen, die an einem
-Kartenlesegerät gezahlt wurden —, die `/v1/events`-Cursor-Schleife, das Anlegen von
-Product/Price/Payment Link, alles auf dem Gerät des Künstlers gegen dessen eigenes
-Konto. Ohne Konto bei uns steht im Stripe-Pfad kein live.tips-Server; meldest du dich für
-ein zweites Gerät an, wandern der Key und das Polling zu uns. In der Browser-Version ohne
-Konto liegt der Key tatsächlich im eigenen Speicher des Browsers, also nimm eine
-installierte App, wo du kannst. Ein live.tips-Guthaben gibt es nirgends — das haben wir
-separat aufgeschrieben in
-[wie live.tips mit Geld umgeht](post:how-live-tips-handles-money).
+Genau das ist [live.tips](https://github.com/mekedron/live.tips) — exakt diese Architektur,
+fertig gebaut, MIT-lizenziert. Der eingeschränkte Schlüssel (Restricted Key) mit diesen fünf
+Berechtigungen — plus *Charges: Read*, um Trinkgelder zu sehen, die an einem Kartenlesegerät
+gezahlt wurden —, die `/v1/events`-Cursor-Schleife, das Anlegen von Product/Price/Payment Link,
+alles auf dem Gerät des Künstlers gegen dessen eigenes Konto. Ohne Konto steht im Stripe-Pfad
+kein live.tips-Server; meldest du dich für ein zweites Gerät an, bleibt der Schlüssel, den du
+verbindest, trotzdem auf deinen Geräten, und deine Trinkgelder werden auf unserem Server
+gespeichert, gemeldet von einem Webhook, außer du bist Gast. In der Browser-Version liegt der
+Schlüssel tatsächlich im eigenen Speicher des Browsers, also nimm eine installierte App, wo du
+kannst. Ein live.tips-Guthaben gibt es nirgends — das haben wir separat aufgeschrieben in [wie
+live.tips mit Geld umgeht](post:how-live-tips-handles-money).
 
 Lies den Quellcode, nimm dir raus, was du brauchst, oder benutz es einfach. Der Punkt
 dieses Beitrags ist, dass die Architektur weder ein Geheimnis noch schwer ist:

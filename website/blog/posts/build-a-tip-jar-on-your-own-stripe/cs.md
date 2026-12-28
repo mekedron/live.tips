@@ -211,13 +211,15 @@ backoffem, obrazovka, kterou vidí publikum, s cílem a posledním vzkazem, mís
 `localStorage`, zámek, aby vám mezi sety cizí člověk nešťoural do tabletu, a vrstva tisíce malých rozhodnutí
 o tom, co se stane, když uprostřed setu spadne klubová Wi-Fi.
 
-Přesně tím je [live.tips](https://github.com/mekedron/live.tips) — tahle architektura, dodělaná, pod licencí
-MIT. Omezený klíč s těmi pěti oprávněními — plus *Charges: Read*, aby bylo vidět i spropitné zaplacené na
-platebním terminálu — kurzorová smyčka nad `/v1/events`, vytváření Product/Price/Payment Link — všechno běží
-na zařízení umělce proti jeho vlastnímu účtu. Bez účtu není v cestě ke Stripu žádný server live.tips; když se
-přihlásíte kvůli druhému zařízení, klíč i dotazování Stripu se přesunou na náš server. V prohlížečové verzi
-bez účtu klíč opravdu leží ve vlastním úložišti prohlížeče, takže kde to jde, použijte nainstalovanou
-aplikaci. Zůstatek live.tips není nikde, což jsme sepsali zvlášť v článku [jak live.tips zachází s
+Přesně tím je [live.tips](https://github.com/mekedron/live.tips) — tahle architektura,
+dodělaná, pod licencí MIT. Omezený klíč s těmi pěti oprávněními — plus *Charges: Read*, aby
+bylo vidět i spropitné zaplacené na platebním terminálu — kurzorová smyčka nad `/v1/events`,
+vytváření Product/Price/Payment Link — všechno běží na zařízení umělce proti jeho vlastnímu
+účtu. Bez účtu není v cestě ke Stripu žádný server live.tips; když se přihlásíte kvůli druhému
+zařízení, klíč, který připojíte, zůstává dál na vašich zařízeních a vaše spropitné se ukládá na
+našem serveru, nahlášené webhookem, pokud nejste host. V prohlížečové verzi klíč opravdu leží
+ve vlastním úložišti prohlížeče, takže kde to jde, použijte nainstalovanou aplikaci. Zůstatek
+live.tips není nikde, což jsme sepsali zvlášť v článku [jak live.tips zachází s
 penězi](post:how-live-tips-handles-money).
 
 Přečtěte si zdroják, vezměte si, co chcete, nebo to prostě použijte. Pointa tohohle článku je, že architektura

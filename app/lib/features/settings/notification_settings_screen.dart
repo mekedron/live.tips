@@ -162,49 +162,11 @@ class _NotificationSettingsScreenState
           constraints: const BoxConstraints(maxWidth: 560),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            children: [
-              // A guest account's jar is never claimed as owned, so its tips
-              // never reach the notification service at all — say it HERE,
-              // where the toggles would otherwise promise otherwise.
-              if (ref.watch(pushAccountIsGuestProvider)) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: c.warningContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.info_outline_rounded,
-                              size: 20, color: c.onWarningContainer),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              s.t('settings.notifications.guest_title'),
-                              style: outfitStyle(14, c.onWarningContainer,
-                                  weight: FontWeight.w700),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        s.t('settings.notifications.guest_body'),
-                        style: TextStyle(
-                          fontFamily: kFontBody,
-                          fontSize: 13,
-                          height: 1.4,
-                          color: c.onWarningContainer,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
+            // Push is not offered to a guest account: it gets the reason and
+            // the way out, and nothing to switch on.
+            children: ref.watch(pushAccountIsGuestProvider)
+                ? const [_GuestNotice()]
+                : [
               // ------------------------------------------- this device ---
               // A venue tablet never carries a token — whose tips would it
               // announce, to whom at the counter? The toggle stays, dead
@@ -437,6 +399,53 @@ class _NotificationSettingsScreenState
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The whole page for a guest account.
+class _GuestNotice extends StatelessWidget {
+  const _GuestNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
+    final s = context.s;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.warningContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.info_outline_rounded,
+                  size: 20, color: c.onWarningContainer),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  s.t('settings.notifications.guest_title'),
+                  style: outfitStyle(14, c.onWarningContainer,
+                      weight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            s.t('settings.notifications.guest_body'),
+            style: TextStyle(
+              fontFamily: kFontBody,
+              fontSize: 13,
+              height: 1.4,
+              color: c.onWarningContainer,
+            ),
+          ),
+        ],
       ),
     );
   }

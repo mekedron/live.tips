@@ -2,12 +2,15 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/deep_links.dart';
+import '../data/firebase/account_service.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/device_registry.dart';
 import '../data/firebase/link_codes.dart';
 import '../domain/app_account.dart';
+import '../widgets/code_scanner.dart';
 import 'auth_providers.dart';
 import 'providers.dart';
+import 'venue_providers.dart';
 
 /// Everything the Security section and the QR add-device flow hang off.
 /// Kept out of providers.dart so the device surface can grow (and be
@@ -42,9 +45,16 @@ final functionsProvider = Provider<FirebaseFunctions?>((ref) {
 final deviceRegistryProvider = Provider<DeviceRegistry>((ref) => DeviceRegistry(
       db: ref.watch(firestoreProvider),
       deviceId: ref.watch(deviceIdProvider),
+      kind: ref.watch(deviceKindProvider)?.name,
+      canScan: ref.watch(scannerAvailableProvider),
       // Through the provider, not the bare function: tests override it so
       // registration doesn't hang on the device-info platform channel.
       describe: ref.watch(describeDeviceProvider),
+      accountExists: (uid) async =>
+          switch (await ref.read(accountStandingProvider)(uid)) {
+        null => null,
+        final standing => standing != AccountStanding.gone,
+      },
     ));
 
 /// How this device names itself when asking to be let into an account —
@@ -67,13 +77,20 @@ final devicesProvider = StreamProvider<List<DeviceInfo>>((ref) {
   return ref.watch(deviceRegistryProvider).watchDevices(uid);
 });
 
-/// True once THIS device's own doc says revoked — the cooperative signal
-/// [DeviceSessionGuard] acts on. Always false when signed out.
-final ownDeviceRevokedProvider = StreamProvider<bool>((ref) {
+/// See [DeviceRegistry.watchOwnRevocation]: what [DeviceSessionGuard] acts on.
+/// Always false when signed out.
+final ownDeviceRevokedProvider = StreamProvider<bool?>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
   if (uid == null) return Stream.value(false);
   final registry = ref.watch(deviceRegistryProvider);
   return registry.watchOwnRevocation(uid, registry.deviceId);
+});
+
+/// See [DeviceRegistry.watchOwnEntryMissing]. Always false when signed out.
+final ownEntryMissingProvider = StreamProvider<bool>((ref) {
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
+  if (uid == null) return Stream.value(false);
+  return ref.watch(deviceRegistryProvider).watchOwnEntryMissing(uid);
 });
 
 /// The URL this app was launched with, captured at the very top of main()

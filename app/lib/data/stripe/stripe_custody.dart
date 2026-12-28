@@ -22,7 +22,7 @@ Future<Map<String, dynamic>> callStripeCustody(
     final details = e.details is Map ? e.details as Map : const {};
     if (details['reason'] == 'song-link-cap') rethrow;
     if (details['stripeStatus'] case final num status) {
-      throw StripeApiException(
+      throw StripeApiException.fromStripe(
         statusCode: status.toInt(),
         message: e.message ?? '',
         code: details['stripeCode'] as String?,
@@ -53,9 +53,15 @@ Future<Map<String, dynamic>> callStripeCustody(
 /// Stripe's own, reduced to the fields the app reads, so everything above this
 /// class — the live poller included — cannot tell the difference.
 class ProxyStripeRequests implements StripeRequests {
-  ProxyStripeRequests({required CallableInvoker invoke, required String bandId})
-      : _invoke = invoke,
+  ProxyStripeRequests({
+    required CallableInvoker invoke,
+    required String bandId,
+    this.livemode = true,
+  })  : _invoke = invoke,
         _bandId = bandId;
+
+  /// The mode of the key the server holds, for an answer that does not say.
+  final bool livemode;
 
   final CallableInvoker _invoke;
   final String _bandId;
@@ -74,12 +80,18 @@ class ProxyStripeRequests implements StripeRequests {
   StripeClient get client =>
       throw UnsupportedError('a sealed key has no client on the device');
 
+  /// Everything about webhooks, and reading payments back, needs a key on the
+  /// device. A band that uses this class has none.
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('a sealed key does not do this');
+
   /// Nothing to close: every call is its own request.
   @override
   void close() {}
 
   @override
-  Future<KeyCheckResult> checkKeyPermissions() async =>
+  Future<KeyCheckResult> checkKeyPermissions({bool webhook = false}) async =>
       KeyCheckResult(permissionChecksFromWire((await _op('checkKey'))['checks']));
 
   @override
@@ -100,7 +112,7 @@ class ProxyStripeRequests implements StripeRequests {
       url: jar['url'] as String,
       currency: currency,
       displayName: displayName,
-      livemode: jar['livemode'] as bool? ?? false,
+      livemode: jar['livemode'] as bool? ?? livemode,
       thankYouMessage: thankYouMessage,
     );
   }
@@ -168,6 +180,7 @@ class ProxyStripeRequests implements StripeRequests {
   @override
   Future<TipEventsPage> listTipEvents({
     String? endingBefore,
+    String? startingAfter,
     int? createdGte,
     int limit = 100,
   }) async {
@@ -191,7 +204,14 @@ class ProxyStripeRequests implements StripeRequests {
   }
 
   @override
-  Future<TipsPage> listTips({String? startingAfter, int limit = 25}) async {
+  Future<TipsPage> listTips({
+    String? startingAfter,
+    int limit = 25,
+    Duration patience = const Duration(seconds: 20),
+  }) =>
+      _listTips(startingAfter, limit).timeout(patience);
+
+  Future<TipsPage> _listTips(String? startingAfter, int limit) async {
     // The server drops unpaid sessions, so a page can come back empty with
     // more behind it. The caller pages by the last tip it was given and could
     // never get past that; step over such pages here, by the raw cursor.

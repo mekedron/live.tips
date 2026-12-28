@@ -141,18 +141,17 @@ er die Zahlung nun abschließt oder nicht. Du gleichst mit deiner eigenen
 Banking-App ab. Das ist der Preis dafür, dass niemand in der Mitte steht, und wir
 drucken ihn lieber hier, als ihn zu vergraben.
 
-Karten-Trinkgelder sind der bestätigte Weg, und sie laufen über Stripe. Das
-bedeutet ein Stripe-Konto auf deinen Namen — Stripe macht seine eigene
-Identitätsprüfung, wie es jeder regulierte Abwickler muss. Was es nicht bedeutet,
-ist ein Konto bei *uns*: Du erstellst einen eingeschränkten API-Schlüssel, fügst
-ihn ein, und die App liest deine Trinkgelder direkt von `api.stripe.com`, ohne
-live.tips-Server dazwischen. Du *kannst*
-dich anmelden, wenn deine Bands und deine Historie dir auf ein zweites Gerät folgen
-sollen — dann werden dein Schlüssel, verschlüsselt, und deine Trinkgeld-Historie auf unserem
-Server gespeichert. Aber nichts verlangt es von dir, und abgemeldet ist die Voreinstellung. Den
-ganzen Geldweg haben wir in
-[wie live.tips mit Geld umgeht](post:how-live-tips-handles-money)
-beschrieben.
+Karten-Trinkgelder sind der bestätigte Weg, und sie laufen über Stripe. Das bedeutet ein
+Stripe-Konto auf deinen Namen — Stripe macht seine eigene Identitätsprüfung, wie es jeder
+regulierte Abwickler muss. Was es nicht bedeutet, ist ein Konto bei *uns*: Du erstellst einen
+eingeschränkten API-Schlüssel, fügst ihn ein, und die App liest deine Trinkgelder direkt von
+`api.stripe.com`, ohne live.tips-Server dazwischen. Du *kannst* dich anmelden, wenn deine Bands
+und deine Historie dir auf ein zweites Gerät folgen sollen — dann wird deine Trinkgeld-Historie
+auf unserem Server gespeichert, während der Schlüssel, den du verbindest, auf deinen eigenen
+Geräten bleibt. Mit einem Apple- oder Google-Konto meldet Stripe deine Zahlungen auch an
+unseren Server; bei einem Gastkonto gibt es solche Meldungen nicht. Aber nichts verlangt es von
+dir, und abgemeldet ist die Voreinstellung. Den ganzen Geldweg haben wir in [wie live.tips mit
+Geld umgeht](post:how-live-tips-handles-money) beschrieben.
 
 ## Alles auf einer Seite
 

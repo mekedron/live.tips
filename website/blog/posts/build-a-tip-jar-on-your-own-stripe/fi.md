@@ -210,13 +210,16 @@ backoffeineen; näyttö, jonka yleisö näkee, tavoitteineen ja viimeisimpine vi
 `localStorage`; lukitus, jottei vieras näpelöi tablettia settien välissä; ja se tuhannen pienen päätöksen kerros siitä, mitä
 tapahtuu, kun paikan wifi tippuu kesken setin.
 
-Sitä [live.tips](https://github.com/mekedron/live.tips) on — täsmälleen tämä arkkitehtuuri, valmiiksi rakennettuna, MIT-lisenssillä.
-Rajoitettu avain noine viisine oikeuksineen — ja lisäksi *Charges: Read*, jotta korttipäätteellä annetut tipit näkyvät —,
-`/v1/events`-kursorilooppi, Product/Price/Payment Linkin luonti — kaikki pyörii artistin laitteella hänen omaa tiliään vasten. Ilman
-tiliä Stripen polulla ei ole live.tips-palvelinta; jos kirjaudut sisään toista laitetta varten, avain ja kyselyt siirtyvät
-palvelimellemme. Selainversiossa ilman tiliä avain on kyllä selaimen omassa tallennustilassa, joten käytä asennettua sovellusta aina
-kun voit. live.tips-saldoa ei ole missään, mistä kirjoitimme erikseen jutussa
-[miten live.tips käsittelee rahaa](post:how-live-tips-handles-money).
+Sitä [live.tips](https://github.com/mekedron/live.tips) on — täsmälleen tämä arkkitehtuuri,
+valmiiksi rakennettuna, MIT-lisenssillä. Rajoitettu avain noine viisine oikeuksineen — ja
+lisäksi *Charges: Read*, jotta korttipäätteellä annetut tipit näkyvät —,
+`/v1/events`-kursorilooppi, Product/Price/Payment Linkin luonti — kaikki pyörii artistin
+laitteella hänen omaa tiliään vasten. Ilman tiliä Stripen polulla ei ole live.tips-palvelinta;
+jos kirjaudut sisään toista laitetta varten, yhdistämäsi avain pysyy silti laitteillasi, ja
+tippisi tallennetaan palvelimellemme, webhookin raportoimina, ellet ole vieras. Selainversiossa
+avain on kyllä selaimen omassa tallennustilassa, joten käytä asennettua sovellusta aina kun
+voit. live.tips-saldoa ei ole missään, mistä kirjoitimme erikseen jutussa [miten live.tips
+käsittelee rahaa](post:how-live-tips-handles-money).
 
 Lue lähdekoodi, poimi haluamasi palat, tai käytä sitä vain. Tämän kirjoituksen pointti on, että arkkitehtuuri ei ole salaisuus eikä
 vaikea: **Stripe isännöi tippipurkkisi ilmaiseksi, ja rajoitettu avain plus pollauslooppi on kaikki, mikä seisoo artistin ja hänen
