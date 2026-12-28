@@ -83,6 +83,10 @@ abstract interface class AccountDataRepository {
   List<LiveSession> readSessionHistory(String accountId);
   Future<void> appendSessionToHistory(String accountId, LiveSession session);
   List<Tip> readRelayHistory(String accountId);
+
+  /// Brings the band's newest tips from outside sets to this device, so that
+  /// [readRelayHistory] has them without a connection too.
+  void keepNewestTips(String accountId);
   Future<void> appendRelayHistory(String accountId, List<Tip> tips);
 
   // --- Active session (crash recovery; device-local everywhere) ---
@@ -266,6 +270,10 @@ class LocalStoreRepository implements AccountDataRepository {
   @override
   List<Tip> readRelayHistory(String accountId) =>
       _local.readRelayHistory(accountId);
+
+  /// They are never anywhere else.
+  @override
+  void keepNewestTips(String accountId) {}
 
   @override
   Future<void> appendRelayHistory(String accountId, List<Tip> tips) =>

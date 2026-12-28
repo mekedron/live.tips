@@ -42,6 +42,8 @@ class FakeCoordinator implements SessionCoordinator {
   void onGoalEdited(LiveSession session) {}
 
   @override
+  void matchCapacity(int Function(int goalMinor) sizeFor) {}
+  @override
   void onCapacityEdited(LiveSession session) {}
 
   @override
