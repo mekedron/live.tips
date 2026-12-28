@@ -11,8 +11,9 @@ import 'dart:math';
 /// The record of a Stripe payment link minted for one song — product, price
 /// and link ids plus the public URL. Modelled now so the schema is stable;
 /// the minting flow that fills it comes later. [priceMinor] and [title] are
-/// what the link was created FOR: when the song's price or title changes the
-/// link is stale and must be re-minted, and this is how that is detected.
+/// what the link was created FOR, and so is [currency]: when the song's price
+/// or title or the band's currency changes the link is stale and must be
+/// re-minted, and this is how that is detected.
 class StripeSongLink {
   const StripeSongLink({
     required this.productId,
@@ -21,6 +22,7 @@ class StripeSongLink {
     required this.url,
     required this.priceMinor,
     required this.title,
+    this.currency,
   });
 
   final String productId;
@@ -36,6 +38,20 @@ class StripeSongLink {
   /// The song title the link's product was named after.
   final String title;
 
+  /// What the link charges in, in lower case. Null in a record of an app that
+  /// did not note it: only Stripe can say then.
+  final String? currency;
+
+  StripeSongLink inCurrency(String currency) => StripeSongLink(
+        productId: productId,
+        priceId: priceId,
+        paymentLinkId: paymentLinkId,
+        url: url,
+        priceMinor: priceMinor,
+        title: title,
+        currency: currency.toLowerCase(),
+      );
+
   Map<String, dynamic> toJson() => {
         'productId': productId,
         'priceId': priceId,
@@ -43,6 +59,7 @@ class StripeSongLink {
         'url': url,
         'priceMinor': priceMinor,
         'title': title,
+        if (currency != null) 'currency': currency,
       };
 
   /// Null for anything that isn't a complete link record — a half-written
@@ -56,6 +73,7 @@ class StripeSongLink {
     final url = json['url'];
     final priceMinor = json['priceMinor'];
     final title = json['title'];
+    final currency = json['currency'];
     if (productId is! String ||
         priceId is! String ||
         paymentLinkId is! String ||
@@ -71,6 +89,7 @@ class StripeSongLink {
       url: url,
       priceMinor: priceMinor.toInt(),
       title: title,
+      currency: currency is String ? currency : null,
     );
   }
 
@@ -82,11 +101,12 @@ class StripeSongLink {
       other.paymentLinkId == paymentLinkId &&
       other.url == url &&
       other.priceMinor == priceMinor &&
-      other.title == title;
+      other.title == title &&
+      other.currency == currency;
 
   @override
-  int get hashCode =>
-      Object.hash(productId, priceId, paymentLinkId, url, priceMinor, title);
+  int get hashCode => Object.hash(
+      productId, priceId, paymentLinkId, url, priceMinor, title, currency);
 }
 
 /// One song in the artist's request library.
@@ -219,6 +239,7 @@ class SongRequestSettings {
     this.defaultPriceMinor = 500,
     this.methods = const [],
     this.songs = const [],
+    this.currency,
   });
 
   /// The relay caps the library at this; the editor refuses the 101st song.
@@ -238,6 +259,17 @@ class SongRequestSettings {
   final List<String> methods;
 
   final List<SongEntry> songs;
+
+  /// What all these prices are numbers in, in lower case. Only the artist moves
+  /// them to another currency, by switching the requests on in it. Null in the
+  /// settings of an app that did not note it: they are in the band's currency
+  /// until that changes ([AppStateNotifier.noteSongCurrency]).
+  final String? currency;
+
+  /// Whether a fan who pays in [other] pays what the artist meant. When not, no
+  /// song may be offered and no link made.
+  bool pricedIn(String other) =>
+      currency == null || currency == other.toLowerCase();
 
   /// Payment-link id → the song its checkout sessions request, for every
   /// song holding a link record — what the Stripe poller matches request
@@ -259,12 +291,14 @@ class SongRequestSettings {
     int? defaultPriceMinor,
     List<String>? methods,
     List<SongEntry>? songs,
+    String? currency,
   }) =>
       SongRequestSettings(
         enabled: enabled ?? this.enabled,
         defaultPriceMinor: defaultPriceMinor ?? this.defaultPriceMinor,
         methods: methods ?? this.methods,
         songs: songs ?? this.songs,
+        currency: currency?.toLowerCase() ?? this.currency,
       );
 
   Map<String, dynamic> toJson() => {
@@ -272,6 +306,9 @@ class SongRequestSettings {
         'defaultPriceMinor': defaultPriceMinor,
         'methods': methods,
         'songs': [for (final song in songs) song.toJson()],
+        // Left out when null: the account's database merges, and a device that
+        // does not know it must not erase what another one noted.
+        'currency': ?currency,
       };
 
   /// Tolerant like the rest of the settings tree: garbage falls back to the
@@ -281,6 +318,7 @@ class SongRequestSettings {
     final price = json['defaultPriceMinor'];
     final methods = json['methods'];
     final songs = json['songs'];
+    final currency = json['currency'];
     return SongRequestSettings(
       enabled: enabled is bool && enabled,
       defaultPriceMinor: price is num ? price.toInt() : 500,
@@ -293,6 +331,7 @@ class SongRequestSettings {
       songs: songs is List
           ? [for (final s in songs) ?SongEntry.fromJson(s)]
           : const [],
+      currency: currency is String ? currency : null,
     );
   }
 
@@ -301,6 +340,7 @@ class SongRequestSettings {
     if (other is! SongRequestSettings) return false;
     if (other.enabled != enabled ||
         other.defaultPriceMinor != defaultPriceMinor ||
+        other.currency != currency ||
         other.methods.length != methods.length ||
         other.songs.length != songs.length) {
       return false;
@@ -315,6 +355,6 @@ class SongRequestSettings {
   }
 
   @override
-  int get hashCode => Object.hash(
-      enabled, defaultPriceMinor, Object.hashAll(methods), songs.length);
+  int get hashCode => Object.hash(enabled, defaultPriceMinor,
+      Object.hashAll(methods), songs.length, currency);
 }

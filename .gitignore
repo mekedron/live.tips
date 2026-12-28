@@ -10,6 +10,8 @@ __pycache__/
 # …except the functions params file, which holds only the PUBLIC Turnstile
 # sitekey (real secrets are in Secret Manager).
 !firebase/functions/.env
+# …and the address the emulator tests hand out, which leads nowhere.
+!firebase/functions/.env.demo-livetips-test
 
 # LinkedIn kit working files (final assets live in marketing/linkedin/)
 .li-post-tmp/

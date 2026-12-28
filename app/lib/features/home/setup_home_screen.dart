@@ -11,6 +11,7 @@ import '../../widgets/lt_ui.dart';
 import '../first_start/no_way_screen.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../shell/app_shell.dart';
+import '../stripe/stripe_clean_up_list.dart';
 
 /// Home for a profile with no payment method yet — the shell's empty state.
 ///
@@ -51,6 +52,7 @@ class SetupHomeScreen extends ConsumerWidget {
                     weight: FontWeight.w700,
                   ),
                 ),
+              const StripeCleanUpCard(padding: EdgeInsets.only(top: 6, bottom: 2)),
               const SizedBox(height: 12),
               LtCard(
                 padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
