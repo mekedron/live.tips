@@ -148,6 +148,7 @@ class AccountSessions {
   final _changes = StreamController<void>.broadcast();
   final _defaultCleared = StreamController<void>.broadcast();
   Future<void> _clearingLeftCopies = Future.value();
+  final Map<String, Future<void>> _removing = {};
 
   /// Fires on every add/remove — the providers deriving the active account's
   /// handles listen so the UI re-resolves.
@@ -166,6 +167,10 @@ class AccountSessions {
 
   AccountSession? sessionFor(String uid) => _sessions[uid];
   bool isAlive(String uid) => _sessions.containsKey(uid);
+
+  /// Whether [uid] was signed in here at the last start: [isAlive], or its
+  /// session failed to open this time.
+  bool hasSlot(String uid) => isAlive(uid) || _readSlots().containsKey(uid);
   List<String> get liveUids => List.unmodifiable(_sessions.keys);
 
   /// Which [FirebaseApp] holds [uid]'s session, if any — what a redirect
@@ -277,8 +282,10 @@ class AccountSessions {
 
   /// Clears the copies of accounts that are not signed in here any more: a
   /// clearing that failed, a session that died, and everything from before
-  /// sign-outs cleared at all. To be called at the start, once every session is
-  /// back and before the DEFAULT app is used. Waits for that one only.
+  /// sign-outs cleared at all. An account whose session only failed to open
+  /// keeps its copy, with the changes the server does not have. To be called at
+  /// the start, once every session is back and before the DEFAULT app is used.
+  /// Waits for that one only.
   Future<void> clearLeftCopies({String? pendingRedirectApp}) async {
     if (_defaultHandles?.storedCopy?.hasFiles != true) return;
     final names = _readUncleared() ??
@@ -288,6 +295,7 @@ class AccountSessions {
         ];
     final kept = {
       ..._sessions.values.map((s) => s.appName),
+      ..._readSlots().values,
       ?pendingRedirectApp,
     };
     final left = [
@@ -306,7 +314,11 @@ class AccountSessions {
         // which stays open: it has none of the settings a session needs.
         if (name == _defaultSlot || !_retired.add(name)) continue;
         try {
-          await _clear(name, await _copyOf(name));
+          final copy = await _copyOf(name);
+          await _clear(name, copy);
+          // The clearing opened it again, and without the settings that keep a
+          // venue tablet from storing anything.
+          await _stop(copy);
         } catch (e) {
           debugPrint('left copy of $name not cleared: $e');
         }
@@ -338,7 +350,8 @@ class AccountSessions {
   /// Revives every persisted slot. A slot whose auth restored a different
   /// user (or none — token revoked, storage cleared) is scrubbed and dropped:
   /// the directory entry survives so the switcher can say "session gone",
-  /// but there is no session to serve.
+  /// but there is no session to serve. A slot that fails to open says nothing
+  /// about its session: it stays, and the next start tries again.
   Future<void> restore() async {
     if (!available) return;
     final slots = Map<String, String>.from(_readSlots());
@@ -359,9 +372,6 @@ class AccountSessions {
         }
       } catch (e) {
         debugPrint('session restore failed for ${entry.key}: $e');
-        await _noteUncleared(entry.value);
-        slots.remove(entry.key);
-        changed = true;
       }
     }
     if (changed) await _saveSlots(slots);
@@ -376,12 +386,22 @@ class AccountSessions {
     if (handles == null || _sessions.containsKey(uid)) return;
     _sessions[uid] =
         AccountSession(uid: uid, appName: _defaultSlot, handles: handles);
-    final slots = Map<String, String>.from(_readSlots());
-    if (slots[uid] != _defaultSlot) {
-      slots[uid] = _defaultSlot;
-      await _saveSlots(slots);
-    }
+    await _saveSlot(uid, _defaultSlot, handles.storedCopy);
     _changes.add(null);
+  }
+
+  /// Writes down where [uid] is signed in now. A slot it had before failed to
+  /// open at the start, and nobody will ask for it again: the next start
+  /// deletes its copy.
+  Future<void> _saveSlot(String uid, String appName, StoredCopy? copy) async {
+    final slots = Map<String, String>.from(_readSlots());
+    final before = slots[uid];
+    if (before == appName) return;
+    if (before != null && (copy?.hasFiles ?? false)) {
+      await _noteUncleared(before);
+    }
+    slots[uid] = appName;
+    await _saveSlots(slots);
   }
 
   /// Opens a fresh slot for a sign-in. Throws [AccountLimitException] at the
@@ -397,9 +417,10 @@ class AccountSessions {
     await _clearingLeftCopies;
     // Never a name this run has already closed: the SDK keeps deleted apps in
     // its registry and hands them back, dead ([_retired]). Nor one that still
-    // holds the copy of another account.
+    // holds the copy of another account, or a session that failed to open.
     final used = {
       ..._sessions.values.map((s) => s.appName),
+      ..._readSlots().values,
       ..._retired,
       ...?_readUncleared(),
     };
@@ -442,9 +463,7 @@ class AccountSessions {
     final session = AccountSession(
         uid: uid, appName: pending.appName, handles: pending.handles);
     _sessions[uid] = session;
-    final slots = Map<String, String>.from(_readSlots());
-    slots[uid] = pending.appName;
-    await _saveSlots(slots);
+    await _saveSlot(uid, pending.appName, pending.handles.storedCopy);
     _changes.add(null);
     return session;
   }
@@ -461,9 +480,15 @@ class AccountSessions {
   /// Signs [uid] out of ITS instance, deletes what that stored on this device
   /// and forgets the slot. Every other account's session is untouched — that is
   /// the whole point of the slots. Changes the server does not have yet are
-  /// lost, see [flush].
-  Future<void> remove(String uid) async {
-    final session = _sessions.remove(uid);
+  /// lost, see [flush]. Does nothing for an account that has no slot here.
+  Future<void> remove(String uid) =>
+      _removing[uid] ??= _remove(uid).whenComplete(() {
+        // Not returned: it is this very future, which would wait for itself.
+        _removing.remove(uid);
+      });
+
+  Future<void> _remove(String uid) async {
+    final session = _sessions.remove(uid) ?? await _openToRemove(uid);
     if (session == null) return;
     final handles = session.handles;
     final hasFiles = handles.storedCopy?.hasFiles ?? false;
@@ -477,18 +502,45 @@ class AccountSessions {
       debugPrint('slot sign-out failed: $e');
     }
     await _clear(session.appName, handles.storedCopy);
+    // Before the app is closed, so that no screen asks a deleted one.
+    _changes.add(null);
     await _close(session.appName, handles.storedCopy);
     if (hasFiles && session.appName == _defaultSlot) _defaultCleared.add(null);
+    await _forgetSlot(uid, session.appName);
+  }
+
+  /// Not when [uid] has signed in again meanwhile, in another slot.
+  Future<void> _forgetSlot(String uid, String appName) async {
     final slots = Map<String, String>.from(_readSlots());
+    if (slots[uid] != appName) return;
     slots.remove(uid);
     await _saveSlots(slots);
-    _changes.add(null);
+  }
+
+  /// The session of [uid] that failed to open at the start, opened after all
+  /// to be ended. When that fails again, the next start deletes its copy.
+  Future<AccountSession?> _openToRemove(String uid) async {
+    final appName = _readSlots()[uid];
+    if (appName == null) return null;
+    try {
+      return AccountSession(
+          uid: uid,
+          appName: appName,
+          handles: await _open(appName).timeout(_patience));
+    } catch (e) {
+      debugPrint('session of $uid not opened to end it: $e');
+      if (_defaultHandles?.storedCopy?.hasFiles ?? false) {
+        await _noteUncleared(appName);
+      }
+      await _forgetSlot(uid, appName);
+      return null;
+    }
   }
 
   /// The device-wipe path (changing the device kind): every account out.
   Future<void> removeAll() async {
     await Future.wait(liveUids.map(flush));
-    for (final uid in liveUids) {
+    for (final uid in {...liveUids, ..._readSlots().keys}) {
       await remove(uid);
     }
   }

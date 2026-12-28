@@ -131,6 +131,7 @@ void main() {
     late List<String>? uncleared;
     late Map<String, _FakeCopy> copies;
     late List<String> log;
+    late Set<String> failing;
 
     _FakeCopy copyOf(String name) =>
         copies.putIfAbsent(name, () => _FakeCopy(name, log));
@@ -148,13 +149,15 @@ void main() {
             storedCopy: copyOf(AccountSessions.defaultSlot)
               ..hasFiles = hasFiles,
           ),
-          openApp: (name) async => SessionHandles(
-            auth: apps
-                .putIfAbsent(
-                    name, () => SessionHandles(auth: MockFirebaseAuth()))
-                .auth,
-            storedCopy: copyOf(name)..hasFiles = hasFiles,
-          ),
+          openApp: (name) async => failing.contains(name)
+              ? throw StateError('for a moment')
+              : SessionHandles(
+                  auth: apps
+                      .putIfAbsent(
+                          name, () => SessionHandles(auth: MockFirebaseAuth()))
+                      .auth,
+                  storedCopy: copyOf(name)..hasFiles = hasFiles,
+                ),
           closeApp: (name) async => log.add('close $name'),
         );
 
@@ -162,6 +165,112 @@ void main() {
       uncleared = [];
       copies = {};
       log = [];
+      failing = {};
+    });
+
+    /// A device where uid_a is signed in, after a start that could not open its
+    /// session.
+    Future<AccountSessions> notOpened({List<String>? noted = const []}) async {
+      uncleared = noted;
+      slots = {'uid_a': 'acct_slot_0'};
+      apps['acct_slot_0'] = SessionHandles(
+          auth: MockFirebaseAuth(
+              signedIn: true, mockUser: MockUser(uid: 'uid_a')));
+      copyOf('acct_slot_0');
+      failing = {'acct_slot_0'};
+      final sessions = device();
+      await sessions.restore();
+      await sessions.clearLeftCopies();
+      await sessions.leftCopiesCleared;
+      expect(sessions.isAlive('uid_a'), isFalse);
+      expect(sessions.hasSlot('uid_a'), isTrue);
+      return sessions;
+    }
+
+    for (final (name, noted) in [
+      ('any', const <String>[]),
+      ('the first', null),
+    ]) {
+      test('of a session that did not open at $name start stays for the next',
+          () async {
+        final sessions = await notOpened(noted: noted);
+        expect(copies['acct_slot_0']!.files, isTrue);
+        expect(slots, {'uid_a': 'acct_slot_0'});
+        final b = await signIn(sessions, 'uid_b');
+        expect(b.appName, isNot('acct_slot_0'));
+
+        failing = {};
+        final next = device();
+        await next.restore();
+        await next.clearLeftCopies();
+        await next.leftCopiesCleared;
+        expect(next.appNameFor('uid_a'), 'acct_slot_0');
+        expect(copies['acct_slot_0']!.files, isTrue);
+      });
+    }
+
+    test('of a session that did not open goes once its account has another',
+        () async {
+      final sessions = await notOpened();
+      failing = {};
+      final again = await signIn(sessions, 'uid_a');
+      expect(again.appName, isNot('acct_slot_0'));
+      expect(slots, {'uid_a': again.appName});
+      expect(uncleared, ['acct_slot_0']);
+
+      apps[again.appName] = SessionHandles(
+          auth: MockFirebaseAuth(
+              signedIn: true, mockUser: MockUser(uid: 'uid_a')));
+      final next = device();
+      await next.restore();
+      await next.clearLeftCopies();
+      await next.leftCopiesCleared;
+      expect(next.isAlive('uid_a'), isTrue);
+      expect(copies['acct_slot_0']!.files, isFalse);
+      expect(copies[again.appName]!.files, isTrue);
+      expect(uncleared, isEmpty);
+    });
+
+    test('of a session that did not open goes when its account does', () async {
+      final sessions = await notOpened();
+      failing = {};
+      await sessions.remove('uid_a');
+      expect(copies['acct_slot_0']!.files, isFalse);
+      expect(apps['acct_slot_0']!.auth.currentUser, isNull);
+      expect(slots, isEmpty);
+      expect(uncleared, isEmpty);
+    });
+
+    test('and at the next start when it still does not open', () async {
+      final sessions = await notOpened();
+      await sessions.remove('uid_a');
+      expect(slots, isEmpty);
+      expect(uncleared, ['acct_slot_0']);
+
+      failing = {};
+      final next = device();
+      await next.restore();
+      await next.clearLeftCopies();
+      await next.leftCopiesCleared;
+      expect(copies['acct_slot_0']!.files, isFalse);
+    });
+
+    test('an app opened only for the clearing does not run on', () async {
+      uncleared = ['acct_slot_0'];
+      final sessions = device();
+      await sessions.clearLeftCopies();
+      await sessions.leftCopiesCleared;
+      expect(log, ['clear acct_slot_0', 'stop acct_slot_0']);
+    });
+
+    test('the end of a session is told before its app is closed', () async {
+      final sessions = device();
+      final a = (await signIn(sessions, 'uid_a')).appName;
+      await pumpEventQueue();
+      sessions.changes.listen((_) => log.add('told'));
+      await sessions.remove('uid_a');
+      expect(log.indexOf('told'), greaterThan(log.indexOf('clear $a')));
+      expect(log.indexOf('told'), lessThan(log.indexOf('close $a')));
     });
 
     test('goes with the sign-out, stopped first and before the app', () async {

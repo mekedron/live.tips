@@ -15,17 +15,33 @@ import 'package:live_tips/state/providers.dart';
 import 'helpers.dart';
 
 const _uid = 'uid_ana';
+const _other = 'uid_ben';
 
 class _SlotAuthService extends AuthService {
-  _SlotAuthService(FirebaseAuth super.auth);
+  _SlotAuthService(FirebaseAuth super.auth) : _slot = auth;
+
+  final FirebaseAuth _slot;
+
+  Future<AuthUser?> _signIn(AuthUser user) async {
+    await _slot.signInWithCustomToken('t');
+    return user;
+  }
 
   @override
-  Future<AuthUser?> signInWithGoogle({bool link = false}) async =>
-      const AuthUser(
+  Future<AuthUser?> signInWithGoogle({bool link = false}) =>
+      _signIn(const AuthUser(
           uid: _uid,
           kind: AccountKind.google,
           displayName: 'Ana',
-          email: 'ana@example.com');
+          email: 'ana@example.com'));
+
+  @override
+  Future<AuthUser?> signInWithApple({bool link = false}) =>
+      _signIn(const AuthUser(
+          uid: _other,
+          kind: AccountKind.apple,
+          displayName: 'Ben',
+          email: 'ben@example.com'));
 }
 
 class _Copy implements StoredCopy {
@@ -59,7 +75,7 @@ void main() {
       readSlots: () => slots,
       saveSlots: (next) async => slots = Map.of(next),
       openApp: (_) async => SessionHandles(
-        auth: MockFirebaseAuth(),
+        auth: MockFirebaseAuth(mockUser: MockUser(uid: _uid)),
         firestore: FakeFirebaseFirestore(),
         storedCopy: copy,
       ),
@@ -73,6 +89,7 @@ void main() {
           .overrideWith((ref) => _SlotAuthService.new),
     ]);
     addTearDown(container.dispose);
+    addTearDown(pumpEventQueue);
     await container.read(authControllerProvider.notifier).signInWithGoogle();
     expect(sessions.isAlive(_uid), isTrue);
     return (container, copy);
@@ -95,5 +112,121 @@ void main() {
     await container.read(leaveAccountProvider)(_uid);
     expect(copy.log, ['stop', 'clear', 'stop']);
     expect(container.read(accountSessionsProvider).isAlive(_uid), isFalse);
+  });
+
+  group('another choice while the sign-out waits', () {
+    late ProviderContainer container;
+    late AccountSessions sessions;
+    late Map<String, _Copy> copies;
+    late Map<String, FirebaseAuth> auths;
+    late Map<String, String> slots;
+
+    /// Ana's app is the open one, and Ben is signed in, too.
+    setUp(() async {
+      copies = {};
+      auths = {};
+      slots = {};
+      var next = _other;
+      sessions = AccountSessions(
+        readSlots: () => slots,
+        saveSlots: (saved) async => slots = Map.of(saved),
+        openApp: (name) async => SessionHandles(
+          auth: auths[name] = MockFirebaseAuth(mockUser: MockUser(uid: next)),
+          firestore: FakeFirebaseFirestore(),
+          storedCopy: copies[name] = _Copy(),
+        ),
+        closeApp: (_) async {},
+      );
+      container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(await seededStore()),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        accountSessionsProvider.overrideWithValue(sessions),
+        slotAuthServiceFactoryProvider
+            .overrideWith((ref) => _SlotAuthService.new),
+      ]);
+      addTearDown(container.dispose);
+      container.listen(authControllerProvider, (_, _) {});
+      container.listen(appStateProvider, (_, _) {});
+      final auth = container.read(authControllerProvider.notifier);
+      await auth.signInWithApple();
+      next = _uid;
+      await auth.signInWithGoogle();
+      await pumpEventQueue();
+    });
+
+    for (final (name, chosen) in [
+      ('another account', _other),
+      ('no account', kLocalAccountId),
+    ]) {
+      test('$name stays open, and only the account signed out of ends',
+          () async {
+        final ana = copies[sessions.appNameFor(_uid)]!;
+        final bensApp = sessions.appNameFor(_other)!;
+        final done = container.read(signOutProvider)();
+        await pumpEventQueue();
+        await container
+            .read(accountsDirectoryProvider.notifier)
+            .setActive(chosen);
+        await pumpEventQueue();
+        ana.sent.complete();
+        await done;
+        await pumpEventQueue();
+
+        expect(sessions.isAlive(_uid), isFalse);
+        expect(ana.log, contains('clear'));
+        expect(sessions.isAlive(_other), isTrue);
+        expect(auths[bensApp]!.currentUser, isNotNull);
+        expect(copies[bensApp]!.log, isEmpty);
+        expect(slots, {_other: bensApp});
+        final directory = container.read(accountsDirectoryProvider);
+        expect(directory.activeAccountId, chosen);
+        expect(directory.contains(_uid), isFalse);
+        expect(directory.contains(_other), isTrue);
+        expect(container.read(authControllerProvider).user?.uid,
+            chosen == _other ? _other : null);
+      });
+    }
+
+    test('a second tap and a revoke end it once', () async {
+      final ana = copies[sessions.appNameFor(_uid)]!;
+      final first = container.read(signOutProvider)();
+      final second = container.read(signOutProvider)();
+      await pumpEventQueue();
+      ana.sent.complete();
+      final revoke = container.read(leaveAccountProvider)(_uid);
+      await Future.wait([first, second, revoke]);
+      expect(ana.log.where((l) => l == 'clear'), hasLength(1));
+      expect(sessions.isAlive(_other), isTrue);
+    });
+  });
+
+  test('forgetting an account whose session did not open takes its copy',
+      () async {
+    final copy = _Copy();
+    var slots = {_uid: 'acct_slot_0'};
+    var broken = true;
+    final sessions = AccountSessions(
+      readSlots: () => slots,
+      saveSlots: (saved) async => slots = Map.of(saved),
+      openApp: (_) async => broken
+          ? throw StateError('for a moment')
+          : SessionHandles(auth: MockFirebaseAuth(), storedCopy: copy),
+      closeApp: (_) async {},
+    );
+    await sessions.restore();
+    broken = false;
+    for (final leave in [forgetAccountProvider, leaveAccountProvider]) {
+      slots = {_uid: 'acct_slot_0'};
+      copy.log.clear();
+      final container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(await seededStore()),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        accountSessionsProvider.overrideWithValue(sessions),
+      ]);
+      addTearDown(container.dispose);
+      await container.read(leave)(_uid);
+      expect(copy.log, contains('clear'));
+      expect(slots, isEmpty);
+    }
   });
 }
