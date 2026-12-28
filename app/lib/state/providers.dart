@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -18,6 +18,7 @@ import '../data/repository/firestore_repository.dart';
 import '../data/secure_store.dart';
 import '../domain/app_account.dart';
 import 'auth_providers.dart';
+import '../data/stripe/band_tip_reader.dart';
 import '../data/stripe/stripe_client.dart';
 import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
@@ -1846,16 +1847,27 @@ final recentTipsProvider =
     return s.demo || (jar?.isDemo ?? true) ? null : jar!.paymentLinkId;
   }));
   if (requests == null || link == null) return (tips: null, problem: null);
+  final reader = BandTipReader(requests,
+      repo: () => ref.read(accountDataRepositoryProvider),
+      bandId: ref.read(appStateProvider).accountId,
+      patience: kStripePatience);
   LatestCardTips answer;
   try {
-    final page =
-        await requests.listTips(limit: 5, patience: kStripePatience);
-    answer = (tips: page.tips, problem: null);
+    await reader.readMore(5);
+    answer = (tips: reader.tips.take(5).toList(), problem: null);
   } catch (e) {
     answer = (tips: null, problem: stripeProblemOf(e));
   }
   if (ref.mounted) {
     ref.read(stripeKeyProvider.notifier).answered(requests, answer.problem);
+  }
+  if (ref.mounted && answer.tips != null) {
+    List<String> ids(Iterable<Tip> tips) => [for (final t in tips) t.id];
+    final shown = ids(answer.tips!);
+    // What is stored for another band can arrive after Stripe's answer.
+    ref.listen(repoRevisionProvider, (_, _) {
+      if (!listEquals(ids(reader.tips.take(5)), shown)) ref.invalidateSelf();
+    });
   }
   return answer;
 });
