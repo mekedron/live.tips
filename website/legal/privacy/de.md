@@ -191,7 +191,7 @@ Raten von URLs. Darin liegen:
 
 | Was | Warum es dort liegt |
 | --- | --- |
-| Deine **Bands** — Namen, Einstellungen für Trinkgeldglas und Zahlungsmethoden, Plakattext, Ziele und deine **Songwunsch-Liste** | damit eine Band auf jedem Gerät existiert, an dem du dich anmeldest |
+| Deine **Bands** — Namen, das Land, in dem du bezahlt wirst, Einstellungen für Trinkgeldglas und Zahlungsmethoden, Plakattext, Ziele und deine **Songwunsch-Liste** | damit eine Band auf jedem Gerät existiert, an dem du dich anmeldest |
 | Der **Zustand der Stripe-Verbindung jeder Band** — Test- oder Live-Modus, die Art und die letzten vier Zeichen des Schlüssels (`rk_live_…wxyz`), wann du verbunden hast, unsere ID für die Verbindung, Stripes ID für den Webhook und wann Stripe uns zum ersten Mal erreicht hat | damit jedes Gerät anzeigen kann, ob Kartentrinkgelder verbunden sind |
 | Eine **Liste der gespeicherten Kartentrinkgelder** — Stripes ID jedes Trinkgelds, wo in deiner Historie es steht und wann wir es gespeichert haben, ohne Namen und ohne Nachrichten | damit ein Trinkgeld, das zweimal gemeldet wird, nur einmal gespeichert wird |
 | **App-Einstellungen**, einschließlich deiner Benachrichtigungseinstellungen | damit ein Gerät, das du hinzufügst, schon eingerichtet ist |

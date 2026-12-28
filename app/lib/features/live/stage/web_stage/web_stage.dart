@@ -31,6 +31,7 @@ class WebStage extends ConsumerStatefulWidget {
     required this.tipSerial,
     required this.config,
     this.demoPulseTick = 0,
+    this.onReady,
   });
 
   final String renderer;
@@ -39,6 +40,7 @@ class WebStage extends ConsumerStatefulWidget {
   final int tipSerial;
   final StageSettings config;
   final int demoPulseTick;
+  final VoidCallback? onReady;
 
   @override
   ConsumerState<WebStage> createState() => _WebStageState();
@@ -190,7 +192,9 @@ class _WebStageState extends ConsumerState<WebStage> {
   }
 
   void _uncover() {
-    if (mounted && !_drawn) setState(() => _drawn = true);
+    if (!mounted || _drawn) return;
+    setState(() => _drawn = true);
+    widget.onReady?.call();
   }
 
   void _onMessage(StageInMessage msg) {

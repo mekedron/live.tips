@@ -184,7 +184,7 @@ innemu** — żadne inne konto nie może go odczytać, także przez zgadywanie a
 
 | Co | Dlaczego tam jest |
 | --- | --- |
-| Twoje **zespoły** — nazwy, ustawienia słoika na napiwki i metod płatności, treść plakatu, cele oraz Twoja **lista próśb o piosenki** | żeby zespół istniał na każdym urządzeniu, na którym się zalogujesz |
+| Twoje **zespoły** — nazwy, kraj, w którym otrzymujesz pieniądze, ustawienia słoika na napiwki i metod płatności, treść plakatu, cele oraz Twoja **lista próśb o piosenki** | żeby zespół istniał na każdym urządzeniu, na którym się zalogujesz |
 | **Stan połączenia każdego zespołu ze Stripe** — testowe czy produkcyjne, rodzaj i cztery ostatnie znaki klucza (`rk_live_…wxyz`), kiedy je podłączyłeś, nasz identyfikator połączenia, identyfikator webhooka w Stripe i kiedy Stripe odezwał się do nas po raz pierwszy | żeby każde urządzenie mogło pokazać, czy napiwki kartą są podłączone |
 | **Lista zapisanych napiwków kartą** — identyfikator każdego napiwku w Stripe, miejsce, w którym znajduje się on w Twojej historii, i kiedy go zapisaliśmy, bez imion i bez wiadomości | żeby napiwek zgłoszony dwa razy został zapisany raz |
 | **Ustawienia aplikacji**, w tym Twoje preferencje powiadomień | żeby urządzenie, które dodasz, było już skonfigurowane |

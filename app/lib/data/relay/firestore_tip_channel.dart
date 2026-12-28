@@ -224,6 +224,11 @@ class FirestoreTipChannel implements TipChannel {
     if (!fromCache) {
       _attempt = 0; // a good attach earns a fresh backoff ladder
       _setStatus(RelayHealth.ok);
+    } else if (_health == RelayHealth.ok) {
+      // It was up, and now Firestore answers from the cache: the connection is
+      // gone. The listener redials by itself. The first snapshot after an
+      // attach comes from the cache, too, and says nothing.
+      _setStatus(RelayHealth.down);
     }
 
     for (final doc in added) {

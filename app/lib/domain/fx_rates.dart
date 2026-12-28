@@ -22,8 +22,8 @@ import '../core/money.dart';
 /// total. A frozen, roughly-right rate beats a silently missing tip: "≈ €95" is
 /// useful, "€85 (we lost one)" is not.
 ///
-/// These are real rates, captured on [kBuiltinRatesAsOf], covering exactly the
-/// currencies the jar picker offers. They are a LAST RESORT, in this order:
+/// These are real rates, captured on [kBuiltinRatesAsOf], covering every
+/// currency the jar pickers offer. They are a LAST RESORT, in this order:
 /// a live provider, then the cached table from the last successful fetch, then
 /// these. They are never persisted over a real table, and every total they
 /// touch is already rendered with a "≈".
@@ -55,6 +55,8 @@ const Map<String, double> kBuiltinEurRates = {
   'ils': 3.4348,
   'aed': 4.1901,
   'inr': 109.0,
+  'myr': 4.652,
+  'thb': 38.079,
 };
 
 /// Where a rate table came from, worst to best.

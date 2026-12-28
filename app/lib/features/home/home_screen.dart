@@ -107,6 +107,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
       return;
+    } catch (e) {
+      _showRefused(e);
+      return;
     }
     // start() refuses quietly in edge states (mid band switch, nothing
     // configured) — never open the stage over a session that isn't there.
@@ -122,7 +125,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
       return false;
+    } catch (e) {
+      _showRefused(e);
+      return false;
     }
+  }
+
+  /// The account did not take the set, and the stage stays closed.
+  void _showRefused(Object error) {
+    debugPrint('home: the set did not start: ${error.runtimeType}');
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.s.t('settings.error_server'))));
   }
 
   /// The account is already live on another device — point at the Join

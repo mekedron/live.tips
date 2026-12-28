@@ -175,7 +175,13 @@ on the side rail, welcome, and jar-setup screens) opens a sheet listing
 every band with its configured methods, plus "Add a band" — which creates
 an empty active band and runs the normal onboarding, since every screen
 already reads "the active band". Abandoned, never-configured bands are
-garbage-collected on switch-away.
+garbage-collected on switch-away. A band counts as used, and stays, when it has
+a payment method, history or saved band settings (the songs are in there), or
+when it once had a payment method. That last one is a mark each disconnect
+leaves: `had_payment_method_v1_<id>` on a device without an account, and the
+`stripeKeyDeletedAtMs` / `relaySecretDeletedAtMs` fields of the band's
+`secrets/v1` in an account. A band that moves from the device into an account
+takes its mark along as `hadPaymentMethod` on the band doc.
 
 ## Accounts (optional), and what signing in changes
 
@@ -416,6 +422,30 @@ its to end — and finalizes `sessions/{sessionId}` with the full assembled set.
 That finalized doc **is** the history entry, which is exactly why stop must not
 also append through the repository: the night would be archived twice. Every
 other device watches the doc go inactive, tears down, and drops its snapshot.
+
+### Without internet
+
+A set starts, runs and stops without the server, and is put right when it is back.
+
+- **Every change to `live/current` is a transaction** with one attempt and 5 s that writes only
+  while the doc names this device's set as running. A plain write would wait in Firestore's queue
+  and land in whatever set runs by then. An edit that did not go through goes with a later one.
+- **"Go live"** opens the stage after 5 s at the latest, with "Connection trouble", and tries the
+  claim again on every poll tick. Only a missing connection opens the stage. A refusal does not.
+  The claim installs the set's own doc in the same transaction, so a set without a doc is one the
+  account never heard of. When another set runs by then, this one ends where that one began.
+- **"Stop"** first writes a `StoppedSet` into the device's storage. `SetSettler`
+  (`app/lib/state/set_settler.dart`) works through them right after a stop, at the start of the
+  app, before "Go live" and every 30 s: it ends the set, writes the final list, calls `settleSet`
+  and deletes the record. A set that plays on elsewhere is left alone. An end that is already
+  there stays, unless this device led the set until its own later stop. A stop for a sign-out
+  leaves no record, and `forgetAccountBands` deletes those that wait.
+- **Back online**, the leader calls `settleSet` after its next confirmed lease.
+- **The status** follows Firestore's `isFromCache` and, for the leader, two failed renewals of the
+  lease in a row: Firestore alone does not notice a connection that only went silent for a minute
+  and more.
+- **History** shows an ended set from its list only. A set without an end is read from its `tips`
+  collection. `settleSet` keeps the list complete.
 
 ## Devices, revocation, and adding one by QR
 
