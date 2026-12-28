@@ -134,7 +134,7 @@
   "home.tips.after_connect": "Vos pourboires par carte s'afficheront ici quand Stripe sera reconnecté.",
   "home.tips.busy": "Stripe ne répond pas pour le moment. Voici les pourboires enregistrés dans l'app.",
   "home.tips.busy_empty": "Stripe ne répond pas pour le moment. Vos pourboires sont en sécurité sur votre compte Stripe.",
-  "home.tips.offline": "Pas de connexion. Voici les pourboires enregistrés dans l'app.",
+  "home.tips.offline": "Pas de connexion. Voici les pourboires enregistrés dans l'app. Certains pourboires peuvent manquer, surtout les nouveaux.",
   "home.tips.offline_empty": "Pas de connexion. Vos pourboires s'afficheront ici quand vous serez de nouveau en ligne.",
   "home.tonights_goal": "Objectif du soir",
   "home.unfinished.body": "Votre dernier set a démarré {when}{summary}. En démarrer un nouveau l'abandonne définitivement.",

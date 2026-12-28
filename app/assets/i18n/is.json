@@ -135,7 +135,7 @@
   "home.tips.after_connect": "Kortaþjórféð þitt birtist hér þegar Stripe er tengt aftur.",
   "home.tips.busy": "Stripe svarar ekki núna. Þetta er þjórféð sem er vistað í appinu.",
   "home.tips.busy_empty": "Stripe svarar ekki núna. Þjórféð þitt er öruggt á Stripe-reikningnum þínum.",
-  "home.tips.offline": "Engin tenging. Þetta er þjórféð sem er vistað í appinu.",
+  "home.tips.offline": "Engin tenging. Þetta er þjórféð sem er vistað í appinu. Eitthvað af þjórfénu gæti vantað, einkum það nýjasta.",
   "home.tips.offline_empty": "Engin tenging. Þjórféð þitt birtist hér þegar þú ert aftur á netinu.",
   "home.tonights_goal": "Markmið kvöldsins",
   "home.unfinished.body": "Síðasta settið þitt hófst {when}{summary}. Ef þú byrjar nýtt hendist því endanlega.",

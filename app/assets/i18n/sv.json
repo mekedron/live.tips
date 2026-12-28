@@ -135,7 +135,7 @@
   "home.tips.after_connect": "Din kortdricks visas här när Stripe är kopplat igen.",
   "home.tips.busy": "Stripe svarar inte just nu. Det här är dricksen som är sparad i appen.",
   "home.tips.busy_empty": "Stripe svarar inte just nu. Din dricks är säker på ditt Stripe-konto.",
-  "home.tips.offline": "Ingen anslutning. Det här är dricksen som är sparad i appen.",
+  "home.tips.offline": "Ingen anslutning. Det här är dricksen som är sparad i appen. En del dricks kan saknas, framför allt den nyaste.",
   "home.tips.offline_empty": "Ingen anslutning. Din dricks visas här när du är online igen.",
   "home.tonights_goal": "Kvällens mål",
   "home.unfinished.body": "Ditt senaste set startade {when}{summary}. Att starta ett nytt slänger det för gott.",

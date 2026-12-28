@@ -135,7 +135,7 @@
   "home.tips.after_connect": "Tus propinas con tarjeta aparecerán aquí cuando Stripe vuelva a estar conectado.",
   "home.tips.busy": "Stripe no responde ahora mismo. Estas son las propinas guardadas en la app.",
   "home.tips.busy_empty": "Stripe no responde ahora mismo. Tus propinas están seguras en tu cuenta de Stripe.",
-  "home.tips.offline": "Sin conexión. Estas son las propinas guardadas en la app.",
+  "home.tips.offline": "Sin conexión. Estas son las propinas guardadas en la app. Pueden faltar algunas propinas, sobre todo las nuevas.",
   "home.tips.offline_empty": "Sin conexión. Tus propinas aparecerán aquí cuando vuelvas a tener conexión.",
   "home.tonights_goal": "Meta de la noche",
   "home.unfinished.body": "Tu último set empezó {when}{summary}. Empezar uno nuevo lo descarta para siempre.",

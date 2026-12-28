@@ -73,21 +73,38 @@ final notificationPrefsProvider = StreamProvider<NotificationPrefs>((ref) {
 /// NOT derived from the feed page: the bell lives on Home and must not keep
 /// the whole feed streaming just to wear a number. Usually this query
 /// matches nothing at all.
-final _unreadCountStreamProvider = StreamProvider<int>((ref) {
+final _unreadStreamProvider = StreamProvider<List<NotificationItem>>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
-  if (uid == null) return Stream.value(0);
+  if (uid == null) return Stream.value(const []);
   final prefs = ref.watch(notificationPrefsProvider).value;
-  if (prefs == null) return Stream.value(0);
+  if (prefs == null) return Stream.value(const []);
   return ref
       .watch(notificationsServiceProvider)
-      .watchUnreadCount(uid, prefs.lastSeenAtMs);
+      .watchUnread(uid, prefs.lastSeenAtMs);
 });
 
 /// What the bell wears. Zero while the streams are still warming up — a
 /// badge that flashes a number and takes it back reads as a bug.
 final unreadNotificationsProvider = Provider<int>(
-  (ref) => ref.watch(_unreadCountStreamProvider).value ?? 0,
+  (ref) => ref.watch(_unreadStreamProvider).value?.length ?? 0,
 );
+
+/// Loads the tips the bell stands for, so that History has them without a
+/// connection too: those of the open band, and of every band with something
+/// unread. The first read of a band's tips is what brings them to the device.
+final tipsBehindBellProvider = Provider<void>((ref) {
+  final repo = ref.watch(accountDataRepositoryProvider);
+  final bands = {
+    ref.watch(appStateProvider.select((s) => s.storageId)),
+    for (final item in ref.watch(_unreadStreamProvider).value ??
+        const <NotificationItem>[])
+      item.bandId,
+  };
+  for (final band in bands) {
+    repo.readRelayHistory(band);
+    repo.readSessionHistory(band);
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Push registration — where OS permission meets the device doc.

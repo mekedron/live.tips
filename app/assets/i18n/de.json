@@ -135,7 +135,7 @@
   "home.tips.after_connect": "Deine Kartentrinkgelder erscheinen hier, sobald Stripe wieder verbunden ist.",
   "home.tips.busy": "Stripe antwortet gerade nicht. Das sind die in der App gespeicherten Trinkgelder.",
   "home.tips.busy_empty": "Stripe antwortet gerade nicht. Deine Trinkgelder sind sicher in deinem Stripe-Konto.",
-  "home.tips.offline": "Keine Verbindung. Das sind die in der App gespeicherten Trinkgelder.",
+  "home.tips.offline": "Keine Verbindung. Das sind die in der App gespeicherten Trinkgelder. Einige Trinkgelder können fehlen, vor allem neue.",
   "home.tips.offline_empty": "Keine Verbindung. Deine Trinkgelder erscheinen hier, sobald du wieder online bist.",
   "home.tonights_goal": "Ziel für heute Abend",
   "home.unfinished.body": "Dein letztes Set begann {when}{summary}. Ein neues zu starten verwirft es endgültig.",

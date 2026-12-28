@@ -134,7 +134,7 @@
   "home.tips.after_connect": "Bacșișurile tale cu cardul vor apărea aici când Stripe va fi conectat din nou.",
   "home.tips.busy": "Stripe nu răspunde acum. Acestea sunt bacșișurile salvate în aplicație.",
   "home.tips.busy_empty": "Stripe nu răspunde acum. Bacșișurile tale sunt în siguranță în contul tău Stripe.",
-  "home.tips.offline": "Fără conexiune. Acestea sunt bacșișurile salvate în aplicație.",
+  "home.tips.offline": "Fără conexiune. Acestea sunt bacșișurile salvate în aplicație. Unele bacșișuri pot lipsi, mai ales cele noi.",
   "home.tips.offline_empty": "Fără conexiune. Bacșișurile tale vor apărea aici când vei fi din nou online.",
   "home.tonights_goal": "Obiectivul serii",
   "home.unfinished.body": "Ultimul tău set a pornit {when}{summary}. Dacă pornești unul nou, renunți definitiv la el.",

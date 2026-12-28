@@ -121,6 +121,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
   /// Gave [_tips], unless they are the stored ones.
   BandTipReader? _reader;
+
+  /// The last answer of Stripe for this band and key. It outlives a failed
+  /// attempt to read the list again.
+  BandTipReader? _lastRead;
+
+  /// The artist looks at this tab of the shell.
+  bool _visible = true;
   bool _hasMore = true;
   bool _loading = false;
 
@@ -143,6 +150,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       }
     });
     _loadMore();
+  }
+
+  /// The screen lives on behind the other tabs. Coming back asks Stripe again:
+  /// the list has to say so when the connection is gone by now.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = Visibility.of(context);
+    final returned = visible && !_visible;
+    _visible = visible;
+    if (!returned || ref.read(liveSessionProvider) != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadMore(reset: true, keep: true);
+    });
   }
 
   @override
@@ -217,12 +238,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   }
 
   void _showRead(BandTipReader reader) {
-    _reader = reader;
+    _reader = _lastRead = reader;
     _stored = false;
     _problem = null;
     _tips
       ..clear()
-      ..addAll(reader.tips);
+      ..addAll(reader.withStored(_storedTips()));
     _hasMore = reader.hasMore;
   }
 
@@ -234,8 +255,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     _problem = null;
   }
 
-  /// Without a key that works, the list is what is stored for the band.
+  /// Without an answer of Stripe, the list is what is stored for the band and
+  /// what Stripe gave before.
   bool _stored = false;
+
+  List<Tip> _storedTips() => storedCardTips(
+      ref.read(accountDataRepositoryProvider),
+      ref.read(appStateProvider).accountId);
 
   void _showStored(StripeProblem? problem) => setState(() {
         _reader = null;
@@ -244,8 +270,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         _problem = problem;
         _tips
           ..clear()
-          ..addAll(storedCardTips(ref.read(accountDataRepositoryProvider),
-              ref.read(appStateProvider).accountId));
+          ..addAll(newestFirst([...?_lastRead?.tips, ..._storedTips()]));
       });
 
   /// What stands above the list when Stripe could not be asked.
@@ -272,6 +297,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     // Another key, or none: whatever was said about the old one is over.
     // At once, also while the old one is still being asked.
     ref.listen(stripeRequestsProvider, (_, _) {
+      _lastRead = null;
       setState(_clear);
       _loadMore(reset: true);
     });

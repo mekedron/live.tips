@@ -135,7 +135,7 @@
   "home.tips.after_connect": "Je kaartfooien verschijnen hier zodra Stripe weer is gekoppeld.",
   "home.tips.busy": "Stripe antwoordt nu niet. Dit zijn de fooien die in de app zijn opgeslagen.",
   "home.tips.busy_empty": "Stripe antwoordt nu niet. Je fooien staan veilig op je Stripe-account.",
-  "home.tips.offline": "Geen verbinding. Dit zijn de fooien die in de app zijn opgeslagen.",
+  "home.tips.offline": "Geen verbinding. Dit zijn de fooien die in de app zijn opgeslagen. Sommige fooien kunnen ontbreken, vooral nieuwe.",
   "home.tips.offline_empty": "Geen verbinding. Je fooien verschijnen hier zodra je weer online bent.",
   "home.tonights_goal": "Doel van vanavond",
   "home.unfinished.body": "Je laatste set startte {when}{summary}. Een nieuwe starten gooit die definitief weg.",

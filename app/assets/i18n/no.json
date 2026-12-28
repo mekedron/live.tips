@@ -135,7 +135,7 @@
   "home.tips.after_connect": "Korttipsene dine vises her når Stripe er koblet til igjen.",
   "home.tips.busy": "Stripe svarer ikke akkurat nå. Dette er tipsene som er lagret i appen.",
   "home.tips.busy_empty": "Stripe svarer ikke akkurat nå. Tipsene dine er trygge på Stripe-kontoen din.",
-  "home.tips.offline": "Ingen tilkobling. Dette er tipsene som er lagret i appen.",
+  "home.tips.offline": "Ingen tilkobling. Dette er tipsene som er lagret i appen. Noen tips kan mangle, særlig de nyeste.",
   "home.tips.offline_empty": "Ingen tilkobling. Tipsene dine vises her når du er på nett igjen.",
   "home.tonights_goal": "Kveldens mål",
   "home.unfinished.body": "Forrige sett startet {when}{summary}. Å starte et nytt forkaster det for godt.",

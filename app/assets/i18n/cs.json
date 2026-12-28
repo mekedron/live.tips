@@ -135,7 +135,7 @@
   "home.tips.after_connect": "Spropitné kartou se tu ukáže, až bude Stripe znovu připojený.",
   "home.tips.busy": "Stripe teď neodpovídá. Tohle je spropitné uložené v aplikaci.",
   "home.tips.busy_empty": "Stripe teď neodpovídá. Tvé spropitné je v bezpečí na tvém účtu Stripe.",
-  "home.tips.offline": "Bez připojení. Tohle je spropitné uložené v aplikaci.",
+  "home.tips.offline": "Bez připojení. Tohle je spropitné uložené v aplikaci. Některé spropitné tu může chybět, hlavně to nejnovější.",
   "home.tips.offline_empty": "Bez připojení. Spropitné se tu ukáže, až budeš zase online.",
   "home.tonights_goal": "Dnešní cíl",
   "home.unfinished.body": "Tvůj poslední set začal {when}{summary}. Když spustíš nový, tenhle se nadobro zahodí.",

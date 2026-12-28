@@ -134,7 +134,7 @@
   "home.tips.after_connect": "Le tue mance con carta appariranno qui quando Stripe sarà di nuovo collegato.",
   "home.tips.busy": "Stripe non risponde in questo momento. Queste sono le mance salvate nell'app.",
   "home.tips.busy_empty": "Stripe non risponde in questo momento. Le tue mance sono al sicuro nel tuo account Stripe.",
-  "home.tips.offline": "Nessuna connessione. Queste sono le mance salvate nell'app.",
+  "home.tips.offline": "Nessuna connessione. Queste sono le mance salvate nell'app. Alcune mance potrebbero mancare, soprattutto quelle nuove.",
   "home.tips.offline_empty": "Nessuna connessione. Le tue mance appariranno qui quando tornerai online.",
   "home.tonights_goal": "Obiettivo della serata",
   "home.unfinished.body": "Il tuo ultimo set è iniziato {when}{summary}. Avviarne uno nuovo lo scarta per sempre.",
