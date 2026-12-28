@@ -63,7 +63,7 @@ anahtarları hangi günden sonra sildiğimizi gösterecek.
 
 İki tane var ve ikisi de asgari.
 
-**Aktarıcı**, Revolut, MobilePay ve Monzo'nun Stripe gibi bir tarayıcıdan sürülememesi
+**Aktarıcı**, Revolut, Vipps ve Monzo'nun Stripe gibi bir tarayıcıdan sürülememesi
 yüzünden vardır. Hesabın olmasa bile kullanılır. Bunları etkinleştirmek, bahşiş sayfanı `tip.live.tips` adresinde
 sunan bir avuç Firebase fonksiyonunu devreye sokar. Senin herkese açık bahşiş
 sayfası profilini saklar — yayımlamayı seçtiğin görünen adı ve ödeme tanıtıcılarını
@@ -87,7 +87,7 @@ bir kurulum ikisine de bağlı değildir.
 ## Açmak zorunda olmadığın hesap
 
 Uygulama hâlâ cihazın kendi yerel profiliyle açılıyor; her zaman olduğu gibi:
-bahşiş kavanozun, anahtarın ve bahşiş geçmişin cihazında yaşıyor. (Revolut, MobilePay
+bahşiş kavanozun, anahtarın ve bahşiş geçmişin cihazında yaşıyor. (Revolut, Vipps
 veya Monzo'yu açarsan, yukarıdaki aktarıcı bahşiş sayfanı da tutar.) Kaydolunacak bir şey
 yok.
 

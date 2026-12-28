@@ -201,7 +201,7 @@ eftersom den utesluter en tredje sak som folk blandar ihop med båda: Stripe gö
 inte *”betalningshantering för personliga överföringar eller överföringar mellan
 privatpersoner (t.ex. att skicka pengar mellan vänner)"*. Dricks är inte heller en
 gåva mellan vänner. Vill du ha det spåret — ett fan som helt enkelt skickar dig
-pengar, person till person — så är det vad Revolut och MobilePay gör,
+pengar, person till person — så är det vad Revolut och Vipps gör,
 även om deras privata produkter är för privat bruk, inte för betalda framträdanden. De
 lever
 [helt utanför Stripe](post:one-qr-code-every-payment-method) i vår app.

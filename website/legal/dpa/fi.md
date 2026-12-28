@@ -81,7 +81,7 @@ Ilmoitamme uudesta tai korvaavasta yhtiöstä tällä sivulla ja sovelluksessa
 **vähintään 14 päivää ennen** kuin se aloittaa. Jos vastustat sitä, kerro meille, tai
 lopeta isännöidyn palvelun käyttö ja poista tietosi ennen sitä.
 
-Stripe, Revolut, MobilePay, Monzo ja yhtiöt, jotka ylläpitävät puhelintasi tai selaintasi, toimivat
+Stripe, Revolut, Vipps (aiemmin MobilePay), Monzo ja yhtiöt, jotka ylläpitävät puhelintasi tai selaintasi, toimivat
 omien ehtojensa mukaisesti, eivät meidän lukuumme.
 
 ## Muut ehdot

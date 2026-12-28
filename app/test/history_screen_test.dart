@@ -81,7 +81,7 @@ void main() {
 
       expect(find.text('Sessions'), findsOneWidget);
       expect(find.text('Tips'), findsOneWidget);
-      expect(find.text('MobilePay'), findsNothing);
+      expect(find.text('Vipps'), findsNothing);
       expect(find.text('Revolut'), findsNothing);
       expect(find.text('Stripe'), findsNothing);
     },
@@ -95,7 +95,7 @@ void main() {
       expect(find.text('Sessions'), findsOneWidget);
       expect(find.text('Tips'), findsNothing);
       expect(find.text('Stripe'), findsNothing);
-      expect(find.text('MobilePay'), findsNothing);
+      expect(find.text('Vipps'), findsNothing);
       expect(find.text('Revolut'), findsNothing);
     },
   );
@@ -107,7 +107,7 @@ void main() {
     expect(find.text('Sessions'), findsOneWidget);
     expect(find.text('Stripe'), findsOneWidget);
     expect(find.text('Revolut'), findsOneWidget);
-    expect(find.text('MobilePay'), findsNothing);
+    expect(find.text('Vipps'), findsNothing);
     expect(find.text('Tips'), findsNothing);
 
     // No archived tips yet → the honest empty state.
@@ -142,9 +142,9 @@ void main() {
       // The jar's Revolut tab and the archived MobilePay tip's own tab both
       // show up.
       expect(find.text('Revolut'), findsOneWidget);
-      expect(find.text('MobilePay'), findsOneWidget);
+      expect(find.text('Vipps'), findsOneWidget);
 
-      await tester.tap(find.text('MobilePay'));
+      await tester.tap(find.text('Vipps'));
       await tester.pump();
 
       expect(find.textContaining('Reported by fans on your tip page'), findsOneWidget);
@@ -153,7 +153,7 @@ void main() {
       expect(find.text('Maya'), findsOneWidget);
       expect(find.text('Encore!'), findsOneWidget);
       // The MobilePay tab label plus the tile's own method badge.
-      expect(find.text('MobilePay'), findsNWidgets(2));
+      expect(find.text('Vipps'), findsNWidgets(2));
       expect(find.text('unverified'), findsOneWidget);
       // No Stripe transaction behind it → the row must be inert.
       expect(
@@ -167,7 +167,7 @@ void main() {
       'the tips must stay reachable', (tester) async {
     await pumpHistory(tester, relayHistory: [relayTip(0)]);
 
-    expect(find.text('MobilePay'), findsOneWidget);
+    expect(find.text('Vipps'), findsOneWidget);
     expect(find.text('Revolut'), findsNothing);
   });
 }

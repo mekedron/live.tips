@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 enum TipMethod {
   stripe('stripe', 'Card'),
   revolut('revolut', 'Revolut'),
-  mobilepay('mobilepay', 'MobilePay'),
+  mobilepay('mobilepay', 'Vipps'),
   monzo('monzo', 'Monzo');
 
   const TipMethod(this.wire, this.label);

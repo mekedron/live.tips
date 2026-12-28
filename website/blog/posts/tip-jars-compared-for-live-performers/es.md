@@ -74,15 +74,15 @@ de un procesador es el mismo en una propina de 2 € que en una de 200 €, y la
 propinas son pequeñas por naturaleza. Una propina con tarjeta siempre aterriza un
 poco más ligera de lo que se lanzó.
 
-**Una transferencia dentro de Revolut o MobilePay no lleva ningún procesador de tarjetas
+**Una transferencia dentro de Revolut o Vipps no lleva ningún procesador de tarjetas
 dentro.** Tu fan abre su propia app y te envía el dinero. En julio de 2026 Revolut decía
-que las transferencias entre sus usuarios particulares son gratis, y MobilePay en
+que las transferencias entre sus usuarios particulares son gratis, y Vipps en
 Finlandia decía lo mismo de las transferencias personales por debajo de 400 €.
 
-Eso lleva un asterisco de verdad. **Esos precios gratuitos son para uso privado.** MobilePay
+Eso lleva un asterisco de verdad. **Esos precios gratuitos son para uso privado.** Vipps
 dice que su Box es solo para uso privado, y las cuentas personales de Revolut y Monzo no
 son para uso comercial. Si actúas para obtener ingresos, usa un producto para empresas, que
-tiene sus propias comisiones, o cobra a través de Stripe — MobilePay también se puede
+tiene sus propias comisiones, o cobra a través de Stripe — Vipps también se puede
 aceptar así. Un proveedor puede restringir una cuenta que incumpla sus condiciones.
 
 Así que comprueba qué se aplica en tu caso antes de contar con que una propina de 5 €
@@ -120,7 +120,7 @@ Aquí está la otra cosa que una plataforma en línea no puede arreglar realment
 porque es consecuencia de lo que son.
 
 Para aceptar una propina por Revolut con live.tips escribes tu `@username` en la
-app. Para aceptar MobilePay pegas el enlace de tu Box. Esa es toda la integración por
+app. Para aceptar Vipps pegas el enlace de tu Box. Esa es toda la integración por
 nuestra parte. Sin cuenta de live.tips, sin verificación de identidad por nuestra parte,
 sin esperar un correo de confirmación — segundos, durante la prueba de sonido, de pie,
 en el móvil que ya tienes en la mano.
@@ -130,7 +130,7 @@ porque sean vagos. Su modelo consiste en saber que un pago ocurrió, y una app n
 un pago que dos personas se hacen entre sí.
 
 Y ahí es exactamente donde debemos ser honestos contigo. **live.tips tampoco puede
-saber que ocurrió.** Revolut y MobilePay no tienen forma de confirmar un pago, así
+saber que ocurrió.** Revolut y Vipps no tienen forma de confirmar un pago, así
 que esas propinas aparecen en tu pantalla de escenario marcadas como *no
 verificadas*: aparecen cuando el fan envía el formulario, tanto si termina de pagar
 como si no. Tú haces la conciliación con tu propia app bancaria. Ese es el precio de
@@ -155,18 +155,18 @@ dinero](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Comisión de una propina** | ninguna | ninguna | 5 % | una comisión por propina, añadida a la propina del fan |
-| **Comisión de procesamiento** | la de Stripe; en Revolut / MobilePay, lo que cueste tu tipo de cuenta | la de Stripe / PayPal, siempre | la de Stripe, + 0,5 % de retirada | la del procesador |
+| **Comisión de procesamiento** | la de Stripe; en Revolut / Vipps, lo que cueste tu tipo de cuenta | la de Stripe / PayPal, siempre | la de Stripe, + 0,5 % de retirada | la del procesador |
 | **Quién retiene tu dinero** | nadie | nadie | Buy Me a Coffee | TipTopJar |
 | **Cuándo lo recibes** | en cuanto se valida la propina | en cuanto se valida la propina | tras 10 $, primera retirada en 7–14 días | 3–5 días hábiles, o 9,99 $/mes para el mismo día |
 | **Coste de empezar** | gratis | gratis | gratis | 9,99 $ de cuota de configuración |
 | **Cuenta con la herramienta** | opcional | obligatoria | obligatoria | obligatoria, más verificación de identidad |
 | **Un bote que el público ve** | sí | no encontrado | no encontrado | no encontrado |
-| **Revolut / MobilePay** | sí | no encontrado | no encontrado | no encontrado |
+| **Revolut / Vipps** | sí | no encontrado | no encontrado | no encontrado |
 | **Código abierto** | MIT | no | no | no |
 
 </div>
 
-Comisiones, condiciones de retirada y funciones según lo descrito en las propias páginas públicas de cada servicio en julio de 2026; «no encontrado» significa que no lo vimos allí, no que no exista. Los precios de Revolut y MobilePay para transferencias personales se aplican solo al uso privado. live.tips no está afiliado a ninguno de estos servicios. Los precios cambian; ve a comprobarlos tú mismo en lugar de fiarte de la palabra de un competidor.
+Comisiones, condiciones de retirada y funciones según lo descrito en las propias páginas públicas de cada servicio en julio de 2026; «no encontrado» significa que no lo vimos allí, no que no exista. Los precios de Revolut y Vipps para transferencias personales se aplican solo al uso privado. live.tips no está afiliado a ninguno de estos servicios. Los precios cambian; ve a comprobarlos tú mismo en lugar de fiarte de la palabra de un competidor.
 {: .footnote }
 
 ## Cuándo no deberías usar live.tips

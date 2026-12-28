@@ -39,7 +39,7 @@ Jsou jen pět a všechno, co najdeš na internetu, je varianta jedné z nich.
 
 1. **Koupit platební terminál** — SumUp, Zettle, Square.
 2. **Udělat terminál z mobilu v kapse** — Tap to Pay.
-3. **Vytisknout QR kód platební aplikace** — Revolut, PayPal, MobilePay, Swish, bankovní QR platba.
+3. **Vytisknout QR kód platební aplikace** — Revolut, PayPal, Vipps, Swish, bankovní QR platba.
 4. **Zaregistrovat se na spropitné platformě** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Namířit QR kód na svůj vlastní účet** — to stavíme my a pár dalších taky.
 
@@ -100,7 +100,7 @@ nálepka a kdy přiložení porazí sken.
 
 Každá bankovní aplikace v Evropě dnes umí platby mezi lidmi a většina ti vytiskne QR kód,
 který otevře aplikaci s předvyplněným tvým jménem. Česká **bankovní QR platba** jede přes
-tvůj účet. **Revolut** má tvůj `@revtag`. **PayPal** má tvůj odkaz. **MobilePay** má tvůj
+tvůj účet. **Revolut** má tvůj `@revtag`. **PayPal** má tvůj odkaz. **Vipps** má tvůj
 Box. **Swish** má tvoje číslo a pro soukromé osoby je **úplně zdarma**.
 
 Cenou to vypadá nepřekonatelně. V osobním převodu mezi dvěma lidmi **není žádný kartový zpracovatel**, takže
@@ -108,14 +108,14 @@ převod 5 € dorazí jako 5 €.
 
 Má to tři skutečné problémy, a proto lidé hledají dál.
 
-**Osobní účty jsou pro soukromé použití.** MobilePay uvádí, že jeho Box je jen pro soukromé použití, a osobní účty
+**Osobní účty jsou pro soukromé použití.** Vipps uvádí, že jeho Box je jen pro soukromé použití, a osobní účty
 Revolut a Monzo nejsou určené pro podnikání. Jestli vystupuješ za účelem příjmu, použij produkt poskytovatele pro
 podnikání, kde platí firemní sazby a ty nulové nejsou, nebo platbu přijímej přes Stripe, který umí přijmout i
-MobilePay. Než vytiskneš kód jakékoli jiné aplikace, zkontroluj její podmínky. Poskytovatel může účet, který je
+Vipps. Než vytiskneš kód jakékoli jiné aplikace, zkontroluj její podmínky. Poskytovatel může účet, který je
 porušuje, omezit.
 
 **Jeden kód na jednu aplikaci.** Bankovní QR platba je česká, Revolut jezdí po Evropě,
-MobilePay je způsob, jakým si platí Dánové a Finové, Swish vlastní Švédsko. Turistické náměstí
+Vipps je způsob, jakým si platí Dánové, Finové a Norové, Swish vlastní Švédsko. Turistické náměstí
 potřebuje tři. Nalep na pouzdro od kytary tři kódy a fanoušek musí přijít na to, který je jeho
 — to je domácí úkol, předaný člověku, kterému zbývalo osm vteřin štědrosti. O přesně tomhle
 selhání jsme psali v
@@ -169,7 +169,7 @@ tímhle projít nechceš, spropitné kartou přes nás není pro tebe.
 **Spropitné kartou pořád platí poplatek Stripe.** Naše 0 % jsou 0 % z toho, co Stripe nechá. Každý nástroj, který
 bere karty, někde platí zpracovateli.
 
-**Spropitné přes Revolut a MobilePay se zobrazuje jako *nepotvrzené*.** Objeví se ve chvíli, kdy
+**Spropitné přes Revolut a Vipps se zobrazuje jako *nepotvrzené*.** Objeví se ve chvíli, kdy
 fanoušek odešle formulář, ať platbu dokončí, nebo ne — protože, viz výš, potvrdit to neumí nikdo.
 Srovnáváš si to s vlastní bankovní aplikací. To je cena za to, že uprostřed nikdo nestojí, a je
 to cena skutečná.
@@ -243,7 +243,7 @@ Pravidlo je všude stejné: stát pouliční hraní nelicencuje, dělá to měst
 ## Co udělat tenhle týden
 
 1. Pořiď si jeden QR kód, který smíš používat pro placená vystoupení: vlastní odkaz Stripe, nebo firemní kód od
-   Revolutu, MobilePay nebo Swishe. Nejdřív si přečti podmínky poskytovatele, pak ho vytiskni.
+   Revolutu, Vipps nebo Swishe. Nejdřív si přečti podmínky poskytovatele, pak ho vytiskni.
 2. Odehraj s ním jedno vystoupení a dívej se, co se stane. O svém publiku se za čtyřicet minut dozvíš víc
    než z jakéhokoli článku, tenhle nevyjímaje.
 3. Jestli chodí dvoueurové spropitné, kup nejlevnější čtečku svého poskytovatele — nebo zjisti, jestli

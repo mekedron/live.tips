@@ -29,7 +29,7 @@ nome durante o tempo que mantiver a banda» a afirmar que não guardamos nada e 
   pode escondê-lo. Só o usamos para lhe escrever sobre o próprio serviço, nunca para
   marketing.
 - **Nunca tocamos no seu dinheiro.** As gorjetas vão diretamente do fã para a conta
-  Stripe, Revolut, MobilePay ou Monzo do próprio artista. Nunca há qualquer saldo live.tips.
+  Stripe, Revolut, Vipps (anteriormente MobilePay) ou Monzo do próprio artista. Nunca há qualquer saldo live.tips.
 - **Sem conta e apenas com Stripe, a sua chave e as suas gorjetas nunca chegam a um servidor
   live.tips.** Se iniciar sessão, as suas gorjetas passam por nós, para que as possamos colocar
   nos seus outros dispositivos. Esse é o custo honesto de iniciar sessão, e está exposto por
@@ -42,7 +42,7 @@ nome durante o tempo que mantiver a banda» a afirmar que não guardamos nada e 
   Nada é enviado para um dispositivo que nunca as ativou, e um dispositivo sem conta nunca
   recebe nenhuma.
 - Os servidores que mantemos estão na Firebase, da Google. Só existem se um artista ativar
-  o Revolut, o MobilePay ou o Monzo — ou se iniciar sessão. O próprio início de sessão (Firebase
+  o Revolut, o Vipps ou o Monzo — ou se iniciar sessão. O próprio início de sessão (Firebase
   Authentication) é tratado nos **Estados Unidos**.
 
 ## Quem é responsável pelo quê
@@ -125,7 +125,7 @@ A app corre **no dispositivo do próprio artista**, e tudo o que sabe vive aí:
   da Google pode incluir os dados da app. Também pode revogar a chave no Stripe a qualquer momento.
   Não há cópia de segurança na nuvem do nosso lado.
 
-**Apenas com Stripe, nunca recebemos nada disto.** Se ativar o Revolut, o MobilePay ou o Monzo, é
+**Apenas com Stripe, nunca recebemos nada disto.** Se ativar o Revolut, o Vipps ou o Monzo, é
 criada uma página de gorjetas no nosso servidor, ver *O relé*. A app em si não traz nenhum SDK de análise, nenhum relator de
 falhas e nenhum código publicitário — nenhum, nem sequer desativados. O único acréscimo está
 na **versão para navegador**, em que a página que carrega a app inclui as estatísticas de
@@ -426,11 +426,11 @@ A forma como as suas gorjetas lhe chegam depende do modo:
 - **Enquanto ainda guardarmos uma chave anterior**, a app lê as gorjetas na Stripe através do
   nosso servidor.
 
-## O relé — apenas se o Revolut, o MobilePay ou o Monzo estiverem ativados
+## O relé — apenas se o Revolut, o Vipps ou o Monzo estiverem ativados
 
 As configurações apenas com Stripe e sem conta nunca tocam nisto.
 
-O Revolut, o MobilePay e o Monzo não oferecem qualquer forma de uma app confirmar que um
+O Revolut, o Vipps e o Monzo não oferecem qualquer forma de uma app confirmar que um
 pagamento aconteceu, por isso essas gorjetas passam por um pequeno relé open source que
 mantemos na **Firebase** — Cloud Functions e Firestore em `europe-west1`, com a página de
 gorjetas do fã servida a partir de **`tip.live.tips/t/<id>`**. Nunca toca no dinheiro. Para
@@ -441,7 +441,7 @@ Authentication, sem nome e sem e-mail. Aqui está tudo o que o relé trata.
 
 Criar uma página de gorjetas guarda o **nome público do artista, a sua mensagem pública, a
 sua moeda e os identificadores de pagamento que escolheu publicar** (o seu link de pagamento
-Stripe, o nome de utilizador Revolut, o Box ID do MobilePay, o nome de utilizador Monzo) e,
+Stripe, o nome de utilizador Revolut, o Box ID do Vipps, o nome de utilizador Monzo) e,
 se os pedidos de música estiverem ativados, **a sua lista pública de músicas e os respetivos
 preços por música**. Tudo isto é informação que o artista está deliberadamente a publicar
 para os fãs, de qualquer forma.
@@ -484,7 +484,7 @@ não sessão iniciada:
   removidos ao fim de 24 meses**. As gorjetas com cartão ficam guardadas nesse mesmo histórico. O
   prestador de serviços de pagamento do artista mantém os seus próprios registos.
 - O seu nome e a sua mensagem também são colocados na **nota de pagamento** que abre no
-  Revolut, no MobilePay ou no Monzo — é assim que o artista sabe quem deu a gorjeta. Essas
+  Revolut, no Vipps ou no Monzo — é assim que o artista sabe quem deu a gorjeta. Essas
   empresas tratam depois esses dados ao abrigo das suas próprias políticas de privacidade.
 - O relé não guarda **nenhum registo de gorjetas entre artistas**. Não pode mostrar-lhe a si,
   a nós nem a mais ninguém uma lista de quem deu gorjeta a quem entre artistas.
@@ -527,7 +527,7 @@ detetar abusos e saber se a coisa é sequer usada. É um número. Não contém d
 | **Resend** | O endereço de e-mail, o nome e o texto de uma mensagem que enviamos a um utilizador com sessão iniciada | Enviar e-mail a partir do live.tips |
 | **GitHub** | O IP e o user-agent de quem carrega este site | Alojar o site |
 | **O seu navegador / serviço de push do telemóvel** (por exemplo, o da Google no caso do Chrome) | Um token push e o conteúdo da notificação, se ativou as notificações | Entregar as notificações push |
-| **Revolut / MobilePay / Monzo** | O que quer que o fã faça na app deles, nota de pagamento incluída | Esses métodos de pagamento |
+| **Revolut / Vipps / Monzo** | O que quer que o fã faça na app deles, nota de pagamento incluída | Esses métodos de pagamento |
 
 Não vendemos nada a ninguém, e não há mais ninguém nessa lista.
 

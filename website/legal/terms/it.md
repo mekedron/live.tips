@@ -20,13 +20,13 @@ Se ti esibisci con live.tips, devi avere **almeno 18 anni**, oppure avere il con
 genitore o tutore.
 
 live.tips è un **progetto indipendente**. Non è affiliato, approvato o sponsorizzato da Stripe,
-Revolut, Vipps MobilePay, Monzo, Apple, Google o Cloudflare. I loro nomi e marchi appartengono ai
+Revolut, Vipps (in precedenza MobilePay), Monzo, Apple, Google o Cloudflare. I loro nomi e marchi appartengono ai
 rispettivi titolari e sono usati qui solo per identificare i loro servizi.
 
 ## Cos'è live.tips
 
 live.tips è **software che gestisci tu stesso**. Trasforma il tuo account Stripe (o Revolut,
-MobilePay, Monzo) in un barattolo delle mance dal vivo, con un QR code e uno schermo che si riempie
+Vipps, Monzo) in un barattolo delle mance dal vivo, con un QR code e uno schermo che si riempie
 mentre i fan lasciano le mance.
 
 ## Cosa non è live.tips
@@ -44,7 +44,7 @@ In concreto, questo significa:
 - **Non possiamo congelare, annullare o recuperare** alcun pagamento. Se un artista ha effettuato
   l'accesso, il nostro server può leggere e conservare le **registrazioni** delle sue mance, ma
   mai il denaro in sé.
-- Per il denaro in sé, il tuo rapporto è con **Stripe, Revolut, MobilePay o Monzo**, secondo i loro
+- Per il denaro in sé, il tuo rapporto è con **Stripe, Revolut, Vipps o Monzo**, secondo i loro
   termini — non con noi.
 
 ## Le mance sono pagamenti per una performance
@@ -94,7 +94,7 @@ Sei responsabile di:
 
 - **Il tuo account di pagamento** — mantenerlo in regola, rispettare le regole del tuo fornitore e
   usare un tipo di account che quelle regole consentano per esibirsi. **Gli account personali
-  Revolut e Monzo e MobilePay Box sono per uso privato, non professionale.** Se ti esibisci per
+  Revolut e Monzo e Vipps Box sono per uso privato, non professionale.** Se ti esibisci per
   guadagnare, usa un prodotto business o incassa il pagamento tramite Stripe. Il tuo fornitore può
   limitare un account che viola i suoi termini.
 - **Le tue tasse.** Le mance possono essere reddito imponibile, e spetta a te accertare e
@@ -159,7 +159,7 @@ Sei responsabile di:
 
 ## Mance non verificate — leggi questa parte
 
-Revolut, MobilePay e Monzo non danno a un'app **alcun modo di confermare che un pagamento sia
+Revolut, Vipps e Monzo non danno a un'app **alcun modo di confermare che un pagamento sia
 realmente avvenuto**. Una mancia inviata con quei metodi compare sullo schermo dell'artista **nel
 momento in cui il fan invia il modulo** — che poi porti a termine il pagamento oppure no.
 
@@ -167,7 +167,7 @@ live.tips etichetta queste mance come **non verificate**, e significa esattament
 *qualcuno ha detto di aver pagato.* Sono un effetto scenico, non una ricevuta.
 
 **Non considerare mai una mancia non verificata come prova di pagamento.** Gli artisti devono
-riconciliarla con la propria app Revolut, MobilePay o Monzo. Le mance via Stripe sono le uniche che
+riconciliarla con la propria app Revolut, Vipps o Monzo. Le mance via Stripe sono le uniche che
 live.tips può davvero confermare, ed è per questo che Stripe è il metodo consigliato.
 
 ## Il relay e le pagine delle mance
@@ -250,7 +250,7 @@ o danni derivanti dal tuo utilizzo di live.tips. Ciò include mance mancate, rit
 non consegnate; mance mostrate come non verificate e mai pagate; dati che non si sono
 sincronizzati, o che se ne sono andati con un account che non hai potuto recuperare; mancati
 guadagni; un dispositivo che ha smesso di funzionare sul palco; le azioni, i disservizi o le
-decisioni di Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare o GitHub; e qualsiasi
+decisioni di Stripe, Revolut, Vipps, Monzo, Google, Apple, Cloudflare o GitHub; e qualsiasi
 cosa tu abbia perso per aver fatto affidamento su un numero su uno schermo.
 
 Se siamo comunque responsabili, la nostra responsabilità complessiva nei tuoi confronti è limitata

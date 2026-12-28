@@ -12,12 +12,12 @@ device, while the Stripe key stays on the artist's own devices
 money. The artist's tablet or phone shows every tip live, with a goal progress bar, the
 latest message, and confetti.
 
-Artists can optionally also accept **Revolut** and **MobilePay Box** tips. Those two
+Artists can optionally also accept **Revolut** and **Vipps Box** tips. Those two
 have no API to confirm a payment, so they route through a tiny open-source relay
 ([`firebase/`](firebase/), `tip.live.tips`) that forwards tip notifications to the
 artist's device and **never touches money**. For a tip page with no account it keeps no
-tip history. MobilePay Box and personal Revolut and Monzo accounts are for private use, not
-business: an artist who performs for income uses a business product, or takes MobilePay
+tip history. Vipps Box and personal Revolut and Monzo accounts are for private use, not
+business: an artist who performs for income uses a business product, or takes Vipps
 through Stripe. Tips from these
 methods are shown as *unverified* because live.tips cannot confirm they were actually
 paid. A Stripe-only setup **with no account** sends no key and no tip to a live.tips server —
@@ -58,31 +58,31 @@ as two different businesses, and only one of them is you. Artists should describ
 their Stripe account as live performance, not fundraising: see
 [tips, not donations](docs/onboarding/tips-not-donations.md).
 
-## Connected mode (Revolut & MobilePay)
+## Connected mode (Revolut & Vipps)
 
 Stripe is the default and needs no server. Artists who also want to accept **Revolut**
-or **MobilePay Box** tips can opt in during onboarding. Because those services offer no
+or **Vipps Box** tips can opt in during onboarding. Because those services offer no
 way to confirm a payment, this mode uses a minimal relay ([`firebase/`](firebase/):
 Cloud Functions + Firestore, with the fan page at `tip.live.tips`):
 
 - The QR code points to a small hosted page (`tip.live.tips/t/<id>`) that offers every
   method the artist enabled. Card / Apple Pay / Google Pay still go straight to the
-  artist's Stripe link; Revolut and MobilePay open a short form (amount, name, message).
+  artist's Stripe link; Revolut and Vipps open a short form (amount, name, message).
 - Submitting the form queues the tip for the artist's device and redirects the fan to
-  the Revolut/MobilePay deep link. The artist's app listens for it and **deletes it as
+  the Revolut/Vipps deep link. The artist's app listens for it and **deletes it as
   it shows it** — that delete is the delivery receipt. For a page with no account the
   relay keeps **no tip history**, and the artist's profile (name, message, payment handles,
   all plain text) self-deletes after 90 days of inactivity.
-- A device that is away — phone locked, artist checking their MobilePay app, walked
+- A device that is away — phone locked, artist checking their Vipps app, walked
   out of signal — would otherwise miss the tip entirely, since the fan has already
   paid by then. So an undelivered tip waits in its jar for **up to one hour**, is
   handed over the moment the artist's screen comes back, and is deleted unseen if it
   never does. For a page with no account, that is the relay's only storage of fan-written
   text. A page that belongs to an account skips the queue: its tips are written into that
   account's history.
-- Revolut/MobilePay tips are shown as **unverified**: they appear the moment a fan
+- Revolut/Vipps tips are shown as **unverified**: they appear the moment a fan
   submits the form, whether or not the payment completes. The artist reconciles against
-  their own Revolut/MobilePay app.
+  their own Revolut/Vipps app.
 - If the relay is unreachable, the app falls back to Stripe-only automatically. Without
   an account the tip history is kept on the device; with one it is stored on the server.
   Stripe is recommended because it is the only method with a real payment record.
@@ -137,7 +137,7 @@ See [architecture notes](docs/architecture.md) for how any of this holds togethe
 | Path | What it is |
 | --- | --- |
 | [`app/`](app/) | Flutter app (iPhone, iPad, Android phone/tablet, macOS, web; Windows/Linux scaffolded) |
-| [`firebase/`](firebase/) | Cloud Functions + Firestore relay for optional Revolut/MobilePay tips, and the fan page (`tip.live.tips`) |
+| [`firebase/`](firebase/) | Cloud Functions + Firestore relay for optional Revolut/Vipps tips, and the fan page (`tip.live.tips`) |
 | [`docs/`](docs/) | Onboarding guide, architecture notes |
 | [`docs/stripe-app-plan.md`](docs/stripe-app-plan.md) | Plan for the phase-2 Stripe App Marketplace companion |
 | [`stripe-app/`](stripe-app/) | The future Stripe Apps (marketplace) companion — not started |
@@ -196,7 +196,7 @@ The hosted service is covered by the [Terms of Use](https://live.tips/terms/), t
 [Data Processing Agreement](https://live.tips/dpa/).
 
 live.tips is an independent project. It is not affiliated with or endorsed by Stripe,
-Revolut, Vipps MobilePay, Monzo, Apple or Google.
+Revolut, Vipps, Monzo, Apple or Google.
 
 ## License
 

@@ -84,7 +84,7 @@ Ein neues oder ersetzendes Unternehmen kündigen wir auf dieser Seite und in der
 14 Tage bevor** es anfängt. Wenn du Einspruch erhebst, sag es uns, oder
 hör auf, den gehosteten Dienst zu nutzen, und lösche deine Daten vor diesem Zeitpunkt.
 
-Stripe, Revolut, MobilePay, Monzo und die Unternehmen, die dein Telefon oder deinen Browser betreiben,
+Stripe, Revolut, Vipps (früher MobilePay), Monzo und die Unternehmen, die dein Telefon oder deinen Browser betreiben,
 handeln nach ihren eigenen Bedingungen, nicht für uns.
 
 ## Das Übrige

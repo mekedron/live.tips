@@ -201,7 +201,7 @@ derde ding uitsluit dat mensen met beide verwarren: Stripe doet niet aan
 *"betaalverwerking voor persoonlijke of peer-to-peer geldoverdracht (bijv. geld sturen
 tussen vrienden)"*. Een fooi is ook geen cadeau tussen vrienden. Wil je dat spoor —
 een fan die je gewoon geld stuurt, van persoon tot persoon — dan is dat wat Revolut en
-MobilePay doen, al zijn hun persoonlijke producten voor privégebruik, niet voor betaalde
+Vipps doen, al zijn hun persoonlijke producten voor privégebruik, niet voor betaalde
 optredens. Die leven
 [helemaal buiten Stripe](post:one-qr-code-every-payment-method) in onze app.
 

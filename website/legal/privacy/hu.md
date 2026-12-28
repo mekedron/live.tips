@@ -27,7 +27,7 @@ sem tárolunk, és tévedjünk.
 - **Ha bejelentkezel, láthatjuk az e-mail-címedet.** Az Apple-lel való bejelentkezéskor
   elrejtheted. Csak arra használjuk, hogy magáról a szolgáltatásról írjunk neked, marketingre soha.
 - **A pénzedhez soha nem nyúlunk.** A borravaló egyenesen a rajongótól az előadó saját
-  Stripe-, Revolut-, MobilePay- vagy Monzo-fiókjába megy. Nincs live.tips-egyenleg, soha.
+  Stripe-, Revolut-, Vipps- vagy Monzo-fiókjába megy. Nincs live.tips-egyenleg, soha.
 - **Ha nincs fiókod, és csak a Stripe-ot használod, a kulcsod és a borravalóid soha nem jutnak
   el live.tips-szerverre.** Ha bejelentkezel, a borravalóid rajtunk keresztül mennek, hogy
   rátehessük őket a többi készülékedre. Ez a bejelentkezés őszinte ára, és alább teljes
@@ -41,7 +41,7 @@ sem tárolunk, és tévedjünk.
   nem küldünk push formájában olyan készülékre, amely soha nem kapcsolta be őket, egy fiók
   nélküli készülék pedig egyáltalán soha nem kap ilyet.
 - Az általunk üzemeltetett szerverek a Google Firebase platformján futnak. Akkor van rájuk
-  szükség, ha egy előadó bekapcsolja a Revolutot, a MobilePayt vagy a Monzót — vagy ha
+  szükség, ha egy előadó bekapcsolja a Revolutot, a Vippset (korábban MobilePay) vagy a Monzót — vagy ha
   bejelentkezik. Magát a bejelentkezést (Firebase Authentication) az **Egyesült Államokban**
   dolgozzák fel.
 
@@ -126,7 +126,7 @@ Az alkalmazás **az előadó saját készülékén fut**, és minden, amit tud, 
   mi oldalunkon nincs felhőalapú biztonsági mentés.
 
 **Ha csak a Stripe-ot használod, ebből mi soha semmit nem kapunk meg.** Ha bekapcsolod a Revolutot, a
-MobilePayt vagy a Monzót, a szerverünkön létrejön egy borravalóoldal, lásd *A továbbító*. Maga az alkalmazás analitikai SDK, összeomlásjelentő és
+Vippset vagy a Monzót, a szerverünkön létrejön egy borravalóoldal, lásd *A továbbító*. Maga az alkalmazás analitikai SDK, összeomlásjelentő és
 hirdetési kód nélkül készül — egyáltalán nincs benne ilyen, még kikapcsolva sem. Az egyetlen
 kiegészítés a **böngészős változatban** van, ahol az alkalmazást betöltő oldal tartalmazza az *Ez a
 weboldal* részben leírt látogatottsági statisztikát. (A push-értesítések léteznek, de
@@ -428,11 +428,11 @@ Hogy a borravalóid hogyan jutnak el hozzád, az az üzemmódtól függ:
 - **Amíg egy korábbi kulcs még nálunk van**, az alkalmazás a szerverünkön keresztül olvassa ki
   a borravalókat a Stripe-ból.
 
-## A továbbító — csak ha a Revolut, a MobilePay vagy a Monzo be van kapcsolva
+## A továbbító — csak ha a Revolut, a Vipps vagy a Monzo be van kapcsolva
 
 A csak Stripe-ot használó, fiók nélküli beállítások ehhez soha nem érnek hozzá.
 
-A Revolut, a MobilePay és a Monzo semmilyen módot nem kínál arra, hogy egy alkalmazás
+A Revolut, a Vipps és a Monzo semmilyen módot nem kínál arra, hogy egy alkalmazás
 megerősítse a fizetés megtörténtét, ezért ezek a borravalók egy kis, nyílt forráskódú
 továbbítón haladnak át, amelyet a **Firebase**-en üzemeltetünk — Cloud Functions és Firestore
 az `europe-west1` régióban, a rajongó borravalóoldalát pedig a **`tip.live.tips/t/<id>`** címről
@@ -444,7 +444,7 @@ nélkül. Íme minden, amit a továbbító kezel.
 
 Egy borravalóoldal létrehozása eltárolja az előadó **megjelenítendő nevét, nyilvános üzenetét,
 pénznemét és azokat a fizetési azonosítókat, amelyeket közzé kíván tenni** (a Stripe fizetési
-linkjét, a Revolut-felhasználónevét, a MobilePay Box ID-ját, a Monzo-felhasználónevét), és ha a
+linkjét, a Revolut-felhasználónevét, a Vipps Box ID-ját, a Monzo-felhasználónevét), és ha a
 dalkérések be vannak kapcsolva, **a nyilvános dallistáját és annak dalonkénti árait**. Mindez
 olyan információ, amelyet az előadó amúgy is szándékosan tesz közzé a rajongók felé.
 
@@ -484,7 +484,7 @@ az előadó:
   eltávolítjuk**. A kártyás borravalók is ugyanebbe az előzménybe kerülnek. Az előadó fizetési
   szolgáltatója saját nyilvántartást vezet.
 - A neved és az üzeneted bekerül abba a **fizetési megjegyzésbe** is, amely a Revolutban, a
-  MobilePayben vagy a Monzóban megnyílik — így tudja meg az előadó, ki adott borravalót. Ezek a
+  Vippsben vagy a Monzóban megnyílik — így tudja meg az előadó, ki adott borravalót. Ezek a
   cégek ezt követően a saját adatvédelmi tájékoztatóik szerint kezelik.
 - A továbbító **semmilyen előadókon átívelő borravalóelőzményt nem őriz**. Nem tud sem neked, sem
   nekünk, sem senki másnak listát mutatni arról, ki kinek adott borravalót az előadók között.
@@ -527,7 +527,7 @@ Semmilyen rajongói adatot nem tartalmaz.
 | **Resend** | Egy bejelentkezett felhasználónak küldött üzenetünk szövege, valamint a felhasználó e-mail-címe és neve | E-mailek küldése a live.tips nevében |
 | **GitHub** | Bárki IP-címe és user-agentje, aki betölti ezt a weboldalt | A weboldal tárhelye |
 | **A böngésződ / telefonod push-szolgáltatása** (pl. a Chrome esetében a Google-é) | Egy push token és az értesítés tartalma, ha bekapcsoltad az értesítéseket | A push-értesítések kézbesítése |
-| **Revolut / MobilePay / Monzo** | Bármit, amit a rajongó a saját alkalmazásukban tesz, a fizetési megjegyzéssel együtt | Ezek a fizetési módok |
+| **Revolut / Vipps / Monzo** | Bármit, amit a rajongó a saját alkalmazásukban tesz, a fizetési megjegyzéssel együtt | Ezek a fizetési módok |
 
 Senkinek nem adunk el semmit, és nincs más ezen a listán.
 

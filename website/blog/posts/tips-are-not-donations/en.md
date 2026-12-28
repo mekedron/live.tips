@@ -193,7 +193,7 @@ rules out a third thing people confuse with both: Stripe does not do *"payment
 processing for personal or peer-to-peer money transmission (e.g., sending money
 between friends)"*. A tip is not a gift between friends either. If you want that
 rail — a fan simply sending you money, person to person — that is what Revolut or
-MobilePay do, though their personal products are for private use, not for paid
+Vipps do, though their personal products are for private use, not for paid
 performances. Those live
 [entirely outside Stripe](post:one-qr-code-every-payment-method) in our app.
 

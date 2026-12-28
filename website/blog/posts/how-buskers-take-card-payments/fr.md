@@ -45,7 +45,7 @@ l'une d'elles.
 
 1. **Acheter un terminal de paiement** — SumUp, Zettle, Square.
 2. **Faire du téléphone dans votre poche le terminal** — Tap to Pay.
-3. **Imprimer un QR code d'appli de paiement** — Revolut, Lydia, PayPal, MobilePay, Swish.
+3. **Imprimer un QR code d'appli de paiement** — Revolut, Lydia, PayPal, Vipps, Swish.
 4. **Vous inscrire sur une plateforme de pourboires** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Pointer un QR code vers votre propre compte de paiement** — c'est ce que nous
    construisons, et quelques autres aussi.
@@ -112,7 +112,7 @@ pourboire sans contact, honnêtement](post:contactless-tipping-for-street-perfor
 Toutes les applis bancaires d'Europe font désormais du paiement entre particuliers,
 et la plupart vous impriment un QR code qui ouvre l'appli avec votre nom
 pré-rempli. **Revolut** a votre `@revtag`. **Lydia** et **PayPal** ont votre lien.
-**MobilePay** a votre Box. **Swish** a votre numéro, et pour les particuliers c'est
+**Vipps** a votre Box. **Swish** a votre numéro, et pour les particuliers c'est
 **entièrement gratuit**.
 
 Côté prix, cela paraît imbattable. Un virement personnel entre deux personnes ne
@@ -120,16 +120,16 @@ contient **aucun processeur de carte**, donc un virement de 5 € arrive comme 5
 
 Il y a trois vrais problèmes, et c'est pour ça que les gens continuent de chercher.
 
-**Les comptes personnels sont réservés à un usage privé.** MobilePay indique que sa
+**Les comptes personnels sont réservés à un usage privé.** Vipps indique que sa
 Box est réservée à un usage privé, et les comptes personnels Revolut et Monzo ne sont
 pas destinés à un usage professionnel. Si vous vous produisez pour en tirer un
 revenu, utilisez le produit professionnel du prestataire, où les tarifs pro
 s'appliquent et ne sont pas nuls, ou encaissez le paiement via Stripe, qui peut aussi
-accepter MobilePay. Vérifiez les conditions de toute autre appli avant d'en imprimer
+accepter Vipps. Vérifiez les conditions de toute autre appli avant d'en imprimer
 le code. Un prestataire peut restreindre un compte qui les enfreint.
 
 **Un code par appli.** Revolut couvre large en Europe, Lydia et PayPal parlent aux
-Français, MobilePay est la façon dont Danois et Finlandais se paient, Swish possède
+Français, Vipps est la façon dont Danois, Finlandais et Norvégiens se paient, Swish possède
 la Suède. Une place touristique en demande trois. Collez trois codes sur un étui de
 guitare et le fan doit deviner lequel est le sien : c'est un devoir à faire, remis
 à quelqu'un qui avait environ huit secondes de générosité. Nous avons écrit sur cet
@@ -196,7 +196,7 @@ via live.tips ne sont pas pour vous.
 de ce que Stripe laisse. Tout outil qui accepte les cartes paie un processeur quelque
 part.
 
-**Les pourboires Revolut et MobilePay s'affichent comme *non vérifiés*.** Ils
+**Les pourboires Revolut et Vipps s'affichent comme *non vérifiés*.** Ils
 apparaissent dès que le fan envoie le formulaire, qu'il termine le paiement ou non,
 parce que — voir plus haut — personne ne peut le confirmer. Vous rapprochez avec
 votre propre appli bancaire. C'est le prix de n'avoir personne au milieu, et c'est
@@ -215,7 +215,7 @@ Royaume-Uni est de **1,69 % et rien d'autre**. Faites passer 2 € par les deux 
 
 <div class="table-scroll" markdown="1">
 
-| Le fan donne | Terminal (1,69 %) | Carte via un lien en ligne (1,5 % + 0,25 €) | Tiplor (15 % tout compris) | Revolut / MobilePay entre particuliers |
+| Le fan donne | Terminal (1,69 %) | Carte via un lien en ligne (1,5 % + 0,25 €) | Tiplor (15 % tout compris) | Revolut / Vipps entre particuliers |
 | --- | --- | --- | --- | --- |
 | **2 €** | 1,97 € | 1,72 € | 1,70 € | **2,00 €** |
 | **5 €** | 4,92 € | 4,68 € | 4,25 € | **5,00 €** |
@@ -287,7 +287,7 @@ l'autorisation, c'est la ville. Cherchez la ville, pas la nation.
 
 1. Procurez-vous un QR code que vous avez le droit d'utiliser pour des prestations
    rémunérées : votre propre lien Stripe, ou un code professionnel de Revolut,
-   MobilePay, Swish ou PayPal. Lisez d'abord les conditions du prestataire, puis
+   Vipps, Swish ou PayPal. Lisez d'abord les conditions du prestataire, puis
    imprimez-le.
 2. Jouez un set avec, et regardez ce qui se passe. Vous en apprendrez plus sur votre
    public en quarante minutes que dans n'importe quel article, celui-ci compris.

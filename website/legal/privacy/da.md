@@ -26,7 +26,7 @@ du beholder bandet” end at påstå, at vi ikke gemmer noget, og tage fejl.
 - **Logger du ind, kan vi se din e-mailadresse.** Med Log ind med Apple kan du skjule den.
   Vi bruger den kun til at skrive til dig om selve tjenesten, aldrig til markedsføring.
 - **Vi rører aldrig dine penge.** Drikkepenge går direkte fra fanen til kunstnerens egen
-  Stripe-, Revolut-, MobilePay- eller Monzo-konto. Der findes ingen live.tips-saldo,
+  Stripe-, Revolut-, Vipps- eller Monzo-konto. Der findes ingen live.tips-saldo,
   nogensinde.
 - **Uden en konto og med kun Stripe når din nøgle og dine drikkepenge aldrig en
   live.tips-server.** Logger du ind, går dine drikkepenge via os, så vi kan lægge dem på dine
@@ -39,7 +39,7 @@ du beholder bandet” end at påstå, at vi ikke gemmer noget, og tage fejl.
   pushes til en enhed, der aldrig har slået dem til, og en enhed uden konto får aldrig én
   overhovedet.
 - De servere, vi driver, kører på Googles Firebase. De findes, hvis en kunstner slår
-  Revolut, MobilePay eller Monzo til — eller hvis de logger ind. Selve indlogningen (Firebase
+  Revolut, Vipps (tidligere MobilePay) eller Monzo til — eller hvis de logger ind. Selve indlogningen (Firebase
   Authentication) behandles i **USA**.
 
 ## Hvem har ansvaret for hvad
@@ -122,7 +122,7 @@ Appen kører **på kunstnerens egen enhed**, og alt, hvad den ved, bor der:
   nøgleringen efter en afinstallation, og på Android kan din egen Google-backup indeholde appens
   data. Du kan også tilbagekalde nøglen i Stripe når som helst. Der er ingen cloud-backup hos os.
 
-**Med kun Stripe modtager vi aldrig noget af dette.** Slår du Revolut, MobilePay eller Monzo til,
+**Med kun Stripe modtager vi aldrig noget af dette.** Slår du Revolut, Vipps eller Monzo til,
 oprettes der en drikkepengeside på vores server, se *Relæet*. Selve appen leveres uden
 analyse-SDK, uden
 crash-rapportering og uden reklamekode — ingen, heller ikke deaktiverede. Den eneste
@@ -416,11 +416,11 @@ Hvordan dine drikkepenge når frem til dig afhænger af tilstanden:
 - **Så længe vi stadig opbevarer en tidligere nøgle**, læser appen drikkepenge fra Stripe
   gennem vores server.
 
-## Relæet — kun hvis Revolut, MobilePay eller Monzo er slået til
+## Relæet — kun hvis Revolut, Vipps eller Monzo er slået til
 
 Opsætninger med kun Stripe og uden konto rører aldrig dette.
 
-Revolut, MobilePay og Monzo tilbyder ingen måde, hvorpå en app kan bekræfte, at en
+Revolut, Vipps og Monzo tilbyder ingen måde, hvorpå en app kan bekræfte, at en
 betaling er sket, så de drikkepenge sendes gennem et lille open source-relæ, som vi driver
 på **Firebase** — Cloud Functions og Firestore i `europe-west1`, med fanens drikkepengeside
 serveret fra **`tip.live.tips/t/<id>`**. Det rører aldrig penge. For at lade din enhed styre
@@ -431,7 +431,7 @@ e-mail. Her er alt, hvad relæet håndterer.
 
 At oprette en drikkepengeside gemmer kunstnerens **visningsnavn, deres offentlige hilsen,
 deres valuta og de betalingsoplysninger, de har valgt at offentliggøre** (deres
-Stripe-betalingslink, Revolut-brugernavn, MobilePay Box-ID, Monzo-brugernavn) og, hvis
+Stripe-betalingslink, Revolut-brugernavn, Vipps Box-ID, Monzo-brugernavn) og, hvis
 sangønsker er slået til, **deres offentlige sangliste og priserne pr. sang**. Det hele er
 oplysninger, som kunstneren alligevel bevidst offentliggør over for sine fans.
 
@@ -470,7 +470,7 @@ Hvor den fan-skrevne tekst havner, og hvor længe, afhænger af, om kunstneren e
   24 måneder**. Drikkepenge med kort gemmes i den samme historik. Kunstnerens betalingsudbyder
   fører sine egne registreringer.
 - Dit navn og din hilsen placeres også i den **betalingsnote**, der åbner i Revolut,
-  MobilePay eller Monzo — det er sådan, kunstneren ved, hvem der gav drikkepenge. De
+  Vipps eller Monzo — det er sådan, kunstneren ved, hvem der gav drikkepenge. De
   selskaber behandler det derefter under deres egne privatlivspolitikker.
 - Relæet fører **ingen drikkepengehistorik på tværs af kunstnere**. Det kan ikke vise dig,
   os eller nogen anden en liste over, hvem der har givet drikkepenge til hvem på tværs af
@@ -513,7 +513,7 @@ indeholder ingen fan-data.
 | **Resend** | E-mailadressen, navnet og teksten i en besked, vi sender til en indlogget bruger | At sende e-mail fra live.tips |
 | **GitHub** | IP-adressen og user-agenten på alle, der indlæser dette website | Hosting af websitet |
 | **Din browsers / telefons push-tjeneste** (f.eks. Googles for Chrome) | Et push-token og notifikationens indhold, hvis du slog notifikationer til | Levering af push-notifikationer |
-| **Revolut / MobilePay / Monzo** | Hvad end fanen gør i deres egen app, betalingsnoten inklusive | Disse betalingsmetoder |
+| **Revolut / Vipps / Monzo** | Hvad end fanen gør i deres egen app, betalingsnoten inklusive | Disse betalingsmetoder |
 
 Vi sælger intet til nogen, og der er ingen andre på den liste.
 

@@ -63,7 +63,7 @@ efter vilken vi raderar de nycklar som är kvar.
 
 Det finns två, och båda är minimala.
 
-**Reläet** finns eftersom Revolut, MobilePay och Monzo inte kan styras från en
+**Reläet** finns eftersom Revolut, Vipps och Monzo inte kan styras från en
 webbläsare på samma sätt som Stripe. Det används även om du inte har något konto. Att
 slå på dem aktiverar en handfull Firebase-funktioner som serverar din dricks-sida på
 `tip.live.tips`. Det lagrar din offentliga dricksside-profil – visningsnamnet och de
@@ -89,7 +89,7 @@ utan konto är inte beroende av någon av dem.
 
 Appen startar fortfarande upp i en enhetslokal profil, vilket är precis vad den
 alltid har varit: din dricksburk, din nyckel och din dricks-historik bor på enheten.
-(Slår du på Revolut, MobilePay eller Monzo håller reläet ovan din dricks-sida också.)
+(Slår du på Revolut, Vipps eller Monzo håller reläet ovan din dricks-sida också.)
 Det finns inget att registrera sig för.
 
 Att logga in – med Apple, med Google eller som gäst – går nu, och det finns av ett enda skäl:

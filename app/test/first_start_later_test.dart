@@ -122,7 +122,7 @@ void main() {
       expect(find.text('@foxy'), findsOneWidget);
       expect(find.text('Name, country, currency and thank-you message'),
           findsOneWidget);
-      expect(find.text('MobilePay'), findsNothing);
+      expect(find.text('Vipps'), findsNothing);
       await tester.tap(find.text('Add a way to get tipped'));
       await tester.pumpAndSettle();
       expect(find.byType(AddWayScreen), findsOneWidget);
@@ -131,7 +131,7 @@ void main() {
     testWidgets('has every way of today with the switch off', (tester) async {
       await show(tester, const SettingsScreen(), release: NewFlow.off);
       expect(find.text('Revolut'), findsOneWidget);
-      expect(find.text('MobilePay'), findsOneWidget);
+      expect(find.text('Vipps'), findsOneWidget);
       expect(find.text('Monzo'), findsOneWidget);
       expect(find.text('Name, currency and thank-you message'), findsOneWidget);
       expect(find.text('Add a way to get tipped'), findsNothing);
@@ -388,7 +388,7 @@ void main() {
       expect(find.text('Well played!'), findsOneWidget);
       expect(find.text('3 tips in 1 min'), findsOneWidget);
       expect(text('Check €15 in Revolut.'), findsOneWidget);
-      expect(text('Check €5 in MobilePay.'), findsOneWidget);
+      expect(text('Check €5 in Vipps.'), findsOneWidget);
       expect(text('in Stripe'), findsNothing);
     });
 

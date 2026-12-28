@@ -74,17 +74,17 @@ um processador é o mesmo numa gorjeta de 2 € e numa de 200 €, e as gorjetas
 pequenas por natureza. Uma gorjeta com cartão aterra sempre um pouco mais leve do que
 foi atirada.
 
-**Uma transferência dentro do Revolut ou do MobilePay não tem nenhum processador de
+**Uma transferência dentro do Revolut ou do Vipps não tem nenhum processador de
 cartões lá dentro.** O teu fã abre a sua própria app e envia-te o dinheiro. Em julho de
 2026, o Revolut dizia que as transferências entre os seus utilizadores particulares são
-gratuitas, e o MobilePay na Finlândia dizia o mesmo das transferências pessoais abaixo de
+gratuitas, e o Vipps na Finlândia dizia o mesmo das transferências pessoais abaixo de
 400 €.
 
 Isso traz um asterisco a sério. **Esses preços gratuitos são para uso privado.** O
-MobilePay diz que a sua Box é apenas para uso privado, e as contas pessoais Revolut e
+Vipps diz que a sua Box é apenas para uso privado, e as contas pessoais Revolut e
 Monzo não são para uso comercial. Se atuas para obter rendimento, usa um produto para
 empresas, que tem as suas próprias comissões, ou recebe o pagamento através do Stripe — o
-MobilePay também pode ser aceite assim. Um fornecedor pode restringir uma conta que viole
+Vipps também pode ser aceite assim. Um fornecedor pode restringir uma conta que viole
 os seus termos.
 
 Por isso, verifica o que se aplica ao teu caso antes de contares com que uma gorjeta de
@@ -120,7 +120,7 @@ Aqui está a outra coisa que uma plataforma online não consegue mesmo resolver,
 é uma consequência daquilo que são.
 
 Para aceitares uma gorjeta por Revolut com o live.tips, escreves o teu `@username` na
-app. Para aceitares MobilePay, colas o link da tua Box. É esta toda a integração do nosso
+app. Para aceitares Vipps, colas o link da tua Box. É esta toda a integração do nosso
 lado. Sem conta live.tips, sem verificação de identidade da nossa parte, sem esperar por
 um e-mail de confirmação — segundos, durante a passagem de som, de pé, no telemóvel que já
 tens na mão.
@@ -130,7 +130,7 @@ não é por serem preguiçosos. O modelo deles é saber que um pagamento acontec
 não consegue ver um pagamento que duas pessoas fazem uma à outra.
 
 E é exatamente aqui que devemos ser honestos contigo. **O live.tips também não pode
-saber que aconteceu.** O Revolut e o MobilePay não têm forma de confirmar um
+saber que aconteceu.** O Revolut e o Vipps não têm forma de confirmar um
 pagamento, por isso essas gorjetas aparecem no teu ecrã de palco marcadas como *não
 verificadas*: surgem quando o fã envia o formulário, quer acabe de pagar quer não. A
 reconciliação fá-la contra a tua própria app bancária. É o preço de não haver ninguém
@@ -155,18 +155,18 @@ lida com o dinheiro](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Corte de uma gorjeta** | nenhum | nenhum | 5% | uma comissão por gorjeta, somada à gorjeta do fã |
-| **Taxa de processamento** | a do Stripe; no Revolut / MobilePay, o que custar o teu tipo de conta | a do Stripe / PayPal, sempre | a do Stripe, + 0,5% de levantamento | a do processador |
+| **Taxa de processamento** | a do Stripe; no Revolut / Vipps, o que custar o teu tipo de conta | a do Stripe / PayPal, sempre | a do Stripe, + 0,5% de levantamento | a do processador |
 | **Quem retém o teu dinheiro** | ninguém | ninguém | Buy Me a Coffee | TipTopJar |
 | **Quando o recebes** | assim que a gorjeta é liquidada | assim que a gorjeta é liquidada | após 10 $, primeiro levantamento em 7–14 dias | 3–5 dias úteis, ou 9,99 $/mês para o próprio dia |
 | **Custo para começar** | grátis | grátis | grátis | 9,99 $ de configuração |
 | **Conta com a ferramenta** | opcional | obrigatória | obrigatória | obrigatória, mais verificação de identidade |
 | **Um pote que o público vê** | sim | não encontrado | não encontrado | não encontrado |
-| **Revolut / MobilePay** | sim | não encontrado | não encontrado | não encontrado |
+| **Revolut / Vipps** | sim | não encontrado | não encontrado | não encontrado |
 | **Código aberto** | MIT | não | não | não |
 
 </div>
 
-Comissões, condições de levantamento e funcionalidades tal como descritas nas páginas públicas de cada serviço em julho de 2026; «não encontrado» significa que não o vimos lá, não que não exista. Os preços do Revolut e do MobilePay para transferências pessoais aplicam-se apenas ao uso privado. O live.tips não está afiliado a nenhum destes serviços. Os preços mudam; vai verificá-los tu mesmo em vez de acreditares na palavra de um concorrente.
+Comissões, condições de levantamento e funcionalidades tal como descritas nas páginas públicas de cada serviço em julho de 2026; «não encontrado» significa que não o vimos lá, não que não exista. Os preços do Revolut e do Vipps para transferências pessoais aplicam-se apenas ao uso privado. O live.tips não está afiliado a nenhum destes serviços. Os preços mudam; vai verificá-los tu mesmo em vez de acreditares na palavra de um concorrente.
 {: .footnote }
 
 ## Quando não deves usar o live.tips

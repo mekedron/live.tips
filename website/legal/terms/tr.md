@@ -21,14 +21,14 @@ kullanan herkes için geçerlidir.
 live.tips ile performans sergiliyorsanız **en az 18 yaşında** olmanız ya da ebeveyninizin veya vasinizin
 onayını almış olmanız gerekir.
 
-live.tips **bağımsız bir projedir**. Stripe, Revolut, Vipps MobilePay, Monzo, Apple, Google veya
+live.tips **bağımsız bir projedir**. Stripe, Revolut, Vipps (eski adıyla MobilePay), Monzo, Apple, Google veya
 Cloudflare ile bağlantılı değildir; onlar tarafından onaylanmamış ve desteklenmemiştir. Adları ve ticari
 markaları sahiplerine aittir ve burada yalnızca hizmetlerini belirtmek için kullanılır.
 
 ## live.tips nedir
 
 live.tips, **kendi çalıştırdığınız bir yazılımdır**. Kendi Stripe (ya da Revolut,
-MobilePay, Monzo) hesabınızı; bir QR kodu ve hayranlar bahşiş verdikçe dolan bir ekranı olan
+Vipps, Monzo) hesabınızı; bir QR kodu ve hayranlar bahşiş verdikçe dolan bir ekranı olan
 canlı bir bahşiş kavanozuna dönüştürür.
 
 ## live.tips ne değildir
@@ -46,7 +46,7 @@ Bu, somut olarak şu anlama gelir.
 - Herhangi bir ödemeyi **donduramaz, geri alamaz veya kurtaramayız**. Bir sanatçı oturum açmışsa,
   sunucumuz bahşişlerinin **kayıtlarını** okuyabilir ve saklayabilir, ancak paranın kendisini asla.
 - Paranın kendisi konusundaki ilişkiniz, kendi koşulları altında **Stripe, Revolut,
-  MobilePay veya Monzo** iledir — bizimle değil.
+  Vipps veya Monzo** iledir — bizimle değil.
 
 ## Bahşişler, bir performans için yapılan ödemelerdir
 
@@ -95,7 +95,7 @@ Bir hesabınız varsa:
 
 - **Kendi ödeme hesabınız** — hesabı iyi durumda tutmak, sağlayıcınızın kurallarına uymak ve bu
   kuralların performans için izin verdiği bir hesap türü kullanmak. **Kişisel Revolut ve Monzo hesapları
-  ile MobilePay Box, ticari kullanım için değil, özel kullanım içindir.** Gelir elde etmek için performans
+  ile Vipps Box, ticari kullanım için değil, özel kullanım içindir.** Gelir elde etmek için performans
   sergiliyorsanız bir işletme ürünü kullanın ya da ödemeyi Stripe üzerinden alın. Sağlayıcınız, koşullarını
   ihlal eden bir hesabı kısıtlayabilir.
 - **Vergileriniz.** Bahşişler vergiye tabi gelir olabilir; ne borçlu olduğunuzu öğrenmek ve beyan etmek
@@ -158,7 +158,7 @@ Bir hesabınız varsa:
 
 ## Doğrulanmamış bahşişler — bunu mutlaka okuyun
 
-Revolut, MobilePay ve Monzo, bir uygulamaya **ödemenin gerçekten gerçekleştiğini doğrulama
+Revolut, Vipps ve Monzo, bir uygulamaya **ödemenin gerçekten gerçekleştiğini doğrulama
 imkânı vermez**. Bu yöntemlerle gönderilen bir bahşiş, **hayran formu gönderdiği anda**
 sanatçının ekranında görünür — ardından ödemeyi tamamlasa da tamamlamasa da.
 
@@ -166,7 +166,7 @@ live.tips bu bahşişleri **doğrulanmamış** olarak etiketler ve bu tam olarak
 *birisi ödediğini söyledi.* Bunlar bir sahne efektidir, makbuz değil.
 
 **Doğrulanmamış bir bahşişi asla ödeme kanıtı saymayın.** Sanatçılar, kendi Revolut,
-MobilePay veya Monzo uygulamalarıyla mutabakat yapmalıdır. live.tips'in gerçekten
+Vipps veya Monzo uygulamalarıyla mutabakat yapmalıdır. live.tips'in gerçekten
 doğrulayabildiği tek bahşişler Stripe bahşişleridir; Stripe'ın önerilen yöntem olmasının
 nedeni budur.
 
@@ -244,7 +244,7 @@ düzgün davranacağını vaat etmeyiz.
 live.tips ücretsizdir. **Hukukun izin verdiği ölçüde, onu kullanmanızdan doğan kayıp veya zararlardan
 sorumlu değiliz.** Buna kaçırılan, geciken, mükerrer ya da teslim edilmemiş bahşişler; hiçbir zaman ödenmemiş
 olduğu hâlde doğrulanmamış olarak gösterilen bahşişler; eşitlenemeyen ya da kurtaramadığınız bir hesapla
-birlikte kaybolan veriler; kaybedilen gelir; sahnede arızalanan bir cihaz; Stripe, Revolut, MobilePay, Monzo,
+birlikte kaybolan veriler; kaybedilen gelir; sahnede arızalanan bir cihaz; Stripe, Revolut, Vipps, Monzo,
 Google, Apple, Cloudflare veya GitHub'ın eylemleri, kesintileri ya da kararları; ve bir ekrandaki bir sayıya
 güvendiğiniz için kaybettiğiniz her şey dahildir.
 

@@ -19,14 +19,14 @@ noastre și regulile privind conținutul se aplică oricui folosește serviciul 
 Dacă ai prestații cu live.tips, trebuie să ai **cel puțin 18 ani** sau să ai consimțământul părintelui
 ori al tutorelui tău.
 
-live.tips este un **proiect independent**. Nu este afiliat cu Stripe, Revolut, Vipps MobilePay, Monzo,
+live.tips este un **proiect independent**. Nu este afiliat cu Stripe, Revolut, Vipps (anterior MobilePay), Monzo,
 Apple, Google sau Cloudflare și nici aprobat ori sponsorizat de acestea. Numele și mărcile lor aparțin
 proprietarilor lor și sunt folosite aici doar pentru a le identifica serviciile.
 
 ## Ce este live.tips
 
 live.tips este **software pe care îl rulezi tu însuți**. Îți transformă propriul cont de Stripe (sau
-Revolut, MobilePay, Monzo) într-un borcan de bacșiș live, cu un cod QR și un ecran care se umple
+Revolut, Vipps, Monzo) într-un borcan de bacșiș live, cu un cod QR și un ecran care se umple
 pe măsură ce fanii lasă bacșiș.
 
 ## Ce nu este live.tips
@@ -43,7 +43,7 @@ Concret, asta înseamnă:
   de furnizorul lui de plăți.
 - **Nu putem bloca, anula sau recupera** nicio plată. Dacă un artist este autentificat, serverul
   nostru poate citi și stoca **înregistrări** ale bacșișurilor lui, dar niciodată banii în sine.
-- Relația ta pentru banii propriu-ziși este cu **Stripe, Revolut, MobilePay sau Monzo**,
+- Relația ta pentru banii propriu-ziși este cu **Stripe, Revolut, Vipps sau Monzo**,
   conform termenilor lor — nu cu noi.
 
 ## Bacșișurile sunt plăți pentru o prestație
@@ -92,7 +92,7 @@ Ești responsabil pentru:
 
 - **Propriul tău cont de plată** — să îl menții în regulă, să respecți regulile furnizorului tău și să
   folosești un tip de cont pe care acele reguli îl permit pentru prestații. **Conturile personale
-  Revolut și Monzo și MobilePay Box sunt pentru uz privat, nu pentru afaceri.** Dacă ai prestații ca
+  Revolut și Monzo și Vipps Box sunt pentru uz privat, nu pentru afaceri.** Dacă ai prestații ca
   să obții venituri, folosește un produs pentru afaceri sau încasează plata prin Stripe. Furnizorul
   tău poate restricționa un cont care îi încalcă termenii.
 - **Taxele tale.** Bacșișurile pot fi venit impozabil, iar să afli și să declari ce datorezi este
@@ -154,7 +154,7 @@ Ești responsabil pentru:
 
 ## Bacșișurile neverificate — citește-l pe acesta
 
-Revolut, MobilePay și Monzo nu oferă unei aplicații **nicio modalitate de a confirma că o plată chiar a
+Revolut, Vipps și Monzo nu oferă unei aplicații **nicio modalitate de a confirma că o plată chiar a
 avut loc**. Un bacșiș trimis prin acele metode apare pe ecranul artistului **în clipa în care fanul
 trimite formularul** — indiferent dacă apoi duce sau nu plata la capăt.
 
@@ -162,7 +162,7 @@ live.tips etichetează aceste bacșișuri drept **neverificate**, iar asta înse
 *cineva a zis că a plătit.* Sunt un efect de scenă, nu o chitanță.
 
 **Nu trata niciodată un bacșiș neverificat ca dovadă de plată.** Artiștii trebuie să facă reconcilierea
-în propria aplicație Revolut, MobilePay sau Monzo. Bacșișurile prin Stripe sunt singurele pe care
+în propria aplicație Revolut, Vipps sau Monzo. Bacșișurile prin Stripe sunt singurele pe care
 live.tips le poate confirma cu adevărat, motiv pentru care Stripe este metoda recomandată.
 
 ## Releul și paginile de bacșiș
@@ -239,7 +239,7 @@ live.tips este gratuit. **În măsura permisă de lege, nu suntem răspunzători
 daune rezultate din utilizarea lui de către tine. Aici intră bacșișuri ratate, întârziate, duplicate
 sau nelivrate; bacșișuri afișate ca neverificate care nu au fost plătite niciodată; date care nu s-au
 sincronizat sau care s-au dus odată cu un cont pe care nu l-ai putut recupera; venituri pierdute; un
-dispozitiv care a cedat pe scenă; faptele, întreruperile sau deciziile Stripe, Revolut, MobilePay,
+dispozitiv care a cedat pe scenă; faptele, întreruperile sau deciziile Stripe, Revolut, Vipps,
 Monzo, Google, Apple, Cloudflare sau GitHub; și orice ai pierdut pentru că te-ai bazat pe un număr de
 pe un ecran.
 

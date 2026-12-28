@@ -70,16 +70,16 @@ Det faste beløpet er det som stille og rolig ødelegger små tips. Et fast geby
 en formidler er det samme på et tips på 2 € som på et på 200 €, og tips er små av
 natur. Et korttips lander alltid litt lettere enn det ble kastet.
 
-**En overføring innenfor Revolut eller MobilePay har ingen kortformidler i seg.**
+**En overføring innenfor Revolut eller Vipps har ingen kortformidler i seg.**
 Fanen din åpner sin egen app og sender pengene til deg. I juli 2026 sa Revolut at
-overføringer mellom deres private brukere er gratis, og MobilePay i Finland sa det
+overføringer mellom deres private brukere er gratis, og Vipps i Finland sa det
 samme om personlige overføringer under 400 €.
 
-Det er en reell stjerne ved det. **De gratisprisene gjelder privat bruk.** MobilePay
+Det er en reell stjerne ved det. **De gratisprisene gjelder privat bruk.** Vipps
 sier at Box-en deres bare er til privat bruk, og personlige Revolut- og Monzo-kontoer
 er ikke til næringsvirksomhet. Hvis du opptrer for å tjene penger, bruk et
 bedriftsprodukt, som har sine egne gebyrer, eller ta imot betalingen gjennom Stripe —
-MobilePay kan tas imot på den måten også. En leverandør kan begrense en konto som
+Vipps kan tas imot på den måten også. En leverandør kan begrense en konto som
 bryter vilkårene.
 
 Så sjekk hva som gjelder for deg, før du regner med at et tips på 5 € kommer fram som
@@ -113,7 +113,7 @@ Her er den andre tingen en nettplattform egentlig ikke kan fikse, fordi den ligg
 nedstrøms for hva de er.
 
 For å ta imot et Revolut-tips med live.tips skriver du `@username`-en din inn i
-appen. For å ta imot MobilePay limer du inn Box-lenken din. Det er hele
+appen. For å ta imot Vipps limer du inn Box-lenken din. Det er hele
 integrasjonen på vår side. Ingen live.tips-konto, ingen identitetssjekk fra oss, ingen
 venting på en bekreftelses-e-post — sekunder, under
 lydprøven, stående, på telefonen du allerede har i hånda.
@@ -123,7 +123,7 @@ det er ikke fordi de er late. Modellen deres er å vite at en betaling har skjed
 app kan ikke se en betaling som to mennesker gjør til hverandre.
 
 Og det er akkurat der vi bør være ærlige med deg. **live.tips kan heller ikke vite
-at det skjedde.** Revolut og MobilePay har ingen måte å bekrefte en betaling på, så
+at det skjedde.** Revolut og Vipps har ingen måte å bekrefte en betaling på, så
 de tipsene dukker opp på skjermen på scenen merket *ubekreftet*: de vises når fanen
 sender inn skjemaet, enten de fullfører betalingen eller ikke. Du avstemmer mot din
 egen bankapp. Det er prisen for at ingen står i midten, og vi trykker det heller
@@ -147,18 +147,18 @@ penger](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Kutt av et tips** | ingen | ingen | 5 % | et gebyr per tips, lagt til fanens tips |
-| **Behandlingsgebyr** | Stripes eget; på Revolut / MobilePay det kontotypen din koster | Stripes / PayPals, alltid | Stripes, + 0,5 % utbetaling | formidlerens eget |
+| **Behandlingsgebyr** | Stripes eget; på Revolut / Vipps det kontotypen din koster | Stripes / PayPals, alltid | Stripes, + 0,5 % utbetaling | formidlerens eget |
 | **Hvem holder på pengene dine** | ingen | ingen | Buy Me a Coffee | TipTopJar |
 | **Når du får dem** | når tipset går gjennom | når tipset går gjennom | etter 10 $, første utbetaling 7–14 dager | 3–5 virkedager, eller 9,99 $/md for samme dag |
 | **Kostnad for å starte** | gratis | gratis | gratis | oppsettsgebyr på 9,99 $ |
 | **Konto hos verktøyet** | valgfri | påkrevd | påkrevd | påkrevd, pluss en ID-sjekk |
 | **En krukke publikum kan se** | ja | ikke funnet | ikke funnet | ikke funnet |
-| **Revolut / MobilePay** | ja | ikke funnet | ikke funnet | ikke funnet |
+| **Revolut / Vipps** | ja | ikke funnet | ikke funnet | ikke funnet |
 | **Åpen kildekode** | MIT | nei | nei | nei |
 
 </div>
 
-Gebyrer, utbetalingsvilkår og funksjoner slik de er beskrevet på hver tjenestes egne offentlige sider i juli 2026; «ikke funnet» betyr at vi ikke så det der, ikke at det ikke finnes. Prisene til Revolut og MobilePay for personlige overføringer gjelder bare privat bruk. live.tips er ikke tilknyttet noen av disse tjenestene. Priser endrer seg; gå og sjekk dem selv i stedet for å ta en konkurrents ord for det.
+Gebyrer, utbetalingsvilkår og funksjoner slik de er beskrevet på hver tjenestes egne offentlige sider i juli 2026; «ikke funnet» betyr at vi ikke så det der, ikke at det ikke finnes. Prisene til Revolut og Vipps for personlige overføringer gjelder bare privat bruk. live.tips er ikke tilknyttet noen av disse tjenestene. Priser endrer seg; gå og sjekk dem selv i stedet for å ta en konkurrents ord for det.
 {: .footnote }
 
 ## Når du ikke bør bruke live.tips

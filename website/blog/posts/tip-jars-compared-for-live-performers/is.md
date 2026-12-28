@@ -72,16 +72,16 @@ Fasta upphæðin er það sem hljóðlega eyðileggur lítið þjórfé. Fast gj
 er það sama á 2 € þjórfé og á 200 €, og þjórfé er lítið að eðlisfari. Kortaþjórfé
 lendir alltaf örlítið léttara en því var kastað.
 
-**Í millifærslu innan Revolut eða MobilePay er engin kortamiðlun.** Aðdáandinn þinn
+**Í millifærslu innan Revolut eða Vipps er engin kortamiðlun.** Aðdáandinn þinn
 opnar sitt eigið app og sendir peningana til þín. Í júlí 2026 sagði Revolut að
-millifærslur milli einkanotenda sinna væru ókeypis, og MobilePay á Finnlandi sagði það
+millifærslur milli einkanotenda sinna væru ókeypis, og Vipps á Finnlandi sagði það
 sama um persónulegar millifærslur undir 400 €.
 
-Við það er raunveruleg stjarna. **Þessi ókeypis verð eru til einkanota.** MobilePay
+Við það er raunveruleg stjarna. **Þessi ókeypis verð eru til einkanota.** Vipps
 segir að Box sé aðeins til einkanota, og persónulegir Revolut- og Monzo-reikningar eru
 ekki fyrir atvinnurekstur. Ef þú kemur fram í tekjuskyni skaltu nota
 fyrirtækjaþjónustu, sem hefur sín eigin gjöld, eða taka við greiðslunni í gegnum Stripe
-— þannig er líka hægt að taka við MobilePay. Þjónustuveitandi kann að takmarka reikning
+— þannig er líka hægt að taka við Vipps. Þjónustuveitandi kann að takmarka reikning
 sem brýtur gegn skilmálum hans.
 
 Athugaðu því hvað á við um þig áður en þú reiknar með að þjórfé upp á 5 € skili sér sem
@@ -115,7 +115,7 @@ Hér er hitt atriðið sem netvettvangur getur í raun ekki lagað, því það 
 af því hvað þeir eru.
 
 Til að taka við Revolut-þjórfé með live.tips slærð þú `@username`-ið þitt inn í
-appið. Til að taka við MobilePay límir þú inn Box-tengilinn þinn. Það er öll
+appið. Til að taka við Vipps límir þú inn Box-tengilinn þinn. Það er öll
 samþættingin okkar megin. Enginn live.tips-aðgangur, engin auðkennisstaðfesting af okkar
 hálfu, engin bið eftir staðfestingarpósti — sekúndur, á meðan hljóðprófun
 stendur, standandi, í símanum sem þú heldur nú þegar á.
@@ -125,7 +125,7 @@ ekki af því að þau séu löt. Líkanið þeirra er að vita að greiðsla á
 getur ekki séð greiðslu sem tvær manneskjur gera hvor til annarrar.
 
 Og það er einmitt þar sem við ættum að vera heiðarleg við þig. **live.tips getur
-heldur ekki vitað að hún átti sér stað.** Revolut og MobilePay hafa enga leið til að
+heldur ekki vitað að hún átti sér stað.** Revolut og Vipps hafa enga leið til að
 staðfesta greiðslu, svo þessi þjórfé birtast á sviðsskjánum þínum merkt *óstaðfest*:
 þau birtast þegar aðdáandinn sendir inn eyðublaðið, hvort sem hann klárar að greiða
 eða ekki. Þú stemmir af á móti þínu eigin bankaappi. Það er verðið fyrir að enginn
@@ -149,18 +149,18 @@ peningaleiðina í [hvernig live.tips meðhöndlar peninga](post:how-live-tips-h
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Hlutdeild af þjórfé** | engin | engin | 5 % | gjald á hvert þjórfé, bætt ofan á þjórfé aðdáandans |
-| **Færslugjald** | Stripe sitt eigið; á Revolut / MobilePay það sem þín tegund reiknings kostar | Stripe / PayPal, alltaf | Stripe, + 0,5 % útborgun | greiðslumiðlarans eigið |
+| **Færslugjald** | Stripe sitt eigið; á Revolut / Vipps það sem þín tegund reiknings kostar | Stripe / PayPal, alltaf | Stripe, + 0,5 % útborgun | greiðslumiðlarans eigið |
 | **Hver heldur peningunum þínum** | enginn | enginn | Buy Me a Coffee | TipTopJar |
 | **Hvenær þú færð þá** | um leið og þjórféið gengur í gegn | um leið og þjórféið gengur í gegn | eftir 10 $, fyrsta útborgun 7–14 dagar | 3–5 virkir dagar, eða 9,99 $/mán samdægurs |
 | **Kostnaður við að byrja** | ókeypis | ókeypis | ókeypis | 9,99 $ uppsetningargjald |
 | **Reikningur hjá verkfærinu** | valfrjáls | krafist | krafist | krafist, auk auðkennisathugunar |
 | **Krukka sem áhorfendur sjá** | já | fannst ekki | fannst ekki | fannst ekki |
-| **Revolut / MobilePay** | já | fannst ekki | fannst ekki | fannst ekki |
+| **Revolut / Vipps** | já | fannst ekki | fannst ekki | fannst ekki |
 | **Opinn hugbúnaður** | MIT | nei | nei | nei |
 
 </div>
 
-Gjöld, útborgunarskilmálar og eiginleikar eins og þeim er lýst á opinberum síðum hverrar þjónustu í júlí 2026; „fannst ekki“ þýðir að við sáum það ekki þar, ekki að það sé ekki til. Verð Revolut og MobilePay fyrir persónulegar millifærslur eiga aðeins við um einkanot. live.tips tengist engri þessara þjónusta. Verð breytast; farðu og athugaðu þau sjálf frekar en að taka orð samkeppnisaðila fyrir því.
+Gjöld, útborgunarskilmálar og eiginleikar eins og þeim er lýst á opinberum síðum hverrar þjónustu í júlí 2026; „fannst ekki“ þýðir að við sáum það ekki þar, ekki að það sé ekki til. Verð Revolut og Vipps fyrir persónulegar millifærslur eiga aðeins við um einkanot. live.tips tengist engri þessara þjónusta. Verð breytast; farðu og athugaðu þau sjálf frekar en að taka orð samkeppnisaðila fyrir því.
 {: .footnote }
 
 ## Hvenær þú ættir ekki að nota live.tips

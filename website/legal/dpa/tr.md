@@ -80,7 +80,7 @@ Yeni veya yerine geçen bir şirketi, işe başlamasından **en az 14 gün önce
 duyururuz. İtiraz ediyorsanız bize bildirin ya da o tarihten önce barındırılan hizmeti
 kullanmayı bırakıp verilerinizi silin.
 
-Stripe, Revolut, MobilePay, Monzo ve telefonunuzun veya tarayıcınızın arkasındaki şirketler, bizim adımıza değil,
+Stripe, Revolut, Vipps (eski adıyla MobilePay), Monzo ve telefonunuzun veya tarayıcınızın arkasındaki şirketler, bizim adımıza değil,
 kendi koşulları altında hareket eder.
 
 ## Geri kalanlar

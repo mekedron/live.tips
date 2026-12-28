@@ -798,10 +798,10 @@ const CHEVRON = raw(
   '<svg viewBox="0 0 8 14" width="8" height="14" fill="none" aria-hidden="true"><path d="M6.5 1 1.5 7l5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 );
 
-const LABELS: Record<string, string> = { revolut: "Revolut", mobilepay: "MobilePay", monzo: "Monzo" };
+const LABELS: Record<string, string> = { revolut: "Revolut", mobilepay: "Vipps", monzo: "Monzo" };
 const SUBTEXT: Record<string, string> = {
   revolut: "Opens the Revolut app to finish",
-  mobilepay: "Opens the MobilePay app to finish",
+  mobilepay: "Opens the Vipps app to finish",
   monzo: "Opens the Monzo app to finish",
 };
 

@@ -78,7 +78,7 @@ Vi meddeler et nyt selskab, eller et, der erstatter et andet, på denne side og 
 **mindst 14 dage før**, det begynder. Gør du indsigelse, så fortæl os det, eller hold
 op med at bruge den hostede tjeneste og slet dine data inden da.
 
-Stripe, Revolut, MobilePay, Monzo og de selskaber, der driver din telefon eller browser, handler efter
+Stripe, Revolut, Vipps (tidligere MobilePay), Monzo og de selskaber, der driver din telefon eller browser, handler efter
 deres egne vilkår, ikke for os.
 
 ## Resten

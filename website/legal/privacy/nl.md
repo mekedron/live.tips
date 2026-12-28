@@ -26,7 +26,7 @@ houdt" dan te beweren dat we niets bewaren en er dan naast te zitten.
 - **Als je inlogt, kunnen we je e-mailadres zien.** Met Inloggen met Apple kun je het verbergen. We
   gebruiken het alleen om je over de dienst zelf te schrijven, nooit voor marketing.
 - **We raken je geld nooit aan.** Fooien gaan rechtstreeks van de fan naar het eigen
-  Stripe-, Revolut-, MobilePay- of Monzo-account van de artiest. Er is nooit een live.tips-saldo.
+  Stripe-, Revolut-, Vipps- of Monzo-account van de artiest. Er is nooit een live.tips-saldo.
 - **Zonder account en met alleen Stripe bereiken je sleutel en je fooien nooit een
   live.tips-server.** Log je in, dan lopen je fooien via ons, zodat we ze op je andere
   apparaten kunnen zetten. Dat is de eerlijke prijs van inloggen, en het staat hieronder
@@ -38,7 +38,7 @@ houdt" dan te beweren dat we niets bewaren en er dan naast te zitten.
 - **Pushmeldingen zijn nieuw, optioneel, en alleen voor ingelogde accounts.** Er wordt niets gepusht
   naar een apparaat dat ze nooit heeft aangezet, en een apparaat zonder account krijgt er nooit een.
 - De servers die we draaien staan op Firebase van Google. Ze bestaan als een artiest Revolut,
-  MobilePay of Monzo aanzet — of als hij inlogt. Het inloggen zelf (Firebase Authentication) wordt
+  Vipps (voorheen MobilePay) of Monzo aanzet — of als hij inlogt. Het inloggen zelf (Firebase Authentication) wordt
   verwerkt in de **Verenigde Staten**.
 
 ## Wie waarvoor verantwoordelijk is
@@ -121,7 +121,7 @@ De app draait **op het eigen apparaat van de artiest**, en alles wat hij weet, s
   Google-back-up de gegevens van de app bevatten. Je kunt de sleutel ook op elk moment intrekken in
   Stripe. Er is geen cloudback-up aan onze kant.
 
-**Met alleen Stripe ontvangen wij hier nooit iets van.** Zet je Revolut, MobilePay of Monzo aan, dan
+**Met alleen Stripe ontvangen wij hier nooit iets van.** Zet je Revolut, Vipps of Monzo aan, dan
 wordt er een fooienpagina aangemaakt op onze server, zie *Het relay*. De app zelf wordt geleverd zonder
 analytics-SDK, zonder crash
 reporter en zonder advertentiecode — helemaal geen, ook geen uitgeschakelde. De enige toevoeging zit
@@ -418,11 +418,11 @@ Hoe je fooien je bereiken, hangt af van de modus:
 - **Zolang we nog een eerdere sleutel bewaren**, leest de app fooien uit Stripe via onze
   server.
 
-## Het relay — alleen als Revolut, MobilePay of Monzo aanstaan
+## Het relay — alleen als Revolut, Vipps of Monzo aanstaan
 
 Opzetten met alleen Stripe en zonder account raken dit nooit aan.
 
-Revolut, MobilePay en Monzo bieden een app geen enkele manier om te bevestigen dat een betaling heeft plaatsgevonden,
+Revolut, Vipps en Monzo bieden een app geen enkele manier om te bevestigen dat een betaling heeft plaatsgevonden,
 dus die fooien lopen via een klein open-source relay dat we draaien op **Firebase** — Cloud
 Functions en Firestore in `europe-west1`, met de fooienpagina voor de fan geserveerd vanaf
 **`tip.live.tips/t/<id>`**. Het raakt nooit geld aan. Om je apparaat de pagina te laten beheren, maakt
@@ -433,7 +433,7 @@ e-mailadres. Hier staat alles wat het relay verwerkt.
 
 Het aanmaken van een fooienpagina slaat de **weergavenaam van de artiest, zijn openbare bericht, zijn
 valuta en de betaalgegevens die hij heeft gekozen om te publiceren** op (zijn Stripe-betaallink,
-Revolut-gebruikersnaam, MobilePay Box ID, Monzo-gebruikersnaam), en, als verzoeknummers aanstaan,
+Revolut-gebruikersnaam, Vipps Box ID, Monzo-gebruikersnaam), en, als verzoeknummers aanstaan,
 **zijn openbare nummerlijst en de prijzen per nummer**. Dat is allemaal informatie die de artiest
 sowieso bewust aan fans publiceert.
 
@@ -474,7 +474,7 @@ ingelogd:
   Kaartfooien worden in dezelfde geschiedenis bewaard. De betaaldienstverlener van de artiest houdt
   zijn eigen registratie bij.
 - Je naam en bericht worden ook geplaatst in de **betaalomschrijving** die opent in Revolut,
-  MobilePay of Monzo — zo weet de artiest wie er een fooi gaf. Die bedrijven
+  Vipps of Monzo — zo weet de artiest wie er een fooi gaf. Die bedrijven
   verwerken het vervolgens onder hun eigen privacybeleid.
 - Het relay houdt **geen fooienboek over artiesten heen** bij. Het kan jou, ons of wie dan ook geen
   lijst tonen van wie aan wie een fooi gaf, over verschillende artiesten heen.
@@ -516,7 +516,7 @@ weten of het ding überhaupt wordt gebruikt. Het is een getal. Het bevat geen fa
 | **Resend** | Het e-mailadres, de naam en de tekst van een bericht dat we aan een ingelogde gebruiker sturen | E-mail versturen vanuit live.tips |
 | **GitHub** | Het IP-adres en de user-agent van iedereen die deze website laadt | Het hosten van de website |
 | **De pushdienst van je browser / telefoon** (bijv. die van Google voor Chrome) | Een pushtoken en de inhoud van de melding, als je meldingen hebt aangezet | Pushmeldingen afleveren |
-| **Revolut / MobilePay / Monzo** | Wat de fan ook doet in hun eigen app, betaalomschrijving inbegrepen | Die betaalmethoden |
+| **Revolut / Vipps / Monzo** | Wat de fan ook doet in hun eigen app, betaalomschrijving inbegrepen | Die betaalmethoden |
 
 We verkopen niets aan niemand, en er staat verder niemand op die lijst.
 

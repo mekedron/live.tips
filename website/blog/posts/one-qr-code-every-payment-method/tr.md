@@ -5,7 +5,7 @@ slug: tek-qr-kod-her-odeme-yontemi
 ---
 
 Yeterince sokak müzisyeninin önünden geç, bir süre sonra bandı fark etmeye
-başlarsın. Gitar kutusunda bir Revolut kodu. Amfide bir MobilePay kodu. Belki bir
+başlarsın. Gitar kutusunda bir Revolut kodu. Amfide bir Vipps kodu. Belki bir
 de PayPal'ınki, köşeleri kıvrılmış, iki yaz önceki bir turnedan kalma.
 
 Bu kodların her biri, kalabalıktan birinin tam da o uygulamayı kullandığına dair
@@ -15,12 +15,12 @@ iyi niyeti kalmış bir insanın önüne konmuş bir duvar.
 
 ## Sorun çatal, uygulama değil
 
-Ödeme sağlayıcıları bölgeseldir. Revolut Avrupa genelinde iyi yol alır. MobilePay,
-Finlerin ve Danimarkalıların birbirine ödeme yapma biçimidir. Swish İsveç'e
+Ödeme sağlayıcıları bölgeseldir. Revolut Avrupa genelinde iyi yol alır. Vipps,
+Finlerin, Danimarkalıların ve Norveçlilerin birbirine ödeme yapma biçimidir. Swish İsveç'e
 hükmeder. Turist dolu bir meydana çalan Helsinkili bir sokak müzisyeninin gerçekten
 birden fazlasına ihtiyacı vardır — işte o kısım hata değil.
 
-Hata, bunu izleyiciye çözdürmektir. MobilePay yüklü olmadan bir MobilePay kodunu
+Hata, bunu izleyiciye çözdürmektir. Vipps yüklü olmadan bir Vipps kodunu
 tarayan bir hayran, diğer kodlarını aramaya gitmez. Telefonu cebine koyar. Bahşişi,
 vermek istemedikleri için kaybetmedin; tam da cömert hissettikleri anda ellerine bir
 yönlendirme kararı tutuşturduğun için kaybettin.
@@ -28,7 +28,7 @@ yönlendirme kararı tutuşturduğun için kaybettin.
 ## Bunun yerine ne yapıyoruz
 
 live.tips sana tek bir QR kod verir ve o kod asla değişmez. Stripe, Revolut ve
-MobilePay'i birlikte aç; aynı kod, kabul ettiğin her yöntemi listeleyen tek bir
+Vipps'i birlikte aç; aynı kod, kabul ettiğin her yöntemi listeleyen tek bir
 bahşiş sayfasını açar. Hayran, zaten sahip olduğu yöntemi seçer. Kimse hiçbir şeyi
 iki kez taramaz.
 
@@ -38,13 +38,13 @@ sağlayıcıya değil, sana uyum sağlar.
 
 Daha sessiz bir fayda daha var. Kutunun üzerindeki kod artık kalıcı bir nesne. Bir
 kez basabilir, lamine edebilir, kapağa yapıştırabilirsin; gelecek bahar Revolut
-eklediğinde ya da taşındıktan sonra MobilePay'i çıkardığında çalışmaya devam eder.
+eklediğinde ya da taşındıktan sonra Vipps'i çıkardığında çalışmaya devam eder.
 Sahne ekipmanın artık ödeme yığınının bir fonksiyonu olmaktan çıkar.
 
-Diğerlerini açmadan önce kontrol etmen gereken bir şey var. MobilePay, Box'ının yalnızca
+Diğerlerini açmadan önce kontrol etmen gereken bir şey var. Vipps, Box'ının yalnızca
 özel kullanım için olduğunu söylüyor; kişisel Revolut ve Monzo hesapları da ticari
 kullanım için değil. Gelir elde etmek için performans sergiliyorsan, o sağlayıcının bir
-işletme ürününü kullan ya da MobilePay'i bunun yerine Stripe üzerinden al. Sağlayıcın,
+işletme ürününü kullan ya da Vipps'i bunun yerine Stripe üzerinden al. Sağlayıcın,
 koşullarını ihlal eden bir hesabı kısıtlayabilir.
 
 ## Para aslında nereye gidiyor
@@ -54,7 +54,7 @@ komisyonunu açıklamadan hemen önce kurduğu cümlenin ta kendisidir: kartlı 
 doğrudan hayranından senin kendi Stripe hesabına gider. Biz bunun ortasında değiliz.
 live.tips bakiyesi yok, ödeme takvimi yok, kesinti yok.
 
-Revolut ve MobilePay akışları biraz farklı çalışır. Para yine doğrudan sana gider, ama
+Revolut ve Vipps akışları biraz farklı çalışır. Para yine doğrudan sana gider, ama
 bahşişin bildirimi, hesabın olmasa bile bizim aktarıcımızdan geçer. Bunu ayrıca
 [live.tips parayı nasıl yönetir](post:how-live-tips-handles-money) yazısında anlattık
 — gitar kutuna bir şey yapıştırmadan önce şartları okuyan türden biriysen, beş

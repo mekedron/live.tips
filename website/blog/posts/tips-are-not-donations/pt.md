@@ -208,7 +208,7 @@ já que exclui uma terceira coisa que as pessoas confundem com ambas: a Stripe n
 faz *«processamento de pagamentos para transmissão de dinheiro pessoal ou entre
 pares (por exemplo, enviar dinheiro entre amigos)»*. Uma gorjeta também não é uma
 prenda entre amigos. Se queres esse trilho — um fã a enviar-te dinheiro, de pessoa
-para pessoa —, é isso que fazem o Revolut ou o MobilePay, embora os seus produtos
+para pessoa —, é isso que fazem o Revolut ou o Vipps, embora os seus produtos
 pessoais sejam para uso privado, não para atuações pagas. Esses vivem
 [inteiramente fora da Stripe](post:one-qr-code-every-payment-method) na nossa app.
 

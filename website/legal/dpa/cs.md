@@ -78,7 +78,7 @@ Novou firmu nebo náhradu firmy oznamujeme na této stránce a v aplikaci **ales
 předtím**, než začne pracovat. Pokud máte námitky, sdělte nám je, nebo
 do té doby přestaňte hostovanou službu používat a smažte svá data.
 
-Stripe, Revolut, MobilePay, Monzo a firmy, které provozují váš telefon nebo prohlížeč, jednají
+Stripe, Revolut, Vipps (dříve MobilePay), Monzo a firmy, které provozují váš telefon nebo prohlížeč, jednají
 podle vlastních podmínek, ne pro nás.
 
 ## Zbytek

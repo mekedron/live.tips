@@ -40,7 +40,7 @@ Niitä on vain viisi, ja kaikki mitä netistä löydät, on jonkin näistä muun
 
 1. **Ostaa korttipääte** — SumUp, Zettle, Square.
 2. **Tehdä taskussa olevasta puhelimesta pääte** — Tap to Pay.
-3. **Tulostaa maksusovelluksen QR-koodi** — MobilePay, Revolut, PayPal, Swish.
+3. **Tulostaa maksusovelluksen QR-koodi** — Vipps, Revolut, PayPal, Swish.
 4. **Liittyä tippialustalle** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Osoittaa QR-koodi omalle tilillesi** — sitä me rakennamme, ja pari muutakin.
 
@@ -96,24 +96,24 @@ oikeasti tekee ja milloin vilautus voittaa skannauksen.
 ## 3. Maksusovellusten QR-koodit
 
 Jokainen pankkisovellus Euroopassa tekee nykyään maksuja ihmisten välillä, ja useimmat tulostavat sinulle
-QR-koodin, joka avaa sovelluksen nimesi valmiiksi täytettynä. **MobilePay** käyttää Boxiasi. **Revolut**
+QR-koodin, joka avaa sovelluksen nimesi valmiiksi täytettynä. **Vipps** käyttää lipastasi. **Revolut**
 käyttää `@revtagiasi`. **PayPal** käyttää linkkiäsi. **Swish** käyttää numeroasi, ja yksityishenkilöille se
 on **täysin ilmainen**.
 
 Hinnan puolesta se näyttää lyömättömältä. Kahden ihmisen välisessä yksityisessä siirrossa **ei ole
-korttiprosessoria lainkaan**, joten viiden euron siirto tulee perille viitenä eurona. (MobilePayn suomalaiset
+korttiprosessoria lainkaan**, joten viiden euron siirto tulee perille viitenä eurona. (Vippsin suomalaiset
 yksityissiirrot ovat maksuttomia alle 400 euron, sen yli menevistä se ottaa 1 %.)
 
 Siinä on kolme todellista ongelmaa, ja siksi ihmiset jatkavat etsimistä.
 
-**Henkilökohtaiset tilit on tarkoitettu yksityiskäyttöön.** MobilePay sanoo, että sen Box on vain
+**Henkilökohtaiset tilit on tarkoitettu yksityiskäyttöön.** Vipps sanoo, että sen lipas on vain
 yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole liiketoimintaa varten. Jos esiinnyt
 ansaitaksesi tuloja, käytä palveluntarjoajan yrityksille tarkoitettua tuotetta, jossa pätevät yrityshinnat, jotka
-eivät ole nollia, tai ota maksu vastaan Stripen kautta, joka voi ottaa vastaan myös MobilePayn. Tarkista minkä
+eivät ole nollia, tai ota maksu vastaan Stripen kautta, joka voi ottaa vastaan myös Vippsin. Tarkista minkä
 tahansa muun sovelluksen ehdot, ennen kuin tulostat sen koodin. Palveluntarjoaja voi rajoittaa tiliä, joka rikkoo
 niitä.
 
-**Yksi koodi per sovellus.** MobilePay on tapa, jolla suomalaiset ja tanskalaiset maksavat toisilleen,
+**Yksi koodi per sovellus.** Vipps on tapa, jolla suomalaiset, tanskalaiset ja norjalaiset maksavat toisilleen,
 Revolut matkustaa hyvin Euroopassa, Swish omistaa Ruotsin. Turistitori tarvitsee kolme. Teippaa kolme koodia
 kitarakoteloon, ja fanin pitää itse selvittää, mikä on hänen — se on kotiläksy, annettuna ihmiselle, jolla oli
 noin kahdeksan sekuntia anteliaisuutta jäljellä. Juuri siitä epäonnistumisesta kirjoitimme jutussa
@@ -167,7 +167,7 @@ pakko. Jos et halua käydä sitä läpi, korttitipit meidän kauttamme eivät ol
 **Korttitipit maksavat silti Stripen kulun.** Meidän 0 % on 0 % siitä, mitä Stripe jättää jäljelle. Jokainen
 kortteja vastaanottava työkalu maksaa jossain kohtaa maksunkäsittelijälle.
 
-**Revolut- ja MobilePay-tipit näkyvät *vahvistamattomina*.** Ne ilmestyvät sillä hetkellä, kun fani lähettää
+**Revolut- ja Vipps-tipit näkyvät *vahvistamattomina*.** Ne ilmestyvät sillä hetkellä, kun fani lähettää
 lomakkeen, riippumatta siitä, saako hän maksun päätökseen — koska, kuten yllä, kukaan ei voi sitä vahvistaa. Täsmäytät
 oman pankkisovelluksesi kanssa. Se on hinta siitä, ettei keskellä ole ketään, ja se on todellinen hinta.
 
@@ -183,7 +183,7 @@ euron tippi kummankin läpi:
 
 <div class="table-scroll" markdown="1">
 
-| Fani antaa | Korttipääte (1,69 %) | Kortti verkkolinkillä (1,5 % + 0,25 €) | Tiplor (15 %, kaikki mukana) | MobilePay / Revolut ihmisten välillä |
+| Fani antaa | Korttipääte (1,69 %) | Kortti verkkolinkillä (1,5 % + 0,25 €) | Tiplor (15 %, kaikki mukana) | Vipps / Revolut ihmisten välillä |
 | --- | --- | --- | --- | --- |
 | **2 €** | 1,97 € | 1,72 € | 1,70 € | **2,00 €** |
 | **5 €** | 4,92 € | 4,68 € | 4,25 € | **5,00 €** |
@@ -238,7 +238,7 @@ Nyrkkisääntö on kaikkialla sama: valtio ei lisensoi katusoittoa, kaupunki tek
 ## Mitä tehdä tällä viikolla
 
 1. Hanki yksi QR-koodi, jota saat käyttää maksullisiin esityksiin: oma Stripe-linkkisi tai yrityskoodi Revolutilta,
-   MobilePaylta tai Swishiltä. Lue ensin palveluntarjoajan ehdot ja tulosta se sitten.
+   Vippsiltä tai Swishiltä. Lue ensin palveluntarjoajan ehdot ja tulosta se sitten.
 2. Soita yksi keikka sen kanssa ja katso, mitä tapahtuu. Opit yleisöstäsi neljässäkymmenessä minuutissa enemmän kuin mistään
    artikkelista, tämä mukaan lukien.
 3. Jos sisään tulee kahden euron tippejä, osta palveluntarjoajasi halvin lukija — tai tarkista, tekeekö puhelimesi Tap to Payta

@@ -39,7 +39,7 @@ Der er kun fem, og alt hvad du finder på nettet, er en variant af én af dem.
 
 1. **Købe en kortlæser** — SumUp, Zettle, Square.
 2. **Gøre mobilen i lommen til kortlæser** — Tap to Pay.
-3. **Printe en QR-kode til en betalingsapp** — MobilePay, Revolut, PayPal, Swish.
+3. **Printe en QR-kode til en betalingsapp** — Vipps, Revolut, PayPal, Swish.
 4. **Melde dig til en drikkepengeplatform** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Pege en QR-kode mod din egen konto** — det er det, vi bygger, og et par andre gør det også.
 
@@ -98,7 +98,7 @@ NFC-mærkat i virkeligheden gør, og hvornår et tap slår et scan.
 ## 3. QR-koder til betalingsapps
 
 Alle bankapps i Europa laver efterhånden betalinger mellem privatpersoner, og de fleste printer dig en
-QR-kode, der åbner appen med dit navn udfyldt. **MobilePay** har din Box. **Revolut** har dit `@revtag`.
+QR-kode, der åbner appen med dit navn udfyldt. **Vipps** har din Box. **Revolut** har dit `@revtag`.
 **PayPal** har dit link. **Swish** har dit nummer, og for privatpersoner er det **helt gratis**.
 
 På prisen ser det uslåeligt ud. I en privat overførsel mellem to mennesker er der **slet ingen kortindløser**, så en
@@ -106,12 +106,12 @@ overførsel på 5 € kommer frem som 5 €.
 
 Der er tre reelle problemer, og det er derfor, folk bliver ved med at lede.
 
-**Private konti er til privat brug.** MobilePay siger, at deres Box kun er til privat brug, og private Revolut- og
+**Private konti er til privat brug.** Vipps siger, at deres Box kun er til privat brug, og private Revolut- og
 Monzo-konti er ikke til erhvervsbrug. Optræder du for at tjene penge, så brug udbyderens erhvervsprodukt, hvor
-erhvervssatserne gælder og ikke er nul, eller tag imod betalingen gennem Stripe, som også kan tage imod MobilePay. Tjek
+erhvervssatserne gælder og ikke er nul, eller tag imod betalingen gennem Stripe, som også kan tage imod Vipps. Tjek
 vilkårene for enhver anden app, før du printer dens kode. En udbyder kan begrænse en konto, der overtræder dem.
 
-**Én kode pr. app.** MobilePay er, hvordan danskere betaler hinanden, Revolut rejser godt gennem Europa,
+**Én kode pr. app.** Vipps er, hvordan danskere, finner og nordmænd betaler hinanden, Revolut rejser godt gennem Europa,
 Swish ejer Sverige. En turistplads har brug for tre. Tape tre koder på guitarkassen, og din fan skal selv
 finde ud af, hvilken der er hans — det er lektier, uddelt til en, der havde omkring otte sekunders gavmildhed
 tilbage. Om præcis den fejl skrev vi i
@@ -166,7 +166,7 @@ igennem det, er kortdrikkepenge gennem os ikke noget for dig.
 **Kortdrikkepenge betaler stadig Stripes gebyr.** Vores 0 procent er 0 procent af det, Stripe efterlader. Ethvert
 værktøj, der tager imod kort, betaler en indløser et eller andet sted.
 
-**Drikkepenge via Revolut og MobilePay vises som *ubekræftede*.** De dukker op i det øjeblik, din fan sender
+**Drikkepenge via Revolut og Vipps vises som *ubekræftede*.** De dukker op i det øjeblik, din fan sender
 formularen, uanset om betalingen gennemføres — for, som ovenfor, ingen kan bekræfte det. Du afstemmer mod din egen
 bankapp. Det er prisen for, at ingen står i midten, og det er en reel pris.
 
@@ -182,7 +182,7 @@ Kør 2 euro igennem begge:
 
 <div class="table-scroll" markdown="1">
 
-| Din fan giver | Kortlæser (1,69 %) | Kort via onlinelink (1,5 % + 0,25 €) | Tiplor (15 %, alt inklusive) | MobilePay / Revolut mellem privatpersoner |
+| Din fan giver | Kortlæser (1,69 %) | Kort via onlinelink (1,5 % + 0,25 €) | Tiplor (15 %, alt inklusive) | Vipps / Revolut mellem privatpersoner |
 | --- | --- | --- | --- | --- |
 | **2 €** | 1,97 € | 1,72 € | 1,70 € | **2,00 €** |
 | **5 €** | 4,92 € | 4,68 € | 4,25 € | **5,00 €** |
@@ -236,7 +236,7 @@ Tommelfingerreglen er den samme overalt: staten giver ikke tilladelse til gademu
 
 ## Hvad du gør i denne uge
 
-1. Skaf én QR-kode, du må bruge til betalte optrædener: dit eget Stripe-link eller en erhvervskode fra MobilePay, Revolut
+1. Skaf én QR-kode, du må bruge til betalte optrædener: dit eget Stripe-link eller en erhvervskode fra Vipps, Revolut
    eller PayPal. Læs udbyderens vilkår først, og print den så.
 2. Spil ét sæt med den og se, hvad der sker. Du lærer mere om dit publikum på fyrre minutter end af nogen artikel, denne
    inklusive.

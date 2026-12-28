@@ -57,7 +57,7 @@ void main() {
           findsWidgets);
       // What is missing, and the one button for it.
       expect(
-          find.text('Add Stripe, Revolut, MobilePay or Monzo and you get a QR '
+          find.text('Add Stripe, Revolut, Vipps or Monzo and you get a QR '
               'fans can scan.'),
           findsOneWidget);
       expect(find.text('Set it up'), findsOneWidget);

@@ -29,7 +29,7 @@ hafa rangt fyrir okkur.
   falið það. Við notum það aðeins til að skrifa þér um þjónustuna sjálfa, aldrei í
   markaðsskyni.
 - **Við snertum peningana þína aldrei.** Þjórfé fer beint frá aðdáandanum inn á Stripe-,
-  Revolut-, MobilePay- eða Monzo-reikning listamannsins sjálfs. Við erum ekki á þeirri leið.
+  Revolut-, Vipps- eða Monzo-reikning listamannsins sjálfs. Við erum ekki á þeirri leið.
 - **Án aðgangs og með Stripe eingöngu berast lykillinn þinn og þjórféð þitt aldrei til
   live.tips-þjóns.** Ef þú skráir þig inn fer þjórféð þitt í gegnum okkur, svo við getum sett
   það í hin tækin þín. Það er heiðarlegi kostnaðurinn við að skrá sig inn, og hann er
@@ -41,7 +41,7 @@ hafa rangt fyrir okkur.
 - **Ýtitilkynningar eru nýjar, valfrjálsar og aðeins fyrir innskráða aðganga.** Ekkert er
   ýtt í tæki sem kveikti aldrei á þeim, og tæki án aðgangs fær aldrei neina.
 - Þjónarnir sem við rekum eru á Firebase hjá Google. Þeir eru til ef listamaður kveikir á
-  Revolut, MobilePay eða Monzo — eða ef hann skráir sig inn. Innskráningin sjálf (Firebase
+  Revolut, Vipps (áður MobilePay) eða Monzo — eða ef hann skráir sig inn. Innskráningin sjálf (Firebase
   Authentication) er unnin í **Bandaríkjunum**.
 
 ## Hver ber ábyrgð á hverju
@@ -122,7 +122,7 @@ Appið keyrir **á tæki listamannsins sjálfs**, og allt sem það veit býr þ
   innihaldið gögn appsins. Þú getur líka afturkallað lykilinn í Stripe hvenær sem er. Það er ekkert
   skýjaafrit hjá okkur.
 
-**Með Stripe eingöngu fáum við aldrei neitt af þessu.** Ef þú kveikir á Revolut, MobilePay eða Monzo er
+**Með Stripe eingöngu fáum við aldrei neitt af þessu.** Ef þú kveikir á Revolut, Vipps eða Monzo er
 þjórfjársíða búin til á þjóninum okkar, sjá *Milliliðinn*. Appinu sjálfu fylgir ekkert greiningar-SDK, enginn
 hrunskýrslugjafi og enginn auglýsingakóði — ekkert af því, ekki einu sinni óvirkt. Eina
 viðbótin er í **vafraútgáfunni**, þar sem síðan sem hleður appinu ber heimsóknatölfræðina
@@ -414,11 +414,11 @@ Hvernig þjórféð þitt berst þér fer eftir hættinum:
   gestsins.
 - **Meðan við geymum enn eldri lykil** les appið þjórfé frá Stripe í gegnum þjóninn okkar.
 
-## Milliliðurinn — aðeins ef kveikt er á Revolut, MobilePay eða Monzo
+## Milliliðurinn — aðeins ef kveikt er á Revolut, Vipps eða Monzo
 
 Uppsetningar sem nota eingöngu Stripe og eru án aðgangs snerta þetta aldrei.
 
-Revolut, MobilePay og Monzo bjóða enga leið fyrir app til að staðfesta að greiðsla hafi
+Revolut, Vipps og Monzo bjóða enga leið fyrir app til að staðfesta að greiðsla hafi
 átt sér stað, svo það þjórfé er leitt í gegnum lítinn millilið með opnum kóða sem við
 rekum á **Firebase** — Cloud Functions og Firestore í `europe-west1`, og þjórfjársíða
 aðdáandans afhent frá **`tip.live.tips/t/<id>`**. Hann snertir aldrei peninga. Til að
@@ -429,7 +429,7 @@ nafns og án netfangs. Hér er allt sem hann meðhöndlar.
 
 Þegar þjórfjársíða er búin til geymir hún **birtingarnafn listamannsins, opinber skilaboð
 hans, gjaldmiðil hans og þau greiðsluauðkenni sem hann kaus að birta** (Stripe-þjórféhlekk
-hans, Revolut-notandanafn, MobilePay Box ID, Monzo-notandanafn), og, ef kveikt er á
+hans, Revolut-notandanafn, Vipps Box ID, Monzo-notandanafn), og, ef kveikt er á
 lagabeiðnum, **opinbera lagalistann hans og verðið á hvert lag**. Þetta eru allt
 upplýsingar sem listamaðurinn er hvort eð er vísvitandi að birta aðdáendum.
 
@@ -470,7 +470,7 @@ listamaðurinn er innskráður:
   mánuði**. Þjórfé með korti er geymt í sömu sögu. Greiðsluþjónusta listamannsins heldur sínar eigin
   skrár.
 - Nafn þitt og skilaboð eru einnig sett inn í **greiðsluskýringuna** sem opnast í Revolut,
-  MobilePay eða Monzo — þannig veit listamaðurinn hver gaf þjórfé. Þau fyrirtæki vinna það
+  Vipps eða Monzo — þannig veit listamaðurinn hver gaf þjórfé. Þau fyrirtæki vinna það
   síðan samkvæmt eigin persónuverndarstefnum.
 - Milliliðurinn geymir **enga þjórfésögu þvert á listamenn**. Hann getur ekki sýnt þér,
   okkur eða nokkrum öðrum lista yfir hver gaf hverjum þjórfé.
@@ -514,7 +514,7 @@ inniheldur engin gögn um aðdáendur.
 | **Resend** | Netfang, nafn og texti skilaboða sem við sendum innskráðum notanda | Að senda tölvupóst frá live.tips |
 | **GitHub** | IP-tala og vafraauðkenni allra sem hlaða þessari vefsíðu | Hýsing vefsíðunnar |
 | **Ýtiþjónusta vafrans þíns / símans** (t.d. Google fyrir Chrome) | Ýtitóki og innihald tilkynningarinnar, ef þú kveiktir á tilkynningum | Að afhenda ýtitilkynningar |
-| **Revolut / MobilePay / Monzo** | Allt sem aðdáandinn gerir í þeirra eigin appi, greiðsluskýringin meðtalin | Þessar greiðsluleiðir |
+| **Revolut / Vipps / Monzo** | Allt sem aðdáandinn gerir í þeirra eigin appi, greiðsluskýringin meðtalin | Þessar greiðsluleiðir |
 
 Við seljum engum neitt, og það er enginn annar á þeim lista.
 

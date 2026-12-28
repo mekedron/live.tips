@@ -88,7 +88,7 @@ l’app, **au moins 14 jours avant** qu’elle ne commence. Si vous vous y oppos
 dites-le-nous, ou cessez d’utiliser le service hébergé et supprimez vos données avant
 cette date.
 
-Stripe, Revolut, MobilePay, Monzo et les entreprises qui font fonctionner votre téléphone
+Stripe, Revolut, Vipps (anciennement MobilePay), Monzo et les entreprises qui font fonctionner votre téléphone
 ou votre navigateur agissent selon leurs propres conditions, et non pour nous.
 
 ## Le reste

@@ -77,16 +77,16 @@ Abwicklers ist bei einem Trinkgeld von €2 dieselbe wie bei einem von €200, u
 Trinkgelder sind ihrer Natur nach klein. Ein Karten-Trinkgeld landet immer ein
 bisschen leichter, als es geworfen wurde.
 
-**Eine Überweisung innerhalb von Revolut oder MobilePay hat keinen Kartenabwickler drin.**
+**Eine Überweisung innerhalb von Revolut oder Vipps hat keinen Kartenabwickler drin.**
 Dein Fan öffnet seine eigene App und schickt dir das Geld. Im Juli 2026 sagte Revolut, dass
-Überweisungen zwischen seinen Privatnutzern kostenlos sind, und MobilePay in Finnland sagte
+Überweisungen zwischen seinen Privatnutzern kostenlos sind, und Vipps in Finnland sagte
 dasselbe über private Überweisungen unter €400.
 
 Dazu gehört ein echtes Sternchen. **Diese kostenlosen Preise gelten für private Nutzung.**
-MobilePay sagt, dass seine Box nur für private Nutzung ist, und private Revolut- und
+Vipps sagt, dass seine Box nur für private Nutzung ist, und private Revolut- und
 Monzo-Konten sind nicht für geschäftliche Nutzung. Wenn du auftrittst, um Einnahmen zu
 erzielen, nutze ein Geschäftsprodukt, das seine eigenen Gebühren hat, oder nimm die Zahlung
-über Stripe an — auch MobilePay lässt sich so annehmen. Ein Anbieter kann ein Konto
+über Stripe an — auch Vipps lässt sich so annehmen. Ein Anbieter kann ein Konto
 einschränken, das gegen seine Bedingungen verstößt.
 
 Prüf also, was für dich gilt, bevor du damit rechnest, dass ein Trinkgeld von €5 als €5
@@ -123,7 +123,7 @@ Hier ist das andere, was eine Online-Plattform nicht wirklich beheben kann, weil
 es der Natur dessen entspringt, was sie ist.
 
 Um ein Revolut-Trinkgeld mit live.tips zu nehmen, tippst du dein `@username` in
-die App. Um MobilePay zu nehmen, fügst du deinen Box-Link ein. Das ist die
+die App. Um Vipps zu nehmen, fügst du deinen Box-Link ein. Das ist die
 komplette Integration auf unserer Seite. Kein live.tips-Konto, keine Identitätsprüfung
 durch uns, kein Warten auf eine Bestätigungsmail — Sekunden, während des
 Soundchecks, im Stehen, auf dem Handy, das du ohnehin schon in der Hand hast.
@@ -134,7 +134,7 @@ eine Zahlung stattfand, und eine App kann eine Zahlung nicht sehen, die zwei Men
 einander leisten.
 
 Und genau hier sollten wir ehrlich zu dir sein. **live.tips kann es genauso wenig
-wissen.** Revolut und MobilePay haben keine Möglichkeit, eine Zahlung zu
+wissen.** Revolut und Vipps haben keine Möglichkeit, eine Zahlung zu
 bestätigen, also erscheinen diese Trinkgelder auf deinem Bühnenbildschirm als
 *unbestätigt* markiert: Sie tauchen auf, sobald der Fan das Formular abschickt, ob
 er die Zahlung nun abschließt oder nicht. Du gleichst mit deiner eigenen
@@ -160,18 +160,18 @@ Geld umgeht](post:how-live-tips-handles-money) beschrieben.
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Anteil am Trinkgeld** | keiner | keiner | 5% | eine Gebühr pro Trinkgeld, auf das Trinkgeld des Fans aufgeschlagen |
-| **Bearbeitungsgebühr** | die von Stripe; bei Revolut / MobilePay das, was deine Kontoart kostet | die von Stripe / PayPal, immer | die von Stripe, + 0.5% Auszahlung | die des Abwicklers |
+| **Bearbeitungsgebühr** | die von Stripe; bei Revolut / Vipps das, was deine Kontoart kostet | die von Stripe / PayPal, immer | die von Stripe, + 0.5% Auszahlung | die des Abwicklers |
 | **Wer dein Geld hält** | niemand | niemand | Buy Me a Coffee | TipTopJar |
 | **Wann du es bekommst** | sobald das Trinkgeld durch ist | sobald das Trinkgeld durch ist | ab $10, erste Auszahlung 7–14 Tage | 3–5 Werktage, oder $9.99/Mon. für denselben Tag |
 | **Kosten für den Start** | kostenlos | kostenlos | kostenlos | $9.99 Einrichtungsgebühr |
 | **Konto beim Tool** | optional | erforderlich | erforderlich | erforderlich, plus Ausweisprüfung |
 | **Ein Glas, das das Publikum sehen kann** | ja | nicht gefunden | nicht gefunden | nicht gefunden |
-| **Revolut / MobilePay** | ja | nicht gefunden | nicht gefunden | nicht gefunden |
+| **Revolut / Vipps** | ja | nicht gefunden | nicht gefunden | nicht gefunden |
 | **Open Source** | MIT | nein | nein | nein |
 
 </div>
 
-Gebühren, Auszahlungsbedingungen und Funktionen wie auf den öffentlichen Seiten der jeweiligen Dienste im Juli 2026 beschrieben; „nicht gefunden" heißt, dass wir es dort nicht gesehen haben, nicht, dass es das nicht gibt. Die Preise von Revolut und MobilePay für private Überweisungen gelten nur für private Nutzung. live.tips ist mit keinem dieser Dienste verbunden. Preise ändern sich; geh und prüfe sie selbst, statt dich auf das Wort eines Konkurrenten zu verlassen.
+Gebühren, Auszahlungsbedingungen und Funktionen wie auf den öffentlichen Seiten der jeweiligen Dienste im Juli 2026 beschrieben; „nicht gefunden" heißt, dass wir es dort nicht gesehen haben, nicht, dass es das nicht gibt. Die Preise von Revolut und Vipps für private Überweisungen gelten nur für private Nutzung. live.tips ist mit keinem dieser Dienste verbunden. Preise ändern sich; geh und prüfe sie selbst, statt dich auf das Wort eines Konkurrenten zu verlassen.
 {: .footnote }
 
 ## Wann du live.tips nicht nutzen solltest

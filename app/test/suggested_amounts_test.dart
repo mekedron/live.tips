@@ -248,7 +248,7 @@ void main() {
       await _pump(tester,
           page: _page(currency: 'usd', mobilepay: 'box', monzo: 'maya'));
       expect(
-          find.text('MobilePay always uses EUR. Fans who choose it see the '
+          find.text('Vipps always uses EUR. Fans who choose it see the '
               'usual amounts: €2 · €5 · €10.'),
           findsOneWidget);
       expect(find.textContaining('Monzo always uses GBP'), findsOneWidget);

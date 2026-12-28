@@ -20,13 +20,13 @@ tjenesten.
 Hvis du opptrer med live.tips, må du være **minst 18 år**, eller ha samtykke fra en forelder eller verge.
 
 live.tips er et **uavhengig prosjekt**. Det er ikke tilknyttet, godkjent av eller sponset av Stripe,
-Revolut, Vipps MobilePay, Monzo, Apple, Google eller Cloudflare. Navnene og varemerkene deres tilhører
+Revolut, Vipps (tidligere MobilePay i Danmark og Finland), Monzo, Apple, Google eller Cloudflare. Navnene og varemerkene deres tilhører
 eierne sine og brukes her bare for å identifisere tjenestene deres.
 
 ## Hva live.tips er
 
 live.tips er **programvare du kjører selv**. Den gjør din egen Stripe-konto (eller Revolut,
-MobilePay, Monzo) om til en levende tipskrukke med en QR-kode og en skjerm som fylles opp
+Vipps, Monzo) om til en levende tipskrukke med en QR-kode og en skjerm som fylles opp
 etter hvert som fansen gir tips.
 
 ## Hva live.tips ikke er
@@ -43,7 +43,7 @@ Konkret betyr dette:
   og betalingsleverandøren deres.
 - Vi **kan ikke fryse, reversere eller gjenopprette** noen betaling. Er en artist innlogget, kan
   serveren vår lese og lagre **opplysninger** om artistens tips, men aldri selve pengene.
-- Forholdet ditt om selve pengene er med **Stripe, Revolut, MobilePay eller Monzo**, under deres
+- Forholdet ditt om selve pengene er med **Stripe, Revolut, Vipps eller Monzo**, under deres
   vilkår — ikke med oss.
 
 ## Tips er betaling for en opptreden
@@ -90,7 +90,7 @@ Hvis du har en konto:
 Du er ansvarlig for:
 
 - **Din egen betalingskonto** — å holde den i orden, å følge reglene til leverandøren din og å bruke en
-  kontotype som de reglene tillater for opptredener. **Personlige Revolut- og Monzo-kontoer og MobilePay
+  kontotype som de reglene tillater for opptredener. **Personlige Revolut- og Monzo-kontoer og Vipps
   Box er til privat bruk, ikke til næringsvirksomhet.** Hvis du opptrer for å tjene penger, bruk et
   bedriftsprodukt eller ta betalingen gjennom Stripe. Leverandøren din kan begrense en konto som bryter
   vilkårene.
@@ -149,7 +149,7 @@ Du er ansvarlig for:
 
 ## Uverifiserte tips — les denne
 
-Revolut, MobilePay og Monzo gir en app **ingen mulighet til å bekrefte at en betaling faktisk
+Revolut, Vipps og Monzo gir en app **ingen mulighet til å bekrefte at en betaling faktisk
 skjedde**. Et tips sendt med disse metodene dukker opp på artistens skjerm **i det øyeblikket
 fansen sender inn skjemaet** — enten de så gjennomfører betalingen eller ikke.
 
@@ -157,7 +157,7 @@ live.tips merker disse tipsene som **uverifiserte**, og det betyr nøyaktig det:
 betalte.* De er en sceneeffekt, ikke en kvittering.
 
 **Behandle aldri et uverifisert tips som bevis på betaling.** Artister må avstemme mot sin egen
-Revolut-, MobilePay- eller Monzo-app. Stripe-tips er de eneste live.tips faktisk kan bekrefte, og
+Revolut-, Vipps- eller Monzo-app. Stripe-tips er de eneste live.tips faktisk kan bekrefte, og
 det er derfor Stripe er den anbefalte metoden.
 
 ## Reléet og tipssidene
@@ -232,7 +232,7 @@ live.tips er gratis. **I den grad loven tillater det, er vi ikke ansvarlige** fo
 oppstår som følge av din bruk av det. Det omfatter tips som er gått glipp av, forsinket, duplisert eller
 ikke levert; tips som vises som uverifiserte og aldri ble betalt; data som ikke lot seg synkronisere,
 eller som forsvant med en konto du ikke kunne gjenopprette; tapt inntekt; en enhet som sviktet på scenen;
-handlingene, nedetiden eller beslutningene til Stripe, Revolut, MobilePay, Monzo, Google, Apple,
+handlingene, nedetiden eller beslutningene til Stripe, Revolut, Vipps, Monzo, Google, Apple,
 Cloudflare eller GitHub; og alt du tapte fordi du stolte på et tall på en skjerm.
 
 Er vi likevel ansvarlige, er det samlede ansvaret vårt overfor deg begrenset til **100 euro**.

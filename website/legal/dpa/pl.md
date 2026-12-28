@@ -83,7 +83,7 @@ przed** rozpoczęciem przez nią pracy. Jeśli się sprzeciwiasz,
 powiedz nam o tym albo przed tym terminem przestań korzystać z usługi hostowanej i usuń swoje
 dane.
 
-Stripe, Revolut, MobilePay, Monzo oraz firmy, które obsługują Twój telefon lub przeglądarkę,
+Stripe, Revolut, Vipps (dawniej MobilePay), Monzo oraz firmy, które obsługują Twój telefon lub przeglądarkę,
 działają na własnych warunkach, a nie na nasze zlecenie.
 
 ## Pozostałe postanowienia

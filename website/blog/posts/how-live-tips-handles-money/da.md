@@ -63,7 +63,7 @@ sletter de nøgler, der er tilbage.
 
 Der er to, og begge er minimale.
 
-**Relæet** findes, fordi Revolut, MobilePay og Monzo ikke kan styres fra en browser på
+**Relæet** findes, fordi Revolut, Vipps og Monzo ikke kan styres fra en browser på
 samme måde som Stripe. Det bruges, også selvom du ikke har en konto. At slå de
 metoder til aktiverer en håndfuld Firebase-funktioner, der
 serverer din drikkepengeside på `tip.live.tips`. Det gemmer din offentlige
@@ -90,7 +90,7 @@ Stripe og uden konto er afhængig af ingen af dem.
 
 Appen starter stadig op i en enhedslokal profil, hvilket er, hvad den altid har
 været: din drikkepengekrukke, din nøgle og din drikkepengehistorik lever på enheden.
-(Slår du Revolut, MobilePay eller Monzo til, holder relæet ovenfor også din
+(Slår du Revolut, Vipps eller Monzo til, holder relæet ovenfor også din
 drikkepengeside.) Der er ikke noget at melde sig til.
 
 At logge ind – med Apple, med Google eller som gæst – er nu muligt, og det findes af én grund:

@@ -76,16 +76,16 @@ d'un processeur est le même sur un pourboire de 2 € que sur un de 200 €, et
 pourboires sont petits par nature. Un pourboire par carte arrive toujours un peu
 plus léger qu'il n'a été lancé.
 
-**Un virement au sein de Revolut ou de MobilePay ne contient aucun processeur de
+**Un virement au sein de Revolut ou de Vipps ne contient aucun processeur de
 cartes.** Ton fan ouvre sa propre app et t'envoie l'argent. En juillet 2026, Revolut
 indiquait que les virements entre ses utilisateurs particuliers sont gratuits, et
-MobilePay en Finlande disait la même chose des virements personnels sous 400 €.
+Vipps en Finlande disait la même chose des virements personnels sous 400 €.
 
 Il y a là un vrai astérisque. **Ces prix gratuits valent pour un usage privé.**
-MobilePay indique que sa Box est réservée à un usage privé, et les comptes
+Vipps indique que sa Box est réservée à un usage privé, et les comptes
 personnels Revolut et Monzo ne sont pas destinés à un usage professionnel. Si tu te
 produis pour en tirer un revenu, utilise un produit professionnel, qui a ses propres
-frais, ou encaisse le paiement via Stripe — MobilePay peut aussi être accepté de
+frais, ou encaisse le paiement via Stripe — Vipps peut aussi être accepté de
 cette façon. Un prestataire peut restreindre un compte qui enfreint ses conditions.
 
 Vérifie donc ce qui s'applique à toi avant de compter sur un pourboire de 5 € qui
@@ -123,7 +123,7 @@ Voici l'autre chose qu'une plateforme en ligne ne peut pas vraiment corriger, pa
 qu'elle découle de ce qu'elle est.
 
 Pour accepter un pourboire Revolut avec live.tips, tu tapes ton `@username` dans
-l'app. Pour accepter MobilePay, tu colles le lien de ta Box. Voilà toute
+l'app. Pour accepter Vipps, tu colles le lien de ta Box. Voilà toute
 l'intégration de notre côté. Pas de compte live.tips, pas de vérification d'identité
 de notre part, pas d'attente d'un e-mail de confirmation — quelques secondes,
 pendant la balance, debout, sur le téléphone déjà dans ta main.
@@ -134,7 +134,7 @@ qu'un paiement a eu lieu, et une app ne peut pas voir un paiement que deux perso
 se font l'une à l'autre.
 
 Et c'est précisément là que nous devons être honnêtes avec toi. **live.tips ne peut
-pas non plus savoir que ça a eu lieu.** Revolut et MobilePay n'ont aucun moyen de
+pas non plus savoir que ça a eu lieu.** Revolut et Vipps n'ont aucun moyen de
 confirmer un paiement, alors ces pourboires apparaissent sur ton écran de scène
 marqués *non vérifiés* : ils s'affichent dès que le fan envoie le formulaire, qu'il
 finisse de payer ou non. Tu fais le rapprochement avec ta propre application
@@ -160,18 +160,18 @@ déconnecté reste le réglage par défaut. Nous avons détaillé tout le parcou
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Commission sur un pourboire** | aucune | aucune | 5 % | un frais par pourboire, ajouté au pourboire du fan |
-| **Frais de traitement** | ceux de Stripe ; sur Revolut / MobilePay, ce que coûte ton type de compte | ceux de Stripe / PayPal, toujours | ceux de Stripe, + 0,5 % de virement | ceux du processeur |
+| **Frais de traitement** | ceux de Stripe ; sur Revolut / Vipps, ce que coûte ton type de compte | ceux de Stripe / PayPal, toujours | ceux de Stripe, + 0,5 % de virement | ceux du processeur |
 | **Qui détient ton argent** | personne | personne | Buy Me a Coffee | TipTopJar |
 | **Quand tu le reçois** | dès que le pourboire est validé | dès que le pourboire est validé | après 10 $, premier virement sous 7–14 jours | 3–5 jours ouvrés, ou 9,99 $/mois pour le jour même |
 | **Coût de départ** | gratuit | gratuit | gratuit | 9,99 $ de frais d'installation |
 | **Compte chez l'outil** | facultatif | obligatoire | obligatoire | obligatoire, plus une vérification d'identité |
 | **Une cagnotte que le public voit** | oui | non trouvé | non trouvé | non trouvé |
-| **Revolut / MobilePay** | oui | non trouvé | non trouvé | non trouvé |
+| **Revolut / Vipps** | oui | non trouvé | non trouvé | non trouvé |
 | **Open source** | MIT | non | non | non |
 
 </div>
 
-Frais, conditions de virement et fonctionnalités tels que décrits sur les pages publiques de chaque service en juillet 2026 ; « non trouvé » signifie que nous ne l'y avons pas vu, pas que cela n'existe pas. Les prix de Revolut et de MobilePay pour les virements personnels ne valent que pour un usage privé. live.tips n'est affilié à aucun de ces services. Les tarifs changent ; va les vérifier toi-même plutôt que de croire un concurrent sur parole.
+Frais, conditions de virement et fonctionnalités tels que décrits sur les pages publiques de chaque service en juillet 2026 ; « non trouvé » signifie que nous ne l'y avons pas vu, pas que cela n'existe pas. Les prix de Revolut et de Vipps pour les virements personnels ne valent que pour un usage privé. live.tips n'est affilié à aucun de ces services. Les tarifs changent ; va les vérifier toi-même plutôt que de croire un concurrent sur parole.
 {: .footnote }
 
 ## Quand tu ne devrais pas utiliser live.tips

@@ -206,7 +206,7 @@ perché esclude una terza cosa che si confonde con le altre due: Stripe non fa
 *«elaborazione di pagamenti per la trasmissione di denaro personale o peer-to-peer
 (ad esempio, mandare soldi tra amici)»*. Neanche una mancia è un regalo tra amici. Se
 vuoi quel binario — un fan che ti manda semplicemente dei soldi, da persona a persona
-— è quello che fanno Revolut o MobilePay, anche se i loro prodotti personali sono per
+— è quello che fanno Revolut o Vipps, anche se i loro prodotti personali sono per
 uso privato, non per esibizioni a pagamento. Nella nostra app vivono [interamente
 fuori da Stripe](post:one-qr-code-every-payment-method).
 

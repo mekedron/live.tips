@@ -68,7 +68,7 @@ void main() {
     );
     await tester.pumpWidget(host(TipTile(tip: tip)));
 
-    expect(find.text('MobilePay'), findsOneWidget);
+    expect(find.text('Vipps'), findsOneWidget);
     expect(find.byIcon(Icons.smartphone), findsOneWidget);
     expect(find.text('unverified'), findsOneWidget);
   });

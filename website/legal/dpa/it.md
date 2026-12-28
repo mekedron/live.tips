@@ -83,7 +83,7 @@ Annunciamo una società nuova o sostitutiva su questa pagina e nell'app, **almen
 prima** che inizi. Se ti opponi, diccelo, oppure smetti di usare il servizio ospitato e cancella
 i tuoi dati prima di allora.
 
-Stripe, Revolut, MobilePay, Monzo e le società che fanno funzionare il tuo telefono o il tuo
+Stripe, Revolut, Vipps (in precedenza MobilePay), Monzo e le società che fanno funzionare il tuo telefono o il tuo
 browser agiscono secondo i propri termini, non per conto nostro.
 
 ## Il resto

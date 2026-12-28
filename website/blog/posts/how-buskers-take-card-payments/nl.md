@@ -40,7 +40,7 @@ Het zijn er maar vijf, en alles wat je online vindt is een variant van één erv
 
 1. **Een pinapparaat kopen** — SumUp, Zettle, Square.
 2. **De telefoon in je zak tot pinapparaat maken** — Tap to Pay.
-3. **Een QR-code van een betaalapp printen** — Tikkie, Revolut, PayPal, MobilePay, Swish.
+3. **Een QR-code van een betaalapp printen** — Tikkie, Revolut, PayPal, Vipps, Swish.
 4. **Je aanmelden bij een fooienplatform** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Een QR-code op je eigen betaalrekening richten** — dat bouwen wij, en een paar
    anderen ook.
@@ -104,7 +104,7 @@ NFC-sticker echt doet, en wanneer een tap een scan verslaat.
 
 Elke bankapp in Europa doet inmiddels betalingen tussen personen, en de meeste printen
 je een QR-code die de app opent met jouw naam er alvast in. **Tikkie** werkt met je
-link. **Revolut** heeft je `@revtag`. **PayPal** heeft je link. **MobilePay** heeft je
+link. **Revolut** heeft je `@revtag`. **PayPal** heeft je link. **Vipps** heeft je
 Box. **Swish** heeft je nummer, en voor particulieren is het **volledig gratis**.
 
 Op prijs lijkt dit onverslaanbaar. In een persoonlijke overboeking tussen twee mensen zit
@@ -112,15 +112,15 @@ Op prijs lijkt dit onverslaanbaar. In een persoonlijke overboeking tussen twee m
 
 Er zijn drie echte problemen, en daarom blijven mensen zoeken.
 
-**Persoonlijke accounts zijn voor privégebruik.** MobilePay zegt dat zijn Box alleen voor
+**Persoonlijke accounts zijn voor privégebruik.** Vipps zegt dat zijn Box alleen voor
 privégebruik is, en persoonlijke Revolut- en Monzo-accounts zijn niet voor zakelijk gebruik.
 Treed je op om er inkomsten mee te verdienen, gebruik dan het zakelijke product van de
 aanbieder, waar de zakelijke tarieven gelden en die zijn niet nul, of ontvang de betaling via
-Stripe, dat ook MobilePay kan aannemen. Controleer de voorwaarden van elke andere app voordat
+Stripe, dat ook Vipps kan aannemen. Controleer de voorwaarden van elke andere app voordat
 je de code ervan print. Een aanbieder kan een account beperken dat ze schendt.
 
-**Eén code per app.** Tikkie is Nederlands, Revolut reist goed door Europa, MobilePay
-is hoe Denen en Finnen elkaar betalen, Swish bezit Zweden. Een toeristenplein heeft er
+**Eén code per app.** Tikkie is Nederlands, Revolut reist goed door Europa, Vipps
+is hoe Denen, Finnen en Noren elkaar betalen, Swish bezit Zweden. Een toeristenplein heeft er
 drie nodig. Plak drie codes op een gitaarkoffer en de fan moet uitzoeken welke van hem
 is — dat is huiswerk, uitgedeeld aan iemand die ongeveer acht seconden vrijgevigheid
 over had. Over precies dat falen schreven we in
@@ -180,7 +180,7 @@ jou.
 **Kaartfooien betalen nog steeds Stripes transactiekosten.** Onze 0% is 0% van wat Stripe
 overlaat. Elke tool die kaarten aanneemt, betaalt ergens een verwerker.
 
-**Revolut- en MobilePay-fooien worden getoond als *onbevestigd*.** Ze verschijnen zodra je
+**Revolut- en Vipps-fooien worden getoond als *onbevestigd*.** Ze verschijnen zodra je
 fan het formulier verstuurt, of hij de betaling nu afmaakt of niet, want — zie boven —
 niemand kan dat bevestigen. Je reconcilieert met je eigen bankapp. Dat is de prijs van
 niemand in het midden, en het is een echte prijs.

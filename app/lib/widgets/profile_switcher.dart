@@ -67,7 +67,7 @@ String bandMethodsSummary(
   final methods = <String>[
     if (tipJar != null) 'Stripe',
     if (relayJar?.hasRevolut ?? false) 'Revolut',
-    if (relayJar?.hasMobilePay ?? false) 'MobilePay',
+    if (relayJar?.hasMobilePay ?? false) 'Vipps',
     if (relayJar?.hasMonzo ?? false) 'Monzo',
   ];
   return methods.isEmpty

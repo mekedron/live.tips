@@ -20,14 +20,14 @@ servicio alojado.
 Si actúas con live.tips, debes tener **al menos 18 años** o contar con el consentimiento de tu padre,
 madre o tutor.
 
-live.tips es un **proyecto independiente**. No está afiliado a Stripe, Revolut, Vipps MobilePay,
+live.tips es un **proyecto independiente**. No está afiliado a Stripe, Revolut, Vipps (antes MobilePay),
 Monzo, Apple, Google ni Cloudflare, ni cuenta con su respaldo ni su patrocinio. Sus nombres y marcas
 pertenecen a sus titulares y se usan aquí solo para identificar sus servicios.
 
 ## Qué es live.tips
 
 live.tips es **software que ejecutas tú mismo**. Convierte tu propia cuenta de Stripe (o de Revolut,
-MobilePay, Monzo) en un bote de propinas en directo con un código QR y una pantalla que se llena
+Vipps, Monzo) en un bote de propinas en directo con un código QR y una pantalla que se llena
 a medida que los fans dejan propinas.
 
 ## Qué no es live.tips
@@ -44,7 +44,7 @@ Esto significa, en concreto:
   a su proveedor de pagos.
 - **No podemos congelar, revertir ni recuperar** ningún pago. Si un artista ha iniciado sesión,
   nuestro servidor puede leer y guardar **registros** de sus propinas, pero nunca el dinero en sí.
-- Tu relación respecto al dinero en sí es con **Stripe, Revolut, MobilePay o Monzo**,
+- Tu relación respecto al dinero en sí es con **Stripe, Revolut, Vipps o Monzo**,
   bajo sus condiciones — no con nosotros.
 
 ## Las propinas son pagos por una actuación
@@ -94,7 +94,7 @@ Eres responsable de:
 
 - **Tu propia cuenta de pago** — mantenerla en regla, cumplir las normas de tu proveedor y usar un
   tipo de cuenta que esas normas permitan para actuar. **Las cuentas personales de Revolut y Monzo y
-  MobilePay Box son para uso privado, no para actividad comercial.** Si actúas para obtener ingresos,
+  Vipps Box son para uso privado, no para actividad comercial.** Si actúas para obtener ingresos,
   usa un producto para empresas o cobra a través de Stripe. Tu proveedor puede restringir una cuenta
   que incumpla sus condiciones.
 - **Tus impuestos.** Las propinas pueden ser ingresos sujetos a impuestos, y averiguar y declarar lo
@@ -157,7 +157,7 @@ Eres responsable de:
 
 ## Propinas no verificadas — lee esta parte
 
-Revolut, MobilePay y Monzo no dan a una app **ninguna forma de confirmar que un pago realmente
+Revolut, Vipps y Monzo no dan a una app **ninguna forma de confirmar que un pago realmente
 ha ocurrido**. Una propina enviada por esos métodos aparece en la pantalla del artista **en el momento
 en que el fan envía el formulario** — vaya o no vaya a completar después el pago.
 
@@ -165,7 +165,7 @@ live.tips etiqueta estas propinas como **no verificadas**, y eso significa exact
 que pagó.* Son un efecto escénico, no un recibo.
 
 **Nunca trates una propina no verificada como prueba de pago.** Los artistas deben conciliarlas con
-su propia app de Revolut, MobilePay o Monzo. Las propinas de Stripe son las únicas que live.tips puede
+su propia app de Revolut, Vipps o Monzo. Las propinas de Stripe son las únicas que live.tips puede
 confirmar de verdad, y por eso Stripe es el método recomendado.
 
 ## El relé y las páginas de propinas
@@ -244,7 +244,7 @@ live.tips es gratuito. **En la medida en que la ley lo permita, no somos respons
 pérdidas o los daños derivados de tu uso de live.tips. Eso incluye propinas perdidas, retrasadas,
 duplicadas o no entregadas; propinas mostradas como no verificadas que nunca se pagaron; datos que no
 se sincronizaron, o que se fueron con una cuenta que no pudiste recuperar; lucro cesante; un
-dispositivo que falló en el escenario; los actos, caídas o decisiones de Stripe, Revolut, MobilePay,
+dispositivo que falló en el escenario; los actos, caídas o decisiones de Stripe, Revolut, Vipps,
 Monzo, Google, Apple, Cloudflare o GitHub; y cualquier cosa que hayas perdido por haberte fiado de un
 número en una pantalla.
 

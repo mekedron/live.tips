@@ -67,7 +67,7 @@ rămase.
 
 Sunt două, și amândouă sunt minimale.
 
-**Releul** există pentru că Revolut, MobilePay și Monzo nu pot fi controlate
+**Releul** există pentru că Revolut, Vipps și Monzo nu pot fi controlate
 dintr-un browser așa cum poate fi Stripe. Este folosit chiar dacă nu ai cont.
 Activarea lor pornește o mână de funcții Firebase care servesc pagina ta de bacșiș
 la `tip.live.tips`. Stochează profilul public al paginii tale de bacșiș — numele
@@ -95,7 +95,7 @@ configurație doar-Stripe, fără cont, nu depinde de niciunul.
 
 Aplicația tot pornește într-un profil care trăiește doar pe dispozitiv, exact cum
 a fost dintotdeauna: borcanul tău de bacșiș, cheia ta și istoricul tău de
-bacșișuri stau pe dispozitiv. (Activează Revolut, MobilePay sau Monzo, și releul
+bacșișuri stau pe dispozitiv. (Activează Revolut, Vipps sau Monzo, și releul
 de mai sus îți ține și el pagina de bacșiș.) Nu ai la ce să te înscrii.
 
 Autentificarea — cu Apple, cu Google sau ca invitat — este acum posibilă și există dintr-un

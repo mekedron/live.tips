@@ -26,7 +26,7 @@ nimesi niin kauan kuin pidät bändisi” kuin väitämme, ettemme säilytä mit
   piilottaa sen. Käytämme sitä vain kirjoittaaksemme sinulle itse palvelusta, emme koskaan
   markkinointiin.
 - **Emme koskaan koske rahoihisi.** Tipit kulkevat suoraan fanilta artistin omalle
-  Stripe-, Revolut-, MobilePay- tai Monzo-tilille. Mitään live.tips-saldoa ei ole, ei koskaan.
+  Stripe-, Revolut-, Vipps- tai Monzo-tilille. Mitään live.tips-saldoa ei ole, ei koskaan.
 - **Kun sinulla ei ole tiliä ja käytät vain Stripeä, avaimesi ja tippisi eivät koskaan päädy
   live.tips-palvelimelle.** Jos kirjaudut sisään, tippisi kulkevat kauttamme, jotta voimme
   tuoda ne muille laitteillesi. Se on sisäänkirjautumisen rehellinen hinta, ja se kuvataan
@@ -40,7 +40,7 @@ nimesi niin kauan kuin pidät bändisi” kuin väitämme, ettemme säilytä mit
   työnnetä laitteelle, joka ei ole niitä koskaan kytkenyt päälle, eikä tilittömälle laitteelle
   lähetetä sellaista lainkaan.
 - Palvelimet, joita ylläpidämme, ovat Googlen Firebasessa. Ne ovat olemassa, jos artisti
-  kytkee päälle Revolutin, MobilePayn tai Monzon — tai jos hän kirjautuu sisään. Itse
+  kytkee päälle Revolutin, Vippsin (aiemmin MobilePay) tai Monzon — tai jos hän kirjautuu sisään. Itse
   sisäänkirjautuminen (Firebase Authentication) käsitellään **Yhdysvalloissa**.
 
 ## Kuka vastaa mistäkin
@@ -123,7 +123,7 @@ Sovellus toimii **artistin omalla laitteella**, ja kaikki, minkä se tietää, s
   puolellamme ei ole pilvivarmuuskopiota.
 
 **Kun käytössä on vain Stripe, emme koskaan vastaanota mitään tästä.** Jos kytket päälle Revolutin,
-MobilePayn tai Monzon, palvelimellemme luodaan tippisivu, katso *Välitin*. Itse sovelluksessa ei ole analytiikan SDK:ta, ei
+Vippsin tai Monzon, palvelimellemme luodaan tippisivu, katso *Välitin*. Itse sovelluksessa ei ole analytiikan SDK:ta, ei
 kaatumisraportointia eikä mainoskoodia — ei lainkaan, ei edes pois kytkettyinä. Ainoa lisä on
 **selainversiossa**, jossa sovelluksen lataava sivu sisältää kohdassa *Tämä sivusto* kuvatut
 kävijätilastot. (Push-ilmoitukset ovat olemassa, mutta ne ovat kirjautuneiden ominaisuus ja
@@ -417,11 +417,11 @@ Se, miten tippisi tavoittavat sinut, riippuu tilasta:
 - **Niin kauan kuin aiempi avain on vielä hallussamme**, sovellus lukee tipit Stripestä
   palvelimemme kautta.
 
-## Välitin — vain jos Revolut, MobilePay tai Monzo on kytketty päälle
+## Välitin — vain jos Revolut, Vipps tai Monzo on kytketty päälle
 
 Pelkkää Stripeä ilman tiliä käyttävät kokoonpanot eivät koskaan koske tähän.
 
-Revolut, MobilePay ja Monzo eivät tarjoa sovellukselle mitään tapaa vahvistaa, että maksu
+Revolut, Vipps ja Monzo eivät tarjoa sovellukselle mitään tapaa vahvistaa, että maksu
 tapahtui, joten nuo tipit reititetään pienen avoimen lähdekoodin välittimen kautta, jota
 ylläpidämme **Firebasessa** — Cloud Functions ja Firestore alueella `europe-west1`, ja fanin
 tippisivu tarjoillaan osoitteesta **`tip.live.tips/t/<id>`**. Se ei koskaan koske rahaan. Jotta
@@ -432,7 +432,7 @@ käyttäjätunnisteen**, jossa ei ole nimeä eikä sähköpostia. Tässä on kai
 
 Tippisivun luominen tallentaa artistin **näyttönimen, hänen julkisen viestinsä, hänen
 valuuttansa ja ne maksutunnisteet, jotka hän valitsi julkaista** (hänen Stripe-maksulinkkinsä,
-Revolut-käyttäjänimensä, MobilePay Box ID:nsä, Monzo-käyttäjänimensä) ja, jos biisitoiveet ovat
+Revolut-käyttäjänimensä, Vipps-lippaansa tunnuksen, Monzo-käyttäjänimensä) ja, jos biisitoiveet ovat
 päällä, **hänen julkisen biisilistansa ja sen biisikohtaiset hinnat**. Kaikki tämä on tietoa,
 jonka artisti joka tapauksessa tarkoituksella julkaisee faneille.
 
@@ -470,7 +470,7 @@ artisti kirjautunut sisään:
   bändikin**, paitsi että **nimesi ja viestisi poistetaan 24 kuukauden kuluttua**. Korttitipit
   tallentuvat samaan historiaan. Artistin maksupalveluntarjoaja pitää omaa kirjanpitoaan.
 - Nimesi ja viestisi sijoitetaan myös **maksuviestiin**, joka avautuu Revolutissa,
-  MobilePayssa tai Monzossa — juuri siten artisti tietää, kuka tippasi. Nuo yhtiöt käsittelevät
+  Vippsissä tai Monzossa — juuri siten artisti tietää, kuka tippasi. Nuo yhtiöt käsittelevät
   sen sitten omien tietosuojaselosteidensa mukaisesti.
 - Välitin ei pidä **mitään artistien välistä tippikirjanpitoa**. Se ei voi näyttää sinulle,
   meille eikä kenellekään muulle listaa siitä, kuka tippasi kenelle eri artistien kesken.
@@ -516,7 +516,7 @@ mitään fanien tietoja.
 | **Resend** | Kirjautuneelle käyttäjälle lähettämämme viestin sähköpostiosoitteen, nimen ja tekstin | Sähköpostin lähettäminen live.tipsiltä |
 | **GitHub** | Tämän sivuston lataajan IP-osoitteen ja user-agentin | Sivuston isännöinti |
 | **Selaimesi / puhelimesi push-palvelu** (esim. Googlen Chromella) | Push-tokenin ja ilmoituksen sisällön, jos kytkit ilmoitukset päälle | Push-ilmoitusten toimittaminen |
-| **Revolut / MobilePay / Monzo** | Kaiken sen, mitä fani tekee heidän omassa sovelluksessaan, maksuviesti mukaan lukien | Nuo maksutavat |
+| **Revolut / Vipps / Monzo** | Kaiken sen, mitä fani tekee heidän omassa sovelluksessaan, maksuviesti mukaan lukien | Nuo maksutavat |
 
 Emme myy mitään kenellekään, eikä tuolla listalla ole ketään muuta.
 

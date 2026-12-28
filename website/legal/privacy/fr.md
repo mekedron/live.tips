@@ -31,7 +31,7 @@ prétendre ne rien conserver et avoir tort.
   avec Apple, vous pouvez la masquer. Nous ne l’utilisons que pour vous écrire au sujet du
   service lui-même, jamais à des fins de marketing.
 - **Nous ne touchons jamais à votre argent.** Les pourboires vont directement du fan
-  vers le compte Stripe, Revolut, MobilePay ou Monzo de l’artiste. Il n’y a jamais de
+  vers le compte Stripe, Revolut, Vipps (anciennement MobilePay) ou Monzo de l’artiste. Il n’y a jamais de
   solde live.tips.
 - **Sans compte et avec Stripe seul, votre clé et vos pourboires n’atteignent jamais un serveur
   live.tips.** Si vous vous connectez, vos pourboires passent par nous, pour que nous puissions
@@ -46,7 +46,7 @@ prétendre ne rien conserver et avoir tort.
   connectés.** Rien n’est poussé vers un appareil qui ne les a jamais activées, et un
   appareil sans compte n’en reçoit jamais aucune.
 - Les serveurs que nous exploitons sont chez Firebase, chez Google. Ils n’existent que si
-  un artiste active Revolut, MobilePay ou Monzo — ou s’il se connecte. La connexion
+  un artiste active Revolut, Vipps ou Monzo — ou s’il se connecte. La connexion
   elle-même (Firebase Authentication) est traitée aux **États-Unis**.
 
 ## Qui est responsable de quoi
@@ -139,7 +139,7 @@ L’app s’exécute **sur l’appareil de l’artiste**, et tout ce qu’elle s
   côté.
 
 **Avec Stripe seul, nous ne recevons jamais rien de tout cela.** Si vous activez Revolut,
-MobilePay ou Monzo, une page de pourboires est créée sur notre serveur, voir *Le relais*.
+Vipps ou Monzo, une page de pourboires est créée sur notre serveur, voir *Le relais*.
 L’app elle-même est livrée sans SDK d’analytics, sans rapporteur de plantages et sans code
 publicitaire — aucun, pas même désactivé. Le seul ajout se trouve dans la **version
 navigateur**, où la page qui charge l’app intègre les statistiques de visite décrites sous
@@ -464,11 +464,11 @@ La façon dont vos pourboires vous parviennent dépend du mode :
 - **Tant que nous détenons encore une clé antérieure**, l’app lit les pourboires depuis Stripe
   en passant par notre serveur.
 
-## Le relais — uniquement si Revolut, MobilePay ou Monzo sont activés
+## Le relais — uniquement si Revolut, Vipps ou Monzo sont activés
 
 Les configurations Stripe seules sans compte n’y touchent jamais.
 
-Revolut, MobilePay et Monzo n’offrent aucun moyen pour une app de confirmer qu’un paiement
+Revolut, Vipps et Monzo n’offrent aucun moyen pour une app de confirmer qu’un paiement
 a bien eu lieu ; ces pourboires transitent donc par un petit relais open source que nous
 exploitons sur **Firebase** — des Cloud Functions et Firestore dans `europe-west1`, avec
 la page de pourboires du fan servie depuis **`tip.live.tips/t/<id>`**. Il ne touche jamais
@@ -480,7 +480,7 @@ ce que le relais traite.
 
 Créer une page de pourboires stocke le **nom d’affichage de l’artiste, son message
 public, sa devise et les identifiants de paiement qu’il a choisi de publier** (son lien
-de paiement Stripe, son nom d’utilisateur Revolut, son Box ID MobilePay, son nom
+de paiement Stripe, son nom d’utilisateur Revolut, son Box ID Vipps, son nom
 d’utilisateur Monzo), et, si les demandes de chansons sont activées, **sa liste publique
 de chansons et ses prix par chanson**. Tout cela est de l’information que l’artiste publie
 de toute façon délibérément à l’intention des fans.
@@ -526,7 +526,7 @@ connecté :
   conservés dans ce même historique. Le prestataire de paiement de l’artiste conserve ses
   propres enregistrements.
 - Votre nom et votre message sont également placés dans la **note de paiement** qui
-  s’ouvre dans Revolut, MobilePay ou Monzo — c’est ainsi que l’artiste sait qui a laissé
+  s’ouvre dans Revolut, Vipps ou Monzo — c’est ainsi que l’artiste sait qui a laissé
   un pourboire. Ces sociétés les traitent ensuite au titre de leurs propres politiques de
   confidentialité.
 - Le relais ne conserve **aucun registre de pourboires inter-artistes**. Il ne peut
@@ -574,7 +574,7 @@ nombre. Il ne contient aucune donnée de fan.
 | **Resend** | L’adresse e-mail, le nom et le texte d’un message que nous envoyons à un utilisateur connecté | L’envoi d’e-mails depuis live.tips |
 | **GitHub** | L’IP et le user-agent de toute personne qui charge ce site | L’hébergement du site |
 | **Votre navigateur / le service push de votre téléphone** (p. ex. celui de Google pour Chrome) | Un jeton push et le contenu de la notification, si vous avez activé les notifications | Délivrer les notifications push |
-| **Revolut / MobilePay / Monzo** | Tout ce que le fan fait dans leur propre app, note de paiement incluse | Ces moyens de paiement |
+| **Revolut / Vipps / Monzo** | Tout ce que le fan fait dans leur propre app, note de paiement incluse | Ces moyens de paiement |
 
 Nous ne vendons rien à personne, et il n’y a personne d’autre sur cette liste.
 

@@ -202,7 +202,7 @@ sulkee pois kolmannen asian, joka näihin kahteen sekoitetaan: Stripe ei tee
 *”maksujen käsittelyä henkilökohtaisiin tai vertaissiirtoihin (esim. rahan
 lähettämiseen ystävien välillä)”*. Tippi ei ole myöskään lahja ystävien kesken. Jos
 haluat sen raiteen — fani lähettää sinulle rahaa suoraan, ihmiseltä ihmiselle — se
-on juuri se mitä Revolut ja MobilePay tekevät, vaikka niiden henkilökohtaiset tuotteet on
+on juuri se mitä Revolut ja Vipps tekevät, vaikka niiden henkilökohtaiset tuotteet on
 tarkoitettu yksityiskäyttöön, ei maksullisiin esityksiin. Sovelluksessamme ne elävät
 [kokonaan Stripen ulkopuolella](post:one-qr-code-every-payment-method).
 

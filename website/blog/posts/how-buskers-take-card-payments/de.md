@@ -44,7 +44,7 @@ Es sind nur fünf, und alles, was du im Netz findest, ist eine Variante davon.
 
 1. **Ein Kartenlesegerät kaufen** — SumUp, Zettle, Square.
 2. **Das Handy in deiner Tasche zum Lesegerät machen** — Tap to Pay.
-3. **Einen QR-Code für eine Bezahl-App drucken** — Revolut, PayPal, MobilePay, Swish.
+3. **Einen QR-Code für eine Bezahl-App drucken** — Revolut, PayPal, Vipps, Swish.
 4. **Dich bei einer Trinkgeld-Plattform anmelden** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Einen QR-Code auf dein eigenes Zahlungskonto richten** — das bauen wir, und
    ein paar andere tun es auch.
@@ -112,7 +112,7 @@ wirklich tut und wann ein Tap den Scan schlägt.
 Jede Bank-App in Europa kann inzwischen Zahlungen von Mensch zu Mensch, und die
 meisten drucken dir einen QR-Code, der die App mit deinem Namen vorausgefüllt
 öffnet. **Revolut** hat dein `@revtag`. **PayPal** hat deinen `PayPal.Me`-Link.
-**MobilePay** hat deine Box. **Swish** hat deine Nummer, und für Privatpersonen
+**Vipps** hat deine Box. **Swish** hat deine Nummer, und für Privatpersonen
 ist es **völlig kostenlos**.
 
 Beim Preis wirkt das unschlagbar. In einer privaten Überweisung zwischen zwei Menschen
@@ -120,15 +120,15 @@ sitzt **überhaupt kein Kartenabwickler**, eine Überweisung von €5 kommt also
 
 Es hat drei echte Probleme, und deshalb suchen die Leute weiter.
 
-**Private Konten sind für private Nutzung.** MobilePay sagt, dass seine Box nur für private
+**Private Konten sind für private Nutzung.** Vipps sagt, dass seine Box nur für private
 Nutzung ist, und private Revolut- und Monzo-Konten sind nicht für geschäftliche Nutzung.
 Wenn du auftrittst, um Einnahmen zu erzielen, nutze das Geschäftsprodukt des Anbieters, bei
 dem die Geschäftssätze gelten, und die sind nicht null, oder nimm die Zahlung über Stripe
-an, das auch MobilePay annehmen kann. Prüf die Bedingungen jeder anderen App, bevor du ihren
+an, das auch Vipps annehmen kann. Prüf die Bedingungen jeder anderen App, bevor du ihren
 Code druckst. Ein Anbieter kann ein Konto einschränken, das gegen sie verstößt.
 
 **Ein Code pro App.** Revolut ist in Europa breit aufgestellt, PayPal kennt in
-Deutschland jeder, MobilePay ist, wie Dänen und Finnen einander bezahlen, Swish
+Deutschland jeder, Vipps ist, wie Dänen, Finnen und Norweger einander bezahlen, Swish
 gehört Schweden. Ein Touristenplatz braucht drei. Kleb drei Codes auf den
 Gitarrenkoffer, und der Fan muss herausfinden, welcher seiner ist — das sind
 Hausaufgaben, verteilt an jemanden, der etwa acht Sekunden Großzügigkeit übrig
@@ -197,7 +197,7 @@ nichts für dich.
 0% von dem, was Stripe übrig lässt. Jedes Tool, das Karten annimmt, bezahlt irgendwo einen
 Abwickler.
 
-**Revolut- und MobilePay-Trinkgelder erscheinen als *unbestätigt*.** Sie tauchen in
+**Revolut- und Vipps-Trinkgelder erscheinen als *unbestätigt*.** Sie tauchen in
 dem Moment auf, in dem dein Fan das Formular abschickt, ob er die Zahlung nun
 abschließt oder nicht — weil, siehe oben, das niemand bestätigen kann. Du gleichst
 mit deiner eigenen Banking-App ab. Das ist der Preis dafür, dass niemand in der
@@ -216,7 +216,7 @@ Stripes veröffentlichter EWR-Satz ist **1,5% + €0,25**
 
 <div class="table-scroll" markdown="1">
 
-| Der Fan gibt | Kartenlesegerät (1,69%) | Karte über einen Online-Link (1,5% + €0,25) | Tiplor (15%, alles drin) | Revolut / MobilePay von Mensch zu Mensch |
+| Der Fan gibt | Kartenlesegerät (1,69%) | Karte über einen Online-Link (1,5% + €0,25) | Tiplor (15%, alles drin) | Revolut / Vipps von Mensch zu Mensch |
 | --- | --- | --- | --- | --- |
 | **€2** | €1,97 | €1,72 | €1,70 | **€2,00** |
 | **€5** | €4,92 | €4,68 | €4,25 | **€5,00** |
@@ -287,7 +287,7 @@ Stadt tut es. Schlag die Stadt nach, nicht das Land.
 ## Was du diese Woche tun solltest
 
 1. Besorg dir einen QR-Code, den du für bezahlte Auftritte nutzen darfst: deinen eigenen
-   Stripe-Link oder einen Geschäftscode von Revolut, PayPal, MobilePay oder Swish. Lies
+   Stripe-Link oder einen Geschäftscode von Revolut, PayPal, Vipps oder Swish. Lies
    zuerst die Bedingungen des Anbieters, dann druck ihn aus.
 2. Spiel einen Auftritt damit und sieh zu, was passiert. Du lernst in vierzig
    Minuten mehr über dein Publikum als aus jedem Artikel, diesen eingeschlossen.

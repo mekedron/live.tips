@@ -38,7 +38,7 @@ Sadece beş tane var ve internette bulacağın her şey bunlardan birinin bir ç
 
 1. **Kart okuyucu almak** — SumUp, Zettle, Square.
 2. **Cebindeki telefonu okuyucuya çevirmek** — Tap to Pay.
-3. **Bir ödeme uygulamasının QR kodunu basmak** — Papara, Revolut, PayPal, MobilePay, Swish.
+3. **Bir ödeme uygulamasının QR kodunu basmak** — Papara, Revolut, PayPal, Vipps, Swish.
 4. **Bir bahşiş platformuna kaydolmak** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **QR kodu kendi hesabına yöneltmek** — bizim yaptığımız bu, birkaç kişi daha yapıyor.
 
@@ -96,7 +96,7 @@ ne yapar ve dokunmak taramayı ne zaman geçer.
 
 Avrupa'daki her banka uygulaması artık kişiden kişiye ödeme yapıyor ve çoğu sana, uygulamayı adın
 yazılı hâlde açan bir QR kod basıyor. **Papara** ve banka uygulamaları numaranla çalışıyor.
-**Revolut**'ta `@revtag`'in var. **PayPal**'da linkin. **MobilePay**'de Box'ın. **Swish**'te numaran
+**Revolut**'ta `@revtag`'in var. **PayPal**'da linkin. **Vipps**'te Box'ın. **Swish**'te numaran
 ve bireyler için **tamamen ücretsiz**.
 
 Fiyat açısından rakipsiz görünüyor. İki kişi arasındaki kişisel bir transferin içinde **hiçbir kart
@@ -104,15 +104,14 @@ işlemcisi yok**, dolayısıyla 5 avroluk bir transfer 5 avro olarak geliyor.
 
 Üç gerçek sorunu var ve insanlar bu yüzden aramaya devam ediyor.
 
-**Kişisel hesaplar özel kullanım içindir.** MobilePay, Box'ının yalnızca özel kullanım için olduğunu
+**Kişisel hesaplar özel kullanım içindir.** Vipps, Box'ının yalnızca özel kullanım için olduğunu
 söylüyor; kişisel Revolut ve Monzo hesapları da ticari kullanım için değil. Gelir elde etmek için
 performans sergiliyorsan, sağlayıcının işletme oranlarının geçerli olduğu ve bu oranların sıfır olmadığı
-işletme ürününü kullan ya da ödemeyi MobilePay'i de alabilen Stripe üzerinden al. Başka herhangi bir
+işletme ürününü kullan ya da ödemeyi Vipps'i de alabilen Stripe üzerinden al. Başka herhangi bir
 uygulamanın kodunu basmadan önce koşullarını kontrol et. Bir sağlayıcı, koşullarını ihlal eden bir hesabı
 kısıtlayabilir.
 
-**Her uygulamaya bir kod.** Papara Türkiye'de, Revolut Avrupa'da iyi geziyor, MobilePay Danimarkalı ve
-Finlerin birbirine ödeme şekli, Swish İsveç'in sahibi. Turistik bir meydan üç tane istiyor. Gitar
+**Her uygulamaya bir kod.** Papara Türkiye'de, Revolut Avrupa'da iyi geziyor, Vipps Danimarkalıların, Finlerin ve Norveçlilerin birbirine ödeme şekli, Swish İsveç'in sahibi. Turistik bir meydan üç tane istiyor. Gitar
 kılıfına üç kod yapıştır; hayran hangisinin kendisininki olduğunu çözmek zorunda kalır — bu, sekiz
 saniyelik cömertliği kalmış birine verilen bir ev ödevi. Tam bu başarısızlık üzerine
 [Tek QR kod, her ödeme yöntemi](post:one-qr-code-every-payment-method) yazısında yazdık.
@@ -165,7 +164,7 @@ yapar. Bundan geçmek istemiyorsan, bizim üzerimizden kartla bahşiş sana gör
 **Kartla bahşişler yine de Stripe'ın işlem ücretini öder.** Bizim %0'ımız, Stripe'ın bıraktığının
 %0'ıdır. Kart kabul eden her araç, bir noktada bir işlemciye ödeme yapar.
 
-**Revolut ve MobilePay bahşişleri *doğrulanmamış* olarak görünür.** Hayran formu gönderdiği anda
+**Revolut ve Vipps bahşişleri *doğrulanmamış* olarak görünür.** Hayran formu gönderdiği anda
 belirirler, ödemeyi tamamlasa da tamamlamasa da — çünkü, yukarıda dendiği gibi, bunu kimse doğrulayamaz.
 Mutabakatı kendi banka uygulamanla yaparsın. Arada kimsenin olmamasının bedeli budur ve gerçek bir
 bedeldir.
@@ -239,7 +238,7 @@ Kural her yerde aynı: sokak müziğini ülke değil, şehir izne bağlar. Şehr
 ## Bu hafta ne yapmalı
 
 1. Ücretli performanslar için kullanmana izin verilen bir QR kod edin: kendi Stripe bağlantın ya da Revolut,
-   MobilePay, Swish veya Venmo'dan bir işletme kodu. Önce sağlayıcının koşullarını oku, sonra bas.
+   Vipps, Swish veya Venmo'dan bir işletme kodu. Önce sağlayıcının koşullarını oku, sonra bas.
 2. Bir set boyunca kullan ve ne olduğunu izle. Seyircin hakkında kırk dakikada, bu da dâhil herhangi bir
    yazıdan daha çok şey öğrenirsin.
 3. Gelenler iki avroluk bahşişse, sağlayıcının en ucuz okuyucusunu al — ya da telefonun senin ülkende Tap

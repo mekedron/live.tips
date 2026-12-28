@@ -82,7 +82,7 @@ Een nieuw of vervangend bedrijf kondigen we aan op deze pagina en in de app, **m
 voordat** het begint. Maak je bezwaar, laat het ons dan weten, of stop vóór
 die tijd met de gehoste dienst en verwijder je gegevens.
 
-Stripe, Revolut, MobilePay, Monzo en de bedrijven achter je telefoon of browser handelen onder hun eigen
+Stripe, Revolut, Vipps (voorheen MobilePay), Monzo en de bedrijven achter je telefoon of browser handelen onder hun eigen
 voorwaarden, niet voor ons.
 
 ## De rest

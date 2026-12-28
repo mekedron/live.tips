@@ -26,7 +26,7 @@ name for as long as you keep the band" than claim we keep nothing and be wrong.
 - **If you sign in, we can see your email address.** With Sign in with Apple you can hide
   it. We use it only to write to you about the service itself, never for marketing.
 - **We never touch your money.** Tips go straight from the fan to the artist's own
-  Stripe, Revolut, MobilePay or Monzo account. There is no live.tips balance, ever.
+  Stripe, Revolut, Vipps (formerly MobilePay) or Monzo account. There is no live.tips balance, ever.
 - **With no account and only Stripe, your key and your tips never reach a live.tips server.**
   If you sign in, your tips pass through us, so we can put them on your other devices. That is
   the honest cost of signing in, and it is set out in full below.
@@ -38,7 +38,7 @@ name for as long as you keep the band" than claim we keep nothing and be wrong.
   pushed to a device that never turned them on, and a no-account device is never sent one
   at all.
 - The servers we run are on Google's Firebase. They exist if an artist switches on
-  Revolut, MobilePay or Monzo — or if they sign in. Sign-in itself (Firebase Authentication)
+  Revolut, Vipps or Monzo — or if they sign in. Sign-in itself (Firebase Authentication)
   is processed in the **United States**.
 
 ## Who is responsible for what
@@ -117,7 +117,7 @@ The app runs **on the artist's own device**, and everything it knows lives there
   the app's data. You can also revoke the key in Stripe at any time. There is no cloud backup
   on our side.
 
-**With Stripe only, we never receive any of this.** If you switch on Revolut, MobilePay or Monzo,
+**With Stripe only, we never receive any of this.** If you switch on Revolut, Vipps or Monzo,
 a tip page is created on our server, see *The relay*. The app itself ships with no analytics SDK, no crash
 reporter and no advertising code — none, not disabled ones. The one addition is in the
 **browser version**, where the page that loads the app carries the visit statistics
@@ -400,11 +400,11 @@ How your tips reach you depends on the mode:
   Firestore history.
 - **While we still hold an earlier key**, the app reads tips from Stripe through our server.
 
-## The relay — only if Revolut, MobilePay or Monzo are switched on
+## The relay — only if Revolut, Vipps or Monzo are switched on
 
 Stripe-only setups with no account never touch this.
 
-Revolut, MobilePay and Monzo offer no way for an app to confirm that a payment happened,
+Revolut, Vipps and Monzo offer no way for an app to confirm that a payment happened,
 so those tips are routed through a small open-source relay we run on **Firebase** — Cloud
 Functions and Firestore in `europe-west1`, with the fan's tip page served from
 **`tip.live.tips/t/<id>`**. It never touches money. To let your device manage the page, the app
@@ -415,7 +415,7 @@ everything it handles.
 
 Creating a tip page stores the artist's **display name, their public message, their
 currency, the payment handles they chose to publish** (their Stripe payment link, Revolut
-username, MobilePay Box ID, Monzo username), and, if song requests are on, **their public
+username, Vipps Box ID, Monzo username), and, if song requests are on, **their public
 song list and its per-song prices**. All of it is information the artist is deliberately
 publishing to fans anyway.
 
@@ -453,7 +453,7 @@ signed in:
   long as the band does**, except that **your name and message are removed after 24 months**.
   Card tips are kept in the same history. The artist's payment provider keeps its own records.
 - Your name and message are also placed into the **payment note** that opens in Revolut,
-  MobilePay or Monzo — that is how the artist knows who tipped. Those companies then
+  Vipps or Monzo — that is how the artist knows who tipped. Those companies then
   process it under their own privacy policies.
 - The relay keeps **no cross-artist tip ledger**. It cannot show you, us, or anyone else a
   list of who tipped whom across artists.
@@ -493,7 +493,7 @@ know whether the thing is used at all. It is a number. It contains no fan data.
 | **Resend** | The email address, name and text of a message we send to a signed-in user | Sending email from live.tips |
 | **GitHub** | The IP and user-agent of anyone loading this website | Hosting the website |
 | **Your browser / phone push service** (e.g. Google's for Chrome) | A push token and the notification content, if you turned notifications on | Delivering push notifications |
-| **Revolut / MobilePay / Monzo** | Whatever the fan does in their own app, the payment note included | Those payment methods |
+| **Revolut / Vipps / Monzo** | Whatever the fan does in their own app, the payment note included | Those payment methods |
 
 We sell nothing to anyone, and there is nobody else on that list.
 

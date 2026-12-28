@@ -5,7 +5,7 @@ slug: egy-qr-kod-minden-fizetesi-mod
 ---
 
 Sétálj el elég utcazenész mellett, és egyszer csak észreveszed a ragasztószalagot.
-Egy Revolut-kód a gitártokon. Egy MobilePay-kód az erősítőn. Talán egy PayPal-os
+Egy Revolut-kód a gitártokon. Egy Vipps-kód az erősítőn. Talán egy PayPal-os
 is, sarkainál felkunkorodva, egy két nyárral ezelőtti turnéról.
 
 Ezeknek a kódoknak mindegyike egy kis fogadás arra, hogy valaki a tömegben
@@ -16,12 +16,12 @@ jóindulata maradt, mielőtt a barátja azt mondja: *gyerünk már*.
 ## A gond az elágazás, nem az app
 
 A fizetési szolgáltatók regionálisak. A Revolut jól utazik Európában. A
-MobilePayjel fizetnek egymásnak a finnek és a dánok. A Swish uralja
+finnek, a dánok és a norvégok a Vipps alkalmazásban fizetnek egymásnak. A Swish uralja
 Svédországot. Egy helsinki utcazenésznek, aki egy turistákkal teli térnek
 játszik, tényleg kell egynél több — ez a rész nem hiba.
 
-A hiba az, hogy a közönségre bízod a megoldást. Egy rajongó, aki MobilePay nélkül
-szkennel be egy MobilePay-kódot, nem indul el a többi kódodat keresni. Elteszi a
+A hiba az, hogy a közönségre bízod a megoldást. Egy rajongó, aki Vipps nélkül
+szkennel be egy Vipps-kódot, nem indul el a többi kódodat keresni. Elteszi a
 telefont. Nem azért veszítetted el a borravalót, mert nem akartak adni; azért
 veszítetted el, mert egy útválasztási döntést nyomtál a kezükbe pontosan abban a
 pillanatban, amikor nagylelkűnek érezték magukat.
@@ -29,7 +29,7 @@ pillanatban, amikor nagylelkűnek érezték magukat.
 ## Mi mit csinálunk helyette
 
 A live.tips egyetlen QR-kódot ad neked, és az sosem változik. Kapcsold be a
-Stripe-ot, a Revolutot és a MobilePayt együtt, és ugyanaz a kód egyetlen
+Stripe-ot, a Revolutot és a Vippset együtt, és ugyanaz a kód egyetlen
 borravalós oldalt nyit meg, amelyen ott az összes elfogadott mód. A rajongó azt
 választja, amelyik már megvan neki. Senki nem szkennel be semmit kétszer.
 
@@ -39,14 +39,14 @@ az oldal hozzád igazodik, nem a szolgáltatóhoz.
 
 Van egy csendesebb előny is. A tokodon lévő kód mostantól állandó tárgy.
 Kinyomtathatod egyszer, lelaminálhatod, ráragaszthatod a fedélre, és tovább
-működik, amikor jövő tavasszal hozzáadod a Revolutot, vagy elhagyod a MobilePayt
+működik, amikor jövő tavasszal hozzáadod a Revolutot, vagy elhagyod a Vippset
 egy költözés után. A színpadi felszerelésed megszűnik a fizetési készleted
 függvénye lenni.
 
-Egy dolgot ellenőrizz, mielőtt bekapcsolod a többit. A MobilePay azt mondja, hogy a Box csak
+Egy dolgot ellenőrizz, mielőtt bekapcsolod a többit. A Vipps azt mondja, hogy a Box csak
 magáncélra használható, a személyes Revolut- és Monzo-fiókok pedig nem üzleti célra valók.
 Ha jövedelemszerzés céljából lépsz fel, használd az adott szolgáltató üzleti termékét, vagy
-fogadd a MobilePayt inkább a Stripe-on keresztül. A szolgáltatód korlátozhatja azt a fiókot,
+fogadd a Vippset inkább a Stripe-on keresztül. A szolgáltatód korlátozhatja azt a fiókot,
 amely megszegi a feltételeit.
 
 ## Hová kerül valójában a pénz
@@ -57,7 +57,7 @@ díját: a kártyás borravaló egyenesen a rajongódtól a saját Stripe-fióko
 Nem vagyunk közötte. Nincs live.tips-egyenleg, nincs kifizetési ütemterv, nincs
 jutalék.
 
-A Revolut és a MobilePay folyamatai kicsit másképp működnek. A pénz továbbra is
+A Revolut és a Vipps folyamatai kicsit másképp működnek. A pénz továbbra is
 egyenesen hozzád megy, de a borravalóról szóló jelzés a továbbítónkon halad át, akkor is,
 ha nincs fiókod. Erről külön írtunk
 itt: [hogyan bánik a live.tips a pénzzel](post:how-live-tips-handles-money) —

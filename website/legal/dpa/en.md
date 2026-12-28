@@ -75,7 +75,7 @@ We announce a new or replacement company on this page and in the app, **at least
 it starts. If you object, tell us, or stop using the hosted
 service and delete your data before then.
 
-Stripe, Revolut, MobilePay, Monzo and the companies that run your phone or browser act under their
+Stripe, Revolut, Vipps (formerly MobilePay), Monzo and the companies that run your phone or browser act under their
 own terms, not for us.
 
 ## The rest

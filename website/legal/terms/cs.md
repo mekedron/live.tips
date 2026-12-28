@@ -19,15 +19,14 @@ pravidla pro obsah platí pro každého, kdo používá hostovanou službu.
 Pokud s live.tips vystupujete, musí vám být **alespoň 18 let**, nebo musíte mít souhlas
 rodiče či poručníka.
 
-live.tips je **nezávislý projekt**. Není propojený se společnostmi Stripe, Revolut, Vipps
-MobilePay, Monzo, Apple, Google ani Cloudflare, není jimi schválený ani sponzorovaný. Jejich
+live.tips je **nezávislý projekt**. Není propojený se společnostmi Stripe, Revolut, Vipps (dříve MobilePay), Monzo, Apple, Google ani Cloudflare, není jimi schválený ani sponzorovaný. Jejich
 názvy a ochranné známky patří jejich vlastníkům a používají se tu jen k označení jejich
 služeb.
 
 ## Co live.tips je
 
 live.tips je **software, který si provozujete sami**. Promění váš vlastní účet u Stripe
-(nebo Revolutu, MobilePay, Monza) v živou kasičku na spropitné s QR kódem a obrazovkou,
+(nebo Revolutu, Vipps, Monza) v živou kasičku na spropitné s QR kódem a obrazovkou,
 která se plní, jak fanoušci přihazují.
 
 ## Co live.tips není
@@ -44,7 +43,7 @@ Konkrétně to znamená:
   jeho poskytovateli platebních služeb.
 - **Nemůžeme žádnou platbu zmrazit, stornovat ani získat zpět.** Pokud je umělec přihlášený,
   může náš server číst a ukládat **záznamy** o jeho spropitném, ale nikdy samotné peníze.
-- Váš vztah ohledně samotných peněz je se **Stripe, Revolutem, MobilePay nebo Monzem**,
+- Váš vztah ohledně samotných peněz je se **Stripe, Revolutem, Vipps nebo Monzem**,
   podle jejich podmínek — ne s námi.
 
 ## Spropitné je platba za vystoupení
@@ -94,7 +93,7 @@ Odpovídáte za:
 
 - **Svůj vlastní platební účet** — za jeho udržování v pořádku, za dodržování pravidel svého
   poskytovatele a za to, že používáte typ účtu, který tato pravidla pro vystupování
-  dovolují. **Osobní účty Revolut a Monzo a MobilePay Box jsou určené pro soukromé použití,
+  dovolují. **Osobní účty Revolut a Monzo a Vipps Box jsou určené pro soukromé použití,
   ne pro podnikání.** Pokud vystupujete za účelem příjmu, použijte produkt pro podnikání,
   nebo platbu přijímejte přes Stripe. Váš poskytovatel může účet, který porušuje jeho
   podmínky, omezit.
@@ -156,7 +155,7 @@ Odpovídáte za:
 
 ## Neověřené spropitné — tohle si přečtěte
 
-Revolut, MobilePay ani Monzo nedávají aplikaci **žádný způsob, jak potvrdit, že platba
+Revolut, Vipps ani Monzo nedávají aplikaci **žádný způsob, jak potvrdit, že platba
 skutečně proběhla**. Spropitné poslané těmito metodami se objeví na umělcově obrazovce **v
 okamžiku, kdy fanoušek odešle formulář** — ať už platbu nakonec dokončí, nebo ne.
 
@@ -164,7 +163,7 @@ live.tips takové spropitné označuje jako **neověřené** a znamená to přes
 řekl, že zaplatil.* Je to pódiový efekt, ne potvrzení o platbě.
 
 **Nikdy nepovažujte neověřené spropitné za důkaz platby.** Umělci si je musí odsouhlasit
-proti své vlastní aplikaci Revolut, MobilePay nebo Monzo. Spropitné přes Stripe je jediné,
+proti své vlastní aplikaci Revolut, Vipps nebo Monzo. Spropitné přes Stripe je jediné,
 které live.tips umí skutečně potvrdit, a proto je Stripe doporučovanou metodou.
 
 ## Relé a stránky pro spropitné
@@ -244,7 +243,7 @@ ztrátu nebo škodu vzniklou z vašeho používání live.tips. To zahrnuje zme�
 zdvojené nebo nedoručené spropitné; spropitné zobrazené jako neověřené, které nikdy nebylo
 zaplaceno; data, která se nesynchronizovala nebo která odešla s účtem, jenž jste
 nedokázali obnovit; ušlý příjem; zařízení, které selhalo na pódiu; jednání, výpadky nebo
-rozhodnutí Stripe, Revolutu, MobilePay, Monza, Googlu, Apple, Cloudflare nebo GitHubu; a
+rozhodnutí Stripe, Revolutu, Vipps, Monza, Googlu, Apple, Cloudflare nebo GitHubu; a
 cokoli, co jste ztratili, protože jste spoléhali na číslo na obrazovce.
 
 Pokud přesto odpovědnost neseme, je naše celková odpovědnost vůči vám omezena na **100

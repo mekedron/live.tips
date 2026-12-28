@@ -80,7 +80,7 @@ basan en el Marco de Privacidad de Datos UE-EE. UU. o en cláusulas contractuale
 Anunciamos una empresa nueva o sustituta en esta página y en la app, **al menos 14 días antes** de que
 empiece. Si te opones, dínoslo, o deja de usar el servicio alojado y borra tus datos antes de esa fecha.
 
-Stripe, Revolut, MobilePay, Monzo y las empresas que están detrás de tu teléfono o tu navegador actúan
+Stripe, Revolut, Vipps (antes MobilePay), Monzo y las empresas que están detrás de tu teléfono o tu navegador actúan
 conforme a sus propias condiciones, no por cuenta nuestra.
 
 ## Lo demás

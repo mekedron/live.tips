@@ -43,7 +43,7 @@ ellas.
 
 1. **Comprar un datáfono** — SumUp, Zettle, Square.
 2. **Convertir el móvil que llevas encima en el datáfono** — Tap to Pay.
-3. **Imprimir un QR de una app de pago** — Bizum, Revolut, PayPal, MobilePay, Swish.
+3. **Imprimir un QR de una app de pago** — Bizum, Revolut, PayPal, Vipps, Swish.
 4. **Registrarte en una plataforma de propinas** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Apuntar un QR a tu propia cuenta de cobro** — que es lo que construimos
    nosotros, y algún otro también.
@@ -108,7 +108,7 @@ pegatina NFC y cuándo un tap le gana a un escaneo.
 
 Todas las apps bancarias de Europa hacen ya pagos entre personas, y casi todas te
 imprimen un QR que abre la app con tu nombre puesto. **Bizum** va por tu número.
-**Revolut** tiene tu `@revtag`. **PayPal** tiene tu enlace. **MobilePay** tiene tu
+**Revolut** tiene tu `@revtag`. **PayPal** tiene tu enlace. **Vipps** tiene tu
 Box. **Swish** tiene tu número, y para particulares es **totalmente gratis**.
 
 Por precio parece imbatible. En una transferencia personal entre dos personas **no hay
@@ -116,15 +116,15 @@ ningún procesador de tarjetas dentro**, así que una transferencia de 5 € lle
 
 Tiene tres problemas reales, y por eso la gente sigue buscando.
 
-**Las cuentas personales son para uso privado.** MobilePay dice que su Box es solo para uso
+**Las cuentas personales son para uso privado.** Vipps dice que su Box es solo para uso
 privado, y las cuentas personales de Revolut y Monzo no son para uso comercial. Si actúas
 para obtener ingresos, usa el producto para empresas del proveedor, donde se aplican las
 tarifas de empresa, que no son cero, o cobra a través de Stripe, que también puede aceptar
-MobilePay. Consulta las condiciones de cualquier otra app antes de imprimir su código. Un
+Vipps. Consulta las condiciones de cualquier otra app antes de imprimir su código. Un
 proveedor puede restringir una cuenta que las incumpla.
 
 **Un código por app.** Bizum manda en España, Revolut viaja bien por Europa,
-MobilePay es como se pagan daneses y finlandeses, Swish es dueño de Suecia. Una
+Vipps es como se pagan daneses, finlandeses y noruegos, Swish es dueño de Suecia. Una
 plaza turística necesita tres. Pega tres códigos en la funda de la guitarra y el fan
 tendrá que averiguar cuál es el suyo: son deberes, entregados a alguien que tenía
 unos ocho segundos de generosidad. Escribimos sobre ese fallo concreto en
@@ -186,7 +186,7 @@ través de nosotros no son para ti.
 0 % de lo que Stripe deja. Toda herramienta que acepta tarjetas paga a un procesador en
 algún punto.
 
-**Las propinas por Revolut y MobilePay salen marcadas como *no verificadas*.**
+**Las propinas por Revolut y Vipps salen marcadas como *no verificadas*.**
 Aparecen en cuanto el fan envía el formulario, termine o no el pago, porque —como
 arriba— eso nadie puede confirmarlo. Tú lo cuadras con tu propia app del banco. Ese
 es el precio de que no haya nadie en medio, y es un precio real.
@@ -271,7 +271,7 @@ el municipio sí. Busca la ciudad, no la nación.
 ## Qué hacer esta semana
 
 1. Consigue un código QR que puedas usar para actuaciones pagadas: tu propio enlace de
-   Stripe, o un código de empresa de Revolut, MobilePay, Swish o Venmo. Lee primero las
+   Stripe, o un código de empresa de Revolut, Vipps, Swish o Venmo. Lee primero las
    condiciones del proveedor y luego imprímelo.
 2. Toca un bolo con él y mira qué pasa. Aprenderás más sobre tu público en cuarenta
    minutos que en cualquier artículo, incluido este.

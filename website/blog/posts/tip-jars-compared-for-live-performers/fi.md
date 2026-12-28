@@ -73,15 +73,15 @@ Se kiinteä summa on se, mikä hiljaa pilaa pienet tipit. Käsittelijän kiinte�
 on sama 2 euron tipistä kuin 200 euron tipistä, ja tipit ovat luonnostaan pieniä.
 Korttitippi laskeutuu aina hitusen kevyempänä kuin se heitettiin.
 
-**Revolutin tai MobilePayn sisäisessä siirrossa ei ole kortinkäsittelijää.** Fanisi avaa
+**Revolutin tai Vippsin sisäisessä siirrossa ei ole kortinkäsittelijää.** Fanisi avaa
 oman sovelluksensa ja lähettää rahat sinulle. Heinäkuussa 2026 Revolut ilmoitti, että siirrot
-sen henkilöasiakkaiden välillä ovat ilmaisia, ja MobilePay Suomessa sanoi samaa alle
+sen henkilöasiakkaiden välillä ovat ilmaisia, ja Vipps Suomessa sanoi samaa alle
 400 euron henkilökohtaisista siirroista.
 
-Tähän kuuluu kuitenkin alaviite. **Nuo ilmaiset hinnat koskevat yksityiskäyttöä.** MobilePay sanoo, että
-sen Box on vain yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole
+Tähän kuuluu kuitenkin alaviite. **Nuo ilmaiset hinnat koskevat yksityiskäyttöä.** Vipps sanoo, että
+sen lipas on vain yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole
 liiketoimintaa varten. Jos esiinnyt ansaitaksesi tuloja, käytä yrityksille tarkoitettua
-tuotetta, jolla on omat maksunsa, tai ota maksu vastaan Stripen kautta — myös MobilePayn voi
+tuotetta, jolla on omat maksunsa, tai ota maksu vastaan Stripen kautta — myös Vippsin voi
 ottaa vastaan niin. Palveluntarjoaja voi rajoittaa tiliä, joka rikkoo sen ehtoja.
 
 Tarkista siis, mikä sinua koskee, ennen kuin lasket sen varaan, että 5 euron tippi saapuu
@@ -115,7 +115,7 @@ Tässä on toinen asia, jota verkkoalusta ei oikeasti voi korjata, koska se on
 seurausta siitä, mitä ne ovat.
 
 Ottaaksesi vastaan Revolut-tipin live.tipsillä kirjoitat `@username`-tunnuksesi
-sovellukseen. Ottaaksesi vastaan MobilePayn liität MobilePay Boxisi linkin. Siinä
+sovellukseen. Ottaaksesi vastaan Vippsin liität Vipps-lippaasi linkin. Siinä
 on koko integraatio meidän puolellamme. Ei live.tips-tiliä, ei meidän tekemäämme
 henkilöllisyyden tarkistusta, ei vahvistussähköpostin odottelua — sekunteja,
 soundcheckin aikana, seisaaltaan, kädessäsi jo olevalla puhelimella.
@@ -125,7 +125,7 @@ johdu siitä, että ne olisivat laiskoja. Niiden malli on tietää, että maksu 
 sovellus voi nähdä maksua, jonka kaksi ihmistä tekevät toisilleen.
 
 Ja juuri siinä meidän on oltava sinulle rehellisiä. **Myöskään live.tips ei voi
-tietää, että se tapahtui.** Revolutilla ja MobilePaylla ei ole mitään keinoa
+tietää, että se tapahtui.** Revolutilla ja Vippsillä ei ole mitään keinoa
 vahvistaa maksua, joten ne tipit ilmestyvät lavaruudullesi merkittyinä
 *vahvistamattomiksi*: ne näkyvät, kun fani lähettää lomakkeen, riippumatta siitä
 maksaako hän loppuun vai ei. Täsmäytät ne omaa pankkisovellustasi vasten. Se on
@@ -150,18 +150,18 @@ auki artikkelissa [miten live.tips käsittelee rahaa](post:how-live-tips-handles
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Osuus tipistä** | ei mitään | ei mitään | 5 % | tippikohtainen maksu, lisätään fanin tipin päälle |
-| **Käsittelymaksu** | Stripen oma; Revolutissa / MobilePayssa se, mitä tilityyppisi maksaa | Stripen / PayPalin, aina | Stripen, + 0,5 % tilitys | välittäjän oma |
+| **Käsittelymaksu** | Stripen oma; Revolutissa / Vippsissä se, mitä tilityyppisi maksaa | Stripen / PayPalin, aina | Stripen, + 0,5 % tilitys | välittäjän oma |
 | **Kuka pitää rahojasi** | ei kukaan | ei kukaan | Buy Me a Coffee | TipTopJar |
 | **Milloin saat ne** | heti kun tippi menee läpi | heti kun tippi menee läpi | 10 $:n jälkeen, ensimmäinen tilitys 7–14 päivää | 3–5 arkipäivää, tai 9,99 $/kk samana päivänä |
 | **Aloituksen hinta** | ilmainen | ilmainen | ilmainen | 9,99 $:n käyttöönottomaksu |
 | **Tili työkalussa** | valinnainen | vaaditaan | vaaditaan | vaaditaan, plus henkilöllisyystarkistus |
 | **Purkki, jonka yleisö näkee** | kyllä | ei löytynyt | ei löytynyt | ei löytynyt |
-| **Revolut / MobilePay** | kyllä | ei löytynyt | ei löytynyt | ei löytynyt |
+| **Revolut / Vipps** | kyllä | ei löytynyt | ei löytynyt | ei löytynyt |
 | **Avoin lähdekoodi** | MIT | ei | ei | ei |
 
 </div>
 
-Maksut, tilitysehdot ja ominaisuudet sellaisina kuin ne kuvattiin kunkin palvelun omilla julkisilla sivuilla heinäkuussa 2026; ”ei löytynyt” tarkoittaa, ettemme nähneet sitä siellä, ei sitä, ettei sitä ole. Revolutin ja MobilePayn hinnat henkilökohtaisille siirroille koskevat vain yksityiskäyttöä. live.tips ei ole sidoksissa mihinkään näistä palveluista. Hinnat muuttuvat; käy tarkistamassa ne itse sen sijaan että uskoisit kilpailijan sanaan.
+Maksut, tilitysehdot ja ominaisuudet sellaisina kuin ne kuvattiin kunkin palvelun omilla julkisilla sivuilla heinäkuussa 2026; ”ei löytynyt” tarkoittaa, ettemme nähneet sitä siellä, ei sitä, ettei sitä ole. Revolutin ja Vippsin hinnat henkilökohtaisille siirroille koskevat vain yksityiskäyttöä. live.tips ei ole sidoksissa mihinkään näistä palveluista. Hinnat muuttuvat; käy tarkistamassa ne itse sen sijaan että uskoisit kilpailijan sanaan.
 {: .footnote }
 
 ## Milloin sinun ei kannata käyttää live.tipsiä

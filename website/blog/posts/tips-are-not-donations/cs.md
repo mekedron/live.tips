@@ -191,7 +191,7 @@ Ještě jedna věta ze stránky Stripu o spropitném a darech stojí za to, prot
 vylučuje třetí věc, kterou si lidi s oběma pletou: Stripe nedělá *„zpracování plateb
 pro osobní převody nebo převody mezi lidmi navzájem (např. posílání peněz mezi
 kamarády)"*. Spropitné taky není dárek mezi kamarády. Jestli chceš tuhle kolej —
-fanoušek ti prostě pošle peníze, člověk člověku — to dělají Revolut nebo MobilePay, i
+fanoušek ti prostě pošle peníze, člověk člověku — to dělají Revolut nebo Vipps, i
 když jejich osobní produkty jsou pro soukromé použití, ne pro placená vystoupení. V
 naší aplikaci žijí [úplně mimo Stripe](post:one-qr-code-every-payment-method).
 

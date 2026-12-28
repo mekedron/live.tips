@@ -38,7 +38,7 @@ Det finns bara fem, och allt du hittar på nätet är en variant av något av de
 
 1. **Köpa en kortläsare** — SumUp, Zettle, Square.
 2. **Göra mobilen i fickan till kortläsare** — Tap to Pay.
-3. **Skriva ut en QR-kod för en betalapp** — Swish, Revolut, PayPal, MobilePay.
+3. **Skriva ut en QR-kod för en betalapp** — Swish, Revolut, PayPal, Vipps.
 4. **Registrera dig på en dricksplattform** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Rikta en QR-kod mot ditt eget betalkonto** — vilket är det vi bygger, och några till.
 
@@ -100,7 +100,7 @@ gör, och när en blippning slår en skanning.
 
 Varje bankapp i Europa gör numera betalningar mellan privatpersoner, och de flesta skriver ut en
 QR-kod som öppnar appen med ditt namn ifyllt. **Swish** går på ditt nummer, och för privatpersoner
-är det **helt gratis**. **Revolut** har din `@revtag`. **PayPal** har din länk. **MobilePay** har
+är det **helt gratis**. **Revolut** har din `@revtag`. **PayPal** har din länk. **Vipps** har
 din Box.
 
 På priset ser det oslagbart ut. I en privat överföring mellan två personer finns **ingen kortinlösare alls**, så en
@@ -108,16 +108,15 @@ På priset ser det oslagbart ut. I en privat överföring mellan två personer f
 
 Det har tre verkliga problem, och det är därför folk fortsätter leta.
 
-**Personliga konton är för privat bruk.** MobilePay säger att dess Box bara är för privat bruk, och personliga
+**Personliga konton är för privat bruk.** Vipps säger att dess Box bara är för privat bruk, och personliga
 Revolut- och Monzo-konton är inte för näringsverksamhet. Om du uppträder i inkomstsyfte, använd leverantörens
 företagsprodukt, där företagspriserna gäller och inte är noll, eller ta emot betalningen genom Stripe, som också kan
-ta emot MobilePay. (**Swish Handel** och **Swish Företag** är företagstjänster med månadsavgift och en avgift per
+ta emot Vipps. (**Swish Handel** och **Swish Företag** är företagstjänster med månadsavgift och en avgift per
 transaktion — Handelsbanken listar exempelvis 85 respektive 49 kronor i månaden plus 1,95 kronor per betalning.)
 Kontrollera villkoren för varje annan app innan du skriver ut dess kod. En leverantör kan begränsa ett konto som
 bryter mot dem.
 
-**En kod per app.** Swish äger Sverige, Revolut reser bra genom Europa, MobilePay är hur danskar och
-finländare betalar varandra. Ett turisttorg behöver tre. Tejpa tre koder på gitarrfodralet och ditt
+**En kod per app.** Swish äger Sverige, Revolut reser bra genom Europa, Vipps är hur danskar, finländare och norrmän betalar varandra. Ett turisttorg behöver tre. Tejpa tre koder på gitarrfodralet och ditt
 fan måste lista ut vilken som är hens — det är läxa, utdelad till någon som hade ungefär åtta sekunders
 generositet kvar. Om precis det misslyckandet skrev vi i
 [En QR-kod, alla betalsätt](post:one-qr-code-every-payment-method).
@@ -171,7 +170,7 @@ måste. Vill du inte gå igenom det är kortdricks genom oss inget för dig.
 **Kortdricks betalar fortfarande Stripes avgift.** Våra 0 procent är 0 procent av det Stripe lämnar
 kvar. Alla verktyg som tar kort betalar en inlösare någonstans.
 
-**Dricks via Revolut och MobilePay visas som *obekräftad*.** Den dyker upp i samma stund som ditt fan
+**Dricks via Revolut och Vipps visas som *obekräftad*.** Den dyker upp i samma stund som ditt fan
 skickar formuläret, vare sig betalningen fullföljs eller inte, eftersom — se ovan — ingen kan bekräfta
 det. Du stämmer av mot din egen bankapp. Det är priset för att ingen står i mitten, och det är ett
 verkligt pris.
@@ -244,7 +243,7 @@ Tumregeln är densamma överallt: staten licensierar inte gatumusik, staden gör
 ## Vad du gör den här veckan
 
 1. Skaffa en QR-kod som du får använda för betalda framträdanden: din egen Stripe-länk, eller en företagskod från
-   Swish, Revolut eller MobilePay. Läs leverantörens villkor först, och skriv sedan ut den.
+   Swish, Revolut eller Vipps. Läs leverantörens villkor först, och skriv sedan ut den.
 2. Spela ett pass med den och se vad som händer. Du lär dig mer om din publik på fyrtio minuter än av någon
    artikel, den här inräknad.
 3. Är dricksen som kommer in tvåeurosdricks: köp den billigaste läsaren din leverantör säljer — eller kolla om

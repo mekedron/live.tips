@@ -217,7 +217,7 @@ gekannt zu werden, denn sie schließt ein drittes Ding aus, das Leute mit beidem
 verwechseln: Stripe macht keine *„Zahlungsabwicklung für private oder
 Peer-to-Peer-Geldübertragung (z. B. Geld unter Freunden schicken)"*. Ein Trinkgeld
 ist auch kein Geschenk unter Freunden. Wenn du diese Schiene willst — ein Fan
-schickt dir einfach Geld, von Mensch zu Mensch —, dann machen Revolut oder MobilePay
+schickt dir einfach Geld, von Mensch zu Mensch —, dann machen Revolut oder Vipps
 genau das, allerdings sind ihre privaten Produkte für private Nutzung, nicht für bezahlte
 Auftritte. Die liegen in unserer App
 [vollständig außerhalb von Stripe](post:one-qr-code-every-payment-method).

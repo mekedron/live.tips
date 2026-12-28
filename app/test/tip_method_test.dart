@@ -17,6 +17,6 @@ void main() {
   test('labels are display-ready (stripe reads as Card)', () {
     expect(TipMethod.stripe.label, 'Card');
     expect(TipMethod.revolut.label, 'Revolut');
-    expect(TipMethod.mobilepay.label, 'MobilePay');
+    expect(TipMethod.mobilepay.label, 'Vipps');
   });
 }

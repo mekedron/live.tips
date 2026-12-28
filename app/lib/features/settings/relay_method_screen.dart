@@ -18,6 +18,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/provider_terms_warning.dart';
+import '../first_start/way_value.dart' show isForeignBox;
 import '../onboarding/relay_setup_screen.dart'
     show parseRelayMethodValue, relayMethodHint;
 
@@ -212,6 +213,10 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
     String? value;
     final raw = _controller.text.trim();
     if (raw.isNotEmpty) {
+      if (isForeignBox(widget.method, raw)) {
+        setState(() => _error = s.t('start.field.mobilepay_error_country'));
+        return;
+      }
       value = parseRelayMethodValue(widget.method, raw);
       if (value == null) {
         setState(

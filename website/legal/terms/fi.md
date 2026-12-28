@@ -19,15 +19,14 @@ koskevat kaikkia, jotka käyttävät isännöityä palvelua.
 Jos esiinnyt live.tipsin avulla, sinun on oltava **vähintään 18-vuotias** tai sinulla on oltava
 vanhempasi tai muun edunvalvojasi suostumus.
 
-live.tips on **riippumaton projekti**. Se ei ole sidoksissa Stripeen, Revolutiin, Vipps
-MobilePayhin, Monzoon, Appleen, Googleen tai Cloudflareen, eivätkä ne ole hyväksyneet tai
+live.tips on **riippumaton projekti**. Se ei ole sidoksissa Stripeen, Revolutiin, Vippsiin (aiemmin MobilePay), Monzoon, Appleen, Googleen tai Cloudflareen, eivätkä ne ole hyväksyneet tai
 sponsoroineet sitä. Niiden nimet ja tavaramerkit kuuluvat omistajilleen, ja niitä käytetään tässä
 vain kyseisten yhtiöiden palvelujen tunnistamiseen.
 
 ## Mitä live.tips on
 
 live.tips on **ohjelmisto, jota ajat itse**. Se muuttaa oman Stripe- (tai Revolut-,
-MobilePay-, Monzo-) tilisi live-tippipurkiksi, jossa on QR-koodi ja näyttö, joka täyttyy
+Vipps-, Monzo-) tilisi live-tippipurkiksi, jossa on QR-koodi ja näyttö, joka täyttyy
 fanien tipatessa.
 
 ## Mitä live.tips ei ole
@@ -45,7 +44,7 @@ Käytännössä tämä tarkoittaa:
 - **Emme voi jäädyttää, peruuttaa emmekä palauttaa** yhtäkään maksua. Jos artisti on kirjautunut
   sisään, palvelimemme voi lukea ja tallentaa **tietoja** hänen tipeistään, mutta ei koskaan itse
   rahaa.
-- Itse rahaa koskeva suhteesi on **Stripen, Revolutin, MobilePayn tai Monzon** kanssa, heidän
+- Itse rahaa koskeva suhteesi on **Stripen, Revolutin, Vippsin tai Monzon** kanssa, heidän
   ehtojensa mukaisesti — ei meidän kanssamme.
 
 ## Tipit ovat maksuja esityksestä
@@ -97,7 +96,7 @@ Olet vastuussa seuraavista:
 
 - **Oma maksutilisi** — sen pitäminen moitteettomassa kunnossa, palveluntarjoajasi sääntöjen
   noudattaminen ja sellaisen tilityypin käyttäminen, jonka nuo säännöt sallivat esiintymiseen.
-  **Henkilökohtaiset Revolut- ja Monzo-tilit ja MobilePay Box on tarkoitettu yksityiskäyttöön, ei
+  **Henkilökohtaiset Revolut- ja Monzo-tilit ja Vipps-lipas on tarkoitettu yksityiskäyttöön, ei
   liiketoimintaan.** Jos esiinnyt ansaitaksesi tuloja, käytä yrityksille tarkoitettua tuotetta tai
   ota maksu vastaan Stripen kautta. Palveluntarjoajasi voi rajoittaa tiliä, joka rikkoo sen ehtoja.
 - **Verosi.** Tipit voivat olla veronalaista tuloa, ja sinun vastuullasi on selvittää ja ilmoittaa,
@@ -158,7 +157,7 @@ Olet vastuussa seuraavista:
 
 ## Vahvistamattomat tipit — lue tämä
 
-Revolut, MobilePay ja Monzo eivät anna sovellukselle **mitään tapaa vahvistaa, että maksu
+Revolut, Vipps ja Monzo eivät anna sovellukselle **mitään tapaa vahvistaa, että maksu
 todella tapahtui**. Näillä tavoilla lähetetty tippi ilmestyy artistin näytölle **sillä
 hetkellä, kun fani lähettää lomakkeen** — riippumatta siitä, viekö hän maksun sen jälkeen
 loppuun.
@@ -167,7 +166,7 @@ live.tips merkitsee nämä tipit **vahvistamattomiksi**, ja se tarkoittaa täsm�
 *joku sanoi maksaneensa.* Ne ovat lavatehoste, eivät kuitti.
 
 **Älä koskaan pidä vahvistamatonta tippiä todisteena maksusta.** Artistien on täsmäytettävä
-ne omaa Revolut-, MobilePay- tai Monzo-sovellustaan vasten. Stripe-tipit ovat ainoat, jotka
+ne omaa Revolut-, Vipps- tai Monzo-sovellustaan vasten. Stripe-tipit ovat ainoat, jotka
 live.tips voi oikeasti vahvistaa, ja siksi Stripe on suositeltu tapa.
 
 ## Välitin ja tippisivut
@@ -249,7 +248,7 @@ live.tips on maksuton. **Siltä osin kuin laki sen sallii, emme ole vastuussa** 
 vahingosta, joka aiheutuu siitä, että käytät sitä. Tämä sisältää puuttuvat, viivästyneet,
 kahdentuneet tai toimittamatta jääneet tipit; vahvistamattomina näytetyt tipit, joita ei koskaan
 maksettu; tiedot, jotka eivät synkronoituneet tai jotka katosivat sellaisen tilin mukana, jota et
-saanut palautettua; menetetyt tulot; lavalla pettäneen laitteen; Stripen, Revolutin, MobilePayn,
+saanut palautettua; menetetyt tulot; lavalla pettäneen laitteen; Stripen, Revolutin, Vippsin,
 Monzon, Googlen, Applen, Cloudflaren tai GitHubin teot, käyttökatkot tai päätökset; ja kaiken,
 minkä menetit siksi, että luotit näytöllä olevaan lukuun.
 

@@ -361,12 +361,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   icon: TipMethod.mobilepay.icon,
                   connected: app.relayJar?.hasMobilePay ?? false,
                 ),
-                title: 'MobilePay',
-                subtitle: (app.relayJar?.hasMobilePay ?? false)
-                    ? s.t('settings.main.box', {
-                        'id': _shortBoxId(app.relayJar!.mobilepayBoxId!),
-                      })
-                    : s.t('settings.main.not_set'),
+                title: 'Vipps',
+                subtitle: [
+                  (app.relayJar?.hasMobilePay ?? false)
+                      ? s.t('settings.main.box', {
+                          'id': _shortBoxId(app.relayJar!.mobilepayBoxId!),
+                        })
+                      : s.t('settings.main.not_set'),
+                  s.t('settings.main.mobilepay_before'),
+                ].join('\n'),
                 chevron: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(

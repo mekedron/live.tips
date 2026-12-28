@@ -162,7 +162,7 @@ void main() {
     await tap(tester, 'Get real tips');
 
     expect(find.text('Revolut'), findsOneWidget);
-    expect(find.text('MobilePay'), findsOneWidget);
+    expect(find.text('Vipps'), findsOneWidget);
     expect(find.text('Monzo'), findsNothing);
     expect(find.text('Cards, Apple Pay, Google Pay'), findsOneWidget);
     await tap(tester, 'Revolut');
@@ -471,7 +471,7 @@ void main() {
     await tap(tester, 'Later, go to Home');
     await tap(tester, 'Set up tips');
     await tap(tester, 'Continue');
-    await tap(tester, 'MobilePay');
+    await tap(tester, 'Vipps');
     await tester.enterText(find.byType(TextField), boxId);
     await tester.pump();
     await tap(tester, 'Continue');
@@ -495,7 +495,7 @@ void main() {
     await start(tester);
     await answerName(tester);
     await passPractice(tester);
-    await tap(tester, 'MobilePay');
+    await tap(tester, 'Vipps');
     expect(find.text('The link to your Box'), findsOneWidget);
 
     Future<void> type(String text) async {
@@ -544,6 +544,44 @@ void main() {
       (
         TipMethod.mobilepay,
         'https://qr.mobilepay.dk/box/$boxId',
+        null,
+        WayProblem.otherCountry
+      ),
+      (
+        TipMethod.mobilepay,
+        'https://qr.vipps.dk/box/$boxId/pay-in',
+        null,
+        WayProblem.otherCountry
+      ),
+      (
+        TipMethod.mobilepay,
+        'https://qr.vipps.no/box/$boxId/pay-in',
+        null,
+        WayProblem.otherCountry
+      ),
+      (
+        TipMethod.mobilepay,
+        'https://qr.vipps.fi/box/$boxId/pay-in',
+        boxId,
+        null
+      ),
+      // What else the pasted text names says nothing about the Box.
+      (
+        TipMethod.mobilepay,
+        'https://qr.mobilepay.fi/box/$boxId/pay-in Get the app: '
+            'https://vipps.no',
+        boxId,
+        null
+      ),
+      (
+        TipMethod.mobilepay,
+        'Get the app: https://vipps.no https://qr.vipps.fi/box/$boxId/pay-in',
+        boxId,
+        null
+      ),
+      (
+        TipMethod.mobilepay,
+        'My Box: HTTPS://QR.VIPPS.NO/box/$boxId/pay-in, see https://vipps.fi',
         null,
         WayProblem.otherCountry
       ),
@@ -629,7 +667,7 @@ void main() {
         await tester.pump(const Duration(seconds: 2));
         expect(find.text('Get real tips'), findsOneWidget);
         await tap(tester, 'Get real tips');
-        await tap(tester, 'MobilePay');
+        await tap(tester, 'Vipps');
         await tester.enterText(find.byType(TextField), boxId);
         await tester.pump();
         await tap(tester, 'Continue');

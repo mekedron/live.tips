@@ -107,7 +107,7 @@ class _MethodSelectScreenState extends ConsumerState<MethodSelectScreen> {
               _MethodCard(
                 method: TipMethod.mobilepay,
                 selected: _selected.contains(TipMethod.mobilepay),
-                title: 'MobilePay',
+                title: 'Vipps',
                 subtitle: context.s.t(
                   'onboarding.method_select.mobilepay_subtitle',
                 ),

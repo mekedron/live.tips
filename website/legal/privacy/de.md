@@ -30,7 +30,7 @@ gar nichts, und damit falsch zu liegen.
   kannst du sie verbergen. Wir nutzen sie nur, um dir etwas zum Dienst selbst zu schreiben,
   niemals für Marketing.
 - **Wir fassen dein Geld nie an.** Trinkgeld geht direkt vom Fan auf das eigene Stripe-,
-  Revolut-, MobilePay- oder Monzo-Konto des Künstlers. Es gibt kein live.tips-Guthaben,
+  Revolut-, Vipps- oder Monzo-Konto des Künstlers. Es gibt kein live.tips-Guthaben,
   niemals.
 - **Ohne Konto und nur mit Stripe erreichen dein Schlüssel und deine Trinkgelder nie einen
   live.tips-Server.** Meldest du dich an, laufen deine Trinkgelder über uns, damit wir sie auf
@@ -45,7 +45,7 @@ gar nichts, und damit falsch zu liegen.
   Gerät, das sie nie eingeschaltet hat, wird nichts gepusht, und an ein Gerät ohne Konto wird
   überhaupt keine gesendet.
 - Die Server, die wir betreiben, laufen auf Googles Firebase. Sie existieren für den Fall,
-  dass ein Künstler Revolut, MobilePay oder Monzo einschaltet — oder dass er sich anmeldet. Die
+  dass ein Künstler Revolut, Vipps (früher MobilePay) oder Monzo einschaltet — oder dass er sich anmeldet. Die
   Anmeldung selbst (Firebase Authentication) wird in den **Vereinigten Staaten** verarbeitet.
 
 ## Wer wofür verantwortlich ist
@@ -130,7 +130,7 @@ Die App läuft **auf dem eigenen Gerät des Künstlers**, und alles, was sie wei
   Google-Backup die Daten der App enthalten. Du kannst den Schlüssel außerdem jederzeit in Stripe
   widerrufen. Bei uns gibt es kein Cloud-Backup.
 
-**Nur mit Stripe bekommen wir nichts davon jemals zu sehen.** Wenn du Revolut, MobilePay oder Monzo
+**Nur mit Stripe bekommen wir nichts davon jemals zu sehen.** Wenn du Revolut, Vipps oder Monzo
 einschaltest, wird auf unserem Server eine Trinkgeldseite angelegt, siehe *Das Relay*. Die App selbst
 wird ohne Analyse-SDK, ohne
 Crash-Reporter und ohne Werbecode ausgeliefert — gar keinen, auch keinen deaktivierten. Die
@@ -446,11 +446,11 @@ Wie deine Trinkgelder dich erreichen, hängt vom Modus ab:
 - **Solange wir noch einen früheren Schlüssel verwahren**, liest die App Trinkgelder über
   unseren Server aus Stripe.
 
-## Das Relay — nur, wenn Revolut, MobilePay oder Monzo eingeschaltet sind
+## Das Relay — nur, wenn Revolut, Vipps oder Monzo eingeschaltet sind
 
 Reine Stripe-Konfigurationen ohne Konto berühren das nie.
 
-Revolut, MobilePay und Monzo bieten einer App keine Möglichkeit zu bestätigen, dass eine
+Revolut, Vipps und Monzo bieten einer App keine Möglichkeit zu bestätigen, dass eine
 Zahlung stattgefunden hat. Deshalb laufen solche Trinkgelder über ein kleines quelloffenes
 Relay, das wir auf **Firebase** betreiben — Cloud Functions und Firestore in `europe-west1`,
 mit der Trinkgeldseite für den Fan unter **`tip.live.tips/t/<id>`**. Es fasst niemals Geld
@@ -461,7 +461,7 @@ an. Damit dein Gerät die Seite verwalten kann, legt die App in Firebase Authent
 
 Beim Anlegen einer Trinkgeldseite werden der **Anzeigename des Künstlers, seine öffentliche
 Nachricht, seine Währung und die Zahlungskennungen, die er veröffentlichen möchte**,
-gespeichert (sein Stripe-Zahlungslink, Revolut-Benutzername, MobilePay-Box-ID,
+gespeichert (sein Stripe-Zahlungslink, Revolut-Benutzername, Vipps-Box-ID,
 Monzo-Benutzername) und, falls Songwünsche eingeschaltet sind, **seine öffentliche Songliste
 und deren Preise je Song**. All das sind Informationen, die der Künstler ohnehin bewusst
 gegenüber den Fans veröffentlicht.
@@ -505,7 +505,7 @@ angemeldet ist:
   Kartentrinkgelder gespeichert. Der Zahlungsanbieter des Künstlers führt seine eigenen
   Aufzeichnungen.
 - Dein Name und deine Nachricht werden außerdem in den **Zahlungsverwendungszweck**
-  eingesetzt, der sich in Revolut, MobilePay oder Monzo öffnet — so weiß der Künstler, wer
+  eingesetzt, der sich in Revolut, Vipps oder Monzo öffnet — so weiß der Künstler, wer
   Trinkgeld gegeben hat. Diese Unternehmen verarbeiten die Angaben dann nach ihren eigenen
   Datenschutzerklärungen.
 - Das Relay führt **kein künstlerübergreifendes Trinkgeld-Kassenbuch**. Es kann weder dir noch
@@ -552,7 +552,7 @@ Zahl. Sie enthält keine Daten von Fans.
 | **Resend** | Die E-Mail-Adresse, den Namen und den Text einer Nachricht, die wir an einen angemeldeten Nutzer senden | E-Mails von live.tips versenden |
 | **GitHub** | Die IP und den User-Agent aller, die diese Website laden | Hosting der Website |
 | **Dein Browser / der Push-Dienst deines Telefons** (z. B. Googles bei Chrome) | Ein Push-Token und den Inhalt der Benachrichtigung, falls du Benachrichtigungen eingeschaltet hast | Push-Benachrichtigungen zustellen |
-| **Revolut / MobilePay / Monzo** | Was auch immer der Fan in ihrer eigenen App tut, den Zahlungsverwendungszweck eingeschlossen | Diese Zahlungsmethoden |
+| **Revolut / Vipps / Monzo** | Was auch immer der Fan in ihrer eigenen App tut, den Zahlungsverwendungszweck eingeschlossen | Diese Zahlungsmethoden |
 
 Wir verkaufen nichts an niemanden, und sonst steht niemand auf dieser Liste.
 
