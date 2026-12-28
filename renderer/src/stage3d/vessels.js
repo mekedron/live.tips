@@ -101,7 +101,7 @@ HEAPS.chest = {
   R: 1.06, footR: 1.0, shade: [1.02, 0.66], topY: 0.86, mouthR: 0.5, hinge: [0.86, -0.62, 102 * Math.PI / 180],
   copy: { R: 1.20, H: 1.30, stack: 0.80, under: 1.20 },
   outline: [[-1.06, 0.68], [1.06, 0.68], [1.06, -0.66], [-1.06, -0.66]],
-  table: [[-1.62, 0.36], [-1.36, 0.70], [-1.28, 0.10], [-0.98, 0.98], [-0.60, 0.90], [-0.22, 1.02], [0.20, 0.91], [0.56, 1.01], [0.94, 0.90], [1.30, 0.94], [1.27, 0.34], [1.60, 0.60]],
+  table: [[-1.60, 0.34], [-1.32, 0.48], [-1.54, 0.80], [-1.22, 0.76], [-1.34, 1.03], [-0.86, 0.98], [0.30, 0.94], [0.62, 1.03], [1.02, 0.88], [1.30, 1.02], [1.34, 0.68], [1.62, 0.52]],
   // behind it stands the lid, and no coin may lie in its hinge
   heap: { floor: 0.735, height: 1.06, r0: 0.62, r1: 0.90, sx: 1.17, sz: 0.70,
     // over the rim a coin may reach a little further, but not past the front: the lid presses it down there
@@ -130,7 +130,9 @@ HEAPS['guitar-case'] = {
   outline: [...CASE, ...CASE.slice(1, -1).reverse().map(([a, w]) => [a, -w])].map(([a, z]) => [a * Math.cos(YAW) + z * Math.sin(YAW), z * Math.cos(YAW) - a * Math.sin(YAW)]),
   table: [[-1.62, 0.66], [-1.30, 0.40], [-1.28, 0.86], [-0.94, 1.02], [1.02, 0.34], [0.34, 0.86], [0.66, 1.00], [0.74, 0.62], [1.06, 0.84], [1.38, 0.62], [1.42, 1.00], [1.74, 0.80]],
   heap: { floor: 0.305, height: 1.06, r0: 0.60, r1: 0.90, sx: 1.0, sz: 0.74, yaw: YAW,
-    taken: (x, y, z, c) => z < -0.60 || (y < 0.50 && Math.abs(z) > caseHalf(x) - 0.10 - c * 0.8) },
+    // the neck begins with a corner: the whole coin has to fit there, not only its middle
+    taken: (x, y, z, c) => z < -0.60 || (y < 0.50 && (Math.abs(z) > caseHalf(x) - 0.10 - c * 0.8
+      || [-0.9, -0.6, 0.6, 0.9].some((o) => Math.abs(z) + c * Math.sqrt(1 - o * o) > caseHalf(x + o * c) - 0.08))) },
 };
 
 function shapeSpec(c) {
