@@ -578,6 +578,38 @@ void main() {
       }
     });
 
+    testWidgets('a refused disconnect does not say that the tip link is off '
+        'when it is on again', (tester) async {
+      final (w, phone) = await moved(tester, withKey: true);
+      Future<void> disconnect() async {
+        await tester.tap(find.byType(LtDangerButton));
+        await settle(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Disconnect'));
+        await settle(tester);
+      }
+
+      await open(tester, phone, const StripeKeyScreen());
+      // A first try leaves it off, and the page says so.
+      w.liveTips.unreachable = 'stripeDisconnect';
+      await disconnect();
+      expect(find.textContaining('already switched off'), findsOneWidget);
+
+      w.liveTips
+        ..unreachable = null
+        ..before = (name) async {
+          if (name != 'stripeDisconnect') return;
+          await w
+              .bandDoc()
+              .update({'stripeConnection.connectionId': 'conn_new'});
+        };
+      await disconnect();
+      expect(w.stripe.links.values.single['active'], isTrue);
+      expect(find.text('Stripe was not disconnected. Check the network, then '
+          'try again.'), findsOneWidget);
+      expect(find.textContaining('already switched off'), findsNothing);
+      expect(phone.app.tipLinkOff, isFalse);
+    });
+
     testWidgets('a disconnect that comes too late, because another device has '
         'connected the band again, does not say "disconnected"',
         (tester) async {

@@ -359,8 +359,11 @@ class _StripeDisconnectCardState extends ConsumerState<StripeDisconnectCard> {
       final done = await disconnectStripeWithQuestions(context, ref,
           confirmed: true, onStart: () => setState(() => _busy = true));
       if (done) say('settings.stripe_key.disconnected_snack');
-    } catch (_) {
-      say('stripe.disconnect_link_off');
+    } catch (e) {
+      // This card stands as long as the link is off.
+      final off = e is StripeTipLinkOff ||
+          mounted && ref.read(appStateProvider).tipLinkOff;
+      say(off ? 'stripe.disconnect_link_off' : 'stripe.disconnect_failed');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

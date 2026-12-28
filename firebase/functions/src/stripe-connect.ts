@@ -50,8 +50,8 @@ function requireBandId(data: Record<string, unknown>): string {
   return bandId;
 }
 
-/** Null when the caller names no connection: an older app, or a key the server
- * holds, whose id no device knows. */
+/** Null when the caller names no connection: an older app, a key the server
+ * holds, whose id no device knows, or a device that knows of no connection. */
 function optionalConnectionId(data: Record<string, unknown>): string | null {
   const connectionId = data["connectionId"] ?? null;
   if (connectionId !== null && (typeof connectionId !== "string" || !isValidJarId(connectionId))) {

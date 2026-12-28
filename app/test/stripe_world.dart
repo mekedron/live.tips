@@ -319,9 +319,10 @@ class FakeLiveTips {
       if (active == null) return;
       final doc = db.doc(active['band'] as String);
       final band = (await doc.get()).data();
-      if (band == null) return;
+      // Gone, or disconnected.
+      if (band?['stripeConnection'] == null) return;
       final connection = Map<String, dynamic>.of(
-          band['stripeConnection'] as Map<String, dynamic>);
+          band!['stripeConnection'] as Map<String, dynamic>);
       await doc.update({
         'stripeConnection': {...connection, 'verifiedAtMs': 1},
       });
