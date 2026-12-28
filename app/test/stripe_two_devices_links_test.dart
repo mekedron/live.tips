@@ -724,6 +724,43 @@ void main() {
       });
     }
 
+    for (final (then, fails) in [
+      ('a later request fails', true),
+      ('Stripe answers everything', false),
+    ]) {
+      test('it happens while the tablet reads the links, and $then: the new '
+          'connection gets the new links only', () async {
+        final old = await withSongs(100);
+        // The songs are on the first page and on the second.
+        for (var i = 0; i < 50; i++) {
+          w.stripe.addLink();
+        }
+        tablet = await w.device(id: 'tablet');
+        await tablet.secure.writeDeviceKey(band, key);
+        await tablet.container.read(appStateProvider.notifier).refreshStripe();
+
+        var pages = 0;
+        w.stripe.slow = (path, asking) =>
+            asking == key && path == 'payment_links' && ++pages == 2
+                ? phone.stripe.connect(newKey,
+                    draft: StripeDevice.draft, changeAccount: true)
+                : null;
+        w.stripe.fails =
+            (path, after) => fails && path == 'payment_links' && after != null;
+        await tablet.stripe.check();
+        await pumpEventQueue();
+        expect(pages, 2);
+        expect(phone.app.stripeConnection!.keyHint, endsWith('wxyz'));
+        expect(linked(), hasLength(100));
+        expect(counted().intersection(old), isEmpty);
+        expect(counted(), linked());
+        final connectionId = phone.app.stripeConnection!.connectionId;
+        final notes = tablet.local.readStripeDeviceState(band);
+        expect(old.where((link) => notes.reportedLinks.contains(link)), isEmpty);
+        expect(notes.knows(connectionId, linked()), isFalse);
+      });
+    }
+
     for (final (moment, call) in [
       ('before the new key is saved', 'stripeHookActivate'),
       ('before the songs have their new links', 'stripeLinksSync'),

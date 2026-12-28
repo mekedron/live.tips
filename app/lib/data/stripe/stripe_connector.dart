@@ -735,8 +735,11 @@ class StripeConnector {
           await _songsOf(bandId, connection, missing, ours);
         }
       } finally {
-        // What it found counts, also when Stripe failed for the rest.
-        if (ours.isNotEmpty) {
+        // What it found counts, also when Stripe failed for the rest. The server
+        // adds it to the connection the band has by then, so it must still be
+        // the one that was looked at.
+        if (ours.isNotEmpty &&
+            (await _fetch(bandId)).connection?.connectionId == connectionId) {
           await _atServer(() async {
             try {
               await api.syncLinks(bandId, requestLinks: ours);
