@@ -186,6 +186,7 @@ class ProxyStripeRequests implements StripeRequests {
   }) async {
     final page = await _op('listEvents', {
       'endingBefore': ?endingBefore,
+      'startingAfter': ?startingAfter,
       'createdGte': ?createdGte,
       'limit': limit,
     });

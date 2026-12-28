@@ -110,6 +110,11 @@
   .post-body th { background: var(--chip); font-weight: 600; }
   /* Wide content must scroll inside itself, never the page. */
   .post-body .table-scroll { overflow-x: auto; }
+  /* The long words of a legal text have to fit a phone. The browser hyphenates
+     titles and tables by the language of the page. In a language it cannot
+     hyphenate, a word breaks only where it must, and a wide table scrolls. */
+  .legal { overflow-wrap: break-word; }
+  .legal .post-header h1, .legal .table-scroll { hyphens: auto; }
   .post-body .footnote { font-size: 14.5px; color: var(--ink-2); }
 
   .post-foot {
