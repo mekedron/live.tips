@@ -7,6 +7,153 @@ import 'news.dart';
 
 const List<NewsEntry> kNews = [
   NewsEntry(
+    id: "tips-without-internet",
+    date: "2026-12-28",
+    audience: {NewsAudience.account},
+    text: {
+      "en": NewsText(
+        title: "Your set keeps its tips when the internet drops",
+        body: [
+          "You can now press “{home.go_live}” and stop a set without internet. When the connection is back, the tips paid in the meantime are added to that set.",
+          "Without a connection the stage shows “{live.connection_trouble}”.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Dein Set behält sein Trinkgeld, wenn das Internet ausfällt",
+        body: [
+          "Du kannst jetzt auch ohne Internet „{home.go_live}“ drücken und ein Set beenden. Sobald die Verbindung wieder da ist, kommt das Trinkgeld aus der Zwischenzeit zu diesem Set dazu.",
+          "Ohne Verbindung zeigt die Bühne „{live.connection_trouble}“.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Votre set garde ses pourboires quand Internet coupe",
+        body: [
+          "Vous pouvez maintenant appuyer sur « {home.go_live} » et arrêter un set sans Internet. Dès que la connexion revient, les pourboires reçus entre-temps s’ajoutent à ce set.",
+          "Sans connexion, la scène affiche « {live.connection_trouble} ».",
+        ],
+      ),
+      "es": NewsText(
+        title: "Tu set conserva sus propinas si se corta internet",
+        body: [
+          "Ahora puedes pulsar «{home.go_live}» y terminar un set sin internet. Cuando vuelve la conexión, las propinas pagadas mientras tanto se añaden a ese set.",
+          "Sin conexión, el escenario muestra «{live.connection_trouble}».",
+        ],
+      ),
+      "it": NewsText(
+        title: "Il tuo set conserva le mance se cade internet",
+        body: [
+          "Ora puoi premere «{home.go_live}» e terminare un set senza internet. Quando torna la connessione, le mance pagate nel frattempo si aggiungono a quel set.",
+          "Senza connessione il palco mostra «{live.connection_trouble}».",
+        ],
+      ),
+      "pt": NewsText(
+        title: "A tua atuação mantém as gorjetas quando a internet falha",
+        body: [
+          "Agora podes carregar em «{home.go_live}» e terminar uma atuação sem internet. Quando a ligação volta, as gorjetas pagas entretanto são somadas a essa atuação.",
+          "Sem ligação, o palco mostra «{live.connection_trouble}».",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Je set houdt zijn fooien als het internet wegvalt",
+        body: [
+          "Je kunt nu ook zonder internet op ‘{home.go_live}’ drukken en een set stoppen. Zodra de verbinding terug is, komen de fooien van de tussentijd bij die set.",
+          "Zonder verbinding toont het podium ‘{live.connection_trouble}’.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Twoja sesja zachowuje napiwki, gdy zniknie internet",
+        body: [
+          "Teraz możesz nacisnąć „{home.go_live}” i zakończyć sesję bez internetu. Gdy połączenie wróci, napiwki z tego czasu zostaną dodane do tej sesji.",
+          "Bez połączenia scena pokazuje „{live.connection_trouble}”.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Ваш сет зберігає чайові, коли зникає інтернет",
+        body: [
+          "Тепер можна натиснути «{home.go_live}» і завершити сет без інтернету. Коли зв’язок повернеться, чайові за цей час додадуться до цього сету.",
+          "Без зв’язку сцена показує «{live.connection_trouble}».",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Tvůj set si nechá spropitné, i když vypadne internet",
+        body: [
+          "Teď můžeš i bez internetu stisknout „{home.go_live}“ a ukončit set. Až se připojení vrátí, spropitné z té doby se k tomuto setu přidá.",
+          "Bez připojení pódium ukazuje „{live.connection_trouble}“.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "A fellépésed megtartja a borravalót, ha megszakad az internet",
+        body: [
+          "Mostantól internet nélkül is megnyomhatod az „{home.go_live}” gombot, és be is fejezheted a fellépést. Amikor visszatér a kapcsolat, a közben kapott borravaló hozzáadódik ahhoz a fellépéshez.",
+          "Kapcsolat nélkül a színpadon ez látszik: „{live.connection_trouble}”.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Setul tău își păstrează bacșișurile când cade internetul",
+        body: [
+          "Acum poți apăsa „{home.go_live}” și poți opri un set fără internet. Când revine conexiunea, bacșișurile plătite între timp se adaugă la acel set.",
+          "Fără conexiune, scena arată „{live.connection_trouble}”.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Το σετ σου κρατά τα φιλοδωρήματα όταν πέφτει το ίντερνετ",
+        body: [
+          "Τώρα μπορείς να πατήσεις «{home.go_live}» και να σταματήσεις ένα σετ χωρίς ίντερνετ. Όταν επιστρέψει η σύνδεση, τα φιλοδωρήματα που δόθηκαν στο μεταξύ προστίθενται σε αυτό το σετ.",
+          "Χωρίς σύνδεση η σκηνή δείχνει «{live.connection_trouble}».",
+        ],
+      ),
+      "tr": NewsText(
+        title: "İnternet kesilince setin bahşişlerini korur",
+        body: [
+          "Artık internet olmadan da “{home.go_live}” düğmesine basabilir ve bir seti bitirebilirsin. Bağlantı geri gelince, o sırada verilen bahşişler o sete eklenir.",
+          "Bağlantı yokken sahnede “{live.connection_trouble}” yazar.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Ditt set behåller dricksen när internet försvinner",
+        body: [
+          "Nu kan du trycka på ”{home.go_live}” och avsluta ett set utan internet. När anslutningen är tillbaka läggs dricksen från den tiden till i det setet.",
+          "Utan anslutning visar scenen ”{live.connection_trouble}”.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Dit sæt beholder drikkepengene, når internettet forsvinder",
+        body: [
+          "Nu kan du trykke på “{home.go_live}” og stoppe et sæt uden internet. Når forbindelsen er tilbage, bliver drikkepengene fra den tid lagt til det sæt.",
+          "Uden forbindelse viser scenen “{live.connection_trouble}”.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Settet ditt beholder tipsen når nettet faller ut",
+        body: [
+          "Nå kan du trykke på «{home.go_live}» og stoppe et sett uten internett. Når forbindelsen er tilbake, blir tipsen fra den tiden lagt til i det settet.",
+          "Uten forbindelse viser scenen «{live.connection_trouble}».",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Settisi säilyttää tipit, vaikka netti katkeaa",
+        body: [
+          "Voit nyt painaa ”{home.go_live}” ja lopettaa setin ilman nettiä. Kun yhteys palaa, sillä välin annetut tipit lisätään siihen settiin.",
+          "Ilman yhteyttä lavalla näkyy ”{live.connection_trouble}”.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Settið þitt heldur þjórfénu þegar netið dettur út",
+        body: [
+          "Nú geturðu ýtt á „{home.go_live}“ og stöðvað sett án nets. Þegar tengingin kemur aftur bætist þjórféð frá þeim tíma við það sett.",
+          "Án tengingar sýnir sviðið „{live.connection_trouble}“.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Ваш сет сохраняет чаевые, когда пропадает интернет",
+        body: [
+          "Теперь можно нажать «{home.go_live}» и завершить сет без интернета. Когда связь вернётся, чаевые за это время добавятся к этому сету.",
+          "Без связи сцена показывает «{live.connection_trouble}».",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "stripe-key-on-your-devices",
     date: "2026-12-28",
     important: true,

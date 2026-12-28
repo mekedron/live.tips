@@ -954,6 +954,7 @@ Future<void> forgetAccountBands(
   List<String> bandIds,
 ) async {
   final local = ref.read(localStoreProvider);
+  await local.forgetStoppedSets(uid);
   // A venue tablet keeps nothing of anybody.
   final shared = local.readDeviceKind() == DeviceKind.venue
       ? const <String>{}

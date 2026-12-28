@@ -9,6 +9,7 @@ import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/state/cloud_session_coordinator.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
+import 'package:live_tips/state/set_settler.dart';
 
 import 'stripe_world.dart';
 
@@ -86,6 +87,7 @@ void main() {
         onRemoteEnded: () {},
         onLeadershipTaken: () {},
       ),
+      settler: phone.container.read(setSettlerProvider),
       handOver: (tips) {
         handed.add([for (final report in tips) report.tip.id]);
         return answer();
@@ -162,7 +164,7 @@ void main() {
           id: 'cs_last',
           amountMinor: 700,
           currency: 'eur',
-          createdAt: DateTime.now(),
+          createdAt: session.startedAt,
           livemode: false,
         ).toJson());
     await stopping;

@@ -42,6 +42,7 @@ import 'jar_requests_publisher.dart';
 import 'live_session_controller.dart';
 import 'onboarding_draft.dart';
 import 'session_coordinator.dart';
+import 'set_settler.dart';
 import 'stripe_key_controller.dart';
 import 'venue_providers.dart';
 
@@ -1754,6 +1755,7 @@ final sessionCoordinatorFactoryProvider =
               bandId: app.accountId),
           pollIntervalSec: app.settings.pollIntervalSec,
           events: events,
+          settler: ref.read(setSettlerProvider),
           handOver: app.stripeMoved
               ? (tips) => StripeHookApi(ref.read(accountCallablesProvider)(uid))
                   .catchUp(app.accountId, tips)
