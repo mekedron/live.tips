@@ -44,8 +44,8 @@ class StripeCleanUp {
   Future<StripeLeftovers> run({Future<void> Function()? onTipLinkOff}) async {
     final requests = this.requests;
     if (requests == null) return all;
-    var hookStays = false;
-    var linksStay = false;
+    final hooksStay = <String>{};
+    final linksStay = <String>{};
     try {
       for (final id in linkIds) {
         try {
@@ -61,7 +61,7 @@ class StripeCleanUp {
               !(refused && await _sees(requests, id))) {
             return all;
           }
-          linksStay |= refused;
+          if (refused) linksStay.add(id);
         }
       }
       // Last: another device of the artist makes a missing webhook again while
@@ -71,20 +71,25 @@ class StripeCleanUp {
           await requests.deleteWebhookEndpoint(id);
         } on StripeApiException catch (e) {
           if (!e.isPermissionError) rethrow;
-          hookStays = true;
+          hooksStay.add(id);
         }
       }
     } finally {
       requests.close();
     }
-    return StripeLeftovers(
-      bandName: all.bandName,
-      pageName: all.pageName,
-      webhook: hookStays ? all.webhook : null,
-      links: linksStay,
-      songs: linksStay ? all.songs : 0,
-      livemode: all.livemode,
-    );
+    var left = linksStay.isEmpty || all.linkList.isNotEmpty
+        ? all.withLinks([
+            for (final link in all.linkList)
+              if (linksStay.contains(link.id)) link,
+          ])
+        : all; // Saved without the single links.
+    left = hooksStay.isEmpty
+        ? left.withoutWebhook()
+        : left.withWebhookIds([
+            for (final id in all.webhookIds)
+              if (hooksStay.contains(id)) id,
+          ]);
+    return left;
   }
 
   /// Whether a key that may not change link [id] is of its account.

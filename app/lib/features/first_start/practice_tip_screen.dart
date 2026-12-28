@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../domain/live_session.dart';
 import '../../domain/rollover_math.dart';
 import '../../domain/stage_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../../domain/tip.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/live_session_controller.dart';
@@ -102,7 +103,7 @@ class _PracticeTipScreenState extends ConsumerState<PracticeTipScreen> {
     final i = _tips % names.length;
     final tip = Tip(
       id: 'practice_$_tips',
-      amountMinor: practiceAmount(widget.currency),
+      amountMinor: smallTip(widget.currency),
       currency: widget.currency,
       createdAt: DateTime.now(),
       name: names[i],
@@ -286,20 +287,7 @@ class _NumbersFit extends StatelessWidget {
 }
 
 /// The goal of the practice tip: twenty of them, 100 euro.
-int practiceGoal(String currency) => practiceAmount(currency) * 20;
-
-/// A usual small tip in [currency], in its smallest unit.
-int practiceAmount(String currency) {
-  final major = switch (currency) {
-    'jpy' => 500,
-    'huf' => 2000,
-    'czk' || 'mxn' || 'thb' => 100,
-    'sek' || 'nok' || 'dkk' || 'hkd' => 50,
-    'pln' || 'ron' || 'brl' || 'myr' || 'aed' => 20,
-    _ => 5,
-  };
-  return major * minorUnitsPerMajor(currency);
-}
+int practiceGoal(String currency) => smallTip(currency) * 20;
 
 class _PracticePill extends StatelessWidget {
   const _PracticePill();

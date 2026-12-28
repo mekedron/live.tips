@@ -491,7 +491,20 @@ class StripeRequests {
       url: link['url'] as String,
       priceMinor: priceMinor,
       title: title,
+      currency: currency.toLowerCase(),
     );
+  }
+
+  /// What [paymentLinkId] charges in, in lower case. Null when nobody can say,
+  /// like when this key's Stripe account does not have it.
+  Future<String?> linkCurrency(String paymentLinkId) async {
+    try {
+      final link = await client.get('payment_links/$paymentLinkId');
+      return (link['currency'] as String?)?.toLowerCase();
+    } on StripeApiException catch (e) {
+      if (e.isNotFound) return null;
+      rethrow;
+    }
   }
 
   /// Retires one song's link — it stops selling, its QR dies. The Product

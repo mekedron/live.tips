@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/stripe_onboarding.dart';
 import '../data/local_store.dart';
+import '../data/repository/account_data_repository.dart';
 import '../data/stripe/stripe_clean_up.dart';
 import '../domain/stripe_leftovers.dart';
 import 'auth_providers.dart';
@@ -10,8 +12,9 @@ import 'providers.dart';
 import 'stripe_key_controller.dart';
 
 /// What stays at Stripe after a band changed its Stripe account or was
-/// deleted, until the artist has read it. It is on the device's disk, so a
-/// restart does not lose it, and only the account it belongs to sees it.
+/// deleted, until the artist says that everything is done. It is on the device's
+/// disk, so a restart does not lose it, and only the account it belongs to sees
+/// it. Once that account is deleted, everybody on this device does.
 ///
 /// It is saved before the server is asked, and stays out of sight until it is
 /// known that the server did it ([StripeKeyController.settleLeftovers]).
@@ -19,10 +22,6 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// Kept already, but not to be shown yet: the clean-up still runs, or
   /// another dialog shows them.
   final _held = <String>{};
-
-  /// Of an account that was deleted before this start of the app. Nobody can
-  /// sign in to it any more, so they are shown this once.
-  List<KeptLeftovers>? _lastRun;
 
   LocalStore get _local => ref.read(localStoreProvider);
 
@@ -33,17 +32,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   Future<void> show() async {
     if (!ref.mounted) return;
-    if (_lastRun == null) {
-      final lastRun = _lastRun = [
-        for (final kept in _local.readStripeLeftovers())
-          if (kept.uid == null) kept,
-      ];
-      await _local.dropStripeLeftovers({for (final kept in lastRun) kept.id});
-      if (!ref.mounted) return;
-    }
     state = [
-      for (final kept in _lastRun!)
-        if (!kept.left.isEmpty) kept,
       for (final kept in _local.readStripeLeftovers())
         if (!_held.contains(kept.id) && !kept.left.isEmpty && _due(kept)) kept,
     ];
@@ -102,10 +91,9 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
               ?.uid ==
           uid;
 
-  /// The artist has closed the sheet with [seen].
+  /// The artist says that everything in [seen] is done, or it is known to be.
   Future<void> read(Iterable<KeptLeftovers> seen) async {
     final ids = {for (final kept in seen) kept.id};
-    _lastRun?.removeWhere((kept) => ids.contains(kept.id));
     _held.removeAll(ids);
     await _local.dropStripeLeftovers(ids);
     await show();
@@ -120,6 +108,18 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   Future<void> release(KeptLeftovers kept) async {
     _held.remove(kept.id);
+    await show();
+  }
+
+  /// The artist has closed the list with [seen] and wants to do it another time.
+  Future<void> later(Iterable<KeptLeftovers> seen) async {
+    final ids = {for (final kept in seen) kept.id};
+    for (final kept in _local.readStripeLeftovers()) {
+      if (ids.contains(kept.id) && !kept.later) {
+        await _local.keepStripeLeftovers(kept.forLater());
+      }
+    }
+    _held.removeAll(ids);
     await show();
   }
 
@@ -368,6 +368,53 @@ class StripeLeavingAttempt {
 final stripeLeftoversProvider =
     NotifierProvider<StripeLeftoversNotifier, List<KeptLeftovers>>(
         StripeLeftoversNotifier.new);
+
+/// What the bands of [repo] use at Stripe, as far as this device knows. Null
+/// while it knows nothing about them yet.
+StripeInUse? stripeInUse(AccountDataRepository repo) {
+  if (!repo.isWarm) return null;
+  final links = <String>{};
+  final webhooks = <String>{};
+  var songLinks = false;
+  for (final band in repo.listBands()) {
+    final songs =
+        repo.readBandSettings(band.id).songRequests.stripeLinkTargets.keys;
+    links.addAll([?repo.readTipJar(band.id)?.paymentLinkId, ...songs]);
+    songLinks = songLinks || songs.isNotEmpty;
+    final connection = repo.readStripeConnection(band.id);
+    webhooks.addAll([
+      ?connection?.endpointId,
+      if (connection?.connectionId case final id?) stripeWebhookUrl(id),
+    ]);
+  }
+  return StripeInUse(links: links, webhooks: webhooks, songLinks: songLinks);
+}
+
+/// [stripeInUse] of the open account, for a widget that is built again when it
+/// changes.
+StripeInUse? watchStripeInUse(WidgetRef ref) {
+  ref.watch(repoRevisionProvider);
+  // The local profile has no revision, only its state.
+  ref.watch(appStateProvider.select((app) => (
+        app.tipJar?.paymentLinkId,
+        app.stripeConnection?.connectionId,
+        app.band.songRequests,
+        app.accounts.length,
+      )));
+  return stripeInUse(ref.watch(accountDataRepositoryProvider));
+}
+
+/// [all] without what the artist's bands use again, also when another device
+/// connected them. Switching that off would cost the artist their tips, so
+/// nothing is named while this device does not know what they use ([used] is
+/// null).
+List<KeptLeftovers> stillToCleanUp(
+        List<KeptLeftovers> all, StripeInUse? used) =>
+    [
+      if (used != null)
+        for (final kept in all)
+          if (kept.without(used) case final rest when !rest.left.isEmpty) rest,
+    ];
 
 /// Counts up when it turns out that the open account was deleted after all,
 /// and the app has left it: somebody has to tell the artist.

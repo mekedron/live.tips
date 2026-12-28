@@ -5,6 +5,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/currencies.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
@@ -151,6 +152,47 @@ void main() {
     });
   });
 
+  // The same table is in functions/test/tip-page.test.ts: the app must show
+  // what fans see.
+  const usual = {
+    'eur': [200, 500, 1000],
+    'usd': [200, 500, 1000],
+    'gbp': [200, 500, 1000],
+    'cad': [200, 500, 1000],
+    'aud': [200, 500, 1000],
+    'nzd': [200, 500, 1000],
+    'chf': [200, 500, 1000],
+    'sgd': [200, 500, 1000],
+    'pln': [800, 2000, 4000],
+    'ron': [800, 2000, 4000],
+    'brl': [800, 2000, 4000],
+    'myr': [800, 2000, 4000],
+    'aed': [800, 2000, 4000],
+    'ils': [800, 2000, 4000],
+    'sek': [2000, 5000, 10000],
+    'nok': [2000, 5000, 10000],
+    'dkk': [2000, 5000, 10000],
+    'hkd': [2000, 5000, 10000],
+    'czk': [4000, 10000, 20000],
+    'mxn': [4000, 10000, 20000],
+    'thb': [4000, 10000, 20000],
+    'inr': [20000, 50000, 100000],
+    'huf': [80000, 200000, 400000],
+    'jpy': [500, 1000, 2000],
+  };
+
+  test('the usual amounts fit every currency of the picker', () {
+    expect(usual.keys, unorderedEquals(kNewFlowCurrencies));
+    for (final MapEntry(key: currency, value: amounts) in usual.entries) {
+      expect(SuggestedAmounts.usual(currency).amounts, amounts,
+          reason: currency);
+      // The server takes them too.
+      final (:min, :max) = SuggestedAmounts.limits(currency);
+      expect(amounts.every((a) => a >= min && a <= max), isTrue,
+          reason: currency);
+    }
+  });
+
   group('the screen', () {
     testWidgets('saves three amounts, sorted, on the page and in the band',
         (tester) async {
@@ -240,6 +282,16 @@ void main() {
           band: BandSettings(suggestedAmounts: _own));
       expect([for (var i = 0; i < 3; i++) _field(tester, i)],
           ['500', '1000', '2000']);
+      expect(find.textContaining('Go back to'), findsNothing);
+    });
+
+    testWidgets('after a change to forint shows amounts that fit',
+        (tester) async {
+      await _pump(tester,
+          page: _page(currency: 'huf'),
+          band: BandSettings(suggestedAmounts: _own));
+      expect([for (var i = 0; i < 3; i++) _field(tester, i)],
+          ['800', '2000', '4000']);
       expect(find.textContaining('Go back to'), findsNothing);
     });
 

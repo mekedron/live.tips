@@ -2,6 +2,11 @@ import '../../domain/tip.dart';
 import '../repository/account_data_repository.dart';
 import 'stripe_requests.dart';
 
+/// Each of [tips] once, newest first.
+List<Tip> newestFirst(Iterable<Tip> tips) =>
+    {for (final tip in tips) tip.id: tip}.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
 /// Reads the card tips of one band from Stripe, newest first.
 ///
 /// Stripe lists the payments of the whole account, and an artist's bands may
@@ -37,6 +42,13 @@ class BandTipReader {
   final List<Tip> _read = [];
   final Map<String, String> _links = {};
 
+  /// When Stripe was asked first.
+  DateTime? _asked;
+
+  /// A checkout page of Stripe expires after this time. The time of a tip is
+  /// when its page was opened.
+  static const _checkoutLife = Duration(hours: 24);
+
   /// The last payment read, whoever it was for.
   String? _cursor;
 
@@ -46,6 +58,7 @@ class BandTipReader {
   /// Reads until the band has [count] more tips. It may stop earlier, with
   /// [hasMore] still true, when the other bands got very many.
   Future<void> readMore(int count) async {
+    _asked ??= DateTime.now();
     final enough = tips.length + count;
     for (var page = 0; page < _maxPages && _hasMore; page++) {
       if (page > 0 && (!wanted() || tips.length >= enough)) return;
@@ -54,7 +67,8 @@ class BandTipReader {
         limit: page == 0 ? count : _bigPage,
         patience: patience,
       );
-      _read.addAll(answer.tips);
+      final known = {for (final tip in _read) tip.id};
+      _read.addAll(answer.tips.where((tip) => known.add(tip.id)));
       _links.addAll(answer.links);
       _cursor = answer.cursor;
       _hasMore = answer.hasMore && answer.cursor != null;
@@ -88,6 +102,27 @@ class BandTipReader {
       for (final tip in _read)
         if (!isTheirs(tip)) tip,
     ];
+  }
+
+  /// [tips], and those of [stored] that can have come after Stripe's answer.
+  /// Older ones Stripe left out for a reason: the key may be of another
+  /// account than theirs, or their page is not read yet. A card-reader tip is
+  /// never in Stripe's answer, so adding it here would only be for a day.
+  List<Tip> withStored(List<Tip> stored) {
+    final asked = _asked;
+    if (asked == null) return tips;
+    final read = {for (final tip in _read) tip.id};
+    final oldest = _read.lastOrNull?.createdAt;
+    var since = asked.subtract(_checkoutLife);
+    if (oldest != null && oldest.isAfter(since)) since = oldest;
+    final more = [
+      for (final tip in stored)
+        if (!tip.inPerson &&
+            !read.contains(tip.id) &&
+            !tip.createdAt.isBefore(since))
+          tip,
+    ];
+    return more.isEmpty ? tips : newestFirst([...tips, ...more]);
   }
 
   static Set<String> _linksOf(AccountDataRepository repo, String bandId) => {

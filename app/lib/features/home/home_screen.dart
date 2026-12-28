@@ -30,6 +30,7 @@ import '../settings/stage_settings_section.dart';
 import '../setup/jar_setup_screen.dart';
 import '../shell/app_shell.dart';
 import '../stripe/stripe_key_sheet.dart';
+import '../stripe/stripe_clean_up_list.dart';
 import '../stripe/stripe_move_card.dart';
 import '../stripe/stripe_tips_line.dart';
 
@@ -98,7 +99,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // The switch only exists while the feature is enabled; with it disabled
     // the controller's default (off) is the truth.
     final requestsEnabled =
-        ref.read(appStateProvider).band.songRequests.enabled;
+        ref.read(appStateProvider).takesSongRequests;
     try {
       await ref.read(liveSessionProvider.notifier).start(
             goalMinor: _goalMinor,
@@ -176,7 +177,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       goalMinor: _goalMinor,
       currency: app.currency,
       live: live,
-      requestsEnabled: app.band.songRequests.enabled,
+      requestsEnabled: app.takesSongRequests,
       takeRequests: _takeRequests,
       onTakeRequests: (v) => setState(() => _takeRequests = v),
       onEditGoal: () => _editGoal(app.currency),
@@ -307,6 +308,7 @@ class _MobileHome extends StatelessWidget {
                 children: [
                   const BandNameButton(fontSize: 24, weight: FontWeight.w700),
                   const StripeHomeCard(),
+                  const StripeCleanUpCard(),
                   const _ReprintNoticeCard(),
                   const PushNudgeCard(),
                   if (goalCard case final card?) ...[
@@ -359,6 +361,7 @@ class _DesktopHome extends ConsumerWidget {
             children: [
               const BandNameButton(fontSize: 32, weight: FontWeight.w800),
               const StripeHomeCard(),
+              const StripeCleanUpCard(),
               const _ReprintNoticeCard(),
               const SizedBox(height: 28),
               Row(
