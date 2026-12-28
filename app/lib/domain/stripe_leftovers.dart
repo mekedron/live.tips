@@ -234,7 +234,8 @@ class KeptLeftovers {
   /// the first one kept.
   final String id;
 
-  /// The account they belong to. Null when that account is deleted.
+  /// The account they belong to. Null when that account is deleted, or when the
+  /// band was in the profile without an account.
   final String? uid;
   final StripeLeftovers left;
 
