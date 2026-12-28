@@ -33,7 +33,7 @@ export type ProxyRequest =
   | { op: "createSongLink"; songId: string; title: string; priceMinor: number; currency: string }
   | { op: "updateSongLink"; productId: string; title: string }
   | { op: "deactivateSongLink"; paymentLinkId: string }
-  | { op: "listEvents"; endingBefore: string | null; createdGte: number | null; limit: number }
+  | { op: "listEvents"; endingBefore: string | null; startingAfter: string | null; createdGte: number | null; limit: number }
   | { op: "listTips"; startingAfter: string | null; createdAfterMs: number | null; limit: number }
   | { op: "listTaps"; startingAfter: string | null; createdAfterMs: number | null; limit: number };
 
@@ -279,11 +279,15 @@ export function parseProxyRequest(op: unknown, paramsRaw: unknown): Result<Proxy
     }
 
     case "listEvents": {
-      const stray = unknownKeys(params, ["endingBefore", "createdGte", "limit"]);
+      const stray = unknownKeys(params, ["endingBefore", "startingAfter", "createdGte", "limit"]);
       if (stray !== null) return err(`unknown field "${stray}" in params`);
       const endingBefore = params["endingBefore"] ?? null;
       if (endingBefore !== null && (typeof endingBefore !== "string" || !EVENT_ID.test(endingBefore))) {
         return err("endingBefore must be an evt_… id");
+      }
+      const startingAfter = params["startingAfter"] ?? null;
+      if (startingAfter !== null && (typeof startingAfter !== "string" || !EVENT_ID.test(startingAfter))) {
+        return err("startingAfter must be an evt_… id");
       }
       // Whole seconds, Stripe's own unit — the poller already speaks it.
       const createdGte = params["createdGte"] ?? null;
@@ -292,7 +296,7 @@ export function parseProxyRequest(op: unknown, paramsRaw: unknown): Result<Proxy
       }
       const limit = limitParam(params["limit"], 100);
       if (!limit.ok) return limit;
-      return { ok: true, value: { op: "listEvents", endingBefore, createdGte, limit: limit.value } };
+      return { ok: true, value: { op: "listEvents", endingBefore, startingAfter, createdGte, limit: limit.value } };
     }
 
     case "listTips": {
