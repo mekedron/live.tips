@@ -243,6 +243,7 @@ export async function stripeProxyHandler(request: CallableRequest): Promise<Reco
           limit: String(req.limit),
         };
         if (req.endingBefore !== null) query["ending_before"] = req.endingBefore;
+        if (req.startingAfter !== null) query["starting_after"] = req.startingAfter;
         if (req.createdGte !== null) query["created[gte]"] = String(req.createdGte);
         const response = await api.get("events", query);
         const events: Record<string, unknown>[] = [];

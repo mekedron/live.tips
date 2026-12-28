@@ -191,10 +191,8 @@ class FakeStripe {
           'livemode': key.startsWith('rk_live_'),
         });
       case ('GET', 'events', null):
-        return (200, {
-          'data': [for (final e in events) if (listed(e)) e],
-          'has_more': false,
-        });
+        return _eventsPage([for (final e in events) if (listed(e)) e],
+            request.url.queryParameters);
       case ('GET', 'checkout/sessions', null):
         return (200, {
           'data': [for (final s in sessions) if (listed(s)) s],
@@ -210,6 +208,41 @@ class FakeStripe {
       default:
         return (200, {'id': '${resource}_${++_n}'});
     }
+  }
+
+  /// One page of [all], which is newest first, the way Stripe cuts it:
+  /// `ending_before` gives the events right after that one, everything else
+  /// starts at the newest.
+  static (int, Map<String, dynamic>) _eventsPage(
+      List<Map<String, dynamic>> all, Map<String, String> query) {
+    final from = int.parse(query['created[gte]'] ?? '0');
+    var left = [
+      for (final e in all)
+        if ((e['created'] as int) >= from) e,
+    ];
+    final before = query['ending_before'];
+    final after = query['starting_after'];
+    for (final id in [?before, ?after]) {
+      if (!all.any((e) => e['id'] == id)) {
+        return _error(400, 'resource_missing', 'No such event: $id');
+      }
+    }
+    if (before != null) {
+      left = left.takeWhile((e) => e['id'] != before).toList();
+    }
+    if (after != null) {
+      left = left.skipWhile((e) => e['id'] != after).skip(1).toList();
+    }
+    final limit = int.parse(query['limit'] ?? '10');
+    final more = left.length > limit;
+    return (200, {
+      'data': !more
+          ? left
+          : before != null
+              ? left.sublist(left.length - limit)
+              : left.sublist(0, limit),
+      'has_more': more,
+    });
   }
 
   static List<String> _events(Map<String, String> body) => [
@@ -332,14 +365,31 @@ class FakeLiveTips {
   Future<Map<String, dynamic>> _proxy(Map<String, dynamic> args) async {
     final client = StripeClient(serverKey!, httpClient: stripe.client());
     try {
-      final query = {'limit': '${(args['params'] as Map)['limit']}'};
+      final params = args['params'] as Map;
+      final query = {'limit': '${params['limit']}'};
       switch (args['op']) {
         case 'listTips':
           final page = await client.get('checkout/sessions', query: query);
           return {'sessions': page['data'], 'hasMore': page['has_more']};
         case 'listEvents':
-          final page = await client.get('events', query: query);
-          return {'events': page['data'], 'hasMore': page['has_more']};
+          final page = await client.get('events', query: {
+            ...query,
+            'ending_before': ?params['endingBefore'],
+            'starting_after': ?params['startingAfter'],
+            if (params['createdGte'] case final from?) 'created[gte]': '$from',
+          });
+          return {
+            'events': [
+              for (final e in page['data'] as List)
+                {
+                  'id': (e as Map)['id'],
+                  'type': e['type'],
+                  'created': e['created'],
+                  'object': (e['data'] as Map)['object'],
+                },
+            ],
+            'hasMore': page['has_more'],
+          };
         default:
           return await client.post('products/p', {});
       }
