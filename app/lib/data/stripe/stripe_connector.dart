@@ -372,8 +372,9 @@ class StripeConnector {
       if (guest) {
         // The server lets go of the key it held, if it did. It keeps the tip
         // page: only the notifier's disconnect clears that.
-        if (band.connection != null) {
-          await _atServer(() => repo.disconnectStripe(bandId));
+        if (band.connection case final old?) {
+          await _atServer(() =>
+              repo.disconnectStripe(bandId, connectionId: old.connectionId));
         }
       } else {
         await _register(bandId, key, requests, band, jar: jar, kept: kept);
