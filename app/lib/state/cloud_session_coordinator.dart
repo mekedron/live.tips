@@ -988,7 +988,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
           'active': false,
           'endedAtMs': endedAt.millisecondsSinceEpoch,
         });
-      }, attempts: 5);
+      },
+          attempts: 5,
+          // Nothing tries again after a durable stop, so it waits as long as
+          // Firestore itself does.
+          patience: durable ? const Duration(seconds: 30) : kTransactionPatience);
       reached = true;
     } catch (e) {
       debugPrint('cloud session: stop transaction failed: ${e.runtimeType}');

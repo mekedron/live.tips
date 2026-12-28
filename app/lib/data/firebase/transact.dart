@@ -63,8 +63,17 @@ Future<T> transact<T>(
 
 /// The server was not reached, or was too busy to answer. The same call can
 /// work later. Everything else is an answer.
+///
+/// `unknown` is what an iPhone reports when the connection breaks in the middle
+/// of a transaction, and `internal` and `cancelled` say no more than that.
 bool isConnectionTrouble(Object error) =>
     error is TimeoutException ||
     error is FirebaseException &&
-        const {'unavailable', 'deadline-exceeded', 'aborted'}
-            .contains(error.code);
+        const {
+          'unavailable',
+          'deadline-exceeded',
+          'aborted',
+          'unknown',
+          'internal',
+          'cancelled',
+        }.contains(error.code);

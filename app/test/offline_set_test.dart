@@ -39,12 +39,15 @@ void main() {
       a.firestore.offline();
       await a.goLive();
 
+      expect(a.published, isEmpty);
       expect(a.stage, isNotNull);
       expect(a.stage!.health, PollHealth.error);
       expect((await w.live.get()).exists, isFalse);
       final id = a.stage!.session.id;
       expect(await w.setData(id), isNull);
       a.controller.editGoal(12000);
+      a.controller.setRequestsOpen(true);
+      a.published.clear();
       await w.wait(const Duration(seconds: 20));
       expect((await w.live.get()).exists, isFalse);
       expect(a.stripe.primed, isEmpty);
@@ -67,6 +70,8 @@ void main() {
       expect(a.stripe.primed.single.startedAt, a.stage!.session.startedAt);
       expect(a.stripe.primed.single.backfill, isTrue,
           reason: 'only what was paid since the start of the set (TIP-30)');
+      expect(a.published, [true],
+          reason: 'the fan page hears of the set, and forgets the last one');
       expect(a.settled, hasLength(1));
       expect(a.settled.single['sessionId'], id);
       expect(setThen, isNotNull, reason: 'the server refuses an unknown set');
@@ -76,6 +81,14 @@ void main() {
           fanTip('relay_1').toJson());
       await w.wait();
       expect(a.stage!.session.totalMinor, 700);
+    });
+
+    offlineTest('also when the connection breaks in the middle of the claim',
+        (w) async {
+      final a = await w.device('dev_a');
+      a.firestore.refuse = firestoreError('unknown');
+      await a.goLive();
+      expect(a.stage!.health, PollHealth.error);
     });
 
     offlineTest('a refused claim opens no stage', (w) async {
@@ -100,11 +113,12 @@ void main() {
       expect(a.stage!.health, PollHealth.error);
 
       // The answer comes after all, when nobody waits: it writes nothing.
-      a.close();
       a.firestore.silence = null;
       silence.complete();
       await w.wait();
       expect((await w.live.get()).exists, isFalse);
+      await w.wait(const Duration(seconds: 10));
+      expect((await w.liveData())['sessionId'], a.stage!.session.id);
     });
 
     offlineTest(
@@ -229,8 +243,8 @@ void main() {
       await a.stop();
       expect((await w.liveData())['active'], isTrue);
       // The older set cannot be finished in time, but the claim works.
-      a.onSettle = (_) => Completer<Map<String, dynamic>>().future;
       a.firestore.online();
+      a.firestore.failNext = 1;
       await a.goLive();
 
       final live = await w.liveData();
@@ -331,6 +345,10 @@ void main() {
         await device.firestore.hear(fromCache: true);
       }
       a.controller.editGoal(5000);
+      await a.firestore.hear(fromCache: true);
+      await w.wait();
+      expect(a.stage!.session.goalMinor, 5000,
+          reason: 'the old value in the doc does not undo the edit');
       b.controller.setRequestsOpen(true);
       await w.wait(const Duration(seconds: 20));
       expect((await w.liveData())['goalMinor'], 10000);
@@ -353,8 +371,7 @@ void main() {
       final live = await w.liveData();
       expect(live['goalMinor'], 5000);
       expect((live['requests'] as Map)['open'], isTrue);
-      expect(a.stage!.session.goalMinor, 5000,
-          reason: 'the old value in the doc does not undo the edit');
+      expect(a.stage!.session.goalMinor, 5000);
       expect(b.stage!.session.goalMinor, 5000);
     });
 

@@ -13,6 +13,7 @@ import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/jar_requests_publisher.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
@@ -47,6 +48,9 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// Reads in a transaction fail with this.
   FirebaseException? refuse;
 
+  /// So many transactions fail, and the next one works.
+  int failNext = 0;
+
   /// Transactions wait until this completes.
   Completer<void>? silence;
 
@@ -71,6 +75,10 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
       {Duration timeout = const Duration(seconds: 30),
       int maxAttempts = 5}) async {
     transactions++;
+    if (failNext > 0) {
+      failNext--;
+      throw firestoreError('unavailable');
+    }
     try {
       return await inner.runTransaction<T>((tx) async {
         try {
@@ -257,6 +265,21 @@ class ScriptedStripe extends TipSource {
   String? get cursor => null;
 }
 
+class _Publisher extends Fake implements JarRequestsPublisher {
+  _Publisher(this.published);
+  final List<bool> published;
+
+  @override
+  void onOpenChanged(LiveSession session, {bool resetQueue = false}) =>
+      published.add(resetQueue);
+  @override
+  void onQueueChanged(LiveSession session) {}
+  @override
+  void onStop() {}
+  @override
+  void dispose() {}
+}
+
 class _NoopRevision extends RepoRevisionNotifier {
   @override
   void bump() {}
@@ -331,6 +354,8 @@ class OfflineWorld {
           ({required demo, required apiKey, required jar}) => device.stripe),
       relayChannelFactoryProvider.overrideWithValue(
           ({required demo, required jar, required secret}) => null),
+      jarRequestsPublisherFactoryProvider.overrideWithValue(
+          ({required serverComputesTotals}) => _Publisher(device.published)),
       accountCallablesProvider.overrideWithValue((account) => (name, args) {
             if (name != 'settleSet') return Future.value(const {});
             if (account != uid) throw StateError('settled for $account');
@@ -366,6 +391,9 @@ class Device {
   final DeviceFirestore firestore;
   final stripe = ScriptedStripe();
   late ProviderContainer container;
+
+  /// Whether each word to the fan page on open requests also clears its queue.
+  final List<bool> published = [];
 
   /// What this device asked of `settleSet`.
   final List<Map<String, dynamic>> settled = [];

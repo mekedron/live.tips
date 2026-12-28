@@ -139,13 +139,13 @@ void main() {
       a.settled.clear();
       // Stored by the server a moment before and after Stop.
       final tips = w.setDoc(id).collection('tips');
-      a.firestore.silence = null;
       final before = fanTip('relay_in', at: a.stage!.session.startedAt);
       final after = fanTip('relay_out',
           at: DateTime.now().add(const Duration(minutes: 1)));
+      // It is stored when this device no longer listens to the set.
       final stop = a.controller.stop();
-      await tips.doc(before.id).set(before.toJson());
-      await tips.doc(after.id).set(after.toJson());
+      unawaited(tips.doc(before.id).set(before.toJson()));
+      unawaited(tips.doc(after.id).set(after.toJson()));
       await w.wait(OfflineWorld.second);
       expect((await stop)!.tips.map((t) => t.id), ['relay_in']);
       expect(await w.listOf(id), ['relay_in']);

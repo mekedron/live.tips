@@ -577,6 +577,10 @@ void main() {
       await doc.collection('tips').doc('cs_3').set(_tip('cs_3', 1).toJson());
       await settle();
       expect(shown(), ['cs_1']);
+      // An answer that was still on its way.
+      repository.applySessionTipsSnapshot(
+          _bandId, 'ses_1', [_tip('cs_2', 700).toJson()]);
+      expect(shown(), ['cs_1']);
 
       await doc.update({
         'tips': [_tip('cs_1', 500).toJson(), _tip('cs_4', 900).toJson()],
