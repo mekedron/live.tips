@@ -100,7 +100,7 @@
   "sec_h2": "As tuas chaves, o teu dinheiro",
   "sec_kicker": "Segurança",
   "sec_lede": "Sem conta e só com Stripe, a tua chave e as tuas gorjetas nunca chegam a um servidor live.tips: a app fala diretamente com api.stripe.com. (Também vai buscar taxas de câmbio públicas e carrega o software Firebase da Google; nenhum deles recebe a tua chave nem as tuas gorjetas.) Inicia sessão e a chave que ligas continua a ficar nos teus dispositivos, mas o teu histórico de gorjetas — nomes e mensagens dos fãs incluídos — fica guardado no nosso servidor, para que os teus outros dispositivos o vejam. Se iniciares sessão com a Apple ou a Google, o Stripe também comunica os teus pagamentos ao nosso servidor; dos que não são gorjetas não guardamos nada. Os outros utilizadores não conseguem ler o teu histórico; nós, enquanto operador, tecnicamente conseguimos, e os nomes e as mensagens são removidos ao fim de 24 meses. Ativa o Revolut, o MobilePay ou o Monzo e essas gorjetas passam por um pequeno relé de código aberto, mesmo sem conta. De qualquer forma, o dinheiro vai diretamente do teu fã para a tua própria conta; nunca lhe tocamos.",
-  "stage_caption": "Este é o renderizador real, ao vivo no teu navegador — o palco que todo o público vê durante uma atuação. <strong>Cada moeda é uma gorjeta real a cair.</strong>",
+  "stage_caption": "Este é o palco real, ao vivo no teu navegador — tal como todo o público o vê durante uma atuação. <strong>Cada moeda é uma gorjeta real a cair.</strong>",
   "stage_loading": "A carregar a demo…",
   "step1_h3": "Liga o teu Stripe",
   "step1_p": "Cria uma chave de API restrita no teu próprio painel do Stripe — dois minutos, totalmente guiado — e cola-a aqui. A app cria automaticamente o teu link de gorjetas de valor livre.",

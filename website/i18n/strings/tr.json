@@ -100,7 +100,7 @@
   "sec_h2": "Senin anahtarların, senin paran",
   "sec_kicker": "Güvenlik",
   "sec_lede": "Hesap yokken ve yalnızca Stripe ile, anahtarın ve bahşişlerin hiçbir zaman bir live.tips sunucusuna ulaşmaz: uygulama doğrudan api.stripe.com ile konuşur. (Ayrıca herkese açık döviz kurlarını çeker ve Google'ın Firebase yazılımını yükler; ikisi de anahtarını ya da bahşişlerini almaz.) Giriş yaparsan bağladığın anahtar yine cihazlarında kalır, ama bahşiş geçmişin — hayran adları ve mesajları dahil — diğer cihazların görebilsin diye sunucumuzda saklanır. Apple veya Google ile giriş yaparsan Stripe, ödemelerini sunucumuza da bildirir; bahşiş olmayanlardan hiçbir şey saklamayız. Diğer kullanıcılar geçmişini okuyamaz; işletmeci olarak biz teknik olarak okuyabiliriz, adlar ve mesajlar ise 24 ay sonra kaldırılır. Revolut, MobilePay veya Monzo'yu açarsan bu bahşişler, hesabın olmasa bile küçük bir açık kaynak aktarıcıdan geçer. Her iki durumda da para doğrudan hayranından kendi hesabına gider; biz ona asla dokunmayız.",
-  "stage_caption": "Bu, tarayıcında canlı çalışan gerçek görüntü motoru — performans sırasında her hayranın gördüğü, seyirciye dönük sahne. <strong>Her jeton gerçek bir bahşiş.</strong>",
+  "stage_caption": "Bu, tarayıcında canlı çalışan gerçek sahne — performans sırasında her hayranın gördüğü haliyle. <strong>Her jeton gerçek bir bahşiş.</strong>",
   "stage_loading": "Demo yükleniyor…",
   "step1_h3": "Stripe'ını bağla",
   "step1_p": "Kendi Stripe panelinde kısıtlı bir API anahtarı oluştur — iki dakika, baştan sona rehberli — ve yapıştır. Uygulama, hayranların dilediği kadar ödeyebileceği bahşiş bağlantını otomatik oluşturur.",

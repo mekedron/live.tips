@@ -100,7 +100,7 @@
   "sec_h2": "Jouw sleutels, jouw geld",
   "sec_kicker": "Beveiliging",
   "sec_lede": "Zonder account en met alleen Stripe bereiken je sleutel en je fooien nooit een live.tips-server: de app praat rechtstreeks met api.stripe.com. (Hij haalt ook openbare wisselkoersen op en laadt de Firebase-software van Google; geen van beide krijgt je sleutel of je fooien.) Log je in, dan blijft de sleutel die je koppelt nog steeds op je apparaten, maar wordt je fooiengeschiedenis — namen en berichten van fans inbegrepen — op onze server bewaard, zodat je andere apparaten die zien. Als je inlogt met Apple of Google, meldt Stripe je betalingen ook aan onze server; van betalingen die geen fooien zijn, slaan we niets op. Andere gebruikers kunnen je geschiedenis niet lezen; als beheerder kunnen wij dat technisch wel, en namen en berichten worden na 24 maanden verwijderd. Zet je Revolut, MobilePay of Monzo aan, dan gaan die fooien via een klein open-source-relay, ook zonder account. Hoe dan ook gaat het geld rechtstreeks van je fan naar je eigen rekening; wij raken het nooit aan.",
-  "stage_caption": "Dit is de echte renderer, live in je browser — het podium dat elke fan tijdens een set ziet. <strong>Elke munt is een echte fooi die binnenstroomt.</strong>",
+  "stage_caption": "Dit is het echte podium, live in je browser — precies zoals elke fan het tijdens een set ziet. <strong>Elke munt is een echte fooi die binnenstroomt.</strong>",
   "stage_loading": "Demo laden…",
   "step1_h3": "Koppel je Stripe",
   "step1_p": "Maak een beperkte API-sleutel aan in je eigen Stripe-dashboard — twee minuten, stap voor stap begeleid — en plak hem erin. De app maakt automatisch je fooienlink aan, waarbij fans zelf hun bedrag kiezen.",
