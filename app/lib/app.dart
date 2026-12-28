@@ -112,8 +112,8 @@ class LiveTipsApp extends ConsumerWidget {
 /// Routes to the right top-level screen — from the DEVICE's state, not from
 /// whether the active band happens to have a payment method.
 ///
-/// Welcome is the first-run pitch and nothing else: nobody signed in, nothing
-/// configured anywhere ([deviceIsSetUpProvider]). Every other "nothing set up
+/// Welcome is the first-run pitch and nothing else: nobody signed in, no profile
+/// named or configured ([deviceIsSetUpProvider]). Every other "nothing set up
 /// yet" state — a fresh cloud account with no bands, a half-created band, a
 /// band whose method never saved — renders INSIDE the shell, so the switcher,
 /// Settings, the account section and sign-out are always one tap away. A

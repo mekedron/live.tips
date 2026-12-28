@@ -1486,12 +1486,13 @@ final appStateProvider =
 /// Whether this device has anything set up at all — the question that
 /// decides whether the first-run pitch (WelcomeScreen) shows.
 ///
-/// True as soon as SOME band of the active profile has a payment method, or a
-/// cloud account is signed in, or the device knows a cloud account it could
-/// sign back into. Only a device where none of that holds is genuinely on its
-/// first run; everywhere else the artist has something to come back to, and
-/// must land in the shell where the switcher, Settings and sign-out live —
-/// never on a marketing page with no chrome.
+/// True as soon as SOME band of the active profile has a name or a payment
+/// method, or a cloud account is signed in, or the device knows a cloud account
+/// it could sign back into. Only a device where none of that holds is genuinely
+/// on its first run; everywhere else the artist has something to come back to,
+/// and must land in the shell where the switcher, Settings and sign-out live —
+/// never on a marketing page with no chrome. A name is enough: the artist typed
+/// it, and may have left the payment method for later.
 ///
 /// Deliberately NOT "what there is to put on screen" — that is
 /// [activeProfileRenderProvider]'s question. Conflating the two is how
@@ -1514,7 +1515,9 @@ final deviceIsSetUpProvider = Provider<bool>((ref) {
   ref.watch(repoRevisionProvider);
   final repo = ref.watch(accountDataRepositoryProvider);
   return app.accounts.any((a) =>
-      repo.readTipJar(a.id) != null || repo.readRelayJar(a.id) != null);
+      a.name.trim().isNotEmpty ||
+      repo.readTipJar(a.id) != null ||
+      repo.readRelayJar(a.id) != null);
 });
 
 /// What the ACTIVE profile has to put on screen — the other half of the
