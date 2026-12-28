@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/app.dart';
+import 'package:live_tips/core/currencies.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/domain/suggested_amounts.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/first_start/choose_way_screen.dart';
 import 'package:live_tips/features/first_start/no_way_screen.dart';
@@ -20,6 +22,7 @@ import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/onboarding/onboarding_details_screen.dart';
 import 'package:live_tips/features/onboarding/welcome_screen.dart';
+import 'package:live_tips/features/settings/suggested_amounts_screen.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/onboarding_draft.dart';
@@ -288,6 +291,58 @@ void main() {
     await tester.pumpAndSettle();
     double at(String name) => tester.getTopLeft(find.text(name)).dy;
     expect(at('France'), lessThan(at('Central African Republic')));
+  });
+
+  testWidgets('a new tip page has amounts that fit the currency',
+      (tester) async {
+    final calls = backend();
+    final container = await start(tester, region: 'HU', calls: calls);
+    await answerName(tester);
+    await passPractice(tester);
+    await tap(tester, 'Revolut');
+    await tester.enterText(find.byType(TextField), 'midnightfoxes');
+    await tester.pump();
+    await tap(tester, 'Continue');
+    expect(find.text('Your QR code is ready'), findsOneWidget);
+    expect(calls.argsFor('createJar')['suggestedAmounts'], {
+      'currency': 'huf',
+      'amounts': [80000, 200000, 400000],
+    });
+    expect(formatSuggestedAmounts(shownAmounts(container.read(appStateProvider))),
+        formatSuggestedAmounts(firstAmounts('huf')));
+  });
+
+  testWidgets('Thailand starts with 40, 100 and 200 baht', (tester) async {
+    final container = await start(tester, region: 'TH');
+    await answerName(tester);
+    await tester.pump(const Duration(seconds: 2));
+    final app = container.read(appStateProvider);
+    expect(shownAmounts(app),
+        SuggestedAmounts(currency: 'thb', amounts: const [4000, 10000, 20000]));
+
+    // Another country takes them along, and euro need none of their own.
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Thailand, Thai baht');
+    await tester.enterText(find.byType(TextField), 'finl');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Finland');
+    await tap(tester, 'Continue');
+    await tester.pump(const Duration(seconds: 2));
+    expect(container.read(appStateProvider).band.suggestedAmounts, isNull);
+  });
+
+  test('the first amounts are three the server takes, in every currency', () {
+    for (final currency in kNewFlowCurrencies) {
+      final (:min, :max) = SuggestedAmounts.limits(currency);
+      final amounts = firstAmounts(currency).amounts;
+      expect(amounts.toSet(), hasLength(3), reason: currency);
+      expect(amounts.every((a) => a >= min && a <= max), isTrue,
+          reason: currency);
+    }
+    for (final currency in ['eur', 'gbp', 'usd', 'jpy']) {
+      expect(firstAmounts(currency), SuggestedAmounts.usual(currency));
+    }
   });
 
   testWidgets('the first goal is the one of the practice tip, in the currency',

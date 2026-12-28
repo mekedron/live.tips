@@ -58,8 +58,8 @@ class _PracticeTipScreenState extends ConsumerState<PracticeTipScreen> {
   @override
   void initState() {
     super.initState();
-    // The jar may never come: no internet, or an old phone. The numbers above
-    // it still show the tip.
+    // The jar may never come, or never say that it is drawn: no internet, or
+    // an old phone. The numbers above it still show the tip.
     _hurry = Timer(const Duration(seconds: 25), _tip);
   }
 

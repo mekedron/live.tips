@@ -8,6 +8,7 @@ import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/suggested_amounts.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
@@ -16,7 +17,10 @@ import 'package:live_tips/features/first_start/qr_ready_screen.dart';
 import 'package:live_tips/features/first_start/set_summary_dialog.dart';
 import 'package:live_tips/features/first_start/practice_tip_screen.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
+import 'package:live_tips/features/first_start/start_flow.dart';
+import 'package:live_tips/features/first_start/way_field_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
+import 'package:live_tips/features/settings/suggested_amounts_screen.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/widgets/sign_in_sheet.dart';
@@ -59,16 +63,24 @@ void main() {
     NewFlow release = NewFlow.everyone,
     ArtistKind? kind,
     String? country,
+    String currency = 'eur',
     Size size = const Size(600, 1600),
   }) async {
-    calls = FakeCallables({'updateJar': (_) => {'ok': true}});
+    calls = FakeCallables({
+      'updateJarProfile': (_) => {'ok': true},
+      'createJar': (_) => {
+            'jarId': 'jar_new',
+            'secret': 'newsecret',
+            'tipUrl': 'https://live.tips/t/jar_new',
+          },
+    });
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final store = await seededStore(accountValues: {
       if (cards) LocalStore.kTipJarBase: jsonEncode(tipJar.toJson()),
-      if (revolut) LocalStore.kRelayJarBase: jsonEncode(page.toJson()),
+      if (revolut) LocalStore.kRelayJarBase: jsonEncode({...page.toJson(), 'currency': currency}),
     });
     if (country != null) {
       await store.saveAccountsRegistry(AccountsRegistry(accounts: [
@@ -83,7 +95,10 @@ void main() {
       overrides: [
         relayClientProvider.overrideWithValue(fakeRelayClient(calls)),
         localStoreProvider.overrideWithValue(store),
-        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        secureStoreProvider.overrideWithValue(FakeSecureStore({
+          if (revolut) 'relay_jar_secret_$kTestAccountId': 'sec',
+        })),
+        if (revolut) initialRelaySecretProvider.overrideWithValue('sec'),
         initialApiKeyProvider
             .overrideWithValue(cards ? 'rk_${'test'}_0123456789abcd' : null),
         newFlowReleaseProvider.overrideWithValue(release),
@@ -128,11 +143,23 @@ void main() {
       await show(tester, const SettingsScreen(), revolut: false, country: 'TR');
       expect(find.text('PAYMENT METHODS'), findsNothing);
       expect(find.text('Payment methods'), findsNothing);
+      expect(find.text('Suggested amounts'), findsNothing);
       expect(find.text('Add a way to get tipped'), findsNothing);
+    });
+    testWidgets('has no amounts before a way is set', (tester) async {
+      await show(tester, const SettingsScreen(), revolut: false, country: 'FI');
+      expect(find.text('Add a way to get tipped'), findsOneWidget);
+      expect(find.text('Suggested amounts'), findsNothing);
+    });
+    testWidgets('has them always with the switch off', (tester) async {
+      await show(tester, const SettingsScreen(),
+          revolut: false, release: NewFlow.off);
+      expect(find.text('Suggested amounts'), findsOneWidget);
     });
     testWidgets('keeps what is set there', (tester) async {
       await show(tester, const SettingsScreen(), country: 'TR');
       expect(find.text('@foxy'), findsOneWidget);
+      expect(find.text('Suggested amounts'), findsOneWidget);
     });
   });
 
@@ -178,6 +205,7 @@ void main() {
       expect(app(tester).activeAccount!.country, 'HU');
       expect(app(tester).currency, 'huf');
       expect(app(tester).band.lastGoalMinor, practiceAmount('huf') * 20);
+      expect(app(tester).band.suggestedAmounts, firstAmounts('huf'));
     });
 
     testWidgets('after that the ways and the currency stay', (tester) async {
@@ -208,6 +236,51 @@ void main() {
       expect(find.textContaining('Finland'), findsNothing);
       expect(find.text('Choose your country'), findsNothing);
     });
+  });
+
+  group('suggested amounts', () {
+    final own =
+        SuggestedAmounts(currency: 'eur', amounts: const [300, 700, 1500]);
+
+    Future<void> setOwn(WidgetTester tester, SuggestedAmounts amounts) =>
+        ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+            .read(appStateProvider.notifier)
+            .updateBand(app(tester).band.copyWith(suggestedAmounts: amounts));
+
+    testWidgets('go to the page that "Add a way" makes', (tester) async {
+      await show(tester,
+          const WayFieldScreen(way: TipMethod.revolut, add: true),
+          cards: true, revolut: false);
+      await setOwn(tester, own);
+      await tester.enterText(find.byType(TextField), 'foxy');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(calls.argsFor('createJar')['suggestedAmounts'], own.toJson());
+    });
+
+    for (final (release, usual) in [
+      (NewFlow.everyone, firstAmounts('huf')),
+      (NewFlow.off, SuggestedAmounts.usual('huf')),
+    ]) {
+      testWidgets('go back to the ones that fit: ${release.name}',
+          (tester) async {
+        await show(tester, const SettingsScreen(),
+            currency: 'huf', release: release);
+        await setOwn(
+            tester,
+            SuggestedAmounts(
+                currency: 'huf', amounts: const [100000, 300000, 500000]));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Suggested amounts'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Go back to the usual amounts'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SuggestedAmountsScreen), findsNothing);
+        expect(shownAmounts(app(tester)), usual);
+        expect(calls.argsFor('updateJarProfile')['suggestedAmounts'],
+            release == NewFlow.off ? isNull : usual.toJson());
+      });
+    }
   });
 
   group('adding a way', () {
