@@ -10,6 +10,7 @@ import { StripeApiError, StripeNetworkError } from "./stripe-api";
 import { clearConnectionTraces, lookupConnection, tearDownConnection } from "./stripe-custody";
 import { isValidBandId } from "./stripe-store";
 import { db } from "./store";
+import { isValidJarId } from "./validate";
 
 /**
  * Where the artist's Stripe account will POST events: the Hosting rewrite in
@@ -49,6 +50,16 @@ function requireBandId(data: Record<string, unknown>): string {
   return bandId;
 }
 
+/** Null when the caller names no connection: an older app, or a key the server
+ * holds, whose id no device knows. */
+function optionalConnectionId(data: Record<string, unknown>): string | null {
+  const connectionId = data["connectionId"] ?? null;
+  if (connectionId !== null && (typeof connectionId !== "string" || !isValidJarId(connectionId))) {
+    throw new HttpsError("invalid-argument", "connectionId is not a connection id");
+  }
+  return connectionId;
+}
+
 // ---------------------------------------------------------------------------
 // stripeConnect
 
@@ -67,9 +78,13 @@ export async function stripeConnectHandler(request: CallableRequest): Promise<ne
 // stripeDisconnect
 
 /**
- * {bandId, deactivateLink?} → both kinds of connection go. The server can clean
- * up at Stripe only while it holds the key. `strandedEndpoints` names a webhook
- * endpoint it did not remove; an app that removed it itself ignores that.
+ * {bandId, connectionId?, deactivateLink?} → both kinds of connection go. The
+ * server can clean up at Stripe only while it holds the key. `strandedEndpoints`
+ * names a webhook endpoint it did not remove; an app that removed it itself
+ * ignores that.
+ *
+ * `connectionId` is the connection the artist disconnects. When the band has
+ * another one by now, nothing is touched: `aborted`, reason `replaced`.
  */
 export async function stripeDisconnectHandler(
   request: CallableRequest,
@@ -77,6 +92,7 @@ export async function stripeDisconnectHandler(
   const uid = requireUid(request);
   const data = dataObject(request);
   const bandId = requireBandId(data);
+  const connectionId = optionalConnectionId(data);
   const deactivateLink = data["deactivateLink"] === true;
 
   const firestore = db();
@@ -84,6 +100,9 @@ export async function stripeDisconnectHandler(
   // deactivate the link of) a connection the real owner still relies on.
   await requireFreshSession(firestore, uid, request);
   const existing = await lookupConnection(uid, bandId);
+  if (connectionId !== null && existing !== null && existing.connectionId !== connectionId) {
+    throw new HttpsError("aborted", "this band was connected somewhere else just now", { reason: "replaced" });
+  }
   const strandedEndpoints: string[] = [];
   if (existing !== null) {
     const removed = await tearDownConnection(firestore, existing.connectionId, existing.doc, { deactivateLink });

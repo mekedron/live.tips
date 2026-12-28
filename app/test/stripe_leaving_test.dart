@@ -577,6 +577,27 @@ void main() {
         expect(find.byType(StripeKeyScreen), findsNothing);
       }
     });
+
+    testWidgets('a disconnect that comes too late, because another device has '
+        'connected the band again, does not say "disconnected"',
+        (tester) async {
+      final (w, phone) = await moved(tester, withKey: false);
+      await open(tester, phone, const StripeKeyScreen());
+      w.liveTips.before = (name) async {
+        if (name != 'stripeDisconnect') return;
+        await w.bandDoc().update({'stripeConnection.connectionId': 'conn_new'});
+      };
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect anyway'));
+      await settle(tester);
+      expect(find.textContaining('Stripe was not disconnected'),
+          findsOneWidget);
+      expect(find.text('Stripe disconnected'), findsNothing);
+      expect(find.byType(StripeKeyScreen), findsOneWidget);
+      expect(phone.app.hasStripe, isTrue);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+    });
   });
 
   group('"Clean up in Stripe" is kept', () {
@@ -1748,6 +1769,7 @@ void main() {
       expect(phone.app.accountId, StripeWorld.band);
       final before = await w.bandData('acc_two');
       final tipLink = phone.app.tipJar!.paymentLinkId;
+      final connectionId = phone.app.stripeConnection!.connectionId;
 
       final Future<KeptLeftovers?> done;
       if (at == 'the queue') {
@@ -1792,7 +1814,7 @@ void main() {
           (before['stripeConnection'] as Map)['connectionId']);
       expect(w.stripe.links['plink_song_b']!['active'], isTrue);
       expect(w.liveTips.argsOf('stripeDisconnect'),
-          [{'bandId': StripeWorld.band}]);
+          [{'bandId': StripeWorld.band, 'connectionId': connectionId}]);
 
       // And the band of the question is through with it.
       expect(await phone.key, isNull);

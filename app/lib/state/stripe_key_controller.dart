@@ -1284,7 +1284,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       }
       stranded = await ref
           .read(appStateProvider.notifier)
-          .disconnectStripe(data, bandId);
+          // The one from the start: another device may have connected the band
+          // again while Stripe was asked.
+          .disconnectStripe(data, bandId,
+              connectionId: connection?.connectionId);
     } catch (_) {
       if (attempt != null) {
         await leftovers.unclear(attempt, ask: resumes == null);

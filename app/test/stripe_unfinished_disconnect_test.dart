@@ -395,6 +395,124 @@ void main() {
     });
   });
 
+  group('another device connects the band again at the same moment', () {
+    /// Connected on the phone, and a laptop that has the key, too.
+    Future<(StripeWorld, StripeDevice, StripeDevice)> two() async {
+      final w = StripeWorld()..stripe.allow(key);
+      await w.addBand();
+      final phone = await w.device();
+      await phone.stripe.connect(key, draft: StripeDevice.draft);
+      await pumpEventQueue();
+      return (w, phone, await w.device(id: 'laptop'));
+    }
+
+    Future<String?> connectionNow(StripeWorld w) async =>
+        ((await w.bandData())['stripeConnection'] as Map?)?['connectionId']
+            as String?;
+
+    /// Right before the server gets the disconnect.
+    void connectsBeforeTheCall(StripeWorld w, StripeDevice laptop) {
+      w.liveTips.before = (name) async {
+        if (name != 'stripeDisconnect') return;
+        w.liveTips.before = null;
+        await laptop.stripe.connect(key, draft: StripeDevice.draft);
+      };
+    }
+
+    test('the new connection stays, and the phone changes nothing', () async {
+      final (w, phone, laptop) = await two();
+      final before = await connectionNow(w);
+      connectsBeforeTheCall(w, laptop);
+
+      await expectLater(
+          phone.stripe.disconnect(StripeWorld.band), throwsA(anything));
+      await pumpEventQueue(times: 60);
+
+      expect(w.liveTips.argsOf('stripeDisconnect'),
+          [{'bandId': StripeWorld.band, 'connectionId': before}]);
+      expect(await connectionNow(w), allOf(isNotNull, isNot(before)));
+      expect(phone.app.stripeConnection?.connectionId, await connectionNow(w));
+      expect(await phone.key, key);
+      expect(w.stripe.endpoints, hasLength(1));
+      // The laptop has switched the same link on again.
+      await expectConnected(w, phone);
+      await expectConnected(w, laptop);
+
+      // The next one is about the new connection.
+      await phone.stripe.disconnect(StripeWorld.band);
+      await pumpEventQueue();
+      await expectFinished(w, phone);
+    });
+
+    test('while Stripe is asked: the shared tip link is off, and Home says so',
+        () async {
+      final (w, phone, laptop) = await two();
+      final before = await connectionNow(w);
+      w.stripe.onWrite = () async {
+        w.stripe.onWrite = null;
+        await laptop.stripe.connect(key, draft: StripeDevice.draft);
+      };
+
+      await expectLater(phone.stripe.disconnect(StripeWorld.band),
+          throwsA(isA<StripeTipLinkOff>()));
+      await pumpEventQueue(times: 60);
+
+      expect(await connectionNow(w), allOf(isNotNull, isNot(before)));
+      expect(linkWorks(w), isFalse);
+      expect(await phone.key, key);
+      expect(phone.app.hasStripe, isTrue);
+      expect(phone.app.tipLinkOff, isTrue);
+      final again = await restart(w, phone);
+      expect(again.app.tipLinkOff, isTrue);
+      expect(w.liveTips.argsOf('stripeDisconnect'), hasLength(1));
+
+      // Both ways out of the notice on Home work.
+      await again.stripe.connect(key, draft: StripeDevice.draft);
+      await pumpEventQueue();
+      await expectConnected(w, again);
+    });
+
+    test('while the app finishes by itself: one try, no loop', () async {
+      final (w, phone) = await cutOff();
+      online(w);
+      final laptop = await w.device(id: 'laptop');
+      final before = await connectionNow(w);
+      connectsBeforeTheCall(w, laptop);
+
+      final again = await restart(w, phone);
+      await pumpEventQueue(times: 200);
+      expect(w.liveTips.argsOf('stripeDisconnect'), hasLength(1));
+      expect(await connectionNow(w), allOf(isNotNull, isNot(before)));
+
+      await again.stripe.settleLeftovers(ask: true);
+      final last = await restart(w, again);
+      expect(w.liveTips.argsOf('stripeDisconnect'), hasLength(1));
+      await expectConnected(w, last);
+    });
+
+    test('a key the server still holds has no id to name', () async {
+      final w = StripeWorld()
+        ..stripe.allow(other)
+        ..liveTips.serverKey = other;
+      await w.addBand(
+          link: w.stripe.addLink(), connection: StripeWorld.onServer('wxyz'));
+      final phone = await w.device();
+      await phone.stripe.disconnect(StripeWorld.band);
+      expect(w.liveTips.argsOf('stripeDisconnect'),
+          [{'bandId': StripeWorld.band}]);
+    });
+
+    test('a guest names the connection the new key takes the place of',
+        () async {
+      final (w, _, _) = await two();
+      final before = await connectionNow(w);
+      final guest = await w.device(id: 'guest', guest: true);
+      await guest.stripe.connect(key, draft: StripeDevice.draft);
+      expect(w.liveTips.argsOf('stripeDisconnect'),
+          [{'bandId': StripeWorld.band, 'connectionId': before}]);
+    });
+  });
+
   group('an artist who goes for a key', () {
     const launcher = MethodChannel('plugins.flutter.io/url_launcher');
 

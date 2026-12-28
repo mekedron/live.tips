@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cache_first_firestore.dart';
 import 'helpers.dart';
+import 'stripe_world.dart' show hookRefusal;
 
 const _uid = 'uid_1';
 const _bandId = 'acc_cloud';
@@ -512,6 +513,21 @@ void main() {
     expect(custodyCalls.single.$2, {'bandId': _bandId});
     expect(repo.readStripeConnection(_bandId), isNull);
     expect(await repo.readApiKey(_bandId), 'rk_live_0001');
+  });
+
+  test('disconnectStripe names the connection it is about, and a refusal '
+      'changes nothing here', () async {
+    await bandDoc().set(onDevices);
+    final repo = makeRepo();
+    await pumpEventQueue();
+    custodyError = hookRefusal('replaced');
+
+    await expectLater(
+        repo.disconnectStripe(_bandId, connectionId: 'conn_old'),
+        throwsA(isA<StripeApiException>()));
+    expect(custodyCalls.single.$2,
+        {'bandId': _bandId, 'connectionId': 'conn_old'});
+    expect(repo.readStripeConnection(_bandId), isNotNull);
   });
 
   test('a failed disconnect is not a disconnect', () async {

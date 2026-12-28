@@ -272,7 +272,7 @@ Stripe with it:
    Both return `{…, hasMore, nextCursor}` where `nextCursor` is the last
    RAW item's id — a page can sanitize to nothing (a busy QR night is a
    page of card-not-present charges) and the loop must still advance.
-4. `stripeDisconnect {bandId, deactivateLink?}` deletes the webhook endpoint
+4. `stripeDisconnect {bandId, connectionId?, deactivateLink?}` deletes the webhook endpoint
    from the artist's dashboard (best effort — a revoked key must not strand
    our cleanup), optionally deactivates the payment link, and deletes the
    ciphertext and pointer. Idempotent.
@@ -428,7 +428,10 @@ A refusal carries `details.reason`.
    not stored yet, send it again.
 
 `stripeDisconnect` returns `strandedEndpoints`: endpoints that are still
-registered at Stripe, because the server has no key to remove them with.
+registered at Stripe, because the server has no key to remove them with. The
+app names the connection it means in `connectionId`. If the band has another
+one by now, nothing is touched: `aborted`, reason `replaced`. Without
+`connectionId`, as older apps call it, the current connection goes.
 `stripeProxy` answers `listEvents` and `listTips` of such a band with nothing
 and refuses the rest with reason `update-app`, and so does `stripeConnect`.
 

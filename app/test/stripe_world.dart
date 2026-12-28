@@ -527,6 +527,11 @@ class FakeLiveTips {
       case 'stripeProxy' when serverKey != null:
         return _proxy(args);
       case 'stripeDisconnect':
+        // stripe-connect.ts: a named connection that is not the current one.
+        final named = args['connectionId'];
+        if (named != null && now != null && now['connectionId'] != named) {
+          throw _Refused('replaced');
+        }
         await band.update({'stripeConnection': FieldValue.delete()});
         return {'ok': true, 'strandedEndpoints': stranded};
       case 'stripeCatchUp':
