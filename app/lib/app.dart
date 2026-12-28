@@ -11,6 +11,7 @@ import 'features/account/cloud_upload_offer.dart';
 import 'features/account/deep_link_gate.dart';
 import 'features/account/device_session_guard.dart';
 import 'features/account/redirect_sign_in_gate.dart';
+import 'features/first_start/start_welcome_screen.dart';
 import 'features/live/stage/stage_overlay.dart';
 import 'features/notifications/push_token_guard.dart';
 import 'features/onboarding/profile_pick_screen.dart';
@@ -171,7 +172,9 @@ class RootGate extends ConsumerWidget {
     final setUp = ref.watch(deviceIsSetUpProvider);
     final render = ref.watch(activeProfileRenderProvider);
     final screen = !setUp
-        ? const WelcomeScreen()
+        ? ref.watch(newFlowProvider)
+            ? const StartWelcomeScreen()
+            : const WelcomeScreen()
         : render == ProfileRender.pick || render == ProfileRender.create
         ? const ProfilePickScreen(asRoot: true)
         : app.stripeNeedsJar

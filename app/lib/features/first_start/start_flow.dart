@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/countries.dart';
+import '../../domain/relay_jar.dart';
+import '../../domain/tip_method.dart';
+import '../../state/onboarding_draft.dart';
+import '../../state/providers.dart';
+import '../onboarding/onboarding_flow.dart';
+import 'choose_way_screen.dart';
+
+/// The second question, or straight to the only way that works in [country].
+void pushWayChoice(BuildContext context, WidgetRef ref, String country) {
+  final ways = waysToGetTipped(country);
+  if (ways.length == 1) {
+    startWithWay(context, ref, ways.single);
+  } else {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ChooseWayScreen(ways: ways),
+    ));
+  }
+}
+
+/// Goes on with [way] alone. What was typed for another one before is dropped,
+/// so that it does not end up behind the QR code.
+void startWithWay(BuildContext context, WidgetRef ref, TipMethod way) {
+  ref.read(onboardingDraftProvider.notifier).update((d) => OnboardingDraft(
+        name: d.name,
+        currency: d.currency,
+        thankYouMessage: d.thankYouMessage,
+        methods: {way},
+        revolutUsername: way == TipMethod.revolut ? d.revolutUsername : null,
+        mobilepayBoxId: way == TipMethod.mobilepay ? d.mobilepayBoxId : null,
+        monzoUsername: way == TipMethod.monzo ? d.monzoUsername : null,
+      ));
+  pushOnboardingStep(context, ref);
+}
+
+/// What the tip page holds for [way], or null when it is not on it.
+String? valueOnPage(RelayJar? page, TipMethod way) => switch (way) {
+      TipMethod.revolut =>
+        (page?.hasRevolut ?? false) ? page!.revolutUsername : null,
+      TipMethod.mobilepay =>
+        (page?.hasMobilePay ?? false) ? page!.mobilepayBoxId : null,
+      TipMethod.monzo => (page?.hasMonzo ?? false) ? page!.monzoUsername : null,
+      TipMethod.stripe => null,
+    };
+
+bool hasWay(AppState app, TipMethod way) => way == TipMethod.stripe
+    ? app.hasStripe
+    : valueOnPage(app.relayJar, way) != null;
+
+/// The ways the open profile has or could add in its country.
+List<TipMethod> waysOf(AppState app) {
+  final possible = waysToGetTipped(app.activeAccount?.country);
+  return [
+    for (final way in [...TipMethod.relayMethods, TipMethod.stripe])
+      if (possible.contains(way) || hasWay(app, way)) way,
+  ];
+}
