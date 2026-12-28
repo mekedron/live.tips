@@ -26,7 +26,7 @@ păstrăm numele atâta timp cât păstrezi trupa” decât să pretindem că nu
 - **Dacă te autentifici, îți putem vedea adresa de e-mail.** Cu Autentificare cu Apple o poți ascunde. O
   folosim doar ca să îți scriem despre serviciul în sine, niciodată pentru marketing.
 - **Nu-ți atingem niciodată banii.** Bacșișurile ajung direct de la fan în contul propriu de
-  Stripe, Revolut, MobilePay sau Monzo al artistului. Nu există niciodată vreun sold live.tips.
+  Stripe, Revolut, Vipps (anterior MobilePay) sau Monzo al artistului. Nu există niciodată vreun sold live.tips.
 - **Fără cont și doar cu Stripe, cheia ta și bacșișurile tale nu ajung niciodată la un server
   live.tips.** Dacă te autentifici, bacșișurile tale trec prin noi, ca să le putem pune pe
   celelalte dispozitive ale tale. Acesta este prețul onest al autentificării și este descris în
@@ -40,7 +40,7 @@ păstrăm numele atâta timp cât păstrezi trupa” decât să pretindem că nu
   trimis către un dispozitiv care nu le-a activat niciodată, iar unui dispozitiv fără cont nu i se
   trimite niciodată vreuna.
 - Serverele pe care le rulăm sunt pe Firebase-ul Google. Ele există dacă un artist activează Revolut,
-  MobilePay sau Monzo — sau dacă se autentifică. Autentificarea în sine (Firebase Authentication) este
+  Vipps sau Monzo — sau dacă se autentifică. Autentificarea în sine (Firebase Authentication) este
   prelucrată în **Statele Unite**.
 
 ## Cine răspunde pentru ce
@@ -120,7 +120,7 @@ Aplicația rulează **pe dispozitivul artistului**, iar tot ce știe se află ac
   poate include datele aplicației. De asemenea, poți revoca oricând cheia în Stripe. Nu există copie
   de rezervă în cloud la noi.
 
-**Doar cu Stripe, noi nu primim niciodată nimic din toate acestea.** Dacă activezi Revolut, MobilePay
+**Doar cu Stripe, noi nu primim niciodată nimic din toate acestea.** Dacă activezi Revolut, Vipps
 sau Monzo, se creează o pagină de bacșiș pe serverul nostru, vezi *Releul*. Aplicația în sine este
 livrată fără SDK de analitică, fără raportare a erorilor și fără cod publicitar — niciunul, nici măcar
 dezactivat. Singurul adaos este în **versiunea de browser**, unde pagina care încarcă aplicația
@@ -419,11 +419,11 @@ Cum ajung bacșișurile la tine depinde de mod:
 - **Cât timp încă păstrăm o cheie anterioară**, aplicația citește bacșișurile din Stripe prin
   serverul nostru.
 
-## Releul — doar dacă Revolut, MobilePay sau Monzo sunt activate
+## Releul — doar dacă Revolut, Vipps sau Monzo sunt activate
 
 Configurațiile doar-Stripe fără cont nu ating niciodată acest lucru.
 
-Revolut, MobilePay și Monzo nu oferă nicio modalitate prin care o aplicație să confirme că o plată a
+Revolut, Vipps și Monzo nu oferă nicio modalitate prin care o aplicație să confirme că o plată a
 avut loc, așa că acele bacșișuri sunt rutate printr-un mic releu open-source pe care îl rulăm pe
 **Firebase** — Cloud Functions și Firestore în `europe-west1`, cu pagina de bacșiș a fanului servită
 de la **`tip.live.tips/t/<id>`**. El nu atinge niciodată banii. Pentru ca dispozitivul tău să poată
@@ -434,7 +434,7 @@ nume și fără e-mail. Iată tot ce prelucrează releul.
 
 Crearea unei pagini de bacșiș stochează **numele afișat al artistului, mesajul lui public, moneda lui
 și identificatorii de plată pe care a ales să îi publice** (linkul lui de plată Stripe, numele de
-utilizator Revolut, Box ID-ul MobilePay, numele de utilizator Monzo) și, dacă cererile de melodii sunt
+utilizator Revolut, Box ID-ul Vipps, numele de utilizator Monzo) și, dacă cererile de melodii sunt
 activate, **lista lui publică de melodii și prețurile pe fiecare melodie**. Toate sunt informații pe
 care artistul le publică oricum, în mod deliberat, către fani.
 
@@ -473,7 +473,7 @@ Unde ajunge acel text scris de fan, și pentru cât timp, depinde de dacă artis
   timp cât trăiește trupa**, cu excepția faptului că **numele și mesajul tău sunt eliminate după 24 de
   luni**. În același istoric se păstrează și bacșișurile cu cardul. Furnizorul de plăți al artistului
   își păstrează propriile înregistrări.
-- Numele și mesajul tău sunt puse și în **nota de plată** care se deschide în Revolut, MobilePay sau
+- Numele și mesajul tău sunt puse și în **nota de plată** care se deschide în Revolut, Vipps sau
   Monzo — așa află artistul cine i-a lăsat bacșiș. Acele companii le prelucrează apoi conform propriilor
   politici de confidențialitate.
 - Releul nu păstrează **niciun registru al bacșișurilor între artiști**. Nu îți poate arăta nici ție,
@@ -515,7 +515,7 @@ să știm dacă lucrul acesta este folosit măcar. Este un număr. Nu conține d
 | **Resend** | Adresa de e-mail, numele și textul unui mesaj pe care îl trimitem unui utilizator autentificat | Trimiterea de e-mailuri de la live.tips |
 | **GitHub** | IP-ul și user-agentul oricui încarcă acest site | Găzduirea site-ului |
 | **Serviciul de push al browserului / telefonului tău** (de ex. cel al Google pentru Chrome) | Un token de push și conținutul notificării, dacă ai activat notificările | Livrarea notificărilor push |
-| **Revolut / MobilePay / Monzo** | Orice face fanul în propria lor aplicație, inclusiv nota de plată | Acele metode de plată |
+| **Revolut / Vipps / Monzo** | Orice face fanul în propria lor aplicație, inclusiv nota de plată | Acele metode de plată |
 
 Nu vindem nimic nimănui, iar pe acea listă nu mai există nimeni altcineva.
 

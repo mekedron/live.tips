@@ -65,7 +65,7 @@ as chaves que restarem.
 
 São dois, e ambos são mínimos.
 
-**O relé** existe porque a Revolut, a MobilePay e o Monzo não podem ser conduzidos a partir
+**O relé** existe porque a Revolut, a Vipps e o Monzo não podem ser conduzidos a partir
 de um navegador da forma como a Stripe pode. É usado mesmo que não tenhas conta. Ativá-los liga um punhado de funções
 Firebase que servem a tua página de gorjetas em `tip.live.tips`. Guarda o perfil
 público da tua página de gorjetas — o nome de apresentação e os identificadores de
@@ -91,7 +91,7 @@ apenas com Stripe e sem conta não depende de nenhum.
 
 A app continua a arrancar num perfil que vive apenas no dispositivo, tal como
 sempre foi: o teu mealheiro, a tua chave e o teu histórico de gorjetas estão no
-dispositivo. (Se ativares a Revolut, a MobilePay ou o Monzo, o relé acima guarda também a
+dispositivo. (Se ativares a Revolut, a Vipps ou o Monzo, o relé acima guarda também a
 tua página de gorjetas.) Não há nada para subscrever.
 
 Iniciar sessão — com a Apple, com a Google ou como convidado — é agora possível, e existe por

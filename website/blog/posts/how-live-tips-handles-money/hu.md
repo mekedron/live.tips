@@ -67,7 +67,7 @@ napot, amely után töröljük a megmaradt kulcsokat.
 
 Kettő van, és mindkettő minimális.
 
-**A továbbító** azért létezik, mert a Revolut, a MobilePay és a Monzo nem vezérelhető
+**A továbbító** azért létezik, mert a Revolut, a Vipps és a Monzo nem vezérelhető
 böngészőből úgy, ahogy a Stripe. Akkor is használatban van, ha nincs fiókod. A
 bekapcsolásuk elindít egy maroknyi
 Firebase-függvényt, amelyek a `tip.live.tips` címen szolgálják ki a borravalós
@@ -95,7 +95,7 @@ használó, fiók nélküli beállítás egyikre sem támaszkodik.
 
 Az app továbbra is egy eszközhelyi profillal indul, ugyanúgy, ahogy mindig is: a
 borravalós perselyed, a kulcsod és a borravaló-előzményeid az eszközön élnek. (Ha
-bekapcsolod a Revolutot, a MobilePayt vagy a Monzót, a fenti továbbító a borravalós
+bekapcsolod a Revolutot, a Vippset vagy a Monzót, a fenti továbbító a borravalós
 oldaladat is tárolja.) Nincs mire regisztrálni.
 
 A bejelentkezés — Apple-lel, Google-lel vagy vendégként — most már lehetséges, és egyetlen

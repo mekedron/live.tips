@@ -70,7 +70,7 @@ wir die Schlüssel löschen, die übrig sind.
 
 Es sind zwei, und beide sind minimal.
 
-**Das Relay** existiert, weil sich Revolut, MobilePay und Monzo nicht so aus einem Browser
+**Das Relay** existiert, weil sich Revolut, Vipps und Monzo nicht so aus einem Browser
 steuern lassen wie Stripe. Es wird auch dann genutzt, wenn du kein Konto hast. Aktivierst
 du diese Methoden, schaltet das eine Handvoll
 Firebase-Funktionen ein, die deine Trinkgeld-Seite unter `tip.live.tips` ausliefern.
@@ -98,7 +98,7 @@ eine reine Stripe-Konfiguration ohne Konto hängt von keinem ab.
 
 Die App startet weiterhin in ein gerätelokales Profil – genau das, was sie immer
 war: deine Trinkgeld-Kasse, dein Schlüssel und deine Trinkgeld-Historie liegen auf
-dem Gerät. (Schaltest du Revolut, MobilePay oder Monzo ein, hält das Relay von oben auch
+dem Gerät. (Schaltest du Revolut, Vipps oder Monzo ein, hält das Relay von oben auch
 deine Trinkgeld-Seite.) Es gibt nichts, wofür man sich anmelden müsste.
 
 Sich anzumelden – mit Apple, mit Google oder als Gast – ist jetzt möglich, und es gibt das aus

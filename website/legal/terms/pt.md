@@ -19,14 +19,14 @@ as regras sobre o conteúdo aplicam-se a todas as pessoas que usam o serviço al
 Se atua com o live.tips, tem de ter **pelo menos 18 anos**, ou ter o consentimento do seu pai, da sua
 mãe ou do seu tutor.
 
-O live.tips é um **projeto independente**. Não está afiliado à Stripe, à Revolut, à Vipps MobilePay, ao
+O live.tips é um **projeto independente**. Não está afiliado à Stripe, à Revolut, à Vipps (anteriormente MobilePay), ao
 Monzo, à Apple, à Google nem à Cloudflare, nem é apoiado ou patrocinado por nenhum deles. Os seus nomes e marcas
 pertencem aos respetivos titulares e são usados aqui apenas para identificar os seus serviços.
 
 ## O que o live.tips é
 
 O live.tips é **software que você próprio executa**. Transforma a sua própria conta Stripe
-(ou Revolut, MobilePay, Monzo) num frasco de gorjetas ao vivo, com um código QR e um ecrã
+(ou Revolut, Vipps, Monzo) num frasco de gorjetas ao vivo, com um código QR e um ecrã
 que se enche à medida que os fãs dão gorjeta.
 
 ## O que o live.tips não é
@@ -44,7 +44,7 @@ Concretamente, isto significa:
 - **Não podemos congelar, reverter nem recuperar** qualquer pagamento. Se um artista tiver sessão
   iniciada, o nosso servidor pode ler e guardar **registos** das suas gorjetas, mas nunca o dinheiro
   em si.
-- A sua relação quanto ao dinheiro em si é com a **Stripe, a Revolut, o MobilePay ou o
+- A sua relação quanto ao dinheiro em si é com a **Stripe, a Revolut, o Vipps ou o
   Monzo**, ao abrigo dos termos deles — não connosco.
 
 ## As gorjetas são pagamentos por uma atuação
@@ -95,7 +95,7 @@ Se tiver uma conta:
 
 - **A sua própria conta de pagamento** — mantê-la em situação regular, cumprir as regras do seu
   prestador e usar um tipo de conta que essas regras permitam para atuar. **As contas pessoais Revolut
-  e Monzo e a MobilePay Box destinam-se a uso privado, não a uso comercial.** Se atua para obter
+  e Monzo e a Vipps Box destinam-se a uso privado, não a uso comercial.** Se atua para obter
   rendimento, use um produto para empresas ou receba o pagamento através da Stripe. O seu prestador pode
   restringir uma conta que viole os seus termos.
 - **Os seus impostos.** As gorjetas podem ser rendimento tributável, e apurar e declarar o que deve é
@@ -156,7 +156,7 @@ Se tiver uma conta:
 
 ## Gorjetas não verificadas — leia esta
 
-A Revolut, o MobilePay e o Monzo não dão a uma app **nenhuma forma de confirmar que um
+A Revolut, o Vipps e o Monzo não dão a uma app **nenhuma forma de confirmar que um
 pagamento aconteceu realmente**. Uma gorjeta enviada através desses métodos aparece no ecrã
 do artista **no momento em que o fã submete o formulário** — quer venha depois a concretizar
 o pagamento, quer não.
@@ -165,7 +165,7 @@ O live.tips assinala estas gorjetas como **não verificadas**, e é exatamente i
 significam: *alguém disse que pagou.* São um efeito de palco, não um recibo.
 
 **Nunca trate uma gorjeta não verificada como prova de pagamento.** Os artistas devem
-reconciliá-las na sua própria app Revolut, MobilePay ou Monzo. As gorjetas via Stripe são as
+reconciliá-las na sua própria app Revolut, Vipps ou Monzo. As gorjetas via Stripe são as
 únicas que o live.tips consegue efetivamente confirmar, e é por isso que a Stripe é o método
 recomendado.
 
@@ -245,7 +245,7 @@ O live.tips é gratuito. **Na medida em que a lei o permita, não somos respons�
 decorrentes da sua utilização do live.tips. Isso inclui gorjetas falhadas, atrasadas, duplicadas ou não
 entregues; gorjetas mostradas como não verificadas que nunca foram pagas; dados que não sincronizaram,
 ou que se foram com uma conta que não conseguiu recuperar; perda de rendimento; um dispositivo que
-falhou em palco; os atos, as interrupções ou as decisões da Stripe, da Revolut, do MobilePay, do Monzo,
+falhou em palco; os atos, as interrupções ou as decisões da Stripe, da Revolut, do Vipps, do Monzo,
 da Google, da Apple, da Cloudflare ou do GitHub; e tudo o que tenha perdido por ter confiado num número
 num ecrã.
 

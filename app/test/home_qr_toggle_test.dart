@@ -60,7 +60,7 @@ void main() {
     expect(find.text('Stripe only'), findsOneWidget);
     expect(
       find.text(
-        'Fans pick Stripe, Revolut, MobilePay or Monzo on your tip page.',
+        'Fans pick Stripe, Revolut, Vipps or Monzo on your tip page.',
       ),
       findsOneWidget,
     );
@@ -75,7 +75,7 @@ void main() {
     expect(localStore.readBandSettings(kTestAccountId).qrMode, QrMode.stripe);
     expect(
       find.text(
-        'Fans pick Stripe, Revolut, MobilePay or Monzo on your tip page.',
+        'Fans pick Stripe, Revolut, Vipps or Monzo on your tip page.',
       ),
       findsNothing,
     );

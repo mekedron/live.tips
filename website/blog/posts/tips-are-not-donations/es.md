@@ -211,7 +211,7 @@ porque descarta una tercera cosa que la gente confunde con ambas: Stripe no hace
 *«procesamiento de pagos para transmisión de dinero personal o entre pares (por
 ejemplo, enviar dinero entre amigos)»*. Una propina tampoco es un regalo entre
 amigos. Si quieres esa vía — un aficionado que simplemente te manda dinero, de
-persona a persona — eso es lo que hacen Revolut o MobilePay, aunque sus productos
+persona a persona — eso es lo que hacen Revolut o Vipps, aunque sus productos
 personales son para uso privado, no para actuaciones pagadas. Esos viven
 [enteramente fuera de Stripe](post:one-qr-code-every-payment-method) en nuestra app.
 

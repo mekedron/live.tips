@@ -75,16 +75,16 @@ Ez a fix összeg az, ami csendben tönkreteszi a kis borravalókat. A feldolgoz�
 természeténél fogva kicsi. Egy kártyás borravaló mindig kicsit könnyebben ér földet,
 mint ahogy elhajították.
 
-**Egy Revoluton vagy MobilePayen belüli utalásban nincs kártyafeldolgozó.** A rajongód
+**Egy Revoluton vagy Vippsen belüli utalásban nincs kártyafeldolgozó.** A rajongód
 megnyitja a saját alkalmazását, és elküldi neked a pénzt. 2026 júliusában a Revolut azt
-írta, hogy a személyes felhasználói közötti utalások ingyenesek, a MobilePay pedig
+írta, hogy a személyes felhasználói közötti utalások ingyenesek, a Vipps pedig
 Finnországban ugyanezt mondta a €400 alatti személyes utalásokról.
 
 Ehhez tartozik egy valódi csillag. **Ezek az ingyenes árak magáncélú használatra
-vonatkoznak.** A MobilePay azt mondja, hogy a Box csak magáncélra használható, a személyes
+vonatkoznak.** A Vipps azt mondja, hogy a Box csak magáncélra használható, a személyes
 Revolut- és Monzo-fiókok pedig nem üzleti célra valók. Ha jövedelemszerzés céljából lépsz
 fel, használj üzleti terméket, amelynek saját díjai vannak, vagy fogadd a fizetést a
-Stripe-on keresztül — a MobilePay is fogadható így. A szolgáltató korlátozhatja azt a
+Stripe-on keresztül — a Vipps is fogadható így. A szolgáltató korlátozhatja azt a
 fiókot, amely megszegi a feltételeit.
 
 Ezért nézd meg, rád mi vonatkozik, mielőtt arra számítasz, hogy egy €5-ös borravaló €5-ként
@@ -120,7 +120,7 @@ Itt a másik dolog, amit egy online platform valójában nem tud megoldani, mert
 ered, amik ők maguk.
 
 Ahhoz, hogy Revolutos borravalót fogadj a live.tips-szel, beírod az alkalmazásba a
-`@username`-edet. Ahhoz, hogy MobilePayt fogadj, beilleszted a Boxod linkjét. A mi
+`@username`-edet. Ahhoz, hogy Vippset fogadj, beilleszted a Boxod linkjét. A mi
 oldalunkon ennyi az egész integráció. Nincs live.tips-fiók, mi nem ellenőrizzük a
 személyazonosságodat, nincs várakozás egy megerősítő e-mailre —
 másodpercek, hangpróba közben, állva, a telefonon, amit amúgy is a kezedben tartasz.
@@ -130,7 +130,7 @@ lustaságból hiányzik. Az ő modelljük az, hogy tudják: egy fizetés megtör
 alkalmazás pedig nem láthat egy olyan fizetést, amit két ember egymásnak intéz.
 
 És pontosan itt kell őszintének lennünk veled. **A live.tips sem tudhatja, hogy
-megtörtént.** A Revolutnak és a MobilePaynek nincs módja megerősíteni egy fizetést,
+megtörtént.** A Revolutnak és a Vippsnek nincs módja megerősíteni egy fizetést,
 így azok a borravalók a színpadi képernyődön *nem megerősítve* jelöléssel bukkannak
 fel: akkor jelennek meg, amikor a rajongó elküldi az űrlapot, akár befejezi a
 fizetést, akár nem. A saját banki alkalmazásod alapján egyezteted őket. Ez az ára
@@ -155,18 +155,18 @@ pénzzel a live.tips](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Részesedés a borravalóból** | semmi | semmi | 5% | borravalónkénti díj, a rajongó borravalójához adva |
-| **Feldolgozási díj** | a Stripe-é; Revolutnál / MobilePaynél annyi, amennyibe a fióktípusod kerül | a Stripe-é / PayPalé, mindig | a Stripe-é, + 0.5% kifizetés | a feldolgozóé |
+| **Feldolgozási díj** | a Stripe-é; Revolutnál / Vippsnél annyi, amennyibe a fióktípusod kerül | a Stripe-é / PayPalé, mindig | a Stripe-é, + 0.5% kifizetés | a feldolgozóé |
 | **Ki tartja a pénzedet** | senki | senki | Buy Me a Coffee | TipTopJar |
 | **Mikor kapod meg** | ahogy a borravaló elszámolódik | ahogy a borravaló elszámolódik | $10 után, első kifizetés 7–14 nap | 3–5 munkanap, vagy $9.99/hó az aznapiért |
 | **Indulási költség** | ingyenes | ingyenes | ingyenes | $9.99 beállítási díj |
 | **Fiók az eszköznél** | opcionális | kötelező | kötelező | kötelező, plusz egy személyazonosság-ellenőrzés |
 | **Persely, amit lát a közönség** | igen | nem találtuk | nem találtuk | nem találtuk |
-| **Revolut / MobilePay** | igen | nem találtuk | nem találtuk | nem találtuk |
+| **Revolut / Vipps** | igen | nem találtuk | nem találtuk | nem találtuk |
 | **Nyílt forráskód** | MIT | nem | nem | nem |
 
 </div>
 
-A díjak, kifizetési feltételek és funkciók úgy, ahogy az egyes szolgáltatások saját nyilvános oldalai 2026 júliusában leírták őket; a „nem találtuk" azt jelenti, hogy ott nem láttuk, nem azt, hogy nem létezik. A Revolut és a MobilePay személyes utalásokra vonatkozó árai csak magáncélú használatra érvényesek. A live.tips egyik szolgáltatással sem áll kapcsolatban. Az árak változnak; menj, és ellenőrizd őket magad, ahelyett, hogy egy versenytárs szavát vennéd.
+A díjak, kifizetési feltételek és funkciók úgy, ahogy az egyes szolgáltatások saját nyilvános oldalai 2026 júliusában leírták őket; a „nem találtuk" azt jelenti, hogy ott nem láttuk, nem azt, hogy nem létezik. A Revolut és a Vipps személyes utalásokra vonatkozó árai csak magáncélú használatra érvényesek. A live.tips egyik szolgáltatással sem áll kapcsolatban. Az árak változnak; menj, és ellenőrizd őket magad, ahelyett, hogy egy versenytárs szavát vennéd.
 {: .footnote }
 
 ## Mikor ne használd a live.tips-et

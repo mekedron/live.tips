@@ -28,7 +28,7 @@ yanılmaktansa, "grubunuzu tuttuğunuz sürece adınızı saklıyoruz" demeyi te
   gizleyebilirsiniz. Adresi yalnızca hizmetin kendisi hakkında size yazmak için kullanırız,
   asla pazarlama için değil.
 - **Paranıza asla dokunmayız.** Bahşişler doğrudan hayrandan sanatçının kendi Stripe,
-  Revolut, MobilePay veya Monzo hesabına gider. Hiçbir zaman bir live.tips bakiyesi yoktur.
+  Revolut, Vipps (eski adıyla MobilePay) veya Monzo hesabına gider. Hiçbir zaman bir live.tips bakiyesi yoktur.
 - **Hesap yokken ve yalnızca Stripe ile, anahtarınız ve bahşişleriniz hiçbir zaman bir
   live.tips sunucusuna ulaşmaz.** Oturum açarsanız bahşişleriniz bizim üzerimizden geçer;
   böylece onları diğer cihazlarınıza koyabiliriz. Oturum açmanın dürüst bedeli budur ve aşağıda
@@ -40,7 +40,7 @@ yanılmaktansa, "grubunuzu tuttuğunuz sürece adınızı saklıyoruz" demeyi te
 - **Anlık bildirimler yeni, isteğe bağlı ve yalnızca oturum açmış hesaplar içindir.** Hiçbir
   zaman açmamış bir cihaza hiçbir bildirim gönderilmez ve hesapsız bir cihaza asla bir tane
   bile gönderilmez.
-- İşlettiğimiz sunucular Google'ın Firebase'i üzerindedir. Bir sanatçı Revolut, MobilePay
+- İşlettiğimiz sunucular Google'ın Firebase'i üzerindedir. Bir sanatçı Revolut, Vipps
   veya Monzo'yu açarsa — ya da oturum açarsa — devreye girerler. Oturum açma işleminin kendisi
   (Firebase Authentication) **Amerika Birleşik Devletleri**'nde işlenir.
 
@@ -125,7 +125,7 @@ Uygulama **sanatçının kendi cihazında** çalışır ve bildiği her şey ora
   yedeğiniz uygulamanın verilerini içerebilir. Anahtarı istediğiniz zaman Stripe'ta da iptal
   edebilirsiniz. Bizim tarafımızda bulut yedeği yoktur.
 
-**Yalnızca Stripe ile, bunların hiçbiri bize ulaşmaz.** Revolut, MobilePay veya Monzo'yu açarsanız
+**Yalnızca Stripe ile, bunların hiçbiri bize ulaşmaz.** Revolut, Vipps veya Monzo'yu açarsanız
 sunucumuzda bir bahşiş sayfası oluşturulur, bkz. *Aktarıcı*. Uygulamanın kendisi; analitik SDK'sı, çökme raporlayıcısı
 ve reklam kodu olmadan gelir — hiçbiri yok, devre dışı bırakılmış olanlar bile. Tek ekleme
 **tarayıcı sürümündedir**: orada uygulamayı yükleyen sayfa, *Bu web sitesi* bölümünde
@@ -421,11 +421,11 @@ Bahşişlerinizin size nasıl ulaştığı kipe bağlıdır:
 - **Daha önceki bir anahtar hâlâ bizde durduğu sürece**, uygulama bahşişleri Stripe'tan
   sunucumuz üzerinden okur.
 
-## Aktarıcı — yalnızca Revolut, MobilePay veya Monzo açıksa
+## Aktarıcı — yalnızca Revolut, Vipps veya Monzo açıksa
 
 Yalnızca Stripe kullanan, hesapsız kurulumlar buna hiç temas etmez.
 
-Revolut, MobilePay ve Monzo, bir uygulamanın ödemenin gerçekleştiğini doğrulamasına imkân
+Revolut, Vipps ve Monzo, bir uygulamanın ödemenin gerçekleştiğini doğrulamasına imkân
 tanımaz. Bu nedenle o bahşişler, **Firebase** üzerinde işlettiğimiz küçük ve açık kaynaklı bir
 aktarıcıdan geçirilir: `europe-west1`'de Cloud Functions ve Firestore, hayranın gördüğü bahşiş
 sayfası ise **`tip.live.tips/t/<id>`** adresinden sunulur. Aktarıcı paraya asla dokunmaz.
@@ -436,7 +436,7 @@ Cihazınızın sayfayı yönetebilmesi için uygulama, Firebase Authentication'd
 
 Bir bahşiş sayfası oluşturmak; sanatçının **görünen adını, herkese açık mesajını, para
 birimini ve yayımlamayı seçtiği ödeme kimliklerini** (Stripe ödeme bağlantısı, Revolut
-kullanıcı adı, MobilePay Box ID, Monzo kullanıcı adı) ve şarkı istekleri açıksa **herkese açık
+kullanıcı adı, Vipps Box ID, Monzo kullanıcı adı) ve şarkı istekleri açıksa **herkese açık
 şarkı listesini ve şarkı başına fiyatlarını** saklar. Bunların tümü, sanatçının zaten bilerek
 hayranlara yayımladığı bilgilerdir.
 
@@ -474,7 +474,7 @@ sanatçının oturum açıp açmadığına bağlıdır:
   oturuma, çalışmıyorsa grubun kendi arşivine. Orada **grup durdukça kalır**; ancak **adınız ve mesajınız 24 ay
   sonra kaldırılır**. Kartla verilen bahşişler de aynı geçmişte saklanır. Sanatçının ödeme sağlayıcısı
   kendi kayıtlarını tutar.
-- Adınız ve mesajınız ayrıca Revolut, MobilePay veya Monzo'da açılan **ödeme notuna** da
+- Adınız ve mesajınız ayrıca Revolut, Vipps veya Monzo'da açılan **ödeme notuna** da
   yerleştirilir — sanatçı kimin bahşiş bıraktığını böyle bilir. Bu şirketler daha sonra
   bunu kendi gizlilik politikaları kapsamında işler.
 - Aktarıcı **hiçbir sanatçılar arası bahşiş defteri tutmaz**. Size, bize ya da bir başkasına,
@@ -518,7 +518,7 @@ sayıdır. Hiçbir hayran verisi içermez.
 | **Resend** | Oturum açmış bir kullanıcıya gönderdiğimiz iletinin e-posta adresi, adı ve metni | live.tips'ten e-posta göndermek |
 | **GitHub** | Bu web sitesini yükleyen herkesin IP'si ve kullanıcı aracısı | Web sitesini barındırmak |
 | **Tarayıcınız / telefonunuzun anlık bildirim hizmeti** (ör. Chrome için Google'ınki) | Bildirimleri açtıysanız bir anlık bildirim jetonu ve bildirim içeriği | Anlık bildirimleri teslim etmek |
-| **Revolut / MobilePay / Monzo** | Hayranın kendi uygulamalarında yaptığı her şey, ödeme notu dahil | O ödeme yöntemleri |
+| **Revolut / Vipps / Monzo** | Hayranın kendi uygulamalarında yaptığı her şey, ödeme notu dahil | O ödeme yöntemleri |
 
 Kimseye hiçbir şey satmıyoruz ve bu listede başka kimse yok.
 

@@ -20,13 +20,13 @@ If you perform with live.tips, you must be **at least 18**, or have the consent 
 or guardian.
 
 live.tips is an **independent project**. It is not affiliated with, endorsed by or sponsored
-by Stripe, Revolut, Vipps MobilePay, Monzo, Apple, Google or Cloudflare. Their names and
+by Stripe, Revolut, Vipps (formerly MobilePay), Monzo, Apple, Google or Cloudflare. Their names and
 trademarks belong to their owners and are used here only to identify their services.
 
 ## What live.tips is
 
 live.tips is **software you run yourself**. It turns your own Stripe (or Revolut,
-MobilePay, Monzo) account into a live tip jar with a QR code and a screen that fills up
+Vipps, Monzo) account into a live tip jar with a QR code and a screen that fills up
 as fans tip.
 
 ## What live.tips is not
@@ -43,7 +43,7 @@ This means, concretely:
   their payment provider.
 - We **cannot freeze, reverse, or recover** any payment. If an artist is signed in, our
   server can read and store **records** of their tips, but never the money itself.
-- Your relationship for the money itself is with **Stripe, Revolut, MobilePay or Monzo**,
+- Your relationship for the money itself is with **Stripe, Revolut, Vipps or Monzo**,
   under their terms — not with us.
 
 ## Tips are payments for a performance
@@ -92,7 +92,7 @@ You are responsible for:
 
 - **Your own payment account** — keeping it in good standing, following your provider's
   rules, and using an account type that those rules allow for performing. **Personal Revolut
-  and Monzo accounts and MobilePay Box are for private use, not for business.** If you perform
+  and Monzo accounts and Vipps Box are for private use, not for business.** If you perform
   for income, use a business product or take the payment through Stripe. Your provider may
   restrict an account that breaks its terms.
 - **Your taxes.** Tips may be taxable income, and finding out and declaring what you owe is
@@ -150,7 +150,7 @@ You are responsible for:
 
 ## Unverified tips — read this one
 
-Revolut, MobilePay and Monzo give an app **no way to confirm that a payment actually
+Revolut, Vipps and Monzo give an app **no way to confirm that a payment actually
 happened**. A tip sent through those methods appears on the artist's screen **the moment
 the fan submits the form** — whether or not they then go through with the payment.
 
@@ -158,7 +158,7 @@ live.tips labels these tips **unverified**, and they mean exactly that: *someone
 they paid.* They are a stage effect, not a receipt.
 
 **Never treat an unverified tip as proof of payment.** Artists must reconcile against
-their own Revolut, MobilePay or Monzo app. Stripe tips are the only ones live.tips can
+their own Revolut, Vipps or Monzo app. Stripe tips are the only ones live.tips can
 actually confirm, which is why Stripe is the recommended method.
 
 ## The relay and the tip pages
@@ -233,7 +233,7 @@ live.tips is free of charge. **To the extent the law allows, we are not liable**
 damage arising from your use of it. That includes missed, delayed, duplicated or undelivered
 tips; tips shown as unverified that were never paid; data that failed to sync, or that went
 with an account you could not recover; lost income; a device that failed on stage; the acts,
-outages or decisions of Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare or GitHub;
+outages or decisions of Stripe, Revolut, Vipps, Monzo, Google, Apple, Cloudflare or GitHub;
 and anything you lost because you relied on a number on a screen.
 
 If we are liable all the same, our total liability to you is limited to **EUR 100**.

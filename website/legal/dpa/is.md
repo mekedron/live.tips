@@ -76,7 +76,7 @@ Við tilkynnum um nýtt fyrirtæki, eða fyrirtæki sem kemur í stað annars, �
 **að minnsta kosti 14 dögum áður** en það byrjar. Ef þú andmælir skaltu láta okkur vita,
 eða hætta að nota hýstu þjónustuna og eyða gögnunum þínum fyrir þann tíma.
 
-Stripe, Revolut, MobilePay, Monzo og fyrirtækin sem reka símann þinn eða vafrann starfa samkvæmt eigin skilmálum, ekki
+Stripe, Revolut, Vipps (áður MobilePay), Monzo og fyrirtækin sem reka símann þinn eða vafrann starfa samkvæmt eigin skilmálum, ekki
 fyrir okkur.
 
 ## Annað

@@ -65,7 +65,7 @@ við þeim lyklum sem eftir eru.
 
 Þeir eru tveir, og báðir eru í lágmarki.
 
-**Milliliðurinn** er til af því að ekki er hægt að stýra Revolut, MobilePay og Monzo úr
+**Milliliðurinn** er til af því að ekki er hægt að stýra Revolut, Vipps og Monzo úr
 vafra eins og Stripe. Hann er notaður jafnvel þótt þú sért ekki með aðgang. Að kveikja á
 þeim ræsir handfylli af Firebase-föllum sem þjóna þjórfésíðunni þinni á `tip.live.tips`.
 Hann geymir opinbera þjórfésíðusniðið þitt — birtingarnafnið og greiðsluauðkennin sem þú
@@ -91,7 +91,7 @@ engan aðgang reiðir sig á hvorugan.
 
 Forritið ræsist enn í tækisbundið snið, alveg eins og það hefur alltaf gert:
 þjórfékrukkan þín, lykillinn þinn og þjórfjársagan þín lifa í tækinu. (Kveiktu á Revolut,
-MobilePay eða Monzo og milliliðurinn hér að ofan geymir þjórfésíðuna þína líka.) Það er
+Vipps eða Monzo og milliliðurinn hér að ofan geymir þjórfésíðuna þína líka.) Það er
 ekkert að skrá sig fyrir.
 
 Að skrá sig inn — með Apple, með Google eða sem gestur — er nú mögulegt, og það er til af einni

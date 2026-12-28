@@ -152,7 +152,7 @@ void main() {
     expect(find.text('Card'), findsNothing);
     expect(find.text('Monzo'), findsNothing);
     expect(find.text('Revolut'), findsOneWidget);
-    expect(find.text('MobilePay'), findsOneWidget);
+    expect(find.text('Vipps'), findsOneWidget);
     expect(find.byType(Checkbox), findsNWidgets(2));
     expect(
         tester
@@ -199,9 +199,9 @@ void main() {
     await _pump(tester,
         jar: _relayJar.copyWith(currency: 'dkk'));
 
-    expect(find.text('MobilePay'), findsOneWidget);
+    expect(find.text('Vipps'), findsOneWidget);
     expect(
-        find.text('MobilePay requests need a EUR tip page.'), findsOneWidget);
+        find.text('Vipps requests need a EUR tip page.'), findsOneWidget);
     final boxes =
         tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
     expect(boxes, hasLength(2));
@@ -214,7 +214,7 @@ void main() {
     final (store: store, backend: backend) = await _pump(tester);
 
     const warning =
-        "Revolut, MobilePay and Monzo payments are unverified — the app "
+        "Revolut, Vipps and Monzo payments are unverified — the app "
         "can't confirm a fan actually paid. Verify each request yourself "
         "during the set.";
     expect(find.text(warning), findsNothing);

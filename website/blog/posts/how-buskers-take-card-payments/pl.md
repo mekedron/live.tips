@@ -40,7 +40,7 @@ Jest ich tylko pięć, a wszystko, co znajdziesz w sieci, to wariant którejś z
 
 1. **Kupić terminal** — SumUp, Zettle, Square.
 2. **Zamienić telefon z kieszeni w terminal** — Tap to Pay.
-3. **Wydrukować kod QR aplikacji płatniczej** — BLIK, Revolut, PayPal, MobilePay, Swish.
+3. **Wydrukować kod QR aplikacji płatniczej** — BLIK, Revolut, PayPal, Vipps, Swish.
 4. **Zapisać się na platformę napiwkową** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Skierować kod QR na swoje własne konto** — to budujemy my, i kilku innych też.
 
@@ -103,7 +103,7 @@ NFC i kiedy zbliżenie wygrywa ze skanem.
 
 Każda aplikacja bankowa w Europie robi już przelewy między ludźmi, a większość wydrukuje
 ci kod QR, który otworzy aplikację z wpisanym twoim nazwiskiem. **BLIK** działa na numer
-telefonu. **Revolut** ma twój `@revtag`. **PayPal** ma twój link. **MobilePay** ma twój
+telefonu. **Revolut** ma twój `@revtag`. **PayPal** ma twój link. **Vipps** ma twój
 Box. **Swish** ma twój numer i dla osób prywatnych jest **całkowicie darmowy**.
 
 Cenowo wygląda to na nie do pobicia. W przelewie prywatnym między dwiema osobami **nie ma w środku żadnego operatora
@@ -111,14 +111,14 @@ kart**, więc przelew 20 zł dociera jako 20 zł.
 
 Ma to trzy prawdziwe problemy i dlatego ludzie wciąż szukają.
 
-**Konta osobiste są do użytku prywatnego.** MobilePay pisze, że jego Box jest przeznaczony wyłącznie do użytku
+**Konta osobiste są do użytku prywatnego.** Vipps pisze, że jego Box jest przeznaczony wyłącznie do użytku
 prywatnego, a osobiste konta Revolut i Monzo nie służą do działalności gospodarczej. Jeśli występujesz zarobkowo, użyj
 produktu dostawcy dla firm, gdzie obowiązują stawki firmowe, a te nie są zerowe, albo przyjmuj płatność przez Stripe,
-który potrafi przyjąć także MobilePay. Zanim wydrukujesz kod jakiejkolwiek innej aplikacji, sprawdź jej warunki.
+który potrafi przyjąć także Vipps. Zanim wydrukujesz kod jakiejkolwiek innej aplikacji, sprawdź jej warunki.
 Dostawca może ograniczyć konto, które je narusza.
 
 **Jeden kod na jedną aplikację.** BLIK rządzi w Polsce, Revolut nieźle radzi sobie w
-całej Europie, MobilePay to sposób, w jaki płacą sobie Duńczycy i Finowie, Swish należy
+całej Europie, Vipps to sposób, w jaki płacą sobie Duńczycy i Finowie, Swish należy
 do Szwecji. Turystyczny rynek potrzebuje trzech. Przyklej trzy kody na futerał od gitary,
 a fan musi sam ustalić, który jest jego — to praca domowa wręczona komuś, kto miał jakieś
 osiem sekund hojności. Pisaliśmy o tej konkretnej porażce w
@@ -173,7 +173,7 @@ chcesz przez to przechodzić, napiwki kartą przez nas nie są dla ciebie.
 **Napiwki kartą wciąż płacą prowizję Stripe'a.** Nasze 0% to 0% z tego, co zostawia Stripe. Każde narzędzie, które
 przyjmuje karty, gdzieś płaci operatorowi.
 
-**Napiwki z Revoluta i MobilePay pokazują się jako *niepotwierdzone*.** Pojawiają się w
+**Napiwki z Revoluta i Vipps pokazują się jako *niepotwierdzone*.** Pojawiają się w
 chwili, gdy fan wyśle formularz, niezależnie od tego, czy dokończy płatność — bo, jak wyżej,
 nikt nie umie tego potwierdzić. Uzgadniasz z własną aplikacją bankową. To cena tego, że
 nikogo nie ma w środku, i jest to cena realna.
@@ -251,7 +251,7 @@ Sprawdzaj miasto, nie kraj.
 ## Co zrobić w tym tygodniu
 
 1. Zdobądź jeden kod QR, którego wolno ci używać przy płatnych występach: własny link Stripe albo kod firmowy z
-   Revoluta, MobilePay lub Swisha. Najpierw przeczytaj warunki dostawcy, potem drukuj.
+   Revoluta, Vipps lub Swisha. Najpierw przeczytaj warunki dostawcy, potem drukuj.
 2. Zagraj z tym jedno wyjście i patrz, co się dzieje. O swojej publiczności dowiesz się w
    czterdzieści minut więcej niż z jakiegokolwiek artykułu, tego również.
 3. Jeśli wpadają dwueurowe napiwki, kup najtańszy terminal swojego dostawcy — albo sprawdź,

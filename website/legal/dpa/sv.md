@@ -79,7 +79,7 @@ Vi meddelar ett nytt företag, eller ett som ersätter ett annat, på den här s
 **minst 14 dagar innan** det börjar. Om du invänder, säg det till oss, eller sluta
 använda den hostade tjänsten och radera dina uppgifter innan dess.
 
-Stripe, Revolut, MobilePay, Monzo och de företag som driver din telefon eller webbläsare agerar enligt sina
+Stripe, Revolut, Vipps (tidigare MobilePay), Monzo och de företag som driver din telefon eller webbläsare agerar enligt sina
 egna villkor, inte för vår räkning.
 
 ## Övrigt

@@ -200,7 +200,7 @@ insanların bu ikisiyle karıştırdığı üçüncü bir şeyi de eliyor: Strip
 veya kişiden kişiye para transferi için ödeme işleme (ör. arkadaşlar arasında para
 gönderme)»* yapmıyor. Bahşiş, arkadaşlar arasındaki bir hediye de değildir. O rayı
 istiyorsan — bir hayranın sana kişiden kişiye doğrudan para göndermesini — Revolut
-veya MobilePay'in yaptığı budur, ancak kişisel ürünleri özel kullanım içindir, ücretli
+veya Vipps'in yaptığı budur, ancak kişisel ürünleri özel kullanım içindir, ücretli
 performanslar için değil. Bunlar, uygulamamızda
 [tamamen Stripe'ın dışında](post:one-qr-code-every-payment-method) durur.
 

@@ -68,15 +68,15 @@ Küçük bahşişleri sessizce mahveden işte o sabit tutar. Bir işlemcinin sab
 €2'lik bir bahşişte de €200'lük bir bahşişte de aynıdır, ve bahşişler doğası gereği
 küçüktür. Kartla verilen bir bahşiş, atıldığından hep biraz daha hafif iner.
 
-**Revolut veya MobilePay içindeki bir transferde kart işlemcisi yoktur.** Hayranın kendi
+**Revolut veya Vipps içindeki bir transferde kart işlemcisi yoktur.** Hayranın kendi
 uygulamasını açar ve parayı sana gönderir. Temmuz 2026'da Revolut, bireysel kullanıcıları
-arasındaki transferlerin ücretsiz olduğunu söylüyordu; Finlandiya'daki MobilePay de aynısını
+arasındaki transferlerin ücretsiz olduğunu söylüyordu; Finlandiya'daki Vipps de aynısını
 €400 altındaki kişisel transferler için söylüyordu.
 
-Bunun gerçek bir yıldız işareti var. **O ücretsiz fiyatlar özel kullanım içindir.** MobilePay,
+Bunun gerçek bir yıldız işareti var. **O ücretsiz fiyatlar özel kullanım içindir.** Vipps,
 Box'ının yalnızca özel kullanım için olduğunu söylüyor; kişisel Revolut ve Monzo hesapları da
 ticari kullanım için değil. Gelir elde etmek için performans sergiliyorsan, kendi ücretleri olan
-bir işletme ürünü kullan ya da ödemeyi Stripe üzerinden al — MobilePay de bu yolla alınabilir.
+bir işletme ürünü kullan ya da ödemeyi Stripe üzerinden al — Vipps de bu yolla alınabilir.
 Bir sağlayıcı, koşullarını ihlal eden bir hesabı kısıtlayabilir.
 
 Yani €5'lik bir bahşişin €5 olarak ulaşacağına güvenmeden önce senin için neyin geçerli olduğunu
@@ -110,7 +110,7 @@ bulamadık.
 olduğunun bir sonucu.
 
 live.tips ile bir Revolut bahşişi almak için uygulamaya `@username`'ini yazarsın.
-MobilePay almak için Box bağlantını yapıştırırsın. Bizim tarafımızda bütün entegrasyon bu.
+Vipps almak için Box bağlantını yapıştırırsın. Bizim tarafımızda bütün entegrasyon bu.
 live.tips hesabı yok, bizim yaptığımız bir kimlik kontrolü yok, doğrulama e-postası beklemek
 yok — saniyeler, ses provası sırasında, ayakta, zaten elindeki telefonda.
 
@@ -119,7 +119,7 @@ oldukları için değil. Modelleri, bir ödemenin gerçekleştiğini bilmek üze
 uygulama iki kişinin birbirine yaptığı bir ödemeyi göremez.
 
 Ve tam da burada sana karşı dürüst olmalıyız. **live.tips de bunun gerçekleştiğini
-bilemez.** Revolut ve MobilePay'in bir ödemeyi onaylamanın hiçbir yolu yok, o yüzden
+bilemez.** Revolut ve Vipps'in bir ödemeyi onaylamanın hiçbir yolu yok, o yüzden
 bu bahşişler sahne ekranında *doğrulanmamış* etiketiyle görünür: hayran formu
 gönderdiği anda ortaya çıkarlar, ödemeyi tamamlasa da tamamlamasa da. Bunları kendi
 bankacılık uygulamanla karşılaştırırsın. Ortada kimsenin durmamasının bedeli bu, ve
@@ -143,18 +143,18 @@ parayı nasıl yönetiyor](post:how-live-tips-handles-money) yazısında anlatt�
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Bahşişten kesinti** | yok | yok | 5% | bahşiş başına bir ücret, hayranın bahşişine eklenir |
-| **İşlem ücreti** | Stripe'ın kendi ücreti; Revolut / MobilePay'de hesap türünün maliyeti neyse o | Stripe'ın / PayPal'ın, her zaman | Stripe'ın, + 0.5% ödeme | işlemcinin kendi ücreti |
+| **İşlem ücreti** | Stripe'ın kendi ücreti; Revolut / Vipps'te hesap türünün maliyeti neyse o | Stripe'ın / PayPal'ın, her zaman | Stripe'ın, + 0.5% ödeme | işlemcinin kendi ücreti |
 | **Paranı kim tutar** | hiç kimse | hiç kimse | Buy Me a Coffee | TipTopJar |
 | **Ne zaman alırsın** | bahşiş geçtiği anda | bahşiş geçtiği anda | $10'dan sonra, ilk ödeme 7–14 gün | 3–5 iş günü, ya da aynı gün için $9.99/ay |
 | **Başlama maliyeti** | ücretsiz | ücretsiz | ücretsiz | $9.99 kurulum ücreti |
 | **Araçta hesap** | isteğe bağlı | gerekli | gerekli | gerekli, üstüne kimlik kontrolü |
 | **Seyircinin görebileceği kavanoz** | evet | bulunamadı | bulunamadı | bulunamadı |
-| **Revolut / MobilePay** | evet | bulunamadı | bulunamadı | bulunamadı |
+| **Revolut / Vipps** | evet | bulunamadı | bulunamadı | bulunamadı |
 | **Açık kaynak** | MIT | hayır | hayır | hayır |
 
 </div>
 
-Ücretler, ödeme koşulları ve özellikler, her hizmetin kendi herkese açık sayfalarında Temmuz 2026'da anlatıldığı haliyle; «bulunamadı», onu orada görmediğimiz anlamına gelir, var olmadığı anlamına değil. Revolut ve MobilePay'in kişisel transfer fiyatları yalnızca özel kullanım için geçerlidir. live.tips bu hizmetlerin hiçbiriyle bağlantılı değildir. Fiyatlar değişir; bir rakibin sözüne güvenmek yerine git kendin kontrol et.
+Ücretler, ödeme koşulları ve özellikler, her hizmetin kendi herkese açık sayfalarında Temmuz 2026'da anlatıldığı haliyle; «bulunamadı», onu orada görmediğimiz anlamına gelir, var olmadığı anlamına değil. Revolut ve Vipps'in kişisel transfer fiyatları yalnızca özel kullanım için geçerlidir. live.tips bu hizmetlerin hiçbiriyle bağlantılı değildir. Fiyatlar değişir; bir rakibin sözüne güvenmek yerine git kendin kontrol et.
 {: .footnote }
 
 ## live.tips'i ne zaman kullanmamalısın

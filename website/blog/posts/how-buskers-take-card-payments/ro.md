@@ -38,7 +38,7 @@ Sunt doar cinci, iar tot ce vei găsi online e o variantă a uneia dintre ele.
 
 1. **Să cumperi un cititor de card** — SumUp, Zettle, Square.
 2. **Să transformi telefonul din buzunar în cititor** — Tap to Pay.
-3. **Să printezi un cod QR al unei aplicații de plată** — Revolut, PayPal, MobilePay, Swish.
+3. **Să printezi un cod QR al unei aplicații de plată** — Revolut, PayPal, Vipps, Swish.
 4. **Să te înscrii pe o platformă de bacșiș** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Să îndrepți un cod QR spre propriul tău cont** — asta construim noi, și încă vreo câțiva.
 
@@ -100,7 +100,7 @@ NFC și când bate o atingere o scanare.
 
 Orice aplicație bancară din Europa face acum plăți între persoane, iar majoritatea îți printează
 un cod QR care deschide aplicația cu numele tău completat. **Revolut** are `@revtag`-ul tău.
-**PayPal** are linkul tău. **MobilePay** are Box-ul tău. **Swish** are numărul tău, iar pentru
+**PayPal** are linkul tău. **Vipps** are Box-ul tău. **Swish** are numărul tău, iar pentru
 persoanele fizice e **complet gratuit**.
 
 La preț pare imbatabil. Într-un transfer personal între doi oameni **nu există niciun procesator de carduri**,
@@ -108,13 +108,13 @@ așa că un transfer de 5 € ajunge ca 5 €.
 
 Are trei probleme reale, și de asta lumea caută mai departe.
 
-**Conturile personale sunt pentru uz privat.** MobilePay spune că Box-ul său este doar pentru uz privat, iar
+**Conturile personale sunt pentru uz privat.** Vipps spune că Box-ul său este doar pentru uz privat, iar
 conturile personale Revolut și Monzo nu sunt pentru afaceri. Dacă ai prestații ca să obții venituri, folosește
 produsul pentru afaceri al furnizorului, unde se aplică tarifele de business, care nu sunt zero, sau încasează
-plata prin Stripe, care poate accepta și MobilePay. Verifică termenii oricărei alte aplicații înainte să-i
+plata prin Stripe, care poate accepta și Vipps. Verifică termenii oricărei alte aplicații înainte să-i
 printezi codul. Un furnizor poate restricționa un cont care îi încalcă.
 
-**Un cod pentru fiecare aplicație.** Revolut circulă bine prin Europa, MobilePay e felul în care se
+**Un cod pentru fiecare aplicație.** Revolut circulă bine prin Europa, Vipps e felul în care se
 plătesc danezii și finlandezii, Swish deține Suedia. O piață turistică cere trei. Lipește trei
 coduri pe husa chitarei și fanul trebuie să-și dea seama care e al lui — asta e temă pentru acasă,
 dată cuiva care mai avea vreo opt secunde de generozitate. Despre exact acest eșec am scris în
@@ -168,7 +168,7 @@ procesator reglementat. Dacă nu vrei să treci prin asta, bacșișurile cu card
 **Bacșișurile cu cardul tot plătesc comisionul Stripe.** Cei 0% ai noștri sunt 0% din ce lasă Stripe. Orice
 unealtă care acceptă carduri plătește undeva un procesator.
 
-**Bacșișurile prin Revolut și MobilePay apar ca *neconfirmate*.** Apar în clipa în care fanul trimite
+**Bacșișurile prin Revolut și Vipps apar ca *neconfirmate*.** Apar în clipa în care fanul trimite
 formularul, indiferent dacă termină plata sau nu, pentru că — vezi mai sus — nimeni nu poate confirma
 asta. Reconciliezi cu propria aplicație bancară. Ăsta e prețul faptului că nu stă nimeni la mijloc, și e
 un preț real.
@@ -185,7 +185,7 @@ altceva**. Trece 2 € prin amândouă:
 
 <div class="table-scroll" markdown="1">
 
-| Fanul dă | Cititor de card (1,69%) | Card prin link online (1,5% + 0,25 €) | Tiplor (15% cu tot) | Revolut / MobilePay între persoane |
+| Fanul dă | Cititor de card (1,69%) | Card prin link online (1,5% + 0,25 €) | Tiplor (15% cu tot) | Revolut / Vipps între persoane |
 | --- | --- | --- | --- | --- |
 | **2 €** | 1,97 € | 1,72 € | 1,70 € | **2,00 €** |
 | **5 €** | 4,92 € | 4,68 € | 4,25 € | **5,00 €** |
@@ -241,7 +241,7 @@ Regula e aceeași peste tot: nu statul autorizează muzica de stradă, ci orașu
 ## Ce să faci săptămâna asta
 
 1. Fă-ți rost de un cod QR pe care ai voie să-l folosești pentru prestații plătite: propriul tău link Stripe sau
-   un cod de business de la Revolut, MobilePay, Swish sau PayPal. Citește mai întâi termenii furnizorului, apoi
+   un cod de business de la Revolut, Vipps, Swish sau PayPal. Citește mai întâi termenii furnizorului, apoi
    printează-l.
 2. Cântă un set cu el și vezi ce se întâmplă. Vei afla mai multe despre publicul tău în patruzeci de minute decât
    din orice articol, inclusiv ăsta.

@@ -66,7 +66,7 @@ borramos las claves que queden.
 
 Son dos, y ambos son mínimos.
 
-**El relé** existe porque Revolut, MobilePay y Monzo no se pueden manejar desde un navegador
+**El relé** existe porque Revolut, Vipps y Monzo no se pueden manejar desde un navegador
 como sí se puede con Stripe. Se usa aunque no tengas cuenta. Activarlos enciende un puñado de funciones de Firebase que
 sirven tu página de propinas en `tip.live.tips`. Almacena el perfil público de tu página
 de propinas — el nombre visible y los identificadores de pago que elegiste publicar — y,
@@ -91,7 +91,7 @@ solo usa Stripe y sin cuenta no depende de ninguno.
 
 La app sigue arrancando en un perfil local del dispositivo, que es lo que siempre fue:
 tu bote, tu clave y tu historial de propinas viven en el dispositivo. (Si activas Revolut,
-MobilePay o Monzo, el relé de arriba guarda también tu página de propinas.) No hay nada a lo que
+Vipps o Monzo, el relé de arriba guarda también tu página de propinas.) No hay nada a lo que
 registrarse.
 
 Iniciar sesión —con Apple, con Google o como invitado— ya es posible, y existe por una sola

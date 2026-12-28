@@ -4,7 +4,7 @@ description: Most tip tools give you one code per payment provider. Tape three t
 ---
 
 Walk past enough street pitches and you start noticing the tape. A Revolut code
-on the guitar case. A MobilePay code on the amp. Maybe a PayPal one, curling at
+on the guitar case. A Vipps code on the amp. Maybe a PayPal one, curling at
 the corners, from a tour two summers ago.
 
 Every one of those codes is a small bet that somebody in the crowd uses that
@@ -14,13 +14,13 @@ seconds of goodwill left before their friend says *come on*.
 
 ## The problem is the fork, not the app
 
-Payment providers are regional. Revolut travels well across Europe. MobilePay is
+Payment providers are regional. Revolut travels well across Europe. Vipps is
 how Finns and Danes pay each other. Swish owns Sweden. A busker in Helsinki
 playing to a square full of tourists genuinely needs more than one — that part
 is not a mistake.
 
-The mistake is making the audience resolve it. A fan who scans a MobilePay code
-without MobilePay installed does not go looking for your other codes. They put
+The mistake is making the audience resolve it. A fan who scans a Vipps code
+without Vipps installed does not go looking for your other codes. They put
 the phone away. You did not lose the tip because they did not want to give; you
 lost it because you handed them a routing decision at the exact moment they were
 feeling generous.
@@ -28,7 +28,7 @@ feeling generous.
 ## What we do instead
 
 live.tips gives you one QR code, and it never changes. Turn on Stripe, Revolut
-and MobilePay together, and that same code opens one tip page listing every
+and Vipps together, and that same code opens one tip page listing every
 method you accept. The fan picks the one they already have. Nobody scans
 anything twice.
 
@@ -38,13 +38,13 @@ page adapts to you rather than to the provider.
 
 There is a quieter benefit too. The code on your case is now a permanent object.
 You can print it once, laminate it, sticker it onto the lid, and it keeps working
-when you add Revolut next spring or drop MobilePay after you move. Your stage
+when you add Revolut next spring or drop Vipps after you move. Your stage
 kit stops being a function of your payment stack.
 
-One thing to check before you switch the others on. MobilePay says its Box is for
+One thing to check before you switch the others on. Vipps says its Box is for
 private use only, and personal Revolut and Monzo accounts are not for business use.
 If you perform for income, use a business product from that provider, or take
-MobilePay through Stripe instead. Your provider may restrict an account that breaks
+Vipps through Stripe instead. Your provider may restrict an account that breaks
 its terms.
 
 ## Where the money actually goes
@@ -54,7 +54,7 @@ a platform uses right before it explains its fee: card tips go straight from you
 fan to your own Stripe account. We are not in the middle of that. There is no
 live.tips balance, no payout schedule, no cut.
 
-The Revolut and MobilePay flows work a little differently. The money still goes
+The Revolut and Vipps flows work a little differently. The money still goes
 straight to you, but the notice of the tip passes through our relay, even if you have
 no account. We wrote about that separately in [how live.tips handles money](post:how-live-tips-handles-money) —
 worth five minutes if you are the kind of person who reads the terms before

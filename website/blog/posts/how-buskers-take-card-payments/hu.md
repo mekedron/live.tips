@@ -40,7 +40,7 @@ Csak öt van, és minden, amit online találsz, ezek egyikének a változata.
 
 1. **Venni egy kártyaolvasót** — SumUp, Zettle, Square.
 2. **A zsebedben lévő telefont tenni olvasóvá** — Tap to Pay.
-3. **Kinyomtatni egy fizetőapp QR-kódját** — Revolut, PayPal, MobilePay, Swish, banki QR.
+3. **Kinyomtatni egy fizetőapp QR-kódját** — Revolut, PayPal, Vipps, Swish, banki QR.
 4. **Regisztrálni egy borravaló-platformra** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **A saját számládra mutató QR-kódot használni** — ezt építjük mi, és páran mások is.
 
@@ -103,21 +103,21 @@ valójában egy NFC-matrica, és mikor ver egy érintés egy beolvasást.
 Európában ma már minden banki alkalmazás tud ember-ember közti utalást, és a legtöbb kinyomtat
 neked egy QR-kódot, ami a nevedet előre kitöltve nyitja meg az appot. A magyar **banki QR** a
 számládra megy. A **Revolut** a `@revtag`-edet használja. A **PayPal** a linkedet. A
-**MobilePay** a Boxodat. A **Swish** a számodat, és magánszemélyeknek **teljesen ingyenes**.
+**Vipps** a Boxodat. A **Swish** a számodat, és magánszemélyeknek **teljesen ingyenes**.
 
 Árban verhetetlennek tűnik. Két ember közti személyes utalásban **egyáltalán nincs
 kártyafeldolgozó**, így egy 5 eurós utalás 5 euróként érkezik meg.
 
 Három valódi problémája van, és ezért keresgélnek tovább az emberek.
 
-**A személyes fiókok magáncélra valók.** A MobilePay azt mondja, hogy a Box csak magáncélra
+**A személyes fiókok magáncélra valók.** A Vipps azt mondja, hogy a Box csak magáncélra
 használható, a személyes Revolut- és Monzo-fiókok pedig nem üzleti célra valók. Ha jövedelemszerzés
 céljából lépsz fel, használd a szolgáltató üzleti termékét, ahol az üzleti díjszabás érvényes, és az
-nem nulla, vagy fogadd a fizetést a Stripe-on keresztül, amely a MobilePayt is tudja fogadni. Bármely
+nem nulla, vagy fogadd a fizetést a Stripe-on keresztül, amely a Vippset is tudja fogadni. Bármely
 más app kódja előtt nézd meg az app feltételeit, és csak azután nyomtasd ki. A szolgáltató
 korlátozhatja azt a fiókot, amely megszegi őket.
 
-**Apponként egy kód.** A banki QR magyar, a Revolut jól utazik Európában, a MobilePay az,
+**Apponként egy kód.** A banki QR magyar, a Revolut jól utazik Európában, a Vipps az,
 ahogy a dánok és a finnek fizetnek egymásnak, a Swish birtokolja Svédországot. Egy turistatér
 hármat kíván. Ragassz három kódot a gitártokra, és a rajongónak ki kell találnia, melyik az
 övé — ez házi feladat, olyasvalakinek kiosztva, akinek nagyjából nyolc másodpercnyi
@@ -176,7 +176,7 @@ borravaló nem neked való.
 **A kártyás borravaló ettől még fizeti a Stripe díját.** A mi 0%-unk 0% abból, amit a Stripe
 meghagy. Minden eszköz, amely kártyát fogad, fizet valahol egy feldolgozónak.
 
-**A Revolut- és MobilePay-borravaló *nem visszaigazoltként* jelenik meg.** Abban a pillanatban
+**A Revolut- és Vipps-borravaló *nem visszaigazoltként* jelenik meg.** Abban a pillanatban
 felbukkan, amikor a rajongó elküldi az űrlapot, akár befejezi a fizetést, akár nem — mert, lásd
 feljebb, ezt senki nem tudja visszaigazolni. Te a saját banki appoddal egyeztetsz. Ez az ára annak,
 hogy senki nem áll középen, és ez valódi ár.
@@ -252,7 +252,7 @@ keresd, ne a nemzetet.
 ## Mit csinálj ezen a héten
 
 1. Szerezz egy olyan QR-kódot, amelyet fizetett fellépéshez használhatsz: a saját Stripe-linkedet, vagy
-   egy üzleti kódot a Revoluttól, a MobilePaytől vagy a Swishtől. Előbb olvasd el a szolgáltató
+   egy üzleti kódot a Revoluttól, a Vippstől vagy a Swishtől. Előbb olvasd el a szolgáltató
    feltételeit, aztán nyomtasd ki.
 2. Játssz vele egy fellépést, és nézd, mi történik. Negyven perc alatt többet tanulsz a közönségedről,
    mint bármelyik cikkből, ezt is beleértve.

@@ -75,6 +75,17 @@ describe("renderTipPage", () => {
     expect(html).not.toContain("Revolut · EUR");
   });
 
+  it("calls the Box method Vipps, never by its old name", () => {
+    const withBox = {
+      ...profile,
+      methods: { ...profile.methods, mobilepayBoxId: "0a1b2c3d-0000-4000-8000-000000000000" },
+    };
+    const html = renderTipPage(withBox, "sitekey");
+    expect(html).toContain('<span class="method-label">Vipps</span>');
+    expect(html).toContain("Opens the Vipps app to finish");
+    expect(html).not.toContain("MobilePay");
+  });
+
   it("marks each priced method with its currency symbol and placement", () => {
     // EUR trails, GBP leads — the script formats amounts from these fields.
     const eur = renderTipPage(profile, "sitekey");

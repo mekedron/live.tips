@@ -20,7 +20,7 @@ hostowanej.
 Jeśli występujesz z live.tips, musisz mieć **co najmniej 18 lat** albo zgodę rodzica lub
 opiekuna.
 
-live.tips to **niezależny projekt**. Nie jest powiązany ze Stripe, Revolut, Vipps MobilePay,
+live.tips to **niezależny projekt**. Nie jest powiązany ze Stripe, Revolut, Vipps (dawniej MobilePay),
 Monzo, Apple, Google ani Cloudflare, nie jest przez nie popierany ani sponsorowany. Ich nazwy i
 znaki towarowe należą do ich właścicieli i są tu używane wyłącznie po to, żeby wskazać ich
 usługi.
@@ -28,7 +28,7 @@ usługi.
 ## Czym jest live.tips
 
 live.tips to **oprogramowanie, które uruchamiasz sam**. Zamienia Twoje własne konto Stripe
-(albo Revolut, MobilePay, Monzo) w słoik na napiwki na żywo, z kodem QR i ekranem, który
+(albo Revolut, Vipps, Monzo) w słoik na napiwki na żywo, z kodem QR i ekranem, który
 zapełnia się, gdy fani dają napiwki.
 
 ## Czym live.tips nie jest
@@ -46,7 +46,7 @@ Konkretnie oznacza to, że:
 - **Nie możemy zablokować, cofnąć ani odzyskać** żadnej płatności. Jeśli artysta jest
   zalogowany, nasz serwer może odczytywać i przechowywać **zapisy** jego napiwków, ale nigdy
   same pieniądze.
-- W sprawach samych pieniędzy Twoja relacja jest ze **Stripe, Revolut, MobilePay lub Monzo**,
+- W sprawach samych pieniędzy Twoja relacja jest ze **Stripe, Revolut, Vipps lub Monzo**,
   na ich warunkach — nie z nami.
 
 ## Napiwki są płatnością za występ
@@ -97,7 +97,7 @@ Odpowiadasz za:
 
 - **Własne konto płatnicze** — utrzymanie go w dobrym stanie, przestrzeganie zasad swojego
   dostawcy i używanie takiego rodzaju konta, na którym te zasady pozwalają przyjmować płatności
-  za występy. **Osobiste konta Revolut i Monzo oraz MobilePay Box są przeznaczone do użytku
+  za występy. **Osobiste konta Revolut i Monzo oraz Vipps Box są przeznaczone do użytku
   prywatnego, a nie do działalności gospodarczej.** Jeśli występujesz zarobkowo, użyj produktu
   dla firm albo przyjmuj płatność przez Stripe. Twój dostawca może ograniczyć konto, które
   narusza jego warunki.
@@ -162,7 +162,7 @@ Odpowiadasz za:
 
 ## Napiwki niezweryfikowane — to przeczytaj
 
-Revolut, MobilePay i Monzo nie dają aplikacji **żadnej możliwości potwierdzenia, że płatność
+Revolut, Vipps i Monzo nie dają aplikacji **żadnej możliwości potwierdzenia, że płatność
 faktycznie się odbyła**. Napiwek wysłany tymi metodami pojawia się na ekranie artysty **w
 chwili, gdy fan wysyła formularz** — niezależnie od tego, czy potem faktycznie dokona
 płatności.
@@ -171,7 +171,7 @@ live.tips oznacza takie napiwki jako **niezweryfikowane** i znaczy to dokładnie
 powiedział, że zapłacił.* To efekt sceniczny, a nie potwierdzenie płatności.
 
 **Nigdy nie traktuj niezweryfikowanego napiwku jako dowodu zapłaty.** Artyści muszą go
-uzgodnić z własną aplikacją Revolut, MobilePay lub Monzo. Napiwki przez Stripe to jedyne,
+uzgodnić z własną aplikacją Revolut, Vipps lub Monzo. Napiwki przez Stripe to jedyne,
 które live.tips potrafi faktycznie potwierdzić — i dlatego Stripe jest zalecaną metodą.
 
 ## Przekaźnik i strony napiwków
@@ -258,7 +258,7 @@ odpowiedzialności** za stratę lub szkodę wynikającą z korzystania przez Cie
 Obejmuje to napiwki pominięte, opóźnione, zduplikowane lub niedostarczone; napiwki pokazane
 jako niezweryfikowane, które nigdy nie zostały opłacone; dane, które się nie zsynchronizowały
 albo które przepadły wraz z kontem, którego nie dało się odzyskać; utracony dochód; urządzenie,
-które zawiodło na scenie; działania, awarie lub decyzje Stripe, Revolut, MobilePay, Monzo,
+które zawiodło na scenie; działania, awarie lub decyzje Stripe, Revolut, Vipps, Monzo,
 Google, Apple, Cloudflare lub GitHub; a także wszystko, co straciłeś dlatego, że polegałeś na
 liczbie na ekranie.
 

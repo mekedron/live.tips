@@ -221,7 +221,7 @@ autres : Stripe ne fait pas de *« traitement de paiement pour la transmission
 d'argent personnelle ou de pair à pair (par exemple, envoyer de l'argent entre
 amis) »*. Un pourboire n'est pas non plus un cadeau entre amis. Si tu veux ce canal
 — un fan qui t'envoie simplement de l'argent, de personne à personne — c'est ce que
-font Revolut ou MobilePay, même si leurs produits personnels sont réservés à un
+font Revolut ou Vipps, même si leurs produits personnels sont réservés à un
 usage privé, et non à des prestations rémunérées. Ils vivent [entièrement en dehors
 de Stripe](post:one-qr-code-every-payment-method) dans notre app.
 

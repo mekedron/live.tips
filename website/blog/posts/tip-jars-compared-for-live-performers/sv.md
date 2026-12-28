@@ -70,16 +70,16 @@ Det fasta beloppet är det som tyst förstör de små dricksen. En förmedlares 
 avgift är densamma på en dricks på €2 som på en på €200, och dricks är till sin
 natur små. En kortdricks landar alltid lite lättare än den kastades.
 
-**En överföring inom Revolut eller MobilePay har ingen kortförmedlare i sig.** Ditt
+**En överföring inom Revolut eller Vipps har ingen kortförmedlare i sig.** Ditt
 fan öppnar sin egen app och skickar pengarna till dig. I juli 2026 sade Revolut att
-överföringar mellan dess privatanvändare är gratis, och MobilePay i Finland sade
+överföringar mellan dess privatanvändare är gratis, och Vipps i Finland sade
 detsamma om privata överföringar under €400.
 
 Det finns en verklig asterisk på det. **De gratispriserna gäller privat bruk.**
-MobilePay säger att dess Box bara är för privat bruk, och personliga Revolut- och
+Vipps säger att dess Box bara är för privat bruk, och personliga Revolut- och
 Monzo-konton är inte för näringsverksamhet. Om du uppträder i inkomstsyfte, använd en
 företagsprodukt, som har sina egna avgifter, eller ta emot betalningen genom Stripe —
-MobilePay kan tas emot den vägen också. En leverantör kan begränsa ett konto som
+Vipps kan tas emot den vägen också. En leverantör kan begränsa ett konto som
 bryter mot dess villkor.
 
 Så kontrollera vad som gäller för dig innan du räknar med att en dricks på €5 kommer
@@ -115,7 +115,7 @@ Här är den andra saken en onlineplattform inte riktigt kan fixa, eftersom den
 ligger nedströms om vad de är.
 
 För att ta emot en Revolut-dricks med live.tips skriver du in ditt `@username` i
-appen. För att ta emot MobilePay klistrar du in din Box-länk. Det är hela
+appen. För att ta emot Vipps klistrar du in din Box-länk. Det är hela
 integrationen på vår sida. Inget live.tips-konto, ingen identitetskontroll från oss, ingen
 väntan på ett bekräftelsemejl — sekunder, under soundchecket,
 stående, på telefonen du redan har i handen.
@@ -126,7 +126,7 @@ betalning skett, och en app kan inte se en betalning som två personer gör till
 varandra.
 
 Och just där bör vi vara ärliga mot dig. **live.tips kan inte heller veta att den
-skedde.** Revolut och MobilePay har inget sätt att bekräfta en betalning, så de
+skedde.** Revolut och Vipps har inget sätt att bekräfta en betalning, så de
 dricksen dyker upp på din scenskärm märkta *obekräftade*: de syns när fanet
 skickar formuläret, oavsett om det slutför betalningen eller inte. Du stämmer av
 mot din egen bankapp. Det är priset för att ingen står i mitten, och vi trycker
@@ -150,18 +150,18 @@ pengar](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Andel av en dricks** | ingen | ingen | 5% | en avgift per dricks, pålagd fanets dricks |
-| **Behandlingsavgift** | Stripes egen; på Revolut / MobilePay det som din kontotyp kostar | Stripes / PayPals, alltid | Stripes, + 0.5% utbetalning | förmedlarens egen |
+| **Behandlingsavgift** | Stripes egen; på Revolut / Vipps det som din kontotyp kostar | Stripes / PayPals, alltid | Stripes, + 0.5% utbetalning | förmedlarens egen |
 | **Vem som håller dina pengar** | ingen | ingen | Buy Me a Coffee | TipTopJar |
 | **När du får dem** | när dricksen går igenom | när dricksen går igenom | efter $10, första utbetalning 7–14 dagar | 3–5 arbetsdagar, eller $9.99/mån för samma dag |
 | **Kostnad att börja** | gratis | gratis | gratis | $9.99 uppsättningsavgift |
 | **Konto hos verktyget** | frivilligt | krävs | krävs | krävs, plus en ID-kontroll |
 | **En burk publiken kan se** | ja | hittades inte | hittades inte | hittades inte |
-| **Revolut / MobilePay** | ja | hittades inte | hittades inte | hittades inte |
+| **Revolut / Vipps** | ja | hittades inte | hittades inte | hittades inte |
 | **Öppen källkod** | MIT | nej | nej | nej |
 
 </div>
 
-Avgifter, utbetalningsvillkor och funktioner så som de beskrevs på respektive tjänsts egna offentliga sidor i juli 2026; ”hittades inte” betyder att vi inte såg det där, inte att det inte finns. Revoluts och MobilePays priser för privata överföringar gäller bara privat bruk. live.tips är inte anslutet till någon av de här tjänsterna. Priser ändras; gå och kontrollera dem själv i stället för att ta en konkurrents ord för det.
+Avgifter, utbetalningsvillkor och funktioner så som de beskrevs på respektive tjänsts egna offentliga sidor i juli 2026; ”hittades inte” betyder att vi inte såg det där, inte att det inte finns. Revoluts och Vipps priser för privata överföringar gäller bara privat bruk. live.tips är inte anslutet till någon av de här tjänsterna. Priser ändras; gå och kontrollera dem själv i stället för att ta en konkurrents ord för det.
 {: .footnote }
 
 ## När du inte bör använda live.tips

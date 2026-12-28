@@ -63,7 +63,7 @@ siste dagen; etter den sletter vi nøklene som er igjen.
 
 Det er to av dem, og begge er minimale.
 
-**Reléet** finnes fordi Revolut, MobilePay og Monzo ikke kan styres fra en nettleser
+**Reléet** finnes fordi Revolut, Vipps og Monzo ikke kan styres fra en nettleser
 slik Stripe kan. Det brukes selv om du ikke har noen konto. Å slå dem på aktiverer en
 håndfull Firebase-funksjoner som serverer tipssiden din på `tip.live.tips`. Det lagrer
 den offentlige tipsside-profilen din – visningsnavnet og betalings-håndtakene du valgte
@@ -88,7 +88,7 @@ konto er avhengig av ingen av dem.
 
 Appen starter fortsatt opp i en profil som bare finnes på enheten, slik den alltid
 har vært: tipskrukka di, nøkkelen din og tipshistorikken din ligger på enheten. (Slår du
-på Revolut, MobilePay eller Monzo, holder reléet ovenfor også tipssiden din.) Det er
+på Revolut, Vipps eller Monzo, holder reléet ovenfor også tipssiden din.) Det er
 ingenting å registrere seg for.
 
 Å logge inn – med Apple, med Google eller som gjest – er nå mulig, og det finnes av én grunn:

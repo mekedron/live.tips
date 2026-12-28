@@ -85,7 +85,7 @@ Az új vagy a régi helyébe lépő céget ezen az oldalon és az alkalmazásban
 szólj nekünk, vagy addig hagyd abba az általunk üzemeltetett szolgáltatás használatát, és töröld az
 adataidat.
 
-A Stripe, a Revolut, a MobilePay, a Monzo és a telefonodat vagy a böngésződet működtető cégek a saját
+A Stripe, a Revolut, a Vipps (korábban MobilePay), a Monzo és a telefonodat vagy a böngésződet működtető cégek a saját
 feltételeik szerint járnak el, nem a mi megbízásunkból.
 
 ## A többi

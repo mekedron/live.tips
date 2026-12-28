@@ -65,7 +65,7 @@ de sleutels verwijderen die over zijn.
 
 Er zijn er twee, en beide zijn minimaal.
 
-**De relay** bestaat omdat Revolut, MobilePay en Monzo zich niet vanuit een browser laten
+**De relay** bestaat omdat Revolut, Vipps en Monzo zich niet vanuit een browser laten
 aansturen zoals Stripe dat kan. Hij wordt ook gebruikt als je geen account hebt. Die methoden
 inschakelen zet een handvol Firebase-functies aan
 die je fooienpagina op `tip.live.tips` serveren. Hij bewaart je openbare
@@ -92,7 +92,7 @@ alleen Stripe en zonder account is van geen van beide afhankelijk.
 
 De app start nog steeds op in een profiel dat alleen op je apparaat leeft, precies
 zoals het altijd was: je fooienpot, je sleutel en je fooiengeschiedenis staan op
-het apparaat. (Zet je Revolut, MobilePay of Monzo aan, dan bewaart de relay van hierboven
+het apparaat. (Zet je Revolut, Vipps of Monzo aan, dan bewaart de relay van hierboven
 ook je fooienpagina.) Er is nergens iets om je voor aan te melden.
 
 Inloggen – met Apple, met Google of als gast – kan nu wel, en dat bestaat om één reden: een

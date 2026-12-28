@@ -67,7 +67,7 @@ klucze, które pozostały.
 
 Są dwa i oba są minimalne.
 
-**Przekaźnik** istnieje, bo Revolutem, MobilePay i Monzo nie da się sterować z
+**Przekaźnik** istnieje, bo Revolutem, Vipps i Monzo nie da się sterować z
 przeglądarki tak jak Stripe. Jest używany, nawet jeśli nie masz konta. Ich
 włączenie uruchamia garstkę funkcji Firebase serwujących twoją stronę napiwków pod
 adresem `tip.live.tips`. Przechowuje publiczny profil twojej strony napiwków —
@@ -94,7 +94,7 @@ oparta wyłącznie na Stripe, bez konta, nie zależy od żadnego z nich.
 
 Aplikacja nadal startuje w profilu żyjącym wyłącznie na urządzeniu, tak jak było
 zawsze: twój słoik na napiwki, twój klucz i twoja historia napiwków są na
-urządzeniu. (Jeśli włączysz Revolut, MobilePay lub Monzo, opisany wyżej przekaźnik
+urządzeniu. (Jeśli włączysz Revolut, Vipps lub Monzo, opisany wyżej przekaźnik
 przechowuje także twoją stronę napiwków.) Nie ma się do czego zapisywać.
 
 Zalogowanie się — przez Apple, przez Google albo jako gość — jest teraz możliwe i istnieje z

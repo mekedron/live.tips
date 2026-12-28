@@ -202,7 +202,7 @@ exclude un al treilea lucru pe care lumea îl confundă cu ambele: Stripe nu fac
 *„procesare de plăți pentru transmiterea de bani personală sau de la persoană la
 persoană (de ex., trimiterea de bani între prieteni)"*. Un bacșiș nu e nici cadou
 între prieteni. Dacă vrei șina aia — un fan care pur și simplu îți trimite bani, de
-la om la om — asta fac Revolut sau MobilePay, deși produsele lor personale sunt
+la om la om — asta fac Revolut sau Vipps, deși produsele lor personale sunt
 pentru uz privat, nu pentru prestații plătite. Ele trăiesc [complet în afara
 Stripe](post:one-qr-code-every-payment-method) în aplicația noastră.
 

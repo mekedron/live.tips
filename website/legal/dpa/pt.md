@@ -81,7 +81,7 @@ Anunciamos uma empresa nova ou de substituição nesta página e na app, **pelo 
 começar. Se se opuser, diga-nos, ou deixe de usar o serviço alojado e apague os seus dados antes dessa
 data.
 
-A Stripe, a Revolut, o MobilePay, o Monzo e as empresas que estão por trás do seu telemóvel ou do seu
+A Stripe, a Revolut, o Vipps (anteriormente MobilePay), o Monzo e as empresas que estão por trás do seu telemóvel ou do seu
 navegador atuam ao abrigo dos seus próprios termos, não por nossa conta.
 
 ## O resto

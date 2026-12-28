@@ -2,7 +2,7 @@
 
 One Flutter app, serverless by default. With **no account** (the default) the artist's device
 talks straight to `api.stripe.com` with a restricted key created by the artist — no live.tips
-backend sees the key or the tips. An **optional connected mode** adds Revolut/MobilePay via a
+backend sees the key or the tips. An **optional connected mode** adds Revolut/Vipps via a
 minimal relay (`firebase/`, `tip.live.tips`); it is described in [Optional
 relay](#optional-relay-firebasetiplivetips) below and keeps no tip history for a no-account jar.
 An **optional account** (Firebase Auth) syncs bands, settings and history across an artist's
@@ -142,7 +142,7 @@ from the stage display.
 One artist, several acts: a solo set tonight, the band on Friday — each with
 its own links, so nothing gets re-generated or renamed between gigs. A
 **band** owns everything payment- and identity-shaped: the Stripe restricted
-key + tip jar, the relay jar (Revolut/MobilePay), QR mode, last goal, poster
+key + tip jar, the relay jar (Revolut/Vipps), QR mode, last goal, poster
 wording, session history, the relay-tip archive, and the resumable session.
 Device-wide preferences (theme, stage look, poll cadence) stay shared.
 
@@ -314,7 +314,7 @@ connection, sealed key included, in the same transaction; for a guest the app ca
 `stripeDisconnect`. Keys that are left when the time for the move ends are deleted.
 
 The **relay** money path converges on the same router: for a **cloud** jar
-(carrying `ownerUid` + `bandId`) a Revolut/MobilePay/Monzo tip is written directly
+(carrying `ownerUid` + `bandId`) a Revolut/Vipps/Monzo tip is written directly
 into the account too, with **no consume-once queue and no one-hour TTL** — those
 collections are the artist's own history, kept as long as the band, with fan names and
 messages removed after 24 months. The
@@ -635,19 +635,19 @@ thing. The screen stays awake during sessions via `wakelock_plus`.
 
 ## Optional relay (`firebase/`, tip.live.tips)
 
-Revolut and MobilePay Box have no API to confirm a payment, so tips through
+Revolut and Vipps Box have no API to confirm a payment, so tips through
 them cannot be verified — but artists still want to accept them. The relay is
 the smallest server that makes this possible: Cloud Functions (2nd gen, Node
 20, `europe-west1`) over Firestore, with the fan page on Firebase Hosting.
 
 - **One `jars/{jarId}` document** holds ~1 KB of plain text: artist name,
   message, currency, and validated payment *atoms* (a Stripe payment-link code,
-  a Revolut username, a MobilePay box UUID — never free-form URLs). The
+  a Revolut username, a Vipps box UUID — never free-form URLs). The
   device's secret lives beside it as a SHA-256 hash under `private/auth`,
   never the secret itself, and is compared in constant time.
 - The QR points to `tip.live.tips/t/<jarId>` — a page rendered by the `tip`
   function (a Hosting rewrite of `/t/**`) offering the enabled methods.
-  Revolut/MobilePay show a Turnstile-gated form (amount, name, message).
+  Revolut/Vipps show a Turnstile-gated form (amount, name, message).
   Submitting writes the tip to the jar and redirects the fan to the payment
   deep link. Fans never touch Firestore from the browser.
 - **Delivery is deletion — for a no-account jar.** A tip on an unrouted jar is

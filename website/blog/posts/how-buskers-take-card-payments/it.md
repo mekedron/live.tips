@@ -40,7 +40,7 @@ Sono solo cinque, e tutto ciò che trovi online è una variante di una di queste
 
 1. **Comprare un lettore di carte** — SumUp, Zettle, Square.
 2. **Usare il telefono che hai in tasca come lettore** — Tap to Pay.
-3. **Stampare un QR code di un'app di pagamento** — Satispay, Revolut, PayPal, MobilePay, Swish.
+3. **Stampare un QR code di un'app di pagamento** — Satispay, Revolut, PayPal, Vipps, Swish.
 4. **Iscriverti a una piattaforma di mance** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Puntare un QR code sul tuo conto di incasso** — è quello che costruiamo noi, e
    qualche altro fa lo stesso.
@@ -104,7 +104,7 @@ davvero un adesivo NFC e quando un tap batte una scansione.
 
 Ogni app bancaria in Europa fa ormai pagamenti tra persone, e quasi tutte ti stampano
 un QR code che apre l'app con il tuo nome già inserito. **Satispay** ha il tuo
-profilo. **Revolut** ha il tuo `@revtag`. **PayPal** ha il tuo link. **MobilePay** ha
+profilo. **Revolut** ha il tuo `@revtag`. **PayPal** ha il tuo link. **Vipps** ha
 il tuo Box. **Swish** ha il tuo numero, e per i privati è **completamente gratis**.
 
 Sul prezzo sembra imbattibile. In un trasferimento personale tra due persone **non c'è
@@ -112,15 +112,15 @@ nessun processore di carte**, quindi un trasferimento da 5 € arriva come 5 €
 
 Ha tre problemi veri, ed è per questo che la gente continua a cercare.
 
-**Gli account personali sono per uso privato.** MobilePay dice che il suo Box è solo per
+**Gli account personali sono per uso privato.** Vipps dice che il suo Box è solo per
 uso privato, e gli account personali Revolut e Monzo non sono per uso professionale. Se
 ti esibisci per guadagnare, usa il prodotto business del fornitore, dove si applicano le
 tariffe business, che non sono zero, oppure incassa il pagamento tramite Stripe, che può
-accettare anche MobilePay. Controlla i termini di qualsiasi altra app prima di stamparne
+accettare anche Vipps. Controlla i termini di qualsiasi altra app prima di stamparne
 il codice. Un fornitore può limitare un account che li viola.
 
 **Un codice per ogni app.** Satispay è italiana, Revolut viaggia bene in Europa,
-MobilePay è come si pagano danesi e finlandesi, Swish possiede la Svezia. Una piazza
+Vipps è come si pagano danesi e finlandesi, Swish possiede la Svezia. Una piazza
 turistica ne richiede tre. Attacca tre codici alla custodia della chitarra e il fan
 dovrà capire quale sia il suo: sono compiti a casa, consegnati a qualcuno che aveva
 circa otto secondi di generosità. Di questo preciso fallimento abbiamo scritto in
@@ -182,7 +182,7 @@ regolamentato. Se non vuoi passarci, le mance con carta tramite noi non fanno pe
 ciò che Stripe lascia. Ogni strumento che accetta carte paga un processore da qualche
 parte.
 
-**Le mance Revolut e MobilePay compaiono come *non verificate*.** Appaiono nel momento
+**Le mance Revolut e Vipps compaiono come *non verificate*.** Appaiono nel momento
 in cui il fan invia il modulo, che completi il pagamento o no, perché — come sopra —
 nessuno può confermarlo. La riconciliazione la fai con la tua app bancaria. È il
 prezzo di non avere nessuno in mezzo, ed è un prezzo vero.
@@ -266,7 +266,7 @@ Cerca il comune, non la nazione.
 ## Cosa fare questa settimana
 
 1. Procurati un QR code che ti è permesso usare per esibizioni a pagamento: il tuo link
-   Stripe, oppure un codice business di Revolut, MobilePay, Swish o PayPal. Leggi prima
+   Stripe, oppure un codice business di Revolut, Vipps, Swish o PayPal. Leggi prima
    i termini del fornitore, poi stampalo.
 2. Fai un concerto con quello e guarda cosa succede. Imparerai più cose sul tuo pubblico
    in quaranta minuti che da qualunque articolo, questo compreso.

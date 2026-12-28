@@ -21,13 +21,13 @@ Om du uppträder med live.tips måste du vara **minst 18 år**, eller ha samtyck
 vårdnadshavare.
 
 live.tips är ett **oberoende projekt**. Det är inte anslutet till, godkänt av eller sponsrat av Stripe,
-Revolut, Vipps MobilePay, Monzo, Apple, Google eller Cloudflare. Deras namn och varumärken tillhör sina
+Revolut, Vipps (tidigare MobilePay), Monzo, Apple, Google eller Cloudflare. Deras namn och varumärken tillhör sina
 ägare och används här bara för att identifiera deras tjänster.
 
 ## Vad live.tips är
 
 live.tips är **programvara du kör själv**. Den förvandlar ditt eget Stripe-konto (eller Revolut,
-MobilePay, Monzo) till en live-dricksburk med en QR-kod och en skärm som fylls
+Vipps, Monzo) till en live-dricksburk med en QR-kod och en skärm som fylls
 medan fansen ger dricks.
 
 ## Vad live.tips inte är
@@ -44,7 +44,7 @@ Konkret betyder det:
   dennes betaltjänstleverantör.
 - Vi **kan inte frysa, återkalla eller återskapa** någon betalning. Om en artist är inloggad kan vår
   server läsa och lagra **uppgifter** om artistens dricksar, men aldrig själva pengarna.
-- Din relation för själva pengarna är med **Stripe, Revolut, MobilePay eller Monzo**,
+- Din relation för själva pengarna är med **Stripe, Revolut, Vipps eller Monzo**,
   enligt deras villkor — inte med oss.
 
 ## Dricks är betalning för en föreställning
@@ -92,7 +92,7 @@ Du ansvarar för:
 
 - **Ditt eget betalkonto** — att hålla det i gott skick, att följa din leverantörs regler och att
   använda en kontotyp som de reglerna tillåter för framträdanden. **Personliga Revolut- och
-  Monzo-konton och MobilePay Box är för privat bruk, inte för näringsverksamhet.** Om du uppträder i
+  Monzo-konton och Vipps Box är för privat bruk, inte för näringsverksamhet.** Om du uppträder i
   inkomstsyfte, använd en företagsprodukt eller ta emot betalningen genom Stripe. Din leverantör kan
   begränsa ett konto som bryter mot dess villkor.
 - **Din skatt.** Dricks kan vara skattepliktig inkomst, och det är ditt ansvar att ta reda på
@@ -153,7 +153,7 @@ Du ansvarar för:
 
 ## Overifierad dricks — läs den här
 
-Revolut, MobilePay och Monzo ger en app **inget sätt att bekräfta att en betalning faktiskt
+Revolut, Vipps och Monzo ger en app **inget sätt att bekräfta att en betalning faktiskt
 skett**. En dricks som skickas via de metoderna dyker upp på artistens skärm **i samma ögonblick som
 fanset skickar formuläret** — vare sig de sedan genomför betalningen eller inte.
 
@@ -161,7 +161,7 @@ live.tips märker sådan dricks som **overifierad**, och det betyder exakt det: 
 att de betalat.* Det är en scenaffekt, inte ett kvitto.
 
 **Behandla aldrig en overifierad dricks som betalningsbevis.** Artister måste stämma av mot
-sin egen Revolut-, MobilePay- eller Monzo-app. Dricks via Stripe är den enda live.tips faktiskt
+sin egen Revolut-, Vipps- eller Monzo-app. Dricks via Stripe är den enda live.tips faktiskt
 kan bekräfta, och det är därför Stripe är den rekommenderade metoden.
 
 ## Reläet och drickssidorna
@@ -237,7 +237,7 @@ live.tips är kostnadsfritt. **I den utsträckning lagen tillåter ansvarar vi i
 skada som uppstår ur din användning av det. Det inkluderar utebliven, försenad, dubblerad eller ej
 levererad dricks; dricks som visas som overifierad men aldrig betalades; data som inte gick att synka,
 eller som försvann med ett konto du inte kunde återställa; förlorad inkomst; en enhet som slutade
-fungera på scenen; handlingar, avbrott eller beslut hos Stripe, Revolut, MobilePay, Monzo, Google, Apple,
+fungera på scenen; handlingar, avbrott eller beslut hos Stripe, Revolut, Vipps, Monzo, Google, Apple,
 Cloudflare eller GitHub; och allt du förlorade för att du förlitade dig på en siffra på en skärm.
 
 Om vi ändå är ansvariga är vårt sammanlagda ansvar gentemot dig begränsat till **100 euro**.

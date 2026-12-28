@@ -60,7 +60,7 @@ and it will show the day after which we delete the keys that are left.
 
 There are two, and both are minimal.
 
-**The relay** exists because Revolut, MobilePay and Monzo cannot be driven from a
+**The relay** exists because Revolut, Vipps and Monzo cannot be driven from a
 browser the way Stripe can. It is used even if you have no account. Enabling them turns on a handful of Firebase functions serving
 your tip page at `tip.live.tips`. It stores your public tip-page profile — the
 display name and the payment handles you chose to publish — and, for a page with no
@@ -83,7 +83,7 @@ either can do is fail — and a Stripe-only, no-account setup depends on neither
 
 The app still boots into a device-local profile, which is what it always was: your
 tip jar, your key and your tip history live on the device. (Switch on Revolut,
-MobilePay or Monzo, and the relay above holds your tip page too.) There is nothing to
+Vipps or Monzo, and the relay above holds your tip page too.) There is nothing to
 sign up for.
 
 Signing in — with Apple, with Google, or as a guest — is now possible, and it exists for one

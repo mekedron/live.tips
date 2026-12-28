@@ -41,7 +41,7 @@ São apenas cinco, e tudo o que encontrar online é uma variante de uma delas.
 
 1. **Comprar um terminal de pagamento** — SumUp, Zettle, Square.
 2. **Usar o telemóvel que já tem no bolso como terminal** — Tap to Pay.
-3. **Imprimir um código QR de uma app de pagamento** — MB WAY, Revolut, PayPal, MobilePay, Swish.
+3. **Imprimir um código QR de uma app de pagamento** — MB WAY, Revolut, PayPal, Vipps, Swish.
 4. **Inscrever-se numa plataforma de gorjetas** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Apontar um código QR para a sua própria conta de cobrança** — é o que nós
    construímos, e alguns outros também.
@@ -104,7 +104,7 @@ NFC faz mesmo e quando um toque ganha a uma leitura de QR.
 
 Todas as apps bancárias na Europa já fazem pagamentos entre pessoas, e quase todas lhe
 imprimem um QR que abre a app com o seu nome preenchido. O **MB WAY** vai pelo seu
-número. A **Revolut** tem o seu `@revtag`. O **PayPal** tem o seu link. O **MobilePay**
+número. A **Revolut** tem o seu `@revtag`. O **PayPal** tem o seu link. O **Vipps**
 tem a sua Box. O **Swish** tem o seu número, e para particulares é **totalmente
 gratuito**.
 
@@ -113,15 +113,15 @@ processador de cartões lá dentro**, por isso uma transferência de 5 € chega
 
 Tem três problemas reais, e é por isso que as pessoas continuam a procurar.
 
-**As contas pessoais destinam-se a uso privado.** A MobilePay diz que a sua Box é apenas para
+**As contas pessoais destinam-se a uso privado.** A Vipps diz que a sua Box é apenas para
 uso privado, e as contas pessoais Revolut e Monzo não são para uso comercial. Se atua para
 obter rendimento, use o produto para empresas do fornecedor, onde se aplicam as taxas de
 empresa, que não são zero, ou receba o pagamento através da Stripe, que também pode aceitar
-MobilePay. Verifique os termos de qualquer outra app antes de imprimir o código dela. Um
+Vipps. Verifique os termos de qualquer outra app antes de imprimir o código dela. Um
 fornecedor pode restringir uma conta que os viole.
 
 **Um código por app.** O MB WAY manda em Portugal, a Revolut viaja bem pela Europa, o
-MobilePay é como dinamarqueses e finlandeses se pagam, o Swish é dono da Suécia. Uma
+Vipps é como dinamarqueses e finlandeses se pagam, o Swish é dono da Suécia. Uma
 praça turística precisa de três. Cole três códigos no estojo da guitarra e o fã tem de
 descobrir qual é o seu: são trabalhos de casa, entregues a alguém que tinha cerca de
 oito segundos de generosidade. Escrevemos sobre essa falha específica em
@@ -182,7 +182,7 @@ através de nós não são para si.
 que a Stripe deixa. Toda a ferramenta que aceita cartões paga a um processador em algum
 ponto.
 
-**As gorjetas Revolut e MobilePay aparecem como *não verificadas*.** Surgem no momento
+**As gorjetas Revolut e Vipps aparecem como *não verificadas*.** Surgem no momento
 em que o fã submete o formulário, quer conclua o pagamento ou não, porque — como acima
 — ninguém consegue confirmá-lo. A reconciliação faz-se na sua app do banco. É o preço
 de não haver ninguém pelo meio, e é um preço real.
@@ -263,7 +263,7 @@ município. Procure a cidade, não a nação.
 ## O que fazer esta semana
 
 1. Arranje um código QR que possa usar para atuações pagas: o seu próprio link Stripe, ou
-   um código de empresa da Revolut, da MobilePay, do Swish ou do Venmo. Leia primeiro os
+   um código de empresa da Revolut, da Vipps, do Swish ou do Venmo. Leia primeiro os
    termos do fornecedor e depois imprima-o.
 2. Faça um concerto com ele e veja o que acontece. Vai aprender mais sobre o seu público
    em quarenta minutos do que em qualquer artigo, incluindo este.

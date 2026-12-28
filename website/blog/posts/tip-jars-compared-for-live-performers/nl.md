@@ -74,15 +74,15 @@ een verwerker is bij een fooi van €2 hetzelfde als bij een van €200, en fooi
 zijn van nature klein. Een kaartfooi landt altijd iets lichter dan hij geworpen
 werd.
 
-**Een overboeking binnen Revolut of MobilePay heeft er geen kaartverwerker in.** Je fan
+**Een overboeking binnen Revolut of Vipps heeft er geen kaartverwerker in.** Je fan
 opent zijn eigen app en stuurt het geld naar jou. In juli 2026 zei Revolut dat overboekingen
-tussen zijn persoonlijke gebruikers gratis zijn, en MobilePay in Finland zei hetzelfde over
+tussen zijn persoonlijke gebruikers gratis zijn, en Vipps in Finland zei hetzelfde over
 persoonlijke overboekingen onder €400.
 
-Daar hoort een echt sterretje bij. **Die gratis prijzen zijn voor privégebruik.** MobilePay
+Daar hoort een echt sterretje bij. **Die gratis prijzen zijn voor privégebruik.** Vipps
 zegt dat zijn Box alleen voor privégebruik is, en persoonlijke Revolut- en Monzo-accounts
 zijn niet voor zakelijk gebruik. Treed je op om er inkomsten mee te verdienen, gebruik dan een
-zakelijk product, dat zijn eigen kosten heeft, of ontvang de betaling via Stripe — MobilePay
+zakelijk product, dat zijn eigen kosten heeft, of ontvang de betaling via Stripe — Vipps
 kan ook op die manier worden aangenomen. Een aanbieder kan een account beperken dat zijn
 voorwaarden schendt.
 
@@ -118,7 +118,7 @@ Hier is het andere wat een online platform niet echt kan oplossen, omdat het
 voortkomt uit wat ze zijn.
 
 Om een Revolut-fooi met live.tips aan te nemen, typ je je `@username` in de app.
-Om MobilePay aan te nemen, plak je je Box-link. Dat is de hele integratie aan onze kant.
+Om Vipps aan te nemen, plak je je Box-link. Dat is de hele integratie aan onze kant.
 Geen live.tips-account, geen identiteitscontrole door ons, geen
 wachten op een bevestigingsmail — seconden, tijdens de soundcheck, staand, op de
 telefoon die je toch al in je hand hebt.
@@ -128,7 +128,7 @@ niet omdat ze lui zijn. Hun model is weten dat een betaling heeft plaatsgevonden
 een betaling die twee mensen aan elkaar doen niet zien.
 
 En precies daar moeten we eerlijk tegen je zijn. **live.tips kan het evenmin
-weten.** Revolut en MobilePay hebben geen manier om een betaling te bevestigen,
+weten.** Revolut en Vipps hebben geen manier om een betaling te bevestigen,
 dus die fooien verschijnen op je podiumscherm gemarkeerd als *onbevestigd*: ze
 verschijnen zodra de fan het formulier verstuurt, of hij nu wel of niet betaalt.
 Je stemt af tegen je eigen bankapp. Dat is de prijs van niemand in het midden, en
@@ -152,18 +152,18 @@ live.tips met geld omgaat](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Aandeel in een fooi** | geen | geen | 5% | een fee per fooi, bovenop de fooi van de fan |
-| **Verwerkingskosten** | die van Stripe; bij Revolut / MobilePay wat jouw accounttype kost | die van Stripe / PayPal, altijd | die van Stripe, + 0.5% uitbetaling | die van de verwerker |
+| **Verwerkingskosten** | die van Stripe; bij Revolut / Vipps wat jouw accounttype kost | die van Stripe / PayPal, altijd | die van Stripe, + 0.5% uitbetaling | die van de verwerker |
 | **Wie je geld vasthoudt** | niemand | niemand | Buy Me a Coffee | TipTopJar |
 | **Wanneer je het krijgt** | zodra de fooi rond is | zodra de fooi rond is | na $10, eerste uitbetaling 7–14 dagen | 3–5 werkdagen, of $9.99/mnd voor dezelfde dag |
 | **Kosten om te starten** | gratis | gratis | gratis | $9.99 instelkost |
 | **Account bij de tool** | optioneel | vereist | vereist | vereist, plus een ID-controle |
 | **Een pot die het publiek kan zien** | ja | niet gevonden | niet gevonden | niet gevonden |
-| **Revolut / MobilePay** | ja | niet gevonden | niet gevonden | niet gevonden |
+| **Revolut / Vipps** | ja | niet gevonden | niet gevonden | niet gevonden |
 | **Open source** | MIT | nee | nee | nee |
 
 </div>
 
-Kosten, uitbetalingsvoorwaarden en functies zoals beschreven op de eigen openbare pagina's van elke dienst in juli 2026; "niet gevonden" betekent dat we het daar niet hebben gezien, niet dat het niet bestaat. De prijzen van Revolut en MobilePay voor persoonlijke overboekingen gelden alleen voor privégebruik. live.tips is aan geen van deze diensten verbonden. Prijzen veranderen; ga ze zelf controleren in plaats van een concurrent op zijn woord te geloven.
+Kosten, uitbetalingsvoorwaarden en functies zoals beschreven op de eigen openbare pagina's van elke dienst in juli 2026; "niet gevonden" betekent dat we het daar niet hebben gezien, niet dat het niet bestaat. De prijzen van Revolut en Vipps voor persoonlijke overboekingen gelden alleen voor privégebruik. live.tips is aan geen van deze diensten verbonden. Prijzen veranderen; ga ze zelf controleren in plaats van een concurrent op zijn woord te geloven.
 {: .footnote }
 
 ## Wanneer je live.tips niet moet gebruiken

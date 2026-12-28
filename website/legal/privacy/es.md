@@ -29,7 +29,7 @@ mientras mantengas la banda» antes que afirmar que no guardamos nada y estar eq
   puedes ocultarla. Solo la usamos para escribirte sobre el propio servicio, nunca con fines de
   marketing.
 - **Nunca tocamos tu dinero.** Las propinas van directamente del fan a la cuenta propia del
-  artista en Stripe, Revolut, MobilePay o Monzo. Nunca hay ningún saldo de live.tips.
+  artista en Stripe, Revolut, Vipps (antes MobilePay) o Monzo. Nunca hay ningún saldo de live.tips.
 - **Sin cuenta y solo con Stripe, tu clave y tus propinas nunca llegan a un servidor de
   live.tips.** Si inicias sesión, tus propinas pasan por nosotros, para que podamos ponerlas en
   tus otros dispositivos. Ese es el precio honesto de iniciar sesión, y se explica por completo
@@ -43,7 +43,7 @@ mientras mantengas la banda» antes que afirmar que no guardamos nada y estar eq
   No se envía nada a un dispositivo que nunca las activó, y a un dispositivo sin cuenta nunca
   se le envía ninguna.
 - Los servidores que ejecutamos están en Firebase, de Google. Existen si un artista activa
-  Revolut, MobilePay o Monzo — o si inicia sesión. El inicio de sesión en sí (Firebase
+  Revolut, Vipps o Monzo — o si inicia sesión. El inicio de sesión en sí (Firebase
   Authentication) se trata en los **Estados Unidos**.
 
 ## Quién es responsable de qué
@@ -127,7 +127,7 @@ La app se ejecuta **en el propio dispositivo del artista**, y todo lo que sabe v
   de Google puede incluir los datos de la app. También puedes revocar la clave en Stripe en
   cualquier momento. No hay copia de seguridad en la nube por nuestra parte.
 
-**Solo con Stripe, nosotros nunca recibimos nada de esto.** Si activas Revolut, MobilePay o Monzo,
+**Solo con Stripe, nosotros nunca recibimos nada de esto.** Si activas Revolut, Vipps o Monzo,
 se crea una página de propinas en nuestro servidor, véase *El relé*. La app en sí se distribuye sin
 SDK de analíticas, sin informador de fallos y sin código publicitario — ninguno, ni siquiera desactivados. El
 único añadido está en la **versión de navegador**, donde la página que carga la app lleva las
@@ -435,11 +435,11 @@ Cómo te llegan tus propinas depende del modo:
 - **Mientras todavía conservemos una clave anterior**, la app lee las propinas de Stripe a
   través de nuestro servidor.
 
-## El relé — solo si Revolut, MobilePay o Monzo están activados
+## El relé — solo si Revolut, Vipps o Monzo están activados
 
 Las configuraciones que solo usan Stripe y no tienen cuenta nunca lo tocan.
 
-Revolut, MobilePay y Monzo no ofrecen ninguna forma de que una app confirme que un pago ha
+Revolut, Vipps y Monzo no ofrecen ninguna forma de que una app confirme que un pago ha
 ocurrido, así que esas propinas se encaminan a través de un pequeño relé de código abierto que
 ejecutamos en **Firebase** — Cloud Functions y Firestore en `europe-west1`, con la página de
 propinas del fan servida desde **`tip.live.tips/t/<id>`**. Nunca toca dinero. Para que tu
@@ -450,7 +450,7 @@ Firebase Authentication, sin nombre y sin correo. Esto es todo lo que gestiona e
 
 Crear una página de propinas guarda el **nombre público del artista, su mensaje público, su
 moneda y los identificadores de pago que eligió publicar** (su enlace de pago de Stripe, su
-usuario de Revolut, su Box ID de MobilePay, su usuario de Monzo) y, si las peticiones de
+usuario de Revolut, su Box ID de Vipps, su usuario de Monzo) y, si las peticiones de
 canciones están activadas, **su lista pública de canciones y sus precios por canción**. Todo
 ello es información que el artista está publicando deliberadamente para los fans de todos modos.
 
@@ -491,7 +491,7 @@ iniciado sesión:
   los 24 meses**. Las propinas con tarjeta se guardan en ese mismo historial. El proveedor de pagos
   del artista conserva sus propios registros.
 - Tu nombre y tu mensaje también se colocan en la **nota de pago** que se abre en Revolut,
-  MobilePay o Monzo — así es como el artista sabe quién dejó la propina. Esas empresas lo tratan
+  Vipps o Monzo — así es como el artista sabe quién dejó la propina. Esas empresas lo tratan
   después bajo sus propias políticas de privacidad.
 - El relé no guarda **ningún libro de propinas entre artistas**. No puede mostrarte a ti, ni a
   nosotros, ni a nadie una lista de quién dio propina a quién entre distintos artistas.
@@ -535,7 +535,7 @@ de fans.
 | **Resend** | La dirección de correo, el nombre y el texto de un mensaje que enviamos a un usuario con sesión iniciada | Enviar correo desde live.tips |
 | **GitHub** | La IP y el user-agent de quien cargue este sitio web | Alojar el sitio web |
 | **El servicio de push de tu navegador / teléfono** (p. ej., el de Google para Chrome) | Un token push y el contenido de la notificación, si activaste las notificaciones | Entregar las notificaciones push |
-| **Revolut / MobilePay / Monzo** | Lo que el fan haga en su propia app, incluida la nota de pago | Esos métodos de pago |
+| **Revolut / Vipps / Monzo** | Lo que el fan haga en su propia app, incluida la nota de pago | Esos métodos de pago |
 
 No vendemos nada a nadie, y no hay nadie más en esa lista.
 

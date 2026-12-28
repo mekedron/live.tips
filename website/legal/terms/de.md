@@ -20,7 +20,7 @@ den gehosteten Dienst nutzen.
 Wenn du mit live.tips auftrittst, musst du **mindestens 18 Jahre alt** sein oder die Zustimmung
 deiner Eltern oder deines Vormunds haben.
 
-live.tips ist ein **unabhängiges Projekt**. Es ist nicht mit Stripe, Revolut, Vipps MobilePay,
+live.tips ist ein **unabhängiges Projekt**. Es ist nicht mit Stripe, Revolut, Vipps (früher MobilePay),
 Monzo, Apple, Google oder Cloudflare verbunden und wird von ihnen weder empfohlen noch gesponsert.
 Deren Namen und Marken gehören ihren Inhabern und werden hier nur verwendet, um ihre Dienste zu
 bezeichnen.
@@ -28,7 +28,7 @@ bezeichnen.
 ## Was live.tips ist
 
 live.tips ist **Software, die du selbst betreibst**. Sie verwandelt dein eigenes Stripe-
-(oder Revolut-, MobilePay-, Monzo-)Konto in ein Live-Trinkgeldglas mit QR-Code und einem
+(oder Revolut-, Vipps-, Monzo-)Konto in ein Live-Trinkgeldglas mit QR-Code und einem
 Bildschirm, der sich füllt, während die Fans Trinkgeld geben.
 
 ## Was live.tips nicht ist
@@ -47,7 +47,7 @@ Konkret heißt das:
 - Wir **können keine Zahlung einfrieren, rückgängig machen oder wiederherstellen**. Ist ein
   Künstler angemeldet, kann unser Server **Aufzeichnungen** seiner Trinkgelder lesen und
   speichern, aber niemals das Geld selbst.
-- Deine Beziehung in Bezug auf das Geld selbst besteht mit **Stripe, Revolut, MobilePay oder
+- Deine Beziehung in Bezug auf das Geld selbst besteht mit **Stripe, Revolut, Vipps oder
   Monzo** nach deren Bedingungen — nicht mit uns.
 
 ## Trinkgelder sind Zahlungen für eine Darbietung
@@ -99,7 +99,7 @@ Du bist verantwortlich für:
 
 - **Dein eigenes Zahlungskonto** — es in gutem Stand zu halten, die Regeln deines Anbieters
   einzuhalten und eine Kontoart zu nutzen, die nach diesen Regeln für Auftritte zulässig ist.
-  **Private Revolut- und Monzo-Konten und die MobilePay Box sind für private Nutzung, nicht für
+  **Private Revolut- und Monzo-Konten und die Vipps Box sind für private Nutzung, nicht für
   geschäftliche.** Wenn du auftrittst, um Einnahmen zu erzielen, nutze ein Geschäftsprodukt oder
   nimm die Zahlung über Stripe an. Dein Anbieter kann ein Konto einschränken, das gegen seine
   Bedingungen verstößt.
@@ -170,7 +170,7 @@ Du bist verantwortlich für:
 
 ## Unverifizierte Trinkgelder — lies diesen Abschnitt
 
-Revolut, MobilePay und Monzo geben einer App **keine Möglichkeit zu bestätigen, dass eine
+Revolut, Vipps und Monzo geben einer App **keine Möglichkeit zu bestätigen, dass eine
 Zahlung tatsächlich stattgefunden hat**. Ein über diese Methoden gesendetes Trinkgeld
 erscheint auf dem Bildschirm des Künstlers **in dem Moment, in dem der Fan das Formular
 abschickt** — ganz gleich, ob er die Zahlung anschließend tatsächlich ausführt.
@@ -179,7 +179,7 @@ live.tips kennzeichnet solche Trinkgelder als **unverifiziert**, und das heißt 
 *jemand hat gesagt, er habe gezahlt.* Sie sind ein Bühneneffekt, keine Quittung.
 
 **Behandle ein unverifiziertes Trinkgeld niemals als Zahlungsnachweis.** Künstler müssen den
-Abgleich in ihrer eigenen Revolut-, MobilePay- oder Monzo-App vornehmen. Stripe-Trinkgelder
+Abgleich in ihrer eigenen Revolut-, Vipps- oder Monzo-App vornehmen. Stripe-Trinkgelder
 sind die einzigen, die live.tips tatsächlich bestätigen kann — deshalb ist Stripe die
 empfohlene Methode.
 
@@ -265,7 +265,7 @@ doppelte oder nicht zugestellte Trinkgelder; als unverifiziert angezeigte Trinkg
 gezahlt wurden; Daten, die sich nicht synchronisiert haben oder die mit einem Konto
 verschwunden sind, das du nicht wiederherstellen konntest; entgangene Einnahmen; ein Gerät,
 das auf der Bühne den Dienst versagt hat; die Handlungen, Ausfälle oder Entscheidungen von
-Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare oder GitHub; und alles, was du
+Stripe, Revolut, Vipps, Monzo, Google, Apple, Cloudflare oder GitHub; und alles, was du
 verloren hast, weil du dich auf eine Zahl auf einem Bildschirm verlassen hast.
 
 Haften wir dennoch, ist unsere Gesamthaftung dir gegenüber auf **100 EUR** begrenzt.

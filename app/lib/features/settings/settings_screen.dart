@@ -361,7 +361,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   icon: TipMethod.mobilepay.icon,
                   connected: app.relayJar?.hasMobilePay ?? false,
                 ),
-                title: 'MobilePay',
+                title: 'Vipps',
                 subtitle: (app.relayJar?.hasMobilePay ?? false)
                     ? s.t('settings.main.box', {
                         'id': _shortBoxId(app.relayJar!.mobilepayBoxId!),

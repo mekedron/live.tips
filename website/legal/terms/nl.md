@@ -21,13 +21,13 @@ Als je met live.tips optreedt, moet je **minstens 18 jaar** zijn, of toestemming
 voogd.
 
 live.tips is een **onafhankelijk project**. Het is niet verbonden aan, goedgekeurd door of gesponsord
-door Stripe, Revolut, Vipps MobilePay, Monzo, Apple, Google of Cloudflare. Hun namen en merken zijn van
+door Stripe, Revolut, Vipps (voorheen MobilePay), Monzo, Apple, Google of Cloudflare. Hun namen en merken zijn van
 hun eigenaren en worden hier alleen gebruikt om hun diensten aan te duiden.
 
 ## Wat live.tips is
 
 live.tips is **software die je zelf draait**. Het maakt van je eigen Stripe- (of Revolut-,
-MobilePay-, Monzo-) account een live fooienpot met een QR-code en een scherm dat volloopt
+Vipps-, Monzo-) account een live fooienpot met een QR-code en een scherm dat volloopt
 terwijl fans fooien geven.
 
 ## Wat live.tips niet is
@@ -44,7 +44,7 @@ Concreet betekent dat:
   zijn betaaldienstverlener.
 - We **kunnen geen enkele betaling bevriezen, terugdraaien of terughalen**. Als een artiest is
   ingelogd, kan onze server **registraties** van zijn fooien lezen en bewaren, maar nooit het geld zelf.
-- Voor het geld zelf ligt je relatie bij **Stripe, Revolut, MobilePay of Monzo**,
+- Voor het geld zelf ligt je relatie bij **Stripe, Revolut, Vipps of Monzo**,
   onder hun voorwaarden — niet bij ons.
 
 ## Fooien zijn betalingen voor een optreden
@@ -93,7 +93,7 @@ Jij bent verantwoordelijk voor:
 
 - **Je eigen betaalaccount** — het in goede staat houden, de regels van je aanbieder volgen, en een
   accounttype gebruiken dat volgens die regels voor optredens mag. **Persoonlijke Revolut- en
-  Monzo-accounts en MobilePay Box zijn voor privégebruik, niet voor zakelijk gebruik.** Treed je op om
+  Monzo-accounts en Vipps Box zijn voor privégebruik, niet voor zakelijk gebruik.** Treed je op om
   er inkomsten mee te verdienen, gebruik dan een zakelijk product of ontvang de betaling via Stripe. Je
   aanbieder kan een account beperken dat zijn voorwaarden schendt.
 - **Je belastingen.** Fooien kunnen belastbaar inkomen zijn, en uitzoeken en aangeven wat je
@@ -158,7 +158,7 @@ Jij bent verantwoordelijk voor:
 
 ## Niet-geverifieerde fooien — lees deze
 
-Revolut, MobilePay en Monzo geven een app **geen enkele manier om te bevestigen dat een betaling daadwerkelijk
+Revolut, Vipps en Monzo geven een app **geen enkele manier om te bevestigen dat een betaling daadwerkelijk
 heeft plaatsgevonden**. Een fooi die via die methoden wordt verstuurd, verschijnt op het scherm van de artiest **op het moment
 dat de fan het formulier verstuurt** — of hij de betaling daarna nu wel of niet doorzet.
 
@@ -166,7 +166,7 @@ live.tips markeert deze fooien als **niet-geverifieerd**, en dat betekent precie
 dat hij betaald heeft.* Ze zijn een podiumeffect, geen bewijs van betaling.
 
 **Beschouw een niet-geverifieerde fooi nooit als betalingsbewijs.** Artiesten moeten die afstemmen met
-hun eigen Revolut-, MobilePay- of Monzo-app. Fooien via Stripe zijn de enige die live.tips
+hun eigen Revolut-, Vipps- of Monzo-app. Fooien via Stripe zijn de enige die live.tips
 daadwerkelijk kan bevestigen, en daarom is Stripe de aanbevolen methode.
 
 ## Het relay en de fooienpagina's
@@ -246,7 +246,7 @@ schade die voortvloeit uit jouw gebruik ervan. Daaronder vallen gemiste,
 vertraagde, gedupliceerde of niet-afgeleverde fooien; fooien die als niet-geverifieerd worden getoond en nooit zijn betaald;
 gegevens die niet gesynchroniseerd raakten, of die meegingen met een account dat je niet kon
 herstellen; gederfde inkomsten; een apparaat dat het op het podium begaf; het handelen, de storingen
-of de beslissingen van Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare of GitHub; en
+of de beslissingen van Stripe, Revolut, Vipps, Monzo, Google, Apple, Cloudflare of GitHub; en
 alles wat je verloor omdat je op een getal op een scherm vertrouwde.
 
 Als we toch aansprakelijk zijn, is onze totale aansprakelijkheid jegens jou beperkt tot **EUR 100**.

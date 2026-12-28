@@ -26,7 +26,7 @@ Future<void> _pump(WidgetTester tester) async {
   );
 }
 
-const _warningTitle = 'Before you add Revolut, MobilePay or Monzo';
+const _warningTitle = 'Before you add Revolut, Vipps or Monzo';
 
 bool _continueEnabled(WidgetTester tester) =>
     tester.widget<FilledButton>(find.byType(FilledButton)).onPressed != null;
@@ -84,7 +84,7 @@ void main() {
   ) async {
     await _pump(tester);
 
-    await tester.tap(find.text('MobilePay'));
+    await tester.tap(find.text('Vipps'));
     await tester.pump();
 
     expect(find.text(_warningTitle), findsOneWidget);

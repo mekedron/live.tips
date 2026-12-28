@@ -21,13 +21,13 @@ Optræder du med live.tips, skal du være **mindst 18 år** eller have samtykke 
 eller værge.
 
 live.tips er et **uafhængigt projekt**. Det er ikke tilknyttet, godkendt af eller sponsoreret af
-Stripe, Revolut, Vipps MobilePay, Monzo, Apple, Google eller Cloudflare. Deres navne og
+Stripe, Revolut, Vipps (tidligere MobilePay), Monzo, Apple, Google eller Cloudflare. Deres navne og
 varemærker tilhører deres ejere og bruges her kun til at identificere deres tjenester.
 
 ## Hvad live.tips er
 
 live.tips er **software, du selv kører**. Den forvandler din egen Stripe- (eller Revolut-,
-MobilePay-, Monzo-) konto til en live-drikkepengekrukke med en QR-kode og en skærm, der
+Vipps-, Monzo-) konto til en live-drikkepengekrukke med en QR-kode og en skærm, der
 fyldes op, efterhånden som fans giver drikkepenge.
 
 ## Hvad live.tips ikke er
@@ -45,7 +45,7 @@ Konkret betyder det:
 - Vi **kan ikke fryse, tilbageføre eller genskabe** nogen betaling. Er en kunstner logget ind,
   kan vores server læse og gemme **registreringer** af vedkommendes drikkepenge, men aldrig selve
   pengene.
-- Dit forhold vedrørende selve pengene er med **Stripe, Revolut, MobilePay eller Monzo**
+- Dit forhold vedrørende selve pengene er med **Stripe, Revolut, Vipps eller Monzo**
   under deres vilkår — ikke med os.
 
 ## Drikkepenge er betaling for en optræden
@@ -93,7 +93,7 @@ Har du en konto:
 Du er ansvarlig for:
 
 - **Din egen betalingskonto** — at holde den i god stand, følge din udbyders regler og bruge en
-  kontotype, som de regler tillader til optræden. **Private Revolut- og Monzo-konti og MobilePay
+  kontotype, som de regler tillader til optræden. **Private Revolut- og Monzo-konti og Vipps
   Box er til privat brug, ikke til erhverv.** Optræder du for at tjene penge, så brug et
   erhvervsprodukt, eller tag imod betalingen gennem Stripe. Din udbyder kan begrænse en konto, der
   overtræder dens vilkår.
@@ -157,7 +157,7 @@ Du er ansvarlig for:
 
 ## Uverificerede drikkepenge — læs lige den her
 
-Revolut, MobilePay og Monzo giver en app **ingen måde at bekræfte, at en betaling rent
+Revolut, Vipps og Monzo giver en app **ingen måde at bekræfte, at en betaling rent
 faktisk er sket**. Drikkepenge sendt via de metoder dukker op på kunstnerens skærm **i det
 øjeblik, fanen sender formularen** — uanset om vedkommende derefter gennemfører betalingen
 eller ej.
@@ -166,7 +166,7 @@ live.tips markerer disse drikkepenge som **uverificerede**, og det betyder præc
 *nogen sagde, at de betalte.* De er en sceneeffekt, ikke en kvittering.
 
 **Behandl aldrig uverificerede drikkepenge som bevis for betaling.** Kunstnere skal afstemme
-mod deres egen Revolut-, MobilePay- eller Monzo-app. Drikkepenge via Stripe er de eneste,
+mod deres egen Revolut-, Vipps- eller Monzo-app. Drikkepenge via Stripe er de eneste,
 live.tips rent faktisk kan bekræfte, og det er derfor, Stripe er den anbefalede metode.
 
 ## Relæet og drikkepengesiderne
@@ -246,7 +246,7 @@ skade, der opstår som følge af din brug af live.tips. Det omfatter mistede,
 forsinkede, duplikerede eller ikke-leverede drikkepenge; drikkepenge vist som uverificerede,
 som aldrig blev betalt; data, der ikke blev synkroniseret, eller som fulgte med en konto, du
 ikke kunne gendanne; tabt indtægt; en enhed, der svigtede på scenen; handlinger, nedbrud
-eller beslutninger fra Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare eller
+eller beslutninger fra Stripe, Revolut, Vipps, Monzo, Google, Apple, Cloudflare eller
 GitHub; og alt, du har mistet, fordi du stolede på et tal på en skærm.
 
 Er vi alligevel ansvarlige, er vores samlede ansvar over for dig begrænset til **100 EUR**.

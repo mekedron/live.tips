@@ -75,17 +75,17 @@ procesator e aceeași la un bacșiș de €2 ca la unul de €200 — iar bacși
 mici prin natura lor. Un bacșiș cu cardul ajunge mereu puțin mai ușor decât a fost
 aruncat.
 
-**Un transfer în interiorul Revolut sau MobilePay n-are niciun procesator de carduri
+**Un transfer în interiorul Revolut sau Vipps n-are niciun procesator de carduri
 în el.** Fanul tău își deschide propria aplicație și îți trimite banii. În iulie
 2026, Revolut spunea că transferurile între utilizatorii săi personali sunt
-gratuite, iar MobilePay în Finlanda spunea același lucru despre transferurile
+gratuite, iar Vipps în Finlanda spunea același lucru despre transferurile
 personale sub €400.
 
 Aici există un asterisc real. **Prețurile acelea gratuite sunt pentru uz privat.**
-MobilePay spune că Box-ul său este doar pentru uz privat, iar conturile personale
+Vipps spune că Box-ul său este doar pentru uz privat, iar conturile personale
 Revolut și Monzo nu sunt pentru afaceri. Dacă ai prestații ca să obții venituri,
 folosește un produs pentru afaceri, care are propriile comisioane, sau încasează
-plata prin Stripe — și MobilePay poate fi acceptat așa. Un furnizor poate
+plata prin Stripe — și Vipps poate fi acceptat așa. Un furnizor poate
 restricționa un cont care îi încalcă termenii.
 
 Așa că verifică ce ți se aplică înainte să te bazezi pe un bacșiș de €5 care ajunge
@@ -121,7 +121,7 @@ Iată celălalt lucru pe care o platformă online chiar nu-l poate rezolva, pent
 vine din chiar ceea ce sunt ele.
 
 Ca să primești un bacșiș prin Revolut cu live.tips, îți scrii `@username`-ul în
-aplicație. Ca să primești MobilePay, lipești linkul Box-ului tău. Asta e toată
+aplicație. Ca să primești Vipps, lipești linkul Box-ului tău. Asta e toată
 integrarea din partea noastră. Fără cont live.tips, fără verificare de identitate
 din partea noastră, fără așteptat un e-mail de confirmare — secunde, în timpul
 probei de sunet, în picioare, pe telefonul pe care oricum îl ai deja în mână.
@@ -131,7 +131,7 @@ din cauză că ar fi leneși. Modelul lor este să știe că o plată a avut loc
 aplicație nu poate vedea o plată pe care și-o fac doi oameni unul altuia.
 
 Și exact aici ar trebui să fim cinstiți cu tine. **Nici live.tips nu poate ști că a
-avut loc.** Revolut și MobilePay n-au cum să confirme o plată, așa că bacșișurile
+avut loc.** Revolut și Vipps n-au cum să confirme o plată, așa că bacșișurile
 alea apar pe ecranul tău de scenă marcate ca *neverificate*: apar când fanul trimite
 formularul, indiferent dacă termină sau nu de plătit. Le reconciliezi după propria
 aplicație bancară. Ăsta e prețul faptului că nu stă nimeni la mijloc, și mai
@@ -156,18 +156,18 @@ banii](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Comision din bacșiș** | niciunul | niciunul | 5% | un comision pe bacșiș, adăugat la bacșișul fanului |
-| **Comision de procesare** | al Stripe; la Revolut / MobilePay, cât costă tipul tău de cont | al Stripe / PayPal, mereu | al Stripe, + 0.5% la retragere | al procesatorului |
+| **Comision de procesare** | al Stripe; la Revolut / Vipps, cât costă tipul tău de cont | al Stripe / PayPal, mereu | al Stripe, + 0.5% la retragere | al procesatorului |
 | **Cine îți ține banii** | nimeni | nimeni | Buy Me a Coffee | TipTopJar |
 | **Când îi primești** | pe măsură ce bacșișul se decontează | pe măsură ce bacșișul se decontează | după $10, prima retragere în 7–14 zile | 3–5 zile lucrătoare, sau $9.99/lună pentru aceeași zi |
 | **Cost de pornire** | gratuit | gratuit | gratuit | taxă de configurare $9.99 |
 | **Cont la unealtă** | opțional | necesar | necesar | necesar, plus o verificare de identitate |
 | **O cutie pe care publicul o vede** | da | negăsit | negăsit | negăsit |
-| **Revolut / MobilePay** | da | negăsit | negăsit | negăsit |
+| **Revolut / Vipps** | da | negăsit | negăsit | negăsit |
 | **Sursă deschisă** | MIT | nu | nu | nu |
 
 </div>
 
-Comisioanele, condițiile de retragere și funcțiile așa cum sunt descrise pe paginile publice proprii ale fiecărui serviciu în iulie 2026; „negăsit" înseamnă că nu l-am văzut acolo, nu că nu există. Prețurile Revolut și MobilePay pentru transferurile personale se aplică doar uzului privat. live.tips nu este afiliat cu niciunul dintre aceste servicii. Prețurile se schimbă; du-te și verifică-le singur, în loc să crezi pe cuvânt un concurent.
+Comisioanele, condițiile de retragere și funcțiile așa cum sunt descrise pe paginile publice proprii ale fiecărui serviciu în iulie 2026; „negăsit" înseamnă că nu l-am văzut acolo, nu că nu există. Prețurile Revolut și Vipps pentru transferurile personale se aplică doar uzului privat. live.tips nu este afiliat cu niciunul dintre aceste servicii. Prețurile se schimbă; du-te și verifică-le singur, în loc să crezi pe cuvânt un concurent.
 {: .footnote }
 
 ## Când n-ar trebui să folosești live.tips

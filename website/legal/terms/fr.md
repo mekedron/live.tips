@@ -20,15 +20,14 @@ s’appliquent à toute personne qui utilise le service hébergé.
 Si vous vous produisez avec live.tips, vous devez avoir **au moins 18 ans**, ou avoir le
 consentement de votre parent ou tuteur.
 
-live.tips est un **projet indépendant**. Il n’est ni affilié à Stripe, Revolut, Vipps
-MobilePay, Monzo, Apple, Google ou Cloudflare, ni approuvé ou parrainé par ces sociétés.
+live.tips est un **projet indépendant**. Il n’est ni affilié à Stripe, Revolut, Vipps (anciennement MobilePay), Monzo, Apple, Google ou Cloudflare, ni approuvé ou parrainé par ces sociétés.
 Leurs noms et leurs marques appartiennent à leurs propriétaires et ne sont utilisés ici
 que pour identifier leurs services.
 
 ## Ce qu’est live.tips
 
 live.tips est **un logiciel que vous faites tourner vous-même**. Il transforme votre
-propre compte Stripe (ou Revolut, MobilePay, Monzo) en pot à pourboires en direct, avec un
+propre compte Stripe (ou Revolut, Vipps, Monzo) en pot à pourboires en direct, avec un
 QR code et un écran qui se remplit à mesure que les fans donnent.
 
 ## Ce que live.tips n’est pas
@@ -48,7 +47,7 @@ Concrètement, cela signifie :
 - Nous **ne pouvons ni geler, ni annuler, ni récupérer** un paiement. Si un artiste est
   connecté, notre serveur peut lire et stocker des **enregistrements** de ses pourboires,
   mais jamais l’argent lui-même.
-- Pour l’argent lui-même, votre relation est avec **Stripe, Revolut, MobilePay ou
+- Pour l’argent lui-même, votre relation est avec **Stripe, Revolut, Vipps ou
   Monzo**, selon leurs conditions — pas avec nous.
 
 ## Les pourboires sont des paiements pour une prestation
@@ -105,7 +104,7 @@ Vous êtes responsable de :
 
 - **Votre propre compte de paiement** — le maintenir en règle, respecter les règles de
   votre prestataire et utiliser un type de compte que ces règles autorisent pour des
-  prestations. **Les comptes personnels Revolut et Monzo ainsi que MobilePay Box sont
+  prestations. **Les comptes personnels Revolut et Monzo ainsi que Vipps Box sont
   réservés à un usage privé, et non professionnel.** Si vous vous produisez pour en tirer
   un revenu, utilisez un produit professionnel ou encaissez le paiement via Stripe. Votre
   prestataire peut restreindre un compte qui enfreint ses conditions.
@@ -178,7 +177,7 @@ Vous êtes responsable de :
 
 ## Pourboires non vérifiés — lisez celui-ci
 
-Revolut, MobilePay et Monzo ne donnent à une app **aucun moyen de confirmer qu’un paiement
+Revolut, Vipps et Monzo ne donnent à une app **aucun moyen de confirmer qu’un paiement
 a réellement eu lieu**. Un pourboire envoyé par ces moyens apparaît sur l’écran de
 l’artiste **dès que le fan soumet le formulaire** — qu’il aille ensuite au bout du
 paiement ou non.
@@ -187,7 +186,7 @@ live.tips qualifie ces pourboires de **non vérifiés**, et cela veut dire exact
 cela dit : *quelqu’un a affirmé avoir payé.* C’est un effet de scène, pas un reçu.
 
 **Ne traitez jamais un pourboire non vérifié comme une preuve de paiement.** Les artistes
-doivent faire le rapprochement dans leur propre application Revolut, MobilePay ou Monzo.
+doivent faire le rapprochement dans leur propre application Revolut, Vipps ou Monzo.
 Les pourboires Stripe sont les seuls que live.tips peut réellement confirmer, et c’est
 pourquoi Stripe est le moyen recommandé.
 
@@ -280,7 +279,7 @@ inclut les pourboires manqués, retardés, dupliqués ou non délivrés ; les po
 affichés comme non vérifiés et jamais payés ; les données qui n’ont pas réussi à se
 synchroniser, ou qui sont parties avec un compte que vous n’avez pas pu récupérer ; les
 pertes de revenus ; un appareil qui lâche sur scène ; les actes, pannes ou décisions de
-Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare ou GitHub ; et tout ce que
+Stripe, Revolut, Vipps, Monzo, Google, Apple, Cloudflare ou GitHub ; et tout ce que
 vous avez perdu parce que vous vous êtes fié à un chiffre sur un écran.
 
 Si notre responsabilité est malgré tout engagée, notre responsabilité totale envers vous

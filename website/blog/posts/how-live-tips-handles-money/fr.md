@@ -67,7 +67,7 @@ affichera le jour après lequel nous supprimons les clés qui restent.
 
 Il y en a deux, et tous deux sont minimaux.
 
-**Le relais** existe parce que Revolut, MobilePay et Monzo ne peuvent pas être pilotés
+**Le relais** existe parce que Revolut, Vipps et Monzo ne peuvent pas être pilotés
 depuis un navigateur comme Stripe. Il est utilisé même si tu n'as pas de compte. Les
 activer met en marche une poignée de fonctions Firebase qui servent ta page de pourboires
 à `tip.live.tips`. Il stocke le profil public de ta page de pourboires — le nom affiché
@@ -95,7 +95,7 @@ une configuration Stripe seule, sans compte, ne dépend d'aucun des deux.
 
 L'application démarre toujours sur un profil local à l'appareil, ce qu'elle a toujours
 été : ta cagnotte, ta clé et ton historique de pourboires vivent sur l'appareil. (Active
-Revolut, MobilePay ou Monzo, et le relais ci-dessus détient aussi ta page de pourboires.)
+Revolut, Vipps ou Monzo, et le relais ci-dessus détient aussi ta page de pourboires.)
 Il n'y a rien à créer.
 
 Se connecter — avec Apple, avec Google ou en tant qu'invité — est désormais possible, et cela

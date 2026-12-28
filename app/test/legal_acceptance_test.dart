@@ -271,8 +271,8 @@ void main() {
 
     testWidgets('Settings: the line for no account only, the MobilePay '
         'warning for everybody', (tester) async {
-      const warning = 'MobilePay allows Box for private use only, not for '
-          'business. If you perform for income, take MobilePay through Stripe '
+      const warning = 'Vipps allows Box for private use only, not for '
+          'business. If you perform for income, take Vipps through Stripe '
           'instead.';
       final local = await _world();
       await _pump(tester, local,

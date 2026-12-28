@@ -5,7 +5,7 @@ slug: yksi-qr-koodi-kaikki-maksutavat
 ---
 
 Kun kävelet tarpeeksi monen katusoittajan ohi, alat huomata teipin. Revolut-koodi
-kitaralaukussa. MobilePay-koodi vahvistimessa. Ehkä myös PayPal-koodi, kulmistaan
+kitaralaukussa. Vipps-koodi vahvistimessa. Ehkä myös PayPal-koodi, kulmistaan
 käpristynyt, kahden kesän takaiselta kiertueelta.
 
 Jokainen näistä koodeista on pieni veto siitä, että joku yleisössä käyttää juuri
@@ -16,12 +16,12 @@ hyväntahtoisuutta jäljellä ennen kuin hänen kaverinsa sanoo *tuu jo*.
 ## Ongelma on haarauma, ei sovellus
 
 Maksupalveluntarjoajat ovat alueellisia. Revolut matkaa hyvin ympäri Eurooppaa.
-MobilePaylla suomalaiset ja tanskalaiset maksavat toisilleen. Swish omistaa Ruotsin.
+Vippsillä suomalaiset ja tanskalaiset maksavat toisilleen. Swish omistaa Ruotsin.
 Helsinkiläinen katusoittaja, joka soittaa turisteja täynnä olevalle aukiolle,
 tarvitsee aidosti useampaa kuin yhtä — se osa ei ole virhe.
 
-Virhe on jättää se yleisön ratkaistavaksi. Fani, joka skannaa MobilePay-koodin ilman
-MobilePayta laitteessaan, ei lähde etsimään muita koodejasi. Hän laittaa puhelimen
+Virhe on jättää se yleisön ratkaistavaksi. Fani, joka skannaa Vipps-koodin ilman
+Vippsiä laitteessaan, ei lähde etsimään muita koodejasi. Hän laittaa puhelimen
 pois. Et menettänyt tippiä siksi, ettei hän halunnut antaa; menetit sen, koska
 ojensit hänelle reitityspäätöksen juuri sillä hetkellä, kun hän tunsi olonsa
 anteliaaksi.
@@ -29,7 +29,7 @@ anteliaaksi.
 ## Mitä me teemme sen sijaan
 
 live.tips antaa sinulle yhden QR-koodin, eikä se koskaan muutu. Kytke Stripe, Revolut
-ja MobilePay päälle yhdessä, ja tuo sama koodi avaa yhden tippisivun, joka luettelee
+ja Vipps päälle yhdessä, ja tuo sama koodi avaa yhden tippisivun, joka luettelee
 jokaisen hyväksymäsi maksutavan. Fani valitsee sen, joka hänellä jo on. Kukaan ei
 skannaa mitään kahdesti.
 
@@ -39,13 +39,13 @@ mukautuu sinuun eikä palveluntarjoajaan.
 
 On myös hiljaisempi etu. Laukkusi koodi on nyt pysyvä esine. Voit tulostaa sen
 kerran, laminoida sen, liimata sen kanteen, ja se toimii edelleen, kun lisäät
-Revolutin ensi keväänä tai poistat MobilePayn muuton jälkeen. Lavavarustuksesi
+Revolutin ensi keväänä tai poistat Vippsin muuton jälkeen. Lavavarustuksesi
 lakkaa olemasta maksupinosi funktio.
 
-Yksi asia kannattaa tarkistaa ennen kuin kytket muut päälle. MobilePay sanoo, että sen Box on
+Yksi asia kannattaa tarkistaa ennen kuin kytket muut päälle. Vipps sanoo, että sen Lipas on
 vain yksityiskäyttöön, eivätkä henkilökohtaiset Revolut- ja Monzo-tilit ole liiketoimintaa
 varten. Jos esiinnyt ansaitaksesi tuloja, käytä kyseisen palveluntarjoajan yrityksille
-tarkoitettua tuotetta tai ota MobilePay-maksut vastaan Stripen kautta. Palveluntarjoajasi voi
+tarkoitettua tuotetta tai ota Vipps-maksut vastaan Stripen kautta. Palveluntarjoajasi voi
 rajoittaa tiliä, joka rikkoo sen ehtoja.
 
 ## Minne raha oikeasti menee
@@ -55,7 +55,7 @@ jota alusta käyttää juuri ennen kuin se selittää kulunsa: korttitipit menev
 faniltasi omalle Stripe-tilillesi. Me emme ole siinä välissä. live.tips-saldoa ei ole,
 maksuaikataulua ei ole, osuutta ei oteta.
 
-Revolut- ja MobilePay-virrat toimivat hieman eri tavalla. Raha menee edelleen suoraan
+Revolut- ja Vipps-virrat toimivat hieman eri tavalla. Raha menee edelleen suoraan
 sinulle, mutta ilmoitus tipistä kulkee välittimemme kautta, vaikka sinulla ei olisi tiliä.
 Kirjoitimme siitä erikseen tekstissä [näin live.tips käsittelee rahaa](post:how-live-tips-handles-money) —
 viiden minuutin arvoinen, jos olet sellainen ihminen, joka lukee ehdot ennen kuin

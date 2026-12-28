@@ -198,7 +198,7 @@ mert kizár egy harmadik dolgot, amit sokan összekevernek a másik kettővel: a
 nem végez *„fizetésfeldolgozást személyes vagy személyek közti pénzküldéshez (pl.
 pénz küldése barátok között)"*. A borravaló ajándék sem barátok között. Ha ezt a sínt
 akarod — egy rajongó egyszerűen pénzt küld neked, emberről emberre —, azt a Revolut vagy
-a MobilePay csinálja, bár a személyes termékeik magáncélra valók, nem fizetett
+a Vipps csinálja, bár a személyes termékeik magáncélra valók, nem fizetett
 fellépésekre. Az alkalmazásunkban ezek
 [teljesen a Stripe-on kívül](post:one-qr-code-every-payment-method) élnek.
 

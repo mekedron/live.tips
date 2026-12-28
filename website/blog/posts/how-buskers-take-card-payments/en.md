@@ -41,7 +41,7 @@ them.
 
 1. **Buy a card reader** — SumUp, Zettle, Square.
 2. **Use the phone in your pocket as the reader** — Tap to Pay.
-3. **Print a QR code for a payment app** — Revolut, MobilePay, Swish, Venmo, Cash App.
+3. **Print a QR code for a payment app** — Revolut, Vipps, Swish, Venmo, Cash App.
 4. **Sign up to a tip-jar platform** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Point a QR code at your own payment account** — which is what we build, and
    what a few others do too.
@@ -106,7 +106,7 @@ really does, and when a tap beats a scan.
 
 Every bank app in Europe now does person-to-person payments, and most will print
 you a QR code that opens the app with your name pre-filled. **Revolut** has your
-`@revtag`. **MobilePay** has your Box. **Swish** has your number, and for private
+`@revtag`. **Vipps** has your Box. **Swish** has your number, and for private
 individuals it is **completely free**. In the US, **Venmo** has your profile code
 and **Cash App** has your `$Cashtag`.
 
@@ -116,14 +116,14 @@ processor in it at all**, so a €5 transfer arrives as €5. (A Venmo payment f
 
 It has three real problems, and they are why people keep looking.
 
-**Personal accounts are for private use.** MobilePay says its Box is for private use
+**Personal accounts are for private use.** Vipps says its Box is for private use
 only, and personal Revolut and Monzo accounts are not for business use. If you perform
 for income, use the provider's business product, where the business rates apply and are
-not zero, or take the payment through Stripe, which can take MobilePay as well. Check
+not zero, or take the payment through Stripe, which can take Vipps as well. Check
 the terms of any other app before you print its code. A provider may restrict an
 account that breaks them.
 
-**One code per app.** Revolut is broad across Europe, MobilePay is how Danes and
+**One code per app.** Revolut is broad across Europe, Vipps is how Danes and
 Finns pay each other, Swish owns Sweden, Venmo and Cash App own the US. A tourist
 square needs three. Tape three codes to a guitar case and the fan has to work out
 which one is theirs, which is homework, handed to someone who had about eight
@@ -185,7 +185,7 @@ you.
 **Card tips still pay Stripe's processing fee.** Our 0% is 0% of what Stripe
 leaves. Every tool that takes cards pays a processor somewhere.
 
-**Revolut and MobilePay tips are shown as *unverified*.** They appear the moment
+**Revolut and Vipps tips are shown as *unverified*.** They appear the moment
 your fan submits the form, whether or not they finish paying, because — as above —
 nobody can confirm those. You reconcile against your own banking app. That is the
 price of having nobody in the middle, and it is a real price.
@@ -202,7 +202,7 @@ and nothing else**. Put a €2 tip through both:
 
 <div class="table-scroll" markdown="1">
 
-| The fan gives | Card reader (1.69%) | Card via an online link (1.5% + €0.25) | Tiplor (15% all-in) | Revolut / MobilePay person-to-person |
+| The fan gives | Card reader (1.69%) | Card via an online link (1.5% + €0.25) | Tiplor (15% all-in) | Revolut / Vipps person-to-person |
 | --- | --- | --- | --- | --- |
 | **€2** | €1.97 | €1.72 | €1.70 | **€2.00** |
 | **€5** | €4.92 | €4.68 | €4.25 | **€5.00** |
@@ -262,7 +262,7 @@ municipality does. Look up the city, not the nation.
 ## What to do this week
 
 1. Get one QR code you are allowed to use for paid performances: your own Stripe link,
-   or a business code from Revolut, MobilePay, Swish or Venmo. Read the provider's terms
+   or a business code from Revolut, Vipps, Swish or Venmo. Read the provider's terms
    first, then print it.
 2. Play one gig with it and watch what happens. You will learn more about your
    crowd in forty minutes than from any article, this one included.

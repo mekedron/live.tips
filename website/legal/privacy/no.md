@@ -25,7 +25,7 @@ lenge du beholder bandet» enn å påstå at vi ikke beholder noe og ta feil.
 - **Logger du inn, kan vi se e-postadressen din.** Med Logg inn med Apple kan du skjule den. Vi
   bruker den bare til å skrive til deg om selve tjenesten, aldri til markedsføring.
 - **Vi rører aldri pengene dine.** Tips går rett fra fansen til artistens egen
-  Stripe-, Revolut-, MobilePay- eller Monzo-konto. Det finnes aldri noen live.tips-saldo.
+  Stripe-, Revolut-, Vipps- eller Monzo-konto. Det finnes aldri noen live.tips-saldo.
 - **Uten konto og med bare Stripe når nøkkelen din og tipsene dine aldri en live.tips-server.**
   Logger du inn, går tipsene dine via oss, slik at vi kan legge dem på de andre enhetene dine.
   Det er den ærlige prisen for å logge inn, og den står i sin helhet nedenfor.
@@ -36,7 +36,7 @@ lenge du beholder bandet» enn å påstå at vi ikke beholder noe og ta feil.
 - **Push-varsler er nye, valgfrie og bare for innloggede kontoer.** Ingenting pushes til en enhet
   som aldri slo dem på, og en enhet uten konto får aldri ett i det hele tatt.
 - Serverne vi driver, ligger på Googles Firebase. De finnes hvis en artist slår på Revolut,
-  MobilePay eller Monzo — eller hvis vedkommende logger inn. Selve innloggingen (Firebase
+  Vipps (tidligere MobilePay) eller Monzo — eller hvis vedkommende logger inn. Selve innloggingen (Firebase
   Authentication) behandles i **USA**.
 
 ## Hvem som er ansvarlig for hva
@@ -113,7 +113,7 @@ Appen kjører **på artistens egen enhet**, og alt den vet, ligger der:
   appens data. Du kan også tilbakekalle nøkkelen i Stripe når som helst. Det finnes ingen
   skysikkerhetskopi hos oss.
 
-**Med bare Stripe mottar vi aldri noe av dette.** Slår du på Revolut, MobilePay eller Monzo, opprettes
+**Med bare Stripe mottar vi aldri noe av dette.** Slår du på Revolut, Vipps eller Monzo, opprettes
 det en tipsside på serveren vår, se *Reléet*. Selve appen leveres uten analyse-SDK, uten krasjrapportering og
 uten annonsekode — ingen, ikke engang deaktiverte. Det eneste tillegget er i
 **nettleserversjonen**, der siden som laster appen, har besøksstatistikken som er beskrevet under
@@ -397,11 +397,11 @@ Hvordan tipsene når fram til deg avhenger av modusen:
 - **Mens vi fortsatt har en tidligere nøkkel**, leser appen tips fra Stripe gjennom serveren
   vår.
 
-## Reléet — bare hvis Revolut, MobilePay eller Monzo er slått på
+## Reléet — bare hvis Revolut, Vipps eller Monzo er slått på
 
 Oppsett med bare Stripe og uten konto berører aldri dette.
 
-Revolut, MobilePay og Monzo gir ingen mulighet for en app til å bekrefte at en betaling faktisk
+Revolut, Vipps og Monzo gir ingen mulighet for en app til å bekrefte at en betaling faktisk
 skjedde, så de tipsene rutes gjennom et lite relé med åpen kildekode som vi driver på
 **Firebase** — Cloud Functions og Firestore i `europe-west1`, med fansens tipsside servert fra
 **`tip.live.tips/t/<id>`**. Det rører aldri penger. For at enheten din skal kunne administrere
@@ -412,7 +412,7 @@ er alt det håndterer.
 
 Å opprette en tipsside lagrer artistens **visningsnavn, den offentlige hilsenen, valutaen og de
 betalingsidentitetene vedkommende valgte å publisere** (Stripe-betalingslenken, Revolut-brukernavnet,
-MobilePay Box ID, Monzo-brukernavnet), og, hvis sangønsker er på, **den offentlige sanglisten og
+Vipps Box ID, Monzo-brukernavnet), og, hvis sangønsker er på, **den offentlige sanglisten og
 prisene per sang**. Alt sammen er informasjon artisten uansett bevisst publiserer til fansen.
 
 - **Lagringstid: en tipsside uten konto bak seg slettes automatisk etter 90 dager uten aktivitet.**
@@ -445,7 +445,7 @@ Hvor den fanskrevne teksten går, og hvor lenge, avhenger av om artisten er innl
   kjører, eller inn i bandets eget arkiv hvis ikke. Der blir det liggende **så lenge bandet gjør
   det**, bortsett fra at **navnet og hilsenen din fjernes etter 24 måneder**. Korttips lagres i den samme
   historikken. Artistens betalingsleverandør fører sine egne registre.
-- Navnet og hilsenen din legges også inn i **betalingsmeldingen** som åpnes i Revolut, MobilePay
+- Navnet og hilsenen din legges også inn i **betalingsmeldingen** som åpnes i Revolut, Vipps
   eller Monzo — det er slik artisten vet hvem som ga tips. Disse selskapene behandler den så
   under sine egne personvernerklæringer.
 - Reléet beholder **ingen tipshovedbok på tvers av artister**. Det kan ikke vise deg, oss eller
@@ -487,7 +487,7 @@ og vite om greia i det hele tatt brukes. Det er et tall. Det inneholder ingen fa
 | **Resend** | E-postadressen, navnet og teksten i en melding vi sender til en innlogget bruker | Å sende e-post fra live.tips |
 | **GitHub** | IP-adressen og user-agenten til alle som laster dette nettstedet | Drift av nettstedet |
 | **Nettleseren din / telefonens push-tjeneste** (f.eks. Googles for Chrome) | En push-token og varselinnholdet, hvis du slo på varsler | Å levere push-varsler |
-| **Revolut / MobilePay / Monzo** | Det fansen gjør i deres egen app, betalingsmeldingen inkludert | Disse betalingsmåtene |
+| **Revolut / Vipps / Monzo** | Det fansen gjør i deres egen app, betalingsmeldingen inkludert | Disse betalingsmåtene |
 
 Vi selger ingenting til noen, og det står ingen andre på den lista.
 

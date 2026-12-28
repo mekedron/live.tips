@@ -30,7 +30,7 @@ mylić.
   możesz go ukryć. Używamy go tylko po to, żeby pisać do Ciebie o samej usłudze, nigdy w
   celach marketingowych.
 - **Nigdy nie dotykamy Twoich pieniędzy.** Napiwki trafiają prosto od fana na własne konto
-  artysty w Stripe, Revolut, MobilePay lub Monzo. Nigdy nie ma żadnego salda live.tips.
+  artysty w Stripe, Revolut, Vipps (dawniej MobilePay) lub Monzo. Nigdy nie ma żadnego salda live.tips.
 - **Bez konta i tylko ze Stripe Twój klucz i Twoje napiwki nigdy nie trafiają na serwer
   live.tips.** Jeśli się zalogujesz, Twoje napiwki przechodzą przez nas, żebyśmy mogli umieścić
   je na Twoich pozostałych urządzeniach. To uczciwa cena zalogowania się i jest w całości
@@ -44,7 +44,7 @@ mylić.
   wysyłane do urządzenia, które nigdy ich nie włączyło, a do urządzenia bez konta nie jest
   wysyłane w ogóle żadne.
 - Serwery, które prowadzimy, działają na Firebase od Google. Istnieją, gdy artysta włączy
-  Revolut, MobilePay lub Monzo — albo gdy się zaloguje. Samo logowanie (Firebase
+  Revolut, Vipps lub Monzo — albo gdy się zaloguje. Samo logowanie (Firebase
   Authentication) jest przetwarzane w **Stanach Zjednoczonych**.
 
 ## Kto za co odpowiada
@@ -129,7 +129,7 @@ Aplikacja działa **na własnym urządzeniu artysty** i wszystko, co wie, mieszk
   Po naszej stronie nie ma kopii zapasowej w chmurze.
 
 **Jeśli używasz tylko Stripe, nigdy nic z tego nie otrzymujemy.** Jeśli włączysz Revolut,
-MobilePay lub Monzo, na naszym serwerze powstaje strona napiwków, patrz *Przekaźnik*. Sama
+Vipps lub Monzo, na naszym serwerze powstaje strona napiwków, patrz *Przekaźnik*. Sama
 aplikacja nie zawiera żadnego SDK analitycznego, raportowania awarii ani kodu reklamowego —
 żadnych, nawet wyłączonych. Jedyny dodatek dotyczy **przeglądarkowej wersji**: strona, która
 wczytuje aplikację, zawiera statystyki odwiedzin opisane w części *Ta strona*. (Powiadomienia
@@ -426,11 +426,11 @@ To, jak docierają do Ciebie napiwki, zależy od trybu:
 - **Dopóki nadal przechowujemy wcześniejszy klucz**, aplikacja odczytuje napiwki ze Stripe
   przez nasz serwer.
 
-## Przekaźnik — tylko jeśli włączone są Revolut, MobilePay lub Monzo
+## Przekaźnik — tylko jeśli włączone są Revolut, Vipps lub Monzo
 
 Konfiguracje oparte wyłącznie na Stripe i bez konta nigdy go nie dotykają.
 
-Revolut, MobilePay i Monzo nie dają aplikacji żadnej możliwości potwierdzenia, że płatność
+Revolut, Vipps i Monzo nie dają aplikacji żadnej możliwości potwierdzenia, że płatność
 się odbyła, więc te napiwki są przekazywane przez niewielki otwartoźródłowy przekaźnik, który
 prowadzimy na **Firebase** — Cloud Functions i Firestore w `europe-west1`, ze stroną napiwków
 dla fana serwowaną z **`tip.live.tips/t/<id>`**. Nigdy nie dotyka pieniędzy. Żeby Twoje
@@ -441,7 +441,7 @@ identyfikator użytkownika**, bez imienia i bez e-maila. Oto wszystko, czym się
 
 Utworzenie strony napiwków zapisuje **nazwę wyświetlaną artysty, jego publiczną wiadomość,
 jego walutę oraz identyfikatory płatnicze, które postanowił opublikować** (jego link
-płatności Stripe, nazwę użytkownika Revolut, identyfikator MobilePay Box ID, nazwę
+płatności Stripe, nazwę użytkownika Revolut, identyfikator Vipps Box ID, nazwę
 użytkownika Monzo) oraz, jeśli włączone są prośby o piosenki, **jego publiczną listę piosenek
 i ceny za poszczególne piosenki**. To wszystko są informacje, które artysta i tak celowo
 publikuje dla fanów.
@@ -483,7 +483,7 @@ zalogowany:
   miesiącach**. W tej samej historii zapisywane są napiwki kartą. Dostawca płatności artysty
   prowadzi własne zapisy.
 - Twoje imię i wiadomość trafiają również do **tytułu płatności**, który otwiera się w
-  Revolut, MobilePay lub Monzo — właśnie w ten sposób artysta wie, kto dał napiwek. Te firmy
+  Revolut, Vipps lub Monzo — właśnie w ten sposób artysta wie, kto dał napiwek. Te firmy
   przetwarzają je następnie na podstawie własnych polityk prywatności.
 - Przekaźnik nie prowadzi **żadnej międzyartystowskiej księgi napiwków**. Nie może pokazać
   Tobie, nam ani nikomu innemu listy tego, kto komu dał napiwek u różnych artystów.
@@ -527,7 +527,7 @@ fanów.
 | **Resend** | Adres e-mail, imię i treść wiadomości, którą wysyłamy do zalogowanego użytkownika | Wysyłanie e-maili od live.tips |
 | **GitHub** | Adres IP i user-agent każdego, kto wczytuje tę stronę | Hosting strony |
 | **Usługa push Twojej przeglądarki / telefonu** (np. Google dla Chrome) | Token push i treść powiadomienia, jeśli włączyłeś powiadomienia | Dostarczanie powiadomień push |
-| **Revolut / MobilePay / Monzo** | Wszystko, co fan robi w ich własnej aplikacji, wraz z tytułem płatności | Te metody płatności |
+| **Revolut / Vipps / Monzo** | Wszystko, co fan robi w ich własnej aplikacji, wraz z tytułem płatności | Te metody płatności |
 
 Nikomu niczego nie sprzedajemy i nie ma nikogo więcej na tej liście.
 

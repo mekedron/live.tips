@@ -66,7 +66,7 @@ dopo il quale cancelliamo le chiavi rimaste.
 
 Sono due, ed entrambi sono minimi.
 
-**Il relay** esiste perché Revolut, MobilePay e Monzo non si possono pilotare da un
+**Il relay** esiste perché Revolut, Vipps e Monzo non si possono pilotare da un
 browser come si fa con Stripe. Viene usato anche se non hai un account. Attivarli accende
 una manciata di funzioni Firebase che servono la tua pagina delle mance su
 `tip.live.tips`. Conserva il profilo pubblico della tua pagina delle mance — il nome
@@ -93,7 +93,7 @@ account non dipende da nessuno dei due.
 
 L'app si avvia ancora su un profilo locale al dispositivo, esattamente com'è sempre stato:
 il tuo barattolo delle mance, la tua chiave e il tuo storico delle mance vivono sul
-dispositivo. (Attiva Revolut, MobilePay o Monzo, e anche il relay di cui sopra conserva la
+dispositivo. (Attiva Revolut, Vipps o Monzo, e anche il relay di cui sopra conserva la
 tua pagina delle mance.) Non c'è niente a cui iscriversi.
 
 Accedere — con Apple, con Google o come ospite — ora è possibile, ed esiste per un motivo

@@ -200,7 +200,7 @@ eftersom den udelukker en tredje ting, folk forveksler med begge: Stripe laver
 ikke *»betalingsbehandling for personlige overførsler eller overførsler mellem
 privatpersoner (f.eks. at sende penge mellem venner)«*. Drikkepenge er heller ikke
 en gave mellem venner. Vil du have den skinne — en fan, der bare sender dig penge,
-person til person — så er det, hvad Revolut og MobilePay gør, selvom deres private produkter er
+person til person — så er det, hvad Revolut og Vipps gør, selvom deres private produkter er
 til privat brug, ikke til betalte optrædener. De
 lever [helt uden for Stripe](post:one-qr-code-every-payment-method) i vores app.
 

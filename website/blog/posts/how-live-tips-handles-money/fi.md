@@ -64,7 +64,7 @@ päivän, jonka jälkeen poistamme jäljellä olevat avaimet.
 
 Niitä on kaksi, ja molemmat ovat minimaalisia.
 
-**Välitin** on olemassa, koska Revolutia, MobilePayta ja Monzoa ei voi ohjata selaimesta
+**Välitin** on olemassa, koska Revolutia, Vippsiä ja Monzoa ei voi ohjata selaimesta
 samalla tavalla kuin Stripeä. Se on käytössä, vaikka sinulla ei olisi tiliä. Niiden
 käyttöönotto kytkee päälle kourallisen Firebase-funktioita,
 jotka tarjoilevat tippisivusi osoitteessa `tip.live.tips`. Se tallentaa julkisen
@@ -91,7 +91,7 @@ tilitön kokoonpano ole riippuvainen kummastakaan.
 
 Sovellus käynnistyy edelleen laitekohtaiseen profiiliin, aivan kuten ennenkin:
 tippipurkkisi, avaimesi ja tippihistoriasi elävät laitteellasi. (Jos kytket päälle
-Revolutin, MobilePayn tai Monzon, myös yllä kuvattu välitin säilyttää tippisivuasi.)
+Revolutin, Vippsin tai Monzon, myös yllä kuvattu välitin säilyttää tippisivuasi.)
 Mihinkään ei tarvitse rekisteröityä.
 
 Sisäänkirjautuminen — Applella, Googlella tai vieraana — on nyt mahdollista, ja se on olemassa

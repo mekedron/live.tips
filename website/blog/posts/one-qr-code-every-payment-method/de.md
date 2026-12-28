@@ -5,7 +5,7 @@ slug: ein-qr-code-fuer-jede-zahlungsart
 ---
 
 Wer an genug Straßenmusikern vorbeigeht, achtet irgendwann auf das Klebeband.
-Ein Revolut-Code auf dem Gitarrenkoffer. Ein MobilePay-Code auf dem Verstärker.
+Ein Revolut-Code auf dem Gitarrenkoffer. Ein Vipps-Code auf dem Verstärker.
 Vielleicht noch einer von PayPal, an den Ecken eingerollt, von einer Tour vor
 zwei Sommern.
 
@@ -17,13 +17,13 @@ jetzt* sagt.
 
 ## Das Problem ist die Weggabelung, nicht die App
 
-Zahlungsanbieter sind regional. Revolut reist gut durch Europa. Mit MobilePay
+Zahlungsanbieter sind regional. Revolut reist gut durch Europa. Mit Vipps
 bezahlen sich Finnen und Dänen gegenseitig. Swish gehört Schweden. Ein
 Straßenmusiker in Helsinki, der vor einem Platz voller Touristen spielt, braucht
 tatsächlich mehr als einen – das ist nicht der Fehler.
 
-Der Fehler ist, das Publikum entscheiden zu lassen. Wer einen MobilePay-Code
-scannt, ohne MobilePay zu haben, sucht nicht nach deinen anderen Codes. Das
+Der Fehler ist, das Publikum entscheiden zu lassen. Wer einen Vipps-Code
+scannt, ohne Vipps zu haben, sucht nicht nach deinen anderen Codes. Das
 Handy wandert zurück in die Tasche. Du hast das Trinkgeld nicht verloren, weil
 niemand geben wollte, sondern weil du eine Routing-Entscheidung genau in dem
 Moment überreicht hast, in dem jemand großzügig war.
@@ -31,7 +31,7 @@ Moment überreicht hast, in dem jemand großzügig war.
 ## Was wir stattdessen tun
 
 live.tips gibt dir einen QR-Code, und der ändert sich nie. Schalte Stripe,
-Revolut und MobilePay gemeinsam ein, und derselbe Code öffnet eine einzige
+Revolut und Vipps gemeinsam ein, und derselbe Code öffnet eine einzige
 Trinkgeld-Seite mit allen Methoden, die du akzeptierst. Der Fan wählt die, die er
 ohnehin hat. Niemand scannt zweimal.
 
@@ -41,14 +41,14 @@ Code, eine Seite, und die Seite richtet sich nach dir statt nach dem Anbieter.
 
 Es gibt noch einen leiseren Vorteil. Der Code auf deinem Koffer ist jetzt ein
 dauerhaftes Objekt. Einmal drucken, laminieren, auf den Deckel kleben – und er
-funktioniert weiter, wenn du nächstes Frühjahr Revolut dazunimmst oder MobilePay
+funktioniert weiter, wenn du nächstes Frühjahr Revolut dazunimmst oder Vipps
 nach einem Umzug wieder abschaltest. Deine Bühnenausrüstung hängt nicht mehr an
 deinem Zahlungs-Setup.
 
-Eines solltest du prüfen, bevor du die anderen einschaltest. MobilePay sagt, dass seine Box
+Eines solltest du prüfen, bevor du die anderen einschaltest. Vipps sagt, dass seine Box
 nur für private Nutzung ist, und private Revolut- und Monzo-Konten sind nicht für
 geschäftliche Nutzung. Wenn du auftrittst, um Einnahmen zu erzielen, nutze ein
-Geschäftsprodukt dieses Anbieters oder nimm MobilePay stattdessen über Stripe an. Dein
+Geschäftsprodukt dieses Anbieters oder nimm Vipps stattdessen über Stripe an. Dein
 Anbieter kann ein Konto einschränken, das gegen seine Bedingungen verstößt.
 
 ## Wohin das Geld wirklich geht
@@ -59,7 +59,7 @@ geht direkt von deinem Fan auf dein eigenes Stripe-Konto. Wir stehen nicht
 dazwischen. Es gibt kein live.tips-Guthaben, keinen Auszahlungsplan, keinen
 Anteil.
 
-Bei Revolut und MobilePay läuft es etwas anders. Das Geld geht weiterhin direkt an dich,
+Bei Revolut und Vipps läuft es etwas anders. Das Geld geht weiterhin direkt an dich,
 aber die Meldung über das Trinkgeld läuft über unser Relay, auch wenn du kein Konto hast.
 Darüber haben wir separat
 geschrieben, in [wie live.tips mit Geld umgeht](post:how-live-tips-handles-money).

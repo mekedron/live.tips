@@ -21,14 +21,13 @@ vonatkozó szabályok, a felelősségünk korlátai és a tartalomra vonatkozó 
 Ha a live.tips-szel lépsz fel, **legalább 18 évesnek** kell lenned, vagy rendelkezned kell a szülőd
 vagy a gyámod hozzájárulásával.
 
-A live.tips **független projekt**. Nem áll kapcsolatban a Stripe-pal, a Revoluttal, a Vipps
-MobilePayjel, a Monzóval, az Apple-lel, a Google-lel vagy a Cloudflare-rel, és ezek nem is hagyták
-jóvá vagy szponzorálják. A nevük és a védjegyeik a tulajdonosaikéi, és itt csak a szolgáltatásaik
+A live.tips **független projekt**. Nem áll kapcsolatban a következőkkel, és ezek nem is hagyták
+jóvá vagy szponzorálják: Stripe, Revolut, Vipps (korábban MobilePay), Monzo, Apple, Google, Cloudflare. A nevük és a védjegyeik a tulajdonosaikéi, és itt csak a szolgáltatásaik
 azonosítására használjuk őket.
 
 ## Mi a live.tips
 
-A live.tips **szoftver, amelyet te magad futtatsz**. A saját Stripe- (vagy Revolut-, MobilePay-,
+A live.tips **szoftver, amelyet te magad futtatsz**. A saját Stripe- (vagy Revolut-, Vipps-,
 Monzo-) fiókodat élő borravalós persellyé alakítja, QR-kóddal és egy képernyővel, amely megtelik,
 ahogy a rajongók borravalót adnak.
 
@@ -47,8 +46,8 @@ Konkrétan ez azt jelenti:
 - **Nem tudunk zárolni, visszafordítani vagy visszaszerezni** semmilyen fizetést. Ha egy előadó be
   van jelentkezve, a szerverünk olvashatja és tárolhatja a borravalói **adatait**, de magát a pénzt
   soha.
-- Magát a pénzt illetően a kapcsolatod a **Stripe-pal, a Revoluttal, a MobilePayjel vagy a
-  Monzóval** áll fenn, az ő feltételeik szerint — nem velünk.
+- Magát a pénzt illetően a kapcsolatod a **Stripe, a Revolut, a Vipps vagy a
+  Monzo** szolgáltatóval áll fenn, az ő feltételeik szerint — nem velünk.
 
 ## A borravaló fizetség egy előadásért
 
@@ -98,7 +97,7 @@ Te felelsz a következőkért:
 
 - **A saját fizetési fiókod** — hogy rendben tartsd, betartsd a szolgáltatód szabályait, és olyan
   fióktípust használj, amelyet ezek a szabályok fellépéshez megengednek. **A személyes Revolut- és
-  Monzo-fiókok és a MobilePay Box magáncélra valók, nem üzleti célra.** Ha jövedelemszerzés céljából
+  Monzo-fiókok és a Vipps Box magáncélra valók, nem üzleti célra.** Ha jövedelemszerzés céljából
   lépsz fel, használj üzleti terméket, vagy fogadd a fizetést a Stripe-on keresztül. A szolgáltatód
   korlátozhatja azt a fiókot, amely megszegi a feltételeit.
 - **Az adóid.** A borravaló adóköteles jövedelem lehet, és a te felelősséged kideríteni és bevallani,
@@ -164,7 +163,7 @@ Te felelsz a következőkért:
 
 ## Ellenőrizetlen borravalók — ezt olvasd el
 
-A Revolut, a MobilePay és a Monzo **semmilyen módot nem ad egy alkalmazásnak arra, hogy
+A Revolut, a Vipps és a Monzo **semmilyen módot nem ad egy alkalmazásnak arra, hogy
 megerősítse: a fizetés ténylegesen megtörtént**. Az ezekkel a módszerekkel küldött borravaló
 **abban a pillanatban megjelenik az előadó képernyőjén, amikor a rajongó elküldi az űrlapot** —
 függetlenül attól, hogy utána végigviszi-e a fizetést.
@@ -173,7 +172,7 @@ A live.tips ezeket a borravalókat **ellenőrizetlen** jelöléssel látja el, �
 jelenti: *valaki azt mondta, hogy fizetett.* Ezek színpadi effektek, nem nyugták.
 
 **Soha ne tekints egy ellenőrizetlen borravalót fizetési bizonyítéknak.** Az előadóknak a saját
-Revolut-, MobilePay- vagy Monzo-alkalmazásukkal kell egyeztetniük. A Stripe-borravalók az
+Revolut-, Vipps- vagy Monzo-alkalmazásukkal kell egyeztetniük. A Stripe-borravalók az
 egyetlenek, amelyeket a live.tips valóban meg tud erősíteni, ezért a Stripe az ajánlott módszer.
 
 ## A továbbító és a borravalóoldalak
@@ -256,7 +255,7 @@ veszteségért vagy kárért, amely a használatából ered. Ez magában foglalj
 duplikált vagy kézbesítetlen borravalókat; az ellenőrizetlenként megjelenített, de soha ki nem
 fizetett borravalókat; az adatokat, amelyek nem szinkronizálódtak, vagy amelyek egy
 visszaszerezhetetlen fiókkal együtt vesztek el; az elmaradt jövedelmet; a színpadon meghibásodó
-készüléket; a Stripe, a Revolut, a MobilePay, a Monzo, a Google, az Apple, a Cloudflare vagy a GitHub
+készüléket; a Stripe, a Revolut, a Vipps, a Monzo, a Google, az Apple, a Cloudflare vagy a GitHub
 cselekedeteit, üzemzavarait vagy döntéseit; és mindent, amit azért veszítettél el, mert egy
 képernyőn látott számra hagyatkoztál.
 

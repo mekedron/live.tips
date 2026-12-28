@@ -198,7 +198,7 @@ siden den utelukker en tredje ting folk blander sammen med begge: Stripe driver
 ikke med *«betalingsbehandling for personlige overføringer eller overføringer
 mellom privatpersoner (f.eks. å sende penger mellom venner)»*. Drikkepenger er
 heller ikke en gave mellom venner. Vil du ha den skinnen — en fan som rett og
-slett sender deg penger, person til person — så er det det Revolut og MobilePay gjør, selv
+slett sender deg penger, person til person — så er det det Revolut og Vipps gjør, selv
 om de private produktene deres er til privat bruk, ikke til betalte opptredener. De lever
 [helt utenfor Stripe](post:one-qr-code-every-payment-method)
 i appen vår.

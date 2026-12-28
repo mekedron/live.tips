@@ -27,7 +27,7 @@ finché conservi la band» piuttosto che sostenere di non conservare nulla e sba
 - **Se effettui l'accesso, possiamo vedere il tuo indirizzo email.** Con Accedi con Apple puoi
   nasconderlo. Lo usiamo solo per scriverti a proposito del servizio stesso, mai per marketing.
 - **Non tocchiamo mai il tuo denaro.** Le mance vanno dritte dal fan all'account Stripe,
-  Revolut, MobilePay o Monzo dell'artista. Non esiste alcun saldo live.tips, mai.
+  Revolut, Vipps (in precedenza MobilePay) o Monzo dell'artista. Non esiste alcun saldo live.tips, mai.
 - **Senza account e con il solo Stripe, la tua chiave e le tue mance non raggiungono mai un
   server live.tips.** Se effettui l'accesso, le tue mance passano da noi, così da poterle
   mettere sui tuoi altri dispositivi. È questo il costo onesto dell'accesso, ed è spiegato per
@@ -41,7 +41,7 @@ finché conservi la band» piuttosto che sostenere di non conservare nulla e sba
   Nulla viene inviato a un dispositivo che non le ha mai attivate, e a un dispositivo senza account
   non ne viene inviata nessuna.
 - I server che gestiamo sono sul Firebase di Google. Esistono se un artista attiva Revolut,
-  MobilePay o Monzo — oppure se effettua l'accesso. L'accesso in sé (Firebase Authentication)
+  Vipps o Monzo — oppure se effettua l'accesso. L'accesso in sé (Firebase Authentication)
   viene trattato negli **Stati Uniti**.
 
 ## Chi è responsabile di cosa
@@ -124,7 +124,7 @@ L'app gira **sul dispositivo dell'artista**, e tutto ciò che sa vive lì:
   includere i dati dell'app. Puoi anche revocare la chiave in Stripe in qualsiasi momento. Non
   c'è alcun backup nel cloud dalla nostra parte.
 
-**Con il solo Stripe, noi non riceviamo mai nulla di tutto ciò.** Se attivi Revolut, MobilePay o
+**Con il solo Stripe, noi non riceviamo mai nulla di tutto ciò.** Se attivi Revolut, Vipps o
 Monzo, viene creata una pagina delle mance sul nostro server, vedi *Il relay*. L'app in sé non
 contiene alcun SDK di analytics, alcuno strumento di segnalazione dei crash e alcun codice
 pubblicitario — nessuno, nemmeno disattivato. L'unica aggiunta è nella **versione browser**, dove
@@ -428,11 +428,11 @@ Come le tue mance ti raggiungono dipende dalla modalità:
 - **Finché conserviamo ancora una chiave precedente**, l'app legge le mance da Stripe
   attraverso il nostro server.
 
-## Il relay — solo se Revolut, MobilePay o Monzo sono attivi
+## Il relay — solo se Revolut, Vipps o Monzo sono attivi
 
 Le configurazioni solo-Stripe senza account non lo toccano mai.
 
-Revolut, MobilePay e Monzo non offrono ad un'app alcun modo di confermare che un pagamento sia
+Revolut, Vipps e Monzo non offrono ad un'app alcun modo di confermare che un pagamento sia
 avvenuto, perciò quelle mance passano attraverso un piccolo relay open source che gestiamo su
 **Firebase** — Cloud Functions e Firestore in `europe-west1`, con la pagina delle mance per il
 fan servita da **`tip.live.tips/t/<id>`**. Non tocca mai il denaro. Per permettere al tuo
@@ -443,7 +443,7 @@ Authentication, senza nome e senza email. Ecco tutto ciò che il relay gestisce.
 
 La creazione di una pagina delle mance memorizza il **nome pubblico dell'artista, il suo messaggio
 pubblico, la sua valuta e gli identificativi di pagamento che ha scelto di pubblicare** (il suo link
-di pagamento Stripe, il nome utente Revolut, il Box ID di MobilePay, il nome utente Monzo) e, se le
+di pagamento Stripe, il nome utente Revolut, il Box ID di Vipps, il nome utente Monzo) e, se le
 richieste di brani sono attive, **il suo elenco pubblico di brani e i relativi prezzi per brano**.
 Si tratta comunque tutto di informazioni che l'artista sta deliberatamente pubblicando per i fan.
 
@@ -484,7 +484,7 @@ effettuato l'accesso:
   vengono rimossi dopo 24 mesi**. Le mance con carta sono conservate nello stesso storico. Il
   fornitore di servizi di pagamento dell'artista conserva le proprie registrazioni.
 - Il tuo nome e il tuo messaggio vengono inoltre inseriti nella **causale del pagamento** che si apre
-  in Revolut, MobilePay o Monzo — è così che l'artista sa chi ha lasciato la mancia. Quelle società
+  in Revolut, Vipps o Monzo — è così che l'artista sa chi ha lasciato la mancia. Quelle società
   li trattano poi secondo le proprie informative sulla privacy.
 - Il relay non conserva **alcuno storico delle mance tra artisti diversi**. Non può mostrare a te,
   a noi o a chiunque altro un elenco di chi ha lasciato una mancia a chi tra artisti diversi.
@@ -527,7 +527,7 @@ dei fan.
 | **Resend** | L'indirizzo email, il nome e il testo di un messaggio che inviamo a un utente che ha effettuato l'accesso | L'invio di email da live.tips |
 | **GitHub** | L'IP e lo user-agent di chiunque carichi questo sito | L'hosting del sito |
 | **Il servizio push del tuo browser / telefono** (per es. quello di Google per Chrome) | Un token push e il contenuto della notifica, se hai attivato le notifiche | Consegnare le notifiche push |
-| **Revolut / MobilePay / Monzo** | Tutto ciò che il fan fa nella loro app, causale del pagamento compresa | Quei metodi di pagamento |
+| **Revolut / Vipps / Monzo** | Tutto ciò che il fan fa nella loro app, causale del pagamento compresa | Quei metodi di pagamento |
 
 Non vendiamo nulla a nessuno, e su quell'elenco non c'è nessun altro.
 

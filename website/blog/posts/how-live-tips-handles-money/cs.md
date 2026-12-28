@@ -61,7 +61,7 @@ Aplikace tě o to požádá a ukáže den, po kterém klíče, které zbývají,
 
 Jsou dva a oba jsou minimální.
 
-**Přenašeč** existuje, protože Revolut, MobilePay a Monzo nejde z prohlížeče řídit
+**Přenašeč** existuje, protože Revolut, Vipps a Monzo nejde z prohlížeče řídit
 tak jako Stripe. Používá se, i když nemáš účet. Jejich zapnutí spustí hrstku funkcí
 Firebase, které obsluhují tvou stránku se spropitným na `tip.live.tips`. Ukládá
 veřejný profil tvé stránky se spropitným — zobrazované jméno a platební
@@ -86,7 +86,7 @@ nezávisí ani na jednom.
 
 Aplikace se pořád spouští do profilu uloženého v zařízení, což je přesně to, čím
 vždycky byla: tvoje kasička, tvůj klíč a tvoje historie spropitného žijí v zařízení.
-(Když zapneš Revolut, MobilePay nebo Monzo, drží výše popsaný přenašeč i tvou stránku
+(Když zapneš Revolut, Vipps nebo Monzo, drží výše popsaný přenašeč i tvou stránku
 se spropitným.) Není se kam registrovat.
 
 Přihlásit se — přes Apple, přes Google nebo jako host — teď jde a existuje to z jediného

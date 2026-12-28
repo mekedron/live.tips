@@ -197,7 +197,7 @@ trzecią rzecz, którą ludzie mylą z obiema: Stripe nie zajmuje się *„obsł
 prywatnych lub peer-to-peer przekazów pieniężnych (np. wysyłania pieniędzy między
 znajomymi)"*. Napiwek to też nie prezent między znajomymi. Jeśli chcesz tej szyny — fan
 po prostu przesyła ci pieniądze, od osoby do osoby — to właśnie robią Revolut i
-MobilePay, choć ich produkty osobiste są przeznaczone do użytku prywatnego, a nie do
+Vipps, choć ich produkty osobiste są przeznaczone do użytku prywatnego, a nie do
 płatnych występów. W naszej aplikacji żyją one [całkowicie poza
 Stripe](post:one-qr-code-every-payment-method).
 

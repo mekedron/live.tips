@@ -202,7 +202,7 @@ Ein lína í viðbót af þjórfé- og framlagssíðu Stripe er þess virði að
 *„greiðslumiðlun fyrir persónulegar millifærslur eða millifærslur milli einstaklinga
 (t.d. að senda peninga milli vina)“*. Þjórfé er ekki heldur gjöf milli vina. Ef þú
 vilt þá leið — aðdáandi sem einfaldlega sendir þér peninga, manneskja til manneskju
-— þá er það það sem Revolut og MobilePay gera, þótt persónulegar vörur þeirra séu til
+— þá er það það sem Revolut og Vipps gera, þótt persónulegar vörur þeirra séu til
 einkanota, ekki fyrir launaðan flutning. Þau búa
 [algjörlega utan Stripe](post:one-qr-code-every-payment-method) í appinu okkar.
 

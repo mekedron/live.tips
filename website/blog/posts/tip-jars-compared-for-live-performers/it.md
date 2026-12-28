@@ -75,16 +75,16 @@ di un processore è lo stesso su una mancia da 2 € e su una da 200 €, e le m
 piccole per natura. Una mancia con carta atterra sempre un po' più leggera di quanto
 è stata lanciata.
 
-**Un trasferimento all'interno di Revolut o MobilePay non ha dentro alcun processore
+**Un trasferimento all'interno di Revolut o Vipps non ha dentro alcun processore
 di carte.** Il tuo fan apre la propria app e ti manda il denaro. A luglio 2026
 Revolut diceva che i trasferimenti tra i suoi utenti personali sono gratuiti, e
-MobilePay in Finlandia diceva lo stesso dei trasferimenti personali sotto i 400 €.
+Vipps in Finlandia diceva lo stesso dei trasferimenti personali sotto i 400 €.
 
 Su questo c'è un vero asterisco. **Quei prezzi gratuiti sono per uso privato.**
-MobilePay dice che la sua Box è solo per uso privato, e gli account personali Revolut
+Vipps dice che la sua Box è solo per uso privato, e gli account personali Revolut
 e Monzo non sono per uso professionale. Se ti esibisci per guadagnare, usa un
 prodotto business, che ha le proprie commissioni, oppure incassa il pagamento tramite
-Stripe — anche MobilePay può essere accettato così. Un fornitore può limitare un
+Stripe — anche Vipps può essere accettato così. Un fornitore può limitare un
 account che viola i suoi termini.
 
 Quindi verifica cosa vale per te prima di contare su una mancia da 5 € che arriva
@@ -121,7 +121,7 @@ Ecco l'altra cosa che una piattaforma online non può davvero risolvere, perché
 valle di ciò che sono.
 
 Per accettare una mancia via Revolut con live.tips scrivi il tuo `@username`
-nell'app. Per accettare MobilePay incolli il link della tua Box. Ecco tutta
+nell'app. Per accettare Vipps incolli il link della tua Box. Ecco tutta
 l'integrazione dalla nostra parte. Nessun account live.tips, nessun controllo
 d'identità da parte nostra, nessuna attesa di un'email di conferma — pochi secondi,
 durante il soundcheck, in piedi, sul telefono che hai già in mano.
@@ -131,7 +131,7 @@ e non è perché siano pigri. Il loro modello è sapere che un pagamento è avve
 un'app non può vedere un pagamento che due persone si fanno l'un l'altra.
 
 Ed è esattamente qui che dobbiamo essere onesti con te. **Neanche live.tips può
-sapere che è avvenuto.** Revolut e MobilePay non hanno modo di confermare un
+sapere che è avvenuto.** Revolut e Vipps non hanno modo di confermare un
 pagamento, così quelle mance compaiono sul tuo schermo di scena contrassegnate come
 *non verificate*: appaiono quando il fan invia il modulo, che finisca di pagare o
 no. La riconciliazione la fai con la tua app bancaria. È il prezzo di non avere
@@ -156,18 +156,18 @@ denaro](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Quota su una mancia** | nessuna | nessuna | 5% | una commissione per mancia, aggiunta alla mancia del fan |
-| **Commissione di elaborazione** | quella di Stripe; su Revolut / MobilePay, quanto costa il tuo tipo di account | quella di Stripe / PayPal, sempre | quella di Stripe, + 0,5% di prelievo | quella del processore |
+| **Commissione di elaborazione** | quella di Stripe; su Revolut / Vipps, quanto costa il tuo tipo di account | quella di Stripe / PayPal, sempre | quella di Stripe, + 0,5% di prelievo | quella del processore |
 | **Chi trattiene i tuoi soldi** | nessuno | nessuno | Buy Me a Coffee | TipTopJar |
 | **Quando li ricevi** | appena la mancia è liquidata | appena la mancia è liquidata | dopo 10 $, primo prelievo in 7–14 giorni | 3–5 giorni lavorativi, o 9,99 $/mese per la giornata |
 | **Costo per iniziare** | gratis | gratis | gratis | 9,99 $ di attivazione |
 | **Account con lo strumento** | facoltativo | obbligatorio | obbligatorio | obbligatorio, più un controllo d'identità |
 | **Un barattolo che il pubblico vede** | sì | non trovato | non trovato | non trovato |
-| **Revolut / MobilePay** | sì | non trovato | non trovato | non trovato |
+| **Revolut / Vipps** | sì | non trovato | non trovato | non trovato |
 | **Open source** | MIT | no | no | no |
 
 </div>
 
-Commissioni, condizioni di prelievo e funzioni come descritte sulle pagine pubbliche di ciascun servizio a luglio 2026; «non trovato» significa che lì non l'abbiamo visto, non che non esista. I prezzi di Revolut e MobilePay per i trasferimenti personali valgono solo per uso privato. live.tips non è affiliato a nessuno di questi servizi. I prezzi cambiano; vai a controllarli tu stesso invece di credere sulla parola a un concorrente.
+Commissioni, condizioni di prelievo e funzioni come descritte sulle pagine pubbliche di ciascun servizio a luglio 2026; «non trovato» significa che lì non l'abbiamo visto, non che non esista. I prezzi di Revolut e Vipps per i trasferimenti personali valgono solo per uso privato. live.tips non è affiliato a nessuno di questi servizi. I prezzi cambiano; vai a controllarli tu stesso invece di credere sulla parola a un concorrente.
 {: .footnote }
 
 ## Quando non dovresti usare live.tips

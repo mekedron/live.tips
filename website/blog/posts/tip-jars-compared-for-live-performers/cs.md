@@ -71,16 +71,16 @@ Ta pevná částka je to, co potichu ničí malé spropitné. Paušální poplat
 zpracovatele je stejný u spropitného €2 jako u €200 — a spropitné je ze své
 podstaty malé. Spropitné kartou vždycky dopadne o něco lehčí, než jak bylo hozeno.
 
-**V převodu uvnitř Revolutu nebo MobilePay není žádný zpracovatel karet.** Tvůj
+**V převodu uvnitř Revolutu nebo Vipps není žádný zpracovatel karet.** Tvůj
 fanoušek otevře vlastní aplikaci a pošle peníze tobě. V červenci 2026 Revolut
-uváděl, že převody mezi jeho osobními uživateli jsou zdarma, a MobilePay ve Finsku
+uváděl, že převody mezi jeho osobními uživateli jsou zdarma, a Vipps ve Finsku
 uváděl totéž o soukromých převodech pod €400.
 
 Je u toho ale skutečná hvězdička. **Tyhle bezplatné ceny jsou pro soukromé
-použití.** MobilePay uvádí, že jeho Box je jen pro soukromé použití, a osobní účty
+použití.** Vipps uvádí, že jeho Box je jen pro soukromé použití, a osobní účty
 Revolut a Monzo nejsou určené pro podnikání. Jestli vystupuješ za účelem příjmu,
 použij produkt pro podnikání, který má vlastní poplatky, nebo platbu přijímej přes
-Stripe — MobilePay se dá přijímat i tak. Poskytovatel může účet, který porušuje jeho
+Stripe — Vipps se dá přijímat i tak. Poskytovatel může účet, který porušuje jeho
 podmínky, omezit.
 
 Ověř si tedy, co platí pro tebe, než začneš počítat s tím, že spropitné €5 dorazí
@@ -113,7 +113,7 @@ A tady je další věc, kterou online platforma vlastně nespraví, protože vyp
 toho, čím ty platformy jsou.
 
 Abys přes live.tips přijal spropitné přes Revolut, napíšeš do aplikace svůj
-`@username`. Abys přijal MobilePay, vložíš odkaz na svůj Box. To je celá integrace
+`@username`. Abys přijal Vipps, vložíš odkaz na svůj Box. To je celá integrace
 na naší straně. Žádný účet live.tips, žádné ověření totožnosti z naší strany, žádné
 čekání na ověřovací e-mail — vteřiny, během zvukovky, vestoje, na telefonu, který
 stejně držíš v ruce.
@@ -123,7 +123,7 @@ není to tím, že by byly líné. Jejich model je vědět, že platba proběhla
 nevidí platbu, kterou si dva lidé posílají navzájem.
 
 A přesně tady bychom k tobě měli být upřímní. **Ani live.tips nemůže vědět, že
-proběhla.** Revolut a MobilePay nemají jak platbu potvrdit, takže se ta spropitná
+proběhla.** Revolut a Vipps nemají jak platbu potvrdit, takže se ta spropitná
 objeví na tvé pódiové obrazovce označená jako *neověřená*: zobrazí se, jakmile
 fanoušek odešle formulář, ať už platbu dokončí, nebo ne. Srovnáváš si to podle
 vlastní bankovní aplikace. To je cena za to, že nikdo nestojí uprostřed, a radši to
@@ -146,18 +146,18 @@ peněz jsme sepsali v [jak live.tips zachází s penězi](post:how-live-tips-han
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Podíl ze spropitného** | žádný | žádný | 5% | poplatek z každého spropitného, přičtený k spropitnému fanouška |
-| **Poplatek za zpracování** | jen Stripu; u Revolut / MobilePay tolik, kolik stojí tvůj typ účtu | Stripu / PayPalu, vždycky | Stripu, + 0.5% za výplatu | vlastní zpracovatele |
+| **Poplatek za zpracování** | jen Stripu; u Revolut / Vipps tolik, kolik stojí tvůj typ účtu | Stripu / PayPalu, vždycky | Stripu, + 0.5% za výplatu | vlastní zpracovatele |
 | **Kdo drží tvoje peníze** | nikdo | nikdo | Buy Me a Coffee | TipTopJar |
 | **Kdy je dostaneš** | jakmile se spropitné zúčtuje | jakmile se spropitné zúčtuje | po $10, první výplata 7–14 dní | 3–5 pracovních dní, nebo $9.99/měs. za týž den |
 | **Náklady na start** | zdarma | zdarma | zdarma | zřizovací poplatek $9.99 |
 | **Účet u nástroje** | volitelný | nutný | nutný | nutný, plus ověření totožnosti |
 | **Kasička, kterou vidí publikum** | ano | nenalezeno | nenalezeno | nenalezeno |
-| **Revolut / MobilePay** | ano | nenalezeno | nenalezeno | nenalezeno |
+| **Revolut / Vipps** | ano | nenalezeno | nenalezeno | nenalezeno |
 | **Otevřený zdroj** | MIT | ne | ne | ne |
 
 </div>
 
-Poplatky, podmínky výplat a funkce podle popisu na vlastních veřejných stránkách jednotlivých služeb v červenci 2026; „nenalezeno“ znamená, že jsme to tam neviděli, ne že to neexistuje. Ceny Revolutu a MobilePay za soukromé převody platí jen pro soukromé použití. live.tips není propojený s žádnou z těchto služeb. Ceny se mění; jdi si je ověřit sám, místo abys věřil konkurentovi na slovo.
+Poplatky, podmínky výplat a funkce podle popisu na vlastních veřejných stránkách jednotlivých služeb v červenci 2026; „nenalezeno“ znamená, že jsme to tam neviděli, ne že to neexistuje. Ceny Revolutu a Vipps za soukromé převody platí jen pro soukromé použití. live.tips není propojený s žádnou z těchto služeb. Ceny se mění; jdi si je ověřit sám, místo abys věřil konkurentovi na slovo.
 {: .footnote }
 
 ## Kdy bys live.tips používat neměl

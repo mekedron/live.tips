@@ -38,7 +38,7 @@ Det finnes bare fem, og alt du finner på nett er en variant av én av dem.
 
 1. **Kjøpe en kortleser** — SumUp, Zettle, Square.
 2. **Gjøre mobilen i lomma til kortleser** — Tap to Pay.
-3. **Skrive ut en QR-kode for en betalingsapp** — Vipps, Revolut, PayPal, MobilePay, Swish.
+3. **Skrive ut en QR-kode for en betalingsapp** — Vipps, Revolut, PayPal, Swish.
 4. **Melde deg på en tips-plattform** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Peke en QR-kode mot din egen konto** — det er det vi bygger, og noen få andre gjør det også.
 
@@ -94,8 +94,8 @@ egentlig gjør, og når et tap slår et skann.
 ## 3. QR-koder for betalingsapper
 
 Alle bankapper i Europa gjør nå betalinger mellom privatpersoner, og de fleste skriver ut en QR-kode som åpner
-appen med navnet ditt utfylt. **Vipps** går på nummeret ditt. **Revolut** har din `@revtag`. **PayPal** har
-lenken din. **MobilePay** har Box-en din. **Swish** har nummeret ditt, og for privatpersoner er det **helt
+appen med navnet ditt utfylt. **Vipps** går på nummeret ditt eller en Box. **Revolut** har din `@revtag`. **PayPal** har
+lenken din. **Swish** har nummeret ditt, og for privatpersoner er det **helt
 gratis**.
 
 På pris ser det uslåelig ut. I en privat overføring mellom to mennesker finnes **ingen kortinnløser i det hele tatt**, så
@@ -103,13 +103,13 @@ en overføring på 5 euro kommer fram som 5 euro.
 
 Det har tre reelle problemer, og det er derfor folk fortsetter å lete.
 
-**Personlige kontoer er til privat bruk.** MobilePay sier at Box-en deres bare er til privat bruk, og personlige Revolut- og
+**Personlige kontoer er til privat bruk.** Vipps sier at Box-en deres bare er til privat bruk, og personlige Revolut- og
 Monzo-kontoer er ikke til næringsvirksomhet. Hvis du opptrer for å tjene penger, bruk leverandørens bedriftsprodukt, der
-bedriftssatsene gjelder og ikke er null, eller ta imot betalingen gjennom Stripe, som også kan ta imot MobilePay. Sjekk
+bedriftssatsene gjelder og ikke er null, eller ta imot betalingen gjennom Stripe, som også kan ta imot Vipps. Sjekk
 vilkårene for enhver annen app før du skriver ut koden dens. En leverandør kan begrense en konto som bryter dem.
 
-**Én kode per app.** Vipps eier Norge, Revolut reiser godt gjennom Europa, MobilePay er hvordan dansker og finner
-betaler hverandre, Swish eier Sverige. Et turisttorg trenger tre. Tape tre koder på gitarkassa, og fanen må finne
+**Én kode per app.** Vipps er hvordan nordmenn, dansker og finner
+betaler hverandre, Revolut reiser godt gjennom Europa, Swish eier Sverige. Et turisttorg trenger tre. Tape tre koder på gitarkassa, og fanen må finne
 ut hvilken som er hans — det er lekser, delt ut til noen som hadde omtrent åtte sekunders raushet igjen. Om nettopp
 den svikten skrev vi i
 [Én QR-kode, alle betalingsmåter](post:one-qr-code-every-payment-method).
@@ -159,7 +159,7 @@ det, er ikke korttips gjennom oss noe for deg.
 **Korttips betaler fortsatt Stripes gebyr.** Våre 0 prosent er 0 prosent av det Stripe lar bli igjen. Alle verktøy som
 tar kort, betaler en innløser et eller annet sted.
 
-**Tips via Revolut og MobilePay vises som *ubekreftet*.** De dukker opp i det øyeblikket fanen sender skjemaet, enten
+**Tips via Revolut og Vipps vises som *ubekreftet*.** De dukker opp i det øyeblikket fanen sender skjemaet, enten
 betalingen fullføres eller ikke — for, som over, ingen kan bekrefte det. Du avstemmer mot din egen bankapp. Det er prisen
 for at ingen står i midten, og det er en reell pris.
 
@@ -229,7 +229,7 @@ Tommelfingerregelen er den samme overalt: staten lisensierer ikke gatemusikk, by
 ## Hva du gjør denne uka
 
 1. Skaff deg én QR-kode du har lov til å bruke for betalte opptredener: din egen Stripe-lenke, eller en bedriftskode fra Vipps,
-   Revolut, MobilePay eller Swish. Les leverandørens vilkår først, og skriv den så ut.
+   Revolut eller Swish. Les leverandørens vilkår først, og skriv den så ut.
 2. Spill ett sett med den og se hva som skjer. Du lærer mer om publikummet ditt på førti minutter enn av noen artikkel, denne
    inkludert.
 3. Er det som kommer inn tips på to euro: kjøp den billigste leseren leverandøren din selger — eller sjekk om mobilen din klarer

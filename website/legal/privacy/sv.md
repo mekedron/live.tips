@@ -25,7 +25,7 @@ namn så länge du behåller bandet” än påstår att vi inte sparar något oc
 - **Om du loggar in kan vi se din e-postadress.** Med Logga in med Apple kan du dölja den. Vi
   använder den bara för att skriva till dig om själva tjänsten, aldrig för marknadsföring.
 - **Vi rör aldrig dina pengar.** Dricksen går direkt från fansen till artistens eget
-  konto hos Stripe, Revolut, MobilePay eller Monzo. Vi finns inte i den vägen.
+  konto hos Stripe, Revolut, Vipps (tidigare MobilePay) eller Monzo. Vi finns inte i den vägen.
 - **Utan konto och med enbart Stripe når din nyckel och dina dricksar aldrig någon
   live.tips-server.** Loggar du in går dina dricksar via oss, så att vi kan lägga dem på dina
   andra enheter. Det är den ärliga kostnaden för att logga in, och den redovisas i sin helhet
@@ -37,7 +37,7 @@ namn så länge du behåller bandet” än påstår att vi inte sparar något oc
 - **Pushnotiser är nya, valfria och bara för inloggade konton.** Ingenting pushas till en enhet
   som aldrig slagit på dem, och en enhet utan konto får aldrig någon alls.
 - Servrarna vi kör ligger på Googles **Firebase**. De finns där ifall en artist slår på Revolut,
-  MobilePay eller Monzo — eller loggar in. Själva inloggningen (Firebase Authentication) behandlas
+  Vipps eller Monzo — eller loggar in. Själva inloggningen (Firebase Authentication) behandlas
   i **USA**.
 
 ## Vem som ansvarar för vad
@@ -117,7 +117,7 @@ Appen körs **på artistens egen enhet**, och allt den vet finns där:
   innehålla appens data. Du kan också återkalla nyckeln i Stripe när som helst. Det finns ingen
   molnbackup hos oss.
 
-**Med enbart Stripe tar vi aldrig emot något av detta.** Slår du på Revolut, MobilePay eller Monzo
+**Med enbart Stripe tar vi aldrig emot något av detta.** Slår du på Revolut, Vipps eller Monzo
 skapas en drickssida på vår server, se *Reläet*. Själva appen levereras utan analys-SDK, utan
 kraschrapportering och utan annonskod — ingen alls, inte ens avstängd. Det enda tillägget finns i
 **webbläsarversionen**, där sidan som laddar appen bär den besöksstatistik som beskrivs under *Den
@@ -402,11 +402,11 @@ Hur dina dricksar når dig beror på läget:
 - **Medan vi fortfarande har en tidigare nyckel** läser appen dricksar från Stripe genom vår
   server.
 
-## Reläet — bara om Revolut, MobilePay eller Monzo är påslagna
+## Reläet — bara om Revolut, Vipps eller Monzo är påslagna
 
 Uppsättningar med enbart Stripe och utan konto rör aldrig detta.
 
-Revolut, MobilePay och Monzo erbjuder inget sätt för en app att bekräfta att en betalning skett,
+Revolut, Vipps och Monzo erbjuder inget sätt för en app att bekräfta att en betalning skett,
 så den dricksen dirigeras genom ett litet relä med öppen källkod som vi kör på **Firebase** —
 Cloud Functions och Firestore i `europe-west1`, med fansens drickssida serverad från
 **`tip.live.tips/t/<id>`**. Det rör aldrig pengar. För att din enhet ska kunna
@@ -417,7 +417,7 @@ e-post. Här är allt det hanterar.
 
 Att skapa en drickssida lagrar artistens **visningsnamn, deras publika hälsning, deras
 valuta och de betalningsidentifierare de valt att publicera** (deras Stripe-betallänk,
-Revolut-användarnamn, MobilePay Box-ID, Monzo-användarnamn), och, om låtönskningar är påslagna,
+Revolut-användarnamn, Vipps Box-ID, Monzo-användarnamn), och, om låtönskningar är påslagna,
 **deras publika låtlista och dess pris per låt**. Allt det är information som artisten
 ändå medvetet publicerar för sina fans.
 
@@ -453,7 +453,7 @@ Vart den fanskrivna texten tar vägen, och hur länge, beror på om artisten är
   namn och din hälsning tas bort efter 24 månader**. Kortdricks sparas i samma historik. Artistens
   betaltjänstleverantör för sina egna register.
 - Ditt namn och din hälsning placeras också i den **betalningsnot** som öppnas i Revolut,
-  MobilePay eller Monzo — det är så artisten vet vem som gav dricks. Dessa företag
+  Vipps eller Monzo — det är så artisten vet vem som gav dricks. Dessa företag
   behandlar den sedan enligt sina egna integritetspolicyer.
 - Reläet håller **ingen dricksliggare över artister**. Det kan inte visa dig, oss eller någon annan
   en lista över vem som gav dricks till vem, över olika artister.
@@ -494,7 +494,7 @@ veta om saken används över huvud taget. Det är en siffra. Den innehåller ing
 | **Resend** | E-postadressen, namnet och texten i ett meddelande vi skickar till en inloggad användare | Att skicka e-post från live.tips |
 | **GitHub** | IP-adress och user-agent för alla som laddar den här webbplatsen | Att hosta webbplatsen |
 | **Din webbläsares / telefons push-tjänst** (t.ex. Googles för Chrome) | En push-token och notisinnehållet, om du slog på notiser | Att leverera pushnotiser |
-| **Revolut / MobilePay / Monzo** | Vad fanset än gör i deras egen app, betalningsnoten inkluderad | De betalsätten |
+| **Revolut / Vipps / Monzo** | Vad fanset än gör i deras egen app, betalningsnoten inkluderad | De betalsätten |
 
 Vi säljer ingenting till någon, och det finns ingen annan på den listan.
 

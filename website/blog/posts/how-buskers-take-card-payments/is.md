@@ -38,7 +38,7 @@ Hatturinn er bilað viðmót.
 
 1. **Kaupa kortalesara** — SumUp, Zettle, Square.
 2. **Gera símann í vasanum að lesara** — Tap to Pay.
-3. **Prenta QR-kóða greiðsluapps** — Aur, Kass, Revolut, PayPal, MobilePay.
+3. **Prenta QR-kóða greiðsluapps** — Aur, Kass, Revolut, PayPal, Vipps.
 4. **Skrá þig á þjórfévef** — Ko-fi, Buy Me a Coffee, TipTopJar, Tiplor.
 5. **Beina QR-kóða á þinn eigin reikning** — það er það sem við smíðum, og fáeinir aðrir líka.
 
@@ -94,20 +94,20 @@ gerir í raun og hvenær snerting slær skönnun.
 
 Öll bankaöpp í Evrópu gera nú greiðslur milli einstaklinga, og flest prenta þér QR-kóða sem opnar appið með
 nafninu þínu útfylltu. **Aur** og **Kass** ganga á símanúmerinu þínu. **Revolut** er með `@revtag`-ið þitt.
-**PayPal** er með hlekkinn þinn. **MobilePay** er með Box-ið þitt.
+**PayPal** er með hlekkinn þinn. **Vipps** er með Box-ið þitt.
 
 Hvað verð varðar virðist þetta ósigrandi. Í persónulegri millifærslu milli tveggja manna er **enginn kortavinnsluaðili**,
 svo 5 evra millifærsla kemur sem 5 evrur.
 
 Það eru þrjú raunveruleg vandamál, og þess vegna heldur fólk áfram að leita.
 
-**Persónulegir reikningar eru til einkanota.** MobilePay segir að Box sé aðeins til einkanota, og persónulegir Revolut- og
+**Persónulegir reikningar eru til einkanota.** Vipps segir að Box sé aðeins til einkanota, og persónulegir Revolut- og
 Monzo-reikningar eru ekki fyrir atvinnurekstur. Ef þú kemur fram í tekjuskyni skaltu nota fyrirtækjaþjónustu
 þjónustuveitandans, þar sem fyrirtækjagjaldskráin gildir og er ekki núll, eða taka við greiðslunni í gegnum Stripe, sem
-getur líka tekið við MobilePay. Kynntu þér skilmála hvers annars apps áður en þú prentar kóðann þess. Þjónustuveitandi kann
+getur líka tekið við Vipps. Kynntu þér skilmála hvers annars apps áður en þú prentar kóðann þess. Þjónustuveitandi kann
 að takmarka reikning sem brýtur gegn þeim.
 
-**Einn kóði á hvert app.** Aur og Kass eru íslensk, Revolut ferðast vel um Evrópu, MobilePay er hvernig Danir og
+**Einn kóði á hvert app.** Aur og Kass eru íslensk, Revolut ferðast vel um Evrópu, Vipps er hvernig Danir og
 Finnar greiða hver öðrum. Ferðamannatorg þarf þrjá. Límdu þrjá kóða á gítarkassann og aðdáandinn þarf sjálfur að
 átta sig á hvor sé hans — það er heimavinna, afhent einhverjum sem átti eftir um átta sekúndur af örlæti. Um
 nákvæmlega þessi mistök skrifuðum við í
@@ -159,7 +159,7 @@ Ef þú vilt ekki fara í gegnum það er kortaþjórfé í gegnum okkur ekki fy
 **Kortaþjórfé greiðir enn vinnslugjald Stripe.** Okkar 0% eru 0% af því sem Stripe skilur eftir. Öll verkfæri sem
 taka við kortum greiða vinnsluaðila einhvers staðar.
 
-**Þjórfé í gegnum Revolut og MobilePay birtist sem *óstaðfest*.** Það birtist um leið og aðdáandinn sendir eyðublaðið, hvort sem
+**Þjórfé í gegnum Revolut og Vipps birtist sem *óstaðfest*.** Það birtist um leið og aðdáandinn sendir eyðublaðið, hvort sem
 hann klárar greiðsluna eða ekki — því, eins og að ofan, getur enginn staðfest það. Þú stemmir af við þitt eigið bankaapp. Það er
 verðið fyrir að enginn standi í miðjunni, og það er raunverulegt verð.
 
@@ -225,7 +225,7 @@ stillir upp en eftir á.
 
 ## Hvað á að gera í þessari viku
 
-1. Fáðu þér einn QR-kóða sem þú mátt nota fyrir launaðan flutning: þinn eigin Stripe-hlekk, eða fyrirtækjakóða frá Revolut eða MobilePay.
+1. Fáðu þér einn QR-kóða sem þú mátt nota fyrir launaðan flutning: þinn eigin Stripe-hlekk, eða fyrirtækjakóða frá Revolut eða Vipps.
    Lestu skilmála þjónustuveitandans fyrst og prentaðu hann svo.
 2. Spilaðu eitt sett með honum og sjáðu hvað gerist. Þú lærir meira um áhorfendur þína á fjörutíu mínútum en af nokkurri grein, þessari meðtalinni.
 3. Ef það sem kemur inn er tveggja evra þjórfé skaltu kaupa ódýrasta lesara þjónustuaðilans þíns — eða athuga hvort síminn þinn ráði við Tap to Pay

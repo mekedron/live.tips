@@ -81,7 +81,7 @@ Anunțăm o companie nouă sau înlocuitoare pe această pagină și în aplica�
 înainte** să înceapă. Dacă te opui, spune-ne sau încetează să
 folosești serviciul găzduit și șterge-ți datele înainte de acel moment.
 
-Stripe, Revolut, MobilePay, Monzo și companiile care fac să funcționeze telefonul sau browserul tău
+Stripe, Revolut, Vipps (anterior MobilePay), Monzo și companiile care fac să funcționeze telefonul sau browserul tău
 acționează conform propriilor termeni, nu pentru noi.
 
 ## Restul

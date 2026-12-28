@@ -26,7 +26,7 @@ tak dlouho, dokud máte kapelu“, než abychom tvrdili, že neuchováváme nic,
   ji můžete skrýt. Používáme ji jen k tomu, abychom vám psali o službě samotné, nikdy k
   marketingu.
 - **Vašich peněz se nikdy nedotkneme.** Spropitné jde přímo od fanouška na umělcův
-  vlastní účet u Stripe, Revolutu, MobilePay nebo Monza. Žádný zůstatek live.tips nikdy
+  vlastní účet u Stripe, Revolutu, Vipps (dříve MobilePay) nebo Monza. Žádný zůstatek live.tips nikdy
   neexistuje.
 - **Bez účtu a jen se Stripe se váš klíč ani vaše spropitné nikdy nedostanou na server
   live.tips.** Pokud se přihlásíte, vaše spropitné prochází přes nás, abychom ho mohli dostat
@@ -38,7 +38,7 @@ tak dlouho, dokud máte kapelu“, než abychom tvrdili, že neuchováváme nic,
 - **Push notifikace jsou nové, volitelné a jen pro přihlášené účty.** Na zařízení, které si
   je nikdy nezapnulo, se nic neposílá, a zařízení bez účtu nedostane žádnou vůbec.
 - Servery, které provozujeme, běží na Firebase od Googlu. Existují pro případ, že si umělec
-  zapne Revolut, MobilePay nebo Monzo — nebo že se přihlásí. Samotné přihlášení (Firebase
+  zapne Revolut, Vipps nebo Monzo — nebo že se přihlásí. Samotné přihlášení (Firebase
   Authentication) se zpracovává ve **Spojených státech**.
 
 ## Kdo za co odpovídá
@@ -120,7 +120,7 @@ Aplikace běží **na umělcově vlastním zařízení** a všechno, co ví, ži
   cloudu není.
 
 **Pokud používáte jen Stripe, nic z toho nikdy nedostaneme.** Pokud zapnete Revolut,
-MobilePay nebo Monzo, vytvoří se na našem serveru stránka pro spropitné, viz *Relé*. Samotná
+Vipps nebo Monzo, vytvoří se na našem serveru stránka pro spropitné, viz *Relé*. Samotná
 aplikace se dodává bez analytického SDK, bez hlášení pádů a bez reklamního kódu — vůbec
 žádného, ani vypnutého. Jediný doplněk je v **prohlížečové verzi**, kde stránka, která
 aplikaci načítá, obsahuje statistiky návštěvnosti popsané v části *Tento web*. (Push
@@ -405,11 +405,11 @@ Jak se vaše spropitné dostane k vám, závisí na režimu:
   ve Firestore.
 - **Dokud stále uchováváme dřívější klíč**, čte aplikace spropitné ze Stripe přes náš server.
 
-## Relé — jen když jsou zapnuté Revolut, MobilePay nebo Monzo
+## Relé — jen když jsou zapnuté Revolut, Vipps nebo Monzo
 
 Nastavení jen se Stripe a bez účtu se ho vůbec netýká.
 
-Revolut, MobilePay ani Monzo nenabízejí aplikaci žádný způsob, jak potvrdit, že platba
+Revolut, Vipps ani Monzo nenabízejí aplikaci žádný způsob, jak potvrdit, že platba
 proběhla, takže se tato spropitná směrují přes malé open-source relé, které provozujeme na
 **Firebase** — Cloud Functions a Firestore v `europe-west1`, se stránkou pro spropitné pro
 fanoušky na **`tip.live.tips/t/<id>`**. Peněz se nikdy nedotkne. Aby vaše zařízení mohlo
@@ -420,7 +420,7 @@ bez jména a bez e-mailu. Tady je všechno, co zpracovává.
 
 Vytvořením stránky pro spropitné se uloží umělcovo **zobrazované jméno, jeho veřejný
 vzkaz, jeho měna, platební identifikátory, které se rozhodl zveřejnit** (jeho platební
-odkaz Stripe, uživatelské jméno Revolut, MobilePay Box ID, uživatelské jméno Monzo), a
+odkaz Stripe, uživatelské jméno Revolut, Vipps Box ID, uživatelské jméno Monzo), a
 pokud jsou zapnuté žádosti o písničky, **jeho veřejný seznam písniček a ceny za jednotlivé
 písničky**. To všechno jsou informace, které umělec fanouškům tak jako tak záměrně
 zveřejňuje.
@@ -463,7 +463,7 @@ přihlášený:
   měsících**. Do téže historie se ukládá i spropitné kartou. Umělcův poskytovatel platebních
   služeb si vede vlastní záznamy.
 - Vaše jméno a vzkaz se také vkládají do **poznámky k platbě**, která se otevře v
-  Revolutu, MobilePay nebo Monzu — tak umělec pozná, kdo poslal spropitné. Tyto firmy je
+  Revolutu, Vipps nebo Monzu — tak umělec pozná, kdo poslal spropitné. Tyto firmy je
   pak zpracovávají podle vlastních zásad ochrany osobních údajů.
 - Relé neuchovává **žádnou účetní knihu spropitného napříč umělci**. Nemůže vám, nám ani
   nikomu jinému ukázat seznam toho, kdo komu napříč umělci poslal spropitné.
@@ -507,7 +507,7 @@ o fanoušcích.
 | **Resend** | E-mailovou adresu, jméno a text zprávy, kterou posíláme přihlášenému uživateli | Odesílání e-mailů z live.tips |
 | **GitHub** | IP adresu a user-agent každého, kdo si načte tento web | Hosting webu |
 | **Push služba vašeho prohlížeče / telefonu** (např. ta od Googlu u Chromu) | Push token a obsah oznámení, pokud jste zapnuli oznámení | Doručování push notifikací |
-| **Revolut / MobilePay / Monzo** | Cokoli fanoušek udělá v jejich vlastní aplikaci, včetně poznámky k platbě | Tyto platební metody |
+| **Revolut / Vipps / Monzo** | Cokoli fanoušek udělá v jejich vlastní aplikaci, včetně poznámky k platbě | Tyto platební metody |
 
 Nikomu nic neprodáváme a na tom seznamu nikdo další není.
 

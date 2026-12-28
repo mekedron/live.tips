@@ -20,14 +20,14 @@ aðdáendur, takmarkanir á bótaábyrgð okkar og reglurnar um efni gilda um al
 Ef þú kemur fram með live.tips verður þú að vera **að minnsta kosti 18 ára**, eða hafa samþykki foreldris
 eða forráðamanns.
 
-live.tips er **sjálfstætt verkefni**. Það tengist ekki Stripe, Revolut, Vipps MobilePay, Monzo, Apple,
+live.tips er **sjálfstætt verkefni**. Það tengist ekki Stripe, Revolut, Vipps (áður MobilePay), Monzo, Apple,
 Google eða Cloudflare og er hvorki samþykkt né styrkt af þeim. Heiti þeirra og vörumerki tilheyra eigendum sínum og eru
 aðeins notuð hér til að auðkenna þjónustu þeirra.
 
 ## Hvað live.tips er
 
 live.tips er **hugbúnaður sem þú keyrir sjálf(ur)**. Hann breytir þínum eigin Stripe-
-(eða Revolut-, MobilePay-, Monzo-) reikningi í þjórfékrukku í beinni með QR-kóða og skjá
+(eða Revolut-, Vipps-, Monzo-) reikningi í þjórfékrukku í beinni með QR-kóða og skjá
 sem fyllist eftir því sem aðdáendur gefa þjórfé.
 
 ## Hvað live.tips er ekki
@@ -44,7 +44,7 @@ live.tips-innstæða á milli, því það er engin live.tips-innstæða yfirhö
   könnu listamannsins og greiðsluþjónustu hans.
 - Við **getum ekki fryst, snúið við eða endurheimt** neina greiðslu. Ef listamaður er innskráður getur
   þjónninn okkar lesið og geymt **skráningar** um þjórfé hans, en aldrei peningana sjálfa.
-- Samband þitt um peningana sjálfa er við **Stripe, Revolut, MobilePay eða Monzo**,
+- Samband þitt um peningana sjálfa er við **Stripe, Revolut, Vipps eða Monzo**,
   samkvæmt þeirra skilmálum — ekki við okkur.
 
 ## Þjórfé eru greiðslur fyrir flutning
@@ -94,7 +94,7 @@ Ef þú átt aðgang:
 
 - **Þínum eigin greiðslureikningi** — að halda honum í góðu standi, fara eftir reglum
   greiðsluþjónustunnar þinnar og nota tegund reiknings sem þær reglur heimila fyrir flutning.
-  **Persónulegir Revolut- og Monzo-reikningar og MobilePay Box eru til einkanota, ekki fyrir
+  **Persónulegir Revolut- og Monzo-reikningar og Vipps Box eru til einkanota, ekki fyrir
   atvinnurekstur.** Ef þú kemur fram í tekjuskyni skaltu nota fyrirtækjaþjónustu eða taka við greiðslunni
   í gegnum Stripe. Greiðsluþjónustan þín kann að takmarka reikning sem brýtur gegn skilmálum hennar.
 - **Sköttunum þínum.** Þjórfé kann að vera skattskyldar tekjur, og það er á þína ábyrgð að komast að því
@@ -156,7 +156,7 @@ Ef þú átt aðgang:
 
 ## Óstaðfest þjórfé — lestu þennan kafla
 
-Revolut, MobilePay og Monzo gefa appi **enga leið til að staðfesta að greiðsla hafi
+Revolut, Vipps og Monzo gefa appi **enga leið til að staðfesta að greiðsla hafi
 raunverulega átt sér stað**. Þjórfé sent með þeim leiðum birtist á skjá listamannsins **um
 leið og aðdáandinn sendir formið** — hvort sem hann klárar greiðsluna eða ekki.
 
@@ -164,7 +164,7 @@ live.tips merkir slíkt þjórfé **óstaðfest**, og það þýðir nákvæmleg
 hafa borgað.* Það er sviðsbrella, ekki kvittun.
 
 **Líttu aldrei á óstaðfest þjórfé sem sönnun fyrir greiðslu.** Listamenn verða að bera það
-saman við sitt eigið Revolut-, MobilePay- eða Monzo-app. Þjórfé um Stripe er það eina sem
+saman við sitt eigið Revolut-, Vipps- eða Monzo-app. Þjórfé um Stripe er það eina sem
 live.tips getur í raun staðfest, og þess vegna er Stripe leiðin sem við mælum með.
 
 ## Milliliðurinn og þjórfjársíðurnar
@@ -245,7 +245,7 @@ live.tips er ókeypis. **Að því marki sem lög leyfa berum við ekki ábyrgð
 notkun þinni á því. Það felur í sér þjórfé sem misfórst, seinkaði, tvöfaldaðist eða skilaði sér ekki;
 þjórfé sem birtist sem óstaðfest en var aldrei greitt; gögn sem tókst ekki að samstilla, eða sem fóru með
 aðgangi sem þú gast ekki endurheimt; tapaðar tekjur; tæki sem bilaði á sviði; athafnir, bilanir eða
-ákvarðanir Stripe, Revolut, MobilePay, Monzo, Google, Apple, Cloudflare eða GitHub; og allt sem þú tapaðir
+ákvarðanir Stripe, Revolut, Vipps, Monzo, Google, Apple, Cloudflare eða GitHub; og allt sem þú tapaðir
 vegna þess að þú reiddir þig á tölu á skjá.
 
 Ef við berum ábyrgð engu að síður takmarkast heildarábyrgð okkar gagnvart þér við **100 evrur**.

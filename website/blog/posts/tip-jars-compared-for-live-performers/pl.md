@@ -71,16 +71,16 @@ To właśnie ta stała kwota po cichu rujnuje małe napiwki. Płaska opłata ope
 jest taka sama przy napiwku €2 co przy €200 — a napiwki są z natury małe. Napiwek
 kartą zawsze ląduje odrobinę lżejszy, niż został rzucony.
 
-**W przelewie wewnątrz Revoluta albo MobilePay nie ma operatora kart.** Twój fan
+**W przelewie wewnątrz Revoluta albo Vipps nie ma operatora kart.** Twój fan
 otwiera własną aplikację i wysyła pieniądze do ciebie. W lipcu 2026 Revolut podawał,
-że przelewy między jego użytkownikami prywatnymi są darmowe, a MobilePay w Finlandii
+że przelewy między jego użytkownikami prywatnymi są darmowe, a Vipps w Finlandii
 podawał to samo o przelewach prywatnych poniżej €400.
 
 Jest tu jednak prawdziwa gwiazdka. **Te darmowe ceny dotyczą użytku prywatnego.**
-MobilePay pisze, że jego Box jest przeznaczony wyłącznie do użytku prywatnego, a
+Vipps pisze, że jego Box jest przeznaczony wyłącznie do użytku prywatnego, a
 osobiste konta Revolut i Monzo nie służą do działalności gospodarczej. Jeśli
 występujesz zarobkowo, użyj produktu dla firm, który ma własne opłaty, albo przyjmuj
-płatność przez Stripe — MobilePay też można tak przyjmować. Dostawca może ograniczyć
+płatność przez Stripe — Vipps też można tak przyjmować. Dostawca może ograniczyć
 konto, które narusza jego warunki.
 
 Sprawdź więc, co dotyczy ciebie, zanim założysz, że napiwek €5 dotrze jako €5. A
@@ -115,7 +115,7 @@ Oto druga rzecz, której platforma internetowa tak naprawdę nie naprawi, bo wyn
 ona z tego, czym te platformy są.
 
 Żeby przyjmować napiwki przez Revolut w live.tips, wpisujesz w aplikacji swój
-`@username`. Żeby przyjmować MobilePay, wklejasz link do swojego Boxa. To cała
+`@username`. Żeby przyjmować Vipps, wklejasz link do swojego Boxa. To cała
 integracja po naszej stronie. Bez konta live.tips, bez weryfikacji tożsamości z
 naszej strony, bez czekania na mail potwierdzający — sekundy, w trakcie próby
 dźwięku, na stojąco, na telefonie, który i tak trzymasz w ręce.
@@ -125,7 +125,7 @@ to nie z powodu ich lenistwa. Ich model polega na tym, żeby wiedzieć, że pła
 się odbyła, a aplikacja nie widzi płatności, którą dwie osoby robią sobie nawzajem.
 
 I tu właśnie powinniśmy być z tobą szczerzy. **live.tips też nie może wiedzieć, że
-się odbyła.** Revolut i MobilePay nie mają jak potwierdzić płatności, więc te
+się odbyła.** Revolut i Vipps nie mają jak potwierdzić płatności, więc te
 napiwki pojawiają się na twoim ekranie scenicznym oznaczone jako *niezweryfikowane*:
 wyświetlają się, gdy fan wyśle formularz, niezależnie od tego, czy dokończy
 płacenie. Rozliczasz je z własną aplikacją bankową. To cena tego, że nikt nie stoi
@@ -149,18 +149,18 @@ live.tips obchodzi się z pieniędzmi](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Prowizja od napiwku** | brak | brak | 5% | opłata od każdego napiwku, doliczana do napiwku fana |
-| **Opłata za przetworzenie** | tylko Stripe'a; przy Revolut / MobilePay tyle, ile kosztuje twój rodzaj konta | Stripe'a / PayPala, zawsze | Stripe'a, + 0.5% za wypłatę | operatora |
+| **Opłata za przetworzenie** | tylko Stripe'a; przy Revolut / Vipps tyle, ile kosztuje twój rodzaj konta | Stripe'a / PayPala, zawsze | Stripe'a, + 0.5% za wypłatę | operatora |
 | **Kto trzyma twoje pieniądze** | nikt | nikt | Buy Me a Coffee | TipTopJar |
 | **Kiedy je dostajesz** | gdy napiwek się rozliczy | gdy napiwek się rozliczy | po $10, pierwsza wypłata 7–14 dni | 3–5 dni roboczych albo $9.99/mies. za ten sam dzień |
 | **Koszt startu** | za darmo | za darmo | za darmo | opłata konfiguracyjna $9.99 |
 | **Konto w narzędziu** | opcjonalne | wymagane | wymagane | wymagane, plus weryfikacja tożsamości |
 | **Puszka, którą widzi publiczność** | tak | nie znaleziono | nie znaleziono | nie znaleziono |
-| **Revolut / MobilePay** | tak | nie znaleziono | nie znaleziono | nie znaleziono |
+| **Revolut / Vipps** | tak | nie znaleziono | nie znaleziono | nie znaleziono |
 | **Otwarty kod** | MIT | nie | nie | nie |
 
 </div>
 
-Opłaty, warunki wypłat i funkcje zgodnie z opisem na własnych publicznych stronach każdego z serwisów w lipcu 2026; „nie znaleziono” oznacza, że tego tam nie zobaczyliśmy, a nie że to nie istnieje. Ceny Revoluta i MobilePay za przelewy prywatne dotyczą wyłącznie użytku prywatnego. live.tips nie jest powiązane z żadnym z tych serwisów. Ceny się zmieniają; sprawdź je sam, zamiast wierzyć na słowo konkurentowi.
+Opłaty, warunki wypłat i funkcje zgodnie z opisem na własnych publicznych stronach każdego z serwisów w lipcu 2026; „nie znaleziono” oznacza, że tego tam nie zobaczyliśmy, a nie że to nie istnieje. Ceny Revoluta i Vipps za przelewy prywatne dotyczą wyłącznie użytku prywatnego. live.tips nie jest powiązane z żadnym z tych serwisów. Ceny się zmieniają; sprawdź je sam, zamiast wierzyć na słowo konkurentowi.
 {: .footnote }
 
 ## Kiedy nie powinieneś używać live.tips

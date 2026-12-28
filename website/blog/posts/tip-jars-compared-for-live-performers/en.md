@@ -69,15 +69,15 @@ That fixed amount is what quietly ruins small tips. A processor's flat charge is
 the same on a €2 tip as on a €200 one, and tips are small by nature. A card tip
 always lands a little lighter than it was thrown.
 
-**A transfer inside Revolut or MobilePay has no card processor in it.** Your fan opens
+**A transfer inside Revolut or Vipps has no card processor in it.** Your fan opens
 their own app and sends the money to you. In July 2026 Revolut said that transfers
-between its personal users are free, and MobilePay in Finland said the same of personal
+between its personal users are free, and Vipps in Finland said the same of personal
 transfers under €400.
 
-There is a real asterisk on that. **Those free prices are for private use.** MobilePay
+There is a real asterisk on that. **Those free prices are for private use.** Vipps
 says its Box is for private use only, and personal Revolut and Monzo accounts are not
 for business use. If you perform for income, use a business product, which has its own
-fees, or take the payment through Stripe — MobilePay can be taken that way too. A
+fees, or take the payment through Stripe — Vipps can be taken that way too. A
 provider may restrict an account that breaks its terms.
 
 So check what applies to you before you count on a €5 tip arriving as €5. And then the
@@ -112,7 +112,7 @@ Here is the other thing an online platform cannot really fix, because it is
 downstream of what they are.
 
 To take a Revolut tip with live.tips you type your `@username` into the app. To
-take MobilePay you paste your Box link. That is the entire integration on our side. No
+take Vipps you paste your Box link. That is the entire integration on our side. No
 live.tips account, no identity check by us, no waiting for a verification email — seconds, during soundcheck, standing up, on the phone already in your hand.
 
 We did not find that on the public pages of Ko-fi, Buy Me a Coffee or TipTopJar, and it
@@ -120,7 +120,7 @@ is not because they are lazy. Their model is to know that a payment happened, an
 cannot see a payment that two people make to each other.
 
 Which is exactly where we should be honest with you. **live.tips cannot know it
-happened either.** Revolut and MobilePay have no way to confirm a payment, so those
+happened either.** Revolut and Vipps have no way to confirm a payment, so those
 tips show up on your stage screen marked *unverified*: they appear when the fan
 submits the form, whether or not they finish paying. You reconcile against your own
 banking app. That is the price of nobody standing in the middle, and we would
@@ -143,18 +143,18 @@ money path in [how live.tips handles money](post:how-live-tips-handles-money).
 | | live.tips | Ko-fi | Buy Me a Coffee | TipTopJar |
 | --- | --- | --- | --- | --- |
 | **Cut of a tip** | none | none | 5% | a per-tip fee, added to the fan's tip |
-| **Processing fee** | Stripe's own; on Revolut / MobilePay, whatever your account type costs | Stripe's / PayPal's, always | Stripe's, + 0.5% payout | processor's own |
+| **Processing fee** | Stripe's own; on Revolut / Vipps, whatever your account type costs | Stripe's / PayPal's, always | Stripe's, + 0.5% payout | processor's own |
 | **Who holds your money** | nobody | nobody | Buy Me a Coffee | TipTopJar |
 | **When you get it** | as the tip clears | as the tip clears | after $10, first payout 7–14 days | 3–5 business days, or $9.99/mo for same-day |
 | **Cost to start** | free | free | free | $9.99 setup fee |
 | **Account with the tool** | optional | required | required | required, plus an ID check |
 | **A jar the audience can see** | yes | not found | not found | not found |
-| **Revolut / MobilePay** | yes | not found | not found | not found |
+| **Revolut / Vipps** | yes | not found | not found | not found |
 | **Open source** | MIT | no | no | no |
 
 </div>
 
-Fees, payout terms and features as described on each service's own public pages in July 2026; "not found" means we did not see it there, not that it does not exist. Revolut and MobilePay prices for personal transfers apply to private use only. live.tips is not affiliated with any of these services. Prices change; go and check them yourself rather than taking a competitor's word for it.
+Fees, payout terms and features as described on each service's own public pages in July 2026; "not found" means we did not see it there, not that it does not exist. Revolut and Vipps prices for personal transfers apply to private use only. live.tips is not affiliated with any of these services. Prices change; go and check them yourself rather than taking a competitor's word for it.
 {: .footnote }
 
 ## When you should not use live.tips
