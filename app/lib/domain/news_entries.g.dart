@@ -7,6 +7,152 @@ import 'news.dart';
 
 const List<NewsEntry> kNews = [
   NewsEntry(
+    id: "larger-tips",
+    date: "2026-12-29",
+    text: {
+      "en": NewsText(
+        title: "Larger tips in forint, yen and other currencies",
+        body: [
+          "The tip page used to stop at 10,000 in every currency. In forint that is only about 25 euros. Now the largest tip fits the currency: for example 1,000,000 forint, 1,000,000 yen or 100,000 kronor.",
+          "A fan who types too much or too little now reads which amounts are possible.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Größere Trinkgelder in Forint, Yen und anderen Währungen",
+        body: [
+          "Bisher war auf der Trinkgeldseite in jeder Währung bei 10.000 Schluss. In Forint sind das nur etwa 25 Euro. Jetzt passt der größte Betrag zur Währung: zum Beispiel 1.000.000 Forint, 1.000.000 Yen oder 100.000 Kronen.",
+          "Wer zu viel oder zu wenig eintippt, liest jetzt, welche Beträge möglich sind.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Des pourboires plus élevés en forints, en yens et dans d’autres devises",
+        body: [
+          "Jusqu’ici, la page de pourboire s’arrêtait à 10 000 dans toutes les devises. En forints, cela ne fait qu’environ 25 euros. Maintenant, le montant maximum est adapté à la devise : par exemple 1 000 000 de forints, 1 000 000 de yens ou 100 000 couronnes.",
+          "Un fan qui saisit trop ou trop peu voit maintenant quels montants sont possibles.",
+        ],
+      ),
+      "es": NewsText(
+        title: "Propinas más grandes en forintos, yenes y otras monedas",
+        body: [
+          "Hasta ahora, la página de propinas se detenía en 10.000 en todas las monedas. En forintos son solo unos 25 euros. Ahora la propina máxima se adapta a la moneda: por ejemplo, 1.000.000 de forintos, 1.000.000 de yenes o 100.000 coronas.",
+          "Si un fan escribe demasiado o muy poco, ahora lee qué importes son posibles.",
+        ],
+      ),
+      "it": NewsText(
+        title: "Mance più grandi in fiorini, yen e altre valute",
+        body: [
+          "Finora la pagina delle mance si fermava a 10.000 in ogni valuta. In fiorini ungheresi sono solo circa 25 euro. Ora la mancia massima è adatta alla valuta: per esempio 1.000.000 di fiorini, 1.000.000 di yen o 100.000 corone.",
+          "Chi scrive un importo troppo alto o troppo basso ora legge quali importi sono possibili.",
+        ],
+      ),
+      "pt": NewsText(
+        title: "Gorjetas maiores em forints, ienes e outras moedas",
+        body: [
+          "Até agora, a página de gorjetas parava em 10.000 em todas as moedas. Em forints, isso são apenas cerca de 25 euros. Agora a maior gorjeta é adequada à moeda: por exemplo, 1.000.000 de forints, 1.000.000 de ienes ou 100.000 coroas.",
+          "Um fã que escreve um valor demasiado alto ou baixo lê agora que valores são possíveis.",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Grotere fooien in forint, yen en andere valuta",
+        body: [
+          "Tot nu toe stopte de fooienpagina in elke valuta bij 10.000. In forint is dat maar ongeveer 25 euro. Nu past de grootste fooi bij de valuta: bijvoorbeeld 1.000.000 forint, 1.000.000 yen of 100.000 kronen.",
+          "Een fan die te veel of te weinig intypt, leest nu welke bedragen mogelijk zijn.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Większe napiwki w forintach, jenach i innych walutach",
+        body: [
+          "Dotąd strona napiwków kończyła się na 10 000 w każdej walucie. W forintach to tylko około 25 euro. Teraz największy napiwek pasuje do waluty: na przykład 1 000 000 forintów, 1 000 000 jenów albo 100 000 koron.",
+          "Fan, który wpisze za dużo lub za mało, przeczyta teraz, jakie kwoty są możliwe.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Більші чайові у форинтах, єнах та інших валютах",
+        body: [
+          "Досі сторінка чайових зупинялася на 10 000 у будь-якій валюті. У форинтах це лише близько 25 євро. Тепер найбільша сума відповідає валюті: наприклад, 1 000 000 форинтів, 1 000 000 єн або 100 000 крон.",
+          "Якщо фанат введе забагато або замало, він побачить, які суми можливі.",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Vyšší spropitné ve forintech, jenech a dalších měnách",
+        body: [
+          "Dosud stránka se spropitným končila v každé měně na 10 000. Ve forintech je to jen asi 25 eur. Nejvyšší spropitné teď odpovídá měně: například 1 000 000 forintů, 1 000 000 jenů nebo 200 000 českých korun.",
+          "Fanoušek, který zadá příliš mnoho nebo příliš málo, si teď přečte, jaké částky jsou možné.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "Nagyobb borravaló forintban, jenben és más pénznemekben",
+        body: [
+          "Eddig a borravalóoldal minden pénznemben 10 000-nél megállt. Forintban ez csak körülbelül 25 euró. Mostantól a legnagyobb borravaló a pénznemhez igazodik: például 1 000 000 forint, 1 000 000 jen vagy 100 000 svéd korona.",
+          "Ha egy rajongó túl sokat vagy túl keveset ír be, most már látja, milyen összegek lehetségesek.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Bacșișuri mai mari în forinți, yeni și alte monede",
+        body: [
+          "Până acum, pagina de bacșiș se oprea la 10.000 în orice monedă. În forinți înseamnă doar vreo 25 de euro. Acum cel mai mare bacșiș se potrivește cu moneda: de exemplu 1.000.000 de forinți, 1.000.000 de yeni sau 100.000 de coroane.",
+          "Un fan care scrie prea mult sau prea puțin vede acum ce sume sunt posibile.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Μεγαλύτερα φιλοδωρήματα σε φιορίνια, γεν και άλλα νομίσματα",
+        body: [
+          "Μέχρι τώρα η σελίδα φιλοδωρημάτων σταματούσε στις 10.000 σε κάθε νόμισμα. Σε φιορίνια Ουγγαρίας είναι μόνο περίπου 25 ευρώ. Τώρα το μεγαλύτερο φιλοδώρημα ταιριάζει στο νόμισμα: για παράδειγμα 1.000.000 φιορίνια, 1.000.000 γεν ή 100.000 κορόνες.",
+          "Όποιος γράψει πολύ μεγάλο ή πολύ μικρό ποσό διαβάζει τώρα ποια ποσά είναι δυνατά.",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Forint, yen ve diğer para birimlerinde daha büyük bahşişler",
+        body: [
+          "Bahşiş sayfası şimdiye kadar her para biriminde 10.000’de duruyordu. Forint olarak bu yalnızca yaklaşık 25 euro eder. Artık en büyük bahşiş para birimine uygun: örneğin 1.000.000 forint, 1.000.000 yen veya 100.000 kron.",
+          "Çok fazla veya çok az yazan bir hayran artık hangi tutarların mümkün olduğunu okuyor.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Större dricks i forint, yen och andra valutor",
+        body: [
+          "Hittills tog drickssidan stopp vid 10 000 i alla valutor. I forint är det bara ungefär 25 euro. Nu passar den största dricksen valutan: till exempel 1 000 000 forint, 1 000 000 yen eller 100 000 kronor.",
+          "Ett fan som skriver för mycket eller för lite ser nu vilka belopp som är möjliga.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Større drikkepenge i forint, yen og andre valutaer",
+        body: [
+          "Indtil nu stoppede drikkepengesiden ved 10.000 i alle valutaer. I forint er det kun omkring 25 euro. Nu passer det største beløb til valutaen: for eksempel 1.000.000 forint, 1.000.000 yen eller 100.000 kroner.",
+          "En fan, der skriver for meget eller for lidt, kan nu læse, hvilke beløb der er mulige.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Større tips i forint, yen og andre valutaer",
+        body: [
+          "Til nå stoppet tipssiden på 10 000 i alle valutaer. I forint er det bare rundt 25 euro. Nå passer det største tipset til valutaen: for eksempel 1 000 000 forint, 1 000 000 yen eller 100 000 kroner.",
+          "En fan som skriver for mye eller for lite, ser nå hvilke beløp som er mulige.",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Suurempia tippejä forinteina, jeneinä ja muina valuuttoina",
+        body: [
+          "Tähän asti tippisivun yläraja oli 10 000 kaikissa valuutoissa. Forinteina se on vain noin 25 euroa. Nyt suurin tippi sopii valuuttaan: esimerkiksi 1 000 000 forinttia, 1 000 000 jeniä tai 100 000 kruunua.",
+          "Jos fani kirjoittaa liian suuren tai liian pienen summan, hän näkee nyt, mitkä summat ovat mahdollisia.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Hærra þjórfé í forintum, jenum og öðrum gjaldmiðlum",
+        body: [
+          "Hingað til stoppaði þjórfésíðan við 10.000 í öllum gjaldmiðlum. Í forintum eru það aðeins um 25 evrur. Nú passar hæsta upphæðin við gjaldmiðilinn: til dæmis 1.000.000 forintur, 1.000.000 jen eða 100.000 sænskar krónur.",
+          "Aðdáandi sem slær inn of háa eða of lága upphæð sér nú hvaða upphæðir eru mögulegar.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Более крупные чаевые в форинтах, иенах и других валютах",
+        body: [
+          "Раньше страница чаевых останавливалась на 10 000 в любой валюте. В форинтах это всего около 25 евро. Теперь самая большая сумма подходит к валюте: например, 1 000 000 форинтов, 1 000 000 иен или 100 000 крон.",
+          "Если фанат введёт слишком много или слишком мало, он увидит, какие суммы возможны.",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "jar-fits-currency",
     date: "2026-12-29",
     text: {
