@@ -346,9 +346,10 @@ class FakeLiveTips {
       if (active == null) return;
       final doc = db.doc(active['band'] as String);
       final band = (await doc.get()).data();
-      if (band == null) return;
+      // Gone, or disconnected.
+      if (band?['stripeConnection'] == null) return;
       final connection = Map<String, dynamic>.of(
-          band['stripeConnection'] as Map<String, dynamic>);
+          band!['stripeConnection'] as Map<String, dynamic>);
       await doc.update({
         'stripeConnection': {...connection, 'verifiedAtMs': 1},
       });
@@ -554,6 +555,11 @@ class FakeLiveTips {
       case 'stripeProxy' when serverKey != null:
         return _proxy(args);
       case 'stripeDisconnect':
+        // stripe-connect.ts: a named connection that is not the current one.
+        final named = args['connectionId'];
+        if (named != null && now != null && now['connectionId'] != named) {
+          throw _Refused('replaced');
+        }
         await band.update({'stripeConnection': FieldValue.delete()});
         return {'ok': true, 'strandedEndpoints': stranded};
       case 'stripeCatchUp':

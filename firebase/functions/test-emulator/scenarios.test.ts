@@ -507,6 +507,18 @@ describe("older builds, and bands that have not moved", () => {
     expect(await connectionId(A)).toBe(hook.id);
   });
 
+  it("a disconnect that names a replaced connection leaves the new one working", async () => {
+    const old = await connect(A);
+    const now = await connect(A);
+    const refused = await call("stripeDisconnect", { bandId: A, connectionId: old.id });
+    expect(refused.error).toMatchObject({ status: "ABORTED", details: { reason: "replaced" } });
+    expect(await connectionId(A)).toBe(now.id);
+    expect((await deliver(now, checkout("cs_1", NOW))).status).toBe(200);
+    expect(await ok("stripeDisconnect", { bandId: A, connectionId: now.id }))
+      .toEqual({ ok: true, strandedEndpoints: [now.input.endpointId] });
+    expect(await connectionId(A)).toBeUndefined();
+  });
+
   it("a disconnect names the endpoint that stays at Stripe, and a deleted band leaves nothing here", async () => {
     const a = await connect(A);
     expect(await ok("stripeDisconnect", { bandId: A })).toEqual({ ok: true, strandedEndpoints: [a.input.endpointId] });

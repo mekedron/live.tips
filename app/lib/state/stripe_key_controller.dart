@@ -1665,9 +1665,16 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       }
       stranded = await ref
           .read(appStateProvider.notifier)
-          .disconnectStripe(data, bandId);
-    } catch (_) {
+          // The one from the start: another device may have connected the band
+          // again while Stripe was asked.
+          .disconnectStripe(data, bandId,
+              connectionId: connection?.connectionId);
+    } catch (e) {
       if (attempt != null) {
+        // The server's no, or the one above. Of a lost answer nobody knows.
+        if (linkOff && (resumes != null || e is StripeApiException)) {
+          linkOff = !await _undoFor(repo!, bandId);
+        }
         await leftovers.unclear(attempt, ask: resumes == null);
       }
       if (linkOff) throw const StripeTipLinkOff();
@@ -1833,8 +1840,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           }
           done.add(mark.bandId);
           await _finish(repo, kept, bandGone: false);
-        } else if (!await _stillOff(repo, kept, band)) {
-          await leftovers.read([kept]);
+        } else if (await _switchBackOn(repo, kept, band) && kept.tipLinkOff) {
+          // It did not look at the key while the tip link was off.
+          unawaited(check());
         }
       }
     }
@@ -1911,23 +1919,91 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
   }
 
-  /// Whether [band] has got another connection since the disconnect of [kept]
-  /// stopped, and still the tip link that is off. Nobody can tell whether the
-  /// artist wanted that, so Home goes on asking.
-  Future<bool> _stillOff(
-      FirestoreRepository repo, KeptLeftovers kept, StripeBand band) async {
-    if (!kept.tipLinkOff || band.tipJar?.paymentLinkId != kept.id) return false;
-    if (_plays) {
-      _looked = null;
-      return true;
-    }
+  /// [_switchBackOn] for the disconnect of band [bandId] that was just refused.
+  /// False also when the band has no other connection.
+  Future<bool> _undoFor(FirestoreRepository repo, String bandId) async {
+    final kept = ref
+        .read(localStoreProvider)
+        .readStripeLeftovers()
+        .where((kept) =>
+            kept.uid == repo.uid &&
+            kept.unconfirmed?.leaving == StripeLeaving.disconnect &&
+            kept.unconfirmed!.bandId == bandId)
+        .firstOrNull;
+    if (kept == null) return false;
     try {
-      return await _tipLinkOff(repo, kept) ?? false;
+      final band = await repo.fetchStripeBand(bandId);
+      return band != null &&
+          _letGo(kept, band) == false &&
+          await _switchBackOn(repo, kept, band);
     } catch (_) {
-      _looked = null;
-      return true;
+      return false; // The next look tries again.
     }
   }
+
+  /// [band] has got another connection since the disconnect of [kept] began. If
+  /// it still has the same tip link, everything this device switched off goes on
+  /// again, the songs' links included. True when nothing is left to do, and
+  /// [kept] is dropped then. Otherwise the next look tries again.
+  Future<bool> _switchBackOn(
+      FirestoreRepository repo, KeptLeftovers kept, StripeBand band) async {
+    final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    final UnconfirmedLeaving(:bandId, :linkIds) = kept.unconfirmed!;
+    if ((kept.tipLinkOff || linkIds.isNotEmpty) &&
+        band.tipJar?.paymentLinkId == kept.id) {
+      if (_plays) {
+        _looked = null;
+        return false;
+      }
+      StripeRequests? requests;
+      try {
+        final key = await repo.readApiKey(bandId);
+        // Without a key that fits, this device can neither do it nor find out.
+        if (key != null && _fitsJar(bandId, key, band.tipJar)) {
+          final links = _linksOf(band);
+          // If the app is closed now and the band is disconnected meanwhile,
+          // they are switched off again ([_finish]).
+          await ref
+              .read(localStoreProvider)
+              .keepStripeLeftovers(kept.withLinksOn(links));
+          requests = StripeRequests(_client(key));
+          for (final id in links) {
+            try {
+              await requests.activatePaymentLink(id);
+            } on StripeApiException catch (e) {
+              if (!e.isNotFound) rethrow;
+            }
+          }
+          // The other device may be disconnecting the band by now, which takes
+          // it two steps.
+          await Future<void>.delayed(ref.read(stripeRepairDelayProvider));
+          final now = await repo.fetchStripeBand(bandId);
+          final used = now?.connection == null ? const [] : _linksOf(now!);
+          for (final id in links) {
+            if (!used.contains(id)) await requests.deactivatePaymentLink(id);
+          }
+        }
+      } catch (e) {
+        debugPrint('stripe links, on again: ${e.runtimeType}');
+        // Such a key is like none: it will not work at the next look either.
+        if (e is! StripeApiException ||
+            !e.isAuthError && !e.isPermissionError) {
+          _looked = null;
+          return false;
+        }
+      } finally {
+        requests?.close();
+      }
+    }
+    await leftovers.read([kept]);
+    return true;
+  }
+
+  /// The tip link first.
+  static List<String> _linksOf(StripeBand band) => [
+        ?band.tipJar?.paymentLinkId,
+        ...band.settings.songRequests.stripeLinkTargets.keys,
+      ];
 
   /// Goes on with the disconnect of [kept], which the artist has confirmed.
   /// The server still has the band as it was then ([band]), but that alone does

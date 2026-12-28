@@ -1619,11 +1619,15 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Relay methods, history, and other bands stay, and so do the keys on the
   /// artist's other devices. What is left at Stripe is the caller's job ([StripeKeyController.disconnect]), except for the
   /// webhook of a key the server held: returned is what it could not remove.
+  /// Throws, with nothing changed, when the band has another connection than
+  /// [connectionId] by now.
   Future<List<String>> disconnectStripe(
-      AccountDataRepository repo, String accountId) async {
+      AccountDataRepository repo, String accountId,
+      {String? connectionId}) async {
     // First: the server's answer can be lost, and the link is gone then.
     keepCurrency(repo, accountId).ignore();
-    final stranded = await _forgetStripe(repo, accountId);
+    final stranded =
+        await _forgetStripe(repo, accountId, connectionId: connectionId);
     await answeredSoon(repo.clearTipJar(accountId));
     if (state.accountId != accountId) return stranded;
     state = state.copyWith(
@@ -1637,9 +1641,10 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Throws the app's Stripe exceptions, with nothing changed, when the server
   /// did not take the disconnect.
   Future<List<String>> _forgetStripe(
-      AccountDataRepository repo, String accountId) async {
+      AccountDataRepository repo, String accountId,
+      {String? connectionId}) async {
     final stranded = repo is FirestoreRepository
-        ? await repo.disconnectStripe(accountId)
+        ? await repo.disconnectStripe(accountId, connectionId: connectionId)
         : const <String>[];
     try {
       await repo.deleteApiKey(accountId);
