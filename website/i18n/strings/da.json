@@ -101,7 +101,7 @@
   "sec_h2": "Dine nøgler, dine penge",
   "sec_kicker": "Sikkerhed",
   "sec_lede": "Uden konto og med kun Stripe når din nøgle og dine drikkepenge aldrig en live.tips-server: appen taler direkte med api.stripe.com. (Den henter også offentlige valutakurser og indlæser Googles Firebase-software; ingen af dem får din nøgle eller dine drikkepenge.) Logger du ind, bliver den nøgle, du forbinder, stadig på dine enheder, men din drikkepengehistorik — fans' navne og hilsner inklusive — gemmes på vores server, så dine andre enheder ser den. Logger du ind med Apple eller Google, melder Stripe også dine betalinger til vores server; af dem, der ikke er drikkepenge, gemmer vi intet. Andre brugere kan ikke læse din historik; som operatør kan vi teknisk set, og navne og hilsner fjernes efter 24 måneder. Slår du Revolut, MobilePay eller Monzo til, går de drikkepenge gennem et lille open source-relæ, også uden konto. Uanset hvad går pengene direkte fra din fan til din egen konto; vi rører dem aldrig.",
-  "stage_caption": "Det her er den ægte renderer, live i din browser — scenen, som publikum ser under et sæt. <strong>Hver eneste mønt er en rigtig skilling, der vælter ind.</strong>",
+  "stage_caption": "Det her er den ægte scene, live i din browser — præcis som publikum ser den under et sæt. <strong>Hver eneste mønt er en rigtig skilling, der vælter ind.</strong>",
   "stage_loading": "Indlæser demo…",
   "step1_h3": "Forbind din Stripe",
   "step1_p": "Opret en begrænset API-nøgle i dit eget Stripe-dashboard — to minutter, guidet hele vejen — og indsæt den. Appen laver automatisk dit betal-hvad-du-vil-link.",

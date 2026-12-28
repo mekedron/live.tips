@@ -101,7 +101,7 @@
   "sec_h2": "Dina nycklar, dina pengar",
   "sec_kicker": "Säkerhet",
   "sec_lede": "Utan konto och med bara Stripe når din nyckel och din dricks aldrig en live.tips-server: appen pratar direkt med api.stripe.com. (Den hämtar också offentliga växelkurser och laddar Googles programvara Firebase; ingen av dem får din nyckel eller din dricks.) Loggar du in stannar nyckeln du kopplar ändå på dina enheter, men din dricks-historik — inklusive fansens namn och hälsningar — lagras på vår server, så att dina andra enheter ser den. Om du loggar in med Apple eller Google rapporterar Stripe också dina betalningar till vår server; av dem som inte är dricks lagrar vi ingenting. Andra användare kan inte läsa din historik; som driftansvariga kan vi det rent tekniskt, och namn och hälsningar tas bort efter 24 månader. Slår du på Revolut, MobilePay eller Monzo går den dricksen genom ett litet relä med öppen källkod, även utan konto. Hur som helst går pengarna direkt från ditt fan till ditt eget konto; vi rör dem aldrig.",
-  "stage_caption": "Det här är den riktiga renderaren, live i din webbläsare — scenen som publiken möter under ett helt set. <strong>Varje mynt är en verklig dricks som strömmar in.</strong>",
+  "stage_caption": "Det här är den riktiga scenen, live i din webbläsare — precis som publiken ser den under ett helt set. <strong>Varje mynt är en verklig dricks som strömmar in.</strong>",
   "stage_loading": "Laddar demo…",
   "step1_h3": "Koppla ditt Stripe-konto",
   "step1_p": "Skapa en begränsad API-nyckel i din egen Stripe-panel — två minuter, helt guidat — och klistra in den. Appen skapar automatiskt din dricks-länk där publiken själv väljer belopp.",

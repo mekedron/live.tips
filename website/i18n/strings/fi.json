@@ -101,7 +101,7 @@
   "sec_h2": "Omat avaimet, omat rahat",
   "sec_kicker": "Tietoturva",
   "sec_lede": "Kun sinulla ei ole tiliä ja käytät vain Stripeä, avaimesi ja tippisi eivät koskaan päädy live.tips-palvelimelle: sovellus puhuu suoraan api.stripe.comin kanssa. (Se hakee myös julkiset valuuttakurssit ja lataa Googlen Firebase-ohjelmiston; kumpikaan ei saa avaintasi eikä tippejäsi.) Kirjaudu sisään, ja yhdistämäsi avain pysyy silti laitteillasi, mutta tippihistoriasi — fanien nimet ja viestit mukaan lukien — tallennetaan palvelimellemme, jotta muut laitteesi näkevät sen. Jos kirjaudut Applella tai Googlella, Stripe raportoi maksuistasi myös palvelimellemme; niistä, jotka eivät ole tippejä, emme tallenna mitään. Muut käyttäjät eivät voi lukea historiaasi; me palvelun ylläpitäjänä teknisesti voimme, ja nimet ja viestit poistetaan 24 kuukauden kuluttua. Jos kytket päälle Revolutin, MobilePayn tai Monzon, nuo tipit kulkevat pienen avoimen lähdekoodin välittimen kautta, myös ilman tiliä. Kummassakin tapauksessa raha kulkee suoraan fanilta omalle tilillesi; me emme koskaan koske siihen.",
-  "stage_caption": "Tämä on aito renderöinti, live selaimessasi — yleisölle näkyvä lava, jonka jokainen fani näkee keikan aikana. <strong>Jokainen kolikko on aito, sisään valuva tippi.</strong>",
+  "stage_caption": "Tämä on aito lava, live selaimessasi — juuri sellaisena kuin jokainen fani näkee sen keikan aikana. <strong>Jokainen kolikko on aito, sisään valuva tippi.</strong>",
   "stage_loading": "Ladataan demoa…",
   "step1_h3": "Yhdistä Stripe",
   "step1_p": "Luo rajoitettu API-avain omassa Stripe-hallintapaneelissasi — kaksi minuuttia, ohjatusti — ja liitä se sovellukseen. Sovellus luo maksa-mitä-haluat-tippilinkkisi automaattisesti.",

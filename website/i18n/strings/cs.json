@@ -101,7 +101,7 @@
   "sec_h2": "Tvoje klíče, tvoje peníze",
   "sec_kicker": "Bezpečnost",
   "sec_lede": "Bez účtu a jen se Stripe se tvůj klíč ani tvoje spropitné nikdy nedostanou na server live.tips: aplikace komunikuje přímo s api.stripe.com. (Stahuje také veřejné směnné kurzy a načítá software Firebase od Googlu; ani jedno nedostane tvůj klíč ani tvoje spropitné.) Přihlas se a klíč, který připojíš, zůstává dál na tvých zařízeních, ale historie tvého spropitného — včetně jmen a vzkazů fanoušků — se ukládá na našem serveru, aby ji viděla tvá další zařízení. Pokud se přihlásíš přes Apple nebo Google, hlásí Stripe tvoje platby také našemu serveru; z těch, které nejsou spropitné, neukládáme nic. Ostatní uživatelé tvou historii nepřečtou; my jako provozovatel technicky můžeme a jména a vzkazy se odstraňují po 24 měsících. Zapni Revolut, MobilePay nebo Monzo a tohle spropitné půjde přes malé open-source relé, i když nemáš účet. Tak či tak jdou peníze přímo od tvého fanouška na tvůj vlastní účet; nikdy se jich nedotkneme.",
-  "stage_caption": "Tohle je opravdový renderer, živě ve tvém prohlížeči — pódium tak, jak ho během vystoupení vidí každý fanoušek. <strong>Každá mince je skutečné spropitné, které padá dovnitř.</strong>",
+  "stage_caption": "Tohle je opravdové pódium, živě ve tvém prohlížeči — přesně tak, jak ho během vystoupení vidí každý fanoušek. <strong>Každá mince je skutečné spropitné, které padá dovnitř.</strong>",
   "stage_loading": "Načítání dema…",
   "step1_h3": "Připoj svůj Stripe",
   "step1_p": "Ve svém Stripe dashboardu si vytvoř omezený API klíč — dvě minuty, krok za krokem — a vlož ho sem. Aplikace ti automaticky vytvoří odkaz na spropitné, kde si každý dá, kolik chce.",

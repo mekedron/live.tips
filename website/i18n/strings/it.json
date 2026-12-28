@@ -101,7 +101,7 @@
   "sec_h2": "Le tue chiavi, i tuoi soldi",
   "sec_kicker": "Sicurezza",
   "sec_lede": "Senza account e con il solo Stripe, la tua chiave e le tue mance non raggiungono mai un server live.tips: l'app parla direttamente con api.stripe.com. (Scarica anche i tassi di cambio pubblici e carica il software Firebase di Google; nessuno dei due riceve la tua chiave o le tue mance.) Accedi e la chiave che colleghi resta comunque sui tuoi dispositivi, ma lo storico delle mance — nomi e messaggi dei fan compresi — viene conservato sul nostro server, così i tuoi altri dispositivi lo vedono. Se accedi con Apple o Google, Stripe segnala anche i tuoi pagamenti al nostro server; di quelli che non sono mance non conserviamo nulla. Gli altri utenti non possono leggere il tuo storico; noi, in quanto gestori, tecnicamente possiamo, e nomi e messaggi vengono rimossi dopo 24 mesi. Attiva Revolut, MobilePay o Monzo e quelle mance passano per un piccolo relay open source, anche senza account. In ogni caso il denaro va dritto dal tuo fan al tuo conto; noi non lo tocchiamo mai.",
-  "stage_caption": "Questo è il renderer vero, dal vivo nel tuo browser — il palco rivolto al pubblico che ogni fan vede durante il set. <strong>Ogni moneta è una mancia vera.</strong>",
+  "stage_caption": "Questo è il palco vero, dal vivo nel tuo browser — proprio come lo vede ogni fan durante il set. <strong>Ogni moneta è una mancia vera.</strong>",
   "stage_loading": "Caricamento demo…",
   "step1_h3": "Collega il tuo Stripe",
   "step1_p": "Crea una chiave API con permessi limitati nella tua dashboard Stripe — due minuti, tutto guidato — e incollala. L'app genera automaticamente il tuo link per le mance a offerta libera.",
