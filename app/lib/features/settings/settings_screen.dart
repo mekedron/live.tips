@@ -436,7 +436,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               selected: settings.themeMode,
               onChanged: (mode) => ref
                   .read(appStateProvider.notifier)
-                  .updateSettings(settings.copyWith(themeMode: mode)),
+                  .updateSettings((s) => s.copyWith(themeMode: mode)),
               labelOf: (mode) => switch (mode) {
                 AppThemeMode.system => s.t('settings.main.theme_auto'),
                 AppThemeMode.light => s.t('settings.main.theme_light'),
@@ -500,7 +500,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onTap: () => ref
                           .read(appStateProvider.notifier)
                           .updateSettings(
-                            settings.copyWith(pollIntervalSec: seconds),
+                            (s) => s.copyWith(pollIntervalSec: seconds),
                           ),
                     ),
                   ),

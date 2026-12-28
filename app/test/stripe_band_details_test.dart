@@ -1406,6 +1406,169 @@ void main() {
       expect(active(w, 'A'), contains(before.paymentLinkId));
     });
 
+    test('refuses the songs of an account that is deleted meanwhile: their '
+        'links go', () async {
+      final signOut = Completer<bool>();
+      final (:w, :d, :db) = await two(also: [
+        leaveAccountProvider.overrideWithValue((_) => signOut.future),
+      ]);
+      final tipLink = d.app.tipJar!.paymentLinkId;
+      final data = d.container.read(accountDataRepositoryProvider);
+      const next = SongRequestSettings(
+          enabled: true,
+          methods: ['stripe'],
+          songs: [SongEntry(id: 'sng_a', title: 'Blackbird')]);
+      db.silentSettings = true;
+      final saving = d.stripe.syncSongLinks(
+          d.container.read(stripeRequestsFactoryProvider)(), data, a,
+          previousSongs: const [],
+          next: next,
+          save: (songs) => d.container
+              .read(appStateProvider.notifier)
+              .saveSongRequests(data, a, next.copyWith(songs: songs)));
+      unawaited(expectLater(saving, throwsStateError));
+      await pumpEventQueue();
+      expect(active(w, 'A'), hasLength(2));
+      unawaited(d.stripe.leaveAccount(StripeWorld.uid));
+      await pumpEventQueue();
+      db.refuse();
+      await pumpEventQueue();
+      expect(active(w, 'A'), [tipLink]);
+      signOut.complete(false);
+    });
+
+    for (final (what, deleted) in [
+      ('this device is signed out from another one', false),
+      ('the account is deleted', true),
+    ]) {
+      final then = deleted ? 'no new link stays on' : 'the band can use its link';
+
+      testWidgets('confirms the link of "Done" while $what: $then',
+          (tester) async {
+        final signOut = Completer<bool>();
+        final (:w, :d, :db) = (await tester.runAsync(() => two(also: [
+              leaveAccountProvider.overrideWithValue((_) => signOut.future),
+            ])))!;
+        final old = d.app.tipJar!.paymentLinkId;
+        await openPage(tester, d, const JarSetupScreen(recreate: true));
+        await tester.tap(find.byType(LtPrimaryButton));
+        await turns(tester);
+        db.silent = true;
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+        unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        await turns(tester);
+        db.answer();
+        await turns(tester);
+        final link = ((await w.bandData())['tipJar'] as Map)['paymentLinkId'];
+        expect(link, isNot(old));
+        expect(active(w, 'A'), deleted ? isNot(contains(link)) : [link]);
+        signOut.complete(false);
+        await turns(tester);
+      });
+
+      test('a song price is changed while $what: $then', () async {
+        final signOut = Completer<bool>();
+        final (:w, :d, db: _) = await two(also: [
+          leaveAccountProvider.overrideWithValue((_) => signOut.future),
+        ]);
+        final tipLink = d.app.tipJar!.paymentLinkId;
+        final data = d.container.read(accountDataRepositoryProvider);
+        final app = d.container.read(appStateProvider.notifier);
+        SongRequestSettings songs() => data.readBandSettings(a).songRequests;
+        Future<void> save(SongRequestSettings next) => d.stripe.syncSongLinks(
+            d.container.read(stripeRequestsFactoryProvider)(), data, a,
+            previousSongs: songs().songs,
+            next: next,
+            save: (songs) =>
+                app.saveSongRequests(data, a, next.copyWith(songs: songs)));
+        await save(const SongRequestSettings(enabled: true, methods: [
+          'stripe'
+        ], songs: [
+          SongEntry(id: 'sng_a', title: 'Blackbird', priceMinor: 500)
+        ]));
+        final here = Completer<void>(), go = Completer<void>();
+        w.stripe.onRequest = (path) async {
+          if (path != 'payment_links' || here.isCompleted) return;
+          here.complete();
+          await go.future;
+        };
+        final saving = save(songs()
+            .copyWith(songs: [songs().songs.single.copyWith(priceMinor: 900)]));
+        await here.future;
+        unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        await pumpEventQueue();
+        go.complete();
+        await saving;
+        await pumpEventQueue();
+        final song = songs().songs.single.stripe!;
+        expect(song.priceMinor, deleted ? 500 : 900);
+        expect(active(w, 'A'),
+            unorderedEquals([tipLink, if (!deleted) song.paymentLinkId]));
+        signOut.complete(false);
+      });
+    }
+
+    for (final deleted in [false, true]) {
+      testWidgets(
+          'refuses the link of "Done", and '
+          '${deleted ? 'the account is deleted: the link goes' : 'the device is signed out: the fan page has a link that works'}',
+          (tester) async {
+        final here = Completer<void>(), go = Completer<void>();
+        String? onPage;
+        final (:w, :d, :db) = (await tester.runAsync(() async {
+          final t = await two(also: [
+            _leavesAtOnce,
+            relayClientProvider.overrideWithValue(RelayClient(
+                auth: FakeRelayAuth(),
+                invoke: (name, args) async {
+                  final profile = args['profile'] as Map;
+                  onPage = (profile['methods'] as Map)['stripeUrl'] as String?;
+                  if (!here.isCompleted) here.complete();
+                  await go.future;
+                  return const {};
+                })),
+          ]);
+          final repo = t.d.container.read(accountDataRepositoryProvider);
+          await repo.writeRelaySecret(a, 'secret_a');
+          await repo.saveRelayJar(
+              a,
+              const RelayJar(
+                  jarId: 'jar_a',
+                  tipUrl: 'https://tip.live.tips/t/a',
+                  artistName: 'Band A',
+                  currency: 'eur',
+                  revolutUsername: 'rev_a',
+                  createdAtMs: 1));
+          await pumpEventQueue();
+          return t;
+        }))!;
+        final old = d.app.tipJar!;
+        await openPage(tester, d, const JarSetupScreen(recreate: true));
+        await tester.tap(find.byType(LtPrimaryButton));
+        await turns(tester);
+        db.silent = true;
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+        expect(here.isCompleted, isTrue);
+        await tester.runAsync(
+            () => w.bandDoc().update({'tipJar': old.toJson()}));
+        db
+          ..silent = false
+          ..refuse();
+        await turns(tester);
+        unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        await turns(tester);
+        go.complete();
+        await turns(tester);
+        final link = onPage!.split('/').last;
+        expect(link, isNot(old.paymentLinkId));
+        expect(
+            active(w, 'A'),
+            unorderedEquals([old.paymentLinkId, if (!deleted) link]));
+      });
+    }
+
     test('takes the link and refuses the name: the band keeps the new link',
         () async {
       final (:w, :d, :db) = await two();
@@ -2416,6 +2579,229 @@ void main() {
     });
   });
 
+  group('the account is deleted on another device, at each wait:', () {
+    /// Does [act] on [page]. At its [n]th wait the app learns that the account
+    /// is gone and starts to leave it: the pages close and the keys go, but the
+    /// sign-out takes until this is over. Returns the scene, and whether there
+    /// was such a wait.
+    Future<(_Scene, bool)> run(WidgetTester tester, int n, Widget page,
+        {SongRequestSettings? songs,
+        Future<void> Function()? first,
+        required Future<void> Function(_Scene s) act}) async {
+      final signOut = Completer<bool>();
+      final s = await scene(tester, also: [
+        leaveAccountProvider.overrideWith((ref) => (uid) async {
+              await forgetAccountBands(ref, uid, cloudBandIds(ref, uid));
+              return signOut.future;
+            }),
+      ]);
+      if (songs != null) {
+        await tester.runAsync(() => s.phone.container
+            .read(appStateProvider.notifier)
+            .saveSongRequests(s.repo, a, songs));
+      }
+      await openPage(tester, s.phone, page);
+      await first?.call();
+      final here = Completer<void>(), go = Completer<void>();
+      var waits = 0;
+      s.onWait = (what) async {
+        if (++waits != n) return;
+        s.stoppedAt = what;
+        here.complete();
+        await go.future;
+      };
+      await act(s);
+      await turns(tester);
+      if (here.isCompleted) {
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .popUntil((route) => route.isFirst);
+        unawaited(s.phone.stripe.leaveAccount(StripeWorld.uid));
+        await turns(tester);
+        go.complete();
+        await turns(tester);
+        await turns(tester);
+      }
+      signOut.complete(false);
+      await turns(tester);
+      return (s, here.isCompleted);
+    }
+
+    testWidgets('a song save leaves no link on', (tester) async {
+      var n = 1;
+      for (;; n++) {
+        final (s, reached) = await run(tester, n, const SongRequestsScreen(),
+            songs: const SongRequestSettings(enabled: true, methods: [], songs: [
+              SongEntry(id: 'sng_a', title: 'Blackbird'),
+              SongEntry(id: 'sng_b', title: 'Yesterday'),
+            ]),
+            act: (_) => tester.tap(find.byType(Checkbox).first));
+        // The last wait is the fan page, which hears of the saved songs.
+        if (!reached || s.stoppedAt == 'setJarRequests') break;
+        // Of the old link the deletion takes care, not the save.
+        expect(payable(s, 'A'), [s.oldLink],
+            reason: 'at wait $n (${s.stoppedAt})');
+        s.phone.container.dispose();
+      }
+      expect(n, 10);
+    });
+
+    testWidgets('"Done" in "New tip link" leaves no link on', (tester) async {
+      final button = find.byType(LtPrimaryButton);
+      // The question whether the key fits, and the report to the server. By
+      // the wait after them the band has the link.
+      for (final (n, wait) in [
+        (1, 'payment_links/old'),
+        (2, 'stripeLinksSync'),
+      ]) {
+        final (s, reached) = await run(
+            tester, n, const JarSetupScreen(recreate: true), first: () async {
+          await tester.tap(button);
+          await turns(tester);
+        }, act: (_) => tester.tap(button.last));
+        expect(reached, isTrue);
+        expect(s.stoppedAt, wait);
+        expect(payable(s, 'A'), [s.oldLink], reason: 'at wait $n ($wait)');
+        expect(((await s.w.bandData())['tipJar'] as Map)['paymentLinkId'],
+            s.oldLink);
+        s.phone.container.dispose();
+      }
+    });
+
+    testWidgets('"Done" that waits for a key check leaves no link on',
+        (tester) async {
+      final button = find.byType(LtPrimaryButton);
+      final (s, reached) = await run(
+          tester, 1, const JarSetupScreen(recreate: true), first: () async {
+        await tester.tap(button);
+        await turns(tester);
+      }, act: (s) async {
+        unawaited(s.phone.stripe.check());
+        await turns(tester);
+        await tester.tap(button.last);
+      });
+      expect(reached, isTrue);
+      expect(payable(s, 'A'), [s.oldLink]);
+    });
+
+    for (final what in ['a song save', '"Done"']) {
+      testWidgets('$what: the server refuses its call', (tester) async {
+        final button = find.byType(LtPrimaryButton);
+        final done = what == '"Done"';
+        final (s, reached) = await run(
+            tester,
+            done ? 2 : 5,
+            done
+                ? const JarSetupScreen(recreate: true)
+                : const SongRequestsScreen(),
+            songs: const SongRequestSettings(
+                enabled: true,
+                methods: [],
+                songs: [SongEntry(id: 'sng_a', title: 'Blackbird')]),
+            first: !done
+                ? null
+                : () async {
+                    await tester.tap(button);
+                    await turns(tester);
+                  },
+            act: (s) async {
+              final wait = s.w.liveTips.before!;
+              s.w.liveTips.before = (name) async {
+                await wait(name);
+                if (name == 'stripeLinksSync') throw hookRefusal('no-band');
+              };
+              await tester.tap(done ? button.last : find.byType(Checkbox).first);
+            });
+        expect(reached, isTrue);
+        expect(s.stoppedAt, 'stripeLinksSync');
+        expect(payable(s, 'A'), [s.oldLink]);
+      });
+    }
+  });
+
+  for (final deleted in [false, true]) {
+    testWidgets(
+        'song prices are changed, and at each wait '
+        '${deleted ? 'the app has left the deleted account: no new link stays on' : 'a sign-out is over: no card button of the fan page is dead'}',
+        (tester) async {
+      SongEntry song(String id, String link) => SongEntry(
+          id: id,
+          title: id,
+          stripe: StripeSongLink(
+              productId: 'prod_$id',
+              priceId: 'price_$id',
+              paymentLinkId: link,
+              url: 'https://buy.stripe.com/$link',
+              priceMinor: 1,
+              title: id));
+      final stops = <String?>[];
+      for (var n = 1;; n++) {
+        final s = await scene(tester, also: [_leavesAtOnce]);
+        final before = [
+          s.oldLink,
+          s.w.stripe.addLink(),
+          s.w.stripe.addLink(),
+        ];
+        await tester.runAsync(() => s.phone.container
+            .read(appStateProvider.notifier)
+            .saveSongRequests(
+                s.repo,
+                a,
+                SongRequestSettings(enabled: true, methods: const [], songs: [
+                  song('sng_a', before[1]),
+                  song('sng_b', before[2]),
+                ])));
+        await openPage(tester, s.phone, const SongRequestsScreen());
+        final here = Completer<void>(), go = Completer<void>();
+        var waits = 0;
+        s.onWait = (what) async {
+          if (++waits != n) return;
+          s.stoppedAt = what;
+          here.complete();
+          await go.future;
+        };
+        await tester.tap(find.byType(Checkbox).first);
+        await turns(tester);
+        expect(here.isCompleted, isTrue);
+        stops.add(s.stoppedAt);
+        // The last wait: the fan page is told of songs that are saved.
+        if (s.stoppedAt == 'setJarRequests') {
+          go.complete();
+          await turns(tester);
+          break;
+        }
+        unawaited(
+            s.phone.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        await turns(tester);
+        // The session has ended: the server takes none of its calls.
+        final wait = s.w.liveTips.before!;
+        s.w.liveTips.before = (name) async {
+          await wait(name);
+          throw hookRefusal('signed-out');
+        };
+        go.complete();
+        await turns(tester);
+        await turns(tester);
+        final at = 'at wait $n (${s.stoppedAt})';
+        final on = payable(s, 'A');
+        if (deleted) {
+          expect(on, everyElement(isIn(before)), reason: at);
+        } else {
+          final config = s.pages
+              .lastWhere((call) => call.name == 'setJarRequests')
+              .args['config'] as Map;
+          expect([
+            for (final song in config['songs'] as List)
+              if ((song as Map)['stripeUrl'] case final String url)
+                url.split('/').last,
+          ], everyElement(isIn(on)), reason: at);
+        }
+        s.phone.container.dispose();
+      }
+      expect(stops.where((stop) => stop == 'stripeLinksSync'), hasLength(2));
+    });
+  }
+
   group('connecting while the database does not answer:', () {
     const songs = SongRequestSettings(
         enabled: true,
@@ -2832,6 +3218,12 @@ Future<void> _endOfSetup(_Scene s) async {
 
 /// The real one trips Riverpod's check for circles, which only debug builds
 /// have, as soon as a tip page is removed.
+/// The app leaves an account without a wait: it is off this device at once.
+final _leavesAtOnce = leaveAccountProvider.overrideWith((ref) => (uid) async {
+      await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+      return true;
+    });
+
 class _NoNotice extends RelayLinkNoticeNotifier {
   @override
   String? build() => null;
@@ -2883,6 +3275,15 @@ class _Database {
     final answer = Completer<void>();
     _waiting.add(answer);
     return write.then((_) => answer.future);
+  }
+
+  /// The server takes none of what it was sent.
+  void refuse() {
+    silentSettings = false;
+    for (final waiting in _waiting) {
+      waiting.completeError(StateError('refused'));
+    }
+    _waiting.clear();
   }
 
   /// The network is back.
