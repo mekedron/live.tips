@@ -706,7 +706,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
         };
 
   bool _paidBeforeSet(Tip tip) {
-    final start = _session?.startedAt.millisecondsSinceEpoch ?? 0;
+    // Stripe's times are whole seconds: the second a set starts in is its own.
+    final start =
+        (_session?.startedAt.millisecondsSinceEpoch ?? 0) ~/ 1000 * 1000;
     final report = _source.lastPoll?.reports
         .where((report) => report.tip.id == tip.id)
         .firstOrNull;
