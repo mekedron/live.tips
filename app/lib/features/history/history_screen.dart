@@ -116,6 +116,9 @@ class HistoryScreen extends ConsumerStatefulWidget {
 class _HistoryScreenState extends ConsumerState<HistoryScreen>
     with WidgetsBindingObserver {
   _HistoryTab _tab = _HistoryTab.sessions;
+
+  /// The band for which the artist chose [_tab]. Null while the app does.
+  String? _chosenIn;
   static const _pageSize = 25;
 
   final List<Tip> _tips = [];
@@ -234,7 +237,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
   /// A shorter tab can move the screen to the top without a scroll.
   void _select(_HistoryTab tab) {
-    setState(() => _tab = tab);
+    setState(() {
+      _tab = tab;
+      _chosenIn = ref.read(appStateProvider).accountId;
+    });
     _planRetry();
     _catchUpAfterFrame();
   }
@@ -476,11 +482,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     // stored, and goes when that is nothing.
     final cardTips = _cardTips(app);
     final showTips = app.demo || app.hasStripe || cardTips.isNotEmpty;
-    if (_relayTabs.contains(_tab) && !relayTabs.contains(_tab)) {
-      _tab = _HistoryTab.sessions; // the tab just vanished under us
+    final tabs = _visibleTabs(relayTabs, showTips);
+    // Without a payment method there is no set to start, and every tab after
+    // the sets has tips. A band that is still loading may have a method.
+    final noMethod =
+        !app.connected && !app.switching && app.accountId.isNotEmpty;
+    if (!tabs.contains(_tab) || (noMethod && _chosenIn != app.accountId)) {
+      _chosenIn = null;
     }
-    if (_tab == _HistoryTab.tips && !showTips) {
-      _tab = _HistoryTab.sessions;
+    if (_chosenIn == null) {
+      _tab = noMethod && sessions.isEmpty && tabs.length > 1
+          ? tabs[1]
+          : _HistoryTab.sessions;
     }
     return isRail
         ? _buildDesktop(

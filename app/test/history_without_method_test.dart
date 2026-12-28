@@ -113,6 +113,11 @@ void main() {
     expect(history, findsNothing);
   }
 
+  List<String?> shown(WidgetTester tester) => [
+        for (final tile in tester.widgetList<TipTile>(find.byType(TipTile)))
+          tile.tip.name,
+      ];
+
   /// Opens [tab] of History and reads the names of the fans there.
   Future<List<String?>> read(WidgetTester tester, String tab) async {
     expect(history, findsOneWidget);
@@ -120,10 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(tab).last);
     await tester.pumpAndSettle();
-    return [
-      for (final tile in tester.widgetList<TipTile>(find.byType(TipTile)))
-        tile.tip.name,
-    ];
+    return shown(tester);
   }
 
   testWidgets('a card tip from outside a set is there after Stripe was '
@@ -228,6 +230,100 @@ void main() {
     expectNoHistory();
   });
 
+  group('without a set', () {
+    const hint = 'No sessions yet';
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(history);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('History opens on the first tab that has tips',
+        (tester) async {
+      size(tester);
+      final store = await seededStore(bandName: 'The Foxes');
+      await store.appendRelayHistory(kTestAccountId, [_cardTip('Owl')]);
+      await start(tester, store, FakeSecureStore());
+      await open(tester);
+      expect(shown(tester), ['Owl']);
+      expect(find.textContaining(hint), findsNothing);
+
+      await store.appendRelayHistory(kTestAccountId, [_revolutTip]);
+      await start(tester, store, FakeSecureStore());
+      await open(tester);
+      expect(shown(tester), ['Maya']);
+    });
+
+    testWidgets('the artist stays on the tab they chose, also when more tips '
+        'arrive', (tester) async {
+      size(tester);
+      final store = await seededStore(bandName: 'The Foxes');
+      await store.appendRelayHistory(kTestAccountId, [_cardTip('Owl')]);
+      final app = await start(tester, store, FakeSecureStore());
+      await open(tester);
+      await tester.tap(find.text('Sessions').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(hint), findsOneWidget);
+
+      await store.appendRelayHistory(kTestAccountId, [_revolutTip]);
+      app.read(repoRevisionProvider.notifier).bump();
+      await tester.pumpAndSettle();
+      expect(find.text('Revolut'), findsOneWidget);
+      expect(find.textContaining(hint), findsOneWidget);
+    });
+
+    testWidgets('a choice in one profile is none in another', (tester) async {
+      size(tester);
+      final store = await seededStore(bandName: 'The Foxes');
+      await store.saveAccountsRegistry(const AccountsRegistry(accounts: [
+        BandAccount(id: kTestAccountId, name: 'The Foxes', createdAtMs: 0),
+        BandAccount(id: 'acc_2', name: 'The Owls', createdAtMs: 1),
+      ], activeId: kTestAccountId));
+      await store.appendRelayHistory(kTestAccountId, [_cardTip('Owl')]);
+      await store.appendRelayHistory('acc_2', [_cardTip('Finn')]);
+      final app = await start(tester, store, FakeSecureStore());
+      await open(tester);
+      await tester.tap(find.text('Sessions').last);
+      await tester.pumpAndSettle();
+
+      await app.read(appStateProvider.notifier).switchAccount('acc_2');
+      await tester.pumpAndSettle();
+      await open(tester);
+      expect(shown(tester), ['Finn']);
+    });
+
+    testWidgets('with a payment method History opens on the sets',
+        (tester) async {
+      size(tester);
+      final store = await seededStore(bandName: 'The Foxes');
+      await store.saveRelayJar(kTestAccountId, _relayJar);
+      await store.appendRelayHistory(kTestAccountId, [_revolutTip]);
+      await start(tester, store, FakeSecureStore());
+      await open(tester);
+      expect(find.textContaining(hint), findsOneWidget);
+    });
+  });
+
+  testWidgets('a set opens History on the sets', (tester) async {
+    size(tester);
+    final store = await seededStore(bandName: 'The Foxes');
+    await store.appendSessionToHistory(kTestAccountId, _set([_cardTip('Owl')]));
+    await start(tester, store, FakeSecureStore());
+    await tester.tap(history);
+    await tester.pumpAndSettle();
+    expect(shown(tester), isEmpty);
+    expect(find.textContaining('Jul 3'), findsOneWidget);
+  });
+
+  testWidgets('looking for tips asks nobody for exchange rates',
+      (tester) async {
+    size(tester);
+    final app = await start(
+        tester, await seededStore(bandName: 'The Foxes'), FakeSecureStore());
+    expectNoHistory();
+    expect(app.exists(fxRatesProvider), isFalse);
+  });
+
   testWidgets('signed in, History appears when the stored tips arrive',
       (tester) async {
     size(tester);
@@ -256,6 +352,18 @@ void main() {
         .doc('cs_Owl')
         .set(_cardTip('Owl').toJson()));
     await settle();
-    expect(await read(tester, 'Tips'), ['Owl']);
+    await tester.tap(history);
+    await settle();
+    expect(shown(tester), ['Owl']);
+
+    final revolut = _revolutTip.toJson();
+    await tester.runAsync(() => w
+        .bandDoc(StripeWorld.band)
+        .collection('relayTips')
+        .doc(_revolutTip.id)
+        .set(revolut));
+    await settle();
+    expect(shown(tester), ['Maya'],
+        reason: 'the first tab with tips, while the artist chose none');
   });
 }

@@ -2333,12 +2333,17 @@ List<LiveSession> watchSavedSessions(WidgetRef ref, String bandId) {
 }
 
 /// Whether a tip is stored for the open band, in a set or outside one. For a
-/// widget's build, like [watchSavedSessions].
-bool watchHasStoredTips(WidgetRef ref) =>
-    ref.watch(relayHistoryProvider).isNotEmpty ||
-    watchSavedSessions(
-            ref, ref.watch(appStateProvider.select((s) => s.storageId)))
-        .any((session) => session.count > 0);
+/// widget's build, like [watchSavedSessions], but without the rates: counting
+/// needs none, and watching them can ask the network.
+bool watchHasStoredTips(WidgetRef ref) {
+  if (ref.watch(relayHistoryProvider).isNotEmpty) return true;
+  ref.watch(repoRevisionProvider);
+  final bandId = ref.watch(appStateProvider.select((s) => s.storageId));
+  return ref
+      .watch(accountDataRepositoryProvider)
+      .readSessionHistory(bandId)
+      .any((session) => session.count > 0);
+}
 
 /// The old tip URL of the active band's auto-replaced tip page, or null
 /// when there's nothing to warn about. Home shows a "please reprint" card
