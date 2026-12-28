@@ -73,6 +73,26 @@ void main() {
     });
   });
 
+  test('an older size is one that this app would not give', () {
+    bool older(StageSettings s, int minor, String currency) =>
+        s.isOlderSize(minor, currency);
+    const mug = StageSettings();
+    expect(older(mug, 10000, 'huf'), isTrue);
+    expect(older(mug, 100, 'jpy'), isTrue);
+    expect(older(mug, 5000, 'huf'), isFalse, reason: 'the size of a tin');
+    for (final currency in ['eur', 'usd', 'gbp']) {
+      for (final v in vessels) {
+        expect(older(StageSettings(vessel: v), size(v, currency), currency),
+            isFalse);
+      }
+    }
+    expect(
+        older(const StageSettings(capacityOverrideMinor: 10000), 10000, 'huf'),
+        isFalse);
+    expect(older(const StageSettings(vessel: JarVessel.auto), 0, 'huf'),
+        isFalse);
+  });
+
   test('"Auto" picks the same vessel for the same goal in every currency', () {
     expect(JarVessel.forGoal(40000 * 100, 'huf'), JarVessel.mug);
     expect(JarVessel.forGoal(40001 * 100, 'huf'), JarVessel.jar05);

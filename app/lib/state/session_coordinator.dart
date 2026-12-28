@@ -188,6 +188,10 @@ class ActiveSessionInfo {
   }
 }
 
+/// The size of a vessel for the goal of a set. [storedMinor] is the size the set
+/// has in the account, null in a set of a very old app.
+typedef SizeInSet = int Function(int goalMinor, int? storedMinor);
+
 /// The transport half of a live session: where tips come from, where the
 /// crash snapshot and the finished set are persisted, and — for cloud
 /// accounts — how this device coordinates with the account's other devices.
@@ -235,6 +239,12 @@ abstract interface class SessionCoordinator {
   /// — persist it (and, on cloud, tell the other devices). The
   /// [onGoalEdited] mold.
   void onCapacityEdited(LiveSession session);
+
+  /// Gives the running set the size of the vessel on this stage, which [sizeFor]
+  /// knows. It is asked when the size is sent, because goal and vessel
+  /// can change until then. The size comes back through
+  /// [SessionEvents.onRemoteCapacity].
+  void matchCapacity(SizeInSet sizeFor);
 
   /// The request state (open flag / song statuses) changed on THIS device —
   /// persist it (and, on cloud, tell the other devices). The [onGoalEdited]
@@ -416,6 +426,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
   void onCapacityEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(_accountId, session, _source.cursor));
   }
+
+  @override
+  void matchCapacity(SizeInSet sizeFor) {}
 
   // Request state and verified flips live inside the session object itself;
   // with no other device to tell, persisting the crash snapshot is the whole
