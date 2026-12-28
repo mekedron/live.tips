@@ -460,6 +460,9 @@ A set starts, runs and stops without the server, and is put right when it is bac
   through `AppDelegate.swift`, and Android first ends that wait in `ReconnectableChannels.kt`.
   A leader that lost its lease renewals counts as back only when one goes through, not when
   Firestore answers again: every redial makes it answer again.
+  After an update of Firestore or gRPC, repeat the Android test: cut the servers for five minutes
+  without airplane mode. If the update builds connections in another way, nothing else warns that
+  Android is slow again.
 - **History** shows an ended set from its list only. A set without an end is read from its `tips`
   collection. `settleSet` keeps the list complete.
 
