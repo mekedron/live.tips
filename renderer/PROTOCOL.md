@@ -35,8 +35,10 @@ renderer-emitted `goalReached`/`zoneFull` events collapsed into `vesselFull`.
 page load ──▶ JS: loading{}      (every 2 s, only while stage.js is on its way)
           ──▶ JS: hello{protocol:2}
 host      ──▶ init{renderer, config, state}
+JS builds the scene            (can take many seconds on the first start after an install)
+JS        ──▶ ready{}            (the stage takes messages)
 JS renders its first frame
-JS        ──▶ ready{}            (host reveals the WebView)
+JS        ──▶ drawn{}            (host reveals the WebView)
 …messages flow…
 ```
 
@@ -100,7 +102,8 @@ left, panning the pivot/camera; omitted sides default to 0).
 |---|---|---|
 | `loading` | — | from `index.html`, every 2 s until `stage.js` is here or failed. The host then waits on, about a minute in all, instead of reloading after 8 s |
 | `hello` | `protocol:2` | on every page load |
-| `ready` | — | first frame rendered |
+| `ready` | — | the scene is built and messages are taken; the first frame may still be seconds away, or wait until the page is visible |
+| `drawn` | — | the first frame is on the page: the host takes its dark cover away. Without it (an older stage) the second `perf` after `ready` does the same |
 | `event` | `kind:'milestone'\|'vesselFull'\|'rolloverDone'`, `jarPct` | cosmetic lifecycle beats (haptics, HUD pulses) — **never accounting input**; the host already banked before commanding the rollover. `vesselFull` fires at capacity, right before the change of vessels |
 | `perf` | `fps, quality` | every ~5 s, even while paused/idle — doubles as the host watchdog's liveness signal (`fps:0` while paused, `quality:'idle'` when the 2D loop sleeps) |
 | `error` | `message, fatal` | `fatal:true` before `ready` → host should fall back |

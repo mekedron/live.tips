@@ -1604,6 +1604,9 @@ final activeProfileRenderProvider = Provider<ProfileRender>((ref) {
   if (app.demo) return ProfileRender.band;
   if (app.accountId.isNotEmpty) return ProfileRender.band;
   if (app.accounts.isNotEmpty) return ProfileRender.pick;
+  // The profiles have arrived and the one to open waits for its keys: neither
+  // [AppState.accountId] nor [AppState.accounts] names it yet.
+  if (app.switching) return ProfileRender.band;
   // No bands and no answer yet — but "no bands" only means something once the
   // mirror has spoken. A cold snapshot can bring them in after the first
   // frame, so watch the revision and keep the shell until it does. The local

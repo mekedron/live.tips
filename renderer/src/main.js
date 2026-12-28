@@ -3,7 +3,8 @@
  *
  * Boot handshake (see PROTOCOL.md):
  *   page load → JS sends `hello{protocol}` → host sends `init{renderer,…}` →
- *   renderer builds & renders its first frame → JS sends `ready` → messages flow.
+ *   renderer builds its scene → JS sends `ready` → messages flow; the first picture is
+ *   there → JS sends `drawn`.
  *
  * Both renderers implement the same controller contract:
  *   { applyTip(msg), syncState(state, instant), setConfig(partial),
@@ -62,6 +63,8 @@ function handle(msg) {
         state,
         reduced,
         emit: bridge.emit,
+        // The renderer drew its first picture. A frame later the page shows it.
+        drawn: () => requestAnimationFrame(() => bridge.emit({ type: 'drawn' })),
         ready: () => {
           bridge.markReady();
           // The controller may signal ready synchronously, from INSIDE the
