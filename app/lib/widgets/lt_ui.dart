@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
@@ -488,10 +490,11 @@ class LtRow extends StatelessWidget {
     required this.title,
     this.titleColor,
     this.subtitle,
+    this.value,
     this.trailing,
     this.chevron = false,
     this.onTap,
-  });
+  }) : assert(value == null || (trailing == null && leading == null));
 
   final IconData? icon;
   final Color? iconColor;
@@ -499,21 +502,65 @@ class LtRow extends StatelessWidget {
   final String title;
   final Color? titleColor;
   final String? subtitle;
+
+  /// The current choice, on the right. On a narrow phone it wraps, so that the
+  /// title never has to break inside a word.
+  final String? value;
   final Widget? trailing;
   final bool chevron;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.lt;
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
+      child: value == null
+          ? _content(context)
+          : LayoutBuilder(
+              builder: (context, box) => _content(context, width: box.maxWidth),
+            ),
+    );
+    if (onTap == null) return row;
+    return InkWell(onTap: onTap, child: row);
+  }
+
+  /// What [value] may take of a row that is [width] wide: everything but the
+  /// longest word of the title.
+  double _valueWidth(BuildContext context, double width) {
+    final title = TextPainter(
+      text: TextSpan(
+          text: this.title,
+          style: DefaultTextStyle.of(context).style.merge(_titleStyle)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final word = title.minIntrinsicWidth.ceilToDouble();
+    title.dispose();
+    final taken = (icon == null ? 0 : _iconSize + _iconGap) +
+        word +
+        _valueGap +
+        (chevron ? _chevronSize : 0);
+    return math.max(0, width - taken);
+  }
+
+  static const _iconSize = 22.0;
+  static const _iconGap = 14.0;
+  static const _valueGap = 10.0;
+  static const _chevronSize = 22.0;
+  static const _titleStyle = TextStyle(
+    fontFamily: kFontBody,
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+  );
+
+  Widget _content(BuildContext context, {double width = 0}) {
+    final c = context.lt;
+    return Row(
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 14)],
           if (icon != null) ...[
-            Icon(icon, size: 22, color: iconColor ?? c.textSecondary),
-            const SizedBox(width: 14),
+            Icon(icon, size: _iconSize, color: iconColor ?? c.textSecondary),
+            const SizedBox(width: _iconGap),
           ],
           Expanded(
             child: Column(
@@ -521,12 +568,7 @@ class LtRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontFamily: kFontBody,
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: titleColor ?? c.text,
-                  ),
+                  style: _titleStyle.copyWith(color: titleColor ?? c.text),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 1),
@@ -543,14 +585,27 @@ class LtRow extends StatelessWidget {
               ],
             ),
           ),
+          if (value != null) ...[
+            const SizedBox(width: _valueGap),
+            ConstrainedBox(
+              constraints:
+                  BoxConstraints(maxWidth: _valueWidth(context, width)),
+              child: Text(
+                value!,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontFamily: kFontBody,
+                  fontSize: 13.5,
+                  color: c.textSecondary,
+                ),
+              ),
+            ),
+          ],
           if (trailing != null) ...[const SizedBox(width: 10), trailing!],
           if (chevron)
-            Icon(Icons.chevron_right_rounded, size: 22, color: c.textMuted),
+            Icon(Icons.chevron_right_rounded, size: _chevronSize, color: c.textMuted),
         ],
-      ),
     );
-    if (onTap == null) return row;
-    return InkWell(onTap: onTap, child: row);
   }
 }
 

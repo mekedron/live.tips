@@ -8,7 +8,7 @@
         "body": [
           "Your tip page shows fans three amounts to tap. Now you choose them: open “{settings.main.title}” and tap “{settings.amounts.title}”. If you change nothing, everything stays as it was.",
           "Your tip link and your printed QR codes stay the same.",
-          "Fans who pay by card from your tip page no longer type the amount twice. It is already filled in on the Stripe page."
+          "Save your amounts once. Fans who pay by card from your tip page then usually find the amount already filled in on the Stripe page."
         ]
       },
       "de": {
@@ -16,7 +16,7 @@
         "body": [
           "Deine Trinkgeldseite zeigt Fans drei Beträge zum Antippen. Jetzt wählst du sie selbst: Öffne „{settings.main.title}“ und tippe auf „{settings.amounts.title}“. Wenn du nichts änderst, bleibt alles wie bisher.",
           "Dein Trinkgeld-Link und deine gedruckten QR-Codes bleiben gleich.",
-          "Fans, die auf deiner Trinkgeldseite mit Karte zahlen, geben den Betrag nicht mehr zweimal ein. Er steht auf der Seite von Stripe schon da."
+          "Speichere deine Beträge einmal. Fans, die auf deiner Trinkgeldseite mit Karte zahlen, sehen den Betrag dann meist schon auf der Seite von Stripe."
         ]
       },
       "fr": {
@@ -24,7 +24,7 @@
         "body": [
           "Votre page de pourboires propose trois montants à toucher. C'est maintenant vous qui les choisissez : ouvrez « {settings.main.title} » et touchez « {settings.amounts.title} ». Si vous ne changez rien, tout reste comme avant.",
           "Votre lien de pourboire et vos QR codes imprimés restent les mêmes.",
-          "Les fans qui paient par carte depuis votre page de pourboires ne saisissent plus le montant deux fois. Il est déjà rempli sur la page de Stripe."
+          "Enregistrez vos montants une fois. Les fans qui paient par carte depuis votre page de pourboires trouvent alors en général le montant déjà rempli sur la page de Stripe."
         ]
       },
       "es": {
@@ -32,7 +32,7 @@
         "body": [
           "Tu página de propinas muestra a los fans tres importes para tocar. Ahora los eliges tú: abre «{settings.main.title}» y toca «{settings.amounts.title}». Si no cambias nada, todo sigue igual.",
           "Tu enlace de propinas y tus códigos QR impresos siguen siendo los mismos.",
-          "Los fans que pagan con tarjeta desde tu página de propinas ya no escriben el importe dos veces. Ya aparece en la página de Stripe."
+          "Guarda tus importes una vez. Los fans que pagan con tarjeta desde tu página de propinas suelen ver entonces el importe ya puesto en la página de Stripe."
         ]
       },
       "it": {
@@ -40,7 +40,7 @@
         "body": [
           "La tua pagina delle mance mostra ai fan tre importi da toccare. Ora li scegli tu: apri «{settings.main.title}» e tocca «{settings.amounts.title}». Se non cambi nulla, tutto resta come prima.",
           "Il tuo link per le mance e i tuoi codici QR stampati restano gli stessi.",
-          "I fan che pagano con carta dalla tua pagina delle mance non scrivono più l'importo due volte. È già inserito nella pagina di Stripe."
+          "Salva i tuoi importi una volta. I fan che pagano con carta dalla tua pagina delle mance trovano poi di solito l'importo già inserito nella pagina di Stripe."
         ]
       },
       "pt": {
@@ -48,7 +48,7 @@
         "body": [
           "A tua página de gorjetas mostra aos fãs três valores para tocar. Agora és tu que os escolhes: abre «{settings.main.title}» e toca em «{settings.amounts.title}». Se não mudares nada, tudo fica como antes.",
           "O teu link de gorjetas e os teus códigos QR impressos continuam os mesmos.",
-          "Os fãs que pagam com cartão a partir da tua página de gorjetas já não escrevem o valor duas vezes. Já aparece preenchido na página da Stripe."
+          "Guarda os teus valores uma vez. Os fãs que pagam com cartão a partir da tua página de gorjetas encontram depois, em geral, o valor já preenchido na página da Stripe."
         ]
       },
       "nl": {
@@ -56,7 +56,7 @@
         "body": [
           "Je fooienpagina toont fans drie bedragen om op te tikken. Nu kies je ze zelf: open ‘{settings.main.title}’ en tik op ‘{settings.amounts.title}’. Als je niets verandert, blijft alles zoals het was.",
           "Je fooienlink en je geprinte QR-codes blijven hetzelfde.",
-          "Fans die op je fooienpagina met een kaart betalen, vullen het bedrag niet meer twee keer in. Het staat al ingevuld op de pagina van Stripe."
+          "Sla je bedragen één keer op. Fans die op je fooienpagina met een kaart betalen, zien het bedrag daarna meestal al ingevuld op de pagina van Stripe."
         ]
       },
       "pl": {
@@ -64,7 +64,7 @@
         "body": [
           "Twoja strona napiwków pokazuje fanom trzy kwoty do wyboru. Teraz to ty je ustalasz: otwórz „{settings.main.title}” i dotknij „{settings.amounts.title}”. Jeśli nic nie zmienisz, wszystko zostanie jak dotąd.",
           "Twój link do napiwków i wydrukowane kody QR się nie zmieniają.",
-          "Fani, którzy płacą kartą na twojej stronie napiwków, nie wpisują już kwoty dwa razy. Na stronie Stripe jest już wpisana."
+          "Zapisz swoje kwoty jeden raz. Fani, którzy płacą kartą na twojej stronie napiwków, zwykle zobaczą potem kwotę już wpisaną na stronie Stripe."
         ]
       },
       "uk": {
@@ -72,7 +72,7 @@
         "body": [
           "Ваша сторінка чайових показує фанам три суми на вибір. Тепер ви визначаєте їх самі: відкрийте «{settings.main.title}» і торкніться «{settings.amounts.title}». Якщо нічого не змінювати, усе залишиться як було.",
           "Ваше посилання для чайових і надруковані QR-коди залишаються ті самі.",
-          "Фани, які платять карткою з вашої сторінки чайових, більше не вводять суму двічі. На сторінці Stripe вона вже вписана."
+          "Збережіть свої суми один раз. Після цього фани, які платять карткою з вашої сторінки чайових, зазвичай бачитимуть суму вже вписаною на сторінці Stripe."
         ]
       },
       "cs": {
@@ -80,7 +80,7 @@
         "body": [
           "Tvoje stránka se spropitným ukazuje fanouškům tři částky na klepnutí. Teď si je vybíráš ty: otevři „{settings.main.title}“ a klepni na „{settings.amounts.title}“. Když nic nezměníš, zůstane všechno jako dřív.",
           "Tvůj odkaz na spropitné i vytištěné QR kódy zůstávají stejné.",
-          "Fanoušci, kteří na tvé stránce se spropitným platí kartou, už nezadávají částku dvakrát. Na stránce Stripe je už vyplněná."
+          "Ulož své částky jednou. Fanoušci, kteří na tvé stránce se spropitným platí kartou, pak většinou najdou částku už vyplněnou na stránce Stripe."
         ]
       },
       "hu": {
@@ -88,7 +88,7 @@
         "body": [
           "A borravalóoldalad három összeget kínál a rajongóknak. Mostantól te választod ki őket: nyisd meg ezt: „{settings.main.title}”, és koppints erre: „{settings.amounts.title}”. Ha nem változtatsz semmit, minden marad a régiben.",
           "A borravalólinked és a kinyomtatott QR-kódjaid nem változnak.",
-          "Aki a borravalóoldaladról kártyával fizet, annak már nem kell kétszer beírnia az összeget. A Stripe oldalán már ki van töltve."
+          "Mentsd el egyszer az összegeidet. Aki a borravalóoldaladról kártyával fizet, az utána általában már kitöltve látja az összeget a Stripe oldalán."
         ]
       },
       "ro": {
@@ -96,7 +96,7 @@
         "body": [
           "Pagina ta de bacșiș le arată fanilor trei sume din care pot alege. Acum le stabilești tu: deschide „{settings.main.title}” și atinge „{settings.amounts.title}”. Dacă nu schimbi nimic, totul rămâne ca înainte.",
           "Linkul tău de bacșiș și codurile QR tipărite rămân aceleași.",
-          "Fanii care plătesc cu cardul de pe pagina ta de bacșiș nu mai scriu suma de două ori. Este deja completată pe pagina Stripe."
+          "Salvează-ți sumele o dată. Fanii care plătesc cu cardul de pe pagina ta de bacșiș găsesc apoi, de obicei, suma deja completată pe pagina Stripe."
         ]
       },
       "el": {
@@ -104,7 +104,7 @@
         "body": [
           "Η σελίδα φιλοδωρημάτων σου δείχνει στους θαυμαστές τρία ποσά για να πατήσουν. Τώρα τα διαλέγεις εσύ: άνοιξε «{settings.main.title}» και πάτησε «{settings.amounts.title}». Αν δεν αλλάξεις τίποτα, όλα μένουν όπως ήταν.",
           "Ο σύνδεσμος φιλοδωρημάτων σου και οι τυπωμένοι κωδικοί QR μένουν ίδιοι.",
-          "Όσοι πληρώνουν με κάρτα από τη σελίδα φιλοδωρημάτων σου δεν γράφουν πια το ποσό δύο φορές. Είναι ήδη συμπληρωμένο στη σελίδα του Stripe."
+          "Αποθήκευσε τα ποσά σου μία φορά. Όσοι πληρώνουν με κάρτα από τη σελίδα φιλοδωρημάτων σου βρίσκουν μετά συνήθως το ποσό ήδη συμπληρωμένο στη σελίδα του Stripe."
         ]
       },
       "tr": {
@@ -112,7 +112,7 @@
         "body": [
           "Bahşiş sayfan hayranlarına dokunabilecekleri üç tutar gösterir. Artık bunları sen seçiyorsun: “{settings.main.title}” bölümünü aç ve “{settings.amounts.title}” satırına dokun. Hiçbir şeyi değiştirmezsen her şey eskisi gibi kalır.",
           "Bahşiş bağlantın ve basılı QR kodların aynı kalır.",
-          "Bahşiş sayfandan kartla ödeyen hayranlar artık tutarı iki kez yazmaz. Tutar Stripe sayfasında hazır yazılı gelir."
+          "Tutarlarını bir kez kaydet. Bahşiş sayfandan kartla ödeyen hayranlar bundan sonra tutarı genellikle Stripe sayfasında hazır yazılı bulur."
         ]
       },
       "sv": {
@@ -120,7 +120,7 @@
         "body": [
           "Din drickssida visar tre belopp som fansen kan trycka på. Nu väljer du dem själv: öppna ”{settings.main.title}” och tryck på ”{settings.amounts.title}”. Om du inte ändrar något blir allt som förut.",
           "Din dricks-länk och dina utskrivna QR-koder är desamma.",
-          "Fans som betalar med kort från din drickssida skriver inte längre beloppet två gånger. Det är redan ifyllt på Stripes sida."
+          "Spara dina belopp en gång. Fans som betalar med kort från din drickssida ser sedan oftast beloppet redan ifyllt på Stripes sida."
         ]
       },
       "da": {
@@ -128,7 +128,7 @@
         "body": [
           "Din drikkepengeside viser tre beløb, som fans kan trykke på. Nu vælger du dem selv: åbn “{settings.main.title}”, og tryk på “{settings.amounts.title}”. Hvis du ikke ændrer noget, er alt som før.",
           "Dit drikkepengelink og dine trykte QR-koder er de samme.",
-          "Fans, der betaler med kort fra din drikkepengeside, skriver ikke længere beløbet to gange. Det er allerede udfyldt på Stripes side."
+          "Gem dine beløb én gang. Fans, der betaler med kort fra din drikkepengeside, ser derefter som regel beløbet allerede udfyldt på Stripes side."
         ]
       },
       "no": {
@@ -136,7 +136,7 @@
         "body": [
           "Tipssiden din viser tre beløp som fansen kan trykke på. Nå velger du dem selv: åpne «{settings.main.title}» og trykk på «{settings.amounts.title}». Hvis du ikke endrer noe, blir alt som før.",
           "Tipslenken din og de trykte QR-kodene dine er de samme.",
-          "Fans som betaler med kort fra tipssiden din, skriver ikke lenger beløpet to ganger. Det er allerede fylt ut på siden til Stripe."
+          "Lagre beløpene dine én gang. Fans som betaler med kort fra tipssiden din, ser deretter vanligvis beløpet ferdig utfylt på siden til Stripe."
         ]
       },
       "fi": {
@@ -144,7 +144,7 @@
         "body": [
           "Tippisivusi näyttää faneille kolme summaa, joita voi napauttaa. Nyt valitset ne itse: avaa ”{settings.main.title}” ja napauta ”{settings.amounts.title}”. Jos et muuta mitään, kaikki pysyy ennallaan.",
           "Tippilinkkisi ja tulostetut QR-koodisi pysyvät samoina.",
-          "Fanit, jotka maksavat kortilla tippisivultasi, eivät enää kirjoita summaa kahdesti. Se on valmiiksi täytetty Stripen sivulla."
+          "Tallenna summasi kerran. Fanit, jotka maksavat kortilla tippisivultasi, näkevät sen jälkeen summan yleensä valmiiksi täytettynä Stripen sivulla."
         ]
       },
       "is": {
@@ -152,7 +152,7 @@
         "body": [
           "Þjórfjársíðan þín sýnir aðdáendum þrjár upphæðir til að ýta á. Nú velur þú þær: opnaðu „{settings.main.title}“ og ýttu á „{settings.amounts.title}“. Ef þú breytir engu helst allt eins og áður.",
           "Þjórféhlekkurinn þinn og prentuðu QR-kóðarnir þínir haldast óbreyttir.",
-          "Aðdáendur sem borga með korti af þjórfjársíðunni þinni skrifa upphæðina ekki lengur tvisvar. Hún er þegar útfyllt á síðu Stripe."
+          "Vistaðu upphæðirnar þínar einu sinni. Aðdáendur sem borga með korti af þjórfjársíðunni þinni sjá upphæðina þá yfirleitt þegar útfyllta á síðu Stripe."
         ]
       },
       "ru": {
@@ -160,7 +160,153 @@
         "body": [
           "Ваша страница чаевых показывает поклонникам три суммы на выбор. Теперь их выбираете вы: откройте «{settings.main.title}» и нажмите «{settings.amounts.title}». Если ничего не менять, всё останется как было.",
           "Ваша ссылка для чаевых и напечатанные QR-коды остаются прежними.",
-          "Поклонники, которые платят картой с вашей страницы чаевых, больше не вводят сумму дважды. На странице Stripe она уже вписана."
+          "Сохраните свои суммы один раз. После этого поклонники, которые платят картой с вашей страницы чаевых, обычно увидят сумму уже вписанной на странице Stripe."
+        ]
+      }
+    }
+  },
+  {
+    "id": "medieval-fair",
+    "date": "2026-12-28",
+    "text": {
+      "en": {
+        "title": "A medieval fair and a hat for your stage",
+        "body": [
+          "Tap {home.stage_look} on {shell.tab_home}. Pick “{enum.scene.fair}” as the scene and “{enum.vessel.hat}” as the vessel. There is also a fair in the evening.",
+          "If you take dollars, you now see dollar coins on stage. With currencies other than euros and dollars, you now see plain coins. Or switch on “{settings.stage.gold_title}”."
+        ]
+      },
+      "de": {
+        "title": "Ein Mittelaltermarkt und ein Hut für deine Bühne",
+        "body": [
+          "Tippe unter „{shell.tab_home}“ auf „{home.stage_look}“. Wähle als Szene „{enum.scene.fair}“ und als Gefäß „{enum.vessel.hat}“. Den Markt gibt es auch am Abend.",
+          "Wenn du Dollar annimmst, siehst du jetzt Dollarmünzen auf der Bühne. Bei anderen Währungen als Euro und Dollar siehst du jetzt neutrale Münzen. Oder schalte „{settings.stage.gold_title}“ ein."
+        ]
+      },
+      "fr": {
+        "title": "Une foire médiévale et un chapeau pour votre scène",
+        "body": [
+          "Dans « {shell.tab_home} », touchez « {home.stage_look} ». Choisissez « {enum.scene.fair} » comme décor et « {enum.vessel.hat} » comme récipient. La foire existe aussi le soir.",
+          "Si vous acceptez les dollars, vous voyez maintenant des pièces en dollars sur scène. Avec une autre monnaie que l’euro ou le dollar, vous voyez maintenant des pièces neutres. Ou activez « {settings.stage.gold_title} »."
+        ]
+      },
+      "es": {
+        "title": "Una feria medieval y un sombrero para tu escenario",
+        "body": [
+          "En «{shell.tab_home}», toca «{home.stage_look}». Elige «{enum.scene.fair}» como escena y «{enum.vessel.hat}» como recipiente. La feria también existe al anochecer.",
+          "Si aceptas dólares, ahora ves monedas de dólar en el escenario. Con monedas distintas del euro y el dólar, ahora ves piezas neutras. O activa «{settings.stage.gold_title}»."
+        ]
+      },
+      "it": {
+        "title": "Una fiera medievale e un cappello per il tuo palco",
+        "body": [
+          "In «{shell.tab_home}» tocca «{home.stage_look}». Scegli «{enum.scene.fair}» come scena e «{enum.vessel.hat}» come recipiente. C’è anche la fiera di sera.",
+          "Se accetti dollari, ora sul palco vedi monete in dollari. Con valute diverse da euro e dollaro ora vedi monete neutre. Oppure attiva «{settings.stage.gold_title}»."
+        ]
+      },
+      "pt": {
+        "title": "Uma feira medieval e um chapéu para o teu palco",
+        "body": [
+          "Em «{shell.tab_home}», toca em «{home.stage_look}». Escolhe «{enum.scene.fair}» como cena e «{enum.vessel.hat}» como recipiente. A feira também existe ao anoitecer.",
+          "Se aceitas dólares, vês agora moedas de dólar no palco. Com moedas que não sejam o euro ou o dólar, vês agora moedas neutras. Ou liga «{settings.stage.gold_title}»."
+        ]
+      },
+      "nl": {
+        "title": "Een middeleeuwse markt en een hoed voor je podium",
+        "body": [
+          "Tik bij ‘{shell.tab_home}’ op ‘{home.stage_look}’. Kies ‘{enum.scene.fair}’ als decor en ‘{enum.vessel.hat}’ als pot. De markt is er ook in de avond.",
+          "Neem je dollars aan, dan zie je nu dollarmunten op het podium. Bij andere valuta dan euro’s en dollars zie je nu neutrale munten. Of zet ‘{settings.stage.gold_title}’ aan."
+        ]
+      },
+      "pl": {
+        "title": "Jarmark średniowieczny i kapelusz na Twojej scenie",
+        "body": [
+          "Na ekranie „{shell.tab_home}” dotknij „{home.stage_look}”. Wybierz scenę „{enum.scene.fair}” i naczynie „{enum.vessel.hat}”. Jarmark jest też w wersji wieczornej.",
+          "Jeśli przyjmujesz dolary, zobaczysz teraz na scenie monety dolarowe. Przy walutach innych niż euro i dolar zobaczysz teraz neutralne monety. Możesz też włączyć „{settings.stage.gold_title}”."
+        ]
+      },
+      "uk": {
+        "title": "Середньовічний ярмарок і капелюх для вашої сцени",
+        "body": [
+          "На екрані «{shell.tab_home}» торкніться «{home.stage_look}». Виберіть сцену «{enum.scene.fair}» і посудину «{enum.vessel.hat}». Ярмарок є також увечері.",
+          "Якщо ви приймаєте долари, тепер на сцені видно доларові монети. Для інших валют, крім євро та долара, тепер видно нейтральні монети. Або ввімкніть «{settings.stage.gold_title}»."
+        ]
+      },
+      "cs": {
+        "title": "Středověký trh a klobouk pro tvé pódium",
+        "body": [
+          "Na obrazovce „{shell.tab_home}“ klepni na „{home.stage_look}“. Jako scénu vyber „{enum.scene.fair}“ a jako nádobu „{enum.vessel.hat}“. Trh je k dispozici i večer.",
+          "Pokud přijímáš dolary, uvidíš teď na pódiu dolarové mince. U jiných měn než eura a dolaru teď uvidíš neutrální mince. Nebo zapni „{settings.stage.gold_title}“."
+        ]
+      },
+      "hu": {
+        "title": "Középkori vásár és kalap a színpadodra",
+        "body": [
+          "A(z) „{shell.tab_home}” képernyőn koppints erre: „{home.stage_look}”. Színtérnek válaszd ezt: „{enum.scene.fair}”, edénynek pedig ezt: „{enum.vessel.hat}”. A vásár este is választható.",
+          "Ha dollárt fogadsz el, mostantól dollárérméket látsz a színpadon. Az eurótól és a dollártól eltérő pénznemeknél mostantól semleges érméket látsz. Vagy kapcsold be ezt: „{settings.stage.gold_title}”."
+        ]
+      },
+      "ro": {
+        "title": "Un târg medieval și o pălărie pentru scena ta",
+        "body": [
+          "În „{shell.tab_home}”, atinge „{home.stage_look}”. Alege „{enum.scene.fair}” ca decor și „{enum.vessel.hat}” ca recipient. Târgul există și seara.",
+          "Dacă accepți dolari, acum vezi pe scenă monede de dolari. La alte monede decât euro și dolarul vezi acum piese neutre. Sau activează „{settings.stage.gold_title}”."
+        ]
+      },
+      "el": {
+        "title": "Ένα μεσαιωνικό πανηγύρι και ένα καπέλο για τη σκηνή σου",
+        "body": [
+          "Στην οθόνη «{shell.tab_home}» πάτησε «{home.stage_look}». Διάλεξε «{enum.scene.fair}» για σκηνικό και «{enum.vessel.hat}» για δοχείο. Το πανηγύρι υπάρχει και το βράδυ.",
+          "Αν δέχεσαι δολάρια, βλέπεις τώρα κέρματα δολαρίου στη σκηνή. Με άλλα νομίσματα εκτός από ευρώ και δολάρια, βλέπεις τώρα ουδέτερα κέρματα. Ή ενεργοποίησε το «{settings.stage.gold_title}»."
+        ]
+      },
+      "tr": {
+        "title": "Sahnen için bir Orta Çağ panayırı ve bir şapka",
+        "body": [
+          "“{shell.tab_home}” ekranında “{home.stage_look}” seçeneğine dokun. Sahne olarak “{enum.scene.fair}”, kap olarak “{enum.vessel.hat}” seç. Panayırın akşam hâli de var.",
+          "Dolar kabul ediyorsan artık sahnede dolar paraları görürsün. Euro ve dolar dışındaki para birimlerinde artık sade paralar görürsün. Ya da “{settings.stage.gold_title}” seçeneğini aç."
+        ]
+      },
+      "sv": {
+        "title": "En medeltidsmarknad och en hatt för din scen",
+        "body": [
+          "Tryck på ”{home.stage_look}” under ”{shell.tab_home}”. Välj ”{enum.scene.fair}” som scen och ”{enum.vessel.hat}” som kärl. Marknaden finns också på kvällen.",
+          "Tar du emot dollar ser du nu dollarmynt på scenen. Med andra valutor än euro och dollar ser du nu neutrala mynt. Eller slå på ”{settings.stage.gold_title}”."
+        ]
+      },
+      "da": {
+        "title": "Et middelaldermarked og en hat til din scene",
+        "body": [
+          "Tryk på »{home.stage_look}« under »{shell.tab_home}«. Vælg »{enum.scene.fair}« som scene og »{enum.vessel.hat}« som beholder. Markedet findes også om aftenen.",
+          "Tager du imod dollars, ser du nu dollarmønter på scenen. Med andre valutaer end euro og dollars ser du nu neutrale mønter. Eller slå »{settings.stage.gold_title}« til."
+        ]
+      },
+      "no": {
+        "title": "Et middelaldermarked og en hatt til scenen din",
+        "body": [
+          "Trykk på «{home.stage_look}» under «{shell.tab_home}». Velg «{enum.scene.fair}» som miljø og «{enum.vessel.hat}» som beholder. Markedet finnes også om kvelden.",
+          "Tar du imot dollar, ser du nå dollarmynter på scenen. Med andre valutaer enn euro og dollar ser du nå nøytrale mynter. Eller slå på «{settings.stage.gold_title}»."
+        ]
+      },
+      "fi": {
+        "title": "Keskiaikamarkkinat ja hattu lavallesi",
+        "body": [
+          "Napauta näkymässä ”{shell.tab_home}” kohtaa ”{home.stage_look}”. Valitse miljööksi ”{enum.scene.fair}” ja astiaksi ”{enum.vessel.hat}”. Markkinat saa myös iltaan.",
+          "Jos otat vastaan dollareita, näet lavalla nyt dollarikolikoita. Muilla valuutoilla kuin eurolla ja dollarilla näet nyt neutraaleja kolikoita. Voit myös kytkeä päälle asetuksen ”{settings.stage.gold_title}”."
+        ]
+      },
+      "is": {
+        "title": "Miðaldamarkaður og hattur á sviðið þitt",
+        "body": [
+          "Ýttu á „{home.stage_look}“ undir „{shell.tab_home}“. Veldu „{enum.scene.fair}“ sem sviðsmynd og „{enum.vessel.hat}“ sem ílát. Markaðurinn er líka til að kvöldi.",
+          "Ef þú tekur við dollurum sérðu nú dollaramynt á sviðinu. Með öðrum gjaldmiðlum en evrum og dollurum sérðu nú hlutlausa mynt. Eða kveiktu á „{settings.stage.gold_title}“."
+        ]
+      },
+      "ru": {
+        "title": "Средневековая ярмарка и шляпа для вашей сцены",
+        "body": [
+          "На экране «{shell.tab_home}» нажмите «{home.stage_look}». Выберите сцену «{enum.scene.fair}» и сосуд «{enum.vessel.hat}». Ярмарка есть и вечером.",
+          "Если вы принимаете доллары, теперь на сцене видны долларовые монеты. Для других валют, кроме евро и доллара, теперь видны нейтральные монеты. Или включите «{settings.stage.gold_title}»."
         ]
       }
     }

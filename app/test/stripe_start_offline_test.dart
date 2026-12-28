@@ -95,7 +95,7 @@ void main() {
           final link = app.tipJar!.paymentLinkId;
           await container
               .read(appStateProvider.notifier)
-              .updateSettings(app.settings.copyWith(pollIntervalSec: 2));
+              .updateSettings((s) => s.copyWith(pollIntervalSec: 2));
           final sub = container.listen(liveSessionProvider, (_, _) {});
           List<String> onStage() =>
               [for (final tip in sub.read()!.session.tips) tip.id];

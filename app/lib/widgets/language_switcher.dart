@@ -92,11 +92,10 @@ class _LanguageSheet extends ConsumerWidget {
                       locale: loc,
                       active: loc.code == activeCode,
                       onTap: () {
-                        final settings = ref.read(appStateProvider).settings;
                         ref
                             .read(appStateProvider.notifier)
                             .updateSettings(
-                              settings.copyWith(localeCode: loc.code),
+                              (s) => s.copyWith(localeCode: loc.code),
                             );
                         Navigator.of(context).pop();
                       },

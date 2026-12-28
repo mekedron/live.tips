@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>live.tips look pictures</title>
+<style>body { font: 16px sans-serif; } iframe { display: block; border: 1px solid #999; margin-top: 12px; }</style>
+<p id="log">Starting…</p>
+<!-- Opened by scripts/gen_look_pictures.py. Shows each look on the real stage and sends the
+     drawn picture back. Keep the tab in front: a hidden tab draws nothing. -->
+<script>
+const log = document.getElementById('log');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function take(shot) {
+  const frame = document.createElement('iframe');
+  frame.width = shot.stage[0];
+  frame.height = shot.stage[1];
+  const ready = new Promise((resolve) => addEventListener('message', function on(e) {
+    const msg = e.source === frame.contentWindow && JSON.parse(e.data.liveTipsStage || '{}');
+    if (msg && msg.type === 'ready') { removeEventListener('message', on); resolve(); }
+  }));
+  frame.src = '/stage/index.html';
+  document.body.append(frame);
+  await new Promise((r) => { frame.onload = r; });
+  const win = frame.contentWindow;
+  // The canvas can only be read right after it was drawn, so read it in the same frame.
+  let want = null;
+  const raf = win.requestAnimationFrame.bind(win);
+  win.requestAnimationFrame = (fn) => raf((t) => {
+    fn(t);
+    if (want) { const done = want; want = null; done(win.document.querySelector('canvas')); }
+  });
+  win.__stage.dispatch({ v: 2, type: 'init', renderer: '3d', config: shot.config, state: { jarPct: shot.level, bankedJars: 0 } });
+  await ready;
+  for (let i = 0; win.__stage.debug().scene !== shot.config.scene; i++) {
+    if (i > 50) throw new Error(`${shot.name}: its scene does not load`);
+    await wait(200);
+  }
+  await wait(shot.settle * 1000);
+  // The page behind the canvas is a dark gradient, the canvas itself may be see-through.
+  const url = await new Promise((resolve) => { want = (canvas) => resolve(canvas.toDataURL('image/png')); });
+  await fetch('/picture/' + shot.name, { method: 'POST', body: await (await fetch(url)).blob() });
+  frame.remove();
+}
+
+(async () => {
+  const shots = await (await fetch('/shots.json')).json();
+  for (const [i, shot] of shots.entries()) {
+    log.textContent = `${i + 1} of ${shots.length}: ${shot.name}`;
+    await take(shot);
+  }
+  await fetch('/done', { method: 'POST' });
+  log.textContent = `Done, ${shots.length} pictures. You can close this tab.`;
+})().catch((e) => { log.textContent = 'Failed: ' + e.message; });
+</script>

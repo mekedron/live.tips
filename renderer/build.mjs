@@ -1,37 +1,129 @@
 /**
- * Builds the stage library into the Flutter app's assets:
- *   renderer/src/main.js  →  app/assets/stage/stage.js  (single-file IIFE)
+ * Builds the stage library into the Flutter app's assets, app/assets/stage/:
+ *   stage.js          the first file: everything shared, all vessels, the built-in scene
+ *   scene-<name>.js   one for each file named in src/stage3d/scenes/index.js
+ *   index.html        only the version in its link to stage.js
  *
- * The artifact is COMMITTED so `flutter build` never needs node. Re-run
- * `npm run build` after changing anything under src/ and commit both.
+ * The files are COMMITTED so `flutter build` never needs node. Re-run
+ * `npm run build` after changing anything under src/ and commit them all.
  * `npm run watch` rebuilds on save (pair with a static server + dev.html).
+ *
+ * Every file has a version, a hash of its content. stage.js holds the versions of its
+ * scene files and takes no others; index.html holds the version of stage.js. So files of
+ * two builds never run together (src/stage3d/scenes/files.js).
  */
 import * as esbuild from 'esbuild';
+import { createHash } from 'node:crypto';
+import { watch } from 'node:fs';
+import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { packGlb } from './pack.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outfile = join(here, '..', 'app', 'assets', 'stage', 'stage.js');
+const src = join(here, 'src', 'stage3d');
+const out = join(here, '..', 'app', 'assets', 'stage');
+
+const packedModels = {
+  name: 'packed-models',
+  setup(build) {
+    // '#shape' and the like name a part of the model, see pack.mjs
+    build.onLoad({ filter: /\.glb$/ }, async ({ path, suffix }) => ({ contents: packGlb(await readFile(path), suffix.slice(1)), loader: 'binary' }));
+  },
+};
 
 const options = {
-  entryPoints: [join(here, 'src', 'main.js')],
   bundle: true,
   format: 'iife',
   target: ['es2018', 'safari13'], // old Android WebViews & WKWebView floors
   minify: true,
   sourcemap: false,
   legalComments: 'inline', // keep the three.js MIT notice in the artifact
-  // 3D vessel models ride inside the bundle as bytes (no fetch — the single
-  // artifact keeps working identically in WebView / iframe / website).
-  loader: { '.glb': 'binary' },
-  outfile,
-  logLevel: 'info',
+  loader: { '.jpg': 'dataurl' },
+  write: false,
+  logLevel: 'warning',
 };
 
+// what stage.js lends to the scene files, see scenes/kit.js
+const LENT = {
+  three: join(src, 'scenes', 'three.js'),
+  lib: join(src, 'scenes', 'lib.js'),
+  models: join(src, 'models.js'),
+  ui: join(here, 'src', 'shared', 'ui.js'),
+};
+
+async function exportsOf(file) {
+  const r = await esbuild.build({ ...options, format: 'esm', entryPoints: [file], metafile: true, plugins: [packedModels], outdir: out });
+  return Object.values(r.metafile.outputs)[0].exports;
+}
+
+const fromKit = (names) => ({
+  name: 'from-kit',
+  setup(build) {
+    build.onResolve({ filter: /^\.\.?\// }, ({ path, resolveDir }) => {
+      const full = join(resolveDir, path);
+      const part = Object.keys(LENT).find((k) => LENT[k] === full);
+      return part ? { path: part, namespace: 'kit' } : undefined;
+    });
+    build.onLoad({ filter: /.*/, namespace: 'kit' }, ({ path }) => ({ contents: `export const { ${names[path].join(', ')} } = kit.${path};` }));
+  },
+});
+
+const versionOf = (text) => createHash('sha256').update(text).digest('hex').slice(0, 10);
+const kb = (text) => `${(gzipSync(text, { level: 9 }).length / 1024).toFixed(0)} KB packed`;
+
+async function buildAll() {
+  const { outputFiles: [index] } = await esbuild.build({ ...options, format: 'esm', entryPoints: [join(src, 'scenes', 'index.js')] });
+  const { SCENE_FILES } = await import(`data:text/javascript;base64,${Buffer.from(index.contents).toString('base64')}`);
+  const files = [...new Set(Object.values(SCENE_FILES).flat())];
+
+  const names = Object.fromEntries(await Promise.all(Object.entries(LENT).map(async ([k, f]) => [k, await exportsOf(f)])));
+  const versions = {}, written = {};
+  await Promise.all(files.map(async (name) => {
+    const { outputFiles: [f] } = await esbuild.build({
+      ...options,
+      entryPoints: [join(src, 'scenes', `${name}.js`)],
+      globalName: 'S',
+      plugins: [fromKit(names), packedModels],
+      // a scene uses something that is missing in scenes/three.js
+      logOverride: { 'import-is-undefined': 'error' },
+    });
+    const make = `function(kit){${f.text.trim()}return S.default}`;
+    versions[name] = versionOf(make);
+    written[`scene-${name}.js`] = `__stageScene(${JSON.stringify(name)},"${versions[name]}",${make});\n`;
+  }));
+  const sorted = Object.fromEntries(files.map((f) => [f, versions[f]]));
+
+  const { outputFiles: [stage] } = await esbuild.build({
+    ...options,
+    entryPoints: [join(here, 'src', 'main.js')],
+    plugins: [packedModels, {
+      name: 'scene-versions',
+      setup(build) {
+        build.onResolve({ filter: /^scene-versions$/ }, () => ({ path: 'scene-versions', namespace: 'versions' }));
+        build.onLoad({ filter: /.*/, namespace: 'versions' }, () => ({ contents: JSON.stringify(sorted), loader: 'json' }));
+      },
+    }],
+  });
+  written['stage.js'] = stage.text;
+
+  const page = await readFile(join(out, 'index.html'), 'utf8');
+  const link = /<script src="stage\.js(\?v=\w+)?">/;
+  if (!link.test(page)) throw new Error('index.html: no link to stage.js');
+  await writeFile(join(out, 'index.html'), page.replace(link, `<script src="stage.js?v=${versionOf(stage.text)}">`));
+  await Promise.all(Object.entries(written).map(([name, text]) => writeFile(join(out, name), text)));
+  for (const f of await readdir(out)) if (/^scene-.*\.js$/.test(f) && !written[f]) await rm(join(out, f));
+
+  for (const name of Object.keys(written).sort()) console.log(name.padEnd(24), kb(written[name]));
+}
+
+await buildAll();
 if (process.argv.includes('--watch')) {
-  const ctx = await esbuild.context(options);
-  await ctx.watch();
-  console.log('watching src/ → rebuilding', outfile);
-} else {
-  await esbuild.build(options);
+  console.log('watching src/');
+  let timer = 0, busy = Promise.resolve();
+  watch(join(here, 'src'), { recursive: true }, () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { busy = busy.then(buildAll).catch((e) => console.error(e.message)); }, 100);
+  });
 }

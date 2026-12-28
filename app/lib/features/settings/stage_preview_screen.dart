@@ -73,7 +73,7 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
     await ref
         .read(appStateProvider.notifier)
         .updateSettings(
-          settings.copyWith(stage: settings.stage.copyWith(railWidth: width)),
+          (s) => s.copyWith(stage: s.stage.copyWith(railWidth: width)),
         );
   }
 
