@@ -176,7 +176,7 @@ const Map<String, String> kEnStrings = {
   "home.tips.after_connect": "Your card tips will show here when Stripe is connected again.",
   "home.tips.busy": "Stripe is not answering right now. These are the tips saved in the app.",
   "home.tips.busy_empty": "Stripe is not answering right now. Your tips are safe in your Stripe account.",
-  "home.tips.offline": "No connection. These are the tips saved in the app. Some tips may be missing, above all new ones.",
+  "home.tips.offline": "No connection. These are the tips saved in the app. Some tips may be missing, especially new ones.",
   "home.tips.offline_empty": "No connection. Your tips will show here when you are back online.",
   "home.tonights_goal": "Tonight's goal",
   "home.unfinished.body": "Your last set started {when}{summary}. Starting a new one discards it for good.",

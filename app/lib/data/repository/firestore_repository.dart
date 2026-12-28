@@ -192,6 +192,11 @@ class FirestoreRepository implements AccountDataRepository {
   final Map<String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
       _relayTipSubs = {};
 
+  /// The small queries of [keepNewestTips]. A band has one here or in
+  /// [_relayTipSubs], not in both.
+  final Map<String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
+      _newestTipSubs = {};
+
   /// Cancels every listener. The repository must not be used afterwards.
   Future<void> dispose() async {
     final subs = [
@@ -201,6 +206,7 @@ class FirestoreRepository implements AccountDataRepository {
       ..._sessionSubs.values,
       ..._sessionTipSubs.values,
       ..._relayTipSubs.values,
+      ..._newestTipSubs.values,
     ];
     _bandsSub = null;
     _settingsSub = null;
@@ -208,6 +214,7 @@ class FirestoreRepository implements AccountDataRepository {
     _sessionSubs.clear();
     _sessionTipSubs.clear();
     _relayTipSubs.clear();
+    _newestTipSubs.clear();
     for (final sub in subs) {
       await sub?.cancel();
     }
@@ -567,6 +574,35 @@ class FirestoreRepository implements AccountDataRepository {
         bandId,
         [for (final doc in snap.docs) doc.data()],
         fromCache: snap.metadata.isFromCache,
+      );
+    }, onError: _ignore);
+    unawaited(_newestTipSubs.remove(bandId)?.cancel());
+  }
+
+  /// The bell never holds more (functions `notifications.ts`,
+  /// MAX_NOTIFICATIONS).
+  static const _newestTips = 100;
+
+  /// Without a connection, the whole history finds in Firestore's own copy
+  /// what this query brought there.
+  @override
+  void keepNewestTips(String accountId) {
+    if (_noBand(accountId) ||
+        _relayTipSubs.containsKey(accountId) ||
+        _newestTipSubs.containsKey(accountId)) {
+      return;
+    }
+    _newestTipSubs[accountId] = _relayTipsCol(accountId)
+        .orderBy('createdAt', descending: true)
+        .limit(_newestTips)
+        .snapshots()
+        .listen((snap) {
+      // A part of the history proves nothing about the rest, wherever it came
+      // from.
+      applyRelayTipsSnapshot(
+        accountId,
+        [for (final doc in snap.docs) doc.data()],
+        fromCache: true,
       );
     }, onError: _ignore);
   }

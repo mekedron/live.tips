@@ -91,7 +91,7 @@ final unreadNotificationsProvider = Provider<int>(
 
 /// Loads the tips the bell stands for, so that History has them without a
 /// connection too: those of the open band, and of every band with something
-/// unread. The first read of a band's tips is what brings them to the device.
+/// unread.
 final tipsBehindBellProvider = Provider<void>((ref) {
   final repo = ref.watch(accountDataRepositoryProvider);
   final bands = {
@@ -100,10 +100,7 @@ final tipsBehindBellProvider = Provider<void>((ref) {
         const <NotificationItem>[])
       item.bandId,
   };
-  for (final band in bands) {
-    repo.readRelayHistory(band);
-    repo.readSessionHistory(band);
-  }
+  bands.forEach(repo.keepNewestTips);
 });
 
 // ---------------------------------------------------------------------------

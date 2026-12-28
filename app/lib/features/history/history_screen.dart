@@ -188,7 +188,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     }
   }
 
-  /// [reset] starts over. With [keep] the list stands until the answer is here.
+  /// [reset] starts over. With [keep] the list stands until the answer is here,
+  /// and what is new comes on top of the pages read before.
   Future<void> _loadMore({bool reset = false, bool keep = false}) async {
     if (_loading) return;
     final requests = ref.read(stripeRequestsProvider);
@@ -204,7 +205,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     });
     // Another band or another key: nobody waits for the old answer.
     bool changed() => ref.read(stripeRequestsProvider) != requests;
-    final reader = (reset ? null : _reader) ??
+    final newer = keep ? _lastRead : null;
+    final reader = newer ??
+        (reset ? null : _reader) ??
         BandTipReader(requests,
             repo: () => ref.read(accountDataRepositoryProvider),
             bandId: app.accountId,
@@ -212,7 +215,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
             wanted: () => mounted && !changed());
     try {
       if (!reset && !_hasMore) return;
-      await reader.readMore(_pageSize);
+      await (newer == null
+          ? reader.readMore(_pageSize)
+          : reader.readNewer(_pageSize));
       if (!mounted || changed()) return;
       ref.read(stripeKeyProvider.notifier).answered(requests, null);
       setState(() => _showRead(reader));
@@ -220,7 +225,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       if (!mounted) return;
       final problem = stripeProblemOf(e);
       ref.read(stripeKeyProvider.notifier).answered(requests, problem);
-      reader.tips.isEmpty
+      newer != null || reader.tips.isEmpty
           ? _showStored(problem)
           : setState(() {
               _showRead(reader);

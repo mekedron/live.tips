@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/history/history_screen.dart';
 import 'package:live_tips/features/notifications/notifications_bell.dart';
@@ -29,10 +30,10 @@ class _Case {
   /// The tab of the shell: the bell on Home, or History.
   final tab = ValueNotifier(0);
 
-  Future<void> start() async {
+  Future<void> start({bool twoBands = true}) async {
     final key = fakeKey('phone');
     w.stripe.allow(key);
-    for (final id in [StripeWorld.band, _other]) {
+    for (final id in [StripeWorld.band, if (twoBands) _other]) {
       await w.addBand(id: id, link: link, connection: {
         ...StripeWorld.onServer('hone'),
         'custody': 'device',
@@ -41,7 +42,9 @@ class _Case {
       });
     }
     device = await w.device();
-    await device.secure.writeDeviceKey(StripeWorld.band, key);
+    for (final id in [StripeWorld.band, _other]) {
+      await device.secure.writeDeviceKey(id, key);
+    }
     await device.container
         .read(appStateProvider.notifier)
         .switchAccount(StripeWorld.band);
@@ -70,7 +73,8 @@ class _Case {
       });
 
   /// What the server writes for a tip outside a set.
-  Future<void> store(String name, int at, {String band = StripeWorld.band}) async {
+  Future<void> store(String name, int at,
+      {String band = StripeWorld.band, bool inPerson = false}) async {
     final tip = Tip(
       id: 'cs_$name',
       amountMinor: 500,
@@ -78,6 +82,7 @@ class _Case {
       createdAt: DateTime.fromMillisecondsSinceEpoch((first + at) * 1000),
       name: name,
       livemode: false,
+      inPerson: inPerson,
     );
     await w.bandDoc(band).collection('relayTips').doc(tip.id).set(tip.toJson());
     await w.db.doc('users/${StripeWorld.uid}/notifications/${tip.id}').set({
@@ -90,6 +95,22 @@ class _Case {
       'createdAtMs': tip.createdAt.millisecondsSinceEpoch,
     });
   }
+
+  /// Scrolls down until Stripe has no more, then back to [offset].
+  Future<void> loadAll(WidgetTester tester, double offset) async {
+    for (var i = 0; i < 6; i++) {
+      position(tester).jumpTo(position(tester).maxScrollExtent);
+      await settle(tester);
+    }
+    position(tester).jumpTo(offset);
+    await settle(tester);
+  }
+
+  ScrollPosition position(WidgetTester tester) => tester
+      .state<ScrollableState>(find.descendant(
+          of: find.byType(HistoryScreen, skipOffstage: false),
+          matching: find.byType(Scrollable, skipOffstage: false)).first)
+      .position;
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 4; i++) {
@@ -137,7 +158,8 @@ class _Case {
 }
 
 List<String?> _shown(WidgetTester tester) => [
-      for (final tile in tester.widgetList<TipTile>(find.byType(TipTile)))
+      for (final tile in tester.widgetList<TipTile>(
+          find.byType(TipTile, skipOffstage: false)))
         tile.tip.name,
     ];
 
@@ -247,4 +269,137 @@ void main() {
     await c.settle(tester);
     expect(_shown(tester), isEmpty);
   });
+
+  testWidgets('the bell loads the newest 100 tips of a band and no sets',
+      (tester) async {
+    await tester.runAsync(() async {
+      await c.start();
+      for (var i = 0; i < 105; i++) {
+        await c.store('Fan $i', i);
+      }
+      await c.w.bandDoc().collection('sessions').doc('set').set(LiveSession(
+            id: 'set',
+            startedAt: DateTime.now(),
+            currency: 'eur',
+            goalMinor: 1000,
+          ).toJson());
+    });
+    await c.open(tester, history: false);
+    final repo = c.device.container.read(accountDataRepositoryProvider);
+    final loaded = repo.readRelayHistory(StripeWorld.band);
+    expect(loaded, hasLength(100));
+    expect(loaded.first.name, 'Fan 104');
+    expect(repo.readSessionHistory(StripeWorld.band), isEmpty);
+    // History asks for all of them.
+    await tester.runAsync(pumpEventQueue);
+    expect(repo.readRelayHistory(StripeWorld.band), hasLength(105));
+  });
+
+  group('Home and back, with several pages read:', () {
+    const pages = 120;
+    late double place;
+
+    Future<void> openAll(WidgetTester tester) async {
+      await tester.runAsync(c.start);
+      for (var i = 1; i <= pages; i++) {
+        c.pay('Fan $i', i);
+      }
+      await c.open(tester);
+      await c.openTips(tester);
+      place = 3000;
+      await c.loadAll(tester, place);
+      expect(_shown(tester), hasLength(pages));
+      expect(c.position(tester).pixels, place);
+      await c.goTo(tester, 0);
+    }
+
+    testWidgets('the tips and the place stay', (tester) async {
+      await openAll(tester);
+      await c.goTo(tester, 1);
+      expect(_shown(tester), hasLength(pages));
+      expect(c.position(tester).pixels, place);
+    });
+
+    testWidgets('new tips come on top, each once', (tester) async {
+      await openAll(tester);
+      for (var i = 1; i <= 30; i++) {
+        c.pay('New $i', pages + i);
+      }
+      await c.goTo(tester, 1);
+      expect(_shown(tester), [
+        for (var i = 30; i > 0; i--) 'New $i',
+        for (var i = pages; i > 0; i--) 'Fan $i',
+      ]);
+      expect(c.position(tester).pixels, place);
+    });
+
+    testWidgets('without a connection, and when it is there again',
+        (tester) async {
+      await openAll(tester);
+      c.w.stripe.offline = true;
+      await c.goTo(tester, 1);
+      expect(_shown(tester), hasLength(pages));
+      expect(c.position(tester).pixels, place);
+      // The line stands above the list.
+      c.position(tester).jumpTo(0);
+      await c.settle(tester);
+      expect(find.text(_t('home.tips.offline')), findsOneWidget);
+      c.position(tester).jumpTo(place);
+      await c.settle(tester);
+      await c.goTo(tester, 0);
+      c.w.stripe.offline = false;
+      await c.goTo(tester, 1);
+      expect(_shown(tester), hasLength(pages));
+      expect(c.position(tester).pixels, place);
+      c.position(tester).jumpTo(0);
+      await c.settle(tester);
+      expect(find.text(_t('home.tips.offline')), findsNothing);
+    });
+
+    testWidgets('pages not read yet still come after it', (tester) async {
+      await tester.runAsync(c.start);
+      for (var i = 1; i <= pages; i++) {
+        c.pay('Fan $i', i);
+      }
+      await c.open(tester);
+      await c.openTips(tester);
+      expect(_shown(tester).length, lessThan(pages));
+      await c.goTo(tester, 0);
+      c.pay('New', pages + 1);
+      await c.goTo(tester, 1);
+      await c.loadAll(tester, 0);
+      expect(_shown(tester),
+          ['New', for (var i = pages; i > 0; i--) 'Fan $i']);
+    });
+  });
+
+  for (final twoBands in [false, true]) {
+    testWidgets('a card-reader tip is in the offline list only, '
+        '${twoBands ? 'two bands' : 'one band'}', (tester) async {
+      await tester.runAsync(() async {
+        await c.start(twoBands: twoBands);
+        await c.store('Tap', 2, inPerson: true);
+        if (twoBands) await c.store('Tap', 2, band: _other, inPerson: true);
+      });
+      c.pay('Link', 1);
+      await c.open(tester);
+      await c.openTips(tester);
+      expect(_shown(tester), ['Link']);
+      if (twoBands) {
+        await tester.runAsync(() => c.device.container
+            .read(appStateProvider.notifier)
+            .switchAccount(_other));
+        await c.settle(tester);
+        expect(_shown(tester), isNot(contains('Tap')));
+        await tester.runAsync(() => c.device.container
+            .read(appStateProvider.notifier)
+            .switchAccount(StripeWorld.band));
+        await c.settle(tester);
+      }
+      c.w.stripe.offline = true;
+      await c.goTo(tester, 0);
+      await c.goTo(tester, 1);
+      expect(_shown(tester), ['Tap', 'Link']);
+    });
+  }
 }

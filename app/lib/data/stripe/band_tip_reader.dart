@@ -74,6 +74,42 @@ class BandTipReader {
     }
   }
 
+  /// Puts what is new in Stripe above what was read, whose pages stay. When
+  /// more came than one call may ask for, the list starts over with the newest.
+  /// Changes nothing when it fails.
+  Future<void> readNewer(int count) async {
+    final known = {for (final tip in _read) tip.id};
+    final fresh = <Tip>[];
+    final links = <String, String>{};
+    String? cursor;
+    var hasMore = true;
+    var met = false;
+    for (var page = 0; page < _maxPages && hasMore && !met; page++) {
+      if (page > 0 && !wanted()) return;
+      final answer = await _requests.listTips(
+        startingAfter: cursor,
+        limit: page == 0 ? count : _bigPage,
+        patience: patience,
+      );
+      fresh.addAll(answer.tips);
+      links.addAll(answer.links);
+      cursor = answer.cursor;
+      hasMore = answer.hasMore && cursor != null;
+      met = answer.tips.any((tip) => known.contains(tip.id));
+    }
+    if (met) {
+      final ids = {for (final tip in fresh) tip.id};
+      fresh.addAll(_read.where((tip) => !ids.contains(tip.id)));
+    } else {
+      _cursor = cursor;
+      _hasMore = hasMore;
+    }
+    _read
+      ..clear()
+      ..addAll(fresh);
+    _links.addAll(links);
+  }
+
   /// What was read of this band, by what is known about the bands now. In an
   /// account the stored tips of another band arrive only after they were first
   /// asked for.
@@ -105,7 +141,8 @@ class BandTipReader {
 
   /// [tips], and those of [stored] that can have come after Stripe's answer.
   /// Older ones Stripe left out for a reason: the key may be of another
-  /// account than theirs, or their page is not read yet.
+  /// account than theirs, or their page is not read yet. A card-reader tip is
+  /// never in Stripe's answer, so adding it here would only be for a day.
   List<Tip> withStored(List<Tip> stored) {
     final asked = _asked;
     if (asked == null) return tips;
@@ -115,7 +152,10 @@ class BandTipReader {
     if (oldest != null && oldest.isAfter(since)) since = oldest;
     final more = [
       for (final tip in stored)
-        if (!read.contains(tip.id) && !tip.createdAt.isBefore(since)) tip,
+        if (!tip.inPerson &&
+            !read.contains(tip.id) &&
+            !tip.createdAt.isBefore(since))
+          tip,
     ];
     return more.isEmpty ? tips : newestFirst([...tips, ...more]);
   }
