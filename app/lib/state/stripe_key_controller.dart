@@ -249,6 +249,47 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         repo, bandId, next.copyWith(songs: outcome?.songs ?? next.songs)));
   }
 
+  // --- The tip page ---
+
+  /// Every change of the tip page of band [bandId] of [data] is one [change],
+  /// in turn: a save of the details, a new tip link and another change of the
+  /// page are over by then, and what comes after sees what it did.
+  ///
+  /// [change] is given what the band has when its turn comes: its page with the
+  /// secret, and its tip link. It must not wait for the database without a
+  /// limit. Throws [BandGone] when the band was deleted or its account left this
+  /// device.
+  Future<T> changeTipPage<T>(
+    AccountDataRepository data,
+    String bandId,
+    Future<T> Function(RelayJar? page, String? secret, TipJar? link) change,
+  ) {
+    final notifier = ref.read(appStateProvider.notifier);
+    return _inTurn(() async {
+      final secret = await _pageSecret(data, bandId);
+      if (!notifier.hasBand(data, bandId)) throw const BandGone();
+      return change(
+          data.readRelayJar(bandId), secret, data.readTipJar(bandId));
+    }, data: data);
+  }
+
+  Future<String?> _pageSecret(AccountDataRepository data, String bandId) async {
+    try {
+      return await data.readRelaySecret(bandId);
+    } catch (_) {
+      // Locked keychain: the app still has the open band's.
+      return _isOpen(bandId) ? ref.read(appStateProvider).relaySecret : null;
+    }
+  }
+
+  /// The card button of the fan page follows a tip link that band [bandId] of
+  /// [data] got or lost outside of a turn, or in one that is over. Best effort,
+  /// like [_pointTipPageAt].
+  Future<void> followTipLink(AccountDataRepository data, String bandId) =>
+      _inTurn(
+          () => _pointTipPageAt(data, bandId, data.readTipJar(bandId)?.url),
+          data: data);
+
   /// The card button of the band's fan page follows the tip link. Best effort:
   /// the page keeps the old address until the next change otherwise.
   Future<void> _pointTipPageAt(
@@ -256,12 +297,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final jar = repo.readRelayJar(bandId);
     if (jar == null) return;
     try {
-      final secret = await repo.readRelaySecret(bandId);
+      final secret = await _pageSecret(repo, bandId);
       if (secret == null) return;
       await ref.read(relayClientProvider).updateJar(
             jar: jar,
             secret: secret,
-            artistName: _nameOf(repo, bandId),
+            artistName: nameOf(repo, bandId),
             message: jar.message,
             stripeUrl: url,
           );
@@ -520,11 +561,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final data = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
     final app = ref.read(appStateProvider);
-    final AppState(accountId: bandId, tipJar: jar, :relayJar) = app;
+    final AppState(accountId: bandId, tipJar: jar) = app;
     final atStripe =
         app.detailsAtStripeChange(name, currency, thankYouMessage);
     var requests = atStripe ? ref.read(stripeRequestsFactoryProvider)() : null;
-    final relay = relayJar == null ? null : ref.read(relayClientProvider);
 
     void mustStand() {
       if (!_signedIn(data) || !notifier.hasBand(data, bandId)) {
@@ -597,10 +637,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
         RelayJar? page() => data.readRelayJar(bandId)?.copyWith(
             artistName: name, currency: currency, message: thankYouMessage);
-        final updated = page();
-        if (updated != null && updated.jarId == relayJar?.jarId) {
-          if (app.relaySecret case final secret?) {
-            await relay!.updateJar(
+        if (page() case final updated?) {
+          if (await _pageSecret(data, bandId) case final secret?) {
+            await ref.read(relayClientProvider).updateJar(
               jar: updated,
               secret: secret,
               artistName: name,
@@ -1074,7 +1113,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     if (repo != null) await leftovers.closeDisconnect(repo.uid, bandId);
     if (onServer && stranded.isNotEmpty) {
       left = StripeLeftovers(
-          bandName: _nameOf(data, bandId),
+          bandName: nameOf(data, bandId),
           webhook: stranded.join(', '),
           livemode: connection.livemode);
     }
@@ -1093,7 +1132,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   /// What fans and the artist know the band as.
-  static String _nameOf(AccountDataRepository repo, String bandId) =>
+  static String nameOf(AccountDataRepository repo, String bandId) =>
       [
         repo.listBands().where((band) => band.id == bandId).firstOrNull?.name,
         repo.readTipJar(bandId)?.displayName,

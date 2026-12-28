@@ -60,6 +60,16 @@ void main() {
     }
   }
 
+  /// The limited wait for the database takes no time in [body].
+  Future<T> hurried<T>(Future<T> Function() body) => runZoned(body,
+      zoneSpecification: ZoneSpecification(
+          createTimer: (self, parent, zone, wait, done) => parent.createTimer(
+              zone,
+              wait == const Duration(seconds: 5)
+                  ? const Duration(milliseconds: 20)
+                  : wait,
+              done)));
+
   /// Two bands of one account, each with its own Stripe account and tip page.
   /// A is open.
   Future<_Scene> scene(WidgetTester tester,
@@ -774,6 +784,251 @@ void main() {
     });
   });
 
+  group('a change of the tip page and a save of the details:', () {
+    final button = Consumer(
+      builder: (context, ref, _) => TextButton(
+        onPressed: () => confirmAndRegenerateRelayJar(context, ref),
+        child: const Text('New tip page link'),
+      ),
+    );
+
+    Future<void> askForNewLink(WidgetTester tester) async {
+      await tester.tap(find.text('New tip page link'));
+      await turns(tester);
+    }
+
+    Future<void> confirm(WidgetTester tester) async {
+      await tester.tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+      await turns(tester);
+    }
+
+    Future<void> newRevolut(WidgetTester tester) async {
+      await tester.enterText(find.byType(TextField), 'newfoxes');
+      await tester.tap(find.byType(LtPrimaryButton));
+      await turns(tester);
+    }
+
+    Future<void> withoutPage(_Scene s) async {
+      await s.repo.clearRelayJar(a);
+      await s.repo.deleteRelaySecret(a);
+      s.live.remove('jar_$a');
+      await pumpEventQueue();
+      s.pages.clear();
+    }
+
+    final changes = <String,
+        ({
+      Widget page,
+      Future<void> Function(_Scene s)? before,
+      Future<void> Function(WidgetTester tester)? open,
+      Future<void> Function(WidgetTester tester) act,
+      String jarId,
+      String revolut,
+    })>{
+      '"New tip page link"': (
+        page: button,
+        before: null,
+        open: askForNewLink,
+        act: confirm,
+        jarId: 'jar_new',
+        revolut: 'rev_$a',
+      ),
+      'another payment method': (
+        page: const RelayMethodScreen(method: TipMethod.revolut),
+        before: null,
+        open: null,
+        act: newRevolut,
+        jarId: 'jar_$a',
+        revolut: 'newfoxes',
+      ),
+      'the first payment method': (
+        page: const RelayMethodScreen(method: TipMethod.revolut),
+        before: withoutPage,
+        open: null,
+        act: newRevolut,
+        jarId: 'jar_new',
+        revolut: 'newfoxes',
+      ),
+    };
+
+    /// The first of the two stops at its [n]th wait, and the other one starts.
+    Completer<void> stopAt(_Scene s, int n, Completer<void> here) {
+      final go = Completer<void>();
+      var waits = 0;
+      s.onWait = (what) async {
+        if (++waits != n) return;
+        s.stoppedAt = what;
+        here.complete();
+        await go.future;
+      };
+      return go;
+    }
+
+    /// Resolves to what went wrong. Not within [WidgetTester.runAsync]: the
+    /// database would mix up the order of its writes and those after a tap.
+    Future<Object?> startSaving(_Scene s) => s.phone.stripe
+        .saveDetails(
+            name: 'New Name', currency: 'usd', thankYouMessage: 'New thanks')
+        .then<Object?>((_) => null, onError: (Object e) => e);
+
+    /// Fans of A get to the one link that takes payments, on the one page that
+    /// A has, in the band's new words and currency.
+    Future<void> expectOnePage(_Scene s, String at,
+        {required String jarId, required String revolut}) async {
+      final now = await s.w.bandData();
+      final link = now['tipJar'] as Map;
+      expect(payable(s, 'A'), [link['paymentLinkId']], reason: at);
+      expect(link['currency'], 'usd', reason: at);
+      expect(s.live.keys, unorderedEquals([jarId, 'jar_$b']), reason: at);
+      final fans = s.live[jarId]!;
+      final methods = fans['methods'] as Map;
+      expect(methods['stripeUrl'], link['url'], reason: at);
+      expect(methods['revolutUsername'], revolut, reason: at);
+      expect(fans['currency'], 'usd', reason: at);
+      expect(fans['artistName'], 'New Name', reason: at);
+      expect(fans['message'], 'New thanks', reason: at);
+      final page = now['relayJar'] as Map;
+      expect(page['jarId'], jarId, reason: at);
+      expect(page['currency'], 'usd', reason: at);
+      expect(page['artistName'], 'New Name', reason: at);
+      expect(page['message'], 'New thanks', reason: at);
+      expect(page['revolutUsername'], revolut, reason: at);
+      expect(s.phone.app.relayJar!.toJson(), page, reason: at);
+    }
+
+    changes.forEach((what, change) {
+      Future<_Scene> opened(WidgetTester tester) async {
+        final s = await scene(tester);
+        if (change.before case final before?) {
+          await tester.runAsync(() => before(s));
+        }
+        await openPage(tester, s.phone, change.page);
+        await change.open?.call(tester);
+        return s;
+      }
+
+      testWidgets('$what at each wait of the save', (tester) async {
+        final stops = <String>[];
+        for (var n = 1;; n++) {
+          final s = await opened(tester);
+          final here = Completer<void>();
+          final go = stopAt(s, n, here);
+          final saving = startSaving(s);
+          await turns(tester);
+          if (!here.isCompleted) break;
+          await change.act(tester);
+          go.complete();
+          await turns(tester);
+          await turns(tester);
+          final at = 'at wait $n (${s.stoppedAt})';
+          stops.add(s.stoppedAt!);
+          expect(await saving, isNull, reason: at);
+          await expectOnePage(s, at,
+              jarId: change.jarId, revolut: change.revolut);
+          await expectBandBUntouched(s, at);
+          s.phone.container.dispose();
+        }
+        expect(stops, hasLength(change.before == null ? 7 : 6));
+      });
+
+      testWidgets('the save at each wait of $what', (tester) async {
+        final stops = <String>[];
+        for (var n = 1;; n++) {
+          final s = await opened(tester);
+          final here = Completer<void>();
+          final go = stopAt(s, n, here);
+          await change.act(tester);
+          if (!here.isCompleted) break;
+          final saving = startSaving(s);
+          await turns(tester);
+          go.complete();
+          await turns(tester);
+          await turns(tester);
+          final at = 'at wait $n (${s.stoppedAt})';
+          stops.add(s.stoppedAt!);
+          expect(await saving, isNull, reason: at);
+          await expectOnePage(s, at,
+              jarId: change.jarId, revolut: change.revolut);
+          await expectBandBUntouched(s, at);
+          s.phone.container.dispose();
+        }
+        expect(stops, isNotEmpty);
+      });
+    });
+
+    testWidgets('a save that ends while "New tip page link" still asks',
+        (tester) async {
+      final s = await scene(tester);
+      await openPage(tester, s.phone, button);
+      await askForNewLink(tester);
+      final saving = startSaving(s);
+      await turns(tester);
+      expect(await saving, isNull);
+      await confirm(tester);
+      await turns(tester);
+      await expectOnePage(s, 'asked', jarId: 'jar_new', revolut: 'rev_$a');
+    });
+
+    testWidgets('the page made at the end of the setup', (tester) async {
+      for (final saveFirst in [true, false]) {
+        final s = await scene(tester);
+        await tester.runAsync(() => _endOfSetup(s));
+        s.live.remove('jar_$a');
+        final here = Completer<void>();
+        final go = stopAt(s, 1, here);
+        late Future<Object?> saving;
+        Future<void> save() {
+          saving = startSaving(s);
+          return turns(tester);
+        }
+
+        if (saveFirst) await save();
+        await openPage(tester, s.phone, const OnboardingDoneScreen());
+        expect(here.isCompleted, isTrue);
+        if (!saveFirst) await save();
+        go.complete();
+        await turns(tester);
+        await turns(tester);
+        final at = 'the save first: $saveFirst';
+        expect(await saving, isNull, reason: at);
+        final link = (await s.w.bandData())['tipJar'] as Map;
+        expect((s.live['jar_new']!['methods'] as Map)['stripeUrl'], link['url'],
+            reason: at);
+        expect(payable(s, 'A'), [link['paymentLinkId']], reason: at);
+        s.phone.container.dispose();
+      }
+    });
+
+    testWidgets('another payment method right after a new tip link was taken over',
+        (tester) async {
+      final s = await scene(tester);
+      await openPage(tester, s.phone, const JarSetupScreen(recreate: true));
+      await tester.tap(find.byType(LtPrimaryButton));
+      await turns(tester);
+      final here = Completer<void>();
+      final go = Completer<void>();
+      s.onWait = (what) async {
+        if (what != 'updateJarProfile' || here.isCompleted) return;
+        here.complete();
+        await go.future;
+      };
+      await tester.tap(find.byType(LtPrimaryButton).last);
+      await turns(tester);
+      expect(here.isCompleted, isTrue);
+      await openPage(tester, s.phone,
+          const RelayMethodScreen(method: TipMethod.revolut));
+      await newRevolut(tester);
+      go.complete();
+      await turns(tester);
+      await turns(tester);
+      final link = (await s.w.bandData())['tipJar'] as Map;
+      expect(link['paymentLinkId'], isNot(s.oldLink));
+      expect(s.live['jar_$a']!['methods'],
+          {'stripeUrl': link['url'], 'revolutUsername': 'newfoxes'});
+    });
+  });
+
   group('a key that moves between two devices', () {
     final keyNew = fakeKey('cccc');
     const transfer = 'transfer-0123456789abcdef';
@@ -909,6 +1164,7 @@ void main() {
       final db = _Database();
       final d = await w.device(
           sessions: sessions, registry: _Registry(db, w.db), also: [
+        relayLinkNoticeProvider.overrideWith(_NoNotice.new),
         accountDataRepositoryProvider.overrideWith((ref) {
           final uid = ref.watch(
               accountsDirectoryProvider.select((d) => d.activeAccountId));
@@ -1091,6 +1347,32 @@ void main() {
       expect(s.d.app.displayName, 'New Name');
       expect(s.db.sent, contains('$a=New Name'));
     });
+
+    test('is silent: a new tip page and its end hold up no save',
+        () => hurried(() async {
+      final (:w, :d, :db) = await two();
+      final repo = d.container.read(accountDataRepositoryProvider);
+      final app = d.container.read(appStateProvider.notifier);
+      const page = RelayJar(
+          jarId: 'jar_new',
+          tipUrl: 'https://tip.live.tips/t/new',
+          artistName: 'Band A',
+          currency: 'eur',
+          createdAtMs: 1);
+      db.silent = true;
+      for (final change in [
+        () => app.setRelayJar(repo, a, page, 'secret_new'),
+        () => app.clearRelayJar(repo, a),
+      ]) {
+        final changing = d.stripe.changeTipPage(repo, a, (_, _, _) => change());
+        final seen =
+            d.stripe.changeTipPage(repo, a, (page, _, _) async => page?.jarId);
+        await changing.timeout(const Duration(seconds: 2));
+        expect(await seen, d.app.relayJar?.jarId);
+      }
+      expect(d.app.relayJar, isNull);
+      expect(active(w, 'A'), hasLength(1));
+    }));
 
     test('is silent: a disconnect and the calls after it come to an end',
         () async {
@@ -1914,16 +2196,6 @@ void main() {
         methods: ['stripe'],
         songs: [SongEntry(id: 'sng_a', title: 'Blackbird')]);
 
-    /// The limited wait for the database takes no time in [body].
-    Future<T> hurried<T>(Future<T> Function() body) => runZoned(body,
-        zoneSpecification: ZoneSpecification(
-            createTimer: (self, parent, zone, wait, done) => parent.createTimer(
-                zone,
-                wait == const Duration(seconds: 5)
-                    ? const Duration(milliseconds: 20)
-                    : wait,
-                done)));
-
     late _Database db;
 
     Future<StripeDevice> phone(StripeWorld w) async {
@@ -2180,6 +2452,69 @@ void main() {
     ], hasLength(2));
   });
 
+  testWidgets('without an account: another payment method right after a key was '
+      'pasted', (tester) async {
+    final w = StripeWorld()..stripe.allow(keyA, account: 'A');
+    final secure = FakeSecureStore();
+    late LocalStore local;
+    late ProviderContainer container;
+    final here = Completer<void>();
+    final go = Completer<void>();
+    late Map<String, dynamic> fans;
+    await tester.runAsync(() async {
+      local = await seededStore(accountId: 'acc_a', bandName: 'A');
+      await local.saveRelayJar(
+          'acc_a',
+          const RelayJar(
+              jarId: 'jar_a',
+              tipUrl: 'https://tip.live.tips/t/a',
+              artistName: 'A',
+              currency: 'eur',
+              revolutUsername: 'rev_a',
+              createdAtMs: 1));
+      await secure.writeRelaySecret('acc_a', 'secret_a');
+      container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(local),
+        secureStoreProvider.overrideWithValue(secure),
+        initialApiKeyProvider.overrideWithValue(null),
+        initialRelaySecretProvider.overrideWithValue('secret_a'),
+        stripeHttpClientProvider.overrideWithValue(w.stripe.client),
+        relayClientProvider.overrideWithValue(RelayClient(
+            auth: FakeRelayAuth(),
+            invoke: (name, args) async {
+              if (!here.isCompleted) {
+                here.complete();
+                await go.future;
+              }
+              fans = args['profile'] as Map<String, dynamic>;
+              return const {};
+            })),
+      ]);
+      container.listen(appStateProvider, (_, _) {});
+      await pumpEventQueue();
+    });
+    addTearDown(container.dispose);
+    final device = StripeDevice(container, local, secure);
+    await openPage(tester, device, const StripeKeyScreen());
+    await tester.enterText(find.byType(TextField).first, keyA);
+    await tester.pump();
+    await tester.tap(find.byType(LtPrimaryButton).last);
+    await turns(tester);
+    expect(here.isCompleted, isTrue);
+    await openPage(
+        tester, device, const RelayMethodScreen(method: TipMethod.revolut));
+    await tester.enterText(find.byType(TextField), 'newfoxes');
+    await tester.tap(find.byType(LtPrimaryButton));
+    await turns(tester);
+    go.complete();
+    await turns(tester);
+    expect(fans['methods'], {
+      'stripeUrl': local.readTipJar('acc_a')!.url,
+      'revolutUsername': 'newfoxes',
+    });
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('without an account: a pasted key and its link stay with the '
       'band they were pasted for', (tester) async {
     for (final page in [const StripeKeyScreen(), const ConnectScreen()]) {
@@ -2364,6 +2699,18 @@ class _Repository extends FirestoreRepository {
       _base.take(super.saveRelayJar(accountId, jar));
 
   @override
+  Future<void> writeRelaySecret(String accountId, String secret) =>
+      _base.take(super.writeRelaySecret(accountId, secret));
+
+  @override
+  Future<void> deleteRelaySecret(String accountId) =>
+      _base.take(super.deleteRelaySecret(accountId));
+
+  @override
+  Future<void> clearRelayJar(String accountId) =>
+      _base.take(super.clearRelayJar(accountId));
+
+  @override
   Future<void> saveBandSettings(String accountId, BandSettings band) =>
       _base.take(super.saveBandSettings(accountId, band), settings: true);
 }
@@ -2386,6 +2733,12 @@ class _Scene {
   /// What the fan pages were told.
   final pages = <_Call>[];
 
+  /// What fans see now, by page. A page that was deleted cannot be changed.
+  final live = <String, Map<String, dynamic>>{
+    'jar_${StripeWorld.band}': const {},
+    'jar_acc_two': const {},
+  };
+
   /// A call to the fan pages that the server refuses.
   String? failing;
 
@@ -2401,7 +2754,15 @@ class _Scene {
     pages.add((name: name, args: args));
     await _wait(name);
     if (name == failing) throw FakeFunctionsException('internal');
-    if (name != 'createJar') return const {};
+    final profile = args['profile'] as Map<String, dynamic>?;
+    if (name != 'createJar') {
+      final id = args['jarId'] as String;
+      if (!live.containsKey(id)) throw FakeFunctionsException('not-found');
+      if (name == 'deleteJar') live.remove(id);
+      if (name == 'updateJarProfile') live[id] = profile!;
+      return const {};
+    }
+    live['jar_new'] = profile!;
     return {
       'jarId': 'jar_new',
       'tipUrl': 'https://tip.live.tips/t/new',

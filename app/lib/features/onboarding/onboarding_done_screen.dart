@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
 import '../poster/poster_screen.dart';
@@ -79,28 +80,37 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
 
     if (wantsRelay && app.relayJar == null) {
       try {
-        final result = await relay.createJar(
-          artistName: draft!.name.isNotEmpty ? draft.name : app.displayName,
-          message: draft.thankYouMessage.isEmpty ? null : draft.thankYouMessage,
-          currency: draft.currency,
-          stripeUrl: app.tipJar?.url,
-          revolutUsername: revolut,
-          mobilepayBoxId: mobilepay,
-          monzoUsername: monzo,
-        );
-        if (!await notifier.setRelayJar(
-            repo, app.accountId, result.jar, result.secret)) {
+        final page = await ref
+            .read(stripeKeyProvider.notifier)
+            .changeTipPage(repo, app.accountId, (page, _, link) async {
+          if (page != null) return page;
+          final result = await relay.createJar(
+            artistName: draft!.name.isNotEmpty ? draft.name : app.displayName,
+            message:
+                draft.thankYouMessage.isEmpty ? null : draft.thankYouMessage,
+            currency: draft.currency,
+            stripeUrl: link?.url,
+            revolutUsername: revolut,
+            mobilepayBoxId: mobilepay,
+            monzoUsername: monzo,
+          );
+          if (await notifier.setRelayJar(
+              repo, app.accountId, result.jar, result.secret)) {
+            return result.jar;
+          }
           // A page without a band.
           await relay.deleteJar(jarId: result.jar.jarId, secret: result.secret);
-          if (mounted) _finish();
-          return;
-        }
+          throw const BandGone();
+        });
         if (!mounted) return;
         setState(() {
-          _url = result.jar.tipUrl;
+          _url = page.tipUrl;
           _connectedPage = true;
           _working = false;
         });
+        return;
+      } on BandGone {
+        if (mounted) _finish();
         return;
       } on RelayApiException catch (e) {
         // The relay answered and said no. "We couldn't reach live.tips"

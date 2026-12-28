@@ -917,14 +917,17 @@ class AppStateNotifier extends Notifier<AppState> {
   /// the jar itself to local prefs. Like [connect], a real account must not
   /// inherit demo/test tips from earlier play. False, with nothing saved, when
   /// the band is gone ([hasBand]).
+  ///
+  /// It does not wait for a database that does not answer: other changes of the
+  /// band wait for this one ([StripeKeyController.changeTipPage]).
   Future<bool> setRelayJar(AccountDataRepository repo, String accountId,
       RelayJar jar, String secret) async {
     if (!hasBand(repo, accountId)) return false;
-    await repo.writeRelaySecret(accountId, secret);
-    await repo.saveRelayJar(accountId, jar);
-    await repo.purgeSimulatedData(accountId);
+    await answeredSoon(repo.writeRelaySecret(accountId, secret));
+    await answeredSoon(repo.saveRelayJar(accountId, jar));
+    await answeredSoon(repo.purgeSimulatedData(accountId));
     if (repo.listBands().any((b) => b.id == accountId && b.name.isEmpty)) {
-      await _renameInRegistry(repo, accountId, jar.artistName);
+      await answeredSoon(_renameInRegistry(repo, accountId, jar.artistName));
     }
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret, demo: false);
@@ -947,12 +950,13 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   /// Forgets the relay jar on this device. Deleting it on the relay itself
-  /// (network DELETE) is the caller's job.
+  /// (network DELETE) is the caller's job. Like [setRelayJar], it does not wait
+  /// for a database that does not answer.
   Future<void> clearRelayJar(
       AccountDataRepository repo, String accountId) async {
     if (!hasBand(repo, accountId)) return;
-    await repo.deleteRelaySecret(accountId);
-    await repo.clearRelayJar(accountId);
+    await answeredSoon(repo.deleteRelaySecret(accountId));
+    await answeredSoon(repo.clearRelayJar(accountId));
     await repo.clearRelayLinkReplaced(accountId);
     ref.read(relayLinkNoticeProvider.notifier).refresh();
     if (state.accountId != accountId) return;

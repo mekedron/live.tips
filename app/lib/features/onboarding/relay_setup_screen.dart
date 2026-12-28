@@ -8,6 +8,7 @@ import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 
 /// Connected-mode helpers shared across the app. The dedicated relay setup
@@ -69,17 +70,15 @@ String? relayMethodHint(TipMethod method) => switch (method) {
 };
 
 /// Confirms, then replaces the connected-mode jar with a fresh one carrying
-/// the same profile — the shared "New tip page link" action behind Home and
-/// Settings. Deleting the old jar is best effort; failures surface as
-/// SnackBars.
+/// the profile the band has by then — the shared "New tip page link" action
+/// behind Home and Settings. Deleting the old jar is best effort; failures
+/// surface as SnackBars.
 Future<void> confirmAndRegenerateRelayJar(
   BuildContext context,
   WidgetRef ref,
 ) async {
   final app = ref.read(appStateProvider);
-  final old = app.relayJar;
-  final secret = app.relaySecret;
-  if (old == null || secret == null) return;
+  if (app.relayJar == null || app.relaySecret == null) return;
   // Taken now: another band can be open when the artist or the server has
   // answered.
   final repo = ref.read(accountDataRepositoryProvider);
@@ -130,26 +129,37 @@ Future<void> confirmAndRegenerateRelayJar(
   );
   final client = ref.read(relayClientProvider);
   try {
-    // Best effort: the old jar should die, but a fresh link matters more.
-    try {
-      await client.deleteJar(jarId: old.jarId, secret: secret);
-    } catch (_) {}
-    final result = await client.createJar(
-      artistName: old.artistName,
-      message: old.message,
-      currency: old.currency,
-      stripeUrl: app.tipJar?.url,
-      revolutUsername: old.hasRevolut ? old.revolutUsername : null,
-      mobilepayBoxId: old.hasMobilePay ? old.mobilepayBoxId : null,
-      monzoUsername: old.hasMonzo ? old.monzoUsername : null,
-    );
-    if (!await notifier.setRelayJar(
-        repo, app.accountId, result.jar, result.secret)) {
+    final replaced = await ref
+        .read(stripeKeyProvider.notifier)
+        .changeTipPage(repo, app.accountId, (old, secret, link) async {
+      // Removed on another device meanwhile.
+      if (old == null || secret == null) return false;
+      // Best effort: the old jar should die, but a fresh link matters more.
+      try {
+        await client.deleteJar(jarId: old.jarId, secret: secret);
+      } catch (_) {}
+      final result = await client.createJar(
+        artistName: old.artistName,
+        message: old.message,
+        // The card link takes only its own.
+        currency: link?.currency ?? old.currency,
+        stripeUrl: link?.url,
+        revolutUsername: old.hasRevolut ? old.revolutUsername : null,
+        mobilepayBoxId: old.hasMobilePay ? old.mobilepayBoxId : null,
+        monzoUsername: old.hasMonzo ? old.monzoUsername : null,
+      );
+      if (await notifier.setRelayJar(
+          repo, app.accountId, result.jar, result.secret)) {
+        return true;
+      }
       // A page without a band.
       await client.deleteJar(jarId: result.jar.jarId, secret: result.secret);
-      return;
-    }
+      return false;
+    });
+    if (!replaced) return;
     messenger.showSnackBar(SnackBar(content: Text(successMessage)));
+  } on BandGone {
+    // Deleted meanwhile, and its page with it.
   } on RelayApiException catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(e.friendlyMessage)));
   } on RelayNetworkException catch (e) {

@@ -68,7 +68,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     final app = ref.read(appStateProvider);
     final repo = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
-    final relay = ref.read(relayClientProvider);
+    final keys = ref.read(stripeKeyProvider.notifier);
     final oldJar = app.tipJar;
     final oldKey = app.apiKey;
     final replacing = app.hasStripe;
@@ -125,21 +125,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       }
 
       // Re-point the connected-mode tip page's card button at the new link.
-      final relayJar = app.relayJar;
-      final secret = app.relaySecret;
-      if (relayJar != null && secret != null) {
-        try {
-          await relay.updateJar(
-                jar: relayJar,
-                secret: secret,
-                artistName: jar.displayName,
-                message: relayJar.message,
-                stripeUrl: jar.url,
-              );
-        } catch (_) {
-          // Best effort — the page keeps the old URL until the next sync.
-        }
-      }
+      await keys.followTipLink(repo, app.accountId);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -169,8 +155,6 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
   Future<void> _disconnect() async {
     final app = ref.read(appStateProvider);
     final oldJar = app.tipJar;
-    final relayJar = app.relayJar;
-    final relaySecret = app.relaySecret;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -198,7 +182,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     // Stripe has answered.
     final repo = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
-    final relay = ref.read(relayClientProvider);
+    final keys = ref.read(stripeKeyProvider.notifier);
 
     setState(() {
       _busy = true;
@@ -215,21 +199,9 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
           // Best effort — forgetting the key locally matters more.
         }
       }
-      // Drop the card button from the connected-mode fan page.
-      if (relayJar != null && relaySecret != null) {
-        try {
-          await relay.updateJar(
-                jar: relayJar,
-                secret: relaySecret,
-                artistName: relayJar.artistName,
-                message: relayJar.message,
-                stripeUrl: null,
-              );
-        } catch (_) {
-          // Best effort — the card button goes on the next sync otherwise.
-        }
-      }
       await notifier.disconnectStripe(repo, app.accountId);
+      // Drop the card button from the connected-mode fan page.
+      await keys.followTipLink(repo, app.accountId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
