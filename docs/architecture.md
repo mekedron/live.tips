@@ -41,8 +41,10 @@ Two limits this buys us, and they set the poll interval:
   approach the floor. This is why the default interval is 4 s and not 1 s.
 
 1. **Prime:** fetch the newest event id of the polled types → that's the cursor.
-   (If the account has none, fall back to `created[gte] = session start − 60 s`
-   so device clock drift can't hide tips.)
+   Without one, polls read everything with `created[gte] = session start − 60 s`
+   (device clocks drift), paging back with `starting_after`. That is the case
+   when the account has no events, when the newest one is from inside that
+   window, and when Stripe could not be asked.
 2. **Tick (every 2–15 s, configurable):** `GET /v1/events?types[]=…&
    ending_before=<cursor>` returns only events newer than the cursor.
    Advance the cursor, keep paging while `has_more`.

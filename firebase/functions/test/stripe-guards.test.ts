@@ -175,6 +175,22 @@ describe("listEvents: the live feed through the proxy", () => {
     ]);
     expect(JSON.stringify(result)).not.toMatch(/private@example|Private Person/);
   });
+
+  it("pages back through a window of time", async () => {
+    await seedConnection();
+    let asked = "";
+    vi.stubGlobal("fetch", (async (url: RequestInfo | URL) => {
+      asked = decodeURIComponent(String(url));
+      return json(200, { has_more: false, data: [] });
+    }) as typeof fetch);
+
+    await stripeProxyHandler(signedIn({
+      bandId: BAND, op: "listEvents", params: { startingAfter: "evt_9", createdGte: 1_700_000_000, limit: 100 },
+    }));
+
+    expect(asked).toContain("starting_after=evt_9");
+    expect(asked).toContain("created[gte]=1700000000");
+  });
 });
 
 describe("createTipJar: a new tip link through the proxy", () => {
