@@ -97,8 +97,8 @@ class StripeTipSource extends TipSource {
       {String? resumeCursor, bool backfill = false}) async {
     // Before Stripe is asked: the set goes on when the request fails, and its
     // polls must not reach back past its start.
-    final from = _createdGte =
-        sessionStart.toUtc().millisecondsSinceEpoch ~/ 1000 - 60;
+    final start = sessionStart.toUtc().millisecondsSinceEpoch ~/ 1000;
+    _createdGte = start - 60;
     if (resumeCursor != null) {
       _cursor = resumeCursor;
       return;
@@ -108,11 +108,12 @@ class StripeTipSource extends TipSource {
     // tip that arrived while the app was dead is not.
     if (backfill) return;
     // Fresh start: anchor on the newest existing event so we only see what
-    // happens after "Start". One from inside the window can be a tip of this
-    // set, paid before a slow answer came: then the window decides.
+    // happens after "Start". One from after the start is a tip of this set,
+    // paid before a slow answer came: then the window decides. No margin here,
+    // or every set would count a tip from just before it.
     final page = await _requests.listTipEvents(limit: 1);
     final newest = page.events.firstOrNull;
-    if (newest != null && newest.created < from) _cursor = newest.id;
+    if (newest != null && newest.created < start) _cursor = newest.id;
   }
 
   @override

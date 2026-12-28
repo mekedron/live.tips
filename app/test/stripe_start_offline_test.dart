@@ -225,6 +225,15 @@ void main() {
       expect(await poll(), ['cs_early']);
     });
 
+    test('a tip from just before a start that Stripe answers is not counted',
+        () async {
+      pay(w.stripe, 'cs_test_tip', 'plink_1', at: startedAt - 30);
+      await source.prime(start);
+      expect(await poll(), isEmpty);
+      pay(w.stripe, 'cs_1', 'plink_1', at: startedAt + 5);
+      expect(await poll(), ['cs_1']);
+    });
+
     test('a start that Stripe answers begins after the newest event',
         () async {
       pay(w.stripe, 'cs_too_old', 'plink_1', at: startedAt - 600);
