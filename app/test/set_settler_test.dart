@@ -8,6 +8,7 @@ import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/stopped_set.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/set_settler.dart';
 import 'package:live_tips/widgets/live_session_banner.dart';
 
@@ -130,6 +131,39 @@ void main() {
         expect(a.container.read(stoppedSetsProvider), isEmpty);
         a.close();
       }
+    });
+
+    offlineTest('counts at once for signing out and a new profile, and not for '
+        'deleting', (w) async {
+      final a = await w.device('dev_a');
+      a.container.listen(activeSessionProvider, (_, _) {});
+      final app = a.container.read(appStateProvider.notifier);
+      await a.goLive();
+      expect(app.accountActionBlockAfterStop, AccountActionBlock.localSession);
+      a.firestore.offline();
+      await a.stop();
+      expect(app.accountActionBlockAfterStop, isNull);
+      expect(app.accountActionBlock, AccountActionBlock.remoteSession);
+
+      // A set of another device still refuses.
+      await w.live.update({'sessionId': 'ses_other'});
+      await w.wait();
+      expect(app.accountActionBlockAfterStop, AccountActionBlock.remoteSession);
+    });
+
+    offlineTest('leaves nothing behind when the artist signs out during it',
+        (w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      a.firestore.silence = Completer<void>();
+      unawaited(a.controller.stop());
+      await w.wait(const Duration(seconds: 1));
+      expect(a.store.readStoppedSets(), hasLength(1));
+      await a.container.read(_forget(uid).future);
+      expect(a.store.readStoppedSets(), isEmpty);
+      await w.wait(const Duration(seconds: 15));
+      expect(a.store.readStoppedSets(), isEmpty);
+      expect(a.store.readActiveSession(band), isNull);
     });
 
     offlineTest('with internet takes the same way, at once', (w) async {
@@ -288,6 +322,13 @@ void main() {
       expect((await w.setData('ses_1'))!['endedAt'],
           _after(6).millisecondsSinceEpoch);
       expect(await w.listOf('ses_1'), ['cs_1']);
+
+      // An end that is there may be the one of a device that took over.
+      await skeleton(w, end: _after(5), tips: [card('cs_1', at: _after(2))]);
+      await settlerOf(a).add(_stopped(9));
+      await w.wait();
+      expect((await w.setData('ses_1'))!['endedAt'],
+          _after(5).millisecondsSinceEpoch);
     });
 
     offlineTest('goes with its band, writing nothing', (w) async {

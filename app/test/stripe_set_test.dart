@@ -5,6 +5,7 @@ import 'package:live_tips/data/stripe/stripe_catch_up.dart';
 import 'package:live_tips/data/stripe/stripe_hook_api.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/stopped_set.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/state/cloud_session_coordinator.dart';
 import 'package:live_tips/state/providers.dart';
@@ -30,11 +31,12 @@ void main() {
   /// What the server answers to the next hand-overs.
   late Future<int> Function() answer;
 
-  void paid(String id) => w.stripe.events.insert(0, {
+  void paid(String id, {int secondsAgo = 0}) => w.stripe.events.insert(0, {
         'account': 'A',
         'id': 'evt_$id',
         'type': 'checkout.session.completed',
-        'created': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        'created':
+            DateTime.now().millisecondsSinceEpoch ~/ 1000 - secondsAgo,
         'data': {
           'object': {
             'id': id,
@@ -61,7 +63,8 @@ void main() {
     answer = () async => 0;
     session = LiveSession(
       id: 'set_1',
-      startedAt: DateTime.now(),
+      // Stripe counts whole seconds.
+      startedAt: DateTime.now().subtract(const Duration(seconds: 1)),
       currency: 'eur',
       goalMinor: 10000,
       tips: [],
@@ -148,6 +151,82 @@ void main() {
     await set_.pollNow();
     await pumpEventQueue();
     expect(source.cursor, isNull);
+  });
+
+  StoppedSet earlier(List<Tip> tips) => StoppedSet(
+        uid: StripeWorld.uid,
+        bandId: StripeWorld.band,
+        led: true,
+        serverKeepsCards: true,
+        session: LiveSession(
+          id: 'set_0',
+          startedAt: session.startedAt.subtract(const Duration(hours: 1)),
+          endedAt: session.startedAt.subtract(const Duration(seconds: 1)),
+          currency: 'eur',
+          goalMinor: 10000,
+          tips: tips,
+        ),
+      );
+  Tip tip(String id) => Tip(
+        id: id,
+        amountMinor: 500,
+        currency: 'eur',
+        createdAt: session.startedAt,
+        livemode: false,
+      );
+
+  test('a tip from before the set comes to the stage when the server has put '
+      'it into the set, and not before', () async {
+    paid('cs_early', secondsAgo: 20);
+    paid('cs_1');
+    await set_.pollNow();
+    await pumpEventQueue();
+    expect(onStage, ['cs_1']);
+    expect(handed.single, ['cs_early', 'cs_1']);
+
+    await w
+        .bandDoc()
+        .collection('sessions')
+        .doc('set_1')
+        .collection('tips')
+        .doc('cs_early')
+        .set(tip('cs_early').toJson());
+    await pumpEventQueue();
+    expect(onStage, ['cs_1', 'cs_early']);
+  });
+
+  test('the server gets a tip from before the set only when it knows the end '
+      'of the set before', () async {
+    final settler = phone.container.read(setSettlerProvider);
+    await settler.add(earlier([]), hold: true);
+    paid('cs_1');
+    await set_.pollNow();
+    await pumpEventQueue();
+    expect(handed.single, ['cs_1']);
+
+    paid('cs_early', secondsAgo: 20);
+    await set_.pollNow();
+    await pumpEventQueue();
+    expect(handed, hasLength(1));
+
+    await phone.container
+        .read(localStoreProvider)
+        .removeStoppedSet(StripeWorld.uid, 'set_0');
+    await set_.pollNow();
+    await pumpEventQueue();
+    expect(handed.last, ['cs_early']);
+  });
+
+  test('a tip another set has does not come to the stage, whatever the clocks '
+      'say', () async {
+    await phone.container
+        .read(setSettlerProvider)
+        .add(earlier([tip('cs_theirs')]), hold: true);
+    paid('cs_theirs');
+    paid('cs_1');
+    await set_.pollNow();
+    await pumpEventQueue();
+    expect(onStage, ['cs_1']);
   });
 
   test('"Stop" takes along the tip the server stored a moment before',

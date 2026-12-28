@@ -14,6 +14,7 @@ import '../domain/tip_method.dart';
 import 'auth_providers.dart';
 import 'cloud_session_coordinator.dart';
 import 'providers.dart';
+import 'session_coordinator.dart';
 
 /// Finishes sets that were stopped on this device: ends them in the account,
 /// writes their final list and lets the server put every tip where it belongs
@@ -55,6 +56,17 @@ class SetSettler {
   /// Whether this device stopped the set [sessionId] of account [uid].
   bool holds(String uid, String sessionId) =>
       _store.hasStoppedSet(uid, sessionId);
+
+  Iterable<StoppedSet> _of(String uid, String bandId) => _store
+      .readStoppedSets()
+      .where((set) => set.uid == uid && set.bandId == bandId);
+
+  /// Whether a stopped set of the band is not finished yet.
+  bool waits(String uid, String bandId) => _of(uid, bandId).isNotEmpty;
+
+  /// The tips of the band's stopped sets that are not finished yet.
+  Set<String> tipsOf(String uid, String bandId, {required String except}) =>
+      tipsOfOtherSets(_of(uid, bandId).map((set) => set.session), except);
 
   /// Keeps [set]. With [hold] nothing is done with it before [release].
   Future<void> add(StoppedSet set, {bool hold = false}) async {
@@ -176,8 +188,11 @@ class SetSettler {
 
       final there = setSnap.data();
       final thereEnd = (there?['endedAt'] as num?)?.toInt();
+      // Once another set has begun, nobody can tell any more whether a device
+      // took over from this one. Then the end that is there stays.
       final wrong = thereEnd != null &&
           set.led &&
+          named &&
           !elsewhere &&
           thereEnd < session.endedAt!.millisecondsSinceEpoch;
       if (thereEnd != null && !wrong) {

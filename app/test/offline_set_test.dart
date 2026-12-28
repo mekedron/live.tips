@@ -123,9 +123,14 @@ void main() {
 
     offlineTest(
         'the account runs another set by then: this one ends where that one '
-        'began, and is finished when it holds a tip', (w) async {
-      for (final withTip in [true, false]) {
-        final a = await w.device('dev_$withTip');
+        'began, and is finished when it holds a tip or a fan paid during it',
+        (w) async {
+      for (final (withTip, fanPaid) in [
+        (true, false),
+        (false, true),
+        (false, false),
+      ]) {
+        final a = await w.device('dev_${withTip}_$fanPaid');
         a.firestore.offline();
         await a.goLive();
         final id = a.stage!.session.id;
@@ -137,9 +142,17 @@ void main() {
         a.stage!.session.addTip(
             card('cs_later', at: DateTime.now().add(OfflineWorld.second)));
         await w.live.set(otherSet(startedAtMs: began));
+        // One from before the set, and one that has a set, are no reason.
+        final general = w.db.collection('users/$uid/bands/$band/relayTips');
+        await general.doc('before').set({'unassignedAtMs': 5});
+        await general.doc('placed').set({'createdAt': began - 1});
+        if (fanPaid) {
+          await general.doc('during').set({'unassignedAtMs': began - 1});
+        }
 
         a.firestore.online();
         await w.wait(const Duration(seconds: 20));
+        await general.doc('during').delete();
         expect(a.stage, isNull);
         expect(a.store.readActiveSession(band), isNull);
         expect(a.store.readStoppedSets(), isEmpty);
@@ -149,6 +162,10 @@ void main() {
           expect((await w.setData(id))!['endedAt'], began);
           expect(await w.listOf(id), ['cs_mine']);
           expect(a.settled.map((s) => s['sessionId']), [id]);
+        } else if (fanPaid) {
+          expect((await w.setData(id))!['endedAt'], began);
+          expect(a.settled.map((s) => s['sessionId']), [id],
+              reason: 'the server moves the tip into the set');
         } else {
           expect(await w.setData(id), isNull);
           expect(a.settled, isEmpty);

@@ -1147,6 +1147,16 @@ class AppStateNotifier extends Notifier<AppState> {
     return _sessionBlock;
   }
 
+  /// [accountActionBlock] for signing out and for a new profile. A set that was
+  /// stopped on this device counts as stopped there, as for the Join banner,
+  /// also while the account has not heard of it. What deletes something waits.
+  AccountActionBlock? get accountActionBlockAfterStop {
+    final block = accountActionBlock;
+    if (block != AccountActionBlock.remoteSession) return block;
+    final running = ref.read(activeSessionProvider).value?.sessionId;
+    return ref.read(stoppedSetsProvider).contains(running) ? null : block;
+  }
+
   bool get accountActionsBlocked => accountActionBlock != null;
 
   /// Why the active profile can't be SWAPPED right now, or null when it can.
@@ -1283,7 +1293,7 @@ class AppStateNotifier extends Notifier<AppState> {
   /// already in progress, not a new one. Returns null when refused (a live
   /// session), or when the account was deleted at that moment.
   Future<BandAccount?> createFirstBand() async {
-    if (accountActionsBlocked) return null;
+    if (accountActionBlockAfterStop != null) return null;
     String active() => ref.read(accountsDirectoryProvider).activeAccountId;
     final owner = active();
     final account = await _mintBand();

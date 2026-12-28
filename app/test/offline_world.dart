@@ -58,6 +58,9 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// 37 s after the internet had returned.
   bool deaf = false;
 
+  /// Reading a band's sets from the server fails.
+  bool setsUnread = false;
+
   int transactions = 0;
   final _live = <StreamController<DocumentSnapshot<Map<String, dynamic>>>>[];
 
@@ -105,7 +108,9 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   @override
   CollectionReference<Map<String, dynamic>> collection(
           String collectionPath) =>
-      inner.collection(collectionPath);
+      setsUnread && collectionPath.endsWith('/sessions')
+          ? throw firestoreError('unavailable')
+          : inner.collection(collectionPath);
 
   @override
   WriteBatch batch() => inner.batch();
@@ -258,11 +263,15 @@ class ScriptedStripe extends TipSource {
     primed.add((startedAt: startedAt, backfill: backfill));
   }
 
+  /// As the real one: until they are accepted, the next poll has them again.
   @override
-  Future<List<Tip>> pollNew() async {
-    final fresh = [...next];
-    next.clear();
-    return fresh;
+  Future<List<Tip>> pollNew() async => _polled = [...next];
+  List<Tip> _polled = const [];
+
+  @override
+  void accept([TipPoll? poll]) {
+    next.removeWhere(_polled.contains);
+    _polled = const [];
   }
 
   @override

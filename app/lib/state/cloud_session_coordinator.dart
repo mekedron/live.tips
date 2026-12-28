@@ -191,6 +191,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _sawOwnSession = false;
     _claimed = false;
 
+    // The band's other sets are known by the time a tip of theirs comes along.
+    _repo.readSessionHistory(_bandId);
+
     // What the device kept for "Resume session" until now.
     final kept = _repo.readActiveSession(_bandId);
     final keptCursor = _repo.readActiveCursor(_bandId);
@@ -306,7 +309,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         endedAtMs == null || endedAtMs <= 0
             ? DateTime.now()
             : DateTime.fromMillisecondsSinceEpoch(endedAtMs));
-    if (seen || ended.tips.isNotEmpty) {
+    if (seen || ended.tips.isNotEmpty || await _fanPaidDuring(ended)) {
       await _settler.add(StoppedSet(
         uid: _uid,
         bandId: _bandId,
@@ -316,6 +319,24 @@ class CloudSessionCoordinator implements SessionCoordinator {
       ));
     }
     await _repo.clearActiveSession(_bandId);
+  }
+
+  /// Whether the server keeps a tip that was paid during [set] and is in no set.
+  Future<bool> _fanPaidDuring(LiveSession set) async {
+    try {
+      final found = await _db
+          .collection('users/$_uid/bands/$_bandId/relayTips')
+          .where('unassignedAtMs',
+              isGreaterThanOrEqualTo: set.startedAt.millisecondsSinceEpoch,
+              isLessThanOrEqualTo: set.endedAt!.millisecondsSinceEpoch)
+          .limit(1)
+          .get(const GetOptions(source: Source.server))
+          .timeout(kTransactionPatience);
+      return found.docs.isNotEmpty;
+    } catch (e) {
+      debugPrint('cloud session: general list not read: ${e.runtimeType}');
+      return false;
+    }
   }
 
   /// The start/resume transaction on `live/current`: exactly one device gets
@@ -648,14 +669,20 @@ class CloudSessionCoordinator implements SessionCoordinator {
       _pollOk();
       if (_handOver case final handOver?) {
         // On this stage at once. The session knows a tip by its id, so the
-        // copy that comes back from the server is not a second one.
-        if (fresh.isNotEmpty) _events.onTips(fresh);
+        // copy that comes back from the server is not a second one. One from
+        // before the set waits for that copy: the server knows whether another
+        // set still ran then.
+        final others = _tipsOfOtherSets(fresh);
+        final ours = [
+          for (final tip in fresh)
+            if (!others.contains(tip.id) && !_paidBeforeSet(tip)) tip,
+        ];
+        if (ours.isNotEmpty) _events.onTips(ours);
         // Not waited for: a slow server must not keep the next poll, and with
         // it the next tip, from the stage.
         unawaited(_deliver(handOver));
       } else {
-        _source.accept();
-        _publish(fresh);
+        await _keepOurs(fresh);
       }
     } catch (e) {
       if (e is StripeApiException && e.isRateLimited) _skipTicks = 3;
@@ -663,6 +690,87 @@ class CloudSessionCoordinator implements SessionCoordinator {
     } finally {
       _polling = false;
     }
+  }
+
+  // --- Tips of other sets ---
+  //
+  // A poll reaches back a minute before the set, because the device's clock can
+  // be wrong. So it can bring a tip that another set of the band already has.
+
+  /// Which of [tips] another set of the band has, as far as this device knows.
+  Set<String> _tipsOfOtherSets(List<Tip> tips) => tips.isEmpty
+      ? const {}
+      : {
+          ...tipsOfOtherSets(_repo.readSessionHistory(_bandId), _sessionId),
+          ..._settler.tipsOf(_uid, _bandId, except: _sessionId),
+        };
+
+  bool _paidBeforeSet(Tip tip) {
+    final start = _session?.startedAt.millisecondsSinceEpoch ?? 0;
+    final report = _source.lastPoll?.reports
+        .where((report) => report.tip.id == tip.id)
+        .firstOrNull;
+    return (report?.paidAtMs ?? tip.createdAt.millisecondsSinceEpoch) < start;
+  }
+
+  /// Polled tips this device has written into the set.
+  final Set<String> _published = {};
+
+  /// For a band whose card tips this device writes itself. One from before the
+  /// set is only taken when the server has shown that no other set has it: a
+  /// device that has just started may not know the band's sets yet. Until then
+  /// the poll's position stays, so that the next poll brings it again.
+  Future<void> _keepOurs(List<Tip> fresh) async {
+    final others = _tipsOfOtherSets(fresh);
+    final ours = [
+      for (final tip in fresh)
+        if (!others.contains(tip.id) && !_published.contains(tip.id)) tip,
+    ];
+    final early = [for (final tip in ours) if (_paidBeforeSet(tip)) tip];
+    var sure = true;
+    if (early.isNotEmpty) {
+      try {
+        final elsewhere = await _tipsOfRecentSets();
+        ours.removeWhere((tip) => elsewhere.contains(tip.id));
+      } catch (e) {
+        debugPrint('cloud session: other sets not read: ${e.runtimeType}');
+        ours.removeWhere(early.contains);
+        sure = false;
+      }
+      if (_disposed) return;
+    }
+    if (sure) _source.accept();
+    _publish(ours);
+    _published.addAll([for (final tip in ours) tip.id]);
+  }
+
+  /// The tips of the band's last other sets, from the server.
+  Future<Set<String>> _tipsOfRecentSets() async {
+    const fromServer = GetOptions(source: Source.server);
+    final page = await _db
+        .collection('users/$_uid/bands/$_bandId/sessions')
+        .orderBy('startedAt', descending: true)
+        .limit(5)
+        .get(fromServer)
+        .timeout(kTransactionPatience);
+    final ids = <String>{};
+    for (final doc in page.docs) {
+      if (doc.id == _sessionId) continue;
+      final data = doc.data();
+      if (data['endedAt'] != null) {
+        for (final tip in data['tips'] as List? ?? const []) {
+          if (tip is Map && tip['id'] is String) ids.add(tip['id'] as String);
+        }
+      } else {
+        // Without an end its list is empty, and its tips are one level down.
+        final tips = await doc.reference
+            .collection('tips')
+            .get(fromServer)
+            .timeout(kTransactionPatience);
+        ids.addAll([for (final tip in tips.docs) tip.id]);
+      }
+    }
+    return ids;
   }
 
   /// Tips the server has been offered, and when it may be offered them again.
@@ -680,6 +788,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
     // What this poll found on top of a delivery under way comes with the next.
     if (poll == null || _delivering) return;
     if (poll.reports.isEmpty) return _source.accept(poll);
+    // The server puts a tip from before this set into the set that ran then. It
+    // cannot while it does not know when that one ended.
+    if (_settler.waits(_uid, _bandId) &&
+        poll.reports.any((report) => _paidBeforeSet(report.tip))) {
+      return;
+    }
     final ids = {for (final report in poll.reports) report.tip.id};
     if (_offered.containsAll(ids) && _nowMs < _offerAgainAtMs) return;
     _offered.addAll(ids);
@@ -1009,7 +1123,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
     if (!durable) {
       // The settler writes the final list, which IS the history entry — no
       // repository append, or the night doubles.
-      await _settler.add(record(), hold: true);
+      // Unless a sign-out has emptied this device meanwhile.
+      if (_settler.holds(_uid, session.id)) {
+        await _settler.add(record(), hold: true);
+      }
       await _repo.clearActiveSession(_bandId);
       _settler.release(session.id);
       return;
