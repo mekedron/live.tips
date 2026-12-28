@@ -337,6 +337,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         _show(newestFirst([...?_lastRead?.tips, ..._storedTips()]));
       });
 
+  /// The card tips to list. Without Stripe nobody is asked, and they are the
+  /// stored ones of the open band.
+  List<Tip> _cardTips(AppState app) =>
+      app.demo || app.hasStripe ? _tips : _storedTips();
+
   /// What stands above the list when Stripe could not be asked.
   Widget? _line() {
     final app = ref.watch(appStateProvider);
@@ -399,9 +404,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         )
         .toSet();
     // Demo mode has no real key but still previews the Stripe tab (with its
-    // own explanatory empty state below); a real, key-less account gets no
-    // tab at all — there's nothing to fetch and nothing archived locally.
-    final showTips = app.demo || app.hasStripe;
+    // own explanatory empty state below). Without Stripe the tab lists what is
+    // stored, and goes when that is nothing.
+    final cardTips = _cardTips(app);
+    final showTips = app.demo || app.hasStripe || cardTips.isNotEmpty;
     if (_relayTabs.contains(_tab) && !relayTabs.contains(_tab)) {
       _tab = _HistoryTab.sessions; // the tab just vanished under us
     }
@@ -664,12 +670,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                       ? 'Stripe'
                       : context.s.t('history.tab_tips'),
                   demo: app.demo,
-                  relayOnly: !app.demo && !app.hasStripe,
-                  tips: _tips,
-                  loading: _loading,
-                  hasMore: _hasMore,
-                  line: _line(),
-                  moreFailed: _moreFailed,
+                  tips: _cardTips(app),
+                  loading: app.hasStripe && _loading,
+                  hasMore: app.hasStripe && _hasMore,
+                  line: app.hasStripe ? _line() : null,
+                  moreFailed: app.hasStripe && _moreFailed,
                   onLoadMore: _loadMore,
                 )
               else if (_tabMethod(_tab) case final method?)
@@ -730,24 +735,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         ),
       ];
     }
-    if (!app.hasStripe) {
-      // Relay-only: there's no Stripe account to list tips from.
-      return [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Text(
-            context.s.t('history.relay_only_tabs'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: kFontBody,
-              fontSize: 13.5,
-              height: 1.5,
-              color: c.textSecondary,
-            ),
-          ),
-        ),
-      ];
-    }
+    if (!app.hasStripe) return _dayGroupedTiles(_cardTips(app));
     final line = _line();
     if (_tips.isEmpty && line != null) return [line];
     if (_tips.isEmpty && !_loading && !_hasMore) {
@@ -1018,7 +1006,6 @@ class _TipsTable extends StatelessWidget {
   const _TipsTable({
     required this.title,
     required this.demo,
-    required this.relayOnly,
     required this.tips,
     required this.loading,
     required this.hasMore,
@@ -1031,9 +1018,6 @@ class _TipsTable extends StatelessWidget {
   final String title;
 
   final bool demo;
-
-  /// Connected-mode jar without a Stripe key: no account to list from.
-  final bool relayOnly;
   final List<Tip> tips;
   final bool loading;
   final bool hasMore;
@@ -1062,19 +1046,6 @@ class _TipsTable extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
                 context.s.t('history.demo_no_stripe_inline'),
-                style: TextStyle(
-                  fontFamily: kFontBody,
-                  fontSize: 13.5,
-                  height: 1.5,
-                  color: c.textSecondary,
-                ),
-              ),
-            )
-          else if (relayOnly)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                context.s.t('history.relay_only_below'),
                 style: TextStyle(
                   fontFamily: kFontBody,
                   fontSize: 13.5,

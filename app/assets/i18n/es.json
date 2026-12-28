@@ -77,8 +77,6 @@
   "history.load_more": "Cargar más",
   "history.relay_empty": "Las propinas por {method} aparecerán aquí después de tu próxima sesión en directo.",
   "history.relay_note": "Comunicadas por los fans en tu página de propinas, no son pagos confirmados.",
-  "history.relay_only_below": "Tus propinas de Revolut, MobilePay y Monzo están en la tabla de abajo. Conecta una cuenta de Stripe para aceptar también propinas con tarjeta.",
-  "history.relay_only_tabs": "Tus propinas de Revolut, MobilePay y Monzo están en sus propias pestañas. Conecta una cuenta de Stripe para aceptar también propinas con tarjeta.",
   "history.retry": "Reintentar",
   "history.session_meta": "{date} · {count} propinas · {duration}",
   "history.session_no_tips": "No hubo propinas en esta sesión.",

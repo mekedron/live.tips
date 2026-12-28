@@ -143,9 +143,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     });
     // A profile with no payment method still gets the shell — that is the
     // whole point (see SetupHomeScreen): the switcher, Settings and sign-out
-    // must stay reachable from every "nothing set up yet" state. History and
-    // the poster have nothing to show for such a profile, so they step aside
-    // until there is a jar to show.
+    // must stay reachable from every "nothing set up yet" state. The poster
+    // has nothing to show for such a profile, so it steps aside until there is
+    // a jar to show, and History does until there is a tip.
     final connected = ref.watch(appStateProvider.select((s) => s.connected));
     // While the active profile is still resolving we do NOT yet know whether it
     // has a payment method, so we must not render SetupHomeScreen: that is the
@@ -172,7 +172,11 @@ class _AppShellState extends ConsumerState<AppShell> {
             for (final t in ShellTab.navTabs)
               if (t != ShellTab.requests || requestsEnabled) t,
           ]
-        : const [ShellTab.home, ShellTab.settings];
+        : [
+            ShellTab.home,
+            if (watchHasStoredTips(ref)) ShellTab.history,
+            ShellTab.settings,
+          ];
     final tab = tabs.contains(_tab) ? _tab : ShellTab.home;
     final stack = IndexedStack(
       index: tab.index,
@@ -290,7 +294,7 @@ class _BottomTabBar extends StatelessWidget {
   final ShellTab tab;
 
   /// The nav items to show — the full set, or Home + Settings while this
-  /// profile has no payment method yet.
+  /// profile has no payment method, with History when it has tips.
   final List<ShellTab> tabs;
 
   /// The tabs with something unread behind them.

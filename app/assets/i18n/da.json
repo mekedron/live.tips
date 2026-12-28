@@ -77,8 +77,6 @@
   "history.load_more": "Indlæs flere",
   "history.relay_empty": "Drikkepenge fra {method} dukker op her efter din næste live-session.",
   "history.relay_note": "Meldt af fans på din drikkepengeside — ikke bekræftede betalinger.",
-  "history.relay_only_below": "Dine Revolut-, MobilePay- og Monzo-drikkepenge er i tabellen nedenfor. Forbind en Stripe-konto for også at tage imod kortdrikkepenge.",
-  "history.relay_only_tabs": "Dine Revolut-, MobilePay- og Monzo-drikkepenge har deres egne faner. Forbind en Stripe-konto for også at tage imod kortdrikkepenge.",
   "history.retry": "Prøv igen",
   "history.session_meta": "{date} · {count} drikkepenge · {duration}",
   "history.session_no_tips": "Ingen drikkepenge i denne session.",
