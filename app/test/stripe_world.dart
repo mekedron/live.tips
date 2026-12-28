@@ -191,13 +191,12 @@ class FakeStripe {
           'livemode': key.startsWith('rk_live_'),
         });
       case ('GET', 'events', null):
-        return _eventsPage([for (final e in events) if (listed(e)) e],
+        return _page('event', [for (final e in events) if (listed(e)) e],
             request.url.queryParameters);
       case ('GET', 'checkout/sessions', null):
-        return (200, {
-          'data': [for (final s in sessions) if (listed(s)) s],
-          'has_more': false,
-        });
+        return _page('checkout.session', [
+          for (final s in sessions) if (listed(s)) s,
+        ], request.url.queryParameters);
       case ('GET', 'charges', null):
         return (200, {
           'data': [for (final c in charges) if (listed(c)) c],
@@ -213,8 +212,8 @@ class FakeStripe {
   /// One page of [all], which is newest first, the way Stripe cuts it:
   /// `ending_before` gives the events right after that one, everything else
   /// starts at the newest.
-  static (int, Map<String, dynamic>) _eventsPage(
-      List<Map<String, dynamic>> all, Map<String, String> query) {
+  static (int, Map<String, dynamic>) _page(
+      String what, List<Map<String, dynamic>> all, Map<String, String> query) {
     final from = int.parse(query['created[gte]'] ?? '0');
     var left = [
       for (final e in all)
@@ -224,7 +223,7 @@ class FakeStripe {
     final after = query['starting_after'];
     for (final id in [?before, ?after]) {
       if (!all.any((e) => e['id'] == id)) {
-        return _error(400, 'resource_missing', 'No such event: $id');
+        return _error(400, 'resource_missing', 'No such $what: $id');
       }
     }
     if (before != null) {
@@ -369,8 +368,18 @@ class FakeLiveTips {
       final query = {'limit': '${params['limit']}'};
       switch (args['op']) {
         case 'listTips':
-          final page = await client.get('checkout/sessions', query: query);
-          return {'sessions': page['data'], 'hasMore': page['has_more']};
+          final page = await client.get('checkout/sessions', query: {
+            ...query,
+            'starting_after': ?params['startingAfter'],
+          });
+          final all = page['data'] as List;
+          return {
+            'sessions': [
+              for (final s in all) if ((s as Map)['payment_status'] == 'paid') s,
+            ],
+            'hasMore': page['has_more'],
+            'nextCursor': (all.lastOrNull as Map?)?['id'],
+          };
         case 'listEvents':
           final page = await client.get('events', query: {
             ...query,
