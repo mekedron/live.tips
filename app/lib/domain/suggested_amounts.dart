@@ -1,5 +1,18 @@
 import '../core/money.dart';
 
+/// A usual small tip in [currency], in its smallest unit: about 5 euro.
+int smallTip(String currency) {
+  final major = switch (currency) {
+    'huf' => 2000,
+    'jpy' || 'inr' => 500,
+    'czk' || 'mxn' || 'thb' => 100,
+    'sek' || 'nok' || 'dkk' || 'hkd' => 50,
+    'pln' || 'ron' || 'brl' || 'myr' || 'aed' || 'ils' => 20,
+    _ => 5,
+  };
+  return major * minorUnitsPerMajor(currency);
+}
+
 /// The three amounts the artist chose for the buttons of the tip page.
 ///
 /// They keep the currency they were chosen in: an amount in euros must never
@@ -10,13 +23,18 @@ class SuggestedAmounts {
   SuggestedAmounts({required this.currency, required List<int> amounts})
       : amounts = List.unmodifiable([...amounts]..sort());
 
-  /// The buttons of a page whose artist chose nothing.
-  factory SuggestedAmounts.usual(String currency) => SuggestedAmounts(
-        currency: currency,
-        amounts: minorUnitsPerMajor(currency) == 1
-            ? const [500, 1000, 2000]
-            : const [200, 500, 1000],
-      );
+  /// The buttons of a page whose artist chose nothing, around a [smallTip]: 2,
+  /// 5 and 10 euro, but 800, 2000 and 4000 forint. The tip page has the same
+  /// ones (functions `tip-page.ts`, `usualAmounts`).
+  factory SuggestedAmounts.usual(String currency) {
+    final tip = smallTip(currency);
+    return SuggestedAmounts(
+      currency: currency,
+      amounts: minorUnitsPerMajor(currency) == 1
+          ? const [500, 1000, 2000]
+          : [tip * 2 ~/ 5, tip, tip * 2],
+    );
+  }
 
   final String currency;
 

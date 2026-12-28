@@ -33,6 +33,7 @@ import 'package:live_tips/features/settings/security_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_connected_view.dart';
 import 'package:live_tips/features/stripe/stripe_key_sheet.dart';
+import 'package:live_tips/features/stripe/stripe_clean_up_list.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/features/stripe/stripe_widgets.dart';
@@ -166,13 +167,13 @@ void main() {
         'the account changes', (tester) async {
       final (w, tablet) =
           await moved(tester, withKey: false, account: _Account());
-      final id = tablet.app.stripeConnection!.connectionId;
+      final url = stripeWebhookUrl(tablet.app.stripeConnection!.connectionId!);
       await open(tester, tablet, const SecurityScreen());
       await deleteAccount(tester);
 
       expect(find.byType(SecurityScreen), findsNothing);
       expect(find.text('Clean up in Stripe'), findsOneWidget);
-      expect(find.text('https://tip.live.tips/stripe/webhook/$id'),
+      expect(find.text('In Stripe: https://tip.live.tips/…${url.substring(url.length - 8)}'),
           findsOneWidget);
 
       // Whatever closes everything above the first screen once more.
@@ -181,7 +182,7 @@ void main() {
       await settle(tester);
       expect(find.text('Clean up in Stripe'), findsOneWidget);
 
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       expect(find.text('Clean up in Stripe'), findsNothing);
       expect(w.stripe.endpoints, hasLength(1));
@@ -629,7 +630,7 @@ void main() {
       expect(cleanUp, findsOneWidget);
       again = await restart(tester, w, again);
       expect(cleanUp, findsOneWidget);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       expect(cleanUp, findsNothing);
       await restart(tester, w, again);
@@ -644,20 +645,23 @@ void main() {
       var again = await restart(tester, w, tablet);
       again = await restart(tester, w, again);
       expect(cleanUp, findsOneWidget);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       await restart(tester, w, again);
       expect(cleanUp, findsNothing);
     });
 
-    testWidgets('after deleting the account: the next start shows it once',
+    testWidgets('after deleting the account until everything is done',
         (tester) async {
       final (w, tablet) =
           await moved(tester, withKey: false, account: _Account());
       await open(tester, tablet, const SecurityScreen());
       await deleteAccount(tester);
-      final again = await restart(tester, w, tablet);
+      var again = await restart(tester, w, tablet);
+      again = await restart(tester, w, again);
       expect(cleanUp, findsOneWidget);
+      await tester.tap(find.text('Everything is done'));
+      await settle(tester);
       await restart(tester, w, again);
       expect(cleanUp, findsNothing);
     });
@@ -674,7 +678,7 @@ void main() {
 
       final again = await restart(tester, w, tablet);
       expect(cleanUp, findsOneWidget);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       expect(again.local.readStripeLeftovers(), isEmpty);
     });
@@ -764,7 +768,7 @@ void main() {
     void expectTold(StripeWorld w, String link, {Finder? title}) {
       expect(title ?? cleanUp, findsOneWidget);
       expect(find.text('Tips — Neon Foxes'), findsOneWidget);
-      expect(find.textContaining('https://tip.live.tips/stripe/webhook/'),
+      expect(find.textContaining('In Stripe: https://tip.live.tips/…'),
           findsOneWidget);
       expect(w.stripe.links[link]!['active'], isTrue);
       expect(w.stripe.writes.where((r) => r.method == 'DELETE'), isEmpty,
@@ -878,9 +882,9 @@ void main() {
         return;
       }
       expect(find.text('Tips — Neon Foxes'), findsOneWidget);
-      expect(find.textContaining('https://tip.live.tips/stripe/webhook/'),
+      expect(find.textContaining('In Stripe: https://tip.live.tips/…'),
           findsOneWidget);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       expect(cleanUp, findsNothing);
       expect(device.local.readStripeLeftovers(), isEmpty);
@@ -1326,7 +1330,7 @@ void main() {
         expect(w.stripe.links['plink_new']!['active'], !withKey);
         expect(await device.key, isNull);
         expect(cleanUp, withKey ? findsNothing : findsOneWidget);
-        expect(find.textContaining('/conn_new'),
+        expect(find.textContaining('…conn_new'),
             withKey ? findsNothing : findsOneWidget);
       });
 
@@ -1342,7 +1346,7 @@ void main() {
         expect(known(), isTrue);
         expect(cleanUp, findsOneWidget);
         expect(linkWorks(w), isTrue);
-        await tester.tap(find.text('Done'));
+        await tester.tap(find.text('Everything is done'));
         await settle(tester);
         expect(again.local.readStripeLeftovers(), isEmpty);
         // Now the server says that the account is gone.
@@ -1446,7 +1450,7 @@ void main() {
       });
       await settle(tester);
       expect(cleanUp, findsOneWidget);
-      expect(find.textContaining('/conn_new'), findsOneWidget);
+      expect(find.textContaining('…conn_new'), findsOneWidget);
       expect(gone, findsNothing);
     });
 
@@ -1800,9 +1804,16 @@ void main() {
       expect(one.keys, isNot(contains('tipJar')));
       expect(one.keys, isNot(contains('stripeConnection')));
       expect(jsonEncode(one['bandSettings']), isNot(contains('paymentLinkId')));
-      // Its card button goes from its own fan page.
-      expect([for (final call in pages.calls) call.args['jarId']],
-          ['jar_${StripeWorld.band}']);
+      // Its card button and its song links go from its own fan page.
+      expect([
+        for (final call in pages.calls) (call.name, call.args['jarId']),
+      ], [
+        // The tip link goes, then the songs lose theirs.
+        ('updateJarProfile', 'jar_${StripeWorld.band}'),
+        ('updateJarProfile', 'jar_${StripeWorld.band}'),
+        ('setJarRequests', 'jar_${StripeWorld.band}'),
+      ]);
+      expect(jsonEncode(pages.calls.last.args), isNot(contains('stripeUrl')));
       expect(w.stripe.links[tipLink]!['active'], isFalse);
       expect(w.stripe.links['plink_song_a']!['active'], isFalse);
     });
@@ -1921,7 +1932,7 @@ void main() {
         // What stays at Stripe is still said.
         expect(cleanUp, withKey ? findsNothing : findsOneWidget);
         if (!withKey) {
-          await tester.tap(find.text('Done'));
+          await tester.tap(find.text('Everything is done'));
           await settle(tester);
         }
         // A is gone, with its session, its key and what it had at Stripe.
@@ -2159,20 +2170,27 @@ void main() {
     expect(await secure.readApiKey('acc_a'), isNull);
   });
 
-  testWidgets('the links are named as Stripe lists them, with the songs only '
-      'when there are some', (tester) async {
+  testWidgets('a list of the version before: the links are named as Stripe '
+      'lists them, with the songs only when there are some', (tester) async {
     final w = StripeWorld();
     late StripeDevice phone;
     await tester.runAsync(() async => phone = await w.device());
     await start(tester, phone);
     unawaited(showStripeLeftovers(tester.element(find.text('open')), const [
-      StripeLeftovers(bandName: 'Profile', pageName: 'The Page', links: true),
-      StripeLeftovers(bandName: 'Two', links: true, songs: 2),
+      KeptLeftovers(
+          'plink_1',
+          StripeLeftovers(
+              bandName: 'Profile', pageName: 'The Page', links: true),
+          uid: null),
+      KeptLeftovers(
+          'plink_2', StripeLeftovers(bandName: 'Two', links: true, songs: 2),
+          uid: null),
     ]));
     await settle(tester);
     expect(find.text('Tips — The Page'), findsOneWidget);
-    expect(find.text('Tips — Two, songs: 2'), findsOneWidget);
-    expect(find.textContaining('songs: 0'), findsNothing);
+    expect(find.text('Tips — Two'), findsOneWidget);
+    expect(find.text('Song links: 2'), findsOneWidget);
+    expect(find.text('Song links: 0'), findsNothing);
   });
 
   for (final guest in [false, true]) {

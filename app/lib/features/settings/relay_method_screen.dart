@@ -129,7 +129,7 @@ Future<String> changeRelayMethod(
       jarId: page.jarId,
       tipUrl: page.tipUrl,
       artistName: page.artistName,
-      currency: link?.currency ?? page.currency,
+      currency: page.currency,
       message: page.message,
       revolutUsername: values[TipMethod.revolut],
       mobilepayBoxId: values[TipMethod.mobilepay],
@@ -146,7 +146,7 @@ Future<String> changeRelayMethod(
     await answeredSoon(
         notifier.updateRelayJarLocal(repo, app.accountId, updated));
     return value == null ? 'method_removed_snack' : 'method_saved_snack';
-  });
+  }, followsLink: true);
 }
 
 class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {

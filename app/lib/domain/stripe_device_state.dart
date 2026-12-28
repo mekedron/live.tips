@@ -12,6 +12,7 @@ class StripeDeviceState {
     this.reservedOver,
     this.pendingJar,
     this.leavingLinks = const [],
+    this.leavingSongs = const {},
     this.leavingName,
     this.oldKeyHint,
     this.connected = false,
@@ -21,6 +22,7 @@ class StripeDeviceState {
     this.reportedTo,
     this.reportedLinks = const [],
     this.reportedAtMs,
+    this.makingSongLinks = false,
   });
 
   /// The tip link (`plink_…`) the key on this device cannot see. While it is
@@ -43,6 +45,9 @@ class StripeDeviceState {
   /// The links of the Stripe account that connect leaves for another one: the
   /// tip link, then those of the songs. Empty when the account stays.
   final List<String> leavingLinks;
+
+  /// The song titles of those links by the link's id.
+  final Map<String, String> leavingSongs;
 
   /// The name on the tip page those links belong to.
   final String? leavingName;
@@ -71,6 +76,10 @@ class StripeDeviceState {
 
   /// When this device last saw that the band's connection knew all its links.
   final int? reportedAtMs;
+
+  /// The songs get their links after a connect, and that is not finished: the
+  /// app was closed, or there was no connection.
+  final bool makingSongLinks;
 
   /// Whether connection [connectionId] knows all of [links].
   bool knows(String? connectionId, Iterable<String> links) =>
@@ -107,6 +116,7 @@ class StripeDeviceState {
     Object? reservedOver = _unset,
     Object? pendingJar = _unset,
     List<String>? leavingLinks,
+    Map<String, String>? leavingSongs,
     Object? leavingName = _unset,
     Object? oldKeyHint = _unset,
     bool? connected,
@@ -116,6 +126,7 @@ class StripeDeviceState {
     String? reportedTo,
     List<String>? reportedLinks,
     int? reportedAtMs,
+    bool? makingSongLinks,
   }) =>
       StripeDeviceState(
         unfitFor: unfitFor == _unset ? this.unfitFor : unfitFor as String?,
@@ -128,6 +139,7 @@ class StripeDeviceState {
         pendingJar:
             pendingJar == _unset ? this.pendingJar : pendingJar as TipJar?,
         leavingLinks: leavingLinks ?? this.leavingLinks,
+        leavingSongs: leavingSongs ?? this.leavingSongs,
         leavingName:
             leavingName == _unset ? this.leavingName : leavingName as String?,
         oldKeyHint:
@@ -140,6 +152,7 @@ class StripeDeviceState {
         reportedTo: reportedTo ?? this.reportedTo,
         reportedLinks: reportedLinks ?? this.reportedLinks,
         reportedAtMs: reportedAtMs ?? this.reportedAtMs,
+        makingSongLinks: makingSongLinks ?? this.makingSongLinks,
       );
 
   factory StripeDeviceState.fromJson(Map<String, dynamic> json) =>
@@ -156,6 +169,11 @@ class StripeDeviceState {
           for (final id in json['leavingLinks'] as List? ?? const [])
             if (id is String) id,
         ],
+        leavingSongs: {
+          if (json['leavingSongs'] case final Map songs)
+            for (final MapEntry(:key, :value) in songs.entries)
+              if (key is String && value is String) key: value,
+        },
         leavingName: json['leavingName'] as String?,
         oldKeyHint: json['oldKeyHint'] as String?,
         connected: json['connected'] == true,
@@ -171,6 +189,7 @@ class StripeDeviceState {
             if (id is String) id,
         ],
         reportedAtMs: (json['reportedAtMs'] as num?)?.toInt(),
+        makingSongLinks: json['makingSongLinks'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -180,6 +199,7 @@ class StripeDeviceState {
         'reservedOver': ?reservedOver,
         'pendingJar': ?pendingJar?.toJson(),
         if (leavingLinks.isNotEmpty) 'leavingLinks': leavingLinks,
+        if (leavingSongs.isNotEmpty) 'leavingSongs': leavingSongs,
         'leavingName': ?leavingName,
         'oldKeyHint': ?oldKeyHint,
         if (connected) 'connected': true,
@@ -189,5 +209,6 @@ class StripeDeviceState {
         'reportedTo': ?reportedTo,
         if (reportedLinks.isNotEmpty) 'reportedLinks': reportedLinks,
         'reportedAtMs': ?reportedAtMs,
+        if (makingSongLinks) 'makingSongLinks': true,
       };
 }
