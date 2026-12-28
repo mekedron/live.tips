@@ -167,6 +167,7 @@ beforeEach(() => {
   quota.refuse = "";
   stripeCalls.mockClear();
   vi.stubGlobal("fetch", stripeCalls);
+  vi.unstubAllEnvs();
   vi.stubEnv("STRIPE_WEBHOOK_BASE", "https://tip.live.tips/stripe/webhook");
   docs.set(bandPath(A), { name: "A" });
   docs.set(bandPath(B), { name: "B" });
@@ -192,6 +193,27 @@ describe("connecting", () => {
       connectionId: reserved.connectionId, endpointId: input.endpointId,
     });
     expect(stripeCalls).not.toHaveBeenCalled();
+  });
+
+  it("does not hand out the live address in the emulator, and names the file to change", async () => {
+    vi.stubEnv("FUNCTIONS_EMULATOR", "true");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = structuredClone([...docs]);
+    await expect(stripeHookReserveHandler(call({ bandId: A }))).rejects.toMatchObject({
+      code: "failed-precondition",
+      message: expect.stringContaining("STRIPE_WEBHOOK_BASE in firebase/functions/.env.local"),
+      details: { reason: "live-webhook-base" },
+    });
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("firebase/functions/.env.local"));
+    expect([...docs]).toEqual(before);
+    log.mockRestore();
+  });
+
+  it("hands out the address of a tunnel in the emulator", async () => {
+    vi.stubEnv("FUNCTIONS_EMULATOR", "true");
+    vi.stubEnv("STRIPE_WEBHOOK_BASE", "https://a.trycloudflare.com/stripe/webhook");
+    const { connectionId, url } = await stripeHookReserveHandler(call({ bandId: A }));
+    expect(url).toBe(`https://a.trycloudflare.com/stripe/webhook/${connectionId}`);
   });
 
   it("moves a band with a stored key: the key goes, the links stay, the tombstone goes", async () => {

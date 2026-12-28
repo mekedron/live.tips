@@ -9,6 +9,8 @@ class BandAccount {
     required this.name,
     required this.createdAtMs,
     this.country,
+    this.currency,
+    this.thankYouMessage,
   });
 
   /// Stable storage namespace, `acc_<epoch base36><random>`. Never reused.
@@ -24,17 +26,30 @@ class BandAccount {
   /// offered. Null for a profile that was never asked.
   final String? country;
 
+  /// What the artist chose for this profile, also before there is a tip link or
+  /// a tip page to hold it. Null for a profile that never stored one.
+  final String? currency;
+  final String? thankYouMessage;
+
   static String newId() {
     final now = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
     final rand = Random().nextInt(0x7fffffff).toRadixString(36);
     return 'acc_$now$rand';
   }
 
-  BandAccount copyWith({String? name, String? country}) => BandAccount(
+  BandAccount copyWith({
+    String? name,
+    String? country,
+    String? currency,
+    String? thankYouMessage,
+  }) =>
+      BandAccount(
         id: id,
         name: name ?? this.name,
         createdAtMs: createdAtMs,
         country: country ?? this.country,
+        currency: currency ?? this.currency,
+        thankYouMessage: thankYouMessage ?? this.thankYouMessage,
       );
 
   Map<String, dynamic> toJson() => {
@@ -42,6 +57,8 @@ class BandAccount {
         'name': name,
         'createdAtMs': createdAtMs,
         'country': ?country,
+        'currency': ?currency,
+        'thankYouMessage': ?thankYouMessage,
       };
 
   factory BandAccount.fromJson(Map<String, dynamic> json) => BandAccount(
@@ -49,6 +66,8 @@ class BandAccount {
         name: json['name'] as String? ?? '',
         createdAtMs: (json['createdAtMs'] as num?)?.toInt() ?? 0,
         country: json['country'] as String?,
+        currency: json['currency'] as String?,
+        thankYouMessage: json['thankYouMessage'] as String?,
       );
 }
 
@@ -93,11 +112,19 @@ class AccountsRegistry {
     );
   }
 
-  AccountsRegistry withRenamed(String id, String name, {String? country}) =>
+  AccountsRegistry withRenamed(String id, String name,
+          {String? country, String? currency, String? thankYouMessage}) =>
       AccountsRegistry(
         accounts: [
           for (final a in accounts)
-            if (a.id == id) a.copyWith(name: name, country: country) else a,
+            if (a.id == id)
+              a.copyWith(
+                  name: name,
+                  country: country,
+                  currency: currency,
+                  thankYouMessage: thankYouMessage)
+            else
+              a,
         ],
         activeId: activeId,
       );

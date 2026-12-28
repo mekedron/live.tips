@@ -703,6 +703,22 @@ function symbolFor(currency: string): { sym: string; leads: boolean } {
   return CURRENCY_SYMBOLS[currency] ?? { sym: currency.toUpperCase(), leads: false };
 }
 
+/** A usual small tip, about 5 euro, where 5 of the currency is next to nothing.
+ * The app has the same list (`suggested_amounts.dart`, `smallTip`). */
+const SMALL_TIPS: Record<string, number> = {
+  huf: 2000, inr: 500,
+  czk: 100, mxn: 100, thb: 100,
+  sek: 50, nok: 50, dkk: 50, hkd: 50,
+  pln: 20, ron: 20, brl: 20, myr: 20, aed: 20, ils: 20,
+};
+
+/** The three buttons, in minor units, of an artist who chose none. */
+export function usualAmounts(currency: string): number[] {
+  if (ZERO_DECIMAL.has(currency)) return [500, 1000, 2000];
+  const tip = SMALL_TIPS[currency] ?? 5;
+  return [tip * 40, tip * 100, tip * 200];
+}
+
 /** How one method prices a tip: currency, symbol/placement, factor, bounds,
  * and the three buttons in minor units. [own] are the artist's amounts; a
  * method that collects in another currency keeps the usual ones. */
@@ -714,7 +730,7 @@ function pricing(currency: string, own?: SuggestedAmounts | null) {
     sym,
     symLeads: leads,
     factor: zeroDecimal ? 1 : 100,
-    chips: own?.currency === currency ? own.amounts : zeroDecimal ? [500, 1000, 2000] : [200, 500, 1000],
+    chips: own?.currency === currency ? own.amounts : usualAmounts(currency),
     ...amountBounds(currency),
   };
 }

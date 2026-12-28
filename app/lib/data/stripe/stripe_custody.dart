@@ -162,8 +162,14 @@ class ProxyStripeRequests implements StripeRequests {
       url: link['url'] as String,
       priceMinor: priceMinor,
       title: title,
+      currency: currency.toLowerCase(),
     );
   }
+
+  /// The server has no operation that asks. A band whose key it holds keeps
+  /// such a link until the key is on a device.
+  @override
+  Future<String?> linkCurrency(String paymentLinkId) async => null;
 
   @override
   Future<void> deactivateSongLink(String paymentLinkId) =>

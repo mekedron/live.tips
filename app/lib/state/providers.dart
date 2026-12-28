@@ -340,15 +340,37 @@ class AppState {
     return effectiveRelayJar?.artistName ?? '';
   }
 
-  /// Without a tip link and a tip page it is the one of the profile's country.
-  /// Dollars for a profile that was never asked for one.
-  String get currency =>
+  /// Dollars for a profile that has none.
+  String get currency => ownCurrency ?? 'usd';
+
+  /// Without a tip link and a tip page it is the one the artist chose, else the
+  /// one of the profile's country. Null for a profile that has neither.
+  String? get ownCurrency =>
       effectiveTipJar?.currency ??
       effectiveRelayJar?.currency ??
+      activeAccount?.currency ??
       switch (activeAccount?.country) {
-        null => 'usd',
+        null => null,
         final country => currencyOfCountry(country),
       };
+
+  /// What fans pay for the band's songs in: the tip page shows them.
+  String get songCurrency => relayJar?.currency ?? currency;
+
+  /// Whether fans can request songs. Not while the prices are numbers in another
+  /// currency, whatever the switch was before that changed.
+  bool get takesSongRequests =>
+      band.songRequests.enabled && band.songRequests.pricedIn(songCurrency);
+
+  /// What the prices of the songs are in. Null when nobody can say: an app that
+  /// did not note it has forgotten the tip link and the tip page.
+  String? get knownSongCurrency =>
+      band.songRequests.currency ?? relayJar?.currency ?? ownCurrency;
+
+  /// Whether the currency [to] switches song requests off that fans can make
+  /// now. The artist is told before.
+  bool songsGoOff(String to) =>
+      !demo && takesSongRequests && knownSongCurrency != to;
 
   /// Whether these details change something at Stripe: what fans see on the
   /// payment page is written there.
@@ -1005,6 +1027,7 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<void> clearRelayJar(
       AccountDataRepository repo, String accountId) async {
     if (!hasBand(repo, accountId)) return;
+    keepCurrency(repo, accountId).ignore();
     await answeredSoon(repo.deleteRelaySecret(accountId));
     await answeredSoon(repo.clearRelayJar(accountId));
     await repo.clearRelayLinkReplaced(accountId);
@@ -1089,6 +1112,59 @@ class AppStateNotifier extends Notifier<AppState> {
     await saved;
   }
 
+  /// What fans pay for the songs of band [accountId] of [repo] in
+  /// ([AppState.songCurrency]).
+  static String songCurrencyOf(AccountDataRepository repo, String accountId) =>
+      _ownCurrencyOf(repo, accountId) ?? 'usd';
+
+  /// [AppState.ownCurrency] of band [accountId] of [repo], its tip page first.
+  static String? _ownCurrencyOf(AccountDataRepository repo, String accountId) {
+    final page = repo.readRelayJar(accountId)?.currency ??
+        repo.readTipJar(accountId)?.currency;
+    if (page != null) return page;
+    final entry =
+        repo.listBands().where((band) => band.id == accountId).firstOrNull;
+    final country = entry?.country;
+    return entry?.currency ??
+        (country == null ? null : currencyOfCountry(country));
+  }
+
+  /// Has to run before the currency of band [accountId] of [repo] can change:
+  /// from then on nobody could say what prices without a currency are in. When
+  /// nobody can say it now, the requests go off.
+  void noteSongCurrency(AccountDataRepository repo, String accountId) {
+    final songs = repo.readBandSettings(accountId).songRequests;
+    if (songs.currency != null || !songs.enabled && songs.songs.isEmpty) return;
+    final currency = _ownCurrencyOf(repo, accountId);
+    if (currency == null && !songs.enabled) return;
+    saveSongRequests(
+            repo,
+            accountId,
+            currency == null
+                ? songs.copyWith(enabled: false)
+                : songs.copyWith(currency: currency))
+        .ignore();
+  }
+
+  /// The profile of band [accountId] of [repo] gets the currency of its tip link
+  /// or tip page, before the last of them goes.
+  Future<void> keepCurrency(
+      AccountDataRepository repo, String accountId) async {
+    noteSongCurrency(repo, accountId);
+    final kept = repo.readTipJar(accountId)?.currency ??
+        repo.readRelayJar(accountId)?.currency;
+    final entry =
+        repo.listBands().where((band) => band.id == accountId).firstOrNull;
+    if (kept == null || entry == null || kept == entry.currency) return;
+    final saved = repo.upsertBandEntry(entry.copyWith(currency: kept));
+    // No entry in there while another account is open.
+    state = state.copyWith(
+        accounts: _registry
+            .withRenamed(accountId, entry.name, currency: kept)
+            .accounts);
+    await saved;
+  }
+
   /// Saves the amounts band [accountId] of [repo] suggests to fans, null for
   /// the usual ones, whichever band is open by now.
   Future<void> saveSuggestedAmounts(AccountDataRepository repo,
@@ -1106,15 +1182,21 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Renames band [accountId] of [repo] everywhere local: the registry (the
   /// switcher's label) and both jars' embedded names. Pushing the new name to
   /// the relay stays the caller's job (best effort, needs the network).
-  /// [country] goes with it when the artist was asked for both.
+  /// [country], [currency] and [thankYouMessage] go with it when the artist was
+  /// asked for them, and stay as they are when null. They reach the profile
+  /// only, not its jars.
   Future<void> renameBand(
       AccountDataRepository repo, String accountId, String name,
-      {String? country}) async {
+      {String? country, String? currency, String? thankYouMessage}) async {
     if (!hasBand(repo, accountId)) return;
+    if (currency != null) noteSongCurrency(repo, accountId);
     final tipJar = repo.readTipJar(accountId)?.copyWith(displayName: name);
     final relayJar = repo.readRelayJar(accountId)?.copyWith(artistName: name);
     final saved = [
-      _renameInRegistry(repo, accountId, name, country: country),
+      _renameInRegistry(repo, accountId, name,
+          country: country,
+          currency: currency,
+          thankYouMessage: thankYouMessage),
       if (tipJar != null) repo.saveTipJar(accountId, tipJar),
       if (relayJar != null) repo.saveRelayJar(accountId, relayJar),
     ];
@@ -1126,18 +1208,24 @@ class AppStateNotifier extends Notifier<AppState> {
 
   Future<void> _renameInRegistry(
       AccountDataRepository repo, String accountId, String name,
-      {String? country}) async {
+      {String? country, String? currency, String? thankYouMessage}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     final entry =
         repo.listBands().where((band) => band.id == accountId).firstOrNull;
     if (entry == null) return;
-    final saved = repo.upsertBandEntry(
-        entry.copyWith(name: trimmed, country: country));
+    final saved = repo.upsertBandEntry(entry.copyWith(
+        name: trimmed,
+        country: country,
+        currency: currency,
+        thankYouMessage: thankYouMessage));
     // No entry in there while another account is open.
     state = state.copyWith(
         accounts: _registry
-            .withRenamed(accountId, trimmed, country: country)
+            .withRenamed(accountId, trimmed,
+                country: country,
+                currency: currency,
+                thankYouMessage: thankYouMessage)
             .accounts);
     await saved;
   }
@@ -1477,6 +1565,8 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<List<String>> disconnectStripe(
       AccountDataRepository repo, String accountId,
       {String? connectionId}) async {
+    // First: the server's answer can be lost, and the link is gone then.
+    keepCurrency(repo, accountId).ignore();
     final stranded =
         await _forgetStripe(repo, accountId, connectionId: connectionId);
     await answeredSoon(repo.clearTipJar(accountId));

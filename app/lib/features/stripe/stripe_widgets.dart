@@ -41,6 +41,7 @@ TipPageDraft tipPageDraft(AppLocalizations s, AppState app) => (
           : app.displayName,
       thankYouMessage: app.tipJar?.thankYouMessage ??
           app.relayJar?.message ??
+          app.activeAccount?.thankYouMessage ??
           s.t('settings.stripe_key.default_thanks'),
     );
 

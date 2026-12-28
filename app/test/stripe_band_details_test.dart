@@ -555,7 +555,7 @@ void main() {
         expect(s.pages.last.name, 'setJarRequests', reason: at);
         s.phone.container.dispose();
       }
-      expect(n, 7);
+      expect(n, 8);
     });
 
     testWidgets('a new tip link that was never shown', (tester) async {
@@ -1421,13 +1421,7 @@ void main() {
           methods: ['stripe'],
           songs: [SongEntry(id: 'sng_a', title: 'Blackbird')]);
       db.silentSettings = true;
-      final saving = d.stripe.syncSongLinks(
-          d.container.read(stripeRequestsFactoryProvider)(), data, a,
-          previousSongs: const [],
-          next: next,
-          save: (songs) => d.container
-              .read(appStateProvider.notifier)
-              .saveSongRequests(data, a, next.copyWith(songs: songs)));
+      final saving = d.saveSongs(next, data: data, bandId: a);
       unawaited(expectLater(saving, throwsStateError));
       await pumpEventQueue();
       expect(active(w, 'A'), hasLength(2));
@@ -1476,14 +1470,9 @@ void main() {
         ]);
         final tipLink = d.app.tipJar!.paymentLinkId;
         final data = d.container.read(accountDataRepositoryProvider);
-        final app = d.container.read(appStateProvider.notifier);
         SongRequestSettings songs() => data.readBandSettings(a).songRequests;
-        Future<void> save(SongRequestSettings next) => d.stripe.syncSongLinks(
-            d.container.read(stripeRequestsFactoryProvider)(), data, a,
-            previousSongs: songs().songs,
-            next: next,
-            save: (songs) =>
-                app.saveSongRequests(data, a, next.copyWith(songs: songs)));
+        Future<void> save(SongRequestSettings next) =>
+            d.saveSongs(next, data: data, bandId: a);
         await save(const SongRequestSettings(enabled: true, methods: [
           'stripe'
         ], songs: [
@@ -1837,9 +1826,8 @@ void main() {
       final requests =
           m.tablet.container.read(stripeRequestsFactoryProvider)();
       expect(requests, isNotNull);
-      final syncing = m.tablet.stripe.syncSongLinks(requests,
-          m.tablet.container.read(accountDataRepositoryProvider), a,
-          previousSongs: const [], next: songs, save: (_) async {});
+      final syncing =
+          m.tablet.saveSongs(songs, bandId: a, requests: requests);
       await pumpEventQueue();
       m.go.complete();
       expect(await syncing, isNull);
@@ -1885,9 +1873,7 @@ void main() {
 
     Future<SongLinkSyncOutcome?> sync(StripeDevice d,
             {SongRequestSettings next = songs}) =>
-        d.stripe.syncSongLinks(d.container.read(stripeRequestsFactoryProvider)(),
-            d.container.read(accountDataRepositoryProvider), a,
-            previousSongs: const [], next: next, save: (_) async {});
+        d.saveSongs(next, bandId: a).whenComplete(pumpEventQueue);
 
     for (final currency in ['usd', 'eur']) {
       test('a save does not take the band back to its old Stripe account '
@@ -1951,7 +1937,10 @@ void main() {
       expect((await sync(tablet))!.failures, 1);
       await pumpEventQueue();
       expect(w.stripe.writes, isEmpty);
-      expect(await w.bandData(), before);
+      final now = await w.bandData();
+      for (final field in ['name', 'tipJar', 'stripeConnection']) {
+        expect(now[field], before[field], reason: field);
+      }
     });
 
     test('song links are not made in the old Stripe account', () async {
@@ -2225,7 +2214,8 @@ void main() {
       await tester.tap(create.last);
       await turns(tester);
       final now = await linkOf(s);
-      expect(s.w.stripe.links[now], {'account': 'B', 'active': true});
+      expect(s.w.stripe.links[now],
+          {'account': 'B', 'active': true, 'currency': 'eur'});
       expect(s.w.stripe.links[link]!['active'], isFalse);
     });
 
@@ -2357,12 +2347,7 @@ void main() {
           await pumpEventQueue(times: 200);
         };
       };
-      await d.stripe.syncSongLinks(requests, data, a,
-          previousSongs: const [],
-          next: next,
-          save: (songs) => d.container
-              .read(appStateProvider.notifier)
-              .saveSongRequests(data, a, next.copyWith(songs: songs)));
+      await d.saveSongs(next, data: data, bandId: a, requests: requests);
       await connecting;
       await pumpEventQueue();
       expect(d.app.keyInUse!.key, fakeKey('cccc'));
@@ -2427,7 +2412,8 @@ void main() {
       await tester.tap(create.last);
       await turns(tester);
       final link = d.local.readTipJar('acc_a')!.paymentLinkId;
-      expect(w.stripe.links[link], {'account': 'A', 'active': true});
+      expect(w.stripe.links[link],
+          {'account': 'A', 'active': true, 'currency': 'eur'});
     });
   });
 
@@ -2639,7 +2625,7 @@ void main() {
             ]),
             act: (_) => tester.tap(find.byType(Checkbox).first));
         // The last wait is the fan page, which hears of the saved songs.
-        if (!reached || s.stoppedAt == 'setJarRequests') break;
+        if (!reached || s.stoppedAt == 'updateJarProfile') break;
         // Of the old link the deletion takes care, not the save.
         expect(payable(s, 'A'), [s.oldLink],
             reason: 'at wait $n (${s.stoppedAt})');
@@ -2767,7 +2753,7 @@ void main() {
         expect(here.isCompleted, isTrue);
         stops.add(s.stoppedAt);
         // The last wait: the fan page is told of songs that are saved.
-        if (s.stoppedAt == 'setJarRequests') {
+        if (s.stoppedAt == 'updateJarProfile') {
           go.complete();
           await turns(tester);
           break;
@@ -2843,13 +2829,7 @@ void main() {
       if (change) {
         await d.stripe.connect(keyA, draft: StripeDevice.draft);
         final repo = d.container.read(accountDataRepositoryProvider);
-        final made = await d.stripe.syncSongLinks(
-            d.container.read(stripeRequestsFactoryProvider)(), repo, a,
-            previousSongs: const [],
-            next: songs,
-            save: (made) => d.container
-                .read(appStateProvider.notifier)
-                .saveSongRequests(repo, a, songs.copyWith(songs: made)));
+        final made = await d.saveSongs(songs, data: repo, bandId: a);
         expect(made!.failures, 0);
         await pumpEventQueue();
       }
@@ -2933,6 +2913,7 @@ void main() {
     test('it answers later: the next check makes nothing twice',
         () => hurried(() async {
               final (:w, :d, before: _) = await connected(change: true);
+              await pumpEventQueue(times: 200);
               final links = active(w, 'B');
               expect(links, hasLength(2));
               final notes = d.local.readStripeDeviceState(a);

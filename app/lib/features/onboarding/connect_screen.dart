@@ -41,14 +41,17 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     super.dispose();
   }
 
-  /// The details from step 1, or the band's own.
+  /// The band's own details, or those from step 1.
   TipPageDraft _tipPageDraft() {
     final draft = ref.read(onboardingDraftProvider);
-    final own = tipPageDraft(context.s, ref.read(appStateProvider));
+    final app = ref.read(appStateProvider);
+    final own = tipPageDraft(context.s, app);
+    final stored = app.activeAccount;
     final name = draft?.name.trim() ?? '';
-    final thanks = draft?.thankYouMessage.trim() ?? '';
+    final thanks =
+        stored?.thankYouMessage ?? draft?.thankYouMessage.trim() ?? '';
     return (
-      currency: draft?.currency ?? own.currency,
+      currency: stored?.currency ?? draft?.currency ?? own.currency,
       displayName: name.isEmpty ? own.displayName : name,
       thankYouMessage: thanks.isEmpty ? own.thankYouMessage : thanks,
     );
@@ -71,6 +74,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     final repo = ref.read(accountDataRepositoryProvider);
     final bandId = ref.read(appStateProvider).accountId;
     final notifier = ref.read(appStateProvider.notifier);
+    final keys = ref.read(stripeKeyProvider.notifier);
     setState(() => _busy = true);
     final client =
         StripeClient(key, httpClient: ref.read(stripeHttpClientProvider)());
@@ -101,6 +105,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           }
           rethrow;
         }
+        // A band that was connected before has a tip page and songs.
+        await keys.followTipLink(repo, bandId);
         if (mounted) _next();
       } else {
         setState(() {
