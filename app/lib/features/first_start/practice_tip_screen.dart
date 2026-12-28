@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
-import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../domain/live_session.dart';
 import '../../domain/rollover_math.dart';
@@ -84,7 +83,7 @@ class _PracticeTipScreenState extends ConsumerState<PracticeTipScreen> {
           .stage
           .resolvedCapacityMinor(
             goalMinor: goal,
-            minorPerMajor: minorUnitsPerMajor(widget.currency),
+            currency: widget.currency,
           ),
     );
   }

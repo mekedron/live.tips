@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../domain/stage_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/live_session_controller.dart';
@@ -73,28 +74,37 @@ class StageSettingsSection extends ConsumerWidget {
         .updateSettings((s) => s.copyWith(stage: change(s.stage)));
 
     // A live set banks against the session's capacity. The vessel and its
-    // amount must move it NOW, not at the next go-live. No other row does.
+    // amount must move it NOW, not at the next go-live. No other row does. Nor
+    // does the same vessel picked again: a set can hold a size that this app
+    // would not give it, for example one that an older app started.
     void updateVessel(StageSettings Function(StageSettings) change) {
+      final app = ref.read(appStateProvider.notifier);
+      final before = [stage, app.newestSettings.stage];
       update(change);
+      final now = app.newestSettings.stage;
+      if (before.every((s) =>
+          s.vessel == now.vessel &&
+          s.capacityOverrideMinor == now.capacityOverrideMinor)) {
+        return;
+      }
       ref.read(liveSessionProvider.notifier).fitVessel();
     }
 
     String fits(JarVessel v) =>
-        formatAmount(v.capacityMajor * minorUnitsPerMajor(currency), currency);
+        formatAmount(v.capacityIn(currency), currency);
 
     // What fills the CURRENT vessel — the venue override when set, else the
     // vessel's rating (the goal itself under Auto).
     final resolvedCapacity = stage.resolvedCapacityMinor(
       goalMinor: goalMinor,
-      minorPerMajor: minorUnitsPerMajor(currency),
+      currency: currency,
     );
 
     // What an `auto` pick means right now: resolved against the goal the
     // performer last set (the live goal editor keeps it in sync).
-    final goalMajor = goalMinor / minorUnitsPerMajor(currency);
     String vesselValue(JarVessel v) => v == JarVessel.auto
         ? '${v.l10nLabel(context)} · '
-            '${v.resolveForGoalMajor(goalMajor).l10nLabel(context)}'
+            '${v.resolveForGoal(goalMinor, currency).l10nLabel(context)}'
         : '${v.l10nLabel(context)} · ~${formatAmount(resolvedCapacity, currency)}';
 
     final rows = <Widget>[
@@ -133,7 +143,7 @@ class StageSettingsSection extends ConsumerWidget {
               detailOf: (v) => v == JarVessel.auto
                   ? context.s.t('settings.stage.vessel_auto_detail', {
                       'vessel':
-                          v.resolveForGoalMajor(goalMajor).l10nLabel(context),
+                          v.resolveForGoal(goalMinor, currency).l10nLabel(context),
                     })
                   : context.s.t(
                       v.kind == VesselKind.beer
@@ -184,7 +194,10 @@ class StageSettingsSection extends ConsumerWidget {
               currency: currency,
               title: context.s.t('settings.stage.capacity_sheet_title'),
               saveLabel: context.s.t('settings.stage.capacity_save'),
-              bumps: const [1, 5, 10],
+              bumps: [
+                for (final euros in const [1, 5, 10])
+                  likeEuros(euros, currency) ~/ minorUnitsPerMajor(currency),
+              ],
             );
             if (minor != null && minor > 0) {
               updateVessel((s) => s.copyWith(capacityOverrideMinor: minor));
@@ -239,7 +252,7 @@ class StageSettingsSection extends ConsumerWidget {
         ),
       if (isJar &&
           (!is3d ||
-              stage.notesApply(currency: currency, goalMajor: goalMajor)))
+              stage.notesApply(currency: currency, goalMinor: goalMinor)))
         LtRow(
           icon: Icons.payments_rounded,
           title: context.s.t('settings.stage.notes_title'),
