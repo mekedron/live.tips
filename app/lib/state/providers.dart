@@ -29,6 +29,7 @@ import '../domain/band_settings.dart';
 import '../domain/device_kind.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
+import '../domain/live_session.dart';
 import '../domain/relay_jar.dart';
 import '../domain/song_request_settings.dart';
 import '../domain/stripe_connection.dart';
@@ -1935,6 +1936,20 @@ class FxRatesNotifier extends Notifier<FxRates?> {
 
 final fxRatesProvider =
     NotifierProvider<FxRatesNotifier, FxRates?>(FxRatesNotifier.new);
+
+/// The saved sets of [bandId], oldest first, with today's rates so that tips in
+/// another currency count. For a widget's build: it rebuilds when a cloud
+/// snapshot lands or the rates change.
+List<LiveSession> watchSavedSessions(WidgetRef ref, String bandId) {
+  ref.watch(repoRevisionProvider);
+  final rates = ref.watch(fxRatesProvider);
+  final sessions =
+      ref.watch(accountDataRepositoryProvider).readSessionHistory(bandId);
+  for (final session in sessions) {
+    session.fx = rates;
+  }
+  return sessions;
+}
 
 /// The old tip URL of the active band's auto-replaced tip page, or null
 /// when there's nothing to warn about. Home shows a "please reprint" card

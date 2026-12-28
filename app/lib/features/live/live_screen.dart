@@ -1058,7 +1058,11 @@ class _SessionSummaryDialog extends StatelessWidget {
           if (session.count > 0)
             _SummaryRow(
               label: context.s.t('live.summary_avg'),
-              value: formatAmount(session.averageMinor, session.currency),
+              value: formatAmount(
+                session.averageMinor,
+                session.currency,
+                approximate: session.isMixedCurrency,
+              ),
             ),
           if (session.biggest != null)
             _SummaryRow(
@@ -1066,7 +1070,7 @@ class _SessionSummaryDialog extends StatelessWidget {
               value: context.s.t('live.summary_biggest_value', {
                 'amount': formatAmount(
                   session.biggest!.amountMinor,
-                  session.currency,
+                  session.biggest!.currency,
                 ),
                 'name': session.biggest!.displayName,
               }),
