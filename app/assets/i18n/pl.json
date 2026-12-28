@@ -85,6 +85,7 @@
   "history.stat_avg": "Średni napiwek",
   "history.stat_sessions": "Sesje",
   "history.stat_tips": "Napiwki",
+  "history.stats_note": "Tu liczą się tylko napiwki z Twoich sesji.",
   "history.tab_sessions": "Sesje",
   "history.tab_tips": "Napiwki",
   "history.tips_empty": "Jeszcze żadnych napiwków — wszystkie pojawią się tutaj.",

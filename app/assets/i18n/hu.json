@@ -85,6 +85,7 @@
   "history.stat_avg": "Átlagos borravaló",
   "history.stat_sessions": "Munkamenetek",
   "history.stat_tips": "Borravalók",
+  "history.stats_note": "Itt csak a munkameneteid borravalói számítanak.",
   "history.tab_sessions": "Munkamenetek",
   "history.tab_tips": "Borravalók",
   "history.tips_empty": "Még nincs borravaló — itt fog megjelenni mind.",

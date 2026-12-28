@@ -85,6 +85,7 @@
   "history.stat_avg": "Propina media",
   "history.stat_sessions": "Sesiones",
   "history.stat_tips": "Propinas",
+  "history.stats_note": "Aquí solo se cuentan las propinas de tus sesiones.",
   "history.tab_sessions": "Sesiones",
   "history.tab_tips": "Propinas",
   "history.tips_empty": "Aún no hay propinas: aparecerán todas aquí.",

@@ -90,7 +90,12 @@ class FirestoreRepository implements AccountDataRepository {
         _invoke = invoke,
         _local = local,
         _resolveSecure = resolveSecure {
-    _bandsSub = _bandsCol.snapshots().listen(_onBandsSnapshot, onError: _ignore);
+    // includeMetadataChanges, because the server's word can be just that: when
+    // it agrees with an empty cache, only `isFromCache` changes. A default
+    // listen never delivers that, and the mirror would stay cold for ever.
+    _bandsSub = _bandsCol
+        .snapshots(includeMetadataChanges: true)
+        .listen(_onBandsSnapshot, onError: _ignore);
     // includeMetadataChanges, or a choice made after an offline start is stuck:
     // when the server only confirms what the cache already showed, the SDK
     // keeps that to itself, and [_lookSettled] would wait for it forever.
@@ -235,11 +240,16 @@ class FirestoreRepository implements AccountDataRepository {
 
   // --- Snapshot handlers ---
 
-  void _onBandsSnapshot(QuerySnapshot<Map<String, dynamic>> snap) =>
-      applyBandsSnapshot(
-        {for (final doc in snap.docs) doc.id: doc.data()},
-        fromCache: snap.metadata.isFromCache,
-      );
+  void _onBandsSnapshot(QuerySnapshot<Map<String, dynamic>> snap) {
+    final fromCache = snap.metadata.isFromCache;
+    // The same bands again: a write of ours was acknowledged, or the network
+    // came or went. Only the server's first word is news.
+    if (snap.docChanges.isEmpty && (fromCache || _bandsSettled)) return;
+    applyBandsSnapshot(
+      {for (final doc in snap.docs) doc.id: doc.data()},
+      fromCache: fromCache,
+    );
+  }
 
   /// The bands listener's body, split from the [QuerySnapshot] so tests can
   /// feed it the one snapshot fake_cloud_firestore can never raise: the

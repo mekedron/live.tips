@@ -85,6 +85,7 @@
   "history.stat_avg": "Pourboire moyen",
   "history.stat_sessions": "Sessions",
   "history.stat_tips": "Pourboires",
+  "history.stats_note": "Seuls les pourboires de vos sessions sont comptés ici.",
   "history.tab_sessions": "Sessions",
   "history.tab_tips": "Pourboires",
   "history.tips_empty": "Aucun pourboire pour l'instant — ils apparaîtront tous ici.",

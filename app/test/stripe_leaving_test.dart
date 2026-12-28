@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:http/testing.dart';
 import 'package:live_tips/core/stripe_onboarding.dart';
 import 'package:live_tips/core/theme.dart';
@@ -727,6 +728,120 @@ void main() {
       await leftovers.cleanUp(cleanUps);
       expect(phone.local.readStripeLeftovers(), isEmpty);
       expect(phone.container.read(stripeLeftoversProvider), isEmpty);
+    });
+  });
+
+  group('the band went to another Stripe account, and this device did not hear '
+      'of it:', () {
+    /// The phone has the key of account A. Another device took the band to
+    /// account B, and the phone's own look at it failed.
+    Future<(StripeWorld, StripeDevice)> oldKey(WidgetTester tester,
+        {_Account? account}) async {
+      final (w, phone) = await moved(tester, withKey: true, account: account);
+      w.stripe.allow(other, account: 'B');
+      await tester.runAsync(() async {
+        w.stripe.onRequest = (_) async {
+          if (w.stripe.requests.last.key == key) {
+            throw ClientException('offline');
+          }
+        };
+        final laptop = await w.device(id: 'laptop');
+        await laptop.stripe
+            .connect(other, draft: StripeDevice.draft, changeAccount: true);
+        await pumpEventQueue();
+        w.stripe
+          ..onRequest = null
+          ..requests.clear();
+      });
+      expect(phone.app.stripeKeyTrouble, isNull);
+      expect(await phone.key, key);
+      return (w, phone);
+    }
+
+    final disconnected = find.text('Stripe is disconnected');
+
+    /// The artist is told what stays in account B, where all of it still is.
+    void expectTold(StripeWorld w, String link, {Finder? title}) {
+      expect(title ?? cleanUp, findsOneWidget);
+      expect(find.text('Tips — Neon Foxes'), findsOneWidget);
+      expect(find.textContaining('https://tip.live.tips/stripe/webhook/'),
+          findsOneWidget);
+      expect(w.stripe.links[link]!['active'], isTrue);
+      expect(w.stripe.writes.where((r) => r.method == 'DELETE'), isEmpty,
+          reason: 'nothing of it is in account A');
+    }
+
+    testWidgets('disconnecting says what stays', (tester) async {
+      final (w, phone) = await oldKey(tester);
+      final link = phone.app.tipJar!.paymentLinkId;
+      await open(tester, phone, const StripeKeyScreen());
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect').last);
+      await settle(tester);
+      expect(phone.app.hasStripe, isFalse);
+      expect((await w.bandData()).keys, isNot(contains('tipJar')));
+      expectTold(w, link, title: disconnected);
+    });
+
+    testWidgets('a disconnect whose answer was lost says it, too',
+        (tester) async {
+      final (w, phone) = await oldKey(tester);
+      final link = phone.app.tipJar!.paymentLinkId;
+      w.liveTips.losesAnswerOf = 'stripeDisconnect';
+      await open(tester, phone, const StripeKeyScreen());
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect').last);
+      await settle(tester);
+      expect((await w.bandData()).keys, isNot(contains('tipJar')));
+      expectTold(w, link);
+    });
+
+    testWidgets('deleting the profile says what stays', (tester) async {
+      final (w, phone) = await oldKey(tester);
+      final link = phone.app.tipJar!.paymentLinkId;
+      await open(tester, phone, const AccountDetailsScreen());
+      await deleteProfile(tester);
+      expect((await w.bandDoc().get()).exists, isFalse);
+      expectTold(w, link);
+    });
+
+    testWidgets('deleting the account says what stays', (tester) async {
+      final (w, phone) = await oldKey(tester, account: _Account());
+      final link = phone.app.tipJar!.paymentLinkId;
+      await open(tester, phone, const SecurityScreen());
+      await deleteAccount(tester);
+      expectTold(w, link);
+    });
+
+    testWidgets('a tip link that Stripe does not have any more is no obstacle '
+        'to disconnecting', (tester) async {
+      final (w, phone) = await moved(tester, withKey: true);
+      w.stripe.links.clear();
+      await open(tester, phone, const StripeKeyScreen());
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect').last);
+      await settle(tester);
+      expect(phone.app.hasStripe, isFalse);
+      expect((await w.bandData()).keys, isNot(contains('tipJar')));
+      expect(await phone.key, isNull);
+      expect(disconnected, findsOneWidget);
+    });
+
+    testWidgets('an old key that may not change links says the same',
+        (tester) async {
+      final (w, phone) = await oldKey(tester);
+      final link = phone.app.tipJar!.paymentLinkId;
+      w.stripe.allow(key, denied: {'payment_links:write'});
+      await open(tester, phone, const StripeKeyScreen());
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect').last);
+      await settle(tester);
+      expect(phone.app.hasStripe, isFalse);
+      expectTold(w, link, title: disconnected);
     });
   });
 

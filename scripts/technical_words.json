@@ -1,0 +1,31 @@
+{
+  "common": [
+    "*webhook*", "web hook*", "*endpoint*", "end point*", "*token*", "*backend*", "back end*",
+    "API", "APIs", "PWA", "PWAs", "database*", "sync", "rk_", "sk_",
+    "push", "restricted", "*encrypt*", "cipher*", "cloud account*", "anonymous account*",
+    "anonymous cloud account*", "permission scope*", "browser store*", "error code*",
+    "misconfigured", "unauthorized"
+  ],
+  "languages": {
+    "en": [
+      "secret", "secrets", "decrypt*", "server*", "relay*", "syncs", "synced", "syncing", "unsynced",
+      "synchroni*", "cache*", "caching", "session*", "registration*", "provider*", "invalid",
+      "contact your administrator"
+    ]
+  },
+  "allowed_quotes": [
+    { "quote": "Create key", "reason": "A button on Stripe's page." },
+    { "quote": "Copy and close", "reason": "A button on Stripe's page." },
+    { "quote": "Expire key", "reason": "A button on Stripe's page." },
+    { "quote": "Share", "reason": "A button in the phone's browser." },
+    { "quote": "Add to Home Screen", "reason": "A button in the phone's browser." },
+    { "quote": "Allow", "reason": "A button in the phone's own question." },
+    { "quote": "Paste", "reason": "A button in the phone's own menu." },
+    { "quote": "push it up", "reason": "The everyday verb: fans push a song up the list." },
+    { "quote": "jam session", "reason": "Musicians say it when they play together." },
+    { "quote": "jam sessions", "reason": "Musicians say it when they play together." },
+    { "quote": "Jam session", "reason": "Musicians say it when they play together." },
+    { "quote": "Jam sessions", "reason": "Musicians say it when they play together." }
+  ],
+  "allowed_places": []
+}
