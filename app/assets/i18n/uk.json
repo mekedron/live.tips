@@ -82,6 +82,7 @@
   "history.stat_avg": "Середні чайові",
   "history.stat_sessions": "Сесії",
   "history.stat_tips": "Чайові",
+  "history.stats_note": "Тут враховано лише чайові за ваші сесії.",
   "history.tab_sessions": "Сесії",
   "history.tab_tips": "Чайові",
   "history.tips_empty": "Чайових поки немає — усі вони з’являться тут.",
