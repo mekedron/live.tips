@@ -522,7 +522,7 @@ void main() {
 
     testWidgets('Firestore is made to connect again, and only then',
         (tester) async {
-      final db = FakeFirebaseFirestore();
+      final db = _ListenRecordingFirestore(FakeFirebaseFirestore());
       var up = true;
       final (:redialer, :log) = redialerFor(db, () => up);
       final (:channel, :backend) = _channel(db, redialer: redialer);
@@ -541,7 +541,8 @@ void main() {
       channel.applySnapshot([], fromCache: false);
       await tester.pump(const Duration(minutes: 5));
       expect(log, hasLength(3));
-      expect(backend.names, ['claimJar'],
+      expect(backend.names, ['claimJar']);
+      expect(db.listens, [true],
           reason: 'a listener that is there is not replaced');
 
       channel.applySnapshot([], fromCache: true);
