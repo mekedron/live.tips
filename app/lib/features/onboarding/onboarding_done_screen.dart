@@ -44,10 +44,11 @@ Future<RelayJar> createOnboardingTipPage(WidgetRef ref) {
       artistName: draft.name.isNotEmpty ? draft.name : app.displayName,
       message: draft.thankYouMessage.isEmpty ? null : draft.thankYouMessage,
       currency: link?.currency ?? draft.currency,
-      stripeUrl: link?.url,
+      stripeLink: link,
       revolutUsername: filled(draft.revolutUsername),
       mobilepayBoxId: filled(draft.mobilepayBoxId),
       monzoUsername: filled(draft.monzoUsername),
+      suggestedAmounts: repo.readBandSettings(app.accountId).suggestedAmounts,
     );
     if (await notifier.setRelayJar(
         repo, app.accountId, result.jar, result.secret)) {

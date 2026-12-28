@@ -48,7 +48,17 @@ class _WebStageState extends ConsumerState<WebStage> {
   late final StageTransport _transport;
   late final AppLifecycleListener _lifecycle;
 
+  /// Whether the page is there and has the look to build.
+  var _greeted = false;
   var _ready = false;
+
+  /// Whether the first picture is there and the cover may go.
+  var _drawn = false;
+
+  /// Reports of a running stage that never said `drawn`. A browser may still
+  /// hold a stage from before that message existed. One report can slip in
+  /// ahead of the first picture, a second one cannot.
+  var _reportsUndrawn = 0;
   var _reloadedOnce = false;
   var _paused = false;
   var _seenTipSerial = 0;
@@ -96,7 +106,8 @@ class _WebStageState extends ConsumerState<WebStage> {
     _heartbeatCheck = Timer.periodic(const Duration(seconds: 5), (_) {
       if (_ready &&
           !_paused &&
-          DateTime.now().difference(_lastAlive).inSeconds > 16) {
+          DateTime.now().difference(_lastAlive) >
+              (_drawn ? const Duration(seconds: 16) : _buildTime)) {
         _fail('renderer went silent');
       }
     });
@@ -122,11 +133,24 @@ class _WebStageState extends ConsumerState<WebStage> {
     );
   }
 
-  void _armReadyDeadline() {
+  /// How long the stage may be silent before it is started again: [_loadTime]
+  /// for its page, [_buildTime] for the scene. The first scene after an install
+  /// takes many seconds, because the phone prepares its graphics once. The page
+  /// cannot say a word meanwhile, and a reload would only add to the wait.
+  static const _loadTime = Duration(seconds: 8);
+  static const _buildTime = Duration(seconds: 25);
+
+  void _armReadyDeadline([Duration time = _loadTime]) {
     _readyDeadline?.cancel();
-    _readyDeadline = Timer(const Duration(seconds: 8), () {
+    _readyDeadline = Timer(time, () {
       if (!_ready) _fail('renderer never became ready');
     });
+  }
+
+  void _uncover() {
+    if (!mounted || _drawn) return;
+    setState(() => _drawn = true);
+    widget.onReady?.call();
   }
 
   void _onMessage(StageInMessage msg) {
@@ -134,20 +158,24 @@ class _WebStageState extends ConsumerState<WebStage> {
     switch (msg) {
       case StageLoading():
         // A reload now would throw away what has arrived.
-        if (!_ready && _loadingLeft-- > 0) _armReadyDeadline();
+        if (!_ready && _loadingLeft-- > 0) {
+          _armReadyDeadline(_greeted ? _buildTime : _loadTime);
+        }
       case StageHello(:final protocol):
         if (protocol != kStageProtocolVersion) {
           _giveUp('protocol $protocol ≠ $kStageProtocolVersion');
           return;
         }
-        if (!_ready) _armReadyDeadline(); // the first picture gets its own time
+        _greeted = true;
+        if (!_ready) _armReadyDeadline(_buildTime);
         _sendInit();
       case StageReady():
         _readyDeadline?.cancel();
         _loadingLeft = _loadingPatience;
         if (mounted) setState(() => _ready = true);
         if (_paused) _transport.send(StageSetPaused(true));
-        widget.onReady?.call();
+      case StageDrawn():
+        _uncover();
       case StageEvent(:final kind):
         switch (kind) {
           case StageEventKind.rolloverDone:
@@ -159,11 +187,11 @@ class _WebStageState extends ConsumerState<WebStage> {
             break; // per-tip haptics already fire at screen level
         }
       case StagePerf():
-        // Perf reports are informational only — the 3D stage never steps
+        // The numbers are informational only — the 3D stage never steps
         // itself down to 2D on a low frame rate (2D looks worse than a 3D
         // scene that runs a little slow). WebView failure still falls back
         // to classic via [_giveUp].
-        break;
+        if (_ready && !_drawn && ++_reportsUndrawn == 2) _uncover();
       case StageError(:final message, :final fatal):
         debugPrint('stage error: $message');
         if (fatal) _fail(message);
@@ -211,7 +239,10 @@ class _WebStageState extends ConsumerState<WebStage> {
   void _fail(String reason) {
     if (!_reloadedOnce) {
       _reloadedOnce = true;
+      _greeted = false;
       _ready = false;
+      _reportsUndrawn = 0;
+      if (mounted) setState(() => _drawn = false);
       debugPrint('stage watchdog: $reason — reloading once');
       _transport.reload();
       _armReadyDeadline();
@@ -357,7 +388,7 @@ class _WebStageState extends ConsumerState<WebStage> {
             else
               const ColoredBox(color: kStageBlack),
             // native poster until the renderer's first frame — no white flash
-            if (!_ready)
+            if (!_drawn)
               const ColoredBox(
                 color: kStageBlack,
                 child: Center(

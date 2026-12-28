@@ -251,7 +251,41 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       transport.receive({'type': 'ready'});
       await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget,
+          reason: 'nothing is drawn yet');
+      transport.receive({'type': 'drawn'});
+      await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('a stage from before `drawn` existed is uncovered too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage());
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      transport.receive({'type': 'perf', 'fps': 0, 'quality': 'high'});
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget,
+          reason: 'one report can come before the first picture');
+      transport.receive({'type': 'perf', 'fps': 60, 'quality': 'high'});
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('a restarted stage is covered until it draws again', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage());
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      transport.receive({'type': 'drawn'});
+      await tester.pump();
+      transport.receive({'type': 'error', 'message': 'boom', 'fatal': true});
+      await tester.pump();
+      expect(transport.reloads, 1);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('tips are forwarded once per serial, in order', (tester) async {
@@ -428,6 +462,46 @@ void main() {
         await tester.pump(const Duration(seconds: 30));
         expect(transport.reloads, 0);
         expect(container.read(stageHealthProvider).webViewBroken, isFalse);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('has that time also after it waited for its vessel', (
+        tester,
+      ) async {
+        await open(tester);
+        transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+        await load(tester, 2);
+        await tester.pump(const Duration(seconds: 20));
+        expect(transport.reloads, 0);
+        await tester.pump(const Duration(seconds: 6));
+        expect(transport.reloads, 1, reason: 'silent for 25 s');
+        // The page starts from the beginning, with the short time for it.
+        await load(tester, 2);
+        await tester.pump(const Duration(seconds: 9));
+        expect(container.read(stageHealthProvider).webViewBroken, isTrue);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('has time to prepare the graphics after an install', (
+        tester,
+      ) async {
+        await open(tester);
+        transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+        await tester.pump(const Duration(seconds: 20));
+        expect(transport.reloads, 0);
+        transport.receive({'type': 'ready'});
+        await tester.pump(const Duration(seconds: 20));
+        expect(transport.reloads, 0);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('is started again when it hangs after its hello', (
+        tester,
+      ) async {
+        await open(tester);
+        transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+        await tester.pump(const Duration(seconds: 26));
+        expect(transport.reloads, 1);
         await tester.pumpWidget(const SizedBox());
       });
 

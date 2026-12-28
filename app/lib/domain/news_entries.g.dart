@@ -7,6 +7,298 @@ import 'news.dart';
 
 const List<NewsEntry> kNews = [
   NewsEntry(
+    id: "tavern-and-treasure-chest",
+    date: "2026-12-28",
+    text: {
+      "en": NewsText(
+        title: "A tavern, a treasure chest and more for your stage",
+        body: [
+          "Tap {home.stage_look} on {shell.tab_home}. Pick “{enum.scene.tavern}” as the scene. As the vessel, you can now also pick “{enum.vessel.chest}”, “{enum.vessel.cauldron}” or “{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Eine Taverne, eine Schatztruhe und mehr für deine Bühne",
+        body: [
+          "Tippe unter „{shell.tab_home}“ auf „{home.stage_look}“. Wähle als Szene „{enum.scene.tavern}“. Als Gefäß gibt es jetzt auch „{enum.vessel.chest}“, „{enum.vessel.cauldron}“ und „{enum.vessel.guitar-case}“.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Une taverne, un coffre au trésor et plus encore pour votre scène",
+        body: [
+          "Dans « {shell.tab_home} », touchez « {home.stage_look} ». Choisissez « {enum.scene.tavern} » comme décor. Comme récipient, vous avez maintenant aussi « {enum.vessel.chest} », « {enum.vessel.cauldron} » et « {enum.vessel.guitar-case} ».",
+        ],
+      ),
+      "es": NewsText(
+        title: "Una taberna, un cofre del tesoro y más para tu escenario",
+        body: [
+          "En «{shell.tab_home}», toca «{home.stage_look}». Elige «{enum.scene.tavern}» como escena. Como recipiente, ahora también tienes «{enum.vessel.chest}», «{enum.vessel.cauldron}» y «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "it": NewsText(
+        title: "Una taverna, un forziere del tesoro e altro per il tuo palco",
+        body: [
+          "In «{shell.tab_home}» tocca «{home.stage_look}». Scegli «{enum.scene.tavern}» come scena. Come recipiente ora ci sono anche «{enum.vessel.chest}», «{enum.vessel.cauldron}» e «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "pt": NewsText(
+        title: "Uma taberna, uma arca do tesouro e mais para o teu palco",
+        body: [
+          "Em «{shell.tab_home}», toca em «{home.stage_look}». Escolhe «{enum.scene.tavern}» como cena. Como recipiente, tens agora também «{enum.vessel.chest}», «{enum.vessel.cauldron}» e «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Een herberg, een schatkist en meer voor je podium",
+        body: [
+          "Tik bij ‘{shell.tab_home}’ op ‘{home.stage_look}’. Kies ‘{enum.scene.tavern}’ als decor. Als pot kun je nu ook ‘{enum.vessel.chest}’, ‘{enum.vessel.cauldron}’ of ‘{enum.vessel.guitar-case}’ kiezen.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Karczma, skrzynia ze skarbem i więcej na Twojej scenie",
+        body: [
+          "Na ekranie „{shell.tab_home}” dotknij „{home.stage_look}”. Wybierz scenę „{enum.scene.tavern}”. Wśród naczyń są teraz także „{enum.vessel.chest}”, „{enum.vessel.cauldron}” i „{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Таверна, скриня зі скарбами та інше для вашої сцени",
+        body: [
+          "На екрані «{shell.tab_home}» торкніться «{home.stage_look}». Виберіть сцену «{enum.scene.tavern}». Серед посудин тепер є також «{enum.vessel.chest}», «{enum.vessel.cauldron}» і «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Krčma, truhla s pokladem a další pro tvé pódium",
+        body: [
+          "Na obrazovce „{shell.tab_home}“ klepni na „{home.stage_look}“. Jako scénu vyber „{enum.scene.tavern}“. Mezi nádobami jsou teď také „{enum.vessel.chest}“, „{enum.vessel.cauldron}“ a „{enum.vessel.guitar-case}“.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "Fogadó, kincsesláda és más újdonságok a színpadodra",
+        body: [
+          "A(z) „{shell.tab_home}” képernyőn koppints erre: „{home.stage_look}”. Színtérnek válaszd ezt: „{enum.scene.tavern}”. Az edények között mostantól ezek is ott vannak: „{enum.vessel.chest}”, „{enum.vessel.cauldron}” és „{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "O tavernă, un cufăr cu comori și altele pentru scena ta",
+        body: [
+          "În „{shell.tab_home}”, atinge „{home.stage_look}”. Alege „{enum.scene.tavern}” ca decor. Ca recipient ai acum și „{enum.vessel.chest}”, „{enum.vessel.cauldron}” și „{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Ένα καπηλειό, ένα σεντούκι θησαυρού και άλλα για τη σκηνή σου",
+        body: [
+          "Στην οθόνη «{shell.tab_home}» πάτησε «{home.stage_look}». Διάλεξε «{enum.scene.tavern}» για σκηνικό. Για δοχείο υπάρχουν τώρα και τα «{enum.vessel.chest}», «{enum.vessel.cauldron}» και «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Sahnen için bir han, bir hazine sandığı ve daha fazlası",
+        body: [
+          "“{shell.tab_home}” ekranında “{home.stage_look}” seçeneğine dokun. Sahne olarak “{enum.scene.tavern}” seç. Kap olarak artık “{enum.vessel.chest}”, “{enum.vessel.cauldron}” ve “{enum.vessel.guitar-case}” de var.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Ett värdshus, en skattkista och mer för din scen",
+        body: [
+          "Tryck på ”{home.stage_look}” under ”{shell.tab_home}”. Välj ”{enum.scene.tavern}” som scen. Som kärl finns nu också ”{enum.vessel.chest}”, ”{enum.vessel.cauldron}” och ”{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "da": NewsText(
+        title: "En kro, en skattekiste og mere til din scene",
+        body: [
+          "Tryk på »{home.stage_look}« under »{shell.tab_home}«. Vælg »{enum.scene.tavern}« som scene. Som beholder er der nu også »{enum.vessel.chest}«, »{enum.vessel.cauldron}« og »{enum.vessel.guitar-case}«.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Et vertshus, en skattekiste og mer til scenen din",
+        body: [
+          "Trykk på «{home.stage_look}» under «{shell.tab_home}». Velg «{enum.scene.tavern}» som miljø. Som beholder finnes nå også «{enum.vessel.chest}», «{enum.vessel.cauldron}» og «{enum.vessel.guitar-case}».",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Taverna, aarrearkku ja muuta lavallesi",
+        body: [
+          "Napauta näkymässä ”{shell.tab_home}” kohtaa ”{home.stage_look}”. Valitse miljööksi ”{enum.scene.tavern}”. Astiaksi voit nyt valita myös vaihtoehdon ”{enum.vessel.chest}”, ”{enum.vessel.cauldron}” tai ”{enum.vessel.guitar-case}”.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Krá, fjársjóðskista og fleira á sviðið þitt",
+        body: [
+          "Ýttu á „{home.stage_look}“ undir „{shell.tab_home}“. Veldu „{enum.scene.tavern}“ sem sviðsmynd. Sem ílát eru nú líka til „{enum.vessel.chest}“, „{enum.vessel.cauldron}“ og „{enum.vessel.guitar-case}“.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Таверна, сундук с сокровищами и другое для вашей сцены",
+        body: [
+          "На экране «{shell.tab_home}» нажмите «{home.stage_look}». Выберите сцену «{enum.scene.tavern}». Среди сосудов теперь есть также «{enum.vessel.chest}», «{enum.vessel.cauldron}» и «{enum.vessel.guitar-case}».",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
+    id: "suggested-amounts",
+    date: "2026-12-28",
+    text: {
+      "en": NewsText(
+        title: "Choose the amounts fans can tap",
+        body: [
+          "Your tip page shows fans three amounts to tap. Now you choose them: open “{settings.main.title}” and tap “{settings.amounts.title}”. If you change nothing, everything stays as it was.",
+          "Your tip link and your printed QR codes stay the same.",
+          "Save your amounts once. Fans who pay by card from your tip page then usually find the amount already filled in on the Stripe page.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Wähle die Beträge, die Fans antippen",
+        body: [
+          "Deine Trinkgeldseite zeigt Fans drei Beträge zum Antippen. Jetzt wählst du sie selbst: Öffne „{settings.main.title}“ und tippe auf „{settings.amounts.title}“. Wenn du nichts änderst, bleibt alles wie bisher.",
+          "Dein Trinkgeld-Link und deine gedruckten QR-Codes bleiben gleich.",
+          "Speichere deine Beträge einmal. Fans, die auf deiner Trinkgeldseite mit Karte zahlen, sehen den Betrag dann meist schon auf der Seite von Stripe.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Choisissez les montants proposés aux fans",
+        body: [
+          "Votre page de pourboires propose trois montants à toucher. C'est maintenant vous qui les choisissez : ouvrez « {settings.main.title} » et touchez « {settings.amounts.title} ». Si vous ne changez rien, tout reste comme avant.",
+          "Votre lien de pourboire et vos QR codes imprimés restent les mêmes.",
+          "Enregistrez vos montants une fois. Les fans qui paient par carte depuis votre page de pourboires trouvent alors en général le montant déjà rempli sur la page de Stripe.",
+        ],
+      ),
+      "es": NewsText(
+        title: "Elige los importes que ven tus fans",
+        body: [
+          "Tu página de propinas muestra a los fans tres importes para tocar. Ahora los eliges tú: abre «{settings.main.title}» y toca «{settings.amounts.title}». Si no cambias nada, todo sigue igual.",
+          "Tu enlace de propinas y tus códigos QR impresos siguen siendo los mismos.",
+          "Guarda tus importes una vez. Los fans que pagan con tarjeta desde tu página de propinas suelen ver entonces el importe ya puesto en la página de Stripe.",
+        ],
+      ),
+      "it": NewsText(
+        title: "Scegli gli importi da proporre ai fan",
+        body: [
+          "La tua pagina delle mance mostra ai fan tre importi da toccare. Ora li scegli tu: apri «{settings.main.title}» e tocca «{settings.amounts.title}». Se non cambi nulla, tutto resta come prima.",
+          "Il tuo link per le mance e i tuoi codici QR stampati restano gli stessi.",
+          "Salva i tuoi importi una volta. I fan che pagano con carta dalla tua pagina delle mance trovano poi di solito l'importo già inserito nella pagina di Stripe.",
+        ],
+      ),
+      "pt": NewsText(
+        title: "Escolhe os valores que os fãs veem",
+        body: [
+          "A tua página de gorjetas mostra aos fãs três valores para tocar. Agora és tu que os escolhes: abre «{settings.main.title}» e toca em «{settings.amounts.title}». Se não mudares nada, tudo fica como antes.",
+          "O teu link de gorjetas e os teus códigos QR impressos continuam os mesmos.",
+          "Guarda os teus valores uma vez. Os fãs que pagam com cartão a partir da tua página de gorjetas encontram depois, em geral, o valor já preenchido na página da Stripe.",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Kies de bedragen waar fans op tikken",
+        body: [
+          "Je fooienpagina toont fans drie bedragen om op te tikken. Nu kies je ze zelf: open ‘{settings.main.title}’ en tik op ‘{settings.amounts.title}’. Als je niets verandert, blijft alles zoals het was.",
+          "Je fooienlink en je geprinte QR-codes blijven hetzelfde.",
+          "Sla je bedragen één keer op. Fans die op je fooienpagina met een kaart betalen, zien het bedrag daarna meestal al ingevuld op de pagina van Stripe.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Wybierz kwoty, które widzą fani",
+        body: [
+          "Twoja strona napiwków pokazuje fanom trzy kwoty do wyboru. Teraz to ty je ustalasz: otwórz „{settings.main.title}” i dotknij „{settings.amounts.title}”. Jeśli nic nie zmienisz, wszystko zostanie jak dotąd.",
+          "Twój link do napiwków i wydrukowane kody QR się nie zmieniają.",
+          "Zapisz swoje kwoty jeden raz. Fani, którzy płacą kartą na twojej stronie napiwków, zwykle zobaczą potem kwotę już wpisaną na stronie Stripe.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Виберіть суми, які бачать фани",
+        body: [
+          "Ваша сторінка чайових показує фанам три суми на вибір. Тепер ви визначаєте їх самі: відкрийте «{settings.main.title}» і торкніться «{settings.amounts.title}». Якщо нічого не змінювати, усе залишиться як було.",
+          "Ваше посилання для чайових і надруковані QR-коди залишаються ті самі.",
+          "Збережіть свої суми один раз. Після цього фани, які платять карткою з вашої сторінки чайових, зазвичай бачитимуть суму вже вписаною на сторінці Stripe.",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Vyber částky, které fanoušci uvidí",
+        body: [
+          "Tvoje stránka se spropitným ukazuje fanouškům tři částky na klepnutí. Teď si je vybíráš ty: otevři „{settings.main.title}“ a klepni na „{settings.amounts.title}“. Když nic nezměníš, zůstane všechno jako dřív.",
+          "Tvůj odkaz na spropitné i vytištěné QR kódy zůstávají stejné.",
+          "Ulož své částky jednou. Fanoušci, kteří na tvé stránce se spropitným platí kartou, pak většinou najdou částku už vyplněnou na stránce Stripe.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "Válaszd ki, milyen összegeket látnak a rajongók",
+        body: [
+          "A borravalóoldalad három összeget kínál a rajongóknak. Mostantól te választod ki őket: nyisd meg ezt: „{settings.main.title}”, és koppints erre: „{settings.amounts.title}”. Ha nem változtatsz semmit, minden marad a régiben.",
+          "A borravalólinked és a kinyomtatott QR-kódjaid nem változnak.",
+          "Mentsd el egyszer az összegeidet. Aki a borravalóoldaladról kártyával fizet, az utána általában már kitöltve látja az összeget a Stripe oldalán.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Alege sumele pe care le văd fanii",
+        body: [
+          "Pagina ta de bacșiș le arată fanilor trei sume din care pot alege. Acum le stabilești tu: deschide „{settings.main.title}” și atinge „{settings.amounts.title}”. Dacă nu schimbi nimic, totul rămâne ca înainte.",
+          "Linkul tău de bacșiș și codurile QR tipărite rămân aceleași.",
+          "Salvează-ți sumele o dată. Fanii care plătesc cu cardul de pe pagina ta de bacșiș găsesc apoi, de obicei, suma deja completată pe pagina Stripe.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Διάλεξε τα ποσά που βλέπουν οι θαυμαστές",
+        body: [
+          "Η σελίδα φιλοδωρημάτων σου δείχνει στους θαυμαστές τρία ποσά για να πατήσουν. Τώρα τα διαλέγεις εσύ: άνοιξε «{settings.main.title}» και πάτησε «{settings.amounts.title}». Αν δεν αλλάξεις τίποτα, όλα μένουν όπως ήταν.",
+          "Ο σύνδεσμος φιλοδωρημάτων σου και οι τυπωμένοι κωδικοί QR μένουν ίδιοι.",
+          "Αποθήκευσε τα ποσά σου μία φορά. Όσοι πληρώνουν με κάρτα από τη σελίδα φιλοδωρημάτων σου βρίσκουν μετά συνήθως το ποσό ήδη συμπληρωμένο στη σελίδα του Stripe.",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Hayranlarının göreceği tutarları seç",
+        body: [
+          "Bahşiş sayfan hayranlarına dokunabilecekleri üç tutar gösterir. Artık bunları sen seçiyorsun: “{settings.main.title}” bölümünü aç ve “{settings.amounts.title}” satırına dokun. Hiçbir şeyi değiştirmezsen her şey eskisi gibi kalır.",
+          "Bahşiş bağlantın ve basılı QR kodların aynı kalır.",
+          "Tutarlarını bir kez kaydet. Bahşiş sayfandan kartla ödeyen hayranlar bundan sonra tutarı genellikle Stripe sayfasında hazır yazılı bulur.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Välj beloppen som dina fans ser",
+        body: [
+          "Din drickssida visar tre belopp som fansen kan trycka på. Nu väljer du dem själv: öppna ”{settings.main.title}” och tryck på ”{settings.amounts.title}”. Om du inte ändrar något blir allt som förut.",
+          "Din dricks-länk och dina utskrivna QR-koder är desamma.",
+          "Spara dina belopp en gång. Fans som betalar med kort från din drickssida ser sedan oftast beloppet redan ifyllt på Stripes sida.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Vælg de beløb, dine fans ser",
+        body: [
+          "Din drikkepengeside viser tre beløb, som fans kan trykke på. Nu vælger du dem selv: åbn “{settings.main.title}”, og tryk på “{settings.amounts.title}”. Hvis du ikke ændrer noget, er alt som før.",
+          "Dit drikkepengelink og dine trykte QR-koder er de samme.",
+          "Gem dine beløb én gang. Fans, der betaler med kort fra din drikkepengeside, ser derefter som regel beløbet allerede udfyldt på Stripes side.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Velg beløpene fansen ser",
+        body: [
+          "Tipssiden din viser tre beløp som fansen kan trykke på. Nå velger du dem selv: åpne «{settings.main.title}» og trykk på «{settings.amounts.title}». Hvis du ikke endrer noe, blir alt som før.",
+          "Tipslenken din og de trykte QR-kodene dine er de samme.",
+          "Lagre beløpene dine én gang. Fans som betaler med kort fra tipssiden din, ser deretter vanligvis beløpet ferdig utfylt på siden til Stripe.",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Valitse summat, jotka fanit näkevät",
+        body: [
+          "Tippisivusi näyttää faneille kolme summaa, joita voi napauttaa. Nyt valitset ne itse: avaa ”{settings.main.title}” ja napauta ”{settings.amounts.title}”. Jos et muuta mitään, kaikki pysyy ennallaan.",
+          "Tippilinkkisi ja tulostetut QR-koodisi pysyvät samoina.",
+          "Tallenna summasi kerran. Fanit, jotka maksavat kortilla tippisivultasi, näkevät sen jälkeen summan yleensä valmiiksi täytettynä Stripen sivulla.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Veldu upphæðirnar sem aðdáendur sjá",
+        body: [
+          "Þjórfjársíðan þín sýnir aðdáendum þrjár upphæðir til að ýta á. Nú velur þú þær: opnaðu „{settings.main.title}“ og ýttu á „{settings.amounts.title}“. Ef þú breytir engu helst allt eins og áður.",
+          "Þjórféhlekkurinn þinn og prentuðu QR-kóðarnir þínir haldast óbreyttir.",
+          "Vistaðu upphæðirnar þínar einu sinni. Aðdáendur sem borga með korti af þjórfjársíðunni þinni sjá upphæðina þá yfirleitt þegar útfyllta á síðu Stripe.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Выберите суммы, которые видят поклонники",
+        body: [
+          "Ваша страница чаевых показывает поклонникам три суммы на выбор. Теперь их выбираете вы: откройте «{settings.main.title}» и нажмите «{settings.amounts.title}». Если ничего не менять, всё останется как было.",
+          "Ваша ссылка для чаевых и напечатанные QR-коды остаются прежними.",
+          "Сохраните свои суммы один раз. После этого поклонники, которые платят картой с вашей страницы чаевых, обычно увидят сумму уже вписанной на странице Stripe.",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "medieval-fair",
     date: "2026-12-28",
     text: {

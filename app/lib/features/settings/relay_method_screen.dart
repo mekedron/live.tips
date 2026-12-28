@@ -93,10 +93,12 @@ Future<String> changeRelayMethod(
         artistName: StripeKeyController.nameOf(repo, app.accountId),
         currency: link?.currency ?? app.currency,
         message: link?.thankYouMessage,
-        stripeUrl: link?.url,
+        stripeLink: link,
         revolutUsername: values[TipMethod.revolut],
         mobilepayBoxId: values[TipMethod.mobilepay],
         monzoUsername: values[TipMethod.monzo],
+        suggestedAmounts:
+            repo.readBandSettings(app.accountId).suggestedAmounts,
       );
       if (!await notifier.setRelayJar(
           repo, app.accountId, result.jar, result.secret)) {
@@ -137,7 +139,7 @@ Future<String> changeRelayMethod(
       secret: secret!,
       artistName: page.artistName,
       message: page.message,
-      stripeUrl: link?.url,
+      stripeLink: link,
     );
     await answeredSoon(
         notifier.updateRelayJarLocal(repo, app.accountId, updated));

@@ -221,7 +221,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
     if (result.newTipLink) {
       await _pointTipPageAt(
-          ref.read(accountDataRepositoryProvider), bandId, result.jar.url);
+          ref.read(accountDataRepositoryProvider), bandId, result.jar);
     }
     return confirmed;
   }
@@ -294,10 +294,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         message: old.message,
         // The card link takes only its own.
         currency: link?.currency ?? old.currency,
-        stripeUrl: link?.url,
+        stripeLink: link,
         revolutUsername: old.hasRevolut ? old.revolutUsername : null,
         mobilepayBoxId: old.hasMobilePay ? old.mobilepayBoxId : null,
         monzoUsername: old.hasMonzo ? old.monzoUsername : null,
+        suggestedAmounts: data.readBandSettings(bandId).suggestedAmounts,
       );
       Future<void> delete(RelayJar page, String secret) async {
         try {
@@ -356,7 +357,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             tipUrl: old.tipUrl,
             createdAtMs: old.createdAtMs),
         secret);
-    await _pointTipPageAt(now, bandId, now.readTipJar(bandId)?.url);
+    await _pointTipPageAt(now, bandId, now.readTipJar(bandId));
     return true;
   }
 
@@ -385,13 +386,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// [data] got or lost outside of a turn. Best effort, like [_pointTipPageAt].
   Future<void> followTipLink(AccountDataRepository data, String bandId) =>
       _inTurn(
-          () => _pointTipPageAt(data, bandId, data.readTipJar(bandId)?.url),
+          () => _pointTipPageAt(data, bandId, data.readTipJar(bandId)),
           data: data);
 
   /// The card button of the band's fan page follows the tip link. Best effort:
   /// the page keeps the old address until the next change otherwise.
   Future<void> _pointTipPageAt(
-      AccountDataRepository repo, String bandId, String? url) async {
+      AccountDataRepository repo, String bandId, TipJar? link) async {
     final jar = repo.readRelayJar(bandId);
     if (jar == null) return;
     try {
@@ -402,7 +403,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             secret: secret,
             artistName: nameOf(repo, bandId),
             message: jar.message,
-            stripeUrl: url,
+            stripeLink: link,
           );
     } catch (_) {}
   }
@@ -499,7 +500,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           ..ignore();
         // In this turn: a check that hears of the new link comes next in line,
         // and the caller switches the old one off.
-        await _pointTipPageAt(data, bandId, jar.url);
+        await _pointTipPageAt(data, bandId, jar);
         return (requests: now, given: given);
       }, data: data);
 
@@ -799,7 +800,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
               secret: secret,
               artistName: name,
               message: thankYouMessage,
-              stripeUrl: data.readTipJar(bandId)?.url,
+              stripeLink: data.readTipJar(bandId),
             );
           }
           // Read again: its other methods can have changed meanwhile.
