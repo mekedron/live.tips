@@ -550,8 +550,21 @@ user-selectable styles (`AppSettings.stage`, settings → "Stage look"):
   library" (`/renderer` at the repo root, built into `app/assets/stage/` —
   see `renderer/README.md`), hosted in a `webview_flutter` WebView and
   driven exclusively over a JSON bridge (`renderer/PROTOCOL.md`, v2).
-  jar3d is three.js with 12 vessels and 6 backdrop scenes; jar2d is a
-  lightweight Canvas twin for weak tablets (coin jars only).
+  jar3d is three.js, with the vessels and scenes of `JarVessel` and
+  `JarScene`; jar2d is a lightweight Canvas twin for weak tablets (coin jars
+  only).
+
+The stage choices live in two documents. `users/{uid}/settings/app` is read and
+replaced as a whole by every app version, so it holds only names that all of
+them know. A newer scene or vessel is written there as its `standIn`, and its
+real name goes into `settings/stageLook` (`StageLook`) together with that
+stand-in. The real name counts only while the stand-in is still in `app`: when
+an older app picks something else, that pick wins. A vessel and its stand-in
+hold the same amount, so all devices count the same. One listener reads both
+documents, and nothing is written before both are known. A new name picked
+before that waits on the device (`HeldSettings`), also over a restart. Every
+settings change is a function applied to the newest settings, because the ones on
+the screen can be old, above all during a set.
 
 Money truth never leaves Dart. The GOAL is informational — it drives the
 HUD progress line and the host-commanded `celebrate` moment, never the

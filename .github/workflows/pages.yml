@@ -123,7 +123,7 @@ jobs:
           python3 scripts/check_site.py _site
           # Reuse the committed renderer build — never duplicated in website/.
           mkdir -p _site/stage
-          cp app/assets/stage/index.html app/assets/stage/stage.js _site/stage/
+          cp app/assets/stage/index.html app/assets/stage/*.js _site/stage/
           # Flutter web build -> live.tips/app/.
           mkdir -p _site/app
           cp -R app/build/web/. _site/app/

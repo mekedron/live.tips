@@ -439,8 +439,10 @@ class LiveSessionController extends Notifier<LiveState?> {
     current.session.goalMinor = goalMinor;
     // Under the Auto vessel the capacity IS the goal — the edit moves both
     // (and lowering it can instantly owe rollovers).
+    // Another device may have changed the vessel, so ask the newest settings.
     final app = ref.read(appStateProvider);
-    if (app.settings.stage.vessel == JarVessel.auto) {
+    final settings = ref.read(appStateProvider.notifier).newestSettings;
+    if (settings.stage.vessel == JarVessel.auto) {
       current.session.capacityMinor = goalMinor;
     }
     current.session.applyRollovers();

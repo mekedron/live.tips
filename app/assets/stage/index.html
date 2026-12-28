@@ -48,6 +48,20 @@
     }, { capture: true, passive: false });
   })();
 </script>
-<script src="stage.js"></script>
+<script>
+  // On a slow connection stage.js needs longer than the host waits for `hello`. Until it is
+  // here, tell the host every 2 s that it is still on its way (PROTOCOL.md, `loading`).
+  (function () {
+    var timer = setInterval(function () {
+      if (window.__stage) return clearInterval(timer);
+      var s = JSON.stringify({ v: 2, type: 'loading' });
+      if (window.LiveTips && window.LiveTips.postMessage) window.LiveTips.postMessage(s);
+      else if (window.parent !== window) window.parent.postMessage({ liveTipsStage: s }, window.location.origin);
+    }, 2000);
+    // It failed to load, or it is broken: say no more, and the host tries again.
+    window.addEventListener('error', function () { clearInterval(timer); }, true);
+  })();
+</script>
+<script src="stage.js?v=7a06027a21"></script>
 </body>
 </html>

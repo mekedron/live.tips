@@ -986,6 +986,7 @@ Future<void> forgetAccountBands(
     await local.noteStripeKeyBand(uid, id);
   }
   await local.clearActiveCloudBand(uid);
+  await local.clearHeldSettings(uid);
   await local.clearPendingTermsAcceptance(uid);
 }
 

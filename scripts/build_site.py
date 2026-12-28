@@ -28,6 +28,7 @@ Usage (also run verbatim by .github/workflows/pages.yml):
     python3 scripts/build_site.py --out /tmp/lt-site --base https://live.tips
 """
 import argparse
+import hashlib
 import os
 import shutil
 import sys
@@ -48,8 +49,18 @@ JS_KEYS = ("goal_tmpl", "goal_reached_tmpl", "tip_tmpl", "theme")
 
 # The demo HUD's initial numbers, matching the renderer boot state in the
 # template's script, so localized static text doesn't flash then change.
-INIT = {"total": "$436.00", "done": "$436", "goal": "$1,000", "pct": "44",
+INIT = {"total": "$58.00", "done": "$58", "goal": "$100", "pct": "58",
         "name": "Anna S.", "amount": "$5.00"}
+
+
+def version(*paths):
+    """A short hash of these files. It goes into their address as ?v=, so that a browser
+    that kept an older file asks for the new one."""
+    h = hashlib.sha256()
+    for path in paths:
+        with open(path, "rb") as fh:
+            h.update(fh.read())
+    return h.hexdigest()[:10]
 
 
 def build(out_dir, base):
@@ -60,6 +71,11 @@ def build(out_dir, base):
     # Load every locale's strings up front (English-filled for any gaps) so the
     # banner table can carry each language's own invitation phrase.
     all_strings, warnings = load_strings(STRINGS, codes)
+
+    look = os.path.join(WEB, "look")
+    look_version = version(*(os.path.join(look, n) for n in sorted(os.listdir(look))))
+    # The stage page names its scripts with their versions, so its own text is enough.
+    stage_version = version(os.path.join(os.path.dirname(WEB), "app", "assets", "stage", "index.html"))
 
     # Resolved once, here, instead of by a fetch() in every visitor's browser.
     stars = gh_stars_badge()
@@ -137,6 +153,8 @@ def build(out_dir, base):
             # banner already derives; only the blog needs an override table.
             "alt_urls_js": "{}",
             "code": code,
+            "look_v": look_version,
+            "stage_v": stage_version,
             "hud_total_static": esc(INIT["total"]),
             "hud_goal_static": esc(s["goal_tmpl"].replace("{done}", INIT["done"])
                                    .replace("{goal}", INIT["goal"]).replace("{pct}", INIT["pct"])),

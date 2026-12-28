@@ -9,6 +9,7 @@ import '../../domain/band_account.dart';
 import '../../domain/band_settings.dart';
 import '../../domain/live_session.dart';
 import '../../domain/relay_jar.dart';
+import '../../domain/stage_look.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_jar.dart';
@@ -95,8 +96,12 @@ class FirestoreRepository implements AccountDataRepository {
     _bandsSub = _bandsCol
         .snapshots(includeMetadataChanges: true)
         .listen(_onBandsSnapshot, onError: _ignore);
-    _settingsSub =
-        _settingsDoc.snapshots().listen(_onSettingsSnapshot, onError: _ignore);
+    // includeMetadataChanges, or a choice made after an offline start is stuck:
+    // when the server only confirms what the cache already showed, the SDK
+    // keeps that to itself, and [_lookSettled] would wait for it forever.
+    _settingsSub = _settingsCol
+        .snapshots(includeMetadataChanges: true)
+        .listen(_onSettingsSnapshot, onError: _ignore);
   }
 
   final String uid;
@@ -130,7 +135,28 @@ class FirestoreRepository implements AccountDataRepository {
   /// level below the doc that says so.
   final Map<String, Map<String, List<Tip>>> _sessionTips = {};
   final Map<String, List<Tip>> _relayTips = {};
+
+  /// The settings documents as this device knows them: `app`, which every app
+  /// reads and replaces, and `stageLook`, which only newer apps write. The
+  /// look's names are already applied to [_settings].
   AppSettings? _settings;
+  StageLook _look = const StageLook();
+
+  // One-way, per document: it was seen, or the server said it does not exist.
+  bool _appSettled = false;
+  bool _lookSettled = false;
+
+  /// The documents of the last snapshot, to tell a new one from a mere
+  /// confirmation.
+  String? _settingsSeen;
+
+  /// A change made before both documents had settled. Until then nobody knows
+  /// what a write would erase, so it waits here and is saved when they have.
+  late HeldSettings? _heldSettings = _heldCopy;
+
+  /// The same change on the device, so that it survives closing the app. It
+  /// stays until the server has the change.
+  late HeldSettings? _heldCopy = _local.readHeldSettings(uid);
 
   /// Flipped by the first bands snapshot that can be BELIEVED: any server
   /// snapshot, or a cache snapshot that actually carries bands. The empty
@@ -154,7 +180,7 @@ class FirestoreRepository implements AccountDataRepository {
   final Set<String> _relayTipsSettled = {};
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _bandsSub;
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _settingsSub;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _settingsSub;
   final Map<String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>
       _secretSubs = {};
   final Map<String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
@@ -201,8 +227,8 @@ class FirestoreRepository implements AccountDataRepository {
       _bandDoc(id).collection('sessions');
   CollectionReference<Map<String, dynamic>> _relayTipsCol(String id) =>
       _bandDoc(id).collection('relayTips');
-  DocumentReference<Map<String, dynamic>> get _settingsDoc =>
-      _userDoc.collection('settings').doc('app');
+  CollectionReference<Map<String, dynamic>> get _settingsCol =>
+      _userDoc.collection('settings');
 
   static int get _nowMs => DateTime.now().millisecondsSinceEpoch;
 
@@ -267,18 +293,48 @@ class FirestoreRepository implements AccountDataRepository {
     _notify();
   }
 
-  void _onSettingsSnapshot(DocumentSnapshot<Map<String, dynamic>> snap) {
-    final data = snap.data();
-    if (data == null) {
-      _settings = null; // no cloud settings yet — reads fall back to local
-    } else {
+  // One listener for the whole collection: the two settings documents arrive
+  // together, so a look is never read against the other one's old half.
+  void _onSettingsSnapshot(QuerySnapshot<Map<String, dynamic>> snap) =>
+      applySettingsSnapshot(
+        {for (final doc in snap.docs) doc.id: doc.data()},
+        fromCache: snap.metadata.isFromCache,
+      );
+
+  /// Split from the [QuerySnapshot] for the same reason as
+  /// [applyBandsSnapshot]: the fake never raises a from-cache snapshot.
+  @visibleForTesting
+  void applySettingsSnapshot(
+    Map<String, Map<String, dynamic>> docs, {
+    required bool fromCache,
+  }) {
+    final app = docs['app'];
+    final look = docs['stageLook'];
+    // The same documents again say nothing new about the settings. The mirror
+    // can even be ahead of them, by a save that has not come back yet.
+    final seen = docs.toString();
+    final changed = seen != _settingsSeen;
+    _settingsSeen = seen;
+    // A cache proves what exists, never what is absent.
+    if (look != null || !fromCache) {
+      if (changed) _look = StageLook(look ?? const {});
+      _lookSettled = true;
+    }
+    if (app != null) {
       try {
-        _settings = AppSettings.fromJson(data);
+        if (changed) _settings = AppSettings.fromJson(app, look: _look);
       } catch (_) {
         // Keep the last good value over a malformed doc.
       }
+      _appSettled = true;
+    } else if (!fromCache) {
+      if (changed) _settings = null; // none yet — reads fall back to local
+      _appSettled = true;
     }
-    _notify();
+    if (_heldSettings != null && _appSettled && _lookSettled) {
+      unawaited(saveSettings(readSettings()).catchError(_ignore));
+    }
+    if (changed) _notify();
   }
 
   // No band is active yet (a cold mirror has none to offer): every read is
@@ -1161,17 +1217,65 @@ class FirestoreRepository implements AccountDataRepository {
   // --- Device settings ---
 
   @override
-  AppSettings readSettings() =>
-      // Local fallback until the first snapshot, so theme and locale don't
-      // flash defaults on a cold start.
-      _settings ?? _local.readSettings();
+  AppSettings readSettings() {
+    // Local fallback until the first snapshot, so theme and locale don't
+    // flash defaults on a cold start.
+    final stored = _settings ?? _local.readSettings();
+    final held = _heldSettings;
+    return held == null ? stored : stored.withChanges(held.from, held.to);
+  }
 
   @override
   Future<void> saveSettings(AppSettings settings) {
-    _settings = settings;
+    final shown = readSettings();
+    if (!_appSettled) {
+      final held = _heldSettings ?? (from: shown, to: shown);
+      return _hold(
+          (from: held.from, to: held.to.withChanges(shown, settings)));
+    }
+
     // Whole-doc replace, not merge: toJson drops localeCode when the user
     // goes back to the device language, and a merge would keep the old one.
-    return _settingsDoc.set({...settings.toJson(), 'updatedAtMs': _nowMs});
+    final app = {...settings.toJson(), 'updatedAtMs': _nowMs};
+    if (!_lookSettled) {
+      // Offline, and the cache holds no look. The settings every app knows
+      // are saved now, as ever; only a new name has to wait.
+      final stored = _settings = AppSettings.fromJson(app, look: _look);
+      final saved = _settingsCol.doc('app').set(app);
+      final held = stored.stage == settings.stage
+          ? _dropHeld()
+          : _hold((from: stored, to: settings));
+      return Future.wait([held, saved]);
+    }
+    final look = _look.pick(from: _settings?.stage, to: settings.stage);
+    final batch = _db.batch()..set(_settingsCol.doc('app'), app);
+    if (!identical(look, _look)) {
+      batch.set(_settingsCol.doc('stageLook'),
+          {...look.json, 'updatedAtMs': _nowMs});
+    }
+    _settings = settings;
+    _look = look;
+    final saved = batch.commit();
+    final copy = _heldCopy;
+    if (copy == null) return saved;
+    // The server does not have the held change yet. Should the app close now,
+    // the next start must not bring it back over this newer one.
+    final to = copy.to.withChanges(shown, settings);
+    final held = _hold((from: copy.from, to: to));
+    _heldSettings = null;
+    return Future.wait([held, saved]).then((_) async {
+      if (identical(_heldCopy?.to, to)) await _dropHeld();
+    });
+  }
+
+  Future<void> _hold(HeldSettings held) {
+    _heldSettings = _heldCopy = held;
+    return _local.saveHeldSettings(uid, held);
+  }
+
+  Future<void> _dropHeld() {
+    _heldSettings = _heldCopy = null;
+    return _local.clearHeldSettings(uid);
   }
 }
 
