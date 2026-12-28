@@ -61,6 +61,12 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// Reading a band's sets from the server fails.
   bool setsUnread = false;
 
+  /// Reads of a collection with this name wait until the gate completes.
+  final Map<String, Gate> slow = {};
+
+  /// Runs just before a transaction reads.
+  Future<void> Function()? beforeTransaction;
+
   int transactions = 0;
   final _live = <StreamController<DocumentSnapshot<Map<String, dynamic>>>>[];
 
@@ -82,6 +88,7 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
       {Duration timeout = const Duration(seconds: 30),
       int maxAttempts = 5}) async {
     transactions++;
+    await beforeTransaction?.call();
     if (failNext > 0) {
       failNext--;
       throw firestoreError('unavailable');
@@ -110,13 +117,63 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
           String collectionPath) =>
       setsUnread && collectionPath.endsWith('/sessions')
           ? throw firestoreError('unavailable')
-          : inner.collection(collectionPath);
+          : switch (slow[collectionPath.split('/').last]) {
+              final gate? => _Slow(inner.collection(collectionPath), gate),
+              null => inner.collection(collectionPath),
+            };
 
   @override
   WriteBatch batch() => inner.batch();
 
   @override
   Future<void> waitForPendingWrites() async {}
+}
+
+class Gate {
+  bool asked = false;
+  final open = Completer<void>();
+}
+
+// ignore: subtype_of_sealed_class
+class _Slow extends Fake implements CollectionReference<Map<String, dynamic>> {
+  _Slow(this.inner, this.gate);
+  final Query<Map<String, dynamic>> inner;
+  final Gate gate;
+
+  @override
+  Query<Map<String, dynamic>> orderBy(Object field,
+          {bool descending = false}) =>
+      _Slow(inner.orderBy(field, descending: descending), gate);
+
+  @override
+  Query<Map<String, dynamic>> limit(int limit) =>
+      _Slow(inner.limit(limit), gate);
+
+  @override
+  Query<Map<String, dynamic>> where(Object field,
+          {Object? isEqualTo,
+          Object? isNotEqualTo,
+          Object? isLessThan,
+          Object? isLessThanOrEqualTo,
+          Object? isGreaterThan,
+          Object? isGreaterThanOrEqualTo,
+          Object? arrayContains,
+          Iterable<Object?>? arrayContainsAny,
+          Iterable<Object?>? whereIn,
+          Iterable<Object?>? whereNotIn,
+          bool? isNull}) =>
+      _Slow(
+          inner.where(field,
+              isLessThanOrEqualTo: isLessThanOrEqualTo,
+              isGreaterThanOrEqualTo: isGreaterThanOrEqualTo),
+          gate);
+
+  @override
+  Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) async {
+    gate.asked = true;
+    await gate.open.future;
+    return inner.get(options);
+  }
 }
 
 class _Tx extends Fake implements Transaction {

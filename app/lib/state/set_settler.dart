@@ -53,6 +53,9 @@ class SetSettler {
   bool _again = false;
   bool _disposed = false;
 
+  /// Whether account [uid] is still signed in on this device.
+  bool signedIn(String uid) => _dbFor(uid) != null;
+
   /// Whether this device stopped the set [sessionId] of account [uid].
   bool holds(String uid, String sessionId) =>
       _store.hasStoppedSet(uid, sessionId);

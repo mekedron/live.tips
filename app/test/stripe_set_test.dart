@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FieldValue;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/stripe/stripe_catch_up.dart';
@@ -13,6 +14,7 @@ import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/set_settler.dart';
 
+import 'offline_world.dart' show DeviceFirestore;
 import 'stripe_world.dart';
 
 /// A running set of a band whose key is on this device: it reads the tips from
@@ -23,6 +25,7 @@ void main() {
 
   late StripeWorld w;
   late StripeDevice phone;
+  late DeviceFirestore db;
   late StripeTipSource source;
   late CloudSessionCoordinator set_;
   late LiveSession session;
@@ -70,8 +73,9 @@ void main() {
       goalMinor: 10000,
       tips: [],
     );
+    db = DeviceFirestore(w.db);
     set_ = CloudSessionCoordinator(
-      db: w.db,
+      db: db,
       uid: StripeWorld.uid,
       bandId: StripeWorld.band,
       deviceId: 'phone',
@@ -231,6 +235,43 @@ void main() {
     await pumpEventQueue();
     expect(onStage, unorderedEquals(['cs_1', 'cs_free']));
     expect(source.cursor, 'evt_cs_1');
+
+    // `settleSet` gives a marked tip to an older set. This one is taken.
+    final general = w.bandDoc().collection('relayTips');
+    final left = (await general.doc('cs_free').get()).data()!;
+    expect(left, isNot(contains('unassignedAtMs')));
+    expect((await general.doc('cs_taken').get()).data(),
+        contains('unassignedAtMs'));
+    final taken = (await w
+            .bandDoc()
+            .collection('sessions/set_1/tips')
+            .doc('cs_free')
+            .get())
+        .data()!;
+    expect(taken, isNot(contains('unassignedAtMs')));
+    expect(taken['amountMinor'], 500);
+  });
+
+  test('an older set that takes the tip a moment earlier has it alone',
+      () async {
+    final free = w.bandDoc().collection('relayTips').doc('cs_free');
+    await free.set({...tip('cs_free').toJson(), 'unassignedAtMs': 1});
+    paid('cs_free', secondsAgo: 20);
+    final looked = Completer<void>();
+    answer = () async {
+      // `settleSet` for the set of another device, after the first look.
+      db.beforeTransaction = () async {
+        await free.update({'unassignedAtMs': FieldValue.delete()});
+        looked.complete();
+        db.beforeTransaction = null;
+      };
+      return 0;
+    };
+    await set_.pollNow();
+    await pumpEventQueue();
+    expect(looked.isCompleted, isTrue);
+    expect(onStage, isEmpty);
+    expect(source.cursor, 'evt_cs_free');
   });
 
   test('the server gets a tip from before the set only when it knows the end '

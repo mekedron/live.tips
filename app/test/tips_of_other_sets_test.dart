@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
+import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/state/providers.dart';
@@ -109,6 +110,66 @@ void main() {
     });
   });
 
+  offlineTest('a new tip does not wait until an early one is looked up',
+      (w) async {
+    final (a, _) = await withFirstSet(w);
+    await a.stop();
+    await a.goLive();
+    final sets = a.firestore.slow['sessions'] = Gate();
+    a.stripe.next.addAll([before('cs_free', a), card('cs_new')]);
+    for (var i = 0; i < 20 && !sets.asked; i++) {
+      await w.wait(OfflineWorld.second);
+    }
+    expect(sets.asked, isTrue);
+    expect(onStage(a), ['cs_new']);
+
+    sets.open.complete();
+    await w.wait();
+    expect(onStage(a), ['cs_free', 'cs_new']);
+  });
+
+  LocalSessionCoordinator withoutAccount(
+          AccountDataRepository repo, TipSource source, List<Tip> came) =>
+      LocalSessionCoordinator(
+        accountId: band,
+        repository: repo,
+        source: source,
+        relay: null,
+        pollIntervalSec: 60,
+        events: SessionEvents(
+          onTips: came.addAll,
+          onPollOk: () {},
+          onPollError: (_) {},
+          onRelayHealth: (_) {},
+          onRemoteGoal: (_) {},
+          onRemoteCapacity: (_) {},
+          onRemoteRequests: (_, _) {},
+          onTipsUpdated: (_) {},
+          onRemoteEnded: () {},
+          onLeadershipTaken: () {},
+        ),
+      );
+
+  test('the second demo set has tips from the start, like the first', () async {
+    final repo = LocalStoreRepository(await seededStore(), FakeSecureStore.new);
+    for (var night = 1; night <= 3; night++) {
+      final session = LiveSession(
+          id: 'ses_$night',
+          startedAt: DateTime.now(),
+          currency: 'usd',
+          goalMinor: 1000);
+      final came = <Tip>[];
+      final set_ = withoutAccount(repo, DemoTipSource(), came);
+      await set_.start(session);
+      await pumpEventQueue();
+      expect(came, hasLength(1), reason: 'demo set $night');
+      came.forEach(session.addTip);
+      session.endedAt = DateTime.now();
+      await set_.stop(session);
+    }
+    expect(repo.readSessionHistory(band), hasLength(3));
+  });
+
   test('the same without an account', () async {
     final repo = LocalStoreRepository(await seededStore(), FakeSecureStore.new);
     final start = DateTime.now();
@@ -124,30 +185,12 @@ void main() {
         ));
     final stripe = ScriptedStripe()
       ..next.addAll([card('cs_old'), card('cs_free'), card('cs_new')]);
-    final came = <String>[];
-    final set_ = LocalSessionCoordinator(
-      accountId: band,
-      repository: repo,
-      source: stripe,
-      relay: null,
-      pollIntervalSec: 60,
-      events: SessionEvents(
-        onTips: (tips) => came.addAll([for (final tip in tips) tip.id]),
-        onPollOk: () {},
-        onPollError: (_) {},
-        onRelayHealth: (_) {},
-        onRemoteGoal: (_) {},
-        onRemoteCapacity: (_) {},
-        onRemoteRequests: (_, _) {},
-        onTipsUpdated: (_) {},
-        onRemoteEnded: () {},
-        onLeadershipTaken: () {},
-      ),
-    );
+    final came = <Tip>[];
+    final set_ = withoutAccount(repo, stripe, came);
     await set_.start(LiveSession(
         id: 'ses_2', startedAt: start, currency: 'usd', goalMinor: 1000));
     await pumpEventQueue();
     addTearDown(set_.dispose);
-    expect(came, ['cs_free', 'cs_new']);
+    expect([for (final tip in came) tip.id], ['cs_free', 'cs_new']);
   });
 }

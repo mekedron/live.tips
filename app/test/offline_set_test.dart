@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 
@@ -172,6 +173,32 @@ void main() {
         }
         a.close();
       }
+    });
+
+    offlineTest('a sign-out while the general list is read leaves no record',
+        (w) async {
+      final a = await w.device('dev_a');
+      a.firestore.offline();
+      await a.goLive();
+      await w.moment();
+      final began = DateTime.now().millisecondsSinceEpoch;
+      await w.live.set(otherSet(startedAtMs: began));
+      await w.db
+          .collection('users/$uid/bands/$band/relayTips')
+          .doc('during')
+          .set({'unassignedAtMs': began - 1});
+      final list = a.firestore.slow['relayTips'] = Gate();
+      a.firestore.online();
+      for (var i = 0; i < 20 && !list.asked; i++) {
+        await w.wait(OfflineWorld.second);
+      }
+      expect(list.asked, isTrue);
+
+      unawaited(a.container.read(signOutProvider)());
+      await w.wait();
+      list.open.complete();
+      await w.wait();
+      expect(a.store.readStoppedSets(), isEmpty);
     });
 
     offlineTest(

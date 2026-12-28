@@ -309,7 +309,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
         endedAtMs == null || endedAtMs <= 0
             ? DateTime.now()
             : DateTime.fromMillisecondsSinceEpoch(endedAtMs));
-    if (seen || ended.tips.isNotEmpty || await _fanPaidDuring(ended)) {
+    final keep =
+        seen || ended.tips.isNotEmpty || await _fanPaidDuring(ended);
+    // A sign-out may have emptied this device meanwhile.
+    if (keep && _settler.signedIn(_uid)) {
       await _settler.add(StoppedSet(
         uid: _uid,
         bandId: _bandId,
@@ -326,7 +329,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     try {
       final found = await _db
           .collection('users/$_uid/bands/$_bandId/relayTips')
-          .where('unassignedAtMs',
+          .where(_mark,
               isGreaterThanOrEqualTo: set.startedAt.millisecondsSinceEpoch,
               isLessThanOrEqualTo: set.endedAt!.millisecondsSinceEpoch)
           .limit(1)
@@ -729,21 +732,20 @@ class CloudSessionCoordinator implements SessionCoordinator {
         if (!others.contains(tip.id) && !_published.contains(tip.id)) tip,
     ];
     final early = [for (final tip in ours) if (_paidBeforeSet(tip)) tip];
-    var sure = true;
+    // The others do not wait for the answer.
+    _publish([for (final tip in ours) if (!early.contains(tip)) tip]);
     if (early.isNotEmpty) {
+      final Set<String> placed;
       try {
-        final placed = await _tipsOfRecentSets();
-        ours.removeWhere((tip) => placed.contains(tip.id));
+        placed = await _tipsOfRecentSets();
       } catch (e) {
         debugPrint('cloud session: other sets not read: ${e.runtimeType}');
-        ours.removeWhere(early.contains);
-        sure = false;
+        return;
       }
       if (_disposed) return;
+      _publish([for (final tip in early) if (!placed.contains(tip.id)) tip]);
     }
-    if (sure) _source.accept();
-    _publish(ours);
-    _published.addAll([for (final tip in ours) tip.id]);
+    _source.accept();
   }
 
   /// The tips of the band's last sets, this one included, from the server.
@@ -806,7 +808,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _delivering = true;
     try {
       if (await handOver(poll.reports) != 0) return;
-      _publish(await _inNoSet(early));
+      await _takeIn(early);
       _source.accept(poll);
     } catch (e) {
       debugPrint('cloud session: tips not handed over: ${e.runtimeType}');
@@ -815,26 +817,41 @@ class CloudSessionCoordinator implements SessionCoordinator {
     }
   }
 
-  /// Those of [early], paid shortly before this set, that no set has. The server
-  /// stores a tip once, and may have done so before it heard of this set.
-  Future<List<Tip>> _inNoSet(List<Tip> early) async {
+  /// Puts those of [early], paid shortly before this set, into it that no set
+  /// has. The server stores a tip once, and may have done so before it heard of
+  /// this set. Then the tip is in the general list, with a mark.
+  Future<void> _takeIn(List<Tip> early) async {
     final others = _tipsOfOtherSets(early);
-    final free = <Tip>[];
+    final marked = <DocumentReference<Map<String, dynamic>>>[];
     for (final tip in early) {
       if (others.contains(tip.id)) continue;
-      final stored = await _db
-          .doc('users/$_uid/bands/$_bandId/relayTips/${tip.id}')
+      final ref = _db.doc('users/$_uid/bands/$_bandId/relayTips/${tip.id}');
+      final stored = await ref
           .get(const GetOptions(source: Source.server))
           .timeout(kTransactionPatience);
-      if (stored.data()?['unassignedAtMs'] != null) free.add(tip);
+      if (stored.data()?[_mark] != null) marked.add(ref);
     }
-    if (free.isEmpty) return free;
+    if (marked.isEmpty) return;
     final placed = await _tipsOfRecentSets();
-    return [
-      for (final tip in free)
-        if (!placed.contains(tip.id)) tip,
-    ];
+    for (final ref in marked) {
+      if (placed.contains(ref.id)) continue;
+      // As `settleSet` does it: whoever takes the mark away has the tip. With
+      // the mark left behind, an older set could take the same tip later.
+      final inSet = _tipsCol.doc(ref.id);
+      await transact<void>(_db, [ref, inSet], (tx, docs) {
+        final tip = docs[0].data();
+        if (tip?[_mark] == null) return;
+        if (!docs[1].exists) {
+          tx.set(inSet, {...tip!, 'id': ref.id, 'updatedAtMs': _nowMs}
+            ..remove(_mark));
+        }
+        tx.update(ref, {_mark: FieldValue.delete()});
+      }, attempts: 3, wanted: () => !_disposed && !_stopping);
+    }
   }
+
+  /// On a tip in the general list that is in no set: when it was paid.
+  static const _mark = 'unassignedAtMs';
 
   /// Writes fresh tips to the tips subcollection — doc id = tip id, so
   /// redeliveries and racing writers overwrite instead of duplicating.
@@ -842,6 +859,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   /// to our own listener immediately.
   void _publish(List<Tip> fresh) {
     if (fresh.isEmpty || _disposed) return;
+    _published.addAll([for (final tip in fresh) tip.id]);
     final now = _nowMs;
     final batch = _db.batch();
     for (final tip in fresh) {
