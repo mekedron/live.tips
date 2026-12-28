@@ -343,6 +343,7 @@
   "settings.account_details.saved_snack": "Reikningsupplýsingar uppfærðar",
   "settings.account_details.songs_go_off": "Lagaverðin þín voru sett í {old}. Slökkt verður á óskalögum. Athugaðu verðin í {settings}, undir {requests}, og kveiktu svo aftur á þeim.",
   "settings.account_details.songs_go_off_confirm": "Skipta um gjaldmiðil",
+  "settings.account_details.songs_go_off_unknown": "Slökkt verður á óskalögum. Athugaðu lagaverðin þín í {settings}, undir {requests}, og kveiktu svo aftur á þeim.",
   "settings.account_details.thanks_help": "Birtist eftir Stripe-þjórfé og á þjórfjársíðunni þinni.",
   "settings.account_details.thanks_label": "Þakkarskilaboð",
   "settings.account_details.title": "Reikningsupplýsingar",

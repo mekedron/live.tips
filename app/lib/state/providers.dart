@@ -362,10 +362,15 @@ class AppState {
   bool get takesSongRequests =>
       band.songRequests.enabled && band.songRequests.pricedIn(songCurrency);
 
+  /// What the prices of the songs are in. Null when nobody can say: an app that
+  /// did not note it has forgotten the tip link and the tip page.
+  String? get knownSongCurrency =>
+      band.songRequests.currency ?? relayJar?.currency ?? ownCurrency;
+
   /// Whether the currency [to] switches song requests off that fans can make
   /// now. The artist is told before.
   bool songsGoOff(String to) =>
-      !demo && takesSongRequests && songCurrency != to;
+      !demo && takesSongRequests && knownSongCurrency != to;
 
   /// Whether these details change something at Stripe: what fans see on the
   /// payment page is written there.
@@ -1125,12 +1130,19 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   /// Has to run before the currency of band [accountId] of [repo] can change:
-  /// from then on nobody could say what prices without a currency are in.
+  /// from then on nobody could say what prices without a currency are in. When
+  /// nobody can say it now, the requests go off.
   void noteSongCurrency(AccountDataRepository repo, String accountId) {
     final songs = repo.readBandSettings(accountId).songRequests;
     if (songs.currency != null || !songs.enabled && songs.songs.isEmpty) return;
-    saveSongRequests(repo, accountId,
-            songs.copyWith(currency: songCurrencyOf(repo, accountId)))
+    final currency = _ownCurrencyOf(repo, accountId);
+    if (currency == null && !songs.enabled) return;
+    saveSongRequests(
+            repo,
+            accountId,
+            currency == null
+                ? songs.copyWith(enabled: false)
+                : songs.copyWith(currency: currency))
         .ignore();
   }
 
@@ -1177,6 +1189,7 @@ class AppStateNotifier extends Notifier<AppState> {
       AccountDataRepository repo, String accountId, String name,
       {String? country, String? currency, String? thankYouMessage}) async {
     if (!hasBand(repo, accountId)) return;
+    if (currency != null) noteSongCurrency(repo, accountId);
     final tipJar = repo.readTipJar(accountId)?.copyWith(displayName: name);
     final relayJar = repo.readRelayJar(accountId)?.copyWith(artistName: name);
     final saved = [

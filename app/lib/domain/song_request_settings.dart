@@ -306,7 +306,9 @@ class SongRequestSettings {
         'defaultPriceMinor': defaultPriceMinor,
         'methods': methods,
         'songs': [for (final song in songs) song.toJson()],
-        'currency': currency,
+        // Left out when null: the account's database merges, and a device that
+        // does not know it must not erase what another one noted.
+        'currency': ?currency,
       };
 
   /// Tolerant like the rest of the settings tree: garbage falls back to the

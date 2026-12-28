@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show FieldValue, SetOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,7 @@ import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/onboarding/onboarding_details_screen.dart';
+import 'package:live_tips/features/first_start/start_name_screen.dart';
 import 'package:live_tips/features/onboarding/method_select_screen.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
@@ -378,6 +381,37 @@ void main() {
     expect(s.requests.enabled, isTrue);
   });
 
+  for (final old in [true, false]) {
+    test('a device that was offline sends its older settings after the change: '
+        'no old number comes back${old ? ', nor in a band from before' : ''}',
+        () async {
+      final s = await scene();
+      if (old) await s.forgetPriceCurrency();
+      final stale = Map<String, dynamic>.from(
+          (await s.w.bandData())['bandSettings'] as Map);
+      final songs = SongRequestSettings.fromJson(
+          Map<String, dynamic>.from(stale['songRequests'] as Map));
+      await s.save('nok');
+      await s.w.bandDoc().set({
+        'bandSettings': {
+          ...stale,
+          'songRequests': songs.copyWith(songs: [
+            ...songs.songs,
+            const SongEntry(id: 'sng_c', title: 'Help'),
+          ]).toJson(),
+        },
+      }, SetOptions(merge: true));
+      await pumpEventQueue();
+      expect(s.requests.songs, hasLength(3));
+      expect(s.requests.currency, 'usd');
+      await s.phone.stripe.publishSongs(s.repo, band,
+          last: (page: null, secret: null, requests: s.requests));
+      expect(s.phone.app.takesSongRequests, isFalse);
+      expect(s.page.offers, isFalse);
+      expect(s.page.wrongPrice, isFalse);
+    });
+  }
+
   test('songs in another currency than the page are neither offered nor linked',
       () async {
     final s = await scene();
@@ -533,6 +567,49 @@ void main() {
       await pumpEventQueue(times: 200);
       expect(s.requests.stripeLinkTargets, hasLength(2));
       expect(s.page.wrongPrice, isFalse);
+    });
+
+    test('the app closes after the last link was saved, before the page has '
+        'it: the next start tells the page', () async {
+      final s = await scene();
+      await s.phone.stripe.disconnect(band);
+      var gone = false;
+      s.page.before = (_) {
+        if (gone) throw http.ClientException('offline');
+      };
+      s.w.stripe.onRequest = (_) async {
+        if (s.requests.stripeLinkTargets.length == 1) gone = true;
+      };
+      await s.phone.stripe.connect(key, draft: (
+        currency: s.phone.app.currency,
+        displayName: 'Neon Foxes',
+        thankYouMessage: 'T',
+      ));
+      await pumpEventQueue(times: 300);
+      final links = s.requests.stripeLinkTargets.keys.toList();
+      expect(links, hasLength(2));
+      expect(jsonEncode(s.page.config), isNot(contains('stripeUrl')));
+
+      gone = false;
+      s.w.stripe.onRequest = null;
+      final again = await s.w.device(restarts: s.phone, also: [
+        relayClientProvider.overrideWithValue(
+            RelayClient(auth: FakeRelayAuth(), invoke: s.page.call)),
+        relayLinkNoticeProvider.overrideWith(_NoNotice.new),
+        liveSessionProvider.overrideWith(_Set.new),
+      ]);
+      await again.container.read(appStateProvider.notifier).switchAccount(band);
+      await again.stripe.check();
+      await pumpEventQueue(times: 300);
+      for (final link in links) {
+        expect(jsonEncode(s.page.config), contains(link));
+      }
+      expect(again.app.band.songRequests.stripeLinkTargets.keys, links);
+
+      s.page.calls.clear();
+      await again.stripe.check();
+      await pumpEventQueue(times: 300);
+      expect(s.page.calls, isEmpty, reason: 'once is enough');
     });
 
     test('songs that take no cards get no link', () async {
@@ -761,6 +838,83 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    for (final picks in ['EUR', 'NOK', 'USD']) {
+      testWidgets('"Set it up" in a band whose old currency nobody knows: the '
+          'songs go off, also with $picks', (tester) async {
+        final s = (await tester.runAsync(() async {
+          final s = await scene(currency: 'gbp');
+          await s.phone.stripe.disconnect(band);
+          await s.phone.container
+              .read(appStateProvider.notifier)
+              .clearRelayJar(s.repo, band);
+          await pumpEventQueue();
+          // An app from before noted it nowhere.
+          await s.forgetPriceCurrency();
+          await s.w.bandDoc().update({'currency': FieldValue.delete()});
+          await pumpEventQueue();
+          expect(s.phone.app.takesSongRequests, isTrue);
+          return s;
+        }))!;
+        await open(tester, s.phone.container, const OnboardingDetailsScreen());
+        if (picks != 'EUR') await pick(tester, 'EUR', picks);
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+        expect(
+            find.text('Song requests will be switched off. Check your song '
+                'prices in Settings, under Song requests, then switch them on '
+                'again.'),
+            findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Change currency'));
+        await turns(tester);
+        expect(find.byType(MethodSelectScreen), findsOneWidget);
+        expect(s.requests.enabled, isFalse);
+        final currency = picks.toLowerCase();
+        await tester.runAsync(() async {
+          await s.phone.stripe.connect(key, draft: (
+            currency: currency,
+            displayName: 'Neon Foxes',
+            thankYouMessage: 'T',
+          ));
+          await pumpEventQueue(times: 200);
+        });
+        expect(s.phone.app.songCurrency, currency);
+        expect(s.phone.app.takesSongRequests, isFalse);
+        expect(s.linksOn, [s.phone.app.tipJar!.paymentLinkId]);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('the new first start asks, too, before the country brings '
+        'another currency', (tester) async {
+      final s = (await tester.runAsync(() async {
+        final s = await scene(currency: 'gbp');
+        await s.phone.stripe.disconnect(band);
+        await s.phone.container
+            .read(appStateProvider.notifier)
+            .clearRelayJar(s.repo, band);
+        await s.w.bandDoc().update({'country': 'FI'});
+        await pumpEventQueue();
+        return s;
+      }))!;
+      await open(tester, s.phone.container,
+          const StartNameScreen(createsProfile: false, practice: false));
+      await tester.tap(find.byType(LtPrimaryButton).last);
+      await turns(tester);
+      expect(find.textContaining('Your song prices were set in GBP.'),
+          findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await turns(tester);
+      expect(s.phone.app.currency, 'gbp');
+
+      await tester.tap(find.byType(LtPrimaryButton).last);
+      await turns(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Change currency'));
+      await turns(tester);
+      expect(s.phone.app.currency, 'eur');
+      expect(s.phone.app.takesSongRequests, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     for (final what in ['a new song', 'an edited song', 'the default price']) {
       testWidgets('$what, opened before the currency changed, does not switch '
           'requests on', (tester) async {
@@ -968,10 +1122,8 @@ class _Scene {
   /// The settings as an app wrote them that did not note what currency the
   /// prices are in.
   Future<void> forgetPriceCurrency() async {
-    await phone.container.read(appStateProvider.notifier).saveSongRequests(
-        repo,
-        phone.app.accountId,
-        SongRequestSettings.fromJson(requests.toJson()..remove('currency')));
+    await w.bandDoc().update(
+        {'bandSettings.songRequests.currency': FieldValue.delete()});
     await pumpEventQueue();
     expect(requests.currency, isNull);
   }

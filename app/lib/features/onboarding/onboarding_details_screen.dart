@@ -106,7 +106,7 @@ class _OnboardingDetailsScreenState
     final app = ref.read(appStateProvider);
     if (!_pendingProfile &&
         app.songsGoOff(_currency) &&
-        (!await confirmSongsGoOff(context, app.songCurrency) ||
+        (!await confirmSongsGoOff(context, app.knownSongCurrency) ||
             !mounted)) {
       return;
     }

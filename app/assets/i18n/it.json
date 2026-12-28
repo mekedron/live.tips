@@ -333,6 +333,7 @@
   "settings.account_details.saved_snack": "Dettagli account aggiornati",
   "settings.account_details.songs_go_off": "I prezzi dei tuoi brani sono stati impostati in {old}. Le richieste di brani verranno disattivate. Controlla i prezzi in {settings}, alla voce {requests}, poi riattivale.",
   "settings.account_details.songs_go_off_confirm": "Cambia valuta",
+  "settings.account_details.songs_go_off_unknown": "Le richieste di brani verranno disattivate. Controlla i prezzi dei tuoi brani in {settings}, alla voce {requests}, poi riattivale.",
   "settings.account_details.thanks_help": "Mostrato dopo una mancia via Stripe e sulla tua pagina delle mance.",
   "settings.account_details.thanks_label": "Messaggio di ringraziamento",
   "settings.account_details.title": "Dettagli account",

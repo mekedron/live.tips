@@ -333,6 +333,7 @@
   "settings.account_details.saved_snack": "Detaliile contului au fost actualizate",
   "settings.account_details.songs_go_off": "Prețurile melodiilor tale au fost stabilite în {old}. Cererile de melodii vor fi oprite. Verifică prețurile în {settings}, la {requests}, apoi pornește-le din nou.",
   "settings.account_details.songs_go_off_confirm": "Schimbă moneda",
+  "settings.account_details.songs_go_off_unknown": "Cererile de melodii vor fi oprite. Verifică prețurile melodiilor tale în {settings}, la {requests}, apoi pornește-le din nou.",
   "settings.account_details.thanks_help": "Afișat după un bacșiș prin Stripe și pe pagina ta de bacșiș.",
   "settings.account_details.thanks_label": "Mesaj de mulțumire",
   "settings.account_details.title": "Detaliile contului",

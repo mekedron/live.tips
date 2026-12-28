@@ -230,15 +230,18 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// The songs of band [bandId] of [data] that take cards get the links they
   /// lack, and then the tip page shows them. It has none for them after a
   /// connect. Nobody waits for this, and nobody is told when it fails: the next
-  /// save of the songs tries again. When it was cut off, the next [check] goes
-  /// on with it.
+  /// save of the songs tries again. When it was cut off before the page had
+  /// them, the next [check] goes on with it.
   Future<void> _makeSongLinks(AccountDataRepository data, String bandId) async {
     bool lacks(SongEntry song) => song.stripe == null;
+    final local = ref.read(localStoreProvider);
+    final songs = data.readBandSettings(bandId).songRequests.songs;
+    final lacking = songs.any(lacks);
     if (!_sellsByCard(data, bandId) ||
-        !data.readBandSettings(bandId).songRequests.songs.any(lacks)) {
+        !lacking &&
+            !local.readStripeDeviceState(bandId).makingSongLinks) {
       return;
     }
-    final local = ref.read(localStoreProvider);
     Future<void> note(bool making) => local.saveStripeDeviceState(
         bandId,
         local
@@ -247,13 +250,22 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     try {
       // In line: until then the connect writes there, too.
       await _inTurn(() => note(true), data: data);
-      final key = await data.readApiKey(bandId);
-      if (key == null || !_signedIn(data)) return;
-      final outcome =
-          await syncSongLinks(StripeRequests(_client(key)), data, bandId);
-      if (!(outcome?.offline ?? false) && _signedIn(data)) await note(false);
-      if (outcome == null || outcome.songs.every(lacks)) return;
-      await _inTurn(() => _tellPageSongs(data, bandId), data: data);
+      if (lacking) {
+        final key = await data.readApiKey(bandId);
+        if (key == null || !_signedIn(data)) return;
+        final outcome =
+            await syncSongLinks(StripeRequests(_client(key)), data, bandId);
+        if (outcome?.offline ?? false) return;
+        if (outcome == null || outcome.songs.every(lacks)) {
+          if (_signedIn(data)) await note(false);
+          return;
+        }
+      }
+      await _inTurn(() async {
+        if (!_signedIn(data)) return;
+        await _publishSongs(data, bandId);
+        await note(false);
+      }, data: data);
     } catch (e) {
       debugPrint('stripe song links: ${e.runtimeType}');
     }

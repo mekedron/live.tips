@@ -333,6 +333,7 @@
   "settings.account_details.saved_snack": "Informations du compte mises à jour",
   "settings.account_details.songs_go_off": "Les prix de vos chansons ont été fixés en {old}. Les demandes de chansons seront désactivées. Vérifiez les prix dans {settings}, sous {requests}, puis réactivez-les.",
   "settings.account_details.songs_go_off_confirm": "Changer de devise",
+  "settings.account_details.songs_go_off_unknown": "Les demandes de chansons seront désactivées. Vérifiez les prix de vos chansons dans {settings}, sous {requests}, puis réactivez-les.",
   "settings.account_details.thanks_help": "Affiché après un pourboire Stripe et sur votre page de pourboires.",
   "settings.account_details.thanks_label": "Message de remerciement",
   "settings.account_details.title": "Informations du compte",

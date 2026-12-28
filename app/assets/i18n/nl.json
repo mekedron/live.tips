@@ -343,6 +343,7 @@
   "settings.account_details.saved_snack": "Accountgegevens bijgewerkt",
   "settings.account_details.songs_go_off": "Je songprijzen zijn ingesteld in {old}. Songverzoeken worden uitgezet. Controleer de prijzen bij {settings}, onder {requests}, en zet ze daarna weer aan.",
   "settings.account_details.songs_go_off_confirm": "Valuta wijzigen",
+  "settings.account_details.songs_go_off_unknown": "Songverzoeken worden uitgezet. Controleer je songprijzen bij {settings}, onder {requests}, en zet ze daarna weer aan.",
   "settings.account_details.thanks_help": "Getoond na een Stripe-fooi en op je fooienpagina.",
   "settings.account_details.thanks_label": "Bedankbericht",
   "settings.account_details.title": "Accountgegevens",
