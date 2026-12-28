@@ -167,6 +167,8 @@ sealed class StageInMessage {
         return StageHello((map['protocol'] as num?)?.toInt() ?? 0);
       case 'ready':
         return const StageReady();
+      case 'drawn':
+        return const StageDrawn();
       case 'event':
         final kind = StageEventKind.fromWire(map['kind'] as String?);
         if (kind == null) return null; // unknown celebration — ignore
@@ -197,8 +199,14 @@ class StageHello extends StageInMessage {
   final int protocol;
 }
 
+/// The stage takes messages. Its first picture may still be on its way.
 class StageReady extends StageInMessage {
   const StageReady();
+}
+
+/// The first picture is on the page.
+class StageDrawn extends StageInMessage {
+  const StageDrawn();
 }
 
 enum StageEventKind {

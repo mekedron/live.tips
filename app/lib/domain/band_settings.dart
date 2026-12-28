@@ -1,6 +1,7 @@
 import 'app_settings.dart';
 import 'poster.dart';
 import 'song_request_settings.dart';
+import 'suggested_amounts.dart';
 
 /// Per-band preferences — everything a band carries with it that isn't a
 /// jar or a secret: which URL its QR encodes, its last session goal (minor
@@ -14,6 +15,7 @@ class BandSettings {
     this.lastGoalMinor = 10000,
     this.poster = const PosterSettings(),
     this.songRequests = const SongRequestSettings(),
+    this.suggestedAmounts,
   });
 
   /// Which tip URL this band's QR encodes.
@@ -30,17 +32,27 @@ class BandSettings {
   /// accounts; the jar gets a published copy via `setJarRequests`.
   final SongRequestSettings songRequests;
 
+  /// The band's own amounts for the buttons of its tip page. Null means the
+  /// usual ones.
+  final SuggestedAmounts? suggestedAmounts;
+
+  static const _unset = Object();
+
   BandSettings copyWith({
     QrMode? qrMode,
     int? lastGoalMinor,
     PosterSettings? poster,
     SongRequestSettings? songRequests,
+    Object? suggestedAmounts = _unset,
   }) =>
       BandSettings(
         qrMode: qrMode ?? this.qrMode,
         lastGoalMinor: lastGoalMinor ?? this.lastGoalMinor,
         poster: poster ?? this.poster,
         songRequests: songRequests ?? this.songRequests,
+        suggestedAmounts: suggestedAmounts == _unset
+            ? this.suggestedAmounts
+            : suggestedAmounts as SuggestedAmounts?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -48,6 +60,9 @@ class BandSettings {
         'lastGoalMinor': lastGoalMinor,
         'poster': poster.toJson(),
         'songRequests': songRequests.toJson(),
+        // Also when null: the account's database merges, and a key left out
+        // would keep its old value there.
+        'suggestedAmounts': suggestedAmounts?.toJson(),
       };
 
   factory BandSettings.fromJson(Map<String, dynamic> json) => BandSettings(
@@ -63,5 +78,6 @@ class BandSettings {
                 Map<String, dynamic>.from(json['songRequests'] as Map),
               )
             : const SongRequestSettings(),
+        suggestedAmounts: SuggestedAmounts.fromJson(json['suggestedAmounts']),
       );
 }

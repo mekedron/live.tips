@@ -33,6 +33,7 @@ import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
 import '../domain/relay_jar.dart';
 import '../domain/song_request_settings.dart';
+import '../domain/suggested_amounts.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
 import '../domain/tip_method.dart';
@@ -1080,6 +1081,20 @@ class AppStateNotifier extends Notifier<AppState> {
     await saved;
   }
 
+  /// Saves the amounts band [accountId] of [repo] suggests to fans, null for
+  /// the usual ones, whichever band is open by now.
+  Future<void> saveSuggestedAmounts(AccountDataRepository repo,
+      String accountId, SuggestedAmounts? amounts) async {
+    if (!hasBand(repo, accountId)) return;
+    final saved = repo.saveBandSettings(accountId,
+        repo.readBandSettings(accountId).copyWith(suggestedAmounts: amounts));
+    if (state.storageId == accountId) {
+      state =
+          state.copyWith(band: state.band.copyWith(suggestedAmounts: amounts));
+    }
+    await saved;
+  }
+
   /// Renames band [accountId] of [repo] everywhere local: the registry (the
   /// switcher's label) and both jars' embedded names. Pushing the new name to
   /// the relay stays the caller's job (best effort, needs the network).
@@ -1590,6 +1605,9 @@ final activeProfileRenderProvider = Provider<ProfileRender>((ref) {
   if (app.demo) return ProfileRender.band;
   if (app.accountId.isNotEmpty) return ProfileRender.band;
   if (app.accounts.isNotEmpty) return ProfileRender.pick;
+  // The profiles have arrived and the one to open waits for its keys: neither
+  // [AppState.accountId] nor [AppState.accounts] names it yet.
+  if (app.switching) return ProfileRender.band;
   // No bands and no answer yet — but "no bands" only means something once the
   // mirror has spoken. A cold snapshot can bring them in after the first
   // frame, so watch the revision and keep the shell until it does. The local

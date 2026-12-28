@@ -202,7 +202,7 @@ def flat(value, path=""):
 
 
 def fill_in(text):
-    return re.sub(r"\{[\w.]+\}", HOLE, text)
+    return re.sub(r"\{[\w.-]+\}", HOLE, text)
 
 
 def read_language_files(root, folder):
