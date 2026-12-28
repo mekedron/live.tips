@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../domain/stopped_set.dart' show SetLinks;
 import '../domain/tip.dart';
 import '../domain/tip_method.dart';
 import 'stripe/stripe_hook_api.dart';
@@ -31,6 +32,10 @@ abstract class TipSource {
   /// past nothing a later poll has found. Without it, the last poll is meant.
   void accept([TipPoll? poll]) {}
 
+  /// The links whose tips it reads. Null for a source that does not read from
+  /// Stripe.
+  SetLinks? get links => null;
+
   /// Opaque cursor to persist for crash/restart recovery.
   String? get cursor;
 
@@ -58,6 +63,9 @@ class StripeTipSource extends TipSource {
   /// so the poller is what recognizes them. Snapshot semantics, like
   /// [paymentLinkId]: a song minted mid-session is picked up next session.
   final Map<String, ({String songId, String title})> songLinks;
+
+  @override
+  SetLinks get links => (paymentLinkId: paymentLinkId, songs: songLinks);
 
   /// Owns-its-client hook: the session source must NEVER share an HTTP
   /// client with rebuildable providers (a provider rebuild used to close

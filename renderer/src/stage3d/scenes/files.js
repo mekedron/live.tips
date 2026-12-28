@@ -38,6 +38,7 @@ const given = new Map();         // file → function(kit) that makes its conten
 const asked = new Map();         // file → Promise<boolean> while a request runs
 const tries = new Map();         // file → failed requests so far
 const outdated = new Map();      // file → how often it came from another build
+const refused = new Set();       // addresses of copies that did not fit
 
 window.__stageScene = (file, version, make) => {
   if (VERSIONS[file] === version) given.set(file, make);
@@ -51,19 +52,23 @@ function loadFile(file) {
   if (asked.has(file)) return asked.get(file);
   const p = new Promise((resolve) => {
     const el = document.createElement('script'), n = tries.get(file) || 0;
-    let timer = 0;
+    const name = `${file.startsWith('vessel-') ? file : `scene-${file}`}.js`;
+    let copy = APP && APP.kept[name], timer = 0;
+    if (refused.has(copy)) copy = null;
     const end = () => {
       clearTimeout(timer);
       asked.delete(file);
       el.remove();
-      if (!given.has(file)) tries.set(file, n + 1);
+      if (!given.has(file)) {
+        tries.set(file, n + 1);
+        if (copy) refused.add(copy);
+      }
       resolve(given.has(file));
     };
     el.onload = el.onerror = end;
     timer = setTimeout(end, HANGS);
-    const name = `${file.startsWith('vessel-') ? file : `scene-${file}`}.js`;
     // a browser may have kept a broken answer, so another try has another address
-    el.src = (APP && APP.kept[name]) || `${HERE}${name}?v=${VERSIONS[file]}${n ? `&try=${n}` : ''}`;
+    el.src = copy || `${HERE}${name}?v=${VERSIONS[file]}${n ? `&try=${n}` : ''}`;
     document.head.append(el);
   });
   asked.set(file, p);

@@ -20,6 +20,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cache_first_firestore.dart';
 import 'helpers.dart';
+import 'stripe_world.dart' show hookRefusal;
+import 'uncached_tips_firestore.dart';
 
 const _uid = 'uid_1';
 const _bandId = 'acc_cloud';
@@ -551,6 +553,21 @@ void main() {
     expect(custodyCalls.single.$2, {'bandId': _bandId});
     expect(repo.readStripeConnection(_bandId), isNull);
     expect(await repo.readApiKey(_bandId), 'rk_live_0001');
+  });
+
+  test('disconnectStripe names the connection it is about, and a refusal '
+      'changes nothing here', () async {
+    await bandDoc().set(onDevices);
+    final repo = makeRepo();
+    await pumpEventQueue();
+    custodyError = hookRefusal('replaced');
+
+    await expectLater(
+        repo.disconnectStripe(_bandId, connectionId: 'conn_old'),
+        throwsA(isA<StripeApiException>()));
+    expect(custodyCalls.single.$2,
+        {'bandId': _bandId, 'connectionId': 'conn_old'});
+    expect(repo.readStripeConnection(_bandId), isNotNull);
   });
 
   test('a failed disconnect is not a disconnect', () async {
@@ -1190,6 +1207,45 @@ void main() {
       await repo.saveSettings(before.copyWith(localeCode: 'de'));
       expect(await stored('stageLook'), containsPair('scene', 'fair'));
     });
+  });
+
+  test("the bell's query ends when History's has answered, not before: a "
+      'shared device keeps no copy of its tips', () async {
+    final answers = UncachedTipsFirestore();
+    db = answers;
+    List<Map<String, dynamic>> tips(int from, int to) => [
+          for (var i = to; i >= from; i--)
+            Tip(
+              id: 'cs_$i',
+              amountMinor: 500,
+              currency: 'eur',
+              createdAt: DateTime.fromMillisecondsSinceEpoch(i * 1000),
+              livemode: false,
+            ).toJson(),
+        ];
+    final repo = makeRepo()..keepNewestTips(_bandId);
+    answers.answer(100, tips(51, 150));
+    await pumpEventQueue();
+
+    // History opens. Its query has not answered yet, a tip comes.
+    expect(repo.readRelayHistory(_bandId), hasLength(100));
+    await pumpEventQueue();
+    expect(answers.running, {100, LocalStore.relayHistoryCap});
+    answers.answer(100, tips(52, 151));
+    await pumpEventQueue();
+    expect(repo.readRelayHistory(_bandId).first.id, 'cs_151');
+
+    // Both hear of the next one, History's query first.
+    answers
+      ..answer(LocalStore.relayHistoryCap, tips(1, 152))
+      ..answer(100, tips(53, 152));
+    await pumpEventQueue();
+    expect(repo.readRelayHistory(_bandId), hasLength(152));
+    expect(answers.running, {LocalStore.relayHistoryCap});
+
+    // The bell asks again: the whole history is there already.
+    repo.keepNewestTips(_bandId);
+    expect(answers.running, {LocalStore.relayHistoryCap});
   });
 
   test('the active band id is a device pref keyed by uid', () async {

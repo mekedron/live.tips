@@ -122,8 +122,8 @@ class LiveTipsApp extends ConsumerWidget {
 /// whether the active band happens to have a payment method.
 ///
 /// Welcome is the first-run pitch and nothing else: nobody signed in, no profile
-/// named or configured ([deviceIsSetUpProvider]). Every other "nothing set up
-/// yet" state — a fresh cloud account with no bands, a half-created band, a
+/// that has a name or holds data ([deviceIsSetUpProvider]). Every other "nothing
+/// set up yet" state — a fresh cloud account with no bands, a half-created band, a
 /// band whose method never saved — renders INSIDE the shell, so the switcher,
 /// Settings, the account section and sign-out are always one tap away. A
 /// half-made band used to be a room with no door: welcome had no chrome, the

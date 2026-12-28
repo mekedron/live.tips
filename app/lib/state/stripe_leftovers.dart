@@ -14,7 +14,8 @@ import 'stripe_key_controller.dart';
 /// What stays at Stripe after a band changed its Stripe account or was
 /// deleted, until the artist says that everything is done. It is on the device's
 /// disk, so a restart does not lose it, and only the account it belongs to sees
-/// it. Once that account is deleted, everybody on this device does.
+/// it. Everybody on this device does once that account is deleted, or when the
+/// band was in the profile without an account.
 ///
 /// It is saved before the server is asked, and stays out of sight until it is
 /// known that the server did it ([StripeKeyController.settleLeftovers]).
@@ -36,6 +37,13 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       for (final kept in _local.readStripeLeftovers())
         if (!_held.contains(kept.id) && !kept.left.isEmpty && _due(kept)) kept,
     ];
+    // Now: once the profile moves to an account, its link is gone from here.
+    final never = {
+      for (final kept in _local.readStripeLeftovers())
+        if (!_held.contains(kept.id) && _neverDeleted(kept)) kept.id,
+    };
+    if (never.isNotEmpty) await _local.dropStripeLeftovers(never);
+    if (!ref.mounted) return;
     await _forgetEnded();
   }
 
@@ -56,6 +64,15 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     }
   }
 
+  /// The app was closed before it deleted the profile of [kept], which has no
+  /// account: this device alone knows that, and the profile has its link still.
+  bool _neverDeleted(KeptLeftovers kept) {
+    final mark = kept.unconfirmed;
+    return kept.uid == null &&
+        mark != null &&
+        _local.readTipJar(mark.bandId)?.paymentLinkId == kept.id;
+  }
+
   /// The accounts of which nobody knows whether they are deleted. Without one
   /// whose answer is still awaited.
   Set<String> _triedToDelete() => {
@@ -67,7 +84,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   bool _due(KeptLeftovers kept) {
     final uid = kept.uid;
-    if (uid == null) return true;
+    if (uid == null) return !_neverDeleted(kept);
     return switch (kept.unconfirmed?.leaving) {
       null => uid == ref.read(authControllerProvider).user?.uid,
       // Nobody can ask any more whether the account is gone, and the artist
@@ -140,10 +157,13 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   Future<StripeLeavingAttempt> begin(
       StripeLeaving leaving, List<StripeCleanUp> cleanUps,
       {bool resumes = false}) async {
-    final uid = ref.read(authControllerProvider).user?.uid;
+    // Without an account a list belongs to whoever has the device.
+    final local = leaving == StripeLeaving.profile &&
+        ref.read(accountDataRepositoryProvider) is LocalStoreRepository;
+    final uid = local ? null : ref.read(authControllerProvider).user?.uid;
     final own = [
       for (final cleanUp in cleanUps)
-        if (uid != null && !cleanUp.all.isEmpty) cleanUp,
+        if ((local || uid != null) && !cleanUp.all.isEmpty) cleanUp,
     ];
     // A link that an earlier try switched off is still off.
     final off = _local.readOffTipLinks();
@@ -152,11 +172,11 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       if (uid != null && leaving == StripeLeaving.account)
         KeptLeftovers.accountTry(uid, atMs: now),
       for (final cleanUp in own)
-        _unconfirmed(cleanUp, uid!, leaving, now,
+        _unconfirmed(cleanUp, uid, leaving, now,
             tipLinkOff: leaving == StripeLeaving.disconnect &&
                 off.contains(cleanUp.id),
             connectingAgain:
-                resumes && isConnectingAgain(uid, cleanUp.bandId)),
+                resumes && isConnectingAgain(uid!, cleanUp.bandId)),
     ];
     final ids = {for (final kept in next) kept.id};
     final attempt = StripeLeavingAttempt._(uid, leaving, own, ids, [
@@ -168,7 +188,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     return attempt;
   }
 
-  static KeptLeftovers _unconfirmed(StripeCleanUp cleanUp, String uid,
+  static KeptLeftovers _unconfirmed(StripeCleanUp cleanUp, String? uid,
           StripeLeaving leaving, int? atMs,
           {bool tipLinkOff = false, bool connectingAgain = false}) =>
       KeptLeftovers(
