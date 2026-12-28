@@ -214,7 +214,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         await requests.retireOrphan(_previousJar!);
       }
     } catch (e) {
-      if (!notifier.hasBand(_repo, _bandId)) await maker.retireOrphan(jar);
+      if (notifier.bandDeleted(_repo, _bandId)) await maker.retireOrphan(jar);
       if (!mounted) return;
       final text = await tellStripeError(context, ref, key, e);
       if (mounted) setState(() => _error = text);

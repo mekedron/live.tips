@@ -1509,6 +1509,66 @@ void main() {
       });
     }
 
+    for (final deleted in [false, true]) {
+      testWidgets(
+          'refuses the link of "Done", and '
+          '${deleted ? 'the account is deleted: the link goes' : 'the device is signed out: the fan page has a link that works'}',
+          (tester) async {
+        final here = Completer<void>(), go = Completer<void>();
+        String? onPage;
+        final (:w, :d, :db) = (await tester.runAsync(() async {
+          final t = await two(also: [
+            _leavesAtOnce,
+            relayClientProvider.overrideWithValue(RelayClient(
+                auth: FakeRelayAuth(),
+                invoke: (name, args) async {
+                  final profile = args['profile'] as Map;
+                  onPage = (profile['methods'] as Map)['stripeUrl'] as String?;
+                  if (!here.isCompleted) here.complete();
+                  await go.future;
+                  return const {};
+                })),
+          ]);
+          final repo = t.d.container.read(accountDataRepositoryProvider);
+          await repo.writeRelaySecret(a, 'secret_a');
+          await repo.saveRelayJar(
+              a,
+              const RelayJar(
+                  jarId: 'jar_a',
+                  tipUrl: 'https://tip.live.tips/t/a',
+                  artistName: 'Band A',
+                  currency: 'eur',
+                  revolutUsername: 'rev_a',
+                  createdAtMs: 1));
+          await pumpEventQueue();
+          return t;
+        }))!;
+        final old = d.app.tipJar!;
+        await openPage(tester, d, const JarSetupScreen(recreate: true));
+        await tester.tap(find.byType(LtPrimaryButton));
+        await turns(tester);
+        db.silent = true;
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+        expect(here.isCompleted, isTrue);
+        await tester.runAsync(
+            () => w.bandDoc().update({'tipJar': old.toJson()}));
+        db
+          ..silent = false
+          ..refuse();
+        await turns(tester);
+        unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        await turns(tester);
+        go.complete();
+        await turns(tester);
+        final link = onPage!.split('/').last;
+        expect(link, isNot(old.paymentLinkId));
+        expect(
+            active(w, 'A'),
+            unorderedEquals([old.paymentLinkId, if (!deleted) link]));
+      });
+    }
+
     test('takes the link and refuses the name: the band keeps the new link',
         () async {
       final (:w, :d, :db) = await two();
@@ -2659,6 +2719,89 @@ void main() {
     }
   });
 
+  for (final deleted in [false, true]) {
+    testWidgets(
+        'song prices are changed, and at each wait '
+        '${deleted ? 'the app has left the deleted account: no new link stays on' : 'a sign-out is over: no card button of the fan page is dead'}',
+        (tester) async {
+      SongEntry song(String id, String link) => SongEntry(
+          id: id,
+          title: id,
+          stripe: StripeSongLink(
+              productId: 'prod_$id',
+              priceId: 'price_$id',
+              paymentLinkId: link,
+              url: 'https://buy.stripe.com/$link',
+              priceMinor: 1,
+              title: id));
+      final stops = <String?>[];
+      for (var n = 1;; n++) {
+        final s = await scene(tester, also: [_leavesAtOnce]);
+        final before = [
+          s.oldLink,
+          s.w.stripe.addLink(),
+          s.w.stripe.addLink(),
+        ];
+        await tester.runAsync(() => s.phone.container
+            .read(appStateProvider.notifier)
+            .saveSongRequests(
+                s.repo,
+                a,
+                SongRequestSettings(enabled: true, methods: const [], songs: [
+                  song('sng_a', before[1]),
+                  song('sng_b', before[2]),
+                ])));
+        await openPage(tester, s.phone, const SongRequestsScreen());
+        final here = Completer<void>(), go = Completer<void>();
+        var waits = 0;
+        s.onWait = (what) async {
+          if (++waits != n) return;
+          s.stoppedAt = what;
+          here.complete();
+          await go.future;
+        };
+        await tester.tap(find.byType(Checkbox).first);
+        await turns(tester);
+        expect(here.isCompleted, isTrue);
+        stops.add(s.stoppedAt);
+        // The last wait: the fan page is told of songs that are saved.
+        if (s.stoppedAt == 'setJarRequests') {
+          go.complete();
+          await turns(tester);
+          break;
+        }
+        unawaited(
+            s.phone.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        await turns(tester);
+        // The session has ended: the server takes none of its calls.
+        final wait = s.w.liveTips.before!;
+        s.w.liveTips.before = (name) async {
+          await wait(name);
+          throw hookRefusal('signed-out');
+        };
+        go.complete();
+        await turns(tester);
+        await turns(tester);
+        final at = 'at wait $n (${s.stoppedAt})';
+        final on = payable(s, 'A');
+        if (deleted) {
+          expect(on, everyElement(isIn(before)), reason: at);
+        } else {
+          final config = s.pages
+              .lastWhere((call) => call.name == 'setJarRequests')
+              .args['config'] as Map;
+          expect([
+            for (final song in config['songs'] as List)
+              if ((song as Map)['stripeUrl'] case final String url)
+                url.split('/').last,
+          ], everyElement(isIn(on)), reason: at);
+        }
+        s.phone.container.dispose();
+      }
+      expect(stops.where((stop) => stop == 'stripeLinksSync'), hasLength(2));
+    });
+  }
+
   group('connecting while the database does not answer:', () {
     const songs = SongRequestSettings(
         enabled: true,
@@ -3075,6 +3218,12 @@ Future<void> _endOfSetup(_Scene s) async {
 
 /// The real one trips Riverpod's check for circles, which only debug builds
 /// have, as soon as a tip page is removed.
+/// The app leaves an account without a wait: it is off this device at once.
+final _leavesAtOnce = leaveAccountProvider.overrideWith((ref) => (uid) async {
+      await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+      return true;
+    });
+
 class _NoNotice extends RelayLinkNoticeNotifier {
   @override
   String? build() => null;

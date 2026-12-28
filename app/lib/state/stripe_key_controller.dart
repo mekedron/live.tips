@@ -523,7 +523,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// them, or when their key does not fit the band any more: this device cannot
   /// change anything at Stripe. When Stripe cannot say whether it fits, nothing
   /// changes there, which counts as a failure. New links are switched off again
-  /// when the band is gone and cannot take them. [using] is told the key.
+  /// when the band was deleted meanwhile. [using] is told the key.
   ///
   /// [save] gives the band the songs when their links have changed. That is one
   /// turn with the report of the links to the server, so no connect of this
@@ -549,7 +549,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         final songs = outcome?.songs;
         if (songs != null &&
             !listEquals(songs, next.songs) &&
-            app.hasBand(data, bandId)) {
+            !app.bandDeleted(data, bandId)) {
           saved = save(songs)..ignore();
         }
       }, data: data);
@@ -558,7 +558,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       if (saved == null) await _retireSongLinks(used, outcome, next);
       return outcome;
     } catch (_) {
-      if (!app.hasBand(data, bandId)) {
+      if (app.bandDeleted(data, bandId)) {
         await _retireSongLinks(used, outcome, next);
       }
       rethrow;
@@ -1653,14 +1653,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// The server did delete account [uid]: the app leaves it like after a normal
   /// deletion. Not [deleted]: the artist signed this device out of it.
   Future<void> leaveAccount(String uid, {bool deleted = true}) async {
-    final gone = ref.read(goneAccountsProvider);
     _leaving.add(uid);
-    if (deleted) gone.add(uid);
+    if (deleted) ref.read(goneAccountsProvider).add(uid);
     try {
       await _leaveAccount(uid, deleted);
     } finally {
       _leaving.remove(uid);
-      gone.remove(uid);
     }
   }
 
@@ -1911,10 +1909,11 @@ class StripeTipLinkOff implements Exception {
 final stripeRepairDelayProvider =
     Provider<Duration>((ref) => const Duration(seconds: 3));
 
-/// The deleted accounts that [StripeKeyController.leaveAccount] is leaving
-/// right now. One this device is only signed out of is not among them: its bands
-/// stand, and use their links. Not in the controller itself: [AppStateNotifier]
-/// cannot read what listens to it.
+/// The accounts that turned out to be deleted since the app started: whatever
+/// still waits for an answer has to know it after the app has left them, too.
+/// One this device is only signed out of is not among them. Not in
+/// [StripeKeyController] itself: [AppStateNotifier] cannot read what listens to
+/// it.
 final goneAccountsProvider = Provider<Set<String>>((ref) => {});
 
 /// How long a connect waits for the acceptance of the terms to be written.
