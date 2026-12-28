@@ -1,0 +1,26 @@
+{
+  "common": [
+    "*webhook*", "*endpoint*", "*token*", "*backend*", "API", "APIs", "PWA", "PWAs",
+    "database*", "relay*", "sync", "rk_", "sk_"
+  ],
+  "languages": {
+    "en": [
+      "secret", "secrets", "restricted", "permission scope*", "encrypt*", "cipher*",
+      "server*", "syncs", "synced", "syncing", "cache*", "push", "browser store*",
+      "session*", "registration*", "cloud account*", "anonymous account*",
+      "anonymous cloud account*", "provider*", "error code*", "misconfigured", "invalid",
+      "unauthorized", "contact your administrator"
+    ]
+  },
+  "allowed_quotes": [
+    { "quote": "Create key", "reason": "A button on Stripe's page." },
+    { "quote": "Copy and close", "reason": "A button on Stripe's page." },
+    { "quote": "Expire key", "reason": "A button on Stripe's page." },
+    { "quote": "Share", "reason": "A button in the phone's browser." },
+    { "quote": "Add to Home Screen", "reason": "A button in the phone's browser." },
+    { "quote": "Allow", "reason": "A button in the phone's own question." },
+    { "quote": "Paste", "reason": "A button in the phone's own menu." },
+    { "quote": "push it up", "reason": "The everyday verb: fans push a song up the list." }
+  ],
+  "allowed_places": []
+}
