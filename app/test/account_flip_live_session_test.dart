@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
@@ -69,7 +72,16 @@ void main() {
 
   test('a flip mid-session holds the profile reload — and the session\'s '
       'end runs it', () async {
-    final store = await seededStore();
+    // A tip page makes the band ready for a set without its key.
+    final store = await seededStore(accountValues: {
+      LocalStore.kRelayJarBase: jsonEncode(const RelayJar(
+        jarId: 'jar_relay',
+        tipUrl: 'https://live.tips/t/jar_relay',
+        artistName: 'Foxy Live',
+        currency: 'eur',
+        createdAtMs: 1,
+      ).toJson()),
+    });
     final secure = FakeSecureStore(
         {'${SecureStore.kApiKeyBase}_$kTestAccountId': 'rk_live_x'});
     final container = ProviderContainer(overrides: [
@@ -82,7 +94,6 @@ void main() {
     ]);
     addTearDown(container.dispose);
 
-    container.read(appStateProvider.notifier).enterDemo();
     await container.read(liveSessionProvider.notifier).start(goalMinor: 1000);
     expect(container.read(liveSessionProvider), isNotNull);
     expect(container.read(appStateProvider).apiKey, isNull,

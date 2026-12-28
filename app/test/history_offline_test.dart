@@ -9,6 +9,7 @@ import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/history/history_screen.dart';
 import 'package:live_tips/features/notifications/notifications_bell.dart';
 import 'package:live_tips/l10n/en_strings.g.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/widgets/tip_tile.dart';
 
@@ -495,4 +496,249 @@ void main() {
       expect(_shown(tester), ['Tap', 'Link']);
     });
   }
+
+  group('on the screen without a connection,', () {
+    /// How often the list was asked for since the last call.
+    int fresh() {
+      final sent = c.w.stripe.sent;
+      final lists =
+          sent.where((path) => path.endsWith('/checkout/sessions')).length;
+      sent.clear();
+      return lists;
+    }
+
+    Future<void> wait(WidgetTester tester, int seconds) async {
+      for (var i = 0; i < seconds; i++) {
+        await tester.runAsync(() => pumpEventQueue(times: 50));
+        await tester.pump(const Duration(seconds: 1));
+      }
+    }
+
+    void lifecycle(WidgetTester tester, List<AppLifecycleState> states) {
+      for (final state in states) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    final line = find.text(_t('home.tips.offline'));
+    final empty = find.text(_t('home.tips.offline_empty'));
+    final spinner = find.byType(CircularProgressIndicator);
+
+    /// The list of one tip, and then no connection.
+    Future<void> lose(WidgetTester tester) async {
+      await tester.runAsync(c.start);
+      c.pay('First', 1);
+      await c.open(tester);
+      await c.openTips(tester);
+      c.w.stripe.offline = true;
+      await c.goTo(tester, 0);
+      await c.goTo(tester, 1);
+      expect(line, findsOneWidget);
+      fresh();
+    }
+
+    testWidgets('the list loads without a tap once it is back, and is not '
+        'asked for again', (tester) async {
+      await tester.runAsync(c.start);
+      c.w.stripe.offline = true;
+      await c.open(tester);
+      await c.openTips(tester);
+      expect(empty, findsOneWidget);
+      await wait(tester, 60);
+      expect(empty, findsOneWidget);
+
+      c.w.stripe.offline = false;
+      c.pay('First', 1);
+      await wait(tester, 16);
+      expect(empty, findsNothing);
+      expect(_shown(tester), ['First']);
+      fresh();
+      await wait(tester, 60);
+      expect(fresh(), 0);
+    });
+
+    testWidgets('it is tried less and less often', (tester) async {
+      await lose(tester);
+      await wait(tester, 30);
+      final early = fresh();
+      expect(early, inInclusiveRange(3, 5));
+      await wait(tester, 60);
+      expect(fresh(), inInclusiveRange(3, 4));
+    });
+
+    testWidgets('a try shows nothing, moves nothing, and a tap during it does',
+        (tester) async {
+      await lose(tester);
+      final place = tester.getRect(line);
+      final tile = tester.getRect(find.byType(TipTile));
+      final held = Completer<void>();
+      c.w.stripe.offline = false;
+      c.w.stripe.slow = (_, _) => held.future;
+      await wait(tester, 5);
+      expect(fresh(), 1);
+      expect(spinner, findsNothing);
+      expect(tester.getRect(line), place);
+      expect(tester.getRect(find.byType(TipTile)), tile);
+
+      await tester.tap(find.text(_t('stripe.late.retry')));
+      await tester.pump();
+      expect(spinner, findsOneWidget);
+      expect(fresh(), 0);
+      held.complete();
+      await c.settle(tester);
+      expect(line, findsNothing);
+      expect(spinner, findsNothing);
+      expect(_shown(tester), ['First']);
+    });
+
+    testWidgets('nobody is asked while the tab, the list or the app is hidden',
+        (tester) async {
+      await lose(tester);
+      await c.goTo(tester, 0);
+      fresh();
+      await wait(tester, 60);
+      expect(fresh(), 0, reason: 'another tab of the app');
+
+      await c.goTo(tester, 1);
+      await tester.tap(find.text(_t('history.tab_sessions')).last);
+      await c.settle(tester);
+      fresh();
+      await wait(tester, 60);
+      expect(fresh(), 0, reason: 'the sets');
+      await tester.tap(find.text(_t('history.tab_tips')).last);
+      await wait(tester, 5);
+      expect(fresh(), greaterThan(0));
+
+      lifecycle(tester, [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      await c.settle(tester);
+      fresh();
+      await wait(tester, 60);
+      expect(fresh(), 0, reason: 'the app');
+      lifecycle(tester, [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      await wait(tester, 5);
+      expect(fresh(), greaterThan(0));
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(navigator
+          .push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+      await c.settle(tester);
+      fresh();
+      await wait(tester, 60);
+      expect(fresh(), 0, reason: 'a page above');
+      c.w.stripe.offline = false;
+      navigator.pop();
+      await wait(tester, 5);
+      expect(line, findsNothing);
+      expect(_shown(tester), ['First']);
+    });
+
+    testWidgets('nobody is asked during a set', (tester) async {
+      await lose(tester);
+      final live = c.device.container.read(liveSessionProvider.notifier);
+      await tester.runAsync(() => live.start(goalMinor: 1000));
+      expect(c.device.container.read(liveSessionProvider), isNotNull);
+      await wait(tester, 5);
+      fresh();
+      await wait(tester, 60);
+      expect(fresh(), 0);
+      await tester.pumpWidget(const SizedBox());
+      c.device.container.dispose();
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('only a lost connection is tried again', (tester) async {
+      await tester.runAsync(c.start);
+      c.w.stripe.outage = true;
+      await c.open(tester);
+      await c.openTips(tester);
+      fresh();
+      await wait(tester, 60);
+      expect(fresh(), 0, reason: 'Stripe is down');
+
+      c.w.stripe
+        ..outage = false
+        ..offline = true;
+      await c.goTo(tester, 0);
+      await c.goTo(tester, 1);
+      await wait(tester, 5);
+      expect(fresh(), greaterThan(0));
+      // Back online with a key that is dead by now.
+      c.w.stripe.keys.clear();
+      c.w.stripe.offline = false;
+      await wait(tester, 16);
+      expect(fresh(), greaterThan(0));
+      await wait(tester, 60);
+      expect(fresh(), 0, reason: 'a dead key');
+    });
+
+    testWidgets('a later page comes by itself, and the list stays in its place',
+        (tester) async {
+      await tester.runAsync(c.start);
+      for (var i = 1; i <= 60; i++) {
+        c.pay('Fan $i', i);
+      }
+      await c.open(tester, height: 800);
+      await c.openTips(tester);
+      c.w.stripe.offline = true;
+      await c.scrollTo(tester, c.position(tester).maxScrollExtent);
+      await c.scrollTo(tester, c.position(tester).maxScrollExtent);
+      expect(find.text(_t('stripe.late.retry')), findsOneWidget);
+      expect(_shown(tester), hasLength(25));
+      final place = c.position(tester).pixels;
+      final seen = c.onScreen(tester);
+      for (var i = 0; i < 20; i++) {
+        await wait(tester, 1);
+        expect(find.text(_t('stripe.late.retry')), findsOneWidget);
+        expect(spinner, findsNothing);
+      }
+      expect(c.position(tester).pixels, place);
+
+      c.w.stripe.offline = false;
+      c.pay('New', 61);
+      await wait(tester, 16);
+      expect(_shown(tester).length, greaterThan(25));
+      expect(find.text(_t('stripe.late.retry')), findsNothing);
+      expect(c.position(tester).pixels, place);
+      expect(c.onScreen(tester).take(seen.length), seen);
+    });
+
+    testWidgets('a scrolled list waits for the top', (tester) async {
+      await tester.runAsync(c.start);
+      for (var i = 1; i <= 25; i++) {
+        c.pay('Fan $i', i);
+      }
+      await c.open(tester, height: 800);
+      await c.openTips(tester);
+      c.w.stripe.offline = true;
+      await c.goTo(tester, 0);
+      await c.goTo(tester, 1);
+      expect(line, findsOneWidget);
+      await c.scrollTo(tester, 400);
+      final seen = c.onScreen(tester);
+      c.w.stripe.offline = false;
+      c.pay('New', 26);
+      await wait(tester, 30);
+      expect(c.position(tester).pixels, 400);
+      expect(c.onScreen(tester), seen);
+      await c.toTop(tester);
+      expect(line, findsNothing);
+      expect(c.onScreen(tester).first, 'New');
+    });
+
+    testWidgets('nothing goes on after the screen is gone', (tester) async {
+      await lose(tester);
+      await tester.pumpWidget(const SizedBox());
+      fresh();
+      await wait(tester, 30);
+      expect(fresh(), 0);
+    });
+  });
 }

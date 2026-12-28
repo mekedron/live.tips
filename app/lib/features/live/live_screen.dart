@@ -20,6 +20,7 @@ import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/qr_card.dart';
 import '../first_start/set_summary_dialog.dart';
@@ -328,14 +329,18 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
 
     ref.listen<LiveState?>(liveSessionProvider, (previous, next) {
       if (previous != null && next == null && !_stopping) {
-        // There is nothing to show here any more. Not every end comes from
-        // another device, and an artist who is leaving the stage needs no word.
+        // There is nothing to show here any more. The page of an "Add device"
+        // code stays: its sign-in may have ended a demo set. Not every end comes
+        // from another device, and an artist who is leaving the stage needs no
+        // word.
         final navigator = Navigator.of(context);
-        final sayWhy = ModalRoute.of(context)!.isActive &&
+        final stage = ModalRoute.of(context)!;
+        final sayWhy = stage.isActive &&
             ref
                 .read(liveSessionProvider.notifier)
                 .endedElsewhere(previous.session);
-        navigator.popUntil((route) => route.isFirst);
+        unwindToRoot(navigator);
+        if (!stage.isFirst) _close(navigator, stage);
         if (sayWhy) {
           unawaited(_sayEndedElsewhere(
               navigator, ProviderScope.containerOf(context, listen: false)));
