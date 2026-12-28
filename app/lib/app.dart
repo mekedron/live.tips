@@ -24,6 +24,7 @@ import 'features/stripe/stripe_key_guard.dart';
 import 'features/stripe/stripe_leaving.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
+import 'state/auth_providers.dart';
 import 'state/new_flow.dart';
 import 'state/news.dart';
 import 'state/providers.dart';
@@ -167,10 +168,20 @@ class RootGate extends ConsumerWidget {
     ref.watch(newsMarksProvider.notifier);
     if (kind == DeviceKind.venue) return const VenueGate();
     final app = ref.watch(appStateProvider);
-    if (kind == DeviceKind.demo && !app.demo) {
+    final inAccount = ref.watch(
+        accountsDirectoryProvider.select((d) => !d.active.isLocal));
+    // An account ends the demo (see AppStateNotifier).
+    if (kind == DeviceKind.demo && !app.demo && !inAccount) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(
-            Future(() => ref.read(appStateProvider.notifier).enterDemo()));
+        unawaited(Future(() {
+          // A sign-in may have come in between.
+          if (!context.mounted ||
+              ref.read(deviceKindProvider) != DeviceKind.demo ||
+              !ref.read(accountsDirectoryProvider).active.isLocal) {
+            return;
+          }
+          ref.read(appStateProvider.notifier).enterDemo();
+        }));
       });
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

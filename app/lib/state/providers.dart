@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals, setEquals;
+import 'package:flutter/foundation.dart' show debugPrint, listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -101,6 +101,11 @@ final accountDataRepositoryProvider = Provider<AccountDataRepository>((ref) {
   }
   return LocalStoreRepository(local, () => ref.read(secureStoreProvider));
 });
+
+/// The data home of the demo: this device, also while an account is open.
+final _demoRepositoryProvider = Provider<AccountDataRepository>((ref) =>
+    LocalStoreRepository(ref.watch(localStoreProvider),
+        () => ref.read(secureStoreProvider)));
 
 /// The callables, signed as one particular account rather than whichever is
 /// active when the call goes out: a live set keeps reading its tips with the
@@ -527,6 +532,11 @@ class AppStateNotifier extends Notifier<AppState> {
     if (accountId.isNotEmpty && !isLocal) {
       unawaited(_refreshSecrets(accountId));
     }
+    // The return from a web sign-in, and a device that was signed in as a demo
+    // by an older version. A microtask: no other provider may change in here.
+    if (!isLocal && ref.read(deviceKindProvider) == DeviceKind.demo) {
+      unawaited(Future.microtask(_endDemo));
+    }
     // What main() read belongs to the band that was open at the start. A device
     // that was wiped since has no band, and must not get the wiped key back.
     final wiped = isLocal && accountId.isEmpty;
@@ -698,9 +708,34 @@ class AppStateNotifier extends Notifier<AppState> {
         : _BandAnswer.remembered;
   }
 
+  /// An account is open on a device that still plays the demo.
+  bool get _demoInAccount =>
+      !ref.read(accountsDirectoryProvider).active.isLocal &&
+      (state.demo || ref.read(deviceKindProvider) == DeviceKind.demo);
+
+  /// The demo is over because an account is open, whichever way in it took. A
+  /// demo set that is running ends first, so that it writes nothing after its
+  /// data is wiped. The caller drops [AppState.demo] after this, never before
+  /// (see [DeviceKindNotifier.clearDemo]).
+  Future<void> _endDemo() async {
+    if (state.demo && ref.read(liveSessionProvider) != null) {
+      try {
+        await ref.read(liveSessionProvider.notifier).stop();
+      } catch (e) {
+        debugPrint('demo set: stop failed: $e');
+      }
+    }
+    await ref.read(deviceKindProvider.notifier).clearDemo();
+  }
+
   /// Reloads everything for the (already switched) active profile — the
   /// directory listener calls this after a sign-in or a profile switch.
   Future<void> _reloadForProfile() async {
+    if (_demoInAccount) {
+      // No new demo set may start while the demo ends.
+      state = state.copyWith(switching: state.switching || state.demo);
+      await _endDemo();
+    }
     if (ref.read(liveSessionProvider) != null) {
       // Never yank a live set. But the flip is real and the directory
       // listener will not fire for it again — hold the reload, and the
@@ -1069,7 +1104,9 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<void> updateBand(BandSettings band) async {
     final storageId = state.storageId;
     await ref
-        .read(accountDataRepositoryProvider)
+        .read(state.demo
+            ? _demoRepositoryProvider
+            : accountDataRepositoryProvider)
         .saveBandSettings(storageId, band);
     if (state.storageId != storageId) return;
     state = state.copyWith(band: band);
@@ -1079,7 +1116,9 @@ class AppStateNotifier extends Notifier<AppState> {
   /// [storageId] of [repo], whichever is open by now.
   Future<void> saveSongRequests(AccountDataRepository repo, String storageId,
       SongRequestSettings requests) async {
-    if (storageId != LocalStore.kDemoAccountId && !hasBand(repo, storageId)) {
+    if (storageId == LocalStore.kDemoAccountId) {
+      repo = ref.read(_demoRepositoryProvider);
+    } else if (!hasBand(repo, storageId)) {
       return;
     }
     final saved = repo.saveBandSettings(storageId,
@@ -1818,7 +1857,8 @@ final sessionCoordinatorFactoryProvider =
       final profile = ref.read(accountsDirectoryProvider).active;
       final db = ref.read(firestoreProvider);
       final uid = ref.read(authControllerProvider).user?.uid;
-      if (!profile.isLocal && db != null && uid == profile.id) {
+      // A demo set stays on this device, also while an account is open.
+      if (!app.demo && !profile.isLocal && db != null && uid == profile.id) {
         // No relay channel here, by design (#71): the SESSION KIND decides.
         // A cloud jar's fan tips are server-written into the account — the
         // tips subcollection is the one live-ingestion path — and an old
@@ -1834,8 +1874,8 @@ final sessionCoordinatorFactoryProvider =
           repository: repo,
           source: source,
           claimer: ref.read(jarClaimerFactoryProvider)(
-              demo: app.demo,
-              jar: app.effectiveRelayJar,
+              demo: false,
+              jar: app.relayJar,
               secret: app.relaySecret,
               bandId: app.accountId),
           pollIntervalSec: app.settings.pollIntervalSec,
@@ -1853,11 +1893,9 @@ final sessionCoordinatorFactoryProvider =
         // storageId: the snapshot and the archive this coordinator writes
         // belong to demo when the set is a demo's, and to the band otherwise.
         // A demo night written under the active band is a night that never
-        // happened in the artist's own History (#52). The cloud coordinator
-        // above needs no such care — a demo device has no cloud profile to
-        // reach it through (demo is chosen at onboarding, before any account).
+        // happened in the artist's own History (#52).
         accountId: app.storageId,
-        repository: repo,
+        repository: app.demo ? ref.read(_demoRepositoryProvider) : repo,
         source: source,
         relay: relay,
         pollIntervalSec: app.settings.pollIntervalSec,
