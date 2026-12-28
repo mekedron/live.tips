@@ -734,6 +734,15 @@ void main() {
       expect(await secure.readApiKey(_bandId), old);
       expect(await repo.readApiKey(_bandId), old);
       expect(await secure.readDeviceKey(_bandId), old);
+      await repo.dispose();
+
+      // The upload came to its end: the next start takes the copy.
+      await local.saveAccountsRegistry(
+          const AccountsRegistry(accounts: [], activeId: ''));
+      makeRepo();
+      await pumpEventQueue();
+      expect(await secure.readApiKey(_bandId), isNull);
+      expect(await secure.readDeviceKey(_bandId), old);
     });
 
     for (final stop in ['before the new name is written', 'before the old '
