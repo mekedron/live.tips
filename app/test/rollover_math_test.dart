@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/domain/fx_rates.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/live_session.dart';
 
-Tip d(String id, int amountMinor) => Tip(
+Tip d(String id, int amountMinor, {String currency = 'eur'}) => Tip(
       id: id,
       amountMinor: amountMinor,
-      currency: 'eur',
+      currency: currency,
       createdAt: DateTime.utc(2026, 7, 3),
       livemode: false,
     );
@@ -141,6 +142,32 @@ void main() {
       // 17000 total → one vessel banked, 7000 lands in the fresh one
       expect(t2.rollovers, 1);
       expect(t2.jarPctAfter, closeTo(0.7, 1e-9));
+    });
+
+    test('a tip in another currency is measured by its converted amount', () {
+      final s = session(goal: 10000, capacity: 10000)
+        ..fx = FxRates(
+          base: 'eur',
+          rates: const {'gbp': 0.8},
+          fetchedAt: DateTime.utc(2026, 7, 3),
+        );
+      // £9 is €11.25: over the 10% line of a big tip, where a raw 9 is not.
+      final tip = s.addTipAttributed(d('cs_1', 900, currency: 'gbp'))!;
+      expect(tip.deltaPct, closeTo(0.1125, 1e-9));
+      expect(tip.goalDeltaPct, closeTo(0.1125, 1e-9));
+      expect(tip.jarPctAfter, closeTo(0.1125, 1e-9));
+    });
+
+    test('a tip without a rate is shown but moves nothing', () {
+      final s = session(goal: 10000, capacity: 10000); // no rates at all
+      s.addTipAttributed(d('cs_1', 2000));
+      final tip = s.addTipAttributed(d('cs_2', 50000, currency: 'gbp'))!;
+      expect(tip.tip.amountMinor, 50000);
+      expect(tip.deltaPct, 0);
+      expect(tip.goalDeltaPct, 0);
+      expect(tip.rollovers, 0);
+      expect(tip.jarPctAfter, closeTo(0.2, 1e-9));
+      expect(s.uncountedTips, hasLength(1));
     });
 
     test('capacity survives a JSON round-trip only when it diverges', () {

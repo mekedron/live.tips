@@ -19,10 +19,12 @@ class JarTipAttribution {
 
   final Tip tip;
 
-  /// amountMinor / capacityMinor at the moment the tip arrived.
+  /// The tip in the session's currency / capacityMinor at the moment it
+  /// arrived. 0 when there is no rate to convert it.
   final double deltaPct;
 
-  /// amountMinor / goalMinor at the moment the tip arrived.
+  /// The tip in the session's currency / goalMinor at the moment it arrived.
+  /// 0 when there is no rate to convert it.
   final double goalDeltaPct;
 
   /// Fill of the (possibly fresh) vessel after banking, in [0, 1) of its
