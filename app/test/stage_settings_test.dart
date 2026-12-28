@@ -116,29 +116,29 @@ void main() {
       expect(JarVessel.fromWire('auto'), JarVessel.auto);
       expect(StageSettings.fromJson({'vessel': 'auto'}).vessel, JarVessel.auto);
       // ...but resolution always lands on a real jar, even for a zero goal
-      // (auto's own capacityMajor of 0 must never match).
-      expect(JarVessel.forGoalMajor(0), JarVessel.caviar);
-      expect(JarVessel.auto.resolveForGoalMajor(0), JarVessel.caviar);
+      // (auto's own capacity of 0 must never match).
+      expect(JarVessel.forGoal(0, 'eur'), JarVessel.caviar);
+      expect(JarVessel.auto.resolveForGoal(0, 'eur'), JarVessel.caviar);
     });
 
-    test('forGoalMajor rounds UP to the smallest vessel that covers the goal',
+    test('forGoal rounds UP to the smallest vessel that covers the goal',
         () {
-      expect(JarVessel.forGoalMajor(20), JarVessel.caviar);
-      expect(JarVessel.forGoalMajor(45), JarVessel.tin);
+      expect(JarVessel.forGoal(2000, 'eur'), JarVessel.caviar);
+      expect(JarVessel.forGoal(4500, 'eur'), JarVessel.tin);
       // Between two sizes the jar must still hold the goal — 75 gets the
       // 100-rated mug, not the 50-rated tin it would overflow.
-      expect(JarVessel.forGoalMajor(75), JarVessel.mug);
-      expect(JarVessel.forGoalMajor(100), JarVessel.mug);
-      expect(JarVessel.forGoalMajor(101), JarVessel.jar05);
+      expect(JarVessel.forGoal(7500, 'eur'), JarVessel.mug);
+      expect(JarVessel.forGoal(10000, 'eur'), JarVessel.mug);
+      expect(JarVessel.forGoal(10100, 'eur'), JarVessel.jar05);
       // The hidden stylized stage jar never wins — plain 2 L sorts first.
-      expect(JarVessel.forGoalMajor(500), JarVessel.jar2);
+      expect(JarVessel.forGoal(50000, 'eur'), JarVessel.jar2);
       // Stadium-sized dreams cap at the biggest vessel.
-      expect(JarVessel.forGoalMajor(1000000), JarVessel.bowl);
+      expect(JarVessel.forGoal(100000000, 'eur'), JarVessel.bowl);
     });
 
-    test('resolveForGoalMajor leaves manual picks alone', () {
-      expect(JarVessel.caviar.resolveForGoalMajor(5000), JarVessel.caviar);
-      expect(JarVessel.auto.resolveForGoalMajor(2000), JarVessel.bucket);
+    test('resolveForGoal leaves manual picks alone', () {
+      expect(JarVessel.caviar.resolveForGoal(500000, 'eur'), JarVessel.caviar);
+      expect(JarVessel.auto.resolveForGoal(200000, 'eur'), JarVessel.bucket);
     });
 
     test('unknown wire values decode to defaults (forward compatibility)', () {
@@ -156,7 +156,7 @@ void main() {
     test('the pint is a pickable beer vessel with a one-beer capacity', () {
       expect(JarVessel.pint.wire, 'pint');
       expect(JarVessel.pint.kind, VesselKind.beer);
-      expect(JarVessel.pint.capacityMajor, 10);
+      expect(JarVessel.pint.capacityEuros, 10);
       expect(JarVessel.selectable, contains(JarVessel.pint));
       expect(StageSettings.fromJson({'vessel': 'pint'}).vessel, JarVessel.pint);
     });
@@ -164,9 +164,9 @@ void main() {
     test('Auto never resolves to a drink vessel', () {
       // A 5€ goal is under the pint's 10€ rating; Auto must still pick the
       // smallest JAR, never a glass of beer.
-      expect(JarVessel.forGoalMajor(5), JarVessel.caviar);
+      expect(JarVessel.forGoal(500, 'eur'), JarVessel.caviar);
       for (var goal = 0; goal <= 7000; goal += 250) {
-        expect(JarVessel.forGoalMajor(goal).kind, VesselKind.jar);
+        expect(JarVessel.forGoal(goal * 100, 'eur').kind, VesselKind.jar);
       }
     });
 
@@ -193,14 +193,14 @@ void main() {
     test('resolvedCapacityMinor: auto follows the goal, override beats rating',
         () {
       const auto = StageSettings(vessel: JarVessel.auto);
-      expect(auto.resolvedCapacityMinor(goalMinor: 12345, minorPerMajor: 100),
+      expect(auto.resolvedCapacityMinor(goalMinor: 12345, currency: 'eur'),
           12345);
       const pint = StageSettings(vessel: JarVessel.pint);
-      expect(pint.resolvedCapacityMinor(goalMinor: 12345, minorPerMajor: 100),
+      expect(pint.resolvedCapacityMinor(goalMinor: 12345, currency: 'eur'),
           1000, reason: 'the pint\'s 10-major rating in minor units');
       const priced = StageSettings(
           vessel: JarVessel.pint, capacityOverrideMinor: 750);
-      expect(priced.resolvedCapacityMinor(goalMinor: 12345, minorPerMajor: 100),
+      expect(priced.resolvedCapacityMinor(goalMinor: 12345, currency: 'eur'),
           750, reason: 'a 7.50€ pint survives in minor units');
     });
   });
@@ -235,7 +235,7 @@ void main() {
       // a fresh stage never opens with a jar/goal mismatch.
       expect(const BandSettings().lastGoalMinor, 10000);
       expect(
-        JarVessel.forGoalMajor(const BandSettings().lastGoalMinor / 100),
+        JarVessel.forGoal(const BandSettings().lastGoalMinor, 'eur'),
         const StageSettings().vessel,
       );
     });

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/money.dart';
 import '../data/repository/account_data_repository.dart';
 import '../data/repository/firestore_repository.dart';
 import '../data/tip_channel.dart';
@@ -142,7 +141,7 @@ class LiveSessionController extends Notifier<LiveState?> {
       goalMinor: goalMinor,
       capacityMinor: app.settings.stage.resolvedCapacityMinor(
         goalMinor: goalMinor,
-        minorPerMajor: minorUnitsPerMajor(app.currency),
+        currency: app.currency,
       ),
       requestsOpen: requestsOpen ?? app.takesSongRequests,
     );
@@ -298,7 +297,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (mode != SessionStartMode.fresh &&
         runsOn(now) &&
         (now as FirestoreRepository).accountSettingsConfirmed) {
-      matchVessel();
+      matchVessel(keepsOlderSize: true);
     }
     return true;
   }
@@ -497,16 +496,27 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Gives the set in the account the size of the vessel on this stage, worked
   /// out when it is sent. Also for a vessel picked on another device: that one
   /// may not be in the set, and then nobody else sends its size.
-  void matchVessel() {
+  ///
+  /// With [keepsOlderSize] a set stays at the size an older app gave this
+  /// vessel: nobody has changed it since.
+  void matchVessel({bool keepsOlderSize = false}) {
     final session = state?.session;
     if (session == null) return;
-    _coordinator?.matchCapacity((goal) => _vesselSize(session, goal));
+    _coordinator?.matchCapacity((goal, stored) => keepsOlderSize &&
+            stored != null &&
+            ref
+                .read(appStateProvider)
+                .settings
+                .stage
+                .isOlderSize(stored, session.currency)
+        ? stored
+        : _vesselSize(session, goal));
   }
 
   int _vesselSize(LiveSession session, int goalMinor) =>
       ref.read(appStateProvider).settings.stage.resolvedCapacityMinor(
             goalMinor: goalMinor,
-            minorPerMajor: minorUnitsPerMajor(session.currency),
+            currency: session.currency,
           );
 
   /// Whether the running set belongs to the account that [repo] serves.

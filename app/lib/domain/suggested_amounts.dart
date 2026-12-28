@@ -2,7 +2,7 @@ import '../core/money.dart';
 
 /// A usual small tip in [currency], in its smallest unit: about 5 euro.
 int smallTip(String currency) {
-  final major = switch (currency) {
+  final major = switch (currency.toLowerCase()) {
     'huf' => 2000,
     'jpy' || 'inr' => 500,
     'czk' || 'mxn' || 'thb' => 100,
@@ -12,6 +12,10 @@ int smallTip(String currency) {
   };
   return major * minorUnitsPerMajor(currency);
 }
+
+/// What [euros] are in [currency], in its smallest unit, when a [smallTip] is
+/// the measure and not the exchange rate: 100 euros are 40,000 forint.
+int likeEuros(int euros, String currency) => euros * smallTip(currency) ~/ 5;
 
 /// The three amounts the artist chose for the buttons of the tip page.
 ///
