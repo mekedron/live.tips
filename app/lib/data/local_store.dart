@@ -678,6 +678,13 @@ class LocalStore {
           if (other != uid) ...readStripeKeyBands(other),
       };
 
+  /// Whether an account has band [bandId] of the profile without one, too, as
+  /// far as this device knows: an upload that was cut off leaves it with both.
+  bool accountHasToo(String bandId) =>
+      (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
+      readStripeKeyAccounts()
+          .any((uid) => readStripeKeyBands(uid).contains(bandId));
+
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
     final known = readStripeKeyBands(uid);
     if (known.contains(bandId)) return;
@@ -851,6 +858,16 @@ class LocalStore {
     final (stored, storedLook) = _readSettingsAndLook();
     final look = storedLook.pick(from: stored.stage, to: settings.stage);
     return _setString(_kSettings, jsonEncode(_settingsToMap(settings, look)));
+  }
+
+  static const _kRailWidth = 'rail_width_v1';
+
+  /// The width of the QR panel on this device, see [StageSettings.railWidth].
+  /// Null until the device has one of its own.
+  double? readRailWidth() => double.tryParse(_getString(_kRailWidth) ?? '');
+
+  Future<void> saveRailWidth(double width) async {
+    await _setString(_kRailWidth, '$width');
   }
 
   static const _kHeldSettingsBase = 'settings_held_v1';

@@ -1,4 +1,5 @@
 // ignore_for_file: avoid_web_libraries_in_flutter
+import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
@@ -26,7 +27,7 @@ class _BrowserStageFiles extends StageFileSource {
   }
 
   /// For a file on a very slow connection. One that hangs is asked for again.
-  static const _patience = 3 * 60 * 1000;
+  static const _patience = Duration(minutes: 3);
 
   final _from =
       Uri.parse(web.document.baseURI).resolve(kStageWebPage).resolve('.').toString();
@@ -36,18 +37,25 @@ class _BrowserStageFiles extends StageFileSource {
   @override
   Future<Uint8List> fetch(String name, String version,
       {required bool fresh}) async {
-    final response = await web.window
-        .fetch(
-            '$_from$name?v=$version'.toJS,
-            web.RequestInit(
-              // Whatever Home still loads goes first.
-              priority: 'low',
-              cache: fresh ? 'reload' : 'default',
-              signal: web.AbortSignal.timeout(_patience),
-            ))
-        .toDart;
-    if (!response.ok) throw StateError('status ${response.status}');
-    return (await response.arrayBuffer().toDart).toDart.asUint8List();
+    // Not AbortSignal.timeout: Safari 15 does not have it.
+    final giveUp = web.AbortController();
+    final timer = Timer(_patience, () => giveUp.abort());
+    try {
+      final response = await web.window
+          .fetch(
+              '$_from$name?v=$version'.toJS,
+              web.RequestInit(
+                // Whatever Home still loads goes first.
+                priority: 'low',
+                cache: fresh ? 'reload' : 'default',
+                signal: giveUp.signal,
+              ))
+          .toDart;
+      if (!response.ok) throw StateError('status ${response.status}');
+      return (await response.arrayBuffer().toDart).toDart.asUint8List();
+    } finally {
+      timer.cancel();
+    }
   }
 
   @override

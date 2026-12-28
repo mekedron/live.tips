@@ -130,6 +130,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   /// The artist looks at this tab of the shell.
   bool _visible = true;
 
+  /// No page or dialog lies over the screen.
+  bool _uncovered = true;
+
   /// Something new waits until the artist is back at the top: the list never
   /// changes above the place where they are reading.
   bool _due = false;
@@ -141,11 +144,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   bool _hasMore = true;
   bool _loading = false;
 
+  /// The list is being read without a sign of it, because nobody asked for it.
+  bool _quiet = false;
+
   /// Why Stripe did not give the first page, so that [_stored] tips are shown.
   StripeProblem? _problem;
 
-  /// A later page did not come. The list stands until the artist tries again.
-  bool _moreFailed = false;
+  /// Why a later page did not come. The list stands without it.
+  StripeProblem? _moreProblem;
+  bool get _moreFailed => _moreProblem != null;
+
+  /// The next try while the connection is gone. Nothing tells the app that it
+  /// is back, so History asks again, less and less often.
+  Timer? _retry;
+  static const _shortestPause = Duration(seconds: 2);
+  static const _longestPause = Duration(seconds: 15);
+  Duration _pause = _shortestPause;
   final _scrollController = ScrollController();
 
   @override
@@ -170,9 +184,45 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   }
 
   void _catchUp() {
-    if (_due && _atTop && _visible && ref.read(liveSessionProvider) == null) {
-      _loadMore(reset: true, keep: true);
+    if (_due &&
+        _canChange &&
+        _visible &&
+        ref.read(liveSessionProvider) == null) {
+      _loadMore(
+          reset: true, keep: true, quiet: _problem == StripeProblem.offline);
     }
+  }
+
+  /// The artist looks at card tips that lack a connection.
+  bool get _waitsForConnection {
+    final front = WidgetsBinding.instance.lifecycleState;
+    return (_problem ?? _moreProblem) == StripeProblem.offline &&
+        _tab == _HistoryTab.tips &&
+        _visible &&
+        _uncovered &&
+        (front == null || front == AppLifecycleState.resumed) &&
+        ref.read(liveSessionProvider) == null;
+  }
+
+  /// Plans the next try, or none. To be called when anything changed that
+  /// [_waitsForConnection] asks about.
+  void _planRetry() {
+    _retry?.cancel();
+    if (_loading) return;
+    if (!_waitsForConnection) {
+      _pause = _shortestPause;
+      return;
+    }
+    _retry = Timer(_pause, () {
+      if (!mounted || !_waitsForConnection) return;
+      final next = _pause * 2;
+      _pause = next < _longestPause ? next : _longestPause;
+      if (_problem != null) {
+        _refresh();
+      } else {
+        _loadMore(quiet: true);
+      }
+    });
   }
 
   /// Once the top is laid out. A list that changes in the same frame keeps its
@@ -185,6 +235,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   /// A shorter tab can move the screen to the top without a scroll.
   void _select(_HistoryTab tab) {
     setState(() => _tab = tab);
+    _planRetry();
     _catchUpAfterFrame();
   }
 
@@ -196,6 +247,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     final visible = Visibility.of(context);
     final returned = visible && !_visible;
     _visible = visible;
+    _uncovered = ModalRoute.isCurrentOf(context) ?? true;
+    _planRetry();
     if (!returned || ref.read(liveSessionProvider) != null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _refresh();
@@ -204,6 +257,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
   @override
   void dispose() {
+    _retry?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     super.dispose();
@@ -212,6 +266,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   /// Whatever the list says about Stripe may be over when the artist returns.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _planRetry();
     if (state != AppLifecycleState.resumed ||
         ref.read(liveSessionProvider) != null) {
       return;
@@ -224,9 +279,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     }
   }
 
-  /// [reset] starts over. With [keep] the list stands until the answer is here.
-  Future<void> _loadMore({bool reset = false, bool keep = false}) async {
-    if (_loading) return;
+  /// [reset] starts over. With [keep] the list stands until the answer is here,
+  /// and with [quiet] nothing says that it is read.
+  Future<void> _loadMore(
+      {bool reset = false, bool keep = false, bool quiet = false}) async {
+    if (_loading) {
+      // The artist asks for what is already on its way.
+      if (_quiet && !quiet) setState(() => _quiet = false);
+      return;
+    }
     final requests = ref.read(stripeRequestsProvider);
     final app = ref.read(appStateProvider);
     final jar = app.effectiveTipJar;
@@ -235,7 +296,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
     setState(() {
       _loading = true;
-      _moreFailed = false;
+      _quiet = quiet;
+      if (!quiet) _moreProblem = null;
       if (reset && !keep) _clear();
     });
     // Another band or another key: nobody waits for the old answer.
@@ -250,6 +312,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       if (!reset && !_hasMore) return;
       await reader.readMore(_pageSize);
       if (!mounted || changed()) return;
+      _moreProblem = null;
       ref.read(stripeKeyProvider.notifier).answered(requests, null);
       // The artist scrolled down while Stripe was asked.
       if (reset && !_canChange) {
@@ -260,6 +323,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     } catch (e) {
       if (!mounted) return;
       final problem = stripeProblemOf(e);
+      _moreProblem = null;
       ref.read(stripeKeyProvider.notifier).answered(requests, problem);
       if (reset && !_canChange) {
         _due = true;
@@ -268,7 +332,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       } else {
         setState(() {
           _showRead(reader);
-          _moreFailed = true;
+          _moreProblem = problem;
         });
       }
     } finally {
@@ -279,6 +343,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
           unawaited(_loadMore(reset: true));
         } else {
           _catchUp();
+          _planRetry();
         }
       }
     }
@@ -319,6 +384,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     _tips.clear();
     _hasMore = true;
     _problem = null;
+    _moreProblem = null;
   }
 
   /// Without an answer of Stripe, the list is what is stored for the band and
@@ -341,6 +407,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   /// stored ones of the open band.
   List<Tip> _cardTips(AppState app) =>
       app.demo || app.hasStripe ? _tips : _storedTips();
+
+  bool get _showsLoading => _loading && !_quiet;
 
   /// What stands above the list when Stripe could not be asked.
   Widget? _line() {
@@ -671,7 +739,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                       : context.s.t('history.tab_tips'),
                   demo: app.demo,
                   tips: _cardTips(app),
-                  loading: app.hasStripe && _loading,
+                  loading: app.hasStripe && _showsLoading,
                   hasMore: app.hasStripe && _hasMore,
                   line: app.hasStripe ? _line() : null,
                   moreFailed: app.hasStripe && _moreFailed,
@@ -738,7 +806,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     if (!app.hasStripe) return _dayGroupedTiles(_cardTips(app));
     final line = _line();
     if (_tips.isEmpty && line != null) return [line];
-    if (_tips.isEmpty && !_loading && !_hasMore) {
+    if (_tips.isEmpty && !_showsLoading && !_hasMore) {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
@@ -757,9 +825,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
     final widgets = [?line, ..._dayGroupedTiles(_tips)];
 
-    if (_moreFailed) {
+    if (_moreFailed && !_showsLoading) {
       widgets.add(_RetryMore(onTap: _loadMore));
-    } else if (_loading) {
+    } else if (_showsLoading) {
       widgets.add(
         const Padding(
           padding: EdgeInsets.all(16),
