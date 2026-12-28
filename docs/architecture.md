@@ -286,6 +286,12 @@ keychain for the fast path) so any device can serve the tip page offline. The
   moment can still lack the link. So every device, whenever it checks the open band, compares the
   band's links with what it knows to be reported, and reports what is missing. The next catch-up
   goes back to the time when all links were last known, or to the start of the band.
+- **An old link goes off last.** When another tip or song link takes its place, the band's record
+  comes first, then the fan page, and the old link goes off at Stripe only after both. Until then the
+  device notes it (`replacedLinks` in `StripeDeviceState`). It asks the account's database and tells
+  the fan page again before it switches the link off, also after a restart. While it cannot be sure,
+  or once the device is signed out, both links stay on. The page never shows a card link beside a
+  price that the link does not charge.
 - **A song link is reported only with proof.** During a move to another Stripe account the band has
   the new connection before the new song links. The server never forgets a song link and has room
   for 200. So a device reports one only when its key sees both the connection's webhook and the link

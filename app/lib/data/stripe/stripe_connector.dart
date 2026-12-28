@@ -220,7 +220,10 @@ class StripeConnector {
                     ? const []
                     : [
                         oldJar.paymentLinkId,
-                        ...band.settings.songRequests.stripeLinkTargets.keys,
+                        ...{
+                          ...band.settings.songRequests.stripeLinkTargets.keys,
+                          ...n.replacedLinks,
+                        }..remove(oldJar.paymentLinkId),
                       ],
                 leavingSongs: fits || oldJar == null
                     ? const {}

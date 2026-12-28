@@ -999,15 +999,22 @@ class FirestoreRepository implements AccountDataRepository {
   /// The band as the SERVER has it now, never the cache: a device that was
   /// offline must not repair a connection from what it remembers. Throws when
   /// the server cannot be reached. Null when there is no such band.
-  Future<StripeBand?> fetchStripeBand(String bandId) async {
+  ///
+  /// Firestore lays changes of this device that the server has not taken yet
+  /// over its answer. With [confirmed] this throws while there are any.
+  Future<StripeBand?> fetchStripeBand(String bandId,
+      {bool confirmed = false}) async {
     final Map<String, dynamic>? data;
     try {
       final get = serverDocOverride;
-      data = (get != null
-              ? await get(_bandDoc(bandId))
-              : await _bandDoc(bandId)
-                  .get(const GetOptions(source: Source.server)))
-          .data();
+      final doc = get != null
+          ? await get(_bandDoc(bandId))
+          : await _bandDoc(bandId)
+              .get(const GetOptions(source: Source.server));
+      if (confirmed && doc.metadata.hasPendingWrites) {
+        throw StateError('not confirmed');
+      }
+      data = doc.data();
     } catch (_) {
       throw const StripeNetworkException('Could not reach live.tips.');
     }
