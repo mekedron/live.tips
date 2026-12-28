@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/money.dart';
+import '../../core/screen_awake.dart';
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../l10n/app_localizations.dart';
@@ -42,11 +43,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  /// The goal typed here, until it is saved. Then it comes from the band, like
-  /// on every other screen.
-  int? _unsavedGoal;
-
-  int get _goalMinor => _unsavedGoal ?? ref.read(appStateProvider).goalMinor;
+  int get _goalMinor => ref.read(appStateProvider).goalMinor;
 
   /// Tonight's word on song requests, handed to start(). Defaults on: the
   /// band enabled the feature in settings, so a set that takes requests is
@@ -73,22 +70,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         }
       });
     }
-    // Home is on the screen first, then the stage may load (web only).
+    // Home is on the screen first, then what a set needs may load (web only).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(stageFilesProvider)?.start();
+      if (!mounted) return;
+      ref.read(screenAwakeProvider).prepare();
+      ref.read(stageFilesProvider)?.start();
     });
   }
 
-  Future<void> _setGoal(int minor) async {
+  void _setGoal(int minor) {
     if (minor <= 0) return;
-    setState(() => _unsavedGoal = minor);
     // Persist so the next night starts from tonight's number.
     final app = ref.read(appStateProvider);
-    await ref
+    ref
         .read(appStateProvider.notifier)
         .updateBand(app.band.copyWith(lastGoalMinor: minor));
-    // Not when a newer one was typed meanwhile.
-    if (mounted && _unsavedGoal == minor) setState(() => _unsavedGoal = null);
   }
 
   Future<void> _editGoal(String currency) async {
@@ -97,7 +93,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       initialMinor: _goalMinor,
       currency: currency,
     );
-    if (newGoal != null) await _setGoal(newGoal);
+    if (newGoal != null) _setGoal(newGoal);
   }
 
   Future<void> _startSession() async {
@@ -106,9 +102,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final requestsEnabled =
         ref.read(appStateProvider).takesSongRequests;
     try {
-      await ref.read(liveSessionProvider.notifier).start(
-            goalMinor: _goalMinor,
-            requestsOpen: requestsEnabled ? _takeRequests : null,
+      await ref.read(screenAwakeProvider).during(
+            () => ref.read(liveSessionProvider.notifier).start(
+                  goalMinor: _goalMinor,
+                  requestsOpen: requestsEnabled ? _takeRequests : null,
+                ),
           );
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
@@ -127,7 +125,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// shows — a silently dead Resume button teaches the artist nothing.
   Future<bool> _resumeStored() async {
     try {
-      return await ref.read(liveSessionProvider.notifier).resumeStored();
+      return await ref
+          .read(screenAwakeProvider)
+          .during(ref.read(liveSessionProvider.notifier).resumeStored);
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
       return false;

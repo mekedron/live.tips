@@ -234,7 +234,8 @@ class KeptLeftovers {
   /// the first one kept.
   final String id;
 
-  /// The account they belong to. Null when that account is deleted.
+  /// The account they belong to. Null when that account is deleted, or when the
+  /// band was in the profile without an account.
   final String? uid;
   final StripeLeftovers left;
 
@@ -300,6 +301,21 @@ class KeptLeftovers {
 
   KeptLeftovers withTipLinkOff() => KeptLeftovers(id, left,
       uid: uid, unconfirmed: unconfirmed!.copyWith(tipLinkOff: true));
+
+  /// [linkIds] are being switched on again, the tip link first: they stay at
+  /// Stripe if the band lets go after all.
+  KeptLeftovers withLinksOn(List<String> linkIds) => KeptLeftovers(
+      id,
+      StripeLeftovers(
+        bandName: left.bandName,
+        pageName: left.pageName,
+        webhook: left.webhook,
+        links: true,
+        songs: linkIds.length - 1,
+        livemode: left.livemode,
+      ),
+      uid: uid,
+      unconfirmed: unconfirmed!.copyWith(linkIds: linkIds));
 
   KeptLeftovers withConnectingAgain() => KeptLeftovers(id, left,
       uid: uid, unconfirmed: unconfirmed!.copyWith(connectingAgain: true));

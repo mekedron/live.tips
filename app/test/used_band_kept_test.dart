@@ -16,11 +16,13 @@ import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/features/first_start/start_name_screen.dart';
 import 'package:live_tips/features/first_start/country_picker.dart';
+import 'package:live_tips/features/home/setup_home_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/widgets/profile_switcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cache_first_firestore.dart';
 import 'helpers.dart';
 
 /// A band that was in use is not an unfinished profile: switching away from it
@@ -134,13 +136,8 @@ Future<_World> _pump(
       localizationsDelegates: kTestL10nDelegates,
       locale: const Locale('en'),
       theme: buildLightTheme(),
-      home: Scaffold(
-        body: Consumer(
-          builder: (context, ref, _) => TextButton(
-            onPressed: () => showProfileSheet(context, ref),
-            child: const Text('profiles'),
-          ),
-        ),
+      home: const Scaffold(
+        body: SetupHomeScreen(),
       ),
     ),
   ));
@@ -153,12 +150,10 @@ DocumentReference<Map<String, dynamic>> _bandDoc(
         FakeFirebaseFirestore db, String id) =>
     db.collection('users').doc(_uid).collection('bands').doc(id);
 
-/// Opens the other band. The histories are read on the first question, so the
-/// band is asked about once before, as Home and History do in the app.
+/// Opens the other band from the Home of [_used], as the artist does.
 Future<void> _switchAway(WidgetTester tester, _World world) async {
-  world.repo.accountHasData(_used);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('profiles'));
+  await tester.tap(find.descendant(
+      of: find.byType(BandNameButton), matching: find.byType(InkWell)));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Night Shift'));
   await tester.pumpAndSettle();
@@ -293,9 +288,6 @@ void main() {
       testWidgets('an unnamed band that was never used is still collected',
           (tester) async {
         final world = await _pump(tester, signedIn: signedIn, usedName: '');
-        world.repo.accountHasData(_used);
-        await tester.pumpAndSettle();
-
         expect(await world.app.switchAccount(_other), isTrue);
         await tester.pumpAndSettle();
         expect(world.bands, [_other]);
@@ -322,6 +314,19 @@ void main() {
         .doc('v1')
         .set({'stripeKeyDeletedAtMs': 5, 'updatedAtMs': 5});
     await tester.pumpAndSettle();
+
+    await _expectKept(tester, world);
+  });
+
+  testWidgets('without internet nobody can say it, and the band is kept',
+      (tester) async {
+    final db = CacheFirstFirestore(_uid)
+      ..report({
+        _used: {'name': 'The Foxes', 'createdAtMs': 1},
+        _other: {'name': 'Night Shift', 'createdAtMs': 2},
+      }, fromCache: true);
+    final world = await _pump(tester, signedIn: true, account: db);
+    expect(world.repo.accountHasData(_used), isNull);
 
     await _expectKept(tester, world);
   });

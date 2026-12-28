@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:live_tips/core/money.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/suggested_amounts.dart';
@@ -21,11 +23,28 @@ import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/first_start/way_field_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/suggested_amounts_screen.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/widgets/sign_in_sheet.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'helpers.dart';
+
+const _otherBand = 'acc_other';
+
+/// Saves like the account's database without internet: the value is there at
+/// once, and the answer never comes.
+class _SilentStore extends LocalStore {
+  _SilentStore(super.prefs);
+
+  @override
+  Future<void> saveBandSettings(String accountId, BandSettings band) async {
+    await super.saveBandSettings(accountId, band);
+    await Completer<void>().future;
+  }
+}
 
 /// What the new first start changes later on: Settings, the sign-in sheet, the
 /// notes under the QR code and the dialog after a set.
@@ -65,6 +84,7 @@ void main() {
     String? country,
     String currency = 'eur',
     Size size = const Size(600, 1600),
+    bool silent = false,
   }) async {
     calls = FakeCallables({
       'updateJarProfile': (_) => {'ok': true},
@@ -78,10 +98,16 @@ void main() {
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final store = await seededStore(accountValues: {
+    var store = await seededStore(accountValues: {
       if (cards) LocalStore.kTipJarBase: jsonEncode(tipJar.toJson()),
       if (revolut) LocalStore.kRelayJarBase: jsonEncode({...page.toJson(), 'currency': currency}),
     });
+    if (silent) {
+      await store.saveBandSettings(
+          _otherBand, const BandSettings(lastGoalMinor: 5000));
+      await store.saveRelayJar(
+          _otherBand, RelayJar.fromJson({...page.toJson(), 'currency': currency}));
+    }
     if (country != null) {
       await store.saveAccountsRegistry(AccountsRegistry(accounts: [
         BandAccount(
@@ -89,8 +115,11 @@ void main() {
             name: 'The Midnight Foxes',
             createdAtMs: 0,
             country: country),
+        if (silent)
+          const BandAccount(id: _otherBand, name: 'Night Shift', createdAtMs: 1),
       ], activeId: kTestAccountId));
     }
+    if (silent) store = _SilentStore(await SharedPreferences.getInstance());
     await tester.pumpWidget(ProviderScope(
       overrides: [
         relayClientProvider.overrideWithValue(fakeRelayClient(calls)),
@@ -272,6 +301,45 @@ void main() {
       expect(shows(70000), findsOneWidget);
       // The sheet lets go of its field a second after it closed.
       await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('is the newest one while no save is confirmed',
+        (tester) async {
+      await show(tester, const HomeScreen(),
+          country: 'SE', currency: 'sek', silent: true);
+      final container =
+          ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
+      final notifier = container.read(appStateProvider.notifier);
+      Future<void> type(String amount) async {
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), amount);
+        await tester.tap(find.text('Save goal'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      await type('300');
+      expect(shows(30000), findsOneWidget);
+      final live = container.read(liveSessionProvider.notifier);
+      await live.start(goalMinor: goal(tester));
+      live.editGoal(70000);
+      await live.stop();
+      await tester.pumpAndSettle();
+      expect(shows(70000), findsOneWidget);
+
+      // Another band has a goal of its own.
+      await type('300');
+      await notifier.switchAccount(_otherBand);
+      await tester.pumpAndSettle();
+      expect(shows(5000), findsOneWidget);
+      expect(goal(tester), 5000);
+      expect(
+          container
+              .read(localStoreProvider)
+              .readBandSettings(kTestAccountId)
+              .lastGoalMinor,
+          30000);
     });
 
     testWidgets('stays 100 for a profile that has no country', (tester) async {

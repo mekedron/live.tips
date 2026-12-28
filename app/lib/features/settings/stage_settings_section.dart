@@ -73,18 +73,10 @@ class StageSettingsSection extends ConsumerWidget {
         .updateSettings((s) => s.copyWith(stage: change(s.stage)));
 
     // A live set banks against the session's capacity. The vessel and its
-    // amount must move it NOW, not at the next go-live. No other row may: on
-    // a second device the set can already count with another vessel's size.
+    // amount must move it NOW, not at the next go-live. No other row does.
     void updateVessel(StageSettings Function(StageSettings) change) {
       update(change);
-      final live = ref.read(liveSessionProvider);
-      if (live == null) return;
-      ref.read(liveSessionProvider.notifier).editCapacity(
-            ref.read(appStateProvider).settings.stage.resolvedCapacityMinor(
-                  goalMinor: live.session.goalMinor,
-                  minorPerMajor: minorUnitsPerMajor(live.session.currency),
-                ),
-          );
+      ref.read(liveSessionProvider.notifier).fitVessel();
     }
 
     String fits(JarVessel v) =>
