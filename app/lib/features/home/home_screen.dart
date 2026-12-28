@@ -427,7 +427,9 @@ class _GoalCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     final controller = ref.read(liveSessionProvider.notifier);
-    final storedSession = ref.watch(storedSessionProvider);
+    // With today's rates, so that its tips in another currency count.
+    final storedSession = ref.watch(storedSessionProvider)
+      ?..fx = ref.watch(fxRatesProvider);
     final hasStored = live == null && storedSession != null;
 
     final money = InkWell(
@@ -485,6 +487,7 @@ class _GoalCard extends ConsumerWidget {
               'amount': formatAmount(
                 live!.session.totalMinor,
                 live!.session.currency,
+                approximate: live!.session.isMixedCurrency,
               ),
             }),
             icon: Icons.play_arrow_rounded,
@@ -775,7 +778,11 @@ String _tipsSummary(BuildContext context, LiveSession session) =>
     ? context.s.t('home.session.no_tips')
     : context.s.t('home.session.with_tips', {
         'n': session.count,
-        'amount': formatAmount(session.totalMinor, session.currency),
+        'amount': formatAmount(
+          session.totalMinor,
+          session.currency,
+          approximate: session.isMixedCurrency,
+        ),
       });
 
 /// Confirms before wiping a stored session for good — names what's about to

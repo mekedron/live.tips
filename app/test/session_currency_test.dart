@@ -18,6 +18,7 @@ import 'package:live_tips/features/history/session_detail_screen.dart';
 import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/classic_stage.dart';
+import 'package:live_tips/features/live/stage/stage_hud.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/live/stage/stage_types.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
@@ -137,6 +138,33 @@ Map<String, String> _stats(WidgetTester tester) => {
         card.label: card.value,
     };
 
+/// Demo mode with nothing but the tips a test puts in, on the classic stage.
+ProviderContainer _demo(LocalStore store) {
+  const codec = StandardMessageCodec();
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMessageHandler(
+    'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',
+    (message) async => codec.encodeMessage(<Object?>[null]),
+  );
+  final container = ProviderContainer(overrides: [
+    localStoreProvider.overrideWithValue(store),
+    secureStoreProvider.overrideWithValue(SecureStore()),
+    tipSourceFactoryProvider.overrideWithValue(
+        ({required demo, required apiKey, required jar}) => _SilentSource()),
+    stageCapabilityProvider.overrideWithValue(false),
+  ]);
+  addTearDown(container.dispose);
+  container.read(appStateProvider.notifier).enterDemo();
+  return container;
+}
+
+/// The LIVE pill pulses forever, so pumpAndSettle never settles on the stage.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+}
+
 void main() {
   group('the biggest tip is shown in the currency the fan paid', () {
     testWidgets('on the Home card for the last set', (tester) async {
@@ -147,21 +175,7 @@ void main() {
     });
 
     testWidgets('in "Session done"', (tester) async {
-      const codec = StandardMessageCodec();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMessageHandler(
-        'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',
-        (message) async => codec.encodeMessage(<Object?>[null]),
-      );
-      final container = ProviderContainer(overrides: [
-        localStoreProvider.overrideWithValue(await _store()),
-        tipSourceFactoryProvider.overrideWithValue(
-            ({required demo, required apiKey, required jar}) =>
-                _SilentSource()),
-        stageCapabilityProvider.overrideWithValue(false),
-      ]);
-      addTearDown(container.dispose);
-      container.read(appStateProvider.notifier).enterDemo();
+      final container = _demo(await _store());
       final live = container.read(liveSessionProvider.notifier);
       await live.start(goalMinor: 10000);
       final set = container.read(liveSessionProvider)!.session;
@@ -171,21 +185,15 @@ void main() {
         ..addTip(_tip(200, set.currency))
         ..addTip(_tip(1300, other));
 
-      Future<void> settle() async {
-        for (var i = 0; i < 3; i++) {
-          await tester.pump(const Duration(milliseconds: 400));
-        }
-      }
-
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
         child: _app(const LiveScreen()),
       ));
-      await settle();
+      await _settle(tester);
       await tester.tap(find.byIcon(Icons.stop_rounded));
-      await settle();
+      await _settle(tester);
       await tester.tap(find.text('Stop'));
-      await settle();
+      await _settle(tester);
       expect(find.text('Session done'), findsOneWidget);
       expect(find.textContaining('$paid '), findsOneWidget);
 
@@ -236,6 +244,91 @@ void main() {
               matching: find.text('≈ €12')),
           findsOneWidget);
     });
+  });
+
+  testWidgets('an unfinished set counts all of it, before and after "Resume it"',
+      (tester) async {
+    final store = await _store();
+    await store.saveActiveSession(
+      LocalStore.kDemoAccountId,
+      LiveSession(
+        id: 'unfinished',
+        startedAt: DateTime.now().subtract(const Duration(minutes: 5)),
+        currency: 'eur',
+        goalMinor: 10000,
+        tips: [_tip(200, 'eur'), _tip(850, 'gbp')],
+      ),
+      null,
+    );
+    tester.view.physicalSize = const Size(700, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = _demo(store);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: _app(AppShellScope(
+        select: (_) {},
+        isRail: false,
+        child: const Scaffold(body: HomeScreen()),
+      )),
+    ));
+    await _settle(tester);
+
+    final summary = find.textContaining('2 tips (≈ €12)');
+    expect(summary, findsOneWidget, reason: 'the line on Home');
+
+    Finder inDialog() =>
+        find.descendant(of: find.byType(AlertDialog), matching: summary);
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+    await _settle(tester);
+    expect(find.text('Discard this session?'), findsOneWidget);
+    expect(inDialog(), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await _settle(tester);
+
+    await tester.tap(find.text('Go live'));
+    await _settle(tester);
+    expect(find.text('Unfinished session found'), findsOneWidget);
+    expect(inDialog(), findsOneWidget);
+    await tester.tap(find.text('Resume it'));
+    await _settle(tester);
+    expect(find.byType(LiveScreen), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await _settle(tester);
+    expect(
+        find.text('Return to session · ≈ €12 so far'), findsOneWidget);
+
+    // A change of the goal saves the set again.
+    final live = container.read(liveSessionProvider.notifier);
+    live.editGoal(20000);
+    await _settle(tester);
+    final saved = store.readActiveSession(LocalStore.kDemoAccountId)!;
+    expect(saved.goalMinor, 20000);
+    expect(saved.fx, isNull);
+    expect(saved.totalMinor, 200, reason: 'the rates are not stored');
+
+    await live.stop();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('the 3D stage marks a converted total in both lines',
+      (tester) async {
+    final set = LiveSession(
+      id: 'a',
+      startedAt: DateTime(2026, 7, 11, 20),
+      currency: 'eur',
+      goalMinor: 10000,
+      tips: [_tip(200, 'eur'), _tip(850, 'gbp')],
+    )..fx = (await _store()).readFxRates();
+    await tester.pumpWidget(_app(Scaffold(
+      body: StageHud(
+          snapshot: StageSnapshot.fromState(LiveState(session: set))),
+    )));
+    expect(find.text('≈ €12'), findsOneWidget);
+    expect(find.textContaining('≈ €12 '), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   group('the totals in History', () {
