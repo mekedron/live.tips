@@ -79,7 +79,7 @@ class ClassicStage extends StatelessWidget {
                 label: context.s.t('stage.top_amount', {
                   'amount': formatAmount(
                     snapshot.biggest!.amountMinor,
-                    snapshot.currency,
+                    snapshot.biggest!.currency,
                   ),
                 }),
               ),

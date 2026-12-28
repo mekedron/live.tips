@@ -82,6 +82,7 @@
   "history.stat_avg": "Gennemsnitlig drikkeskilling",
   "history.stat_sessions": "Sessioner",
   "history.stat_tips": "Drikkepenge",
+  "history.stats_note": "Her tælles kun drikkepenge fra dine sessioner.",
   "history.tab_sessions": "Sessioner",
   "history.tab_tips": "Drikkepenge",
   "history.tips_empty": "Ingen drikkepenge endnu — de dukker alle op her.",

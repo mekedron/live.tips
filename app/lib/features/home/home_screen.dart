@@ -327,11 +327,7 @@ class _DesktopHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final url = app.activeQrUrl;
-    // Cloud mirrors fill in asynchronously — re-read when a snapshot lands.
-    ref.watch(repoRevisionProvider);
-    final sessions = ref
-        .read(accountDataRepositoryProvider)
-        .readSessionHistory(app.storageId);
+    final sessions = watchSavedSessions(ref, app.storageId);
     final last = sessions.isEmpty ? null : sessions.last;
 
     return SingleChildScrollView(
@@ -431,7 +427,9 @@ class _GoalCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     final controller = ref.read(liveSessionProvider.notifier);
-    final storedSession = ref.watch(storedSessionProvider);
+    // With today's rates, so that its tips in another currency count.
+    final storedSession = ref.watch(storedSessionProvider)
+      ?..fx = ref.watch(fxRatesProvider);
     final hasStored = live == null && storedSession != null;
 
     final money = InkWell(
@@ -489,6 +487,7 @@ class _GoalCard extends ConsumerWidget {
               'amount': formatAmount(
                 live!.session.totalMinor,
                 live!.session.currency,
+                approximate: live!.session.isMixedCurrency,
               ),
             }),
             icon: Icons.play_arrow_rounded,
@@ -779,7 +778,11 @@ String _tipsSummary(BuildContext context, LiveSession session) =>
     ? context.s.t('home.session.no_tips')
     : context.s.t('home.session.with_tips', {
         'n': session.count,
-        'amount': formatAmount(session.totalMinor, session.currency),
+        'amount': formatAmount(
+          session.totalMinor,
+          session.currency,
+          approximate: session.isMixedCurrency,
+        ),
       });
 
 /// Confirms before wiping a stored session for good — names what's about to
@@ -1407,7 +1410,11 @@ class _LastSessionCard extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    formatAmount(session.totalMinor, session.currency),
+                    formatAmount(
+                      session.totalMinor,
+                      session.currency,
+                      approximate: session.isMixedCurrency,
+                    ),
                     style: moneyStyle(34, c.text),
                   ),
                 ),
@@ -1445,13 +1452,17 @@ class _LastSessionCard extends StatelessWidget {
           if (session.count > 0)
             row(
               context.s.t('home.stat.average_tip'),
-              formatAmount(session.averageMinor, session.currency),
+              formatAmount(
+                session.averageMinor,
+                session.currency,
+                approximate: session.isMixedCurrency,
+              ),
             ),
-          if (session.biggest != null)
+          if (session.biggest case final biggest?)
             row(
               context.s.t('home.stat.biggest_tip'),
-              '${formatAmount(session.biggest!.amountMinor, session.currency)}'
-              ' · ${session.biggest!.displayName}',
+              '${formatAmount(biggest.amountMinor, biggest.currency)}'
+              ' · ${biggest.displayName}',
             ),
         ],
       ),

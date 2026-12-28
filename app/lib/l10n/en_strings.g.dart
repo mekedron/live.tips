@@ -107,6 +107,7 @@ const Map<String, String> kEnStrings = {
   "history.stat_avg": "Average tip",
   "history.stat_sessions": "Sessions",
   "history.stat_tips": "Tips",
+  "history.stats_note": "Only tips from your sessions are counted here.",
   "history.tab_sessions": "Sessions",
   "history.tab_tips": "Tips",
   "history.tips_empty": "No tips yet — they'll all show up here.",

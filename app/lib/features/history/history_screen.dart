@@ -264,13 +264,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     });
     final isRail = AppShellScope.of(context)?.isRail ?? false;
     final app = ref.watch(appStateProvider);
-    // Cloud mirrors fill in asynchronously — re-read when a snapshot lands.
-    ref.watch(repoRevisionProvider);
-    final sessions = ref
-        .watch(accountDataRepositoryProvider)
-        .readSessionHistory(app.storageId)
-        .reversed
-        .toList();
+    final sessions = watchSavedSessions(ref, app.storageId).reversed.toList();
     final jar = app.effectiveTipJar;
     final stripeAllUrl = (jar == null || jar.isDemo)
         ? null
@@ -352,21 +346,48 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
   // -------------------------------------------------------------- stats ---
 
+  /// Counts sets only, as [_statsNote] says. Sets in several currencies are
+  /// added up in the currency of the newest one.
   ({String allTime, String tips, String sessions, String avg}) _stats(
     List<LiveSession> sessions,
   ) {
     final currency = sessions.isNotEmpty
         ? sessions.first.currency
         : ref.read(appStateProvider).currency;
-    final total = sessions.fold(0, (sum, s) => sum + s.totalMinor);
-    final tips = sessions.fold(0, (sum, s) => sum + s.count);
+    final rates = ref.read(fxRatesProvider);
+    var total = 0;
+    var tips = 0;
+    var converted = false;
+    for (final s in sessions) {
+      if (s.count == 0) continue;
+      tips += s.count;
+      final sameCurrency = s.currency.toLowerCase() == currency.toLowerCase();
+      total += sameCurrency
+          ? s.totalMinor
+          : rates?.convertMinor(s.totalMinor, s.currency, currency) ?? 0;
+      converted = converted || !sameCurrency || s.isMixedCurrency;
+    }
     return (
-      allTime: formatAmount(total, currency),
+      allTime: formatAmount(total, currency, approximate: converted),
       tips: '$tips',
       sessions: '${sessions.length}',
-      avg: formatAmount(tips == 0 ? 0 : total ~/ tips, currency),
+      avg: formatAmount(
+        tips == 0 ? 0 : total ~/ tips,
+        currency,
+        approximate: converted,
+      ),
     );
   }
+
+  Widget _statsNote() => Text(
+    context.s.t('history.stats_note'),
+    style: TextStyle(
+      fontFamily: kFontBody,
+      fontSize: 12.5,
+      height: 1.4,
+      color: context.lt.textMuted,
+    ),
+  );
 
   // ------------------------------------------------------------- mobile ---
 
@@ -428,6 +449,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              _statsNote(),
               const SizedBox(height: 14),
               LtSegmented<_HistoryTab>(
                 values: _visibleTabs(relayTabs, showTips),
@@ -515,6 +538,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              _statsNote(),
               const SizedBox(height: 24),
               LtSegmented<_HistoryTab>(
                 values: _visibleTabs(relayTabs, showTips),
