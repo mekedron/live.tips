@@ -1,0 +1,446 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/stopped_set.dart';
+import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/set_settler.dart';
+import 'package:live_tips/widgets/live_session_banner.dart';
+
+import 'helpers.dart';
+import 'offline_world.dart';
+
+const _retry = Duration(seconds: 32);
+
+final _start = DateTime.now().subtract(const Duration(hours: 1));
+DateTime _after(int minutes) => _start.add(Duration(minutes: minutes));
+
+/// A set that began an hour ago and was stopped here after [minutes].
+StoppedSet _stopped(
+  int minutes, {
+  List<Tip> tips = const [],
+  bool led = true,
+  bool serverKeepsCards = false,
+  String account = uid,
+  String bandId = band,
+}) =>
+    StoppedSet(
+      uid: account,
+      bandId: bandId,
+      led: led,
+      serverKeepsCards: serverKeepsCards,
+      session: LiveSession(
+        id: 'ses_1',
+        startedAt: _start,
+        endedAt: _after(minutes),
+        currency: 'usd',
+        goalMinor: 1000,
+        tips: tips,
+      )..applyRollovers(),
+    );
+
+final _forget = FutureProvider.family<void, String>(
+    (ref, account) => forgetAccountBands(ref, account, const []));
+
+void main() {
+  SetSettler settlerOf(Device d) => d.container.read(setSettlerProvider);
+
+  /// `live/current` of the set `ses_1`.
+  Future<void> running(OfflineWorld w, String device,
+          {bool active = true, bool alive = true, int? endedAtMs}) =>
+      w.live.set({
+        'active': active,
+        'bandId': band,
+        'sessionId': 'ses_1',
+        'startedAtMs': _start.millisecondsSinceEpoch,
+        'leaderDeviceId': device,
+        'leaderLeaseUntilMs': DateTime.now()
+            .add(Duration(minutes: alive ? 1 : -30))
+            .millisecondsSinceEpoch,
+        'endedAtMs': ?endedAtMs,
+      });
+
+  Future<void> skeleton(OfflineWorld w,
+          {DateTime? end, List<Tip> tips = const []}) =>
+      w.setDoc('ses_1').set({
+        ...LiveSession(
+          id: 'ses_1',
+          startedAt: _start,
+          endedAt: end,
+          currency: 'usd',
+          goalMinor: 1000,
+          tips: tips,
+        ).toJson(),
+        'updatedAtMs': 1,
+      });
+
+  group('a stop', () {
+    offlineTest(
+        'without internet is finished later, also after a restart, and Home '
+        'does not offer to join the set meanwhile', (w) async {
+      for (final restart in [false, true]) {
+        var a = await w.device('dev_a');
+        await a.goLive();
+        final id = a.stage!.session.id;
+        a.stripe.next.add(card('cs_$restart'));
+        await w.wait(const Duration(seconds: 10));
+        a.firestore.offline();
+        a.settled.clear();
+
+        final summary = await a.stop();
+        expect(summary!.totalMinor, 500);
+        expect(a.stage, isNull);
+        expect(a.store.readActiveSession(band), isNull);
+        expect(a.store.readStoppedSets().single.session.id, id);
+        expect((await w.liveData())['active'], isTrue);
+        expect(a.settled, isEmpty);
+        await _showBanner(w, a, shown: false);
+
+        if (restart) {
+          a = await a.restart('dev_a');
+          a.firestore.offline();
+          await _showBanner(w, a, shown: false);
+          unawaited(settlerOf(a).run());
+          await w.wait();
+          expect(a.store.readStoppedSets(), hasLength(1));
+        }
+        Map<String, dynamic>? setThen;
+        a.onSettle = (_) async {
+          setThen = await w.setData(id);
+          return {'more': a.settled.length == 1};
+        };
+        a.firestore.online();
+        await w.wait(_retry);
+
+        expect((await w.liveData())['active'], isFalse);
+        expect((await w.liveData())['endedAtMs'],
+            summary.endedAt!.millisecondsSinceEpoch);
+        expect(await w.listOf(id), ['cs_$restart']);
+        expect(a.settled, hasLength(2), reason: 'again while there is more');
+        expect(a.settled.first['sessionId'], id);
+        expect(a.settled.first['bandId'], band);
+        expect(a.settled.first['deviceNowMs'], isA<int>());
+        expect(setThen!['endedAt'], isNotNull,
+            reason: 'the server reads the end from there');
+        expect(a.store.readStoppedSets(), isEmpty);
+        expect(a.container.read(stoppedSetsProvider), isEmpty);
+        a.close();
+      }
+    });
+
+    offlineTest('counts at once for signing out and a new profile, and not for '
+        'deleting', (w) async {
+      final a = await w.device('dev_a');
+      a.container.listen(activeSessionProvider, (_, _) {});
+      final app = a.container.read(appStateProvider.notifier);
+      await a.goLive();
+      expect(app.accountActionBlockAfterStop, AccountActionBlock.localSession);
+      a.firestore.offline();
+      await a.stop();
+      expect(app.accountActionBlockAfterStop, isNull);
+      expect(app.accountActionBlock, AccountActionBlock.remoteSession);
+
+      // A set of another device still refuses.
+      await w.live.update({'sessionId': 'ses_other'});
+      await w.wait();
+      expect(app.accountActionBlockAfterStop, AccountActionBlock.remoteSession);
+    });
+
+    offlineTest('leaves nothing behind when the artist signs out during it',
+        (w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      a.firestore.silence = Completer<void>();
+      unawaited(a.controller.stop());
+      await w.wait(const Duration(seconds: 1));
+      expect(a.store.readStoppedSets(), hasLength(1));
+      await a.container.read(_forget(uid).future);
+      expect(a.store.readStoppedSets(), isEmpty);
+      await w.wait(const Duration(seconds: 15));
+      expect(a.store.readStoppedSets(), isEmpty);
+      expect(a.store.readActiveSession(band), isNull);
+    });
+
+    offlineTest('with internet takes the same way, at once', (w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final id = a.stage!.session.id;
+      a.settled.clear();
+      // Stored by the server a moment before and after Stop.
+      final tips = w.setDoc(id).collection('tips');
+      final before = fanTip('relay_in', at: a.stage!.session.startedAt);
+      final after = fanTip('relay_out',
+          at: DateTime.now().add(const Duration(minutes: 1)));
+      // It is stored when this device no longer listens to the set.
+      final stop = a.controller.stop();
+      unawaited(tips.doc(before.id).set(before.toJson()));
+      unawaited(tips.doc(after.id).set(after.toJson()));
+      await w.wait(OfflineWorld.second);
+      expect((await stop)!.tips.map((t) => t.id), ['relay_in']);
+      expect(await w.listOf(id), ['relay_in']);
+      expect((await w.liveData())['active'], isFalse);
+      expect(a.settled.single['sessionId'], id);
+      expect(a.store.readStoppedSets(), isEmpty);
+    });
+
+    offlineTest('on a second screen ends the set for everybody', (w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      await b.stop();
+      expect((await w.liveData())['active'], isFalse);
+      expect(a.stage, isNull);
+      expect(a.store.readStoppedSets(), isEmpty);
+    });
+
+    offlineTest('for a sign-out leaves nothing on the device', (w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final id = a.stage!.session.id;
+      await a.controller.stop(durable: true);
+      await w.wait();
+      expect(a.prefs.values.keys.where((k) => k.contains(id)), isEmpty);
+      expect((await w.setData(id))!['endedAt'], isNotNull);
+    });
+  });
+
+  group('a set that waits', () {
+    offlineTest('and plays on elsewhere is left alone', (w) async {
+      final a = await w.device('dev_a');
+      await running(w, 'dev_b');
+      await skeleton(w);
+      final live = await w.liveData();
+      final doc = await w.setData('ses_1');
+      await settlerOf(a).add(_stopped(5, tips: [card('cs_1', at: _after(1))]));
+      await w.wait();
+      expect(await w.liveData(), live);
+      expect(await w.setData('ses_1'), doc);
+      expect(a.settled, isEmpty);
+      expect(a.store.readStoppedSets(), isEmpty);
+    });
+
+    offlineTest('is ended when the other device is long gone', (w) async {
+      final a = await w.device('dev_a');
+      await running(w, 'dev_b', alive: false);
+      await skeleton(w);
+      await settlerOf(a).add(_stopped(5));
+      await w.wait();
+      expect((await w.liveData())['active'], isFalse);
+      expect((await w.setData('ses_1'))!['endedAt'],
+          _after(5).millisecondsSinceEpoch);
+    });
+
+    offlineTest(
+        'and has an end already keeps it and its list; tips only this device '
+        'knows go into the collection', (w) async {
+      final a = await w.device('dev_a');
+      final end = _after(5).millisecondsSinceEpoch;
+      await running(w, 'dev_b', active: false, endedAtMs: end);
+      await skeleton(w, end: _after(5), tips: [card('cs_old', at: _after(1))]);
+      final doc = await w.setData('ses_1');
+      await settlerOf(a).add(_stopped(9, led: false, tips: [
+        card('cs_mine', at: _after(2)),
+        card('cs_late', at: _after(7)),
+        fanTip('relay_moved', at: _after(3)),
+      ]));
+      await w.wait();
+      expect(await w.setData('ses_1'), doc);
+      final there = await w.setDoc('ses_1').collection('tips').get();
+      expect(there.docs.map((d) => d.id), ['cs_mine'],
+          reason: 'what the server writes and is not there, it moved');
+      expect(a.settled, hasLength(1));
+
+      // With a webhook the server is the one to write card tips, too.
+      await there.docs.single.reference.delete();
+      await settlerOf(a).add(_stopped(9,
+          led: false,
+          serverKeepsCards: true,
+          tips: [card('cs_mine', at: _after(2))]));
+      await w.wait();
+      expect((await w.setDoc('ses_1').collection('tips').get()).docs, isEmpty);
+    });
+
+    offlineTest(
+        'and was led here until a later Stop gets that end; the tips of the '
+        'earlier list stay, and the server settles only then', (w) async {
+      final a = await w.device('dev_a');
+      await running(w, 'dev_a',
+          active: false, endedAtMs: _after(5).millisecondsSinceEpoch);
+      await skeleton(w, end: _after(5), tips: [card('cs_old', at: _after(1))]);
+      Object? endThen;
+      a.onSettle = (_) async {
+        endThen = (await w.setData('ses_1'))!['endedAt'];
+        return {'more': false};
+      };
+      await settlerOf(a).add(_stopped(9, tips: [
+        card('cs_late', at: _after(7), amount: 1200),
+      ]));
+      await w.wait();
+      expect(await w.listOf('ses_1'), unorderedEquals(['cs_old', 'cs_late']));
+      final doc = (await w.setData('ses_1'))!;
+      expect(doc['endedAt'], _after(9).millisecondsSinceEpoch);
+      expect(doc['bankedJars'], 1);
+      expect((await w.liveData())['endedAtMs'],
+          _after(9).millisecondsSinceEpoch);
+      expect(endThen, _after(9).millisecondsSinceEpoch);
+
+      // Not when another device had taken the set over and ended it.
+      await running(w, 'dev_b',
+          active: false, endedAtMs: _after(5).millisecondsSinceEpoch);
+      await skeleton(w, end: _after(5));
+      await settlerOf(a).add(_stopped(9));
+      await w.wait();
+      expect((await w.setData('ses_1'))!['endedAt'],
+          _after(5).millisecondsSinceEpoch);
+    });
+
+    offlineTest('and was followed by another set ends where that one began',
+        (w) async {
+      final a = await w.device('dev_a');
+      await w.live.set({
+        'active': true,
+        'bandId': band,
+        'sessionId': 'ses_2',
+        'startedAtMs': _after(6).millisecondsSinceEpoch,
+        'leaderDeviceId': 'dev_b',
+        'leaderLeaseUntilMs': DateTime.now().millisecondsSinceEpoch,
+      });
+      final live = await w.liveData();
+      await skeleton(w);
+      await settlerOf(a).add(_stopped(9, tips: [
+        card('cs_1', at: _after(2)),
+        card('cs_2', at: _after(7)),
+      ]));
+      await w.wait();
+      expect(await w.liveData(), live);
+      expect((await w.setData('ses_1'))!['endedAt'],
+          _after(6).millisecondsSinceEpoch);
+      expect(await w.listOf('ses_1'), ['cs_1']);
+
+      // An end that is there may be the one of a device that took over.
+      await skeleton(w, end: _after(5), tips: [card('cs_1', at: _after(2))]);
+      await settlerOf(a).add(_stopped(9));
+      await w.wait();
+      expect((await w.setData('ses_1'))!['endedAt'],
+          _after(5).millisecondsSinceEpoch);
+    });
+
+    offlineTest('goes with its band, writing nothing', (w) async {
+      final a = await w.device('dev_a');
+      await settlerOf(a).add(_stopped(5));
+      await w.wait();
+      expect(await w.setData('ses_1'), isNotNull);
+
+      await settlerOf(a)
+          .add(_stopped(5, bandId: 'band_gone', tips: [card('cs_1')]));
+      await w.wait();
+      final gone = w.db.doc('users/$uid/bands/band_gone/sessions/ses_1');
+      expect((await gone.get()).exists, isFalse);
+      expect(a.store.readStoppedSets(), isEmpty);
+      expect(a.settled, hasLength(1));
+    });
+
+    offlineTest('of another account waits for that account', (w) async {
+      final a = await w.device('dev_a');
+      await settlerOf(a).add(_stopped(5, account: 'uid_other'));
+      await w.wait(_retry);
+      expect(a.firestore.transactions, 0);
+      expect(a.settled, isEmpty);
+      expect(await w.setData('ses_1'), isNull);
+      expect(a.store.readStoppedSets(), hasLength(1));
+    });
+
+    offlineTest(
+        'is deleted with its account, also while it is being finished, and '
+        'then writes nothing', (w) async {
+      final a = await w.device('dev_a');
+      final silence = a.firestore.silence = Completer<void>();
+      await settlerOf(a).add(_stopped(5));
+      final other = _stopped(5, account: 'uid_other');
+      await settlerOf(a).add(other);
+      await w.wait();
+      expect(a.firestore.transactions, 1);
+      await a.container.read(_forget(uid).future);
+      expect(a.store.readStoppedSets().single.uid, 'uid_other');
+      a.firestore.silence = null;
+      silence.complete();
+      await w.wait();
+      expect(await w.setData('ses_1'), isNull);
+      expect(a.settled, isEmpty);
+    });
+  });
+
+  group('settleSet says', () {
+    for (final (code, kept) in [
+      ('unavailable', true),
+      ('deadline-exceeded', true),
+      ('aborted', true),
+      ('resource-exhausted', true),
+      ('internal', true),
+      ('permission-denied', false),
+      ('unauthenticated', false),
+      ('failed-precondition', false),
+      ('not-found', false),
+    ]) {
+      offlineTest('$code: the set ${kept ? 'stays for later' : 'goes'}, with '
+          'its list written', (w) async {
+        final a = await w.device('dev_a');
+        a.onSettle = (_) => throw FakeFunctionsException(code);
+        await settlerOf(a).add(_stopped(5, tips: [
+          card('cs_1', at: _after(1)),
+        ]));
+        await w.wait();
+        expect(await w.listOf('ses_1'), ['cs_1']);
+        expect(a.store.readStoppedSets(), hasLength(kept ? 1 : 0));
+        if (!kept) return;
+        a.onSettle = (_) async => {'more': false};
+        await w.wait(_retry);
+        expect(a.settled, hasLength(2));
+        expect(a.store.readStoppedSets(), isEmpty);
+      });
+    }
+
+    offlineTest('nothing, because Firestore refuses: the set goes', (w) async {
+      final a = await w.device('dev_a');
+      a.firestore.refuse = firestoreError('permission-denied');
+      await settlerOf(a).add(_stopped(5));
+      await w.wait();
+      expect(a.settled, isEmpty);
+      expect(a.store.readStoppedSets(), isEmpty);
+    });
+  });
+}
+
+Future<void> _showBanner(OfflineWorld w, Device a, {required bool shown}) async {
+  await w.tester.pumpWidget(UncontrolledProviderScope(
+    container: a.container,
+    child: MaterialApp(
+      theme: buildLightTheme(),
+      localizationsDelegates: kTestL10nDelegates,
+      home: const Scaffold(body: LiveSessionBanner()),
+    ),
+  ));
+  await w.wait();
+  expect(find.byType(TextButton), shown ? findsOneWidget : findsNothing);
+  if (!shown) {
+    // It is this rule that hides it.
+    final sets = a.store.readStoppedSets();
+    for (final set in sets) {
+      await a.store.removeStoppedSet(set.uid, set.session.id);
+    }
+    a.container.read(stoppedSetsProvider.notifier).refresh();
+    await w.wait();
+    expect(find.byType(TextButton), findsOneWidget);
+    for (final set in sets) {
+      await a.store.saveStoppedSet(set);
+    }
+    a.container.read(stoppedSetsProvider.notifier).refresh();
+  }
+  await w.tester.pumpWidget(const SizedBox());
+}

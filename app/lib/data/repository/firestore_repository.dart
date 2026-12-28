@@ -479,10 +479,18 @@ class FirestoreRepository implements AccountDataRepository {
       // `sessions/{id}/tips`, where every tip landed as it arrived. Read it
       // back, or the night reads as 0 tips, €0 while its tips sit in Firestore
       // under the doc that says so.
+      //
+      // A set WITH an end is its list and nothing else: the server moves a tip
+      // paid after the end out of the collection, and merged in it would come
+      // back.
       if (session.endedAt == null) {
         _ensureSessionTipsListener(bandId, session.id);
+        _mergeSessionTips(bandId, session);
+      } else {
+        final sub = _sessionTipSubs.remove('$bandId/${session.id}');
+        if (sub != null) unawaited(sub.cancel());
+        _sessionTips[bandId]?.remove(session.id);
       }
-      _mergeSessionTips(bandId, session);
       decoded.add(session);
     }
     _sessions[bandId] = decoded;
@@ -537,7 +545,9 @@ class FirestoreRepository implements AccountDataRepository {
     // Fold straight into the session already mirrored, so the next read sees
     // the money without waiting for another sessions snapshot to re-decode it.
     for (final session in _sessions[bandId] ?? const <LiveSession>[]) {
-      if (session.id == sessionId) _mergeSessionTips(bandId, session);
+      if (session.id == sessionId && session.endedAt == null) {
+        _mergeSessionTips(bandId, session);
+      }
     }
     _notify();
   }

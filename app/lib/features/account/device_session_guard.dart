@@ -7,6 +7,9 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
+import '../../state/providers.dart';
+import '../../state/session_coordinator.dart';
+import '../../state/set_settler.dart';
 import '../../state/sign_out_others.dart';
 import '../../state/stripe_leftovers.dart';
 import 'sign_out_others_result.dart';
@@ -62,6 +65,18 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   ];
   Timer? _askAgain;
 
+  /// Settings ask whether a set runs. Listeners of a covered page pause, and
+  /// with the last of them the news from the account would stop: a set that
+  /// ended meanwhile would still count as running.
+  ProviderSubscription<AsyncValue<ActiveSessionInfo?>>? _running;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _running ??= ProviderScope.containerOf(context, listen: false)
+        .listen(activeSessionProvider, (_, _) {});
+  }
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +86,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
       final uid = ref.read(authControllerProvider).user?.uid;
       if (uid != null) unawaited(_register(uid));
       _lookForDeleted();
+      unawaited(ref.read(setSettlerProvider).run());
     });
     // The lifecycle observer alone is not a heartbeat: an always-visible
     // web tab never emits `resumed`, so its "last seen" froze at page load.
@@ -81,6 +97,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   void dispose() {
     _heartbeat?.cancel();
     _askAgain?.cancel();
+    _running?.close();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -89,6 +106,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     _onHeartbeat();
+    unawaited(ref.read(setSettlerProvider).run());
   }
 
   /// Freshens the device doc — or finishes a registration that hasn't
