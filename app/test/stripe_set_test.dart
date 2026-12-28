@@ -252,6 +252,26 @@ void main() {
     expect(taken['amountMinor'], 500);
   });
 
+  test('a copy that is in the set by then stays as it is', () async {
+    final free = w.bandDoc().collection('relayTips').doc('cs_free');
+    await free.set({...tip('cs_free').toJson(), 'unassignedAtMs': 1});
+    final copy =
+        w.bandDoc().collection('sessions/set_1/tips').doc('cs_free');
+    answer = () async {
+      db.beforeTransaction = () async {
+        db.beforeTransaction = null;
+        await copy.set({...tip('cs_free').toJson(), 'name': 'Verified'});
+      };
+      return 0;
+    };
+    paid('cs_free', secondsAgo: 20);
+    await set_.pollNow();
+    await pumpEventQueue();
+    expect((await copy.get()).data()!['name'], 'Verified');
+    expect((await free.get()).data(), isNot(contains('unassignedAtMs')));
+    expect(onStage, ['cs_free']);
+  });
+
   test('an older set that takes the tip a moment earlier has it alone',
       () async {
     final free = w.bandDoc().collection('relayTips').doc('cs_free');

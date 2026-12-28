@@ -103,6 +103,16 @@ void main() {
       await w.wait(const Duration(seconds: 10));
       expect(onStage(a), ['cs_new'],
           reason: 'nobody can tell yet whose the others are');
+      Future<Object?> written() async => (await w
+              .setDoc(a.stage!.session.id)
+              .collection('tips')
+              .doc('cs_new')
+              .get())
+          .data()!['updatedAtMs'];
+      final once = await written();
+      await w.moment();
+      await w.wait(const Duration(seconds: 10));
+      expect(await written(), once, reason: 'the next polls bring it again');
 
       a.firestore.setsUnread = false;
       await w.wait(const Duration(seconds: 10));
