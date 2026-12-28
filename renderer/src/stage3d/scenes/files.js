@@ -10,6 +10,11 @@
  * stage.js knows the version of every file it was built with. It asks for exactly
  * that one (?v=) and takes no other, so files of two builds never run together, whatever
  * a browser kept.
+ *
+ * The web app keeps the files of the chosen look, so that a set can start without a
+ * connection. It then opens the page from a copy too, whose address says nothing about
+ * the server. So it tells in `__stageFiles` where the files are (`from`) and which ones it
+ * has (`kept`: file name → address of the copy). It checked their versions.
  */
 import VERSIONS from 'scene-versions'; // { file: version }, made by build.mjs
 import { BUILT_IN, SCENE_FILES } from './index.js';
@@ -18,7 +23,12 @@ import { CONTAINERS } from '../vessels.js';
 import { addModels } from '../models.js';
 import { kit } from './kit.js';
 
-const HERE = ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '');
+const APP = (() => {
+  try {
+    return (window.parent !== window && window.parent.__stageFiles) || null;
+  } catch { return null; } // a page of another site shows the stage
+})();
+const HERE = APP ? APP.from : ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '');
 const RETRY = [5, 15, 30, 60];   // seconds until the next try; the last one repeats
 const HANGS = 30000;             // a request without an answer counts as failed
 
@@ -51,8 +61,9 @@ function loadFile(file) {
     };
     el.onload = el.onerror = end;
     timer = setTimeout(end, HANGS);
+    const name = `${file.startsWith('vessel-') ? file : `scene-${file}`}.js`;
     // a browser may have kept a broken answer, so another try has another address
-    el.src = `${HERE}${file.startsWith('vessel-') ? file : `scene-${file}`}.js?v=${VERSIONS[file]}${n ? `&try=${n}` : ''}`;
+    el.src = (APP && APP.kept[name]) || `${HERE}${name}?v=${VERSIONS[file]}${n ? `&try=${n}` : ''}`;
     document.head.append(el);
   });
   asked.set(file, p);
@@ -137,7 +148,7 @@ export const vessels = store(VESSEL_FILES, CONTAINERS.filter((c) => !VESSEL_FILE
  * stage from Flutter's folder assets/stage/.
  */
 export function keepFiles(wait = 20000, pause = 1000) {
-  if (!/^http/.test(location.protocol) || !/\/assets\/stage\/[^/]*$/.test(location.pathname)) return;
+  if (!APP && (!/^http/.test(location.protocol) || !/\/assets\/stage\/[^/]*$/.test(location.pathname))) return;
   const files = Object.keys(VERSIONS);
   const next = () => {
     const f = files.find((k) => !given.has(k) && !hopeless(k));

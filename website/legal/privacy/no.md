@@ -166,7 +166,7 @@ til ingen andre** — ingen annen konto kan lese den, heller ikke ved å gjette 
 
 | Hva | Hvorfor det ligger der |
 | --- | --- |
-| **Bandene** dine — navn, innstillinger for tipskrukke og betalingsmåter, plakattekst, mål og **listen din over sangønsker** | slik at et band finnes på hver enhet du logger inn på |
+| **Bandene** dine — navn, landet du får betalt i, innstillinger for tipskrukke og betalingsmåter, plakattekst, mål og **listen din over sangønsker** | slik at et band finnes på hver enhet du logger inn på |
 | **Tilstanden til hvert bands Stripe-tilkobling** — test eller live, hva slags nøkkel det er og de fire siste tegnene i den (`rk_live_…wxyz`), når du koblet til, vår id for tilkoblingen, Stripes id for webhooken, og når Stripe først nådde oss | slik at hver enhet kan vise om korttips er koblet til |
 | En **liste over lagrede korttips** — Stripes id for hvert tips, hvor i historikken din det er, og når vi lagret det, uten navn og uten hilsener | slik at et tips som rapporteres to ganger, lagres én gang |
 | **Appinnstillinger**, inkludert varselpreferansene dine | slik at en enhet du legger til, allerede er satt opp |

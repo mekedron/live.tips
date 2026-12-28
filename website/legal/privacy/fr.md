@@ -201,7 +201,7 @@ compris en devinant des URL. À l’intérieur :
 
 | Quoi | Pourquoi c’est là |
 | --- | --- |
-| Vos **groupes** — noms, réglages du pot à pourboires et des moyens de paiement, texte de l’affiche, objectifs, et votre **liste de demandes de chansons** | pour qu’un groupe existe sur chaque appareil où vous vous connectez |
+| Vos **groupes** — noms, le pays où vous recevez vos paiements, réglages du pot à pourboires et des moyens de paiement, texte de l’affiche, objectifs, et votre **liste de demandes de chansons** | pour qu’un groupe existe sur chaque appareil où vous vous connectez |
 | L’**état de la connexion Stripe de chaque groupe** — test ou live, le type et les quatre derniers caractères de la clé (`rk_live_…wxyz`), la date à laquelle vous l’avez connectée, notre identifiant de la connexion, l’identifiant du webhook chez Stripe, et la date à laquelle Stripe nous a joints pour la première fois | pour que chaque appareil puisse indiquer si les pourboires par carte sont connectés |
 | Une **liste des pourboires par carte enregistrés** — l’identifiant Stripe de chaque pourboire, sa place dans votre historique et la date à laquelle nous l’avons enregistré, sans aucun nom ni aucun message | pour qu’un pourboire signalé deux fois ne soit enregistré qu’une fois |
 | **Les réglages de l’app**, y compris vos préférences de notifications | pour qu’un appareil que vous ajoutez soit déjà configuré |

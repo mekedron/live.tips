@@ -30,12 +30,17 @@ void main() {
       final match = file.firstMatch(read(part.path))!;
       expect(match[1], version(match[2]!), reason: '${part.path}: $hint');
       expect(script, contains(match[1]!), reason: '${part.path}: $hint');
+      expect(kStageFileVersions[part.uri.pathSegments.last], match[1],
+          reason: hint);
     }
+    expect(kStageFileVersions['index.html'], version(page), reason: hint);
+    expect(kStageFileVersions['stage.js'], version(script), reason: hint);
+    expect(kStageFileVersions, hasLength(parts.length + 2), reason: hint);
   });
 
   test('the web app opens the page only under that address', () {
     expect(read('$web/iframe_stage_transport_web.dart'),
-        contains('..src = kStageWebPage'));
+        contains('..src = kept ?? kStageWebPage'));
     final elsewhere = [
       for (final f in Directory('lib').listSync(recursive: true))
         if (f is File &&

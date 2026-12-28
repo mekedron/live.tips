@@ -17,10 +17,12 @@ import '../../domain/live_session.dart';
 import '../../domain/stage_settings.dart';
 import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
+import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
 import '../../state/providers.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/qr_card.dart';
+import '../first_start/set_summary_dialog.dart';
 import '../lock/lock_service.dart';
 import '../settings/stage_settings_section.dart';
 import 'stage/jar_stage_view.dart';
@@ -190,7 +192,12 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         final ended = _summaryShownFor = session;
         summary = DialogRoute<void>(
           context: navigator.context,
-          builder: (_) => _SessionSummaryDialog(session: ended),
+          builder: (_) => container.read(newFlowProvider)
+              ? SetSummaryDialog(
+                  session: ended,
+                  rows: _SummaryRows(session: ended, more: true),
+                )
+              : _SessionSummaryDialog(session: ended),
         );
         await navigator.push(summary);
       }
@@ -1029,14 +1036,44 @@ class _SessionSummaryDialog extends StatelessWidget {
             style: moneyStyle(36, c.accent),
           ),
           const SizedBox(height: 14),
-          _SummaryRow(
-            label: context.s.t('live.summary_tips'),
-            value: '${session.count}',
-          ),
-          _SummaryRow(
-            label: context.s.t('live.summary_duration'),
-            value: formatDuration(session.elapsed()),
-          ),
+          _SummaryRows(session: session),
+        ],
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.s.t('live.done')),
+        ),
+      ],
+    );
+  }
+}
+
+/// The numbers of a finished set.
+class _SummaryRows extends StatelessWidget {
+  const _SummaryRows({required this.session, this.more = false});
+
+  final LiveSession session;
+
+  /// Only the ones that go on where a heading has said how many tips came and
+  /// in what time.
+  final bool more;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!more) ...[
+            _SummaryRow(
+              label: context.s.t('live.summary_tips'),
+              value: '${session.count}',
+            ),
+            _SummaryRow(
+              label: context.s.t('live.summary_duration'),
+              value: formatDuration(session.elapsed()),
+            ),
+          ],
           _SummaryRow(
             label: context.s.t('live.summary_goal'),
             value:
@@ -1071,15 +1108,7 @@ class _SessionSummaryDialog extends StatelessWidget {
               }),
             ),
         ],
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(context.s.t('live.done')),
-        ),
-      ],
-    );
-  }
+      );
 }
 
 class _SummaryRow extends StatelessWidget {

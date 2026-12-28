@@ -27,6 +27,10 @@ const List<String> kSupportedCurrencies = [
   'inr',
 ];
 
+/// What the picker offers in the new flow: the ones above, and what else the
+/// countries an artist can choose there are paid in.
+const List<String> kNewFlowCurrencies = [...kSupportedCurrencies, 'myr', 'thb'];
+
 /// Human names for the picker ("USD — US Dollar"). Any code missing here
 /// still works — it just shows as the bare uppercase code.
 const Map<String, String> kCurrencyNames = {
@@ -52,6 +56,8 @@ const Map<String, String> kCurrencyNames = {
   'ils': 'Israeli Shekel',
   'aed': 'UAE Dirham',
   'inr': 'Indian Rupee',
+  'myr': 'Malaysian Ringgit',
+  'thb': 'Thai Baht',
 };
 
 /// "USD — US Dollar", or just "USD" for codes we have no name for.

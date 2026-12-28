@@ -138,6 +138,15 @@ function finish(set: string, endMs: number, tips: string[] = []) {
 const settle = (set: string, deviceNowMs = Date.now()) =>
   settleSetHandler(call({ bandId: BAND, sessionId: set, deviceNowMs }));
 
+/** What the app does with a card tip from the minute before its set, in one
+ * transaction (cloud_session_coordinator.dart, _takeIn). */
+function appTakesIn(set: string, id: string) {
+  const { unassignedAtMs, ...tip } = archived(id)!;
+  if (unassignedAtMs === undefined) return;
+  docs.set(`${setPath(set)}/tips/${id}`, inSet(set, id) ?? tip);
+  docs.set(`${bandPath}/relayTips/${id}`, tip);
+}
+
 function mark(id: string, paidMs: number, extra = {}) {
   docs.set(`${bandPath}/relayTips/${id}`, {
     id, amountMinor: 500, currency: "eur", createdAt: T0 + paidMs, method: "revolut", verified: false,
@@ -522,6 +531,39 @@ describe("case 4: a new set shortly after", () => {
     await polled("cs_1", T0 + 90 * SEC);
     await settle("second");
     expect(homesOf("cs_1")).toEqual(["second"]);
+  });
+
+  it.each([
+    ["later", "tablet"],
+    ["earlier", "phone"],
+  ])("a new set on a second device, the first set finished %s: the card tip is in the set of the %s", async (when, home) => {
+    claim("phone", 0);
+    // The phone has no internet, and its lease has run out.
+    at(4 * MIN);
+    await cardTip("cs_1");
+    expect(homesOf("cs_1")).toEqual(["archive"]);
+    at(4.5 * MIN);
+    claim("tablet", 4.5 * MIN);
+    await polled("cs_1", T0 + 4 * MIN);
+    expect(homesOf("cs_1")).toEqual(["archive"]);
+
+    // The phone is back. Its set ended where the next one began.
+    const finishPhone = async () => {
+      finish("phone", 4.5 * MIN);
+      await settle("phone");
+    };
+    if (when === "earlier") await finishPhone();
+    appTakesIn("tablet", "cs_1");
+    if (when === "later") await finishPhone();
+    expect(homesOf("cs_1")).toEqual([home]);
+
+    // Another report and the end of the new set change nothing.
+    await polled("cs_1", T0 + 4 * MIN);
+    finish("tablet", 6 * MIN, home === "tablet" ? ["cs_1"] : []);
+    at(7 * MIN);
+    await settle("tablet");
+    await settle("phone");
+    expect(homesOf("cs_1")).toEqual([home]);
   });
 
   it("two sets that overlap cannot both take a tip", async () => {

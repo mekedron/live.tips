@@ -550,6 +550,45 @@ void main() {
               'blank one');
     });
 
+    test(
+        'an ended set is its list and nothing else: a tip the server took out '
+        'of its collection does not stay, and a late one shows at once',
+        () async {
+      await seed();
+      await seedUnfinalizedNight();
+      final repository = repo();
+      addTearDown(repository.dispose);
+      repository.readSessionHistory(_bandId);
+      await settle();
+      expect(repository.readSessionHistory(_bandId).single.totalMinor, 1200);
+
+      final doc = inner.doc('users/$_uid/bands/$_bandId/sessions/ses_1');
+      await doc.update({
+        'endedAt': DateTime.utc(2026, 7, 13).millisecondsSinceEpoch,
+        'tips': [_tip('cs_1', 500).toJson()],
+      });
+      await settle();
+      Iterable<String> shown() => repository
+          .readSessionHistory(_bandId)
+          .single
+          .tips
+          .map((tip) => tip.id);
+      expect(shown(), ['cs_1'], reason: 'cs_2 was paid after the end');
+      await doc.collection('tips').doc('cs_3').set(_tip('cs_3', 1).toJson());
+      await settle();
+      expect(shown(), ['cs_1']);
+      // An answer that was still on its way.
+      repository.applySessionTipsSnapshot(
+          _bandId, 'ses_1', [_tip('cs_2', 700).toJson()]);
+      expect(shown(), ['cs_1']);
+
+      await doc.update({
+        'tips': [_tip('cs_1', 500).toJson(), _tip('cs_4', 900).toJson()],
+      });
+      await settle();
+      expect(shown(), ['cs_1', 'cs_4']);
+    });
+
     test('a finalized session keeps working off its doc — no double-count',
         () async {
       await seed();
