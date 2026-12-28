@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +15,7 @@ import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/session_coordinator.dart';
 
 import 'helpers.dart';
 
@@ -66,6 +69,7 @@ void main() {
     WidgetTester tester, {
     FirebaseFirestore? initialDb,
     TipSource? tipSource,
+    Stream<ActiveSessionInfo?>? running,
   }) async {
     final local = await seededStore();
     final container = ProviderContainer(overrides: [
@@ -82,6 +86,8 @@ void main() {
       if (tipSource != null)
         tipSourceFactoryProvider.overrideWithValue(
             ({required demo, required apiKey, required jar}) => tipSource),
+      if (running != null)
+        activeSessionProvider.overrideWith((ref) => running),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -124,6 +130,32 @@ void main() {
             'without it the Security list has an orphan row and the '
             '"This device" pill matches nothing');
     expect(doc.data()!['revoked'], isFalse);
+    await unmount(tester);
+  });
+
+  testWidgets(
+      'a set that ends while Settings cover the first page does not block '
+      'signing out', (tester) async {
+    final running = StreamController<ActiveSessionInfo?>();
+    addTearDown(running.close);
+    final container = await pumpGuard(tester, running: running.stream);
+    running.add(ActiveSessionInfo.fromData({
+      'active': true,
+      'bandId': kTestAccountId,
+      'sessionId': 'ses_1',
+      'leaderLeaseUntilMs': DateTime.now().millisecondsSinceEpoch,
+    }));
+    await tester.pumpAndSettle();
+    final app = container.read(appStateProvider.notifier);
+    expect(app.accountActionBlock, AccountActionBlock.remoteSession);
+
+    unawaited(tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+    await tester.pumpAndSettle();
+    running.add(null);
+    await tester.pumpAndSettle();
+    expect(app.accountActionBlock, isNull);
     await unmount(tester);
   });
 

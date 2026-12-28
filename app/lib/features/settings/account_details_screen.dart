@@ -77,6 +77,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     _thanksController.text =
         app.tipJar?.thankYouMessage ??
         app.relayJar?.message ??
+        app.activeAccount?.thankYouMessage ??
         context.s.t('settings.account_details.default_thanks');
   }
 
@@ -284,7 +285,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             using: (now) => key = now,
           );
       if (country != null && country != countryBefore && here()) {
-        unawaited(setFirstAmounts(ref, before: countryBefore, country: country));
+        unawaited(setFirstGoal(ref, before: countryBefore, country: country));
       }
       // Said whenever it comes. Without a network there is no answer yet.
       unawaited(save.confirmed.then((_) {}, onError: (Object _) {

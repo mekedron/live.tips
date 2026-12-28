@@ -3,6 +3,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
@@ -496,5 +497,27 @@ void main() {
             'says');
     expect(local.readAccountsRegistry()!.accounts, isEmpty);
     expect(migrator.hasPendingUpload, isFalse);
+  });
+
+  test('a band that lost its payment method here still counts as used in the '
+      'account', () async {
+    final (local, secure) = await _seedTwoBands();
+    await local.clearRelayJar('acc_b');
+    await secure.deleteRelaySecret('acc_b');
+    await local.prefs.remove('relay_history_v1_acc_b');
+    final db = FakeFirebaseFirestore();
+    await CloudMigrator(local: local, secure: secure, db: db)
+        .uploadLocalBands(_uid);
+
+    final bands = db.collection('users').doc(_uid).collection('bands');
+    expect((await bands.doc('acc_a').get()).data(),
+        isNot(contains('hadPaymentMethod')));
+    final repo = FirestoreRepository(
+        uid: _uid, db: db, local: local, resolveSecure: () => secure);
+    addTearDown(repo.dispose);
+    await pumpEventQueue();
+    repo.accountHasData('acc_b');
+    await pumpEventQueue();
+    expect(repo.accountHasData('acc_b'), isTrue);
   });
 }

@@ -198,12 +198,17 @@ void Function(String message) _refusalVoice(BuildContext context) {
 ///
 /// "Out loud" means ON THE SURFACE THE ARTIST IS LOOKING AT — see
 /// [_refusalVoice]. It refuses exactly as before; only the room changed.
+///
+/// [afterStop]: see [AppStateNotifier.accountActionBlockAfterStop].
 bool accountActionAllowed(
   BuildContext context,
   WidgetRef ref, {
   String? sessionKey,
+  bool afterStop = false,
 }) {
-  final block = ref.read(appStateProvider.notifier).accountActionBlock;
+  final app = ref.read(appStateProvider.notifier);
+  final block =
+      afterStop ? app.accountActionBlockAfterStop : app.accountActionBlock;
   if (block == null) return true;
   _refusalVoice(context)(
     accountBlockMessage(context, block, sessionKey: sessionKey),
@@ -585,7 +590,8 @@ Future<bool> addProfile(BuildContext context, WidgetRef ref) async {
   if (!await ensureVenueReapproval(context, ref)) return false;
   if (!context.mounted) return false;
   if (!accountActionAllowed(context, ref,
-      sessionKey: 'widgets.profile_switcher.stop_session_add')) {
+      sessionKey: 'widgets.profile_switcher.stop_session_add',
+      afterStop: true)) {
     return false;
   }
   // A new run: it inherits no method choices from the last one — and the draft
@@ -612,7 +618,8 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   // same guard switch/add/delete ask. Silently ending an artist's live set from
   // a tap in a menu is not an option.
   if (!accountActionAllowed(context, ref,
-      sessionKey: 'settings.account.stop_session_sign_out')) {
+      sessionKey: 'settings.account.stop_session_sign_out',
+      afterStop: true)) {
     return;
   }
   final anonymous = user.kind == AccountKind.anonymous;

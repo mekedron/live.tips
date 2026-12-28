@@ -32,6 +32,10 @@ const _relayJar = RelayJar(
 /// session on another device — exactly what the cloud coordinator throws
 /// when a different device holds a fresh lease.
 class _AlreadyActiveCoordinator implements SessionCoordinator {
+  _AlreadyActiveCoordinator(this.refusal);
+
+  final Object refusal;
+
   @override
   RelayHealth? get relayHealthSeed => null;
 
@@ -41,7 +45,7 @@ class _AlreadyActiveCoordinator implements SessionCoordinator {
   @override
   Future<void> start(LiveSession session,
       {String? resumeCursor, SessionStartMode mode = SessionStartMode.fresh}) {
-    throw const SessionAlreadyActiveException(kTestAccountId);
+    throw refusal;
   }
 
   @override
@@ -77,7 +81,9 @@ class _AlreadyActiveCoordinator implements SessionCoordinator {
   Future<void> dispose() async {}
 }
 
-Future<LocalStore> _pumpHomeWithStoredSession(WidgetTester tester) async {
+Future<LocalStore> _pumpHomeWithStoredSession(WidgetTester tester,
+    {Object refusal =
+        const SessionAlreadyActiveException(kTestAccountId)}) async {
   final stored = LiveSession(
     id: 'ses_stored',
     startedAt: DateTime.now().subtract(const Duration(hours: 2)),
@@ -96,7 +102,7 @@ Future<LocalStore> _pumpHomeWithStoredSession(WidgetTester tester) async {
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
         initialApiKeyProvider.overrideWithValue(null),
         sessionCoordinatorFactoryProvider
-            .overrideWithValue((events) => _AlreadyActiveCoordinator()),
+            .overrideWithValue((events) => _AlreadyActiveCoordinator(refusal)),
       ],
       child: const LiveTipsApp(),
     ),
@@ -148,5 +154,25 @@ void main() {
           '— join it from the banner above.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('refused for another reason, both buttons say so',
+      (tester) async {
+    await _pumpHomeWithStoredSession(tester, refusal: StateError('refused'));
+    final said = find.text(
+        'live.tips could not do this right now. Try again in a moment.');
+
+    await tester.tap(find.text('Resume session'));
+    await tester.pumpAndSettle();
+    expect(said, findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    expect(said, findsNothing);
+
+    await tester.tap(find.text('Go live'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard & start new'));
+    await tester.pumpAndSettle();
+    expect(said, findsOneWidget);
+    expect(find.text('Go live'), findsOneWidget);
   });
 }

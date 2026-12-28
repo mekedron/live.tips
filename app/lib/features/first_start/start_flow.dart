@@ -3,10 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/countries.dart';
 import '../../core/device_time_zone.dart';
-import '../../core/money.dart';
 import '../../domain/band_settings.dart';
 import '../../domain/relay_jar.dart';
-import '../../domain/suggested_amounts.dart';
 import '../../domain/tip_method.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
@@ -18,49 +16,31 @@ import 'practice_tip_screen.dart';
 final timeZoneProvider = Provider<String?>((ref) => deviceTimeZone());
 
 /// Whether the currency of the open profile is still the one of its country:
-/// nothing holds one of its own yet.
-bool currencyFollowsCountry(AppState app) =>
-    app.tipJar == null && app.relayJar == null;
-
-/// The amounts a profile paid in [currency] starts to suggest to fans, around a
-/// usual small tip: 2, 5 and 10 euro, but 40, 100 and 200 baht. The app's usual
-/// 2, 5 and 10 are next to nothing in some currencies, and too little for a
-/// card.
-SuggestedAmounts firstAmounts(String currency) {
-  final usual = SuggestedAmounts.usual(currency);
-  // Yen have usual amounts of their own size.
-  if (minorUnitsPerMajor(currency) == 1) return usual;
-  final tip = practiceAmount(currency);
-  return SuggestedAmounts(
-      currency: currency, amounts: [tip * 2 ~/ 5, tip, tip * 2]);
+/// nothing holds one of its own yet, and the artist chose no other.
+bool currencyFollowsCountry(AppState app) {
+  final country = app.activeAccount?.country;
+  return app.tipJar == null &&
+      app.relayJar == null &&
+      (country == null || app.currency == currencyOfCountry(country));
 }
 
-/// Starts the open profile with the goal of the practice tip and with
-/// [firstAmounts], in the currency of [country]. What the artist set stays.
-/// [before] is the country the profile had until now.
-Future<void> setFirstAmounts(WidgetRef ref,
+/// Starts the open profile with the goal of the practice tip, in the currency
+/// of [country]. A goal the artist set stays. [before] is the country the
+/// profile had until now.
+Future<void> setFirstGoal(WidgetRef ref,
     {required String? before, required String country}) async {
   final app = ref.read(appStateProvider);
   if (!currencyFollowsCountry(app)) return;
-  final from = before == null ? null : currencyOfCountry(before);
-  final to = currencyOfCountry(country);
-  final BandSettings(lastGoalMinor: goal, suggestedAmounts: amounts) = app.band;
-  final newGoal = goal == const BandSettings().lastGoalMinor ||
-      from != null && goal == practiceGoal(from);
-  final newAmounts =
-      amounts == null || from != null && amounts == firstAmounts(from);
-  final first = firstAmounts(to);
-  final band = app.band.copyWith(
-    lastGoalMinor: newGoal ? practiceGoal(to) : goal,
-    suggestedAmounts: !newAmounts
-        ? amounts
-        // None of its own means the usual ones.
-        : first == SuggestedAmounts.usual(to)
-            ? null
-            : first,
-  );
-  if (band.lastGoalMinor == goal && band.suggestedAmounts == amounts) return;
-  await ref.read(appStateProvider.notifier).updateBand(band);
+  final goal = app.band.lastGoalMinor;
+  if (goal != const BandSettings().lastGoalMinor &&
+      (before == null || goal != practiceGoal(currencyOfCountry(before)))) {
+    return;
+  }
+  final first = practiceGoal(currencyOfCountry(country));
+  if (first == goal) return;
+  await ref
+      .read(appStateProvider.notifier)
+      .updateBand(app.band.copyWith(lastGoalMinor: first));
 }
 
 /// The second question, or straight to the only way that works in [country].

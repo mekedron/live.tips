@@ -269,9 +269,12 @@ class CloudMigrator {
       'name': band.name,
       'createdAtMs': band.createdAtMs,
       'country': ?band.country,
+      'currency': ?band.currency,
+      'thankYouMessage': ?band.thankYouMessage,
       if (tipJar != null) 'tipJar': tipJar.toJson(),
       if (relayJar != null) 'relayJar': relayJar.toJson(),
       if (bandSettings != null) 'bandSettings': bandSettings.toJson(),
+      if (_local.readHadPaymentMethod(band.id)) 'hadPaymentMethod': true,
       'updatedAtMs': now,
     }, SetOptions(merge: true));
 

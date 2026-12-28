@@ -113,8 +113,9 @@ abstract interface class AccountDataRepository {
 
   // --- Whole-band lifecycle ---
 
-  /// Whether [accountId] holds anything worth keeping — a jar, a session,
-  /// tip history. Tri-state on purpose: `true` is "yes", `false` is
+  /// Whether [accountId] holds anything worth keeping — a jar, a session, tip
+  /// history, saved band settings (the songs live there), or the mark that it
+  /// once had a payment method. Tri-state on purpose: `true` is "yes", `false` is
   /// "CONFIRMED empty", and `null` is "nobody can say yet" — a cloud mirror
   /// that has not heard from the server cannot tell empty from not-loaded.
   /// Every caller of this method deletes on "empty", so a destructive
