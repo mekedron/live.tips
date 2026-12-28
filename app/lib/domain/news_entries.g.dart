@@ -133,6 +133,133 @@ const List<NewsEntry> kNews = [
     },
   ),
   NewsEntry(
+    id: "tips-without-internet",
+    date: "2026-12-28",
+    audience: {NewsAudience.account},
+    text: {
+      "en": NewsText(
+        title: "Start and stop a set without internet",
+        body: [
+          "You can now press “{home.go_live}” and stop a set when the internet is gone. When the connection is back, the set is saved to your account.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Ein Set ohne Internet starten und beenden",
+        body: [
+          "Du kannst jetzt auch ohne Internet „{home.go_live}“ drücken und ein Set beenden. Sobald die Verbindung wieder da ist, wird das Set in deinem Konto gespeichert.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Démarrez et arrêtez un set sans Internet",
+        body: [
+          "Vous pouvez maintenant appuyer sur « {home.go_live} » et arrêter un set sans Internet. Dès que la connexion revient, le set est enregistré dans votre compte.",
+        ],
+      ),
+      "es": NewsText(
+        title: "Empieza y termina un set sin internet",
+        body: [
+          "Ahora puedes pulsar «{home.go_live}» y terminar un set sin internet. Cuando vuelve la conexión, el set se guarda en tu cuenta.",
+        ],
+      ),
+      "it": NewsText(
+        title: "Avvia e termina un set senza internet",
+        body: [
+          "Ora puoi premere «{home.go_live}» e terminare un set senza internet. Quando torna la connessione, il set viene salvato nel tuo account.",
+        ],
+      ),
+      "pt": NewsText(
+        title: "Começa e termina uma atuação sem internet",
+        body: [
+          "Agora podes carregar em «{home.go_live}» e terminar uma atuação sem internet. Quando a ligação volta, a atuação é guardada na tua conta.",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Start en stop een set zonder internet",
+        body: [
+          "Je kunt nu ook zonder internet op ‘{home.go_live}’ drukken en een set stoppen. Zodra de verbinding terug is, wordt de set in je account bewaard.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Rozpocznij i zakończ sesję bez internetu",
+        body: [
+          "Teraz możesz nacisnąć „{home.go_live}” i zakończyć sesję bez internetu. Gdy połączenie wróci, sesja zostanie zapisana na Twoim koncie.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Починайте й завершуйте сет без інтернету",
+        body: [
+          "Тепер можна натиснути «{home.go_live}» і завершити сет без інтернету. Коли зв’язок повернеться, сет збережеться у вашому акаунті.",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Začni a ukonči set bez internetu",
+        body: [
+          "Teď můžeš i bez internetu stisknout „{home.go_live}“ a ukončit set. Až se připojení vrátí, set se uloží do tvého účtu.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "Indíts és fejezz be fellépést internet nélkül",
+        body: [
+          "Mostantól internet nélkül is megnyomhatod az „{home.go_live}” gombot, és be is fejezheted a fellépést. Amikor visszatér a kapcsolat, a fellépés elmentődik a fiókodba.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Pornește și oprește un set fără internet",
+        body: [
+          "Acum poți apăsa „{home.go_live}” și poți opri un set fără internet. Când revine conexiunea, setul se salvează în contul tău.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Ξεκίνα και σταμάτα ένα σετ χωρίς ίντερνετ",
+        body: [
+          "Τώρα μπορείς να πατήσεις «{home.go_live}» και να σταματήσεις ένα σετ χωρίς ίντερνετ. Όταν επιστρέψει η σύνδεση, το σετ αποθηκεύεται στον λογαριασμό σου.",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Bir seti internet olmadan başlat ve bitir",
+        body: [
+          "Artık internet olmadan da “{home.go_live}” düğmesine basabilir ve bir seti bitirebilirsin. Bağlantı geri gelince set hesabına kaydedilir.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Starta och avsluta ett set utan internet",
+        body: [
+          "Nu kan du trycka på ”{home.go_live}” och avsluta ett set utan internet. När anslutningen är tillbaka sparas setet i ditt konto.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Start og stop et sæt uden internet",
+        body: [
+          "Nu kan du trykke på “{home.go_live}” og stoppe et sæt uden internet. Når forbindelsen er tilbage, bliver sættet gemt på din konto.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Start og stopp et sett uten internett",
+        body: [
+          "Nå kan du trykke på «{home.go_live}» og stoppe et sett uten internett. Når forbindelsen er tilbake, blir settet lagret på kontoen din.",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Aloita ja lopeta setti ilman nettiä",
+        body: [
+          "Voit nyt painaa ”{home.go_live}” ja lopettaa setin ilman nettiä. Kun yhteys palaa, setti tallentuu tilillesi.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Byrjaðu og stöðvaðu sett án nets",
+        body: [
+          "Nú geturðu ýtt á „{home.go_live}“ og stöðvað sett án nets. Þegar tengingin kemur aftur vistast settið á aðganginum þínum.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Начинайте и завершайте сет без интернета",
+        body: [
+          "Теперь можно нажать «{home.go_live}» и завершить сет без интернета. Когда связь вернётся, сет сохранится в вашем аккаунте.",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "tavern-and-treasure-chest",
     date: "2026-12-28",
     text: {

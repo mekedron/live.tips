@@ -18,6 +18,7 @@ import '../domain/pending_redirect.dart';
 import '../domain/relay_jar.dart';
 import '../domain/stripe_device_state.dart';
 import '../domain/stripe_leftovers.dart';
+import '../domain/stopped_set.dart';
 import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
 
@@ -390,6 +391,38 @@ class LocalStore {
   /// nothing of theirs stays behind on a public device.
   Future<void> clearActiveCloudBand(String uid) async {
     await _prefs.remove('${kActiveCloudBandBase}_$uid');
+  }
+
+  // --- Sets that were stopped here and are not finished in the account ---
+  //
+  // One key per set: two tabs share this storage but not what they have read
+  // of it, and one list would let the second tab drop a set of the first.
+
+  static const _kStoppedSetBase = 'stopped_set_v1_';
+
+  static String _stoppedSetKey(String uid, String sessionId) =>
+      '$_kStoppedSetBase$uid/$sessionId';
+
+  /// Every stopped set on this device, the oldest start first.
+  List<StoppedSet> readStoppedSets() => [
+        for (final key in _prefs.getKeys())
+          if (key.startsWith(_kStoppedSetBase))
+            if (_readMap(key) case final json?) ?StoppedSet.fromJson(json),
+      ]..sort((a, b) => a.session.startedAt.compareTo(b.session.startedAt));
+
+  bool hasStoppedSet(String uid, String sessionId) =>
+      _prefs.containsKey(_stoppedSetKey(uid, sessionId));
+
+  Future<void> saveStoppedSet(StoppedSet set) => _setString(
+      _stoppedSetKey(set.uid, set.session.id), jsonEncode(set.toJson()));
+
+  Future<void> removeStoppedSet(String uid, String sessionId) =>
+      _prefs.remove(_stoppedSetKey(uid, sessionId));
+
+  Future<void> forgetStoppedSets(String uid) async {
+    for (final key in _prefs.getKeys().toList()) {
+      if (key.startsWith('$_kStoppedSetBase$uid/')) await _prefs.remove(key);
+    }
   }
 
   // --- Pending local→cloud upload ---
