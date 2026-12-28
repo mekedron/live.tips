@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/app.dart';
 import 'package:live_tips/data/secure_store.dart';
+import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_settings.dart';
+import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/settings/stage_preview_screen.dart';
@@ -13,6 +15,19 @@ import 'package:live_tips/state/providers.dart';
 
 import 'helpers.dart';
 import 'live_screen_leave_test.dart' show mockWakelock;
+
+/// No tips: the demo's random ones make a different screen on every run.
+class _SilentSource extends TipSource {
+  @override
+  Future<void> prime(DateTime startedAt,
+      {String? resumeCursor, bool backfill = false}) async {}
+
+  @override
+  Future<List<Tip>> pollNew() async => const [];
+
+  @override
+  String? get cursor => null;
+}
 
 /// The clock and battery as the phone was last told to draw them. Read from
 /// SystemChrome, so it covers whatever region really lies under the status bar.
@@ -55,6 +70,9 @@ void main() {
         secureStoreProvider.overrideWithValue(SecureStore()),
         initialApiKeyProvider.overrideWithValue(null),
         stageCapabilityProvider.overrideWithValue(false),
+        tipSourceFactoryProvider.overrideWithValue(
+            ({required demo, required apiKey, required jar}) =>
+                _SilentSource()),
       ]);
       addTearDown(container.dispose);
       await tester.pumpWidget(UncontrolledProviderScope(
