@@ -111,9 +111,10 @@ export const mintSessionToken = onCall({ cors: true }, mintSessionTokenHandler);
 
 // ------------------------------------------- cloud Stripe (key custody path)
 //
-// Cloud accounts, guests included. The artist's restricted key lives here —
-// envelope-encrypted, KMS-wrapped, never on a device — and the app reaches
-// Stripe, its live feed included, through stripeProxy. The local no-account
+// Cloud accounts, guests included, that connected before the key moved to the
+// artist's devices. Their restricted key lives here — envelope-encrypted,
+// KMS-wrapped — and the app reaches Stripe, its live feed included, through
+// stripeProxy. No key is added any more: stripeConnect refuses. The local no-account
 // mode never touches any of these functions: its key stays in the device
 // keychain and talks to api.stripe.com directly, exactly as before.
 

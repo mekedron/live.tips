@@ -296,9 +296,9 @@ geç 15 Ocak 2027'ye kadar, şunlar geçerlidir:
   verdiyse, onun kimliğini ve imzalama sırrını da tutarız.
 - **Bahşişlerinizi okuduğumuzda, sunucumuz Stripe hesabınızdaki diğer ödemelerle de
   karşılaşır.** Onlardan hiçbir şey saklamayız.
-- **Uygulamanın önceki bir sürümü hâlâ böyle çalışır;** sunucumuz ondan anahtar kabul ettiği
-  sürece, şimdi onun içinde bağladığınız bir anahtar için de. Yeni bir anahtarın cihazınızda
-  kalması için uygulamayı güncelleyin.
+- **Sunucumuz yeni anahtar kabul etmez.** Uygulamanın önceki bir sürümü artık anahtar
+  bağlayamaz. Stripe'ı bağlamak için uygulamayı güncelleyin; yeni anahtar o zaman cihazınızda
+  kalır.
 
 **Bu nasıl sona erer.** Uygulama sizden Stripe'ta yeni bir anahtar oluşturmanızı isteyecek;
 bu anahtar sonra cihazınızda kalır. **Bunun için son gün 14 Ocak 2027'dir** ve herkes için

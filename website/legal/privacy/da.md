@@ -293,9 +293,8 @@ længst til den 15. januar 2027:
   dens id og signeringshemmelighed.
 - **Når vi læser dine drikkepenge, støder vores server også på de andre betalinger på din
   Stripe-konto.** Vi gemmer intet af dem.
-- **En tidligere version af appen fungerer stadig sådan,** også for en nøgle, du forbinder i
-  den nu, så længe vores server tager imod nøgler fra den. Opdater appen for at beholde en ny
-  nøgle på din enhed.
+- **Vores server tager ikke imod nye nøgler.** En tidligere version af appen kan ikke længere
+  forbinde en nøgle. Opdater appen for at forbinde Stripe; den nye nøgle bliver så på din enhed.
 
 **Hvordan det slutter.** Appen vil bede dig om at oprette en ny nøgle i Stripe, som så
 bliver på din enhed. **Den sidste dag for dette er den 14. januar 2027**, samme dag for

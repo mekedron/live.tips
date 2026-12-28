@@ -10,8 +10,8 @@ import { initializeApp } from "firebase-admin/app";
 import { getFirestore, type DocumentData } from "firebase-admin/firestore";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const PROJECT = "demo-livetips";
-const FUNCTIONS = `http://127.0.0.1:5001/${PROJECT}/europe-west1`;
+const PROJECT = process.env["GCLOUD_PROJECT"] ?? "demo-livetips";
+const FUNCTIONS = `http://127.0.0.1:${process.env["FUNCTIONS_PORT"] ?? 5001}/${PROJECT}/europe-west1`;
 const AUTH = `http://${process.env["FIREBASE_AUTH_EMULATOR_HOST"] ?? "127.0.0.1:9099"}`;
 
 const MIN = 60_000;
@@ -371,6 +371,35 @@ describe("older builds, and bands that have not moved", () => {
     });
     expect(change.error?.message).toContain("Update the app");
     expect((await call("stripeConnect", { bandId: A, key: KEY })).error).toMatchObject({ details: { reason: "update-app" } });
+  });
+
+  it("31: an older build can connect no key any more, for any band, and nothing is stored", async () => {
+    await connect(A);
+    const guest = await signUp({});
+    await db.doc(`users/${guest.uid}/bands/${A}`).set({ name: "Guest" });
+    for (const [bandId, as] of [[A, token], [B, token], [A, guest.token]] as const) {
+      for (const key of [KEY, KEY.replace("_test_", "_live_")]) {
+        const { error, result } = await call("stripeConnect", { bandId, key, paymentLinkId: LINK, retirePreviousLink: true }, as);
+        expect(result).toBeUndefined();
+        expect(error).toMatchObject({
+          status: "FAILED_PRECONDITION", message: "This version of live.tips is too old to connect Stripe. Reload the page and try again.", details: { reason: "update-app" },
+        });
+      }
+    }
+    expect(await connectionId(B)).toBeUndefined();
+    expect((await band(B).get()).data()).toEqual({ name: "B" });
+    expect((await db.collection("stripeConnections").where("uid", "==", guest.uid).get()).size).toBe(0);
+    const mine = await db.collection("stripeConnections").where("uid", "==", uid).get();
+    expect(mine.docs.filter((d) => d.get("key") !== undefined)).toEqual([]);
+  });
+
+  it("31: a band whose key is stored keeps its connection", async () => {
+    await band(A).collection("secrets").doc("v1").set({ stripeKey: KEY });
+    await until("the trigger seals the key", async () => (await connectionId(A)) !== undefined);
+    const id = await connectionId(A);
+    expect((await call("stripeConnect", { bandId: A, key: KEY })).error?.details?.reason).toBe("update-app");
+    expect(await connectionId(A)).toBe(id);
+    expect(await data(`stripeConnections/${id}`)).toHaveProperty("key");
   });
 
   it("32: a readable key of an unmoved band is sealed; a moved band is left as it is", async () => {

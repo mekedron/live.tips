@@ -764,20 +764,14 @@ describe("the older functions and a moved band", () => {
     expect(stripeCalls).not.toHaveBeenCalled();
   });
 
-  it("stripeConnect refuses the band, also when it moves meanwhile (scenario 30)", async () => {
-    await expect((async () => {
-      kms.duringWrap = () => {
-        kms.duringWrap = null;
-        docs.set("stripeConnections/moved", { uid: UID, bandId: A, state: "active", webhookEndpointId: "we_1", createdAtMs: 1 });
-        docs.set(`users/${UID}/private/stripe`, { connections: { [A]: "moved" } });
-      };
-      await stripeConnectHandler(call({ bandId: A, key: KEY }));
-    })()).rejects.toMatchObject({ details: { reason: "update-app" } });
-    stripeCalls.mockClear();
-    await connect(B);
-    await expect(stripeConnectHandler(call({ bandId: B, key: KEY }))).rejects.toMatchObject({ details: { reason: "update-app" } });
+  it("stripeConnect refuses the band and changes nothing (scenario 30)", async () => {
+    await connect(A);
+    const before = JSON.stringify([...docs]);
+    await expect(stripeConnectHandler(call({ bandId: A, key: KEY }))).rejects.toMatchObject({
+      message: expect.stringContaining("Reload the page"), details: { reason: "update-app" },
+    });
+    expect(JSON.stringify([...docs])).toBe(before);
     expect(stripeCalls).not.toHaveBeenCalled();
-    expect(paths("stripeConnections/").filter((p) => "key" in docs.get(p)!)).toEqual([]);
   });
 
   it("stripeDisconnect removes it and names the endpoint that stays", async () => {

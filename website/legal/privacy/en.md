@@ -281,8 +281,8 @@ latest:
   links with the song titles. If the key allowed a webhook, we also keep its id and signing secret.
 - **When we read your tips, our server also comes across the other payments on your Stripe
   account.** We store nothing of them.
-- **An earlier version of the app still works this way,** also for a key you connect in it now, as
-  long as our server accepts keys from it. Update the app to keep a new key on your device.
+- **Our server takes no new keys.** An earlier version of the app can no longer connect one.
+  Update the app to connect Stripe; the new key then stays on your device.
 
 **How it ends.** The app will ask you to create a new key in Stripe, which then stays on
 your device. **The last day for this is 14 January 2027**, the same day for everyone. **As

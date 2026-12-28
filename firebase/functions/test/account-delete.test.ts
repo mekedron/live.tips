@@ -1,6 +1,5 @@
 /// deleteAccount, driven through the real handler over an in-memory Firestore
-/// stand-in and a fake Stripe (revocation.test.ts / stripe-connect.test.ts
-/// shape). What is pinned here is what #33 says a delete has to actually be:
+/// stand-in and a fake Stripe (revocation.test.ts shape). What is pinned here is what #33 says a delete has to actually be:
 ///
 ///  - every surface goes — bands and their sessions/relayTips/secrets, the
 ///    relay jars behind the PUBLIC tip pages, the sealed Stripe key AND the
@@ -124,7 +123,7 @@ vi.mock("firebase-functions/params", () => ({
   defineSecret: (_name: string) => ({ value: () => "" }),
 }));
 
-/** The identity "KMS" of stripe-connect.test.ts: the envelope logic around it
+/** An identity "KMS": the envelope logic around it
  * is real, only the wrap is not. */
 const { testWrapper } = vi.hoisted(() => ({
   testWrapper: {

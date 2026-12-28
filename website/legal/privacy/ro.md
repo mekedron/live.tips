@@ -294,9 +294,9 @@ faci trecerea, cel târziu până la 15 ianuarie 2027:
   un webhook, păstrăm și id-ul și secretul de semnare ale acestuia.
 - **Când îți citim bacșișurile, serverul nostru dă și peste celelalte plăți din contul tău
   Stripe.** Din ele nu stocăm nimic.
-- **O versiune anterioară a aplicației încă funcționează așa,** inclusiv pentru o cheie pe care
-  o conectezi în ea acum, atâta timp cât serverul nostru acceptă chei de la ea. Actualizează
-  aplicația ca să păstrezi o cheie nouă pe dispozitivul tău.
+- **Serverul nostru nu acceptă chei noi.** O versiune anterioară a aplicației nu mai poate
+  conecta nicio cheie. Actualizează aplicația ca să conectezi Stripe; cheia nouă rămâne atunci
+  pe dispozitivul tău.
 
 **Cum se încheie.** Aplicația îți va cere să creezi o cheie nouă în Stripe, care apoi rămâne
 pe dispozitivul tău. **Ultima zi pentru asta este 14 ianuarie 2027**, aceeași zi pentru
