@@ -290,6 +290,9 @@ class StageSettings {
   /// recent-messages rail, drag-resizable on stage. Always kept within
   /// [kStageRailMinWidth]..[kStageRailMaxWidth]; the vessel, HUD, tip banner
   /// and camera all reframe to the strip this leaves free.
+  ///
+  /// The width belongs to the device (`LocalStore.readRailWidth`). The one in
+  /// the settings document is where a device starts, and older apps use it.
   final double railWidth;
 
   StageSettings copyWith({
@@ -332,6 +335,22 @@ class StageSettings {
       money == StageMoney.auto &&
       const {'eur', 'usd'}.contains(currency.toLowerCase()) &&
       vessel.resolveForGoalMajor(goalMajor).holdsNotes;
+
+  /// These settings with what every device of a set shows alike taken from
+  /// [other]. Style, quality and sounds stay, because a weak tablet or a silent
+  /// phone must not change in the middle of a song. So does the width of the QR
+  /// panel, which belongs to the device.
+  StageSettings withLookOf(StageSettings other) => copyWith(
+        scene: other.scene,
+        // The capacity belongs to the vessel.
+        vessel: other.vessel,
+        capacityOverrideMinor: other.capacityOverrideMinor,
+        clearCapacityOverride: other.capacityOverrideMinor == null,
+        drink: other.drink,
+        theme: other.theme,
+        money: other.money,
+        showNotes: other.showNotes,
+      );
 
   /// These settings with only what changed between [from] and [to] taken over.
   /// The rest stays, so a device with old settings on its screen does not undo

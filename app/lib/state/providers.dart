@@ -560,7 +560,7 @@ class AppStateNotifier extends Notifier<AppState> {
       accounts: accounts,
       apiKey: wiped ? null : ref.read(initialApiKeyProvider),
       relaySecret: wiped ? null : ref.read(initialRelaySecretProvider),
-      settings: repo.readSettings(),
+      settings: _withOwnRail(repo.readSettings()),
     );
   }
 
@@ -792,7 +792,7 @@ class AppStateNotifier extends Notifier<AppState> {
       accounts: accounts,
       apiKey: apiKey,
       relaySecret: relaySecret,
-      settings: repo.readSettings(),
+      settings: _withOwnRail(repo.readSettings()),
     );
     // The history/stored-session notifiers watch the band id and the cloud
     // revision themselves — pushing refreshes at them from here would make
@@ -808,16 +808,50 @@ class AppStateNotifier extends Notifier<AppState> {
   /// listener fires exactly ONCE per flip, so without this a flip that
   /// landed mid-session left the skipped reload skipped forever, and the
   /// app rendered the departed account until a restart.
+  ///
+  /// Without a held reload it takes over the settings that stayed as they were
+  /// during the set.
   void onSessionEnded() {
-    if (!_reloadHeld) return;
     // A microtask: the controller's stop() is still mid-flight here.
-    unawaited(Future.microtask(_reloadForProfile));
+    unawaited(
+        Future.microtask(_reloadHeld ? _reloadForProfile : _refreshSettings));
+  }
+
+  void _refreshSettings() {
+    if (!ref.mounted || ref.read(liveSessionProvider) != null) return;
+    final repo = ref.read(accountDataRepositoryProvider);
+    final settings =
+        repo is FirestoreRepository ? repo.accountSettings : null;
+    if (settings != null) {
+      state = state.copyWith(settings: _withOwnRail(settings));
+    }
+  }
+
+  /// During a set only the look of the stage follows the other devices.
+  void _followLook() {
+    final live = ref.read(liveSessionProvider.notifier);
+    final repo = ref.read(accountDataRepositoryProvider);
+    // After a change of account mid-set, [repo] is not the set's any more.
+    if (!live.runsOn(repo)) return;
+    final settings = (repo as FirestoreRepository).accountSettings;
+    if (settings == null) return;
+    final before = state.settings.stage;
+    final stage = before.withLookOf(settings.stage);
+    if (stage == before) return;
+    state = state.copyWith(settings: state.settings.copyWith(stage: stage));
+    // The device that picked the vessel may not be in the set, and then nobody
+    // else sends its size. Only a new vessel is answered, never a size that
+    // came from another device: two devices would answer each other for ever.
+    if (stage.vessel != before.vessel ||
+        stage.capacityOverrideMinor != before.capacityOverrideMinor) {
+      live.matchVessel();
+    }
   }
 
   /// A cloud snapshot moved a mirror: fold the fresh reads into state.
   void _onRemoteChange() {
     // Mid-set the session owns the stage; the archives refresh on their own.
-    if (ref.read(liveSessionProvider) != null) return;
+    if (ref.read(liveSessionProvider) != null) return _followLook();
     final repo = ref.read(accountDataRepositoryProvider);
     if (!repo.isWarm) return; // silence — it says nothing about the bands
     final accounts = repo.listBands();
@@ -840,7 +874,7 @@ class AppStateNotifier extends Notifier<AppState> {
       tipJar: tipJar,
       relayJar: repo.readRelayJar(accountId),
       band: repo.readBandSettings(accountId),
-      settings: repo.readSettings(),
+      settings: _withOwnRail(repo.readSettings()),
     );
     // A key synced from another device shows up without a re-entry.
     unawaited(_refreshSecrets(accountId));
@@ -1068,21 +1102,43 @@ class AppStateNotifier extends Notifier<AppState> {
     ref.read(relayLinkNoticeProvider.notifier).refresh();
   }
 
+  AppSettings _withOwnRail(AppSettings settings) => settings.copyWith(
+      stage: settings.stage.copyWith(
+          railWidth: ref.read(localStoreProvider).readRailWidth()));
+
+  /// The artist dragged the QR panel to [width]. It is this device's own, so
+  /// the settings that the account's devices share stay as they are.
+  Future<void> setRailWidth(double width) {
+    final settings = state.settings;
+    final stage = settings.stage.copyWith(railWidth: width);
+    state = state.copyWith(settings: settings.copyWith(stage: stage));
+    return ref.read(localStoreProvider).saveRailWidth(stage.railWidth);
+  }
+
   /// Applies [change] to the newest settings, not to the ones on the screen.
   /// During a set those can be old, and an open list keeps the ones it was
   /// opened with. The screen follows at once, before the save is confirmed.
+  ///
+  /// During a set the screen takes over the [change] and the newest look. What
+  /// else another device changed waits for the end of the set.
   Future<void> updateSettings(AppSettings Function(AppSettings) change) async {
     final repo = ref.read(accountDataRepositoryProvider);
     final saved = repo.saveSettings(change(repo.readSettings()));
     // After a change of account mid-set the set still shows the old account's
     // settings, and [repo] is already the new one's.
-    state = state.copyWith(
-        settings: _reloadHeld ? change(state.settings) : repo.readSettings());
+    var shown = repo.readSettings();
+    if (_reloadHeld) {
+      shown = change(state.settings);
+    } else if (ref.read(liveSessionProvider) != null) {
+      final changed = change(state.settings);
+      shown = changed.copyWith(stage: changed.stage.withLookOf(shown.stage));
+    }
+    state = state.copyWith(settings: _withOwnRail(shown));
     await saved;
   }
 
-  /// The settings with what other devices changed during a set. The screen
-  /// takes those over only when the set is over.
+  /// The settings with everything other devices changed during a set. The
+  /// screen takes over only the look before the set is over.
   AppSettings get newestSettings => _reloadHeld
       ? state.settings
       : ref.read(accountDataRepositoryProvider).readSettings();

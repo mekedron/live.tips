@@ -377,9 +377,12 @@ class _NoopRevision extends RepoRevisionNotifier {
 }
 
 class OfflineWorld {
-  OfflineWorld(this.tester);
+  OfflineWorld(this.tester, {this.follow = false});
 
   final WidgetTester tester;
+
+  /// Whether the app of a device hears of changes to the account's settings.
+  final bool follow;
   final db = FakeFirebaseFirestore();
   final _containers = <ProviderContainer>[];
 
@@ -449,7 +452,7 @@ class OfflineWorld {
     await store.saveActiveCloudBand(uid, band);
     final device = Device(this, own, store, DeviceFirestore(db));
     final container = ProviderContainer(overrides: [
-      repoRevisionProvider.overrideWith(_NoopRevision.new),
+      if (!follow) repoRevisionProvider.overrideWith(_NoopRevision.new),
       localStoreProvider.overrideWithValue(store),
       secureStoreProvider.overrideWithValue(FakeSecureStore({...keys})),
       firestoreProvider.overrideWithValue(device.firestore),
@@ -590,9 +593,10 @@ Tip fanTip(String id, {DateTime? at, int amount = 700}) => Tip(
     );
 
 /// Runs [body] in a world whose clock the test moves.
-void offlineTest(String name, Future<void> Function(OfflineWorld w) body) =>
+void offlineTest(String name, Future<void> Function(OfflineWorld w) body,
+        {bool follow = false}) =>
     testWidgets(name, (tester) async {
-      final w = OfflineWorld(tester);
+      final w = OfflineWorld(tester, follow: follow);
       await w.open();
       try {
         await body(w);
