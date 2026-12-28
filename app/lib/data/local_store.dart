@@ -952,6 +952,17 @@ class LocalStore {
     await _prefs.remove(kDeviceKind);
   }
 
+  // --- The new flow (state/new_flow.dart) ---
+
+  /// Raw prefs, like the kind: `main` stores it before anything else runs.
+  static const kNewFlow = 'new_flow_v1';
+
+  bool readNewFlow() => _prefs.getBool(kNewFlow) ?? false;
+
+  Future<void> saveNewFlow() async {
+    await _prefs.setBool(kNewFlow, true);
+  }
+
   // --- Venue session (the shared tablet's current artist) ---
 
   static const _kVenueSession = 'venue_session_v1';

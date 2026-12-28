@@ -23,6 +23,7 @@ import 'features/stripe/stripe_key_guard.dart';
 import 'features/stripe/stripe_leaving.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
+import 'state/new_flow.dart';
 import 'state/news.dart';
 import 'state/providers.dart';
 import 'state/route_depth.dart';
@@ -157,6 +158,7 @@ class RootGate extends ConsumerWidget {
     // Alive from the first frame, whatever screen that is: only a device that
     // is still empty can tell that the artist who sets it up is new.
     ref.watch(newsMarksProvider.notifier);
+    ref.watch(newFlowUpkeepProvider);
     if (kind == DeviceKind.venue) return const VenueGate();
     final app = ref.watch(appStateProvider);
     if (kind == DeviceKind.demo && !app.demo) {
