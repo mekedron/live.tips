@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -477,6 +478,20 @@ class OfflineWorld {
       deviceIdProvider.overrideWithValue(id),
       stageCapabilityProvider.overrideWithValue(stage3d),
       stageTransportFactoryProvider.overrideWithValue(SilentStage.new),
+      firestoreRedialerFactoryProvider.overrideWithValue(
+          (db) => FirestoreRedialer(
+                db: db,
+                probe: () async {
+                  if (!device.serverAnswers) throw firestoreError('unavailable');
+                },
+                redial: () async {
+                  device.redials++;
+                  device.firestore.deaf = false;
+                  // Firestore tells of its own reconnect as of an outage.
+                  await device.firestore.hear(fromCache: true);
+                  await device.firestore.hear(fromCache: false);
+                },
+              )),
       initialApiKeyProvider.overrideWithValue('sk_test_key'),
       if (stripe case final stripe?)
         stripeHttpClientProvider.overrideWithValue(stripe.client)
@@ -526,6 +541,12 @@ class Device {
   final LocalStore store;
   final DeviceFirestore firestore;
   final stripe = ScriptedStripe();
+
+  /// Firestore's server answers a plain question, whatever Firestore does.
+  bool serverAnswers = false;
+
+  /// How often the set had Firestore connect again.
+  int redials = 0;
   late ProviderContainer container;
 
   /// Whether each word to the fan page on open requests also clears its queue.

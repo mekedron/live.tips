@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 
 import 'offline_world.dart';
@@ -425,6 +427,74 @@ void main() {
       expect((live['requests'] as Map)['open'], isTrue);
       expect(a.stage!.session.goalMinor, 5000);
       expect(b.stage!.session.goalMinor, 5000);
+    });
+
+    offlineTest(
+        'the set hears the server again at once when Firestore itself would '
+        'still wait', (w) async {
+      final a = await w.device('dev_a');
+      // The longest pause between two renewals.
+      a.container
+          .read(appStateProvider.notifier)
+          .updateSettings((s) => s.copyWith(pollIntervalSec: 15));
+      a.serverAnswers = true;
+      await a.goLive();
+      await a.firestore.hear(fromCache: false);
+      await w.wait(const Duration(minutes: 5));
+      expect(a.redials, 0, reason: 'never in a healthy set');
+
+      a.serverAnswers = false;
+      a.firestore.offline();
+      a.firestore.deaf = true;
+      await a.firestore.hear(fromCache: true);
+      await w.wait(const Duration(minutes: 5));
+      expect(a.redials, 0);
+      expect(a.stage!.health, PollHealth.error);
+
+      a.serverAnswers = true;
+      a.firestore.online();
+      final settled = a.settled.length;
+      await w.wait(const Duration(seconds: 10));
+      expect(a.redials, 1);
+      expect(a.stage!.health, PollHealth.ok);
+      expect(a.settled.length, settled + 1);
+      await w.wait(const Duration(minutes: 5));
+      expect(a.redials, 1);
+    });
+
+    offlineTest('so does a set started without internet, until it ends',
+        (w) async {
+      final a = await w.device('dev_a');
+      a.firestore.offline();
+      await a.goLive();
+      a.serverAnswers = true;
+      await w.wait(const Duration(seconds: 4));
+      expect(a.redials, 1);
+      await a.stop();
+      final then = a.redials;
+      await w.wait(const Duration(minutes: 5));
+      expect(a.redials, then);
+    });
+
+    offlineTest(
+        'a lease that cannot be renewed while the listener works is shown once, '
+        'and Firestore is not cut off again and again', (w) async {
+      final a = await w.device('dev_a');
+      a.serverAnswers = true;
+      await a.goLive();
+      await a.firestore.hear(fromCache: false);
+      await w.wait();
+      final seen = <PollHealth>[];
+      a.container.listen(liveSessionProvider.select((s) => s!.health),
+          (_, health) => seen.add(health));
+      a.firestore.offline();
+      await w.wait(const Duration(minutes: 5));
+      expect(seen, [PollHealth.error]);
+      expect(a.redials, inInclusiveRange(1, 8));
+
+      a.firestore.online();
+      await w.wait(const Duration(seconds: 20));
+      expect(seen, [PollHealth.error, PollHealth.ok]);
     });
 
     offlineTest('a settle that fails is tried again', (w) async {
