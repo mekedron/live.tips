@@ -595,7 +595,10 @@ progress, trophy line) is native Flutter on top of the WebView.
 Runtime resilience lives in `stage_resolver.dart` + `web_stage.dart`: a
 handshake (`hello → init → ready`) with an 8-second deadline, a perf heartbeat
 watchdog, one silent reload, then graceful fallback jar3d → jar2d → classic —
-the persisted preference is never mutated by a fallback.
+the persisted preference is never mutated by a fallback. The watchdog counts only
+the time the app runs, so a sleeping device does not look like a silent stage. The
+reload is available again after the app was away or the device slept, and after the
+stage has run for five minutes.
 
 ## Stage lock — honest threat model
 

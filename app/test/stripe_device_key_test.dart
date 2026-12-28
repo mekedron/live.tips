@@ -714,8 +714,9 @@ void main() {
       await w.addBand();
       final phone = await w.device();
       // Between the wipe and the end of the session.
-      phone.secure.beforeWrite =
-          (_) => phone.secure.wipeAccount(StripeWorld.band);
+      phone.secure.beforeWrite = (_) async {
+        unawaited(phone.secure.wipeAccount(StripeWorld.band));
+      };
       await expectLater(phone.stripe.connect(key, draft: StripeDevice.draft),
           throwsA(isA<StripeConnectException>()));
       expect(phone.secure.values, isEmpty);
