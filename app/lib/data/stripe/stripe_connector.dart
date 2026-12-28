@@ -388,8 +388,7 @@ class StripeConnector {
   }
 
   /// After a change of the Stripe account: the old one's links stop selling
-  /// and its webhook goes. Only the old key can do that, and only to it does a
-  /// webhook that is not found mean one that is gone.
+  /// and its webhook goes. Only the old key can do that.
   ///
   /// What stays there is kept on this device before the new key replaces the
   /// old one: after that nobody could find it out again.
@@ -415,24 +414,12 @@ class StripeConnector {
       songs: notes.leavingLinks.length - 1,
       livemode: tail.isEmpty || stripeKeyIsLive(notes.oldKeyHint!),
     );
-    var left = all;
-    if (oldKey != null) {
-      final requests = StripeRequests(clientFor(oldKey));
-      try {
-        if (await requests.linkVisible(notes.leavingLinks.first)) {
-          left = await StripeCleanUp(
-            requests: requests,
-            all: all,
-            endpointIds: stale,
-            linkIds: notes.leavingLinks,
-          ).run();
-        }
-      } catch (_) {
-        // Told to the artist instead.
-      } finally {
-        requests.close();
-      }
-    }
+    final left = await StripeCleanUp(
+      requests: oldKey == null ? null : StripeRequests(clientFor(oldKey)),
+      all: all,
+      endpointIds: stale,
+      linkIds: notes.leavingLinks,
+    ).runAfterwards();
     final id = notes.leavingLinks.first;
     left.isEmpty
         ? await local.dropStripeLeftovers({id})
