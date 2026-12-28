@@ -1,0 +1,508 @@
+/// A tip page that stays open while the artist changes prices, links and
+/// currency. The page's own script runs in a real DOM, and every question it
+/// asks is answered by the real handler, so page and server cannot drift apart
+/// unnoticed. Only the store and Turnstile are replaced.
+
+import { JSDOM } from "jsdom";
+import { runInNewContext } from "node:vm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { JarProfile, RequestsConfig, RequestsLive, StripeLinkCurrency, SuggestedAmounts } from "../src/types";
+
+interface Jar {
+  profile: JarProfile;
+  requestsConfig?: RequestsConfig;
+  requestsLive?: RequestsLive;
+  suggestedAmounts?: SuggestedAmounts;
+  stripeLink?: StripeLinkCurrency;
+}
+
+let jar: Jar | undefined;
+const verifyTurnstile = vi.fn(async () => true);
+
+vi.mock("../src/store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/store")>()),
+  // "duplicate" ends the accepted path before anything is stored.
+  db: () => ({ runTransaction: async () => "duplicate" }),
+  jarRef: () => ({ get: async () => ({ data: () => structuredClone(jar) }) }),
+  jarIsLive: (doc: unknown) => doc !== undefined,
+  bumpQuota: async () => true,
+}));
+vi.mock("../src/params", () => ({
+  IP_HASH_SALT: { value: () => "salt" },
+  TURNSTILE_SECRET: { value: () => "secret" },
+  TURNSTILE_SITE_KEY: { value: () => "sitekey" },
+}));
+vi.mock("../src/turnstile", () => ({ verifyTurnstile: () => verifyTurnstile() }));
+
+import { tipHandler } from "../src/tip";
+import { _inlineScriptForTests } from "../src/tip-page";
+
+const PATH = `/t/${"j".repeat(26)}`;
+
+async function ask(path: string, init?: { method?: string; body?: string }) {
+  const answer = { status: 0, body: "" };
+  const res = {
+    status(code: number) { answer.status = code; return res; },
+    set: () => res,
+    send(body: string) { answer.body = body; },
+  };
+  await tipHandler({
+    path, method: init?.method ?? "GET", protocol: "https", get: () => undefined,
+    rawBody: Buffer.from(init?.body ?? ""), headers: { "x-forwarded-for": "203.0.113.9, 1.1.1.1" },
+    socket: { remoteAddress: "169.254.8.129" },
+  } as never, res as never);
+  return answer;
+}
+
+/** Lets every answered question reach the page. */
+const settle = () => new Promise((done) => setTimeout(done, 5));
+
+async function openPage({ desktop = false, blockTabs = false } = {}) {
+  const { document, Event } = new JSDOM((await ask(PATH)).body).window;
+  const world = {
+    /** Where the fan was sent, and how. */
+    went: [] as string[],
+    sent: [] as Record<string, unknown>[],
+    asked: 0,
+    tabs: [] as { opener: unknown }[],
+    network: "up" as "up" | "down" | "silent",
+    timers: [] as (() => void)[],
+    turnstileResets: 0,
+    /** Set: an answer is taken from the server now and arrives after this. */
+    hold: undefined as Promise<void> | undefined,
+  };
+  let visible = "visible";
+  Object.defineProperty(document, "visibilityState", { get: () => visible });
+  let poll: (() => void) | undefined;
+  const location = {
+    pathname: PATH,
+    set href(url: string) { world.went.push(`same tab: ${url}`); },
+  };
+  const onWindow: Record<string, (e: unknown) => void> = {};
+  runInNewContext(_inlineScriptForTests, {
+    document, location,
+    window: {
+      matchMedia: () => ({ matches: desktop }), scrollTo() {},
+      addEventListener: (name: string, fn: (e: unknown) => void) => { onWindow[name] = fn; },
+      turnstile: { reset: () => { world.turnstileResets += 1; } },
+      open(url: string) {
+        if (blockTabs) return null;
+        world.went.push(`new tab: ${url}`);
+        const tab = { opener: "the tip page" };
+        world.tabs.push(tab);
+        return tab;
+      },
+    },
+    setInterval: (fn: () => void) => { poll = fn; },
+    setTimeout: (fn: () => void) => world.timers.push(fn), clearTimeout() {},
+    fetch: (url: string, init?: { method?: string; body?: string }) => {
+      if (init?.body) world.sent.push(JSON.parse(init.body) as Record<string, unknown>);
+      else world.asked += 1;
+      if (world.network === "down") return Promise.reject(new Error("offline"));
+      if (world.network === "silent") return new Promise(() => {});
+      const { hold } = world;
+      return ask(url, init).then(async ({ status, body }) => {
+        await hold;
+        return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(body) as unknown };
+      });
+    },
+  });
+
+  const id = (x: string) => document.getElementById(x)!;
+  const shown = (el: Element | null) => el !== null && el.closest("[hidden]") === null;
+  const click = (el: Element | null) => (el as HTMLElement).click();
+  const text = (x: string) => (shown(id(x)) ? id(x).textContent : null);
+  const token = document.createElement("input");
+  token.name = "cf-turnstile-response";
+  token.value = "tok";
+  id("s-details")?.appendChild(token);
+
+  return {
+    ...world, world, id, text, click,
+    step: () => ["s-tip", "s-songs", "s-votes", "s-details"].find((s) => shown(document.getElementById(s))),
+    type: (x: string, value: string) => {
+      (id(x) as HTMLInputElement).value = value;
+      id(x).dispatchEvent(new Event("input"));
+    },
+    value: (x: string) => (id(x) as HTMLInputElement).value,
+    method: (key: string) => document.querySelector(`[data-method="${key}"]`),
+    reqMethod: (key: string) => document.querySelector(`[data-reqmethod="${key}"]`),
+    song: (key: string) => document.querySelector(`[data-song="${key}"]`),
+    songs: () => [...document.querySelectorAll("button.song")].map((s) => s.getAttribute("data-song")),
+    chooseSong(key: string, votes = 1) {
+      click(document.querySelector(`[data-song="${key}"]`));
+      for (let i = 1; i < votes; i++) click(id("r-plus"));
+    },
+    poll: async () => { poll!(); await settle(); },
+    polls: () => poll !== undefined,
+    comeBack: async () => {
+      visible = "hidden"; document.dispatchEvent(new Event("visibilitychange"));
+      visible = "visible"; document.dispatchEvent(new Event("visibilitychange"));
+      await settle();
+    },
+    fromBfcache: async () => { onWindow["pageshow"]!({ persisted: true }); await settle(); },
+    pay: async (button: string) => { click(id(button)); await settle(); },
+    submit: async () => {
+      id("s-details").dispatchEvent(new Event("submit", { cancelable: true }));
+      await settle();
+    },
+  };
+}
+
+const LINK = "https://buy.stripe.com/tip1";
+const NEW_LINK = "https://buy.stripe.com/tip2";
+
+beforeEach(() => {
+  verifyTurnstile.mockClear();
+  jar = {
+    profile: {
+      artistName: "Ana", message: "", currency: "eur",
+      methods: { stripeUrl: LINK, revolutUsername: "ana", monzoUsername: "ana" },
+    },
+    stripeLink: { url: LINK, currency: "eur" },
+    requestsConfig: {
+      enabled: true, defaultPriceMinor: 300, methods: ["stripe", "revolut"],
+      songs: [
+        { id: "s1", title: "Wonderwall", priceMinor: 500, stripeUrl: "https://buy.stripe.com/song1" },
+        { id: "s2", title: "Hallelujah" },
+      ],
+    },
+    requestsLive: { openUntilMs: Date.now() + 3_600_000, updatedAtMs: 1, currency: "eur", songs: {} },
+  };
+});
+
+const plain = () => { delete jar!.requestsConfig; delete jar!.requestsLive; };
+const reprice = (priceMinor: number, stripeUrl?: string) => {
+  const { stripeUrl: _, ...song } = jar!.requestsConfig!.songs[0]!;
+  jar!.requestsConfig!.songs[0] = { ...song, priceMinor, ...(stripeUrl ? { stripeUrl } : {}) };
+};
+const toKronor = () => {
+  jar!.profile.currency = "sek";
+  jar!.profile.methods.stripeUrl = NEW_LINK;
+  jar!.stripeLink = { url: NEW_LINK, currency: "sek" };
+};
+
+describe("an open page follows the artist", () => {
+  it("shows a song's new price and pays with its new card link", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    reprice(700, "https://buy.stripe.com/song1b");
+    await p.poll();
+    expect(p.song("s1")!.textContent).toContain("Request · 7 €");
+    p.chooseSong("s1");
+    expect(p.text("req-continue")).toBe("Pay 7 € with card →");
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1b"]);
+  });
+
+  it("gets new songs, renamed ones and drops removed ones, as text and not as markup", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    jar!.requestsConfig!.songs = [
+      { id: "s2", title: "Halleluja", artist: "Cohen" },
+      { id: "s9", title: "<img src=x>", artist: "Neu", priceMinor: 900 },
+    ];
+    await p.poll();
+    expect(p.songs()).toEqual(["s2", "s9"]);
+    expect(p.song("s2")!.textContent).toContain("Cohen");
+    expect(p.song("s9")!.querySelector("img")).toBeNull();
+    expect(p.song("s9")!.querySelector(".song-title")!.textContent).toBe("<img src=x>");
+    p.chooseSong("s9", 2);
+    expect(p.text("r-total")).toBe("2 × 9 € = 18 €");
+  });
+
+  it("offers the card for a song whose first link arrives later", async () => {
+    reprice(500);
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    expect(p.reqMethod("stripe")).toBeNull();
+    reprice(500, "https://buy.stripe.com/late");
+    await p.poll();
+    p.click(p.reqMethod("stripe"));
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/late"]);
+  });
+
+  it("a page without song requests asks on return, and not all the time", async () => {
+    plain();
+    const p = await openPage();
+    expect(p.polls()).toBe(false);
+    toKronor();
+    await p.comeBack();
+    expect(p.world.asked).toBe(1);
+    expect(p.text("f-sym-post")).toBe("kr");
+    expect(p.text("tip-error")).toBe("The currency is now SEK. Check the amount before you continue.");
+    await p.fromBfcache();
+    expect(p.world.asked).toBe(2);
+  });
+
+  it("a payment method the artist adds or removes", async () => {
+    plain();
+    const p = await openPage();
+    p.click(p.method("monzo"));
+    delete jar!.profile.methods.monzoUsername;
+    jar!.profile.methods.mobilepayBoxId = "0a1b2c3d-0000-4000-8000-000000000000";
+    await p.comeBack();
+    expect(p.method("monzo")).toBeNull();
+    expect(p.text("tip-error")).toBe("Monzo is no longer available here. Check how you pay before you continue.");
+    p.click(p.method("mobilepay"));
+    expect(p.text("tip-cta")).toBe("Tip 5 € with MobilePay →");
+    expect(p.id("f-fallback").innerHTML).toContain("qr.mobilepay.fi");
+    expect(p.id("f-fallback").innerHTML).not.toContain("monzo");
+  });
+
+  it("an older answer never replaces a newer one", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    let release!: () => void;
+    p.world.hold = new Promise<void>((done) => { release = done; });
+    await p.poll();
+    p.world.hold = undefined;
+    reprice(800);
+    await p.poll();
+    release();
+    await settle();
+    expect(p.song("s1")!.textContent).toContain("8 €");
+  });
+});
+
+describe("a fan never sees one price and pays another", () => {
+  it("card tip: a new link is used without a word", async () => {
+    plain();
+    const p = await openPage();
+    p.type("f-amount", "8");
+    jar!.profile.methods.stripeUrl = NEW_LINK;
+    jar!.stripeLink = { url: NEW_LINK, currency: "eur" };
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${NEW_LINK}?prefilled_amount=800`]);
+    expect(p.text("tip-error")).toBeNull();
+  });
+
+  it("card tip: a new currency is shown first, and the typed amount stays", async () => {
+    plain();
+    const p = await openPage();
+    p.type("f-amount", "8");
+    toKronor();
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe("The currency is now SEK. Check the amount before you continue.");
+    expect(p.value("f-amount")).toBe("8");
+    p.type("f-amount", "80");
+    expect(p.text("tip-cta")).toBe("Pay 80 kr with card →");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${NEW_LINK}?prefilled_amount=8000`]);
+  });
+
+  it("notices a new currency that has the same symbol", async () => {
+    plain();
+    toKronor();
+    const p = await openPage();
+    jar!.profile.currency = "nok";
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toContain("NOK");
+  });
+
+  it("an amount nobody chose becomes the usual one of the new currency", async () => {
+    plain();
+    const p = await openPage();
+    toKronor();
+    await p.pay("tip-cta");
+    expect(p.text("tip-cta")).toBe("Pay 50 kr with card →");
+  });
+
+  it("card song: a new price is shown first, votes stay, the second tap pays", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1", 3);
+    reprice(700, "https://buy.stripe.com/song1b");
+    await p.pay("req-continue");
+    expect(p.went).toEqual([]);
+    expect(p.text("req-error")).toBe("One vote is now 7 €. Check the total before you continue.");
+    expect(p.text("r-total")).toBe("3 × 7 € = 21 €");
+    expect(p.text("req-continue")).toBe("Pay 21 € with card →");
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1b"]);
+    expect(p.text("req-error")).toBeNull();
+  });
+
+  it("card song: a new link at the same price is used without a word", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    reprice(500, "https://buy.stripe.com/song1b");
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1b"]);
+  });
+
+  it("card song: without a link yet, the fan chooses again instead of landing on the old one", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    reprice(700);
+    await p.pay("req-continue");
+    expect(p.went).toEqual([]);
+    expect(p.text("req-error")).toBe(
+      "Card is no longer available for this song. One vote is now 7 €. Check the total before you continue.");
+    expect(p.text("req-continue")).toBe("Continue with Revolut →");
+  });
+
+  it("a song that is gone, and one that cannot be paid for", async () => {
+    jar!.requestsConfig!.methods = ["stripe"];
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    reprice(500);
+    await p.pay("req-continue");
+    expect(p.text("req-error")).toBe("This song cannot be paid for right now. Please pick another one or try again in a minute.");
+    reprice(500, "https://buy.stripe.com/back");
+    await p.poll();
+    expect(p.text("req-continue")).toBe("Pay 5 € with card →");
+    expect(p.text("req-error")).toBeNull();
+    jar!.requestsConfig!.songs.shift();
+    await p.pay("req-continue");
+    expect(p.step()).toBe("s-songs");
+    expect(p.text("songs-error")).toBe("This song is no longer on the list. Please pick another one.");
+    expect(p.went).toEqual([]);
+  });
+
+  it("requests that close send the fan to a normal tip", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    jar!.requestsLive!.openUntilMs = 1;
+    await p.pay("req-continue");
+    expect(p.went).toEqual([]);
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
+    expect(p.text("tab-requests")).toBeNull();
+  });
+
+  it("Revolut song: the server refuses the old price, the form keeps everything, the second tap sends", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1", 2);
+    p.click(p.reqMethod("revolut"));
+    p.click(p.id("req-continue"));
+    p.type("f-name", "Bo");
+    p.type("f-message", "Hi!");
+    reprice(700);
+    await p.submit();
+    expect(p.went).toEqual([]);
+    expect(verifyTurnstile).not.toHaveBeenCalled();
+    expect(p.world.turnstileResets).toBe(0);
+    expect(p.step()).toBe("s-details");
+    expect(p.text("f-title")).toBe("Wonderwall · 2 votes · 14 €");
+    expect(p.text("f-error")).toBe("One vote is now 7 €. Check the total before you continue.");
+    expect([p.value("f-name"), p.value("f-message")]).toEqual(["Bo", "Hi!"]);
+    await p.submit();
+    expect(p.went).toEqual([expect.stringContaining("amount=1400")]);
+    expect(p.world.sent.at(-1)).toMatchObject({ songId: "s1", votes: 2, shownAmountMinor: 1400, shownCurrency: "eur" });
+  });
+
+  it("Revolut song: gone while the fan was typing", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s2");
+    p.click(p.id("req-continue"));
+    jar!.requestsConfig!.songs.pop();
+    await p.submit();
+    expect(p.step()).toBe("s-songs");
+    expect(p.text("songs-error")).toContain("no longer on the list");
+  });
+
+  it("Revolut tip: a new currency goes back to the amount, name and message stay", async () => {
+    plain();
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    p.type("f-amount", "8");
+    p.click(p.id("tip-cta"));
+    p.type("f-name", "Bo");
+    toKronor();
+    await p.submit();
+    expect(p.went).toEqual([]);
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("tip-error")).toBe("The currency is now SEK. Check the amount before you continue.");
+    expect(p.text("tip-cta")).toBe("Tip 8 kr with Revolut →");
+    p.click(p.id("tip-cta"));
+    expect(p.text("f-title")).toBe("Tip 8 kr with Revolut");
+    expect(p.value("f-name")).toBe("Bo");
+    await p.submit();
+    expect(p.went).toEqual([expect.stringMatching(/amount=800&currency=sek/)]);
+  });
+
+  it("a method that always takes the same currency goes on", async () => {
+    plain();
+    const p = await openPage();
+    p.click(p.method("monzo"));
+    p.click(p.id("tip-cta"));
+    toKronor();
+    await p.submit();
+    expect(p.went).toEqual([expect.stringContaining("monzo.me/ana/5")]);
+  });
+
+  it("a mistake of the fan is still a mistake, not a new price", async () => {
+    plain();
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    p.click(p.id("tip-cta"));
+    p.type("f-message", "x".repeat(201));
+    await p.submit();
+    expect(p.text("f-error")).toContain("Something went wrong");
+    expect(p.world.turnstileResets).toBe(1);
+  });
+});
+
+describe("the tap on the card button", () => {
+  beforeEach(plain);
+
+  it("opens a new tab on a computer, cut off from the tip page", async () => {
+    const p = await openPage({ desktop: true });
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`new tab: ${LINK}?prefilled_amount=500`]);
+    expect(p.world.tabs[0]!.opener).toBeNull();
+  });
+
+  it("uses the same tab when the browser blocks the new one", async () => {
+    const p = await openPage({ desktop: true, blockTabs: true });
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=500`]);
+  });
+
+  it("goes on with the link it has when the server cannot be reached or stays silent", async () => {
+    const p = await openPage();
+    p.world.network = "down";
+    await p.pay("tip-cta");
+    expect(p.went).toHaveLength(1);
+    p.world.network = "silent";
+    await p.pay("tip-cta");
+    expect(p.went).toHaveLength(1);
+    expect((p.id("tip-cta") as HTMLButtonElement).disabled).toBe(true);
+    p.world.timers.at(-1)!();
+    expect(p.went).toHaveLength(2);
+    expect((p.id("tip-cta") as HTMLButtonElement).disabled).toBe(false);
+    expect(p.text("tip-cta")).toBe("Pay 5 € with card →");
+  });
+
+  it("stops when the page itself is gone", async () => {
+    const p = await openPage();
+    jar = undefined;
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe("This tip page is no longer active. Ask the performer for the current QR code.");
+  });
+
+  it("does not pay when the fan changes the amount or the method meanwhile", async () => {
+    const p = await openPage();
+    p.click(p.id("tip-cta"));
+    p.type("f-amount", "9");
+    await settle();
+    expect(p.went).toEqual([]);
+    p.click(p.id("tip-cta"));
+    p.click(p.method("revolut"));
+    await settle();
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-cta")).toBe("Tip 5 € with Revolut →");
+  });
+});
