@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/firebase/firestore_redialer.dart';
 import '../data/firebase/transact.dart';
 import '../data/relay/jar_claimer.dart';
 import '../data/repository/account_data_repository.dart';
@@ -82,10 +83,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
     required int pollIntervalSec,
     required SessionEvents events,
     required SetSettler settler,
+    FirestoreRedialer? redialer,
     Future<int> Function(List<StripeTipReport> tips)? handOver,
   })  : _db = db,
         _handOver = handOver,
         _settler = settler,
+        _redialer = redialer,
         _uid = uid,
         _bandId = bandId,
         _deviceId = deviceId,
@@ -126,6 +129,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   final int _pollIntervalSec;
   final SessionEvents _events;
   final SetSettler _settler;
+  final FirestoreRedialer? _redialer;
 
   /// Gives polled tips to the server, for a band whose key is on the artist's
   /// devices: there the server is the only one to write card tips. Returns how
@@ -239,8 +243,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         }
         debugPrint('cloud session: started without the account: '
             '${e.runtimeType}');
-        _lost = true;
-        _events.onPollError(_noConnection);
+        _markLost();
       }
     }
 
@@ -547,6 +550,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void _markLost() {
     if (_lost || _disposed) return;
     _lost = true;
+    _redialer?.lost();
     _events.onPollError(_noConnection);
   }
 
@@ -556,6 +560,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void _markBack() {
     if (_fromCache || !_lost || !_claimed || _disposed) return;
     _lost = false;
+    _redialer?.back();
     _missedRenewals = 0;
     _settleDue = true;
     if (!_isLeader || _stripeOk) _events.onPollOk();
@@ -1268,6 +1273,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _timer?.cancel();
     _timer = null;
     _settlePause?.cancel();
+    _redialer?.dispose();
     _docSub?.cancel();
     _docSub = null;
     _tipsSub?.cancel();

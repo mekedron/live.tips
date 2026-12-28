@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore;
 
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
+import '../data/firebase/firestore_redialer.dart';
 import '../data/fx_source.dart';
 import '../data/local_store.dart';
 import '../data/relay/firestore_tip_channel.dart';
@@ -1716,6 +1718,12 @@ final relayClientProvider = Provider<RelayClient>(
   ),
 );
 
+/// Builds what brings Firestore back quickly after an outage, one per set. A
+/// seam: a test has no server to ask.
+final firestoreRedialerFactoryProvider =
+    Provider<FirestoreRedialer Function(FirebaseFirestore db)>(
+        (ref) => (db) => FirestoreRedialer(db: db));
+
 /// Builds the relay push tip feed for a session — a seam mirroring
 /// [tipSourceFactoryProvider] so controller tests can hand in a fake
 /// channel. Null means "this session has no relay feed": demo sessions
@@ -1740,6 +1748,7 @@ final relayChannelFactoryProvider = Provider<RelayChannelFactory>(
       client: ref.read(relayClientProvider),
       jarId: jar.jarId,
       secret: secret,
+      redialer: ref.read(firestoreRedialerFactoryProvider)(db),
     );
   },
 );
@@ -1841,6 +1850,7 @@ final sessionCoordinatorFactoryProvider =
           pollIntervalSec: app.settings.pollIntervalSec,
           events: events,
           settler: ref.read(setSettlerProvider),
+          redialer: ref.read(firestoreRedialerFactoryProvider)(db),
           handOver: app.stripeMoved
               ? (tips) => StripeHookApi(ref.read(accountCallablesProvider)(uid))
                   .catchUp(app.accountId, tips)

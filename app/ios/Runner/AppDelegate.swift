@@ -12,5 +12,17 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    FlutterMethodChannel(
+      name: "tips.live/network",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard call.method == "reconnect" else { return result(FlutterMethodNotImplemented) }
+      // Firestore has no public way to connect again at once. It does so when
+      // the app comes to the foreground, and this is the message it listens to.
+      // Flutter listens to the one of the scene, so it does not notice this one.
+      NotificationCenter.default.post(
+        name: UIApplication.willEnterForegroundNotification, object: UIApplication.shared)
+      result(nil)
+    }
   }
 }

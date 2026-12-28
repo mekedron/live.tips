@@ -5,6 +5,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -419,6 +420,18 @@ class OfflineWorld {
       authServiceProvider.overrideWithValue(FakeAuthService(
           user: const AuthUser(uid: uid, kind: AccountKind.google))),
       deviceIdProvider.overrideWithValue(id),
+      firestoreRedialerFactoryProvider.overrideWithValue(
+          (db) => FirestoreRedialer(
+                db: db,
+                probe: () async {
+                  if (!device.serverAnswers) throw firestoreError('unavailable');
+                },
+                redial: () async {
+                  device.redials++;
+                  device.firestore.deaf = false;
+                  await device.firestore.hear(fromCache: false);
+                },
+              )),
       initialApiKeyProvider.overrideWithValue('sk_test_key'),
       tipSourceFactoryProvider.overrideWithValue(
           ({required demo, required apiKey, required jar}) => device.stripe),
@@ -460,6 +473,12 @@ class Device {
   final LocalStore store;
   final DeviceFirestore firestore;
   final stripe = ScriptedStripe();
+
+  /// Firestore's server answers a plain question, whatever Firestore does.
+  bool serverAnswers = false;
+
+  /// How often the set had Firestore connect again.
+  int redials = 0;
   late ProviderContainer container;
 
   /// Whether each word to the fan page on open requests also clears its queue.
