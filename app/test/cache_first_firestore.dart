@@ -13,13 +13,17 @@ import 'package:flutter_test/flutter_test.dart' show Fake;
 /// changes no document only when it asked for `includeMetadataChanges`.
 /// Everything else behaves like [FakeFirebaseFirestore].
 class CacheFirstFirestore extends FakeFirebaseFirestore {
-  CacheFirstFirestore(this.uid, {this.emptyHistories = false});
+  CacheFirstFirestore(this.uid, 
+      {this.emptyHistories = false, this.confirmsHistories = true});
 
   final String uid;
 
   /// The histories of every band are empty, and this device knew that before:
   /// its own storage says it first, then the server confirms it.
   final bool emptyHistories;
+
+  /// Whether the server gets to confirm [emptyHistories].
+  final bool confirmsHistories;
   final _listeners = <_BandsListener>[];
   ({Map<String, Map<String, dynamic>> bands, bool fromCache})? _latest;
 
@@ -94,7 +98,7 @@ class _Bands extends Fake implements CollectionReference<Map<String, dynamic>> {
 
   @override
   DocumentReference<Map<String, dynamic>> doc([String? path]) =>
-      db.emptyHistories ? _BandDoc(inner.doc(path)) : inner.doc(path);
+      db.emptyHistories ? _BandDoc(inner.doc(path), db) : inner.doc(path);
 
   @override
   Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
@@ -117,9 +121,10 @@ class _Bands extends Fake implements CollectionReference<Map<String, dynamic>> {
 
 // ignore: subtype_of_sealed_class
 class _BandDoc extends Fake implements DocumentReference<Map<String, dynamic>> {
-  _BandDoc(this.inner);
+  _BandDoc(this.inner, this.db);
 
   final DocumentReference<Map<String, dynamic>> inner;
+  final CacheFirstFirestore db;
 
   @override
   Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
@@ -128,13 +133,17 @@ class _BandDoc extends Fake implements DocumentReference<Map<String, dynamic>> {
   @override
   CollectionReference<Map<String, dynamic>> collection(String path) =>
       path == 'sessions' || path == 'relayTips'
-          ? _EmptyHistory()
+          ? _EmptyHistory(confirmed: db.confirmsHistories)
           : inner.collection(path);
 }
 
 // ignore: subtype_of_sealed_class
 class _EmptyHistory extends Fake
     implements CollectionReference<Map<String, dynamic>> {
+  _EmptyHistory({required this.confirmed});
+
+  final bool confirmed;
+
   @override
   Query<Map<String, dynamic>> orderBy(Object field,
           {bool descending = false}) =>
@@ -151,7 +160,7 @@ class _EmptyHistory extends Fake
       Stream.fromIterable([
         _Answer(const {}, 0, true),
         // Changes no document, so only who asked for it hears it.
-        if (includeMetadataChanges) _Answer(const {}, 0, false),
+        if (confirmed && includeMetadataChanges) _Answer(const {}, 0, false),
       ]);
 }
 

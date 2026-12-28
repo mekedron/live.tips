@@ -331,6 +331,45 @@ void main() {
     expect(find.text('Discard this unfinished profile?'), findsOneWidget);
   });
 
+  testWidgets('a history that only the phone calls empty keeps the band',
+      (tester) async {
+    final db = CacheFirstFirestore(_uid,
+        emptyHistories: true, confirmsHistories: false)
+      ..report({
+        _used: {'name': 'The Foxes', 'createdAtMs': 1},
+        _other: {'name': 'Night Shift', 'createdAtMs': 2},
+      }, fromCache: false);
+    final world = await _pump(tester, signedIn: true, account: db);
+    expect(world.repo.accountHasData(_used), isNull);
+
+    await _expectKept(tester, world);
+  });
+
+  testWidgets('a band that another device used while the question was open is '
+      'kept', (tester) async {
+    final world = await _pump(tester, signedIn: true);
+    await _switchAway(tester, world);
+    expect(find.text('Discard this unfinished profile?'), findsOneWidget);
+
+    final set = LiveSession(
+      id: 'ses_1',
+      startedAt: DateTime.utc(2026, 7, 3, 20),
+      endedAt: DateTime.utc(2026, 7, 3, 22),
+      currency: 'eur',
+      goalMinor: 10000,
+    );
+    final played = _bandDoc(world.db, _used).collection('sessions').doc(set.id);
+    await played.set(set.toJson());
+    await tester.pumpAndSettle();
+    expect(world.repo.accountHasData(_used), isTrue);
+
+    await tester.tap(find.text('Discard & switch'));
+    await tester.pumpAndSettle();
+    expect(world.container.read(appStateProvider).accountId, _other);
+    expect(world.bands, [_used, _other]);
+    expect((await played.get()).exists, isTrue);
+  });
+
   testWidgets('without internet nobody can say it, and the band is kept',
       (tester) async {
     final db = CacheFirstFirestore(_uid)
