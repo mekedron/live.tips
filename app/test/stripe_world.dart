@@ -52,6 +52,9 @@ class FakeStripe {
 
   bool offline = false;
 
+  /// What was asked for, also when the request never arrived.
+  final sent = <String>[];
+
   /// No request gets an answer, and none fails.
   bool silent = false;
 
@@ -103,6 +106,7 @@ class FakeStripe {
   Future<void> Function(String path)? onRequest;
 
   http.Client client() => _ClosingClient(MockClient((request) async {
+        sent.add(request.url.path);
         if (offline || request.method == lost) throw http.ClientException('offline');
         final key =
             request.headers['Authorization']!.replaceFirst('Bearer ', '');
