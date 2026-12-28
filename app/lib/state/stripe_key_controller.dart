@@ -724,10 +724,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       final bandId = app.accountId;
       if (repo == null || app.demo || bandId.isEmpty) return true;
       if (!repo.isWarm) return false;
-      // A device whose key is missing or does not work can do this, too.
+      // A device whose key is missing or does not work can do some of this,
+      // too.
       var reported = true;
       try {
-        await _connector(repo).reportLinks(bandId);
+        await _connector(repo).reportLinks(bandId,
+            useKey: app.stripeKeyTrouble != StripeKeyTrouble.dead);
       } catch (e) {
         debugPrint('stripe links: $e');
         reported = false;

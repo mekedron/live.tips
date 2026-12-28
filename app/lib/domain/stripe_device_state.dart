@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'tip_jar.dart';
 
 /// This device's own notes about a band's Stripe key: small facts that must
@@ -62,8 +64,8 @@ class StripeDeviceState {
   /// more, somebody disconnected it on purpose, and it is not made again.
   final bool sawWebhook;
 
-  /// The connection that knows [reportedLinks]: the tip link and the links of
-  /// the songs. A new connection may know none of them.
+  /// The connection that knows [reportedLinks], which are links of the band. A
+  /// new connection may know none of them.
   final String? reportedTo;
   final List<String> reportedLinks;
 
@@ -76,20 +78,23 @@ class StripeDeviceState {
       reportedTo == connectionId &&
       links.every(reportedLinks.contains);
 
-  /// Connection [connectionId], which exists since [connectedAtMs], knows
-  /// [links] at [atMs]. When that is news, tips paid since the last time may
-  /// have been ignored, so the next catch-up starts there.
+  /// Connection [connectionId] knows [links], and with [all] these are all the
+  /// band has at [atMs]. When that is news, tips paid since the connection last
+  /// knew all links may have been ignored, so the next catch-up starts there.
+  /// It starts with the band when this device cannot tell.
   StripeDeviceState withReported(String connectionId, List<String> links,
-      {required int atMs, required int? connectedAtMs}) {
-    final gap = knows(connectionId, links)
-        ? null
-        : reportedAtMs ?? connectedAtMs ?? 0;
+      {required int atMs, bool all = true}) {
     final done = caughtUpToMs;
+    final since = reportedAtMs;
     return copyWith(
-      caughtUpToMs: gap != null && done != null && gap < done ? gap : done,
+      caughtUpToMs: knows(connectionId, links)
+          ? done
+          : done == null || since == null
+              ? null
+              : min(since, done),
       reportedTo: connectionId,
       reportedLinks: links,
-      reportedAtMs: atMs,
+      reportedAtMs: all ? atMs : null,
     );
   }
 

@@ -55,6 +55,9 @@ void main() {
         return false;
       }));
     });
+    for (var i = 0; i < 8 && !done && error == null; i++) {
+      await settle(tester);
+    }
     await settle(tester);
     expect(error, isNull);
     expect(done, isTrue, reason: 'it came to an end');
@@ -105,6 +108,21 @@ void main() {
           .saveSongRequests(data, band, next.copyWith(songs: songs));
     });
   }
+
+  /// The phone saves [next].
+  Future<void> save(SongRequestSettings next) async {
+    final data = phone.container.read(accountDataRepositoryProvider);
+    await phone.stripe.syncSongLinks(
+        phone.container.read(stripeRequestsFactoryProvider)(), data, band,
+        previousSongs: phone.app.band.songRequests.songs,
+        next: next,
+        save: (songs) => phone.container
+            .read(appStateProvider.notifier)
+            .saveSongRequests(data, band, next.copyWith(songs: songs)));
+  }
+
+  Set<String> linked() =>
+      phone.app.band.songRequests.stripeLinkTargets.keys.toSet();
 
   Future<bool> pays(WidgetTester tester, String link) async =>
       (await tester.runAsync(
@@ -198,6 +216,9 @@ void main() {
 
     late String lost;
 
+    void songAtStripe(int i, {String account = 'A'}) =>
+        w.stripe.links['plink_song$i'] = {'account': account, 'active': true};
+
     /// The band has tip link [lost], and its connection, ten days old, knows
     /// only an earlier one.
     Future<void> broken({Map<String, dynamic>? settings}) async {
@@ -233,12 +254,12 @@ void main() {
       });
     }
 
-    void paid(String id, {required Duration before}) =>
+    void paid(String id, {required Duration before, String? link}) =>
         w.stripe.sessions.add({
           'account': 'A',
           'id': id,
           'payment_status': 'paid',
-          'payment_link': lost,
+          'payment_link': link ?? lost,
           'amount_total': 500,
           'currency': 'eur',
           'created': ago(before) ~/ 1000,
@@ -371,13 +392,15 @@ void main() {
 
     test('is not repeated, also after a restart', () async {
       await broken(settings: {'songRequests': songs(2)});
+      songAtStripe(0);
+      songAtStripe(1);
       phone = await withKey();
       await check(phone);
-      expect(reports(), hasLength(1));
+      final sent = reports().length;
       await check(phone);
       phone = await w.device(restarts: phone);
       await check(phone);
-      expect(reports(), hasLength(1));
+      expect(reports(), hasLength(sent));
       expect(await w.liveTips.pay(w.bandDoc().path, 'plink_song1'), isTrue);
     });
 
@@ -396,6 +419,7 @@ void main() {
     test('with no room for more song links: the tip link counts, and the '
         'refusal is not asked for again', () async {
       await broken(settings: {'songRequests': songs(1)});
+      songAtStripe(0);
       w.liveTips.connections['conn_a']!['songs'] = {
         for (var i = 0; i < FakeLiveTips.maxSongLinks; i++) 'plink_old$i',
       };
@@ -409,6 +433,76 @@ void main() {
       expect(reports(), hasLength(asked));
     });
 
+    test('of a song link waits for a device whose key sees it', () async {
+      await broken(settings: {'songRequests': songs(1)});
+      songAtStripe(0);
+      paid('cs_song', before: day * 5, link: 'plink_song0');
+      tablet = await w.device(id: 'tablet');
+      await check(tablet);
+      expect(await w.liveTips.pay(w.bandDoc().path, lost), isTrue);
+      expect(await w.liveTips.pay(w.bandDoc().path, 'plink_song0'), isFalse);
+      final sent = reports().length;
+      await check(tablet);
+      expect(reports(), hasLength(sent));
+
+      phone = await withKey();
+      await phone.local.saveStripeDeviceState(
+          band, StripeDeviceState(caughtUpToMs: ago(Duration.zero)));
+      await check(phone);
+      expect(await w.liveTips.pay(w.bandDoc().path, 'plink_song0'), isTrue);
+      expect(w.liveTips.stored, contains('cs_song'));
+    });
+
+    test('of a song link that Stripe did not answer for is tried again, with '
+        'the time it was missing', () async {
+      await broken(settings: {'songRequests': songs(1)});
+      songAtStripe(0);
+      paid('cs_song', before: day * 5, link: 'plink_song0');
+      phone = await withKey();
+      await phone.local.saveStripeDeviceState(
+          band, StripeDeviceState(caughtUpToMs: ago(Duration.zero)));
+      w.stripe.offline = true;
+      await check(phone, settled: false);
+      expect(await w.liveTips.pay(w.bandDoc().path, lost), isTrue);
+      w.stripe.offline = false;
+      await phone.local.saveStripeDeviceState(
+          band,
+          phone.local
+              .readStripeDeviceState(band)
+              .copyWith(caughtUpToMs: ago(Duration.zero)));
+      await check(phone);
+      expect(await w.liveTips.pay(w.bandDoc().path, 'plink_song0'), isTrue);
+      expect(w.liveTips.stored, contains('cs_song'));
+    });
+
+    test('does not ask Stripe with a key it refused', () async {
+      await broken(settings: {'songRequests': songs(1)});
+      phone = await withKey();
+      w.stripe.keys.clear();
+      await check(phone);
+      expect(phone.app.stripeKeyTrouble, StripeKeyTrouble.dead);
+      w.stripe.requests.clear();
+      await check(phone);
+      expect(w.stripe.requests, isEmpty);
+    });
+
+    test('goes back to the start of the band once, for tips lost before the '
+        'app could repair', () async {
+      await broken();
+      // Before the connection the band has now.
+      paid('cs_long_ago', before: day * 40);
+      phone = await withKey();
+      await phone.local.saveStripeDeviceState(
+          band, StripeDeviceState(caughtUpToMs: ago(Duration.zero)));
+      await check(phone);
+      expect(w.liveTips.stored, contains('cs_long_ago'));
+
+      w.liveTips.calls.clear();
+      phone = await w.device(restarts: phone);
+      await check(phone);
+      expect(w.liveTips.argsOf('stripeCatchUp'), isEmpty);
+    });
+
     test('a guest has no connection to report to', () async {
       w = StripeWorld()..stripe.allow(key);
       await w.addBand(link: w.stripe.addLink());
@@ -416,6 +510,143 @@ void main() {
       await check(phone);
       expect(reports(), isEmpty);
     });
+  });
+
+  group('a move to another Stripe account:', () {
+    /// The phone has the band with [count] songs, each with its link.
+    Future<Set<String>> withSongs(int count) async {
+      w = StripeWorld()
+        ..stripe.allow(key)
+        ..stripe.allow(newKey, account: 'B');
+      await w.addBand();
+      phone = await w.device();
+      await phone.stripe.connect(key, draft: StripeDevice.draft);
+      await save(SongRequestSettings(enabled: true, methods: const [
+        'stripe'
+      ], songs: [
+        for (var i = 0; i < count; i++)
+          SongEntry(id: 'sng_$i', title: 'Song $i'),
+      ]));
+      return linked();
+    }
+
+    /// How many song links the server counts for the band's connection.
+    Set<String> counted() => w.liveTips
+            .connections[phone.app.stripeConnection!.connectionId]!['songs']
+        as Set<String>;
+
+    // What the band has from the new account while the tablet looks at it.
+    const connection = 'the connection', tipLink = 'the tip link';
+    for (final (tabletKey, count, seen) in [
+      (null, 3, connection),
+      (null, 3, tipLink),
+      (key, 3, connection),
+      (key, 3, tipLink),
+      (newKey, 3, connection),
+      (newKey, 3, tipLink),
+      (null, 60, tipLink),
+      (key, 100, connection),
+      (key, 100, tipLink),
+    ]) {
+      final has = switch (tabletKey) {
+        null => 'no key',
+        final it when it == key => 'the old key',
+        _ => 'the new key',
+      };
+      testWidgets('$count songs, and a tablet with $has that sees $seen '
+          'first: the new connection gets the new links only', (tester) async {
+        late Set<String> old;
+        late String oldTipLink;
+        await tester.runAsync(() async {
+          old = await withSongs(count);
+          oldTipLink = phone.app.tipJar!.paymentLinkId;
+          // The app's own value: the tablet must not repair a connection that
+          // the phone is still making.
+          w.repairDelay = const Duration(seconds: 3);
+          tablet = await w.device(id: 'tablet');
+          if (tabletKey != null) {
+            await tablet.secure.writeDeviceKey(band, tabletKey);
+            await tablet.container
+                .read(appStateProvider.notifier)
+                .refreshStripe();
+          }
+        });
+        await open(tester, [phone, tablet]);
+        await settle(tester);
+        // The phone waits there until the tablet has looked.
+        final looked = Completer<void>();
+        var active = false;
+        w.liveTips.after = (name) async {
+          if (name != 'stripeHookActivate') return;
+          active = true;
+          if (seen == connection) await looked.future;
+        };
+        w.stripe.slow = (path, _) =>
+            active && path == 'payment_links' ? looked.future : null;
+        late Future<void> connecting;
+        await tester.runAsync(() async {
+          connecting = phone.stripe.connect(newKey,
+              draft: StripeDevice.draft, changeAccount: true);
+        });
+        await settle(tester);
+        final now = (await tester.runAsync(w.bandData))!;
+        expect((now['stripeConnection'] as Map)['keyHint'], endsWith('wxyz'));
+        expect((now['tipJar'] as Map)['paymentLinkId'] == oldTipLink,
+            seen == connection);
+        await during(tester, () async {
+          looked.complete();
+          await connecting;
+        });
+        await settle(tester);
+        expect(linked(), hasLength(count));
+        expect(linked().intersection(old), isEmpty);
+        expect(counted(), linked());
+
+        final price = phone.app.band.songRequests;
+        await during(
+            tester,
+            () => save(price.copyWith(songs: [
+                  for (final song in price.songs)
+                    song.copyWith(priceMinor: 700),
+                ])));
+        expect(linked(), hasLength(count));
+        expect(counted(), hasLength(2 * count));
+      });
+    }
+
+    for (final (moment, call) in [
+      ('before the new key is saved', 'stripeHookActivate'),
+      ('before the songs have their new links', 'stripeLinksSync'),
+    ]) {
+      test('the app is closed $moment: the same', () async {
+        final old = await withSongs(3);
+        final reached = Completer<void>();
+        w.liveTips.before = (name) async {
+          if (name != call || reached.isCompleted) return;
+          // The server does not get this one, or the app not its answer.
+          if (call == 'stripeLinksSync') {
+            reached.complete();
+            await Completer<void>().future;
+          }
+        };
+        w.liveTips.after = (name) async {
+          if (name != call || reached.isCompleted) return;
+          reached.complete();
+          await Completer<void>().future;
+        };
+        unawaited(phone.stripe.connect(newKey,
+            draft: StripeDevice.draft, changeAccount: true));
+        await reached.future;
+        await pumpEventQueue();
+        phone = await w.device(restarts: phone);
+        expect(linked(), old);
+        await phone.stripe.check();
+        await pumpEventQueue();
+        expect(linked(), hasLength(3));
+        expect(linked().intersection(old), isEmpty);
+        expect(counted(), linked());
+      });
+    }
   });
 
   testWidgets('a link of this device is reported once', (tester) async {
