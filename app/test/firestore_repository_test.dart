@@ -258,6 +258,26 @@ void main() {
             'answer');
   });
 
+  test('"no data" waits until the server has said there is no disconnect mark',
+      () async {
+    final repo = makeRepo();
+    repo.applyBandsSnapshot({
+      _bandId: {'name': 'Band', 'createdAtMs': 1},
+    }, fromCache: false);
+    repo.applySessionsSnapshot(_bandId, const [], fromCache: false);
+    repo.applyRelayTipsSnapshot(_bandId, const [], fromCache: false);
+    repo.applySecretsSnapshot(_bandId, const {}, fromCache: true);
+    expect(repo.accountHasData(_bandId), isNull,
+        reason: 'another device may have disconnected the band meanwhile');
+
+    repo.applySecretsSnapshot(_bandId, const {}, fromCache: false);
+    expect(repo.accountHasData(_bandId), isFalse);
+
+    repo.applySecretsSnapshot(_bandId, const {'stripeKeyDeletedAtMs': 5},
+        fromCache: true);
+    expect(repo.accountHasData(_bandId), isTrue);
+  });
+
   test('a from-cache history snapshot still proves what exists', () async {
     final repo = makeRepo();
     repo.applySessionsSnapshot(
@@ -654,6 +674,17 @@ void main() {
     addTearDown(repoB.dispose);
     return (repoB, secureB);
   }
+
+  test('a Stripe disconnect made here counts before the server\'s mark arrives',
+      () async {
+    await bandDoc().set(onDevices);
+    final repo = makeRepo();
+    await pumpEventQueue();
+    await repo.disconnectStripe(_bandId);
+    repo.applySecretsSnapshot(_bandId, const {}, fromCache: false);
+    expect(repo.readStripeConnection(_bandId), isNull);
+    expect(repo.accountHasData(_bandId), isTrue);
+  });
 
   test('disconnecting Stripe on one device disconnects the other, which '
       'keeps its key', () async {
