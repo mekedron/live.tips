@@ -1980,9 +1980,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           }
         }
       } catch (e) {
-        _looked = null;
         debugPrint('stripe links, on again: ${e.runtimeType}');
-        return false;
+        // Such a key is like none: it will not work at the next look either.
+        if (e is! StripeApiException ||
+            !e.isAuthError && !e.isPermissionError) {
+          _looked = null;
+          return false;
+        }
       } finally {
         requests?.close();
       }

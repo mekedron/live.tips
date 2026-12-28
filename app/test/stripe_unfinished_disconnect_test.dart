@@ -659,6 +659,38 @@ void main() {
       await expectConnected(w, laptop);
     });
 
+    for (final (what, works) in [
+      ('is revoked', false),
+      ('has expired', false),
+      ('may not change links any more', true),
+    ]) {
+      test('with a new key, and the old one here $what: no notice stays',
+          () async {
+        final (w, phone) = await cutOff();
+        online(w);
+        w.stripe.allow(other);
+        final laptop = await w.device(id: 'laptop');
+        await laptop.stripe.connect(other, draft: StripeDevice.draft);
+        await pumpEventQueue();
+        expect(linkWorks(w), isTrue);
+        switch (what) {
+          case 'is revoked':
+            w.stripe.keys.remove(key);
+          case 'has expired':
+            w.stripe.expired.add(key);
+          default:
+            w.stripe.allow(key, denied: {'payment_links:write'});
+        }
+
+        final again = await restart(w, phone);
+        await pumpEventQueue(times: 60);
+        await expectConnected(w, again);
+        expect(again.app.stripeKeyTrouble,
+            works ? isNull : StripeKeyTrouble.dead);
+        expect(w.liveTips.argsOf('stripeDisconnect'), isEmpty);
+      });
+    }
+
     test('nobody connects: a disconnect leaves every link off', () async {
       final (w, phone, _) = await withSong();
       await phone.stripe.disconnect(StripeWorld.band);
