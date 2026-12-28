@@ -10,9 +10,11 @@ import '../../domain/suggested_amounts.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
+import '../first_start/start_flow.dart';
 
 /// The currency the band's own amounts are in.
 String suggestedAmountsCurrency(AppState app) =>
@@ -197,7 +199,9 @@ class _SuggestedAmountsScreenState
     final c = context.lt;
     final s = context.s;
     final app = ref.watch(appStateProvider);
-    final usual = SuggestedAmounts.usual(_currency);
+    final usual = ref.watch(newFlowProvider)
+        ? firstAmounts(_currency)
+        : SuggestedAmounts.usual(_currency);
     final muted = TextStyle(
       fontFamily: kFontBody,
       fontSize: 13,

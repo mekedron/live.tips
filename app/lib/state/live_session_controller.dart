@@ -93,6 +93,7 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Created per session alongside the coordinator; dies with it.
   JarRequestsPublisher? _publisher;
   ProviderSubscription<FxRates?>? _fxSub;
+  bool _resetQueueLater = false;
 
   /// The account the running set belongs to. The switcher can move meanwhile.
   String? _accountUid;
@@ -256,10 +257,6 @@ class LiveSessionController extends Notifier<LiveState?> {
     try {
       await coordinator.start(session,
           resumeCursor: resumeCursor, mode: mode);
-    } on SessionAlreadyActiveException {
-      _teardown();
-      state = null;
-      rethrow; // the caller shows "already running in <band>"
     } on SessionSupersededException {
       // The stored session was stopped on another device while we were
       // away; the coordinator already archived what the snapshot held.
@@ -267,6 +264,14 @@ class LiveSessionController extends Notifier<LiveState?> {
       state = null;
       ref.read(storedSessionProvider.notifier).refresh();
       return false;
+    } catch (_) {
+      // Already running in another band or on another device, which the caller
+      // shows, or refused. A set without its transports would stay at
+      // "Connecting…" for ever.
+      _teardown();
+      state = null;
+      ref.read(storedSessionProvider.notifier).refresh();
+      rethrow;
     }
     ref.read(storedSessionProvider.notifier).refresh();
     // Tell the fan page where tonight's requests stand — arm (or re-arm)
@@ -283,6 +288,9 @@ class LiveSessionController extends Notifier<LiveState?> {
       _publisher?.onOpenChanged(session,
           resetQueue: mode == SessionStartMode.fresh);
     }
+    // Started without internet: it says so as soon as it leads.
+    _resetQueueLater =
+        mode == SessionStartMode.fresh && !coordinator.publishesRequests;
     return true;
   }
 
@@ -408,7 +416,8 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
     if (current.session.requestsOpen ||
         ref.read(appStateProvider).takesSongRequests) {
-      _publisher?.onOpenChanged(current.session);
+      _publisher?.onOpenChanged(current.session, resetQueue: _resetQueueLater);
+      _resetQueueLater = false;
     }
   }
 

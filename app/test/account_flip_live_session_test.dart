@@ -190,6 +190,8 @@ void main() {
       secureStoreProvider.overrideWithValue(FakeSecureStore(
           {'${SecureStore.kApiKeyBase}_$kTestAccountId': 'rk_live_x'})),
       initialApiKeyProvider.overrideWithValue('rk_live_x'),
+      accountCallablesProvider
+          .overrideWithValue((uid) => (name, args) async => const {}),
       firestoreProvider.overrideWithValue(db),
       authServiceProvider.overrideWithValue(FakeAuthService(user: _casey)),
       tipSourceFactoryProvider.overrideWithValue(

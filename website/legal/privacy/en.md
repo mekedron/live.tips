@@ -174,7 +174,7 @@ Inside it:
 
 | What | Why it is there |
 | --- | --- |
-| Your **bands** — names, tip-jar and payment-method settings, poster wording, goals, and your **song-request list** | so a band exists on every device you sign in on |
+| Your **bands** — names, the country you get paid in, tip-jar and payment-method settings, poster wording, goals, and your **song-request list** | so a band exists on every device you sign in on |
 | The **state of each band's Stripe connection** — test or live, the kind and the last four characters of the key (`rk_live_…wxyz`), when you connected, our id for the connection, Stripe's id for the webhook, and when Stripe first reached us | so every device can show whether card tips are connected |
 | A **list of stored card tips** — Stripe's id of each tip, where in your history it is, and when we stored it, with no names and no messages | so a tip that is reported twice is stored once |
 | **App settings**, including your notification preferences | so a device you add is already set up |

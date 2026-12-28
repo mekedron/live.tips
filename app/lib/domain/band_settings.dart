@@ -15,7 +15,6 @@ class BandSettings {
     this.lastGoalMinor = 10000,
     this.poster = const PosterSettings(),
     this.songRequests = const SongRequestSettings(),
-    this.currency,
     this.suggestedAmounts,
   });
 
@@ -33,10 +32,6 @@ class BandSettings {
   /// accounts; the jar gets a published copy via `setJarRequests`.
   final SongRequestSettings songRequests;
 
-  /// The band's currency while it has neither a tip link nor a tip page, which
-  /// say it otherwise. Null when it never had one.
-  final String? currency;
-
   /// The band's own amounts for the buttons of its tip page. Null means the
   /// usual ones.
   final SuggestedAmounts? suggestedAmounts;
@@ -48,7 +43,6 @@ class BandSettings {
     int? lastGoalMinor,
     PosterSettings? poster,
     SongRequestSettings? songRequests,
-    String? currency,
     Object? suggestedAmounts = _unset,
   }) =>
       BandSettings(
@@ -56,7 +50,6 @@ class BandSettings {
         lastGoalMinor: lastGoalMinor ?? this.lastGoalMinor,
         poster: poster ?? this.poster,
         songRequests: songRequests ?? this.songRequests,
-        currency: currency ?? this.currency,
         suggestedAmounts: suggestedAmounts == _unset
             ? this.suggestedAmounts
             : suggestedAmounts as SuggestedAmounts?,
@@ -70,7 +63,6 @@ class BandSettings {
         // Also when null: the account's database merges, and a key left out
         // would keep its old value there.
         'suggestedAmounts': suggestedAmounts?.toJson(),
-        'currency': currency,
       };
 
   factory BandSettings.fromJson(Map<String, dynamic> json) => BandSettings(
@@ -86,7 +78,6 @@ class BandSettings {
                 Map<String, dynamic>.from(json['songRequests'] as Map),
               )
             : const SongRequestSettings(),
-        currency: json['currency'] is String ? json['currency'] as String : null,
         suggestedAmounts: SuggestedAmounts.fromJson(json['suggestedAmounts']),
       );
 }

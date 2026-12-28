@@ -177,7 +177,7 @@ Daarin staat:
 
 | Wat | Waarom het er staat |
 | --- | --- |
-| Je **bands** — namen, instellingen voor de fooienpot en de betaalmethoden, postertekst, doelen, en je **lijst met verzoeknummers** | zodat een band bestaat op elk apparaat waarop je inlogt |
+| Je **bands** — namen, het land waar je wordt uitbetaald, instellingen voor de fooienpot en de betaalmethoden, postertekst, doelen, en je **lijst met verzoeknummers** | zodat een band bestaat op elk apparaat waarop je inlogt |
 | De **status van de Stripe-koppeling van elke band** — test of live, het soort en de laatste vier tekens van de sleutel (`rk_live_…wxyz`), wanneer je hebt gekoppeld, onze id voor de koppeling, Stripes id voor de webhook, en wanneer Stripe ons voor het eerst bereikte | zodat elk apparaat kan tonen of kaartfooien zijn gekoppeld |
 | Een **lijst van opgeslagen kaartfooien** — Stripes id van elke fooi, waar die in je geschiedenis staat en wanneer we die hebben opgeslagen, zonder namen en zonder berichten | zodat een fooi die twee keer wordt gemeld, één keer wordt opgeslagen |
 | **App-instellingen**, inclusief je meldingsvoorkeuren | zodat een apparaat dat je toevoegt al is ingesteld |

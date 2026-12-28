@@ -1053,6 +1053,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     required String name,
     required String currency,
     required String thankYouMessage,
+    String? country,
     StripeKeyUsed? using,
   }) {
     final data = ref.read(accountDataRepositoryProvider);
@@ -1158,12 +1159,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         // Read again: its other methods can have changed meanwhile.
         if (page() case final now?) {
           write(notifier.updateRelayJarLocal(data, bandId, now));
-        } else if (data.readTipJar(bandId) == null) {
-          write(notifier.keepCurrency(data, bandId, currency));
         }
         if (!notifier.hasBand(data, bandId)) mustStand();
         // The switcher's label, and both jars' names once more.
-        write(notifier.renameBand(data, bandId, name));
+        write(notifier.renameBand(data, bandId, name,
+            country: country,
+            currency: currency,
+            thankYouMessage: thankYouMessage));
         return (confirmed: Future.wait(writes)..ignore());
       }
 

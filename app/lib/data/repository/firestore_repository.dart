@@ -178,6 +178,7 @@ class FirestoreRepository implements AccountDataRepository {
   bool _bandsSettled = false;
   final Set<String> _sessionsSettled = {};
   final Set<String> _relayTipsSettled = {};
+  final Set<String> _secretsSettled = {};
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _bandsSub;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _settingsSub;
@@ -344,43 +345,69 @@ class FirestoreRepository implements AccountDataRepository {
 
   void _ensureSecretsListener(String bandId) {
     if (_noBand(bandId) || _secretSubs.containsKey(bandId)) return;
-    _secretSubs[bandId] = _secretsDoc(bandId).snapshots().listen((snap) {
-      final data = snap.data() ?? const <String, dynamic>{};
-      final stripeKey = data['stripeKey'];
-      final relaySecret = data['relaySecret'];
-      final mirror = _secrets.putIfAbsent(bandId, _SecretsMirror.new);
-      final nextKey = stripeKey is String ? stripeKey : null;
-      final nextSecret = relaySecret is String ? relaySecret : null;
-      // A tombstone (stamped by the delete path, cleared by the write path)
-      // is what tells "disconnected on another device" apart from "never
-      // uploaded". A present value always outranks it: write and delete
-      // touch both fields in one doc write, so a snapshot carrying both is
-      // a pair mid-replacement — trust the key.
-      final secretTombstoned =
-          nextSecret == null && data['relaySecretDeletedAtMs'] is num;
-      final secretChanged = mirror.relaySecret != nextSecret;
-      // Edge-triggered: a fresh mirror starts untombstoned, so a device that
-      // slept through the disconnect still revokes on its first snapshot,
-      // while later echoes of the same tombstone don't re-delete.
-      final secretRevoked = secretTombstoned && !mirror.relaySecretTombstoned;
-      mirror
-        ..stripeKey = nextKey
-        ..relaySecret = nextSecret
-        ..relaySecretTombstoned = secretTombstoned;
-      // Write-through to the keychain (the relay secret only — a Stripe key
-      // is each device's own, and its tombstone here is not about it) so what
-      // another device configured is there before anyone asks. Additions and
-      // tombstones only — a doc with no secret AND no tombstone says nothing
-      // about a keychain that has one (a migration may have skipped secrets),
-      // so bare absence must never delete; an explicit removal elsewhere must.
-      if (secretChanged && nextSecret != null) {
-        _keychainBestEffort(() => _secure.writeRelaySecret(bandId, nextSecret));
-      }
-      if (secretRevoked) {
-        _keychainBestEffort(() => _secure.deleteRelaySecret(bandId));
-      }
-      _notify();
+    // includeMetadataChanges for the reason the bands listener has it: without
+    // it a doc the cache already knew never counts as confirmed.
+    _secretSubs[bandId] = _secretsDoc(bandId)
+        .snapshots(includeMetadataChanges: true)
+        .listen((snap) {
+      applySecretsSnapshot(bandId, snap.data() ?? const {},
+          fromCache: snap.metadata.isFromCache);
     }, onError: _ignore);
+  }
+
+  /// Split out and test-visible for the same reason as [applyBandsSnapshot].
+  @visibleForTesting
+  void applySecretsSnapshot(
+    String bandId,
+    Map<String, dynamic> data, {
+    required bool fromCache,
+  }) {
+    final stripeKey = data['stripeKey'];
+    final relaySecret = data['relaySecret'];
+    final known = _secrets.containsKey(bandId);
+    final mirror = _secrets.putIfAbsent(bandId, _SecretsMirror.new);
+    final nextKey = stripeKey is String ? stripeKey : null;
+    final nextSecret = relaySecret is String ? relaySecret : null;
+    // A tombstone (stamped by the delete path, cleared by the write path)
+    // is what tells "disconnected on another device" apart from "never
+    // uploaded". A present value always outranks it: write and delete
+    // touch both fields in one doc write, so a snapshot carrying both is
+    // a pair mid-replacement — trust the key.
+    final secretTombstoned =
+        nextSecret == null && data['relaySecretDeletedAtMs'] is num;
+    final secretChanged = mirror.relaySecret != nextSecret;
+    final hadPaymentMethod = mirror.hadPaymentMethod ||
+        data['stripeKeyDeletedAtMs'] is num ||
+        data['relaySecretDeletedAtMs'] is num;
+    final settles = !fromCache && _secretsSettled.add(bandId);
+    final news = !known ||
+        settles ||
+        secretChanged ||
+        mirror.stripeKey != nextKey ||
+        mirror.relaySecretTombstoned != secretTombstoned ||
+        mirror.hadPaymentMethod != hadPaymentMethod;
+    // Edge-triggered: a fresh mirror starts untombstoned, so a device that
+    // slept through the disconnect still revokes on its first snapshot,
+    // while later echoes of the same tombstone don't re-delete.
+    final secretRevoked = secretTombstoned && !mirror.relaySecretTombstoned;
+    mirror
+      ..stripeKey = nextKey
+      ..relaySecret = nextSecret
+      ..relaySecretTombstoned = secretTombstoned
+      ..hadPaymentMethod = hadPaymentMethod;
+    // Write-through to the keychain (the relay secret only — a Stripe key
+    // is each device's own, and its tombstone here is not about it) so what
+    // another device configured is there before anyone asks. Additions and
+    // tombstones only — a doc with no secret AND no tombstone says nothing
+    // about a keychain that has one (a migration may have skipped secrets),
+    // so bare absence must never delete; an explicit removal elsewhere must.
+    if (secretChanged && nextSecret != null) {
+      _keychainBestEffort(() => _secure.writeRelaySecret(bandId, nextSecret));
+    }
+    if (secretRevoked) {
+      _keychainBestEffort(() => _secure.deleteRelaySecret(bandId));
+    }
+    if (news) _notify();
   }
 
   /// What a connect or disconnect made HERE is known to have left on the band
@@ -479,10 +506,18 @@ class FirestoreRepository implements AccountDataRepository {
       // `sessions/{id}/tips`, where every tip landed as it arrived. Read it
       // back, or the night reads as 0 tips, €0 while its tips sit in Firestore
       // under the doc that says so.
+      //
+      // A set WITH an end is its list and nothing else: the server moves a tip
+      // paid after the end out of the collection, and merged in it would come
+      // back.
       if (session.endedAt == null) {
         _ensureSessionTipsListener(bandId, session.id);
+        _mergeSessionTips(bandId, session);
+      } else {
+        final sub = _sessionTipSubs.remove('$bandId/${session.id}');
+        if (sub != null) unawaited(sub.cancel());
+        _sessionTips[bandId]?.remove(session.id);
       }
-      _mergeSessionTips(bandId, session);
       decoded.add(session);
     }
     _sessions[bandId] = decoded;
@@ -537,7 +572,9 @@ class FirestoreRepository implements AccountDataRepository {
     // Fold straight into the session already mirrored, so the next read sees
     // the money without waiting for another sessions snapshot to re-decode it.
     for (final session in _sessions[bandId] ?? const <LiveSession>[]) {
-      if (session.id == sessionId) _mergeSessionTips(bandId, session);
+      if (session.id == sessionId && session.endedAt == null) {
+        _mergeSessionTips(bandId, session);
+      }
     }
     _notify();
   }
@@ -605,13 +642,17 @@ class FirestoreRepository implements AccountDataRepository {
         id: id,
         name: data['name'] as String? ?? '',
         createdAtMs: (data['createdAtMs'] as num?)?.toInt() ?? 0,
+        country: data['country'] as String?,
+        currency: data['currency'] as String?,
+        thankYouMessage: data['thankYouMessage'] as String?,
       ))
         ..tipJar = _decodeField(data['tipJar'], TipJar.fromJson)
         ..stripeConnection =
             _decodeField(data['stripeConnection'], StripeConnection.fromJson)
         ..relayJar = _decodeField(data['relayJar'], RelayJar.fromJson)
         ..bandSettings =
-            _decodeField(data['bandSettings'], BandSettings.fromJson);
+            _decodeField(data['bandSettings'], BandSettings.fromJson)
+        ..hadPaymentMethod = data['hadPaymentMethod'] == true;
     } catch (_) {
       return null;
     }
@@ -676,6 +717,9 @@ class FirestoreRepository implements AccountDataRepository {
     return _bandDoc(band.id).set({
       'name': band.name,
       'createdAtMs': band.createdAtMs,
+      'country': ?band.country,
+      'currency': ?band.currency,
+      'thankYouMessage': ?band.thankYouMessage,
       'updatedAtMs': _nowMs,
     }, SetOptions(merge: true));
   }
@@ -1022,7 +1066,9 @@ class FirestoreRepository implements AccountDataRepository {
   Future<List<String>> disconnectStripe(String bandId) async {
     final answer = await _custody('stripeDisconnect', {'bandId': bandId});
     noteStripeConnection(bandId, null);
-    _secrets[bandId]?.stripeKey = null;
+    _secrets.putIfAbsent(bandId, _SecretsMirror.new)
+      ..stripeKey = null
+      ..hadPaymentMethod = true;
     final left = answer['strandedEndpoints'];
     return left is List ? left.whereType<String>().toList() : const [];
   }
@@ -1072,7 +1118,8 @@ class FirestoreRepository implements AccountDataRepository {
     await _secure.deleteRelaySecret(accountId);
     _secrets.putIfAbsent(accountId, _SecretsMirror.new)
       ..relaySecret = null
-      ..relaySecretTombstoned = true;
+      ..relaySecretTombstoned = true
+      ..hadPaymentMethod = true;
     await _secretsDoc(accountId).set({
       'relaySecret': FieldValue.delete(),
       // Same mechanism as the Stripe key: forgetting the relay jar here
@@ -1090,10 +1137,15 @@ class FirestoreRepository implements AccountDataRepository {
     // ask — the first call may run before the histories have mirrored.
     _ensureSessionsListener(accountId);
     _ensureRelayTipsListener(accountId);
+    _ensureSecretsListener(accountId);
     final band = _bands[accountId];
     if (band?.tipJar != null ||
         band?.stripeConnection != null ||
         band?.relayJar != null ||
+        band?.bandSettings != null ||
+        (band?.hadPaymentMethod ?? false) ||
+        (_secrets[accountId]?.hadPaymentMethod ?? false) ||
+        _secrets[accountId]?.relaySecret != null ||
         (_sessions[accountId]?.isNotEmpty ?? false) ||
         (_relayTips[accountId]?.isNotEmpty ?? false)) {
       return true;
@@ -1104,7 +1156,8 @@ class FirestoreRepository implements AccountDataRepository {
     // both callers of this method delete on "empty".
     return _bandsSettled &&
             _sessionsSettled.contains(accountId) &&
-            _relayTipsSettled.contains(accountId)
+            _relayTipsSettled.contains(accountId) &&
+            _secretsSettled.contains(accountId)
         ? false
         : null;
   }
@@ -1312,6 +1365,10 @@ class _BandMirror {
   StripeConnection? stripeConnection;
   RelayJar? relayJar;
   BandSettings? bandSettings;
+
+  /// The band lost a payment method before it was moved into the account
+  /// ([LocalStore.readHadPaymentMethod]). After that `secrets/v1` says it.
+  bool hadPaymentMethod = false;
 }
 
 /// The `secrets/v1` doc, mirrored so a locked keychain still has a fallback.
@@ -1322,6 +1379,11 @@ class _SecretsMirror {
   String? stripeKey;
   String? relaySecret;
   bool relaySecretTombstoned = false;
+
+  /// A payment method was disconnected from the band, on any device: every
+  /// disconnect leaves its tombstone in the doc. Never goes back to false, so a
+  /// late snapshot cannot take away what this device already knows.
+  bool hadPaymentMethod = false;
 }
 
 /// Firestore caps a batch at 500 writes; stay under it with headroom.

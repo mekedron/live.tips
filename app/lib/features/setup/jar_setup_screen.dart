@@ -10,6 +10,7 @@ import '../../data/repository/account_data_repository.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/profile_switcher.dart';
@@ -66,13 +67,12 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       _currency = app.tipJar!.currency;
       _thanksController.text = app.tipJar!.thankYouMessage;
       _appliedThanksDefault = true;
-    } else if (app.relayJar != null) {
+    } else {
       // Adding Stripe to a band that already has a relay jar: match its
       // currency so the two never diverge (e.g. relay in EUR, Stripe in USD).
-      _currency = app.relayJar!.currency;
-    } else {
-      // The one it had before its last payment method went.
-      _currency = app.band.currency ?? _currency;
+      _currency = app.relayJar?.currency ??
+          app.activeAccount?.currency ??
+          _currency;
     }
   }
 
@@ -84,7 +84,10 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     // the existing message above.
     if (!_appliedThanksDefault) {
       _appliedThanksDefault = true;
-      _thanksController.text = context.s.t('setup.thanks_default');
+      final app = ref.read(appStateProvider);
+      _thanksController.text = app.relayJar?.message ??
+          app.activeAccount?.thankYouMessage ??
+          context.s.t('setup.thanks_default');
     }
   }
 
@@ -405,7 +408,9 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
                   final picked = await showLtPicker<String>(
                     context: context,
                     title: context.s.t('setup.currency'),
-                    values: kSupportedCurrencies,
+                    values: ref.read(newFlowProvider)
+                        ? kNewFlowCurrencies
+                        : kSupportedCurrencies,
                     selected: _currency,
                     labelOf: currencyLabel,
                   );

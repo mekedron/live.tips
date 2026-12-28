@@ -18,6 +18,7 @@ import '../domain/pending_redirect.dart';
 import '../domain/relay_jar.dart';
 import '../domain/stripe_device_state.dart';
 import '../domain/stripe_leftovers.dart';
+import '../domain/stopped_set.dart';
 import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
 
@@ -108,6 +109,7 @@ class LocalStore {
   static const kBandSettingsBase = 'band_settings_v1';
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
+  static const kHadPaymentMethodBase = 'had_payment_method_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -145,6 +147,7 @@ class LocalStore {
     kBandSettingsBase,
     kTipsPresentedAtBase,
     kStripeDeviceStateBase,
+    kHadPaymentMethodBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -392,6 +395,38 @@ class LocalStore {
     await _prefs.remove('${kActiveCloudBandBase}_$uid');
   }
 
+  // --- Sets that were stopped here and are not finished in the account ---
+  //
+  // One key per set: two tabs share this storage but not what they have read
+  // of it, and one list would let the second tab drop a set of the first.
+
+  static const _kStoppedSetBase = 'stopped_set_v1_';
+
+  static String _stoppedSetKey(String uid, String sessionId) =>
+      '$_kStoppedSetBase$uid/$sessionId';
+
+  /// Every stopped set on this device, the oldest start first.
+  List<StoppedSet> readStoppedSets() => [
+        for (final key in _prefs.getKeys())
+          if (key.startsWith(_kStoppedSetBase))
+            if (_readMap(key) case final json?) ?StoppedSet.fromJson(json),
+      ]..sort((a, b) => a.session.startedAt.compareTo(b.session.startedAt));
+
+  bool hasStoppedSet(String uid, String sessionId) =>
+      _prefs.containsKey(_stoppedSetKey(uid, sessionId));
+
+  Future<void> saveStoppedSet(StoppedSet set) => _setString(
+      _stoppedSetKey(set.uid, set.session.id), jsonEncode(set.toJson()));
+
+  Future<void> removeStoppedSet(String uid, String sessionId) =>
+      _prefs.remove(_stoppedSetKey(uid, sessionId));
+
+  Future<void> forgetStoppedSets(String uid) async {
+    for (final key in _prefs.getKeys().toList()) {
+      if (key.startsWith('$_kStoppedSetBase$uid/')) await _prefs.remove(key);
+    }
+  }
+
   // --- Pending local→cloud upload ---
   //
   // Set BEFORE the first byte of a local-bands upload leaves the device, so
@@ -468,6 +503,19 @@ class LocalStore {
       _prefs.setStringList('cloud_upload_offered_v2_$uid',
           {...readCloudUploadOfferedBands(uid), ...bandIds}.toList());
 
+  /// Whether a payment method was disconnected from this band. It stays until
+  /// the band is deleted, so a band that was in use never reads as unfinished.
+  bool readHadPaymentMethod(String accountId) =>
+      _owned(accountId) &&
+      _prefs.containsKey(accountKey(kHadPaymentMethodBase, accountId));
+
+  /// Written before the jar under [jarBase] goes: a crash between the two must
+  /// not leave the band without either.
+  Future<void> _noteHadPaymentMethod(String accountId, String jarBase) async {
+    if (!_prefs.containsKey(accountKey(jarBase, accountId))) return;
+    await _prefs.setBool(accountKey(kHadPaymentMethodBase, accountId), true);
+  }
+
   // --- Tip jar ---
 
   TipJar? readTipJar(String accountId) {
@@ -489,6 +537,7 @@ class LocalStore {
 
   Future<void> clearTipJar(String accountId) async {
     if (!_owned(accountId)) return;
+    await _noteHadPaymentMethod(accountId, kTipJarBase);
     await _prefs.remove(accountKey(kTipJarBase, accountId));
   }
 
@@ -513,6 +562,7 @@ class LocalStore {
 
   Future<void> clearRelayJar(String accountId) async {
     if (!_owned(accountId)) return;
+    await _noteHadPaymentMethod(accountId, kRelayJarBase);
     await _prefs.remove(accountKey(kRelayJarBase, accountId));
     await _prefs.remove(accountKey(kRelaySeenAtBase, accountId));
   }
@@ -1000,6 +1050,17 @@ class LocalStore {
 
   Future<void> clearDeviceKind() async {
     await _prefs.remove(kDeviceKind);
+  }
+
+  // --- The new flow (state/new_flow.dart) ---
+
+  /// Raw prefs, like the kind: `main` stores it before anything else runs.
+  static const kNewFlow = 'new_flow_v1';
+
+  bool readNewFlow() => _prefs.getBool(kNewFlow) ?? false;
+
+  Future<void> saveNewFlow() async {
+    await _prefs.setBool(kNewFlow, true);
   }
 
   // --- Venue session (the shared tablet's current artist) ---

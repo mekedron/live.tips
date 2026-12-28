@@ -4,7 +4,8 @@
  *   scene-<name>.js   one for each file named in src/stage3d/scenes/index.js
  *   vessel-<name>.js  one for each file named in src/stage3d/vessel-files/index.js
  *   index.html        only the version in its link to stage.js
- * and stage_version.g.dart, the address under which the web app opens index.html.
+ * and stage_version.g.dart, for the web app: the address of index.html, its text, and the
+ * versions of all other files, for the copies that it keeps.
  *
  * The files are COMMITTED so `flutter build` never needs node. Re-run
  * `npm run build` after changing anything under src/ and commit them all.
@@ -85,6 +86,7 @@ async function buildAll() {
   const { SCENE_FILES } = await listIn('scenes'), { VESSEL_FILES } = await listIn('vessel-files');
   const files = [...new Set([...Object.values(SCENE_FILES), ...Object.values(VESSEL_FILES)].flat())];
   const isVessel = (name) => name.startsWith('vessel-');
+  const fileOf = (name) => isVessel(name) ? `${name}.js` : `scene-${name}.js`;
 
   const names = Object.fromEntries(await Promise.all(Object.entries(LENT).map(async ([k, f]) => [k, await exportsOf(f)])));
   const versions = {}, written = {};
@@ -99,7 +101,7 @@ async function buildAll() {
     });
     const make = `function(kit){${f.text.trim()}return S.default}`;
     versions[name] = versionOf(make);
-    written[isVessel(name) ? `${name}.js` : `scene-${name}.js`] = `__stageScene(${JSON.stringify(name)},"${versions[name]}",${make});\n`;
+    written[fileOf(name)] = `__stageScene(${JSON.stringify(name)},"${versions[name]}",${make});\n`;
   }));
   const sorted = Object.fromEntries(files.map((f) => [f, versions[f]]));
 
@@ -118,9 +120,12 @@ async function buildAll() {
 
   const page = await readFile(join(out, 'index.html'), 'utf8');
   const link = /<script src="stage\.js(\?v=\w+)?">/;
+  if (page.includes("'''")) throw new Error("index.html: ''' would end its text in stage_version.g.dart");
   if (!link.test(page)) throw new Error('index.html: no link to stage.js');
   const newPage = page.replace(link, `<script src="stage.js?v=${versionOf(stage.text)}">`);
   await writeFile(join(out, 'index.html'), newPage);
+  const map = (entries) => entries.map(([k, v]) => `  '${k}': ${v},\n`).join('');
+  const looks = (list) => map(Object.entries(list).map(([k, names]) => [k, `[${names.map((n) => `'${fileOf(n)}'`).join(', ')}]`]));
   await writeFile(dart, `// GENERATED — do not edit by hand.
 // Regenerate after changing the stage: npm run build in renderer/
 library;
@@ -128,6 +133,22 @@ library;
 /// The page of the stage in the web app. Its version follows the content of the
 /// stage, so a browser never opens an older stage that it kept.
 const kStageWebPage = 'assets/assets/stage/index.html?v=${versionOf(newPage)}';
+
+/// The same page, for a start without internet. It is part of the app because
+/// the server's copy is not safe to keep: Cloudflare writes scripts of its own
+/// into every page of live.tips, other ones each time.
+const kStagePage = r'''
+${newPage}''';
+
+/// Every other file of the stage with its version.
+const kStageFileVersions = {
+${map([['stage.js', versionOf(stage.text)], ...files.map((f) => [fileOf(f), versions[f]])].map(([k, v]) => [k, `'${v}'`]))}};
+
+/// The scenes and the vessels that need files besides stage.js.
+const kStageSceneFiles = {
+${looks(SCENE_FILES)}};
+const kStageVesselFiles = {
+${looks(VESSEL_FILES)}};
 `);
   await Promise.all(Object.entries(written).map(([name, text]) => writeFile(join(out, name), text)));
   for (const f of await readdir(out)) if (/^(scene|vessel)-.*\.js$/.test(f) && !written[f]) await rm(join(out, f));
