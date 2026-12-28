@@ -62,6 +62,10 @@ class FakeStripe {
   /// Runs before the next change is made.
   Future<void> Function()? onWrite;
 
+  /// Reads that Stripe answers with an error of its own, every time. [after] is
+  /// the item a page of a list starts after.
+  bool Function(String path, String? after)? fails;
+
   /// Holds an answer back until it completes. What Stripe says is decided
   /// after that.
   Future<void>? Function(String path, String key)? slow;
@@ -116,7 +120,12 @@ class FakeStripe {
 
   (int, Map<String, dynamic>) _answer(
       http.Request request, String path, String key) {
-    if (outage) return _error(500, 'api_error', 'Something went wrong for $key');
+    if (outage ||
+        request.method == 'GET' &&
+            (fails?.call(path, request.url.queryParameters['starting_after']) ??
+                false)) {
+      return _error(500, 'api_error', 'Something went wrong for $key');
+    }
     if (expired.contains(key)) {
       return _error(401, 'api_key_expired', 'Expired API Key provided: $key');
     }
@@ -167,6 +176,11 @@ class FakeStripe {
           },
           'secret': 'whsec-of-$id',
         });
+      case ('GET', 'payment_links', null):
+        return _linksPage([
+          for (final MapEntry(key: id, value: link) in links.entries)
+            if (mine(link)) {'id': id, 'active': link['active']},
+        ].reversed.toList(), request.url.queryParameters);
       case ('GET', 'payment_links', final String id):
         return mine(links[id])
             ? (200, {'id': id, 'active': links[id]!['active']})
@@ -207,6 +221,25 @@ class FakeStripe {
       default:
         return (200, {'id': '${resource}_${++_n}'});
     }
+  }
+
+  /// One page of [all], which is newest first. Without `active` in the query
+  /// Stripe lists the links that are switched off, too.
+  static (int, Map<String, dynamic>) _linksPage(
+      List<Map<String, dynamic>> all, Map<String, String> query) {
+    final limit = int.parse(query['limit'] ?? '10');
+    if (limit < 1 || limit > 100) return _error(400, 'parameter_invalid_integer');
+    final after = query['starting_after'];
+    if (after != null && !all.any((l) => l['id'] == after)) {
+      return _error(400, 'resource_missing', 'No such payment link: $after');
+    }
+    final left = after == null
+        ? all
+        : all.skipWhile((l) => l['id'] != after).skip(1).toList();
+    return (200, {
+      'data': left.take(limit).toList(),
+      'has_more': left.length > limit,
+    });
   }
 
   /// One page of [all], which is newest first, the way Stripe cuts it:

@@ -43,6 +43,33 @@ class _Recorder {
 }
 
 void main() {
+  test('payment links are read a hundred at a time, switched off or not',
+      () async {
+    final asked = <Map<String, String>>[];
+    final requests = StripeRequests(StripeClient(_apiKey,
+        httpClient: MockClient((request) async {
+      expect(request.url.path, '/v1/payment_links');
+      asked.add(request.url.queryParameters);
+      return http.Response(
+          jsonEncode({
+            'data': [
+              {'id': 'plink_b', 'active': false},
+              {'id': 'plink_a', 'active': true},
+            ],
+            'has_more': true,
+          }),
+          200);
+    })));
+    final page = await requests.listPaymentLinks();
+    expect(page.ids, ['plink_b', 'plink_a']);
+    expect(page.hasMore, isTrue);
+    await requests.listPaymentLinks(startingAfter: page.ids.last);
+    expect(asked, [
+      {'limit': '100'},
+      {'limit': '100', 'starting_after': 'plink_a'},
+    ]);
+  });
+
   test(
       'createSongLink mints product → fixed price → payment link, parameter '
       'for parameter the server proxy op (votes 1–50, pay, the jar\'s fan '

@@ -269,7 +269,9 @@ keychain for the fast path) so any device can serve the tip page offline. The
 - **A song link is reported only with proof.** During a move to another Stripe account the band has
   the new connection before the new song links. The server never forgets a song link and has room
   for 200. So a device reports one only when its key sees both the connection's webhook and the link
-  at Stripe. The tip link needs no key.
+  at Stripe. It reads the account's links as a list, and asks one by one for those that many other
+  links hide. What it found is reported even when Stripe fails for the rest. The tip link needs no
+  key.
 - **Not every report is a tip.** Stripe reports every completed checkout and every successful charge
   on the account. `tipFromEvent` keeps checkouts through the band's own links and card-present
   charges. Everything else is answered 200 and not stored, and not logged with its contents.
