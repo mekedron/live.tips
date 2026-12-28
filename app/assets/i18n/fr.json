@@ -310,6 +310,8 @@
   "settings.account_details.replace_link_title": "Remplacer votre lien Stripe ?",
   "settings.account_details.save_button": "Enregistrer les modifications",
   "settings.account_details.saved_snack": "Informations du compte mises à jour",
+  "settings.account_details.songs_go_off": "Les prix de vos chansons ont été fixés en {old}. Les demandes de chansons seront désactivées. Vérifiez les prix en {new}, puis réactivez-les.",
+  "settings.account_details.songs_go_off_confirm": "Changer de devise",
   "settings.account_details.thanks_help": "Affiché après un pourboire Stripe et sur votre page de pourboires.",
   "settings.account_details.thanks_label": "Message de remerciement",
   "settings.account_details.title": "Informations du compte",

@@ -14,6 +14,7 @@ class BandSettings {
     this.lastGoalMinor = 10000,
     this.poster = const PosterSettings(),
     this.songRequests = const SongRequestSettings(),
+    this.currency,
   });
 
   /// Which tip URL this band's QR encodes.
@@ -30,17 +31,23 @@ class BandSettings {
   /// accounts; the jar gets a published copy via `setJarRequests`.
   final SongRequestSettings songRequests;
 
+  /// The band's currency while it has neither a tip link nor a tip page, which
+  /// say it otherwise. Null when it never had one.
+  final String? currency;
+
   BandSettings copyWith({
     QrMode? qrMode,
     int? lastGoalMinor,
     PosterSettings? poster,
     SongRequestSettings? songRequests,
+    String? currency,
   }) =>
       BandSettings(
         qrMode: qrMode ?? this.qrMode,
         lastGoalMinor: lastGoalMinor ?? this.lastGoalMinor,
         poster: poster ?? this.poster,
         songRequests: songRequests ?? this.songRequests,
+        currency: currency ?? this.currency,
       );
 
   Map<String, dynamic> toJson() => {
@@ -48,6 +55,7 @@ class BandSettings {
         'lastGoalMinor': lastGoalMinor,
         'poster': poster.toJson(),
         'songRequests': songRequests.toJson(),
+        'currency': currency,
       };
 
   factory BandSettings.fromJson(Map<String, dynamic> json) => BandSettings(
@@ -63,5 +71,6 @@ class BandSettings {
                 Map<String, dynamic>.from(json['songRequests'] as Map),
               )
             : const SongRequestSettings(),
+        currency: json['currency'] is String ? json['currency'] as String : null,
       );
 }

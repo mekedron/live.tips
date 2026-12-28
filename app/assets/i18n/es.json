@@ -320,6 +320,8 @@
   "settings.account_details.replace_link_title": "¿Reemplazar tu enlace de Stripe?",
   "settings.account_details.save_button": "Guardar cambios",
   "settings.account_details.saved_snack": "Datos de la cuenta actualizados",
+  "settings.account_details.songs_go_off": "Los precios de tus canciones se fijaron en {old}. Las peticiones de canciones se desactivarán. Revisa los precios en {new} y vuelve a activarlas.",
+  "settings.account_details.songs_go_off_confirm": "Cambiar moneda",
   "settings.account_details.thanks_help": "Se muestra después de una propina por Stripe y en tu página de propinas.",
   "settings.account_details.thanks_label": "Mensaje de agradecimiento",
   "settings.account_details.title": "Datos de la cuenta",

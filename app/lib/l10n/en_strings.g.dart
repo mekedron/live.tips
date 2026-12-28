@@ -462,6 +462,8 @@ const Map<String, String> kEnStrings = {
   "settings.account_details.replace_link_confirm": "Replace link",
   "settings.account_details.replace_link_title": "Replace your Stripe link?",
   "settings.account_details.save_button": "Save changes",
+  "settings.account_details.songs_go_off": "Your song prices were set in {old}. Song requests will be switched off. Check the prices in {new}, then switch them on again.",
+  "settings.account_details.songs_go_off_confirm": "Change currency",
   "settings.account_details.thanks_help": "Shown after a Stripe tip and on your tip page.",
   "settings.account_details.thanks_label": "Thank-you message",
   "settings.add_device.claimed_body": "{name} ({platform}) scanned your code and is waiting to be let in. Only confirm if that device is in front of you right now — a photo of this screen is enough for a stranger to ask.",

@@ -310,6 +310,8 @@
   "settings.account_details.replace_link_title": "Korvataanko Stripe-linkkisi?",
   "settings.account_details.save_button": "Tallenna muutokset",
   "settings.account_details.saved_snack": "Tilin tiedot päivitetty",
+  "settings.account_details.songs_go_off": "Kappaleidesi hinnat asetettiin valuutassa {old}. Kappaletoiveet kytketään pois päältä. Tarkista hinnat valuutassa {new} ja kytke ne sitten takaisin päälle.",
+  "settings.account_details.songs_go_off_confirm": "Vaihda valuutta",
   "settings.account_details.thanks_help": "Näytetään Stripe-tipin jälkeen ja tippisivullasi.",
   "settings.account_details.thanks_label": "Kiitosviesti",
   "settings.account_details.title": "Tilin tiedot",

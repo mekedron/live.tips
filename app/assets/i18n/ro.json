@@ -310,6 +310,8 @@
   "settings.account_details.replace_link_title": "Înlocuiești linkul tău Stripe?",
   "settings.account_details.save_button": "Salvează modificările",
   "settings.account_details.saved_snack": "Detaliile contului au fost actualizate",
+  "settings.account_details.songs_go_off": "Prețurile melodiilor tale au fost stabilite în {old}. Cererile de melodii vor fi oprite. Verifică prețurile în {new}, apoi pornește-le din nou.",
+  "settings.account_details.songs_go_off_confirm": "Schimbă moneda",
   "settings.account_details.thanks_help": "Afișat după un bacșiș prin Stripe și pe pagina ta de bacșiș.",
   "settings.account_details.thanks_label": "Mesaj de mulțumire",
   "settings.account_details.title": "Detaliile contului",

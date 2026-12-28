@@ -320,6 +320,8 @@
   "settings.account_details.replace_link_title": "Deinen Stripe-Link ersetzen?",
   "settings.account_details.save_button": "Änderungen speichern",
   "settings.account_details.saved_snack": "Kontodaten aktualisiert",
+  "settings.account_details.songs_go_off": "Deine Songpreise wurden in {old} festgelegt. Die Songwünsche werden ausgeschaltet. Prüfe die Preise in {new} und schalte die Songwünsche dann wieder ein.",
+  "settings.account_details.songs_go_off_confirm": "Währung ändern",
   "settings.account_details.thanks_help": "Wird nach einem Stripe-Trinkgeld und auf deiner Trinkgeldseite angezeigt.",
   "settings.account_details.thanks_label": "Dankesnachricht",
   "settings.account_details.title": "Kontodaten",

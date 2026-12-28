@@ -36,17 +36,21 @@ class SongLinkSyncOutcome {
 }
 
 /// Diffs the song library against its own [SongEntry.stripe] records and
-/// makes Stripe match: no record → create; effective price or title drifted
-/// → deactivate + create (Stripe prices are immutable, so "same link, new
+/// makes Stripe match: no record → create; effective price, title or currency
+/// drifted → deactivate + create (Stripe prices are immutable, so "same link, new
 /// price" does not exist as an operation — and the record's title is what
 /// attribution was minted for, so a rename that should reach the stage is
-/// the same surgery); song deleted → deactivate.
+/// the same surgery); song deleted → deactivate. A record that does not say
+/// its currency is asked about at Stripe, and replaced only when it is wrong:
+/// an account gets a limited number of links in its lifetime.
 ///
 /// Per-song and non-blocking throughout: one song's failure never stops the
 /// others, and a failed mint just leaves that song without a record for the
-/// next save to retry. The one exception is [isCapError] — a refusal that
+/// next save to retry. There are two exceptions. [isCapError] is a refusal that
 /// would repeat for every song, so it stops further creates (deactivations
-/// still run: a stale link must not keep selling at the wrong price).
+/// still run: a stale link must not keep selling at the wrong price). And once
+/// there is no connection nothing more is asked: every song would wait for its
+/// own timeout, and everything else of the account waits for this.
 class StripeSongLinkSync {
   StripeSongLinkSync(this._requests, {this.announce});
 
@@ -69,19 +73,24 @@ class StripeSongLinkSync {
           (error.details as Map)['reason'] == 'song-link-cap';
 
   /// Whether [sync] would have anything to do at Stripe.
-  static bool changes(
-      List<SongEntry> previousSongs, SongRequestSettings next) {
+  static bool changes(List<SongEntry> previousSongs, SongRequestSettings next,
+      String currency) {
     final kept = {for (final song in next.songs) song.id};
-    return next.songs.any((song) => !_sells(song, next)) ||
+    return next.songs.any((song) =>
+            !fits(song, next, currency) || song.stripe!.currency == null) ||
         previousSongs
             .any((song) => song.stripe != null && !kept.contains(song.id));
   }
 
-  /// Whether the link of [song] sells exactly this song at its price.
-  static bool _sells(SongEntry song, SongRequestSettings next) =>
+  /// Whether the link of [song] sells exactly this song at its price in
+  /// [currency], as far as its record says.
+  static bool fits(
+          SongEntry song, SongRequestSettings next, String currency) =>
       song.stripe != null &&
       song.stripe!.priceMinor == (song.priceMinor ?? next.defaultPriceMinor) &&
-      song.stripe!.title == song.title;
+      song.stripe!.title == song.title &&
+      (song.stripe!.currency == null ||
+          song.stripe!.currency == currency.toLowerCase());
 
   /// Brings Stripe in line with [next]. [previousSongs] is the library as it
   /// was before this save — the only witness to deletions.
@@ -92,13 +101,14 @@ class StripeSongLinkSync {
   }) async {
     var failures = 0;
     var capReached = false;
+    var offline = false;
     StripeProblem? keyProblem;
     void failed(Object e) {
       failures++;
       final problem = stripeProblemOf(e);
+      if (problem == StripeProblem.offline) offline = true;
       if (problem.needsNewKey) keyProblem = problem;
     }
-
 
     // Deleted songs first: their links must stop selling. Best-effort — a
     // failed deactivate leaves a live link selling a song the artist no
@@ -108,6 +118,10 @@ class StripeSongLinkSync {
     for (final song in previousSongs) {
       final record = song.stripe;
       if (record == null || keptIds.contains(song.id)) continue;
+      if (offline) {
+        failures++;
+        continue;
+      }
       try {
         await _requests.deactivateSongLink(record.paymentLinkId);
       } catch (e) {
@@ -116,13 +130,35 @@ class StripeSongLinkSync {
     }
 
     final songs = <SongEntry>[];
-    for (final song in next.songs) {
-      final record = song.stripe;
+    for (var song in next.songs) {
       final priceMinor = song.priceMinor ?? next.defaultPriceMinor;
-      if (_sells(song, next)) {
+      var stands = fits(song, next, currency);
+      if (stands && song.stripe!.currency == null && !offline) {
+        try {
+          final asked =
+              await _requests.linkCurrency(song.stripe!.paymentLinkId);
+          if (asked != null) {
+            song = song.copyWith(stripe: song.stripe!.inCurrency(asked));
+            stands = fits(song, next, currency);
+          }
+        } catch (e) {
+          failed(e);
+          songs.add(song);
+          continue;
+        }
+      }
+      if (stands) {
+        // Not asked about a link without a currency: the next save does.
+        if (song.stripe!.currency == null && offline) failures++;
         songs.add(song);
         continue;
       }
+      if (offline) {
+        failures++;
+        songs.add(song);
+        continue;
+      }
+      final record = song.stripe;
 
       // Stale record: retire the old link before minting — even when the
       // cap blocks the replacement, a link selling the song at the wrong

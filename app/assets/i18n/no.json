@@ -320,6 +320,8 @@
   "settings.account_details.replace_link_title": "Erstatte Stripe-lenken din?",
   "settings.account_details.save_button": "Lagre endringer",
   "settings.account_details.saved_snack": "Kontodetaljer oppdatert",
+  "settings.account_details.songs_go_off": "Låtprisene dine ble satt i {old}. Låtønsker blir slått av. Sjekk prisene i {new}, og slå dem på igjen.",
+  "settings.account_details.songs_go_off_confirm": "Bytt valuta",
   "settings.account_details.thanks_help": "Vises etter et Stripe-tips og på tipssiden din.",
   "settings.account_details.thanks_label": "Takkemelding",
   "settings.account_details.title": "Kontodetaljer",

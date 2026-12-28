@@ -36,6 +36,7 @@ class FakeStripe {
   final keys = <String, ({String account, Set<String> denied})>{};
   final endpoints = <String, Map<String, dynamic>>{};
   final links = <String, Map<String, dynamic>>{};
+  final _prices = <String, String?>{};
   final requests = <({String method, String path, String key})>[];
 
   /// How often the short list of Home was asked for.
@@ -80,9 +81,10 @@ class FakeStripe {
   void allow(String key, {String account = 'A', Set<String> denied = const {}}) =>
       keys[key] = (account: account, denied: denied);
 
-  String addLink({String account = 'A', bool active = true}) {
+  String addLink(
+      {String account = 'A', bool active = true, String? currency = 'eur'}) {
     final id = 'plink_${++_n}';
-    links[id] = {'account': account, 'active': active};
+    links[id] = {'account': account, 'active': active, 'currency': currency};
     return id;
   }
 
@@ -183,7 +185,11 @@ class FakeStripe {
         ].reversed.toList(), request.url.queryParameters);
       case ('GET', 'payment_links', final String id):
         return mine(links[id])
-            ? (200, {'id': id, 'active': links[id]!['active']})
+            ? (200, {
+                'id': id,
+                'active': links[id]!['active'],
+                'currency': links[id]!['currency'],
+              })
             : _error(404, 'resource_missing');
       case ('POST', 'payment_links', final String id):
         final link = links[id];
@@ -198,7 +204,9 @@ class FakeStripe {
         }
         return (200, {'id': id});
       case ('POST', 'payment_links', null):
-        final id = addLink(account: known.account);
+        final id = addLink(
+            account: known.account,
+            currency: _prices[body['line_items[0][price]']]);
         return (200, {
           'id': id,
           'url': 'https://buy.stripe.com/$id',
@@ -218,6 +226,10 @@ class FakeStripe {
         });
       case ('GET', _, null):
         return (200, {'data': <dynamic>[], 'has_more': false});
+      case ('POST', 'prices', null):
+        final id = 'price_${++_n}';
+        _prices[id] = body['currency'];
+        return (200, {'id': id});
       default:
         return (200, {'id': '${resource}_${++_n}'});
     }

@@ -2223,7 +2223,8 @@ void main() {
       await tester.tap(create.last);
       await turns(tester);
       final now = await linkOf(s);
-      expect(s.w.stripe.links[now], {'account': 'B', 'active': true});
+      expect(s.w.stripe.links[now],
+          {'account': 'B', 'active': true, 'currency': 'eur'});
       expect(s.w.stripe.links[link]!['active'], isFalse);
     });
 
@@ -2425,7 +2426,8 @@ void main() {
       await tester.tap(create.last);
       await turns(tester);
       final link = d.local.readTipJar('acc_a')!.paymentLinkId;
-      expect(w.stripe.links[link], {'account': 'A', 'active': true});
+      expect(w.stripe.links[link],
+          {'account': 'A', 'active': true, 'currency': 'eur'});
     });
   });
 

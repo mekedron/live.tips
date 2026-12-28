@@ -11,8 +11,9 @@ import 'dart:math';
 /// The record of a Stripe payment link minted for one song — product, price
 /// and link ids plus the public URL. Modelled now so the schema is stable;
 /// the minting flow that fills it comes later. [priceMinor] and [title] are
-/// what the link was created FOR: when the song's price or title changes the
-/// link is stale and must be re-minted, and this is how that is detected.
+/// what the link was created FOR, and so is [currency]: when the song's price
+/// or title or the band's currency changes the link is stale and must be
+/// re-minted, and this is how that is detected.
 class StripeSongLink {
   const StripeSongLink({
     required this.productId,
@@ -21,6 +22,7 @@ class StripeSongLink {
     required this.url,
     required this.priceMinor,
     required this.title,
+    this.currency,
   });
 
   final String productId;
@@ -36,6 +38,20 @@ class StripeSongLink {
   /// The song title the link's product was named after.
   final String title;
 
+  /// What the link charges in, in lower case. Null in a record of an app that
+  /// did not note it: only Stripe can say then.
+  final String? currency;
+
+  StripeSongLink inCurrency(String currency) => StripeSongLink(
+        productId: productId,
+        priceId: priceId,
+        paymentLinkId: paymentLinkId,
+        url: url,
+        priceMinor: priceMinor,
+        title: title,
+        currency: currency.toLowerCase(),
+      );
+
   Map<String, dynamic> toJson() => {
         'productId': productId,
         'priceId': priceId,
@@ -43,6 +59,7 @@ class StripeSongLink {
         'url': url,
         'priceMinor': priceMinor,
         'title': title,
+        if (currency != null) 'currency': currency,
       };
 
   /// Null for anything that isn't a complete link record — a half-written
@@ -56,6 +73,7 @@ class StripeSongLink {
     final url = json['url'];
     final priceMinor = json['priceMinor'];
     final title = json['title'];
+    final currency = json['currency'];
     if (productId is! String ||
         priceId is! String ||
         paymentLinkId is! String ||
@@ -71,6 +89,7 @@ class StripeSongLink {
       url: url,
       priceMinor: priceMinor.toInt(),
       title: title,
+      currency: currency is String ? currency : null,
     );
   }
 
@@ -82,11 +101,12 @@ class StripeSongLink {
       other.paymentLinkId == paymentLinkId &&
       other.url == url &&
       other.priceMinor == priceMinor &&
-      other.title == title;
+      other.title == title &&
+      other.currency == currency;
 
   @override
-  int get hashCode =>
-      Object.hash(productId, priceId, paymentLinkId, url, priceMinor, title);
+  int get hashCode => Object.hash(
+      productId, priceId, paymentLinkId, url, priceMinor, title, currency);
 }
 
 /// One song in the artist's request library.

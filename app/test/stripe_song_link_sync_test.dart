@@ -24,6 +24,8 @@ class _FakeMinter extends StripeRequests {
     this.failCreates = const {},
     this.failDeactivations = const {},
     this.capAfter,
+    this.currencies = const {},
+    this.offlineAfter,
   }) : super(StripeClient(_apiKey));
 
   /// Song ids whose create must throw (a generic Stripe error).
@@ -36,6 +38,28 @@ class _FakeMinter extends StripeRequests {
   /// server proxy's lifetime-cap refusal.
   final int? capAfter;
 
+  /// What Stripe says the links charge in, 'eur' unless it is said here.
+  final Map<String, String> currencies;
+
+  /// How many requests get an answer before there is no connection.
+  final int? offlineAfter;
+
+  /// Every request, answered or not.
+  final asked = <String>[];
+
+  void _ask(String what) {
+    asked.add(what);
+    if (offlineAfter != null && asked.length > offlineAfter!) {
+      throw const StripeNetworkException('offline');
+    }
+  }
+
+  @override
+  Future<String?> linkCurrency(String paymentLinkId) async {
+    _ask('currency $paymentLinkId');
+    return currencies[paymentLinkId] ?? 'eur';
+  }
+
   final List<({String songId, String title, int priceMinor, String currency})>
       created = [];
   final List<String> deactivated = [];
@@ -47,6 +71,7 @@ class _FakeMinter extends StripeRequests {
     required int priceMinor,
     required String currency,
   }) async {
+    _ask('create $songId');
     if (failCreates.contains(songId)) {
       throw const StripeApiException(statusCode: 402, message: 'no');
     }
@@ -63,11 +88,13 @@ class _FakeMinter extends StripeRequests {
       url: 'https://buy.stripe.com/test_$n',
       priceMinor: priceMinor,
       title: title,
+      currency: currency,
     );
   }
 
   @override
   Future<void> deactivateSongLink(String paymentLinkId) async {
+    _ask('off $paymentLinkId');
     if (failDeactivations.contains(paymentLinkId)) {
       throw const StripeNetworkException('offline');
     }
@@ -79,7 +106,7 @@ SongEntry _song(String id, String title, {int? priceMinor, StripeSongLink? strip
     SongEntry(id: id, title: title, priceMinor: priceMinor, stripe: stripe);
 
 StripeSongLink _record(String plink,
-        {required int priceMinor, required String title}) =>
+        {required int priceMinor, required String title, String? currency}) =>
     StripeSongLink(
       productId: 'prod_$plink',
       priceId: 'price_$plink',
@@ -87,6 +114,7 @@ StripeSongLink _record(String plink,
       url: 'https://buy.stripe.com/$plink',
       priceMinor: priceMinor,
       title: title,
+      currency: currency,
     );
 
 void main() {
@@ -121,7 +149,8 @@ void main() {
   test('a fresh record is left completely alone', () async {
     final minter = _FakeMinter();
     final song = _song('sng_a', 'Wonderwall',
-        stripe: _record('plink_old', priceMinor: 500, title: 'Wonderwall'));
+        stripe: _record('plink_old',
+            priceMinor: 500, title: 'Wonderwall', currency: 'eur'));
     final next = SongRequestSettings(
         enabled: true, defaultPriceMinor: 500, songs: [song]);
 
@@ -168,6 +197,87 @@ void main() {
     expect(minter.deactivated, ['plink_old']);
     expect(minter.created.single.title, 'Wonderwal (fixed)');
     expect(outcome.songs.single.stripe!.title, 'Wonderwal (fixed)');
+  });
+
+  test('a link in another currency is replaced', () async {
+    final minter = _FakeMinter();
+    final next = SongRequestSettings(enabled: true, songs: [
+      _song('sng_a', 'Wonderwall',
+          stripe: _record('plink_a',
+              priceMinor: 500, title: 'Wonderwall', currency: 'usd')),
+      _song('sng_b', 'Yesterday',
+          stripe: _record('plink_b',
+              priceMinor: 500, title: 'Yesterday', currency: 'nok')),
+    ]);
+
+    expect(StripeSongLinkSync.changes(const [], next, 'nok'), isTrue);
+    final outcome = await StripeSongLinkSync(minter)
+        .sync(previousSongs: next.songs, next: next, currency: 'nok');
+
+    expect(minter.asked, ['off plink_a', 'create sng_a']);
+    expect(minter.created.single.currency, 'nok');
+    expect([for (final song in outcome.songs) song.stripe!.paymentLinkId],
+        ['plink_1', 'plink_b']);
+    expect(outcome.songs.first.stripe!.currency, 'nok');
+    expect(
+        StripeSongLinkSync.changes(
+            const [], next.copyWith(songs: outcome.songs), 'nok'),
+        isFalse);
+  });
+
+  test('a record without a currency: Stripe is asked, and only a wrong link is '
+      'replaced', () async {
+    final minter = _FakeMinter(currencies: {'plink_a': 'usd'});
+    final next = SongRequestSettings(enabled: true, songs: [
+      for (final id in ['a', 'b'])
+        _song('sng_$id', id,
+            stripe: _record('plink_$id', priceMinor: 500, title: id)),
+    ]);
+
+    final outcome = await StripeSongLinkSync(minter)
+        .sync(previousSongs: next.songs, next: next, currency: 'eur');
+
+    expect(minter.asked, [
+      'currency plink_a',
+      'off plink_a',
+      'create sng_a',
+      'currency plink_b',
+    ]);
+    expect([for (final song in outcome.songs) song.stripe!.paymentLinkId],
+        ['plink_1', 'plink_b']);
+    // Not asked a second time.
+    expect([for (final song in outcome.songs) song.stripe!.currency],
+        ['eur', 'eur']);
+    expect(outcome.failures, 0);
+  });
+
+  test('without a connection nothing more is asked, and no link that may be on '
+      'is forgotten', () async {
+    for (var answers = 0; answers < 6; answers++) {
+      final minter = _FakeMinter(offlineAfter: answers);
+      final previous = [
+        for (final id in ['gone_1', 'gone_2'])
+          _song(id, id, stripe: _record('plink_$id', priceMinor: 1, title: id)),
+      ];
+      final next = SongRequestSettings(enabled: true, songs: [
+        for (final id in ['a', 'b'])
+          _song('sng_$id', id,
+              stripe: _record('plink_$id',
+                  priceMinor: 400, title: id, currency: 'eur')),
+        _song('sng_new', 'New'),
+      ]);
+      final outcome = await StripeSongLinkSync(minter)
+          .sync(previousSongs: previous, next: next, currency: 'eur');
+      final at = 'after $answers answers';
+      expect(minter.asked, hasLength(answers + 1), reason: at);
+      for (final (i, id) in ['plink_a', 'plink_b'].indexed) {
+        if (minter.deactivated.contains(id)) continue;
+        expect(outcome.songs[i].stripe?.paymentLinkId, id, reason: at);
+      }
+      // 7 requests in all: 2 for the deleted songs, 2 for each stale one, 1 for
+      // the new one. A song counts once.
+      expect(outcome.failures, [5, 4, 3, 3, 2, 2][answers], reason: at);
+    }
   });
 
   test('a deleted song has its link retired', () async {

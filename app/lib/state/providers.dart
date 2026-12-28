@@ -338,7 +338,18 @@ class AppState {
   }
 
   String get currency =>
-      effectiveTipJar?.currency ?? effectiveRelayJar?.currency ?? 'usd';
+      effectiveTipJar?.currency ??
+      effectiveRelayJar?.currency ??
+      band.currency ??
+      'usd';
+
+  /// What the prices of the band's songs are in: the tip page shows them.
+  String get songCurrency => relayJar?.currency ?? currency;
+
+  /// Whether the currency [to] switches song requests off that fans can make
+  /// now. The artist is told before.
+  bool songsGoOff(String to) =>
+      !demo && band.songRequests.enabled && songCurrency != to;
 
   /// Whether these details change something at Stripe: what fans see on the
   /// payment page is written there.
@@ -995,6 +1006,7 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<void> clearRelayJar(
       AccountDataRepository repo, String accountId) async {
     if (!hasBand(repo, accountId)) return;
+    keepCurrency(repo, accountId).ignore();
     await answeredSoon(repo.deleteRelaySecret(accountId));
     await answeredSoon(repo.clearRelayJar(accountId));
     await repo.clearRelayLinkReplaced(accountId);
@@ -1075,6 +1087,24 @@ class AppStateNotifier extends Notifier<AppState> {
         repo.readBandSettings(storageId).copyWith(songRequests: requests));
     if (state.storageId == storageId) {
       state = state.copyWith(band: state.band.copyWith(songRequests: requests));
+    }
+    await saved;
+  }
+
+  /// Band [accountId] of [repo] keeps [currency] while it has neither a tip link
+  /// nor a tip page. Without one it is the currency it has now.
+  Future<void> keepCurrency(AccountDataRepository repo, String accountId,
+      [String? currency]) async {
+    if (!hasBand(repo, accountId)) return;
+    final kept = currency ??
+        repo.readTipJar(accountId)?.currency ??
+        repo.readRelayJar(accountId)?.currency;
+    final band = repo.readBandSettings(accountId);
+    if (kept == null || kept == band.currency) return;
+    final saved =
+        repo.saveBandSettings(accountId, band.copyWith(currency: kept));
+    if (state.storageId == accountId) {
+      state = state.copyWith(band: state.band.copyWith(currency: kept));
     }
     await saved;
   }
@@ -1434,6 +1464,8 @@ class AppStateNotifier extends Notifier<AppState> {
   /// webhook of a key the server held: returned is what it could not remove.
   Future<List<String>> disconnectStripe(
       AccountDataRepository repo, String accountId) async {
+    // First: the server's answer can be lost, and the link is gone then.
+    keepCurrency(repo, accountId).ignore();
     final stranded = await _forgetStripe(repo, accountId);
     await answeredSoon(repo.clearTipJar(accountId));
     if (state.accountId != accountId) return stranded;

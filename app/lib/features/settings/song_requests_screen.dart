@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/money.dart';
 import '../../core/theme.dart';
-import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
+import '../../data/stripe/stripe_song_link_sync.dart';
 import '../../domain/song_request_settings.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
@@ -57,10 +57,8 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   Set<String> _songsOutOfStep(SongRequestSettings settings) => {
         if (_sellsThroughStripe(settings))
           for (final song in settings.songs)
-            if (song.stripe == null ||
-                song.stripe!.title != song.title ||
-                song.stripe!.priceMinor !=
-                    (song.priceMinor ?? settings.defaultPriceMinor))
+            if (!StripeSongLinkSync.fits(song, settings,
+                _container.read(appStateProvider).songCurrency))
               song.id,
       };
 
@@ -113,7 +111,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     }
     final synced =
         await _syncStripeLinks(requests, app, repo, now.songs, next);
-    await _publish(app, synced ?? next);
+    if (!app.demo) await _publish(app, repo, synced ?? next);
   }
 
   /// Whether the band of [app] is still the open one.
@@ -140,6 +138,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
         .syncSongLinks(requests, repo, app.accountId,
             previousSongs: previousSongs,
             next: next,
+            currency: app.songCurrency,
             save: (songs) {
               result = next.copyWith(songs: songs);
               return _container
@@ -184,16 +183,15 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   /// jar exists to carry it. The band doc already holds the truth, so a failure
   /// costs a stale fan page, not data; the next save retries with the full
   /// config.
-  Future<void> _publish(AppState app, SongRequestSettings requests) async {
-    final jar = app.relayJar;
-    final secret = app.relaySecret;
-    if (jar == null || secret == null) return;
+  Future<void> _publish(AppState app, AccountDataRepository repo,
+      SongRequestSettings requests) async {
     try {
-      await _container.read(relayClientProvider).setJarRequests(
-            jar: jar,
-            secret: secret,
-            config: requestsConfigWire(requests, jarCurrency: jar.currency),
-          );
+      await _container.read(stripeKeyProvider.notifier).publishSongs(
+          repo, app.accountId, last: (
+        page: app.relayJar,
+        secret: app.relaySecret,
+        requests: requests,
+      ));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -279,7 +277,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
         ref.watch(appStateProvider.select((state) => state.band.songRequests));
     final app = ref.watch(appStateProvider);
     final jar = app.relayJar;
-    final currency = jar?.currency ?? app.currency;
+    final currency = app.songCurrency;
 
     // Only what the jar actually offers appears here — a checkbox for a
     // method the fan page can't show would be a promise nobody keeps.
