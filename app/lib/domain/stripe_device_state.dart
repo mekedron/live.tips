@@ -16,6 +16,9 @@ class StripeDeviceState {
     this.staleEndpoints = const [],
     this.caughtUpToMs,
     this.sawWebhook = false,
+    this.reportedTo,
+    this.reportedLinks = const [],
+    this.reportedAtMs,
   });
 
   /// The tip link (`plink_…`) the key on this device cannot see. While it is
@@ -59,6 +62,37 @@ class StripeDeviceState {
   /// more, somebody disconnected it on purpose, and it is not made again.
   final bool sawWebhook;
 
+  /// The connection that knows [reportedLinks]: the tip link and the links of
+  /// the songs. A new connection may know none of them.
+  final String? reportedTo;
+  final List<String> reportedLinks;
+
+  /// When this device last saw that the band's connection knew all its links.
+  final int? reportedAtMs;
+
+  /// Whether connection [connectionId] knows all of [links].
+  bool knows(String? connectionId, Iterable<String> links) =>
+      connectionId != null &&
+      reportedTo == connectionId &&
+      links.every(reportedLinks.contains);
+
+  /// Connection [connectionId], which exists since [connectedAtMs], knows
+  /// [links] at [atMs]. When that is news, tips paid since the last time may
+  /// have been ignored, so the next catch-up starts there.
+  StripeDeviceState withReported(String connectionId, List<String> links,
+      {required int atMs, required int? connectedAtMs}) {
+    final gap = knows(connectionId, links)
+        ? null
+        : reportedAtMs ?? connectedAtMs ?? 0;
+    final done = caughtUpToMs;
+    return copyWith(
+      caughtUpToMs: gap != null && done != null && gap < done ? gap : done,
+      reportedTo: connectionId,
+      reportedLinks: links,
+      reportedAtMs: atMs,
+    );
+  }
+
   static const _unset = Object();
 
   StripeDeviceState copyWith({
@@ -74,6 +108,9 @@ class StripeDeviceState {
     List<String>? staleEndpoints,
     Object? caughtUpToMs = _unset,
     bool? sawWebhook,
+    String? reportedTo,
+    List<String>? reportedLinks,
+    int? reportedAtMs,
   }) =>
       StripeDeviceState(
         unfitFor: unfitFor == _unset ? this.unfitFor : unfitFor as String?,
@@ -95,6 +132,9 @@ class StripeDeviceState {
         caughtUpToMs:
             caughtUpToMs == _unset ? this.caughtUpToMs : caughtUpToMs as int?,
         sawWebhook: sawWebhook ?? this.sawWebhook,
+        reportedTo: reportedTo ?? this.reportedTo,
+        reportedLinks: reportedLinks ?? this.reportedLinks,
+        reportedAtMs: reportedAtMs ?? this.reportedAtMs,
       );
 
   factory StripeDeviceState.fromJson(Map<String, dynamic> json) =>
@@ -120,6 +160,12 @@ class StripeDeviceState {
         ],
         caughtUpToMs: (json['caughtUpToMs'] as num?)?.toInt(),
         sawWebhook: json['sawWebhook'] == true,
+        reportedTo: json['reportedTo'] as String?,
+        reportedLinks: [
+          for (final id in json['reportedLinks'] as List? ?? const [])
+            if (id is String) id,
+        ],
+        reportedAtMs: (json['reportedAtMs'] as num?)?.toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -135,5 +181,8 @@ class StripeDeviceState {
         if (staleEndpoints.isNotEmpty) 'staleEndpoints': staleEndpoints,
         'caughtUpToMs': ?caughtUpToMs,
         if (sawWebhook) 'sawWebhook': true,
+        'reportedTo': ?reportedTo,
+        if (reportedLinks.isNotEmpty) 'reportedLinks': reportedLinks,
+        'reportedAtMs': ?reportedAtMs,
       };
 }

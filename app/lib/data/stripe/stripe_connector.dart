@@ -496,7 +496,11 @@ class StripeConnector {
     ({String? connectionId})? expected,
   }) async {
     await _requireTerms();
+    final links = kept
+        ? band.settings.songRequests.stripeLinkTargets
+        : const <String, ({String songId, String title})>{};
     for (var attempt = 0;; attempt++) {
+      final startedAt = DateTime.now().millisecondsSinceEpoch;
       final reservation = await _atServer(() => api.reserve(bandId));
       if (expected != null && reservation.replaces != expected.connectionId) {
         throw const StripeConnectException(StripeConnectFailure.elsewhere);
@@ -516,7 +520,7 @@ class StripeConnector {
         reservation,
         endpoint,
         jar: jar,
-        links: kept ? band.settings.songRequests.stripeLinkTargets : const {},
+        links: links,
         sharesAccountWith: await _bandsOnThisAccount(bandId, key, requests),
       );
       String? replaced;
@@ -549,6 +553,12 @@ class StripeConnector {
           endpointId: endpoint.id,
         ),
       );
+      await _note(
+          bandId,
+          (n) => n.withReported(
+              reservation.connectionId, [jar.paymentLinkId, ...links.keys],
+              atMs: startedAt,
+              connectedAtMs: band.connection?.connectedAtMs));
       if (replaced != null) {
         await _bestEffort(() => _noteStale(bandId, replaced!));
       }
@@ -686,6 +696,40 @@ class StripeConnector {
   }
 
   // --- Checking and repairing ---
+
+  /// Makes sure that the band's connection knows the band's links. One that
+  /// another device made knows only the links the band had at that moment, and
+  /// the server ignores a tip through any other. Needs no key.
+  ///
+  /// Asks the server for the band every time, but reports nothing again that
+  /// this device knows to be reported.
+  Future<void> reportLinks(String bandId) async {
+    if (guest) return;
+    final startedAt = DateTime.now().millisecondsSinceEpoch;
+    final band = await _fetch(bandId);
+    final connection = band.connection;
+    final connectionId = connection?.connectionId;
+    if (connectionId == null || !connection!.onDevices) return;
+    final tipLink = band.tipJar?.paymentLinkId;
+    final songs = band.settings.songRequests.stripeLinkTargets;
+    final links = [?tipLink, ...songs.keys];
+    if (links.isNotEmpty && !_notes(bandId).knows(connectionId, links)) {
+      await _atServer(() async {
+        try {
+          await api.syncLinks(bandId,
+              paymentLinkId: tipLink, requestLinks: songs);
+        } on StripeHookRefusal catch (e) {
+          // It has no room for the songs, and will not have any later.
+          if (e.reason != 'song-link-cap') rethrow;
+          await api.syncLinks(bandId, paymentLinkId: tipLink);
+        }
+      });
+    }
+    await _note(
+        bandId,
+        (n) => n.withReported(connectionId, links,
+            atMs: startedAt, connectedAtMs: connection.connectedAtMs));
+  }
 
   /// Finishes an interrupted connect, then makes sure that Stripe still
   /// reports to the server. Works only from what the server says now: a device

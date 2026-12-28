@@ -259,6 +259,11 @@ keychain for the fast path) so any device can serve the tip page offline. The
   that doc to **every** principal, the owning artist included. The band doc carries a non-secret
   `stripeConnection {livemode, keyHint, connectedAtMs, custody: "device", connectionId,
   endpointId, verifiedAtMs}`.
+- **Links are reported before they are used.** The app tells the server about every new tip or song
+  link (`stripeLinksSync`) before a fan can see it. A connection that another device makes at that
+  moment can still lack the link. So every device, with or without a key, compares the band's
+  links with what it knows to be reported, whenever it checks the open band. It reports what is
+  missing, and the next catch-up goes back to the time when the links were last known.
 - **Not every report is a tip.** Stripe reports every completed checkout and every successful charge
   on the account. `tipFromEvent` keeps checkouts through the band's own links and card-present
   charges. Everything else is answered 200 and not stored, and not logged with its contents.
