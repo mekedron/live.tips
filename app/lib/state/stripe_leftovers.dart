@@ -375,25 +375,19 @@ StripeInUse? stripeInUse(AccountDataRepository repo) {
   if (!repo.isWarm) return null;
   final links = <String>{};
   final webhooks = <String>{};
-  final bandsWithSongLinks = <String>{};
+  var songLinks = false;
   for (final band in repo.listBands()) {
     final songs =
         repo.readBandSettings(band.id).songRequests.stripeLinkTargets.keys;
     links.addAll([?repo.readTipJar(band.id)?.paymentLinkId, ...songs]);
-    if (songs.isNotEmpty) {
-      bandsWithSongLinks
-          .addAll([band.name, StripeKeyController.nameOf(repo, band.id)]);
-    }
+    songLinks = songLinks || songs.isNotEmpty;
     final connection = repo.readStripeConnection(band.id);
     webhooks.addAll([
       ?connection?.endpointId,
       if (connection?.connectionId case final id?) stripeWebhookUrl(id),
     ]);
   }
-  return StripeInUse(
-      links: links,
-      webhooks: webhooks,
-      bandsWithSongLinks: bandsWithSongLinks);
+  return StripeInUse(links: links, webhooks: webhooks, songLinks: songLinks);
 }
 
 /// [stripeInUse] of the open account, for a widget that is built again when it

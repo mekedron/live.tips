@@ -102,7 +102,7 @@ class StripeInUse {
   const StripeInUse({
     this.links = const {},
     this.webhooks = const {},
-    this.bandsWithSongLinks = const {},
+    this.songLinks = false,
   });
 
   /// Tip links and song links by their id.
@@ -111,8 +111,9 @@ class StripeInUse {
   /// Webhooks by their id and by their address.
   final Set<String> webhooks;
 
-  /// The names of the bands whose songs have links.
-  final Set<String> bandsWithSongLinks;
+  /// Any band has links for its songs. Next to those, nobody can tell the old
+  /// ones of a list without ids.
+  final bool songLinks;
 }
 
 /// What the artist did to let go of a band's Stripe account.
@@ -263,10 +264,6 @@ class KeptLeftovers {
 
   /// Without what the artist's bands work with again. It is only left out for
   /// now: what [used] says comes from this device's memory.
-  ///
-  /// A list without [StripeLeftovers.linkList] cannot tell old song links from
-  /// new ones, and neither can the artist. It names none once the band has new
-  /// ones.
   KeptLeftovers without(StripeInUse used) {
     var next = left;
     final hooks = [
@@ -284,20 +281,10 @@ class KeptLeftovers {
         for (final link in next.linkList)
           if (!used.links.contains(link.id)) link,
       ]);
-    } else if (next.links && next.linkList.isEmpty) {
-      if (used.links.contains(id)) {
-        next = next.withLinks(const []);
-      } else if (next.songs > 0 &&
-          used.bandsWithSongLinks.contains(next.bandName)) {
-        next = StripeLeftovers(
-          bandName: next.bandName,
-          pageName: next.pageName,
-          webhook: next.webhook,
-          webhookIds: next.webhookIds,
-          links: true,
-          livemode: next.livemode,
-        );
-      }
+    } else if (next.links &&
+        next.linkList.isEmpty &&
+        used.links.contains(id)) {
+      next = next.withLinks(const []);
     }
     return identical(next, left)
         ? this

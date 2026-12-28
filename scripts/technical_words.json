@@ -18,6 +18,7 @@
     { "quote": "Copy and close", "reason": "A button on Stripe's page." },
     { "quote": "Expire key", "reason": "A button on Stripe's page." },
     { "quote": "\"Webhooks\"", "reason": "The name of a page of Stripe, only in quotation marks." },
+    { "quote": "\"Webhook\"", "reason": "The Italian name of the same page, only in quotation marks." },
     { "quote": "„Webhooks“", "reason": "The name of a page of Stripe, only in quotation marks." },
     { "quote": "„Webhooks”", "reason": "The name of a page of Stripe, only in quotation marks." },
     { "quote": "”Webhooks”", "reason": "The name of a page of Stripe, only in quotation marks." },

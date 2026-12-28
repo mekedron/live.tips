@@ -68,7 +68,8 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
   /// The lists whose songs are all shown.
   final _unfolded = <String>{};
 
-  StripeInUse _used = const StripeInUse();
+  /// Until it is known, no row may send the artist to song links in use.
+  StripeInUse _used = const StripeInUse(songLinks: true);
 
   Widget _row(String key, String title, String url, {List<String> notes = const []}) {
     final s = context.s;
@@ -88,6 +89,10 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
       },
     );
   }
+
+  /// A list of an older version knows only how many songs there were.
+  static bool _songsWithoutIds(KeptLeftovers kept) =>
+      kept.left.linkList.isEmpty && kept.left.songs > 0;
 
   // The names in quotes are how Stripe lists the links, in every language.
   List<Widget> _linkRows(KeptLeftovers kept) {
@@ -127,7 +132,7 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
               size: 20, color: context.lt.accent),
           onTap: () => setState(() => _unfolded.add(kept.id)),
         ),
-      if (left.linkList.isEmpty && left.songs > 0)
+      if (_songsWithoutIds(kept) && !_used.songLinks)
         _row(
           '${kept.id} songs',
           s.t('stripe.warn.left_songs_old', {'count': '${left.songs}'}),
@@ -196,6 +201,8 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
       height: 1.4,
       color: c.textSecondary,
     );
+    final otherAccount =
+        Text(s.t('stripe.warn.left_other_account'), style: detail);
     Widget how(String text) => Padding(
           padding: const EdgeInsets.only(top: 16, bottom: 8),
           child:
@@ -242,7 +249,13 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
               Text(s.t('stripe.warn.left_body_links')),
               how(s.t('stripe.warn.left_links_how')),
               for (final kept in links) group(kept, _linkRows(kept)),
+              if (_used.songLinks && links.any(_songsWithoutIds)) ...[
+                Text(s.t('stripe.warn.left_songs_mixed')),
+                const SizedBox(height: 8),
+              ],
               Text(s.t('stripe.warn.left_links_off'), style: detail),
+              const SizedBox(height: 8),
+              otherAccount,
               if (hooks.isNotEmpty) const SizedBox(height: 20),
             ],
             if (hooks.isNotEmpty) ...[
@@ -256,8 +269,7 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
               ],
             ],
             const SizedBox(height: 8),
-            Text(s.t('stripe.warn.left_other_account'), style: detail),
-            const SizedBox(height: 8),
+            if (links.isEmpty) ...[otherAccount, const SizedBox(height: 8)],
             Text(s.t('stripe.warn.left_keep'), style: detail),
           ],
         ),

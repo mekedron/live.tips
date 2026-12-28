@@ -10,9 +10,11 @@ import 'package:live_tips/app.dart';
 import 'package:live_tips/core/stripe_onboarding.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/stripe/stripe_clean_up.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
+import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/onboarding/profile_pick_screen.dart';
@@ -20,13 +22,60 @@ import 'package:live_tips/features/onboarding/welcome_screen.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_clean_up_list.dart';
+import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_leftovers.dart';
+import 'package:live_tips/state/venue_providers.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
 import 'stripe_world.dart';
+
+/// The bands of an account whose server has not answered yet.
+class _Unheard extends FirestoreRepository {
+  _Unheard({
+    required super.db,
+    required super.local,
+    required super.resolveSecure,
+    super.onChanged,
+  }) : super(uid: StripeWorld.uid);
+
+  bool silent = true;
+  Map<String, Map<String, dynamic>>? _held;
+
+  @override
+  void applyBandsSnapshot(Map<String, Map<String, dynamic>> docs,
+      {required bool fromCache}) {
+    if (silent) {
+      _held = docs;
+    } else {
+      super.applyBandsSnapshot(docs, fromCache: fromCache);
+    }
+  }
+
+  void answer() {
+    silent = false;
+    applyBandsSnapshot(_held!, fromCache: false);
+  }
+}
+
+class _Switch extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  // ignore: use_setters_to_change_properties
+  void turn(bool on) => state = on;
+}
+
+class _Live extends LiveSessionController {
+  @override
+  LiveState? build() => null;
+
+  // ignore: use_setters_to_change_properties
+  void put(LiveState? next) => state = next;
+}
 
 class _Account extends AccountService {
   @override
@@ -133,10 +182,9 @@ void main() {
       KeptLeftovers but({
         Set<String> links = const {},
         Set<String> hooks = const {},
-        Set<String> bands = const {},
       }) =>
           kept.without(StripeInUse(
-              links: links, webhooks: hooks, bandsWithSongLinks: bands));
+              links: links, webhooks: hooks, songLinks: true));
 
       expect(but(links: {'other'}, hooks: {'we_9'}), same(kept));
       expect(but(links: {'plink_tip'}).tipLinkId, isNull);
@@ -150,21 +198,13 @@ void main() {
       expect(
           but(links: {'plink_tip', 'plink_song'}, hooks: {'we_1'}).left.isEmpty,
           isTrue);
-      expect(but(bands: {'Neon Foxes'}), same(kept),
-          reason: 'it knows its own songs');
     });
 
-    test('of the version before cannot tell its songs from new ones', () {
+    test('of the version before goes with its tip link', () {
       const kept = KeptLeftovers('plink_tip',
           StripeLeftovers(bandName: 'Neon Foxes', links: true, songs: 3),
           uid: null);
-      final other =
-          kept.without(const StripeInUse(bandsWithSongLinks: {'Two'}));
-      expect(other.left.songs, 3);
-      final again =
-          kept.without(const StripeInUse(bandsWithSongLinks: {'Neon Foxes'}));
-      expect(again.left.songs, 0);
-      expect(again.tipLinkId, 'plink_tip');
+      expect(kept.without(const StripeInUse(songLinks: true)), same(kept));
       expect(kept.without(const StripeInUse(links: {'plink_tip'})).left.isEmpty,
           isTrue);
     });
@@ -451,12 +491,107 @@ void main() {
     expect(open, findsNothing);
   });
 
+  /// The card alone, below what opens the list by itself.
+  Future<void> startCard(WidgetTester tester, StripeDevice device) async {
+    tester.view.physicalSize = const Size(700, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: device.container,
+      child: MaterialApp(
+        localizationsDelegates: kTestL10nDelegates,
+        theme: buildLightTheme(),
+        home: const StripeLeftoversHost(
+            child: Scaffold(body: StripeCleanUpCard())),
+      ),
+    ));
+    await settle(tester);
+  }
+
+  testWidgets('nothing shows before the account has loaded, then the list and '
+      'the card', (tester) async {
+    final w = StripeWorld();
+    late StripeDevice phone;
+    late _Unheard bands;
+    await tester.runAsync(() async {
+      await w.addBand(link: 'plink_tip');
+      phone = await w.device(also: [
+        accountDataRepositoryProvider.overrideWith((ref) => bands = _Unheard(
+              db: w.db,
+              local: ref.watch(localStoreProvider),
+              resolveSecure: () => ref.read(secureStoreProvider),
+              onChanged: () => ref.read(repoRevisionProvider.notifier).bump(),
+            )),
+      ]);
+      await phone.local.keepStripeLeftovers(
+          const KeptLeftovers('plink_tip', full, uid: StripeWorld.uid));
+    });
+    await startCard(tester, phone);
+    expect(bands.isWarm, isFalse);
+    expect(phone.container.read(stripeLeftoversProvider), hasLength(1));
+    expect(done, findsNothing);
+    expect(open, findsNothing);
+
+    bands.answer();
+    await settle(tester);
+    expect(done, findsOneWidget);
+    expect(find.text('Request — Lost Song'), findsOneWidget);
+    expect(find.textContaining('Tips —'), findsNothing, reason: 'it is in use');
+    await tap(tester, later);
+    expect(open, findsOneWidget);
+  });
+
+  testWidgets('the card is hidden during a set, in the demo and on a venue '
+      'device', (tester) async {
+    final w = StripeWorld();
+    final live = _Live();
+    final venue = NotifierProvider<_Switch, bool>(_Switch.new);
+    late StripeDevice phone;
+    await tester.runAsync(() async {
+      await w.addBand();
+      phone = await w.device(also: [
+        liveSessionProvider.overrideWith(() => live),
+        venueModeActiveProvider.overrideWith((ref) => ref.watch(venue)),
+      ]);
+      await phone.local.keepStripeLeftovers(
+          const KeptLeftovers('plink_tip', full, uid: null, later: true));
+    });
+    await startCard(tester, phone);
+    final app = phone.container.read(appStateProvider.notifier);
+    final set = LiveState(
+      session: LiveSession(
+        id: 'ses_1',
+        startedAt: DateTime(2026),
+        currency: 'eur',
+        goalMinor: 1000,
+      ),
+    );
+    for (final (name, hide, back) in [
+      ('a set', () => live.put(set), () => live.put(null)),
+      ('the demo', app.enterDemo, app.exitDemo),
+      (
+        'a venue device',
+        () => phone.container.read(venue.notifier).turn(true),
+        () => phone.container.read(venue.notifier).turn(false),
+      ),
+    ]) {
+      expect(open, findsOneWidget, reason: 'before $name');
+      hide();
+      await settle(tester);
+      expect(open, findsNothing, reason: name);
+      back();
+      await settle(tester);
+    }
+    expect(open, findsOneWidget);
+  });
+
   group('the list itself:', () {
-    Future<void> show(WidgetTester tester, List<KeptLeftovers> left) async {
+    Future<StripeWorld> show(WidgetTester tester, List<KeptLeftovers> left,
+        {Map<String, dynamic>? settings, String name = 'Neon Foxes'}) async {
       final w = StripeWorld();
       late StripeDevice phone;
       await tester.runAsync(() async {
-        await w.addBand();
+        await w.addBand(name: name, settings: settings);
         phone = await w.device();
       });
       await start(tester, phone);
@@ -464,7 +599,59 @@ void main() {
           tester.element(find.byType(Scaffold).first), left,
           deleted: true));
       await settle(tester);
+      return w;
     }
+
+    const old = KeptLeftovers('plink_tip',
+        StripeLeftovers(bandName: 'Neon Foxes', links: true, songs: 3),
+        uid: null);
+    final oldSongs = find.text('Song links: 3');
+    final mixed = find.textContaining('Old song links may still be on too.');
+
+    testWidgets('song links of an older list are a row while no profile has '
+        'any', (tester) async {
+      final w = await show(tester, const [old]);
+      expect(oldSongs, findsOneWidget);
+      expect(mixed, findsNothing);
+
+      // Another device gives songs a price while the list is open.
+      await tester.runAsync(() => w.bandDoc().set(
+          {'bandSettings': _songs({'plink_new': 'New Song'})},
+          SetOptions(merge: true)));
+      await settle(tester);
+      expect(oldSongs, findsNothing);
+      expect(mixed, findsOneWidget);
+    });
+
+    testWidgets('next to the song links of a profile with any name they are '
+        'only a line', (tester) async {
+      await show(tester, const [old],
+          name: 'Neon Foxes Duo', settings: _songs({'plink_new': 'New Song'}));
+      expect(find.text('Tips — Neon Foxes'), findsOneWidget);
+      expect(oldSongs, findsNothing);
+      expect(mixed, findsOneWidget);
+    });
+
+    testWidgets('a list that names its songs has no such line', (tester) async {
+      await show(tester, const [KeptLeftovers('plink_tip', full, uid: null)],
+          settings: _songs({'plink_new': 'New Song'}));
+      expect(find.text('Request — Lost Song'), findsOneWidget);
+      expect(mixed, findsNothing);
+    });
+
+    testWidgets('the help for another Stripe account is by the links',
+        (tester) async {
+      await show(tester, const [KeptLeftovers('plink_tip', full, uid: null)]);
+      final help = find.textContaining("Stripe doesn't show it?");
+      final off = find.textContaining('already off');
+      final reports = find.text("Stripe's reports to live.tips");
+      double y(Finder what) => tester.getTopLeft(what).dy;
+      expect(y(help), greaterThan(y(off)));
+      expect(y(help), lessThan(y(reports)));
+      expect(find.textContaining('next to "Edit destination"'), findsOneWidget);
+      expect(find.textContaining('Do not delete anything there.'),
+          findsOneWidget);
+    });
 
     testWidgets('five songs of thirty, then all of them', (tester) async {
       await show(tester, [
@@ -499,6 +686,14 @@ void main() {
       expect(
           find.textContaining('delete only the one that ends in 12345678.'),
           findsOneWidget);
+      expect(find.textContaining('next to "Edit destination"'), findsOneWidget);
+      expect(find.textContaining('Do not delete anything'), findsNothing,
+          reason: 'here Stripe opens a list on purpose');
+      expect(
+          tester.getTopLeft(find.textContaining("Stripe doesn't show it?")).dy,
+          greaterThan(tester
+              .getTopLeft(find.text("Stripe's reports to live.tips"))
+              .dy));
       expect(find.text('In Stripe: https://tip.live.tips/…12345678'),
           findsOneWidget);
     });
