@@ -36,6 +36,11 @@ Future<void> useEmulators(FirebaseAuth auth, FirebaseFirestore db) async {
   db.useFirestoreEmulator(host, 8080 + _kPortOffset);
 }
 
+/// Where Firestore's server answers [path] over plain HTTP.
+Uri firestoreUri(String path) => kEmulatorHost == null
+    ? Uri.https('firestore.googleapis.com', '/$path')
+    : Uri.http('$kEmulatorHost:${8080 + _kPortOffset}', '/$path');
+
 /// Where the callable [name] of [projectId] answers.
 Uri callableUri(String projectId, String name) => kEmulatorHost == null
     ? Uri.https('$kFunctionsRegion-$projectId.cloudfunctions.net', '/$name')
