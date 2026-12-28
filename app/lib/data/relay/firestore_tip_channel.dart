@@ -39,6 +39,7 @@ class FirestoreTipChannel implements TipChannel {
     required String secret,
     FirestoreRedialer? redialer,
     PendingTipsWatch? watch,
+    Stream<void>? listenersEnded,
     Duration? Function(int attempt)? backoff,
   })  : _db = db,
         _auth = auth,
@@ -47,6 +48,7 @@ class FirestoreTipChannel implements TipChannel {
         _secret = secret,
         _redialer = redialer,
         _watch = watch,
+        _listenersEnded = listenersEnded,
         _backoff = backoff ?? defaultBackoff {
     // The internet is back: a retry of ours that still waits need not.
     redialer?.onRedialed = () {
@@ -61,6 +63,10 @@ class FirestoreTipChannel implements TipChannel {
   final String _secret;
   final FirestoreRedialer? _redialer;
   final PendingTipsWatch? _watch;
+
+  /// Fires when [_db] was stopped, which tells its listeners nothing.
+  final Stream<void>? _listenersEnded;
+  StreamSubscription<void>? _endedSub;
   final Duration? Function(int attempt) _backoff;
 
   final _tips = StreamController<Tip>.broadcast();
@@ -97,6 +103,7 @@ class FirestoreTipChannel implements TipChannel {
   void start() {
     if (_started || _disposed) return;
     _started = true;
+    _endedSub = _listenersEnded?.listen((_) => reconnectNow());
     unawaited(_attach());
   }
 
@@ -308,6 +315,7 @@ class FirestoreTipChannel implements TipChannel {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    unawaited(_endedSub?.cancel());
     _redialer?.dispose();
     _retryTimer?.cancel();
     _retryTimer = null;
