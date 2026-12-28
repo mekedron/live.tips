@@ -900,7 +900,7 @@ void main() {
     /// Bands A and B of one account whose database can fall silent or refuse.
     /// A is open.
     Future<({StripeWorld w, StripeDevice d, _Database db})> two(
-        {AccountSessions? sessions}) async {
+        {AccountSessions? sessions, List<Override> more = const []}) async {
       final w = StripeWorld()
         ..stripe.allow(keyA, account: 'A')
         ..stripe.allow(keyB, account: 'B');
@@ -909,6 +909,7 @@ void main() {
       final db = _Database();
       final d = await w.device(
           sessions: sessions, registry: _Registry(db, w.db), also: [
+        ...more,
         accountDataRepositoryProvider.overrideWith((ref) {
           final uid = ref.watch(
               accountsDirectoryProvider.select((d) => d.activeAccountId));
@@ -1054,7 +1055,10 @@ void main() {
 
     test('refuses the songs of an account that is deleted meanwhile: their '
         'links go', () async {
-      final (:w, :d, :db) = await two();
+      final signOut = Completer<bool>();
+      final (:w, :d, :db) = await two(more: [
+        leaveAccountProvider.overrideWithValue((_) => signOut.future),
+      ]);
       final tipLink = d.app.tipJar!.paymentLinkId;
       final data = d.container.read(accountDataRepositoryProvider);
       const next = SongRequestSettings(
@@ -1072,11 +1076,85 @@ void main() {
       unawaited(expectLater(saving, throwsStateError));
       await pumpEventQueue();
       expect(active(w, 'A'), hasLength(2));
-      d.container.read(leavingAccountsProvider).add(StripeWorld.uid);
+      unawaited(d.stripe.leaveAccount(StripeWorld.uid));
+      await pumpEventQueue();
       db.refuse();
       await pumpEventQueue();
       expect(active(w, 'A'), [tipLink]);
+      signOut.complete(false);
     });
+
+    for (final (what, deleted) in [
+      ('this device is signed out from another one', false),
+      ('the account is deleted', true),
+    ]) {
+      final then = deleted ? 'no new link stays on' : 'the band can use its link';
+
+      testWidgets('confirms the link of "Done" while $what: $then',
+          (tester) async {
+        final signOut = Completer<bool>();
+        final (:w, :d, :db) = (await tester.runAsync(() => two(more: [
+              leaveAccountProvider.overrideWithValue((_) => signOut.future),
+            ])))!;
+        final old = d.app.tipJar!.paymentLinkId;
+        await openPage(tester, d, const JarSetupScreen(recreate: true));
+        await tester.tap(find.byType(LtPrimaryButton));
+        await turns(tester);
+        db.silent = true;
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+        unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        await turns(tester);
+        db.answer();
+        await turns(tester);
+        final link = ((await w.bandData())['tipJar'] as Map)['paymentLinkId'];
+        expect(link, isNot(old));
+        expect(active(w, 'A'), deleted ? isNot(contains(link)) : [link]);
+        signOut.complete(false);
+        await turns(tester);
+      });
+
+      test('a song price is changed while $what: $then', () async {
+        final signOut = Completer<bool>();
+        final (:w, :d, db: _) = await two(more: [
+          leaveAccountProvider.overrideWithValue((_) => signOut.future),
+        ]);
+        final tipLink = d.app.tipJar!.paymentLinkId;
+        final data = d.container.read(accountDataRepositoryProvider);
+        final app = d.container.read(appStateProvider.notifier);
+        SongRequestSettings songs() => data.readBandSettings(a).songRequests;
+        Future<void> save(SongRequestSettings next) => d.stripe.syncSongLinks(
+            d.container.read(stripeRequestsFactoryProvider)(), data, a,
+            previousSongs: songs().songs,
+            next: next,
+            save: (songs) =>
+                app.saveSongRequests(data, a, next.copyWith(songs: songs)));
+        await save(const SongRequestSettings(enabled: true, methods: [
+          'stripe'
+        ], songs: [
+          SongEntry(id: 'sng_a', title: 'Blackbird', priceMinor: 500)
+        ]));
+        final here = Completer<void>(), go = Completer<void>();
+        w.stripe.onRequest = (path) async {
+          if (path != 'payment_links' || here.isCompleted) return;
+          here.complete();
+          await go.future;
+        };
+        final saving = save(songs()
+            .copyWith(songs: [songs().songs.single.copyWith(priceMinor: 900)]));
+        await here.future;
+        unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        await pumpEventQueue();
+        go.complete();
+        await saving;
+        await pumpEventQueue();
+        final song = songs().songs.single.stripe!;
+        expect(song.priceMinor, deleted ? 500 : 900);
+        expect(active(w, 'A'),
+            unorderedEquals([tipLink, if (!deleted) song.paymentLinkId]));
+        signOut.complete(false);
+      });
+    }
 
     test('takes the link and refuses the name: the band keeps the new link',
         () async {

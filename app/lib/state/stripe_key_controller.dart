@@ -1457,18 +1457,21 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     await _afterDisconnect(repo, bandId);
   }
 
-  /// A key that is being connected right now is not saved for them any more, or
-  /// removed again.
-  late final _leaving = ref.read(leavingAccountsProvider);
+  /// Accounts the app is leaving. A key that is being connected right now is
+  /// not saved for them any more, or removed again.
+  final _leaving = <String>{};
 
   /// The server did delete account [uid]: the app leaves it like after a normal
   /// deletion. Not [deleted]: the artist signed this device out of it.
   Future<void> leaveAccount(String uid, {bool deleted = true}) async {
+    final gone = ref.read(goneAccountsProvider);
     _leaving.add(uid);
+    if (deleted) gone.add(uid);
     try {
       await _leaveAccount(uid, deleted);
     } finally {
       _leaving.remove(uid);
+      gone.remove(uid);
     }
   }
 
@@ -1716,10 +1719,11 @@ class StripeTipLinkOff implements Exception {
 final stripeRepairDelayProvider =
     Provider<Duration>((ref) => const Duration(seconds: 3));
 
-/// The accounts the app is leaving right now, which [StripeKeyController
-/// .leaveAccount] fills. Not the controller itself: [AppStateNotifier] cannot
-/// read what listens to it.
-final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
+/// The deleted accounts that [StripeKeyController.leaveAccount] is leaving
+/// right now. One this device is only signed out of is not among them: its bands
+/// stand, and use their links. Not in the controller itself: [AppStateNotifier]
+/// cannot read what listens to it.
+final goneAccountsProvider = Provider<Set<String>>((ref) => {});
 
 /// How long a connect waits for the acceptance of the terms to be written.
 final termsWritePatienceProvider =
