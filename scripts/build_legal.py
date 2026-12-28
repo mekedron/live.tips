@@ -73,6 +73,16 @@ def load_doc(name, codes, default):
     return langs, warnings
 
 
+def scrollable_tables(html):
+    """Put every table into the .table-scroll box of blog.css.
+
+    The columns of a long-worded language do not fit a phone, and a table that
+    does not fit widens the whole page. In the box it scrolls by itself.
+    """
+    return (html.replace("<table>", '<div class="table-scroll"><table>')
+            .replace("</table>", "</table></div>"))
+
+
 def build(out_dir, base, ctx):
     """Render every document in every locale. Returns (sitemap_urls, warnings, count)."""
     default, locales, codes = ctx["default"], ctx["locales"], ctx["codes"]
@@ -108,7 +118,8 @@ def build(out_dir, base, ctx):
             fm, body = langs.get(code, langs[default])
 
             # A fresh parser per page: markdown.Markdown is stateful across calls.
-            html_body = markdown.Markdown(extensions=MD_EXTENSIONS).convert(body)
+            html_body = scrollable_tables(
+                markdown.Markdown(extensions=MD_EXTENSIONS).convert(body))
 
             # The language switcher keeps you on the SAME document, not the home
             # page — someone reading the privacy policy in English who switches to
