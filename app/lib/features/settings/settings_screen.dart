@@ -282,7 +282,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: app.displayName.isEmpty
                     ? s.t('settings.main.your_profile_fallback')
                     : app.displayName,
-                subtitle: s.t('settings.main.account_details_subtitle'),
+                subtitle: s.t(newFlow
+                    ? 'start.details.row'
+                    : 'settings.main.account_details_subtitle'),
                 chevron: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -304,7 +306,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ),
       // ----------------------------------------------- payment methods ---
-      if (!app.demo && hasProfile)
+      // Nothing to show where no way works, as in Turkey.
+      if (!app.demo && hasProfile && (!newFlow || waysOf(app).isNotEmpty))
         LtRowGroup(
           header: s.t('settings.main.payment_methods_header'),
           children: [

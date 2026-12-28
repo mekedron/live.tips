@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/fx_source.dart';
@@ -337,8 +338,15 @@ class AppState {
     return effectiveRelayJar?.artistName ?? '';
   }
 
+  /// Without a tip link and a tip page it is the one of the profile's country.
+  /// Dollars for a profile that was never asked for one.
   String get currency =>
-      effectiveTipJar?.currency ?? effectiveRelayJar?.currency ?? 'usd';
+      effectiveTipJar?.currency ??
+      effectiveRelayJar?.currency ??
+      switch (activeAccount?.country) {
+        null => 'usd',
+        final country => currencyOfCountry(country),
+      };
 
   /// Whether these details change something at Stripe: what fans see on the
   /// payment page is written there.

@@ -5,6 +5,13 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/countries.dart';
+import 'package:live_tips/core/currencies.dart';
+import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/fx_rates.dart';
+import 'package:live_tips/features/stripe/stripe_widgets.dart';
+import 'package:live_tips/l10n/app_localizations.dart';
+import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
@@ -81,6 +88,104 @@ void main() {
       expect(countryFromLocales(const [Locale('en')]), isNull);
       expect(countryFromLocales(const [Locale('es', '419')]), isNull);
     });
+  });
+
+  group('the country the artist is in', () {
+    const american = [Locale('en', 'US')];
+    for (final (zone, country) in [
+      ('Europe/Helsinki', 'FI'),
+      ('America/Chicago', 'US'),
+      // The old name, which Chrome reports.
+      ('Asia/Calcutta', 'IN'),
+      ('Europe/Kiev', 'UA'),
+      ('Europe/Mariehamn', 'FI'),
+      // These name no country, so the region has to do.
+      ('UTC', 'US'),
+      ('Etc/GMT-2', 'US'),
+      ('', 'US'),
+      (null, 'US'),
+    ]) {
+      test('"English (US)" with the time of $zone', () {
+        expect(countryOfPhone(american, zone), country);
+      });
+    }
+    test('neither says', () {
+      expect(countryOfPhone(const [Locale('en')], 'UTC'), isNull);
+    });
+    test('Kosovo, which has the time zone of Serbia', () {
+      expect(countryOfPhone(const [Locale('sq', 'XK')], 'Europe/Belgrade'),
+          'XK');
+    });
+  });
+
+  group('every currency an artist can be paid in', () {
+    for (final currency in {...kStripeCountries.values}) {
+      test(currency, () {
+        expect(kNewFlowCurrencies, contains(currency));
+        expect(kCurrencyNames, contains(currency));
+        expect(FxRates.builtin().supports(currency), isTrue);
+      });
+    }
+    test('the list of today\'s artists is as it was', () {
+      expect(kSupportedCurrencies, hasLength(22));
+      expect(kSupportedCurrencies, isNot(contains('thb')));
+      expect(kSupportedCurrencies, isNot(contains('myr')));
+    });
+  });
+
+  group('cards added from Settings', () {
+    const uid = 'uid_test';
+
+    Future<String> currencyFor(String? country, {required bool signedIn}) async {
+      final band = BandAccount(
+          id: 'acc_f', name: 'Foxes', createdAtMs: 7, country: country);
+      final store = await seededStore();
+      final db = FakeFirebaseFirestore();
+      if (signedIn) {
+        await store.saveAccountsDirectory(const AccountsDirectory(
+          accounts: [
+            AppAccount(id: uid, name: 'Casey', kind: AccountKind.google),
+          ],
+          activeAccountId: uid,
+        ));
+        await db.doc('users/$uid/bands/acc_f').set(band.toJson());
+      } else {
+        await store.saveAccountsRegistry(
+            AccountsRegistry(accounts: [band], activeId: 'acc_f'));
+      }
+      final c = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(store),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        initialApiKeyProvider.overrideWithValue(null),
+        authServiceProvider.overrideWithValue(FakeAuthService(
+            user: signedIn
+                ? const AuthUser(uid: uid, kind: AccountKind.google)
+                : null)),
+        firestoreProvider.overrideWithValue(db),
+      ]);
+      addTearDown(c.dispose);
+      c.listen(appStateProvider, (_, _) {});
+      await pumpEventQueue();
+      final app = c.read(appStateProvider);
+      expect(app.accountId, 'acc_f');
+      expect(app.demo, isFalse);
+      return tipPageDraft(
+              await AppLocalizations.load(const Locale('en')), app)
+          .currency;
+    }
+
+    for (final (who, signedIn) in [
+      ('a profile on the phone', false),
+      ('a signed-in artist', true),
+    ]) {
+      test('$who: the currency of the country', () async {
+        expect(await currencyFor('FI', signedIn: signedIn), 'eur');
+        expect(await currencyFor('TH', signedIn: signedIn), 'thb');
+      });
+      test('$who, never asked for a country: dollars as before', () async {
+        expect(await currencyFor(null, signedIn: signedIn), 'usd');
+      });
+    }
   });
 
   test('English puts "the" where it belongs', () {

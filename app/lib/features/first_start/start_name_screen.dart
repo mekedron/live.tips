@@ -53,8 +53,8 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
         widget.createsProfile ? null : ref.read(appStateProvider).activeAccount;
     _name.text = open?.name ?? '';
     _country = open?.country ??
-        countryFromLocales(
-            WidgetsBinding.instance.platformDispatcher.locales);
+        countryOfPhone(WidgetsBinding.instance.platformDispatcher.locales,
+            ref.read(timeZoneProvider));
   }
 
   @override
@@ -100,6 +100,7 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
       }
       _pendingProfile = false;
     }
+    final before = ref.read(appStateProvider).activeAccount?.country;
     final draft = ref.read(onboardingDraftProvider) ?? const OnboardingDraft();
     ref.read(onboardingDraftProvider.notifier).set(draft.copyWith(
           name: name,
@@ -112,6 +113,7 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
       name,
       country: country,
     );
+    await setFirstGoal(ref, before: before, country: country);
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
     unawaited(_next(country));
@@ -139,8 +141,6 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final language = s.locale.languageCode;
-    final country = _country;
     return StartPage(
       top: [
         StartHeading(s.t('start.name.title')),
@@ -165,26 +165,9 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
           onSubmitted: (_) => unawaited(_continue()),
         ),
         const SizedBox(height: 14),
-        LtCard(
+        CountryRow(
+          country: _country,
           onTap: () => unawaited(_chooseCountry()),
-          child: StartRow(
-            icon: Icons.public_rounded,
-            soft: false,
-            title: country == null
-                ? s.t('start.country.choose')
-                : waysToGetTipped(country).isEmpty
-                    // Nothing is paid out there, so there is no currency.
-                    ? countryName(country, language)
-                    : s.t('start.country.row', {
-                        'country': countryName(country, language),
-                        'currency':
-                            currencyInWords(currencyOfCountry(country), language),
-                      }),
-            body: s.t(country == null
-                ? 'start.country.choose_body'
-                : 'start.country.change'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-          ),
         ),
       ],
       bottom: [

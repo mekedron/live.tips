@@ -9,6 +9,7 @@ import 'package:live_tips/features/first_start/choose_way_screen.dart';
 import 'package:live_tips/features/first_start/no_way_screen.dart';
 import 'package:live_tips/features/first_start/practice_tip_screen.dart';
 import 'package:live_tips/features/first_start/qr_ready_screen.dart';
+import 'package:live_tips/features/first_start/start_flow.dart';
 import 'package:live_tips/features/first_start/start_name_screen.dart';
 import 'package:live_tips/features/first_start/start_welcome_screen.dart';
 import 'package:live_tips/features/first_start/way_field_screen.dart';
@@ -23,6 +24,7 @@ import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/onboarding_draft.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/widgets/qr_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
@@ -61,6 +63,7 @@ void main() {
   Future<ProviderContainer> start(
     WidgetTester tester, {
     String? region = 'FI',
+    String? timeZone,
     NewFlow release = NewFlow.everyone,
     Size size = upright,
     FakeCallables? calls,
@@ -76,6 +79,7 @@ void main() {
       newFlowReleaseProvider.overrideWithValue(release),
       relayClientProvider.overrideWithValue(fakeRelayClient(calls ?? backend())),
       stageCapabilityProvider.overrideWithValue(false),
+      timeZoneProvider.overrideWithValue(timeZone),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -108,8 +112,8 @@ void main() {
 
   /// A finished Revolut start, on the QR code screen.
   Future<ProviderContainer> toQrCode(WidgetTester tester,
-      {FakeCallables? calls}) async {
-    final container = await start(tester, calls: calls);
+      {FakeCallables? calls, Size size = upright}) async {
+    final container = await start(tester, calls: calls, size: size);
     await answerName(tester);
     await passPractice(tester);
     await tap(tester, 'Revolut');
@@ -138,10 +142,17 @@ void main() {
 
     // The tip falls by itself, into an empty jar.
     expect(find.text('Practice'), findsOneWidget);
+    expect(find.textContaining('comes in a moment', findRichText: true),
+        findsOneWidget);
+    expect(find.textContaining('was only practice', findRichText: true),
+        findsNothing,
+        reason: 'the stage still waits for the first tip');
     expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light,
         reason: 'the clock stays readable on the dark stage');
     await tester.pump(const Duration(seconds: 2));
     expect(find.textContaining('Anna'), findsWidgets);
+    expect(find.textContaining('was only practice', findRichText: true),
+        findsOneWidget);
     expect(find.text('€5'), findsWidgets);
     await tap(tester, 'One more practice tip');
     expect(find.text('€10'), findsWidgets);
@@ -261,6 +272,56 @@ void main() {
     expect(accounts.single.country, 'DE');
   });
 
+  testWidgets('"English (US)" with the time of Helsinki: Finland',
+      (tester) async {
+    await start(tester, region: 'US', timeZone: 'Europe/Helsinki');
+    await tap(tester, 'Get started');
+    expect(find.text('Finland, euro'), findsOneWidget);
+  });
+
+  testWidgets('the country list: what begins with the letters comes first',
+      (tester) async {
+    await start(tester, region: null);
+    await tap(tester, 'Get started');
+    await tap(tester, 'Choose your country');
+    await tester.enterText(find.byType(TextField), 'fr');
+    await tester.pumpAndSettle();
+    double at(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(at('France'), lessThan(at('Central African Republic')));
+  });
+
+  testWidgets('the first goal is the one of the practice tip, in the currency',
+      (tester) async {
+    final container = await start(tester, region: 'HU');
+    int goal() => container.read(appStateProvider).band.lastGoalMinor;
+    await answerName(tester);
+    await tester.pump(const Duration(seconds: 2));
+    expect(goal(), practiceAmount('huf') * 20);
+
+    // Another country before anything is set up: the goal goes with it.
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Hungary, Hungarian forint');
+    await tester.enterText(find.byType(TextField), 'pola');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Poland');
+    await tap(tester, 'Continue');
+    await tester.pump(const Duration(seconds: 2));
+    expect(goal(), practiceAmount('pln') * 20);
+
+    // A goal of the artist's own stays.
+    final notifier = container.read(appStateProvider.notifier);
+    await notifier.updateBand(container
+        .read(appStateProvider)
+        .band
+        .copyWith(lastGoalMinor: 12300));
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Continue');
+    await tester.pump(const Duration(seconds: 2));
+    expect(goal(), 12300);
+  });
+
   testWidgets('a phone without a region: the artist chooses the country',
       (tester) async {
     await start(tester, region: null);
@@ -291,6 +352,12 @@ void main() {
     await passPractice(tester);
     await tap(tester, 'Not now');
     expect(find.byType(SetupHomeScreen), findsOneWidget);
+    double width(String label) => tester
+        .getSize(find.ancestor(
+            of: find.text(label),
+            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)))
+        .width;
+    expect(width('Set up tips'), width('See the stage'));
     expect(find.text('Choose how fans pay you. Then they can scan and tip.'),
         findsOneWidget);
 
@@ -313,6 +380,8 @@ void main() {
                 : null));
     expect(find.text('Your QR code is not ready yet'), findsOneWidget);
     expect(find.textContaining('quota'), findsNothing);
+    expect(find.textContaining('as long as you keep live.tips open'),
+        findsOneWidget);
     expect(find.text('Your QR code is ready'), findsNothing);
 
     refusing = false;
@@ -443,6 +512,45 @@ void main() {
     await tap(tester, 'Get started');
     expect(find.byType(OnboardingDetailsScreen), findsOneWidget);
     expect(find.text('Finland, euro'), findsNothing);
+  });
+
+  group('the QR code screen on a phone', () {
+    for (final (what, size) in [
+      ('upright', const Size(390, 664)),
+      ('sideways', const Size(844, 340)),
+    ]) {
+      testWidgets('$what: the way on is in sight and stays there',
+          (tester) async {
+        await toQrCode(tester, size: size);
+        void inSight() {
+          expect(find.text('Go live').hitTestable(), findsOneWidget);
+          expect(find.text('Later, go to Home').hitTestable(), findsOneWidget);
+        }
+
+        inSight();
+        expect(tester.getSize(find.byType(AppBar)).height, 0,
+            reason: 'nothing is in the bar at the top');
+        final before = tester.getTopLeft(find.text('Go live'));
+        await tester.drag(find.byType(QrBlock), const Offset(0, -250));
+        await tester.pumpAndSettle();
+        inSight();
+        expect(tester.getTopLeft(find.text('Go live')), before);
+        expect(find.text('Print').hitTestable(), findsOneWidget);
+      });
+    }
+
+    testWidgets('sideways: the whole code with the name, and no tick',
+        (tester) async {
+      await toQrCode(tester, size: const Size(844, 340));
+      expect(find.byIcon(Icons.check_rounded), findsNothing);
+      final code = tester.getRect(find.byType(QrBlock));
+      expect(code.top, greaterThanOrEqualTo(0));
+      expect(tester.getRect(find.text(name)).bottom, lessThanOrEqualTo(340));
+      final title = tester.getRect(find.text('Your QR code is ready'));
+      expect(title.left, greaterThan(code.right));
+      expect(title.bottom,
+          lessThan(tester.getRect(find.text('Go live')).top));
+    });
   });
 
   group('every screen fits', () {

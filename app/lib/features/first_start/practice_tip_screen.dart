@@ -71,7 +71,7 @@ class _PracticeTipScreenState extends ConsumerState<PracticeTipScreen> {
   }
 
   LiveSession _emptySession() {
-    final goal = practiceAmount(widget.currency) * 20;
+    final goal = practiceGoal(widget.currency);
     return LiveSession(
       id: 'practice',
       startedAt: DateTime.now(),
@@ -229,7 +229,10 @@ class _PracticeTipScreenState extends ConsumerState<PracticeTipScreen> {
             ),
             const SizedBox(height: 6),
             BoldText(
-              s.t('start.practice.body'),
+              // Beside "Waiting for the first tip…" it has not been there yet.
+              s.t(_tips == 0
+                  ? 'start.practice.before'
+                  : 'start.practice.body'),
               size: 14,
               color: Colors.white.withValues(alpha: 0.85),
             ),
@@ -282,8 +285,10 @@ class _NumbersFit extends StatelessWidget {
       );
 }
 
-/// A usual small tip in [currency], in its smallest unit. The practice goal is
-/// twenty of them: 5 of 100 euro.
+/// The goal of the practice tip: twenty of them, 100 euro.
+int practiceGoal(String currency) => practiceAmount(currency) * 20;
+
+/// A usual small tip in [currency], in its smallest unit.
 int practiceAmount(String currency) {
   final major = switch (currency) {
     'jpy' => 500,

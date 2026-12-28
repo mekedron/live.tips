@@ -48,6 +48,8 @@ class SetSummaryDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.lt;
     final s = context.s;
+    // A phone held sideways: the rest scrolls under "Done".
+    final low = MediaQuery.sizeOf(context).height < 480;
     return Dialog(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -109,9 +111,10 @@ class SetSummaryDialog extends StatelessWidget {
                 ),
               ),
             ),
+            if (low) Divider(height: 1, thickness: 1, color: c.border),
             // Stays in sight on a phone held sideways.
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+              padding: EdgeInsets.fromLTRB(22, low ? 12 : 0, 22, 22),
               child: LtPrimaryButton(
                 label: s.t('live.done'),
                 onPressed: () => Navigator.of(context).pop(),

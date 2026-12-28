@@ -14,6 +14,8 @@ class StartPage extends StatelessWidget {
     this.actions,
     required this.top,
     this.bottom = const [],
+    this.pinned = false,
+    this.sideways,
   });
 
   final String? title;
@@ -24,6 +26,14 @@ class StartPage extends StatelessWidget {
   final List<Widget> top;
   final List<Widget> bottom;
 
+  /// Whether [bottom] stays in sight and only [top] scrolls. For a page that is
+  /// taller than a phone.
+  final bool pinned;
+
+  /// The two halves on a phone held sideways, where [top] and [bottom] are not
+  /// the right ones.
+  final ({List<Widget> left, List<Widget> right})? sideways;
+
   @override
   Widget build(BuildContext context) {
     // The size of the screen, not of what a keyboard leaves of it: the page
@@ -31,13 +41,22 @@ class StartPage extends StatelessWidget {
     final screen = MediaQuery.sizeOf(context);
     final beside =
         bottom.isNotEmpty && screen.height < 480 && screen.width >= 640;
+    final empty = !leading && title == null && actions == null;
     return Scaffold(
       appBar: AppBar(
+        // Without anything in it the bar only takes room.
+        toolbarHeight: empty ? 0 : null,
         automaticallyImplyLeading: leading,
         title: title == null ? null : Text(title!),
         actions: actions,
       ),
-      body: SafeArea(child: beside ? _beside() : _under()),
+      body: SafeArea(
+        child: beside
+            ? _beside()
+            : pinned
+                ? _pinned(context)
+                : _under(),
+      ),
     );
   }
 
@@ -67,23 +86,44 @@ class StartPage extends StatelessWidget {
         ),
       );
 
+  Widget _pinned(BuildContext context) {
+    Widget wide(EdgeInsets padding, List<Widget> children) => Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(padding: padding, child: _column(children)),
+          ),
+        );
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            child: wide(const EdgeInsets.fromLTRB(20, 16, 20, 20), top),
+          ),
+        ),
+        Divider(height: 1, thickness: 1, color: context.lt.border),
+        wide(const EdgeInsets.fromLTRB(20, 12, 20, 8), bottom),
+      ],
+    );
+  }
+
   /// A phone held sideways: what to tap stands next to the text, so that
   /// nobody has to scroll to find it.
   Widget _beside() => Row(
         children: [
           Expanded(
-            flex: 3,
+            flex: sideways == null ? 3 : 1,
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 8, 12, 20),
-              child: _column(top),
+              child: _column(sideways?.left ?? top),
             ),
           ),
           Expanded(
-            flex: 2,
+            flex: sideways == null ? 2 : 1,
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(12, 8, 20, 20),
-                child: _column(bottom),
+                child: _column(sideways?.right ?? bottom),
               ),
             ),
           ),

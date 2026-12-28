@@ -3,12 +3,58 @@ import 'package:flutter/material.dart';
 import '../../core/countries.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/lt_ui.dart';
+import 'start_widgets.dart';
 
 /// Lets the artist choose a country. Null when they leave it as it is.
 Future<String?> pickCountry(BuildContext context, {String? selected}) =>
     Navigator.of(context).push<String>(MaterialPageRoute(
       builder: (_) => _CountryPicker(selected: selected),
     ));
+
+/// The country of a profile, and the way to change it.
+class CountryRow extends StatelessWidget {
+  const CountryRow({
+    super.key,
+    required this.country,
+    required this.onTap,
+    this.withCurrency = true,
+  });
+
+  final String? country;
+  final VoidCallback onTap;
+
+  /// Whether the currency comes with the country. Not once it is a choice of
+  /// its own.
+  final bool withCurrency;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final language = s.locale.languageCode;
+    return LtCard(
+      onTap: onTap,
+      child: StartRow(
+        icon: Icons.public_rounded,
+        soft: false,
+        title: switch (country) {
+          null => s.t('start.country.choose'),
+          // Where nothing is paid out there is no currency.
+          final country when !withCurrency || waysToGetTipped(country).isEmpty =>
+            countryName(country, language),
+          final country => s.t('start.country.row', {
+              'country': countryName(country, language),
+              'currency': currencyInWords(currencyOfCountry(country), language),
+            }),
+        },
+        body: s.t(country == null
+            ? 'start.country.choose_body'
+            : 'start.country.change'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+      ),
+    );
+  }
+}
 
 class _CountryPicker extends StatefulWidget {
   const _CountryPicker({this.selected});
@@ -41,7 +87,14 @@ class _CountryPickerState extends State<_CountryPicker> {
                 // The English name finds it in every language.
                 _plain(kCountryNames[code]!).contains(wanted))
           (code: code, name: name),
-    ]..sort((a, b) => _plain(a.name).compareTo(_plain(b.name)));
+    ]..sort((a, b) {
+        final (first, second) = (_plain(a.name), _plain(b.name));
+        // "fr" means France before it means Central African Republic.
+        final begins = first.startsWith(wanted);
+        return begins == second.startsWith(wanted)
+            ? first.compareTo(second)
+            : (begins ? -1 : 1);
+      });
     return Scaffold(
       appBar: AppBar(title: Text(s.t('start.country.choose'))),
       body: SafeArea(

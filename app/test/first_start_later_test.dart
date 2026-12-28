@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/tip.dart';
@@ -13,6 +14,8 @@ import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/first_start/choose_way_screen.dart';
 import 'package:live_tips/features/first_start/qr_ready_screen.dart';
 import 'package:live_tips/features/first_start/set_summary_dialog.dart';
+import 'package:live_tips/features/first_start/practice_tip_screen.dart';
+import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
@@ -42,6 +45,12 @@ void main() {
     createdAtMs: 1,
   );
 
+  late FakeCallables calls;
+
+  AppState app(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+          .read(appStateProvider);
+
   Future<void> show(
     WidgetTester tester,
     Widget home, {
@@ -49,15 +58,30 @@ void main() {
     bool revolut = true,
     NewFlow release = NewFlow.everyone,
     ArtistKind? kind,
+    String? country,
+    Size size = const Size(600, 1600),
   }) async {
-    await tester.binding.setSurfaceSize(const Size(600, 1600));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    calls = FakeCallables({'updateJar': (_) => {'ok': true}});
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final store = await seededStore(accountValues: {
       if (cards) LocalStore.kTipJarBase: jsonEncode(tipJar.toJson()),
       if (revolut) LocalStore.kRelayJarBase: jsonEncode(page.toJson()),
     });
+    if (country != null) {
+      await store.saveAccountsRegistry(AccountsRegistry(accounts: [
+        BandAccount(
+            id: kTestAccountId,
+            name: 'The Midnight Foxes',
+            createdAtMs: 0,
+            country: country),
+      ], activeId: kTestAccountId));
+    }
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        relayClientProvider.overrideWithValue(fakeRelayClient(calls)),
         localStoreProvider.overrideWithValue(store),
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
         initialApiKeyProvider
@@ -81,6 +105,8 @@ void main() {
     testWidgets('lists what is set, and one row to add more', (tester) async {
       await show(tester, const SettingsScreen());
       expect(find.text('@foxy'), findsOneWidget);
+      expect(find.text('Name, country, currency and thank-you message'),
+          findsOneWidget);
       expect(find.text('MobilePay'), findsNothing);
       await tester.tap(find.text('Add a way to get tipped'));
       await tester.pumpAndSettle();
@@ -92,7 +118,95 @@ void main() {
       expect(find.text('Revolut'), findsOneWidget);
       expect(find.text('MobilePay'), findsOneWidget);
       expect(find.text('Monzo'), findsOneWidget);
+      expect(find.text('Name, currency and thank-you message'), findsOneWidget);
       expect(find.text('Add a way to get tipped'), findsNothing);
+    });
+  });
+
+  group('Settings without anything to show', () {
+    testWidgets('has no empty box where no way works', (tester) async {
+      await show(tester, const SettingsScreen(), revolut: false, country: 'TR');
+      expect(find.text('PAYMENT METHODS'), findsNothing);
+      expect(find.text('Payment methods'), findsNothing);
+      expect(find.text('Add a way to get tipped'), findsNothing);
+    });
+    testWidgets('keeps what is set there', (tester) async {
+      await show(tester, const SettingsScreen(), country: 'TR');
+      expect(find.text('@foxy'), findsOneWidget);
+    });
+  });
+
+  group('the country in "Profile details"', () {
+    Future<void> choose(WidgetTester tester, String row, String country) async {
+      await tester.tap(find.text(row));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, country);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(country).last);
+      await tester.pumpAndSettle();
+    }
+
+    // The screen closes after a save, so it needs one under it.
+    Widget door() => Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const AccountDetailsScreen())),
+            child: const Text('open'),
+          ),
+        );
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Save changes'));
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('before a way is set, the currency and the goal follow it',
+        (tester) async {
+      await show(tester, door(), revolut: false, country: 'US');
+      await open(tester);
+      expect(find.text('Currency'), findsNothing);
+      await choose(tester, 'United States, US dollar', 'Hungary');
+      expect(find.text('Hungary, Hungarian forint'), findsOneWidget);
+      await save(tester);
+      expect(find.byType(AccountDetailsScreen), findsNothing);
+      expect(app(tester).activeAccount!.country, 'HU');
+      expect(app(tester).currency, 'huf');
+      expect(app(tester).band.lastGoalMinor, practiceAmount('huf') * 20);
+    });
+
+    testWidgets('after that the ways and the currency stay', (tester) async {
+      await show(tester, door(), country: 'FI');
+      await open(tester);
+      expect(find.text('EUR — Euro'), findsOneWidget);
+      await choose(tester, 'Finland', 'Turkey');
+      expect(find.text('EUR — Euro'), findsOneWidget);
+      await save(tester);
+      expect(app(tester).activeAccount!.country, 'TR');
+      expect(app(tester).currency, 'eur');
+      expect(app(tester).relayJar!.revolutUsername, 'foxy');
+      expect(app(tester).band.lastGoalMinor, 10000);
+    });
+
+    testWidgets('can be named for a profile that was never asked',
+        (tester) async {
+      await show(tester, door(), revolut: false);
+      await open(tester);
+      await choose(tester, 'Choose your country', 'Finland');
+      expect(find.text('Finland, euro'), findsOneWidget);
+    });
+
+    testWidgets('is not there with the switch off', (tester) async {
+      await show(tester, door(), country: 'FI', release: NewFlow.off);
+      await open(tester);
+      expect(find.text('EUR — Euro'), findsOneWidget);
+      expect(find.textContaining('Finland'), findsNothing);
+      expect(find.text('Choose your country'), findsNothing);
     });
   });
 
@@ -204,6 +318,29 @@ void main() {
       expect(text('Check €5 in MobilePay.'), findsOneWidget);
       expect(text('in Stripe'), findsNothing);
     });
+
+    for (final (what, size, line) in [
+      ('sideways a line stands above "Done"', const Size(844, 340), 1),
+      ('upright there is none', const Size(390, 844), 0),
+    ]) {
+      testWidgets(what, (tester) async {
+        await show(
+          tester,
+          SetSummaryDialog(
+              session: session([tip('b', 1500, TipMethod.revolut)])),
+          size: size,
+        );
+        final divider = find.descendant(
+            of: find.byType(SetSummaryDialog), matching: find.byType(Divider));
+        expect(divider, findsNWidgets(line));
+        if (line > 0) {
+          expect(
+              tester.getRect(find.byType(FilledButton)).top -
+                  tester.getRect(divider).bottom,
+              12);
+        }
+      });
+    }
 
     testWidgets('has nothing to check when every tip was a card',
         (tester) async {

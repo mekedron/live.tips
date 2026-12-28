@@ -184,68 +184,78 @@ class _QrReadyScreenState extends ConsumerState<QrReadyScreen> {
     final s = context.s;
     final app = ref.watch(appStateProvider);
     final url = app.activeQrUrl;
+    final words = [
+      StartHeading(s.t('start.qr.title'), centered: true),
+      StartLead(s.t('start.qr.body'), centered: true),
+      const SizedBox(height: 18),
+    ];
+    final code = [
+      if (url != null)
+        LtCard(
+          child: Column(
+            children: [
+              QrBlock(data: url, size: 200),
+              const SizedBox(height: 12),
+              Text(
+                app.displayName,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: outfitStyle(16, c.text, weight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+      for (final note in _notes(context, app)) ...[
+        const SizedBox(height: 12),
+        note,
+      ],
+      const SizedBox(height: 14),
+      Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => openPoster(context),
+              icon: const Icon(Icons.print_rounded, size: 20),
+              label: Text(s.t('start.qr.print')),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: url == null
+                  ? null
+                  : () => unawaited(
+                      SharePlus.instance.share(ShareParams(text: url))),
+              icon: const Icon(Icons.ios_share_rounded, size: 20),
+              label: Text(s.t('start.qr.share')),
+            ),
+          ),
+        ],
+      ),
+    ];
+    final next = [
+      LtPrimaryButton(
+        label: s.t('home.go_live'),
+        icon: Icons.sensors_rounded,
+        busy: _starting,
+        onPressed: () => unawaited(_goLive()),
+      ),
+      const SizedBox(height: 4),
+      StartTextButton(label: s.t('start.qr.home'), onPressed: _home),
+    ];
     return StartPage(
       leading: false,
+      pinned: true,
       top: [
         const StartBadge(Icons.check_rounded, kind: StartBadgeKind.done),
         const SizedBox(height: 14),
-        StartHeading(s.t('start.qr.title'), centered: true),
-        StartLead(s.t('start.qr.body'), centered: true),
-        const SizedBox(height: 18),
-        if (url != null)
-          LtCard(
-            child: Column(
-              children: [
-                QrBlock(data: url, size: 200),
-                const SizedBox(height: 12),
-                Text(
-                  app.displayName,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: outfitStyle(16, c.text, weight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-        for (final note in _notes(context, app)) ...[
-          const SizedBox(height: 12),
-          note,
-        ],
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => openPoster(context),
-                icon: const Icon(Icons.print_rounded, size: 20),
-                label: Text(s.t('start.qr.print')),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: url == null
-                    ? null
-                    : () => unawaited(
-                        SharePlus.instance.share(ShareParams(text: url))),
-                icon: const Icon(Icons.ios_share_rounded, size: 20),
-                label: Text(s.t('start.qr.share')),
-              ),
-            ),
-          ],
-        ),
+        ...words,
+        ...code,
       ],
-      bottom: [
-        LtPrimaryButton(
-          label: s.t('home.go_live'),
-          icon: Icons.sensors_rounded,
-          busy: _starting,
-          onPressed: () => unawaited(_goLive()),
-        ),
-        const SizedBox(height: 4),
-        StartTextButton(label: s.t('start.qr.home'), onPressed: _home),
-      ],
+      bottom: next,
+      // The code first, so that a fan can scan it at once.
+      sideways: (left: code, right: [...words, ...next]),
     );
   }
 

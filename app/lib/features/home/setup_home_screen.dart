@@ -88,15 +88,20 @@ class SetupHomeScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    LtPrimaryButton(
-                      label: context.s.t('$texts.action'),
-                      trailingIcon: Icons.arrow_forward_rounded,
-                      // The same onboarding the switcher's "Add a profile"
-                      // runs: details, then method select, then each method.
-                      // A band-only run — no account steps in its counter.
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => firstBandSetupScreen(practice: false),
+                    SizedBox(
+                      // As wide as "See the stage" under it.
+                      width: newFlow ? double.infinity : null,
+                      child: LtPrimaryButton(
+                        label: context.s.t('$texts.action'),
+                        trailingIcon: Icons.arrow_forward_rounded,
+                        // The same onboarding the switcher's "Add a profile"
+                        // runs: details, then method select, then each method.
+                        // A band-only run — no account steps in its counter.
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                firstBandSetupScreen(practice: false),
+                          ),
                         ),
                       ),
                     ),

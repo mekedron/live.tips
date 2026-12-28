@@ -121,6 +121,35 @@ void main() {
     expect((await db.doc(doc).get()).exists, isFalse);
   });
 
+  test('a shared tablet ignores the link and the choice of the artist on it',
+      () async {
+    final c = await container(
+        release: NewFlow.link,
+        onDevice: true,
+        onAccount: true,
+        signedIn: true,
+        kind: DeviceKind.venue);
+    expect(c.read(newFlowProvider), isFalse);
+
+    final link = Uri.parse('https://live.tips/app/?flow=new');
+    expect(storesNewFlow(link, DeviceKind.venue), isFalse);
+    expect(storesNewFlow(link, DeviceKind.performer), isTrue);
+    expect(storesNewFlow(link, null), isTrue);
+    expect(storesNewFlow(Uri.parse('https://live.tips/app/'), null), isFalse);
+  });
+
+  test('the choice is written once, also when the account loses it again',
+      () async {
+    final db = FakeFirebaseFirestore();
+    await container(
+        release: NewFlow.link, onDevice: true, signedIn: true, db: db);
+    expect((await db.doc(doc).get()).data(), {'flow': 'new'});
+    // What a refused write looks like: it was there, and it is not.
+    await db.doc(doc).delete();
+    await pumpEventQueue();
+    expect((await db.doc(doc).get()).exists, isFalse);
+  });
+
   test('a wipe forgets the choice', () async {
     final c = await container(release: NewFlow.link, onDevice: true);
     await c.read(deviceKindProvider.notifier).wipeDevice();

@@ -163,7 +163,7 @@ Future<void> main() async {
     }
   }
   // Opened with the link that switches the new flow on? This device keeps it.
-  if (kIsWeb && kNewFlow == NewFlow.link && isNewFlowLink(Uri.base)) {
+  if (kIsWeb && storesNewFlow(Uri.base, deviceKind)) {
     await localStore.saveNewFlow();
   }
   final bootLocale = resolveSupportedLocale(

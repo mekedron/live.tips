@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/countries.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
 import '../../domain/tip_method.dart';
@@ -148,7 +147,6 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
       _failure = null;
     });
     try {
-      final country = app.activeAccount?.country;
       await changeRelayMethod(
         ref,
         app,
@@ -156,9 +154,6 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
         method: _way,
         value: value,
         language: s.locale.languageCode,
-        currency: app.hasStripe || country == null
-            ? null
-            : currencyOfCountry(country),
       );
       if (!mounted) return;
       if (newCode) {

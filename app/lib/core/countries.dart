@@ -2,6 +2,7 @@ import 'dart:ui' show Locale;
 
 import '../domain/tip_method.dart';
 import 'region_names.dart';
+import 'time_zones.dart';
 
 /// Countries: which ways to get tipped work there, and in which currency.
 ///
@@ -69,6 +70,16 @@ String? countryFromLocales(Iterable<Locale> locales) {
     if (kCountryNames.containsKey(country)) return country;
   }
   return null;
+}
+
+/// The country the artist is in, as far as the phone tells: many a phone is set
+/// to "English (US)" far from the USA, so where its clock is counts more than
+/// its region. Null when neither names a country we know.
+String? countryOfPhone(Iterable<Locale> locales, String? timeZone) {
+  final region = countryFromLocales(locales);
+  // Kosovo has no time zone of its own.
+  if (region == 'XK' && timeZone == 'Europe/Belgrade') return region;
+  return kCountryOfTimeZone[timeZone] ?? region;
 }
 
 /// [country] in the language of the app.

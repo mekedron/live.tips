@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
-import '../../data/repository/account_data_repository.dart' 
+import '../../data/repository/account_data_repository.dart'
     show AccountDataRepository, answeredSoon;
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_method.dart';
@@ -59,10 +59,9 @@ bool _noneSet(Map<TipMethod, String?> values) =>
     values.values.every((v) => v == null || v.isEmpty);
 
 /// Puts [value] on a band's tip page as [method], or takes the method off when
-/// it is null. A band without a tip page gets one with the first method, in
-/// [currency] when nothing of it has one yet, and with [retires] loses it with
-/// the last. Returns the text that says what happened,
-/// `settings.relay_method.*`.
+/// it is null. A band without a tip page gets one with the first method, and
+/// with [retires] loses it with the last. Returns the text that says what
+/// happened, `settings.relay_method.*`.
 ///
 /// [app] and [repo] are the ones the artist was looking at: another band can be
 /// open when the artist or the server has answered.
@@ -73,7 +72,6 @@ Future<String> changeRelayMethod(
   required TipMethod method,
   required String? value,
   required String language,
-  String? currency,
   bool retires = false,
 }) async {
   final notifier = ref.read(appStateProvider.notifier);
@@ -93,7 +91,7 @@ Future<String> changeRelayMethod(
       // currency and message ride along from what's already configured.
       final result = await client.createJar(
         artistName: StripeKeyController.nameOf(repo, app.accountId),
-        currency: link?.currency ?? currency ?? app.currency,
+        currency: link?.currency ?? app.currency,
         message: link?.thankYouMessage,
         stripeUrl: link?.url,
         revolutUsername: values[TipMethod.revolut],

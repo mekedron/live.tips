@@ -33,6 +33,13 @@ final newFlowReleaseProvider = Provider<NewFlow>((ref) => kNewFlow);
 /// Whether the address that opened the app is the link of [NewFlow.link].
 bool isNewFlowLink(Uri url) => url.queryParameters['flow'] == 'new';
 
+/// Whether opening [url] on a device of [kind] stores the choice. The shared
+/// tablet of a bar ignores the link: it is not one artist's to choose for.
+bool storesNewFlow(Uri url, DeviceKind? kind) =>
+    kNewFlow == NewFlow.link &&
+    kind != DeviceKind.venue &&
+    isNewFlowLink(url);
+
 /// Whether the link was opened on this device. Only the link stores the choice
 /// (see `main`), never the default.
 class NewFlowDeviceNotifier extends Notifier<bool> {
@@ -76,6 +83,9 @@ final newFlowProvider = Provider<bool>((ref) {
     case NewFlow.everyone:
       return true;
     case NewFlow.link:
+      // Neither an artist who signs in there nor a link opened before it became
+      // a shared tablet switches it on.
+      if (ref.watch(deviceKindProvider) == DeviceKind.venue) return false;
       return ref.watch(newFlowDeviceProvider) ||
           (ref.watch(newFlowAccountProvider).value ?? false);
   }
@@ -85,6 +95,10 @@ final newFlowProvider = Provider<bool>((ref) {
 /// real one changes the web page.
 final webManifestProvider =
     Provider<void Function({required bool newFlow})>((ref) => useWebManifest);
+
+/// The accounts whose choice was written since the app started. A write that is
+/// refused shows up as "not stored" again, and must not start the next one.
+final _writtenProvider = Provider<Set<String>>((ref) => {});
 
 /// Carries the choice to where the next start looks for it: the signed-in
 /// account, and the version on the Home Screen, which opens without the link.
@@ -101,6 +115,7 @@ final newFlowUpkeepProvider = Provider<void>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
   final db = ref.watch(firestoreProvider);
   if (uid == null || db == null) return;
+  if (!ref.read(_writtenProvider).add(uid)) return;
   unawaited(_flowDoc(db, uid)
       .set({'flow': 'new'}, SetOptions(merge: true))
       .catchError((Object e) => debugPrint('new flow choice not saved: $e')));

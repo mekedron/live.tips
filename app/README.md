@@ -40,8 +40,11 @@ It is switched by one line, `kNewFlow` in `lib/state/new_flow.dart`:
 - `off`: nobody has it, whatever a device or an account has stored. This is the
   way back.
 - `link`: whoever opened `/app/?flow=new` on the web. The device keeps it, and
-  so does the account that signs in there.
+  so does the account that signs in there. A bar's shared tablet ignores the link.
 - `everyone`.
+
+The country is guessed from the time zone, then from the region of the phone. The
+time zone is known on the web only.
 
 To try it against the emulators, see the header of `tool/emulator_web.py` and
 open `http://localhost:8090/?flow=new`. Use `localhost`, never `127.0.0.1`: there
