@@ -1,7 +1,7 @@
 /**
  * The change of vessels: what the audience sees between "full" and the next
- * empty one. Three motions: `pour` for a heap, `push` for a glass on a bar and
- * `slide` for everything else; and `still` for artists who switched motion off.
+ * empty one. The motions: `pour` for a heap, `spill` for a long case, `shut` for a chest, `push` for a glass on a
+ * bar and `slide` for everything else; and `still` for artists who switched motion off.
  *
  * A changeover only moves things. It knows no counts and no money: the
  * director in app.js owns those and tells it where the full copy goes.
@@ -18,7 +18,13 @@
  *   ctx.live    the group of the current vessel, at rest on the origin
  *   ctx.next    the empty twin that comes in (slide), hidden at rest
  *   ctx.lid     child of `live`, hidden at rest; null for a beer glass
- *   ctx.bag     the open leather bag (pour), hidden at rest
+ *   ctx.bag     the open leather bag (pour, spill), hidden at rest
+ *   ctx.rim     [radius, height] of a stiff edge (pour); a soft one has none
+ *   ctx.chute   an open case (spill): left, right: [distance, height] of the end its money runs
+ *               over on that side; yaw: how far it stands turned at rest, in radians
+ *   ctx.hinge   the lid of a chest (shut): hinge(f) turns it, 0 = open, 1 = closed, and
+ *               returns the angle that is left open, in radians
+ *   ctx.press   how high the heap still is (shut): press(1) at rest, press(0.2) flat
  *   ctx.money   the coins of the full vessel, child of `live`: level(0..1)
  *   ctx.stream  falling coins: at(i, x, y, z), show(n)
  *   ctx.spot    { x, y, z, scale, side, turn, lane, near } where the full copy will stand
@@ -31,6 +37,8 @@ import { ease } from './ease.js';
 
 export { pour } from './pour.js';
 export { slide } from './slide.js';
+export { shut } from './shut.js';
+export { spill } from './spill.js';
 export { push, lanePlace } from './push.js';
 
 /** Without motion: the moment lands, then the new picture stands there. */

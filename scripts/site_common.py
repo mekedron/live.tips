@@ -232,7 +232,7 @@ KEY_MOVE_RE = re.compile(r"^const kStripeKeyMoveLastDay = '([^']*)';$", re.M)
 
 # `{settings.requests.row_title}` in a news text stands for the name the app
 # shows for that row or button in the reader's language.
-NEWS_NAME_RE = re.compile(r"\{([\w.]+)\}")
+NEWS_NAME_RE = re.compile(r"\{([\w.-]+)\}")
 
 
 def load_news(codes, path=NEWS):

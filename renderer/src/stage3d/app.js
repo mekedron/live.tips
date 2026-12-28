@@ -25,12 +25,12 @@ import { mulberry32 } from '../shared/ui.js';
 import { THEMES, applyCssTheme, hexGl } from '../shared/themes.js';
 import { createSound } from '../shared/sound.js';
 import { BUILT_IN } from './scenes/index.js';
-import { sceneNow, knowsScene, wantScene } from './scenes/files.js';
+import { scenes, vessels } from './scenes/files.js';
 import { CONTAINERS, DEFAULT_CONTAINER, containerSpec, vesselProfile, applyModelProfile, lidShape, facet, clipParts } from './vessels.js';
 import { paintTinLabel, paintPickleLabel } from './labels.js';
 import { shelfClass, shelfLayout } from './pyramid.js';
 import { heapPlaces } from './heap.js';
-import { pour, slide, push, lanePlace, still } from './changeovers/index.js';
+import { pour, shut, spill, slide, push, lanePlace, still } from './changeovers/index.js';
 import { DEFAULT_DRINK, drinkByKey } from './drinks.js';
 import { FALL, createLiquid, fullGlass } from './liquid.js';
 import { modelGeometry, turnedGlass, dressedModel } from './models.js';
@@ -61,10 +61,12 @@ export function createStage(ctx) {
   sound.setCoins(!!config.sound);
   sound.setFanfare(!!config.tipSound);
 
-  let container = CONTAINERS.find(c => c.key === config.vessel)
-    || CONTAINERS.find(c => c.key === DEFAULT_CONTAINER);
+  const named = (key) => CONTAINERS.find((c) => c.key === key);
+  let container = named(config.vessel) || named(DEFAULT_CONTAINER);
+  // main.js has asked for the files of the vessel and the scene
+  if (!vessels.now(container.key)) container = named(container.standIn);
   let spec = containerSpec(container);
-  let SCENE = sceneNow(config.scene) || BUILT_IN; // main.js has asked for its file
+  let SCENE = scenes.now(config.scene) || BUILT_IN;
   let billsOn = !!config.notes;
   let moneyWish = config.money, currency = config.currency;
   let drinkKey = drinkByKey(config.drink || DEFAULT_DRINK).key;
@@ -308,7 +310,14 @@ export function createStage(ctx) {
       side: THREE.DoubleSide, ...o,
     }));
   }
-  const PARTS = { plume: { roughness: 0.7, envMapIntensity: 0.7 }, metal: { roughness: 0.32, metalness: 0.75, envMapIntensity: 1.1, side: THREE.FrontSide } }; // by the part's name
+  const METAL = { roughness: 0.32, metalness: 0.75, envMapIntensity: 1.1 }, CLOTH = { roughness: 1, envMapIntensity: 0.12 };
+  const PARTS = { // by the part's name
+    plume: { roughness: 0.7, envMapIntensity: 0.7 },
+    iron: { roughness: 0.58, metalness: 0.2, envMapIntensity: 0.55 },
+    edge: { roughness: 0.6, envMapIntensity: 0.6 },
+    metal: { ...METAL, side: THREE.FrontSide }, lidmetal: METAL,
+    plush: CLOTH, lidcloth: CLOTH, // the dark behind the money: any shine would make it grey
+  };
 
   function dropMeshes(list) {
     for (const m of list) {
@@ -367,11 +376,33 @@ export function createStage(ctx) {
     vesselMeshes.push(lidMesh);
   }
 
+  // A lid on a hinge, and the heap under it (changeovers/shut.js). Only the chest has one.
+  let hinge = null;
+  function pressMoney(s) {
+    meshes.forEach((m, b) => { if (b !== tableBucket) { m.scale.y = s; m.position.y = spec.heap.floor * (1 - s); } });
+  }
+  function hingeFor(lids) {
+    const [y, z, wide] = spec.hinge;
+    return function turn(f) {
+      turn.shut = f;
+      const a = wide * f, c = Math.cos(a), s = Math.sin(a);
+      for (const m of lids) { m.rotation.x = a; m.position.set(0, y - (y * c - z * s), z - (y * s + z * c)); }
+      return wide - a;
+    };
+  }
+
   function buildHeapVessel() {
+    hinge = null;
     const parts = dressedModel(spec.model), bag = dressedModel('bag');
     if (!parts || !bag) return;
-    vesselMeshes = Object.entries(parts).map(([part, geo]) => dressedMesh(geo, part === 'label' ? { map: canvasTexture(512, 160, paintTinLabel), roughness: 0.7 } : PARTS[part]));
+    const names = Object.keys(parts).filter((part) => part !== 'full');
+    vesselMeshes = names.map((part) => dressedMesh(parts[part], part === 'label' ? { map: canvasTexture(512, 160, paintTinLabel), roughness: 0.7 } : PARTS[part]));
     live.add(...vesselMeshes);
+    if (spec.hinge) {
+      hinge = hingeFor(vesselMeshes.filter((_, i) => names[i].startsWith('lid')));
+      hinge(0);
+      for (const m of vesselMeshes) next.add(new THREE.Mesh(m.geometry, m.material)); // it stays open
+    }
     bagMesh = dressedMesh(bag.open);
     bagMesh.visible = false;
     scene.add(bagMesh);
@@ -525,6 +556,10 @@ export function createStage(ctx) {
       transparent: true, depthWrite: false,
     }), new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 0.03, 0), 0);
 
+    if (spec.copy) { // the closed chest
+      const { full } = dressedModel(spec.model) || {};
+      return { ...spec.copy, parts: full ? [shadow(spec.copy.R * 0.9), P(full, dressedMesh(full, { roughness: 0.75 }).material, I, 0)] : [] };
+    }
     if (spec.kind === 'heap') {
       const bag = dressedModel('bag');
       if (!bag) return { R: 0.5, H: 0.95, stack: 0.52, under: 0.95, parts: [] };
@@ -966,15 +1001,18 @@ export function createStage(ctx) {
     // are decoration for the last moment; the level itself is all inside.
     const nIn = items.length;
     const gold = KINDS[tableBucket], lying = [];
-    // The room for them, for all scenes: the narrowest table ends 1.1 k in front of the
-    // middle, and further back than 0.3 k stand the full vessels. Small jars have large
-    // coins for their table, so fewer than a dozen may fit there.
-    const r0 = spec.R + (spec.kind === 'heap' ? 0.05 : cr + 0.05), r1 = Math.max(r0 + 3.5 * cr, 1.9 * spec.k);
+    // Some vessels name the places. For the others there is this room, for all scenes: the
+    // narrowest table ends 1.1 k in front of the middle, and further back than 0.3 k stand the
+    // full vessels. Small jars have large coins for their table, so fewer than a dozen may fit there.
+    const r0 = spec.kind === 'heap' ? Math.max(spec.R + 0.05, spec.footR + cr + 0.02) : spec.R + cr + 0.05, r1 = Math.max(r0 + 3.5 * cr, 1.9 * spec.k);
     const front = 1.1 * spec.k - cr, back = cr - 0.3 * spec.k;
+    // beside the smallest ones an upright phone shows only this much, and less further in front
+    const tooWide = (x, z) => spec.k < 0.5 && Math.abs(x) + cr > 1.98 * spec.k - 0.3 * z;
     for (let n = 0; n < 1500 && lying.length < CFG.tableCoins; n++) {
       const th = (rng() - 0.5) * Math.PI, rad = r0 + (r1 - r0) * rng();
-      const x = Math.cos(th) * rad * (lying.length % 2 ? 1 : -1), z = Math.sin(th) * rad;
-      if (z > front || z < back || lying.some((o) => Math.hypot(o.x - x, o.z - z) < 2.08 * cr)) continue;
+      let x = Math.cos(th) * rad * (lying.length % 2 ? 1 : -1), z = Math.sin(th) * rad;
+      if (spec.table) [x, z] = spec.table[lying.length];
+      else if (z > front || z < back || tooWide(x, z) || lying.some((o) => Math.hypot(o.x - x, o.z - z) < 2.08 * cr)) continue;
       const pos = new THREE.Vector3(x, -0.02 + spec.coinH * 0.5 + 0.004 + 0.012, z);
       lying.push(pos);
       items.push({
@@ -1553,11 +1591,11 @@ export function createStage(ctx) {
     milestonesFired.clear();
     FULL_LEVEL.level(1);
     if (liquid) { liquid.pour(false); liquid.calm(); }
-    const motion = REDUCED ? still : spec.change === 'pour' && bagMesh ? pour : liquid && SCENE.bar ? push : slide;
+    const motion = REDUCED ? still : spec.change === 'shut' && hinge ? shut : bagMesh && spec.change === 'spill' ? spill : bagMesh && spec.change === 'pour' ? pour : liquid && SCENE.bar ? push : slide;
     change = {
       n, first: bankedJars, t: 0, landed: 0, arrived: false, rainAt: -1, table: 1,
       co: motion({
-        k: spec.k, rim: spec.rim, live, next, lid: lidMesh, bag: bagMesh, money: FULL_LEVEL, stream: streamCtl, spot,
+        k: spec.k, rim: spec.rim, chute: spec.chute, hinge, press: pressMoney, live, next, lid: lidMesh, bag: bagMesh, money: FULL_LEVEL, stream: streamCtl, spot,
         // once it has landed it belongs to the shelf, and may already fade
         copy: { put: (x, y, z, s, turn) => { if (!change || !change.landed) putCopy(spot.slot, x, y, z, s, turn); }, hide: () => hideCopy(spot.slot) },
         glow: setGlow, shade: shadeCtl,
@@ -2060,6 +2098,7 @@ export function createStage(ctx) {
     return Math.max(0, spawnedN - air.length - started - drainedDone.size);
   }
 
+  let drawn = false; // the first picture is there
   const loop = () => {
     const now = performance.now();
     const dt = Math.min(0.05, (now - lastT) / 1000);
@@ -2068,6 +2107,7 @@ export function createStage(ctx) {
 
     tickMoney(dt);
     updateChange(dt);
+    if (calm()) showDue();
     updateSparks(dt);
     updateStars(dt);
     updateConfetti(dt);
@@ -2152,6 +2192,7 @@ export function createStage(ctx) {
 
     updateCamera(clockTime);
     renderFrame();
+    if (!drawn) { drawn = true; ctx.drawn(); }
 
     // smoothed frame time, kept only for the perf() readout the host polls —
     // quality never auto-drops from it (the performer's pick stands).
@@ -2228,12 +2269,27 @@ export function createStage(ctx) {
     fillInstant(keepPct);
   }
 
-  // The scene of today stays until the new one is here.
-  function chooseScene(key) {
-    if (!knowsScene(key)) return;
-    wantScene(key, (s) => { if (s !== SCENE) setScene(s); },
-      () => emit({ type: 'error', message: `scene '${key}' could not be loaded, trying again`, fatal: false }));
+  // What stands there stays until the file of the new one is here. A file that arrives
+  // while a full vessel is changed waits, or it would cut the celebration off.
+  const due = {};             // what → function that shows it
+  const calm = () => !change && !pendingRollovers;
+  function choose(what, from, key, show) {
+    if (!from.knows(key)) return;
+    delete due[what];
+    let late = false;
+    from.want(key, (thing) => { if (late && !calm()) due[what] = () => show(thing); else show(thing); },
+      () => emit({ type: 'error', message: `${what} '${key}' could not be loaded, trying again`, fatal: false }));
+    late = true;
   }
+  function showDue() {
+    for (const what of Object.keys(due)) {
+      const show = due[what];
+      delete due[what];
+      show();
+    }
+  }
+  const chooseScene = (key) => choose('scene', scenes, key, (s) => { if (s !== SCENE) setScene(s); });
+  const chooseVessel = (key) => choose('vessel', vessels, key, () => { if (key !== container.key) setContainer(key); });
 
   // full copies that can really be seen, read back from what is drawn
   // What is really on the stage, read back from what gets drawn (for debug()).
@@ -2288,7 +2344,9 @@ export function createStage(ctx) {
         const hit = ray.intersectObjects(solid, false)[0];
         if (!hit || Math.abs(hit.point.y + 0.02) > 0.03) off++;
       }
-      return { x, z, r: spec.coinR, k: spec.k, off: off / 40 };
+      // how far its outer edge is from the middle of the picture, 1 is the edge of the picture
+      const side = Math.abs(from.set(x + Math.sign(x) * spec.coinR, 0, z).project(camera).x);
+      return { x, z, r: spec.coinR, k: spec.k, off: off / 40, side };
     });
   }
   // the outline of the glass in the picture: points [x, y, outwards x, outwards y] in pixels of the stage
@@ -2321,24 +2379,39 @@ export function createStage(ctx) {
   }
   // the lowest point of a stiff rim and the open bag under it, while a heap vessel pours
   function pouring() {
-    if (!spec.rim || !bagMesh || !bagMesh.visible) return null;
+    if (!(spec.rim || spec.chute) || !bagMesh || !bagMesh.visible) return null;
     live.updateMatrixWorld(true);
-    const p = new THREE.Vector3(), low = { x: 0, y: 99, z: 0 };
-    for (let a = 0; a < 6.283; a += 0.1) {
-      p.set(Math.cos(a) * spec.rim[0], spec.rim[1], Math.sin(a) * spec.rim[0]).applyMatrix4(live.matrixWorld);
+    const p = new THREE.Vector3(), low = { x: 0, y: 99, z: 0 }, height = spec.rim ? spec.rim[1] : spec.topY;
+    const edge = spec.outline || Array.from({ length: 63 }, (_, i) => [Math.cos(i / 10) * spec.rim[0], Math.sin(i / 10) * spec.rim[0]]);
+    for (const [x, z] of edge) {
+      p.set(x, height, z).applyMatrix4(live.matrixWorld);
       if (p.y < low.y) Object.assign(low, { x: p.x, y: p.y, z: p.z });
     }
+    // behind the wall: in the round ones everything under the opening, in the open case what lies under its floor
+    const deep = spec.outline ? spec.heap.floor : height * 0.97;
     bagMesh.geometry.computeBoundingBox();
     const b = bagMesh.position, box = bagMesh.geometry.boundingBox;
     const coins = [];
     for (const m of stream.visible ? stream.children : []) {
       for (let i = 0; i < m.count; i++) {
         const [x, y, z] = m.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15);
-        // h: its height in the vessel, 1 is the opening
-        if (y > -9) coins.push({ x, y, z, h: live.worldToLocal(new THREE.Vector3(x, y, z)).y / spec.rim[1] });
+        if (y > -9) coins.push({ x, y, z, buried: live.worldToLocal(new THREE.Vector3(x, y, z)).y < deep });
       }
     }
     return { coins, low, bag: { x: b.x, z: b.z, top: b.y + box.max.y * bagMesh.scale.y, r: 0.45 * bagMesh.scale.x }, kinds: stream.children.filter((m) => stream.visible && m.count).length };
+  }
+  // the least room between a pouring vessel and the bags, seen from above, as long as it is not higher than they are
+  function clearance() {
+    if (!bagMesh) return 9;
+    live.updateMatrixWorld(true);
+    const wall = spec.outline || Array.from({ length: 24 }, (_, i) => [Math.cos(i / 24 * 6.283) * spec.footR, Math.sin(i / 24 * 6.283) * spec.footR]);
+    const pts = wall.flatMap(([x, z]) => [0.02, spec.topY * 0.5, spec.topY].map((y) => new THREE.Vector3(x, y, z).applyMatrix4(live.matrixWorld)));
+    bagMesh.geometry.computeBoundingBox();
+    const top = bagMesh.geometry.boundingBox.max.y, bags = copiesDrawn().map((c) => ({ ...c, r: c.r * 0.92, top: 0.6 * spec.k }));
+    if (bagMesh.visible) bags.push({ x: bagMesh.position.x, z: bagMesh.position.z, r: 0.45 * bagMesh.scale.x, top: top * bagMesh.scale.y });
+    let least = 9;
+    for (const b of bags) for (const p of pts) if (p.y < b.top) least = Math.min(least, Math.hypot(p.x - b.x, p.z - b.z) - b.r);
+    return least;
   }
   // mean colour of the picture of the full pile, 0..255
   function pilePicture() {
@@ -2458,7 +2531,7 @@ export function createStage(ctx) {
         }
       }
     }
-    if (cfg.vessel !== undefined && cfg.vessel !== container.key) setContainer(cfg.vessel);
+    if (cfg.vessel !== undefined) chooseVessel(cfg.vessel);
     if (cfg.scene !== undefined) chooseScene(cfg.scene);
   }
 
@@ -2490,9 +2563,11 @@ export function createStage(ctx) {
   renderer.setAnimationLoop(loop);
   // Announce from boot, not from the render loop: an embedded WebView can
   // sit paused/invisible at init and the first frame may be far away — the
-  // host only needs the handshake to complete.
+  // host only needs the handshake to complete. `drawn` follows with the first frame.
   ctx.ready();
-  // Its file did not arrive in time: the built-in scene shows, and this one follows.
+  // A file did not arrive in time: the built-in scene or the stand-in shows, and the
+  // chosen one follows.
+  chooseVessel(config.vessel);
   chooseScene(config.scene);
 
   return {
@@ -2526,6 +2601,12 @@ export function createStage(ctx) {
       get outside() { return coinsOutside(); },
       get around() { return coinsAround(); },
       get pour() { return pouring(); },
+      get clear() { return clearance(); },
+      // the chest: how far its lid is shut, 0..1, and how high its heap still is
+      lid: hinge ? hinge.shut : 0, heap: meshes.length ? meshes[0].scale.y : 1,
+      due: Object.keys(due),  // arrived during a change, shown after it
+      get inAir() { return air.filter((f) => !items[f.i].out).map(({ i }) => { const it = items[i], a = meshes[it.bucket].instanceMatrix.array, n = it.slot * 16; return { i, x: a[n + 12], y: a[n + 13], z: a[n + 14] }; }); },
+      get table() { return { r: spec.coinR, foot: spec.kind === 'heap' ? spec.footR : spec.R, rim: spec.topY, outline: spec.outline || Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12) * spec.R, Math.sin(i * Math.PI / 12) * spec.R]), coins: items.filter((it) => it.out).map((it) => [it.pos.x, it.pos.z]) }; },
       get framed() { return framed(); },
       get edge() { return glassOutline(); },
       get hidden() { return hidden(); },
@@ -2534,7 +2615,7 @@ export function createStage(ctx) {
       stray: [
         live.position.lengthSq() > 1e-9 && 'vessel moved', live.scale.x !== 1 && 'vessel scaled', !live.visible && 'vessel hidden',
         Math.abs(live.rotation.x) + Math.abs(live.rotation.y) + Math.abs(live.rotation.z) > 1e-6 && 'vessel tilted',
-        next.visible && 'twin', lidMesh && lidMesh.visible && 'lid', bagMesh && bagMesh.visible && 'bag',
+        next.visible && 'twin', hinge && hinge.shut && 'lid not open', meshes.some((m) => m.scale.y !== 1) && 'heap pressed', lidMesh && lidMesh.visible && 'lid', bagMesh && bagMesh.visible && 'bag',
         stream.visible && 'falling coins', liquid && liquid.pouring && 'falling beer', glowMesh.visible && 'glow',
         shades.some((m) => m.visible) && 'travelling shadow', shades.length && sceneryGroup.userData.shade.material.opacity !== 1 && 'no shadow',
       ].filter(Boolean),

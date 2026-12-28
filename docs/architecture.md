@@ -215,6 +215,20 @@ artist actually asked for. A relay transport uid is a Firebase user like any
 other and still never reaches the switcher, the repository selection, or the
 device list.
 
+**The Firebase keys are limited in Google Cloud.** They are public by design: every
+browser and every app gets one. So each key works only with the five services the
+app calls: Identity Toolkit, Secure Token, Firestore, Firebase Installations and
+FCM Registration. The browser key also works only from `live.tips`,
+`auth.live.tips`, `livetips-app.firebaseapp.com` and `localhost` (any port, but
+not `127.0.0.1`), and the Apple key only in `com.mekedron.LiveTips`. **Add a new
+web address or a new Firebase service to the key first, or Google refuses it.**
+The limits live in the project `livetips-app` under "APIs & Services", then
+"Credentials", not in this repository.
+
+The Android key is not tied to the app. Before anyone ties it, test Sign in with
+Apple on Android: it runs in a browser page, which does not say which app opened
+it, so Google would probably refuse it.
+
 ### What syncs, and what deliberately does not
 
 `AccountDataRepository` is the seam: one contract, two implementations —

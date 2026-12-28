@@ -8,6 +8,7 @@ import 'package:web/web.dart' as web;
 
 import 'stage_bridge_codec.dart';
 import 'stage_transport.dart';
+import 'stage_version.g.dart';
 
 /// The shape bridge.js's `createBridge()` installs as `window.__stage`
 /// (renderer/src/bridge.js) — a typed wrapper around an unsafely obtained
@@ -31,7 +32,7 @@ extension type _StageBridge(JSObject _) implements JSObject {
 class IframeStageTransport extends StageTransport {
   IframeStageTransport() {
     _iframe = web.HTMLIFrameElement()
-      ..src = 'assets/assets/stage/index.html'
+      ..src = kStageWebPage
       ..allow = 'autoplay'
       ..style.border = 'none'
       ..style.width = '100%'

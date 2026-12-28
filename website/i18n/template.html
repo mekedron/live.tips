@@ -113,6 +113,7 @@
             <fieldset><legend>{{ctl_scene}}</legend>
               <label class="tile"><input type="radio" name="demo-scene" value="fair" checked autocomplete="off"><img src="/look/s-fair.webp?v={{look_v}}" width="96" height="72" alt="" loading="lazy"><span>{{scene_fair}}</span></label>
               <label class="tile"><input type="radio" name="demo-scene" value="fair-evening" autocomplete="off"><img src="/look/s-fair-evening.webp?v={{look_v}}" width="96" height="72" alt="" loading="lazy"><span>{{scene_fair-evening}}</span></label>
+              <label class="tile"><input type="radio" name="demo-scene" value="tavern" autocomplete="off"><img src="/look/s-tavern.webp?v={{look_v}}" width="96" height="72" alt="" loading="lazy"><span>{{scene_tavern}}</span></label>
               <label class="tile"><input type="radio" name="demo-scene" value="concert" autocomplete="off"><img src="/look/s-concert.webp?v={{look_v}}" width="96" height="72" alt="" loading="lazy"><span>{{scene_concert}}</span></label>
               <label class="tile"><input type="radio" name="demo-scene" value="pub" autocomplete="off"><img src="/look/s-pub.webp?v={{look_v}}" width="96" height="72" alt="" loading="lazy"><span>{{scene_pub}}</span></label>
               <label class="tile"><input type="radio" name="demo-scene" value="street" autocomplete="off"><img src="/look/s-street.webp?v={{look_v}}" width="96" height="72" alt="" loading="lazy"><span>{{scene_street}}</span></label>
@@ -124,6 +125,9 @@
           <div class="pick" id="pick-vessel" hidden><div class="strip">
             <fieldset><legend>{{ctl_vessel}}</legend>
               <label class="tile"><input type="radio" name="demo-vessel" value="hat" checked autocomplete="off"><img src="/look/v-hat.webp?v={{look_v}}" width="84" height="84" alt="" loading="lazy"><span>{{vessel_hat}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="chest" autocomplete="off"><img src="/look/v-chest.webp?v={{look_v}}" width="84" height="84" alt="" loading="lazy"><span>{{vessel_chest}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="cauldron" autocomplete="off"><img src="/look/v-cauldron.webp?v={{look_v}}" width="84" height="84" alt="" loading="lazy"><span>{{vessel_cauldron}}</span></label>
+              <label class="tile"><input type="radio" name="demo-vessel" value="guitar-case" autocomplete="off"><img src="/look/v-guitar-case.webp?v={{look_v}}" width="84" height="84" alt="" loading="lazy"><span>{{vessel_guitar-case}}</span></label>
               <label class="tile"><input type="radio" name="demo-vessel" value="stout" autocomplete="off"><img src="/look/v-stout.webp?v={{look_v}}" width="84" height="84" alt="" loading="lazy"><span>{{vessel_stout}}</span></label>
               <label class="tile"><input type="radio" name="demo-vessel" value="lager" autocomplete="off"><img src="/look/v-lager.webp?v={{look_v}}" width="84" height="84" alt="" loading="lazy"><span>{{vessel_lager}}</span></label>
               <label class="tile"><input type="radio" name="demo-vessel" value="mug" autocomplete="off"><img src="/look/v-mug.webp?v={{look_v}}" width="84" height="84" alt="" loading="lazy"><span>{{vessel_mug}}</span></label>
@@ -478,8 +482,8 @@
     if (msg.type === 'ready') { readyAt = Date.now(); revealStage(); }
   });
   /* The still picture gives way when the stage looks the same as the picture:
-     - The stage may say `ready` while the file of its scene is still on the way, and
-       shows a plain backdrop until then. The picture waits for the scene, 20 s at most.
+     - The stage may say `ready` while the file of its scene or vessel is still on the way,
+       and shows a plain backdrop or a jar until then. The picture waits, 20 s at most.
      - In its first 2 s the camera swings to its place, and the two would show double.
        With reduced motion it does not swing. A visitor who tips or chooses in that time
        wants to see it happen, so the stage shows at once. */
@@ -487,9 +491,10 @@
   function revealStage() {
     if (shown || !readyAt) return;
     clearTimeout(revealTimer);
-    var waited = Date.now() - readyAt, scene = null;
-    try { scene = frame.contentWindow.__stage.debug().scene; } catch (e) { /* not there yet */ }
-    if ((waited < 2000 && !reduced && !touched) || (waited < 20000 && scene !== cfg.scene)) {
+    var waited = Date.now() - readyAt, now = {};
+    try { now = frame.contentWindow.__stage.debug(); } catch (e) { /* not there yet */ }
+    var there = now.scene === cfg.scene && now.vessel === cfg.vessel;
+    if ((waited < 2000 && !reduced && !touched) || (waited < 20000 && !there)) {
       revealTimer = setTimeout(revealStage, 100);
       return;
     }

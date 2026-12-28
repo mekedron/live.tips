@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/app_settings.dart';
@@ -27,8 +29,18 @@ void main() {
         expect(v.standIn!.capacityMajor, v.capacityMajor, reason: v.wire);
         expect(v.standIn!.kind, v.kind, reason: v.wire);
       }
-      expect(JarVessel.hat.standIn, JarVessel.mug);
-      expect(JarVessel.hat.capacityMajor, 100);
+      expect(
+        {
+          for (final v in JarVessel.values)
+            if (v.standIn != null) v.wire: (v.standIn!.wire, v.capacityMajor),
+        },
+        {
+          'hat': ('mug', 100),
+          'guitar-case': ('jar05', 125),
+          'cauldron': ('jar1', 250),
+          'chest': ('jar2', 500),
+        },
+      );
       for (final minorPerMajor in [1, 100]) {
         int capacity(StageSettings s) => s.resolvedCapacityMinor(
             goalMinor: 7000, minorPerMajor: minorPerMajor);
@@ -54,10 +66,29 @@ void main() {
       expect(json.containsKey('money'), isFalse);
     });
 
-    test('Auto never picks the hat', () {
+    test('Auto never picks a vessel with a stand-in', () {
       for (var goal = 0; goal <= 7000; goal++) {
-        expect(JarVessel.forGoalMajor(goal), isNot(JarVessel.hat));
+        expect(JarVessel.forGoalMajor(goal).standIn, isNull,
+            reason: 'goal $goal');
       }
+    });
+
+    test('the built stage has a file for every name that needs one', () {
+      Set<String> files(String kind) => {
+            for (final f in Directory('assets/stage').listSync())
+              if (RegExp('/$kind-(.+)\\.js\$').firstMatch(f.path)
+                  case final match?)
+                match[1]!,
+          };
+      expect(files('vessel'), {'guitar-case', 'cauldron', 'chest'});
+      expect(
+          files('scene'),
+          containsAll([
+            for (final s in JarScene.values)
+              if (s != JarScene.abstractGlow) s.wire,
+          ]));
+      expect([for (final v in JarVessel.values) v.wire],
+          containsAll(files('vessel')));
     });
   });
 
@@ -96,7 +127,7 @@ void main() {
       final s = const StageLook({
         'scene': 'castle',
         'sceneStandIn': 'pub',
-        'vessel': 'chest',
+        'vessel': 'bathtub',
         'vesselStandIn': 'mug',
         'money': 'doubloons',
       }).applyTo(_pubAndMug);
@@ -139,7 +170,7 @@ void main() {
       const later = StageLook({
         'scene': 'castle',
         'sceneStandIn': 'pub',
-        'vessel': 'chest',
+        'vessel': 'bathtub',
         'vesselStandIn': 'mug',
         'money': 'doubloons',
         'weather': 'rain',

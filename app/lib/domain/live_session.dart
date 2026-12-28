@@ -178,10 +178,10 @@ class LiveSession {
   /// tip played out for the stage renderers. Null for duplicates.
   JarTipAttribution? addTipAttributed(Tip tip) {
     if (!addTip(tip)) return null;
-    final deltaPct =
-        capacityMinor <= 0 ? 0.0 : tip.amountMinor / capacityMinor;
-    final goalDeltaPct =
-        goalMinor <= 0 ? 0.0 : tip.amountMinor / goalMinor;
+    // 0 when it can't be converted, exactly as [totalMinor] counts it.
+    final amount = amountInSessionCurrency(tip) ?? 0;
+    final deltaPct = capacityMinor <= 0 ? 0.0 : amount / capacityMinor;
+    final goalDeltaPct = goalMinor <= 0 ? 0.0 : amount / goalMinor;
     final rolled = applyRollovers();
     return JarTipAttribution(
       tip: tip,
