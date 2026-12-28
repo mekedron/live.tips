@@ -236,10 +236,10 @@ abstract interface class SessionCoordinator {
   /// [onGoalEdited] mold.
   void onCapacityEdited(LiveSession session);
 
-  /// The vessel was picked on another device: give the running set its size,
-  /// which [sizeFor] knows for a goal. The goal is the one the set has on the
-  /// server, because this device can have been away. The size comes back
-  /// through [SessionEvents.onRemoteCapacity], also to this device.
+  /// Gives the running set the size of the vessel on this stage, which [sizeFor]
+  /// knows for a goal. It is asked when the size is sent, because goal and vessel
+  /// can change until then. The size comes back through
+  /// [SessionEvents.onRemoteCapacity].
   void matchCapacity(int Function(int goalMinor) sizeFor);
 
   /// The request state (open flag / song statuses) changed on THIS device —

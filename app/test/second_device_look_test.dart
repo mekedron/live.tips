@@ -47,14 +47,12 @@ class _Source extends TipSource {
 
 /// The database as one device sees it: the news of the running set can be held
 /// back, as after a lost connection, when the settings arrive first. The fake
-/// delivers every change to everybody at once, and does not know
-/// [waitForPendingWrites].
+/// delivers every change to everybody at once.
 class _FarDb extends Fake implements FirebaseFirestore {
   _FarDb(this.inner);
 
   final FakeFirebaseFirestore inner;
   Completer<void>? held;
-  int failures = 0;
 
   @override
   DocumentReference<Map<String, dynamic>> doc(String documentPath) {
@@ -72,16 +70,8 @@ class _FarDb extends Fake implements FirebaseFirestore {
   @override
   Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
       {Duration timeout = const Duration(seconds: 30),
-      int maxAttempts = 5}) async {
-    if (failures > 0) {
-      failures--;
-      throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
-    }
-    return inner.runTransaction(transactionHandler);
-  }
-
-  @override
-  Future<void> waitForPendingWrites() async {}
+      int maxAttempts = 5}) =>
+      inner.runTransaction(transactionHandler);
 }
 
 // Deliberate, like fake_cloud_firestore's own fakes.
@@ -495,22 +485,6 @@ void main() {
       expect(sizes.last, 80000);
       expect([size(tablet), size(phone)], [80000, 80000]);
     });
-  });
-
-  test('a size that could not be sent goes out with the next news of the set',
-      () async {
-    final far = _FarDb(db);
-    final tablet = await device('tablet', far: far);
-    final phone = await device('phone');
-    await goLive(tablet);
-    far.failures = 1;
-    await pick(phone, (s) => toVessel(s, JarVessel.jar2));
-    expect(sizes, [25000]);
-    await db.doc('users/$_uid/live/current').update({'leaderLeaseUntilMs':
-        DateTime.now().millisecondsSinceEpoch + 45000});
-    await settle();
-    expect(sizes, [25000, 50000]);
-    expect(size(tablet), 50000);
   });
 
   test('during a set nothing but the look is taken over', () async {
