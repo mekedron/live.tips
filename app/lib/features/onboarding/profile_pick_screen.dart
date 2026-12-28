@@ -145,6 +145,9 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
   /// this screen, so Back must not return to its spinner.
   void _forward() {
     if (_forwarded || !mounted) return;
+    // Closed already, because the account went: on its way out this screen would
+    // replace the root instead of itself.
+    if (ModalRoute.of(context)?.isActive == false) return;
     // The deadline may fire in the same beat a snapshot lands — profiles
     // that exist always win over the fallback.
     final repo = ref.read(accountDataRepositoryProvider);

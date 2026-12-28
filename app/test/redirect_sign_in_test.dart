@@ -550,6 +550,42 @@ void main() {
     expect(find.text('This account has been disabled.'), findsOneWidget);
   });
 
+  testWidgets('a device that is signed out again at once stays on the start '
+      'page', (tester) async {
+    final h = await _harness(
+      bridge: const BridgeResponse(nonce: 'n1', token: 'token_casey'),
+      pending: const PendingRedirect(
+        appName: 'acct_slot_0',
+        provider: 'google',
+        link: false,
+        origin: RedirectOrigin.onboarding,
+        nonce: 'n1',
+      ),
+    );
+    // The artist had signed this device out from another one.
+    h.container.listen(authControllerProvider.select((s) => s.user?.uid),
+        (_, uid) {
+      if (uid == null) return;
+      Future.microtask(() =>
+          h.container.read(authControllerProvider.notifier).endSession(uid));
+    });
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: h.container,
+      child: MaterialApp(
+        localizationsDelegates: kTestL10nDelegates,
+        locale: const Locale('en'),
+        theme: buildLightTheme(),
+        home: const RedirectSignInGate(
+          child: Scaffold(body: Text('the app')),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(h.auth.redeemedTokens, ['token_casey']);
+    expect(h.container.read(authControllerProvider).user, isNull);
+    expect(find.text('the app'), findsOneWidget);
+  });
+
   testWidgets('the onboarding draft the reload destroyed is put back',
       (tester) async {
     final h = await _harness(

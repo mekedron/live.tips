@@ -1,8 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -33,6 +36,87 @@ class _RecordingSource extends TipSource {
 
   @override
   void dispose() => disposed = true;
+}
+
+/// The server's side of the database: refuses everything while [refusing], as
+/// firestore.rules do for a connection nobody is signed in on, or for a session
+/// that was ended.
+class _Server extends Fake implements FirebaseFirestore {
+  _Server({this.refusing = false});
+
+  final inner = FakeFirebaseFirestore();
+  bool refusing;
+
+  /// The paths of the entries that were asked for in order to register.
+  final asked = <String>[];
+
+  static final refused = FirebaseException(
+      plugin: 'cloud_firestore', code: 'permission-denied');
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _ServerDevices(this, inner.collection(path));
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc(String path) =>
+      _ServerEntry(this, inner.doc(path));
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> handler,
+          {Duration timeout = const Duration(seconds: 30),
+          int maxAttempts = 5}) async =>
+      refusing ? throw refused : await inner.runTransaction(handler);
+}
+
+// ignore: subtype_of_sealed_class
+class _ServerDevices extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  _ServerDevices(this.server, this.inner);
+
+  final _Server server;
+  final CollectionReference<Map<String, dynamic>> inner;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _ServerEntry(server, inner.doc(path));
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) =>
+      server.refusing ? Stream.error(_Server.refused) : inner.snapshots();
+}
+
+// ignore: subtype_of_sealed_class
+class _ServerEntry extends Fake
+    implements DocumentReference<Map<String, dynamic>> {
+  _ServerEntry(this.server, this.inner);
+
+  final _Server server;
+  final DocumentReference<Map<String, dynamic>> inner;
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get(
+      [GetOptions? options]) async {
+    server.asked.add(inner.path);
+    return server.refusing ? throw _Server.refused : await inner.get();
+  }
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) async =>
+      server.refusing ? throw _Server.refused : await inner.set(data, options);
+
+  @override
+  Future<void> update(Map<Object, Object?> data) async =>
+      server.refusing ? throw _Server.refused : await inner.update(data);
+
+  @override
+  Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) =>
+      server.refusing ? Stream.error(_Server.refused) : inner.snapshots();
 }
 
 /// The mutable Firestore handle the harness flips mid-test — riverpod 3 has
@@ -66,19 +150,30 @@ void main() {
     WidgetTester tester, {
     FirebaseFirestore? initialDb,
     TipSource? tipSource,
+    FakeAuthService? auth,
+    AccountSessions? sessions,
+    Map<String, AccountStanding>? standing,
   }) async {
     final local = await seededStore();
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(FakeSecureStore()),
       initialApiKeyProvider.overrideWithValue(null),
-      authServiceProvider.overrideWithValue(FakeAuthService(
-          user: const AuthUser(uid: uid, kind: AccountKind.google))),
+      if (sessions != null)
+        accountSessionsProvider.overrideWithValue(sessions)
+      else
+        authServiceProvider.overrideWithValue(auth ??
+            FakeAuthService(
+                user: const AuthUser(uid: uid, kind: AccountKind.google))),
+      if (standing != null)
+        accountStandingProvider
+            .overrideWithValue((uid) async => standing[uid]),
       deviceIdProvider.overrideWithValue(deviceId),
       describeDeviceProvider.overrideWithValue(() async =>
           const DeviceDescription(name: 'Test phone', platform: 'ios')),
       dbSwitch.overrideWith(() => _DbSwitch(initialDb)),
-      firestoreProvider.overrideWith((ref) => ref.watch(dbSwitch)),
+      if (sessions == null)
+        firestoreProvider.overrideWith((ref) => ref.watch(dbSwitch)),
       if (tipSource != null)
         tipSourceFactoryProvider.overrideWithValue(
             ({required demo, required apiKey, required jar}) => tipSource),
@@ -193,6 +288,153 @@ void main() {
             .readSessionHistory(kTestAccountId),
         hasLength(1),
         reason: 'the set is archived on the way out, not dropped');
+    await unmount(tester);
+  });
+
+  group('a refused registration', () {
+    const other = 'uid_2';
+    late _Server server;
+    late FakeAuthService auth;
+    late Map<String, AccountStanding> standing;
+    setUp(() {
+      server = _Server(refusing: true);
+      auth = FakeAuthService(
+          user: const AuthUser(uid: uid, kind: AccountKind.google),
+          nextUser: const AuthUser(uid: other, kind: AccountKind.google));
+      standing = {
+        uid: AccountStanding.stands,
+        other: AccountStanding.stands,
+      };
+    });
+
+    Future<Map<String, dynamic>?> entry([String uid = uid]) async =>
+        (await server.inner.doc('users/$uid/devices/$deviceId').get()).data();
+
+    Future<ProviderContainer> start(WidgetTester tester) async {
+      final container = await pumpGuard(tester,
+          initialDb: server, auth: auth, standing: standing);
+      container.listen(devicesProvider, (_, _) {});
+      // As the sign-in left it.
+      await container.read(accountsDirectoryProvider.notifier).upsert(
+          const AppAccount(id: uid, name: 'Casey', kind: AccountKind.google));
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    Future<void> pass(WidgetTester tester, Duration time) async {
+      await tester.pump(time);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is tried again soon, and everything it needs works again',
+        (tester) async {
+      final container = await start(tester);
+      expect(await entry(), isNull);
+      server.refusing = false;
+      await pass(tester, const Duration(seconds: 1));
+      expect((await entry())?['revoked'], isFalse);
+      expect(container.read(devicesProvider).value?.single.isCurrent, isTrue);
+
+      // And it hears at once that it is signed out.
+      await server.inner
+          .doc('users/$uid/devices/$deviceId')
+          .update({'revoked': true});
+      await tester.pumpAndSettle();
+      expect(container.read(authControllerProvider).user, isNull);
+      await unmount(tester);
+    });
+
+    testWidgets('is not tried for ever', (tester) async {
+      await start(tester);
+      await pass(tester, const Duration(seconds: 1));
+      await pass(tester, const Duration(seconds: 3));
+      await pass(tester, const Duration(seconds: 10));
+      await pass(tester, const Duration(seconds: 30));
+      final asked = server.asked.length;
+      expect(asked, 5);
+      await pass(tester, const Duration(minutes: 3));
+      expect(server.asked.length, asked);
+      await unmount(tester);
+    });
+
+    testWidgets('does not bring back an account that was deleted',
+        (tester) async {
+      final container = await start(tester);
+      standing[uid] = AccountStanding.gone;
+      server.refusing = false;
+      await pass(tester, const Duration(seconds: 1));
+      await pass(tester, const Duration(minutes: 11));
+      expect(await entry(), isNull);
+      expect(container.read(authControllerProvider).user, isNull);
+      await unmount(tester);
+    });
+
+    testWidgets('does not bring back a device that was signed out',
+        (tester) async {
+      await server.inner
+          .doc('users/$uid/devices/$deviceId')
+          .set({'name': 'Test phone', 'revoked': true, 'lastSeenAtMs': 1});
+      standing[uid] = AccountStanding.signedOut;
+      final container = await start(tester);
+      await pass(tester, const Duration(seconds: 3));
+      expect(container.read(authControllerProvider).user, isNull);
+      final asked = server.asked.length;
+      server.refusing = false;
+      await pass(tester, const Duration(minutes: 11));
+      expect(await entry(),
+          {'name': 'Test phone', 'revoked': true, 'lastSeenAtMs': 1});
+      expect(server.asked.length, asked);
+      await unmount(tester);
+    });
+
+    testWidgets('ends when another account is opened', (tester) async {
+      final container = await start(tester);
+      await container
+          .read(authControllerProvider.notifier)
+          .signInWithCustomToken('token');
+      await tester.pumpAndSettle();
+      server.asked.clear();
+      server.refusing = false;
+      await pass(tester, const Duration(seconds: 1));
+      await pass(tester, const Duration(minutes: 1));
+      expect(await entry(), isNull);
+      expect((await entry(other))?['revoked'], isFalse);
+      expect(server.asked, everyElement(contains(other)));
+      await unmount(tester);
+    });
+  });
+
+  testWidgets(
+      'a sign-in registers through its own connection, never through the one '
+      'nobody is signed in on', (tester) async {
+    final nobody = _Server(refusing: true);
+    final own = _Server();
+    var slots = <String, String>{};
+    final container = await pumpGuard(tester,
+        sessions: AccountSessions(
+          defaultHandles:
+              SessionHandles(auth: MockFirebaseAuth(), firestore: nobody),
+          readSlots: () => slots,
+          saveSlots: (next) async => slots = next,
+          openApp: (_) async => SessionHandles(
+            auth: MockFirebaseAuth(
+                mockUser: MockUser(uid: uid, displayName: 'Casey')),
+            firestore: own,
+          ),
+          closeApp: (_) async {},
+        ),
+        standing: {uid: AccountStanding.stands});
+    await tester.runAsync(() => container
+        .read(authControllerProvider.notifier)
+        .signInWithCustomToken('token'));
+    await tester.pumpAndSettle();
+    expect(container.read(authControllerProvider).user?.uid, uid);
+    expect(nobody.asked, isEmpty);
+    expect(
+        (await own.inner.doc('users/$uid/devices/$deviceId').get())
+            .data()?['revoked'],
+        isFalse);
+    expect(container.read(ownDeviceRevokedProvider).value, isFalse);
     await unmount(tester);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -42,8 +43,19 @@ final functionsProvider = Provider<FirebaseFunctions?>((ref) {
       FirebaseFunctions.instanceFor(region: kFunctionsRegion);
 });
 
+/// The database, once it answers as the signed-in account. A sign-in publishes
+/// its user before the app switches over to that account's own connection, and
+/// until then [firestoreProvider] is a connection nobody is signed in on: the
+/// server refuses the device's entry there, and ends every watch for good.
+final _accountDatabaseProvider = Provider<FirebaseFirestore?>((ref) {
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
+  final auth = ref.watch(firebaseAuthProvider);
+  if (uid != null && auth != null && auth.currentUser?.uid != uid) return null;
+  return ref.watch(firestoreProvider);
+});
+
 final deviceRegistryProvider = Provider<DeviceRegistry>((ref) => DeviceRegistry(
-      db: ref.watch(firestoreProvider),
+      db: ref.watch(_accountDatabaseProvider),
       deviceId: ref.watch(deviceIdProvider),
       kind: ref.watch(deviceKindProvider)?.name,
       canScan: ref.watch(scannerAvailableProvider),
@@ -101,7 +113,11 @@ final bootLinkUrlProvider = Provider<String?>((ref) => null);
 /// — the cold-start URL and every one handed to a running app. Silent on
 /// platforms without cloud accounts: there is nothing to link there.
 final deepLinkCodesProvider = StreamProvider<String>((ref) {
-  // No Firebase, no sign-in to redeem into.
-  if (ref.watch(firebaseAuthProvider) == null) return const Stream<String>.empty();
+  // No Firebase, no sign-in to redeem into. Only WHETHER it is there: the
+  // instance changes with every sign-in and sign-out, and starting over would
+  // hand out the launch URL's code, used by then, once more.
+  if (ref.watch(firebaseAuthProvider.select((auth) => auth == null))) {
+    return const Stream<String>.empty();
+  }
   return DeepLinks(bootUrl: ref.watch(bootLinkUrlProvider)).codes();
 });
