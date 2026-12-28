@@ -74,8 +74,9 @@ class LiveTipsApp extends ConsumerWidget {
       // Above the navigator on purpose: the venue banner must survive every
       // pushed route — no screen on a public device may cover "whose account
       // is this" or "End session".
-      builder: (context, child) =>
-          VenueBannerHost(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => StatusBarStyle(
+        child: VenueBannerHost(child: child ?? const SizedBox.shrink()),
+      ),
       // The keep-alive pings the relay on launch/resume (≤ once a day) so a
       // connected-mode jar never expires under an active artist. The upload
       // gate offers to move local bands into a freshly signed-in account. The
