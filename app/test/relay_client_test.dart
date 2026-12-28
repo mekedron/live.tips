@@ -32,7 +32,7 @@ void main() {
       artistName: 'Maya',
       message: 'Tips welcome!',
       currency: 'eur',
-      stripeUrl: 'https://buy.stripe.com/x',
+      stripeLink: tipLink('https://buy.stripe.com/x'),
       revolutUsername: 'mayamusic',
     );
 
@@ -200,7 +200,7 @@ void main() {
       jar: _jar,
       secret: 'old_secret',
       artistName: 'Maya',
-      stripeUrl: 'https://buy.stripe.com/y',
+      stripeLink: tipLink('https://buy.stripe.com/y'),
     );
     await client.claimJar(jarId: 'jar_abc', secret: 'old_secret');
     await client.deleteJar(jarId: 'jar_abc', secret: 'old_secret');

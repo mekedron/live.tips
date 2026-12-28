@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart' show TestFailure;
 import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
@@ -13,6 +14,7 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/news.dart';
 import 'package:live_tips/domain/news_entries.g.dart';
+import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -379,11 +381,45 @@ class FakeCallables {
         _checkRequestsStatuses(args);
       }
       if (name == 'claimJar') _checkClaim(args);
+      _checkSuggestedAmounts(name, args);
     }
     final route = routes[name];
     return route == null ? const {} : route(args);
   }
 
+  /// `validateSuggestedAmounts` from `validate.ts`, and `PROFILE_KEYS`: the
+  /// amounts travel beside the profile, inside it the server refuses them.
+  static void _checkSuggestedAmounts(String name, Map<String, dynamic> args) {
+    if (args['profile'] case final Map profile) {
+      const known = {'artistName', 'message', 'currency', 'methods'};
+      if (profile.keys.any((k) => !known.contains(k))) {
+        throw FakeFunctionsException('invalid-argument', 'unknown field');
+      }
+    }
+    final link = ((args['profile'] as Map?)?['methods'] as Map?)?['stripeUrl'];
+    final takes = args['stripeLinkCurrency'];
+    // The server cannot refuse this, because older apps do it. This app always
+    // says what the link takes, or the card button shows no amount.
+    if ((link != null) != (takes is String && _currency.hasMatch(takes))) {
+      throw TestFailure('$name: link $link with currency $takes');
+    }
+    final raw = args['suggestedAmounts'];
+    if (raw == null) return;
+    if (name != 'createJar' && name != 'updateJarProfile') {
+      throw FakeFunctionsException('invalid-argument', 'wrong callable');
+    }
+    final whole = (raw as Map)['currency'] == 'jpy';
+    final amounts = (raw['amounts'] as List).cast<int>();
+    if (raw.length != 2 ||
+        amounts.length != 3 ||
+        amounts.toSet().length != 3 ||
+        amounts.any((a) =>
+            a < (whole ? 1 : 100) || a > (whole ? 10000 : 1000000))) {
+      throw FakeFunctionsException('invalid-argument', 'bad amounts');
+    }
+  }
+
+  static final _currency = RegExp(r'^[a-z]{3}$');
   static final _bandId = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 
   /// The claimJar route contract (#71), as the server pins it: `bandId`
@@ -545,3 +581,14 @@ class FakeFunctionsException extends FirebaseFunctionsException {
   FakeFunctionsException(String code, [String message = 'refused'])
       : super(code: code, message: message);
 }
+
+/// A tip link of an artist with this address.
+TipJar tipLink(String url, {String currency = 'eur'}) => TipJar(
+      productId: 'prod_1',
+      priceId: 'price_1',
+      paymentLinkId: 'plink_1',
+      url: url,
+      currency: currency,
+      displayName: 'Maya',
+      livemode: false,
+    );
