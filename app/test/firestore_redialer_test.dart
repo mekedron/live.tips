@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
 
 /// Records what is asked of Firestore's own switch, and in which order it ends.
 class _SwitchFirestore extends Fake implements FirebaseFirestore {
-  final log = <String>[];
+  _SwitchFirestore([List<String>? log]) : log = log ?? [];
+  final List<String> log;
   bool offFails = false;
 
   @override
@@ -23,6 +25,18 @@ class _SwitchFirestore extends Fake implements FirebaseFirestore {
 }
 
 const _second = Duration(seconds: 1);
+
+/// A connection on which nothing ever comes back.
+class _DeadClient extends http.BaseClient {
+  bool closed = false;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      Completer<http.StreamedResponse>().future;
+
+  @override
+  void close() => closed = true;
+}
 
 class _Net {
   bool up = false;
@@ -94,15 +108,59 @@ void main() {
     net.redialer.dispose();
   });
 
-  testWidgets('a question without an answer is asked again', (tester) async {
-    final net = _Net()..answer = Completer();
+  testWidgets('a question without an answer is cancelled after 3 s',
+      (tester) async {
+    final client = _DeadClient();
+    Object? error;
+    unawaited(FirestoreRedialer.askServer(Uri.parse('https://example.com'),
+            client: client)
+        .catchError((Object e) {
+      error = e;
+    }));
+    await tester.pump(const Duration(milliseconds: 2900));
+    expect(client.closed, isFalse);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(client.closed, isTrue);
+    expect(error, isA<TimeoutException>());
+  });
+
+  testWidgets(
+      'a connection that is lost again and again is redialed ever more rarely',
+      (tester) async {
+    final net = _Net()..up = true;
+    // Each redial brings it back for a second, and then it is lost again.
+    Future<void> blink(int seconds) async {
+      for (var s = 0; s < seconds; s++) {
+        final before = net.redials;
+        net.redialer.lost();
+        await tester.pump(_second);
+        if (net.redials > before) {
+          net.redialer.back();
+          await tester.pump(_second);
+        }
+      }
+    }
+
+    await blink(300);
+    expect(net.redials, lessThanOrEqualTo(8));
+
+    // Once it has held for a while, the next outage starts from the beginning.
+    net.redialer.back();
+    await tester.pump(FirestoreRedialer.calm);
+    final then = net.redials;
     net.redialer.lost();
     await tester.pump(FirestoreRedialer.every);
-    await tester.pump(const Duration(seconds: 3));
+    expect(net.redials, then + 1);
+
+    // So does one in which the server is really away.
+    net.redialer.back();
+    net.up = false;
+    net.redialer.lost();
+    await tester.pump(FirestoreRedialer.firstPause * 2);
+    net.up = true;
     await tester.pump(FirestoreRedialer.every);
-    expect(net.probes, 2);
+    expect(net.redials, then + 2);
     net.redialer.dispose();
-    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets(
@@ -148,27 +206,36 @@ void main() {
       final db = _SwitchFirestore();
       await redial(tester, db);
       expect(db.log, ['off', 'is off', 'on']);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('never leaves Firestore switched off', (tester) async {
       final db = _SwitchFirestore()..offFails = true;
       await redial(tester, db);
       expect(db.log, ['off', 'on']);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets('goes through the app itself on an iPhone', (tester) async {
-      final calls = <String>[];
+    void answerNatively(WidgetTester tester, List<String> log) {
       const channel = MethodChannel('tips.live/network');
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
-        calls.add(call.method);
+        log.add(call.method);
         return null;
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      final db = _SwitchFirestore();
-      await redial(tester, db);
-      expect(calls, ['reconnect']);
-      expect(db.log, isEmpty);
+    }
+
+    testWidgets('is the work of the app itself on an iPhone', (tester) async {
+      final log = <String>[];
+      answerNatively(tester, log);
+      await redial(tester, _SwitchFirestore(log));
+      expect(log, ['reconnect']);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('ends both waits on Android', (tester) async {
+      final log = <String>[];
+      answerNatively(tester, log);
+      await redial(tester, _SwitchFirestore(log));
+      expect(log, ['reconnect', 'off', 'is off', 'on']);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   });
 }

@@ -539,9 +539,18 @@ class CloudSessionCoordinator implements SessionCoordinator {
   @visibleForTesting
   void onSource({required bool fromCache}) {
     if (_disposed) return;
+    final wasFromCache = _fromCache;
     _fromCache = fromCache && _heardServer;
     if (!fromCache) {
       _heardServer = true;
+      // Only a renewal that goes through ends an outage of renewals, so it is
+      // tried at once. A redial makes Firestore answer from the cache and then
+      // from the server, whether it mended anything or not.
+      if (_isLeader && _missedRenewals >= _missesUntilLost) {
+        _leaseDue = true;
+        if (wasFromCache) unawaited(_write());
+        return;
+      }
       _markBack();
     } else if (_heardServer) {
       _markLost();

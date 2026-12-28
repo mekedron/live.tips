@@ -34,15 +34,22 @@ class FirestoreRedialer {
   static const _patience = Duration(seconds: 3);
 
   /// A server that answers while Firestore stays away: the pause after each
-  /// redial doubles, or a redial would cut off the one before it.
+  /// redial doubles, or a redial would cut off the one before it. It starts
+  /// small again when the server stops answering, or after [calm].
   static const firstPause = Duration(seconds: 5);
   static const longestPause = Duration(minutes: 1);
+
+  /// How long a connection has to hold before it counts as healthy. One that
+  /// is lost again sooner may be lost for a reason that no redial mends.
+  static const calm = Duration(minutes: 1);
 
   /// Called after each redial.
   VoidCallback? onRedialed;
 
   Timer? _timer;
+  Timer? _calming;
   Duration _pause = firstPause;
+  bool _redialed = false;
 
   /// Grows with every [lost] and [back], so that a probe under way does nothing
   /// once the connection is back.
@@ -53,11 +60,12 @@ class FirestoreRedialer {
   void lost() {
     if (_lost || _disposed) return;
     _lost = true;
-    _pause = firstPause;
-    _plan(every, ++_outage);
+    _calming?.cancel();
+    _plan(_redialed ? _pause : every, ++_outage);
   }
 
   void back() {
+    if (_lost) _calming = Timer(calm, _forget);
     _lost = false;
     _outage++;
     _timer?.cancel();
@@ -66,7 +74,13 @@ class FirestoreRedialer {
 
   void dispose() {
     back();
+    _calming?.cancel();
     _disposed = true;
+  }
+
+  void _forget() {
+    _redialed = false;
+    _pause = firstPause;
   }
 
   void _plan(Duration wait, int outage) =>
@@ -74,10 +88,10 @@ class FirestoreRedialer {
 
   Future<void> _look(int outage) async {
     try {
-      await _probe().timeout(_patience);
+      await _probe();
     } catch (_) {
       if (outage != _outage) return;
-      _pause = firstPause;
+      _forget();
       return _plan(every, outage);
     }
     if (outage != _outage) return;
@@ -86,25 +100,40 @@ class FirestoreRedialer {
     } catch (e) {
       debugPrint('firestore redial failed: ${e.runtimeType}');
     }
+    final wait = _pause;
+    _redialed = true;
+    _pause = wait * 2 > longestPause ? longestPause : wait * 2;
     if (outage != _outage) return;
     onRedialed?.call();
     if (outage != _outage) return;
-    _plan(_pause, outage);
-    _pause *= 2;
-    if (_pause > longestPause) _pause = longestPause;
+    _plan(wait, outage);
   }
 
   /// Any answer will do. This address refuses everybody without a sign-in, so
   /// it reads no document, and a browser may see the refusal.
-  static Future<void> _askServer(FirebaseFirestore db) =>
-      http.get(firestoreUri('v1/projects/${db.app.options.projectId}/databases'));
+  static Future<void> _askServer(FirebaseFirestore db) => askServer(
+      firestoreUri('v1/projects/${db.app.options.projectId}/databases'));
+
+  @visibleForTesting
+  static Future<void> askServer(Uri uri, {http.Client? client}) async {
+    final own = client ?? http.Client();
+    try {
+      await own.get(uri).timeout(_patience);
+    } finally {
+      // Ends the request, too. On a dead connection they would pile up.
+      own.close();
+    }
+  }
 
   static const _channel = MethodChannel('tips.live/network');
 
   static Future<void> _connectAgain(FirebaseFirestore db) async {
+    // Off and on again keeps the lower connection of a phone, and its wait.
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      // Off and on again keeps the lower connection there, and its wait.
       return _channel.invokeMethod('reconnect');
+    }
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      await _channel.invokeMethod<void>('reconnect');
     }
     // One after the other: Android may swap two calls made at once, and that
     // would leave Firestore switched off.

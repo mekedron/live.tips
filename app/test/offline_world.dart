@@ -468,6 +468,8 @@ class OfflineWorld {
                 redial: () async {
                   device.redials++;
                   device.firestore.deaf = false;
+                  // Firestore tells of its own reconnect as of an outage.
+                  await device.firestore.hear(fromCache: true);
                   await device.firestore.hear(fromCache: false);
                 },
               )),

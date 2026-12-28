@@ -455,8 +455,11 @@ A set starts, runs and stops without the server, and is put right when it is bac
   Firestore can wait for minutes before it tries again: its own wait grows to 90 seconds, and on a
   phone that of the connection below it to about two and a half minutes. While the status says that
   the connection is gone, the app asks Firestore's server for any answer every 3 seconds, and has
-  Firestore connect again when one comes. In a healthy set it does nothing. On the iPhone the redial
-  goes through `AppDelegate.swift`, because Firestore's own off and on keeps the lower connection.
+  Firestore connect again when one comes. In a healthy set it does nothing. Firestore's
+  own off and on keeps the connection below it, and with it that second wait. So the iPhone redials
+  through `AppDelegate.swift`, and Android first ends that wait in `ReconnectableChannels.kt`.
+  A leader that lost its lease renewals counts as back only when one goes through, not when
+  Firestore answers again: every redial makes it answer again.
 - **History** shows an ended set from its list only. A set without an end is read from its `tips`
   collection. `settleSet` keeps the list complete.
 
