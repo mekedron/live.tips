@@ -65,8 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (ref.read(liveSessionProvider) == null &&
             ref.read(storedSessionProvider) != null) {
-          final resumed = await _resumeStored();
-          if (resumed && mounted) _openLive();
+          await _resumeStored();
         }
       });
     }
@@ -119,24 +118,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     // start() refuses quietly in edge states (mid band switch, nothing
     // configured) — never open the stage over a session that isn't there.
-    if (mounted && ref.read(liveSessionProvider) != null) _openLive();
+    _openLive();
   }
 
   /// Resumes the stored (crash-recovery) session, absorbing the "another
   /// device holds this session" outcome into the same snackbar Go live
   /// shows — a silently dead Resume button teaches the artist nothing.
-  Future<bool> _resumeStored() async {
+  Future<void> _resumeStored() async {
+    final bool resumed;
     try {
-      return await ref
+      resumed = await ref
           .read(screenAwakeProvider)
           .during(ref.read(liveSessionProvider.notifier).resumeStored);
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
-      return false;
+      return;
     } catch (e) {
       _showRefused(e);
-      return false;
+      return;
     }
+    if (resumed) _openLive();
   }
 
   /// The account did not take the set, and the stage stays closed.
@@ -165,10 +166,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ));
   }
 
-  void _openLive() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const LiveScreen()));
+  void _openLive({bool returning = false}) {
+    if (!mounted) return;
+    final live = ref.read(liveSessionProvider);
+    if (live == null) return;
+    openLiveStage(Navigator.of(context), live.session, returning: returning);
   }
 
   @override
@@ -191,7 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onBump: _setGoal,
       onStart: _startSession,
       onResume: _resumeStored,
-      onReturn: _openLive,
+      onReturn: () => _openLive(returning: true),
     );
 
     if (isRail) {
@@ -446,10 +448,8 @@ class _GoalCard extends ConsumerWidget {
   final ValueChanged<int> onBump;
   final VoidCallback onStart;
 
-  /// Resumes the stored session; false means nothing to return to (another
-  /// device holds the session, or it ended elsewhere) — the owner already
-  /// told the artist why, so the card only decides whether to open the stage.
-  final Future<bool> Function() onResume;
+  /// Resumes the stored session and opens its stage.
+  final VoidCallback onResume;
   final VoidCallback onReturn;
 
   @override
@@ -536,8 +536,7 @@ class _GoalCard extends ConsumerWidget {
                 storedSession,
               );
               if (choice == _StoredSessionChoice.resume) {
-                final resumed = await onResume();
-                if (resumed && context.mounted) onReturn();
+                onResume();
               } else if (choice == _StoredSessionChoice.discardAndStart) {
                 onStart();
               }
@@ -561,10 +560,7 @@ class _GoalCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final resumed = await onResume();
-                      if (resumed && context.mounted) onReturn();
-                    },
+                    onPressed: onResume,
                     icon: Icon(
                       Icons.restore_rounded,
                       size: 18,
