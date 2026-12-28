@@ -1244,16 +1244,17 @@ class _RecentTipsCard extends ConsumerWidget {
   /// Nobody could tip, so without tips the card has nothing true to say.
   final bool noLink;
 
-  /// [latest] is what Stripe answered, if it did.
-  List<Tip> _shown(WidgetRef ref, List<Tip>? latest) {
+  /// The stored tips stand in for what Stripe did not give.
+  List<Tip> _shown(WidgetRef ref, LatestCardTips? latest) {
     final app = ref.watch(appStateProvider);
     ref.watch(repoRevisionProvider);
     return mergeRecentTips(
-      latest ??
-          (app.hasStripe
-              ? storedCardTips(
-                  ref.watch(accountDataRepositoryProvider), app.accountId)
-              : const []),
+      [
+        if (app.hasStripe && (latest?.tips == null || latest?.problem != null))
+          ...storedCardTips(
+              ref.watch(accountDataRepositoryProvider), app.accountId),
+        ...?latest?.tips,
+      ],
       // Refreshed by the session controller the moment a tip-page tip lands,
       // so this card updates mid-session — just like it shows Stripe tips.
       ref.watch(relayHistoryProvider),
@@ -1265,7 +1266,7 @@ class _RecentTipsCard extends ConsumerWidget {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
     final recent = ref.watch(recentTipsProvider);
-    if (noLink && _shown(ref, recent.value?.tips).isEmpty) {
+    if (noLink && _shown(ref, recent.value).isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -1329,7 +1330,7 @@ class _RecentTipsCard extends ConsumerWidget {
   Widget _list(BuildContext context, WidgetRef ref, LatestCardTips latest) {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
-    final shown = _shown(ref, latest.tips);
+    final shown = _shown(ref, latest);
     final problem = stripeListProblem(app, latest.problem);
     // Above stored tips the card on top of Home already speaks of the key.
     final line = problem == null || problem.needsNewKey && shown.isNotEmpty

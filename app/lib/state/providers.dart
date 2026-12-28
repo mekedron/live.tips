@@ -1860,7 +1860,8 @@ final stripeRequestsProvider = Provider<StripeRequests?>((ref) {
 const kStripePatience = Duration(seconds: 8);
 
 /// What Stripe answered about the latest card tips. Without [tips] it could not
-/// be asked, for the reason [problem] when there is one.
+/// be asked, for the reason [problem] when there is one. With both, Stripe
+/// stopped answering on the way, and older tips may be missing.
 typedef LatestCardTips = ({List<Tip>? tips, StripeProblem? problem});
 
 /// Asks Stripe for the latest card tips of the open band, for Home. The same
@@ -1879,13 +1880,15 @@ final recentTipsProvider =
   final reader = BandTipReader(requests,
       repo: () => ref.read(accountDataRepositoryProvider),
       bandId: ref.read(appStateProvider).accountId,
-      patience: kStripePatience);
+      patience: kStripePatience,
+      wanted: () => ref.mounted);
   LatestCardTips answer;
   try {
     await reader.readMore(5);
     answer = (tips: reader.tips.take(5).toList(), problem: null);
   } catch (e) {
-    answer = (tips: null, problem: stripeProblemOf(e));
+    final read = ref.mounted ? reader.tips : const <Tip>[];
+    answer = (tips: read.isEmpty ? null : read, problem: stripeProblemOf(e));
   }
   if (ref.mounted) {
     ref.read(stripeKeyProvider.notifier).answered(requests, answer.problem);

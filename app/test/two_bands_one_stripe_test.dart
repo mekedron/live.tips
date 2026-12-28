@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,9 +8,11 @@ import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/data/stripe/stripe_problem.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/band_settings.dart';
+import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/history/history_screen.dart';
+import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/stripe/stripe_tips_line.dart';
 import 'package:live_tips/l10n/en_strings.g.dart';
 import 'package:live_tips/state/providers.dart';
@@ -67,6 +71,7 @@ class _Case {
             id: _other,
             name: 'Quiet Owls',
             link: others,
+            connection: StripeWorld.onServer('both'),
             settings: settings.toJson());
       }
       final device = await w.device();
@@ -90,6 +95,7 @@ class _Case {
     }
     final secure = FakeSecureStore();
     await secure.writeApiKey(band, key);
+    if (twoBands) await secure.writeApiKey(_other, key);
     container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(store),
       secureStoreProvider.overrideWithValue(secure),
@@ -154,8 +160,7 @@ class _Case {
     }
   }
 
-  Future<void> openHistory(WidgetTester tester,
-      {Size size = const Size(390, 1600)}) async {
+  Future<void> _open(WidgetTester tester, Widget screen, Size size) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 0.6;
@@ -166,10 +171,18 @@ class _Case {
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
         theme: buildLightTheme(),
-        home: const Scaffold(body: HistoryScreen()),
+        home: Scaffold(body: screen),
       ),
     ));
     await settle(tester);
+  }
+
+  Future<void> openHome(WidgetTester tester) =>
+      _open(tester, const HomeScreen(), const Size(820, 1600));
+
+  Future<void> openHistory(WidgetTester tester,
+      {Size size = const Size(390, 1600)}) async {
+    await _open(tester, const HistoryScreen(), size);
     await tester.tap(find.text(kEnStrings['history.tab_tips']!).last);
     await settle(tester);
   }
@@ -244,6 +257,77 @@ void main() {
         final latest = await c.latest();
         expect(latest.tips, isNull);
         expect(latest.problem, StripeProblem.busy);
+      });
+
+      testWidgets('Home keeps what it has read when a further page does not '
+          'come, and adds what is stored', (tester) async {
+        await tester.runAsync(() async {
+          await c.start();
+          await c.repo.appendSessionToHistory(
+            c.band,
+            LiveSession(
+              id: 'set_1',
+              startedAt: DateTime(2026),
+              currency: 'eur',
+              goalMinor: 1000,
+              tips: [c.stored('Saved'), c.stored('Fox')],
+            )..endedAt = DateTime(2026, 1, 1, 1),
+          );
+        });
+        c.pay(c.others, 'Owl', count: 130);
+        c.pay(c.own, 'Fox', count: 3);
+        c.w.stripe.onRequest = (_) async => c.w.stripe.outage = c.lists > 1;
+        await c.openHome(tester);
+        expect(_shown(tester),
+            unorderedEquals(['Fox 3', 'Fox 2', 'Fox 1', 'Saved 1']));
+        expect(find.byType(StripeTipsLine), findsOneWidget);
+        c.w.stripe.onRequest = null;
+        c.w.stripe.outage = false;
+        await tester.tap(find.text(kEnStrings['stripe.late.retry']!));
+        await c.settle(tester);
+        expect(_shown(tester), ['Fox 3', 'Fox 2', 'Fox 1']);
+        expect(find.byType(StripeTipsLine), findsNothing);
+      });
+
+      testWidgets('Home shows what is stored when the first page does not '
+          'come', (tester) async {
+        await tester.runAsync(() async {
+          await c.start();
+          await c.repo.appendRelayHistory(c.band, [c.stored('Saved')]);
+        });
+        c.pay(c.own, 'Fox', count: 3);
+        c.w.stripe.outage = true;
+        await c.openHome(tester);
+        expect(_shown(tester), ['Saved 1']);
+        expect(find.byType(StripeTipsLine), findsOneWidget);
+      });
+
+      test('a tip through the link of this band stays, also when it is stored '
+          'only for the other one', () async {
+        await c.start();
+        c.pay(c.own, 'Fox');
+        await c.repo.appendRelayHistory(_other, [c.stored('Fox')]);
+        expect(await c.home(), ['Fox 1']);
+      });
+
+      testWidgets('History reads no more for the old band after a change of '
+          'band', (tester) async {
+        await tester.runAsync(c.start);
+        c.pay(c.others, 'Owl', count: 600);
+        final held = Completer<void>();
+        c.w.stripe.slow = (_, _) => c.lists == 2 ? held.future : null;
+        await c.openHistory(tester);
+        expect(c.lists, 2);
+        await tester.runAsync(() => c.container
+            .read(appStateProvider.notifier)
+            .switchAccount(_other));
+        await c.settle(tester);
+        held.complete();
+        await c.settle(tester);
+        expect(_shown(tester).toSet(), {
+          for (var i = 600; i > 575; i--) 'Owl $i',
+        });
+        expect(c.lists, 3, reason: 'two for the old band, one for the new');
       });
 
       test('one band: Home asks once and shows the newest five', () async {

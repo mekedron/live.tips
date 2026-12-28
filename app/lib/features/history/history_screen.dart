@@ -181,15 +181,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       _moreFailed = false;
       if (reset && !keep) _clear();
     });
+    // Another band or another key: nobody waits for the old answer.
+    bool changed() => ref.read(stripeRequestsProvider) != requests;
     final reader = (reset ? null : _reader) ??
         BandTipReader(requests,
             repo: () => ref.read(accountDataRepositoryProvider),
             bandId: app.accountId,
-            patience: kStripePatience);
+            patience: kStripePatience,
+            wanted: () => mounted && !changed());
     try {
       if (!reset && !_hasMore) return;
       await reader.readMore(_pageSize);
-      if (!mounted) return;
+      if (!mounted || changed()) return;
       ref.read(stripeKeyProvider.notifier).answered(requests, null);
       setState(() => _showRead(reader));
     } catch (e) {
@@ -206,7 +209,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       if (mounted) {
         setState(() => _loading = false);
         // Another key came while the old one was asked, whose answer goes.
-        if (ref.read(stripeRequestsProvider) != requests) {
+        if (changed()) {
           unawaited(_loadMore(reset: true));
         }
       }

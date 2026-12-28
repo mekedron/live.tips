@@ -15,6 +15,7 @@ class BandTipReader {
     required AccountDataRepository Function() repo,
     required this.bandId,
     required this.patience,
+    required this.wanted,
   }) : _repo = repo;
 
   /// One [readMore] asks for at most this many pages.
@@ -30,6 +31,9 @@ class BandTipReader {
   /// For each page.
   final Duration patience;
 
+  /// Whether anybody still waits for the tips. Asked between two pages.
+  final bool Function() wanted;
+
   final List<Tip> _read = [];
   final Map<String, String> _links = {};
 
@@ -42,9 +46,9 @@ class BandTipReader {
   /// Reads until the band has [count] more tips. It may stop earlier, with
   /// [hasMore] still true, when the other bands got very many.
   Future<void> readMore(int count) async {
-    final wanted = tips.length + count;
+    final enough = tips.length + count;
     for (var page = 0; page < _maxPages && _hasMore; page++) {
-      if (page > 0 && tips.length >= wanted) return;
+      if (page > 0 && (!wanted() || tips.length >= enough)) return;
       final answer = await _requests.listTips(
         startingAfter: _cursor,
         limit: page == 0 ? count : _bigPage,
