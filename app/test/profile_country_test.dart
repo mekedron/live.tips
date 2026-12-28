@@ -29,7 +29,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const foxes = BandAccount(
-      id: 'acc_f', name: 'The Midnight Foxes', createdAtMs: 7, country: 'FI');
+      id: 'acc_f',
+      name: 'The Midnight Foxes',
+      createdAtMs: 7,
+      country: 'FI',
+      currency: 'sek',
+      thankYouMessage: 'Kiitos!');
 
   group('ways to get tipped', () {
     const stripe = TipMethod.stripe;
@@ -266,12 +271,15 @@ void main() {
         resolveSecure: FakeSecureStore.new);
     addTearDown(repo.dispose);
     await pumpEventQueue();
-    expect(repo.listBands().single.country, 'FI');
+    final read = repo.listBands().single;
+    expect((read.country, read.currency, read.thankYouMessage),
+        ('FI', 'sek', 'Kiitos!'));
 
     // A rename on another phone does not lose it.
     await repo.upsertBandEntry(
         const BandAccount(id: 'acc_f', name: 'Foxes', createdAtMs: 7));
-    expect((await db.doc('users/uid_a/bands/acc_f').get()).data()!['country'],
-        'FI');
+    final kept = (await db.doc('users/uid_a/bands/acc_f').get()).data()!;
+    expect((kept['country'], kept['currency'], kept['thankYouMessage']),
+        ('FI', 'sek', 'Kiitos!'));
   });
 }
