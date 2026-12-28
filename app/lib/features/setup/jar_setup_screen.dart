@@ -6,10 +6,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/currencies.dart';
 import '../../core/theme.dart';
-import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart';
 import '../../data/stripe/stripe_requests.dart';
-import '../../domain/relay_jar.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -174,7 +172,6 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     final navigator = Navigator.of(context);
     final app = ref.read(appStateProvider);
     if (app.accountId != _bandId) return;
-    final relay = ref.read(relayClientProvider);
     final tabs = ref.read(shellTabRequestProvider.notifier);
     final keys = ref.read(stripeKeyProvider.notifier);
     final maker = _maker!;
@@ -223,13 +220,6 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       requests?.close();
       if (mounted) setState(() => _busy = false);
     }
-    // Connected mode: the fan page's card button must follow the new
-    // Stripe link (and name). Best effort — never blocks the artist.
-    final relayJar = app.relayJar;
-    final relaySecret = app.relaySecret;
-    if (relayJar != null && relaySecret != null) {
-      unawaited(_syncRelayStripeUrl(relay, relayJar, relaySecret, jar));
-    }
     if (thenOpen != null) {
       tabs.request(thenOpen);
     }
@@ -274,28 +264,6 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       if (mounted) {
         setState(() => _error = context.s.t('stripe.disconnect_failed'));
       }
-    }
-  }
-
-  /// Tells the relay about the (re)created Stripe link so the fan page's
-  /// card button never points at a retired payment link. Silent on failure:
-  /// the page just keeps the old link until the next successful update.
-  Future<void> _syncRelayStripeUrl(
-    RelayClient relay,
-    RelayJar relayJar,
-    String secret,
-    TipJar jar,
-  ) async {
-    try {
-      await relay.updateJar(
-            jar: relayJar,
-            secret: secret,
-            artistName: jar.displayName,
-            message: relayJar.message,
-            stripeUrl: jar.url,
-          );
-    } catch (_) {
-      // Best effort only.
     }
   }
 
