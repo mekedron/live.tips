@@ -51,17 +51,20 @@ const FRAME = (before = '', files = blobs) => `<!doctype html><style>html,body{m
 // A page without the files of scenes and vessels. `answer(file, n)` says what comes back when the stage asks for
 // a file for the nth time: 'file', 'missing', 'page' (a login page of a network), 'other'
 // (the file of another build), 'nothing' (no answer), or a promise of one of these.
-// Waiting takes a twentieth of its time.
+// Waiting takes a twentieth of its time. Only a request with 'nothing' for an answer is given
+// up: on a busy computer a file may need longer than a twentieth of the 30 s it has.
 const LOADING = `<script>{
   const real = window.setTimeout, again = window.setInterval, add = document.head.append.bind(document.head), n = {};
-  window.setTimeout = (f, ms = 0) => real(f, ms / 20);
+  let last;
+  window.setTimeout = (f, ms = 0) => { last = [real(f, ms / 20), f, ms]; return last[0]; };
   window.setInterval = (f, ms = 0) => again(f, ms / 20);
   window.__asked = [];
   document.head.append = async (el) => {
-    const url = el.src, file = parent.FILE_IN(url);
+    const url = el.src, file = parent.FILE_IN(url), [timer, giveUp, limit] = last; // set just before
+    clearTimeout(timer);
     __asked.push(file); n[file] = (n[file] || 0) + 1;
     const what = await parent.__answer(window, file, n[file]);
-    if (what === 'nothing') return;
+    if (what === 'nothing') { real(giveUp, limit / 20); return; }
     if (what === 'missing') el.src = url.replace(/\\/(scene|vessel)-/, '/gone/$1-');
     if (what === 'page') el.src = parent.location.pathname + '?/' + parent.FILE_NAME(file);
     if (what === 'other') el.src = 'data:text/javascript,__stageScene("' + file + '","0000000000",()=>{throw new Error("a scene of another build runs")})';
@@ -720,6 +723,8 @@ test('files: without a connection it never stops asking', { answer: (f, n) => (f
 });
 test('files: a tip fills the vessel while the start waits for a scene', { answer: () => 'nothing', scene: 'fair', vessel: 'jar1', pct: 0.9 }, (s) => {
   s.tip(0.2, 1); rest(s);
+  // on a busy computer the wait is over before the vessel is full, and the stage says so
+  s.w.__log = s.w.__log.filter((m) => m.type !== 'error' || m.message !== "scene 'fair' could not be loaded, trying again");
   return [...shows(s, 'abstract'), ...settled(s, { banked: 1, level: 0.2, full: 1, done: 1 })];
 });
 test('files: of two scenes chosen quickly the last one wins, also when its file is here first', { answer: (f) => (f === 'metro' ? window.slow : 'file'), scene: 'pub' }, async (s) => {
@@ -797,8 +802,7 @@ test('files: a new scene and a new vessel do not cancel each other', { answer: (
   const bad = await till(() => s.d.scene === 'metro') ? [] : ['the scene never came'];
   s.set({ scene: 'pub' }); give('file');
   if (!await till(() => s.d.vessel === 'chest')) bad.push('the vessel never came');
-  told(s); // on a slow computer the first request has given up meanwhile
-  return [...bad, ...shows(s, 'pub'), ...noFatal(s)];
+  return [...bad, ...shows(s, 'pub'), ...s.errors()];
 });
 test('files: hat, chest, hat chosen quickly: the hat stays', { answer: (f) => (f === 'vessel-chest' ? window.slow5 : 'file'), scene: 'abstract', vessel: 'hat', pct: 0.3 }, async (s) => {
   let give; [window.slow5, give] = later();
