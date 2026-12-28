@@ -13,9 +13,13 @@ import 'package:flutter_test/flutter_test.dart' show Fake;
 /// changes no document only when it asked for `includeMetadataChanges`.
 /// Everything else behaves like [FakeFirebaseFirestore].
 class CacheFirstFirestore extends FakeFirebaseFirestore {
-  CacheFirstFirestore(this.uid);
+  CacheFirstFirestore(this.uid, {this.emptyHistories = false});
 
   final String uid;
+
+  /// The histories of every band are empty, and this device knew that before:
+  /// its own storage says it first, then the server confirms it.
+  final bool emptyHistories;
   final _listeners = <_BandsListener>[];
   ({Map<String, Map<String, dynamic>> bands, bool fromCache})? _latest;
 
@@ -90,7 +94,7 @@ class _Bands extends Fake implements CollectionReference<Map<String, dynamic>> {
 
   @override
   DocumentReference<Map<String, dynamic>> doc([String? path]) =>
-      inner.doc(path);
+      db.emptyHistories ? _BandDoc(inner.doc(path)) : inner.doc(path);
 
   @override
   Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
@@ -109,6 +113,46 @@ class _Bands extends Fake implements CollectionReference<Map<String, dynamic>> {
       ..onCancel = () => db._listeners.remove(listener);
     return out.stream;
   }
+}
+
+// ignore: subtype_of_sealed_class
+class _BandDoc extends Fake implements DocumentReference<Map<String, dynamic>> {
+  _BandDoc(this.inner);
+
+  final DocumentReference<Map<String, dynamic>> inner;
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
+      inner.set(data, options);
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      path == 'sessions' || path == 'relayTips'
+          ? _EmptyHistory()
+          : inner.collection(path);
+}
+
+// ignore: subtype_of_sealed_class
+class _EmptyHistory extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  @override
+  Query<Map<String, dynamic>> orderBy(Object field,
+          {bool descending = false}) =>
+      this;
+
+  @override
+  Query<Map<String, dynamic>> limit(int limit) => this;
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) =>
+      Stream.fromIterable([
+        _Answer(const {}, 0, true),
+        // Changes no document, so only who asked for it hears it.
+        if (includeMetadataChanges) _Answer(const {}, 0, false),
+      ]);
 }
 
 class _Answer extends Fake implements QuerySnapshot<Map<String, dynamic>> {

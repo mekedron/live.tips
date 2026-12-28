@@ -318,6 +318,19 @@ void main() {
     await _expectKept(tester, world);
   });
 
+  testWidgets('after a restart, a phone that knew the band was empty asks too',
+      (tester) async {
+    final db = CacheFirstFirestore(_uid, emptyHistories: true)
+      ..report({
+        _used: {'name': 'The Foxes', 'createdAtMs': 1},
+        _other: {'name': 'Night Shift', 'createdAtMs': 2},
+      }, fromCache: false);
+    final world = await _pump(tester, signedIn: true, account: db);
+
+    await _switchAway(tester, world);
+    expect(find.text('Discard this unfinished profile?'), findsOneWidget);
+  });
+
   testWidgets('without internet nobody can say it, and the band is kept',
       (tester) async {
     final db = CacheFirstFirestore(_uid)
