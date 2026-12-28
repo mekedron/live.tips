@@ -29,8 +29,8 @@ PAGE = os.path.join(ROOT, "scripts", "gen_look_pictures.html")
 
 LEVEL = 0.58  # like the start of the demo in website/i18n/template.html
 HAT = {"scene": "fair", "vessel": "hat"}
-VESSELS = ["hat", "mug", "jar1", "jar3", "jar5", "bucket", "bowl", "tin", "caviar"]
-SCENES = ["fair", "fair-evening", "concert", "pub", "street", "metro", "cafe", "abstract"]
+VESSELS = ["hat", "chest", "cauldron", "guitar-case", "mug", "jar1", "jar3", "jar5", "bucket", "bowl", "tin", "caviar"]
+SCENES = ["fair", "fair-evening", "tavern", "concert", "pub", "street", "metro", "cafe", "abstract"]
 
 
 def shot(name, look, stage, size, top, bottom, crop=None, level=LEVEL, left=0, right=0):
