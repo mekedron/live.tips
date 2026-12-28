@@ -134,6 +134,9 @@ class FakeStripe {
     final id = path.contains('/') && resource != path ? path.split('/').last : null;
     final body = Uri.splitQueryString(request.body);
     bool mine(Map<String, dynamic>? o) => o?['account'] == known.account;
+    final from = int.parse(request.url.queryParameters['created[gte]'] ?? '0');
+    bool listed(Map<String, dynamic> o) =>
+        mine(o) && (o['created'] as int? ?? from) >= from;
 
     switch ((request.method, resource, id)) {
       case ('GET', 'webhook_endpoints', null):
@@ -188,16 +191,16 @@ class FakeStripe {
           'livemode': key.startsWith('rk_live_'),
         });
       case ('GET', 'events', null):
-        return _eventsPage([for (final e in events) if (mine(e)) e],
+        return _eventsPage([for (final e in events) if (listed(e)) e],
             request.url.queryParameters);
       case ('GET', 'checkout/sessions', null):
         return (200, {
-          'data': [for (final s in sessions) if (mine(s)) s],
+          'data': [for (final s in sessions) if (listed(s)) s],
           'has_more': false,
         });
       case ('GET', 'charges', null):
         return (200, {
-          'data': [for (final c in charges) if (mine(c)) c],
+          'data': [for (final c in charges) if (listed(c)) c],
           'has_more': false,
         });
       case ('GET', _, null):
@@ -317,6 +320,12 @@ class FakeLiveTips {
 
   /// Webhooks the server says it could not remove, of a key it held.
   List<String> stranded = const [];
+
+  /// The tips the server has stored from a catch-up.
+  final stored = <String>{};
+
+  /// The server's MAX_REQUEST_LINKS.
+  static const maxSongLinks = 200;
 
   /// Active connections by id.
   final connections = <String, Map<String, dynamic>>{};
@@ -441,6 +450,10 @@ class FakeLiveTips {
             ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
             ...?(kept?['links'] as Set<String>?),
           },
+          'songs': <String>{
+            ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
+            ...?(kept?['songs'] as Set<String>?),
+          },
         };
         await band.update({
           'stripeConnection': {
@@ -449,18 +462,25 @@ class FakeLiveTips {
             'endpointId': args['endpointId'],
             'livemode': args['livemode'],
             'keyHint': args['keyHint'],
-            'connectedAtMs': 1,
+            'connectedAtMs': DateTime.now().millisecondsSinceEpoch,
           },
         });
         return {'replacedEndpointId': replaced};
       case 'stripeLinksSync':
         final connection = connections[now?['connectionId']];
+        // A deleted band.
+        if (now == null) return const {'ok': true};
+        if (connection == null) throw _Refused('not-connected');
+        final songs = {
+          ...connection['songs'] as Set<String>,
+          ...(args['requestLinks'] as Map? ?? const {}).keys.cast<String>(),
+        };
+        // All or nothing.
+        if (songs.length > maxSongLinks) throw _Refused('song-link-cap');
+        connection['songs'] = songs;
         final tipLink = args['paymentLinkId'] as String?;
-        if (tipLink != null) connection?['paymentLinkId'] = tipLink;
-        (connection?['links'] as Set<String>?)?.addAll([
-          ?tipLink,
-          ...(args['requestLinks'] as Map? ?? const {}).keys.cast(),
-        ]);
+        if (tipLink != null) connection['paymentLinkId'] = tipLink;
+        (connection['links'] as Set<String>).addAll([?tipLink, ...songs]);
         return const {'ok': true};
       case 'stripeProxy' when serverKey != null:
         return _proxy(args);
@@ -468,12 +488,22 @@ class FakeLiveTips {
         await band.update({'stripeConnection': FieldValue.delete()});
         return {'ok': true, 'strandedEndpoints': stranded};
       case 'stripeCatchUp':
-        final status = waiting > 0 ? 'waiting' : 'stored';
-        if (waiting > 0) waiting--;
+        final waits = waiting > 0;
+        if (waits) waiting--;
+        final known = connections[now?['connectionId']]?['links'] as Set?;
+        if (known == null) throw _Refused('not-connected');
+        String store(Map<dynamic, dynamic> tip) {
+          final id = tip['id'] as String;
+          if (!id.startsWith('ch_') && !known.contains(tip['paymentLinkId'])) {
+            return 'ignored';
+          }
+          if (waits) return 'waiting';
+          return stored.add(id) ? 'stored' : 'duplicate';
+        }
         return {
           'results': [
             for (final tip in args['tips'] as List)
-              {'id': (tip as Map)['id'], 'status': status},
+              {'id': (tip as Map)['id'], 'status': store(tip)},
           ],
         };
       default:

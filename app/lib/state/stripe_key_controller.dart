@@ -429,10 +429,32 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       return;
     }
     try {
-      await _api(data).syncLinks(bandId, paymentLinkId: jar.paymentLinkId);
+      await _syncLinks(data, bandId, paymentLinkId: jar.paymentLinkId);
     } catch (_) {
       throw const StripeNetworkException('Could not reach live.tips.');
     }
+  }
+
+  /// Tells the server about new links of this device, and notes that the
+  /// connection this device knows of has them.
+  Future<void> _syncLinks(FirestoreRepository data, String bandId,
+      {String? paymentLinkId, StripeSongLinks requestLinks = const {}}) async {
+    // Taken before the call: a connection that comes meanwhile may lack them.
+    final connectionId = data.readStripeConnection(bandId)?.connectionId;
+    await _api(data).syncLinks(bandId,
+        paymentLinkId: paymentLinkId, requestLinks: requestLinks);
+    if (!ref.mounted) return;
+    final local = ref.read(localStoreProvider);
+    final notes = local.readStripeDeviceState(bandId);
+    if (connectionId == null || notes.reportedTo != connectionId) return;
+    await local.saveStripeDeviceState(
+        bandId,
+        notes.copyWith(
+            reportedLinks: {
+          ...notes.reportedLinks,
+          ?paymentLinkId,
+          ...requestLinks.keys,
+        }.toList()));
   }
 
   /// Gives band [bandId] of [data] the tip link [jar], which was made and shown
@@ -620,7 +642,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         announce: data is! FirestoreRepository ||
                 !(data.readStripeConnection(bandId)?.onDevices ?? false)
             ? null
-            : (links) => _api(data).syncLinks(bandId, requestLinks: links),
+            : (links) => _syncLinks(data, bandId, requestLinks: links),
       ).sync(
         previousSongs: previousSongs,
         next: next,
@@ -817,8 +839,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
   }
 
-  /// Finishes an interrupted connect and repairs the webhook when it is
-  /// broken, then hands the server what it missed. Failures are silent: the
+  /// Tells the server the band's links when it may lack some, finishes an
+  /// interrupted connect and repairs the webhook when it is broken, then hands
+  /// the server what it missed. Failures are silent: the
   /// next start of the app or of a set tries again. False when Stripe or the
   /// server could not be asked. A key that Stripe refused is not asked about
   /// again.
@@ -829,10 +852,22 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       final repo = _repo;
       // The account that is open now has its own check.
       if (repo?.uid != account) return true;
-      final app = ref.read(appStateProvider);
+      var app = ref.read(appStateProvider);
       final bandId = app.accountId;
       if (repo == null || app.demo || bandId.isEmpty) return true;
       if (!repo.isWarm) return false;
+      // A device whose key is missing or does not work can do some of this,
+      // too.
+      var reported = true;
+      try {
+        await _connector(repo).reportLinks(bandId,
+            useKey: app.stripeKeyTrouble != StripeKeyTrouble.dead);
+      } catch (e) {
+        debugPrint('stripe links: $e');
+        reported = false;
+      }
+      if (!_isOpen(bandId)) return true;
+      app = ref.read(appStateProvider);
       // Then a refusal can be about the key that is not confirmed yet.
       var resumes = true;
       try {
@@ -841,7 +876,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             // A repair would work against the disconnect that is not finished
             // ([settleLeftovers]).
             (app.tipLinkOff || app.stripeKeyTrouble == StripeKeyTrouble.dead)) {
-          return true;
+          return reported;
         }
         final verdict = await _connector(repo).check(bandId);
         if (!_isOpen(bandId)) return true;
@@ -855,7 +890,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         if (verdict == StripeCheckVerdict.healthy) {
           unawaited(_afterCheck(repo, bandId));
         }
-        return true;
+        return reported;
       } catch (e) {
         debugPrint('stripe check: $e');
         if (!resumes &&
@@ -863,7 +898,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             stripeProblemOf(e) == StripeProblem.dead) {
           _known = _nowIn(repo, bandId);
           ref.read(appStateProvider.notifier).stripeKeyRefused(app.keyInUse);
-          return true;
+          return reported;
         }
         return false;
       } finally {
@@ -890,10 +925,24 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   /// The account reports this connection and this tip link for the open band.
   /// When another device made them, this one has to look whether its key still
-  /// fits.
-  void connectionSeen(String? connectionId, String? paymentLinkId) {
-    if ((connectionId, paymentLinkId) == _known) return;
+  /// fits. When the connection may lack one of the band's links, [songLinks]
+  /// included, the server has to be told.
+  void connectionSeen(String? connectionId, String? paymentLinkId,
+      Iterable<String> songLinks) {
+    if ((connectionId, paymentLinkId) == _known &&
+        _reported(connectionId, [?paymentLinkId, ...songLinks])) {
+      return;
+    }
     unawaited(check());
+  }
+
+  bool _reported(String? connectionId, List<String> links) {
+    final app = ref.read(appStateProvider);
+    return !(app.stripeConnection?.onDevices ?? false) ||
+        ref
+            .read(localStoreProvider)
+            .readStripeDeviceState(app.accountId)
+            .knows(connectionId, links);
   }
 
   /// Asks Stripe to report something and waits up to [patience] for the server
@@ -947,6 +996,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
     final band = repo.listBands().where((b) => b.id == bandId).firstOrNull;
     final since = notes.caughtUpToMs ?? band?.createdAtMs ?? 0;
+    // The server may have learned of a link after it ignored a tip through it.
+    var again = false;
     _catchingUp = true;
     final requests = StripeRequests(_client(key));
     try {
@@ -959,15 +1010,21 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             repo.readBandSettings(bandId).songRequests.stripeLinkTargets.keys,
       ).run(since: since);
       if (done == null) return;
-      await local.saveStripeDeviceState(
-          bandId,
-          local.readStripeDeviceState(bandId).copyWith(caughtUpToMs: done));
+      final now = local.readStripeDeviceState(bandId);
+      again = now.caughtUpToMs != notes.caughtUpToMs ||
+          now.reportedTo != null &&
+              !notes.knows(now.reportedTo, now.reportedLinks);
+      if (!again) {
+        await local.saveStripeDeviceState(
+            bandId, now.copyWith(caughtUpToMs: done));
+      }
     } catch (e) {
       debugPrint('stripe catch-up: ${e.runtimeType}');
     } finally {
       _catchingUp = false;
       requests.close();
     }
+    if (again) await catchUp(repo, bandId);
   }
 
   // --- The device entry ---
