@@ -6,6 +6,7 @@ import 'dart:ui_web' as ui_web;
 import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
 
+import '../../../../core/screen_awake.dart';
 import 'stage_bridge_codec.dart';
 import 'stage_files.dart';
 import 'stage_transport.dart';
@@ -76,6 +77,19 @@ class IframeStageTransport extends StageTransport {
       ..style.border = 'none'
       ..style.width = '100%'
       ..style.height = '100%';
+    final frame = _iframe;
+    frame.onLoad.listen((_) {
+      final tapped =
+          ((web.Event _) => web.window.dispatchEvent(web.Event(kFrameTapEvent)))
+              .toJS;
+      try {
+        for (final type in const ['pointerup', 'touchend', 'keydown']) {
+          frame.contentWindow?.addEventListener(type, tapped, true.toJS);
+        }
+      } catch (_) {
+        // The browser's own page for a failed load.
+      }
+    });
     setInteractive(_interactive);
     _host
       ..textContent = ''

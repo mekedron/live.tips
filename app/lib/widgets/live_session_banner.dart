@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/screen_awake.dart';
 import '../core/theme.dart';
 import '../features/live/live_screen.dart';
 import '../l10n/app_localizations.dart';
@@ -51,7 +52,9 @@ class _LiveSessionBannerState extends ConsumerState<LiveSessionBanner> {
     if (_joining) return;
     setState(() => _joining = true);
     try {
-      final joined = await joinActiveSession(ref, info);
+      final joined = await ref
+          .read(screenAwakeProvider)
+          .during(() => joinActiveSession(ref, info));
       if (!joined || !mounted) return;
       final onJoined = widget.onJoined;
       if (onJoined != null) {

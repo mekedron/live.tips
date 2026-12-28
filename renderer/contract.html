@@ -944,6 +944,16 @@ test('files: the web app fetches the other scenes too when one is of another bui
   const n = p.refused.length, now = p.files(); p.end();
   return [...(rest ? [] : [`has ${now}`]), ...(n === 4 ? [] : [`asked ${n} times, expected 4`])];
 });
+// the page comes from a server with a new build, the copies are from the older app that is still open
+test('files: a copy of another build does not block the right file of the server', { scene: 'abstract' }, async () => {
+  const copy = 'data:text/javascript,__stageScene("pub","0000000000")';
+  window.__stageFiles = { from: new URL(STAGE.replace(/[^/]*$/, ''), location.href).href, kept: { 'scene-pub.js': copy } };
+  const p = await realPage(null, 'pub');
+  delete window.__stageFiles;
+  const came = await till(() => p.w.__stage.debug().scene === 'pub', 9000);
+  p.end();
+  return came ? [] : ['the chosen scene never came'];
+});
 test('files: the website fetches only the chosen scene', { scene: 'abstract' }, async () => {
   const p = await realPage('/stage/index.html', 'pub');
   await sleep(3000); // a minute
