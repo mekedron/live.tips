@@ -33,6 +33,7 @@ import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
 import '../domain/relay_jar.dart';
 import '../domain/song_request_settings.dart';
+import '../domain/suggested_amounts.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
 import '../domain/tip_method.dart';
@@ -837,8 +838,8 @@ class AppStateNotifier extends Notifier<AppState> {
       AccountsRegistry(accounts: state.accounts, activeId: state.accountId);
 
   /// Whether [repo] still has band [accountId]: neither the band was deleted
-  /// nor did its account leave this device. Writing to it otherwise would bring
-  /// the band back.
+  /// nor its account, nor has the account left this device. Writing to it
+  /// otherwise would bring the band back.
   ///
   /// What is saved after a wait for Stripe or the server names its band with
   /// these two, taken before the wait: by then the artist can have another one
@@ -846,8 +847,21 @@ class AppStateNotifier extends Notifier<AppState> {
   bool hasBand(AccountDataRepository repo, String accountId) =>
       ref.mounted &&
       (repo is! FirestoreRepository ||
-          ref.read(accountsDirectoryProvider).contains(repo.uid)) &&
+          ref.read(accountsDirectoryProvider).contains(repo.uid) &&
+              !ref.read(goneAccountsProvider).contains(repo.uid)) &&
       repo.listBands().any((band) => band.id == accountId);
+
+  /// Whether band [accountId] of [repo] is known to be deleted, alone or with
+  /// its account, so that nobody uses its links any more. A sign-out, running or
+  /// over, is no such thing: then [hasBand] may say no while the band stands.
+  bool bandDeleted(AccountDataRepository repo, String accountId) {
+    if (!ref.mounted) return false;
+    if (repo is FirestoreRepository) {
+      if (ref.read(goneAccountsProvider).contains(repo.uid)) return true;
+      if (!ref.read(accountsDirectoryProvider).contains(repo.uid)) return false;
+    }
+    return !repo.listBands().any((band) => band.id == accountId);
+  }
 
   /// Saves the key of a band without an account. The key of an account's band
   /// goes through [StripeKeyController.connect], which also tells the server
@@ -1019,10 +1033,25 @@ class AppStateNotifier extends Notifier<AppState> {
     ref.read(relayLinkNoticeProvider.notifier).refresh();
   }
 
-  Future<void> updateSettings(AppSettings settings) async {
-    await ref.read(accountDataRepositoryProvider).saveSettings(settings);
-    state = state.copyWith(settings: settings);
+  /// Applies [change] to the newest settings, not to the ones on the screen.
+  /// During a set those can be old, and an open list keeps the ones it was
+  /// opened with. The screen follows at once, before the save is confirmed.
+  Future<void> updateSettings(AppSettings Function(AppSettings) change) async {
+    final repo = ref.read(accountDataRepositoryProvider);
+    final saved = repo.saveSettings(change(repo.readSettings()));
+    // After a change of account mid-set the set still shows the old account's
+    // settings, and [repo] is already the new one's.
+    state = state.copyWith(
+        settings: _reloadHeld ? change(state.settings) : repo.readSettings());
+    await saved;
   }
+
+  /// The settings with what other devices changed during a set. The screen
+  /// takes those over only when the set is over.
+  AppSettings get newestSettings => _reloadHeld
+      ? state.settings
+      : ref.read(accountDataRepositoryProvider).readSettings();
+
 
   /// Persists the active band's own preferences (QR mode, goal, poster) —
   /// under [AppState.storageId], so a demo's goal and stage look are the
@@ -1047,6 +1076,20 @@ class AppStateNotifier extends Notifier<AppState> {
         repo.readBandSettings(storageId).copyWith(songRequests: requests));
     if (state.storageId == storageId) {
       state = state.copyWith(band: state.band.copyWith(songRequests: requests));
+    }
+    await saved;
+  }
+
+  /// Saves the amounts band [accountId] of [repo] suggests to fans, null for
+  /// the usual ones, whichever band is open by now.
+  Future<void> saveSuggestedAmounts(AccountDataRepository repo,
+      String accountId, SuggestedAmounts? amounts) async {
+    if (!hasBand(repo, accountId)) return;
+    final saved = repo.saveBandSettings(accountId,
+        repo.readBandSettings(accountId).copyWith(suggestedAmounts: amounts));
+    if (state.storageId == accountId) {
+      state =
+          state.copyWith(band: state.band.copyWith(suggestedAmounts: amounts));
     }
     await saved;
   }
@@ -1561,6 +1604,9 @@ final activeProfileRenderProvider = Provider<ProfileRender>((ref) {
   if (app.demo) return ProfileRender.band;
   if (app.accountId.isNotEmpty) return ProfileRender.band;
   if (app.accounts.isNotEmpty) return ProfileRender.pick;
+  // The profiles have arrived and the one to open waits for its keys: neither
+  // [AppState.accountId] nor [AppState.accounts] names it yet.
+  if (app.switching) return ProfileRender.band;
   // No bands and no answer yet — but "no bands" only means something once the
   // mirror has spoken. A cold snapshot can bring them in after the first
   // frame, so watch the revision and keep the shell until it does. The local

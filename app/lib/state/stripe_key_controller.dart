@@ -221,7 +221,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
     if (result.newTipLink) {
       await _pointTipPageAt(
-          ref.read(accountDataRepositoryProvider), bandId, result.jar.url);
+          ref.read(accountDataRepositoryProvider), bandId, result.jar);
     }
     return confirmed;
   }
@@ -239,12 +239,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         stays(song) ? song : song.copyWith(stripe: null),
     ]);
     SongLinkSyncOutcome? outcome;
+    final client = ref.read(stripeRequestsFactoryProvider)();
     try {
-      outcome = await _syncSongLinks(ref.read(stripeRequestsFactoryProvider)(),
-          repo, bandId,
+      outcome = await _syncSongLinks(client, repo, bandId,
           previousSongs: const [], next: next);
     } catch (e) {
       debugPrint('stripe song links: ${e.runtimeType}');
+    } finally {
+      client?.close();
     }
     return answeredSoon(ref.read(appStateProvider.notifier).saveSongRequests(
         repo, bandId, next.copyWith(songs: outcome?.songs ?? next.songs)));
@@ -292,10 +294,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         message: old.message,
         // The card link takes only its own.
         currency: link?.currency ?? old.currency,
-        stripeUrl: link?.url,
+        stripeLink: link,
         revolutUsername: old.hasRevolut ? old.revolutUsername : null,
         mobilepayBoxId: old.hasMobilePay ? old.mobilepayBoxId : null,
         monzoUsername: old.hasMonzo ? old.monzoUsername : null,
+        suggestedAmounts: data.readBandSettings(bandId).suggestedAmounts,
       );
       Future<void> delete(RelayJar page, String secret) async {
         try {
@@ -354,7 +357,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             tipUrl: old.tipUrl,
             createdAtMs: old.createdAtMs),
         secret);
-    await _pointTipPageAt(now, bandId, now.readTipJar(bandId)?.url);
+    await _pointTipPageAt(now, bandId, now.readTipJar(bandId));
     return true;
   }
 
@@ -383,13 +386,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// [data] got or lost outside of a turn. Best effort, like [_pointTipPageAt].
   Future<void> followTipLink(AccountDataRepository data, String bandId) =>
       _inTurn(
-          () => _pointTipPageAt(data, bandId, data.readTipJar(bandId)?.url),
+          () => _pointTipPageAt(data, bandId, data.readTipJar(bandId)),
           data: data);
 
   /// The card button of the band's fan page follows the tip link. Best effort:
   /// the page keeps the old address until the next change otherwise.
   Future<void> _pointTipPageAt(
-      AccountDataRepository repo, String bandId, String? url) async {
+      AccountDataRepository repo, String bandId, TipJar? link) async {
     final jar = repo.readRelayJar(bandId);
     if (jar == null) return;
     try {
@@ -400,7 +403,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             secret: secret,
             artistName: nameOf(repo, bandId),
             message: jar.message,
-            stripeUrl: url,
+            stripeLink: link,
           );
     } catch (_) {}
   }
@@ -497,7 +500,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           ..ignore();
         // In this turn: a check that hears of the new link comes next in line,
         // and the caller switches the old one off.
-        await _pointTipPageAt(data, bandId, jar.url);
+        await _pointTipPageAt(data, bandId, jar);
         return (requests: now, given: given);
       }, data: data);
 
@@ -520,7 +523,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// with [requests] of that band, which are closed afterwards. Null without
   /// them, or when their key does not fit the band any more: this device cannot
   /// change anything at Stripe. When Stripe cannot say whether it fits, nothing
-  /// changes there, which counts as a failure. [using] is told the key.
+  /// changes there, which counts as a failure. New links are switched off again
+  /// when the band was deleted meanwhile. [using] is told the key.
   ///
   /// [save] gives the band the songs when their links have changed. That is one
   /// turn with the report of the links to the server, so no connect of this
@@ -536,20 +540,51 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }) async {
     if (requests == null) return null;
     Future<void>? saved;
-    final outcome = await _inTurn(() async {
-      final outcome = await _syncSongLinksNow(requests, data, bandId,
-          previousSongs: previousSongs, next: next, using: using);
-      if (outcome != null && !listEquals(outcome.songs, next.songs)) {
-        saved = save(outcome.songs)..ignore();
-      }
+    StripeRequests? used;
+    SongLinkSyncOutcome? outcome;
+    final app = ref.read(appStateProvider.notifier);
+    try {
+      await _inTurn(() async {
+        (used, outcome) = await _syncSongLinksNow(requests, data, bandId,
+            previousSongs: previousSongs, next: next, using: using);
+        final songs = outcome?.songs;
+        if (songs != null &&
+            !listEquals(songs, next.songs) &&
+            !app.bandDeleted(data, bandId)) {
+          saved = save(songs)..ignore();
+        }
+      }, data: data);
+      // Without a network the database may take for ever: the line goes on.
+      await saved;
+      if (saved == null) await _retireSongLinks(used, outcome, next);
       return outcome;
-    }, data: data);
-    // Without a network the database may take for ever: the line goes on.
-    await saved;
-    return outcome;
+    } catch (_) {
+      if (app.bandDeleted(data, bandId)) {
+        await _retireSongLinks(used, outcome, next);
+      }
+      rethrow;
+    } finally {
+      used?.close();
+    }
   }
 
-  Future<SongLinkSyncOutcome?> _syncSongLinksNow(
+  /// Switches off the links of [outcome] that [next] did not have yet.
+  Future<void> _retireSongLinks(StripeRequests? requests,
+      SongLinkSyncOutcome? outcome, SongRequestSettings next) async {
+    final before = next.stripeLinkTargets.keys.toSet();
+    for (final song in outcome?.songs ?? const <SongEntry>[]) {
+      final link = song.stripe?.paymentLinkId;
+      if (link == null || before.contains(link)) continue;
+      try {
+        await requests?.deactivateSongLink(link);
+      } catch (_) {
+        // The band is gone, and nobody shows this link.
+      }
+    }
+  }
+
+  /// With the client it was done with, which the caller closes.
+  Future<(StripeRequests?, SongLinkSyncOutcome?)> _syncSongLinksNow(
     StripeRequests requests,
     AccountDataRepository data,
     String bandId, {
@@ -565,15 +600,17 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     } catch (e) {
       final problem = stripeProblemOf(e);
       debugPrint('stripe song links: ${e.runtimeType}');
-      return SongLinkSyncOutcome(
+      final failed = SongLinkSyncOutcome(
         songs: next.songs,
         failures: 1,
         capReached: false,
         keyProblem: problem.needsNewKey ? problem : null,
       );
+      return (null, failed);
     }
-    return _syncSongLinks(now, data, bandId,
+    final outcome = await _syncSongLinks(now, data, bandId,
         previousSongs: previousSongs, next: next);
+    return (now, outcome);
   }
 
   /// [asked] was made before its turn came. What it waited for can have brought
@@ -636,25 +673,21 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     required SongRequestSettings next,
   }) async {
     if (requests == null) return null;
-    try {
-      return await StripeSongLinkSync(
-        requests,
-        announce: data is! FirestoreRepository ||
-                !(data.readStripeConnection(bandId)?.onDevices ?? false)
-            ? null
-            : (links) => _syncLinks(data, bandId, requestLinks: links),
-      ).sync(
-        previousSongs: previousSongs,
-        next: next,
-        // Links are priced in the currency the editor showed the artist: the
-        // number they typed must be the number the checkout charges.
-        currency: data.readRelayJar(bandId)?.currency ??
-            data.readTipJar(bandId)?.currency ??
-            'usd',
-      );
-    } finally {
-      requests.close();
-    }
+    return StripeSongLinkSync(
+      requests,
+      announce: data is! FirestoreRepository ||
+              !(data.readStripeConnection(bandId)?.onDevices ?? false)
+          ? null
+          : (links) => _syncLinks(data, bandId, requestLinks: links),
+    ).sync(
+      previousSongs: previousSongs,
+      next: next,
+      // Links are priced in the currency the editor showed the artist: the
+      // number they typed must be the number the checkout charges.
+      currency: data.readRelayJar(bandId)?.currency ??
+          data.readTipJar(bandId)?.currency ??
+          'usd',
+    );
   }
 
   // --- Details ---
@@ -766,7 +799,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
               secret: secret,
               artistName: name,
               message: thankYouMessage,
-              stripeUrl: data.readTipJar(bandId)?.url,
+              stripeLink: data.readTipJar(bandId),
             );
           }
           // Read again: its other methods can have changed meanwhile.
@@ -1622,6 +1655,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// deletion. Not [deleted]: the artist signed this device out of it.
   Future<void> leaveAccount(String uid, {bool deleted = true}) async {
     _leaving.add(uid);
+    if (deleted) ref.read(goneAccountsProvider).add(uid);
     try {
       await _leaveAccount(uid, deleted);
     } finally {
@@ -1875,6 +1909,13 @@ class StripeTipLinkOff implements Exception {
 /// See [StripeConnector.repairDelay].
 final stripeRepairDelayProvider =
     Provider<Duration>((ref) => const Duration(seconds: 3));
+
+/// The accounts that turned out to be deleted since the app started: whatever
+/// still waits for an answer has to know it after the app has left them, too.
+/// One this device is only signed out of is not among them. Not in
+/// [StripeKeyController] itself: [AppStateNotifier] cannot read what listens to
+/// it.
+final goneAccountsProvider = Provider<Set<String>>((ref) => {});
 
 /// How long a connect waits for the acceptance of the terms to be written.
 final termsWritePatienceProvider =

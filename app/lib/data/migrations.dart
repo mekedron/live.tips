@@ -257,6 +257,7 @@ Future<void> healEmailTwinsAtBoot(
     for (final twin in staleEmailTwins(winner, directory.accounts)) {
       if (isAlive(twin.id)) await removeSession(twin.id);
       await local.clearActiveCloudBand(twin.id);
+      await local.clearHeldSettings(twin.id);
       directory = directory.withoutAccount(twin.id);
       changed = true;
     }

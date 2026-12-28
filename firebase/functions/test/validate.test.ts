@@ -7,6 +7,7 @@ import {
   validateProfile,
   validateRequestsConfig,
   validateRequestsQueue,
+  validateSuggestedAmounts,
   validateTip,
 } from "../src/validate";
 import { methodCurrency } from "../src/methods";
@@ -416,5 +417,33 @@ describe("isValidJarId", () => {
     expect(isValidJarId("short")).toBe(false);
     expect(isValidJarId("UPPERCASE0000000000000000")).toBe(false);
     expect(isValidJarId("../../../etc/passwd")).toBe(false);
+  });
+});
+
+describe("validateSuggestedAmounts", () => {
+  const check = (currency: unknown, amounts: unknown) => validateSuggestedAmounts({ currency, amounts });
+
+  it("takes three different amounts, cents included, and sorts them", () => {
+    expect(check("eur", [1000, 250, 500])).toEqual({
+      ok: true,
+      value: { currency: "eur", amounts: [250, 500, 1000] },
+    });
+  });
+
+  it("holds them to the limits of their own currency", () => {
+    expect(check("eur", [100, 200, 1_000_000]).ok).toBe(true);
+    expect(check("eur", [99, 200, 300]).ok).toBe(false);
+    expect(check("eur", [100, 200, 1_000_001]).ok).toBe(false);
+    expect(check("jpy", [1, 200, 10_000]).ok).toBe(true);
+    expect(check("jpy", [100, 200, 10_001]).ok).toBe(false);
+  });
+
+  it("refuses everything else", () => {
+    for (const amounts of [[200, 500], [200, 500, 700, 900], [200, 200, 500], [200, 500.5, 700], ["200", 500, 700], null]) {
+      expect(check("eur", amounts).ok, JSON.stringify(amounts)).toBe(false);
+    }
+    expect(check("EURO", [200, 500, 700]).ok).toBe(false);
+    expect(validateSuggestedAmounts([200, 500, 700]).ok).toBe(false);
+    expect(validateSuggestedAmounts({ currency: "eur", amounts: [200, 500, 700], x: 1 }).ok).toBe(false);
   });
 });

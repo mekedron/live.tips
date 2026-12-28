@@ -240,6 +240,9 @@ void main() {
       expect(init['state']['bankedJars'], 2);
       expect(init['config']['vessel'], 'mug');
       expect(init['config']['drink'], 'lager');
+      expect(init['config']['currency'], 'eur');
+      expect(init['config']['money'], 'auto');
+      expect(init['config']['notes'], isFalse);
       expect(init['config']['theme'], 'golden-hour');
       expect(init['config']['sound'], isFalse);
       expect(init['config']['tipSound'], isTrue);
@@ -248,7 +251,41 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       transport.receive({'type': 'ready'});
       await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget,
+          reason: 'nothing is drawn yet');
+      transport.receive({'type': 'drawn'});
+      await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('a stage from before `drawn` existed is uncovered too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage());
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      transport.receive({'type': 'perf', 'fps': 0, 'quality': 'high'});
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget,
+          reason: 'one report can come before the first picture');
+      transport.receive({'type': 'perf', 'fps': 60, 'quality': 'high'});
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('a restarted stage is covered until it draws again', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage());
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      transport.receive({'type': 'drawn'});
+      await tester.pump();
+      transport.receive({'type': 'error', 'message': 'boom', 'fatal': true});
+      await tester.pump();
+      expect(transport.reloads, 1);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('tips are forwarded once per serial, in order', (tester) async {
@@ -293,6 +330,27 @@ void main() {
       await tester.pumpWidget(stage(s: snap(total: 5100, goal: 4000)));
       expect(transport.ofType('celebrate'), hasLength(1),
           reason: 'still past the goal — no re-celebration');
+    });
+
+    testWidgets('the fair, the hat and gold coins reach the stage by name', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage());
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      await tester.pump();
+
+      await tester.pumpWidget(
+        stage(
+          config: const StageSettings(
+            scene: JarScene.fair,
+            vessel: JarVessel.hat,
+            money: StageMoney.gold,
+          ),
+        ),
+      );
+      final patch = transport.ofType('setConfig').single['config'];
+      expect(patch, {'vessel': 'hat', 'scene': 'fair', 'money': 'gold'});
     });
 
     testWidgets('config change diffs into one partial setConfig', (
@@ -360,6 +418,113 @@ void main() {
         await tester.pump(const Duration(seconds: 30));
       },
     );
+
+    group('a stage that takes long', () {
+      late ProviderContainer container;
+
+      Future<void> open(WidgetTester tester) => tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            stageTransportFactoryProvider.overrideWithValue(() => transport),
+          ],
+          child: shell(
+            Consumer(
+              builder: (context, ref, _) {
+                container = ProviderScope.containerOf(context);
+                return WebStage(
+                  renderer: '3d',
+                  snapshot: snap(),
+                  tips: const [],
+                  tipSerial: 0,
+                  config: const StageSettings(),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      Future<void> load(WidgetTester tester, int seconds) async {
+        for (var i = 0; i < seconds; i += 2) {
+          await tester.pump(const Duration(seconds: 2));
+          transport.receive({'type': 'loading'});
+        }
+      }
+
+      testWidgets('is not started again while its file arrives', (
+        tester,
+      ) async {
+        await open(tester);
+        await load(tester, 40);
+        transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+        await tester.pump(const Duration(seconds: 7));
+        transport.receive({'type': 'ready'});
+        await tester.pump(const Duration(seconds: 30));
+        expect(transport.reloads, 0);
+        expect(container.read(stageHealthProvider).webViewBroken, isFalse);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('has that time also after it waited for its vessel', (
+        tester,
+      ) async {
+        await open(tester);
+        transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+        await load(tester, 2);
+        await tester.pump(const Duration(seconds: 20));
+        expect(transport.reloads, 0);
+        await tester.pump(const Duration(seconds: 6));
+        expect(transport.reloads, 1, reason: 'silent for 25 s');
+        // The page starts from the beginning, with the short time for it.
+        await load(tester, 2);
+        await tester.pump(const Duration(seconds: 9));
+        expect(container.read(stageHealthProvider).webViewBroken, isTrue);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('has time to prepare the graphics after an install', (
+        tester,
+      ) async {
+        await open(tester);
+        transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+        await tester.pump(const Duration(seconds: 20));
+        expect(transport.reloads, 0);
+        transport.receive({'type': 'ready'});
+        await tester.pump(const Duration(seconds: 20));
+        expect(transport.reloads, 0);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('is started again when it hangs after its hello', (
+        tester,
+      ) async {
+        await open(tester);
+        transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+        await tester.pump(const Duration(seconds: 26));
+        expect(transport.reloads, 1);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('is given up when the file stays away', (tester) async {
+        await open(tester);
+        await load(tester, 60);
+        expect(transport.reloads, 0);
+        await load(tester, 8);
+        expect(transport.reloads, 1);
+        await load(tester, 8);
+        expect(container.read(stageHealthProvider).webViewBroken, isTrue);
+      });
+
+      testWidgets('without a word is started again after 8 seconds', (
+        tester,
+      ) async {
+        await open(tester);
+        await tester.pump(const Duration(seconds: 8));
+        expect(transport.reloads, 1);
+        await tester.pump(const Duration(seconds: 8));
+        expect(container.read(stageHealthProvider).webViewBroken, isTrue);
+      });
+    });
 
     testWidgets('an auto vessel crosses the bridge resolved, never as "auto"', (
       tester,
@@ -451,6 +616,7 @@ void main() {
       expect(
         () => stageConfigJson(
           const StageSettings(vessel: JarVessel.auto),
+          currency: 'eur',
           reducedMotion: false,
           insetTop: 0,
           insetBottom: 0,

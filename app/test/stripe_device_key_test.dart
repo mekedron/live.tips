@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show SocketException;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
+import 'package:live_tips/state/stripe_leftovers.dart';
 
 import 'stripe_world.dart';
 
@@ -380,6 +382,152 @@ void main() {
     expect(kept.left.pageName, 'Neon Foxes');
     expect(jsonEncode(kept.toJson()), isNot(contains('rk_')));
   }
+
+  group('a cut-off connect, and then another key:', () {
+    /// Tries to connect [first] and gets no further than the webhook.
+    Future<void> cutOff(StripeWorld w, StripeDevice phone, String first) async {
+      w.liveTips.unreachable = 'stripeHookActivate';
+      await expectLater(phone.stripe.connect(first, draft: StripeDevice.draft),
+          failsWith(StripeConnectFailure.server));
+      w.liveTips.unreachable = null;
+      expect(phone.local.readStripeDeviceState(StripeWorld.band).reservedId,
+          isNotNull);
+    }
+
+    /// A band without Stripe whose connect to account A was cut off. [key] is
+    /// of account [account].
+    Future<(StripeWorld, StripeDevice)> firstCutOff(
+        {String account = 'B'}) async {
+      final w = StripeWorld()
+        ..stripe.allow(other)
+        ..stripe.allow(key, account: account);
+      await w.addBand();
+      final phone = await w.device();
+      await cutOff(w, phone, other);
+      expect(w.stripe.links.values.single['active'], isTrue);
+      expect(w.stripe.endpoints, hasLength(1));
+      return (w, phone);
+    }
+
+    /// The band is connected with [key], and nothing of the attempt is noted.
+    /// [alone]: nothing of it is at Stripe either.
+    Future<void> expectConnected(StripeWorld w, StripeDevice phone,
+        {bool alone = true}) async {
+      await pumpEventQueue();
+      expect(await phone.key, key);
+      final link = phone.app.tipJar!.paymentLinkId;
+      expect(w.stripe.links[link]!['active'], isTrue);
+      expect(w.stripe.endpoints, contains(phone.app.stripeConnection!.endpointId));
+      final notes = phone.local.readStripeDeviceState(StripeWorld.band);
+      expect((notes.pendingJar, notes.reservedId), (null, null));
+      expect(await phone.secure.readPendingKey(StripeWorld.band), isNull);
+      if (!alone) return;
+      expect([
+        for (final e in w.stripe.links.entries)
+          if (e.value['active'] == true) e.key,
+      ], [link]);
+      expect(w.stripe.endpoints, hasLength(1));
+    }
+
+    test('of another account: the webhook and the link of the first go',
+        () async {
+      final (w, phone) = await firstCutOff();
+      await phone.stripe.connect(key, draft: StripeDevice.draft);
+      await expectConnected(w, phone);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+    });
+
+    test('of another account, for a band that was connected: only the new '
+        'account has something', () async {
+      final (w, phone) = await leavingA();
+      final again = fakeKey('mnop');
+      w.stripe.allow(again);
+      await cutOff(w, phone, again);
+      expect(w.stripe.endpoints, hasLength(2));
+      await phone.stripe
+          .connect(key, draft: StripeDevice.draft, changeAccount: true);
+      await expectMovedToB(w, phone);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+    });
+
+    for (final (what, stop) in <(String, void Function(StripeWorld))>[
+      ('is gone', (w) => w.stripe.keys.remove(other)),
+      (
+        'gets no answer',
+        (w) => w.stripe.onRequest = (_) async {
+              if (w.stripe.requests.last.key == other) {
+                throw const SocketException('offline');
+              }
+            }
+      ),
+    ]) {
+      test('the first key $what: the band is connected, and the artist hears '
+          'what stays', () async {
+        final (w, phone) = await firstCutOff();
+        final link = w.stripe.links.keys.single;
+        final hook = w.stripe.endpoints.values.single['url'];
+        stop(w);
+        await phone.stripe.connect(key, draft: StripeDevice.draft);
+        await expectConnected(w, phone, alone: false);
+        final kept = phone.container.read(stripeLeftoversProvider).single;
+        expect(kept.id, link);
+        expect(kept.uid, StripeWorld.uid);
+        expect(kept.left.webhook, hook);
+        expect(kept.left.links, isTrue);
+        expect(kept.left.songs, 0);
+        expect(kept.left.pageName, 'Neon Foxes');
+        expect(kept.left.livemode, isFalse);
+      });
+    }
+
+    test('the first key may not delete webhooks any more: only that stays',
+        () async {
+      final (w, phone) = await firstCutOff();
+      final hook = w.stripe.endpoints.values.single['url'];
+      w.stripe.allow(other, denied: {'webhook_endpoints:write'});
+      await phone.stripe.connect(key, draft: StripeDevice.draft);
+      await expectConnected(w, phone, alone: false);
+      final left = phone.container.read(stripeLeftoversProvider).single.left;
+      expect(left.webhook, hook);
+      expect(left.links, isFalse);
+    });
+
+    test('a repair that was cut off: its webhook goes, too', () async {
+      final (w, phone) = await leavingA();
+      w.stripe.endpoints.clear();
+      w.liveTips.unreachable = 'stripeHookActivate';
+      expect(await phone.stripe.check(), isFalse);
+      w.liveTips.unreachable = null;
+      expect(w.stripe.endpoints, hasLength(1));
+      await phone.stripe
+          .connect(key, draft: StripeDevice.draft, changeAccount: true);
+      await expectMovedToB(w, phone);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+    });
+
+    test('of the same account: it goes on with the link, also when the first '
+        'key is gone', () async {
+      final (w, phone) = await firstCutOff(account: 'A');
+      w.stripe.keys.remove(other);
+      await phone.stripe.connect(key, draft: StripeDevice.draft);
+      await expectConnected(w, phone);
+      expect(w.stripe.links, hasLength(1));
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+    });
+
+    test('of the same account with another name: the first link goes',
+        () async {
+      final (w, phone) = await firstCutOff(account: 'A');
+      await phone.stripe.connect(key, draft: (
+        currency: 'eur',
+        displayName: 'Other Name',
+        thankYouMessage: 'Thanks',
+      ));
+      await expectConnected(w, phone);
+      expect(w.stripe.links, hasLength(2));
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+    });
+  });
 
   group('finishing a connect', () {
     test('a change of the account leaves nothing behind in the old one',

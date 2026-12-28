@@ -73,7 +73,7 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
     await ref
         .read(appStateProvider.notifier)
         .updateSettings(
-          settings.copyWith(stage: settings.stage.copyWith(railWidth: width)),
+          (s) => s.copyWith(stage: s.stage.copyWith(railWidth: width)),
         );
   }
 
@@ -231,10 +231,8 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
       LiveState(session: _session, lastTip: _lastTip),
     );
 
-    // Forced dark regardless of the app's light/dark setting — this previews
-    // the same always-dark stage the performer sees live.
-    return Theme(
-      data: buildDarkTheme(),
+    // The same always-dark stage the performer sees live.
+    return StageTheme(
       child: Scaffold(
         backgroundColor: kStageBlack,
         body: LayoutBuilder(

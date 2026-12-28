@@ -87,6 +87,7 @@ function query(q: QueryState) {
           if (op === "==") return actual === value;
           // Firestore compares within one type only.
           if (op === "<=") return typeof actual === typeof value && (actual as number) <= (value as number);
+          if (op === ">=") return typeof actual === typeof value && (actual as number) >= (value as number);
           if (op === "<") return typeof actual === typeof value && (actual as number) < (value as number);
           throw new Error(`unsupported operator ${op}`);
         }))
@@ -209,6 +210,7 @@ export const fakeDb = {
       const result = await fn({
         // A query brings its own get(); a doc reference is read by path.
         get: async (r: Ref) => { read(); return "where" in r && !("set" in r) ? r.get() : snap(r.path); },
+        getAll: async (...refs: Ref[]) => { read(); return refs.map((r) => snap(r.path)); },
         create: (r: Ref, d: Data) => writes.push(() => ops.create(r.path, d)),
         set: (r: Ref, d: Data, o?: { merge?: boolean }) => writes.push(() => ops.set(r.path, d, o)),
         update: (r: Ref, d: Data) => writes.push(() => ops.update(r.path, d)),

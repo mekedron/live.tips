@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp } from "../src/tip-page";
+import { runInNewContext } from "node:vm";
+import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, type TipPageContext } from "../src/tip-page";
 import type { JarProfile, RequestsConfig, RequestsLive } from "../src/types";
 
 const profile: JarProfile = {
@@ -23,7 +24,7 @@ function renderTipPage(
   siteKey: string,
   config?: RequestsConfig,
   live?: RequestsLive,
-  context = { routed: false, url: PAGE_URL },
+  context: TipPageContext = { routed: false, url: PAGE_URL },
 ): string {
   return render(p, siteKey, config, live, context);
 }
@@ -92,6 +93,156 @@ describe("renderTipPage", () => {
 
   it("renders the anti-enumeration 404 page", () => {
     expect(renderNotFoundPage()).toContain("This tip jar isn't active");
+  });
+});
+
+/** Runs the page's own script over just enough of a DOM for the amount step. */
+function openPage(html: string) {
+  type El = Record<string, any>;
+  const opened: string[] = [];
+  const element = (attrs: Record<string, string> = {}): El => {
+    const on: Record<string, () => void> = {};
+    const el: El = {
+      attrs, children: [] as El[], style: {}, value: "", placeholder: "", _text: "",
+      classList: { add() {}, remove() {}, toggle() {} },
+      getAttribute: (k: string) => attrs[k] ?? null,
+      setAttribute() {}, removeAttribute() {}, focus() {},
+      appendChild(c: El) { el.children.push(c); },
+      addEventListener(name: string, fn: () => void) { on[name] = fn; },
+      querySelector: () => null, querySelectorAll: () => [],
+      click: () => on["click"]?.(),
+    };
+    Object.defineProperty(el, "textContent", {
+      get: () => el._text,
+      set: (t: string) => { el._text = t; el.children = []; },
+    });
+    return el;
+  };
+  const unescape = (t: string) => t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  const ids: Record<string, El> = {};
+  for (const name of ["progress", "prog-segs", "prog-back", "f-amount", "f-chips", "f-sym-pre", "f-sym-post",
+    "tip-cta", "tip-error", "method-list", "s-tip"]) ids[name] = element();
+  ids["f-amount"]!.placeholder = /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!;
+  const methods = [...html.matchAll(/data-method="(\w+)" data-label="([^"]*)"(?: data-href="([^"]*)")?/g)]
+    .map((m) => element({ "data-method": m[1]!, "data-label": m[2]!, ...(m[3] ? { "data-href": m[3] } : {}) }));
+  ids["method-list"]!.querySelectorAll = () => methods;
+  ids["method-list"]!.querySelector = () => methods[0] ?? null;
+  const main = element({ "data-methods": unescape(/data-methods="([^"]*)"/.exec(html)![1]!) });
+  runInNewContext(_inlineScriptForTests, {
+    document: {
+      querySelector: () => main, getElementById: (x: string) => ids[x] ?? null,
+      createElement: () => element(), addEventListener() {},
+    },
+    window: { matchMedia: () => ({ matches: true }), scrollTo() {}, open: (url: string) => opened.push(url) },
+    location: {},
+  });
+  const buttons = () => ids["f-chips"]!.children;
+  return {
+    placeholder: /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!,
+    amount: ids["f-amount"]!,
+    cta: ids["tip-cta"]!,
+    opened,
+    chips: () => buttons().map((b: El) => b.textContent as string),
+    tap: (label: string) => buttons().find((b: El) => b.textContent === label)!.click(),
+    choose: (method: string) => methods.find((m) => m.attrs["data-method"] === method)!.click(),
+  };
+}
+
+describe("the suggested amounts", () => {
+  const all: JarProfile = {
+    ...profile,
+    methods: { ...profile.methods, mobilepayBoxId: "0a1b2c3d-0000-4000-8000-000000000000" },
+  };
+  const page = (p: JarProfile, suggestedAmounts?: TipPageContext["suggestedAmounts"]) =>
+    openPage(renderTipPage(p, "k", undefined, undefined, { routed: false, url: PAGE_URL, suggestedAmounts }));
+
+  it("stay the usual ones for an artist who chose nothing", () => {
+    for (const none of [undefined, null]) {
+      const eur = page(all, none);
+      expect(eur.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
+      expect([eur.placeholder, eur.amount.value]).toEqual(["5", "5"]);
+      const jpy = page({ ...all, currency: "jpy" }, none);
+      expect(jpy.chips()).toEqual(["¥500", "¥1000", "¥2000", "Other"]);
+      expect([jpy.placeholder, jpy.amount.value]).toEqual(["1000", "1000"]);
+    }
+  });
+
+  it("show the artist's own, cents included, on the button, in the field and as its hint", () => {
+    const p = page(all, { currency: "eur", amounts: [150, 250, 2000] });
+    expect(p.chips()).toEqual(["1.50 €", "2.50 €", "20 €", "Other"]);
+    expect([p.placeholder, p.amount.value]).toEqual(["2.50", "2.50"]);
+    p.choose("revolut");
+    p.tap("1.50 €");
+    expect(p.amount.value).toBe("1.50");
+    expect(p.cta.textContent).toBe("Tip 1.50 € with Revolut →");
+  });
+
+  it("only for the methods that collect in their currency", () => {
+    const p = page(all, { currency: "eur", amounts: [150, 250, 2000] });
+    p.choose("mobilepay");
+    expect(p.chips()).toEqual(["1.50 €", "2.50 €", "20 €", "Other"]);
+    p.choose("monzo");
+    expect(p.chips()).toEqual(["£2", "£5", "£10", "Other"]);
+    p.tap("Other");
+    expect([p.amount.value, p.amount.placeholder]).toEqual(["", "5"]);
+  });
+
+  it("go back to the usual ones when the artist changes the currency, for every method", () => {
+    const p = page({ ...all, currency: "jpy" }, { currency: "eur", amounts: [150, 250, 2000] });
+    expect(p.chips()).toEqual(["¥500", "¥1000", "¥2000", "Other"]);
+    p.choose("mobilepay");
+    expect(p.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
+  });
+
+  describe("on the card button", () => {
+    const URL = "https://buy.stripe.com/abc123";
+    const card = (currency: string, amounts: number[], stripeLink?: TipPageContext["stripeLink"]) =>
+      openPage(renderTipPage({ ...all, currency }, "k", undefined, undefined, {
+        routed: false, url: PAGE_URL, suggestedAmounts: { currency, amounts }, stripeLink,
+      }));
+
+    it("go to Stripe, which asked for them again before", () => {
+      const p = card("eur", [150, 250, 2000], { url: URL, currency: "eur" });
+      expect(p.cta.textContent).toBe("Pay 2.50 € with card →");
+      p.cta.click();
+      p.tap("Other");
+      expect(p.cta.textContent).toBe("Pay with card →");
+      p.cta.click();
+      expect(p.opened).toEqual([`${URL}?prefilled_amount=250`, URL]);
+    });
+
+    it("stay away from a link that may take another currency", () => {
+      const cases: Record<string, TipPageContext["stripeLink"]> = {
+        "a new link in another currency": { url: URL, currency: "eur" },
+        "an old app has put another link there": { url: "https://buy.stripe.com/before", currency: "sek" },
+        "a page that no new app has saved yet": undefined,
+      };
+      for (const [what, stripeLink] of Object.entries(cases)) {
+        const p = card("sek", [2000, 5000, 10_000], stripeLink);
+        expect(p.cta.textContent, what).toBe("Pay with card →");
+        p.cta.click();
+        expect(p.opened, what).toEqual([URL]);
+        p.choose("revolut");
+        expect(p.cta.textContent, what).toBe("Tip 50 kr with Revolut →");
+      }
+    });
+
+    it("are not promised below what Stripe accepts", () => {
+      const p = card("czk", [500, 1700, 1800], { url: URL, currency: "czk" });
+      p.tap("5 Kč");
+      p.cta.click();
+      p.tap("17 Kč");
+      expect(p.cta.textContent).toBe("Pay with card →");
+      p.tap("18 Kč");
+      expect(p.cta.textContent).toBe("Pay 18 Kč with card →");
+      p.cta.click();
+      expect(p.opened).toEqual([URL, `${URL}?prefilled_amount=1800`]);
+    });
+
+    it("are not promised in a currency whose minimum is not known", () => {
+      expect(card("isk", [50_000, 60_000, 70_000], { url: URL, currency: "isk" }).cta.textContent)
+        .toBe("Pay with card →");
+    });
   });
 });
 

@@ -1,64 +1,59 @@
 /**
- * Trophy pyramid layout — where retired (full) vessels stack up behind the
- * stage. One layout for every vessel kind: jars and beer glasses build the
- * same champagne-tower triangle, replacing the old 5-spot fanned shelf.
+ * Where the full vessels stand: two small pyramids, left and right of the
+ * current one, on the same table and slightly further back. Nothing ever
+ * stands behind the vessel, so its level can be read through clear glass.
  *
- * Fill order is bottom-up, each row left→right, every row centered on x=0:
- * 1 → [1], 2 → [2], 3 → [2,1] (the seed pyramid), then the base widens
- * sideways ([3,1], [3,2], [3,2,1], …). Complete pyramids get the half-step
- * stagger for free — an upper glass sits over the gap between two below.
+ * They fill in turn: left, right, left. A full vessel keeps its place once it
+ * stands: slot i is a pure function of i, never of the number of vessels.
  */
 
-export const PYRAMID_MAX_ROWS = 8;
+// [steps outwards, row] of a slot within one side
+const PLACES = [[0, 0], [1, 0], [0.5, 1], [2, 0], [1.5, 1], [1, 2]];
+// Open glasses do not stand on each other: two rows, the one at the back first
+const FLAT = [[0, 0], [1, 0], [0.5, 1], [2, 0], [1.5, 1], [2.5, 1]];
 
-/** Trophies a pyramid of `rows` rows holds: the triangular number. */
-export function pyramidCapacity(rows) {
-  return (rows * (rows + 1)) / 2;
-}
+/** Full vessels that fit on one side. */
+export const SIDE_CAPACITY = { wide: 6, narrow: 3 };
 
-/** Row sizes, bottom-up, for n trophies: smallest base whose triangle fits
- *  them all, lower rows filled first — [2,1] at 3, [3,1] at 4, [3,2] at 5… */
-export function pyramidRows(n) {
-  let base = 1;
-  while (pyramidCapacity(base) < n) base++;
-  const rows = [];
-  let left = n;
-  for (let r = 0; r < base && left > 0; r++) {
-    const take = Math.min(left, base - r);
-    rows.push(take);
-    left -= take;
-  }
-  return rows;
+/**
+ * 'narrow' or 'wide', from the free width over the height of the stage (the QR
+ * panel does not count as free). The gap between the two limits keeps the
+ * stage from flipping back and forth while the artist drags the panel.
+ */
+export function shelfClass(ratio, current) {
+  if (current === 'wide') return ratio < 0.90 ? 'narrow' : 'wide';
+  if (current === 'narrow') return ratio > 1.00 ? 'wide' : 'narrow';
+  return ratio < 0.95 ? 'narrow' : 'wide';
 }
 
 /**
- * Slot positions for n trophies. Returns [{x, y, z, row}] indexed by slot
- * (banking order). `dx`/`dy` are neighbor spacing / row height in world
- * units, `y0` the floor, `z` the pyramid's stage depth.
- *
- * Upper rows anchor to the GAPS of the row below — a glass stands on the
- * rims of its two neighbors, never on the beer of the one under it. An
- * incomplete upper row takes the most central gaps (leaning half a step
- * until the row completes).
+ * The layout for one vessel. `copy` is the full copy at its natural size:
+ * { R, H, stack } with `stack` = how much of its height the next row climbs,
+ * 0 for open glasses, whose next row stands in front.
  */
-export function pyramidSpots(n, { dx, dy, y0, z }) {
-  const rows = pyramidRows(n);
-  const spots = [];
-  let below = [];
-  for (let r = 0; r < rows.length; r++) {
-    const count = rows[r];
-    let xs;
-    if (r === 0) {
-      const x0 = -((count - 1) * dx) / 2;
-      xs = Array.from({ length: count }, (_, i) => x0 + i * dx);
-    } else {
-      const gaps = [];
-      for (let i = 0; i + 1 < below.length; i++) gaps.push((below[i] + below[i + 1]) / 2);
-      const start = Math.floor((gaps.length - count) / 2);
-      xs = gaps.slice(start, start + count);
-    }
-    for (const x of xs) spots.push({ x, y: y0 + r * dy, z, row: r });
-    below = xs;
-  }
-  return spots;
+export function shelfLayout(cls, spec, copy) {
+  const k = spec.k, wide = cls === 'wide';
+  const scale = Math.min((wide ? 0.78 : 0.58) * k / copy.H, (wide ? 0.29 : 0.215) * k / copy.R);
+  const r = copy.R * scale;
+  const step = r * 2 + 0.03 * k;
+  const [out, forward] = spec.aside || [0, 0];
+  const x0 = Math.max((wide ? 1.55 : 1.34) * k, spec.R * (copy.under || 1) + r + 0.1 * k) + (wide ? out * k : 0);
+  const rise = copy.H * scale * copy.stack;
+  const perSide = SIDE_CAPACITY[cls], flat = !copy.stack;
+  const zBack = (flat ? -0.78 : -0.55) * k + forward * k, deep = r * 1.9;
+  return {
+    cls, scale, r, step, x0, perSide,
+    capacity: perSide * 2,
+    halfWidth: x0 + step * (wide ? (flat ? 2.5 : 2) : 1) + r,
+    z: zBack, flat,
+    spot(i) {
+      const side = i % 2 ? 1 : -1;
+      const [out, row] = (flat ? FLAT : PLACES)[Math.min(i >> 1, perSide - 1) % PLACES.length];
+      return {
+        x: side * (x0 + out * step), y: -0.02 + row * rise, z: this.z + (flat ? row * deep : -row * 0.02 * k),
+        lane: zBack + deep + r * 2.1, near: step * 0.7, // the way in front of the rows, and where to turn in
+        side, row, turn: Math.sin(i * 2.4) * 0.22,
+      };
+    },
+  };
 }

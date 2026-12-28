@@ -23,6 +23,7 @@ ALLOWED = (
     "docs/onboarding/img/",
     "firebase/hosting-public/favicon.png",  # this one file, written by gen_icons.py
     "marketing/",
+    "renderer/src/stage3d/models/",
     "website/",
 )
 

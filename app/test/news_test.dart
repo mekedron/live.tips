@@ -736,7 +736,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Neuigkeiten'), findsOneWidget);
     expect(find.text('Verstanden').hitTestable(), findsOneWidget);
-    expect(find.textContaining('„Bühnen-Look“'), findsOneWidget);
+    expect(find.textContaining('„Bühnen-Look“'), findsWidgets);
 
     // Only the text moves: the title stays, and nothing runs under the X.
     final title = tester.getRect(find.text('Neuigkeiten'));

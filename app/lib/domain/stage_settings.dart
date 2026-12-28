@@ -56,9 +56,15 @@ enum JarVessel {
   caviar('caviar', 'Caviar jar — 95 ml', 20),
   tin('tin', 'Tin can — 0.3 L', 50),
   mug('mug', 'Beer mug — 0.5 L', 100),
+  // A vessel with a stand-in comes after it: both hold the same, and "Auto —
+  // fits your goal" takes the first vessel that fits, so never the new one.
+  hat('hat', 'Hat with a feather', 100, standIn: mug),
   jar05('jar05', 'Jar — 0.5 L', 125),
+  guitarCase('guitar-case', 'Guitar case', 125, standIn: jar05),
   jar1('jar1', 'Jar — 1 L', 250),
+  cauldron('cauldron', 'Cauldron', 250, standIn: jar1),
   jar2('jar2', 'Jar — 2 L', 500),
+  chest('chest', 'Treasure chest', 500, standIn: jar2),
   // Hidden from the picker (see [selectable]) but kept in the library so
   // already-saved stages and the renderer bridge keep resolving it. The plain
   // 2 L [jar2] is the selectable stand-in and the default.
@@ -73,11 +79,26 @@ enum JarVessel {
   pint('pint', 'Beer glass — pint', 10, kind: VesselKind.beer);
 
   const JarVessel(this.wire, this.label, this.capacityMajor,
-      {this.kind = VesselKind.jar});
+      {this.kind = VesselKind.jar, this.standIn});
   final String wire;
   final String label;
   final int capacityMajor;
   final VesselKind kind;
+
+  /// The vessel an older app shows in place of this one, null when every app
+  /// knows it. It holds the same amount, so every device counts the same.
+  final JarVessel? standIn;
+
+  /// The name for the settings document that older apps read.
+  String get standInWire => (standIn ?? this).wire;
+
+  /// Whether banknotes fit in: a glass holds beer, and the three smallest
+  /// vessels are narrower than a folded note.
+  bool get holdsNotes =>
+      kind == VesselKind.jar &&
+      this != caviar &&
+      this != tin &&
+      this != mug;
 
   static JarVessel fromWire(String? wire,
           {JarVessel fallback = JarVessel.mug}) =>
@@ -121,6 +142,20 @@ enum StageDrink {
       values.firstWhere((v) => v.wire == wire, orElse: () => fallback);
 }
 
+/// How the money on the 3D stage looks.
+enum StageMoney {
+  /// The artist's currency: euros, dollars, or coins without a currency.
+  auto('auto'),
+  gold('gold');
+
+  const StageMoney(this.wire);
+  final String wire;
+
+  static StageMoney fromWire(String? wire,
+          {StageMoney fallback = StageMoney.auto}) =>
+      values.firstWhere((v) => v.wire == wire, orElse: () => fallback);
+}
+
 /// Backdrop sets for the 3D renderer.
 enum JarScene {
   abstractGlow('abstract', 'Abstract glow'),
@@ -128,11 +163,21 @@ enum JarScene {
   concert('concert', 'Concert stage'),
   street('street', 'Night street'),
   metro('metro', 'Metro underpass'),
-  cafe('cafe', 'Cozy café');
+  cafe('cafe', 'Cozy café'),
+  fair('fair', 'Medieval fair by day', standIn: pub),
+  fairEvening('fair-evening', 'Medieval fair in the evening', standIn: pub),
+  tavern('tavern', 'Tavern by torchlight', standIn: pub);
 
-  const JarScene(this.wire, this.label);
+  const JarScene(this.wire, this.label, {this.standIn});
   final String wire;
   final String label;
+
+  /// The scene an older app shows in place of this one, null when every app
+  /// knows it.
+  final JarScene? standIn;
+
+  /// The name for the settings document that older apps read.
+  String get standInWire => (standIn ?? this).wire;
 
   static JarScene fromWire(String? wire,
           {JarScene fallback = JarScene.abstractGlow}) =>
@@ -196,6 +241,7 @@ class StageSettings {
     this.theme = JarTheme.goldenHour,
     this.drink = StageDrink.lager,
     this.capacityOverrideMinor,
+    this.money = StageMoney.auto,
     this.showNotes = false,
     this.soundEnabled = false,
     this.tipSoundEnabled = true,
@@ -222,6 +268,10 @@ class StageSettings {
   /// clears it on a vessel switch ([copyWith] `clearCapacityOverride`).
   /// Meaningless under [JarVessel.auto], where capacity follows the goal.
   final int? capacityOverrideMinor;
+
+  /// 3D only — the look of the money. Older apps do not know it, so it is
+  /// stored in `StageLook` and is missing in [toJson].
+  final StageMoney money;
 
   /// Mix folded banknotes into the pile (both jar renderers).
   final bool showNotes;
@@ -250,6 +300,7 @@ class StageSettings {
     StageDrink? drink,
     int? capacityOverrideMinor,
     bool clearCapacityOverride = false,
+    StageMoney? money,
     bool? showNotes,
     bool? soundEnabled,
     bool? tipSoundEnabled,
@@ -265,6 +316,7 @@ class StageSettings {
         capacityOverrideMinor: clearCapacityOverride
             ? null
             : (capacityOverrideMinor ?? this.capacityOverrideMinor),
+        money: money ?? this.money,
         showNotes: showNotes ?? this.showNotes,
         soundEnabled: soundEnabled ?? this.soundEnabled,
         tipSoundEnabled: tipSoundEnabled ?? this.tipSoundEnabled,
@@ -273,10 +325,45 @@ class StageSettings {
             .clamp(kStageRailMinWidth, kStageRailMaxWidth),
       );
 
+  /// Whether the "Banknotes in the jar" switch changes anything on the 3D
+  /// stage. Only euros and dollars have notes. [goalMajor] resolves an auto
+  /// vessel.
+  bool notesApply({required String currency, required num goalMajor}) =>
+      money == StageMoney.auto &&
+      const {'eur', 'usd'}.contains(currency.toLowerCase()) &&
+      vessel.resolveForGoalMajor(goalMajor).holdsNotes;
+
+  /// These settings with only what changed between [from] and [to] taken over.
+  /// The rest stays, so a device with old settings on its screen does not undo
+  /// a choice made on another one.
+  StageSettings withChanges(StageSettings from, StageSettings to) {
+    // The capacity belongs to the vessel: they move together or not at all.
+    final vesselMoved = from.vessel != to.vessel ||
+        from.capacityOverrideMinor != to.capacityOverrideMinor;
+    T? moved<T>(T a, T b) => a == b ? null : b;
+    return copyWith(
+      style: moved(from.style, to.style),
+      vessel: vesselMoved ? to.vessel : null,
+      capacityOverrideMinor: vesselMoved ? to.capacityOverrideMinor : null,
+      clearCapacityOverride: vesselMoved && to.capacityOverrideMinor == null,
+      scene: moved(from.scene, to.scene),
+      theme: moved(from.theme, to.theme),
+      drink: moved(from.drink, to.drink),
+      money: moved(from.money, to.money),
+      showNotes: moved(from.showNotes, to.showNotes),
+      soundEnabled: moved(from.soundEnabled, to.soundEnabled),
+      tipSoundEnabled: moved(from.tipSoundEnabled, to.tipSoundEnabled),
+      quality: moved(from.quality, to.quality),
+      railWidth: moved(from.railWidth, to.railWidth),
+    );
+  }
+
+  /// The part of the settings document that older apps read and replace. It
+  /// holds only names they know; the real ones are in `StageLook`.
   Map<String, dynamic> toJson() => {
         'style': style.wire,
-        'vessel': vessel.wire,
-        'scene': scene.wire,
+        'vessel': vessel.standInWire,
+        'scene': scene.standInWire,
         'theme': theme.wire,
         'drink': drink.wire,
         if (capacityOverrideMinor != null)
@@ -328,6 +415,7 @@ class StageSettings {
       other.theme == theme &&
       other.drink == drink &&
       other.capacityOverrideMinor == capacityOverrideMinor &&
+      other.money == money &&
       other.showNotes == showNotes &&
       other.soundEnabled == soundEnabled &&
       other.tipSoundEnabled == tipSoundEnabled &&
@@ -336,6 +424,6 @@ class StageSettings {
 
   @override
   int get hashCode => Object.hash(style, vessel, scene, theme, drink,
-      capacityOverrideMinor, showNotes, soundEnabled, tipSoundEnabled, quality,
-      railWidth);
+      capacityOverrideMinor, money, showNotes, soundEnabled, tipSoundEnabled,
+      quality, railWidth);
 }
