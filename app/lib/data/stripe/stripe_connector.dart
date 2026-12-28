@@ -324,7 +324,9 @@ class StripeConnector {
       ));
     }
     await _note(
-        bandId, (n) => n.copyWith(pendingJar: null, reservedId: null));
+        bandId,
+        (n) => n.copyWith(
+            pendingJar: null, reservedId: null, reservedJar: null));
   }
 
   static bool _says(TipJar jar, TipPageDraft draft) =>
