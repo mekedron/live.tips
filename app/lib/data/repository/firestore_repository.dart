@@ -193,8 +193,8 @@ class FirestoreRepository implements AccountDataRepository {
   final Map<String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
       _relayTipSubs = {};
 
-  /// The small queries of [keepNewestTips]. A band has one here or in
-  /// [_relayTipSubs], not in both.
+  /// The small queries of [keepNewestTips]. One goes when the query of the
+  /// band in [_relayTipSubs] has answered.
   final Map<String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
       _newestTipSubs = {};
 
@@ -616,13 +616,15 @@ class FirestoreRepository implements AccountDataRepository {
         .limit(LocalStore.relayHistoryCap)
         .snapshots()
         .listen((snap) {
+      // Not earlier: without a stored copy (a shared device), Firestore forgets
+      // the tips of a query that has ended.
+      unawaited(_newestTipSubs.remove(bandId)?.cancel());
       applyRelayTipsSnapshot(
         bandId,
         [for (final doc in snap.docs) doc.data()],
         fromCache: snap.metadata.isFromCache,
       );
     }, onError: _ignore);
-    unawaited(_newestTipSubs.remove(bandId)?.cancel());
   }
 
   /// The bell never holds more (functions `notifications.ts`,

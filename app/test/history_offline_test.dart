@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,15 +98,36 @@ class _Case {
     });
   }
 
-  /// Scrolls down until Stripe has no more, then back to [offset].
-  Future<void> loadAll(WidgetTester tester, double offset) async {
+  /// Scrolls to the end until Stripe has no more.
+  Future<void> loadAll(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
-      position(tester).jumpTo(position(tester).maxScrollExtent);
-      await settle(tester);
+      await scrollTo(tester, position(tester).maxScrollExtent);
     }
+  }
+
+  Future<void> scrollTo(WidgetTester tester, double offset) async {
     position(tester).jumpTo(offset);
     await settle(tester);
   }
+
+  /// Days that were not built yet can move the first jump by their height.
+  Future<void> toTop(WidgetTester tester) async {
+    for (var i = 0; i < 3 && position(tester).pixels > 0; i++) {
+      position(tester).jumpTo(0);
+      await tester.pump();
+    }
+    expect(position(tester).pixels, 0);
+    await settle(tester);
+  }
+
+  /// The tips the artist sees, top to bottom.
+  List<String?> onScreen(WidgetTester tester) => [
+        for (final tile in find.byType(TipTile).evaluate())
+          if (tester
+              .getRect(find.byWidget(tile.widget))
+              .overlaps(Offset.zero & tester.view.physicalSize))
+            (tile.widget as TipTile).tip.name,
+      ];
 
   ScrollPosition position(WidgetTester tester) => tester
       .state<ScrollableState>(find.descendant(
@@ -119,8 +142,9 @@ class _Case {
     }
   }
 
-  Future<void> open(WidgetTester tester, {bool history = true}) async {
-    tester.view.physicalSize = const Size(390, 1600);
+  Future<void> open(WidgetTester tester,
+      {bool history = true, double height = 1600}) async {
+    tester.view.physicalSize = Size(390, height);
     tester.view.devicePixelRatio = 1;
     // The test font is wider than ours.
     tester.platformDispatcher.textScaleFactorTestValue = 0.6;
@@ -295,81 +319,150 @@ void main() {
     expect(repo.readRelayHistory(StripeWorld.band), hasLength(105));
   });
 
-  group('Home and back, with several pages read:', () {
-    const pages = 120;
-    late double place;
+  group('scrolled down,', () {
+    late List<String?> seen;
 
-    Future<void> openAll(WidgetTester tester) async {
+    /// 120 tips of [ago] seconds back, the artist some way down the list.
+    Future<void> scrollDown(WidgetTester tester,
+        {bool all = false, int ago = 0}) async {
       await tester.runAsync(c.start);
-      for (var i = 1; i <= pages; i++) {
-        c.pay('Fan $i', i);
+      for (var i = 1; i <= 120; i++) {
+        c.pay('Fan $i', i - ago);
       }
-      await c.open(tester);
+      await c.open(tester, height: 800);
       await c.openTips(tester);
-      place = 3000;
-      await c.loadAll(tester, place);
-      expect(_shown(tester), hasLength(pages));
-      expect(c.position(tester).pixels, place);
-      await c.goTo(tester, 0);
+      if (all) await c.loadAll(tester);
+      await c.scrollTo(tester, all ? 3000 : 400);
+      seen = c.onScreen(tester);
+      expect(seen, hasLength(greaterThan(3)));
+      expect(seen, isNot(contains('Fan 120')));
+      expect(_shown(tester), hasLength(all ? 120 : 25));
     }
 
-    testWidgets('the tips and the place stay', (tester) async {
-      await openAll(tester);
+    Future<void> homeAndBack(WidgetTester tester) async {
+      await c.goTo(tester, 0);
       await c.goTo(tester, 1);
-      expect(_shown(tester), hasLength(pages));
-      expect(c.position(tester).pixels, place);
-    });
+    }
 
-    testWidgets('new tips come on top, each once', (tester) async {
-      await openAll(tester);
-      for (var i = 1; i <= 30; i++) {
-        c.pay('New $i', pages + i);
-      }
-      await c.goTo(tester, 1);
+    /// [fresh] and all the older ones, each once.
+    Future<void> expectAll(WidgetTester tester, List<String> fresh) async {
+      await c.loadAll(tester);
+      // The list builds only the days on screen.
+      await c.toTop(tester);
+      tester.view.physicalSize = const Size(390, 20000);
+      await c.settle(tester);
       expect(_shown(tester), [
-        for (var i = 30; i > 0; i--) 'New $i',
-        for (var i = pages; i > 0; i--) 'Fan $i',
+        ...fresh,
+        for (var i = 120; i > 0; i--) 'Fan $i',
       ]);
-      expect(c.position(tester).pixels, place);
-    });
+    }
 
-    testWidgets('without a connection, and when it is there again',
+    for (final all in [false, true]) {
+      testWidgets('31 new tips wait for the top, '
+          '${all ? 'all pages' : 'one page'} loaded', (tester) async {
+        await scrollDown(tester, all: all);
+        await c.goTo(tester, 0);
+        for (var i = 1; i <= 31; i++) {
+          c.pay('New $i', 120 + i);
+        }
+        final asked = c.w.stripe.requests.length;
+        await c.goTo(tester, 1);
+        expect(c.onScreen(tester), seen);
+        expect(c.w.stripe.requests, hasLength(asked));
+        await c.toTop(tester);
+        expect(c.onScreen(tester).first, 'New 31');
+        await expectAll(tester, [for (var i = 31; i > 0; i--) 'New $i']);
+      });
+
+      testWidgets('the first tip of a new day, '
+          '${all ? 'all pages' : 'one page'} loaded', (tester) async {
+        await scrollDown(tester, all: all, ago: 3 * 24 * 3600);
+        await c.goTo(tester, 0);
+        c.pay('Today', 0);
+        await tester.runAsync(() => c.store('Today', 0));
+        await c.goTo(tester, 1);
+        expect(c.onScreen(tester), seen);
+        await c.toTop(tester);
+        expect(c.onScreen(tester).first, 'Today');
+        await expectAll(tester, ['Today']);
+      });
+
+      testWidgets('the network goes and comes back, '
+          '${all ? 'all pages' : 'one page'} loaded', (tester) async {
+        await scrollDown(tester, all: all);
+        c.w.stripe.offline = true;
+        await homeAndBack(tester);
+        expect(c.onScreen(tester), seen);
+        c.w.stripe.offline = false;
+        await homeAndBack(tester);
+        expect(c.onScreen(tester), seen);
+
+        c.w.stripe.offline = true;
+        await homeAndBack(tester);
+        await c.toTop(tester);
+        expect(find.text(_t('home.tips.offline')), findsOneWidget);
+        expect(_shown(tester), hasLength(all ? 120 : 25));
+        // Further down in the offline list, too.
+        await c.scrollTo(tester, 400);
+        seen = c.onScreen(tester);
+        c.w.stripe.offline = false;
+        await homeAndBack(tester);
+        expect(c.onScreen(tester), seen);
+        await c.toTop(tester);
+        expect(find.text(_t('home.tips.offline')), findsNothing);
+        await expectAll(tester, []);
+      });
+    }
+
+    testWidgets('a saved tip waits too, also while older pages load',
         (tester) async {
-      await openAll(tester);
-      c.w.stripe.offline = true;
-      await c.goTo(tester, 1);
-      expect(_shown(tester), hasLength(pages));
-      expect(c.position(tester).pixels, place);
-      // The line stands above the list.
-      c.position(tester).jumpTo(0);
+      await scrollDown(tester);
+      c.pay('Saved', 121);
+      await tester.runAsync(() => c.store('Saved', 121));
       await c.settle(tester);
-      expect(find.text(_t('home.tips.offline')), findsOneWidget);
-      c.position(tester).jumpTo(place);
-      await c.settle(tester);
-      await c.goTo(tester, 0);
-      c.w.stripe.offline = false;
-      await c.goTo(tester, 1);
-      expect(_shown(tester), hasLength(pages));
-      expect(c.position(tester).pixels, place);
-      c.position(tester).jumpTo(0);
-      await c.settle(tester);
-      expect(find.text(_t('home.tips.offline')), findsNothing);
+      expect(c.onScreen(tester), seen);
+      await c.loadAll(tester);
+      expect(_shown(tester), [for (var i = 120; i > 0; i--) 'Fan $i']);
+      await c.toTop(tester);
+      expect(c.onScreen(tester).first, 'Saved');
+      await expectAll(tester, ['Saved']);
     });
 
-    testWidgets('pages not read yet still come after it', (tester) async {
-      await tester.runAsync(c.start);
-      for (var i = 1; i <= pages; i++) {
-        c.pay('Fan $i', i);
-      }
-      await c.open(tester);
-      await c.openTips(tester);
-      expect(_shown(tester).length, lessThan(pages));
+    testWidgets('an answer that comes after the artist scrolled down waits',
+        (tester) async {
+      await scrollDown(tester);
+      await c.toTop(tester);
       await c.goTo(tester, 0);
-      c.pay('New', pages + 1);
+      c.pay('New', 121);
+      final held = Completer<void>();
+      c.w.stripe.slow = (_, _) => held.future;
       await c.goTo(tester, 1);
-      await c.loadAll(tester, 0);
-      expect(_shown(tester),
-          ['New', for (var i = pages; i > 0; i--) 'Fan $i']);
+      await c.scrollTo(tester, 400);
+      expect(c.onScreen(tester), seen);
+      held.complete();
+      await c.settle(tester);
+      expect(c.onScreen(tester), seen);
+      await c.toTop(tester);
+      expect(c.onScreen(tester).first, 'New');
+      await expectAll(tester, ['New']);
+    });
+
+    testWidgets('what waits comes when a shorter tab moved the screen to the '
+        'top', (tester) async {
+      await scrollDown(tester);
+      await c.goTo(tester, 0);
+      c.pay('New', 121);
+      await c.goTo(tester, 1);
+      // The tabs have to be on screen to be tapped.
+      c.position(tester).jumpTo(150);
+      await tester.pump();
+      expect(c.onScreen(tester).first, 'Fan 120');
+      await tester.tap(find.text(_t('history.tab_sessions')).last);
+      await c.settle(tester);
+      expect(c.position(tester).pixels, 0);
+      await tester.tap(find.text(_t('history.tab_tips')).last);
+      await c.settle(tester);
+      expect(c.onScreen(tester).first, 'New');
     });
   });
 
