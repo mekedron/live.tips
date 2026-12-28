@@ -162,7 +162,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     // everyone else keeps yesterday's nav. Selection survives the filter:
     // `tab` falls back to Home when the current tab leaves the set.
     final requestsEnabled = ref.watch(
-        appStateProvider.select((s) => s.band.songRequests.enabled));
+        appStateProvider.select((s) => s.takesSongRequests));
     // Show the full nav while resolving too: a resolving shell almost always
     // lands connected (you don't reach AppShell resolving a profile with no
     // bands — that routes to the picker), so keeping the full bar avoids

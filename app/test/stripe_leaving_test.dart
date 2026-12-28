@@ -1804,9 +1804,16 @@ void main() {
       expect(one.keys, isNot(contains('tipJar')));
       expect(one.keys, isNot(contains('stripeConnection')));
       expect(jsonEncode(one['bandSettings']), isNot(contains('paymentLinkId')));
-      // Its card button goes from its own fan page.
-      expect([for (final call in pages.calls) call.args['jarId']],
-          ['jar_${StripeWorld.band}']);
+      // Its card button and its song links go from its own fan page.
+      expect([
+        for (final call in pages.calls) (call.name, call.args['jarId']),
+      ], [
+        // The tip link goes, then the songs lose theirs.
+        ('updateJarProfile', 'jar_${StripeWorld.band}'),
+        ('updateJarProfile', 'jar_${StripeWorld.band}'),
+        ('setJarRequests', 'jar_${StripeWorld.band}'),
+      ]);
+      expect(jsonEncode(pages.calls.last.args), isNot(contains('stripeUrl')));
       expect(w.stripe.links[tipLink]!['active'], isFalse);
       expect(w.stripe.links['plink_song_a']!['active'], isFalse);
     });

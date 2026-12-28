@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/money.dart';
+import '../../core/screen_awake.dart';
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../l10n/app_localizations.dart';
@@ -70,9 +71,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       });
     }
     _goalMinor = ref.read(appStateProvider).band.lastGoalMinor;
-    // Home is on the screen first, then the stage may load (web only).
+    // Home is on the screen first, then what a set needs may load (web only).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(stageFilesProvider)?.start();
+      if (!mounted) return;
+      ref.read(screenAwakeProvider).prepare();
+      ref.read(stageFilesProvider)?.start();
     });
   }
 
@@ -99,11 +102,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // The switch only exists while the feature is enabled; with it disabled
     // the controller's default (off) is the truth.
     final requestsEnabled =
-        ref.read(appStateProvider).band.songRequests.enabled;
+        ref.read(appStateProvider).takesSongRequests;
     try {
-      await ref.read(liveSessionProvider.notifier).start(
-            goalMinor: _goalMinor,
-            requestsOpen: requestsEnabled ? _takeRequests : null,
+      await ref.read(screenAwakeProvider).during(
+            () => ref.read(liveSessionProvider.notifier).start(
+                  goalMinor: _goalMinor,
+                  requestsOpen: requestsEnabled ? _takeRequests : null,
+                ),
           );
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
@@ -122,7 +127,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// shows — a silently dead Resume button teaches the artist nothing.
   Future<bool> _resumeStored() async {
     try {
-      return await ref.read(liveSessionProvider.notifier).resumeStored();
+      return await ref
+          .read(screenAwakeProvider)
+          .during(ref.read(liveSessionProvider.notifier).resumeStored);
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
       return false;
@@ -177,7 +184,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       goalMinor: _goalMinor,
       currency: app.currency,
       live: live,
-      requestsEnabled: app.band.songRequests.enabled,
+      requestsEnabled: app.takesSongRequests,
       takeRequests: _takeRequests,
       onTakeRequests: (v) => setState(() => _takeRequests = v),
       onEditGoal: () => _editGoal(app.currency),

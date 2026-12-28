@@ -90,7 +90,8 @@ void main() {
         store.readBandSettings(kTestAccountId).songRequests.enabled, isTrue);
     // The save is also published — the whole config, at the band's jar,
     // with its secret.
-    expect(backend.names, ['setJarRequests']);
+    // The page hears its currency first, so no price is offered in another.
+    expect(backend.names, ['updateJarProfile', 'setJarRequests']);
     final args = backend.argsFor('setJarRequests');
     expect(args['jarId'], 'jar_1');
     expect(args['secret'], 'sec');
@@ -322,6 +323,8 @@ class _FakeCoordinator implements SessionCoordinator {
   @override
   void onGoalEdited(LiveSession session) {}
 
+  @override
+  void matchCapacity(int Function(int goalMinor) sizeFor) {}
   @override
   void onCapacityEdited(LiveSession session) {}
 

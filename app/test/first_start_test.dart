@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/app.dart';
-import 'package:live_tips/core/currencies.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/suggested_amounts.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
@@ -328,12 +327,11 @@ void main() {
     await tester.pump();
     await tap(tester, 'Continue');
     expect(find.text('Your QR code is ready'), findsOneWidget);
-    expect(calls.argsFor('createJar')['suggestedAmounts'], {
-      'currency': 'huf',
-      'amounts': [80000, 200000, 400000],
-    });
-    expect(formatSuggestedAmounts(shownAmounts(container.read(appStateProvider))),
-        formatSuggestedAmounts(firstAmounts('huf')));
+    // None of its own: the page then has the usual ones of the currency.
+    expect(calls.argsFor('createJar')['suggestedAmounts'], isNull);
+    expect(shownAmounts(container.read(appStateProvider)),
+        SuggestedAmounts(
+            currency: 'huf', amounts: const [80000, 200000, 400000]));
   });
 
   testWidgets('Thailand starts with 40, 100 and 200 baht', (tester) async {
@@ -344,7 +342,7 @@ void main() {
     expect(shownAmounts(app),
         SuggestedAmounts(currency: 'thb', amounts: const [4000, 10000, 20000]));
 
-    // Another country takes them along, and euro need none of their own.
+    // Another country brings its own.
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
     await tap(tester, 'Thailand, Thai baht');
@@ -353,20 +351,8 @@ void main() {
     await tap(tester, 'Finland');
     await tap(tester, 'Continue');
     await tester.pump(const Duration(seconds: 2));
-    expect(container.read(appStateProvider).band.suggestedAmounts, isNull);
-  });
-
-  test('the first amounts are three the server takes, in every currency', () {
-    for (final currency in kNewFlowCurrencies) {
-      final (:min, :max) = SuggestedAmounts.limits(currency);
-      final amounts = firstAmounts(currency).amounts;
-      expect(amounts.toSet(), hasLength(3), reason: currency);
-      expect(amounts.every((a) => a >= min && a <= max), isTrue,
-          reason: currency);
-    }
-    for (final currency in ['eur', 'gbp', 'usd', 'jpy']) {
-      expect(firstAmounts(currency), SuggestedAmounts.usual(currency));
-    }
+    expect(shownAmounts(container.read(appStateProvider)),
+        SuggestedAmounts.usual('eur'));
   });
 
   testWidgets('the first goal is the one of the practice tip, in the currency',
@@ -375,7 +361,7 @@ void main() {
     int goal() => container.read(appStateProvider).band.lastGoalMinor;
     await answerName(tester);
     await tester.pump(const Duration(seconds: 2));
-    expect(goal(), practiceAmount('huf') * 20);
+    expect(goal(), smallTip('huf') * 20);
 
     // Another country before anything is set up: the goal goes with it.
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
@@ -386,7 +372,7 @@ void main() {
     await tap(tester, 'Poland');
     await tap(tester, 'Continue');
     await tester.pump(const Duration(seconds: 2));
-    expect(goal(), practiceAmount('pln') * 20);
+    expect(goal(), smallTip('pln') * 20);
 
     // A goal of the artist's own stays.
     final notifier = container.read(appStateProvider.notifier);

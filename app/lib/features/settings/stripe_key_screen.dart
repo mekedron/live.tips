@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_client.dart';
+import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
@@ -200,8 +201,17 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
           // Best effort — forgetting the key locally matters more.
         }
       }
+      for (final link in app.band.songRequests.stripeLinkTargets.keys) {
+        try {
+          await requests?.deactivateSongLink(link);
+        } catch (e) {
+          // Best effort, too, and one wait without a network is enough.
+          if (stripeProblemOf(e) == StripeProblem.offline) break;
+        }
+      }
       await notifier.disconnectStripe(repo, app.accountId);
-      // Drop the card button from the connected-mode fan page.
+      // Drop the card button and the song links from the connected-mode fan
+      // page.
       await keys.followTipLink(repo, app.accountId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

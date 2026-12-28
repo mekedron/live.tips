@@ -236,6 +236,12 @@ abstract interface class SessionCoordinator {
   /// [onGoalEdited] mold.
   void onCapacityEdited(LiveSession session);
 
+  /// Gives the running set the size of the vessel on this stage, which [sizeFor]
+  /// knows for a goal. It is asked when the size is sent, because goal and vessel
+  /// can change until then. The size comes back through
+  /// [SessionEvents.onRemoteCapacity].
+  void matchCapacity(int Function(int goalMinor) sizeFor);
+
   /// The request state (open flag / song statuses) changed on THIS device —
   /// persist it (and, on cloud, tell the other devices). The [onGoalEdited]
   /// mold, reading both values off [session].
@@ -416,6 +422,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
   void onCapacityEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(_accountId, session, _source.cursor));
   }
+
+  @override
+  void matchCapacity(int Function(int goalMinor) sizeFor) {}
 
   // Request state and verified flips live inside the session object itself;
   // with no other device to tell, persisting the crash snapshot is the whole

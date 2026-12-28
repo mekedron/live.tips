@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/money.dart';
+import '../data/repository/account_data_repository.dart';
 import '../data/repository/firestore_repository.dart';
 import '../data/tip_channel.dart';
 import '../data/stripe/stripe_problem.dart';
@@ -143,7 +144,7 @@ class LiveSessionController extends Notifier<LiveState?> {
         goalMinor: goalMinor,
         minorPerMajor: minorUnitsPerMajor(app.currency),
       ),
-      requestsOpen: requestsOpen ?? app.band.songRequests.enabled,
+      requestsOpen: requestsOpen ?? app.takesSongRequests,
     );
     unawaited(ref
         .read(appStateProvider.notifier)
@@ -283,7 +284,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     // A FRESH start (never resume or join — their sets already have
     // standings the server owns, #71 Phase 3) also wholesale-clears the
     // previous night's leftover map on a routed jar.
-    if ((session.requestsOpen || app.band.songRequests.enabled) &&
+    if ((session.requestsOpen || app.takesSongRequests) &&
         coordinator.publishesRequests) {
       _publisher?.onOpenChanged(session,
           resetQueue: mode == SessionStartMode.fresh);
@@ -291,6 +292,14 @@ class LiveSessionController extends Notifier<LiveState?> {
     // Started without internet: it says so as soon as it leads.
     _resetQueueLater =
         mode == SessionStartMode.fresh && !coordinator.publishesRequests;
+    // While no device was in the set, nobody sent the size of a new vessel.
+    // An old copy of the settings must not have a say in it.
+    final now = ref.read(accountDataRepositoryProvider);
+    if (mode != SessionStartMode.fresh &&
+        runsOn(now) &&
+        (now as FirestoreRepository).accountSettingsConfirmed) {
+      matchVessel();
+    }
     return true;
   }
 
@@ -415,7 +424,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     final current = state;
     if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
     if (current.session.requestsOpen ||
-        ref.read(appStateProvider).band.songRequests.enabled) {
+        ref.read(appStateProvider).takesSongRequests) {
       _publisher?.onOpenChanged(current.session, resetQueue: _resetQueueLater);
       _resetQueueLater = false;
     }
@@ -451,12 +460,12 @@ class LiveSessionController extends Notifier<LiveState?> {
     // Another device may have changed the vessel, so ask the newest settings.
     final app = ref.read(appStateProvider);
     final settings = ref.read(appStateProvider.notifier).newestSettings;
-    if (settings.stage.vessel == JarVessel.auto) {
-      current.session.capacityMinor = goalMinor;
-    }
+    final auto = settings.stage.vessel == JarVessel.auto;
+    if (auto) current.session.capacityMinor = goalMinor;
     current.session.applyRollovers();
     state = current.copyWith(session: current.session);
     _coordinator?.onGoalEdited(current.session);
+    if (auto) matchVessel();
     unawaited(ref
         .read(appStateProvider.notifier)
         .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));
@@ -475,6 +484,34 @@ class LiveSessionController extends Notifier<LiveState?> {
     state = current.copyWith(session: current.session);
     _coordinator?.onCapacityEdited(current.session);
   }
+
+  /// The artist picked a vessel on this device: the set counts with its size
+  /// at once.
+  void fitVessel() {
+    final session = state?.session;
+    if (session == null) return;
+    editCapacity(_vesselSize(session, session.goalMinor));
+    matchVessel();
+  }
+
+  /// Gives the set in the account the size of the vessel on this stage, worked
+  /// out when it is sent. Also for a vessel picked on another device: that one
+  /// may not be in the set, and then nobody else sends its size.
+  void matchVessel() {
+    final session = state?.session;
+    if (session == null) return;
+    _coordinator?.matchCapacity((goal) => _vesselSize(session, goal));
+  }
+
+  int _vesselSize(LiveSession session, int goalMinor) =>
+      ref.read(appStateProvider).settings.stage.resolvedCapacityMinor(
+            goalMinor: goalMinor,
+            minorPerMajor: minorUnitsPerMajor(session.currency),
+          );
+
+  /// Whether the running set belongs to the account that [repo] serves.
+  bool runsOn(AccountDataRepository repo) =>
+      state != null && repo is FirestoreRepository && repo.uid == _accountUid;
 
   /// A goal edit landed from another device (last-write-wins through the
   /// coordination doc). Echoes of our own edits arrive here too — equal
