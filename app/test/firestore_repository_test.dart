@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/migrations.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_account.dart';
@@ -615,6 +618,160 @@ void main() {
     expect(await secure.readDeviceKey(_bandId), 'rk_live_0001');
     expect(await repo.readApiKey(_bandId), 'rk_live_0001');
     expect(db.dump(), isNot(contains('rk_live_0001')));
+  });
+
+  group('an old key moves to its new name:', () {
+    const old = 'rk_live_0001';
+    const fresh = 'rk_live_0002';
+
+    /// The move has read the old key and stands before it writes it. Ends
+    /// when the returned completer does.
+    Future<(FirestoreRepository, Completer<void>)> midMove() async {
+      await secure.writeApiKey(_bandId, old);
+      await bandDoc().set(onDevices);
+      final reached = Completer<void>();
+      final goOn = Completer<void>();
+      secure.beforeWrite = (_) {
+        if (reached.isCompleted) return Future.value();
+        reached.complete();
+        return goOn.future;
+      };
+      final repo = makeRepo();
+      await reached.future;
+      return (repo, goOn);
+    }
+
+    /// The profile without an account has the band, too: its upload into the
+    /// account was cut off.
+    Future<void> uploadCutOff() => local.saveAccountsRegistry(
+        const AccountsRegistry(accounts: [
+          BandAccount(id: _bandId, name: 'Band', createdAtMs: 1),
+        ], activeId: _bandId));
+
+    test('a key saved meanwhile stays', () async {
+      final (repo, goOn) = await midMove();
+      final saved = repo.writeApiKey(_bandId, fresh);
+      await pumpEventQueue();
+      goOn.complete();
+      await saved;
+      await pumpEventQueue();
+
+      expect(await secure.readDeviceKey(_bandId), fresh);
+      expect(await secure.readApiKey(_bandId), isNull);
+    });
+
+    test('a key removed meanwhile stays away', () async {
+      final (repo, goOn) = await midMove();
+      final removed = repo.deleteApiKey(_bandId);
+      await pumpEventQueue();
+      goOn.complete();
+      await removed;
+      await pumpEventQueue();
+
+      expect(secure.values, isEmpty);
+    });
+
+    test('a band wiped meanwhile stays wiped', () async {
+      final (_, goOn) = await midMove();
+      // Past the repository, as a sign-out does.
+      final wiped = secure.wipeAccount(_bandId);
+      await pumpEventQueue();
+      goOn.complete();
+      await wiped;
+      await pumpEventQueue();
+
+      expect(secure.values, isEmpty);
+    });
+
+    test('a removal that is not finished stays on the list, and the next '
+        'start finishes it', () async {
+      await secure.writeApiKey(_bandId, old);
+      await local.addPendingSecretWipe(_bandId);
+      await bandDoc().set(onDevices);
+
+      final repo = makeRepo();
+      await pumpEventQueue();
+      expect(await repo.readApiKey(_bandId), isNull);
+      expect(await secure.readDeviceKey(_bandId), isNull);
+      expect(local.readPendingSecretWipes(), [_bandId]);
+
+      await migrateKeychainIfNeeded(
+          local, secure, const AccountsRegistry(accounts: [], activeId: ''));
+      expect(secure.values, isEmpty);
+      expect(local.readPendingSecretWipes(), isEmpty);
+    });
+
+    test('a removal that fails during the move stays on the list', () async {
+      final (repo, goOn) = await midMove();
+      await local.addPendingSecretWipe(_bandId);
+      goOn.complete();
+      await pumpEventQueue();
+
+      expect(local.readPendingSecretWipes(), [_bandId]);
+      expect(await repo.readApiKey(_bandId), isNull);
+    });
+
+    test('the server has the key: the copy of the profile without an account '
+        'stays', () async {
+      await uploadCutOff();
+      await secure.writeApiKey(_bandId, old);
+      await bandDoc().set(onServer);
+
+      makeRepo();
+      await pumpEventQueue();
+      expect(await secure.readApiKey(_bandId), old);
+      expect(await secure.readDeviceKey(_bandId), isNull);
+    });
+
+    test('the devices have the key: the account gets it, and the profile '
+        'without an account keeps its copy', () async {
+      await uploadCutOff();
+      await secure.writeApiKey(_bandId, old);
+      await bandDoc().set(onDevices);
+
+      final repo = makeRepo();
+      await pumpEventQueue();
+      expect(await secure.readApiKey(_bandId), old);
+      expect(await repo.readApiKey(_bandId), old);
+      expect(await secure.readDeviceKey(_bandId), old);
+      await repo.dispose();
+
+      // The upload came to its end: the next start takes the copy.
+      await local.saveAccountsRegistry(
+          const AccountsRegistry(accounts: [], activeId: ''));
+      makeRepo();
+      await pumpEventQueue();
+      expect(await secure.readApiKey(_bandId), isNull);
+      expect(await secure.readDeviceKey(_bandId), old);
+    });
+
+    for (final stop in ['before the new name is written', 'before the old '
+        'name goes']) {
+      test('stopped $stop, the next start finishes it', () async {
+        await secure.writeApiKey(_bandId, old);
+        await bandDoc().set(onDevices);
+        Future<void> fail() async => throw Exception('keychain unavailable');
+        if (stop.contains('new')) {
+          secure.beforeWrite = (_) => fail();
+        } else {
+          secure.beforeDeleteApiKey = fail;
+        }
+        final first = makeRepo();
+        await pumpEventQueue();
+        expect(await secure.readApiKey(_bandId), old);
+        expect(await first.readApiKey(_bandId), old);
+        await first.dispose();
+
+        secure
+          ..beforeWrite = null
+          ..beforeDeleteApiKey = null;
+        final next = makeRepo();
+        await pumpEventQueue();
+        expect(await secure.readApiKey(_bandId), isNull);
+        expect(await secure.readDeviceKey(_bandId), old);
+        expect(await next.readApiKey(_bandId), old);
+      });
+    }
   });
 
   test('the mirror serves reads while the keychain is locked, then backfills '
