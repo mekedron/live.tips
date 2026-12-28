@@ -34,6 +34,9 @@ Future<RelayJar> createOnboardingTipPage(WidgetRef ref) {
   final notifier = ref.read(appStateProvider.notifier);
   final relay = ref.read(relayClientProvider);
   final draft = ref.read(onboardingDraftProvider)!;
+  // The profile's own come first: Settings can have changed them during the run.
+  final own = app.activeAccount;
+  final message = own?.thankYouMessage ?? draft.thankYouMessage;
   String? filled(String? value) =>
       (value?.trim().isNotEmpty ?? false) ? value : null;
   return ref
@@ -42,8 +45,8 @@ Future<RelayJar> createOnboardingTipPage(WidgetRef ref) {
     if (page != null) return page;
     final result = await relay.createJar(
       artistName: draft.name.isNotEmpty ? draft.name : app.displayName,
-      message: draft.thankYouMessage.isEmpty ? null : draft.thankYouMessage,
-      currency: link?.currency ?? draft.currency,
+      message: message.isEmpty ? null : message,
+      currency: link?.currency ?? own?.currency ?? draft.currency,
       stripeLink: link,
       revolutUsername: filled(draft.revolutUsername),
       mobilepayBoxId: filled(draft.mobilepayBoxId),

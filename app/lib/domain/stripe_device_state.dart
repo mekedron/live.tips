@@ -10,9 +10,11 @@ class StripeDeviceState {
     this.unfitTold,
     this.reservedId,
     this.reservedOver,
+    this.reservedEndpoint,
     this.reservedJar,
     this.pendingJar,
     this.leavingLinks = const [],
+    this.leavingSongs = const {},
     this.leavingName,
     this.oldKeyHint,
     this.connected = false,
@@ -41,6 +43,9 @@ class StripeDeviceState {
   /// The connection that connect was going to replace.
   final String? reservedOver;
 
+  /// The webhook made for that connect, by its id at Stripe.
+  final String? reservedEndpoint;
+
   /// The tip link [reservedId] is for. The webhook is in the Stripe account of
   /// that link, wherever the band is now.
   final TipJar? reservedJar;
@@ -51,6 +56,9 @@ class StripeDeviceState {
   /// The links of the Stripe account that connect leaves for another one: the
   /// tip link, then those of the songs. Empty when the account stays.
   final List<String> leavingLinks;
+
+  /// The song titles of those links by the link's id.
+  final Map<String, String> leavingSongs;
 
   /// The name on the tip page those links belong to.
   final String? leavingName;
@@ -121,9 +129,11 @@ class StripeDeviceState {
     Object? unfitTold = _unset,
     Object? reservedId = _unset,
     Object? reservedOver = _unset,
+    Object? reservedEndpoint = _unset,
     Object? reservedJar = _unset,
     Object? pendingJar = _unset,
     List<String>? leavingLinks,
+    Map<String, String>? leavingSongs,
     Object? leavingName = _unset,
     Object? oldKeyHint = _unset,
     bool? connected,
@@ -144,11 +154,15 @@ class StripeDeviceState {
         reservedOver: reservedOver == _unset
             ? this.reservedOver
             : reservedOver as String?,
+        reservedEndpoint: reservedEndpoint == _unset
+            ? this.reservedEndpoint
+            : reservedEndpoint as String?,
         reservedJar:
             reservedJar == _unset ? this.reservedJar : reservedJar as TipJar?,
         pendingJar:
             pendingJar == _unset ? this.pendingJar : pendingJar as TipJar?,
         leavingLinks: leavingLinks ?? this.leavingLinks,
+        leavingSongs: leavingSongs ?? this.leavingSongs,
         leavingName:
             leavingName == _unset ? this.leavingName : leavingName as String?,
         oldKeyHint:
@@ -171,12 +185,18 @@ class StripeDeviceState {
         unfitTold: json['unfitTold'] as String?,
         reservedId: json['reservedId'] as String?,
         reservedOver: json['reservedOver'] as String?,
+        reservedEndpoint: json['reservedEndpoint'] as String?,
         reservedJar: _jar(json['reservedJar']),
         pendingJar: _jar(json['pendingJar']),
         leavingLinks: [
           for (final id in json['leavingLinks'] as List? ?? const [])
             if (id is String) id,
         ],
+        leavingSongs: {
+          if (json['leavingSongs'] case final Map songs)
+            for (final MapEntry(:key, :value) in songs.entries)
+              if (key is String && value is String) key: value,
+        },
         leavingName: json['leavingName'] as String?,
         oldKeyHint: json['oldKeyHint'] as String?,
         connected: json['connected'] == true,
@@ -204,9 +224,11 @@ class StripeDeviceState {
         'unfitTold': ?unfitTold,
         'reservedId': ?reservedId,
         'reservedOver': ?reservedOver,
+        'reservedEndpoint': ?reservedEndpoint,
         'reservedJar': ?reservedJar?.toJson(),
         'pendingJar': ?pendingJar?.toJson(),
         if (leavingLinks.isNotEmpty) 'leavingLinks': leavingLinks,
+        if (leavingSongs.isNotEmpty) 'leavingSongs': leavingSongs,
         'leavingName': ?leavingName,
         'oldKeyHint': ?oldKeyHint,
         if (connected) 'connected': true,

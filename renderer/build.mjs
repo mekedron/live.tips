@@ -4,8 +4,8 @@
  *   scene-<name>.js   one for each file named in src/stage3d/scenes/index.js
  *   vessel-<name>.js  one for each file named in src/stage3d/vessel-files/index.js
  *   index.html        only the version in its link to stage.js
- * and stage_version.g.dart: the address under which the web app opens index.html, and the
- * versions of all files, for the copies that it keeps.
+ * and stage_version.g.dart, for the web app: the address of index.html, its text, and the
+ * versions of all other files, for the copies that it keeps.
  *
  * The files are COMMITTED so `flutter build` never needs node. Re-run
  * `npm run build` after changing anything under src/ and commit them all.
@@ -120,6 +120,7 @@ async function buildAll() {
 
   const page = await readFile(join(out, 'index.html'), 'utf8');
   const link = /<script src="stage\.js(\?v=\w+)?">/;
+  if (page.includes("'''")) throw new Error("index.html: ''' would end its text in stage_version.g.dart");
   if (!link.test(page)) throw new Error('index.html: no link to stage.js');
   const newPage = page.replace(link, `<script src="stage.js?v=${versionOf(stage.text)}">`);
   await writeFile(join(out, 'index.html'), newPage);
@@ -133,9 +134,15 @@ library;
 /// stage, so a browser never opens an older stage that it kept.
 const kStageWebPage = 'assets/assets/stage/index.html?v=${versionOf(newPage)}';
 
-/// Every file of the stage with its version.
+/// The same page, for a start without internet. It is part of the app because
+/// the server's copy is not safe to keep: Cloudflare writes scripts of its own
+/// into every page of live.tips, other ones each time.
+const kStagePage = r'''
+${newPage}''';
+
+/// Every other file of the stage with its version.
 const kStageFileVersions = {
-${map([['index.html', versionOf(newPage)], ['stage.js', versionOf(stage.text)], ...files.map((f) => [fileOf(f), versions[f]])].map(([k, v]) => [k, `'${v}'`]))}};
+${map([['stage.js', versionOf(stage.text)], ...files.map((f) => [fileOf(f), versions[f]])].map(([k, v]) => [k, `'${v}'`]))}};
 
 /// The scenes and the vessels that need files besides stage.js.
 const kStageSceneFiles = {

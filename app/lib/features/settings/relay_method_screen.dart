@@ -77,6 +77,8 @@ Future<String> changeRelayMethod(
   final notifier = ref.read(appStateProvider.notifier);
   final jar = app.relayJar;
   final client = ref.read(relayClientProvider);
+  final message = app.activeAccount?.thankYouMessage ??
+      ref.context.s.t('settings.account_details.default_thanks');
   if (jar == null && ref.read(accountsDirectoryProvider).active.isLocal) {
     unawaited(ref.read(recordLocalTermsAcceptanceProvider)(language));
   }
@@ -92,7 +94,7 @@ Future<String> changeRelayMethod(
       final result = await client.createJar(
         artistName: StripeKeyController.nameOf(repo, app.accountId),
         currency: link?.currency ?? app.currency,
-        message: link?.thankYouMessage,
+        message: link?.thankYouMessage ?? message,
         stripeLink: link,
         revolutUsername: values[TipMethod.revolut],
         mobilepayBoxId: values[TipMethod.mobilepay],

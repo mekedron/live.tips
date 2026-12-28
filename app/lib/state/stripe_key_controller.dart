@@ -810,7 +810,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         }
         if (!notifier.hasBand(data, bandId)) mustStand();
         // The switcher's label, and both jars' names once more.
-        write(notifier.renameBand(data, bandId, name, country: country));
+        write(notifier.renameBand(data, bandId, name,
+            country: country,
+            currency: currency,
+            thankYouMessage: thankYouMessage));
         return (confirmed: Future.wait(writes)..ignore());
       } finally {
         if (link != null) {
@@ -1303,6 +1306,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       left = StripeLeftovers(
           bandName: nameOf(data, bandId),
           webhook: stranded.join(', '),
+          webhookIds: stranded,
           livemode: connection.livemode);
     }
     final kept = left.isEmpty
@@ -1848,7 +1852,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           requests: null, all: StripeLeftovers(bandName: name));
     }
     final notes = ref.read(localStoreProvider).readStripeDeviceState(bandId);
-    final songLinks = settings.songRequests.stripeLinkTargets.keys;
+    final songLinks = settings.songRequests.stripeLinkTargets;
+    final endpointId = connection?.endpointId;
+    final endpointIds = {?endpointId, ...notes.staleEndpoints}.toList();
     String? key;
     try {
       key = await repo.readApiKey(bandId);
@@ -1870,16 +1876,24 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             .contains(jar?.paymentLinkId);
     return StripeCleanUp(
       requests: usable ? StripeRequests(_client(key)) : null,
-      all: StripeLeftovers(
+      all: StripeLeftovers.listing(
         bandName: name,
         pageName: jar?.displayName,
         webhook: connectionId == null ? null : stripeWebhookUrl(connectionId),
-        links: jar != null && !linksDone,
-        songs: songLinks.length,
+        // Without the one of the connection they would pass for all there is.
+        webhookIds:
+            connectionId == null || endpointId == null ? const [] : endpointIds,
+        linkList: [
+          if (jar != null && !linksDone) ...[
+            StripeLeftLink(jar.paymentLinkId),
+            for (final MapEntry(key: id, value: song) in songLinks.entries)
+              StripeLeftLink(id, song: song.title),
+          ],
+        ],
         livemode: connection?.livemode ?? jar?.livemode ?? true,
       ),
-      endpointIds: {?connection?.endpointId, ...notes.staleEndpoints}.toList(),
-      linkIds: [?jar?.paymentLinkId, ...songLinks],
+      endpointIds: endpointIds,
+      linkIds: [?jar?.paymentLinkId, ...songLinks.keys],
       bandId: bandId,
       connectionId: connectionId,
     );

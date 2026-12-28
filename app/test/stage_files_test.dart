@@ -91,9 +91,9 @@ void main() {
 
   test('a look needs the page, its scene and its vessel', () {
     expect(wanted,
-        ['stage.js', 'index.html', 'scene-pub.js', 'vessel-chest.js']);
+        ['stage.js', 'scene-pub.js', 'vessel-chest.js']);
     expect(stageFilesFor(StageStyle.jar3d, JarScene.fair, JarVessel.mug), [
-      'stage.js', 'index.html', 'scene-fair-set.js', 'scene-fair.js', //
+      'stage.js', 'scene-fair-set.js', 'scene-fair.js', //
     ]);
     expect(stageFilesFor(StageStyle.classic, JarScene.fair, JarVessel.chest),
         isEmpty);
@@ -116,6 +116,18 @@ void main() {
       async.elapse(const Duration(minutes: 5));
       expect(source.asked, isEmpty);
     });
+  });
+
+  // Cloudflare writes its own scripts into every page of live.tips, so a page
+  // from the server never has the content that it was built with.
+  test('no page is asked for, only scripts', () {
+    for (final style in StageStyle.values) {
+      for (final scene in JarScene.values) {
+        for (final vessel in JarVessel.values) {
+          expect(stageFilesFor(style, scene, vessel), everyElement(endsWith('.js')));
+        }
+      }
+    }
   });
 
   test('keeps the page with its script, the scene and the vessel', () {
@@ -161,7 +173,7 @@ void main() {
   });
 
   test('a file of another build is refused, and given up after four', () {
-    for (final name in ['stage.js', 'index.html', 'scene-pub.js']) {
+    for (final name in ['stage.js', 'scene-pub.js']) {
       final source = FakeSource()..outdated.add(name);
       final files = StageFiles(source, () => wanted);
       fakeAsync((async) {

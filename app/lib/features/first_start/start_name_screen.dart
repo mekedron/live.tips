@@ -100,18 +100,20 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
       }
       _pendingProfile = false;
     }
-    final before = ref.read(appStateProvider).activeAccount?.country;
+    final open = ref.read(appStateProvider).activeAccount;
+    final before = open?.country;
     final draft = ref.read(onboardingDraftProvider) ?? const OnboardingDraft();
     ref.read(onboardingDraftProvider.notifier).set(draft.copyWith(
           name: name,
           currency: currencyOfCountry(country),
-          thankYouMessage: thanks,
+          thankYouMessage: open?.thankYouMessage ?? thanks,
         ));
     await notifier.renameBand(
       ref.read(accountDataRepositoryProvider),
       ref.read(appStateProvider).accountId,
       name,
       country: country,
+      currency: currencyOfCountry(country),
     );
     if (!mounted) return;
     await setFirstAmounts(ref, before: before, country: country);

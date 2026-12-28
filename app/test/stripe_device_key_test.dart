@@ -607,11 +607,47 @@ void main() {
       expect(kept.id, link);
       expect(kept.uid, StripeWorld.uid);
       expect(kept.left.webhook, hook);
-      expect(kept.left.links, isTrue);
+      expect(kept.webhookIds, [w.stripe.endpoints.keys.single]);
+      expect([for (final left in kept.left.linkList) left.id], [link]);
       expect(kept.left.pageName, 'Neon Foxes');
       expect(kept.left.livemode, isFalse);
       await expectForgotten(again);
     });
+
+    for (final listed in [false, true]) {
+      test('another device connects the band in the same account '
+          '${listed ? 'after' : 'before'} the list is there: it names the old '
+          'link, never the one in use', () async {
+        final (w, phone) = await firstCutOff();
+        final link = w.stripe.links.keys.single;
+        final hook = w.stripe.endpoints.keys.single;
+        w.stripe.keys.remove(other);
+        var again = phone;
+        Future<void> start() async {
+          again = await w.device(restarts: again);
+          await again.stripe.check();
+        }
+
+        if (listed) await start();
+        w.stripe.allow(key);
+        final laptop = await w.device(id: 'laptop');
+        await laptop.stripe.connect(key, draft: StripeDevice.draft);
+        await pumpEventQueue();
+        await start();
+
+        final band = await w.bandData();
+        final live = (band['tipJar'] as Map)['paymentLinkId'];
+        expect(live, isNot(link));
+        expect(w.stripe.links[live]!['active'], isTrue);
+        final shown = stillToCleanUp(
+                again.container.read(stripeLeftoversProvider),
+                stripeInUse(
+                    again.container.read(accountDataRepositoryProvider)))
+            .single;
+        expect([for (final left in shown.left.linkList) left.id], [link]);
+        expect(shown.webhookIds, [hook]);
+      });
+    }
 
     test('the first key may not see links any more: the webhook goes, the link '
         'is named', () async {

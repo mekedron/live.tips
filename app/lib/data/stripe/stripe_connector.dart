@@ -222,6 +222,10 @@ class StripeConnector {
                         oldJar.paymentLinkId,
                         ...band.settings.songRequests.stripeLinkTargets.keys,
                       ],
+                leavingSongs: fits || oldJar == null
+                    ? const {}
+                    : band.settings.songRequests.stripeLinkTargets
+                        .map((id, song) => MapEntry(id, song.title)),
                 leavingName: fits ? null : oldJar?.displayName,
                 oldKeyHint: oldKey == null || oldKey.length < 12
                     ? band.connection?.keyHint
@@ -289,6 +293,7 @@ class StripeConnector {
     final StripeDeviceState(
       pendingJar: made,
       :reservedId,
+      :reservedEndpoint,
       :reservedJar,
       :connected,
       :linkSaved
@@ -320,11 +325,12 @@ class StripeConnector {
       final url = reservedId == null ? null : stripeWebhookUrl(reservedId);
       await local.keepStripeLeftovers(KeptLeftovers(
         made?.paymentLinkId ?? url!,
-        StripeLeftovers(
+        StripeLeftovers.listing(
           bandName: _nameOf(bandId),
           pageName: made?.displayName,
           webhook: namesWebhook ? url : null,
-          links: namesLink,
+          webhookIds: [if (namesWebhook) ?reservedEndpoint],
+          linkList: [if (namesLink) StripeLeftLink(made.paymentLinkId)],
           livemode: (made ?? reservedJar)?.livemode ?? stripeKeyIsLive(key),
         ),
         uid: repo.uid,
@@ -333,7 +339,10 @@ class StripeConnector {
     await _note(
         bandId,
         (n) => n.copyWith(
-            pendingJar: null, reservedId: null, reservedJar: null));
+            pendingJar: null,
+            reservedId: null,
+            reservedEndpoint: null,
+            reservedJar: null));
   }
 
   static bool _says(TipJar jar, TipPageDraft draft) =>
@@ -461,10 +470,12 @@ class StripeConnector {
           (n) => n.copyWith(
                 pendingJar: null,
                 leavingLinks: const [],
+                leavingSongs: const {},
                 leavingName: null,
                 oldKeyHint: null,
                 reservedId: null,
                 reservedOver: null,
+                reservedEndpoint: null,
                 reservedJar: null,
                 connected: false,
                 linkSaved: false,
@@ -508,7 +519,7 @@ class StripeConnector {
     final tail = stripeKeyTail(notes.oldKeyHint ?? '');
     final oldConnection = notes.reservedOver;
     final stale = notes.staleEndpoints;
-    final all = StripeLeftovers(
+    final all = StripeLeftovers.listing(
       bandName: _nameOf(bandId),
       pageName: notes.leavingName,
       webhook: stale.isEmpty
@@ -516,8 +527,11 @@ class StripeConnector {
           : oldConnection == null
               ? stale.join(', ')
               : stripeWebhookUrl(oldConnection),
-      links: true,
-      songs: notes.leavingLinks.length - 1,
+      webhookIds: stale,
+      linkList: [
+        for (final (i, id) in notes.leavingLinks.indexed)
+          StripeLeftLink(id, song: i == 0 ? null : notes.leavingSongs[id] ?? ''),
+      ],
       livemode: tail.isEmpty || stripeKeyIsLive(notes.oldKeyHint!),
     );
     final left = await StripeCleanUp(
@@ -606,6 +620,7 @@ class StripeConnector {
           (n) => n.copyWith(
               reservedId: reservation.connectionId,
               reservedOver: reservation.replaces,
+              reservedEndpoint: null,
               reservedJar: jar));
 
       final ({String id, String secret}) endpoint;
@@ -621,6 +636,7 @@ class StripeConnector {
         }
         rethrow;
       }
+      await _note(bandId, (n) => n.copyWith(reservedEndpoint: endpoint.id));
       final outcome = await _activate(
         bandId,
         key,
@@ -730,6 +746,7 @@ class StripeConnector {
         (n) => n.copyWith(
             pendingJar: null,
             leavingLinks: const [],
+            leavingSongs: const {},
             leavingName: null,
             oldKeyHint: null,
             connected: false,

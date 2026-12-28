@@ -6,6 +6,7 @@ import 'package:live_tips/app.dart';
 import 'package:live_tips/core/currencies.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/suggested_amounts.dart';
+import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/first_start/choose_way_screen.dart';
 import 'package:live_tips/features/first_start/no_way_screen.dart';
@@ -125,6 +126,29 @@ void main() {
     await tap(tester, 'Continue');
     return container;
   }
+
+  testWidgets('what is left at Stripe has its card on the first screen',
+      (tester) async {
+    final store = await emptyStore();
+    await store.keepStripeLeftovers(const KeptLeftovers(
+        'plink_tip', StripeLeftovers(bandName: name, links: true),
+        uid: null, later: true));
+    for (final size in [upright, const Size(844, 390)]) {
+      await start(tester, store: store, size: size);
+      expect(find.byType(StartWelcomeScreen), findsOneWidget);
+      await tap(tester, 'Open the list');
+      expect(find.text('Tips — $name'), findsOneWidget);
+      await tap(tester, 'Later');
+      expect(find.text('Open the list'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    await start(tester, store: store);
+    await tap(tester, 'Open the list');
+    await tap(tester, 'Everything is done');
+    expect(find.text('Open the list'), findsNothing);
+    expect(store.readStripeLeftovers(), isEmpty);
+  });
 
   testWidgets('Finland with Revolut: two questions, then the QR code',
       (tester) async {
