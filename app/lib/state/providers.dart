@@ -1929,6 +1929,7 @@ final relayChannelFactoryProvider = Provider<RelayChannelFactory>(
       jarId: jar.jarId,
       secret: secret,
       redialer: ref.read(firestoreRedialerFactoryProvider)(db),
+      listenersEnded: ref.read(accountSessionsProvider).defaultCleared,
     );
   },
 );
