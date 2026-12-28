@@ -145,6 +145,9 @@ abstract interface class AccountDataRepository {
 
   // --- Device settings ---
   AppSettings readSettings();
+
+  /// [readSettings] returns [settings] from this call on. The future completes
+  /// when they are stored, for an account when the server has them.
   Future<void> saveSettings(AppSettings settings);
 }
 

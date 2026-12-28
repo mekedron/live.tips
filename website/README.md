@@ -158,8 +158,14 @@ same JSON bridge the Flutter app uses
 ([`renderer/PROTOCOL.md`](../renderer/PROTOCOL.md)). The `src` is set lazily
 (first user gesture, or when the card is mostly on screen) so the WebGL boot
 never lands in the critical path — this is what keeps mobile PageSpeed at 100.
+Until the stage shows its scene, a still picture of the same look stands there.
 
-There is **no copy of the renderer here.** `stage/index.html` and `stage/stage.js`
+The demo opens with the fair, the hat and dollar coins. The start is written down in two
+places that must agree: `cfg`, `GOAL` and `state` in `i18n/template.html`, and `INIT` in
+`scripts/build_site.py`. A scene or a vessel in the chooser is a `.tile` in the template
+with its picture in `look/` and its name in all twenty `i18n/strings/`.
+
+There is **no copy of the renderer here.** `stage/index.html` and the scripts beside it
 are assembled at deploy time from the committed build in
 [`app/assets/stage/`](../app/assets/stage/) — the single source of truth,
 rebuilt from `renderer/src/` via `npm run build`. Do not add a `stage/` folder
@@ -170,6 +176,7 @@ to `website/`.
 | File | Regenerate with |
 | --- | --- |
 | `favicon.png`, `apple-touch-icon.png`, inline SVG favicon | `python3 scripts/gen_icons.py` |
+| `look/*.webp` (still picture and small pictures of the demo, after every change of the stage's look) | `python3 scripts/gen_look_pictures.py`, then open its page in a browser |
 | `og-image.png` (social share banner) | `python3 scripts/gen_og_image.py` |
 | `fonts/*.woff2` (Outfit + Noto Sans subsets, split latin / latin-ext / Cyrillic / Greek) | `python3 scripts/gen_fonts.py` |
 | `index.html`, `<code>/index.html`, `blog/**`, `<code>/blog/**`, `privacy/`, `terms/`, `dpa/`, `<code>/privacy/`, `<code>/terms/`, `<code>/dpa/`, `changelog/`, `<code>/changelog/`, `sitemap.xml` | `python3 scripts/build_site.py --out _site` (run by the deploy) |
@@ -188,7 +195,7 @@ The stage is same-origin, so serve the assembled tree over HTTP (not `file://`):
 # from the repo root
 python3 scripts/build_site.py --out /tmp/lt-site
 mkdir -p /tmp/lt-site/stage
-cp app/assets/stage/index.html app/assets/stage/stage.js /tmp/lt-site/stage/
+cp app/assets/stage/index.html app/assets/stage/*.js /tmp/lt-site/stage/
 python3 -m http.server 8080 --directory /tmp/lt-site
 # → http://127.0.0.1:8080/      (English root)
 # → http://127.0.0.1:8080/de/   (Deutsch), /ru/, /el/, …

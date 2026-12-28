@@ -1,375 +1,384 @@
 /**
  * Liquid fill for drink vessels — the beer inside the glass.
  *
- * ONE dense lathe of the vessel's inner profile carries the whole pour:
- * the beer body, the foam head (a painted band of the same surface) and
- * the cut at the head's top. Level and head are pure shader state on a
- * single geometry, so beer and foam can never mis-register — no scaling,
- * no seams, nothing to mushroom. A pour costs uniform writes per frame.
- * The lathe extends one head above the rim so a full glass wears a proud
- * crown; an opaque cap disc closes the cut.
+ * What the audience reads as "how full" is the top of the foam where it meets
+ * the glass. So that line IS the level: spec.levelFromPct(), the same height
+ * for every drink. The head hangs below it and the beer below the head; a thick
+ * stout head takes its room from the beer and never moves the level.
  *
- * Render order inside the glass: glass back (1) → pour body (2) →
- * cap disc (3) → bubbles (4) → glass front (5).
+ * Three shapes, all from the inner wall of the glass (spec.rIn):
+ *  - the beer, a lathe that the shader cuts at the lower side of the foam
+ *  - the foam, rings that follow the wall and close in a rounded top; the shader
+ *    puts them in place from a few numbers, so a pour uploads no geometry
+ *  - the drops on the cold outside, as high as the beer stands
+ * They are shaded here and not by the lamps of the scene: beer has to read the
+ * same in every set.
+ *
+ * Render order inside the glass: glass back (1) → beer (2) → foam (3) →
+ * bubbles (4) → glass front (5) → outline (6) → drops (7).
  */
 import * as THREE from '../vendor/three.module.min.js';
 import { mulberry32 } from '../shared/ui.js';
+import { canvasTexture } from './tex.js';
 
-// The modeled pour's cross-sections, ring by ring: every vertex ring's
-// angles and per-angle radii. The lid is fitted VERTEX-TO-VERTEX to this
-// table each frame — the exact polygon the mesh has at the cut height,
-// not a circle approximating it.
-function meshRings(geo) {
-  const p = geo.attributes.position;
-  const ys = [];
-  const rows = new Map(); // ring y -> Map(angle -> max r)
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i), x = p.getX(i), z = p.getZ(i);
-    const r = Math.hypot(x, z);
-    let yk = ys.find((v) => Math.abs(v - y) < 1e-5);
-    if (yk === undefined) { yk = y; ys.push(y); rows.set(yk, new Map()); }
-    if (r < 0.003) continue; // axis verts carry no usable angle
-    const a = Math.atan2(z, x);
-    const row = rows.get(yk);
-    let hit = null;
-    for (const k of row.keys()) if (Math.abs(k - a) < 0.02) { hit = k; break; }
-    if (hit === null) row.set(a, r);
-    else if (r > row.get(hit)) row.set(hit, r);
+const WALL = 6, TOP = 9;          // rings of foam along the glass, over the top
+const RINGS = WALL + TOP;
+const DOME = 0.17;                // how high the top is rounded, part of its radius
+const GAP = 0.004;                // between the drink and the glass
+/** Seconds the poured beer takes from the tap to the glass. */
+export const FALL = 0.16;
+
+/** The foam at a level: { beerY, top, rings: [[r, y, normal r, normal y]] }. */
+export function foamShape(spec, drink, pct) {
+  const top = spec.levelFromPct(pct);
+  const R = Math.max(0.01, spec.rIn(top) - GAP);
+  const h = Math.min(spec.topY * drink.foam.h, (top - spec.fillBottom) * 0.55);
+  const beerY = top - h;
+  const d = R * DOME * Math.min(1, h / (spec.topY * 0.06));
+  const rings = [];
+  for (let i = 0; i < WALL; i++) {
+    const y = beerY + h * (i / (WALL - 1)) * 0.97;
+    rings.push([Math.max(0.01, spec.rIn(y) - GAP) + 0.0015, y, 1, 0]);
   }
-  ys.sort((a, b) => a - b);
-  let core = null;
-  for (const y of ys) {
-    const row = rows.get(y);
-    if (!core || row.size > core.size) core = row;
+  for (let i = 0; i < TOP; i++) {   // a flat ellipse, steep where it leaves the glass
+    const a = (i / (TOP - 1)) * Math.PI / 2;
+    const c = Math.cos(a) ** 0.8, s = Math.sin(a) ** 0.8;
+    const nl = Math.hypot(c * d, s * R) || 1;
+    rings.push([Math.max(0.0005, R * c), top + d * s, (c * d) / nl, (s * R) / nl]);
   }
-  if (!core || core.size < 8) return null;
-  const angs = [...core.keys()].sort((a, b) => a - b);
-  const near = (k, a) => Math.abs(k - a) < 0.02
-    || Math.abs(Math.abs(k - a) - Math.PI * 2) < 0.02;
-  const table = ys.map((y) => angs.map((a) => {
-    for (const [k, r] of rows.get(y)) if (near(k, a)) return r;
-    return NaN;
-  }));
-  // a ring missing an angle (the top disc's sparse verts) inherits the
-  // radius from its neighbor rings in the same angular column
-  for (let j = 0; j < angs.length; j++) {
-    let last = NaN;
-    for (let i = 0; i < ys.length; i++) {
-      if (Number.isFinite(table[i][j])) last = table[i][j];
-      else table[i][j] = last;
-    }
-    last = NaN;
-    for (let i = ys.length - 1; i >= 0; i--) {
-      if (Number.isFinite(table[i][j])) last = table[i][j];
-      else table[i][j] = last;
-    }
-  }
-  return { ys, angs, table };
+  return { beerY, top, rings };
 }
 
-// Unit lid polygon over the ring table's angles; fitLid() morphs it to the
-// mesh's exact cross-section at a given height. The lid lies down via
-// rotation.x = -PI/2, which maps local angle f to world -f — vertices are
-// emitted at negated angles so the corners land on the wall's.
-function lidForRings(rings) {
-  const { angs } = rings;
-  const verts = [0, 0, 0];
-  for (const a of angs) verts.push(Math.cos(-a), Math.sin(-a), 0);
-  const idx = [];
-  for (let i = 1; i <= angs.length; i++) {
-    idx.push(0, i === angs.length ? 1 : i + 1, i);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+const NOISE = `
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }`;
+const PLACE = `
+  mat4 mv = modelViewMatrix;
+  #ifdef USE_INSTANCING
+  mv = mv * instanceMatrix;
+  #endif`;
+
+function beerUniforms(spec, drink) {
+  const b = drink.body, s = drink.settle, C = (h) => ({ value: new THREE.Color(h) });
+  return {
+    uCut: { value: 99 }, uFoot: { value: spec.fillBottom }, uH: { value: spec.topY },
+    uThin: C(b.thin), uThick: C(b.thick), uEdge: C(b.edge), uEdgeK: { value: b.edgeK }, uLow: { value: b.low },
+    uCloud: { value: 0 }, uCloudCol: C(s.col), uCloudK: { value: s.amount }, uFall: { value: s.fall }, uTime: { value: 0 },
+  };
+}
+function beerMaterial(uniforms) {
+  return new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `varying vec3 vP; varying vec3 vN; varying vec3 vE;
+      void main() { ${PLACE}
+        vP = position; vN = normalize(mat3(mv) * normal);
+        vec4 e = mv * vec4(position, 1.0); vE = -e.xyz; gl_Position = projectionMatrix * e; }`,
+    fragmentShader: `varying vec3 vP; varying vec3 vN; varying vec3 vE;
+      uniform float uCut, uFoot, uH, uEdgeK, uLow, uCloud, uCloudK, uFall, uTime;
+      uniform vec3 uThin, uThick, uEdge, uCloudCol;
+      ${NOISE}
+      void main() {
+        if (vP.y > uCut) discard;
+        vec3 n = normalize(vN);
+        float face = abs(dot(n, normalize(vE)));                 // 1 in the middle, 0 at the sides
+        float up = clamp((vP.y - uFoot) / uH, 0.0, 1.0);
+        vec3 c = mix(uThin, uThick, smoothstep(0.15, 1.0, face));
+        c *= 1.0 + 0.30 * n.x;                                   // the lamp stands on the right
+        c *= 1.0 + uLow * pow(1.0 - smoothstep(0.0, 0.42, up), 1.6);     // light gathers in the thick foot
+        float rim = pow(1.0 - face, 3.2) * smoothstep(0.0, 0.10, up);
+        c += uEdge * uEdgeK * rim * (0.7 + 0.5 * smoothstep(-0.2, 0.9, n.x));
+        c *= 1.0 - 0.45 * smoothstep(0.90, 1.0, 1.0 - face);     // a dark hem closes the shape
+        // fine bubbles after a pour: they clear from the bottom up
+        float height = clamp((vP.y - uFoot) / max(0.02, uCut - uFoot), 0.0, 1.0);
+        float a = atan(vP.x, vP.z);
+        float flow = uTime * 0.55 * uFall;
+        float veil = noise(vec2(a * 5.0, vP.y * 10.0 + flow * 4.0)) * 0.55 + noise(vec2(a * 12.0 + 3.0, vP.y * 19.0 + flow * 8.5)) * 0.45;
+        float mask = smoothstep(1.0 - uCloud * 1.25, 1.25 - uCloud * 1.25 + 0.05, height + (veil - 0.5) * 0.30);
+        mask *= smoothstep(0.0, 0.12, uCloud);
+        c = mix(c, uCloudCol * (0.35 + 0.95 * veil) * (0.55 + 0.45 * face), mask * uCloudK);
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
 }
 
-export function createLiquid(spec, drink, glassEnv, { reduced = false, foamH = 0, fullProfile = null, crownTop = 0, pourGeo = null } = {}) {
+function foamMaterial(uniforms, ringed) {
+  return new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `varying vec3 vP; varying vec3 vN;
+      ${ringed ? `uniform vec4 uRing[${RINGS}];` : ''}
+      void main() { ${PLACE}
+        ${ringed ? `vec4 g = uRing[int(position.y + 0.5)];
+        vec3 p = vec3(position.x * g.x, g.y, position.z * g.x), nn = vec3(position.x * g.z, g.w, position.z * g.z);`
+    : 'vec3 p = position, nn = normal;'}
+        vP = p; vN = normalize(mat3(mv) * nn);
+        gl_Position = projectionMatrix * mv * vec4(p, 1.0); }`,
+    fragmentShader: `varying vec3 vP; varying vec3 vN;
+      uniform vec3 uCol, uShade; uniform float uPore, uLow, uTop;
+      ${NOISE}
+      void main() {
+        vec3 n = normalize(vN);
+        float light = dot(n, normalize(vec3(0.45, 0.75, 0.55))) * 0.5 + 0.5;
+        // cream lies in the light on top and gathers colour towards the beer
+        float deep = clamp((uTop - vP.y) / max(0.01, uTop - uLow), 0.0, 1.0);
+        float a = atan(vP.x, vP.z);
+        vec2 q = n.y > 0.75 ? vP.xz * 60.0 : vec2(a * 22.0, vP.y * 60.0);
+        float grain = noise(q) * 0.6 + noise(q * 2.3) * 0.4 - 0.5;
+        float k = smoothstep(0.10, 0.98, light) - 0.26 * deep - 0.42 * smoothstep(0.72, 1.0, deep + grain * 0.10);
+        vec3 c = mix(uShade, uCol, clamp(k + grain * 0.34 * uPore, 0.0, 1.0));
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+const foamUniforms = (drink) => ({
+  uCol: { value: new THREE.Color(drink.foam.color) }, uShade: { value: new THREE.Color(drink.foam.shade) },
+  uPore: { value: drink.foam.pore }, uLow: { value: 0 }, uTop: { value: 1 },
+});
+
+function beerLathe(spec, top, around, rows) {
+  const y0 = spec.fillBottom, pts = [new THREE.Vector2(0.001, y0)];
+  for (let i = 0; i <= rows; i++) {
+    const y = y0 + (top - y0) * (i / rows);
+    pts.push(new THREE.Vector2(Math.max(0.005, spec.rIn(y) - GAP), y));
+  }
+  return new THREE.LatheGeometry(pts, around);
+}
+
+/** The parts of a full glass that stands at the side: [{ geo, mat }], and its height. */
+export function fullGlass(spec, drink) {
+  const { beerY, top, rings } = foamShape(spec, drink, 100);
+  const fu = foamUniforms(drink);
+  fu.uLow.value = beerY; fu.uTop.value = top;
+  const geo = new THREE.LatheGeometry(rings.filter((_, i) => i % 3 === 0 || i === RINGS - 1).map(([r, y]) => new THREE.Vector2(r, y)), 20);
+  return {
+    H: rings[RINGS - 1][1],
+    parts: [
+      { geo: beerLathe(spec, beerY + 0.01, 20, 5), mat: beerMaterial(beerUniforms(spec, drink)) },
+      { geo, mat: foamMaterial(fu, false) },
+    ],
+  };
+}
+
+// Drops on the cold glass. One picture, laid around it three times.
+function paintDrops(g, w, h) {
+  const r = mulberry32(77);
+  g.clearRect(0, 0, w, h);
+  for (let i = 0; i < 210; i++) {
+    const big = r() < 0.16, s = big ? 5 + r() * 5 : 1.4 + r() * 2.8, x = r() * w, y = r() * h;
+    for (const ox of [-w, 0, w]) {
+      for (const oy of [-h, 0, h]) {
+        const X = x + ox, Y = y + oy;
+        if (X < -20 || X > w + 20 || Y < -30 || Y > h + 30) continue;
+        const grad = g.createRadialGradient(X, Y - s * 0.4, s * 0.1, X, Y, s);
+        grad.addColorStop(0, 'rgba(40,24,10,0.20)');
+        grad.addColorStop(0.6, 'rgba(190,170,140,0.14)');
+        grad.addColorStop(0.92, 'rgba(255,246,230,0.55)');
+        grad.addColorStop(1, 'rgba(255,246,230,0)');
+        g.fillStyle = grad;
+        g.beginPath(); g.ellipse(X, Y, s * 0.86, s * (big ? 1.25 : 1.05), 0, 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.95)';
+        g.beginPath(); g.arc(X + s * 0.28, Y - s * 0.42, Math.max(0.6, s * 0.2), 0, 7); g.fill();
+      }
+    }
+  }
+}
+
+export function createLiquid(spec, drink, { reduced = false, glassGeo = null } = {}) {
   const group = new THREE.Group();
-  const y0 = spec.fillBottom;
-  const y1 = spec.fillTop;
-  // the exporter sized the head — a measured foamH is honored verbatim
-  const fh = foamH > 0.02 ? foamH : Math.max(0.06, spec.topY * drink.foam.h);
-  // The pour's silhouette: the FULL-pour profile when the export ships one
-  // (below the head it matches the liquid volume bin-for-bin; at the top it
-  // carries the modeled rounded shoulders, so a full head keeps the
-  // original mesh's shape instead of a squared-off cut), else the wall.
-  const H = spec.topY;
-  const rPour = fullProfile
-    ? (y) => {
-      const rs = fullProfile.rs;
-      const t = Math.min(0.999, Math.max(0, y / H)) * rs.length;
-      const i = Math.min(rs.length - 1, Math.floor(t));
-      const j = Math.min(rs.length - 1, i + 1);
-      return Math.max(0.005, (rs[i] + (rs[j] - rs[i]) * (t - i)) * H - 0.012);
-    }
-    : (y) => Math.max(0.005, spec.rIn(y) - 0.008);
-  const latheTop = fullProfile && crownTop > y1 - fh ? Math.min(crownTop, H) : y1;
-  const uni = {
-    uLiquidY: { value: y0 }, // beer→foam boundary (and the bubbles' ceiling)
-    uFoamTop: { value: y0 }, // the cut — nothing above survives
-    uDeep: { value: new THREE.Color(drink.body.deep) },
-    uTop: { value: new THREE.Color(drink.body.top) },
-    uBandY0: { value: y0 },
-    uBandY1: { value: y1 },
-    uGlow: { value: drink.body.glow },
-    uFoamCol: { value: new THREE.Color(drink.foam.color) },
-  };
+  const add = (mesh, order) => { mesh.renderOrder = order; mesh.frustumCulled = false; group.add(mesh); return mesh; };
 
-  // ---- the pour: the modeled full-pour mesh VERBATIM when the export
-  // ships one — its silhouette (rim rounding, base, bulge) is the artist's,
-  // not a profile approximation's. Without a model, a lathe stands in.
-  let pourGeometry = pourGeo;
-  if (!pourGeometry) {
-    const pts = [new THREE.Vector2(0.001, Math.max(0.015, y0 - 0.002))];
-    for (let i = 0; i <= 96; i++) {
-      const y = y0 + (latheTop - y0) * (i / 96);
-      pts.push(new THREE.Vector2(rPour(y), y));
-    }
-    pts.push(new THREE.Vector2(0.001, latheTop));
-    pourGeometry = new THREE.LatheGeometry(pts, 64);
+  const bu = beerUniforms(spec, drink);
+  const body = add(new THREE.Mesh(beerLathe(spec, spec.fillTop, 48, 18), beerMaterial(bu)), 2);
+
+  // foam: a unit grid, x and z = direction, y = number of the ring
+  const fu = foamUniforms(drink);
+  fu.uRing = { value: Array.from({ length: RINGS }, () => new THREE.Vector4()) };
+  const AROUND = 56, verts = [], idx = [];
+  for (let j = 0; j < RINGS; j++) {
+    for (let i = 0; i <= AROUND; i++) { const a = (i / AROUND) * Math.PI * 2; verts.push(Math.sin(a), j, Math.cos(a)); }
   }
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff, // replaced by the height gradient / head band in the shader
-    transparent: true, opacity: drink.body.opacity,
-    // matte + barely reflective: a liquid reads through its own color, and
-    // under the stage key light a smooth surface washes out to white
-    roughness: 0.55, metalness: 0,
-    depthWrite: false, envMapIntensity: 0.1 * glassEnv,
-  });
-  bodyMat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uni);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp = position;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>',
-        '#include <common>\nvarying vec3 vLp;\nuniform float uLiquidY;\nuniform float uFoamTop;' +
-        '\nuniform vec3 uDeep;\nuniform vec3 uTop;\nuniform float uBandY0;\nuniform float uBandY1;' +
-        '\nuniform float uGlow;\nuniform vec3 uFoamCol;')
-      .replace('#include <color_fragment>',
-        '#include <color_fragment>\nif (vLp.y > uFoamTop) discard;' +
-        '\nfloat foamB = vLp.y > uLiquidY ? 1.0 : 0.0;' +
-        '\nvec3 liquidTint = mix(uDeep, uTop, smoothstep(uBandY0, uBandY1, vLp.y));' +
-        // position-hash speckle for the head — no UVs on a lathe band
-        '\nfloat foamN = fract(sin(dot(floor(vLp.xz * 160.0) + floor(vLp.y * 160.0), vec2(12.9898, 78.233))) * 43758.5453);' +
-        '\nvec3 headCol = uFoamCol * (0.93 + 0.11 * foamN);' +
-        '\ndiffuseColor.rgb = mix(diffuseColor.rgb * liquidTint, headCol, foamB);' +
-        '\ndiffuseColor.a = mix(diffuseColor.a, 1.0, foamB);')
-      // a creamy head scatters, a liquid glosses — split the roughness too
-      .replace('#include <roughnessmap_fragment>',
-        '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.92, foamB);')
-      // the backlit-beer glow: the color must carry even where the lights
-      // don't reach, or the pour reads as murky water; the head gets a
-      // whisper of it so it never turns grey in the shadowed half
-      .replace('#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(liquidTint * uGlow, headCol * 0.12, foamB);');
-  };
-  bodyMat.customProgramCacheKey = () => 'liquid-pour';
-  const body = new THREE.Mesh(pourGeometry, bodyMat);
-  body.renderOrder = 2;
-  group.add(body);
+  for (let j = 0; j + 1 < RINGS; j++) {
+    for (let i = 0; i < AROUND; i++) { const a = j * (AROUND + 1) + i, b = a + AROUND + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  }
+  const foamGeo = new THREE.BufferGeometry();
+  foamGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  foamGeo.setIndex(idx);
+  const foam = add(new THREE.Mesh(foamGeo, foamMaterial(fu, true)), 3);
 
-  // ---- caps riding the cut: the beer surface while the head grows in,
-  // the foam lid once it's on (one transform per frame each)
-  const surfMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(drink.body.top).lerp(new THREE.Color(0xffffff), 0.06),
-    transparent: true, opacity: Math.min(0.97, drink.body.opacity + 0.02),
-    roughness: 0.3, metalness: 0,
-    depthWrite: false, envMapIntensity: 0.25 * glassEnv,
-    emissive: new THREE.Color(drink.body.top), emissiveIntensity: 0.12,
-  });
-  const rings = pourGeo ? meshRings(pourGeo) : null;
-  const lidGeo = rings ? lidForRings(rings) : new THREE.CircleGeometry(1, 48);
-  // morph the lid to the mesh's exact cross-section polygon at height y —
-  // corner for corner on the wall's vertex columns, radii lerped between
-  // the two rings the cut runs through
-  const fitLid = rings ? (y) => {
-    const { ys, angs, table } = rings;
-    let i = 0;
-    while (i + 1 < ys.length && ys[i + 1] < y) i++;
-    const j = Math.min(ys.length - 1, i + 1);
-    const t = ys[j] > ys[i]
-      ? Math.min(1, Math.max(0, (y - ys[i]) / (ys[j] - ys[i]))) : 0;
-    const pos = lidGeo.attributes.position;
-    for (let k = 0; k < angs.length; k++) {
-      const r = table[i][k] + (table[j][k] - table[i][k]) * t;
-      pos.setXYZ(k + 1, Math.cos(-angs[k]) * r, Math.sin(-angs[k]) * r, 0);
-    }
-    pos.needsUpdate = true;
-  } : null;
-  const surface = new THREE.Mesh(lidGeo, surfMat);
-  surface.rotation.x = -Math.PI / 2;
-  surface.renderOrder = 3;
-  group.add(surface);
+  // ---- drops on the outside, only where the glass is cold
+  if (glassGeo) {
+    const map = canvasTexture(512, 512, paintDrops);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    add(new THREE.Mesh(glassGeo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { map: { value: map }, uCut: bu.uCut, uFoot: bu.uFoot, uSpan: { value: spec.topY } },
+      vertexShader: `varying vec3 vP; varying float vOut; varying float vFace;
+        void main() {
+          vP = position; vOut = dot(normal.xz, position.xz);
+          vec4 e = modelViewMatrix * vec4(position, 1.0);
+          vFace = dot(normalize(normalMatrix * normal), normalize(-e.xyz));
+          gl_Position = projectionMatrix * e; }`,
+      fragmentShader: `varying vec3 vP; varying float vOut; varying float vFace; uniform sampler2D map; uniform float uCut, uFoot, uSpan;
+        void main() {
+          if (vOut <= 0.0 || vP.y > uCut) discard;
+          vec4 t = texture2D(map, vec2(atan(vP.x, vP.z) * 0.4775, vP.y / uSpan * 1.45));
+          float a = t.a * smoothstep(0.02, 0.30, vFace) * smoothstep(uCut, uCut - 0.06, vP.y) * smoothstep(uFoot, uFoot + 0.05, vP.y);
+          gl_FragColor = vec4(t.rgb, a * 0.62);
+        }`,
+    })), 7).material.map = map; // so that it is thrown away with the glass
+  }
 
-  const capMat = new THREE.MeshStandardMaterial({
-    color: drink.foam.color, roughness: 0.92, metalness: 0,
-    envMapIntensity: 0.25 * glassEnv,
-  });
-  capMat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp = position;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLp;')
-      .replace('#include <color_fragment>',
-        '#include <color_fragment>' +
-        '\nfloat foamN = fract(sin(dot(floor(vLp.xy * 220.0), vec2(12.9898, 78.233))) * 43758.5453);' +
-        '\ndiffuseColor.rgb *= 0.93 + 0.11 * foamN;');
-  };
-  capMat.customProgramCacheKey = () => 'liquid-foam-cap';
-  const cap = new THREE.Mesh(lidGeo, capMat);
-  cap.rotation.x = -Math.PI / 2;
-  cap.renderOrder = 3;
-  cap.visible = false;
-  group.add(cap);
+  // ---- the falling beer while it is poured
+  const ju = { uA: { value: 0 }, uB: { value: 0 }, uFade: { value: spec.topY + 1.0 * spec.k }, uCol: { value: new THREE.Color(drink.jet) }, uTime: bu.uTime };
+  const jet = add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 14, true), new THREE.ShaderMaterial({
+    uniforms: ju, transparent: true, depthWrite: false,
+    vertexShader: `uniform float uA, uB, uTime; varying float vY; varying vec3 vN;
+      void main() {
+        float v = position.y + 0.5; vY = mix(uA, uB, v);
+        float r = ${(0.045 * spec.k).toFixed(4)} * (0.72 + 0.45 * v) * (1.0 + 0.10 * sin(vY * 24.0 / ${spec.k.toFixed(3)} + uTime * 30.0));
+        vN = normalize(normalMatrix * vec3(position.x, 0.0, position.z));
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * r, vY, position.z * r, 1.0); }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uFade; varying float vY; varying vec3 vN;
+      void main() {
+        vec3 c = uCol * (0.55 + 0.6 * vN.z) + vec3(0.8) * pow(max(0.0, dot(normalize(vN), normalize(vec3(0.5, 0.0, 0.86)))), 24.0);
+        gl_FragColor = vec4(c, 0.92 * (1.0 - smoothstep(uFade - ${(0.75 * spec.k).toFixed(3)}, uFade, vY)));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  })), 3);
+  jet.visible = false;
 
-  // ---- bubbles: shader-looped risers bounded by the analytic liquid cone
-  let bubbles = null, bubbleMat = null;
+  // ---- bubbles: shader-looped risers bounded by the analytic liquid cone.
+  // Half of them rise in chains from fixed points, as they do in a real glass.
+  let bubbleMat = null;
   if (!reduced && drink.bubbles.n > 0) {
     const N = drink.bubbles.n;
     const rng = mulberry32(700 + N);
-    const pos = new Float32Array(N * 3); // unused by the shader, three needs it
-    const seed = new Float32Array(N);
-    const rad = new Float32Array(N);
-    const theta = new Float32Array(N);
-    const size = new Float32Array(N);
+    const at = { aSeed: [], aRad: [], aTheta: [], aSize: [] };
     const [s0, s1] = drink.bubbles.size;
+    const CHAINS = 9, links = Math.floor(N / 2 / CHAINS);
     for (let i = 0; i < N; i++) {
-      seed[i] = rng();
-      rad[i] = Math.sqrt(rng()); // area-uniform across the disc
-      theta[i] = rng() * Math.PI * 2;
-      size[i] = s0 + rng() * (s1 - s0);
+      const c = i < CHAINS * links ? i % CHAINS : -1;
+      at.aSeed.push(c < 0 ? rng() : (c * 0.37) % 1);
+      at.aRad.push(c < 0 ? Math.sqrt(rng()) : 0.55 + 0.42 * ((c * 0.618) % 1));
+      at.aTheta.push(c < 0 ? rng() * Math.PI * 2 : (c / CHAINS) * Math.PI * 2 + 0.4);
+      at.aSize.push(c < 0 ? s0 + rng() * (s1 - s0) : s0 * 1.15);
     }
+    const phase = Array.from({ length: N }, (_, i) => (i < CHAINS * links ? Math.floor(i / CHAINS) / links : rng()));
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
-    geo.setAttribute('aRad', new THREE.BufferAttribute(rad, 1));
-    geo.setAttribute('aTheta', new THREE.BufferAttribute(theta, 1));
-    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-    const foamCol = new THREE.Color(drink.foam.color);
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); // unused by the shader, three needs it
+    for (const k of Object.keys(at)) geo.setAttribute(k, new THREE.Float32BufferAttribute(at[k], 1));
+    geo.setAttribute('aPhase', new THREE.Float32BufferAttribute(phase, 1));
     bubbleMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: {
-        uTime: { value: 0 },
-        uScale: { value: 600 },
-        uLiquidY: uni.uLiquidY,
-        uExcite: { value: 0 },
+        uTime: bu.uTime, uCut: bu.uCut, uExcite: bu.uCloud, uScale: { value: 600 },
         uCone: { value: new THREE.Vector4(spec.liquidCone.y0, spec.liquidCone.y1, spec.liquidCone.r0, spec.liquidCone.r1) },
-        uSpeed: { value: new THREE.Vector2(drink.bubbles.speed[0], drink.bubbles.speed[1]) },
+        uSpeed: { value: new THREE.Vector2(...drink.bubbles.speed) },
         uAlpha: { value: drink.bubbles.alpha },
-        uColor: { value: new THREE.Vector3(foamCol.r * 1.1, foamCol.g * 1.05, foamCol.b) },
       },
       vertexShader: `
-        attribute float aSeed; attribute float aRad; attribute float aTheta; attribute float aSize;
-        uniform float uTime; uniform float uScale; uniform float uLiquidY; uniform float uExcite;
-        uniform vec4 uCone; uniform vec2 uSpeed; uniform float uAlpha;
+        attribute float aSeed, aRad, aTheta, aSize, aPhase;
+        uniform float uTime, uScale, uCut, uExcite, uAlpha; uniform vec4 uCone; uniform vec2 uSpeed;
         varying float vA;
         void main() {
-          float span = max(0.03, uLiquidY - uCone.x);
-          float rate = mix(uSpeed.x, uSpeed.y, aSeed) * (1.0 + 1.8 * uExcite);
-          float y = uCone.x + mod(aSeed * 9.7 * span + uTime * rate, span);
-          float k = clamp((y - uCone.x) / max(0.001, uCone.y - uCone.x), 0.0, 1.0);
+          float full = uCone.y - uCone.x;
+          float y = uCone.x + mod(aPhase * full + uTime * mix(uSpeed.x, uSpeed.y, aSeed), full);
+          float k = clamp((y - uCone.x) / full, 0.0, 1.0);
           float r = aRad * max(0.0, mix(uCone.z, uCone.w, k) - 0.025);
-          float th = aTheta + sin(uTime * (0.5 + aSeed * 0.7) + aSeed * 40.0) * 0.14;
-          vec3 p = vec3(cos(th) * r, y, sin(th) * r);
-          float fadeIn = smoothstep(uCone.x, uCone.x + 0.05, y);
-          float pop = 1.0 - smoothstep(uLiquidY - 0.045, uLiquidY - 0.006, y);
-          vA = uAlpha * (0.5 + 0.5 * aSeed) * fadeIn * pop * (1.0 + 0.9 * uExcite);
+          float th = aTheta + sin(uTime * (0.5 + aSeed * 0.7) + aSeed * 40.0 + y * 6.0) * 0.05;
+          vec3 p = vec3(sin(th) * r, y, cos(th) * r);
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * (1.0 + 0.22 * k) * uScale / max(0.1, -mv.z);
+          // beer is solid here, so a bubble shows where the look at it enters the beer: that point
+          // decides if foam covers it, and lies in depth among everything else on the table
+          vec3 eye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz, d = normalize(eye - p), f = p;
+          float a = max(1e-4, dot(d.xz, d.xz)), b = dot(p.xz, d.xz);
+          for (int i = 0; i < 2; i++) {
+            float R = mix(uCone.z, uCone.w, clamp((f.y - uCone.x) / full, 0.0, 1.0));
+            f = p + d * (sqrt(max(0.0, b * b - a * (dot(p.xz, p.xz) - R * R))) - b) / a;
+          }
+          float top = uCut - aSize;
+          vA = uAlpha * (0.45 + 0.55 * aSeed) * smoothstep(uCone.x, uCone.x + 0.05, y) * (1.0 - smoothstep(top - 0.03, top - 0.004, f.y)) * (1.0 + 0.6 * uExcite);
+          gl_PointSize = aSize * (0.75 + 0.55 * k) * length(modelViewMatrix[0].xyz) * uScale / max(0.1, -mv.z);
           gl_Position = projectionMatrix * mv;
+          vec4 front = projectionMatrix * modelViewMatrix * vec4(f + d * uCone.z * 0.25, 1.0);
+          gl_Position.z = front.z / front.w * gl_Position.w;
         }`,
       fragmentShader: `
-        varying float vA; uniform vec3 uColor;
+        varying float vA;
         void main() {
           vec2 q = gl_PointCoord * 2.0 - 1.0;
           float r = length(q);
           if (r > 1.0) discard;
-          float rim = smoothstep(0.4, 0.92, r) * (1.0 - smoothstep(0.92, 1.0, r));
-          float core = (1.0 - r) * 0.22;
-          gl_FragColor = vec4(uColor, vA * (rim * 0.85 + core));
+          float rim = smoothstep(0.35, 0.85, r) * (1.0 - smoothstep(0.85, 1.0, r));
+          float glint = smoothstep(0.42, 0.0, length(q - vec2(0.3, -0.35)));
+          gl_FragColor = vec4(1.0, 0.86, 0.55, vA * (rim * 0.55 + glint * 0.8));
         }`,
     });
-    bubbles = new THREE.Points(geo, bubbleMat);
-    bubbles.frustumCulled = false;
-    bubbles.renderOrder = 4;
-    group.add(bubbles);
+    add(new THREE.Points(geo, bubbleMat), 4);
   }
 
-  let excite = 0;
-  let surge = 0;
-  let levelY = y0;
-  let levelPct = 0;
-
-  function place() {
-    // a young pour wears a thin head — full height only past ~a third; a
-    // pour's surge swells it a little beyond
-    const grown = Math.min(1, 0.3 + levelPct / 30) * (1 + 0.22 * surge);
-    const foamOn = levelPct > 2;
-    const above = fh * grown;
-    // the head never leaves the modeled silhouette: once it meets the top
-    // it keeps its height by pressing the beer line down instead
-    const foamTop = foamOn
-      ? Math.min(latheTop - 0.002, levelY + above)
-      : levelY;
-    // Under a DEEP head (a stout) the beer's visible top sits at the cream
-    // band's bottom — same wall, just painted foam further down.
-    const bandDrop = fh * ((drink.foam.depth || 1) - 1);
-    const liquidTop = Math.max(y0 + 0.005,
-      (foamOn ? foamTop - above : levelY) - bandDrop);
-    uni.uLiquidY.value = liquidTop;
-    uni.uFoamTop.value = foamOn ? foamTop : liquidTop;
-    cap.visible = foamOn;
-    // a whisker above the cut so the wall's severed edge never shows as a
-    // dark slit ring from a high camera
-    cap.position.y = foamTop + 0.0005;
-    surface.visible = !foamOn;
-    surface.position.y = liquidTop + 0.004;
-    if (fitLid) {
-      // vertex-fitted to the mesh — one lid geometry serves whichever disc
-      // is visible, at its own height
-      fitLid(foamOn ? foamTop : liquidTop);
-      cap.scale.setScalar(1);
-      surface.scale.setScalar(1);
-    } else {
-      cap.scale.setScalar(Math.max(0.01, rPour(foamTop) + 0.001));
-      surface.scale.setScalar(Math.max(0.01, spec.rIn(liquidTop) - 0.008));
-    }
+  // ---- light that falls through the beer onto the table
+  if (drink.shine) {
+    add(new THREE.Mesh(new THREE.PlaneGeometry(2.5 * spec.k, 1.7 * spec.k).rotateX(-Math.PI / 2).translate(-0.62 * spec.k, 0.006, 0.42 * spec.k), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uCol: { value: new THREE.Color(drink.shine) }, uCut: bu.uCut, uH: bu.uH },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vUv; uniform vec3 uCol; uniform float uCut, uH;
+        void main() { float r = length(vUv); gl_FragColor = vec4(uCol * pow(max(0.0, 1.0 - r), 1.7) * smoothstep(0.0, 0.8, uCut / uH), 1.0); }`,
+    })), 0);
   }
+
+  const wet = group.children.filter((o) => o !== jet); // an empty glass shows none of it
+  let cloud = 0, hurry = false;
+  let shape = null;
+  let flow = 0, flowEnd = false; // the jet: seconds since it began, or since it ended
+
+  function setLevel(pct) {
+    for (const o of wet) o.visible = pct > 0;
+    shape = foamShape(spec, drink, pct);
+    bu.uCut.value = shape.beerY + 0.004;
+    fu.uLow.value = shape.beerY; fu.uTop.value = shape.top;
+    shape.rings.forEach((g, i) => fu.uRing.value[i].set(...g));
+  }
+  setLevel(0);
 
   return {
     group,
-    /** Fill in internal pct [0,100]; height derives from the volume map. */
-    setLevel(pct) {
-      levelPct = pct;
-      levelY = spec.levelFromPct(pct);
-      place();
+    setLevel,
+    /** What is drawn right now, in world height: the top of the foam at the glass, its lower side. */
+    get drawn() { return body.visible ? { top: fu.uRing.value[WALL].y, beer: bu.uCut.value } : { top: spec.fillBottom, beer: spec.fillBottom }; },
+    /** A pour is running; `k` 0..1 = how much of the drink it stirs up. */
+    setExcite(k) { if (!reduced) { cloud = Math.max(cloud, k); hurry = false; } },
+    /** The glass is about to leave: it clears within a moment. */
+    calm() { hurry = true; },
+    pour(on, running = false) {
+      if (reduced) return;
+      if (on && (!jet.visible || flowEnd)) { flow = running ? FALL : 0; flowEnd = false; jet.visible = true; }
+      if (!on && jet.visible && !flowEnd) { flow = 0; flowEnd = true; }
     },
-    /** A pour is running: livelier bubbles, swollen foam. */
-    setExcite(k) {
-      excite = Math.max(excite, k);
-      surge = Math.max(surge, k);
-      if (bubbleMat) bubbleMat.uniforms.uExcite.value = excite;
-      place();
-    },
+    get pouring() { return jet.visible; },
+    /** Seconds until the falling beer lands; 0 when it already runs into the drink. */
+    get landsIn() { return reduced ? 0 : !jet.visible || flowEnd ? FALL : Math.max(0, FALL - flow); },
+    /** For debug(): where the falling beer ends below, or null. */
+    get jetEnd() { return jet.visible ? ju.uA.value : null; },
+    /** Hidden at first; the stage draws them once ahead of time. */
+    late: [...wet, jet],
     update(dt, time) {
-      if (bubbleMat) {
-        bubbleMat.uniforms.uTime.value = time;
-        if (excite > 0) {
-          excite = Math.max(0, excite - dt / 1.4);
-          bubbleMat.uniforms.uExcite.value = excite;
-        }
-      }
-      if (surge > 0) {
-        surge = Math.max(0, surge - dt / drink.foam.settleT);
-        place(); // re-derives the surge-swollen head
-      }
+      bu.uTime.value = time;
+      if (cloud > 0) cloud = Math.max(0, cloud - dt / (hurry ? 0.5 : drink.settle.t));
+      bu.uCloud.value = cloud;
+      if (!jet.visible) return;
+      flow += dt;
+      const from = ju.uFade.value, to = shape.top + 0.01, fallen = Math.min(1, flow / FALL);
+      if (flowEnd) { ju.uA.value = to; ju.uB.value = from + (to - from) * fallen * fallen; if (fallen >= 1) jet.visible = false; }
+      else { ju.uB.value = from; ju.uA.value = from + (to - from) * fallen * fallen; }
     },
     /** The shared uScale hookup — joins the resize() uniform list. */
     get pointMaterials() {

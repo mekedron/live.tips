@@ -67,6 +67,12 @@ class _WebStageState extends ConsumerState<WebStage> {
   late JarVessel _sentVessel;
   double _sentRailInset = 0;
   Timer? _readyDeadline;
+
+  /// How often the page may still say that the stage is loading, every 2 s.
+  /// About a minute: longer than a very slow connection needs, and an end for
+  /// one that is stuck.
+  static const _loadingPatience = 30;
+  var _loadingLeft = _loadingPatience;
   Timer? _heartbeatCheck;
   DateTime _lastAlive = DateTime.now();
 
@@ -124,14 +130,19 @@ class _WebStageState extends ConsumerState<WebStage> {
   void _onMessage(StageInMessage msg) {
     _lastAlive = DateTime.now();
     switch (msg) {
+      case StageLoading():
+        // A reload now would throw away what has arrived.
+        if (!_ready && _loadingLeft-- > 0) _armReadyDeadline();
       case StageHello(:final protocol):
         if (protocol != kStageProtocolVersion) {
           _giveUp('protocol $protocol ≠ $kStageProtocolVersion');
           return;
         }
+        if (!_ready) _armReadyDeadline(); // the first picture gets its own time
         _sendInit();
       case StageReady():
         _readyDeadline?.cancel();
+        _loadingLeft = _loadingPatience;
         if (mounted) setState(() => _ready = true);
         if (_paused) _transport.send(StageSetPaused(true));
       case StageEvent(:final kind):
@@ -176,6 +187,7 @@ class _WebStageState extends ConsumerState<WebStage> {
         renderer: widget.renderer,
         config: stageConfigJson(
           widget.config.copyWith(vessel: vessel),
+          currency: widget.snapshot.currency,
           reducedMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
           insetTop: kStageHudTopInset,
           insetBottom: kStageHudBottomInset,
@@ -232,6 +244,9 @@ class _WebStageState extends ConsumerState<WebStage> {
       if (n.theme != o.theme) 'theme': n.theme.wire,
       if (n.drink != o.drink) 'drink': n.drink.wire,
       if (n.showNotes != o.showNotes) 'notes': n.showNotes,
+      if (n.money != o.money) 'money': n.money.wire,
+      if (widget.snapshot.currency != old.snapshot.currency)
+        'currency': widget.snapshot.currency,
       if (n.soundEnabled != o.soundEnabled) 'sound': n.soundEnabled,
       if (n.tipSoundEnabled != o.tipSoundEnabled)
         'tipSound': n.tipSoundEnabled,

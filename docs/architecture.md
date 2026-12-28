@@ -215,6 +215,20 @@ artist actually asked for. A relay transport uid is a Firebase user like any
 other and still never reaches the switcher, the repository selection, or the
 device list.
 
+**The Firebase keys are limited in Google Cloud.** They are public by design: every
+browser and every app gets one. So each key works only with the five services the
+app calls: Identity Toolkit, Secure Token, Firestore, Firebase Installations and
+FCM Registration. The browser key also works only from `live.tips`,
+`auth.live.tips`, `livetips-app.firebaseapp.com` and `localhost` (any port, but
+not `127.0.0.1`), and the Apple key only in `com.mekedron.LiveTips`. **Add a new
+web address or a new Firebase service to the key first, or Google refuses it.**
+The limits live in the project `livetips-app` under "APIs & Services", then
+"Credentials", not in this repository.
+
+The Android key is not tied to the app. Before anyone ties it, test Sign in with
+Apple on Android: it runs in a browser page, which does not say which app opened
+it, so Google would probably refuse it.
+
 ### What syncs, and what deliberately does not
 
 `AccountDataRepository` is the seam: one contract, two implementations —
@@ -574,8 +588,21 @@ user-selectable styles (`AppSettings.stage`, settings → "Stage look"):
   library" (`/renderer` at the repo root, built into `app/assets/stage/` —
   see `renderer/README.md`), hosted in a `webview_flutter` WebView and
   driven exclusively over a JSON bridge (`renderer/PROTOCOL.md`, v2).
-  jar3d is three.js with 12 vessels and 6 backdrop scenes; jar2d is a
-  lightweight Canvas twin for weak tablets (coin jars only).
+  jar3d is three.js, with the vessels and scenes of `JarVessel` and
+  `JarScene`; jar2d is a lightweight Canvas twin for weak tablets (coin jars
+  only).
+
+The stage choices live in two documents. `users/{uid}/settings/app` is read and
+replaced as a whole by every app version, so it holds only names that all of
+them know. A newer scene or vessel is written there as its `standIn`, and its
+real name goes into `settings/stageLook` (`StageLook`) together with that
+stand-in. The real name counts only while the stand-in is still in `app`: when
+an older app picks something else, that pick wins. A vessel and its stand-in
+hold the same amount, so all devices count the same. One listener reads both
+documents, and nothing is written before both are known. A new name picked
+before that waits on the device (`HeldSettings`), also over a restart. Every
+settings change is a function applied to the newest settings, because the ones on
+the screen can be old, above all during a set.
 
 Money truth never leaves Dart. The GOAL is informational — it drives the
 HUD progress line and the host-commanded `celebrate` moment, never the

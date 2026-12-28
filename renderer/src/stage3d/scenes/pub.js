@@ -1,124 +1,159 @@
-/** Irish pub — the jar on a bar stool; back-bar bottles, pendants, candle tables. */
-import { mulberry32 } from '../../shared/ui.js';
-import {
-  ROOM_R, ROOM_TOP, paintPlanks, roomWall, floorDisc, ceilingDisc,
-  addStool, addPendant, addTableProp,
-} from './lib.js';
+/**
+ * Irish pub — a mahogany bar with a brass rail. Behind the vessel is a dark niche
+ * of the back bar; lit bottles, green tiles and the tap tower stand at its sides.
+ *
+ * The room is a model with its light baked in (models-src/pub.py), only the brass is
+ * lit live, so that it shines. Grain, tiles, mirrors and the sign are drawn in code.
+ */
+import * as THREE from './three.js';
+import { canvasTexture, repeating, paintGrain, bakedMesh, softShadow } from './lib.js';
+import { dressedModel } from '../models.js';
+import pubGlb from '../models/pub.glb';
 
-// NOTE for all wall painters: canvas bottom = floor. At the default camera
-// the band that actually shows behind the vessel is wall-y ≈ 0–8 wu, i.e.
-// canvas y ≈ 0.55h…h — so all the readable dressing goes LOW on the canvas.
-function paintPubWall(g, w, h) {
-  const r = mulberry32(31);
-  const grad = g.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#040a07');
-  grad.addColorStop(0.55, '#0d2018');
-  grad.addColorStop(1, '#1a3d30');
-  g.fillStyle = grad;
+const NAME = ['Fiddle', '& Jar']; // an invented house
+
+function paintTiles(g, w, h) {
+  const cols = 4, rows = 2, tw = w / cols, th = h / rows;
+  g.fillStyle = '#6f7a70';
   g.fillRect(0, 0, w, h);
-  const wainY = h * 0.71; // wainscot top ≈ 2.3 wu above the pub floor
-  // warm sconce pools along the wall
-  for (let i = 0; i < 7; i++) {
-    const x = w * (0.02 + i * 0.145 + r() * 0.03);
-    const gl = g.createRadialGradient(x, wainY - 68, 6, x, wainY - 68, 120);
-    gl.addColorStop(0, 'rgba(255,190,105,0.55)');
-    gl.addColorStop(1, 'rgba(255,190,105,0)');
-    g.fillStyle = gl;
-    g.fillRect(x - 120, wainY - 188, 240, 240);
-    g.fillStyle = '#ffdba0';
-    g.fillRect(x - 3, wainY - 74, 6, 12);
-  }
-  // gold-framed pictures between the sconces
-  for (let i = 0; i < 6; i++) {
-    const x = w * (0.09 + i * 0.15) + r() * 40;
-    const fw = 54 + r() * 46, fh = 60 + r() * 36, y = wainY - 118 - r() * 46;
-    g.fillStyle = '#8a6a2c';
-    g.fillRect(x - 4, y - 4, fw + 8, fh + 8);
-    g.fillStyle = `rgb(${30 + r() * 30 | 0},${26 + r() * 20 | 0},${20 + r() * 16 | 0})`;
-    g.fillRect(x, y, fw, fh);
-  }
-  // back bar behind the stool: warm glow, hutch, backlit bottle silhouettes
-  const bx = w * 0.5, bw = w * 0.17, hutchTop = wainY - 175;
-  const bg = g.createRadialGradient(bx, wainY - 70, 20, bx, wainY - 70, bw);
-  bg.addColorStop(0, 'rgba(255,176,84,0.6)');
-  bg.addColorStop(1, 'rgba(255,176,84,0)');
-  g.fillStyle = bg;
-  g.fillRect(bx - bw, wainY - 70 - bw, bw * 2, bw * 2);
-  g.fillStyle = '#241408';
-  g.fillRect(bx - bw * 0.72, hutchTop, bw * 1.44, wainY - hutchTop);
-  for (const sy of [wainY - 18, wainY - 95]) {
-    g.fillStyle = '#3a2410';
-    g.fillRect(bx - bw * 0.66, sy, bw * 1.32, 8);
-    let x = bx - bw * 0.6;
-    while (x < bx + bw * 0.58) {
-      const bh = 34 + r() * 24, bwd = 9 + r() * 6;
-      g.fillStyle = ['#1a3a20', '#4a2408', '#28160a', '#183048'][(r() * 4) | 0];
-      g.fillRect(x, sy - bh, bwd, bh);
-      g.fillRect(x + bwd * 0.32, sy - bh - 8, bwd * 0.36, 9);
-      g.fillStyle = 'rgba(255,210,130,0.85)';
-      g.fillRect(x + 1.5, sy - bh + 4, 2.5, bh * 0.55);
-      x += bwd + 5 + r() * 7;
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const v = 205 + ((x * 37 + y * 53) % 5) * 11;
+      const px = x * tw, py = y * th, grad = g.createLinearGradient(px, py, px + tw * 0.3, py + th);
+      grad.addColorStop(0, `rgb(${v},${v},${v})`);
+      grad.addColorStop(1, `rgb(${v - 42},${v - 34},${v - 40})`);
+      g.fillStyle = grad;
+      g.fillRect(px + 2, py + 2, tw - 4, th - 4);
+      g.fillStyle = 'rgba(255,255,255,0.55)'; // glaze
+      g.fillRect(px + 5, py + 5, tw - 10, 3);
+      g.fillRect(px + 5, py + 5, 3, th * 0.6);
+      g.fillStyle = 'rgba(0,20,10,0.35)';
+      g.fillRect(px + 4, py + th - 7, tw - 8, 3);
     }
   }
-  // pub mirror sign
-  const mx = w * 0.77, my = wainY - 168;
-  g.strokeStyle = '#a8842f';
-  g.lineWidth = 6;
-  g.strokeRect(mx, my, 130, 96);
-  g.fillStyle = '#101c14';
-  g.fillRect(mx + 3, my + 3, 124, 90);
-  g.fillStyle = '#c9a44a';
+}
+
+// a fiddle, drawn upright around the origin, 1 high
+function fiddle(g, s) {
+  g.save();
+  g.scale(s, s);
+  g.beginPath();
+  g.moveTo(0, 0.02);
+  g.bezierCurveTo(0.17, 0, 0.20, 0.13, 0.12, 0.20);
+  g.bezierCurveTo(0.08, 0.25, 0.10, 0.29, 0.16, 0.33);
+  g.bezierCurveTo(0.24, 0.42, 0.18, 0.52, 0, 0.51);
+  g.bezierCurveTo(-0.18, 0.52, -0.24, 0.42, -0.16, 0.33);
+  g.bezierCurveTo(-0.10, 0.29, -0.08, 0.25, -0.12, 0.20);
+  g.bezierCurveTo(-0.20, 0.13, -0.17, 0, 0, 0.02);
+  g.fill();
+  g.fillRect(-0.025, -0.36, 0.05, 0.42);
+  g.beginPath(); g.arc(0, -0.38, 0.042, 0, 7); g.fill();
+  for (const y of [-0.33, -0.27]) g.fillRect(-0.075, y, 0.15, 0.022);
+  g.restore();
+}
+
+function paintArt(g, w, h) {
+  const pw = w / 2, ph = h / 2, serif = "Georgia, 'Times New Roman', serif";
+  // the sign on the front of the bar
+  g.fillStyle = '#123f31';
+  g.fillRect(0, 0, pw, ph);
+  g.strokeStyle = '#e4d5b0';
+  g.lineWidth = 6; g.strokeRect(18, 18, pw - 36, ph - 36);
+  g.lineWidth = 2; g.strokeRect(30, 30, pw - 60, ph - 60);
+  g.fillStyle = '#efe2c0';
   g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = '700 26px Georgia, serif';
-  g.fillText('LIVE', mx + 65, my + 34);
-  g.fillText('TIPS', mx + 65, my + 66);
-  // wood wainscot — narrow boards (wide ones read as giant planks up close)
-  g.fillStyle = '#2c1b0d';
-  g.fillRect(0, wainY, w, h - wainY);
-  for (let x = 0; x < w; x += 13) {
-    g.fillStyle = `rgba(255,205,150,${0.02 + r() * 0.05})`;
-    g.fillRect(x, wainY, 11, h - wainY);
-    g.fillStyle = 'rgba(0,0,0,0.45)';
-    g.fillRect(x + 11, wainY, 2, h - wainY);
+  g.font = `italic 700 ${pw * 0.20}px ${serif}`;
+  g.fillText(NAME[0], pw / 2, ph * 0.29);
+  g.fillText(NAME[1], pw / 2, ph * 0.90);
+  g.save(); g.translate(pw / 2, ph * 0.52); g.rotate(1.25); g.translate(0, -0.04 * pw); fiddle(g, pw * 0.52); g.restore();
+  // two etched mirrors: dark glass with the warm room in it
+  for (let i = 1; i < 3; i++) {
+    g.save();
+    g.beginPath(); g.rect((i % 2) * pw, Math.floor(i / 2) * ph, pw, ph); g.clip();
+    g.translate((i % 2) * pw, Math.floor(i / 2) * ph);
+    const grad = g.createLinearGradient(0, 0, pw, ph);
+    grad.addColorStop(0, '#5a5a4c'); grad.addColorStop(0.42, '#8c7a58'); grad.addColorStop(0.5, '#b9a47c'); grad.addColorStop(0.58, '#75674c'); grad.addColorStop(1, '#3c4038');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, pw, ph);
+    g.strokeStyle = 'rgba(255,248,226,0.8)';
+    g.lineWidth = 4;
+    g.strokeRect(20, 20, pw - 40, ph - 40);
+    g.fillStyle = 'rgba(255,248,226,0.9)';
+    g.font = `italic 700 ${pw * 0.155}px ${serif}`;
+    if (i === 1) {
+      g.fillText(NAME.join(' '), pw / 2, ph * 0.40);
+      g.font = `600 ${pw * 0.058}px ${serif}`;
+      g.fillText('ALES  \u00b7  STOUTS  \u00b7  SONGS', pw / 2, ph * 0.60);
+    } else {
+      g.save(); g.translate(pw * 0.5, ph * 0.40); g.rotate(-0.5); fiddle(g, pw * 0.52); g.restore();
+      g.font = `600 ${pw * 0.07}px ${serif}`;
+      g.fillText('MUSIC  TONIGHT', pw / 2, ph * 0.86);
+    }
+    g.restore();
   }
-  g.fillStyle = '#54351a';
-  g.fillRect(0, wainY, w, 6);
-  g.fillStyle = 'rgba(0,0,0,0.5)';
-  g.fillRect(0, wainY + 6, w, 4);
-  const fs = g.createLinearGradient(0, h - 40, 0, h);
-  fs.addColorStop(0, 'rgba(0,0,0,0)');
-  fs.addColorStop(1, 'rgba(0,0,0,0.5)');
-  g.fillStyle = fs;
-  g.fillRect(0, h - 40, w, 40); // floor contact shadow
+}
+
+function paintMat(g, w, h) {
+  const c = w / 2;
+  const disc = (r, col) => { g.fillStyle = col; g.beginPath(); g.arc(c, h / 2, r * c, 0, 7); g.fill(); };
+  disc(0.99, '#b9a98a'); disc(0.96, '#1c5a45'); disc(0.80, '#d9ccac'); disc(0.77, '#1c5a45');
+}
+
+// polished or glowing things: the baked colour stays, the lamps of the stage add the shine
+function shiny(geo, glow, o) {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+  if (glow) {
+    mat.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += vColor.rgb * ${glow.toFixed(2)};`);
+    };
+    mat.customProgramCacheKey = () => `shiny${glow}`;
+  }
+  return new THREE.Mesh(geo, mat);
 }
 
 export default {
   key: 'pub', label: 'Irish pub',
-  dome: ['#170e07', '#3c2513', '#77491e', '#dfa04b'],
-  hemi: [0xffc98a, 0x2a1408, 0.62],
-  keyL: [0xffdcae, 1.35], rimL: [0xff9a4d, 0.6],
-  beamInt: 0.11, beamColor: [1.0, 0.73, 0.38], dustColor: [1.0, 0.73, 0.38], poolColor: '255,196,120',
-  bg: ['#241206', '#120a04', '#070402'], glassEnv: 0.7,
-  spillR: (spec) => Math.max(1.35, spec.R + 0.3) - 0.08, // stool seat edge
-  archY: -3.65, // pub floor (stool height) — retired jars stand around it
+  models: { pub: pubGlb }, orbit: 0.42,
+  bar: true, // glasses are pushed along the counter
+  dome: ['#1a0f08', '#4a2c16', '#8a5a2c', '#ffd89a'],
+  hemi: [0xffe2bd, 0x2a1a10, 0.7],
+  keyL: [0xffeccf, 3.0], rimL: [0xffc48a, 0.9], coinEnv: 1.5,
+  exposure: 1.05, bloom: { threshold: 0.88, strength: 0.28 },
+  bg: ['#0b0604', '#0b0604', '#0b0604'], glassEnv: 0.3, glassEdge: 0xd8e2e4,
+  glow: 0xff9a5a,
 
   build(gr, spec) {
-    const floorY = addStool(gr, spec);
-    gr.add(floorDisc(ROOM_R + 0.6, floorY - 0.01,
-      (g, w, h) => paintPlanks(g, w, h, { base: '#221507', planks: 22, horizontal: true, light: 20, seed: 21 })));
-    gr.add(roomWall(ROOM_R, floorY, ROOM_TOP, paintPubWall));
-    gr.add(ceilingDisc(ROOM_R, ROOM_TOP, 0x0b0604));
-    // the "spot" over the jar — its bulb sits right at the beam's apex
-    addPendant(gr, 0, spec.topY + 1.95, 0, { glow: 3 });
-    // ambient pendants, mostly behind the jar so the default view catches them
-    addPendant(gr, -3.4, 3.1, -4.6, { glow: 2.2 });
-    addPendant(gr, 3.8, 2.9, -5.2, { glow: 2.2 });
-    addPendant(gr, -4.6, 3.3, 3.6, { glow: 2.2 });
-    // mid-ground pub tables with candles
-    addTableProp(gr, -7.5, -10.5, floorY, 1.7);
-    addTableProp(gr, 6.8, -12, floorY, 1.7);
-    addTableProp(gr, 12, -4.5, floorY, 1.6);
-    addTableProp(gr, -12.5, 3.5, floorY, 1.6);
+    const m = dressedModel('pub');
+    if (!m) return null;
+    const room = new THREE.Group();
+    room.scale.setScalar(spec.k);
+    room.position.y = -0.02 + 0.02 * spec.k;
+    const art = canvasTexture(1024, 1024, paintArt);
+    art.flipY = false; // the model counts from the top
+    art.anisotropy = 8;
+    const sign = bakedMesh(m.sign, { map: art, bright: 1.3 });
+    gr.userData.whole = [sign]; // never cut at the lower edge
+    room.add(
+      sign,
+      bakedMesh(m.set),
+      bakedMesh(m.lamps, { bright: 1.05 }),
+      bakedMesh(m.wood, { map: repeating(5.2, 1.3, 512, 256, paintGrain), bright: 1.85 }),
+      bakedMesh(m.tiles, { map: repeating(1.6, 1.2, 256, 192, paintTiles), bright: 1.5 }),
+      bakedMesh(m.art, { map: art, bright: 1.3 }),
+      shiny(m.glass, 0.55, { color: 0x6a6a6a, roughness: 0.16, metalness: 0, envMapIntensity: 0.45 }),
+      shiny(m.brass, 0, { roughness: 0.27, metalness: 0.9, envMapIntensity: 0.9 }),
+    );
+    if (spec.fillMode === 'liquid') {
+      const mat = new THREE.Mesh(new THREE.CircleGeometry(0.86, 48), new THREE.MeshBasicMaterial({
+        map: canvasTexture(256, 256, paintMat), toneMapped: false, color: new THREE.Color().setScalar(1.08),
+      }));
+      mat.rotation.x = -Math.PI / 2;
+      mat.position.y = -0.012;
+      room.add(mat);
+    }
+    gr.userData.shade = softShadow(spec);
+    room.add(gr.userData.shade);
+    gr.add(room);
+    return null;
   },
 };
