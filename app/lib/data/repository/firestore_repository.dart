@@ -414,26 +414,35 @@ class FirestoreRepository implements AccountDataRepository {
   /// A key under the name used before keys belonged to devices. A profile
   /// uploaded from the no-account mode has one, and it moves to the new name.
   /// For a band whose key the server still holds it is a leftover copy, and it
-  /// goes. Only on the server's word, and once per band and run: a cache
-  /// proves what exists, never what is absent.
+  /// goes. Either way the copy stays while the profile without an account has
+  /// the band, too, because its upload was cut off: it reads the key there.
+  /// Only on the server's word, and once per band and run: a cache proves what
+  /// exists, never what is absent.
   void _tidyOldKey(String bandId, StripeConnection? connection,
       {required bool fromCache}) {
     if (fromCache || !_oldKeysTidied.add(bandId)) return;
     final onServer = connection != null && !connection.onDevices;
-    _keychainBestEffort(() => onServer
-        ? _secure.deleteApiKey(bandId)
-        : _adoptOldKey(bandId));
+    _keychainBestEffort(() => _secure.inTurn(
+        bandId, () => onServer ? _dropOldKey(bandId) : _adoptOldKey(bandId)));
+  }
+
+  Future<void> _dropOldKey(String bandId) async {
+    if (_local.readAccountsRegistry()?.contains(bandId) ?? false) return;
+    await _secure.deleteApiKey(bandId);
   }
 
   Future<void> _adoptOldKey(String bandId) async {
+    // Removed already. The next start takes it out of the keychain.
+    if (_local.readPendingSecretWipes().contains(bandId)) return;
     final old = await _secure.readApiKey(bandId);
     if (old == null) return;
     // Written before the old one goes: a crash between the two leaves two
     // copies, never none.
     if (await _secure.readDeviceKey(bandId) == null) {
-      await writeApiKey(bandId, old);
+      // Not [writeApiKey]: a removal that failed meanwhile stays on the list.
+      await _saveDeviceKey(bandId, old);
     }
-    await _secure.deleteApiKey(bandId);
+    await _dropOldKey(bandId);
   }
 
   void _ensureSessionsListener(String bandId) {
@@ -877,12 +886,17 @@ class FirestoreRepository implements AccountDataRepository {
   }
 
   @override
-  Future<void> writeApiKey(String accountId, String key) async {
+  Future<void> writeApiKey(String accountId, String key) =>
+      _secure.inTurn(accountId, () async {
+        await _saveDeviceKey(accountId, key);
+        // An unfinished removal was about the key that stood here before.
+        await _local.removePendingSecretWipe(accountId);
+      });
+
+  Future<void> _saveDeviceKey(String bandId, String key) async {
     // The note first: a key nobody knows about could not be wiped.
-    await _local.noteStripeKeyBand(uid, accountId);
-    await _secure.writeDeviceKey(accountId, key);
-    // An unfinished removal was about the key that stood here before.
-    await _local.removePendingSecretWipe(accountId);
+    await _local.noteStripeKeyBand(uid, bandId);
+    await _secure.writeDeviceKey(bandId, key);
   }
 
   /// Keeps [key] while it is being connected, so that an app killed in the
@@ -892,8 +906,9 @@ class FirestoreRepository implements AccountDataRepository {
     await _secure.writePendingKey(bandId, key);
   }
 
+  /// Null as soon as somebody has begun to wipe the band.
   Future<String?> readPendingKey(String bandId) =>
-      _secure.readPendingKey(bandId);
+      _secure.inTurn(bandId, () => _secure.readPendingKey(bandId));
 
   Future<void> deletePendingKey(String bandId) =>
       _secure.deletePendingKey(bandId);
@@ -901,11 +916,12 @@ class FirestoreRepository implements AccountDataRepository {
   /// This device forgets the key. The band's connection is not touched: that
   /// is [disconnectStripe].
   @override
-  Future<void> deleteApiKey(String accountId) async {
-    await _secure.deleteDeviceKey(accountId);
-    await _secure.deletePendingKey(accountId);
-    await _secure.deleteApiKey(accountId);
-  }
+  Future<void> deleteApiKey(String accountId) =>
+      _secure.inTurn(accountId, () async {
+        await _secure.deleteDeviceKey(accountId);
+        await _secure.deletePendingKey(accountId);
+        await _secure.deleteApiKey(accountId);
+      });
 
   /// The band as the SERVER has it now, never the cache: a device that was
   /// offline must not repair a connection from what it remembers. Throws when

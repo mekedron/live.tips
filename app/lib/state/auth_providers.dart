@@ -998,12 +998,14 @@ Future<void> returnKey(Ref ref, String id, {required String from}) async {
   final local = ref.read(localStoreProvider);
   if (local.readAccountsRegistry()?.contains(id) != true) return;
   final secure = ref.read(secureStoreProvider);
-  final key = await secure.readDeviceKey(id);
-  if (key == null) return;
-  if (await secure.readApiKey(id) == null) await secure.writeApiKey(id, key);
-  final others = local.readStripeKeyAccounts().difference({from});
-  if (others.any((uid) => local.readStripeKeyBands(uid).contains(id))) return;
-  await secure.deleteDeviceKey(id);
+  await secure.inTurn(id, () async {
+    final key = await secure.readDeviceKey(id);
+    if (key == null) return;
+    if (await secure.readApiKey(id) == null) await secure.writeApiKey(id, key);
+    final others = local.readStripeKeyAccounts().difference({from});
+    if (others.any((uid) => local.readStripeKeyBands(uid).contains(id))) return;
+    await secure.deleteDeviceKey(id);
+  });
 }
 
 /// Everything this device holds FOR the cloud account [uid], dropped: the
