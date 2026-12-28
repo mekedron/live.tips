@@ -66,7 +66,8 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _linkOff = _linkOff || e is StripeTipLinkOff;
+          _linkOff = e is StripeTipLinkOff ||
+              ref.read(appStateProvider).tipLinkOff;
           _error = _linkOff
               ? context.s.t('stripe.disconnect_link_off')
               : context.s.t('stripe.disconnect_failed');

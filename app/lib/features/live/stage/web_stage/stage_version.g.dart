@@ -4,7 +4,7 @@ library;
 
 /// The page of the stage in the web app. Its version follows the content of the
 /// stage, so a browser never opens an older stage that it kept.
-const kStageWebPage = 'assets/assets/stage/index.html?v=ec5a32a065';
+const kStageWebPage = 'assets/assets/stage/index.html?v=52710fc768';
 
 /// The same page, for a start without internet. It is part of the app because
 /// the server's copy is not safe to keep: Cloudflare writes scripts of its own
@@ -74,14 +74,14 @@ const kStagePage = r'''
     window.addEventListener('error', function () { clearInterval(timer); }, true);
   })();
 </script>
-<script src="stage.js?v=da94f610bf"></script>
+<script src="stage.js?v=b0b575b99f"></script>
 </body>
 </html>
 ''';
 
 /// Every other file of the stage with its version.
 const kStageFileVersions = {
-  'stage.js': 'da94f610bf',
+  'stage.js': 'b0b575b99f',
   'scene-pub.js': '652315abb8',
   'scene-concert.js': 'b500ee6b72',
   'scene-street.js': '2a37ff4947',

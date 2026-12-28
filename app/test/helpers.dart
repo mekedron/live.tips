@@ -52,6 +52,9 @@ class FakeSecureStore extends SecureStore {
   /// test to end the app between the key and the note.
   Future<void> Function()? beforeNote;
 
+  /// Runs before a key that is not confirmed goes.
+  Future<void> Function()? beforeDeletePendingKey;
+
   /// Holds back what was read of a band's key, as a slow keychain does.
   Future<void> Function()? afterRead;
 
@@ -139,6 +142,7 @@ class FakeSecureStore extends SecureStore {
   @override
   Future<void> deletePendingKey(String bandId) async {
     _check();
+    await beforeDeletePendingKey?.call();
     values.remove('${SecureStore.kPendingKeyBase}_$bandId');
   }
 
