@@ -74,6 +74,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     final repo = ref.read(accountDataRepositoryProvider);
     final bandId = ref.read(appStateProvider).accountId;
     final notifier = ref.read(appStateProvider.notifier);
+    final keys = ref.read(stripeKeyProvider.notifier);
     setState(() => _busy = true);
     final client =
         StripeClient(key, httpClient: ref.read(stripeHttpClientProvider)());
@@ -104,6 +105,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           }
           rethrow;
         }
+        // A band that was connected before has a tip page and songs.
+        await keys.followTipLink(repo, bandId);
         if (mounted) _next();
       } else {
         setState(() {

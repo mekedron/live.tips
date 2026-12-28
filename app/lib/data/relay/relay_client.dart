@@ -383,25 +383,38 @@ class RelayClient {
 /// change must not rewrite them), and each song's Stripe link record reduced
 /// to the one field the fan page needs, its URL. Pure, so it can be tested
 /// without a client and reused by every publish seam.
+///
+/// Prices that are numbers in another currency than [jarCurrency] never reach
+/// the page: it gets no songs then, and no price it could refuse.
 Map<String, dynamic> requestsConfigWire(
   SongRequestSettings settings, {
   required String jarCurrency,
-}) =>
-    {
-      'enabled': settings.enabled,
-      'defaultPriceMinor': settings.defaultPriceMinor,
-      'methods': [
-        for (final method in settings.methods)
-          if (requestMethodEligible(method, jarCurrency)) method,
-      ],
-      'songs': [
-        for (final song in settings.songs)
-          {
-            'id': song.id,
-            'title': song.title,
-            if (song.artist != null) 'artist': song.artist,
-            if (song.priceMinor != null) 'priceMinor': song.priceMinor,
-            if (song.stripe != null) 'stripeUrl': song.stripe!.url,
-          },
-      ],
-    };
+}) {
+  if (!settings.pricedIn(jarCurrency)) return kNoSongsWire;
+  return {
+    'enabled': settings.enabled,
+    'defaultPriceMinor': settings.defaultPriceMinor,
+    'methods': [
+      for (final method in settings.methods)
+        if (requestMethodEligible(method, jarCurrency)) method,
+    ],
+    'songs': [
+      for (final song in settings.songs)
+        {
+          'id': song.id,
+          'title': song.title,
+          if (song.artist != null) 'artist': song.artist,
+          if (song.priceMinor != null) 'priceMinor': song.priceMinor,
+          if (song.stripe != null) 'stripeUrl': song.stripe!.url,
+        },
+    ],
+  };
+}
+
+/// The page offers no song.
+const kNoSongsWire = <String, dynamic>{
+  'enabled': false,
+  'defaultPriceMinor': 0,
+  'methods': <String>[],
+  'songs': <Map<String, dynamic>>[],
+};
