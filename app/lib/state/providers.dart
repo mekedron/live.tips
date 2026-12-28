@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -18,6 +18,7 @@ import '../data/repository/firestore_repository.dart';
 import '../data/secure_store.dart';
 import '../domain/app_account.dart';
 import 'auth_providers.dart';
+import '../data/stripe/band_tip_reader.dart';
 import '../data/stripe/stripe_client.dart';
 import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
@@ -1859,7 +1860,8 @@ final stripeRequestsProvider = Provider<StripeRequests?>((ref) {
 const kStripePatience = Duration(seconds: 8);
 
 /// What Stripe answered about the latest card tips. Without [tips] it could not
-/// be asked, for the reason [problem] when there is one.
+/// be asked, for the reason [problem] when there is one. With both, Stripe
+/// stopped answering on the way, and older tips may be missing.
 typedef LatestCardTips = ({List<Tip>? tips, StripeProblem? problem});
 
 /// Asks Stripe for the latest card tips of the open band, for Home. The same
@@ -1875,16 +1877,29 @@ final recentTipsProvider =
     return s.demo || (jar?.isDemo ?? true) ? null : jar!.paymentLinkId;
   }));
   if (requests == null || link == null) return (tips: null, problem: null);
+  final reader = BandTipReader(requests,
+      repo: () => ref.read(accountDataRepositoryProvider),
+      bandId: ref.read(appStateProvider).accountId,
+      patience: kStripePatience,
+      wanted: () => ref.mounted);
   LatestCardTips answer;
   try {
-    final page =
-        await requests.listTips(limit: 5, patience: kStripePatience);
-    answer = (tips: page.tips, problem: null);
+    await reader.readMore(5);
+    answer = (tips: reader.tips.take(5).toList(), problem: null);
   } catch (e) {
-    answer = (tips: null, problem: stripeProblemOf(e));
+    final read = ref.mounted ? reader.tips : const <Tip>[];
+    answer = (tips: read.isEmpty ? null : read, problem: stripeProblemOf(e));
   }
   if (ref.mounted) {
     ref.read(stripeKeyProvider.notifier).answered(requests, answer.problem);
+  }
+  if (ref.mounted && answer.tips != null) {
+    List<String> ids(Iterable<Tip> tips) => [for (final t in tips) t.id];
+    final shown = ids(answer.tips!);
+    // What is stored for another band can arrive after Stripe's answer.
+    ref.listen(repoRevisionProvider, (_, _) {
+      if (!listEquals(ids(reader.tips.take(5)), shown)) ref.invalidateSelf();
+    });
   }
   return answer;
 });
