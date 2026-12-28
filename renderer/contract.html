@@ -318,6 +318,28 @@ for (const vessel of ['tin', 'bucket', 'cauldron', 'guitar-case']) {
 for (const vessel of ['caviar', 'mug', 'jar05', 'jar1', 'jar2', 'jar3', 'jar5', 'bowl']) {
   test(`${vessel}: no coin goes through the glass`, { vessel, pct: 0.999 }, (s) => { const o = s.d.outside; return o < 0.08 ? [] : [`a coin stands ${o.toFixed(2)} of its radius outside`]; });
 }
+// the coins around a full vessel: on the table of every scene, not in each other, not in a full vessel
+for (const vessel of ['hat', 'tin', 'bucket', 'caviar', 'mug', 'jar05', 'jar1', 'jar2', 'stage', 'jar3', 'jar5', 'bowl']) {
+  for (const [name, size] of [['phone', NARROW], ['wide screen', WIDE]]) {
+    test(`${vessel}, ${name}: the coins around it lie on the table`, { vessel, size, pct: 1, banked: 12, scene: 'abstract' }, (s) => {
+      const bad = [], small = ['caviar', 'mug', 'jar05'].includes(vessel);
+      for (const scene of ['abstract', 'cafe', 'concert', 'fair', 'fair-evening', 'metro', 'pub', 'street', 'tavern']) {
+        s.set({ scene }); s.pump(0.2);
+        const { around, copies, scene: shown, table: { foot } } = s.d;
+        if (shown !== scene) bad.push(`${shown} instead of ${scene}`);
+        if (around.length < (small ? 2 : 4) || around.length > 12) bad.push(`${scene}: ${around.length} coins`);
+        around.forEach((c, i) => {
+          if (c.off > 0.2) bad.push(`${scene}: coin ${i} hangs in the air with ${Math.round(c.off * 100)}% of it`);
+          if (around.some((o, j) => j < i && Math.hypot(c.x - o.x, c.z - o.z) < 2 * c.r)) bad.push(`${scene}: coin ${i} lies in another one`);
+          if (Math.hypot(c.x, c.z) < foot + c.r) bad.push(`${scene}: coin ${i} lies in the vessel`);
+          if (name === 'phone' && small && c.side > 0.99) bad.push(`${scene}: the picture cuts coin ${i} off`);
+          if (copies.some((o) => Math.hypot(c.x / c.k - o.x, c.z / c.k - o.z) < c.r / c.k + o.r * 0.9)) bad.push(`${scene}: coin ${i} lies in a full vessel`);
+        });
+      }
+      return [...bad.slice(0, 4), ...s.errors()];
+    });
+  }
+}
 for (const vessel of ['bowl', 'jar3']) {
   test(`${vessel}: falling coins stay inside the glass`, { vessel, pct: 0 }, (s) => {
     s.tip(0.4); let worst = -9;
