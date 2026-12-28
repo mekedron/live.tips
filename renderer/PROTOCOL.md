@@ -32,9 +32,10 @@ renderer-emitted `goalReached`/`zoneFull` events collapsed into `vesselFull`.
 ## Handshake
 
 ```
-page load ──▶ JS: loading{}      (every 2 s, only while stage.js is on its way)
+page load ──▶ JS: loading{}      (every 2 s, only while a file is on its way)
           ──▶ JS: hello{protocol:2}
 host      ──▶ init{renderer, config, state}
+          ──▶ JS: loading{}      (every 2 s, while the scene or the vessel is on its way, 3 s at most)
 JS renders its first frame
 JS        ──▶ ready{}            (host reveals the WebView)
 …messages flow…
@@ -49,7 +50,7 @@ arrive between `init` and `ready` are queued and replayed in order.
 `jarPct`/`jarPctAfter`/`deltaPct` are **fractions of the vessel's capacity in
 [0, 1]**: `1.0` = the vessel is full and (with a commanded rollover) moves
 to the full ones at its sides. The level is always read in or on the vessel
-itself: money in a jar, a heap on a hat, a tin or a bucket, beer in a glass. Only `1.0` adds a
+itself: money in a jar, a heap on a hat, a tin, a bucket, a chest, a cauldron or a guitar case, beer in a glass. Only `1.0` adds a
 dozen coins on the table around it; a beer glass is simply full to the rim.
 In beer the **top of the foam at the glass is the level**, the same for lager
 and stout: the head takes its room from the beer below it, so a thick head
@@ -69,11 +70,13 @@ the bridge, and neither does the goal.
 | `demoPulse` | — | preview screens: the stage invents a small tip itself |
 
 `config`: `vessel` (`hat caviar tin mug jar05 jar1 jar2 stage jar3 jar5 bucket
-bowl pint`; the dev harness also knows `pint-proc`, the procedural twin of
+bowl pint guitar-case cauldron chest`; the last three are loaded when they are chosen, by the rules
+of `scene` below, and a jar of the same capacity stands in when one is missing at the start; the dev harness also knows `pint-proc`, the procedural twin of
 the modeled pint), `drink` (`lager stout` — what pours into a liquid vessel;
 jars remember it silently), `scene` (`abstract pub concert street metro
-cafe fair fair-evening`; all but `abstract` are loaded when they are chosen: the scene
-of before stays until then, also when that fails, and a non-fatal `error` tells once),
+cafe fair fair-evening tavern`; all but `abstract` are loaded when they are chosen: the scene
+of before stays until then, also when that fails, and a non-fatal `error` tells once; when one is missing at the start,
+`abstract` stands in after 3 s),
 `theme` (`golden-hour nord-sky forest-signal rose-pulse cobalt-stage
 graphite-lime`), `notes:bool` (banknotes among the coins, for euros and dollars alike; off when
 the field is missing; no effect on beer, on vessels too narrow for a note, nor on
@@ -98,7 +101,7 @@ left, panning the pivot/camera; omitted sides default to 0).
 
 | type | payload | notes |
 |---|---|---|
-| `loading` | — | from `index.html`, every 2 s until `stage.js` is here or failed. The host then waits on, about a minute in all, instead of reloading after 8 s |
+| `loading` | — | every 2 s: from `index.html` until `stage.js` is here or failed, then from the stage between `init` and `ready` while it waits for the scene and the vessel. The host then waits on, about a minute in all, instead of reloading after 8 s |
 | `hello` | `protocol:2` | on every page load |
 | `ready` | — | first frame rendered |
 | `event` | `kind:'milestone'\|'vesselFull'\|'rolloverDone'`, `jarPct` | cosmetic lifecycle beats (haptics, HUD pulses) — **never accounting input**; the host already banked before commanding the rollover. `vesselFull` fires at capacity, right before the change of vessels |
@@ -120,15 +123,16 @@ if it fills another vessel, that one follows. If `scene`, `vessel`, `money`,
 at once, without events. The count always converges to the host's `bankedJars`.
 The sides show at most 12 full vessels, 6 on a narrow stage; a further one
 lands and fades away, and the HUD carries the true count. The motion of the
-change belongs to the vessel and the scene: a full hat, tin or bucket
-is poured into a leather bag, and in a scene with a bar (`pub`) a full beer is pushed along the counter and keeps its foam.
+change belongs to the vessel and the scene: a full hat, tin, bucket
+or cauldron is poured into a leather bag, a full guitar case spills into one, a full chest is shut and
+put aside, and in a scene with a bar (`pub`) a full beer is pushed along the counter and keeps its foam.
 
 `contract.html` plays these sequences and prints PASS or FAIL.
 
 ## Vessel models
 
 A vessel may name a real mesh (`CONTAINERS[].model` → `src/stage3d/models/`,
-baked into the bundle as bytes). The mesh is VISUAL: the container's
+baked as bytes into `stage.js` or into the vessel's own file). The mesh is VISUAL: the container's
 analytic spec keeps driving packing and camera, and a sampled radial
 profile of the model's inner wall re-fits the liquid/foam/bubbles to the
 real silhouette. An export may also include a dedicated liquid-volume mesh

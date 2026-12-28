@@ -1,14 +1,15 @@
 # live.tips stage library
 
 The tip-jar stage visualization the app embeds in a WebView: a glass vessel
-that fills toward its CAPACITY — coin jars, a hat, a tin and a bucket with a heap of coins, the
+that fills toward its CAPACITY — coin jars, a hat, a tin, a bucket, a treasure chest, a cauldron
+and a guitar case with a heap of coins, the
 beer glass with shader-clipped lager or stout under a foam head — and puts
 full vessels into two small pyramids at its sides; open beer glasses stand in
 rows there. The money can look like
 euros, dollars, gold or no currency at all. Two renderers, one bridge:
 
-- **`src/stage3d/`** — three.js (vendored r180): 13 vessels, 8 scenes. The
-  pint, the hat, the tin, the bucket, the medieval fair, the metro underpass, the pub, the night street, the concert stage and the café are models baked into
+- **`src/stage3d/`** — three.js (vendored r180): 16 vessels, 9 scenes. The
+  pint, the six vessels with a heap and all scenes but `abstract` are models baked into
   the files (see `src/stage3d/models.js`), the rest is made in code; PMREM reflections, bloom quality tier,
   orbit camera.
 - **`src/stage2d/`** — pure Canvas 2D for the weakest tablets: pre-rendered
@@ -25,7 +26,7 @@ no physics engine (see the header comment in `src/stage3d/app.js`).
 
 ```sh
 npm install        # once (esbuild only)
-npm run build      # → ../app/assets/stage/: stage.js, scene-*.js, the version in index.html
+npm run build      # → ../app/assets/stage/: stage.js, scene-*.js, vessel-*.js, the version in index.html
 npm run watch      # rebuild on save
 ```
 
@@ -36,20 +37,29 @@ node. Re-run the build and commit all of them whenever `src/` changes.
 committed files. Another version may compress the models differently: the stage works, but
 every built file shows up as changed.
 
-## Scenes in files of their own
+## Scenes and vessels in files of their own
 
-`stage.js` holds everything shared, all vessels and one scene, `abstract`. Every other
-scene is a script beside it, `scene-<name>.js`, and is loaded when it is chosen. A script
+`stage.js` holds everything shared, 13 vessels and one scene, `abstract`. Every other
+scene is a script beside it, `scene-<name>.js`. The treasure chest, the cauldron and the
+guitar case are scripts too, `vessel-<name>.js`. Each is loaded when it is chosen. A script
 works everywhere without a fetch, also from `file://` in the app.
 
-- **A file cannot be loaded:** the scene that shows now stays. At the start the stage waits
-  three seconds, then it shows `abstract` and says `ready`. It tries again after 5, 15, 30
-  and then every 60 seconds, and as soon as the connection is back.
+- **Only the model moves out.** The size of every vessel and its `standIn` stay in
+  `src/stage3d/vessels.js`, so the stage knows them before the file is there.
+- **At the start** the stage waits three seconds in all for the scene and the vessel. Then
+  it shows `abstract` for a missing scene and the `standIn`, a glass jar, for a missing
+  vessel, and says `ready`. While it waits it sends `loading` every 2 seconds.
+- **During a show** the scene and the vessel that show now stay until the new file is there.
+  A file that arrives while a full vessel is being changed waits until that has ended.
+- **Only the newest wish counts,** for the scene and for the vessel on its own: hat, chest
+  and quickly hat again leaves the hat.
+- **A file cannot be loaded:** the stage tries again after 5, 15, 30 and then every 60
+  seconds, and as soon as the connection is back.
 - **Two builds never mix:** every file has a version, a hash of its content. `stage.js`
-  accepts only the scene files it was built with, and `index.html` asks for exactly its
+  accepts only the files it was built with, and `index.html` asks for exactly its
   `stage.js`.
 - **A stage that is older than the server** gets only files of the other build. It refuses
-  four of them, then it stops asking until a scene is chosen again.
+  four of them, then it stops asking until something is chosen again.
 - **Without a connection:** the app has all files on the device. In the web app the stage
   fetches the missing ones 20 seconds after its start, one after the other. The demo on the
   website never does, so a visitor downloads only what was chosen.
@@ -59,7 +69,7 @@ The code is in `src/stage3d/scenes/files.js`. What a scene file takes from `stag
 
 | First download, packed with gzip | KB |
 |---|---|
-| `stage.js` with the scene `abstract` | 239 |
+| `stage.js` with the scene `abstract` | 242 |
 | and the pub | 37 more |
 | and the café | 40 more |
 | and the metro | 33 more |
@@ -67,12 +77,16 @@ The code is in `src/stage3d/scenes/files.js`. What a scene file takes from `stag
 | and the night street | 25 more |
 | and the fair by day (25 for the shape, 70 for its light and sky) | 95 more |
 | and the fair in the evening (the same 25, and 63) | 88 more |
+| and the tavern | 80 more |
+| and the treasure chest | 11 more |
+| and the cauldron | 11 more |
+| and the guitar case | 15 more |
 
 `npm run build` prints these sizes.
 
 ## Models
 
-The hat, the tin, the bucket, the money bag, the fair, the metro, the pub, the street, the concert stage and the café come from Blender scripts in
+All vessels with a heap, the money bag and all scenes but `abstract` come from Blender scripts in
 [`models-src/`](models-src/README.md). Every model and picture is listed with
 its source and licence in [`ASSETS.md`](ASSETS.md); `npm run check:assets` fails
 when one is missing there.
@@ -81,7 +95,7 @@ when one is missing there.
 
 | | Limit |
 |---|---|
-| `stage.js` | 260 KB packed with gzip (now 238) |
+| `stage.js` | 260 KB packed with gzip (now 242) |
 | All files of one scene together | 120 KB packed with gzip |
 | Whole frame | 90 draw calls, 160,000 triangles |
 | Scene | 40 draw calls, 60,000 triangles, pictures up to 2048 pixels |
