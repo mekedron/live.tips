@@ -956,7 +956,7 @@ class AppStateNotifier extends Notifier<AppState> {
   /// ([AppState.storageId]) — the goal and stage look a previous demo left,
   /// never the artist's band's (#52).
   void enterDemo() {
-    final repo = ref.read(accountDataRepositoryProvider);
+    final repo = ref.read(_demoRepositoryProvider);
     state = state.copyWith(
       demo: true,
       band: repo.readBandSettings(LocalStore.kDemoAccountId),
@@ -1138,7 +1138,7 @@ class AppStateNotifier extends Notifier<AppState> {
   /// [storageId] of [repo], whichever is open by now.
   Future<void> saveSongRequests(AccountDataRepository repo, String storageId,
       SongRequestSettings requests) async {
-    if (storageId == LocalStore.kDemoAccountId) {
+    if (state.demo && storageId == LocalStore.kDemoAccountId) {
       repo = ref.read(_demoRepositoryProvider);
     } else if (!hasBand(repo, storageId)) {
       return;

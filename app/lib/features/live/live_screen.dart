@@ -20,6 +20,7 @@ import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/qr_card.dart';
 import '../first_start/set_summary_dialog.dart';
@@ -303,8 +304,13 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
 
     ref.listen<LiveState?>(liveSessionProvider, (previous, next) {
       if (previous != null && next == null && !_stopping) {
-        // It ended elsewhere, and there is nothing to show here any more.
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        // It ended elsewhere, and there is nothing to show here any more. The
+        // page of an "Add device" code stays: its sign-in may have ended a demo
+        // set.
+        final navigator = Navigator.of(context);
+        final stage = ModalRoute.of(context)!;
+        unwindToRoot(navigator);
+        if (!stage.isFirst) _close(navigator, stage);
         return;
       }
       if (previous != null &&

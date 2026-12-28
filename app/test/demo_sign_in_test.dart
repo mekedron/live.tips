@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/app.dart';
 import 'package:live_tips/data/firebase/auth_bridge.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
@@ -13,14 +16,21 @@ import 'package:live_tips/domain/device_kind.dart';
 import 'package:live_tips/domain/pending_redirect.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/features/live/live_screen.dart';
+import 'package:live_tips/features/live/stage/stage_resolver.dart';
+import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/venue_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cache_first_firestore.dart';
 import 'helpers.dart';
+import 'live_screen_leave_test.dart' show mockWakelock;
+import 'venue_sign_in_test.dart' show FakeLinkCodeService, fakeCustomToken;
 
 /// A demo never touches an artist's account: whichever way the artist signs in
 /// on a demo device, the demo is over, and a demo set stays on the device.
@@ -93,6 +103,16 @@ void main() {
 
   late FakeFirebaseFirestore db;
   late LocalStore store;
+  late FakeLinkCodeService codes;
+  late StreamController<String> links;
+
+  setUp(() {
+    mockWakelock();
+    codes = FakeLinkCodeService(token: fakeCustomToken(_uid));
+    links = StreamController();
+    // Not awaited: without a listener it never completes.
+    addTearDown(() => unawaited(links.close()));
+  });
 
   AuthUser casey(AccountKind kind) => AuthUser(
       uid: _uid, kind: kind, displayName: 'Casey', email: 'casey@example.com');
@@ -123,6 +143,11 @@ void main() {
           .overrideWithValue((uid) => (name, args) async => const {}),
       webRedirectSignInProvider.overrideWithValue(bridge != null),
       bridgeResponseProvider.overrideWithValue(bridge),
+      stageCapabilityProvider.overrideWithValue(false),
+      linkCodeServiceProvider.overrideWithValue(codes),
+      deepLinkCodesProvider.overrideWith((ref) => links.stream),
+      describeDeviceProvider.overrideWithValue(
+          () async => const DeviceDescription(name: 'Phone', platform: 'ios')),
       tipSourceFactoryProvider.overrideWithValue(
           ({required demo, required apiKey, required jar}) =>
               demo ? _DemoTips() : NullTipSource()),
@@ -193,6 +218,40 @@ void main() {
     });
   });
 
+  testWidgets('a code link that comes in over the open demo stage signs in',
+      (tester) async {
+    await seed();
+    final container =
+        device(FakeAuthService(nextUser: casey(AccountKind.google)));
+    await open(tester, container);
+    await container.read(liveSessionProvider.notifier).start(goalMinor: 5000);
+    unawaited(tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(MaterialPageRoute<void>(builder: (_) => const LiveScreen())));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LiveScreen), findsOneWidget);
+
+    links.add('AAAAAAAAAAAAAAAAAAAAAA');
+    for (var i = 0; i < 40; i++) {
+      if (find.text('Signed in.').evaluate().isNotEmpty) break;
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Signed in.'), findsOneWidget);
+    // The stage closes, and the page of the code stays.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(find.text('Signed in.'), findsOneWidget);
+    expect(find.byType(LiveScreen, skipOffstage: false), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+
+    expect(find.byType(ScanDeviceScreen), findsNothing);
+    expect(codes.calls.where((call) => call.startsWith('redeem')), hasLength(1));
+    expectOwnProfile(container);
+    await expectAccountUntouched();
+  });
+
   testWidgets('coming back from a web sign-in ends the demo', (tester) async {
     await seed();
     await store.savePendingRedirect(const PendingRedirect(
@@ -222,6 +281,19 @@ void main() {
 
     expectOwnProfile(container);
     await expectAccountUntouched();
+  });
+
+  test('the repair at the start does not wait for the account\'s data',
+      () async {
+    await seed(signedIn: true);
+    db = CacheFirstFirestore(_uid);
+    final container =
+        device(FakeAuthService(user: casey(AccountKind.google)));
+    container.read(appStateProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(container.read(accountDataRepositoryProvider).isWarm, isFalse);
+    expect(container.read(deviceKindProvider), isNull);
+    expect(store.readDeviceKind(), isNull);
   });
 
   for (final (name, error) in [
@@ -303,5 +375,23 @@ void main() {
     final band = store.readBandSettings(LocalStore.kDemoAccountId);
     expect(band.lastGoalMinor, 7000);
     expect(band.songRequests.enabled, isTrue);
+  });
+
+  test('song requests of an account profile with the id "demo" are saved there',
+      () async {
+    await seed(kind: null, signedIn: true);
+    final demo = db.doc('users/$_uid/bands/${LocalStore.kDemoAccountId}');
+    await demo.set({'name': 'Left over', 'createdAtMs': 2});
+    final container =
+        device(FakeAuthService(user: casey(AccountKind.google)));
+    container.read(appStateProvider);
+    await pumpEventQueue();
+    await container.read(appStateProvider.notifier).saveSongRequests(
+        container.read(accountDataRepositoryProvider),
+        LocalStore.kDemoAccountId,
+        const SongRequestSettings(enabled: true));
+    await pumpEventQueue();
+    final saved = (await demo.get()).data()!['bandSettings'] as Map?;
+    expect((saved?['songRequests'] as Map?)?['enabled'], isTrue);
   });
 }
