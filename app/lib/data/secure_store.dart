@@ -2,9 +2,21 @@ import 'dart:async';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// The two places on a device that can each hold a Stripe key of one band: a
-/// cut-off upload leaves the band in an account and in the profile without one.
-enum StripeKeyPlace { account, noAccount }
+/// What the artist did last to the Stripe key of a band that this device has
+/// twice: a cut-off upload leaves it in an account and in the profile without
+/// one, each with its own copy of the key.
+enum LastKeyChange {
+  /// The account got a key: it is the newer one.
+  account,
+
+  /// The profile without an account replaced or removed the key that BOTH had.
+  /// The account's copy is out of date, also when the profile has none now.
+  replacesAccount,
+
+  /// The profile without an account got a key of its own. It is the newer one,
+  /// but the account's is another one: removing this one says nothing about it.
+  besideAccount,
+}
 
 /// Everything secret lives in the platform keychain/keystore — except in the
 /// browser, which has none: there the plugin keeps it in localStorage, and the
@@ -36,8 +48,7 @@ class SecureStore {
   /// Kept so that an app killed in the middle still has it at the next start.
   static const kPendingKeyBase = 'stripe_device_key_pending';
 
-  /// Where the artist changed the band's key last ([StripeKeyPlace]), never
-  /// anything of the key itself. It stands beside the keys, so that it goes and
+  /// The band's [LastKeyChange], never anything of the key itself. It stands beside the keys, so that it goes and
   /// stays with them.
   static const kLastKeyChangeBase = 'stripe_key_last_change';
 
@@ -60,36 +71,53 @@ class SecureStore {
   }
 
   /// Runs [work], with which the ARTIST saves or removes the key of band
-  /// [bandId] in [place], and notes that place when the other one has a key,
-  /// too. Moving a key from one place to the other is no such change.
+  /// [bandId] in an account. Like [changeKeyWithoutAccount] it notes the change
+  /// only while both places have the band's key; moving a key is no change.
   ///
   /// The old note goes first: stopped anywhere in between, nothing is known,
   /// and nobody deletes a key because of what was true before.
-  Future<void> changeKey(
-    String bandId,
-    StripeKeyPlace place,
-    Future<void> Function() work,
-  ) =>
+  Future<void> changeAccountKey(
+          String bandId, Future<void> Function() work) =>
       inTurn(bandId, () async {
         await deleteLastKeyChange(bandId);
         await work();
-        final other = switch (place) {
-          StripeKeyPlace.account => await readApiKey(bandId),
-          StripeKeyPlace.noAccount => await readDeviceKey(bandId),
-        };
-        if (other != null) await writeLastKeyChange(bandId, place);
+        if (await readApiKey(bandId) != null) {
+          await writeLastKeyChange(bandId, LastKeyChange.account);
+        }
+      });
+
+  /// The ARTIST saves [key] for band [bandId] in the profile without an
+  /// account, or removes the one there when it is null.
+  Future<void> changeKeyWithoutAccount(String bandId, String? key) =>
+      inTurn(bandId, () async {
+        final own = await readApiKey(bandId);
+        if (key == null && own == null) return; // Nothing to remove.
+        final accounts = await readDeviceKey(bandId);
+        final last = await readLastKeyChange(bandId);
+        await deleteLastKeyChange(bandId);
+        key == null
+            ? await deleteApiKey(bandId)
+            : await writeApiKey(bandId, key);
+        if (accounts == null) return;
+        // Only a key that both had is out of date in the account, too.
+        if (last == LastKeyChange.replacesAccount ||
+            own == accounts && last != LastKeyChange.besideAccount) {
+          await writeLastKeyChange(bandId, LastKeyChange.replacesAccount);
+        } else if (key != null) {
+          await writeLastKeyChange(bandId, LastKeyChange.besideAccount);
+        }
       });
 
   static String _lastKeyChange(String bandId) =>
       '${kLastKeyChangeBase}_$bandId';
 
-  /// Null when only one place has a key, or when nobody knows.
-  Future<StripeKeyPlace?> readLastKeyChange(String bandId) async =>
-      StripeKeyPlace.values
+  /// Null when there is nothing to choose between, or when nobody knows.
+  Future<LastKeyChange?> readLastKeyChange(String bandId) async =>
+      LastKeyChange.values
           .asNameMap()[await _storage.read(key: _lastKeyChange(bandId))];
 
-  Future<void> writeLastKeyChange(String bandId, StripeKeyPlace place) =>
-      _storage.write(key: _lastKeyChange(bandId), value: place.name);
+  Future<void> writeLastKeyChange(String bandId, LastKeyChange change) =>
+      _storage.write(key: _lastKeyChange(bandId), value: change.name);
 
   Future<void> deleteLastKeyChange(String bandId) =>
       _storage.delete(key: _lastKeyChange(bandId));

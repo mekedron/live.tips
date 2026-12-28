@@ -548,10 +548,12 @@ moment is not kept.
 
 The account and the profile without an account each keep their own copy of the
 key until one of them goes, by a sign-out or by the end of the upload. Then the
-place where the artist changed the key last wins, and a removal counts as a
-change. For that the keychain has a note beside the keys that names the place and
-nothing of the key (`SecureStore.changeKey`). It is written only while both
-places have a key. Without it, the copy of the place that stays is kept.
+newer key stays. For that the keychain has a note beside the keys that says what
+the artist did last and nothing of the key (`LastKeyChange` in
+`secure_store.dart`). A removal in the profile without an account counts for the
+account's copy only when it was the same key, or the one that key had replaced
+there. A key that only the account has is never deleted by it. Without a note,
+the copy of the place that stays is kept.
 
 ## Push notifications (signed-in accounts, opt-in)
 

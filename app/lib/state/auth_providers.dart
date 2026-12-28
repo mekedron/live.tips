@@ -992,27 +992,21 @@ Future<void> forgetAccountBands(
   await local.clearPendingTermsAcceptance(uid);
 }
 
-/// Band [id] is gone from [from], an account or the profile without one, and
-/// stays here, because something else on this device has it, too. The profile
-/// without an account finds a key only under the name it had before the upload.
-/// The key the artist changed last wins, and a removal is a change, too.
+/// Band [id] is gone from account [from] and stays here, because something else
+/// on this device has it, too. The profile without an account finds a key only
+/// under the name it had before the upload. The newer key wins, and none comes
+/// back that the artist removed there.
 Future<void> returnKey(Ref ref, String id, {required String from}) async {
   final local = ref.read(localStoreProvider);
+  if (local.readAccountsRegistry()?.contains(id) != true) return;
   final secure = ref.read(secureStoreProvider);
-  if (local.readAccountsRegistry()?.contains(id) != true) {
-    // What was changed in a profile that is removed says nothing about the
-    // account's key.
-    if (from == kLocalAccountId) {
-      await secure.inTurn(id, () => secure.deleteLastKeyChange(id));
-    }
-    return;
-  }
   await secure.inTurn(id, () async {
     final key = await secure.readDeviceKey(id);
     if (key == null) return;
     final wins = switch (await secure.readLastKeyChange(id)) {
-      StripeKeyPlace.account => true,
-      StripeKeyPlace.noAccount => false,
+      LastKeyChange.account => true,
+      LastKeyChange.replacesAccount => false,
+      LastKeyChange.besideAccount ||
       null => await secure.readApiKey(id) == null,
     };
     if (wins) await secure.writeApiKey(id, key);

@@ -475,17 +475,21 @@ class FirestoreRepository implements AccountDataRepository {
     if (_local.readPendingSecretWipes().contains(bandId)) return;
     final old = await _secure.readApiKey(bandId);
     final own = await _secure.readDeviceKey(bandId);
-    // Only one of the two stays, so the one the artist changed last wins. A
-    // removal is a change, too. While both places have the band, each keeps
-    // what it has.
-    final oldWins = !_alsoWithoutAccount(bandId) &&
-        await _secure.readLastKeyChange(bandId) == StripeKeyPlace.noAccount;
+    // Only one of the two stays, and the newer one wins. When the artist
+    // removed the key that both had, none stays. While both places have the
+    // band, each keeps what it has.
+    final last = _alsoWithoutAccount(bandId)
+        ? null
+        : await _secure.readLastKeyChange(bandId);
+    final outdated = last == LastKeyChange.replacesAccount;
+    final oldWins =
+        outdated || old != null && last == LastKeyChange.besideAccount;
     // Written before the old one goes: a crash between the two leaves two
     // copies, never none.
     if (old != null && (own == null || oldWins)) {
       // Not [writeApiKey]: a removal that failed meanwhile stays on the list.
       await _saveDeviceKey(bandId, old);
-    } else if (old == null && oldWins) {
+    } else if (old == null && outdated) {
       await _secure.deleteDeviceKey(bandId);
     }
     if (old != null || oldWins) await _dropOldKey(bandId);
@@ -974,7 +978,7 @@ class FirestoreRepository implements AccountDataRepository {
 
   @override
   Future<void> writeApiKey(String accountId, String key) =>
-      _secure.changeKey(accountId, StripeKeyPlace.account, () async {
+      _secure.changeAccountKey(accountId, () async {
         await _saveDeviceKey(accountId, key);
         // An unfinished removal was about the key that stood here before.
         await _local.removePendingSecretWipe(accountId);
@@ -1004,7 +1008,7 @@ class FirestoreRepository implements AccountDataRepository {
   /// is [disconnectStripe].
   @override
   Future<void> deleteApiKey(String accountId) =>
-      _secure.changeKey(accountId, StripeKeyPlace.account, () async {
+      _secure.changeAccountKey(accountId, () async {
         await _secure.deleteDeviceKey(accountId);
         await _secure.deletePendingKey(accountId);
         await _secure.deleteApiKey(accountId);

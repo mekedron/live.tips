@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
@@ -166,6 +165,91 @@ void main() {
     });
   });
 
+  /// Both ways to the end. What is left is the key of the one place left.
+  final endings = <String, Future<String?> Function()>{
+    'a sign-out': () async {
+      await signOut();
+      expect(await phone.secure.readDeviceKey(band), isNull);
+      return phone.secure.readApiKey(band);
+    },
+    'the end of the upload': () async {
+      await finishUpload();
+      expect(await phone.secure.readApiKey(band), isNull);
+      return phone.secure.readDeviceKey(band);
+    },
+  };
+
+  for (final MapEntry(key: end, value: finish) in endings.entries) {
+    group('$end, and only the account had the key:', () {
+      setUp(() async {
+        // Disconnected in the profile without an account, connected again in
+        // the account.
+        await without().deleteApiKey(band);
+        await account().writeApiKey(band, newer);
+      });
+
+      test('another key comes and goes in the profile without an account',
+          () async {
+        await without().writeApiKey(band, newest);
+        await without().deleteApiKey(band);
+        expect(await finish(), newer);
+      });
+
+      test('it is replaced there before it goes', () async {
+        await without().writeApiKey(band, first);
+        await without().writeApiKey(band, newest);
+        await without().deleteApiKey(band);
+        expect(await finish(), newer);
+      });
+
+      test('the same key comes and goes there', () async {
+        await without().writeApiKey(band, newer);
+        await without().deleteApiKey(band);
+        expect(await finish(), newer);
+      });
+
+      test('there is nothing to remove there', () async {
+        await without().deleteApiKey(band);
+        expect(await finish(), newer);
+      });
+
+      test('another key comes there and stays', () async {
+        await without().writeApiKey(band, newest);
+        expect(await finish(), newest);
+      });
+    });
+
+    group('$end, and both had the key:', () {
+      test('replaced, then removed in the profile without an account: none '
+          'comes back', () async {
+        await without().writeApiKey(band, newer);
+        await without().deleteApiKey(band);
+        expect(await finish(), isNull);
+      });
+
+      test('removed there twice: none comes back', () async {
+        await without().deleteApiKey(band);
+        await without().deleteApiKey(band);
+        expect(await finish(), isNull);
+      });
+
+      test('removed, connected again and removed there: none comes back',
+          () async {
+        await without().deleteApiKey(band);
+        await without().writeApiKey(band, newer);
+        await without().deleteApiKey(band);
+        expect(await finish(), isNull);
+      });
+
+      test('replaced in the account, then the old one removed in the profile '
+          'without an account: the new one stays', () async {
+        await account().writeApiKey(band, newer);
+        await without().deleteApiKey(band);
+        expect(await finish(), newer);
+      });
+    });
+  }
+
   test('starts in between move nothing and forget nothing', () async {
     await without().writeApiKey(band, newer);
     await restart();
@@ -182,12 +266,59 @@ void main() {
     await expectOnly(inAccount: newer);
   });
 
-  test('a removed profile without an account says nothing about the key of '
-      'the account', () async {
-    await without().deleteApiKey(band);
-    await removeWithoutAccount(phone);
-    await restart();
-    await expectOnly(inAccount: first);
+  group('the profile without an account is removed:', () {
+    /// The artist opens it, with the account still on the device.
+    Future<bool> remove() async {
+      await phone.container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(kLocalAccountId);
+      await pumpEventQueue();
+      expect(phone.container.read(accountDataRepositoryProvider),
+          isA<LocalStoreRepository>());
+      return phone.container
+          .read(appStateProvider.notifier)
+          .removeAccount(band);
+    }
+
+    Future<void> openAccountAgain() async {
+      await phone.local.saveAccountsDirectory(phone.local
+          .readAccountsDirectory()!
+          .withActive(StripeWorld.uid));
+      await restart();
+    }
+
+    for (final change in ['removed', 'replaced']) {
+      test('its key was $change before, and the account keeps its own',
+          () async {
+        change == 'removed'
+            ? await without().deleteApiKey(band)
+            : await without().writeApiKey(band, newer);
+        expect(await remove(), isTrue);
+        await openAccountAgain();
+        await expectOnly(inAccount: first);
+      });
+
+      test('its key was $change before, and the app ends as soon as the entry '
+          'is gone', () async {
+        change == 'removed'
+            ? await without().deleteApiKey(band)
+            : await without().writeApiKey(band, newer);
+        // From the moment the entry goes nothing reaches the keychain.
+        phone.local.accountsRegistryChanges
+            .addListener(() => phone.secure.failing = true);
+        await remove();
+        expect(phone.secure.failing, isTrue);
+        await openAccountAgain();
+        await expectOnly(inAccount: first);
+      });
+    }
+
+    test('a locked keychain refuses it, and nothing is gone', () async {
+      await without().deleteApiKey(band);
+      phone.secure.failing = true;
+      expect(await remove(), isFalse);
+      expect(phone.local.readAccountsRegistry()!.contains(band), isTrue);
+    });
   });
 
   test('backing out of a key when the band has moved into the account says '
@@ -207,7 +338,7 @@ void main() {
         await without().deleteApiKey(band);
         phone.secure
           ..values['${SecureStore.kLastKeyChangeBase}_$band'] =
-              StripeKeyPlace.noAccount.name
+              LastKeyChange.replacesAccount.name
           ..beforeWrite = (_) async {
             // The old note must be gone before the new key is there.
             expect(await phone.secure.readLastKeyChange(band), isNull);
@@ -229,13 +360,4 @@ void main() {
       expect(await phone.secure.readApiKey(band), first);
     });
   });
-}
-
-/// The artist removes the profile without an account.
-Future<void> removeWithoutAccount(StripeDevice phone) async {
-  final ref = Provider((ref) => ref);
-  await phone.local.saveAccountsRegistry(
-      const AccountsRegistry(accounts: [], activeId: ''));
-  await returnKey(phone.container.read(ref), StripeWorld.band,
-      from: kLocalAccountId);
 }

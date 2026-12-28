@@ -80,17 +80,17 @@ class FakeSecureStore extends SecureStore {
   }
 
   @override
-  Future<StripeKeyPlace?> readLastKeyChange(String bandId) async {
+  Future<LastKeyChange?> readLastKeyChange(String bandId) async {
     _check();
-    return StripeKeyPlace.values
+    return LastKeyChange.values
         .asNameMap()[values['${SecureStore.kLastKeyChangeBase}_$bandId']];
   }
 
   @override
-  Future<void> writeLastKeyChange(String bandId, StripeKeyPlace place) async {
+  Future<void> writeLastKeyChange(String bandId, LastKeyChange change) async {
     _check();
     await beforeNote?.call();
-    values['${SecureStore.kLastKeyChangeBase}_$bandId'] = place.name;
+    values['${SecureStore.kLastKeyChangeBase}_$bandId'] = change.name;
   }
 
   @override

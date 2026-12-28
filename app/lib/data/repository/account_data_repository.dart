@@ -305,8 +305,7 @@ class LocalStoreRepository implements AccountDataRepository {
 
   @override
   Future<void> writeApiKey(String accountId, String key) =>
-      _secure.changeKey(accountId, StripeKeyPlace.noAccount,
-          () => _secure.writeApiKey(accountId, key));
+      _secure.changeKeyWithoutAccount(accountId, key);
 
   @override
   Future<void> deleteApiKey(String accountId) {
@@ -318,8 +317,7 @@ class LocalStoreRepository implements AccountDataRepository {
         await _secure.deleteApiKey(accountId);
       });
     }
-    return _secure.changeKey(accountId, StripeKeyPlace.noAccount,
-        () => _secure.deleteApiKey(accountId));
+    return _secure.changeKeyWithoutAccount(accountId, null);
   }
 
   @override

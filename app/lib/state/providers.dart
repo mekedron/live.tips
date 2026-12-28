@@ -1470,7 +1470,17 @@ class AppStateNotifier extends Notifier<AppState> {
     // strand them under a deleted band. A refusal deletes nothing, so put
     // the switch flag back and report failure; the user retries online.
     // (The local profile's wipe is all-prefs and never throws.)
+    //
+    // The same goes for the note about the key: what was done in a profile
+    // that goes says nothing about the account that has the band, too. It must
+    // be gone before the band's entry is, or the next start takes this for a
+    // finished upload and may delete the account's key.
     try {
+      if (repo is! FirestoreRepository &&
+          ref.read(localStoreProvider).bandsBesides(kLocalAccountId)
+              .contains(id)) {
+        await _forgetKeyChange(id);
+      }
       await repo.wipeAccountData(id);
     } catch (_) {
       state = state.copyWith(switching: false);
@@ -1480,6 +1490,11 @@ class AppStateNotifier extends Notifier<AppState> {
     await repo.removeBandEntry(id);
     await _landAfterRemoval(id, registry);
     return true;
+  }
+
+  Future<void> _forgetKeyChange(String id) {
+    final secure = ref.read(secureStoreProvider);
+    return secure.inTurn(id, () => secure.deleteLastKeyChange(id));
   }
 
   /// The tail of a removal: land the app on a surviving band and drop [id]'s
@@ -1616,6 +1631,7 @@ class AppStateNotifier extends Notifier<AppState> {
     try {
       if (await repo.readApiKey(id) != null) return;
       if (await repo.readRelaySecret(id) != null) return;
+      if (repo is! FirestoreRepository) await _forgetKeyChange(id);
     } catch (_) {
       return;
     }
