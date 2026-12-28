@@ -182,7 +182,7 @@ is beleértve. Ami benne van:
 
 | Mi | Miért van ott |
 | --- | --- |
-| A **zenekaraid** — nevek, a borravalós persely és a fizetési módok beállításai, a plakát szövege, célok és a **dalkéréslistád** | hogy egy zenekar minden készüléken létezzen, amelyen bejelentkezel |
+| A **zenekaraid** — nevek, az ország, ahol a pénzt kapod, a borravalós persely és a fizetési módok beállításai, a plakát szövege, célok és a **dalkéréslistád** | hogy egy zenekar minden készüléken létezzen, amelyen bejelentkezel |
 | Az **egyes zenekarok Stripe-kapcsolatának állapota** — teszt vagy éles, a kulcs fajtája és utolsó négy karaktere (`rk_live_…wxyz`), mikor csatlakoztattad, a kapcsolat nálunk használt azonosítója, a webhook Stripe-azonosítója, és hogy a Stripe mikor ért el minket először | hogy minden készülék meg tudja mutatni, csatlakoztatva van-e a kártyás borravaló |
 | A **tárolt kártyás borravalók listája** — az egyes borravalók Stripe-azonosítója, az, hogy hol vannak az előzményeidben, és mikor tároltuk el őket, nevek és üzenetek nélkül | hogy a kétszer jelentett borravalót csak egyszer tároljuk |
 | **Az alkalmazás beállításai**, beleértve az értesítési beállításaidat | hogy egy újonnan hozzáadott készülék már be legyen állítva |

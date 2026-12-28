@@ -61,6 +61,10 @@ works everywhere without a fetch, also from `file://` in the app.
   `stage_version.g.dart`, which the build writes. The website adds its own.
 - **A stage that is older than the server** gets only files of the other build. It refuses
   four of them, then it stops asking until something is chosen again.
+- **A start without a connection:** the web app keeps `stage.js` and the files of
+  the chosen look in memory. It opens the page from its copy and tells the stage in
+  `window.parent.__stageFiles` where the server's files are (`from`) and which copies there
+  are (`kept`). The stage takes a copy before it asks the server.
 - **Without a connection:** the app has all files on the device. In the web app the stage
   fetches the missing ones 20 seconds after its start, one after the other. The demo on the
   website never does, so a visitor downloads only what was chosen.

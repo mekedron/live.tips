@@ -174,7 +174,7 @@ nikomu jinému** — žádný jiný účet ho nepřečte, hádání URL v to po�
 
 | Co | Proč to tam je |
 | --- | --- |
-| Vaše **kapely** — jména, nastavení kasičky a platebních metod, text plakátu, cíle a váš **seznam žádostí o písničky** | aby kapela existovala na každém zařízení, kam se přihlásíte |
+| Vaše **kapely** — jména, země, ve které dostáváte výplaty, nastavení kasičky a platebních metod, text plakátu, cíle a váš **seznam žádostí o písničky** | aby kapela existovala na každém zařízení, kam se přihlásíte |
 | **Stav připojení každé kapely ke Stripe** — testovací, nebo ostré, druh a poslední čtyři znaky klíče (`rk_live_…wxyz`), kdy jste ho připojili, naše id připojení, id webhooku ve Stripe a kdy se nám Stripe poprvé ozval | aby každé zařízení mohlo ukázat, zda je spropitné kartou připojené |
 | **Seznam uložených spropitných kartou** — id každého spropitného ve Stripe, kde ve vaší historii je a kdy jsme ho uložili, bez jmen a bez vzkazů | aby se spropitné, které je nahlášeno dvakrát, uložilo jednou |
 | **Nastavení aplikace**, včetně vašich předvoleb oznámení | aby zařízení, které přidáte, bylo rovnou nastavené |

@@ -182,7 +182,7 @@ incluída. Lá dentro:
 
 | O quê | Porque está lá |
 | --- | --- |
-| As suas **bandas** — nomes, definições do frasco de gorjetas e dos métodos de pagamento, texto do cartaz, metas, e a sua **lista de pedidos de música** | para que uma banda exista em todos os dispositivos em que iniciar sessão |
+| As suas **bandas** — nomes, o país onde recebe os pagamentos, definições do frasco de gorjetas e dos métodos de pagamento, texto do cartaz, metas, e a sua **lista de pedidos de música** | para que uma banda exista em todos os dispositivos em que iniciar sessão |
 | O **estado da ligação à Stripe de cada banda** — modo de teste ou real, o tipo e os quatro últimos caracteres da chave (`rk_live_…wxyz`), quando fez a ligação, o nosso id da ligação, o id da Stripe para o webhook e quando a Stripe nos contactou pela primeira vez | para que todos os dispositivos possam mostrar se as gorjetas por cartão estão ligadas |
 | Uma **lista das gorjetas por cartão guardadas** — o id da Stripe de cada gorjeta, em que ponto do seu histórico está e quando a guardámos, sem nomes e sem mensagens | para que uma gorjeta comunicada duas vezes seja guardada uma só vez |
 | As **definições da app**, incluindo as suas preferências de notificações | para que um dispositivo que acrescente já esteja configurado |

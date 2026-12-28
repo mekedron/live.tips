@@ -290,6 +290,13 @@ abstract interface class SessionCoordinator {
   Future<void> dispose();
 }
 
+/// The ids of the tips in all of [sets] but [except]. A tip counts in one set.
+Set<String> tipsOfOtherSets(Iterable<LiveSession> sets, String except) => {
+      for (final set in sets)
+        if (set.id != except)
+          for (final tip in set.tips) tip.id,
+    };
+
 /// Exactly today's single-device behavior: the Stripe poll timer, the relay
 /// TipChannel, the crash snapshot on every ingest, and the local history
 /// archive on stop. No other device exists as far as this coordinator is
@@ -322,6 +329,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
   bool _polling = false;
   int _skipTicks = 0;
   bool _disposed = false;
+  String _sessionId = '';
 
   @override
   RelayHealth? get relayHealthSeed =>
@@ -338,6 +346,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
     String? resumeCursor,
     SessionStartMode mode = SessionStartMode.fresh,
   }) async {
+    _sessionId = session.id;
     await _repo.saveActiveSession(_accountId, session, resumeCursor);
 
     // Subscribe BEFORE start(): broadcast streams don't replay, and the
@@ -377,7 +386,14 @@ class LocalSessionCoordinator implements SessionCoordinator {
       // First, so that the snapshot written with the tips has the position
       // after them.
       _source.accept();
-      _events.onTips(fresh);
+      if (fresh.isEmpty) return;
+      // A poll reaches back a minute before the set, into the one before it.
+      final others = tipsOfOtherSets(
+          _repo.readSessionHistory(_accountId), _sessionId);
+      _events.onTips([
+        for (final tip in fresh)
+          if (!others.contains(tip.id)) tip,
+      ]);
     } catch (e) {
       if (e is StripeApiException && e.isRateLimited) _skipTicks = 3;
       if (!_disposed) _events.onPollError(e);

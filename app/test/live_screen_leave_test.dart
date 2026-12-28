@@ -15,6 +15,7 @@ import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/venue_providers.dart';
@@ -96,7 +97,8 @@ void main() {
   /// classic stage forced (no WebView in a test), no tips scripted.
   Future<ProviderContainer> liveContainer(
       {LiveSessionController Function()? controller,
-      bool sharedDevice = false}) async {
+      bool sharedDevice = false,
+      NewFlow release = NewFlow.link}) async {
     final store = await seededStore(
         values: {if (sharedDevice) LocalStore.kDeviceKind: 'venue'});
     final container = ProviderContainer(overrides: [
@@ -105,6 +107,7 @@ void main() {
           ({required demo, required apiKey, required jar}) =>
               _SilentSource()),
       stageCapabilityProvider.overrideWithValue(false),
+      newFlowReleaseProvider.overrideWithValue(release),
       if (controller != null) liveSessionProvider.overrideWith(controller),
       if (sharedDevice) ...[
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
@@ -204,6 +207,26 @@ void main() {
     await pumpRoute(tester);
     expect(find.byKey(const Key('open-stage')), findsOneWidget,
         reason: 'the summary pops the stage back to home');
+  });
+
+  testWidgets('in the new flow the summary is the new one', (tester) async {
+    mockWakelock();
+    final container = await liveContainer(release: NewFlow.everyone);
+    await container.read(liveSessionProvider.notifier).start(goalMinor: 10000);
+    await tester.pumpWidget(app(container));
+    await tester.tap(find.byKey(const Key('open-stage')));
+    await pumpRoute(tester);
+    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await pumpRoute(tester);
+    await tester.tap(find.text('Stop'));
+    await pumpRoute(tester);
+
+    expect(find.text('Well played!'), findsOneWidget);
+    expect(find.text('Session done'), findsNothing);
+    expect(find.text('Average tip'), findsNothing, reason: 'no tips came');
+    await tester.tap(find.text('Done'));
+    await pumpRoute(tester);
+    expect(find.byKey(const Key('open-stage')), findsOneWidget);
   });
 
   group('leaving the stage while the set is being stopped', () {

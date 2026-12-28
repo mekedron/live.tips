@@ -977,14 +977,17 @@ void main() {
       return (w, phone);
     }
 
-    /// Account [uid] opens the profile, which gives its key the new name.
+    /// Account [uid] opens the profile, which gives its key the new name. The
+    /// copy under the old one stays; it goes here by hand, because earlier
+    /// versions took it and left devices without it.
     Future<void> opened(StripeDevice phone) async {
       final repo = phone.container.read(accountDataRepositoryProvider)
           as FirestoreRepository;
       await pumpEventQueue();
       expect(repo.listBands().map((b) => b.id), contains(own));
       expect(await phone.secure.readDeviceKey(own), key);
-      expect(await phone.secure.readApiKey(own), isNull);
+      expect(await phone.secure.readApiKey(own), key);
+      await phone.secure.deleteApiKey(own);
     }
 
     testWidgets('and then to another account: that one keeps the key when the '

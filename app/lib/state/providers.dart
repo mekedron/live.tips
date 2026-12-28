@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/fx_source.dart';
@@ -43,6 +44,7 @@ import 'jar_requests_publisher.dart';
 import 'live_session_controller.dart';
 import 'onboarding_draft.dart';
 import 'session_coordinator.dart';
+import 'set_settler.dart';
 import 'stripe_key_controller.dart';
 import 'venue_providers.dart';
 
@@ -338,8 +340,15 @@ class AppState {
     return effectiveRelayJar?.artistName ?? '';
   }
 
+  /// Without a tip link and a tip page it is the one of the profile's country.
+  /// Dollars for a profile that was never asked for one.
   String get currency =>
-      effectiveTipJar?.currency ?? effectiveRelayJar?.currency ?? 'usd';
+      effectiveTipJar?.currency ??
+      effectiveRelayJar?.currency ??
+      switch (activeAccount?.country) {
+        null => 'usd',
+        final country => currencyOfCountry(country),
+      };
 
   /// Whether these details change something at Stripe: what fans see on the
   /// payment page is written there.
@@ -1097,13 +1106,15 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Renames band [accountId] of [repo] everywhere local: the registry (the
   /// switcher's label) and both jars' embedded names. Pushing the new name to
   /// the relay stays the caller's job (best effort, needs the network).
+  /// [country] goes with it when the artist was asked for both.
   Future<void> renameBand(
-      AccountDataRepository repo, String accountId, String name) async {
+      AccountDataRepository repo, String accountId, String name,
+      {String? country}) async {
     if (!hasBand(repo, accountId)) return;
     final tipJar = repo.readTipJar(accountId)?.copyWith(displayName: name);
     final relayJar = repo.readRelayJar(accountId)?.copyWith(artistName: name);
     final saved = [
-      _renameInRegistry(repo, accountId, name),
+      _renameInRegistry(repo, accountId, name, country: country),
       if (tipJar != null) repo.saveTipJar(accountId, tipJar),
       if (relayJar != null) repo.saveRelayJar(accountId, relayJar),
     ];
@@ -1114,16 +1125,20 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   Future<void> _renameInRegistry(
-      AccountDataRepository repo, String accountId, String name) async {
+      AccountDataRepository repo, String accountId, String name,
+      {String? country}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     final entry =
         repo.listBands().where((band) => band.id == accountId).firstOrNull;
     if (entry == null) return;
-    final saved = repo.upsertBandEntry(entry.copyWith(name: trimmed));
+    final saved = repo.upsertBandEntry(
+        entry.copyWith(name: trimmed, country: country));
     // No entry in there while another account is open.
     state = state.copyWith(
-        accounts: _registry.withRenamed(accountId, trimmed).accounts);
+        accounts: _registry
+            .withRenamed(accountId, trimmed, country: country)
+            .accounts);
     await saved;
   }
 
@@ -1144,6 +1159,16 @@ class AppStateNotifier extends Notifier<AppState> {
   AccountActionBlock? get accountActionBlock {
     if (state.switching) return AccountActionBlock.switching;
     return _sessionBlock;
+  }
+
+  /// [accountActionBlock] for signing out and for a new profile. A set that was
+  /// stopped on this device counts as stopped there, as for the Join banner,
+  /// also while the account has not heard of it. What deletes something waits.
+  AccountActionBlock? get accountActionBlockAfterStop {
+    final block = accountActionBlock;
+    if (block != AccountActionBlock.remoteSession) return block;
+    final running = ref.read(activeSessionProvider).value?.sessionId;
+    return ref.read(stoppedSetsProvider).contains(running) ? null : block;
   }
 
   bool get accountActionsBlocked => accountActionBlock != null;
@@ -1282,7 +1307,7 @@ class AppStateNotifier extends Notifier<AppState> {
   /// already in progress, not a new one. Returns null when refused (a live
   /// session), or when the account was deleted at that moment.
   Future<BandAccount?> createFirstBand() async {
-    if (accountActionsBlocked) return null;
+    if (accountActionBlockAfterStop != null) return null;
     String active() => ref.read(accountsDirectoryProvider).activeAccountId;
     final owner = active();
     final account = await _mintBand();
@@ -1534,12 +1559,13 @@ final appStateProvider =
 /// Whether this device has anything set up at all — the question that
 /// decides whether the first-run pitch (WelcomeScreen) shows.
 ///
-/// True as soon as SOME band of the active profile has a payment method, or a
-/// cloud account is signed in, or the device knows a cloud account it could
-/// sign back into. Only a device where none of that holds is genuinely on its
-/// first run; everywhere else the artist has something to come back to, and
-/// must land in the shell where the switcher, Settings and sign-out live —
-/// never on a marketing page with no chrome.
+/// True as soon as SOME band of the active profile has a name or a payment
+/// method, or a cloud account is signed in, or the device knows a cloud account
+/// it could sign back into. Only a device where none of that holds is genuinely
+/// on its first run; everywhere else the artist has something to come back to,
+/// and must land in the shell where the switcher, Settings and sign-out live —
+/// never on a marketing page with no chrome. A name is enough: the artist typed
+/// it, and may have left the payment method for later.
 ///
 /// Deliberately NOT "what there is to put on screen" — that is
 /// [activeProfileRenderProvider]'s question. Conflating the two is how
@@ -1562,7 +1588,9 @@ final deviceIsSetUpProvider = Provider<bool>((ref) {
   ref.watch(repoRevisionProvider);
   final repo = ref.watch(accountDataRepositoryProvider);
   return app.accounts.any((a) =>
-      repo.readTipJar(a.id) != null || repo.readRelayJar(a.id) != null);
+      a.name.trim().isNotEmpty ||
+      repo.readTipJar(a.id) != null ||
+      repo.readRelayJar(a.id) != null);
 });
 
 /// What the ACTIVE profile has to put on screen — the other half of the
@@ -1805,6 +1833,7 @@ final sessionCoordinatorFactoryProvider =
               bandId: app.accountId),
           pollIntervalSec: app.settings.pollIntervalSec,
           events: events,
+          settler: ref.read(setSettlerProvider),
           handOver: app.stripeMoved
               ? (tips) => StripeHookApi(ref.read(accountCallablesProvider)(uid))
                   .catchUp(app.accountId, tips)

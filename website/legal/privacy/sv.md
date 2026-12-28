@@ -171,7 +171,7 @@ Därinne:
 
 | Vad | Varför det finns där |
 | --- | --- |
-| Dina **band** — namn, inställningar för dricksburk och betalsätt, affischtext, mål, och din **låtönskningslista** | så att ett band finns på varje enhet du loggar in på |
+| Dina **band** — namn, landet där du får betalt, inställningar för dricksburk och betalsätt, affischtext, mål, och din **låtönskningslista** | så att ett band finns på varje enhet du loggar in på |
 | **Läget för varje bands Stripe-koppling** — test eller live, nyckelns typ och dess fyra sista tecken (`rk_live_…wxyz`), när du kopplade, vårt id för kopplingen, Stripes id för webhooken, och när Stripe först nådde oss | så att varje enhet kan visa om kortdricks är kopplat |
 | En **lista över lagrade kortdricksar** — Stripes id för varje dricks, var i din historik den finns och när vi lagrade den, utan namn och utan hälsningar | så att en dricks som rapporteras två gånger lagras en gång |
 | **Appinställningar**, inklusive dina notisinställningar | så att en enhet du lägger till redan är konfigurerad |

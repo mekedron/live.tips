@@ -449,6 +449,20 @@ void main() {
       expect(local.prefs.containsKey('relay_history_v1_acc_legacy'), isTrue);
     });
 
+    test('KEEPS a nameless band that once had a payment method', () async {
+      final local = await _store({});
+      await local.saveAccountsRegistry(const AccountsRegistry(
+        accounts: [BandAccount(id: 'acc_was', name: '', createdAtMs: 0)],
+        activeId: 'acc_was',
+      ));
+      await local.prefs.setString('tip_jar_v1_acc_was', _legacyTipJar);
+      await local.clearTipJar('acc_was');
+
+      final swept = await sweepPhantomBands(
+          local, FakeSecureStore(), local.readAccountsRegistry()!);
+      expect(swept.accounts.map((b) => b.id), ['acc_was']);
+    });
+
     test('KEEPS a nameless band whose Stripe key is in the keychain', () async {
       // A reinstall re-adopted the legacy key into the first band it found and
       // the artist never finished the jar. Prefs hold nothing for that band —
