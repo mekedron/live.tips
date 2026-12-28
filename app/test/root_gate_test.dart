@@ -18,6 +18,7 @@ import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cache_first_firestore.dart';
 import 'helpers.dart';
 
 /// The soft-lock this file exists for: a user who signs in halfway through
@@ -42,6 +43,7 @@ Future<void> _pumpApp(
   LocalStore local, {
   AuthService? auth,
   FakeFirebaseFirestore? db,
+  bool settle = true,
 }) async {
   await tester.binding.setSurfaceSize(const Size(700, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -66,7 +68,7 @@ Future<void> _pumpApp(
       child: const LiveTipsApp(),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 Future<LocalStore> _store() async {
@@ -120,6 +122,40 @@ void main() {
         ProviderScope.containerOf(tester.element(find.byType(ProfilePickScreen)));
     expect(container.read(appStateProvider).accounts, isEmpty,
         reason: 'nothing may be minted for an account that has no profile');
+  });
+
+  testWidgets(
+      'opened again after an interrupted sign-up: Home waits while only the '
+      'device has answered, and offers a profile once the server has',
+      (tester) async {
+    final local = await _store();
+    await local.saveAccountsDirectory(
+      AccountsDirectory.initial()
+          .withAccount(const AppAccount(
+            id: 'uid_cloud',
+            name: 'Casey',
+            kind: AccountKind.google,
+          ))
+          .withActive('uid_cloud'),
+    );
+    final db = CacheFirstFirestore('uid_cloud')
+      ..report(const {}, fromCache: true);
+    await _pumpApp(
+      tester,
+      local,
+      auth: FakeAuthService(
+          user: const AuthUser(uid: 'uid_cloud', kind: AccountKind.google)),
+      db: db,
+      settle: false, // the loading circle never settles
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(ProfilePickScreen), findsNothing);
+
+    db.report(const {}, fromCache: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfilePickScreen), findsOneWidget);
+    expect(find.text('Create a new profile'), findsOneWidget);
   });
 
   testWidgets('an unconfigured band next to a configured one: the shell',

@@ -85,6 +85,7 @@
   "history.stat_avg": "Средние чаевые",
   "history.stat_sessions": "Сессии",
   "history.stat_tips": "Чаевые",
+  "history.stats_note": "Здесь учитываются только чаевые за ваши сессии.",
   "history.tab_sessions": "Сессии",
   "history.tab_tips": "Чаевые",
   "history.tips_empty": "Чаевых пока нет — все они появятся здесь.",

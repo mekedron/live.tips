@@ -85,6 +85,7 @@
   "history.stat_avg": "Durchschnittliches Trinkgeld",
   "history.stat_sessions": "Sessions",
   "history.stat_tips": "Trinkgelder",
+  "history.stats_note": "Hier zählen nur Trinkgelder aus deinen Sessions.",
   "history.tab_sessions": "Sessions",
   "history.tab_tips": "Trinkgelder",
   "history.tips_empty": "Noch keine Trinkgelder — sie erscheinen alle hier.",

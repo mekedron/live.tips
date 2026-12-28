@@ -9,6 +9,7 @@ import '../../l10n/enum_labels.dart';
 
 import '../../core/money.dart';
 import '../../core/theme.dart';
+import '../../data/stripe/band_tip_reader.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
@@ -114,7 +115,12 @@ class HistoryScreen extends ConsumerStatefulWidget {
 class _HistoryScreenState extends ConsumerState<HistoryScreen>
     with WidgetsBindingObserver {
   _HistoryTab _tab = _HistoryTab.sessions;
+  static const _pageSize = 25;
+
   final List<Tip> _tips = [];
+
+  /// Gave [_tips], unless they are the stored ones.
+  BandTipReader? _reader;
   bool _hasMore = true;
   bool _loading = false;
 
@@ -175,42 +181,53 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       _moreFailed = false;
       if (reset && !keep) _clear();
     });
-    final first = reset || _tips.isEmpty;
+    // Another band or another key: nobody waits for the old answer.
+    bool changed() => ref.read(stripeRequestsProvider) != requests;
+    final reader = (reset ? null : _reader) ??
+        BandTipReader(requests,
+            repo: () => ref.read(accountDataRepositoryProvider),
+            bandId: app.accountId,
+            patience: kStripePatience,
+            wanted: () => mounted && !changed());
     try {
       if (!reset && !_hasMore) return;
-      final page = await requests.listTips(
-          startingAfter: first ? null : _tips.last.id,
-          patience: kStripePatience);
-      if (!mounted) return;
+      await reader.readMore(_pageSize);
+      if (!mounted || changed()) return;
       ref.read(stripeKeyProvider.notifier).answered(requests, null);
-      setState(() {
-        if (first) {
-          _stored = false;
-          _problem = null;
-          _tips.clear();
-        }
-        _tips.addAll(page.tips);
-        _hasMore = page.hasMore;
-      });
+      setState(() => _showRead(reader));
     } catch (e) {
       if (!mounted) return;
       final problem = stripeProblemOf(e);
       ref.read(stripeKeyProvider.notifier).answered(requests, problem);
-      first
+      reader.tips.isEmpty
           ? _showStored(problem)
-          : setState(() => _moreFailed = true);
+          : setState(() {
+              _showRead(reader);
+              _moreFailed = true;
+            });
     } finally {
       if (mounted) {
         setState(() => _loading = false);
         // Another key came while the old one was asked, whose answer goes.
-        if (ref.read(stripeRequestsProvider) != requests) {
+        if (changed()) {
           unawaited(_loadMore(reset: true));
         }
       }
     }
   }
 
+  void _showRead(BandTipReader reader) {
+    _reader = reader;
+    _stored = false;
+    _problem = null;
+    _tips
+      ..clear()
+      ..addAll(reader.tips);
+    _hasMore = reader.hasMore;
+  }
+
   void _clear() {
+    _reader = null;
     _stored = false;
     _tips.clear();
     _hasMore = true;
@@ -221,6 +238,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   bool _stored = false;
 
   void _showStored(StripeProblem? problem) => setState(() {
+        _reader = null;
         _stored = true;
         _hasMore = false;
         _problem = problem;
@@ -248,6 +266,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   Widget build(BuildContext context) {
     ref.listen(repoRevisionProvider, (_, _) {
       if (_stored) _showStored(_problem);
+      // What is stored for another band can arrive after Stripe's answer.
+      if (_reader case final reader?) setState(() => _showRead(reader));
     });
     // Another key, or none: whatever was said about the old one is over.
     // At once, also while the old one is still being asked.
@@ -264,13 +284,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     });
     final isRail = AppShellScope.of(context)?.isRail ?? false;
     final app = ref.watch(appStateProvider);
-    // Cloud mirrors fill in asynchronously — re-read when a snapshot lands.
-    ref.watch(repoRevisionProvider);
-    final sessions = ref
-        .watch(accountDataRepositoryProvider)
-        .readSessionHistory(app.storageId)
-        .reversed
-        .toList();
+    final sessions = watchSavedSessions(ref, app.storageId).reversed.toList();
     final jar = app.effectiveTipJar;
     final stripeAllUrl = (jar == null || jar.isDemo)
         ? null
@@ -352,21 +366,48 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
   // -------------------------------------------------------------- stats ---
 
+  /// Counts sets only, as [_statsNote] says. Sets in several currencies are
+  /// added up in the currency of the newest one.
   ({String allTime, String tips, String sessions, String avg}) _stats(
     List<LiveSession> sessions,
   ) {
     final currency = sessions.isNotEmpty
         ? sessions.first.currency
         : ref.read(appStateProvider).currency;
-    final total = sessions.fold(0, (sum, s) => sum + s.totalMinor);
-    final tips = sessions.fold(0, (sum, s) => sum + s.count);
+    final rates = ref.read(fxRatesProvider);
+    var total = 0;
+    var tips = 0;
+    var converted = false;
+    for (final s in sessions) {
+      if (s.count == 0) continue;
+      tips += s.count;
+      final sameCurrency = s.currency.toLowerCase() == currency.toLowerCase();
+      total += sameCurrency
+          ? s.totalMinor
+          : rates?.convertMinor(s.totalMinor, s.currency, currency) ?? 0;
+      converted = converted || !sameCurrency || s.isMixedCurrency;
+    }
     return (
-      allTime: formatAmount(total, currency),
+      allTime: formatAmount(total, currency, approximate: converted),
       tips: '$tips',
       sessions: '${sessions.length}',
-      avg: formatAmount(tips == 0 ? 0 : total ~/ tips, currency),
+      avg: formatAmount(
+        tips == 0 ? 0 : total ~/ tips,
+        currency,
+        approximate: converted,
+      ),
     );
   }
+
+  Widget _statsNote() => Text(
+    context.s.t('history.stats_note'),
+    style: TextStyle(
+      fontFamily: kFontBody,
+      fontSize: 12.5,
+      height: 1.4,
+      color: context.lt.textMuted,
+    ),
+  );
 
   // ------------------------------------------------------------- mobile ---
 
@@ -428,6 +469,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              _statsNote(),
               const SizedBox(height: 14),
               LtSegmented<_HistoryTab>(
                 values: _visibleTabs(relayTabs, showTips),
@@ -515,6 +558,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              _statsNote(),
               const SizedBox(height: 24),
               LtSegmented<_HistoryTab>(
                 values: _visibleTabs(relayTabs, showTips),
@@ -615,7 +660,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     }
     final line = _line();
     if (_tips.isEmpty && line != null) return [line];
-    if (_tips.isEmpty && !_loading) {
+    if (_tips.isEmpty && !_loading && !_hasMore) {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
@@ -636,13 +681,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
     if (_moreFailed) {
       widgets.add(_RetryMore(onTap: _loadMore));
-    } else if (_hasMore || _loading) {
+    } else if (_loading) {
       widgets.add(
         const Padding(
           padding: EdgeInsets.all(16),
           child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
         ),
       );
+    } else if (_hasMore) {
+      widgets.add(_LoadMore(onTap: _loadMore));
     }
     return widgets;
   }
@@ -858,6 +905,24 @@ class _RetryMore extends StatelessWidget {
       );
 }
 
+/// There is more, and the list does not go on by itself.
+class _LoadMore extends StatelessWidget {
+  const _LoadMore({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Center(
+          child: TextButton(
+            onPressed: onTap,
+            child: Text(context.s.t('history.load_more')),
+          ),
+        ),
+      );
+}
+
 /// Desktop tips table: FAN · MESSAGE · WHEN · AMOUNT · ↗ (Stripe link).
 class _TipsTable extends StatelessWidget {
   const _TipsTable({
@@ -932,7 +997,7 @@ class _TipsTable extends StatelessWidget {
             const _TableHeader(),
             Divider(height: 1, color: c.border),
             ?line,
-            if (tips.isEmpty && !loading && line == null)
+            if (tips.isEmpty && !loading && !hasMore && line == null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 child: Text(
@@ -960,16 +1025,8 @@ class _TipsTable extends StatelessWidget {
               )
             else if (moreFailed)
               _RetryMore(onTap: onLoadMore)
-            else if (hasMore && tips.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Center(
-                  child: TextButton(
-                    onPressed: onLoadMore,
-                    child: Text(context.s.t('history.load_more')),
-                  ),
-                ),
-              ),
+            else if (hasMore)
+              _LoadMore(onTap: onLoadMore),
           ],
         ],
       ),

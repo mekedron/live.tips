@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -18,6 +18,7 @@ import '../data/repository/firestore_repository.dart';
 import '../data/secure_store.dart';
 import '../domain/app_account.dart';
 import 'auth_providers.dart';
+import '../data/stripe/band_tip_reader.dart';
 import '../data/stripe/stripe_client.dart';
 import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
@@ -29,6 +30,7 @@ import '../domain/band_settings.dart';
 import '../domain/device_kind.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
+import '../domain/live_session.dart';
 import '../domain/relay_jar.dart';
 import '../domain/song_request_settings.dart';
 import '../domain/stripe_connection.dart';
@@ -835,8 +837,8 @@ class AppStateNotifier extends Notifier<AppState> {
       AccountsRegistry(accounts: state.accounts, activeId: state.accountId);
 
   /// Whether [repo] still has band [accountId]: neither the band was deleted
-  /// nor did its account leave this device. Writing to it otherwise would bring
-  /// the band back.
+  /// nor its account, nor has the account left this device. Writing to it
+  /// otherwise would bring the band back.
   ///
   /// What is saved after a wait for Stripe or the server names its band with
   /// these two, taken before the wait: by then the artist can have another one
@@ -844,8 +846,21 @@ class AppStateNotifier extends Notifier<AppState> {
   bool hasBand(AccountDataRepository repo, String accountId) =>
       ref.mounted &&
       (repo is! FirestoreRepository ||
-          ref.read(accountsDirectoryProvider).contains(repo.uid)) &&
+          ref.read(accountsDirectoryProvider).contains(repo.uid) &&
+              !ref.read(goneAccountsProvider).contains(repo.uid)) &&
       repo.listBands().any((band) => band.id == accountId);
+
+  /// Whether band [accountId] of [repo] is known to be deleted, alone or with
+  /// its account, so that nobody uses its links any more. A sign-out, running or
+  /// over, is no such thing: then [hasBand] may say no while the band stands.
+  bool bandDeleted(AccountDataRepository repo, String accountId) {
+    if (!ref.mounted) return false;
+    if (repo is FirestoreRepository) {
+      if (ref.read(goneAccountsProvider).contains(repo.uid)) return true;
+      if (!ref.read(accountsDirectoryProvider).contains(repo.uid)) return false;
+    }
+    return !repo.listBands().any((band) => band.id == accountId);
+  }
 
   /// Saves the key of a band without an account. The key of an account's band
   /// goes through [StripeKeyController.connect], which also tells the server
@@ -917,19 +932,47 @@ class AppStateNotifier extends Notifier<AppState> {
   /// the jar itself to local prefs. Like [connect], a real account must not
   /// inherit demo/test tips from earlier play. False, with nothing saved, when
   /// the band is gone ([hasBand]).
+  ///
+  /// It does not wait for a database that does not answer: other changes of the
+  /// band wait for this one ([StripeKeyController.changeTipPage]).
   Future<bool> setRelayJar(AccountDataRepository repo, String accountId,
-      RelayJar jar, String secret) async {
-    if (!hasBand(repo, accountId)) return false;
-    await repo.writeRelaySecret(accountId, secret);
-    await repo.saveRelayJar(accountId, jar);
-    await repo.purgeSimulatedData(accountId);
+          RelayJar jar, String secret) async =>
+      await giveRelayJar(repo, accountId, jar, secret) != null;
+
+  /// [setRelayJar], for a caller that has to know what became of it: `confirmed`
+  /// is the database's answer, whenever it comes. Null when the band is gone.
+  Future<({Future<void> confirmed})?> giveRelayJar(AccountDataRepository repo,
+      String accountId, RelayJar jar, String secret) async {
+    if (!hasBand(repo, accountId)) return null;
+    final secretSaved = repo.writeRelaySecret(accountId, secret);
+    await answeredSoon(secretSaved);
+    final jarSaved = repo.saveRelayJar(accountId, jar);
+    await answeredSoon(jarSaved);
+    await answeredSoon(repo.purgeSimulatedData(accountId));
     if (repo.listBands().any((b) => b.id == accountId && b.name.isEmpty)) {
-      await _renameInRegistry(repo, accountId, jar.artistName);
+      await answeredSoon(_renameInRegistry(repo, accountId, jar.artistName));
     }
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret, demo: false);
     }
-    return true;
+    return (confirmed: Future.wait([secretSaved, jarSaved])..ignore());
+  }
+
+  /// The band has [jar] again, after the database refused the one that was to
+  /// replace it. When it refuses this, too, it has [jar] still.
+  Future<void> putRelayJarBack(AccountDataRepository repo, String accountId,
+      RelayJar jar, String secret) async {
+    for (final write in [
+      () => repo.writeRelaySecret(accountId, secret),
+      () => repo.saveRelayJar(accountId, jar),
+    ]) {
+      try {
+        await answeredSoon(write());
+      } catch (_) {}
+    }
+    if (state.accountId == accountId) {
+      state = state.copyWith(relayJar: jar, relaySecret: secret);
+    }
   }
 
   /// Saves an edited relay jar (rename etc.) locally — the secret is
@@ -947,12 +990,13 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   /// Forgets the relay jar on this device. Deleting it on the relay itself
-  /// (network DELETE) is the caller's job.
+  /// (network DELETE) is the caller's job. Like [setRelayJar], it does not wait
+  /// for a database that does not answer.
   Future<void> clearRelayJar(
       AccountDataRepository repo, String accountId) async {
     if (!hasBand(repo, accountId)) return;
-    await repo.deleteRelaySecret(accountId);
-    await repo.clearRelayJar(accountId);
+    await answeredSoon(repo.deleteRelaySecret(accountId));
+    await answeredSoon(repo.clearRelayJar(accountId));
     await repo.clearRelayLinkReplaced(accountId);
     ref.read(relayLinkNoticeProvider.notifier).refresh();
     if (state.accountId != accountId) return;
@@ -1844,7 +1888,8 @@ final stripeRequestsProvider = Provider<StripeRequests?>((ref) {
 const kStripePatience = Duration(seconds: 8);
 
 /// What Stripe answered about the latest card tips. Without [tips] it could not
-/// be asked, for the reason [problem] when there is one.
+/// be asked, for the reason [problem] when there is one. With both, Stripe
+/// stopped answering on the way, and older tips may be missing.
 typedef LatestCardTips = ({List<Tip>? tips, StripeProblem? problem});
 
 /// Asks Stripe for the latest card tips of the open band, for Home. The same
@@ -1860,16 +1905,29 @@ final recentTipsProvider =
     return s.demo || (jar?.isDemo ?? true) ? null : jar!.paymentLinkId;
   }));
   if (requests == null || link == null) return (tips: null, problem: null);
+  final reader = BandTipReader(requests,
+      repo: () => ref.read(accountDataRepositoryProvider),
+      bandId: ref.read(appStateProvider).accountId,
+      patience: kStripePatience,
+      wanted: () => ref.mounted);
   LatestCardTips answer;
   try {
-    final page =
-        await requests.listTips(limit: 5, patience: kStripePatience);
-    answer = (tips: page.tips, problem: null);
+    await reader.readMore(5);
+    answer = (tips: reader.tips.take(5).toList(), problem: null);
   } catch (e) {
-    answer = (tips: null, problem: stripeProblemOf(e));
+    final read = ref.mounted ? reader.tips : const <Tip>[];
+    answer = (tips: read.isEmpty ? null : read, problem: stripeProblemOf(e));
   }
   if (ref.mounted) {
     ref.read(stripeKeyProvider.notifier).answered(requests, answer.problem);
+  }
+  if (ref.mounted && answer.tips != null) {
+    List<String> ids(Iterable<Tip> tips) => [for (final t in tips) t.id];
+    final shown = ids(answer.tips!);
+    // What is stored for another band can arrive after Stripe's answer.
+    ref.listen(repoRevisionProvider, (_, _) {
+      if (!listEquals(ids(reader.tips.take(5)), shown)) ref.invalidateSelf();
+    });
   }
   return answer;
 });
@@ -1950,6 +2008,20 @@ class FxRatesNotifier extends Notifier<FxRates?> {
 
 final fxRatesProvider =
     NotifierProvider<FxRatesNotifier, FxRates?>(FxRatesNotifier.new);
+
+/// The saved sets of [bandId], oldest first, with today's rates so that tips in
+/// another currency count. For a widget's build: it rebuilds when a cloud
+/// snapshot lands or the rates change.
+List<LiveSession> watchSavedSessions(WidgetRef ref, String bandId) {
+  ref.watch(repoRevisionProvider);
+  final rates = ref.watch(fxRatesProvider);
+  final sessions =
+      ref.watch(accountDataRepositoryProvider).readSessionHistory(bandId);
+  for (final session in sessions) {
+    session.fx = rates;
+  }
+  return sessions;
+}
 
 /// The old tip URL of the active band's auto-replaced tip page, or null
 /// when there's nothing to warn about. Home shows a "please reprint" card

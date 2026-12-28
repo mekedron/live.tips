@@ -52,7 +52,7 @@ import {
 } from "./stripe-store";
 import { recordTipNotification } from "./notifications";
 import { bumpQuota, db } from "./store";
-import { bumpJarRequestsForBand, routedTipRef, stripeTipWire } from "./tip-destination";
+import { bumpJarRequestsForBand, routedTipRef, stripeTipWire, unassigned } from "./tip-destination";
 import { isValidJarId } from "./validate";
 
 /** Events are a few KB; anything bigger than this is not one of ours. */
@@ -250,7 +250,9 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
   // subcollection or the band's relayTips archive. No cap and no TTL —
   // these are the artist's own history, not a consume-once queue; the
   // flood valve above stays the write bound.
-  const { ref: dest } = await routedTipRef(firestore, connection.uid, connection.bandId, mapped.id, now);
+  const { ref: dest, live } = await routedTipRef(firestore, connection.uid, connection.bandId, mapped.id, now);
+  const paidAtMs = Math.min(mapped.paidAtMs, now);
+  const wire = stripeTipWire(mapped.id, mapped.tip, now);
   const batch = firestore.batch();
 
   // Idempotency: the doc id IS the Stripe object id (cs_…/ch_…), and
@@ -260,7 +262,7 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
   // enough apart to resolve DIFFERENT destinations are the tombstone check's
   // job above; only near-simultaneous races reach create(), and those see
   // the same destination.)
-  batch.create(dest, stripeTipWire(mapped.id, mapped.tip, now));
+  batch.create(dest, live ? wire : unassigned(wire, paidAtMs));
 
   // The bell feed + push (notifications.ts) — every tip; the stage device
   // is skipped at fan-out. Riding THIS batch is what makes it exactly-once:
@@ -279,8 +281,11 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
   // as the tip, so either both land or neither. set(), not create() — when
   // two deliveries race past the check, the tip's create() is the arbiter
   // and the loser's whole batch no-ops as ALREADY_EXISTS. The sweep
-  // reclaims it once Stripe cannot redeliver anymore.
+  // reclaims it once Stripe cannot redeliver anymore. The tip itself only says
+  // when its checkout was opened, so the time of payment is kept here for
+  // settleSet (set-settle.ts).
   batch.set(tombstoneRef, {
+    paidAtMs,
     expiresAt: Timestamp.fromMillis(now + STRIPE_PROCESSED_TTL_MS),
   });
 

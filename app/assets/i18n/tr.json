@@ -85,6 +85,7 @@
   "history.stat_avg": "Ortalama bahşiş",
   "history.stat_sessions": "Oturumlar",
   "history.stat_tips": "Bahşişler",
+  "history.stats_note": "Burada yalnızca oturumlarındaki bahşişler sayılır.",
   "history.tab_sessions": "Oturumlar",
   "history.tab_tips": "Bahşişler",
   "history.tips_empty": "Henüz bahşiş yok — hepsi burada görünecek.",

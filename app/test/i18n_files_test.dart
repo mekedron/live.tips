@@ -40,6 +40,13 @@ void main() {
     });
   }
 
+  test('every language says that the totals in History count sets only', () {
+    for (final locale in kAppLocales) {
+      expect(read(locale.code)['history.stats_note'], isNotEmpty,
+          reason: locale.code);
+    }
+  });
+
   test('every text the code names is there', () {
     final named = RegExp(r"""\bs?\.?t\(\s*'([a-z_]+(?:\.[a-z0-9_]+)+)'""");
     final missing = <String>{

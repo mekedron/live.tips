@@ -85,6 +85,7 @@
   "history.stat_avg": "Snittdricks",
   "history.stat_sessions": "Sessioner",
   "history.stat_tips": "Dricksar",
+  "history.stats_note": "Här räknas bara dricks från dina sessioner.",
   "history.tab_sessions": "Sessioner",
   "history.tab_tips": "Dricks",
   "history.tips_empty": "Ingen dricks än — den dyker upp här.",

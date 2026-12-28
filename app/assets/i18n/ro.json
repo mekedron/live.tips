@@ -85,6 +85,7 @@
   "history.stat_avg": "Bacșiș mediu",
   "history.stat_sessions": "Sesiuni",
   "history.stat_tips": "Bacșișuri",
+  "history.stats_note": "Aici se numără doar bacșișurile din sesiunile tale.",
   "history.tab_sessions": "Sesiuni",
   "history.tab_tips": "Bacșișuri",
   "history.tips_empty": "Încă nu ai bacșișuri — toate vor apărea aici.",

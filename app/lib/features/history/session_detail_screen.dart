@@ -53,7 +53,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.lt;
-    final session = widget.session;
+    final session = widget.session..fx = ref.watch(fxRatesProvider);
     // The same pure helper the live Requests tab (and the fan-page publish)
     // builds on — grouping, titling and ranking are never reinvented here.
     // Empty for pre-#64 archives, requests-off sets and sets nobody

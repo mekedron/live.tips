@@ -329,6 +329,10 @@ void main() {
           'connectionId': 'conn_x',
           'endpointId': 'we_gone',
         });
+        w.liveTips.connections['conn_x'] = {
+          'links': <String>{},
+          'songs': <String>{},
+        };
         final phone = await w.device();
         await phone.secure.writeDeviceKey(StripeWorld.band, keyOf(isLive));
         await phone.container.read(appStateProvider.notifier).refreshStripe();
@@ -336,7 +340,9 @@ void main() {
         await pumpEventQueue();
         expect(phone.container.read(stripeKeyProvider), StripeCheckVerdict.unfit);
         expect(w.stripe.requests, isEmpty);
-        expect(w.liveTips.calls, isEmpty);
+        // Telling the server the band's links takes no key.
+        expect([for (final call in w.liveTips.calls) call.name],
+            ['stripeLinksSync']);
         expect(phone.app.stripeKeyTrouble, StripeKeyTrouble.unfit);
         expect(phone.app.usableKey, isNull);
         expect(phone.app.isTestMode, isLive,

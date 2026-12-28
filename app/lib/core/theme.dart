@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// live.tips 2.0 — warm paper neutrals, one coral accent, Outfit for
 /// headings & money, Noto Sans for body. Light + dark schemes; the live
@@ -197,6 +198,18 @@ TextTheme _textTheme(LtColors c) => TextTheme(
           weight: FontWeight.w700, letterSpacing: 1.2),
     );
 
+/// The phone's clock and battery, readable on a [background] of that
+/// brightness. Android reads the icon field, iOS the bar field. The navigation
+/// bar is left to the system.
+SystemUiOverlayStyle _statusBarStyle(Brightness background) =>
+    SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarBrightness: background,
+      statusBarIconBrightness: background == Brightness.light
+          ? Brightness.dark
+          : Brightness.light,
+    );
+
 ThemeData _buildTheme(LtColors c, Brightness brightness) {
   final scheme = ColorScheme(
     brightness: brightness,
@@ -254,6 +267,9 @@ ThemeData _buildTheme(LtColors c, Brightness brightness) {
       centerTitle: false,
       titleTextStyle: outfitStyle(18, c.text),
       iconTheme: IconThemeData(color: c.text, size: 24),
+      // Set here because an AppBar derives it from its own background, and
+      // reads a transparent one as black: white icons on a light screen.
+      systemOverlayStyle: _statusBarStyle(brightness),
     ),
     cardTheme: CardThemeData(
       color: c.card,
@@ -404,3 +420,31 @@ ThemeData _buildTheme(LtColors c, Brightness brightness) {
 ThemeData buildLightTheme() => _buildTheme(LtColors.light, Brightness.light);
 
 ThemeData buildDarkTheme() => _buildTheme(LtColors.dark, Brightness.dark);
+
+/// Colours the phone's clock and battery for the theme around it. The app
+/// mounts one above the navigator, so a screen without an AppBar does not keep
+/// the icons of the screen before it. The innermost one under the status bar wins.
+class StatusBarStyle extends StatelessWidget {
+  const StatusBarStyle({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).appBarTheme.systemOverlayStyle!,
+        child: child,
+      );
+}
+
+/// Forced dark regardless of the app's light/dark setting: the stage is meant
+/// to be read from a distance during a live performance, not to match the
+/// device's ambient chrome.
+class StageTheme extends StatelessWidget {
+  const StageTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Theme(data: buildDarkTheme(), child: StatusBarStyle(child: child));
+}
