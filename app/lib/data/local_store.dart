@@ -678,6 +678,13 @@ class LocalStore {
           if (other != uid) ...readStripeKeyBands(other),
       };
 
+  /// Whether an account has band [bandId] of the profile without one, too, as
+  /// far as this device knows: an upload that was cut off leaves it with both.
+  bool accountHasToo(String bandId) =>
+      (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
+      readStripeKeyAccounts()
+          .any((uid) => readStripeKeyBands(uid).contains(bandId));
+
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
     final known = readStripeKeyBands(uid);
     if (known.contains(bandId)) return;

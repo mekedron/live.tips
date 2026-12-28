@@ -2067,7 +2067,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// During a set nothing asks Stripe about an open disconnect.
   bool get _plays => ref.read(liveSessionProvider) != null;
 
-  static StripeBand _stripeHere(FirestoreRepository repo, String bandId) => (
+  static StripeBand _stripeHere(AccountDataRepository repo, String bandId) => (
         connection: repo.readStripeConnection(bandId),
         tipJar: repo.readTipJar(bandId),
         settings: repo.readBandSettings(bandId),
@@ -2265,23 +2265,26 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   /// What has to be removed at Stripe when [bandId] goes, together with the
-  /// key that can do it when this device has one.
+  /// key that can do it when this device has one. Without an account: nothing,
+  /// when an account has the band, too, and may use the same links.
   Future<StripeCleanUp> cleanUpFor(String bandId) async {
-    final repo = _repo;
+    final repo = ref.read(accountDataRepositoryProvider);
     final name = repo
-            ?.listBands()
+            .listBands()
             .where((band) => band.id == bandId)
             .firstOrNull
             ?.name ??
         '';
-    if (repo == null) {
+    if (repo is! FirestoreRepository &&
+        ((repo.readTipJar(bandId)?.isDemo ?? false) ||
+            ref.read(localStoreProvider).accountHasToo(bandId))) {
       return StripeCleanUp(
           requests: null, all: StripeLeftovers(bandName: name));
     }
     return _cleanUpOfBand(repo, bandId, name, _stripeHere(repo, bandId));
   }
 
-  Future<StripeCleanUp> _cleanUpOfBand(FirestoreRepository repo, String bandId,
+  Future<StripeCleanUp> _cleanUpOfBand(AccountDataRepository repo, String bandId,
       String name, StripeBand band) async {
     final (:connection, tipJar: jar, :settings) = band;
     if (connection != null && !connection.onDevices) {
