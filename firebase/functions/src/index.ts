@@ -29,6 +29,7 @@ import { IP_HASH_SALT, TURNSTILE_SECRET } from "./params";
 import { sendTestPushHandler, sendTipPushHandler } from "./notifications";
 import { scrubOldTipsHandler } from "./retention";
 import { mintSessionTokenHandler } from "./session-token";
+import { settleSetHandler } from "./set-settle";
 import {
   expireJarsHandler,
   sweepAccountDeletionsHandler,
@@ -138,6 +139,13 @@ export const stripeCatchUp = onCall({ cors: true, timeoutSeconds: 120 }, stripeC
 /** POST /stripe/webhook/:connectionId, via the Hosting rewrite. Public; the
  * per-connection Stripe signature is the authentication. */
 export const stripeWebhook = onRequest(stripeWebhookHandler);
+
+// ------------------------------------------------------------ sets and tips
+
+/** Puts tips that arrived while the artist's device was offline into the set
+ * that ran when they were paid (set-settle.ts). Longer than the default,
+ * because each tip is a transaction of its own. */
+export const settleSet = onCall({ cors: true, timeoutSeconds: 120 }, settleSetHandler);
 
 // ------------------------------------------------------------- notifications
 

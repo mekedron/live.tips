@@ -5,7 +5,8 @@
 /// THE LEDGER. users/{uid}/bands/{bandId}/stripeLedger/{stripe object id} says
 /// where the tip was stored. The tip and its entry are written in one
 /// transaction, and a tip with an entry is skipped. Entries never expire: a
-/// catch-up can bring a tip back after years. They hold no fan data.
+/// catch-up can bring a tip back after years. They hold no fan data. An entry
+/// also says when the tip was paid: the tip only says when its checkout opened.
 ///
 /// NOTHING IS OVERWRITTEN. A tip that already sits at its destination without
 /// an entry is kept as it is and only gets the entry. That is what protects
@@ -20,7 +21,8 @@
 /// added later has to go into the list as well, or it would be stored and
 /// invisible. The app stops listening a moment before it writes the list, so a
 /// tip stored in between is missing there too: whenever a stored tip comes by
-/// again, the list is checked and completed.
+/// again, the list is checked and completed. A tip that was paid after the end
+/// is not added: settleSet (set-settle.ts) takes it out of the set.
 ///
 /// A TAP carries no band, and Stripe reports it to every band on the same
 /// Stripe account (`accountTag`). chooseTapBand() names one of them, the same
@@ -54,6 +56,7 @@ import {
   SESSION_LEASE_STALE_MS,
   sessionTipRef,
   stripeTipWire,
+  unassigned,
 } from "./tip-destination";
 
 type Data = Record<string, unknown>;
@@ -94,7 +97,7 @@ export function isLedgerBuilt(doc: StripeConnectionDoc): boolean {
   return typeof doc.ledgerBuiltAtMs === "number" && doc.ledgerVersion === LEDGER_VERSION;
 }
 
-const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
+export const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
 const isEnded = (session: DocumentSnapshot): boolean => num(session.get("endedAt")) !== null;
 
@@ -304,7 +307,8 @@ export async function storeStripeTip(
       if (typeof sessionId === "string") {
         const setDoc = await tx.get(sessionRef(firestore, uid, bandId, sessionId));
         const copy = (await tx.get(sessionTipRef(firestore, uid, bandId, sessionId, id))).data() as Data | undefined;
-        const missing = isEnded(setDoc) ? lateTipUpdate(setDoc.data()!, copy ?? newWire, nowMs) : null;
+        const endMs = num(setDoc.get("endedAt"));
+        const missing = endMs !== null && paidAtMs <= endMs ? lateTipUpdate(setDoc.data()!, copy ?? newWire, nowMs) : null;
         if (missing !== null) tx.update(setDoc.ref, missing);
       }
       return { result: "duplicate" };
@@ -330,10 +334,11 @@ export async function storeStripeTip(
     const late = ended ? lateTipUpdate(setDoc.data()!, wire, nowMs) : null;
     const known = stored.exists || (ended && late === null);
 
-    if (!stored.exists) tx.create(dest, wire);
+    if (!stored.exists) tx.create(dest, set === null ? unassigned(wire, paidAtMs) : wire);
     if (late !== null) tx.update(setDoc!.ref, late);
     tx.set(ledgerRef(firestore, uid, bandId, id), {
       ...(set === null ? { place: "archive" } : { place: "session", sessionId: set.sessionId }),
+      paidAtMs,
       storedAtMs: nowMs,
     });
     if (known) return { result: "duplicate" };
@@ -372,7 +377,7 @@ const SESSIONS_PER_PAGE = 20;
 const TIPS_PER_PAGE = 300;
 
 /** A Stripe tip as it sits in a set or the archive; relay tips are not. */
-function isStripeTipId(id: unknown): id is string {
+export function isStripeTipId(id: unknown): id is string {
   return typeof id === "string" && /^(cs|ch)_[A-Za-z0-9_]{1,252}$/.test(id);
 }
 

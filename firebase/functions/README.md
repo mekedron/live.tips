@@ -105,12 +105,38 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   `stripeCatchUp` (callables, see Connections without a key) and
   `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the
   Hosting rewrite).
+- `settleSet {bandId, sessionId, deviceNowMs}` (auth, guests too) → `{ok, more}`,
+  see Tips that came while the device was offline.
 - Scheduled: `sweepPendingTips` (10 min — fan text at rest ≤ ~70 min; also
   sweeps the cloud accounts' expired `stripeTips`), `expireJars` (daily;
   unowned jars past expiresAt), `sweepRateLimits` (hourly), `sweepLinkCodes`
   (hourly; link codes past expiresAt), `scrubOldTips` (daily, see Retention).
 - Triggers: `bandDeleted` (see Deleting a band), `bandSecretsWritten` (see Keys
   that were synced in plaintext), `sendTipPush`.
+
+## Tips that came while the device was offline
+
+The server puts a tip into the set that `live/current` names as running, and
+otherwise into `relayTips` with `unassignedAtMs`, its time of payment. That mark
+means "no set yet". The app's own copies in `relayTips` do not have it.
+
+When the app is back online it calls `settleSet` (`src/set-settle.ts`). The
+start and end in the set's document decide, moved to the server's clock by
+`deviceNowMs` (a difference under 5 s is ignored):
+
+1. A set with an end that `live/current` still names as running is ended there.
+2. A marked tip paid during the set moves into it and loses the mark. A set
+   without an end adopts only while it runs.
+3. A tip that an ended set holds and does not list goes into its list.
+4. The same, but paid after the end: it moves to `relayTips` with the mark, and
+   the next set can adopt it.
+
+Each tip moves in one transaction that checks where it is, so a failure leaves
+it in one place and a second call changes nothing. One call moves up to 300
+tips; `more` asks for another. Card tips take their time of payment from
+`stripeLedger` or `processedEvents` (`paidAtMs`), because the tip itself says
+when its checkout was opened. Refusals have a reason: `no-band`, `no-set`,
+`account-deleted`. `unavailable` means try again.
 
 ## What the tip page tells a fan
 

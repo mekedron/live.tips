@@ -73,6 +73,19 @@ export function relayTipRef(
 }
 
 /**
+ * The mark "no set yet": when a tip was paid that the SERVER put into the
+ * band's archive because no set was running as far as it knew. settleSet
+ * (set-settle.ts) moves a marked tip into the set that covers this moment. The
+ * copies the app keeps in the archive carry no mark, and neither does a tip in
+ * a set. The app ignores the field.
+ */
+export const UNASSIGNED = "unassignedAtMs";
+
+export function unassigned(wire: Record<string, unknown>, paidAtMs: number): Record<string, unknown> {
+  return { ...wire, [UNASSIGNED]: paidAtMs };
+}
+
+/**
  * The sessionId of a set that is running for THIS band, or null. Pure — the
  * whole routing decision in one testable place. Everything on the doc is
  * treated as app-written but type-checked anyway (a malformed doc routes to

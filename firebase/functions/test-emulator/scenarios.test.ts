@@ -317,6 +317,68 @@ describe("one tip is stored once", () => {
   });
 });
 
+describe("settleSet: tips that came while the artist's device was offline", () => {
+  const settle = (set: string) => ok("settleSet", { bandId: A, sessionId: set, deviceNowMs: Date.now() });
+  const archived = (id: string) => data(`users/${uid}/bands/${A}/relayTips/${id}`);
+  const ledger = (id: string) => data(`users/${uid}/bands/${A}/stripeLedger/${id}`);
+
+  it("a running set adopts the marked tips paid since its start, once", async () => {
+    const hook = await connect(A);
+    for (const [id, paid] of [["cs_before", 20], ["cs_during", 5]] as const) {
+      expect((await deliver(hook, checkout(id, NOW - paid * MIN))).status).toBe(200);
+      expect(await archived(id)).toMatchObject({ unassignedAtMs: NOW - paid * MIN });
+    }
+    await startSet(A, "tonight", NOW - 10 * MIN);
+    // Two devices, or a call that is repeated while the first still runs.
+    await Promise.all([settle("tonight"), settle("tonight")]);
+    expect(await settle("tonight")).toEqual({ ok: true, more: false });
+    expect(await data(`users/${uid}/bands/${A}/sessions/tonight/tips/cs_during`)).not.toHaveProperty("unassignedAtMs");
+    expect(await archived("cs_during")).not.toHaveProperty("unassignedAtMs");
+    expect(await ledger("cs_during")).toMatchObject({ place: "session", sessionId: "tonight" });
+    expect(await copiesOf("cs_before")).toEqual(["band_a/archive"]);
+    expect(await archived("cs_before")).toHaveProperty("unassignedAtMs");
+  });
+
+  it("Stop and Go live without internet: each tip ends in the set it was paid in", async () => {
+    await startSet(A, "first", NOW - 30 * MIN);
+    const hook = await connect(A);
+    await deliver(hook, checkout("cs_first", NOW - 20 * MIN));
+    const late = Array.from({ length: 12 }, (_, i) => `cs_late${i}`);
+    for (const id of late) await deliver(hook, checkout(id, NOW - 5 * MIN));
+    expect(await copiesOf("cs_late0")).toEqual(["band_a/first"]);
+
+    await endedSet(A, "first", NOW - 30 * MIN, NOW - 10 * MIN); // live/current still names it as running
+    // Repeated calls and Stripe's redeliveries at the same moment.
+    await Promise.all([settle("first"), settle("first"), ...late.map((id) => deliver(hook, checkout(id, NOW - 5 * MIN)))]);
+    await settle("first");
+    expect(await listed(A, "first")).toEqual(["cs_first"]);
+    for (const id of late) {
+      expect(await copiesOf(id)).toEqual(["band_a/archive"]);
+      expect(await archived(id)).toMatchObject({ unassignedAtMs: NOW - 5 * MIN });
+      expect(await ledger(id)).toMatchObject({ place: "archive" });
+    }
+    expect(await data(`users/${uid}/live/current`)).toMatchObject({ active: false, endedAtMs: NOW - 10 * MIN });
+
+    await startSet(A, "second", NOW - 8 * MIN);
+    await Promise.all([settle("second"), settle("first")]);
+    expect(await count(`users/${uid}/bands/${A}/sessions/second/tips`)).toBe(late.length);
+    expect(await count(`users/${uid}/bands/${A}/sessions/first/tips`)).toBe(1);
+    expect(await listed(A, "first")).toEqual(["cs_first"]);
+  });
+
+  it("a guest may call; another account and a revoked session may not", async () => {
+    await startSet(A, "tonight", NOW - MIN);
+    const input = { bandId: A, sessionId: "tonight", deviceNowMs: Date.now() };
+    const guest = await signUp({});
+    expect((await call("settleSet", input, guest.token)).error?.details?.reason).toBe("no-band");
+    await db.doc(`users/${guest.uid}/bands/${A}`).set({ name: "G" });
+    await db.doc(`users/${guest.uid}/bands/${A}/sessions/tonight`).set({ startedAt: NOW, tips: [] });
+    expect((await call("settleSet", input, guest.token)).result).toEqual({ ok: true, more: false });
+    await db.doc(`users/${uid}/private/security`).set({ sessionsValidAfterMs: Date.now() + DAY });
+    expect((await call("settleSet", input)).error?.status).toBe("UNAUTHENTICATED");
+  });
+});
+
 describe("two bands on one Stripe account", () => {
   const both = async () => {
     const a = await connect(A);
