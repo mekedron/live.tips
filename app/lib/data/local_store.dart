@@ -109,6 +109,7 @@ class LocalStore {
   static const kBandSettingsBase = 'band_settings_v1';
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
+  static const kHadPaymentMethodBase = 'had_payment_method_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -146,6 +147,7 @@ class LocalStore {
     kBandSettingsBase,
     kTipsPresentedAtBase,
     kStripeDeviceStateBase,
+    kHadPaymentMethodBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -501,6 +503,19 @@ class LocalStore {
       _prefs.setStringList('cloud_upload_offered_v2_$uid',
           {...readCloudUploadOfferedBands(uid), ...bandIds}.toList());
 
+  /// Whether a payment method was disconnected from this band. It stays until
+  /// the band is deleted, so a band that was in use never reads as unfinished.
+  bool readHadPaymentMethod(String accountId) =>
+      _owned(accountId) &&
+      _prefs.containsKey(accountKey(kHadPaymentMethodBase, accountId));
+
+  /// Written before the jar under [jarBase] goes: a crash between the two must
+  /// not leave the band without either.
+  Future<void> _noteHadPaymentMethod(String accountId, String jarBase) async {
+    if (!_prefs.containsKey(accountKey(jarBase, accountId))) return;
+    await _prefs.setBool(accountKey(kHadPaymentMethodBase, accountId), true);
+  }
+
   // --- Tip jar ---
 
   TipJar? readTipJar(String accountId) {
@@ -522,6 +537,7 @@ class LocalStore {
 
   Future<void> clearTipJar(String accountId) async {
     if (!_owned(accountId)) return;
+    await _noteHadPaymentMethod(accountId, kTipJarBase);
     await _prefs.remove(accountKey(kTipJarBase, accountId));
   }
 
@@ -546,6 +562,7 @@ class LocalStore {
 
   Future<void> clearRelayJar(String accountId) async {
     if (!_owned(accountId)) return;
+    await _noteHadPaymentMethod(accountId, kRelayJarBase);
     await _prefs.remove(accountKey(kRelayJarBase, accountId));
     await _prefs.remove(accountKey(kRelaySeenAtBase, accountId));
   }
