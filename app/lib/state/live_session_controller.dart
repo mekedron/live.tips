@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/money.dart';
+import '../data/repository/account_data_repository.dart';
 import '../data/repository/firestore_repository.dart';
 import '../data/tip_channel.dart';
 import '../data/stripe/stripe_problem.dart';
@@ -283,6 +284,14 @@ class LiveSessionController extends Notifier<LiveState?> {
       _publisher?.onOpenChanged(session,
           resetQueue: mode == SessionStartMode.fresh);
     }
+    // While no device was in the set, nobody sent the size of a new vessel.
+    // An old copy of the settings must not have a say in it.
+    final now = ref.read(accountDataRepositoryProvider);
+    if (mode != SessionStartMode.fresh &&
+        runsOn(now) &&
+        (now as FirestoreRepository).accountSettingsConfirmed) {
+      fitVessel();
+    }
     return true;
   }
 
@@ -466,6 +475,20 @@ class LiveSessionController extends Notifier<LiveState?> {
     state = current.copyWith(session: current.session);
     _coordinator?.onCapacityEdited(current.session);
   }
+
+  /// Makes the set count with the size of the vessel on the stage.
+  void fitVessel() {
+    final session = state?.session;
+    if (session == null) return;
+    editCapacity(ref.read(appStateProvider).settings.stage.resolvedCapacityMinor(
+          goalMinor: session.goalMinor,
+          minorPerMajor: minorUnitsPerMajor(session.currency),
+        ));
+  }
+
+  /// Whether the running set belongs to the account that [repo] serves.
+  bool runsOn(AccountDataRepository repo) =>
+      state != null && repo is FirestoreRepository && repo.uid == _accountUid;
 
   /// A goal edit landed from another device (last-write-wins through the
   /// coordination doc). Echoes of our own edits arrive here too — equal

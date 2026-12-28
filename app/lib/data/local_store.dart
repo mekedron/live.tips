@@ -803,6 +803,16 @@ class LocalStore {
     return _setString(_kSettings, jsonEncode(_settingsToMap(settings, look)));
   }
 
+  static const _kRailWidth = 'rail_width_v1';
+
+  /// The width of the QR panel on this device, see [StageSettings.railWidth].
+  /// Null until the device has one of its own.
+  double? readRailWidth() => double.tryParse(_getString(_kRailWidth) ?? '');
+
+  Future<void> saveRailWidth(double width) async {
+    await _setString(_kRailWidth, '$width');
+  }
+
   static const _kHeldSettingsBase = 'settings_held_v1';
 
   /// A settings change of the account [uid] that this device could not save
