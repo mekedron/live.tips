@@ -4,13 +4,15 @@
  *   scene-<name>.js   one for each file named in src/stage3d/scenes/index.js
  *   vessel-<name>.js  one for each file named in src/stage3d/vessel-files/index.js
  *   index.html        only the version in its link to stage.js
+ * and stage_version.g.dart, the address under which the web app opens index.html.
  *
  * The files are COMMITTED so `flutter build` never needs node. Re-run
  * `npm run build` after changing anything under src/ and commit them all.
  * `npm run watch` rebuilds on save (pair with a static server + dev.html).
  *
  * Every file has a version, a hash of its content. stage.js holds the versions of its
- * scene and vessel files and takes no others; index.html holds the version of stage.js. So files of
+ * scene and vessel files and takes no others; index.html holds the version of
+ * stage.js, and the web app and the website ask for index.html by its version. So files of
  * two builds never run together (src/stage3d/scenes/files.js).
  */
 import * as esbuild from 'esbuild';
@@ -25,6 +27,7 @@ import { packGlb } from './pack.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, 'src', 'stage3d');
 const out = join(here, '..', 'app', 'assets', 'stage');
+const dart = join(here, '..', 'app', 'lib', 'features', 'live', 'stage', 'web_stage', 'stage_version.g.dart');
 
 const packedModels = {
   name: 'packed-models',
@@ -116,7 +119,16 @@ async function buildAll() {
   const page = await readFile(join(out, 'index.html'), 'utf8');
   const link = /<script src="stage\.js(\?v=\w+)?">/;
   if (!link.test(page)) throw new Error('index.html: no link to stage.js');
-  await writeFile(join(out, 'index.html'), page.replace(link, `<script src="stage.js?v=${versionOf(stage.text)}">`));
+  const newPage = page.replace(link, `<script src="stage.js?v=${versionOf(stage.text)}">`);
+  await writeFile(join(out, 'index.html'), newPage);
+  await writeFile(dart, `// GENERATED — do not edit by hand.
+// Regenerate after changing the stage: npm run build in renderer/
+library;
+
+/// The page of the stage in the web app. Its version follows the content of the
+/// stage, so a browser never opens an older stage that it kept.
+const kStageWebPage = 'assets/assets/stage/index.html?v=${versionOf(newPage)}';
+`);
   await Promise.all(Object.entries(written).map(([name, text]) => writeFile(join(out, name), text)));
   for (const f of await readdir(out)) if (/^(scene|vessel)-.*\.js$/.test(f) && !written[f]) await rm(join(out, f));
 

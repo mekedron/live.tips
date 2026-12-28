@@ -57,7 +57,8 @@ works everywhere without a fetch, also from `file://` in the app.
   seconds, and as soon as the connection is back.
 - **Two builds never mix:** every file has a version, a hash of its content. `stage.js`
   accepts only the files it was built with, and `index.html` asks for exactly its
-  `stage.js`.
+  `stage.js`. The web app opens `index.html` with a version too, `kStageWebPage` in
+  `stage_version.g.dart`, which the build writes. The website adds its own.
 - **A stage that is older than the server** gets only files of the other build. It refuses
   four of them, then it stops asking until something is chosen again.
 - **Without a connection:** the app has all files on the device. In the web app the stage
