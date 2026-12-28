@@ -12,6 +12,7 @@ import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/language_switcher.dart';
 import '../../widgets/lt_ui.dart';
+import '../stripe/stripe_clean_up_list.dart';
 import '../venue/venue_intro_screen.dart';
 import 'account_step_screen.dart';
 import 'onboarding_flow.dart';
@@ -122,6 +123,8 @@ class WelcomeScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          const StripeCleanUpCard(
+                              padding: EdgeInsets.only(bottom: 28)),
                           const Spacer(flex: 6),
                           Center(
                             child: Container(

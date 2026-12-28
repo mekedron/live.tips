@@ -16,6 +16,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
+import '../settings/songs_go_off_dialog.dart';
 import '../settings/stage_preview_screen.dart';
 import '../shell/app_shell.dart';
 import '../stripe/stripe_key_sheet.dart';
@@ -105,7 +106,13 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       setState(() => _error = context.s.t('setup.error_name_required'));
       return;
     }
-    if (ref.read(appStateProvider).accountId != _bandId) return;
+    final app = ref.read(appStateProvider);
+    if (app.accountId != _bandId) return;
+    if (app.songsGoOff(_currency) &&
+        !await confirmSongsGoOff(context, app.knownSongCurrency)) {
+      return;
+    }
+    if (!mounted || ref.read(appStateProvider).accountId != _bandId) return;
     // Not the shared one: that is closed as soon as another band is open.
     var requests = ref.read(stripeRequestsFactoryProvider)();
     if (requests == null) {
@@ -185,6 +192,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     final maker = _maker!;
     var requests = ref.read(stripeRequestsFactoryProvider)();
     var key = app.keyInUse;
+    Future<void>? songs;
     setState(() {
       _busy = true;
       _error = null;
@@ -192,7 +200,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     try {
       Future<bool>? given;
       if (requests != null) {
-        (:requests, :given) = await keys.giveTipLink(
+        (:requests, :given, :songs) = await keys.giveTipLink(
             requests, _repo, _bandId, jar,
             replaces: _previousJar, using: (now) => key = now);
       }
@@ -226,7 +234,9 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       if (mounted) setState(() => _error = text);
       return;
     } finally {
-      requests?.close();
+      // Their old links go off with the same client, and nobody waits for that.
+      unawaited((songs ?? Future<void>.value())
+          .whenComplete(() => requests?.close()));
       mounted ? setState(() => _busy = false) : maker.close();
     }
     if (thenOpen != null) {

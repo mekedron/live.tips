@@ -16,6 +16,18 @@ String webhooksDashboardUrl({required bool livemode}) =>
 String paymentLinksDashboardUrl({required bool livemode}) =>
     stripeDashboardPage('payment-links', livemode: livemode);
 
+
+/// One link or webhook, where the artist can switch it off or delete it.
+String paymentLinkDashboardUrl(String id, {required bool livemode}) =>
+    stripeDashboardPage('payment-links/$id', livemode: livemode);
+String webhookDashboardUrl(String id, {required bool livemode}) =>
+    stripeDashboardPage('webhooks/$id', livemode: livemode);
+
+/// The payment links whose names start with "Request —". Stripe does not
+/// document the search in the address; without it the page lists all links.
+String songLinksDashboardUrl({required bool livemode}) =>
+    stripeDashboardPage('payment-links?search=Request', livemode: livemode);
+
 String stripeDashboardPage(String page, {required bool livemode}) =>
     'https://dashboard.stripe.com/${livemode ? '' : 'test/'}$page';
 

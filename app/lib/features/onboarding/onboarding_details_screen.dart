@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../settings/songs_go_off_dialog.dart';
 import 'method_select_screen.dart';
 import 'onboarding_flow.dart';
 
@@ -100,6 +101,13 @@ class _OnboardingDetailsScreenState
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() => _error = context.s.t('onboarding.details.name_required'));
+      return;
+    }
+    final app = ref.read(appStateProvider);
+    if (!_pendingProfile &&
+        app.songsGoOff(_currency) &&
+        (!await confirmSongsGoOff(context, app.knownSongCurrency) ||
+            !mounted)) {
       return;
     }
     setState(() {
