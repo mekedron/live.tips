@@ -55,7 +55,7 @@ void main() {
       jar: _jar,
       secret: 's',
       client: client,
-      stripeUrl: 'https://buy.stripe.com/test_abc',
+      stripeLink: tipLink('https://buy.stripe.com/test_abc'),
       now: () => t0,
     );
 
@@ -146,7 +146,7 @@ void main() {
         jar: _jar,
         secret: 's',
         client: client,
-        stripeUrl: 'https://buy.stripe.com/test_abc',
+        stripeLink: tipLink('https://buy.stripe.com/test_abc'),
         onRelinked: (j, s, old) async {
           newJar = j;
           newSecret = s;

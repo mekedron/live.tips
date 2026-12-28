@@ -75,10 +75,10 @@ class _SuggestedAmountsScreenState
 
   Map<String, String> _limits() {
     final (:min, :max) = SuggestedAmounts.limits(_currency);
-    return {
-      'min': formatAmount(min, _currency),
-      'max': formatAmount(max, _currency),
-    };
+    // "€10,000" reads like ten euros where a comma marks the cents.
+    String plain(int amount) =>
+        formatAmount(amount, _currency).replaceAll(',', '');
+    return {'min': plain(min), 'max': plain(max)};
   }
 
   void _submit() {
@@ -140,7 +140,7 @@ class _SuggestedAmountsScreenState
             secret: secret!,
             artistName: page.artistName,
             message: page.message,
-            stripeUrl: link?.url,
+            stripeLink: link,
             suggestedAmounts: () => own,
           );
         }

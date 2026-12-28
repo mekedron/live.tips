@@ -24,10 +24,10 @@ import {
   type JarDoc,
 } from "./store";
 import { isValidBandId } from "./stripe-store";
-import { isValidJarId, validateProfile, validateRequestsConfig, validateRequestsQueue, validateRequestsStatuses, validateSuggestedAmounts } from "./validate";
+import { isValidJarId, validateProfile, validateRequestsConfig, validateRequestsQueue, validateRequestsStatuses, validateStripeLinkCurrency, validateSuggestedAmounts } from "./validate";
 
 import type { Firestore } from "firebase-admin/firestore";
-import type { SuggestedAmounts } from "./types";
+import type { JarProfile, StripeLinkCurrency, SuggestedAmounts } from "./types";
 
 export const TIP_URL_BASE = "https://tip.live.tips/t/";
 
@@ -100,6 +100,23 @@ function suggestedAmountsPatch(
   return { suggestedAmounts: amounts.value };
 }
 
+/**
+ * What the card link of [profile] takes, also sent beside the profile. It is
+ * kept with the address it is about: an old app that puts another link on the
+ * page sends no currency, and the kept one stops counting by itself.
+ */
+function stripeLinkPatch(
+  data: Record<string, unknown>,
+  profile: JarProfile,
+): { stripeLink?: StripeLinkCurrency } {
+  const raw = data["stripeLinkCurrency"];
+  const url = profile.methods.stripeUrl;
+  if (raw === undefined || url === undefined) return {};
+  const currency = validateStripeLinkCurrency(raw);
+  if (!currency.ok) throw new HttpsError("invalid-argument", currency.error);
+  return { stripeLink: { url, currency: currency.value } };
+}
+
 // ---------------------------------------------------------------------------
 
 export async function createJarHandler(
@@ -114,7 +131,7 @@ export async function createJarHandler(
   }
   const profile = validateProfile(profileRaw as Record<string, unknown>);
   if (!profile.ok) throw new HttpsError("invalid-argument", profile.error);
-  const amounts = suggestedAmountsPatch(data);
+  const beside = { ...suggestedAmountsPatch(data), ...stripeLinkPatch(data, profile.value) };
   const owned = data["owned"] === true;
 
   // Fails closed on a missing salt: the quota key is a salted hash of the
@@ -149,7 +166,7 @@ export async function createJarHandler(
 
   const jar: JarDoc = {
     profile: profile.value,
-    ...amounts,
+    ...beside,
     // ownerUid stays null unless the app explicitly claims ownership; a
     // reader uid alone must not pin the jar to an account's lifetime.
     ownerUid: owned ? uid : null,
@@ -249,7 +266,7 @@ export async function updateJarProfileHandler(request: CallableRequest): Promise
   }
   const profile = validateProfile(profileRaw as Record<string, unknown>);
   if (!profile.ok) throw new HttpsError("invalid-argument", profile.error);
-  const amounts = suggestedAmountsPatch(data);
+  const beside = { ...suggestedAmountsPatch(data), ...stripeLinkPatch(data, profile.value) };
 
   const { viaSecret } = await authorizeJar(jarId, uid, data["secret"]);
   // Owner-uid path rides only the Firebase session, which onCall accepts for
@@ -260,7 +277,7 @@ export async function updateJarProfileHandler(request: CallableRequest): Promise
   const now = Date.now();
   await jarRef(db(), jarId).update({
     profile: profile.value,
-    ...amounts,
+    ...beside,
     lastSeenDay: Math.floor(now / DAY_MS),
     expiresAt: expiryTimestamp(now),
   });

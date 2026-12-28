@@ -14,7 +14,7 @@ import {
 } from "firebase-admin/firestore";
 import { sha256Hex } from "./auth";
 import type { LinkCodeStatus } from "./linkcodes";
-import type { JarProfile, RequestsConfig, RequestsLive, SuggestedAmounts, TipRequest } from "./types";
+import type { JarProfile, RequestsConfig, RequestsLive, StripeLinkCurrency, SuggestedAmounts, TipRequest } from "./types";
 
 export const DAY_MS = 86_400_000;
 export const EXPIRE_DAYS = 90;
@@ -126,6 +126,9 @@ export interface JarDoc {
   /** The artist's own buttons. Written by createJar and updateJarProfile, and
    * only when the app names them; null or absent means the usual amounts. */
   suggestedAmounts?: SuggestedAmounts | null;
+  /** Written with the profile when the app names the currency. Absent on pages
+   * that only older apps have saved: their card button shows no amount. */
+  stripeLink?: StripeLinkCurrency;
   /**
    * Song requests (#64), both DELIBERATE SIBLINGS of `profile`: the profile
    * is wholesale-replaced by createJar/updateJarProfile and the app's daily

@@ -187,7 +187,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
             artistName: StripeKeyController.nameOf(repo, app.accountId),
             currency: link?.currency ?? app.currency,
             message: link?.thankYouMessage,
-            stripeUrl: link?.url,
+            stripeLink: link,
             revolutUsername: values[TipMethod.revolut],
             mobilepayBoxId: values[TipMethod.mobilepay],
             monzoUsername: values[TipMethod.monzo],
@@ -233,7 +233,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
           secret: secret!,
           artistName: page.artistName,
           message: page.message,
-          stripeUrl: link?.url,
+          stripeLink: link,
         );
         await answeredSoon(
             notifier.updateRelayJarLocal(repo, app.accountId, updated));

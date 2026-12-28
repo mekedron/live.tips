@@ -105,6 +105,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       routed: isRouted(jar),
       url: `${TIP_URL_BASE}${jarId}`,
       suggestedAmounts: jar.suggestedAmounts,
+      stripeLink: jar.stripeLink,
     });
     sendHtml(res, page, 200);
     return;

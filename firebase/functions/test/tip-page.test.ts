@@ -194,17 +194,55 @@ describe("the suggested amounts", () => {
     expect(p.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
   });
 
-  it("the card button takes the amount to Stripe, which asked for it again before", () => {
-    const p = page(all, { currency: "eur", amounts: [150, 250, 2000] });
-    expect(p.cta.textContent).toBe("Pay 2.50 € with card →");
-    p.cta.click();
-    p.tap("Other");
-    expect(p.cta.textContent).toBe("Pay with card →");
-    p.cta.click();
-    expect(p.opened).toEqual([
-      "https://buy.stripe.com/abc123?prefilled_amount=250",
-      "https://buy.stripe.com/abc123",
-    ]);
+  describe("on the card button", () => {
+    const URL = "https://buy.stripe.com/abc123";
+    const card = (currency: string, amounts: number[], stripeLink?: TipPageContext["stripeLink"]) =>
+      openPage(renderTipPage({ ...all, currency }, "k", undefined, undefined, {
+        routed: false, url: PAGE_URL, suggestedAmounts: { currency, amounts }, stripeLink,
+      }));
+
+    it("go to Stripe, which asked for them again before", () => {
+      const p = card("eur", [150, 250, 2000], { url: URL, currency: "eur" });
+      expect(p.cta.textContent).toBe("Pay 2.50 € with card →");
+      p.cta.click();
+      p.tap("Other");
+      expect(p.cta.textContent).toBe("Pay with card →");
+      p.cta.click();
+      expect(p.opened).toEqual([`${URL}?prefilled_amount=250`, URL]);
+    });
+
+    it("stay away from a link that may take another currency", () => {
+      const cases: Record<string, TipPageContext["stripeLink"]> = {
+        "a new link in another currency": { url: URL, currency: "eur" },
+        "an old app has put another link there": { url: "https://buy.stripe.com/before", currency: "sek" },
+        "a page that no new app has saved yet": undefined,
+      };
+      for (const [what, stripeLink] of Object.entries(cases)) {
+        const p = card("sek", [2000, 5000, 10_000], stripeLink);
+        expect(p.cta.textContent, what).toBe("Pay with card →");
+        p.cta.click();
+        expect(p.opened, what).toEqual([URL]);
+        p.choose("revolut");
+        expect(p.cta.textContent, what).toBe("Tip 50 kr with Revolut →");
+      }
+    });
+
+    it("are not promised below what Stripe accepts", () => {
+      const p = card("czk", [500, 1700, 1800], { url: URL, currency: "czk" });
+      p.tap("5 Kč");
+      p.cta.click();
+      p.tap("17 Kč");
+      expect(p.cta.textContent).toBe("Pay with card →");
+      p.tap("18 Kč");
+      expect(p.cta.textContent).toBe("Pay 18 Kč with card →");
+      p.cta.click();
+      expect(p.opened).toEqual([URL, `${URL}?prefilled_amount=1800`]);
+    });
+
+    it("are not promised in a currency whose minimum is not known", () => {
+      expect(card("isk", [50_000, 60_000, 70_000], { url: URL, currency: "isk" }).cta.textContent)
+        .toBe("Pay with card →");
+    });
   });
 });
 

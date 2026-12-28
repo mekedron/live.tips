@@ -156,7 +156,7 @@ void main() {
         (tester) async {
       final t = await _pump(tester, page: _page(), link: _link);
       expect([for (var i = 0; i < 3; i++) _field(tester, i)], ['2', '5', '10']);
-      expect(find.text('Each amount can be from €1 to €10,000.'),
+      expect(find.text('Each amount can be from €1 to €10000.'),
           findsOneWidget);
 
       await _type(tester, ['15', '2,50', '7']);
@@ -170,7 +170,18 @@ void main() {
       // The page keeps its card button: the profile is replaced as a whole.
       expect(((args['profile'] as Map)['methods'] as Map)['stripeUrl'],
           _link.url);
+      expect(args['stripeLinkCurrency'], 'eur');
       expect(t.store.readBandSettings(kTestAccountId).suggestedAmounts, _own);
+    });
+
+    testWidgets('says what the card link takes, not what the page is in',
+        (tester) async {
+      final t = await _pump(tester,
+          page: _page(currency: 'sek'), link: _link);
+      await _type(tester, ['20', '50', '100']);
+      final args = t.backend.argsFor('updateJarProfile');
+      expect((args['profile'] as Map)['currency'], 'sek');
+      expect(args['stripeLinkCurrency'], 'eur');
     });
 
     testWidgets('says what is wrong next to the field and sends nothing',
@@ -179,7 +190,7 @@ void main() {
       await _type(tester, ['0.50', '7', '7']);
       expect(
           find.text(
-              'Enter an amount from €1 to €10,000, for example 2.50.'),
+              'Enter an amount from €1 to €10000, for example 2.50.'),
           findsOneWidget);
       expect(find.text('Choose three different amounts.'), findsOneWidget);
       expect(t.backend.calls, isEmpty);
@@ -191,7 +202,7 @@ void main() {
       final t = await _pump(tester, page: _page(currency: 'jpy'));
       await _type(tester, ['300', '2.5', '900']);
       expect(
-          find.text('Enter a whole number from ¥1 to ¥10,000, without a comma '
+          find.text('Enter a whole number from ¥1 to ¥10000, without a comma '
               'or a point.'),
           findsOneWidget);
       expect(t.backend.calls, isEmpty);
@@ -294,13 +305,25 @@ void main() {
         ),
       );
       expect(t.backend.names, ['updateJarProfile', 'createJar']);
-      // The daily check itself leaves the page's amounts alone.
-      expect(
-          t.backend
-              .argsFor('updateJarProfile')
-              .containsKey('suggestedAmounts'),
-          isFalse);
       expect(t.backend.argsFor('createJar')['suggestedAmounts'], _own.toJson());
+    });
+
+    testWidgets('to the page with the daily check, when a save did not reach it',
+        (tester) async {
+      for (final own in [_own, null]) {
+        final t = await _pump(
+          tester,
+          page: _page(),
+          link: _link.copyWith(currency: 'sek'),
+          band: BandSettings(suggestedAmounts: own),
+          home: RelayKeepalive(key: UniqueKey(), child: const SizedBox()),
+        );
+        final args = t.backend.argsFor('updateJarProfile');
+        expect(args.containsKey('suggestedAmounts'), isTrue);
+        expect(args['suggestedAmounts'], own?.toJson());
+        expect(args['stripeLinkCurrency'], 'sek');
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('to the first page, made by adding a payment method',
@@ -316,6 +339,30 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(t.backend.argsFor('createJar')['suggestedAmounts'], _own.toJson());
+    });
+
+    testWidgets('and a new tip link in another currency says so to the page',
+        (tester) async {
+      late WidgetRef ref;
+      final t = await _pump(
+        tester,
+        page: _page(),
+        link: _link.copyWith(
+            url: 'https://buy.stripe.com/test_yen', currency: 'jpy'),
+        home: Consumer(builder: (_, r, _) {
+          ref = r;
+          return const SizedBox();
+        }),
+      );
+      await tester.runAsync(() => ref
+          .read(stripeKeyProvider.notifier)
+          .followTipLink(
+              ref.read(accountDataRepositoryProvider), kTestAccountId));
+      final args = t.backend.argsFor('updateJarProfile');
+      expect(((args['profile'] as Map)['methods'] as Map)['stripeUrl'],
+          'https://buy.stripe.com/test_yen');
+      expect(args['stripeLinkCurrency'], 'jpy');
+      expect(args.containsKey('suggestedAmounts'), isFalse);
     });
 
     testWidgets('to the page made by "New tip page link"', (tester) async {

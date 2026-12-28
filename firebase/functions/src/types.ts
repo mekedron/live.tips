@@ -26,6 +26,16 @@ export interface SuggestedAmounts {
   amounts: number[];
 }
 
+/**
+ * Which currency a card link takes, kept with the address it is about. It
+ * counts only while the page still has exactly this link.
+ */
+export interface StripeLinkCurrency {
+  url: string;
+  /** Lowercase ISO-4217. */
+  currency: string;
+}
+
 export type TipMethod = "revolut" | "mobilepay" | "monzo";
 
 /** What the tip form submits (after validation). */

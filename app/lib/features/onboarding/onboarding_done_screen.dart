@@ -89,7 +89,7 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
             message:
                 draft.thankYouMessage.isEmpty ? null : draft.thankYouMessage,
             currency: link?.currency ?? draft.currency,
-            stripeUrl: link?.url,
+            stripeLink: link,
             revolutUsername: revolut,
             mobilepayBoxId: mobilepay,
             monzoUsername: monzo,

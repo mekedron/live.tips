@@ -273,6 +273,8 @@ void main() {
     final sent = s.pages.last.args['profile'] as Map;
     expect(sent['artistName'], 'New Name', reason: at);
     expect((sent['methods'] as Map)['stripeUrl'], jar['url'], reason: at);
+    expect(s.pages.last.args['stripeLinkCurrency'], jar['currency'],
+        reason: at);
   }
 
   for (final currency in [true, false]) {

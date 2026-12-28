@@ -183,6 +183,13 @@ export function validateProfile(body: Record<string, unknown>): Result<JarProfil
   return { ok: true, value: { artistName: artistName.value, message: message.value, currency, methods } };
 }
 
+export function validateStripeLinkCurrency(raw: unknown): Result<string> {
+  if (typeof raw !== "string" || !CURRENCY.test(raw)) {
+    return err(422, "stripeLinkCurrency must be a 3-letter code");
+  }
+  return { ok: true, value: raw };
+}
+
 const SUGGESTED_AMOUNTS_KEYS = ["currency", "amounts"] as const;
 
 /**

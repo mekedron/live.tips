@@ -15,7 +15,7 @@ import { bareMethodUrl } from "./deeplinks";
 import { html, raw, SafeHtml } from "./html";
 import { methodCurrency, TIP_METHODS } from "./methods";
 import { amountBounds, escapeHtml, ZERO_DECIMAL } from "./validate";
-import type { JarProfile, RequestsConfig, RequestsLive, SuggestedAmounts } from "./types";
+import type { JarProfile, RequestsConfig, RequestsLive, StripeLinkCurrency, SuggestedAmounts } from "./types";
 
 /** Static — never interpolate into this string (it is hashed for CSP). */
 const INLINE_SCRIPT = `(function () {
@@ -130,13 +130,19 @@ const INLINE_SCRIPT = `(function () {
     if (!isFinite(a) || a < current.min || a > current.max) return null;
     return a;
   }
+  // What Stripe is asked to fill in. Null when the link takes another currency
+  // or Stripe would drop the amount: the button must not promise it then.
+  function cardAmount() {
+    var a = parseAmount();
+    return a !== null && current.cardMin !== null && a >= current.cardMin ? a : null;
+  }
   function sizeAmount() {
     var len = amountEl.value.length || String(amountEl.placeholder).length || 1;
     amountEl.style.width = (len + 0.5) + 'ch';
   }
   function updateCta() {
     if (!current) return;
-    var a = parseAmount();
+    var a = isCard ? cardAmount() : parseAmount();
     if (isCard) {
       ctaEl.textContent = a !== null ? 'Pay ' + money(a, current) + ' with card →' : 'Pay with card →';
       return;
@@ -207,8 +213,8 @@ const INLINE_SCRIPT = `(function () {
       hide(tipErrEl);
       if (isCard) {
         // Stripe fills the amount in; the fan can still change it there.
-        var cardAmount = parseAmount();
-        openStripe(cardHref + (cardAmount !== null ? '?prefilled_amount=' + cardAmount : ''));
+        var a = cardAmount();
+        openStripe(cardHref + (a !== null ? '?prefilled_amount=' + a : ''));
         return;
       }
       if (parseAmount() === null) {
@@ -716,6 +722,32 @@ function pricing(currency: string, own?: SuggestedAmounts | null) {
 type Pricing = ReturnType<typeof pricing>;
 
 /**
+ * The smallest amounts, in minor units, that Stripe fills in on a card link.
+ *
+ * Stripe ignores an amount below its minimum charge
+ * (https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts), and
+ * a charge that is converted for the payout has to reach the minimum of the
+ * PAYOUT currency. This page does not know that one, so each value is at least
+ * the documented minimum and worth about 0.65 € or more, which is above the
+ * minimum of every payout currency in Stripe's list. A currency that is not
+ * here gets no amount.
+ */
+const CARD_MIN: Record<string, number> = {
+  eur: 100, usd: 100, gbp: 100, chf: 100, sgd: 100,
+  cad: 150, aud: 150, nzd: 150,
+  pln: 300, ils: 300, aed: 300, ron: 400, brl: 500, dkk: 500,
+  hkd: 700, sek: 800, nok: 900, mxn: 1500, czk: 1800, inr: 7000, huf: 25_000,
+  jpy: 120,
+};
+
+/** Null: the card button works without an amount. Only a link known to take
+ * the page's currency gets one, or 5 € would become 5 kr at Stripe. */
+function cardMin(profile: JarProfile, link: StripeLinkCurrency | undefined): number | null {
+  const known = link !== undefined && link.url === profile.methods.stripeUrl && link.currency === profile.currency;
+  return known ? CARD_MIN[profile.currency] ?? null : null;
+}
+
+/**
  * Minor units → human string ("3", "5.50", or "500" on a zero-decimal
  * currency). The inline script carries the same logic so a queue poll repaints
  * a standing into exactly the server-rendered string.
@@ -806,6 +838,7 @@ export interface TipPageContext {
   routed: boolean;
   url: string;
   suggestedAmounts?: SuggestedAmounts | null;
+  stripeLink?: StripeLinkCurrency;
 }
 
 /**
@@ -844,8 +877,10 @@ export function renderTipPage(
 
   const offered = TIP_METHODS.filter((m) => bareMethodUrl(profile, m) !== null);
   const priced = offered.map((m) => ({ method: m, price: pricing(methodCurrency(m, currency), own) }));
-  const methodPricing: Record<string, Pricing> = Object.fromEntries(priced.map((p) => [p.method, p.price]));
-  if (profile.methods.stripeUrl) methodPricing["card"] = initial;
+  const methodPricing: Record<string, Pricing & { cardMin?: number | null }> = Object.fromEntries(priced.map((p) => [p.method, p.price]));
+  if (profile.methods.stripeUrl) {
+    methodPricing["card"] = { ...initial, cardMin: cardMin(profile, context.stripeLink) };
+  }
 
   const methodRows: SafeHtml[] = [];
   if (profile.methods.stripeUrl) {

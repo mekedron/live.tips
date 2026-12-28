@@ -291,6 +291,46 @@ describe("the artist's suggested amounts live beside the profile", () => {
   });
 });
 
+describe("the currency of the card link lives beside the profile, with its address", () => {
+  const withLink = (stripeUrl: string) => ({ ...PROFILE, methods: { ...PROFILE.methods, stripeUrl } });
+  const ONE = "https://buy.stripe.com/one";
+  const TWO = "https://buy.stripe.com/two";
+  const update = (profile: object, extra: Record<string, unknown> = {}) =>
+    updateJarProfileHandler(signedIn(OWNER, { jarId: JAR_ID, profile, ...extra }, nowSec()));
+  const stored = () => docs.get(`jars/${JAR_ID}`)!["stripeLink"];
+
+  it("is kept by a save of an old app, about the link it was sent with", async () => {
+    seedOwnedJar();
+    await update(withLink(ONE), { stripeLinkCurrency: "eur" });
+    expect(stored()).toEqual({ url: ONE, currency: "eur" });
+    // The old app puts another link there and cannot say what it takes.
+    await update(withLink(TWO));
+    expect(stored()).toEqual({ url: ONE, currency: "eur" });
+    await update(withLink(TWO), { stripeLinkCurrency: "jpy" });
+    expect(stored()).toEqual({ url: TWO, currency: "jpy" });
+  });
+
+  it("is on a new page from the start, and only with a link", async () => {
+    const create = async (profile: object) => {
+      const { jarId } = await createJarHandler(
+        signedIn(OWNER, { profile, stripeLinkCurrency: "sek" }, nowSec()));
+      return docs.get(`jars/${jarId}`)!;
+    };
+    expect((await create(withLink(ONE)))["stripeLink"]).toEqual({ url: ONE, currency: "sek" });
+    expect(await create(PROFILE)).not.toHaveProperty("stripeLink");
+  });
+
+  it("anything but a currency code is refused and changes nothing", async () => {
+    seedOwnedJar();
+    const before = structuredClone(docs.get(`jars/${JAR_ID}`));
+    for (const stripeLinkCurrency of ["EUR", "euro", "", 5, null, { url: ONE }]) {
+      await expect(update(withLink(ONE), { stripeLinkCurrency }))
+        .rejects.toMatchObject({ code: "invalid-argument" });
+    }
+    expect(docs.get(`jars/${JAR_ID}`)).toEqual(before);
+  });
+});
+
 describe("createJar and a deleted account", () => {
   it("makes no page while the note of the deletion stands", async () => {
     docs.set(`accountDeletions/${OWNER}`, { uid: OWNER, completedAtMs: Date.now() });
