@@ -7,6 +7,152 @@ import 'news.dart';
 
 const List<NewsEntry> kNews = [
   NewsEntry(
+    id: "jar-fits-currency",
+    date: "2026-12-28",
+    text: {
+      "en": NewsText(
+        title: "Your jar no longer fills up too soon",
+        body: [
+          "In some currencies, for example forint and yen, one small tip filled the whole jar. Now every vessel fits your currency: a beer mug is full at 40,000 forint instead of 100.",
+          "An amount you set yourself stays as it is. You can change it in “{home.stage_look}” under “{settings.stage.capacity_title}”.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Dein Glas ist nicht mehr zu früh voll",
+        body: [
+          "In manchen Währungen, zum Beispiel Forint und Yen, füllte ein kleines Trinkgeld schon das ganze Glas. Jetzt passt jedes Gefäß zu deiner Währung: Ein Bierkrug ist bei 40.000 Forint voll statt bei 100.",
+          "Ein Betrag, den du selbst eingestellt hast, bleibt, wie er ist. Du kannst ihn in „{home.stage_look}“ unter „{settings.stage.capacity_title}“ ändern.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Votre pot ne se remplit plus trop vite",
+        body: [
+          "Dans certaines devises, par exemple le forint et le yen, un seul petit pourboire remplissait tout le pot. Maintenant, chaque récipient est adapté à votre devise : une chope de bière est pleine à 40 000 forints au lieu de 100.",
+          "Un montant que vous avez réglé vous-même ne change pas. Vous pouvez le modifier dans « {home.stage_look} », sous « {settings.stage.capacity_title} ».",
+        ],
+      ),
+      "es": NewsText(
+        title: "Tu bote ya no se llena demasiado pronto",
+        body: [
+          "En algunas monedas, por ejemplo el forinto y el yen, una sola propina pequeña llenaba todo el bote. Ahora cada recipiente se adapta a tu moneda: una jarra de cerveza se llena con 40.000 forintos en lugar de 100.",
+          "El importe que hayas puesto tú no cambia. Puedes modificarlo en «{home.stage_look}», en «{settings.stage.capacity_title}».",
+        ],
+      ),
+      "it": NewsText(
+        title: "Il tuo barattolo non si riempie più troppo presto",
+        body: [
+          "In alcune valute, per esempio il fiorino ungherese e lo yen, bastava una piccola mancia per riempire tutto il barattolo. Ora ogni recipiente è adatto alla tua valuta: un boccale di birra è pieno con 40.000 fiorini invece di 100.",
+          "Un importo che hai impostato tu resta com’è. Puoi cambiarlo in «{home.stage_look}», alla voce «{settings.stage.capacity_title}».",
+        ],
+      ),
+      "pt": NewsText(
+        title: "O teu frasco já não enche demasiado cedo",
+        body: [
+          "Em algumas moedas, por exemplo o florim húngaro e o iene, uma só gorjeta pequena enchia o frasco todo. Agora cada recipiente é adequado à tua moeda: uma caneca de cerveja fica cheia com 40.000 florins em vez de 100.",
+          "Um valor que tu definiste fica como está. Podes mudá-lo em «{home.stage_look}», em «{settings.stage.capacity_title}».",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Je pot is niet meer te snel vol",
+        body: [
+          "In sommige valuta, bijvoorbeeld de forint en de yen, vulde één kleine fooi al de hele pot. Nu past elke pot bij je valuta: een bierpul is vol bij 40.000 forint in plaats van 100.",
+          "Een bedrag dat je zelf hebt ingesteld, blijft zoals het is. Je kunt het wijzigen in ‘{home.stage_look}’ onder ‘{settings.stage.capacity_title}’.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Twój słoik nie zapełnia się już za szybko",
+        body: [
+          "W niektórych walutach, na przykład w forintach i jenach, jeden mały napiwek zapełniał cały słoik. Teraz każde naczynie pasuje do twojej waluty: kufel jest pełny przy 40 000 forintów zamiast 100.",
+          "Kwota ustawiona przez ciebie zostaje bez zmian. Możesz ją zmienić w „{home.stage_look}”, w „{settings.stage.capacity_title}”.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Ваша банка більше не наповнюється зарано",
+        body: [
+          "У деяких валютах, наприклад у форинтах і єнах, одні невеликі чайові наповнювали всю банку. Тепер кожна посудина відповідає вашій валюті: кухоль пива повний при 40 000 форинтів замість 100.",
+          "Сума, яку ви задали самі, не змінюється. Її можна змінити в «{home.stage_look}», у «{settings.stage.capacity_title}».",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Tvoje sklenice už není plná moc brzy",
+        body: [
+          "V některých měnách, například ve forintech a jenech, naplnilo celou sklenici jedno malé spropitné. Teď každá nádoba odpovídá tvé měně: hrnek je plný při 40 000 forintech místo 100.",
+          "Částka, kterou máš nastavenou podle sebe, zůstává stejná. Změnit ji můžeš v „{home.stage_look}“, v „{settings.stage.capacity_title}“.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "Az üveged már nem telik meg túl korán",
+        body: [
+          "Néhány pénznemben, például forintban és jenben, egyetlen kis borravaló megtöltötte az egész üveget. Mostantól minden edény illik a pénznemedhez: a söröskorsó 100 helyett 40 000 forintnál telik meg.",
+          "A saját magad által beállított összeg nem változik. Itt módosíthatod: „{home.stage_look}”, „{settings.stage.capacity_title}”.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Borcanul tău nu se mai umple prea repede",
+        body: [
+          "În unele monede, de exemplu în forinți și yeni, un singur bacșiș mic umplea tot borcanul. Acum fiecare recipient se potrivește cu moneda ta: o cană de bere este plină la 40.000 de forinți în loc de 100.",
+          "O sumă setată de tine rămâne neschimbată. O poți modifica în „{home.stage_look}”, la „{settings.stage.capacity_title}”.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Το βάζο σου δεν γεμίζει πια πολύ νωρίς",
+        body: [
+          "Σε ορισμένα νομίσματα, για παράδειγμα στο φιορίνι Ουγγαρίας και στο γεν, ένα μικρό φιλοδώρημα γέμιζε όλο το βάζο. Τώρα κάθε δοχείο ταιριάζει στο νόμισμά σου: μια κούπα μπίρας γεμίζει στα 40.000 φιορίνια αντί για 100.",
+          "Ένα ποσό που όρισες εσύ μένει όπως είναι. Μπορείς να το αλλάξεις στο «{home.stage_look}», στο «{settings.stage.capacity_title}».",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Kavanozun artık çok erken dolmuyor",
+        body: [
+          "Bazı para birimlerinde, örneğin forint ve yende, tek bir küçük bahşiş bütün kavanozu dolduruyordu. Artık her kap para birimine uygun: bira kupası 100 yerine 40.000 forintte doluyor.",
+          "Kendi ayarladığın tutar olduğu gibi kalır. Onu “{home.stage_look}” içinde “{settings.stage.capacity_title}” bölümünden değiştirebilirsin.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Din burk blir inte längre full för tidigt",
+        body: [
+          "I vissa valutor, till exempel forint och yen, fyllde en enda liten dricks hela burken. Nu passar varje kärl din valuta: en ölsejdel är full vid 40 000 forint i stället för 100.",
+          "Ett belopp som du själv har ställt in ändras inte. Du kan ändra det i ”{home.stage_look}” under ”{settings.stage.capacity_title}”.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Din krukke bliver ikke længere fyldt for tidligt",
+        body: [
+          "I nogle valutaer, for eksempel forint og yen, kunne ganske få drikkepenge fylde hele krukken. Nu passer hver beholder til din valuta: et ølkrus er fyldt ved 40.000 forint i stedet for 100.",
+          "Et beløb, du selv har indstillet, forbliver som det er. Du kan ændre det i “{home.stage_look}” under “{settings.stage.capacity_title}”.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Krukken din blir ikke lenger full for tidlig",
+        body: [
+          "I noen valutaer, for eksempel forint og yen, fylte ett lite tips hele krukken. Nå passer hver beholder til valutaen din: et ølkrus er fullt ved 40 000 forint i stedet for 100.",
+          "Et beløp du har stilt inn selv, blir som det er. Du kan endre det i «{home.stage_look}» under «{settings.stage.capacity_title}».",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Purkkisi ei enää täyty liian aikaisin",
+        body: [
+          "Joissakin valuutoissa, esimerkiksi forinteissa ja jeneissä, yksi pieni tippi täytti koko purkin. Nyt jokainen astia sopii valuuttaasi: oluttuoppi on täynnä, kun siinä on 40 000 forinttia eikä enää 100.",
+          "Itse asettamasi summa pysyy ennallaan. Voit muuttaa sitä: avaa ”{home.stage_look}” ja napauta ”{settings.stage.capacity_title}”.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Krukkan þín fyllist ekki lengur of snemma",
+        body: [
+          "Í sumum gjaldmiðlum, til dæmis forintum og jenum, fyllti eitt lítið þjórfé alla krukkuna. Nú passar hvert ílát við gjaldmiðilinn þinn: bjórkrús er full við 40.000 forintur í stað 100.",
+          "Upphæð sem þú stilltir helst óbreytt. Þú getur breytt henni í „{home.stage_look}“ undir „{settings.stage.capacity_title}“.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Ваша банка больше не наполняется слишком рано",
+        body: [
+          "В некоторых валютах, например в форинтах и иенах, одни небольшие чаевые наполняли всю банку. Теперь каждый сосуд подходит вашей валюте: пивная кружка полна при 40 000 форинтов вместо 100.",
+          "Сумма, которую вы задали сами, не меняется. Её можно изменить в «{home.stage_look}», в «{settings.stage.capacity_title}».",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "amounts-fit-currency",
     date: "2026-12-28",
     text: {

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/money.dart';
 import '../data/repository/firestore_repository.dart';
 import '../data/tip_channel.dart';
 import '../data/stripe/stripe_problem.dart';
@@ -141,7 +140,7 @@ class LiveSessionController extends Notifier<LiveState?> {
       goalMinor: goalMinor,
       capacityMinor: app.settings.stage.resolvedCapacityMinor(
         goalMinor: goalMinor,
-        minorPerMajor: minorUnitsPerMajor(app.currency),
+        currency: app.currency,
       ),
       requestsOpen: requestsOpen ?? app.takesSongRequests,
     );

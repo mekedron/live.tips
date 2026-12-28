@@ -232,6 +232,64 @@ void main() {
     });
   });
 
+  group('a set in forint that an older app started with a mug of 100', () {
+    late _Live live;
+
+    Future<void> pump(WidgetTester tester) async {
+      live = _Live(10000, 'huf');
+      await _pump(tester,
+          currency: 'huf',
+          stage: const StageSettings(vessel: JarVessel.mug),
+          live: () => live);
+    }
+
+    Future<void> pick(WidgetTester tester, String row, String value) async {
+      await tester.tap(find.text(row));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(value).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('keeps its size when the colours or the scene change', (
+      tester,
+    ) async {
+      await pump(tester);
+      await pick(tester, 'Theme', 'Nord Sky');
+      await pick(tester, 'Scene', 'Irish pub');
+      expect(live.edits, isEmpty);
+    });
+
+    testWidgets('keeps its size when the same mug is picked again', (
+      tester,
+    ) async {
+      await pump(tester);
+      await pick(tester, 'Vessel', 'Beer mug — 0.5 L');
+      expect(live.edits, isEmpty);
+    });
+
+    testWidgets('gets the size of another vessel', (tester) async {
+      await pump(tester);
+      await pick(tester, 'Vessel', 'Tin can — 0.3 L');
+      expect(live.edits, [20000 * 100]);
+    });
+
+    testWidgets('gets the amount the artist saves', (tester) async {
+      await pump(tester);
+      await tester.tap(find.text('Vessel capacity'));
+      await tester.pumpAndSettle();
+      expect(find.text('40000'), findsOneWidget);
+      for (final step in ['+400', '+2000', '+4000']) {
+        await tester.tap(find.text(step));
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(LtPrimaryButton));
+      await tester.pumpAndSettle();
+      expect(live.edits, [46400 * 100]);
+      // The sheet lets go of its text field a second later.
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
   // 360 px less the padding of the sheet, and of the card in the settings.
   for (final locale in kAppLocales) {
     testWidgets('narrow phone, ${locale.code}: no title breaks inside a word',
@@ -287,9 +345,10 @@ void main() {
 }
 
 class _Live extends LiveSessionController {
-  _Live(this._capacityMinor);
+  _Live(this._capacityMinor, [this._currency = 'usd']);
 
   final int _capacityMinor;
+  final String _currency;
   final edits = <int>[];
 
   @override
@@ -297,7 +356,7 @@ class _Live extends LiveSessionController {
         session: LiveSession(
           id: 'ses_1',
           startedAt: DateTime(2026),
-          currency: 'usd',
+          currency: _currency,
           goalMinor: 10000,
           capacityMinor: _capacityMinor,
         ),
