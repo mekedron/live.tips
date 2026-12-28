@@ -456,12 +456,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   Future<String?> _pageSecret(AccountDataRepository data, String bandId) async {
+    String? secret;
     try {
-      return await data.readRelaySecret(bandId);
+      secret = await data.readRelaySecret(bandId);
     } catch (_) {
-      // Locked keychain: the app still has the open band's.
-      return _isOpen(bandId) ? ref.read(appStateProvider).relaySecret : null;
+      // Locked keychain.
     }
+    // The app may still have the open band's.
+    return secret ??
+        (_isOpen(bandId) ? ref.read(appStateProvider).relaySecret : null);
   }
 
   /// The card button of the fan page follows a tip link that band [bandId] of
