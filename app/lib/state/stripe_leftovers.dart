@@ -14,7 +14,8 @@ import 'stripe_key_controller.dart';
 /// What stays at Stripe after a band changed its Stripe account or was
 /// deleted, until the artist says that everything is done. It is on the device's
 /// disk, so a restart does not lose it, and only the account it belongs to sees
-/// it. Once that account is deleted, everybody on this device does.
+/// it. Everybody on this device does once that account is deleted, or when the
+/// band was in the profile without an account.
 ///
 /// It is saved before the server is asked, and stays out of sight until it is
 /// known that the server did it ([StripeKeyController.settleLeftovers]).
