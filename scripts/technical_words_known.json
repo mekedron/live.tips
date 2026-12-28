@@ -11,12 +11,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/da.json": {
@@ -35,12 +29,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/de.json": {
@@ -55,12 +43,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/el.json": {
@@ -75,12 +57,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/en.json": {
@@ -270,12 +246,6 @@
   "setup.cancel_body": [
    "API"
   ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
-  ],
   "venue.banner.confirm_end": [
    "session"
   ],
@@ -326,12 +296,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/fi.json": {
@@ -346,12 +310,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/fr.json": {
@@ -366,12 +324,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/hu.json": {
@@ -386,12 +338,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/is.json": {
@@ -406,12 +352,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/it.json": {
@@ -430,12 +370,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/nl.json": {
@@ -454,12 +388,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/no.json": {
@@ -478,12 +406,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/pl.json": {
@@ -498,12 +420,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/pt.json": {
@@ -518,12 +434,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/ro.json": {
@@ -538,12 +448,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/ru.json": {
@@ -555,12 +459,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/sv.json": {
@@ -579,12 +477,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/tr.json": {
@@ -599,12 +491,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "app/assets/i18n/uk.json": {
@@ -616,12 +502,6 @@
   ],
   "setup.cancel_body": [
    "API"
-  ],
-  "stripe.warn.left_hook": [
-   "webhook"
-  ],
-  "stripe.warn.left_open_hook": [
-   "webhook"
   ]
  },
  "firebase/functions/src/tip-page.ts": {
