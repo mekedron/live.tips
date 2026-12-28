@@ -4,8 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/install_prompt.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/onboarding_draft.dart';
 import '../../widgets/lt_ui.dart';
+import '../first_start/qr_ready_screen.dart';
+import '../first_start/start_name_screen.dart';
+import '../first_start/way_field_screen.dart';
 import 'connect_screen.dart';
 import 'install_hint_screen.dart';
 import 'onboarding_details_screen.dart';
@@ -33,8 +37,38 @@ Widget withInstallHint(Widget Function() next) =>
 /// the name they type names a profile that does not exist yet instead of
 /// renaming the one they are standing in. The profile is written there, as it is
 /// named — never on the tap that opened this (#44).
-Widget firstBandSetupScreen({bool createsProfile = false}) =>
-    OnboardingDetailsScreen(createsProfile: createsProfile);
+///
+/// [practice] is for the new flow only: whether the practice tip follows.
+Widget firstBandSetupScreen({
+  bool createsProfile = false,
+  bool practice = true,
+}) =>
+    _BandSetup(createsProfile: createsProfile, practice: practice);
+
+/// Today's first step or the new one. The choice stays what it was when the
+/// step opened: it can change under it with a sign-in, and what the artist
+/// typed would be gone.
+class _BandSetup extends ConsumerStatefulWidget {
+  const _BandSetup({required this.createsProfile, required this.practice});
+
+  final bool createsProfile;
+  final bool practice;
+
+  @override
+  ConsumerState<_BandSetup> createState() => _BandSetupState();
+}
+
+class _BandSetupState extends ConsumerState<_BandSetup> {
+  late final bool _newFlow = ref.read(newFlowProvider);
+
+  @override
+  Widget build(BuildContext context) => _newFlow
+      ? StartNameScreen(
+          createsProfile: widget.createsProfile,
+          practice: widget.practice,
+        )
+      : OnboardingDetailsScreen(createsProfile: widget.createsProfile);
+}
 
 /// Pushes the next onboarding setup step after [after] (null = the first one).
 /// Steps run in a fixed order — Stripe, then the relay methods — for whichever
@@ -43,15 +77,18 @@ Widget firstBandSetupScreen({bool createsProfile = false}) =>
 void pushOnboardingStep(BuildContext context, WidgetRef ref,
     {TipMethod? after}) {
   final order = ref.read(onboardingDraftProvider)?.setupOrder ?? const [];
+  final newFlow = ref.read(newFlowProvider);
   final startIdx = after == null ? 0 : order.indexOf(after) + 1;
   final Widget next;
   if (startIdx >= 0 && startIdx < order.length) {
     final method = order[startIdx];
     next = method == TipMethod.stripe
         ? const ConnectScreen()
-        : OnboardingMethodScreen(method: method);
+        : newFlow
+            ? WayFieldScreen(way: method)
+            : OnboardingMethodScreen(method: method);
   } else {
-    next = const OnboardingDoneScreen();
+    next = newFlow ? const QrReadyScreen() : const OnboardingDoneScreen();
   }
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => next));
 }
@@ -139,6 +176,8 @@ class OnboardingProgress extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Two questions need no counter.
+    if (ref.watch(newFlowProvider)) return const SizedBox.shrink();
     final position = positionOf(
       ref.watch(onboardingDraftProvider),
       step,

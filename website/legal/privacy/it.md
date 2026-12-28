@@ -181,7 +181,7 @@ provando a indovinare gli URL. Al suo interno:
 
 | Cosa | Perché si trova lì |
 | --- | --- |
-| Le tue **band** — nomi, impostazioni del barattolo delle mance e dei metodi di pagamento, testo del poster, obiettivi e il tuo **elenco delle richieste di brani** | perché una band esista su ogni dispositivo da cui accedi |
+| Le tue **band** — nomi, il paese in cui ricevi i pagamenti, impostazioni del barattolo delle mance e dei metodi di pagamento, testo del poster, obiettivi e il tuo **elenco delle richieste di brani** | perché una band esista su ogni dispositivo da cui accedi |
 | Lo **stato del collegamento Stripe di ogni band** — test o live, il tipo e gli ultimi quattro caratteri della chiave (`rk_live_…wxyz`), quando hai effettuato il collegamento, il nostro id del collegamento, l'id di Stripe per il webhook e quando Stripe ci ha raggiunto per la prima volta | perché ogni dispositivo possa mostrare se le mance con carta sono collegate |
 | Un **elenco delle mance con carta salvate** — l'id di Stripe di ogni mancia, il punto del tuo storico in cui si trova e quando l'abbiamo salvata, senza nomi e senza messaggi | perché una mancia segnalata due volte venga salvata una volta sola |
 | **Impostazioni dell'app**, incluse le tue preferenze di notifica | perché un dispositivo che aggiungi sia già configurato |

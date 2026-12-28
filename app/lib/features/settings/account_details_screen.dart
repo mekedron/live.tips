@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/countries.dart';
 import '../../core/currencies.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
@@ -10,11 +11,14 @@ import '../../domain/app_account.dart';
 import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
+import '../first_start/country_picker.dart';
+import '../first_start/start_flow.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_leaving.dart';
 import '../venue/venue_reapproval_screen.dart';
@@ -45,6 +49,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
   final _nameController = TextEditingController();
   final _thanksController = TextEditingController();
   late String _currency;
+  String? _country;
   bool _busy = false;
   String? _error;
   bool _seededThanks = false;
@@ -60,6 +65,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     _bandId = app.accountId;
     _nameController.text = app.displayName;
     _currency = app.currency;
+    _country = app.activeAccount?.country;
   }
 
   @override
@@ -169,11 +175,26 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     await leftovers.cleanUp([cleanUp]);
   }
 
+  Future<void> _chooseCountry() async {
+    final picked = await pickCountry(context, selected: _country);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _country = picked;
+      // Once there is a way to get tipped, the currency is a choice of its own.
+      if (currencyFollowsCountry(ref.read(appStateProvider))) {
+        _currency = currencyOfCountry(picked);
+      }
+      _error = null;
+    });
+  }
+
   Future<void> _save() async {
     final s = context.s;
     final app = ref.read(appStateProvider);
     final name = _nameController.text.trim();
     final currency = _currency;
+    final country = _country;
+    final countryBefore = app.activeAccount?.country;
     final thankYou = _thanksController.text.trim().isEmpty
         ? s.t('settings.account_details.default_thanks')
         : _thanksController.text.trim();
@@ -259,8 +280,12 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             name: name,
             currency: currency,
             thankYouMessage: thankYou,
+            country: country,
             using: (now) => key = now,
           );
+      if (country != null && country != countryBefore && here()) {
+        unawaited(setFirstAmounts(ref, before: countryBefore, country: country));
+      }
       // Said whenever it comes. Without a network there is no answer yet.
       unawaited(save.confirmed.then((_) {}, onError: (Object _) {
         if (messenger.mounted && notifier.hasBand(data, _bandId)) {
@@ -298,6 +323,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
   Widget build(BuildContext context) {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
+    final newFlow = ref.watch(newFlowProvider);
+    final currencyFollows =
+        newFlow && _country != null && currencyFollowsCountry(app);
     // Whose profile this is — the delete row's subtitle says whether the act
     // stops at this device (local) or reaches the whole account (cloud).
     final activeProfile = ref.watch(accountsDirectoryProvider).active;
@@ -317,7 +345,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               Text(
-                context.s.t('settings.account_details.intro'),
+                context.s.t(newFlow
+                    ? 'start.details.intro'
+                    : 'settings.account_details.intro'),
                 style: TextStyle(
                   fontFamily: kFontBody,
                   fontSize: 14,
@@ -354,60 +384,64 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                         color: c.textMuted,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    _FieldLabel(
-                      context.s.t('settings.account_details.currency_label'),
-                    ),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () async {
-                        final picked = await showLtPicker<String>(
-                          context: context,
-                          title: context.s.t(
-                            'settings.account_details.currency_picker_title',
+                    if (!currencyFollows) ...[
+                      const SizedBox(height: 16),
+                      _FieldLabel(
+                        context.s.t('settings.account_details.currency_label'),
+                      ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () async {
+                          final picked = await showLtPicker<String>(
+                            context: context,
+                            title: context.s.t(
+                              'settings.account_details.currency_picker_title',
+                            ),
+                            values: newFlow
+                                ? kNewFlowCurrencies
+                                : kSupportedCurrencies,
+                            selected: _currency,
+                            labelOf: currencyLabel,
+                          );
+                          if (picked != null) {
+                            setState(() {
+                              _currency = picked;
+                              _error = null;
+                            });
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 13,
                           ),
-                          values: kSupportedCurrencies,
-                          selected: _currency,
-                          labelOf: currencyLabel,
-                        );
-                        if (picked != null) {
-                          setState(() {
-                            _currency = picked;
-                            _error = null;
-                          });
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 13,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.bg,
-                          border: Border.all(color: c.border, width: 1.5),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                currencyLabel(_currency),
-                                style: TextStyle(
-                                  fontFamily: kFontBody,
-                                  fontSize: 15,
-                                  color: c.text,
+                          decoration: BoxDecoration(
+                            color: c.bg,
+                            border: Border.all(color: c.border, width: 1.5),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  currencyLabel(_currency),
+                                  style: TextStyle(
+                                    fontFamily: kFontBody,
+                                    fontSize: 15,
+                                    color: c.text,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Icon(
-                              Icons.expand_more_rounded,
-                              size: 22,
-                              color: c.textSecondary,
-                            ),
-                          ],
+                              Icon(
+                                Icons.expand_more_rounded,
+                                size: 22,
+                                color: c.textSecondary,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 16),
                     _FieldLabel(
                       context.s.t('settings.account_details.thanks_label'),
@@ -438,6 +472,14 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   ],
                 ),
               ),
+              if (newFlow) ...[
+                const SizedBox(height: 14),
+                CountryRow(
+                  country: _country,
+                  withCurrency: currencyFollows,
+                  onTap: () => unawaited(_chooseCountry()),
+                ),
+              ],
               if (currencyReplacesLink) ...[
                 const SizedBox(height: 14),
                 Container(

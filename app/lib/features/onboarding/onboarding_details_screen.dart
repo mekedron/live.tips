@@ -40,6 +40,7 @@ class _OnboardingDetailsScreenState
   final _thanksController = TextEditingController();
   String _currency = 'eur';
   String? _error;
+  bool _busy = false;
   // The default thank-you text is localized, so it can't be set until
   // dependencies (Localizations) are available — see didChangeDependencies.
   bool _thanksInitialized = false;
@@ -95,11 +96,29 @@ class _OnboardingDetailsScreenState
   }
 
   Future<void> _continue() async {
+    if (_busy) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() => _error = context.s.t('onboarding.details.name_required'));
       return;
     }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _save(name);
+    } catch (_) {
+      if (mounted) {
+        setState(() =>
+            _error = context.s.t('widgets.profile_switcher.add_failed'));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _save(String name) async {
     // THE mint, and the only one. A fresh cloud account walks in here with no
     // profile at all (the app no longer invents one the moment the account
     // reads back empty — the fabrication went to the cloud and undid deletions
@@ -295,6 +314,7 @@ class _OnboardingDetailsScreenState
               LtPrimaryButton(
                 label: context.s.t('onboarding.details.continue'),
                 trailingIcon: Icons.arrow_forward_rounded,
+                busy: _busy,
                 onPressed: _continue,
               ),
             ],
