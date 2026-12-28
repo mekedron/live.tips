@@ -208,6 +208,8 @@ class StripeConnector {
       if (misfit != null && !changeAccount) throw StripeConnectException(misfit);
 
       final fits = oldJar != null && misfit == null;
+      await _leaveAttempt(bandId, unfinished, key, requests, band,
+          draft: fits ? null : draft);
       final oldKey = band.connection == null
           ? await repo.readApiKey(bandId)
           : null;
@@ -230,7 +232,7 @@ class StripeConnector {
       if (fits) {
         jar = oldJar;
         await _switchOn(requests, band);
-        // Of an earlier attempt that wanted another link.
+        // It would pass for a new link.
         await _note(bandId, (n) => n.copyWith(pendingJar: null));
       } else {
         jar = await _newJar(bandId, key, requests, draft);
@@ -240,6 +242,68 @@ class StripeConnector {
       requests.close();
     }
   }
+
+  /// Before [key] takes the place of an attempt that was cut off: what that one
+  /// made at Stripe and this one does not go on with. [draft] is what a new tip
+  /// link would say, and null when the band keeps the one it has.
+  ///
+  /// In the same Stripe account [key] can do it, and [_register] looks for the
+  /// webhook. In another one only the key of that attempt can: [unfinished], or
+  /// the band's own when it was a repair. What stays there is kept for the
+  /// artist, and stops nothing here.
+  Future<void> _leaveAttempt(String bandId, String? unfinished, String key,
+      StripeRequests requests, StripeBand band,
+      {required TipPageDraft? draft}) async {
+    final StripeDeviceState(pendingJar: made, :reservedId) = _notes(bandId);
+    if (made == null && reservedId == null || _accepted(bandId, band)) return;
+    final jar = made ?? band.tipJar;
+    if (jar != null &&
+        await _atStripe(() => _misfit(requests, key, jar)) == null) {
+      if (made == null || draft != null && _says(made, draft)) return;
+      await requests.retireOrphan(made);
+      return _note(bandId, (n) => n.copyWith(pendingJar: null));
+    }
+
+    var link = made != null;
+    var webhook = reservedId != null;
+    final oldKey =
+        unfinished ?? (made == null ? await repo.readApiKey(bandId) : null);
+    if (oldKey != null) {
+      final old = StripeRequests(clientFor(oldKey));
+      await _bestEffort(() async {
+        if (made != null) await old.deactivatePaymentLink(made.paymentLinkId);
+        link = false;
+      });
+      await _bestEffort(() async {
+        if (reservedId != null) await _deleteReporting(old, reservedId);
+        webhook = false;
+      });
+      old.close();
+    }
+    if (link || webhook) {
+      final url = reservedId == null ? null : stripeWebhookUrl(reservedId);
+      await local.keepStripeLeftovers(KeptLeftovers(
+        made?.paymentLinkId ?? url!,
+        StripeLeftovers(
+          bandName: _nameOf(bandId),
+          pageName: made?.displayName,
+          webhook: webhook ? url : null,
+          links: link,
+          livemode: made?.livemode ?? stripeKeyIsLive(oldKey ?? key),
+        ),
+        uid: repo.uid,
+      ));
+    }
+    await _note(
+        bandId, (n) => n.copyWith(pendingJar: null, reservedId: null));
+    await repo.deletePendingKey(bandId);
+  }
+
+  static bool _says(TipJar jar, TipPageDraft draft) =>
+      jar.currency == draft.currency && jar.displayName == draft.displayName;
+
+  String _nameOf(String bandId) =>
+      repo.listBands().where((b) => b.id == bandId).firstOrNull?.name ?? '';
 
   Future<void> _requireTerms() async {
     if (guest || await _atServer(termsAccepted)) return;
@@ -388,8 +452,7 @@ class StripeConnector {
   }
 
   /// After a change of the Stripe account: the old one's links stop selling
-  /// and its webhook goes. Only the old key can do that, and only to it does a
-  /// webhook that is not found mean one that is gone.
+  /// and its webhook goes. Only the old key can do that.
   ///
   /// What stays there is kept on this device before the new key replaces the
   /// old one: after that nobody could find it out again.
@@ -403,8 +466,7 @@ class StripeConnector {
     final oldConnection = notes.reservedOver;
     final stale = notes.staleEndpoints;
     final all = StripeLeftovers(
-      bandName:
-          repo.listBands().where((b) => b.id == bandId).firstOrNull?.name ?? '',
+      bandName: _nameOf(bandId),
       pageName: notes.leavingName,
       webhook: stale.isEmpty
           ? null
@@ -415,24 +477,12 @@ class StripeConnector {
       songs: notes.leavingLinks.length - 1,
       livemode: tail.isEmpty || stripeKeyIsLive(notes.oldKeyHint!),
     );
-    var left = all;
-    if (oldKey != null) {
-      final requests = StripeRequests(clientFor(oldKey));
-      try {
-        if (await requests.linkVisible(notes.leavingLinks.first)) {
-          left = await StripeCleanUp(
-            requests: requests,
-            all: all,
-            endpointIds: stale,
-            linkIds: notes.leavingLinks,
-          ).run();
-        }
-      } catch (_) {
-        // Told to the artist instead.
-      } finally {
-        requests.close();
-      }
-    }
+    final left = await StripeCleanUp(
+      requests: oldKey == null ? null : StripeRequests(clientFor(oldKey)),
+      all: all,
+      endpointIds: stale,
+      linkIds: notes.leavingLinks,
+    ).runAfterwards();
     final id = notes.leavingLinks.first;
     left.isEmpty
         ? await local.dropStripeLeftovers({id})
@@ -446,8 +496,7 @@ class StripeConnector {
       TipPageDraft draft) async {
     final made = _notes(bandId).pendingJar;
     if (made != null &&
-        made.currency == draft.currency &&
-        made.displayName == draft.displayName &&
+        _says(made, draft) &&
         await _atStripe(() async => await _misfit(requests, key, made) == null)) {
       return made;
     }
@@ -630,11 +679,16 @@ class StripeConnector {
       {required String? active}) async {
     final reserved = _notes(bandId).reservedId;
     if (reserved == null || reserved == active) return;
-    for (final endpoint in await _atStripe(requests.listWebhookEndpoints)) {
-      if (!endpoint.reportsTo(reserved)) continue;
-      await _atStripe(() => requests.deleteWebhookEndpoint(endpoint.id));
-    }
+    await _atStripe(() => _deleteReporting(requests, reserved));
     await _note(bandId, (n) => n.copyWith(reservedId: null));
+  }
+
+  static Future<void> _deleteReporting(
+      StripeRequests requests, String connectionId) async {
+    for (final endpoint in await requests.listWebhookEndpoints()) {
+      if (!endpoint.reportsTo(connectionId)) continue;
+      await requests.deleteWebhookEndpoint(endpoint.id);
+    }
   }
 
   Future<void> _deleteStale(String bandId, StripeRequests requests) async {

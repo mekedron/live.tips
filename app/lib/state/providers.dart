@@ -837,8 +837,8 @@ class AppStateNotifier extends Notifier<AppState> {
       AccountsRegistry(accounts: state.accounts, activeId: state.accountId);
 
   /// Whether [repo] still has band [accountId]: neither the band was deleted
-  /// nor did its account leave this device. Writing to it otherwise would bring
-  /// the band back.
+  /// nor its account, nor has the account left this device. Writing to it
+  /// otherwise would bring the band back.
   ///
   /// What is saved after a wait for Stripe or the server names its band with
   /// these two, taken before the wait: by then the artist can have another one
@@ -846,8 +846,21 @@ class AppStateNotifier extends Notifier<AppState> {
   bool hasBand(AccountDataRepository repo, String accountId) =>
       ref.mounted &&
       (repo is! FirestoreRepository ||
-          ref.read(accountsDirectoryProvider).contains(repo.uid)) &&
+          ref.read(accountsDirectoryProvider).contains(repo.uid) &&
+              !ref.read(goneAccountsProvider).contains(repo.uid)) &&
       repo.listBands().any((band) => band.id == accountId);
+
+  /// Whether band [accountId] of [repo] is known to be deleted, alone or with
+  /// its account, so that nobody uses its links any more. A sign-out, running or
+  /// over, is no such thing: then [hasBand] may say no while the band stands.
+  bool bandDeleted(AccountDataRepository repo, String accountId) {
+    if (!ref.mounted) return false;
+    if (repo is FirestoreRepository) {
+      if (ref.read(goneAccountsProvider).contains(repo.uid)) return true;
+      if (!ref.read(accountsDirectoryProvider).contains(repo.uid)) return false;
+    }
+    return !repo.listBands().any((band) => band.id == accountId);
+  }
 
   /// Saves the key of a band without an account. The key of an account's band
   /// goes through [StripeKeyController.connect], which also tells the server
