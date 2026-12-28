@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show DocumentSnapshot, GetOptions, Source;
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
+import '../data/firebase/transact.dart';
 import '../data/fx_source.dart';
 import '../data/local_store.dart';
 import '../data/relay/firestore_tip_channel.dart';
@@ -2008,6 +2011,76 @@ final stripeRequestsFactoryProvider =
               : StripeRequests(StripeClient(key,
                   httpClient: ref.read(stripeHttpClientProvider)()));
         });
+
+/// Reads the card tips of a stopped set from Stripe. The set's band need not be
+/// the open one, nor its account the open account, so everything comes from the
+/// set, the band's own document and the key store.
+final stoppedSetCardsProvider = Provider<StoppedSetCards>((ref) =>
+    (set, band) async {
+      final links = set.links;
+      final raw = band.data()?['stripeConnection'];
+      final connection = raw is Map
+          ? StripeConnection.fromJson(Map<String, dynamic>.from(raw))
+          : null;
+      // The band has moved to a webhook since: the server stores its card tips,
+      // those from before the move included.
+      if (links == null || (connection?.onDevices ?? false)) return null;
+      final StripeRequests requests;
+      if (connection != null) {
+        requests = ProxyStripeRequests(
+          invoke: ref.read(accountCallablesProvider)(set.uid),
+          bandId: set.bandId,
+          livemode: connection.livemode,
+        );
+      } else {
+        final key = await _keyOfBand(ref, band);
+        if (key == null || !ref.mounted) return null;
+        requests = StripeRequests(
+            StripeClient(key, httpClient: ref.read(stripeHttpClientProvider)()));
+      }
+      final source = StripeTipSource(requests,
+          paymentLinkId: links.paymentLinkId,
+          songLinks: links.songs,
+          onDispose: requests.close);
+      try {
+        await source.prime(set.session.startedAt, backfill: true);
+        await source.pollNew();
+        final reports = source.lastPoll?.reports ?? const [];
+        // A card tapped in person names no link. With a key of another Stripe
+        // account it is not this band's.
+        if (connection == null &&
+            reports.any((report) => report.tip.inPerson) &&
+            !await requests.linkVisible(links.paymentLinkId)) {
+          return null;
+        }
+        return reports;
+      } finally {
+        source.dispose();
+      }
+    });
+
+/// The key this device has for the band of [band], as
+/// [FirestoreRepository.readApiKey] finds it for the open account. A key store
+/// that cannot be read throws: that is not a missing key.
+Future<String?> _keyOfBand(
+    Ref ref, DocumentSnapshot<Map<String, dynamic>> band) async {
+  final secure = ref.read(secureStoreProvider);
+  // A key whose removal is not finished is gone already.
+  if (!ref
+      .read(localStoreProvider)
+      .readPendingSecretWipes()
+      .contains(band.id)) {
+    final own =
+        await secure.readDeviceKey(band.id) ?? await secure.readApiKey(band.id);
+    if (own != null) return own;
+  }
+  final secrets = await band.reference
+      .collection('secrets')
+      .doc('v1')
+      .get(const GetOptions(source: Source.server))
+      .timeout(kTransactionPatience);
+  return secrets.data()?['stripeKey'] as String?;
+}
 
 /// Live Stripe API surface for one-off calls (recent tips, jar setup), or
 /// null when in demo mode / signed out. Depends ONLY on the key — settings
