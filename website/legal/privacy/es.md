@@ -185,7 +185,7 @@ Dentro de él:
 
 | Qué | Por qué está ahí |
 | --- | --- |
-| Tus **bandas** — nombres, ajustes del bote de propinas y de los métodos de pago, texto del cartel, metas y tu **lista de peticiones de canciones** | para que una banda exista en todos los dispositivos en los que inicies sesión |
+| Tus **bandas** — nombres, el país en el que cobras, ajustes del bote de propinas y de los métodos de pago, texto del cartel, metas y tu **lista de peticiones de canciones** | para que una banda exista en todos los dispositivos en los que inicies sesión |
 | El **estado de la conexión con Stripe de cada banda** — modo de prueba o real, el tipo y los cuatro últimos caracteres de la clave (`rk_live_…wxyz`), cuándo la conectaste, nuestro identificador de la conexión, el identificador de Stripe del webhook y cuándo nos contactó Stripe por primera vez | para que todos los dispositivos puedan mostrar si las propinas con tarjeta están conectadas |
 | Una **lista de propinas con tarjeta guardadas** — el identificador de Stripe de cada propina, en qué lugar de tu historial está y cuándo la guardamos, sin nombres y sin mensajes | para que una propina que se comunica dos veces se guarde una sola vez |
 | Los **ajustes de la app**, incluidas tus preferencias de notificación | para que un dispositivo que añadas ya esté configurado |

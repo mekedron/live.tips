@@ -175,7 +175,7 @@ altcuiva** — niciun alt cont nu îl poate citi, nici măcar ghicind adrese URL
 
 | Ce | De ce se află acolo |
 | --- | --- |
-| **Trupele** tale — nume, setările borcanului de bacșiș și ale metodelor de plată, textul afișului, obiectivele și **lista ta de cereri de melodii** | ca o trupă să existe pe fiecare dispozitiv pe care te autentifici |
+| **Trupele** tale — nume, țara în care primești banii, setările borcanului de bacșiș și ale metodelor de plată, textul afișului, obiectivele și **lista ta de cereri de melodii** | ca o trupă să existe pe fiecare dispozitiv pe care te autentifici |
 | **Starea conexiunii Stripe a fiecărei trupe** — test sau live, tipul și ultimele patru caractere ale cheii (`rk_live_…wxyz`), când ai conectat-o, id-ul nostru pentru conexiune, id-ul Stripe al webhookului și când a ajuns Stripe prima oară la noi | ca fiecare dispozitiv să poată arăta dacă bacșișurile cu cardul sunt conectate |
 | O **listă a bacșișurilor cu cardul stocate** — id-ul Stripe al fiecărui bacșiș, unde se află în istoricul tău și când l-am stocat, fără nume și fără mesaje | ca un bacșiș anunțat de două ori să fie stocat o singură dată |
 | **Setările aplicației**, inclusiv preferințele tale de notificare | ca un dispozitiv pe care îl adaugi să fie deja configurat |

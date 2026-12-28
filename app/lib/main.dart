@@ -29,6 +29,7 @@ import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
 import 'state/auth_providers.dart';
 import 'state/device_providers.dart';
+import 'state/new_flow.dart';
 import 'state/providers.dart';
 
 /// Dev convenience (debug builds only): skip the keychain and use this key.
@@ -160,6 +161,10 @@ Future<void> main() async {
       savedLocaleCode = adopted;
       await localStore.saveSettings(settings.copyWith(localeCode: adopted));
     }
+  }
+  // Opened with the link that switches the new flow on? This device keeps it.
+  if (kIsWeb && storesNewFlow(Uri.base, deviceKind)) {
+    await localStore.saveNewFlow();
   }
   final bootLocale = resolveSupportedLocale(
     savedLocaleCode != null

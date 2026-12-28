@@ -8,6 +8,7 @@ class BandAccount {
     required this.id,
     required this.name,
     required this.createdAtMs,
+    this.country,
   });
 
   /// Stable storage namespace, `acc_<epoch base36><random>`. Never reused.
@@ -19,25 +20,35 @@ class BandAccount {
 
   final int createdAtMs;
 
+  /// Where the artist gets paid, 'FI'. It decides which ways to get tipped are
+  /// offered. Null for a profile that was never asked.
+  final String? country;
+
   static String newId() {
     final now = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
     final rand = Random().nextInt(0x7fffffff).toRadixString(36);
     return 'acc_$now$rand';
   }
 
-  BandAccount copyWith({String? name}) =>
-      BandAccount(id: id, name: name ?? this.name, createdAtMs: createdAtMs);
+  BandAccount copyWith({String? name, String? country}) => BandAccount(
+        id: id,
+        name: name ?? this.name,
+        createdAtMs: createdAtMs,
+        country: country ?? this.country,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'createdAtMs': createdAtMs,
+        'country': ?country,
       };
 
   factory BandAccount.fromJson(Map<String, dynamic> json) => BandAccount(
         id: json['id'] as String,
         name: json['name'] as String? ?? '',
         createdAtMs: (json['createdAtMs'] as num?)?.toInt() ?? 0,
+        country: json['country'] as String?,
       );
 }
 
@@ -82,10 +93,11 @@ class AccountsRegistry {
     );
   }
 
-  AccountsRegistry withRenamed(String id, String name) => AccountsRegistry(
+  AccountsRegistry withRenamed(String id, String name, {String? country}) =>
+      AccountsRegistry(
         accounts: [
           for (final a in accounts)
-            if (a.id == id) a.copyWith(name: name) else a,
+            if (a.id == id) a.copyWith(name: name, country: country) else a,
         ],
         activeId: activeId,
       );

@@ -8,6 +8,7 @@ import '../data/venue_boot.dart';
 import '../domain/device_kind.dart';
 import 'auth_providers.dart';
 import 'live_session_controller.dart';
+import 'new_flow.dart';
 import 'news.dart';
 import 'onboarding_draft.dart';
 import 'providers.dart';
@@ -101,6 +102,7 @@ class DeviceKindNotifier extends Notifier<DeviceKind?> {
     ref.read(onboardingDraftProvider.notifier).clear();
     ref.invalidate(appStateProvider);
     ref.invalidate(newsMarksProvider);
+    ref.invalidate(newFlowDeviceProvider);
   }
 }
 
