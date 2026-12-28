@@ -40,11 +40,33 @@ class TipEventsPage {
 }
 
 class TipsPage {
-  const TipsPage({required this.tips, required this.hasMore});
+  const TipsPage({
+    required this.tips,
+    required this.hasMore,
+    this.links = const {},
+    this.cursor,
+  });
 
   /// Newest first.
   final List<Tip> tips;
   final bool hasMore;
+
+  /// Tip id → the id of the payment link it came through, if there was one.
+  final Map<String, String> links;
+
+  /// Where the next page starts: the last checkout Stripe gave, also when it
+  /// is not among [tips].
+  final String? cursor;
+
+  /// Which payment link each of [sessions] came through. The link is an id or,
+  /// expanded, an object.
+  static Map<String, String> linksOf(Iterable<Object?> sessions) => {
+        for (final session in sessions)
+          if (session
+              case {'id': final String id, 'payment_link': final link})
+            if ((link is Map ? link['id'] : link) case final String linkId)
+              id: linkId,
+      };
 }
 
 class PermissionCheck {
@@ -200,6 +222,23 @@ class StripeRequests {
       if (e.isNotFound) return null;
       rethrow;
     }
+  }
+
+  /// One page of the account's payment links, newest first, those that are
+  /// switched off included.
+  Future<({List<String> ids, bool hasMore})> listPaymentLinks(
+      {String? startingAfter}) async {
+    final page = await client.get('payment_links', query: {
+      'limit': '100',
+      'starting_after': ?startingAfter,
+    });
+    return (
+      ids: [
+        for (final item in page['data'] as List? ?? const [])
+          if (item case {'id': final String id}) id,
+      ],
+      hasMore: page['has_more'] as bool? ?? false,
+    );
   }
 
   Future<void> activatePaymentLink(String paymentLinkId) async {
@@ -530,8 +569,9 @@ class StripeRequests {
       'starting_after': ?startingAfter,
     }, patience: patience);
 
+    final data = response['data'] as List? ?? const [];
     final tips = <Tip>[];
-    for (final item in (response['data'] as List? ?? const [])) {
+    for (final item in data) {
       if (item is! Map<String, dynamic>) continue;
       if (item['payment_status'] != 'paid') continue;
       tips.add(Tip.fromCheckoutSession(_withMode(item)));
@@ -539,6 +579,8 @@ class StripeRequests {
     return TipsPage(
       tips: tips,
       hasMore: response['has_more'] as bool? ?? false,
+      links: TipsPage.linksOf(data),
+      cursor: (data.lastOrNull as Map?)?['id'] as String?,
     );
   }
 }

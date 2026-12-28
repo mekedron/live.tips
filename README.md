@@ -153,6 +153,10 @@ flutter drive --driver=test_driver/integration_test.dart \
   --target=integration_test/demo_flow_test.dart   # e2e demo flow with screenshots
 ```
 
+The iPhone, iPad and Mac apps need Xcode and [CocoaPods](https://cocoapods.org/) to build.
+Install CocoaPods once with Homebrew: `brew install cocoapods`. `pod --version` shows that it
+is there. A copy that runs on the old Ruby of macOS rewrites `app/ios/Podfile.lock`.
+
 The **demo mode** on the welcome screen simulates a live session with generated
 tips — useful for UI work and for trying the app before connecting Stripe.
 
