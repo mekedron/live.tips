@@ -3,7 +3,8 @@
 
 technical_words.json has the words: "common" for every language, "languages" for
 the words of one language. A word stands alone unless it carries a star: "API"
-finds "API-Schlüssel" but not "Papier", "token*" also finds "tokens".
+finds "API-Schlüssel" but not "Papier", "token*" also finds "tokens". A space also
+finds a hyphen: "web hook" is "web-hook" too.
 
 technical_words_known.json has the places that hold such a word today. Each entry
 covers only the words it names. An entry whose word is gone fails the check too,
@@ -33,6 +34,7 @@ NEWS = "app/assets/news.json"
 PUSH = "firebase/functions/src/push-strings.ts"
 TIP_PAGE = "firebase/functions/src/tip-page.ts"
 LINK_PAGE = "firebase/hosting-public/link.html"
+SIGN_IN_PAGE = "firebase/hosting-public/signin.html"
 
 # Stands for a value that is filled in later, such as {amount}. It is no letter.
 HOLE = "\ufffc"
@@ -114,8 +116,8 @@ def unescape(literal):
 
 
 def is_code(string):
-    """A path, an attribute or an id such as "./server" and "data-token"."""
-    return re.fullmatch(r"[a-z0-9_./:#=\[\]\"-]*[_./:#=\[\]-][a-z0-9_./:#=\[\]\"-]*", string) is not None
+    """A path, an attribute or a name such as "./server", "data-token" and "mintToken"."""
+    return re.fullmatch(r"[a-z0-9]+(?:[A-Z][a-z0-9]*)+", string) is not None or re.fullmatch(r"[a-z0-9_./:#=\[\]\"-]*[_./:#=\[\]-][a-z0-9_./:#=\[\]\"-]*", string) is not None
 
 
 def code_strings(source):
@@ -245,12 +247,12 @@ def read_tip_page(root):
                 yield Text(TIP_PAGE, visible, "en", visible)
 
 
-def read_link_page(root):
-    texts, scripts = html_texts((root / LINK_PAGE).read_text("utf-8"))
+def read_page(root, file):
+    texts, scripts = html_texts((root / file).read_text("utf-8"))
     for script in scripts:
         texts += [value for _, value in code_strings(script) if not is_code(value)]
     for text in texts:
-        yield Text(LINK_PAGE, text, "en", text)
+        yield Text(file, text, "en", text)
 
 
 def read_texts(root):
@@ -265,14 +267,15 @@ def read_texts(root):
         (NEWS, lambda: read_news(root)),
         (PUSH, lambda: read_push(root)),
         (TIP_PAGE, lambda: read_tip_page(root)),
-        (LINK_PAGE, lambda: read_link_page(root)),
+        (LINK_PAGE, lambda: read_page(root, LINK_PAGE)),
+        (SIGN_IN_PAGE, lambda: read_page(root, SIGN_IN_PAGE)),
     ):
         try:
             found = [t._replace(place=tidy(t.place, "NFC").replace(HOLE, "{}"), value=tidy(t.value)) for t in read()]
         except (Problem, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             raise Problem(f"{name}: cannot be read: {error!r}") from error
         found = [t for t in found if t.value]
-        expected = {"en"} if name in (TIP_PAGE, LINK_PAGE) else languages
+        expected = {"en"} if name in (TIP_PAGE, LINK_PAGE, SIGN_IN_PAGE) else languages
         missing = expected - {t.language for t in found}
         if missing:
             raise Problem(f"{name}: no texts found for {', '.join(sorted(missing))}")
@@ -294,8 +297,8 @@ def is_border(inside, outside):
     return unicodedata.name(inside, "?").split()[0] != unicodedata.name(outside, "?").split()[0]
 
 
-def spans(needle, text, flags=0, open_start=False, open_end=False):
-    for m in re.finditer(re.escape(needle), text, flags):
+def spans(pattern, text, flags=0, open_start=False, open_end=False):
+    for m in re.finditer(pattern, text, flags):
         start, end = m.span()
         if (open_start or is_border(text[start], text[start - 1:start])) and \
                 (open_end or is_border(text[end - 1], text[end:end + 1])):
@@ -304,11 +307,11 @@ def spans(needle, text, flags=0, open_start=False, open_end=False):
 
 def technical_words(text, words, quotes):
     """The listed words in this text, without those inside an allowed quote."""
-    allowed = [span for quote in quotes for span in spans(quote, text)]
+    allowed = [span for quote in quotes for span in spans(re.escape(quote), text)]
     return {
         word.strip("*") for word in words
         if any(not any(a <= start and end <= b for a, b in allowed)
-               for start, end in spans(word.strip("*"), text, re.IGNORECASE,
+               for start, end in spans(re.escape(word.strip("*")).replace(r"\ ", "[ -]"), text, re.IGNORECASE,
                                        word.startswith("*"), word.endswith("*")))
     }
 
@@ -336,6 +339,25 @@ def entries(places):
             for place, words in inside.items() for word in words}
 
 
+def load(root, name, read):
+    """One of the check's own two files, or a Problem that names it."""
+    try:
+        return read(json.loads((root / name).read_text("utf-8")))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        raise Problem(f"{name}: cannot be read: {error!r}. Look for a missing or extra comma "
+                      "and for the marks of a merge conflict.") from error
+
+
+def read_config(config):
+    return {
+        "common": list(config["common"]),
+        "languages": dict(config["languages"]),
+        "allowed_quotes": [{"quote": e["quote"], "reason": e["reason"]} for e in config["allowed_quotes"]],
+        "allowed_places": [{"file": e["file"], "place": e["place"], "reason": e["reason"]}
+                           for e in config["allowed_places"]],
+    }
+
+
 def write_known(path, places):
     nested = {}
     for file, place, word in sorted(places):
@@ -355,8 +377,8 @@ def main():
     args = parser.parse_args()
 
     try:
-        config = json.loads((args.root / WORDS).read_text("utf-8"))
-        known = entries(json.loads((args.root / KNOWN).read_text("utf-8")))
+        config = load(args.root, WORDS, read_config)
+        known = load(args.root, KNOWN, entries)
         texts = read_texts(args.root)
         found, about = find(texts, config)
     except Problem as problem:
@@ -378,7 +400,12 @@ def main():
     if new:
         print(f"\nSay what happens for the artist or the fan instead, without the word. Do not add the\n"
               f"place to {KNOWN}. If the word is a quote of a button on\n"
-              f"somebody else's page, name that quote and the reason in {WORDS}.\n")
+              f"somebody else's page, name that quote and the reason in {WORDS}.\n"
+              f"A listed text that you edit has to lose its word too. Only when nothing but its key\n"
+              f"got a new name, move its entry to the new name.\n")
+    if any(not file.endswith(".json") for file, _, _ in new):
+        print(f"Is it code that nobody reads, not a text? Then name it with the reason under\n"
+              f"\"allowed_places\" in {WORDS}.\n")
     for file, place, word in clean:
         error(file, place, word, '"{word}" is no longer here, but the list of known places still names it.')
     if clean:

@@ -53,6 +53,15 @@ LINK_PAGE = '''<!doctype html><html><head><title>Add this phone</title>
 document.title = 'Sign in';</script></body></html>
 '''
 
+SIGN_IN_PAGE = '''<!doctype html><html><body><p id="msg">Signing you in…</p>
+<script type="module">
+import { getAuth } from "https://example.com/server.js";
+const mint = httpsCallable(functions, "mintSessionToken"); // a token
+finish({ error: "auth/server-error" });
+show("Nothing is waiting to sign in.");
+</script></body></html>
+'''
+
 
 def words(text, language="en", quotes=()):
     listed = CONFIG["common"] + CONFIG["languages"].get(language, [])
@@ -76,6 +85,22 @@ class Words(unittest.TestCase):
                      "syncopated", "secretary", "éapi", "risk_"):
             self.assertEqual(words(text), set(), text)
 
+    def test_other_spellings(self):
+        for text in ("web hook", "Web-Hooks", "back end", "Back-End", "end point", "end-points"):
+            self.assertEqual(len(words(text, "de")), 1, text)
+        self.assertEqual(words("error-code, cloud-account", "de"), {"error code", "cloud account"})
+        self.assertEqual(words("weekend points at the back, end of the web"), set())
+
+    def test_english_words_in_other_languages(self):
+        for text in ("Push-Session", "restricted", "Encryption", "cipher", "cloud account", "anonymous account",
+                     "permission scope", "browser store", "error codes", "misconfigured", "unauthorized"):
+            self.assertEqual(len(words(text, "de")), 1, text)
+
+    def test_forms_of_english_words(self):
+        for text in ("unencrypted", "decrypted", "synchronized", "synchronise", "unsynced", "caching", "relayed"):
+            self.assertEqual(len(words(text)), 1, text)
+        self.assertEqual(words("Tu peux relayer ce message à tes amis", "fr"), set())
+
     def test_start_of_a_key(self):
         self.assertEqual(words("It starts with rk_live_…", "fr"), {"rk_"})
 
@@ -95,6 +120,8 @@ class Words(unittest.TestCase):
         quotes = [e["quote"] for e in CONFIG["allowed_quotes"]]
         self.assertEqual(words("Fans tip to push it up", quotes=quotes), set())
         self.assertEqual(words("Tap “Create key”, then allow push", quotes=quotes), {"push"})
+        self.assertEqual(words("Jam session tonight, two jam sessions tomorrow", quotes=quotes), set())
+        self.assertEqual(words("A jam session in a new session", quotes=quotes), {"session"})
 
     def test_every_exception_has_a_reason(self):
         for entry in CONFIG["allowed_quotes"] + CONFIG["allowed_places"]:
@@ -113,6 +140,7 @@ class Run(unittest.TestCase):
         self.write(check.PUSH, PUSH)
         self.write(check.TIP_PAGE, TIP_PAGE)
         self.write(check.LINK_PAGE, LINK_PAGE)
+        self.write(check.SIGN_IN_PAGE, SIGN_IN_PAGE)
         self.config = json.loads(json.dumps(CONFIG))
         self.write(check.WORDS, self.config)
         self.waiting = "Your tip waits on our server for an hour."
@@ -170,6 +198,8 @@ class Run(unittest.TestCase):
             (check.LINK_PAGE, "Open the app", "Open the PWA", '"Open the PWA & scan."'),
             (check.LINK_PAGE, "'Sign in'", "'Token'", '"Token"'),
             (check.LINK_PAGE, "Add this phone", "Add this token", '"Add this token"'),
+            (check.SIGN_IN_PAGE, "Signing you in", "Refreshing your token", '"Refreshing your token…"'),
+            (check.SIGN_IN_PAGE, "Nothing is waiting", "No session is waiting", '"No session is waiting to sign in."'),
         ]
         for path, old, new, place in cases:
             with self.subTest(path=path, new=new):
@@ -219,8 +249,42 @@ class Run(unittest.TestCase):
         self.write(f"{check.APP}/en.json", {"a.body": "Hi"})
         self.assert_red("allowed_places names a text that does not exist")
 
+    def test_new_key_name(self):
+        self.write(f"{check.APP}/de.json", {"b.body": "Der Webhook fehlt."})
+        self.write(check.KNOWN, {**self.known, f"{check.APP}/de.json": {"a.body": ["webhook"]}})
+        self.assert_red("1 new, 1 to take off", "A listed text that you edit has to lose its word",
+                        "move its entry to the new name")
+        self.write(check.KNOWN, {**self.known, f"{check.APP}/de.json": {"b.body": ["webhook"]}})
+        self.assert_green()
+
+    def test_code_that_reads_like_a_text(self):
+        self.replace(check.PUSH, "Neues Trinkgeld", "Neues Token")
+        self.assertIn("allowed_places", self.assert_red())
+        self.replace(check.PUSH, "Neues Token", "Neues Trinkgeld")
+        self.write(f"{check.APP}/de.json", {"a.body": "Token"})
+        self.assertNotIn("allowed_places", self.assert_red())
+        self.write(f"{check.APP}/de.json", {"a.body": "Hi"})
+        self.replace(check.TIP_PAGE, "'Request sent!'", "mode === 'push' ? 'Yes' : 'No'")
+        self.assert_red('"push"', "Is it code that nobody reads", "allowed_places")
+        self.config["allowed_places"] = [{"file": check.TIP_PAGE, "place": "push", "reason": "Code."}]
+        self.write(check.WORDS, self.config)
+        self.assert_green()
+
+    def test_own_broken_file_is_named(self):
+        conflict = '{\n<<<<<<< HEAD\n "a": {}\n=======\n "b": {}\n>>>>>>> main\n}\n'
+        no_reason = {**self.config, "allowed_quotes": [{"quote": "Share"}]}
+        for path, content in ((check.KNOWN, conflict), (check.KNOWN, "[]"), (check.WORDS, conflict),
+                              (check.WORDS, '{"common": [],}'), (check.WORDS, {}), (check.WORDS, no_reason)):
+            with self.subTest(path=path, content=content):
+                before = (self.root / path).read_text("utf-8")
+                self.write(path, content)
+                self.assert_red(f"::error::{path}: cannot be read", "merge conflict")
+                self.write(path, before)
+        (self.root / check.KNOWN).unlink()
+        self.assert_red(f"::error::{check.KNOWN}: cannot be read")
+
     def test_a_source_that_reads_as_empty_is_red(self):
-        for path, content in ((check.PUSH, "export {};\n"), (check.TIP_PAGE, ""), (check.LINK_PAGE, ""),
+        for path, content in ((check.PUSH, "export {};\n"), (check.TIP_PAGE, ""), (check.LINK_PAGE, ""), (check.SIGN_IN_PAGE, ""),
                               (check.NEWS, []), (check.TIP_PAGE, "const a = `open"), (check.NEWS, "{")):
             with self.subTest(path=path, content=content):
                 before = (self.root / path).read_text("utf-8")

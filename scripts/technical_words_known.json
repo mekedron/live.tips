@@ -44,9 +44,6 @@
   ]
  },
  "app/assets/i18n/de.json": {
-  "onboarding.done.relay_failed": [
-   "relay"
-  ],
   "settings.main.remove_body_stripe": [
    "API"
   ],
@@ -418,9 +415,6 @@
   ]
  },
  "app/assets/i18n/it.json": {
-  "onboarding.done.relay_failed": [
-   "relay"
-  ],
   "settings.main.remove_body_stripe": [
    "API"
   ],
@@ -445,9 +439,6 @@
   ]
  },
  "app/assets/i18n/nl.json": {
-  "onboarding.done.relay_failed": [
-   "relay"
-  ],
   "settings.main.remove_body_stripe": [
    "API"
   ],
@@ -663,16 +654,12 @@
   ]
  },
  "website/i18n/strings/de.json": {
-  "alt_pay_p": [
-   "relay"
-  ],
   "perm_note": [
    "endpoint",
    "webhook"
   ],
   "sec_lede": [
-   "API",
-   "relay"
+   "API"
   ],
   "step1_p": [
    "API"
@@ -781,32 +768,24 @@
   ]
  },
  "website/i18n/strings/it.json": {
-  "alt_pay_p": [
-   "relay"
-  ],
   "perm_note": [
    "endpoint",
    "webhook"
   ],
   "sec_lede": [
-   "API",
-   "relay"
+   "API"
   ],
   "step1_p": [
    "API"
   ]
  },
  "website/i18n/strings/nl.json": {
-  "alt_pay_p": [
-   "relay"
-  ],
   "perm_note": [
    "endpoint",
    "webhook"
   ],
   "sec_lede": [
-   "API",
-   "relay"
+   "API"
   ],
   "step1_p": [
    "API"

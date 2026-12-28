@@ -19,9 +19,9 @@ samples, guidance on mobile development, and a full API reference.
 ## No technical words
 
 Artists and fans read no "webhook", "API" or "token". `.github/workflows/words.yml` checks the
-app's and the website's language files, the news, the notifications, the tip page and `link.html`
-on every pull request. Run it yourself with `python3 scripts/check_technical_words.py` in the
-root of the repository.
+app's and the website's language files, the news, the notifications, the tip page, `link.html`
+and `signin.html` on every pull request. Run it yourself with
+`python3 scripts/check_technical_words.py` in the root of the repository.
 
 - **The words** are in `scripts/technical_words.json`: one list for all languages, one for each
   language, and the exceptions with their reasons.
