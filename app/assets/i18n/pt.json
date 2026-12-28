@@ -142,7 +142,7 @@
   "home.tips.after_connect": "As tuas gorjetas por cartão aparecem aqui quando o Stripe voltar a estar ligado.",
   "home.tips.busy": "O Stripe não está a responder agora. Estas são as gorjetas guardadas na app.",
   "home.tips.busy_empty": "O Stripe não está a responder agora. As tuas gorjetas estão seguras na tua conta Stripe.",
-  "home.tips.offline": "Sem ligação. Estas são as gorjetas guardadas na app.",
+  "home.tips.offline": "Sem ligação. Estas são as gorjetas guardadas na app. Podem faltar algumas gorjetas, sobretudo as novas.",
   "home.tips.offline_empty": "Sem ligação. As tuas gorjetas aparecem aqui quando voltares a estar online.",
   "home.tonights_goal": "Meta desta noite",
   "home.unfinished.body": "A tua última atuação começou {when}{summary}. Iniciar uma nova descarta-a de vez.",

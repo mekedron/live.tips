@@ -142,7 +142,7 @@
   "home.tips.after_connect": "Stripe yeniden bağlandığında kart bahşişlerin burada görünecek.",
   "home.tips.busy": "Stripe şu anda yanıt vermiyor. Bunlar uygulamada kayıtlı bahşişler.",
   "home.tips.busy_empty": "Stripe şu anda yanıt vermiyor. Bahşişlerin Stripe hesabında güvende.",
-  "home.tips.offline": "Bağlantı yok. Bunlar uygulamada kayıtlı bahşişler.",
+  "home.tips.offline": "Bağlantı yok. Bunlar uygulamada kayıtlı bahşişler. Bazı bahşişler eksik olabilir, özellikle yeni olanlar.",
   "home.tips.offline_empty": "Bağlantı yok. Yeniden çevrimiçi olduğunda bahşişlerin burada görünecek.",
   "home.tonights_goal": "Bu geceki hedef",
   "home.unfinished.body": "Son setin {when} başladı{summary}. Yeni bir tane başlatmak onu tamamen siler.",

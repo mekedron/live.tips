@@ -141,7 +141,7 @@
   "home.tips.after_connect": "Korttitippisi näkyvät täällä, kun Stripe on taas yhdistetty.",
   "home.tips.busy": "Stripe ei vastaa juuri nyt. Nämä ovat sovellukseen tallennetut tipit.",
   "home.tips.busy_empty": "Stripe ei vastaa juuri nyt. Tippisi ovat turvassa Stripe-tililläsi.",
-  "home.tips.offline": "Ei yhteyttä. Nämä ovat sovellukseen tallennetut tipit.",
+  "home.tips.offline": "Ei yhteyttä. Nämä ovat sovellukseen tallennetut tipit. Osa tipeistä voi puuttua, varsinkin uusimmat.",
   "home.tips.offline_empty": "Ei yhteyttä. Tippisi näkyvät täällä, kun yhteys palaa.",
   "home.tonights_goal": "Illan tavoite",
   "home.unfinished.body": "Edellinen settisi alkoi {when}{summary}. Uuden aloittaminen hylkää sen lopullisesti.",

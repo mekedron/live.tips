@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
@@ -23,6 +25,7 @@ import 'package:live_tips/state/session_coordinator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
+import 'stripe_world.dart' show FakeStripe;
 
 /// Sets of an account on devices that lose the internet.
 ///
@@ -362,15 +365,36 @@ class _Publisher extends Fake implements JarRequestsPublisher {
   void dispose() {}
 }
 
+/// Accounts that are signed in on the device beside the open one, each with a
+/// Firestore of its own.
+class _OtherAccounts extends AccountSessions {
+  _OtherAccounts(this.databases)
+      : super(readSlots: () => const {}, saveSlots: (_) async {});
+
+  final Map<String, FirebaseFirestore> databases;
+
+  @override
+  AccountSession? sessionFor(String uid) => switch (databases[uid]) {
+        final db? => AccountSession(
+            uid: uid,
+            appName: 'slot_$uid',
+            handles: SessionHandles(auth: MockFirebaseAuth(), firestore: db)),
+        null => null,
+      };
+}
+
 class _NoopRevision extends RepoRevisionNotifier {
   @override
   void bump() {}
 }
 
 class OfflineWorld {
-  OfflineWorld(this.tester);
+  OfflineWorld(this.tester, {this.follow = false});
 
   final WidgetTester tester;
+
+  /// Whether the app of a device hears of changes to the account's settings.
+  final bool follow;
   final db = FakeFirebaseFirestore();
   final _containers = <ProviderContainer>[];
 
@@ -410,40 +434,66 @@ class OfflineWorld {
   Future<void> moment() =>
       tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
 
+  /// The real reading of Stripe, over this one, instead of [ScriptedStripe].
+  FakeStripe? stripe;
+
+  /// An account without a sign-in method.
+  bool guest = false;
+
+  /// The databases of other accounts that are signed in, too.
+  final Map<String, FirebaseFirestore> others = {};
+
+  /// `settleSet` for one of [others].
+  Future<Map<String, dynamic>> Function(
+      String account, Map<String, dynamic> args)? onSettleOther;
+
+  /// The Stripe keys on the devices, by the name they are stored under.
+  final keys = {'${SecureStore.kApiKeyBase}_$band': 'sk_test_key'};
+
   /// With [stage3d] its stage is the 3D one, and the page in it never answers.
   Future<Device> device(String id,
       {MemoryPrefs? prefs, bool stage3d = false}) async {
+    final kind = guest ? AccountKind.anonymous : AccountKind.google;
     final own = prefs ?? MemoryPrefs();
     final store = LocalStore(own);
     await store.saveAccountsDirectory(AccountsDirectory(
       accounts: [
         AppAccount.localProfile(),
-        const AppAccount(id: uid, name: 'Casey', kind: AccountKind.google),
+        AppAccount(id: uid, name: 'Casey', kind: kind),
       ],
       activeAccountId: uid,
     ));
     await store.saveActiveCloudBand(uid, band);
     final device = Device(this, own, store, DeviceFirestore(db));
     final container = ProviderContainer(overrides: [
-      repoRevisionProvider.overrideWith(_NoopRevision.new),
+      if (!follow) repoRevisionProvider.overrideWith(_NoopRevision.new),
       localStoreProvider.overrideWithValue(store),
-      secureStoreProvider.overrideWithValue(
-          FakeSecureStore({'${SecureStore.kApiKeyBase}_$band': 'sk_test_key'})),
+      secureStoreProvider.overrideWithValue(FakeSecureStore({...keys})),
       firestoreProvider.overrideWithValue(device.firestore),
+      if (others.isNotEmpty)
+        accountSessionsProvider.overrideWithValue(_OtherAccounts(others)),
       authServiceProvider.overrideWithValue(FakeAuthService(
-          user: const AuthUser(uid: uid, kind: AccountKind.google))),
+          user: AuthUser(uid: uid, kind: kind))),
       deviceIdProvider.overrideWithValue(id),
       stageCapabilityProvider.overrideWithValue(stage3d),
       stageTransportFactoryProvider.overrideWithValue(SilentStage.new),
       initialApiKeyProvider.overrideWithValue('sk_test_key'),
-      tipSourceFactoryProvider.overrideWithValue(
-          ({required demo, required apiKey, required jar}) => device.stripe),
+      if (stripe case final stripe?)
+        stripeHttpClientProvider.overrideWithValue(stripe.client)
+      else
+        tipSourceFactoryProvider.overrideWithValue(
+            ({required demo, required apiKey, required jar}) => device.stripe),
       relayChannelFactoryProvider.overrideWithValue(
           ({required demo, required jar, required secret}) => null),
       jarRequestsPublisherFactoryProvider.overrideWithValue(
           ({required serverComputesTotals}) => _Publisher(device.published)),
       accountCallablesProvider.overrideWithValue((account) => (name, args) {
-            if (name != 'settleSet') return Future.value(const {});
+            if (name != 'settleSet') {
+              return device.onCall?.call(name, args) ?? Future.value(const {});
+            }
+            if (others.containsKey(account)) {
+              return onSettleOther!(account, args);
+            }
             if (account != uid) throw StateError('settled for $account');
             device.settled.add(args);
             return device.onSettle(args);
@@ -485,6 +535,10 @@ class Device {
   final List<Map<String, dynamic>> settled = [];
   Future<Map<String, dynamic>> Function(Map<String, dynamic> args) onSettle =
       (_) async => {'ok': true, 'more': false};
+
+  /// Any other call to the server.
+  Future<Map<String, dynamic>> Function(String name, Map<String, dynamic> args)?
+      onCall;
 
   LiveState? get stage => container.read(liveSessionProvider);
   LiveSessionController get controller =>
@@ -555,9 +609,10 @@ Tip fanTip(String id, {DateTime? at, int amount = 700}) => Tip(
     );
 
 /// Runs [body] in a world whose clock the test moves.
-void offlineTest(String name, Future<void> Function(OfflineWorld w) body) =>
+void offlineTest(String name, Future<void> Function(OfflineWorld w) body,
+        {bool follow = false}) =>
     testWidgets(name, (tester) async {
-      final w = OfflineWorld(tester);
+      final w = OfflineWorld(tester, follow: follow);
       await w.open();
       try {
         await body(w);

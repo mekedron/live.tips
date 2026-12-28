@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/fullscreen.dart';
 import '../../core/money.dart';
+import '../../core/screen_awake.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/theme.dart';
 import '../../data/tip_channel.dart';
@@ -46,9 +46,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   late final ConfettiController _confetti;
   late final AppLifecycleListener _lifecycle;
 
-  /// Held as a field: dispose() may not touch ref (Riverpod 3), and the
-  /// stage mark must be lifted exactly there.
+  /// Held as fields: dispose() may not touch ref (Riverpod 3), and the stage
+  /// mark must be lifted and the screen let go exactly there.
   late final StagePresence _stage;
+  late final ScreenHold _awake;
 
   /// Live width of the QR rail while the performer drags its handle. Seeded
   /// from the persisted [StageSettings.railWidth] on first paint; committed
@@ -72,11 +73,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     if (width == null) return;
     final settings = ref.read(appStateProvider).settings;
     if (settings.stage.railWidth == width) return;
-    await ref
-        .read(appStateProvider.notifier)
-        .updateSettings(
-          (s) => s.copyWith(stage: s.stage.copyWith(railWidth: width)),
-        );
+    await ref.read(appStateProvider.notifier).setRailWidth(width);
   }
 
   @override
@@ -85,7 +82,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _confetti = ConfettiController(
       duration: const Duration(milliseconds: 1400),
     );
-    WakelockPlus.enable();
+    _awake = ref.read(screenAwakeProvider).hold();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     // While this screen is visible, this device sees every tip land — mark
     // it so the push fan-out skips exactly this device (StagePresence). The
@@ -101,6 +98,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       onResume: () {
         ref.read(liveSessionProvider.notifier).relayReconnectNow();
         _stage.enter();
+        _awake.renew();
       },
       onHide: _stage.leave,
     );
@@ -116,7 +114,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _stage.leave();
     _lifecycle.dispose();
     _confetti.dispose();
-    WakelockPlus.disable();
+    _awake.release();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }

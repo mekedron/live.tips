@@ -142,7 +142,7 @@
   "home.tips.after_connect": "Twoje napiwki kartą pojawią się tutaj, gdy Stripe będzie znów podłączony.",
   "home.tips.busy": "Stripe teraz nie odpowiada. To napiwki zapisane w aplikacji.",
   "home.tips.busy_empty": "Stripe teraz nie odpowiada. Twoje napiwki są bezpieczne na Twoim koncie Stripe.",
-  "home.tips.offline": "Brak połączenia. To napiwki zapisane w aplikacji.",
+  "home.tips.offline": "Brak połączenia. To napiwki zapisane w aplikacji. Może brakować niektórych napiwków, zwłaszcza nowych.",
   "home.tips.offline_empty": "Brak połączenia. Twoje napiwki pojawią się tutaj, gdy wróci internet.",
   "home.tonights_goal": "Dzisiejszy cel",
   "home.unfinished.body": "Twoja ostatnia sesja rozpoczęła się {when}{summary}. Rozpoczęcie nowej usuwa ją na zawsze.",

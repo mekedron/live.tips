@@ -319,6 +319,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         session: ended,
         led: false,
         serverKeepsCards: _handOver != null,
+        links: _source.links,
       ));
     }
     await _repo.clearActiveSession(_bandId);
@@ -567,7 +568,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   // --- Writes to live/current ---
 
-  /// Fields that are not in the doc yet, and those just being written.
+  /// Fields that are not in the doc yet, and those just being written. The size
+  /// can be a function of the goal, see [matchCapacity].
   Map<String, dynamic> _unsent = {};
   Map<String, dynamic> _sending = {};
   bool _leaseDue = false;
@@ -583,26 +585,40 @@ class CloudSessionCoordinator implements SessionCoordinator {
     if (_writing || !_claimed || _disposed) return;
     _writing = true;
     try {
+      // What is changed in one step goes in one transaction.
+      await null;
       while (!_disposed && (_leaseDue || _unsent.isNotEmpty)) {
         final fields = _sending = _unsent;
         _unsent = {};
         final lease = _leaseDue;
         _leaseDue = false;
+        int? size;
         try {
           final ours = await transact<bool>(_db, [_liveDoc], (tx, docs) {
             final data = docs.single.data();
             if (data?['active'] != true || data?['sessionId'] != _sessionId) {
               return false;
             }
-            tx.update(_liveDoc, {
+            size = _sizeToSend(fields, data!);
+            final changes = {
               ...fields,
               if (lease) 'leaderLeaseUntilMs': _nowMs + leaseMs,
-            });
+            }..remove('capacityMinor');
+            if (size != null && size != data['capacityMinor']) {
+              changes['capacityMinor'] = size;
+              changes['capacityUpdatedAtMs'] = _nowMs;
+            }
+            if (changes.isNotEmpty) tx.update(_liveDoc, changes);
             return true;
           }, wanted: () => !_disposed);
           _sending = {};
           // Not ours any more: the listener ends the set here.
           if (!ours) return;
+          // [_onLiveDoc] skipped the size while this one was on its way.
+          if (size case final size?
+              when !_disposed && !_unsent.containsKey('capacityMinor')) {
+            _events.onRemoteCapacity(size);
+          }
           if (lease) _renewed();
         } catch (e) {
           _unsent = {...fields, ..._unsent};
@@ -617,6 +633,20 @@ class CloudSessionCoordinator implements SessionCoordinator {
     } finally {
       _writing = false;
     }
+  }
+
+  /// The size among [fields], worked out only now: after a lost connection the
+  /// goal and the vessel can be other ones than when the size was asked for.
+  /// The goal is this device's own if that is still to be sent, too, otherwise
+  /// the one in the doc.
+  static int? _sizeToSend(
+      Map<String, dynamic> fields, Map<String, dynamic> data) {
+    final wanted = fields['capacityMinor'];
+    if (wanted is! int Function(int)) return wanted as int?;
+    final goal =
+        ((fields['goalMinor'] ?? data['goalMinor']) as num?)?.toInt() ?? 0;
+    final size = goal > 0 ? wanted(goal) : 0;
+    return size > 0 ? size : null;
   }
 
   void _renewed() {
@@ -711,14 +741,18 @@ class CloudSessionCoordinator implements SessionCoordinator {
           ..._settler.tipsOf(_uid, _bandId, except: _sessionId),
         };
 
+  int _paidAtMs(Tip tip) {
+    final report = _source.lastPoll?.reports
+        .where((report) => report.tip.id == tip.id)
+        .firstOrNull;
+    return report?.paidAtMs ?? tip.createdAt.millisecondsSinceEpoch;
+  }
+
   bool _paidBeforeSet(Tip tip) {
     // Stripe's times are whole seconds: the second a set starts in is its own.
     final start =
         (_session?.startedAt.millisecondsSinceEpoch ?? 0) ~/ 1000 * 1000;
-    final report = _source.lastPoll?.reports
-        .where((report) => report.tip.id == tip.id)
-        .firstOrNull;
-    return (report?.paidAtMs ?? tip.createdAt.millisecondsSinceEpoch) < start;
+    return _paidAtMs(tip) < start;
   }
 
   /// Polled tips this device has written into the set.
@@ -737,6 +771,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
     final early = [for (final tip in ours) if (_paidBeforeSet(tip)) tip];
     // The others do not wait for the answer.
     _publish([for (final tip in ours) if (!early.contains(tip)) tip]);
+    // A stopped set of the band still asks Stripe for those paid during it.
+    final all = early.length;
+    early.removeWhere(
+        (tip) => _settler.willAskFor(_uid, _bandId, _paidAtMs(tip)));
+    final left = early.length < all;
     if (early.isNotEmpty) {
       final Set<String> placed;
       try {
@@ -748,7 +787,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       if (_disposed) return;
       _publish([for (final tip in early) if (!placed.contains(tip.id)) tip]);
     }
-    _source.accept();
+    if (!left) _source.accept();
   }
 
   /// The tips of the band's last sets, this one included, from the server.
@@ -1053,24 +1092,21 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void onGoalEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(
         _bandId, session, _isLeader ? _source.cursor : null));
-    // Capacity always rides along: under the Auto vessel a goal edit moves
-    // it, and writing both keeps the doc self-consistent either way.
-    _send({
-      'goalMinor': session.goalMinor,
-      'goalUpdatedAtMs': _nowMs,
-      'capacityMinor': session.capacityMinor,
-      'capacityUpdatedAtMs': _nowMs,
-    });
+    // No size here: another device may have picked a vessel that this one has
+    // not heard of. Under the Auto vessel the controller asks for a match.
+    _send({'goalMinor': session.goalMinor, 'goalUpdatedAtMs': _nowMs});
   }
 
   @override
   void onCapacityEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(
         _bandId, session, _isLeader ? _source.cursor : null));
-    _send({
-      'capacityMinor': session.capacityMinor,
-      'capacityUpdatedAtMs': _nowMs,
-    });
+    _send({'capacityMinor': session.capacityMinor});
+  }
+
+  @override
+  void matchCapacity(int Function(int goalMinor) sizeFor) {
+    _send({'capacityMinor': sizeFor});
   }
 
   /// The `requests` field on `live/current`, whole: written at claim and on
@@ -1148,6 +1184,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
           session: session,
           led: led,
           serverKeepsCards: _handOver != null,
+          links: _source.links,
         );
     // First of all, before anything can hang. Not for a caller that is about to
     // empty this device: a record holds fans' names, and stays.

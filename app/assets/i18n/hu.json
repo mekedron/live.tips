@@ -141,7 +141,7 @@
   "home.tips.after_connect": "A kártyás borravalóid itt jelennek meg, amint a Stripe újra csatlakozik.",
   "home.tips.busy": "A Stripe most nem válaszol. Ezek az alkalmazásban mentett borravalók.",
   "home.tips.busy_empty": "A Stripe most nem válaszol. A borravalóid biztonságban vannak a Stripe-fiókodban.",
-  "home.tips.offline": "Nincs kapcsolat. Ezek az alkalmazásban mentett borravalók.",
+  "home.tips.offline": "Nincs kapcsolat. Ezek az alkalmazásban mentett borravalók. Néhány borravaló hiányozhat, főleg az újak.",
   "home.tips.offline_empty": "Nincs kapcsolat. A borravalóid itt jelennek meg, amint újra online leszel.",
   "home.tonights_goal": "A ma esti cél",
   "home.unfinished.body": "Az utolsó fellépésed elindítva {when}{summary}. Ha újat kezdesz, azt véglegesen elveted.",
