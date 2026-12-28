@@ -195,6 +195,40 @@ void main() {
     expect(onStage, ['cs_1', 'cs_early']);
   });
 
+  test('a tip from before the set that the server keeps in no set is taken in, '
+      'and one that it keeps elsewhere is not', () async {
+    Future<void> archived(String id, {required bool inNoSet}) => w
+        .bandDoc()
+        .collection('relayTips')
+        .doc(id)
+        .set({...tip(id).toJson(), if (inNoSet) 'unassignedAtMs': 1});
+    await archived('cs_free', inNoSet: true);
+    await archived('cs_adopted', inNoSet: false);
+    await archived('cs_taken', inNoSet: true);
+    // Nothing of this one is in the band: a tap can belong to another band.
+    for (final id in ['cs_free', 'cs_adopted', 'cs_taken', 'ch_other_band']) {
+      paid(id, secondsAgo: 20);
+    }
+    final last = earlier([tip('cs_taken')]).session;
+    await w.bandDoc().collection('sessions').doc(last.id).set({
+      ...last.toJson(),
+      'startedAt': last.startedAt.millisecondsSinceEpoch,
+      'endedAt': last.endedAt!.millisecondsSinceEpoch,
+    });
+
+    answer = () async => 1;
+    await set_.pollNow();
+    await pumpEventQueue();
+    expect(onStage, isEmpty, reason: 'the server is not ready for them');
+
+    answer = () async => 0;
+    paid('cs_1');
+    await set_.pollNow();
+    await pumpEventQueue();
+    expect(onStage, unorderedEquals(['cs_1', 'cs_free']));
+    expect(source.cursor, 'evt_cs_1');
+  });
+
   test('the server gets a tip from before the set only when it knows the end '
       'of the set before', () async {
     final settler = phone.container.read(setSettlerProvider);

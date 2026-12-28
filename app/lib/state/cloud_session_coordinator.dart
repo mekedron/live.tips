@@ -670,8 +670,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
       if (_handOver case final handOver?) {
         // On this stage at once. The session knows a tip by its id, so the
         // copy that comes back from the server is not a second one. One from
-        // before the set waits for that copy: the server knows whether another
-        // set still ran then.
+        // before the set waits for the server, which knows whether another set
+        // still ran then ([_deliver]).
         final others = _tipsOfOtherSets(fresh);
         final ours = [
           for (final tip in fresh)
@@ -732,8 +732,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
     var sure = true;
     if (early.isNotEmpty) {
       try {
-        final elsewhere = await _tipsOfRecentSets();
-        ours.removeWhere((tip) => elsewhere.contains(tip.id));
+        final placed = await _tipsOfRecentSets();
+        ours.removeWhere((tip) => placed.contains(tip.id));
       } catch (e) {
         debugPrint('cloud session: other sets not read: ${e.runtimeType}');
         ours.removeWhere(early.contains);
@@ -746,7 +746,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _published.addAll([for (final tip in ours) tip.id]);
   }
 
-  /// The tips of the band's last other sets, from the server.
+  /// The tips of the band's last sets, this one included, from the server.
   Future<Set<String>> _tipsOfRecentSets() async {
     const fromServer = GetOptions(source: Source.server);
     final page = await _db
@@ -757,7 +757,6 @@ class CloudSessionCoordinator implements SessionCoordinator {
         .timeout(kTransactionPatience);
     final ids = <String>{};
     for (final doc in page.docs) {
-      if (doc.id == _sessionId) continue;
       final data = doc.data();
       if (data['endedAt'] != null) {
         for (final tip in data['tips'] as List? ?? const []) {
@@ -800,14 +799,41 @@ class CloudSessionCoordinator implements SessionCoordinator {
     if (_offered.containsAll(ids) && _nowMs < _offerAgainAtMs) return;
     _offered.addAll(ids);
     _offerAgainAtMs = _nowMs + _offerPauseMs;
+    final early = [
+      for (final report in poll.reports)
+        if (_paidBeforeSet(report.tip)) report.tip,
+    ];
     _delivering = true;
     try {
-      if (await handOver(poll.reports) == 0) _source.accept(poll);
+      if (await handOver(poll.reports) != 0) return;
+      _publish(await _inNoSet(early));
+      _source.accept(poll);
     } catch (e) {
       debugPrint('cloud session: tips not handed over: ${e.runtimeType}');
     } finally {
       _delivering = false;
     }
+  }
+
+  /// Those of [early], paid shortly before this set, that no set has. The server
+  /// stores a tip once, and may have done so before it heard of this set.
+  Future<List<Tip>> _inNoSet(List<Tip> early) async {
+    final others = _tipsOfOtherSets(early);
+    final free = <Tip>[];
+    for (final tip in early) {
+      if (others.contains(tip.id)) continue;
+      final stored = await _db
+          .doc('users/$_uid/bands/$_bandId/relayTips/${tip.id}')
+          .get(const GetOptions(source: Source.server))
+          .timeout(kTransactionPatience);
+      if (stored.data()?['unassignedAtMs'] != null) free.add(tip);
+    }
+    if (free.isEmpty) return free;
+    final placed = await _tipsOfRecentSets();
+    return [
+      for (final tip in free)
+        if (!placed.contains(tip.id)) tip,
+    ];
   }
 
   /// Writes fresh tips to the tips subcollection — doc id = tip id, so
