@@ -105,6 +105,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Keeps the fan page's request state truthful (open window + queue).
   /// Created per session alongside the coordinator; dies with it.
   JarRequestsPublisher? _publisher;
+
+  /// The tip page [_publisher] talks to.
+  String? _publisherPage;
   ProviderSubscription<FxRates?>? _fxSub;
   bool _resetQueueLater = false;
 
@@ -250,8 +253,7 @@ class LiveSessionController extends Notifier<LiveState?> {
       ),
     );
     _coordinator = coordinator;
-    _publisher = ref.read(jarRequestsPublisherFactoryProvider)(
-        serverComputesTotals: coordinator.serverComputesRequestTotals);
+    _makePublisher(coordinator);
 
     // Load the presented watermark BEFORE the coordinator starts: a cloud
     // start attaches the tips listener inside start(), so the whole backlog
@@ -435,19 +437,118 @@ class LiveSessionController extends Notifier<LiveState?> {
   }
 
   /// Publishes the current queue if this device is the session's voice on
-  /// the relay (see [SessionCoordinator.publishesRequests]).
-  void _publishQueue() {
+  /// the relay (see [SessionCoordinator.publishesRequests]). [pressed] on this
+  /// device, or heard from elsewhere ([SessionCoordinator.passesOnRequests]).
+  void _publishQueue({bool pressed = false}) {
     final current = state;
-    if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
+    if (current == null || !_speaks(pressed: pressed)) return;
     _publisher?.onQueueChanged(current.session);
   }
 
   /// Same, for open-flag flips — immediate, no throttle.
-  void _publishOpen() {
+  void _publishOpen({bool pressed = false}) {
     final current = state;
-    if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
-    _publisher?.onOpenChanged(current.session);
+    if (current == null || !_speaks(pressed: pressed)) return;
+    // A page takes the whole queue of a set only once, and a former leader may
+    // have missed tips.
+    final reset = _resetQueueLater && _speaks(pressed: false);
+    _publisher?.onOpenChanged(current.session, resetQueue: reset);
+    if (reset) _resetQueueLater = false;
   }
+
+  void _makePublisher(SessionCoordinator coordinator) {
+    _publisherPage = ref.read(appStateProvider).relayJar?.jarId;
+    _publisher = ref.read(jarRequestsPublisherFactoryProvider)(
+        serverComputesTotals: coordinator.serverComputesRequestTotals);
+  }
+
+  /// The open band has another tip page by now. When it is the band of the
+  /// running set, the new page hears where the requests stand, with everything
+  /// fans have asked for so far: it knows nothing. Only the publishing device
+  /// says it. One that takes over later says it then, because the old leader
+  /// may not have come to it. While requests are off, it waits until they go on.
+  ///
+  /// Without an account the set also hears of tips from the page itself.
+  void followPage() {
+    final current = state;
+    final coordinator = _coordinator;
+    final app = ref.read(appStateProvider);
+    if (current == null ||
+        coordinator == null ||
+        _publisher == null ||
+        app.storageId != _accountId ||
+        app.relayJar?.jarId == _publisherPage) {
+      return;
+    }
+    // Not [JarRequestsPublisher.onStop]: the old page is deleted.
+    _publisher?.dispose();
+    _makePublisher(coordinator);
+    _resetQueueLater = true;
+    if (coordinator.publishesRequests &&
+        (current.session.requestsOpen || app.takesSongRequests)) {
+      _publisher?.onNewPage(current.session);
+    }
+    if (coordinator is LocalSessionCoordinator) {
+      final relay = ref.read(relayChannelFactoryProvider)(
+          demo: app.demo, jar: app.effectiveRelayJar, secret: app.relaySecret);
+      if (relay != null) coordinator.addRelay(relay);
+    }
+  }
+
+  /// [tips] of set [sessionId] of band [bandId], from a tip page that the band
+  /// has no more ([OldTipPages]). The set may be running, wait to be resumed or
+  /// be over. Completes when they are saved, and throws when they are not. A tip
+  /// that the set has already counts once.
+  Future<void> addLateTips(AccountDataRepository repo, String bandId,
+      String sessionId, List<Tip> tips) async {
+    final ending = _ending;
+    if (ending?.session.id == sessionId) {
+      try {
+        await ending!.stop;
+      } catch (_) {
+        // Its own caller hears of it.
+      }
+    }
+    final running = state?.session;
+    if (running?.id == sessionId) {
+      _ingest(tips);
+      // Also without [tips]: the set can have heard them itself just now.
+      await repo.saveActiveSession(bandId, running!, null);
+      return;
+    }
+    if (tips.isEmpty) return;
+    // Read and written without a pause: the set can be resumed any moment.
+    final stored = repo.readActiveSession(bandId);
+    if (stored?.id == sessionId) {
+      stored!.fx = ref.read(fxRatesProvider);
+      tips.forEach(stored.addTipAttributed);
+      final saved = repo.saveActiveSession(bandId, stored, null);
+      ref.read(storedSessionProvider.notifier).refresh();
+      await saved;
+    } else {
+      LiveSession? past;
+      for (final set in repo.readSessionHistory(bandId)) {
+        if (set.id == sessionId) past = set;
+      }
+      if (past != null) {
+        past.fx = ref.read(fxRatesProvider);
+        tips.forEach(past.addTipAttributed);
+        await repo.appendSessionToHistory(bandId, past);
+      } else if (repo is FirestoreRepository) {
+        // The account's sets may not be here yet.
+        throw StateError('set not found');
+      }
+      // A set the artist has discarded: History still shows its tips.
+    }
+    await repo.appendRelayHistory(bandId, tips);
+    ref.read(relayHistoryProvider.notifier).refresh();
+  }
+
+  bool _speaks({required bool pressed}) =>
+      (pressed
+          ? _coordinator?.publishesRequests
+          : _coordinator?.passesOnRequests) ??
+      false;
 
   /// This device took a dead leader's session over (cloud only): it is the
   /// fan page's one voice now, so re-arm the request window and republish
@@ -604,7 +705,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     current.session.requestsOpen = open;
     state = current.copyWith(session: current.session);
     _coordinator?.onRequestsEdited(current.session);
-    _publishOpen();
+    _publishOpen(pressed: true);
   }
 
   /// Marks a request played/skipped ([LiveSession.statusPlayed]/
@@ -619,7 +720,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     }
     state = current.copyWith(session: current.session);
     _coordinator?.onRequestsEdited(current.session);
-    _publishQueue();
+    _publishQueue(pressed: true);
   }
 
   /// The artist vouched for a fan-declared (relay) tip: flip it to verified
@@ -640,7 +741,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     current.session.replaceTip(verified);
     state = current.copyWith(session: current.session);
     _coordinator?.onTipVerified(current.session, verified);
-    _publishQueue();
+    _publishQueue(pressed: true);
   }
 
   /// Request state landed from another device (LWW through the coordination
@@ -795,7 +896,8 @@ class LiveSessionController extends Notifier<LiveState?> {
     _fxSub?.close();
     _fxSub = null;
     // The abandon path: cancel any pending publish WITHOUT closing the
-    // window — a session ended elsewhere is the stopping device's to close.
+    // window: a session ended elsewhere is the stopping device's to close (see
+    // [JarRequestsPublisher.dispose] for messages that crossed).
     _publisher?.dispose();
     _publisher = null;
     final coordinator = _coordinator;

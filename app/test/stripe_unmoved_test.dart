@@ -425,7 +425,7 @@ void main() {
             (tester) async {
           final account = _Account();
           final (w, phone) = await unmoved(tester, songs: songs, also: [
-            accountServiceProvider.overrideWithValue(account),
+            accountServiceProvider.overrideWithValue((_) => account),
           ]);
           account.world = w;
           if (webhook) w.addOldWebhook();
@@ -467,7 +467,7 @@ void main() {
               connection: StripeWorld.onServer('wxyz', live: isLive));
           phone = await w.device(sessions: sessions, also: [
             if (account != null)
-              accountServiceProvider.overrideWithValue(account),
+              accountServiceProvider.overrideWithValue((_) => account),
           ]);
         });
         final address = w.addOldWebhook();
@@ -966,7 +966,7 @@ void main() {
         if (name != 'No Hook') addresses[id] = w.addOldWebhook(id);
       }
       phone = await w.device(
-          also: [accountServiceProvider.overrideWithValue(account)]);
+          also: [accountServiceProvider.overrideWithValue((_) => account)]);
     });
     await show(tester, phone, const SecurityScreen());
     await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));

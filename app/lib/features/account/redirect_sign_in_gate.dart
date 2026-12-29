@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/new_flow.dart';
 import '../../state/onboarding_draft.dart';
@@ -123,7 +124,7 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: text == null
-              ? Text(error)
+              ? Text(error.text(context.s))
               : BoldText(text, color: Theme.of(context).colorScheme.surface),
         ),
       );

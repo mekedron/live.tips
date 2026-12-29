@@ -594,6 +594,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(_notice, findsNothing);
       }
+      // The app gives up on the one that hangs.
+      await tester.pump(const Duration(seconds: 30));
     });
 
     testWidgets('no account: recorded on the device, once', (tester) async {

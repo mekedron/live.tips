@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../data/firebase/reconnect_now.dart';
 import '../../data/repository/account_data_repository.dart';
 import '../../domain/app_account.dart';
 import '../../domain/band_account.dart';
@@ -94,9 +96,13 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
   /// The deadline passed without an answer.
   bool _late = false;
 
+  /// Of the last tap on "Try again", and the database it is for.
+  (FirebaseFirestore, ReconnectNow)? _reconnect;
+
   @override
   void dispose() {
     _timer?.cancel();
+    _reconnect?.$2.dispose();
     super.dispose();
   }
 
@@ -124,10 +130,21 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
 
   /// The spinner again, with a deadline of its own ([_arm]). A repository that
   /// still listens stays: a new one would ask from the start, and on a slow
-  /// connection every tap would push the answer further away.
+  /// connection every tap would push the answer further away. But after an
+  /// outage Firestore itself may be waiting, for up to a minute and a half:
+  /// [ReconnectNow] ends that, and spares an answer that is on its way.
   void _retry() {
+    final db = ref.read(firestoreProvider);
     if (ref.read(accountDataRepositoryProvider).stoppedListening) {
       ref.invalidate(accountDataRepositoryProvider);
+    } else if (db != null) {
+      if (_reconnect?.$1 != db) {
+        _reconnect?.$2.dispose();
+        _reconnect = (db, ref.read(reconnectNowFactoryProvider)(db));
+      }
+      unawaited(_reconnect!.$2.tap(
+          answered: () =>
+              ref.read(accountDataRepositoryProvider).serverAnswered));
     }
     setState(() => _late = false);
   }

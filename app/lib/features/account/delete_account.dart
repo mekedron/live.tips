@@ -38,7 +38,7 @@ typedef AccountDeletion = Future<({List<String> stranded, bool wasOpen})>
   if (user == null) return null;
   final leave = ref.read(leaveAccountProvider);
   final deletedAccounts = ref.read(deletedAccountsProvider);
-  final service = ref.read(accountServiceProvider);
+  final service = ref.read(accountServiceProvider)(user.uid);
   return (
     uid: user.uid,
     run: ({onDeleted}) => deletedAccounts.exceptWhile(user.uid, () async {

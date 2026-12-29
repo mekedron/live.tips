@@ -13,13 +13,13 @@ import 'emulators.dart';
 import 'firestore_settings.dart';
 import 'stored_copy.dart';
 
-/// Thrown by [AccountSessions.begin] at the simultaneous-account cap. The
-/// message rides [AuthUnavailableException]'s existing path onto the sign-in
-/// button, same as every other "this cannot proceed" reason.
+/// Thrown by [AccountSessions.begin] at the simultaneous-account cap.
 class AccountLimitException extends AuthUnavailableException {
-  AccountLimitException(int max)
+  AccountLimitException(this.max)
       : super('This device already has $max accounts signed in. '
             'Sign out of one to add another.');
+
+  final int max;
 }
 
 /// The Firebase handles of one app instance — a seam so tests can hand in

@@ -1457,7 +1457,7 @@ void main() {
     });
 
     for (final (code, says) in [
-      ('auth/internal-error', 'Something went wrong on our side.'),
+      ('auth/internal-error', 'That did not work.'),
       ('auth/network-request-failed', 'Check your internet, then try again.'),
       (
         'auth/account-exists-with-different-credential',
@@ -1499,7 +1499,7 @@ void main() {
       expect(
           find.descendant(
               of: find.byType(SnackBar),
-              matching: find.textContaining('Something went wrong on our side.',
+              matching: find.textContaining('That did not work.',
                   findRichText: true)),
           findsOneWidget);
       expect(find.textContaining('auth/', findRichText: true), findsNothing);
@@ -1511,7 +1511,7 @@ void main() {
         auth: _TakenAuth(code: 'internal-error-of-theirs'));
     final auth = app.container.read(authControllerProvider.notifier);
     final home = tester.element(find.byType(HomeScreen));
-    final plain = find.textContaining('Something went wrong on our side.',
+    final plain = find.textContaining('That did not work.',
         findRichText: true);
     for (final open in [
       () => showSignInSheet(home),
@@ -1598,7 +1598,7 @@ void main() {
               const BridgeResponse(nonce: 'n1', error: 'auth/internal-error'));
       expect(find.text('Save your profile first'), findsOneWidget);
       expect(
-          find.textContaining('Something went wrong on our side.',
+          find.textContaining('That did not work.',
               findRichText: true),
           findsOneWidget);
     });
