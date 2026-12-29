@@ -85,6 +85,10 @@ class FirestoreTipChannel implements TipChannel {
   Timer? _retryTimer;
   RelayHealth? _health;
 
+  /// What [status] said last. It says "down" later than [_health] when the
+  /// redialer holds the warning.
+  RelayHealth? _told;
+
   /// The server does not answer, whatever Firestore says: it can call its data
   /// fresh during an outage, for example after a delete of ours.
   bool _silent = false;
@@ -154,7 +158,11 @@ class FirestoreTipChannel implements TipChannel {
     // Once the feed has been seen to fail, "down (retrying)" is the honest
     // state until it is actually back — flipping to "connecting" on every
     // backoff attempt would just make the health pill flicker.
-    if (_health != RelayHealth.down) _setStatus(RelayHealth.connecting);
+    if (_health != RelayHealth.down) {
+      _setStatus(RelayHealth.connecting);
+    } else if (_told != RelayHealth.down) {
+      _tell(RelayHealth.connecting);
+    }
 
     try {
       final uid = await _auth.ensureRelayUid();
@@ -317,11 +325,17 @@ class FirestoreTipChannel implements TipChannel {
   void _setStatus(RelayHealth health) {
     if (_health == health) return;
     _health = health;
-    if (health == RelayHealth.down) {
-      _redialer?.lost();
-    } else {
-      _redialer?.back();
+    final redialer = _redialer;
+    if (health == RelayHealth.down && redialer != null) {
+      return redialer.lost(() => _tell(health));
     }
+    redialer?.back();
+    _tell(health);
+  }
+
+  void _tell(RelayHealth health) {
+    if (_told == health) return;
+    _told = health;
     if (!_status.isClosed) _status.add(health);
   }
 

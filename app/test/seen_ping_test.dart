@@ -240,6 +240,7 @@ void main() {
     Future<FakeCallables> pumpKeepalive(
       WidgetTester tester, {
       required SongRequestSettings requests,
+      bool refused = false,
     }) async {
       final store = await seededStore(accountValues: {
         LocalStore.kRelayJarBase: jsonEncode(_jar.toJson()),
@@ -252,6 +253,8 @@ void main() {
             ? const {}
             : throw FakeFunctionsException('not-found'),
         'createJar': _createdJar,
+        if (refused)
+          'setJarRequests': (_) => throw FakeFunctionsException('unavailable'),
       });
       await tester.pumpWidget(
         ProviderScope(
@@ -262,11 +265,7 @@ void main() {
             initialRelaySecretProvider.overrideWithValue('s'),
             relayClientProvider.overrideWithValue(fakeRelayClient(backend)),
           ],
-          // Home watches the reprint notice in the real app, which keeps
-          // relayLinkNoticeProvider alive BEFORE any relink adopts a jar —
-          // without a live listener, adoptRelinkedJar's read would be the
-          // provider's first build, from inside the very notifier it
-          // watches, and riverpod calls that a cycle.
+          // Home watches the reprint notice in the real app.
           child: RelayKeepalive(
             child: Consumer(
               builder: (context, ref, _) {
@@ -305,6 +304,24 @@ void main() {
       expect(config['methods'], ['revolut']);
       expect((config['songs'] as List).single,
           {'id': 'sng_a1', 'title': 'Wonderwall'});
+    });
+
+    testWidgets('a refused push does not stop the new page from being saved',
+        (tester) async {
+      final backend = await pumpKeepalive(
+        tester,
+        requests: const SongRequestSettings(
+          enabled: true,
+          songs: [SongEntry(id: 'sng_a1', title: 'Wonderwall')],
+        ),
+        refused: true,
+      );
+      expect(backend.names.last, 'setJarRequests');
+      final app = ProviderScope.containerOf(
+          tester.element(find.byType(RelayKeepalive)));
+      expect(app.read(appStateProvider).relayJar?.jarId, 'jar_new');
+      expect(app.read(appStateProvider).relaySecret, 'newsecret');
+      expect(app.read(relayLinkNoticeProvider), _jar.tipUrl);
     });
 
     testWidgets('a band with no request setup pushes nothing extra',
