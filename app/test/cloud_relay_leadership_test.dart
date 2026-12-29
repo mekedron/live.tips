@@ -198,8 +198,9 @@ void main() {
         ProviderContainer container,
         FakeCallables backend,
         List<String> channelAsks,
-      })> device(String deviceId) async {
-    final backend = FakeCallables();
+      })> device(String deviceId,
+      {FakeCallables? relay, bool usualPublisher = false}) async {
+    final backend = relay ?? FakeCallables();
     final channelAsks = <String>[];
     final container = ProviderContainer(overrides: [
       repoRevisionProvider.overrideWith(_NoopRevision.new),
@@ -226,8 +227,8 @@ void main() {
                 bandId: bandId,
                 backoff: (_) => null,
               )),
-      jarRequestsPublisherFactoryProvider
-          .overrideWithValue(({required serverComputesTotals}) =>
+      if (!usualPublisher)
+        jarRequestsPublisherFactoryProvider.overrideWithValue(({required serverComputesTotals}) =>
               JarRequestsPublisher(
                 client: fakeRelayClient(backend),
                 jar: const RelayJar(
@@ -239,6 +240,9 @@ void main() {
                 ),
                 secret: 'sec',
                 serverComputesTotals: serverComputesTotals,
+                throttle: const Duration(milliseconds: 50),
+                whereIsSet: (id) =>
+                    whereSetIs(db, _uid, id, deviceId: deviceId),
               )),
     ]);
     var disposed = false;
@@ -456,5 +460,81 @@ void main() {
     expect(loserBackend.names, isNot(contains('setJarRequests')),
         reason: 'the loser saw the winner\'s fresh lease inside its own '
             'transaction and stayed a quiet follower');
+  });
+
+  group('requests resumed while the fan page cannot be reached', () {
+    late bool offline;
+    late FakeCallables relay;
+    late ProviderContainer a;
+
+    /// What the fan page has heard about the window.
+    late List<bool> heard;
+
+    setUp(() async {
+      offline = false;
+      heard = [];
+      relay = FakeCallables({
+        'setJarRequests': (args) {
+          if (offline) throw FakeFunctionsException('unavailable');
+          if (args['open'] case final bool open) heard.add(open);
+          return const {};
+        },
+      });
+      a = (await device('dev_a', relay: relay)).container;
+      final set = a.read(liveSessionProvider.notifier);
+      await set.start(goalMinor: 10000, requestsOpen: true);
+      await _settle();
+      set.setRequestsOpen(false);
+      await _settle();
+      expect(heard, [true, false]);
+      offline = true;
+      set.setRequestsOpen(true);
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    });
+
+    Future<void> back() async {
+      offline = false;
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
+
+    test('the leader opens them once it can', () async {
+      await back();
+      expect(heard, [true, false, true]);
+    });
+
+    test('not when another device leads by then', () async {
+      await liveDoc().update({'leaderDeviceId': 'dev_b'});
+      await back();
+      expect(heard, [true, false]);
+    });
+
+    test('not when another device has stopped the set', () async {
+      final b = (await device('dev_b')).container;
+      final info =
+          ActiveSessionInfo.fromData((await liveDoc().get()).data())!;
+      await b.read(liveSessionProvider.notifier).join(info);
+      await _settle();
+      await b.read(liveSessionProvider.notifier).stop();
+      await _settle();
+      expect(a.read(liveSessionProvider), isNull);
+      await back();
+      expect(heard, [true, false]);
+    });
+  });
+
+  test('the app\'s own publisher asks the account, and only for a cloud set',
+      () async {
+    final (container: a, backend: _, channelAsks: _) =
+        await device('dev_a', usualPublisher: true);
+    final create = a.read(jarRequestsPublisherFactoryProvider);
+    expect(create(serverComputesTotals: false).whereIsSet, isNull);
+    final whereIsSet = create(serverComputesTotals: true).whereIsSet!;
+    expect(await whereIsSet('ses_x'), SetInAccount.over);
+
+    await a.read(liveSessionProvider.notifier).start(goalMinor: 10000);
+    await _settle();
+    expect(await whereIsSet('ses_x'), SetInAccount.replaced);
+    expect(await whereIsSet(a.read(liveSessionProvider)!.session.id),
+        SetInAccount.ledHere);
   });
 }

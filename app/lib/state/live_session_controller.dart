@@ -795,7 +795,8 @@ class LiveSessionController extends Notifier<LiveState?> {
     _fxSub?.close();
     _fxSub = null;
     // The abandon path: cancel any pending publish WITHOUT closing the
-    // window — a session ended elsewhere is the stopping device's to close.
+    // window: a session ended elsewhere is the stopping device's to close (see
+    // [JarRequestsPublisher.dispose] for messages that crossed).
     _publisher?.dispose();
     _publisher = null;
     final coordinator = _coordinator;

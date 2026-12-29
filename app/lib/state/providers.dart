@@ -2039,16 +2039,45 @@ typedef JarRequestsPublisherFactory = JarRequestsPublisher Function(
     {required bool serverComputesTotals});
 
 final jarRequestsPublisherFactoryProvider =
-    Provider<JarRequestsPublisherFactory>(
-        (ref) => ({required serverComputesTotals}) {
-          final app = ref.read(appStateProvider);
-          return JarRequestsPublisher(
-            client: ref.read(relayClientProvider),
-            jar: app.demo ? null : app.relayJar,
-            secret: app.demo ? null : app.relaySecret,
-            serverComputesTotals: serverComputesTotals,
-          );
-        });
+    Provider<JarRequestsPublisherFactory>((ref) {
+  final lines = <String, JarRequestsLine>{};
+  return ({required serverComputesTotals}) {
+    final app = ref.read(appStateProvider);
+    final db = ref.read(firestoreProvider);
+    final uid = ref.read(authControllerProvider).user?.uid;
+    // Only a cloud set has its totals counted by the server, and only such a
+    // set can have other devices in it. Asked for only then: a device gets its
+    // id when it is first needed.
+    final deviceId = serverComputesTotals ? ref.read(deviceIdProvider) : null;
+    return JarRequestsPublisher(
+      client: ref.read(relayClientProvider),
+      jar: app.demo ? null : app.relayJar,
+      secret: app.demo ? null : app.relaySecret,
+      serverComputesTotals: serverComputesTotals,
+      whereIsSet: deviceId != null && db != null && uid != null
+          ? (id) => whereSetIs(db, uid, id, deviceId: deviceId)
+          : null,
+      line: lines[app.relayJar?.jarId ?? ''] ??= JarRequestsLine(),
+    );
+  };
+});
+
+/// Where the account says the set [sessionId] stands. Throws when the server
+/// does not answer: this device's copy can be older than a stop elsewhere.
+Future<SetInAccount> whereSetIs(
+    FirebaseFirestore db, String uid, String sessionId,
+    {required String deviceId}) async {
+  final snap = await db
+      .doc('users/$uid/live/current')
+      .get(const GetOptions(source: Source.server))
+      .timeout(kTransactionPatience);
+  final data = snap.data();
+  if (data?['active'] != true) return SetInAccount.over;
+  if (data?['sessionId'] != sessionId) return SetInAccount.replaced;
+  return data?['leaderDeviceId'] == deviceId
+      ? SetInAccount.ledHere
+      : SetInAccount.ledElsewhere;
+}
 
 /// Stable per-device id for multi-device session coordination (who leads,
 /// whose lease it is). A provider so two "devices" in one test process can
