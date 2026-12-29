@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -6,6 +7,38 @@ import '../data/relay/relay_client.dart';
 import '../domain/live_session.dart';
 import '../domain/relay_jar.dart';
 import '../domain/request_queue.dart';
+
+/// Where the account says a set stands.
+enum SetInAccount {
+  ledHere,
+  ledElsewhere,
+
+  /// No set runs.
+  over,
+
+  /// Another set runs.
+  replaced,
+}
+
+/// What is on its way to one jar's fan page. The publishers of successive sets
+/// share it: the last message of one set can still be under way when the next
+/// set speaks.
+class JarRequestsLine {
+  final _unanswered = <Future<void>>{};
+  JarRequestsPublisher? _speaker;
+
+  /// Ends when every message sent so far has its answer. Null when all do.
+  Future<void>? get _settled =>
+      _unanswered.isEmpty ? null : Future.wait(_unanswered.toList());
+
+  void _track(Future<void> call) {
+    late final Future<void> answer;
+    answer = call
+        .then((_) {}, onError: (_) {})
+        .whenComplete(() => _unanswered.remove(answer));
+    _unanswered.add(answer);
+  }
+}
 
 /// Publishes a live session's request state — the open window and the
 /// ranked queue — to the relay jar, so the server-rendered fan page stays
@@ -25,14 +58,26 @@ import '../domain/request_queue.dart';
 ///    tip POST's own transaction, so this publisher speaks `statuses`
 ///    (verdicts) only. A wholesale push here could clobber a bump that
 ///    raced it — the ONE exception is the fresh-session reset
-///    ([onOpenChanged] with resetQueue), which wholesale-clears the
-///    previous night's standings in the same call that arms the window,
-///    before any tip of the new set can have bumped anything.
+///    ([onOpenChanged] with resetQueue), which replaces the previous night's
+///    standings with this set's in the same call that arms the window. It
+///    names its set, and the server clears the page once per set, so a
+///    repeated reset cannot erase what fans have paid for since.
 ///
-/// Every failure is swallowed with a debugPrint: the fan page going stale
-/// for a poll cycle is the accepted cost — the band doc and the session are
-/// the truth, and the next publish carries the FULL state again, so nothing
-/// is ever lost to a dropped call. A session must never feel a relay hiccup.
+/// **Nothing is lost while the set runs here.** What the server has not
+/// confirmed is sent again, always as the state is by then:
+///
+///  * One message at a time. After [patience] the publisher stops waiting for
+///    an answer, but the message can still arrive. So once it is settled the
+///    current state is said again, and the newest word stays the last one.
+///  * A lost connection and a server in trouble are repeated, a refusal is
+///    not: it would be refused again. The next change tries anew.
+///  * Before a repeat, [whereIsSet] asks the account whether this device still
+///    leads the set. Another one may have taken it over or stopped it
+///    meanwhile, and then this one has nothing more to say.
+///
+/// The close at the end of a set is not repeated when it fails: the window
+/// then lapses 12 hours after the last message. A session must never feel a
+/// relay hiccup, so every failure ends in a debugPrint.
 class JarRequestsPublisher {
   JarRequestsPublisher({
     required RelayClient client,
@@ -40,10 +85,14 @@ class JarRequestsPublisher {
     required String? secret,
     bool serverComputesTotals = false,
     this.throttle = const Duration(seconds: 5),
+    this.patience = const Duration(seconds: 10),
+    this.whereIsSet,
+    JarRequestsLine? line,
   })  : _client = client,
         _jar = jar,
         _secret = secret,
-        _serverComputesTotals = serverComputesTotals;
+        _serverComputesTotals = serverComputesTotals,
+        _line = line ?? JarRequestsLine();
 
   final RelayClient _client;
 
@@ -60,32 +109,45 @@ class JarRequestsPublisher {
   /// storm of request tips must not turn into a callable per tip (the relay
   /// caps ~720/uid/hour — one per 5s, exactly this). The LAST state always
   /// lands: a suppressed call schedules a timer that publishes whatever the
-  /// session holds when it fires.
+  /// session holds when it fires. Repeats after a failure keep the same
+  /// distance and grow to three times it.
   final Duration throttle;
 
-  Timer? _pending;
-  DateTime? _lastQueueAt;
+  /// How long one message may take before the next one goes out.
+  final Duration patience;
+
+  /// Asks the account, not this device's copy of it, about the set with this
+  /// id. Null without an account: then no other device can be in the set.
+  final Future<SetInAccount> Function(String sessionId)? whereIsSet;
+
+  final JarRequestsLine _line;
+
+  Timer? _timer;
+  DateTime? _lastAt;
   LiveSession? _latest;
   bool _disposed = false;
 
+  /// What the server has not confirmed: anything at all, the open flag, the
+  /// reset of a fresh set.
+  bool _due = false;
+  bool _openDue = false;
+  bool _resetDue = false;
+
+  bool _sending = false;
+  int _failures = 0;
+
+  /// The last word sent about the window.
+  bool? _saidOpen;
+
   /// The queue changed (a request tip landed, a song was marked played…).
-  /// Throttled; sends `queue` only — while the window is open the server
-  /// re-arms it on every queue push, so a publishing session never lapses.
+  /// Throttled; sends no `open` unless one is still unconfirmed — while the
+  /// window is open the server re-arms it on every queue push, so a publishing
+  /// session never lapses.
   void onQueueChanged(LiveSession session) {
     if (_disposed) return;
     _latest = session;
-    final now = DateTime.now();
-    final last = _lastQueueAt;
-    if (last == null || now.difference(last) >= throttle) {
-      _publishQueue();
-      return;
-    }
-    // Trailing edge: one timer, re-armed never — the latest session state
-    // is read when it fires, so coalesced changes all ride the one call.
-    _pending ??= Timer(throttle - now.difference(last), () {
-      _pending = null;
-      if (!_disposed) _publishQueue();
-    });
+    _due = true;
+    _schedule();
   }
 
   /// The open flag flipped (or a session just began/resumed) — immediate,
@@ -93,73 +155,193 @@ class JarRequestsPublisher {
   ///
   /// [resetQueue] is the FRESH-session begin (never resume, join or a
   /// leadership takeover — their sets already have standings the server
-  /// owns): on a routed jar it wholesale-clears the previous night's
-  /// leftover map in the same call that arms the window. Meaningless on a
-  /// local jar, whose every publish is wholesale anyway.
+  /// owns): on a routed jar it replaces the previous night's leftover map in
+  /// the same call that arms the window. Meaningless on a local jar, whose
+  /// every publish is wholesale anyway.
   void onOpenChanged(LiveSession session, {bool resetQueue = false}) {
     if (_disposed) return;
     _latest = session;
-    _pending?.cancel();
-    _pending = null;
-    _lastQueueAt = DateTime.now();
-    _send(open: session.requestsOpen, session: session, resetQueue: resetQueue);
+    _due = _openDue = true;
+    _resetDue = _resetDue || resetQueue;
+    unawaited(_publish());
   }
 
   /// The session ended here — best-effort `{open: false}` so the fan page
-  /// stops selling requests now instead of when the 12h window lapses.
+  /// stops selling requests now instead of when the 12h window lapses. It does
+  /// not wait for a message that is still on its way, because the app may be
+  /// closed next, and is said again after that one.
   void onStop() {
     if (_disposed) return;
-    dispose();
-    final jar = _jar;
-    final secret = _secret;
-    if (jar == null || secret == null) return;
-    unawaited(_client
-        .setJarRequests(jar: jar, secret: secret, open: false)
-        .catchError(_logged));
+    _retire();
+    final older = _line._settled;
+    _close();
+    if (older != null) {
+      unawaited(older.then((_) => _closeAgain(stoppedHere: true)));
+    }
   }
 
-  /// Cancels any pending trailing-edge publish. Idempotent; [onStop] implies
-  /// it. The abandon path (remote-ended, controller teardown) lands here
-  /// WITHOUT onStop — closing the window is the stopping device's job.
+  /// Cancels any pending publish. Idempotent; [onStop] implies it. The abandon
+  /// path (remote-ended, controller teardown) lands here WITHOUT onStop:
+  /// closing the window is the stopping device's job. But a message from here
+  /// can have crossed its close and opened the window again, so this device
+  /// says it once more when the account confirms that no set runs.
   void dispose() {
+    if (_disposed) return;
+    _retire();
+    if (_saidOpen != true || whereIsSet == null) return;
+    unawaited((_line._settled ?? Future<void>.value())
+        .then((_) => _closeAgain(stoppedHere: false)));
+  }
+
+  void _retire() {
     _disposed = true;
-    _pending?.cancel();
-    _pending = null;
+    _timer?.cancel();
+    _timer = null;
   }
 
-  void _publishQueue() {
+  void _schedule() {
+    if (_sending || _timer != null) return;
+    final last = _lastAt;
+    final wait =
+        last == null ? Duration.zero : throttle - DateTime.now().difference(last);
+    if (wait <= Duration.zero) {
+      unawaited(_publish());
+    } else {
+      _again(wait);
+    }
+  }
+
+  void _again(Duration wait) {
+    _timer?.cancel();
+    _timer = Timer(wait, () {
+      _timer = null;
+      unawaited(_publish());
+    });
+  }
+
+  Future<void> _publish() async {
     final session = _latest;
-    if (session == null) return;
-    _lastQueueAt = DateTime.now();
-    _send(open: null, session: session);
+    if (_sending || _disposed || !_due || session == null) return;
+    if (_jar == null || _secret == null) return;
+    _timer?.cancel();
+    _timer = null;
+    _sending = true;
+    var open = false;
+    var reset = false;
+    Duration? wait;
+    try {
+      if (_failures > 0 && whereIsSet != null) {
+        final where = await whereIsSet!(session.id);
+        if (_disposed) return;
+        if (where != SetInAccount.ledHere) {
+          // [_failures] stays, so a later change asks first, too.
+          _due = _openDue = _resetDue = false;
+          return;
+        }
+      }
+      open = _openDue;
+      reset = _resetDue;
+      _due = _openDue = _resetDue = false;
+      await _send(session, open: open, reset: reset);
+      _failures = 0;
+    } catch (e) {
+      _logged(e);
+      // A change that came in meanwhile is tried even after a refusal.
+      if (!_isRefusal(e) || _due) {
+        _failures++;
+        wait = _isOverLimit(e) ? throttle * 12 : throttle * min(_failures, 3);
+      }
+      _due = true;
+      _openDue = _openDue || open;
+      _resetDue = _resetDue || reset;
+      if (!_disposed && wait != null) _again(wait);
+      return;
+    } finally {
+      _sending = false;
+    }
+    if (_openDue) {
+      unawaited(_publish());
+    } else if (_due) {
+      _schedule();
+    }
   }
 
-  void _send({
-    required bool? open,
-    required LiveSession session,
-    bool resetQueue = false,
-  }) {
-    final jar = _jar;
-    final secret = _secret;
-    if (jar == null || secret == null) return;
+  Future<void> _send(LiveSession session,
+      {required bool open, required bool reset}) {
+    _lastAt = DateTime.now();
+    if (open) _saidOpen = session.requestsOpen;
     final queue = RequestQueue.fromSession(session);
     // queue and statuses are mutually exclusive on the wire (a wholesale set
-    // and a field-targeted write under it cannot share one update) — the
-    // reset call carries the empty map alone, which is also all a fresh
-    // session has to say.
-    final wholesale = !_serverComputesTotals
-        ? queue.toWirePayload()
-        : (resetQueue ? const <String, dynamic>{} : null);
-    unawaited(_client
-        .setJarRequests(
-          jar: jar,
-          secret: secret,
-          open: open,
-          queue: wholesale,
-          statuses: wholesale == null ? queue.toStatusesWirePayload() : null,
-        )
-        .catchError(_logged));
+    // and a field-targeted write under it cannot share one update).
+    final wholesale = !_serverComputesTotals || reset;
+    final older = _line._settled;
+    final call = _client.setJarRequests(
+      jar: _jar!,
+      secret: _secret!,
+      open: open ? session.requestsOpen : null,
+      queue: wholesale ? queue.toWirePayload() : null,
+      resetBy: _serverComputesTotals && reset ? session.id : null,
+      statuses: wholesale ? null : queue.toStatusesWirePayload(),
+    );
+    _line
+      .._speaker = this
+      .._track(call);
+    if (older != null) unawaited(older.then((_) => _sayAgain()));
+    return call.timeout(patience);
   }
+
+  /// A message from before the last one is settled only now, and may have
+  /// reached the page after it.
+  void _sayAgain() {
+    if (_disposed || _line._speaker != this) return;
+    _due = _openDue = true;
+    if (_timer == null) unawaited(_publish());
+  }
+
+  void _close() {
+    final jar = _jar;
+    final secret = _secret;
+    if (jar == null || secret == null) return;
+    final call = _client.setJarRequests(jar: jar, secret: secret, open: false);
+    _line
+      .._speaker = this
+      .._track(call);
+    unawaited(call.catchError(_logged));
+  }
+
+  Future<void> _closeAgain({required bool stoppedHere}) async {
+    final where = whereIsSet;
+    final session = _latest;
+    if (where != null && session != null) {
+      try {
+        final now = await where(session.id);
+        if (now == SetInAccount.replaced) return;
+        if (!stoppedHere && now != SetInAccount.over) return;
+      } catch (_) {
+        if (!stoppedHere) return;
+      }
+    }
+    // The next set has the word.
+    if (_line._speaker == this) _close();
+  }
+
+  /// The server's own no. Everything else — no connection, no answer, a
+  /// server in trouble or over its limit — can go through the next time.
+  static bool _isRefusal(Object e) =>
+      e is RelayApiException &&
+      const {
+        'invalid-argument',
+        'failed-precondition',
+        'out-of-range',
+        'unauthenticated',
+        'permission-denied',
+        'not-found',
+        'already-exists',
+        'unimplemented',
+      }.contains(e.code);
+
+  static bool _isOverLimit(Object e) =>
+      e is RelayApiException && e.code == 'resource-exhausted';
 
   static void _logged(Object e) =>
       debugPrint('jar requests publish failed (fan page may lag): $e');

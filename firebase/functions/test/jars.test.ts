@@ -594,6 +594,62 @@ describe("setJarRequests partial-write semantics", () => {
   });
 });
 
+describe("setJarRequests reset of a fresh set", () => {
+  const lastNight = () => ({
+    openUntilMs: 0, updatedAtMs: 1, currency: "eur", resetBy: "ses_1",
+    songs: { old: { t: 900, c: 3, s: "q" } },
+  });
+  const reset = (queue: Record<string, unknown> = {}, resetBy: unknown = "ses_2") =>
+    setJarRequestsHandler(signedIn(OWNER, { jarId: JAR_ID, open: true, queue, resetBy }, nowSec()));
+
+  it("clears last night's songs", async () => {
+    seedOwnedJar({ requestsLive: lastNight() });
+
+    await reset();
+
+    expect(live()).toMatchObject({ songs: {}, resetBy: "ses_2" });
+    expect(live()!["openUntilMs"] as number).toBeGreaterThan(Date.now());
+  });
+
+  it("a repeat keeps what fans paid for since, opens, and brings the verdicts", async () => {
+    seedOwnedJar({ requestsLive: lastNight() });
+    await reset();
+    live()!["songs"] = { s1: { t: 500, c: 1, s: "q" }, s2: { t: 300, c: 1, s: "q" } };
+    live()!["openUntilMs"] = 0;
+
+    await reset({ s1: { t: 1, c: 1, s: "p" } });
+
+    expect(live()!["songs"]).toEqual({ s1: { t: 500, c: 1, s: "p" }, s2: { t: 300, c: 1, s: "q" } });
+    expect(live()!["openUntilMs"] as number).toBeGreaterThan(Date.now());
+  });
+
+  it("a repeat that arrives first replaces last night with what the app knows", async () => {
+    seedOwnedJar({ requestsLive: lastNight() });
+
+    await reset({ s1: { t: 500, c: 1, s: "q" } });
+
+    expect(live()!["songs"]).toEqual({ s1: { t: 500, c: 1, s: "q" } });
+  });
+
+  it("an app that names no set replaces the queue as before", async () => {
+    seedOwnedJar({ requestsLive: { ...lastNight(), resetBy: "ses_2" } });
+
+    await setJarRequestsHandler(signedIn(OWNER, { jarId: JAR_ID, open: true, queue: {} }, nowSec()));
+
+    expect(live()!["songs"]).toEqual({});
+  });
+
+  it("refuses a bad id and an id without a queue", async () => {
+    seedOwnedJar({ requestsLive: lastNight() });
+
+    await expect(reset({}, "a.b")).rejects.toMatchObject({ code: "invalid-argument" });
+    await expect(
+      setJarRequestsHandler(signedIn(OWNER, { jarId: JAR_ID, open: true, resetBy: "ses_2" }, nowSec())),
+    ).rejects.toMatchObject({ code: "invalid-argument" });
+    expect(live()).toEqual(lastNight());
+  });
+});
+
 // ---------------------------------------------------------------------------
 // The statuses-only publish (#71 Phase 3): on a routed jar the server computes
 // t/c at tip-accept time (tip.test.ts), and the leader's queue publish shrinks
