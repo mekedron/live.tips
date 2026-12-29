@@ -361,6 +361,15 @@ describe("devices: the kill switch's teeth cannot be laundered", () => {
     await assertFails(updateDoc(doc(db, A_DEVICE), { fcmToken: "tok2", revoked: true }));
   });
 
+  it("lets the app say that it signed out and take it back, which readmits no revoked device", async () => {
+    await seed(A_DEVICE, { name: "d", revoked: false, createdAtMs: 1 });
+    const db = authed(UID_A);
+    await assertSucceeds(updateDoc(doc(db, A_DEVICE), { signedOut: true }));
+    await assertSucceeds(updateDoc(doc(db, A_DEVICE), { signedOut: deleteField() }));
+    await seed(A_DEVICE, { name: "d", revoked: true, revokedAtMs: 3, signedOut: true });
+    await assertFails(updateDoc(doc(db, A_DEVICE), { signedOut: deleteField(), revoked: false }));
+  });
+
   it("denies an update that flips revoked or stamps revokedAtMs (self-unrevoke)", async () => {
     await seed(A_DEVICE, { name: "old", revoked: false, createdAtMs: 1 });
     const db = authed(UID_A);
