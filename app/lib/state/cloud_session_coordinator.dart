@@ -650,6 +650,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         final lease = _leaseDue;
         _leaseDue = false;
         VesselCount? count;
+        var took = false;
         try {
           final ours = await transact<bool>(_db, [_liveDoc], (tx, docs) {
             final data = docs.single.data();
@@ -657,9 +658,19 @@ class CloudSessionCoordinator implements SessionCoordinator {
               return false;
             }
             final size = _sizeToSend(fields, data!);
+            // Another device may have taken the lead while this one was away.
+            // Its lease is not renewed from here, or nobody could follow when
+            // it goes; once it has run out, this device leads again.
+            final leads = data['leaderDeviceId'] == _deviceId;
+            took = lease &&
+                !leads &&
+                !leaseAlive((data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0,
+                    nowMs: _nowMs);
             final changes = {
               ...fields,
-              if (lease) 'leaderLeaseUntilMs': _nowMs + leaseMs,
+              if (took) 'leaderDeviceId': _deviceId,
+              if (lease && (leads || took))
+                'leaderLeaseUntilMs': _nowMs + leaseMs,
             }..remove('capacityMinor');
             count = null;
             if (size != null && _session != null) {
@@ -696,7 +707,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
               when !_disposed && !_unsent.containsKey('capacityMinor')) {
             _events.onRemoteCapacity(count);
           }
+          // Nobody held the lease, so the server took the set for over.
+          if (took) _settleDue = true;
           if (lease) _renewed();
+          if (took && !_disposed) _events.onLeadershipTaken();
         } catch (e) {
           _unsent = {...fields, ..._unsent};
           _picked ??= picked;
