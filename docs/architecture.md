@@ -431,7 +431,10 @@ The leader holds a **lease**: `leaderLeaseUntilMs = now + 45 s`, stamped on ever
 and stamped *before* the poll, so a failing Stripe call still keeps the lease. (An outage must
 not hand leadership around for nobody's benefit.) A follower that sees the lease stale by more
 than two minutes may take over, in another transaction, and backfills the session window in case
-the dead leader died holding unpublished tips. For a band with a webhook it needs no Stripe key,
+the dead leader died holding unpublished tips. A device that the account still names as the leader
+does not wait for that: after a reload and "Join" it leads again at once, and tells the fan page
+what the account says by then. The tabs of a browser share the id of the device, so one of them
+leads only while no other tab holds the browser's lock for the set (`one_tab.dart`). For a band with a webhook it needs no Stripe key,
 because the server delivers the tips. For a guest's band it needs one to poll with. A zombie
 leader waking from a long sleep keeps polling harmlessly: its writes are idempotent and its stop
 still flips the same doc.
