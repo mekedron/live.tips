@@ -443,8 +443,8 @@ class LiveSessionController extends Notifier<LiveState?> {
   }
 
   /// Publishes the current queue if this device is the session's voice on
-  /// the relay (see [SessionCoordinator.publishesRequests]). [pressed] on this
-  /// device, or heard from elsewhere ([SessionCoordinator.passesOnRequests]).
+  /// the relay (see [SessionCoordinator.publishesRequests]). [pressed] on any
+  /// device, or because of a tip ([SessionCoordinator.passesOnTips]).
   void _publishQueue({bool pressed = false}) {
     final current = state;
     if (current == null || !_speaks(pressed: pressed)) return;
@@ -452,9 +452,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   }
 
   /// Same, for open-flag flips — immediate, no throttle.
-  void _publishOpen({bool pressed = false}) {
+  void _publishOpen() {
     final current = state;
-    if (current == null || !_speaks(pressed: pressed)) return;
+    if (current == null || !_speaks(pressed: true)) return;
     // A page takes the whole queue of a set only once, and a former leader may
     // have missed tips.
     final reset = _resetQueueLater && _speaks(pressed: false);
@@ -553,7 +553,7 @@ class LiveSessionController extends Notifier<LiveState?> {
   bool _speaks({required bool pressed}) =>
       (pressed
           ? _coordinator?.publishesRequests
-          : _coordinator?.passesOnRequests) ??
+          : _coordinator?.passesOnTips) ??
       false;
 
   /// This device took a dead leader's session over (cloud only): it is the
@@ -711,7 +711,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     current.session.requestsOpen = open;
     state = current.copyWith(session: current.session);
     _coordinator?.onRequestsEdited(current.session);
-    _publishOpen(pressed: true);
+    _publishOpen();
   }
 
   /// Marks a request played/skipped ([LiveSession.statusPlayed]/
@@ -755,6 +755,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// the same discipline as [_applyRemoteGoal]. When THIS device is the
   /// publisher (the leader), a follower's flip is republished to the fan
   /// page from here — that is the only road a follower's edit has to it.
+  ///
+  /// A former leader does so, too. A late message of its own can reach the page
+  /// after the newer press of another device, and only this puts it right.
   void _applyRemoteRequests(bool open, Map<String, String> statuses) {
     final current = state;
     if (current == null) return;
@@ -767,7 +770,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (openChanged) {
       _publishOpen();
     } else {
-      _publishQueue();
+      _publishQueue(pressed: true);
     }
   }
 
