@@ -243,6 +243,16 @@ void main() {
       expect(await ask(_container(local, db: db)), isNull);
     });
 
+    test('an account whose acceptance is not here yet, only on the server: no',
+        () async {
+      // Right after a sign-in the doc holds what the app itself wrote.
+      final (local, db) = await _account(accepted: null);
+      db.onWrite = () => db.inner.set({
+            'termsAcceptance': {'version': kTermsVersion, 'language': 'en'},
+          }, SetOptions(merge: true));
+      expect(await ask(_container(local, db: db)), isNull);
+    });
+
     test('an account whose session is gone: no', () async {
       final (local, db) = await _account();
       expect(await ask(_container(local, db: db, signedIn: false)), isNull);
@@ -587,7 +597,13 @@ void main() {
         () => Completer<void>().future,
       ]) {
         final (local, db) = await _account();
-        db.onWrite = onWrite;
+        // The first transaction only asks whether the notice is owed.
+        var asked = false;
+        db.onWrite = () {
+          if (asked) return onWrite();
+          asked = true;
+          return Future.value();
+        };
         await _start(tester, local, db: db);
         expect(_notice, findsOneWidget);
         await tester.tap(find.text('Not now'));

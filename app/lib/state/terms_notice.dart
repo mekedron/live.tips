@@ -90,7 +90,19 @@ final termsNoticeProvider = FutureProvider<TermsNoticeTarget?>((ref) async {
               ));
       return null;
     }
-    return TermsNoticeTarget(accountId: active, db: db);
+    // Right after a sign-in the answer above can be missing the acceptance: the
+    // app has just written the account's name, and until the server's copy is
+    // here the doc holds that alone. A transaction reads the server's copy.
+    final doc = db.doc('users/$active');
+    final proven = await transact<bool>(
+        db,
+        [doc],
+        (_, docs) => switch (docs.single.data()?['termsAcceptance']) {
+              final Map<Object?, Object?> accepted =>
+                isCurrentTermsVersion(accepted['version']),
+              _ => false,
+            });
+    return proven ? null : TermsNoticeTarget(accountId: active, db: db);
   } catch (e) {
     debugPrint('terms acceptance read failed: $e');
     return null;
