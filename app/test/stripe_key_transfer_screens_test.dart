@@ -10,16 +10,20 @@ import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/stripe/key_transfer.dart';
 import 'package:live_tips/domain/device_kind.dart';
+import 'package:live_tips/features/cards/cards_screen.dart';
 import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_added_notice.dart';
 import 'package:live_tips/features/stripe/stripe_get_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_key_sheet.dart';
+import 'package:live_tips/features/stripe/stripe_move_card.dart';
 import 'package:live_tips/features/stripe/stripe_send_key_screen.dart';
+import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/features/stripe/stripe_transfer_widgets.dart';
 import 'package:live_tips/features/venue/venue_code_entry.dart';
 import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/root_world.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
@@ -126,13 +130,14 @@ void main() {
     DeviceKind tabletKind = DeviceKind.performer,
     bool phoneCamera = true,
     bool tabletCamera = true,
+    List<Override> also = const [],
   }) async {
     final w = StripeWorld()..stripe.allow(key);
     late StripeDevice phone, tablet;
     await tester.runAsync(() async {
       await w.addBand();
       phone = await w.device(
-          canScan: phoneCamera, also: [camera(works: phoneCamera)]);
+          canScan: phoneCamera, also: [camera(works: phoneCamera), ...also]);
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       await phone.stripe.testConnection();
       await pumpEventQueue();
@@ -883,6 +888,48 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       }
     });
+  });
+
+  group('Home, when Stripe turned the key down', () {
+    for (final release in [NewFlow.off, NewFlow.everyone]) {
+      for (final (tail, offered) in [('wxyz', true), ('abcd', false)]) {
+        testWidgets(
+            '${release.name}: another phone '
+            '${offered ? 'has a newer key' : 'has the same one'}',
+            (tester) async {
+          final (w, phone, tablet) = await two(tester,
+              also: [newFlowReleaseProvider.overrideWithValue(release)]);
+          await tester.runAsync(() => w.db
+              .doc('users/$_uid/devices/tablet')
+              .update(DeviceRegistry.stripeKeyFields({_band: tail})));
+          phone.container
+              .read(appStateProvider.notifier)
+              .stripeKeyRefused(phone.app.keyInUse);
+          await show(tester,
+              {phone: () => const Scaffold(body: StripeHomeCard())});
+          expect(text(phone, 'Connect Stripe again'), findsOneWidget);
+          expect(text(phone, 'Get the key from another device'),
+              offered ? findsOneWidget : findsNothing);
+          expect(text(phone, 'Create a new key in Stripe'),
+              offered ? findsOneWidget : findsNothing);
+          if (!offered) return;
+          await tap(tester, phone, 'Get the key from another device');
+          expect(on(phone, find.byType(StripeGetKeyScreen)), findsOneWidget);
+          Navigator.of(tester.element(on(phone, find.byType(StripeGetKeyScreen))))
+              .pop();
+          await settle(tester);
+          await tap(tester, phone, 'Create a new key in Stripe');
+          expect(
+              on(
+                  phone,
+                  find.byType(release == NewFlow.off
+                      ? StripeStepsScreen
+                      : CardsScreen)),
+              findsOneWidget);
+          expect(tablet.app.hasStripe, isTrue);
+        });
+      }
+    }
   });
 
   group('before the only key goes', () {

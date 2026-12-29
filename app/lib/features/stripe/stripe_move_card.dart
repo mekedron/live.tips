@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/device_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
 import '../../state/profile_save.dart';
@@ -15,6 +16,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_move.dart';
 import '../../state/venue_providers.dart';
 import '../save/save_cards.dart';
+import 'stripe_get_key_screen.dart';
 import 'stripe_key_sheet.dart';
 import 'stripe_leaving.dart';
 import 'stripe_steps_screen.dart';
@@ -125,13 +127,21 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
     if (ref.watch(appStateProvider.select((app) => app.tipLinkOff))) {
       card = const StripeDisconnectCard();
     } else if (dead) {
+      // Another phone may still have a key that works.
+      final others = devicesToAskForKey(
+          ref.watch(devicesProvider), ref.watch(appStateProvider));
+      final get = others?.isNotEmpty ?? false;
       card = StripeNotice(
         icon: Icons.warning_amber_rounded,
         title: s.t('stripe.card_late.title'),
         body: s.t(
             reports ? 'stripe.card_dead.body' : 'stripe.card_dead.body_missing'),
-        action: s.t('onboarding.connect.title'),
-        onAction: () => openNewStripeKey(context, artist),
+        action: s.t(get ? 'stripe.sheet.get' : 'onboarding.connect.title'),
+        onAction: () => get
+            ? openGetStripeKey(context, ref)
+            : openNewStripeKey(context, artist),
+        link: get ? s.t('stripe.paste.create') : null,
+        onLink: () => openNewStripeKey(context, artist),
       );
     } else if (problem == StripeProblem.noPermission && !reports) {
       card = StripeNotice(

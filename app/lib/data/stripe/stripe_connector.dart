@@ -44,13 +44,17 @@ enum StripeConnectFailure {
 }
 
 class StripeConnectException implements Exception {
-  const StripeConnectException(this.failure, {this.checks, this.needsLive});
+  const StripeConnectException(this.failure,
+      {this.checks, this.needsLive, this.outage = false});
 
   final StripeConnectFailure failure;
 
   /// With [StripeConnectFailure.mode]: the mode the key has to be in.
   final bool? needsLive;
   final KeyCheckResult? checks;
+
+  /// With [StripeConnectFailure.offline]: Stripe did answer, only not now.
+  final bool outage;
 
   @override
   String toString() => 'StripeConnectException(${failure.name})';
@@ -204,7 +208,7 @@ class StripeConnector {
       }
       final misfit = oldJar == null
           ? null
-          : await _atStripe(() => _misfit(requests, key, oldJar));
+          : await _atStripe(() => misfitOf(requests, key, oldJar));
       if (misfit != null && !changeAccount) throw StripeConnectException(misfit);
 
       final fits = oldJar != null && misfit == null;
@@ -264,7 +268,7 @@ class StripeConnector {
     if (made == null && reservedId == null || _accepted(bandId, band)) return;
     final jar = made ?? reservedJar ?? band.tipJar;
     if (jar != null &&
-        await _atStripe(() => _misfit(requests, key, jar)) == null) {
+        await _atStripe(() => misfitOf(requests, key, jar)) == null) {
       if (made == null || draft != null && _says(made, draft)) return;
       return _undoAttempt(bandId, requests, key, waits: true);
     }
@@ -556,7 +560,7 @@ class StripeConnector {
     final made = _notes(bandId).pendingJar;
     if (made != null &&
         _says(made, draft) &&
-        await _atStripe(() async => await _misfit(requests, key, made) == null)) {
+        await _atStripe(() async => await misfitOf(requests, key, made) == null)) {
       await _switchOn(requests, made);
       return made;
     }
@@ -584,7 +588,7 @@ class StripeConnector {
   }
 
   /// Why the key and the link do not belong together, or null when they do.
-  static Future<StripeConnectFailure?> _misfit(
+  static Future<StripeConnectFailure?> misfitOf(
       StripeRequests requests, String key, TipJar jar) async {
     if (stripeKeyIsLive(key) != jar.livemode) return StripeConnectFailure.mode;
     return await requests.linkVisible(jar.paymentLinkId)
@@ -798,7 +802,7 @@ class StripeConnector {
       final jar = repo.readTipJar(band.id);
       if (band.id == bandId || jar == null) continue;
       await _bestEffort(() async {
-        if (await _misfit(requests, key, jar) == null) shared.add(band.id);
+        if (await misfitOf(requests, key, jar) == null) shared.add(band.id);
       });
     }
     return shared;
@@ -817,7 +821,7 @@ class StripeConnector {
     }
     final requests = StripeRequests(clientFor(key));
     try {
-      final misfit = await _atStripe(() => _misfit(requests, key, jar));
+      final misfit = await _atStripe(() => misfitOf(requests, key, jar));
       if (misfit != null) throw StripeConnectException(misfit);
       // An attempt with a key of its own is for the next check.
       if (await repo.readPendingKey(bandId) == null) {
@@ -1010,7 +1014,7 @@ class StripeConnector {
 
     final requests = StripeRequests(clientFor(key));
     try {
-      if (await _atStripe(() => _misfit(requests, key, jar)) != null) {
+      if (await _atStripe(() => misfitOf(requests, key, jar)) != null) {
         await _note(bandId, (n) => n.copyWith(unfitFor: jar.paymentLinkId));
         return StripeCheckVerdict.unfit;
       }
@@ -1114,7 +1118,7 @@ class StripeConnector {
       try {
         misfit = jar == null
             ? StripeConnectFailure.account
-            : await _atStripe(() => _misfit(requests, key, jar));
+            : await _atStripe(() => misfitOf(requests, key, jar));
       } on StripeConnectException catch (e) {
         if (e.failure != StripeConnectFailure.offline) {
           await _forgetAttempt(bandId, requests, key);
@@ -1225,7 +1229,8 @@ class StripeConnector {
       }
       // An outage and a rate limit pass; anything else Stripe explains.
       if (e.statusCode >= 500 || e.isRateLimited) {
-        throw const StripeConnectException(StripeConnectFailure.offline);
+        throw const StripeConnectException(StripeConnectFailure.offline,
+            outage: true);
       }
       rethrow;
     } catch (e) {

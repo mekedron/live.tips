@@ -328,7 +328,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   }
 
   /// The disconnects of band [bandId] of account [uid] that are not finished.
-  List<KeptLeftovers> _openDisconnects(String uid, String bandId) => [
+  List<KeptLeftovers> _openDisconnects(String? uid, String bandId) => [
         for (final kept in _local.readStripeLeftovers())
           if (kept.uid == uid &&
               kept.unconfirmed?.leaving == StripeLeaving.disconnect &&
@@ -349,8 +349,8 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
           .any((kept) => kept.unconfirmed!.connectingAgain);
 
   /// Band [bandId] of account [uid] is disconnected, or connected again: no
-  /// disconnect of it is open any more.
-  Future<void> closeDisconnect(String uid, String bandId) {
+  /// disconnect of it is open any more. Null is the profile without an account.
+  Future<void> closeDisconnect(String? uid, String bandId) {
     final ids = {for (final kept in _openDisconnects(uid, bandId)) kept.id};
     _held.removeAll(ids);
     return _local.dropStripeLeftovers(ids);

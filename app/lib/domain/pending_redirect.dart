@@ -107,6 +107,13 @@ enum RedirectOrigin {
   /// it for [app].
   save,
 
+  /// The same, asked before the artist goes to Stripe for a key: cards go on
+  /// from there (features/cards/cards_screen.dart).
+  cards,
+
   /// Anywhere else: the app root is fine.
-  app,
+  app;
+
+  /// Whether the sign-in keeps the profile on the phone open and saves it.
+  bool get saves => this == save || this == cards;
 }

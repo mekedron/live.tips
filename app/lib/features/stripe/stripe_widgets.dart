@@ -301,12 +301,13 @@ class StripeHelpLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-        onPressed: () => _showHelp(context, webhook: webhook),
+        onPressed: () => showStripeKeyHelp(context, webhook: webhook),
         child: Text(context.s.t('stripe.help.link')),
       );
 }
 
-void _showHelp(BuildContext context, {required bool webhook}) {
+/// What the key can do, where it is kept and how to stop.
+void showStripeKeyHelp(BuildContext context, {required bool webhook}) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

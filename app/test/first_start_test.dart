@@ -7,6 +7,7 @@ import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/suggested_amounts.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/cards/cards_screen.dart';
 import 'package:live_tips/features/first_start/choose_way_screen.dart';
 import 'package:live_tips/features/first_start/no_way_screen.dart';
 import 'package:live_tips/features/first_start/practice_tip_screen.dart';
@@ -19,7 +20,6 @@ import 'package:live_tips/features/first_start/way_value.dart';
 import 'package:live_tips/features/home/setup_home_screen.dart';
 import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
-import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/onboarding/onboarding_details_screen.dart';
 import 'package:live_tips/features/onboarding/welcome_screen.dart';
 import 'package:live_tips/features/settings/suggested_amounts_screen.dart';
@@ -240,7 +240,7 @@ void main() {
     await container.read(liveSessionProvider.notifier).stop();
   });
 
-  testWidgets('a country with cards only: no choice, today\'s Stripe screen',
+  testWidgets('a country with cards only: no choice, "Cards" at once',
       (tester) async {
     await start(tester, region: 'US');
     await tap(tester, 'Get started');
@@ -252,16 +252,12 @@ void main() {
     await tap(tester, 'Get real tips');
 
     expect(find.byType(ChooseWayScreen), findsNothing);
-    expect(find.byType(ConnectScreen), findsOneWidget);
+    expect(find.byType(CardsScreen), findsOneWidget);
     expect(find.textContaining('Step '), findsNothing);
 
     // Without a key there is no QR code, and Home says how to go on.
-    await tester.scrollUntilVisible(find.text('Skip — set up later'), 200,
-        scrollable: find
-            .descendant(
-                of: find.byType(ConnectScreen), matching: find.byType(Scrollable))
-            .first);
-    await tap(tester, 'Skip — set up later');
+    expect(find.text('Get a key from Stripe'), findsOneWidget);
+    await tap(tester, 'Do this later');
     expect(find.byType(SetupHomeScreen), findsOneWidget);
     expect(find.text('Get your QR code'), findsOneWidget);
   });

@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
+import '../cards/cards_screen.dart';
 import '../onboarding/account_name_screen.dart';
 import '../onboarding/profile_pick_screen.dart';
 import '../save/save_profile.dart';
@@ -82,6 +83,13 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
     }
 
     final error = resume.error;
+    if (record.origin == RedirectOrigin.cards) {
+      // The page is back whatever came of the sign-in, and says what went wrong.
+      unawaited(Navigator.of(context).push(cardsRoute()));
+      if (error != null || resume.user == null) return;
+      unawaited(profileSignedIn(context, ref, guest: record.link));
+      return;
+    }
     if (record.origin == RedirectOrigin.save) {
       if (error == null && resume.user == null) return; // cancelled
       unawaited(error == null
@@ -137,6 +145,7 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
           ref.read(shellTabRequestProvider.notifier).request(ShellTab.settings);
         }
       case RedirectOrigin.save: // above
+      case RedirectOrigin.cards: // above
       case RedirectOrigin.app:
         break;
     }

@@ -424,7 +424,7 @@ class AuthController extends Notifier<AuthState> {
         state = state.copyWith(busy: false);
         return null;
       }
-      if (origin == RedirectOrigin.save && !inPlace) {
+      if (origin.saves && !inPlace) {
         return await _keepForSave(user, pending, termsLanguage);
       }
       if (pending != null) await sessions.commit(pending, user.uid);
@@ -660,7 +660,7 @@ class AuthController extends Notifier<AuthState> {
         }
       }
       final termsLanguage = record.termsLanguage;
-      if (record.origin == RedirectOrigin.save && !record.link) {
+      if (record.origin.saves && !record.link) {
         await _keepForSave(user, pending, termsLanguage);
         return RedirectResume(record: record, user: user);
       }

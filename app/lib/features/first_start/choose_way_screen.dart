@@ -7,7 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
-import '../settings/stripe_key_screen.dart';
+import '../cards/cards_screen.dart';
 import 'start_flow.dart';
 import 'start_widgets.dart';
 import 'way_field_screen.dart';
@@ -76,7 +76,7 @@ class AddWayScreen extends ConsumerWidget {
                   },
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => way == TipMethod.stripe
-                  ? const StripeKeyScreen()
+                  ? const CardsScreen()
                   : WayFieldScreen(way: way, add: true),
             )),
           ),

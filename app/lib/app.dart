@@ -11,6 +11,7 @@ import 'features/account/cloud_upload_offer.dart';
 import 'features/account/deep_link_gate.dart';
 import 'features/account/device_session_guard.dart';
 import 'features/account/redirect_sign_in_gate.dart';
+import 'features/cards/cards_host.dart';
 import 'features/first_start/start_welcome_screen.dart';
 import 'features/live/stage/stage_overlay.dart';
 import 'features/notifications/push_token_guard.dart';
@@ -108,7 +109,9 @@ class LiveTipsApp extends ConsumerWidget {
                 child: RedirectSignInGate(
                   child: ProfileSaveHost(
                     child: StripeKeyGuard(
-                      child: StripeLeftoversHost(child: RootGate()),
+                      child: StripeLeftoversHost(
+                        child: CardsHost(child: RootGate()),
+                      ),
                     ),
                   ),
                 ),

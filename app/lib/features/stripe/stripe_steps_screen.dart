@@ -4,26 +4,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
+import '../cards/cards_screen.dart';
 import 'stripe_connected_view.dart';
 import 'stripe_key_form.dart';
 import 'stripe_widgets.dart';
 
 /// Create a key, paste it, see it work. Pops with true once the key is saved.
+/// The new flow has its own page for that, except for the key of a lost device
+/// ([oldKeyTail]).
 Future<bool> openStripeSteps(
   BuildContext context, {
   bool paste = false,
   String? oldKeyTail,
-}) async =>
-    await Navigator.of(context).push(
-      MaterialPageRoute<bool>(
-        builder: (_) => StripeStepsScreen(
-            paste: paste, oldKeyTail: oldKeyTail),
-      ),
-    ) ??
-    false;
+}) async {
+  final newFlow =
+      ProviderScope.containerOf(context, listen: false).read(newFlowProvider);
+  if (newFlow && oldKeyTail == null) return openCards(context, paste: paste);
+  return await Navigator.of(context).push(
+        MaterialPageRoute<bool>(
+          builder: (_) =>
+              StripeStepsScreen(paste: paste, oldKeyTail: oldKeyTail),
+        ),
+      ) ??
+      false;
+}
 
 class StripeStepsScreen extends ConsumerStatefulWidget {
   const StripeStepsScreen({

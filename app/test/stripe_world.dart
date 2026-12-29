@@ -697,14 +697,25 @@ class StripeWorld {
       restarts?.container.dispose();
     }
     final secure = FakeSecureStore(restarts?.secure.values ?? stored);
+    // As in main: the profile without an account has its key from the start.
+    final open = local.readAccountsDirectory()?.activeAccountId;
+    final band = local.readAccountsRegistry()?.activeId;
+    final startKey = band != null && (open == null || open == kLocalAccountId)
+        ? await secure.readApiKey(band)
+        : null;
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(secure),
-      initialApiKeyProvider.overrideWithValue(null),
+      initialApiKeyProvider.overrideWithValue(startKey),
       if (sessions != null)
         accountSessionsProvider.overrideWithValue(sessions)
       else
         authServiceProvider.overrideWithValue(FakeAuthService(
+          nextUser: const AuthUser(
+              uid: uid,
+              kind: AccountKind.google,
+              displayName: 'Casey',
+              providers: [AccountKind.google]),
           user: !signedIn
               ? null
               : AuthUser(

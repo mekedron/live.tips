@@ -6,10 +6,12 @@ import '../../data/stripe/stripe_connector.dart';
 import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/device_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import 'new_key_button.dart';
 import 'stripe_connected_view.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_key_form.dart';
@@ -154,7 +156,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
       if (late) ...[_lateNotice(app, works: works), const SizedBox(height: 16)],
       Text(
         s.t(app.hasStripe
-            ? moved && works && !venue
+            ? moved && works && !venue && !ref.watch(newFlowProvider)
                 ? 'settings.stripe_key.intro_connected'
                 : 'settings.stripe_key.intro'
             : 'settings.stripe_key.intro_new'),
@@ -198,7 +200,9 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
           ]),
           const SizedBox(height: 14),
         ],
-        if (!venue) ...[
+        if (!venue && ref.watch(newFlowProvider))
+          NewKeyButton(enabled: !_removing && !_testing)
+        else if (!venue) ...[
           if (moved && works) ...[
             StripeReplaceWarning(s.t('stripe.replace_warning')),
             const SizedBox(height: 14),

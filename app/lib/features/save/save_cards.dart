@@ -269,6 +269,17 @@ bool canSaveProfile(WidgetRef ref) =>
     ref.watch(profileSaveProvider) == null &&
     ref.read(localStoreProvider).readProfileSave() == null;
 
+/// [canSaveProfile] once, for a page that opens.
+bool canSaveProfileNow(WidgetRef ref) =>
+    ref.read(newFlowProvider) &&
+    !ref.read(venueModeActiveProvider) &&
+    !ref.read(appStateProvider).demo &&
+    platformSupportsCloudAccounts &&
+    ref.read(authControllerProvider.notifier).available &&
+    ref.read(artistKindProvider) != ArtistKind.signedIn &&
+    ref.read(profileSaveProvider) == null &&
+    ref.read(localStoreProvider).readProfileSave() == null;
+
 /// The one card of the new flow on Home about keeping profiles. Empty when it
 /// has nothing to say.
 Widget? profileCard(BuildContext context, WidgetRef ref) {
