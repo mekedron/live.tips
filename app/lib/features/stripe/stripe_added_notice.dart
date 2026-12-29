@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/device_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/venue_providers.dart';
@@ -12,7 +13,8 @@ import 'stripe_get_key_screen.dart';
 import 'stripe_key_sheet.dart';
 import 'stripe_transfer_widgets.dart';
 
-/// When this device was added to the account by code, until that was answered.
+/// When this device was added to the account, by code or in the new flow by a
+/// sign-in, until that was answered.
 final deviceJustAddedProvider =
     NotifierProvider<DeviceJustAdded, DateTime?>(DeviceJustAdded.new);
 
@@ -43,7 +45,10 @@ class StripeAddedNotice extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(deviceJustAddedProvider) == null) {
+    // The new flow says on Home that all is well, and asks for the key only when
+    // something needs it.
+    if (ref.watch(deviceJustAddedProvider) == null ||
+        ref.watch(newFlowProvider)) {
       return const SizedBox.shrink();
     }
     final app = ref.watch(appStateProvider);

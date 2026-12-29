@@ -125,10 +125,14 @@ class TransferCodeCard extends StatefulWidget {
     super.key,
     required this.code,
     required this.expiresAt,
+    this.left = 'settings.add_device.expires_in',
   });
 
   final KeyTransferCode code;
   final DateTime expiresAt;
+
+  /// The text with the time that is left.
+  final String left;
 
   @override
   State<TransferCodeCard> createState() => _TransferCodeCardState();
@@ -163,8 +167,7 @@ class _TransferCodeCardState extends State<TransferCodeCard> {
             const SizedBox(height: 14),
             LtPill(
               icon: Icons.timer_outlined,
-              label: context.s.t(
-                  'settings.add_device.expires_in', {'time': mmss(_left)}),
+              label: context.s.t(widget.left, {'time': mmss(_left)}),
             ),
           ],
         ),
@@ -228,7 +231,8 @@ class TransferFailedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TransferCard(
-        icon: text == context.s.t('stripe.code.expired')
+        icon: text == context.s.t('stripe.code.expired') ||
+                text == context.s.t('start.key.expired')
             ? Icons.timer_off_rounded
             : Icons.error_outline_rounded,
         text: text,
@@ -236,8 +240,12 @@ class TransferFailedCard extends StatelessWidget {
       );
 }
 
-String keyTransferError(AppLocalizations s, KeyTransferException error) =>
+String keyTransferError(AppLocalizations s, KeyTransferException error,
+        {bool newFlow = false}) =>
     s.t(switch (error.failure) {
+      KeyTransferFailure.expired when newFlow => 'start.key.expired',
+      KeyTransferFailure.offline when newFlow => 'start.save.offline',
+      _ when newFlow => 'start.key.unknown',
       KeyTransferFailure.expired => 'stripe.code.expired',
       KeyTransferFailure.offline => 'stripe.code.offline',
       _ => 'stripe.code.unknown',

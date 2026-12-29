@@ -13,6 +13,7 @@ import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/sign_out_others.dart';
@@ -384,41 +385,51 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                     ),
                     const SizedBox(height: 14),
                     // -------------------------------------- add a device ---
-                    Row(
-                      children: [
-                        Expanded(
-                          child: LtPrimaryButton(
-                            label: s.t('settings.security.add_device'),
-                            icon: Icons.qr_code_rounded,
-                            onPressed: _busy
-                                ? null
-                                : () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => const AddDeviceScreen(),
+                    // The new flow reads codes with the phone's own camera.
+                    if (ref.watch(newFlowProvider))
+                      LtPrimaryButton(
+                        label: s.t('start.add_phone.title'),
+                        icon: Icons.qr_code_rounded,
+                        onPressed: _busy
+                            ? null
+                            : () => unawaited(openAddPhone(context, ref)),
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: LtPrimaryButton(
+                              label: s.t('settings.security.add_device'),
+                              icon: Icons.qr_code_rounded,
+                              onPressed: _busy
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => const AddDeviceScreen(),
+                                        ),
                                       ),
-                                    ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _busy
-                                ? null
-                                : () => Navigator.of(context).push(
-                                      CodeEntryRoute<void>(
-                                        builder: (_) => const ScanDeviceScreen(),
-                                      ),
-                                    ),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
-                            icon: const Icon(Icons.qr_code_scanner_rounded,
-                                size: 20),
-                            label: Text(s.t('settings.security.scan_qr')),
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _busy
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                        CodeEntryRoute<void>(
+                                          builder: (_) => const ScanDeviceScreen(),
+                                        ),
+                                      ),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                              ),
+                              icon: const Icon(Icons.qr_code_scanner_rounded,
+                                  size: 20),
+                              label: Text(s.t('settings.security.scan_qr')),
+                            ),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 20),
                     // ------------------------------- sign out everywhere ---
                     LtCard(

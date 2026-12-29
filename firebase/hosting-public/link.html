@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>live.tips — add this device</title>
+<title>live.tips</title>
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <!--
   The landing page for an add-device QR, https://tip.live.tips/link#c=<code>.
@@ -28,8 +28,8 @@
   accepts `#c=` on any *.live.tips host (core/deep_links.dart), so the app
   comes up already holding the code. Nothing is minted or redeemed here.
 
-  English only, like every other hosted page (index.html, signin.html, the
-  tip page). website/i18n/ localizes the marketing site, not this host.
+  The words are in TEXTS below, one block per language with every key in it.
+  The first language of the browser that has a block is shown, else English.
 -->
 <style>
 :root { color-scheme: light dark; --accent: #e8542f; --bg: #faf6f1; --fg: #2b2018; --card: #ffffff; --muted: #8a7a6d; --line: #e7ddd3; }
@@ -48,54 +48,67 @@ footer a { color: inherit; }
 </head>
 <body>
 <main>
-  <h1 id="title">Adding this device</h1>
-  <p class="msg" id="lede">Reading the code from the link…</p>
-
   <section id="have" hidden>
-    <a class="paybtn primary" id="open" href="https://live.tips/app/">Open live.tips here</a>
-    <a class="paybtn" href="https://live.tips/">What is live.tips?</a>
-    <p class="note">
-      This opens the app in this browser with the code in hand. Your signed-in
-      device still has to say yes: it will ask you to confirm this device by
-      name. The code works once, and only for two minutes — if it has run out,
-      ask that device for a fresh QR.
-    </p>
-    <p class="note">
-      Already have live.tips installed on this device? Then opening this link
-      here means the app did not pick it up — open the app yourself and scan
-      the QR from inside it.
-    </p>
+    <h1 data-text="title"></h1>
+    <p class="msg" data-text="body"></p>
+    <a class="paybtn primary" id="open" href="https://live.tips/app/" data-text="open"></a>
+    <a class="paybtn" href="https://live.tips/" data-text="what"></a>
+    <p class="note" data-text="confirm"></p>
+    <p class="note" data-text="home_screen"></p>
   </section>
 
   <section id="none" hidden>
-    <a class="paybtn primary" href="https://live.tips/app/">Open live.tips</a>
-    <a class="paybtn" href="https://live.tips/">What is live.tips?</a>
-    <p class="note">
-      An add-device code rides after the “#”, and that part of a URL never
-      leaves the browser — so if it was dropped when the link was copied,
-      nothing on this page can recover it. Scan the QR again, or type the code
-      into the app’s “Sign in with a QR” screen.
-    </p>
+    <h1 data-text="none_title"></h1>
+    <p class="msg" data-text="none_body"></p>
+    <a class="paybtn primary" href="https://live.tips/app/" data-text="none_open"></a>
+    <a class="paybtn" href="https://live.tips/" data-text="what"></a>
   </section>
 
   <noscript>
+    <h1>Open your profile here</h1>
     <p class="msg">
-      JavaScript is off. The code in this link lives after the “#”, where only
-      the browser can read it, so this page cannot pass it on for you. Open
-      live.tips on this device and type the code into the “Sign in with a QR”
-      screen instead.
+      Your browser blocks a part of this page. Open live.tips and sign in with
+      Apple or Google instead.
     </p>
     <a class="paybtn primary" href="https://live.tips/app/">Open live.tips</a>
   </noscript>
 
   <footer>
-    This page sends nothing anywhere: the code stays in the fragment, which
-    your browser never puts on the wire. Powered by
-    <a href="https://live.tips" rel="noopener">live.tips</a>.
+    <a href="https://live.tips" rel="noopener">live.tips</a>
   </footer>
 </main>
 <script>
 (function () {
+  var TEXTS = {
+    en: {
+      title: 'Open your profile here',
+      body: 'live.tips opens in this browser. You install nothing.',
+      open: 'Open live.tips here',
+      what: 'What is live.tips?',
+      confirm: 'Then say yes on the screen that shows the code. The code works once, and only for two minutes.',
+      home_screen: 'Is live.tips on your Home Screen already? Then open it there and sign in with Apple or Google.',
+      none_title: 'This link is not complete',
+      none_body: 'Point the camera at the code again. Is it gone from the other screen? Then make a new code there.',
+      none_open: 'Open live.tips'
+    }
+  };
+
+  function language() {
+    var wanted = navigator.languages || [navigator.language || ''];
+    for (var i = 0; i < wanted.length; i++) {
+      // "de-AT" is "de". The app calls both kinds of Norwegian "no".
+      var code = wanted[i].split('-')[0].toLowerCase().replace(/^n[bn]$/, 'no');
+      if (Object.prototype.hasOwnProperty.call(TEXTS, code)) return code;
+    }
+    return 'en';
+  }
+
+  var lang = language();
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-text]').forEach(function (element) {
+    element.textContent = TEXTS[lang][element.getAttribute('data-text')];
+  });
+
   // 22 chars of base64url — the same shape the app (core/deep_links.dart) and
   // the server (isValidLinkCode) both insist on. Anything else is not a code,
   // and is treated as no code at all rather than forwarded on a guess.
@@ -110,19 +123,12 @@ footer a { color: inherit; }
   }
 
   var code = codeFromFragment();
-  var title = document.getElementById('title');
-  var lede = document.getElementById('lede');
-
   if (code) {
     // Forward it in the fragment, never the query: a query string would land
     // the live code in the access log of the very host we kept it out of.
     document.getElementById('open').href = 'https://live.tips/app/#c=' + encodeURIComponent(code);
-    title.textContent = 'Sign this device in';
-    lede.textContent = 'live.tips is not installed on this device, so the link opened in the browser. It runs here too.';
     document.getElementById('have').removeAttribute('hidden');
   } else {
-    title.textContent = 'This link has no code in it';
-    lede.textContent = 'An add-device link carries a short-lived code after the “#”. This one arrived without a usable one.';
     document.getElementById('none').removeAttribute('hidden');
   }
 })();

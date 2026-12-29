@@ -220,14 +220,18 @@ def read_news(root):
                 yield Text(NEWS, key, language, fill_in(value))
 
 
-def read_push(root):
-    source = (root / PUSH).read_text("utf-8")
+def read_code(file, source):
+    """The strings of a script. Those in a block of a language, as `de: {title: "…"}`, go by their key."""
     for start, value in code_strings(source):
         before = source[:start]
         key = re.search(r"(\w+)\s*:\s*$", before)
         languages = re.findall(r"(?:^|[{,])\s*['\"]?([a-z]{2})['\"]?\s*:\s*\{|\bconst (EN)\b", before, re.M)
         language = "".join(languages[-1]).lower() if key and languages else "en"
-        yield Text(PUSH, f"{language}.{key[1]}" if key else value, language, value)
+        yield Text(file, f"{language}.{key[1]}" if key else value, language, value)
+
+
+def read_push(root):
+    yield from read_code(PUSH, (root / PUSH).read_text("utf-8"))
 
 
 def read_tip_page(root):
@@ -249,10 +253,10 @@ def read_tip_page(root):
 
 def read_page(root, file):
     texts, scripts = html_texts((root / file).read_text("utf-8"))
-    for script in scripts:
-        texts += [value for _, value in code_strings(script) if not is_code(value)]
     for text in texts:
         yield Text(file, text, "en", text)
+    for script in scripts:
+        yield from (text for text in read_code(file, script) if not is_code(text.value))
 
 
 def read_texts(root):

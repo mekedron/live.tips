@@ -15,6 +15,7 @@ import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../notifications/push_nudge_card.dart';
+import '../stripe/stripe_added_notice.dart';
 import '../stripe/stripe_move_card.dart';
 import 'save_profile.dart';
 import 'saved_profiles_screen.dart';
@@ -257,6 +258,20 @@ Widget? savingCard(BuildContext context, WidgetRef ref) {
   };
 }
 
+/// The profile of the first phone has just been opened on this one.
+Widget? readyCard(BuildContext context, WidgetRef ref) {
+  if (ref.watch(deviceJustAddedProvider) == null ||
+      ref.watch(artistKindProvider) != ArtistKind.signedIn ||
+      !ref.watch(appStateProvider.select((app) => app.connected))) {
+    return null;
+  }
+  return _DoneCard(
+    title: context.s.t('start.phone.ready'),
+    body: context.s.t('start.phone.ready_body'),
+    onClose: ref.read(deviceJustAddedProvider.notifier).clear,
+  );
+}
+
 /// Whether "Save your profile" can be offered to the profile that is open.
 bool canSaveProfile(WidgetRef ref) =>
     ref.watch(newFlowProvider) &&
@@ -290,6 +305,7 @@ Widget? profileCard(BuildContext context, WidgetRef ref) {
     return null;
   }
   if (savingCard(context, ref) case final card?) return card;
+  if (readyCard(context, ref) case final card?) return card;
   ref.watch(laterCardsProvider);
   final later = ref.read(laterCardsProvider.notifier);
   final forgets = ref.watch(browserForgetsProvider);

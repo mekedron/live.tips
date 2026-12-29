@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../data/stripe/key_transfer.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
@@ -78,6 +79,8 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
   late final KeyTransfers? _transfers;
   late final StripeKeyController _keys;
 
+  late final bool _newFlow = ref.read(newFlowProvider);
+
   late _Phase _phase;
 
   /// Whether this device scanned last, and not showed a code: that is what
@@ -146,12 +149,12 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
 
   void _expired() {
     _stop();
-    if (mounted) _fail(context.s.t('stripe.code.expired'));
+    if (mounted) _fail(context.s.t(_newFlow ? 'start.key.expired' : 'stripe.code.expired'));
   }
 
   void _onCode(String raw) {
     final code = KeyTransferCode.parse(raw);
-    if (code == null) return _fail(context.s.t('stripe.code.wrong'));
+    if (code == null) return _fail(context.s.t(_newFlow ? 'start.key.wrong_send' : 'stripe.code.wrong'));
     unawaited(_look(code));
   }
 
@@ -198,7 +201,7 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
       _device = deviceName(context.s, device);
       return _enter(_Phase.venue);
     }
-    _fail(keyTransferError(context.s, e));
+    _fail(keyTransferError(context.s, e, newFlow: _newFlow));
   }
 
   Future<void> _send() async {
@@ -244,7 +247,7 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
 
     return switch (_phase) {
       _Phase.scanning => [
-          TransferIntro(s.t('stripe.send.intro')),
+          TransferIntro(s.t(_newFlow ? 'start.key.send_intro' : 'stripe.send.intro')),
           CodeScanner(
             onCode: _onCode,
             onUnavailable: () => _enter(_Phase.noCamera),
@@ -256,18 +259,24 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
           ),
         ],
       _Phase.showing => [
-          TransferIntro(s.t('stripe.send.show_intro')),
+          TransferIntro(s.t(_newFlow ? 'start.key.send_show' : 'stripe.send.show_intro')),
           TransferCodeCard(
             key: ValueKey(_code!.id),
             code: _code!,
             expiresAt: _expiresAt,
+            left: _newFlow
+                ? 'start.add_phone.left'
+                : 'settings.add_device.expires_in',
           ),
           const SizedBox(height: 18),
-          TransferIntro(s.t('stripe.send.show_hint')),
+          if (!_newFlow) TransferIntro(s.t('stripe.send.show_hint')),
           if (ref.watch(scannerAvailableProvider))
             TextButton(
               onPressed: () => setState(_scan),
-              child: Text(s.t('stripe.get.use_camera'),
+              child: Text(
+                  s.t(_newFlow
+                      ? 'start.key.use_camera'
+                      : 'stripe.get.use_camera'),
                   textAlign: TextAlign.center),
             ),
         ],
@@ -281,10 +290,12 @@ class _StripeSendKeyScreenState extends ConsumerState<StripeSendKeyScreen> {
           TransferCard(
             icon: Icons.shield_outlined,
             iconColor: c.accent,
-            title: s.t('stripe.send.confirm_title', names),
-            text: s.t('stripe.send.confirm_body', names),
+            title: s.t(
+                _newFlow ? 'start.key.send_title' : 'stripe.send.confirm_title', names),
+            text: s.t(
+                _newFlow ? 'start.key.send_body' : 'stripe.send.confirm_body', names),
             children: [
-              TransferWarning(s.t('stripe.send.confirm_warn')),
+              TransferWarning(s.t(_newFlow ? 'start.key.send_warning' : 'stripe.send.confirm_warn')),
               LtPrimaryButton(
                 label: s.t('stripe.send.confirm'),
                 icon: Icons.check_rounded,

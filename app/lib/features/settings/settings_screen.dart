@@ -33,9 +33,11 @@ import '../save/save_cards.dart';
 import '../save/save_profile.dart';
 import '../shell/app_shell.dart';
 import 'account_details_screen.dart';
+import 'add_device_screen.dart';
 import 'cloud_account_screen.dart';
 import 'notification_settings_screen.dart';
 import 'relay_method_screen.dart';
+import 'security_screen.dart';
 import 'song_requests_screen.dart';
 import '../stripe/stripe_leaving.dart';
 import 'stripe_key_screen.dart';
@@ -262,6 +264,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     builder: (_) => const CloudAccountScreen(),
                   ),
                 ),
+              ),
+            // Where the steps for a second phone send the artist.
+            if (newFlow && !venueMode && cloudEntry != null)
+              LtRow(
+                icon: Icons.shield_outlined,
+                title: s.t('settings.security.row_title'),
+                subtitle: s.t('start.security.row_body'),
+                chevron: true,
+                onTap: () => Navigator.of(context).push(
+                  RootBoundRoute(builder: (_) => const SecurityScreen()),
+                ),
+              ),
+            if (saves && cloudEntry == null)
+              LtRow(
+                icon: Icons.smartphone_rounded,
+                title: s.t('start.add_phone.title'),
+                subtitle: s.t('start.add_phone.row_body'),
+                chevron: true,
+                onTap: () => unawaited(openAddPhone(context, ref)),
               ),
             // The account door — in the ACCOUNT group, opening the ACCOUNT
             // sheet (#49). It stands beside "Switch profile" below, and the two

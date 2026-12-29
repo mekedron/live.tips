@@ -9,12 +9,14 @@ import '../../domain/app_account.dart';
 import '../../domain/band_account.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../settings/settings_screen.dart';
+import '../stripe/stripe_added_notice.dart';
 import '../stripe/stripe_clean_up_list.dart';
 import 'onboarding_flow.dart';
 
@@ -175,7 +177,11 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
   Future<void> _pick(BandAccount band) async {
     final navigator = Navigator.of(context);
     final account = ref.read(accountsDirectoryProvider).active;
+    // The page is gone when the profile is open.
+    final justAdded = ref.read(deviceJustAddedProvider.notifier);
+    final fromSignIn = !widget.asRoot && ref.read(newFlowProvider);
     if (!await switchTo(context, ref, account: account, band: band)) return;
+    if (fromSignIn) justAdded.set();
     if (!mounted) return;
     // Entering an existing profile IS the end of onboarding: drop the whole
     // stack so RootGate shows the shell.

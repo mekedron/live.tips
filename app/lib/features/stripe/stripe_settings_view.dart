@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../first_start/start_widgets.dart';
 import 'new_key_button.dart';
 import 'stripe_connected_view.dart';
 import 'stripe_get_key_screen.dart';
@@ -20,6 +21,7 @@ import 'stripe_leaving.dart';
 import 'stripe_move_card.dart';
 import 'stripe_send_key_screen.dart';
 import 'stripe_steps_screen.dart';
+import 'stripe_two_ways.dart';
 import 'stripe_widgets.dart';
 
 /// Settings, Stripe, for a band of an account. What it shows depends on where
@@ -151,12 +153,17 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         app.stripeMoved &&
         !app.stripeConnection!.verified;
     final moving = StripeMoveCard.shows(ref) && !venue;
+    final newFlow = ref.watch(newFlowProvider);
+    // The new flow offers both ways to a key where this device has none.
+    if (newFlow && moved && !works && !venue) {
+      return [..._keyNeeded(app), ..._disconnectButton(app)];
+    }
 
     return [
       if (late) ...[_lateNotice(app, works: works), const SizedBox(height: 16)],
       Text(
         s.t(app.hasStripe
-            ? moved && works && !venue && !ref.watch(newFlowProvider)
+            ? moved && works && !venue && !newFlow
                 ? 'settings.stripe_key.intro_connected'
                 : 'settings.stripe_key.intro'
             : 'settings.stripe_key.intro_new'),
@@ -200,7 +207,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
           ]),
           const SizedBox(height: 14),
         ],
-        if (!venue && ref.watch(newFlowProvider))
+        if (!venue && newFlow)
           NewKeyButton(enabled: !_removing && !_testing)
         else if (!venue) ...[
           if (moved && works) ...[
@@ -234,6 +241,14 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
           ),
         ],
       ],
+      ..._disconnectButton(app),
+    ];
+  }
+
+  List<Widget> _disconnectButton(AppState app) {
+    final c = context.lt;
+    final s = context.s;
+    return [
       if (app.hasStripe) ...[
         const SizedBox(height: 14),
         LtDangerButton(
@@ -256,6 +271,58 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
           ),
         ),
       ],
+    ];
+  }
+
+  /// The new flow on a device without a key that works.
+  List<Widget> _keyNeeded(AppState app) {
+    final c = context.lt;
+    final s = context.s;
+    final arrive = app.stripeReports;
+    return [
+      if (arrive) ...[
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: c.successContainer,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.check_circle_rounded, size: 22, color: c.success),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  s.t('start.key.works'),
+                  style: outfitStyle(15, c.text, weight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+      ],
+      Text(
+        s.t(arrive ? 'start.key.why' : 'start.trouble.title'),
+        style: outfitStyle(20, c.text, weight: FontWeight.w700),
+      ),
+      StartLead(s.t(!arrive
+          ? 'start.key.missing'
+          : app.apiKey == null
+              ? 'start.key.why_body'
+              : 'start.key.why_dead')),
+      const SizedBox(height: 18),
+      // A key that is here and does not work can be looked at and removed.
+      if (app.apiKey != null) ...[
+        LtRowGroup(children: [_keyRow(app, venue: false)]),
+        const SizedBox(height: 12),
+      ],
+      StripeTwoWays(
+        onGet: app.artist == ArtistKind.signedIn && !_removing
+            ? () => openGetStripeKey(context, ref)
+            : null,
+        onCreate: _removing ? null : () => openStripeSteps(context),
+      ),
     ];
   }
 
