@@ -700,5 +700,114 @@ void main() {
       expect(statuses.last, RelayHealth.ok);
       await channel.dispose();
     });
+
+    /// A set in which Firestore says only what the test has it say.
+    Future<({FirestoreTipChannel channel, List<RelayHealth> statuses})> running(
+        WidgetTester tester, FirestoreRedialer redialer) async {
+      final (:channel, backend: _) = _channel(FakeFirebaseFirestore(),
+          watch: () => const Stream.empty(), redialer: redialer);
+      final statuses = <RelayHealth>[];
+      channel.status.listen(statuses.add);
+      channel.start();
+      await tester.pump();
+      channel.applySnapshot([], fromCache: false);
+      await tester.pump();
+      expect(statuses, [RelayHealth.connecting, RelayHealth.ok]);
+      statuses.clear();
+      return (channel: channel, statuses: statuses);
+    }
+
+    testWidgets('that is none, because the app was away, nothing is shown',
+        (tester) async {
+      var up = true;
+      final (:redialer, log: _) =
+          redialerFor(FakeFirebaseFirestore(), () => up);
+      final (:channel, :statuses) = await running(tester, redialer);
+
+      // Seen on Android: away for a while, Firestore turns to its cache, and
+      // the server speaks only after the app is on the screen again.
+      leaveApp(tester);
+      up = false;
+      await tester.pump(const Duration(seconds: 15));
+      channel.applySnapshot([], fromCache: true);
+      await tester.pump(const Duration(seconds: 45));
+      up = true;
+      openApp(tester);
+      channel.reconnectNow();
+      await tester.pump(const Duration(milliseconds: 200));
+      channel.applySnapshot([], fromCache: true);
+      await tester.pump(const Duration(milliseconds: 600));
+      channel.applySnapshot([], fromCache: false);
+      await tester.pump(FirestoreRedialer.patience * 2);
+      expect(statuses, [RelayHealth.connecting, RelayHealth.ok]);
+      await channel.dispose();
+    });
+
+    testWidgets('that is still there when the app is opened, it is shown',
+        (tester) async {
+      final (:redialer, log: _) =
+          redialerFor(FakeFirebaseFirestore(), () => false);
+      final (:channel, :statuses) = await running(tester, redialer);
+      leaveApp(tester);
+      await tester.pump(const Duration(seconds: 15));
+      channel.applySnapshot([], fromCache: true);
+      await tester.pump(const Duration(seconds: 45));
+      expect(statuses, isEmpty);
+      openApp(tester);
+      channel.reconnectNow();
+      await tester.pump(const Duration(seconds: 7));
+      expect(statuses, [RelayHealth.connecting]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(statuses, [RelayHealth.connecting, RelayHealth.down]);
+
+      // One that was shown before stays, however often the app is opened.
+      leaveApp(tester);
+      await tester.pump(const Duration(minutes: 1));
+      openApp(tester);
+      channel.reconnectNow();
+      await tester.pump(const Duration(seconds: 1));
+      expect(statuses, hasLength(2));
+      await channel.dispose();
+    });
+
+    testWidgets('the warning leaves once, although a redial makes Firestore '
+        'answer from the cache once more', (tester) async {
+      var up = false;
+      final (:redialer, :log) = redialerFor(FakeFirebaseFirestore(), () => up);
+      final (:channel, :statuses) = await running(tester, redialer);
+      channel.applySnapshot([], fromCache: true);
+      await tester.pump(const Duration(seconds: 30));
+      expect(statuses, [RelayHealth.down]);
+
+      up = true;
+      await tester.pump(FirestoreRedialer.every);
+      expect(log.last, 'redial');
+      channel.applySnapshot([], fromCache: false);
+      await tester.pump(const Duration(milliseconds: 200));
+      channel.applySnapshot([], fromCache: true);
+      await tester.pump(const Duration(milliseconds: 400));
+      channel.applySnapshot([], fromCache: false);
+      await tester.pump(FirestoreRedialer.patience * 2);
+      expect(statuses, [RelayHealth.down, RelayHealth.ok]);
+
+      // A real one right after a redial is shown, and the redials that follow
+      // do not put it off.
+      channel.applySnapshot([], fromCache: true);
+      await tester.pump();
+      expect(statuses.last, RelayHealth.down);
+      await tester.pump(FirestoreRedialer.every);
+      channel.applySnapshot([], fromCache: false);
+      channel.applySnapshot([], fromCache: true);
+      await tester.pump();
+      expect(statuses.last, RelayHealth.ok);
+      log.clear();
+      for (var i = 0; i < FirestoreRedialer.patience.inSeconds; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(log, contains('redial'));
+      expect(statuses.last, RelayHealth.down);
+      await channel.dispose();
+    });
   });
 }
