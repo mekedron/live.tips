@@ -129,7 +129,8 @@ void main() {
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       await phone.container
           .read(authControllerProvider.notifier)
-          .signInWithGoogle(link: true);
+          .signInWithGoogle(
+              linkTo: phone.container.read(authControllerProvider).user!.uid);
       await pumpEventQueue();
       expect(phone.app.artist, ArtistKind.signedIn);
       w.stripe.requests.clear();
