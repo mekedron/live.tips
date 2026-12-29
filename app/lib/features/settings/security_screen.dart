@@ -24,6 +24,7 @@ import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../account/delete_account.dart';
 import '../account/sign_out_others_result.dart';
+import '../account/signed_out.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_leaving.dart';
 import 'add_device_screen.dart';
@@ -377,16 +378,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.security.title'))),
       body: user == null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  s.t('settings.security.signed_out'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: kFontBody, color: c.textSecondary),
-                ),
-              ),
-            )
+          ? const SignedOutBody()
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),

@@ -14,6 +14,7 @@ import '../../domain/device_kind.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/ended_account.dart';
 import '../../state/new_flow.dart';
 import '../../state/news.dart';
 import '../../state/profile_save.dart';
@@ -24,6 +25,7 @@ import '../../widgets/language_switcher.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/sign_in_sheet.dart';
+import '../account/signed_out.dart';
 import '../first_start/choose_way_screen.dart';
 import '../first_start/start_flow.dart';
 import '../news/news_screen.dart';
@@ -255,10 +257,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               LtRow(
                 icon: Icons.account_circle_rounded,
                 title: accountDisplayName(context, cloudEntry),
-                subtitle: [
-                  accountProviderLabel(context, cloudEntry.kind),
-                  if (cloudEntry.email != null) cloudEntry.email!,
-                ].join(' · '),
+                subtitle: ref.watch(endedAccountProvider) != null
+                    ? signedOutTitle(context, cloudEntry)
+                    : [
+                        accountProviderLabel(context, cloudEntry.kind),
+                        if (cloudEntry.email != null) cloudEntry.email!,
+                      ].join(' · '),
                 chevron: true,
                 onTap: () => Navigator.of(context).push(
                   RootBoundRoute(

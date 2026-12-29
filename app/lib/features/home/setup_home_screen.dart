@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/countries.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/ended_account.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../first_start/no_way_screen.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../save/save_cards.dart';
@@ -59,87 +61,93 @@ class SetupHomeScreen extends ConsumerWidget {
                     weight: FontWeight.w700,
                   ),
                 ),
-              if (profileCard(context, ref) case final card?)
-                Padding(padding: const EdgeInsets.only(top: 6), child: card),
-              const StripeCleanUpCard(padding: EdgeInsets.only(top: 6, bottom: 2)),
-              const SizedBox(height: 12),
-              LtCard(
-                padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: c.accentSoft,
-                        shape: BoxShape.circle,
+              if (ref.watch(endedAccountProvider) case final ended?)
+                Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: SignedOutCard(ended))
+              else ...[
+                if (profileCard(context, ref) case final card?)
+                  Padding(padding: const EdgeInsets.only(top: 6), child: card),
+                const StripeCleanUpCard(padding: EdgeInsets.only(top: 6, bottom: 2)),
+                const SizedBox(height: 12),
+                LtCard(
+                  padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: c.accentSoft,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.qr_code_2_rounded,
+                          size: 34,
+                          color: c.accent,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.qr_code_2_rounded,
-                        size: 34,
-                        color: c.accent,
+                      const SizedBox(height: 16),
+                      Text(
+                        context.s.t('$texts.title'),
+                        textAlign: TextAlign.center,
+                        style: outfitStyle(20, c.text, weight: FontWeight.w800),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      context.s.t('$texts.title'),
-                      textAlign: TextAlign.center,
-                      style: outfitStyle(20, c.text, weight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      context.s.t('$texts.body'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: kFontBody,
-                        fontSize: 14,
-                        height: 1.5,
-                        color: c.textSecondary,
+                      const SizedBox(height: 8),
+                      Text(
+                        context.s.t('$texts.body'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: kFontBody,
+                          fontSize: 14,
+                          height: 1.5,
+                          color: c.textSecondary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      // As wide as "See the stage" under it.
-                      width: newFlow ? double.infinity : null,
-                      child: LtPrimaryButton(
-                        label: context.s.t('$texts.action'),
-                        trailingIcon: Icons.arrow_forward_rounded,
-                        // The same onboarding the switcher's "Add a profile"
-                        // runs: details, then method select, then each method.
-                        // A band-only run — no account steps in its counter.
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                firstBandSetupScreen(practice: false),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        // As wide as "See the stage" under it.
+                        width: newFlow ? double.infinity : null,
+                        child: LtPrimaryButton(
+                          label: context.s.t('$texts.action'),
+                          trailingIcon: Icons.arrow_forward_rounded,
+                          // The same onboarding the switcher's "Add a profile"
+                          // runs: details, then method select, then each method.
+                          // A band-only run — no account steps in its counter.
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  firstBandSetupScreen(practice: false),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    if (newFlow) ...[
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: SeeTheStageButton(
-                          currency: currencyOfCountry(ref.watch(appStateProvider
-                              .select((s) => s.activeAccount?.country))),
+                      if (newFlow) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: SeeTheStageButton(
+                            currency: currencyOfCountry(ref.watch(appStateProvider
+                                .select((s) => s.activeAccount?.country))),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
-                ),
-              ),
-              if (hasOthers) ...[
-                const SizedBox(height: 12),
-                Text(
-                  context.s.t('home.setup.hint'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: kFontBody,
-                    fontSize: 12.5,
-                    color: c.textMuted,
                   ),
                 ),
+                if (hasOthers) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    context.s.t('home.setup.hint'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: kFontBody,
+                      fontSize: 12.5,
+                      color: c.textMuted,
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

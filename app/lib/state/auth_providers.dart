@@ -12,7 +12,6 @@ import '../data/firebase/account_sessions.dart';
 import '../data/firebase/auth_bridge.dart';
 import '../data/firebase/emulators.dart';
 import '../data/firebase/auth_service.dart';
-import '../data/firebase/device_registry.dart';
 import '../data/firebase/callables.dart';
 import '../data/secure_store.dart';
 import '../domain/app_account.dart';
@@ -22,6 +21,7 @@ import '../domain/profile_save.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
 import 'device_providers.dart';
+import 'ended_account.dart';
 import 'onboarding_draft.dart';
 import 'providers.dart';
 import 'set_settler.dart';
@@ -158,9 +158,37 @@ final accountServiceProvider = Provider<AccountService Function(String uid)>(
         AccountService(functions: ref.read(accountFunctionsProvider)(uid)));
 
 /// [forgetCloudAccountOnDevice] for an account whose session has ended by
-/// itself, which is why nobody can name its bands any more.
-final forgetAccountProvider = Provider<Future<void> Function(String uid)>(
-    (ref) => (uid) => forgetCloudAccountOnDevice(ref, uid, const []));
+/// itself. Its database cannot name its bands any more, but the app still shows
+/// them while the account is open.
+final forgetAccountProvider =
+    Provider<Future<void> Function(String uid)>((ref) => (uid) async {
+          final directory = ref.read(accountsDirectoryProvider);
+          final open = directory.activeAccountId == uid;
+          final bandIds = [
+            if (open)
+              for (final band in ref.read(appStateProvider).accounts) band.id,
+          ];
+          // A guest cannot sign in again, so nobody would ever need the notes.
+          final guest = directory.accounts.any(
+              (a) => a.id == uid && a.kind == AccountKind.anonymous);
+          final leaving = ref.read(leavingAccountsProvider);
+          final marked = leaving.add(uid);
+          try {
+            if (open) {
+              // As for a sign-out: the artist is owed the chooser, and the
+              // screens let go of the account first.
+              ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+              await ref
+                  .read(accountsDirectoryProvider.notifier)
+                  .setActive(kLocalAccountId);
+            }
+            await forgetCloudAccountOnDevice(ref, uid, bandIds,
+                leaveNotes: !guest);
+          } finally {
+            if (marked) leaving.remove(uid);
+            ref.invalidate(endedAccountsProvider);
+          }
+        });
 
 /// How an account and this device stand: [fetchAccountStanding], asked through
 /// the default app, which is there whatever became of the account's own session.
@@ -978,8 +1006,9 @@ Map<String, TipJar?> _settledTipLinks(
         id: link?.paymentLinkId == before[id]?.paymentLinkId ? link : null,
     };
 
-/// The accounts that are being signed out on this device right now. Shared by
-/// every [DeviceRegistry]: a new one can come during the sign-out.
+/// The accounts that are on their way off this device right now. Shared by every
+/// [DeviceRegistry]: a new one can come during the sign-out. Nobody is told when
+/// it changes, so [endedAccountProvider] is asked again after a removal.
 final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
 
 /// SIGN OUT, as the word promises: the account's Firebase session ends AND the
@@ -1109,11 +1138,20 @@ final leaveAccountProvider =
           if (open) {
             ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
           }
-          await ref.read(authControllerProvider.notifier).endSession(uid);
-          // No collapsed switcher row this time: an ordinary sign-out keeps the
-          // entry so you can come back, and there is nothing left to come back
-          // to.
-          await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+          // The session goes before the row, and no screen may take that for an
+          // account that waits for a new sign-in.
+          final leaving = ref.read(leavingAccountsProvider);
+          final marked = leaving.add(uid);
+          try {
+            await ref.read(authControllerProvider.notifier).endSession(uid);
+            // No collapsed switcher row this time: an ordinary sign-out keeps
+            // the entry so you can come back, and there is nothing left to come
+            // back to.
+            await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+          } finally {
+            if (marked) leaving.remove(uid);
+            ref.invalidate(endedAccountProvider);
+          }
           // The open profile may be one that just got its key back.
           if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
           return open;

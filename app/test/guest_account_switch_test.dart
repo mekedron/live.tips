@@ -27,7 +27,7 @@ const _guestEntry = AppAccount(
 );
 
 const _lockedSubtitle =
-    "Signed out — a guest account can't be signed back into";
+    "Closed. A guest can't sign in again.";
 
 final _navigator = GlobalKey<NavigatorState>();
 

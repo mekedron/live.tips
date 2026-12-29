@@ -160,12 +160,21 @@ Future<(RecordingLinkCodeService, WatchingAuthService)> _pump(
         localizationsDelegates: kTestL10nDelegates,
         locale: const Locale('en'),
         theme: buildLightTheme(),
-        home: const SecurityScreen(),
+        home: const Scaffold(),
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await _openSecurity(tester);
   return (service, auth);
+}
+
+/// As Settings opens it: the page goes when its account does.
+Future<void> _openSecurity(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  unawaited(tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .push(RootBoundRoute<void>(builder: (_) => const SecurityScreen())));
+  await tester.pumpAndSettle();
 }
 
 /// The deleteAccount callable, recorded. [stranded] models the one residue the
@@ -336,18 +345,12 @@ Future<_DeleteHarness> _pumpDelete(
         locale: const Locale('en'),
         theme: buildLightTheme(),
         home: running == null
-            ? const SecurityScreen()
+            ? const Scaffold()
             : const DeviceSessionGuard(child: Scaffold()),
       ),
     ),
   );
-  await tester.pumpAndSettle();
-  if (running != null) {
-    unawaited(tester
-        .state<NavigatorState>(find.byType(Navigator))
-        .push(MaterialPageRoute<void>(builder: (_) => const SecurityScreen())));
-    await tester.pumpAndSettle();
-  }
+  await _openSecurity(tester);
   return _DeleteHarness(localStore, secure, service);
 }
 

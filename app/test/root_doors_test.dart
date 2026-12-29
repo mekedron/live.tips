@@ -318,7 +318,7 @@ void main() {
     await _pumpApp(tester, local, auth: FakeAuthService());
 
     expect(find.byType(ProfilePickScreen), findsOneWidget);
-    expect(find.text('No profile on this device yet'), findsOneWidget);
+    expect(find.text('You are signed out'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();

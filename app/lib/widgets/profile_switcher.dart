@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,12 +10,14 @@ import '../domain/app_account.dart';
 import '../domain/band_account.dart';
 import '../domain/pending_redirect.dart';
 import '../domain/tip_method.dart';
+import '../features/account/signed_out.dart';
 import '../features/first_start/start_widgets.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/venue/venue_reapproval_screen.dart';
 import '../features/stripe/stripe_leaving.dart';
 import '../l10n/app_localizations.dart';
 import '../state/auth_providers.dart';
+import '../state/ended_account.dart';
 import '../state/live_session_controller.dart';
 import '../state/new_flow.dart';
 import '../state/onboarding_draft.dart';
@@ -909,9 +913,22 @@ class _ProfileSheet extends ConsumerWidget {
     final s = context.s;
     final app = ref.watch(appStateProvider);
     final account = ref.watch(accountsDirectoryProvider).active;
+    final ended = ref.watch(endedAccountProvider);
+    final sheet = ModalRoute.of(context);
     return _SheetFrame(
       title: s.t('widgets.profile_switcher.title'),
       rows: [
+        if (ended != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 10),
+            child: SignedOutCard(
+              ended,
+              onDone: () {
+                // Not when the artist has closed the sheet meanwhile.
+                if (sheet?.isCurrent ?? false) sheet!.navigator?.pop();
+              },
+            ),
+          ),
         // The profiles of the account in use — the only ones this device can
         // enumerate for the account it is standing in, and the only ones this
         // question is about.
@@ -923,15 +940,17 @@ class _ProfileSheet extends ConsumerWidget {
             // to SAY why. The old band sheet greyed its rows out mid-session and
             // left a hint at the top — which an artist tapping the row they want
             // never reads, and a dead button is indistinguishable from a broken
-            // one.
-            enabled: true,
+            // one. The card above says why nothing opens in an account that
+            // needs a new sign-in.
+            enabled: ended == null || band.id == app.accountId,
             onTap: () => _switchAndClose(context, ref, account, band),
           ),
-        AddProfileRow(
-          title: s.t('widgets.profile_switcher.add'),
-          enabled: true,
-          onTap: () => _addProfile(context, ref),
-        ),
+        if (ended == null)
+          AddProfileRow(
+            title: s.t('widgets.profile_switcher.add'),
+            enabled: true,
+            onTap: () => _addProfile(context, ref),
+          ),
       ],
       // The one account thing in a sheet about profiles, and it is a DOOR, not
       // a row in the list: it names the account these profiles belong to, and
@@ -940,6 +959,7 @@ class _ProfileSheet extends ConsumerWidget {
       footer: _accountsReachable(context, ref)
           ? _AccountDoorRow(
               account: account,
+              ended: ended != null,
               onTap: () => Navigator.of(context).pop(true),
             )
           : null,
@@ -951,41 +971,6 @@ class _ProfileSheet extends ConsumerWidget {
 /// mode, and the door to an account it has never seen. See [showAccountSheet].
 class _AccountSheet extends ConsumerWidget {
   const _AccountSheet();
-
-  /// Drops a guest account whose session is gone. There is nothing to recover
-  /// and nothing to sign back into — the only honest choices are a dead row
-  /// forever or this, said bluntly.
-  Future<void> _confirmForget(
-    BuildContext context,
-    WidgetRef ref,
-    AppAccount account,
-  ) async {
-    final s = context.s;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s.t('settings.account.forget_title')),
-        content: Text(s.t('settings.account.forget_body')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(s.t('common.cancel')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(s.t('common.remove')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    // Its Stripe key goes too: nobody can sign in here to remove it later.
-    await ref.read(forgetAccountProvider)(account.id);
-  }
 
   Future<void> _signInAnother(BuildContext context, WidgetRef ref) async {
     final navigator = Navigator.of(context);
@@ -1058,7 +1043,7 @@ class _AccountSheet extends ConsumerWidget {
               onForget: account.kind == AccountKind.anonymous &&
                       account.id != liveUid &&
                       !sessions.isSignedIn(account.id)
-                  ? () => _confirmForget(context, ref, account)
+                  ? () => unawaited(confirmForgetAccount(context, ref, account))
                   : null,
               onSignOut: account.id == activeId &&
                       (account.id == liveUid ||
@@ -1120,9 +1105,16 @@ class _AccountSheet extends ConsumerWidget {
 /// says which account they are in, which the band-less root never did either
 /// (#51).
 class _AccountDoorRow extends StatelessWidget {
-  const _AccountDoorRow({required this.account, required this.onTap});
+  const _AccountDoorRow({
+    required this.account,
+    required this.ended,
+    required this.onTap,
+  });
 
   final AppAccount account;
+
+  /// The account needs a new sign-in.
+  final bool ended;
   final VoidCallback onTap;
 
   @override
@@ -1171,8 +1163,12 @@ class _AccountDoorRow extends StatelessWidget {
                           // muddle in one line.
                           account.isLocal
                               ? s.t('widgets.switcher.local_caption')
-                              : s.t('widgets.profile_switcher.signed_in_as',
-                                  {'account': accountDisplayName(context, account)}),
+                              : ended
+                                  ? signedOutTitle(context, account)
+                                  : s.t('widgets.profile_switcher.signed_in_as', {
+                                      'account':
+                                          accountDisplayName(context, account),
+                                    }),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1352,7 +1348,7 @@ class _AccountHeader extends StatelessWidget {
                       ),
                       Text(
                         subtitle,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: kFontBody,
@@ -1506,17 +1502,21 @@ class ProfileRow extends ConsumerWidget {
                           ],
                         ],
                       ),
-                      Text(
-                        bandMethodsSummary(context, ref, band.id,
-                            source: dataSource),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: kFontBody,
-                          fontSize: 12.5,
-                          color: c.textSecondary,
+                      // Of an account that needs a new sign-in nobody knows
+                      // them, and "Not set up yet" would be wrong.
+                      if (dataSource != null ||
+                          ref.watch(endedAccountProvider) == null)
+                        Text(
+                          bandMethodsSummary(context, ref, band.id,
+                              source: dataSource),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: kFontBody,
+                            fontSize: 12.5,
+                            color: c.textSecondary,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

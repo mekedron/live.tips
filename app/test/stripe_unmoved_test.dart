@@ -27,6 +27,7 @@ import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/root_world.dart';
 import 'package:live_tips/state/stripe_move.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
@@ -69,9 +70,17 @@ void main() {
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
         theme: buildLightTheme(),
-        home: StripeLeftoversHost(child: Scaffold(body: page)),
+        home: StripeLeftoversHost(
+            child: Scaffold(body: page is SecurityScreen ? null : page)),
       ),
     ));
+    if (page is SecurityScreen) {
+      // As the app opens it: the page goes when its account does.
+      unawaited(tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(RootBoundRoute<void>(builder: (_) => page)));
+      await tester.pump();
+    }
     if (settles) await settle(tester);
   }
 

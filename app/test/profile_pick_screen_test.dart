@@ -371,7 +371,9 @@ void main() {
             localStoreProvider.overrideWithValue(store),
             secureStoreProvider.overrideWithValue(FakeSecureStore()),
             initialApiKeyProvider.overrideWithValue(null),
-            authServiceProvider.overrideWithValue(FakeAuthService()),
+            // Its sign-in is good, so nothing asks for a new one.
+            authServiceProvider.overrideWithValue(FakeAuthService(
+                user: const AuthUser(uid: _uid, kind: AccountKind.google))),
           ],
           child: const LiveTipsApp(),
         ),
@@ -478,8 +480,7 @@ void main() {
     testWidgets('the LOCAL form does not pretend to have an account',
         (tester) async {
       // The device profile with no profiles left, beside a cloud account the
-      // device knows but is signed out of. There is no account for a device
-      // profile to be "in" — so no name, no email, no provider pill may appear
+      // device knows. There is no account for a device profile to be "in" — so no name, no email, no provider pill may appear
       // here, and the known account's name must NOT be borrowed as an identity.
       SharedPreferences.setMockInitialValues({});
       final store = LocalStore(await SharedPreferences.getInstance());
@@ -502,7 +503,9 @@ void main() {
             localStoreProvider.overrideWithValue(store),
             secureStoreProvider.overrideWithValue(FakeSecureStore()),
             initialApiKeyProvider.overrideWithValue(null),
-            authServiceProvider.overrideWithValue(FakeAuthService()),
+            // Its sign-in is good, so nothing asks for a new one.
+            authServiceProvider.overrideWithValue(FakeAuthService(
+                user: const AuthUser(uid: _uid, kind: AccountKind.google))),
           ],
           child: const LiveTipsApp(),
         ),

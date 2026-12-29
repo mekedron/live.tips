@@ -73,21 +73,17 @@ final notificationPrefsProvider = StreamProvider<NotificationPrefs>((ref) {
 /// NOT derived from the feed page: the bell lives on Home and must not keep
 /// the whole feed streaming just to wear a number. Usually this query
 /// matches nothing at all.
-final _unreadStreamProvider = StreamProvider<List<NotificationItem>>((ref) {
+final unreadNotificationsProvider = StreamProvider<List<NotificationItem>>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
   if (uid == null) return Stream.value(const []);
-  final prefs = ref.watch(notificationPrefsProvider).value;
-  if (prefs == null) return Stream.value(const []);
-  return ref
-      .watch(notificationsServiceProvider)
-      .watchUnread(uid, prefs.lastSeenAtMs);
+  // The one field, not the whole answer: the settings load again when a user
+  // comes back to an open Home, and Riverpod forbids that they wake this
+  // provider while the bell is being built.
+  final lastSeenAtMs = ref.watch(
+      notificationPrefsProvider.select((prefs) => prefs.value?.lastSeenAtMs));
+  if (lastSeenAtMs == null) return Stream.value(const []);
+  return ref.watch(notificationsServiceProvider).watchUnread(uid, lastSeenAtMs);
 });
-
-/// What the bell wears. Zero while the streams are still warming up — a
-/// badge that flashes a number and takes it back reads as a bug.
-final unreadNotificationsProvider = Provider<int>(
-  (ref) => ref.watch(_unreadStreamProvider).value?.length ?? 0,
-);
 
 /// Loads the tips the bell stands for, so that History has them without a
 /// connection too: those of the open band, and of every band with something
@@ -96,7 +92,7 @@ final tipsBehindBellProvider = Provider<void>((ref) {
   final repo = ref.watch(accountDataRepositoryProvider);
   final bands = {
     ref.watch(appStateProvider.select((s) => s.storageId)),
-    for (final item in ref.watch(_unreadStreamProvider).value ??
+    for (final item in ref.watch(unreadNotificationsProvider).value ??
         const <NotificationItem>[])
       item.bandId,
   };

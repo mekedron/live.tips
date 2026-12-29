@@ -184,6 +184,11 @@ class AccountSessions {
   /// Whether [uid] was signed in here at the last start: [isAlive], or its
   /// session failed to open this time.
   bool hasSlot(String uid) => isAlive(uid) || _readSlots().containsKey(uid);
+
+  /// Whether [begin] would throw [AccountLimitException].
+  bool get isFull =>
+      _sessions.values.where((s) => !s.hasEnded).length >= maxAccounts;
+
   List<String> get liveUids => List.unmodifiable(_sessions.keys);
 
   /// Which [FirebaseApp] holds [uid]'s session, if any — what a redirect
@@ -443,7 +448,7 @@ class AccountSessions {
       throw const AuthUnavailableException(
           'Cloud accounts are not available on this platform.');
     }
-    if (_sessions.values.where((s) => !s.hasEnded).length >= maxAccounts) {
+    if (isFull) {
       throw AccountLimitException(maxAccounts);
     }
     await _clearingLeftCopies;

@@ -15,6 +15,7 @@ import '../../domain/suggested_amounts.dart';
 import '../onboarding/relay_setup_screen.dart'
     show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
 import '../../state/auth_providers.dart';
+import '../../state/ended_account.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
@@ -283,7 +284,7 @@ class _ReprintNoticeCard extends ConsumerWidget {
 // Mobile · 390-style single column with the logo top bar
 // ---------------------------------------------------------------------------
 
-class _MobileHome extends StatelessWidget {
+class _MobileHome extends ConsumerWidget {
   const _MobileHome(
       {required this.app, required this.goalCard, required this.noLink});
 
@@ -292,7 +293,7 @@ class _MobileHome extends StatelessWidget {
   final bool noLink;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     final url = app.activeQrUrl;
     // Phones skip Recent tips — History sits one tap away in the nav. Tablets
@@ -327,7 +328,8 @@ class _MobileHome extends StatelessWidget {
                 children: [
                   const BandNameButton(fontSize: 24, weight: FontWeight.w700),
                   const HomeStepCard(),
-                  const StripeCleanUpCard(),
+                  if (ref.watch(endedAccountProvider) == null)
+                    const StripeCleanUpCard(),
                   const _ReprintNoticeCard(),
                   const PushNudgeWithoutSteps(),
                   if (goalCard case final card?) ...[
@@ -380,7 +382,8 @@ class _DesktopHome extends ConsumerWidget {
             children: [
               const BandNameButton(fontSize: 32, weight: FontWeight.w800),
               const HomeStepCard(),
-              const StripeCleanUpCard(),
+              if (ref.watch(endedAccountProvider) == null)
+                const StripeCleanUpCard(),
               const _ReprintNoticeCard(),
               const SizedBox(height: 28),
               Row(

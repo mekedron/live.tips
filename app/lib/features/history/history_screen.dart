@@ -16,6 +16,7 @@ import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
 import '../../domain/tip_method.dart';
 import '../../features/live/live_screen.dart' show formatDuration;
+import '../../state/ended_account.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
@@ -23,6 +24,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../widgets/tip_tile.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/method_badges.dart';
+import '../account/signed_out.dart';
 import '../shell/app_shell.dart';
 import '../stripe/offline_retry.dart';
 import '../stripe/stripe_key_sheet.dart';
@@ -420,6 +422,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       if (previous != null && next == null) _loadMore(reset: true);
     });
     final isRail = AppShellScope.of(context)?.isRail ?? false;
+    if (ref.watch(endedAccountProvider) != null) return _buildEnded(isRail);
     final app = ref.watch(appStateProvider);
     final sessions = watchSavedSessions(ref, app.storageId).reversed.toList();
     final jar = app.effectiveTipJar;
@@ -555,6 +558,25 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   );
 
   // ------------------------------------------------------------- mobile ---
+
+  /// The sets and tips of an account that needs a new sign-in cannot be read,
+  /// and "0" would be wrong.
+  Widget _buildEnded(bool isRail) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: isRail
+                ? const EdgeInsets.fromLTRB(40, 36, 40, 0)
+                : const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: Text(
+              context.s.t('history.title'),
+              style: outfitStyle(isRail ? 32 : 20, context.lt.text,
+                  weight: isRail ? FontWeight.w800 : FontWeight.w700),
+            ),
+          ),
+          const Expanded(child: SignedOutBody()),
+        ],
+      );
 
   Widget _buildMobile(
     List<LiveSession> sessions,

@@ -9,6 +9,7 @@ import '../../state/auth_providers.dart';
 import '../../state/sign_in_error.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 
 /// Sign-in methods — the door the app was missing (#32), and the way out (#33).
 ///
@@ -146,17 +147,7 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.sign_in_methods.title'))),
       body: user == null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  s.t('settings.security.signed_out'),
-                  textAlign: TextAlign.center,
-                  style:
-                      TextStyle(fontFamily: kFontBody, color: c.textSecondary),
-                ),
-              ),
-            )
+          ? const SignedOutBody()
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),

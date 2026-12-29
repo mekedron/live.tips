@@ -1,16 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme.dart';
 import '../../domain/app_account.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/ended_account.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../account/cloud_upload_offer.dart';
+import '../account/signed_out.dart';
 import '../onboarding/account_name_screen.dart';
 import 'security_screen.dart';
 import 'sign_in_methods_screen.dart';
@@ -80,12 +83,12 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.lt;
     final s = context.s;
     final auth = ref.watch(authControllerProvider);
     // Watched so a rename from the naming step refreshes the row.
     final directory = ref.watch(accountsDirectoryProvider);
     final venueMode = ref.watch(venueModeActiveProvider);
+    final ended = ref.watch(endedAccountProvider);
     // The account this screen is ABOUT is the active profile, not whichever
     // Firebase session happens to be alive — the same rule Settings reads
     // its account section by.
@@ -120,26 +123,18 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.account.header'))),
       body: cloudEntry == null
-          // The RootBoundRoute unwinds this screen when the account leaves;
-          // this placeholder is only the in-between frame (and the state a
-          // test could pump directly).
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  s.t('settings.security.signed_out'),
-                  textAlign: TextAlign.center,
-                  style:
-                      TextStyle(fontFamily: kFontBody, color: c.textSecondary),
-                ),
-              ),
-            )
+          // The RootBoundRoute unwinds this screen when the account leaves.
+          ? const SignedOutBody()
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                   children: [
+                    if (ended != null) ...[
+                      SignedOutCard(ended),
+                      const SizedBox(height: 14),
+                    ],
                     LtRowGroup(
                       children: [
                         // Tappable: an account you can't name is an account
@@ -153,18 +148,21 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
                             accountProviderLabel(context, cloudEntry.kind),
                             if (cloudEntry.email != null) cloudEntry.email!,
                           ].join(' · '),
-                          chevron: true,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const AccountNameScreen(rename: true),
-                            ),
-                          ),
+                          chevron: ended == null,
+                          // A new name would not reach the account.
+                          onTap: ended != null
+                              ? null
+                              : () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const AccountNameScreen(rename: true),
+                                    ),
+                                  ),
                         ),
                         // The permanent door #32 asked for. Not on a venue
                         // device: a shared tablet must not be able to attach
                         // an identity to the artist's account.
-                        if (!venueMode)
+                        if (!venueMode && ended == null)
                           LtRow(
                             icon: Icons.key_rounded,
                             title: s.t('settings.sign_in_methods.row_title'),
@@ -185,7 +183,9 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
                         // artist's account for good. Devices are managed from
                         // the artist's own phone.
                         // The new flow has the row in Settings.
-                        if (!venueMode && !ref.watch(newFlowProvider))
+                        if (!venueMode &&
+                            ended == null &&
+                            !ref.watch(newFlowProvider))
                           LtRow(
                             icon: Icons.shield_outlined,
                             title: s.t('settings.security.row_title'),
@@ -213,7 +213,15 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
                             chevron: true,
                             onTap: _confirmMoveLocalProfiles,
                           ),
-                        if (!venueMode)
+                        if (ended != null)
+                          LtRow(
+                            icon: Icons.delete_outline_rounded,
+                            title: s.t('settings.account.forget_row'),
+                            chevron: true,
+                            onTap: () => unawaited(
+                                confirmForgetAccount(context, ref, ended)),
+                          )
+                        else if (!venueMode)
                           LtRow(
                             icon: Icons.logout_rounded,
                             title: s.t('settings.account.sign_out'),
