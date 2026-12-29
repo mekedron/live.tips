@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/cloud_migrator.dart';
+import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/features/account/cloud_upload_offer.dart';
 import 'package:live_tips/state/auth_providers.dart';
@@ -26,7 +28,8 @@ import 'helpers.dart';
 /// The flag may only be written once an answer exists, and it only covers
 /// the profiles the question was about.
 class _Harness {
-  _Harness(this.local, this.uploads, this.selections, this.container);
+  _Harness(
+      this.local, this.uploads, this.selections, this.container, this.auth);
 
   final LocalStore local;
 
@@ -37,6 +40,7 @@ class _Harness {
   /// everything, a set when the artist ticked a subset.
   final List<Set<String>?> selections;
   final ProviderContainer container;
+  final FakeAuthService auth;
 }
 
 Future<_Harness> _pump(
@@ -56,11 +60,12 @@ Future<_Harness> _pump(
   final uploads = <String>[];
   final selections = <Set<String>?>[];
 
+  final auth = FakeAuthService();
   final container = ProviderContainer(overrides: [
     localStoreProvider.overrideWithValue(local),
     secureStoreProvider.overrideWithValue(FakeSecureStore()),
     initialApiKeyProvider.overrideWithValue(null),
-    authServiceProvider.overrideWithValue(FakeAuthService()),
+    authServiceProvider.overrideWithValue(auth),
     // With a Firestore wired in, the REAL runner (CloudMigrator over the
     // fake db) runs; a [runner] scripts the migrator's OUTCOME (the failures
     // a fake db that accepts everything can never produce); without either, a
@@ -106,7 +111,7 @@ Future<_Harness> _pump(
     await tester.tap(find.text('sign in'));
     await tester.pumpAndSettle();
   }
-  return _Harness(local, uploads, selections, container);
+  return _Harness(local, uploads, selections, container, auth);
 }
 
 const _title = 'Move your profiles to this account?';
@@ -312,6 +317,174 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(_title), findsOneWidget);
+  });
+
+  /// Opens a screen above the root and comes back: the moment a question that
+  /// was dismissed is asked again.
+  Future<void> leaveRootAndReturn(WidgetTester tester) async {
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('another screen')),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('another screen'), findsOneWidget);
+    navigator.pop();
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> dismiss(WidgetTester tester) async {
+    expect(find.text(_title), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text(_title), findsNothing);
+  }
+
+  const other = AuthUser(uid: 'uid_other', kind: AccountKind.apple);
+
+  testWidgets('a dismissed question comes back while its account is open',
+      (tester) async {
+    await _pump(tester);
+    await dismiss(tester);
+
+    await leaveRootAndReturn(tester);
+
+    expect(find.text(_title), findsOneWidget);
+  });
+
+  testWidgets('a sign-out takes the dismissed question with it',
+      (tester) async {
+    final h = await _pump(tester);
+    await dismiss(tester);
+
+    await h.container.read(signOutProvider)();
+    await tester.pumpAndSettle();
+    await leaveRootAndReturn(tester);
+
+    expect(find.text(_title), findsNothing,
+        reason: 'nobody is signed in: there is no account to move into');
+  });
+
+  testWidgets('a sign-out from a screen above the root takes it, too',
+      (tester) async {
+    // The way it happens in the app: Settings covers the gate, and the
+    // listeners of a covered screen pause.
+    final h = await _pump(tester);
+    await dismiss(tester);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('settings')),
+    ));
+    await tester.pumpAndSettle();
+
+    await h.container.read(signOutProvider)();
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pumpAndSettle();
+
+    expect(find.text(_title), findsNothing);
+  });
+
+  testWidgets('opening the profile without an account takes the question away, '
+      'although the user of the default app stays signed in', (tester) async {
+    final h = await _pump(tester);
+    await dismiss(tester);
+
+    await h.container
+        .read(accountsDirectoryProvider.notifier)
+        .setActive(kLocalAccountId);
+    await tester.pumpAndSettle();
+    await leaveRootAndReturn(tester);
+
+    expect(h.container.read(authControllerProvider).user?.uid, 'uid_test');
+    expect(find.text(_title), findsNothing);
+  });
+
+  testWidgets('after a switch the question is about the account now open',
+      (tester) async {
+    final h = await _pump(tester);
+    await dismiss(tester);
+
+    h.auth.nextUser = other;
+    await tester.tap(find.text('sign in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move profiles'));
+    await tester.pumpAndSettle();
+
+    expect(h.uploads, ['uid_other']);
+    expect(h.local.readCloudUploadOfferedBands('uid_test'), isEmpty);
+    await leaveRootAndReturn(tester);
+    expect(find.text(_title), findsNothing);
+  });
+
+  testWidgets('signing in again asks again, and the move works',
+      (tester) async {
+    final h = await _pump(tester);
+    await dismiss(tester);
+    await h.container.read(signOutProvider)();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('sign in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move profiles'));
+    await tester.pumpAndSettle();
+
+    expect(h.uploads, ['uid_test']);
+  });
+
+  testWidgets('an account that leaves takes the open question off the screen',
+      (tester) async {
+    final h = await _pump(tester);
+    expect(find.text(_title), findsOneWidget);
+
+    // "Revoke" on another device ends here.
+    await h.container.read(leaveAccountProvider)('uid_test');
+    await tester.pumpAndSettle();
+
+    expect(find.text(_title), findsNothing);
+    expect(find.text('sign in'), findsOneWidget);
+    expect(h.local.readCloudUploadOfferedBands('uid_test'), isEmpty);
+    expect(h.uploads, isEmpty);
+
+    // The gate is free again for the next sign-in.
+    await tester.tap(find.text('sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text(_title), findsOneWidget);
+  });
+
+  for (final answer in ['Move profiles', 'Not now']) {
+    testWidgets('"$answer" tapped as the account leaves counts for nobody',
+        (tester) async {
+      final h = await _pump(tester);
+
+      // No frame in between: the question is still drawn when it is tapped.
+      await h.container
+          .read(authControllerProvider.notifier)
+          .endSession('uid_test');
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_title), findsNothing);
+      expect(find.text('sign in'), findsOneWidget,
+          reason: 'the tap must not close the screen below');
+      expect(h.local.readCloudUploadOfferedBands('uid_test'), isEmpty);
+      expect(h.uploads, isEmpty);
+    });
+  }
+
+  testWidgets('another account opened under the open question gets its own',
+      (tester) async {
+    final h = await _pump(tester);
+    expect(find.text(_title), findsOneWidget);
+
+    h.auth.nextUser = other;
+    await h.container.read(authControllerProvider.notifier).signInWithApple();
+    await tester.pumpAndSettle();
+
+    expect(find.text(_title), findsOneWidget);
+    await tester.tap(find.text('Move profiles'));
+    await tester.pumpAndSettle();
+    expect(h.uploads, ['uid_other']);
+    expect(h.local.readCloudUploadOfferedBands('uid_test'), isEmpty);
   });
 
   /// Two eligible local bands, so the offer becomes a per-profile choice. The

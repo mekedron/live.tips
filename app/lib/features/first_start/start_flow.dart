@@ -3,14 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/countries.dart';
 import '../../core/device_time_zone.dart';
-import '../../domain/band_settings.dart';
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_method.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../onboarding/onboarding_flow.dart';
 import 'choose_way_screen.dart';
-import 'practice_tip_screen.dart';
 
 /// The time zone of the phone, replaceable in a test.
 final timeZoneProvider = Provider<String?>((ref) => deviceTimeZone());
@@ -22,25 +20,6 @@ bool currencyFollowsCountry(AppState app) {
   return app.tipJar == null &&
       app.relayJar == null &&
       (country == null || app.currency == currencyOfCountry(country));
-}
-
-/// Starts the open profile with the goal of the practice tip, in the currency
-/// of [country]. A goal the artist set stays. [before] is the country the
-/// profile had until now.
-Future<void> setFirstGoal(WidgetRef ref,
-    {required String? before, required String country}) async {
-  final app = ref.read(appStateProvider);
-  if (!currencyFollowsCountry(app)) return;
-  final goal = app.band.lastGoalMinor;
-  if (goal != const BandSettings().lastGoalMinor &&
-      (before == null || goal != practiceGoal(currencyOfCountry(before)))) {
-    return;
-  }
-  final first = practiceGoal(currencyOfCountry(country));
-  if (first == goal) return;
-  await ref
-      .read(appStateProvider.notifier)
-      .updateBand(app.band.copyWith(lastGoalMinor: first));
 }
 
 /// The second question, or straight to the only way that works in [country].

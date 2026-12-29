@@ -230,7 +230,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final name = _nameController.text.trim();
     final currency = _currency;
     final country = _country;
-    final countryBefore = app.activeAccount?.country;
     final thankYou = _thanksController.text.trim().isEmpty
         ? s.t('settings.account_details.default_thanks')
         : _thanksController.text.trim();
@@ -332,9 +331,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             country: country,
             using: (now) => key = now,
           );
-      if (country != null && country != countryBefore && here()) {
-        unawaited(setFirstGoal(ref, before: countryBefore, country: country));
-      }
       // Said whenever it comes. Without a network there is no answer yet.
       unawaited(save.confirmed.then((_) {}, onError: (Object _) {
         if (messenger.mounted && notifier.hasBand(data, _bandId)) {

@@ -482,10 +482,14 @@ Future<bool> switchTo(
   // `== false`, not `!`: the cloud repository answers null until its mirrors
   // have heard from the server, and a discard dialog must never be driven by a
   // maybe — an unconfirmed profile is simply left alone.
+  // Not through [ref]: the switch closes the screen it belongs to.
+  final container = ProviderScope.containerOf(context, listen: false);
+  bool unused() =>
+      container.read(accountDataRepositoryProvider).accountHasData(leavingId) ==
+      false;
   final abandoning = leavingId.isNotEmpty &&
       !ref.read(appStateProvider).connected &&
-      ref.read(accountDataRepositoryProvider).accountHasData(leavingId) ==
-          false;
+      unused();
   if (abandoning && !await _confirmDiscard(context)) return false;
 
   final ok = await notifier.switchAccount(band.id);
@@ -496,8 +500,9 @@ Future<bool> switchTo(
     return false;
   }
   // The unfinished profile is no longer active — remove it now that we have
-  // landed safely on the chosen one.
-  if (abandoning) await notifier.removeAccount(leavingId);
+  // landed safely on the chosen one. Asked again: another device may have used
+  // it while the question was open.
+  if (abandoning && unused()) await notifier.removeAccount(leavingId);
   return true;
 }
 

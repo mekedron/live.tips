@@ -6,12 +6,14 @@ import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/profile_save.dart';
+import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/profile_save.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/stripe_leftovers.dart';
 
 import 'helpers.dart';
 import 'stripe_world.dart';
@@ -145,4 +147,25 @@ void main() {
       expect(w.stripe.links.values.single['active'], isFalse);
     });
   }
+
+  test('a disconnect that was cut off during the move is finished', () async {
+    final w = StripeWorld();
+    var device = await phone(w);
+    final leftovers = device.container.read(stripeLeftoversProvider.notifier);
+    await device.local.saveProfileSave(
+        const ProfileSaveRecord(uid: uid, step: SaveStep.move, sent: [band]));
+    await device.local.saveSentProfile(
+        band, const SentProfile(uid: uid).sending({'name': 'x'}).confirmed());
+    await leftovers.begin(
+        StripeLeaving.disconnect, [await device.stripe.cleanUpFor(band)]);
+    expect(device.local.readStripeLeftovers(), hasLength(1));
+
+    device = await w.device(restarts: device, also: [flow]);
+    await device.container.read(stripeLeftoversProvider.notifier).show();
+    await settle();
+    expect(device.local.readTipJar(band), isNull);
+    expect(await device.secure.readApiKey(band), isNull);
+    expect(w.stripe.links.values.single['active'], isFalse);
+    expect(device.local.readStripeLeftovers(), isEmpty);
+  });
 }

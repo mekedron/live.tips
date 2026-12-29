@@ -77,8 +77,6 @@
   "history.load_more": "Lataa lisää",
   "history.relay_empty": "{method}-tipit näkyvät täällä seuraavan live-sessiosi jälkeen.",
   "history.relay_note": "Fanien ilmoittamia tippisivullasi — ei vahvistettuja maksuja.",
-  "history.relay_only_below": "Revolut-, MobilePay- ja Monzo-tippisi ovat alla olevassa taulukossa. Yhdistä Stripe-tili ottaaksesi vastaan myös korttitippejä.",
-  "history.relay_only_tabs": "Revolut-, MobilePay- ja Monzo-tippisi ovat omissa välilehdissään. Yhdistä Stripe-tili ottaaksesi vastaan myös korttitippejä.",
   "history.retry": "Yritä uudelleen",
   "history.session_meta": "{date} · {count} tippiä · {duration}",
   "history.session_no_tips": "Ei tippejä tässä sessiossa.",

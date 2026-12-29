@@ -77,8 +77,6 @@
   "history.load_more": "Показать ещё",
   "history.relay_empty": "Чаевые через {method} появятся здесь после вашей следующей живой сессии.",
   "history.relay_note": "По сообщениям зрителей на вашей странице чаевых — это не подтверждённые платежи.",
-  "history.relay_only_below": "Ваши чаевые Revolut, MobilePay и Monzo — в таблице ниже. Подключите аккаунт Stripe, чтобы принимать и картой.",
-  "history.relay_only_tabs": "Ваши чаевые Revolut, MobilePay и Monzo — на своих вкладках. Подключите аккаунт Stripe, чтобы принимать и картой.",
   "history.retry": "Повторить",
   "history.session_meta": "{date} · {count} чаевых · {duration}",
   "history.session_no_tips": "В этой сессии чаевых нет.",

@@ -2071,6 +2071,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// not saved for them any more, or removed again.
   final _leaving = <String>{};
 
+  /// Whether this device is leaving account [uid] right now. Its session may
+  /// take a few seconds to end, and until then the account looks signed in.
+  bool isLeaving(String uid) => _leaving.contains(uid);
+
   /// The server did delete account [uid]: the app leaves it like after a normal
   /// deletion. Not [deleted]: the artist signed this device out of it.
   Future<void> leaveAccount(String uid, {bool deleted = true}) async {
@@ -2236,18 +2240,26 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     ];
   }
 
+  /// Whether an account has band [bandId] of the profile without one, too, and
+  /// may use the same key and links. While the band is on its way into an
+  /// account that does not count: whatever is done here is done there as well.
+  bool accountMayUse(String bandId) {
+    final local = ref.read(localStoreProvider);
+    if (!local.accountHasToo(bandId)) return false;
+    final sentTo = local.readSentProfile(bandId)?.uid;
+    return sentTo == null ||
+        ref.read(authControllerProvider.notifier).signedInAs(sentTo) == null;
+  }
+
   /// What has to be removed at Stripe when [bandId] goes, together with the
   /// key that can do it when this device has one. The webhook of a band that
   /// has not moved is missing: only the server knows it ([askForWebhook]).
-  /// Without an account: nothing, when an account has the band, too, and may
-  /// use the same links. While the band is on its way into an account that does
-  /// not count: whatever is done here is done there as well.
-  Future<StripeCleanUp> cleanUpFor(String bandId) async {
-    final repo = ref.read(accountDataRepositoryProvider);
-    final local = ref.read(localStoreProvider);
-    final sentTo = local.readSentProfile(bandId)?.uid;
-    final onItsWay = sentTo != null &&
-        ref.read(authControllerProvider.notifier).signedInAs(sentTo) != null;
+  /// Without an account: nothing, when an account may use the same links
+  /// ([accountMayUse]). The band is one of [data], or of what is open.
+  Future<StripeCleanUp> cleanUpFor(String bandId,
+      {AccountDataRepository? data}) async {
+    final AccountDataRepository repo =
+        data ?? ref.read(accountDataRepositoryProvider);
     final name = repo
             .listBands()
             .where((band) => band.id == bandId)
@@ -2256,7 +2268,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         '';
     if (repo is! FirestoreRepository &&
         ((repo.readTipJar(bandId)?.isDemo ?? false) ||
-            local.accountHasToo(bandId) && !onItsWay)) {
+            accountMayUse(bandId))) {
       return StripeCleanUp(
           requests: null, all: StripeLeftovers(bandName: name));
     }

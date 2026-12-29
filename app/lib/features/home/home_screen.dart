@@ -13,6 +13,7 @@ import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
 import '../onboarding/relay_setup_screen.dart'
     show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
+import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
@@ -30,6 +31,7 @@ import '../settings/stage_preview_screen.dart';
 import '../settings/stage_settings_section.dart';
 import '../setup/jar_setup_screen.dart';
 import '../shell/app_shell.dart';
+import '../stripe/offline_retry.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_clean_up_list.dart';
 import '../stripe/stripe_tips_line.dart';
@@ -42,7 +44,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late int _goalMinor;
+  int get _goalMinor => ref.read(appStateProvider).goalMinor;
 
   /// Tonight's word on song requests, handed to start(). Defaults on: the
   /// band enabled the feature in settings, so a set that takes requests is
@@ -68,7 +70,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         }
       });
     }
-    _goalMinor = ref.read(appStateProvider).band.lastGoalMinor;
     // Home is on the screen first, then what a set needs may load (web only).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -79,7 +80,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _setGoal(int minor) {
     if (minor <= 0) return;
-    setState(() => _goalMinor = minor);
     // Persist so the next night starts from tonight's number.
     final app = ref.read(appStateProvider);
     ref
@@ -122,8 +122,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// Resumes the stored (crash-recovery) session, absorbing the "another
   /// device holds this session" outcome into the same snackbar Go live
-  /// shows — a silently dead Resume button teaches the artist nothing.
+  /// shows, and "another device ended it" into the stage's own message — a
+  /// silently dead Resume button teaches the artist nothing.
   Future<void> _resumeStored() async {
+    final navigator = Navigator.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final account = accountsDirectoryProvider.select((d) => d.activeAccountId);
+    final artist = container.read(account);
     final bool resumed;
     try {
       resumed = await ref
@@ -131,6 +136,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           .during(ref.read(liveSessionProvider.notifier).resumeStored);
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
+      return;
+    } on SessionSupersededException {
+      if (navigator.mounted && container.read(account) == artist) {
+        await sayEndedElsewhere(navigator, container);
+      }
       return;
     } catch (e) {
       _showRefused(e);
@@ -1260,7 +1270,7 @@ List<Tip> mergeRecentTips(
   return merged.take(limit).toList();
 }
 
-class _RecentTipsCard extends ConsumerWidget {
+class _RecentTipsCard extends ConsumerStatefulWidget {
   const _RecentTipsCard({required this.compact, required this.noLink});
 
   final bool compact;
@@ -1268,8 +1278,37 @@ class _RecentTipsCard extends ConsumerWidget {
   /// Nobody could tip, so without tips the card has nothing true to say.
   final bool noLink;
 
+  @override
+  ConsumerState<_RecentTipsCard> createState() => _RecentTipsCardState();
+}
+
+class _RecentTipsCardState extends ConsumerState<_RecentTipsCard>
+    with WidgetsBindingObserver, OfflineRetry {
+  /// There is nothing to say, so no card.
+  bool _empty = false;
+
+  /// The artist tapped "Try again" and waits for the answer.
+  bool _tapped = false;
+
+  @override
+  bool get lacksConnection =>
+      !_empty &&
+      ref.read(recentTipsProvider).value?.problem == StripeProblem.offline;
+
+  @override
+  bool get asking => ref.read(recentTipsProvider).isLoading;
+
+  @override
+  void retry() => ref.invalidate(recentTipsProvider);
+
+  void _tryAgain() {
+    setState(() => _tapped = true);
+    // What is already on its way is not asked for twice.
+    if (!asking) retry();
+  }
+
   /// The stored tips stand in for what Stripe did not give.
-  List<Tip> _shown(WidgetRef ref, LatestCardTips? latest) {
+  List<Tip> _shown(LatestCardTips? latest) {
     final app = ref.watch(appStateProvider);
     ref.watch(repoRevisionProvider);
     return mergeRecentTips(
@@ -1286,13 +1325,21 @@ class _RecentTipsCard extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.lt;
+    final compact = widget.compact;
     final app = ref.watch(appStateProvider);
+    ref.listen(recentTipsProvider, (_, next) {
+      if (!next.isLoading) _tapped = false;
+      planRetry();
+    });
     final recent = ref.watch(recentTipsProvider);
-    if (noLink && _shown(ref, recent.value).isEmpty) {
-      return const SizedBox.shrink();
+    final empty = widget.noLink && _shown(recent.value).isEmpty;
+    if (empty != _empty) {
+      _empty = empty;
+      planRetry();
     }
+    if (empty) return const SizedBox.shrink();
 
     return LtCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -1335,8 +1382,8 @@ class _RecentTipsCard extends ConsumerWidget {
           else
             recent.when(
               // After "Try again" the list says that it is trying.
-              skipLoadingOnRefresh: recent.value?.problem == null,
-              data: (latest) => _list(context, ref, latest),
+              skipLoadingOnRefresh: !_tapped,
+              data: (latest) => _list(context, latest),
               loading: () => const Padding(
                 padding: EdgeInsets.all(20),
                 child: Center(
@@ -1344,17 +1391,17 @@ class _RecentTipsCard extends ConsumerWidget {
                 ),
               ),
               error: (_, _) => _list(
-                  context, ref, (tips: null, problem: StripeProblem.busy)),
+                  context, (tips: null, problem: StripeProblem.busy)),
             ),
         ],
       ),
     );
   }
 
-  Widget _list(BuildContext context, WidgetRef ref, LatestCardTips latest) {
+  Widget _list(BuildContext context, LatestCardTips latest) {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
-    final shown = _shown(ref, latest);
+    final shown = _shown(latest);
     final problem = stripeListProblem(app, latest.problem);
     // Above stored tips the card on top of Home already speaks of the key.
     final line = problem == null || problem.needsNewKey && shown.isNotEmpty
@@ -1362,7 +1409,7 @@ class _RecentTipsCard extends ConsumerWidget {
         : StripeTipsLine(
             problem: problem,
             empty: shown.isEmpty,
-            onRetry: () => ref.invalidate(recentTipsProvider),
+            onRetry: _tryAgain,
           );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1384,7 +1431,7 @@ class _RecentTipsCard extends ConsumerWidget {
           if (i > 0) Divider(height: 1, color: c.divider),
           TipTile(
             tip: shown[i],
-            showTime: !compact,
+            showTime: !widget.compact,
           ),
         ],
       ],
