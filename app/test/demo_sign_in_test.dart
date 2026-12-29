@@ -243,6 +243,8 @@ void main() {
     await tester.pump();
     expect(find.text('Signed in.'), findsOneWidget);
     expect(find.byType(LiveScreen, skipOffstage: false), findsNothing);
+    // No other device ended the demo set.
+    expect(find.text('This set is over'), findsNothing);
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
 

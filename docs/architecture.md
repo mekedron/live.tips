@@ -583,6 +583,15 @@ other one, under the name it is looked for there. When the account was the open
 one, the pages above the first one close, and a key that is being saved at that
 moment is not kept.
 
+The account and the profile without an account each keep their own copy of the
+key until one of them goes, by a sign-out or by the end of the upload. Then the
+newer key stays. For that the keychain has a note beside the keys that says what
+the artist did last and nothing of the key (`LastKeyChange` in
+`secure_store.dart`). A removal in the profile without an account counts for the
+account's copy only when it was the same key, or the one that key had replaced
+there. A key that only the account has is never deleted by it. Without a note,
+the copy of the place that stays is kept.
+
 ## Push notifications (signed-in accounts, opt-in)
 
 Push exists for one case: a tip or song request that lands **while no set is

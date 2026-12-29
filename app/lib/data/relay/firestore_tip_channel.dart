@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/song_request_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_method.dart';
 import '../firebase/firestore_redialer.dart';
@@ -327,7 +328,6 @@ class FirestoreTipChannel implements TipChannel {
 }
 
 const int _kMinAmountMinor = 1;
-const int _kMaxAmountMinor = 100000000;
 
 /// Decodes one `pendingTips` doc. Everything from the server is treated as
 /// hostile — fields are type-checked, amounts re-clamped, and anything
@@ -372,7 +372,7 @@ Tip? _tipFromDoc(String id, Map<String, dynamic>? data) {
     }
 
     return Tip.relayTip(
-      amountMinor: amount.toInt().clamp(_kMinAmountMinor, _kMaxAmountMinor),
+      amountMinor: amount.toInt().clamp(_kMinAmountMinor, kMaxRelayTipMinor),
       currency: currency.toLowerCase(),
       method: method,
       name: name.isEmpty ? null : name,
