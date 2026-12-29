@@ -290,11 +290,13 @@ class RelayClient {
     });
   }
 
+  /// Without a [secret] the server does it only for the account that owns the
+  /// jar.
   Future<void> deleteJar({
     required String jarId,
-    required String secret,
+    required String? secret,
   }) async {
-    await _send('deleteJar', {'jarId': jarId, 'secret': secret});
+    await _send('deleteJar', {'jarId': jarId, 'secret': ?secret});
   }
 
   /// Publishes the jar's song-request state so the server-rendered fan page

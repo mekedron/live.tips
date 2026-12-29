@@ -58,10 +58,19 @@ Map<TipMethod, String?> _valuesAfter(
 bool _noneSet(Map<TipMethod, String?> values) =>
     values.values.every((v) => v == null || v.isEmpty);
 
+/// The server does not let this app take the tip page offline.
+class TipPageOutOfReach implements Exception {
+  const TipPageOutOfReach();
+}
+
 /// Puts [value] on a band's tip page as [method], or takes the method off when
 /// it is null. A band without a tip page gets one with the first method, and
 /// with [retires] loses it with the last. Returns the text that says what
 /// happened, `settings.relay_method.*`.
+///
+/// The band keeps a page that could not be deleted, because it can still be
+/// online. Throws [TipPageOutOfReach] when the server refuses the deletion;
+/// with [leavesPage] the band then loses the page all the same.
 ///
 /// [app] and [repo] are the ones the artist was looking at: another band can be
 /// open when the artist or the server has answered.
@@ -73,6 +82,7 @@ Future<String> changeRelayMethod(
   required String? value,
   required String language,
   bool retires = false,
+  bool leavesPage = false,
 }) async {
   final notifier = ref.read(appStateProvider.notifier);
   final jar = app.relayJar;
@@ -113,15 +123,19 @@ Future<String> changeRelayMethod(
     }
     // Only what the artist was asked about: another method can have come.
     if (retires && _noneSet(values)) {
-      if (secret != null) {
-        try {
-          await client.deleteJar(jarId: page.jarId, secret: secret);
-        } catch (_) {
-          // Offline or already gone — the local forget still proceeds.
+      var online = false;
+      try {
+        await client.deleteJar(jarId: page.jarId, secret: secret);
+      } on RelayApiException catch (e) {
+        if (e.code == 'permission-denied') {
+          if (!leavesPage) throw const TipPageOutOfReach();
+          online = true;
+        } else if (!e.isNotFound) {
+          rethrow;
         }
       }
       await notifier.clearRelayJar(repo, app.accountId);
-      return 'disconnected_snack';
+      return online ? 'left_online_snack' : 'disconnected_snack';
     }
     // Build the jar explicitly so a cleared method becomes null (copyWith
     // can't null a field), then push the full profile to the relay.
@@ -187,13 +201,43 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
     }
   }
 
-  /// Clears the field and saves — the removal affordance, from the separate
-  /// "Remove …" button so every method screen removes the same way.
-  Future<void> _remove() async {
-    _controller.clear();
-    await _save(removing: true);
+  /// The field shows what the band has, after a removal that did not happen.
+  void _showStored() {
+    final app = ref.read(appStateProvider);
+    if (app.accountId != _bandId) return;
+    _controller.text = _jarValue(app.relayJar, widget.method) ?? '';
   }
 
+  Future<bool> _confirmed({
+    required String title,
+    required String body,
+    required String confirm,
+  }) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(context.s.t('settings.relay_method.cancel')),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(confirm),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  /// Saves the field. An empty one takes the method off, and so does
+  /// [removing], whatever the field says.
   Future<void> _save({bool removing = false}) async {
     final s = context.s;
     final methodLabel = widget.method.l10nLabel(context);
@@ -208,9 +252,8 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       return;
     }
 
-    // Resolve this method's new value from the field. An empty field clears it.
     String? value;
-    final raw = _controller.text.trim();
+    final raw = removing ? '' : _controller.text.trim();
     if (raw.isNotEmpty) {
       value = parseRelayMethodValue(widget.method, raw);
       if (value == null) {
@@ -234,30 +277,16 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
 
     // Clearing the last method retires the whole tip page — confirm first.
     if (retires) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(context.s.t('settings.relay_method.disconnect_title')),
-          content: Text(context.s.t('settings.relay_method.disconnect_body')),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(context.s.t('settings.relay_method.cancel')),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(
-                context.s.t('settings.relay_method.disconnect_confirm'),
-              ),
-            ),
-          ],
-        ),
+      final ok = await _confirmed(
+        title: s.t('settings.relay_method.disconnect_title'),
+        body: s.t('settings.relay_method.disconnect_body'),
+        confirm: s.t('settings.relay_method.disconnect_confirm'),
       );
-      if (ok != true) return;
+      if (!mounted) return;
+      if (!ok) {
+        _showStored();
+        return;
+      }
     }
 
     setState(() {
@@ -266,7 +295,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       _error = null;
     });
     try {
-      final done = await changeRelayMethod(
+      Future<String> change({bool leavesPage = false}) => changeRelayMethod(
         ref,
         app,
         repo,
@@ -274,14 +303,38 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
         value: value,
         language: s.locale.languageCode,
         retires: retires,
+        leavesPage: leavesPage,
       );
+      String done;
+      try {
+        done = await change();
+      } on TipPageOutOfReach {
+        if (!mounted) return;
+        final leave = await _confirmed(
+          title: s.t('settings.relay_method.left_online_title'),
+          body: s.t('settings.relay_method.left_online_body', {
+            'method': methodLabel,
+          }),
+          confirm: s.t('settings.relay_method.left_online_confirm'),
+        );
+        if (!mounted) return;
+        if (!leave) {
+          _showStored();
+          return;
+        }
+        done = await change(leavesPage: true);
+      }
       _finish(s.t('settings.relay_method.$done', {'method': methodLabel}));
     } on BandGone {
       // Deleted meanwhile, and its page with it.
     } on RelayApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on RelayNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      // What the server says is for the log.
+      debugPrint('tip page not changed: $e');
+      if (mounted) setState(() => _error = s.t('settings.error_server'));
+      if (mounted && value == null) _showStored();
+    } on RelayNetworkException {
+      if (mounted) setState(() => _error = s.t('stripe.error.no_connection'));
+      if (mounted && value == null) _showStored();
     } finally {
       if (mounted) {
         setState(() {
@@ -397,7 +450,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
                   label: context.s.t('settings.relay_method.remove_button', {
                     'method': widget.method.l10nLabel(context),
                   }),
-                  onPressed: _busy ? null : _remove,
+                  onPressed: _busy ? null : () => _save(removing: true),
                   busy: _removing,
                 ),
               ],
