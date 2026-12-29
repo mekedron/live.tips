@@ -427,8 +427,13 @@ class LocalStore {
     if (leaveNotes) {
       for (final set in readStoppedSets()) {
         if (set.uid != uid) continue;
-        await _setString(_stoppedSetNoteKey(uid, set.session.id),
-            jsonEncode(set.note.toJson()));
+        try {
+          await _setString(_stoppedSetNoteKey(uid, set.session.id),
+              jsonEncode(set.note.toJson()));
+        } catch (e) {
+          // A full storage. What holds fans' names goes in any case.
+          debugPrint('stopped set: no note: ${e.runtimeType}');
+        }
       }
     }
     for (final key in _prefs.getKeys().toList()) {

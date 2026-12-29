@@ -14,6 +14,7 @@ import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/set_settler.dart';
 import 'package:live_tips/state/venue_providers.dart';
 import 'package:live_tips/widgets/live_session_banner.dart';
@@ -291,6 +292,34 @@ void main() {
       expect(a.settled, isEmpty);
     });
 
+    offlineTest('nothing is asked of Firestore during the sign-out',
+        (w) async {
+      final (a, _) = await stopOffline(w);
+      // An attempt from before may still be going on.
+      await w.wait(const Duration(seconds: 1));
+      final before = a.firestore.transactions;
+      var done = false;
+      unawaited(a.container.read(signOutProvider)().then((_) => done = true));
+      for (var i = 0; i < 12; i++) {
+        // The timer, the return of the app and "Go live" all come this way.
+        unawaited(settlerOf(a).run());
+        await w.wait(OfflineWorld.second);
+      }
+      expect(done, isTrue);
+      expect(a.firestore.transactions, before);
+    });
+
+    offlineTest('a full storage takes no note, and the names go all the same',
+        (w) async {
+      final (a, _) = await stopOffline(w);
+      a.prefs.full = true;
+      await signOut(w, a);
+      a.prefs.full = false;
+      expect(noteOf(a), isNull);
+      expectNoFans(a);
+      expect(a.store.readActiveCloudBand(uid), isNull);
+    });
+
     offlineTest('the note waits until the server has completed the list',
         (w) async {
       await running(w, 'dev_a');
@@ -369,6 +398,31 @@ void main() {
       await a.goLive();
       expect((await w.liveData())['sessionId'], a.stage!.session.id);
     });
+
+    for (final (name, trouble) in [
+      ('the answer about the old set is slow', (Device a) {
+        var first = true;
+        a.firestore.beforeTransaction = () async {
+          if (!first) return;
+          first = false;
+          await Future<void>.delayed(const Duration(seconds: 4));
+        };
+      }),
+      ('the first request fails', (Device a) => a.firestore.failNext = 1),
+    ]) {
+      offlineTest('"Go live" leaves a set that plays on elsewhere: $name',
+          (w) async {
+        await running(w, 'dev_b');
+        await w.setDoc('ses_1').set(session().toJson());
+        final a = await signInAgain(w, await leftBehind(w));
+        trouble(a);
+        await expectLater(
+            a.goLive(), throwsA(isA<SessionAlreadyActiveException>()));
+        expect((await w.liveData())['sessionId'], 'ses_1');
+        expect((await w.liveData())['active'], isTrue);
+        expect((await w.liveData())['leaderDeviceId'], 'dev_b');
+      });
+    }
 
     offlineTest('the app does it by itself', (w) async {
       await running(w, 'dev_a');

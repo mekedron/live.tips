@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/firebase/firestore_redialer.dart';
 import '../data/firebase/transact.dart';
 import '../data/local_store.dart';
 import '../data/relay/relay_client.dart' show CallableInvoker;
@@ -40,12 +41,14 @@ class SetSettler {
     required FirebaseFirestore? Function(String uid) dbFor,
     required CallableInvoker Function(String uid) callFor,
     required StoppedSetCards readCards,
+    required Future<void> Function(FirebaseFirestore db) askServer,
     void Function()? onChanged,
   })  : _store = store,
         _deviceId = deviceId,
         _dbFor = dbFor,
         _callFor = callFor,
         _readCards = readCards,
+        _askServer = askServer,
         _onChanged = onChanged;
 
   final LocalStore _store;
@@ -56,6 +59,9 @@ class SetSettler {
   final FirebaseFirestore? Function(String uid) _dbFor;
   final CallableInvoker Function(String uid) _callFor;
   final StoppedSetCards _readCards;
+
+  /// Completes when the server answered, and throws when it did not.
+  final Future<void> Function(FirebaseFirestore db) _askServer;
   final void Function()? _onChanged;
 
   static const retryEvery = Duration(seconds: 30);
@@ -66,6 +72,10 @@ class SetSettler {
   /// Sets that are finished in the account. Only Stripe is still to be asked.
   final Set<String> _unread = {};
   Future<void>? _reading;
+
+  /// Accounts that are signing out, and whether their sets may still be worked
+  /// on.
+  final Map<String, bool> _leaving = {};
   Timer? _retry;
   Future<void>? _running;
   bool _again = false;
@@ -121,11 +131,12 @@ class SetSettler {
   }
 
   /// Finishes the sets of account [uid], which is about to sign out, and waits
-  /// for that no longer than [patience]. Never throws.
+  /// for that no longer than [patience]. From then on nothing is asked of its
+  /// Firestore, until [left] says that the sign-out is over. Never throws.
   Future<void> finish(String uid, {required Duration patience}) async {
-    var wanted = true;
+    _leaving[uid] = true;
     bool waiting() =>
-        wanted &&
+        _leaving[uid] == true &&
         !_disposed &&
         signedIn(uid) &&
         (_store.readStoppedSets().any((set) => set.uid == uid) ||
@@ -150,9 +161,12 @@ class SetSettler {
     } catch (e) {
       debugPrint('stopped sets not finished: ${e.runtimeType}');
     } finally {
-      wanted = false;
+      _leaving[uid] = false;
     }
   }
+
+  /// Account [uid] has signed out. See [finish].
+  void left(String uid) => _leaving.remove(uid);
 
   void _changed() {
     if (!_disposed) _onChanged?.call();
@@ -201,10 +215,13 @@ class SetSettler {
           continue;
         }
         final db = _dbFor(note.uid);
-        if (db == null) continue;
+        if (db == null || _leaving[note.uid] == false) continue;
         bool done;
         var inAccount = false;
         try {
+          // A request without a connection hangs in Firestore for longer than
+          // the sign-out waits.
+          if (_leaving.containsKey(note.uid)) await _askServer(db);
           final ended = await _finish(db, note, set);
           done = ended != _Ended.later;
           inAccount = ended == _Ended.inAccount;
@@ -263,7 +280,7 @@ class SetSettler {
       if (set == null || _disposed) return;
       tried.add(_key(set));
       final db = _dbFor(set.uid);
-      if (db == null) continue;
+      if (db == null || _leaving[set.uid] == false) continue;
       bool done;
       try {
         done = await _addUnseen(db, set);
@@ -288,6 +305,7 @@ class SetSettler {
       (set == null
           ? _store.hasStoppedSetNote(note.uid, note.sessionId)
           : holds(note.uid, note.sessionId)) &&
+      _leaving[note.uid] != false &&
       identical(_dbFor(note.uid), db);
 
   /// Firestore says no. Trying again gives the same answer.
@@ -602,6 +620,11 @@ enum _Ended {
   inAccount,
 }
 
+/// Asks Firestore's server for any answer, over plain HTTP.
+final askFirestoreProvider =
+    Provider<Future<void> Function(FirebaseFirestore db)>(
+        (ref) => FirestoreRedialer.ask);
+
 final setSettlerProvider = Provider<SetSettler>((ref) {
   final settler = SetSettler(
     store: ref.watch(localStoreProvider),
@@ -617,6 +640,7 @@ final setSettlerProvider = Provider<SetSettler>((ref) {
     },
     callFor: (uid) => ref.read(accountCallablesProvider)(uid),
     readCards: (set, band) => ref.read(stoppedSetCardsProvider)(set, band),
+    askServer: (db) => ref.read(askFirestoreProvider)(db),
     onChanged: () {
       if (ref.mounted) ref.read(stoppedSetsProvider.notifier).refresh();
     },

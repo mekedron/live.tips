@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import 'transact.dart';
+
 /// What one Firestore instance keeps in the app's files: everything it read,
 /// fans' names included, and the changes the server does not have yet.
 abstract class StoredCopy {
@@ -33,7 +35,7 @@ class _FirestoreCopy implements StoredCopy {
   Future<void> flush() => _db.waitForPendingWrites();
 
   @override
-  Future<void> stop() => _db.terminate();
+  Future<void> stop() => stopWithoutTransactions(_db, _db.terminate);
 
   @override
   Future<void> clear() => _db.clearPersistence();

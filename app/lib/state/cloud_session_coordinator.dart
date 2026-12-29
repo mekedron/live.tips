@@ -391,7 +391,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
       if (active &&
           leaseFresh &&
-          !_settler.stoppedHere(_uid, docSessionId ?? '')) {
+          !(data?['leaderDeviceId'] == _deviceId &&
+              _settler.stoppedHere(_uid, docSessionId ?? ''))) {
         // Someone else's session, alive and led — the UI shows the Join
         // banner instead. One that was stopped on this device is not: only
         // the account has not heard of it. The device id cannot tell the two

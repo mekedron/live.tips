@@ -859,9 +859,8 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       // So does the end of a set that was stopped here: it is no change
       // Firestore waits with, and its record goes with the sign-out as well.
       final sent = ref.read(accountSessionsProvider).flush(uid);
-      final ended = ref
-          .read(setSettlerProvider)
-          .finish(uid, patience: AccountSessions.patience);
+      final settler = ref.read(setSettlerProvider);
+      final ended = settler.finish(uid, patience: AccountSessions.patience);
       final db = ref.read(firestoreProvider);
       if (db != null) {
         try {
@@ -882,25 +881,32 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       }
       await sent;
       await ended;
-      // The artist may have opened another account during the wait. From here
-      // on everything names [uid], and the open account stays as it is.
-      final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
-      if (open) {
-        // The artist tapped "Sign out" — they are LEAVING this account, not
-        // choosing where to land. The local mode must not have its lone profile
-        // auto-opened under them: they are owed the chooser, so they can see
-        // where they now are. Set BEFORE the flip, because that is what
-        // schedules the reload this guards.
-        ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
-        // Before the session ends, so that the screens let go of it first.
-        await ref
-            .read(accountsDirectoryProvider.notifier)
-            .setActive(kLocalAccountId);
+      try {
+        // Fans' names go first of all: stopping Firestore can take a while, and
+        // the app may be closed meanwhile.
+        await forgetSetsOf(ref, uid, bandIds, leaveNotes: !guest);
+        // The artist may have opened another account during the wait. From here
+        // on everything names [uid], and the open account stays as it is.
+        final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
+        if (open) {
+          // The artist tapped "Sign out" — they are LEAVING this account, not
+          // choosing where to land. The local mode must not have its lone profile
+          // auto-opened under them: they are owed the chooser, so they can see
+          // where they now are. Set BEFORE the flip, because that is what
+          // schedules the reload this guards.
+          ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+          // Before the session ends, so that the screens let go of it first.
+          await ref
+              .read(accountsDirectoryProvider.notifier)
+              .setActive(kLocalAccountId);
+        }
+        await ref.read(authControllerProvider.notifier).endSession(uid);
+        await forgetCloudAccountOnDevice(ref, uid, bandIds, leaveNotes: !guest);
+        // The open profile may be one that just got its key back.
+        if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
+      } finally {
+        settler.left(uid);
       }
-      await ref.read(authControllerProvider.notifier).endSession(uid);
-      await forgetCloudAccountOnDevice(ref, uid, bandIds, leaveNotes: !guest);
-      // The open profile may be one that just got its key back.
-      if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
     });
 
 /// Account [uid] was deleted on the server, or the artist signed this device
@@ -940,6 +946,24 @@ final leaveAccountProvider =
           return open;
         });
 
+/// Drops the sets of account [uid] that this device holds, the running one of
+/// each of [bandIds] included. For [leaveNotes] see [forgetAccountBands].
+Future<void> forgetSetsOf(
+  Ref ref,
+  String uid,
+  List<String> bandIds, {
+  bool leaveNotes = false,
+}) async {
+  final local = ref.read(localStoreProvider);
+  // A venue tablet keeps nothing of anybody.
+  final venue = local.readDeviceKind() == DeviceKind.venue;
+  await local.forgetStoppedSets(uid, leaveNotes: leaveNotes && !venue);
+  final shared = venue ? const <String>{} : local.bandsBesides(uid);
+  for (final id in bandIds) {
+    if (!shared.contains(id)) await local.clearActiveSession(id);
+  }
+}
+
 /// Drops what this device holds of the bands of account [uid]: their secrets
 /// and local data, and which one was open. [bandIds] are bands the caller can
 /// still name; the last open one and every band with a Stripe key here are known
@@ -955,10 +979,11 @@ Future<void> forgetAccountBands(
   bool leaveNotes = false,
 }) async {
   final local = ref.read(localStoreProvider);
+  await forgetSetsOf(ref, uid, bandIds, leaveNotes: leaveNotes);
   // A venue tablet keeps nothing of anybody.
-  final venue = local.readDeviceKind() == DeviceKind.venue;
-  await local.forgetStoppedSets(uid, leaveNotes: leaveNotes && !venue);
-  final shared = venue ? const <String>{} : local.bandsBesides(uid);
+  final shared = local.readDeviceKind() == DeviceKind.venue
+      ? const <String>{}
+      : local.bandsBesides(uid);
   final locked = <String>[];
   for (final id in {
     ...bandIds,
