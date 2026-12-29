@@ -100,7 +100,7 @@ class _QrReadyScreenState extends ConsumerState<QrReadyScreen> {
       try {
         await ref.read(screenAwakeProvider).during(
               () => live.start(
-                goalMinor: app.band.lastGoalMinor,
+                goalMinor: app.goalMinor,
                 requestsOpen: app.band.songRequests.enabled ? true : null,
               ),
             );

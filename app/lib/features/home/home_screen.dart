@@ -45,7 +45,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late int _goalMinor;
+  int get _goalMinor => ref.read(appStateProvider).goalMinor;
 
   /// Tonight's word on song requests, handed to start(). Defaults on: the
   /// band enabled the feature in settings, so a set that takes requests is
@@ -71,7 +71,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         }
       });
     }
-    _goalMinor = ref.read(appStateProvider).band.lastGoalMinor;
     // Home is on the screen first, then what a set needs may load (web only).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -82,7 +81,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _setGoal(int minor) {
     if (minor <= 0) return;
-    setState(() => _goalMinor = minor);
     // Persist so the next night starts from tonight's number.
     final app = ref.read(appStateProvider);
     ref

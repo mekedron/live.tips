@@ -77,8 +77,6 @@
   "history.load_more": "Carregar mais",
   "history.relay_empty": "As gorjetas por {method} vão aparecer aqui após a tua próxima sessão ao vivo.",
   "history.relay_note": "Comunicadas pelos fãs na tua página de gorjetas — não são pagamentos confirmados.",
-  "history.relay_only_below": "As tuas gorjetas por Revolut, MobilePay e Monzo estão na tabela abaixo. Liga uma conta Stripe para aceitares também gorjetas por cartão.",
-  "history.relay_only_tabs": "As tuas gorjetas por Revolut, MobilePay e Monzo estão nos separadores próprios. Liga uma conta Stripe para aceitares também gorjetas por cartão.",
   "history.retry": "Tentar de novo",
   "history.session_meta": "{date} · {count} gorjetas · {duration}",
   "history.session_no_tips": "Sem gorjetas nesta sessão.",
