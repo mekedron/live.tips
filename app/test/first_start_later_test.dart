@@ -342,9 +342,11 @@ void main() {
           30000);
     });
 
-    testWidgets('stays 100 for a profile that has no country', (tester) async {
+    testWidgets('is the usual one for a profile that has no country too',
+        (tester) async {
       await home(tester);
-      expect(shows(10000), findsOneWidget);
+      expect(shows(100000), findsOneWidget);
+      expect(app(tester).band.lastGoalMinor, isNull);
     });
   });
 
