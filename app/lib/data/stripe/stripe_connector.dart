@@ -124,6 +124,7 @@ class StripeConnector {
     required this.guest,
     required this.termsAccepted,
     required this.stillHere,
+    required this.beforeLeaving,
     required this.afterConnect,
     this.repairDelay = Duration.zero,
   });
@@ -145,6 +146,13 @@ class StripeConnector {
   /// Whether the account is still signed in on this device. A key must not
   /// arrive in the keychain after the sign-out has cleared it.
   final bool Function() stillHere;
+
+  /// Runs before the links of the Stripe account the band leaves go off: its fan
+  /// page has to show the new one by then. An error stops the connect there. The
+  /// old key and the old links are still in place, and the next try or the next
+  /// check goes on.
+  final Future<void> Function(
+      String bandId, TipJar jar, List<String> leaving) beforeLeaving;
 
   /// What the rest of the app has to do once the band's key is saved. An error
   /// means that it has to be done again, and false that the database has not
@@ -435,7 +443,7 @@ class StripeConnector {
       var confirmed = linkSaved;
       if (!notes.connected) {
         // With the old key, which the new one is about to replace.
-        await _leaveAccount(bandId, key, notes);
+        await _leaveAccount(bandId, key, notes, made);
         await _saveKey(bandId, key);
       } else if (!stillHere()) {
         throw _gone;
@@ -514,12 +522,15 @@ class StripeConnector {
   ///
   /// What stays there is kept on this device before the new key replaces the
   /// old one: after that nobody could find it out again.
-  Future<void> _leaveAccount(
-      String bandId, String newKey, StripeDeviceState notes) async {
+  Future<void> _leaveAccount(String bandId, String newKey,
+      StripeDeviceState notes, TipJar? made) async {
     if (notes.leavingLinks.isEmpty) return;
     final oldKey = await repo.readApiKey(bandId);
     // The new key is in place only after this ran to its end.
     if (oldKey == newKey) return;
+    if (made != null) {
+      await beforeLeaving(bandId, made, notes.leavingLinks);
+    }
     final tail = stripeKeyTail(notes.oldKeyHint ?? '');
     final oldConnection = notes.reservedOver;
     final stale = notes.staleEndpoints;

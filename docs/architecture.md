@@ -297,6 +297,12 @@ keychain for the fast path) so any device can serve the tip page offline. The
   moves it to another Stripe account, this one switches its noted links off with the key it still has,
   as soon as it learns of it or at its next start, and at the latest before the artist removes that
   key. What the key cannot do goes into the list "Clean up in Stripe".
+- **A key of another Stripe account takes no link along.** The songs lose their links and get new ones
+  in the new account. What the band has in the old one is saved on the device before the new key takes
+  the old one's place, because only the old key can switch it off there. The fan page comes first. In
+  an account, a connect stops when live.tips does not answer, and the next check goes on with it: the
+  old key stays until then. Without an account the new key is saved all the same. The old links then
+  stay on, and the list opens once the page has the new link, or after a day at the latest.
 - **A song link is reported only with proof.** During a move to another Stripe account the band has
   the new connection before the new song links. The server never forgets a song link and has room
   for 200. So a device reports one only when its key sees both the connection's webhook and the link
