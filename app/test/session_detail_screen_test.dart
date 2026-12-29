@@ -150,6 +150,11 @@ void main() {
     expect(find.text('120%'), findsOneWidget, reason: 'the session card chip');
   });
 
+  testWidgets('one tip is not "1 tips"', (tester) async {
+    await pumpDetail(tester, session(tips: [plain('a', 8000)]));
+    expect(find.textContaining(' · 1 tip · '), findsOneWidget);
+  });
+
   testWidgets('tips list the sheet showed: TipTiles, newest first',
       (tester) async {
     await pumpDetail(
@@ -224,16 +229,16 @@ void main() {
         ]),
       );
 
-      expect(find.text('1 unverified'), findsOneWidget);
+      expect(find.text('1 to check'), findsOneWidget);
 
       await tester.tap(find.text('Wonderwall'));
       await tester.pump();
 
       // Maya appears twice: her donation row and her request row.
       expect(find.text('Maya'), findsNWidgets(2));
-      expect(find.text('unverified'), findsWidgets,
+      expect(find.text('check it'), findsWidgets,
           reason: 'the archive keeps the never-vouched-for tag forever');
-      expect(find.text('Mark verified'), findsNothing,
+      expect(find.text('Money arrived'), findsNothing,
           reason: 'history is a record, not a control surface');
     },
   );
@@ -257,7 +262,7 @@ void main() {
       (tester) async {
     await pumpDetail(tester, session());
 
-    expect(find.text('No tips in this session.'), findsOneWidget);
+    expect(find.text('No tips in this set.'), findsOneWidget);
     expect(find.text('TIPS'), findsNothing);
     expect(find.text('REQUESTS'), findsNothing);
   });

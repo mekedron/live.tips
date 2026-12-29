@@ -321,6 +321,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
     for (final id in own) {
       if (_local.readSentProfile(id)?.uid == uid &&
           !bands.docs.any((doc) => doc.id == id)) {
+        await _local.forgetInAccount(uid, id);
         await _local.clearSentProfile(id);
       }
     }
@@ -524,16 +525,32 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
       String bandId) async {
     final sent = _local.readSentProfile(bandId);
     if (sent == null) return (copy: AccountCopy.none, account: '');
-    final user =
-        ref.read(authControllerProvider.notifier).signedInAs(sent.uid);
+    return _copyIn(sent.uid, bandId);
+  }
+
+  /// Whether an account still has profile [bandId] that an earlier move took
+  /// there. Only our server knows: the note of the move can be old.
+  Future<AccountCopy> copyOfEarlierMove(String bandId) async {
+    var found = AccountCopy.none;
+    for (final uid in _local.accountsThatTookAll(bandId)) {
+      final (:copy, account: _) = await _copyIn(uid, bandId);
+      if (copy == AccountCopy.there) return copy;
+      if (copy != AccountCopy.none) found = AccountCopy.unknown;
+    }
+    return found;
+  }
+
+  Future<({AccountCopy copy, String account})> _copyIn(
+      String uid, String bandId) async {
+    final user = ref.read(authControllerProvider.notifier).signedInAs(uid);
     final account = user?.email ?? user?.displayName ?? '';
-    final db = _dbOf(sent.uid);
+    final db = _dbOf(uid);
     if (user == null || db == null) {
       return (copy: AccountCopy.signedOut, account: account);
     }
     try {
       final doc = await db
-          .doc('users/${sent.uid}/bands/$bandId')
+          .doc('users/$uid/bands/$bandId')
           .get(const GetOptions(source: Source.server))
           .timeout(kTransactionPatience);
       return (

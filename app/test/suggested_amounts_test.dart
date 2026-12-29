@@ -236,6 +236,20 @@ void main() {
     expect(nextGoal(null, 'pln'), 40000);
   });
 
+  test('what +50 and +100 are next to a goal', () {
+    for (final currency in ['eur', 'usd', 'gbp']) {
+      expect(likeEachOf(const [50, 100], currency), [50, 100],
+          reason: currency);
+    }
+    expect(likeEachOf(const [50, 100, 200], 'huf'), [20000, 40000, 80000]);
+    expect(likeEachOf(const [1, 5, 10], 'sek'), [10, 50, 100]);
+    expect(likeEachOf(const [50, 100], 'jpy'), [5000, 10000]);
+    for (final currency in kNewFlowCurrencies) {
+      expect(likeEachOf(const [1], currency).single, greaterThan(0),
+          reason: currency);
+    }
+  });
+
   test('the usual amounts fit every currency of the picker', () {
     expect(usual.keys, unorderedEquals(kNewFlowCurrencies));
     for (final MapEntry(key: currency, value: amounts) in usual.entries) {
@@ -376,13 +390,13 @@ void main() {
       expect(t.store.readBandSettings(kTestAccountId).suggestedAmounts, _own);
     });
 
-    testWidgets('a page behind "Stripe only": says where to switch',
+    testWidgets('a page behind "Cards only": says where to switch',
         (tester) async {
       await _pump(tester,
           page: _page(),
           link: _link,
           band: const BandSettings(qrMode: QrMode.stripe));
-      expect(find.textContaining('is set to “Stripe only”'), findsOneWidget);
+      expect(find.textContaining('is set to “Cards only”'), findsOneWidget);
       expect(find.textContaining('choose “All methods”'), findsOneWidget);
     });
 

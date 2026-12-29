@@ -529,6 +529,22 @@ void main() {
     expect((await doc.get()).data()!.containsKey('fcmToken'), isFalse);
   });
 
+  testWidgets('before the account has its own connection nothing is asked',
+      (tester) async {
+    final db = FakeFirebaseFirestore();
+    final doc = db.doc('users/$uid/devices/$deviceId');
+    await doc
+        .set({'name': 'Test phone', 'revoked': false, 'pushEnabled': true});
+    final container = await pump(tester, db: db, extra: [
+      pushServiceProvider.overrideWithValue(
+          _FakePushService(permission: PushPermission.granted)),
+      // A sign-in has published its user, and the app has not switched over.
+      accountDatabaseProvider.overrideWithValue(null),
+    ]);
+    await container.read(pushRegistrationProvider).maintain();
+    expect((await doc.get()).data()!.containsKey('fcmToken'), isFalse);
+  });
+
   testWidgets(
       'a mint that fails rolls the intent back — the toggle never claims '
       'what never landed, and it retried exactly once', (tester) async {

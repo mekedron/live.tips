@@ -101,13 +101,13 @@ void main() {
   testWidgets('a song price outside of the limits is not saved, and the artist '
       'reads what is possible', (tester) async {
     for (final (currency, bad, error, good, saved) in [
-      ('eur', ['0.50', '10001'],
+      ('eur', ['0.50', '10001', 'ten', '-5'],
           'Enter an amount from €1 to €10000, for example 2.50.', '7.50', 750),
-      ('huf', ['0.5', '1000001'],
-          'Enter an amount from Ft1 to Ft1000000, for example 2.50.',
+      ('huf', ['0', '0.5', '1000001', 'ezer'],
+          'Enter an amount from Ft1 to Ft1000000, for example 1000.',
           '19000', 1900000),
       ('thb', ['200001'],
-          'Enter an amount from ฿1 to ฿200000, for example 2.50.',
+          'Enter an amount from ฿1 to ฿200000, for example 50.',
           '200000', 20000000),
       ('jpy', ['0.5', '1000001'],
           'Enter a whole number from ¥1 to ¥1000000, without a comma or a point.',
@@ -144,23 +144,43 @@ void main() {
     }
   });
 
-  testWidgets('a default price outside of the limits is not saved',
-      (tester) async {
+  testWidgets('a default price outside of the limits: the sheet says why and '
+      'stays open', (tester) async {
     final (store: store, backend: backend) = await _pump(tester);
     final before =
         store.readBandSettings(kTestAccountId).songRequests.defaultPriceMinor;
     await tester.tap(find.text('Default price'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '10001');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    expect(find.text('Enter an amount from €1 to €10000, for example 2.50.'),
-        findsOneWidget);
+    expect(find.text('Save goal'), findsNothing);
+    String? problem() => tester
+        .widget<TextField>(find.byType(TextField))
+        .decoration!
+        .errorText;
+    for (final bad in ['10001', '0.50', '', 'abc']) {
+      await tester.enterText(find.byType(TextField), bad);
+      await tester.pump();
+      expect(problem(), isNull, reason: 'gone while typing');
+      await tester.tap(find.text('Save price'));
+      await tester.pumpAndSettle();
+      expect(problem(), 'Enter an amount from €1 to €10000, for example 2.50.',
+          reason: bad);
+    }
     expect(
         store.readBandSettings(kTestAccountId).songRequests.defaultPriceMinor,
         before);
     expect(backend.names, isEmpty);
-    await tester.pump(const Duration(seconds: 5));
+
+    // Next to a price of 5 euros, 50 more is no step.
+    await tester.enterText(find.byType(TextField), '6');
+    await tester.tap(find.text('+10'));
+    await tester.pump();
+    expect(find.text('+50'), findsNothing);
+    await tester.tap(find.text('Save price'));
+    await tester.pumpAndSettle();
+    expect(
+        store.readBandSettings(kTestAccountId).songRequests.defaultPriceMinor,
+        1600);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('adding a song shows it in the library and persists it',
@@ -234,8 +254,8 @@ void main() {
     expect(find.byType(Checkbox), findsNWidgets(3));
     // The key is on this device, so no custody hint.
     expect(
-        find.text("Card request links are created with your Stripe key, "
-            "and it isn't connected here."),
+        find.text('For song requests by card, this device needs your key '
+            'from Stripe.'),
         findsNothing);
   });
 
@@ -248,8 +268,8 @@ void main() {
 
     expect(find.text('Card'), findsOneWidget);
     expect(
-        find.text("Card request links are created with your Stripe key, "
-            "and it isn't connected here."),
+        find.text('For song requests by card, this device needs your key '
+            'from Stripe.'),
         findsOneWidget);
     // The checkbox itself is still tickable: the choice belongs to the
     // band, and a device that does hold the key will honour it.
@@ -280,9 +300,8 @@ void main() {
     final (store: store, backend: backend) = await _pump(tester);
 
     const warning =
-        "Revolut, MobilePay and Monzo payments are unverified — the app "
-        "can't confirm a fan actually paid. Verify each request yourself "
-        "during the set.";
+        'live.tips cannot see whether money sent with Revolut, MobilePay or '
+        'Monzo arrived. Check each request in that app during the set.';
     expect(find.text(warning), findsNothing);
 
     // The first checkbox is Revolut (offered order: revolut, mobilepay).

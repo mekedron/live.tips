@@ -76,7 +76,9 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         scrollable: true,
         title: Text(s.t('settings.security.revoke_title', {'name': name})),
         content: DialogWithWarning(
-          s.t('settings.security.revoke_body'),
+          s.t('settings.security.revoke_body', {
+            'add': addDeviceLabel(s, newFlow: ref.read(newFlowProvider)),
+          }),
           warning: revokeStripeWarning(context, ref, lost),
         ),
         actions: [
@@ -168,7 +170,9 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(s.t('settings.security.sign_out_others_title')),
-        content: Text(s.t('settings.security.sign_out_others_body')),
+        content: Text(s.t('settings.security.sign_out_others_body', {
+          'add': addDeviceLabel(s, newFlow: ref.read(newFlowProvider)),
+        })),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -301,11 +305,16 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     if (mounted) navigator.popUntil((route) => route.isFirst);
     // The one residue we could not clear, named rather than buried: an
     // endpoint on the artist's own Stripe account. The server has no key, so
-    // it names the ones this device removes too.
+    // it names the ones this device removes too. Of the others it knows only
+    // the id, and the list opens exactly that one.
     final ours = {for (final cleanUp in cleanUps) ...cleanUp.endpointIds};
-    if (!ours.containsAll(stranded)) {
-      tell('settings.sign_in_methods.delete_stripe_leftover');
-    } else if (wasOpen) {
+    final others = stranded.toSet().difference(ours).join(', ');
+    if (others.isNotEmpty) {
+      await leftovers.settled(KeptLeftovers(
+          others, StripeLeftovers(bandName: '', webhook: others),
+          uid: null));
+    }
+    if (wasOpen) {
       // With another account open it would read as if that one were gone.
       tell('settings.sign_in_methods.deleted_snack');
     }

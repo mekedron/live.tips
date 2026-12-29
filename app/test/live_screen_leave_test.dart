@@ -75,7 +75,7 @@ void mockWakelock() {
 }
 
 /// The shell stand-in the stage pops back to: one button that re-enters the
-/// stage the same way Home's "Return to session" does (push LiveScreen).
+/// stage the same way Home's "Return to set" does (push LiveScreen).
 class _FakeHome extends StatelessWidget {
   const _FakeHome();
 
@@ -86,7 +86,7 @@ class _FakeHome extends StatelessWidget {
             key: const Key('open-stage'),
             onPressed: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => const LiveScreen())),
-            child: const Text('Return to session'),
+            child: const Text('Return to set'),
           ),
         ),
       );
@@ -200,13 +200,13 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.stop_rounded));
     await pumpRoute(tester);
-    expect(find.text('Stop this session?'), findsOneWidget);
+    expect(find.text('Stop this set?'), findsOneWidget);
 
     await tester.tap(find.text('Stop'));
     await pumpRoute(tester);
     expect(container.read(liveSessionProvider), isNull,
         reason: 'Stop is still the door that ends the set');
-    expect(find.text('Session done'), findsOneWidget);
+    expect(find.text('Set done'), findsOneWidget);
 
     await tester.tap(find.text('Done'));
     await pumpRoute(tester);
@@ -227,7 +227,7 @@ void main() {
     await pumpRoute(tester);
 
     expect(find.text('Well played!'), findsOneWidget);
-    expect(find.text('Session done'), findsNothing);
+    expect(find.text('Set done'), findsNothing);
     expect(find.text('Average tip'), findsNothing, reason: 'no tips came');
     await tester.tap(find.text('Done'));
     await pumpRoute(tester);
@@ -318,11 +318,11 @@ void main() {
     /// The summary shows, "Done" closes it, and Home is there and usable.
     Future<void> summaryThenHome(WidgetTester tester) async {
       await pumpRoute(tester);
-      expect(find.text('Session done'), findsOneWidget,
+      expect(find.text('Set done'), findsOneWidget,
           reason: 'the artist sees the summary once');
       await tester.tap(find.text('Done'));
       await pumpRoute(tester);
-      expect(find.text('Session done'), findsNothing);
+      expect(find.text('Set done'), findsNothing);
       expect(find.byType(LiveScreen), findsNothing);
       expect(find.byKey(const Key('open-stage')).hitTestable(), findsOneWidget,
           reason: 'never a blank app');
@@ -415,7 +415,7 @@ void main() {
       await stopping(tester);
       controller.release.complete();
       await pumpRoute(tester);
-      expect(find.text('Session done'), findsOneWidget);
+      expect(find.text('Set done'), findsOneWidget);
       await tester.binding.handlePopRoute();
       // A second one while the summary closes.
       await tester.pump(const Duration(milliseconds: 20));
@@ -476,7 +476,7 @@ void main() {
       await summaryThenHome(tester);
     });
 
-    group('"End session" on a shared device', () {
+    group('"Sign out" on a shared device', () {
       /// Ends the artist's stay, and proves that it did.
       Future<void> endSession(WidgetTester tester) async {
         await tester.runAsync(
@@ -486,7 +486,7 @@ void main() {
       }
 
       void expectNothingLeft() {
-        expect(find.text('Session done'), findsNothing,
+        expect(find.text('Set done'), findsNothing,
             reason: 'it names a fan of the artist who left');
         expect(find.byType(LiveScreen), findsNothing);
         expect(
@@ -516,7 +516,7 @@ void main() {
         await stopping(tester, sharedDevice: true);
         controller.release.complete();
         await pumpRoute(tester);
-        expect(find.text('Session done'), findsOneWidget);
+        expect(find.text('Set done'), findsOneWidget);
         await endSession(tester);
         await pumpRoute(tester);
         expectNothingLeft();

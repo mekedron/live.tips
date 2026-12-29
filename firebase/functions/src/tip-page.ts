@@ -1333,8 +1333,8 @@ function footer(context: TipPageContext, hasCard: boolean): SafeHtml {
   const fate = context.routed
     ? html`Your tip is kept in the performer's tip history. A name and message you leave are
     removed from it after 24 months.`
-    : html`Your tip goes to the performer's screen. If the screen is away, the tip waits on our
-    server for about an hour and is then deleted. The performer's own device may keep it.`;
+    : html`Your tip goes to the performer's screen. If the screen is away, the tip waits with
+    us for about an hour and is then deleted. The performer's own device may keep it.`;
   return html`<footer>
     <p>${fate} A name and message are optional and may be shown on screen in front of the
     audience.${hasCard ? " Card payments are handled by Stripe." : ""}</p>

@@ -40,13 +40,19 @@ Map<String, String> _limits(String currency) {
   return {'min': plain(min), 'max': plain(max)};
 }
 
+/// An amount that is usual in [currency]: 2.50 euro, 1000 forint.
+String _example(AppLocalizations s, String currency) {
+  final half = formatMajorPlain(smallTip(currency) ~/ 2, currency);
+  return s.locale.languageCode == 'en' ? half : half.replaceAll('.', ',');
+}
+
 /// What an artist reads who typed an amount that [SuggestedAmounts.parse]
 /// refuses.
 String amountRangeError(BuildContext context, String currency) => context.s.t(
       minorUnitsPerMajor(currency) == 1
           ? 'settings.amounts.error_whole'
           : 'settings.amounts.error_range',
-      _limits(currency),
+      {..._limits(currency), 'example': _example(context.s, currency)},
     );
 
 /// The three amounts fans can tap on the tip page of the open band.

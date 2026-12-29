@@ -68,7 +68,7 @@ void main() {
       expect(onStage(a), ['cs_free', 'cs_new']);
     });
 
-    offlineTest('"Resume session"', (w) async {
+    offlineTest('"Resume set"', (w) async {
       var (a, _) = await withFirstSet(w);
       await a.stop();
       await a.goLive();

@@ -8,12 +8,14 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
 import '../../state/set_settler.dart';
 import '../../state/sign_out_others.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
+import '../settings/add_device_screen.dart';
 import 'sign_out_others_result.dart';
 
 /// Invisible root widget that keeps this device's entry in the account's
@@ -275,7 +277,10 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     });
     ref.listen(signedOutHereProvider, (_, _) => _notice =
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-          content: Text(context.s.t('settings.security.revoked_notice')),
+          content: Text(context.s.t('settings.security.revoked_notice', {
+            'add': addDeviceLabel(context.s,
+                newFlow: ref.read(newFlowProvider)),
+          })),
           // Long enough to read all of it.
           duration: const Duration(seconds: 10),
         ))

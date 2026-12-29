@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../domain/stage_settings.dart';
-import '../../domain/suggested_amounts.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/live_session_controller.dart';
@@ -194,10 +193,7 @@ class StageSettingsSection extends ConsumerWidget {
               currency: currency,
               title: context.s.t('settings.stage.capacity_sheet_title'),
               saveLabel: context.s.t('settings.stage.capacity_save'),
-              bumps: [
-                for (final euros in const [1, 5, 10])
-                  likeEuros(euros, currency) ~/ minorUnitsPerMajor(currency),
-              ],
+              bumps: const [1, 5, 10],
             );
             if (minor != null && minor > 0) {
               updateVessel((s) => s.copyWith(capacityOverrideMinor: minor));

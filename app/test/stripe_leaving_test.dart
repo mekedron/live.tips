@@ -188,6 +188,24 @@ void main() {
       expect(w.stripe.endpoints, hasLength(1));
     });
 
+    testWidgets('an entry only the server knew opens by itself, and no other '
+        'is named', (tester) async {
+      final account = _Account();
+      final (_, phone) = await moved(tester, withKey: true, account: account);
+      account.stranded = [...account.stranded, 'we_unknown'];
+      await open(tester, phone, const SecurityScreen());
+      await deleteAccount(tester);
+      expect(cleanUp, findsOneWidget);
+      expect(find.text("Stripe's reports to live.tips"), findsOneWidget);
+      expect(find.textContaining('Tap below to open it in Stripe'),
+          findsOneWidget);
+      expect(phone.local.readStripeLeftovers().single.webhookIds,
+          ['we_unknown']);
+      await tester.tap(find.text('Everything is done'));
+      await settle(tester);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+    });
+
     testWidgets('with the key: nothing is left, and nobody says otherwise',
         (tester) async {
       final (w, phone) = await moved(tester, withKey: true, account: _Account());
@@ -196,7 +214,7 @@ void main() {
       expect(w.stripe.endpoints, isEmpty);
       expect(find.text('Your account and everything in it are gone.'),
           findsOneWidget);
-      expect(find.textContaining('could not be removed'), findsNothing);
+      expect(find.textContaining('Stripe may still tell live.tips'), findsNothing);
       expect(find.text('Clean up in Stripe'), findsNothing);
       expect(phone.secure.values, isEmpty);
     });
@@ -209,10 +227,10 @@ void main() {
         await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
         await settle(tester);
         expect(
-            find.textContaining('past sessions\n• the Stripe key on this '
+            find.textContaining('past sets\n• the Stripe key on this '
                 "device, and Stripe's reports to live.tips\n• every device"),
             withKey ? findsOneWidget : findsNothing);
-        expect(find.textContaining('past sessions\n• every device'),
+        expect(find.textContaining('past sets\n• every device'),
             withKey ? findsNothing : findsOneWidget);
         expect(find.textContaining('{key}'), findsNothing);
         await tester.pumpWidget(const SizedBox());
@@ -1216,7 +1234,7 @@ void main() {
           await moved(tester, withKey: false, account: account);
       await open(tester, tablet, const SecurityScreen());
       await deleteAccount(tester);
-      expect(find.textContaining('This session is too old'), findsOneWidget);
+      expect(find.textContaining('you signed in too long ago'), findsOneWidget);
       expect(saved(tablet), isNull);
 
       account.fails = AccountCallErrorKind.network;

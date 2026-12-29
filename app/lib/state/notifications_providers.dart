@@ -322,7 +322,7 @@ class PushRegistration {
   final Ref ref;
 
   DocumentReference<Map<String, dynamic>>? _ownDoc(String uid) => ref
-      .read(firestoreProvider)
+      .read(accountDatabaseProvider)
       ?.doc('users/$uid/devices/${ref.read(deviceIdProvider)}');
 
   /// The language this device's pushes should speak: the chosen app language

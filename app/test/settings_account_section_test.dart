@@ -91,7 +91,7 @@ void main() {
     await _pumpSettings(tester, auth: FakeAuthService());
 
     // LtSectionLabel upper-cases the group header.
-    expect(find.text('CLOUD ACCOUNT'), findsOneWidget);
+    expect(find.text('YOUR ACCOUNT'), findsOneWidget);
     expect(find.text('Sign in / Create account'), findsOneWidget);
     expect(find.text('Sign out'), findsNothing);
   });
@@ -99,7 +99,7 @@ void main() {
   testWidgets('without Firebase the section hides entirely', (tester) async {
     await _pumpSettings(tester);
 
-    expect(find.text('CLOUD ACCOUNT'), findsNothing);
+    expect(find.text('YOUR ACCOUNT'), findsNothing);
     expect(find.text('Sign in / Create account'), findsNothing);
   });
 
@@ -229,7 +229,7 @@ void main() {
 
     expect(uploads, ['uid_1']);
     expect(
-        find.text('Your profiles now live in your account.'), findsOneWidget);
+        find.text('Your profiles are in your account now.'), findsOneWidget);
   });
 
   testWidgets('a pristine placeholder profile earns no move row', (

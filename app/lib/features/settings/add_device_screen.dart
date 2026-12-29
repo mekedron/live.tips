@@ -34,6 +34,11 @@ Future<void> openAddPhone(BuildContext context, WidgetRef ref,
   await savedForPhone(context, ref, guest: guest);
 }
 
+/// What the button in Security is called that lets another device in. Texts
+/// quote it.
+String addDeviceLabel(AppLocalizations s, {required bool newFlow}) =>
+    s.t(newFlow ? 'start.add_phone.title' : 'settings.security.add_device');
+
 /// The artist signed in on "Add a phone". It opens again, now with the code, as
 /// soon as the profile is saved ([addPhoneNextProvider]).
 Future<void> savedForPhone(BuildContext context, WidgetRef ref,

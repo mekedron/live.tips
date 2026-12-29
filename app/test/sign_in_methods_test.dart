@@ -88,7 +88,7 @@ void main() {
     final harness = await _pump(tester, user: _guest);
 
     // The honest warning the sign-out dialog used to be the only place to see.
-    expect(find.textContaining('no way to sign back in'), findsOneWidget);
+    expect(find.textContaining('Nobody can sign in to it again'), findsOneWidget);
     expect(find.text('Not linked'), findsNWidgets(2));
 
     await tester.tap(find.widgetWithText(TextButton, 'Link').last);

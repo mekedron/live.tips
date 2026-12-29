@@ -598,7 +598,7 @@ void main() {
       await tester.pump(const Duration(minutes: 5));
       await settle(tester);
       for (final device in [phone, tablet]) {
-        expect(text(device, 'This code expired.'), findsOneWidget);
+        expect(text(device, 'This code no longer works.'), findsOneWidget);
       }
       expect(await transfers(tester, w), isEmpty);
       await tap(tester, tablet, 'New code');
@@ -650,7 +650,7 @@ void main() {
       await scan(tester, tablet, shown(tester, phone));
       await tester.pump(const Duration(minutes: 5));
       await settle(tester);
-      expect(text(tablet, 'This code expired.'), findsOneWidget);
+      expect(text(tablet, 'This code no longer works.'), findsOneWidget);
       await tap(tester, tablet, 'Try again');
       expect(on(tablet, find.byType(CodeScanner)), findsOneWidget);
       expect(await transfers(tester, w), isEmpty);

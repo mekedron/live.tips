@@ -703,7 +703,7 @@ void main() {
         expect(error('pk_live', local: local), public);
         expect(error('pk_test', local: local), public);
       }
-      expect(format, contains('rk_live_'));
+      expect(format, contains('“Copy and close”'));
     });
 
     for (final isLive in [true, false]) {
@@ -725,13 +725,13 @@ void main() {
             device: phone);
         await tester.enterText(find.byType(TextField), wrong);
         await tester.pump();
-        expect(find.text('Test key: no real money'),
+        expect(find.text('Test: no real money'),
             isLive ? findsOneWidget : findsNothing);
         await tester.tap(find.byType(LtPrimaryButton));
         await tester.runAsync(() => pumpEventQueue(times: 50));
         await tester.pumpAndSettle();
         expect(find.textContaining('rk_${mode}_…'), findsWidgets);
-        expect(find.textContaining(isLive ? 'Live key:' : 'Test key:'),
+        expect(find.textContaining(isLive ? 'Real money:' : 'Test:'),
             findsOneWidget);
         expect(w.stripe.requests, isEmpty);
       });
@@ -748,8 +748,8 @@ void main() {
           await pumpEventQueue();
         });
         await open(tester, const StripeKeyScreen(), device: phone);
-        expect(find.text(isLive ? 'Live key' : 'Test key'), findsOneWidget);
-        expect(find.text(isLive ? 'Test key' : 'Live key'), findsNothing);
+        expect(find.text(isLive ? 'Real money' : 'Test'), findsOneWidget);
+        expect(find.text(isLive ? 'Test' : 'Real money'), findsNothing);
       });
 
       testWidgets('the old key is deleted on the $mode keys page',
@@ -855,7 +855,7 @@ void main() {
           await open(tester, screen, container: container);
           await tester.enterText(find.byType(TextField), key);
           await tester.pump();
-          expect(find.text('Test key: no real money'),
+          expect(find.text('Test: no real money'),
               key.contains('_test_') ? findsOneWidget : findsNothing);
           await tester.tap(find.byType(LtPrimaryButton));
           await tester.runAsync(() => pumpEventQueue(times: 50));

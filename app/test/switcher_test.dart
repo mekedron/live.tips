@@ -308,7 +308,7 @@ void main() {
     await tester.tap(find.text('Night Shift'));
     await tester.pumpAndSettle();
 
-    _expectSaidOnTheSheet('Stop the live session before switching.');
+    _expectSaidOnTheSheet('Stop the set before switching.');
     expect(container.read(appStateProvider).accountId, isNot('acc_cloud2'));
 
     await _drain(tester, container);
@@ -321,7 +321,7 @@ void main() {
 
     await tester.tap(find.text('Night Shift'));
     await tester.pumpAndSettle();
-    _expectSaidOnTheSheet('Stop the live session before switching.');
+    _expectSaidOnTheSheet('Stop the set before switching.');
 
     // The artist taps again — the sentence does not change, so nothing on the
     // screen would either unless the notice is REPLAYED. It is keyed on the
@@ -330,7 +330,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     final pulsing = tester.widget<Opacity>(find.ancestor(
-      of: find.text('Stop the live session before switching.'),
+      of: find.text('Stop the set before switching.'),
       matching: find.byType(Opacity),
     ));
     expect(pulsing.opacity, lessThan(1.0),
@@ -338,7 +338,7 @@ void main() {
 
     // …and it settles back to exactly one visible sentence, not a stack of them.
     await tester.pumpAndSettle();
-    _expectSaidOnTheSheet('Stop the live session before switching.');
+    _expectSaidOnTheSheet('Stop the set before switching.');
 
     await _drain(tester, container);
   });
@@ -350,14 +350,14 @@ void main() {
 
     await tester.tap(find.text('Night Shift'));
     await tester.pumpAndSettle();
-    _expectSaidOnTheSheet('Stop the live session before switching.');
+    _expectSaidOnTheSheet('Stop the set before switching.');
 
     await _drain(tester, container);
 
     // The set is over and the sheet is still open: a sentence about a session
     // that ended is a lie, however loudly it is printed.
-    expect(find.text('Stop the live session before switching.'), findsNothing);
-    expect(find.text('A live session is running — stop it to switch.'),
+    expect(find.text('Stop the set before switching.'), findsNothing);
+    expect(find.text('A set is running. Stop it to switch.'),
         findsNothing,
         reason: 'the hint goes with the block it described');
     expect(find.text('Your profiles'), findsOneWidget,
@@ -374,7 +374,7 @@ void main() {
     await tester.tap(find.text('On this device'));
     await tester.pumpAndSettle();
 
-    _expectSaidOnTheSheet('Stop the live session before switching.');
+    _expectSaidOnTheSheet('Stop the set before switching.');
     expect(container.read(accountsDirectoryProvider).activeAccountId, 'uid_1',
         reason: 'the flip must not have happened');
     expect(container.read(liveSessionProvider), isNotNull);
@@ -382,7 +382,7 @@ void main() {
     // The other door out of this sheet refuses the same way, in the same place.
     await tester.tap(find.text('Sign in to another account'));
     await tester.pumpAndSettle();
-    _expectSaidOnTheSheet('Stop the live session before switching.');
+    _expectSaidOnTheSheet('Stop the set before switching.');
 
     await _drain(tester, container);
   });
@@ -398,7 +398,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
-    _expectSaidOnTheSheet('Stop the live session before signing out.');
+    _expectSaidOnTheSheet('Stop the set before signing out.');
     expect(find.text('Sign out?'), findsNothing,
         reason: 'not even the dialog — the refusal comes first');
     expect(container.read(accountsDirectoryProvider).contains('uid_1'), isTrue);
@@ -430,7 +430,7 @@ void main() {
     await tester.tap(find.text('Add a profile'));
     await tester.pumpAndSettle();
 
-    _expectSaidOnTheSheet('Stop the live session before adding a profile.');
+    _expectSaidOnTheSheet('Stop the set before adding a profile.');
     expect(container.read(appStateProvider).accounts, hasLength(2),
         reason: 'nothing is minted behind a refusal');
 
@@ -557,7 +557,7 @@ void main() {
     ]) {
       testWidgets('says so, and a tap signs in again: $name', (tester) async {
         await pump(tester, open: open);
-        const ended = 'Session ended — selecting it signs in again';
+        const ended = 'Signed out. Tap to sign in again.';
         expect(find.text(ended), findsOneWidget);
         expect(find.byType(LegalNotice), findsOneWidget);
 

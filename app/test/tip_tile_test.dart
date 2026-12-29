@@ -70,12 +70,12 @@ void main() {
 
     expect(find.text('MobilePay'), findsOneWidget);
     expect(find.byIcon(Icons.smartphone), findsOneWidget);
-    expect(find.text('unverified'), findsOneWidget);
+    expect(find.text('check it'), findsOneWidget);
   });
 
   testWidgets(
       'an in-person tap shows the in-person pill — anonymous, but never '
-      '"unverified": Stripe saw the card', (tester) async {
+      '"check it": Stripe saw the card', (tester) async {
     final tip = Tip(
       id: 'ch_tap',
       amountMinor: 700,
@@ -88,13 +88,13 @@ void main() {
     expect(find.text('in person'), findsOneWidget);
     expect(find.byIcon(Icons.contactless_rounded), findsOneWidget);
     expect(find.text('Anonymous'), findsOneWidget);
-    expect(find.text('unverified'), findsNothing);
+    expect(find.text('check it'), findsNothing);
   });
 
   testWidgets('an ordinary Stripe tip shows neither badge', (tester) async {
     await tester.pumpWidget(host(TipTile(tip: tip())));
 
-    expect(find.text('unverified'), findsNothing);
+    expect(find.text('check it'), findsNothing);
     expect(find.byIcon(Icons.smartphone), findsNothing);
     expect(
       find.byIcon(Icons.credit_card),

@@ -220,7 +220,7 @@ void main() {
   });
 
   group('without a set', () {
-    const hint = 'No sessions yet';
+    const hint = 'No sets yet';
 
     Future<void> open(WidgetTester tester) async {
       await tester.tap(history);
@@ -250,7 +250,7 @@ void main() {
       await store.appendRelayHistory(kTestAccountId, [_cardTip('Owl')]);
       final app = await start(tester, store, FakeSecureStore());
       await open(tester);
-      await tester.tap(find.text('Sessions').last);
+      await tester.tap(find.text('Sets').last);
       await tester.pumpAndSettle();
       expect(find.textContaining(hint), findsOneWidget);
 
@@ -272,7 +272,7 @@ void main() {
       await store.appendRelayHistory('acc_2', [_cardTip('Finn')]);
       final app = await start(tester, store, FakeSecureStore());
       await open(tester);
-      await tester.tap(find.text('Sessions').last);
+      await tester.tap(find.text('Sets').last);
       await tester.pumpAndSettle();
 
       await app.read(appStateProvider.notifier).switchAccount('acc_2');
