@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import '../data/firebase/link_codes.dart';
 import '../domain/app_account.dart';
 import '../widgets/code_scanner.dart';
 import 'auth_providers.dart';
+import 'notifications_providers.dart';
 import 'providers.dart';
 import 'venue_providers.dart';
 
@@ -74,6 +77,9 @@ DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
   // registration doesn't hang on the device-info platform channel.
   final describe = ref.watch(describeDeviceProvider);
   final leaving = ref.watch(leavingAccountsProvider);
+  // Read now, not in the callback: a registration can end after this provider
+  // was rebuilt for another connection.
+  final push = ref.read(pushRegistrationProvider);
   return (db) => DeviceRegistry(
         db: db,
         deviceId: deviceId,
@@ -86,6 +92,7 @@ DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
           final standing => standing != AccountStanding.gone,
         },
         leaving: leaving.contains,
+        onReturn: (uid) => unawaited(push.maintain(uid)),
       );
 }
 

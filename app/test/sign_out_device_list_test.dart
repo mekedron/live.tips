@@ -10,13 +10,17 @@ import 'package:live_tips/data/firebase/account_service.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
+import 'package:live_tips/data/firebase/push_service.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/device_kind.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/stopped_set.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
+import 'package:live_tips/features/notifications/push_token_guard.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/notifications_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/set_settler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -149,14 +153,44 @@ class _SlowKeys extends FakeSecureStore {
   }
 }
 
+/// The phone's side of the notifications.
+class _Push extends PushService {
+  _Push() : super(messaging: null);
+
+  PushPermission allowed = PushPermission.granted;
+  String? token = 'tok_phone';
+
+  /// Until it completes, a token is on its way.
+  Completer<void>? slow;
+  int asked = 0;
+
+  @override
+  Future<PushSupport> support() async => PushSupport.supported;
+
+  @override
+  Future<PushPermission> permission() async => allowed;
+
+  @override
+  Future<PushPermission> requestPermission() async => allowed;
+
+  @override
+  Future<String?> getToken() async {
+    asked++;
+    await slow?.future;
+    return token;
+  }
+}
+
 void main() {
   late FakeFirebaseFirestore server;
   late LocalStore store;
+  late _Push push;
   late List<List<String>> laptop;
 
   setUp(() async {
     server = FakeFirebaseFirestore();
     store = await seededStore();
+    push = _Push();
     laptop = [];
   });
 
@@ -207,6 +241,7 @@ void main() {
       // of its 5 seconds.
       askFirestoreProvider
           .overrideWithValue((_) async => throw StateError('no answer')),
+      pushServiceProvider.overrideWithValue(push),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -215,7 +250,8 @@ void main() {
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
         locale: const Locale('en'),
-        home: const DeviceSessionGuard(child: Scaffold(body: SizedBox())),
+        home: const DeviceSessionGuard(
+            child: PushTokenGuard(child: Scaffold(body: SizedBox()))),
       ),
     ));
     await tester.pumpAndSettle();
@@ -501,5 +537,252 @@ void main() {
     await sessions.commit(await sessions.begin(), _uid);
     expect(await registry(_uid).register(_uid), DeviceEntry.written);
     await close(tester, container);
+  });
+
+  group('the notifications', () {
+    /// The entry before the app starts.
+    Future<void> had(Map<String, dynamic> fields) => server.doc(_path).set(
+        {'name': 'Phone', 'platform': 'ios', 'revoked': false, ...fields});
+    const on = {'pushEnabled': true, 'fcmToken': 'tok_phone'};
+
+    Future<void> signIn(WidgetTester tester, ProviderContainer container,
+        [AuthUser user = _casey]) async {
+      (container.read(authServiceProvider) as FakeAuthService).nextUser = user;
+      await container
+          .read(authControllerProvider.notifier)
+          .signInWithCustomToken('token');
+      await tester.pumpAndSettle();
+      expect(container.read(authControllerProvider).user?.uid, user.uid);
+      // What Settings and Home look at.
+      container.listen(thisDevicePushEnabledProvider, (_, _) {});
+      container.listen(pushNudgeVisibleProvider, (_, _) {});
+      await tester.pumpAndSettle();
+      expect(container.read(thisDeviceInfoProvider), isNotNull);
+    }
+
+    Future<void> signOutFully(
+        WidgetTester tester, ProviderContainer container) async {
+      final done = signOut(container);
+      await pass(tester, 1);
+      expect(done(), isTrue);
+      expect(await entry(), isNot(contains('fcmToken')));
+    }
+
+    testWidgets('stop with the sign-out and are back after the next sign-in',
+        (tester) async {
+      await had(on);
+      final (container, _) = await start(tester);
+      await signOutFully(tester, container);
+      await pass(tester, 600);
+      expect(await entry(), isNot(contains('fcmToken')));
+      expect(await entry(), isNot(contains('fcmTokenAtMs')));
+
+      await signIn(tester, container);
+      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      expect(await entry(), containsPair('pushEnabled', true));
+      // What the switch in Settings shows.
+      expect(container.read(thisDevicePushEnabledProvider), isTrue);
+      await close(tester, container);
+    });
+
+    testWidgets('stay off when the artist had switched them off',
+        (tester) async {
+      await had({'pushEnabled': false});
+      final (container, _) = await start(tester);
+      await signOutFully(tester, container);
+      await signIn(tester, container);
+      expect(await entry(), isNot(contains('fcmToken')));
+      expect(await entry(), containsPair('pushEnabled', false));
+      expect(container.read(thisDevicePushEnabledProvider), isFalse);
+      await close(tester, container);
+    });
+
+    testWidgets('do not come on for another account on this phone',
+        (tester) async {
+      await had(on);
+      final (container, _) = await start(tester);
+      await signOutFully(tester, container);
+      await signIn(tester, container,
+          const AuthUser(uid: 'uid_2', kind: AccountKind.google));
+      await pass(tester, 5);
+      final other =
+          (await server.doc('users/uid_2/devices/$_phone').get()).data()!;
+      expect(other, isNot(contains('fcmToken')));
+      expect(other, isNot(contains('pushEnabled')));
+      expect(container.read(thisDevicePushEnabledProvider), isFalse);
+      expect(await entry(), isNot(contains('fcmToken')));
+      await close(tester, container);
+    });
+
+    for (final (allowed, offered) in [
+      (PushPermission.notDetermined, true),
+      (PushPermission.denied, false),
+    ]) {
+      testWidgets(
+          'do not come back when the phone says ${allowed.name}, and Home '
+          '${offered ? 'offers them' : 'stays silent'}', (tester) async {
+        await had(on);
+        final (container, _) = await start(tester);
+        await signOutFully(tester, container);
+        push.allowed = allowed;
+        container.invalidate(pushStatusProvider);
+        await signIn(tester, container);
+        expect(await entry(), isNot(contains('fcmToken')));
+        expect(container.read(pushNudgeVisibleProvider), offered);
+        // Settings show the switch only at "granted".
+        expect(container.read(pushStatusProvider).value,
+            offered ? PushStatus.canRequest : PushStatus.blocked);
+        await close(tester, container);
+      });
+    }
+
+    for (final (name, ask) in <(String, Future<Object?> Function(PushRegistration))>[
+      ('the self-heal', (r) async => r.maintain()),
+      ('the switch', (r) => r.enableThisDevice()),
+    ]) {
+      testWidgets('get no token that $name asked for before the sign-out',
+          (tester) async {
+        await had({'pushEnabled': true});
+        push.token = null;
+        final (container, _) = await start(tester);
+        await stopASet();
+        push
+          ..token = 'tok_late'
+          ..slow = Completer();
+        final asked = push.asked;
+        final asking = ask(container.read(pushRegistrationProvider));
+        await pass(tester, 1);
+        expect(push.asked, asked + 1);
+
+        final done = signOut(container);
+        await pass(tester, 1);
+        push.slow!.complete();
+        await pass(tester, 1);
+        await asking;
+        // The app comes to the front, and the phone has a new token.
+        push.token = 'tok_newer';
+        await container.read(pushRegistrationProvider).maintain();
+        expect(done(), isFalse, reason: 'it still waits for the set');
+        expect(await entry(), isNot(contains('fcmToken')));
+
+        await pass(tester, 5);
+        expect(done(), isTrue);
+        expect(await entry(), isNot(contains('fcmToken')));
+        expect(await entry(), containsPair('pushEnabled', true));
+        await close(tester, container);
+      });
+    }
+
+    testWidgets('of an old entry, on by its token alone, are back, too',
+        (tester) async {
+      await had({'fcmToken': 'tok_old'});
+      // Otherwise the start of the app writes the choice down.
+      push.token = null;
+      final (container, _) = await start(tester);
+      expect(await entry(), isNot(contains('pushEnabled')));
+      await signOutFully(tester, container);
+      expect(await entry(), containsPair('pushEnabled', true));
+
+      push.token = 'tok_phone';
+      await signIn(tester, container);
+      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      await close(tester, container);
+    });
+
+    testWidgets('that nobody ever chose stay unchosen', (tester) async {
+      final (container, _) = await start(tester);
+      await signOutFully(tester, container);
+      await signIn(tester, container);
+      expect(await entry(), isNot(contains('pushEnabled')));
+      expect(await entry(), isNot(contains('fcmToken')));
+      await close(tester, container);
+    });
+
+    testWidgets("never come on on a venue's tablet, which keeps no choice",
+        (tester) async {
+      await store.saveDeviceKind(DeviceKind.venue);
+      await had({'pushEnabled': true});
+      final (container, _) = await start(tester);
+      expect(await entry(), isNot(contains('fcmToken')));
+      await signOutFully(tester, container);
+      expect(await entry(), containsPair('pushEnabled', false));
+      await signIn(tester, container);
+      expect(await entry(), isNot(contains('fcmToken')));
+      expect(push.asked, 0);
+      await close(tester, container);
+    });
+
+    testWidgets('are back when the sign-out failed', (tester) async {
+      store = _BrokenStore(await SharedPreferences.getInstance());
+      await had(on);
+      final (container, _) = await start(tester);
+      await stopASet();
+      signOut(container);
+      await pass(tester, 1);
+      expect(await entry(), isNot(contains('fcmToken')));
+      await pass(tester, 5);
+      expect(container.read(authControllerProvider).user?.uid, _uid);
+      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      await close(tester, container);
+    });
+
+    testWidgets('also when another account is open by then', (tester) async {
+      store = _BrokenStore(await SharedPreferences.getInstance());
+      await had(on);
+      final sessions = await signedIn([_uid, 'uid_2']);
+      final (container, _) = await start(tester, sessions: sessions);
+      await stopASet();
+      signOut(container);
+      await pass(tester, 1);
+      await container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive('uid_2');
+      await tester.pumpAndSettle();
+      expect(await entry(), isNot(contains('fcmToken')));
+      await pass(tester, 6);
+      expect(container.read(authControllerProvider).user?.uid, 'uid_2');
+      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      expect((await server.doc('users/uid_2/devices/$_phone').get()).data(),
+          isNot(contains('fcmToken')));
+      await close(tester, container);
+    });
+
+    testWidgets('and when the app was closed during the sign-out',
+        (tester) async {
+      await had(on);
+      final (container, _) = await start(tester);
+      await stopASet();
+      signOut(container);
+      await pass(tester, 1);
+      expect(await entry(), isNot(contains('fcmToken')));
+      await close(tester, container);
+
+      final (again, _) = await start(tester);
+      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      await pass(tester, 10);
+      await close(tester, again);
+    });
+
+    testWidgets('and when the artist signed in again during it',
+        (tester) async {
+      await had(on);
+      await store.noteStripeKeyBand(_uid, 'band_1');
+      final keys = _SlowKeys();
+      final (container, _) = await start(tester,
+          sessions: await signedIn([_uid]), keys: keys);
+      final done = signOut(container);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(keys.wiping, isTrue);
+      await container
+          .read(authControllerProvider.notifier)
+          .signInWithCustomToken('token');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(done(), isFalse);
+      expect(await entry(), isNot(contains('fcmToken')));
+      await pass(tester, 5);
+      expect(done(), isTrue);
+      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      await close(tester, container);
+    });
   });
 }

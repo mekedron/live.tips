@@ -558,6 +558,13 @@ sign-out is under way. The mark is the device's own word, so it protects nothing
 A device that signs out without internet cannot leave the mark and stays in the
 list.
 
+The same write deletes the push token, so nothing is sent to a signed-out device,
+and keeps the artist's choice (`pushEnabled`). The registration that removes the
+mark also asks for a new token (`PushRegistration.maintain`): after the next
+sign-in, or after a sign-out that failed, notifications are on again if they were
+on before and the device still allows them. An entry from before `pushEnabled` gets
+the value it stood for. A venue device keeps no choice and never gets a token.
+
 Revocation comes in two strengths, and it is worth being clear which is which:
 
 - **Revoke a device** is *cooperative*. It sets the flag; the device watches its
@@ -678,8 +685,9 @@ during a live set pushes nothing.
 - **Tokens** live on `users/{uid}/devices/{deviceId}.fcmToken` (+ `fcmTokenAtMs`,
   `locale`), written only after the user enables notifications on that device and
   the OS grants permission. Sign-out, revocation, and toggling off all delete the
-  field. A no-account device never registers one. The app offers a guest account no
-  switch, and both senders (`sendTipPush`, `sendTestPush`) ask Firebase Auth for Apple
+  field. `pushEnabled` beside it is the artist's choice: only the switch changes it,
+  and it outlives a sign-out. A no-account device never registers one. The app offers a
+  guest account no switch, and both senders (`sendTipPush`, `sendTestPush`) ask Firebase Auth for Apple
   or Google before they send, so a guest never gets a push.
 - **Web** registers `firebase-messaging-sw.js` at the **origin root** (the FCM SDK
   ignores the `/app/` base href), which `pages.yml` copies to `_site/`. The SW

@@ -199,16 +199,15 @@ final pushDeviceIsVenueProvider = Provider<bool>(
 /// Whether Home should offer to turn notifications on. Only when the offer's
 /// button can actually deliver in one tap: a cloud account is signed in, the
 /// OS permission is still unasked (canRequest — blocked/unsupported/install-
-/// first cases stay in Settings where the full ladder lives), push isn't
-/// already on here, this isn't a venue tablet, and the artist never said
-/// "Not now".
+/// first cases stay in Settings where the full ladder lives), this isn't a
+/// venue tablet, and the artist never said "Not now". The recorded choice does
+/// not count: without the permission nothing arrives, whatever it says.
 final pushNudgeVisibleProvider = Provider<bool>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
   if (uid == null) return false;
   if (ref.watch(pushDeviceIsVenueProvider)) return false;
   if (ref.watch(pushAccountIsGuestProvider)) return false;
   if (ref.watch(pushNudgeDismissedProvider)) return false;
-  if (ref.watch(thisDevicePushEnabledProvider)) return false;
   return ref.watch(pushStatusProvider).value == PushStatus.canRequest;
 });
 
@@ -321,9 +320,15 @@ class PushRegistration {
 
   final Ref ref;
 
-  DocumentReference<Map<String, dynamic>>? _ownDoc(String uid) => ref
-      .read(firestoreProvider)
-      ?.doc('users/$uid/devices/${ref.read(deviceIdProvider)}');
+  /// Through the account's own connection, which it has whether it is open or
+  /// not.
+  DocumentReference<Map<String, dynamic>>? _ownDoc(String uid) {
+    final db = ref.read(accountSessionsProvider).sessionFor(uid)?.firestore ??
+        (ref.read(authControllerProvider).user?.uid == uid
+            ? ref.read(firestoreProvider)
+            : null);
+    return db?.doc('users/$uid/devices/${ref.read(deviceIdProvider)}');
+  }
 
   /// The language this device's pushes should speak: the chosen app language
   /// when one is set, the OS language otherwise — resolved HERE because the
@@ -408,30 +413,36 @@ class PushRegistration {
   /// account switch under a slow mint) earns exactly one fresh pass against
   /// the new state. getToken answering null is a quiet give-up until the
   /// next wake — re-asking a browser that just said no is how loops start.
-  Future<void> maintain() async {
-    if (_maintaining) {
-      _maintainAgain = true;
-      return;
-    }
+  ///
+  /// For the open account, or for [account]: one whose sign-out failed can
+  /// still be signed in here while another one is open.
+  ///
+  /// A venue tablet never gets a token, whatever its entry says.
+  Future<void> maintain([String? account]) async {
+    final uid = account ?? ref.read(authControllerProvider).user?.uid;
+    if (uid == null) return;
+    _toMaintain.add(uid);
+    if (_maintaining) return;
     _maintaining = true;
     try {
-      do {
-        _maintainAgain = false;
-        await _maintainOnce();
-      } while (_maintainAgain);
+      while (_toMaintain.isNotEmpty) {
+        final next = _toMaintain.first;
+        _toMaintain.remove(next);
+        await _maintainOnce(next);
+      }
     } finally {
       _maintaining = false;
     }
   }
 
   bool _maintaining = false;
-  bool _maintainAgain = false;
+  final _toMaintain = <String>{};
 
-  Future<void> _maintainOnce() async {
-    final uid = ref.read(authControllerProvider).user?.uid;
-    final doc = uid == null ? null : _ownDoc(uid);
-    if (uid == null || doc == null) return;
+  Future<void> _maintainOnce(String uid) async {
     try {
+      if (ref.read(pushDeviceIsVenueProvider)) return;
+      final doc = _ownDoc(uid);
+      if (doc == null) return;
       final snap = await doc.get();
       final data = snap.data();
       final stored = data?['fcmToken'] as String?;
@@ -534,6 +545,7 @@ class PushRegistration {
     DocumentReference<Map<String, dynamic>> doc,
     Map<String, dynamic> patch,
   ) async {
+    _refuseWhileLeaving(uid);
     try {
       await doc.update(patch);
     } on FirebaseException {
@@ -545,7 +557,16 @@ class PushRegistration {
       if (!await ref.read(deviceRegistryProvider).registerThisDevice(uid)) {
         rethrow;
       }
+      _refuseWhileLeaving(uid);
       await doc.update(patch);
+    }
+  }
+
+  /// A token can take seconds to come. One that comes during the sign-out must
+  /// not go back into the entry [DeviceRegistry.leave] has just taken it from.
+  void _refuseWhileLeaving(String uid) {
+    if (ref.read(leavingAccountsProvider).contains(uid)) {
+      throw StateError('the account is being signed out here');
     }
   }
 }

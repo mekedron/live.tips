@@ -39,8 +39,8 @@ class _PushNudgeCardState extends ConsumerState<PushNudgeCard> {
         ));
       }
     } finally {
-      // Either way the status moved (granted → the enabled check hides the
-      // card; denied → no longer canRequest, same outcome): re-read it.
+      // Granted or denied, the status is no longer canRequest, which hides the
+      // card: re-read it.
       ref.invalidate(pushStatusProvider);
       if (mounted) setState(() => _busy = false);
     }
