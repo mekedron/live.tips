@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/migrations.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/band_account.dart';
@@ -328,6 +329,26 @@ void main() {
     expect(local.accountHasData('acc_a'), isTrue,
         reason: 'nothing was deleted');
     expect(local.readAccountsRegistry()?.accounts, hasLength(2));
+  });
+
+  test('without an account here a locked keychain does not stop a removal, and '
+      'the next start wipes the key', () async {
+    final (local, secure) = await _twoBands();
+    final container = _container(local, secure, initialApiKey: 'rk_live_a');
+    secure.failing = true;
+
+    expect(
+        await container.read(appStateProvider.notifier).removeAccount('acc_a'),
+        isTrue);
+    expect(local.readAccountsRegistry()!.contains('acc_a'), isFalse);
+    expect(local.readPendingSecretWipes(), ['acc_a']);
+
+    secure.failing = false;
+    expect(await secure.readApiKey('acc_a'), isNotNull);
+    await migrateKeychainIfNeeded(
+        local, secure, local.readAccountsRegistry()!);
+    expect(await secure.readApiKey('acc_a'), isNull);
+    expect(local.readPendingSecretWipes(), isEmpty);
   });
 
   test('removing the last band leaves the registry honestly empty', () async {

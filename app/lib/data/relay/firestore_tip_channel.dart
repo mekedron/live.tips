@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/song_request_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_method.dart';
 import '../firebase/firestore_redialer.dart';
@@ -39,6 +40,7 @@ class FirestoreTipChannel implements TipChannel {
     required String secret,
     FirestoreRedialer? redialer,
     PendingTipsWatch? watch,
+    Stream<void>? listenersEnded,
     Duration? Function(int attempt)? backoff,
   })  : _db = db,
         _auth = auth,
@@ -47,6 +49,7 @@ class FirestoreTipChannel implements TipChannel {
         _secret = secret,
         _redialer = redialer,
         _watch = watch,
+        _listenersEnded = listenersEnded,
         _backoff = backoff ?? defaultBackoff {
     // The internet is back: a retry of ours that still waits need not.
     redialer?.onRedialed = () {
@@ -61,6 +64,10 @@ class FirestoreTipChannel implements TipChannel {
   final String _secret;
   final FirestoreRedialer? _redialer;
   final PendingTipsWatch? _watch;
+
+  /// Fires when [_db] was stopped, which tells its listeners nothing.
+  final Stream<void>? _listenersEnded;
+  StreamSubscription<void>? _endedSub;
   final Duration? Function(int attempt) _backoff;
 
   final _tips = StreamController<Tip>.broadcast();
@@ -97,6 +104,7 @@ class FirestoreTipChannel implements TipChannel {
   void start() {
     if (_started || _disposed) return;
     _started = true;
+    _endedSub = _listenersEnded?.listen((_) => reconnectNow());
     unawaited(_attach());
   }
 
@@ -308,6 +316,7 @@ class FirestoreTipChannel implements TipChannel {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    unawaited(_endedSub?.cancel());
     _redialer?.dispose();
     _retryTimer?.cancel();
     _retryTimer = null;
@@ -319,7 +328,6 @@ class FirestoreTipChannel implements TipChannel {
 }
 
 const int _kMinAmountMinor = 1;
-const int _kMaxAmountMinor = 100000000;
 
 /// Decodes one `pendingTips` doc. Everything from the server is treated as
 /// hostile — fields are type-checked, amounts re-clamped, and anything
@@ -364,7 +372,7 @@ Tip? _tipFromDoc(String id, Map<String, dynamic>? data) {
     }
 
     return Tip.relayTip(
-      amountMinor: amount.toInt().clamp(_kMinAmountMinor, _kMaxAmountMinor),
+      amountMinor: amount.toInt().clamp(_kMinAmountMinor, kMaxRelayTipMinor),
       currency: currency.toLowerCase(),
       method: method,
       name: name.isEmpty ? null : name,

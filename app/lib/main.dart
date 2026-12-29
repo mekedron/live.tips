@@ -16,6 +16,7 @@ import 'data/firebase/auth_bridge.dart';
 import 'data/firebase/auth_domain.dart';
 import 'data/firebase/emulators.dart';
 import 'data/firebase/firestore_settings.dart';
+import 'data/firebase/stored_copy.dart';
 import 'data/local_store.dart';
 import 'data/migrations.dart';
 import 'data/secure_store.dart';
@@ -130,9 +131,12 @@ Future<void> main() async {
             firestore: firestore,
             functionsFor: (region) =>
                 FirebaseFunctions.instanceFor(region: region),
+            storedCopy: firestore == null ? null : StoredCopy.of(firestore),
           ),
           readSlots: localStore.readAccountSessionSlots,
           saveSlots: localStore.saveAccountSessionSlots,
+          readUncleared: localStore.readUnclearedCopies,
+          saveUncleared: localStore.saveUnclearedCopies,
         );
   sessions.disableFirestorePersistence = deviceKind == DeviceKind.venue;
   await sessions.restore();
@@ -141,9 +145,10 @@ Future<void> main() async {
   // leaves this one holding two directory rows for one identity — the dead
   // uid's "Session ended" row can never sign in again and never goes away on
   // its own (#73). Heal now: after restore(), so a live session can pick the
-  // winner, and before anything below reads the directory.
+  // winner, and before anything below reads the directory. A session that only
+  // failed to open counts as live: its account must not go for that.
   await healEmailTwinsAtBoot(localStore,
-      isAlive: sessions.isAlive, removeSession: sessions.remove);
+      isAlive: sessions.hasSlot, removeSession: sessions.remove);
 
   // Warm the active locale's string table before the first frame so the UI
   // opens already translated (the saved language, else the device language,
@@ -191,6 +196,10 @@ Future<void> main() async {
       !sessions.isAlive(defaultUid)) {
     await sessions.adoptDefault(defaultUid);
   }
+
+  // After the adoption: until then the default app looks like nobody's.
+  await sessions.clearLeftCopies(
+      pendingRedirectApp: localStore.readPendingRedirect()?.appName);
 
   // A cloud profile can only be active while its session is alive on this
   // device — a signed-out or dead session falls back to the local profile

@@ -48,6 +48,10 @@ class FakeSecureStore extends SecureStore {
   /// Runs before a key goes from its old slot.
   Future<void> Function()? beforeDeleteApiKey;
 
+  /// Runs before the note about the last change is written: the place for a
+  /// test to end the app between the key and the note.
+  Future<void> Function()? beforeNote;
+
   /// Runs before a key that is not confirmed goes.
   Future<void> Function()? beforeDeletePendingKey;
 
@@ -67,6 +71,7 @@ class FakeSecureStore extends SecureStore {
   @override
   Future<void> writeApiKey(String accountId, String key) async {
     _check();
+    await beforeWrite?.call(SecureStore.kApiKeyBase);
     values['${SecureStore.kApiKeyBase}_$accountId'] = key.trim();
   }
 
@@ -75,6 +80,26 @@ class FakeSecureStore extends SecureStore {
     _check();
     await beforeDeleteApiKey?.call();
     values.remove('${SecureStore.kApiKeyBase}_$accountId');
+  }
+
+  @override
+  Future<LastKeyChange?> readLastKeyChange(String bandId) async {
+    _check();
+    return LastKeyChange.values
+        .asNameMap()[values['${SecureStore.kLastKeyChangeBase}_$bandId']];
+  }
+
+  @override
+  Future<void> writeLastKeyChange(String bandId, LastKeyChange change) async {
+    _check();
+    await beforeNote?.call();
+    values['${SecureStore.kLastKeyChangeBase}_$bandId'] = change.name;
+  }
+
+  @override
+  Future<void> deleteLastKeyChange(String bandId) async {
+    _check();
+    values.remove('${SecureStore.kLastKeyChangeBase}_$bandId');
   }
 
   /// Runs before a key is read.
@@ -361,6 +386,35 @@ class FakeRelayAuth extends RelayAuth {
 /// One recorded callable invocation.
 typedef RelayCall = ({String name, Map<String, dynamic> args});
 
+/// The largest tip the server accepts, in the smallest unit. The same table is in
+/// functions/test/validate.test.ts.
+const kLargestTips = {
+  'eur': 1000000,
+  'usd': 1000000,
+  'gbp': 1000000,
+  'cad': 1000000,
+  'aud': 1000000,
+  'nzd': 1000000,
+  'chf': 1000000,
+  'sgd': 1000000,
+  'pln': 4000000,
+  'ron': 4000000,
+  'brl': 4000000,
+  'myr': 4000000,
+  'aed': 4000000,
+  'ils': 4000000,
+  'sek': 10000000,
+  'nok': 10000000,
+  'dkk': 10000000,
+  'hkd': 10000000,
+  'czk': 20000000,
+  'mxn': 20000000,
+  'thb': 20000000,
+  'inr': 100000000,
+  'huf': 100000000,
+  'jpy': 1000000,
+};
+
 /// Stands in for the jar callables: records every call, answers each by name
 /// from [routes] (a route may throw), and returns `{}` for anything unrouted.
 ///
@@ -416,13 +470,14 @@ class FakeCallables {
     if (name != 'createJar' && name != 'updateJarProfile') {
       throw FakeFunctionsException('invalid-argument', 'wrong callable');
     }
-    final whole = (raw as Map)['currency'] == 'jpy';
+    final currency = (raw as Map)['currency'];
+    final smallest = currency == 'jpy' ? 1 : 100;
+    final largest = kLargestTips[currency]!;
     final amounts = (raw['amounts'] as List).cast<int>();
     if (raw.length != 2 ||
         amounts.length != 3 ||
         amounts.toSet().length != 3 ||
-        amounts.any((a) =>
-            a < (whole ? 1 : 100) || a > (whole ? 10000 : 1000000))) {
+        amounts.any((a) => a < smallest || a > largest)) {
       throw FakeFunctionsException('invalid-argument', 'bad amounts');
     }
   }

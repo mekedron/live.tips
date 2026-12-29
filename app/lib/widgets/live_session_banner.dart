@@ -60,8 +60,8 @@ class _LiveSessionBannerState extends ConsumerState<LiveSessionBanner> {
       if (onJoined != null) {
         onJoined(context);
       } else {
-        Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const LiveScreen()));
+        final live = ref.read(liveSessionProvider);
+        if (live != null) openLiveStage(Navigator.of(context), live.session);
       }
     } finally {
       if (mounted) setState(() => _joining = false);
