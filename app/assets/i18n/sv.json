@@ -77,8 +77,6 @@
   "history.load_more": "Ladda fler",
   "history.relay_empty": "Dricks via {method} dyker upp här efter din nästa livesession.",
   "history.relay_note": "Rapporterat av fans på din drickssida — inte bekräftade betalningar.",
-  "history.relay_only_below": "Din dricks via Revolut, MobilePay och Monzo finns i tabellen nedan. Koppla ett Stripe-konto för att ta emot kortdricks också.",
-  "history.relay_only_tabs": "Din dricks via Revolut, MobilePay och Monzo finns i egna flikar. Koppla ett Stripe-konto för att ta emot kortdricks också.",
   "history.retry": "Försök igen",
   "history.session_meta": "{date} · {count} dricksar · {duration}",
   "history.session_no_tips": "Ingen dricks i den här sessionen.",

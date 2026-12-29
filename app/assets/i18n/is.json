@@ -77,8 +77,6 @@
   "history.load_more": "Hlaða meira",
   "history.relay_empty": "Þjórfé frá {method} birtist hér eftir næsta beina sett.",
   "history.relay_note": "Tilkynnt af aðdáendum á þjórfjársíðunni þinni — ekki staðfestar greiðslur.",
-  "history.relay_only_below": "Þjórfé þitt um Revolut, MobilePay og Monzo er í töflunni hér að neðan. Tengdu Stripe-reikning til að taka líka við kortaþjórfé.",
-  "history.relay_only_tabs": "Þjórfé þitt um Revolut, MobilePay og Monzo er á sínum eigin flipum. Tengdu Stripe-reikning til að taka líka við kortaþjórfé.",
   "history.retry": "Reyna aftur",
   "history.session_meta": "{date} · {count} þjórfé · {duration}",
   "history.session_no_tips": "Ekkert þjórfé í þessu setti.",
