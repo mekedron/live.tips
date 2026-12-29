@@ -122,6 +122,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     }
     final profile = ref.read(accountsDirectoryProvider).active;
     final cloud = !profile.isLocal;
+    final inAccount = !cloud &&
+        ref.read(localStoreProvider).accountKeeps(app.accountId);
     final hasOthers = app.accounts.length > 1;
     final name = app.displayName.isEmpty
         ? s.t('settings.main.this_profile_fallback')
@@ -139,7 +141,14 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         body: (cloud
                 ? s.t('settings.main.delete_body_cloud',
                     {'name': name, 'account': _accountLabel(profile)})
-                : s.t('settings.main.delete_body_local')) +
+                : inAccount
+                    ? s.t('settings.main.delete_body_in_account',
+                        {'name': name})
+                    : s.t('settings.main.delete_body_local')) +
+            // One page serves both, and it goes with this profile.
+            (inAccount && app.relayJar != null
+                ? s.t('settings.main.delete_body_in_account_page')
+                : '') +
             (hasOthers ? s.t('settings.main.delete_body_others_suffix') : ''),
         // Type-to-confirm exactly where the act reaches past this device and
         // past this artist's other devices. The local profile's delete is
@@ -558,8 +567,11 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     title: context.s.t('settings.main.delete_profile_row'),
                     titleColor: c.danger,
                     subtitle: activeProfile.isLocal
-                        ? context.s
-                            .t('settings.main.delete_profile_subtitle_local')
+                        ? context.s.t(ref
+                                .read(localStoreProvider)
+                                .accountKeeps(app.accountId)
+                            ? 'settings.main.delete_profile_subtitle_in_account'
+                            : 'settings.main.delete_profile_subtitle_local')
                         : context.s
                             .t('settings.main.delete_profile_subtitle_cloud'),
                     chevron: true,

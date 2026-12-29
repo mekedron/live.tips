@@ -471,11 +471,17 @@ A set starts, runs and stops without the server, and is put right when it is bac
   Firestore can wait for minutes before it tries again: its own wait grows to 90 seconds, and on a
   phone that of the connection below it to about two and a half minutes. While the status says that
   the connection is gone, the app asks Firestore's server for any answer every 3 seconds, and has
-  Firestore connect again when one comes. In a healthy set with an account it does nothing. Firestore's
+  Firestore connect again when one comes. If Firestore stays away nevertheless, the pause between two
+  such redials grows from 5 seconds to a minute, so that none cuts off the one before it. A new outage
+  starts small again. In a healthy set with an account it does nothing. Firestore's
   own off and on keeps the connection below it, and with it that second wait. So the iPhone redials
   through `AppDelegate.swift`, and Android first ends that wait in `ReconnectableChannels.kt`.
   A leader that lost its lease renewals counts as back only when one goes through, not when
   Firestore answers again: every redial makes it answer again.
+  Firestore also answers from the cache when nothing is wrong: once after each redial, and on Android
+  from 15 seconds after the app left the screen until the server is heard again after the return. So a
+  loss that comes up while the app is hidden, or within 8 seconds after it was opened or redialed, is
+  shown only if the server is not back when those 8 seconds are over.
   After an update of Firestore or gRPC, repeat the Android test: cut the servers for five minutes
   without airplane mode. If the update builds connections in another way, nothing else warns that
   Android is slow again.
@@ -516,6 +522,13 @@ with fans' names in it. The web keeps none.
 - **A session that fails to open at the start** has not ended. It keeps its slot and its copy, with
   the changes the server does not have, and the next start tries again. The copy goes when the
   artist signs in to that account anew, or removes it.
+- **A session that ended by itself**, for example after "Sign out everywhere else" on another device,
+  stays until the next start or the next sign-in to that account: `commit` puts the new session in its
+  place and deletes the old copy, with the changes the server never got. The app hears of the end only
+  when it renews the sign-in, up to an hour later, so `commit` asks the server before it keeps a
+  session. Only the server's clear word ends one: no internet, no answer within 5 s and any other
+  error do not. Once the app knows, the account sheet says so, a tap signs in again, and it
+  does not count for the limit of five accounts.
 - **The default app** also carries guest tips. Stopping its Firestore ends listeners without a word,
   so a tip feed that is open listens again (`defaultCleared`).
 

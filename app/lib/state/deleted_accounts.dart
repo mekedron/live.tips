@@ -131,7 +131,8 @@ class DeletedAccounts {
         // The tips are in the account already, and the history rebuilds the set
         // from them.
         .catchError((Object e) => debugPrint('signed out: set not saved: $e'));
-    await forgetAccountBands(_ref, uid, cloudBandIds(_ref, uid));
+    await forgetAccountBands(_ref, uid, cloudBandIds(_ref, uid),
+        keeps: cloudTipLinks(_ref, uid));
     await set;
     if (!_ref.mounted) return;
     // The stage does not wait for a set that got no answer.

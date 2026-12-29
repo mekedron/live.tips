@@ -312,6 +312,7 @@ class CloudMigrator {
       'updatedAtMs': now,
     }, SetOptions(merge: true));
 
+    final history = _local.historyMark(band.id);
     await _commitChunked(_db, [
       for (final session in _local.readSessionHistory(band.id))
         (batch) => batch.set(bandDoc.collection('sessions').doc(session.id),
@@ -349,6 +350,9 @@ class CloudMigrator {
         'updatedAtMs': now,
       }, SetOptions(merge: true));
     }
+    // A deleted account has nothing any more, and its notes are gone already.
+    _checkAccount();
+    await _local.noteInAccount(uid, band.id, history: history);
   }
 
   Future<void> _awaitPendingWrites() async {

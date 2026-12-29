@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:firebase_auth/firebase_auth.dart'
+    show FirebaseAuth, FirebaseAuthException;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
@@ -57,6 +58,12 @@ class AccountSession {
   final SessionHandles handles;
 
   FirebaseAuth get auth => handles.auth;
+
+  /// Whether the app knows that the session ended by itself, for example after
+  /// "Sign out everywhere else" on another device. It hears of that only when it
+  /// renews the sign-in. Without internet nothing ends.
+  bool get hasEnded => auth.currentUser?.uid != uid;
+
   FirebaseFirestore? get firestore => handles.firestore;
   FirebaseFunctions? functions(String region) =>
       handles.functionsFor?.call(region);
@@ -166,7 +173,13 @@ class AccountSessions {
       _defaultHandles?.functionsFor?.call(region);
 
   AccountSession? sessionFor(String uid) => _sessions[uid];
+
+  /// Whether [uid] has a session here, also one that ended by itself in this
+  /// run: see [isSignedIn].
   bool isAlive(String uid) => _sessions.containsKey(uid);
+
+  /// Whether [uid] can be opened without signing in again.
+  bool isSignedIn(String uid) => _sessions[uid]?.hasEnded == false;
 
   /// Whether [uid] was signed in here at the last start: [isAlive], or its
   /// session failed to open this time.
@@ -248,11 +261,17 @@ class AccountSessions {
     }
   }
 
+  /// Never throws: a note that could not be written stops neither the clearing
+  /// nor the sign-in that comes with it.
   Future<void> _noteUncleared(String appName) async {
-    final names = _readUncleared();
-    // Null stands for every app there may be.
-    if (names == null || names.contains(appName)) return;
-    await _saveUncleared([...names, appName]);
+    try {
+      final names = _readUncleared();
+      // Null stands for every app there may be.
+      if (names == null || names.contains(appName)) return;
+      await _saveUncleared([...names, appName]);
+    } catch (e) {
+      debugPrint('stored copy of $appName not noted: $e');
+    }
   }
 
   /// Deletes the files of [copy], and never throws: what fails stays noted for
@@ -417,13 +436,14 @@ class AccountSessions {
   }
 
   /// Opens a fresh slot for a sign-in. Throws [AccountLimitException] at the
-  /// cap and [AuthUnavailableException] where Firebase isn't.
+  /// cap and [AuthUnavailableException] where Firebase isn't. A session that
+  /// has ended does not count: this may be the sign-in that replaces it.
   Future<PendingSession> begin() async {
     if (!available) {
       throw const AuthUnavailableException(
           'Cloud accounts are not available on this platform.');
     }
-    if (_sessions.length >= maxAccounts) {
+    if (_sessions.values.where((s) => !s.hasEnded).length >= maxAccounts) {
       throw AccountLimitException(maxAccounts);
     }
     await _clearingLeftCopies;
@@ -463,20 +483,65 @@ class AccountSessions {
     return PendingSession(appName: appName, handles: handles);
   }
 
+  /// The server's word that a session is over. Every other error says nothing
+  /// about the session.
+  static const _endedCodes = {
+    'user-token-expired',
+    'user-disabled',
+    'user-not-found',
+    'invalid-user-token',
+  };
+
+  /// Whether [session] is over, by the server's word: the app itself may hear
+  /// of it an hour later. Without an answer the session goes on.
+  Future<bool> _isOver(AccountSession session) async {
+    try {
+      if (session.hasEnded) return true;
+      await session.auth.currentUser?.getIdToken(true).timeout(patience);
+    } on FirebaseAuthException catch (e) {
+      if (_endedCodes.contains(e.code)) return true;
+      // On Android the plugin loses the code of an ended session. The library
+      // signs the user out by itself, and that news may come after the error.
+      if (e.code == 'unknown') await _signedOut(session);
+    } catch (e) {
+      debugPrint('session of ${session.uid} not checked: $e');
+    }
+    return session.hasEnded;
+  }
+
+  /// Waits for the library to sign the user of [session] out, 2 seconds at most.
+  Future<void> _signedOut(AccountSession session) async {
+    try {
+      await session.auth
+          .authStateChanges()
+          .firstWhere((_) => session.hasEnded)
+          .timeout(const Duration(seconds: 2));
+    } catch (_) {}
+  }
+
   /// Records a successful sign-in on [pending] as [uid]'s session. Signing
   /// into an account that already HAS a live slot keeps the existing one:
   /// two apps holding the same uid would fight over which is "the" session.
+  /// A session that has ended makes way, and its stored copy goes with it.
   Future<AccountSession> commit(PendingSession pending, String uid) async {
     final existing = _sessions[uid];
-    if (existing != null) {
+    if (existing != null &&
+        !await _isOver(existing) &&
+        // Nobody signed it out meanwhile.
+        identical(_sessions[uid], existing)) {
       await abandon(pending);
       return existing;
     }
+    final over = _sessions[uid];
     final session = AccountSession(
         uid: uid, appName: pending.appName, handles: pending.handles);
     _sessions[uid] = session;
     await _saveSlot(uid, pending.appName, pending.handles.storedCopy);
-    _changes.add(null);
+    if (over == null) {
+      _changes.add(null);
+    } else {
+      await _end(over);
+    }
     return session;
   }
 
@@ -502,23 +567,36 @@ class AccountSessions {
   Future<void> _remove(String uid) async {
     final session = _sessions.remove(uid) ?? await _openToRemove(uid);
     if (session == null) return;
-    final handles = session.handles;
-    final hasFiles = handles.storedCopy?.hasFiles ?? false;
+    await _end(session);
+    await _forgetSlot(uid, session.appName);
+  }
+
+  /// Deletes what [session] stored here and closes its app. It must not be in
+  /// [_sessions] any more.
+  Future<void> _end(AccountSession session) async {
+    final copy = session.handles.storedCopy;
+    final hasFiles = copy?.hasFiles ?? false;
     if (hasFiles) await _noteUncleared(session.appName);
     // Before the sign-out: listeners that are still there would be refused, and
     // the one for guest tips takes a refusal for the end of the tip page.
-    await _stop(handles.storedCopy);
-    try {
-      await session.auth.signOut();
-    } catch (e) {
-      debugPrint('slot sign-out failed: $e');
+    await _stop(copy);
+    // On the default app somebody else may be signed in by now: the one who
+    // reads the guest tips, and those go on.
+    final user = session.auth.currentUser;
+    if (session.appName != _defaultSlot ||
+        user == null ||
+        user.uid == session.uid) {
+      try {
+        await session.auth.signOut();
+      } catch (e) {
+        debugPrint('slot sign-out failed: $e');
+      }
     }
-    await _clear(session.appName, handles.storedCopy);
+    await _clear(session.appName, copy);
     // Before the app is closed, so that no screen asks a deleted one.
     _changes.add(null);
-    await _close(session.appName, handles.storedCopy);
+    await _close(session.appName, copy);
     if (hasFiles && session.appName == _defaultSlot) _defaultCleared.add(null);
-    await _forgetSlot(uid, session.appName);
   }
 
   /// Not when [uid] has signed in again meanwhile, in another slot.

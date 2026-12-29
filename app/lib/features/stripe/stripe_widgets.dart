@@ -578,3 +578,23 @@ class StripePage extends StatelessWidget {
         ),
       );
 }
+
+/// For a band with a key and no tip link, after the artist left the setup: it
+/// opens again in place of the app's first page.
+class StripeFinishSetupButton extends ConsumerWidget {
+  const StripeFinishSetupButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: LtPrimaryButton(
+          label: context.s.t('setup.create_button'),
+          onPressed: () {
+            unawaited(ref
+                .read(appStateProvider.notifier)
+                .leaveStripeSetup(left: false));
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          },
+        ),
+      );
+}

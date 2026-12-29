@@ -250,14 +250,18 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     // RootGate to the shell on its own — nothing more to push.
   }
 
-  /// Backs out of Stripe setup: only the just-connected key goes away —
-  /// the band, its other methods, and its history all stay.
+  /// Backs out of Stripe setup. A key that was connected just now goes. Any
+  /// other one stays, and the artist can go on in Settings: Stripe shows a key
+  /// only once.
   Future<void> _cancelSetup() async {
+    final notifier = ref.read(appStateProvider.notifier);
+    final isNew = notifier.stripeKeyIsNew;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.s.t('setup.cancel_title')),
-        content: Text(context.s.t('setup.cancel_body')),
+        content: Text(
+            context.s.t(isNew ? 'setup.cancel_body' : 'setup.leave_body')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -265,25 +269,19 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.s.t('setup.remove_key')),
+            child: Text(context.s.t(isNew
+                ? 'settings.stripe_key.disconnect_confirm'
+                : 'setup.leave')),
           ),
         ],
       ),
     );
-    if (confirmed != true) return;
-    try {
-      if (ref.read(artistKindProvider) == ArtistKind.noAccount) {
-        await ref.read(appStateProvider.notifier).cancelStripeSetup();
-      } else {
-        await ref
-            .read(stripeKeyProvider.notifier)
-            .disconnect(ref.read(appStateProvider).accountId);
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = context.s.t('stripe.disconnect_failed'));
-      }
-    }
+    // Another band or key can be open by now.
+    if (confirmed != true || !mounted) return;
+    if (ref.read(appStateProvider).accountId != _bandId) return;
+    await (isNew && notifier.stripeKeyIsNew
+        ? notifier.cancelStripeSetup()
+        : notifier.leaveStripeSetup());
   }
 
   @override
