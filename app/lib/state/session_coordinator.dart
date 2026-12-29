@@ -6,6 +6,7 @@ import '../data/tip_channel.dart';
 import '../data/tip_source.dart';
 import '../domain/live_session.dart';
 import '../domain/tip.dart';
+import '../domain/vessel_count.dart';
 
 /// How a session comes to exist on this device.
 enum SessionStartMode {
@@ -101,11 +102,10 @@ class SessionEvents {
   /// The goal changed on ANOTHER device (cloud sessions only).
   final void Function(int goalMinor) onRemoteGoal;
 
-  /// The vessel capacity (the banking denominator) changed on ANOTHER device
-  /// (cloud sessions only). Same LWW + equal-value-drop discipline as
-  /// [onRemoteGoal] — every device must bank identically or their
-  /// bankedJars counts drift.
-  final void Function(int capacityMinor) onRemoteCapacity;
+  /// The size of the vessel in the account, and what was full when it became
+  /// that size (cloud sessions only). Same LWW + equal-value-drop discipline as
+  /// [onRemoteGoal]. Every device counts on from here.
+  final void Function(VesselCount count) onRemoteCapacity;
 
   /// Song-request state (the open flag + played/skipped statuses) from the
   /// coordination doc (cloud sessions only). Echoes of this device's own
@@ -152,6 +152,8 @@ class ActiveSessionInfo {
     required this.leaderDeviceId,
     required this.leaderLeaseUntilMs,
     this.endedAtMs,
+    this.bankedMinor = 0,
+    this.bankedJars = 0,
   });
 
   final bool active;
@@ -173,6 +175,10 @@ class ActiveSessionInfo {
   final int leaderLeaseUntilMs;
   final int? endedAtMs;
 
+  /// What was full when the vessel got its size, see [VesselCount].
+  final int bankedMinor;
+  final int bankedJars;
+
   /// Null for a missing or malformed doc — a broken doc must never take
   /// the banner (or a join) down with it.
   static ActiveSessionInfo? fromData(Map<String, dynamic>? data) {
@@ -181,6 +187,7 @@ class ActiveSessionInfo {
     final sessionId = data['sessionId'];
     if (bandId is! String || sessionId is! String) return null;
     final goalMinor = (data['goalMinor'] as num?)?.toInt() ?? 0;
+    final count = VesselCount.inDoc(data, 0).count;
     return ActiveSessionInfo(
       active: data['active'] == true,
       bandId: bandId,
@@ -188,7 +195,9 @@ class ActiveSessionInfo {
       startedAtMs: (data['startedAtMs'] as num?)?.toInt() ?? 0,
       currency: data['currency'] as String? ?? 'usd',
       goalMinor: goalMinor,
-      capacityMinor: (data['capacityMinor'] as num?)?.toInt() ?? goalMinor,
+      capacityMinor: count.sizeMinor,
+      bankedMinor: count.bankedMinor,
+      bankedJars: count.bankedJars,
       goalUpdatedAtMs: (data['goalUpdatedAtMs'] as num?)?.toInt() ?? 0,
       leaderDeviceId: data['leaderDeviceId'] as String? ?? '',
       leaderLeaseUntilMs: (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0,

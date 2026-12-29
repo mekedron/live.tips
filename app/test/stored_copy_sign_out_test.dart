@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth, UserInfo;
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,8 +9,11 @@ import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/stored_copy.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/stopped_set.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/set_settler.dart';
 
 import 'helpers.dart';
 
@@ -57,8 +60,16 @@ class _Copy implements StoredCopy {
     return sent.future;
   }
 
+  void Function()? onStop;
+
   @override
-  Future<void> stop() async => log.add('stop');
+  Future<void> stop() async {
+    onStop?.call();
+    log.add('stop');
+  }
+
+  @override
+  Future<void>? get underWay => null;
 
   @override
   Future<void> clear() async => log.add('clear');
@@ -75,13 +86,23 @@ void main() {
       readSlots: () => slots,
       saveSlots: (next) async => slots = Map.of(next),
       openApp: (_) async => SessionHandles(
-        auth: MockFirebaseAuth(mockUser: MockUser(uid: _uid)),
+        auth: MockFirebaseAuth(
+            mockUser: MockUser(uid: _uid, providerData: [
+          UserInfo.fromJson({
+            'providerId': 'google.com',
+            'uid': _uid,
+            'isAnonymous': false,
+            'isEmailVerified': true,
+          }),
+        ])),
         firestore: FakeFirebaseFirestore(),
         storedCopy: copy,
       ),
       closeApp: (_) async {},
     );
     final container = ProviderContainer(overrides: [
+      askFirestoreProvider
+          .overrideWithValue((_) async => throw StateError('no internet')),
       localStoreProvider.overrideWithValue(await seededStore()),
       secureStoreProvider.overrideWithValue(FakeSecureStore()),
       accountSessionsProvider.overrideWithValue(sessions),
@@ -105,6 +126,32 @@ void main() {
     await done;
     expect(copy.log, ['flush', 'stop', 'clear', 'stop']);
     expect(container.read(accountSessionsProvider).isAlive(_uid), isFalse);
+  });
+
+  test('fans\' names are gone before Firestore is stopped', () async {
+    final (container, copy) = await signedIn();
+    final store = container.read(localStoreProvider);
+    copy.sent.complete();
+    await store.saveStoppedSet(StoppedSet(
+      uid: _uid,
+      bandId: 'band_1',
+      session: LiveSession(
+        id: 'ses_1',
+        startedAt: DateTime(2026),
+        endedAt: DateTime(2026, 1, 2),
+        currency: 'usd',
+        goalMinor: 1000,
+      ),
+      led: true,
+      serverKeepsCards: true,
+    ));
+    final seen = <(int, int)>[];
+    copy.onStop = () => seen.add((
+          store.readStoppedSets().length,
+          store.readStoppedSetNotes().length,
+        ));
+    await container.read(signOutProvider)();
+    expect(seen.first, (0, 1));
   });
 
   test('a deleted or revoked account does not wait', () async {

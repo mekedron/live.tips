@@ -250,6 +250,9 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
         unawaited(_register(uid));
       });
     });
+    // The account that opens may have signed out here with a set to finish.
+    ref.listen(accountsDirectoryProvider.select((d) => d.activeAccountId),
+        (_, _) => unawaited(ref.read(setSettlerProvider).run()));
     ref.listen(ownEntryMissingProvider, (_, _) => _onSuspicion());
     // Registration is driven by "there is an authenticated handle for this
     // uid", not by "the app booted": the registry rebuilds whenever the
