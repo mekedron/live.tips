@@ -1108,4 +1108,30 @@ void main() {
       });
     });
   }
+
+  // Last, because the fonts stay for every test after it.
+  group('on a phone held sideways', () {
+    setUpAll(loadAppFonts);
+
+    testWidgets('History shows the button', (tester) async {
+      final phone = await phoneOf(tester, true, [_casey]);
+      // An iPhone, with its bar at the bottom, in the longest language.
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.padding = const FakeViewPadding(bottom: 21);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 21);
+      tester.platformDispatcher.localesTestValue = const [Locale('de')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await show(tester, phone);
+      phone.container
+          .read(shellTabRequestProvider.notifier)
+          .request(ShellTab.history);
+      await end(tester, phone, _casey);
+      final button = find.descendant(
+          of: find.byType(SignedOutBody),
+          matching: find.byType(LtPrimaryButton));
+      final room = tester.getRect(find.byType(SignedOutBody));
+      expect(tester.getRect(button).bottom, lessThanOrEqualTo(room.bottom));
+      await close(tester);
+    });
+  });
 }

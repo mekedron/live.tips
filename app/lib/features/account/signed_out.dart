@@ -160,17 +160,19 @@ class SignedOutBody extends ConsumerWidget {
       );
     }
     final now = _SignedOut.of(context, ref, account);
+    // On a phone held sideways there is only room for the words and the button.
+    final low = MediaQuery.sizeOf(context).height < 480;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 40, 20, 24),
+          padding: EdgeInsets.fromLTRB(20, low ? 16 : 40, 20, 24),
           children: [
             if (now.busy)
               const Center(child: _Spinner())
-            else
+            else if (!low)
               const StartBadge(Icons.person_off_rounded),
-            const SizedBox(height: 20),
+            if (now.busy || !low) const SizedBox(height: 20),
             StartHeading(now.title, centered: true),
             if (now.body.isNotEmpty) StartLead(now.body, centered: true),
             if (now.action case final action?) ...[
