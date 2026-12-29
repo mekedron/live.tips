@@ -322,9 +322,12 @@ class LiveSessionController extends Notifier<LiveState?> {
       _publisher?.onOpenChanged(session,
           resetQueue: mode == SessionStartMode.fresh);
     }
-    // Started without internet: it says so as soon as it leads.
-    _resetQueueLater =
-        mode == SessionStartMode.fresh && !coordinator.publishesRequests;
+    // Started without internet, or without requests: its first opening message
+    // does that then, and names the set. Without its name the page could take a
+    // close for the wrong set.
+    _resetQueueLater = mode == SessionStartMode.fresh &&
+        !(coordinator.publishesRequests &&
+            (session.requestsOpen || app.takesSongRequests));
     // While no device was in the set, nobody sent the size of a new vessel.
     // An old copy of the settings must not have a say in it.
     final now = ref.read(accountDataRepositoryProvider);

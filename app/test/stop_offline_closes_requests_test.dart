@@ -247,6 +247,63 @@ void main() {
       expect(p.open['jar_1'], isTrue);
     });
 
+    group('a set that switches requests on only later', () {
+      Future<Device> laterOn(OfflineWorld w, String id) async {
+        await w.db.doc('users/$uid/bands/$band').update({
+          'bandSettings': const BandSettings().toJson(),
+        });
+        final device = await w.device(id);
+        await device.goLive();
+        device.controller.setRequestsOpen(true);
+        await w.wait();
+        return device;
+      }
+
+      accountTest('closes at Stop, although the set before it came from a '
+          'device whose clock was ahead', (w, p) async {
+        final ahead = DateTime.now().add(const Duration(hours: 2));
+        p.resetBy['jar_1'] =
+            'ses_${ahead.millisecondsSinceEpoch.toRadixString(36)}';
+        final a = await laterOn(w, 'dev_a');
+        expect(p.open['jar_1'], isTrue);
+        await a.stop();
+        expect(p.open['jar_1'], isFalse);
+      });
+
+      accountTest('stays open when the late close of an older one arrives',
+          (w, p) async {
+        final a = await stoppedOffline(w, p);
+        p.holds = true;
+        a.firestore.online();
+        await w.wait(const Duration(seconds: 31));
+        expect(p.held, hasLength(1));
+        p.holds = false;
+        await laterOn(w, 'dev_b');
+        expect(p.open['jar_1'], isTrue);
+        p.held.single.complete();
+        await w.wait(_aWhile);
+        expect(p.open['jar_1'], isTrue);
+      });
+
+      accountTest('keeps the songs fans have paid for when it pauses',
+          (w, p) async {
+        p.songs['jar_1'] = {'last_night': 1};
+        final a = await laterOn(w, 'dev_a');
+        expect(p.songs['jar_1'], isEmpty);
+        // The server counts them, and this device has not heard of them yet.
+        final paid = {
+          'sng_1': {'t': 700, 'c': 1, 's': 'q'},
+        };
+        p.songs['jar_1'] = paid;
+        for (final open in [false, true]) {
+          a.controller.setRequestsOpen(open);
+          await w.wait();
+          expect(p.open['jar_1'], open);
+          expect(p.songs['jar_1'], paid);
+        }
+      });
+    });
+
     accountTest('12 hours later the page has closed by itself', (w, p) async {
       final a = await w.device('dev_a');
       await a.store.savePageToClose((

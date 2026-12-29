@@ -428,6 +428,9 @@ class TipPages {
   /// The set that reset the page last.
   final resetBy = <String, String>{};
 
+  /// The songs fans have asked for, by page.
+  final songs = <String, Map<String, dynamic>>{};
+
   final heard = <Map<String, dynamic>>[];
 
   /// Calls that did not reach the server.
@@ -465,7 +468,12 @@ class TipPages {
             when last != null && _start(last) > _start(set)) {
           return const {};
         }
-        if (args['resetBy'] case final String set) resetBy[page] = set;
+        final reset = args['resetBy'] as String?;
+        if (args['queue'] case final Map<String, dynamic> queue
+            when reset == null || reset != last) {
+          songs[page] = {...queue};
+        }
+        if (reset != null) resetBy[page] = reset;
         if (args['open'] case final bool said) open[page] = said;
         return const {};
       };
