@@ -278,6 +278,7 @@ class CloudMigrator {
       'updatedAtMs': now,
     }, SetOptions(merge: true));
 
+    final history = _local.historyMark(band.id);
     await _commitChunked(_db, [
       for (final session in _local.readSessionHistory(band.id))
         (batch) => batch.set(bandDoc.collection('sessions').doc(session.id),
@@ -310,6 +311,7 @@ class CloudMigrator {
       // cloud profile's cache under the same band id — so nothing breaks
       // on this device, and the user can re-enter it to sync elsewhere.
     }
+    await _local.noteInAccount(uid, band.id, history: history);
   }
 
   Future<void> _awaitPendingWrites() async {
