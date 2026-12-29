@@ -662,6 +662,19 @@ class LaterCards extends Notifier<int> {
     return local.readSetsEnded() > later.sets;
   }
 
+  /// Whether [card], which waits for the first set, is shown now. After a "Not
+  /// now" it comes back once, not before the third set has ended.
+  bool showsOnceMore(String card) {
+    final local = ref.read(localStoreProvider);
+    final sets = local.readSetsEnded();
+    final later = local.readLater(card);
+    return switch (later.times) {
+      0 => sets >= 1,
+      1 => sets >= 3 && sets > later.sets,
+      _ => false,
+    };
+  }
+
   Future<void> later(String card) async {
     await ref.read(localStoreProvider).noteLater(card);
     state++;

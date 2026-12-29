@@ -488,7 +488,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             LtRow(
               icon: Icons.notifications_active_outlined,
               title: s.t('settings.notifications.row_title'),
-              subtitle: s.t('settings.notifications.row_subtitle'),
+              subtitle: s.t(ref.watch(newFlowProvider)
+                  ? 'start.notify.row'
+                  : 'settings.notifications.row_subtitle'),
               chevron: true,
               onTap: () => Navigator.of(context).push(
                 RootBoundRoute(

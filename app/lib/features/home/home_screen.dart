@@ -328,7 +328,7 @@ class _MobileHome extends StatelessWidget {
                   const HomeStepCard(),
                   const StripeCleanUpCard(),
                   const _ReprintNoticeCard(),
-                  const PushNudgeAfterSteps(),
+                  const PushNudgeWithoutSteps(),
                   if (goalCard case final card?) ...[
                     const SizedBox(height: 14),
                     card,
