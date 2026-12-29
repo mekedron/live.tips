@@ -11,6 +11,7 @@ import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
+import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/state/providers.dart';
@@ -132,15 +133,18 @@ void main() {
     await settle(tester);
   }
 
-  Future<void> openKeyScreen(WidgetTester tester) async {
-    unawaited(tester.state<NavigatorState>(find.byType(Navigator).first).push(
-        MaterialPageRoute<void>(builder: (_) => const StripeKeyScreen())));
+  Future<void> openKeyScreen(WidgetTester tester,
+      [Widget screen = const StripeKeyScreen()]) async {
+    unawaited(tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(MaterialPageRoute<void>(builder: (_) => screen)));
     await settle(tester);
   }
 
-  Future<void> replace(WidgetTester tester, _Scene s) async {
+  Future<void> replace(WidgetTester tester, _Scene s,
+      [Widget screen = const StripeKeyScreen()]) async {
     await show(tester, s.device);
-    await openKeyScreen(tester);
+    await openKeyScreen(tester, screen);
     await tester.enterText(find.byType(TextField).first, newKey);
     await tester.pump();
     await tester.tap(find.byType(LtPrimaryButton).last);
@@ -323,6 +327,103 @@ void main() {
       expect(s.device.local.readStripeLeftovers(), isEmpty);
     });
 
+    testWidgets('a song that is getting its link with the old key ends up with '
+        'one of the new account', (tester) async {
+      final s = await scene(tester);
+      final repo = s.device.container.read(accountDataRepositoryProvider);
+      final app = s.device.container.read(appStateProvider.notifier);
+      final gate = Completer<void>();
+      await tester.runAsync(() async {
+        await app.saveSongRequests(
+            repo,
+            band,
+            songs(s.song).copyWith(songs: [
+              songs(s.song).songs.single.copyWith(stripe: null),
+            ]));
+        s.w.stripe.onRequest = (path) =>
+            path == 'prices' && s.w.stripe.requests.last.key == oldKey
+                ? gate.future
+                : Future.value();
+        unawaited(s.device.stripe.followTipLink(repo, band));
+        await pumpEventQueue(times: 200);
+      });
+      await replace(tester, s);
+      gate.complete();
+      await settle(tester);
+      await settle(tester);
+      expectInB(s);
+      // The first song link: the test took it away before the start.
+      expect(s.linksOn.difference({s.song}), s.fans.links.values.toSet());
+      expect(cleanUp, findsNothing);
+    });
+
+    testWidgets('the fan page takes the tip link and not the songs: no list '
+        'until it has them', (tester) async {
+      final s = await scene(tester);
+      s.fans.songsFail = true;
+      await replace(tester, s);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expect(cleanUp, findsNothing);
+      await restart(tester, s);
+      expect(cleanUp, findsNothing);
+      expect(s.fans.links['sng_1'], s.song);
+
+      s.fans.songsFail = false;
+      await restart(tester, s);
+      expectInB(s);
+      expectListed(s);
+      expect(s.fans.deadEnds, isEmpty);
+    });
+
+    testWidgets('a fan page that is gone holds nothing up', (tester) async {
+      final s = await scene(tester);
+      s.fans.refuses = 'not-found';
+      await replace(tester, s);
+      expect(s.linksOn, isNot(contains(s.tip)));
+      expect(s.linksOn, isNot(contains(s.song)));
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('closed between the new key and the new link: the next start '
+        'gives the band the link, and lists the old ones', (tester) async {
+      final s = await scene(tester);
+      // The key is saved, and then nothing more.
+      final secure = s.device.secure;
+      secure.beforeWrite = (base) {
+        secure.values['${base}_$band'] = newKey;
+        return Completer<void>().future;
+      };
+      await replace(tester, s);
+      expect(s.device.secure.values.values, contains(newKey));
+      expect(s.device.local.readTipJar(band)!.paymentLinkId, s.tip);
+
+      // Stripe does not answer at the first start.
+      s.w.stripe.onRequest = (_) => throw http.ClientException('offline');
+      await restart(tester, s);
+      expect(cleanUp, findsNothing);
+      s.w.stripe.onRequest = null;
+      await restart(tester, s);
+      expectInB(s);
+      expectListed(s);
+      expect(s.linksOn, hasLength(4));
+    });
+
+    testWidgets('an account has the band, too, and the artist leaves the page: '
+        'the old tip link goes off all the same', (tester) async {
+      final s = await scene(tester);
+      await tester.runAsync(
+          () => s.device.local.noteStripeKeyBand(StripeWorld.uid, band));
+      final hangs = Completer<void>();
+      s.fans.hangs = hangs.future;
+      await replace(tester, s);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await settle(tester);
+      hangs.complete();
+      await settle(tester);
+      expect(s.linksOn, isNot(contains(s.tip)));
+      expect(s.linksOn, contains(s.song));
+    });
+
     testWidgets('an account has the band, too: its song link stays on, and '
         'there is no list', (tester) async {
       final s = await scene(tester);
@@ -382,6 +483,39 @@ void main() {
         expect(cleanUp, findsNothing);
       });
     }
+  });
+
+  group('the first setup, for a band that lost its key:', () {
+    Future<_Scene> restored(WidgetTester tester, String account) async {
+      final s = await scene(tester, account: account);
+      await tester.runAsync(() async {
+        await s.device.secure.deleteApiKey(band);
+        s.device =
+            await start(s.w, s.fans, s.device.local, s.device.secure.values);
+      });
+      expect(s.device.app.apiKey, isNull);
+      await replace(tester, s, const ConnectScreen());
+      await settle(tester);
+      return s;
+    }
+
+    testWidgets('a key of another Stripe account: the old links are listed',
+        (tester) async {
+      final s = await restored(tester, 'B');
+      expectInB(s);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expectListed(s);
+    });
+
+    testWidgets('a key of the same one: the song keeps its link, and the old '
+        'tip link goes off', (tester) async {
+      final s = await restored(tester, 'A');
+      final tip = s.device.app.tipJar!.paymentLinkId;
+      expect(tip, isNot(s.tip));
+      expect(s.linksOn, {s.song, tip});
+      expect(s.fans.deadEnds, isEmpty);
+      expect(cleanUp, findsNothing);
+    });
   });
 
   testWidgets('a disconnect names a song link that the key cannot find',
@@ -496,6 +630,95 @@ void main() {
       });
     }
 
+    group('the fan page does not answer, and then', () {
+      /// The phone has moved the band to B, but still has the key of A.
+      Future<(_Scene, StripeDevice)> stuck() async {
+        final s = await account();
+        s.fans.offline = true;
+        await expectLater(moves(s), throwsA(anything));
+        await pumpEventQueue(times: 200);
+        final laptop = await s.w.device();
+        await laptop.container
+            .read(appStateProvider.notifier)
+            .switchAccount(band);
+        await pumpEventQueue(times: 200);
+        return (s, laptop);
+      }
+
+      Future<void> looks(_Scene s) async {
+        await pumpEventQueue(times: 200);
+        s.fans.offline = false;
+        await s.device.stripe.forgetDeletedBands();
+        await s.device.stripe.check();
+        await pumpEventQueue(times: 300);
+      }
+
+      Set<String> listed(_Scene s) => {
+            for (final kept in s.device.local.readStripeLeftovers())
+              for (final link in kept.left.linkList) link.id,
+          };
+
+      for (final withKey in [true, false]) {
+        for (final refused in [true, false]) {
+          test(
+              'a laptop ${withKey ? 'with the new key' : 'without a key'} '
+              'disconnects: the band stays disconnected, and the old links are '
+              '${refused ? 'listed' : 'off'}', () async {
+            final (s, laptop) = await stuck();
+            if (withKey) {
+              await laptop.stripe.connect(newKey, draft: StripeDevice.draft);
+            }
+            await laptop.stripe.disconnect(band);
+            if (refused) s.w.stripe.keys.remove(oldKey);
+            await looks(s);
+            final server = (await s.w.bandDoc().get()).data()!;
+            expect(server['stripeConnection'], isNull);
+            expect(server['tipJar'], isNull);
+            expect(s.linksOn, refused ? {s.tip, s.song} : isEmpty);
+            expect(listed(s), refused ? {s.tip, s.song} : isEmpty);
+          });
+        }
+      }
+
+      for (final refused in [true, false]) {
+        test(
+            'a laptop deletes the profile: the old links are '
+            '${refused ? 'listed' : 'off'}', () async {
+          final (s, _) = await stuck();
+          await s.w.bandDoc().delete();
+          if (refused) s.w.stripe.keys.remove(oldKey);
+          await looks(s);
+          expect(s.linksOn.intersection({s.tip, s.song}),
+              refused ? {s.tip, s.song} : isEmpty);
+          expect(listed(s), refused ? {s.tip, s.song} : isEmpty);
+          expect(await s.device.key, isNull);
+        });
+      }
+
+      test('a laptop disconnects, and the artist connects on the phone before '
+          'it looks: the old links are off', () async {
+        final (s, laptop) = await stuck();
+        await laptop.stripe.disconnect(band);
+        await pumpEventQueue(times: 200);
+        s.fans.offline = false;
+        await moves(s);
+        await pumpEventQueue(times: 300);
+        expect(s.linksOn.intersection({s.tip, s.song}), isEmpty);
+        expect(s.device.app.tipJar, isNotNull);
+        expect(s.linksOn, contains(s.device.app.tipJar!.paymentLinkId));
+      });
+
+      test('a laptop sends the phone the new key: the old links are off',
+          () async {
+        final (s, _) = await stuck();
+        s.fans.offline = false;
+        await s.device.stripe.receive(band, newKey, transfer: 'tr_1');
+        await pumpEventQueue(times: 300);
+        expect(await s.device.key, newKey);
+        expect(s.linksOn.intersection({s.tip, s.song}), isEmpty);
+      });
+    });
+
     test('the fan page does not answer, and then the artist disconnects: the '
         'old links are in the list', () async {
       final s = await account();
@@ -547,6 +770,9 @@ class _FanPage {
   Map<String, String> links = {};
   bool offline = false;
   String? refuses;
+
+  /// Only the call with the songs fails.
+  bool songsFail = false;
   Future<void>? hangs;
 
   /// Links that were off while the page showed them.
@@ -564,6 +790,9 @@ class _FanPage {
     if (offline) throw http.ClientException('offline');
     if (refuses case final code?) throw FakeFunctionsException(code);
     await hangs;
+    if (songsFail && args['config'] != null) {
+      throw http.ClientException('offline');
+    }
     if (args['profile'] case final Map profile) {
       final link = _id((profile['methods'] as Map)['stripeUrl']);
       links.remove('tips');

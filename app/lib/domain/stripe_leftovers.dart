@@ -1,3 +1,5 @@
+import 'tip_jar.dart';
+
 /// A payment link of a band that still takes money.
 class StripeLeftLink {
   const StripeLeftLink(this.id, {this.song});
@@ -132,7 +134,7 @@ class UnconfirmedLeaving {
     this.connectedAtMs,
     this.tipLinkOff = false,
     this.connectingAgain = false,
-    this.changesAccount = false,
+    this.newLink,
   });
 
   final StripeLeaving leaving;
@@ -168,10 +170,10 @@ class UnconfirmedLeaving {
   /// artist does, on Home.
   final bool connectingAgain;
 
-  /// The band goes on with a key of another Stripe account. A version that does
-  /// not know this takes it for a disconnect, and shows the list as soon as the
-  /// band has another tip link.
-  final bool changesAccount;
+  /// The band goes on with a key of another Stripe account and this tip link. A
+  /// version that does not know this takes it for a disconnect, and shows the
+  /// list as soon as the band has another tip link.
+  final TipJar? newLink;
 
   /// What this device's key can still remove at Stripe. Empty without a key.
   final List<String> endpointIds;
@@ -193,7 +195,7 @@ class UnconfirmedLeaving {
         connectedAtMs: connectedAtMs,
         tipLinkOff: tipLinkOff ?? this.tipLinkOff,
         connectingAgain: connectingAgain ?? this.connectingAgain,
-        changesAccount: changesAccount,
+        newLink: newLink,
       );
 
   factory UnconfirmedLeaving.fromJson(Map<String, dynamic> json) =>
@@ -207,7 +209,10 @@ class UnconfirmedLeaving {
         connectedAtMs: (json['connectedAtMs'] as num?)?.toInt(),
         tipLinkOff: json['tipLinkOff'] == true,
         connectingAgain: json['connectingAgain'] == true,
-        changesAccount: json['changesAccount'] == true,
+        newLink: switch (json['newLink']) {
+          final Map<String, dynamic> link => TipJar.fromJson(link),
+          _ => null,
+        },
       );
 
   Map<String, dynamic> toJson() => {
@@ -220,7 +225,7 @@ class UnconfirmedLeaving {
         'connectedAtMs': ?connectedAtMs,
         if (tipLinkOff) 'tipLinkOff': true,
         if (connectingAgain) 'connectingAgain': true,
-        if (changesAccount) 'changesAccount': true,
+        'newLink': ?newLink?.toJson(),
       };
 }
 

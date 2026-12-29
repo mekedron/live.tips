@@ -8,6 +8,7 @@ import '../data/local_store.dart';
 import '../data/repository/account_data_repository.dart';
 import '../data/stripe/stripe_clean_up.dart';
 import '../domain/stripe_leftovers.dart';
+import '../domain/tip_jar.dart';
 import 'auth_providers.dart';
 import 'providers.dart';
 import 'stripe_key_controller.dart';
@@ -56,7 +57,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     for (final kept in _local.readStripeLeftovers()) {
       if (!_isLocalDisconnect(kept) || !_held.add(kept.id)) continue;
       try {
-        final left = kept.unconfirmed!.changesAccount
+        final left = kept.unconfirmed!.newLink != null
             ? await _finishChange(kept)
             : await _finishDisconnect(kept);
         if (!ref.mounted) return;
@@ -86,12 +87,13 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     // Another account may be open.
     final repo =
         LocalStoreRepository(_local, () => ref.read(secureStoreProvider));
-    // Closed before the band had its new link: it works with the old one.
-    if (repo.readTipJar(mark.bandId)?.paymentLinkId == kept.id) {
+    final keys = ref.read(stripeKeyProvider.notifier);
+    if (!await keys.takesNewLink(repo, mark.bandId, mark.newLink!,
+        replaces: kept.id)) {
+      // Closed before the new key was saved: the band goes on as it was.
       return const StripeLeftovers(bandName: '');
     }
-    final shown = await ref.read(stripeKeyProvider.notifier).followTipLink(
-        repo, mark.bandId,
+    final shown = await keys.followTipLink(repo, mark.bandId,
         gone: [for (final link in kept.left.linkList) link.id]);
     return shown || mark.agedAt(DateTime.now()) ? kept.left : null;
   }
@@ -252,11 +254,11 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// saves everything there is, so that a lost answer or a closed app does not
   /// lose it. [confirm], [refused] or [unclear] follows. When the app
   /// [resumes] a disconnect, it stays known that the artist connects again.
-  /// With [changesAccount] a band without an account gets a key of another
-  /// Stripe account.
+  /// With [newLink] a band without an account gets a key of another Stripe
+  /// account, and this tip link.
   Future<StripeLeavingAttempt> begin(
       StripeLeaving leaving, List<StripeCleanUp> cleanUps,
-      {bool resumes = false, bool changesAccount = false}) async {
+      {bool resumes = false, TipJar? newLink}) async {
     // Without an account a list belongs to whoever has the device.
     final local = leaving != StripeLeaving.account &&
         ref.read(accountDataRepositoryProvider) is LocalStoreRepository;
@@ -277,7 +279,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
                 off.contains(cleanUp.id),
             connectingAgain:
                 resumes && isConnectingAgain(uid!, cleanUp.bandId),
-            changesAccount: changesAccount),
+            newLink: newLink),
     ];
     final ids = {for (final kept in next) kept.id};
     final attempt = StripeLeavingAttempt._(uid, leaving, own, ids, [
@@ -293,7 +295,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
           StripeLeaving leaving, int? atMs,
           {bool tipLinkOff = false,
           bool connectingAgain = false,
-          bool changesAccount = false}) =>
+          TipJar? newLink}) =>
       KeptLeftovers(
         cleanUp.id,
         cleanUp.all,
@@ -307,7 +309,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
           atMs: atMs,
           tipLinkOff: tipLinkOff,
           connectingAgain: connectingAgain,
-          changesAccount: changesAccount,
+          newLink: newLink,
         ),
       );
 

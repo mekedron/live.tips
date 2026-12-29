@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
-import '../../data/stripe/stripe_clean_up.dart';
 import '../../data/stripe/stripe_client.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
@@ -71,7 +70,6 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     // Stripe has answered.
     final app = ref.read(appStateProvider);
     final repo = ref.read(accountDataRepositoryProvider);
-    final notifier = ref.read(appStateProvider.notifier);
     final keys = ref.read(stripeKeyProvider.notifier);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
     final bandId = app.accountId;
@@ -92,79 +90,9 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         return;
       }
 
-      // The band's links stay in use when the new key is of the same Stripe
-      // account, except the tip link. Otherwise all of them go.
-      final jarNow = repo.readTipJar(bandId);
-      final oldLink =
-          jarNow == null || jarNow.isDemo ? null : jarNow.paymentLinkId;
-      final draft = tipPageDraft(context.s, app);
-      final leaves =
-          oldLink != null && !await StripeRequests(probe).linkVisible(oldLink);
-
-      // Build the link with the new key BEFORE mutating any state — a failure
-      // here leaves the band exactly as it was. Details come from what's
-      // already configured (Account details), never re-asked here.
-      final jar = await StripeRequests(probe).createTipJar(
-        currency: draft.currency,
-        displayName: draft.displayName,
-        thankYouMessage: draft.thankYouMessage,
-      );
-      final songLinks = [
-        ...repo.readBandSettings(bandId).songRequests.stripeLinkTargets.keys,
-      ];
-      final StripeCleanUp? old;
-      try {
-        if (!notifier.hasBand(repo, bandId)) throw const BandGone();
-        // Only the old key can switch the links of its account off. What may
-        // stay on is saved before the new one takes its place.
-        old = leaves ? await keys.cleanUpFor(bandId, data: repo) : null;
-        if (old != null && !old.all.isEmpty) {
-          attempt = await leftovers.begin(StripeLeaving.disconnect, [old],
-              changesAccount: true);
-        } else if (oldLink != null && !leaves) {
-          await keys.replacesTipLink(bandId, oldLink);
-        }
-        await notifier.connect(repo, bandId, key);
-        if (!await notifier.setTipJar(repo, bandId, jar)) {
-          throw const BandGone();
-        }
-      } catch (e) {
-        // Unless the band has it, and only its name could not be saved.
-        if (repo.readTipJar(bandId)?.paymentLinkId != jar.paymentLinkId) {
-          await StripeRequests(probe).retireOrphan(jar);
-          // The deletion of the band has a list of its own.
-          if (attempt != null && e is! BandGone) {
-            await leftovers.refused(attempt, ask: false);
-          }
-        }
-        rethrow;
-      }
-
-      // Re-point the connected-mode tip page's card button at the new link,
-      // before the old one goes.
-      final shown = await keys.followTipLink(repo, bandId,
-          gone: leaves ? songLinks : const []);
-
-      // While the page may show the old links they stay on. The list follows
-      // once it has the new ones ([StripeLeftoversNotifier.show]).
-      if (attempt != null && shown) {
-        await leftovers.narrow(attempt, await old!.runAfterwards());
-        await leftovers.confirm(attempt);
-      } else {
-        old?.requests?.close();
-      }
-      if (leaves && attempt == null && shown && app.apiKey != null) {
-        // An account has the band, too, and may use the same links: best
-        // effort for the tip link, and no list.
-        final oldClient = StripeClient(app.apiKey!,
-            httpClient: ref.read(stripeHttpClientProvider)());
-        try {
-          await StripeRequests(oldClient).deactivatePaymentLink(oldLink);
-        } catch (_) {
-        } finally {
-          oldClient.close();
-        }
-      }
+      attempt = await keys.connectWithoutAccount(
+          StripeRequests(probe), repo, bandId, key,
+          draft: tipPageDraft(context.s, app));
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
