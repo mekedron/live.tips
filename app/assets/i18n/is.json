@@ -410,7 +410,7 @@
   "settings.relay_method.label_mobilepay": "MobilePay Box",
   "settings.relay_method.label_monzo": "Monzo.me-hlekkur",
   "settings.relay_method.label_revolut": "Revolut-notandanafn",
-  "settings.relay_method.left_online_body": "live.tips getur ekki tekið þjórfjársíðuna þína af netinu úr þessu forriti. Ef þú fjarlægir {method} hér verður síðan áfram á netinu með {method} og QR-inn hennar opnar hana enn.",
+  "settings.relay_method.left_online_body": "live.tips getur ekki breytt þjórfjársíðunni þinni úr þessu forriti. Ef þú fjarlægir {method} hér verður síðan áfram á netinu með {method} og QR-inn hennar opnar hana enn. Eftir það geturðu ekki reynt aftur úr forritinu.",
   "settings.relay_method.left_online_confirm": "Fjarlægja samt hér",
   "settings.relay_method.left_online_snack": "{method} fjarlægt hér. Þjórfjársíðan þín er enn á netinu.",
   "settings.relay_method.left_online_title": "Þjórfjársíðan þín verður áfram á netinu",

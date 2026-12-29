@@ -410,7 +410,7 @@
   "settings.relay_method.label_mobilepay": "MobilePay Box",
   "settings.relay_method.label_monzo": "Ссылка Monzo.me",
   "settings.relay_method.label_revolut": "Имя пользователя Revolut",
-  "settings.relay_method.left_online_body": "live.tips не может отключить вашу страницу чаевых из этого приложения. Если удалить {method} здесь, страница останется в интернете вместе с вашим {method}, и её QR по-прежнему будет её открывать.",
+  "settings.relay_method.left_online_body": "live.tips не может изменить вашу страницу чаевых из этого приложения. Если удалить {method} здесь, страница останется в интернете вместе с вашим {method}, и её QR по-прежнему будет её открывать. После этого попробовать ещё раз из приложения не получится.",
   "settings.relay_method.left_online_confirm": "Всё равно удалить здесь",
   "settings.relay_method.left_online_snack": "{method} удалён здесь. Ваша страница чаевых всё ещё в интернете.",
   "settings.relay_method.left_online_title": "Ваша страница чаевых останется в интернете",

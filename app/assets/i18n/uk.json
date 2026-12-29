@@ -410,7 +410,7 @@
   "settings.relay_method.label_mobilepay": "MobilePay Box",
   "settings.relay_method.label_monzo": "Посилання Monzo.me",
   "settings.relay_method.label_revolut": "Ім’я користувача Revolut",
-  "settings.relay_method.left_online_body": "live.tips не може відключити вашу сторінку чайових із цього застосунку. Якщо видалити {method} тут, сторінка залишиться в інтернеті разом із вашим {method}, і її QR і далі її відкриватиме.",
+  "settings.relay_method.left_online_body": "live.tips не може змінити вашу сторінку чайових із цього застосунку. Якщо видалити {method} тут, сторінка залишиться в інтернеті разом із вашим {method}, і її QR і далі її відкриватиме. Після цього спробувати ще раз із застосунку не вийде.",
   "settings.relay_method.left_online_confirm": "Усе одно видалити тут",
   "settings.relay_method.left_online_snack": "{method} видалено тут. Ваша сторінка чайових досі в інтернеті.",
   "settings.relay_method.left_online_title": "Ваша сторінка чайових залишиться в інтернеті",

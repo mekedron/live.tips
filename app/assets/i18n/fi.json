@@ -395,7 +395,7 @@
   "settings.relay_method.label_mobilepay": "MobilePay Box",
   "settings.relay_method.label_monzo": "Monzo.me-linkki",
   "settings.relay_method.label_revolut": "Revolut-käyttäjänimi",
-  "settings.relay_method.left_online_body": "live.tips ei voi poistaa tippisivuasi verkosta tästä sovelluksesta. Jos poistat maksutavan {method} täältä, sivu jää verkkoon ja näyttää sen yhä, ja sivun QR avaa sen edelleen.",
+  "settings.relay_method.left_online_body": "live.tips ei voi muuttaa tippisivuasi tästä sovelluksesta. Jos poistat maksutavan {method} täältä, sivu jää verkkoon ja näyttää sen yhä, ja sivun QR avaa sen edelleen. Sen jälkeen et voi yrittää uudelleen sovelluksesta.",
   "settings.relay_method.left_online_confirm": "Poista täältä silti",
   "settings.relay_method.left_online_snack": "{method} poistettu täältä. Tippisivusi on yhä verkossa.",
   "settings.relay_method.left_online_title": "Tippisivusi jää verkkoon",

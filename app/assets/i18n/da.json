@@ -410,7 +410,7 @@
   "settings.relay_method.label_mobilepay": "MobilePay Box",
   "settings.relay_method.label_monzo": "Monzo.me-link",
   "settings.relay_method.label_revolut": "Revolut-brugernavn",
-  "settings.relay_method.left_online_body": "live.tips kan ikke tage din drikkepengeside offline fra denne app. Hvis du fjerner {method} her, forbliver siden online med dit {method}, og dens QR åbner den stadig.",
+  "settings.relay_method.left_online_body": "live.tips kan ikke ændre din drikkepengeside fra denne app. Hvis du fjerner {method} her, forbliver siden online med dit {method}, og dens QR åbner den stadig. Derefter kan du ikke prøve igen fra appen.",
   "settings.relay_method.left_online_confirm": "Fjern her alligevel",
   "settings.relay_method.left_online_snack": "{method} fjernet her. Din drikkepengeside er stadig online.",
   "settings.relay_method.left_online_title": "Din drikkepengeside forbliver online",

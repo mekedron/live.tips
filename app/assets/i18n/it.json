@@ -395,7 +395,7 @@
   "settings.relay_method.label_mobilepay": "Box MobilePay",
   "settings.relay_method.label_monzo": "Link Monzo.me",
   "settings.relay_method.label_revolut": "Username Revolut",
-  "settings.relay_method.left_online_body": "live.tips non può mettere offline la tua pagina delle mance da questa app. Se rimuovi {method} qui, la pagina resta online con il tuo {method} e il suo QR continua ad aprirla.",
+  "settings.relay_method.left_online_body": "live.tips non può modificare la tua pagina delle mance da questa app. Se rimuovi {method} qui, la pagina resta online con il tuo {method} e il suo QR continua ad aprirla. Dopo non potrai riprovare dall'app.",
   "settings.relay_method.left_online_confirm": "Rimuovi qui comunque",
   "settings.relay_method.left_online_snack": "{method} rimosso qui. La tua pagina delle mance è ancora online.",
   "settings.relay_method.left_online_title": "La tua pagina delle mance resta online",

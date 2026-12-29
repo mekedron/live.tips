@@ -410,7 +410,7 @@
   "settings.relay_method.label_mobilepay": "MobilePay-boks",
   "settings.relay_method.label_monzo": "Monzo.me-lenke",
   "settings.relay_method.label_revolut": "Revolut-brukernavn",
-  "settings.relay_method.left_online_body": "live.tips kan ikke ta tipssiden din av nett fra denne appen. Hvis du fjerner {method} her, forblir siden på nett med din {method}, og QR-en dens åpner den fortsatt.",
+  "settings.relay_method.left_online_body": "live.tips kan ikke endre tipssiden din fra denne appen. Hvis du fjerner {method} her, forblir siden på nett med din {method}, og QR-en dens åpner den fortsatt. Etter det kan du ikke prøve igjen fra appen.",
   "settings.relay_method.left_online_confirm": "Fjern her likevel",
   "settings.relay_method.left_online_snack": "{method} fjernet her. Tipssiden din er fortsatt på nett.",
   "settings.relay_method.left_online_title": "Tipssiden din forblir på nett",

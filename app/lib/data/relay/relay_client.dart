@@ -264,9 +264,12 @@ class RelayClient {
   /// [suggestedAmounts] travel beside the profile, where a server that does
   /// not know them yet ignores them. Left out, the page keeps what it has; one
   /// that returns null takes the page back to the usual amounts.
+  ///
+  /// Without a [secret] the server does it only for the account that owns the
+  /// jar.
   Future<void> updateJar({
     required RelayJar jar,
-    required String secret,
+    required String? secret,
     required String artistName,
     String? message,
     TipJar? stripeLink,
@@ -274,7 +277,7 @@ class RelayClient {
   }) async {
     await _send('updateJarProfile', {
       'jarId': jar.jarId,
-      'secret': secret,
+      'secret': ?secret,
       'profile': _profile(
         artistName: _clampName(artistName),
         message: _clampMessage(message),

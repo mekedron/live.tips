@@ -58,7 +58,7 @@ Map<TipMethod, String?> _valuesAfter(
 bool _noneSet(Map<TipMethod, String?> values) =>
     values.values.every((v) => v == null || v.isEmpty);
 
-/// The server does not let this app take the tip page offline.
+/// The server does not let this app change the tip page, now or later.
 class TipPageOutOfReach implements Exception {
   const TipPageOutOfReach();
 }
@@ -68,9 +68,10 @@ class TipPageOutOfReach implements Exception {
 /// with [retires] loses it with the last. Returns the text that says what
 /// happened, `settings.relay_method.*`.
 ///
-/// The band keeps a page that could not be deleted, because it can still be
-/// online. Throws [TipPageOutOfReach] when the server refuses the deletion;
-/// with [leavesPage] the band then loses the page all the same.
+/// A method goes only when the server took it off the page: on every error the
+/// band keeps it, because fans can still see it. Throws [TipPageOutOfReach]
+/// when the server refuses that for good; with [leavesPage] the method then
+/// goes from the app alone.
 ///
 /// [app] and [repo] are the ones the artist was looking at: another band can be
 /// open when the artist or the server has answered.
@@ -87,6 +88,7 @@ Future<String> changeRelayMethod(
   final notifier = ref.read(appStateProvider.notifier);
   final jar = app.relayJar;
   final client = ref.read(relayClientProvider);
+  final secure = ref.read(secureStoreProvider);
   final message = app.activeAccount?.thankYouMessage ??
       ref.context.s.t('settings.account_details.default_thanks');
   if (jar == null && ref.read(accountsDirectoryProvider).active.isLocal) {
@@ -96,9 +98,37 @@ Future<String> changeRelayMethod(
       .read(stripeKeyProvider.notifier)
       .changeTipPage(repo, app.accountId, (page, secret, link) async {
     final values = _valuesAfter(page, method, value);
+
+    /// Whether fans no longer see the method, now that the server got [send].
+    Future<bool> takenOff(String? secret, Future<void> Function() send) async {
+      try {
+        await send();
+        return true;
+      } on RelayApiException catch (e) {
+        if (e.isNotFound) return true;
+        if (e.code != 'permission-denied') rethrow;
+        // Storage that could not be read may give the secret the next time. It
+        // throws here, or it can be read again by now.
+        if (secret == null &&
+            await secure.readRelaySecret(app.accountId) != null) {
+          rethrow;
+        }
+        if (!leavesPage) throw const TipPageOutOfReach();
+        return false;
+      }
+    }
+
+    Future<bool> deleted(RelayJar page, String? secret) => takenOff(
+        secret, () => client.deleteJar(jarId: page.jarId, secret: secret));
+
     if (page == null) {
-      // Removed on another device meanwhile.
-      if (value == null) return 'disconnected_snack';
+      if (value == null) {
+        // The band lost its page on another device, which can have left it
+        // online.
+        final gone =
+            jar == null || await deleted(jar, secret ?? app.relaySecret);
+        return gone ? 'disconnected_snack' : 'left_online_snack';
+      }
       // First tip-page method for this band: register a fresh jar. Name,
       // currency and message ride along from what's already configured.
       final result = await client.createJar(
@@ -123,19 +153,9 @@ Future<String> changeRelayMethod(
     }
     // Only what the artist was asked about: another method can have come.
     if (retires && _noneSet(values)) {
-      var online = false;
-      try {
-        await client.deleteJar(jarId: page.jarId, secret: secret);
-      } on RelayApiException catch (e) {
-        if (e.code == 'permission-denied') {
-          if (!leavesPage) throw const TipPageOutOfReach();
-          online = true;
-        } else if (!e.isNotFound) {
-          rethrow;
-        }
-      }
+      final gone = await deleted(page, secret);
       await notifier.clearRelayJar(repo, app.accountId);
-      return online ? 'left_online_snack' : 'disconnected_snack';
+      return gone ? 'disconnected_snack' : 'left_online_snack';
     }
     // Build the jar explicitly so a cleared method becomes null (copyWith
     // can't null a field), then push the full profile to the relay.
@@ -150,15 +170,22 @@ Future<String> changeRelayMethod(
       monzoUsername: values[TipMethod.monzo],
       createdAtMs: page.createdAtMs,
     );
-    await client.updateJar(
-      jar: updated,
-      secret: secret!,
-      artistName: page.artistName,
-      message: page.message,
-      stripeLink: link,
-    );
+    Future<void> update() => client.updateJar(
+          jar: updated,
+          secret: secret,
+          artistName: page.artistName,
+          message: page.message,
+          stripeLink: link,
+        );
+    var changed = true;
+    if (value == null) {
+      changed = await takenOff(secret, update);
+    } else {
+      await update();
+    }
     await answeredSoon(
         notifier.updateRelayJarLocal(repo, app.accountId, updated));
+    if (!changed) return 'left_online_snack';
     return value == null ? 'method_removed_snack' : 'method_saved_snack';
   }, followsLink: true);
 }
@@ -168,6 +195,10 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
   bool _busy = false;
   bool _removing = false;
   String? _error;
+
+  /// The app as it was before a removal that did not happen. When the band has
+  /// lost its page since, on another device, the next try is about this one.
+  AppState? _unfinished;
 
   /// The band the field was filled from.
   late final String _bandId;
@@ -201,9 +232,15 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
     }
   }
 
+  /// [now], or [_unfinished] when there is something left to remove from it.
+  AppState _appToChange(AppState now) =>
+      now.accountId == _bandId && now.relayJar == null
+          ? _unfinished ?? now
+          : now;
+
   /// The field shows what the band has, after a removal that did not happen.
   void _showStored() {
-    final app = ref.read(appStateProvider);
+    final app = _appToChange(ref.read(appStateProvider));
     if (app.accountId != _bandId) return;
     _controller.text = _jarValue(app.relayJar, widget.method) ?? '';
   }
@@ -229,7 +266,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.of(context).pop(true),
-              child: Text(confirm),
+              child: Text(confirm, textAlign: TextAlign.center),
             ),
           ],
         ),
@@ -242,7 +279,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
     final s = context.s;
     final methodLabel = widget.method.l10nLabel(context);
     // Taken now: another band can be open when the server has answered.
-    final app = ref.read(appStateProvider);
+    final app = _appToChange(ref.read(appStateProvider));
     final repo = ref.read(accountDataRepositoryProvider);
     final jar = app.relayJar;
     if (app.accountId != _bandId) {
@@ -319,6 +356,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
         );
         if (!mounted) return;
         if (!leave) {
+          _unfinished = app;
           _showStored();
           return;
         }
@@ -327,14 +365,17 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       _finish(s.t('settings.relay_method.$done', {'method': methodLabel}));
     } on BandGone {
       // Deleted meanwhile, and its page with it.
-    } on RelayApiException catch (e) {
+    } catch (e) {
       // What the server says is for the log.
       debugPrint('tip page not changed: $e');
-      if (mounted) setState(() => _error = s.t('settings.error_server'));
-      if (mounted && value == null) _showStored();
-    } on RelayNetworkException {
-      if (mounted) setState(() => _error = s.t('stripe.error.no_connection'));
-      if (mounted && value == null) _showStored();
+      if (!mounted) return;
+      setState(() => _error = s.t(e is RelayNetworkException
+          ? 'stripe.error.no_connection'
+          : 'settings.error_server'));
+      if (value == null) {
+        _unfinished = app;
+        _showStored();
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -362,7 +403,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.lt;
-    final jar = ref.watch(appStateProvider).relayJar;
+    final jar = _appToChange(ref.watch(appStateProvider)).relayJar;
     final currentlySet = _jarValue(jar, widget.method) != null;
     // A pasted share link is shown monospace so a long URL stays readable;
     // Revolut takes a bare handle behind an `@` instead.

@@ -395,7 +395,7 @@
   "settings.relay_method.label_mobilepay": "MobilePay Box",
   "settings.relay_method.label_monzo": "Σύνδεσμος Monzo.me",
   "settings.relay_method.label_revolut": "Όνομα χρήστη Revolut",
-  "settings.relay_method.left_online_body": "Το live.tips δεν μπορεί να κλείσει τη σελίδα φιλοδωρημάτων σου από αυτή την εφαρμογή. Αν αφαιρέσεις εδώ το {method}, η σελίδα μένει online με το {method} σου και το QR της εξακολουθεί να την ανοίγει.",
+  "settings.relay_method.left_online_body": "Το live.tips δεν μπορεί να αλλάξει τη σελίδα φιλοδωρημάτων σου από αυτή την εφαρμογή. Αν αφαιρέσεις εδώ το {method}, η σελίδα μένει online με το {method} σου και το QR της εξακολουθεί να την ανοίγει. Μετά δεν θα μπορείς να δοκιμάσεις ξανά από την εφαρμογή.",
   "settings.relay_method.left_online_confirm": "Αφαίρεση εδώ έτσι κι αλλιώς",
   "settings.relay_method.left_online_snack": "Το {method} αφαιρέθηκε εδώ. Η σελίδα φιλοδωρημάτων σου είναι ακόμα online.",
   "settings.relay_method.left_online_title": "Η σελίδα φιλοδωρημάτων σου μένει online",

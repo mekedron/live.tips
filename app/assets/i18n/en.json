@@ -615,7 +615,7 @@
   "settings.relay_method.label_mobilepay": "MobilePay Box",
   "settings.relay_method.label_monzo": "Monzo.me link",
   "settings.relay_method.label_revolut": "Revolut username",
-  "settings.relay_method.left_online_body": "live.tips cannot take your tip page offline from this app. If you remove {method} here, the page stays online with your {method}, and its QR still opens it.",
+  "settings.relay_method.left_online_body": "live.tips cannot change your tip page from this app. If you remove {method} here, the page stays online with your {method}, and its QR still opens it. You cannot try again from the app after that.",
   "settings.relay_method.left_online_confirm": "Remove here anyway",
   "settings.relay_method.left_online_snack": "{method} removed here. Your tip page is still online.",
   "settings.relay_method.left_online_title": "Your tip page stays online",

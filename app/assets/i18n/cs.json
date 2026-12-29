@@ -410,7 +410,7 @@
   "settings.relay_method.label_mobilepay": "MobilePay Box",
   "settings.relay_method.label_monzo": "Odkaz Monzo.me",
   "settings.relay_method.label_revolut": "Uživatelské jméno Revolut",
-  "settings.relay_method.left_online_body": "live.tips nemůže z této aplikace stránku se spropitným vypnout. Když tady {method} odebereš, stránka zůstane online i s tvým {method} a její QR ji bude dál otevírat.",
+  "settings.relay_method.left_online_body": "live.tips nemůže z této aplikace tvoji stránku se spropitným změnit. Když tady {method} odebereš, stránka zůstane online i s tvým {method} a její QR ji bude dál otevírat. Potom už to z aplikace nepůjde zkusit znovu.",
   "settings.relay_method.left_online_confirm": "Přesto tady odebrat",
   "settings.relay_method.left_online_snack": "{method} tady odebráno. Tvoje stránka se spropitným je pořád online.",
   "settings.relay_method.left_online_title": "Stránka se spropitným zůstane online",
