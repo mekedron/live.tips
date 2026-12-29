@@ -2342,6 +2342,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// not saved for them any more, or removed again.
   final _leaving = <String>{};
 
+  /// Whether this device is leaving account [uid] right now. Its session may
+  /// take a few seconds to end, and until then the account looks signed in.
+  bool isLeaving(String uid) => _leaving.contains(uid);
+
   /// The server did delete account [uid]: the app leaves it like after a normal
   /// deletion. Not [deleted]: the artist signed this device out of it.
   Future<void> leaveAccount(String uid, {bool deleted = true}) async {

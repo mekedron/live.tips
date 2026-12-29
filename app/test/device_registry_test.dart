@@ -249,6 +249,38 @@ void main() {
     });
   });
 
+  test('two registrations at once: the late one takes nothing away', () async {
+    final db = FakeFirebaseFirestore();
+    final entry = db.doc('users/$_uid/devices/$_thisDevice');
+    final registry = DeviceRegistry(
+      db: db,
+      deviceId: _thisDevice,
+      describe: () async =>
+          const DeviceDescription(name: 'Phone', platform: 'ios'),
+      // It has seen that there is no entry. Now another one creates it.
+      accountExists: (_) async {
+        await entry.set({
+          'name': 'Phone',
+          'createdAtMs': 1,
+          'revoked': true,
+          'fcmToken': 'token',
+          'pushEnabled': true,
+          ...DeviceRegistry.stripeKeyFields(const {'band': 'abcd'}),
+        });
+        return true;
+      },
+    );
+    expect(await registry.register(_uid), DeviceEntry.written);
+    final data = (await entry.get()).data()!;
+    expect(data['fcmToken'], 'token');
+    expect(data['pushEnabled'], isTrue);
+    expect(data['stripeKeyBands'], ['band']);
+    expect(data['stripeKeyHints'], {'band': 'abcd'});
+    expect(data['createdAtMs'], 1);
+    expect(data['revoked'], isTrue);
+    expect(data['lastSeenAtMs'], greaterThan(1));
+  });
+
   test('a first registration declares itself un-revoked', () async {
     final db = FakeFirebaseFirestore();
     final registry = await _registry(db);
@@ -273,6 +305,14 @@ class _Ruled extends Fake implements FirebaseFirestore {
   @override
   CollectionReference<Map<String, dynamic>> collection(String path) =>
       _RuledDevices(this, db.collection(path));
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> handler,
+          {Duration timeout = const Duration(seconds: 30),
+          int maxAttempts = 5}) async =>
+      beingDeleted
+          ? throw _RuledDevice._refused
+          : await db.runTransaction(handler);
 }
 
 // ignore: subtype_of_sealed_class
