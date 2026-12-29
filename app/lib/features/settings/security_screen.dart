@@ -227,10 +227,14 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     // An account flip like any other: refused mid-session, by the same guard
     // switch/add/sign-out ask. Ending an artist's live set — permanently —
     // from a Settings tap is not an option.
-    if (!accountActionAllowed(context, ref,
-        sessionKey: 'settings.sign_in_methods.stop_session_delete')) {
-      return;
-    }
+    bool allowed() => accountActionAllowed(context, ref,
+        sessionKey: 'settings.sign_in_methods.stop_session_delete');
+    if (!allowed()) return;
+    String? openUid() => ref.read(authControllerProvider).user?.uid;
+    final uid = openUid();
+    // Asked again after every wait: the page stays for a moment when another
+    // account opens, and a set may start on another device.
+    bool sameAccount() => openUid() == uid;
     final word = s.t('settings.sign_in_methods.delete_word');
     final onServer = _keysOnServer();
     // Gathered now: the keys go with the account.
@@ -245,7 +249,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           keyHere: cleanUps.any((cleanUp) => cleanUp.possible),
           warning: deleteStripeWarning(context, cleanUps)),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || !sameAccount()) return;
+    if (!allowed()) return;
 
     setState(() => _busy = true);
     // Taken now: the change of the account closes this screen, and what is
@@ -260,8 +265,11 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           duration: const Duration(seconds: 10),
         ));
     final attempt = await leftovers.begin(StripeLeaving.account, cleanUps);
-    // Closed already, and nobody was asked.
-    if (!mounted) return leftovers.refused(attempt);
+    // Nobody was asked yet.
+    if (!mounted || !sameAccount() || !allowed()) {
+      if (mounted) setState(() => _busy = false);
+      return leftovers.refused(attempt);
+    }
     final List<String> stranded;
     final bool wasOpen;
     try {

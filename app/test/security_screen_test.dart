@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,12 +11,17 @@ import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/stripe_leftovers.dart';
+import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
 import 'package:live_tips/state/root_world.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/cloud_session_coordinator.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/session_coordinator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
 
@@ -173,10 +180,40 @@ class FakeAccountService extends AccountService {
   }
 }
 
+/// Holds back the save that comes right before the server is asked, as a slow
+/// disk does.
+class _SlowStore extends LocalStore {
+  _SlowStore(super.prefs);
+
+  Completer<void>? gate;
+  bool waiting = false;
+
+  @override
+  Future<void> replaceStripeLeftovers(
+      Set<String> ids, List<KeptLeftovers> next) async {
+    if (gate case final gate? when next.isNotEmpty) {
+      waiting = true;
+      await gate.future;
+    }
+    await super.replaceStripeLeftovers(ids, next);
+  }
+}
+
+/// A set on another device. Its lease runs out at [leaseUntilMs].
+ActiveSessionInfo _setElsewhere({int? leaseUntilMs}) =>
+    ActiveSessionInfo.fromData({
+      'active': true,
+      'bandId': 'band_1',
+      'sessionId': 'ses_1',
+      'leaderLeaseUntilMs': leaseUntilMs ??
+          DateTime.now().millisecondsSinceEpoch +
+              CloudSessionCoordinator.leaseMs,
+    })!;
+
 class _DeleteHarness {
   _DeleteHarness(this.store, this.secure, this.account);
 
-  final LocalStore store;
+  final _SlowStore store;
   final FakeSecureStore secure;
   final FakeAccountService account;
 }
@@ -185,9 +222,13 @@ class _DeleteHarness {
 /// a signed-in Google account that is ALSO the active profile, with a band and
 /// its Stripe key on the device — so "the device lets go of its copy" is a
 /// claim with something to let go of.
+///
+/// With [running], the sets on the artist's other devices, the page is opened
+/// over a first page, inside the guard that the app has around both.
 Future<_DeleteHarness> _pumpDelete(
   WidgetTester tester, {
   FakeAccountService? account,
+  Stream<ActiveSessionInfo?>? running,
 }) async {
   await tester.binding.setSurfaceSize(const Size(600, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -198,7 +239,8 @@ Future<_DeleteHarness> _pumpDelete(
     email: 'casey@example.com',
     providers: [AccountKind.google],
   );
-  final localStore = await seededStore(bandName: 'The Midnight Foxes');
+  await seededStore(bandName: 'The Midnight Foxes');
+  final localStore = _SlowStore(await SharedPreferences.getInstance());
   await localStore.saveAccountsDirectory(
     AccountsDirectory.initial()
         .withAccount(AppAccount(
@@ -221,19 +263,31 @@ Future<_DeleteHarness> _pumpDelete(
         localStoreProvider.overrideWithValue(localStore),
         secureStoreProvider.overrideWithValue(secure),
         initialApiKeyProvider.overrideWithValue(null),
-        authServiceProvider.overrideWithValue(FakeAuthService(user: user)),
+        authServiceProvider.overrideWithValue(FakeAuthService(
+            user: user,
+            nextUser: const AuthUser(uid: 'uid_2', kind: AccountKind.google))),
         accountServiceProvider.overrideWithValue(service),
         devicesProvider.overrideWith((ref) => Stream.value(const <DeviceInfo>[])),
+        if (running != null)
+          activeSessionProvider.overrideWith((ref) => running),
       ],
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
         locale: const Locale('en'),
         theme: buildLightTheme(),
-        home: const SecurityScreen(),
+        home: running == null
+            ? const SecurityScreen()
+            : const DeviceSessionGuard(child: Scaffold()),
       ),
     ),
   );
   await tester.pumpAndSettle();
+  if (running != null) {
+    unawaited(tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute<void>(builder: (_) => const SecurityScreen())));
+    await tester.pumpAndSettle();
+  }
   return _DeleteHarness(localStore, secure, service);
 }
 
@@ -614,5 +668,142 @@ void main() {
       find.textContaining('could not be removed from your Stripe account'),
       findsOneWidget,
     );
+  });
+
+  group('deleting the account and a set on another device:', () {
+    final question = find.text('Delete this account?');
+    final refusal =
+        find.text('Stop the live session before deleting the account.');
+    late StreamController<ActiveSessionInfo?> running;
+    setUp(() => running = StreamController<ActiveSessionInfo?>());
+    // Not awaited: it never ends while nobody listens.
+    tearDown(() => unawaited(running.close()));
+
+    Future<void> hear(WidgetTester tester, ActiveSessionInfo? info) async {
+      running.add(info);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapDelete(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Delete account'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> confirm(WidgetTester tester) async {
+      await tester.enterText(find.byType(TextField), 'DELETE');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
+    }
+
+    /// The account is there, the artist was told why, and can try again.
+    void expectRefused(WidgetTester tester, _DeleteHarness harness) {
+      expect(harness.account.calls, 0);
+      expect(refusal, findsOneWidget);
+      expect(harness.store.readAccountsDirectory()!.contains('uid_1'), isTrue);
+      expect(harness.store.readStripeLeftovers(), isEmpty);
+      expect(
+          tester
+              .widget<OutlinedButton>(
+                  find.widgetWithText(OutlinedButton, 'Delete account'))
+              .onPressed,
+          isNotNull);
+    }
+
+    /// Ends the guard's timers.
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('it blocks, and no longer once it was stopped',
+        (tester) async {
+      final harness = await _pumpDelete(tester, running: running.stream);
+      await hear(tester, _setElsewhere());
+      await tapDelete(tester);
+      expect(question, findsNothing);
+      expectRefused(tester, harness);
+
+      await hear(tester, null);
+      await tapDelete(tester);
+      expect(question, findsOneWidget);
+      await confirm(tester);
+      await tester.pumpAndSettle();
+      expect(harness.account.calls, 1);
+      await close(tester);
+    });
+
+    testWidgets('it blocks, and no longer once it has died without a stop',
+        (tester) async {
+      await _pumpDelete(tester, running: running.stream);
+      // Counts as over in a moment. The rule reads the real clock.
+      final set = _setElsewhere(
+          leaseUntilMs: DateTime.now().millisecondsSinceEpoch -
+              CloudSessionCoordinator.staleMs +
+              3000);
+      await hear(tester, set);
+      await tapDelete(tester);
+      expect(question, findsNothing);
+      expect(refusal, findsOneWidget);
+
+      await tester.runAsync(() async {
+        while (CloudSessionCoordinator.leaseAlive(set.leaderLeaseUntilMs)) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      });
+      await tapDelete(tester);
+      expect(question, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('it starts while the question is open', (tester) async {
+      final harness = await _pumpDelete(tester, running: running.stream);
+      await hear(tester, null);
+      await tapDelete(tester);
+      expect(question, findsOneWidget);
+      await hear(tester, _setElsewhere());
+      await confirm(tester);
+      await tester.pumpAndSettle();
+      expectRefused(tester, harness);
+      await close(tester);
+    });
+
+    testWidgets('it starts after the answer, right before the server is asked',
+        (tester) async {
+      final harness = await _pumpDelete(tester, running: running.stream);
+      await hear(tester, null);
+      await tapDelete(tester);
+      final gate = harness.store.gate = Completer<void>();
+      await confirm(tester);
+      await tester.pump();
+      expect(harness.store.waiting, isTrue);
+      running.add(_setElsewhere());
+      await tester.pump();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expectRefused(tester, harness);
+      await close(tester);
+    });
+
+    testWidgets('another account opens right before the server is asked',
+        (tester) async {
+      final harness = await _pumpDelete(tester, running: running.stream);
+      await hear(tester, null);
+      await tapDelete(tester);
+      final gate = harness.store.gate = Completer<void>();
+      await confirm(tester);
+      await tester.pump();
+      expect(harness.store.waiting, isTrue);
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(SecurityScreen)));
+      await container
+          .read(authControllerProvider.notifier)
+          .signInWithCustomToken('token');
+      expect(container.read(authControllerProvider).user?.uid, 'uid_2');
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(harness.account.calls, 0);
+      await close(tester);
+    });
   });
 }

@@ -1392,7 +1392,9 @@ class AppStateNotifier extends Notifier<AppState> {
       return AccountActionBlock.localSession;
     }
     try {
-      if (ref.read(liveBandIdProvider) != null) {
+      // Not [liveBandIdProvider]: it keeps its answer until the entry of the
+      // set changes, and a set that died without a stop changes nothing.
+      if (liveBandId(ref.read(activeSessionProvider).value) != null) {
         return AccountActionBlock.remoteSession;
       }
     } catch (_) {
