@@ -54,8 +54,16 @@ final _accountDatabaseProvider = Provider<FirebaseFirestore?>((ref) {
   return ref.watch(firestoreProvider);
 });
 
-final deviceRegistryProvider = Provider<DeviceRegistry>((ref) => DeviceRegistry(
-      db: ref.watch(_accountDatabaseProvider),
+final deviceRegistryProvider = Provider<DeviceRegistry>(
+    (ref) => _registry(ref, ref.watch(_accountDatabaseProvider)));
+
+/// The registry of an account that is signed in here, open or not.
+final accountRegistryProvider = Provider.family<DeviceRegistry, String>(
+    (ref, uid) => _registry(
+        ref, ref.watch(accountSessionsProvider).sessionFor(uid)?.firestore));
+
+DeviceRegistry _registry(Ref ref, FirebaseFirestore? db) => DeviceRegistry(
+      db: db,
       deviceId: ref.watch(deviceIdProvider),
       kind: ref.watch(deviceKindProvider)?.name,
       canScan: ref.watch(scannerAvailableProvider),
@@ -67,7 +75,8 @@ final deviceRegistryProvider = Provider<DeviceRegistry>((ref) => DeviceRegistry(
         null => null,
         final standing => standing != AccountStanding.gone,
       },
-    ));
+      leaving: ref.watch(leavingAccountsProvider).contains,
+    );
 
 /// How this device names itself when asking to be let into an account —
 /// a provider so tests don't hang on the device-info platform channel.

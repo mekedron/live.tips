@@ -100,6 +100,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final uid = ref.read(authControllerProvider).user?.uid;
       if (uid != null) unawaited(_register(uid));
+      _undoLeaves(besides: uid);
       _lookForDeleted();
       unawaited(ref.read(setSettlerProvider).run());
     });
@@ -138,6 +139,15 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
       unawaited(ref.read(deviceRegistryProvider).touch(uid));
     } else {
       unawaited(_register(uid));
+    }
+  }
+
+  /// The app may have been closed in the middle of a sign-out, when that account
+  /// was no longer the open one but still signed in. The open one registers.
+  void _undoLeaves({String? besides}) {
+    for (final uid in ref.read(accountSessionsProvider).liveUids) {
+      if (uid == besides) continue;
+      unawaited(ref.read(accountRegistryProvider(uid)).undoLeave(uid));
     }
   }
 

@@ -208,6 +208,104 @@ void main() {
     expect(doc.data()!['name'], "Casey's iPhone", reason: 'the rest refreshes');
   });
 
+  group('an ordinary sign-out', () {
+    late FakeFirebaseFirestore db;
+    late bool leaving;
+    setUp(() {
+      db = FakeFirebaseFirestore();
+      leaving = false;
+    });
+    DeviceRegistry phone({Future<bool?> Function(String)? accountExists}) =>
+        DeviceRegistry(
+          db: db,
+          deviceId: _thisDevice,
+          describe: () async =>
+              const DeviceDescription(name: 'Phone', platform: 'ios'),
+          accountExists: accountExists,
+          leaving: (_) => leaving,
+        );
+    Future<List<String>> seenElsewhere() async => [
+          for (final device
+              in await DeviceRegistry(db: db, deviceId: 'dev_other')
+                  .listDevices(_uid))
+            device.id,
+        ];
+    Future<Map<String, dynamic>?> entry() async =>
+        (await db.doc('users/$_uid/devices/$_thisDevice').get()).data();
+
+    test('takes the device out of the list, and a sign-in brings it back',
+        () async {
+      final registry = phone();
+      await registry.register(_uid);
+      expect(await seenElsewhere(), [_thisDevice]);
+
+      leaving = true;
+      await registry.leave(_uid);
+      expect(await seenElsewhere(), isEmpty);
+      expect((await registry.listDevices(_uid)).single.isCurrent, isTrue);
+
+      // "Last seen" says nothing about being signed in.
+      leaving = false;
+      expect(await registry.touch(_uid), isTrue);
+      expect(await seenElsewhere(), isEmpty);
+
+      expect(await registry.register(_uid), DeviceEntry.written);
+      expect(await seenElsewhere(), [_thisDevice]);
+      expect(await entry(), isNot(contains('signedOut')));
+    });
+
+    test('does not lift the mark of the other device, nor does the sign-in',
+        () async {
+      await _seedDevice(db, _thisDevice, revoked: true);
+      await phone().leave(_uid);
+      await phone().register(_uid);
+      expect((await entry())!['revoked'], isTrue);
+      expect((await entry())!['revokedAtMs'], 3);
+      expect(await seenElsewhere(), isEmpty);
+    });
+
+    test('nothing registers the device during it', () async {
+      await phone().register(_uid);
+      leaving = true;
+      await phone().leave(_uid);
+      expect(await phone().register(_uid), DeviceEntry.refused);
+      expect(await seenElsewhere(), isEmpty);
+    });
+
+    test('nor creates its entry', () async {
+      // It has seen that there is no entry when the sign-out begins.
+      final registry = phone(accountExists: (_) async => leaving = true);
+      expect(await registry.register(_uid), DeviceEntry.refused);
+      expect(await entry(), isNull);
+    });
+
+    test('waits for an entry that is being created', () async {
+      final slow = _SlowCreation(db);
+      final registry = DeviceRegistry(
+        db: slow,
+        deviceId: _thisDevice,
+        describe: () async =>
+            const DeviceDescription(name: 'Phone', platform: 'ios'),
+        leaving: (_) => leaving,
+      );
+      final registering = registry.register(_uid);
+      await pumpEventQueue();
+      expect((await entry())!['revoked'], isFalse, reason: 'on the server');
+      // The device hears of it only now, and the first mark came before.
+      await db.doc('users/$_uid/devices/$_thisDevice').delete();
+      leaving = true;
+      final done = registry.leave(_uid);
+      await pumpEventQueue();
+      await db
+          .doc('users/$_uid/devices/$_thisDevice')
+          .set({'name': 'Phone', 'platform': 'ios', 'revoked': false});
+      slow.answer.complete();
+      await registering;
+      await done;
+      expect(await seenElsewhere(), isEmpty);
+    });
+  });
+
   group('the mark that this device was signed out', () {
     late StreamController<DocumentSnapshot<Map<String, dynamic>>> server;
     late List<bool?> seen;
@@ -352,6 +450,27 @@ class _RuledDevice extends Fake
       rules.beingDeleted || !(await device.get()).exists
           ? throw _refused
           : await device.update(data);
+}
+
+/// The answer to a transaction comes with [answer].
+class _SlowCreation extends Fake implements FirebaseFirestore {
+  _SlowCreation(this.db);
+
+  final FakeFirebaseFirestore db;
+  final answer = Completer<void>();
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      db.collection(path);
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> handler,
+      {Duration timeout = const Duration(seconds: 30),
+      int maxAttempts = 5}) async {
+    final result = await db.runTransaction(handler);
+    await answer.future;
+    return result;
+  }
 }
 
 /// A database whose documents all report what a test says.

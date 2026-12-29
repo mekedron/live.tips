@@ -20,6 +20,7 @@ class DeviceInfo {
     this.createdAtMs = 0,
     this.lastSeenAtMs = 0,
     this.revoked = false,
+    this.signedOut = false,
     this.pushEnabled,
     this.fcmToken,
     this.fcmTokenAtMs,
@@ -40,6 +41,11 @@ class DeviceInfo {
   final int createdAtMs;
   final int lastSeenAtMs;
   final bool revoked;
+
+  /// The device's own word that the account was signed out there
+  /// ([DeviceRegistry.leave]). It takes the device out of the list and proves
+  /// nothing: only [revoked] keeps a device out.
+  final bool signedOut;
 
   /// Whether the artist wants pushes HERE for this account — intent, owned
   /// by the settings toggle alone. Null on docs from before the field
@@ -91,6 +97,7 @@ class DeviceInfo {
         createdAtMs: (json['createdAtMs'] as num?)?.toInt() ?? 0,
         lastSeenAtMs: (json['lastSeenAtMs'] as num?)?.toInt() ?? 0,
         revoked: json['revoked'] == true,
+        signedOut: json['signedOut'] == true,
         pushEnabled: json['pushEnabled'] as bool?,
         fcmToken: json['fcmToken'] as String?,
         fcmTokenAtMs: (json['fcmTokenAtMs'] as num?)?.toInt(),
@@ -129,6 +136,7 @@ class DeviceInfo {
         createdAtMs: createdAtMs,
         lastSeenAtMs: lastSeenAtMs,
         revoked: revoked,
+        signedOut: signedOut,
         pushEnabled: pushEnabled,
         fcmToken: fcmToken,
         fcmTokenAtMs: fcmTokenAtMs,
@@ -250,7 +258,8 @@ enum DeviceEntry {
   /// The entry is on the server.
   written,
 
-  /// The server or the network refused. Worth another try.
+  /// The server or the network refused, or the account is being signed out here.
+  /// Worth another try.
   refused,
 
   /// The account was deleted: nothing to be written, now or later.
@@ -273,6 +282,7 @@ class DeviceRegistry {
     this.canScan = false,
     Future<DeviceDescription> Function()? describe,
     this.accountExists,
+    this.leaving,
   })  : _db = db,
         _describe = describe ?? describeThisDevice;
 
@@ -295,6 +305,14 @@ class DeviceRegistry {
   /// missing entry can mean that the account was deleted on another device.
   final Future<bool?> Function(String uid)? accountExists;
 
+  /// Whether the account is being signed out on this device right now.
+  final bool Function(String uid)? leaving;
+
+  bool _leaving(String uid) => leaving?.call(uid) ?? false;
+
+  /// The creation of this device's entry that is under way.
+  Future<void>? _creating;
+
   CollectionReference<Map<String, dynamic>>? _devices(String uid) =>
       _db?.collection('users/$uid/devices');
 
@@ -307,6 +325,9 @@ class DeviceRegistry {
   /// is created in a transaction: a late creation must not replace an entry
   /// that has its push token or its key fields by now. It also never waits for
   /// a network to write at some later time.
+  ///
+  /// It brings a device that was signed out ([leave]) back into the list, so it
+  /// writes nothing while the account is being signed out here.
   Future<DeviceEntry> register(String uid) async {
     final devices = _devices(uid);
     if (devices == null) return DeviceEntry.noDatabase;
@@ -323,21 +344,29 @@ class DeviceRegistry {
     };
     try {
       final existing = await ref.get();
+      // Firestore sends the writes of a device in their order: one from before
+      // the sign-out cannot undo the mark of [leave].
+      if (_leaving(uid)) return DeviceEntry.refused;
       if (existing.exists) {
-        await ref.update(entry);
+        await ref.update({...entry, 'signedOut': FieldValue.delete()});
         return DeviceEntry.written;
       }
       if (await accountExists?.call(uid) == false) {
         return DeviceEntry.accountGone;
       }
-      await _db!.runTransaction<void>((tx) async {
-        if ((await tx.get(ref)).exists) {
-          tx.update(ref, entry);
+      final creating = _db!.runTransaction<bool>((tx) async {
+        final there = (await tx.get(ref)).exists;
+        // Asked at every attempt: the mark of [leave] causes another one.
+        if (_leaving(uid)) return false;
+        if (there) {
+          tx.update(ref, {...entry, 'signedOut': FieldValue.delete()});
         } else {
           tx.set(ref, {...entry, 'createdAtMs': now, 'revoked': false});
         }
+        return true;
       });
-      return DeviceEntry.written;
+      _creating = creating.then<void>((_) {}, onError: (_) {});
+      return await creating ? DeviceEntry.written : DeviceEntry.refused;
     } catch (e) {
       // Offline, or a session revoked out from under us. The guard tries
       // again; nothing in the app blocks on this.
@@ -349,6 +378,48 @@ class DeviceRegistry {
   /// [register], for callers that only need to know whether the entry is there.
   Future<bool> registerThisDevice(String uid) async =>
       await register(uid) == DeviceEntry.written;
+
+  /// Says that the account was signed out here, which takes this device out of
+  /// the list on the artist's other devices. The next [register] brings it back.
+  /// [leaving] has to hold by now. Throws when the server takes no update.
+  ///
+  /// The notifications go, too: signing out IS leaving this device, and a stale
+  /// `pushEnabled: true` would switch them on again with the next sign-in. So do
+  /// the keys, which are removed with the sign-out: the other devices must not
+  /// be told that this one still has them.
+  Future<void> leave(String uid) async {
+    final entry = _devices(uid)?.doc(deviceId);
+    if (entry == null) return;
+    Future<void> mark() => entry.update({
+          'signedOut': true,
+          'pushEnabled': false,
+          'fcmToken': FieldValue.delete(),
+          'fcmTokenAtMs': FieldValue.delete(),
+          ...stripeKeyFields(const {}),
+        });
+    try {
+      await mark();
+    } on FirebaseException {
+      // There is no entry yet, but a sign-in of a moment ago is creating it.
+      final creating = _creating;
+      if (creating == null) rethrow;
+      await creating;
+      await mark();
+    }
+  }
+
+  /// Brings this device back into the list of an account that is still signed in
+  /// here although the entry says otherwise: the app was closed in the middle of
+  /// a sign-out.
+  Future<void> undoLeave(String uid) async {
+    try {
+      final entry = await _devices(uid)?.doc(deviceId).get();
+      if (entry?.data()?['signedOut'] == true) await register(uid);
+    } catch (e) {
+      // Opening the account registers this device as well.
+      debugPrint('device entry not read: $e');
+    }
+  }
 
   /// The entry's fields for [tails], band id to the last four characters of
   /// this device's key for it.
@@ -405,7 +476,8 @@ class DeviceRegistry {
   }
 
   /// Every device on the account that is still ON the account, newest-seen
-  /// first, this device flagged.
+  /// first, this device flagged. One that was signed out there itself is not,
+  /// and its doc stays for its next sign-in.
   ///
   /// A revoked device's doc STAYS (it is the tombstone that device reads to
   /// sign itself out, and deleting it would let an offline one re-register as
@@ -429,7 +501,8 @@ class DeviceRegistry {
   List<DeviceInfo> _list(QuerySnapshot<Map<String, dynamic>> snap) => snap.docs
       .map((d) =>
           DeviceInfo.fromJson(d.id, d.data(), isCurrent: d.id == deviceId))
-      .where((device) => !device.revoked || device.isCurrent)
+      .where((device) =>
+          !(device.revoked || device.signedOut) || device.isCurrent)
       .toList()
     ..sort((a, b) {
       // This device pins to the top; the rest by recency.

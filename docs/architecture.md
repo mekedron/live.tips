@@ -526,6 +526,15 @@ The app writes its own row — name, platform, model, timestamps — but `revoke
 `revokedAtMs` are function-owned and pinned by the rules, and clients may not
 delete a device row at all: delete-and-recreate would launder a revocation away.
 
+An ordinary sign-out leaves the row and marks it with `signedOut`
+(`DeviceRegistry.leave`), and the list hides it. Only a registration removes the
+mark: the next sign-in, or the next start of an app that was closed in the middle
+of the sign-out. "Last seen" does not, and nothing registers the device while the
+sign-out is under way. The mark is the device's own word, so it protects nothing:
+`revoked` is separate, and "Sign out everywhere else" covers marked rows as well.
+A device that signs out without internet cannot leave the mark and stays in the
+list.
+
 Revocation comes in two strengths, and it is worth being clear which is which:
 
 - **Revoke a device** is *cooperative*. It sets the flag; the device watches its
