@@ -13,9 +13,11 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/pending_redirect.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/account/redirect_sign_in_gate.dart';
+import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/onboarding_draft.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/sign_in_error.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
@@ -418,7 +420,7 @@ void main() {
     expect(resume.error, isNotNull);
     final state = h.container.read(authControllerProvider);
     expect(state.busy, isFalse, reason: 'THE bug: a spinner with no way out');
-    expect(state.error, contains('different sign-in method'));
+    expect(state.error?.kind, SignInErrorKind.otherSignIn);
     // A failed record is not retried forever.
     expect(h.local.readPendingRedirect(), isNull);
   });
@@ -446,9 +448,10 @@ void main() {
         .consumePendingRedirect();
 
     expect(resume!.user, isNull);
-    expect(resume.error, contains('Apple'),
+    final said = resume.error!.text(await AppLocalizations.load(const Locale('en')));
+    expect(said, contains('Apple'),
         reason: 'the record knows which method was refused — say it');
-    expect(resume.error, isNot(contains('ry again')),
+    expect(said, isNot(contains('ry again')),
         reason: 'retrying a console-config error is advice that cannot work');
     expect(h.container.read(authControllerProvider).busy, isFalse);
     // Consumed, not retried: the record is gone whatever the message says.
@@ -537,7 +540,7 @@ void main() {
 
     final state = h.container.read(authControllerProvider);
     expect(state.busy, isFalse);
-    expect(state.error, 'bridge unreachable');
+    expect(state.error?.kind, SignInErrorKind.unavailable);
     // Nothing left behind to be consumed by the next boot.
     expect(h.local.readPendingRedirect(), isNull);
   });
@@ -627,7 +630,7 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('the app'), findsOneWidget);
-    expect(find.text('This account has been disabled.'), findsOneWidget);
+    expect(find.text('This account is switched off. Write to us: contact@live.tips'), findsOneWidget);
   });
 
   testWidgets('a device that is signed out again at once stays on the start '
