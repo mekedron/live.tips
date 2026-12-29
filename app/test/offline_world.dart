@@ -97,6 +97,7 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   Future<void> Function()? beforeTransaction;
 
   int transactions = 0;
+  DocumentSnapshot<Map<String, dynamic>>? _heard;
   final _live = <StreamController<DocumentSnapshot<Map<String, dynamic>>>>[];
 
   static const _livePath = 'users/$uid/live/current';
@@ -361,6 +362,7 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
       onListen: () => sub = inner.snapshots().listen((snap) {
         // Offline, nothing new comes in.
         if (db.refuse == null && db.silence == null && !db.deaf) {
+          db._heard = snap;
           out.add(_Snap(snap, false));
         }
       }),
@@ -375,6 +377,11 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
       [GetOptions? options]) async {
     if (options?.source == Source.server) {
       if (db.refuse case final refuse?) throw refuse;
+      // The real one asks its listener first. Seen behind a proxy that stopped
+      // passing anything on.
+      if (db.silence != null) {
+        return db._heard ?? await db.silence!.future.then((_) => inner.get());
+      }
     }
     return inner.get(options);
   }

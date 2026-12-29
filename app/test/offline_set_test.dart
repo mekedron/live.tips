@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/jar_requests_publisher.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
@@ -491,6 +492,28 @@ void main() {
       await a.firestore.hear(fromCache: false);
       await w.wait(const Duration(seconds: 30));
     }
+
+    offlineTest('over a dead connection nobody can say who leads', (w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final set = a.stage!.session.id;
+      Future<Object> ask() async {
+        Object? answer;
+        unawaited(whereSetIs(a.firestore, uid, set, deviceId: 'dev_a').then(
+            (where) => answer = where,
+            onError: (Object e) => answer = e));
+        await w.wait(const Duration(seconds: 6));
+        return answer!;
+      }
+
+      expect(await ask(), SetInAccount.ledHere);
+      a.firestore.silence = Completer<void>();
+      await w.live.update({'leaderDeviceId': 'dev_b'});
+      expect(await ask(), isA<TimeoutException>());
+      a.firestore.silence!.complete();
+      a.firestore.silence = null;
+      expect(await ask(), SetInAccount.ledElsewhere);
+    });
 
     offlineTest('a former leader does not renew the lease of the new one',
         (w) async {
