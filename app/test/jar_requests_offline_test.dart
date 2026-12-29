@@ -413,6 +413,28 @@ void main() {
       expect(page.heard, isEmpty);
     });
 
+    for (final beats in [1, 6]) {
+      test('a late press from here is corrected when another device has '
+          'pressed since, after $beats beats', () async {
+        final page = _FanPage()..holds = true;
+        final publisher = _publisher(page,
+            whereIsSet: (_) async => SetInAccount.ledElsewhere);
+        final set = _set('ses_1')..requestsOpen = false;
+        publisher.onOpenChanged(set);
+        await _wait(beats);
+        page.holds = false;
+        // The leader has passed it on already.
+        set.requestsOpen = true;
+        page.open = true;
+
+        page.held.single.complete();
+        await _wait();
+        expect([for (final message in page.heard) message['open']],
+            [false, true]);
+        expect(page.open, isTrue);
+      });
+    }
+
     test('a press during a message without an answer goes out right after it',
         () async {
       final page = _FanPage()..holds = true;

@@ -435,19 +435,26 @@ class LiveSessionController extends Notifier<LiveState?> {
   }
 
   /// Publishes the current queue if this device is the session's voice on
-  /// the relay (see [SessionCoordinator.publishesRequests]).
-  void _publishQueue() {
+  /// the relay (see [SessionCoordinator.publishesRequests]). [pressed] on this
+  /// device, or heard from elsewhere ([SessionCoordinator.passesOnRequests]).
+  void _publishQueue({bool pressed = false}) {
     final current = state;
-    if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
+    if (current == null || !_speaks(pressed: pressed)) return;
     _publisher?.onQueueChanged(current.session);
   }
 
   /// Same, for open-flag flips — immediate, no throttle.
-  void _publishOpen() {
+  void _publishOpen({bool pressed = false}) {
     final current = state;
-    if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
+    if (current == null || !_speaks(pressed: pressed)) return;
     _publisher?.onOpenChanged(current.session);
   }
+
+  bool _speaks({required bool pressed}) =>
+      (pressed
+          ? _coordinator?.publishesRequests
+          : _coordinator?.passesOnRequests) ??
+      false;
 
   /// This device took a dead leader's session over (cloud only): it is the
   /// fan page's one voice now, so re-arm the request window and republish
@@ -604,7 +611,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     current.session.requestsOpen = open;
     state = current.copyWith(session: current.session);
     _coordinator?.onRequestsEdited(current.session);
-    _publishOpen();
+    _publishOpen(pressed: true);
   }
 
   /// Marks a request played/skipped ([LiveSession.statusPlayed]/
@@ -619,7 +626,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     }
     state = current.copyWith(session: current.session);
     _coordinator?.onRequestsEdited(current.session);
-    _publishQueue();
+    _publishQueue(pressed: true);
   }
 
   /// The artist vouched for a fan-declared (relay) tip: flip it to verified
@@ -640,7 +647,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     current.session.replaceTip(verified);
     state = current.copyWith(session: current.session);
     _coordinator?.onTipVerified(current.session, verified);
-    _publishQueue();
+    _publishQueue(pressed: true);
   }
 
   /// Request state landed from another device (LWW through the coordination
