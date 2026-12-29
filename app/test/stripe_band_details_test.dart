@@ -86,7 +86,6 @@ void main() {
       s.phone = await w.device(sessions: sessions, also: [
         relayClientProvider.overrideWithValue(
             RelayClient(auth: FakeRelayAuth(), invoke: s.page)),
-        relayLinkNoticeProvider.overrideWith(_NoNotice.new),
         ...also,
       ]);
       final app = s.phone.container.read(appStateProvider.notifier);
@@ -1263,7 +1262,6 @@ void main() {
       final db = _Database()..firestore = w.db;
       final d = await w.device(
           sessions: sessions, registry: _Registry(db, w.db), also: [
-        relayLinkNoticeProvider.overrideWith(_NoNotice.new),
         accountDataRepositoryProvider.overrideWith((ref) {
           final uid = ref.watch(
               accountsDirectoryProvider.select((d) => d.activeAccountId));
@@ -3199,21 +3197,11 @@ Future<void> _endOfSetup(_Scene s) async {
   s.w.liveTips.calls.clear();
 }
 
-/// The real one trips Riverpod's check for circles, which only debug builds
-/// have, as soon as a tip page is removed.
 /// The app leaves an account without a wait: it is off this device at once.
 final _leavesAtOnce = leaveAccountProvider.overrideWith((ref) => (uid) async {
       await ref.read(accountsDirectoryProvider.notifier).remove(uid);
       return true;
     });
-
-class _NoNotice extends RelayLinkNoticeNotifier {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
 
 typedef _Moved = ({
   StripeWorld w,

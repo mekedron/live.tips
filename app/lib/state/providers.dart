@@ -1112,7 +1112,7 @@ class AppStateNotifier extends Notifier<AppState> {
     await answeredSoon(repo.deleteRelaySecret(accountId));
     await answeredSoon(repo.clearRelayJar(accountId));
     await repo.clearRelayLinkReplaced(accountId);
-    ref.read(relayLinkNoticeProvider.notifier).refresh();
+    ref.read(_relayLinkWritesProvider.notifier).bump();
     if (state.accountId != accountId) return;
     state = state.copyWith(relayJar: null, relaySecret: null);
   }
@@ -1131,7 +1131,7 @@ class AppStateNotifier extends Notifier<AppState> {
     await repo.writeRelaySecret(accountId, secret);
     await repo.saveRelayJar(accountId, jar);
     await repo.writeRelayLinkReplaced(accountId, oldTipUrl);
-    ref.read(relayLinkNoticeProvider.notifier).refresh();
+    ref.read(_relayLinkWritesProvider.notifier).bump();
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret);
     }
@@ -1143,7 +1143,7 @@ class AppStateNotifier extends Notifier<AppState> {
     await ref
         .read(accountDataRepositoryProvider)
         .clearRelayLinkReplaced(accountId);
-    ref.read(relayLinkNoticeProvider.notifier).refresh();
+    ref.read(_relayLinkWritesProvider.notifier).bump();
   }
 
   AppSettings _withOwnRail(AppSettings settings) => settings.copyWith(
@@ -2384,22 +2384,26 @@ bool watchHasStoredTips(WidgetRef ref) {
       .any((session) => session.count > 0);
 }
 
+/// Bumped by [AppStateNotifier] after each write of what
+/// [relayLinkNoticeProvider] reads. The notice watches the app's state, so the
+/// state must not touch the notice itself: Riverpod refuses the circle in
+/// debug builds. Not [repoRevisionProvider], which reloads the state.
+final _relayLinkWritesProvider =
+    NotifierProvider<RepoRevisionNotifier, int>(RepoRevisionNotifier.new);
+
 /// The old tip URL of the active band's auto-replaced tip page, or null
 /// when there's nothing to warn about. Home shows a "please reprint" card
 /// while this is set; [AppStateNotifier.dismissRelayLinkNotice] clears it.
 class RelayLinkNoticeNotifier extends Notifier<String?> {
   @override
   String? build() {
+    ref.watch(_relayLinkWritesProvider);
     final accountId =
         ref.watch(appStateProvider.select((s) => s.accountId));
     return ref
         .read(accountDataRepositoryProvider)
         .readRelayLinkReplaced(accountId);
   }
-
-  void refresh() => state = ref
-      .read(accountDataRepositoryProvider)
-      .readRelayLinkReplaced(ref.read(appStateProvider).accountId);
 }
 
 final relayLinkNoticeProvider =

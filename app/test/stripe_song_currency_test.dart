@@ -47,7 +47,6 @@ void main() {
     final phone = await w.device(also: [
       relayClientProvider.overrideWithValue(
           RelayClient(auth: FakeRelayAuth(), invoke: page.call)),
-      relayLinkNoticeProvider.overrideWith(_NoNotice.new),
       liveSessionProvider.overrideWith(_Set.new),
     ]);
     final s = _Scene(w, phone, page);
@@ -595,7 +594,6 @@ void main() {
       final again = await s.w.device(restarts: s.phone, also: [
         relayClientProvider.overrideWithValue(
             RelayClient(auth: FakeRelayAuth(), invoke: s.page.call)),
-        relayLinkNoticeProvider.overrideWith(_NoNotice.new),
         liveSessionProvider.overrideWith(_Set.new),
       ]);
       await again.container.read(appStateProvider.notifier).switchAccount(band);
@@ -1211,14 +1209,6 @@ class _Page {
     }
     return const {};
   }
-}
-
-class _NoNotice extends RelayLinkNoticeNotifier {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
 }
 
 class _Set extends LiveSessionController {
