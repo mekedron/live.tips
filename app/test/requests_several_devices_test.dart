@@ -3,6 +3,7 @@ import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
+import 'package:live_tips/state/cloud_session_coordinator.dart';
 
 import 'offline_world.dart';
 
@@ -45,6 +46,44 @@ void main() {
         });
         await body(w, pages);
       });
+
+  /// The leader has been silent for so long that another device may lead.
+  Future<void> leadRunsOut(OfflineWorld w) => w.live.update({
+        'leaderLeaseUntilMs': DateTime.now().millisecondsSinceEpoch -
+            CloudSessionCoordinator.staleMs -
+            60000,
+      });
+
+  accountTest(
+      'requests switched on by a second device: last night\'s songs go, and '
+      'the paid one stays when the first device leads again', (w, p) async {
+    final a = await w.device('dev_a');
+    a.firestore.missesTips = true;
+    await a.goLive();
+    final set = a.stage!.session.id;
+    final b = await w.device('dev_b');
+    await b.join();
+
+    a.firestore.offline();
+    await leadRunsOut(w);
+    await w.wait(const Duration(seconds: 10));
+    expect((await w.liveData())['leaderDeviceId'], 'dev_b');
+    b.controller.setRequestsOpen(true);
+    await w.wait();
+    expect(p.open['jar_1'], isTrue);
+    expect(p.songs['jar_1'], isEmpty);
+    await p.request('jar_1', set, 'relay_1');
+    await w.wait();
+
+    b.close();
+    await leadRunsOut(w);
+    a.firestore.online();
+    await w.wait(const Duration(seconds: 20));
+    expect((await w.liveData())['leaderDeviceId'], 'dev_a');
+    expect(p.heard.last['resetBy'], set);
+    expect(p.songs['jar_1'], _paid);
+    expect(p.open['jar_1'], isTrue);
+  }, requests: false);
 
   accountTest(
       'the first message of a set fails and the lead is lost: a press from '

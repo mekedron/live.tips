@@ -112,7 +112,6 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// The tip page [_publisher] talks to.
   String? _publisherPage;
   ProviderSubscription<FxRates?>? _fxSub;
-  bool _resetQueueLater = false;
 
   /// The set was resumed or joined with an old copy of the settings, and its
   /// size is compared with the vessel once the server has confirmed them.
@@ -314,20 +313,12 @@ class LiveSessionController extends Notifier<LiveState?> {
     // device speaks (local: this one; cloud: the leader — a joining
     // follower stays quiet). Bands that never enabled the feature skip the
     // relay round-trip entirely: their fan page shows no request UI anyway.
-    // A FRESH start (never resume or join — their sets already have
-    // standings the server owns, #71 Phase 3) also wholesale-clears the
-    // previous night's leftover map on a routed jar.
+    // On a routed jar it also names the set, and the previous night's leftover
+    // map goes.
     if ((session.requestsOpen || app.takesSongRequests) &&
         coordinator.publishesRequests) {
-      _publisher?.onOpenChanged(session,
-          resetQueue: mode == SessionStartMode.fresh);
+      _publisher?.onOpenChanged(session, resetQueue: true);
     }
-    // Started without internet, or without requests: its first opening message
-    // does that then, and names the set. Without its name the page could take a
-    // close for the wrong set.
-    _resetQueueLater = mode == SessionStartMode.fresh &&
-        !(coordinator.publishesRequests &&
-            (session.requestsOpen || app.takesSongRequests));
     // While no device was in the set, nobody sent the size of a new vessel.
     // An old copy of the settings must not have a say in it.
     final now = ref.read(accountDataRepositoryProvider);
@@ -455,11 +446,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   void _publishOpen() {
     final current = state;
     if (current == null || !_speaks(pressed: true)) return;
-    // A page takes the whole queue of a set only once, and a former leader may
-    // have missed tips.
-    final reset = _resetQueueLater && _speaks(pressed: false);
-    _publisher?.onOpenChanged(current.session, resetQueue: reset);
-    if (reset) _resetQueueLater = false;
+    // A former leader may have missed tips.
+    _publisher?.onOpenChanged(current.session,
+        resetQueue: _speaks(pressed: false));
   }
 
   void _makePublisher(SessionCoordinator coordinator) {
@@ -489,7 +478,6 @@ class LiveSessionController extends Notifier<LiveState?> {
     // Not [JarRequestsPublisher.onStop]: the old page is deleted.
     _publisher?.dispose();
     _makePublisher(coordinator);
-    _resetQueueLater = true;
     if (coordinator.publishesRequests &&
         (current.session.requestsOpen || app.takesSongRequests)) {
       _publisher?.onNewPage(current.session);
@@ -568,8 +556,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
     if (current.session.requestsOpen ||
         ref.read(appStateProvider).takesSongRequests) {
-      _publisher?.onOpenChanged(current.session, resetQueue: _resetQueueLater);
-      _resetQueueLater = false;
+      _publisher?.onOpenChanged(current.session, resetQueue: true);
     }
   }
 
