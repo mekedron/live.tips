@@ -750,11 +750,10 @@ void main() {
       }, SetOptions(merge: true));
 
       final a2 = await device('dev_a');
-      final resumed =
-          await a2.read(liveSessionProvider.notifier).resumeStored();
+      await expectLater(a2.read(liveSessionProvider.notifier).resumeStored(),
+          throwsA(isA<SessionSupersededException>()));
       await settle();
 
-      expect(resumed, isFalse);
       expect(a2.read(liveSessionProvider), isNull);
       expect(store.readActiveSession(_bandId), isNull,
           reason: 'the snapshot is spent — no resume banner next boot');
