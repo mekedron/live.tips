@@ -77,8 +77,6 @@
   "history.load_more": "Mehr laden",
   "history.relay_empty": "Trinkgelder über {method} erscheinen hier nach deiner nächsten Live-Session.",
   "history.relay_note": "Von Fans auf deiner Trinkgeldseite gemeldet — keine bestätigten Zahlungen.",
-  "history.relay_only_below": "Deine Revolut-, MobilePay- und Monzo-Trinkgelder stehen in der Tabelle unten. Verbinde ein Stripe-Konto, um auch Kartentrinkgelder anzunehmen.",
-  "history.relay_only_tabs": "Deine Revolut-, MobilePay- und Monzo-Trinkgelder haben ihre eigenen Tabs. Verbinde ein Stripe-Konto, um auch Kartentrinkgelder anzunehmen.",
   "history.retry": "Erneut versuchen",
   "history.session_meta": "{date} · {count} Trinkgelder · {duration}",
   "history.session_no_tips": "Keine Trinkgelder in dieser Session.",

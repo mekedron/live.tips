@@ -77,8 +77,6 @@
   "history.load_more": "Načíst další",
   "history.relay_empty": "Spropitné přes {method} se tu objeví po tvém příštím vystoupení.",
   "history.relay_note": "Nahlášeno fanoušky na tvé stránce se spropitným — nejde o potvrzené platby.",
-  "history.relay_only_below": "Spropitné přes Revolut, MobilePay a Monzo najdeš v tabulce níže. Připoj Stripe účet a přijímej i spropitné kartou.",
-  "history.relay_only_tabs": "Spropitné přes Revolut, MobilePay a Monzo má vlastní záložky. Připoj Stripe účet a přijímej i spropitné kartou.",
   "history.retry": "Zkusit znovu",
   "history.session_meta": "{date} · {count} spropitných · {duration}",
   "history.session_no_tips": "V tomto vystoupení žádné spropitné.",

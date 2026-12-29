@@ -461,11 +461,16 @@ A set starts, runs and stops without the server, and is put right when it is bac
 - **The status** follows Firestore's `isFromCache` and, for the leader, two failed renewals of the
   lease in a row: Firestore alone does not notice a connection that only went silent for a minute
   and more.
+  A set without an account has no lease. There `FirestoreRedialer` asks Firestore's server for any
+  answer 12 seconds after the last one, so less than 300 times an hour. Each question reads no
+  document and may take 8 seconds, because a slow connection is not a lost one. Two in a row without
+  an answer show the warning, 28 seconds after the connection went silent at the latest. Then only
+  an answer ends it, not a snapshot: Firestore may not have noticed the outage at all.
 - **The return** (`FirestoreRedialer`, also for a set without an account). After a long outage
   Firestore can wait for minutes before it tries again: its own wait grows to 90 seconds, and on a
   phone that of the connection below it to about two and a half minutes. While the status says that
   the connection is gone, the app asks Firestore's server for any answer every 3 seconds, and has
-  Firestore connect again when one comes. In a healthy set it does nothing. Firestore's
+  Firestore connect again when one comes. In a healthy set with an account it does nothing. Firestore's
   own off and on keeps the connection below it, and with it that second wait. So the iPhone redials
   through `AppDelegate.swift`, and Android first ends that wait in `ReconnectableChannels.kt`.
   A leader that lost its lease renewals counts as back only when one goes through, not when

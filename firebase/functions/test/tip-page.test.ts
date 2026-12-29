@@ -124,33 +124,24 @@ function openPage(html: string) {
   for (const name of ["progress", "prog-segs", "prog-back", "f-amount", "f-chips", "f-sym-pre", "f-sym-post",
     "tip-cta", "tip-error", "method-list", "s-tip"]) ids[name] = element();
   ids["f-amount"]!.placeholder = /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!;
-  const methods = [...html.matchAll(/data-method="(\w+)" data-label="([^"]*)"(?: data-href="([^"]*)")?/g)]
-    .map((m) => element({ "data-method": m[1]!, "data-label": m[2]!, ...(m[3] ? { "data-href": m[3] } : {}) }));
+  const methods = [...html.matchAll(/data-method="(\w+)" data-label="([^"]*)"/g)]
+    .map((m) => element({ "data-method": m[1]!, "data-label": m[2]! }));
   ids["method-list"]!.querySelectorAll = () => methods;
   ids["method-list"]!.querySelector = () => methods[0] ?? null;
-  const requests = /data-requests="([^"]*)"/.exec(html)?.[1];
-  const rows = (name: string, pattern: RegExp) => [...html.matchAll(pattern)]
-    .map((m) => element({ [name]: m[1]!, "data-label": m[2] ?? "" }));
-  const songs = rows("data-song", /class="song"[^>]*data-song="(\w+)"/g);
-  const reqMethods = rows("data-reqmethod", /data-reqmethod="(\w+)" data-label="([^"]*)"/g);
-  if (requests) {
-    for (const [, name] of html.matchAll(/ id="((?:r|req|requests|s|f|success|tab)(?:-[\w-]+)?)"/g)) ids[name!] ??= element();
-    ids["requests"]!.querySelectorAll = () => songs;
-    ids["req-method-list"]!.querySelectorAll = () => reqMethods;
-    ids["req-method-list"]!.querySelector = (q: string) =>
-      reqMethods.find((m) => q === `[data-reqmethod="${m.attrs["data-reqmethod"]}"]` || q.startsWith(".method")) ?? null;
-  }
-  const main = element({
-    "data-methods": unescape(/data-methods="([^"]*)"/.exec(html)![1]!),
-    ...(requests ? { "data-requests": unescape(requests) } : {}),
-  });
+  const main = element({ "data-methods": unescape(/data-methods="([^"]*)"/.exec(html)![1]!) });
   runInNewContext(_inlineScriptForTests, {
     document: {
       querySelector: () => main, getElementById: (x: string) => ids[x] ?? null,
       createElement: () => element(), addEventListener() {},
     },
-    window: { matchMedia: () => ({ matches: true }), scrollTo() {}, open: (url: string) => opened.push(url) },
-    location: {}, setInterval() {},
+    window: {
+      matchMedia: () => ({ matches: true }), scrollTo() {}, addEventListener() {},
+      open: (url: string) => { opened.push(url); return {}; },
+    },
+    location: { pathname: "/t/abc" }, setTimeout() {}, clearTimeout() {},
+    // Without an answer the page pays with the link it has. What it does with
+    // one is in tip-page-open.test.ts.
+    fetch: () => Promise.reject(new Error("offline")),
   });
   const buttons = () => ids["f-chips"]!.children;
   return {
@@ -159,15 +150,7 @@ function openPage(html: string) {
     cta: ids["tip-cta"]!,
     error: ids["tip-error"]!,
     opened,
-    request: (song: string, votes: number, method: string) => {
-      songs.find((s) => s.attrs["data-song"] === song)!.click();
-      for (let i = 1; i < votes; i++) ids["r-plus"]!.click();
-      reqMethods.find((m) => m.attrs["data-reqmethod"] === method)!.click();
-      ids["req-error"]!.textContent = "";
-      ids["f-title"]!.textContent = "";
-      ids["req-continue"]!.click();
-      return { error: ids["req-error"]!.textContent as string, details: ids["f-title"]!.textContent as string };
-    },
+    pay: async () => { ids["tip-cta"]!.click(); await new Promise((done) => setImmediate(done)); },
     chips: () => buttons().map((b: El) => b.textContent as string),
     tap: (label: string) => buttons().find((b: El) => b.textContent === label)!.click(),
     choose: (method: string) => methods.find((m) => m.attrs["data-method"] === method)!.click(),
@@ -298,17 +281,17 @@ describe("the suggested amounts", () => {
         routed: false, url: PAGE_URL, suggestedAmounts: { currency, amounts }, stripeLink,
       }));
 
-    it("go to Stripe, which asked for them again before", () => {
+    it("go to Stripe, which asked for them again before", async () => {
       const p = card("eur", [150, 250, 2000], { url: URL, currency: "eur" });
       expect(p.cta.textContent).toBe("Pay 2.50 € with card →");
-      p.cta.click();
+      await p.pay();
       p.tap("Other");
       expect(p.cta.textContent).toBe("Pay with card →");
-      p.cta.click();
+      await p.pay();
       expect(p.opened).toEqual([`${URL}?prefilled_amount=250`, URL]);
     });
 
-    it("stay away from a link that may take another currency", () => {
+    it("stay away from a link that may take another currency", async () => {
       const cases: Record<string, TipPageContext["stripeLink"]> = {
         "a new link in another currency": { url: URL, currency: "eur" },
         "an old app has put another link there": { url: "https://buy.stripe.com/before", currency: "sek" },
@@ -317,22 +300,22 @@ describe("the suggested amounts", () => {
       for (const [what, stripeLink] of Object.entries(cases)) {
         const p = card("sek", [2000, 5000, 10_000], stripeLink);
         expect(p.cta.textContent, what).toBe("Pay with card →");
-        p.cta.click();
+        await p.pay();
         expect(p.opened, what).toEqual([URL]);
         p.choose("revolut");
         expect(p.cta.textContent, what).toBe("Tip 50 kr with Revolut →");
       }
     });
 
-    it("are not promised below what Stripe accepts", () => {
+    it("are not promised below what Stripe accepts", async () => {
       const p = card("czk", [500, 1700, 1800], { url: URL, currency: "czk" });
       p.tap("5 Kč");
-      p.cta.click();
+      await p.pay();
       p.tap("17 Kč");
       expect(p.cta.textContent).toBe("Pay with card →");
       p.tap("18 Kč");
       expect(p.cta.textContent).toBe("Pay 18 Kč with card →");
-      p.cta.click();
+      await p.pay();
       expect(p.opened).toEqual([URL, `${URL}?prefilled_amount=1800`]);
     });
 
@@ -460,23 +443,6 @@ describe("renderTipPage: song requests", () => {
     expect(noLive).toBe(plain);
   });
 
-  it("says how many votes are possible when they add up to more than the largest tip", () => {
-    const songs = [
-      { id: "s1", title: "Wonderwall", priceMinor: 5_000_000, stripeUrl: "https://buy.stripe.com/xyz789" },
-      { id: "s2", title: "Hallelujah", priceMinor: 60_000_000 },
-    ];
-    const config: RequestsConfig = { enabled: true, defaultPriceMinor: 200_000, methods: ["stripe", "revolut"], songs };
-    const p = openPage(renderTipPage({ ...profile, currency: "huf" }, "k", config, openLive({ currency: "huf" })));
-    expect(p.request("s1", 21, "revolut")).toEqual({
-      error: "You can send at most 1000000 Ft at once. Please choose 20 votes or fewer.", details: "",
-    });
-    expect(p.request("s2", 2, "revolut").error).toBe("You can send at most 1000000 Ft at once. Please choose 1 vote.");
-    expect(p.request("s1", 20, "revolut")).toEqual({ error: "", details: "Wonderwall · 20 votes · 1000000 Ft" });
-    // Card payments never reach our server: the fan sets the quantity at Stripe.
-    expect(p.request("s1", 21, "stripe").error).toBe("");
-    expect(p.opened).toEqual(["https://buy.stripe.com/xyz789"]);
-  });
-
   it("escapes hostile song titles and artists", () => {
     const html = renderTipPage(profile, "sitekey", hostileConfig, openLive());
     expect(html).toContain("Wonder&lt;script&gt;alert(1)&lt;/script&gt;wall");
@@ -498,7 +464,8 @@ describe("renderTipPage: song requests", () => {
     expect(html).not.toContain('data-reqmethod="monzo"');
     expect(html).not.toContain('data-reqmethod="mobilepay"'); // not configured on the jar at all
     // The escaped data-requests JSON carries the same filtered list.
-    expect(html).toContain(escapeAttr('"methods":["revolut"]'));
+    const rows = /data-requests="[^"]*&quot;rows&quot;:(\[.*?\])/.exec(html)![1]!.replace(/&quot;/g, '"');
+    expect((JSON.parse(rows) as { key: string }[]).map((r) => r.key)).toEqual(["revolut", "stripe"]);
   });
 
   it("labels a song's action Boost once it has fans, Request while it has none, and hides it once done", () => {
