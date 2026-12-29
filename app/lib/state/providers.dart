@@ -185,6 +185,7 @@ class AppState {
     this.apiKey,
     this.stripeKeyTrouble,
     this.stripeConnection,
+    this.stripeSetupLeft = false,
     this.tipJar,
     this.offTipLinks = const {},
     this.relayJar,
@@ -212,6 +213,9 @@ class AppState {
 
   /// What the band's account says about its connection to Stripe.
   final StripeConnection? stripeConnection;
+
+  /// See [StripeDeviceState.setupLeft].
+  final bool stripeSetupLeft;
   final TipJar? tipJar;
 
   /// Tip links that a disconnect on this device switched off before it stopped.
@@ -300,6 +304,9 @@ class AppState {
 
   /// The band's key is here but its tip link was never made.
   bool get stripeNeedsJar => !demo && tipJar == null && canChangeStripe;
+
+  /// The app opens the setup of the tip link by itself.
+  bool get opensStripeSetup => stripeNeedsJar && !stripeSetupLeft;
 
   /// What the settings screens show in place of the key.
   String get maskedStripeKey {
@@ -429,6 +436,7 @@ class AppState {
     Object? apiKey = _unset,
     Object? stripeKeyTrouble = _unset,
     Object? stripeConnection = _unset,
+    bool? stripeSetupLeft,
     Object? tipJar = _unset,
     Set<String>? offTipLinks,
     Object? relayJar = _unset,
@@ -449,6 +457,7 @@ class AppState {
         stripeConnection: stripeConnection == _unset
             ? this.stripeConnection
             : stripeConnection as StripeConnection?,
+        stripeSetupLeft: stripeSetupLeft ?? this.stripeSetupLeft,
         tipJar: tipJar == _unset ? this.tipJar : tipJar as TipJar?,
         offTipLinks: offTipLinks ?? this.offTipLinks,
         relayJar:
@@ -595,6 +604,10 @@ class AppStateNotifier extends Notifier<AppState> {
       apiKey: apiKey,
       stripeKeyTrouble: _unfit(accountId, artist, apiKey, tipJar),
       stripeConnection: repo.readStripeConnection(accountId),
+      stripeSetupLeft: ref
+          .read(localStoreProvider)
+          .readStripeDeviceState(accountId)
+          .setupLeft,
       tipJar: tipJar,
       offTipLinks: ref.read(localStoreProvider).readOffTipLinks(),
       relayJar: repo.readRelayJar(accountId),
@@ -982,10 +995,38 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     await repo.writeApiKey(accountId, trimmed);
     if (!hasBand(repo, accountId)) return repo.deleteApiKey(accountId);
+    _withoutLink = (bandId: accountId, key: trimmed);
+    await _noteSetupLeft(accountId, false);
     await repo.purgeSimulatedData(accountId);
     if (state.accountId != accountId) return; // switched bands mid-await
-    state =
-        state.copyWith(apiKey: trimmed, stripeKeyTrouble: null, demo: false);
+    state = state.copyWith(
+        apiKey: trimmed,
+        stripeKeyTrouble: null,
+        stripeSetupLeft: false,
+        demo: false);
+  }
+
+  /// The key [connect] saved since the app started, until its band gets a tip
+  /// link.
+  ({String bandId, String key})? _withoutLink;
+
+  /// Whether the open band's key is known to come from the setup that still has
+  /// to make its tip link. Any other key may be old, and the only copy.
+  bool get stripeKeyIsNew =>
+      _withoutLink != null &&
+      _withoutLink == (bandId: state.accountId, key: state.apiKey);
+
+  /// The artist leaves the setup of the open band's tip link, or goes back to
+  /// it. The key stays.
+  Future<void> leaveStripeSetup({bool left = true}) {
+    state = state.copyWith(stripeSetupLeft: left);
+    return _noteSetupLeft(state.accountId, left);
+  }
+
+  Future<void> _noteSetupLeft(String bandId, bool left) {
+    final local = ref.read(localStoreProvider);
+    return local.saveStripeDeviceState(bandId,
+        local.readStripeDeviceState(bandId).copyWith(setupLeft: left));
   }
 
   /// A newly connected account must not inherit demo/test tips from earlier
@@ -1026,6 +1067,7 @@ class AppStateNotifier extends Notifier<AppState> {
       {bool takesItsName = true}) async {
     if (!hasBand(repo, accountId)) return false;
     final saved = repo.saveTipJar(accountId, jar);
+    if (_withoutLink?.bandId == accountId) _withoutLink = null;
     if (state.accountId == accountId) state = state.copyWith(tipJar: jar);
     // A jar names the band — adopt its display name as the registry name so
     // the switcher never shows "Unnamed band" for a configured one.
@@ -1665,6 +1707,7 @@ class AppStateNotifier extends Notifier<AppState> {
 
     final local = ref.read(localStoreProvider);
     final from = repo is FirestoreRepository ? repo.uid : kLocalAccountId;
+    await local.forgetInAccount(from, id);
     if (local.bandsBesides(from).contains(id)) {
       try {
         await returnKey(ref, id, from: from);

@@ -79,7 +79,7 @@ class VenueGate extends ConsumerWidget {
     final screen =
         render == ProfileRender.pick || render == ProfileRender.create
             ? const ProfilePickScreen(asRoot: true)
-            : app.stripeNeedsJar
+            : app.opensStripeSetup
                 ? const JarSetupScreen()
                 : const AppShell();
     // Keyed by band, exactly like RootGate: a switch remounts the subtree so
