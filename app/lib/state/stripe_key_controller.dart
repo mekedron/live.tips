@@ -2461,6 +2461,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// device, unless something else here has the band, too.
   Future<void> _forgetBand(FirestoreRepository repo, String bandId) async {
     final local = ref.read(localStoreProvider);
+    await local.forgetInAccount(repo.uid, bandId);
     if (local.bandsBesides(repo.uid).contains(bandId)) {
       return returnKey(ref, bandId, from: repo.uid);
     }
