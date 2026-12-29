@@ -326,6 +326,7 @@ class FirestoreRepository implements AccountDataRepository {
     final seen = docs.toString();
     final changed = seen != _settingsSeen;
     _settingsSeen = seen;
+    final confirmed = accountSettingsConfirmed;
     _settingsFromServer = !fromCache;
     // A cache proves what exists, never what is absent.
     if (look != null || !fromCache) {
@@ -352,7 +353,8 @@ class FirestoreRepository implements AccountDataRepository {
           .saveRailWidth(readSettings().stage.railWidth)
           .catchError(_ignore));
     }
-    if (changed) _notify();
+    // The confirmation alone is news, too: a resumed set waits for it.
+    if (changed || !confirmed && accountSettingsConfirmed) _notify();
   }
 
   // No band is active yet (a cold mirror has none to offer): every read is

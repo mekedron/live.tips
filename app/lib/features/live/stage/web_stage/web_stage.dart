@@ -69,6 +69,7 @@ class _WebStageState extends ConsumerState<WebStage> {
   var _seenPulseTick = 0;
   var _trophyPulse = 0;
   double _syncedJarPct = 0;
+  int _syncedJars = 0;
   int _syncedGoal = 0;
   int _syncedCapacity = 0;
 
@@ -117,6 +118,7 @@ class _WebStageState extends ConsumerState<WebStage> {
     _seenTipSerial = widget.tipSerial;
     _seenPulseTick = widget.demoPulseTick;
     _syncedJarPct = widget.snapshot.jarPct;
+    _syncedJars = widget.snapshot.bankedJars;
     _syncedGoal = widget.snapshot.goalMinor;
     _syncedCapacity = widget.snapshot.capacityMinor;
     _goalCelebrated = widget.snapshot.goalReached;
@@ -273,6 +275,7 @@ class _WebStageState extends ConsumerState<WebStage> {
     _sentRailInset = railInset;
     _sentVessel = vessel;
     _syncedJarPct = widget.snapshot.jarPct;
+    _syncedJars = widget.snapshot.bankedJars;
     _syncedGoal = widget.snapshot.goalMinor;
     _syncedCapacity = widget.snapshot.capacityMinor;
   }
@@ -352,15 +355,18 @@ class _WebStageState extends ConsumerState<WebStage> {
       }
       if (widget.tips.isNotEmpty) {
         _syncedJarPct = widget.tips.last.jarPctAfter;
+        _syncedJars = widget.tips.last.bankedJarsAfter;
         _syncedGoal = widget.snapshot.goalMinor;
         _syncedCapacity = widget.snapshot.capacityMinor;
       }
     } else if (widget.snapshot.goalMinor != _syncedGoal ||
         widget.snapshot.capacityMinor != _syncedCapacity ||
+        widget.snapshot.bankedJars != _syncedJars ||
         (widget.snapshot.jarPct - _syncedJarPct).abs() > 0.001) {
       // fill moved WITHOUT tips → a goal/capacity edit (possibly with owed
       // rollovers) or some other correction: resync absolutely, animated
       _syncedJarPct = widget.snapshot.jarPct;
+      _syncedJars = widget.snapshot.bankedJars;
       _syncedGoal = widget.snapshot.goalMinor;
       _syncedCapacity = widget.snapshot.capacityMinor;
       _transport.send(

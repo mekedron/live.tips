@@ -313,6 +313,19 @@ void main() {
       expect(transport.ofType('tip'), hasLength(2));
     });
 
+    testWidgets('another count of full vessels alone reaches the stage', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage(s: snap(jars: 5)));
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      await tester.pump();
+      await tester.pumpWidget(stage(s: snap(jars: 5)));
+      expect(transport.ofType('syncState'), isEmpty);
+      await tester.pumpWidget(stage(s: snap(jars: 2)));
+      expect(transport.ofType('syncState').single['state']['bankedJars'], 2);
+    });
+
     testWidgets('goal edit without tips sends an absolute syncState', (
       tester,
     ) async {

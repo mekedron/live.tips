@@ -14,6 +14,7 @@ import '../data/tip_source.dart';
 import '../domain/live_session.dart';
 import '../domain/stopped_set.dart';
 import '../domain/tip.dart';
+import '../domain/vessel_count.dart';
 import 'session_coordinator.dart';
 import 'set_settler.dart';
 
@@ -427,6 +428,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         'goalUpdatedAtMs': now,
         'capacityMinor': session.capacityMinor,
         'capacityUpdatedAtMs': now,
+        ...session.vesselCount.toDoc(),
         'requests': _requestsField(session, now),
         'leaderDeviceId': _deviceId,
         'leaderLeaseUntilMs': now + leaseMs,
@@ -602,25 +604,38 @@ class CloudSessionCoordinator implements SessionCoordinator {
       // What is changed in one step goes in one transaction.
       await null;
       while (!_disposed && (_leaseDue || _unsent.isNotEmpty)) {
-        final fields = _sending = _unsent;
-        _unsent = {};
+        // The full vessels are counted when the size is sent, with all tips.
+        final counted =
+            !_unsent.containsKey('capacityMinor') || await _hearTips();
+        if (_disposed || !counted && !_leaseDue) return;
+        // Without them only the lease goes, and the rest with the next beat.
+        final fields = _sending = counted ? _unsent : {};
+        if (counted) _unsent = {};
         final lease = _leaseDue;
         _leaseDue = false;
-        int? size;
+        VesselCount? count;
         try {
           final ours = await transact<bool>(_db, [_liveDoc], (tx, docs) {
             final data = docs.single.data();
             if (data?['active'] != true || data?['sessionId'] != _sessionId) {
               return false;
             }
-            size = _sizeToSend(fields, data!);
+            final size = _sizeToSend(fields, data!);
             final changes = {
               ...fields,
               if (lease) 'leaderLeaseUntilMs': _nowMs + leaseMs,
             }..remove('capacityMinor');
-            if (size != null && size != data['capacityMinor']) {
-              changes['capacityMinor'] = size;
-              changes['capacityUpdatedAtMs'] = _nowMs;
+            count = null;
+            if (size != null) {
+              final total = _session?.totalMinor ?? 0;
+              final (count: was, :recorded) = VesselCount.inDoc(data, total);
+              final same = size == was.sizeMinor;
+              final now = count = same ? was : was.resized(size, total);
+              if (!same) {
+                changes['capacityMinor'] = size;
+                changes['capacityUpdatedAtMs'] = _nowMs;
+              }
+              if (!same || !recorded) changes.addAll(now.toDoc());
             }
             if (changes.isNotEmpty) tx.update(_liveDoc, changes);
             return true;
@@ -629,11 +644,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
           // Not ours any more: the listener ends the set here.
           if (!ours) return;
           // [_onLiveDoc] skipped the size while this one was on its way.
-          if (size case final size?
+          if (count case final count?
               when !_disposed && !_unsent.containsKey('capacityMinor')) {
-            _events.onRemoteCapacity(size);
+            _events.onRemoteCapacity(count);
           }
           if (lease) _renewed();
+          if (!counted) return;
         } catch (e) {
           _unsent = {...fields, ..._unsent};
           _sending = {};
@@ -646,6 +662,23 @@ class CloudSessionCoordinator implements SessionCoordinator {
       }
     } finally {
       _writing = false;
+    }
+  }
+
+  /// Takes in every tip the account has by now. After a lost connection this
+  /// device can lack some, and would count too few full vessels for everybody.
+  Future<bool> _hearTips() async {
+    try {
+      final snap = await _tipsCol
+          .orderBy('createdAt')
+          .get(const GetOptions(source: Source.server))
+          .timeout(kTransactionPatience);
+      if (_disposed) return false;
+      _events.onTips([for (final doc in snap.docs) ?_decodeTip(doc.data())]);
+      return true;
+    } catch (e) {
+      debugPrint('cloud session: tips not read: ${e.runtimeType}');
+      return false;
     }
   }
 
@@ -1006,20 +1039,21 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _lastLeaseUntilMs = (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0;
 
     // Goal edits are last-write-wins through the doc; the controller
-    // ignores echoes of its own value. Rollovers recompute locally — they
-    // are deterministic from tips + capacity. A field with an edit of ours
-    // still on the way is the old value.
+    // ignores echoes of its own value. A field with an edit of ours still on
+    // the way is the old value.
     bool waits(String field) =>
         _unsent.containsKey(field) || _sending.containsKey(field);
     final goal = (data['goalMinor'] as num?)?.toInt() ?? 0;
     if (goal > 0 && !waits('goalMinor')) _events.onRemoteGoal(goal);
 
-    // Capacity rides the doc the same way. A doc without the field is an
-    // old-build leader whose banking math is goal-based — following the goal
-    // keeps this device banking identically to it.
-    final capacity = (data['capacityMinor'] as num?)?.toInt() ?? goal;
-    if (capacity > 0 && !waits('capacityMinor')) {
-      _events.onRemoteCapacity(capacity);
+    // The size rides the doc the same way, with what was full by then. Full
+    // vessels follow from that and the tips on every device.
+    final (:count, :recorded) =
+        VesselCount.inDoc(data, _session?.totalMinor ?? 0);
+    if (count.sizeMinor > 0 && !waits('capacityMinor')) {
+      _events.onRemoteCapacity(count);
+      // Whoever is first writes it down for all.
+      if (!recorded) matchCapacity((goal, stored) => stored ?? goal);
     }
 
     // Request state rides the doc the same way — LWW, echo-dropped by the

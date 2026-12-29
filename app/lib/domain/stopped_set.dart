@@ -95,13 +95,11 @@ LiveSession endSession(LiveSession session, DateTime end) {
       if (!tip.createdAt.isAfter(end)) tip.toJson(),
   ];
   final all = kept.length == session.tips.length;
-  return LiveSession.fromJson({
+  final ended = LiveSession.fromJson({
     ...session.toJson(),
     'endedAt': end.millisecondsSinceEpoch,
     'tips': kept,
-    // Counted again when something is missing.
-    if (!all) ...{'bankedMinor': 0, 'bankedJars': 0},
-  })
-    ..fx = session.fx
-    ..applyRollovers();
+  })..fx = session.fx;
+  all ? ended.applyRollovers() : ended.recountWithFewerTips();
+  return ended;
 }

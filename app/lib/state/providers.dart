@@ -873,15 +873,17 @@ class AppStateNotifier extends Notifier<AppState> {
     if (settings == null) return;
     final before = state.settings.stage;
     final stage = before.withLookOf(settings.stage);
-    if (stage == before) return;
-    state = state.copyWith(settings: state.settings.copyWith(stage: stage));
+    if (stage != before) {
+      state = state.copyWith(settings: state.settings.copyWith(stage: stage));
+    }
     // The device that picked the vessel may not be in the set, and then nobody
     // else sends its size. Only a new vessel is answered, never a size that
     // came from another device: two devices would answer each other for ever.
-    if (stage.vessel != before.vessel ||
-        stage.capacityOverrideMinor != before.capacityOverrideMinor) {
-      live.matchVessel();
-    }
+    live.followVessel(
+      changed: stage.vessel != before.vessel ||
+          stage.capacityOverrideMinor != before.capacityOverrideMinor,
+      confirmed: repo.accountSettingsConfirmed,
+    );
   }
 
   /// A cloud snapshot moved a mirror: fold the fresh reads into state.
