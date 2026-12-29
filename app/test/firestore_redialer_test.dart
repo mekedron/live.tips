@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
 
+import 'helpers.dart';
+
 /// Records what is asked of Firestore's own switch, and in which order it ends.
 class _SwitchFirestore extends Fake implements FirebaseFirestore {
   _SwitchFirestore([List<String>? log]) : log = log ?? [];
@@ -178,6 +180,44 @@ void main() {
     await tester.pump(FirestoreRedialer.every);
     expect(net.redials, 2);
     net.redialer.dispose();
+  });
+
+  testWidgets('the long pause of one outage does not reach into the next',
+      (tester) async {
+    final net = _Net()..up = true;
+    net.redialer.lost();
+    // Firestore stays away: the last redial is followed by a pause of 40 s.
+    while (net.redials < 4) {
+      await tester.pump(_second);
+    }
+    net.redialer
+      ..back()
+      ..lost();
+    for (var s = 0; s < 10; s++) {
+      await tester.pump(_second);
+    }
+    expect(net.redials, 5);
+    net.redialer.dispose();
+  });
+
+  testWidgets('a warning that is held waits on when the app is left again',
+      (tester) async {
+    final net = _Net();
+    final redialer = net.redialer;
+    var warnings = 0;
+    leaveApp(tester);
+    redialer.lost(() => warnings++);
+    openApp(tester);
+    await tester.pump(_second);
+    leaveApp(tester);
+    await tester.pump(const Duration(minutes: 1));
+    expect(warnings, 0);
+    openApp(tester);
+    await tester.pump(FirestoreRedialer.patience - _second);
+    expect(warnings, 0);
+    await tester.pump(_second);
+    expect(warnings, 1);
+    redialer.dispose();
   });
 
   testWidgets('a drop right after a redial does not wait for its pause',
