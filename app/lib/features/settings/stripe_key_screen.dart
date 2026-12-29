@@ -169,6 +169,8 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       final cleanUp = await keys.cleanUpFor(app.accountId);
       if (!cleanUp.all.isEmpty) {
         attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp]);
+        await keys.leavePage(repo, app.accountId,
+            gone: cleanUp.linkIds, using: cleanUp.requests);
         await leftovers.narrow(attempt, await cleanUp.runAfterwards());
       } else {
         // Nothing at Stripe, or the account's copy uses all of it.

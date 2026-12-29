@@ -119,6 +119,7 @@ class LocalStore {
   static const kHadPaymentMethodBase = 'had_payment_method_v1';
   static const kInAccountsBase = 'in_accounts_v1';
   static const kAccountCopyBase = 'account_copy_v1';
+  static const kOwnPageLinksBase = 'own_page_links_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -160,6 +161,7 @@ class LocalStore {
     kHadPaymentMethodBase,
     kInAccountsBase,
     kAccountCopyBase,
+    kOwnPageLinksBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -822,13 +824,11 @@ class LocalStore {
     if (_getString(key) != next) await _setString(key, next);
   }
 
-  /// What the copy of band [bandId] in an account uses, for the profile without
-  /// one.
-  OtherCopy accountCopy(String bandId) {
-    final copies = _accountCopies(bandId);
+  /// The accounts that have band [bandId], too, or may have it, as far as
+  /// something else than their copies tells.
+  Set<String> _accountsWith(String bandId) {
     final upload = readCloudUploadPending();
-    final accounts = {
-      ...copies.keys,
+    return {
       ..._inAccounts(bandId).keys,
       for (final uid in readStripeKeyAccounts())
         if (readStripeKeyBands(uid).contains(bandId)) uid,
@@ -837,6 +837,13 @@ class LocalStore {
           !_uploadNotesCopies)
         upload.uid,
     };
+  }
+
+  /// What the copy of band [bandId] in an account uses, for the profile without
+  /// one.
+  OtherCopy accountCopy(String bandId) {
+    final copies = _accountCopies(bandId);
+    final accounts = {...copies.keys, ..._accountsWith(bandId)};
     return OtherCopy(
       uses: {for (final copy in copies.values) ...copy.uses},
       maybe: {for (final copy in copies.values) ...copy.maybe},
@@ -859,16 +866,51 @@ class LocalStore {
           ? OtherCopy(exists: true, uses: _usedHere(bandId))
           : const OtherCopy();
 
+  /// The card links that band [bandId] of the profile without an account has put
+  /// on a live.tips page an account uses, too: the address of each, and its id.
+  Map<String, String> readOwnPageLinks(String bandId) {
+    try {
+      return (_readMap(accountKey(kOwnPageLinksBase, bandId)) ?? const {})
+          .cast<String, String>();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> saveOwnPageLinks(
+      String bandId, Map<String, String> links) async {
+    if (!_owned(bandId) || mapEquals(links, readOwnPageLinks(bandId))) return;
+    await _setString(accountKey(kOwnPageLinksBase, bandId), jsonEncode(links));
+  }
+
+  /// An older version sent bands to an account and did not note what
+  /// ([noteSending]). Everything such a band uses here now, or has replaced since,
+  /// may be the account's. What it gets from now on is not. To be run at the
+  /// start, and before an unfinished upload goes on.
+  Future<void> noteOldCopies() async {
+    for (final band
+        in readAccountsRegistry()?.accounts ?? const <BandAccount>[]) {
+      final known = _accountCopies(band.id);
+      final notes = readStripeDeviceState(band.id);
+      for (final uid in _accountsWith(band.id)) {
+        if (known.containsKey(uid)) continue;
+        await noteSending(uid, band.id,
+            also: {...notes.replacedLinks, ...notes.leavingLinks});
+      }
+    }
+  }
+
   /// Right before band [bandId] is sent to account [uid]: from here on it may be
-  /// there.
-  Future<void> noteSending(String uid, String bandId) {
+  /// there. [also] are other links that may be.
+  Future<void> noteSending(String uid, String bandId,
+      {Set<String> also = const {}}) {
     final copies = _accountCopies(bandId);
     final before = copies[uid] ?? const _AccountCopy();
     return _saveAccountCopies(bandId, {
       ...copies,
       uid: _AccountCopy(
           uses: before.uses,
-          maybe: {...before.maybe, ..._usedHere(bandId)},
+          maybe: {...before.maybe, ..._usedHere(bandId), ...also},
           tipJar: before.tipJar ?? readTipJar(bandId)),
     });
   }
@@ -915,6 +957,7 @@ class LocalStore {
     required String? page,
     required bool confirmed,
   }) async {
+    if (confirmed) await dropLeftLinks({...links}, inUse: true);
     if (!(readAccountsRegistry()?.contains(bandId) ?? false)) return;
     final copies = _accountCopies(bandId);
     final before = copies[uid];
@@ -1051,24 +1094,52 @@ class LocalStore {
       : _prefs.setString(_kStripeLeftovers,
           jsonEncode([for (final kept in all) kept.toJson()]));
 
-  /// Adds [kept], or replaces what was kept under its id.
+  /// Adds [kept], or replaces what was kept under its key.
   Future<void> keepStripeLeftovers(KeptLeftovers kept) => _saveStripeLeftovers([
         for (final other in readStripeLeftovers())
-          if (other.id != kept.id) other,
+          if (other.key != kept.key) other,
         kept,
       ]);
 
-  Future<void> dropStripeLeftovers(Set<String> ids) =>
-      replaceStripeLeftovers(ids, const []);
+  Future<void> dropStripeLeftovers(Set<LeftoversKey> keys) =>
+      replaceStripeLeftovers(keys, const []);
 
-  /// [next] takes the place of [ids], in one step.
+  /// [next] takes the place of [keys], in one step.
   Future<void> replaceStripeLeftovers(
-          Set<String> ids, List<KeptLeftovers> next) =>
+          Set<LeftoversKey> keys, List<KeptLeftovers> next) =>
       _saveStripeLeftovers([
         for (final kept in readStripeLeftovers())
-          if (!ids.contains(kept.id)) kept,
+          if (!keys.contains(kept.key)) kept,
         ...next,
       ]);
+
+  /// [links] have nothing to do in any list any more: they are off, or with
+  /// [inUse] the account turned out to use them, and then only a list that was in
+  /// doubt about that loses them.
+  Future<void> dropLeftLinks(Set<String> links, {bool inUse = false}) async {
+    bool goes(StripeLeftLink link) =>
+        links.contains(link.id) && (!inUse || link.inAccount);
+    final all = readStripeLeftovers();
+    if (!all.any((kept) => kept.left.linkList.any(goes))) return;
+    final next = [
+      for (final kept in all)
+        kept.left.linkList.any(goes)
+            ? KeptLeftovers(
+                kept.id,
+                kept.left.withLinks([
+                  for (final link in kept.left.linkList)
+                    if (!goes(link)) link,
+                ]),
+                uid: kept.uid,
+                unconfirmed: kept.unconfirmed,
+                later: kept.later)
+            : kept,
+    ];
+    await _saveStripeLeftovers([
+      for (final kept in next)
+        if (!kept.left.isEmpty || kept.unconfirmed != null) kept,
+    ]);
+  }
 
   /// Account [uid] is deleted: what it has left is for whoever deleted it, and
   /// it has none of the bands here any more.

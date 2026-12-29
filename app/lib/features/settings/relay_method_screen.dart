@@ -175,7 +175,10 @@ Future<String> changeRelayMethod(
       monzoUsername: values[TipMethod.monzo],
       createdAtMs: page.createdAtMs,
     );
-    Future<void> update() => client.updateJar(
+    Future<void> update() => ref
+        .read(stripeKeyProvider.notifier)
+        .pageClient(repo, app.accountId)
+        .updateJar(
           jar: updated,
           secret: secret,
           artistName: page.artistName,

@@ -528,24 +528,22 @@ class FirestoreRepository implements AccountDataRepository {
     if (_local.readPendingSecretWipes().contains(bandId)) return;
     final old = await _secure.readApiKey(bandId);
     final own = await _secure.readDeviceKey(bandId);
-    // Only one of the two stays, and the newer one wins. When the artist
-    // removed the key that both had, none stays. While both places have the
-    // band, each keeps what it has.
+    // Only one of the two stays, and the newer one wins. A key that was removed
+    // in the profile without an account was only that profile's. While both
+    // places have the band, each keeps what it has.
     final last = _alsoWithoutAccount(bandId)
         ? null
         : await _secure.readLastKeyChange(bandId);
-    final outdated = last == LastKeyChange.replacesAccount;
-    final oldWins =
-        outdated || old != null && last == LastKeyChange.besideAccount;
+    final oldWins = old != null &&
+        (last == LastKeyChange.replacesAccount ||
+            last == LastKeyChange.besideAccount);
     // Written before the old one goes: a crash between the two leaves two
     // copies, never none.
     if (old != null && (own == null || oldWins)) {
       // Not [writeApiKey]: a removal that failed meanwhile stays on the list.
       await _saveDeviceKey(bandId, old);
-    } else if (old == null && outdated) {
-      await _secure.deleteDeviceKey(bandId);
     }
-    if (old != null || oldWins) await _dropOldKey(bandId);
+    if (old != null || last != null) await _dropOldKey(bandId);
     // The app may have read the other key already.
     if (oldWins) _notify();
   }

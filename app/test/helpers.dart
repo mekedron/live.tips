@@ -649,8 +649,81 @@ class FakeCallables {
       calls.firstWhere((call) => call.name == name).args;
 }
 
-RelayClient fakeRelayClient(FakeCallables backend, {RelayAuth? auth}) =>
-    RelayClient(auth: auth ?? FakeRelayAuth(), invoke: backend.call);
+RelayClient fakeRelayClient(FakeCallables backend,
+        {RelayAuth? auth, JarReader? read}) =>
+    RelayClient(
+        auth: auth ?? FakeRelayAuth(), invoke: backend.call, read: read);
+
+/// A live.tips page as the server keeps it. [routes] change it the way
+/// `updateJarProfile` and `setJarRequests` do, and [read] is what the app gets of
+/// it.
+class FakeTipPage {
+  FakeTipPage({this.jarId = 'jar_1', String? card, String currency = 'eur'})
+      : profile = {
+          'currency': currency,
+          'methods': {'stripeUrl': ?card},
+        } {
+    if (card != null) stripeLink = {'url': card, 'currency': currency};
+  }
+
+  final String jarId;
+  Map<String, dynamic> profile;
+  Map<String, dynamic>? stripeLink;
+  Map<String, dynamic>? requestsConfig;
+  bool offline = false;
+
+  String? get card => (profile['methods'] as Map)['stripeUrl'] as String?;
+
+  /// The tip link of the account, as another device puts it here.
+  void show(String url, {String currency = 'eur'}) {
+    profile = {
+      ...profile,
+      'currency': currency,
+      'methods': {'stripeUrl': url},
+    };
+    stripeLink = {'url': url, 'currency': currency};
+  }
+
+  /// The card link of each song.
+  Map<String, String?> get songs => {
+        for (final song in requestsConfig?['songs'] as List? ?? const [])
+          (song as Map)['id'] as String: song['stripeUrl'] as String?,
+      };
+
+  void _reach() {
+    if (offline) throw const RelayNetworkException('offline');
+  }
+
+  late final Map<String, Map<String, dynamic> Function(Map<String, dynamic>)>
+      routes = {
+    'updateJarProfile': (args) {
+      _reach();
+      profile = (args['profile'] as Map).cast();
+      if (args['stripeLinkCurrency'] case final String currency) {
+        stripeLink = {'url': card, 'currency': currency};
+      }
+      return const {'ok': true};
+    },
+    'setJarRequests': (args) {
+      _reach();
+      if (args['config'] case final Map config) {
+        requestsConfig = config.cast();
+      }
+      return const {'ok': true};
+    },
+  };
+
+  Future<Map<String, dynamic>?> read(String id) async {
+    _reach();
+    return id != jarId
+        ? null
+        : {
+            'profile': profile,
+            'stripeLink': ?stripeLink,
+            'requestsConfig': ?requestsConfig,
+          };
+  }
+}
 
 /// The only way to build a [FirebaseFunctionsException] outside the plugin:
 /// its constructor is `@protected`, so a subclass is the sanctioned door.

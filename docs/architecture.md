@@ -654,10 +654,16 @@ The account and the profile without an account each keep their own copy of the
 key until one of them goes, by a sign-out or by the end of the upload. Then the
 newer key stays. For that the keychain has a note beside the keys that says what
 the artist did last and nothing of the key (`LastKeyChange` in
-`secure_store.dart`). A removal in the profile without an account counts for the
-account's copy only when it was the same key, or the one that key had replaced
-there. A key that only the account has is never deleted by it. Without a note,
-the copy of the place that stays is kept.
+`secure_store.dart`). A removal in the profile without an account never counts
+for the account's copy: that one stays there, and does not come back to the
+profile after a sign-out. Without a note, the copy of the place that stays is
+kept.
+
+Both copies use the same live.tips page and the same links at Stripe. The
+account can change them from another device, so the profile without an account
+reads the page before it changes it, and touches only links of its own there
+(`shared_tip_page.dart`). It needs no more than the read access that `claimJar`
+gives.
 
 ## Push notifications (signed-in accounts, opt-in)
 

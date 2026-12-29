@@ -217,6 +217,10 @@ Future<void> main() async {
     }
   }
 
+  // Before anything new is made or sent: an older version may have left a band
+  // both here and in an account without a note of what that got.
+  await localStore.noteOldCopies();
+
   // A local→cloud upload that crashed mid-flight resumes before the UI
   // needs the bands; for a different (or signed-out) user the migrator
   // clears the stale flag itself on its next run.

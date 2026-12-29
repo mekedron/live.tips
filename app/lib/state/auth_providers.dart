@@ -1144,7 +1144,7 @@ Future<void> returnKey(Ref ref, String id,
     if (key == null) return;
     final wins = switch (await secure.readLastKeyChange(id)) {
       LastKeyChange.account => true,
-      LastKeyChange.replacesAccount => false,
+      LastKeyChange.replacesAccount || LastKeyChange.removedHere => false,
       LastKeyChange.besideAccount ||
       null => await secure.readApiKey(id) == null,
     };

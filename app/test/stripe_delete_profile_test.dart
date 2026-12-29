@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/secure_store.dart';
+import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
@@ -28,7 +31,7 @@ void main() {
   final key = fakeKey('abcd');
   final cleanUp = find.text('Clean up in Stripe');
   final leftInAccount =
-      find.textContaining(kEnStrings['stripe.warn.left_in_account']!);
+      find.text(kEnStrings['stripe.warn.left_maybe_title']!);
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 4; i++) {
@@ -225,8 +228,7 @@ void main() {
         await confirm(tester);
         expect(device.app.accounts, isEmpty);
         expect(active(w), [true, true]);
-        expect(cleanUp, findsOneWidget);
-        expect(leftInAccount, findsNWidgets(2));
+        expect(leftInAccount, findsOneWidget);
       });
     }
 
@@ -268,8 +270,8 @@ void main() {
       expect(device.app.band.songRequests.songs, hasLength(1));
     }
 
-    void expectListed() {
-      expect(cleanUp, findsOneWidget);
+    void expectListed({bool inDoubt = false}) {
+      expect(inDoubt ? leftInAccount : cleanUp, findsOneWidget);
       expect(find.text('Tips — Neon Foxes'), findsOneWidget);
       expect(find.textContaining('Wonderwall'), findsOneWidget);
     }
@@ -333,8 +335,7 @@ void main() {
           await disconnect(tester, device);
           expectDisconnected(device);
           expect(active(w), [true, true]);
-          expectListed();
-          expect(leftInAccount, findsNWidgets(2));
+          expectListed(inDoubt: true);
         }
       });
     }
@@ -360,7 +361,11 @@ void main() {
     void expectFinished(StripeDevice device) {
       expect(device.app.hasStripe, isFalse);
       expect(device.app.tipJar, isNull);
-      expect(device.secure.values.values, isNot(contains(key)));
+      // The one an account has is its own.
+      expect({
+        for (final MapEntry(key: name, :value) in device.secure.values.entries)
+          if (!name.startsWith(SecureStore.kDeviceKeyBase)) value,
+      }, isNot(contains(key)));
       expect(device.app.band.songRequests.stripeLinkTargets, isEmpty);
     }
 
@@ -517,6 +522,7 @@ void main() {
             (tester) async {
           final w = StripeWorld()..stripe.allow(key);
           final device = await closed(tester, w, offline: false, (device) async {
+            await device.secure.writeDeviceKey(band, key);
             if (linkGone) await device.local.clearTipJar(band);
             await share(device.local);
           });
@@ -528,8 +534,29 @@ void main() {
           expect(again.app.tipJar, isNull);
           expect(again.app.band.songRequests.stripeLinkTargets, isEmpty);
           expect(active(w), [true, true]);
-          expectListed();
-          expect(leftInAccount, findsNWidgets(2));
+          expectListed(inDoubt: true);
+
+          // The move goes on: the account still has its key.
+          await tester.runAsync(() async {
+            await CloudMigrator(
+                    local: again.local, secure: again.secure, db: w.db)
+                .uploadLocalBands(StripeWorld.uid);
+            expect(again.local.readAccountsRegistry()!.accounts, isEmpty);
+            await again.local.saveAccountsDirectory(const AccountsDirectory(
+              accounts: [
+                AppAccount(
+                    id: kLocalAccountId, name: '', kind: AccountKind.local),
+                AppAccount(
+                    id: StripeWorld.uid,
+                    name: 'Casey',
+                    kind: AccountKind.google),
+              ],
+              activeAccountId: StripeWorld.uid,
+            ));
+            final account = await w.device(restarts: again);
+            await pumpEventQueue(times: 60);
+            expect(await account.secure.readDeviceKey(band), key);
+          });
         });
       }
     }

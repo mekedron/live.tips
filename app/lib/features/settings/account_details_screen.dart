@@ -168,7 +168,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final data = ref.read(accountDataRepositoryProvider);
     final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
     if (!cloud) {
-      await keys.leavePage(data, app.accountId, gone: cleanUp.linkIds);
+      await keys.leavePage(data, app.accountId, gone: cleanUp.linkIds, using: cleanUp.requests);
     }
     final bool removed;
     try {

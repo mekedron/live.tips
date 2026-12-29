@@ -81,7 +81,8 @@ void main() {
       initialRelaySecretProvider.overrideWithValue('secret'),
       stripeHttpClientProvider.overrideWithValue(w.stripe.client),
       relayClientProvider.overrideWithValue(
-          RelayClient(auth: FakeRelayAuth(), invoke: fans.call)),
+          RelayClient(
+              auth: FakeRelayAuth(), invoke: fans.call, read: fans.read)),
     ]);
     addTearDown(container.dispose);
     container.listen(appStateProvider, (_, _) {});
@@ -186,8 +187,12 @@ void main() {
     expect(s.device.secure.values.values, isNot(contains(oldKey)));
   }
 
-  void expectListed(_Scene s) {
-    expect(cleanUp, findsOneWidget);
+  void expectListed(_Scene s, {bool inDoubt = false}) {
+    expect(
+        inDoubt
+            ? find.text(kEnStrings['stripe.warn.left_maybe_title']!)
+            : cleanUp,
+        findsOneWidget);
     expect(find.text('Tips — Neon Foxes'), findsOneWidget);
     expect(find.textContaining('Wonderwall'), findsOneWidget);
     expect({
@@ -445,14 +450,15 @@ void main() {
     testWidgets('an account may use the old links: they stay on, and the list '
         'says why', (tester) async {
       final s = await scene(tester);
-      await tester.runAsync(
-          () => s.device.local.noteStripeKeyBand(StripeWorld.uid, band));
+      await tester.runAsync(() async {
+        await s.device.local.noteStripeKeyBand(StripeWorld.uid, band);
+        // As the app does when it starts.
+        await s.device.local.noteOldCopies();
+      });
       await replace(tester, s);
       expectInB(s);
       expect(s.linksOn, containsAll([s.tip, s.song]));
-      expectListed(s);
-      expect(find.textContaining(kEnStrings['stripe.warn.left_in_account']!),
-          findsNWidgets(2));
+      expectListed(s, inDoubt: true);
     });
   });
 
@@ -734,7 +740,8 @@ void main() {
       final fans = _FanPage(w.stripe);
       final phone = await w.device(also: [
         relayClientProvider.overrideWithValue(
-            RelayClient(auth: FakeRelayAuth(), invoke: fans.call)),
+            RelayClient(
+              auth: FakeRelayAuth(), invoke: fans.call, read: fans.read)),
       ]);
       await phone.secure.writeRelaySecret(band, 'secret');
       final repo = phone.container.read(accountDataRepositoryProvider);
@@ -985,6 +992,30 @@ class _FanPage {
         for (final link in links.values)
           if (stripe.links[link]!['active'] != true) link,
       ]);
+
+  static String _url(String link) => 'https://buy.stripe.com/$link';
+
+  Future<Map<String, dynamic>?> read(String jarId) async {
+    if (offline) throw http.ClientException('offline');
+    return {
+      'profile': {
+        'currency': 'eur',
+        'methods': {
+          if (links['tips'] case final tip?) 'stripeUrl': _url(tip),
+        },
+      },
+      'requestsConfig': {
+        'enabled': true,
+        'defaultPriceMinor': 500,
+        'methods': ['stripe'],
+        'songs': [
+          for (final MapEntry(key: id, value: link) in links.entries)
+            if (id != 'tips')
+              {'id': id, 'title': id, 'stripeUrl': _url(link)},
+        ],
+      },
+    };
+  }
 
   static String? _id(Object? url) => (url as String?)?.split('/').last;
 

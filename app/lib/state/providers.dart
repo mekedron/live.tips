@@ -2066,10 +2066,20 @@ final relayAuthProvider = Provider<RelayAuth>((ref) => RelayAuth(
 /// The jar callables. Long-lived: it holds no socket and no connection, so
 /// there is nothing to close.
 final relayClientProvider = Provider<RelayClient>(
-  (ref) => RelayClient(
-    auth: ref.watch(relayAuthProvider),
-    functions: ref.watch(functionsProvider),
-  ),
+  (ref) {
+    final db = ref.watch(firestoreProvider);
+    return RelayClient(
+      auth: ref.watch(relayAuthProvider),
+      functions: ref.watch(functionsProvider),
+      read: db == null
+          ? null
+          : (jarId) async => (await db
+                  .doc('jars/$jarId')
+                  .get(const GetOptions(source: Source.server))
+                  .timeout(const Duration(seconds: 15)))
+              .data(),
+    );
+  },
 );
 
 /// Builds what brings Firestore back quickly after an outage, one per set. A

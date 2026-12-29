@@ -4,6 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../domain/band_account.dart';
+import '../domain/band_settings.dart';
+import '../domain/other_copy.dart';
+import '../domain/song_request_settings.dart';
 import 'local_store.dart';
 import 'secure_store.dart';
 
@@ -199,6 +202,7 @@ class CloudMigrator {
       return null;
     }
 
+    if (pending != null) await _local.noteOldCopies();
     await _local.saveCloudUploadPending(uid, [for (final b in bands) b.id]);
 
     final total = bands.length;
@@ -262,9 +266,23 @@ class CloudMigrator {
     // should be either way. (Skipping the whole band instead was wrong: "no
     // local data" cannot tell a wiped band from a named-but-never-configured
     // one, whose name still has to move.)
-    final tipJar = _local.readTipJar(band.id);
+    var tipJar = _local.readTipJar(band.id);
     final relayJar = _local.readRelayJar(band.id);
-    final bandSettings = _local.readBandSettingsOrNull(band.id);
+    var bandSettings = _local.readBandSettingsOrNull(band.id);
+    // An upload that was cut off may have brought the band there already. Links
+    // that both have are the account's: it can have changed them since, and this
+    // profile can have let go of them.
+    final copy = _local.accountCopy(band.id);
+    final there = copy.exists
+        ? await bandDoc.get(const GetOptions(source: Source.server))
+        : null;
+    if (there != null && there.exists) {
+      if (tipJar != null && copy.spares(tipJar.paymentLinkId)) tipJar = null;
+      if (bandSettings != null) {
+        bandSettings = _withAccountsLinks(
+            bandSettings, there.data()?['bandSettings'], copy);
+      }
+    }
     await _local.noteSending(uid, band.id);
     final sent = bandDoc.set({
       'name': band.name,
@@ -320,6 +338,46 @@ class CloudMigrator {
       // on this device, and the user can re-enter it to sync elsewhere.
     }
     await _local.noteInAccount(uid, band.id, history: history);
+  }
+
+  /// [here] with the song links of [account], the settings the band has in the
+  /// account already. Only a song with a link of this profile's own keeps that
+  /// one ([copy]).
+  static BandSettings _withAccountsLinks(
+      BandSettings here, Object? account, OtherCopy copy) {
+    if (account is! Map) return here;
+    final SongRequestSettings there;
+    try {
+      there = BandSettings.fromJson(account.cast<String, dynamic>()).songRequests;
+    } catch (_) {
+      return here;
+    }
+    final links = {
+      for (final song in there.songs)
+        if (song.stripe case final link?)
+          song.id: song.copyWith(
+              priceMinor: song.priceMinor ?? there.defaultPriceMinor,
+              stripe: link.currency == null && there.currency != null
+                  ? link.inCurrency(there.currency!)
+                  : link),
+    };
+    final songs = [
+      for (final song in here.songRequests.songs)
+        song.stripe == null || copy.spares(song.stripe!.paymentLinkId)
+            ? song.copyWith(stripe: links[song.id]?.stripe)
+            : song,
+    ];
+    final ids = {for (final song in songs) song.id};
+    // Prices are numbers in the currency of the settings.
+    final others = here.songRequests.currency == there.currency ||
+            here.songRequests.currency == null
+        ? links.values.where((song) => !ids.contains(song.id))
+        : const <SongEntry>[];
+    return here.copyWith(
+        songRequests: here.songRequests.copyWith(songs: [
+      ...songs,
+      ...others.take(SongRequestSettings.maxSongs - songs.length),
+    ]));
   }
 
   Future<void> _awaitPendingWrites() async {
