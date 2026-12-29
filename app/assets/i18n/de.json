@@ -422,6 +422,7 @@
   "settings.relay_method.paste_tooltip": "Einfügen",
   "settings.relay_method.remove_button": "{method} entfernen",
   "settings.relay_method.save_button": "Speichern",
+  "settings.requests.no_method": "Deine Trinkgeldseite zeigt noch keine Songs: Hake hier eine Zahlungsmethode an oder füge unter {settings} eine hinzu.",
   "settings.security.intro": "Alle Geräte, die in diesem Konto angemeldet sind. Profile, Trinkgelder und Verlauf werden mit allen synchronisiert — ein altes Handy in der Schublade solltest du also von der Liste nehmen.",
   "settings.security.reauth_failed_unfinished": "Nicht jedes Gerät wurde erreicht, und dieses Gerät konnte sich nicht wieder anmelden. Tippe auf „Try again“.",
   "settings.security.revoke": "Entfernen",

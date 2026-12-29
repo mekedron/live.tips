@@ -1193,6 +1193,32 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('the only ticked method leaves the tip page, and comes back: '
+        'the songs go and come with it', (tester) async {
+      final s = (await tester.runAsync(() async {
+        final s = await scene(card: false);
+        await s.repo.saveRelayJar(
+            band, s.phone.app.relayJar!.copyWith(monzoUsername: 'foxes'));
+        await pumpEventQueue();
+        return s;
+      }))!;
+      Future<void> save(String name) async {
+        await open(tester, s.phone.container,
+            const RelayMethodScreen(method: TipMethod.revolut));
+        await tester.enterText(find.byType(TextField).first, name);
+        await tester.pump();
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+      }
+
+      await save('');
+      expect(s.phone.app.relayJar!.hasRevolut, isFalse);
+      expect(s.page.offers, isFalse);
+      await save('foxes');
+      expect(s.page.offers, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('requests that are off are not spoken of', (tester) async {
       final s = (await tester.runAsync(() async {
         final s = await scene(card: false);

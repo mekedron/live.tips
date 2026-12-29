@@ -643,6 +643,7 @@
   "settings.requests.limit_reached": "That's the lot — 100 songs is the limit.",
   "settings.requests.methods_empty": "Connect a payment method first — requests are paid like tips.",
   "settings.requests.methods_header": "Request with",
+  "settings.requests.no_method": "Your tip page shows no songs yet: tick a payment method here or add one in {settings}.",
   "settings.requests.price_too_low": "Too low for card payments: {songs}. Set a higher price.",
   "settings.requests.publish_failed": "Saved on this device, but your tip page couldn't be updated — it will retry the next time you save.",
   "settings.requests.row_subtitle": "Song library, prices and how fans pay",

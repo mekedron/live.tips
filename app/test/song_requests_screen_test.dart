@@ -87,6 +87,13 @@ const _song = SongEntry(id: 'sng_a1', title: 'Wonderwall');
 
 final _notUpdated = find.textContaining("your tip page couldn't be updated");
 
+Map _lastSongs(FakeCallables backend) => backend.calls
+    .lastWhere((call) => call.name == 'setJarRequests')
+    .args['config'] as Map;
+
+final _noMethod = find.text('Your tip page shows no songs yet: tick a payment '
+    'method here or add one in Settings.');
+
 void main() {
   for (final withStripe in [false, true]) {
     testWidgets('switched on without a song${withStripe ? ', and then Card is '
@@ -98,13 +105,13 @@ void main() {
       expect(_notUpdated, findsNothing);
       expect(store.readBandSettings(kTestAccountId).songRequests.enabled,
           isTrue);
-      expect(backend.argsFor('setJarRequests')['config'], kNoSongsWire);
+      expect(_lastSongs(backend), kNoSongsWire);
       if (!withStripe) return;
 
       await tester.tap(find.byType(Checkbox).first);
       await tester.pumpAndSettle();
       expect(_notUpdated, findsNothing);
-      expect(backend.argsFor('setJarRequests')['config'], kNoSongsWire);
+      expect(_lastSongs(backend), kNoSongsWire);
     });
   }
 
@@ -117,7 +124,101 @@ void main() {
     await tester.pumpAndSettle();
     expect(_notUpdated, findsNothing);
     expect(store.readBandSettings(kTestAccountId).songRequests.songs, isEmpty);
-    expect(backend.argsFor('setJarRequests')['config'], kNoSongsWire);
+    expect(_lastSongs(backend), kNoSongsWire);
+  });
+
+  group('switched on with no method ticked:', () {
+    SongRequestSettings saved(LocalStore store) =>
+        store.readBandSettings(kTestAccountId).songRequests;
+    const songs = SongRequestSettings(songs: [_song]);
+
+    testWidgets('every method of the tip page that works is ticked',
+        (tester) async {
+      final (store: store, backend: backend) =
+          await _pump(tester, songs: songs);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(saved(store).methods, ['revolut', 'mobilepay']);
+      final config = _lastSongs(backend);
+      expect(config['enabled'], isTrue);
+      expect(config['methods'], ['revolut', 'mobilepay']);
+      expect(_noMethod, findsNothing);
+    });
+
+    testWidgets('not one that does not take the currency', (tester) async {
+      final (store: store, backend: _) = await _pump(tester,
+          songs: songs, jar: _relayJar.copyWith(currency: 'nok'));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(saved(store).methods, ['revolut']);
+    });
+
+    testWidgets('not Card when this device has no key for its links',
+        (tester) async {
+      final (store: store, backend: _) = await _pump(tester,
+          songs: songs, withStripe: true, withKey: false);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(saved(store).methods, ['revolut', 'mobilepay']);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('what the artist ticked stays as it is', (tester) async {
+      final (store: store, backend: _) = await _pump(tester,
+          songs: songs.copyWith(methods: ['mobilepay']));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(saved(store).methods, ['mobilepay']);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(saved(store).methods, ['mobilepay']);
+    });
+
+    testWidgets('none works: the page offers no songs, and the artist reads '
+        'what to do', (tester) async {
+      final (store: store, backend: backend) = await _pump(tester,
+          songs: songs,
+          jar: const RelayJar(
+            jarId: 'jar_1',
+            tipUrl: 'https://live.tips/t/jar_1',
+            artistName: 'The Midnight Foxes',
+            currency: 'nok',
+            mobilepayBoxId: 'box-1234',
+            createdAtMs: 1,
+          ));
+      expect(_noMethod, findsNothing);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(saved(store).methods, isEmpty);
+      expect(_lastSongs(backend), kNoSongsWire);
+      expect(_noMethod, findsOneWidget);
+      expect(_notUpdated, findsNothing);
+    });
+  });
+
+  testWidgets('the last method is unticked: the page offers no songs, and the '
+      'artist reads what to do', (tester) async {
+    final (store: _, backend: backend) = await _pump(tester,
+        songs: const SongRequestSettings(
+            enabled: true, methods: ['revolut'], songs: [_song]));
+    expect(_noMethod, findsNothing);
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    expect(_noMethod, findsOneWidget);
+    expect(_lastSongs(backend), kNoSongsWire);
+
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    expect(_noMethod, findsNothing);
+    expect((_lastSongs(backend))['enabled'],
+        isTrue);
+  });
+
+  testWidgets('a band that has no method ticked today reads what to do',
+      (tester) async {
+    await _pump(tester,
+        songs: const SongRequestSettings(enabled: true, songs: [_song]));
+    expect(_noMethod, findsOneWidget);
   });
 
   testWidgets('a page that really cannot be told: the artist reads it, also '
@@ -249,7 +350,7 @@ void main() {
     expect(stored.priceMinor, isNull, reason: 'no override typed');
     // Published with the app-minted id, and the enforcing fake vouches for
     // its shape (it refuses foreign ids).
-    final config = backend.argsFor('setJarRequests')['config'] as Map;
+    final config = _lastSongs(backend);
     final song = (config['songs'] as List).single as Map;
     expect(song['title'], 'Wonderwall');
     expect(song['id'], stored.id);
@@ -354,7 +455,7 @@ void main() {
     expect(find.text(warning), findsOneWidget);
     expect(store.readBandSettings(kTestAccountId).songRequests.methods,
         ['revolut']);
-    final config = backend.argsFor('setJarRequests')['config'] as Map;
+    final config = _lastSongs(backend);
     expect(config['methods'], ['revolut']);
   });
 

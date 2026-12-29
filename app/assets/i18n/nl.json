@@ -422,6 +422,7 @@
   "settings.relay_method.paste_tooltip": "Plakken",
   "settings.relay_method.remove_button": "{method} verwijderen",
   "settings.relay_method.save_button": "Opslaan",
+  "settings.requests.no_method": "Je fooienpagina toont nog geen nummers: vink hier een betaalmethode aan of voeg er een toe bij {settings}.",
   "settings.security.intro": "Elk apparaat dat bij dit account is ingelogd. Profielen, fooien en geschiedenis synchroniseren met al die apparaten — een oude telefoon in een la kun je dus beter van de lijst halen.",
   "settings.security.reauth_failed_unfinished": "Niet elk apparaat is bereikt en dit apparaat kon niet opnieuw inloggen. Tik op 'Try again'.",
   "settings.security.revoke": "Verwijderen",

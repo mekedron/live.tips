@@ -422,6 +422,7 @@
   "settings.relay_method.paste_tooltip": "Colar",
   "settings.relay_method.remove_button": "Remover {method}",
   "settings.relay_method.save_button": "Guardar",
+  "settings.requests.no_method": "A tua página de gorjetas ainda não mostra músicas: seleciona aqui um método de pagamento ou adiciona um em {settings}.",
   "settings.security.intro": "Todos os dispositivos com sessão iniciada nesta conta. Os perfis, as gorjetas e o histórico são sincronizados com todos eles — por isso vale a pena tirar da lista aquele telemóvel antigo na gaveta.",
   "settings.security.reauth_failed_unfinished": "Nem todos os dispositivos foram alcançados e este não conseguiu voltar a iniciar sessão. Toca em «Try again».",
   "settings.security.revoke": "Remover",

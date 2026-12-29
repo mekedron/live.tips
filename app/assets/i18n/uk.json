@@ -422,6 +422,7 @@
   "settings.relay_method.paste_tooltip": "Вставити",
   "settings.relay_method.remove_button": "Видалити {method}",
   "settings.relay_method.save_button": "Зберегти",
+  "settings.requests.no_method": "Ваша сторінка чайових ще не показує пісень: позначте тут спосіб оплати або додайте його в розділі «{settings}».",
   "settings.security.intro": "Усі пристрої, на яких ви увійшли в цей акаунт. Профілі, чайові та історія синхронізуються на кожен із них — тож старий телефон у шухляді варто прибрати зі списку.",
   "settings.security.reauth_failed_unfinished": "Не до всіх пристроїв вдалося достукатися, і цей пристрій не зміг знову увійти в акаунт. Натисніть «Try again».",
   "settings.security.revoke": "Видалити",
