@@ -71,9 +71,10 @@ class JarRequestsLine {
 ///    current state is said again, and the newest word stays the last one.
 ///  * A lost connection and a server in trouble are repeated, a refusal is
 ///    not: it would be refused again. The next change tries anew.
-///  * Before a repeat, [whereIsSet] asks the account whether this device still
-///    leads the set. Another one may have taken it over or stopped it
-///    meanwhile, and then this one has nothing more to say.
+///  * A change goes out at once. Before a repeat, [whereIsSet] asks the
+///    account whether this device still leads the set. Another one may have
+///    taken it over or stopped it meanwhile, and then this one has nothing
+///    more to say.
 ///
 /// The close at the end of a set is not repeated when it fails: the window
 /// then lapses 12 hours after the last message. A session must never feel a
@@ -133,6 +134,10 @@ class JarRequestsPublisher {
   bool _openDue = false;
   bool _resetDue = false;
 
+  /// What is due holds a change that was never sent. Otherwise it is a repeat.
+  bool _fresh = false;
+
+  bool _asking = false;
   bool _sending = false;
   int _failures = 0;
 
@@ -147,6 +152,8 @@ class JarRequestsPublisher {
     if (_disposed) return;
     _latest = session;
     _due = true;
+    // It would take an open flag along that is a repeat.
+    if (!_openDue && !_resetDue) _fresh = true;
     _schedule();
   }
 
@@ -161,7 +168,7 @@ class JarRequestsPublisher {
   void onOpenChanged(LiveSession session, {bool resetQueue = false}) {
     if (_disposed) return;
     _latest = session;
-    _due = _openDue = true;
+    _due = _openDue = _fresh = true;
     _resetDue = _resetDue || resetQueue;
     unawaited(_publish());
   }
@@ -223,38 +230,32 @@ class JarRequestsPublisher {
     final session = _latest;
     if (_sending || _disposed || !_due || session == null) return;
     if (_jar == null || _secret == null) return;
+    if (!_fresh && !await _mayRepeat(session)) return;
     _timer?.cancel();
     _timer = null;
     _sending = true;
-    var open = false;
-    var reset = false;
-    Duration? wait;
+    final open = _openDue;
+    final reset = _resetDue;
+    _due = _openDue = _resetDue = _fresh = false;
     try {
-      if (_failures > 0 && whereIsSet != null) {
-        final where = await whereIsSet!(session.id);
-        if (_disposed) return;
-        if (where != SetInAccount.ledHere) {
-          // [_failures] stays, so a later change asks first, too.
-          _due = _openDue = _resetDue = false;
-          return;
-        }
-      }
-      open = _openDue;
-      reset = _resetDue;
-      _due = _openDue = _resetDue = false;
       await _send(session, open: open, reset: reset);
       _failures = 0;
     } catch (e) {
       _logged(e);
-      // A change that came in meanwhile is tried even after a refusal.
-      if (!_isRefusal(e) || _due) {
-        _failures++;
-        wait = _isOverLimit(e) ? throttle * 12 : throttle * min(_failures, 3);
-      }
+      // Pressed meanwhile: that is no repeat and does not wait.
+      final pressed = _fresh && _openDue;
+      final changed = _due;
       _due = true;
       _openDue = _openDue || open;
       _resetDue = _resetDue || reset;
-      if (!_disposed && wait != null) _again(wait);
+      _fresh = pressed;
+      if (_disposed) return;
+      if (pressed) {
+        _again(Duration.zero);
+      } else if (!_isRefusal(e) || changed) {
+        // A change that came in meanwhile is tried even after a refusal.
+        _againLater(e);
+      }
       return;
     } finally {
       _sending = false;
@@ -264,6 +265,34 @@ class JarRequestsPublisher {
     } else if (_due) {
       _schedule();
     }
+  }
+
+  void _againLater(Object e) {
+    _failures++;
+    _again(_isOverLimit(e) ? throttle * 12 : throttle * min(_failures, 3));
+  }
+
+  /// Whether this device still has a say in what it repeats. A change that
+  /// comes in while the account is asked does not wait for the answer.
+  Future<bool> _mayRepeat(LiveSession session) async {
+    final ask = whereIsSet;
+    if (ask == null) return true;
+    if (_asking) return false;
+    _asking = true;
+    try {
+      final where = await ask(session.id);
+      if (_disposed || _sending || !_due) return false;
+      if (_fresh || where == SetInAccount.ledHere) return true;
+      _due = _openDue = _resetDue = false;
+      _timer?.cancel();
+      _timer = null;
+    } catch (e) {
+      _logged(e);
+      if (!_disposed && !_sending && _due && !_fresh) _againLater(e);
+    } finally {
+      _asking = false;
+    }
+    return false;
   }
 
   Future<void> _send(LiveSession session,

@@ -316,6 +316,82 @@ void main() {
       expect(page.open, isTrue);
     });
 
+    test('took over and went away: a press here still goes out, at once',
+        () async {
+      final page = _FanPage()..offline = true;
+      final publisher =
+          _publisher(page, whereIsSet: (_) async => SetInAccount.ledElsewhere);
+      final set = _set('ses_1');
+      publisher.onQueueChanged(set);
+      await _wait();
+      page
+        ..offline = false
+        ..open = true;
+      await _wait();
+      expect(page.heard, isEmpty);
+
+      publisher.onOpenChanged(set..requestsOpen = false);
+      await Future<void>.delayed(Duration.zero);
+      expect(page.open, isFalse);
+      publisher.onOpenChanged(set..requestsOpen = true);
+      await Future<void>.delayed(Duration.zero);
+      expect(page.open, isTrue);
+    });
+
+    test('an account that never answers does not hold a press back', () async {
+      final page = _FanPage()..offline = true;
+      final asked = <Completer<SetInAccount>>[];
+      final publisher = _publisher(page, whereIsSet: (_) {
+        asked.add(Completer());
+        return asked.last.future;
+      });
+      final set = _set('ses_1');
+      publisher.onOpenChanged(set);
+      await _wait();
+      expect(asked, hasLength(1));
+      page
+        ..offline = false
+        ..open = true;
+
+      publisher.onOpenChanged(set..requestsOpen = false);
+      await Future<void>.delayed(Duration.zero);
+      expect(page.open, isFalse);
+
+      // The late answer repeats nothing.
+      asked.single.complete(SetInAccount.ledHere);
+      await _wait();
+      expect(page.heard, hasLength(1));
+    });
+
+    test('a press that failed is repeated like anything else', () async {
+      final page = _FanPage()..offline = true;
+      var asked = 0;
+      final publisher = _publisher(page, whereIsSet: (_) async {
+        asked++;
+        return SetInAccount.ledElsewhere;
+      });
+      publisher.onOpenChanged(_set('ses_1'));
+      await _wait();
+      page.offline = false;
+      await _wait();
+      expect(asked, 1);
+      expect(page.heard, isEmpty);
+    });
+
+    test('a press during a message without an answer goes out right after it',
+        () async {
+      final page = _FanPage()..holds = true;
+      final publisher = _publisher(page,
+          whereIsSet: (_) => Completer<SetInAccount>().future);
+      final set = _set('ses_1');
+      publisher.onOpenChanged(set);
+      await _wait(1);
+      publisher.onOpenChanged(set..requestsOpen = false);
+      page.holds = false;
+      await _wait(2);
+      expect(page.heard.single['open'], isFalse);
+    });
+
     test('stopped the set while an opening message was on its way', () async {
       final page = _FanPage()..holds = true;
       final publisher =
