@@ -10,12 +10,14 @@ import '../../data/repository/account_data_repository.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/ended_account.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
+import '../account/signed_out.dart';
 import '../settings/songs_go_off_dialog.dart';
 import '../settings/stage_preview_screen.dart';
 import '../shell/app_shell.dart';
@@ -27,16 +29,29 @@ import '../stripe/stripe_key_sheet.dart';
 ///
 /// Shown as the root screen right after connecting, and pushed from settings
 /// with [recreate] to replace an existing link (the old one is deactivated).
-class JarSetupScreen extends ConsumerStatefulWidget {
+class JarSetupScreen extends StatelessWidget {
   const JarSetupScreen({super.key, this.recreate = false});
 
   final bool recreate;
 
   @override
-  ConsumerState<JarSetupScreen> createState() => _JarSetupScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: context.s
+            .t(recreate ? 'setup.recreate_title' : 'setup.create_title'),
+        child: _JarSetupPage(recreate: recreate),
+      );
 }
 
-class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
+class _JarSetupPage extends ConsumerStatefulWidget {
+  const _JarSetupPage({required this.recreate});
+
+  final bool recreate;
+
+  @override
+  ConsumerState<_JarSetupPage> createState() => _JarSetupScreenState();
+}
+
+class _JarSetupScreenState extends ConsumerState<_JarSetupPage> {
   final _nameController = TextEditingController();
   final _thanksController = TextEditingController();
   String _currency = 'eur';
@@ -130,7 +145,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     try {
       requests = await keys.requestsForTipLink(requests, _repo, _bandId,
           using: (now) => key = now);
-      if (!mounted) return;
+      // The page may not have closed yet when the sign-in has just ended.
+      if (!mounted || ref.read(endedAccountProvider) != null) return;
       if (requests == null) {
         if (_keyWorks) {
           // It could not be read just now.
@@ -412,7 +428,9 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
                     selected: _currency,
                     labelOf: currencyLabel,
                   );
-                  if (picked != null) setState(() => _currency = picked);
+                  if (picked != null && mounted) {
+                    setState(() => _currency = picked);
+                  }
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(

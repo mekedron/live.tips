@@ -13,6 +13,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../stripe/stripe_connected_view.dart';
 import '../stripe/stripe_key_form.dart';
 import '../stripe/stripe_widgets.dart';
@@ -22,14 +23,24 @@ import 'onboarding_flow.dart';
 /// their own dashboard, pastes it here, and we verify every permission
 /// before letting them through. Step number comes from the onboarding draft
 /// (falls back to 1 of 2 when opened standalone, e.g. from Settings).
-class ConnectScreen extends ConsumerStatefulWidget {
+class ConnectScreen extends StatelessWidget {
   const ConnectScreen({super.key});
 
   @override
-  ConsumerState<ConnectScreen> createState() => _ConnectScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: context.s.t('onboarding.connect.title'),
+        child: const _ConnectPage(),
+      );
 }
 
-class _ConnectScreenState extends ConsumerState<ConnectScreen> {
+class _ConnectPage extends ConsumerStatefulWidget {
+  const _ConnectPage();
+
+  @override
+  ConsumerState<_ConnectPage> createState() => _ConnectScreenState();
+}
+
+class _ConnectScreenState extends ConsumerState<_ConnectPage> {
   final _keyController = TextEditingController();
   bool _busy = false;
   String? _error;

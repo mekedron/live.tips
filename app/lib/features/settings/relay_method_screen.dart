@@ -20,6 +20,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/provider_terms_warning.dart';
+import '../account/signed_out.dart';
 import '../first_start/way_value.dart';
 import '../onboarding/relay_setup_screen.dart'
     show parseRelayMethodValue, relayMethodHint;
@@ -30,14 +31,26 @@ import 'account_details_screen.dart';
 /// The band's name and currency are set in Account Details, so they don't
 /// appear here. The red trash button clears the field and saves, which is how
 /// an artist removes a method; clearing the last one disconnects the tip page.
-class RelayMethodScreen extends ConsumerStatefulWidget {
+class RelayMethodScreen extends StatelessWidget {
   const RelayMethodScreen({super.key, required this.method})
     : assert(method != TipMethod.stripe);
 
   final TipMethod method;
 
   @override
-  ConsumerState<RelayMethodScreen> createState() => _RelayMethodScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: method.l10nLabel(context),
+        child: _RelayMethodPage(method: method),
+      );
+}
+
+class _RelayMethodPage extends ConsumerStatefulWidget {
+  const _RelayMethodPage({required this.method});
+
+  final TipMethod method;
+
+  @override
+  ConsumerState<_RelayMethodPage> createState() => _RelayMethodScreenState();
 }
 
 /// The atom this method currently holds on [jar], or null when it's unset.
@@ -201,7 +214,7 @@ Future<String> changeRelayMethod(
   }, followsLink: true);
 }
 
-class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
+class _RelayMethodScreenState extends ConsumerState<_RelayMethodPage> {
   final _controller = TextEditingController();
   bool _busy = false;
   bool _removing = false;

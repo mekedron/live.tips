@@ -13,6 +13,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../first_start/start_widgets.dart';
+import '../account/signed_out.dart';
 import '../stripe/card_tips.dart';
 import '../stripe/new_key_button.dart';
 import '../stripe/stripe_settings_view.dart';
@@ -33,10 +34,12 @@ class StripeKeyScreen extends ConsumerWidget {
   const StripeKeyScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      ref.watch(artistKindProvider) == ArtistKind.noAccount
-          ? const _LocalStripeKeyScreen()
-          : const StripeSettingsView();
+  Widget build(BuildContext context, WidgetRef ref) => SignedInOnly(
+        title: context.s.t('settings.stripe_key.title'),
+        child: ref.watch(artistKindProvider) == ArtistKind.noAccount
+            ? const _LocalStripeKeyScreen()
+            : const StripeSettingsView(),
+      );
 }
 
 class _LocalStripeKeyScreen extends ConsumerStatefulWidget {

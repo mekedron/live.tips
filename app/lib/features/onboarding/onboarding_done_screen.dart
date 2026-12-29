@@ -15,6 +15,7 @@ import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
+import '../account/signed_out.dart';
 import '../poster/poster_screen.dart';
 
 /// Whether this run holds a method for the band's tip page, and the band has no
@@ -71,15 +72,24 @@ Future<RelayJar> createOnboardingTipPage(WidgetRef ref) {
 /// "main" QR. If that fails (offline, relay hiccup) we fall back to the Stripe
 /// link, which is always created reliably. With no relay methods at all, the
 /// Stripe QR is the main QR outright.
-class OnboardingDoneScreen extends ConsumerStatefulWidget {
+class OnboardingDoneScreen extends StatelessWidget {
   const OnboardingDoneScreen({super.key});
 
   @override
-  ConsumerState<OnboardingDoneScreen> createState() =>
+  Widget build(BuildContext context) => const SignedInOnly(
+        child: _OnboardingDonePage(),
+      );
+}
+
+class _OnboardingDonePage extends ConsumerStatefulWidget {
+  const _OnboardingDonePage();
+
+  @override
+  ConsumerState<_OnboardingDonePage> createState() =>
       _OnboardingDoneScreenState();
 }
 
-class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
+class _OnboardingDoneScreenState extends ConsumerState<_OnboardingDonePage> {
   bool _working = true;
   String? _url;
   bool _connectedPage = false;

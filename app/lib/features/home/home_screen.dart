@@ -1005,7 +1005,7 @@ class _TipLinkRowCard extends ConsumerWidget {
               ),
             ],
           ),
-          if (_showRecreate(app)) ...[
+          if (_showRecreate(ref, app)) ...[
             const SizedBox(height: 12),
             const _NewTipLinkButton(),
           ],
@@ -1017,9 +1017,11 @@ class _TipLinkRowCard extends ConsumerWidget {
 
 /// Whether the "new link" button makes sense right now: in Stripe mode it
 /// recreates the payment link (needs a Stripe key; demo fakes it), in
-/// connected mode it regenerates the relay jar (needs one).
-bool _showRecreate(AppState app) {
+/// connected mode it regenerates the relay jar (needs one). While the sign-in
+/// has ended the account could not get the new one.
+bool _showRecreate(WidgetRef ref, AppState app) {
   if (app.demo) return true;
+  if (ref.watch(endedAccountProvider) != null) return false;
   return app.effectiveQrMode == QrMode.connected ? app.hasRelay : app.hasStripe;
 }
 
@@ -1146,7 +1148,7 @@ class _DesktopTipLinkCard extends ConsumerWidget {
               ),
             ],
           ),
-          if (_showRecreate(app)) ...[
+          if (_showRecreate(ref, app)) ...[
             const SizedBox(height: 12),
             const _NewTipLinkButton(),
           ],

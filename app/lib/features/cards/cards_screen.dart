@@ -25,6 +25,7 @@ import '../../state/terms_notice.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/sign_in_sheet.dart';
+import '../account/signed_out.dart';
 import '../first_start/choose_way_screen.dart';
 import '../first_start/qr_ready_screen.dart';
 import '../first_start/start_flow.dart';
@@ -96,7 +97,7 @@ enum _Problem {
 
 /// "Cards": saves the profile, sends the artist to Stripe for a key, and
 /// connects it with one tap when they are back.
-class CardsScreen extends ConsumerStatefulWidget {
+class CardsScreen extends StatelessWidget {
   const CardsScreen({super.key, this.paste = false, this.start = false});
 
   /// The artist has been at Stripe already.
@@ -106,10 +107,23 @@ class CardsScreen extends ConsumerStatefulWidget {
   final bool start;
 
   @override
-  ConsumerState<CardsScreen> createState() => _CardsScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: context.s.t('start.cards.title'),
+        child: _CardsPage(paste: paste, start: start),
+      );
 }
 
-class _CardsScreenState extends ConsumerState<CardsScreen>
+class _CardsPage extends ConsumerStatefulWidget {
+  const _CardsPage({required this.paste, required this.start});
+
+  final bool paste;
+  final bool start;
+
+  @override
+  ConsumerState<_CardsPage> createState() => _CardsScreenState();
+}
+
+class _CardsScreenState extends ConsumerState<_CardsPage>
     with WidgetsBindingObserver {
   static const _tries = 3;
 

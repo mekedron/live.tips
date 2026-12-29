@@ -26,6 +26,7 @@ import '../domain/tip_jar.dart';
 import '../domain/tip_method.dart';
 import 'auth_providers.dart';
 import 'device_providers.dart';
+import 'ended_account.dart';
 import 'live_session_controller.dart';
 import 'old_tip_pages.dart';
 import 'providers.dart';
@@ -117,6 +118,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
                 .read(accountsDirectoryProvider)
                 .accounts
                 .any((account) => account.id == repo.uid),
+        takesChanges: () => ref.mounted && !_ended(repo.uid),
         beforeLeaving: _pageLeaves,
         afterConnect: _afterConnect,
       );
@@ -127,6 +129,16 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       (data is! FirestoreRepository ||
           !_leaving.contains(data.uid) &&
               ref.read(accountsDirectoryProvider).contains(data.uid));
+
+  /// Whether the account of [data] can also take a change. Without that nothing
+  /// new is made at Stripe, and nothing is switched off there.
+  bool _takesChanges(AccountDataRepository data) =>
+      _signedIn(data) && (data is! FirestoreRepository || !_ended(data.uid));
+
+  /// Whether the sign-in of account [uid] has ended by itself: nothing of it can
+  /// be saved until there is a new one.
+  bool _ended(String uid) =>
+      ref.read(endedAccountsProvider).any((account) => account.id == uid);
 
   bool _isOpen(String bandId) =>
       ref.mounted && ref.read(appStateProvider).accountId == bandId;
@@ -520,7 +532,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       await _inTurn(() => note(true), data: data);
       if (lacking) {
         final key = await data.readApiKey(bandId);
-        if (key == null || !_signedIn(data)) return;
+        if (key == null || !_takesChanges(data)) return;
         final outcome =
             await syncSongLinks(StripeRequests(_client(key)), data, bandId);
         if (outcome?.offline ?? false) return;
@@ -530,7 +542,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         }
       }
       await _inTurn(() async {
-        if (!_signedIn(data)) return;
+        if (!_takesChanges(data)) return;
         await _publishSongs(data, bandId);
         await note(false);
       }, data: data);
@@ -1036,7 +1048,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     var offline = false;
     for (final link in links) {
       await _inTurn(() async {
-        if (offline || !_signedIn(data)) return;
+        if (offline || !_takesChanges(data)) return;
         SongRequestSettings songs() =>
             _nowOf(data).readBandSettings(bandId).songRequests;
         final now = songs();
@@ -1395,6 +1407,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             ? await _requestsNow(requests, data, bandId, using: using)
             : requests;
         if (now == null ||
+            !_takesChanges(data) ||
             data.readTipJar(bandId)?.paymentLinkId != replaces?.paymentLinkId) {
           return (requests: now, given: null, songs: null);
         }
@@ -1511,7 +1524,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
     /// False when there is nothing left to do.
     Future<bool> next() async {
-      if (!_signedIn(data) || app.bandDeleted(data, bandId)) return false;
+      if (!_takesChanges(data) || app.bandDeleted(data, bandId)) return false;
       final settings = data.readBandSettings(bandId).songRequests;
       final currency = _songCurrency(data, bandId);
       songs = settings.songs;
@@ -1723,8 +1736,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         : null;
 
     void mustStand() {
-      if (!_signedIn(data) || !notifier.hasBand(data, bandId)) {
-        throw _signedIn(data) ? const BandGone() : const DetailsNotSaved();
+      if (!_takesChanges(data) || !notifier.hasBand(data, bandId)) {
+        throw _takesChanges(data) ? const BandGone() : const DetailsNotSaved();
       }
       if (atStripe &&
           data.readTipJar(bandId)?.paymentLinkId != jar!.paymentLinkId) {
@@ -1772,6 +1785,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         if (requests != null) {
           requests = await _requestsNow(requests!, data, bandId, using: using);
           if (requests == null) throw const DetailsNotSaved();
+          mustStand();
         }
         if (atStripe && jar!.currency != currency) {
           final stripe = requests;

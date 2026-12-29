@@ -17,6 +17,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../stripe/stripe_key_sheet.dart';
 import 'suggested_amounts_screen.dart';
 
@@ -26,15 +27,24 @@ import 'suggested_amounts_screen.dart';
 /// through updateBand — the source of truth, synced with the profile — and
 /// each save is then published to the relay jar best-effort so the fan page
 /// follows; a failed publish warns but never blocks the local save.
-class SongRequestsScreen extends ConsumerStatefulWidget {
+class SongRequestsScreen extends StatelessWidget {
   const SongRequestsScreen({super.key});
 
   @override
-  ConsumerState<SongRequestsScreen> createState() =>
-      _SongRequestsScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: context.s.t('settings.requests.title'),
+        child: const _SongRequestsPage(),
+      );
 }
 
-class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
+class _SongRequestsPage extends ConsumerStatefulWidget {
+  const _SongRequestsPage();
+
+  @override
+  ConsumerState<_SongRequestsPage> createState() => _SongRequestsScreenState();
+}
+
+class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
   /// What a save uses instead of `ref`: it goes on after the artist has left
   /// the page, and a song link made at Stripe by then must still be kept.
   late final ProviderContainer _container =

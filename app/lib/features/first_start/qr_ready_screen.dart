@@ -18,6 +18,7 @@ import '../../state/session_coordinator.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
+import '../account/signed_out.dart';
 import '../live/live_screen.dart';
 import '../onboarding/onboarding_done_screen.dart';
 import '../poster/poster_screen.dart';
@@ -27,16 +28,25 @@ import 'start_widgets.dart';
 
 /// The end of the first start: makes the tip page if the artist chose one of
 /// its ways, shows the QR code and starts the set.
-class QrReadyScreen extends ConsumerStatefulWidget {
+class QrReadyScreen extends StatelessWidget {
   const QrReadyScreen({super.key});
 
   @override
-  ConsumerState<QrReadyScreen> createState() => _QrReadyScreenState();
+  Widget build(BuildContext context) => const SignedInOnly(
+        child: _QrReadyPage(),
+      );
+}
+
+class _QrReadyPage extends ConsumerStatefulWidget {
+  const _QrReadyPage();
+
+  @override
+  ConsumerState<_QrReadyPage> createState() => _QrReadyScreenState();
 }
 
 enum _Step { making, ready, failed, offline }
 
-class _QrReadyScreenState extends ConsumerState<QrReadyScreen> {
+class _QrReadyScreenState extends ConsumerState<_QrReadyPage> {
   _Step _step = _Step.making;
   bool _starting = false;
 

@@ -128,6 +128,7 @@ class StripeConnector {
     required this.guest,
     required this.termsAccepted,
     required this.stillHere,
+    required this.takesChanges,
     required this.beforeLeaving,
     required this.afterConnect,
     this.repairDelay = Duration.zero,
@@ -150,6 +151,10 @@ class StripeConnector {
   /// Whether the account is still signed in on this device. A key must not
   /// arrive in the keychain after the sign-out has cleared it.
   final bool Function() stillHere;
+
+  /// Whether the account can learn of a change. While its sign-in has ended
+  /// nothing is made at Stripe for it.
+  final bool Function() takesChanges;
 
   /// Runs before the links of the Stripe account the band leaves go off: its fan
   /// page has to show the new one by then. An error stops the connect there. The
@@ -249,6 +254,7 @@ class StripeConnector {
                 taken: false,
                 connected: false,
               ));
+      if (!takesChanges()) throw _gone;
       final TipJar jar;
       if (fits) {
         jar = oldJar;

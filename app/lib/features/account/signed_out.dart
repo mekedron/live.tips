@@ -194,6 +194,27 @@ class SignedOutBody extends ConsumerWidget {
   }
 }
 
+/// A page that changes something at Stripe or on the tip page. While the sign-in
+/// has ended nothing of that can be kept, so the page says so instead, and
+/// [child] goes with what it had begun. After a new sign-in it starts afresh:
+/// the account's data then comes from the new sign-in.
+class SignedInOnly extends ConsumerWidget {
+  const SignedInOnly({super.key, this.title, required this.child});
+
+  final String? title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(endedAccountProvider) == null) return child;
+    final title = this.title;
+    return Scaffold(
+      appBar: AppBar(title: title == null ? null : Text(title)),
+      body: const SignedOutBody(),
+    );
+  }
+}
+
 class _Spinner extends StatelessWidget {
   const _Spinner();
 

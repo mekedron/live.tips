@@ -21,15 +21,32 @@ import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/device_kind.dart';
+import 'package:live_tips/domain/tip_jar.dart';
+import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/account/signed_out.dart';
+import 'package:live_tips/features/cards/cards_screen.dart';
+import 'package:live_tips/features/first_start/choose_way_screen.dart';
+import 'package:live_tips/features/first_start/qr_ready_screen.dart';
+import 'package:live_tips/features/first_start/way_field_screen.dart';
 import 'package:live_tips/features/home/setup_home_screen.dart';
+import 'package:live_tips/features/onboarding/connect_screen.dart';
+import 'package:live_tips/features/onboarding/onboarding_done_screen.dart';
 import 'package:live_tips/features/onboarding/profile_pick_screen.dart';
+import 'package:live_tips/features/onboarding/relay_setup_screen.dart';
 import 'package:live_tips/features/save/save_cards.dart';
+import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/cloud_account_screen.dart';
+import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
 import 'package:live_tips/features/settings/sign_in_methods_screen.dart';
+import 'package:live_tips/features/settings/song_requests_screen.dart';
+import 'package:live_tips/features/settings/stripe_key_screen.dart';
+import 'package:live_tips/features/settings/suggested_amounts_screen.dart';
+import 'package:live_tips/features/setup/jar_setup_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
+import 'package:live_tips/features/stripe/stripe_get_key_screen.dart';
+import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/deleted_accounts.dart';
@@ -42,6 +59,7 @@ import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/root_world.dart';
 import 'package:live_tips/state/venue_providers.dart';
 import 'package:live_tips/widgets/legal_notice.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
 import 'package:live_tips/widgets/profile_switcher.dart';
 
 import 'helpers.dart';
@@ -158,7 +176,7 @@ class _Phone {
 
   /// [open] is the first of [accounts].
   Future<void> start(List<AppAccount> accounts,
-      {int bands = 2, bool methods = true}) async {
+      {int bands = 2, bool methods = true, bool stripe = false}) async {
     local = await seededStore();
     await local.saveAccountsRegistry(
         const AccountsRegistry(accounts: [], activeId: ''));
@@ -190,6 +208,23 @@ class _Phone {
             'revolutUsername': 'foxy',
             'createdAtMs': 1,
           },
+        if (stripe) ...{
+          'tipJar': const TipJar(
+                  productId: 'prod_1',
+                  priceId: 'price_1',
+                  paymentLinkId: 'plink_1',
+                  url: 'https://buy.stripe.com/test_1',
+                  currency: 'eur',
+                  displayName: 'Band',
+                  livemode: false)
+              .toJson(),
+          'stripeConnection': const {
+            'connectionId': 'con_1',
+            'livemode': false,
+            'keyHint': 'rk_test_…abcd',
+            'custody': 'device',
+          },
+        },
       });
     }
     await local.saveActiveCloudBand(accounts.first.id, 'b1');
@@ -328,13 +363,15 @@ void main() {
   }
 
   Future<_Phone> phoneOf(WidgetTester tester, bool newFlow,
-      List<AppAccount> accounts, {int bands = 2, bool methods = true}) async {
+      List<AppAccount> accounts,
+      {int bands = 2, bool methods = true, bool stripe = false}) async {
     final phone = _Phone(newFlow: newFlow);
     tester.view.physicalSize = const Size(700, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.runAsync(
-        () => phone.start(accounts, bands: bands, methods: methods));
+        () => phone.start(accounts,
+            bands: bands, methods: methods && !stripe, stripe: stripe));
     addTearDown(() => phone.container.dispose());
     return phone;
   }
@@ -824,6 +861,116 @@ void main() {
           await close(tester);
         });
       }
+
+      for (final (name, screen) in [
+        ('Create new tip link', const JarSetupScreen(recreate: true)),
+        ('Revolut', const RelayMethodScreen(method: TipMethod.revolut)),
+        ('Suggested amounts', const SuggestedAmountsScreen()),
+        ('Song requests', const SongRequestsScreen()),
+        ('Profile details', const AccountDetailsScreen()),
+        ('Stripe', const StripeKeyScreen()),
+        ('Connect Stripe', const StripeStepsScreen()),
+        ('Get the key', const StripeGetKeyScreen()),
+        ('Cards', const CardsScreen()),
+        ('Add a way to get tipped', const AddWayScreen()),
+        ('Add Monzo',
+            const WayFieldScreen(way: TipMethod.monzo, add: true)),
+        ('First start: the QR code', const QrReadyScreen()),
+        ('First start of today: the QR code', const OnboardingDoneScreen()),
+        ('First start of today: Stripe', const ConnectScreen()),
+      ]) {
+        testWidgets('"$name" changes nothing, and has the message',
+            (tester) async {
+          final phone = await phoneOf(tester, newFlow, [_casey]);
+          await show(tester, phone);
+          final page = find.byType(screen.runtimeType);
+          unawaited(tester
+              .state<NavigatorState>(find.byType(Navigator).first)
+              .push(MaterialPageRoute<void>(builder: (_) => screen)));
+          await settle(tester);
+          expect(page, findsOneWidget);
+          Finder on(Finder what) => find.descendant(of: page, matching: what);
+          expect(on(find.byType(SignedOutBody)), findsNothing);
+          final buttons = find.byWidgetPredicate(
+              (w) => w is ButtonStyleButton || w is InkWell || w is TextField);
+          expect(on(buttons), findsWidgets);
+
+          await end(tester, phone, _casey);
+          expect(on(find.text(_title)), findsOneWidget);
+          expect(on(find.text(_body)), findsOneWidget);
+          expect(
+              find.descendant(
+                  of: page,
+                  matching: find.ancestor(
+                      of: find.text('Sign in with Google'), matching: buttons)),
+              findsWidgets);
+          expect(on(find.byType(TextField)), findsNothing);
+          expect(on(find.byType(LtPrimaryButton)), findsOneWidget);
+
+          await tap(tester, find.text('Sign in with Google'));
+          expect(on(find.byType(SignedOutBody)), findsNothing);
+          expect(on(buttons), findsWidgets);
+          await close(tester);
+        });
+      }
+
+      for (final stripe in [true, false]) {
+        final button = stripe ? 'Create new tip link' : 'New tip page link';
+        for (final width in [700.0, 1300.0]) {
+          testWidgets('Home has no "$button", $width wide', (tester) async {
+            final phone =
+                await phoneOf(tester, newFlow, [_casey], stripe: stripe);
+            tester.view.physicalSize = Size(width, 1800);
+            // The test font is twice as wide as the app's.
+            tester.platformDispatcher.textScaleFactorTestValue = 0.6;
+            addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            await show(tester, phone);
+            expect(find.text(button), findsOneWidget);
+            await end(tester, phone, _casey);
+            expect(find.text(button), findsNothing);
+            expect(_card(_title), findsOneWidget);
+            await tap(tester, find.text('Sign in with Google'));
+            expect(find.text(button), findsOneWidget);
+            await close(tester);
+          });
+        }
+      }
+
+      testWidgets('"New tip page link" was tapped already: the page stays',
+          (tester) async {
+        final phone = await phoneOf(tester, newFlow, [_casey]);
+        await phone.secure.writeRelaySecret('b1', 'secret');
+        await show(tester, phone);
+        await tap(tester, find.text('New tip page link'));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await end(tester, phone, _casey);
+        await tap(tester, find.widgetWithText(FilledButton, 'Replace link'));
+        expect(phone.container.read(renewingTipPagesProvider), isEmpty);
+        expect(phone.container.read(appStateProvider).relayJar!.jarId, 'jar_1');
+        expect(_card(_title), findsOneWidget);
+        await close(tester);
+      });
+
+      testWidgets('a song that was being typed is not kept anywhere',
+          (tester) async {
+        final phone = await phoneOf(tester, newFlow, [_casey]);
+        await show(tester, phone);
+        unawaited(tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .push(MaterialPageRoute<void>(
+                builder: (_) => const SongRequestsScreen())));
+        await settle(tester);
+        await tap(tester, find.text('Add a song'));
+        await tester.enterText(find.byType(TextField).first, 'Blackbird');
+        await end(tester, phone, _casey);
+        await tap(tester, find.byType(LtPrimaryButton).last);
+        expect(find.text(_title), findsOneWidget);
+        expect(
+            phone.container.read(appStateProvider).band.songRequests.songs,
+            isEmpty);
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      });
 
       group('the sixth account', () {
         final five = [

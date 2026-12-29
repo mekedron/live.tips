@@ -18,6 +18,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
+import '../account/signed_out.dart';
 import '../first_start/country_picker.dart';
 import '../first_start/start_flow.dart';
 import '../stripe/stripe_key_sheet.dart';
@@ -39,15 +40,24 @@ import '../venue/venue_reapproval_screen.dart';
 /// group collapsed to two rows (details, switch), and a destructive act
 /// belongs inside the page that is ABOUT the thing it destroys, not flat on
 /// the settings list beside the theme picker.
-class AccountDetailsScreen extends ConsumerStatefulWidget {
+class AccountDetailsScreen extends StatelessWidget {
   const AccountDetailsScreen({super.key});
 
   @override
-  ConsumerState<AccountDetailsScreen> createState() =>
-      _AccountDetailsScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: context.s.t('settings.profile_details.title'),
+        child: const _AccountDetailsPage(),
+      );
 }
 
-class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
+class _AccountDetailsPage extends ConsumerStatefulWidget {
+  const _AccountDetailsPage();
+
+  @override
+  ConsumerState<_AccountDetailsPage> createState() => _AccountDetailsScreenState();
+}
+
+class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
   final _nameController = TextEditingController();
   final _thanksController = TextEditingController();
   late String _currency;
@@ -485,7 +495,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                             selected: _currency,
                             labelOf: currencyLabel,
                           );
-                          if (picked != null) {
+                          if (picked != null && mounted) {
                             setState(() {
                               _currency = picked;
                               _error = null;
