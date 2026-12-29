@@ -545,7 +545,7 @@ void main() {
           'deleting the account',
           const SecurityScreen(),
           deleteAccount,
-          'We could not check whether your account was deleted.'
+          'Your account was not deleted. Check your internet and try again.'
         ),
       ]) {
         testWidgets('$what stops before anything changes when the server does '
