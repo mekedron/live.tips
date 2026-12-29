@@ -227,13 +227,14 @@ class AccountSessions {
         FirebaseFirestore.instanceFor(app: await _app(appName, options)));
   }
 
-  static const _patience = Duration(seconds: 5);
+  /// How long a sign-out waits for the server.
+  static const patience = Duration(seconds: 5);
 
   /// Waits until the server has every change of [uid], but not for long: the
   /// changes that are still here when the session ends are lost.
   Future<void> flush(String uid) async {
     try {
-      await _sessions[uid]?.handles.storedCopy?.flush().timeout(_patience);
+      await _sessions[uid]?.handles.storedCopy?.flush().timeout(patience);
     } catch (e) {
       debugPrint('changes not sent: $e');
     }
@@ -241,7 +242,7 @@ class AccountSessions {
 
   Future<void> _stop(StoredCopy? copy) async {
     try {
-      await copy?.stop().timeout(_patience);
+      await copy?.stop().timeout(patience);
     } catch (e) {
       debugPrint('firestore stop failed: $e');
     }
@@ -263,7 +264,7 @@ class AccountSessions {
     // something starts it again.
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        await copy.clear().timeout(_patience);
+        await copy.clear().timeout(patience);
         final names = _readUncleared();
         if (names != null) {
           await _saveUncleared([...names]..remove(appName));
@@ -338,6 +339,17 @@ class AccountSessions {
     // The clearing opened it again. Android looks through every open Firestore
     // for each call, and one of a deleted app fails the calls of all accounts.
     await _stop(copy);
+    final underWay = copy?.underWay;
+    if (underWay == null) return _delete(appName);
+    // Without a connection that takes up to 30 s, too long for a sign-out. The
+    // app is empty by now, and [_retired] keeps every sign-in off it.
+    unawaited(underWay.then((_) async {
+      await _stop(copy);
+      await _delete(appName);
+    }));
+  }
+
+  Future<void> _delete(String appName) async {
     final custom = _closeApp;
     if (custom != null) return custom(appName);
     try {
@@ -526,7 +538,7 @@ class AccountSessions {
       return AccountSession(
           uid: uid,
           appName: appName,
-          handles: await _open(appName).timeout(_patience));
+          handles: await _open(appName).timeout(patience));
     } catch (e) {
       debugPrint('session of $uid not opened to end it: $e');
       if (_defaultHandles?.storedCopy?.hasFiles ?? false) {

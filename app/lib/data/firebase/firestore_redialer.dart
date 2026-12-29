@@ -161,6 +161,11 @@ class FirestoreRedialer {
   /// Any answer will do. This address refuses everybody without a sign-in, so
   /// it reads no document, and a browser may see the refusal.
   static Future<void> _askServer(FirebaseFirestore db, Duration patience) =>
+      ask(db, patience: patience);
+
+  /// Completes when the server of [db] answered, and throws when it did not.
+  static Future<void> ask(FirebaseFirestore db,
+          {Duration patience = _patience}) =>
       askServer(
           firestoreUri('v1/projects/${db.app.options.projectId}/databases'),
           patience: patience);
