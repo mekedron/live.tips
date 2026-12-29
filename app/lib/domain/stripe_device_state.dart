@@ -28,6 +28,7 @@ class StripeDeviceState {
     this.reportedLinks = const [],
     this.reportedAtMs,
     this.makingSongLinks = false,
+    this.setupLeft = false,
     this.replacedLinks = const [],
   });
 
@@ -107,6 +108,10 @@ class StripeDeviceState {
   /// app was closed, or there was no connection.
   final bool makingSongLinks;
 
+  /// The artist left the setup of the tip link without making one. The app does
+  /// not open it again by itself.
+  final bool setupLeft;
+
   /// Tip links and song links at Stripe that the band is getting rid of, or did
   /// not get after all. Each one goes off as soon as neither the band nor its
   /// fan page uses it.
@@ -163,6 +168,7 @@ class StripeDeviceState {
     List<String>? reportedLinks,
     int? reportedAtMs,
     bool? makingSongLinks,
+    bool? setupLeft,
     List<String>? replacedLinks,
   }) =>
       StripeDeviceState(
@@ -198,6 +204,7 @@ class StripeDeviceState {
         reportedLinks: reportedLinks ?? this.reportedLinks,
         reportedAtMs: reportedAtMs ?? this.reportedAtMs,
         makingSongLinks: makingSongLinks ?? this.makingSongLinks,
+        setupLeft: setupLeft ?? this.setupLeft,
         replacedLinks: replacedLinks ?? this.replacedLinks,
       );
 
@@ -238,6 +245,7 @@ class StripeDeviceState {
         ],
         reportedAtMs: (json['reportedAtMs'] as num?)?.toInt(),
         makingSongLinks: json['makingSongLinks'] == true,
+        setupLeft: json['setupLeft'] == true,
         replacedLinks: [
           for (final id in json['replacedLinks'] as List? ?? const [])
             if (id is String) id,
@@ -270,6 +278,7 @@ class StripeDeviceState {
         if (reportedLinks.isNotEmpty) 'reportedLinks': reportedLinks,
         'reportedAtMs': ?reportedAtMs,
         if (makingSongLinks) 'makingSongLinks': true,
+        if (setupLeft) 'setupLeft': true,
         if (replacedLinks.isNotEmpty) 'replacedLinks': replacedLinks,
       };
 }

@@ -7,6 +7,152 @@ import 'news.dart';
 
 const List<NewsEntry> kNews = [
   NewsEntry(
+    id: "goal-fits-currency",
+    date: "2026-12-29",
+    text: {
+      "en": NewsText(
+        title: "A first goal that fits your currency",
+        body: [
+          "In some currencies the first goal was far too small: in forint it was 100, and one small tip reached it. Now it is 40,000 forint. The goal also fits in Indian rupees, Czech koruna, Mexican pesos and baht.",
+          "A larger goal that you set yourself stays as it is. You can change the goal on the first screen before each set.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Ein erstes Ziel, das zu deiner Währung passt",
+        body: [
+          "In manchen Währungen war das erste Ziel viel zu klein: In Forint waren es 100, und ein kleines Trinkgeld reichte dafür. Jetzt sind es 40.000 Forint. Auch in indischen Rupien, tschechischen Kronen, mexikanischen Pesos und Baht passt das Ziel jetzt.",
+          "Ein größeres Ziel, das du selbst gesetzt hast, bleibt, wie es ist. Du kannst das Ziel vor jedem Set auf dem ersten Bildschirm ändern.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Un premier objectif adapté à votre devise",
+        body: [
+          "Dans certaines devises, le premier objectif était bien trop petit : en forints, il était de 100, et un seul petit pourboire suffisait à l’atteindre. Il est maintenant de 40 000 forints. L’objectif est aussi adapté en roupies indiennes, couronnes tchèques, pesos mexicains et bahts.",
+          "Un objectif plus élevé que vous avez fixé vous-même ne change pas. Vous pouvez modifier l’objectif sur le premier écran avant chaque set.",
+        ],
+      ),
+      "es": NewsText(
+        title: "Una primera meta adecuada a tu moneda",
+        body: [
+          "En algunas monedas, la primera meta era demasiado pequeña: en forintos era de 100, y una sola propina pequeña la alcanzaba. Ahora es de 40.000 forintos. La meta también es adecuada en rupias indias, coronas checas, pesos mexicanos y bahts.",
+          "Una meta mayor que hayas puesto tú no cambia. Puedes modificar la meta en la primera pantalla antes de cada set.",
+        ],
+      ),
+      "it": NewsText(
+        title: "Un primo obiettivo adatto alla tua valuta",
+        body: [
+          "In alcune valute il primo obiettivo era troppo piccolo: in fiorini ungheresi era 100, e bastava una piccola mancia per raggiungerlo. Ora è di 40.000 fiorini. L’obiettivo è adatto anche in rupie indiane, corone ceche, pesos messicani e baht.",
+          "Un obiettivo più alto che hai impostato tu resta com’è. Puoi cambiare l’obiettivo nella prima schermata prima di ogni set.",
+        ],
+      ),
+      "pt": NewsText(
+        title: "Uma primeira meta adequada à tua moeda",
+        body: [
+          "Em algumas moedas, a primeira meta era demasiado pequena: em florins húngaros era 100, e uma só gorjeta pequena chegava para a atingir. Agora é de 40.000 florins. A meta também é adequada em rupias indianas, coroas checas, pesos mexicanos e bahts.",
+          "Uma meta maior que tu definiste fica como está. Podes mudar a meta no primeiro ecrã antes de cada atuação.",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Een eerste doel dat bij je valuta past",
+        body: [
+          "In sommige valuta was het eerste doel veel te klein: in forint was het 100, en één kleine fooi was al genoeg. Nu is het 40.000 forint. Ook in Indiase roepies, Tsjechische kronen, Mexicaanse peso’s en baht past het doel nu.",
+          "Een hoger doel dat je zelf hebt ingesteld, blijft zoals het is. Je kunt het doel vóór elke set op het eerste scherm wijzigen.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Pierwszy cel dopasowany do twojej waluty",
+        body: [
+          "W niektórych walutach pierwszy cel był o wiele za mały: w forintach wynosił 100 i wystarczał jeden mały napiwek. Teraz to 40 000 forintów. Cel pasuje też w rupiach indyjskich, koronach czeskich, peso meksykańskich i bahtach.",
+          "Większy cel ustawiony przez ciebie zostaje bez zmian. Cel możesz zmienić na pierwszym ekranie przed każdą sesją.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "Перша ціль, що відповідає вашій валюті",
+        body: [
+          "У деяких валютах перша ціль була надто малою: у форинтах це було 100, і вистачало одних невеликих чайових. Тепер це 40 000 форинтів. Ціль також відповідає валюті в індійських рупіях, чеських кронах, мексиканських песо та батах.",
+          "Більша ціль, яку ви задали самі, не змінюється. Ціль можна змінити на першому екрані перед кожним сетом.",
+        ],
+      ),
+      "cs": NewsText(
+        title: "První cíl, který odpovídá tvé měně",
+        body: [
+          "V některých měnách byl první cíl příliš malý: ve forintech to bylo 100 a stačilo na něj jedno malé spropitné. Teď je to 40 000 forintů. Cíl odpovídá i v českých korunách, indických rupiích, mexických pesech a bahtech.",
+          "Vyšší cíl, který máš nastavený podle sebe, zůstává stejný. Cíl můžeš změnit na první obrazovce před každým setem.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "A pénznemedhez illő első cél",
+        body: [
+          "Néhány pénznemben az első cél túl kicsi volt: forintban 100 volt, és egyetlen kis borravaló elérte. Mostantól 40 000 forint. A cél indiai rúpiában, cseh koronában, mexikói pesóban és bahtban is megfelelő.",
+          "A saját magad által beállított nagyobb cél nem változik. A célt minden fellépés előtt módosíthatod az első képernyőn.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Un prim obiectiv potrivit pentru moneda ta",
+        body: [
+          "În unele monede, primul obiectiv era mult prea mic: în forinți era 100, iar un singur bacșiș mic ajungea ca să-l atingi. Acum este de 40.000 de forinți. Obiectivul este potrivit și în rupii indiene, coroane cehești, pesos mexicani și bahți.",
+          "Un obiectiv mai mare setat de tine rămâne neschimbat. Poți modifica obiectivul pe primul ecran înainte de fiecare set.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Ένας πρώτος στόχος που ταιριάζει στο νόμισμά σου",
+        body: [
+          "Σε ορισμένα νομίσματα ο πρώτος στόχος ήταν πολύ μικρός: στο φιορίνι Ουγγαρίας ήταν 100 και έφτανε ένα μικρό φιλοδώρημα. Τώρα είναι 40.000 φιορίνια. Ο στόχος ταιριάζει επίσης σε ρουπίες Ινδίας, κορόνες Τσεχίας, πέσο Μεξικού και μπατ.",
+          "Ένας μεγαλύτερος στόχος που όρισες εσύ μένει όπως είναι. Μπορείς να αλλάξεις τον στόχο στην πρώτη οθόνη πριν από κάθε σετ.",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Para birimine uygun bir ilk hedef",
+        body: [
+          "Bazı para birimlerinde ilk hedef çok küçüktü: forintte 100’dü ve tek bir küçük bahşiş yetiyordu. Artık 40.000 forint. Hedef Hindistan rupisi, Çek korunası, Meksika pesosu ve bahtta da artık uygun.",
+          "Kendi belirlediğin daha büyük bir hedef olduğu gibi kalır. Hedefi her setten önce ilk ekranda değiştirebilirsin.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Ett första mål som passar din valuta",
+        body: [
+          "I vissa valutor var det första målet alldeles för litet: i forint var det 100, och en enda liten dricks räckte. Nu är det 40 000 forint. Målet passar nu också i indiska rupier, tjeckiska kronor, mexikanska pesos och baht.",
+          "Ett större mål som du själv har satt ändras inte. Du kan ändra målet på första skärmen före varje set.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Et første mål, der passer til din valuta",
+        body: [
+          "I nogle valutaer var det første mål alt for lille: i forint var det 100, og ganske få drikkepenge var nok. Nu er det 40.000 forint. Målet passer nu også i indiske rupier, tjekkiske kroner, mexicanske pesos og baht.",
+          "Et større mål, du selv har sat, forbliver som det er. Du kan ændre målet på den første skærm før hvert sæt.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Et første mål som passer til valutaen din",
+        body: [
+          "I noen valutaer var det første målet altfor lite: i forint var det 100, og ett lite tips var nok. Nå er det 40 000 forint. Målet passer nå også i indiske rupier, tsjekkiske kroner, meksikanske pesos og baht.",
+          "Et større mål du har satt selv, blir som det er. Du kan endre målet på den første skjermen før hvert sett.",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Ensimmäinen tavoite, joka sopii valuuttaasi",
+        body: [
+          "Joissakin valuutoissa ensimmäinen tavoite oli aivan liian pieni: forinteissa se oli 100, ja yksi pieni tippi riitti siihen. Nyt se on 40 000 forinttia. Tavoite sopii nyt myös Intian rupioihin, Tšekin korunoihin, Meksikon pesoihin ja bahteihin.",
+          "Itse asettamasi suurempi tavoite pysyy ennallaan. Voit muuttaa tavoitetta ensimmäisellä näytöllä ennen jokaista settiä.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Fyrsta markmið sem passar við gjaldmiðilinn þinn",
+        body: [
+          "Í sumum gjaldmiðlum var fyrsta markmiðið allt of lágt: í forintum var það 100 og eitt lítið þjórfé nægði. Nú er það 40.000 forintur. Markmiðið passar nú líka í indverskum rúpíum, tékkneskum krónum, mexíkóskum pesóum og bötum.",
+          "Hærra markmið sem þú settir helst óbreytt. Þú getur breytt markmiðinu á fyrsta skjánum fyrir hvert sett.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "Первая цель, подходящая вашей валюте",
+        body: [
+          "В некоторых валютах первая цель была слишком маленькой: в форинтах это было 100, и хватало одних небольших чаевых. Теперь это 40 000 форинтов. Цель подходит и в индийских рупиях, чешских кронах, мексиканских песо и батах.",
+          "Более крупная цель, которую вы задали сами, не меняется. Цель можно изменить на первом экране перед каждым сетом.",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "set-ended-elsewhere",
     date: "2026-12-29",
     audience: {NewsAudience.account},
