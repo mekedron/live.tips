@@ -1312,7 +1312,9 @@ class AppStateNotifier extends Notifier<AppState> {
   ///
   /// The song requests stay as they are stored, whatever [band] says of them:
   /// during a set another device can have changed the prices, and the open band
-  /// still has the old ones. [saveSongRequests] changes them.
+  /// still has the old ones. [saveSongRequests] changes them. Only while the
+  /// account is still loading nobody knows what is stored: then the open band
+  /// has the songs, and to save none would erase them.
   Future<void> updateBand(BandSettings band) async {
     final repo = ref.read(
         state.demo ? _demoRepositoryProvider : accountDataRepositoryProvider);
@@ -1322,9 +1324,13 @@ class AppStateNotifier extends Notifier<AppState> {
       return state.demo ? next : _priced(repo, storageId, next);
     }
 
-    final saved = repo.saveBandSettings(storageId,
-        withSongs(repo.readBandSettings(storageId).songRequests));
-    state = state.copyWith(band: withSongs(state.band.songRequests));
+    final shown = state.band.songRequests;
+    final loaded = repo.listBands().any((known) => known.id == storageId);
+    final saved = repo.saveBandSettings(
+        storageId,
+        withSongs(
+            loaded ? repo.readBandSettings(storageId).songRequests : shown));
+    state = state.copyWith(band: withSongs(shown));
     await saved;
   }
 

@@ -13,6 +13,7 @@ import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
+import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
@@ -27,6 +28,7 @@ import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/setup/jar_setup_screen.dart';
+import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/onboarding_draft.dart';
 import 'package:live_tips/state/providers.dart';
@@ -485,6 +487,34 @@ void main() {
     expect(s.page.config!['defaultPriceMinor'], 900);
     expect(s.page.offers, isTrue);
   });
+
+  for (final loaded in [false, true]) {
+    test('a goal saved during a set, after the account was left and opened '
+        'again, erases no song${loaded ? '' : ' while it is still loading'}',
+        () async {
+      final s = await scene();
+      (s.phone.container.read(liveSessionProvider.notifier) as _Set).begin();
+      final accounts =
+          s.phone.container.read(accountsDirectoryProvider.notifier);
+      // Reading [_Scene.repo] opens the account that is active by then.
+      await accounts.setActive(kLocalAccountId);
+      expect(s.repo.listBands().map((b) => b.id), isNot(contains(band)));
+      await accounts.setActive(StripeWorld.uid);
+      expect(s.repo.isWarm, isFalse);
+      if (loaded) await pumpEventQueue(times: 100);
+      expect(s.repo.isWarm, loaded);
+      expect(s.phone.app.accountId, band, reason: 'the set keeps its band');
+
+      await s.phone.container
+          .read(appStateProvider.notifier)
+          .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+      await pumpEventQueue(times: 100);
+      final saved = (await s.w.bandData())['bandSettings'] as Map;
+      expect(saved['lastGoalMinor'], 20000);
+      expect((saved['songRequests'] as Map)['songs'], hasLength(2));
+      expect((saved['songRequests'] as Map)['enabled'], isTrue);
+    });
+  }
 
   test('a band from before: a goal saved during a set leaves the prices alone '
       'that another device set in a new currency', () async {
