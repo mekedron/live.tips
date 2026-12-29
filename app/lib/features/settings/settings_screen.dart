@@ -196,6 +196,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             : activeProfile);
 
     final saves = hasProfile && canSaveProfile(ref);
+    final saving = newFlow &&
+        cloudEntry == null &&
+        ((ref.watch(profileSaveProvider)?.underWay ?? false) ||
+            ref.read(localStoreProvider).readProfileSave() != null);
     final onlyHere = ref.watch(onlyHereProvider);
     // The version on the Home Screen may start empty. Only a saved profile can
     // be opened there.
@@ -219,16 +223,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         LtRowGroup(
           header: s.t('settings.account.header'),
           children: [
-            if (saves)
+            if (saves || saving)
               LtRow(
                 icon: Icons.person_rounded,
                 title: s.t('start.save.title'),
                 subtitle: s.t('start.save.row_body'),
                 chevron: true,
-                onTap: () => unawaited(saveProfile(context, ref)),
+                // One that is under way is tried again at once.
+                onTap: () => unawaited(saves
+                    ? saveProfile(context, ref)
+                    : ref.read(profileSaveProvider.notifier).goOn()),
               ),
             if (cloudEntry == null) ...[
-              if (!venueMode)
+              // Saving is the one way in, and it finds an older profile, too.
+              if (!venueMode && !saves && !saving)
                 LtRow(
                   icon: Icons.cloud_outlined,
                   title: s.t('settings.account.sign_in_row'),

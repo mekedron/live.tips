@@ -8,6 +8,7 @@ import '../core/install_prompt.dart';
 import '../data/cloud_migrator.dart';
 import '../data/firebase/firestore_redialer.dart';
 import '../data/firebase/transact.dart';
+import '../data/repository/firestore_repository.dart' show deleteBandDocs;
 import '../data/local_store.dart';
 import '../domain/app_account.dart';
 import '../domain/band_account.dart';
@@ -88,6 +89,18 @@ class ProfileSave {
         SavePhase.done => false,
         _ => true,
       };
+}
+
+/// What is known about the account's copy of a profile that is on the phone.
+enum AccountCopy {
+  none,
+  there,
+
+  /// Our server did not answer.
+  unknown,
+
+  /// It got one, and nobody is signed in to that account any more.
+  signedOut,
 }
 
 /// How an attempt to open a saved profile ended.
@@ -209,7 +222,10 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
         // The sign-in is over. The profile is on the phone, and Home offers to
         // save it again.
         await _local.clearProfileSave();
-        if (ref.mounted) state = null;
+        if (!ref.mounted) return;
+        state = null;
+        // Also when it was null: Home has something to offer again.
+        ref.notifyListeners();
         return;
       }
       try {
@@ -249,6 +265,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
         failures = 0;
       } catch (e) {
         if (!ref.mounted) return;
+        _quiet?.cancel();
         debugPrint('saving the profile: $e');
         if (_goneFrom(record)) continue;
         final cause = e is CloudUploadException ? e.cause : e;
@@ -296,6 +313,14 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
           const <BandAccount>[])
         b.id,
     };
+    // Deleted on another phone since they were sent. The artist saves them
+    // again now.
+    for (final id in own) {
+      if (_local.readSentProfile(id)?.uid == uid &&
+          !bands.docs.any((doc) => doc.id == id)) {
+        await _local.clearSentProfile(id);
+      }
+    }
     final docs = [
       for (final doc in bands.docs)
         if (!own.contains(doc.id)) doc,
@@ -405,6 +430,8 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
     final moved = await migrator.saveProfiles(
       record,
       ready: () => _settled(record),
+      signedIn: () =>
+          ref.read(authControllerProvider.notifier).signedInAs(uid) != null,
       onProgress: heard,
       open: (bandId) async {
         opens = await _open(record, bandId);
@@ -413,7 +440,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
     _stopWaiting();
     if (!ref.mounted || moved == null) return false;
     if (moved.isEmpty) {
-      // Everything was deleted on the phone meanwhile.
+      // Everything was deleted meanwhile, on the phone or in the account.
       if (!record.known) await _signOut(uid);
       state = null;
       return true;
@@ -467,12 +494,68 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
     unawaited(goOn());
   }
 
-  /// "Add it": brings one profile of the phone into the open account.
+  /// "Add it": brings one profile of the phone into the open account. One that
+  /// is on its way already is tried again at once.
   Future<void> add(String bandId) async {
     final uid = ref.read(accountsDirectoryProvider).activeAccountId;
-    if (uid == kLocalAccountId || _local.readProfileSave() != null) return;
-    await _toMove(ProfileSaveRecord(uid: uid, only: [bandId], known: true));
+    if (uid == kLocalAccountId) return;
+    // A question about another account that waits for its answer.
+    await undo();
+    final under = _local.readProfileSave();
+    if (under == null) {
+      await _toMove(ProfileSaveRecord(uid: uid, only: [bandId], known: true));
+    } else if (under.only case final only?
+        when under.uid == uid &&
+            under.step == SaveStep.move &&
+            !only.contains(bandId)) {
+      await _toMove(under.copyWith(only: [...only, bandId]));
+    }
     unawaited(goOn());
+  }
+
+  /// Whether an account has profile [bandId] of this phone, too, and the name
+  /// of that account.
+  Future<({AccountCopy copy, String account})> copyInAccount(
+      String bandId) async {
+    final sent = _local.readSentProfile(bandId);
+    if (sent == null) return (copy: AccountCopy.none, account: '');
+    final user =
+        ref.read(authControllerProvider.notifier).signedInAs(sent.uid);
+    final account = user?.email ?? user?.displayName ?? '';
+    final db = _dbOf(sent.uid);
+    if (user == null || db == null) {
+      return (
+        copy: sent.arrived ? AccountCopy.signedOut : AccountCopy.none,
+        account: account,
+      );
+    }
+    try {
+      final doc = await db
+          .doc('users/${sent.uid}/bands/$bandId')
+          .get(const GetOptions(source: Source.server))
+          .timeout(kTransactionPatience);
+      return (
+        copy: doc.metadata.isFromCache
+            ? AccountCopy.unknown
+            : doc.exists
+                ? AccountCopy.there
+                : AccountCopy.none,
+        account: account,
+      );
+    } catch (e) {
+      debugPrint('copy in the account: $e');
+      return (copy: AccountCopy.unknown, account: account);
+    }
+  }
+
+  /// Deletes the account's copy of [bandId] and leaves the phone's. Throws, with
+  /// nothing deleted, when our server cannot be reached.
+  Future<void> deleteCopy(String bandId) async {
+    final uid = _local.readSentProfile(bandId)?.uid;
+    final db = uid == null ? null : _dbOf(uid);
+    if (uid == null || db == null) return;
+    await deleteBandDocs(db, db.doc('users/$uid/bands/$bandId'));
+    await _local.forgetStripeKeyBand(uid, bandId);
   }
 
   /// "Open it": the saved profile [id] opens. The profiles of the phone stay on

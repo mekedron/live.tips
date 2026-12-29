@@ -12,6 +12,7 @@ import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/new_flow.dart';
+import '../../state/profile_save.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
@@ -126,6 +127,18 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final name = app.displayName.isEmpty
         ? s.t('settings.main.this_profile_fallback')
         : app.displayName;
+    // An account can have the profile already, while the phone still has it.
+    final keeper = ref.read(profileSaveProvider.notifier);
+    final (:copy, :account) = await keeper.copyInAccount(app.accountId);
+    if (!mounted) return;
+    if (copy == AccountCopy.unknown || copy == AccountCopy.signedOut) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(s.t(copy == AccountCopy.unknown
+              ? 'settings.main.delete_offline_snack'
+              : 'start.save.delete_signed_out'))));
+      return;
+    }
+    final inAccount = cloud || copy == AccountCopy.there;
     // Gathered now: the key goes with the profile.
     final keys = ref.read(stripeKeyProvider.notifier);
     var cleanUp = await keys.cleanUpFor(app.accountId);
@@ -135,15 +148,17 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       builder: (context) => _DeleteProfileDialog(
         warning: deleteStripeWarning(context, [cleanUp]),
         title: s.t('settings.main.delete_title', {'name': name}),
-        body: (cloud
-                ? s.t('settings.main.delete_body_cloud',
-                    {'name': name, 'account': _accountLabel(profile)})
+        body: (inAccount
+                ? s.t('settings.main.delete_body_cloud', {
+                    'name': name,
+                    'account': cloud ? _accountLabel(profile) : account,
+                  })
                 : s.t('settings.main.delete_body_local')) +
             (hasOthers ? s.t('settings.main.delete_body_others_suffix') : ''),
         // Type-to-confirm exactly where the act reaches past this device and
         // past this artist's other devices. The local profile's delete is
         // just as permanent, but it destroys only what is in front of you.
-        typeToConfirm: cloud,
+        typeToConfirm: inAccount,
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -164,6 +179,17 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     }
     final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
     final bool removed;
+    if (copy == AccountCopy.there) {
+      try {
+        await keeper.deleteCopy(app.accountId);
+      } catch (_) {
+        await leftovers.refused(attempt);
+        messenger.showSnackBar(
+          SnackBar(content: Text(s.t('settings.main.delete_offline_snack'))),
+        );
+        return;
+      }
+    }
     try {
       removed = await notifier.removeAccount(app.accountId);
     } catch (_) {
@@ -569,7 +595,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     iconColor: c.danger,
                     title: context.s.t('settings.main.delete_profile_row'),
                     titleColor: c.danger,
-                    subtitle: activeProfile.isLocal
+                    subtitle: activeProfile.isLocal &&
+                            ref.read(localStoreProvider).readSentProfile(_bandId) ==
+                                null
                         ? context.s
                             .t('settings.main.delete_profile_subtitle_local')
                         : context.s

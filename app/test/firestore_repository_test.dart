@@ -9,6 +9,7 @@ import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/profile_save.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/stage_settings.dart';
 import 'package:live_tips/domain/tip.dart';
@@ -224,6 +225,25 @@ void main() {
         reason: 'the cache vouches for what exists; only emptiness needs '
             'the server\'s word');
     expect(repo.listBands().single.name, 'Cached Band');
+  });
+
+  test('a profile that this phone is still sending is no word about the '
+      'others', () async {
+    await local.saveProfileSave(const ProfileSaveRecord(
+        uid: _uid, step: SaveStep.move, only: ['acc_new'], sent: ['acc_new']));
+    final repo = makeRepo();
+    const arriving = {
+      'acc_new': {'name': 'New', 'createdAtMs': 2},
+    };
+    repo.applyBandsSnapshot(arriving, fromCache: true);
+    expect(repo.isWarm, isFalse,
+        reason: 'it would open in place of the profile that was open');
+
+    repo.applyBandsSnapshot({
+      ...arriving,
+      _bandId: {'name': 'Cached Band', 'createdAtMs': 1},
+    }, fromCache: true);
+    expect(repo.isWarm, isTrue);
   });
 
   test('accountHasData answers null, not "empty", until every mirror has '

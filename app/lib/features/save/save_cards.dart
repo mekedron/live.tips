@@ -363,9 +363,6 @@ class OnlyHereBlock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final free = ref.watch(profileSaveProvider.select((save) =>
-            save == null || !save.underWay)) &&
-        ref.read(localStoreProvider).readProfileSave() == null;
     return LtCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -377,10 +374,9 @@ class OnlyHereBlock extends ConsumerWidget {
             const SizedBox(height: 10),
             SoftButton(
               label: context.s.t('start.here.add_saved'),
-              onPressed: free
-                  ? () => unawaited(
-                      ref.read(profileSaveProvider.notifier).add(band.id))
-                  : null,
+              // Also while one is on its way: a tap tries again at once.
+              onPressed: () => unawaited(
+                  ref.read(profileSaveProvider.notifier).add(band.id)),
             ),
           ],
         ],

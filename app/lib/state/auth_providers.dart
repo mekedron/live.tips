@@ -460,6 +460,7 @@ class AuthController extends Notifier<AuthState> {
           uid: user.uid,
           known: sessions.isAlive(user.uid) ||
               ref.read(accountsDirectoryProvider).contains(user.uid),
+          terms: termsLanguage == null ? null : kTermsVersion,
         ));
     if (pending != null) await sessions.commit(pending, user.uid);
     state = state.copyWith(busy: false);
@@ -484,6 +485,9 @@ class AuthController extends Notifier<AuthState> {
   Future<void> openSaved(String uid, {bool open = true}) async {
     final user = signedInAs(uid);
     if (user == null) return;
+    // Accepted with the sign-in, maybe before a restart: nothing to ask.
+    final save = ref.read(localStoreProvider).readProfileSave();
+    if (save?.uid == uid && save?.terms == kTermsVersion) _settleTerms(uid);
     final entry = _entryFor(user);
     // Listed before the user is published: whoever waits for a fresh sign-in
     // must not take this for one (CloudUploadOfferGate).

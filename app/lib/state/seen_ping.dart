@@ -9,7 +9,6 @@ import '../domain/relay_jar.dart';
 import '../domain/suggested_amounts.dart';
 import '../domain/tip_jar.dart';
 import 'auth_providers.dart';
-import 'new_flow.dart';
 import 'providers.dart';
 
 /// Tells the relay the artist is still around — at most once per 24 h per
@@ -233,8 +232,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     // With an account open, the profiles that are only on this phone have
     // printed QR codes, too.
     final onlyHere = {
-      if (ref.read(newFlowProvider) &&
-          !ref.read(accountsDirectoryProvider).active.isLocal)
+      if (!ref.read(accountsDirectoryProvider).active.isLocal)
         for (final band in store.bandsWorthKeeping())
           if (!app.accounts.any((a) => a.id == band.id)) band.id,
     };

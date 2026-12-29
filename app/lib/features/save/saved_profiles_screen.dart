@@ -256,7 +256,9 @@ class _SavedProfilesScreenState extends ConsumerState<SavedProfilesScreen> {
         ),
     ];
     return StartPage(
-      pinned: true,
+      // What stays in sight must leave room for the list above it.
+      pinned: save.bands.length <= 2 &&
+          MediaQuery.textScalerOf(context).scale(10) <= 13,
       top: top,
       bottom: [
         ?_note(),
@@ -300,13 +302,22 @@ class _SavedProfilesScreenState extends ConsumerState<SavedProfilesScreen> {
 }
 
 /// The profiles that are on this phone, and what becomes of them.
-class _OnThisPhone extends ConsumerWidget {
+class _OnThisPhone extends ConsumerStatefulWidget {
   const _OnThisPhone(this.save);
 
   final ProfileSave save;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_OnThisPhone> createState() => _OnThisPhoneState();
+}
+
+class _OnThisPhoneState extends ConsumerState<_OnThisPhone> {
+  /// Read once: the page can still be closing when they have left the phone.
+  final _ways = <String, String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final save = widget.save;
     final s = context.s;
     return LtCard(
       child: Column(
@@ -316,7 +327,10 @@ class _OnThisPhone extends ConsumerWidget {
           for (final band in save.bands)
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: PhoneProfileLine(band),
+              child: SavedProfileLine(
+                name: band.name,
+                ways: _ways[band.id] ??= _waysOf(context, ref, band),
+              ),
             ),
           const SizedBox(height: 10),
           BoldText(
@@ -343,10 +357,12 @@ class PhoneProfileLine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => SavedProfileLine(
         name: band.name,
-        ways: bandMethodsSummary(context, ref, band.id,
-            source: phonesOwnProfiles(ref)),
+        ways: _waysOf(context, ref, band),
       );
 }
+
+String _waysOf(BuildContext context, WidgetRef ref, BandAccount band) =>
+    bandMethodsSummary(context, ref, band.id, source: phonesOwnProfiles(ref));
 
 class SavedProfileLine extends StatelessWidget {
   const SavedProfileLine({

@@ -22,7 +22,9 @@ import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/save/home_screen_step.dart';
 import 'package:live_tips/features/save/saved_profiles_screen.dart';
+import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/stripe/stripe_move_card.dart';
+import 'package:live_tips/features/save/save_cards.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/new_flow.dart';
@@ -77,7 +79,12 @@ class _Cloud extends Fake implements FirebaseFirestore {
   }
 
   @override
-  DocumentReference<Map<String, dynamic>> doc(String path) => inner.doc(path);
+  DocumentReference<Map<String, dynamic>> doc(String path) {
+    if (path.contains('/bands/')) {
+      if (broken case final error?) throw error;
+    }
+    return inner.doc(path);
+  }
 
   @override
   WriteBatch batch() => inner.batch();
@@ -86,7 +93,7 @@ class _Cloud extends Fake implements FirebaseFirestore {
   Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
           {Duration timeout = const Duration(seconds: 30),
           int maxAttempts = 5}) =>
-      inner.runTransaction(transactionHandler);
+      inner.runTransaction((tx) => transactionHandler(_Transaction(tx)));
 
   @override
   Future<void> waitForPendingWrites() async {
@@ -94,10 +101,52 @@ class _Cloud extends Fake implements FirebaseFirestore {
     await silence?.future;
   }
 
+  Future<Map<String, dynamic>> band([String id = _luna]) async =>
+      (await inner.doc('users/$_uid/bands/$id').get()).data()!;
+
+  /// Another phone changes profile [id], [at] or now.
+  Future<void> elsewhere(Map<String, Object> data,
+          {String id = _luna, int? at}) =>
+      inner.doc('users/$_uid/bands/$id').update({
+        ...data,
+        'updatedAtMs': at ?? DateTime.now().millisecondsSinceEpoch + 60000,
+      });
+
   Future<List<String>> bands() async => [
         for (final doc in (await inner.collection('users/$_uid/bands').get()).docs)
           doc.id,
       ];
+}
+
+/// The fake merges a map into the one that is there. Firestore's `update` puts
+/// it in its place, and its `set` listens to [SetOptions].
+class _Transaction extends Fake implements Transaction {
+  _Transaction(this.inner);
+  final Transaction inner;
+
+  @override
+  Future<DocumentSnapshot<T>> get<T extends Object?>(
+          DocumentReference<T> documentReference) =>
+      inner.get(documentReference);
+
+  @override
+  Transaction update(
+      DocumentReference documentReference, Map<Object, Object?> data) {
+    for (final MapEntry(:key, :value) in data.entries) {
+      if (value is Map) {
+        inner.update(documentReference, {key: FieldValue.delete()});
+      }
+    }
+    inner.update(documentReference, data);
+    return this;
+  }
+
+  @override
+  Transaction set<T>(DocumentReference<T> documentReference, T data,
+      [SetOptions? options]) {
+    unawaited(documentReference.set(data, options));
+    return this;
+  }
 }
 
 class _NoRedial extends Fake implements FirestoreRedialer {
@@ -120,12 +169,15 @@ class _TakenAuth extends FakeAuthService {
       throw FirebaseException(plugin: 'firebase_auth', code: code);
 }
 
-RelayJar _page(String id, String name) => RelayJar(
+RelayJar _page(String id, String name,
+        {String? revolut = 'lunaray', String? box}) =>
+    RelayJar(
       jarId: 'jar_$id',
       tipUrl: 'https://tip.live.tips/t/jar_$id',
       artistName: name,
       currency: 'eur',
-      revolutUsername: 'lunaray',
+      revolutUsername: revolut,
+      mobilepayBoxId: box,
       createdAtMs: 1,
     );
 
@@ -230,6 +282,13 @@ Future<_App> _restart(WidgetTester tester, _App app,
   app.container.dispose();
   return _start(tester,
       local: app.local, cloud: app.cloud, auth: app.auth, release: release);
+}
+
+/// Ends the app in the middle of a move, which goes on trying.
+Future<void> _close(WidgetTester tester, _App app) async {
+  await tester.pumpWidget(const SizedBox());
+  app.container.dispose();
+  await tester.pump(const Duration(seconds: 15));
 }
 
 void _expectOnPhone(_App app) {
@@ -484,6 +543,330 @@ void main() {
         isTrue);
   });
 
+  group('what the artist removes during the move stays removed', () {
+    /// The profile has arrived, and the app has not heard of it.
+    Future<_App> cutOff(WidgetTester tester, {LocalStore? local}) async {
+      final cloud = _Cloud()..brokenAfter = _error('unavailable');
+      final app = await _start(tester, local: local, cloud: cloud);
+      await _save(tester);
+      expect(await cloud.bands(), [_luna]);
+      return app;
+    }
+
+    Future<LocalStore> withBox() async {
+      final local = await _phone();
+      await local.saveRelayJar(
+          _luna, _page(_luna, 'Luna Ray', box: '1234567'));
+      return local;
+    }
+
+    for (final restarts in [false, true]) {
+      testWidgets(
+          'one payment method of two${restarts ? ', with a restart' : ''}',
+          (tester) async {
+        final app = await cutOff(tester, local: await withBox());
+        expect((await app.cloud.band())['relayJar'],
+            containsPair('mobilepayBoxId', '1234567'));
+        await app.local.saveRelayJar(_luna, _page(_luna, 'Luna Ray'));
+        app.cloud.brokenAfter = null;
+        final now = restarts ? await _restart(tester, app) : app;
+        await _wait(tester, 12);
+        await _expectSaved(now);
+        final page = (await app.cloud.band())['relayJar'] as Map;
+        expect(page['revolutUsername'], 'lunaray');
+        expect(page['mobilepayBoxId'], isNull);
+      });
+
+      testWidgets('the tip page${restarts ? ', with a restart' : ''}',
+          (tester) async {
+        final secure = FakeSecureStore();
+        await secure.writeRelaySecret(_luna, 'sec_luna');
+        final cloud = _Cloud()..brokenAfter = _error('unavailable');
+        final app = await _start(tester, cloud: cloud, secure: secure);
+        await _save(tester);
+        final secrets =
+            cloud.inner.doc('users/$_uid/bands/$_luna/secrets/v1');
+        expect((await secrets.get())['relaySecret'], 'sec_luna');
+        await app.local.clearRelayJar(_luna);
+        await secure.deleteRelaySecret(_luna);
+        cloud.brokenAfter = null;
+        if (restarts) await _restart(tester, app);
+        await _wait(tester, 12);
+        expect(app.local.readProfileSave(), isNull);
+        final band = await cloud.band();
+        expect(band['name'], 'Luna Ray');
+        expect(band, isNot(contains('relayJar')));
+        expect((await secrets.get()).data(), isNot(contains('relaySecret')));
+      });
+    }
+
+    testWidgets('the Stripe connection', (tester) async {
+      final local = await _phone();
+      await local.saveTipJar(_luna, StripeWorld().jar('plink_1'));
+      final app = await cutOff(tester, local: local);
+      expect(await app.cloud.band(), contains('tipJar'));
+      await app.local.clearTipJar(_luna);
+      app.cloud.brokenAfter = null;
+      await _wait(tester, 12);
+      await _expectSaved(app);
+      expect(await app.cloud.band(), isNot(contains('tipJar')));
+    });
+
+    testWidgets('but a phone that is empty already never empties the account',
+        (tester) async {
+      final app = await cutOff(tester);
+      app.cloud.brokenAfter = null;
+      // Cut off while the copies were going, and the note about the move is
+      // lost, too.
+      await app.local.wipeAccount(_luna, moved: true);
+      await app.local.clearProfileSave();
+      final again = await _restart(tester, app);
+      expect(again.local.readRelayJar(_luna), isNull);
+      await again.local.saveProfileSave(const ProfileSaveRecord(
+          uid: _uid, step: SaveStep.move, sent: [_luna]));
+      unawaited(
+          again.container.read(profileSaveProvider.notifier).goOn());
+      await _wait(tester);
+      await _expectSaved(again);
+      expect((await app.cloud.band())['relayJar'],
+          containsPair('revolutUsername', 'lunaray'));
+    });
+  });
+
+  group('another phone goes on with a profile that is not moved yet', () {
+    Future<_App> cutOff(WidgetTester tester) async {
+      final cloud = _Cloud()..brokenAfter = _error('unavailable');
+      final app = await _start(tester, cloud: cloud);
+      await _save(tester);
+      return app;
+    }
+
+    Map<String, Object> renamed(String user) =>
+        {'relayJar': _page(_luna, 'Luna Ray', revolut: user).toJson()};
+
+    testWidgets('its newer change stays', (tester) async {
+      final app = await cutOff(tester);
+      await app.cloud.elsewhere(renamed('tablet'));
+      app.cloud.brokenAfter = null;
+      final again = await _restart(tester, app);
+      await _wait(tester);
+      await _expectSaved(again);
+      expect((await app.cloud.band())['relayJar'],
+          containsPair('revolutUsername', 'tablet'));
+    });
+
+    testWidgets('it stays also when this phone changed something else',
+        (tester) async {
+      final app = await cutOff(tester);
+      await app.cloud.elsewhere(renamed('tablet'));
+      await app.local.saveTipJar(_luna, StripeWorld().jar('plink_1'));
+      app.cloud.brokenAfter = null;
+      await _wait(tester, 12);
+      await _expectSaved(app);
+      final band = await app.cloud.band();
+      expect(band['relayJar'], containsPair('revolutUsername', 'tablet'));
+      expect(band, contains('tipJar'));
+    });
+
+    for (final later in ['the phone', 'the tablet']) {
+      testWidgets('both changed the same: $later was later', (tester) async {
+        final app = await cutOff(tester);
+        final now = DateTime.now().millisecondsSinceEpoch;
+        await app.cloud.elsewhere(renamed('tablet'),
+            at: later == 'the phone' ? now - 60000 : now + 60000);
+        await app.local
+            .saveRelayJar(_luna, _page(_luna, 'Luna Ray', revolut: 'phone'));
+        app.cloud.brokenAfter = null;
+        await _wait(tester, 12);
+        await _expectSaved(app);
+        expect((await app.cloud.band())['relayJar'],
+            containsPair('revolutUsername', later.split(' ').last));
+      });
+    }
+
+    testWidgets('a profile deleted there stays on this phone, and only here',
+        (tester) async {
+      final app = await cutOff(tester);
+      await app.cloud.inner.doc('users/$_uid/bands/$_luna').delete();
+      app.cloud.brokenAfter = null;
+      await _wait(tester, 12);
+      _expectOnPhone(app);
+      expect(await app.cloud.bands(), isEmpty);
+      expect(app.local.readProfileSave(), isNull);
+
+      // The artist can still save it.
+      await _save(tester);
+      await _expectSaved(app);
+    });
+  });
+
+  group('a profile that is in the account already is deleted on the phone', () {
+    Future<_App> details(WidgetTester tester,
+        {bool signedIn = true, Object? broken}) async {
+      final cloud = _Cloud()..brokenAfter = _error('unavailable');
+      final app = await _start(tester,
+          cloud: cloud, size: const Size(800, 2400), textScale: 0.6);
+      await _save(tester);
+      await cloud.inner
+          .doc('users/$_uid/bands/$_luna/sessions/s1')
+          .set({'id': 's1'});
+      if (!signedIn) app.auth.user = null;
+      cloud.broken = broken;
+      unawaited(tester.state<NavigatorState>(find.byType(Navigator).first).push(
+          MaterialPageRoute<void>(
+              builder: (_) => const AccountDetailsScreen())));
+      await _wait(tester);
+      await _tap(tester, 'Delete this profile');
+      return app;
+    }
+
+    testWidgets('the question is the one for a saved profile', (tester) async {
+      final app = await details(tester);
+      expect(find.textContaining('from your account (casey@example.com)'),
+          findsOneWidget);
+      final delete = find.widgetWithText(FilledButton, 'Delete');
+      expect(tester.widget<FilledButton>(delete).onPressed, isNull);
+      expect(await app.cloud.bands(), [_luna], reason: 'nothing yet');
+      await tester.enterText(find.byType(TextField).last, 'DELETE');
+      await tester.pump();
+      await tester.tap(delete);
+      await _wait(tester);
+      app.cloud.brokenAfter = null;
+      await _wait(tester, 12);
+      expect(await app.cloud.bands(), isEmpty);
+      final sets = await app.cloud.inner
+          .collection('users/$_uid/bands/$_luna/sessions')
+          .get();
+      expect(sets.docs, isEmpty);
+      expect(app.local.bandsWorthKeeping(), isEmpty);
+    });
+
+    testWidgets('without the internet nothing is deleted', (tester) async {
+      final app = await details(tester, broken: _error('unavailable'));
+      expect(find.widgetWithText(FilledButton, 'Delete'), findsNothing);
+      expect(find.textContaining('Nothing was deleted; try again online.'),
+          findsOneWidget);
+      _expectOnPhone(app);
+      expect(await app.cloud.bands(), [_luna]);
+      await _close(tester, app);
+    });
+
+    testWidgets('after the sign-in has ended nothing is deleted',
+        (tester) async {
+      final app = await details(tester, signedIn: false);
+      expect(find.widgetWithText(FilledButton, 'Delete'), findsNothing);
+      expect(find.textContaining('Sign in to that account again'),
+          findsOneWidget);
+      _expectOnPhone(app);
+      expect(await app.cloud.bands(), [_luna]);
+      await _close(tester, app);
+    });
+  });
+
+  testWidgets('the sign-in ends before the phone is cleared', (tester) async {
+    final cloud = _Cloud()..silence = Completer();
+    final app = await _start(tester, cloud: cloud);
+    await _save(tester);
+    await app.container
+        .read(liveSessionProvider.notifier)
+        .start(goalMinor: 1000);
+    await _wait(tester);
+    cloud.silence!.complete();
+    await _wait(tester);
+    app.auth.user = null;
+    await app.container.read(liveSessionProvider.notifier).stop();
+    await _wait(tester);
+    _expectOnPhone(app);
+    expect(app.local.readProfileSave(), isNull);
+    expect(find.text('Save it'), findsOneWidget);
+  });
+
+  testWidgets('the move waits for an open page to close', (tester) async {
+    final cloud = _Cloud()..silence = Completer();
+    final app = await _start(tester, cloud: cloud);
+    await _save(tester);
+    final navigator =
+        tester.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(navigator.push(MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('half typed')))));
+    await _wait(tester);
+    cloud.silence!.complete();
+    await _wait(tester);
+    _expectOnPhone(app);
+    navigator.pop();
+    await _wait(tester);
+    await _expectSaved(app);
+  });
+
+  testWidgets('the terms are not asked about again after a restart',
+      (tester) async {
+    final cloud = _Cloud();
+    await _saved(cloud, 'foxes', 'The Midnight Foxes');
+    var app = await _start(tester, cloud: cloud);
+    await _save(tester);
+    app = await _restart(tester, app);
+    // What the phone knows of the account can be older than the sign-in.
+    await app.local.clearPendingTermsAcceptance(_uid);
+    await cloud.inner.doc('users/$_uid').set({
+      'termsAcceptance': {'version': 'old', 'language': 'en'},
+    });
+    await _tap(tester, 'Open it');
+    expect(app.container.read(appStateProvider).accountId, 'foxes');
+    expect(find.text("We've updated our terms"), findsNothing);
+  });
+
+  testWidgets('"Add it to your saved profiles" always takes a tap',
+      (tester) async {
+    final cloud = _Cloud();
+    await _saved(cloud, 'foxes', 'The Midnight Foxes');
+    final app = await _start(tester, cloud: cloud);
+    await _save(tester);
+    await _tap(tester, 'Open it');
+    cloud.brokenAfter = _error('permission-denied');
+    await _tap(tester, 'Add it');
+    await _wait(tester, 22);
+    await _tap(tester, 'Not now');
+    await _tap(tester, 'Settings');
+    final button = find.widgetWithText(SoftButton, 'Add it to your saved profiles');
+    await tester.scrollUntilVisible(button, 200,
+        scrollable: find.byType(Scrollable).hitTestable().first);
+    expect(tester.widget<SoftButton>(button).onPressed, isNotNull);
+    cloud.brokenAfter = null;
+    await tester.tap(button);
+    await _wait(tester);
+    expect(app.local.readRelayJar(_luna), isNull);
+    expect(await cloud.bands(), unorderedEquals(['foxes', _luna]));
+  });
+
+  testWidgets('three profiles and large text: the whole page scrolls',
+      (tester) async {
+    for (final (own, scale, pinned) in [
+      (1, 1.0, true),
+      (3, 1.0, false),
+      (1, 2.0, false),
+    ]) {
+      final cloud = _Cloud();
+      await _saved(cloud, 'a', 'Alpha');
+      await _saved(cloud, 'b', 'Beta');
+      final local = await _phone();
+      await local.saveAccountsRegistry(AccountsRegistry(accounts: [
+        const BandAccount(id: _luna, name: 'Luna Ray', createdAtMs: 0),
+        for (var i = 1; i < own; i++)
+          BandAccount(id: 'own$i', name: 'Own $i', createdAtMs: i),
+      ], activeId: _luna));
+      await _start(tester, local: local, cloud: cloud, textScale: scale);
+      await _save(tester);
+      expect(find.text('You already have 2 profiles'), findsOneWidget);
+      final add = find.text(own > 1 ? 'Add these too' : 'Add this one too',
+          skipOffstage: false);
+      expect(
+          find.ancestor(of: add, matching: find.byType(Scrollable)).evaluate().isEmpty,
+          pinned,
+          reason: '$own profiles, text $scale');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   group('the account has a profile already', () {
     testWidgets('"Open it" opens it, and the phone keeps its own',
         (tester) async {
@@ -652,6 +1035,20 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await _wait(tester);
+      expect(pinged, ['jar_$_luna']);
+
+      // Also when the new flow is taken back.
+      await tester.pumpWidget(const SizedBox());
+      app.container.dispose();
+      await app.local.writeRelaySeenAt(_luna, 0);
+      pinged.clear();
+      await _start(tester,
+          local: app.local,
+          cloud: cloud,
+          auth: app.auth,
+          calls: calls,
+          secure: secure,
+          release: NewFlow.off);
       expect(pinged, ['jar_$_luna']);
     });
   });
@@ -876,13 +1273,14 @@ void main() {
     expect(find.text('Luna Ray is only on this phone'), findsNothing);
   });
 
-  testWidgets('a sign-in from Settings still asks in the new flow',
-      (tester) async {
+  testWidgets('Settings has one way to sign in', (tester) async {
     await _start(tester);
     await _tap(tester, 'Settings');
-    await _tap(tester, 'Sign in / Create account');
+    expect(find.text('Save your profile'), findsOneWidget);
+    expect(find.text('Sign in / Create account'), findsNothing);
+    await _tap(tester, 'Save your profile');
     await _tap(tester, 'Sign in with Google');
-    expect(find.text(_question), findsOneWidget);
+    expect(find.text(_question), findsNothing);
   });
 
   for (final (name, size, scale) in [

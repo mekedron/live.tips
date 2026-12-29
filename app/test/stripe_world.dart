@@ -662,6 +662,8 @@ class StripeWorld {
   /// the account has ended by itself. With [sessions] several accounts are
   /// signed in, each in its own. [terms] is the version the account accepted.
   /// [through] is the session of this device, when a test wants to end it.
+  /// [local] and [stored] are what a device has that did not open the account
+  /// yet.
   Future<StripeDevice> device({
     String id = 'phone',
     bool guest = false,
@@ -673,10 +675,13 @@ class StripeWorld {
     DeviceRegistry? registry,
     String? terms = kTermsVersion,
     EndableSession? through,
+    LocalStore? local,
+    Map<String, String>? stored,
     List<Override> also = const [],
   }) async {
-    final local = restarts?.local ?? await seededStore();
-    if (restarts == null) {
+    final fresh = restarts == null && local == null;
+    local ??= restarts?.local ?? await seededStore();
+    if (fresh) {
       await local.saveAccountsDirectory(AccountsDirectory(
         accounts: [
           const AppAccount(
@@ -689,9 +694,9 @@ class StripeWorld {
         activeAccountId: uid,
       ));
     } else {
-      restarts.container.dispose();
+      restarts?.container.dispose();
     }
-    final secure = FakeSecureStore(restarts?.secure.values);
+    final secure = FakeSecureStore(restarts?.secure.values ?? stored);
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(secure),

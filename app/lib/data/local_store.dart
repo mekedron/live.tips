@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -176,6 +177,19 @@ class LocalStore {
   }
 
   Future<void> saveAccountsRegistry(AccountsRegistry registry) async {
+    for (final band in registry.accounts) {
+      if (readSentProfile(band.id) == null) continue;
+      final now = band.toJson();
+      final before = readAccountsRegistry()
+          ?.accounts
+          .where((b) => b.id == band.id)
+          .firstOrNull
+          ?.toJson();
+      _noteChange(band.id, [
+        for (final key in {...now.keys, ...?before?.keys})
+          if (now[key] != before?[key]) key,
+      ]);
+    }
     await _setString(kAccounts, jsonEncode(registry.toJson()));
     _accountsRegistryChanges.value++;
   }
@@ -223,6 +237,8 @@ class LocalStore {
   /// band lives on in an account.
   Future<void> wipeAccount(String accountId, {bool moved = false}) async {
     if (!_owned(accountId)) return;
+    // First, see [SentProfile].
+    if (readSentProfile(accountId) != null) await clearSentProfile(accountId);
     for (final base in accountKeyBases) {
       if (moved && _staysHere.contains(base)) continue;
       await _prefs.remove(accountKey(base, accountId));
@@ -498,6 +514,35 @@ class LocalStore {
     await _prefs.remove(_kProfileSave);
   }
 
+  static const _kSentProfileBase = 'sent_profile_v1';
+
+  /// Null when nothing of the band was sent.
+  SentProfile? readSentProfile(String bandId) {
+    final json = _readMap(accountKey(_kSentProfileBase, bandId));
+    if (json == null) return null;
+    try {
+      return SentProfile.fromJson(json);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveSentProfile(String bandId, SentProfile sent) =>
+      _setString(accountKey(_kSentProfileBase, bandId), jsonEncode(sent.toJson()));
+
+  Future<void> clearSentProfile(String bandId) async {
+    await _prefs.remove(accountKey(_kSentProfileBase, bandId));
+  }
+
+  /// [fields] of a band that is on its way into an account change on this phone.
+  /// Nothing waits here: whoever saves can read the new value at once.
+  void _noteChange(String bandId, List<String> fields) {
+    final sent = fields.isEmpty ? null : readSentProfile(bandId);
+    if (sent == null) return;
+    unawaited(saveSentProfile(
+        bandId, sent.changed(fields, DateTime.now().millisecondsSinceEpoch)));
+  }
+
   /// The local profiles that are worth keeping: they have a name or data.
   List<BandAccount> bandsWorthKeeping() => [
         for (final band
@@ -628,12 +673,14 @@ class LocalStore {
 
   Future<void> saveTipJar(String accountId, TipJar jar) async {
     if (!_owned(accountId)) return;
+    _noteChange(accountId, ['tipJar']);
     await _setString(
         accountKey(kTipJarBase, accountId), jsonEncode(jar.toJson()));
   }
 
   Future<void> clearTipJar(String accountId) async {
     if (!_owned(accountId)) return;
+    _noteChange(accountId, ['tipJar']);
     await _noteHadPaymentMethod(accountId, kTipJarBase);
     await _prefs.remove(accountKey(kTipJarBase, accountId));
   }
@@ -653,12 +700,14 @@ class LocalStore {
 
   Future<void> saveRelayJar(String accountId, RelayJar jar) async {
     if (!_owned(accountId)) return;
+    _noteChange(accountId, ['relayJar']);
     await _setString(
         accountKey(kRelayJarBase, accountId), jsonEncode(jar.toJson()));
   }
 
   Future<void> clearRelayJar(String accountId) async {
     if (!_owned(accountId)) return;
+    _noteChange(accountId, ['relayJar']);
     await _noteHadPaymentMethod(accountId, kRelayJarBase);
     await _prefs.remove(accountKey(kRelayJarBase, accountId));
     await _prefs.remove(accountKey(kRelaySeenAtBase, accountId));
@@ -781,6 +830,7 @@ class LocalStore {
   bool accountHasToo(String bandId) =>
       (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
       (readProfileSave()?.sent.contains(bandId) ?? false) ||
+      (readSentProfile(bandId)?.arrived ?? false) ||
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
 
@@ -1040,6 +1090,7 @@ class LocalStore {
 
   Future<void> saveBandSettings(String accountId, BandSettings band) async {
     if (!_owned(accountId)) return;
+    _noteChange(accountId, ['bandSettings']);
     await _setString(
         accountKey(kBandSettingsBase, accountId), jsonEncode(band.toJson()));
   }
