@@ -1391,11 +1391,7 @@ void main() {
     testWidgets('every page fits $name', (tester) async {
       final onError = FlutterError.onError;
       final errors = <String>[];
-      FlutterError.onError = (details) {
-        final text = details.toString();
-        // The buttons under the QR code, 320 wide. As on `main`.
-        if (!text.contains('home_screen.dart')) errors.add(text);
-      };
+      FlutterError.onError = (details) => errors.add(details.toString());
       try {
         for (final count in [1, 8]) {
           final cloud = _Cloud()..broken = _error('unavailable');

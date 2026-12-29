@@ -638,12 +638,14 @@ class _GoalCard extends ConsumerWidget {
             children: [
               LtSectionLabel(context.s.t('home.tonights_goal')),
               const SizedBox(height: 6),
-              Row(
-                children: [
-                  Flexible(child: money),
-                  const Spacer(),
-                  chips,
-                ],
+              // The amount keeps its size: on a narrow phone the buttons go
+              // under it.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 10,
+                children: [money, chips],
               ),
               const SizedBox(height: 14),
               actionBlock,
@@ -968,27 +970,26 @@ class _TipLinkRowCard extends ConsumerWidget {
                               ),
                       ),
                     ),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         LtIconCircleButton(
                           icon: Icons.open_in_new_rounded,
                           tooltip: context.s.t('home.open_in_new_tab'),
                           onTap: () => openTipLink(url),
                         ),
-                        const SizedBox(width: 8),
                         LtIconCircleButton(
                           icon: Icons.content_copy_rounded,
                           tooltip: context.s.t('home.copy_link'),
                           onTap: () => copyTipLink(context, url),
                         ),
-                        const SizedBox(width: 8),
                         LtIconCircleButton(
                           icon: Icons.ios_share_rounded,
                           tooltip: context.s.t('home.share'),
                           onTap: () =>
                               SharePlus.instance.share(ShareParams(text: url)),
                         ),
-                        const SizedBox(width: 8),
                         LtIconCircleButton(
                           icon: Icons.print_rounded,
                           tooltip: context.s.t('home.poster'),

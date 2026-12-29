@@ -31,13 +31,15 @@ class MethodBadge extends StatelessWidget {
           children: [
             Icon(method.icon, size: 11, color: c.textMuted),
             const SizedBox(width: 3),
-            Text(
-              method.l10nLabel(context),
-              style: outfitStyle(
-                10.5,
-                c.textMuted,
-                weight: FontWeight.w700,
-                letterSpacing: 0.3,
+            Flexible(
+              child: Text(
+                method.l10nLabel(context),
+                style: outfitStyle(
+                  10.5,
+                  c.textMuted,
+                  weight: FontWeight.w700,
+                  letterSpacing: 0.3,
+                ),
               ),
             ),
           ],
@@ -71,13 +73,15 @@ class InPersonTag extends StatelessWidget {
           children: [
             Icon(Icons.contactless_rounded, size: 11, color: c.textMuted),
             const SizedBox(width: 3),
-            Text(
-              context.s.t('widgets.method_badges.in_person'),
-              style: outfitStyle(
-                10.5,
-                c.textMuted,
-                weight: FontWeight.w700,
-                letterSpacing: 0.3,
+            Flexible(
+              child: Text(
+                context.s.t('widgets.method_badges.in_person'),
+                style: outfitStyle(
+                  10.5,
+                  c.textMuted,
+                  weight: FontWeight.w700,
+                  letterSpacing: 0.3,
+                ),
               ),
             ),
           ],
