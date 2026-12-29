@@ -1,5 +1,134 @@
 [
   {
+    "id": "set-ended-elsewhere",
+    "date": "2026-12-29",
+    "for": [
+      "account"
+    ],
+    "text": {
+      "en": {
+        "title": "The other device now says when a set is over",
+        "body": [
+          "If you use two devices in one set and stop it on one of them, the other one now tells you that the set is over."
+        ]
+      },
+      "de": {
+        "title": "Das andere Gerät sagt jetzt, wenn ein Set vorbei ist",
+        "body": [
+          "Wenn du ein Set auf zwei Geräten offen hast und es auf einem beendest, sagt dir das andere jetzt, dass das Set vorbei ist."
+        ]
+      },
+      "fr": {
+        "title": "L’autre appareil vous dit maintenant quand un set est terminé",
+        "body": [
+          "Si vous utilisez deux appareils pour un set et l’arrêtez sur l’un d’eux, l’autre vous dit maintenant que le set est terminé."
+        ]
+      },
+      "es": {
+        "title": "El otro dispositivo ahora avisa cuando termina un set",
+        "body": [
+          "Si usas dos dispositivos en un set y lo terminas en uno, el otro ahora te dice que el set ha terminado."
+        ]
+      },
+      "it": {
+        "title": "L’altro dispositivo ora ti dice quando un set è finito",
+        "body": [
+          "Se usi due dispositivi in un set e lo termini su uno, l’altro ora ti dice che il set è finito."
+        ]
+      },
+      "pt": {
+        "title": "O outro dispositivo agora diz quando uma atuação termina",
+        "body": [
+          "Se usas dois dispositivos numa atuação e a terminas num deles, o outro agora diz-te que a atuação terminou."
+        ]
+      },
+      "nl": {
+        "title": "Het andere apparaat zegt nu wanneer een set is afgelopen",
+        "body": [
+          "Als je twee apparaten in één set gebruikt en de set op een ervan stopt, zegt het andere nu dat de set is afgelopen."
+        ]
+      },
+      "pl": {
+        "title": "Drugie urządzenie mówi teraz, że sesja się skończyła",
+        "body": [
+          "Jeśli podczas sesji używasz dwóch urządzeń i zakończysz ją na jednym, drugie powie Ci teraz, że sesja się skończyła."
+        ]
+      },
+      "uk": {
+        "title": "Інший пристрій тепер каже, що сет завершено",
+        "body": [
+          "Якщо ви відкрили сет на двох пристроях і завершили його на одному, інший тепер скаже, що сет завершено."
+        ]
+      },
+      "cs": {
+        "title": "Druhé zařízení teď řekne, že set skončil",
+        "body": [
+          "Když máš set otevřený na dvou zařízeních a na jednom ho ukončíš, druhé ti teď řekne, že set skončil."
+        ]
+      },
+      "hu": {
+        "title": "A másik eszköz most szól, ha a fellépésnek vége",
+        "body": [
+          "Ha egy fellépést két eszközön nyitsz meg, és az egyiken befejezed, a másik most szól, hogy a fellépésnek vége."
+        ]
+      },
+      "ro": {
+        "title": "Celălalt dispozitiv îți spune acum când s-a încheiat un set",
+        "body": [
+          "Dacă folosești două dispozitive într-un set și îl oprești pe unul dintre ele, celălalt îți spune acum că setul s-a încheiat."
+        ]
+      },
+      "el": {
+        "title": "Η άλλη συσκευή λέει πλέον πότε τελείωσε ένα σετ",
+        "body": [
+          "Αν χρησιμοποιείς δύο συσκευές σε ένα σετ και το σταματήσεις στη μία, η άλλη σου λέει πλέον ότι το σετ τελείωσε."
+        ]
+      },
+      "tr": {
+        "title": "Diğer cihaz artık setin bittiğini söylüyor",
+        "body": [
+          "Bir sette iki cihaz kullanıyorsan ve seti birinde bitirirsen, diğeri artık sana setin bittiğini söyler."
+        ]
+      },
+      "sv": {
+        "title": "Den andra enheten säger nu till när ett set är slut",
+        "body": [
+          "Om du använder två enheter i ett set och avslutar det på den ena, säger den andra nu till att setet är slut."
+        ]
+      },
+      "da": {
+        "title": "Den anden enhed siger nu til, når et sæt er slut",
+        "body": [
+          "Hvis du bruger to enheder i ét sæt og stopper det på den ene, siger den anden nu til, at sættet er slut."
+        ]
+      },
+      "no": {
+        "title": "Den andre enheten sier nå fra når et sett er over",
+        "body": [
+          "Hvis du bruker to enheter i ett sett og stopper det på den ene, sier den andre nå fra om at settet er over."
+        ]
+      },
+      "fi": {
+        "title": "Toinen laite kertoo nyt, kun setti on päättynyt",
+        "body": [
+          "Jos käytät setissä kahta laitetta ja lopetat setin toisella, toinen kertoo nyt, että setti on päättynyt."
+        ]
+      },
+      "is": {
+        "title": "Hitt tækið segir nú frá þegar setti er lokið",
+        "body": [
+          "Ef þú notar tvö tæki í einu setti og stöðvar það í öðru þeirra segir hitt þér nú að settinu sé lokið."
+        ]
+      },
+      "ru": {
+        "title": "Другое устройство теперь говорит, что сет завершён",
+        "body": [
+          "Если вы открыли сет на двух устройствах и завершили его на одном, другое теперь скажет, что сет завершён."
+        ]
+      }
+    }
+  },
+  {
     "id": "larger-tips",
     "date": "2026-12-29",
     "text": {

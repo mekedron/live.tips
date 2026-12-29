@@ -81,6 +81,18 @@ class LiveState {
       );
 }
 
+/// The end of [session] by a stop on this device.
+class _Ending {
+  _Ending(this.session, this.coordinator);
+
+  final LiveSession session;
+  final SessionCoordinator? coordinator;
+  late final Future<void> stop;
+
+  /// Ends when the set is safely in its account, or with the error.
+  Future<void>? saved;
+}
+
 /// Owns the active session's STATE: incoming-tip attribution, the goal,
 /// stage lock, celebration serial, and error wording. Everything transport
 /// — where tips come from, crash snapshots, the archive, other devices —
@@ -94,6 +106,10 @@ class LiveSessionController extends Notifier<LiveState?> {
   JarRequestsPublisher? _publisher;
   ProviderSubscription<FxRates?>? _fxSub;
   bool _resetQueueLater = false;
+
+  /// The stop that runs, or the last one that did.
+  _Ending? _ending;
+  LiveSession? _endedElsewhere;
 
   /// The account the running set belongs to. The switcher can move meanwhile.
   String? _accountUid;
@@ -222,6 +238,7 @@ class LiveSessionController extends Notifier<LiveState?> {
         onRemoteRequests: _applyRemoteRequests,
         onTipsUpdated: _applyUpdatedTips,
         onRemoteEnded: _onRemoteEnded,
+        onRefused: _abandon,
         onLeadershipTaken: _onLeadershipTaken,
       ),
     );
@@ -649,10 +666,32 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// the revocation guard) ask for a committed archive and get an
   /// [ArchiveNotCommittedException] when it cannot be had. The stage's own
   /// Stop leaves it false and stays instant — see [SessionCoordinator.stop].
+  ///
+  /// A second stop of the same set waits for the first. A [durable] one then
+  /// makes sure that the set is saved.
   Future<LiveSession?> stop({bool durable = false}) async {
-    final current = state;
-    if (current == null) return null;
-    final coordinator = _coordinator;
+    final session = state?.session;
+    if (session == null) return null;
+    var ending = _ending;
+    if (ending == null || !identical(ending.session, session)) {
+      ending = _ending = _Ending(session, _coordinator);
+      final stop = ending.stop = _stop(ending, durable: durable);
+      if (durable) ending.saved = stop;
+    }
+    await (durable ? ending.saved ??= _save(ending) : ending.stop);
+    return session;
+  }
+
+  Future<void> _save(_Ending ending) async {
+    try {
+      await ending.stop;
+    } catch (_) {
+      // Its own caller hears of it. Here only the second try counts.
+    }
+    await ending.coordinator?.stop(ending.session, durable: true);
+  }
+
+  Future<void> _stop(_Ending ending, {required bool durable}) async {
     _coordinator = null;
     // Best-effort, fire-and-forget like everything about the fan page: the
     // set is over and must not wait on the relay. Ungated on leadership —
@@ -664,42 +703,46 @@ class LiveSessionController extends Notifier<LiveState?> {
     publisher?.onStop();
     _fxSub?.close();
     _fxSub = null;
-    final session = current.session..endedAt = DateTime.now();
-    Object? failure;
-    StackTrace? failureTrace;
-    if (coordinator != null) {
-      try {
-        await coordinator.stop(session, durable: durable);
-      } catch (e, st) {
-        // The set is over whatever the archive did — the transports are down
-        // and the stage must not be left on a night that ended. Finish the
-        // teardown, then hand the failure to the caller: it is the one that
-        // knows what it is about to destroy.
-        failure = e;
-        failureTrace = st;
+    final session = ending.session..endedAt = DateTime.now();
+    try {
+      await ending.coordinator?.stop(session, durable: durable);
+    } finally {
+      // The set is over whatever the archive did — the transports are down and
+      // the stage must not be left on a night that ended. A failure goes on to
+      // the caller: it is the one that knows what it is about to destroy.
+      //
+      // The saved set is gone only now, and Home may have looked before.
+      ref.read(storedSessionProvider.notifier).refresh();
+      // Another set may be running by now: a sign-out does not wait for ever.
+      if (identical(state?.session, session)) {
+        state = null;
+        // Tips that arrived during the set aren't in the home preview's cached
+        // Stripe query — refresh it so Recent tips reflects the night just
+        // played.
+        ref.invalidate(recentTipsProvider);
+        // An account flip that landed mid-set held its profile reload back —
+        // this is the moment it runs (see AppStateNotifier.onSessionEnded).
+        ref.read(appStateProvider.notifier).onSessionEnded();
       }
     }
-    // Another set may be running by now: a sign-out does not wait for ever.
-    if (state?.session.id == session.id) {
-      state = null;
-      ref.read(storedSessionProvider.notifier).refresh();
-      // Tips that arrived during the set aren't in the home preview's cached
-      // Stripe query — refresh it so Recent tips reflects the night just played.
-      ref.invalidate(recentTipsProvider);
-      // An account flip that landed mid-set held its profile reload back —
-      // this is the moment it runs (see AppStateNotifier.onSessionEnded).
-      ref.read(appStateProvider.notifier).onSessionEnded();
-    }
-    if (failure != null) {
-      Error.throwWithStackTrace(failure, failureTrace ?? StackTrace.current);
-    }
-    return session;
   }
+
+  /// Whether another device ended [session], and not a Stop, a sign-out or the
+  /// end of the account here.
+  bool endedElsewhere(LiveSession session) =>
+      identical(session, _endedElsewhere);
 
   /// The session was stopped on another device: tear down to "no session"
   /// WITHOUT the summary — only the stopping device gets the return value,
   /// and the archive is already its doing.
   void _onRemoteEnded() {
+    final session = state?.session;
+    // Not when the artist has pressed Stop here meanwhile.
+    if (!identical(session, _ending?.session)) _endedElsewhere = session;
+    _abandon();
+  }
+
+  void _abandon() {
     if (state == null) return;
     _teardown();
     state = null;
@@ -711,7 +754,7 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Account [uid] was deleted. Its set ends like one that was stopped on
   /// another device: there is nothing left to archive it in.
   void accountDeleted(String uid) {
-    if (_accountUid == uid) _onRemoteEnded();
+    if (_accountUid == uid) _abandon();
   }
 
   /// This device was signed out of account [uid], which is still there: its set
