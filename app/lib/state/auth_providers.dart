@@ -417,8 +417,10 @@ class AuthController extends Notifier<AuthState> {
         state = state.copyWith(busy: false);
         return null;
       }
-      if (pending != null) await sessions.commit(pending, user.uid);
+      // Before the commit: when it replaces the ended session of the open
+      // account, that alone publishes the user.
       if (termsLanguage != null) _settleTerms(user.uid);
+      if (pending != null) await sessions.commit(pending, user.uid);
       // Publish the user BEFORE flipping the directory: the repository
       // provider selects on (active profile, signed-in uid), and adopting
       // first would rebuild it against a stale null user.
