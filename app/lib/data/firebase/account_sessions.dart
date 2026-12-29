@@ -500,10 +500,23 @@ class AccountSessions {
       await session.auth.currentUser?.getIdToken(true).timeout(patience);
     } on FirebaseAuthException catch (e) {
       if (_endedCodes.contains(e.code)) return true;
+      // On Android the plugin loses the code of an ended session. The library
+      // signs the user out by itself, and that news may come after the error.
+      if (e.code == 'unknown') await _signedOut(session);
     } catch (e) {
       debugPrint('session of ${session.uid} not checked: $e');
     }
     return session.hasEnded;
+  }
+
+  /// Waits for the library to sign the user of [session] out, 2 seconds at most.
+  Future<void> _signedOut(AccountSession session) async {
+    try {
+      await session.auth
+          .authStateChanges()
+          .firstWhere((_) => session.hasEnded)
+          .timeout(const Duration(seconds: 2));
+    } catch (_) {}
   }
 
   /// Records a successful sign-in on [pending] as [uid]'s session. Signing

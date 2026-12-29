@@ -173,6 +173,36 @@ void main() {
       });
     });
 
+    // Android: the plugin loses the code, and the library signs the user out.
+    test('makes way when the sign-out comes after an unknown error', () async {
+      await start();
+      user.renew = () {
+        Timer(const Duration(milliseconds: 20), first.auth.signOut);
+        throw FirebaseAuthException(code: 'unknown');
+      };
+      final again = await signIn(sessions, 'uid_a');
+      expect(again, isNot(same(first)));
+      expect(sessions.isSignedIn('uid_a'), isTrue);
+      expect(slots, {'uid_a': again.appName});
+      expect(closed, [first.appName]);
+    });
+
+    test('stays when no sign-out follows an unknown error in 2 seconds', () {
+      fakeAsync((async) {
+        unawaited(start());
+        async.elapse(const Duration(seconds: 1));
+        user.renew = () => throw FirebaseAuthException(code: 'unknown');
+        AccountSession? again;
+        unawaited(signIn(sessions, 'uid_a').then((s) => again = s));
+        async.elapse(const Duration(milliseconds: 1900));
+        expect(again, isNull);
+        async.elapse(const Duration(milliseconds: 200));
+        expect(again, same(first));
+        expect(first.auth.currentUser?.uid, 'uid_a');
+        expect(slots, {'uid_a': first.appName});
+      });
+    });
+
     test('does not come back when it was signed out meanwhile', () async {
       await start();
       final answer = Completer<String>();
