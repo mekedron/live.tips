@@ -1324,7 +1324,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   bool get publishesRequests => _isLeader;
 
   @override
-  bool get passesOnRequests => _isLeader && !_ledElsewhere;
+  bool get passesOnTips => _isLeader && !_ledElsewhere;
 
   /// Cloud sessions run on a ROUTED jar (the claim installs the route on
   /// every attach, [JarClaimer]) — the server bumps the fan-page totals at

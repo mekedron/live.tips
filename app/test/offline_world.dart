@@ -76,6 +76,18 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// 37 s after the internet had returned.
   bool deaf = false;
 
+  /// How long the next news of live/current takes to this device. News never
+  /// overtake each other.
+  Duration Function()? newsTake;
+  Future<void> _lastNews = Future.value();
+
+  Future<void> _arrives() {
+    final way = newsTake;
+    if (way == null) return Future.value();
+    final before = _lastNews;
+    return _lastNews = Future.wait([before, Future<void>.delayed(way())]);
+  }
+
   /// The tips of a set reach this device only while it has internet, as in the
   /// real one, and those it missed come with [tipsArrive]. Set it before the
   /// set starts.
@@ -384,7 +396,9 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
     late final StreamController<DocumentSnapshot<Map<String, dynamic>>> out;
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? sub;
     out = StreamController(
-      onListen: () => sub = inner.snapshots().listen((snap) {
+      onListen: () => sub = inner.snapshots().listen((snap) async {
+        if (db.newsTake != null) await db._arrives();
+        if (out.isClosed) return;
         // Offline, nothing new comes in.
         if (db.refuse == null && db.silence == null && !db.deaf) {
           db._heard = snap;
@@ -467,6 +481,9 @@ class TipPages {
   bool holds = false;
   final held = <Completer<void>>[];
 
+  /// How long the next message takes.
+  Duration Function()? messagesTake;
+
   static int _start(String set) => int.parse(set.substring(4), radix: 36);
 
   CallableInvoker from(Device device) =>
@@ -483,6 +500,7 @@ class TipPages {
           held.add(way);
           await way.future;
         }
+        if (messagesTake case final take?) await Future<void>.delayed(take());
         if (refuses case final code?) throw FakeFunctionsException(code);
         final page = args['jarId'] as String;
         if (!open.containsKey(page)) throw FakeFunctionsException('not-found');
