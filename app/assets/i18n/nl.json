@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Je andere accounts blijven behouden.",
   "settings.main.remove_body_relay": "Verwijdert de live.tips-pagina en lokale gegevens van dit account van dit apparaat. Deze actie kan niet ongedaan worden gemaakt.",
   "settings.main.remove_body_stripe": "Verwijdert de API-sleutel en de lokale gegevens van dit account. Deze actie kan niet ongedaan worden gemaakt.",
-  "settings.main.remove_title": "{name} van dit apparaat verwijderen?",
   "settings.main.source_code": "Broncode",
   "settings.main.stop_session_remove": "Stop de live-sessie voordat je een account verwijdert.",
   "settings.main.stripe_add_subtitle": "Geverifieerde kaartfooien",

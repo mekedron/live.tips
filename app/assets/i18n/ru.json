@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Ваши другие аккаунты остаются.",
   "settings.main.remove_body_relay": "Удаляет страницу live.tips этого аккаунта и локальные данные с этого устройства. Это действие нельзя отменить.",
   "settings.main.remove_body_stripe": "Удаляет API-ключ и локальные данные этого аккаунта. Это действие нельзя отменить.",
-  "settings.main.remove_title": "Удалить {name} с этого устройства?",
   "settings.main.source_code": "Исходный код",
   "settings.main.stop_session_remove": "Остановите живую сессию, прежде чем удалять аккаунт.",
   "settings.main.stripe_add_subtitle": "Подтверждённые чаевые картой",

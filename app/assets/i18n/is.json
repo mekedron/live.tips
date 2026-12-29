@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Hinir reikningarnir þínir haldast.",
   "settings.main.remove_body_relay": "Fjarlægir live.tips-síðu þessa reiknings og staðbundin gögn úr þessu tæki. Þessu verður ekki snúið við.",
   "settings.main.remove_body_stripe": "Fjarlægir API-lykilinn og staðbundin gögn þessa reiknings. Þessu verður ekki snúið við.",
-  "settings.main.remove_title": "Fjarlægja {name} úr þessu tæki?",
   "settings.main.source_code": "Frumkóði",
   "settings.main.stop_session_remove": "Stöðvaðu settið í beinni áður en þú fjarlægir reikning.",
   "settings.main.stripe_add_subtitle": "Staðfest kortaþjórfé",

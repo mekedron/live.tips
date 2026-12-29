@@ -367,7 +367,6 @@
   "settings.main.remove_body_others_suffix": " I tuoi altri account restano.",
   "settings.main.remove_body_relay": "Rimuove la pagina live.tips di questo account e i dati locali da questo dispositivo. Questa azione non può essere annullata.",
   "settings.main.remove_body_stripe": "Rimuove la chiave API e i dati locali di questo account. Questa azione non può essere annullata.",
-  "settings.main.remove_title": "Rimuovere {name} da questo dispositivo?",
   "settings.main.source_code": "Codice sorgente",
   "settings.main.stop_session_remove": "Ferma la sessione dal vivo prima di rimuovere un account.",
   "settings.main.stripe_add_subtitle": "Mance con carta verificate",

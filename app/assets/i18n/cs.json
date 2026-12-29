@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Tvoje ostatní účty zůstanou.",
   "settings.main.remove_body_relay": "Odebere stránku live.tips tohoto účtu a místní data z tohoto zařízení. Tuto akci nelze vzít zpět.",
   "settings.main.remove_body_stripe": "Odebere API klíč a místní data tohoto účtu. Tuto akci nelze vzít zpět.",
-  "settings.main.remove_title": "Odebrat {name} z tohoto zařízení?",
   "settings.main.source_code": "Zdrojový kód",
   "settings.main.stop_session_remove": "Před odebráním účtu zastav živé vystoupení.",
   "settings.main.stripe_add_subtitle": "Ověřené spropitné kartou",

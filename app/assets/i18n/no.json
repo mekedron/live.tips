@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " De andre kontoene dine blir værende.",
   "settings.main.remove_body_relay": "Fjerner denne kontoens live.tips-side og lokale data fra denne enheten. Denne handlingen kan ikke angres.",
   "settings.main.remove_body_stripe": "Fjerner API-nøkkelen og denne kontoens lokale data. Denne handlingen kan ikke angres.",
-  "settings.main.remove_title": "Fjerne {name} fra denne enheten?",
   "settings.main.source_code": "Kildekode",
   "settings.main.stop_session_remove": "Stopp liveøkta før du fjerner en konto.",
   "settings.main.stripe_add_subtitle": "Verifiserte korttips",

@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Tus otras cuentas se mantienen.",
   "settings.main.remove_body_relay": "Elimina de este dispositivo la página de live.tips de esta cuenta y sus datos locales. Esta acción no se puede deshacer.",
   "settings.main.remove_body_stripe": "Elimina la clave de API y los datos locales de esta cuenta. Esta acción no se puede deshacer.",
-  "settings.main.remove_title": "¿Quitar {name} de este dispositivo?",
   "settings.main.source_code": "Código fuente",
   "settings.main.stop_session_remove": "Detén la sesión en directo antes de quitar una cuenta.",
   "settings.main.stripe_add_subtitle": "Propinas con tarjeta verificadas",

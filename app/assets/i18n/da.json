@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Dine andre konti bliver.",
   "settings.main.remove_body_relay": "Fjerner denne kontos live.tips-side og lokale data fra denne enhed. Denne handling kan ikke fortrydes.",
   "settings.main.remove_body_stripe": "Fjerner API-nøglen og denne kontos lokale data. Denne handling kan ikke fortrydes.",
-  "settings.main.remove_title": "Fjern {name} fra denne enhed?",
   "settings.main.source_code": "Kildekode",
   "settings.main.stop_session_remove": "Stop live-sessionen, før du fjerner en konto.",
   "settings.main.stripe_add_subtitle": "Verificerede kortdrikkepenge",

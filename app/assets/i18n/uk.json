@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Ваші інші акаунти лишаються.",
   "settings.main.remove_body_relay": "Видаляє сторінку live.tips цього акаунта та локальні дані з цього пристрою. Цю дію не можна скасувати.",
   "settings.main.remove_body_stripe": "Видаляє API-ключ і локальні дані цього акаунта. Цю дію не можна скасувати.",
-  "settings.main.remove_title": "Видалити {name} із цього пристрою?",
   "settings.main.source_code": "Вихідний код",
   "settings.main.stop_session_remove": "Зупиніть живу сесію, перш ніж видаляти акаунт.",
   "settings.main.stripe_add_subtitle": "Підтверджені чайові карткою",

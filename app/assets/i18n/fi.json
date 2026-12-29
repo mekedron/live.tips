@@ -367,7 +367,6 @@
   "settings.main.remove_body_others_suffix": " Muut tilisi säilyvät.",
   "settings.main.remove_body_relay": "Poistaa tämän tilin live.tips-sivun ja paikalliset tiedot tältä laitteelta. Tätä toimintoa ei voi kumota.",
   "settings.main.remove_body_stripe": "Poistaa API-avaimen ja tämän tilin paikalliset tiedot. Tätä toimintoa ei voi kumota.",
-  "settings.main.remove_title": "Poistetaanko {name} tältä laitteelta?",
   "settings.main.source_code": "Lähdekoodi",
   "settings.main.stop_session_remove": "Lopeta live-sessio ennen tilin poistamista.",
   "settings.main.stripe_add_subtitle": "Vahvistetut korttitipit",

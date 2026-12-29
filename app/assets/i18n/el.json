@@ -367,7 +367,6 @@
   "settings.main.remove_body_others_suffix": " Οι άλλοι λογαριασμοί σου παραμένουν.",
   "settings.main.remove_body_relay": "Αφαιρεί τη σελίδα live.tips αυτού του λογαριασμού και τα τοπικά δεδομένα από αυτή τη συσκευή. Αυτή η ενέργεια δεν αναιρείται.",
   "settings.main.remove_body_stripe": "Αφαιρεί το κλειδί API και τα τοπικά δεδομένα αυτού του λογαριασμού. Αυτή η ενέργεια δεν αναιρείται.",
-  "settings.main.remove_title": "Αφαίρεση του {name} από αυτή τη συσκευή;",
   "settings.main.source_code": "Πηγαίος κώδικας",
   "settings.main.stop_session_remove": "Διέκοψε τη ζωντανή συνεδρία πριν αφαιρέσεις έναν λογαριασμό.",
   "settings.main.stripe_add_subtitle": "Επαληθευμένα φιλοδωρήματα με κάρτα",

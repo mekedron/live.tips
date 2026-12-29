@@ -367,7 +367,6 @@
   "settings.main.remove_body_others_suffix": " Celelalte conturi ale tale rămân.",
   "settings.main.remove_body_relay": "Elimină pagina live.tips și datele locale ale acestui cont de pe acest dispozitiv. Această acțiune nu poate fi anulată.",
   "settings.main.remove_body_stripe": "Elimină cheia API și datele locale ale acestui cont. Această acțiune nu poate fi anulată.",
-  "settings.main.remove_title": "Elimini {name} de pe acest dispozitiv?",
   "settings.main.source_code": "Codul sursă",
   "settings.main.stop_session_remove": "Oprește sesiunea live înainte de a elimina un cont.",
   "settings.main.stripe_add_subtitle": "Bacșișuri verificate cu cardul",

@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Deine anderen Konten bleiben.",
   "settings.main.remove_body_relay": "Entfernt die live.tips-Seite und die lokalen Daten dieses Kontos von diesem Gerät. Diese Aktion kann nicht rückgängig gemacht werden.",
   "settings.main.remove_body_stripe": "Entfernt den API-Schlüssel und die lokalen Daten dieses Kontos. Diese Aktion kann nicht rückgängig gemacht werden.",
-  "settings.main.remove_title": "{name} von diesem Gerät entfernen?",
   "settings.main.source_code": "Quellcode",
   "settings.main.stop_session_remove": "Stoppe die Live-Session, bevor du ein Konto entfernst.",
   "settings.main.stripe_add_subtitle": "Verifizierte Kartentrinkgelder",

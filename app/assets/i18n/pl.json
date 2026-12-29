@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Twoje pozostałe konta zostają.",
   "settings.main.remove_body_relay": "Usuwa stronę live.tips tego konta oraz dane lokalne z tego urządzenia. Tej akcji nie można cofnąć.",
   "settings.main.remove_body_stripe": "Usuwa klucz API oraz dane lokalne tego konta. Tej akcji nie można cofnąć.",
-  "settings.main.remove_title": "Usunąć {name} z tego urządzenia?",
   "settings.main.source_code": "Kod źródłowy",
   "settings.main.stop_session_remove": "Zatrzymaj sesję na żywo przed usunięciem konta.",
   "settings.main.stripe_add_subtitle": "Zweryfikowane napiwki kartą",

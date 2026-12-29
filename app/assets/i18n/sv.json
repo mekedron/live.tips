@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Dina andra konton finns kvar.",
   "settings.main.remove_body_relay": "Tar bort kontots live.tips-sida och lokala data från den här enheten. Detta går inte att ångra.",
   "settings.main.remove_body_stripe": "Tar bort API-nyckeln och kontots lokala data. Detta går inte att ångra.",
-  "settings.main.remove_title": "Ta bort {name} från den här enheten?",
   "settings.main.source_code": "Källkod",
   "settings.main.stop_session_remove": "Stoppa livesessionen innan du tar bort ett konto.",
   "settings.main.stripe_add_subtitle": "Verifierad kortdricks",

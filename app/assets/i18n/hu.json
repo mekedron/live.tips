@@ -367,7 +367,6 @@
   "settings.main.remove_body_others_suffix": " A többi fiókod megmarad.",
   "settings.main.remove_body_relay": "Eltávolítja ennek a fióknak a live.tips-oldalát és a helyi adatait erről a készülékről. Ez a művelet nem vonható vissza.",
   "settings.main.remove_body_stripe": "Eltávolítja az API-kulcsot és ennek a fióknak a helyi adatait. Ez a művelet nem vonható vissza.",
-  "settings.main.remove_title": "Eltávolítod a(z) {name} fiókot erről a készülékről?",
   "settings.main.source_code": "Forráskód",
   "settings.main.stop_session_remove": "Állítsd le az élő munkamenetet, mielőtt eltávolítasz egy fiókot.",
   "settings.main.stripe_add_subtitle": "Ellenőrzött kártyás borravalók",

@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " Diğer hesapların kalır.",
   "settings.main.remove_body_relay": "Bu hesabın live.tips sayfasını ve yerel verilerini bu cihazdan kaldırır. Bu işlem geri alınamaz.",
   "settings.main.remove_body_stripe": "API anahtarını ve bu hesabın yerel verilerini kaldırır. Bu işlem geri alınamaz.",
-  "settings.main.remove_title": "{name} bu cihazdan kaldırılsın mı?",
   "settings.main.source_code": "Kaynak kod",
   "settings.main.stop_session_remove": "Bir hesabı kaldırmadan önce canlı oturumu durdur.",
   "settings.main.stripe_add_subtitle": "Doğrulanmış kart bahşişleri",

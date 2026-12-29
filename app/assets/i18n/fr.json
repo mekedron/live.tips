@@ -367,7 +367,6 @@
   "settings.main.remove_body_others_suffix": " Vos autres comptes restent.",
   "settings.main.remove_body_relay": "Supprime la page live.tips de ce compte et les données locales de cet appareil. Cette action est irréversible.",
   "settings.main.remove_body_stripe": "Supprime la clé API et les données locales de ce compte. Cette action est irréversible.",
-  "settings.main.remove_title": "Supprimer {name} de cet appareil ?",
   "settings.main.source_code": "Code source",
   "settings.main.stop_session_remove": "Arrêtez la session en direct avant de supprimer un compte.",
   "settings.main.stripe_add_subtitle": "Pourboires par carte vérifiés",

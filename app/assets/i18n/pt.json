@@ -381,7 +381,6 @@
   "settings.main.remove_body_others_suffix": " As tuas outras contas mantêm-se.",
   "settings.main.remove_body_relay": "Remove a página live.tips desta conta e os dados locais deste dispositivo. Esta ação não pode ser anulada.",
   "settings.main.remove_body_stripe": "Remove a chave de API e os dados locais desta conta. Esta ação não pode ser anulada.",
-  "settings.main.remove_title": "Remover {name} deste dispositivo?",
   "settings.main.source_code": "Código-fonte",
   "settings.main.stop_session_remove": "Para a sessão ao vivo antes de removeres uma conta.",
   "settings.main.stripe_add_subtitle": "Gorjetas por cartão verificadas",

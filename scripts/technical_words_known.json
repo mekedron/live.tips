@@ -63,9 +63,6 @@
   "settings.add_device.claimed_risk": [
    "session"
   ],
-  "settings.main.remove_profile_body_stripe": [
-   "API"
-  ],
   "settings.notifications.enable_no_push": [
    "push"
   ],
