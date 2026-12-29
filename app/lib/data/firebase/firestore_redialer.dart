@@ -17,21 +17,37 @@ import 'emulators.dart';
 ///
 /// So while the connection is known to be [lost], this asks Firestore's server
 /// for any answer over plain HTTP. When one comes, Firestore connects again.
-/// It does nothing while the connection is up.
+///
+/// Firestore also needs minutes to notice a connection that only went silent.
+/// So with [onSilent] set, this asks while the connection is up, too, at a calm
+/// pace: every [between], which is under 300 times an hour. Without it, it does
+/// nothing while the connection is up.
 class FirestoreRedialer {
   FirestoreRedialer({
     required FirebaseFirestore db,
     Future<void> Function()? probe,
     Future<void> Function()? redial,
-  })  : _probe = probe ?? (() => _askServer(db)),
-        _redial = redial ?? (() => _connectAgain(db));
+    DateTime Function() now = DateTime.now,
+  })  : _now = now,
+        _redial = redial ?? (() => _connectAgain(db)) {
+    _probe = probe ?? () => _askServer(db, allowed);
+  }
+
+  final DateTime Function() _now;
 
   /// Completes when the server answered, and throws when it did not.
-  final Future<void> Function() _probe;
+  late final Future<void> Function() _probe;
   final Future<void> Function() _redial;
 
   static const every = Duration(seconds: 3);
   static const _patience = Duration(seconds: 3);
+
+  /// With [onSilent]: the pause after an answer, and how long to wait for one. A
+  /// slow connection may need 6 seconds and is not lost. Two questions in a row
+  /// without an answer make a silence, so a connection that goes silent right
+  /// after an answer is reported 28 seconds later.
+  static const between = Duration(seconds: 12);
+  static const patience = Duration(seconds: 8);
 
   /// A server that answers while Firestore stays away: the pause after each
   /// redial doubles, or a redial would cut off the one before it. It starts
@@ -45,6 +61,15 @@ class FirestoreRedialer {
 
   /// Called after each redial.
   VoidCallback? onRedialed;
+
+  /// Called when the server left two questions in a row without an answer while
+  /// the connection counted as up. The owner then calls [lost].
+  VoidCallback? onSilent;
+
+  /// How long a question may take, also during an outage: a slow connection
+  /// would never end a warning otherwise.
+  @visibleForTesting
+  Duration get allowed => onSilent == null ? _patience : patience;
 
   Timer? _timer;
   Timer? _calming;
@@ -60,6 +85,7 @@ class FirestoreRedialer {
   void lost() {
     if (_lost || _disposed) return;
     _lost = true;
+    _timer?.cancel();
     _calming?.cancel();
     _plan(_redialed ? _pause : every, ++_outage);
   }
@@ -70,12 +96,13 @@ class FirestoreRedialer {
     _outage++;
     _timer?.cancel();
     _timer = null;
+    if (onSilent != null && !_disposed) _planCheck(between, _outage, 0);
   }
 
   void dispose() {
+    _disposed = true;
     back();
     _calming?.cancel();
-    _disposed = true;
   }
 
   void _forget() {
@@ -85,6 +112,28 @@ class FirestoreRedialer {
 
   void _plan(Duration wait, int outage) =>
       _timer = Timer(wait, () => _look(outage));
+
+  void _planCheck(Duration wait, int outage, int missed) =>
+      _timer = Timer(wait, () => _check(outage, missed));
+
+  Future<void> _check(int outage, int missed) async {
+    final asked = _now();
+    var wait = between;
+    try {
+      await _probe();
+      missed = 0;
+    } catch (_) {
+      final took = _now().difference(asked);
+      // Much later than the timeout: the app was asleep, not the server.
+      missed = took > patience * 2 ? 0 : missed + 1;
+      // A refusal comes at once. The next question keeps its distance, or a
+      // drop of a moment would count twice.
+      if (missed > 0) wait = took < patience ? patience - took : Duration.zero;
+    }
+    if (outage != _outage) return;
+    if (missed == 2) return onSilent?.call();
+    _planCheck(wait, outage, missed);
+  }
 
   Future<void> _look(int outage) async {
     try {
@@ -111,14 +160,17 @@ class FirestoreRedialer {
 
   /// Any answer will do. This address refuses everybody without a sign-in, so
   /// it reads no document, and a browser may see the refusal.
-  static Future<void> _askServer(FirebaseFirestore db) => askServer(
-      firestoreUri('v1/projects/${db.app.options.projectId}/databases'));
+  static Future<void> _askServer(FirebaseFirestore db, Duration patience) =>
+      askServer(
+          firestoreUri('v1/projects/${db.app.options.projectId}/databases'),
+          patience: patience);
 
   @visibleForTesting
-  static Future<void> askServer(Uri uri, {http.Client? client}) async {
+  static Future<void> askServer(Uri uri,
+      {http.Client? client, Duration patience = _patience}) async {
     final own = client ?? http.Client();
     try {
-      await own.get(uri).timeout(_patience);
+      await own.get(uri).timeout(patience);
     } finally {
       // Ends the request, too. On a dead connection they would pile up.
       own.close();

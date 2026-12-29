@@ -194,6 +194,133 @@ void main() {
     expect(net.probes, 0);
   });
 
+  group('while the connection is up, with onSilent', () {
+    /// A server that answers after [answersIn], or never.
+    late Duration? answersIn;
+    late List<int> asked;
+    late List<int> silences;
+    late Duration Function() clock;
+
+    FirestoreRedialer watching(WidgetTester tester, {bool refused = false}) {
+      final start = tester.binding.clock.now();
+      var asleep = Duration.zero;
+      clock = () => asleep;
+      asked = [];
+      silences = [];
+      int at() => tester.binding.clock.now().difference(start).inSeconds;
+      return FirestoreRedialer(
+        db: _SwitchFirestore(),
+        now: () => tester.binding.clock.now().add(clock()),
+        probe: () async {
+          asked.add(at());
+          if (answersIn == null && refused) throw StateError('refused');
+          final late = answersIn == null ||
+              answersIn! > FirestoreRedialer.patience;
+          await Future<void>.delayed(
+              late ? FirestoreRedialer.patience : answersIn!);
+          if (late) throw TimeoutException('silent');
+        },
+        redial: () async {},
+      )
+        ..onSilent = (() => silences.add(at()))
+        ..back();
+    }
+
+    testWidgets('a healthy hour takes less than 300 questions',
+        (tester) async {
+      answersIn = const Duration(milliseconds: 100);
+      final redialer = watching(tester);
+      for (var i = 0; i < 3600; i++) {
+        await tester.pump(_second);
+      }
+      expect(asked.length, inInclusiveRange(200, 300));
+      expect(silences, isEmpty);
+      redialer.dispose();
+      final then = asked.length;
+      await tester.pump(const Duration(minutes: 5));
+      expect(asked, hasLength(then), reason: 'the set is over');
+    });
+
+    testWidgets('a connection gone silent is reported within 30 s, once',
+        (tester) async {
+      answersIn = null;
+      final redialer = watching(tester);
+      for (var i = 0; i < 120; i++) {
+        await tester.pump(_second);
+      }
+      expect(asked, [12, 20]);
+      expect(silences, [28]);
+      redialer.dispose();
+    });
+
+    testWidgets('a refused one, too, but not after a drop of a moment',
+        (tester) async {
+      answersIn = null;
+      final redialer = watching(tester, refused: true);
+      await tester.pump(FirestoreRedialer.between);
+      expect(asked, [12]);
+      await tester.pump(const Duration(seconds: 5));
+      expect(asked, [12]);
+      expect(silences, isEmpty);
+      answersIn = Duration.zero;
+      await tester.pump(const Duration(seconds: 3));
+      expect(asked, [12, 20]);
+
+      // One missed, one answered, one missed: never two in a row.
+      answersIn = null;
+      await tester.pump(FirestoreRedialer.between);
+      expect(silences, isEmpty);
+      await tester.pump(FirestoreRedialer.patience);
+      expect(silences, [40]);
+      redialer.dispose();
+    });
+
+    testWidgets('a connection that needs 6 s for an answer is not lost',
+        (tester) async {
+      answersIn = const Duration(seconds: 6);
+      final redialer = watching(tester);
+      for (var i = 0; i < 600; i++) {
+        await tester.pump(_second);
+      }
+      expect(asked.length, greaterThan(30));
+      expect(silences, isEmpty);
+      redialer.dispose();
+    });
+
+    testWidgets('an app that slept counts nothing it missed', (tester) async {
+      answersIn = null;
+      final redialer = watching(tester);
+      await tester.pump(FirestoreRedialer.between);
+      await tester.pump(FirestoreRedialer.patience);
+      expect(asked, [12, 20], reason: 'one miss, and the second under way');
+      // Its timers stood still, and the clock on the wall did not.
+      clock = () => const Duration(minutes: 10);
+      await tester.pump(FirestoreRedialer.patience);
+      expect(silences, isEmpty);
+      answersIn = Duration.zero;
+      await tester.pump(const Duration(minutes: 5));
+      expect(silences, isEmpty);
+      redialer.dispose();
+    });
+  });
+
+  testWidgets('with onSilent, a slow server also counts as back',
+      (tester) async {
+    final redialer = FirestoreRedialer(db: _SwitchFirestore());
+    expect(redialer.allowed, const Duration(seconds: 3));
+    redialer.onSilent = () {};
+    expect(redialer.allowed, FirestoreRedialer.patience);
+    expect(redialer.allowed, greaterThan(const Duration(seconds: 6)));
+    final client = _DeadClient();
+    unawaited(FirestoreRedialer.askServer(Uri.parse('https://example.com'),
+            client: client, patience: FirestoreRedialer.patience)
+        .catchError((Object _) {}));
+    await tester.pump(const Duration(seconds: 7));
+    expect(client.closed, isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    expect(client.closed, isTrue);
+  });
+
   group('the redial itself', () {
     Future<void> redial(WidgetTester tester, FirebaseFirestore db) async {
       final redialer = FirestoreRedialer(db: db, probe: () async {})..lost();

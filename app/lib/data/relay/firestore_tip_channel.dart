@@ -51,9 +51,17 @@ class FirestoreTipChannel implements TipChannel {
         _watch = watch,
         _listenersEnded = listenersEnded,
         _backoff = backoff ?? defaultBackoff {
-    // The internet is back: a retry of ours that still waits need not.
+    // The internet is back: a retry of ours that still waits need not. And
+    // after a silence that Firestore did not notice, it has nothing new to tell
+    // the old listener. Only a new one hears that the server is there.
     redialer?.onRedialed = () {
-      if (_retryTimer != null) reconnectNow();
+      if (_retryTimer == null && !_silent) return;
+      _silent = false;
+      reconnectNow();
+    };
+    redialer?.onSilent = () {
+      _silent = true;
+      _setStatus(RelayHealth.down);
     };
   }
 
@@ -76,6 +84,10 @@ class FirestoreTipChannel implements TipChannel {
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
   Timer? _retryTimer;
   RelayHealth? _health;
+
+  /// The server does not answer, whatever Firestore says: it can call its data
+  /// fresh during an outage, for example after a delete of ours.
+  bool _silent = false;
   int _attempt = 0;
 
   /// Bumped on every (re)attach so a late callback from an abandoned listener
@@ -240,7 +252,7 @@ class FirestoreTipChannel implements TipChannel {
     // flow below — they are real, and their acks queue for the reconnect.
     if (!fromCache) {
       _attempt = 0; // a good attach earns a fresh backoff ladder
-      _setStatus(RelayHealth.ok);
+      if (!_silent) _setStatus(RelayHealth.ok);
     } else if (_health == RelayHealth.ok) {
       // It was up, and now Firestore answers from the cache: the connection is
       // gone. The listener redials by itself. The first snapshot after an
@@ -284,6 +296,7 @@ class FirestoreTipChannel implements TipChannel {
     _retryTimer = null;
     unawaited(_sub?.cancel());
     _sub = null;
+    _redialer?.dispose(); // nothing brings this feed back
     _setStatus(health);
   }
 
