@@ -739,10 +739,16 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   static bool _isDisconnected(StripeBand band) =>
       band.connection == null && band.tipJar == null;
 
-  /// In a turn, when band [bandId] of [repo] is disconnected ([band] is what the
-  /// server has): its replaced links go off, whatever its fan page shows. The
-  /// device that disconnected it does not know them, and nothing here uses the
-  /// key any more. What this one cannot switch off is kept for the artist. It
+  /// Whether [band], which is band [bandId], uses nothing any more that this
+  /// device's key can reach: it was disconnected, or it went to another Stripe
+  /// account.
+  bool _hasLeft(String bandId, StripeBand band) =>
+      _isDisconnected(band) || _unfit(bandId, band.tipJar);
+
+  /// In a turn, when band [bandId] of [repo] has left the Stripe account of this
+  /// device's key ([_hasLeft]; [band] is what the server has): its replaced links
+  /// go off, whatever its fan page shows. The device that took it away does not
+  /// know them, and nothing here uses the key any more. What this one cannot switch off is kept for the artist. It
   /// throws when that may pass, and the links stay noted; not when it is the
   /// [last] chance, because the key is about to go.
   Future<void> _dropReplacedLinks(
@@ -788,7 +794,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// saves do not wait for all of them. The band can get other links between
   /// two turns, so only those go off that were unused at the first one.
   ///
-  /// When the band is disconnected they go off all the same
+  /// When the band has left the Stripe account they go off all the same
   /// ([_dropReplacedLinks]).
   Future<void> _retireReplacedLinks(AccountDataRepository data, String bandId,
       {Iterable<String>? offPage}) async {
@@ -811,7 +817,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         if (_replacedLinks(bandId).isEmpty) return false;
         if (now is FirestoreRepository) {
           final band = await now.fetchStripeBand(bandId, confirmed: true);
-          if (band != null && _isDisconnected(band)) {
+          if (band != null && _hasLeft(bandId, band)) {
             await _dropReplacedLinks(now, bandId, band);
             return false;
           }
@@ -1691,7 +1697,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     return _inTurn(() async {
       final here = _stripeHere(repo, bandId);
       if (repo is FirestoreRepository &&
-          _isDisconnected(here) &&
+          _hasLeft(bandId, here) &&
           _replacedLinks(bandId).isNotEmpty) {
         StripeBand? band = here;
         try {
@@ -1700,7 +1706,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           // The key goes all the same.
         }
         // Connected again: the usual rules.
-        if (band != null && _isDisconnected(band)) {
+        if (band != null && _hasLeft(bandId, band)) {
           await _dropReplacedLinks(repo, bandId, band, last: true);
         }
       }

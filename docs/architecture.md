@@ -293,9 +293,10 @@ keychain for the fast path) so any device can serve the tip page offline. The
   or once the device is signed out, both links stay on. The page never shows a card link beside a
   price that the link does not charge. When Stripe does not answer the switch-off, the app waits five
   minutes or for its next start before it asks again, because other changes wait in the same line.
-  Only the device that replaced a link knows of it. So when another device disconnects the band, this
-  one switches its noted links off with the key it still has, as soon as it hears of it or at its next
-  start. What that key cannot do goes into the list "Clean up in Stripe".
+  Only the device that replaced a link knows of it. So when another device disconnects the band or
+  moves it to another Stripe account, this one switches its noted links off with the key it still has,
+  as soon as it learns of it or at its next start, and at the latest before the artist removes that
+  key. What the key cannot do goes into the list "Clean up in Stripe".
 - **A song link is reported only with proof.** During a move to another Stripe account the band has
   the new connection before the new song links. The server never forgets a song link and has room
   for 200. So a device reports one only when its key sees both the connection's webhook and the link

@@ -764,6 +764,74 @@ void main() {
       });
     }
 
+    /// Another device gives the band a key of another Stripe account.
+    Future<void> moves(_Scene s, StripeDevice device,
+        {required bool disconnected}) async {
+      final other = fakeKey('wxyz');
+      s.w.stripe.allow(other, account: 'B');
+      if (disconnected) await disconnects(device);
+      await device.stripe.connect(other,
+          draft: StripeDevice.draft, changeAccount: !disconnected);
+      await pumpEventQueue(times: 300);
+    }
+
+    for (final disconnected in [true, false]) {
+      final how = 'another device moves the band to another Stripe account'
+          '${disconnected ? ' after a disconnect' : ''}';
+
+      /// The band and its fan page have the links they had after the move.
+      Future<void> expectBandWorks(_Scene s, Set<String> links) async {
+        expect(await bandLinks(s), links);
+        expect(s.linksOn, containsAll(links));
+        s.expectFansCanPay('in the new account');
+      }
+
+      test('$how: they go off at the next start, and a new key changes nothing',
+          () async {
+        final (s, old, laptop) = await silent();
+        await moves(s, laptop, disconnected: disconnected);
+        final links = await bandLinks(s);
+        expect(s.linksOn, containsAll(old));
+        await s.restart();
+        expect(s.phone.app.stripeKeyTrouble, StripeKeyTrouble.unfit);
+        expect(s.linksOn.toSet().intersection(old), isEmpty);
+        expect(s.notes, isEmpty);
+        expect(lists(s), isEmpty);
+        await expectBandWorks(s, links);
+
+        await s.phone.stripe.connect(fakeKey('wxyz'), draft: StripeDevice.draft);
+        await s.restart();
+        expect(s.linksOn.toSet().intersection(old), isEmpty);
+        await expectBandWorks(s, links);
+      });
+
+      for (final reaches in [true, false]) {
+        test('$how, and the artist removes the key that does not fit: '
+            '${reaches ? 'they go off before that' : 'they are in the list'}',
+            () async {
+          final (s, old, laptop) = await silent();
+          await moves(s, laptop, disconnected: disconnected);
+          final links = await bandLinks(s);
+          // Stripe did not answer a moment ago, so the check leaves them on.
+          await s.phone.stripe.check();
+          await pumpEventQueue(times: 200);
+          expect(s.phone.app.stripeKeyTrouble, StripeKeyTrouble.unfit);
+          expect(s.notes.toSet(), containsAll(old));
+          s.w.stripe.offline = !reaches;
+          await s.phone.stripe.removeKey();
+          await pumpEventQueue(times: 200);
+          expect(await s.phone.key, isNull);
+          expect(s.notes, isEmpty);
+          expect(s.linksOn.toSet().intersection(old), reaches ? isEmpty : old);
+          expect({
+            for (final kept in lists(s))
+              for (final link in kept.left.linkList) link.id,
+          }, reaches ? isEmpty : old);
+          await expectBandWorks(s, links);
+        });
+      }
+    }
+
     test('replaced after a disconnect that did not get through, and then another '
         'device disconnects: they go off with the rest', () async {
       final s = _Scene();
