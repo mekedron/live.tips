@@ -424,8 +424,13 @@ export function validateRequestsStatuses(
 // against the profile and applies per-jar rate limits)
 
 // songId/votes stay OPTIONAL members of the strict key set: pages cached from
-// before the requests feature keep POSTing plain tips unchanged.
-const TIP_KEYS = ["method", "amountMinor", "name", "message", "turnstileToken", "songId", "votes"] as const;
+// before the requests feature keep POSTing plain tips unchanged. So do the
+// shown* members, for pages that were open before they existed.
+const TIP_KEYS = ["method", "amountMinor", "name", "message", "turnstileToken", "songId", "votes",
+  "shownCurrency", "shownAmountMinor"] as const;
+
+/** The page showed the fan another price or currency than the current one. */
+const priceChanged = err(409, "price_changed");
 
 export function validateTip(
   body: Record<string, unknown>,
@@ -438,6 +443,15 @@ export function validateTip(
   const method = body["method"];
   if (method !== "revolut" && method !== "mobilepay" && method !== "monzo") {
     return err(422, "method must be revolut, mobilepay or monzo");
+  }
+
+  // Before the amount is looked at: 500 yen are not an invalid 5 euros.
+  const shownCurrency = body["shownCurrency"];
+  if (shownCurrency !== undefined) {
+    if (typeof shownCurrency !== "string" || !CURRENCY.test(shownCurrency)) {
+      return err(422, "shownCurrency must be a 3-letter code");
+    }
+    if (shownCurrency !== methodCurrency(method, jarCurrency)) return priceChanged;
   }
 
   let amountMinor: number;
@@ -474,6 +488,13 @@ export function validateTip(
     }
     const { min, max } = amountBounds(jarCurrency);
     amountMinor = (song.priceMinor ?? requestsConfig.defaultPriceMinor) * votes;
+    const shown = body["shownAmountMinor"];
+    if (shown !== undefined) {
+      if (typeof shown !== "number" || !Number.isSafeInteger(shown)) {
+        return err(422, "shownAmountMinor must be an integer");
+      }
+      if (shown !== amountMinor) return priceChanged;
+    }
     if (amountMinor < min || amountMinor > max) {
       return err(422, `votes price the request outside ${min}–${max}`);
     }
@@ -481,6 +502,7 @@ export function validateTip(
     songTitle = song.title;
   } else {
     if (body["votes"] !== undefined) return err(422, "votes require a songId");
+    if (body["shownAmountMinor"] !== undefined) return err(422, "shownAmountMinor requires a songId");
     // The amount is denominated in the currency the METHOD collects — EUR for
     // a MobilePay Box, GBP for Monzo — not necessarily the jar's. Bounds (and
     // the zero-decimal question) have to follow it, or a JPY jar would

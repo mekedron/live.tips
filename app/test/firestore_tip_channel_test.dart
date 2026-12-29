@@ -106,6 +106,17 @@ class _ListenRecordingCollection extends Fake
   }
 }
 
+/// A server that takes the call and never answers while it is not [up].
+class _HangingCallables extends FakeCallables {
+  _HangingCallables(this.up);
+
+  final bool Function() up;
+
+  @override
+  Future<Map<String, dynamic>> call(String name, Map<String, dynamic> args) =>
+      up() ? super.call(name, args) : Completer<Map<String, dynamic>>().future;
+}
+
 void main() {
   test(
       'the pendingTips listen opts into metadata changes — the ok flip rides '
@@ -557,7 +568,8 @@ void main() {
       final (:channel, :backend) = _channel(db, redialer: redialer);
       channel.start();
       await tester.pump(const Duration(minutes: 5));
-      expect(log, isEmpty, reason: 'never in a healthy set');
+      expect(log.toSet(), {'probe'}, reason: 'never in a healthy set');
+      log.clear();
 
       up = false;
       channel.applySnapshot([], fromCache: true);
@@ -569,15 +581,99 @@ void main() {
 
       channel.applySnapshot([], fromCache: false);
       await tester.pump(const Duration(minutes: 5));
-      expect(log, hasLength(3));
+      expect(log.where((l) => l == 'redial'), hasLength(1));
       expect(backend.names, ['claimJar']);
       expect(db.listens, [true],
           reason: 'a listener that is there is not replaced');
 
       channel.applySnapshot([], fromCache: true);
       await channel.dispose();
+      log.clear();
       await tester.pump(const Duration(minutes: 5));
-      expect(log, hasLength(3));
+      expect(log, isEmpty);
+    });
+
+    testWidgets('that Firestore does not notice, the warning comes, stays and '
+        'goes', (tester) async {
+      final db = _ListenRecordingFirestore(FakeFirebaseFirestore());
+      var up = true;
+      final (:redialer, :log) = redialerFor(db, () => up);
+      final (:channel, backend: _) = _channel(db, redialer: redialer);
+      final statuses = <RelayHealth>[];
+      channel.status.listen(statuses.add);
+      channel.start();
+      await tester.pump(const Duration(minutes: 5));
+      expect(statuses, [RelayHealth.connecting, RelayHealth.ok]);
+
+      up = false;
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(statuses.last, RelayHealth.down);
+
+      // Our own delete makes Firestore call its data fresh.
+      channel.applySnapshot([], fromCache: false);
+      await tester.pump(const Duration(seconds: 30));
+      expect(statuses, hasLength(3), reason: 'nobody answered yet');
+      expect(db.listens, [true]);
+
+      // Firestore has nothing new to say to the old listener.
+      up = true;
+      await tester.pump(FirestoreRedialer.every);
+      await tester.pump();
+      expect(statuses, [
+        RelayHealth.connecting,
+        RelayHealth.ok,
+        RelayHealth.down,
+        RelayHealth.ok,
+      ]);
+      expect(db.listens, [true, true]);
+      expect(log.where((l) => l == 'redial'), hasLength(1));
+
+      // The next outage is noticed, too.
+      up = false;
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(statuses.last, RelayHealth.down);
+      await channel.dispose();
+    });
+
+    testWidgets('that began before the set, the claim that hangs is not waited '
+        'for', (tester) async {
+      final db = FakeFirebaseFirestore();
+      var up = false;
+      final backend = _HangingCallables(() => up);
+      final (:redialer, log: _) = redialerFor(db, () => up);
+      final (:channel, backend: _) =
+          _channel(db, backend: backend, redialer: redialer);
+      final statuses = <RelayHealth>[];
+      channel.status.listen(statuses.add);
+      channel.start();
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(statuses, [RelayHealth.connecting, RelayHealth.down]);
+      up = true;
+      await tester.pump(FirestoreRedialer.every);
+      await tester.pump();
+      expect(statuses.last, RelayHealth.ok);
+      await channel.dispose();
+    });
+
+    testWidgets('nothing is asked for a page that is gone for good',
+        (tester) async {
+      final db = FakeFirebaseFirestore();
+      final (:redialer, :log) = redialerFor(db, () => true);
+      final (:channel, backend: _) = _channel(db,
+          backend: FakeCallables({
+            'claimJar': (_) => throw FakeFunctionsException('not-found'),
+          }),
+          redialer: redialer);
+      channel.start();
+      await tester.pump(const Duration(minutes: 5));
+      expect(log, isEmpty);
+      await channel.dispose();
     });
 
     testWidgets('a page that could not be claimed offline is claimed at once',

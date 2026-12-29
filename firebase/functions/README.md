@@ -76,8 +76,21 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
 
 ## Functions
 
-- `tip` (https) — GET `/t/:jarId` SSR page, POST `/t/:jarId/tips`. Routed by
-  the Hosting rewrite on **tip.live.tips**.
+- `tip` (https) — GET `/t/:jarId` SSR page, GET `/t/:jarId/queue`, POST
+  `/t/:jarId/tips`. Routed by the Hosting rewrite on **tip.live.tips**.
+  - `queue` keeps an open page right: it answers with the song queue and the
+    current `offer` (prices, currency, links), the same data the page is rendered
+    from. A page asks every 15 s while it has song requests, when the fan returns
+    to it, and right before a card payment. A changed price or currency is shown
+    first and needs a second tap; a changed link alone is used silently. When no
+    answer comes within 4 s, the payment goes on with the link the page has: a
+    Stripe link never changes its price, so the worst case is a link that is off.
+    A page that fails to take an answer over stops the payment and asks for a
+    reload. A song that was played or skipped meanwhile is not paid for either.
+  - `tips` takes what the page showed as `shownCurrency` and, for a song,
+    `shownAmountMinor`. Another price is refused with 409 `price_changed` and the
+    current offer, before Turnstile. Both fields are optional, for pages that were
+    opened before they existed.
 - Callables: `createJar`, `claimJar`, `updateJarProfile`, `deleteJar`,
   `rotateJarSecret`, `jarSeen`. All require Firebase Auth (anonymous ok);
   update/delete/seen accept owner-uid OR the jar secret.

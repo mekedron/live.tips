@@ -77,8 +77,6 @@
   "history.load_more": "Meer laden",
   "history.relay_empty": "Fooien via {method} verschijnen hier na je volgende live-sessie.",
   "history.relay_note": "Gemeld door fans op je fooienpagina — geen bevestigde betalingen.",
-  "history.relay_only_below": "Je fooien via Revolut, MobilePay & Monzo staan in de tabel hieronder. Koppel een Stripe-account om ook kaartfooien aan te nemen.",
-  "history.relay_only_tabs": "Je fooien via Revolut, MobilePay & Monzo staan in hun eigen tabbladen. Koppel een Stripe-account om ook kaartfooien aan te nemen.",
   "history.retry": "Opnieuw proberen",
   "history.session_meta": "{date} · {count} fooien · {duration}",
   "history.session_no_tips": "Geen fooien in deze sessie.",

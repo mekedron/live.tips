@@ -33,6 +33,12 @@ class SetupHomeScreen extends ConsumerWidget {
     // "Your other profiles are one tap away" — only where there ARE others.
     final hasOthers =
         ref.watch(appStateProvider.select((s) => s.accounts.length > 1));
+    // An account loads the history of a band when it is first asked for. Asked
+    // here, so that the answer is there when the artist switches away and the
+    // app offers to discard a profile that was never used.
+    ref
+        .watch(accountDataRepositoryProvider)
+        .accountHasData(ref.watch(appStateProvider.select((s) => s.accountId)));
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(isRail ? 40 : 20, isRail ? 36 : 8, isRail ? 40 : 20, 24),

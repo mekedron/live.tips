@@ -77,8 +77,6 @@
   "history.load_more": "Завантажити ще",
   "history.relay_empty": "Чайові через {method} з’являться тут після наступної живої сесії.",
   "history.relay_note": "За повідомленнями глядачів на вашій сторінці чайових — не підтверджені платежі.",
-  "history.relay_only_below": "Ваші чайові Revolut, MobilePay і Monzo — у таблиці нижче. Підключіть акаунт Stripe, щоб приймати також чайові карткою.",
-  "history.relay_only_tabs": "Ваші чайові Revolut, MobilePay і Monzo — в окремих вкладках. Підключіть акаунт Stripe, щоб приймати також чайові карткою.",
   "history.retry": "Повторити",
   "history.session_meta": "{date} · {count} чайових · {duration}",
   "history.session_no_tips": "У цій сесії немає чайових.",

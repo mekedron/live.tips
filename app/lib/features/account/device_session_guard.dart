@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/firebase/device_registry.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/deleted_accounts.dart';
@@ -51,6 +52,20 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
 
   String? _registeredUid;
 
+  /// The registration that is under way: for whom, and through which registry.
+  (String, DeviceRegistry)? _registering;
+
+  /// How soon a refused registration is tried again. Later than that the
+  /// heartbeat tries.
+  static const _registerAgainAfter = [
+    Duration(seconds: 1),
+    Duration(seconds: 3),
+    Duration(seconds: 10),
+    Duration(seconds: 30),
+  ];
+  int _refusals = 0;
+  Timer? _registerAgain;
+
   /// The message that this device was signed out, while it is on screen.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _notice;
   Timer? _heartbeat;
@@ -97,6 +112,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   void dispose() {
     _heartbeat?.cancel();
     _askAgain?.cancel();
+    _registerAgain?.cancel();
     _running?.close();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -153,20 +169,49 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     }
   }
 
-  /// Memoizes the uid on SUCCESS only. Registration used to stamp
-  /// `_registeredUid` before the await — one permission-denied at boot (the
-  /// account slot's session not restored yet, so the write went through the
-  /// unauthenticated default handle) and it never retried for the whole app
-  /// run: no device doc, an orphan Security row, no "This device" pill.
+  /// Memoizes the uid on SUCCESS only, and tries a refused registration again
+  /// soon: without its entry the device is missing from the artist's list, and
+  /// "Sign out everywhere else" cannot mark it.
   Future<void> _register(String uid) async {
     if (_registeredUid == uid) return;
-    final ok = await ref.read(deviceRegistryProvider).registerThisDevice(uid);
-    if (!mounted || !ok) return;
-    // Only if this uid is still the signed-in one — a sign-out or account
-    // switch mid-await must not mark the NEW state as registered.
-    if (ref.read(authControllerProvider).user?.uid == uid) {
-      _registeredUid = uid;
+    final attempt = (uid, ref.read(deviceRegistryProvider));
+    if (_registering == attempt) return;
+    _registerAgain?.cancel();
+    _registering = attempt;
+    final entry = await attempt.$2.register(uid);
+    // Another account or another connection since: that one has its own.
+    if (!mounted || _registering != attempt) return;
+    _registering = null;
+    switch (entry) {
+      case DeviceEntry.written:
+        _registeredUid = uid;
+        if (_refusals > 0 || _refused) _watchAgain();
+        _refusals = 0;
+      case DeviceEntry.refused:
+        if (_refusals < _registerAgainAfter.length) {
+          _registerAgain = Timer(_registerAgainAfter[_refusals++],
+              () => unawaited(_register(uid)));
+        }
+      case DeviceEntry.accountGone || DeviceEntry.noDatabase:
+        break;
     }
+  }
+
+  /// Forgets everything about the registration of the account or connection
+  /// from before.
+  void _resetRegistration() {
+    _registeredUid = null;
+    _registering = null;
+    _refusals = 0;
+    _registerAgain?.cancel();
+  }
+
+  /// The server refused this device a moment ago and takes its entry now. What
+  /// was refused with it says nothing more by itself.
+  void _watchAgain() {
+    ref.invalidate(ownDeviceRevokedProvider);
+    ref.invalidate(ownEntryMissingProvider);
+    ref.invalidate(devicesProvider);
   }
 
   void _tellSignOutOthers() {
@@ -182,15 +227,22 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     ref.listen(authControllerProvider.select((s) => s.user?.uid),
         (previous, uid) {
       _tellSignOutOthers();
+      _resetRegistration();
       if (uid == null) {
-        _registeredUid = null;
         // The web SDK ends the session of a deleted user by itself.
         if (previous != null) _lookForDeleted(suspect: previous);
         return;
       }
       // Signed in again, it would say the opposite of what is true.
       _notice?.close();
-      unawaited(_register(uid));
+      // Not before everybody has heard of the new user: until then the registry
+      // may still be the one from before.
+      scheduleMicrotask(() {
+        if (!mounted || ref.read(authControllerProvider).user?.uid != uid) {
+          return;
+        }
+        unawaited(_register(uid));
+      });
     });
     ref.listen(ownEntryMissingProvider, (_, _) => _onSuspicion());
     // Registration is driven by "there is an authenticated handle for this
@@ -199,7 +251,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     // restoring after boot is exactly that moment), and a registration that
     // failed on the old handle must retry on the new one.
     ref.listen(deviceRegistryProvider, (previous, next) {
-      _registeredUid = null;
+      _resetRegistration();
       final uid = ref.read(authControllerProvider).user?.uid;
       if (uid != null) unawaited(_register(uid));
     });

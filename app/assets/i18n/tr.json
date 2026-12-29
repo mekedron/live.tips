@@ -77,8 +77,6 @@
   "history.load_more": "Daha fazla yükle",
   "history.relay_empty": "{method} bahşişleri, bir sonraki canlı oturumundan sonra burada görünecek.",
   "history.relay_note": "Bahşiş sayfanda hayranlar tarafından bildirilir — onaylanmış ödemeler değildir.",
-  "history.relay_only_below": "Revolut, MobilePay ve Monzo bahşişlerin aşağıdaki tabloda. Kart bahşişi de almak için bir Stripe hesabı bağla.",
-  "history.relay_only_tabs": "Revolut, MobilePay ve Monzo bahşişlerin kendi sekmelerinde. Kart bahşişi de almak için bir Stripe hesabı bağla.",
   "history.retry": "Yeniden dene",
   "history.session_meta": "{date} · {count} bahşiş · {duration}",
   "history.session_no_tips": "Bu oturumda bahşiş yok.",

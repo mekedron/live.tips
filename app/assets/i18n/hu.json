@@ -77,8 +77,6 @@
   "history.load_more": "Több betöltése",
   "history.relay_empty": "A(z) {method} borravalók a következő élő munkameneted után jelennek meg itt.",
   "history.relay_note": "A rajongók jelentették a borravalóoldaladon — nem megerősített fizetések.",
-  "history.relay_only_below": "A Revolut-, MobilePay- és Monzo-borravalóid az alábbi táblázatban vannak. Csatlakoztass egy Stripe-fiókot, hogy kártyás borravalókat is elfogadj.",
-  "history.relay_only_tabs": "A Revolut-, MobilePay- és Monzo-borravalóid a saját füleiken vannak. Csatlakoztass egy Stripe-fiókot, hogy kártyás borravalókat is elfogadj.",
   "history.retry": "Újra",
   "history.session_meta": "{date} · {count} borravaló · {duration}",
   "history.session_no_tips": "Nincs borravaló ebben a munkamenetben.",

@@ -90,6 +90,10 @@ class _Answer extends Fake implements QuerySnapshot<Map<String, dynamic>> {
   @override
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs;
 
+  /// Every answer brings something new.
+  @override
+  List<DocumentChange<Map<String, dynamic>>> get docChanges => [_Change()];
+
   @override
   SnapshotMetadata get metadata => _Metadata();
 }
@@ -103,6 +107,8 @@ class _Tip extends Fake implements QueryDocumentSnapshot<Map<String, dynamic>> {
   @override
   Map<String, dynamic> data() => _data;
 }
+
+class _Change extends Fake implements DocumentChange<Map<String, dynamic>> {}
 
 class _Metadata extends Fake implements SnapshotMetadata {
   @override

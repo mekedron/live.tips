@@ -370,6 +370,14 @@ class AppState {
         final country => currencyOfCountry(country),
       };
 
+  /// The goal of the next set: the last one the band used, else the usual one.
+  ///
+  /// A profile without a country starts with 100 of its currency, the size the
+  /// default beer mug is rated for. So does the demo.
+  int get goalMinor =>
+      band.lastGoalMinor ??
+      (demo || activeAccount?.country == null ? 10000 : usualGoal(currency));
+
   /// What fans pay for the band's songs in: the tip page shows them.
   String get songCurrency => relayJar?.currency ?? currency;
 
@@ -1225,15 +1233,15 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Persists the active band's own preferences (QR mode, goal, poster) —
   /// under [AppState.storageId], so a demo's goal and stage look are the
   /// demo's, not the band the demo happens to be standing in front of (#52).
+  /// The screen follows at once: without internet no save is confirmed.
   Future<void> updateBand(BandSettings band) async {
-    final storageId = state.storageId;
-    await ref
+    final saved = ref
         .read(state.demo
             ? _demoRepositoryProvider
             : accountDataRepositoryProvider)
-        .saveBandSettings(storageId, band);
-    if (state.storageId != storageId) return;
+        .saveBandSettings(state.storageId, band);
     state = state.copyWith(band: band);
+    await saved;
   }
 
   /// Saves the song requests of the band, or the demo, that is stored under
@@ -2404,6 +2412,19 @@ List<LiveSession> watchSavedSessions(WidgetRef ref, String bandId) {
     session.fx = rates;
   }
   return sessions;
+}
+
+/// Whether a tip is stored for the open band, in a set or outside one. For a
+/// widget's build, like [watchSavedSessions], but without the rates: counting
+/// needs none, and watching them can ask the network.
+bool watchHasStoredTips(WidgetRef ref) {
+  if (ref.watch(relayHistoryProvider).isNotEmpty) return true;
+  ref.watch(repoRevisionProvider);
+  final bandId = ref.watch(appStateProvider.select((s) => s.storageId));
+  return ref
+      .watch(accountDataRepositoryProvider)
+      .readSessionHistory(bandId)
+      .any((session) => session.count > 0);
 }
 
 /// The old tip URL of the active band's auto-replaced tip page, or null

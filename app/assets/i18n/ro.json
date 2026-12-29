@@ -77,8 +77,6 @@
   "history.load_more": "Încarcă mai multe",
   "history.relay_empty": "Bacșișurile prin {method} vor apărea aici după următoarea ta sesiune live.",
   "history.relay_note": "Declarate de fani pe pagina ta de bacșiș — nu sunt plăți confirmate.",
-  "history.relay_only_below": "Bacșișurile tale prin Revolut, MobilePay și Monzo sunt în tabelul de mai jos. Conectează un cont Stripe ca să accepți și bacșișuri cu cardul.",
-  "history.relay_only_tabs": "Bacșișurile tale prin Revolut, MobilePay și Monzo sunt în filele lor. Conectează un cont Stripe ca să accepți și bacșișuri cu cardul.",
   "history.retry": "Reîncearcă",
   "history.session_meta": "{date} · {count} bacșișuri · {duration}",
   "history.session_no_tips": "Niciun bacșiș în această sesiune.",

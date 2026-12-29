@@ -244,6 +244,23 @@ String? _webOsName(String platform) {
   return null;
 }
 
+/// What became of an attempt to write this device's entry
+/// ([DeviceRegistry.register]).
+enum DeviceEntry {
+  /// The entry is on the server.
+  written,
+
+  /// The server or the network refused. Worth another try.
+  refused,
+
+  /// The account was deleted: nothing to be written, now or later.
+  accountGone,
+
+  /// There is no database of this account yet, or none on this platform. A new
+  /// registry comes with it.
+  noDatabase,
+}
+
 /// The account's device list, `users/{uid}/devices`. Constructed with a null
 /// [FirebaseFirestore] wherever Firebase isn't (local mode, Windows/Linux,
 /// tests) — then every call is a no-op and every stream is empty, so the
@@ -286,51 +303,52 @@ class DeviceRegistry {
   /// it changing later, so an update that merged it in would be rejected —
   /// and would be a revocation-laundering hole if it weren't.
   ///
-  /// Returns whether the doc actually landed. Callers memoize registration
-  /// on SUCCESS ONLY: at boot this can run before the account slot's session
-  /// has restored, so the write goes through the DEFAULT (unauthenticated)
-  /// handle and the rules deny it — memoizing that failure left the account
-  /// with no device doc for the whole app run, the Security list with an
-  /// orphan row, and the "This device" pill with nothing to match.
-  Future<bool> registerThisDevice(String uid) async {
+  /// Several places register at the same moment after a sign-in, so the entry
+  /// is created in a transaction: a late creation must not replace an entry
+  /// that has its push token or its key fields by now. It also never waits for
+  /// a network to write at some later time.
+  Future<DeviceEntry> register(String uid) async {
     final devices = _devices(uid);
-    if (devices == null) return false;
+    if (devices == null) return DeviceEntry.noDatabase;
     final ref = devices.doc(deviceId);
     final description = await _describe();
     final now = DateTime.now().millisecondsSinceEpoch;
+    final entry = {
+      'name': description.name,
+      'platform': description.platform,
+      if (description.model != null) 'model': description.model,
+      'kind': ?kind,
+      'canScan': canScan,
+      'lastSeenAtMs': now,
+    };
     try {
       final existing = await ref.get();
       if (existing.exists) {
-        await ref.update({
-          'name': description.name,
-          'platform': description.platform,
-          if (description.model != null) 'model': description.model,
-          'kind': ?kind,
-          'canScan': canScan,
-          'lastSeenAtMs': now,
-        });
-        return true;
+        await ref.update(entry);
+        return DeviceEntry.written;
       }
-      if (await accountExists?.call(uid) == false) return false;
-      await ref.set({
-        'name': description.name,
-        'platform': description.platform,
-        if (description.model != null) 'model': description.model,
-        'kind': ?kind,
-        'canScan': canScan,
-        'createdAtMs': now,
-        'lastSeenAtMs': now,
-        'revoked': false,
+      if (await accountExists?.call(uid) == false) {
+        return DeviceEntry.accountGone;
+      }
+      await _db!.runTransaction<void>((tx) async {
+        if ((await tx.get(ref)).exists) {
+          tx.update(ref, entry);
+        } else {
+          tx.set(ref, {...entry, 'createdAtMs': now, 'revoked': false});
+        }
       });
-      return true;
+      return DeviceEntry.written;
     } catch (e) {
-      // Offline, a not-yet-authenticated handle, or a session revoked out
-      // from under us. The guard retries when the handle changes and on its
-      // heartbeat; nothing in the app blocks on this.
+      // Offline, or a session revoked out from under us. The guard tries
+      // again; nothing in the app blocks on this.
       debugPrint('device registration failed: $e');
-      return false;
+      return DeviceEntry.refused;
     }
   }
+
+  /// [register], for callers that only need to know whether the entry is there.
+  Future<bool> registerThisDevice(String uid) async =>
+      await register(uid) == DeviceEntry.written;
 
   /// The entry's fields for [tails], band id to the last four characters of
   /// this device's key for it.

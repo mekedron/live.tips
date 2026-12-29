@@ -94,7 +94,7 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
   LiveSession _seedSession() {
     final app = ref.read(appStateProvider);
     final currency = app.currency;
-    final goal = app.band.lastGoalMinor;
+    final goal = app.goalMinor;
     final now = DateTime.now();
     final session = LiveSession(
       id: 'preview',

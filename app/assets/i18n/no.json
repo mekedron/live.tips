@@ -77,8 +77,6 @@
   "history.load_more": "Last inn mer",
   "history.relay_empty": "Tips via {method} dukker opp her etter neste liveøkt.",
   "history.relay_note": "Meldt inn av fans på tipssiden din — ikke bekreftede betalinger.",
-  "history.relay_only_below": "Tips via Revolut, MobilePay og Monzo ligger i tabellen under. Koble til en Stripe-konto for å ta imot korttips også.",
-  "history.relay_only_tabs": "Tips via Revolut, MobilePay og Monzo ligger i egne faner. Koble til en Stripe-konto for å ta imot korttips også.",
   "history.retry": "Prøv igjen",
   "history.session_meta": "{date} · {count} tips · {duration}",
   "history.session_no_tips": "Ingen tips i denne økta.",

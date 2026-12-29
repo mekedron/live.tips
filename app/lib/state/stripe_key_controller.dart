@@ -2099,6 +2099,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// not saved for them any more, or removed again.
   final _leaving = <String>{};
 
+  /// Whether this device is leaving account [uid] right now. Its session may
+  /// take a few seconds to end, and until then the account looks signed in.
+  bool isLeaving(String uid) => _leaving.contains(uid);
+
   /// The server did delete account [uid]: the app leaves it like after a normal
   /// deletion. Not [deleted]: the artist signed this device out of it.
   Future<void> leaveAccount(String uid, {bool deleted = true}) async {
@@ -2267,9 +2271,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   /// What has to be removed at Stripe when [bandId] goes, together with the
   /// key that can do it when this device has one. Without an account: nothing,
-  /// when an account has the band, too, and may use the same links.
-  Future<StripeCleanUp> cleanUpFor(String bandId) async {
-    final repo = ref.read(accountDataRepositoryProvider);
+  /// when an account has the band, too, and may use the same links. The band is
+  /// one of [data], or of what is open.
+  Future<StripeCleanUp> cleanUpFor(String bandId,
+      {AccountDataRepository? data}) async {
+    final AccountDataRepository repo =
+        data ?? ref.read(accountDataRepositoryProvider);
     final name = repo
             .listBands()
             .where((band) => band.id == bandId)

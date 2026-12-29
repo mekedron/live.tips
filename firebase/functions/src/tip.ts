@@ -37,7 +37,7 @@ import {
   type RateDoc,
 } from "./store";
 import { relayTipWire, requestBumpFields, routedTipRef, unassigned } from "./tip-destination";
-import { renderDemoPage, renderNotFoundPage, renderTipPage, tipPageCsp } from "./tip-page";
+import { renderDemoPage, renderNotFoundPage, renderTipPage, requestsAreOpen, tipOffer, tipPageCsp } from "./tip-page";
 import { verifyTurnstile } from "./turnstile";
 import { isValidJarId, parseJsonBody, validateTip } from "./validate";
 
@@ -67,6 +67,31 @@ function sendHtml(res: Response, body: string, status: number): void {
       "X-Robots-Tag": "noindex",
     })
     .send(body);
+}
+
+/** What an open page needs to catch up: prices, links and the song queue.
+ *
+ * Closed requests look the same whatever the reason — disabled config, lapsed
+ * window, or a jar that never published one. No song data leaks out of an
+ * ended sale; the page hides the whole section on open:false. */
+function currentOffer(jar: JarDoc, now: number): Record<string, unknown> {
+  const { profile, requestsConfig, requestsLive: live } = jar;
+  const offer = tipOffer(profile, requestsConfig, live, jar, now);
+  if (live === undefined || !requestsAreOpen(requestsConfig, live, now)) return { open: false, songs: [], offer };
+  return {
+    open: true,
+    currency: live.currency ?? profile.currency,
+    updatedAtMs: live.updatedAtMs,
+    // `songs` can be missing: setJarRequests arms `open` at go-live before
+    // the leader has published any queue. Never trust the stored shape.
+    songs: Object.entries(live.songs ?? {}).map(([id, e]) => ({
+      id,
+      totalMinor: e.t,
+      count: e.c,
+      status: e.s,
+    })),
+    offer,
+  };
 }
 
 export async function tipHandler(req: Request, res: Response): Promise<void> {
@@ -112,7 +137,8 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
   }
 
   // -------------------------------------------------------- request queue
-  // Polled by the tip page every 15s while its song-request section shows.
+  // Asked by an open tip page before a card payment and when the fan returns
+  // to it, and every 15s while it has a song-request section.
   // Unknown/expired/junk jars get the SAME HTML 404 the page itself serves:
   // a JSON "no such jar" here would be the enumeration oracle the page path
   // went out of its way not to be.
@@ -127,27 +153,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       sendHtml(res, renderNotFoundPage(), 404);
       return;
     }
-    const live = jar.requestsLive;
-    // Closed is one uniform shape whatever the reason — disabled config,
-    // lapsed window, or a jar that never published one. No song data leaks
-    // out of an ended sale; the page hides the whole section on open:false.
-    if (jar.requestsConfig?.enabled !== true || live === undefined || live.openUntilMs <= now) {
-      sendJson(res, { open: false, songs: [] });
-      return;
-    }
-    sendJson(res, {
-      open: true,
-      currency: live.currency ?? jar.profile.currency,
-      updatedAtMs: live.updatedAtMs,
-      // `songs` can be missing: setJarRequests arms `open` at go-live before
-      // the leader has published any queue. Never trust the stored shape.
-      songs: Object.entries(live.songs ?? {}).map(([id, e]) => ({
-        id,
-        totalMinor: e.t,
-        count: e.c,
-        status: e.s,
-      })),
-    });
+    sendJson(res, currentOffer(jar, now));
     return;
   }
 
@@ -198,7 +204,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
     // 409, so a fan with a stale page gets "requests are closed" rather than
     // a validation complaint. Plain tips never enter this branch.
     if (body.value["songId"] !== undefined) {
-      if (jar.requestsConfig?.enabled !== true || (jar.requestsLive?.openUntilMs ?? 0) <= now) {
+      if (!requestsAreOpen(jar.requestsConfig, jar.requestsLive, now)) {
         sendJson(res, { error: "requests_closed" }, 409);
         return;
       }
@@ -207,15 +213,19 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
     // Request tips are priced HERE from the jar's own config (songId + votes
     // in, server-computed amountMinor out) — a fan-sent amount is rejected.
     const tip = validateTip(body.value, profile.currency, jar.requestsConfig);
+    // A page that says what it showed can also take the current offer, and
+    // then tells the fan what is new. The token is not spent yet.
+    const refuse = (error: string, status: number) =>
+      sendJson(res, { error, ...(body.value["shownCurrency"] !== undefined ? currentOffer(jar, now) : {}) }, status);
     if (!tip.ok) {
-      sendJson(res, { error: tip.error }, tip.status);
+      refuse(tip.error, tip.status);
       return;
     }
 
     const { turnstileToken, ...tipRequest } = tip.value;
     const redirectUrl = buildRedirectUrl(profile, tipRequest);
     if (!redirectUrl) {
-      sendJson(res, { error: "method not available" }, 422);
+      refuse("method not available", 422);
       return;
     }
 
