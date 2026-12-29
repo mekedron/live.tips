@@ -445,7 +445,15 @@ class AuthController extends Notifier<AuthState> {
       // Before the commit: when it replaces the ended session of the open
       // account, that alone publishes the user.
       if (termsLanguage != null) _settleTerms(user.uid);
-      if (pending != null) await sessions.commit(pending, user.uid);
+      if (pending != null) {
+        await sessions.commit(pending, user.uid);
+        // The account was still signed in, so its session was kept, and a
+        // sign-out that was under way has ended that one meanwhile.
+        if (!sessions.isAlive(user.uid)) {
+          state = state.copyWith(busy: false);
+          return null;
+        }
+      }
       // Publish the user BEFORE flipping the directory: the repository
       // provider selects on (active profile, signed-in uid), and adopting
       // first would rebuild it against a stale null user.
@@ -897,16 +905,22 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Ends the session of [uid] and of nobody else, whichever account is open.
+  /// When the artist signs in to [uid] again meanwhile, the new session ends,
+  /// too, except with [unlessBack].
   ///
   /// Half of a sign-out, and the half that has nothing to do with this device's
   /// copy of the account: [signOutProvider] is the whole act, and every button
   /// that says "Sign out" goes through THAT. Calling this alone leaves the
   /// account's profiles cached and its row in the switcher — which is exactly
   /// the bug (#31), so don't.
-  Future<void> endSession(String uid) async {
+  Future<void> endSession(String uid, {bool unlessBack = false}) async {
     final sessions = ref.read(accountSessionsProvider);
     try {
       await sessions.remove(uid);
+      if (sessions.isAlive(uid)) {
+        if (unlessBack) return;
+        await sessions.remove(uid);
+      }
       final service = ref.read(authServiceProvider);
       if (service.currentUser?.uid == uid) {
         // No slot to drop (a stubbed service in tests): sign out of the
@@ -970,6 +984,11 @@ final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
 /// reason: the teardown must ask the account's OWN repository which profiles
 /// this device cached, and [accountDataRepositoryProvider] watches the auth
 /// controller — reading it from inside the controller is a circular dependency.
+///
+/// The artist may sign in to the same account again before all of this is done.
+/// Until the session ends, the account is still signed in, and the sign-out
+/// ends it all the same. After that the new sign-in wins: the rest stays as it
+/// is. Not on a venue's tablet, where the account always goes.
 final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       final uid = ref.read(authControllerProvider).user?.uid ??
           ref.read(accountsDirectoryProvider).activeAccountId;
@@ -1029,9 +1048,13 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
               .read(accountsDirectoryProvider.notifier)
               .setActive(kLocalAccountId);
         }
-        await ref.read(authControllerProvider.notifier).endSession(uid);
+        final unlessBack =
+            ref.read(localStoreProvider).readDeviceKind() != DeviceKind.venue;
+        await ref
+            .read(authControllerProvider.notifier)
+            .endSession(uid, unlessBack: unlessBack);
         await forgetCloudAccountOnDevice(ref, uid, bandIds,
-            keeps: keeps, leaveNotes: !guest);
+            keeps: keeps, leaveNotes: !guest, unlessBack: unlessBack);
         // The open profile may be one that just got its key back.
         if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
       } finally {
@@ -1114,6 +1137,9 @@ Future<void> forgetSetsOf(
 /// ([cloudTipLinks]). Without it nothing is known about them: the account may
 /// be deleted, and its links are off then.
 ///
+/// With [unlessBack] the session of [uid] has ended before, and this stops as
+/// soon as there is a new one: from then on the data belongs to that.
+///
 /// Can run twice: the second time finds nothing left to do.
 Future<void> forgetAccountBands(
   Ref ref,
@@ -1121,8 +1147,11 @@ Future<void> forgetAccountBands(
   List<String> bandIds, {
   Map<String, TipJar?> keeps = const {},
   bool leaveNotes = false,
+  bool unlessBack = false,
 }) async {
   final local = ref.read(localStoreProvider);
+  bool back() => unlessBack && ref.read(accountSessionsProvider).isAlive(uid);
+  if (back()) return;
   await forgetSetsOf(ref, uid, bandIds, leaveNotes: leaveNotes);
   // A venue tablet keeps nothing of anybody.
   final shared = local.readDeviceKind() == DeviceKind.venue
@@ -1134,6 +1163,7 @@ Future<void> forgetAccountBands(
     ?local.readActiveCloudBand(uid),
     ...local.readStripeKeyBands(uid),
   }) {
+    if (back()) return;
     if (shared.contains(id)) {
       try {
         if (keeps.containsKey(id)) await local.noteInAccount(uid, id);
@@ -1146,18 +1176,24 @@ Future<void> forgetAccountBands(
     try {
       await ref.read(secureStoreProvider).wipeAccount(id);
     } catch (_) {
+      if (back()) return;
       // Locked keychain: tombstone so the boot-time retry finishes the job.
       await local.addPendingSecretWipe(id);
     }
+    if (back()) return;
     await local.wipeAccount(id);
   }
+  if (back()) return;
   await local.clearStripeKeyBands(uid);
   // Locked keychain: with the note the next look at the account tries again.
   for (final id in locked) {
     await local.noteStripeKeyBand(uid, id);
   }
+  if (back()) return;
   await local.clearActiveCloudBand(uid);
+  if (back()) return;
   await local.clearHeldSettings(uid);
+  if (back()) return;
   await local.clearPendingTermsAcceptance(uid);
 }
 
@@ -1216,19 +1252,27 @@ Future<void> returnKey(Ref ref, String id,
 /// are the same act on this device, and the one place they disagreed is exactly
 /// how sign-out came to leave an email address behind in the switcher while the
 /// venue path scrubbed it. One teardown, so they cannot drift apart again.
+///
+/// [unlessBack] is for a caller that has ended the session: a new one means that
+/// the artist signed in again, and the account stays.
 Future<void> forgetCloudAccountOnDevice(
   Ref ref,
   String uid,
   List<String> bandIds, {
   Map<String, TipJar?> keeps = const {},
   bool leaveNotes = false,
+  bool unlessBack = false,
 }) async {
   if (uid == kLocalAccountId) return; // the local profile is not an account
+  final sessions = ref.read(accountSessionsProvider);
+  bool back() => unlessBack && sessions.isAlive(uid);
+  if (back()) return;
   // After a sign-out it is gone already. Any other account may still have one,
   // also one that failed to open at the start.
-  await ref.read(accountSessionsProvider).remove(uid);
+  await sessions.remove(uid);
   await forgetAccountBands(ref, uid, bandIds,
-      keeps: keeps, leaveNotes: leaveNotes);
+      keeps: keeps, leaveNotes: leaveNotes, unlessBack: unlessBack);
+  if (back()) return;
   // The switcher must not keep listing an account the artist deliberately
   // left. This also moves the active flag off [uid] when it was still there
   // (see AccountsDirectory.withoutAccount) — the device lands on the local
