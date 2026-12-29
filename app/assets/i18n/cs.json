@@ -1,4 +1,6 @@
 {
+  "account.profile_upload.kept_signed_out_many": "Tvé profily jsou stále v tomto zařízení. Přesuneš je, když se znovu přihlásíš.",
+  "account.profile_upload.kept_signed_out_one": "Tvůj profil je stále v tomto zařízení. Přesuneš ho, když se znovu přihlásíš.",
   "account.profile_upload.stripe_key": "Pokud profil používá Stripe, jeho klíč ke Stripe zůstane na tomto zařízení. My ho nikdy neuvidíme.",
   "common.cancel": "Zrušit",
   "common.open": "Otevřít",

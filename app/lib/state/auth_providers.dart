@@ -1066,6 +1066,7 @@ Future<void> forgetCloudAccountOnDevice(
   // also one that failed to open at the start.
   await ref.read(accountSessionsProvider).remove(uid);
   await forgetAccountBands(ref, uid, bandIds, leaveNotes: leaveNotes);
+  await ref.read(localStoreProvider).endCloudUpload(uid);
   // The switcher must not keep listing an account the artist deliberately
   // left. This also moves the active flag off [uid] when it was still there
   // (see AccountsDirectory.withoutAccount) — the device lands on the local

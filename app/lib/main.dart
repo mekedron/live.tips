@@ -222,10 +222,16 @@ Future<void> main() async {
   // clears the stale flag itself on its next run.
   final pendingUpload = localStore.readCloudUploadPending();
   if (pendingUpload != null) {
-    final db = sessions.sessionFor(pendingUpload.uid)?.firestore ?? firestore;
+    final session = sessions.sessionFor(pendingUpload.uid);
+    final db = session?.firestore ?? firestore;
     if (db != null && sessions.isAlive(pendingUpload.uid)) {
-      final migrator =
-          CloudMigrator(local: localStore, secure: secureStore, db: db);
+      final migrator = CloudMigrator(
+        local: localStore,
+        secure: secureStore,
+        db: db,
+        accountHere: () =>
+            identical(sessions.sessionFor(pendingUpload.uid), session),
+      );
       // The migrator logs the reason and, when it is permanent, drops the flag
       // so this boot is the LAST one that tries. Nobody is looking at a
       // resumed upload, so there is nothing here to show — but the failure

@@ -9,8 +9,11 @@ import '../../data/repository/account_data_repository.dart';
 import '../../domain/band_account.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/profile_move.dart';
 import '../../state/providers.dart';
 import '../../state/route_depth.dart';
+import '../../state/stripe_key_controller.dart';
+import '../../state/stripe_leftovers.dart';
 import '../../widgets/profile_switcher.dart';
 
 /// Moves this device's local profiles into [uid]'s account, reporting each
@@ -33,20 +36,31 @@ final cloudUploadRunnerProvider = Provider<CloudUploadRunner?>((ref) {
   final ambient = ref.watch(firestoreProvider);
   if (ambient == null) return null;
   final sessions = ref.watch(accountSessionsProvider);
-  return (uid, {selectedBandIds, onProgress}) => CloudMigrator(
-        local: ref.read(localStoreProvider),
-        secure: ref.read(secureStoreProvider),
-        // The TARGET account's OWN Firestore, not the ambient one. The ambient
-        // handle is keyed on the ACTIVE profile, and a move can perfectly well
-        // run while the local profile is still active — that is what a move is
-        // — in which case the ambient instance is the default app, whose signed
-        // -in uid is the relay's transport credential and not this account at
-        // all. Every write into users/{uid}/… would then be denied by a rule
-        // that is doing its job. main() resolves the resumed upload the same
-        // way, for the same reason.
-        db: sessions.sessionFor(uid)?.firestore ?? ambient,
-      ).uploadLocalBands(uid,
-          selectedBandIds: selectedBandIds, onProgress: onProgress);
+  // This provider is built again when the account leaves, and the move goes on
+  // asking after that.
+  final container = ref.container;
+  return (uid, {selectedBandIds, onProgress}) {
+    final session = sessions.sessionFor(uid);
+    final move = container.read(profileMoveProvider.notifier).running(uid);
+    return CloudMigrator(
+      local: ref.read(localStoreProvider),
+      secure: ref.read(secureStoreProvider),
+      // The TARGET account's OWN Firestore, not the ambient one. The ambient
+      // handle is keyed on the ACTIVE profile, and a move can perfectly well
+      // run while the local profile is still active — that is what a move is
+      // — in which case the ambient instance is the default app, whose signed
+      // -in uid is the relay's transport credential and not this account at
+      // all. Every write into users/{uid}/… would then be denied by a rule
+      // that is doing its job. main() resolves the resumed upload the same
+      // way, for the same reason.
+      db: session?.firestore ?? ambient,
+      accountHere: () =>
+          container.read(_openAccountProvider) == uid &&
+          identical(sessions.sessionFor(uid), session),
+      onConfirmed: () => move?.confirmed = true,
+    ).uploadLocalBands(uid,
+        selectedBandIds: selectedBandIds, onProgress: onProgress);
+  };
 });
 
 /// The account that is open and signed in, or null. Both halves matter: the
@@ -265,67 +279,90 @@ class _CloudUploadOfferGateState extends ConsumerState<CloudUploadOfferGate> {
 /// Shared by the sign-in offer above and the permanent Settings row ("Move
 /// profiles into this account") — the one-shot dialog must never be the
 /// only door to the migrator. The caller has already asked; this only does.
+///
+/// When the account leaves meanwhile, the window closes at once: a write to a
+/// stopped database may never get an answer. The screen of the caller may be
+/// gone by then, so nothing here needs it for that.
 Future<void> runCloudUpload(
   BuildContext context,
   WidgetRef ref,
   String uid, {
   Set<String>? selectedBandIds,
 }) async {
-  final upload = ref.read(cloudUploadRunnerProvider);
-  if (upload == null) return;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final upload = container.read(cloudUploadRunnerProvider);
+  if (upload == null || container.read(_openAccountProvider) != uid) return;
   final s = context.s;
+  final local = container.read(localStoreProvider);
+  final moves = container.read(profileMoveProvider.notifier);
+  final move = moves.begin(
+      uid,
+      selectedBandIds ??
+          {
+            for (final band in local.readAccountsRegistry()?.accounts ??
+                const <BandAccount>[])
+              band.id,
+          });
+  // Changes when somebody tells the artist that the account is gone.
+  (int, int) told() =>
+      (container.read(accountGoneProvider), container.read(signedOutHereProvider));
+  final toldBefore = told();
+
+  final left = Completer<void>();
+  // On the container: the listeners of a covered screen pause.
+  final account = container.listen(_openAccountProvider, (_, open) {
+    if (open != uid && !left.isCompleted) left.complete();
+  });
   final progress = ValueNotifier<String>('');
-  // Fire-and-forget: the upload below pops it when done.
-  showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => PopScope(
-      canPop: false,
-      child: AlertDialog(
-        content: Row(
-          children: [
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: ValueListenableBuilder<String>(
-                valueListenable: progress,
-                builder: (context, value, child) => Text(value.isEmpty
-                    ? s.t('account.profile_upload.progress')
-                    : value),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
   CloudUploadException? failure;
   String? migratedBandId;
-  try {
-    migratedBandId = await upload(uid, selectedBandIds: selectedBandIds,
-        onProgress: (band, done, total) {
-      progress.value = s.t('account.profile_upload.progress_profile', {
-        'profile': band,
-        'done': '$done',
-        'total': '$total',
+  Future<void> run() async {
+    try {
+      migratedBandId = await upload(uid, selectedBandIds: selectedBandIds,
+          onProgress: (band, done, total) {
+        progress.value = s.t('account.profile_upload.progress_profile', {
+          'profile': band,
+          'done': '$done',
+          'total': '$total',
+        });
       });
-    });
-  } on CloudUploadException catch (e) {
-    // Kept, not swallowed. The migrator has already logged it and — when the
-    // failure is permanent — dropped the pending flag, so this is the last
-    // time the artist hears about it until they ask again.
-    failure = e;
-  } catch (e, st) {
-    // A runner that is not the migrator (a stub, a future provider): still a
-    // failure, and still not something to say "it will resume" about.
-    failure = CloudUploadException(e, st, transient: false);
+    } on CloudUploadException catch (e) {
+      // Kept, not swallowed. The migrator has already logged it and — when the
+      // failure is permanent — dropped the pending flag, so this is the last
+      // time the artist hears about it until they ask again.
+      failure = e;
+    } catch (e, st) {
+      // A runner that is not the migrator (a stub, a future provider): still a
+      // failure, and still not something to say "it will resume" about.
+      failure = CloudUploadException(e, st, transient: false);
+    }
   }
+
+  final over = Future.any([run(), left.future]);
+  unawaited(showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => _ProgressDialog(progress: progress, over: over),
+  ));
+  await over;
+  account.close();
+  if (left.isCompleted || (failure?.accountLeft ?? false)) {
+    if (move.confirmed) return;
+    await local.endCloudUpload(uid);
+    await local.forgetCloudUploadOffered(uid, move.bandIds);
+    // Whoever tells that the account is gone says this, too.
+    if (container.read(stripeKeyProvider.notifier).isLeaving(uid) ||
+        told() != toldBefore) {
+      return;
+    }
+    // Another account is open: it asks about the profiles itself.
+    final open = container.read(_openAccountProvider);
+    open == null || open == uid ? moves.tell() : moves.end(move);
+    return;
+  }
+  moves.end(move);
   if (!context.mounted) return;
-  Navigator.of(context, rootNavigator: true).pop(); // the progress dialog
+  final landOn = migratedBandId;
   // Three different things happened; the artist is told which. Only a
   // transient failure keeps the pending flag, so only it may promise a resume
   // — a permanent one says what broke and leaves the profiles where they are.
@@ -337,9 +374,62 @@ Future<void> runCloudUpload(
       final f => s.t('account.profile_upload.failed', {'reason': f.message}),
     }),
   ));
-  if (failure == null && migratedBandId != null) {
-    await _activateMigrated(context, ref, uid, migratedBandId);
+  if (failure == null && landOn != null) {
+    await _activateMigrated(context, ref, uid, landOn);
   }
+}
+
+/// Says how far the move is, and closes itself, and nothing else, when [over]
+/// completes. A sign-out may have closed it before, or put a page above it.
+class _ProgressDialog extends StatefulWidget {
+  const _ProgressDialog({required this.progress, required this.over});
+
+  final ValueNotifier<String> progress;
+  final Future<void> over;
+
+  @override
+  State<_ProgressDialog> createState() => _ProgressDialogState();
+}
+
+class _ProgressDialogState extends State<_ProgressDialog> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(widget.over.then((_) => _close()));
+  }
+
+  void _close() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    final navigator = Navigator.of(context);
+    route.isCurrent ? navigator.pop() : navigator.removeRoute(route);
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: ValueListenableBuilder<String>(
+                  valueListenable: widget.progress,
+                  builder: (context, value, child) => Text(value.isEmpty
+                      ? context.s.t('account.profile_upload.progress')
+                      : value),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 /// Lands the artist on the profile they just moved in. The user's mental

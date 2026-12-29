@@ -1,4 +1,6 @@
 {
+  "account.profile_upload.kept_signed_out_many": "Dine profiler er stadig på denne enhed. Log ind igen for at flytte dem.",
+  "account.profile_upload.kept_signed_out_one": "Din profil er stadig på denne enhed. Log ind igen for at flytte den.",
   "account.profile_upload.stripe_key": "Hvis en profil bruger Stripe, bliver dens Stripe-nøgle på denne enhed. Vi ser den aldrig.",
   "common.cancel": "Annuller",
   "common.open": "Åbn",

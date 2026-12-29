@@ -1,4 +1,6 @@
 {
+  "account.profile_upload.kept_signed_out_many": "Profilurile tale sunt încă pe acest dispozitiv. Autentifică-te din nou ca să le muți.",
+  "account.profile_upload.kept_signed_out_one": "Profilul tău este încă pe acest dispozitiv. Autentifică-te din nou ca să îl muți.",
   "account.profile_upload.stripe_key": "Dacă un profil folosește Stripe, cheia lui Stripe rămâne pe acest dispozitiv. Noi nu o vedem niciodată.",
   "common.cancel": "Anulează",
   "common.open": "Deschide",

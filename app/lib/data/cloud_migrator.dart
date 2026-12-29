@@ -17,7 +17,8 @@ import 'secure_store.dart';
 /// see what threw. Every failure now carries [cause] (logged), and [transient]
 /// decides both the sentence and whether the pending flag survives to try again.
 class CloudUploadException implements Exception {
-  CloudUploadException(this.cause, this.stackTrace, {required this.transient});
+  CloudUploadException(this.cause, this.stackTrace,
+      {required this.transient, this.accountLeft = false});
 
   final Object cause;
   final StackTrace stackTrace;
@@ -27,6 +28,10 @@ class CloudUploadException implements Exception {
   /// value Firestore refuses, a bug of ours. Those repeat forever, and a
   /// promise to resume them is a lie told once per launch.
   final bool transient;
+
+  /// The account left this device before the move was confirmed. The profiles
+  /// are still here, and the reason the database gave says nothing.
+  final bool accountLeft;
 
   /// One line, fit to show a human: the SDK's own sentence when it has one.
   String get message {
@@ -41,6 +46,11 @@ class CloudUploadException implements Exception {
   @override
   String toString() =>
       'CloudUploadException(${transient ? 'transient' : 'permanent'}): $cause';
+}
+
+/// The account left this device during its move.
+class _AccountLeft implements Exception {
+  const _AccountLeft();
 }
 
 /// Only the reasons a later attempt could actually clear count as transient.
@@ -82,7 +92,9 @@ bool _isTransient(Object e) {
 ///    crash): those are uploaded whole, and re-reading their wiped blobs
 ///    would push default settings over the cloud copy.
 /// 3. Commit point: [FirebaseFirestore.waitForPendingWrites] — reached only
-///    online, so the local wipe below can never outrun the upload.
+///    online, so the local wipe below can never outrun the upload. It proves
+///    nothing once the account has left: a stopped database starts again empty
+///    and has nothing to wait for. So the account has to be here still.
 /// 4. Wipe each local band, leave the local registry holding whatever did NOT
 ///    move (nothing, when everything did — an empty local profile is a legal,
 ///    routable state, and no placeholder band is minted to stand in for it),
@@ -99,13 +111,28 @@ class CloudMigrator {
     required LocalStore local,
     required SecureStore secure,
     required FirebaseFirestore db,
+    bool Function()? accountHere,
+    void Function()? onConfirmed,
   })  : _local = local,
         _secure = secure,
-        _db = db;
+        _db = db,
+        _accountHere = accountHere ?? (() => true),
+        _onConfirmed = onConfirmed;
 
   final LocalStore _local;
   final SecureStore _secure;
   final FirebaseFirestore _db;
+
+  /// Whether the account is still signed in here, in the session the move
+  /// began with.
+  final bool Function() _accountHere;
+
+  /// Called once the server has everything, right before the local copies go.
+  final void Function()? _onConfirmed;
+
+  void _checkAccount() {
+    if (!_accountHere()) throw const _AccountLeft();
+  }
 
   /// True when a crashed upload needs resuming (pending flag set).
   bool get hasPendingUpload => _local.readCloudUploadPending() != null;
@@ -143,9 +170,11 @@ class CloudMigrator {
           selectedBandIds: selectedBandIds, onProgress: onProgress);
     } catch (e, st) {
       final transient = _isTransient(e);
+      final left = !_accountHere();
       debugPrint(
           'cloud upload failed (${transient ? 'transient' : 'permanent'}): $e');
-      if (!transient) {
+      // After the account has left, the flag may be the one of a new move.
+      if (!transient && !left) {
         // Nothing a next boot can do about this one. Leaving the flag set
         // would re-arm the identical attempt on every launch — the same
         // failure, the same reassuring lie, forever. The local data is
@@ -154,7 +183,8 @@ class CloudMigrator {
         // whatever denied the write is fixed.
         await _local.clearCloudUploadPending();
       }
-      throw CloudUploadException(e, st, transient: transient);
+      throw CloudUploadException(e, st,
+          transient: transient, accountLeft: left);
     }
   }
 
@@ -199,6 +229,7 @@ class CloudMigrator {
       return null;
     }
 
+    _checkAccount();
     await _local.saveCloudUploadPending(uid, [for (final b in bands) b.id]);
 
     final total = bands.length;
@@ -212,6 +243,8 @@ class CloudMigrator {
 
     // Commit point — nothing below runs until the server has everything.
     await _awaitPendingWrites();
+    _checkAccount();
+    _onConfirmed?.call();
 
     // The just-migrated bands' new home should open ON one of them.
     final migratedActiveId = bands.any((b) => b.id == registry.activeId)
@@ -265,6 +298,7 @@ class CloudMigrator {
     final tipJar = _local.readTipJar(band.id);
     final relayJar = _local.readRelayJar(band.id);
     final bandSettings = _local.readBandSettingsOrNull(band.id);
+    _checkAccount();
     await bandDoc.set({
       'name': band.name,
       'createdAtMs': band.createdAtMs,
@@ -285,30 +319,35 @@ class CloudMigrator {
       for (final tip in _local.readRelayHistory(band.id))
         (batch) => batch.set(bandDoc.collection('relayTips').doc(tip.id),
             {...tip.toJson(), 'updatedAtMs': now}),
-    ]);
+    ], before: _checkAccount);
+    _checkAccount();
 
     // The Stripe key is not uploaded: it never goes into Firestore readable.
     // It stays on this device under the same band id, where the cloud
     // repository finds it and gives it its new name ([FirestoreRepository]).
     // It has that name already when another account got the band before, by an
     // upload that was cut off.
+    var hasStripeKey = false;
+    String? relaySecret;
     try {
-      if (await _secure.readApiKey(band.id) != null ||
-          await _secure.readDeviceKey(band.id) != null) {
-        await _local.noteStripeKeyBand(uid, band.id);
-      }
-      final relaySecret = await _secure.readRelaySecret(band.id);
-      if (relaySecret != null) {
-        await bandDoc.collection('secrets').doc('v1').set({
-          'relaySecret': relaySecret,
-          'updatedAtMs': now,
-        }, SetOptions(merge: true));
-      }
+      hasStripeKey = await _secure.readApiKey(band.id) != null ||
+          await _secure.readDeviceKey(band.id) != null;
+      relaySecret = await _secure.readRelaySecret(band.id);
     } catch (_) {
       // Locked keychain: skip this band's secrets, never the migration.
       // The secret stays local-only in the keychain — which doubles as the
       // cloud profile's cache under the same band id — so nothing breaks
       // on this device, and the user can re-enter it to sync elsewhere.
+    }
+    _checkAccount();
+    if (hasStripeKey) await _local.noteStripeKeyBand(uid, band.id);
+    if (relaySecret != null) {
+      // A refusal of the server ends the move like any other: without its
+      // secret the profile is not whole in the account.
+      await bandDoc.collection('secrets').doc('v1').set({
+        'relaySecret': relaySecret,
+        'updatedAtMs': now,
+      }, SetOptions(merge: true));
     }
   }
 
@@ -327,9 +366,11 @@ class CloudMigrator {
 const _batchLimit = 400;
 
 Future<void> _commitChunked(
-    FirebaseFirestore db, List<void Function(WriteBatch)> ops) async {
+    FirebaseFirestore db, List<void Function(WriteBatch)> ops,
+    {required void Function() before}) async {
   for (var i = 0; i < ops.length; i += _batchLimit) {
     final end = i + _batchLimit > ops.length ? ops.length : i + _batchLimit;
+    before();
     final batch = db.batch();
     for (final op in ops.sublist(i, end)) {
       op(batch);

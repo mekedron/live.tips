@@ -1,4 +1,6 @@
 {
+  "account.profile_upload.kept_signed_out_many": "Vos profils sont toujours sur cet appareil. Reconnectez-vous pour les déplacer.",
+  "account.profile_upload.kept_signed_out_one": "Votre profil est toujours sur cet appareil. Reconnectez-vous pour le déplacer.",
   "account.profile_upload.stripe_key": "Si un profil utilise Stripe, sa clé Stripe reste sur cet appareil. Nous ne la voyons jamais.",
   "common.cancel": "Annuler",
   "common.open": "Ouvrir",

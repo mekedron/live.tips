@@ -471,6 +471,13 @@ class LocalStore {
   static const _kCloudUploadPending = 'cloud_upload_pending_v1';
 
   ({String uid, List<String> bandIds})? readCloudUploadPending() {
+    final upload = _cloudUpload();
+    return upload == null || upload.over
+        ? null
+        : (uid: upload.uid, bandIds: upload.bandIds);
+  }
+
+  ({String uid, List<String> bandIds, bool over})? _cloudUpload() {
     final raw = _getString(_kCloudUploadPending);
     if (raw == null) return null;
     try {
@@ -481,10 +488,21 @@ class LocalStore {
           for (final id in json['bandIds'] as List? ?? const [])
             if (id is String) id,
         ],
+        over: json['over'] == true,
       );
     } catch (_) {
       return null;
     }
+  }
+
+  /// Account [uid] leaves this device: its unfinished upload does not resume,
+  /// and the next one moves what the artist picks then. That the account may
+  /// have the bands stays known ([accountHasToo]).
+  Future<void> endCloudUpload(String uid) async {
+    final upload = readCloudUploadPending();
+    if (upload?.uid != uid) return;
+    await _setString(_kCloudUploadPending,
+        jsonEncode({'uid': uid, 'bandIds': upload!.bandIds, 'over': true}));
   }
 
   Future<void> saveCloudUploadPending(String uid, List<String> bandIds) =>
@@ -536,6 +554,13 @@ class LocalStore {
   Future<void> markCloudUploadOffered(String uid, List<String> bandIds) =>
       _prefs.setStringList('cloud_upload_offered_v2_$uid',
           {...readCloudUploadOfferedBands(uid), ...bandIds}.toList());
+
+  /// The move of [bandIds] was cut off: the next sign-in asks about them again.
+  Future<void> forgetCloudUploadOffered(String uid, Set<String> bandIds) =>
+      _prefs.setStringList('cloud_upload_offered_v2_$uid', [
+        for (final id in readCloudUploadOfferedBands(uid))
+          if (!bandIds.contains(id)) id,
+      ]);
 
   /// Whether a payment method was disconnected from this band. It stays until
   /// the band is deleted, so a band that was in use never reads as unfinished.
@@ -715,7 +740,7 @@ class LocalStore {
   /// Whether an account has band [bandId] of the profile without one, too, as
   /// far as this device knows: an upload that was cut off leaves it with both.
   bool accountHasToo(String bandId) =>
-      (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
+      (_cloudUpload()?.bandIds.contains(bandId) ?? false) ||
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
 

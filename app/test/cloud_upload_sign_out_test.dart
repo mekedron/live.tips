@@ -1,0 +1,628 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
+import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/firebase/stored_copy.dart';
+import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/features/account/cloud_upload_offer.dart';
+import 'package:live_tips/features/account/device_session_guard.dart';
+import 'package:live_tips/features/settings/cloud_account_screen.dart';
+import 'package:live_tips/features/stripe/stripe_leaving.dart';
+import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/deleted_accounts.dart';
+import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/root_world.dart';
+import 'package:live_tips/state/route_depth.dart';
+
+import 'helpers.dart';
+
+/// The account leaves this device while a move into it runs: the app lands on
+/// its first screen, nothing on the device is lost, and the artist reads the
+/// truth about it.
+///
+/// Each session has a connection of its own ([_Connection]) that does what
+/// fake_cloud_firestore does not: a write waits for its answer, and once the
+/// database is stopped the answer never comes.
+
+const _first = kTestAccountId;
+const _second = 'acc_second';
+const _ana = AuthUser(uid: 'uid_ana', kind: AccountKind.google);
+const _ben = AuthUser(uid: 'uid_ben', kind: AccountKind.google);
+
+const _question = 'Move your profiles to this account?';
+const _moved = 'Your profiles now live in your account.';
+const _revoked = 'This device was signed out of your account';
+const _keptOne =
+    'Your profile is still on this device. Sign in again to move it.';
+const _keptMany =
+    'Your profiles are still on this device. Sign in again to move them.';
+
+/// Where a move waits for the server.
+enum _Step { band, history, secret, confirmation }
+
+/// What the device hears about the write under way when the account leaves.
+enum _Answer { none, refused }
+
+class _Connection extends Fake implements FirebaseFirestore {
+  _Connection(this.server, this.answer);
+
+  final FakeFirebaseFirestore server;
+  final _Answer answer;
+
+  /// The step at which the server lets the move wait.
+  _Step? holdAt;
+  Completer<void>? held;
+  bool stopped = false;
+
+  Future<void> _reach(_Step step) async {
+    if (stopped) {
+      // It started again, empty and with nobody signed in.
+      if (step == _Step.confirmation) return;
+      throw _refused;
+    }
+    if (holdAt != step) return;
+    await (held = Completer<void>()).future;
+  }
+
+  static final _refused = FirebaseException(
+      plugin: 'cloud_firestore', code: 'permission-denied');
+
+  void stop() {
+    stopped = true;
+    final waiting = held;
+    if (waiting == null || waiting.isCompleted) return;
+    if (holdAt == _Step.confirmation) return waiting.complete();
+    if (answer == _Answer.refused) waiting.completeError(_refused);
+  }
+
+  @override
+  Future<void> waitForPendingWrites() => _reach(_Step.confirmation);
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc(String path) =>
+      _Doc(this, server.doc(path));
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _Collection(this, server.collection(path));
+
+  @override
+  WriteBatch batch() => _Batch(this, server.batch());
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> handler,
+          {Duration timeout = const Duration(seconds: 30),
+          int maxAttempts = 5}) =>
+      throw _refused;
+}
+
+// Deliberate, like fake_cloud_firestore's own fakes.
+// ignore: subtype_of_sealed_class
+class _Collection extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  _Collection(this.db, this.inner);
+
+  final _Connection db;
+  final CollectionReference<Map<String, dynamic>> inner;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _Doc(db, inner.doc(path));
+
+  @override
+  Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      inner.get(options);
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) =>
+      inner.snapshots(includeMetadataChanges: includeMetadataChanges);
+
+  @override
+  Query<Map<String, dynamic>> orderBy(Object field,
+          {bool descending = false}) =>
+      inner.orderBy(field, descending: descending);
+
+  @override
+  Query<Map<String, dynamic>> limit(int limit) => inner.limit(limit);
+}
+
+// ignore: subtype_of_sealed_class
+class _Doc extends Fake implements DocumentReference<Map<String, dynamic>> {
+  _Doc(this.db, this.inner);
+
+  final _Connection db;
+  final DocumentReference<Map<String, dynamic>> inner;
+
+  @override
+  String get id => inner.id;
+
+  @override
+  String get path => inner.path;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _Collection(db, inner.collection(path));
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) async {
+    if (path.contains('/secrets/')) {
+      await db._reach(_Step.secret);
+    } else if (path.contains('/bands/')) {
+      await db._reach(_Step.band);
+    }
+    await inner.set(data, options);
+  }
+
+  @override
+  Future<void> update(Map<Object, Object?> data) => inner.update(data);
+
+  @override
+  Future<void> delete() => inner.delete();
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      inner.get(options);
+
+  @override
+  Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) =>
+      inner.snapshots(includeMetadataChanges: includeMetadataChanges);
+}
+
+class _Batch extends Fake implements WriteBatch {
+  _Batch(this.db, this.inner);
+
+  final _Connection db;
+  final WriteBatch inner;
+
+  @override
+  void set<T>(DocumentReference<T> document, T data, [SetOptions? options]) =>
+      inner.set((document as _Doc).inner, data as Map<String, dynamic>, options);
+
+  @override
+  Future<void> commit() async {
+    await db._reach(_Step.history);
+    await inner.commit();
+  }
+}
+
+class _Copy implements StoredCopy {
+  _Copy(this.db);
+
+  final _Connection db;
+
+  @override
+  bool get hasFiles => true;
+
+  @override
+  Future<void>? get underWay => null;
+
+  @override
+  Future<void> flush() async {}
+
+  @override
+  Future<void> stop() async => db.stop();
+
+  @override
+  Future<void> clear() async {}
+}
+
+class _SlotAuth extends AuthService {
+  _SlotAuth(this._mock, this.user) : super(_mock);
+
+  final MockFirebaseAuth _mock;
+  final AuthUser user;
+
+  @override
+  Future<AuthUser?> signInWithGoogle({bool link = false}) async {
+    await _mock.signInWithCustomToken('t');
+    return user;
+  }
+}
+
+class _Phone {
+  _Phone(this.tester, this.answer);
+
+  final WidgetTester tester;
+  final _Answer answer;
+  final server = FakeFirebaseFirestore();
+  final connections = <_Connection>[];
+  final secure = FakeSecureStore();
+  late final LocalStore local;
+  late final ProviderContainer container;
+
+  /// Who signs in next, and where the server lets their move wait.
+  AuthUser next = _ana;
+  _Step? holdAt;
+
+  Future<void> start() async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    local = await seededStore(bandName: 'Solo Act');
+    await local.appendSessionToHistory(
+      _first,
+      LiveSession(
+        id: 'set_1',
+        startedAt: DateTime.fromMillisecondsSinceEpoch(1751500000000),
+        endedAt: DateTime.fromMillisecondsSinceEpoch(1751500003600),
+        currency: 'eur',
+        goalMinor: 10000,
+        tips: const [],
+      ),
+    );
+    await local.saveRelayJar(
+      _first,
+      const RelayJar(
+        jarId: 'jar_1',
+        tipUrl: 'https://live.tips/t/jar_1',
+        artistName: 'Solo Act',
+        currency: 'eur',
+        revolutUsername: 'solo',
+        createdAtMs: 1751500000000,
+      ),
+    );
+    await secure.writeRelaySecret(_first, 'jar_secret_1');
+
+    var slots = <String, String>{};
+    final users = <FirebaseAuth, AuthUser>{};
+    final sessions = AccountSessions(
+      readSlots: () => slots,
+      saveSlots: (all) async => slots = Map.of(all),
+      openApp: (_) async {
+        final auth = MockFirebaseAuth(mockUser: MockUser(uid: next.uid));
+        users[auth] = next;
+        final db = _Connection(server, answer)..holdAt = holdAt;
+        connections.add(db);
+        return SessionHandles(auth: auth, firestore: db, storedCopy: _Copy(db));
+      },
+      closeApp: (_) async {},
+    );
+    container = ProviderContainer(overrides: [
+      localStoreProvider.overrideWithValue(local),
+      secureStoreProvider.overrideWithValue(secure),
+      initialApiKeyProvider.overrideWithValue(null),
+      accountSessionsProvider.overrideWithValue(sessions),
+      accountStandingProvider
+          .overrideWithValue((_) async => AccountStanding.stands),
+      ownDeviceRevokedProvider.overrideWith((_) => Stream.value(false)),
+      ownEntryMissingProvider.overrideWith((_) => Stream.value(false)),
+      slotAuthServiceFactoryProvider.overrideWith((_) =>
+          (auth) => _SlotAuth(auth as MockFirebaseAuth, users[auth]!)),
+    ]);
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        localizationsDelegates: kTestL10nDelegates,
+        locale: const Locale('en'),
+        theme: buildLightTheme(),
+        navigatorObservers: [container.read(routeDepthObserverProvider)],
+        home: CloudUploadOfferGate(
+          child: DeviceSessionGuard(
+            child: StripeLeftoversHost(
+              child: Scaffold(
+                body: Column(children: [
+                  Consumer(
+                    builder: (context, ref, _) => TextButton(
+                      onPressed: () => ref
+                          .read(authControllerProvider.notifier)
+                          .signInWithGoogle(),
+                      child: const Text('sign in'),
+                    ),
+                  ),
+                  Builder(
+                    builder: (context) => TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                          RootBoundRoute<void>(
+                              builder: (_) => const CloudAccountScreen())),
+                      child: const Text('settings'),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await settle();
+  }
+
+  /// The window has a spinner, so nothing here waits for the last frame.
+  Future<void> settle() async {
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> tap(String text) async {
+    await tester.tap(find.text(text));
+    await settle();
+  }
+
+  Future<void> signIn([AuthUser user = _ana]) async {
+    next = user;
+    await tap('sign in');
+  }
+
+  Future<void> addSecond() => local.saveAccountsRegistry(AccountsRegistry(
+        accounts: [
+          ...local.readAccountsRegistry()!.accounts,
+          const BandAccount(id: _second, name: 'The Other Band', createdAtMs: 1),
+        ],
+        activeId: _first,
+      ));
+
+  /// "Revoke" on another device.
+  void revoke([AuthUser user = _ana]) => unawaited(
+      container.read(deletedAccountsProvider).signedOut(user.uid));
+
+  List<String> get here =>
+      [for (final band in local.readAccountsRegistry()!.accounts) band.id];
+
+  Future<List<String>> bandsOf(AuthUser user) async => [
+        for (final doc
+            in (await server.collection('users/${user.uid}/bands').get()).docs)
+          doc.id,
+      ];
+
+  void expectWhole(String id) {
+    expect(here, contains(id));
+    expect(local.readRelayJar(id), isNotNull);
+    expect(local.readSessionHistory(id), hasLength(1));
+    expect(secure.values.values, contains('jar_secret_1'));
+  }
+
+  /// The first screen of the app, with nothing on it.
+  void expectFirstScreen() {
+    expect(find.text('sign in'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(CloudAccountScreen), findsNothing);
+    expect(tester.state<NavigatorState>(find.byType(Navigator)).canPop(),
+        isFalse);
+    expect(container.read(routeDepthProvider), 0);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<_Phone> phone(WidgetTester tester,
+      {_Answer answer = _Answer.none, _Step? holdAt}) async {
+    final phone = _Phone(tester, answer)..holdAt = holdAt;
+    await phone.start();
+    return phone;
+  }
+
+  /// The two ways into a move.
+  final doors = <String, Future<void> Function(_Phone)>{
+    'the question': (phone) async {
+      await phone.signIn();
+      await phone.tap('Move profiles');
+    },
+    'Settings': (phone) async {
+      // With the first profile of an account its pages close by themselves.
+      await phone.server
+          .doc('users/${_ana.uid}/bands/acc_cloud')
+          .set({'name': 'Cloud', 'createdAtMs': 1});
+      await phone.signIn();
+      await phone.tap('Not now');
+      await phone.tap('settings');
+      await phone.tap('Move profiles into this account');
+      await phone.tap('Move profiles');
+    },
+  };
+
+  for (final MapEntry(key: door, value: move) in doors.entries) {
+    for (final step in _Step.values) {
+      for (final answer in _Answer.values) {
+        testWidgets(
+            '"Revoke" during a move from $door, at the ${step.name}, '
+            'answer: ${answer.name}', (tester) async {
+          final p = await phone(tester, answer: answer, holdAt: step);
+          await move(p);
+          expect(find.byType(CircularProgressIndicator), findsOneWidget);
+          expect(p.connections.last.held, isNotNull);
+
+          p.revoke();
+          await p.settle();
+
+          p.expectFirstScreen();
+          p.expectWhole(_first);
+          expect(find.textContaining(_revoked), findsOneWidget);
+          expect(find.textContaining(_keptOne), findsOneWidget);
+          expect(find.textContaining('move your profiles'), findsNothing);
+          expect(p.local.readCloudUploadPending(), isNull);
+        });
+      }
+    }
+
+    testWidgets('the session ends by a sign-out during a move from $door',
+        (tester) async {
+      final p = await phone(tester, holdAt: _Step.history);
+      await move(p);
+      unawaited(p.container.read(signOutProvider)());
+      await p.settle();
+      p.expectFirstScreen();
+      p.expectWhole(_first);
+      expect(find.text(_keptOne), findsOneWidget);
+      expect(find.textContaining(_revoked), findsNothing);
+      expect(p.local.readCloudUploadPending(), isNull);
+      expect(p.local.accountHasToo(_first), isTrue,
+          reason: 'the account may have it, and a deletion here must not take '
+              'its tip page');
+    });
+
+    testWidgets('a normal move from $door', (tester) async {
+      final p = await phone(tester);
+      await move(p);
+      expect(find.text(_moved), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(p.here, isEmpty);
+      expect(await p.bandsOf(_ana), contains(_first));
+      p.expectFirstScreen();
+    });
+  }
+
+  // The beats between the server's answer and the end of the move.
+  for (var beats = 0; beats < 12; beats++) {
+    testWidgets('"Revoke" $beats beats after the server has everything',
+        (tester) async {
+      final p = await phone(tester, holdAt: _Step.confirmation);
+      await doors['the question']!(p);
+      p.connections.last.held!.complete();
+      for (var i = 0; i < beats; i++) {
+        await tester.idle();
+      }
+      p.revoke();
+      await p.settle();
+      p.expectFirstScreen();
+      final kept = find.textContaining(_keptOne).evaluate().isNotEmpty;
+      if (find.text(_moved).evaluate().isNotEmpty) {
+        // The two messages come one after the other.
+        await tester.pump(const Duration(seconds: 4));
+        await p.settle();
+      }
+      expect(find.textContaining(_revoked), findsOneWidget);
+      expect(await p.bandsOf(_ana), [_first]);
+      expect(kept, p.here.contains(_first));
+      if (kept) p.expectWhole(_first);
+    });
+  }
+
+  testWidgets('a write that is never answered does not come back later',
+      (tester) async {
+    final p = await phone(tester, holdAt: _Step.band);
+    await doors['the question']!(p);
+    p.revoke();
+    await p.settle();
+    await tester.pump(const Duration(minutes: 2));
+    await p.settle();
+    p.expectFirstScreen();
+    p.expectWhole(_first);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('several profiles: the message says so', (tester) async {
+    final p = await phone(tester, holdAt: _Step.history);
+    await p.addSecond();
+    await p.signIn();
+    await p.tap('Move 2 profiles');
+    p.revoke();
+    await p.settle();
+    p.expectFirstScreen();
+    expect(p.here, [_first, _second]);
+    expect(find.textContaining(_revoked), findsOneWidget);
+    expect(find.textContaining(_keptMany), findsOneWidget);
+  });
+
+  testWidgets('a sign-out without a move says nothing about profiles',
+      (tester) async {
+    final p = await phone(tester);
+    await p.signIn();
+    await p.tap('Not now');
+    p.revoke();
+    await p.settle();
+    expect(find.textContaining(_revoked), findsOneWidget);
+    expect(find.textContaining('still on this device'), findsNothing);
+  });
+
+  group('moving again', () {
+    /// A move of both profiles, cut off after the first one's history.
+    Future<_Phone> cutOff(WidgetTester tester, {bool signOut = false}) async {
+      final p = await phone(tester, holdAt: _Step.secret);
+      await p.addSecond();
+      await p.signIn();
+      await p.tap('Move 2 profiles');
+      if (signOut) {
+        unawaited(p.container.read(signOutProvider)());
+      } else {
+        p.revoke();
+      }
+      await p.settle();
+      expect(await p.bandsOf(_ana), [_first],
+          reason: 'a copy is in the account already');
+      p.holdAt = null;
+      return p;
+    }
+
+    for (final signOut in [false, true]) {
+      testWidgets(
+          'after a ${signOut ? 'sign-out' : '"Revoke"'}: the profiles ticked '
+          'now move, and the account has each once', (tester) async {
+        final p = await cutOff(tester, signOut: signOut);
+        await p.signIn();
+        expect(find.byType(SnackBar), findsNothing,
+            reason: '"Sign in again" is done');
+        expect(find.text(_question), findsOneWidget);
+        await p.tap('The Other Band');
+        await p.tap('Move 1 profile');
+
+        expect(find.text(_moved), findsOneWidget);
+        expect(await p.bandsOf(_ana), [_first]);
+        final sets = await p.server
+            .collection('users/${_ana.uid}/bands/$_first/sessions')
+            .get();
+        expect(sets.docs.map((d) => d.id), ['set_1']);
+        final secret = await p.server
+            .doc('users/${_ana.uid}/bands/$_first/secrets/v1')
+            .get();
+        expect(secret.data()!['relaySecret'], 'jar_secret_1');
+        expect(p.here, [_second]);
+      });
+    }
+
+    testWidgets('only the other profile: the first one stays here',
+        (tester) async {
+      final p = await cutOff(tester);
+      await p.signIn();
+      await p.tap('Solo Act');
+      await p.tap('Move 1 profile');
+      expect(find.text(_moved), findsOneWidget);
+      expect(p.here, [_first]);
+      p.expectWhole(_first);
+    });
+
+    testWidgets('into another account', (tester) async {
+      final p = await cutOff(tester);
+      await p.signIn(_ben);
+      await p.tap('The Other Band');
+      await p.tap('Move 1 profile');
+      expect(find.text(_moved), findsOneWidget);
+      expect(await p.bandsOf(_ben), [_first]);
+      expect(p.here, [_second]);
+    });
+  });
+
+  testWidgets('a server that refuses the secret of the tip page ends the move',
+      (tester) async {
+    final p = await phone(tester, holdAt: _Step.secret);
+    await doors['the question']!(p);
+    p.connections.last.held!.completeError(_Connection._refused);
+    await p.settle();
+    expect(find.textContaining("they're still on this device"), findsOneWidget);
+    p.expectWhole(_first);
+  });
+}
