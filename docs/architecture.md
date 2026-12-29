@@ -697,7 +697,10 @@ size and what was full when the vessel became that size (`VesselCount`: `bankedM
 on from there, so neither a missed size nor the order of the tips matters. Whoever
 changes the size writes them in the same transaction, after reading the set's tips
 from the server: a device that was away would otherwise count too few. While it cannot
-read them, only its lease goes out. An older app changes the size alone. Then
+read them, its size and goal wait, and everything else goes out. The stage where a
+vessel is picked counts it at once, so it can have full ones of a size that was never
+sent. The transaction then keeps the higher of the two counts, the account's or that
+stage's. An older app changes the size alone. Then
 `bankedSizeMinor` does not fit any more, and the first new device writes what was full.
 
 All HUD text (session total, goal

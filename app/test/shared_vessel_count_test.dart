@@ -157,17 +157,24 @@ void main() {
     });
 
     countTest('and it lacks tips when it sends its size', (w) async {
-      final (phone, tablet, set) = await twoDevices(w);
+      var (phone, tablet, set) = await twoDevices(w);
       await pick(w, phone, JarVessel.tin);
       await offline(w, tablet);
       await tip(w, set, 'a', 6500);
+      expect(phone.stage!.session.bankedJars, 1);
+      // Or the phone would send the size as well, and it knows the tip.
+      phone.close();
       await pick(w, tablet, JarVessel.jar2);
 
-      // Its transactions work again, and its listeners are not back yet.
+      // It can write and ask again, and its listeners are not back yet.
       tablet.firestore.online();
       await w.wait(const Duration(seconds: 10));
-      expect(phone.stage!.session.bankedJars, 1, reason: 'stays full');
+      final live = await w.liveData();
+      expect((live['capacityMinor'], live['bankedJars']), (jar2, 1));
       await online(w, tablet);
+      phone = await w.device('phone', prefs: phone.prefs);
+      expect(await phone.controller.resumeStored(), isTrue);
+      await w.wait(const Duration(seconds: 5));
       expectCount([phone, tablet], size: jar2, total: 6500, full: 1, open: 1500);
     });
 
@@ -190,6 +197,118 @@ void main() {
       await w.wait(const Duration(seconds: 10));
       expect((await w.liveData())['capacityMinor'], tin);
     });
+  });
+
+  group('several vessels are picked before a size can be sent', () {
+    for (final tipsOnly in [false, true]) {
+      countTest(
+          'and stay full on one phone, ${tipsOnly ? 'when only the tips cannot '
+              'be read' : 'offline'}', (w) async {
+        final phone = await device(w, 'phone');
+        await phone.goLive(goal: 60000);
+        final set = phone.stage!.session.id;
+        await tip(w, set, 'a', 13000);
+        tipsOnly ? phone.firestore.deaf = true : await offline(w, phone);
+        await pick(w, phone, JarVessel.tin);
+        await pick(w, phone, JarVessel.jar2);
+        await w.wait(const Duration(seconds: 10));
+        expectCount([phone], size: jar2, total: 13000, full: 2, open: 3000);
+        expect((await w.liveData())['bankedJars'], 0);
+
+        phone.firestore.deaf = false;
+        await online(w, phone);
+        expectCount([phone], size: jar2, total: 13000, full: 2, open: 3000);
+        final tablet = await device(w, 'tablet');
+        await tablet.join();
+        expectCount([tablet], size: jar2, total: 13000, full: 2, open: 3000);
+      });
+    }
+
+    for (final (more, vessels, full, open) in [
+      // The tablet has three tins, the phone one mug.
+      ('offline', [JarVessel.tin, JarVessel.jar2], 3, 3000),
+      // The tablet has one mug, the phone three tins.
+      ('online', [JarVessel.mug, JarVessel.jar2], 3, 3000),
+    ]) {
+      countTest('on two devices, and the one $more has more full ones',
+          (w) async {
+        final (phone, tablet, set) = await twoDevices(w);
+        await tip(w, set, 'a', 18000);
+        await offline(w, tablet);
+        for (final vessel in more == 'offline'
+            ? [JarVessel.mug, JarVessel.jar2]
+            : [JarVessel.tin, JarVessel.jar2]) {
+          await pick(w, phone, vessel);
+        }
+        for (final vessel in vessels) {
+          await pick(w, tablet, vessel);
+        }
+        expect(tablet.stage!.session.bankedJars, more == 'offline' ? 3 : 1);
+
+        // The first tries fail. Later ones do not count anything again.
+        tablet.firestore.failNext = 2;
+        await online(w, tablet);
+        expectCount([phone, tablet],
+            size: jar2, total: 18000, full: full, open: open);
+        await tip(w, set, 'b', 50000);
+        expectCount([phone, tablet],
+            size: jar2, total: 68000, full: full + 1, open: open);
+      });
+    }
+
+    for (final own in [false, true]) {
+      countTest(
+          'and a device that was away adds no vessel that was never full, '
+          '${own ? 'after a pick of its own' : 'without one'}', (w) async {
+        final (phone, tablet, set) = await twoDevices(w);
+        await pick(w, phone, JarVessel.tin);
+        await tip(w, set, 'a', 4000);
+        await offline(w, tablet);
+        if (own) await pick(w, tablet, JarVessel.mug);
+        await pick(w, phone, JarVessel.jar2);
+        await tip(w, set, 'b', 10000);
+        expectCount([phone], size: jar2, total: 14000, full: 0, open: 14000);
+
+        // The settings with the other vessel arrive before the set does.
+        tablet.firestore.online();
+        tablet.controller.followVessel();
+        await online(w, tablet);
+        final size = phone.stage!.session.capacityMinor;
+        final full = size == jar2 ? 0 : 1;
+        expectCount([phone, tablet],
+            size: size, total: 14000, full: full, open: 14000 - full * size);
+      });
+    }
+
+    countTest('and a write that arrived without an answer counts once',
+        (w) async {
+      final (phone, tablet, set) = await twoDevices(w);
+      await tip(w, set, 'a', 13000);
+      phone.firestore.loseAnswers = 1;
+      await pick(w, phone, JarVessel.tin);
+      await pick(w, phone, JarVessel.jar2);
+      await w.wait(const Duration(seconds: 15));
+      expect(phone.firestore.loseAnswers, 0);
+      expectCount([phone, tablet], size: jar2, total: 13000, full: 2, open: 3000);
+    });
+  });
+
+  countTest('song requests do not wait for the size', (w) async {
+    final phone = await device(w, 'phone');
+    await phone.goLive(goal: 60000);
+    phone.firestore.deaf = true;
+    await pick(w, phone, JarVessel.tin);
+    phone.controller.editGoal(70000);
+    phone.controller.setRequestsOpen(true);
+    await w.wait();
+    var live = await w.liveData();
+    expect((live['requests'] as Map)['open'], isTrue);
+    expect((live['capacityMinor'], live['goalMinor']), (jar2, 60000));
+
+    phone.firestore.deaf = false;
+    await w.wait(const Duration(seconds: 10));
+    live = await w.liveData();
+    expect((live['capacityMinor'], live['goalMinor']), (tin, 70000));
   });
 
   group('tips around a change of size', () {

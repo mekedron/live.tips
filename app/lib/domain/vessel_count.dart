@@ -42,6 +42,9 @@ class VesselCount {
         'bankedJars': bankedJars,
       };
 
+  /// How many vessels are full with [totalMinor] of tips.
+  int jarsWith(int totalMinor) => resized(sizeMinor, totalMinor).bankedJars;
+
   /// What is full with [totalMinor] of tips stays full, and the rest goes into
   /// a vessel of the size [newSizeMinor].
   VesselCount resized(int newSizeMinor, int totalMinor) {

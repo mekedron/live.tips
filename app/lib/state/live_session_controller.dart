@@ -500,7 +500,10 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (auto) current.session.resize(goalMinor);
     state = current.copyWith(session: current.session);
     _coordinator?.onGoalEdited(current.session);
-    if (auto) matchVessel();
+    if (auto) {
+      _coordinator?.onCapacityEdited(current.session);
+      matchVessel();
+    }
     unawaited(ref
         .read(appStateProvider.notifier)
         .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));

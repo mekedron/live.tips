@@ -58,6 +58,10 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// So many transactions fail, and the next one works.
   int failNext = 0;
 
+  /// So many transactions that name a size are written, and the device hears
+  /// that they failed.
+  int loseAnswers = 0;
+
   /// Transactions wait until this completes.
   Completer<void>? silence;
 
@@ -113,10 +117,15 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
       failNext--;
       throw firestoreError('unavailable');
     }
+    final T result;
+    var sized = false;
     try {
-      return await inner.runTransaction<T>((tx) async {
+      result = await inner.runTransaction<T>((tx) async {
         try {
-          return await transactionHandler(_Tx(tx, this));
+          final mine = _Tx(tx, this);
+          final answer = await transactionHandler(mine);
+          sized = mine.sized;
+          return answer;
         } catch (_) {
           throw const JsError();
         }
@@ -124,6 +133,11 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     } catch (_) {
       throw const JsError();
     }
+    if (sized && loseAnswers > 0) {
+      loseAnswers--;
+      throw firestoreError('unavailable');
+    }
+    return result;
   }
 
   @override
@@ -202,6 +216,7 @@ class _Tx extends Fake implements Transaction {
   _Tx(this.inner, this.db);
   final Transaction inner;
   final DeviceFirestore db;
+  bool sized = false;
 
   static DocumentReference<T> _real<T>(DocumentReference<T> ref) =>
       switch (ref) {
@@ -228,6 +243,7 @@ class _Tx extends Fake implements Transaction {
   @override
   Transaction update(
       DocumentReference documentReference, Map<Object, Object?> data) {
+    if (data.containsKey('capacityMinor')) sized = true;
     inner.update(_real(documentReference), data);
     return this;
   }

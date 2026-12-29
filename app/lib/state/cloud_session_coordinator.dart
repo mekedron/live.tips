@@ -594,6 +594,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
   Map<String, dynamic> _sending = {};
   bool _leaseDue = false;
   bool _writing = false;
+
+  /// These wait until the tips have been read, see [_hearTips]. The goal is
+  /// among them because it goes in one step with the size.
+  static const _withTips = {'capacityMinor', 'goalMinor', 'goalUpdatedAtMs'};
+
+  /// What is full on this stage since a vessel was picked here, until that is
+  /// in the doc. A size can be replaced by the next pick before it is sent, and
+  /// then only this still knows what it filled.
+  VesselCount? _picked;
   int _renewedAtMs = 0;
 
   /// The one way to change a running set's doc: a transaction that writes only
@@ -607,14 +616,35 @@ class CloudSessionCoordinator implements SessionCoordinator {
     try {
       // What is changed in one step goes in one transaction.
       await null;
+      var unread = false;
       while (!_disposed && (_leaseDue || _unsent.isNotEmpty)) {
         // The full vessels are counted when the size is sent, with all tips.
-        final counted =
-            !_unsent.containsKey('capacityMinor') || await _hearTips();
-        if (_disposed || !counted && !_leaseDue) return;
-        // Without them only the lease goes, and the rest with the next beat.
-        final fields = _sending = counted ? _unsent : {};
-        if (counted) _unsent = {};
+        // Nothing else waits for that.
+        final hold = _unsent.containsKey('capacityMinor')
+            ? _withTips
+            : const <String>{};
+        var fields = {
+          for (final MapEntry(:key, :value) in _unsent.entries)
+            if (!hold.contains(key)) key: value,
+        };
+        if (fields.isEmpty && !_leaseDue) {
+          if (unread) return;
+          // Without the tips that are new to this device: they came in while
+          // the set may have had another size.
+          if (_picked != null) _picked = _session?.vesselCount;
+          if (!await _hearTips()) {
+            unread = true;
+            continue;
+          }
+          fields = {..._unsent};
+        }
+        _sending = fields;
+        final picked = fields.containsKey('capacityMinor') ? _picked : null;
+        if (picked != null) _picked = null;
+        _unsent = {
+          for (final MapEntry(:key, :value) in _unsent.entries)
+            if (!fields.containsKey(key)) key: value,
+        };
         final lease = _leaseDue;
         _leaseDue = false;
         VesselCount? count;
@@ -630,16 +660,28 @@ class CloudSessionCoordinator implements SessionCoordinator {
               if (lease) 'leaderLeaseUntilMs': _nowMs + leaseMs,
             }..remove('capacityMinor');
             count = null;
-            if (size != null) {
-              final total = _session?.totalMinor ?? 0;
+            if (size != null && _session != null) {
+              final total = _session!.totalMinor;
               final (count: was, :recorded) = VesselCount.inDoc(data, total);
               final same = size == was.sizeMinor;
-              final now = count = same ? was : was.resized(size, total);
+              var now = same ? was : was.resized(size, total);
+              // The higher count stays. It is never added to the other: both
+              // are filled with the same tips.
+              var more = false;
+              if (picked != null && picked.bankedMinor <= total) {
+                final here = VesselCount(
+                    sizeMinor: size,
+                    bankedMinor: picked.bankedMinor,
+                    bankedJars: picked.bankedJars);
+                more = here.jarsWith(total) > now.jarsWith(total);
+                if (more) now = here;
+              }
+              count = now;
               if (!same) {
                 changes['capacityMinor'] = size;
                 changes['capacityUpdatedAtMs'] = _nowMs;
               }
-              if (!same || !recorded) changes.addAll(now.toDoc());
+              if (!same || !recorded || more) changes.addAll(now.toDoc());
             }
             if (changes.isNotEmpty) tx.update(_liveDoc, changes);
             return true;
@@ -653,9 +695,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
             _events.onRemoteCapacity(count);
           }
           if (lease) _renewed();
-          if (!counted) return;
         } catch (e) {
           _unsent = {...fields, ..._unsent};
+          _picked ??= picked;
           _sending = {};
           if (_disposed) return;
           if (lease && isConnectionTrouble(e)) {
@@ -1154,6 +1196,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void onCapacityEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(
         _bandId, session, _isLeader ? _source.cursor : null));
+    _picked = session.vesselCount;
     _send({'capacityMinor': session.capacityMinor});
   }
 
