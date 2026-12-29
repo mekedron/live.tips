@@ -44,6 +44,15 @@ class _PhoneFirestore extends Fake implements FirebaseFirestore {
   /// Nor can it read what it has not stored.
   bool unread = false;
 
+  /// It listens to the device's entry, and the news of what a transaction wrote
+  /// has not come yet. A read is answered with the copy from before.
+  bool behind = false;
+  DocumentSnapshot<Map<String, dynamic>>? _copy;
+
+  /// The connection was closed with the session.
+  bool closed = false;
+  int askedClosed = 0;
+
   @override
   DocumentReference<Map<String, dynamic>> doc(String path) =>
       _PhoneDoc(this, server.doc(path));
@@ -55,8 +64,11 @@ class _PhoneFirestore extends Fake implements FirebaseFirestore {
   @override
   Future<T> runTransaction<T>(TransactionHandler<T> handler,
           {Duration timeout = const Duration(seconds: 30),
-          int maxAttempts = 5}) =>
-      server.runTransaction(handler);
+          int maxAttempts = 5}) async {
+    if (closed) askedClosed++;
+    if (behind) _copy = await server.doc(_path).get();
+    return server.runTransaction(handler);
+  }
 }
 
 // ignore: subtype_of_sealed_class
@@ -105,15 +117,19 @@ class _PhoneDoc extends Fake
       phone.unread
           ? Future.error(FirebaseException(
               plugin: 'cloud_firestore', code: 'unavailable'))
-          : inner.get(options);
+          : phone._copy != null && path == _path
+              ? Future.value(phone._copy)
+              : inner.get(options);
 
   @override
   Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
       phone.offline ? Completer<void>().future : inner.set(data, options);
 
   @override
-  Future<void> update(Map<Object, Object?> data) =>
-      phone.offline ? Completer<void>().future : inner.update(data);
+  Future<void> update(Map<Object, Object?> data) {
+    if (phone.closed) phone.askedClosed++;
+    return phone.offline ? Completer<void>().future : inner.update(data);
+  }
 
   @override
   Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
@@ -190,7 +206,11 @@ void main() {
   late _Push push;
   late List<List<String>> laptop;
 
+  /// The connection of the next session, if it matters ([signedIn]).
+  _PhoneFirestore? openedNext;
+
   setUp(() async {
+    openedNext = null;
     server = FakeFirebaseFirestore();
     store = await seededStore();
     push = _Push();
@@ -425,7 +445,9 @@ void main() {
         auth: MockFirebaseAuth(
             mockUser: MockUser(uid: before[name] ?? _uid),
             signedIn: before.containsKey(name)),
-        firestore: db ?? _PhoneFirestore(server),
+        firestore: (before.containsKey(name) ? null : openedNext) ??
+            db ??
+            _PhoneFirestore(server),
       ),
       closeApp: (_) async {},
     );
@@ -608,6 +630,64 @@ void main() {
       expect(container.read(thisDevicePushEnabledProvider), isTrue);
       await close(tester, container);
     });
+
+    testWidgets('also when the phone still reads the entry from before',
+        (tester) async {
+      await had(on);
+      final (container, db) = await start(tester);
+      await signOutFully(tester, container);
+      db.behind = true;
+      await signIn(tester, container);
+      await expectOn();
+      await close(tester, container);
+    });
+
+    // An iPhone app can end when a closed connection is used.
+    for (final (name, token, ask)
+        in <(String, String?, Future<Object?> Function(PushRegistration))>[
+      ('a token for the self-heal', 'tok_late', (r) async => r.maintain()),
+      ('a token for the switch', 'tok_late', (r) => r.enableThisDevice()),
+      ('no token for the switch', null, (r) => r.enableThisDevice()),
+    ]) {
+      for (final again in [false, true]) {
+        testWidgets(
+            '$name comes after the sign-out'
+            '${again ? ' and the next sign-in' : ''}: the closed connection is '
+            'left alone', (tester) async {
+          push.token = null;
+          await had({'pushEnabled': true});
+          final db = _PhoneFirestore(server);
+          final (container, _) =
+              await start(tester, sessions: await signedIn([_uid], db: db));
+          push
+            ..token = token
+            ..slow = Completer();
+          final asking = ask(container.read(pushRegistrationProvider));
+          await pass(tester, 1);
+          final done = signOut(container);
+          await pass(tester, 1);
+          expect(done(), isTrue);
+          db.closed = true;
+          if (again) {
+            openedNext = _PhoneFirestore(server);
+            await container
+                .read(authControllerProvider.notifier)
+                .signInWithCustomToken('token');
+            await pass(tester, 1);
+            expect(container.read(authControllerProvider).user?.uid, _uid);
+          }
+          push.slow!.complete();
+          await asking;
+          await pass(tester, 1);
+          expect(db.askedClosed, 0);
+          if (!again) await expectSilent();
+          if (again && token != null) {
+            expect(await entry(), containsPair('fcmToken', token));
+          }
+          await close(tester, container);
+        });
+      }
+    }
 
     testWidgets('stay off when the artist had switched them off',
         (tester) async {
