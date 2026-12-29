@@ -253,6 +253,18 @@ void main() {
     expect(w.backend.argsFor('setJarRequests')['config'], kNoSongsWire);
   });
 
+  testWidgets('song requests are on without a song: the page offers none, and '
+      'the refresh is done for the day', (tester) async {
+    final w = _World();
+    await w.start({
+      'band_a': _band('jar_a',
+          songs: const SongRequestSettings(enabled: true, currency: 'eur')),
+    });
+    await w.open(tester);
+    expect(w.backend.argsFor('setJarRequests')['config'], kNoSongsWire);
+    expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+  });
+
   testWidgets('the day counts only when the songs arrived, too',
       (tester) async {
     final w = _World();

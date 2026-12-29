@@ -402,11 +402,16 @@ class RelayClient {
 /// Prices that are numbers in another currency than [jarCurrency] never reach
 /// the page: it gets no songs then, and no price it could refuse. Nor does a
 /// card link that charges another price than the page would show beside it.
+///
+/// The page takes no offer without a song: it is told that there is none.
 Map<String, dynamic> requestsConfigWire(
   SongRequestSettings settings, {
   required String jarCurrency,
 }) {
-  if (!settings.pricedIn(jarCurrency)) return kNoSongsWire;
+  if (!settings.pricedIn(jarCurrency) ||
+      settings.enabled && settings.songs.isEmpty) {
+    return kNoSongsWire;
+  }
   return {
     'enabled': settings.enabled,
     'defaultPriceMinor': settings.defaultPriceMinor,

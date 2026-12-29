@@ -238,14 +238,14 @@ void main() {
     await client.setJarRequests(
       jar: _jar,
       secret: 's',
-      config: const {'enabled': true, 'songs': []},
+      config: const {'enabled': false, 'songs': []},
     );
 
     expect(backend.names, ['setJarRequests']);
     final args = backend.argsFor('setJarRequests');
     expect(args['jarId'], 'jar_abc');
     expect(args['secret'], 's');
-    expect(args['config'], {'enabled': true, 'songs': []});
+    expect(args['config'], {'enabled': false, 'songs': []});
     // The open/queue parts belong to the session plumbing — absent here,
     // they must be absent on the wire, not null.
     expect(args.containsKey('open'), isFalse);

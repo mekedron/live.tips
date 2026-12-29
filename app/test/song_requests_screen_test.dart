@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/tip_channel.dart';
+import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/features/settings/song_requests_screen.dart';
@@ -45,6 +48,8 @@ Future<({LocalStore store, FakeCallables backend})> _pump(
   RelayJar jar = _relayJar,
   bool withStripe = false,
   bool? withKey,
+  SongRequestSettings songs = const SongRequestSettings(),
+  FakeCallables? server,
 }) async {
   await tester.binding.setSurfaceSize(const Size(600, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -52,7 +57,9 @@ Future<({LocalStore store, FakeCallables backend})> _pump(
     LocalStore.kRelayJarBase: jsonEncode(jar.toJson()),
     if (withStripe) LocalStore.kTipJarBase: jsonEncode(_tipJar.toJson()),
   });
-  final backend = FakeCallables();
+  await store.saveBandSettings(
+      kTestAccountId, BandSettings(songRequests: songs));
+  final backend = server ?? FakeCallables();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -76,10 +83,65 @@ Future<({LocalStore store, FakeCallables backend})> _pump(
   return (store: store, backend: backend);
 }
 
+const _song = SongEntry(id: 'sng_a1', title: 'Wonderwall');
+
+final _notUpdated = find.textContaining("your tip page couldn't be updated");
+
 void main() {
+  for (final withStripe in [false, true]) {
+    testWidgets('switched on without a song${withStripe ? ', and then Card is '
+        'ticked' : ''}: no error, and the page offers none', (tester) async {
+      final (store: store, backend: backend) =
+          await _pump(tester, withStripe: withStripe);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(_notUpdated, findsNothing);
+      expect(store.readBandSettings(kTestAccountId).songRequests.enabled,
+          isTrue);
+      expect(backend.argsFor('setJarRequests')['config'], kNoSongsWire);
+      if (!withStripe) return;
+
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pumpAndSettle();
+      expect(_notUpdated, findsNothing);
+      expect(backend.argsFor('setJarRequests')['config'], kNoSongsWire);
+    });
+  }
+
+  testWidgets('the last song is deleted: no error, and the page stops offering '
+      'it', (tester) async {
+    final (store: store, backend: backend) = await _pump(tester,
+        songs: const SongRequestSettings(
+            enabled: true, methods: ['revolut'], songs: [_song]));
+    await tester.tap(find.byTooltip('Delete song'));
+    await tester.pumpAndSettle();
+    expect(_notUpdated, findsNothing);
+    expect(store.readBandSettings(kTestAccountId).songRequests.songs, isEmpty);
+    expect(backend.argsFor('setJarRequests')['config'], kNoSongsWire);
+  });
+
+  testWidgets('a page that really cannot be told: the artist reads it, also '
+      'without a song', (tester) async {
+    for (final songs in [
+      const SongRequestSettings(),
+      const SongRequestSettings(methods: ['revolut'], songs: [_song]),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester,
+          songs: songs,
+          server: FakeCallables({
+            'setJarRequests': (_) => throw FakeFunctionsException('internal'),
+          }));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(_notUpdated, findsOneWidget);
+    }
+  });
+
   testWidgets('toggling enable persists via updateBand and publishes to the '
       'jar', (tester) async {
-    final (store: store, backend: backend) = await _pump(tester);
+    final (store: store, backend: backend) = await _pump(tester,
+        songs: const SongRequestSettings(methods: ['revolut'], songs: [_song]));
 
     expect(store.readBandSettings(kTestAccountId).songRequests.enabled,
         isFalse);
