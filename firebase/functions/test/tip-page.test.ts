@@ -246,12 +246,12 @@ describe("the suggested amounts", () => {
   });
 
   it.each([
-    ["eur", "10001", "Please enter an amount from 1 € to 10000 €."],
-    ["huf", "1000001", "Please enter an amount from 1 Ft to 1000000 Ft."],
-    ["thb", "200001", "Please enter an amount from 1 THB to 200000 THB."],
-    ["jpy", "1000001", "Please enter an amount from ¥1 to ¥1000000."],
+    ["eur", "10001", "Please enter an amount from 1 € to 10\u00a0000 €."],
+    ["huf", "1000001", "Please enter an amount from 1 Ft to 1\u00a0000\u00a0000 Ft."],
+    ["thb", "200001", "Please enter an amount from 1 THB to 200\u00a0000 THB."],
+    ["jpy", "1000001", "Please enter an amount from ¥1 to ¥1\u00a0000\u00a0000."],
   ])("name the smallest and the largest one to a fan who typed another: %s", (currency, tooMuch, text) => {
-    for (const typed of [tooMuch, "0.4", "", "abc"]) {
+    for (const typed of [tooMuch, "0", "", " "]) {
       const p = page({ ...all, currency });
       p.choose("revolut");
       p.amount.value = typed;
@@ -263,15 +263,47 @@ describe("the suggested amounts", () => {
     p.choose("mobilepay");
     p.amount.value = "10001";
     p.cta.click();
-    expect(p.error.textContent).toBe("Please enter an amount from 1 € to 10000 €.");
+    expect(p.error.textContent).toBe("Please enter an amount from 1 € to 10\u00a0000 €.");
   });
 
-  it("take 19,000 forint", () => {
-    const p = page({ ...all, currency: "huf" });
+  // The app reads an amount the same way (`suggested_amounts.dart`, `parse`).
+  const UNREADABLE = "Please type a plain number, without a comma or a dot for thousands, like 2000.";
+  it.each([
+    ["huf", "19000", "19\u00a0000 Ft"],
+    ["huf", "19 000", "19\u00a0000 Ft"],
+    ["huf", " 19\u00a0000 ", "19\u00a0000 Ft"],
+    ["huf", "19\u202f000", "19\u00a0000 Ft"],
+    ["huf", "19\u2009000", "19\u00a0000 Ft"],
+    ["huf", "1 000 000", "1\u00a0000\u00a0000 Ft"],
+    ["huf", "19,000", null],
+    ["huf", "19.000", null],
+    ["jpy", "19 000", "¥19\u00a0000"],
+    ["jpy", "19\u202f000", "¥19\u00a0000"],
+    ["jpy", "9999", "¥9999"],
+    ["jpy", "19,000", null],
+    ["jpy", "12.5", null],
+    ["eur", "12,50", "12.50 €"],
+    ["eur", "12.50", "12.50 €"],
+    ["eur", "12.5", "12.50 €"],
+    ["eur", "1 234,50", "1234.50 €"],
+    ["eur", "10 000", "10\u00a0000 €"],
+    ["eur", "1,234.50", null],
+    ["eur", "1,000", null],
+    ["eur", "1.000", null],
+    ["eur", "12,", null],
+    ["eur", "5 €", null],
+    ["eur", "1e3", null],
+    ["eur", "-5", null],
+    ["eur", "abc", null],
+  ])("are read as people write them, or not at all: %s %j", (currency, typed, read) => {
+    const p = page({ ...all, currency });
     p.choose("revolut");
-    p.amount.value = "19000";
+    p.amount.value = typed;
     p.amount.input();
-    expect(p.cta.textContent).toBe("Tip 19000 Ft with Revolut →");
+    expect(p.cta.textContent).toBe(read ? `Tip ${read} with Revolut →` : "Tip with Revolut →");
+    if (read) return;
+    p.cta.click();
+    expect(p.error.textContent).toBe(UNREADABLE);
   });
 
   describe("on the card button", () => {
@@ -317,6 +349,38 @@ describe("the suggested amounts", () => {
       expect(p.cta.textContent).toBe("Pay 18 Kč with card →");
       await p.pay();
       expect(p.opened).toEqual([URL, `${URL}?prefilled_amount=1800`]);
+    });
+
+    // Above these Stripe leaves its field empty: 90,000 kr, 30,000 ₪ and, in
+    // forint, just under 1,000,000.
+    it.each([
+      ["eur", "9000", "9000 €", "9001"],
+      ["sek", "80000", "80\u00a0000 kr", "80001"],
+      ["ils", "20000", "₪20\u00a0000", "20001"],
+      ["huf", "900000", "900\u00a0000 Ft", "900001"],
+      ["jpy", "900000", "¥900\u00a0000", "900001"],
+    ])("are not promised where Stripe may drop them: %s", async (currency, most, shown, more) => {
+      const p = card(currency, [2000, 5000, 10_000], { url: URL, currency });
+      for (const typed of [most, more]) {
+        p.amount.value = typed;
+        p.amount.input();
+        expect(p.cta.textContent).toBe(typed === most ? `Pay ${shown} with card →` : "Pay with card →");
+        await p.pay();
+      }
+      const minor = Number(most) * (currency === "jpy" ? 1 : 100);
+      expect(p.opened).toEqual([`${URL}?prefilled_amount=${minor}`, URL]);
+    });
+
+    it("stop a fan whose amount cannot be read, but not one who left it empty", async () => {
+      const p = card("huf", [80_000, 200_000, 400_000], { url: URL, currency: "huf" });
+      p.amount.value = "19,000";
+      p.amount.input();
+      await p.pay();
+      expect(p.opened).toEqual([]);
+      expect(p.error.textContent).toBe(UNREADABLE);
+      p.amount.value = "";
+      await p.pay();
+      expect(p.opened).toEqual([URL]);
     });
 
     it("are not promised in a currency whose minimum is not known", () => {
@@ -529,6 +593,12 @@ describe("renderTipPage: song requests", () => {
       openLive(),
     );
     expect(noSongLinks).not.toContain(stripeRadio);
+  });
+
+  it("puts spaces into a long amount, as the script does", () => {
+    const live = openLive({ currency: "huf", songs: { s1: { t: 123_456_700, c: 3, s: "q" } } });
+    expect(renderTipPage({ ...profile, currency: "huf" }, "sitekey", hostileConfig, live))
+      .toContain("1\u00a0234\u00a0567 Ft · 3 fans");
   });
 
   it("shows the live standing with the symbol, and mutes played/skipped songs under a badge", () => {

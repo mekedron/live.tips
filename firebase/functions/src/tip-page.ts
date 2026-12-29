@@ -28,8 +28,10 @@ const INLINE_SCRIPT = `(function () {
     var v = minor / p.factor;
     return p.factor === 1 || v === Math.round(v) ? String(v) : v.toFixed(2);
   }
+  // Spaces make a long amount readable, and do not break the line.
   function money(minor, p) {
     var num = plain(minor, p);
+    if (minor / p.factor >= 10000) num = num.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '\\u00a0');
     return p.symLeads ? p.sym + num : num + ' ' + p.sym;
   }
 
@@ -177,20 +179,35 @@ const INLINE_SCRIPT = `(function () {
   if (tabReq) tabReq.addEventListener('click', function () { setFlow('request'); });
 
   // -------------------------------------------------------------- tip step
-  function parseAmount() {
-    if (!current) return null;
-    var a = Math.round(parseFloat((amountEl.value || '').replace(',', '.')) * current.factor);
-    if (!isFinite(a) || a < current.min || a > current.max) return null;
-    return a;
+  // What the field says, in minor units: null when it is empty, NaN when it
+  // cannot be read. '19,000' is refused, not taken for 19. The app has the same
+  // rule (suggested_amounts.dart, SuggestedAmounts.parse).
+  function readAmount() {
+    var text = amountEl.value.replace(/\\s/g, '');
+    if (!text) return null;
+    var readable = current.factor === 1 ? /^\\d+$/ : /^\\d+([.,]\\d{1,2})?$/;
+    return readable.test(text) ? Math.round(parseFloat(text.replace(',', '.')) * current.factor) : NaN;
   }
-  function amountHint() {
+  // The amount of the tip. Null when there is none that can be sent, and
+  // amountProblem() says why.
+  function parseAmount() {
+    var a = current ? readAmount() : null;
+    return a !== null && a >= current.min && a <= current.max ? a : null;
+  }
+  function amountProblem() {
+    if (isNaN(readAmount())) return 'Please type a plain number, without a comma or a dot for thousands, like 2000.';
     return 'Please enter an amount from ' + money(current.min, current) + ' to ' + money(current.max, current) + '.';
+  }
+  function refuseAmount() {
+    tipErrEl.textContent = amountProblem();
+    show(tipErrEl);
+    amountEl.focus();
   }
   // What Stripe is asked to fill in. Null when the link takes another currency
   // or Stripe would drop the amount: the button must not promise it then.
   function cardAmount() {
     var a = parseAmount();
-    return a !== null && current.cardMin !== null && a >= current.cardMin ? a : null;
+    return a !== null && current.cardRange && a >= current.cardRange[0] && a <= current.cardRange[1] ? a : null;
   }
   function sizeAmount() {
     var len = amountEl.value.length || String(amountEl.placeholder).length || 1;
@@ -207,6 +224,13 @@ const INLINE_SCRIPT = `(function () {
       ? 'Tip ' + money(a, current) + ' with ' + currentLabel + ' →'
       : 'Tip with ' + currentLabel + ' →';
   }
+  // The fan typed the amount or tapped a button for it.
+  function amountChanged() {
+    amountChosen = true;
+    hide(tipErrEl); // it was about the amount before
+    sizeAmount();
+    updateCta();
+  }
   function applySymbol(p) {
     if (p.symLeads) { symPre.textContent = p.sym; show(symPre); hide(symPost); }
     else { symPost.textContent = p.sym; show(symPost); hide(symPre); }
@@ -218,21 +242,30 @@ const INLINE_SCRIPT = `(function () {
       b.type = 'button';
       b.className = 'chip';
       b.textContent = money(c, p);
-      b.addEventListener('click', function () { amountChosen = true; amountEl.value = plain(c, p); sizeAmount(); updateCta(); });
+      b.addEventListener('click', function () { amountEl.value = plain(c, p); amountChanged(); });
       chipsEl.appendChild(b);
     });
     var other = document.createElement('button');
     other.type = 'button';
     other.className = 'chip other';
     other.textContent = 'Other';
-    other.addEventListener('click', function () { amountChosen = true; amountEl.value = ''; sizeAmount(); amountEl.focus(); updateCta(); });
+    other.addEventListener('click', function () { amountEl.value = ''; amountChanged(); amountEl.focus(); });
     chipsEl.appendChild(other);
   }
   function selectMethod(btn) {
+    var code = current && current.code;
     switchMethod(btn);
-    // Pre-fill the middle preset so the amount is a real value from the start.
-    amountEl.value = plain(current.chips[1], current);
-    amountChosen = false;
+    // The amount stays, but never as the same number of another currency. The
+    // middle preset is there from the start, so that it is a real value.
+    if (code !== current.code) {
+      var usual = current.chips[1];
+      amountEl.value = plain(usual, current);
+      amountChosen = false;
+      if (code) {
+        tipErrEl.textContent = 'You now pay in ' + current.code + '. The amount changed to ' + money(usual, current) + '.';
+        show(tipErrEl);
+      }
+    }
     paintMethod();
   }
   function switchMethod(btn) {
@@ -383,10 +416,12 @@ const INLINE_SCRIPT = `(function () {
     });
     var firstMethod = methodListEl.querySelector('.method');
     if (firstMethod) selectMethod(firstMethod);
-    amountEl.addEventListener('input', function () { amountChosen = true; sizeAmount(); updateCta(); });
+    amountEl.addEventListener('input', amountChanged);
     ctaEl.addEventListener('click', function () {
       if (unread()) return;
       hide(tipErrEl);
+      // An empty field may go to Stripe, which asks for the amount.
+      if (isCard ? isNaN(readAmount()) : parseAmount() === null) { refuseAmount(); return; }
       if (isCard) {
         var promised = cardAmount();
         payByCard(ctaEl, tipErrEl, updateCta, function () {
@@ -396,12 +431,6 @@ const INLINE_SCRIPT = `(function () {
           var a = cardAmount();
           return current.href + (a !== null ? '?prefilled_amount=' + a : '');
         });
-        return;
-      }
-      if (parseAmount() === null) {
-        tipErrEl.textContent = amountHint();
-        show(tipErrEl);
-        amountEl.focus();
         return;
       }
       mode = 'tip';
@@ -434,7 +463,7 @@ const INLINE_SCRIPT = `(function () {
         body.shownCurrency = req.currency.toLowerCase();
       } else {
         var a = parseAmount();
-        if (a === null) { errEl.textContent = amountHint(); show(errEl); return; }
+        if (a === null) { errEl.textContent = amountProblem(); show(errEl); return; }
         body.amountMinor = a;
         body.shownCurrency = current.code.toLowerCase();
       }
@@ -1035,29 +1064,37 @@ function pricing(currency: string, own?: SuggestedAmounts | null) {
 type Pricing = ReturnType<typeof pricing>;
 
 /**
- * The smallest amounts, in minor units, that Stripe fills in on a card link.
+ * The smallest and the largest amount, in minor units, that the card button
+ * names and Stripe fills in. A currency that is not here gets no amount.
  *
- * Stripe ignores an amount below its minimum charge
+ * Smallest: Stripe ignores an amount below its minimum charge
  * (https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts), and
  * a charge that is converted for the payout has to reach the minimum of the
  * PAYOUT currency. This page does not know that one, so each value is at least
  * the documented minimum and worth about 0.65 € or more, which is above the
- * minimum of every payout currency in Stripe's list. A currency that is not
- * here gets no amount.
+ * minimum of every payout currency in Stripe's list.
+ *
+ * Largest: above a maximum per currency, a round number near 10,000 USD, Stripe
+ * leaves its field empty. It is not documented and may follow the exchange
+ * rate, so each value is one round step below what Stripe took when measured:
+ * 80,000 kr where it took 90,000. Forint and rupees stop below 1,000,000.
  */
-const CARD_MIN: Record<string, number> = {
-  eur: 100, usd: 100, gbp: 100, chf: 100, sgd: 100,
-  cad: 150, aud: 150, nzd: 150,
-  pln: 300, ils: 300, aed: 300, ron: 400, brl: 500, dkk: 500,
-  hkd: 700, sek: 800, nok: 900, mxn: 1500, czk: 1800, inr: 7000, huf: 25_000,
-  jpy: 120,
+const CARD_RANGE: Record<string, [number, number]> = {
+  eur: [100, 900_000], usd: [100, 900_000], gbp: [100, 900_000], chf: [100, 900_000], sgd: [100, 900_000],
+  cad: [150, 900_000], aud: [150, 900_000], nzd: [150, 900_000],
+  pln: [300, 3_000_000], ron: [400, 3_000_000], brl: [500, 3_000_000],
+  ils: [300, 2_000_000], aed: [300, 2_000_000],
+  dkk: [500, 5_000_000], hkd: [700, 6_000_000], sek: [800, 8_000_000], nok: [900, 8_000_000],
+  mxn: [1500, 10_000_000], czk: [1800, 10_000_000],
+  inr: [7000, 90_000_000], huf: [25_000, 90_000_000],
+  jpy: [120, 900_000],
 };
 
 /** Null: the card button works without an amount. Only a link known to take
  * the page's currency gets one, or 5 € would become 5 kr at Stripe. */
-function cardMin(profile: JarProfile, link: StripeLinkCurrency | undefined): number | null {
+function cardRange(profile: JarProfile, link: StripeLinkCurrency | undefined): [number, number] | null {
   const known = link !== undefined && link.url === profile.methods.stripeUrl && link.currency === profile.currency;
-  return known ? CARD_MIN[profile.currency] ?? null : null;
+  return known ? CARD_RANGE[profile.currency] ?? null : null;
 }
 
 /**
@@ -1070,9 +1107,10 @@ function formatMinor(minor: number, factor: number): string {
   return factor === 1 || Number.isInteger(v) ? String(v) : v.toFixed(2);
 }
 
-/** Minor units → a currency-marked string ("5 €", "£5", "500 ¥"). */
+/** Minor units → a currency-marked string ("5 €", "£5", "19 000 Ft"). */
 function moneyMinor(minor: number, p: Pricing): string {
-  const num = formatMinor(minor, p.factor);
+  let num = formatMinor(minor, p.factor);
+  if (minor / p.factor >= 10_000) num = num.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
   return p.symLeads ? `${p.sym}${num}` : `${num} ${p.sym}`;
 }
 
@@ -1137,7 +1175,7 @@ function methodRow(attr: "data-method" | "data-reqmethod", row: MethodRow, hidde
 const CARD_LABEL = "Card · Apple Pay · Google Pay";
 
 /** One way to send a tip: its price rules, its row and its link. */
-type MethodOffer = Pricing & Omit<MethodRow, "key"> & { href: string; cardMin?: number | null };
+type MethodOffer = Pricing & Omit<MethodRow, "key"> & { href: string; cardRange?: [number, number] | null };
 
 /** The songs on sale and how they can be paid. */
 interface RequestsOffer {
@@ -1185,7 +1223,7 @@ export function tipOffer(
   if (profile.methods.stripeUrl) {
     methods["card"] = {
       ...initial,
-      cardMin: cardMin(profile, context.stripeLink),
+      cardRange: cardRange(profile, context.stripeLink),
       name: "Card",
       label: CARD_LABEL,
       sub: "Opens the secure Stripe payment page",
