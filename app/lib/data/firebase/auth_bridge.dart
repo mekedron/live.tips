@@ -102,3 +102,8 @@ String newBridgeNonce() {
 /// and the running app dies with it — everything the return leg needs must be
 /// persisted before calling. Throws [UnsupportedError] elsewhere.
 Future<void> launchAuthBridge(Uri uri) => impl.launchAuthBridge(uri);
+
+/// Completes when the browser shows this page again after it had left it: the
+/// artist went back, and the running app was still in the browser's memory.
+/// Never completes when the page is loaded anew or the app is not on the web.
+Future<void> pageBroughtBack() => impl.pageBroughtBack();

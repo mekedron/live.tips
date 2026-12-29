@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_bridge.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
@@ -71,6 +75,8 @@ Future<
   AuthUser? nextUser,
   BridgeResponse? bridge,
   Object? launchError,
+  Future<void> Function()? broughtBack,
+  AccountSessions? sessions,
   PendingRedirect? pending,
   AccountsDirectory? directory,
 }) async {
@@ -97,6 +103,9 @@ Future<
       if (launchError != null) throw launchError;
       launched.add(uri);
     }),
+    if (broughtBack != null)
+      pageBroughtBackProvider.overrideWithValue(broughtBack),
+    if (sessions != null) accountSessionsProvider.overrideWithValue(sessions),
     // A link's outbound token, without Cloud Functions underneath.
     linkTokenMinterProvider.overrideWithValue(() async => 'token_guest_out'),
   ]);
@@ -444,6 +453,76 @@ void main() {
     expect(h.container.read(authControllerProvider).busy, isFalse);
     // Consumed, not retried: the record is gone whatever the message says.
     expect(h.local.readPendingRedirect(), isNull);
+  });
+
+  group('going back to an app that the browser kept in its memory', () {
+    late Completer<void> back;
+    late Map<String, String> slots;
+    late List<String> opened;
+    late List<String> closed;
+    setUp(() {
+      back = Completer();
+      slots = {};
+      opened = [];
+      closed = [];
+    });
+    AccountSessions sessions() => AccountSessions(
+          readSlots: () => slots,
+          saveSlots: (next) async => slots = Map.of(next),
+          openApp: (name) async {
+            opened.add(name);
+            return SessionHandles(auth: MockFirebaseAuth());
+          },
+          closeApp: (name) async => closed.add(name),
+        );
+
+    test('the buttons work again, and nothing of the attempt is left',
+        () async {
+      final h = await _harness(
+          sessions: sessions(), broughtBack: () => back.future);
+      final auth = h.container.read(authControllerProvider.notifier);
+      await auth.signInWithApple(origin: RedirectOrigin.onboarding);
+      expect(h.container.read(authControllerProvider).busy, isTrue);
+      expect(h.local.readPendingRedirect(), isNotNull);
+
+      back.complete();
+      await pumpEventQueue();
+      final state = h.container.read(authControllerProvider);
+      expect(state.busy, isFalse);
+      expect(state.error, isNull);
+      expect(h.local.readPendingRedirect(), isNull);
+      expect(closed, opened, reason: 'the place kept for the account is free');
+      expect(slots, isEmpty);
+      expect(h.container.read(accountsDirectoryProvider).accounts, hasLength(1));
+
+      // The next one leaves like the first.
+      back = Completer();
+      await auth.signInWithGoogle(origin: RedirectOrigin.onboarding);
+      expect(h.launched, hasLength(2));
+      expect(h.local.readPendingRedirect()!.provider, 'google');
+      expect(h.container.read(authControllerProvider).busy, isTrue);
+    });
+
+    test('a guest who wanted to link stays signed in', () async {
+      final h = await _harness(
+        user: _guest,
+        broughtBack: () => back.future,
+        directory: AccountsDirectory.initial()
+            .withAccount(_guestEntry)
+            .withActive('uid_guest'),
+      );
+      await h.container
+          .read(authControllerProvider.notifier)
+          .signInWithGoogle(link: true, origin: RedirectOrigin.settings);
+      back.complete();
+      await pumpEventQueue();
+      final state = h.container.read(authControllerProvider);
+      expect(state.busy, isFalse);
+      expect(state.user?.uid, 'uid_guest');
+      expect(h.container.read(accountsDirectoryProvider).activeAccountId,
+          'uid_guest');
+      expect(h.local.readPendingRedirect(), isNull);
+    });
   });
 
   test('a sign-in that cannot even leave is an error, not a spinner',

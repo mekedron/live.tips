@@ -96,6 +96,11 @@ final bridgeResponseProvider = Provider<BridgeResponse?>((ref) => null);
 final bridgeLauncherProvider =
     Provider<Future<void> Function(Uri)>((ref) => launchAuthBridge);
 
+/// Completes when the page that left for the bridge is back without an answer,
+/// see [pageBroughtBack]. A seam: a test has no browser.
+final pageBroughtBackProvider =
+    Provider<Future<void> Function()>((ref) => pageBroughtBack);
+
 /// Mints the custom token a LINK carries to the bridge — the guest's own
 /// session, riding along so `linkWithRedirect` upgrades that uid instead of
 /// signing somebody new in. A seam so tests can script it without Cloud
@@ -499,6 +504,9 @@ class AuthController extends Notifier<AuthState> {
         nonce: nonce,
         linkToken: linkToken,
       ));
+      unawaited(ref
+          .read(pageBroughtBackProvider)()
+          .then((_) => _endDeparture(pending)));
       // The page is on its way out; the spinner rides along with it. If the
       // navigation somehow never happens, the record is still on disk and the
       // next boot clears it (a redirect with no response is "nothing happened").
@@ -512,6 +520,17 @@ class AuthController extends Notifier<AuthState> {
     } finally {
       _signingIn = false;
     }
+  }
+
+  /// The artist went back from the sign-in page, and the browser had kept this
+  /// app: it ends the sign-in like a cancelled one.
+  Future<void> _endDeparture(PendingSession? pending) async {
+    if (!ref.mounted) return;
+    final sessions = ref.read(accountSessionsProvider);
+    await ref.read(localStoreProvider).clearPendingRedirect();
+    // Only now: the next attempt writes its own note.
+    state = state.copyWith(busy: false);
+    if (pending != null) await sessions.abandon(pending);
   }
 
   /// The return leg of a web sign-in, consumed ONCE, early in startup (see
