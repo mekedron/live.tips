@@ -363,6 +363,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
             amountMinor: tipRequest.amountMinor,
             currency,
             name: tipRequest.name,
+            method: tipRequest.method,
             ...(tipRequest.songId !== undefined && tipRequest.songTitle !== undefined
               ? { songId: tipRequest.songId, songTitle: tipRequest.songTitle }
               : {}),

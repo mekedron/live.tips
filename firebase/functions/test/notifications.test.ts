@@ -204,6 +204,13 @@ describe("recordTipNotification: the write policy", () => {
     expect("songTitle" in anonymous).toBe(false);
   });
 
+  it("keeps the method of a tip we cannot check, and never the fan's message", async () => {
+    await recordTipNotification(
+      fakeDb as never, UID, BAND, tipInput({ method: "revolut", message: "Great set!" }), NOW,
+    );
+    expect(docs.get(`${NOTES}/relay_1`)).toEqual({ ...note(), method: "revolut" });
+  });
+
   it("songId makes it a songRequest; an empty songTitle stays off the wire", async () => {
     await recordTipNotification(
       fakeDb as never, UID, BAND,
@@ -242,13 +249,58 @@ describe("formatMinor: money in the reader's own conventions", () => {
   });
 });
 
+describe("what a notification says", () => {
+  async function shown(locale: string | undefined, overrides: Doc = {}): Promise<unknown> {
+    sendMock.mockClear();
+    deviceDocs = [device("dev_a", { fcmToken: "tok_a", ...(locale !== undefined ? { locale } : {}) })];
+    await sendTipPushHandler(evt(note(overrides)));
+    return (sendMock.mock.calls[0]![0] as Doc)["notification"];
+  }
+
+  it("a card tip: who and how much, and cents only where there are some", async () => {
+    expect(await shown("en")).toEqual({ title: "Ada tipped you €5" });
+    expect(await shown("en", { amountMinor: 550 })).toEqual({ title: "Ada tipped you €5.50" });
+    expect(await shown("en", { name: undefined })).toEqual({ title: "Someone tipped you €5" });
+  });
+
+  it.each([["revolut", "Revolut"], ["mobilepay", "MobilePay"], ["monzo", "Monzo"]])(
+    "%s: money we cannot see is not called a tip that arrived", async (method, app) => {
+      expect(await shown("en", { method })).toEqual({ title: `Ada sent €5 by ${app}`, body: `Check it in ${app}.` });
+      expect(await shown("en", { method, name: undefined })).toEqual({ title: `Someone sent €5 by ${app}`, body: `Check it in ${app}.` });
+      expect(await shown("en", { method, kind: "songRequest", songTitle: "Hallelujah" }))
+        .toEqual({ title: "Song request: Hallelujah", body: `From Ada, with €5. Check it in ${app}.` });
+    });
+
+  it("a song request without a name or a title", async () => {
+    expect(await shown("en", { kind: "songRequest", name: undefined })).toEqual({ title: "Song request", body: "With €5" });
+  });
+
+  it("a method nobody knows claims nothing", async () => {
+    expect(await shown("en", { method: "toString" })).toEqual({ title: "Ada tipped you €5" });
+  });
+
+  it("a fan's own words are never filled in", async () => {
+    expect(await shown("en", { name: "{amount} $&" })).toEqual({ title: "{amount} $& tipped you €5" });
+  });
+
+  it("the other languages keep today's notification as a whole", async () => {
+    for (const method of [undefined, "revolut"]) {
+      expect(await shown("fi", { method })).toEqual({ title: `Uusi tippi · ${formatMinor(500, "eur", "fi")}`, body: "Ada" });
+      expect(await shown("fi", { method, name: undefined }))
+        .toEqual({ title: `Uusi tippi · ${formatMinor(500, "eur", "fi")}`, body: "Joku jätti sinulle tipin" });
+      expect(await shown("fi", { method, kind: "songRequest", songTitle: "Hallelujah" }))
+        .toEqual({ title: `Kappaletoive · ${formatMinor(500, "eur", "fi")}`, body: "Hallelujah — Ada" });
+    }
+  });
+});
+
 describe("pushStrings: every device doc value resolves to SOME language", () => {
   it("exact code, regional tag, junk, and absent all answer", () => {
-    expect(pushStrings("de").newTip).toBe("Neues Trinkgeld");
-    expect(pushStrings("de-AT").newTip).toBe("Neues Trinkgeld");
-    expect(pushStrings("pt_BR").newTip).toBe("Nova gorjeta");
-    expect(pushStrings("xx").newTip).toBe("New tip");
-    expect(pushStrings(undefined).newTip).toBe("New tip");
+    expect(pushStrings("de").testTitle).toBe("Testbenachrichtigung");
+    expect(pushStrings("de-AT").testTitle).toBe("Testbenachrichtigung");
+    expect(pushStrings("pt_BR").testTitle).toBe("Notificação de teste");
+    expect(pushStrings("xx").testTitle).toBe("Notifications work");
+    expect(pushStrings(undefined).testTitle).toBe("Notifications work");
   });
 });
 
@@ -267,7 +319,7 @@ describe("sendTipPushHandler: the fan-out", () => {
     expect(sendMock).toHaveBeenCalledTimes(1);
     const msg = sendMock.mock.calls[0]![0] as Doc;
     expect(msg["tokens"]).toEqual(["tok_a"]);
-    expect(msg["notification"]).toEqual({ title: "New tip · €5.00", body: "Ada" });
+    expect(msg["notification"]).toEqual({ title: "Ada tipped you €5" });
   });
 
   it("intent beats capability: pushEnabled false silences a lingering token; absent means the old-world consent", async () => {
@@ -323,7 +375,7 @@ describe("sendTipPushHandler: the fan-out", () => {
 
     expect(sendMock).toHaveBeenCalledTimes(2);
     const titles = sendMock.mock.calls.map((c) => ((c[0] as Doc)["notification"] as Doc)["title"]);
-    expect(titles).toContain("New tip · €5.00");
+    expect(titles).toContain("Someone tipped you €5");
     expect(titles.some((t) => (t as string).startsWith("Neues Trinkgeld · "))).toBe(true);
     const german = sendMock.mock.calls.find((c) => (((c[0] as Doc)["notification"] as Doc)["title"] as string).startsWith("Neues"));
     expect((german![0] as Doc)["tokens"]).toEqual(["tok_b", "tok_c"]);
@@ -338,7 +390,7 @@ describe("sendTipPushHandler: the fan-out", () => {
 
     const link = `${NOTIFICATIONS_LINK}&account=${UID}&band=${BAND}`;
     const msg = sendMock.mock.calls[0]![0] as Doc;
-    expect(msg["notification"]).toEqual({ title: "Song request · €5.00", body: "Hallelujah — Ada" });
+    expect(msg["notification"]).toEqual({ title: "Song request: Hallelujah", body: "From Ada, with €5" });
     expect(msg["data"]).toEqual({ kind: "songRequest", bandId: BAND, tipId: "relay_1", link });
     const webpush = msg["webpush"] as Doc;
     expect((webpush["fcmOptions"] as Doc)["link"]).toBe(link);

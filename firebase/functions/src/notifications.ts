@@ -44,7 +44,7 @@ import type { CallableRequest } from "firebase-functions/v2/https";
 import { HttpsError } from "firebase-functions/v2/https";
 import { fcm } from "./fcm";
 import { dataObject, requireUid } from "./jars";
-import { pushStrings } from "./push-strings";
+import { pushStrings, pushText } from "./push-strings";
 import { bumpQuota, db, devicesCol, deviceRef } from "./store";
 import { isValidDeviceId, ZERO_DECIMAL } from "./validate";
 
@@ -95,7 +95,13 @@ export interface TipNotificationInput {
   /** Set on song-request tips (#64); presence decides the kind. */
   songId?: string;
   songTitle?: string;
+  /** How the fan paid, when we cannot see whether the money arrived. */
+  method?: UncheckedMethod;
 }
+
+/** The apps a fan pays in outside of Stripe, by the method on the tip. */
+const UNCHECKED_APPS = { revolut: "Revolut", mobilepay: "MobilePay", monzo: "Monzo" } as const;
+export type UncheckedMethod = keyof typeof UNCHECKED_APPS;
 
 /**
  * The feed write — for EVERY accepted tip, set running or not: whether a
@@ -121,6 +127,7 @@ export function recordTipNotification(
     currency: tip.currency,
     ...(tip.name !== "" ? { name: tip.name } : {}),
     ...(tip.songTitle !== undefined && tip.songTitle !== "" ? { songTitle: tip.songTitle } : {}),
+    ...(tip.method !== undefined ? { method: tip.method } : {}),
     createdAtMs: nowMs,
   };
   const ref = notificationRef(firestore, uid, tip.tipId);
@@ -137,11 +144,21 @@ export function recordTipNotification(
  * where minor IS major. Intl never gets to throw a push away — an unknown
  * locale or currency code falls back to a plain "5.00 EUR".
  */
-export function formatMinor(amountMinor: number, currency: string, locale: string | undefined): string {
+export function formatMinor(
+  amountMinor: number,
+  currency: string,
+  locale: string | undefined,
+  /** "€5", but "€5.50". */
+  short = false,
+): string {
   const major = ZERO_DECIMAL.has(currency) ? amountMinor : amountMinor / 100;
   const upper = currency.toUpperCase();
   try {
-    return new Intl.NumberFormat(locale ?? "en", { style: "currency", currency: upper }).format(major);
+    return new Intl.NumberFormat(locale ?? "en", {
+      style: "currency",
+      currency: upper,
+      ...(short ? { trailingZeroDisplay: "stripIfInteger" as const } : {}),
+    }).format(major);
   } catch {
     return `${major.toFixed(ZERO_DECIMAL.has(currency) ? 0 : 2)} ${upper}`;
   }
@@ -398,11 +415,18 @@ async function sendToGroup(
   const bandId = typeof note["bandId"] === "string" ? note["bandId"] : "";
   const tipId = typeof note["tipId"] === "string" ? note["tipId"] : "";
 
-  const amount = formatMinor(amountMinor, currency, locale);
-  const title = `${kind === "songRequest" ? strings.songRequest : strings.newTip} · ${amount}`;
-  const body = kind === "songRequest"
-    ? [songTitle, name].filter((s) => s !== "").join(" — ") || strings.someone
-    : (name !== "" ? name : strings.someone);
+  const method = note["method"];
+  // Absent on a card tip, and on what was stored before the field existed.
+  const app = typeof method === "string" && Object.hasOwn(UNCHECKED_APPS, method)
+    ? UNCHECKED_APPS[method as UncheckedMethod]
+    : undefined;
+  const { title, body } = pushText(strings, {
+    kind,
+    amount: formatMinor(amountMinor, currency, locale, !("newTip" in strings)),
+    name,
+    song: songTitle,
+    ...(app !== undefined ? { app } : {}),
+  });
   const link = notificationsLink(uid, bandId);
 
   const message: MulticastMessage = {
@@ -411,7 +435,7 @@ async function sendToGroup(
     // displays it from the service worker and handles click → link without
     // any handler code of ours in the SW (app/web/firebase-messaging-sw.js
     // stays a config-only shim).
-    notification: { title, body },
+    notification: { title, ...(body !== undefined ? { body } : {}) },
     data: { kind, bandId, tipId, link },
     webpush: {
       // A day, then let it go: a phone off overnight should catch up from

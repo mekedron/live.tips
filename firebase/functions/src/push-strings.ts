@@ -6,25 +6,61 @@
 /// doc next to the FCM token — so every device is pushed to in the language
 /// its screen already speaks, and two phones of one account can disagree.
 ///
-/// Three short strings per language, no more: the title labels for the two
-/// notification kinds, and the body used when a tip carries no name. Keys
-/// mirror app/assets/i18n/<code>.json's language set exactly (app_locale.dart
-/// is the authority on which codes exist); anything unknown falls back to
-/// English, same as the app's own missing-key rule.
+/// Two forms live side by side: whole sentences ([PushSentences]), and the
+/// labels ([PushLabels]) of the languages the sentences are not translated to
+/// yet. A language has all of one form, so that nobody reads half a sentence in
+/// English. Keys mirror app/assets/i18n/<code>.json's language set exactly
+/// (app_locale.dart is the authority on which codes exist); anything unknown
+/// falls back to English, same as the app's own missing-key rule.
 
-export interface PushStrings {
+export interface PushTestStrings {
+  /** The settings page's "Send test notification" pair. */
+  testTitle: string;
+  testBody: string;
+}
+
+/** What a card tip, a tip we cannot check and a song request say. */
+export interface PushSentences extends PushTestStrings {
+  /** Title of a tip: {name}, {amount}. */
+  tipped: string;
+  someoneTipped: string;
+  /** Title of a tip whose money we cannot see: {name}, {amount}, {app}. */
+  sent: string;
+  someoneSent: string;
+  /** What to do about such a tip: {app}. */
+  check: string;
+  /** Title of a song request: {song}. */
+  songRequest: string;
+  songRequestUntitled: string;
+  /** Text of a song request: {name}, {amount}. */
+  from: string;
+  fromSomeone: string;
+}
+
+export interface PushLabels extends PushTestStrings {
   /** Title label of a plain tip: "New tip · €5.00". */
   newTip: string;
   /** Title label of a song-request tip (#64): "Song request · €5.00". */
   songRequest: string;
   /** Body when the fan left no name. */
   someone: string;
-  /** The settings page's "Send test notification" pair. */
-  testTitle: string;
-  testBody: string;
 }
 
-const EN: PushStrings = { newTip: "New tip", songRequest: "Song request", someone: "Someone left you a tip", testTitle: "Test notification", testBody: "If you can read this, tips will reach this device." };
+export type PushStrings = PushSentences | PushLabels;
+
+const EN: PushSentences = {
+  tipped: "{name} tipped you {amount}",
+  someoneTipped: "Someone tipped you {amount}",
+  sent: "{name} sent {amount} by {app}",
+  someoneSent: "Someone sent {amount} by {app}",
+  check: "Check it in {app}.",
+  songRequest: "Song request: {song}",
+  songRequestUntitled: "Song request",
+  from: "From {name}, with {amount}",
+  fromSomeone: "With {amount}",
+  testTitle: "Notifications work",
+  testBody: "You will hear about tips on this phone.",
+};
 
 const STRINGS: Record<string, PushStrings> = {
   en: EN,
@@ -59,4 +95,45 @@ export function pushStrings(locale: string | undefined): PushStrings {
   const exact = STRINGS[locale];
   if (exact !== undefined) return exact;
   return STRINGS[(locale.split(/[-_]/)[0] ?? "").toLowerCase()] ?? EN;
+}
+
+/** What a notification is about, ready to be put into the words. */
+export interface PushTip {
+  kind: "tip" | "songRequest";
+  /** As [locale] writes it. */
+  amount: string;
+  /** Possibly "", like the song. */
+  name: string;
+  song: string;
+  /** The app that has the money, when we cannot see whether it arrived. */
+  app?: string;
+}
+
+/** Fills {name} and the like in, in one pass: a fan can be called "{amount}". */
+function fill(text: string, values: Record<string, string>): string {
+  return text.replace(/\{(\w+)\}/g, (hole, key: string) => values[key] ?? hole);
+}
+
+/** The title and, where there is more to say, the text under it. */
+export function pushText(strings: PushStrings, tip: PushTip): { title: string; body?: string } {
+  const { kind, amount, name, song, app } = tip;
+  if ("newTip" in strings) {
+    return {
+      title: `${kind === "songRequest" ? strings.songRequest : strings.newTip} · ${amount}`,
+      body: (kind === "songRequest" ? [song, name].filter((s) => s !== "").join(" — ") : name) || strings.someone,
+    };
+  }
+  const values = { name, amount, song, ...(app !== undefined ? { app } : {}) };
+  const check = app !== undefined ? fill(strings.check, values) : undefined;
+  if (kind === "songRequest") {
+    const from = fill(name !== "" ? strings.from : strings.fromSomeone, values);
+    return {
+      title: fill(song !== "" ? strings.songRequest : strings.songRequestUntitled, values),
+      body: check !== undefined ? `${from}. ${check}` : from,
+    };
+  }
+  const title = app !== undefined
+    ? (name !== "" ? strings.sent : strings.someoneSent)
+    : (name !== "" ? strings.tipped : strings.someoneTipped);
+  return { title: fill(title, values), ...(check !== undefined ? { body: check } : {}) };
 }
