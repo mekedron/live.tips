@@ -31,6 +31,7 @@ import '../first_start/start_flow.dart';
 import '../first_start/start_widgets.dart';
 import '../save/save_cards.dart';
 import '../save/save_profile.dart';
+import '../save/saved_profiles_screen.dart';
 import '../stripe/stripe_connected_view.dart';
 import '../stripe/stripe_key_form.dart';
 import '../stripe/stripe_widgets.dart';
@@ -130,6 +131,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen>
 
   Completer<void>? _pausing;
   bool _newCode = false;
+  bool _oldLinkOff = false;
   StripeConnected? _connected;
 
   late final StripeKeyController _keys;
@@ -207,8 +209,14 @@ class _CardsScreenState extends ConsumerState<CardsScreen>
   /// does, as long as nothing covers this page.
   void _tellWaiting() => WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _wait.set(_step == _Step.saving &&
-            (ModalRoute.of(context)?.isCurrent ?? false));
+        final waits = _step == _Step.saving &&
+            (ModalRoute.of(context)?.isCurrent ?? false);
+        _wait.set(waits);
+        // [ProfileSaveHost] asks only when Home is in sight.
+        if (waits &&
+            ref.read(profileSaveProvider)?.phase == SavePhase.asking) {
+          Navigator.of(context).push(savedProfilesRoute());
+        }
       });
 
   void _lookAtSaving() {
@@ -322,12 +330,15 @@ class _CardsScreenState extends ConsumerState<CardsScreen>
 
   /// Connects [_key]. What passes is tried again, without a word for the first
   /// times. Without the internet it goes on for as long as the page is open.
+  ///
+  /// [acceptsTerms] only from a page that shows the line about them.
   Future<void> _connect({bool acceptsTerms = false}) async {
     final key = _key;
     if (key == null) return;
     final s = context.s;
     final hadWay = ref.read(appStateProvider).connected;
     final codeBefore = ref.read(appStateProvider).activeQrUrl;
+    final linkBefore = ref.read(appStateProvider).tipJar?.paymentLinkId;
     _go(_Step.connecting);
     var failures = 0;
     while (true) {
@@ -341,6 +352,9 @@ class _CardsScreenState extends ConsumerState<CardsScreen>
           oldKeyLive: result.oldKeyLive,
         );
         _newCode = codeBefore != null && after != codeBefore;
+        // What could not be switched off is on the list of what is left.
+        _oldLinkOff = !ref.read(localStoreProvider).readStripeLeftovers().any(
+            (kept) => kept.left.linkList.any((link) => link.id == linkBefore));
       });
       // Left, or on the way to Stripe for another key.
       if (!mounted || _key != key) return;
@@ -452,7 +466,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen>
       return;
     }
     _changesAccount = true;
-    await _connect(acceptsTerms: _acceptsTerms(watch: false));
+    await _connect();
   }
 
   // --- Leaving ---
@@ -539,7 +553,9 @@ class _CardsScreenState extends ConsumerState<CardsScreen>
         _ => false,
       },
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) _back();
+        if (!popped) return _back();
+        // The artist left. With another world open, the key is gone already.
+        if (_step == _Step.connecting && _key != null) unawaited(_trip.end());
       },
       child: switch (_step) {
         _Step.save => _savePage(context),
@@ -958,8 +974,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen>
             LtPrimaryButton(
               label: s.t('start.saving.retry'),
               icon: Icons.refresh_rounded,
-              onPressed: () => unawaited(
-                  _connect(acceptsTerms: _acceptsTerms(watch: false))),
+              onPressed: () => unawaited(_connect()),
             ),
             const SizedBox(height: 4),
             later,
@@ -996,7 +1011,10 @@ class _CardsScreenState extends ConsumerState<CardsScreen>
       heading: s.t('start.cards.done'),
       under: [
         StartLead(
-          s.t(_newCode ? 'start.cards.done_new_code' : 'start.cards.done_body'),
+          _newCode
+              ? '${s.t('start.cards.done_new_code')} '
+                  '${s.t(_oldLinkOff ? 'start.cards.done_old_off' : 'start.cards.done_old_on')}'
+              : s.t('start.cards.done_body'),
           centered: true,
         ),
         if (_connected case final connected?) StripeOldKey(connected: connected),

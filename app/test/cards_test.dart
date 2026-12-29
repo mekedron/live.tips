@@ -16,13 +16,18 @@ import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/cards/cards_screen.dart';
 import 'package:live_tips/features/first_start/qr_ready_screen.dart';
+import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
+import 'package:live_tips/features/save/home_screen_step.dart';
+import 'package:live_tips/features/save/saved_profiles_screen.dart';
+import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/cards_trip.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/terms_notice.dart';
 import 'package:live_tips/state/stripe_leftovers.dart';
 
 import 'helpers.dart';
@@ -69,6 +74,7 @@ Future<_Phone> _start(
   bool redirects = false,
   String? terms,
   _Phone? restarts,
+  void Function()? onTipPage,
 }) async {
   _print ??= debugPrint;
   debugPrint = (message, {wrapWidth}) => _logged.add('$message');
@@ -83,8 +89,12 @@ Future<_Phone> _start(
   final also = [
     newFlowReleaseProvider.overrideWithValue(release),
     stageCapabilityProvider.overrideWithValue(false),
-    relayClientProvider.overrideWithValue(fakeRelayClient(
-        FakeCallables({'updateJarProfile': (_) => const {}}))),
+    relayClientProvider.overrideWithValue(fakeRelayClient(FakeCallables({
+      'updateJarProfile': (_) {
+        onTipPage?.call();
+        return const {};
+      },
+    }))),
     openPageProvider.overrideWithValue(opened.add),
     stripeReturnProvider.overrideWithValue(back),
     asksToPasteProvider.overrideWithValue(true),
@@ -197,6 +207,7 @@ Future<(StripeWorld, LocalStore, Map<String, String>, String)> _connected(
   }
   final secure = FakeSecureStore();
   await secure.writeApiKey(_band, _key);
+  if (page) await secure.writeRelaySecret(_band, 'secret');
   return (w, local, secure.values, link);
 }
 
@@ -351,6 +362,46 @@ void main() {
       await _end(tester);
     });
 
+    testWidgets('signed in: before the Home Screen step, also when the account '
+        'names its profiles late', (tester) async {
+      var phone = await _start(tester, signedIn: true);
+      phone.world.stripe.allow(_key);
+      await _open(tester);
+      await _tap(tester, 'Open Stripe');
+      await _end(tester);
+      final late = (await tester.runAsync(phone.world.bandData))!;
+      await tester.runAsync(() => phone.world.bandDoc().delete());
+      await phone.device.local.saveHomeScreenStepDue(true);
+      phone = await _start(tester, restarts: phone, signedIn: true);
+      expect(find.byType(HomeScreenStep), findsNothing);
+      await tester.runAsync(() => phone.world.bandDoc().set(late));
+      await _wait(tester);
+      expect(find.text('Now paste the key'), findsOneWidget);
+      phone.copied = _key;
+      await _tap(tester, 'Paste the key');
+      await _tap(tester, 'Later, go to Home');
+      expect(find.byType(HomeScreenStep), findsOneWidget,
+          reason: 'it only waited');
+      await _end(tester);
+    });
+
+    testWidgets('not when the app has the key and is about to finish',
+        (tester) async {
+      final phone = await _start(tester, signedIn: true);
+      phone.world.stripe.allow(_key);
+      phone.world.liveTips.unreachable = 'stripeHookActivate';
+      await _open(tester);
+      await _tap(tester, 'Open Stripe');
+      phone.copied = _key;
+      await _tap(tester, 'Paste the key');
+      expect(await phone.device.secure.readPendingKey(_band), _key);
+      await _end(tester);
+      final again = await _start(tester, restarts: phone, signedIn: true);
+      expect(find.byType(CardsScreen), findsNothing);
+      again.world.liveTips.unreachable = null;
+      await _end(tester);
+    });
+
     testWidgets('not after half an hour', (tester) async {
       final phone = await away(tester);
       await phone.device.local.saveStripeTrip(
@@ -404,6 +455,64 @@ void main() {
       expect(await phone.device.secure.readApiKey('acc_luna'), isNull);
       await _end(tester);
     });
+  });
+
+  for (final signedIn in [false, true]) {
+    testWidgets(
+        '"Back" while it connects${signedIn ? ', signed in' : ''}: '
+        'nothing asks for the key again', (tester) async {
+      final phone = await _start(tester, signedIn: signedIn);
+      phone.world.stripe.allow(_key);
+      final answer = Completer<void>();
+      await _open(tester);
+      if (!signedIn) await _tap(tester, 'Not now');
+      await _tap(tester, 'Open Stripe');
+      phone.world.stripe.slow = (_, _) => answer.future;
+      phone.copied = _key;
+      await _tap(tester, 'Paste the key');
+      expect(find.text('Connecting to Stripe…'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await _wait(tester);
+      expect(find.byType(CardsScreen), findsNothing);
+      expect(phone.device.local.readStripeTrip(), isNull);
+      answer.complete();
+      await _wait(tester, 4);
+      expect(phone.app.hasStripe, isTrue);
+      expect(find.byType(CardsScreen), findsNothing);
+      await _end(tester);
+    });
+
+    testWidgets(
+        'the saved key ends the trip${signedIn ? ', signed in' : ''}, '
+        'also when nothing after it happens', (tester) async {
+      final phone = await _start(tester, signedIn: signedIn);
+      phone.world.stripe.allow(_key);
+      await _open(tester);
+      if (!signedIn) await _tap(tester, 'Not now');
+      await _tap(tester, 'Open Stripe');
+      await _end(tester);
+      expect(phone.device.local.readStripeTrip(), isNotNull);
+      await tester.runAsync(() => signedIn
+          ? phone.device.stripe.connect(_key, draft: StripeDevice.draft)
+          : phone.device.stripe.connectHere(_key, draft: StripeDevice.draft));
+      expect(phone.device.local.readStripeTrip(), isNull);
+    });
+  }
+
+  testWidgets('the sign-in has a profile: the page asks, and never only spins',
+      (tester) async {
+    final w = StripeWorld();
+    await tester.runAsync(() => w.addBand(id: 'acc_luna', name: 'Luna'));
+    await _start(tester, world: w);
+    await _open(tester);
+    await _tap(tester, 'Sign in with Google');
+    expect(find.byType(SavedProfilesScreen), findsOneWidget);
+    // As after "no internet", which the artist closed.
+    Navigator.of(tester.element(find.byType(SavedProfilesScreen))).pop();
+    await _wait(tester);
+    expect(find.byType(SavedProfilesScreen), findsOneWidget);
+    expect(_says('You already have'), findsWidgets);
+    await _end(tester);
   });
 
   testWidgets('another profile opens: the page goes, and takes no key along',
@@ -629,7 +738,8 @@ void main() {
       expect(w.stripe.links.keys, [link]);
       await _tap(tester, 'Use this Stripe account from now on');
       await _tap(tester, 'Change account');
-      expect(_says('You have a new QR code'), findsOneWidget);
+      expect(_says('Please print the new one. The old one takes no more cards.'),
+          findsOneWidget);
       expect(await phone.device.secure.readApiKey(_band), _next);
       expect(w.stripe.links[link]!['active'], isFalse);
       expect(phone.app.tipJar!.paymentLinkId, isNot(link));
@@ -654,6 +764,51 @@ void main() {
       await _tap(tester, 'Change account');
       expect(phone.app.tipJar!.paymentLinkId, isNot(link));
       expect(local.readStripeLeftovers().single.id, link);
+      expect(
+          _says('Please print the new one. The old one may still take cards '
+              'for your old Stripe account.'),
+          findsOneWidget);
+      await _end(tester);
+    });
+
+    testWidgets('of another account notes the old link before our server '
+        'answers', (tester) async {
+      final (w, local, stored, link) = await _connected(tester, page: true);
+      w.stripe.allow(_next, account: 'B');
+      final noted = <String>[];
+      final phone = await _start(tester,
+          world: w,
+          local: local,
+          stored: stored,
+          onTipPage: () => noted
+              .addAll(local.readStripeLeftovers().map((kept) => kept.id)));
+      await _open(tester, paste: true);
+      phone.copied = _next;
+      await _tap(tester, 'Paste the key');
+      await _tap(tester, 'Use this Stripe account from now on');
+      await _tap(tester, 'Change account');
+      expect(phone.app.tipJar!.paymentLinkId, isNot(link));
+      expect(noted, contains(link));
+      expect(local.readStripeLeftovers(), isEmpty);
+      await _end(tester);
+    });
+
+    testWidgets('from Settings: the new QR code leads Home', (tester) async {
+      final (w, local, stored, _) = await _connected(tester);
+      w.stripe.allow(_next, account: 'B');
+      final phone =
+          await _start(tester, world: w, local: local, stored: stored);
+      await _tap(tester, 'Settings');
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      await _open(tester, paste: true);
+      phone.copied = _next;
+      await _tap(tester, 'Paste the key');
+      await _tap(tester, 'Use this Stripe account from now on');
+      await _tap(tester, 'Change account');
+      await _tap(tester, 'Show my new QR code');
+      await _tap(tester, 'Later, go to Home');
+      expect(find.byType(SettingsScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
       await _end(tester);
     });
 
@@ -686,6 +841,63 @@ void main() {
     phone.copied = _key;
     await _tap(tester, 'Paste the key');
     expect(find.byType(QrReadyScreen), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('"Try again" accepts no terms: that page does not show the line',
+      (tester) async {
+    final phone = await _start(tester, signedIn: true);
+    phone.world.stripe
+      ..allow(_key)
+      ..outage = true;
+    await _open(tester, paste: true);
+    phone.copied = _key;
+    await _tap(tester, 'Paste the key');
+    await _wait(tester, 6);
+    final account = phone.world.db.doc('users/${StripeWorld.uid}');
+    await tester.runAsync(() => account.update({
+          'termsAcceptance': {'version': '2020-01-01'},
+        }));
+    phone.device.container.invalidate(termsAcceptedProvider);
+    await _wait(tester);
+    phone.world.stripe.outage = false;
+    await _tap(tester, 'Try again');
+    expect(find.text('One more tap'), findsOneWidget);
+    expect(_says('By continuing you accept'), findsOneWidget);
+    expect(
+        ((await tester.runAsync(account.get))!.data()!['termsAcceptance']
+            as Map)['version'],
+        '2020-01-01');
+    await _tap(tester, 'Connect');
+    expect(find.byType(QrReadyScreen), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets("Stripe's own buttons look like buttons", (tester) async {
+    await _start(tester, signedIn: true);
+    await _open(tester);
+    expect(find.text('Create key'), findsOneWidget);
+    expect(find.text('Copy and close'), findsOneWidget);
+    expect(_says('['), findsNothing);
+    await _end(tester);
+  });
+
+  testWidgets('no new key while Stripe is being disconnected', (tester) async {
+    final (w, local, stored, _) = await _connected(tester);
+    await _start(tester, world: w, local: local, stored: stored);
+    unawaited(Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+        MaterialPageRoute<void>(builder: (_) => const StripeKeyScreen())));
+    await _wait(tester);
+    final answer = Completer<void>();
+    w.stripe.onRequest = (_) => answer.future;
+    await _tap(tester, 'Disconnect Stripe');
+    await _tap(tester, 'Disconnect');
+    expect(find.byType(StripeKeyScreen), findsOneWidget);
+    await tester.tap(find.text('Create a new key'));
+    await _wait(tester);
+    expect(find.byType(CardsScreen), findsNothing);
+    answer.complete();
+    await _wait(tester);
     await _end(tester);
   });
 

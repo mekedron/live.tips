@@ -86,6 +86,8 @@ class _CardsHostState extends ConsumerState<CardsHost>
     if (!app.accounts.any((band) => band.id == bandId)) return;
     _opening = true;
     try {
+      // The app has the key already and is about to finish with it.
+      if (await _hasKey(bandId) || !mounted) return;
       // The key is for the profile the artist went for.
       if (app.accountId != bandId) {
         await ref.read(appStateProvider.notifier).switchAccount(bandId);
@@ -99,6 +101,14 @@ class _CardsHostState extends ConsumerState<CardsHost>
       unawaited(Navigator.of(context).push(cardsRoute(paste: true)));
     } finally {
       _opening = false;
+    }
+  }
+
+  Future<bool> _hasKey(String bandId) async {
+    try {
+      return await ref.read(secureStoreProvider).readPendingKey(bandId) != null;
+    } catch (_) {
+      return false;
     }
   }
 

@@ -64,6 +64,8 @@ class StripeTrip {
       .read(localStoreProvider)
       .saveStripeTrip(bandId, DateTime.now().millisecondsSinceEpoch);
 
+  /// The artist does something else now. A saved key ends it as well, see
+  /// [LocalStore.endStripeTripOf].
   Future<void> end() => _ref.read(localStoreProvider).clearStripeTrip();
 
   /// The profile the artist is still at Stripe for, or null.

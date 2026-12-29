@@ -21,6 +21,7 @@ import '../../widgets/qr_card.dart';
 import '../live/live_screen.dart';
 import '../onboarding/onboarding_done_screen.dart';
 import '../poster/poster_screen.dart';
+import '../shell/app_shell.dart';
 import 'start_flow.dart';
 import 'start_widgets.dart';
 
@@ -83,6 +84,8 @@ class _QrReadyScreenState extends ConsumerState<QrReadyScreen> {
     if (_step == _Step.making || _step == _Step.ready) {
       ref.read(onboardingDraftProvider.notifier).clear();
     }
+    // The artist may have come from Settings.
+    ref.read(shellTabRequestProvider.notifier).request(ShellTab.home);
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 

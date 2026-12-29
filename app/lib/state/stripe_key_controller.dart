@@ -202,6 +202,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final bandId = ref.read(appStateProvider).accountId;
     final notifier = ref.read(appStateProvider.notifier);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    final local = ref.read(localStoreProvider);
     return _inTurn(() async {
       if (data is FirestoreRepository || !notifier.hasBand(data, bandId)) {
         throw const BandGone();
@@ -254,6 +255,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             await requests.activatePaymentLink(old.paymentLinkId);
           }
           await notifier.connect(data, bandId, key);
+          await local.endStripeTripOf(bandId);
           if (!notifier.hasBand(data, bandId)) throw const BandGone();
           await leftovers.closeDisconnect(null, bandId);
           _showOffTipLinks();
@@ -271,6 +273,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         try {
           if (!notifier.hasBand(data, bandId)) throw const BandGone();
           await notifier.connect(data, bandId, key);
+          await local.endStripeTripOf(bandId);
           if (!await notifier.setTipJar(data, bandId, jar)) {
             throw const BandGone();
           }
@@ -281,22 +284,28 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           }
           rethrow;
         }
-        await leftovers.closeDisconnect(null, bandId);
-        // The tip page follows before the old link goes.
-        await _pointTipPageAt(data, bandId, jar);
-        if (cleanUp != null) {
-          await _dropSongLinks(data, bandId, cleanUp.linkIds);
-          if (cleanUp.all.isEmpty) {
-            cleanUp.requests?.close();
-          } else {
-            // Kept first: the app may be closed before Stripe has answered.
-            final kept = KeptLeftovers(cleanUp.id, cleanUp.all, uid: null);
-            await leftovers.hold(kept);
-            await leftovers.settled(KeptLeftovers(
-                cleanUp.id, await cleanUp.runAfterwards(),
-                uid: null));
-            await leftovers.release(kept);
+        // Kept first: the app may be closed before our server or Stripe has
+        // answered.
+        final kept = cleanUp == null || cleanUp.all.isEmpty
+            ? null
+            : KeptLeftovers(cleanUp.id, cleanUp.all, uid: null);
+        if (kept != null) await leftovers.hold(kept);
+        try {
+          await leftovers.closeDisconnect(null, bandId);
+          // The tip page follows before the old link goes.
+          await _pointTipPageAt(data, bandId, jar);
+          if (cleanUp != null) {
+            await _dropSongLinks(data, bandId, cleanUp.linkIds);
           }
+          if (kept == null) {
+            cleanUp?.requests?.close();
+          } else {
+            await leftovers.settled(KeptLeftovers(
+                kept.id, await cleanUp!.runAfterwards(),
+                uid: null));
+          }
+        } finally {
+          if (kept != null) await leftovers.release(kept);
         }
         // After this turn: the artist waits for the connect, not for the songs.
         unawaited(_makeSongLinks(data, bandId));

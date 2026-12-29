@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/online.dart';
 import '../../state/auth_providers.dart';
+import '../../state/cards_trip.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
 import '../../state/profile_save.dart';
@@ -92,6 +93,9 @@ class _ProfileSaveHostState extends ConsumerState<ProfileSaveHost>
         if (ref.read(profileSaveProvider)?.phase == SavePhase.asking) {
           Navigator.of(context).push(savedProfilesRoute());
         } else if (ref.read(homeScreenStepProvider) &&
+            // Back from Stripe, the key comes first ([CardsHost]). An account
+            // names its profiles only some time after the start.
+            ref.read(stripeTripProvider).bandId == null &&
             ref.read(artistKindProvider) == ArtistKind.signedIn) {
           unawaited(ref.read(homeScreenStepProvider.notifier).shown());
           openHomeScreenStep(context);

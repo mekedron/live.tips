@@ -505,6 +505,7 @@ class StripeConnector {
         stillHere() && await repo.readPendingKey(bandId) == key;
     if (await wanted()) {
       await repo.writeApiKey(bandId, key);
+      await local.endStripeTripOf(bandId);
       if (await wanted()) return;
     }
     await repo.deleteApiKey(bandId);

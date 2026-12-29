@@ -306,7 +306,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
             ],
           ],
           if (newFlow)
-            const NewKeyButton()
+            NewKeyButton(enabled: !_busy)
           else ...[
             const StripeCreateKeyCard(webhook: false),
             const SizedBox(height: 14),

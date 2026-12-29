@@ -624,6 +624,12 @@ class LocalStore {
     await _prefs.remove(_kStripeTrip);
   }
 
+  /// The key for band [bandId] is saved, so the artist is not at Stripe for it
+  /// any more.
+  Future<void> endStripeTripOf(String bandId) async {
+    if (readStripeTrip()?.bandId == bandId) await clearStripeTrip();
+  }
+
   // --- Pending web redirect sign-in ---
   //
   // Written BEFORE the browser is handed to Apple/Google and consumed exactly
