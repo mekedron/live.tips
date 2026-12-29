@@ -424,11 +424,45 @@ class LocalStore {
   Future<void> removeStoppedSet(String uid, String sessionId) =>
       _prefs.remove(_stoppedSetKey(uid, sessionId));
 
-  Future<void> forgetStoppedSets(String uid) async {
+  /// With [leaveNotes] the end of each set stays, as a [StoppedSetNote].
+  /// Without it older notes go, too.
+  Future<void> forgetStoppedSets(String uid, {bool leaveNotes = false}) async {
+    if (leaveNotes) {
+      for (final set in readStoppedSets()) {
+        if (set.uid != uid) continue;
+        try {
+          await _setString(_stoppedSetNoteKey(uid, set.session.id),
+              jsonEncode(set.note.toJson()));
+        } catch (e) {
+          // A full storage. What holds fans' names goes in any case.
+          debugPrint('stopped set: no note: ${e.runtimeType}');
+        }
+      }
+    }
     for (final key in _prefs.getKeys().toList()) {
-      if (key.startsWith('$_kStoppedSetBase$uid/')) await _prefs.remove(key);
+      if (key.startsWith('$_kStoppedSetBase$uid/') ||
+          !leaveNotes && key.startsWith('$_kStoppedSetNoteBase$uid/')) {
+        await _prefs.remove(key);
+      }
     }
   }
+
+  static const _kStoppedSetNoteBase = 'set_to_end_v1_';
+
+  static String _stoppedSetNoteKey(String uid, String sessionId) =>
+      '$_kStoppedSetNoteBase$uid/$sessionId';
+
+  List<StoppedSetNote> readStoppedSetNotes() => [
+        for (final key in _prefs.getKeys())
+          if (key.startsWith(_kStoppedSetNoteBase))
+            if (_readMap(key) case final json?) ?StoppedSetNote.fromJson(json),
+      ];
+
+  bool hasStoppedSetNote(String uid, String sessionId) =>
+      _prefs.containsKey(_stoppedSetNoteKey(uid, sessionId));
+
+  Future<void> removeStoppedSetNote(String uid, String sessionId) =>
+      _prefs.remove(_stoppedSetNoteKey(uid, sessionId));
 
   // --- Pending local→cloud upload ---
   //
