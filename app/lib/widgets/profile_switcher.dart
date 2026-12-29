@@ -1348,8 +1348,6 @@ class _AccountHeader extends StatelessWidget {
                       ),
                       Text(
                         subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: kFontBody,
                           fontSize: 12,

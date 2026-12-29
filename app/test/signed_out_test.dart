@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart'
     show FirebaseAuth, FirebaseAuthException, User, UserInfo;
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/app.dart';
@@ -746,8 +747,13 @@ void main() {
         await close(tester);
       });
 
-      testWidgets('"Your accounts" says it in two lines', (tester) async {
+      testWidgets('"Your accounts" says all of it on a narrow phone',
+          (tester) async {
         final phone = await phoneOf(tester, newFlow, [_casey, _guest]);
+        // The test font is twice as wide as the app's, so this is even less.
+        tester.view.physicalSize = const Size(320, 1400);
+        tester.platformDispatcher.textScaleFactorTestValue = 0.6;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await show(tester, phone);
         await end(tester, phone, _casey);
         await end(tester, phone, _guest);
@@ -757,7 +763,11 @@ void main() {
           'Signed out. Tap to sign in again.',
           "Closed. A guest can't sign in again.",
         ]) {
-          expect(tester.widget<Text>(find.text(text)).maxLines, 2);
+          final line = tester.renderObject<RenderParagraph>(find.descendant(
+              of: find.text(text), matching: find.byType(RichText)));
+          expect(line.didExceedMaxLines, isFalse);
+          expect(line.size.height, greaterThan(2.5 * 12 * 0.6),
+              reason: 'it takes more than two lines here');
         }
         expect(find.textContaining('Signed in'), findsNothing);
         await close(tester);
