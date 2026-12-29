@@ -9,7 +9,7 @@
 import { randomUUID } from "node:crypto";
 import type { Request } from "firebase-functions/v2/https";
 import type { Response } from "express";
-import { Timestamp } from "firebase-admin/firestore";
+import { Timestamp, type DocumentReference, type Firestore } from "firebase-admin/firestore";
 import { ipQuotaKey } from "./auth";
 import { HOSTING_HOPS, clientIp } from "./client-ip";
 import { buildRedirectUrl } from "./deeplinks";
@@ -39,6 +39,7 @@ import {
 import { relayTipWire, requestBumpFields, routedTipRef, unassigned } from "./tip-destination";
 import { renderDemoPage, renderNotFoundPage, renderTipPage, requestsAreOpen, tipOffer, tipPageCsp } from "./tip-page";
 import { verifyTurnstile } from "./turnstile";
+import type { TipRequest } from "./types";
 import { isValidJarId, parseJsonBody, validateTip } from "./validate";
 
 // Tip pages are served from the Hosting subdomain; the apex stays on Pages.
@@ -92,6 +93,38 @@ function currentOffer(jar: JarDoc, now: number): Record<string, unknown> {
     })),
     offer,
   };
+}
+
+/** A tip for an account, and the place it belongs to now. */
+async function routedTip(
+  firestore: Firestore,
+  uid: string,
+  bandId: string,
+  tip: TipRequest,
+  // The currency the fan actually pays in — EUR for a Box, GBP for
+  // Monzo — not the jar's. Same rule as on the queue path.
+  currency: string,
+  now: number,
+): Promise<{ ref: DocumentReference; wire: Record<string, unknown> & { id: string; currency: string } }> {
+  // Tip.relayTip's id scheme: the doc id and the wire `id` are the same
+  // string, so a racing writer overwrites instead of duplicating.
+  const id = `relay_${randomUUID()}`;
+  const { ref, live } = await routedTipRef(firestore, uid, bandId, id, now);
+  const wire = relayTipWire({
+    id,
+    tsMs: now,
+    method: tip.method,
+    amountMinor: tip.amountMinor,
+    currency,
+    name: tip.name,
+    message: tip.message,
+    // Request tips carry which song was bought; the title is the
+    // server's own config lookup, safe to hand the app verbatim.
+    ...(tip.songId !== undefined && tip.songTitle !== undefined
+      ? { songId: tip.songId, songTitle: tip.songTitle }
+      : {}),
+  }, now);
+  return { ref, wire: { ...(live ? wire : unassigned(wire, now)), id, currency } };
 }
 
 export async function tipHandler(req: Request, res: Response): Promise<void> {
@@ -251,6 +284,20 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    // The route (#71): ownerUid AND bandId on the jar doc, both written by
+    // an {owned: true} claim (jars.ts). A routed jar's tip is written
+    // straight into the account's own collections — the live session's tips
+    // when a set runs, the relayTips archive otherwise (tip-destination.ts)
+    // — no queue, no cap, no TTL: it is the artist's own history, and the
+    // per-jar rate transaction below already bounds arrival. Everything
+    // WITHOUT a complete route (local jars forever, cloud jars claimed
+    // before #71 until their next claim backfills it) keeps the pendingTips
+    // queue byte-for-byte.
+    const { ownerUid, bandId } = jar;
+    const routed = ownerUid != null && bandId != null
+      ? await routedTip(firestore, ownerUid, bandId, tipRequest, methodCurrency(tipRequest.method, profile.currency), now)
+      : null;
+
     // Per-jar rate caps + 60s dedupe, atomically on private/rate. The tip
     // counters ride the same transaction: the jar snapshot above predates the
     // Turnstile round-trip by hundreds of milliseconds, so a read-modify-write
@@ -308,6 +355,9 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
           tipsDay: today,
           ...(bump ?? {}),
         });
+        // The tip and its vote in one step: requestsOfSet counts the votes of
+        // a set from its tips, and finds both or neither.
+        if (routed !== null) tx.set(routed.ref, routed.wire);
       }
       tx.set(jarRateRef(firestore, jarId), rate);
       return duplicate ? ("duplicate" as const) : ("ok" as const);
@@ -319,49 +369,16 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
     }
 
     if (outcome === "ok") {
-      // The route (#71): ownerUid AND bandId on the jar doc, both written by
-      // an {owned: true} claim (jars.ts). A routed jar's tip is written
-      // straight into the account's own collections — the live session's tips
-      // when a set runs, the relayTips archive otherwise (tip-destination.ts)
-      // — no queue, no cap, no TTL: it is the artist's own history, and the
-      // per-jar rate transaction above already bounds arrival. Everything
-      // WITHOUT a complete route (local jars forever, cloud jars claimed
-      // before #71 until their next claim backfills it) keeps the pendingTips
-      // queue byte-for-byte.
-      const uid = jar.ownerUid;
-      const bandId = jar.bandId;
-      if (uid != null && bandId != null) {
-        // Tip.relayTip's id scheme: the doc id and the wire `id` are the same
-        // string, so a racing writer overwrites instead of duplicating.
-        const tipId = `relay_${randomUUID()}`;
-        // The currency the fan actually paid in — EUR for a Box, GBP for
-        // Monzo — not the jar's. Same rule as the queue path below.
-        const currency = methodCurrency(tipRequest.method, profile.currency);
-        const { ref: dest, live } = await routedTipRef(firestore, uid, bandId, tipId, now);
-        const wire = relayTipWire({
-          id: tipId,
-          tsMs: now,
-          method: tipRequest.method,
-          amountMinor: tipRequest.amountMinor,
-          currency,
-          name: tipRequest.name,
-          message: tipRequest.message,
-          // Request tips carry which song was bought; the title is the
-          // server's own config lookup, safe to hand the app verbatim.
-          ...(tipRequest.songId !== undefined && tipRequest.songTitle !== undefined
-            ? { songId: tipRequest.songId, songTitle: tipRequest.songTitle }
-            : {}),
-        }, now);
-        await dest.set(live ? wire : unassigned(wire, now));
+      if (routed !== null) {
         // The bell feed + push (notifications.ts) — every tip; the device
         // showing the stage is skipped at fan-out. The tip is already safe
         // above; nothing here may take down the fan's response over a
         // notification.
         try {
-          await recordTipNotification(firestore, uid, bandId, {
-            tipId,
+          await recordTipNotification(firestore, ownerUid!, bandId!, {
+            tipId: routed.wire.id,
             amountMinor: tipRequest.amountMinor,
-            currency,
+            currency: routed.wire.currency,
             name: tipRequest.name,
             ...(tipRequest.songId !== undefined && tipRequest.songTitle !== undefined
               ? { songId: tipRequest.songId, songTitle: tipRequest.songTitle }

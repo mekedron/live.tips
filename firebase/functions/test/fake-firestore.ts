@@ -176,6 +176,7 @@ let txChain: Promise<unknown> = Promise.resolve();
 export const fakeDb = {
   collection: col,
   doc: ref,
+  getAll: async (...refs: Ref[]) => refs.map((r) => snap(r.path)),
   collectionGroup: (name: string) =>
     query({ ...everything, match: (p) => parentOf(p).slice(parentOf(p).lastIndexOf("/") + 1) === name }),
   recursiveDelete: async (r: { path: string }) => {

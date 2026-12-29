@@ -406,6 +406,58 @@ describe("settleSet: tips that came while the artist's device was offline", () =
   });
 });
 
+describe("the votes of a set on the fan page", () => {
+  const LAST_NIGHT = "ses_mk0a1b2c";
+  const SET = "ses_mkb3d4e5";
+  let page = "";
+  const jar = () => db.doc(`jars/${page}`);
+  const live = async () => (await jar().get()).get("requestsLive") as DocumentData;
+  const says = (queue: object, extra: object = {}) =>
+    ok("setJarRequests", { jarId: page, queue, resetBy: SET, ...extra });
+  /** A request tip as `tipHandler` writes it, together with its vote. */
+  const fanPays = (id: string, song: string, counted = true) => db.runTransaction(async (tx) => {
+    const songs = (await tx.get(jar())).get("requestsLive.songs") as DocumentData;
+    const { t = 0, c = 0 } = songs[song] ?? {};
+    tx.set(band(A).collection("sessions").doc(SET).collection("tips").doc(`relay_${id}`), {
+      id: `relay_${id}`, amountMinor: 300, currency: "eur", createdAt: NOW, songId: song, songTitle: "Hey",
+    });
+    if (counted) tx.update(jar(), { [`requestsLive.songs.${song}`]: { t: t + 300, c: c + 1, s: "q" } });
+  });
+
+  beforeEach(async () => {
+    page = randomBytes(13).toString("hex");
+    await jar().set({
+      profile: { artistName: "Ana", message: "", currency: "eur", methods: {} }, ownerUid: uid, bandId: A, readerUids: [uid],
+      requestsLive: { openUntilMs: 0, updatedAtMs: 1, currency: "eur", resetBy: LAST_NIGHT, songs: { old: { t: 900, c: 3, s: "q" } } },
+    });
+    await db.doc(`jars/${page}/private/auth`).set({ secretHash: "0".repeat(64) });
+    await band(A).update({ relayJar: { jarId: page } });
+    await startSet(A, SET, NOW - 10 * MIN);
+  });
+
+  it("the first list comes from the stored tips, and last night's songs go", async () => {
+    await fanPays("1", "s1");
+    await fanPays("2", "s2");
+    await band(A).collection("sessions").doc(SET).collection("tips").doc("relay_plain").set({ id: "relay_plain", amountMinor: 500 });
+    await says({ s1: { t: 1, c: 1, s: "p" } }, { open: true });
+    expect(await live()).toMatchObject({ resetBy: SET, songs: { s1: { t: 300, c: 1, s: "p" }, s2: { t: 300, c: 1, s: "q" } } });
+    expect((await live())["songs"]).not.toHaveProperty("old");
+  });
+
+  it("card tips, fans' tips and messages at the same moment: every request counts once", async () => {
+    const hook = await connect(A);
+    const cards = Array.from({ length: 6 }, (_, i) => `cs_song${i}`);
+    const fans = Array.from({ length: 6 }, (_, i) => `${i}`);
+    await Promise.all([
+      ...cards.map((id) => deliver(hook, checkout(id, NOW - MIN, SONG))),
+      ...fans.map((id) => fanPays(id, "s1")),
+      ...Array.from({ length: 6 }, (_, i) => says({ s1: { t: 1, c: 2 * i, s: "q" } }, i % 2 === 0 ? { open: true } : {})),
+    ]);
+    await says({ s1: { t: 1, c: 12, s: "p" } });
+    expect((await live())["songs"]).toEqual({ s1: { t: 6 * 500 + 6 * 300, c: 12, s: "p" } });
+  });
+});
+
 describe("two bands on one Stripe account", () => {
   const both = async () => {
     const a = await connect(A);

@@ -83,7 +83,10 @@ const fakeDb = {
           node[parts.at(-1)!] = value;
         }
       },
-      set(ref: unknown, data: Doc) { if (ref === rateDocRef) rateDoc = data; },
+      set(ref: unknown, data: Doc) {
+        if (ref === rateDocRef) rateDoc = data;
+        else cloudDocs.set((ref as { path: string }).path, { ...data });
+      },
     }),
   batch: () => {
     const writes: Doc[] = [];

@@ -461,8 +461,61 @@ class _Meta extends Fake implements SnapshotMetadata {
   bool get hasPendingWrites => false;
 }
 
+/// What the server counts for the page of an account from the stored tips of the
+/// set [id] (`requestsOfSet`).
+Future<Map<String, dynamic>> storedRequests(
+    FirebaseFirestore db, String id) async {
+  final tips =
+      await db.collection('users/$uid/bands/$band/sessions/$id/tips').get();
+  final songs = <String, Map<String, dynamic>>{};
+  for (final tip in tips.docs) {
+    final song = tip.data()['songId'] as String?;
+    final amount = tip.data()['amountMinor'] as int;
+    if (song == null) continue;
+    final before = songs[song] ?? const {'t': 0, 'c': 0};
+    songs[song] = {
+      't': (before['t'] as int) + amount,
+      'c': (before['c'] as int) + 1,
+      's': 'q',
+    };
+  }
+  return songs;
+}
+
+/// The songs of a page after a message with the [queue] of its set
+/// (`songsOfSet`): [counted] so far, what [stored] has more, and the verdicts.
+Map<String, dynamic> songsOfSet(Map<String, dynamic> counted,
+    Map<String, dynamic> stored, Map<String, dynamic> queue) {
+  int c(Object? song) => song is Map ? song['c'] as int : 0;
+  final songs = {
+    ...counted,
+    for (final MapEntry(:key, :value) in stored.entries)
+      if (c(value) > c(counted[key]))
+        key: {...value as Map, 's': (counted[key] as Map?)?['s'] ?? 'q'},
+  };
+  return {
+    for (final MapEntry(:key, :value) in songs.entries)
+      key: switch (queue[key]) {
+        final Map said => {...value as Map, 's': said['s']},
+        _ => value,
+      },
+  };
+}
+
+/// Whether the page has fewer requests for a song than the app has heard of.
+bool lacksRequests(Map<String, dynamic> songs, Map<String, dynamic> queue) =>
+    queue.entries.any((song) =>
+        ((song.value as Map)['c'] as int) >
+        ((songs[song.key] as Map?)?['c'] as int? ?? 0));
+
 /// The tip pages as the server keeps them (`setJarRequestsHandler`).
 class TipPages {
+  /// With the database of the account the server counts a set's requests from
+  /// its stored tips. Without one it takes what the app says, as it does for a
+  /// page without an account, and as every server did before.
+  TipPages([this.account]);
+  final FirebaseFirestore? account;
+
   /// Until when nobody is asked: open or not, by page.
   final open = <String, bool>{'jar_1': false};
 
@@ -487,10 +540,28 @@ class TipPages {
   /// How long the next message takes.
   Duration Function()? messagesTake;
 
+  /// A fan asks for a song on [page] while [set] runs: the server stores the tip
+  /// and counts it in one step (`tipHandler`).
+  Future<void> request(String page, String set, String tipId,
+      {String song = 'sng_1'}) async {
+    await account!
+        .doc('users/$uid/bands/$band/sessions/$set/tips/$tipId')
+        .set(fanTip(tipId, song: song).toJson());
+    final before = songs[page]?[song] as Map?;
+    songs[page] = {
+      ...?songs[page],
+      song: {
+        't': (before?['t'] as int? ?? 0) + 700,
+        'c': (before?['c'] as int? ?? 0) + 1,
+        's': before?['s'] ?? 'q',
+      },
+    };
+  }
+
   static int _start(String set) => int.parse(set.substring(4), radix: 36);
 
   CallableInvoker from(Device device) =>
-      reach(() => device.firestore.refuse == null);
+      reach(() => device.firestore.refuse?.code != 'unavailable');
 
   CallableInvoker reach(bool Function() online) => (name, args) async {
         if (!online()) {
@@ -514,9 +585,26 @@ class TipPages {
           return const {};
         }
         final reset = args['resetBy'] as String?;
-        if (args['queue'] case final Map<String, dynamic> queue
-            when reset == null || reset != last) {
-          songs[page] = {...queue};
+        final db = account;
+        if (args['queue'] case final Map<String, dynamic> queue) {
+          final counted =
+              reset == last ? {...?songs[page]} : <String, dynamic>{};
+          if (db == null || reset == null) {
+            if (reset == null || reset != last) songs[page] = {...queue};
+          } else {
+            if (reset != last && last != null) {
+              final live = (await db.doc('users/$uid/live/current').get()).data();
+              if (live?['active'] == true && live?['sessionId'] == last) {
+                return const {};
+              }
+            }
+            songs[page] = songsOfSet(
+                counted,
+                reset != last || lacksRequests(counted, queue)
+                    ? await storedRequests(db, reset)
+                    : const {},
+                queue);
+          }
         }
         if (reset != null) resetBy[page] = reset;
         if (args['open'] case final bool said) open[page] = said;
@@ -736,11 +824,13 @@ class OfflineWorld {
 
   /// With [stage3d] its stage is the 3D one, and the page in it never answers.
   /// With [realPublisher] it speaks to the fan page while it has internet, and
-  /// [Device.saidOpen] is what the page heard.
+  /// [Device.saidOpen] is what the page heard. With [ownSession] its sign-in
+  /// can end by itself ([Device.signInEnds]).
   Future<Device> device(String id,
       {MemoryPrefs? prefs,
       bool stage3d = false,
-      bool realPublisher = false}) async {
+      bool realPublisher = false,
+      bool ownSession = false}) async {
     final kind = guest ? AccountKind.anonymous : AccountKind.google;
     final own = prefs ?? MemoryPrefs();
     final store = LocalStore(own);
@@ -758,7 +848,10 @@ class OfflineWorld {
       localStoreProvider.overrideWithValue(store),
       secureStoreProvider.overrideWithValue(FakeSecureStore({...keys})),
       firestoreProvider.overrideWithValue(device.firestore),
-      if (others.isNotEmpty)
+      if (ownSession)
+        accountSessionsProvider.overrideWithValue(
+            _OtherAccounts({uid: device.firestore}, device._ended))
+      else if (others.isNotEmpty)
         accountSessionsProvider.overrideWithValue(_OtherAccounts(others, ended)),
       authServiceProvider.overrideWithValue(FakeAuthService(
           user: AuthUser(uid: uid, kind: kind))),
@@ -867,6 +960,15 @@ class Device {
   final DeviceFirestore firestore;
   final stripe = ScriptedStripe();
 
+  final _ended = <String>{};
+
+  /// The account's sign-in ends here, for example by "Sign out everywhere else"
+  /// on another device. The internet is there.
+  void signInEnds() {
+    _ended.add(uid);
+    firestore.refuse = firestoreError('permission-denied');
+  }
+
   /// Firestore's server answers a plain question, whatever Firestore does.
   bool serverAnswers = false;
 
@@ -946,7 +1048,7 @@ Tip card(String id, {DateTime? at, int amount = 500}) => Tip(
       livemode: false,
     );
 
-Tip fanTip(String id, {DateTime? at, int amount = 700}) => Tip(
+Tip fanTip(String id, {DateTime? at, int amount = 700, String? song}) => Tip(
       id: id,
       amountMinor: amount,
       currency: 'usd',
@@ -955,6 +1057,8 @@ Tip fanTip(String id, {DateTime? at, int amount = 700}) => Tip(
       verified: false,
       viaService: true,
       method: TipMethod.revolut,
+      songId: song,
+      songTitle: song == null ? null : 'Wonderwall',
     );
 
 /// Runs [body] in a world whose clock the test moves.

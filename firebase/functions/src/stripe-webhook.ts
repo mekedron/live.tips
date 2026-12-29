@@ -312,7 +312,7 @@ export async function stripeWebhookHandler(req: Request, res: Response): Promise
   if (mapped.tip.songId !== undefined) {
     try {
       await bumpJarRequestsForBand(
-        firestore, connection.uid, connection.bandId, mapped.tip.songId, mapped.tip.amountMinor, now,
+        firestore, connection.uid, connection.bandId, mapped.tip.songId, mapped.tip.amountMinor, now, mapped.id,
       );
     } catch (e) {
       console.error(`stripeWebhook: request bump failed for ${connectionId}`, e instanceof Error ? e.message : "");
