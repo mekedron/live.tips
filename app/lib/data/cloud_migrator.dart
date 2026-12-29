@@ -312,6 +312,13 @@ class CloudMigrator {
   Future<_Sent?> _uploadBand(String uid, String bandId) async {
     final bandDoc =
         _db.collection('users').doc(uid).collection('bands').doc(bandId);
+
+    // First, because it may take long, and the artist goes on meanwhile. Not in
+    // the account any more: deleted there on another device, maybe.
+    final before = _local.readSentDetails(uid, bandId);
+    final there = before == null ? null : await _onServer(bandDoc);
+    _checkAccount();
+
     final now = DateTime.now().millisecondsSinceEpoch;
 
     // Locked keychain: skip this band's secrets, never the migration. The
@@ -323,8 +330,6 @@ class CloudMigrator {
     // another one by now.
     final relaySecret =
         _local.readRelayJar(bandId) == null ? null : secrets?.relay;
-    final secret =
-        relaySecret == null ? null : LocalStore.secretMark(relaySecret);
 
     final sessions = _local.readSessionHistory(bandId);
     final tips = _local.readRelayHistory(bandId);
@@ -339,23 +344,23 @@ class CloudMigrator {
 
     // The details go up only when they changed here since the account confirmed
     // them last. Somebody may have changed them in the account meanwhile, and
-    // that is newer than what has been lying here.
-    final before = _local.readSentDetails(uid, bandId);
-    final known = before != null &&
-        before.details == details &&
-        (secret == null || before.secret == null || before.secret == secret) &&
-        // Deleted in the account on another device, maybe.
-        (await bandDoc.get(const GetOptions(source: Source.server))).exists;
-    _checkAccount();
+    // that is newer than what has been lying here. The secret of the tip page
+    // says nothing about that: the open account keeps its own in the keychain.
+    final known =
+        before != null && before.details == details && there != null;
     if (!known) {
       await bandDoc.set(data, SetOptions(merge: true));
       _checkAccount();
       await _local.noteSentDetails(uid, bandId, details: details);
       _checkAccount();
     }
-    // A detail like the others, and right after them: an old one would close
-    // the tip page that somebody set up in the account since.
-    if (relaySecret != null && !(known && before.secret != null)) {
+    // A detail like the others, and right after them. When only the secret is
+    // missing there, it goes to its own page alone: somebody may have set up
+    // another one in the account since.
+    if (relaySecret != null &&
+        (!known ||
+            !before.secret &&
+                _pageOf(there) == _local.readRelayJar(bandId)?.jarId)) {
       // A refusal of the server ends the move like any other: without its
       // secret the profile is not whole in the account.
       await bandDoc.collection('secrets').doc('v1').set({
@@ -364,7 +369,7 @@ class CloudMigrator {
       }, SetOptions(merge: true));
       _checkAccount();
       await _local.noteSentDetails(uid, bandId,
-          details: details, secret: secret);
+          details: details, secret: true);
       _checkAccount();
     }
 
@@ -389,6 +394,33 @@ class CloudMigrator {
     await _local.noteInAccount(uid, bandId, history: history);
     return (mark: mark, secrets: secrets);
   }
+
+  /// What the server has at [doc], or null when it has nothing there. Waits for
+  /// the connection, as a write does, where a plain read would fail.
+  static Future<Map<String, dynamic>?> _onServer(
+      DocumentReference<Map<String, dynamic>> doc) async {
+    final answer = Completer<Map<String, dynamic>?>();
+    final changes = doc.snapshots(includeMetadataChanges: true).listen(
+      (snapshot) {
+        if (snapshot.metadata.isFromCache || answer.isCompleted) return;
+        answer.complete(snapshot.data());
+      },
+      onError: (Object e, StackTrace st) {
+        if (!answer.isCompleted) answer.completeError(e, st);
+      },
+    );
+    try {
+      return await answer.future;
+    } finally {
+      unawaited(changes.cancel());
+    }
+  }
+
+  /// The id of the tip page of [band] in the account.
+  static Object? _pageOf(Map<String, dynamic> band) => switch (band) {
+        {'relayJar': {'jarId': final Object id}} => id,
+        _ => null,
+      };
 
   /// Null when the band was deleted here.
   Map<String, dynamic>? _detailsOf(String bandId, int now) {

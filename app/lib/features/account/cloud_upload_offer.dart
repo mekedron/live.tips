@@ -149,6 +149,7 @@ class _CloudUploadOfferGateState extends ConsumerState<CloudUploadOfferGate> {
 
   Future<void> _resume() async {
     final container = ProviderScope.containerOf(context, listen: false);
+    final uid = container.read(localStoreProvider).readCloudUploadPending()?.uid;
     final resumed = resumeCloudUpload(container);
     container.read(profileMoveProvider.notifier).resumed = resumed;
     final move = await resumed;
@@ -161,7 +162,8 @@ class _CloudUploadOfferGateState extends ConsumerState<CloudUploadOfferGate> {
       });
       await ended.future;
       set.close();
-      if (!mounted) return;
+      // It says what to do in the account, so that one has to be open.
+      if (!mounted || ref.read(_openAccountProvider) != uid) return;
     }
     // A new move that waited for this one has its own message.
     if (ref.read(profileMoveWindowProvider) != null) return;

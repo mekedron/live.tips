@@ -527,11 +527,29 @@ void main() {
           ...(await db.doc('$path/secrets/v1').get()).data()!,
         };
 
-    for (final signOut in [false, true]) {
+    for (final (signOut, open) in [
+      (false, false),
+      (true, false),
+      (false, true),
+      (true, true),
+    ]) {
       test('the account keeps a new name and a new tip page'
-          '${signOut ? ', also after a sign-out' : ''}', () async {
+          '${signOut ? ', also after a sign-out' : ''}'
+          '${open ? ', with the account open' : ''}', () async {
         final (local, secure, db) = await cutOff();
+        if (open) {
+          final repo = FirestoreRepository(
+              uid: _uid, db: db, local: local, resolveSecure: () => secure);
+          addTearDown(repo.dispose);
+          await pumpEventQueue();
+          repo.accountHasData('acc_b');
+          await pumpEventQueue();
+        }
         await newPage(db);
+        await pumpEventQueue();
+        expect(await secure.readRelaySecret('acc_b'),
+            open ? 'jar_secret_2' : 'jar_secret_1',
+            reason: 'the open account keeps its own secret here');
         if (signOut) await local.endCloudUpload(_uid);
         // The sets and tips of this device still go up.
         await local.appendRelayHistory('acc_b', [
@@ -553,6 +571,30 @@ void main() {
         expect((await db.collection('$path/relayTips').get()).docs,
             hasLength(2));
         expect(local.readAccountsRegistry()!.accounts, isEmpty);
+      });
+    }
+
+    for (final replaced in [false, true]) {
+      test('a secret that is still missing there goes '
+          '${replaced ? 'to no page from another phone' : 'to its page'}',
+          () async {
+        final (local, secure) = await _seedTwoBands();
+        await secure.deleteRelaySecret('acc_b');
+        final db = _BusyDb(() async => throw FirebaseException(
+            plugin: 'cloud_firestore', code: 'unavailable'));
+        await CloudMigrator(local: local, secure: secure, db: db)
+            .uploadLocalBands(_uid)
+            .then((_) {}, onError: (_) {});
+        expect(local.readSentDetails(_uid, 'acc_b')!.secret, isFalse);
+        if (replaced) await newPage(db);
+        await secure.writeRelaySecret('acc_b', 'jar_secret_1');
+        await CloudMigrator(local: local, secure: secure, db: db)
+            .uploadLocalBands(_uid);
+        final band = await account(db);
+        expect((band['relayJar'] as Map)['jarId'],
+            replaced ? 'jar_2' : 'jar_1');
+        expect(band['relaySecret'],
+            replaced ? 'jar_secret_2' : 'jar_secret_1');
       });
     }
 

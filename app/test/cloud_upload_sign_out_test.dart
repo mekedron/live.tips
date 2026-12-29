@@ -72,12 +72,16 @@ class _Connection extends Fake implements FirebaseFirestore {
   Completer<void>? held;
   bool stopped = false;
 
+  /// Completes when the internet comes back. Null: it is there.
+  Completer<void>? offline;
+
   Future<void> _reach(_Step step) async {
     if (stopped) {
       // It started again, empty and with nobody signed in.
       if (step == _Step.confirmation) return;
       throw _refused;
     }
+    await offline?.future;
     if (holdAt != step) return;
     await (held = Completer<void>()).future;
   }
@@ -181,15 +185,60 @@ class _Doc extends Fake implements DocumentReference<Map<String, dynamic>> {
   Future<void> delete() => inner.delete();
 
   @override
-  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
-      inner.get(options);
+  Future<DocumentSnapshot<Map<String, dynamic>>> get(
+      [GetOptions? options]) async {
+    if (db.offline?.isCompleted == false && options?.source == Source.server) {
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+    }
+    return inner.get(options);
+  }
 
   @override
   Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
     bool includeMetadataChanges = false,
     ListenSource source = ListenSource.defaultSource,
-  }) =>
-      inner.snapshots(includeMetadataChanges: includeMetadataChanges);
+  }) {
+    final real =
+        inner.snapshots(includeMetadataChanges: includeMetadataChanges);
+    final offline = db.offline;
+    if (offline == null || offline.isCompleted) return real;
+    return Stream.multi((out) async {
+      StreamSubscription<void>? answers;
+      out.onCancel = () => answers?.cancel();
+      out.add(_CachedDoc(await inner.get()));
+      await offline.future;
+      if (out.hasListener) answers = real.listen(out.add);
+    });
+  }
+}
+
+// What the device knows of a document without the server.
+// ignore: subtype_of_sealed_class
+class _CachedDoc extends Fake
+    implements DocumentSnapshot<Map<String, dynamic>> {
+  _CachedDoc(this.inner);
+
+  final DocumentSnapshot<Map<String, dynamic>> inner;
+
+  @override
+  String get id => inner.id;
+
+  @override
+  bool get exists => inner.exists;
+
+  @override
+  Map<String, dynamic>? data() => inner.data();
+
+  @override
+  SnapshotMetadata get metadata => _FromCache();
+}
+
+class _FromCache extends Fake implements SnapshotMetadata {
+  @override
+  bool get isFromCache => true;
+
+  @override
+  bool get hasPendingWrites => false;
 }
 
 class _Batch extends Fake implements WriteBatch {
@@ -264,6 +313,9 @@ class _Phone {
   /// The slots of the accounts signed in here.
   var slots = <String, String>{};
 
+  /// The internet of the connections that open next.
+  Completer<void>? offline;
+
   /// Whether a session opens at the start.
   bool opens = true;
 
@@ -309,7 +361,9 @@ class _Phone {
             signedIn: unfinished.isNotEmpty && connections.isEmpty && slots.isNotEmpty,
             mockUser: MockUser(uid: next.uid));
         users[auth] = next;
-        final db = _Connection(server, answer)..holdAt = holdAt;
+        final db = _Connection(server, answer)
+          ..holdAt = holdAt
+          ..offline = offline;
         connections.add(db);
         return SessionHandles(auth: auth, firestore: db, storedCopy: _Copy(db));
       },
@@ -319,6 +373,7 @@ class _Phone {
       if (unfinished.contains(_second)) await addSecond();
       await local.saveCloudUploadPending(_ana.uid, unfinished);
       await local.markCloudUploadOffered(_ana.uid, unfinished);
+      if (offline != null) await confirmDetails();
       await sessions.restore();
       await local.saveAccountsDirectory(AccountsDirectory(
         accounts: [
@@ -396,6 +451,17 @@ class _Phone {
   Future<void> signIn([AuthUser user = _ana]) async {
     next = user;
     await tap('sign in');
+  }
+
+  /// Ana's account has the details of the first profile from an older move.
+  Future<void> confirmDetails() async {
+    await server.doc('users/${_ana.uid}/bands/$_first').set({
+      'name': 'Solo Act',
+      'createdAtMs': 1,
+      'relayJar': local.readRelayJar(_first)!.toJson(),
+    });
+    await local.noteSentDetails(_ana.uid, _first,
+        details: local.detailsMark(_first), secret: true);
   }
 
   Future<void> addSecond() => local.saveAccountsRegistry(AccountsRegistry(
@@ -550,8 +616,10 @@ void main() {
         {bool slot = true,
         bool opens = true,
         _Step? holdAt,
+        Completer<void>? offline,
         List<String> bands = const [_first]}) async {
       final p = _Phone(tester, _Answer.none)
+        ..offline = offline
         ..holdAt = holdAt
         ..slots = {if (slot) _ana.uid: 'acct_slot_0'}
         ..opens = opens;
@@ -564,6 +632,47 @@ void main() {
       expect(p.here, isEmpty);
       expect(await p.bandsOf(_ana), [_first]);
       expect(p.local.readCloudUploadPending(), isNull);
+    });
+
+    testWidgets('without internet it waits, and goes on when that is back',
+        (tester) async {
+      final offline = Completer<void>();
+      final p = await restart(tester, offline: offline);
+      await tester.pump(const Duration(minutes: 2));
+      await p.settle();
+      expect(p.local.readCloudUploadPending(), isNotNull);
+      p.expectWhole(_first);
+
+      offline.complete();
+      await p.settle();
+      expect(p.here, isEmpty);
+      expect(p.local.readCloudUploadPending(), isNull);
+      final sets = await p.server
+          .collection('users/${_ana.uid}/bands/$_first/sessions')
+          .get();
+      expect(sets.docs, hasLength(1));
+    });
+
+    testWidgets('the account leaves while it waits for the internet',
+        (tester) async {
+      final offline = Completer<void>();
+      final p = await restart(tester, offline: offline);
+      expect(p.local.readCloudUploadPending(), isNotNull);
+      p.revoke();
+      await p.settle();
+      p.expectFirstScreen();
+      expect(find.textContaining(_keptOneRevoked), findsOneWidget);
+      expect(p.local.readCloudUploadPending(), isNull);
+
+      // Nothing goes on when the internet is back.
+      offline.complete();
+      await p.settle();
+      p.expectFirstScreen();
+      p.expectWhole(_first);
+      final sets = await p.server
+          .collection('users/${_ana.uid}/bands/$_first/sessions')
+          .get();
+      expect(sets.docs, isEmpty);
     });
 
     /// The artist is on the profiles of this device while the move goes on.
@@ -710,21 +819,31 @@ void main() {
       });
     }
 
-    testWidgets('during a set the message waits until the stage is empty',
-        (tester) async {
-      final p = await onThisDevice(tester);
-      await p.local.saveActiveSession(_first, set2, null);
-      final live = p.container.read(liveSessionProvider.notifier);
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-      live.state = LiveState(session: set2);
-      await moveEnds(p);
-      expect(find.byType(SnackBar), findsNothing);
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-      live.state = null;
-      await p.settle();
-      expect(find.textContaining('Still on this device: Solo Act.'),
-          findsOneWidget);
-    });
+    for (final leaves in [false, true]) {
+      testWidgets(
+          'during a set the message waits until the stage is empty'
+          '${leaves ? ', and stays away when the account has left' : ''}',
+          (tester) async {
+        final p = await restart(tester, holdAt: _Step.confirmation);
+        await p.local.saveActiveSession(_first, set2, null);
+        final live = p.container.read(liveSessionProvider.notifier);
+        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+        live.state = LiveState(session: set2);
+        await moveEnds(p, listed: false);
+        expect(find.byType(SnackBar), findsNothing);
+        if (leaves) {
+          await p.container
+              .read(accountsDirectoryProvider.notifier)
+              .setActive(kLocalAccountId);
+          await p.settle();
+        }
+        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+        live.state = null;
+        await p.settle();
+        expect(find.textContaining('Still on this device: Solo Act.'),
+            leaves ? findsNothing : findsOneWidget);
+      });
+    }
 
     testWidgets('a new move waits for it, and then moves what is ticked now',
         (tester) async {
@@ -894,6 +1013,33 @@ void main() {
   });
 
   group('moving again', () {
+    for (final leaves in [false, true]) {
+      testWidgets(
+          'without internet it waits, '
+          '${leaves ? 'and its window goes with the account' : 'and goes on '
+              'when that is back'}', (tester) async {
+        final p = await phone(tester);
+        await p.confirmDetails();
+        await p.signIn();
+        final offline = p.connections.last.offline = Completer<void>();
+        await p.tap('Move profiles');
+        await tester.pump(const Duration(minutes: 2));
+        await p.settle();
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        leaves ? p.revoke() : offline.complete();
+        await p.settle();
+        p.expectFirstScreen();
+        if (leaves) {
+          p.expectWhole(_first);
+          expect(find.textContaining(_keptOneRevoked), findsOneWidget);
+        } else {
+          expect(find.text(_moved), findsOneWidget);
+          expect(p.here, isEmpty);
+        }
+      });
+    }
+
     /// A move of both profiles, cut off after the first one's history.
     Future<_Phone> cutOff(WidgetTester tester, {bool signOut = false}) async {
       final p = await phone(tester, holdAt: _Step.secret);

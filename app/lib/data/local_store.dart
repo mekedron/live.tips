@@ -861,12 +861,12 @@ class LocalStore {
       _readMap(accountKey(kSentDetailsBase, bandId)) ?? const {};
 
   /// The details of band [bandId] that account [uid] has confirmed last, as
-  /// [detailsMark], and the secret of its tip page as [secretMark]. Null when it
-  /// has none from here.
-  ({String details, String? secret})? readSentDetails(
+  /// [detailsMark], and whether it has confirmed the secret of the tip page, too.
+  /// Null when it has none from here.
+  ({String details, bool secret})? readSentDetails(
           String uid, String bandId) =>
       switch (_sentDetails(bandId)[uid]) {
-        {'details': final String details, 'secret': final String? secret} => (
+        {'details': final String details, 'secret': final bool secret} => (
             details: details,
             secret: secret
           ),
@@ -874,15 +874,13 @@ class LocalStore {
       };
 
   Future<void> noteSentDetails(String uid, String bandId,
-          {required String details, String? secret}) =>
+          {required String details, bool secret = false}) =>
       _setString(
           accountKey(kSentDetailsBase, bandId),
           jsonEncode({
             ..._sentDetails(bandId),
             uid: {'details': details, 'secret': secret},
           }));
-
-  static String secretMark(String secret) => _mark(secret);
 
   bool hasActiveSession(String bandId) =>
       _prefs.containsKey(accountKey(kActiveSessionBase, bandId));
