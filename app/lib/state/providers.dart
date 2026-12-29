@@ -808,6 +808,11 @@ class AppStateNotifier extends Notifier<AppState> {
     _reloadHeld = false;
     state = state.copyWith(switching: true);
     final repo = ref.read(accountDataRepositoryProvider);
+    // Another account opened during a wait, and has a reload of its own. This
+    // one would bring back what the artist has left.
+    final profile = ref.read(accountsDirectoryProvider).activeAccountId;
+    bool overtaken() =>
+        ref.read(accountsDirectoryProvider).activeAccountId != profile;
     if (_landOn case final bandId?) {
       await _untilListed(repo, bandId);
       if (bandId != state.accountId) {
@@ -843,6 +848,7 @@ class AppStateNotifier extends Notifier<AppState> {
       } catch (_) {
         // Locked keychain — the profile opens signed-out this once.
       }
+      if (overtaken()) return;
       // The keychain awaits are wide enough for the first cloud snapshot to
       // land: commit the band list as it is NOW, never the one read before.
       final fresh = _bandsOf(repo);
@@ -865,6 +871,7 @@ class AppStateNotifier extends Notifier<AppState> {
     // rule above must leave "the last open profile" naming exactly it.
     if (accountId.isNotEmpty && accountId != repo.readActiveBandId()) {
       await repo.saveActiveBandId(accountId);
+      if (overtaken()) return;
     }
     _stripeRefreshes++;
     state = _stateOf(

@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/account/delete_account.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
+import 'package:live_tips/state/stripe_leftovers.dart';
 import 'package:live_tips/widgets/live_session_banner.dart';
 
 import 'helpers.dart';
@@ -24,14 +27,15 @@ void main() {
   final key = fakeKey('abcd');
 
   Future<(StripeWorld, StripeDevice, _Account)> connected(
-      WidgetTester tester) async {
+      WidgetTester tester,
+      {EndableSession Function(StripeWorld)? through}) async {
     final w = StripeWorld()..stripe.allow(key);
     w.exists[uid] = true;
     final account = _Account();
     late StripeDevice phone;
     await tester.runAsync(() async {
       await w.addBand();
-      phone = await w.device(also: [
+      phone = await w.device(through: through?.call(w), also: [
         accountServiceProvider.overrideWithValue((_) => account),
       ]);
       await phone.stripe.connect(key, draft: StripeDevice.draft);
@@ -141,6 +145,102 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('could not do this right now'), findsOneWidget);
     expect(phone.container.read(liveSessionProvider), isNull);
+  });
+
+  group('Home without the deleted account', () {
+    void expectGone(StripeDevice phone) {
+      expect(phone.container.read(accountsDirectoryProvider).activeAccountId,
+          kLocalAccountId);
+      expect(phone.container.read(liveSessionProvider), isNull);
+      expect(phone.app.accountId, isNot(StripeWorld.band));
+      expect(phone.app.accounts.map((band) => band.id),
+          isNot(contains(StripeWorld.band)));
+      expect(phone.app.activeQrUrl, isNull);
+      expect(phone.app.switching, isFalse);
+    }
+
+    Future<void> erase(StripeWorld w) async {
+      await w.bandDoc().delete();
+      await w.db.doc('users/$uid').delete();
+      w.exists[uid] = false;
+      await pumpEventQueue();
+    }
+
+    testWidgets('it was gone after all, and a set runs since', (tester) async {
+      final (w, phone, _) = await connected(tester);
+      expect(phone.app.activeQrUrl, isNotNull);
+      final leftovers = phone.container.read(stripeLeftoversProvider.notifier);
+      await tester.runAsync(() async {
+        // No answer came.
+        await leftovers.unclear(
+            await leftovers.begin(StripeLeaving.account, const [], of: uid),
+            ask: false);
+        await phone.container
+            .read(liveSessionProvider.notifier)
+            .start(goalMinor: 1000);
+        await erase(w);
+        await phone.stripe.settleLeftovers(ask: true);
+        await pumpEventQueue();
+      });
+      expectGone(phone);
+    });
+
+    testWidgets('the account goes while a set is starting', (tester) async {
+      late final EndableSession session;
+      final (_, phone, _) = await connected(tester,
+          through: (w) => session = EndableSession(w.db));
+      session.silent = true;
+      final set = phone.container.read(liveSessionProvider.notifier);
+      await tester.runAsync(() async {
+        final starts = set
+            .start(goalMinor: 1000)
+            .then<Object?>((_) => null, onError: (Object e) => e);
+        await pumpEventQueue();
+        expect(phone.container.read(liveSessionProvider), isNotNull);
+        await phone.container.read(leaveAccountProvider)(uid);
+        // The server does not know the account any more.
+        session.answered.completeError(EndableSession.refused);
+        expect(await starts, isNotNull);
+        await pumpEventQueue();
+      });
+      expectGone(phone);
+    });
+
+    testWidgets('no set starts while the phone leaves it', (tester) async {
+      final (_, phone, _) = await connected(tester);
+      final set = phone.container.read(liveSessionProvider.notifier);
+      await tester.runAsync(() async {
+        // This phone has not heard yet that the profiles are gone.
+        final leaves = phone.stripe.leaveAccount(uid);
+        await expectLater(set.start(goalMinor: 1000),
+            throwsA(isA<AccountClosingException>()));
+        await leaves;
+        await pumpEventQueue();
+      });
+      expectGone(phone);
+    });
+
+    testWidgets('its last profile is still being opened', (tester) async {
+      final (w, phone, _) = await connected(tester);
+      await tester.runAsync(() async {
+        await w.addBand(id: 'acc_two', name: 'Two');
+        await pumpEventQueue();
+        // The server deletes the profiles one by one, and this phone opens the
+        // one that is left. Its key storage is slow.
+        final opens = Completer<void>();
+        phone.secure.afterRead = () => opens.future;
+        await w.bandDoc().delete();
+        await pumpEventQueue();
+        phone.secure.afterRead = null;
+        await phone.container.read(leaveAccountProvider)(uid);
+        await pumpEventQueue();
+        opens.complete();
+        await pumpEventQueue();
+      });
+      expect(phone.app.accounts.map((band) => band.id),
+          isNot(contains('acc_two')));
+      expectGone(phone);
+    });
   });
 }
 

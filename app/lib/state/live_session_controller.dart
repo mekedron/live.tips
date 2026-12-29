@@ -296,18 +296,14 @@ class LiveSessionController extends Notifier<LiveState?> {
       final sayWhy = e.elsewhere &&
           identical(state?.session, session) &&
           !identical(session, _ending?.session);
-      _teardown();
-      state = null;
-      ref.read(storedSessionProvider.notifier).refresh();
+      _notStarted();
       if (sayWhy) rethrow;
       return false;
     } catch (_) {
       // Already running in another band or on another device, which the caller
       // shows, or refused. A set without its transports would stay at
       // "Connecting…" for ever.
-      _teardown();
-      state = null;
-      ref.read(storedSessionProvider.notifier).refresh();
+      _notStarted();
       rethrow;
     }
     ref.read(storedSessionProvider.notifier).refresh();
@@ -345,6 +341,14 @@ class LiveSessionController extends Notifier<LiveState?> {
       }
     }
     return true;
+  }
+
+  void _notStarted() {
+    _teardown();
+    state = null;
+    ref.read(storedSessionProvider.notifier).refresh();
+    // The account may have changed while the set was starting.
+    ref.read(appStateProvider.notifier).onSessionEnded();
   }
 
   /// Applies freshly arrived tips — from the Stripe poll, the relay

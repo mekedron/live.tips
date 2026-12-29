@@ -161,7 +161,6 @@ class DeletedAccounts {
       await keys.settleLeftovers(ask: true);
       if (!_ref.mounted || !_known.contains(uid)) return;
     }
-    _ref.read(liveSessionProvider.notifier).accountDeleted(uid);
     await keys.leaveAccount(uid);
     await _endVenueSession(uid);
     if (!_ref.mounted) return;
