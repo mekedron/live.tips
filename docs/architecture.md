@@ -684,7 +684,7 @@ as the measure: a beer mug holds 100 euros, 40,000 forint or 10,000 yen. A
 running set keeps the size it has until the vessel, its amount or the goal under
 "Auto" changes, so a set that an older app started is not counted anew. A device that joins or resumes a set
 compares the size in the account (`isOlderSize`), not its own copy, which can be
-out of date. It does so once the server has confirmed the settings (`followVessel`).
+out of date. It does so once the server has confirmed the settings (`whenSettingsConfirmed`).
 
 All devices of a set show the same number of full vessels. `live/current` holds the
 size and what was full when the vessel became that size (`VesselCount`: `bankedMinor`,

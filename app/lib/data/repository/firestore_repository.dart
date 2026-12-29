@@ -148,6 +148,7 @@ class FirestoreRepository implements AccountDataRepository {
 
   /// Whether the last settings snapshot came from the server.
   bool _settingsFromServer = false;
+  Completer<void>? _confirmation;
 
   /// The documents of the last snapshot, to tell a new one from a mere
   /// confirmation.
@@ -326,7 +327,6 @@ class FirestoreRepository implements AccountDataRepository {
     final seen = docs.toString();
     final changed = seen != _settingsSeen;
     _settingsSeen = seen;
-    final confirmed = accountSettingsConfirmed;
     _settingsFromServer = !fromCache;
     // A cache proves what exists, never what is absent.
     if (look != null || !fromCache) {
@@ -353,8 +353,11 @@ class FirestoreRepository implements AccountDataRepository {
           .saveRailWidth(readSettings().stage.railWidth)
           .catchError(_ignore));
     }
-    // The confirmation alone is news, too: a resumed set waits for it.
-    if (changed || !confirmed && accountSettingsConfirmed) _notify();
+    if (changed) _notify();
+    if (accountSettingsConfirmed) {
+      _confirmation?.complete();
+      _confirmation = null;
+    }
   }
 
   // No band is active yet (a cold mirror has none to offer): every read is
@@ -1376,6 +1379,12 @@ class FirestoreRepository implements AccountDataRepository {
   /// Whether [accountSettings] are the server's word, not an old copy.
   bool get accountSettingsConfirmed =>
       _settingsFromServer && accountSettings != null;
+
+  /// Ends when [accountSettingsConfirmed] becomes true. Nothing is redrawn for
+  /// that alone.
+  Future<void> get whenSettingsConfirmed => accountSettingsConfirmed
+      ? Future.value()
+      : (_confirmation ??= Completer<void>()).future;
 
   @override
   Future<void> saveSettings(AppSettings settings) {

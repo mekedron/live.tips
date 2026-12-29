@@ -109,7 +109,7 @@ class LiveSessionController extends Notifier<LiveState?> {
   bool _resetQueueLater = false;
 
   /// The set was resumed or joined with an old copy of the settings, and its
-  /// size still has to be compared with the vessel ([followVessel]).
+  /// size is compared with the vessel once the server has confirmed them.
   bool _sizeUnchecked = false;
 
   /// The stop that runs, or the last one that did.
@@ -319,10 +319,17 @@ class LiveSessionController extends Notifier<LiveState?> {
     // An old copy of the settings must not have a say in it.
     final now = ref.read(accountDataRepositoryProvider);
     if (mode != SessionStartMode.fresh && runsOn(now)) {
-      _sizeUnchecked = true;
-      followVessel(
-          changed: false,
-          confirmed: (now as FirestoreRepository).accountSettingsConfirmed);
+      final repo = now as FirestoreRepository;
+      if (repo.accountSettingsConfirmed) {
+        matchVessel(keepsOlderSize: true);
+      } else {
+        _sizeUnchecked = true;
+        unawaited(repo.whenSettingsConfirmed.then((_) {
+          if (_sizeUnchecked && identical(state?.session, session)) {
+            matchVessel(keepsOlderSize: true);
+          }
+        }));
+      }
     }
     return true;
   }
@@ -515,12 +522,9 @@ class LiveSessionController extends Notifier<LiveState?> {
     matchVessel();
   }
 
-  /// The account's settings arrived during the set, with a [changed] vessel or
-  /// the same one. [confirmed] when they are the server's word.
-  void followVessel({required bool changed, required bool confirmed}) {
-    if (_sizeUnchecked ? confirmed : changed) {
-      matchVessel(keepsOlderSize: _sizeUnchecked);
-    }
+  /// Another vessel came with the account's settings.
+  void followVessel() {
+    if (!_sizeUnchecked) matchVessel();
   }
 
   /// Gives the set in the account the size of the vessel on this stage, worked
