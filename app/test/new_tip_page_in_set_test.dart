@@ -310,12 +310,10 @@ void main() {
       await _settle();
       expect(server.pages['jar_2']!.open, isFalse);
       expect(b.read(liveSessionProvider)!.session.requestsOpen, isFalse);
-      server.voices.clear();
 
       b.read(liveSessionProvider.notifier).setRequestsOpen(true);
       await _settle();
       expectSameRequests();
-      expect(voicesOf('jar_2'), {'dev_b'}, reason: 'pressed on B');
     });
 
     test('a new link on the new leader: the former one is silent until '

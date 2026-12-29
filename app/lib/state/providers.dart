@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/countries.dart';
+import '../core/one_tab.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/firestore_redialer.dart';
@@ -2258,6 +2259,10 @@ Future<SetInAccount> whereSetIs(
 final deviceIdProvider =
     Provider<String>((ref) => ref.watch(localStoreProvider).deviceId());
 
+/// Tells the tabs of a browser apart, which [deviceIdProvider] cannot. A seam: a
+/// test has no browser.
+final oneTabProvider = Provider<OneTab Function(String name)>((ref) => oneTab);
+
 /// Builds the coordination/transport layer for one session — a seam
 /// mirroring [tipSourceFactoryProvider] so tests can hand in a fake. The
 /// default picks the cloud coordinator when the active profile is a
@@ -2302,6 +2307,7 @@ final sessionCoordinatorFactoryProvider =
           events: events,
           settler: ref.read(setSettlerProvider),
           redialer: ref.read(firestoreRedialerFactoryProvider)(db),
+          openTab: ref.read(oneTabProvider),
           handOver: app.stripeMoved
               ? (tips) => StripeHookApi(ref.read(accountCallablesProvider)(uid))
                   .catchUp(app.accountId, tips)

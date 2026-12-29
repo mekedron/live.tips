@@ -415,6 +415,57 @@ void main() {
       expect(a.store.readStoppedSets(), isEmpty);
     });
   });
+
+  group('the sign-in ended during the set', () {
+    Future<(Device, String)> stopped(OfflineWorld w) async {
+      w.others[uid] = w.db;
+      w.onSettleOther = (_, _) async => {'more': false};
+      final a = await w.device('dev_a');
+      w.others[uid] = a.firestore;
+      await a.goLive();
+      final id = a.stage!.session.id;
+      a.stripe.next.add(card('cs_1'));
+      await w.wait(const Duration(seconds: 10));
+      expect(a.stage!.session.totalMinor, 500);
+      w.ended.add(uid);
+      a.firestore.refuse = firestoreError('permission-denied');
+      await a.stop();
+      await w.wait(_retry);
+      expect((await w.liveData())['active'], isTrue);
+      expect(a.store.readStoppedSets(), hasLength(1));
+      return (a, id);
+    }
+
+    Future<void> signInAgain(OfflineWorld w, Device a) async {
+      w.ended.clear();
+      a.firestore.online();
+      unawaited(settlerOf(a).run());
+      await w.wait();
+    }
+
+    offlineTest('a set stopped then is over after the next one', (w) async {
+      final (a, id) = await stopped(w);
+      expect(a.container.read(stoppedSetsProvider), {id});
+      await signInAgain(w, a);
+      expect((await w.liveData())['active'], isFalse);
+      expect((await w.setData(id))!['endedAt'], isNotNull);
+      expect(await w.listOf(id), ['cs_1']);
+    });
+
+    offlineTest('but not when it runs on another device', (w) async {
+      final (a, id) = await stopped(w);
+      await w.live.update({
+        'leaderDeviceId': 'dev_b',
+        'leaderLeaseUntilMs': DateTime.now()
+            .add(const Duration(seconds: 45))
+            .millisecondsSinceEpoch,
+      });
+      await signInAgain(w, a);
+      expect((await w.liveData())['active'], isTrue);
+      expect((await w.setData(id))!['endedAt'], isNull);
+      expect(a.store.readStoppedSets(), isEmpty);
+    });
+  });
 }
 
 Future<void> _showBanner(OfflineWorld w, Device a, {required bool shown}) async {
