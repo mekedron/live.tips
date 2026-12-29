@@ -334,8 +334,11 @@ void main() {
     /// The app is closed during a disconnect, and starts again with a network
     /// or, when [offline], without one.
     Future<StripeDevice> closed(WidgetTester tester, StripeWorld w,
-        Future<void> Function(StripeDevice) at, {bool offline = true}) async {
+        Future<void> Function(StripeDevice) at,
+        {bool offline = true,
+        Future<void> Function(StripeDevice)? before}) async {
       final device = (await tester.runAsync(() => profile(w)))!;
+      await tester.runAsync(() async => before?.call(device));
       w.stripe.offline = offline;
       await tester.runAsync(() async {
         await device.container.read(stripeLeftoversProvider.notifier).begin(
@@ -436,6 +439,67 @@ void main() {
       expect(cleanUp, findsOneWidget);
       expect(find.text('Tips — Neon Foxes'), findsOneWidget);
     });
+
+    /// Two links that others have replaced, which only this device knows of.
+    Future<Set<String>> noteOldLinks(StripeWorld w, StripeDevice device) async {
+      final old = [w.stripe.addLink(), w.stripe.addLink()];
+      await device.local.saveStripeDeviceState(
+          band,
+          device.local
+              .readStripeDeviceState(band)
+              .copyWith(replacedLinks: old));
+      return old.toSet();
+    }
+
+    void expectOldLinksListed(StripeDevice device, Set<String> old) {
+      expectListed();
+      expect(find.text('Request —'), findsNWidgets(2));
+      final kept = device.container.read(stripeLeftoversProvider).single;
+      expect(kept.left.linkList.map((link) => link.id), containsAll(old));
+      expect(kept.left.linkList, hasLength(4));
+    }
+
+    testWidgets('links that others have replaced go off, too', (tester) async {
+      final w = StripeWorld()..stripe.allow(key);
+      final device = (await tester.runAsync(() => profile(w)))!;
+      await tester.runAsync(() => noteOldLinks(w, device));
+      await disconnect(tester, device);
+      expectDisconnected(device);
+      expect(active(w), [false, false, false, false]);
+      expect(cleanUp, findsNothing);
+      expect(device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('links that others have replaced are in the list when there is '
+        'no internet', (tester) async {
+      final w = StripeWorld()..stripe.allow(key);
+      final device = (await tester.runAsync(() => profile(w)))!;
+      final old = (await tester.runAsync(() => noteOldLinks(w, device)))!;
+      w.stripe.offline = true;
+      await disconnect(tester, device);
+      expectDisconnected(device);
+      expectOldLinksListed(device, old);
+      expectOldLinksListed(await restart(tester, w, device), old);
+    });
+
+    for (final offline in [false, true]) {
+      testWidgets('closed: the next start '
+          '${offline ? 'without internet lists' : 'switches off'} the links that '
+          'others have replaced, too', (tester) async {
+        final w = StripeWorld()..stripe.allow(key);
+        var old = <String>{};
+        final device = await closed(tester, w, (_) async {},
+            offline: offline,
+            before: (device) async => old = await noteOldLinks(w, device));
+        expect(active(w), [true, true, true, true]);
+        final again = await restart(tester, w, device);
+        expectFinished(again);
+        if (offline) return expectOldLinksListed(again, old);
+        expect(active(w), [false, false, false, false]);
+        expect(cleanUp, findsNothing);
+        expect(again.local.readStripeLeftovers(), isEmpty);
+      });
+    }
 
     for (final (what, share) in shared) {
       for (final linkGone in [false, true]) {

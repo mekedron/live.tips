@@ -149,6 +149,7 @@ class FirestoreRepository implements AccountDataRepository {
 
   /// Whether the last settings snapshot came from the server.
   bool _settingsFromServer = false;
+  Completer<void>? _confirmation;
 
   /// The documents of the last snapshot, to tell a new one from a mere
   /// confirmation.
@@ -362,6 +363,10 @@ class FirestoreRepository implements AccountDataRepository {
           .catchError(_ignore));
     }
     if (changed) _notify();
+    if (accountSettingsConfirmed) {
+      _confirmation?.complete();
+      _confirmation = null;
+    }
   }
 
   // No band is active yet (a cold mirror has none to offer): every read is
@@ -1052,15 +1057,22 @@ class FirestoreRepository implements AccountDataRepository {
   /// The band as the SERVER has it now, never the cache: a device that was
   /// offline must not repair a connection from what it remembers. Throws when
   /// the server cannot be reached. Null when there is no such band.
-  Future<StripeBand?> fetchStripeBand(String bandId) async {
+  ///
+  /// Firestore lays changes of this device that the server has not taken yet
+  /// over its answer. With [confirmed] this throws while there are any.
+  Future<StripeBand?> fetchStripeBand(String bandId,
+      {bool confirmed = false}) async {
     final Map<String, dynamic>? data;
     try {
       final get = serverDocOverride;
-      data = (get != null
-              ? await get(_bandDoc(bandId))
-              : await _bandDoc(bandId)
-                  .get(const GetOptions(source: Source.server)))
-          .data();
+      final doc = get != null
+          ? await get(_bandDoc(bandId))
+          : await _bandDoc(bandId)
+              .get(const GetOptions(source: Source.server));
+      if (confirmed && doc.metadata.hasPendingWrites) {
+        throw StateError('not confirmed');
+      }
+      data = doc.data();
     } catch (_) {
       throw const StripeNetworkException('Could not reach live.tips.');
     }
@@ -1376,6 +1388,12 @@ class FirestoreRepository implements AccountDataRepository {
   /// Whether [accountSettings] are the server's word, not an old copy.
   bool get accountSettingsConfirmed =>
       _settingsFromServer && accountSettings != null;
+
+  /// Ends when [accountSettingsConfirmed] becomes true. Nothing is redrawn for
+  /// that alone.
+  Future<void> get whenSettingsConfirmed => accountSettingsConfirmed
+      ? Future.value()
+      : (_confirmation ??= Completer<void>()).future;
 
   @override
   Future<void> saveSettings(AppSettings settings) {

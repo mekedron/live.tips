@@ -960,6 +960,14 @@ describe("the pure rules", () => {
     ], 90_000)).toBe("y");
   });
 
+  it("lateTipUpdate counts on from the jars filled before the size changed", () => {
+    const set = { currency: "eur", goalMinor: 100, capacityMinor: 1_000, bankedMinor: 130, bankedJars: 2,
+      tips: [{ id: "a", amountMinor: 160, currency: "eur" }] };
+    const tip = (amountMinor: number) => ({ id: "b", amountMinor, currency: "eur" });
+    expect(lateTipUpdate(set, tip(900), 5)).not.toHaveProperty("bankedJars");
+    expect(lateTipUpdate(set, tip(1_000), 5)).toMatchObject({ bankedMinor: 1_130, bankedJars: 3 });
+  });
+
   it("lateTipUpdate leaves filled jars alone when currencies are mixed", () => {
     const update = lateTipUpdate(
       { currency: "eur", goalMinor: 100, tips: [{ id: "a", amountMinor: 90, currency: "gbp" }] },

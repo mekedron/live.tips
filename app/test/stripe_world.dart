@@ -224,6 +224,7 @@ class FakeStripe {
         final id = addLink(
             account: known.account,
             currency: _prices[body['line_items[0][price]']]);
+        if (amount != null) links[id]!['amount'] = amount;
         return (200, {
           'id': id,
           'url': 'https://buy.stripe.com/$id',

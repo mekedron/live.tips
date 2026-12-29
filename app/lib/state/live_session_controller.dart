@@ -12,6 +12,7 @@ import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
 import '../domain/rollover_math.dart';
 import '../domain/stage_settings.dart';
+import '../domain/vessel_count.dart';
 import 'jar_requests_publisher.dart';
 import 'providers.dart';
 import 'session_coordinator.dart';
@@ -107,6 +108,10 @@ class LiveSessionController extends Notifier<LiveState?> {
   ProviderSubscription<FxRates?>? _fxSub;
   bool _resetQueueLater = false;
 
+  /// The set was resumed or joined with an old copy of the settings, and its
+  /// size is compared with the vessel once the server has confirmed them.
+  bool _sizeUnchecked = false;
+
   /// The stop that runs, or the last one that did.
   _Ending? _ending;
   LiveSession? _endedElsewhere;
@@ -193,6 +198,8 @@ class LiveSessionController extends Notifier<LiveState?> {
       currency: info.currency,
       goalMinor: info.goalMinor,
       capacityMinor: info.capacityMinor,
+      bankedMinor: info.bankedMinor,
+      bankedJars: info.bankedJars,
     );
     return _begin(session, mode: SessionStartMode.join);
   }
@@ -221,7 +228,7 @@ class LiveSessionController extends Notifier<LiveState?> {
       final current = state;
       if (current == null) return;
       current.session.fx = rates;
-      current.session.applyRollovers();
+      current.session.recount();
       state = current.copyWith();
     });
     // A restored session may owe rollovers (goal edits, older builds).
@@ -316,10 +323,18 @@ class LiveSessionController extends Notifier<LiveState?> {
     // While no device was in the set, nobody sent the size of a new vessel.
     // An old copy of the settings must not have a say in it.
     final now = ref.read(accountDataRepositoryProvider);
-    if (mode != SessionStartMode.fresh &&
-        runsOn(now) &&
-        (now as FirestoreRepository).accountSettingsConfirmed) {
-      matchVessel(keepsOlderSize: true);
+    if (mode != SessionStartMode.fresh && runsOn(now)) {
+      final repo = now as FirestoreRepository;
+      if (repo.accountSettingsConfirmed) {
+        matchVessel(keepsOlderSize: true);
+      } else {
+        _sizeUnchecked = true;
+        unawaited(repo.whenSettingsConfirmed.then((_) {
+          if (_sizeUnchecked && identical(state?.session, session)) {
+            matchVessel(keepsOlderSize: true);
+          }
+        }));
+      }
     }
     return true;
   }
@@ -482,11 +497,13 @@ class LiveSessionController extends Notifier<LiveState?> {
     final app = ref.read(appStateProvider);
     final settings = ref.read(appStateProvider.notifier).newestSettings;
     final auto = settings.stage.vessel == JarVessel.auto;
-    if (auto) current.session.capacityMinor = goalMinor;
-    current.session.applyRollovers();
+    if (auto) current.session.resize(goalMinor);
     state = current.copyWith(session: current.session);
     _coordinator?.onGoalEdited(current.session);
-    if (auto) matchVessel();
+    if (auto) {
+      _coordinator?.onCapacityEdited(current.session);
+      matchVessel();
+    }
     unawaited(ref
         .read(appStateProvider.notifier)
         .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));
@@ -499,9 +516,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     final current = state;
     if (current == null || capacityMinor <= 0) return;
     if (current.session.capacityMinor == capacityMinor) return;
-    current.session.capacityMinor = capacityMinor;
-    // Lowering the capacity can instantly owe rollovers.
-    current.session.applyRollovers();
+    current.session.resize(capacityMinor);
     state = current.copyWith(session: current.session);
     _coordinator?.onCapacityEdited(current.session);
   }
@@ -515,6 +530,11 @@ class LiveSessionController extends Notifier<LiveState?> {
     matchVessel();
   }
 
+  /// Another vessel came with the account's settings.
+  void followVessel() {
+    if (!_sizeUnchecked) matchVessel();
+  }
+
   /// Gives the set in the account the size of the vessel on this stage, worked
   /// out when it is sent. Also for a vessel picked on another device: that one
   /// may not be in the set, and then nobody else sends its size.
@@ -524,6 +544,7 @@ class LiveSessionController extends Notifier<LiveState?> {
   void matchVessel({bool keepsOlderSize = false}) {
     final session = state?.session;
     if (session == null) return;
+    _sizeUnchecked = false;
     _coordinator?.matchCapacity((goal, stored) => keepsOlderSize &&
             stored != null &&
             ref
@@ -553,17 +574,15 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (current == null || goalMinor <= 0) return;
     if (current.session.goalMinor == goalMinor) return;
     current.session.goalMinor = goalMinor;
-    current.session.applyRollovers();
     state = current.copyWith(session: current.session);
   }
 
-  /// A capacity edit from another device — [_applyRemoteGoal]'s discipline.
-  void _applyRemoteCapacity(int capacityMinor) {
+  /// The size and the full vessels in the account — [_applyRemoteGoal]'s
+  /// discipline.
+  void _applyRemoteCapacity(VesselCount count) {
     final current = state;
-    if (current == null || capacityMinor <= 0) return;
-    if (current.session.capacityMinor == capacityMinor) return;
-    current.session.capacityMinor = capacityMinor;
-    current.session.applyRollovers();
+    if (current == null || count.sizeMinor <= 0) return;
+    if (!current.session.countFrom(count)) return;
     state = current.copyWith(session: current.session);
   }
 
@@ -772,6 +791,7 @@ class LiveSessionController extends Notifier<LiveState?> {
   }
 
   void _teardown() {
+    _sizeUnchecked = false;
     _fxSub?.close();
     _fxSub = null;
     // The abandon path: cancel any pending publish WITHOUT closing the
