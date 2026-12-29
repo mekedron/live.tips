@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart' show TestFailure, WidgetTester;
@@ -669,3 +671,19 @@ void openApp(WidgetTester tester) => const [
       AppLifecycleState.inactive,
       AppLifecycleState.resumed,
     ].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+/// The real fonts: the one of the tests is much wider.
+Future<void> loadAppFonts() async {
+  for (final (family, files) in [
+    ('Noto Sans', ['NotoSans-Regular', 'NotoSans-600']),
+    ('Outfit', ['Outfit-400', 'Outfit-500', 'Outfit-600', 'Outfit-700']),
+  ]) {
+    final loader = FontLoader(family);
+    for (final file in files) {
+      loader.addFont(File('assets/fonts/$file.ttf')
+          .readAsBytes()
+          .then((bytes) => ByteData.sublistView(bytes)));
+    }
+    await loader.load();
+  }
+}

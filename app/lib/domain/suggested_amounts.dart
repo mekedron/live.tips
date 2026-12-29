@@ -23,6 +23,13 @@ int smallTip(String currency) {
 /// the measure and not the exchange rate: 100 euros are 40,000 forint.
 int likeEuros(int euros, String currency) => euros * smallTip(currency) ~/ 5;
 
+/// The same for several amounts, but in whole units of [currency]: +50 and +100
+/// next to a goal in euros are +20000 and +40000 in forint.
+List<int> likeEachOf(List<int> euros, String currency) => [
+      for (final amount in euros)
+        likeEuros(amount, currency) ~/ minorUnitsPerMajor(currency),
+    ];
+
 /// The goal of a band whose artist chose none, and of the practice tip.
 int usualGoal(String currency) => likeEuros(100, currency);
 

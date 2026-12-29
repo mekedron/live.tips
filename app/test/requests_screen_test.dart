@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
@@ -6,7 +8,9 @@ import 'package:live_tips/data/tip_channel.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/requests/requests_screen.dart';
+import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
@@ -66,12 +70,17 @@ class _FakeCoordinator implements SessionCoordinator {
 Tip request(String id, int amount,
         {String songId = 'sng_1',
         String songTitle = 'Wonderwall',
+        String currency = 'usd',
+        TipMethod method = TipMethod.stripe,
         bool verified = true,
-        String? name}) =>
+        String? name,
+        String? message}) =>
     Tip(
       id: id,
       amountMinor: amount,
-      currency: 'usd',
+      currency: currency,
+      method: method,
+      message: message,
       createdAt: DateTime(2026, 7, 3, 21),
       livemode: false,
       verified: verified,
@@ -80,12 +89,27 @@ Tip request(String id, int amount,
       name: name,
     );
 
+class _Loaded extends LocalizationsDelegate<AppLocalizations> {
+  const _Loaded(this.texts);
+
+  final AppLocalizations texts;
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) => SynchronousFuture(texts);
+
+  @override
+  bool shouldReload(_Loaded old) => old.texts != texts;
+}
+
 void main() {
   late ProviderContainer container;
   late SessionEvents events;
 
   Future<void> pumpRequests(WidgetTester tester,
-      {ActiveSessionInfo? activeInfo}) async {
+      {ActiveSessionInfo? activeInfo, AppLocalizations? texts}) async {
     final store = await seededStore();
     container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(store),
@@ -111,7 +135,10 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        localizationsDelegates: kTestL10nDelegates,
+        localizationsDelegates: [
+          if (texts != null) _Loaded(texts),
+          ...kTestL10nDelegates,
+        ],
         locale: const Locale('en'),
         theme: buildLightTheme(),
         home: const Scaffold(body: RequestsScreen()),
@@ -120,12 +147,97 @@ void main() {
     await tester.pump();
   }
 
+  final texts = <String, AppLocalizations>{};
+  setUpAll(() async {
+    await loadAppFonts();
+    for (final language in ['en', 'de', 'fi']) {
+      texts[language] = await AppLocalizations.load(Locale(language));
+    }
+  });
+
+  // Upright, sideways, and from 600 on tablets.
+  const screens = [
+    Size(320, 693),
+    Size(360, 740),
+    Size(390, 844),
+    Size(430, 932),
+    Size(844, 390),
+    Size(600, 960),
+    Size(744, 1133),
+  ];
+  for (final language in ['en', 'de', 'fi']) {
+    for (final (currency, amount) in [('eur', 1500), ('huf', 12000000)]) {
+      testWidgets('all of a request can be read on every phone: '
+          '$language, $currency', (tester) async {
+        const song = 'Midnight Train to Budapest and Back Again';
+        const fan = 'Maximiliane von Hohenstein-Rautenberg';
+        const wish = 'Please play this one for my sister, it is her birthday '
+            'tonight and she loves you!';
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final cut = <String>[];
+        for (final screen in screens) {
+          await tester.pumpWidget(const SizedBox());
+          tester.view.physicalSize = screen;
+          await pumpRequests(tester, texts: texts[language]);
+          await container
+              .read(liveSessionProvider.notifier)
+              .start(goalMinor: 10000);
+          for (final verified in [false, true]) {
+            events.onTips([
+              request('$verified', amount,
+                  songId: 'sng_$verified',
+                  currency: currency,
+                  songTitle: '$song $verified',
+                  method: TipMethod.revolut,
+                  verified: verified,
+                  name: '$fan $verified',
+                  message: '$wish $verified'),
+            ]);
+          }
+          await tester.pump();
+          for (final verified in [false, true]) {
+            await tester.ensureVisible(find.text('$song $verified'));
+            await tester.pump();
+            await tester.tap(find.text('$song $verified'));
+            await tester.pump();
+          }
+
+          final phone = screen.shortestSide < 600;
+          for (final verified in [false, true]) {
+            for (final text in [song, fan, wish]) {
+              final box = tester.renderObject<RenderParagraph>(find.descendant(
+                  of: find.text('$text $verified'),
+                  matching: find.byType(RichText)));
+              if (box.didExceedMaxLines) cut.add('$screen $text $verified');
+              expect(box.maxLines, phone ? null : 1, reason: '$screen $text');
+            }
+          }
+          for (final badge in find.text('Revolut').evaluate()) {
+            if (badge.size!.height > 26) cut.add('$screen Revolut');
+          }
+          expect(tester.getRect(find.byType(Switch)).right,
+              lessThanOrEqualTo(screen.width));
+          final button = tester.getRect(
+              find.text(texts[language]!.t('requests.mark_verified')));
+          expect(
+              button.top >= tester.getRect(find.text('$wish false')).bottom,
+              phone,
+              reason: '$screen: tablets keep the button next to the tip');
+          expect(tester.takeException(), isNull, reason: '$screen');
+        }
+        expect(cut.where((c) => !c.contains('(600') && !c.contains('(744')),
+            isEmpty);
+      });
+    }
+  }
+
   testWidgets('no live session → the explain-yourself empty state',
       (tester) async {
     await pumpRequests(tester);
 
-    expect(find.text('No live set right now'), findsOneWidget);
-    expect(find.textContaining('during a live set'), findsOneWidget);
+    expect(find.text('No set right now'), findsOneWidget);
+    expect(find.textContaining('appear here during a set'), findsOneWidget);
     expect(find.byType(Switch), findsNothing,
         reason: 'nothing to pause without a session');
   });
@@ -135,7 +247,7 @@ void main() {
       'lie — and joining fills the tab in place', (tester) async {
     // The owner's device B: the session runs elsewhere, this device never
     // tapped the banner. The tab must say so and offer the way in — a blank
-    // "No live set right now" while the account IS live is fiction.
+    // 'No set right now' while the account IS live is fiction.
     final info = ActiveSessionInfo(
       active: true,
       bandId: kTestAccountId,
@@ -151,11 +263,11 @@ void main() {
     );
     await pumpRequests(tester, activeInfo: info);
 
-    expect(find.text('No live set right now'), findsNothing,
+    expect(find.text('No set right now'), findsNothing,
         reason: 'the account IS live — saying otherwise is a lie');
-    expect(find.text('Join the live session'), findsOneWidget);
+    expect(find.text('Join the set'), findsOneWidget);
 
-    await tester.tap(find.text('Join the live session'));
+    await tester.tap(find.text('Join the set'));
     await tester.pump();
     await tester.pump();
 
@@ -163,7 +275,7 @@ void main() {
     // the session surface (paused, until the doc listener says otherwise).
     expect(container.read(liveSessionProvider), isNotNull);
     expect(container.read(liveSessionProvider)!.session.id, 'ses_remote');
-    expect(find.text('Join the live session'), findsNothing);
+    expect(find.text('Join the set'), findsNothing);
   });
 
   testWidgets('live with requests off → paused state, and Resume reopens',
@@ -226,23 +338,23 @@ void main() {
     ]);
     await tester.pump();
 
-    expect(find.text('1 unverified'), findsOneWidget);
-    expect(find.text('Mark verified'), findsNothing,
+    expect(find.text('1 to check'), findsOneWidget);
+    expect(find.text('Money arrived'), findsNothing,
         reason: 'per-tip actions live behind the expand');
 
     await tester.tap(find.text('Wonderwall'));
     await tester.pump();
     expect(find.text('Maya'), findsOneWidget);
-    expect(find.text('Mark verified'), findsOneWidget);
+    expect(find.text('Money arrived'), findsOneWidget);
 
-    await tester.tap(find.text('Mark verified'));
+    await tester.tap(find.text('Money arrived'));
     await tester.pump();
 
     final session = container.read(liveSessionProvider)!.session;
     expect(
         session.tips.firstWhere((t) => t.id == 'relay_1').verified, isTrue);
-    expect(find.text('Mark verified'), findsNothing);
-    expect(find.text('1 unverified'), findsNothing);
+    expect(find.text('Money arrived'), findsNothing);
+    expect(find.text('1 to check'), findsNothing);
   });
 
   testWidgets('Played sinks the card below the queue; Restore lifts it back',

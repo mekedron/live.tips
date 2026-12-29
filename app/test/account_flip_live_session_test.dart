@@ -163,7 +163,7 @@ void main() {
     await container.read(liveSessionProvider.notifier).start(goalMinor: 1000);
     expect(container.read(liveSessionProvider), isNotNull);
 
-    // The stint ends — "End session", "This isn't me", and the 12-hour
+    // The stint ends — 'Sign out', "This isn't me", and the 12-hour
     // ceiling all run this same method.
     await container.read(venueSessionProvider.notifier).endSession();
 
@@ -254,7 +254,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(BottomSheet),
-        matching: find.text('Stop the live session before switching.'),
+        matching: find.text('Stop the set before switching.'),
       ).hitTestable(),
       findsOneWidget,
     );
@@ -310,7 +310,7 @@ void main() {
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Stop the live session before signing out.'),
+    expect(find.text('Stop the set before signing out.'),
         findsOneWidget);
     expect(find.text('Sign out?'), findsNothing,
         reason: 'not even the dialog — the refusal comes first');

@@ -304,7 +304,7 @@ void main() {
           expect(state.problem, isNull);
           expect([for (final tip in state.session.tips) tip.id],
               webhook ? ['cs_1'] : isEmpty);
-          expect(find.text('Session running'), findsOneWidget);
+          expect(find.text('Set running'), findsOneWidget);
           expect(find.text('Watching Stripe'), findsNothing,
               reason: 'nobody knows whether anything is');
           expect(find.textContaining('retrying'), findsNothing);
@@ -441,7 +441,7 @@ void main() {
           await tester.pump();
           await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
           await settle(tester);
-          expect(find.textContaining('could not be removed'), findsNothing,
+          expect(find.textContaining('Stripe may still tell live.tips'), findsNothing,
               reason: 'the sheet names it');
           await expectLeft(tester, w);
         });
@@ -939,7 +939,7 @@ void main() {
         await tester.pumpAndSettle();
         await deleteAccount(tester);
         expect(named(address), findsOneWidget);
-        expect(find.textContaining('could not be removed'), findsNothing);
+        expect(find.textContaining('Stripe may still tell live.tips'), findsNothing);
       });
     });
   }

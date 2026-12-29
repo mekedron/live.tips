@@ -318,6 +318,10 @@ class CloudMigrator {
     await _local.saveProfileSave(current().copyWith(
         step: SaveStep.clear,
         sent: [for (final id in sent) if (!gone.contains(id)) id]));
+    // Nor is an older note about one that the account does not have any more.
+    for (final id in gone) {
+      await _local.forgetInAccount(uid, id);
+    }
     for (final id in {...ids, ...gone}) {
       await _local.clearSentProfile(id);
     }

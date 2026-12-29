@@ -203,7 +203,7 @@ void main() {
     await typeCodeAndGo(tester);
 
     // The error lands inline on the same screen — no navigation, no modal.
-    expect(find.textContaining('Unknown code'), findsOneWidget);
+    expect(find.textContaining('This code does not work'), findsOneWidget);
     expect(find.byType(VenueSignInScreen), findsOneWidget);
     expect(find.byTooltip('Back'), findsOneWidget);
     expect(env.store.readDeviceKind(), isNull,
@@ -227,7 +227,7 @@ void main() {
     await walkToCodeStep(tester);
     await typeCodeAndGo(tester);
 
-    expect(find.textContaining('code expired'), findsOneWidget);
+    expect(find.textContaining('This code no longer works'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
@@ -250,7 +250,7 @@ void main() {
     await walkToCodeStep(tester);
     await typeCodeAndGo(tester);
 
-    expect(find.textContaining("secure storage didn't answer"), findsOneWidget);
+    expect(find.textContaining('could not lock what it saves'), findsOneWidget);
     expect(env.store.readDeviceKind(), isNull);
     expect(find.byType(VenueSignInScreen), findsOneWidget);
 

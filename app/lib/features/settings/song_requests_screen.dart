@@ -239,15 +239,13 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       initialMinor: requests.defaultPriceMinor,
       currency: currency,
       title: context.s.t('settings.requests.default_price_sheet_title'),
+      saveLabel: context.s.t('settings.requests.save_price'),
+      bumps: const [1, 5, 10],
+      problemOf: (text) => SuggestedAmounts.parse(text, currency) == null
+          ? amountRangeError(context, currency)
+          : null,
     );
     if (picked == null) return;
-    final (:min, :max) = SuggestedAmounts.limits(currency);
-    if (picked < min || picked > max) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(amountRangeError(context, currency))));
-      return;
-    }
     await _apply((now) => now.copyWith(defaultPriceMinor: picked),
         shownIn: currency);
   }
@@ -587,14 +585,9 @@ class _SongEditorState extends State<_SongEditor> {
     final rawPrice = widget.priceController.text.trim();
     int? priceMinor;
     if (rawPrice.isNotEmpty) {
-      priceMinor = parseMajorToMinor(rawPrice, widget.currency);
-      if (priceMinor == null) {
-        setState(
-            () => _priceError = s.t('settings.requests.error_price_invalid'));
-        return;
-      }
+      priceMinor = SuggestedAmounts.parse(rawPrice, widget.currency);
       // The tip page refuses such a price, and all songs with it.
-      if (SuggestedAmounts.parse(rawPrice, widget.currency) == null) {
+      if (priceMinor == null) {
         setState(
             () => _priceError = amountRangeError(context, widget.currency));
         return;

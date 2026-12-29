@@ -711,7 +711,7 @@ void main() {
         'Your song prices were set in USD. Song requests will be switched off. '
         'Check the prices in Settings, under Song requests, then switch them on '
         'again.');
-    final linkWarning = find.textContaining("Stripe can't change a link's");
+    final linkWarning = find.textContaining("Stripe can't change the currency of a link");
 
     testWidgets('the artist is told before, and switches them on again',
         (tester) async {

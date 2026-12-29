@@ -292,24 +292,24 @@ void main() {
   group('where the Stripe key is kept', () {
     testWidgets('installed app, no account', (tester) async {
       await _pump(tester, await _world(), const ConnectScreen());
-      expect(find.textContaining('Saved securely on this device.'),
+      expect(find.textContaining('The key is saved on this device.'),
           findsOneWidget);
     });
 
     testWidgets('browser, no account: browser storage, trusted device',
         (tester) async {
       await _pump(tester, await _world(web: true), const ConnectScreen());
-      expect(find.textContaining('Saved in this browser.'), findsOneWidget);
+      expect(find.textContaining('The key is saved in this browser.'), findsOneWidget);
       expect(find.textContaining('Use a device you trust'), findsOneWidget);
-      expect(find.textContaining('Saved securely'), findsNothing);
+      expect(find.textContaining('saved on this device'), findsNothing);
     });
 
     testWidgets('with an account: on this device, never on the server',
         (tester) async {
       await _pump(tester, await _world(signedIn: true), const ConnectScreen());
       expect(
-          find.text('Saved securely on this device. The app sends it only to '
-              'Stripe. We never see it.'),
+          find.text('The key is saved on this device. Only Stripe gets it. We '
+              'never see it.'),
           findsOneWidget);
     });
 
@@ -317,8 +317,8 @@ void main() {
       await _pump(
           tester, await _world(signedIn: true, web: true), const ConnectScreen());
       expect(
-          find.textContaining('Saved in this browser. The app sends it only to '
-              'Stripe. We never see it.'),
+          find.textContaining('The key is saved in this browser. Only Stripe gets '
+              'it. We never see it.'),
           findsOneWidget);
     });
   });

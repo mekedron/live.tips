@@ -174,7 +174,7 @@ void main() {
       expect(find.text('£13 · Maya'), findsOneWidget);
     });
 
-    testWidgets('in "Session done"', (tester) async {
+    testWidgets('in "Set done"', (tester) async {
       final container = _demo(await _store());
       final live = container.read(liveSessionProvider.notifier);
       await live.start(goalMinor: 10000);
@@ -194,7 +194,7 @@ void main() {
       await _settle(tester);
       await tester.tap(find.text('Stop'));
       await _settle(tester);
-      expect(find.text('Session done'), findsOneWidget);
+      expect(find.text('Set done'), findsOneWidget);
       expect(find.textContaining('$paid '), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
@@ -281,14 +281,14 @@ void main() {
         find.descendant(of: find.byType(AlertDialog), matching: summary);
     await tester.tap(find.byIcon(Icons.delete_outline_rounded));
     await _settle(tester);
-    expect(find.text('Discard this session?'), findsOneWidget);
+    expect(find.text('Discard this set?'), findsOneWidget);
     expect(inDialog(), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await _settle(tester);
 
     await tester.tap(find.text('Go live'));
     await _settle(tester);
-    expect(find.text('Unfinished session found'), findsOneWidget);
+    expect(find.text('Unfinished set found'), findsOneWidget);
     expect(inDialog(), findsOneWidget);
     await tester.tap(find.text('Resume it'));
     await _settle(tester);
@@ -297,7 +297,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await _settle(tester);
     expect(
-        find.text('Return to session · ≈ €12 so far'), findsOneWidget);
+        find.text('Return to set · ≈ €12 so far'), findsOneWidget);
 
     // A change of the goal saves the set again.
     final live = container.read(liveSessionProvider.notifier);
@@ -342,7 +342,7 @@ void main() {
       expect(_stats(tester), {
         'All-time total': '≈ €30',
         'Tips': '2',
-        'Sessions': '2',
+        'Sets': '2',
         'Average tip': '≈ €15',
       });
     });
@@ -369,7 +369,7 @@ void main() {
         expect(_stats(tester),
             containsPair(desktop ? 'All-time total' : 'All-time', '€20'));
         expect(_stats(tester), containsPair('Tips', '1'));
-        expect(find.text('Only tips from your sessions are counted here.'),
+        expect(find.text('Only tips from your sets are counted here.'),
             findsOneWidget);
         await tester.tap(find.text('Monzo'));
         await tester.pump();

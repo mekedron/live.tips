@@ -47,7 +47,7 @@ final functionsProvider = Provider<FirebaseFunctions?>((ref) {
 /// its user before the app switches over to that account's own connection, and
 /// until then [firestoreProvider] is a connection nobody is signed in on: the
 /// server refuses the device's entry there, and ends every watch for good.
-final _accountDatabaseProvider = Provider<FirebaseFirestore?>((ref) {
+final accountDatabaseProvider = Provider<FirebaseFirestore?>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
   final auth = ref.watch(firebaseAuthProvider);
   if (uid != null && auth != null && auth.currentUser?.uid != uid) return null;
@@ -55,7 +55,7 @@ final _accountDatabaseProvider = Provider<FirebaseFirestore?>((ref) {
 });
 
 final deviceRegistryProvider = Provider<DeviceRegistry>((ref) => DeviceRegistry(
-      db: ref.watch(_accountDatabaseProvider),
+      db: ref.watch(accountDatabaseProvider),
       deviceId: ref.watch(deviceIdProvider),
       kind: ref.watch(deviceKindProvider)?.name,
       canScan: ref.watch(scannerAvailableProvider),

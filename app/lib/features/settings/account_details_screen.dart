@@ -144,8 +144,18 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     // Deleting takes the account's copy along only when "Save your profile" put
     // it there. One that an earlier move left behind stays in the account.
     final inAccount = cloud || copy == AccountCopy.there;
-    final accountKeeps = !inAccount &&
-        ref.read(localStoreProvider).accountKeeps(app.accountId);
+    // A copy is promised only when our server has just confirmed it.
+    final earlier = inAccount
+        ? AccountCopy.none
+        : await keeper.copyOfEarlierMove(app.accountId);
+    if (!mounted) return;
+    final accountKeeps = earlier == AccountCopy.there;
+    // The artist has moved or saved it once and may count on that copy.
+    final local = ref.read(localStoreProvider);
+    final notConfirmed = !inAccount &&
+        !accountKeeps &&
+        (local.readSentProfile(app.accountId) != null ||
+            local.accountsThatTookAll(app.accountId).isNotEmpty);
     // Gathered now: the key goes with the profile.
     final keys = ref.read(stripeKeyProvider.notifier);
     var cleanUp = await keys.cleanUpFor(app.accountId);
@@ -163,16 +173,21 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 : accountKeeps
                     ? s.t('settings.main.delete_body_in_account',
                         {'name': name})
-                    : s.t('settings.main.delete_body_local')) +
+                    : earlier == AccountCopy.unknown
+                        ? s.t('settings.main.delete_body_not_checked',
+                            {'name': name})
+                        : s.t('settings.main.delete_body_local')) +
             // One page serves both, and it goes with this profile.
             (accountKeeps && app.relayJar != null
                 ? s.t('settings.main.delete_body_in_account_page')
                 : '') +
             (hasOthers ? s.t('settings.main.delete_body_others_suffix') : ''),
-        // Type-to-confirm exactly where the act reaches past this device and
-        // past this artist's other devices. The local profile's delete is
-        // just as permanent, but it destroys only what is in front of you.
-        typeToConfirm: inAccount,
+        // Type-to-confirm where the act reaches past this device and past
+        // this artist's other devices, or where the artist may count on a copy
+        // that nobody has confirmed. The delete of a profile that was never
+        // anywhere else is just as permanent, but it destroys only what is in
+        // front of you.
+        typeToConfirm: inAccount || notConfirmed,
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -388,6 +403,14 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     // Whose profile this is — the delete row's subtitle says whether the act
     // stops at this device (local) or reaches the whole account (cloud).
     final activeProfile = ref.watch(accountsDirectoryProvider).active;
+    final local = ref.read(localStoreProvider);
+    // When an account may have a copy, only the dialog says so: it asks.
+    final deleteSubtitle = !activeProfile.isLocal ||
+            local.readSentProfile(_bandId) != null
+        ? 'settings.main.delete_profile_subtitle_cloud'
+        : local.accountsThatTookAll(_bandId).isEmpty
+            ? 'settings.main.delete_profile_subtitle_local'
+            : null;
     final currencyReplacesLink =
         app.tipJar != null &&
         !(app.tipJar!.isDemo) &&
@@ -605,16 +628,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     iconColor: c.danger,
                     title: context.s.t('settings.main.delete_profile_row'),
                     titleColor: c.danger,
-                    subtitle: activeProfile.isLocal &&
-                            ref.read(localStoreProvider).readSentProfile(_bandId) ==
-                                null
-                        ? context.s.t(ref
-                                .read(localStoreProvider)
-                                .accountKeeps(_bandId)
-                            ? 'settings.main.delete_profile_subtitle_in_account'
-                            : 'settings.main.delete_profile_subtitle_local')
-                        : context.s
-                            .t('settings.main.delete_profile_subtitle_cloud'),
+                    subtitle: deleteSubtitle == null
+                        ? null
+                        : context.s.t(deleteSubtitle),
                     chevron: true,
                     onTap: _confirmDeleteProfile,
                   ),

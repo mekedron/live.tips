@@ -66,6 +66,16 @@ void main() {
     await pumpEventQueue();
   }
 
+  /// The profile without an account is open, and the account stays signed in.
+  Future<void> openWithout() async {
+    await phone.container
+        .read(accountsDirectoryProvider.notifier)
+        .setActive(kLocalAccountId);
+    await pumpEventQueue();
+    await notifier().switchAccount(band);
+    await pumpEventQueue();
+  }
+
   /// The account has the band with [link], and [key] is on the device. The
   /// profile without an account has the band without a link.
   Future<void> cutOff({String? link, bool live = false}) async {
@@ -264,12 +274,14 @@ void main() {
     await phone.local.clearStripeKeyBands(StripeWorld.uid);
     await phone.local.saveCloudUploadPending(StripeWorld.uid, [band]);
     expect(phone.local.accountHasToo(band), isTrue);
-    expect(phone.local.accountKeeps(band), isFalse);
+    expect(phone.local.accountsThatTookAll(band), isEmpty);
     var noted = false;
     await CloudMigrator(local: phone.local, secure: phone.secure, db: w.db)
         .uploadLocalBands(StripeWorld.uid,
             onProgress: (_, done, _) =>
-                noted = noted || done == 1 && phone.local.accountKeeps(band));
+                noted = noted ||
+                    done == 1 &&
+                        phone.local.accountsThatTookAll(band).isNotEmpty);
     expect(noted, isTrue);
   });
 
@@ -432,14 +444,12 @@ void main() {
 
     void expectSofter(bool softer) {
       Matcher shown(bool yes) => yes ? findsOneWidget : findsNothing;
-      expect(find.textContaining('nowhere else'), shown(!softer));
+      expect(find.textContaining('there is no other copy'), shown(!softer));
       expect(find.text(_t('settings.main.delete_profile_subtitle_local')),
           shown(!softer));
       expect(
           find.textContaining(_t('settings.main.delete_body_in_account')
               .replaceAll('{name}', 'Neon Foxes')),
-          shown(softer));
-      expect(find.text(_t('settings.main.delete_profile_subtitle_in_account')),
           shown(softer));
     }
 
@@ -447,10 +457,30 @@ void main() {
         'of it', (tester) async {
       await tester.runAsync(() async {
         await cutOffUpload();
-        await signOut();
+        await openWithout();
       });
       await ask(tester);
       expectSofter(true);
+    });
+
+    testWidgets('promises nothing after the sign-out', (tester) async {
+      await tester.runAsync(() async {
+        await cutOffUpload();
+        await signOut();
+      });
+      await ask(tester);
+      expect(find.textContaining('is in your account, too, and stays'),
+          findsNothing);
+      expect(
+          find.textContaining(_t('settings.main.delete_body_not_checked')
+              .replaceAll('{name}', 'Neon Foxes')),
+          findsOneWidget);
+      expect(
+          tester
+              .widget<FilledButton>(find.widgetWithText(
+                  FilledButton, _t('common.delete')))
+              .onPressed,
+          isNull);
     });
 
     testWidgets('says that the one live.tips page goes', (tester) async {
@@ -466,7 +496,7 @@ void main() {
               revolutUsername: 'foxy',
               createdAtMs: 1,
             ));
-        await signOut();
+        await openWithout();
       });
       await ask(tester);
       expectSofter(true);
@@ -492,11 +522,7 @@ void main() {
       await tester.runAsync(() async {
         await cutOff(link: 'plink_a');
         await phone.local.saveCloudUploadPending(StripeWorld.uid, [band]);
-        await phone.container
-            .read(accountsDirectoryProvider.notifier)
-            .setActive(kLocalAccountId);
-        await pumpEventQueue();
-        await notifier().switchAccount(band);
+        await openWithout();
       });
       expect(phone.local.readStripeKeyBands(StripeWorld.uid), contains(band));
       await ask(tester);

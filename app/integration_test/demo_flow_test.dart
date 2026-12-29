@@ -77,14 +77,14 @@ void main() {
     await shoot('03_live_session_later');
 
     // Stop the session via the top-bar stop button → confirm dialog.
-    await tester.tap(find.byTooltip('Stop session'));
+    await tester.tap(find.byTooltip('Stop set'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Stop'));
     await tester.pump(const Duration(seconds: 1));
 
     // Summary dialog shows either outcome depending on how generous the
     // random demo crowd felt.
-    final summaryShown = find.text('Session done').evaluate().isNotEmpty ||
+    final summaryShown = find.text('Set done').evaluate().isNotEmpty ||
         find.text('🎉 Goal reached!').evaluate().isNotEmpty;
     expect(summaryShown, isTrue);
     await shoot('04_summary');

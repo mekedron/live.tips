@@ -342,7 +342,7 @@ void main() {
       final session = container.read(liveSessionProvider)!.session;
       expect(session.totalMinor, 1200);
 
-      // The gig ends: "End session" (or the 12-hour ceiling) scrubs the
+      // The gig ends: 'Sign out' (or the 12-hour ceiling) scrubs the
       // tablet — stop, sign out, delete the app, wipe the device.
       await container.read(venueSessionProvider.notifier).endSession();
       await settle();
