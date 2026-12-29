@@ -94,12 +94,23 @@ DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
 final describeDeviceProvider = Provider<Future<DeviceDescription> Function()>(
     (ref) => describeThisDevice);
 
+/// For the device that asks to be let in, which needs no sign-in. What an account
+/// does with its own devices and codes goes through [accountLinkCodesProvider].
 final linkCodeServiceProvider = Provider<LinkCodeService>(
   (ref) => LinkCodeService(
     functions: ref.watch(functionsProvider),
     db: ref.watch(firestoreProvider),
   ),
 );
+
+/// The same calls for account [uid], which has to sign them
+/// ([accountFunctionsProvider]): they sign its devices out and let new ones in.
+final accountLinkCodesProvider =
+    Provider<LinkCodeService Function(String? uid)>(
+        (ref) => (uid) => LinkCodeService(
+              functions: ref.read(accountFunctionsProvider)(uid),
+              db: ref.read(firestoreProvider),
+            ));
 
 /// Every device signed into the CURRENT cloud account, this one first.
 /// Empty in local mode / signed out — there is no device list to speak of.

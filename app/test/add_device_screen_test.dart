@@ -62,7 +62,7 @@ Future<FakeLinkCodeService> _pump(
         localStoreProvider.overrideWithValue(localStore),
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
         initialApiKeyProvider.overrideWithValue(null),
-        linkCodeServiceProvider.overrideWithValue(service),
+        accountLinkCodesProvider.overrideWithValue((_) => service),
       ],
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,

@@ -65,6 +65,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       return _confirmSignOutSelf();
     }
     final s = context.s;
+    final uid = ref.read(authControllerProvider).user?.uid;
     final name = deviceName(s, device);
     final lost = lostStripeKeys(ref, device);
     final confirmed = await showDialog<bool>(
@@ -96,7 +97,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      await ref.read(linkCodeServiceProvider).revokeDevice(device.id);
+      await ref.read(accountLinkCodesProvider)(uid).revokeDevice(device.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(s.t('settings.security.revoke_sent')),
@@ -162,6 +163,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   /// which is also why a guest account may take this door.
   Future<void> _signOutOthers() async {
     final s = context.s;
+    final others = ref.read(signOutOthersProvider.notifier);
+    final uid = others.open;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -195,8 +198,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
             (name: deviceName(s, device), keys: keys),
     ];
     // The rest does not depend on this page: the artist may leave it.
-    final others = ref.read(signOutOthersProvider.notifier);
-    final result = await others.start();
+    final result = await others.start(uid);
     if (mounted) setState(() => _busy = false);
     if (result == null) return;
     if (!mounted) return others.keep(result);
@@ -227,10 +229,14 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     // An account flip like any other: refused mid-session, by the same guard
     // switch/add/sign-out ask. Ending an artist's live set — permanently —
     // from a Settings tap is not an option.
-    if (!accountActionAllowed(context, ref,
-        sessionKey: 'settings.sign_in_methods.stop_session_delete')) {
-      return;
-    }
+    bool allowed() => accountActionAllowed(context, ref,
+        sessionKey: 'settings.sign_in_methods.stop_session_delete');
+    if (!allowed()) return;
+    String? openUid() => ref.read(authControllerProvider).user?.uid;
+    final uid = openUid();
+    // Asked again after every wait: the page stays for a moment when another
+    // account opens, and a set may start on another device.
+    bool sameAccount() => openUid() == uid;
     final word = s.t('settings.sign_in_methods.delete_word');
     final onServer = _keysOnServer();
     // Gathered now: the keys go with the account.
@@ -245,7 +251,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           keyHere: cleanUps.any((cleanUp) => cleanUp.possible),
           warning: deleteStripeWarning(context, cleanUps)),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || !sameAccount()) return;
+    if (!allowed()) return;
 
     setState(() => _busy = true);
     // Taken now: the change of the account closes this screen, and what is
@@ -260,8 +267,19 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           duration: const Duration(seconds: 10),
         ));
     final attempt = await leftovers.begin(StripeLeaving.account, cleanUps);
-    // Closed already, and nobody was asked.
-    if (!mounted) return leftovers.refused(attempt);
+    bool mayGo() => mounted && sameAccount() && allowed();
+    var go = mayGo();
+    // Allowed, so this set looks over. It may only look so from here.
+    if (go && (ref.read(activeSessionProvider).value?.active ?? false)) {
+      final refusal = await _setOnServerRefuses(uid!);
+      if (refusal != null && mounted && sameAccount()) tell(refusal);
+      go = refusal == null && mayGo();
+    }
+    // Nobody was asked to delete anything yet.
+    if (!go) {
+      if (mounted) setState(() => _busy = false);
+      return leftovers.refused(attempt);
+    }
     final List<String> stranded;
     final bool wasOpen;
     try {
@@ -293,6 +311,20 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       tell('settings.sign_in_methods.deleted_snack');
     }
     await leftovers.cleanUp(cleanUps);
+  }
+
+  /// Why the server's word about the set of account [uid] forbids the deletion,
+  /// or null.
+  Future<String?> _setOnServerRefuses(String uid) async {
+    try {
+      final set = await ref.read(setOnServerProvider)(uid);
+      return liveBandId(set) == null
+          ? null
+          : 'settings.sign_in_methods.stop_session_delete';
+    } catch (e) {
+      debugPrint('running set not read: ${e.runtimeType}');
+      return 'settings.sign_in_methods.delete_failed';
+    }
   }
 
   /// Whether the server still holds a Stripe key of this account.
