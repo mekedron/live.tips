@@ -138,7 +138,7 @@ void main() {
 
     // THE SOFT LOCK: this pick was refused with "Stop the live session
     // before switching." — on a device with no session to stop.
-    expect(find.text('Stop the live session before switching.'), findsNothing);
+    expect(find.text('Stop the set before switching.'), findsNothing);
     expect(find.byType(AppShell), findsOneWidget);
     expect(container.read(appStateProvider).accountId, _liveBand);
     // The normal join flow takes it from here — the affordance is on screen.
@@ -155,7 +155,7 @@ void main() {
     await tester.tap(find.text('Duo Sundays'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Stop the live session before switching.'), findsNothing);
+    expect(find.text('Stop the set before switching.'), findsNothing);
     expect(find.byType(AppShell), findsOneWidget);
     expect(container.read(appStateProvider).accountId, _otherBand);
     // The banner still points at the session the account runs elsewhere.

@@ -304,7 +304,7 @@ void main() {
           expect(state.problem, isNull);
           expect([for (final tip in state.session.tips) tip.id],
               webhook ? ['cs_1'] : isEmpty);
-          expect(find.text('Session running'), findsOneWidget);
+          expect(find.text('Set running'), findsOneWidget);
           expect(find.text('Watching Stripe'), findsNothing,
               reason: 'nobody knows whether anything is');
           expect(find.textContaining('retrying'), findsNothing);

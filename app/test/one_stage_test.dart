@@ -1,4 +1,4 @@
-// "Return to session" is on Home while the set still waits for the server. The
+// "Return to set" is on Home while the set still waits for the server. The
 // artist who taps it has the stage already when the wait ends.
 import 'dart:async';
 import 'dart:convert';
@@ -108,7 +108,7 @@ void main() {
   }
 
   final stages = find.byType(LiveScreen, skipOffstage: false);
-  final toSession = find.textContaining('Return to session');
+  final toSession = find.textContaining('Return to set');
 
   Future<void> tap(WidgetTester tester, Finder button) async {
     await tester.tap(button);
@@ -120,10 +120,10 @@ void main() {
 
   for (final (button, stored, elsewhere) in [
     ('Go live', false, false),
-    ('Resume session', true, false),
+    ('Resume set', true, false),
     ('Join', false, true),
   ]) {
-    testWidgets('"$button", then "Return to session" during the wait: one stage',
+    testWidgets('"$button", then "Return to set" during the wait: one stage',
         (tester) async {
       await openHome(tester, stored: stored, elsewhere: elsewhere);
       await tap(tester, find.text(button));

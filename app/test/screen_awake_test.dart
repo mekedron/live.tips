@@ -279,7 +279,7 @@ void main() {
     expect(find.byType(LiveScreen), findsOneWidget);
     expect(lock.asked, [true], reason: 'never let go in between');
 
-    // "Back to home" and at once "Return to session".
+    // "Back to Home" and at once "Return to set".
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await run(tester, 100);
     unawaited(Navigator.of(tester.element(find.byType(LiveScreen)))

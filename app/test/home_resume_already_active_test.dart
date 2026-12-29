@@ -1,4 +1,4 @@
-// Issue #11: "Resume session" was a dead button when another device holds
+// Issue #11: 'Resume set' was a dead button when another device holds
 // the session. The coordinator throws SessionAlreadyActiveException and
 // neither resumeStored() call site caught it — the exception escaped the
 // button's async handler and the tap did nothing. Home must absorb it into
@@ -113,12 +113,12 @@ Future<LocalStore> _pumpHomeWithStoredSession(WidgetTester tester,
 
 void main() {
   testWidgets(
-      'Resume session row: the refusal surfaces as the already-live '
+      'Resume set row: the refusal surfaces as the already-live '
       'snackbar instead of escaping the tap handler', (tester) async {
     final localStore = await _pumpHomeWithStoredSession(tester);
 
-    expect(find.text('Resume session'), findsOneWidget);
-    await tester.tap(find.text('Resume session'));
+    expect(find.text('Resume set'), findsOneWidget);
+    await tester.tap(find.text('Resume set'));
     await tester.pumpAndSettle();
 
     // The one outcome that teaches the artist nothing is silence — the tap
@@ -126,14 +126,14 @@ void main() {
     // the fix this line was never reached: the uncaught exception failed
     // the test zone.)
     expect(
-      find.text('A live session is already running in Unnamed profile '
-          '— join it from the banner above.'),
+      find.text('A set is already running in Unnamed profile. '
+          'Join it from the banner above.'),
       findsOneWidget,
     );
 
     // Nothing half-started, and the snapshot survives for a later resume
     // (the session may still end elsewhere and become resumable-as-archive).
-    expect(find.text('Resume session'), findsOneWidget);
+    expect(find.text('Resume set'), findsOneWidget);
     expect(localStore.readActiveSession(kTestAccountId), isNotNull);
   });
 
@@ -144,14 +144,14 @@ void main() {
 
     await tester.tap(find.text('Go live'));
     await tester.pumpAndSettle();
-    expect(find.text('Unfinished session found'), findsOneWidget);
+    expect(find.text('Unfinished set found'), findsOneWidget);
 
     await tester.tap(find.text('Resume it'));
     await tester.pumpAndSettle();
 
     expect(
-      find.text('A live session is already running in Unnamed profile '
-          '— join it from the banner above.'),
+      find.text('A set is already running in Unnamed profile. '
+          'Join it from the banner above.'),
       findsOneWidget,
     );
   });
@@ -162,7 +162,7 @@ void main() {
     final said = find.text(
         'live.tips could not do this right now. Try again in a moment.');
 
-    await tester.tap(find.text('Resume session'));
+    await tester.tap(find.text('Resume set'));
     await tester.pumpAndSettle();
     expect(said, findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 5));

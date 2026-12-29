@@ -79,7 +79,7 @@ void main() {
     (tester) async {
       await pumpHistory(tester, withStripe: true);
 
-      expect(find.text('Sessions'), findsOneWidget);
+      expect(find.text('Sets'), findsOneWidget);
       expect(find.text('Tips'), findsOneWidget);
       expect(find.text('MobilePay'), findsNothing);
       expect(find.text('Revolut'), findsNothing);
@@ -92,7 +92,7 @@ void main() {
     (tester) async {
       await pumpHistory(tester);
 
-      expect(find.text('Sessions'), findsOneWidget);
+      expect(find.text('Sets'), findsOneWidget);
       expect(find.text('Tips'), findsNothing);
       expect(find.text('Stripe'), findsNothing);
       expect(find.text('MobilePay'), findsNothing);
@@ -104,7 +104,7 @@ void main() {
       'tips tab is relabelled Stripe', (tester) async {
     await pumpHistory(tester, withRelayJar: true, withStripe: true);
 
-    expect(find.text('Sessions'), findsOneWidget);
+    expect(find.text('Sets'), findsOneWidget);
     expect(find.text('Stripe'), findsOneWidget);
     expect(find.text('Revolut'), findsOneWidget);
     expect(find.text('MobilePay'), findsNothing);
@@ -113,7 +113,7 @@ void main() {
     // No archived tips yet → the honest empty state.
     await tester.tap(find.text('Revolut'));
     await tester.pump();
-    expect(find.textContaining('after your next live session'), findsOneWidget);
+    expect(find.textContaining('after your next set'), findsOneWidget);
   });
 
   testWidgets(
@@ -122,7 +122,7 @@ void main() {
     (tester) async {
       await pumpHistory(tester, withRelayJar: true);
 
-      expect(find.text('Sessions'), findsOneWidget);
+      expect(find.text('Sets'), findsOneWidget);
       expect(find.text('Revolut'), findsOneWidget);
       expect(find.text('Stripe'), findsNothing);
       expect(find.text('Tips'), findsNothing);

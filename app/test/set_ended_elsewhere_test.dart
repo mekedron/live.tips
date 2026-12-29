@@ -49,7 +49,7 @@ extension on Device {
                 key: const Key('open-stage'),
                 onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => const LiveScreen())),
-                child: const Text('Return to session'),
+                child: const Text('Return to set'),
               ),
             ),
           ),
@@ -121,7 +121,7 @@ void main() {
         'nothing open': (Device d) async {},
         'an open dialog': (Device d) async {
           await d.tap(find.byIcon(Icons.stop_rounded));
-          expect(find.text('Stop this session?'), findsOneWidget);
+          expect(find.text('Stop this set?'), findsOneWidget);
         },
         'an open sheet': (Device d) async {
           await d.tap(find.byIcon(Icons.flag_rounded));
@@ -267,7 +267,7 @@ void main() {
       expect(await first, same(await second));
       expect(a.store.readActiveSession(band), isNull);
       expect(home.read(), isNull,
-          reason: 'or Home shows "Resume session" and the bin');
+          reason: 'or Home shows "Resume set" and the bin');
       expect(a.store.readStoppedSets(), isEmpty);
     });
 
@@ -371,8 +371,8 @@ void main() {
     });
   });
 
-  group('"Resume session" on Home', () {
-    final resume = find.text('Resume session');
+  group('"Resume set" on Home', () {
+    final resume = find.text('Resume set');
 
     /// The tablet's app was closed during a set. [meanwhile] happens in the
     /// account before the artist opens it again.
@@ -447,7 +447,7 @@ void main() {
       final tablet = await reopened(w, (_) => stoppedOnPhone(w));
       final gate = tablet.firestore.silence = Completer<void>();
       await tablet.tap(resume);
-      await tablet.tap(find.textContaining('Return to session'));
+      await tablet.tap(find.textContaining('Return to set'));
       expect(find.byType(LiveScreen), findsOneWidget);
       gate.complete();
       await w.wait(OfflineWorld.second);

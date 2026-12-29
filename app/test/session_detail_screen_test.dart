@@ -257,7 +257,7 @@ void main() {
       (tester) async {
     await pumpDetail(tester, session());
 
-    expect(find.text('No tips in this session.'), findsOneWidget);
+    expect(find.text('No tips in this set.'), findsOneWidget);
     expect(find.text('TIPS'), findsNothing);
     expect(find.text('REQUESTS'), findsNothing);
   });

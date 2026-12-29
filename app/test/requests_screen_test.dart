@@ -124,8 +124,8 @@ void main() {
       (tester) async {
     await pumpRequests(tester);
 
-    expect(find.text('No live set right now'), findsOneWidget);
-    expect(find.textContaining('during a live set'), findsOneWidget);
+    expect(find.text('No set right now'), findsOneWidget);
+    expect(find.textContaining('appear here during a set'), findsOneWidget);
     expect(find.byType(Switch), findsNothing,
         reason: 'nothing to pause without a session');
   });
@@ -135,7 +135,7 @@ void main() {
       'lie — and joining fills the tab in place', (tester) async {
     // The owner's device B: the session runs elsewhere, this device never
     // tapped the banner. The tab must say so and offer the way in — a blank
-    // "No live set right now" while the account IS live is fiction.
+    // 'No set right now' while the account IS live is fiction.
     final info = ActiveSessionInfo(
       active: true,
       bandId: kTestAccountId,
@@ -151,11 +151,11 @@ void main() {
     );
     await pumpRequests(tester, activeInfo: info);
 
-    expect(find.text('No live set right now'), findsNothing,
+    expect(find.text('No set right now'), findsNothing,
         reason: 'the account IS live — saying otherwise is a lie');
-    expect(find.text('Join the live session'), findsOneWidget);
+    expect(find.text('Join the set'), findsOneWidget);
 
-    await tester.tap(find.text('Join the live session'));
+    await tester.tap(find.text('Join the set'));
     await tester.pump();
     await tester.pump();
 
@@ -163,7 +163,7 @@ void main() {
     // the session surface (paused, until the doc listener says otherwise).
     expect(container.read(liveSessionProvider), isNotNull);
     expect(container.read(liveSessionProvider)!.session.id, 'ses_remote');
-    expect(find.text('Join the live session'), findsNothing);
+    expect(find.text('Join the set'), findsNothing);
   });
 
   testWidgets('live with requests off → paused state, and Resume reopens',

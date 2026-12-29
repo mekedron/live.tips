@@ -39,69 +39,6 @@
    "sync",
    "synced"
   ],
-  "history.detail_title": [
-   "session"
-  ],
-  "history.relay_empty": [
-   "session"
-  ],
-  "history.session_no_tips": [
-   "session"
-  ],
-  "history.sessions_empty": [
-   "session"
-  ],
-  "history.stat_sessions": [
-   "session"
-  ],
-  "history.stats_note": [
-   "session"
-  ],
-  "history.tab_sessions": [
-   "session"
-  ],
-  "home.already_live": [
-   "session"
-  ],
-  "home.demo_mode": [
-   "session"
-  ],
-  "home.discard.title": [
-   "session"
-  ],
-  "home.last_session": [
-   "session"
-  ],
-  "home.resume_session": [
-   "session"
-  ],
-  "home.return_to_session": [
-   "session"
-  ],
-  "home.unfinished.title": [
-   "session"
-  ],
-  "live.back_to_home": [
-   "session"
-  ],
-  "live.leave_body": [
-   "session"
-  ],
-  "live.session_done": [
-   "session"
-  ],
-  "live.session_running": [
-   "session"
-  ],
-  "live.stop_confirm_body": [
-   "session"
-  ],
-  "live.stop_confirm_title": [
-   "session"
-  ],
-  "live.stop_session": [
-   "session"
-  ],
   "onboarding.account_step.guest": [
    "anonymous cloud account",
    "cloud account"
@@ -124,9 +61,6 @@
   "provider_terms.personal_account": [
    "provider"
   ],
-  "requests.join": [
-   "session"
-  ],
   "settings.account.header": [
    "cloud account"
   ],
@@ -143,12 +77,6 @@
    "provider",
    "server"
   ],
-  "settings.account.stop_session_move": [
-   "session"
-  ],
-  "settings.account.stop_session_sign_out": [
-   "session"
-  ],
   "settings.account_details.intro": [
    "sync"
   ],
@@ -159,14 +87,8 @@
    "cache",
    "cloud account"
   ],
-  "settings.main.live_session_header": [
-   "session"
-  ],
   "settings.main.remove_profile_body_stripe": [
    "API"
-  ],
-  "settings.main.stop_session_remove_profile": [
-   "session"
   ],
   "settings.notifications.enable_no_push": [
    "push"
@@ -201,12 +123,6 @@
    "endpoint",
    "webhook"
   ],
-  "settings.sign_in_methods.stop_session_delete": [
-   "session"
-  ],
-  "settings.stage.preview_subtitle": [
-   "session"
-  ],
   "settings.stripe_key.error_format": [
    "rk_"
   ],
@@ -233,18 +149,6 @@
    "session"
   ],
   "venue.intro.warning": [
-   "session"
-  ],
-  "widgets.live_banner.running": [
-   "session"
-  ],
-  "widgets.profile_switcher.live_running_hint": [
-   "session"
-  ],
-  "widgets.profile_switcher.stop_session_add": [
-   "session"
-  ],
-  "widgets.profile_switcher.stop_session_switch": [
    "session"
   ]
  },

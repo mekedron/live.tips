@@ -109,7 +109,7 @@ void main() {
   });
 
   group('after a change of size', () {
-    countTest('"Join" and "Resume session" count as the stage does', (w) async {
+    countTest('"Join" and "Resume set" count as the stage does', (w) async {
       var (phone, tablet, set) = await twoDevices(w);
       await tip(w, set, 'a', 6500);
       await pick(w, phone, JarVessel.tin);

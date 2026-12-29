@@ -209,10 +209,10 @@ void main() {
         await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
         await settle(tester);
         expect(
-            find.textContaining('past sessions\n• the Stripe key on this '
+            find.textContaining('past sets\n• the Stripe key on this '
                 "device, and Stripe's reports to live.tips\n• every device"),
             withKey ? findsOneWidget : findsNothing);
-        expect(find.textContaining('past sessions\n• every device'),
+        expect(find.textContaining('past sets\n• every device'),
             withKey ? findsNothing : findsOneWidget);
         expect(find.textContaining('{key}'), findsNothing);
         await tester.pumpWidget(const SizedBox());

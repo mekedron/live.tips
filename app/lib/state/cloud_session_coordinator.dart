@@ -202,7 +202,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     // The band's other sets are known by the time a tip of theirs comes along.
     _repo.readSessionHistory(_bandId);
 
-    // What the device kept for "Resume session" until now.
+    // What the device kept for "Resume set" until now.
     final kept = _repo.readActiveSession(_bandId);
     final keptCursor = _repo.readActiveCursor(_bandId);
 
@@ -1289,7 +1289,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     if (!durable) {
       await _settler.add(record(), hold: true);
       // Now with its end: if the app is closed before the stop is through,
-      // "Resume session" still knows that the set was stopped here.
+      // "Resume set" still knows that the set was stopped here.
       await _repo.saveActiveSession(
           _bandId, session, _isLeader ? _source.cursor : null);
     }

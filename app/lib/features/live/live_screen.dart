@@ -291,7 +291,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
 
   /// The deliberate way OFF the stage: back to the shell, session untouched —
   /// it keeps collecting in [liveSessionProvider] (a root-level notifier that
-  /// outlives this route), and Home's goal card shows "Return to session"
+  /// outlives this route), and Home's goal card shows "Return to set"
   /// for the way back. The accidental path (system back / swipe) keeps its
   /// confirmation dialog in [_handleBack]; this arrow is the one-tap answer
   /// the artist reaches for on purpose.
