@@ -88,6 +88,9 @@ class _PhoneDoc extends Fake
   final DocumentReference<Map<String, dynamic>> inner;
 
   @override
+  FirebaseFirestore get firestore => phone;
+
+  @override
   String get id => inner.id;
 
   @override
@@ -560,12 +563,34 @@ void main() {
       expect(container.read(thisDeviceInfoProvider), isNotNull);
     }
 
+    /// Nothing is sent to this device, whatever token turns up in the entry.
+    Future<void> expectSilent() async {
+      expect(await entry(), isNot(contains('fcmToken')));
+      expect((await entry())['pushEnabled'], isNot(true));
+    }
+
+    Future<void> expectOn() async {
+      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      expect(await entry(), containsPair('pushEnabled', true));
+      expect(await entry(), isNot(contains('pushAfterSignIn')));
+    }
+
+    Future<void> toTheFront(WidgetTester tester) async {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+    }
+
     Future<void> signOutFully(
         WidgetTester tester, ProviderContainer container) async {
       final done = signOut(container);
       await pass(tester, 1);
       expect(done(), isTrue);
-      expect(await entry(), isNot(contains('fcmToken')));
+      await expectSilent();
     }
 
     testWidgets('stop with the sign-out and are back after the next sign-in',
@@ -574,12 +599,11 @@ void main() {
       final (container, _) = await start(tester);
       await signOutFully(tester, container);
       await pass(tester, 600);
-      expect(await entry(), isNot(contains('fcmToken')));
+      await expectSilent();
       expect(await entry(), isNot(contains('fcmTokenAtMs')));
 
       await signIn(tester, container);
-      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
-      expect(await entry(), containsPair('pushEnabled', true));
+      await expectOn();
       // What the switch in Settings shows.
       expect(container.read(thisDevicePushEnabledProvider), isTrue);
       await close(tester, container);
@@ -667,8 +691,8 @@ void main() {
 
         await pass(tester, 5);
         expect(done(), isTrue);
-        expect(await entry(), isNot(contains('fcmToken')));
-        expect(await entry(), containsPair('pushEnabled', true));
+        await expectSilent();
+        expect(await entry(), containsPair('pushAfterSignIn', true));
         await close(tester, container);
       });
     }
@@ -681,20 +705,19 @@ void main() {
       final (container, _) = await start(tester);
       expect(await entry(), isNot(contains('pushEnabled')));
       await signOutFully(tester, container);
-      expect(await entry(), containsPair('pushEnabled', true));
 
       push.token = 'tok_phone';
       await signIn(tester, container);
-      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      await expectOn();
       await close(tester, container);
     });
 
     testWidgets('that nobody ever chose stay unchosen', (tester) async {
       final (container, _) = await start(tester);
       await signOutFully(tester, container);
+      expect(await entry(), isNot(contains('pushAfterSignIn')));
       await signIn(tester, container);
-      expect(await entry(), isNot(contains('pushEnabled')));
-      expect(await entry(), isNot(contains('fcmToken')));
+      await expectSilent();
       await close(tester, container);
     });
 
@@ -705,9 +728,9 @@ void main() {
       final (container, _) = await start(tester);
       expect(await entry(), isNot(contains('fcmToken')));
       await signOutFully(tester, container);
-      expect(await entry(), containsPair('pushEnabled', false));
+      expect(await entry(), isNot(contains('pushAfterSignIn')));
       await signIn(tester, container);
-      expect(await entry(), isNot(contains('fcmToken')));
+      await expectSilent();
       expect(push.asked, 0);
       await close(tester, container);
     });
@@ -719,10 +742,10 @@ void main() {
       await stopASet();
       signOut(container);
       await pass(tester, 1);
-      expect(await entry(), isNot(contains('fcmToken')));
+      await expectSilent();
       await pass(tester, 5);
       expect(container.read(authControllerProvider).user?.uid, _uid);
-      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      await expectOn();
       await close(tester, container);
     });
 
@@ -738,10 +761,10 @@ void main() {
           .read(accountsDirectoryProvider.notifier)
           .setActive('uid_2');
       await tester.pumpAndSettle();
-      expect(await entry(), isNot(contains('fcmToken')));
+      await expectSilent();
       await pass(tester, 6);
       expect(container.read(authControllerProvider).user?.uid, 'uid_2');
-      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      await expectOn();
       expect((await server.doc('users/uid_2/devices/$_phone').get()).data(),
           isNot(contains('fcmToken')));
       await close(tester, container);
@@ -754,11 +777,11 @@ void main() {
       await stopASet();
       signOut(container);
       await pass(tester, 1);
-      expect(await entry(), isNot(contains('fcmToken')));
+      await expectSilent();
       await close(tester, container);
 
       final (again, _) = await start(tester);
-      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      await expectOn();
       await pass(tester, 10);
       await close(tester, again);
     });
@@ -778,11 +801,193 @@ void main() {
           .signInWithCustomToken('token');
       await tester.pump(const Duration(milliseconds: 100));
       expect(done(), isFalse);
-      expect(await entry(), isNot(contains('fcmToken')));
+      await expectSilent();
       await pass(tester, 5);
       expect(done(), isTrue);
-      expect(await entry(), containsPair('fcmToken', 'tok_phone'));
+      await expectOn();
       await close(tester, container);
+    });
+
+    testWidgets('an old "on" never wins over a later "off"', (tester) async {
+      await had(on);
+      final (container, _) = await start(tester);
+      await signOutFully(tester, container);
+      // Another tab removed the mark, and the choice still waits.
+      await server.doc(_path).update({'signedOut': FieldValue.delete()});
+      push.allowed = PushPermission.denied;
+      await signIn(tester, container);
+      await container.read(pushRegistrationProvider).disableThisDevice();
+      push.allowed = PushPermission.granted;
+      for (var i = 0; i < 2; i++) {
+        await signOutFully(tester, container);
+        await signIn(tester, container);
+        await expectSilent();
+      }
+      await close(tester, container);
+
+      // The switch also ends a choice that nothing has brought back yet.
+      await had({'pushEnabled': false});
+      final (again, _) = await start(tester);
+      await server.doc(_path).update({'pushAfterSignIn': true});
+      await again.read(pushRegistrationProvider).disableThisDevice();
+      expect(await entry(), isNot(contains('pushAfterSignIn')));
+      await server.doc(_path).update({'pushAfterSignIn': true});
+      await again.read(pushRegistrationProvider).enableThisDevice();
+      await expectOn();
+      await close(tester, again);
+    });
+
+    group('with the app open in a second tab', () {
+      /// Signs out in one tab, which takes 5 seconds, while another one that has
+      /// been open for a while is on screen. Returns that one, too.
+      Future<(ProviderContainer, ProviderContainer, bool Function())> begin(
+          WidgetTester tester,
+          {AccountSessions? sessions}) async {
+        final (first, _) = await start(tester);
+        final (second, _) = await start(tester, sessions: sessions);
+        await stopASet();
+        final done = signOut(first);
+        await pass(tester, 1);
+        expect(done(), isFalse);
+        await expectSilent();
+        return (first, second, done);
+      }
+
+      Future<void> end(WidgetTester tester, ProviderContainer first,
+          ProviderContainer second, bool Function() done) async {
+        await pass(tester, 6);
+        expect(done(), isTrue);
+        await expectSilent();
+        // Nor when it comes to the front, or its heartbeat, later on.
+        await toTheFront(tester);
+        await pass(tester, 600);
+        await expectSilent();
+        await close(tester, second);
+        first.dispose();
+      }
+
+      testWidgets('it does not bring them back when it comes to the front',
+          (tester) async {
+        await had(on);
+        final (first, second, done) =
+            await begin(tester, sessions: await signedIn([_uid]));
+        await toTheFront(tester);
+        await expectSilent();
+        await end(tester, first, second, done);
+
+        // The next sign-in does, although that tab has removed the mark.
+        expect(await entry(), isNot(contains('signedOut')));
+        final (again, _) = await start(tester, user: null);
+        await signIn(tester, again);
+        await expectOn();
+        await close(tester, again);
+      });
+
+      testWidgets('nor when it goes to another account and back',
+          (tester) async {
+        await had(on);
+        final (first, second, done) = await begin(tester,
+            sessions: await signedIn([_uid, 'uid_2']));
+        for (final uid in ['uid_2', _uid]) {
+          await second.read(accountsDirectoryProvider.notifier).setActive(uid);
+          await tester.pumpAndSettle();
+        }
+        expect(second.read(authControllerProvider).user?.uid, _uid);
+        await expectSilent();
+        await end(tester, first, second, done);
+      });
+
+      for (final (name, before) in [
+        ('a token', on),
+        ('a token for an old entry', {'fcmToken': 'tok_old'}),
+      ]) {
+        testWidgets('$name it waits for comes too late', (tester) async {
+          push.token = null;
+          await had(before);
+          final (first, _) = await start(tester);
+          final (second, _) = await start(tester);
+          push
+            ..token = 'tok_late'
+            ..slow = Completer();
+          final asking = second.read(pushRegistrationProvider).maintain();
+          await pass(tester, 1);
+          final done = signOut(first);
+          await pass(tester, 1);
+          expect(done(), isTrue);
+          push.slow!.complete();
+          await asking;
+          await expectSilent();
+          await end(tester, first, second, done);
+        });
+      }
+
+      // The gap that is left. It cannot tell this from a start after a
+      // sign-out that was cut short, which has to bring them back.
+      testWidgets('one that starts during the sign-out brings them back',
+          (tester) async {
+        await had(on);
+        final (first, _) = await start(tester);
+        await stopASet();
+        signOut(first);
+        await pass(tester, 1);
+        await expectSilent();
+        final (second, _) = await start(tester);
+        await expectOn();
+        await pass(tester, 6);
+        await close(tester, second);
+        first.dispose();
+      });
+    });
+
+    group('of a device that was signed out from another one', () {
+      const revoked = {'revoked': true, 'revokedAtMs': 3};
+
+      for (final (name, before) in [
+        ('it had signed out itself', {
+          ...revoked,
+          'signedOut': true,
+          'pushEnabled': false,
+          'pushAfterSignIn': true,
+        }),
+        ('it was signed in', {...revoked, 'pushEnabled': true}),
+      ]) {
+        testWidgets('do not come back with a sign-in: $name', (tester) async {
+          await had(before);
+          final (container, _) = await start(tester,
+              user: null, sessions: await signedIn([]));
+          await container
+              .read(authControllerProvider.notifier)
+              .signInWithCustomToken('token');
+          await pass(tester, 5);
+          expect(await entry(), isNot(contains('fcmToken')));
+          expect((await entry())['pushEnabled'], before['pushEnabled']);
+          expect(push.asked, 0);
+
+          // The artist lets it in again.
+          await server.doc(_path).update(
+              {'revoked': false, 'revokedAtMs': FieldValue.delete()});
+          await signIn(tester, container);
+          await expectOn();
+          await close(tester, container);
+        });
+      }
+
+      testWidgets('get no token that was on its way', (tester) async {
+        push.token = null;
+        await had({'pushEnabled': true});
+        final (container, _) = await start(tester);
+        push
+          ..token = 'tok_late'
+          ..slow = Completer();
+        final asking = container.read(pushRegistrationProvider).maintain();
+        await pass(tester, 1);
+        await server.doc(_path).update(revoked);
+        push.slow!.complete();
+        await asking;
+        await pass(tester, 1);
+        expect(await entry(), isNot(contains('fcmToken')));
+        await close(tester, container);
+      });
     });
   });
 }

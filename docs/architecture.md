@@ -571,12 +571,17 @@ sign-out is under way. The mark is the device's own word, so it protects nothing
 A device that signs out without internet cannot leave the mark and stays in the
 list.
 
-The same write deletes the push token, so nothing is sent to a signed-out device,
-and keeps the artist's choice (`pushEnabled`). The registration that removes the
-mark also asks for a new token (`PushRegistration.maintain`): after the next
-sign-in, or after a sign-out that failed, notifications are on again if they were
-on before and the device still allows them. An entry from before `pushEnabled` gets
-the value it stood for. A venue device keeps no choice and never gets a token.
+The same write switches the notifications off (`pushEnabled: false`), deletes the
+push token and remembers in `pushAfterSignIn` that they were on. The server does not
+read that field. The registration after the next sign-in, at a start of the app or
+after a sign-out that failed puts the choice back, removes the field and asks for a
+new token. A tab that was open all the time does not (`ReturningAccounts`): it cannot
+know that another tab is signing out. Neither does a device that was signed out from
+another one (`revoked`). The switch in Settings removes the field, too. An entry from
+before `pushEnabled` counts as on when it has a token. A venue device remembers no
+choice and never gets a token. One gap is left: a tab that starts and registers while
+another tab is in the middle of a sign-out counts as started after an interrupted one,
+and switches the notifications on again.
 
 Revocation comes in two strengths, and it is worth being clear which is which:
 
@@ -698,8 +703,8 @@ during a live set pushes nothing.
 - **Tokens** live on `users/{uid}/devices/{deviceId}.fcmToken` (+ `fcmTokenAtMs`,
   `locale`), written only after the user enables notifications on that device and
   the OS grants permission. Sign-out, revocation, and toggling off all delete the
-  field. `pushEnabled` beside it is the artist's choice: only the switch changes it,
-  and it outlives a sign-out. A no-account device never registers one. The app offers a
+  field. `pushEnabled` beside it is the artist's choice; a sign-out remembers it
+  for the next sign-in (see "Devices"). A no-account device never registers one. The app offers a
   guest account no switch, and both senders (`sendTipPush`, `sendTestPush`) ask Firebase Auth for Apple
   or Google before they send, so a guest never gets a push.
 - **Web** registers `firebase-messaging-sw.js` at the **origin root** (the FCM SDK

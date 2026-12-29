@@ -69,6 +69,10 @@ final accountRegistryProvider =
   return (uid) => registry(sessions.sessionFor(uid)?.firestore);
 });
 
+/// Shared by every [DeviceRegistry], like [leavingAccountsProvider].
+final returningAccountsProvider = Provider<ReturningAccounts>((ref) =>
+    ReturningAccounts(ref.watch(accountSessionsProvider).sessionFor));
+
 DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
   final deviceId = ref.watch(deviceIdProvider);
   final kind = ref.watch(deviceKindProvider)?.name;
@@ -77,6 +81,7 @@ DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
   // registration doesn't hang on the device-info platform channel.
   final describe = ref.watch(describeDeviceProvider);
   final leaving = ref.watch(leavingAccountsProvider);
+  final returning = ref.watch(returningAccountsProvider);
   // Read now, not in the callback: a registration can end after this provider
   // was rebuilt for another connection.
   final push = ref.read(pushRegistrationProvider);
@@ -92,7 +97,8 @@ DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
           final standing => standing != AccountStanding.gone,
         },
         leaving: leaving.contains,
-        onReturn: (uid) => unawaited(push.maintain(uid)),
+        returning: returning,
+        onPushRestored: (uid) => unawaited(push.maintain(uid)),
       );
 }
 

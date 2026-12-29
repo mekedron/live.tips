@@ -9,6 +9,7 @@ import '../data/firebase/callables.dart';
 import '../data/firebase/device_registry.dart';
 import '../data/firebase/notifications_service.dart';
 import '../data/firebase/push_service.dart';
+import '../data/firebase/transact.dart';
 import '../domain/app_account.dart';
 import '../domain/device_kind.dart';
 import '../domain/notification_item.dart';
@@ -305,7 +306,8 @@ final pushRegistrationProvider =
 
 /// The push state's lifecycle against `users/{uid}/devices/{deviceId}` —
 /// two fields with two owners. `pushEnabled` is INTENT and belongs to the
-/// artist: enable/disable write it, nothing else moves it. `fcmToken` is
+/// artist: enable/disable write it. Only a sign-out sets it to false and the
+/// next sign-in puts it back ([DeviceRegistry.pushAfterSignIn]). `fcmToken` is
 /// CAPABILITY and belongs to whoever last verified it: the server prunes it
 /// dead, [maintain] re-mints it — across FCM rotations, app restarts,
 /// account switches, locale changes, the device doc's own full-`set()`
@@ -354,8 +356,12 @@ class PushRegistration {
     final permission = await service.requestPermission();
     if (permission == PushPermission.denied) return PushEnableOutcome.denied;
     if (permission != PushPermission.granted) return PushEnableOutcome.failed;
+    if (_leaving(uid)) return PushEnableOutcome.failed;
     try {
-      await _patch(uid, doc, {'pushEnabled': true});
+      await _patch(uid, doc, {
+        'pushEnabled': true,
+        DeviceRegistry.pushAfterSignIn: FieldValue.delete(),
+      });
     } catch (e) {
       debugPrint('push enable failed: $e');
       return PushEnableOutcome.failed;
@@ -370,10 +376,10 @@ class PushRegistration {
       return PushEnableOutcome.noRegistration;
     }
     try {
-      // No pushEnabled here: a disable racing this mint must win — the
-      // token it leaves behind is inert (intent is what the server obeys).
-      await _patch(uid, doc, _tokenPatch(token));
-      return PushEnableOutcome.enabled;
+      // A disable or a sign-out racing this mint must win.
+      return await _storeToken(uid, doc, token)
+          ? PushEnableOutcome.enabled
+          : PushEnableOutcome.failed;
     } catch (e) {
       debugPrint('push enable failed: $e');
       return PushEnableOutcome.failed;
@@ -391,6 +397,7 @@ class PushRegistration {
     try {
       await doc.update({
         'pushEnabled': false,
+        DeviceRegistry.pushAfterSignIn: FieldValue.delete(),
         'fcmToken': FieldValue.delete(),
         'fcmTokenAtMs': FieldValue.delete(),
       });
@@ -447,7 +454,7 @@ class PushRegistration {
       final data = snap.data();
       final stored = data?['fcmToken'] as String?;
       final intent = data?['pushEnabled'] as bool?;
-      if (!(intent ?? stored != null)) return;
+      if (data?['revoked'] == true || !(intent ?? stored != null)) return;
       final service = ref.read(pushServiceProvider);
       if (await service.permission() != PushPermission.granted) return;
       final token = await service.getToken();
@@ -457,13 +464,7 @@ class PushRegistration {
           intent != null) {
         return;
       }
-      await _patch(uid, doc, {
-        ..._tokenPatch(token),
-        // Stamped only where it was MISSING: intent already read true above
-        // (by inference), and re-asserting an existing true could resurrect
-        // a disable that raced this pass.
-        if (intent == null) 'pushEnabled': true,
-      });
+      await _storeToken(uid, doc, token);
     } catch (e) {
       debugPrint('push token maintenance failed: $e');
     }
@@ -534,18 +535,38 @@ class PushRegistration {
     }
   }
 
-  Map<String, dynamic> _tokenPatch(String token) => {
-        'fcmToken': token,
-        'fcmTokenAtMs': DateTime.now().millisecondsSinceEpoch,
-        'locale': _localeCode(),
-      };
+  /// Writes [token] into this device's entry if the notifications are on there
+  /// now. A token can take seconds to come: meanwhile they may have been
+  /// switched off, the account may have been signed out in another tab of this
+  /// browser, or this device from another one. So it looks and writes in one
+  /// step. Returns whether the token is there.
+  Future<bool> _storeToken(
+    String uid,
+    DocumentReference<Map<String, dynamic>> doc,
+    String token,
+  ) =>
+      transact(doc.firestore, [doc], (tx, docs) {
+        final data = docs.single.data();
+        final intent = data?['pushEnabled'] as bool?;
+        if (data == null ||
+            data['revoked'] == true ||
+            !(intent ?? data['fcmToken'] != null)) {
+          return false;
+        }
+        tx.update(doc, {
+          'fcmToken': token,
+          'fcmTokenAtMs': DateTime.now().millisecondsSinceEpoch,
+          'locale': _localeCode(),
+          if (intent == null) 'pushEnabled': true,
+        });
+        return true;
+      }, wanted: () => !_leaving(uid), attempts: 5);
 
   Future<void> _patch(
     String uid,
     DocumentReference<Map<String, dynamic>> doc,
     Map<String, dynamic> patch,
   ) async {
-    _refuseWhileLeaving(uid);
     try {
       await doc.update(patch);
     } on FirebaseException {
@@ -557,17 +578,11 @@ class PushRegistration {
       if (!await ref.read(deviceRegistryProvider).registerThisDevice(uid)) {
         rethrow;
       }
-      _refuseWhileLeaving(uid);
       await doc.update(patch);
     }
   }
 
-  /// A token can take seconds to come. One that comes during the sign-out must
-  /// not go back into the entry [DeviceRegistry.leave] has just taken it from.
-  void _refuseWhileLeaving(String uid) {
-    if (ref.read(leavingAccountsProvider).contains(uid)) {
-      throw StateError('the account is being signed out here');
-    }
-  }
+  bool _leaving(String uid) =>
+      ref.read(leavingAccountsProvider).contains(uid);
 }
 
