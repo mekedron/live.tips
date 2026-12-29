@@ -166,6 +166,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       // acceptance, and the connector finds that the server lacks it.
       await accepted?.timeout(ref.read(termsWritePatienceProvider),
           onTimeout: () {});
+      // Before the account has the new link: from then on nobody can say it.
+      ref.read(appStateProvider.notifier).noteSongCurrency(repo, bandId);
       final StripeConnectResult result;
       try {
         await _leaveOldLinks(repo, bandId, key.trim());
