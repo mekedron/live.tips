@@ -59,12 +59,29 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// So many transactions fail, and the next one works.
   int failNext = 0;
 
+  /// So many transactions that name a size are written, and the device hears
+  /// that they failed.
+  int loseAnswers = 0;
+
   /// Transactions wait until this completes.
   Completer<void>? silence;
 
   /// Transactions work and the listener is not back yet. Seen in the web app:
   /// 37 s after the internet had returned.
   bool deaf = false;
+
+  /// The tips of a set reach this device only while it has internet, as in the
+  /// real one, and those it missed come with [tipsArrive]. Set it before the
+  /// set starts.
+  bool missesTips = false;
+  final _tips = <_Far>[];
+
+  /// The listeners of the tips are back, too.
+  void tipsArrive() {
+    for (final tips in _tips) {
+      tips.release();
+    }
+  }
 
   /// Reading a band's sets from the server fails.
   bool setsUnread = false;
@@ -101,10 +118,15 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
       failNext--;
       throw firestoreError('unavailable');
     }
+    final T result;
+    var sized = false;
     try {
-      return await inner.runTransaction<T>((tx) async {
+      result = await inner.runTransaction<T>((tx) async {
         try {
-          return await transactionHandler(_Tx(tx, this));
+          final mine = _Tx(tx, this);
+          final answer = await transactionHandler(mine);
+          sized = mine.sized;
+          return answer;
         } catch (_) {
           throw const JsError();
         }
@@ -112,13 +134,20 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     } catch (_) {
       throw const JsError();
     }
+    if (sized && loseAnswers > 0) {
+      loseAnswers--;
+      throw firestoreError('unavailable');
+    }
+    return result;
   }
 
   @override
   DocumentReference<Map<String, dynamic>> doc(String documentPath) =>
       documentPath == _livePath
           ? _LiveRef(inner.doc(documentPath), this)
-          : inner.doc(documentPath);
+          : missesTips && documentPath.contains('/sessions/')
+              ? _SetRef(inner.doc(documentPath), this)
+              : inner.doc(documentPath);
 
   @override
   CollectionReference<Map<String, dynamic>> collection(
@@ -188,9 +217,14 @@ class _Tx extends Fake implements Transaction {
   _Tx(this.inner, this.db);
   final Transaction inner;
   final DeviceFirestore db;
+  bool sized = false;
 
   static DocumentReference<T> _real<T>(DocumentReference<T> ref) =>
-      ref is _LiveRef ? (ref as _LiveRef).inner as DocumentReference<T> : ref;
+      switch (ref) {
+        final _LiveRef live => live.inner as DocumentReference<T>,
+        final _SetRef set => set.inner as DocumentReference<T>,
+        _ => ref,
+      };
 
   @override
   Future<DocumentSnapshot<T>> get<T extends Object?>(
@@ -210,8 +244,89 @@ class _Tx extends Fake implements Transaction {
   @override
   Transaction update(
       DocumentReference documentReference, Map<Object, Object?> data) {
+    if (data.containsKey('capacityMinor')) sized = true;
     inner.update(_real(documentReference), data);
     return this;
+  }
+}
+
+// ignore: subtype_of_sealed_class
+class _SetRef extends Fake implements DocumentReference<Map<String, dynamic>> {
+  _SetRef(this.inner, this.db);
+  final DocumentReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+
+  @override
+  String get id => inner.id;
+
+  @override
+  String get path => inner.path;
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
+      inner.set(data, options);
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) {
+    final tips = _Far(inner.collection(path), db);
+    db._tips.add(tips);
+    return tips;
+  }
+}
+
+// The tips of a set, as a device hears of them that can lose its internet.
+// ignore: subtype_of_sealed_class
+class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
+  _Far(this.inner, this.db, [this._query]);
+  final CollectionReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+  final Query<Map<String, dynamic>>? _query;
+  final _missed = <void Function()>[];
+
+  bool get _reached => db.refuse == null && db.silence == null && !db.deaf;
+
+  void release() {
+    if (!_reached) return;
+    for (final tell in _missed) {
+      tell();
+    }
+    _missed.clear();
+  }
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      inner.doc(path);
+
+  @override
+  Query<Map<String, dynamic>> orderBy(Object field,
+      {bool descending = false}) {
+    final sorted =
+        _Far(inner, db, inner.orderBy(field, descending: descending));
+    db._tips.add(sorted);
+    return sorted;
+  }
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) {
+    late final StreamController<QuerySnapshot<Map<String, dynamic>>> out;
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
+    out = StreamController(
+      onListen: () => sub = (_query ?? inner).snapshots().listen((snap) {
+        void tell() => out.isClosed ? null : out.add(snap);
+        _reached && _missed.isEmpty ? tell() : _missed.add(tell);
+      }),
+      onCancel: () => sub?.cancel(),
+    );
+    return out.stream;
+  }
+
+  @override
+  Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) async {
+    if (!_reached) throw db.refuse ?? firestoreError('unavailable');
+    return (_query ?? inner).get(options);
   }
 }
 

@@ -708,7 +708,21 @@ as the measure: a beer mug holds 100 euros, 40,000 forint or 10,000 yen. A
 running set keeps the size it has until the vessel, its amount or the goal under
 "Auto" changes, so a set that an older app started is not counted anew. A device that joins or resumes a set
 compares the size in the account (`isOlderSize`), not its own copy, which can be
-out of date. All HUD text (session total, goal
+out of date. It does so once the server has confirmed the settings (`whenSettingsConfirmed`).
+
+All devices of a set show the same number of full vessels. `live/current` holds the
+size and what was full when the vessel became that size (`VesselCount`: `bankedMinor`,
+`bankedJars`, and in `bankedSizeMinor` the size they belong to). Every device counts
+on from there, so neither a missed size nor the order of the tips matters. Whoever
+changes the size writes them in the same transaction, after reading the set's tips
+from the server: a device that was away would otherwise count too few. While it cannot
+read them, its size and goal wait, and everything else goes out. The stage where a
+vessel is picked counts it at once, so it can have full ones of a size that was never
+sent. The transaction then keeps the higher of the two counts, the account's or that
+stage's. An older app changes the size alone. Then
+`bankedSizeMinor` does not fit any more, and the first new device writes what was full.
+
+All HUD text (session total, goal
 progress, trophy line) is native Flutter on top of the WebView.
 
 Runtime resilience lives in `stage_resolver.dart` + `web_stage.dart`: a
