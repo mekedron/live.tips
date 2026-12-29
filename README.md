@@ -2,31 +2,46 @@
 
 **An open-source live tip jar for performers.** Cash is gone — the applause isn't.
 
-Musicians, buskers, and street artists put one QR code on stage. Fans scan it, pick an
-amount, leave a name and a message. With Stripe — the recommended default — tips land
-**directly in the artist's own Stripe account**, with no platform, no middleman, and no
-extra cut. With **no account** (the default) and only Stripe, no live.tips server sees the
-key or the tips. **Signing in** sends the tips through a server so they can reach a second
-device, while the Stripe key stays on the artist's own devices
-(see [Accounts](#accounts-optional)). Either way live.tips never touches the
-money. The artist's tablet or phone shows every tip live, with a goal progress bar, the
-latest message, and confetti.
+Musicians, buskers and street artists put one QR code on stage. Fans scan it, choose an
+amount and leave a name and a message. The artist's phone or tablet shows every tip as it
+comes in, with a goal for tonight, the latest message and confetti.
 
-Artists can optionally also accept **Revolut** and **MobilePay Box** tips. Those two
-have no API to confirm a payment, so they route through a tiny open-source relay
-([`firebase/`](firebase/), `tip.live.tips`) that forwards tip notifications to the
-artist's device and **never touches money**. For a tip page with no account it keeps no
-tip history. MobilePay Box and personal Revolut and Monzo accounts are for private use, not
-business: an artist who performs for income uses a business product, or takes MobilePay
-through Stripe. Tips from these
-methods are shown as *unverified* because live.tips cannot confirm they were actually
-paid. A Stripe-only setup **with no account** sends no key and no tip to a live.tips server —
-see [Connected mode](#connected-mode-revolut--mobilepay) below.
+**The money goes straight to the artist.** live.tips never touches it and takes nothing.
+Card tips land in the artist's own Stripe account.
 
-An **account is optional too.** The default is still a device-local profile, and it
-still keeps the key and the history on the device. Signing in buys one thing: the same bands,
-settings and history on a second device, and a live session several devices can watch
-at once — see [Accounts](#accounts-optional) below.
+## Get your QR code
+
+One phone is enough. Open [live.tips/app](https://live.tips/app/) and tap **Get started**.
+
+1. **Type your artist or band name.** The app takes the country from your phone. A practice tip
+   shows you your stage.
+2. **Choose how you want to get tipped.** What you can choose depends on your country.
+   - *Revolut:* you only need your username.
+   - *MobilePay:* you need a Box, a money pot in MobilePay with its own link.
+   - *Monzo:* you only need your Monzo.me link.
+   - *Cards, Apple Pay, Google Pay:* you need a Stripe account, which is free, and a key from
+     it. The app opens the right page at Stripe. There you tap **Create key** and **Copy and
+     close**, then you paste the key into the app ([guide](docs/onboarding/create-restricted-key.md)).
+3. **Print or share your QR code** and tap **Go live** when you start to play.
+
+You can add the other ways later. If you want your tips on a second phone, save your profile with
+Apple or Google.
+
+**Good to know**
+
+- live.tips cannot see whether money sent with Revolut, MobilePay or Monzo arrived. The app shows
+  such a tip when the fan sends it. Check it in Revolut, MobilePay or Monzo.
+- MobilePay allows a Box for private use only. Personal Revolut and Monzo accounts are for private
+  use too. If you play for income, use an account that allows it, or take cards: Stripe can take
+  MobilePay as well.
+- The key from Stripe stays on your devices. We never see it. It cannot move your money. If you
+  connected Stripe with an account in an earlier version, we still keep that old key until you
+  connect a new one or we delete it.
+- Without an account and with cards only, your tips never reach us. If you save your profile, we
+  keep your tip history, so that you see it on your other phones. Names and messages of your fans
+  are removed after 24 months. The [privacy policy](https://live.tips/privacy/) has the details.
+
+The rest of this page is for people who want to know how it is built.
 
 ## How it works
 
@@ -60,8 +75,8 @@ their Stripe account as live performance, not fundraising: see
 
 ## Connected mode (Revolut & MobilePay)
 
-Stripe is the default and needs no server. Artists who also want to accept **Revolut**
-or **MobilePay Box** tips can opt in during onboarding. Because those services offer no
+Cards alone need no server. An artist can also take **Revolut**, **MobilePay Box** or
+**Monzo** tips, next to cards or without them. Because those services offer no
 way to confirm a payment, this mode uses a minimal relay ([`firebase/`](firebase/):
 Cloud Functions + Firestore, with the fan page at `tip.live.tips`):
 
@@ -80,9 +95,9 @@ Cloud Functions + Firestore, with the fan page at `tip.live.tips`):
   never does. For a page with no account, that is the relay's only storage of fan-written
   text. A page that belongs to an account skips the queue: its tips are written into that
   account's history.
-- Revolut/MobilePay tips are shown as **unverified**: they appear the moment a fan
+- Revolut/MobilePay/Monzo tips are **unverified**, and the app marks them "check it": they appear the moment a fan
   submits the form, whether or not the payment completes. The artist reconciles against
-  their own Revolut/MobilePay app.
+  their own Revolut/MobilePay/Monzo app.
 - If the relay is unreachable, the app falls back to Stripe-only automatically. Without
   an account the tip history is kept on the device; with one it is stored on the server.
   Stripe is recommended because it is the only method with a real payment record.
@@ -113,7 +128,7 @@ Stripe key, tip jar and QR code.
   Then it is deleted. The server takes no new key: an app that was not updated asks the
   artist to update it.
 - **One live session per account**, enforced by a single Firestore doc rather than by
-  policy. Every device joins from a "Live session running in <band>" banner and follows
+  policy. Every device joins from a "Set running in <band>" banner and follows
   the same tip feed — fed by the server webhook, and by the
   device running the set if it holds the key.
 - **Devices** are listed in Settings → Security: revoke one, or sign out everywhere
@@ -147,7 +162,7 @@ See [architecture notes](docs/architecture.md) for how any of this holds togethe
 ```bash
 cd app
 flutter pub get
-flutter run            # pick a device; try "Try the demo" — no Stripe account needed
+flutter run            # pick a device; type a name and see the practice tip — no Stripe account needed
 flutter test           # unit + widget tests
 flutter drive --driver=test_driver/integration_test.dart \
   --target=integration_test/demo_flow_test.dart   # e2e demo flow with screenshots
@@ -157,8 +172,9 @@ The iPhone, iPad and Mac apps need Xcode and [CocoaPods](https://cocoapods.org/)
 Install CocoaPods once with Homebrew: `brew install cocoapods`. `pod --version` shows that it
 is there. A copy that runs on the old Ruby of macOS rewrites `app/ios/Podfile.lock`.
 
-The **demo mode** on the welcome screen simulates a live session with generated
-tips — useful for UI work and for trying the app before connecting Stripe.
+The **practice tip** after the name shows the stage with generated tips before any way to
+get tipped is set up. **Demo mode**, on the welcome screen of the earlier first start,
+simulates a whole live session — useful for UI work.
 
 ## Security model
 

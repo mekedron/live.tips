@@ -433,36 +433,6 @@
    "API"
   ]
  },
- "website/i18n/strings/en.json": {
-  "alt_pay_p": [
-   "relay"
-  ],
-  "mini1_p": [
-   "session"
-  ],
-  "mini4_p": [
-   "session"
-  ],
-  "perm_note": [
-   "endpoint",
-   "webhook"
-  ],
-  "sec1_p": [
-   "encrypt",
-   "restricted",
-   "secret",
-   "server"
-  ],
-  "sec_lede": [
-   "API",
-   "relay",
-   "server"
-  ],
-  "step1_p": [
-   "API",
-   "restricted"
-  ]
- },
  "website/i18n/strings/es.json": {
   "perm_note": [
    "endpoint",

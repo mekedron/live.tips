@@ -102,6 +102,8 @@ def build(out_dir, base):
         subs = {}
         for k, v in s.items():
             subs[k] = v if k in HTML_KEYS else esc(v)
+        # An empty line in this text starts a new paragraph.
+        subs["sec_lede"] = subs["sec_lede"].replace("\n\n", '</p>\n    <p class="lede">')
 
         # Language <select> options (flag + endonym), current one preselected.
         # The same options feed both the desktop pill select and the mobile
