@@ -17,7 +17,9 @@ interface Jar {
 }
 
 let jar: Jar | undefined;
-const verifyTurnstile = vi.fn(async () => true);
+/** Cloudflare accepts every verification once. */
+const spent = new Set<string>();
+const verifyTurnstile = vi.fn(async (token: string) => !spent.has(token) && !!spent.add(token));
 
 vi.mock("../src/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/store")>()),
@@ -32,7 +34,7 @@ vi.mock("../src/params", () => ({
   TURNSTILE_SECRET: { value: () => "secret" },
   TURNSTILE_SITE_KEY: { value: () => "sitekey" },
 }));
-vi.mock("../src/turnstile", () => ({ verifyTurnstile: () => verifyTurnstile() }));
+vi.mock("../src/turnstile", () => ({ verifyTurnstile: (token: string) => verifyTurnstile(token) }));
 
 import { tipHandler } from "../src/tip";
 import { _inlineScriptForTests } from "../src/tip-page";
@@ -67,7 +69,11 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     tabs: [] as { opener: unknown }[],
     network: "up" as "up" | "down" | "silent",
     timers: [] as (() => void)[],
+    /** How many times the page began to ask every 15 seconds. */
+    intervals: 0,
     turnstileResets: 0,
+    /** Cloudflare needs longer than the fan for a new verification. */
+    slowVerification: false,
     clock: 10_000,
     /** Answers arrive, but the page trips over what is in them. */
     garble: false,
@@ -81,6 +87,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
   let poll: (() => void) | undefined;
   const location = {
     pathname: PATH,
+    reload() { world.went.push("reload"); },
     set href(url: string) { world.went.push(`same tab: ${url}`); },
   };
   const onWindow: Record<string, (e: unknown) => void> = {};
@@ -89,7 +96,13 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     window: {
       matchMedia: () => ({ matches: desktop }), scrollTo() {},
       addEventListener: (name: string, fn: (e: unknown) => void) => { onWindow[name] = fn; },
-      turnstile: { reset: () => { world.turnstileResets += 1; } },
+      turnstile: {
+        reset() {
+          world.turnstileResets += 1;
+          token.value = "";
+          if (!world.slowVerification) verified();
+        },
+      },
       open(url: string) {
         if (blockTabs) return null;
         world.went.push(`new tab: ${url}`);
@@ -98,7 +111,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
         return tab;
       },
     },
-    setInterval: (fn: () => void) => { poll = fn; },
+    setInterval: (fn: () => void) => { poll = fn; world.intervals += 1; },
     setTimeout: (fn: () => void) => world.timers.push(fn), clearTimeout() {},
     fetch: (url: string, init?: { method?: string; body?: string }) => {
       if (init?.body) world.sent.push(JSON.parse(init.body) as Record<string, unknown>);
@@ -120,11 +133,12 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
   const text = (x: string) => (shown(id(x)) ? id(x).textContent : null);
   const token = document.createElement("input");
   token.name = "cf-turnstile-response";
-  token.value = "tok";
+  const verified = () => { token.value = `tok${world.turnstileResets}`; };
+  verified();
   id("s-details")?.appendChild(token);
 
   return {
-    ...world, world, id, text, click,
+    ...world, world, id, text, click, verified,
     step: () => ["s-tip", "s-songs", "s-votes", "s-details"].find((s) => shown(document.getElementById(s))),
     type: (x: string, value: string) => {
       (id(x) as HTMLInputElement).value = value;
@@ -148,7 +162,17 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
       visible = "visible"; document.dispatchEvent(new Event("visibilitychange"));
       await settle();
     },
-    fromBfcache: async () => { onWindow["pageshow"]!({ persisted: true }); await settle(); },
+    /** Leaves for another page and goes back. Like Safari on iOS 26.5: right after
+     * pageshow it empties the fields with autocomplete="off", unless their
+     * value attribute has a text. */
+    fromBfcache: async () => {
+      onWindow["pagehide"]?.({ persisted: true });
+      onWindow["pageshow"]!({ persisted: true });
+      document.querySelectorAll<HTMLInputElement>('input[autocomplete="off"]').forEach((field) => {
+        if (!field.defaultValue) field.value = "";
+      });
+      await settle();
+    },
     /** A fan who has read what the page says, unless [hasty]. */
     pay: async (button: string, hasty = false) => {
       if (!hasty) world.clock += 1000;
@@ -168,6 +192,7 @@ const NEW_LINK = "https://buy.stripe.com/tip2";
 
 beforeEach(() => {
   verifyTurnstile.mockClear();
+  spent.clear();
   jar = {
     profile: {
       artistName: "Ana", message: "", currency: "eur",
@@ -309,6 +334,565 @@ describe("an open page follows the artist", () => {
     release();
     await settle();
     expect(p.song("s1")!.textContent).toContain("8\u00a0€");
+  });
+});
+
+describe("song requests that open while the page is open", () => {
+  const closeRequests = () => { jar!.requestsLive!.openUntilMs = 1; };
+  const openRequests = () => { jar!.requestsLive!.openUntilMs = Date.now() + 3_600_000; };
+  /** The fan looks at what is new before the next tap. */
+  const look = (p: Awaited<ReturnType<typeof openPage>>) => { p.world.clock += 1000; };
+  beforeEach(closeRequests);
+
+  it("appear when the fan returns, and a song can be paid for by card", async () => {
+    const p = await openPage();
+    expect([p.text("tab-tip"), p.text("tab-requests")]).toEqual([null, null]);
+    openRequests();
+    jar!.requestsLive!.songs = { s2: { t: 600, c: 2, s: "q" } };
+    await p.comeBack();
+    expect(p.text("tab-requests")).toBe("Song requests");
+    expect(p.step()).toBe("s-tip");
+    look(p);
+    p.click(p.id("tab-requests"));
+    expect(p.step()).toBe("s-songs");
+    expect(p.songs()).toEqual(["s2", "s1"]);
+    expect(p.song("s1")!.textContent).toContain("Request · 5\u00a0€");
+    expect(p.song("s2")!.textContent).toContain("6\u00a0€ · 2 fans");
+    p.chooseSong("s1", 2);
+    p.byCard();
+    expect(p.text("req-continue")).toBe("Pay 10\u00a0€ with card →");
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("and with Revolut, up to the queue the fan sees at the end", async () => {
+    const p = await openPage();
+    openRequests();
+    jar!.requestsLive!.songs = { s1: { t: 500, c: 1, s: "q" } };
+    await p.comeBack();
+    look(p);
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.click(p.reqMethod("revolut"));
+    await p.pay("req-continue");
+    await p.submit();
+    expect(p.world.sent.at(-1)).toMatchObject({ songId: "s1", votes: 1, shownAmountMinor: 500 });
+    expect(p.went).toEqual([expect.stringContaining("amount=500")]);
+    await p.comeBack();
+    expect(p.text("success-queue")).toContain("Wonderwall");
+  });
+
+  it("the page asks every 15 seconds from then on, and starts that once", async () => {
+    const p = await openPage();
+    await p.comeBack();
+    expect(p.world.intervals).toBe(0);
+    openRequests();
+    await p.comeBack();
+    await p.comeBack();
+    await p.poll();
+    closeRequests();
+    await p.poll();
+    openRequests();
+    await p.poll();
+    expect(p.world.intervals).toBe(1);
+  });
+
+  it("open, close and open again", async () => {
+    const p = await openPage();
+    openRequests();
+    await p.comeBack();
+    closeRequests();
+    await p.poll();
+    expect(p.text("tab-requests")).toBeNull();
+    expect(p.text("tip-error")).toBeNull(); // the fan was not looking at the songs
+    openRequests();
+    await p.poll();
+    look(p);
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    closeRequests();
+    await p.poll();
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
+    openRequests();
+    await p.poll();
+    expect(p.text("tip-error")).toBeNull();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.byCard();
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("a page that never had them says and shows nothing about them", async () => {
+    const p = await openPage();
+    await p.comeBack();
+    await p.pay("tip-cta");
+    expect([p.text("tab-tip"), p.text("tab-requests"), p.text("tip-error")]).toEqual([null, null, null]);
+    p.click(p.method("revolut"));
+    await p.pay("tip-cta");
+    await p.submit();
+    await p.comeBack();
+    p.click(p.id("success").querySelector("[data-done]"));
+    expect(p.step()).toBe("s-tip");
+    expect([p.text("tab-tip"), p.text("tab-requests")]).toEqual([null, null]);
+  });
+
+  it("do not disturb a tip that is being filled in", async () => {
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    p.id("f-amount").focus();
+    p.type("f-amount", "8");
+    openRequests();
+    await p.comeBack();
+    expect(p.text("tab-requests")).not.toBeNull();
+    expect([p.step(), p.value("f-amount"), p.text("tip-cta"), p.text("tip-error")])
+      .toEqual(["s-tip", "8", "Tip 8\u00a0€ with Revolut →", null]);
+    expect(p.focused()).toBe(p.id("f-amount"));
+  });
+
+  it("nor its name and message", async () => {
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    p.type("f-amount", "8");
+    await p.pay("tip-cta");
+    p.type("f-name", "Bo");
+    p.type("f-message", "Hi!");
+    p.id("f-message").focus();
+    openRequests();
+    await p.comeBack();
+    expect(p.text("tab-requests")).not.toBeNull();
+    expect([p.step(), p.text("f-title"), p.value("f-name"), p.value("f-message")])
+      .toEqual(["s-details", "Tip 8\u00a0€ with Revolut", "Bo", "Hi!"]);
+    expect(p.focused()).toBe(p.id("f-message"));
+    await p.submit();
+    expect(p.world.sent.at(-1)).toMatchObject({ method: "revolut", amountMinor: 800, name: "Bo", message: "Hi!" });
+    expect(p.world.sent.at(-1)).not.toHaveProperty("songId");
+  });
+
+  it("a tap in the moment the form moves down does nothing", async () => {
+    const p = await openPage();
+    p.type("f-amount", "8");
+    openRequests();
+    await p.comeBack();
+    const asked = p.world.asked;
+    await p.pay("tip-cta", true);
+    p.click(p.method("revolut"));
+    p.click(p.id("f-chips").firstElementChild);
+    expect([p.went, p.world.asked, p.value("f-amount")]).toEqual([[], asked, "8"]);
+    expect(p.text("tip-cta")).toBe("Pay 8\u00a0€ with card →");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=800`]);
+  });
+
+  it("later answers do not block taps, because nothing moves then", async () => {
+    const p = await openPage();
+    openRequests();
+    await p.comeBack();
+    look(p);
+    await p.poll();
+    p.click(p.id("tab-requests"));
+    expect(p.step()).toBe("s-songs");
+  });
+
+  it("a card tip goes on as chosen when they open during its question", async () => {
+    const p = await openPage();
+    p.type("f-amount", "8");
+    openRequests();
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=800`]);
+    expect(p.text("tab-requests")).not.toBeNull();
+    expect(p.text("tip-error")).toBeNull();
+  });
+
+  it("wait behind 'You tipped!' until the fan is done", async () => {
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    await p.pay("tip-cta");
+    await p.submit();
+    openRequests();
+    await p.comeBack();
+    expect(p.text("success-title")).toBe("You tipped!");
+    expect(p.text("tab-requests")).toBeNull();
+    p.click(p.id("success").querySelector("[data-done]"));
+    expect(p.text("tab-requests")).not.toBeNull();
+    p.click(p.id("tab-requests"));
+    expect(p.step()).toBe("s-songs");
+  });
+
+  it("on a page opened with card alone they can be paid by card only", async () => {
+    jar!.profile.methods = { stripeUrl: LINK };
+    const p = await openPage();
+    jar!.profile.methods.revolutUsername = "ana";
+    openRequests();
+    await p.comeBack();
+    look(p);
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    expect(p.reqMethod("revolut")).toBeNull();
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
+    expect(p.world.errors).toEqual([]);
+  });
+});
+
+it("a change of the methods does not rename the app a song is being paid with", async () => {
+  const p = await openPage();
+  p.click(p.id("tab-requests"));
+  p.chooseSong("s1");
+  p.click(p.reqMethod("revolut"));
+  await p.pay("req-continue");
+  delete jar!.profile.methods.monzoUsername;
+  await p.poll();
+  await p.submit();
+  await p.comeBack();
+  expect(p.text("success-app")).toBe("Revolut");
+});
+
+describe("the payment method of a song and the one of a tip", () => {
+  const songByRevolut = async (p: Awaited<ReturnType<typeof openPage>>) => {
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.click(p.reqMethod("revolut"));
+    await p.pay("req-continue");
+  };
+
+  it("a tip names the app it opens, also after a song was started with another one", async () => {
+    const p = await openPage();
+    p.click(p.method("monzo"));
+    await songByRevolut(p);
+    expect(p.text("f-submit")).toBe("Open Revolut →");
+    p.click(p.id("tab-tip"));
+    p.type("f-amount", "8");
+    expect(p.text("tip-cta")).toBe("Tip £8 with Monzo →");
+    await p.pay("tip-cta");
+    expect([p.text("f-title"), p.text("f-submit")]).toEqual(["Tip £8 with Monzo", "Open Monzo →"]);
+    await p.submit();
+    expect(p.world.sent.at(-1)).toMatchObject({ method: "monzo" });
+    expect(p.went).toEqual([expect.stringContaining("monzo.me/ana/8")]);
+    await p.comeBack();
+    expect(p.text("success-app")).toBe("Monzo");
+  });
+
+  it("the page names the method that went away, not the one of the song", async () => {
+    const p = await openPage();
+    await songByRevolut(p);
+    delete jar!.profile.methods.stripeUrl;
+    await p.poll();
+    p.click(p.id("tab-tip"));
+    expect(p.text("tip-error")).toBe("Card is no longer available here. Check how you pay before you continue.");
+    expect(p.text("tip-cta")).toBe("Tip 5\u00a0€ with Revolut →");
+  });
+});
+
+describe("the fan goes back to the page in Safari", () => {
+  it("from Stripe: the amount is still there, and the next tap sends it again", async () => {
+    plain();
+    const p = await openPage();
+    p.type("f-amount", "8");
+    for (const amount of ["8", "12"]) {
+      p.type("f-amount", amount);
+      await p.pay("tip-cta");
+      await p.fromBfcache();
+      expect([p.value("f-amount"), p.text("tip-cta")]).toEqual([amount, `Pay ${amount}\u00a0€ with card →`]);
+    }
+    await p.pay("tip-cta");
+    expect(p.went.at(-1)).toBe(`same tab: ${LINK}?prefilled_amount=1200`);
+  });
+
+  it("an amount the fan emptied stays empty", async () => {
+    plain();
+    const p = await openPage();
+    await p.fromBfcache();
+    p.type("f-amount", "");
+    await p.fromBfcache();
+    expect([p.value("f-amount"), p.text("tip-cta")]).toEqual(["", "Pay with card →"]);
+  });
+
+  it("from Revolut: the amount and the name are still there", async () => {
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    p.type("f-amount", "8");
+    await p.pay("tip-cta");
+    p.type("f-name", "Bo");
+    await p.submit();
+    await p.fromBfcache();
+    expect([p.value("f-amount"), p.value("f-name")]).toEqual(["8", "Bo"]);
+  });
+
+  it("from the card page of a song: the search and the list it filtered still fit", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.type("req-search", "wonder");
+    p.chooseSong("s1");
+    p.byCard();
+    await p.pay("req-continue");
+    await p.fromBfcache();
+    p.click(p.id("prog-back"));
+    expect(p.value("req-search")).toBe("wonder");
+    expect(p.song("s2")!.closest("[hidden]")).not.toBeNull();
+  });
+});
+
+describe("the thank-you", () => {
+  type Page = Awaited<ReturnType<typeof openPage>>;
+  const openForm = async (p: Page, method: string) => {
+    p.click(p.method(method));
+    await p.pay("tip-cta");
+  };
+  const openSongForm = async (p: Page) => {
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.click(p.reqMethod("revolut"));
+    await p.pay("req-continue");
+  };
+  const done = (p: Page) => p.click(p.id("success").querySelector("[data-done]"));
+  const thanks = (p: Page) => (p.text("success-title") ? `${p.text("success-title")} ${p.text("success-app")}` : null);
+  /** A fan who sent a tip with Revolut, came back and tapped "Done". */
+  const afterOneTip = async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    await p.submit();
+    await p.comeBack();
+    expect(thanks(p)).toBe("You tipped! Revolut");
+    done(p);
+    return p;
+  };
+
+  it("does not come back for the form of a song that was not sent", async () => {
+    const p = await afterOneTip();
+    await openSongForm(p);
+    await p.comeBack();
+    expect([thanks(p), p.step(), p.text("f-title")]).toEqual([null, "s-details", "Wonderwall · 1 vote · 5\u00a0€"]);
+  });
+
+  it("nor for the form of a second tip that was not sent", async () => {
+    const p = await afterOneTip();
+    await openForm(p, "monzo");
+    await p.comeBack();
+    expect([thanks(p), p.step(), p.text("f-title")]).toEqual([null, "s-details", "Tip £5 with Monzo"]);
+  });
+
+  it("nor for a card payment, which the page knows nothing about", async () => {
+    const p = await afterOneTip();
+    p.click(p.method("card"));
+    await p.pay("tip-cta");
+    expect(p.went.at(-1)).toBe(`same tab: ${LINK}?prefilled_amount=500`);
+    await p.comeBack();
+    expect([thanks(p), p.step()]).toEqual([null, "s-tip"]);
+  });
+
+  it("comes for a second tip and for a song that were sent", async () => {
+    const p = await afterOneTip();
+    await openForm(p, "monzo");
+    await p.submit();
+    await p.comeBack();
+    expect(thanks(p)).toBe("You tipped! Monzo");
+    done(p);
+    await openSongForm(p);
+    await p.submit();
+    await p.comeBack();
+    expect(thanks(p)).toBe("Request sent! Revolut");
+  });
+
+  it("a second tip and a song are sent with the first tap, each with a new verification", async () => {
+    const p = await afterOneTip();
+    expect(p.world.turnstileResets).toBe(1); // at the return, long before the next form
+    await openForm(p, "monzo");
+    await p.submit();
+    expect(p.text("f-error")).toBeNull();
+    expect(p.went.at(-1)).toContain("monzo.me/ana/5");
+    await p.comeBack();
+    done(p);
+    await openSongForm(p);
+    await p.submit();
+    expect(p.text("f-error")).toBeNull();
+    expect(p.world.sent.map((s) => s["turnstileToken"])).toEqual(["tok0", "tok1", "tok2"]);
+    expect(p.went).toHaveLength(3);
+  });
+
+  it("the next tip is sent too when the fan never left the page", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    await p.submit(); // the browser asks whether to open the app, and the fan stays
+    expect(p.world.turnstileResets).toBe(0); // the page may be leaving
+    p.click(p.id("prog-back"));
+    await openForm(p, "monzo");
+    await p.submit();
+    expect(p.went).toHaveLength(2);
+    expect(p.text("f-error")).toBeNull();
+  });
+
+  it("a fan who is faster than the new verification waits, and gets no direct links", async () => {
+    const p = await openPage();
+    p.world.slowVerification = true;
+    await openForm(p, "revolut");
+    await p.submit();
+    await p.comeBack();
+    done(p);
+    await openForm(p, "revolut");
+    await p.submit();
+    expect(p.text("f-error")).toBe("Please complete the verification above.");
+    expect(p.text("f-fallback")).toBeNull();
+    expect(p.world.turnstileResets).toBe(1); // opening the form does not start it again
+    expect(p.went).toHaveLength(1);
+    p.verified();
+    await p.submit();
+    expect(p.went).toHaveLength(2);
+  });
+
+  it("stays until 'Done', also when the fan leaves and comes back again", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    await p.submit();
+    await p.comeBack();
+    await p.comeBack();
+    expect(thanks(p)).toBe("You tipped! Revolut");
+  });
+
+  it("is about what was sent, not about the form the fan opened after that", async () => {
+    const p = await openPage();
+    await openSongForm(p);
+    await p.submit(); // the browser asks whether to open the app, and the fan stays
+    p.click(p.id("tab-tip"));
+    await openForm(p, "monzo");
+    await p.comeBack();
+    expect(thanks(p)).toBe("Request sent! Revolut");
+  });
+
+  it.each([["while the fan is away", false], ["while it is shown", true]])(
+    "for a song is not hidden when requests close %s", async (_, later) => {
+      const p = await openPage();
+      await openSongForm(p);
+      await p.submit();
+      if (later) await p.comeBack();
+      jar!.requestsLive!.openUntilMs = 1;
+      if (later) await p.poll();
+      else await p.comeBack();
+      expect([thanks(p), p.step(), p.text("tip-error")]).toEqual(["Request sent! Revolut", undefined, null]);
+      done(p);
+      expect([thanks(p), p.step()]).toEqual([null, "s-tip"]);
+      expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
+    });
+});
+
+describe("a page opened with card alone", () => {
+  const closeRequests = () => { jar!.requestsLive!.openUntilMs = 1; };
+  const openRequests = () => { jar!.requestsLive!.openUntilMs = Date.now() + 3_600_000; };
+  const RELOAD = "Card is no longer available here. Please reload this page to see how you can pay.";
+  beforeEach(() => {
+    jar!.profile.methods = { stripeUrl: LINK };
+    closeRequests();
+  });
+
+  it("shows the amounts and the button, and Stripe gets the chosen amount", async () => {
+    const p = await openPage();
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("f-chips")).toBe("2\u00a0€5\u00a0€10\u00a0€Other");
+    p.click(p.id("f-chips").children[2]!);
+    expect(p.text("tip-cta")).toBe("Pay 10\u00a0€ with card →");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=1000`]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("has no form, and does not load what only the form needs", async () => {
+    const { body } = await ask(PATH);
+    for (const part of ['id="s-details"', 'id="success"', "challenges.cloudflare.com"]) {
+      expect(body).not.toContain(part);
+    }
+  });
+
+  it("does not offer a new method that needs the form, and follows a new price and link", async () => {
+    const p = await openPage();
+    p.type("f-amount", "8");
+    jar!.profile.methods.revolutUsername = "ana";
+    await p.comeBack();
+    expect(p.method("revolut")).toBeNull();
+    expect([p.text("tip-cta"), p.text("tip-error")]).toEqual(["Pay 8\u00a0€ with card →", null]);
+    toKronor();
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe("The currency is now SEK. The amount changed to 50\u00a0kr.");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${NEW_LINK}?prefilled_amount=5000`]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it.each([["when the fan returns", false], ["during the question before the payment", true]])(
+    "offers to reload when Revolut replaces the card %s", async (_, paying) => {
+      const p = await openPage();
+      jar!.profile.methods = { revolutUsername: "ana" };
+      if (paying) await p.pay("tip-cta");
+      else await p.comeBack();
+      expect(p.went).toEqual([]); // not to the card link that is off
+      expect([p.text("tip-error"), p.text("tip-cta")]).toEqual([RELOAD, "Reload this page"]);
+      p.type("f-amount", "8");
+      p.click(p.id("f-chips").firstElementChild);
+      expect([p.text("tip-error"), p.text("tip-cta")]).toEqual([RELOAD, "Reload this page"]);
+      await p.pay("tip-cta", true); // a double tap
+      expect(p.went).toEqual([]);
+      await p.pay("tip-cta");
+      expect(p.went).toEqual(["reload"]);
+      expect(p.world.errors).toEqual([]);
+    });
+
+  it("promises no regular tip when requests close and the card goes away at once", async () => {
+    openRequests();
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    jar!.profile.methods = { revolutUsername: "ana" };
+    closeRequests();
+    await p.poll();
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("tip-error")).toBe(`${RELOAD} Song requests just closed.`);
+    jar!.profile.methods = { stripeUrl: LINK };
+    await p.poll();
+    expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
+  });
+
+  it("goes on when the card comes back", async () => {
+    const p = await openPage();
+    p.type("f-amount", "8");
+    jar!.profile.methods = { revolutUsername: "ana" };
+    await p.comeBack();
+    jar!.profile.methods.stripeUrl = NEW_LINK;
+    jar!.stripeLink = { url: NEW_LINK, currency: "eur" };
+    await p.comeBack();
+    expect([p.text("tip-error"), p.text("tip-cta")]).toEqual([null, "Pay 8\u00a0€ with card →"]);
+    expect(p.method("card")!.classList.contains("selected")).toBe(true);
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${NEW_LINK}?prefilled_amount=800`]);
+  });
+
+  it("song requests: closed, open later, closed again", async () => {
+    const p = await openPage();
+    expect(p.text("tab-requests")).toBeNull();
+    openRequests();
+    await p.comeBack();
+    p.world.clock += 1000;
+    expect(p.step()).toBe("s-tip");
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    expect(p.text("req-continue")).toBe("Pay 5\u00a0€ with card →");
+    closeRequests();
+    await p.pay("req-continue");
+    expect(p.went).toEqual([]);
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=500`]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("a song that only the form could pay for says that a reload helps", async () => {
+    openRequests();
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s2");
+    expect(p.text("req-error")).toBe("This song cannot be paid for right now. Please pick another one or reload this page.");
   });
 });
 

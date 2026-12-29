@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { JSDOM } from "jsdom";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -97,43 +98,12 @@ describe("renderTipPage", () => {
   });
 });
 
-/** Runs the page's own script over just enough of a DOM for the amount step. */
+/** Runs the page's own script in a real DOM. */
 function openPage(html: string) {
-  type El = Record<string, any>;
+  const { document, Event } = new JSDOM(html).window;
   const opened: string[] = [];
-  const element = (attrs: Record<string, string> = {}): El => {
-    const on: Record<string, () => void> = {};
-    const el: El = {
-      attrs, children: [] as El[], style: {}, value: "", placeholder: "", _text: "",
-      classList: { add() {}, remove() {}, toggle() {} },
-      getAttribute: (k: string) => attrs[k] ?? null,
-      setAttribute() {}, removeAttribute() {}, focus() {}, blur() {},
-      appendChild(c: El) { el.children.push(c); },
-      addEventListener(name: string, fn: () => void) { on[name] = fn; },
-      querySelector: () => null, querySelectorAll: () => [],
-      click: () => on["click"]?.(), input: () => on["input"]?.(),
-    };
-    Object.defineProperty(el, "textContent", {
-      get: () => el._text,
-      set: (t: string) => { el._text = t; el.children = []; },
-    });
-    return el;
-  };
-  const unescape = (t: string) => t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
-  const ids: Record<string, El> = {};
-  for (const name of ["progress", "prog-segs", "prog-back", "f-amount", "f-chips", "f-sym-pre", "f-sym-post",
-    "tip-cta", "tip-error", "method-list", "s-tip"]) ids[name] = element();
-  ids["f-amount"]!.placeholder = /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!;
-  const methods = [...html.matchAll(/data-method="(\w+)" data-label="([^"]*)"/g)]
-    .map((m) => element({ "data-method": m[1]!, "data-label": m[2]! }));
-  ids["method-list"]!.querySelectorAll = () => methods;
-  ids["method-list"]!.querySelector = () => methods[0] ?? null;
-  const main = element({ "data-methods": unescape(/data-methods="([^"]*)"/.exec(html)![1]!) });
   runInNewContext(_inlineScriptForTests, {
-    document: {
-      querySelector: () => main, getElementById: (x: string) => ids[x] ?? null,
-      createElement: () => element(), addEventListener() {},
-    },
+    document,
     window: {
       matchMedia: () => ({ matches: true }), scrollTo() {}, addEventListener() {},
       open: (url: string) => { opened.push(url); return {}; },
@@ -143,17 +113,20 @@ function openPage(html: string) {
     // one is in tip-page-open.test.ts.
     fetch: () => Promise.reject(new Error("offline")),
   });
-  const buttons = () => ids["f-chips"]!.children;
+  const amount = document.getElementById("f-amount") as HTMLInputElement;
+  const cta = document.getElementById("tip-cta")!;
+  const chips = () => [...document.querySelectorAll<HTMLElement>("#f-chips .chip")];
   return {
     placeholder: /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!,
-    amount: ids["f-amount"]!,
-    cta: ids["tip-cta"]!,
-    error: ids["tip-error"]!,
+    amount,
+    cta,
+    error: document.getElementById("tip-error")!,
     opened,
-    pay: async () => { ids["tip-cta"]!.click(); await new Promise((done) => setImmediate(done)); },
-    chips: () => buttons().map((b: El) => b.textContent as string),
-    tap: (label: string) => buttons().find((b: El) => b.textContent === label)!.click(),
-    choose: (method: string) => methods.find((m) => m.attrs["data-method"] === method)!.click(),
+    type: (text: string) => { amount.value = text; amount.dispatchEvent(new Event("input")); },
+    pay: async () => { cta.click(); await new Promise((done) => setImmediate(done)); },
+    chips: () => chips().map((b) => b.textContent!),
+    tap: (label: string) => chips().find((b) => b.textContent === label)!.click(),
+    choose: (method: string) => document.querySelector<HTMLElement>(`[data-method="${method}"]`)!.click(),
   };
 }
 
@@ -298,8 +271,7 @@ describe("the suggested amounts", () => {
   ])("are read as people write them, or not at all: %s %j", (currency, typed, read) => {
     const p = page({ ...all, currency });
     p.choose("revolut");
-    p.amount.value = typed;
-    p.amount.input();
+    p.type(typed);
     expect(p.cta.textContent).toBe(read ? `Tip ${read} with Revolut →` : "Tip with Revolut →");
     if (read) return;
     p.cta.click();
@@ -363,8 +335,7 @@ describe("the suggested amounts", () => {
     ])("are not promised where Stripe may drop them: %s", async (currency, most, shown, more) => {
       const p = card(currency, [2000, 5000, 10_000], { url: URL, currency });
       for (const typed of [most, more]) {
-        p.amount.value = typed;
-        p.amount.input();
+        p.type(typed);
         expect(p.cta.textContent).toBe(typed === most ? `Pay ${shown} with card →` : "Pay with card →");
         await p.pay();
       }
@@ -374,8 +345,7 @@ describe("the suggested amounts", () => {
 
     it("stop a fan whose amount cannot be read, but not one who left it empty", async () => {
       const p = card("huf", [80_000, 200_000, 400_000], { url: URL, currency: "huf" });
-      p.amount.value = "19,000";
-      p.amount.input();
+      p.type("19,000");
       await p.pay();
       expect(p.opened).toEqual([]);
       expect(p.error.textContent).toBe(UNREADABLE);
@@ -484,7 +454,7 @@ describe("what the page tells a fan about their data", () => {
 });
 
 describe("renderTipPage: song requests", () => {
-  it("renders the section only when the config is enabled AND the window is open", () => {
+  it("shows the tab and the songs only when the config is enabled AND the window is open", () => {
     const closed = openLive({ openUntilMs: Date.now() - 1 });
     const combos: [RequestsConfig | undefined, RequestsLive | undefined, boolean][] = [
       [hostileConfig, openLive(), true], // enabled + open
@@ -494,9 +464,11 @@ describe("renderTipPage: song requests", () => {
     ];
     for (const [config, live, expected] of combos) {
       const html = renderTipPage(profile, "sitekey", config, live);
-      expect(html.includes('id="s-songs"')).toBe(expected);
+      expect(html.includes('<div class="tabs" role="tablist">')).toBe(expected);
+      expect(html.includes('<div class="tabs" role="tablist" hidden>')).toBe(!expected);
       expect(html.includes("data-requests=")).toBe(expected);
-      expect(html.includes('id="tab-requests"')).toBe(expected);
+      expect(html.includes('class="song"')).toBe(expected);
+      expect(html.includes('<section id="s-songs" class="step" hidden>')).toBe(true);
     }
   });
 
