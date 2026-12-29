@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -681,39 +682,58 @@ class LocalStore {
       };
 
   /// Whether an account may have band [bandId] of the profile without one, too:
-  /// an upload that was cut off leaves it with both. That upload may not have
-  /// come to this band yet ([accountKeeps]).
+  /// an upload that was cut off leaves it with both. The account may have only a
+  /// part of it, or nothing yet ([accountKeeps]).
   bool accountHasToo(String bandId) =>
       (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
-      accountKeeps(bandId);
-
-  /// Whether this device has seen band [bandId] of the profile without an
-  /// account whole in an account, too.
-  bool accountKeeps(String bandId) =>
       _inAccounts(bandId).isNotEmpty ||
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
 
-  /// The accounts that have band [bandId], too. It outlives their sign-out.
-  List<String> _inAccounts(String bandId) =>
-      _prefs.getStringList(accountKey(kInAccountsBase, bandId)) ?? const [];
+  /// Whether an account is known to have all of band [bandId] of the profile
+  /// without one: an upload took the whole band, and no tip has come to the
+  /// history here since.
+  bool accountKeeps(String bandId) =>
+      !_prefs.containsKey(accountKey(kActiveSessionBase, bandId)) &&
+      _inAccounts(bandId).containsValue(historyMark(bandId));
 
-  Future<void> noteInAccount(String uid, String bandId) async {
+  /// Changes with every change of the band's history on this device.
+  String historyMark(String bandId) => sha256
+      .convert(utf8.encode(jsonEncode([
+        _getString(accountKey(kHistoryBase, bandId)),
+        _getString(accountKey(kRelayHistoryBase, bandId)),
+      ])))
+      .toString();
+
+  /// The accounts that have band [bandId], too, each with the [historyMark] of
+  /// what it got. That is empty when nobody knows whether it got all. It
+  /// outlives their sign-out.
+  Map<String, String> _inAccounts(String bandId) {
+    final raw = _getString(accountKey(kInAccountsBase, bandId));
+    if (raw == null) return const {};
+    try {
+      return (jsonDecode(raw) as Map).cast<String, String>();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Account [uid] has band [bandId], too. Only an upload that took all of it
+  /// passes the [history] it took.
+  Future<void> noteInAccount(String uid, String bandId,
+      {String? history}) async {
     final known = _inAccounts(bandId);
-    if (!_owned(bandId) || known.contains(uid)) return;
-    await _prefs
-        .setStringList(accountKey(kInAccountsBase, bandId), [...known, uid]);
+    if (!_owned(bandId) || history == null && known.containsKey(uid)) return;
+    await _setString(accountKey(kInAccountsBase, bandId),
+        jsonEncode({...known, uid: history ?? ''}));
   }
 
   Future<void> forgetInAccount(String uid, String bandId) async {
-    final left = [
-      for (final other in _inAccounts(bandId))
-        if (other != uid) other,
-    ];
+    final left = {..._inAccounts(bandId)}..remove(uid);
     final key = accountKey(kInAccountsBase, bandId);
     left.isEmpty
         ? await _prefs.remove(key)
-        : await _prefs.setStringList(key, left);
+        : await _setString(key, jsonEncode(left));
   }
 
   Future<void> noteStripeKeyBand(String uid, String bandId) async {

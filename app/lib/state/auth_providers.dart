@@ -17,6 +17,7 @@ import '../data/secure_store.dart';
 import '../domain/app_account.dart';
 import '../domain/device_kind.dart';
 import '../domain/pending_redirect.dart';
+import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
 import 'onboarding_draft.dart';
 import 'providers.dart';
@@ -1001,7 +1002,8 @@ Future<void> forgetAccountBands(
 ///
 /// [tipLink] is the one the account goes on using with its key. A profile that
 /// ends up with that key and has no link gets it, too: otherwise the app would
-/// ask the artist to make another one.
+/// ask the artist to make another one. Not when the two are known not to belong
+/// together: the profile without an account never checks that.
 Future<void> returnKey(Ref ref, String id,
     {required String from, TipJar? tipLink}) async {
   final local = ref.read(localStoreProvider);
@@ -1018,6 +1020,8 @@ Future<void> returnKey(Ref ref, String id,
     };
     if (tipLink != null &&
         local.readTipJar(id) == null &&
+        stripeKeyIsLive(key) == tipLink.livemode &&
+        local.readStripeDeviceState(id).unfitFor != tipLink.paymentLinkId &&
         !local.readOffTipLinks().contains(tipLink.paymentLinkId) &&
         (wins || await secure.readApiKey(id) == key)) {
       await local.saveTipJar(id, tipLink);

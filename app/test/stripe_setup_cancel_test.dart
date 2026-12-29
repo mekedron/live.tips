@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,8 +6,11 @@ import 'package:live_tips/app.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
+import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/stripe_device_state.dart';
+import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/setup/jar_setup_screen.dart';
@@ -21,6 +25,20 @@ import 'helpers.dart';
 import 'stripe_world.dart';
 
 String _t(String key) => kEnStrings[key]!;
+
+/// Takes a band, and none of its history.
+class _NoHistory extends Fake implements FirebaseFirestore {
+  _NoHistory(this._inner);
+
+  final FirebaseFirestore _inner;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _inner.collection(path);
+
+  @override
+  WriteBatch batch() => throw Exception('cut off');
+}
 
 /// An upload was cut off, so the band is in the account and in the profile
 /// without one. What the setup of the tip link and the deletion then do and say.
@@ -87,7 +105,7 @@ void main() {
           .signedOut(StripeWorld.uid);
       await pumpEventQueue();
       expect(phone.local.readTipJar(band)?.paymentLinkId, 'plink_a');
-      expect(phone.local.accountKeeps(band), isTrue);
+      expect(phone.local.accountHasToo(band), isTrue);
     });
 
     test('a deleted account leaves no link and no claim to the band', () async {
@@ -98,7 +116,7 @@ void main() {
           .leaveAccount(StripeWorld.uid);
       await pumpEventQueue();
       expect(phone.local.readTipJar(band), isNull);
-      expect(phone.local.accountKeeps(band), isFalse);
+      expect(phone.local.accountHasToo(band), isFalse);
     });
 
     test('a link the profile has stays', () async {
@@ -114,6 +132,26 @@ void main() {
       await signOut();
       expect(phone.app.apiKey, other);
       expect(phone.app.tipJar, isNull);
+    });
+
+    test('no link comes to a key that is known not to fit it', () async {
+      await cutOff(link: 'plink_a');
+      await phone.local.saveStripeDeviceState(
+          band, const StripeDeviceState(unfitFor: 'plink_a'));
+      await signOut();
+      expect(phone.app.apiKey, key);
+      expect(phone.app.tipJar, isNull);
+      expect(phone.app.opensStripeSetup, isTrue);
+    });
+
+    test('no live link comes to a test key', () async {
+      await cutOff();
+      await w.bandDoc().update({'tipJar': w.jar('plink_a', livemode: true).toJson()});
+      await pumpEventQueue();
+      await signOut();
+      expect(phone.app.apiKey, key);
+      expect(phone.app.tipJar, isNull);
+      expect(phone.app.opensStripeSetup, isTrue);
     });
 
     test('a deletion leaves the link of the account on', () async {
@@ -267,30 +305,66 @@ void main() {
   });
 
   group('the deletion of the profile without an account', () {
+    final tip = Tip(
+        id: 'tip_1',
+        amountMinor: 500,
+        currency: 'eur',
+        createdAt: DateTime(2026, 12, 1));
+
+    /// The upload takes [band] and stops before the next one. With
+    /// [historyRefused] it stops before the history of [band].
+    Future<void> cutOffUpload({bool historyRefused = false}) async {
+      await cutOff(link: 'plink_a');
+      await phone.local.appendRelayHistory(band, [tip]);
+      await phone.local.saveAccountsRegistry(const AccountsRegistry(accounts: [
+        BandAccount(id: band, name: 'Neon Foxes', createdAtMs: 1),
+        BandAccount(id: 'acc_second', name: 'Second', createdAtMs: 2),
+      ], activeId: band));
+      await expectLater(
+          CloudMigrator(
+              local: phone.local,
+              secure: phone.secure,
+              db: historyRefused ? _NoHistory(w.db) : w.db).uploadLocalBands(
+              StripeWorld.uid,
+              onProgress: (_, done, _) =>
+                  done == 1 ? throw Exception('cut off') : null),
+          throwsA(isA<CloudUploadException>()));
+      expect((await w.bandDoc().collection('relayTips').get()).docs,
+          hasLength(historyRefused ? 0 : 1));
+    }
+
     Future<void> ask(WidgetTester tester) async {
       await show(tester, const AccountDetailsScreen());
       await tester.tap(find.text(_t('settings.main.delete_profile_row')));
       await settle(tester);
     }
 
-    testWidgets('says that an account has it, too', (tester) async {
+    void expectSofter(bool softer) {
+      Matcher shown(bool yes) => yes ? findsOneWidget : findsNothing;
+      expect(find.textContaining('nowhere else'), shown(!softer));
+      expect(find.text(_t('settings.main.delete_profile_subtitle_local')),
+          shown(!softer));
+      expect(
+          find.textContaining(_t('settings.main.delete_body_in_account')
+              .replaceAll('{name}', 'Neon Foxes')),
+          shown(softer));
+      expect(find.text(_t('settings.main.delete_profile_subtitle_in_account')),
+          shown(softer));
+    }
+
+    testWidgets('says that an account has it, too, after the upload took all '
+        'of it', (tester) async {
       await tester.runAsync(() async {
-        await cutOff(link: 'plink_a');
+        await cutOffUpload();
         await signOut();
       });
       await ask(tester);
-      expect(find.textContaining('nowhere else'), findsNothing);
-      expect(find.text(_t('settings.main.delete_profile_subtitle_in_account')),
-          findsOneWidget);
-      expect(
-          find.text(_t('settings.main.delete_body_in_account')
-              .replaceAll('{name}', 'Neon Foxes')),
-          findsOneWidget);
+      expectSofter(true);
     });
 
     testWidgets('says that the one live.tips page goes', (tester) async {
       await tester.runAsync(() async {
-        await cutOff(link: 'plink_a');
+        await cutOffUpload();
         await phone.local.saveRelayJar(
             band,
             const RelayJar(
@@ -304,23 +378,55 @@ void main() {
         await signOut();
       });
       await ask(tester);
+      expectSofter(true);
       expect(
           find.textContaining(
               _t('settings.main.delete_body_in_account_page').trim()),
           findsOneWidget);
     });
 
-    testWidgets('keeps the strong warning while the account may not have it',
+    testWidgets('keeps the strong warning when the upload stopped before the '
+        'history', (tester) async {
+      await tester.runAsync(() async {
+        await cutOffUpload(historyRefused: true);
+        await signOut();
+      });
+      expect(phone.local.accountHasToo(band), isTrue);
+      await ask(tester);
+      expectSofter(false);
+    });
+
+    testWidgets('keeps the strong warning when the account only took over the '
+        'key', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff(link: 'plink_a');
+        await phone.local.saveCloudUploadPending(StripeWorld.uid, [band]);
+        await phone.container
+            .read(accountsDirectoryProvider.notifier)
+            .setActive(kLocalAccountId);
+        await pumpEventQueue();
+        await notifier().switchAccount(band);
+      });
+      expect(phone.local.readStripeKeyBands(StripeWorld.uid), contains(band));
+      await ask(tester);
+      expectSofter(false);
+    });
+
+    testWidgets('keeps the strong warning when a tip came after the upload',
         (tester) async {
       await tester.runAsync(() async {
-        await cutOff();
+        await cutOffUpload();
         await signOut();
-        // The upload was cut off before it came to this band.
-        await phone.local.forgetInAccount(StripeWorld.uid, band);
-        await phone.local.saveCloudUploadPending(StripeWorld.uid, [band]);
+        await phone.local.appendRelayHistory(band, [
+          Tip(
+              id: 'tip_2',
+              amountMinor: 700,
+              currency: 'eur',
+              createdAt: DateTime(2026, 12, 2)),
+        ]);
       });
       await ask(tester);
-      expect(find.textContaining('nowhere else'), findsOneWidget);
+      expectSofter(false);
     });
   });
 }
