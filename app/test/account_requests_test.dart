@@ -154,6 +154,8 @@ class _Device {
                   isCurrent: false),
             ])),
         activeSessionProvider.overrideWith((ref) => Stream.value(null)),
+        // Firestore answers that, and this is about who signs a call.
+        setOnServerProvider.overrideWithValue((_) async => null),
         if (scannedCode)
           accountLinkCodesProvider.overrideWith((ref) => (uid) => _ScannedCode(
               functions: ref.read(accountFunctionsProvider)(uid))),

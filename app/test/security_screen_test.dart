@@ -29,6 +29,7 @@ import 'package:live_tips/state/session_coordinator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
+import 'stripe_world.dart' show EndableSession;
 
 /// A [LinkCodeService] over no Firebase that records what the UI asked for.
 class RecordingLinkCodeService extends LinkCodeService {
@@ -257,7 +258,22 @@ class _ServerWithSet extends Fake implements FirebaseFirestore {
   Future<T> runTransaction<T>(TransactionHandler<T> handler,
           {Duration timeout = const Duration(seconds: 30),
           int maxAttempts = 5}) =>
-      _rest.runTransaction(handler);
+      _rest.runTransaction((tx) => handler(_Asks(tx)));
+}
+
+/// Only a transaction asks the server. A plain read may be answered with what
+/// the phone heard last.
+class _Asks extends Fake implements Transaction {
+  _Asks(this.rest);
+
+  final Transaction rest;
+
+  @override
+  Future<DocumentSnapshot<T>> get<T extends Object?>(
+          DocumentReference<T> ref) async =>
+      ref is _SetEntry
+          ? await (ref as _SetEntry).answer() as DocumentSnapshot<T>
+          : await rest.get(ref);
 }
 
 // ignore: subtype_of_sealed_class
@@ -267,10 +283,7 @@ class _SetEntry extends Fake
 
   final _ServerWithSet server;
 
-  @override
-  Future<DocumentSnapshot<Map<String, dynamic>>> get(
-      [GetOptions? options]) async {
-    expect(options?.source, Source.server);
+  Future<DocumentSnapshot<Map<String, dynamic>>> answer() async {
     server.asked++;
     final data = await server.set;
     final entry = FakeFirebaseFirestore().doc('users/uid_1/live/current');
@@ -353,7 +366,8 @@ Future<_DeleteHarness> _pumpDelete(
         devicesProvider.overrideWith((ref) => Stream.value(const <DeviceInfo>[])),
         if (running != null)
           activeSessionProvider.overrideWith((ref) => running),
-        if (server != null) firestoreProvider.overrideWithValue(server),
+        firestoreProvider
+            .overrideWithValue(server ?? _ServerWithSet(Future.value())),
         liveSessionProvider.overrideWith(_Live.new),
       ],
       child: MaterialApp(
@@ -883,7 +897,12 @@ void main() {
 
     testWidgets('another account opens right before the server is asked',
         (tester) async {
-      final harness = await _pumpDelete(tester, running: running.stream);
+      // There is one session here, so the first account is signed out then, and
+      // the server tells nobody about it any more.
+      final harness = await _pumpDelete(tester,
+          running: running.stream,
+          server: _ServerWithSet(Future.error(EndableSession.refused)
+            ..ignore()));
       await hear(tester, null);
       await tapDelete(tester);
       final gate = harness.store.gate = Completer<void>();
@@ -919,6 +938,19 @@ void main() {
       expect(server.asked, 1);
       return harness;
     }
+
+    testWidgets('this phone has not heard of it: the server knows that it runs',
+        (tester) async {
+      final harness = await _pumpDelete(tester,
+          running: running.stream,
+          server: _ServerWithSet(Future.value(_entryOfSet())));
+      await hear(tester, null);
+      await tapDelete(tester);
+      await confirm(tester);
+      await tester.pumpAndSettle();
+      expectRefused(tester, harness);
+      await close(tester);
+    });
 
     testWidgets('it only looked over here: the server knows that it runs',
         (tester) async {
@@ -958,6 +990,21 @@ void main() {
       expect(harness.store.readStripeLeftovers(), isEmpty);
       await tapDelete(tester);
       expect(question, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('the sign-in is too old for an answer', (tester) async {
+      final harness = await _pumpDelete(tester,
+          running: running.stream,
+          server: _ServerWithSet(Future.error(EndableSession.refused)
+            ..ignore()));
+      await hear(tester, null);
+      await tapDelete(tester);
+      await confirm(tester);
+      await tester.pumpAndSettle();
+      expect(harness.account.calls, 0);
+      expect(find.textContaining('Sign in again, then delete it'),
+          findsOneWidget);
       await close(tester);
     });
 
