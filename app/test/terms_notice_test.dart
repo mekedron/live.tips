@@ -56,6 +56,9 @@ class _Db extends FakeFirebaseFirestore {
 
   final sources = <Source?>[];
 
+  /// How often each transaction may try.
+  final attempts = <int>[];
+
   DocumentReference<Map<String, dynamic>> get inner => super.doc(_doc);
 
   @override
@@ -68,6 +71,7 @@ class _Db extends FakeFirebaseFirestore {
   Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
       {Duration timeout = const Duration(seconds: 30),
       int maxAttempts = 5}) async {
+    attempts.add(maxAttempts);
     await onWrite?.call();
     return super.runTransaction(transactionHandler);
   }
@@ -322,6 +326,21 @@ void main() {
       answer.complete();
       await tester.pumpAndSettle();
       expect(_notice, findsOneWidget);
+    });
+
+    testWidgets('a slow server is waited for as by the call that records it',
+        (tester) async {
+      final (local, db) = await _account();
+      db.onWrite = () => Future<void>.delayed(const Duration(seconds: 20));
+      await _start(tester, local, db: db);
+      await tester.pump(const Duration(seconds: 19));
+      expect(_notice, findsNothing);
+      db.onWrite = null;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(_notice, findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+      expect(db.attempts.first, 5);
     });
 
     testWidgets('never on top of another dialog or an onboarding step',

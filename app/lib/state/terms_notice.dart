@@ -101,7 +101,10 @@ final termsNoticeProvider = FutureProvider<TermsNoticeTarget?>((ref) async {
               final Map<Object?, Object?> accepted =>
                 isCurrentTermsVersion(accepted['version']),
               _ => false,
-            });
+            },
+        // As long as the call that records an acceptance: both can come together.
+        patience: const Duration(seconds: 30),
+        attempts: 5);
     return proven ? null : TermsNoticeTarget(accountId: active, db: db);
   } catch (e) {
     debugPrint('terms acceptance read failed: $e');
