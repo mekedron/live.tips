@@ -113,9 +113,11 @@ class _StripeKeyGuardState extends ConsumerState<StripeKeyGuard>
       ref.read(stripeKeyProvider.notifier).connectionSeen(next.$2, next.$3,
           next.$4.split(' ').where((link) => link.isNotEmpty));
     });
-    // The device entry was created or its handle changed: say again what this
-    // device holds.
-    ref.listen(devicesProvider.select((list) => list.value?.isNotEmpty ?? false),
+    // This device's entry was created or its handle changed: say again what the
+    // device holds. The entries of the artist's other devices come earlier.
+    ref.listen(
+        devicesProvider.select(
+            (list) => list.value?.any((device) => device.isCurrent) ?? false),
         (previous, registered) {
       if (registered) {
         unawaited(ref.read(stripeKeyProvider.notifier).publishKeys());
