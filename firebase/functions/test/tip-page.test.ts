@@ -107,7 +107,7 @@ function openPage(html: string) {
       attrs, children: [] as El[], style: {}, value: "", placeholder: "", _text: "",
       classList: { add() {}, remove() {}, toggle() {} },
       getAttribute: (k: string) => attrs[k] ?? null,
-      setAttribute() {}, removeAttribute() {}, focus() {},
+      setAttribute() {}, removeAttribute() {}, focus() {}, blur() {},
       appendChild(c: El) { el.children.push(c); },
       addEventListener(name: string, fn: () => void) { on[name] = fn; },
       querySelector: () => null, querySelectorAll: () => [],

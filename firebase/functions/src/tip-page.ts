@@ -80,11 +80,7 @@ const INLINE_SCRIPT = `(function () {
   var currentKey = null; // 'card' | 'revolut' | 'mobilepay' | 'monzo'
   var currentLabel = '';
   var isCard = false;
-  var amountChosen = false; // the fan typed the amount or tapped a button for it
-  var amountCode = null; // the currency the amount in the field was meant in
-  // The two messages of the tip step, see paintTipMessage().
-  var notice = null;
-  var amountNote = '';
+  var changes = { gone: {} }; // what paintChanges() tells the fan
   var mode = 'tip';      // 'tip' | 'request'
   var reqSong = null;
   var votes = 1;
@@ -96,31 +92,37 @@ const INLINE_SCRIPT = `(function () {
 
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
   function visible(el) { return !!el && !el.closest('[hidden]'); }
-  function tell(el, text, more) {
+  function tell(el, text) {
     if (!el) return;
-    if (el === tipErrEl) {
-      notice = more || {};
-      notice.text = text;
-      amountNote = '';
-      paintTipMessage();
-    } else {
-      el.textContent = text;
-      show(el);
-    }
+    if (el === tipErrEl) { changes.note = text; paintChanges(); }
+    else { el.textContent = text; show(el); }
+    noticed(el);
+  }
+  function noticed(el) {
     if (!visible(el)) return;
     told = true;
     toldAt = Date.now();
   }
-  // Under the button of the tip step stands what the artist changed (notice),
-  // until the fan taps that button, and what is up with the amount (amountNote),
-  // until the fan changes it. A notice can have
-  //   code: the new currency it is about,
-  //   rest: what is left of it when amountNote names the currency,
-  //   card: true when it means only the card.
-  function paintTipMessage() {
-    var text = !notice || (notice.card && !isCard) ? ''
-      : amountNote && notice.code ? notice.rest : notice.text;
-    text = text && amountNote ? text + ' ' + amountNote : text || amountNote;
+  // The message under the button of the tip step. It is built from everything
+  // that changed since the fan last tapped the button:
+  //   gone: payment methods that went away, closed: the song requests did,
+  //   currency: it is another one, reset: and with it the amount,
+  //   card: Stripe no longer gets the amount, note: any other text.
+  function paintChanges() {
+    if (!tipErrEl) return;
+    var text = [];
+    Object.keys(changes.gone).forEach(function (k) {
+      if (!methods[k]) text.push(changes.gone[k] + ' is no longer available here.');
+    });
+    if (text.length && !changes.currency) text.push('Check how you pay before you continue.');
+    if (changes.closed) text.push('Song requests just closed. You can still send a regular tip.');
+    if (changes.currency) text.push('The currency is now ' + current.code + '.');
+    if (changes.reset) text.push('The amount changed to ' + money(readAmount(), current) + '.');
+    if (changes.card && isCard && cardAmount() === null) {
+      text.push('You now enter the amount on the payment page. Check the currency there before you pay.');
+    }
+    if (changes.note) text.push(changes.note);
+    text = text.join(' ');
     if (tipErrEl.textContent !== text) tipErrEl.textContent = text;
     (text ? show : hide)(tipErrEl);
   }
@@ -225,8 +227,8 @@ const INLINE_SCRIPT = `(function () {
     return 'Please enter an amount from ' + money(current.min, current) + ' to ' + money(current.max, current) + '.';
   }
   function refuseAmount() {
-    amountNote = amountProblem();
-    paintTipMessage();
+    changes.note = amountProblem();
+    paintChanges();
     amountEl.focus();
   }
   // What Stripe is asked to fill in. Null when the link takes another currency
@@ -243,6 +245,7 @@ const INLINE_SCRIPT = `(function () {
   }
   function updateCta() {
     if (!current) return;
+    paintChanges();
     var a = isCard ? cardAmount() : parseAmount();
     if (isCard) {
       ctaEl.textContent = a !== null ? 'Pay ' + money(a, current) + ' with card →' : 'Pay with card →';
@@ -254,10 +257,8 @@ const INLINE_SCRIPT = `(function () {
   }
   // The fan typed the amount or tapped a button for it.
   function amountChanged() {
-    amountChosen = true;
-    amountCode = current.code;
-    amountNote = '';
-    paintTipMessage();
+    changes.reset = false;
+    changes.note = '';
     sizeAmount();
     updateCta();
   }
@@ -282,30 +283,26 @@ const INLINE_SCRIPT = `(function () {
     other.addEventListener('click', function () { amountEl.value = ''; amountChanged(); amountEl.focus(); });
     chipsEl.appendChild(other);
   }
-  function useUsualAmount() {
-    amountEl.value = plain(current.chips[1], current);
-    amountCode = current.code;
-    amountChosen = false;
+  // Takes over the price rules of a method. Never the same number in another
+  // currency: the field gets the middle preset then, as at the start.
+  function usePricing(next) {
+    var changed = !!current && current.code !== next.code;
+    var fill = !current || (changed && amountEl.value.trim());
+    current = next;
+    if (fill) amountEl.value = plain(current.chips[1], current);
+    if (!changed) return;
+    changes.currency = true;
+    changes.reset = !!fill;
+    amountEl.blur(); // the next key still belongs to the number before
   }
   function selectMethod(btn) {
-    var code = current && current.code;
+    changes.note = '';
     switchMethod(btn);
-    // The fan leaves the currency that the notice is about.
-    if (notice && notice.code && code !== current.code) notice = notice.rest ? { text: notice.rest } : null;
-    amountNote = '';
-    // The amount stays, but never as the same number of another currency, also
-    // when the artist changed it. The middle preset is there from the start, so
-    // that it is a real value.
-    if (amountCode !== current.code) {
-      useUsualAmount();
-      if (code) amountNote = 'You now pay in ' + current.code + '. The amount changed to ' + money(current.chips[1], current) + '.';
-    }
-    paintTipMessage();
     paintMethod();
   }
   function switchMethod(btn) {
     currentKey = btn.getAttribute('data-method');
-    current = methods[currentKey];
+    usePricing(methods[currentKey]);
     isCard = currentKey === 'card';
     currentLabel = btn.getAttribute('data-label') || '';
     each(methodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
@@ -352,35 +349,26 @@ const INLINE_SCRIPT = `(function () {
     });
 
     var gone = methods[currentKey] ? '' : currentLabel;
-    if (gone) switchMethod(methodListEl.querySelector('.method'));
-    else current = methods[currentKey];
-    var newCurrency = code !== current.code;
-    if (!amountChosen && (gone || newCurrency)) useUsualAmount();
+    if (gone) {
+      changes.gone[currentKey] = gone;
+      switchMethod(methodListEl.querySelector('.method'));
+    } else usePricing(methods[currentKey]);
+    var stop = gone || code !== current.code;
+    var dropped = !stop && promised !== null && cardAmount() === null;
+    if (dropped) changes.card = true;
+    // The details step of a song belongs to applyRequests.
+    if (stop && visible(detailsEl) && mode === 'tip') goStep('s-tip');
     paintMethod();
-
-    var news = [];
-    var more = {};
-    if (gone) news.push(gone + ' is no longer available here.');
-    // Also when the fan has not reacted to it yet, and this replaces that notice.
-    if (gone && notice && notice.code === current.code) newCurrency = true;
-    if (newCurrency) more = { code: current.code, rest: news.join(' ') };
-    if (newCurrency) news.push('The currency is now ' + current.code + '.');
-    if (news.length) {
-      news.push(newCurrency ? 'Check the amount before you continue.' : 'Check how you pay before you continue.');
-      // The details step of a song belongs to applyRequests.
-      if (visible(detailsEl) && mode === 'tip') goStep('s-tip');
-    } else if (promised !== null && cardAmount() === null) {
-      news.push('You now enter the amount on the payment page. Check the currency there before you pay.');
-      more = { card: true };
-    }
-    if (news.length) tell(tipErrEl, news.join(' '), more);
+    if (stop || dropped) noticed(tipErrEl);
     methodsApplied = text;
   }
   function closeRequests() {
     if (tabReq) hide(tabReq);
     if (flow !== 'request') return;
     setFlow('tip');
-    tell(tipErrEl, 'Song requests just closed. You can still send a regular tip.');
+    changes.closed = true;
+    paintChanges();
+    noticed(tipErrEl);
   }
   // Questions are numbered: an answer that was overtaken by a newer one is old.
   var asked = 0, applied = 0;
@@ -458,9 +446,8 @@ const INLINE_SCRIPT = `(function () {
     amountEl.addEventListener('input', amountChanged);
     ctaEl.addEventListener('click', function () {
       if (unread()) return;
-      notice = null;
-      amountNote = '';
-      paintTipMessage();
+      changes = { gone: {} };
+      paintChanges();
       // An empty field may go to Stripe, which asks for the amount.
       if (isCard ? isNaN(readAmount()) : parseAmount() === null) { refuseAmount(); return; }
       if (isCard) {
@@ -857,6 +844,8 @@ const INLINE_SCRIPT = `(function () {
 
     applyRequests = function (data) {
       if (tabReq) show(tabReq);
+      changes.closed = false;
+      paintChanges();
       byId = {};
       data.songs.forEach(function (s) { byId[s.id] = { t: s.totalMinor, c: s.count, s: s.status }; });
       var next = data.offer && data.offer.requests;

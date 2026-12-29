@@ -130,6 +130,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
       (id(x) as HTMLInputElement).value = value;
       id(x).dispatchEvent(new Event("input"));
     },
+    focused: () => document.activeElement,
     value: (x: string) => (id(x) as HTMLInputElement).value,
     method: (key: string) => document.querySelector(`[data-method="${key}"]`),
     reqMethod: (key: string) => document.querySelector(`[data-reqmethod="${key}"]`),
@@ -246,7 +247,7 @@ describe("an open page follows the artist", () => {
     await p.comeBack();
     expect(p.world.asked).toBe(1);
     expect(p.text("f-sym-post")).toBe("kr");
-    expect(p.text("tip-error")).toBe("The currency is now SEK. Check the amount before you continue.");
+    expect(p.text("tip-error")).toBe("The currency is now SEK. The amount changed to 50\u00a0kr.");
     await p.fromBfcache();
     expect(p.world.asked).toBe(2);
   });
@@ -260,7 +261,7 @@ describe("an open page follows the artist", () => {
     await p.comeBack();
     expect(p.method("monzo")).toBeNull();
     expect(p.text("tip-error")).toBe(
-      "Monzo is no longer available here. The currency is now EUR. Check the amount before you continue.");
+      "Monzo is no longer available here. The currency is now EUR. The amount changed to 5\u00a0€.");
     p.click(p.method("mobilepay"));
     expect(p.text("tip-cta")).toBe("Tip 5\u00a0€ with MobilePay →");
     expect(p.id("f-fallback").innerHTML).toContain("qr.mobilepay.fi");
@@ -323,15 +324,15 @@ describe("a fan never sees one price and pays another", () => {
     expect(p.text("tip-error")).toBeNull();
   });
 
-  it("card tip: a new currency is shown first, and the typed amount stays", async () => {
+  it("card tip: a new currency is shown first, with its usual amount instead of the typed one", async () => {
     plain();
     const p = await openPage();
     p.type("f-amount", "8");
     toKronor();
     await p.pay("tip-cta");
     expect(p.went).toEqual([]);
-    expect(p.text("tip-error")).toBe("The currency is now SEK. Check the amount before you continue.");
-    expect(p.value("f-amount")).toBe("8");
+    expect(p.text("tip-error")).toBe("The currency is now SEK. The amount changed to 50\u00a0kr.");
+    expect(p.value("f-amount")).toBe("50");
     p.type("f-amount", "80");
     expect(p.text("tip-cta")).toBe("Pay 80\u00a0kr with card →");
     await p.pay("tip-cta");
@@ -354,24 +355,22 @@ describe("a fan never sees one price and pays another", () => {
     expect(p.went).toEqual([`same tab: ${NEW_LINK}`]);
   });
 
-  it("a typed amount stays when the payment method disappears", async () => {
+  it("a typed amount stays when the payment method disappears, but not in another currency", async () => {
     plain();
     const p = await openPage();
-    p.click(p.method("monzo"));
-    p.type("f-amount", "20");
-    delete jar!.profile.methods.monzoUsername;
-    await p.comeBack();
-    expect(p.text("tip-cta")).toBe("Pay 20\u00a0€ with card →");
-    expect(p.text("tip-error")).toBe(
-      "Monzo is no longer available here. The currency is now EUR. Check the amount before you continue.");
     p.click(p.method("revolut"));
     p.type("f-amount", "30");
     delete jar!.profile.methods.revolutUsername;
     await p.comeBack();
     expect(p.text("tip-cta")).toBe("Pay 30\u00a0€ with card →");
-    // The fan has not confirmed the new currency with the button yet.
-    expect(p.text("tip-error")).toBe(
-      "Revolut is no longer available here. The currency is now EUR. Check the amount before you continue.");
+    expect(p.text("tip-error")).toBe("Revolut is no longer available here. Check how you pay before you continue.");
+    p.click(p.method("monzo"));
+    p.type("f-amount", "20");
+    delete jar!.profile.methods.monzoUsername;
+    await p.comeBack();
+    expect(p.text("tip-cta")).toBe("Pay 5\u00a0€ with card →");
+    expect(p.text("tip-error")).toBe("Revolut is no longer available here. Monzo is no longer available here. " +
+      "The currency is now EUR. The amount changed to 5\u00a0€.");
   });
 
   it("notices a new currency that has the same symbol", async () => {
@@ -554,13 +553,13 @@ describe("a fan never sees one price and pays another", () => {
     await p.submit();
     expect(p.went).toEqual([]);
     expect(p.step()).toBe("s-tip");
-    expect(p.text("tip-error")).toBe("The currency is now SEK. Check the amount before you continue.");
-    expect(p.text("tip-cta")).toBe("Tip 8\u00a0kr with Revolut →");
+    expect(p.text("tip-error")).toBe("The currency is now SEK. The amount changed to 50\u00a0kr.");
+    expect(p.text("tip-cta")).toBe("Tip 50\u00a0kr with Revolut →");
     await p.pay("tip-cta");
-    expect(p.text("f-title")).toBe("Tip 8\u00a0kr with Revolut");
+    expect(p.text("f-title")).toBe("Tip 50\u00a0kr with Revolut");
     expect(p.value("f-name")).toBe("Bo");
     await p.submit();
-    expect(p.went).toEqual([expect.stringMatching(/amount=800&currency=sek/)]);
+    expect(p.went).toEqual([expect.stringMatching(/amount=5000&currency=sek/)]);
   });
 
   it("a method that always takes the same currency goes on", async () => {
@@ -606,12 +605,16 @@ describe("the amount and the payment method", () => {
     p.click(p.method("monzo"));
     expect(p.value("f-amount")).toBe("5");
     expect(p.text("tip-cta")).toBe("Tip £5 with Monzo →");
-    expect(p.text("tip-error")).toBe("You now pay in GBP. The amount changed to £5.");
+    expect(p.text("tip-error")).toBe("The currency is now GBP. The amount changed to £5.");
     p.type("f-amount", "8");
-    expect(p.text("tip-error")).toBeNull();
+    expect(p.text("tip-error")).toBe("The currency is now GBP.");
     p.click(p.method("card"));
     expect(p.value("f-amount")).toBe("5");
-    expect(p.text("tip-error")).toBe("You now pay in EUR. The amount changed to 5\u00a0€.");
+    expect(p.text("tip-error")).toBe("The currency is now EUR. The amount changed to 5\u00a0€.");
+    p.type("f-amount", "");
+    p.click(p.method("monzo"));
+    expect(p.value("f-amount")).toBe("");
+    expect(p.text("tip-error")).toBe("The currency is now GBP.");
   });
 
   it("the button, the title, the stored tip and the payment app have the same amount", async () => {
@@ -635,19 +638,6 @@ describe("the amount and the payment method", () => {
     expect(p.text("tip-error")).toContain("like 2000");
   });
 
-  it("an amount that the artist's new currency cannot have is asked for again", async () => {
-    const p = await openPage();
-    p.type("f-amount", "12,50");
-    jar!.profile.currency = "jpy";
-    jar!.stripeLink = { url: LINK, currency: "jpy" };
-    await p.pay("tip-cta");
-    expect(p.text("tip-error")).toBe("The currency is now JPY. Check the amount before you continue.");
-    expect(p.value("f-amount")).toBe("12,50");
-    await p.pay("tip-cta");
-    expect(p.went).toEqual([]);
-    expect(p.text("tip-error")).toContain("like 2000");
-  });
-
   it("an amount above what Stripe fills in goes there without one, and without a notice", async () => {
     const p = await openPage();
     p.type("f-amount", "9500");
@@ -659,121 +649,139 @@ describe("the amount and the payment method", () => {
   });
 });
 
-describe("a notice about the artist's change stays until the fan has read it", () => {
-  const NOTICE = "The currency is now EUR. Check the amount before you continue.";
+describe("the artist changes something while the fan is on the page", () => {
+  const EURO = "The currency is now EUR.";
+  const USUAL = "The amount changed to 5\u00a0€.";
+  const CLOSED = "Song requests just closed. You can still send a regular tip.";
+  const AT_STRIPE = "You now enter the amount on the payment page. Check the currency there before you pay.";
   const toEuro = () => {
     jar!.profile.currency = "eur";
     jar!.stripeLink = { url: LINK, currency: "eur" };
   };
+  const close = () => { jar!.requestsLive!.openUntilMs = 1; };
   beforeEach(() => {
-    plain();
     jar!.profile.currency = "huf";
     jar!.stripeLink = { url: LINK, currency: "huf" };
   });
 
-  it.each(["revolut", "card"])("5000 forint do not become 5000 euro when the fan taps %s", async (key) => {
+  it.each(["5000", "19,000", "12,50"])("%s forint become the usual amount in euro", async (typed) => {
     const p = await openPage();
-    p.type("f-amount", "5000");
+    p.type("f-amount", typed);
     toEuro();
-    await p.comeBack();
-    expect(p.value("f-amount")).toBe("5000");
-    p.click(p.method(key));
+    await p.poll();
     expect(p.value("f-amount")).toBe("5");
-    expect(p.text("tip-error")).toBe("You now pay in EUR. The amount changed to 5\u00a0€.");
-    expect(p.text("tip-cta")).toContain(" 5\u00a0€ with ");
+    expect(p.text("tip-cta")).toBe("Pay 5\u00a0€ with card →");
+    expect(p.text("tip-error")).toBe(`${EURO} ${USUAL}`);
     p.type("f-amount", "8"); // meant in euro now
-    expect(p.text("tip-error")).toBe(NOTICE);
-    p.click(p.method("card"));
     p.click(p.method("revolut"));
     expect(p.value("f-amount")).toBe("8");
-    expect(p.text("tip-error")).toBe(NOTICE);
-  });
-
-  it("also after the fan has seen the notice and tapped the button", async () => {
-    const p = await openPage();
-    p.type("f-amount", "5000");
-    toEuro();
-    await p.pay("tip-cta");
-    await p.pay("tip-cta");
-    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=500000`]);
-    p.click(p.method("revolut"));
-    expect(p.value("f-amount")).toBe("5");
-  });
-
-  it("the next key of 2000 forint does not remove it, and the button does after the pause", async () => {
-    const p = await openPage();
-    p.type("f-amount", "200");
-    toEuro();
-    await p.comeBack();
-    p.type("f-amount", "2000");
-    expect(p.text("tip-error")).toBe(NOTICE);
+    expect(p.text("tip-error")).toBe(EURO);
     await p.pay("tip-cta", true);
-    expect(p.went).toEqual([]);
-    expect(p.text("tip-error")).toBe(NOTICE);
+    expect(p.step()).toBe("s-tip");
     await p.pay("tip-cta");
-    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=200000`]);
+    expect(p.text("f-title")).toBe("Tip 8\u00a0€ with Revolut");
+    p.click(p.id("prog-back"));
     expect(p.text("tip-error")).toBeNull();
   });
 
-  it("nor does a key during 'One moment…'", async () => {
+  it("a field that the fan emptied stays empty", async () => {
     const p = await openPage();
+    p.type("f-amount", "");
+    toEuro();
+    await p.poll();
+    expect(p.value("f-amount")).toBe("");
+    expect(p.text("tip-error")).toBe(EURO);
+  });
+
+  it.each([["", false], [", also during 'One moment…'", true]])(
+    "2000 forint do not become 2000 euro when the change comes after 200%s", async (_, paying) => {
+      const p = await openPage();
+      p.id("f-amount").focus();
+      p.type("f-amount", "200");
+      toEuro();
+      if (paying) await p.pay("tip-cta");
+      else await p.poll();
+      // Without the focus the last key goes nowhere.
+      expect(p.focused()).not.toBe(p.id("f-amount"));
+      expect(p.value("f-amount")).toBe("5");
+      expect(p.text("tip-error")).toBe(`${EURO} ${USUAL}`);
+      expect(p.went).toEqual([]);
+    });
+
+  it("the typed text and the focus stay when the currency does", async () => {
+    const p = await openPage();
+    p.id("f-amount").focus();
     p.type("f-amount", "200");
-    toEuro();
-    p.click(p.id("tip-cta"));
-    p.type("f-amount", "2000");
-    await settle();
-    p.type("f-amount", "20000");
-    expect(p.went).toEqual([]);
-    expect(p.text("tip-error")).toBe(NOTICE);
-  });
-
-  it("a method that is gone is still named after a tap on another one", async () => {
-    toEuro();
-    const p = await openPage();
-    p.click(p.method("revolut"));
-    p.type("f-amount", "8");
-    delete jar!.profile.methods.revolutUsername;
-    await p.comeBack();
-    const gone = "Revolut is no longer available here.";
-    expect(p.text("tip-error")).toBe(`${gone} Check how you pay before you continue.`);
-    p.click(p.method("card"));
-    expect(p.value("f-amount")).toBe("8");
-    expect(p.text("tip-error")).toBe(`${gone} Check how you pay before you continue.`);
-  });
-
-  it("a method that is gone together with its currency too", async () => {
-    toEuro();
-    const p = await openPage();
-    p.click(p.method("monzo"));
-    p.type("f-amount", "20");
     delete jar!.profile.methods.monzoUsername;
-    await p.comeBack();
-    p.click(p.method("revolut"));
-    expect(p.text("tip-error")).toBe(
-      "Monzo is no longer available here. You now pay in EUR. The amount changed to 5\u00a0€.");
-  });
-
-  it("it does not name a currency that the fan has left", async () => {
-    const p = await openPage();
-    toEuro();
-    await p.comeBack();
-    p.click(p.method("monzo"));
-    expect(p.text("tip-error")).toBe("You now pay in GBP. The amount changed to £5.");
-    p.type("f-amount", "8");
+    await p.poll();
+    expect(p.focused()).toBe(p.id("f-amount"));
+    expect(p.value("f-amount")).toBe("200");
     expect(p.text("tip-error")).toBeNull();
   });
 
-  it("the one about the amount at Stripe is there whenever the card is chosen", async () => {
-    toEuro();
+  it.each([["in one answer", false], ["15 seconds later", true]])(
+    "song requests that close do not hide a new currency: %s", async (_, later) => {
+      const p = await openPage();
+      p.type("f-amount", "5000");
+      p.click(p.id("tab-requests"));
+      toEuro();
+      if (later) await p.poll();
+      close();
+      await p.poll();
+      expect(p.step()).toBe("s-tip");
+      expect(p.text("tip-error")).toBe(`${CLOSED} ${EURO} ${USUAL}`);
+      expect(p.text("tip-cta")).toBe("Pay 5\u00a0€ with card →");
+    });
+
+  it("nor does a new card link, whose message goes when the button names an amount again", async () => {
     const p = await openPage();
+    p.type("f-amount", "2000");
+    toEuro();
+    await p.poll();
     p.type("f-amount", "8");
     jar!.stripeLink = { url: LINK, currency: "sek" };
-    await p.comeBack();
-    expect(p.text("tip-error")).toContain("You now enter the amount on the payment page.");
-    p.click(p.method("revolut"));
-    expect(p.text("tip-error")).toBeNull();
+    await p.poll();
+    expect(p.text("tip-cta")).toBe("Pay with card →");
+    expect(p.text("tip-error")).toBe(`${EURO} ${AT_STRIPE}`);
+    p.click(p.method("revolut")); // the message is about the card
+    expect(p.text("tip-error")).toBe(EURO);
     p.click(p.method("card"));
-    expect(p.text("tip-error")).toContain("You now enter the amount on the payment page.");
+    expect(p.text("tip-error")).toBe(`${EURO} ${AT_STRIPE}`);
+    toEuro();
+    await p.poll();
+    expect(p.text("tip-cta")).toBe("Pay 8\u00a0€ with card →");
+    expect(p.text("tip-error")).toBe(EURO);
+  });
+
+  it("a method that is gone is still named after the next change, until it is back", async () => {
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    delete jar!.profile.methods.revolutUsername;
+    await p.poll();
+    const gone = "Revolut is no longer available here.";
+    p.click(p.method("card"));
+    expect(p.text("tip-error")).toBe(`${gone} Check how you pay before you continue.`);
+    p.click(p.id("tab-requests"));
+    close();
+    await p.poll();
+    expect(p.text("tip-error")).toBe(`${gone} Check how you pay before you continue. ${CLOSED}`);
+    toEuro();
+    await p.poll();
+    expect(p.text("tip-error")).toBe(`${gone} ${CLOSED} ${EURO} ${USUAL}`);
+    jar!.profile.methods.revolutUsername = "ana";
+    jar!.requestsLive!.openUntilMs = Date.now() + 3_600_000;
+    await p.poll();
+    expect(p.text("tip-error")).toBe(`${EURO} ${USUAL}`);
+  });
+
+  it("names only the currency of now, after there and back", async () => {
+    const p = await openPage();
+    p.type("f-amount", "5000");
+    toEuro();
+    await p.poll();
+    jar!.profile.currency = "huf";
+    await p.poll();
+    expect(p.text("tip-error")).toBe("The currency is now HUF. The amount changed to 2000\u00a0Ft.");
   });
 });
 
