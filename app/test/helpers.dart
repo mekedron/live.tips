@@ -386,6 +386,35 @@ class FakeRelayAuth extends RelayAuth {
 /// One recorded callable invocation.
 typedef RelayCall = ({String name, Map<String, dynamic> args});
 
+/// The largest tip the server accepts, in the smallest unit. The same table is in
+/// functions/test/validate.test.ts.
+const kLargestTips = {
+  'eur': 1000000,
+  'usd': 1000000,
+  'gbp': 1000000,
+  'cad': 1000000,
+  'aud': 1000000,
+  'nzd': 1000000,
+  'chf': 1000000,
+  'sgd': 1000000,
+  'pln': 4000000,
+  'ron': 4000000,
+  'brl': 4000000,
+  'myr': 4000000,
+  'aed': 4000000,
+  'ils': 4000000,
+  'sek': 10000000,
+  'nok': 10000000,
+  'dkk': 10000000,
+  'hkd': 10000000,
+  'czk': 20000000,
+  'mxn': 20000000,
+  'thb': 20000000,
+  'inr': 100000000,
+  'huf': 100000000,
+  'jpy': 1000000,
+};
+
 /// Stands in for the jar callables: records every call, answers each by name
 /// from [routes] (a route may throw), and returns `{}` for anything unrouted.
 ///
@@ -441,13 +470,14 @@ class FakeCallables {
     if (name != 'createJar' && name != 'updateJarProfile') {
       throw FakeFunctionsException('invalid-argument', 'wrong callable');
     }
-    final whole = (raw as Map)['currency'] == 'jpy';
+    final currency = (raw as Map)['currency'];
+    final smallest = currency == 'jpy' ? 1 : 100;
+    final largest = kLargestTips[currency]!;
     final amounts = (raw['amounts'] as List).cast<int>();
     if (raw.length != 2 ||
         amounts.length != 3 ||
         amounts.toSet().length != 3 ||
-        amounts.any((a) =>
-            a < (whole ? 1 : 100) || a > (whole ? 10000 : 1000000))) {
+        amounts.any((a) => a < smallest || a > largest)) {
       throw FakeFunctionsException('invalid-argument', 'bad amounts');
     }
   }

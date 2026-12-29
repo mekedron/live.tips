@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { bareMethodUrl } from "./deeplinks";
 import { html, raw, SafeHtml } from "./html";
 import { methodCurrency, TIP_METHODS } from "./methods";
-import { amountBounds, escapeHtml, ZERO_DECIMAL } from "./validate";
+import { amountBounds, escapeHtml, usualAmounts, ZERO_DECIMAL } from "./validate";
 import type { JarProfile, RequestsConfig, RequestsLive, StripeLinkCurrency, SuggestedAmounts } from "./types";
 
 /** Static — never interpolate into this string (it is hashed for CSP). */
@@ -130,6 +130,9 @@ const INLINE_SCRIPT = `(function () {
     if (!isFinite(a) || a < current.min || a > current.max) return null;
     return a;
   }
+  function amountHint() {
+    return 'Please enter an amount from ' + money(current.min, current) + ' to ' + money(current.max, current) + '.';
+  }
   // What Stripe is asked to fill in. Null when the link takes another currency
   // or Stripe would drop the amount: the button must not promise it then.
   function cardAmount() {
@@ -180,6 +183,7 @@ const INLINE_SCRIPT = `(function () {
     currentLabel = btn.getAttribute('data-label') || '';
     Array.prototype.forEach.call(methodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
     btn.classList.add('selected');
+    hide(tipErrEl);
     applySymbol(current);
     buildChips(current);
     // Pre-fill the middle preset so the amount is a real value from the start.
@@ -218,7 +222,7 @@ const INLINE_SCRIPT = `(function () {
         return;
       }
       if (parseAmount() === null) {
-        tipErrEl.textContent = 'Please enter a valid amount first.';
+        tipErrEl.textContent = amountHint();
         show(tipErrEl);
         amountEl.focus();
         return;
@@ -249,7 +253,7 @@ const INLINE_SCRIPT = `(function () {
         body.votes = votes;
       } else {
         var a = parseAmount();
-        if (a === null) { errEl.textContent = 'Please enter a valid amount.'; show(errEl); return; }
+        if (a === null) { errEl.textContent = amountHint(); show(errEl); return; }
         body.amountMinor = a;
       }
       var tokenEl = form.querySelector('[name="cf-turnstile-response"]');
@@ -329,6 +333,7 @@ const INLINE_SCRIPT = `(function () {
     var rankEl = id('r-rank');
     var reqMethodListEl = id('req-method-list');
     var reqContinueEl = id('req-continue');
+    var reqErrEl = id('req-error');
     var searchEl = id('req-search');
     var groupUp = id('grp-up');
     var groupRest = id('grp-rest');
@@ -443,6 +448,7 @@ const INLINE_SCRIPT = `(function () {
     if (searchEl) searchEl.addEventListener('input', renderSongs);
 
     function refreshTotal() {
+      hide(reqErrEl);
       votesEl.textContent = votes + (votes === 1 ? ' vote' : ' votes');
       totalEl.textContent = votes + ' × ' + money(songPrice(reqSong), req) + ' = ' + money(songPrice(reqSong) * votes, req);
       updateRank();
@@ -485,6 +491,7 @@ const INLINE_SCRIPT = `(function () {
         Array.prototype.forEach.call(reqMethodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
         btn.classList.add('selected');
         reqChoice = btn;
+        hide(reqErrEl);
         updateReqContinue();
       });
     });
@@ -492,6 +499,13 @@ const INLINE_SCRIPT = `(function () {
       if (!reqSong || !reqChoice) return;
       var m = reqChoice.getAttribute('data-reqmethod');
       if (m === 'stripe') { openStripe(reqSong.stripeUrl); return; }
+      var most = Math.floor(req.max / songPrice(reqSong));
+      if (votes > most) {
+        reqErrEl.textContent = 'You can send at most ' + money(req.max, req) + ' at once. Please choose ' +
+          (most === 1 ? '1 vote.' : most + ' votes or fewer.');
+        show(reqErrEl);
+        return;
+      }
       mode = 'request';
       currentKey = m;
       currentLabel = reqChoice.getAttribute('data-label') || '';
@@ -701,22 +715,6 @@ const CURRENCY_SYMBOLS: Record<string, { sym: string; leads: boolean }> = {
 
 function symbolFor(currency: string): { sym: string; leads: boolean } {
   return CURRENCY_SYMBOLS[currency] ?? { sym: currency.toUpperCase(), leads: false };
-}
-
-/** A usual small tip, about 5 euro, where 5 of the currency is next to nothing.
- * The app has the same list (`suggested_amounts.dart`, `smallTip`). */
-const SMALL_TIPS: Record<string, number> = {
-  huf: 2000, inr: 500,
-  czk: 100, mxn: 100, thb: 100,
-  sek: 50, nok: 50, dkk: 50, hkd: 50,
-  pln: 20, ron: 20, brl: 20, myr: 20, aed: 20, ils: 20,
-};
-
-/** The three buttons, in minor units, of an artist who chose none. */
-export function usualAmounts(currency: string): number[] {
-  if (ZERO_DECIMAL.has(currency)) return [500, 1000, 2000];
-  const tip = SMALL_TIPS[currency] ?? 5;
-  return [tip * 40, tip * 100, tip * 200];
 }
 
 /** How one method prices a tip: currency, symbol/placement, factor, bounds,
@@ -1019,6 +1017,7 @@ export function renderTipPage(
       ${reqMethodRows}
     </div>
     <button type="button" class="cta" id="req-continue">Continue</button>
+    <p class="tip-error" id="req-error" role="alert" hidden></p>
   </section>`;
 
     successQueueSlot = html`<div id="success-queue" hidden></div>`;
@@ -1028,6 +1027,7 @@ export function renderTipPage(
       sym: initial.sym,
       symLeads: initial.symLeads,
       factor: initial.factor,
+      max: initial.max,
       defaultPriceMinor: requestsConfig.defaultPriceMinor,
       methods: relayMethods,
       songs: requestsConfig.songs.map((s) => ({
