@@ -247,4 +247,35 @@ void main() {
     expect(container.read(authControllerProvider).busy, isFalse);
     await expectGone();
   });
+
+  /// Starts a sign-in after [steps] steps of [act] and waits for both.
+  Future<void> signInAfter(int steps, Future<void> Function() act) async {
+    final acting = act();
+    for (var i = 0; i < steps; i++) {
+      await null;
+    }
+    final signingIn = signIn();
+    await acting;
+    await signingIn;
+    await pumpEventQueue();
+  }
+
+  /// Whether the account is signed in here, by everything that says so.
+  Set<bool> signedIn() => {
+        sessions.isAlive(_uid),
+        slots.containsKey(_uid),
+        container.read(authControllerProvider).user?.uid == _uid,
+        container.read(accountsDirectoryProvider).contains(_uid),
+      };
+
+  test('at any step of a wipe: never a session that nobody sees', () async {
+    final mixed = <int>[];
+    for (var step = 0; step < 300; step++) {
+      await start();
+      await signInAfter(
+          step, container.read(deviceKindProvider.notifier).wipeDevice);
+      if (signedIn().length > 1) mixed.add(step);
+    }
+    expect(mixed, isEmpty);
+  });
 }

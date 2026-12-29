@@ -83,6 +83,16 @@ class DeviceKindNotifier extends Notifier<DeviceKind?> {
   /// cleared — the device returns to onboarding and chooses again. It also
   /// leaves the device list of every account that was signed in here.
   Future<void> wipeDevice() async {
+    await _wipeOnce();
+    // A sign-in that was under way may have come through meanwhile. It goes
+    // like the others, with all it has stored.
+    if (ref.read(accountSessionsProvider).liveUids.isNotEmpty) {
+      await _wipeOnce();
+    }
+    ref.invalidate(authControllerProvider);
+  }
+
+  Future<void> _wipeOnce() async {
     final sessions = ref.read(accountSessionsProvider);
     final uids = sessions.liveUids;
     // Until the end nothing may register this device again.
