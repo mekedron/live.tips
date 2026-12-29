@@ -87,9 +87,10 @@ bool _isTransient(Object e) {
 /// 1. Persist `cloud_upload_pending_v1` ({uid, bandIds}) before the first
 ///    Firestore write, so a crash mid-upload is visible at the next boot
 ///    and resumes instead of stranding half the bands in the cloud.
-/// 2. Per band, idempotently: set the band doc (name, jars, settings),
-///    batch-set the history docs, merge the keychain secrets into
-///    `secrets/v1`. Every doc id is the stable local id, so a resumed run
+/// 2. Per band, idempotently: set the band doc (name, jars, settings) and
+///    merge the keychain secrets into `secrets/v1`, both only when they changed
+///    here since the account confirmed them last, then batch-set the history
+///    docs. Every doc id is the stable local id, so a resumed run
 ///    overwrites its own partial work rather than duplicating it — and it
 ///    skips bands whose local data is already gone (step 4 ran before the
 ///    crash): those are uploaded whole, and re-reading their wiped blobs
@@ -207,6 +208,15 @@ class CloudMigrator {
     }
 
     final registry = _local.readAccountsRegistry();
+    // The app ended while these left the device: the rest of them goes. An open
+    // set is the account's own.
+    for (final id in pending?.bandIds ?? const <String>[]) {
+      if (registry != null &&
+          !registry.contains(id) &&
+          !_local.hasActiveSession(id)) {
+        await _local.wipeAccount(id);
+      }
+    }
     if (registry == null || registry.accounts.isEmpty) {
       // Nothing local to move — a fresh profile, or a resumed run that had
       // already wiped. Either way, done.
@@ -300,57 +310,63 @@ class CloudMigrator {
   /// Returns what the account got, or null when the band was deleted here since
   /// the upload began.
   Future<_Sent?> _uploadBand(String uid, String bandId) async {
-    final band = _local
-        .readAccountsRegistry()
-        ?.accounts
-        .where((band) => band.id == bandId)
-        .firstOrNull;
-    if (band == null) return null;
     final bandDoc =
-        _db.collection('users').doc(uid).collection('bands').doc(band.id);
+        _db.collection('users').doc(uid).collection('bands').doc(bandId);
     final now = DateTime.now().millisecondsSinceEpoch;
 
-    // Every local blob is null-guarded, settings included: a resumed run can
-    // reach here AFTER the crashed run's local wipe, when readBandSettings
-    // would answer defaults — and writing those would overwrite the real
-    // settings the crashed run had already committed to the cloud. An absent
-    // blob is always right to skip: absent means "already uploaded and wiped"
-    // or "never configured", and the merge below leaves the cloud doc as it
-    // should be either way. (Skipping the whole band instead was wrong: "no
-    // local data" cannot tell a wiped band from a named-but-never-configured
-    // one, whose name still has to move.)
-    final tipJar = _local.readTipJar(band.id);
-    final relayJar = _local.readRelayJar(band.id);
-    final bandSettings = _local.readBandSettingsOrNull(band.id);
-    final sessions = _local.readSessionHistory(band.id);
-    final tips = _local.readRelayHistory(band.id);
-    final history = _local.historyMark(band.id);
-    final mark = _local.uploadMark(band.id);
-    final hadPaymentMethod = _local.readHadPaymentMethod(band.id);
-    // Sent before, and removed here since: it goes there, too.
-    final sentJars = _local.readSentJars(band.id);
-    final jars = {'tipJar': tipJar?.toJson(), 'relayJar': relayJar?.toJson()};
+    // Locked keychain: skip this band's secrets, never the migration. The
+    // secret stays local-only in the keychain — which doubles as the cloud
+    // profile's cache under the same band id — so nothing breaks on this
+    // device, and the user can re-enter it to sync elsewhere.
+    final secrets = await _secretsOf(bandId);
+    // Without its page here it belongs to none, and the account's page may be
+    // another one by now.
+    final relaySecret =
+        _local.readRelayJar(bandId) == null ? null : secrets?.relay;
+    final secret =
+        relaySecret == null ? null : LocalStore.secretMark(relaySecret);
+
+    final sessions = _local.readSessionHistory(bandId);
+    final tips = _local.readRelayHistory(bandId);
+    final history = _local.historyMark(bandId);
+    final mark = _local.uploadMark(bandId);
+    final details = _local.detailsMark(bandId);
+    // What is absent here is left out, and the merge leaves it in the account:
+    // it was never set up, or the artist removed it here only.
+    final data = _detailsOf(bandId, now);
+    if (data == null) return null;
     _checkAccount();
-    if (tipJar != null || relayJar != null) {
-      await _local.noteSentJars(band.id, [
-        for (final MapEntry(:key, :value) in jars.entries)
-          if (value != null || sentJars.contains(key)) key,
-      ]);
+
+    // The details go up only when they changed here since the account confirmed
+    // them last. Somebody may have changed them in the account meanwhile, and
+    // that is newer than what has been lying here.
+    final before = _local.readSentDetails(uid, bandId);
+    final known = before != null &&
+        before.details == details &&
+        (secret == null || before.secret == null || before.secret == secret) &&
+        // Deleted in the account on another device, maybe.
+        (await bandDoc.get(const GetOptions(source: Source.server))).exists;
+    _checkAccount();
+    if (!known) {
+      await bandDoc.set(data, SetOptions(merge: true));
+      _checkAccount();
+      await _local.noteSentDetails(uid, bandId, details: details);
       _checkAccount();
     }
-    await bandDoc.set({
-      'name': band.name,
-      'createdAtMs': band.createdAtMs,
-      'country': ?band.country,
-      'currency': ?band.currency,
-      'thankYouMessage': ?band.thankYouMessage,
-      for (final MapEntry(:key, :value) in jars.entries)
-        if (value != null || sentJars.contains(key))
-          key: value ?? FieldValue.delete(),
-      if (bandSettings != null) 'bandSettings': bandSettings.toJson(),
-      if (hadPaymentMethod) 'hadPaymentMethod': true,
-      'updatedAtMs': now,
-    }, SetOptions(merge: true));
+    // A detail like the others, and right after them: an old one would close
+    // the tip page that somebody set up in the account since.
+    if (relaySecret != null && !(known && before.secret != null)) {
+      // A refusal of the server ends the move like any other: without its
+      // secret the profile is not whole in the account.
+      await bandDoc.collection('secrets').doc('v1').set({
+        'relaySecret': relaySecret,
+        'updatedAtMs': now,
+      }, SetOptions(merge: true));
+      _checkAccount();
+      await _local.noteSentDetails(uid, bandId,
+          details: details, secret: secret);
+      _checkAccount();
+    }
 
     await _commitChunked(_db, [
       for (final session in sessions)
@@ -367,27 +383,33 @@ class CloudMigrator {
     // repository finds it and gives it its new name ([FirestoreRepository]).
     // It has that name already when another account got the band before, by an
     // upload that was cut off.
-    //
-    // Locked keychain: skip this band's secrets, never the migration. The
-    // secret stays local-only in the keychain — which doubles as the cloud
-    // profile's cache under the same band id — so nothing breaks on this
-    // device, and the user can re-enter it to sync elsewhere.
-    final secrets = await _secretsOf(band.id);
-    final relaySecret = secrets?.relay;
-    _checkAccount();
-    if (secrets?.stripe != null) await _local.noteStripeKeyBand(uid, band.id);
-    if (relaySecret != null) {
-      // A refusal of the server ends the move like any other: without its
-      // secret the profile is not whole in the account.
-      await bandDoc.collection('secrets').doc('v1').set({
-        'relaySecret': relaySecret,
-        'updatedAtMs': now,
-      }, SetOptions(merge: true));
-    }
+    if (secrets?.stripe != null) await _local.noteStripeKeyBand(uid, bandId);
     // A deleted account has nothing any more, and its notes are gone already.
     _checkAccount();
-    await _local.noteInAccount(uid, band.id, history: history);
+    await _local.noteInAccount(uid, bandId, history: history);
     return (mark: mark, secrets: secrets);
+  }
+
+  /// Null when the band was deleted here.
+  Map<String, dynamic>? _detailsOf(String bandId, int now) {
+    final band = _local
+        .readAccountsRegistry()
+        ?.accounts
+        .where((band) => band.id == bandId)
+        .firstOrNull;
+    if (band == null) return null;
+    return {
+      'name': band.name,
+      'createdAtMs': band.createdAtMs,
+      'country': ?band.country,
+      'currency': ?band.currency,
+      'thankYouMessage': ?band.thankYouMessage,
+      'tipJar': ?_local.readTipJar(bandId)?.toJson(),
+      'relayJar': ?_local.readRelayJar(bandId)?.toJson(),
+      'bandSettings': ?_local.readBandSettingsOrNull(bandId)?.toJson(),
+      if (_local.readHadPaymentMethod(bandId)) 'hadPaymentMethod': true,
+      'updatedAtMs': now,
+    };
   }
 
   Future<void> _awaitPendingWrites() async {

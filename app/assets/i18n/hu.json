@@ -3,7 +3,7 @@
   "account.profile_upload.kept_revoked_one": "A profilod még ezen a készüléken van. Utána áthelyezheted.",
   "account.profile_upload.kept_signed_out_many": "A profiljaid még ezen a készüléken vannak. Jelentkezz be újra az áthelyezésükhöz.",
   "account.profile_upload.kept_signed_out_one": "A profilod még ezen a készüléken van. Jelentkezz be újra az áthelyezéséhez.",
-  "account.profile_upload.stayed": "Még ezen a készüléken: {profiles}. Valami megváltozott ott az áthelyezés közben, vagy egy munkamenet nincs befejezve. A Beállításokban újra áthelyezheted.",
+  "account.profile_upload.stayed": "Még ezen a készüléken: {profiles}. Valami megváltozott ott az áthelyezés közben, vagy egy fellépés nincs befejezve. A Beállításokban újra áthelyezheted.",
   "account.profile_upload.stripe_key": "Ha egy profil a Stripe-ot használja, a Stripe-kulcsa ezen a készüléken marad. Mi soha nem látjuk.",
   "common.cancel": "Mégse",
   "common.open": "Megnyitás",

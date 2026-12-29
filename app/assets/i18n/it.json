@@ -3,7 +3,7 @@
   "account.profile_upload.kept_revoked_one": "Il tuo profilo è ancora su questo dispositivo. Dopo potrai spostarlo.",
   "account.profile_upload.kept_signed_out_many": "I tuoi profili sono ancora su questo dispositivo. Accedi di nuovo per spostarli.",
   "account.profile_upload.kept_signed_out_one": "Il tuo profilo è ancora su questo dispositivo. Accedi di nuovo per spostarlo.",
-  "account.profile_upload.stayed": "Ancora su questo dispositivo: {profiles}. Lì qualcosa è cambiato durante lo spostamento, oppure una sessione non è terminata. Puoi riprovare dalle Impostazioni.",
+  "account.profile_upload.stayed": "Ancora su questo dispositivo: {profiles}. Lì qualcosa è cambiato durante lo spostamento, oppure un set non è finito. Puoi riprovare dalle Impostazioni.",
   "account.profile_upload.stripe_key": "Se un profilo usa Stripe, la sua chiave Stripe resta su questo dispositivo. Noi non la vediamo mai.",
   "common.cancel": "Annulla",
   "common.open": "Apri",

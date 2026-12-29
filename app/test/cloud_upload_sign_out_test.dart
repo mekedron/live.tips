@@ -24,6 +24,7 @@ import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/deleted_accounts.dart';
 import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/profile_move.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/root_world.dart';
@@ -266,9 +267,9 @@ class _Phone {
   /// Whether a session opens at the start.
   bool opens = true;
 
-  /// With [unfinished] it is a restart: the app was closed during a move into
-  /// Ana's account.
-  Future<void> start({bool unfinished = false}) async {
+  /// With [unfinished] it is a restart: the app was closed during a move of
+  /// those into Ana's account.
+  Future<void> start({List<String> unfinished = const []}) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -305,7 +306,7 @@ class _Phone {
       openApp: (_) async {
         if (!opens) throw StateError('did not open');
         final auth = MockFirebaseAuth(
-            signedIn: unfinished && connections.isEmpty && slots.isNotEmpty,
+            signedIn: unfinished.isNotEmpty && connections.isEmpty && slots.isNotEmpty,
             mockUser: MockUser(uid: next.uid));
         users[auth] = next;
         final db = _Connection(server, answer)..holdAt = holdAt;
@@ -314,9 +315,10 @@ class _Phone {
       },
       closeApp: (_) async {},
     );
-    if (unfinished) {
-      await local.saveCloudUploadPending(_ana.uid, [_first]);
-      await local.markCloudUploadOffered(_ana.uid, [_first]);
+    if (unfinished.isNotEmpty) {
+      if (unfinished.contains(_second)) await addSecond();
+      await local.saveCloudUploadPending(_ana.uid, unfinished);
+      await local.markCloudUploadOffered(_ana.uid, unfinished);
       await sessions.restore();
       await local.saveAccountsDirectory(AccountsDirectory(
         accounts: [
@@ -545,12 +547,15 @@ void main() {
 
   group('the app was closed during a move', () {
     Future<_Phone> restart(WidgetTester tester,
-        {bool slot = true, bool opens = true, _Step? holdAt}) async {
+        {bool slot = true,
+        bool opens = true,
+        _Step? holdAt,
+        List<String> bands = const [_first]}) async {
       final p = _Phone(tester, _Answer.none)
         ..holdAt = holdAt
         ..slots = {if (slot) _ana.uid: 'acct_slot_0'}
         ..opens = opens;
-      await p.start(unfinished: true);
+      await p.start(unfinished: bands);
       return p;
     }
 
@@ -572,11 +577,12 @@ void main() {
       return p;
     }
 
-    Future<void> moveEnds(_Phone p) async {
+    Future<void> moveEnds(_Phone p, {bool listed = true}) async {
       p.connections.last.held!.complete();
       p.connections.last.holdAt = null;
       await p.settle();
       expect(p.local.readCloudUploadPending(), isNull);
+      if (!listed) return;
       // What the open app has is what is stored.
       expect([
         for (final band in p.container.read(appStateProvider).accounts) band.id,
@@ -648,7 +654,8 @@ void main() {
         expect(p.local.uploadMark(_first), before);
         expect(p.local.hasActiveSession(_first), what == 'a set runs');
         expect(p.container.read(appStateProvider).accountId, _first);
-        expect(find.byType(SnackBar), findsNothing);
+        expect(find.text(_moved), findsNothing);
+        expect(find.textContaining('Still on this device: '), findsOneWidget);
 
         // The set ends.
         if (what == 'a set runs') {
@@ -679,6 +686,45 @@ void main() {
             what.startsWith('a set ') ? ['set_1', 'set_2'] : ['set_1']);
       });
     }
+
+    for (final account in [false, true]) {
+      testWidgets(
+          'one of two stays: the app says that, and not that they have moved'
+          '${account ? ', with the account open' : ''}', (tester) async {
+        final p = await restart(tester,
+            holdAt: _Step.confirmation, bands: [_first, _second]);
+        await p.local.saveAccountsRegistry(p.local
+            .readAccountsRegistry()!
+            .withRenamed(_second, 'Late Band'));
+        if (!account) {
+          await p.container
+              .read(accountsDirectoryProvider.notifier)
+              .setActive(kLocalAccountId);
+          await p.settle();
+        }
+        await moveEnds(p, listed: !account);
+        expect(p.here, [_second]);
+        expect(find.text(_moved), findsNothing);
+        expect(find.textContaining('Still on this device: Late Band.'),
+            findsOneWidget);
+      });
+    }
+
+    testWidgets('during a set the message waits until the stage is empty',
+        (tester) async {
+      final p = await onThisDevice(tester);
+      await p.local.saveActiveSession(_first, set2, null);
+      final live = p.container.read(liveSessionProvider.notifier);
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      live.state = LiveState(session: set2);
+      await moveEnds(p);
+      expect(find.byType(SnackBar), findsNothing);
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      live.state = null;
+      await p.settle();
+      expect(find.textContaining('Still on this device: Solo Act.'),
+          findsOneWidget);
+    });
 
     testWidgets('a new move waits for it, and then moves what is ticked now',
         (tester) async {

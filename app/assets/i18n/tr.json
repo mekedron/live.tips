@@ -3,7 +3,7 @@
   "account.profile_upload.kept_revoked_one": "Profilin hâlâ bu cihazda. Bundan sonra taşıyabilirsin.",
   "account.profile_upload.kept_signed_out_many": "Profillerin hâlâ bu cihazda. Taşımak için yeniden oturum aç.",
   "account.profile_upload.kept_signed_out_one": "Profilin hâlâ bu cihazda. Taşımak için yeniden oturum aç.",
-  "account.profile_upload.stayed": "Hâlâ bu cihazda: {profiles}. Taşıma sırasında orada bir şey değişti veya bir oturum tamamlanmadı. Ayarlar'dan yeniden taşıyabilirsin.",
+  "account.profile_upload.stayed": "Hâlâ bu cihazda: {profiles}. Taşıma sırasında orada bir şey değişti veya bir set bitmedi. Ayarlar'dan yeniden taşıyabilirsin.",
   "account.profile_upload.stripe_key": "Bir profil Stripe kullanıyorsa, Stripe anahtarı bu cihazda kalır. Biz onu asla görmeyiz.",
   "common.cancel": "İptal",
   "common.open": "Aç",

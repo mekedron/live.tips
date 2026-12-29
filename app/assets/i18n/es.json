@@ -3,7 +3,7 @@
   "account.profile_upload.kept_revoked_one": "Tu perfil sigue en este dispositivo. Después podrás moverlo.",
   "account.profile_upload.kept_signed_out_many": "Tus perfiles siguen en este dispositivo. Vuelve a iniciar sesión para moverlos.",
   "account.profile_upload.kept_signed_out_one": "Tu perfil sigue en este dispositivo. Vuelve a iniciar sesión para moverlo.",
-  "account.profile_upload.stayed": "Sigue en este dispositivo: {profiles}. Algo cambió ahí durante el traslado o hay una sesión sin terminar. Puedes repetir el traslado desde Ajustes.",
+  "account.profile_upload.stayed": "Sigue en este dispositivo: {profiles}. Algo cambió ahí durante el traslado o hay un set sin terminar. Puedes repetir el traslado desde Ajustes.",
   "account.profile_upload.stripe_key": "Si un perfil usa Stripe, su clave de Stripe se queda en este dispositivo. Nosotros nunca la vemos.",
   "common.cancel": "Cancelar",
   "common.open": "Abrir",

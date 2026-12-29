@@ -117,7 +117,7 @@ class LocalStore {
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
   static const kHadPaymentMethodBase = 'had_payment_method_v1';
   static const kInAccountsBase = 'in_accounts_v1';
-  static const kSentJarsBase = 'sent_jars_v1';
+  static const kSentDetailsBase = 'sent_details_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -158,7 +158,7 @@ class LocalStore {
     kStripeDeviceStateBase,
     kHadPaymentMethodBase,
     kInAccountsBase,
-    kSentJarsBase,
+    kSentDetailsBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -778,9 +778,9 @@ class LocalStore {
       ])))
       .toString();
 
-  /// Changes with every change of what an upload sends of band [bandId].
-  String uploadMark(String bandId) => sha256
-      .convert(utf8.encode(jsonEncode([
+  /// Changes with every change of the details of band [bandId]: its entry in the
+  /// list, its settings and its payment methods. Sets and tips are no details.
+  String detailsMark(String bandId) => _mark([
         for (final band
             in readAccountsRegistry()?.accounts ?? const <BandAccount>[])
           if (band.id == bandId) band.toJson(),
@@ -791,31 +791,56 @@ class LocalStore {
         ])
           _getString(accountKey(base, bandId)),
         readHadPaymentMethod(bandId),
-        historyMark(bandId),
-      ])))
-      .toString();
+      ]);
+
+  /// Changes with every change of what an upload sends of band [bandId].
+  String uploadMark(String bandId) =>
+      _mark([detailsMark(bandId), historyMark(bandId)]);
+
+  static String _mark(Object? of) =>
+      sha256.convert(utf8.encode(jsonEncode(of))).toString();
+
+  Map<String, dynamic> _sentDetails(String bandId) =>
+      _readMap(accountKey(kSentDetailsBase, bandId)) ?? const {};
+
+  /// The details of band [bandId] that account [uid] has confirmed last, as
+  /// [detailsMark], and the secret of its tip page as [secretMark]. Null when it
+  /// has none from here.
+  ({String details, String? secret})? readSentDetails(
+          String uid, String bandId) =>
+      switch (_sentDetails(bandId)[uid]) {
+        {'details': final String details, 'secret': final String? secret} => (
+            details: details,
+            secret: secret
+          ),
+        _ => null,
+      };
+
+  Future<void> noteSentDetails(String uid, String bandId,
+          {required String details, String? secret}) =>
+      _setString(
+          accountKey(kSentDetailsBase, bandId),
+          jsonEncode({
+            ..._sentDetails(bandId),
+            uid: {'details': details, 'secret': secret},
+          }));
+
+  static String secretMark(String secret) => _mark(secret);
 
   bool hasActiveSession(String bandId) =>
       _prefs.containsKey(accountKey(kActiveSessionBase, bandId));
-
-  /// The jars of band [bandId] that an upload has sent. One of them that is gone
-  /// here when the band goes up again was removed by the artist.
-  List<String> readSentJars(String bandId) =>
-      _prefs.getStringList(accountKey(kSentJarsBase, bandId)) ?? const [];
-
-  Future<void> noteSentJars(String bandId, List<String> jars) =>
-      _prefs.setStringList(accountKey(kSentJarsBase, bandId), jars);
 
   /// Takes band [bandId] off the profile without an account, with everything it
   /// has here. The list and the data go in one step for the rest of the app: a
   /// change that came in between would be lost.
   Future<void> removeBand(String bandId) async {
     final registry = readAccountsRegistry();
-    final gone = [
-      wipeAccount(bandId),
+    // The list first: when the app ends in between, what is left of the band
+    // must not look like one that the artist changed.
+    await Future.wait([
       if (registry != null) saveAccountsRegistry(registry.withoutBand(bandId)),
-    ];
-    await Future.wait(gone);
+      wipeAccount(bandId),
+    ]);
   }
 
   /// The accounts that have band [bandId], too, each with the [historyMark] of
@@ -841,12 +866,16 @@ class LocalStore {
         jsonEncode({...known, uid: history ?? ''}));
   }
 
+  /// Account [uid] has nothing of band [bandId] any more.
   Future<void> forgetInAccount(String uid, String bandId) async {
     final left = {..._inAccounts(bandId)}..remove(uid);
     final key = accountKey(kInAccountsBase, bandId);
     left.isEmpty
         ? await _prefs.remove(key)
         : await _setString(key, jsonEncode(left));
+    final sent = {..._sentDetails(bandId)};
+    if (sent.remove(uid) == null) return;
+    await _setString(accountKey(kSentDetailsBase, bandId), jsonEncode(sent));
   }
 
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
