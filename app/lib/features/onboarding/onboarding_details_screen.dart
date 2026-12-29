@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/currencies.dart';
 import '../../core/theme.dart';
+import '../../data/repository/account_data_repository.dart' show answeredSoon;
 import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
@@ -127,6 +128,9 @@ class _OnboardingDetailsScreenState
   }
 
   Future<void> _save(String name) async {
+    final typed = _thanksController.text.trim();
+    final thankYou =
+        typed.isEmpty ? context.s.t('onboarding.details.thanks_default') : typed;
     // THE mint, and the only one. A fresh cloud account walks in here with no
     // profile at all (the app no longer invents one the moment the account
     // reads back empty — the fabrication went to the cloud and undid deletions
@@ -135,9 +139,11 @@ class _OnboardingDetailsScreenState
     // typed — is the moment a profile is asked for, and the band is created now.
     // A tap on "Create a new profile" is not that moment: abandoning the form
     // used to leave the unnamed band behind, on every device the account has.
-    if (_pendingProfile || ref.read(appStateProvider).activeAccount == null) {
-      final created =
-          await ref.read(appStateProvider.notifier).createFirstBand();
+    final creates =
+        _pendingProfile || ref.read(appStateProvider).activeAccount == null;
+    if (creates) {
+      final created = await ref.read(appStateProvider.notifier).createFirstBand(
+          name: name, currency: _currency, thankYouMessage: thankYou);
       if (!mounted) return;
       if (created == null) {
         setState(() => _error =
@@ -146,9 +152,6 @@ class _OnboardingDetailsScreenState
       }
       _pendingProfile = false;
     }
-    final typed = _thanksController.text.trim();
-    final thankYou =
-        typed.isEmpty ? context.s.t('onboarding.details.thanks_default') : typed;
     // Preserve any methods already picked (back-navigation), just refresh the
     // details.
     final existing = ref.read(onboardingDraftProvider);
@@ -161,14 +164,16 @@ class _OnboardingDetailsScreenState
             thankYouMessage: thankYou,
           ),
         );
-    // The registry name is what the switcher and home show — set it now so a
-    // half-finished band never reads "Unnamed band".
-    await ref.read(appStateProvider.notifier).renameBand(
-        ref.read(accountDataRepositoryProvider),
-        ref.read(appStateProvider).accountId,
-        name,
-        currency: _currency,
-        thankYouMessage: thankYou);
+    // The registry name is what the switcher and home show: a new band was
+    // created with it, the open one gets it now.
+    if (!creates) {
+      await answeredSoon(ref.read(appStateProvider.notifier).renameBand(
+          ref.read(accountDataRepositoryProvider),
+          ref.read(appStateProvider).accountId,
+          name,
+          currency: _currency,
+          thankYouMessage: thankYou));
+    }
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
     Navigator.of(
