@@ -78,7 +78,8 @@ const INLINE_SCRIPT = `(function () {
 
   var current = null;    // pricing of the selected tip method
   var currentKey = null; // 'card' | 'revolut' | 'mobilepay' | 'monzo'
-  var currentLabel = '';
+  var currentLabel = ''; // its name
+  var appLabel = '';     // what the form opens, for a tip or for a song
   var isCard = false;
   var changes = { gone: {} }; // what paintChanges() tells the fan
   var mode = 'tip';      // 'tip' | 'request'
@@ -447,11 +448,12 @@ const INLINE_SCRIPT = `(function () {
       else openStripe(href());
     });
   }
-  function openDetails(title) {
+  function openDetails(title, label) {
+    appLabel = label;
     hide(errEl);
     hide(fallbackEl);
     titleEl.textContent = title;
-    submitEl.textContent = 'Open ' + currentLabel + ' →';
+    submitEl.textContent = 'Open ' + appLabel + ' →';
     submitEl.disabled = false;
     goStep('s-details');
   }
@@ -483,7 +485,7 @@ const INLINE_SCRIPT = `(function () {
       }
       mode = 'tip';
       methodInput.value = currentKey;
-      openDetails('Tip ' + money(parseAmount(), current) + ' with ' + currentLabel);
+      openDetails('Tip ' + money(parseAmount(), current) + ' with ' + currentLabel, currentLabel);
     });
   }
 
@@ -557,7 +559,7 @@ const INLINE_SCRIPT = `(function () {
   function showSuccess() {
     if (!successEl) return;
     var isReq = mode === 'request';
-    id('success-app').textContent = currentLabel || 'the app';
+    id('success-app').textContent = appLabel || 'the app';
     id('success-title').textContent = isReq ? 'Request sent!' : 'You tipped!';
     id('success-icon').textContent = isReq ? '♪' : '✓';
     var q = id('success-queue');
@@ -850,9 +852,8 @@ const INLINE_SCRIPT = `(function () {
         return;
       }
       mode = 'request';
-      currentLabel = reqChoice.getAttribute('data-label') || '';
       methodInput.value = m;
-      openDetails(requestTitle());
+      openDetails(requestTitle(), reqChoice.getAttribute('data-label') || '');
     });
 
     paintSuccessQueue = function (el) {

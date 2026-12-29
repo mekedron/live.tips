@@ -529,6 +529,42 @@ it("a change of the methods does not rename the app a song is being paid with", 
   expect(p.text("success-app")).toBe("Revolut");
 });
 
+describe("the payment method of a song and the one of a tip", () => {
+  const songByRevolut = async (p: Awaited<ReturnType<typeof openPage>>) => {
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.click(p.reqMethod("revolut"));
+    await p.pay("req-continue");
+  };
+
+  it("a tip names the app it opens, also after a song was started with another one", async () => {
+    const p = await openPage();
+    p.click(p.method("monzo"));
+    await songByRevolut(p);
+    expect(p.text("f-submit")).toBe("Open Revolut →");
+    p.click(p.id("tab-tip"));
+    p.type("f-amount", "8");
+    expect(p.text("tip-cta")).toBe("Tip £8 with Monzo →");
+    await p.pay("tip-cta");
+    expect([p.text("f-title"), p.text("f-submit")]).toEqual(["Tip £8 with Monzo", "Open Monzo →"]);
+    await p.submit();
+    expect(p.world.sent.at(-1)).toMatchObject({ method: "monzo" });
+    expect(p.went).toEqual([expect.stringContaining("monzo.me/ana/8")]);
+    await p.comeBack();
+    expect(p.text("success-app")).toBe("Monzo");
+  });
+
+  it("the page names the method that went away, not the one of the song", async () => {
+    const p = await openPage();
+    await songByRevolut(p);
+    delete jar!.profile.methods.stripeUrl;
+    await p.poll();
+    p.click(p.id("tab-tip"));
+    expect(p.text("tip-error")).toBe("Card is no longer available here. Check how you pay before you continue.");
+    expect(p.text("tip-cta")).toBe("Tip 5\u00a0€ with Revolut →");
+  });
+});
+
 describe("a page opened with card alone", () => {
   const closeRequests = () => { jar!.requestsLive!.openUntilMs = 1; };
   const openRequests = () => { jar!.requestsLive!.openUntilMs = Date.now() + 3_600_000; };
