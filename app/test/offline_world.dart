@@ -23,6 +23,7 @@ import 'package:live_tips/state/jar_requests_publisher.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
+import 'package:live_tips/state/set_settler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
@@ -283,6 +284,9 @@ class _Meta extends Fake implements SnapshotMetadata {
 class MemoryPrefs extends Fake implements SharedPreferences {
   final Map<String, Object> values = {};
 
+  /// Takes nothing new, as a browser does whose storage is full.
+  bool full = false;
+
   @override
   Object? get(String key) => values[key];
   @override
@@ -299,6 +303,7 @@ class MemoryPrefs extends Fake implements SharedPreferences {
   bool containsKey(String key) => values.containsKey(key);
 
   Future<bool> _put(String key, Object value) async {
+    if (full && !values.containsKey(key)) throw StateError('storage full');
     values[key] = value;
     return true;
   }
@@ -492,6 +497,11 @@ class OfflineWorld {
                   await device.firestore.hear(fromCache: false);
                 },
               )),
+      askFirestoreProvider.overrideWithValue((_) async {
+        final db = others[uid] as DeviceFirestore? ?? device.firestore;
+        if (db.refuse != null) throw firestoreError('unavailable');
+        await db.silence?.future.timeout(const Duration(seconds: 3));
+      }),
       initialApiKeyProvider.overrideWithValue('sk_test_key'),
       if (stripe case final stripe?)
         stripeHttpClientProvider.overrideWithValue(stripe.client)
