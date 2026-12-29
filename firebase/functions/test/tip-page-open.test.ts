@@ -624,6 +624,102 @@ describe("the fan goes back to the page in Safari", () => {
   });
 });
 
+describe("the thank-you", () => {
+  type Page = Awaited<ReturnType<typeof openPage>>;
+  const openForm = async (p: Page, method: string) => {
+    p.click(p.method(method));
+    await p.pay("tip-cta");
+  };
+  const openSongForm = async (p: Page) => {
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.click(p.reqMethod("revolut"));
+    await p.pay("req-continue");
+  };
+  const done = (p: Page) => p.click(p.id("success").querySelector("[data-done]"));
+  const thanks = (p: Page) => (p.text("success-title") ? `${p.text("success-title")} ${p.text("success-app")}` : null);
+  /** A fan who sent a tip with Revolut, came back and tapped "Done". */
+  const afterOneTip = async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    await p.submit();
+    await p.comeBack();
+    expect(thanks(p)).toBe("You tipped! Revolut");
+    done(p);
+    return p;
+  };
+
+  it("does not come back for the form of a song that was not sent", async () => {
+    const p = await afterOneTip();
+    await openSongForm(p);
+    await p.comeBack();
+    expect([thanks(p), p.step(), p.text("f-title")]).toEqual([null, "s-details", "Wonderwall · 1 vote · 5\u00a0€"]);
+  });
+
+  it("nor for the form of a second tip that was not sent", async () => {
+    const p = await afterOneTip();
+    await openForm(p, "monzo");
+    await p.comeBack();
+    expect([thanks(p), p.step(), p.text("f-title")]).toEqual([null, "s-details", "Tip £5 with Monzo"]);
+  });
+
+  it("nor for a card payment, which the page knows nothing about", async () => {
+    const p = await afterOneTip();
+    p.click(p.method("card"));
+    await p.pay("tip-cta");
+    expect(p.went.at(-1)).toBe(`same tab: ${LINK}?prefilled_amount=500`);
+    await p.comeBack();
+    expect([thanks(p), p.step()]).toEqual([null, "s-tip"]);
+  });
+
+  it("comes for a second tip and for a song that were sent", async () => {
+    const p = await afterOneTip();
+    await openForm(p, "monzo");
+    await p.submit();
+    await p.comeBack();
+    expect(thanks(p)).toBe("You tipped! Monzo");
+    done(p);
+    await openSongForm(p);
+    await p.submit();
+    await p.comeBack();
+    expect(thanks(p)).toBe("Request sent! Revolut");
+  });
+
+  it("stays until 'Done', also when the fan leaves and comes back again", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    await p.submit();
+    await p.comeBack();
+    await p.comeBack();
+    expect(thanks(p)).toBe("You tipped! Revolut");
+  });
+
+  it("is about what was sent, not about the form the fan opened after that", async () => {
+    const p = await openPage();
+    await openSongForm(p);
+    await p.submit(); // the browser asks whether to open the app, and the fan stays
+    p.click(p.id("tab-tip"));
+    await openForm(p, "monzo");
+    await p.comeBack();
+    expect(thanks(p)).toBe("Request sent! Revolut");
+  });
+
+  it.each([["while the fan is away", false], ["while it is shown", true]])(
+    "for a song is not hidden when requests close %s", async (_, later) => {
+      const p = await openPage();
+      await openSongForm(p);
+      await p.submit();
+      if (later) await p.comeBack();
+      jar!.requestsLive!.openUntilMs = 1;
+      if (later) await p.poll();
+      else await p.comeBack();
+      expect([thanks(p), p.step(), p.text("tip-error")]).toEqual(["Request sent! Revolut", undefined, null]);
+      done(p);
+      expect([thanks(p), p.step()]).toEqual([null, "s-tip"]);
+      expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
+    });
+});
+
 describe("a page opened with card alone", () => {
   const closeRequests = () => { jar!.requestsLive!.openUntilMs = 1; };
   const openRequests = () => { jar!.requestsLive!.openUntilMs = Date.now() + 3_600_000; };

@@ -85,7 +85,7 @@ const INLINE_SCRIPT = `(function () {
   var mode = 'tip';      // 'tip' | 'request'
   var reqSong = null;
   var votes = 1;
-  var redirected = false;
+  var sent = null;       // the tip or song the fan has not been thanked for yet
   var paintSuccessQueue, applyRequests; // setUpRequests() sets them
   var told = false;      // the fan sees a message from tell()
   var toldAt = 0;
@@ -191,8 +191,8 @@ const INLINE_SCRIPT = `(function () {
     progBack.style.visibility = stepIdx > 0 ? '' : 'hidden';
   }
   function renderStep() {
+    if (visible(successEl)) return; // it stays until 'Done'
     ALL.forEach(function (x) { hide(id(x)); });
-    hide(successEl);
     show(id(STEPS[flow][stepIdx]));
     updateProgress();
     window.scrollTo(0, 0);
@@ -492,7 +492,7 @@ const INLINE_SCRIPT = `(function () {
   // ------------------------------------------------------------ details step
   if (form) {
     document.addEventListener('visibilitychange', function () {
-      if (redirected && document.visibilityState === 'visible') showSuccess();
+      if (sent && document.visibilityState === 'visible') showSuccess();
     });
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -535,7 +535,7 @@ const INLINE_SCRIPT = `(function () {
           throw e;
         });
       }).then(function (data) {
-        redirected = true;
+        sent = { isReq: body.songId !== undefined, app: appLabel };
         location.href = data.redirectUrl;
       }).catch(function (e) {
         submitEl.disabled = false;
@@ -557,9 +557,9 @@ const INLINE_SCRIPT = `(function () {
   }
 
   function showSuccess() {
-    if (!successEl) return;
-    var isReq = mode === 'request';
-    id('success-app').textContent = appLabel || 'the app';
+    var isReq = sent.isReq;
+    id('success-app').textContent = sent.app || 'the app';
+    sent = null;
     id('success-title').textContent = isReq ? 'Request sent!' : 'You tipped!';
     id('success-icon').textContent = isReq ? '♪' : '✓';
     var q = id('success-queue');
