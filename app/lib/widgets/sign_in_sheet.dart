@@ -67,20 +67,6 @@ class _SignInSheet extends ConsumerWidget {
     if (user != null && context.mounted) navigator.pop(user);
   }
 
-  /// What went wrong, with what to do about it.
-  String? _error(BuildContext context, AuthState auth) {
-    if (auth.error == null || !saves) return auth.error;
-    return switch (auth.errorCode) {
-      kAccountLimit => auth.error,
-      'credential-already-in-use' ||
-      'email-already-in-use' ||
-      'provider-already-linked' =>
-        context.s.t('start.save.in_use'),
-      'network-request-failed' => context.s.t('start.save.offline'),
-      _ => context.s.t('start.save.failed'),
-    };
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
@@ -117,31 +103,17 @@ class _SignInSheet extends ConsumerWidget {
                     ),
                   ),
                 ),
-            _ProviderRow(
-              leading: Icon(Icons.apple, size: 22, color: c.text),
-              label: context.s.t('widgets.account_switcher.sign_in_apple'),
-              enabled: !auth.busy,
-              onTap: () => _attempt(
-                  context,
-                  () => controller.signInWithApple(
-                      link: link, origin: origin, termsLanguage: lang)),
-            ),
-            _ProviderRow(
-              leading: Text(
-                'G',
-                style: outfitStyle(17, c.text, weight: FontWeight.w800),
-              ),
-              label: context.s.t('widgets.account_switcher.sign_in_google'),
-              enabled: !auth.busy,
-              onTap: () => _attempt(
-                  context,
-                  () => controller.signInWithGoogle(
-                      link: link, origin: origin, termsLanguage: lang)),
+            // Closes only on success. After a cancellation or an error the sheet
+            // stays, with the error under the options.
+            SignInRows(
+              origin: origin,
+              link: link,
+              onSignedIn: (user) => Navigator.of(context).pop(user),
             ),
             // The new flow makes no guests: a profile without a sign-in stays
             // on the phone.
             if (!saves && !ref.watch(newFlowProvider))
-              _ProviderRow(
+              SignInRow(
                 leading: Icon(Icons.person_outline_rounded, size: 22, color: c.text),
                 label: context.s.t('onboarding.account_step.guest'),
                 subtitle: context.s.t('onboarding.account_step.guest_subtitle'),
@@ -169,7 +141,7 @@ class _SignInSheet extends ConsumerWidget {
                   ),
                 ),
               ),
-            if (_error(context, auth) case final error? when saves)
+            if (saveSignInError(context, auth) case final error? when saves)
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
                 child: StartNote(
@@ -198,9 +170,77 @@ class _SignInSheet extends ConsumerWidget {
   }
 }
 
-/// One sign-in option in the sheet: round soft badge + label.
-class _ProviderRow extends StatelessWidget {
-  const _ProviderRow({
+/// What went wrong with a sign-in that saves the profile, and what to do about
+/// it.
+String? saveSignInError(BuildContext context, AuthState auth) {
+  if (auth.error == null) return null;
+  return switch (auth.errorCode) {
+    kAccountLimit => auth.error,
+    'credential-already-in-use' ||
+    'email-already-in-use' ||
+    'provider-already-linked' =>
+      context.s.t('start.save.in_use'),
+    'network-request-failed' => context.s.t('start.save.offline'),
+    _ => context.s.t('start.save.failed'),
+  };
+}
+
+/// Apple and Google, one under the other.
+class SignInRows extends ConsumerWidget {
+  const SignInRows({
+    super.key,
+    required this.origin,
+    required this.link,
+    required this.onSignedIn,
+  });
+
+  final RedirectOrigin origin;
+
+  /// The sign-in is added to the account that is open.
+  final bool link;
+
+  /// Never called on the web, where the page leaves for the sign-in.
+  final ValueChanged<AuthUser> onSignedIn;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.lt;
+    final busy = ref.watch(authControllerProvider.select((auth) => auth.busy));
+    final controller = ref.read(authControllerProvider.notifier);
+    final lang = context.s.locale.languageCode;
+    Future<void> attempt(Future<AuthUser?> user) async {
+      final signedIn = await user;
+      if (signedIn != null && context.mounted) onSignedIn(signedIn);
+    }
+
+    return Column(
+      children: [
+        SignInRow(
+          leading: Icon(Icons.apple, size: 22, color: c.text),
+          label: context.s.t('widgets.account_switcher.sign_in_apple'),
+          enabled: !busy,
+          onTap: () => attempt(controller.signInWithApple(
+              link: link, origin: origin, termsLanguage: lang)),
+        ),
+        SignInRow(
+          leading: Text(
+            'G',
+            style: outfitStyle(17, c.text, weight: FontWeight.w800),
+          ),
+          label: context.s.t('widgets.account_switcher.sign_in_google'),
+          enabled: !busy,
+          onTap: () => attempt(controller.signInWithGoogle(
+              link: link, origin: origin, termsLanguage: lang)),
+        ),
+      ],
+    );
+  }
+}
+
+/// One sign-in option: round soft badge + label.
+class SignInRow extends StatelessWidget {
+  const SignInRow({
+    super.key,
     required this.leading,
     required this.label,
     this.subtitle,

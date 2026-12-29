@@ -178,7 +178,8 @@ class StartLead extends StatelessWidget {
       );
 }
 
-/// A translated sentence with its important words between `**`.
+/// A translated sentence with its important words between `**`, and with the
+/// buttons on somebody else's page between `[[` and `]]`.
 class BoldText extends StatelessWidget {
   const BoldText(
     this.text, {
@@ -195,6 +196,33 @@ class BoldText extends StatelessWidget {
   final Color? boldColor;
   final TextAlign textAlign;
 
+  static final _framed = RegExp(r'\[\[|\]\]');
+
+  /// Looks like a button, so that the artist knows what to look for there.
+  InlineSpan _button(LtColors c, String label) => WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          decoration: BoxDecoration(
+            border: Border.all(color: c.textFaint),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            label,
+            // The sentence around it is scaled as a whole.
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              fontFamily: kFontBody,
+              fontSize: size - 1.5,
+              height: 1.3,
+              fontWeight: FontWeight.w700,
+              color: boldColor ?? c.text,
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final parts = text.split('**');
@@ -209,15 +237,17 @@ class BoldText extends StatelessWidget {
         ),
         children: [
           for (final (i, part) in parts.indexed)
-            TextSpan(
-              text: part,
-              style: i.isOdd
-                  ? TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: boldColor ?? c.text,
-                    )
-                  : null,
-            ),
+            if (i.isOdd)
+              TextSpan(
+                text: part,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: boldColor ?? c.text,
+                ),
+              )
+            else
+              for (final (j, words) in part.split(_framed).indexed)
+                if (j.isOdd) _button(c, words) else TextSpan(text: words),
         ],
       ),
       textAlign: textAlign,

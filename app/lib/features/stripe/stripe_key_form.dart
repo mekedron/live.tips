@@ -124,42 +124,10 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
         widget.onBusy?.call(false);
       }
     }
-    if (ask && mounted && await _confirmChange() && mounted) {
+    if (ask && mounted && await confirmStripeChange(
+            context, ref.read(appStateProvider).displayName) && mounted) {
       await _connect(changeAccount: true);
     }
-  }
-
-  /// 5h.
-  Future<bool> _confirmChange() async {
-    final band = ref.read(appStateProvider).displayName;
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) {
-            final s = context.s;
-            return AlertDialog(
-              constraints: const BoxConstraints(maxWidth: 440),
-              scrollable: true,
-              title: Text(s.t('stripe.change.title')),
-              content: Text(s.t(
-                  'stripe.change.body', {'band': stripeBandName(s, band)})),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  child: Text(s.t('common.cancel')),
-                ),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.error,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () => Navigator.of(context).pop(true),
-                  child: Text(s.t('stripe.change.confirm')),
-                ),
-              ],
-            );
-          },
-        ) ??
-        false;
   }
 
   @override
@@ -243,3 +211,35 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
     );
   }
 }
+
+/// Asks before band [name] goes to another Stripe account (5h).
+Future<bool> confirmStripeChange(BuildContext context, String name) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) {
+            final s = context.s;
+            return AlertDialog(
+              constraints: const BoxConstraints(maxWidth: 440),
+              scrollable: true,
+              title: Text(s.t('stripe.change.title')),
+              content: Text(s.t(
+                  'stripe.change.body', {'band': stripeBandName(s, name)})),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: Text(s.t('common.cancel')),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: Text(s.t('stripe.change.confirm')),
+                ),
+              ],
+            );
+          },
+        ) ??
+        false;
+  }

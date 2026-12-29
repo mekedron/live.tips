@@ -185,6 +185,138 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     });
   }
 
+  /// [connect] for a band of the profile without an account, which has no server
+  /// to deal with. The tip link stays when [key] can see it, so that a printed
+  /// QR code goes on working. When it cannot, only [changeAccount] goes on, with
+  /// a new link, and the old one is switched off with the old key.
+  ///
+  /// Nothing is saved before Stripe has accepted the key. Throws
+  /// [StripeConnectException], [StripeApiException] or [BandGone].
+  Future<StripeConnectResult> connectHere(
+    String key, {
+    required TipPageDraft draft,
+    bool changeAccount = false,
+  }) {
+    // Taken before the wait: by the time it is over another band can be open.
+    final data = ref.read(accountDataRepositoryProvider);
+    final bandId = ref.read(appStateProvider).accountId;
+    final notifier = ref.read(appStateProvider.notifier);
+    final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    final local = ref.read(localStoreProvider);
+    return _inTurn(() async {
+      if (data is FirestoreRepository || !notifier.hasBand(data, bandId)) {
+        throw const BandGone();
+      }
+      final requests = StripeRequests(_client(key));
+      try {
+        final checks = await requests.checkKeyPermissions();
+        if (!checks.allOk) {
+          throw StripeConnectException(StripeConnectFailure.permissions,
+              checks: checks);
+        }
+        final before = data.readTipJar(bandId);
+        final old = before == null || before.isDemo ? null : before;
+        final misfit = old == null
+            ? null
+            : await StripeConnector.misfitOf(requests, key, old);
+        if (misfit != null && !changeAccount) {
+          throw StripeConnectException(misfit);
+        }
+        String? oldKey;
+        try {
+          oldKey = await data.readApiKey(bandId);
+        } catch (_) {
+          // Locked keychain: then the new key cannot be saved either.
+        }
+        final oldTail = stripeKeyTail(oldKey ?? '');
+        StripeConnectResult result(TipJar jar, {required bool isNew}) =>
+            StripeConnectResult(
+              jar: jar,
+              hadTipLink: old != null,
+              newTipLink: isNew,
+              oldKeyTail: oldTail.isEmpty || oldKey == key ? null : oldTail,
+              oldKeyLive: oldKey == null ? null : stripeKeyIsLive(oldKey),
+            );
+
+        if (old != null && misfit == null) {
+          // A disconnect that was cut off may have switched it off.
+          if (await requests.linkActive(old.paymentLinkId) == false) {
+            for (final id in data
+                .readBandSettings(bandId)
+                .songRequests
+                .stripeLinkTargets
+                .keys) {
+              try {
+                await requests.activatePaymentLink(id);
+              } catch (_) {
+                // The song goes without a card button, not the whole band.
+              }
+            }
+            await requests.activatePaymentLink(old.paymentLinkId);
+          }
+          await notifier.connect(data, bandId, key);
+          await local.endStripeTripOf(bandId);
+          if (!notifier.hasBand(data, bandId)) throw const BandGone();
+          await leftovers.closeDisconnect(null, bandId);
+          _showOffTipLinks();
+          return result(old, isNew: false);
+        }
+
+        // With the old key, which the new one is about to replace.
+        final cleanUp =
+            old == null ? null : await cleanUpFor(bandId, data: data);
+        final jar = await requests.createTipJar(
+          currency: draft.currency,
+          displayName: draft.displayName,
+          thankYouMessage: draft.thankYouMessage,
+        );
+        try {
+          if (!notifier.hasBand(data, bandId)) throw const BandGone();
+          await notifier.connect(data, bandId, key);
+          await local.endStripeTripOf(bandId);
+          if (!await notifier.setTipJar(data, bandId, jar)) {
+            throw const BandGone();
+          }
+        } catch (_) {
+          // Unless the band has it, and only its name could not be saved.
+          if (data.readTipJar(bandId)?.paymentLinkId != jar.paymentLinkId) {
+            await requests.retireOrphan(jar);
+          }
+          rethrow;
+        }
+        // Kept first: the app may be closed before our server or Stripe has
+        // answered.
+        final kept = cleanUp == null || cleanUp.all.isEmpty
+            ? null
+            : KeptLeftovers(cleanUp.id, cleanUp.all, uid: null);
+        if (kept != null) await leftovers.hold(kept);
+        try {
+          await leftovers.closeDisconnect(null, bandId);
+          // The tip page follows before the old link goes.
+          await _pointTipPageAt(data, bandId, jar);
+          if (cleanUp != null) {
+            await _dropSongLinks(data, bandId, cleanUp.linkIds);
+          }
+          if (kept == null) {
+            cleanUp?.requests?.close();
+          } else {
+            await leftovers.settled(KeptLeftovers(
+                kept.id, await cleanUp!.runAfterwards(),
+                uid: null));
+          }
+        } finally {
+          if (kept != null) await leftovers.release(kept);
+        }
+        // After this turn: the artist waits for the connect, not for the songs.
+        unawaited(_makeSongLinks(data, bandId));
+        _showOffTipLinks();
+        return result(jar, isNew: true);
+      } finally {
+        requests.close();
+      }
+    }, data: data);
+  }
+
   /// A band that went to another Stripe account may have left something in the
   /// old one, whatever became of the page the key was pasted on.
   Future<void> _showLeftovers() async {

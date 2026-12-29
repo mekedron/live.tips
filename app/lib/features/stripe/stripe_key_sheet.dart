@@ -9,6 +9,7 @@ import '../../data/stripe/stripe_problem.dart';
 import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/device_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
@@ -91,7 +92,8 @@ Future<String?> tellStripeError(BuildContext context, WidgetRef ref,
 /// Opens the page where the artist creates and pastes a new key. Without an
 /// account that is the one in Settings: the steps need a server.
 Future<void> openNewStripeKey(BuildContext context, ArtistKind artist) async {
-  if (artist != ArtistKind.noAccount) {
+  if (artist != ArtistKind.noAccount ||
+      ProviderScope.containerOf(context, listen: false).read(newFlowProvider)) {
     await openStripeSteps(context);
     return;
   }

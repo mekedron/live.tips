@@ -6,6 +6,12 @@ import 'package:web/web.dart' as web;
 /// nothing there) and once installed (there's nothing left to install).
 bool get shouldSuggestInstall => (_isIOS || _isAndroid) && !_isStandalone;
 
+/// Whether live.tips runs in a window of its own, without the browser around it.
+bool get runsInstalled => _isStandalone;
+
+/// Whether this is a phone or a tablet, as far as the browser says.
+bool get runsOnPhone => _isIOS || _isAndroid;
+
 /// iOS/iPadOS installs through Safari's Share sheet; Android through the
 /// browser menu. Picks which set of steps the hint screen spells out.
 bool get installGuideIsApple => _isIOS;

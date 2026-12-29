@@ -74,29 +74,6 @@ class _StripeConnectedViewState extends ConsumerState<StripeConnectedView> {
     if (mounted) setState(() => _waiting = false);
   }
 
-  /// Another band of the account that still uses the old key would lose it.
-  bool _oldKeyStillUsed(String tail) {
-    final app = ref.watch(appStateProvider);
-    ref.watch(repoRevisionProvider);
-    final repo = ref.watch(accountDataRepositoryProvider);
-    return app.accounts.any((band) {
-      if (band.id == app.accountId) return false;
-      final connection = repo.readStripeConnection(band.id);
-      return connection != null && stripeKeyTail(connection.keyHint) == tail;
-    });
-  }
-
-  /// The artist's other devices that still have the old key.
-  List<String> _othersWith(String tail) {
-    final band = ref.watch(appStateProvider.select((app) => app.accountId));
-    return [
-      for (final device
-          in otherDevicesWithKey(ref.watch(devicesProvider), band) ??
-              const <DeviceInfo>[])
-        if (device.stripeKeyHints[band] == tail) deviceName(context.s, device),
-    ];
-  }
-
   String _doneText(AppLocalizations s, {required bool guest}) {
     final what = widget.connected.changedAccount
         ? 'body_changed'
@@ -116,7 +93,6 @@ class _StripeConnectedViewState extends ConsumerState<StripeConnectedView> {
         ref.watch(appStateProvider
             .select((app) => app.stripeConnection?.verified ?? false));
     final waiting = _waiting && !reached;
-    final old = widget.connected.oldTail;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -185,19 +161,7 @@ class _StripeConnectedViewState extends ConsumerState<StripeConnectedView> {
           ),
         ),
         if (!waiting) ...[
-          if (old != null && !_oldKeyStillUsed(old)) ...[
-            const SizedBox(height: 14),
-            _OldKeyCard(
-              oldTail: old,
-              newTail: widget.connected.newKey,
-              sharedWith: widget.connected.changedAccount
-                  ? const []
-                  : _othersWith(old),
-              livemode: widget.connected.oldKeyLive ??
-                  !ref.watch(
-                      appStateProvider.select((app) => app.isTestMode)),
-            ),
-          ],
+          StripeOldKey(connected: widget.connected),
           if (reached) ...[
             const SizedBox(height: 14),
             LtPrimaryButton(
@@ -207,6 +171,54 @@ class _StripeConnectedViewState extends ConsumerState<StripeConnectedView> {
           ],
         ],
       ],
+    );
+  }
+}
+
+/// Asks to delete the key that the new one has replaced. Empty when there is
+/// none, or when another band still needs it.
+class StripeOldKey extends ConsumerWidget {
+  const StripeOldKey({super.key, required this.connected});
+
+  final StripeConnected connected;
+
+  /// Another band of the account that still uses the old key would lose it.
+  bool _stillUsed(WidgetRef ref, String tail) {
+    final app = ref.watch(appStateProvider);
+    ref.watch(repoRevisionProvider);
+    final repo = ref.watch(accountDataRepositoryProvider);
+    return app.accounts.any((band) {
+      if (band.id == app.accountId) return false;
+      final connection = repo.readStripeConnection(band.id);
+      return connection != null && stripeKeyTail(connection.keyHint) == tail;
+    });
+  }
+
+  /// The artist's other devices that still have the old key.
+  List<String> _othersWith(BuildContext context, WidgetRef ref, String tail) {
+    final band = ref.watch(appStateProvider.select((app) => app.accountId));
+    return [
+      for (final device
+          in otherDevicesWithKey(ref.watch(devicesProvider), band) ??
+              const <DeviceInfo>[])
+        if (device.stripeKeyHints[band] == tail) deviceName(context.s, device),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final old = connected.oldTail;
+    if (old == null || _stillUsed(ref, old)) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: _OldKeyCard(
+        oldTail: old,
+        newTail: connected.newKey,
+        sharedWith:
+            connected.changedAccount ? const [] : _othersWith(context, ref, old),
+        livemode: connected.oldKeyLive ??
+            !ref.watch(appStateProvider.select((app) => app.isTestMode)),
+      ),
     );
   }
 }

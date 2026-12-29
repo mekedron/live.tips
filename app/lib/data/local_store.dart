@@ -603,6 +603,33 @@ class LocalStore {
   Future<void> saveHomeScreenStepDue(bool due) =>
       _prefs.setBool(_kHomeScreenStep, due);
 
+  // --- The way to Stripe and back ---
+  //
+  // Written when the artist opens Stripe to create a key, and read when the app
+  // starts again meanwhile. It never holds a key.
+
+  static const _kStripeTrip = 'stripe_trip_v1';
+
+  ({String bandId, int atMs})? readStripeTrip() =>
+      switch (_readMap(_kStripeTrip)) {
+        {'bandId': final String bandId, 'atMs': final int atMs} =>
+          (bandId: bandId, atMs: atMs),
+        _ => null,
+      };
+
+  Future<void> saveStripeTrip(String bandId, int atMs) => _setString(
+      _kStripeTrip, jsonEncode({'bandId': bandId, 'atMs': atMs}));
+
+  Future<void> clearStripeTrip() async {
+    await _prefs.remove(_kStripeTrip);
+  }
+
+  /// The key for band [bandId] is saved, so the artist is not at Stripe for it
+  /// any more.
+  Future<void> endStripeTripOf(String bandId) async {
+    if (readStripeTrip()?.bandId == bandId) await clearStripeTrip();
+  }
+
   // --- Pending web redirect sign-in ---
   //
   // Written BEFORE the browser is handed to Apple/Google and consumed exactly

@@ -7,10 +7,12 @@ import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
+import '../stripe/new_key_button.dart';
 import '../stripe/stripe_settings_view.dart';
 import '../stripe/stripe_widgets.dart';
 
@@ -261,6 +263,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
   Widget build(BuildContext context) {
     final app = ref.watch(appStateProvider);
     final connected = app.hasStripe;
+    final newFlow = ref.watch(newFlowProvider);
     final s = context.s;
 
     return Scaffold(
@@ -268,7 +271,9 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       body: StripePage(
         children: [
           Text(
-            s.t(connected
+            s.t(connected && newFlow
+                ? 'settings.stripe_key.intro'
+                : connected
                 ? 'settings.stripe_key.intro_connected'
                 : 'settings.stripe_key.intro_new'),
             style: TextStyle(
@@ -295,35 +300,41 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            StripeReplaceWarning(s.t('settings.stripe_key.replace_warning')),
-            const SizedBox(height: 14),
+            if (!newFlow) ...[
+              StripeReplaceWarning(s.t('settings.stripe_key.replace_warning')),
+              const SizedBox(height: 14),
+            ],
           ],
-          const StripeCreateKeyCard(webhook: false),
-          const SizedBox(height: 14),
-          StripeKeyFieldCard(
-            title: s.t(connected
-                ? 'settings.stripe_key.paste_title_connected'
-                : 'settings.stripe_key.paste_title_new'),
-            note: stripeKeyNote(s, ref),
-            controller: _keyController,
-            error: _error,
-            onChanged: () => setState(() {
-              _error = null;
-              _checks = null;
-            }),
-            onSubmitted: _save,
-          ),
-          // Button lives below the card — matching the Revolut / MobilePay
-          // editors and the onboarding connect step — so the layout reads
-          // the same across every method.
-          const SizedBox(height: 20),
-          LtPrimaryButton(
-            label: s.t(connected
-                ? 'settings.stripe_key.verify_update'
-                : 'settings.stripe_key.verify_connect'),
-            busy: _busy && !_removing,
-            onPressed: _busy ? null : _save,
-          ),
+          if (newFlow)
+            NewKeyButton(enabled: !_busy)
+          else ...[
+            const StripeCreateKeyCard(webhook: false),
+            const SizedBox(height: 14),
+            StripeKeyFieldCard(
+              title: s.t(connected
+                  ? 'settings.stripe_key.paste_title_connected'
+                  : 'settings.stripe_key.paste_title_new'),
+              note: stripeKeyNote(s, ref),
+              controller: _keyController,
+              error: _error,
+              onChanged: () => setState(() {
+                _error = null;
+                _checks = null;
+              }),
+              onSubmitted: _save,
+            ),
+            // Button lives below the card — matching the Revolut / MobilePay
+            // editors and the onboarding connect step — so the layout reads
+            // the same across every method.
+            const SizedBox(height: 20),
+            LtPrimaryButton(
+              label: s.t(connected
+                  ? 'settings.stripe_key.verify_update'
+                  : 'settings.stripe_key.verify_connect'),
+              busy: _busy && !_removing,
+              onPressed: _busy ? null : _save,
+            ),
+          ],
           if (connected) ...[
             const SizedBox(height: 12),
             LtDangerButton(

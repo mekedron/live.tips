@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/new_flow.dart';
 import '../../state/onboarding_draft.dart';
 import '../../widgets/lt_ui.dart';
+import '../cards/cards_screen.dart';
 import '../first_start/qr_ready_screen.dart';
 import '../first_start/start_name_screen.dart';
 import '../first_start/way_field_screen.dart';
@@ -83,7 +84,9 @@ void pushOnboardingStep(BuildContext context, WidgetRef ref,
   if (startIdx >= 0 && startIdx < order.length) {
     final method = order[startIdx];
     next = method == TipMethod.stripe
-        ? const ConnectScreen()
+        ? newFlow
+            ? const CardsScreen(start: true)
+            : const ConnectScreen()
         : newFlow
             ? WayFieldScreen(way: method)
             : OnboardingMethodScreen(method: method);

@@ -16,6 +16,7 @@ import '../domain/profile_save.dart';
 import '../domain/relay_jar.dart';
 import '../domain/tip_method.dart';
 import 'auth_providers.dart';
+import 'cards_trip.dart';
 import 'live_session_controller.dart';
 import 'new_flow.dart';
 import 'providers.dart';
@@ -144,6 +145,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
         _look(null, null);
       })
       ..listen(routeDepthProvider, _look)
+      ..listen(cardsWaitProvider, _look)
       ..listen(appStateProvider.select((app) => (app.switching, app.demo)),
           _look)
       ..listen(accountsDirectoryProvider, _look)
@@ -387,7 +389,9 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
     if (ref.read(liveSessionProvider) != null) return false;
     if (!ref.read(accountsDirectoryProvider).active.isLocal) return true;
     final app = ref.read(appStateProvider);
-    return !app.switching && !app.demo && ref.read(routeDepthProvider) == 0;
+    return !app.switching &&
+        !app.demo &&
+        (ref.read(routeDepthProvider) == 0 || ref.read(cardsWaitProvider));
   }
 
   Future<bool> _settled(ProfileSaveRecord record) async {
