@@ -12,6 +12,7 @@ import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
 import '../../widgets/install_steps.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../notifications/push_nudge_card.dart';
 import '../save/save_cards.dart';
 import '../save/save_profile.dart';
@@ -26,20 +27,31 @@ import '../save/save_profile.dart';
 /// the whole ladder honestly: not supported here, install the app first (iOS
 /// Safari), ask me, blocked in settings, or on — each with the one action
 /// that actually helps at that rung.
-class NotificationSettingsScreen extends ConsumerStatefulWidget {
+///
+/// Signed out, nothing here can be read or changed, not even switched off.
+class NotificationSettingsScreen extends StatelessWidget {
   const NotificationSettingsScreen({super.key});
 
   @override
-  ConsumerState<NotificationSettingsScreen> createState() =>
-      _NotificationSettingsScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: context.s.t('settings.notifications.title'),
+        child: const _NotificationSettings(),
+      );
+}
+
+class _NotificationSettings extends ConsumerStatefulWidget {
+  const _NotificationSettings();
+
+  @override
+  ConsumerState<_NotificationSettings> createState() =>
+      _NotificationSettingsState();
 }
 
 /// The test button's journey, drawn as one status line under it. The two
 /// spinner states narrate; the rest are verdicts.
 enum _TestState { idle, sending, repairing, sent, received, unreachable, failed }
 
-class _NotificationSettingsScreenState
-    extends ConsumerState<NotificationSettingsScreen>
+class _NotificationSettingsState extends ConsumerState<_NotificationSettings>
     with WidgetsBindingObserver {
   bool _busy = false;
   _TestState _test = _TestState.idle;
