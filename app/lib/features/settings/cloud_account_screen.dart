@@ -122,7 +122,8 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.account.header'))),
-      body: cloudEntry == null
+      body: cloudEntry == null ||
+              ref.watch(signingOutProvider).contains(cloudEntry.id)
           // The RootBoundRoute unwinds this screen when the account leaves.
           ? const SignedOutBody()
           : Center(

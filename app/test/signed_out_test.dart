@@ -143,6 +143,9 @@ class _Phone {
   /// The app of an account that does not open, as with a broken file.
   String? broken;
 
+  /// The server never answers when this phone leaves an account.
+  bool unreachable = false;
+
   /// How long this phone takes to write down that a sign-in is gone.
   Duration? slow;
   late LocalStore local;
@@ -247,6 +250,7 @@ class _Phone {
           .overrideWithValue(newFlow ? NewFlow.everyone : NewFlow.off),
       slotAuthServiceFactoryProvider
           .overrideWithValue((auth) => _SignInPage(auth, this)),
+      deviceRegistryProvider.overrideWith((ref) => _Registry(this)),
       functionsProvider.overrideWithValue(null),
       stageCapabilityProvider.overrideWithValue(false),
       pushServiceProvider.overrideWithValue(PushService(messaging: null)),
@@ -286,6 +290,21 @@ class _Phone {
 
   String get active =>
       container.read(accountsDirectoryProvider).activeAccountId;
+}
+
+class _Registry extends DeviceRegistry {
+  _Registry(this.phone)
+      : super(
+            db: phone.db,
+            deviceId: 'phone',
+            describe: () async =>
+                const DeviceDescription(name: 'Phone', platform: 'ios'));
+
+  final _Phone phone;
+
+  @override
+  Future<void> leave(String uid) =>
+      phone.unreachable ? Completer<void>().future : super.leave(uid);
 }
 
 class _NoneDeleted extends DeletedAccounts {
@@ -896,6 +915,66 @@ void main() {
         expect(find.byType(SnackBar), findsOneWidget);
         expect(phone.active, _casey.id);
         await close(tester);
+      });
+
+      group('a normal sign-out without internet', () {
+        /// Every answer is late: of the server, and of this phone.
+        Future<_Phone> slowPhone(WidgetTester tester) async {
+          final phone = await phoneOf(tester, newFlow, [_casey, _ben]);
+          phone.unreachable = true;
+          return phone;
+        }
+
+        Future<void> signOut(WidgetTester tester, _Phone phone) async {
+          phone.slow = const Duration(seconds: 4);
+          await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+
+        /// Until the account has left the phone.
+        Future<void> untilGone(
+            WidgetTester tester, _Phone phone, void Function() look) async {
+          var steps = 0;
+          while (phone.container
+              .read(accountsDirectoryProvider)
+              .accounts
+              .any((a) => a.id == _casey.id)) {
+            expect(++steps, lessThan(60), reason: 'the sign-out ends');
+            look();
+            await tester.runAsync(() => pumpEventQueue(times: 10));
+            await tester.pump(const Duration(milliseconds: 500));
+          }
+          expect(steps, greaterThan(6), reason: 'it took its time');
+        }
+
+        testWidgets('"Your accounts" says it from the tap to the end',
+            (tester) async {
+          final phone = await slowPhone(tester);
+          await show(tester, phone);
+          await tap(tester, _switcher);
+          await tap(tester, find.text('Switch account'));
+          await tap(tester, find.byIcon(Icons.more_horiz_rounded));
+          await tap(tester, find.text('Sign out'));
+          await signOut(tester, phone);
+          await untilGone(tester, phone, () {
+            expect(find.text('Signing you out…'), findsOneWidget);
+            expect(find.text('Signed out. Tap to sign in again.'), findsNothing);
+          });
+          await close(tester);
+        });
+
+        testWidgets('"Cloud account" says it at once', (tester) async {
+          final phone = await slowPhone(tester);
+          await show(tester, phone, const CloudAccountScreen());
+          await tap(tester, find.text('Sign out'));
+          await signOut(tester, phone);
+          await untilGone(tester, phone, () {
+            expect(find.text('Signing you out…'), findsOneWidget);
+            expect(find.text(_title), findsNothing);
+          });
+          await close(tester);
+        });
       });
 
       for (final (name, screen) in [

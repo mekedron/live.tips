@@ -1002,6 +1002,7 @@ class _AccountSheet extends ConsumerWidget {
             a.kind != AccountKind.anonymous &&
             a.id != liveUid &&
             !sessions.isSignedIn(a.id));
+    final signingOut = ref.watch(signingOutProvider);
     // Whether the local mode has anything under it — the caption says so, and
     // an empty one lands on the create step rather than nowhere (#38).
     final localBands =
@@ -1033,7 +1034,9 @@ class _AccountSheet extends ConsumerWidget {
               // account, having no credential, cannot.
               sessionAlive:
                   account.id == liveUid || sessions.isSignedIn(account.id),
+              leaving: signingOut.contains(account.id),
               enabled: !auth.busy &&
+                  !signingOut.contains(account.id) &&
                   (account.id == liveUid ||
                       sessions.isSignedIn(account.id) ||
                       (canSignIn && account.kind != AccountKind.anonymous)),
@@ -1041,11 +1044,13 @@ class _AccountSheet extends ConsumerWidget {
               // gone. Offer to forget it rather than keep a dead row around
               // forever.
               onForget: account.kind == AccountKind.anonymous &&
+                      !signingOut.contains(account.id) &&
                       account.id != liveUid &&
                       !sessions.isSignedIn(account.id)
                   ? () => unawaited(confirmForgetAccount(context, ref, account))
                   : null,
               onSignOut: account.id == activeId &&
+                      !signingOut.contains(account.id) &&
                       (account.id == liveUid ||
                           sessions.isSignedIn(account.id))
                   ? () => confirmSignOut(context, ref)
@@ -1281,6 +1286,7 @@ class _AccountHeader extends StatelessWidget {
     required this.enabled,
     required this.onTap,
     this.sessionAlive = false,
+    this.leaving = false,
     this.onForget,
     this.onSignOut,
   });
@@ -1293,6 +1299,9 @@ class _AccountHeader extends StatelessWidget {
   /// Whether this account's own session is alive on the device — one tap
   /// re-enters it; a dead session means the provider sign-in runs again.
   final bool sessionAlive;
+
+  /// The artist is signing out of it, and there is nothing to tap.
+  final bool leaving;
 
   final VoidCallback? onForget;
 
@@ -1307,13 +1316,15 @@ class _AccountHeader extends StatelessWidget {
     final name = accountDisplayName(context, account);
     // The account in use can need a sign-in, too.
     final current = active && sessionAlive;
-    final subtitle = current
-        ? s.t('settings.account.switch_current')
-        : onForget != null
-            ? s.t('widgets.account_switcher.anonymous_locked')
-            : sessionAlive
-                ? s.t('settings.account.session_alive')
-                : s.t('settings.account.session_gone');
+    final subtitle = leaving
+        ? s.t('start.signed_out.leaving')
+        : current
+            ? s.t('settings.account.switch_current')
+            : onForget != null
+                ? s.t('widgets.account_switcher.anonymous_locked')
+                : sessionAlive
+                    ? s.t('settings.account.session_alive')
+                    : s.t('settings.account.session_gone');
     return Material(
       color: active ? c.accentSoft : Colors.transparent,
       borderRadius: BorderRadius.circular(14),

@@ -395,7 +395,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.security.title'))),
-      body: user == null
+      body: user == null || ref.watch(signingOutProvider).contains(user.uid)
           ? const SignedOutBody()
           : Center(
               child: ConstrainedBox(

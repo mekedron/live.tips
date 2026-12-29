@@ -146,7 +146,7 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.sign_in_methods.title'))),
-      body: user == null
+      body: user == null || ref.watch(signingOutProvider).contains(user.uid)
           ? const SignedOutBody()
           : Center(
               child: ConstrainedBox(
