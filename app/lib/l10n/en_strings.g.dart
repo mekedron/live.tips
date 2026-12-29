@@ -634,7 +634,6 @@ const Map<String, String> kEnStrings = {
   "settings.requests.edit_song": "Edit song",
   "settings.requests.enable": "Accept song requests",
   "settings.requests.enable_subtitle": "Your tip page lists your songs while this is on",
-  "settings.requests.error_price_invalid": "Enter the price as a plain amount, like 5 or 7.50.",
   "settings.requests.error_title_long": "Song titles fit in 60 characters.",
   "settings.requests.error_title_required": "Every song needs a title.",
   "settings.requests.intro": "Type in the songs you play and set a price — fans can request them from your tip page during a set.",

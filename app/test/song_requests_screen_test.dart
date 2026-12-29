@@ -101,9 +101,9 @@ void main() {
   testWidgets('a song price outside of the limits is not saved, and the artist '
       'reads what is possible', (tester) async {
     for (final (currency, bad, error, good, saved) in [
-      ('eur', ['0.50', '10001'],
+      ('eur', ['0.50', '10001', 'ten', '-5'],
           'Enter an amount from €1 to €10000, for example 2.50.', '7.50', 750),
-      ('huf', ['0.5', '1000001'],
+      ('huf', ['0', '0.5', '1000001', 'ezer'],
           'Enter an amount from Ft1 to Ft1000000, for example 1000.',
           '19000', 1900000),
       ('thb', ['200001'],

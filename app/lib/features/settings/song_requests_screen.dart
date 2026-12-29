@@ -585,14 +585,9 @@ class _SongEditorState extends State<_SongEditor> {
     final rawPrice = widget.priceController.text.trim();
     int? priceMinor;
     if (rawPrice.isNotEmpty) {
-      priceMinor = parseMajorToMinor(rawPrice, widget.currency);
-      if (priceMinor == null) {
-        setState(
-            () => _priceError = s.t('settings.requests.error_price_invalid'));
-        return;
-      }
+      priceMinor = SuggestedAmounts.parse(rawPrice, widget.currency);
       // The tip page refuses such a price, and all songs with it.
-      if (SuggestedAmounts.parse(rawPrice, widget.currency) == null) {
+      if (priceMinor == null) {
         setState(
             () => _priceError = amountRangeError(context, widget.currency));
         return;
