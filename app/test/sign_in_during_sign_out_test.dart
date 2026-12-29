@@ -278,4 +278,17 @@ void main() {
     }
     expect(mixed, isEmpty);
   });
+
+  test('at any step of the end on the tablet of a venue: never a session that '
+      'nobody sees', () async {
+    final mixed = <int>[];
+    for (var step = 0; step < 300; step++) {
+      await start(venue: true);
+      await container.read(venueSessionProvider.notifier).start(_uid);
+      await signInAfter(
+          step, container.read(venueSessionProvider.notifier).endSession);
+      if (signedIn().length > 1) mixed.add(step);
+    }
+    expect(mixed, isEmpty);
+  });
 }

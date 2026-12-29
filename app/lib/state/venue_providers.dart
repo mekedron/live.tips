@@ -246,6 +246,8 @@ class VenueSessionNotifier extends Notifier<VenueSession?> {
     // bands and no sign-out is owed it — the slot goes, and the broom sweeps
     // what is left. It is a no-op after a sign-out that ran.
     await forgetCloudAccountOnDevice(ref, uid, const []);
+    // Nor may a sign-in that came through meanwhile leave its name.
+    await ref.read(authControllerProvider.notifier).endSession(uid);
   }
 }
 

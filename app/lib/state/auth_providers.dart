@@ -1254,7 +1254,8 @@ Future<void> returnKey(Ref ref, String id,
 /// venue path scrubbed it. One teardown, so they cannot drift apart again.
 ///
 /// [unlessBack] is for a caller that has ended the session: a new one means that
-/// the artist signed in again, and the account stays.
+/// the artist signed in again, and the account stays. On a venue's tablet the
+/// account goes all the same, with a session that came during the clean-up.
 Future<void> forgetCloudAccountOnDevice(
   Ref ref,
   String uid,
@@ -1278,6 +1279,10 @@ Future<void> forgetCloudAccountOnDevice(
   // (see AccountsDirectory.withoutAccount) — the device lands on the local
   // profile, exactly as sign-out always did.
   await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+  if (sessions.isAlive(uid) &&
+      ref.read(localStoreProvider).readDeviceKind() == DeviceKind.venue) {
+    await forgetCloudAccountOnDevice(ref, uid, bandIds);
+  }
 }
 
 /// What a consumed redirect turned out to be: the record that was waiting, and
