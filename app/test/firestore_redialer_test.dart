@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
 
+import 'helpers.dart';
+
 /// Records what is asked of Firestore's own switch, and in which order it ends.
 class _SwitchFirestore extends Fake implements FirebaseFirestore {
   _SwitchFirestore([List<String>? log]) : log = log ?? [];
@@ -141,41 +143,96 @@ void main() {
   });
 
   testWidgets(
-      'a connection that is lost again and again is redialed ever more rarely',
+      'a connection that drops again and again is back within 10 s of each '
+      'return', (tester) async {
+    final net = _Net();
+    final took = <int>[];
+    for (var i = 0; i < 8; i++) {
+      // The internet returns right after the loss, so no question fails.
+      net.up = true;
+      final before = net.redials;
+      net.redialer.lost();
+      var seconds = 0;
+      while (net.redials == before && seconds < 120) {
+        await tester.pump(_second);
+        seconds++;
+      }
+      took.add(seconds);
+      net.redialer.back();
+      await tester.pump(_second);
+    }
+    expect(took.first, 3);
+    expect(took, everyElement(lessThanOrEqualTo(10)));
+    net.redialer.dispose();
+  });
+
+  testWidgets('a redial has 5 s to work, also when the connection is lost anew',
       (tester) async {
     final net = _Net()..up = true;
-    // Each redial brings it back for a second, and then it is lost again.
-    Future<void> blink(int seconds) async {
-      for (var s = 0; s < seconds; s++) {
-        final before = net.redials;
-        net.redialer.lost();
-        await tester.pump(_second);
-        if (net.redials > before) {
-          net.redialer.back();
-          await tester.pump(_second);
-        }
-      }
-    }
-
-    await blink(300);
-    expect(net.redials, lessThanOrEqualTo(8));
-
-    // Once it has held for a while, the next outage starts from the beginning.
-    net.redialer.back();
-    await tester.pump(FirestoreRedialer.calm);
-    final then = net.redials;
     net.redialer.lost();
     await tester.pump(FirestoreRedialer.every);
-    expect(net.redials, then + 1);
+    expect(net.redials, 1);
+    net.redialer
+      ..back()
+      ..lost();
+    await tester.pump(FirestoreRedialer.firstPause - _second);
+    expect((net.probes, net.redials), (2, 1));
+    await tester.pump(FirestoreRedialer.every);
+    expect(net.redials, 2);
+    net.redialer.dispose();
+  });
 
-    // So does one in which the server is really away.
-    net.redialer.back();
-    net.up = false;
+  testWidgets('the long pause of one outage does not reach into the next',
+      (tester) async {
+    final net = _Net()..up = true;
     net.redialer.lost();
-    await tester.pump(FirestoreRedialer.firstPause * 2);
+    // Firestore stays away: the last redial is followed by a pause of 40 s.
+    while (net.redials < 4) {
+      await tester.pump(_second);
+    }
+    net.redialer
+      ..back()
+      ..lost();
+    for (var s = 0; s < 10; s++) {
+      await tester.pump(_second);
+    }
+    expect(net.redials, 5);
+    net.redialer.dispose();
+  });
+
+  testWidgets('a warning that is held waits on when the app is left again',
+      (tester) async {
+    final net = _Net();
+    final redialer = net.redialer;
+    var warnings = 0;
+    leaveApp(tester);
+    redialer.lost(() => warnings++);
+    openApp(tester);
+    await tester.pump(_second);
+    leaveApp(tester);
+    await tester.pump(const Duration(minutes: 1));
+    expect(warnings, 0);
+    openApp(tester);
+    await tester.pump(FirestoreRedialer.patience - _second);
+    expect(warnings, 0);
+    await tester.pump(_second);
+    expect(warnings, 1);
+    redialer.dispose();
+  });
+
+  testWidgets('a drop right after a redial does not wait for its pause',
+      (tester) async {
+    final net = _Net()..up = true;
+    net.redialer.lost();
+    for (var s = 0; s < 45; s++) {
+      await tester.pump(_second);
+    }
+    final then = net.redials;
+    net.up = false;
+    await tester.pump(FirestoreRedialer.every);
     net.up = true;
     await tester.pump(FirestoreRedialer.every);
-    expect(net.redials, then + 2);
+    expect(net.redials, then + 1);
     net.redialer.dispose();
   });
 
@@ -189,15 +246,7 @@ void main() {
       await tester.pump(_second);
       if (net.redials > at.length) at.add(s);
     }
-    expect(at, [3, 8, 18, 38, 78, 138, 198]);
-
-    // The next outage starts from the beginning.
-    net.up = false;
-    await tester.pump(const Duration(minutes: 1));
-    net.up = true;
-    await tester.pump(FirestoreRedialer.every);
-    await tester.pump(FirestoreRedialer.firstPause);
-    expect(net.redials, at.length + 2);
+    expect(at, [3, 9, 21, 42, 84, 144, 204]);
     net.redialer.dispose();
   });
 
