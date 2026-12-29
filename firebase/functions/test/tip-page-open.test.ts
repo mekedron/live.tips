@@ -67,6 +67,8 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     tabs: [] as { opener: unknown }[],
     network: "up" as "up" | "down" | "silent",
     timers: [] as (() => void)[],
+    /** How many times the page began to ask every 15 seconds. */
+    intervals: 0,
     turnstileResets: 0,
     clock: 10_000,
     /** Answers arrive, but the page trips over what is in them. */
@@ -98,7 +100,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
         return tab;
       },
     },
-    setInterval: (fn: () => void) => { poll = fn; },
+    setInterval: (fn: () => void) => { poll = fn; world.intervals += 1; },
     setTimeout: (fn: () => void) => world.timers.push(fn), clearTimeout() {},
     fetch: (url: string, init?: { method?: string; body?: string }) => {
       if (init?.body) world.sent.push(JSON.parse(init.body) as Record<string, unknown>);
@@ -309,6 +311,207 @@ describe("an open page follows the artist", () => {
     release();
     await settle();
     expect(p.song("s1")!.textContent).toContain("8\u00a0€");
+  });
+});
+
+describe("song requests that open while the page is open", () => {
+  const closeRequests = () => { jar!.requestsLive!.openUntilMs = 1; };
+  const openRequests = () => { jar!.requestsLive!.openUntilMs = Date.now() + 3_600_000; };
+  /** The fan looks at what is new before the next tap. */
+  const look = (p: Awaited<ReturnType<typeof openPage>>) => { p.world.clock += 1000; };
+  beforeEach(closeRequests);
+
+  it("appear when the fan returns, and a song can be paid for by card", async () => {
+    const p = await openPage();
+    expect([p.text("tab-tip"), p.text("tab-requests")]).toEqual([null, null]);
+    openRequests();
+    jar!.requestsLive!.songs = { s2: { t: 600, c: 2, s: "q" } };
+    await p.comeBack();
+    expect(p.text("tab-requests")).toBe("Song requests");
+    expect(p.step()).toBe("s-tip");
+    look(p);
+    p.click(p.id("tab-requests"));
+    expect(p.step()).toBe("s-songs");
+    expect(p.songs()).toEqual(["s2", "s1"]);
+    expect(p.song("s1")!.textContent).toContain("Request · 5\u00a0€");
+    expect(p.song("s2")!.textContent).toContain("6\u00a0€ · 2 fans");
+    p.chooseSong("s1", 2);
+    p.byCard();
+    expect(p.text("req-continue")).toBe("Pay 10\u00a0€ with card →");
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("and with Revolut, up to the queue the fan sees at the end", async () => {
+    const p = await openPage();
+    openRequests();
+    jar!.requestsLive!.songs = { s1: { t: 500, c: 1, s: "q" } };
+    await p.comeBack();
+    look(p);
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.click(p.reqMethod("revolut"));
+    await p.pay("req-continue");
+    await p.submit();
+    expect(p.world.sent.at(-1)).toMatchObject({ songId: "s1", votes: 1, shownAmountMinor: 500 });
+    expect(p.went).toEqual([expect.stringContaining("amount=500")]);
+    await p.comeBack();
+    expect(p.text("success-queue")).toContain("Wonderwall");
+  });
+
+  it("the page asks every 15 seconds from then on, and starts that once", async () => {
+    const p = await openPage();
+    await p.comeBack();
+    expect(p.world.intervals).toBe(0);
+    openRequests();
+    await p.comeBack();
+    await p.comeBack();
+    await p.poll();
+    closeRequests();
+    await p.poll();
+    openRequests();
+    await p.poll();
+    expect(p.world.intervals).toBe(1);
+  });
+
+  it("open, close and open again", async () => {
+    const p = await openPage();
+    openRequests();
+    await p.comeBack();
+    closeRequests();
+    await p.poll();
+    expect(p.text("tab-requests")).toBeNull();
+    expect(p.text("tip-error")).toBeNull(); // the fan was not looking at the songs
+    openRequests();
+    await p.poll();
+    look(p);
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    closeRequests();
+    await p.poll();
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
+    openRequests();
+    await p.poll();
+    expect(p.text("tip-error")).toBeNull();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.byCard();
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("a page that never had them says and shows nothing about them", async () => {
+    const p = await openPage();
+    await p.comeBack();
+    await p.pay("tip-cta");
+    expect([p.text("tab-tip"), p.text("tab-requests"), p.text("tip-error")]).toEqual([null, null, null]);
+    p.click(p.method("revolut"));
+    await p.pay("tip-cta");
+    await p.submit();
+    await p.comeBack();
+    p.click(p.id("success").querySelector("[data-done]"));
+    expect(p.step()).toBe("s-tip");
+    expect([p.text("tab-tip"), p.text("tab-requests")]).toEqual([null, null]);
+  });
+
+  it("do not disturb a tip that is being filled in", async () => {
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    p.id("f-amount").focus();
+    p.type("f-amount", "8");
+    openRequests();
+    await p.comeBack();
+    expect(p.text("tab-requests")).not.toBeNull();
+    expect([p.step(), p.value("f-amount"), p.text("tip-cta"), p.text("tip-error")])
+      .toEqual(["s-tip", "8", "Tip 8\u00a0€ with Revolut →", null]);
+    expect(p.focused()).toBe(p.id("f-amount"));
+  });
+
+  it("nor its name and message", async () => {
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    p.type("f-amount", "8");
+    await p.pay("tip-cta");
+    p.type("f-name", "Bo");
+    p.type("f-message", "Hi!");
+    p.id("f-message").focus();
+    openRequests();
+    await p.comeBack();
+    expect(p.text("tab-requests")).not.toBeNull();
+    expect([p.step(), p.text("f-title"), p.value("f-name"), p.value("f-message")])
+      .toEqual(["s-details", "Tip 8\u00a0€ with Revolut", "Bo", "Hi!"]);
+    expect(p.focused()).toBe(p.id("f-message"));
+    await p.submit();
+    expect(p.world.sent.at(-1)).toMatchObject({ method: "revolut", amountMinor: 800, name: "Bo", message: "Hi!" });
+    expect(p.world.sent.at(-1)).not.toHaveProperty("songId");
+  });
+
+  it("a tap in the moment the form moves down does nothing", async () => {
+    const p = await openPage();
+    p.type("f-amount", "8");
+    openRequests();
+    await p.comeBack();
+    const asked = p.world.asked;
+    await p.pay("tip-cta", true);
+    p.click(p.method("revolut"));
+    p.click(p.id("f-chips").firstElementChild);
+    expect([p.went, p.world.asked, p.value("f-amount")]).toEqual([[], asked, "8"]);
+    expect(p.text("tip-cta")).toBe("Pay 8\u00a0€ with card →");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=800`]);
+  });
+
+  it("later answers do not block taps, because nothing moves then", async () => {
+    const p = await openPage();
+    openRequests();
+    await p.comeBack();
+    look(p);
+    await p.poll();
+    p.click(p.id("tab-requests"));
+    expect(p.step()).toBe("s-songs");
+  });
+
+  it("a card tip goes on as chosen when they open during its question", async () => {
+    const p = await openPage();
+    p.type("f-amount", "8");
+    openRequests();
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=800`]);
+    expect(p.text("tab-requests")).not.toBeNull();
+    expect(p.text("tip-error")).toBeNull();
+  });
+
+  it("wait behind 'You tipped!' until the fan is done", async () => {
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    await p.pay("tip-cta");
+    await p.submit();
+    openRequests();
+    await p.comeBack();
+    expect(p.text("success-title")).toBe("You tipped!");
+    expect(p.text("tab-requests")).toBeNull();
+    p.click(p.id("success").querySelector("[data-done]"));
+    expect(p.text("tab-requests")).not.toBeNull();
+    p.click(p.id("tab-requests"));
+    expect(p.step()).toBe("s-songs");
+  });
+
+  it("on a page opened with card alone they can be paid by card only", async () => {
+    jar!.profile.methods = { stripeUrl: LINK };
+    const p = await openPage();
+    jar!.profile.methods.revolutUsername = "ana";
+    openRequests();
+    await p.comeBack();
+    look(p);
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    expect(p.reqMethod("revolut")).toBeNull();
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
+    expect(p.world.errors).toEqual([]);
   });
 });
 
