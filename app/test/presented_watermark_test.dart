@@ -82,7 +82,7 @@ class _ReplayingCoordinator implements SessionCoordinator {
   bool get publishesRequests => false;
 
   @override
-  bool get passesOnRequests => false;
+  bool get passesOnTips => false;
 
   @override
   bool get serverComputesRequestTotals => false;

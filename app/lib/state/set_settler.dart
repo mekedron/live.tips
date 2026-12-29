@@ -11,6 +11,7 @@ import '../data/local_store.dart';
 import '../data/relay/relay_client.dart' show CallableInvoker;
 import '../data/stripe/stripe_hook_api.dart' show StripeTipReport;
 import '../data/stripe/stripe_problem.dart';
+import '../domain/app_account.dart';
 import '../domain/stopped_set.dart';
 import '../domain/tip.dart';
 import '../domain/tip_method.dart';
@@ -18,6 +19,7 @@ import 'auth_providers.dart';
 import 'cloud_session_coordinator.dart';
 import 'providers.dart';
 import 'session_coordinator.dart';
+import 'tip_page_closer.dart';
 
 /// Reads the card tips paid since [set] began from Stripe, with the key of the
 /// set's own band. [band] is that band's document as the server has it now.
@@ -34,6 +36,10 @@ typedef StoppedSetCards = Future<List<StripeTipReport>?> Function(
 /// done, so it survives a dead connection, a closed tab and a restart. A
 /// sign-out waits a moment for that ([finish]) and leaves a [StoppedSetNote] of
 /// what is not done. After the next sign-in the set is ended from there.
+///
+/// The band's tip page is a matter of its own, also without an account: it waits
+/// as a [PageToClose] until it takes no more requests. Neither waits for the
+/// other, and the one can be done or given up without the other.
 class SetSettler {
   SetSettler({
     required LocalStore store,
@@ -42,6 +48,7 @@ class SetSettler {
     required CallableInvoker Function(String uid) callFor,
     required StoppedSetCards readCards,
     required Future<void> Function(FirebaseFirestore db) askServer,
+    required TipPageCloser closer,
     void Function()? onChanged,
   })  : _store = store,
         _deviceId = deviceId,
@@ -49,6 +56,7 @@ class SetSettler {
         _callFor = callFor,
         _readCards = readCards,
         _askServer = askServer,
+        _closer = closer,
         _onChanged = onChanged;
 
   final LocalStore _store;
@@ -62,6 +70,7 @@ class SetSettler {
 
   /// Completes when the server answered, and throws when it did not.
   final Future<void> Function(FirebaseFirestore db) _askServer;
+  final TipPageCloser _closer;
   final void Function()? _onChanged;
 
   static const retryEvery = Duration(seconds: 30);
@@ -72,6 +81,16 @@ class SetSettler {
   /// Sets that are finished in the account. Only Stripe is still to be asked.
   final Set<String> _unread = {};
   Future<void>? _reading;
+
+  /// The server closes the requests of a page by itself this long after the last
+  /// word from its set (`REQUESTS_OPEN_MS`).
+  static const _requestsLapse = Duration(hours: 12);
+
+  /// Sets whose stop still speaks to the page itself.
+  final Set<String> _pagesHeld = {};
+
+  /// The pages that are being closed, by set.
+  final Map<String, Future<void>> _closing = {};
 
   /// Accounts that are signing out, and whether their sets may still be worked
   /// on.
@@ -134,6 +153,36 @@ class SetSettler {
     unawaited(run());
   }
 
+  /// Keeps [page], and does nothing with it before [releasePage]. Never throws.
+  Future<void> holdPage(PageToClose page) async {
+    _pagesHeld.add(page.sessionId);
+    try {
+      await _store.savePageToClose(page);
+    } catch (e) {
+      // A full storage.
+      debugPrint('tip page: close not kept: ${e.runtimeType}');
+    }
+  }
+
+  void releasePage(PageToClose page) {
+    if (_pagesHeld.remove(page.sessionId)) unawaited(run());
+  }
+
+  /// The page of [page] is closed.
+  Future<void> closed(PageToClose page) async {
+    _pagesHeld.remove(page.sessionId);
+    if (_store.hasPageToClose(page)) await forgetPage(page.owner, page.bandId);
+  }
+
+  /// A new set speaks to the page of band [bandId]. What was still to be said to
+  /// it must not be said any more.
+  Future<void> forgetPage(String owner, String bandId) =>
+      _store.removePageToClose(owner, bandId);
+
+  Iterable<PageToClose> _pagesOf(String uid) => _store
+      .readPagesToClose()
+      .where((page) => _closer.ownerOf(page) == uid);
+
   /// Finishes the sets of account [uid], which is about to sign out, and waits
   /// for that no longer than [patience]. From then on nothing is asked of its
   /// Firestore, until [left] says that the sign-out is over. Never throws.
@@ -144,7 +193,8 @@ class SetSettler {
         !_disposed &&
         signedIn(uid) &&
         (_store.readStoppedSets().any((set) => set.uid == uid) ||
-            _store.readStoppedSetNotes().any((note) => note.uid == uid));
+            _store.readStoppedSetNotes().any((note) => note.uid == uid) ||
+            _pagesOf(uid).isNotEmpty);
     Future<void> work() async {
       while (waiting()) {
         await run();
@@ -152,8 +202,11 @@ class SetSettler {
         if (!waiting()) return;
         // The connection may come back any moment, and so may the end of a stop
         // that is still under way.
+        final pause = Future<void>.delayed(const Duration(seconds: 1));
         await Future.any([
-          Future<void>.delayed(const Duration(seconds: 1)),
+          pause,
+          for (final closing in _closing.values)
+            closing.then((_) => waiting() ? pause : null),
           for (final set in _store.readStoppedSets())
             if (set.uid == uid) ?_held[set.session.id]?.future,
         ]);
@@ -188,8 +241,47 @@ class SetSettler {
       // On its own: a slow Stripe holds up neither the end of the next set nor
       // the next "Go live".
       unawaited(_readAll());
+      _closePages();
       _plan();
     });
+  }
+
+  /// Whether account [owner] can be worked for. Without one there is always a
+  /// way.
+  bool _reachable(String? owner) =>
+      owner == kLocalAccountId || owner != null && signedIn(owner);
+
+  void _closePages() {
+    if (_disposed) return;
+    for (final page in _store.readPagesToClose()) {
+      if (_pagesHeld.contains(page.sessionId)) continue;
+      _closing[page.sessionId] ??= _closePage(page)
+          .whenComplete(() => _closing.remove(page.sessionId));
+    }
+  }
+
+  /// Never throws.
+  Future<void> _closePage(PageToClose page) async {
+    try {
+      var done = DateTime.now().difference(page.endedAt) >= _requestsLapse;
+      if (!done) {
+        final owner = _closer.ownerOf(page);
+        if (owner == null || !_reachable(owner)) return;
+        final db = owner == kLocalAccountId ? null : _dbFor(owner);
+        bool wanted() =>
+            !_disposed &&
+            _store.hasPageToClose(page) &&
+            (db == null ||
+                _leaving[owner] != false && identical(_dbFor(owner), db));
+        if (!wanted()) return;
+        // As in [_runAll].
+        if (db != null && _leaving.containsKey(owner)) await _askServer(db);
+        done = await _closer.close(page, owner, db, wanted: wanted);
+      }
+      if (done && !_disposed) await closed(page);
+    } catch (e) {
+      debugPrint('tip page not closed yet: ${e.runtimeType}');
+    }
   }
 
   void _plan() {
@@ -198,7 +290,10 @@ class SetSettler {
     if (_disposed) return;
     // A note of an account that is not signed in has nothing to wait for.
     if (_store.readStoppedSets().isNotEmpty ||
-        _store.readStoppedSetNotes().any((note) => signedIn(note.uid))) {
+        _store.readStoppedSetNotes().any((note) => signedIn(note.uid)) ||
+        _store
+            .readPagesToClose()
+            .any((page) => _reachable(_closer.ownerOf(page)))) {
       _retry = Timer(retryEvery, run);
     }
   }
@@ -635,8 +730,11 @@ final setSettlerProvider = Provider<SetSettler>((ref) {
     deviceId: () => ref.read(deviceIdProvider),
     dbFor: (uid) {
       if (!ref.mounted) return null;
-      final own = ref.read(accountSessionsProvider).sessionFor(uid)?.firestore;
-      if (own != null) return own;
+      final session = ref.read(accountSessionsProvider).sessionFor(uid);
+      // When a sign-in has ended by itself, Firestore refuses everything. That
+      // is no answer about the set, which waits for the next sign-in.
+      if (session?.hasEnded ?? false) return null;
+      if (session?.firestore case final own?) return own;
       // An open account without a slot of its own: the legacy session.
       final open = ref.read(authControllerProvider).user?.uid == uid &&
           ref.read(accountsDirectoryProvider).active.id == uid;
@@ -645,6 +743,7 @@ final setSettlerProvider = Provider<SetSettler>((ref) {
     callFor: (uid) => ref.read(accountCallablesProvider)(uid),
     readCards: (set, band) => ref.read(stoppedSetCardsProvider)(set, band),
     askServer: (db) => ref.read(askFirestoreProvider)(db),
+    closer: ref.watch(tipPageCloserProvider),
     onChanged: () {
       if (ref.mounted) ref.read(stoppedSetsProvider.notifier).refresh();
     },

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/countries.dart';
+import '../core/one_tab.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/firestore_redialer.dart';
@@ -2146,9 +2147,15 @@ final jarClaimerFactoryProvider = Provider<JarClaimerFactory>(
 typedef JarRequestsPublisherFactory = JarRequestsPublisher Function(
     {required bool serverComputesTotals});
 
+/// What is on its way to each tip page, by the id of the page.
+final jarRequestsLinesProvider =
+    Provider<JarRequestsLine Function(String jarId)>((ref) {
+  final lines = <String, JarRequestsLine>{};
+  return (jarId) => lines[jarId] ??= JarRequestsLine();
+});
+
 final jarRequestsPublisherFactoryProvider =
     Provider<JarRequestsPublisherFactory>((ref) {
-  final lines = <String, JarRequestsLine>{};
   return ({required serverComputesTotals}) {
     final app = ref.read(appStateProvider);
     final client = ref.read(relayClientProvider);
@@ -2173,7 +2180,13 @@ final jarRequestsPublisherFactoryProvider =
               return whereSetIs(db, uid, id, deviceId: deviceId);
             }
           : null,
-      line: lines[app.relayJar?.jarId ?? ''] ??= JarRequestsLine(),
+      onWindow: () {
+        if (!app.demo && ref.mounted) {
+          ref.read(setSettlerProvider).forgetPage(
+              serverComputesTotals ? uid ?? '' : kLocalAccountId, app.accountId);
+        }
+      },
+      line: ref.read(jarRequestsLinesProvider)(app.relayJar?.jarId ?? ''),
     );
   };
 });
@@ -2202,6 +2215,10 @@ Future<SetInAccount> whereSetIs(
 /// disagree; the default persists once in prefs.
 final deviceIdProvider =
     Provider<String>((ref) => ref.watch(localStoreProvider).deviceId());
+
+/// Tells the tabs of a browser apart, which [deviceIdProvider] cannot. A seam: a
+/// test has no browser.
+final oneTabProvider = Provider<OneTab Function(String name)>((ref) => oneTab);
 
 /// Builds the coordination/transport layer for one session — a seam
 /// mirroring [tipSourceFactoryProvider] so tests can hand in a fake. The
@@ -2247,6 +2264,7 @@ final sessionCoordinatorFactoryProvider =
           events: events,
           settler: ref.read(setSettlerProvider),
           redialer: ref.read(firestoreRedialerFactoryProvider)(db),
+          openTab: ref.read(oneTabProvider),
           handOver: app.stripeMoved
               ? (tips) => StripeHookApi(ref.read(accountCallablesProvider)(uid))
                   .catchUp(app.accountId, tips)

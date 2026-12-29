@@ -108,7 +108,7 @@ void main() {
       jar: _jar,
       secret: 'sec_1',
     );
-    publisher.onStop();
+    publisher.onStop(session());
     await settle();
 
     expect(backend.calls, hasLength(1));
@@ -116,7 +116,7 @@ void main() {
     expect(backend.calls.single.args.containsKey('queue'), isFalse);
 
     publisher.onQueueChanged(session());
-    publisher.onStop();
+    publisher.onStop(session());
     await settle();
     expect(backend.calls, hasLength(1), reason: 'disposed — silent for good');
   });
@@ -194,7 +194,7 @@ void main() {
   test('server totals: onStop still sends {open:false} alone', () async {
     final backend = FakeCallables();
     final publisher = serverTotalsPublisher(backend);
-    publisher.onStop();
+    publisher.onStop(session());
     await settle();
 
     expect(backend.calls, hasLength(1));
@@ -214,7 +214,7 @@ void main() {
 
     publisher.onQueueChanged(session());
     publisher.onOpenChanged(session());
-    publisher.onStop();
+    publisher.onStop(session());
     await settle();
     expect(backend.calls, isEmpty);
   });

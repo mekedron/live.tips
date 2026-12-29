@@ -403,7 +403,7 @@ class _FakeCoordinator implements SessionCoordinator {
   bool get publishesRequests => true;
 
   @override
-  bool get passesOnRequests => true;
+  bool get passesOnTips => true;
 
   @override
   bool get serverComputesRequestTotals => false;
@@ -435,5 +435,8 @@ class _RecordingPublisher extends JarRequestsPublisher {
       events.add('open:${session.requestsOpen}');
 
   @override
-  void onStop() => events.add('stop');
+  Future<bool> onStop(LiveSession session) async {
+    events.add('stop');
+    return true;
+  }
 }

@@ -72,7 +72,10 @@ class RecordingPublisher extends JarRequestsPublisher {
   }
 
   @override
-  void onStop() => events.add('stop');
+  Future<bool> onStop(LiveSession session) async {
+    events.add('stop');
+    return true;
+  }
 }
 
 void main() {
