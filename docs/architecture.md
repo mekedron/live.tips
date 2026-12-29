@@ -466,6 +466,24 @@ A set starts, runs and stops without the server, and is put right when it is bac
 - **History** shows an ended set from its list only. A set without an end is read from its `tips`
   collection. `settleSet` keeps the list complete.
 
+### Leaving an account
+
+On iPhone and Android, Firestore keeps a copy of what it read in the app's files, one per account,
+with fans' names in it. The web keeps none.
+
+- **A sign-out** waits up to 5 s for changes the server does not have yet. Then
+  `AccountSessions.remove` stops that account's Firestore, ends the session, deletes the copy and
+  closes its Firebase app. A deleted or revoked account goes the same way without the wait. The
+  artist may open another account during the wait: the sign-out ends the account it was started for.
+- **What could not be deleted** stays on a list in the device's storage. It never holds up the
+  sign-out, and `clearLeftCopies` tries again at the next start. A device without that list has
+  never cleared anything, so its first start clears every copy that no signed-in account uses.
+- **A session that fails to open at the start** has not ended. It keeps its slot and its copy, with
+  the changes the server does not have, and the next start tries again. The copy goes when the
+  artist signs in to that account anew, or removes it.
+- **The default app** also carries guest tips. Stopping its Firestore ends listeners without a word,
+  so a tip feed that is open listens again (`defaultCleared`).
+
 ## Devices, revocation, and adding one by QR
 
 Settings → Security lists the account's devices (`users/{uid}/devices/{deviceId}`).
@@ -651,7 +669,13 @@ go-live and syncs across devices like the goal), and each tip is attributed
 at receipt (`JarTipAttribution`: capacity-relative fill delta, absolute
 fill after, rollovers, plus a goal-relative delta for HUD "big tip"
 treatments) — the renderer only choreographs what it is told, so a WebView
-crash can never lose or invent a cent. All HUD text (session total, goal
+crash can never lose or invent a cent. A vessel's size is a number of
+euros, and `likeEuros` turns it into the set's currency with the usual small tip
+as the measure: a beer mug holds 100 euros, 40,000 forint or 10,000 yen. A
+running set keeps the size it has until the vessel, its amount or the goal under
+"Auto" changes, so a set that an older app started is not counted anew. A device that joins or resumes a set
+compares the size in the account (`isOlderSize`), not its own copy, which can be
+out of date. All HUD text (session total, goal
 progress, trophy line) is native Flutter on top of the WebView.
 
 Runtime resilience lives in `stage_resolver.dart` + `web_stage.dart`: a

@@ -32,6 +32,24 @@ import 'stage/stage_hud.dart';
 import 'stage/stage_resolver.dart';
 import 'stage/stage_types.dart';
 
+Route<void>? _stageRoute;
+LiveSession? _stageOpenedFor;
+
+/// Opens the stage of [set], and never a second one on top of it. "Return to
+/// session" is there while a start, a resume or a join still waits for the
+/// server, so the stage may be open already when that ends.
+///
+/// Only [returning] opens it again for a set whose stage the artist has left.
+void openLiveStage(NavigatorState navigator, LiveSession set,
+    {bool returning = false}) {
+  if (_stageRoute?.isActive ?? false) return;
+  if (!returning && identical(set, _stageOpenedFor)) return;
+  _stageOpenedFor = set;
+  final route = _stageRoute =
+      MaterialPageRoute<void>(builder: (_) => const LiveScreen());
+  unawaited(navigator.push(route));
+}
+
 /// The stage screen: the jar fills full-bleed, glass controls float on top —
 /// big total, goal progress, live tip feed, celebration. Designed to be
 /// readable from a distance on a dark stage, to keep the screen awake, and

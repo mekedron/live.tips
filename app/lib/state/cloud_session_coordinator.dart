@@ -656,10 +656,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
   static int? _sizeToSend(
       Map<String, dynamic> fields, Map<String, dynamic> data) {
     final wanted = fields['capacityMinor'];
-    if (wanted is! int Function(int)) return wanted as int?;
+    if (wanted is! SizeInSet) return wanted as int?;
     final goal =
         ((fields['goalMinor'] ?? data['goalMinor']) as num?)?.toInt() ?? 0;
-    final size = goal > 0 ? wanted(goal) : 0;
+    final stored = (data['capacityMinor'] as num?)?.toInt();
+    final size = goal > 0 ? wanted(goal, stored) : 0;
     return size > 0 ? size : null;
   }
 
@@ -1119,7 +1120,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   }
 
   @override
-  void matchCapacity(int Function(int goalMinor) sizeFor) {
+  void matchCapacity(SizeInSet sizeFor) {
     _send({'capacityMinor': sizeFor});
   }
 
