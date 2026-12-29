@@ -367,7 +367,6 @@
   "settings.main.delete_body_cloud": "Dit verwijdert {name} uit je account ({account}) — hier en op elk ander apparaat waarop je inlogt. De betaalsleutels, instellingen, fooiengeschiedenis, fooienpagina en meldingen ervan zijn voorgoed weg. De fooienpagina en de meldingen verdwijnen kort na de rest. Dit kan niet ongedaan worden gemaakt.",
   "settings.main.delete_body_in_account": "{name} staat ook in je account en blijft daar. Dit verwijdert de kopie op dit apparaat, met de fooiengeschiedenis en de Stripe-koppeling ervan. Misschien moet je Stripe in je account opnieuw koppelen. Dit kan niet ongedaan worden gemaakt.",
   "settings.main.delete_body_in_account_page": " De live.tips-pagina werkt dan niet meer, ook niet voor de kopie in je account.",
-  "settings.main.delete_profile_subtitle_in_account": "Verwijdert het van dit apparaat. Het staat ook in je account",
   "settings.main.demo_header": "Account",
   "settings.main.demo_mode": "Demomodus",
   "settings.main.demo_no_stripe": "Geen Stripe-account gekoppeld",

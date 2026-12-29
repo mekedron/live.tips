@@ -367,7 +367,6 @@
   "settings.main.delete_body_cloud": "Esto elimina {name} de tu cuenta ({account}), aquí y en todos los demás dispositivos en los que inicies sesión. Sus claves de pago, ajustes, historial de propinas, página de propinas y notificaciones desaparecen para siempre. La página de propinas y las notificaciones se borran poco después que el resto. Esta acción no se puede deshacer.",
   "settings.main.delete_body_in_account": "{name} también está en tu cuenta y se queda ahí. Esto elimina la copia de este dispositivo, con su historial de propinas y su conexión con Stripe. Puede que tengas que volver a conectar Stripe en tu cuenta. Esta acción no se puede deshacer.",
   "settings.main.delete_body_in_account_page": " La página de live.tips deja de funcionar, también para la copia de tu cuenta.",
-  "settings.main.delete_profile_subtitle_in_account": "Lo elimina de este dispositivo. También está en tu cuenta",
   "settings.main.demo_header": "Cuenta",
   "settings.main.demo_mode": "Modo demo",
   "settings.main.demo_no_stripe": "No hay ninguna cuenta de Stripe conectada",

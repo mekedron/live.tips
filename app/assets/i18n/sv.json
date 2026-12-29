@@ -367,7 +367,6 @@
   "settings.main.delete_body_cloud": "Detta raderar {name} från ditt konto ({account}) — här och på alla andra enheter du loggar in på. Dess betalningsnycklar, inställningar, dricks-historik, drickssida och notiser försvinner för gott. Drickssidan och notiserna försvinner strax efter resten. Detta går inte att ångra.",
   "settings.main.delete_body_in_account": "{name} finns också i ditt konto och blir kvar där. Detta raderar kopian på den här enheten, med dess dricks-historik och Stripe-koppling. Du kan behöva koppla Stripe igen i ditt konto. Detta går inte att ångra.",
   "settings.main.delete_body_in_account_page": " live.tips-sidan slutar fungera, även för kopian i ditt konto.",
-  "settings.main.delete_profile_subtitle_in_account": "Raderar den från den här enheten. Den finns också i ditt konto",
   "settings.main.demo_header": "Konto",
   "settings.main.demo_mode": "Demoläge",
   "settings.main.demo_no_stripe": "Inget Stripe-konto kopplat",

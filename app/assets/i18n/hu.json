@@ -353,7 +353,6 @@
   "settings.main.delete_body_cloud": "Ez törli a(z) {name} profilt a fiókodból ({account}) — itt és minden más készüléken, amelyen bejelentkezel. A fizetési kulcsai, a beállításai, a borravaló-előzményei, a borravalóoldala és az értesítései végleg eltűnnek. A borravalóoldal és az értesítések röviddel a többi után törlődnek. Ez a művelet nem vonható vissza.",
   "settings.main.delete_body_in_account": "{name} a fiókodban is megvan, és ott meg is marad. Ez az ezen a készüléken lévő másolatot törli, a borravaló-előzményeivel és a Stripe-kapcsolatával együtt. Lehet, hogy a fiókodban újra csatlakoztatnod kell a Stripe-ot. Ez a művelet nem vonható vissza.",
   "settings.main.delete_body_in_account_page": " A live.tips-oldal nem működik tovább, a fiókodban lévő másolatnál sem.",
-  "settings.main.delete_profile_subtitle_in_account": "Törli erről a készülékről. A fiókodban is megvan",
   "settings.main.demo_header": "Fiók",
   "settings.main.demo_mode": "Demó mód",
   "settings.main.demo_no_stripe": "Nincs csatlakoztatott Stripe-fiók",

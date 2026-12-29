@@ -367,7 +367,6 @@
   "settings.main.delete_body_cloud": "Das löscht {name} aus deinem Konto ({account}) — hier und auf jedem anderen Gerät, auf dem du dich anmeldest. Zahlungsschlüssel, Einstellungen, Trinkgeld-Verlauf, Trinkgeldseite und Benachrichtigungen sind endgültig weg. Die Trinkgeldseite und die Benachrichtigungen verschwinden kurz nach dem Rest. Das kann nicht rückgängig gemacht werden.",
   "settings.main.delete_body_in_account": "{name} ist auch in deinem Konto und bleibt dort. Das löscht die Kopie auf diesem Gerät mit ihrem Trinkgeld-Verlauf und ihrer Stripe-Verbindung. In deinem Konto musst du Stripe vielleicht neu verbinden. Das kann nicht rückgängig gemacht werden.",
   "settings.main.delete_body_in_account_page": " Die live.tips-Seite funktioniert dann nicht mehr, auch nicht für die Kopie in deinem Konto.",
-  "settings.main.delete_profile_subtitle_in_account": "Löscht es von diesem Gerät. Es ist auch in deinem Konto",
   "settings.main.demo_header": "Konto",
   "settings.main.demo_mode": "Demo-Modus",
   "settings.main.demo_no_stripe": "Kein Stripe-Konto verbunden",

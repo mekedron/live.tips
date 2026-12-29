@@ -891,7 +891,7 @@ class LocalStore {
 
   /// Whether an account may have band [bandId] of the profile without one, too:
   /// an upload that was cut off leaves it with both. The account may have only a
-  /// part of it, or nothing yet ([accountKeeps]).
+  /// part of it, or nothing yet ([accountsThatTookAll]).
   bool accountHasToo(String bandId) =>
       (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
       (readProfileSave()?.sent.contains(bandId) ?? false) ||
@@ -900,12 +900,21 @@ class LocalStore {
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
 
-  /// Whether an account is known to have all of band [bandId] of the profile
-  /// without one: an upload took the whole band, and no tip has come to the
-  /// history here since.
-  bool accountKeeps(String bandId) =>
-      !_prefs.containsKey(accountKey(kActiveSessionBase, bandId)) &&
-      _inAccounts(bandId).containsValue(historyMark(bandId));
+  /// The accounts that took all of band [bandId] of the profile without one:
+  /// an upload took the whole band, and no tip has come to the history here
+  /// since. The band can be gone from there by now, so nobody may promise a
+  /// copy because of this note alone.
+  List<String> accountsThatTookAll(String bandId) {
+    if (_prefs.containsKey(accountKey(kActiveSessionBase, bandId))) {
+      return const [];
+    }
+    final now = historyMark(bandId);
+    return [
+      for (final MapEntry(key: uid, value: took)
+          in _inAccounts(bandId).entries)
+        if (took == now) uid,
+    ];
+  }
 
   /// Changes with every change of the band's history on this device.
   String historyMark(String bandId) => sha256

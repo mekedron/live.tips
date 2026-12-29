@@ -353,7 +353,6 @@
   "settings.main.delete_body_cloud": "Cela supprime {name} de votre compte ({account}) — ici et sur tous les autres appareils où vous vous connectez. Ses clés de paiement, ses réglages, son historique de pourboires, sa page de pourboires et ses notifications disparaissent définitivement. La page de pourboires et les notifications disparaissent peu après le reste. Cette action est irréversible.",
   "settings.main.delete_body_in_account": "{name} est aussi dans votre compte et y reste. Cela supprime la copie sur cet appareil, avec son historique de pourboires et sa connexion à Stripe. Vous devrez peut-être reconnecter Stripe dans votre compte. Cette action est irréversible.",
   "settings.main.delete_body_in_account_page": " La page live.tips cesse de fonctionner, aussi pour la copie dans votre compte.",
-  "settings.main.delete_profile_subtitle_in_account": "Le supprime de cet appareil. Il est aussi dans votre compte",
   "settings.main.demo_header": "Compte",
   "settings.main.demo_mode": "Mode démo",
   "settings.main.demo_no_stripe": "Aucun compte Stripe connecté",

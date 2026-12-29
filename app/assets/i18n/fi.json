@@ -353,7 +353,6 @@
   "settings.main.delete_body_cloud": "Tämä poistaa profiilin {name} tililtäsi ({account}) — täältä ja kaikilta muilta laitteilta, joilla kirjaudut sisään. Sen maksuavaimet, asetukset, tippihistoria, tippisivu ja ilmoitukset häviävät lopullisesti. Tippisivu ja ilmoitukset poistuvat pian muiden jälkeen. Tätä ei voi kumota.",
   "settings.main.delete_body_in_account": "{name} on myös tililläsi ja pysyy siellä. Tämä poistaa tällä laitteella olevan kopion, sen tippihistorian ja Stripe-yhteyden. Voit joutua yhdistämään Stripen tililläsi uudelleen. Tätä ei voi kumota.",
   "settings.main.delete_body_in_account_page": " live.tips-sivu lakkaa toimimasta, myös tililläsi olevalta kopiolta.",
-  "settings.main.delete_profile_subtitle_in_account": "Poistaa sen tältä laitteelta. Se on myös tililläsi",
   "settings.main.demo_header": "Tili",
   "settings.main.demo_mode": "Demotila",
   "settings.main.demo_no_stripe": "Ei yhdistettyä Stripe-tiliä",

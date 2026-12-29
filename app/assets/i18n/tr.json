@@ -367,7 +367,6 @@
   "settings.main.delete_body_cloud": "Bu işlem {name} profilini hesabından ({account}) siler — burada ve oturum açtığın diğer tüm cihazlarda. Ödeme anahtarları, ayarları, bahşiş geçmişi, bahşiş sayfası ve bildirimleri kalıcı olarak silinir. Bahşiş sayfası ve bildirimler diğerlerinden kısa süre sonra silinir. Bu işlem geri alınamaz.",
   "settings.main.delete_body_in_account": "{name} hesabında da var ve orada kalır. Bu işlem, bu cihazdaki kopyayı bahşiş geçmişi ve Stripe bağlantısıyla birlikte siler. Hesabında Stripe'ı yeniden bağlaman gerekebilir. Bu işlem geri alınamaz.",
   "settings.main.delete_body_in_account_page": " live.tips sayfası, hesabındaki kopya için de çalışmaz hale gelir.",
-  "settings.main.delete_profile_subtitle_in_account": "Bu cihazdan siler. Hesabında da var",
   "settings.main.demo_header": "Hesap",
   "settings.main.demo_mode": "Demo modu",
   "settings.main.demo_no_stripe": "Bağlı Stripe hesabı yok",

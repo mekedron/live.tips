@@ -367,7 +367,6 @@
   "settings.main.delete_body_cloud": "To usunie {name} z Twojego konta ({account}) — tutaj i na każdym innym urządzeniu, na którym się logujesz. Klucze płatności, ustawienia, historia napiwków, strona napiwków i powiadomienia znikną na zawsze. Strona napiwków i powiadomienia znikną krótko po pozostałych danych. Tego nie można cofnąć.",
   "settings.main.delete_body_in_account": "{name} jest też na Twoim koncie i tam zostanie. To usunie kopię na tym urządzeniu wraz z jej historią napiwków i połączeniem ze Stripe. Na koncie może być konieczne ponowne połączenie ze Stripe. Tego nie można cofnąć.",
   "settings.main.delete_body_in_account_page": " Strona live.tips przestanie działać, także dla kopii na Twoim koncie.",
-  "settings.main.delete_profile_subtitle_in_account": "Usuwa go z tego urządzenia. Jest też na Twoim koncie",
   "settings.main.demo_header": "Konto",
   "settings.main.demo_mode": "Tryb demo",
   "settings.main.demo_no_stripe": "Brak podłączonego konta Stripe",

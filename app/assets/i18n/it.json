@@ -353,7 +353,6 @@
   "settings.main.delete_body_cloud": "Questo cancella {name} dal tuo account ({account}) — qui e su ogni altro dispositivo da cui accedi. Le sue chiavi di pagamento, le impostazioni, la cronologia delle mance, la pagina delle mance e le notifiche spariscono per sempre. La pagina delle mance e le notifiche spariscono poco dopo il resto. L'operazione non può essere annullata.",
   "settings.main.delete_body_in_account": "{name} è anche nel tuo account e lì rimane. Questo cancella la copia su questo dispositivo, con la sua cronologia delle mance e il suo collegamento a Stripe. Nel tuo account potresti dover ricollegare Stripe. L'operazione non può essere annullata.",
   "settings.main.delete_body_in_account_page": " La pagina live.tips smette di funzionare, anche per la copia nel tuo account.",
-  "settings.main.delete_profile_subtitle_in_account": "Lo cancella da questo dispositivo. È anche nel tuo account",
   "settings.main.demo_header": "Account",
   "settings.main.demo_mode": "Modalità demo",
   "settings.main.demo_no_stripe": "Nessun account Stripe collegato",

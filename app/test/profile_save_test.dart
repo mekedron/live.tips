@@ -325,6 +325,13 @@ Future<void> _close(WidgetTester tester, _App app) async {
   await tester.pump(const Duration(seconds: 15));
 }
 
+/// The profile goes only after the artist has typed the word.
+void _expectToType(WidgetTester tester) => expect(
+    tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Delete'))
+        .onPressed,
+    isNull);
+
 void _expectOnPhone(_App app) {
   expect(app.container.read(accountsDirectoryProvider).active.isLocal, isTrue);
   expect(app.container.read(appStateProvider).accountId, _luna);
@@ -756,10 +763,14 @@ void main() {
     testWidgets('a profile deleted there stays on this phone, and only here',
         (tester) async {
       final app = await cutOff(tester);
+      // From an earlier "Move profiles" that was cut off.
+      await app.local.noteInAccount(_uid, _luna,
+          history: app.local.historyMark(_luna));
       await app.cloud.inner.doc('users/$_uid/bands/$_luna').delete();
       app.cloud.brokenAfter = null;
       await _wait(tester, 12);
       _expectOnPhone(app);
+      expect(app.local.accountsThatTookAll(_luna), isEmpty);
       expect(await app.cloud.bands(), isEmpty);
       expect(app.local.readProfileSave(), isNull);
 
@@ -859,8 +870,9 @@ void main() {
         (tester) async {
       final app = await details(tester, deletedThere: true);
       expect(app.local.readSentProfile(_luna), isNotNull);
-      expect(app.local.accountKeeps(_luna), isTrue, reason: 'the old note');
-      expect(find.widgetWithText(FilledButton, 'Delete'), findsOneWidget);
+      expect(app.local.accountsThatTookAll(_luna), [_uid],
+          reason: 'the old note');
+      _expectToType(tester);
       expect(find.textContaining('is in your account, too'), findsNothing);
       expect(find.textContaining('there is no other copy'), findsOneWidget);
       await _close(tester, app);
@@ -875,9 +887,55 @@ void main() {
       await _saved(app.cloud, 'band_other', 'Other');
       await _save(tester);
       expect(app.local.readSentProfile(_luna), isNull);
-      expect(app.local.accountKeeps(_luna), isFalse);
+      expect(app.local.accountsThatTookAll(_luna), isEmpty);
       await _close(tester, app);
     });
+
+    // Only the note of an earlier "Move profiles" that was cut off.
+    for (final (what, exists, signedIn, broken, says, types) in [
+      ('has it', true, true, false, 'is in your account, too', false),
+      ('has lost it', false, true, false, 'there is no other copy', true),
+      ('does not answer', true, true, true, 'We cannot check', true),
+      ('is signed out', true, false, false, 'We cannot check', true),
+    ]) {
+      testWidgets('an old note, and the account $what', (tester) async {
+        final cloud = _Cloud();
+        if (exists) await _saved(cloud, _luna, 'Luna Ray');
+        final local = await _phone();
+        await local.noteInAccount(_uid, _luna,
+            history: local.historyMark(_luna));
+        final auth = FakeAuthService(nextUser: _casey);
+        if (signedIn) auth.user = auth.nextUser;
+        final app = await _start(tester,
+            local: local,
+            cloud: cloud,
+            auth: auth,
+            size: const Size(800, 2400),
+            textScale: 0.6);
+        if (broken) cloud.broken = _error('unavailable');
+        unawaited(tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .push(MaterialPageRoute<void>(
+                builder: (_) => const AccountDetailsScreen())));
+        await _wait(tester);
+        expect(find.textContaining('on this device only'), findsNothing);
+        await _tap(tester, 'Delete this profile');
+        for (final text in [
+          'is in your account, too, and stays there',
+          'there is no other copy',
+          'We cannot check',
+        ]) {
+          expect(find.textContaining(text),
+              text.startsWith(says) ? findsOneWidget : findsNothing);
+        }
+        if (types) {
+          _expectToType(tester);
+        } else {
+          expect(find.byType(TextField).hitTestable(), findsNothing);
+        }
+        await _close(tester, app);
+      });
+    }
 
     testWidgets('without the internet nothing is deleted', (tester) async {
       final app = await details(tester, broken: _error('unavailable'));

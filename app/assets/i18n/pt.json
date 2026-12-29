@@ -367,7 +367,6 @@
   "settings.main.delete_body_cloud": "Isto elimina {name} da tua conta ({account}) — aqui e em todos os outros dispositivos em que inicies sessão. As suas chaves de pagamento, definições, histórico de gorjetas, página de gorjetas e notificações desaparecem de vez. A página de gorjetas e as notificações são eliminadas pouco depois do resto. Esta ação não pode ser anulada.",
   "settings.main.delete_body_in_account": "{name} também está na tua conta e continua lá. Isto elimina a cópia neste dispositivo, com o seu histórico de gorjetas e a sua ligação ao Stripe. Na tua conta, talvez tenhas de voltar a ligar o Stripe. Esta ação não pode ser anulada.",
   "settings.main.delete_body_in_account_page": " A página live.tips deixa de funcionar, também para a cópia na tua conta.",
-  "settings.main.delete_profile_subtitle_in_account": "Elimina-o deste dispositivo. Também está na tua conta",
   "settings.main.demo_header": "Conta",
   "settings.main.demo_mode": "Modo de demonstração",
   "settings.main.demo_no_stripe": "Nenhuma conta Stripe ligada",

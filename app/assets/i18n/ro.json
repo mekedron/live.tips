@@ -353,7 +353,6 @@
   "settings.main.delete_body_cloud": "Aceasta șterge {name} din contul tău ({account}) — aici și pe orice alt dispozitiv pe care te autentifici. Cheile de plată, setările, istoricul bacșișurilor, pagina de bacșiș și notificările dispar definitiv. Pagina de bacșiș și notificările dispar la scurt timp după restul. Acțiunea nu poate fi anulată.",
   "settings.main.delete_body_in_account": "{name} este și în contul tău și rămâne acolo. Aceasta șterge copia de pe acest dispozitiv, cu istoricul bacșișurilor și conexiunea ei cu Stripe. În contul tău s-ar putea să trebuiască să conectezi din nou Stripe. Acțiunea nu poate fi anulată.",
   "settings.main.delete_body_in_account_page": " Pagina live.tips nu va mai funcționa, nici pentru copia din contul tău.",
-  "settings.main.delete_profile_subtitle_in_account": "Îl șterge de pe acest dispozitiv. Este și în contul tău",
   "settings.main.demo_header": "Cont",
   "settings.main.demo_mode": "Mod demo",
   "settings.main.demo_no_stripe": "Niciun cont Stripe conectat",

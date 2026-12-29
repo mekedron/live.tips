@@ -367,7 +367,6 @@
   "settings.main.delete_body_cloud": "Tímto smažeš {name} ze svého účtu ({account}) — tady i na všech ostatních zařízeních, kde se přihlašuješ. Platební klíče, nastavení, historie spropitného, stránka se spropitným a oznámení budou navždy pryč. Stránka se spropitným a oznámení zmizí krátce po ostatním. Nejde to vrátit zpět.",
   "settings.main.delete_body_in_account": "{name} máš i ve svém účtu a tam zůstane. Tímto smažeš kopii na tomto zařízení i s její historií spropitného a propojením se Stripe. V účtu možná budeš muset Stripe připojit znovu. Nejde to vrátit zpět.",
   "settings.main.delete_body_in_account_page": " Stránka live.tips přestane fungovat, a to i pro kopii v tvém účtu.",
-  "settings.main.delete_profile_subtitle_in_account": "Smaže ho z tohoto zařízení. Máš ho i ve svém účtu",
   "settings.main.demo_header": "Účet",
   "settings.main.demo_mode": "Demo režim",
   "settings.main.demo_no_stripe": "Žádný Stripe účet není připojen",
