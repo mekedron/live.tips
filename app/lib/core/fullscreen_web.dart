@@ -14,8 +14,15 @@ import 'package:web/web.dart' as web;
 /// Real Fullscreen API support — true on desktop, Android and iPad, but
 /// **false on iPhone Safari**, which has simply never implemented it (an
 /// Apple/WebKit limitation we can't polyfill). `fullscreenEnabled` is the
-/// honest feature-detect.
-bool get fullscreenSupported => web.document.fullscreenEnabled;
+/// honest feature-detect. `package:web` types it as a plain `bool`, but on
+/// iPhone Safari the property is missing, and a debug build throws on that, so
+/// it is read as nullable here.
+bool get fullscreenSupported =>
+    _FullscreenDocument(web.document).fullscreenEnabled ?? false;
+
+extension type _FullscreenDocument(JSObject _) implements JSObject {
+  external bool? get fullscreenEnabled;
+}
 
 /// iPhone can't truly go fullscreen — but an installed PWA ("Add to Home
 /// Screen") launches chrome-free, so there we surface that hint instead of a
