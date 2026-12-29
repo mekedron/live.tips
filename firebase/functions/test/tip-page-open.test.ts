@@ -151,7 +151,17 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
       visible = "visible"; document.dispatchEvent(new Event("visibilitychange"));
       await settle();
     },
-    fromBfcache: async () => { onWindow["pageshow"]!({ persisted: true }); await settle(); },
+    /** Leaves for another page and goes back. Like Safari on iOS 26.5: right after
+     * pageshow it empties the fields with autocomplete="off", unless their
+     * value attribute has a text. */
+    fromBfcache: async () => {
+      onWindow["pagehide"]?.({ persisted: true });
+      onWindow["pageshow"]!({ persisted: true });
+      document.querySelectorAll<HTMLInputElement>('input[autocomplete="off"]').forEach((field) => {
+        if (!field.defaultValue) field.value = "";
+      });
+      await settle();
+    },
     /** A fan who has read what the page says, unless [hasty]. */
     pay: async (button: string, hasty = false) => {
       if (!hasty) world.clock += 1000;
@@ -562,6 +572,55 @@ describe("the payment method of a song and the one of a tip", () => {
     p.click(p.id("tab-tip"));
     expect(p.text("tip-error")).toBe("Card is no longer available here. Check how you pay before you continue.");
     expect(p.text("tip-cta")).toBe("Tip 5\u00a0€ with Revolut →");
+  });
+});
+
+describe("the fan goes back to the page in Safari", () => {
+  it("from Stripe: the amount is still there, and the next tap sends it again", async () => {
+    plain();
+    const p = await openPage();
+    p.type("f-amount", "8");
+    for (const amount of ["8", "12"]) {
+      p.type("f-amount", amount);
+      await p.pay("tip-cta");
+      await p.fromBfcache();
+      expect([p.value("f-amount"), p.text("tip-cta")]).toEqual([amount, `Pay ${amount}\u00a0€ with card →`]);
+    }
+    await p.pay("tip-cta");
+    expect(p.went.at(-1)).toBe(`same tab: ${LINK}?prefilled_amount=1200`);
+  });
+
+  it("an amount the fan emptied stays empty", async () => {
+    plain();
+    const p = await openPage();
+    await p.fromBfcache();
+    p.type("f-amount", "");
+    await p.fromBfcache();
+    expect([p.value("f-amount"), p.text("tip-cta")]).toEqual(["", "Pay with card →"]);
+  });
+
+  it("from Revolut: the amount and the name are still there", async () => {
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    p.type("f-amount", "8");
+    await p.pay("tip-cta");
+    p.type("f-name", "Bo");
+    await p.submit();
+    await p.fromBfcache();
+    expect([p.value("f-amount"), p.value("f-name")]).toEqual(["8", "Bo"]);
+  });
+
+  it("from the card page of a song: the search and the list it filtered still fit", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.type("req-search", "wonder");
+    p.chooseSong("s1");
+    p.byCard();
+    await p.pay("req-continue");
+    await p.fromBfcache();
+    p.click(p.id("prog-back"));
+    expect(p.value("req-search")).toBe("wonder");
+    expect(p.song("s2")!.closest("[hidden]")).not.toBeNull();
   });
 });
 

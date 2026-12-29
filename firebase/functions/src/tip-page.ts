@@ -945,6 +945,11 @@ const INLINE_SCRIPT = `(function () {
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') refresh();
   });
+  // Safari empties a field with autocomplete="off" when the fan comes back, just
+  // after pageshow. It leaves a field alone whose value attribute has a text.
+  window.addEventListener('pagehide', function () {
+    each(main.querySelectorAll('input[autocomplete="off"]'), function (el) { el.defaultValue = el.value; });
+  });
   // Back from Stripe: some browsers bring the old page back as it was.
   window.addEventListener('pageshow', function (ev) { if (ev.persisted) refresh(); });
 
