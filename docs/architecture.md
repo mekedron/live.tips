@@ -487,10 +487,29 @@ A set starts, runs and stops without the server, and is put right when it is bac
 On iPhone and Android, Firestore keeps a copy of what it read in the app's files, one per account,
 with fans' names in it. The web keeps none.
 
-- **A sign-out** waits up to 5 s for changes the server does not have yet. Then
+- **A sign-out** waits up to 5 s for changes the server does not have yet, and in the same 5 s
+  `SetSettler.finish` finishes the sets that were stopped here. Then
   `AccountSessions.remove` stops that account's Firestore, ends the session, deletes the copy and
   closes its Firebase app. A deleted or revoked account goes the same way without the wait. The
   artist may open another account during the wait: the sign-out ends the account it was started for.
+- **Fans' names go first.** The app deletes its own records of the account's sets, and writes the
+  notes below, before it stops Firestore. A full storage loses the note, never the deletion.
+- **No transaction may be open when Firestore stops.** On iPhone a transaction that asks for a
+  document after that crashes the app, and the plugin's native side goes on trying after the app's
+  own time limit. So `transact` starts no read once its caller has given up or the copy is being
+  stopped (`stopWithoutTransactions`), and during a sign-out `SetSettler` first asks the server over
+  plain HTTP. Without an answer it starts nothing.
+- **The Firebase app closes last.** A transaction without an answer stays in the plugin for up to
+  30 s, and its last word names the app, which crashes an iPhone when the app was deleted
+  meanwhile. So `AccountSessions` deletes the app when `transactionsUnderWay` is through. The session
+  and the stored copy are gone long before that.
+- **A stopped set that was not finished in time** leaves a `StoppedSetNote`: account, band and set
+  IDs, start, end, and whether this device led. Nothing about fans, songs or the band. The next
+  sign-in to that account on this device ends the set by the same rules as a record, but writes only
+  the end. `settleSet` completes the list from the set's `tips` collection. A card tip that only
+  this device knew stays out of the set, and Stripe has it. Without a note, another device shows the
+  set as live until its lease runs out, and the next set or the first device's next sign-in ends it.
+  A venue device, a guest and a deleted or revoked account leave no note.
 - **What could not be deleted** stays on a list in the device's storage. It never holds up the
   sign-out, and `clearLeftCopies` tries again at the next start. A device without that list has
   never cleared anything, so its first start clears every copy that no signed-in account uses.
@@ -700,7 +719,21 @@ as the measure: a beer mug holds 100 euros, 40,000 forint or 10,000 yen. A
 running set keeps the size it has until the vessel, its amount or the goal under
 "Auto" changes, so a set that an older app started is not counted anew. A device that joins or resumes a set
 compares the size in the account (`isOlderSize`), not its own copy, which can be
-out of date. All HUD text (session total, goal
+out of date. It does so once the server has confirmed the settings (`whenSettingsConfirmed`).
+
+All devices of a set show the same number of full vessels. `live/current` holds the
+size and what was full when the vessel became that size (`VesselCount`: `bankedMinor`,
+`bankedJars`, and in `bankedSizeMinor` the size they belong to). Every device counts
+on from there, so neither a missed size nor the order of the tips matters. Whoever
+changes the size writes them in the same transaction, after reading the set's tips
+from the server: a device that was away would otherwise count too few. While it cannot
+read them, its size and goal wait, and everything else goes out. The stage where a
+vessel is picked counts it at once, so it can have full ones of a size that was never
+sent. The transaction then keeps the higher of the two counts, the account's or that
+stage's. An older app changes the size alone. Then
+`bankedSizeMinor` does not fit any more, and the first new device writes what was full.
+
+All HUD text (session total, goal
 progress, trophy line) is native Flutter on top of the WebView.
 
 Runtime resilience lives in `stage_resolver.dart` + `web_stage.dart`: a
