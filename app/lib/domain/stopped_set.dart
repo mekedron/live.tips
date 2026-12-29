@@ -36,6 +36,16 @@ class StoppedSet {
   /// Null when this device did not read the set's card tips from Stripe.
   final SetLinks? links;
 
+  /// What may stay on the device after a sign-out.
+  StoppedSetNote get note => StoppedSetNote(
+        uid: uid,
+        bandId: bandId,
+        sessionId: session.id,
+        startedAt: session.startedAt,
+        endedAt: session.endedAt!,
+        led: led,
+      );
+
   Map<String, dynamic> toJson() => {
         'uid': uid,
         'bandId': bandId,
@@ -86,6 +96,60 @@ class StoppedSet {
   }
 }
 
+/// When a set ended that was stopped on this device, for an account that signed
+/// out before the account had heard of it. It stays until the next sign-in, on
+/// a device others may use, so it says nothing about fans, songs or the band.
+class StoppedSetNote {
+  const StoppedSetNote({
+    required this.uid,
+    required this.bandId,
+    required this.sessionId,
+    required this.startedAt,
+    required this.endedAt,
+    required this.led,
+  });
+
+  final String uid;
+  final String bandId;
+  final String sessionId;
+  final DateTime startedAt;
+  final DateTime endedAt;
+
+  /// See [StoppedSet.led].
+  final bool led;
+
+  Map<String, dynamic> toJson() => {
+        'uid': uid,
+        'bandId': bandId,
+        'sessionId': sessionId,
+        'startedAt': startedAt.millisecondsSinceEpoch,
+        'endedAt': endedAt.millisecondsSinceEpoch,
+        'led': led,
+      };
+
+  /// Null for anything unreadable.
+  static StoppedSetNote? fromJson(Map<String, dynamic> json) {
+    if (json
+        case {
+          'uid': final String uid,
+          'bandId': final String bandId,
+          'sessionId': final String sessionId,
+          'startedAt': final int startedAt,
+          'endedAt': final int endedAt,
+        }) {
+      return StoppedSetNote(
+        uid: uid,
+        bandId: bandId,
+        sessionId: sessionId,
+        startedAt: DateTime.fromMillisecondsSinceEpoch(startedAt),
+        endedAt: DateTime.fromMillisecondsSinceEpoch(endedAt),
+        led: json['led'] == true,
+      );
+    }
+    return null;
+  }
+}
+
 /// A copy of [session] that ended at [end], or at its start when that is later.
 /// Tips paid after the end are not in it.
 LiveSession endSession(LiveSession session, DateTime end) {
@@ -95,13 +159,11 @@ LiveSession endSession(LiveSession session, DateTime end) {
       if (!tip.createdAt.isAfter(end)) tip.toJson(),
   ];
   final all = kept.length == session.tips.length;
-  return LiveSession.fromJson({
+  final ended = LiveSession.fromJson({
     ...session.toJson(),
     'endedAt': end.millisecondsSinceEpoch,
     'tips': kept,
-    // Counted again when something is missing.
-    if (!all) ...{'bankedMinor': 0, 'bankedJars': 0},
-  })
-    ..fx = session.fx
-    ..applyRollovers();
+  })..fx = session.fx;
+  all ? ended.applyRollovers() : ended.recountWithFewerTips();
+  return ended;
 }

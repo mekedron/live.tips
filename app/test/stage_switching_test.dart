@@ -313,6 +313,60 @@ void main() {
       expect(transport.ofType('tip'), hasLength(2));
     });
 
+    testWidgets('another count of full vessels alone reaches the stage', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage(s: snap(jars: 5)));
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      await tester.pump();
+      await tester.pumpWidget(stage(s: snap(jars: 5)));
+      expect(transport.ofType('syncState'), isEmpty);
+      await tester.pumpWidget(stage(s: snap(jars: 2)));
+      expect(transport.ofType('syncState').single['state']['bankedJars'], 2);
+    });
+
+    testWidgets('another count goes before the tips of the same frame', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage());
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      await tester.pump();
+      transport.sent.clear();
+      await tester.pumpWidget(stage(
+        s: snap(total: 7000, banked: 6000, jars: 3),
+        tips: [tip('cs_1', 0.2, 0.1, 1)],
+        serial: 1,
+      ));
+      expect([for (final m in transport.sent) m['type']],
+          containsAllInOrder(['syncState', 'tip']));
+      expect(transport.ofType('syncState').single['state']['bankedJars'], 2);
+
+      await tester.pumpWidget(stage(
+        s: snap(total: 9000, banked: 6000, jars: 3),
+        tips: [tip('cs_2', 0.2, 0.3, 0)],
+        serial: 2,
+      ));
+      expect(transport.ofType('syncState'), hasLength(1));
+    });
+
+    testWidgets('a level that changes after a tip in the same frame counts', (
+      tester,
+    ) async {
+      await tester.pumpWidget(stage());
+      transport.receive({'type': 'hello', 'protocol': kStageProtocolVersion});
+      transport.receive({'type': 'ready'});
+      await tester.pump();
+      await tester.pumpWidget(stage(
+        s: snap(total: 7000, capacity: 50000),
+        tips: [tip('cs_1', 0.2, 0.7, 0)],
+        serial: 1,
+      ));
+      expect(transport.sent.last['type'], 'syncState');
+      expect(transport.sent.last['state']['jarPct'], closeTo(0.14, 1e-9));
+    });
+
     testWidgets('goal edit without tips sends an absolute syncState', (
       tester,
     ) async {

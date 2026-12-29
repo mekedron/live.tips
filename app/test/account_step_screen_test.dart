@@ -1,3 +1,4 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +16,8 @@ import 'helpers.dart';
 
 /// Pumps the account step over a seeded store. [auth] defaults to a
 /// [FakeAuthService] (available, signed out); pass null to exercise the
-/// no-Firebase fallback of the default [authServiceProvider].
+/// no-Firebase fallback of the default [authServiceProvider]. An account that
+/// signs in has no profile yet, and the server says so.
 Future<void> _pump(WidgetTester tester, {AuthService? auth}) async {
   await tester.binding.setSurfaceSize(const Size(600, 1200));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -26,7 +28,10 @@ Future<void> _pump(WidgetTester tester, {AuthService? auth}) async {
         localStoreProvider.overrideWithValue(localStore),
         secureStoreProvider.overrideWithValue(SecureStore()),
         initialApiKeyProvider.overrideWithValue(null),
-        if (auth != null) authServiceProvider.overrideWithValue(auth),
+        if (auth != null) ...[
+          authServiceProvider.overrideWithValue(auth),
+          firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
+        ],
       ],
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,

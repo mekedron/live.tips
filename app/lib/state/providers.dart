@@ -888,7 +888,7 @@ class AppStateNotifier extends Notifier<AppState> {
     // came from another device: two devices would answer each other for ever.
     if (stage.vessel != before.vessel ||
         stage.capacityOverrideMinor != before.capacityOverrideMinor) {
-      live.matchVessel();
+      live.followVessel();
     }
   }
 
@@ -1112,7 +1112,7 @@ class AppStateNotifier extends Notifier<AppState> {
     await answeredSoon(repo.deleteRelaySecret(accountId));
     await answeredSoon(repo.clearRelayJar(accountId));
     await repo.clearRelayLinkReplaced(accountId);
-    ref.read(relayLinkNoticeProvider.notifier).refresh();
+    ref.read(_relayLinkWritesProvider.notifier).bump();
     if (state.accountId != accountId) return;
     state = state.copyWith(relayJar: null, relaySecret: null);
   }
@@ -1131,7 +1131,7 @@ class AppStateNotifier extends Notifier<AppState> {
     await repo.writeRelaySecret(accountId, secret);
     await repo.saveRelayJar(accountId, jar);
     await repo.writeRelayLinkReplaced(accountId, oldTipUrl);
-    ref.read(relayLinkNoticeProvider.notifier).refresh();
+    ref.read(_relayLinkWritesProvider.notifier).bump();
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret);
     }
@@ -1143,7 +1143,7 @@ class AppStateNotifier extends Notifier<AppState> {
     await ref
         .read(accountDataRepositoryProvider)
         .clearRelayLinkReplaced(accountId);
-    ref.read(relayLinkNoticeProvider.notifier).refresh();
+    ref.read(_relayLinkWritesProvider.notifier).bump();
   }
 
   AppSettings _withOwnRail(AppSettings settings) => settings.copyWith(
@@ -1464,7 +1464,7 @@ class AppStateNotifier extends Notifier<AppState> {
     return true;
   }
 
-  /// Writes a fresh unnamed band and makes it active. The ONE place a band
+  /// Writes a fresh band and makes it active. The ONE place a band
   /// entry is born, and it has exactly ONE caller: [createFirstBand], the name
   /// the artist just typed into the first step (which is now every "Add a
   /// profile" / "Create a new profile" too). An empty band list is never
@@ -1475,14 +1475,21 @@ class AppStateNotifier extends Notifier<AppState> {
   /// their last profile) was the deletion undone by a tap (#47). There is no
   /// "mint a band without a name" entry point left, and that is the point: a
   /// name is the ask.
-  Future<BandAccount> _mintBand() async {
+  Future<BandAccount> _mintBand(
+      {required String name,
+      String? country,
+      String? currency,
+      String? thankYouMessage}) async {
     final account = BandAccount(
       id: BandAccount.newId(),
-      name: '',
+      name: name,
       createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      country: country,
+      currency: currency,
+      thankYouMessage: thankYouMessage,
     );
     final repo = ref.read(accountDataRepositoryProvider);
-    await repo.upsertBandEntry(account);
+    await answeredSoon(repo.upsertBandEntry(account));
     await repo.saveActiveBandId(account.id);
     return account;
   }
@@ -1500,12 +1507,22 @@ class AppStateNotifier extends Notifier<AppState> {
   ///
   /// It leaves the onboarding draft and the step counter alone: this is the run
   /// already in progress, not a new one. Returns null when refused (a live
-  /// session), or when the account was deleted at that moment.
-  Future<BandAccount?> createFirstBand() async {
+  /// session), or when the account was deleted at that moment. Throws when the
+  /// account's database says no. Without internet it says nothing, and the band
+  /// opens after a moment.
+  Future<BandAccount?> createFirstBand(
+      {String name = '',
+      String? country,
+      String? currency,
+      String? thankYouMessage}) async {
     if (accountActionBlockAfterStop != null) return null;
     String active() => ref.read(accountsDirectoryProvider).activeAccountId;
     final owner = active();
-    final account = await _mintBand();
+    final account = await _mintBand(
+        name: name,
+        country: country,
+        currency: currency,
+        thankYouMessage: thankYouMessage);
     // The account went meanwhile, and the band with it.
     if (active() != owner) return null;
     // A whole new AppState, never copyWith: the band that was open may have had
@@ -1513,7 +1530,12 @@ class AppStateNotifier extends Notifier<AppState> {
     // profile that owns none of them is another band's gig on this one's screen.
     state = AppState(
       accountId: account.id,
-      accounts: [...state.accounts, account],
+      // A snapshot can have brought the new band in already.
+      accounts: [
+        for (final other in state.accounts)
+          if (other.id != account.id) other,
+        account,
+      ],
       artist: state.artist,
       settings: state.settings,
     );
@@ -2384,22 +2406,26 @@ bool watchHasStoredTips(WidgetRef ref) {
       .any((session) => session.count > 0);
 }
 
+/// Bumped by [AppStateNotifier] after each write of what
+/// [relayLinkNoticeProvider] reads. The notice watches the app's state, so the
+/// state must not touch the notice itself: Riverpod refuses the circle in
+/// debug builds. Not [repoRevisionProvider], which reloads the state.
+final _relayLinkWritesProvider =
+    NotifierProvider<RepoRevisionNotifier, int>(RepoRevisionNotifier.new);
+
 /// The old tip URL of the active band's auto-replaced tip page, or null
 /// when there's nothing to warn about. Home shows a "please reprint" card
 /// while this is set; [AppStateNotifier.dismissRelayLinkNotice] clears it.
 class RelayLinkNoticeNotifier extends Notifier<String?> {
   @override
   String? build() {
+    ref.watch(_relayLinkWritesProvider);
     final accountId =
         ref.watch(appStateProvider.select((s) => s.accountId));
     return ref
         .read(accountDataRepositoryProvider)
         .readRelayLinkReplaced(accountId);
   }
-
-  void refresh() => state = ref
-      .read(accountDataRepositoryProvider)
-      .readRelayLinkReplaced(ref.read(appStateProvider).accountId);
 }
 
 final relayLinkNoticeProvider =
