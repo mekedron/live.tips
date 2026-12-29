@@ -281,12 +281,17 @@ class LiveSessionController extends Notifier<LiveState?> {
     try {
       await coordinator.start(session,
           resumeCursor: resumeCursor, mode: mode);
-    } on SessionSupersededException {
-      // The stored session was stopped on another device while we were
-      // away; the coordinator already archived what the snapshot held.
+    } on SessionSupersededException catch (e) {
+      // The stored session was stopped while we were away; the coordinator
+      // already archived what the snapshot held. The caller says so when
+      // another device did it, unless the set has ended here meanwhile.
+      final sayWhy = e.elsewhere &&
+          identical(state?.session, session) &&
+          !identical(session, _ending?.session);
       _teardown();
       state = null;
       ref.read(storedSessionProvider.notifier).refresh();
+      if (sayWhy) rethrow;
       return false;
     } catch (_) {
       // Already running in another band or on another device, which the caller
