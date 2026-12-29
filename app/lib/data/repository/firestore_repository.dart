@@ -13,6 +13,7 @@ import '../../domain/stage_look.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_jar.dart';
+import '../firebase/transact.dart';
 import '../local_store.dart';
 import '../relay/relay_client.dart' show CallableInvoker;
 import '../secure_store.dart';
@@ -1142,8 +1143,8 @@ class FirestoreRepository implements AccountDataRepository {
   /// tip link [linkId]. False, with nothing changed, when another device has
   /// connected Stripe or made another link in the meantime.
   Future<bool> clearDisconnectedTipJar(String bandId, String linkId) async {
-    final cleared = await _db.runTransaction<bool>((tx) async {
-      final data = (await tx.get(_bandDoc(bandId))).data();
+    final cleared = await transact<bool>(_db, [_bandDoc(bandId)], (tx, docs) {
+      final data = docs.single.data();
       final band = data == null ? null : _decodeBand(bandId, data);
       if (band == null || band.stripeConnection != null) return false;
       final jar = band.tipJar;
@@ -1154,7 +1155,7 @@ class FirestoreRepository implements AccountDataRepository {
         'updatedAtMs': _nowMs,
       });
       return true;
-    });
+    }, patience: const Duration(seconds: 30), attempts: 5);
     if (cleared) _bands[bandId]?.tipJar = null;
     return cleared;
   }

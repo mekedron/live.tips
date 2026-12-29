@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/stripe_connection.dart';
 import '../firebase/device_registry.dart';
+import '../firebase/transact.dart';
 
 /// Moves a Stripe key from one of the artist's devices to another.
 ///
@@ -190,15 +191,15 @@ class KeyTransfers {
       if (!await registry.registerThisDevice(uid).timeout(_patience)) {
         throw const KeyTransferException(KeyTransferFailure.offline);
       }
-      return _db.runTransaction<bool>((tx) async {
-        if ((await tx.get(doc)).exists) return true;
+      return transact<bool>(_db, [doc], (tx, docs) {
+        if (docs.single.exists) return true;
         tx.set(doc, {
           'deviceId': registry.deviceId,
           'bandId': bandId,
           'createdAt': FieldValue.serverTimestamp(),
         });
         return false;
-      }, timeout: _patience);
+      }, patience: _patience, attempts: 5);
     });
     if (taken) throw const KeyTransferException(KeyTransferFailure.unknown);
   }
@@ -250,24 +251,19 @@ class KeyTransfers {
   }) async {
     final sealed =
         await KeyTransferCipher(code, uid: uid).seal(stripeKey);
-    final refusal =
-        await _guard(() => _db.runTransaction<KeyTransferException?>((tx) async {
-              final transfer = await tx.get(_transfer(code.id));
-              final device = await tx.get(_device(to.device.id));
-              // Returned and not thrown: a platform may wrap what a
-              // transaction throws.
-              try {
-                final now = _judge(transfer, device);
-                if (now.bandId != to.bandId) {
-                  return const KeyTransferException(KeyTransferFailure.unknown);
-                }
-              } on KeyTransferException catch (e) {
-                return e;
-              }
-              tx.update(transfer.reference, {'sealed': sealed});
-              return null;
-            }, timeout: _patience));
-    if (refusal != null) throw refusal;
+    await _guard(() => transact<void>(
+          _db,
+          [_transfer(code.id), _device(to.device.id)],
+          (tx, docs) {
+            final [transfer, device] = docs;
+            if (_judge(transfer, device).bandId != to.bandId) {
+              throw const KeyTransferException(KeyTransferFailure.unknown);
+            }
+            tx.update(transfer.reference, {'sealed': sealed});
+          },
+          patience: _patience,
+          attempts: 5,
+        ));
   }
 
   KeyTransferRequest _judge(DocumentSnapshot<Map<String, dynamic>> transfer,
