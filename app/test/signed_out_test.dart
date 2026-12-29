@@ -31,6 +31,8 @@ import 'package:live_tips/features/first_start/choose_way_screen.dart';
 import 'package:live_tips/features/first_start/qr_ready_screen.dart';
 import 'package:live_tips/features/first_start/way_field_screen.dart';
 import 'package:live_tips/features/home/setup_home_screen.dart';
+import 'package:live_tips/features/live/live_screen.dart';
+import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/onboarding/onboarding_done_screen.dart';
 import 'package:live_tips/features/onboarding/profile_pick_screen.dart';
@@ -65,6 +67,7 @@ import 'package:live_tips/widgets/lt_ui.dart';
 import 'package:live_tips/widgets/profile_switcher.dart';
 
 import 'helpers.dart';
+import 'live_screen_leave_test.dart' show mockWakelock;
 
 /// TIP-147: an account can lose its sign-in without anybody tapping "Sign out".
 /// Home says so and leads back in, and says nothing in every other case.
@@ -245,6 +248,7 @@ class _Phone {
       slotAuthServiceFactoryProvider
           .overrideWithValue((auth) => _SignInPage(auth, this)),
       functionsProvider.overrideWithValue(null),
+      stageCapabilityProvider.overrideWithValue(false),
       pushServiceProvider.overrideWithValue(PushService(messaging: null)),
       describeDeviceProvider.overrideWithValue(
           () async => const DeviceDescription(name: 'Phone', platform: 'ios')),
@@ -505,6 +509,35 @@ void main() {
         expect(find.text('Sign in with Google'), findsNothing);
         await close(tester);
       });
+
+      if (newFlow) {
+        for (final (who, line) in [
+          (_casey, 'Finish your set, then sign in again.'),
+          (_guest, 'Finish your set, then start a new profile.'),
+        ]) {
+          testWidgets('the stage says it to ${who.kind.name}, not "No internet"',
+              (tester) async {
+            mockWakelock();
+            final phone = await phoneOf(tester, newFlow, [who]);
+            await show(tester, phone);
+            await tester.runAsync(() => phone.container
+                .read(liveSessionProvider.notifier)
+                .start(goalMinor: 10000));
+            unawaited(tester
+                .state<NavigatorState>(find.byType(Navigator).first)
+                .push(MaterialPageRoute<void>(
+                    builder: (_) => const LiveScreen())));
+            await settle(tester);
+            expect(find.byType(LiveScreen), findsOneWidget);
+            expect(find.textContaining('New tips may not show'), findsNothing);
+            await end(tester, phone, who);
+            expect(find.text('New tips may not show here. $line'),
+                findsOneWidget);
+            expect(find.textContaining('No internet'), findsNothing);
+            await close(tester);
+          });
+        }
+      }
 
       group('a guest', () {
         testWidgets('reads the truth, and is asked before anything goes',

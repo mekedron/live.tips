@@ -16,6 +16,7 @@ import '../../data/tip_channel.dart';
 import '../../domain/live_session.dart';
 import '../../domain/stage_settings.dart';
 import '../../state/auth_providers.dart';
+import '../../state/ended_account.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
@@ -412,7 +413,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
               // not a subtle pill. With Stripe still polling, a pill is
               // honest enough.
               final newFlow = ref.watch(newFlowProvider);
-              final line = newFlow ? stageLine(app, live) : null;
+              final line = newFlow
+                  ? stageLine(app, live,
+                      ended: ref.watch(endedAccountProvider))
+                  : null;
               final relayBanner = newFlow
                   ? line != null
                   : live.relay == RelayHealth.down && !app.hasStripe;
