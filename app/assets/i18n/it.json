@@ -77,8 +77,6 @@
   "history.load_more": "Carica altro",
   "history.relay_empty": "Le mance via {method} appariranno qui dopo la tua prossima sessione dal vivo.",
   "history.relay_note": "Dichiarate dai fan sulla tua pagina delle mance — non sono pagamenti confermati.",
-  "history.relay_only_below": "Le tue mance Revolut, MobilePay e Monzo sono nella tabella qui sotto. Collega un account Stripe per accettare anche le mance con carta.",
-  "history.relay_only_tabs": "Le tue mance Revolut, MobilePay e Monzo sono nelle loro schede dedicate. Collega un account Stripe per accettare anche le mance con carta.",
   "history.retry": "Riprova",
   "history.session_meta": "{date} · {count} mance · {duration}",
   "history.session_no_tips": "Nessuna mancia in questa sessione.",

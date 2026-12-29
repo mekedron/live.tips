@@ -10,9 +10,7 @@ import 'suggested_amounts.dart';
 class BandSettings {
   const BandSettings({
     this.qrMode = QrMode.connected,
-    // 100 major units out of the box — the size the default beer-mug vessel
-    // is rated for, so a fresh stage starts with jar and goal matched.
-    this.lastGoalMinor = 10000,
+    this.lastGoalMinor,
     this.poster = const PosterSettings(),
     this.songRequests = const SongRequestSettings(),
     this.suggestedAmounts,
@@ -21,8 +19,10 @@ class BandSettings {
   /// Which tip URL this band's QR encodes.
   final QrMode qrMode;
 
-  /// Last goal this band used — prefilled next time.
-  final int lastGoalMinor;
+  /// Last goal this band used — prefilled next time. Null means that nobody
+  /// chose one and no set was played: `AppState.goalMinor` has the usual one,
+  /// which is never saved. Saved settings count as a band in use.
+  final int? lastGoalMinor;
 
   /// This band's print-poster theme, captions, and paper size.
   final PosterSettings poster;
@@ -57,17 +57,17 @@ class BandSettings {
 
   Map<String, dynamic> toJson() => {
         'qrMode': qrMode.wire,
+        // This one and the amounts also when null: the account's database
+        // merges, and a key left out would keep its old value there.
         'lastGoalMinor': lastGoalMinor,
         'poster': poster.toJson(),
         'songRequests': songRequests.toJson(),
-        // Also when null: the account's database merges, and a key left out
-        // would keep its old value there.
         'suggestedAmounts': suggestedAmounts?.toJson(),
       };
 
   factory BandSettings.fromJson(Map<String, dynamic> json) => BandSettings(
         qrMode: QrMode.fromWire(json['qrMode'] as String?),
-        lastGoalMinor: (json['lastGoalMinor'] as num?)?.toInt() ?? 10000,
+        lastGoalMinor: (json['lastGoalMinor'] as num?)?.toInt(),
         poster: json['poster'] is Map
             ? PosterSettings.fromJson(
                 Map<String, dynamic>.from(json['poster'] as Map),

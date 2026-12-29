@@ -507,12 +507,27 @@ class FirestoreRepository implements AccountDataRepository {
     if (oldWins) _notify();
   }
 
+  /// Whether [snap] tells nothing new about a history of [bandId].
+  ///
+  /// The histories listen with includeMetadataChanges, as the bands do: without
+  /// it, a history this device already knew never counts as confirmed by the
+  /// server, and [accountHasData] could not call an unused band empty.
+  static bool _noNews(
+          QuerySnapshot<Map<String, dynamic>> snap,
+          Map<String, Object> heard,
+          Set<String> settled,
+          String bandId) =>
+      snap.docChanges.isEmpty &&
+      heard.containsKey(bandId) &&
+      (snap.metadata.isFromCache || settled.contains(bandId));
+
   void _ensureSessionsListener(String bandId) {
     if (_noBand(bandId) || _sessionSubs.containsKey(bandId)) return;
     _sessionSubs[bandId] = _sessionsCol(bandId)
         .orderBy('startedAt')
-        .snapshots()
+        .snapshots(includeMetadataChanges: true)
         .listen((snap) {
+      if (_noNews(snap, _sessions, _sessionsSettled, bandId)) return;
       applySessionsSnapshot(
         bandId,
         [for (final doc in snap.docs) doc.data()],
@@ -642,11 +657,12 @@ class FirestoreRepository implements AccountDataRepository {
     _relayTipSubs[bandId] = _relayTipsCol(bandId)
         .orderBy('createdAt', descending: true)
         .limit(LocalStore.relayHistoryCap)
-        .snapshots()
+        .snapshots(includeMetadataChanges: true)
         .listen((snap) {
       // Not earlier: without a stored copy (a shared device), Firestore forgets
       // the tips of a query that has ended.
       unawaited(_newestTipSubs.remove(bandId)?.cancel());
+      if (_noNews(snap, _relayTips, _relayTipsSettled, bandId)) return;
       applyRelayTipsSnapshot(
         bandId,
         [for (final doc in snap.docs) doc.data()],

@@ -526,6 +526,50 @@ void main() {
     });
   });
 
+  testWidgets('a picker that closes because the account went leaves the root '
+      'alone', (tester) async {
+    final local = await seededStore();
+    final navigator = GlobalKey<NavigatorState>();
+    final secure = FakeSecureStore();
+    final repo = ValueNotifier<AccountDataRepository>(
+        _Mirror(local, () => secure, warm: false));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        localStoreProvider.overrideWithValue(local),
+        secureStoreProvider.overrideWithValue(secure),
+        initialApiKeyProvider.overrideWithValue(null),
+        accountDataRepositoryProvider.overrideWith((ref) {
+          ref.watch(repoRevisionProvider);
+          return repo.value;
+        }),
+      ],
+      child: MaterialApp(
+        navigatorKey: navigator,
+        localizationsDelegates: kTestL10nDelegates,
+        locale: const Locale('en'),
+        theme: buildLightTheme(),
+        home: const Scaffold(body: Text('the root')),
+      ),
+    ));
+    navigator.currentState!.push(MaterialPageRoute<void>(
+        builder: (_) => const ProfilePickScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final container = ProviderScope.containerOf(
+        tester.element(find.byType(ProfilePickScreen)));
+
+    // The account goes, and the empty profile without an account stands in
+    // while the page is still on its way out.
+    navigator.currentState!.popUntil((route) => route.isFirst);
+    repo.value = _Mirror(local, () => secure, warm: true);
+    container.read(repoRevisionProvider.notifier).bump();
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('the root'), findsOneWidget);
+    expect(find.byType(OnboardingDetailsScreen), findsNothing);
+  });
+
   /// THE SPINNER THAT NEVER RESOLVED (#54).
   ///
   /// The screen waited on the WARMTH OF AN OBJECT instead of on the ANSWER.

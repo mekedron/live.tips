@@ -23,6 +23,9 @@ int smallTip(String currency) {
 /// the measure and not the exchange rate: 100 euros are 40,000 forint.
 int likeEuros(int euros, String currency) => euros * smallTip(currency) ~/ 5;
 
+/// The goal of a band whose artist chose none, and of the practice tip.
+int usualGoal(String currency) => likeEuros(100, currency);
+
 /// The three amounts the artist chose for the buttons of the tip page.
 ///
 /// They keep the currency they were chosen in: an amount in euros must never
