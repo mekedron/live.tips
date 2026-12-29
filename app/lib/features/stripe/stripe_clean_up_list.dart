@@ -100,6 +100,7 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
     final left = kept.left;
     final live = left.livemode;
     final test = [if (!live) s.t('stripe.warn.left_test')];
+    final inAccount = s.t('stripe.warn.left_in_account');
     final tipId = kept.tipLinkId;
     final songs = [
       for (final link in left.linkList)
@@ -115,14 +116,19 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
           tipId == null
               ? paymentLinksDashboardUrl(livemode: live)
               : paymentLinkDashboardUrl(tipId, livemode: live),
-          notes: test,
+          notes: [
+            ...test,
+            if (left.linkList
+                .any((link) => link.id == tipId && link.inAccount))
+              inAccount,
+          ],
         ),
       for (final link in folded ? songs.take(_songsAtFirst) : songs)
         _row(
           link.id,
           'Request — ${link.song}'.trimRight(),
           paymentLinkDashboardUrl(link.id, livemode: live),
-          notes: test,
+          notes: [...test, if (link.inAccount) inAccount],
         ),
       if (folded)
         LtRow(

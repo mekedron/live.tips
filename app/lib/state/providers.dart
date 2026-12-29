@@ -1622,7 +1622,8 @@ class AppStateNotifier extends Notifier<AppState> {
     }
 
     // Best effort: retire the band's connected-mode jar on the relay so the
-    // public fan page dies with the local copy. Failures are ignored —
+    // public fan page dies with the band. Not when the account's copy uses it,
+    // or may use it (OtherCopy). Failures are ignored —
     // jar retirement must never block the removal.
     final jar = repo.readRelayJar(id);
     String? secret;
@@ -1633,7 +1634,10 @@ class AppStateNotifier extends Notifier<AppState> {
         secret = await repo.readRelaySecret(id);
       } catch (_) {}
     }
-    if (jar != null && secret != null) {
+    final spared = jar != null &&
+        repo is! FirestoreRepository &&
+        ref.read(localStoreProvider).accountCopy(id).spares(jar.jarId);
+    if (jar != null && secret != null && !spared) {
       try {
         await ref
             .read(relayClientProvider)
@@ -1707,7 +1711,7 @@ class AppStateNotifier extends Notifier<AppState> {
 
     final local = ref.read(localStoreProvider);
     final from = repo is FirestoreRepository ? repo.uid : kLocalAccountId;
-    await local.forgetInAccount(from, id);
+    if (repo is FirestoreRepository) await local.letGoInAccount(from, id);
     if (local.bandsBesides(from).contains(id)) {
       try {
         await returnKey(ref, id, from: from);

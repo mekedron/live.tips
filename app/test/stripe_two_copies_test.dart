@@ -1,0 +1,707 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/cloud_migrator.dart';
+import 'package:live_tips/data/repository/account_data_repository.dart';
+import 'package:live_tips/data/stripe/stripe_client.dart';
+import 'package:live_tips/data/stripe/stripe_requests.dart';
+import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/band_settings.dart';
+import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/song_request_settings.dart';
+import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/features/settings/account_details_screen.dart';
+import 'package:live_tips/features/settings/relay_method_screen.dart';
+import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/settings/stripe_key_screen.dart';
+import 'package:live_tips/features/stripe/stripe_leaving.dart';
+import 'package:live_tips/l10n/en_strings.g.dart';
+import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/stripe_key_controller.dart';
+import 'package:live_tips/state/stripe_leftovers.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
+
+import 'helpers.dart';
+import 'stripe_world.dart';
+
+String _t(String key) => kEnStrings[key]!;
+
+FirebaseException _refusal(String code) =>
+    FirebaseException(plugin: 'cloud_firestore', code: code);
+
+/// A cloud that takes no profile and answers with [code].
+class _Refuses extends Fake implements FirebaseFirestore {
+  _Refuses(this.code);
+
+  final String code;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _RefusesIn(code);
+}
+
+// ignore: subtype_of_sealed_class
+class _RefusesIn extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  _RefusesIn(this.code);
+
+  final String code;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _RefusesAt(code);
+}
+
+// ignore: subtype_of_sealed_class
+class _RefusesAt extends Fake
+    implements DocumentReference<Map<String, dynamic>> {
+  _RefusesAt(this.code);
+
+  final String code;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _RefusesIn(code);
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) async =>
+      throw _refusal(code);
+}
+
+/// The move of a profile into an account was cut off, so this device has the
+/// band twice, and both copies use the same links at Stripe and the same
+/// live.tips page. What is done in one copy must not leave the other one with a
+/// QR code that does not work.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const band = StripeWorld.band;
+  const uid = StripeWorld.uid;
+  final key = fakeKey('aaaa');
+  final other = fakeKey('bbbb');
+  final cleanUp = find.text('Clean up in Stripe');
+
+  const page = RelayJar(
+      jarId: 'jar_1',
+      tipUrl: 'https://tip.live.tips/t/jar_1',
+      artistName: 'Neon Foxes',
+      currency: 'eur',
+      revolutUsername: 'foxes',
+      createdAtMs: 1);
+
+  late StripeWorld w;
+  late StripeDevice phone;
+
+  /// The tip link and the song link both copies have, and the tip pages that
+  /// are still there. [shown] is the tip link on the page.
+  late String tip;
+  late String song;
+  late Set<String> pages;
+  String? shown;
+  late FakeCallables relay;
+
+  LocalStoreRepository without() =>
+      LocalStoreRepository(phone.local, () => phone.secure);
+  AppStateNotifier notifier() =>
+      phone.container.read(appStateProvider.notifier);
+  AccountDataRepository open() =>
+      phone.container.read(accountDataRepositoryProvider);
+  bool on(String link) => w.stripe.links[link]!['active'] as bool;
+
+  SongRequestSettings songs(String link) => SongRequestSettings(
+          enabled: true,
+          defaultPriceMinor: 500,
+          currency: 'eur',
+          methods: const ['stripe'],
+          songs: [
+            SongEntry(
+              id: 'sng_1',
+              title: 'Wonderwall',
+              stripe: StripeSongLink(
+                productId: 'prod_s',
+                priceId: 'price_s',
+                paymentLinkId: link,
+                url: 'https://buy.stripe.com/$link',
+                priceMinor: 500,
+                title: 'Wonderwall',
+                currency: 'eur',
+              ),
+            ),
+          ]);
+
+  Future<void> restart() async {
+    phone = await w.device(restarts: phone, also: [
+      relayClientProvider.overrideWithValue(fakeRelayClient(relay)),
+    ]);
+    await pumpEventQueue(times: 60);
+  }
+
+  Future<void> move({FirebaseFirestore? through, int arrive = 1}) =>
+      expectLater(
+          CloudMigrator(
+                  local: phone.local,
+                  secure: phone.secure,
+                  db: through ?? w.db)
+              .uploadLocalBands(uid,
+                  onProgress: (_, done, _) =>
+                      done == arrive ? throw _refusal('unavailable') : null),
+          throwsA(isA<CloudUploadException>()));
+
+  /// The profile without an account has a tip link, a song link and a page, and
+  /// its move into the account stops: after this band, or before it when it
+  /// does not [arrive].
+  Future<void> cutOff({bool arrives = true, FirebaseFirestore? through}) async {
+    w = StripeWorld()
+      ..stripe.allow(key)
+      ..stripe.allow(other, account: 'B');
+    tip = w.stripe.addLink();
+    song = w.stripe.addLink();
+    shown = tip;
+    pages = {'jar_1'};
+    relay = FakeCallables({
+      'deleteJar': (args) {
+        pages.remove(args['jarId']);
+        return const {'ok': true};
+      },
+      'updateJarProfile': (args) {
+        shown = (((args['profile'] as Map)['methods'] as Map)['stripeUrl']
+                as String?)
+            ?.split('/')
+            .last;
+        return const {'ok': true};
+      },
+    });
+    phone = await w.device();
+    await phone.local.saveAccountsRegistry(const AccountsRegistry(accounts: [
+      BandAccount(id: band, name: 'Neon Foxes', createdAtMs: 1),
+      BandAccount(id: 'acc_second', name: 'Second', createdAtMs: 2),
+    ], activeId: band));
+    await phone.local.saveTipJar(band, w.jar(tip));
+    await phone.local
+        .saveBandSettings(band, BandSettings(songRequests: songs(song)));
+    await phone.local.saveRelayJar(band, page);
+    await phone.local.appendRelayHistory(band, [
+      Tip(
+          id: 'tip_1',
+          amountMinor: 500,
+          currency: 'eur',
+          createdAt: DateTime(2026, 12, 1)),
+    ]);
+    await phone.secure.writeRelaySecret(band, 'secret');
+    await phone.secure.writeApiKey(band, key);
+    await move(through: through, arrive: arrives ? 1 : 0);
+    if (arrives && through == null) {
+      await w.bandDoc().update({
+        'stripeConnection': {
+          'custody': 'device',
+          'connectionId': 'conn_1',
+          'endpointId': 'we_1',
+          'livemode': false,
+          'keyHint': 'rk_test_…aaaa',
+        },
+      });
+    }
+    // Later the artist opens the app again, and the move does not go on.
+    await restart();
+  }
+
+  Future<void> openWithout() async {
+    await phone.container
+        .read(accountsDirectoryProvider.notifier)
+        .setActive(kLocalAccountId);
+    await pumpEventQueue();
+    await notifier().switchAccount(band);
+    await pumpEventQueue(times: 60);
+    expect(open(), isA<LocalStoreRepository>());
+  }
+
+  Future<void> signOut() async {
+    await phone.container.read(signOutProvider)();
+    await pumpEventQueue();
+    await notifier().switchAccount(band);
+    await pumpEventQueue(times: 60);
+    expect(open(), isA<LocalStoreRepository>());
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => pumpEventQueue(times: 60));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+  }
+
+  Future<void> show(WidgetTester tester, Widget screen) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: phone.container,
+      child: MaterialApp(
+        localizationsDelegates: kTestL10nDelegates,
+        theme: buildLightTheme(),
+        home: const StripeLeftoversHost(child: Scaffold()),
+      ),
+    ));
+    await settle(tester);
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(MaterialPageRoute<void>(builder: (_) => screen));
+    await settle(tester);
+  }
+
+  Future<void> askToDisconnect(WidgetTester tester) async {
+    await show(tester, const StripeKeyScreen());
+    await tester.tap(find.byType(LtDangerButton));
+    await settle(tester);
+  }
+
+  Future<void> disconnectHere(WidgetTester tester) async {
+    await askToDisconnect(tester);
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await settle(tester);
+    expect(phone.app.tipJar, isNull);
+  }
+
+  Future<void> askToDelete(WidgetTester tester) async {
+    await show(tester, const AccountDetailsScreen());
+    await tester.tap(find.text('Delete this profile'));
+    await settle(tester);
+  }
+
+  Future<void> deleteHere(WidgetTester tester) async {
+    await askToDelete(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await settle(tester);
+    expect(phone.local.readAccountsRegistry()!.contains(band), isFalse);
+  }
+
+  /// The profile without an account has made a tip link and a song link of its
+  /// own since.
+  Future<({String tip, String song})> ownLinks() async {
+    final own = (tip: w.stripe.addLink(), song: w.stripe.addLink());
+    await phone.local.saveTipJar(band, w.jar(own.tip));
+    await phone.local
+        .saveBandSettings(band, BandSettings(songRequests: songs(own.song)));
+    phone.container.invalidate(appStateProvider);
+    phone.container.read(appStateProvider);
+    await pumpEventQueue();
+    await notifier().refreshStripe();
+    return own;
+  }
+
+  Future<void> expectAccountWorks() async {
+    final data = await w.bandData();
+    expect((data['tipJar'] as Map)['paymentLinkId'], tip);
+    expect(on(tip), isTrue);
+    expect(on(song), isTrue);
+    expect(pages, contains('jar_1'));
+    expect(shown, tip, reason: 'the card button of the page');
+  }
+
+  for (final (how, leave) in <(String, Future<void> Function())>[
+    ('with the account still signed in', openWithout),
+    ('after a sign-out', signOut),
+  ]) {
+    group('the profile without an account, $how:', () {
+      testWidgets('a disconnect leaves what the account uses on',
+          (tester) async {
+        await tester.runAsync(() async {
+          await cutOff();
+          await leave();
+        });
+        await disconnectHere(tester);
+        await expectAccountWorks();
+        expect(cleanUp, findsNothing);
+      });
+
+      testWidgets('a deletion leaves what the account uses on, the live.tips '
+          'page included', (tester) async {
+        await tester.runAsync(() async {
+          await cutOff();
+          await leave();
+        });
+        await deleteHere(tester);
+        await expectAccountWorks();
+        expect(cleanUp, findsNothing);
+      });
+
+      testWidgets('its own links go off with a deletion', (tester) async {
+        late ({String tip, String song}) own;
+        await tester.runAsync(() async {
+          await cutOff();
+          await leave();
+          own = await ownLinks();
+          shown = own.tip;
+        });
+        await deleteHere(tester);
+        expect([on(own.tip), on(own.song)], [false, false]);
+        await expectAccountWorks();
+        expect(cleanUp, findsNothing);
+      });
+
+      for (final (what, act) in [
+        ('a deletion', deleteHere),
+        ('a disconnect', disconnectHere),
+      ]) {
+        testWidgets('its own links are in the list when $what cannot switch '
+            'them off, and no other', (tester) async {
+          late ({String tip, String song}) own;
+          await tester.runAsync(() async {
+            await cutOff();
+            await leave();
+            own = await ownLinks();
+          });
+          w.stripe.offline = true;
+          await act(tester);
+          expect(cleanUp, findsOneWidget);
+          final left =
+              phone.container.read(stripeLeftoversProvider).single.left;
+          expect({for (final link in left.linkList) link.id},
+              {own.tip, own.song});
+          expect(find.textContaining(_t('stripe.warn.left_in_account')),
+              findsNothing);
+        });
+      }
+
+      testWidgets('the last method leaves the page of the account online',
+          (tester) async {
+        await tester.runAsync(() async {
+          await cutOff();
+          await leave();
+          await phone.container.read(stripeKeyProvider.notifier).changeTipPage(
+              without(), band, (_, _, _) async {});
+        });
+        await show(tester, const RelayMethodScreen(method: TipMethod.revolut));
+        await tester.tap(find.byType(LtDangerButton));
+        await settle(tester);
+        final confirm = find.descendant(
+            of: find.byType(AlertDialog), matching: find.byType(FilledButton));
+        if (confirm.evaluate().isNotEmpty) {
+          await tester.tap(confirm);
+          await settle(tester);
+        }
+        expect(phone.local.readRelayJar(band), isNull);
+        expect(pages, {'jar_1'});
+      });
+    });
+  }
+
+  group('the account:', () {
+    testWidgets('a disconnect switches the links off, and the profile without '
+        'an account shows them no more', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff();
+        expect(phone.app.tipJar?.paymentLinkId, tip);
+        await phone.stripe.disconnect(band);
+        await pumpEventQueue(times: 60);
+      });
+      expect([on(tip), on(song)], [false, false]);
+      expect(phone.local.readTipJar(band), isNull);
+      final requests = phone.local.readBandSettings(band).songRequests;
+      expect(requests.stripeLinkTargets, isEmpty);
+      expect(requests.songs, hasLength(1));
+      expect(phone.local.readRelayJar(band), isNotNull,
+          reason: 'the account goes on with the page');
+      await tester.runAsync(signOut);
+      expect(phone.app.tipJar, isNull);
+    });
+
+    testWidgets('a disconnect does not touch a link that only the profile '
+        'without an account has', (tester) async {
+      late String own;
+      await tester.runAsync(() async {
+        await cutOff();
+        own = w.stripe.addLink();
+        await phone.local.saveTipJar(band, w.jar(own));
+        // This device noted it when it was made.
+        await phone.local.saveStripeDeviceState(
+            band,
+            phone.local
+                .readStripeDeviceState(band)
+                .copyWith(replacedLinks: [own]));
+        await phone.stripe.check();
+        await pumpEventQueue(times: 60);
+        expect(on(own), isTrue);
+        await phone.stripe.disconnect(band);
+        await pumpEventQueue(times: 60);
+      });
+      expect([on(tip), on(own)], [false, true]);
+      expect(phone.local.readTipJar(band)?.paymentLinkId, own);
+    });
+
+    testWidgets('a deletion switches the links off and removes the page, and '
+        'the profile without an account shows neither', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff();
+        final cleanUp = await phone.stripe.cleanUpFor(band);
+        expect(await notifier().removeAccount(band), isTrue);
+        await cleanUp.runAfterwards();
+        await pumpEventQueue(times: 60);
+      });
+      expect([on(tip), on(song)], [false, false]);
+      expect(pages, isEmpty);
+      expect(phone.local.readAccountsRegistry()!.contains(band), isTrue);
+      expect(phone.local.readTipJar(band), isNull);
+      expect(phone.local.readRelayJar(band), isNull);
+      expect(
+          phone.local.readBandSettings(band).songRequests.stripeLinkTargets,
+          isEmpty);
+      expect(phone.local.readAccountsRegistry()!.accounts.first.currency, 'eur',
+          reason: 'the prices of the songs are in it');
+    });
+
+    test('another device disconnects it while this one watches', () async {
+      await cutOff();
+      await w.bandDoc().update({
+        'tipJar': FieldValue.delete(),
+        'stripeConnection': FieldValue.delete(),
+      });
+      await pumpEventQueue(times: 60);
+      expect(phone.local.readTipJar(band), isNull);
+    });
+
+    test('another device deletes it while this one watches', () async {
+      await cutOff();
+      await w.bandDoc().delete();
+      await pumpEventQueue(times: 60);
+      expect(phone.local.readTipJar(band), isNull);
+      expect(phone.local.readRelayJar(band), isNull);
+    });
+
+    test('a deleted account leaves nothing that is switched off', () async {
+      await cutOff();
+      await phone.stripe.leaveAccount(uid);
+      await pumpEventQueue(times: 60);
+      expect(phone.local.readTipJar(band), isNull);
+      expect(phone.local.readRelayJar(band), isNull);
+    });
+
+    test('a sign-out from another device takes nothing', () async {
+      await cutOff();
+      await phone.stripe.leaveAccount(uid, deleted: false);
+      await pumpEventQueue(times: 60);
+      expect(phone.local.readTipJar(band)?.paymentLinkId, tip);
+      expect(phone.local.readRelayJar(band), isNotNull);
+    });
+  });
+
+  group('a new link in the profile without an account:', () {
+    /// A new link of the account that its database has not got.
+    Future<void> neverArrived({String? here}) async {
+      await cutOff();
+      final fresh = w.stripe.addLink();
+      await phone.local.saveStripeDeviceState(
+          band,
+          phone.local
+              .readStripeDeviceState(band)
+              .copyWith(replacedLinks: [tip, fresh]));
+      if (here == null) {
+        await phone.local.clearTipJar(band);
+      } else {
+        await phone.local.saveTipJar(band, w.jar(here));
+      }
+      // The account had no link to give back.
+      await phone.local.saveBandSettings(band, const BandSettings());
+      await signOut();
+      if (here == null) await phone.local.clearTipJar(band);
+      await phone.stripe.check();
+      await pumpEventQueue(times: 200);
+    }
+
+    /// The artist makes a new link in the open profile.
+    Future<String> makesNewLink() async {
+      final requests = phone.container.read(stripeRequestsFactoryProvider)()!;
+      final jar = await requests.createTipJar(
+          currency: 'eur', displayName: 'Neon Foxes', thankYouMessage: 'T');
+      final done = await phone.stripe.giveTipLink(requests, open(), band, jar,
+          replaces: phone.local.readTipJar(band));
+      expect(await done.given, isTrue);
+      await pumpEventQueue(times: 200);
+      done.requests!.close();
+      await phone.stripe.check();
+      await pumpEventQueue(times: 200);
+      return jar.paymentLinkId;
+    }
+
+    test('A: it never reached the account, and the profile has none', () async {
+      await neverArrived();
+      expect(on(tip), isTrue);
+    });
+
+    test('B: it never reached the account, and the profile has the old one',
+        () async {
+      await neverArrived(here: tip);
+      expect(on(tip), isTrue);
+    });
+
+    test('C: the profile had the link of the account from before the move',
+        () async {
+      await cutOff();
+      await signOut();
+      final fresh = await makesNewLink();
+      expect(phone.local.readTipJar(band)?.paymentLinkId, fresh);
+      expect([on(tip), on(fresh)], [true, true]);
+    });
+
+    test('D: the link came back to the profile with the sign-out', () async {
+      await cutOff();
+      await phone.local.clearTipJar(band);
+      await signOut();
+      expect(phone.local.readTipJar(band)?.paymentLinkId, tip);
+      final fresh = await makesNewLink();
+      expect([on(tip), on(fresh)], [true, true]);
+    });
+
+    test('a link of its own that it replaces goes off', () async {
+      await cutOff();
+      await signOut();
+      final first = await makesNewLink();
+      final second = await makesNewLink();
+      expect([on(tip), on(first), on(second)], [true, false, true]);
+    });
+
+    test('a key of another Stripe account leaves the links of the account on',
+        () async {
+      await cutOff();
+      await signOut();
+      final attempt = await phone.stripe.connectWithoutAccount(
+          StripeRequests(StripeClient(other, httpClient: w.stripe.client())),
+          open(),
+          band,
+          other,
+          draft: StripeDevice.draft);
+      await pumpEventQueue(times: 200);
+      expect(attempt, isNull, reason: 'there is nothing to list');
+      expect([on(tip), on(song)], [true, true]);
+      expect(phone.local.readTipJar(band)?.paymentLinkId, isNot(tip));
+    });
+  });
+
+  group('nobody knows what the account has:', () {
+    /// As a version left it that did not note what the account's copy uses.
+    Future<void> olderNotes() async {
+      await cutOff();
+      await signOut();
+      await phone.local.forgetInAccount(uid, band);
+      await phone.local.noteInAccount(uid, band);
+    }
+
+    for (final (what, act) in [
+      ('a deletion', deleteHere),
+      ('a disconnect', disconnectHere),
+    ]) {
+      testWidgets('$what leaves everything on, and the list says why',
+          (tester) async {
+        await tester.runAsync(olderNotes);
+        await act(tester);
+        await expectAccountWorks();
+        expect(cleanUp, findsOneWidget);
+        expect(find.textContaining(_t('stripe.warn.left_in_account')),
+            findsNWidgets(2));
+      });
+    }
+  });
+
+  group('the move sent nothing of the band:', () {
+    testWidgets('a deletion switches everything off', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff(arrives: false);
+        await openWithout();
+      });
+      await deleteHere(tester);
+      expect([on(tip), on(song)], [false, false]);
+      expect(pages, isEmpty);
+      expect(cleanUp, findsNothing);
+    });
+
+    testWidgets('the account refused it', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff(through: _Refuses('permission-denied'));
+        await openWithout();
+      });
+      await deleteHere(tester);
+      expect([on(tip), on(song)], [false, false]);
+      expect(pages, isEmpty);
+    });
+
+    testWidgets('it may still be on its way: the list says so',
+        (tester) async {
+      await tester.runAsync(() async {
+        await cutOff(through: _Refuses('unavailable'));
+        await openWithout();
+      });
+      await deleteHere(tester);
+      expect([on(tip), on(song)], [true, true]);
+      expect(pages, {'jar_1'});
+      expect(cleanUp, findsOneWidget);
+      expect(find.textContaining(_t('stripe.warn.left_in_account')),
+          findsNWidgets(2));
+    });
+
+    testWidgets('and the account says so later', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff(through: _Refuses('unavailable'));
+        // The move has been given up.
+        await phone.local.clearCloudUploadPending();
+        await restart();
+        await openWithout();
+      });
+      await deleteHere(tester);
+      expect([on(tip), on(song)], [false, false]);
+      expect(cleanUp, findsNothing);
+    });
+  });
+
+  group('the questions say no more than what happens:', () {
+    testWidgets('the account has all of it', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff();
+        await signOut();
+      });
+      await askToDelete(tester);
+      expect(find.textContaining('stays there'), findsOneWidget);
+      expect(find.textContaining('page stops working'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await askToDisconnect(tester);
+      expect(find.text(_t('settings.stripe_key.disconnect_body_in_account')),
+          findsOneWidget);
+    });
+
+    testWidgets('the account may have only a part', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff();
+        await signOut();
+        await phone.local.appendRelayHistory(band, [
+          Tip(
+              id: 'tip_2',
+              amountMinor: 700,
+              currency: 'eur',
+              createdAt: DateTime(2026, 12, 2)),
+        ]);
+      });
+      await askToDelete(tester);
+      expect(find.textContaining('nowhere else'), findsNothing);
+      expect(
+          find.textContaining(_t('settings.main.delete_body_part_in_account')),
+          findsOneWidget);
+    });
+
+    testWidgets('no account has it', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff(arrives: false);
+        await openWithout();
+      });
+      await askToDelete(tester);
+      expect(find.textContaining('nowhere else'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await askToDisconnect(tester);
+      expect(find.text(_t('settings.stripe_key.disconnect_body')),
+          findsOneWidget);
+    });
+  });
+}

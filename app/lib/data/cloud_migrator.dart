@@ -265,7 +265,8 @@ class CloudMigrator {
     final tipJar = _local.readTipJar(band.id);
     final relayJar = _local.readRelayJar(band.id);
     final bandSettings = _local.readBandSettingsOrNull(band.id);
-    await bandDoc.set({
+    await _local.noteSending(uid, band.id);
+    final sent = bandDoc.set({
       'name': band.name,
       'createdAtMs': band.createdAtMs,
       'country': ?band.country,
@@ -277,6 +278,13 @@ class CloudMigrator {
       if (_local.readHadPaymentMethod(band.id)) 'hadPaymentMethod': true,
       'updatedAtMs': now,
     }, SetOptions(merge: true));
+    try {
+      await sent;
+    } catch (e) {
+      if (!_isTransient(e)) await _local.noteRefused(uid, band.id);
+      rethrow;
+    }
+    await _local.noteArrived(uid, band.id);
 
     final history = _local.historyMark(band.id);
     await _commitChunked(_db, [

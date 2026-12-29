@@ -2,7 +2,7 @@ import 'tip_jar.dart';
 
 /// A payment link of a band that still takes money.
 class StripeLeftLink {
-  const StripeLeftLink(this.id, {this.song});
+  const StripeLeftLink(this.id, {this.song, this.inAccount = false});
 
   /// Its id at Stripe, `plink_…`.
   final String id;
@@ -11,10 +11,16 @@ class StripeLeftLink {
   /// the title any more.
   final String? song;
 
-  factory StripeLeftLink.fromJson(Map<String, dynamic> json) =>
-      StripeLeftLink(json['id'] as String, song: json['song'] as String?);
+  /// The copy of the band in an account may still use it. Nobody knows, so the
+  /// app has left it on.
+  final bool inAccount;
 
-  Map<String, dynamic> toJson() => {'id': id, 'song': ?song};
+  factory StripeLeftLink.fromJson(Map<String, dynamic> json) =>
+      StripeLeftLink(json['id'] as String,
+          song: json['song'] as String?, inAccount: json['inAccount'] == true);
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'song': ?song, if (inAccount) 'inAccount': true};
 }
 
 /// What stays in the artist's Stripe account after a band let go of it.

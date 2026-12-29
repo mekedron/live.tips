@@ -65,7 +65,9 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
           _held.remove(kept.id);
           continue;
         }
-        await settled(KeptLeftovers(kept.id, left, uid: null));
+        await settled(KeptLeftovers(
+            kept.id, _asKnownNow(left, kept.unconfirmed!.bandId),
+            uid: null));
       } catch (e) {
         // Locked keychain: the next look tries again.
         debugPrint('stripe disconnect: ${e.runtimeType}');
@@ -75,6 +77,21 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       _held.remove(kept.id);
       await show();
     }
+  }
+
+  /// The list was saved when the artist confirmed. Since then it may have turned
+  /// out that an account has band [bandId], too, and what its copy uses is not
+  /// to be switched off ([OtherCopy]).
+  StripeLeftovers _asKnownNow(StripeLeftovers left, String bandId) {
+    final copy = _local.accountCopy(bandId);
+    return !copy.exists || left.linkList.isEmpty
+        ? left
+        : left.withLinks([
+            for (final link in left.linkList)
+              if (!copy.uses.contains(link.id))
+                StripeLeftLink(link.id,
+                    song: link.song, inAccount: copy.inDoubt(link.id)),
+          ]);
   }
 
   /// The band has a key of another Stripe account, and the old key is gone.
@@ -111,9 +128,13 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     // Throws when the keychain is locked, and then nothing may go.
     await repo.readApiKey(bandId);
     if (!ref.mounted) return nothing;
+    // The band is in an account by now, and its links with it.
+    if (!(_local.readAccountsRegistry()?.contains(bandId) ?? false) &&
+        _local.accountHasToo(bandId)) {
+      return nothing;
+    }
     final cleanUp = await keys.cleanUpFor(bandId, data: repo);
-    // An account has the band by now, and may use the same key and links.
-    if (!ref.mounted || _local.accountHasToo(bandId)) {
+    if (!ref.mounted) {
       cleanUp.requests?.close();
       return nothing;
     }

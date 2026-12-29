@@ -257,6 +257,9 @@ class FirestoreRepository implements AccountDataRepository {
 
   void _onBandsSnapshot(QuerySnapshot<Map<String, dynamic>> snap) {
     final fromCache = snap.metadata.isFromCache;
+    // Before the return below: that a write arrived is no other change.
+    _notingCopies =
+        _notingCopies.then((_) => _noteCopies(snap)).catchError(_ignore);
     // The same bands again: a write of ours was acknowledged, or the network
     // came or went. Only the server's first word is news.
     if (snap.docChanges.isEmpty && (fromCache || _bandsSettled)) return;
@@ -306,6 +309,37 @@ class FirestoreRepository implements AccountDataRepository {
       _warm = true;
     }
     _notify();
+  }
+
+  /// One look after the other, or an older one has the last word.
+  Future<void> _notingCopies = Future.value();
+
+  /// The profile without an account may have some of the bands of [snap], too:
+  /// then this device notes what they use.
+  Future<void> _noteCopies(QuerySnapshot<Map<String, dynamic>> snap) async {
+    final here = _local.readAccountsRegistry();
+    if (here == null || here.accounts.isEmpty) return;
+    for (final doc in snap.docs) {
+      final band =
+          here.contains(doc.id) ? _decodeBand(doc.id, doc.data()) : null;
+      if (band == null) continue;
+      await _local.noteAccountCopy(
+        uid,
+        doc.id,
+        tipJar: band.tipJar,
+        links: [
+          ?band.tipJar?.paymentLinkId,
+          ...?band.bandSettings?.songRequests.stripeLinkTargets.keys,
+        ],
+        page: band.relayJar?.jarId,
+        confirmed:
+            !snap.metadata.isFromCache && !doc.metadata.hasPendingWrites,
+      );
+    }
+    // A cache never proves that a band is gone.
+    if (!snap.metadata.isFromCache) {
+      await _local.noteAccountBands(uid, {for (final doc in snap.docs) doc.id});
+    }
   }
 
   // One listener for the whole collection: the two settings documents arrive

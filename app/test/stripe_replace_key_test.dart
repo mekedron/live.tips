@@ -14,6 +14,7 @@ import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
+import 'package:live_tips/l10n/en_strings.g.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 import 'package:live_tips/state/stripe_leftovers.dart';
@@ -426,8 +427,8 @@ void main() {
       expect(s.linksOn, hasLength(4));
     });
 
-    testWidgets('an account has the band, too, and the artist leaves the page: '
-        'the old tip link goes off all the same', (tester) async {
+    testWidgets('an account may use the old links, and the artist leaves the '
+        'page: they stay on all the same', (tester) async {
       final s = await scene(tester);
       await tester.runAsync(
           () => s.device.local.noteStripeKeyBand(StripeWorld.uid, band));
@@ -438,20 +439,20 @@ void main() {
       await settle(tester);
       hangs.complete();
       await settle(tester);
-      expect(s.linksOn, isNot(contains(s.tip)));
-      expect(s.linksOn, contains(s.song));
+      expect(s.linksOn, containsAll([s.tip, s.song]));
     });
 
-    testWidgets('an account has the band, too: its song link stays on, and '
-        'there is no list', (tester) async {
+    testWidgets('an account may use the old links: they stay on, and the list '
+        'says why', (tester) async {
       final s = await scene(tester);
       await tester.runAsync(
           () => s.device.local.noteStripeKeyBand(StripeWorld.uid, band));
       await replace(tester, s);
       expectInB(s);
-      expect(s.linksOn, contains(s.song));
-      expect(s.linksOn, isNot(contains(s.tip)));
-      expect(s.device.local.readStripeLeftovers(), isEmpty);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expectListed(s);
+      expect(find.textContaining(kEnStrings['stripe.warn.left_in_account']!),
+          findsNWidgets(2));
     });
   });
 

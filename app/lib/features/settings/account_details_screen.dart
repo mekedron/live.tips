@@ -124,6 +124,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final cloud = !profile.isLocal;
     final inAccount = !cloud &&
         ref.read(localStoreProvider).accountKeeps(app.accountId);
+    // The account may have a part of it, and that stays.
+    final partInAccount = !cloud &&
+        ref.read(localStoreProvider).accountCopy(app.accountId).exists;
     final hasOthers = app.accounts.length > 1;
     final name = app.displayName.isEmpty
         ? s.t('settings.main.this_profile_fallback')
@@ -144,11 +147,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 : inAccount
                     ? s.t('settings.main.delete_body_in_account',
                         {'name': name})
-                    : s.t('settings.main.delete_body_local')) +
-            // One page serves both, and it goes with this profile.
-            (inAccount && app.relayJar != null
-                ? s.t('settings.main.delete_body_in_account_page')
-                : '') +
+                    : s.t(partInAccount
+                        ? 'settings.main.delete_body_part_in_account'
+                        : 'settings.main.delete_body_local')) +
             (hasOthers ? s.t('settings.main.delete_body_others_suffix') : ''),
         // Type-to-confirm exactly where the act reaches past this device and
         // past this artist's other devices. The local profile's delete is
@@ -163,7 +164,12 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
     final notifier = ref.read(appStateProvider.notifier);
+    final keys = ref.read(stripeKeyProvider.notifier);
+    final data = ref.read(accountDataRepositoryProvider);
     final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
+    if (!cloud) {
+      await keys.leavePage(data, app.accountId, gone: cleanUp.linkIds);
+    }
     final bool removed;
     try {
       removed = await notifier.removeAccount(app.accountId);
@@ -571,7 +577,12 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                                 .read(localStoreProvider)
                                 .accountKeeps(app.accountId)
                             ? 'settings.main.delete_profile_subtitle_in_account'
-                            : 'settings.main.delete_profile_subtitle_local')
+                            : ref
+                                    .read(localStoreProvider)
+                                    .accountCopy(app.accountId)
+                                    .exists
+                                ? 'settings.main.delete_profile_subtitle_part_in_account'
+                                : 'settings.main.delete_profile_subtitle_local')
                         : context.s
                             .t('settings.main.delete_profile_subtitle_cloud'),
                     chevron: true,

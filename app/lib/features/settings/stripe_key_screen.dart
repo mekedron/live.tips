@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_client.dart';
-import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
@@ -120,16 +119,21 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
 
   /// Forgets the Stripe key + tip jar for this band, whatever Stripe says. The
   /// links go off first, and leave the connected-mode fan page (best effort).
+  /// Those the account's copy uses stay.
   /// Those that could not be switched off are listed for the artist
   /// ([StripeLeftoversNotifier]). The Stripe account itself is untouched.
   Future<void> _disconnect() async {
     final app = ref.read(appStateProvider);
+    final inAccount =
+        ref.read(localStoreProvider).accountCopy(app.accountId).exists;
 
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.s.t('settings.stripe_key.disconnect_title')),
-        content: Text(context.s.t('settings.stripe_key.disconnect_body')),
+        content: Text(context.s.t(inAccount
+            ? 'settings.stripe_key.disconnect_body_in_account'
+            : 'settings.stripe_key.disconnect_body')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -162,16 +166,13 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     });
     try {
       // The links go off while there is still a key to do it with.
-      final requests = ref.read(stripeRequestsProvider);
       final cleanUp = await keys.cleanUpFor(app.accountId);
       if (!cleanUp.all.isEmpty) {
         attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp]);
         await leftovers.narrow(attempt, await cleanUp.runAfterwards());
       } else {
-        // An account has the band, too, and may use the same links: best
-        // effort, and no list.
+        // Nothing at Stripe, or the account's copy uses all of it.
         cleanUp.requests?.close();
-        await _switchOff(requests, app);
       }
       await notifier.disconnectStripe(repo, app.accountId);
       // Drop the card button and the song links from the connected-mode fan
@@ -201,23 +202,6 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
           _busy = false;
           _removing = false;
         });
-      }
-    }
-  }
-
-  static Future<void> _switchOff(StripeRequests? requests, AppState app) async {
-    final jar = app.tipJar;
-    if (jar != null && !jar.isDemo) {
-      try {
-        await requests?.deactivatePaymentLink(jar.paymentLinkId);
-      } catch (_) {}
-    }
-    for (final link in app.band.songRequests.stripeLinkTargets.keys) {
-      try {
-        await requests?.deactivateSongLink(link);
-      } catch (e) {
-        // One wait without a network is enough.
-        if (stripeProblemOf(e) == StripeProblem.offline) break;
       }
     }
   }
