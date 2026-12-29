@@ -77,6 +77,7 @@ class SessionEvents {
     required this.onRemoteRequests,
     required this.onTipsUpdated,
     required this.onRemoteEnded,
+    required this.onRefused,
     required this.onLeadershipTaken,
   });
 
@@ -117,6 +118,10 @@ class SessionEvents {
   /// The session was stopped on ANOTHER device (cloud sessions only) — the
   /// controller tears down without a summary; the stopping device owns it.
   final void Function() onRemoteEnded;
+
+  /// The account does not take a set that already runs here (cloud sessions
+  /// only). It ends like one stopped elsewhere, but no other device ended it.
+  final void Function() onRefused;
 
   /// THIS device just took a dead leader's session over (cloud sessions
   /// only; the lease lapsed). The transports are already up — the controller
@@ -188,6 +193,10 @@ class ActiveSessionInfo {
   }
 }
 
+/// The size of a vessel for the goal of a set. [storedMinor] is the size the set
+/// has in the account, null in a set of a very old app.
+typedef SizeInSet = int Function(int goalMinor, int? storedMinor);
+
 /// The transport half of a live session: where tips come from, where the
 /// crash snapshot and the finished set are persisted, and — for cloud
 /// accounts — how this device coordinates with the account's other devices.
@@ -236,6 +245,12 @@ abstract interface class SessionCoordinator {
   /// [onGoalEdited] mold.
   void onCapacityEdited(LiveSession session);
 
+  /// Gives the running set the size of the vessel on this stage, which [sizeFor]
+  /// knows. It is asked when the size is sent, because goal and vessel
+  /// can change until then. The size comes back through
+  /// [SessionEvents.onRemoteCapacity].
+  void matchCapacity(SizeInSet sizeFor);
+
   /// The request state (open flag / song statuses) changed on THIS device —
   /// persist it (and, on cloud, tell the other devices). The [onGoalEdited]
   /// mold, reading both values off [session].
@@ -280,6 +295,9 @@ abstract interface class SessionCoordinator {
   /// A normal stop leaves it false: the stage must not wait on the network to
   /// end a set, and on a device with persistence the queued mutation really
   /// is durable — it replays at the next launch.
+  ///
+  /// A sign-out can come right after a normal stop. Then this is called a
+  /// second time, with [durable], once the first call has ended.
   Future<void> stop(LiveSession session, {bool durable = false});
 
   /// Redials push feeds immediately (the app returned to the foreground).
@@ -289,6 +307,13 @@ abstract interface class SessionCoordinator {
   /// (controller teardown, remote-ended). Idempotent.
   Future<void> dispose();
 }
+
+/// The ids of the tips in all of [sets] but [except]. A tip counts in one set.
+Set<String> tipsOfOtherSets(Iterable<LiveSession> sets, String except) => {
+      for (final set in sets)
+        if (set.id != except)
+          for (final tip in set.tips) tip.id,
+    };
 
 /// Exactly today's single-device behavior: the Stripe poll timer, the relay
 /// TipChannel, the crash snapshot on every ingest, and the local history
@@ -322,6 +347,8 @@ class LocalSessionCoordinator implements SessionCoordinator {
   bool _polling = false;
   int _skipTicks = 0;
   bool _disposed = false;
+  bool _stopped = false;
+  String _sessionId = '';
 
   @override
   RelayHealth? get relayHealthSeed =>
@@ -338,6 +365,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
     String? resumeCursor,
     SessionStartMode mode = SessionStartMode.fresh,
   }) async {
+    _sessionId = session.id;
     await _repo.saveActiveSession(_accountId, session, resumeCursor);
 
     // Subscribe BEFORE start(): broadcast streams don't replay, and the
@@ -377,7 +405,14 @@ class LocalSessionCoordinator implements SessionCoordinator {
       // First, so that the snapshot written with the tips has the position
       // after them.
       _source.accept();
-      _events.onTips(fresh);
+      if (fresh.isEmpty) return;
+      // A poll reaches back a minute before the set, into the one before it.
+      final others = tipsOfOtherSets(
+          _repo.readSessionHistory(_accountId), _sessionId);
+      _events.onTips([
+        for (final tip in fresh)
+          if (!others.contains(tip.id)) tip,
+      ]);
     } catch (e) {
       if (e is StripeApiException && e.isRateLimited) _skipTicks = 3;
       if (!_disposed) _events.onPollError(e);
@@ -400,6 +435,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
   void onCapacityEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(_accountId, session, _source.cursor));
   }
+
+  @override
+  void matchCapacity(SizeInSet sizeFor) {}
 
   // Request state and verified flips live inside the session object itself;
   // with no other device to tell, persisting the crash snapshot is the whole
@@ -424,6 +462,8 @@ class LocalSessionCoordinator implements SessionCoordinator {
   // there is no queue between this device and it.
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {
+    if (_stopped) return; // saved by the first stop
+    _stopped = true;
     _teardown();
     await _repo.appendSessionToHistory(_accountId, session);
     await _repo.clearActiveSession(_accountId);

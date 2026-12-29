@@ -40,11 +40,33 @@ class TipEventsPage {
 }
 
 class TipsPage {
-  const TipsPage({required this.tips, required this.hasMore});
+  const TipsPage({
+    required this.tips,
+    required this.hasMore,
+    this.links = const {},
+    this.cursor,
+  });
 
   /// Newest first.
   final List<Tip> tips;
   final bool hasMore;
+
+  /// Tip id → the id of the payment link it came through, if there was one.
+  final Map<String, String> links;
+
+  /// Where the next page starts: the last checkout Stripe gave, also when it
+  /// is not among [tips].
+  final String? cursor;
+
+  /// Which payment link each of [sessions] came through. The link is an id or,
+  /// expanded, an object.
+  static Map<String, String> linksOf(Iterable<Object?> sessions) => {
+        for (final session in sessions)
+          if (session
+              case {'id': final String id, 'payment_link': final link})
+            if ((link is Map ? link['id'] : link) case final String linkId)
+              id: linkId,
+      };
 }
 
 class PermissionCheck {
@@ -166,11 +188,11 @@ class StripeRequests {
   static const _permissionLabels = {
     'checkout/sessions': 'Checkout Sessions',
     'events': 'Events',
-    'charges': 'Charges',
+    'charges': 'Charges and Refunds',
     'payment_links': 'Payment Links',
     'products': 'Products',
     'prices': 'Prices',
-    _kWebhookEndpoints: 'Webhook Endpoints',
+    _kWebhookEndpoints: 'Webhook Endpoints, Event Destinations',
   };
 
   /// The check list for a key that failed at creating something: reading was
@@ -187,14 +209,40 @@ class StripeRequests {
 
   /// Whether this key's Stripe account has [paymentLinkId]. Only a 404 says
   /// no: every other failure says nothing about the link and is thrown.
-  Future<bool> linkVisible(String paymentLinkId) async {
+  Future<bool> linkVisible(String paymentLinkId) async =>
+      await linkActive(paymentLinkId) != null;
+
+  /// Whether fans can pay through [paymentLinkId]. Null when this key's Stripe
+  /// account does not have it.
+  Future<bool?> linkActive(String paymentLinkId) async {
     try {
-      await client.get('payment_links/$paymentLinkId');
-      return true;
+      final link = await client.get('payment_links/$paymentLinkId');
+      return link['active'] != false;
     } on StripeApiException catch (e) {
-      if (e.isNotFound) return false;
+      if (e.isNotFound) return null;
       rethrow;
     }
+  }
+
+  /// One page of the account's payment links, newest first, those that are
+  /// switched off included.
+  Future<({List<String> ids, bool hasMore})> listPaymentLinks(
+      {String? startingAfter}) async {
+    final page = await client.get('payment_links', query: {
+      'limit': '100',
+      'starting_after': ?startingAfter,
+    });
+    return (
+      ids: [
+        for (final item in page['data'] as List? ?? const [])
+          if (item case {'id': final String id}) id,
+      ],
+      hasMore: page['has_more'] as bool? ?? false,
+    );
+  }
+
+  Future<void> activatePaymentLink(String paymentLinkId) async {
+    await client.post('payment_links/$paymentLinkId', {'active': 'true'});
   }
 
   // --- The webhook endpoint through which Stripe reports to the server ---
@@ -436,7 +484,20 @@ class StripeRequests {
       url: link['url'] as String,
       priceMinor: priceMinor,
       title: title,
+      currency: currency.toLowerCase(),
     );
+  }
+
+  /// What [paymentLinkId] charges in, in lower case. Null when nobody can say,
+  /// like when this key's Stripe account does not have it.
+  Future<String?> linkCurrency(String paymentLinkId) async {
+    try {
+      final link = await client.get('payment_links/$paymentLinkId');
+      return (link['currency'] as String?)?.toLowerCase();
+    } on StripeApiException catch (e) {
+      if (e.isNotFound) return null;
+      rethrow;
+    }
   }
 
   /// Retires one song's link — it stops selling, its QR dies. The Product
@@ -514,8 +575,9 @@ class StripeRequests {
       'starting_after': ?startingAfter,
     }, patience: patience);
 
+    final data = response['data'] as List? ?? const [];
     final tips = <Tip>[];
-    for (final item in (response['data'] as List? ?? const [])) {
+    for (final item in data) {
       if (item is! Map<String, dynamic>) continue;
       if (item['payment_status'] != 'paid') continue;
       tips.add(Tip.fromCheckoutSession(_withMode(item)));
@@ -523,6 +585,8 @@ class StripeRequests {
     return TipsPage(
       tips: tips,
       hasMore: response['has_more'] as bool? ?? false,
+      links: TipsPage.linksOf(data),
+      cursor: (data.lastOrNull as Map?)?['id'] as String?,
     );
   }
 }

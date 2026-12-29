@@ -1,8 +1,8 @@
 ---
 title: Politique de confidentialité
 description: live.tips ne dépose aucun cookie qui lui soit propre, n’a ni publicité ni traçage d’un site à l’autre, seulement des statistiques de visite élémentaires et sans cookies, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
-updated: 2026-12-27
-updated_label: Dernière mise à jour le 27 décembre 2026
+updated: 2026-12-28
+updated_label: Dernière mise à jour le 28 décembre 2026
 ---
 
 live.tips est un pot à pourboires open source pour artistes. Il est géré par **Nikita
@@ -201,13 +201,13 @@ compris en devinant des URL. À l’intérieur :
 
 | Quoi | Pourquoi c’est là |
 | --- | --- |
-| Vos **groupes** — noms, réglages du pot à pourboires et des moyens de paiement, texte de l’affiche, objectifs, et votre **liste de demandes de chansons** | pour qu’un groupe existe sur chaque appareil où vous vous connectez |
+| Vos **groupes** — noms, le pays où vous recevez vos paiements, réglages du pot à pourboires et des moyens de paiement, texte de l’affiche, objectifs, et votre **liste de demandes de chansons** | pour qu’un groupe existe sur chaque appareil où vous vous connectez |
 | L’**état de la connexion Stripe de chaque groupe** — test ou live, le type et les quatre derniers caractères de la clé (`rk_live_…wxyz`), la date à laquelle vous l’avez connectée, notre identifiant de la connexion, l’identifiant du webhook chez Stripe, et la date à laquelle Stripe nous a joints pour la première fois | pour que chaque appareil puisse indiquer si les pourboires par carte sont connectés |
 | Une **liste des pourboires par carte enregistrés** — l’identifiant Stripe de chaque pourboire, sa place dans votre historique et la date à laquelle nous l’avons enregistré, sans aucun nom ni aucun message | pour qu’un pourboire signalé deux fois ne soit enregistré qu’une fois |
 | **Les réglages de l’app**, y compris vos préférences de notifications | pour qu’un appareil que vous ajoutez soit déjà configuré |
 | **Les enregistrements de sessions et l’historique des pourboires** — y compris **les noms et les messages que les fans joignent à leurs pourboires**, et **toute chanson qu’un fan a demandée** | parce que cet historique est exactement ce que vous avez demandé à voir sur l’autre appareil |
 | La **session en direct** en cours en ce moment | pour qu’un deuxième écran puisse rejoindre le set de ce soir |
-| Vos **appareils** — le nom que chacun se donne (« l’iPhone de Nikita »), sa plateforme et son modèle, sa langue d’interface, s’il s’agit d’un appareil partagé de la salle, pour quels groupes il détient une clé Stripe et les quatre derniers caractères de cette clé, la date de première et de dernière apparition, et (si vous avez activé les notifications) un **jeton push** | pour que Réglages → Sécurité puisse les lister, que l’app puisse vous dire où se trouve votre clé, qu’une notification atteigne le bon appareil dans la bonne langue, et que vous puissiez en révoquer un |
+| Vos **appareils** — le nom que chacun se donne (« l’iPhone de Nikita »), sa plateforme et son modèle, sa langue d’interface, s’il s’agit d’un appareil partagé de la salle, pour quels groupes il détient une clé Stripe et les quatre derniers caractères de cette clé, s’il peut scanner un code, l’identifiant du dernier transfert de clé vers lui, la date de première et de dernière apparition, et (si vous avez activé les notifications) un **jeton push** | pour que Réglages → Sécurité puisse les lister, que l’app puisse vous dire où se trouve votre clé, qu’elle puisse transférer la clé vers un autre appareil, qu’une notification atteigne le bon appareil dans la bonne langue, et que vous puissiez en révoquer un |
 | Un petit **document de profil** — le nom de compte que vous avez choisi, le fournisseur utilisé, la version des conditions que vous avez acceptée, dans quelle langue et quand, et la date à laquelle l’app vous a montré pour la première fois une modification de ces conditions | pour que le sélecteur de compte puisse l’étiqueter, et pour que nous sachions quelles conditions s’appliquent à vous |
 | Un **fil de notifications** — une liste plafonnée des pourboires et demandes de chansons récents arrivés alors qu’aucun set n’était en cours | pour que vous puissiez rattraper ce que vous avez manqué |
 
@@ -308,8 +308,8 @@ appareil a la clé, sinon dans un délai d’environ 15 minutes.
 #### Les clés Stripe que nous détenons encore
 
 Les versions antérieures de l’app envoyaient la clé d’un artiste connecté ou d’un invité sur
-notre serveur. Si vous avez connecté Stripe de cette façon, ce qui suit s’applique jusqu’à ce
-que vous fassiez la transition :
+notre serveur. Si vous avez connecté Stripe de cette façon, ce qui suit s’applique jusqu’à
+ce que vous fassiez la transition, et au plus tard jusqu’au 15 janvier 2027 :
 
 - **La clé se trouve encore sur notre serveur,** chiffrée de la même façon que le secret de
   signature. Aucun compte ne peut la relire, pas même le vôtre. Notre serveur peut la
@@ -324,22 +324,22 @@ que vous fassiez la transition :
   signature.
 - **Quand nous lisons vos pourboires, notre serveur rencontre aussi les autres paiements de
   votre compte Stripe.** Nous n’en stockons rien.
-- **Une version antérieure de l’app fonctionne toujours de cette façon,** y compris pour une
-  clé que vous y connectez maintenant, tant que notre serveur accepte les clés qui en
-  proviennent. Mettez l’app à jour pour garder une nouvelle clé sur votre appareil.
+- **Notre serveur n’accepte plus de nouvelles clés.** Une version antérieure de l’app ne peut
+  plus en connecter. Rechargez la page ou mettez l’app à jour pour connecter Stripe ; la
+  nouvelle clé reste alors sur votre appareil.
 
 **Comment cela prend fin.** L’app vous demandera de créer une nouvelle clé dans Stripe, qui
-reste ensuite sur votre appareil. À ce moment-là, elle affiche le dernier jour pour le faire.
-Le délai est de 30 jours, et il commence le même jour pour tout le monde. **Dès que votre
-nouvelle clé est connectée, nous supprimons notre copie de l’ancienne.** Supprimez aussi
-l’ancienne clé dans Stripe ; l’app vous montre laquelle c’est.
+reste ensuite sur votre appareil. **Le dernier jour pour cela est le 14 janvier 2027**, le
+même jour pour tout le monde. **Dès que votre nouvelle clé est connectée, nous supprimons
+notre copie de l’ancienne.** Supprimez aussi l’ancienne clé dans Stripe ; l’app vous montre
+laquelle c’est.
 
-**Si vous ne faites pas la transition à temps, nous supprimons la clé stockée après ce jour.**
-Cela peut prendre un certain temps après ce jour. Jusqu’à sa suppression, la clé reste
-chiffrée, et nous ne l’utilisons que comme décrit ci-dessus. Les fans peuvent toujours vous
-payer, mais il se peut que les pourboires par carte n’arrivent plus dans l’app jusqu’à ce que
-vous connectiez une nouvelle clé. Nous conservons l’enregistrement des liens de pourboire du
-groupe, sans la clé, pour que vos liens soient toujours reconnus quand vous revenez.
+**Si vous ne faites pas la transition à temps, nous supprimons la clé stockée le 15 janvier
+2027.** Jusqu’à sa suppression, la clé reste chiffrée, et nous ne l’utilisons que comme
+décrit ci-dessus. Les fans peuvent toujours vous payer, mais il se peut que les pourboires
+par carte n’arrivent plus dans l’app jusqu’à ce que vous connectiez une nouvelle clé. Nous
+conservons l’enregistrement des liens de pourboire du groupe, sans la clé, pour que vos
+liens soient toujours reconnus quand vous revenez.
 
 #### Ce que change la connexion
 
@@ -381,6 +381,12 @@ chose : un pourboire ou une demande de chanson qui arrive **alors que vous n’�
 train de faire un set**, afin que vous soyez au courant du pourboire que vous auriez
 sinon manqué. Un pourboire qui arrive pendant que votre scène est en direct n’envoie rien
 — vous êtes déjà en train de le regarder.
+
+Il y a une exception. Si notre serveur détient encore votre clé Stripe, nous vous envoyons
+aussi **un seul** rappel, avant le dernier jour pour créer une nouvelle clé qui reste sur
+votre appareil. Il est envoyé à chaque appareil sur lequel vous avez activé les
+notifications. Nous notons dans votre compte quand nous l’avons envoyé, afin que vous ne le
+receviez pas deux fois. Cette note est supprimée avec votre compte.
 
 - Pour délivrer une push, le **Firebase Cloud Messaging (FCM)** de Google a besoin d’un
   **jeton push** pour l’appareil. Sur les appareils Apple, le message passe aussi par

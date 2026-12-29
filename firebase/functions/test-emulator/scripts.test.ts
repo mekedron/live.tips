@@ -1,6 +1,7 @@
 /// The scripts around the move of the Stripe keys, on a project of their own in
 /// the Firestore emulator, where no function listens.
 
+import { readFileSync } from "node:fs";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -18,6 +19,7 @@ const SEALED = { v: 1, kmsKeyName: "k", wrappedDek: "d3JhcHBlZA==", iv: "aXY=", 
 const db = getFirestore(initializeApp({ projectId: PROJECT }, "scripts"));
 let google: Awaited<ReturnType<typeof fakeGoogle>>;
 let answer: (call: GoogleCall) => GoogleAnswer = () => ({ status: 200 });
+let providers: Record<string, string[] | null> = {};
 
 const script = (name: string, args: string[] = [], env = {}) =>
   run(name, args, { PROJECT_ID: PROJECT, FAKE_GOOGLE_ORIGIN: google.origin, ...env });
@@ -56,12 +58,14 @@ async function everything(): Promise<string[]> {
 }
 const expectNoLeak = (out: string) => expect(out).not.toMatch(/leak|rk_|plink_|we_1|users\/|stripeConnections|d3JhcHB|c2VhbGVk/);
 
-beforeAll(async () => { google = await fakeGoogle((call) => answer(call)); });
+beforeAll(async () => { google = await fakeGoogle((call) => answer(call), (uid) => uid in providers ? providers[uid]! : ["google.com"]); });
 afterAll(async () => { await google.close(); });
 beforeEach(async () => {
   await fetch(`http://${process.env["FIRESTORE_EMULATOR_HOST"]}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: "DELETE" });
   google.calls.length = 0;
+  google.lookup.status = 200;
   answer = () => ({ status: 200 });
+  providers = {};
 });
 
 describe("count-key-moves", () => {
@@ -139,7 +143,7 @@ describe("remind-key-move", () => {
     await seed();
     const before = await everything();
     expect(await remind()).toEqual({ code: 0,
-      out: "accounts with a key on the server: 3, reminded before: 0, without push: 1, reached through another account: 0, to remind: 2 on 3 devices\n" });
+      out: "accounts with a key on the server: 3, guests: 0, reminded before: 0, without push: 1, reached through another account: 0, to remind: 2 on 3 devices\n" });
     expect(await everything()).toEqual(before);
     expect(google.calls).toEqual([]);
   });
@@ -153,7 +157,7 @@ describe("remind-key-move", () => {
     expect(tokens()).toEqual(["leaktoken-leak1-laptop", "leaktoken-leak1-phone", "leaktoken-leak5-phone"]);
     expect(new Set(google.calls.map((c) => c.path))).toEqual(new Set([`POST /v1/projects/${PROJECT}/messages:send`]));
     const german = google.calls.find((c) => c.body.message.token === "leaktoken-leak1-phone")!.body.message;
-    expect(german.notification.title).toBe("Stripe-Schlüssel umziehen");
+    expect(german.notification.title).toBe("Verbinde Stripe neu");
     expect(german.data).toEqual({ kind: "keyMove" });
     const ttl = Number(german.webpush.headers.TTL);
     expect(ttl).toBeGreaterThan(6 * 86_400);
@@ -162,6 +166,25 @@ describe("remind-key-move", () => {
     const again = await remind("--apply");
     expect(again.out).toContain("reminded before: 2, without push: 1, reached through another account: 0, to remind: 0 on 0 devices");
     expect(google.calls).toHaveLength(3);
+  });
+
+  it("skips a guest, whose device can be registered all the same", async () => {
+    await seed();
+    providers = { leak1: ["apple.com"], leak3: null, leak5: [] };
+    const log = await remind("--apply");
+    expect(log).toMatchObject({ code: 0, out: expect.stringContaining("accounts with a key on the server: 3, guests: 2, reminded before: 0, without push: 0,") });
+    expectNoLeak(log.out);
+    expect(tokens()).toEqual(["leaktoken-leak1-laptop", "leaktoken-leak1-phone"]);
+    expect((await db.doc("users/leak5/private/keyMoveReminder").get()).exists).toBe(false);
+  });
+
+  it("sends nothing when the sign-in methods cannot be read", async () => {
+    await seed();
+    google.lookup.status = 403;
+    const log = await remind("--apply");
+    expect(log).toMatchObject({ code: 1, out: expect.stringContaining("identitytoolkit answered 403") });
+    expectNoLeak(log.out);
+    expect(google.calls).toEqual([]);
   });
 
   it("two runs at the same moment send one push", async () => {
@@ -232,6 +255,13 @@ describe("remind-key-move", () => {
     await seed();
     expect((await script("remind-key-move.mjs", args)).code).not.toBe(0);
     expect(google.calls).toEqual([]);
+  });
+
+  it("has the title of the card in the app, in every language", () => {
+    for (const code of LANGUAGES) {
+      const app = JSON.parse(readFileSync(new URL(`../../../app/assets/i18n/${code}.json`, import.meta.url), "utf8"));
+      expect(reminder(code, 0).title, code).toBe(app["stripe.card_late.title"]);
+    }
   });
 
   it("speaks every language of the other pushes, and names the day", () => {

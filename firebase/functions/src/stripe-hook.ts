@@ -13,7 +13,8 @@
 /// sent by mistake fails loudly instead of travelling unnoticed.
 ///
 /// Every refusal carries `details.reason` for the app: guest, no-band,
-/// not-connected, reservation-gone, replaced, song-link-cap.
+/// not-connected, reservation-gone, replaced, song-link-cap, and in the
+/// emulator live-webhook-base.
 
 import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
 import { defineString } from "firebase-functions/params";
@@ -123,6 +124,7 @@ export async function stripeHookReserveHandler(request: CallableRequest): Promis
   const uid = await admit(request, firestore, "stripe-hooks", STRIPE_HOOKS_PER_UID_PER_HOUR);
   const { bandId } = valueOf(parseBandOnly(dataObject(request)));
   if (!(await bandRef(firestore, uid, bandId).get()).exists) throw noBand();
+  const webhookBase = reachableWebhookBase();
 
   const existing = await lookupConnection(uid, bandId);
   const connectionId = newJarId();
@@ -143,7 +145,7 @@ export async function stripeHookReserveHandler(request: CallableRequest): Promis
   await stripeConnectionRef(firestore, connectionId).create(doc);
   return {
     connectionId,
-    url: webhookUrlFor(STRIPE_WEBHOOK_BASE.value(), connectionId),
+    url: webhookUrlFor(webhookBase, connectionId),
     replaces: existing?.connectionId ?? null,
     active: existing !== null && isDeviceHeld(existing.doc)
       ? {
@@ -153,6 +155,20 @@ export async function stripeHookReserveHandler(request: CallableRequest): Promis
       }
       : null,
   };
+}
+
+/** Where Stripe has to report to. Never production from the emulator: the live
+ * server does not know a connection made here, and answers 404 to each of its
+ * events. `.env` holds the live address, so a missing override ends up here. */
+function reachableWebhookBase(): string {
+  const base = STRIPE_WEBHOOK_BASE.value();
+  if (process.env["FUNCTIONS_EMULATOR"] === "true" && new URL(base).hostname === "tip.live.tips") {
+    const message = "the emulator does not hand out the live webhook address: set STRIPE_WEBHOOK_BASE in firebase/functions/.env.local (README, Emulators)";
+    // The app shows a text of its own, so the reason has to be in this log.
+    console.error(`stripeHookReserve: ${message}`);
+    throw refuse("failed-precondition", "live-webhook-base", message);
+  }
+  return base;
 }
 
 const noBand = () => refuse("failed-precondition", "no-band", "no such band in this account");

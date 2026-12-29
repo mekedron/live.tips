@@ -33,8 +33,8 @@ We will confirm receipt, tell you whether we can reproduce it, and keep you post
   encryption, the `stripeConnections/*` store), and the rule that a payment which is not a tip
   is not stored
 - Moving a Stripe key between two devices: the encryption, the code, and the `keyTransfers` rules
-- Stripe keys from earlier versions that the server still holds, and the `stripeConnect` and
-  `stripeProxy` functions that take and use them
+- Stripe keys from earlier versions that the server still holds, and the `stripeProxy` function
+  that uses them. `stripeConnect` has to refuse every new key
 - Firestore security rules (`firebase/firestore.rules`)
 - The Flutter app's handling of Stripe keys, device identity, and account data (`app/lib/data/`, `app/lib/state/`)
 - The device-linking and venue sign-in ceremonies

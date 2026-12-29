@@ -194,6 +194,17 @@ describe("owner access: A's own doors are open (not welded shut)", () => {
     );
   });
 
+  it("accepts the country of a profile and the choice of the new flow", async () => {
+    const db = authed(UID_A);
+    await assertSucceeds(
+      setDoc(doc(db, A_BAND), { name: "Foxes", createdAtMs: 1, country: "FI" }, { merge: true }),
+    );
+    await assertSucceeds(
+      setDoc(doc(db, `users/${UID_A}/settings/flow`), { flow: "new" }, { merge: true }),
+    );
+    await assertFails(getDoc(doc(authed(UID_B), `users/${UID_A}/settings/flow`)));
+  });
+
   it("lets A read and write its own profile, bands, settings and live doc", async () => {
     const db = authed(UID_A);
     await assertSucceeds(setDoc(doc(db, A_ROOT), { displayName: "A" }));

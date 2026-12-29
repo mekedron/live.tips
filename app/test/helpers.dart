@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart' show TestFailure;
 import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
@@ -13,6 +14,7 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/news.dart';
 import 'package:live_tips/domain/news_entries.g.dart';
+import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,6 +45,16 @@ class FakeSecureStore extends SecureStore {
   /// for a test to look around, to fail, or to end the app.
   Future<void> Function(String base)? beforeWrite;
 
+  /// Runs before a key goes from its old slot.
+  Future<void> Function()? beforeDeleteApiKey;
+
+  /// Runs before the note about the last change is written: the place for a
+  /// test to end the app between the key and the note.
+  Future<void> Function()? beforeNote;
+
+  /// Runs before a key that is not confirmed goes.
+  Future<void> Function()? beforeDeletePendingKey;
+
   /// Holds back what was read of a band's key, as a slow keychain does.
   Future<void> Function()? afterRead;
 
@@ -59,13 +71,35 @@ class FakeSecureStore extends SecureStore {
   @override
   Future<void> writeApiKey(String accountId, String key) async {
     _check();
+    await beforeWrite?.call(SecureStore.kApiKeyBase);
     values['${SecureStore.kApiKeyBase}_$accountId'] = key.trim();
   }
 
   @override
   Future<void> deleteApiKey(String accountId) async {
     _check();
+    await beforeDeleteApiKey?.call();
     values.remove('${SecureStore.kApiKeyBase}_$accountId');
+  }
+
+  @override
+  Future<LastKeyChange?> readLastKeyChange(String bandId) async {
+    _check();
+    return LastKeyChange.values
+        .asNameMap()[values['${SecureStore.kLastKeyChangeBase}_$bandId']];
+  }
+
+  @override
+  Future<void> writeLastKeyChange(String bandId, LastKeyChange change) async {
+    _check();
+    await beforeNote?.call();
+    values['${SecureStore.kLastKeyChangeBase}_$bandId'] = change.name;
+  }
+
+  @override
+  Future<void> deleteLastKeyChange(String bandId) async {
+    _check();
+    values.remove('${SecureStore.kLastKeyChangeBase}_$bandId');
   }
 
   /// Runs before a key is read.
@@ -108,6 +142,7 @@ class FakeSecureStore extends SecureStore {
   @override
   Future<void> deletePendingKey(String bandId) async {
     _check();
+    await beforeDeletePendingKey?.call();
     values.remove('${SecureStore.kPendingKeyBase}_$bandId');
   }
 
@@ -351,6 +386,35 @@ class FakeRelayAuth extends RelayAuth {
 /// One recorded callable invocation.
 typedef RelayCall = ({String name, Map<String, dynamic> args});
 
+/// The largest tip the server accepts, in the smallest unit. The same table is in
+/// functions/test/validate.test.ts.
+const kLargestTips = {
+  'eur': 1000000,
+  'usd': 1000000,
+  'gbp': 1000000,
+  'cad': 1000000,
+  'aud': 1000000,
+  'nzd': 1000000,
+  'chf': 1000000,
+  'sgd': 1000000,
+  'pln': 4000000,
+  'ron': 4000000,
+  'brl': 4000000,
+  'myr': 4000000,
+  'aed': 4000000,
+  'ils': 4000000,
+  'sek': 10000000,
+  'nok': 10000000,
+  'dkk': 10000000,
+  'hkd': 10000000,
+  'czk': 20000000,
+  'mxn': 20000000,
+  'thb': 20000000,
+  'inr': 100000000,
+  'huf': 100000000,
+  'jpy': 1000000,
+};
+
 /// Stands in for the jar callables: records every call, answers each by name
 /// from [routes] (a route may throw), and returns `{}` for anything unrouted.
 ///
@@ -379,11 +443,46 @@ class FakeCallables {
         _checkRequestsStatuses(args);
       }
       if (name == 'claimJar') _checkClaim(args);
+      _checkSuggestedAmounts(name, args);
     }
     final route = routes[name];
     return route == null ? const {} : route(args);
   }
 
+  /// `validateSuggestedAmounts` from `validate.ts`, and `PROFILE_KEYS`: the
+  /// amounts travel beside the profile, inside it the server refuses them.
+  static void _checkSuggestedAmounts(String name, Map<String, dynamic> args) {
+    if (args['profile'] case final Map profile) {
+      const known = {'artistName', 'message', 'currency', 'methods'};
+      if (profile.keys.any((k) => !known.contains(k))) {
+        throw FakeFunctionsException('invalid-argument', 'unknown field');
+      }
+    }
+    final link = ((args['profile'] as Map?)?['methods'] as Map?)?['stripeUrl'];
+    final takes = args['stripeLinkCurrency'];
+    // The server cannot refuse this, because older apps do it. This app always
+    // says what the link takes, or the card button shows no amount.
+    if ((link != null) != (takes is String && _currency.hasMatch(takes))) {
+      throw TestFailure('$name: link $link with currency $takes');
+    }
+    final raw = args['suggestedAmounts'];
+    if (raw == null) return;
+    if (name != 'createJar' && name != 'updateJarProfile') {
+      throw FakeFunctionsException('invalid-argument', 'wrong callable');
+    }
+    final currency = (raw as Map)['currency'];
+    final smallest = currency == 'jpy' ? 1 : 100;
+    final largest = kLargestTips[currency]!;
+    final amounts = (raw['amounts'] as List).cast<int>();
+    if (raw.length != 2 ||
+        amounts.length != 3 ||
+        amounts.toSet().length != 3 ||
+        amounts.any((a) => a < smallest || a > largest)) {
+      throw FakeFunctionsException('invalid-argument', 'bad amounts');
+    }
+  }
+
+  static final _currency = RegExp(r'^[a-z]{3}$');
   static final _bandId = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 
   /// The claimJar route contract (#71), as the server pins it: `bandId`
@@ -545,3 +644,14 @@ class FakeFunctionsException extends FirebaseFunctionsException {
   FakeFunctionsException(String code, [String message = 'refused'])
       : super(code: code, message: message);
 }
+
+/// A tip link of an artist with this address.
+TipJar tipLink(String url, {String currency = 'eur'}) => TipJar(
+      productId: 'prod_1',
+      priceId: 'price_1',
+      paymentLinkId: 'plink_1',
+      url: url,
+      currency: currency,
+      displayName: 'Maya',
+      livemode: false,
+    );

@@ -77,7 +77,8 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     // The profile was named on the details step and then abandoned before a
-    // payment method — "Set it up" must not act like the name never existed.
+    // payment method — "Set it up" on Home must not act like the name never
+    // existed.
     final store = await seededStore(bandName: 'The Midnight Foxes');
     await tester.pumpWidget(
       ProviderScope(
@@ -91,7 +92,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.text('Set it up'));
     await tester.pumpAndSettle();
 
     final name = tester.widget<TextField>(find.byType(TextField).first);

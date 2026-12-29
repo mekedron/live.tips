@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/countries.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
-import '../onboarding/onboarding_details_screen.dart';
+import '../first_start/no_way_screen.dart';
+import '../onboarding/onboarding_flow.dart';
 import '../shell/app_shell.dart';
+import '../stripe/stripe_clean_up_list.dart';
 
 /// Home for a profile with no payment method yet — the shell's empty state.
 ///
@@ -24,6 +28,8 @@ class SetupHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     final isRail = AppShellScope.of(context)?.isRail ?? false;
+    final newFlow = ref.watch(newFlowProvider);
+    final texts = newFlow ? 'start.home' : 'home.setup';
     // "Your other profiles are one tap away" — only where there ARE others.
     final hasOthers =
         ref.watch(appStateProvider.select((s) => s.accounts.length > 1));
@@ -46,6 +52,7 @@ class SetupHomeScreen extends ConsumerWidget {
                     weight: FontWeight.w700,
                   ),
                 ),
+              const StripeCleanUpCard(padding: EdgeInsets.only(top: 6, bottom: 2)),
               const SizedBox(height: 12),
               LtCard(
                 padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
@@ -67,13 +74,13 @@ class SetupHomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      context.s.t('home.setup.title'),
+                      context.s.t('$texts.title'),
                       textAlign: TextAlign.center,
                       style: outfitStyle(20, c.text, weight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      context.s.t('home.setup.body'),
+                      context.s.t('$texts.body'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: kFontBody,
@@ -83,18 +90,33 @@ class SetupHomeScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    LtPrimaryButton(
-                      label: context.s.t('home.setup.action'),
-                      trailingIcon: Icons.arrow_forward_rounded,
-                      // The same onboarding the switcher's "Add a profile"
-                      // runs: details, then method select, then each method.
-                      // A band-only run — no account steps in its counter.
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const OnboardingDetailsScreen(),
+                    SizedBox(
+                      // As wide as "See the stage" under it.
+                      width: newFlow ? double.infinity : null,
+                      child: LtPrimaryButton(
+                        label: context.s.t('$texts.action'),
+                        trailingIcon: Icons.arrow_forward_rounded,
+                        // The same onboarding the switcher's "Add a profile"
+                        // runs: details, then method select, then each method.
+                        // A band-only run — no account steps in its counter.
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                firstBandSetupScreen(practice: false),
+                          ),
                         ),
                       ),
                     ),
+                    if (newFlow) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SeeTheStageButton(
+                          currency: currencyOfCountry(ref.watch(appStateProvider
+                              .select((s) => s.activeAccount?.country))),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

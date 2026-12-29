@@ -6,17 +6,17 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/currencies.dart';
 import '../../core/theme.dart';
-import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart';
 import '../../data/stripe/stripe_requests.dart';
-import '../../domain/relay_jar.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
+import '../settings/songs_go_off_dialog.dart';
 import '../settings/stage_preview_screen.dart';
 import '../shell/app_shell.dart';
 import '../stripe/stripe_key_sheet.dart';
@@ -67,10 +67,12 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       _currency = app.tipJar!.currency;
       _thanksController.text = app.tipJar!.thankYouMessage;
       _appliedThanksDefault = true;
-    } else if (app.relayJar != null) {
+    } else {
       // Adding Stripe to a band that already has a relay jar: match its
       // currency so the two never diverge (e.g. relay in EUR, Stripe in USD).
-      _currency = app.relayJar!.currency;
+      _currency = app.relayJar?.currency ??
+          app.activeAccount?.currency ??
+          _currency;
     }
   }
 
@@ -82,13 +84,17 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     // the existing message above.
     if (!_appliedThanksDefault) {
       _appliedThanksDefault = true;
-      _thanksController.text = context.s.t('setup.thanks_default');
+      final app = ref.read(appStateProvider);
+      _thanksController.text = app.relayJar?.message ??
+          app.activeAccount?.thankYouMessage ??
+          context.s.t('setup.thanks_default');
     }
   }
 
   @override
   void dispose() {
-    _maker?.close();
+    // "Done" may still need it, and closes it then.
+    if (!_busy) _maker?.close();
     _nameController.dispose();
     _thanksController.dispose();
     super.dispose();
@@ -100,7 +106,13 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       setState(() => _error = context.s.t('setup.error_name_required'));
       return;
     }
-    if (ref.read(appStateProvider).accountId != _bandId) return;
+    final app = ref.read(appStateProvider);
+    if (app.accountId != _bandId) return;
+    if (app.songsGoOff(_currency) &&
+        !await confirmSongsGoOff(context, app.knownSongCurrency)) {
+      return;
+    }
+    if (!mounted || ref.read(appStateProvider).accountId != _bandId) return;
     // Not the shared one: that is closed as soon as another band is open.
     var requests = ref.read(stripeRequestsFactoryProvider)();
     if (requests == null) {
@@ -174,12 +186,13 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     final navigator = Navigator.of(context);
     final app = ref.read(appStateProvider);
     if (app.accountId != _bandId) return;
-    final relay = ref.read(relayClientProvider);
     final tabs = ref.read(shellTabRequestProvider.notifier);
     final keys = ref.read(stripeKeyProvider.notifier);
+    final notifier = ref.read(appStateProvider.notifier);
     final maker = _maker!;
     var requests = ref.read(stripeRequestsFactoryProvider)();
     var key = app.keyInUse;
+    Future<void>? songs;
     setState(() {
       _busy = true;
       _error = null;
@@ -187,7 +200,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     try {
       Future<bool>? given;
       if (requests != null) {
-        (:requests, :given) = await keys.giveTipLink(
+        (:requests, :given, :songs) = await keys.giveTipLink(
             requests, _repo, _bandId, jar,
             replaces: _previousJar, using: (now) => key = now);
       }
@@ -215,20 +228,16 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         await requests.retireOrphan(_previousJar!);
       }
     } catch (e) {
+      if (notifier.bandDeleted(_repo, _bandId)) await maker.retireOrphan(jar);
       if (!mounted) return;
       final text = await tellStripeError(context, ref, key, e);
       if (mounted) setState(() => _error = text);
       return;
     } finally {
-      requests?.close();
-      if (mounted) setState(() => _busy = false);
-    }
-    // Connected mode: the fan page's card button must follow the new
-    // Stripe link (and name). Best effort — never blocks the artist.
-    final relayJar = app.relayJar;
-    final relaySecret = app.relaySecret;
-    if (relayJar != null && relaySecret != null) {
-      unawaited(_syncRelayStripeUrl(relay, relayJar, relaySecret, jar));
+      // Their old links go off with the same client, and nobody waits for that.
+      unawaited((songs ?? Future<void>.value())
+          .whenComplete(() => requests?.close()));
+      mounted ? setState(() => _busy = false) : maker.close();
     }
     if (thenOpen != null) {
       tabs.request(thenOpen);
@@ -274,28 +283,6 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       if (mounted) {
         setState(() => _error = context.s.t('stripe.disconnect_failed'));
       }
-    }
-  }
-
-  /// Tells the relay about the (re)created Stripe link so the fan page's
-  /// card button never points at a retired payment link. Silent on failure:
-  /// the page just keeps the old link until the next successful update.
-  Future<void> _syncRelayStripeUrl(
-    RelayClient relay,
-    RelayJar relayJar,
-    String secret,
-    TipJar jar,
-  ) async {
-    try {
-      await relay.updateJar(
-            jar: relayJar,
-            secret: secret,
-            artistName: jar.displayName,
-            message: relayJar.message,
-            stripeUrl: jar.url,
-          );
-    } catch (_) {
-      // Best effort only.
     }
   }
 
@@ -421,7 +408,9 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
                   final picked = await showLtPicker<String>(
                     context: context,
                     title: context.s.t('setup.currency'),
-                    values: kSupportedCurrencies,
+                    values: ref.read(newFlowProvider)
+                        ? kNewFlowCurrencies
+                        : kSupportedCurrencies,
                     selected: _currency,
                     labelOf: currencyLabel,
                   );

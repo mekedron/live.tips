@@ -32,6 +32,7 @@
 /// [MAX_NOTIFICATIONS] and trimmed by the trigger itself; the durable record
 /// stays the tip doc.
 
+import { getAuth } from "firebase-admin/auth";
 import type {
   CollectionReference,
   DocumentReference,
@@ -162,6 +163,27 @@ export interface NotificationCreatedEvent {
  */
 export const LIVE_SCREEN_STALE_MS = 150_000;
 
+/**
+ * Whether this account gets pushes at all: only one with Apple or Google. The
+ * terms and the privacy policy say that a guest gets none, and an app build
+ * can have registered a guest's device anyway. Asked of Firebase Auth rather
+ * than of the caller's token, which names no provider in a linked device's
+ * session; so a guest who adds Apple or Google is reached from the next tip
+ * on, with the registration the device already has. No answer means no push.
+ */
+async function accountGetsPush(uid: string): Promise<"yes" | "guest" | "unknown"> {
+  try {
+    const user = await getAuth().getUser(uid);
+    const linked = user.providerData.some(
+      (p) => p.providerId === "apple.com" || p.providerId === "google.com",
+    );
+    return linked ? "yes" : "guest";
+  } catch (e) {
+    console.error(`push: sign-in methods unreadable for ${uid}`, e instanceof Error ? e.message : "");
+    return "unknown";
+  }
+}
+
 /** A device worth pushing to: registered a token, not revoked. */
 interface PushTarget {
   deviceId: string;
@@ -177,6 +199,9 @@ interface PushTarget {
  * mean "send" — the real opt-in already happened when the device asked for
  * OS permission and registered its token; without that there is nothing to
  * send to anyway.
+ *
+ * A guest account is never pushed to ([accountGetsPush]); its feed doc is
+ * written and trimmed like any other.
  *
  * `pushEnabled` is the device owner's INTENT, written by the app's settings
  * toggle alone: false silences the device even while a token lingers on the
@@ -223,7 +248,8 @@ export async function sendTipPushHandler(event: NotificationCreatedEvent): Promi
         locale: typeof locale === "string" ? locale : undefined,
       });
     }
-    if (targets.length > 0) {
+    // Asked last, so an account without a registered device costs no lookup.
+    if (targets.length > 0 && (await accountGetsPush(uid)) === "yes") {
       // One send per language, not per device: sendEachForMulticast carries
       // one payload for the whole token list, and the words differ by locale.
       const groups = new Map<string, PushTarget[]>();
@@ -282,7 +308,7 @@ export const TEST_PUSHES_PER_UID_PER_HOUR = 20;
  * device: the caller's own, named by deviceId. Returns an honest verdict
  * instead of throwing, so the page can say exactly what to fix: `no-token`
  * (push never enabled here / registration lost), `dead-token` (FCM rejected
- * the stored token) or `send-failed`.
+ * the stored token), `guest` (the account gets no pushes) or `send-failed`.
  *
  * A dead token is NOT pruned here, unlike the fan-out path: the device
  * asking is by definition present and watching its own toggle, which streams
@@ -318,6 +344,10 @@ export async function sendTestPushHandler(
   if (typeof token !== "string" || token === "") {
     console.log(`sendTestPush: no token on ${uid}/${deviceId}`);
     return { sent: false, reason: "no-token" };
+  }
+  const allowedAccount = await accountGetsPush(uid);
+  if (allowedAccount !== "yes") {
+    return { sent: false, reason: allowedAccount === "guest" ? "guest" : "send-failed" };
   }
   const locale = snap.get("locale");
   const strings = pushStrings(typeof locale === "string" ? locale : undefined);

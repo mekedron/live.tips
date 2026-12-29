@@ -120,8 +120,6 @@ Future<void> showStripeKeySheet(BuildContext context, WidgetRef ref,
       if (context.mounted) await openGetStripeKey(context, ref);
     case _SheetChoice.create:
       await openNewStripeKey(below, artist);
-    case _SheetChoice.move:
-      await openStripeSteps(below, move: true);
     case _SheetChoice.paste:
       await openStripeSteps(below, paste: true);
     case _SheetChoice.remove:
@@ -180,7 +178,7 @@ Future<void> confirmRemoveStripeKey(
       .showSnackBar(SnackBar(content: Text(s.t('stripe.unfit.removed'))));
 }
 
-enum _SheetChoice { get, create, move, paste, remove }
+enum _SheetChoice { get, create, paste, remove }
 
 class _StripeKeySheet extends ConsumerWidget {
   const _StripeKeySheet({required this.noPermission});
@@ -294,15 +292,10 @@ class _StripeKeySheet extends ConsumerWidget {
                 label: s.t('stripe.venue.ok'),
                 onPressed: () => Navigator.of(context).pop(),
               )
-            else if (create)
+            else if (create || unmoved)
               LtPrimaryButton(
-                label: s.t('stripe.card.button'),
+                label: s.t('onboarding.connect.title'),
                 onPressed: () => choose(_SheetChoice.create),
-              )
-            else if (unmoved)
-              LtPrimaryButton(
-                label: s.t('stripe.card.button'),
-                onPressed: () => choose(_SheetChoice.move),
               )
             else if (canGet) ...[
               LtPrimaryButton(

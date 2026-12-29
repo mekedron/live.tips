@@ -77,7 +77,7 @@ class NewsText {
   final List<String> body;
 }
 
-final _name = RegExp(r'\{([\w.]+)\}');
+final _name = RegExp(r'\{([\w.-]+)\}');
 
 /// Puts the app's own names into a news [text]: a row whose translation
 /// changes later is still called what the artist sees.

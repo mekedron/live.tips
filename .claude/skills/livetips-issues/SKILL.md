@@ -136,6 +136,8 @@ The loop that worked, in order. It is deliberately serial at the merge point.
    independently correct fixes can contradict each other: #27's removal named a successor profile
    while #28's rule says an account with several profiles asks the artist. The merge produced a
    bug neither branch had. **When that happens, reconcile the rule — do not adjust the test.**
+   **If the diff touched a text that artists or fans read, also run
+   `python3 scripts/check_technical_words.py`** — how: `app/README.md`, "No technical words".
    **A change that artists or fans notice adds a news entry in the same pull request.** One
    entry in `app/assets/news.json`, in every language, feeds the app's "What's new" and
    <https://live.tips/changelog/>. How: `app/README.md`, "News". A fix nobody would miss, a

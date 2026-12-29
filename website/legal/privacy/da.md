@@ -1,8 +1,8 @@
 ---
 title: Privatlivspolitik
 description: live.tips sætter ingen egne cookies, har ingen reklamer og ingen sporing på tværs af websites, kun enkel besøgsstatistik uden cookies, og virker helt uden konto. Vælger du at logge ind, står her præcis, hvad der gemmes, hvor, af hvem og hvor længe.
-updated: 2026-12-27
-updated_label: Sidst opdateret 27. december 2026
+updated: 2026-12-28
+updated_label: Sidst opdateret 28. december 2026
 ---
 
 live.tips er en open source-drikkepengekrukke til optrædende kunstnere. Den drives af
@@ -180,13 +180,13 @@ gætte URL'er. Indeni:
 
 | Hvad | Hvorfor det er der |
 | --- | --- |
-| Dine **bands** — navne, indstillinger for drikkepengekrukke og betalingsmetoder, plakattekst, mål og din **liste over sangønsker** | så et band findes på hver enhed, du logger ind på |
+| Dine **bands** — navne, landet du får betaling i, indstillinger for drikkepengekrukke og betalingsmetoder, plakattekst, mål og din **liste over sangønsker** | så et band findes på hver enhed, du logger ind på |
 | **Tilstanden for hvert bands Stripe-forbindelse** — test eller live, typen og de sidste fire tegn af nøglen (`rk_live_…wxyz`), hvornår du forbandt, vores id for forbindelsen, Stripes id for webhooken, og hvornår Stripe første gang nåede os | så hver enhed kan vise, om kortdrikkepenge er forbundet |
 | En **liste over gemte kortdrikkepenge** — Stripes id for hver drikkepengebetaling, hvor i din historik den er, og hvornår vi gemte den, uden navne og uden hilsner | så drikkepenge, der meldes to gange, gemmes én gang |
 | **Appens indstillinger**, herunder dine notifikationspræferencer | så en enhed, du tilføjer, allerede er sat op |
 | **Sessionsregistreringer og drikkepengehistorik** — herunder **de navne og hilsner, fans knytter til deres drikkepenge**, og enhver **sang, en fan har ønsket** | fordi netop den historik er det, du bad om at kunne se på den anden enhed |
 | Den **live-session**, der kører lige nu | så en skærm nummer to kan slutte sig til aftenens sæt |
-| Dine **enheder** — det navn, hver enkelt giver sig selv (“Nikitas iPhone”), dens platform og model, dens brugerfladesprog, om den er et spillesteds enhed, hvilke bands den har en Stripe-nøgle til og de sidste fire tegn af den nøgle, hvornår den blev set første og sidste gang, og (hvis du slog notifikationer til) et **push-token** | så Indstillinger → Sikkerhed kan liste dem, så appen kan fortælle dig, hvor din nøgle er, så en notifikation når den rette enhed på det rette sprog, og så du kan tilbagekalde en |
+| Dine **enheder** — det navn, hver enkelt giver sig selv (“Nikitas iPhone”), dens platform og model, dens brugerfladesprog, om den er et spillesteds enhed, hvilke bands den har en Stripe-nøgle til og de sidste fire tegn af den nøgle, om den kan scanne en kode, id'et for den seneste overførsel af en nøgle til den, hvornår den blev set første og sidste gang, og (hvis du slog notifikationer til) et **push-token** | så Indstillinger → Sikkerhed kan liste dem, så appen kan fortælle dig, hvor din nøgle er, så den kan overføre nøglen til en anden enhed, så en notifikation når den rette enhed på det rette sprog, og så du kan tilbagekalde en |
 | Et lille **profildokument** — det kontonavn, du valgte, hvilken udbyder du brugte, hvilken version af vilkårene du accepterede, på hvilket sprog og hvornår, og hvornår appen første gang viste dig en ændring af dem | så kontovælgeren kan sætte navn på den, og så vi kan se, hvilke vilkår der gælder for dig |
 | Et **klokke-feed** — en begrænset liste over nylige drikkepenge og sangønsker, der ankom, mens intet sæt kørte | så du kan indhente det, du gik glip af |
 
@@ -279,7 +279,8 @@ anden enhed har nøglen, og ellers inden for cirka 15 minutter.
 #### Stripe-nøgler, vi stadig opbevarer
 
 Tidligere versioner af appen flyttede en indlogget kunstners eller en gæsts nøgle til vores
-server. Har du forbundet Stripe på den måde, gælder dette, indtil du skifter over:
+server. Har du forbundet Stripe på den måde, gælder dette, indtil du skifter over, dog
+længst til den 15. januar 2027:
 
 - **Nøglen ligger stadig på vores server,** krypteret på samme måde som
   signeringshemmeligheden. Ingen konto kan læse den tilbage, ikke engang din. Vores server kan
@@ -292,20 +293,20 @@ server. Har du forbundet Stripe på den måde, gælder dette, indtil du skifter 
   dens id og signeringshemmelighed.
 - **Når vi læser dine drikkepenge, støder vores server også på de andre betalinger på din
   Stripe-konto.** Vi gemmer intet af dem.
-- **En tidligere version af appen fungerer stadig sådan,** også for en nøgle, du forbinder i
-  den nu, så længe vores server tager imod nøgler fra den. Opdater appen for at beholde en ny
-  nøgle på din enhed.
+- **Vores server tager ikke imod nye nøgler.** En tidligere version af appen kan ikke længere
+  forbinde en nøgle. Genindlæs siden, eller opdater appen for at forbinde Stripe; den nye nøgle
+  bliver så på din enhed.
 
-**Hvordan det slutter.** Appen vil bede dig om at oprette en ny nøgle i Stripe, som så bliver
-på din enhed. Når den gør det, viser den den sidste dag for dette. Fristen er 30 dage, og den
-begynder for alle på samme dag. **Så snart din nye nøgle er forbundet, sletter vi vores kopi af
-den gamle.** Slet også den gamle nøgle i Stripe; appen viser dig, hvilken det er.
+**Hvordan det slutter.** Appen vil bede dig om at oprette en ny nøgle i Stripe, som så
+bliver på din enhed. **Den sidste dag for dette er den 14. januar 2027**, samme dag for
+alle. **Så snart din nye nøgle er forbundet, sletter vi vores kopi af den gamle.** Slet også
+den gamle nøgle i Stripe; appen viser dig, hvilken det er.
 
-**Skifter du ikke over i tide, sletter vi den gemte nøgle efter den dag.** Det kan tage nogen
-tid efter den dag. Indtil den er slettet, forbliver nøglen krypteret, og vi bruger den kun som
-beskrevet ovenfor. Fans kan stadig betale dig, men kortdrikkepenge kommer måske ikke længere
-ind i appen, før du forbinder en ny nøgle. Vi beholder bandets post over drikkepengelinks, uden
-nøglen, så dine links stadig genkendes, når du kommer tilbage.
+**Skifter du ikke over i tide, sletter vi den gemte nøgle den 15. januar 2027.** Indtil den
+er slettet, forbliver nøglen krypteret, og vi bruger den kun som beskrevet ovenfor. Fans kan
+stadig betale dig, men kortdrikkepenge kommer måske ikke længere ind i appen, før du
+forbinder en ny nøgle. Vi beholder bandets post over drikkepengelinks, uden nøglen, så dine
+links stadig genkendes, når du kommer tilbage.
 
 #### Hvad det ændrer at logge ind
 
@@ -341,6 +342,11 @@ det til, pr. enhed, og kun efter at din enheds styresystem har givet tilladelse.
 af én grund: drikkepenge eller et sangønske, der lander, **mens du ikke kører et sæt**, så
 du hører om de drikkepenge, du ellers ville have gået glip af. Drikkepenge, der ankommer,
 mens din scene er live, sender intet — du ser jo allerede på dem.
+
+Der er én undtagelse. Hvis vores server stadig har din Stripe-nøgle, sender vi dig også
+**én** påmindelse før den sidste dag for at oprette en ny nøgle, der bliver på din enhed.
+Den går til hver enhed, hvor du har slået notifikationer til. Vi noterer på din konto,
+hvornår vi sendte den, så du ikke får den to gange. Notatet slettes sammen med din konto.
 
 - For at levere en push har Googles **Firebase Cloud Messaging (FCM)** brug for et
   **push-token** til enheden. På Apple-enheder går beskeden også gennem Apple. Vi gemmer tokenet

@@ -14,6 +14,7 @@ import '../../domain/device_kind.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/news.dart';
 import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
@@ -22,6 +23,8 @@ import '../../widgets/language_switcher.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/sign_in_sheet.dart';
+import '../first_start/choose_way_screen.dart';
+import '../first_start/start_flow.dart';
 import '../news/news_screen.dart';
 import '../news/news_widgets.dart';
 import '../shell/app_shell.dart';
@@ -32,6 +35,7 @@ import 'relay_method_screen.dart';
 import 'song_requests_screen.dart';
 import '../stripe/stripe_leaving.dart';
 import 'stripe_key_screen.dart';
+import 'suggested_amounts_screen.dart';
 
 /// Settings as a pushed ROUTE, with a Back arrow of its own.
 ///
@@ -150,6 +154,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // No section at all where cloud accounts can't exist (Windows/Linux,
     // a failed Firebase boot) — local-only stays local-only. Demo hides it
     // too: demo has its own Account group.
+    final newFlow = ref.watch(newFlowProvider);
     final cloudAvailable = !app.demo &&
         platformSupportsCloudAccounts &&
         ref.read(authControllerProvider.notifier).available;
@@ -278,7 +283,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: app.displayName.isEmpty
                     ? s.t('settings.main.your_profile_fallback')
                     : app.displayName,
-                subtitle: s.t('settings.main.account_details_subtitle'),
+                subtitle: s.t(newFlow
+                    ? 'start.details.row'
+                    : 'settings.main.account_details_subtitle'),
                 chevron: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -300,87 +307,122 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ),
       // ----------------------------------------------- payment methods ---
-      if (!app.demo && hasProfile)
+      // Nothing to show where no way works, as in Turkey.
+      if (!app.demo && hasProfile && (!newFlow || waysOf(app).isNotEmpty))
         LtRowGroup(
           header: s.t('settings.main.payment_methods_header'),
           children: [
-            LtRow(
-              leading: _MethodStatusDot(
-                icon: Icons.credit_card_rounded,
-                connected: app.hasStripe,
-              ),
-              title: app.hasStripe ? 'Stripe' : s.t('settings.main.add_stripe'),
-              subtitle: app.hasStripe
-                  ? s.t('settings.main.stripe_connected_subtitle', {
-                      'key': app.maskedStripeKey,
-                    })
-                  : s.t('settings.main.stripe_add_subtitle'),
-              trailing: app.hasStripe
-                  ? StatusPill(
-                      status: app.isTestMode
-                          ? LtKeyStatus.test
-                          : LtKeyStatus.live,
-                      compact: true,
-                    )
-                  : null,
-              chevron: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const StripeKeyScreen()),
-              ),
-            ),
-            LtRow(
-              leading: _MethodStatusDot(
-                icon: TipMethod.revolut.icon,
-                connected: app.relayJar?.hasRevolut ?? false,
-              ),
-              title: 'Revolut',
-              subtitle: (app.relayJar?.hasRevolut ?? false)
-                  ? '@${app.relayJar!.revolutUsername}'
-                  : s.t('settings.main.not_set'),
-              chevron: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const RelayMethodScreen(method: TipMethod.revolut),
+            if (!newFlow || app.hasStripe)
+              LtRow(
+                leading: _MethodStatusDot(
+                  icon: Icons.credit_card_rounded,
+                  connected: app.hasStripe,
+                ),
+                title: app.hasStripe ? 'Stripe' : s.t('settings.main.add_stripe'),
+                subtitle: app.hasStripe
+                    ? s.t('settings.main.stripe_connected_subtitle', {
+                        'key': app.maskedStripeKey,
+                      })
+                    : s.t('settings.main.stripe_add_subtitle'),
+                trailing: app.hasStripe
+                    ? StatusPill(
+                        status: app.isTestMode
+                            ? LtKeyStatus.test
+                            : LtKeyStatus.live,
+                        compact: true,
+                      )
+                    : null,
+                chevron: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const StripeKeyScreen()),
                 ),
               ),
-            ),
-            LtRow(
-              leading: _MethodStatusDot(
-                icon: TipMethod.mobilepay.icon,
-                connected: app.relayJar?.hasMobilePay ?? false,
-              ),
-              title: 'MobilePay',
-              subtitle: (app.relayJar?.hasMobilePay ?? false)
-                  ? s.t('settings.main.box', {
-                      'id': _shortBoxId(app.relayJar!.mobilepayBoxId!),
-                    })
-                  : s.t('settings.main.not_set'),
-              chevron: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const RelayMethodScreen(method: TipMethod.mobilepay),
+            if (!newFlow || (app.relayJar?.hasRevolut ?? false))
+              LtRow(
+                leading: _MethodStatusDot(
+                  icon: TipMethod.revolut.icon,
+                  connected: app.relayJar?.hasRevolut ?? false,
+                ),
+                title: 'Revolut',
+                subtitle: (app.relayJar?.hasRevolut ?? false)
+                    ? '@${app.relayJar!.revolutUsername}'
+                    : s.t('settings.main.not_set'),
+                chevron: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const RelayMethodScreen(method: TipMethod.revolut),
+                  ),
                 ),
               ),
-            ),
-            LtRow(
-              leading: _MethodStatusDot(
-                icon: TipMethod.monzo.icon,
-                connected: app.relayJar?.hasMonzo ?? false,
-              ),
-              title: 'Monzo',
-              subtitle: (app.relayJar?.hasMonzo ?? false)
-                  ? '@${app.relayJar!.monzoUsername}'
-                  : s.t('settings.main.not_set'),
-              chevron: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const RelayMethodScreen(method: TipMethod.monzo),
+            if (!newFlow || (app.relayJar?.hasMobilePay ?? false))
+              LtRow(
+                leading: _MethodStatusDot(
+                  icon: TipMethod.mobilepay.icon,
+                  connected: app.relayJar?.hasMobilePay ?? false,
+                ),
+                title: 'MobilePay',
+                subtitle: (app.relayJar?.hasMobilePay ?? false)
+                    ? s.t('settings.main.box', {
+                        'id': _shortBoxId(app.relayJar!.mobilepayBoxId!),
+                      })
+                    : s.t('settings.main.not_set'),
+                chevron: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const RelayMethodScreen(method: TipMethod.mobilepay),
+                  ),
                 ),
               ),
-            ),
+            if (!newFlow || (app.relayJar?.hasMonzo ?? false))
+              LtRow(
+                leading: _MethodStatusDot(
+                  icon: TipMethod.monzo.icon,
+                  connected: app.relayJar?.hasMonzo ?? false,
+                ),
+                title: 'Monzo',
+                subtitle: (app.relayJar?.hasMonzo ?? false)
+                    ? '@${app.relayJar!.monzoUsername}'
+                    : s.t('settings.main.not_set'),
+                chevron: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const RelayMethodScreen(method: TipMethod.monzo),
+                  ),
+                ),
+              ),
+            // What is not set is behind one row, with only the ways that work
+            // in the artist's country.
+            if (newFlow && waysOf(app).any((way) => !hasWay(app, way)))
+              LtRow(
+                icon: Icons.add_rounded,
+                title: s.t('start.add.title'),
+                chevron: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AddWayScreen()),
+                ),
+              ),
+            // Only beside a way that fans can use. Artists of today always have
+            // the row.
+            if (!newFlow || TipMethod.values.any((way) => hasWay(app, way)))
+              LtRow(
+                // In line with the icons above, which have a dot before them.
+                leading: Padding(
+                  padding: const EdgeInsets.only(left: 21),
+                  child: Icon(Icons.sell_rounded, size: 22,
+                      color: c.textSecondary),
+                ),
+                title: s.t('settings.amounts.title'),
+                subtitle: formatSuggestedAmounts(shownAmounts(app)),
+                chevron: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const SuggestedAmountsScreen(),
+                  ),
+                ),
+              ),
           ],
         ),
       // -------------------------------------------------- notifications ---
@@ -417,7 +459,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               selected: settings.themeMode,
               onChanged: (mode) => ref
                   .read(appStateProvider.notifier)
-                  .updateSettings(settings.copyWith(themeMode: mode)),
+                  .updateSettings((s) => s.copyWith(themeMode: mode)),
               labelOf: (mode) => switch (mode) {
                 AppThemeMode.system => s.t('settings.main.theme_auto'),
                 AppThemeMode.light => s.t('settings.main.theme_light'),
@@ -481,7 +523,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onTap: () => ref
                           .read(appStateProvider.notifier)
                           .updateSettings(
-                            settings.copyWith(pollIntervalSec: seconds),
+                            (s) => s.copyWith(pollIntervalSec: seconds),
                           ),
                     ),
                   ),

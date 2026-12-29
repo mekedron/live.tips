@@ -182,7 +182,7 @@ class _NewsEntryScreenState extends ConsumerState<NewsEntryScreen> {
         Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => const SongRequestsScreen()));
       case NewsAction.stripeKeyMove:
-        unawaited(openStripeSteps(context, move: true));
+        unawaited(openStripeSteps(context));
     }
   }
 

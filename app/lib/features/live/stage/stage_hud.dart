@@ -26,6 +26,13 @@ const kStageAmount = Color(0xFFFF9E7E);
 const kStageGlass = Color(0xE614110E); // rgba(20,17,20,.9-ish) legible glass
 const kStageGlassSoft = Color(0xB314110E);
 
+/// Behind the small print of the HUD. A tight dark edge keeps it readable on a
+/// bright scene, the wide one lifts it off a busy backdrop.
+const _kHudShadows = [
+  Shadow(blurRadius: 2, color: Colors.black),
+  Shadow(blurRadius: 10, color: Colors.black),
+];
+
 /// Native text overlay for the jar stages. The renderer draws NO text — real
 /// currency formatting, fonts and accessibility all live here. Wrapped in
 /// IgnorePointer by the caller so orbit gestures reach the WebView below.
@@ -87,11 +94,19 @@ class StageHud extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(3),
                       child: SizedBox(
-                        height: wide ? 6 : 5,
+                        height: wide ? 7 : 6,
                         child: Stack(
                           children: [
+                            // Dark for the bright scenes, with a light edge
+                            // for the dark ones.
                             Container(
-                              color: Colors.white.withValues(alpha: 0.14),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.55),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.5),
+                                ),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
                             ),
                             FractionallySizedBox(
                               widthFactor: s.progress,
@@ -117,6 +132,7 @@ class StageHud extends StatelessWidget {
                                 'current': formatAmount(
                                   s.totalMinor,
                                   s.currency,
+                                  approximate: s.approximateTotal,
                                 ),
                                 'goal': formatAmount(s.goalMinor, s.currency),
                                 'pct': goalPctRounded,
@@ -130,10 +146,8 @@ class StageHud extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: s.goalReached
                           ? const Color(0xFF4FCB8D)
-                          : Colors.white.withValues(alpha: 0.7),
-                      shadows: const [
-                        Shadow(blurRadius: 8, color: Colors.black),
-                      ],
+                          : Colors.white.withValues(alpha: 0.95),
+                      shadows: _kHudShadows,
                     ),
                   ),
                   if (s.bankedJars > 0) ...[
@@ -193,7 +207,7 @@ class _TrophyLine extends StatelessWidget {
               fontSize: 14,
               color: kGold,
               fontWeight: FontWeight.w700,
-              shadows: [Shadow(blurRadius: 12, color: Colors.black)],
+              shadows: _kHudShadows,
             ),
           ),
         ],

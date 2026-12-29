@@ -90,11 +90,77 @@ void main() {
         store.readBandSettings(kTestAccountId).songRequests.enabled, isTrue);
     // The save is also published — the whole config, at the band's jar,
     // with its secret.
-    expect(backend.names, ['setJarRequests']);
+    // The page hears its currency first, so no price is offered in another.
+    expect(backend.names, ['updateJarProfile', 'setJarRequests']);
     final args = backend.argsFor('setJarRequests');
     expect(args['jarId'], 'jar_1');
     expect(args['secret'], 'sec');
     expect((args['config'] as Map)['enabled'], isTrue);
+  });
+
+  testWidgets('a song price outside of the limits is not saved, and the artist '
+      'reads what is possible', (tester) async {
+    for (final (currency, bad, error, good, saved) in [
+      ('eur', ['0.50', '10001'],
+          'Enter an amount from €1 to €10000, for example 2.50.', '7.50', 750),
+      ('huf', ['0.5', '1000001'],
+          'Enter an amount from Ft1 to Ft1000000, for example 2.50.',
+          '19000', 1900000),
+      ('thb', ['200001'],
+          'Enter an amount from ฿1 to ฿200000, for example 2.50.',
+          '200000', 20000000),
+      ('jpy', ['0.5', '1000001'],
+          'Enter a whole number from ¥1 to ¥1000000, without a comma or a point.',
+          '1000000', 1000000),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      final (store: store, backend: _) =
+          await _pump(tester, jar: _relayJar.copyWith(currency: currency));
+      await tester.tap(find.text('Add a song'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Song title'), 'Wonderwall');
+      final price = find.widgetWithText(TextField, 'Price (optional)');
+      for (final text in bad) {
+        await tester.enterText(price, text);
+        await tester.tap(find.text('Save song'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(price).decoration!.errorText, error,
+            reason: '$currency $text');
+      }
+      await tester.enterText(price, good);
+      await tester.tap(find.text('Save song'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+          store
+              .readBandSettings(kTestAccountId)
+              .songRequests
+              .songs
+              .single
+              .priceMinor,
+          saved,
+          reason: currency);
+    }
+  });
+
+  testWidgets('a default price outside of the limits is not saved',
+      (tester) async {
+    final (store: store, backend: backend) = await _pump(tester);
+    final before =
+        store.readBandSettings(kTestAccountId).songRequests.defaultPriceMinor;
+    await tester.tap(find.text('Default price'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '10001');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter an amount from €1 to €10000, for example 2.50.'),
+        findsOneWidget);
+    expect(
+        store.readBandSettings(kTestAccountId).songRequests.defaultPriceMinor,
+        before);
+    expect(backend.names, isEmpty);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('adding a song shows it in the library and persists it',
@@ -322,6 +388,8 @@ class _FakeCoordinator implements SessionCoordinator {
   @override
   void onGoalEdited(LiveSession session) {}
 
+  @override
+  void matchCapacity(SizeInSet sizeFor) {}
   @override
   void onCapacityEdited(LiveSession session) {}
 

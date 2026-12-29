@@ -98,10 +98,14 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining(entry.text['en']!.title));
+    final headline = find.textContaining(entry.text['en']!.title);
+    await tester.scrollUntilVisible(headline, 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(headline);
     await tester.pumpAndSettle();
     expect(find.textContaining('“Recent tips”, and “Tips” in “History”'),
         findsOneWidget);
-    expect(find.text('Create a new key'), findsNothing);
+    expect(find.text('Connect Stripe'), findsNothing);
   });
 }

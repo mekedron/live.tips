@@ -362,7 +362,7 @@ void main() {
 
     final screens = <String, Widget Function()>{
       'the first connection': () => const ConnectScreen(),
-      'the three steps': () => const StripeStepsScreen(move: true, paste: true),
+      'the three steps': () => const StripeStepsScreen(paste: true),
       'Settings': () => const StripeSettingsView(),
     };
     for (final MapEntry(key: name, value: screen) in screens.entries) {

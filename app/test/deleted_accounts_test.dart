@@ -20,6 +20,7 @@ import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
@@ -228,12 +229,16 @@ void main() {
       await tester.pump(const Duration(minutes: 5, seconds: 1));
       await settle(tester);
       await expectStays(phone);
+      // A look picked meanwhile, which the server does not have.
+      await phone.local.saveHeldSettings(
+          uid, (from: const AppSettings(), to: const AppSettings()));
 
       await deleteElsewhere(tester, w);
       await tester.pump(const Duration(minutes: 5, seconds: 1));
       await settle(tester);
       expect(gone, findsOneWidget);
       await expectLeft(tester, w, phone);
+      expect(phone.local.readHeldSettings(uid), isNull);
     });
 
     testWidgets('during a set: the stage closes, and only the message is left',
@@ -972,14 +977,17 @@ void main() {
       return (w, phone);
     }
 
-    /// Account [uid] opens the profile, which gives its key the new name.
+    /// Account [uid] opens the profile, which gives its key the new name. The
+    /// copy under the old one stays; it goes here by hand, because earlier
+    /// versions took it and left devices without it.
     Future<void> opened(StripeDevice phone) async {
       final repo = phone.container.read(accountDataRepositoryProvider)
           as FirestoreRepository;
       await pumpEventQueue();
       expect(repo.listBands().map((b) => b.id), contains(own));
       expect(await phone.secure.readDeviceKey(own), key);
-      expect(await phone.secure.readApiKey(own), isNull);
+      expect(await phone.secure.readApiKey(own), key);
+      await phone.secure.deleteApiKey(own);
     }
 
     testWidgets('and then to another account: that one keeps the key when the '

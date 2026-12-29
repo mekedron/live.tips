@@ -5,11 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../../../core/money.dart';
 import '../../../../core/theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../domain/rollover_math.dart';
 import '../../../../domain/stage_settings.dart';
+import '../../../../state/venue_providers.dart' show clockProvider;
 import '../stage_hud.dart';
 import '../stage_overlay.dart';
 import '../stage_resolver.dart';
@@ -19,7 +19,8 @@ import 'stage_transport.dart';
 
 /// Hosts one renderer of the JS stage library and keeps it honest:
 /// handshake (hello → init → ready), tip/сonfig diffing, lifecycle pause,
-/// and a watchdog that reloads once and then falls back gracefully.
+/// and a watchdog that reloads once and then falls back gracefully. Sleep and
+/// other interruptions of the app never count against the stage.
 class WebStage extends ConsumerStatefulWidget {
   const WebStage({
     super.key,
@@ -29,6 +30,7 @@ class WebStage extends ConsumerStatefulWidget {
     required this.tipSerial,
     required this.config,
     this.demoPulseTick = 0,
+    this.onReady,
   });
 
   final String renderer;
@@ -37,6 +39,7 @@ class WebStage extends ConsumerStatefulWidget {
   final int tipSerial;
   final StageSettings config;
   final int demoPulseTick;
+  final VoidCallback? onReady;
 
   @override
   ConsumerState<WebStage> createState() => _WebStageState();
@@ -46,9 +49,22 @@ class _WebStageState extends ConsumerState<WebStage> {
   late final StageTransport _transport;
   late final AppLifecycleListener _lifecycle;
 
+  /// Whether the page is there and has the look to build.
+  var _greeted = false;
   var _ready = false;
+
+  /// Whether the first picture is there and the cover may go.
+  var _drawn = false;
+
+  /// Reports of a running stage that never said `drawn`. A browser may still
+  /// hold a stage from before that message existed. One report can slip in
+  /// ahead of the first picture, a second one cannot.
+  var _reportsUndrawn = 0;
   var _reloadedOnce = false;
   var _paused = false;
+
+  /// Why the stage has to be started again once the app is back.
+  String? _failedWhilePaused;
   var _seenTipSerial = 0;
   var _seenPulseTick = 0;
   var _trophyPulse = 0;
@@ -66,9 +82,34 @@ class _WebStageState extends ConsumerState<WebStage> {
   /// `auto` vessel re-resolving after a goal edit).
   late JarVessel _sentVessel;
   double _sentRailInset = 0;
-  Timer? _readyDeadline;
-  Timer? _heartbeatCheck;
-  DateTime _lastAlive = DateTime.now();
+
+  /// Ticks once a second while the app runs. The watchdog counts these ticks
+  /// instead of comparing times, so time that the device sleeps is not counted.
+  Timer? _watchdog;
+  late DateTime _lastTick;
+
+  /// Seconds left for the stage to become ready.
+  late int _startLeft;
+
+  /// Seconds since the page last said a word.
+  var _silentFor = 0;
+
+  /// Seconds since the stage became ready.
+  var _steadyFor = 0;
+
+  /// After so many seconds a stage has proven itself: a later failure is a new
+  /// one and gets its own reload.
+  static const _steadyTime = 5 * 60;
+
+  /// A hole this long between two ticks means that the device slept and nobody
+  /// told the app. Building a scene can hold up the ticks too, but far shorter.
+  static const _sleepGap = Duration(minutes: 1);
+
+  /// How often the page may still say that the stage is loading, every 2 s.
+  /// About a minute: longer than a very slow connection needs, and an end for
+  /// one that is stuck.
+  static const _loadingPatience = 30;
+  var _loadingLeft = _loadingPatience;
 
   @override
   void initState() {
@@ -84,14 +125,9 @@ class _WebStageState extends ConsumerState<WebStage> {
     _transport.onMessage = _onMessage;
     stageOverlayDepth.addListener(_syncStageInteractive);
     _syncStageInteractive();
-    _armReadyDeadline();
-    _heartbeatCheck = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (_ready &&
-          !_paused &&
-          DateTime.now().difference(_lastAlive).inSeconds > 16) {
-        _fail('renderer went silent');
-      }
-    });
+    _allowStart();
+    _lastTick = ref.read(clockProvider)();
+    _watchdog = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
     _lifecycle = AppLifecycleListener(
       onStateChange: (s) {
         // `inactive` fires the instant focus merely shifts away from the top
@@ -108,32 +144,80 @@ class _WebStageState extends ConsumerState<WebStage> {
             s == AppLifecycleState.detached;
         if (pause == _paused) return;
         _paused = pause;
-        _lastAlive = DateTime.now(); // don't count sleep as silence
         _transport.send(StageSetPaused(pause));
+        if (!pause) _afterInterruption();
       },
     );
   }
 
-  void _armReadyDeadline() {
-    _readyDeadline?.cancel();
-    _readyDeadline = Timer(const Duration(seconds: 8), () {
-      if (!_ready) _fail('renderer never became ready');
-    });
+  /// How long the stage may be silent before it is started again: [_loadTime]
+  /// for its page, [_buildTime] for the scene. The first scene after an install
+  /// takes many seconds, because the phone prepares its graphics once. The page
+  /// cannot say a word meanwhile, and a reload would only add to the wait.
+  static const _loadTime = 8;
+  static const _buildTime = 25;
+
+  /// The same for a stage that has drawn. It reports every 5 s.
+  static const _silenceTime = 16;
+
+  void _allowStart([int seconds = _loadTime]) => _startLeft = seconds;
+
+  void _tick() {
+    final now = ref.read(clockProvider)();
+    final slept = now.difference(_lastTick) >= _sleepGap;
+    _lastTick = now;
+    if (_paused) return;
+    if (slept) _afterInterruption();
+    if (!_ready) {
+      if (--_startLeft <= 0) _fail('renderer never became ready');
+      return;
+    }
+    if (++_steadyFor == _steadyTime) _reloadedOnce = false;
+    if (++_silentFor > (_drawn ? _silenceTime : _buildTime)) {
+      _fail('renderer went silent');
+    }
+  }
+
+  /// The device slept or the artist was in another app. The system may have
+  /// stopped the page meanwhile, which says nothing about the stage: it gets
+  /// its reload back, and a start that was cut off gets its full time again.
+  void _afterInterruption() {
+    _reloadedOnce = false;
+    _silentFor = 0;
+    if (!_ready) _allowStart(_greeted ? _buildTime : _loadTime);
+    final failed = _failedWhilePaused;
+    _failedWhilePaused = null;
+    if (failed != null) _fail(failed);
+  }
+
+  void _uncover() {
+    if (!mounted || _drawn) return;
+    setState(() => _drawn = true);
+    widget.onReady?.call();
   }
 
   void _onMessage(StageInMessage msg) {
-    _lastAlive = DateTime.now();
+    _silentFor = 0;
     switch (msg) {
+      case StageLoading():
+        // A reload now would throw away what has arrived.
+        if (!_ready && _loadingLeft-- > 0) {
+          _allowStart(_greeted ? _buildTime : _loadTime);
+        }
       case StageHello(:final protocol):
         if (protocol != kStageProtocolVersion) {
           _giveUp('protocol $protocol ≠ $kStageProtocolVersion');
           return;
         }
+        _greeted = true;
+        if (!_ready) _allowStart(_buildTime);
         _sendInit();
       case StageReady():
-        _readyDeadline?.cancel();
+        _loadingLeft = _loadingPatience;
         if (mounted) setState(() => _ready = true);
         if (_paused) _transport.send(StageSetPaused(true));
+      case StageDrawn():
+        _uncover();
       case StageEvent(:final kind):
         switch (kind) {
           case StageEventKind.rolloverDone:
@@ -145,11 +229,11 @@ class _WebStageState extends ConsumerState<WebStage> {
             break; // per-tip haptics already fire at screen level
         }
       case StagePerf():
-        // Perf reports are informational only — the 3D stage never steps
+        // The numbers are informational only — the 3D stage never steps
         // itself down to 2D on a low frame rate (2D looks worse than a 3D
         // scene that runs a little slow). WebView failure still falls back
         // to classic via [_giveUp].
-        break;
+        if (_ready && !_drawn && ++_reportsUndrawn == 2) _uncover();
       case StageError(:final message, :final fatal):
         debugPrint('stage error: $message');
         if (fatal) _fail(message);
@@ -165,8 +249,8 @@ class _WebStageState extends ConsumerState<WebStage> {
 
   /// The vessel the renderer should stand on stage right now: an `auto` pick
   /// resolves against the session goal, a manual pick passes through.
-  JarVessel get _effectiveVessel => widget.config.vessel.resolveForGoalMajor(
-      widget.snapshot.goalMinor / minorUnitsPerMajor(widget.snapshot.currency));
+  JarVessel get _effectiveVessel => widget.config.vessel
+      .resolveForGoal(widget.snapshot.goalMinor, widget.snapshot.currency);
 
   void _sendInit() {
     final railInset = _railInset;
@@ -176,6 +260,7 @@ class _WebStageState extends ConsumerState<WebStage> {
         renderer: widget.renderer,
         config: stageConfigJson(
           widget.config.copyWith(vessel: vessel),
+          currency: widget.snapshot.currency,
           reducedMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
           insetTop: kStageHudTopInset,
           insetBottom: kStageHudBottomInset,
@@ -193,13 +278,24 @@ class _WebStageState extends ConsumerState<WebStage> {
   }
 
   /// One silent reload, then admit defeat and let the resolver fall back.
+  /// The reload comes back after an interruption and after [_steadyTime].
   void _fail(String reason) {
+    if (_paused) {
+      // Nobody sees the stage, and the system may refuse it the graphics now.
+      _failedWhilePaused = reason;
+      return;
+    }
     if (!_reloadedOnce) {
       _reloadedOnce = true;
+      _greeted = false;
       _ready = false;
+      _reportsUndrawn = 0;
+      _silentFor = 0;
+      _steadyFor = 0;
+      if (mounted) setState(() => _drawn = false);
       debugPrint('stage watchdog: $reason — reloading once');
       _transport.reload();
-      _armReadyDeadline();
+      _allowStart();
     } else {
       _giveUp(reason);
     }
@@ -207,9 +303,14 @@ class _WebStageState extends ConsumerState<WebStage> {
 
   void _giveUp(String reason) {
     debugPrint('stage failed permanently: $reason');
-    _readyDeadline?.cancel();
-    _heartbeatCheck?.cancel();
-    ref.read(stageHealthProvider.notifier).reportWebViewFailure();
+    _watchdog?.cancel();
+    final health = ref.read(stageHealthProvider.notifier);
+    if (_transport.filesMissing) {
+      // It comes back by itself, so there is nothing to tell.
+      health.reportFilesMissing();
+      return;
+    }
+    health.reportWebViewFailure();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.s.t('stage.web_unavailable'))),
@@ -232,6 +333,9 @@ class _WebStageState extends ConsumerState<WebStage> {
       if (n.theme != o.theme) 'theme': n.theme.wire,
       if (n.drink != o.drink) 'drink': n.drink.wire,
       if (n.showNotes != o.showNotes) 'notes': n.showNotes,
+      if (n.money != o.money) 'money': n.money.wire,
+      if (widget.snapshot.currency != old.snapshot.currency)
+        'currency': widget.snapshot.currency,
       if (n.soundEnabled != o.soundEnabled) 'sound': n.soundEnabled,
       if (n.tipSoundEnabled != o.tipSoundEnabled)
         'tipSound': n.tipSoundEnabled,
@@ -290,8 +394,7 @@ class _WebStageState extends ConsumerState<WebStage> {
 
   @override
   void dispose() {
-    _readyDeadline?.cancel();
-    _heartbeatCheck?.cancel();
+    _watchdog?.cancel();
     stageOverlayDepth.removeListener(_syncStageInteractive);
     _lifecycle.dispose();
     _transport.dispose();
@@ -339,7 +442,7 @@ class _WebStageState extends ConsumerState<WebStage> {
             else
               const ColoredBox(color: kStageBlack),
             // native poster until the renderer's first frame — no white flash
-            if (!_ready)
+            if (!_drawn)
               const ColoredBox(
                 color: kStageBlack,
                 child: Center(

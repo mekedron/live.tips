@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/stripe_onboarding.dart';
 import '../data/local_store.dart';
+import '../data/repository/account_data_repository.dart';
 import '../data/stripe/stripe_clean_up.dart';
 import '../domain/stripe_leftovers.dart';
 import 'auth_providers.dart';
@@ -10,8 +12,10 @@ import 'providers.dart';
 import 'stripe_key_controller.dart';
 
 /// What stays at Stripe after a band changed its Stripe account or was
-/// deleted, until the artist has read it. It is on the device's disk, so a
-/// restart does not lose it, and only the account it belongs to sees it.
+/// deleted, until the artist says that everything is done. It is on the device's
+/// disk, so a restart does not lose it, and only the account it belongs to sees
+/// it. Everybody on this device does once that account is deleted, or when the
+/// band was in the profile without an account.
 ///
 /// It is saved before the server is asked, and stays out of sight until it is
 /// known that the server did it ([StripeKeyController.settleLeftovers]).
@@ -19,10 +23,6 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// Kept already, but not to be shown yet: the clean-up still runs, or
   /// another dialog shows them.
   final _held = <String>{};
-
-  /// Of an account that was deleted before this start of the app. Nobody can
-  /// sign in to it any more, so they are shown this once.
-  List<KeptLeftovers>? _lastRun;
 
   LocalStore get _local => ref.read(localStoreProvider);
 
@@ -33,20 +33,17 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   Future<void> show() async {
     if (!ref.mounted) return;
-    if (_lastRun == null) {
-      final lastRun = _lastRun = [
-        for (final kept in _local.readStripeLeftovers())
-          if (kept.uid == null) kept,
-      ];
-      await _local.dropStripeLeftovers({for (final kept in lastRun) kept.id});
-      if (!ref.mounted) return;
-    }
     state = [
-      for (final kept in _lastRun!)
-        if (!kept.left.isEmpty) kept,
       for (final kept in _local.readStripeLeftovers())
         if (!_held.contains(kept.id) && !kept.left.isEmpty && _due(kept)) kept,
     ];
+    // Now: once the profile moves to an account, its link is gone from here.
+    final never = {
+      for (final kept in _local.readStripeLeftovers())
+        if (!_held.contains(kept.id) && _neverDeleted(kept)) kept.id,
+    };
+    if (never.isNotEmpty) await _local.dropStripeLeftovers(never);
+    if (!ref.mounted) return;
     await _forgetEnded();
   }
 
@@ -67,6 +64,15 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     }
   }
 
+  /// The app was closed before it deleted the profile of [kept], which has no
+  /// account: this device alone knows that, and the profile has its link still.
+  bool _neverDeleted(KeptLeftovers kept) {
+    final mark = kept.unconfirmed;
+    return kept.uid == null &&
+        mark != null &&
+        _local.readTipJar(mark.bandId)?.paymentLinkId == kept.id;
+  }
+
   /// The accounts of which nobody knows whether they are deleted. Without one
   /// whose answer is still awaited.
   Set<String> _triedToDelete() => {
@@ -81,7 +87,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   bool _due(KeptLeftovers kept) {
     final uid = kept.uid;
-    if (uid == null) return true;
+    if (uid == null) return !_neverDeleted(kept);
     return switch (kept.unconfirmed?.leaving) {
       null => uid == ref.read(authControllerProvider).user?.uid,
       // Nobody can ask any more whether the account is gone, and the artist
@@ -105,10 +111,9 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
               ?.uid ==
           uid;
 
-  /// The artist has closed the sheet with [seen].
+  /// The artist says that everything in [seen] is done, or it is known to be.
   Future<void> read(Iterable<KeptLeftovers> seen) async {
     final ids = {for (final kept in seen) kept.id};
-    _lastRun?.removeWhere((kept) => ids.contains(kept.id));
     _held.removeAll(ids);
     await _local.dropStripeLeftovers(ids);
     await show();
@@ -126,6 +131,18 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     await show();
   }
 
+  /// The artist has closed the list with [seen] and wants to do it another time.
+  Future<void> later(Iterable<KeptLeftovers> seen) async {
+    final ids = {for (final kept in seen) kept.id};
+    for (final kept in _local.readStripeLeftovers()) {
+      if (ids.contains(kept.id) && !kept.later) {
+        await _local.keepStripeLeftovers(kept.forLater());
+      }
+    }
+    _held.removeAll(ids);
+    await show();
+  }
+
   /// Lists of account [uid] of which nobody knows yet whether they are due.
   /// Without the ones whose answer is still awaited.
   List<KeptLeftovers> unconfirmed(String uid) => [
@@ -139,19 +156,32 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// Right before the server is asked to let go of the bands of [cleanUps]:
   /// saves everything there is, so that a lost answer or a closed app does not
   /// lose it. [confirm], [refused] or [unclear] follows. The bands are of
-  /// account [of], or of the open one.
+  /// account [of], or of the open one. When the app [resumes] a disconnect, it
+  /// stays known that the artist connects again.
   Future<StripeLeavingAttempt> begin(
-      StripeLeaving leaving, List<StripeCleanUp> cleanUps, {String? of}) async {
-    final uid = of ?? ref.read(authControllerProvider).user?.uid;
+      StripeLeaving leaving, List<StripeCleanUp> cleanUps,
+      {String? of, bool resumes = false}) async {
+    // Without an account a list belongs to whoever has the device.
+    final local = leaving == StripeLeaving.profile &&
+        ref.read(accountDataRepositoryProvider) is LocalStoreRepository;
+    final uid =
+        local ? null : of ?? ref.read(authControllerProvider).user?.uid;
     final own = [
       for (final cleanUp in cleanUps)
-        if (uid != null && !cleanUp.all.isEmpty) cleanUp,
+        if ((local || uid != null) && !cleanUp.all.isEmpty) cleanUp,
     ];
+    // A link that an earlier try switched off is still off.
+    final off = _local.readOffTipLinks();
     final now = DateTime.now().millisecondsSinceEpoch;
     final next = [
       if (uid != null && leaving == StripeLeaving.account)
         KeptLeftovers.accountTry(uid, atMs: now),
-      for (final cleanUp in own) _unconfirmed(cleanUp, uid!, leaving, now),
+      for (final cleanUp in own)
+        _unconfirmed(cleanUp, uid, leaving, now,
+            tipLinkOff: leaving == StripeLeaving.disconnect &&
+                off.contains(cleanUp.id),
+            connectingAgain:
+                resumes && isConnectingAgain(uid!, cleanUp.bandId)),
     ];
     final ids = {for (final kept in next) kept.id};
     final attempt = StripeLeavingAttempt._(uid, leaving, own, ids, [
@@ -163,8 +193,9 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     return attempt;
   }
 
-  static KeptLeftovers _unconfirmed(StripeCleanUp cleanUp, String uid,
-          StripeLeaving leaving, int? atMs) =>
+  static KeptLeftovers _unconfirmed(StripeCleanUp cleanUp, String? uid,
+          StripeLeaving leaving, int? atMs,
+          {bool tipLinkOff = false, bool connectingAgain = false}) =>
       KeptLeftovers(
         cleanUp.id,
         cleanUp.all,
@@ -176,6 +207,8 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
           endpointIds: cleanUp.possible ? cleanUp.endpointIds : const [],
           linkIds: cleanUp.possible ? cleanUp.linkIds : const [],
           atMs: atMs,
+          tipLinkOff: tipLinkOff,
+          connectingAgain: connectingAgain,
         ),
       );
 
@@ -205,17 +238,50 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// [left] stays.
   Future<void> narrow(StripeLeavingAttempt attempt, StripeLeftovers left) async {
     for (final kept in _of(attempt)) {
-      final mark = kept.unconfirmed!;
       await _local.keepStripeLeftovers(KeptLeftovers(
         kept.id,
         left,
         uid: kept.uid,
-        unconfirmed: UnconfirmedLeaving(mark.leaving,
-            bandId: mark.bandId,
-            connectionId: mark.connectionId,
-            atMs: mark.atMs),
+        unconfirmed: kept.unconfirmed!
+            .copyWith(endpointIds: const [], linkIds: const []),
       ));
     }
+  }
+
+  /// The disconnect of [attempt] has switched the tip link off.
+  Future<void> tipLinkIsOff(StripeLeavingAttempt attempt) async {
+    for (final kept in _of(attempt)) {
+      await _local.keepStripeLeftovers(kept.withTipLinkOff());
+    }
+  }
+
+  /// The disconnects of band [bandId] of account [uid] that are not finished.
+  List<KeptLeftovers> _openDisconnects(String uid, String bandId) => [
+        for (final kept in _local.readStripeLeftovers())
+          if (kept.uid == uid &&
+              kept.unconfirmed?.leaving == StripeLeaving.disconnect &&
+              kept.unconfirmed!.bandId == bandId)
+            kept,
+      ];
+
+  /// The artist wants band [bandId] on Stripe again: pressed "Connect", or went
+  /// for a key.
+  Future<void> connectingAgain(String uid, String bandId) async {
+    for (final kept in _openDisconnects(uid, bandId)) {
+      await _local.keepStripeLeftovers(kept.withConnectingAgain());
+    }
+  }
+
+  bool isConnectingAgain(String uid, String bandId) =>
+      _openDisconnects(uid, bandId)
+          .any((kept) => kept.unconfirmed!.connectingAgain);
+
+  /// Band [bandId] of account [uid] is disconnected, or connected again: no
+  /// disconnect of it is open any more.
+  Future<void> closeDisconnect(String uid, String bandId) {
+    final ids = {for (final kept in _openDisconnects(uid, bandId)) kept.id};
+    _held.removeAll(ids);
+    return _local.dropStripeLeftovers(ids);
   }
 
   /// The server did it. [cleanUp] follows, and shows what stays.
@@ -235,12 +301,16 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   /// The server did nothing. What an earlier attempt of unknown outcome had
   /// saved is kept: this refusal says nothing about that one.
-  Future<void> refused(StripeLeavingAttempt attempt) async {
-    await _local.dropStripeLeftovers(attempt._ids);
-    for (final kept in attempt._before) {
-      await _local.keepStripeLeftovers(kept);
-    }
-    await unclear(attempt);
+  Future<void> refused(StripeLeavingAttempt attempt, {bool ask = true}) async {
+    await _local.replaceStripeLeftovers(attempt._ids, [
+      for (final kept in attempt._before)
+        // Perhaps the artist went to connect again only during this try.
+        kept.unconfirmed?.leaving == StripeLeaving.disconnect &&
+                isConnectingAgain(kept.uid!, kept.unconfirmed!.bandId)
+            ? kept.withConnectingAgain()
+            : kept,
+    ]);
+    await unclear(attempt, ask: ask);
   }
 
   /// It is known that the band let go, and that [kept] is what stays.
@@ -250,11 +320,12 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     await _local.dropStripeLeftovers({kept.id});
   }
 
-  /// Nobody knows what the server did.
-  Future<void> unclear(StripeLeavingAttempt attempt) async {
+  /// Nobody knows what the server did, or a disconnect stopped half-way. The
+  /// app looks into it at once, unless this is what it was doing ([ask]).
+  Future<void> unclear(StripeLeavingAttempt attempt, {bool ask = true}) async {
     _held.removeAll(attempt._ids);
     await show();
-    if (!ref.mounted) return;
+    if (!ref.mounted || !ask) return;
     unawaited(
         ref.read(stripeKeyProvider.notifier).settleLeftovers(ask: true));
   }
@@ -307,6 +378,53 @@ class StripeLeavingAttempt {
 final stripeLeftoversProvider =
     NotifierProvider<StripeLeftoversNotifier, List<KeptLeftovers>>(
         StripeLeftoversNotifier.new);
+
+/// What the bands of [repo] use at Stripe, as far as this device knows. Null
+/// while it knows nothing about them yet.
+StripeInUse? stripeInUse(AccountDataRepository repo) {
+  if (!repo.isWarm) return null;
+  final links = <String>{};
+  final webhooks = <String>{};
+  var songLinks = false;
+  for (final band in repo.listBands()) {
+    final songs =
+        repo.readBandSettings(band.id).songRequests.stripeLinkTargets.keys;
+    links.addAll([?repo.readTipJar(band.id)?.paymentLinkId, ...songs]);
+    songLinks = songLinks || songs.isNotEmpty;
+    final connection = repo.readStripeConnection(band.id);
+    webhooks.addAll([
+      ?connection?.endpointId,
+      if (connection?.connectionId case final id?) stripeWebhookUrl(id),
+    ]);
+  }
+  return StripeInUse(links: links, webhooks: webhooks, songLinks: songLinks);
+}
+
+/// [stripeInUse] of the open account, for a widget that is built again when it
+/// changes.
+StripeInUse? watchStripeInUse(WidgetRef ref) {
+  ref.watch(repoRevisionProvider);
+  // The local profile has no revision, only its state.
+  ref.watch(appStateProvider.select((app) => (
+        app.tipJar?.paymentLinkId,
+        app.stripeConnection?.connectionId,
+        app.band.songRequests,
+        app.accounts.length,
+      )));
+  return stripeInUse(ref.watch(accountDataRepositoryProvider));
+}
+
+/// [all] without what the artist's bands use again, also when another device
+/// connected them. Switching that off would cost the artist their tips, so
+/// nothing is named while this device does not know what they use ([used] is
+/// null).
+List<KeptLeftovers> stillToCleanUp(
+        List<KeptLeftovers> all, StripeInUse? used) =>
+    [
+      if (used != null)
+        for (final kept in all)
+          if (kept.without(used) case final rest when !rest.left.isEmpty) rest,
+    ];
 
 /// Counts up when it turns out that the open account was deleted after all,
 /// and the app has left it: somebody has to tell the artist.

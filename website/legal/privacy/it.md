@@ -1,8 +1,8 @@
 ---
 title: Informativa sulla privacy
 description: live.tips non imposta cookie propri, non ha pubblicità e non traccia nessuno da un sito all'altro, ha solo statistiche di visita essenziali e senza cookie, e funziona senza alcun account. Se scegli di accedere, ecco esattamente cosa viene conservato, dove, da chi e per quanto tempo.
-updated: 2026-12-27
-updated_label: Ultimo aggiornamento 27 dicembre 2026
+updated: 2026-12-28
+updated_label: Ultimo aggiornamento 28 dicembre 2026
 ---
 
 live.tips è un barattolo delle mance open source per artisti. È gestito da **Nikita Rabykin**,
@@ -181,13 +181,13 @@ provando a indovinare gli URL. Al suo interno:
 
 | Cosa | Perché si trova lì |
 | --- | --- |
-| Le tue **band** — nomi, impostazioni del barattolo delle mance e dei metodi di pagamento, testo del poster, obiettivi e il tuo **elenco delle richieste di brani** | perché una band esista su ogni dispositivo da cui accedi |
+| Le tue **band** — nomi, il paese in cui ricevi i pagamenti, impostazioni del barattolo delle mance e dei metodi di pagamento, testo del poster, obiettivi e il tuo **elenco delle richieste di brani** | perché una band esista su ogni dispositivo da cui accedi |
 | Lo **stato del collegamento Stripe di ogni band** — test o live, il tipo e gli ultimi quattro caratteri della chiave (`rk_live_…wxyz`), quando hai effettuato il collegamento, il nostro id del collegamento, l'id di Stripe per il webhook e quando Stripe ci ha raggiunto per la prima volta | perché ogni dispositivo possa mostrare se le mance con carta sono collegate |
 | Un **elenco delle mance con carta salvate** — l'id di Stripe di ogni mancia, il punto del tuo storico in cui si trova e quando l'abbiamo salvata, senza nomi e senza messaggi | perché una mancia segnalata due volte venga salvata una volta sola |
 | **Impostazioni dell'app**, incluse le tue preferenze di notifica | perché un dispositivo che aggiungi sia già configurato |
 | **Registri delle sessioni e storico delle mance** — inclusi **i nomi e i messaggi che i fan allegano alle loro mance** e qualsiasi **brano richiesto da un fan** | perché quello storico è esattamente ciò che hai chiesto di vedere sull'altro dispositivo |
 | La **sessione dal vivo** in corso in questo momento | perché un secondo schermo possa unirsi al set di stasera |
-| I tuoi **dispositivi** — il nome che ciascuno si dà («iPhone di Nikita»), la sua piattaforma e il modello, la sua lingua dell'interfaccia, se è un dispositivo condiviso del locale, per quali band contiene una chiave Stripe e gli ultimi quattro caratteri di quella chiave, quando è stato visto la prima e l'ultima volta e (se hai attivato le notifiche) un **token push** | perché Impostazioni → Sicurezza possa elencarli, perché l'app possa dirti dove si trova la tua chiave, perché una notifica raggiunga il dispositivo giusto nella lingua giusta e perché tu possa revocarne uno |
+| I tuoi **dispositivi** — il nome che ciascuno si dà («iPhone di Nikita»), la sua piattaforma e il modello, la sua lingua dell'interfaccia, se è un dispositivo condiviso del locale, per quali band contiene una chiave Stripe e gli ultimi quattro caratteri di quella chiave, se può scansionare un codice, l'id dell'ultimo trasferimento di una chiave su di esso, quando è stato visto la prima e l'ultima volta e (se hai attivato le notifiche) un **token push** | perché Impostazioni → Sicurezza possa elencarli, perché l'app possa dirti dove si trova la tua chiave, perché possa trasferire la chiave su un altro dispositivo, perché una notifica raggiunga il dispositivo giusto nella lingua giusta e perché tu possa revocarne uno |
 | Un piccolo **documento di profilo** — il nome dell'account che hai scelto, il provider che hai usato, quale versione dei termini hai accettato, in quale lingua e quando, e quando l'app ti ha mostrato per la prima volta una loro modifica | perché il selettore degli account possa etichettarlo e perché noi possiamo sapere quali termini si applicano a te |
 | Un **feed della campanella** — un elenco limitato di mance e richieste di brani recenti arrivate mentre non era in corso alcun set | perché tu possa recuperare ciò che ti sei perso |
 
@@ -285,9 +285,9 @@ chiave, altrimenti entro circa 15 minuti.
 
 #### Le chiavi Stripe che conserviamo ancora
 
-Le versioni precedenti dell'app spostavano sul nostro server la chiave di un artista che aveva
-effettuato l'accesso o di un ospite. Se hai collegato Stripe in quel modo, finché non effettui
-il passaggio vale quanto segue:
+Le versioni precedenti dell'app spostavano sul nostro server la chiave di un artista che
+aveva effettuato l'accesso o di un ospite. Se hai collegato Stripe in quel modo, finché non
+effettui il passaggio, e al massimo fino al 15 gennaio 2027, vale quanto segue:
 
 - **La chiave è ancora sul nostro server,** cifrata allo stesso modo del segreto di firma.
   Nessun account può rileggerla, nemmeno il tuo. Il nostro server può decifrarla.
@@ -300,22 +300,20 @@ il passaggio vale quanto segue:
   un webhook, conserviamo anche il suo id e il suo segreto di firma.
 - **Quando leggiamo le tue mance, il nostro server incontra anche gli altri pagamenti sul tuo
   account Stripe.** Di quelli non conserviamo nulla.
-- **Una versione precedente dell'app funziona ancora in questo modo,** anche per una chiave che
-  vi colleghi adesso, finché il nostro server accetta chiavi da essa. Aggiorna l'app per tenere
-  una nuova chiave sul tuo dispositivo.
+- **Il nostro server non accetta nuove chiavi.** Una versione precedente dell'app non può più
+  collegarne una. Ricarica la pagina o aggiorna l'app per collegare Stripe; la nuova chiave
+  resta allora sul tuo dispositivo.
 
-**Come finisce.** L'app ti chiederà di creare una nuova chiave in Stripe, che poi resta sul tuo
-dispositivo. Quando lo fa, mostra l'ultimo giorno utile. Il tempo a disposizione è di 30 giorni
-e inizia per tutti lo stesso giorno. **Non appena la tua nuova chiave è collegata, cancelliamo
-la nostra copia di quella vecchia.** Cancella la vecchia chiave anche in Stripe; l'app ti
-mostra qual è.
+**Come finisce.** L'app ti chiederà di creare una nuova chiave in Stripe, che poi resta sul
+tuo dispositivo. **L'ultimo giorno utile è il 14 gennaio 2027**, lo stesso giorno per tutti.
+**Non appena la tua nuova chiave è collegata, cancelliamo la nostra copia di quella
+vecchia.** Cancella la vecchia chiave anche in Stripe; l'app ti mostra qual è.
 
-**Se non effettui il passaggio in tempo, cancelliamo la chiave conservata dopo quel giorno.**
-Può volerci un po' di tempo dopo quel giorno. Finché non viene cancellata, la chiave resta
-cifrata e la usiamo solo come descritto sopra. I fan possono ancora pagarti, ma le mance con
-carta potrebbero non arrivare più nell'app finché non colleghi una nuova chiave. Conserviamo il
-record dei link delle mance della band, senza la chiave, così che i tuoi link vengano ancora
-riconosciuti quando torni.
+**Se non effettui il passaggio in tempo, cancelliamo la chiave conservata il 15 gennaio
+2027.** Finché non viene cancellata, la chiave resta cifrata e la usiamo solo come descritto
+sopra. I fan possono ancora pagarti, ma le mance con carta potrebbero non arrivare più
+nell'app finché non colleghi una nuova chiave. Conserviamo il record dei link delle mance
+della band, senza la chiave, così che i tuoi link vengano ancora riconosciuti quando torni.
 
 #### Cosa cambia con l'accesso
 
@@ -354,6 +352,12 @@ dispositivo per dispositivo, e solo dopo che il sistema operativo del tuo dispos
 permesso. Esiste per una cosa sola: una mancia o una richiesta di brano che arriva **mentre non
 stai conducendo un set**, così da venire a sapere della mancia che altrimenti ti saresti perso.
 Una mancia che arriva mentre il tuo palco è dal vivo non invia nulla — la stai già guardando.
+
+C'è un'eccezione. Se il nostro server conserva ancora la tua chiave Stripe, ti inviamo anche
+**un** promemoria, prima dell'ultimo giorno utile per creare una nuova chiave che resta sul
+tuo dispositivo. Arriva su ogni dispositivo su cui hai attivato le notifiche. Annotiamo nel
+tuo account quando lo abbiamo inviato, così non lo ricevi due volte. L'annotazione viene
+cancellata insieme al tuo account.
 
 - Per consegnare una push, il **Firebase Cloud Messaging (FCM)** di Google ha bisogno di un
   **token push** per il dispositivo. Sui dispositivi Apple il messaggio passa anche da Apple.

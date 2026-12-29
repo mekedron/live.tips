@@ -1,8 +1,8 @@
 ---
 title: Privacy Policy
 description: live.tips sets no cookies of its own, has no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
-updated: 2026-12-27
-updated_label: Last updated 27 December 2026
+updated: 2026-12-28
+updated_label: Last updated 28 December 2026
 ---
 
 live.tips is an open-source tip jar for performers. It is run by **Nikita Rabykin**, an
@@ -174,13 +174,13 @@ Inside it:
 
 | What | Why it is there |
 | --- | --- |
-| Your **bands** — names, tip-jar and payment-method settings, poster wording, goals, and your **song-request list** | so a band exists on every device you sign in on |
+| Your **bands** — names, the country you get paid in, tip-jar and payment-method settings, poster wording, goals, and your **song-request list** | so a band exists on every device you sign in on |
 | The **state of each band's Stripe connection** — test or live, the kind and the last four characters of the key (`rk_live_…wxyz`), when you connected, our id for the connection, Stripe's id for the webhook, and when Stripe first reached us | so every device can show whether card tips are connected |
 | A **list of stored card tips** — Stripe's id of each tip, where in your history it is, and when we stored it, with no names and no messages | so a tip that is reported twice is stored once |
 | **App settings**, including your notification preferences | so a device you add is already set up |
 | **Session records and tip history** — including **the names and the messages fans attach to their tips**, and any **song a fan requested** | because that history is exactly what you asked to see on the other device |
 | The **live session** running right now | so a second screen can join tonight's set |
-| Your **devices** — the name each one gives itself ("Nikita's iPhone"), its platform and model, its interface language, whether it is a venue device, for which bands it holds a Stripe key and the last four characters of that key, when it was first and last seen, and (if you turned notifications on) a **push token** | so Settings → Security can list them, so the app can tell you where your key is, so a notification reaches the right device in the right language, and so you can revoke one |
+| Your **devices** — the name each one gives itself ("Nikita's iPhone"), its platform and model, its interface language, whether it is a venue device, for which bands it holds a Stripe key and the last four characters of that key, whether it can scan a code, the id of the last key move to it, when it was first and last seen, and (if you turned notifications on) a **push token** | so Settings → Security can list them, so the app can tell you where your key is, so it can move the key to another device, so a notification reaches the right device in the right language, and so you can revoke one |
 | A small **profile document** — the account name you chose, which provider you used, which version of the terms you accepted, in which language and when, and when the app first showed you a change to them | so the account switcher can label it, and so we can tell which terms apply to you |
 | A **bell feed** — a capped list of recent tips and song requests that arrived while no set was running | so you can catch up on what you missed |
 
@@ -268,8 +268,9 @@ otherwise within about 15 minutes.
 
 #### Stripe keys we still hold
 
-Earlier versions of the app moved a signed-in artist's or a guest's key to our server. If you
-connected Stripe that way, this applies until you move:
+Earlier versions of the app moved a signed-in artist's or a guest's key to our server. If
+you connected Stripe that way, this applies until you move, and until 15 January 2027 at the
+latest:
 
 - **The key is still on our server,** encrypted in the same way as the signing secret. No account
   can read it back, not even yours. Our server can decrypt it.
@@ -280,19 +281,19 @@ connected Stripe that way, this applies until you move:
   links with the song titles. If the key allowed a webhook, we also keep its id and signing secret.
 - **When we read your tips, our server also comes across the other payments on your Stripe
   account.** We store nothing of them.
-- **An earlier version of the app still works this way,** also for a key you connect in it now, as
-  long as our server accepts keys from it. Update the app to keep a new key on your device.
+- **Our server takes no new keys.** An earlier version of the app can no longer connect one.
+  Reload the page or update the app to connect Stripe; the new key then stays on your device.
 
-**How it ends.** The app will ask you to create a new key in Stripe, which then stays on your
-device. When it does, it shows the last day for this. The time is 30 days, and it starts for
-everyone on the same day. **As soon as your new key is connected, we delete our copy of the old
-one.** Delete the old key in Stripe as well; the app shows you which one it is.
+**How it ends.** The app will ask you to create a new key in Stripe, which then stays on
+your device. **The last day for this is 14 January 2027**, the same day for everyone. **As
+soon as your new key is connected, we delete our copy of the old one.** Delete the old key
+in Stripe as well; the app shows you which one it is.
 
-**If you do not move in time, we delete the stored key after that day.** This can take some time
-after that day. Until it is deleted, the key stays encrypted, and we use it only as described
-above. Fans can still pay you, but
-card tips may no longer arrive in the app until you connect a new key. We keep the band's record of
-tip links, without the key, so that your links are still recognised when you come back.
+**If you do not move in time, we delete the stored key on 15 January 2027.** Until it is
+deleted, the key stays encrypted, and we use it only as described above. Fans can still pay
+you, but card tips may no longer arrive in the app until you connect a new key. We keep the
+band's record of tip links, without the key, so that your links are still recognised when
+you come back.
 
 #### What signing in changes
 
@@ -329,6 +330,11 @@ it on, per device, and only after your device's operating system grants permissi
 exists for one thing: a tip or a song request that lands **while you are not running a
 set**, so you hear about the tip you would otherwise have missed. A tip that arrives while
 your stage is live sends nothing — you are already watching it.
+
+There is one exception. If our server still holds your Stripe key, we also send you **one**
+reminder, before the last day for creating a new key that stays on your device. It goes to
+each device where you turned notifications on. We note in your account when we sent it, so
+that you do not get it twice. The note is deleted with your account.
 
 - To deliver a push, Google's **Firebase Cloud Messaging (FCM)** needs a **push token** for
   the device. On Apple devices the message also passes through Apple. We store the token, and the device's interface language, on the device's

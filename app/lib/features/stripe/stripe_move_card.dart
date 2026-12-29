@@ -11,11 +11,12 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_move.dart';
 import '../../state/venue_providers.dart';
 import 'stripe_key_sheet.dart';
+import 'stripe_leaving.dart';
 import 'stripe_steps_screen.dart';
 import 'stripe_widgets.dart';
 
-/// Asks an artist who has not moved to create a new key. Empty for a band that
-/// has moved.
+/// Asks an artist who has not moved to connect Stripe again. Empty for a band
+/// that has moved.
 class StripeMoveCard extends ConsumerWidget {
   const StripeMoveCard({super.key});
 
@@ -39,14 +40,15 @@ class StripeMoveCard extends ConsumerWidget {
                   .format(ends)
                   .replaceAll(' ', '\u00A0'),
             }),
-      action: s.t('stripe.card.button'),
-      onAction: () => openStripeSteps(context, move: true),
+      action: s.t('onboarding.connect.title'),
+      onAction: () => openStripeSteps(context),
     );
   }
 }
 
-/// The one card about the Stripe key on Home. A key that does not work comes
-/// before the move: until there is a new one, nothing else matters.
+/// The one card about the Stripe key on Home. A disconnect that is not finished
+/// comes first. A key that does not work comes before the move: until there is
+/// a new one, nothing else matters.
 ///
 /// Home asks Stripe once when it opens and once whenever the app comes back to
 /// the front. The start of a band whose tips arrive without the key has its own
@@ -104,13 +106,15 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
       if (!latest.isReloading) problem = latest.value?.problem;
     }
     final Widget card;
-    if (dead) {
+    if (ref.watch(appStateProvider.select((app) => app.tipLinkOff))) {
+      card = const StripeDisconnectCard();
+    } else if (dead) {
       card = StripeNotice(
         icon: Icons.warning_amber_rounded,
         title: s.t('stripe.card_late.title'),
         body: s.t(
             reports ? 'stripe.card_dead.body' : 'stripe.card_dead.body_missing'),
-        action: s.t('stripe.card.button'),
+        action: s.t('onboarding.connect.title'),
         onAction: () => openNewStripeKey(context, artist),
       );
     } else if (problem == StripeProblem.noPermission && !reports) {
@@ -119,7 +123,7 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
         warning: false,
         title: s.t('stripe.card_permission.title'),
         body: s.t('stripe.card_no_read.body'),
-        action: s.t('stripe.card.button'),
+        action: s.t('onboarding.connect.title'),
         onAction: () => openNewStripeKey(context, artist),
       );
     } else if (StripeMoveCard.shows(ref)) {
@@ -135,7 +139,7 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
         warning: false,
         title: s.t('stripe.card_permission.title'),
         body: s.t('stripe.card_permission.body'),
-        action: s.t('stripe.card.button'),
+        action: s.t('onboarding.connect.title'),
         onAction: () => openStripeSteps(context),
       );
     } else {

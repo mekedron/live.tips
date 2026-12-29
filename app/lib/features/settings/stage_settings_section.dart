@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../domain/stage_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/live_session_controller.dart';
@@ -59,8 +60,7 @@ class StageSettingsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
-    final settings = ref.watch(appStateProvider).settings;
-    final stage = settings.stage;
+    final stage = ref.watch(appStateProvider).settings.stage;
     final webViewSupported = ref.watch(stageCapabilityProvider);
     final is3d = stage.style == StageStyle.jar3d;
     final isJar = stage.style != StageStyle.classic;
@@ -68,40 +68,43 @@ class StageSettingsSection extends ConsumerWidget {
     final currency = ref.watch(appStateProvider).currency;
     final goalMinor = ref.watch(appStateProvider).band.lastGoalMinor;
 
-    void update(StageSettings next) {
-      ref
-          .read(appStateProvider.notifier)
-          .updateSettings(settings.copyWith(stage: next));
-      // A live set banks against the session's capacity — a stage-look edit
-      // must move it NOW, not at the next go-live. Equal values are free
-      // (editCapacity drops them), so scene/theme/sound edits cost nothing.
-      final live = ref.read(liveSessionProvider);
-      if (live != null) {
-        ref.read(liveSessionProvider.notifier).editCapacity(
-              next.resolvedCapacityMinor(
-                goalMinor: live.session.goalMinor,
-                minorPerMajor: minorUnitsPerMajor(live.session.currency),
-              ),
-            );
+    // Only the change is passed on: the settings drawn here can be old.
+    void update(StageSettings Function(StageSettings) change) => ref
+        .read(appStateProvider.notifier)
+        .updateSettings((s) => s.copyWith(stage: change(s.stage)));
+
+    // A live set banks against the session's capacity. The vessel and its
+    // amount must move it NOW, not at the next go-live. No other row does. Nor
+    // does the same vessel picked again: a set can hold a size that this app
+    // would not give it, for example one that an older app started.
+    void updateVessel(StageSettings Function(StageSettings) change) {
+      final app = ref.read(appStateProvider.notifier);
+      final before = [stage, app.newestSettings.stage];
+      update(change);
+      final now = app.newestSettings.stage;
+      if (before.every((s) =>
+          s.vessel == now.vessel &&
+          s.capacityOverrideMinor == now.capacityOverrideMinor)) {
+        return;
       }
+      ref.read(liveSessionProvider.notifier).fitVessel();
     }
 
     String fits(JarVessel v) =>
-        formatAmount(v.capacityMajor * minorUnitsPerMajor(currency), currency);
+        formatAmount(v.capacityIn(currency), currency);
 
     // What fills the CURRENT vessel — the venue override when set, else the
     // vessel's rating (the goal itself under Auto).
     final resolvedCapacity = stage.resolvedCapacityMinor(
       goalMinor: goalMinor,
-      minorPerMajor: minorUnitsPerMajor(currency),
+      currency: currency,
     );
 
     // What an `auto` pick means right now: resolved against the goal the
     // performer last set (the live goal editor keeps lastGoalMinor in sync).
-    final goalMajor = goalMinor / minorUnitsPerMajor(currency);
     String vesselValue(JarVessel v) => v == JarVessel.auto
         ? '${v.l10nLabel(context)} · '
-            '${v.resolveForGoalMajor(goalMajor).l10nLabel(context)}'
+            '${v.resolveForGoal(goalMinor, currency).l10nLabel(context)}'
         : '${v.l10nLabel(context)} · ~${formatAmount(resolvedCapacity, currency)}';
 
     final rows = <Widget>[
@@ -111,7 +114,7 @@ class StageSettingsSection extends ConsumerWidget {
         subtitle: !webViewSupported && isJar
             ? context.s.t('settings.stage.style_webview_note')
             : null,
-        trailing: _ValueText(stage.style.l10nLabel(context)),
+        value: stage.style.l10nLabel(context),
         chevron: true,
         onTap: () async {
           final picked = await showLtPicker<StageStyle>(
@@ -121,14 +124,14 @@ class StageSettingsSection extends ConsumerWidget {
             selected: stage.style,
             labelOf: (s) => s.l10nLabel(context),
           );
-          if (picked != null) update(stage.copyWith(style: picked));
+          if (picked != null) update((s) => s.copyWith(style: picked));
         },
       ),
       if (is3d)
         LtRow(
           icon: Icons.local_drink_rounded,
           title: context.s.t('settings.stage.vessel_title'),
-          trailing: _ValueText(vesselValue(stage.vessel)),
+          value: vesselValue(stage.vessel),
           chevron: true,
           onTap: () async {
             final picked = await showLtPicker<JarVessel>(
@@ -140,7 +143,7 @@ class StageSettingsSection extends ConsumerWidget {
               detailOf: (v) => v == JarVessel.auto
                   ? context.s.t('settings.stage.vessel_auto_detail', {
                       'vessel':
-                          v.resolveForGoalMajor(goalMajor).l10nLabel(context),
+                          v.resolveForGoal(goalMinor, currency).l10nLabel(context),
                     })
                   : context.s.t(
                       v.kind == VesselKind.beer
@@ -151,9 +154,10 @@ class StageSettingsSection extends ConsumerWidget {
             );
             // A new vessel means a new price tag — the old venue override
             // was for the old vessel and would silently misprice this one.
-            if (picked != null && picked != stage.vessel) {
-              update(stage.copyWith(
-                  vessel: picked, clearCapacityOverride: true));
+            if (picked != null) {
+              updateVessel((s) => s.vessel == picked
+                  ? s
+                  : s.copyWith(vessel: picked, clearCapacityOverride: true));
             }
           },
         ),
@@ -161,7 +165,7 @@ class StageSettingsSection extends ConsumerWidget {
         LtRow(
           icon: Icons.sports_bar_rounded,
           title: context.s.t('settings.stage.drink_title'),
-          trailing: _ValueText(stage.drink.l10nLabel(context)),
+          value: stage.drink.l10nLabel(context),
           chevron: true,
           onTap: () async {
             final picked = await showLtPicker<StageDrink>(
@@ -171,7 +175,7 @@ class StageSettingsSection extends ConsumerWidget {
               selected: stage.drink,
               labelOf: (d) => d.l10nLabel(context),
             );
-            if (picked != null) update(stage.copyWith(drink: picked));
+            if (picked != null) update((s) => s.copyWith(drink: picked));
           },
         ),
       if (is3d && stage.vessel != JarVessel.auto)
@@ -181,7 +185,7 @@ class StageSettingsSection extends ConsumerWidget {
               ? 'settings.stage.capacity_title_drink'
               : 'settings.stage.capacity_title'),
           subtitle: context.s.t('settings.stage.capacity_subtitle'),
-          trailing: _ValueText(formatAmount(resolvedCapacity, currency)),
+          value: formatAmount(resolvedCapacity, currency),
           chevron: true,
           onTap: () async {
             final minor = await showGoalEditorSheet(
@@ -190,10 +194,13 @@ class StageSettingsSection extends ConsumerWidget {
               currency: currency,
               title: context.s.t('settings.stage.capacity_sheet_title'),
               saveLabel: context.s.t('settings.stage.capacity_save'),
-              bumps: const [1, 5, 10],
+              bumps: [
+                for (final euros in const [1, 5, 10])
+                  likeEuros(euros, currency) ~/ minorUnitsPerMajor(currency),
+              ],
             );
             if (minor != null && minor > 0) {
-              update(stage.copyWith(capacityOverrideMinor: minor));
+              updateVessel((s) => s.copyWith(capacityOverrideMinor: minor));
             }
           },
         ),
@@ -201,7 +208,7 @@ class StageSettingsSection extends ConsumerWidget {
         LtRow(
           icon: Icons.landscape_rounded,
           title: context.s.t('settings.stage.scene_title'),
-          trailing: _ValueText(stage.scene.l10nLabel(context)),
+          value: stage.scene.l10nLabel(context),
           chevron: true,
           onTap: () async {
             final picked = await showLtPicker<JarScene>(
@@ -211,14 +218,14 @@ class StageSettingsSection extends ConsumerWidget {
               selected: stage.scene,
               labelOf: (s) => s.l10nLabel(context),
             );
-            if (picked != null) update(stage.copyWith(scene: picked));
+            if (picked != null) update((s) => s.copyWith(scene: picked));
           },
         ),
       if (isJar)
         LtRow(
           icon: Icons.palette_rounded,
           title: context.s.t('settings.stage.theme_title'),
-          trailing: _ValueText(stage.theme.l10nLabel(context)),
+          value: stage.theme.l10nLabel(context),
           chevron: true,
           onTap: () async {
             final picked = await showLtPicker<JarTheme>(
@@ -228,17 +235,31 @@ class StageSettingsSection extends ConsumerWidget {
               selected: stage.theme,
               labelOf: (t) => t.l10nLabel(context),
             );
-            if (picked != null) update(stage.copyWith(theme: picked));
+            if (picked != null) update((s) => s.copyWith(theme: picked));
           },
         ),
-      if (isJar)
+      // A glass holds beer, so the money is not on stage there.
+      if (is3d && stage.vessel.kind != VesselKind.beer)
+        LtRow(
+          icon: Icons.paid_rounded,
+          title: context.s.t('settings.stage.gold_title'),
+          subtitle: context.s.t('settings.stage.gold_subtitle'),
+          trailing: Switch(
+            value: stage.money == StageMoney.gold,
+            onChanged: (v) => update((s) => s.copyWith(
+                money: v ? StageMoney.gold : StageMoney.auto)),
+          ),
+        ),
+      if (isJar &&
+          (!is3d ||
+              stage.notesApply(currency: currency, goalMinor: goalMinor)))
         LtRow(
           icon: Icons.payments_rounded,
           title: context.s.t('settings.stage.notes_title'),
           subtitle: context.s.t('settings.stage.notes_subtitle'),
           trailing: Switch(
             value: stage.showNotes,
-            onChanged: (v) => update(stage.copyWith(showNotes: v)),
+            onChanged: (v) => update((s) => s.copyWith(showNotes: v)),
           ),
         ),
       if (isJar)
@@ -248,7 +269,7 @@ class StageSettingsSection extends ConsumerWidget {
           subtitle: context.s.t('settings.stage.coin_sounds_subtitle'),
           trailing: Switch(
             value: stage.soundEnabled,
-            onChanged: (v) => update(stage.copyWith(soundEnabled: v)),
+            onChanged: (v) => update((s) => s.copyWith(soundEnabled: v)),
           ),
         ),
       if (isJar)
@@ -258,7 +279,7 @@ class StageSettingsSection extends ConsumerWidget {
           subtitle: context.s.t('settings.stage.tip_fanfare_subtitle'),
           trailing: Switch(
             value: stage.tipSoundEnabled,
-            onChanged: (v) => update(stage.copyWith(tipSoundEnabled: v)),
+            onChanged: (v) => update((s) => s.copyWith(tipSoundEnabled: v)),
           ),
         ),
       if (is3d)
@@ -266,7 +287,7 @@ class StageSettingsSection extends ConsumerWidget {
           icon: Icons.auto_awesome_rounded,
           title: context.s.t('settings.stage.quality_title'),
           subtitle: context.s.t('settings.stage.quality_subtitle'),
-          trailing: _ValueText(stage.quality.l10nLabel(context)),
+          value: stage.quality.l10nLabel(context),
           chevron: true,
           onTap: () async {
             final picked = await showLtPicker<StageQuality>(
@@ -276,7 +297,7 @@ class StageSettingsSection extends ConsumerWidget {
               selected: stage.quality,
               labelOf: (q) => q.l10nLabel(context),
             );
-            if (picked != null) update(stage.copyWith(quality: picked));
+            if (picked != null) update((s) => s.copyWith(quality: picked));
           },
         ),
       if (isJar)
@@ -299,24 +320,6 @@ class StageSettingsSection extends ConsumerWidget {
           rows[i],
         ],
       ],
-    );
-  }
-}
-
-class _ValueText extends StatelessWidget {
-  const _ValueText(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontFamily: kFontBody,
-        fontSize: 13.5,
-        color: context.lt.textSecondary,
-      ),
     );
   }
 }

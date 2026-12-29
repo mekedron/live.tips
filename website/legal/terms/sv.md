@@ -1,8 +1,8 @@
 ---
 title: Användarvillkor
 description: live.tips är fri programvara med öppen källkod. Vi är inte en betaltjänst, vi håller aldrig dina pengar, och vi lovar inget om dricks vi inte kan se. Detaljerna, i klarspråk.
-updated: 2026-12-27
-updated_label: Senast uppdaterad 27 december 2026
+updated: 2026-12-28
+updated_label: Senast uppdaterad 28 december 2026
 ---
 
 Dessa villkor omfattar live.tips-appen, den här webbplatsen, det valfria live.tips-**kontot**
@@ -118,14 +118,14 @@ Du ansvarar för:
   nyckeln som du skulle behandla kontanter, flytta nyckeln bara till en enhet som är din, och
   radera nyckeln i din Stripe-panel om en enhet försvinner. Vi har ingen kopia som vi kan
   öppna, och kan inte ge dig tillbaka en förlorad nyckel.
-- **En Stripe-nyckel vi fortfarande har.** Om du kopplade Stripe medan du var inloggad i en
-  tidigare version av appen har vår server fortfarande den nyckeln, krypterad, och använder den
-  bara för att nå ditt Stripe-konto åt dig, så som du gav tillstånd till. Detta upphör när du
-  kopplar en ny nyckel i den nuvarande appen: då raderar vi vår kopia. Appen kommer att be dig
-  göra det och visa sista dagen. Den är samma dag för alla, 30 dagar efter att appen först
-  börjar fråga artister, även om du öppnar appen senare. **Efter den dagen raderar vi de
-  nycklar som är kvar**, och kortdricks kan sluta komma in i appen tills du kopplar en ny
-  nyckel. Dina pengar påverkas inte.
+- **En Stripe-nyckel från en tidigare version av appen.** Om du kopplade Stripe medan du var
+  inloggad i en tidigare version av appen sparar vår server den nyckeln, krypterad, längst
+  till den 15 januari 2027 och använder den bara för att nå ditt Stripe-konto åt dig, så som
+  du gav tillstånd till. Detta upphör tidigare när du kopplar en ny nyckel i den nuvarande
+  appen: då raderar vi vår kopia. Appen kommer att be dig göra det. **Sista dagen för detta
+  är den 14 januari 2027**, samma dag för alla, även om du öppnar appen senare. **Den 15
+  januari 2027 raderar vi de nycklar som är kvar**, och kortdricks kan sluta komma in i
+  appen tills du kopplar en ny nyckel. Dina pengar påverkas inte.
 - **Om en hemlighet exponeras.** Om vi får veta att en Stripe-nyckel eller en
   signeringshemlighet vi förvarar kan ha exponerats berättar vi det för dig utan onödigt
   dröjsmål.

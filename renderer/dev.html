@@ -26,6 +26,12 @@
   button, select, input[type=range] { font: 12px system-ui; }
   button { background: #272b3a; color: #e8ebf4; border: 0; border-radius: 7px; padding: 6px 10px; cursor: pointer; }
   button:hover { background: #333850; }
+  #measure {
+    position: fixed; left: 8px; top: 96px; z-index: 6; white-space: pre;
+    font: 11px/1.5 ui-monospace, monospace; color: #cfd6ea;
+    background: rgba(4,6,10,.7); border-radius: 8px; padding: 8px;
+  }
+  #measure:empty { display: none; }
   #log {
     position: fixed; right: 8px; top: 96px; width: 340px; max-height: 40vh; overflow: auto; z-index: 6;
     font: 10px/1.5 ui-monospace, monospace; color: #9fe8b0;
@@ -37,6 +43,7 @@
 <div id="stage"></div>
 <div id="hud">— fake native HUD band (90 px) —</div>
 <div id="log"></div>
+<div id="measure"></div>
 <div id="bar">
   <select id="renderer">
     <option value="3d" selected>3d</option>
@@ -44,12 +51,12 @@
   </select>
   <select id="scene">
     <option>abstract</option><option selected>pub</option><option>concert</option>
-    <option>street</option><option>metro</option><option>cafe</option>
+    <option>street</option><option>metro</option><option>cafe</option><option>fair</option><option>fair-evening</option><option>tavern</option>
   </select>
   <select id="vessel">
-    <option>caviar</option><option>tin</option><option>mug</option><option>jar05</option>
+    <option>hat</option><option>caviar</option><option>tin</option><option>mug</option><option>jar05</option>
     <option>jar1</option><option>jar2</option><option selected>stage</option><option>jar3</option>
-    <option>jar5</option><option>bucket</option><option>bowl</option><option>pint</option>
+    <option>jar5</option><option>bucket</option><option>guitar-case</option><option>cauldron</option><option>chest</option><option>bowl</option><option>pint</option>
     <option>pint-proc</option>
   </select>
   <select id="drink">
@@ -59,6 +66,13 @@
     <option selected>golden-hour</option><option>nord-sky</option><option>forest-signal</option>
     <option>rose-pulse</option><option>cobalt-stage</option><option>graphite-lime</option>
   </select>
+  <select id="money">
+    <option selected>auto</option><option>eur</option><option>usd</option><option>gold</option><option>plain</option>
+  </select>
+  <select id="currency">
+    <option value="">no currency</option><option>eur</option><option>usd</option><option>gbp</option>
+  </select>
+  <select id="quality"><option selected>auto</option><option>high</option><option>low</option></select>
   <label><input type="checkbox" id="notes"> notes</label>
   <label><input type="checkbox" id="sound"> sound</label>
   <label><input type="checkbox" id="tipSound"> tip sound</label>
@@ -102,7 +116,9 @@
       notes: document.getElementById('notes').checked,
       sound: document.getElementById('sound').checked,
       tipSound: document.getElementById('tipSound').checked,
-      quality: 'auto',
+      quality: document.getElementById('quality').value,
+      money: document.getElementById('money').value,
+      currency: document.getElementById('currency').value || undefined,
       reducedMotion: false,
       insets: { top: 90, bottom: document.getElementById('bar').offsetHeight },
     };
@@ -135,7 +151,7 @@
   document.getElementById('celebrate').onclick = () => send({ type: 'celebrate', kind: 'goalReached' });
   document.getElementById('pulse').onclick = () => send({ type: 'demoPulse' });
   document.getElementById('pause').onclick = () => { paused = !paused; send({ type: 'setPaused', paused }); };
-  for (const id of ['scene', 'vessel', 'theme', 'drink']) {
+  for (const id of ['scene', 'vessel', 'theme', 'drink', 'money', 'currency', 'quality']) {
     document.getElementById(id).onchange = (e) => send({ type: 'setConfig', config: { [id]: e.target.value } });
   }
   document.getElementById('notes').onchange = (e) => send({ type: 'setConfig', config: { notes: e.target.checked } });
@@ -143,6 +159,17 @@
   document.getElementById('tipSound').onchange = (e) => send({ type: 'setConfig', config: { tipSound: e.target.checked } });
   show();
 </script>
+<script src="measure.js"></script>
 <script src="../app/assets/stage/stage.js"></script>
+<script>
+  // measuring panel: a sample every two seconds
+  (async () => {
+    const el = document.getElementById('measure');
+    for (;;) {
+      const m = await __sample(2000), g = __m.live;
+      if (m.fps) el.textContent = `${m.fps} fps · longest gap ${m.gapMax} ms · script ${m.jsMsAvg} ms\n${m.calls} draw calls · ${m.tris.toLocaleString('en')} triangles\nlive: ${g.tex} textures, ${g.buf} buffers, ${g.fb} frame buffers, ${g.prog} programs`;
+    }
+  })();
+</script>
 </body>
 </html>

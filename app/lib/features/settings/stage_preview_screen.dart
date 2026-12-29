@@ -70,11 +70,7 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
     if (width == null) return;
     final settings = ref.read(appStateProvider).settings;
     if (settings.stage.railWidth == width) return;
-    await ref
-        .read(appStateProvider.notifier)
-        .updateSettings(
-          settings.copyWith(stage: settings.stage.copyWith(railWidth: width)),
-        );
+    await ref.read(appStateProvider.notifier).setRailWidth(width);
   }
 
   @override
@@ -107,7 +103,7 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
       goalMinor: goal,
       capacityMinor: app.settings.stage.resolvedCapacityMinor(
         goalMinor: goal,
-        minorPerMajor: minorUnitsPerMajor(currency),
+        currency: currency,
       ),
     );
     for (final s in _seedTips) {
@@ -215,7 +211,7 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
     // does through editCapacity.
     final resolvedCapacity = stageConfig.resolvedCapacityMinor(
       goalMinor: _session.goalMinor,
-      minorPerMajor: minorUnitsPerMajor(_session.currency),
+      currency: _session.currency,
     );
     if (resolvedCapacity > 0 && _session.capacityMinor != resolvedCapacity) {
       _session.capacityMinor = resolvedCapacity;
@@ -231,10 +227,8 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
       LiveState(session: _session, lastTip: _lastTip),
     );
 
-    // Forced dark regardless of the app's light/dark setting — this previews
-    // the same always-dark stage the performer sees live.
-    return Theme(
-      data: buildDarkTheme(),
+    // The same always-dark stage the performer sees live.
+    return StageTheme(
       child: Scaffold(
         backgroundColor: kStageBlack,
         body: LayoutBuilder(

@@ -127,7 +127,7 @@ Two additional **read** scopes on the restricted key:
 | Resource | Permission | Why |
 | --- | --- | --- |
 | **PaymentIntents** | Read | The card-present event payload |
-| **Charges** | Read | Payment-method details (`card_present`), amount, currency |
+| **Charges and Refunds** | Read | Payment-method details (`card_present`), amount, currency |
 
 (Exact deep-link permission slugs for the pre-filled key URL live in
 [`docs/onboarding/create-restricted-key.md`](onboarding/create-restricted-key.md)

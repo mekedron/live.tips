@@ -648,7 +648,7 @@ void main() {
     testWidgets('names the version by its date and links all three documents',
         (tester) async {
       final opened = await pump(tester, const Size(700, 1400));
-      expect(find.text('Version of December 27, 2026'), findsOneWidget);
+      expect(find.text('Version of December 28, 2026'), findsOneWidget);
       final note = tester.widget<RichText>(find.byWidgetPredicate((w) =>
           w is RichText && w.text.toPlainText().startsWith('By choosing')));
       note.text.visitChildren((span) {

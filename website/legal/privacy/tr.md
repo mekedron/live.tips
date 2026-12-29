@@ -1,8 +1,8 @@
 ---
 title: Gizlilik Politikası
 description: live.tips kendi çerezini yerleştirmez, reklam ve siteler arası takip içermez; yalnızca çerezsiz, temel ziyaret istatistikleri vardır ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
-updated: 2026-12-27
-updated_label: Son güncelleme 27 Aralık 2026
+updated: 2026-12-28
+updated_label: Son güncelleme 28 Aralık 2026
 ---
 
 live.tips, sahne sanatçıları için açık kaynaklı bir bahşiş kavanozudur. Bir şirket değil,
@@ -181,13 +181,13 @@ vermez** — URL tahmin etmek de dahil, başka hiçbir hesap orayı okuyamaz. İ
 
 | Ne | Neden orada |
 | --- | --- |
-| **Gruplarınız** — adlar, bahşiş kavanozu ve ödeme yöntemi ayarları, afiş metni, hedefler ve **şarkı isteği listeniz** | oturum açtığınız her cihazda grup var olsun diye |
+| **Gruplarınız** — adlar, ödeme aldığınız ülke, bahşiş kavanozu ve ödeme yöntemi ayarları, afiş metni, hedefler ve **şarkı isteği listeniz** | oturum açtığınız her cihazda grup var olsun diye |
 | **Her grubun Stripe bağlantısının durumu** — test mi canlı mı olduğu, anahtarın türü ve son dört karakteri (`rk_live_…wxyz`), ne zaman bağladığınız, bağlantı için bizim kimliğimiz, webhook için Stripe'ın kimliği ve Stripe'ın bize ilk ne zaman ulaştığı | her cihaz, kartlı bahşişlerin bağlı olup olmadığını gösterebilsin diye |
 | **Saklanan kartlı bahşişlerin listesi** — her bahşişin Stripe'taki kimliği, geçmişinizin neresinde olduğu ve onu ne zaman sakladığımız; adlar ve mesajlar olmadan | iki kez bildirilen bir bahşiş bir kez saklansın diye |
 | **Uygulama ayarları**, bildirim tercihleriniz dahil | eklediğiniz bir cihaz baştan ayarlı gelsin diye |
 | **Oturum kayıtları ve bahşiş geçmişi** — **hayranların bahşişlerine ekledikleri adlar ve mesajlar** ve bir **hayranın istediği herhangi bir şarkı** dahil | çünkü diğer cihazda görmek istediğiniz şey tam olarak bu geçmiş |
 | Şu anda süren **canlı oturum** | ikinci bir ekran bu geceki sete katılabilsin diye |
-| **Cihazlarınız** — her birinin kendine verdiği ad ("Nikita'nın iPhone'u"), platformu ve modeli, arayüz dili, mekânın ortak cihazı olup olmadığı, hangi gruplar için Stripe anahtarı tuttuğu ve o anahtarın son dört karakteri, ilk ve son görüldüğü zaman ve (bildirimleri açtıysanız) bir **anlık bildirim jetonu** | Ayarlar → Güvenlik onları listeleyebilsin, uygulama anahtarınızın nerede olduğunu size söyleyebilsin, bir bildirim doğru cihaza doğru dilde ulaşabilsin ve siz birini iptal edebilesiniz diye |
+| **Cihazlarınız** — her birinin kendine verdiği ad ("Nikita'nın iPhone'u"), platformu ve modeli, arayüz dili, mekânın ortak cihazı olup olmadığı, hangi gruplar için Stripe anahtarı tuttuğu ve o anahtarın son dört karakteri, bir kodu tarayıp tarayamadığı, ona yapılan son anahtar taşımanın kimliği, ilk ve son görüldüğü zaman ve (bildirimleri açtıysanız) bir **anlık bildirim jetonu** | Ayarlar → Güvenlik onları listeleyebilsin, uygulama anahtarınızın nerede olduğunu size söyleyebilsin, anahtarı başka bir cihaza taşıyabilsin, bir bildirim doğru cihaza doğru dilde ulaşabilsin ve siz birini iptal edebilesiniz diye |
 | Küçük bir **profil belgesi** — seçtiğiniz hesap adı, hangi sağlayıcıyı kullandığınız, koşulların hangi sürümünü hangi dilde ve ne zaman kabul ettiğiniz ve uygulamanın koşullardaki bir değişikliği size ilk kez ne zaman gösterdiği | hesap değiştirici onu etiketleyebilsin ve sizin için hangi koşulların geçerli olduğunu bilelim diye |
 | Bir **zil akışı** — hiçbir set çalışmazken gelen son bahşişlerin ve şarkı isteklerinin sınırlı bir listesi | kaçırdıklarınızı sonradan görebilesiniz diye |
 
@@ -282,8 +282,8 @@ içinde silinir.
 #### Hâlâ bizde duran Stripe anahtarları
 
 Uygulamanın önceki sürümleri, oturum açmış bir sanatçının ya da bir misafirin anahtarını
-sunucumuza taşırdı. Stripe'ı bu şekilde bağladıysanız, yeni bir anahtara geçene kadar şunlar
-geçerlidir:
+sunucumuza taşırdı. Stripe'ı bu şekilde bağladıysanız, yeni bir anahtara geçene kadar, en
+geç 15 Ocak 2027'ye kadar, şunlar geçerlidir:
 
 - **Anahtar hâlâ sunucumuzdadır,** imzalama sırrıyla aynı şekilde şifrelenmiş olarak. Hiçbir
   hesap, sizinki bile, onu geri okuyamaz. Sunucumuz onun şifresini çözebilir.
@@ -296,21 +296,20 @@ geçerlidir:
   verdiyse, onun kimliğini ve imzalama sırrını da tutarız.
 - **Bahşişlerinizi okuduğumuzda, sunucumuz Stripe hesabınızdaki diğer ödemelerle de
   karşılaşır.** Onlardan hiçbir şey saklamayız.
-- **Uygulamanın önceki bir sürümü hâlâ böyle çalışır;** sunucumuz ondan anahtar kabul ettiği
-  sürece, şimdi onun içinde bağladığınız bir anahtar için de. Yeni bir anahtarın cihazınızda
-  kalması için uygulamayı güncelleyin.
+- **Sunucumuz yeni anahtar kabul etmez.** Uygulamanın önceki bir sürümü artık anahtar
+  bağlayamaz. Stripe'ı bağlamak için sayfayı yeniden yükleyin veya uygulamayı güncelleyin; yeni
+  anahtar o zaman cihazınızda kalır.
 
-**Bu nasıl sona erer.** Uygulama sizden Stripe'ta yeni bir anahtar oluşturmanızı isteyecek; bu
-anahtar sonra cihazınızda kalır. Bunu istediğinde, bunun için son günü de gösterir. Süre 30
-gündür ve herkes için aynı gün başlar. **Yeni anahtarınız bağlanır bağlanmaz, eskisinin bizdeki
-kopyasını sileriz.** Eski anahtarı Stripe'ta da silin; uygulama size hangisi olduğunu gösterir.
+**Bu nasıl sona erer.** Uygulama sizden Stripe'ta yeni bir anahtar oluşturmanızı isteyecek;
+bu anahtar sonra cihazınızda kalır. **Bunun için son gün 14 Ocak 2027'dir** ve herkes için
+aynıdır. **Yeni anahtarınız bağlanır bağlanmaz, eskisinin bizdeki kopyasını sileriz.** Eski
+anahtarı Stripe'ta da silin; uygulama size hangisi olduğunu gösterir.
 
-**Zamanında yeni bir anahtara geçmezseniz, saklanan anahtarı o günden sonra sileriz.** Bu, o
-günden sonra biraz zaman alabilir. Silinene kadar anahtar şifreli kalır ve onu yalnızca
-yukarıda anlatıldığı gibi kullanırız. Hayranlar size yine ödeme yapabilir, ancak siz yeni bir
-anahtar bağlayana kadar kartlı bahşişler artık uygulamaya gelmeyebilir. Grubun bahşiş
-bağlantıları kaydını, anahtar olmadan tutarız; böylece geri döndüğünüzde bağlantılarınız hâlâ
-tanınır.
+**Zamanında yeni bir anahtara geçmezseniz, saklanan anahtarı 15 Ocak 2027'de sileriz.**
+Silinene kadar anahtar şifreli kalır ve onu yalnızca yukarıda anlatıldığı gibi kullanırız.
+Hayranlar size yine ödeme yapabilir, ancak siz yeni bir anahtar bağlayana kadar kartlı
+bahşişler artık uygulamaya gelmeyebilir. Grubun bahşiş bağlantıları kaydını, anahtar olmadan
+tutarız; böylece geri döndüğünüzde bağlantılarınız hâlâ tanınır.
 
 #### Oturum açmak neyi değiştirir
 
@@ -348,6 +347,11 @@ başına onu açarsanız ve yalnızca cihazınızın işletim sistemi izin verdi
 için vardır: **bir set çalıştırmadığınız sırada** gelen bir bahşiş ya da bir şarkı isteği;
 böylece aksi hâlde kaçıracağınız bahşişten haberdar olursunuz. Sahneniz canlıyken gelen bir
 bahşiş hiçbir şey göndermez — onu zaten izliyorsunuz.
+
+Bunun bir istisnası vardır. Stripe anahtarınız hâlâ sunucumuzdaysa, cihazınızda kalan yeni
+bir anahtar oluşturmak için son günden önce size **bir** hatırlatma da göndeririz. Bu
+hatırlatma, bildirimleri açtığınız her cihaza gider. İki kez almamanız için, onu ne zaman
+gönderdiğimizi hesabınıza not ederiz. Bu not, hesabınızla birlikte silinir.
 
 - Bir anlık bildirimi teslim etmek için Google'ın **Firebase Cloud Messaging (FCM)**
   hizmetinin cihaza ait bir **anlık bildirim jetonuna** ihtiyacı vardır. Apple cihazlarında ileti Apple üzerinden de geçer. Jetonu ve cihazın

@@ -1,8 +1,8 @@
 ---
 title: Integritetspolicy
 description: live.tips sätter inga egna kakor, har inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
-updated: 2026-12-27
-updated_label: Senast uppdaterad 27 december 2026
+updated: 2026-12-28
+updated_label: Senast uppdaterad 28 december 2026
 ---
 
 live.tips är en dricksburk med öppen källkod för artister. Den drivs av **Nikita Rabykin**, en
@@ -171,13 +171,13 @@ Därinne:
 
 | Vad | Varför det finns där |
 | --- | --- |
-| Dina **band** — namn, inställningar för dricksburk och betalsätt, affischtext, mål, och din **låtönskningslista** | så att ett band finns på varje enhet du loggar in på |
+| Dina **band** — namn, landet där du får betalt, inställningar för dricksburk och betalsätt, affischtext, mål, och din **låtönskningslista** | så att ett band finns på varje enhet du loggar in på |
 | **Läget för varje bands Stripe-koppling** — test eller live, nyckelns typ och dess fyra sista tecken (`rk_live_…wxyz`), när du kopplade, vårt id för kopplingen, Stripes id för webhooken, och när Stripe först nådde oss | så att varje enhet kan visa om kortdricks är kopplat |
 | En **lista över lagrade kortdricksar** — Stripes id för varje dricks, var i din historik den finns och när vi lagrade den, utan namn och utan hälsningar | så att en dricks som rapporteras två gånger lagras en gång |
 | **Appinställningar**, inklusive dina notisinställningar | så att en enhet du lägger till redan är konfigurerad |
 | **Sessionsposter och drickshistorik** — inklusive **namnen och hälsningarna som fansen bifogar sin dricks**, och varje **låt ett fan önskat** | eftersom den historiken är precis vad du bad om att få se på den andra enheten |
 | Den **livesession** som pågår just nu | så att en andra skärm kan haka på kvällens set |
-| Dina **enheter** — namnet var och en ger sig själv (”Nikitas iPhone”), dess plattform och modell, dess gränssnittsspråk, om den är en delad enhet för spelstället, för vilka band den håller en Stripe-nyckel och den nyckelns fyra sista tecken, när den sågs första och senaste gången, och (om du slog på notiser) en **push-token** | så att Inställningar → Säkerhet kan lista dem, så att appen kan tala om för dig var din nyckel finns, så att en notis når rätt enhet på rätt språk, och så att du kan återkalla en |
+| Dina **enheter** — namnet var och en ger sig själv (”Nikitas iPhone”), dess plattform och modell, dess gränssnittsspråk, om den är en delad enhet för spelstället, för vilka band den håller en Stripe-nyckel och den nyckelns fyra sista tecken, om den kan skanna en kod, id:t för den senaste flytten av en nyckel till den, när den sågs första och senaste gången, och (om du slog på notiser) en **push-token** | så att Inställningar → Säkerhet kan lista dem, så att appen kan tala om för dig var din nyckel finns, så att den kan flytta nyckeln till en annan enhet, så att en notis når rätt enhet på rätt språk, och så att du kan återkalla en |
 | Ett litet **profildokument** — kontonamnet du valde, vilken leverantör du använde, vilken version av villkoren du accepterade, på vilket språk och när, och när appen första gången visade dig en ändring av dem | så att kontoväxlaren kan sätta en etikett på det, och så att vi vet vilka villkor som gäller för dig |
 | Ett **klockflöde** — en begränsad lista över nyliga dricksar och låtönskningar som kom in medan inget set pågick | så att du kan ta igen det du missade |
 
@@ -268,8 +268,9 @@ enheten har nyckeln, annars inom ungefär 15 minuter.
 
 #### Stripe-nycklar vi fortfarande har
 
-Tidigare versioner av appen flyttade en inloggad artists eller en gästs nyckel till vår server.
-Om du kopplade Stripe på det sättet gäller detta tills du går över:
+Tidigare versioner av appen flyttade en inloggad artists eller en gästs nyckel till vår
+server. Om du kopplade Stripe på det sättet gäller detta tills du går över, längst till den
+15 januari 2027:
 
 - **Nyckeln finns fortfarande på vår server,** krypterad på samma sätt som
   signeringshemligheten. Inget konto kan läsa tillbaka den, inte ens ditt. Vår server kan
@@ -282,20 +283,20 @@ Om du kopplade Stripe på det sättet gäller detta tills du går över:
   dess id och signeringshemlighet.
 - **När vi läser dina dricksar stöter vår server också på de andra betalningarna på ditt
   Stripe-konto.** Vi lagrar ingenting av dem.
-- **En tidigare version av appen fungerar fortfarande på det här sättet,** även för en nyckel
-  som du kopplar i den nu, så länge vår server tar emot nycklar från den. Uppdatera appen för
-  att behålla en ny nyckel på din enhet.
+- **Vår server tar inte emot nya nycklar.** En tidigare version av appen kan inte längre koppla
+  en nyckel. Ladda om sidan eller uppdatera appen för att koppla Stripe; den nya nyckeln stannar
+  då på din enhet.
 
-**Hur det upphör.** Appen kommer att be dig skapa en ny nyckel i Stripe, som sedan stannar på
-din enhet. När den gör det visar den sista dagen för detta. Tiden är 30 dagar, och den börjar
-för alla på samma dag. **Så snart din nya nyckel är kopplad raderar vi vår kopia av den
-gamla.** Radera den gamla nyckeln i Stripe också; appen visar dig vilken det är.
+**Hur det upphör.** Appen kommer att be dig skapa en ny nyckel i Stripe, som sedan stannar
+på din enhet. **Sista dagen för detta är den 14 januari 2027**, samma dag för alla. **Så
+snart din nya nyckel är kopplad raderar vi vår kopia av den gamla.** Radera den gamla
+nyckeln i Stripe också; appen visar dig vilken det är.
 
-**Om du inte går över i tid raderar vi den lagrade nyckeln efter den dagen.** Det kan ta en tid
-efter den dagen. Tills den är raderad förblir nyckeln krypterad, och vi använder den bara så
-som beskrivs ovan. Fans kan fortfarande betala dig, men kortdricks kanske inte längre kommer in
-i appen förrän du kopplar en ny nyckel. Vi behåller bandets post över drickslänkar, utan
-nyckeln, så att dina länkar fortfarande känns igen när du kommer tillbaka.
+**Om du inte går över i tid raderar vi den lagrade nyckeln den 15 januari 2027.** Tills den
+är raderad förblir nyckeln krypterad, och vi använder den bara så som beskrivs ovan. Fans
+kan fortfarande betala dig, men kortdricks kanske inte längre kommer in i appen förrän du
+kopplar en ny nyckel. Vi behåller bandets post över drickslänkar, utan nyckeln, så att dina
+länkar fortfarande känns igen när du kommer tillbaka.
 
 #### Vad inloggningen ändrar
 
@@ -330,6 +331,12 @@ och bara efter att din enhets operativsystem gett tillstånd. Den finns för en 
 eller en låtönskning som landar **medan du inte kör ett set**, så att du hör om dricksen du annars
 hade missat. En dricks som kommer in medan din scen är live skickar ingenting — du tittar redan
 på den.
+
+Det finns ett undantag. Om vår server fortfarande har din Stripe-nyckel skickar vi dig också
+**en** påminnelse, före den sista dagen för att skapa en ny nyckel som stannar på din enhet.
+Den går till varje enhet där du har slagit på notiser. Vi noterar på ditt konto när vi
+skickade den, så att du inte får den två gånger. Noteringen raderas tillsammans med ditt
+konto.
 
 - För att leverera en push behöver Googles **Firebase Cloud Messaging (FCM)** en **push-token**
   för enheten. På Apple-enheter går meddelandet också genom Apple. Vi lagrar denna token, och enhetens

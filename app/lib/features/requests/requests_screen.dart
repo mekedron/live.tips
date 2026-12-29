@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
+import '../../state/set_settler.dart';
 import '../../widgets/live_session_banner.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/copy_song_title.dart';
@@ -46,7 +47,9 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
       // requests got lost on the artist's second phone: the queue exists,
       // this device just hasn't attached. Offer the same join, inline.
       final remote = ref.watch(activeSessionProvider).value;
-      if (remote != null && remote.active) {
+      if (remote != null &&
+          remote.active &&
+          !ref.watch(stoppedSetsProvider).contains(remote.sessionId)) {
         body = _JoinState(info: remote);
       } else {
         body = _Blurb(

@@ -24,11 +24,6 @@ export function applyCssTheme(t) {
   s.setProperty('--bg1', t.bg1);
 }
 
-/** '255,214,150' → [1.0, 0.84, 0.59] for shader uniforms */
-export function beamGl(t) {
-  return t.beam.split(',').map(v => parseInt(v, 10) / 255);
-}
-
 /** '#fbbf24' → [r, g, b] floats */
 export function hexGl(hex) {
   const n = parseInt(hex.slice(1), 16);

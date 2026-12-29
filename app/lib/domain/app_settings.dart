@@ -1,3 +1,4 @@
+import 'stage_look.dart';
 import 'stage_settings.dart';
 
 /// The app's own light/dark appearance. Independent of the live stage screen,
@@ -32,6 +33,10 @@ enum QrMode {
   static QrMode fromWire(String? wire, {QrMode fallback = QrMode.connected}) =>
       values.firstWhere((v) => v.wire == wire, orElse: () => fallback);
 }
+
+/// A change of the settings that waits to be saved: only what differs between
+/// the two counts, see [AppSettings.withChanges].
+typedef HeldSettings = ({AppSettings from, AppSettings to});
 
 /// Device-wide app behavior, persisted locally. Band-scoped preferences
 /// (QR mode, goal, poster wording) live in `BandSettings`, one per band;
@@ -72,6 +77,18 @@ class AppSettings {
     localeCode: localeCode == _unset ? this.localeCode : localeCode as String?,
   );
 
+  /// These settings with only what changed between [from] and [to] taken over.
+  AppSettings withChanges(AppSettings from, AppSettings to) => copyWith(
+    pollIntervalSec: from.pollIntervalSec == to.pollIntervalSec
+        ? null
+        : to.pollIntervalSec,
+    themeMode: from.themeMode == to.themeMode ? null : to.themeMode,
+    stage: stage.withChanges(from.stage, to.stage),
+    localeCode: from.localeCode == to.localeCode ? _unset : to.localeCode,
+  );
+
+  /// What older apps read and replace as a whole. The [StageLook] is stored
+  /// beside it.
   Map<String, dynamic> toJson() => {
     'pollIntervalSec': pollIntervalSec,
     'themeMode': themeMode.wire,
@@ -79,14 +96,20 @@ class AppSettings {
     if (localeCode != null) 'localeCode': localeCode,
   };
 
-  factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
+  /// [look] holds the stage choices that [json] only has stand-ins for.
+  factory AppSettings.fromJson(
+    Map<String, dynamic> json, {
+    StageLook look = const StageLook(),
+  }) => AppSettings(
     pollIntervalSec: (json['pollIntervalSec'] as num?)?.toInt() ?? 4,
     themeMode: AppThemeMode.fromWire(json['themeMode'] as String?),
-    stage: json['stage'] is Map
-        ? StageSettings.fromJson(
-            Map<String, dynamic>.from(json['stage'] as Map),
-          )
-        : const StageSettings(),
+    stage: look.applyTo(
+      json['stage'] is Map
+          ? StageSettings.fromJson(
+              Map<String, dynamic>.from(json['stage'] as Map),
+            )
+          : const StageSettings(),
+    ),
     localeCode: json['localeCode'] as String?,
   );
 }

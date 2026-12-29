@@ -14,8 +14,8 @@ import { createHash } from "node:crypto";
 import { bareMethodUrl } from "./deeplinks";
 import { html, raw, SafeHtml } from "./html";
 import { methodCurrency, TIP_METHODS } from "./methods";
-import { amountBounds, escapeHtml, ZERO_DECIMAL } from "./validate";
-import type { JarProfile, RequestsConfig, RequestsLive } from "./types";
+import { amountBounds, escapeHtml, usualAmounts, ZERO_DECIMAL } from "./validate";
+import type { JarProfile, RequestsConfig, RequestsLive, StripeLinkCurrency, SuggestedAmounts } from "./types";
 
 /** Static — never interpolate into this string (it is hashed for CSP). */
 const INLINE_SCRIPT = `(function () {
@@ -24,9 +24,12 @@ const INLINE_SCRIPT = `(function () {
   function show(el) { if (el) el.removeAttribute('hidden'); }
   function hide(el) { if (el) el.setAttribute('hidden', ''); }
   function isDesktop() { return window.matchMedia('(min-width: 768px)').matches; }
-  function money(minor, p) {
+  function plain(minor, p) {
     var v = minor / p.factor;
-    var num = p.factor === 1 || v === Math.round(v) ? String(v) : v.toFixed(2);
+    return p.factor === 1 || v === Math.round(v) ? String(v) : v.toFixed(2);
+  }
+  function money(minor, p) {
+    var num = plain(minor, p);
     return p.symLeads ? p.sym + num : num + ' ' + p.sym;
   }
 
@@ -127,14 +130,26 @@ const INLINE_SCRIPT = `(function () {
     if (!isFinite(a) || a < current.min || a > current.max) return null;
     return a;
   }
+  function amountHint() {
+    return 'Please enter an amount from ' + money(current.min, current) + ' to ' + money(current.max, current) + '.';
+  }
+  // What Stripe is asked to fill in. Null when the link takes another currency
+  // or Stripe would drop the amount: the button must not promise it then.
+  function cardAmount() {
+    var a = parseAmount();
+    return a !== null && current.cardMin !== null && a >= current.cardMin ? a : null;
+  }
   function sizeAmount() {
     var len = amountEl.value.length || String(amountEl.placeholder).length || 1;
     amountEl.style.width = (len + 0.5) + 'ch';
   }
   function updateCta() {
     if (!current) return;
-    if (isCard) { ctaEl.textContent = 'Pay with card →'; return; }
-    var a = parseAmount();
+    var a = isCard ? cardAmount() : parseAmount();
+    if (isCard) {
+      ctaEl.textContent = a !== null ? 'Pay ' + money(a, current) + ' with card →' : 'Pay with card →';
+      return;
+    }
     ctaEl.textContent = a !== null
       ? 'Tip ' + money(a, current) + ' with ' + currentLabel + ' →'
       : 'Tip with ' + currentLabel + ' →';
@@ -149,8 +164,8 @@ const INLINE_SCRIPT = `(function () {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip';
-      b.textContent = money(c * p.factor, p);
-      b.addEventListener('click', function () { amountEl.value = String(c); sizeAmount(); updateCta(); });
+      b.textContent = money(c, p);
+      b.addEventListener('click', function () { amountEl.value = plain(c, p); sizeAmount(); updateCta(); });
       chipsEl.appendChild(b);
     });
     var other = document.createElement('button');
@@ -168,10 +183,12 @@ const INLINE_SCRIPT = `(function () {
     currentLabel = btn.getAttribute('data-label') || '';
     Array.prototype.forEach.call(methodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
     btn.classList.add('selected');
+    hide(tipErrEl);
     applySymbol(current);
     buildChips(current);
     // Pre-fill the middle preset so the amount is a real value from the start.
-    amountEl.value = String(current.chips[1]);
+    amountEl.value = plain(current.chips[1], current);
+    amountEl.placeholder = amountEl.value;
     sizeAmount();
     updateCta();
   }
@@ -198,9 +215,14 @@ const INLINE_SCRIPT = `(function () {
     amountEl.addEventListener('input', function () { sizeAmount(); updateCta(); });
     ctaEl.addEventListener('click', function () {
       hide(tipErrEl);
-      if (isCard) { openStripe(cardHref); return; }
+      if (isCard) {
+        // Stripe fills the amount in; the fan can still change it there.
+        var a = cardAmount();
+        openStripe(cardHref + (a !== null ? '?prefilled_amount=' + a : ''));
+        return;
+      }
       if (parseAmount() === null) {
-        tipErrEl.textContent = 'Please enter a valid amount first.';
+        tipErrEl.textContent = amountHint();
         show(tipErrEl);
         amountEl.focus();
         return;
@@ -231,7 +253,7 @@ const INLINE_SCRIPT = `(function () {
         body.votes = votes;
       } else {
         var a = parseAmount();
-        if (a === null) { errEl.textContent = 'Please enter a valid amount.'; show(errEl); return; }
+        if (a === null) { errEl.textContent = amountHint(); show(errEl); return; }
         body.amountMinor = a;
       }
       var tokenEl = form.querySelector('[name="cf-turnstile-response"]');
@@ -311,6 +333,7 @@ const INLINE_SCRIPT = `(function () {
     var rankEl = id('r-rank');
     var reqMethodListEl = id('req-method-list');
     var reqContinueEl = id('req-continue');
+    var reqErrEl = id('req-error');
     var searchEl = id('req-search');
     var groupUp = id('grp-up');
     var groupRest = id('grp-rest');
@@ -425,6 +448,7 @@ const INLINE_SCRIPT = `(function () {
     if (searchEl) searchEl.addEventListener('input', renderSongs);
 
     function refreshTotal() {
+      hide(reqErrEl);
       votesEl.textContent = votes + (votes === 1 ? ' vote' : ' votes');
       totalEl.textContent = votes + ' × ' + money(songPrice(reqSong), req) + ' = ' + money(songPrice(reqSong) * votes, req);
       updateRank();
@@ -467,6 +491,7 @@ const INLINE_SCRIPT = `(function () {
         Array.prototype.forEach.call(reqMethodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
         btn.classList.add('selected');
         reqChoice = btn;
+        hide(reqErrEl);
         updateReqContinue();
       });
     });
@@ -474,6 +499,13 @@ const INLINE_SCRIPT = `(function () {
       if (!reqSong || !reqChoice) return;
       var m = reqChoice.getAttribute('data-reqmethod');
       if (m === 'stripe') { openStripe(reqSong.stripeUrl); return; }
+      var most = Math.floor(req.max / songPrice(reqSong));
+      if (votes > most) {
+        reqErrEl.textContent = 'You can send at most ' + money(req.max, req) + ' at once. Please choose ' +
+          (most === 1 ? '1 vote.' : most + ' votes or fewer.');
+        show(reqErrEl);
+        return;
+      }
       mode = 'request';
       currentKey = m;
       currentLabel = reqChoice.getAttribute('data-label') || '';
@@ -685,8 +717,10 @@ function symbolFor(currency: string): { sym: string; leads: boolean } {
   return CURRENCY_SYMBOLS[currency] ?? { sym: currency.toUpperCase(), leads: false };
 }
 
-/** How one method prices a tip: currency, symbol/placement, factor, bounds. */
-function pricing(currency: string) {
+/** How one method prices a tip: currency, symbol/placement, factor, bounds,
+ * and the three buttons in minor units. [own] are the artist's amounts; a
+ * method that collects in another currency keeps the usual ones. */
+function pricing(currency: string, own?: SuggestedAmounts | null) {
   const zeroDecimal = ZERO_DECIMAL.has(currency);
   const { sym, leads } = symbolFor(currency);
   return {
@@ -694,12 +728,38 @@ function pricing(currency: string) {
     sym,
     symLeads: leads,
     factor: zeroDecimal ? 1 : 100,
-    chips: zeroDecimal ? [500, 1000, 2000] : [2, 5, 10],
+    chips: own?.currency === currency ? own.amounts : usualAmounts(currency),
     ...amountBounds(currency),
   };
 }
 
 type Pricing = ReturnType<typeof pricing>;
+
+/**
+ * The smallest amounts, in minor units, that Stripe fills in on a card link.
+ *
+ * Stripe ignores an amount below its minimum charge
+ * (https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts), and
+ * a charge that is converted for the payout has to reach the minimum of the
+ * PAYOUT currency. This page does not know that one, so each value is at least
+ * the documented minimum and worth about 0.65 € or more, which is above the
+ * minimum of every payout currency in Stripe's list. A currency that is not
+ * here gets no amount.
+ */
+const CARD_MIN: Record<string, number> = {
+  eur: 100, usd: 100, gbp: 100, chf: 100, sgd: 100,
+  cad: 150, aud: 150, nzd: 150,
+  pln: 300, ils: 300, aed: 300, ron: 400, brl: 500, dkk: 500,
+  hkd: 700, sek: 800, nok: 900, mxn: 1500, czk: 1800, inr: 7000, huf: 25_000,
+  jpy: 120,
+};
+
+/** Null: the card button works without an amount. Only a link known to take
+ * the page's currency gets one, or 5 € would become 5 kr at Stripe. */
+function cardMin(profile: JarProfile, link: StripeLinkCurrency | undefined): number | null {
+  const known = link !== undefined && link.url === profile.methods.stripeUrl && link.currency === profile.currency;
+  return known ? CARD_MIN[profile.currency] ?? null : null;
+}
 
 /**
  * Minor units → human string ("3", "5.50", or "500" on a zero-decimal
@@ -791,6 +851,8 @@ export interface TipPageContext {
   /** isRouted(jar): tips are kept in an account's history, not in the queue. */
   routed: boolean;
   url: string;
+  suggestedAmounts?: SuggestedAmounts | null;
+  stripeLink?: StripeLinkCurrency;
 }
 
 /**
@@ -822,12 +884,17 @@ export function renderTipPage(
   context: TipPageContext,
 ): string {
   const currency = profile.currency; // validated ^[a-z]{3}$
-  const initial = pricing(currency);
+  // Amounts from before the artist changed the currency are not shown, not
+  // even by a method that still collects in the old one.
+  const own = context.suggestedAmounts?.currency === currency ? context.suggestedAmounts : null;
+  const initial = pricing(currency, own);
 
   const offered = TIP_METHODS.filter((m) => bareMethodUrl(profile, m) !== null);
-  const priced = offered.map((m) => ({ method: m, price: pricing(methodCurrency(m, currency)) }));
-  const methodPricing: Record<string, Pricing> = Object.fromEntries(priced.map((p) => [p.method, p.price]));
-  if (profile.methods.stripeUrl) methodPricing["card"] = initial;
+  const priced = offered.map((m) => ({ method: m, price: pricing(methodCurrency(m, currency), own) }));
+  const methodPricing: Record<string, Pricing & { cardMin?: number | null }> = Object.fromEntries(priced.map((p) => [p.method, p.price]));
+  if (profile.methods.stripeUrl) {
+    methodPricing["card"] = { ...initial, cardMin: cardMin(profile, context.stripeLink) };
+  }
 
   const methodRows: SafeHtml[] = [];
   if (profile.methods.stripeUrl) {
@@ -950,6 +1017,7 @@ export function renderTipPage(
       ${reqMethodRows}
     </div>
     <button type="button" class="cta" id="req-continue">Continue</button>
+    <p class="tip-error" id="req-error" role="alert" hidden></p>
   </section>`;
 
     successQueueSlot = html`<div id="success-queue" hidden></div>`;
@@ -959,6 +1027,7 @@ export function renderTipPage(
       sym: initial.sym,
       symLeads: initial.symLeads,
       factor: initial.factor,
+      max: initial.max,
       defaultPriceMinor: requestsConfig.defaultPriceMinor,
       methods: relayMethods,
       songs: requestsConfig.songs.map((s) => ({
@@ -985,7 +1054,7 @@ export function renderTipPage(
   <section id="s-tip" class="step">
     <div class="amt-row">
       <span class="amt-sym" id="f-sym-pre" hidden></span>
-      <input id="f-amount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="${initial.chips[1]!}" aria-label="Amount">
+      <input id="f-amount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="${formatMinor(initial.chips[1]!, initial.factor)}" aria-label="Amount">
       <span class="amt-sym" id="f-sym-post"></span>
     </div>
     <div class="chips" id="f-chips"></div>
@@ -1042,6 +1111,7 @@ export function renderTipPage(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${profile.artistName} — tip jar</title>
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <style>${raw(STYLE)}</style>
 </head>
 <body>
@@ -1086,6 +1156,7 @@ export function renderNotFoundPage(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Tip jar not active — live.tips</title>
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <style>${raw(STYLE)}</style>
 </head>
 <body>
@@ -1111,6 +1182,7 @@ export function renderDemoPage(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Demo tip jar — live.tips</title>
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <style>${raw(STYLE)}</style>
 </head>
 <body>

@@ -1,8 +1,8 @@
 ---
 title: Persónuverndarstefna
 description: live.tips setur engar eigin vafrakökur, er án auglýsinga og án rakningar milli vefsvæða, með aðeins einfalda heimsóknatölfræði án vafrakaka, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
-updated: 2026-12-27
-updated_label: Síðast uppfært 27. desember 2026
+updated: 2026-12-28
+updated_label: Síðast uppfært 28. desember 2026
 ---
 
 live.tips er þjórfékrukka fyrir listafólk, byggð á opnum hugbúnaði. Hún er rekin af
@@ -178,13 +178,13 @@ vefslóðir. Þar inni er:
 
 | Hvað | Af hverju það er þarna |
 | --- | --- |
-| **Hljómsveitirnar þínar** — nöfn, stillingar þjórfékrukkunnar og greiðsluleiða, orðalag plakatsins, markmið og **lagabeiðnalistinn þinn** | svo hljómsveit sé til í hverju því tæki sem þú skráir þig inn í |
+| **Hljómsveitirnar þínar** — nöfn, landið þar sem þú færð greitt, stillingar þjórfékrukkunnar og greiðsluleiða, orðalag plakatsins, markmið og **lagabeiðnalistinn þinn** | svo hljómsveit sé til í hverju því tæki sem þú skráir þig inn í |
 | **Staða Stripe-tengingar hverrar hljómsveitar** — prufuhamur eða raunhamur, tegund lykilsins og síðustu fjórir stafir hans (`rk_live_…wxyz`), hvenær þú tengdir, auðkenni okkar fyrir tenginguna, auðkenni Stripe fyrir vefkrókinn, og hvenær Stripe náði fyrst til okkar | svo hvert tæki geti sýnt hvort kortaþjórfé er tengt |
 | **Listi yfir geymt kortaþjórfé** — auðkenni Stripe fyrir hvert þjórfé, hvar í sögunni þinni það er og hvenær við geymdum það, án nafna og án skilaboða | svo þjórfé sem tilkynnt er tvisvar sé geymt einu sinni |
 | **Stillingar appsins**, þar með taldar tilkynningastillingarnar þínar | svo tæki sem þú bætir við sé þegar uppsett |
 | **Lotuskrár og þjórfésaga** — þar með talin **nöfnin og skilaboðin sem aðdáendur láta fylgja þjórfénu sínu**, og hvaða **lag aðdáandi bað um** | því þessi saga er nákvæmlega það sem þú baðst um að sjá í hinu tækinu |
 | **Lifandi lotan** sem er í gangi núna | svo annar skjár geti tengst settinu í kvöld |
-| **Tækin þín** — nafnið sem hvert þeirra gefur sér („iPhone Nikita“), stýrikerfi og gerð, tungumál viðmótsins, hvort það er sameiginlegt tæki staðarins, fyrir hvaða hljómsveitir það geymir Stripe-lykil og síðustu fjórir stafir þess lykils, hvenær það sást fyrst og síðast, og (ef þú kveiktir á tilkynningum) **ýtitóki** | svo Stillingar → Öryggi geti talið þau upp, svo appið geti sagt þér hvar lykillinn þinn er, svo tilkynning berist í rétt tæki á réttu tungumáli, og svo þú getir afturkallað eitt |
+| **Tækin þín** — nafnið sem hvert þeirra gefur sér („iPhone Nikita“), stýrikerfi og gerð, tungumál viðmótsins, hvort það er sameiginlegt tæki staðarins, fyrir hvaða hljómsveitir það geymir Stripe-lykil og síðustu fjórir stafir þess lykils, hvort það getur skannað kóða, auðkenni síðasta flutnings lykils yfir á það, hvenær það sást fyrst og síðast, og (ef þú kveiktir á tilkynningum) **ýtitóki** | svo Stillingar → Öryggi geti talið þau upp, svo appið geti sagt þér hvar lykillinn þinn er, svo það geti flutt lykilinn yfir á annað tæki, svo tilkynning berist í rétt tæki á réttu tungumáli, og svo þú getir afturkallað eitt |
 | Lítið **prófílskjal** — aðgangsnafnið sem þú valdir, hvaða þjónustuveitanda þú notaðir, hvaða útgáfu skilmálanna þú samþykktir, á hvaða tungumáli og hvenær, og hvenær appið sýndi þér fyrst breytingu á þeim | svo aðgangsvalið geti merkt hann, og svo við vitum hvaða skilmálar gilda um þig |
 | **Bjölluveita** — takmarkaður listi yfir nýleg þjórfé og lagabeiðnir sem bárust meðan ekkert sett var í gangi | svo þú getir náð í það sem þú misstir af |
 
@@ -277,7 +277,8 @@ Færslunni er eytt þegar hitt tækið er komið með lykilinn, annars innan um 
 #### Stripe-lyklar sem við geymum enn
 
 Eldri útgáfur appsins færðu lykil innskráðs listamanns eða gests yfir á þjóninn okkar. Ef þú
-tengdir Stripe þannig gildir þetta þar til þú skiptir yfir:
+tengdir Stripe þannig gildir þetta þar til þú skiptir yfir, í síðasta lagi til 15. janúar
+2027:
 
 - **Lykillinn er enn á þjóninum okkar,** dulkóðaður á sama hátt og staðfestingarleyndarmálið.
   Enginn aðgangur getur lesið hann til baka, ekki einu sinni þinn eigin. Þjónninn okkar getur
@@ -291,22 +292,20 @@ tengdir Stripe þannig gildir þetta þar til þú skiptir yfir:
   auðkenni hans og staðfestingarleyndarmál.
 - **Þegar við lesum þjórféð þitt rekst þjónninn okkar líka á hinar greiðslurnar á
   Stripe-reikningnum þínum.** Við geymum ekkert af þeim.
-- **Eldri útgáfa appsins virkar enn svona,** líka fyrir lykil sem þú tengir í henni núna, svo
-  lengi sem þjónninn okkar tekur við lyklum frá henni. Uppfærðu appið til að halda nýjum lykli
-  í tækinu þínu.
+- **Þjónninn okkar tekur ekki við nýjum lyklum.** Eldri útgáfa appsins getur ekki lengur tengt
+  lykil. Endurhladdu síðuna eða uppfærðu appið til að tengja Stripe; nýi lykillinn er þá áfram í
+  tækinu þínu.
 
 **Hvernig þessu lýkur.** Appið mun biðja þig um að búa til nýjan lykil í Stripe, sem verður
-síðan áfram í tækinu þínu. Þegar það gerir það sýnir það síðasta daginn fyrir þetta. Fresturinn
-er 30 dagar, og hann hefst hjá öllum sama daginn. **Um leið og nýi lykillinn þinn er tengdur
-eyðum við afriti okkar af þeim gamla.** Eyddu gamla lyklinum líka í Stripe; appið sýnir þér
-hver hann er.
+síðan áfram í tækinu þínu. **Síðasti dagurinn fyrir þetta er 14. janúar 2027**, sami dagur
+fyrir alla. **Um leið og nýi lykillinn þinn er tengdur eyðum við afriti okkar af þeim
+gamla.** Eyddu gamla lyklinum líka í Stripe; appið sýnir þér hver hann er.
 
-**Ef þú skiptir ekki yfir í tæka tíð eyðum við geymda lyklinum eftir þann dag.** Það getur
-tekið einhvern tíma eftir þann dag. Þar til honum er eytt er lykillinn áfram dulkóðaður, og við
-notum hann aðeins eins og lýst er hér að ofan. Aðdáendur geta enn greitt þér, en kortaþjórfé
-kann að hætta að berast í appið þar til þú tengir nýjan lykil. Við höldum færslu
-hljómsveitarinnar um þjórféhlekki, án lykilsins, svo hlekkirnir þínir þekkist enn þegar þú
-kemur aftur.
+**Ef þú skiptir ekki yfir í tæka tíð eyðum við geymda lyklinum þann 15. janúar 2027.** Þar
+til honum er eytt er lykillinn áfram dulkóðaður, og við notum hann aðeins eins og lýst er
+hér að ofan. Aðdáendur geta enn greitt þér, en kortaþjórfé kann að hætta að berast í appið
+þar til þú tengir nýjan lykil. Við höldum færslu hljómsveitarinnar um þjórféhlekki, án
+lykilsins, svo hlekkirnir þínir þekkist enn þegar þú kemur aftur.
 
 #### Hverju innskráning breytir
 
@@ -343,6 +342,12 @@ aðgangs búa allur lagabeiðnalistinn og saga hans aðeins í tækinu.
 fyrir eitt: þjórfé eða lagabeiðni sem berst **meðan þú ert ekki með sett í gangi**, svo þú
 fréttir af þjórfénu sem þú hefðir annars misst af. Þjórfé sem berst meðan sviðið þitt er í
 beinni sendir ekkert — þú ert þegar að fylgjast með því.
+
+Á þessu er ein undantekning. Ef þjónninn okkar geymir enn Stripe-lykilinn þinn sendum við
+þér líka **eina** áminningu, fyrir síðasta daginn til að búa til nýjan lykil sem verður
+áfram í tækinu þínu. Hún fer í hvert tæki þar sem þú kveiktir á tilkynningum. Við skráum hjá
+aðgangnum þínum hvenær við sendum hana, svo þú fáir hana ekki tvisvar. Þeirri skráningu er
+eytt með aðgangnum þínum.
 
 - Til að afhenda ýtitilkynningu þarf **Firebase Cloud Messaging (FCM)** hjá Google
   **ýtitóka** fyrir tækið. Í Apple-tækjum fara skilaboðin einnig í gegnum Apple. Við geymum tókann, og

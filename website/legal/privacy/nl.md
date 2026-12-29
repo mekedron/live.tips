@@ -1,8 +1,8 @@
 ---
 title: Privacybeleid
 description: live.tips plaatst zelf geen cookies, heeft geen advertenties en geen tracking over websites heen, alleen eenvoudige bezoekstatistieken zonder cookies, en werkt helemaal zonder account. Kies je er toch voor om in te loggen, dan staat hier precies wat er wordt bewaard, waar, door wie, en hoe lang.
-updated: 2026-12-27
-updated_label: Laatst bijgewerkt op 27 december 2026
+updated: 2026-12-28
+updated_label: Laatst bijgewerkt op 28 december 2026
 ---
 
 live.tips is een open-source fooienpot voor artiesten. Hij wordt beheerd door **Nikita Rabykin**, een
@@ -177,13 +177,13 @@ Daarin staat:
 
 | Wat | Waarom het er staat |
 | --- | --- |
-| Je **bands** — namen, instellingen voor de fooienpot en de betaalmethoden, postertekst, doelen, en je **lijst met verzoeknummers** | zodat een band bestaat op elk apparaat waarop je inlogt |
+| Je **bands** — namen, het land waar je wordt uitbetaald, instellingen voor de fooienpot en de betaalmethoden, postertekst, doelen, en je **lijst met verzoeknummers** | zodat een band bestaat op elk apparaat waarop je inlogt |
 | De **status van de Stripe-koppeling van elke band** — test of live, het soort en de laatste vier tekens van de sleutel (`rk_live_…wxyz`), wanneer je hebt gekoppeld, onze id voor de koppeling, Stripes id voor de webhook, en wanneer Stripe ons voor het eerst bereikte | zodat elk apparaat kan tonen of kaartfooien zijn gekoppeld |
 | Een **lijst van opgeslagen kaartfooien** — Stripes id van elke fooi, waar die in je geschiedenis staat en wanneer we die hebben opgeslagen, zonder namen en zonder berichten | zodat een fooi die twee keer wordt gemeld, één keer wordt opgeslagen |
 | **App-instellingen**, inclusief je meldingsvoorkeuren | zodat een apparaat dat je toevoegt al is ingesteld |
 | **Sessieregistraties en fooiengeschiedenis** — inclusief **de namen en de berichten die fans aan hun fooien hangen**, en elk **nummer dat een fan aanvroeg** | omdat die geschiedenis precies is wat je op dat andere apparaat wilde zien |
 | De **live sessie** die op dit moment loopt | zodat een tweede scherm kan aanhaken bij de set van vanavond |
-| Je **apparaten** — de naam die elk zichzelf geeft ("Nikita's iPhone"), het platform en het model, de interfacetaal, of het een apparaat van een locatie is, voor welke bands het een Stripe-sleutel heeft en de laatste vier tekens van die sleutel, wanneer het voor het eerst en het laatst is gezien, en (als je meldingen hebt aangezet) een **pushtoken** | zodat Instellingen → Beveiliging ze kan opsommen, zodat de app je kan vertellen waar je sleutel is, zodat een melding het juiste apparaat in de juiste taal bereikt, en zodat jij er een kunt intrekken |
+| Je **apparaten** — de naam die elk zichzelf geeft ("Nikita's iPhone"), het platform en het model, de interfacetaal, of het een apparaat van een locatie is, voor welke bands het een Stripe-sleutel heeft en de laatste vier tekens van die sleutel, of het een code kan scannen, de id van de laatste overdracht van een sleutel ernaartoe, wanneer het voor het eerst en het laatst is gezien, en (als je meldingen hebt aangezet) een **pushtoken** | zodat Instellingen → Beveiliging ze kan opsommen, zodat de app je kan vertellen waar je sleutel is, zodat de app de sleutel naar een ander apparaat kan overzetten, zodat een melding het juiste apparaat in de juiste taal bereikt, en zodat jij er een kunt intrekken |
 | Een klein **profieldocument** — de accountnaam die je koos, welke aanbieder je gebruikte, welke versie van de voorwaarden je hebt aanvaard, in welke taal en wanneer, en wanneer de app je voor het eerst een wijziging ervan liet zien | zodat de accountwisselaar het kan labelen, en zodat we weten welke voorwaarden voor jou gelden |
 | Een **belfeed** — een begrensde lijst van recente fooien en verzoeknummers die binnenkwamen terwijl er geen set liep | zodat je kunt bijlezen wat je hebt gemist |
 
@@ -278,8 +278,9 @@ sleutel heeft, en anders binnen ongeveer 15 minuten.
 
 #### Stripe-sleutels die we nog bewaren
 
-Eerdere versies van de app verhuisden de sleutel van een ingelogde artiest of van een gast naar
-onze server. Heb je Stripe op die manier gekoppeld, dan geldt dit tot je overstapt:
+Eerdere versies van de app verhuisden de sleutel van een ingelogde artiest of van een gast
+naar onze server. Heb je Stripe op die manier gekoppeld, dan geldt dit tot je overstapt, en
+uiterlijk tot 15 januari 2027:
 
 - **De sleutel staat nog op onze server,** op dezelfde manier versleuteld als het
   ondertekeningsgeheim. Geen enkel account kan hem teruglezen, zelfs het jouwe niet. Onze
@@ -292,22 +293,21 @@ onze server. Heb je Stripe op die manier gekoppeld, dan geldt dit tot je oversta
   we ook de id en het ondertekeningsgeheim daarvan.
 - **Als we je fooien lezen, komt onze server ook de andere betalingen op je Stripe-account
   tegen.** We slaan daar niets van op.
-- **Een eerdere versie van de app werkt nog steeds zo,** ook voor een sleutel die je er nu in
-  koppelt, zolang onze server sleutels van die versie accepteert. Werk de app bij om een nieuwe
-  sleutel op je apparaat te houden.
+- **Onze server neemt geen nieuwe sleutels aan.** Een eerdere versie van de app kan geen sleutel
+  meer koppelen. Laad de pagina opnieuw of werk de app bij om Stripe te koppelen; de nieuwe
+  sleutel blijft dan op je apparaat.
 
-**Hoe het eindigt.** De app zal je vragen in Stripe een nieuwe sleutel aan te maken, die dan op
-je apparaat blijft. Op dat moment toont de app de laatste dag hiervoor. De termijn is 30 dagen,
-en die begint voor iedereen op dezelfde dag. **Zodra je nieuwe sleutel is gekoppeld,
-verwijderen we onze kopie van de oude.** Verwijder de oude sleutel ook in Stripe; de app laat
-je zien welke het is.
+**Hoe het eindigt.** De app zal je vragen in Stripe een nieuwe sleutel aan te maken, die dan
+op je apparaat blijft. **De laatste dag hiervoor is 14 januari 2027**, voor iedereen
+dezelfde dag. **Zodra je nieuwe sleutel is gekoppeld, verwijderen we onze kopie van de
+oude.** Verwijder de oude sleutel ook in Stripe; de app laat je zien welke het is.
 
-**Als je niet op tijd overstapt, verwijderen we de opgeslagen sleutel na die dag.** Dat kan na
-die dag nog enige tijd duren. Tot hij is verwijderd, blijft de sleutel versleuteld, en
-gebruiken we hem alleen zoals hierboven beschreven. Fans kunnen je nog steeds betalen, maar
-kaartfooien komen mogelijk niet meer in de app binnen tot je een nieuwe sleutel koppelt. We
-bewaren de registratie van de fooienlinks van de band, zonder de sleutel, zodat je links nog
-worden herkend als je terugkomt.
+**Als je niet op tijd overstapt, verwijderen we de opgeslagen sleutel op 15 januari 2027.**
+Tot hij is verwijderd, blijft de sleutel versleuteld, en gebruiken we hem alleen zoals
+hierboven beschreven. Fans kunnen je nog steeds betalen, maar kaartfooien komen mogelijk
+niet meer in de app binnen tot je een nieuwe sleutel koppelt. We bewaren de registratie van
+de fooienlinks van de band, zonder de sleutel, zodat je links nog worden herkend als je
+terugkomt.
 
 #### Wat inloggen verandert
 
@@ -344,6 +344,12 @@ apparaat, en alleen nadat het besturingssysteem van je apparaat toestemming geef
 één ding: een fooi of een verzoeknummer dat binnenkomt **terwijl je geen set draait**, zodat je
 hoort van de fooi die je anders zou zijn misgelopen. Een fooi die binnenkomt terwijl je podium live
 is, stuurt niets — je kijkt er al naar.
+
+Er is één uitzondering. Als onze server je Stripe-sleutel nog bewaart, sturen we je ook
+**één** herinnering, vóór de laatste dag waarop je een nieuwe sleutel kunt aanmaken die op
+je apparaat blijft. Die gaat naar elk apparaat waarop je meldingen hebt aangezet. We noteren
+in je account wanneer we de herinnering hebben gestuurd, zodat je die niet twee keer krijgt.
+De notitie wordt samen met je account verwijderd.
 
 - Om een push af te leveren heeft Googles **Firebase Cloud Messaging (FCM)** een **pushtoken** voor
   het apparaat nodig. Op Apple-apparaten gaat het bericht ook via Apple. We bewaren het token, en de

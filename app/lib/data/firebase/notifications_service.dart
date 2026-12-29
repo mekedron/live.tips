@@ -52,17 +52,19 @@ class NotificationsService {
     });
   }
 
-  /// How many entries are newer than the watermark — the bell's number. Only
+  /// The entries newer than the watermark, which the bell counts. Only
   /// the unread docs travel (usually none), so the badge does not drag the
   /// whole feed over the wire on every app start.
-  Stream<int> watchUnreadCount(String uid, int sinceMs) {
+  Stream<List<NotificationItem>> watchUnread(String uid, int sinceMs) {
     final col = _col(uid);
-    if (col == null) return Stream.value(0);
+    if (col == null) return Stream.value(const []);
     return col
         .where('createdAtMs', isGreaterThan: sinceMs)
         .limit(serverCap)
         .snapshots()
-        .map((snap) => snap.docs.length)
+        .map((snap) => [
+              for (final d in snap.docs) NotificationItem.fromJson(d.id, d.data()),
+            ])
         .handleError((Object e) {
       debugPrint('notifications unread watch failed: $e');
     });

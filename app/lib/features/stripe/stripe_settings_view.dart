@@ -10,7 +10,6 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
-import '../shell/app_shell.dart' show kRailBreakpoint;
 import 'stripe_connected_view.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_key_form.dart';
@@ -66,7 +65,8 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _linkOff = _linkOff || e is StripeTipLinkOff;
+          _linkOff = e is StripeTipLinkOff ||
+              ref.read(appStateProvider).tipLinkOff;
           _error = _linkOff
               ? context.s.t('stripe.disconnect_link_off')
               : context.s.t('stripe.disconnect_failed');
@@ -149,7 +149,6 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         app.stripeMoved &&
         !app.stripeConnection!.verified;
     final moving = StripeMoveCard.shows(ref) && !venue;
-    final wide = MediaQuery.sizeOf(context).width >= kRailBreakpoint;
 
     return [
       if (late) ...[_lateNotice(app, works: works), const SizedBox(height: 16)],
@@ -204,16 +203,9 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
             StripeReplaceWarning(s.t('stripe.replace_warning')),
             const SizedBox(height: 14),
           ],
-          // Without a working key the form is behind "Create a new key".
+          // Without a working key the form is behind "Create a new key in Stripe".
           if (works || !moved) ...[
-            StripeCreateKeyCard(
-              title: s.t('settings.stripe_key.create_key_heading'),
-              webhook: !guest,
-            ),
-            if (wide) ...[
-              const SizedBox(height: 14),
-              StripePermissionsCard(webhook: !guest),
-            ],
+            StripeCreateKeyCard(webhook: !guest),
             const SizedBox(height: 14),
           ],
           StripeKeyForm(

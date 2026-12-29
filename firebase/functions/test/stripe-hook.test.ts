@@ -168,6 +168,7 @@ beforeEach(() => {
   quota.refuse = "";
   stripeCalls.mockClear();
   vi.stubGlobal("fetch", stripeCalls);
+  vi.unstubAllEnvs();
   vi.stubEnv("STRIPE_WEBHOOK_BASE", "https://tip.live.tips/stripe/webhook");
   docs.set(bandPath(A), { name: "A" });
   docs.set(bandPath(B), { name: "B" });
@@ -193,6 +194,27 @@ describe("connecting", () => {
       connectionId: reserved.connectionId, endpointId: input.endpointId,
     });
     expect(stripeCalls).not.toHaveBeenCalled();
+  });
+
+  it("does not hand out the live address in the emulator, and names the file to change", async () => {
+    vi.stubEnv("FUNCTIONS_EMULATOR", "true");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = structuredClone([...docs]);
+    await expect(stripeHookReserveHandler(call({ bandId: A }))).rejects.toMatchObject({
+      code: "failed-precondition",
+      message: expect.stringContaining("STRIPE_WEBHOOK_BASE in firebase/functions/.env.local"),
+      details: { reason: "live-webhook-base" },
+    });
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("firebase/functions/.env.local"));
+    expect([...docs]).toEqual(before);
+    log.mockRestore();
+  });
+
+  it("hands out the address of a tunnel in the emulator", async () => {
+    vi.stubEnv("FUNCTIONS_EMULATOR", "true");
+    vi.stubEnv("STRIPE_WEBHOOK_BASE", "https://a.trycloudflare.com/stripe/webhook");
+    const { connectionId, url } = await stripeHookReserveHandler(call({ bandId: A }));
+    expect(url).toBe(`https://a.trycloudflare.com/stripe/webhook/${connectionId}`);
   });
 
   it("moves a band with a stored key: the key goes, the links stay, the tombstone goes", async () => {
@@ -835,10 +857,46 @@ describe("taking a connection away", () => {
     }
   });
 
+  it("stripeDisconnect of a named connection leaves another one alone, here and at Stripe (TIP-63)", async () => {
+    const old = await connect(A);
+    for (const now of ["device", "server"]) {
+      if (now === "device") await connect(A);
+      else {
+        resetDocs();
+        docs.set(bandPath(A), { name: "A" });
+        await seedStoredKey(A, { webhookEndpointId: "we_1" });
+      }
+      const before = JSON.stringify([...docs]);
+      await expect(stripeDisconnectHandler(call({ bandId: A, connectionId: old.connectionId, deactivateLink: true })))
+        .rejects.toMatchObject({ code: "aborted", details: { reason: "replaced" } });
+      expect(JSON.stringify([...docs]), now).toBe(before);
+      expect(stripeCalls).not.toHaveBeenCalled();
+    }
+  });
+
+  it("stripeDisconnect removes the connection it names, and answers a repeated call the same way", async () => {
+    const { connectionId, input } = await connect(A);
+    const ask = () => stripeDisconnectHandler(call({ bandId: A, connectionId }));
+    expect(await ask()).toEqual({ ok: true, strandedEndpoints: [input.endpointId] });
+    expect(statusOf(A)).toBeUndefined();
+    expect(paths("stripeConnections/")).toEqual([]);
+    expect(await ask()).toEqual({ ok: true, strandedEndpoints: [] });
+  });
+
+  it("stripeDisconnect refuses a connection id that is none, and changes nothing", async () => {
+    await connect(A);
+    const before = JSON.stringify([...docs]);
+    for (const connectionId of [7, "", {}]) {
+      await expect(stripeDisconnectHandler(call({ bandId: A, connectionId }))).rejects.toMatchObject({ code: "invalid-argument" });
+    }
+    expect(JSON.stringify([...docs])).toBe(before);
+  });
+
   it("stripeDisconnect clears what a half-finished one left behind", async () => {
     await connect(A);
-    docs.delete(`stripeConnections/${pointer()[A]}`);
-    await stripeDisconnectHandler(call({ bandId: A }));
+    const connectionId = pointer()[A];
+    docs.delete(`stripeConnections/${connectionId}`);
+    await stripeDisconnectHandler(call({ bandId: A, connectionId }));
     expect(pointer()).toEqual({});
     expect(statusOf(A)).toBeUndefined();
   });

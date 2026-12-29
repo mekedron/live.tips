@@ -42,6 +42,13 @@ void main() {
   const askTitle = 'Connect Stripe again';
   const sheetTitle = 'This needs your Stripe key';
 
+  /// The rows of "Clean up in Stripe" that open a webhook.
+  final hookRow = find.text("Stripe's reports to live.tips");
+
+  /// What the list shows of the webhook's [address].
+  Finder named(String address) => find.textContaining('In Stripe: '
+      'https://tip.live.tips/…${address.substring(address.length - 8)}');
+
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 4; i++) {
       await tester.runAsync(() => pumpEventQueue(times: 40));
@@ -148,11 +155,9 @@ void main() {
       expect(w.stripe.requests, isEmpty);
       expect(w.liveTips.calls, isEmpty);
       await tester.tap(find.descendant(
-          of: find.byType(BottomSheet), matching: find.text('Create a new key')));
+          of: find.byType(BottomSheet), matching: find.text('Connect Stripe')));
       await settle(tester);
-      expect(
-          tester.widget<StripeStepsScreen>(find.byType(StripeStepsScreen)).move,
-          isTrue);
+      expect(find.byType(StripeStepsScreen), findsOneWidget);
     }
 
     group('$mode mode:', () {
@@ -160,7 +165,7 @@ void main() {
           (tester) async {
         for (final (ends, says) in [
           (null, 'None of your signed-in devices has the key'),
-          (DateTime(2026, 12, 1), 'ended on December\u00A01,\u00A02026'),
+          (DateTime(2026, 12, 1), 'The last day for this was December\u00A01,\u00A02026'),
         ]) {
           final (_, phone) = await unmoved(tester,
               also: [stripeMoveEndsProvider.overrideWithValue(ends)]);
@@ -168,7 +173,7 @@ void main() {
           expect(find.text(askTitle), findsOneWidget);
           expect(find.textContaining(says), findsOneWidget);
           await tester
-              .tap(find.widgetWithText(FilledButton, 'Create a new key'));
+              .tap(find.widgetWithText(FilledButton, 'Connect Stripe'));
           await settle(tester);
           expect(find.byType(StripeStepsScreen), findsOneWidget);
           await tester.pumpWidget(const SizedBox());
@@ -182,12 +187,12 @@ void main() {
           final before = phone.app.tipJar?.paymentLinkId;
           expect(phone.app.stripeNeedsJar, isFalse,
               reason: 'the page that makes a tip link needs a key');
-          await show(tester, phone, const StripeStepsScreen(move: true));
-          await tester.tap(find.text('I have the new key'));
+          await show(tester, phone, const StripeStepsScreen());
+          await tester.tap(find.text('I have copied the key'));
           await settle(tester);
           await tester.enterText(find.byType(TextField), key);
           await tester.pump();
-          await tester.tap(find.widgetWithText(FilledButton, 'Verify & connect'));
+          await tester.tap(find.byType(LtPrimaryButton));
           await settle(tester);
 
           expect(find.text('Stripe is connected'), findsOneWidget);
@@ -219,7 +224,7 @@ void main() {
         expect(again.app.canChangeStripe, isFalse);
         await show(tester, again, const HomeScreen());
         expect(find.text(askTitle), findsOneWidget);
-        expect(find.text('Create a new key'), findsOneWidget);
+        expect(find.text('Connect Stripe'), findsOneWidget);
         expect(find.textContaining('no longer accepts'), findsNothing);
         expect(w.stripe.requests, isEmpty);
         await tester.pumpWidget(const SizedBox());
@@ -347,18 +352,19 @@ void main() {
         Future<void> expectLeft(WidgetTester tester, StripeWorld w) async {
           expect(find.textContaining('we_old'), findsNothing,
               reason: "Stripe's list does not show it");
-          expect(find.textContaining('/stripe/webhook/'),
-              webhook ? findsOneWidget : findsNothing);
+          expect(hookRow, webhook ? findsOneWidget : findsNothing);
           if (webhook) {
-            expect(find.text(w.stripe.endpoints.values.single['url'] as String),
-                findsOneWidget);
+            final MapEntry(key: id, value: endpoint) =
+                w.stripe.endpoints.entries.single;
+            expect(named(endpoint['url'] as String), findsOneWidget);
+            expect(await opened(tester, hookRow),
+                ['${dashboard}webhooks/$id']);
           }
-          expect(find.text('Tips — Neon Foxes, songs: 1'), findsOneWidget);
-          expect(await opened(tester, find.text('Open payment links in Stripe')),
-              ['${dashboard}payment-links']);
-          expect(await opened(tester, find.text('Open "Webhooks" in Stripe')),
-              [if (webhook) startsWith('${dashboard}webhooks')]);
-          await tester.tap(find.text('Done'));
+          expect(await opened(tester, find.text('Tips — Neon Foxes')),
+              ['${dashboard}payment-links/plink_1']);
+          expect(await opened(tester, find.text('Request — Blackbird')),
+              ['${dashboard}payment-links/plink_song']);
+          await tester.tap(find.text('Everything is done'));
           await settle(tester);
           expect(w.stripe.requests, isEmpty);
         }
@@ -550,8 +556,8 @@ void main() {
             await tester.pumpAndSettle();
           }
           await leave(tester);
-          expect(find.text(address), findsOneWidget);
-          expect(await opened(tester, find.text('Open "Webhooks" in Stripe')), [startsWith('${dashboard}webhooks')]);
+          expect(named(address), findsOneWidget);
+          expect(await opened(tester, hookRow), [startsWith('${dashboard}webhooks')]);
         });
       }
 
@@ -569,10 +575,10 @@ void main() {
       /// The sheet names the webhook of the band and opens the right mode.
       Future<void> expectNamed(WidgetTester tester, String address) async {
         expect(cleanUp, findsOneWidget);
-        expect(find.text(address), findsOneWidget);
-        expect(await opened(tester, find.text('Open "Webhooks" in Stripe')),
+        expect(named(address), findsOneWidget);
+        expect(await opened(tester, hookRow),
             [startsWith('${dashboard}webhooks')]);
-        await tester.tap(find.text('Done'));
+        await tester.tap(find.text('Everything is done'));
         await settle(tester);
         expect(cleanUp, findsNothing);
       }
@@ -866,8 +872,8 @@ void main() {
         };
         await deleteAccount(tester);
         expect(noted, [address, second]);
-        expect(find.text(address), findsOneWidget);
-        expect(find.text(second), findsOneWidget);
+        expect(named(address), findsOneWidget);
+        expect(named(second), findsOneWidget);
         expect([note(StripeWorld.band), note('acc_two')], [null, null]);
       });
 
@@ -885,7 +891,7 @@ void main() {
         repo.serverGetOverride = null;
         await deleteBand(tester);
         expect((await w.bandDoc().get()).exists, isFalse);
-        expect(find.text(address), findsOneWidget);
+        expect(named(address), findsOneWidget);
       });
 
       testWidgets('a set that starts on another device while the server is '
@@ -932,7 +938,7 @@ void main() {
         await tester.pump(const Duration(seconds: 10));
         await tester.pumpAndSettle();
         await deleteAccount(tester);
-        expect(find.text(address), findsOneWidget);
+        expect(named(address), findsOneWidget);
         expect(find.textContaining('could not be removed'), findsNothing);
       });
     });
@@ -970,35 +976,27 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
     await settle(tester);
 
-    expect(find.textContaining('/stripe/webhook/'), findsNWidgets(2));
     double top(Finder what) => tester.getTopLeft(what).dy;
-    final open = find.text('Open "Webhooks" in Stripe');
-    expect(open, findsNWidgets(2));
-    final urls = await opened(tester, open);
+    expect(hookRow, findsNWidgets(2));
+    final urls = await opened(tester, hookRow);
     for (final (i, name, id, url) in [
       (0, 'Neon Foxes', StripeWorld.band, 'https://dashboard.stripe.com/web'),
       (1, 'Second Set', 'acc_two', 'https://dashboard.stripe.com/test/web'),
     ]) {
-      final address = top(find.text(addresses[id]!));
-      expect(top(find.text(name).last), lessThan(address));
-      expect(address, lessThan(top(open.at(i))));
-      expect(urls[i], startsWith(url));
-      if (i > 0) expect(top(find.text(name).last), greaterThan(top(open.first)));
+      final row = top(hookRow.at(i));
+      expect(top(find.text(name.toUpperCase()).last), lessThan(row));
+      expect(top(named(addresses[id]!)), greaterThan(row));
+      expect(urls[i], '${url}hooks/we_old_$id');
+      if (i > 0) expect(top(find.text(name.toUpperCase()).last), greaterThan(top(hookRow.first)));
     }
-    // The payment links the same way.
-    final openLinks = find.text('Open payment links in Stripe');
-    expect(openLinks, findsNWidgets(2));
-    final linkUrls = await opened(tester, openLinks);
-    for (final (i, names, url) in [
-      (0, ['Neon Foxes', 'No Hook'], 'https://dashboard.stripe.com/payment'),
-      (1, ['Second Set'], 'https://dashboard.stripe.com/test/payment'),
+    // Every payment link opens in the mode of its own band.
+    for (final (name, id, url) in [
+      ('Neon Foxes', StripeWorld.band, 'https://dashboard.stripe.com/'),
+      ('No Hook', 'acc_three', 'https://dashboard.stripe.com/'),
+      ('Second Set', 'acc_two', 'https://dashboard.stripe.com/test/'),
     ]) {
-      expect(linkUrls[i], startsWith(url));
-      for (final name in names) {
-        final row = top(find.text('Tips — $name'));
-        expect(row, lessThan(top(openLinks.at(i))));
-        if (i > 0) expect(row, greaterThan(top(openLinks.first)));
-      }
+      expect(await opened(tester, find.text('Tips — $name')),
+          ['${url}payment-links/plink_$id']);
     }
     final kept = {
       for (final kept in phone.local.readStripeLeftovers())

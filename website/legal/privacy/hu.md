@@ -1,8 +1,8 @@
 ---
 title: Adatvédelmi tájékoztató
 description: A live.tips nem helyez el saját sütiket, nincsenek benne hirdetések és webhelyeken átívelő nyomkövetés, csak alapvető, sütimentes látogatottsági statisztika, és fiók nélkül is működik. Ha úgy döntesz, hogy bejelentkezel, itt pontosan leírjuk, mi tárolódik, hol, ki által és mennyi ideig.
-updated: 2026-12-27
-updated_label: Utoljára frissítve 2026. december 27-án
+updated: 2026-12-28
+updated_label: Utoljára frissítve 2026. december 28-án
 ---
 
 A live.tips egy nyílt forráskódú borravalós persely előadóknak. **Nikita Rabykin**
@@ -182,13 +182,13 @@ is beleértve. Ami benne van:
 
 | Mi | Miért van ott |
 | --- | --- |
-| A **zenekaraid** — nevek, a borravalós persely és a fizetési módok beállításai, a plakát szövege, célok és a **dalkéréslistád** | hogy egy zenekar minden készüléken létezzen, amelyen bejelentkezel |
+| A **zenekaraid** — nevek, az ország, ahol a pénzt kapod, a borravalós persely és a fizetési módok beállításai, a plakát szövege, célok és a **dalkéréslistád** | hogy egy zenekar minden készüléken létezzen, amelyen bejelentkezel |
 | Az **egyes zenekarok Stripe-kapcsolatának állapota** — teszt vagy éles, a kulcs fajtája és utolsó négy karaktere (`rk_live_…wxyz`), mikor csatlakoztattad, a kapcsolat nálunk használt azonosítója, a webhook Stripe-azonosítója, és hogy a Stripe mikor ért el minket először | hogy minden készülék meg tudja mutatni, csatlakoztatva van-e a kártyás borravaló |
 | A **tárolt kártyás borravalók listája** — az egyes borravalók Stripe-azonosítója, az, hogy hol vannak az előzményeidben, és mikor tároltuk el őket, nevek és üzenetek nélkül | hogy a kétszer jelentett borravalót csak egyszer tároljuk |
 | **Az alkalmazás beállításai**, beleértve az értesítési beállításaidat | hogy egy újonnan hozzáadott készülék már be legyen állítva |
 | **Munkamenet-bejegyzések és borravalóelőzmények** — beleértve **azokat a neveket és üzeneteket, amelyeket a rajongók a borravalójukhoz csatolnak**, és bármely **dalt, amelyet egy rajongó kért** | mert pontosan ezt az előzményt akartad látni a másik készüléken |
 | Az éppen futó **élő munkamenet** | hogy egy második képernyő is csatlakozhasson a ma esti fellépéshez |
-| A **készülékeid** — a név, amit mindegyik ad magának („Nikita iPhone-ja"), a platformja és a modellje, a felület nyelve, hogy helyszíni közös készülék-e, mely zenekarokhoz van rajta Stripe-kulcs, és annak a kulcsnak az utolsó négy karaktere, mikor láttuk először és utoljára, és (ha bekapcsoltad az értesítéseket) egy **push token** | hogy a Beállítások → Biztonság fel tudja sorolni őket, hogy az alkalmazás meg tudja mondani neked, hol van a kulcsod, hogy egy értesítés a megfelelő nyelven a megfelelő készülékre érkezzen, és vissza tudj vonni egyet |
+| A **készülékeid** — a név, amit mindegyik ad magának („Nikita iPhone-ja"), a platformja és a modellje, a felület nyelve, hogy helyszíni közös készülék-e, mely zenekarokhoz van rajta Stripe-kulcs, és annak a kulcsnak az utolsó négy karaktere, be tud-e olvasni egy kódot, a rá történt legutóbbi kulcsátvitel azonosítója, mikor láttuk először és utoljára, és (ha bekapcsoltad az értesítéseket) egy **push token** | hogy a Beállítások → Biztonság fel tudja sorolni őket, hogy az alkalmazás meg tudja mondani neked, hol van a kulcsod, hogy át tudja vinni a kulcsot egy másik készülékre, hogy egy értesítés a megfelelő nyelven a megfelelő készülékre érkezzen, és vissza tudj vonni egyet |
 | Egy kis **profildokumentum** — a választott fióknév, az, hogy melyik szolgáltatót használtad, a feltételek melyik változatát fogadtad el, milyen nyelven és mikor, valamint hogy az alkalmazás mikor mutatta meg neked először a feltételek változását | hogy a fiókváltó fel tudja címkézni, és hogy tudjuk, mely feltételek vonatkoznak rád |
 | Egy **értesítési lista** — a közelmúltbeli borravalók és dalkérések felső korláttal ellátott listája, amelyek akkor érkeztek, amikor nem futott fellépés | hogy utólag át tudd nézni, mi maradt le |
 
@@ -283,9 +283,9 @@ másik készülék megkapta a kulcsot, egyébként körülbelül 15 percen belü
 
 #### Stripe-kulcsok, amelyek még nálunk vannak
 
-Az alkalmazás korábbi verziói egy bejelentkezett előadó vagy egy vendég kulcsát a szerverünkre
-vitték. Ha így csatlakoztattad a Stripe-ot, a következők érvényesek, amíg át nem állsz új
-kulcsra:
+Az alkalmazás korábbi verziói egy bejelentkezett előadó vagy egy vendég kulcsát a
+szerverünkre vitték. Ha így csatlakoztattad a Stripe-ot, a következők érvényesek, amíg át
+nem állsz új kulcsra, de legkésőbb 2027. január 15-ig:
 
 - **A kulcs még a szerverünkön van,** ugyanúgy titkosítva, mint az aláírási titok. Egyetlen
   fiók sem tudja visszaolvasni, még a tiéd sem. A szerverünk vissza tudja fejteni.
@@ -298,22 +298,22 @@ kulcsra:
   azonosítóját és aláírási titkát is őrizzük.
 - **Amikor kiolvassuk a borravalóidat, a szerverünk a Stripe-fiókod többi fizetésével is
   találkozik.** Ezekből semmit nem tárolunk.
-- **Az alkalmazás egy korábbi verziója még mindig így működik,** olyan kulccsal is, amelyet
-  most csatlakoztatsz benne, ameddig a szerverünk kulcsokat fogad tőle. Frissítsd az
-  alkalmazást, hogy egy új kulcs a készülékeden maradjon.
+- **A szerverünk nem fogad új kulcsokat.** Az alkalmazás egy korábbi verziója már nem tud
+  kulcsot csatlakoztatni. A Stripe csatlakoztatásához töltsd be újra az oldalt, vagy frissítsd
+  az alkalmazást; az új kulcs ekkor a készülékeden marad.
 
-**Hogyan ér véget.** Az alkalmazás meg fog kérni, hogy hozz létre egy új kulcsot a Stripe-ban,
-amely azután a készülékeden marad. Amikor ezt teszi, megmutatja az utolsó napot is. Az idő 30
-nap, és mindenkinek ugyanazon a napon kezdődik. **Amint az új kulcsod csatlakoztatva van,
-töröljük a régiről nálunk lévő másolatot.** Töröld a régi kulcsot a Stripe-ban is; az
-alkalmazás megmutatja, melyik az.
+**Hogyan ér véget.** Az alkalmazás meg fog kérni, hogy hozz létre egy új kulcsot a
+Stripe-ban, amely azután a készülékeden marad. **Az utolsó nap erre 2027. január 14.**,
+mindenkinek ugyanaz a nap. **Amint az új kulcsod csatlakoztatva van, töröljük a régiről
+nálunk lévő másolatot.** Töröld a régi kulcsot a Stripe-ban is; az alkalmazás megmutatja,
+melyik az.
 
-**Ha nem állsz át időben, az után a nap után töröljük a tárolt kulcsot.** Ez az után a nap után
-eltarthat egy ideig. Amíg nem töröltük, a kulcs titkosítva marad, és csak a fent leírt módon
-használjuk. A rajongók továbbra is tudnak fizetni neked, de előfordulhat, hogy a kártyás
-borravalók nem érkeznek meg többé az alkalmazásba, amíg nem csatlakoztatsz egy új kulcsot. A
-zenekar borravalós linkjeinek nyilvántartását a kulcs nélkül megőrizzük, hogy a linkjeidet
-akkor is felismerjük, amikor visszatérsz.
+**Ha nem állsz át időben, 2027. január 15-én töröljük a tárolt kulcsot.** Amíg nem töröltük,
+a kulcs titkosítva marad, és csak a fent leírt módon használjuk. A rajongók továbbra is
+tudnak fizetni neked, de előfordulhat, hogy a kártyás borravalók nem érkeznek meg többé az
+alkalmazásba, amíg nem csatlakoztatsz egy új kulcsot. A zenekar borravalós linkjeinek
+nyilvántartását a kulcs nélkül megőrizzük, hogy a linkjeidet akkor is felismerjük, amikor
+visszatérsz.
 
 #### Mit változtat a bejelentkezés
 
@@ -352,6 +352,12 @@ rá. Egyetlen dologért létezik: egy borravaló vagy egy dalkérés, amely akko
 futtatsz fellépést**, hogy értesülj arról a borravalóról, amely különben lemaradt volna. Egy
 borravaló, amely akkor érkezik, amikor a színpadod élőben van, semmit nem küld — hiszen már úgyis
 nézed.
+
+Van egy kivétel. Ha a szerverünk még őrzi a Stripe-kulcsodat, küldünk neked **egy**
+emlékeztetőt is, még az utolsó nap előtt, ameddig létrehozhatsz egy új kulcsot, amely a
+készülékeden marad. Minden olyan készülékre megérkezik, amelyen bekapcsoltad az
+értesítéseket. A fiókodban feljegyezzük, mikor küldtük el, hogy ne kapd meg kétszer. A
+feljegyzést a fiókoddal együtt töröljük.
 
 - A push kézbesítéséhez a Google **Firebase Cloud Messaging (FCM)** szolgáltatásának egy **push
   tokenre** van szüksége a készülékhez. Apple-készülékeken az üzenet az Apple-ön is áthalad. A tokent és a készülék felületének nyelvét a készülék

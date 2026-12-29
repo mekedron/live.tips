@@ -56,6 +56,14 @@ function applyPatch(path: string, patch: Record<string, unknown>) {
 }
 
 const fakeDb = {
+  batch: () => {
+    const writes: (() => void)[] = [];
+    return {
+      create: (ref: { path: string }, data: Record<string, unknown>) =>
+        writes.push(() => docs.set(ref.path, data)),
+      commit: async () => writes.forEach((write) => write()),
+    };
+  },
   getAll: async (...refs: { path: string }[]) => refs.map((r) => fakeSnap(r.path)),
   recursiveDelete: async (ref: { path: string }) => {
     for (const key of [...docs.keys()]) {
@@ -102,6 +110,8 @@ vi.mock("../src/store", () => ({
   expiryTimestamp: (now: number) => ({ expiresAtMs: now + 90 * 86_400_000 }),
   bumpQuota: (...args: unknown[]) => bumpQuota(...args),
   DAY_MS: 86_400_000,
+  CREATES_PER_UID_PER_DAY: 10,
+  CREATES_PER_IP_PER_HOUR: 10,
   MAX_READER_UIDS: 5,
   REQUESTS_PER_UID_PER_HOUR: 720,
 }));
@@ -151,7 +161,7 @@ function signedIn(
   return {
     auth: { uid, token: { auth_time: authTimeSec } },
     data,
-    rawRequest: {},
+    rawRequest: { headers: {} },
   } as never;
 }
 
@@ -240,6 +250,85 @@ describe("updateJarProfile honours the revocation watermark on the owner path", 
       expect((docs.get(`jars/${JAR_ID}`)!["profile"] as typeof PROFILE).methods)
         .toEqual({ revolutUsername: "ana" });
     });
+});
+
+describe("the artist's suggested amounts live beside the profile", () => {
+  const AMOUNTS = { currency: "eur", amounts: [250, 700, 1500] };
+  const update = (extra: Record<string, unknown>) =>
+    updateJarProfileHandler(signedIn(OWNER, { jarId: JAR_ID, profile: PROFILE, ...extra }, nowSec()));
+  const stored = () => docs.get(`jars/${JAR_ID}`)!["suggestedAmounts"];
+
+  it("an old app that re-sends the whole profile without them takes nothing away", async () => {
+    seedOwnedJar();
+    await update({ suggestedAmounts: AMOUNTS });
+    await update({});
+    expect(stored()).toEqual(AMOUNTS);
+  });
+
+  it("a new page starts with them", async () => {
+    const { jarId } = await createJarHandler(
+      signedIn(OWNER, { profile: PROFILE, suggestedAmounts: AMOUNTS }, nowSec()));
+    expect(docs.get(`jars/${jarId}`)!["suggestedAmounts"]).toEqual(AMOUNTS);
+    const plain = await createJarHandler(signedIn(OWNER, { profile: PROFILE }, nowSec()));
+    expect(docs.get(`jars/${plain.jarId}`)).not.toHaveProperty("suggestedAmounts");
+  });
+
+  it("null goes back to the usual amounts", async () => {
+    seedOwnedJar();
+    await update({ suggestedAmounts: AMOUNTS });
+    await update({ suggestedAmounts: null });
+    expect(stored()).toBeNull();
+  });
+
+  it("a refused set changes nothing, the profile included", async () => {
+    seedOwnedJar();
+    const before = structuredClone(docs.get(`jars/${JAR_ID}`));
+    await expect(update({
+      profile: { ...PROFILE, artistName: "Other" },
+      suggestedAmounts: { currency: "eur", amounts: [50, 700, 1500] },
+    })).rejects.toMatchObject({ code: "invalid-argument" });
+    expect(docs.get(`jars/${JAR_ID}`)).toEqual(before);
+  });
+});
+
+describe("the currency of the card link lives beside the profile, with its address", () => {
+  const withLink = (stripeUrl: string) => ({ ...PROFILE, methods: { ...PROFILE.methods, stripeUrl } });
+  const ONE = "https://buy.stripe.com/one";
+  const TWO = "https://buy.stripe.com/two";
+  const update = (profile: object, extra: Record<string, unknown> = {}) =>
+    updateJarProfileHandler(signedIn(OWNER, { jarId: JAR_ID, profile, ...extra }, nowSec()));
+  const stored = () => docs.get(`jars/${JAR_ID}`)!["stripeLink"];
+
+  it("is kept by a save of an old app, about the link it was sent with", async () => {
+    seedOwnedJar();
+    await update(withLink(ONE), { stripeLinkCurrency: "eur" });
+    expect(stored()).toEqual({ url: ONE, currency: "eur" });
+    // The old app puts another link there and cannot say what it takes.
+    await update(withLink(TWO));
+    expect(stored()).toEqual({ url: ONE, currency: "eur" });
+    await update(withLink(TWO), { stripeLinkCurrency: "jpy" });
+    expect(stored()).toEqual({ url: TWO, currency: "jpy" });
+  });
+
+  it("is on a new page from the start, and only with a link", async () => {
+    const create = async (profile: object) => {
+      const { jarId } = await createJarHandler(
+        signedIn(OWNER, { profile, stripeLinkCurrency: "sek" }, nowSec()));
+      return docs.get(`jars/${jarId}`)!;
+    };
+    expect((await create(withLink(ONE)))["stripeLink"]).toEqual({ url: ONE, currency: "sek" });
+    expect(await create(PROFILE)).not.toHaveProperty("stripeLink");
+  });
+
+  it("anything but a currency code is refused and changes nothing", async () => {
+    seedOwnedJar();
+    const before = structuredClone(docs.get(`jars/${JAR_ID}`));
+    for (const stripeLinkCurrency of ["EUR", "euro", "", 5, null, { url: ONE }]) {
+      await expect(update(withLink(ONE), { stripeLinkCurrency }))
+        .rejects.toMatchObject({ code: "invalid-argument" });
+    }
+    expect(docs.get(`jars/${JAR_ID}`)).toEqual(before);
+  });
 });
 
 describe("createJar and a deleted account", () => {

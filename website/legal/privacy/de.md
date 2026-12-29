@@ -1,8 +1,8 @@
 ---
 title: Datenschutzerklärung
 description: live.tips setzt keine eigenen Cookies, hat keine Werbung und kein websiteübergreifendes Tracking, nur eine einfache Besuchsstatistik ohne Cookies, und funktioniert ganz ohne Konto. Wenn du dich anmeldest, steht hier genau, was gespeichert wird, wo, von wem und wie lange.
-updated: 2026-12-27
-updated_label: Zuletzt aktualisiert am 27. Dezember 2026
+updated: 2026-12-28
+updated_label: Zuletzt aktualisiert am 28. Dezember 2026
 ---
 
 live.tips ist ein quelloffenes Trinkgeldglas für Künstlerinnen und Künstler. Betrieben wird
@@ -191,13 +191,13 @@ Raten von URLs. Darin liegen:
 
 | Was | Warum es dort liegt |
 | --- | --- |
-| Deine **Bands** — Namen, Einstellungen für Trinkgeldglas und Zahlungsmethoden, Plakattext, Ziele und deine **Songwunsch-Liste** | damit eine Band auf jedem Gerät existiert, an dem du dich anmeldest |
+| Deine **Bands** — Namen, das Land, in dem du bezahlt wirst, Einstellungen für Trinkgeldglas und Zahlungsmethoden, Plakattext, Ziele und deine **Songwunsch-Liste** | damit eine Band auf jedem Gerät existiert, an dem du dich anmeldest |
 | Der **Zustand der Stripe-Verbindung jeder Band** — Test- oder Live-Modus, die Art und die letzten vier Zeichen des Schlüssels (`rk_live_…wxyz`), wann du verbunden hast, unsere ID für die Verbindung, Stripes ID für den Webhook und wann Stripe uns zum ersten Mal erreicht hat | damit jedes Gerät anzeigen kann, ob Kartentrinkgelder verbunden sind |
 | Eine **Liste der gespeicherten Kartentrinkgelder** — Stripes ID jedes Trinkgelds, wo in deiner Historie es steht und wann wir es gespeichert haben, ohne Namen und ohne Nachrichten | damit ein Trinkgeld, das zweimal gemeldet wird, nur einmal gespeichert wird |
 | **App-Einstellungen**, einschließlich deiner Benachrichtigungseinstellungen | damit ein Gerät, das du hinzufügst, schon eingerichtet ist |
 | **Session-Aufzeichnungen und Trinkgeld-Historie** — einschließlich **der Namen und Nachrichten, die Fans ihrem Trinkgeld beilegen**, und **jedes Songs, den ein Fan gewünscht hat** | weil genau diese Historie das ist, was du auf dem anderen Gerät sehen wolltest |
 | Die **Live-Session**, die gerade läuft | damit ein zweiter Bildschirm zum heutigen Set dazustoßen kann |
-| Deine **Geräte** — der Name, den jedes sich selbst gibt („Nikitas iPhone"), Plattform und Modell, seine Oberflächensprache, ob es ein Gerät des Veranstaltungsorts ist, für welche Bands es einen Stripe-Schlüssel hat und die letzten vier Zeichen dieses Schlüssels, wann es zuerst und zuletzt gesehen wurde, und (falls du Benachrichtigungen eingeschaltet hast) ein **Push-Token** | damit Einstellungen → Sicherheit sie auflisten kann, damit die App dir sagen kann, wo dein Schlüssel ist, damit eine Benachrichtigung das richtige Gerät in der richtigen Sprache erreicht und damit du eines widerrufen kannst |
+| Deine **Geräte** — der Name, den jedes sich selbst gibt („Nikitas iPhone"), Plattform und Modell, seine Oberflächensprache, ob es ein Gerät des Veranstaltungsorts ist, für welche Bands es einen Stripe-Schlüssel hat und die letzten vier Zeichen dieses Schlüssels, ob es einen Code scannen kann, die ID der letzten Übertragung eines Schlüssels auf dieses Gerät, wann es zuerst und zuletzt gesehen wurde, und (falls du Benachrichtigungen eingeschaltet hast) ein **Push-Token** | damit Einstellungen → Sicherheit sie auflisten kann, damit die App dir sagen kann, wo dein Schlüssel ist, damit sie den Schlüssel auf ein anderes Gerät übertragen kann, damit eine Benachrichtigung das richtige Gerät in der richtigen Sprache erreicht und damit du eines widerrufen kannst |
 | Ein kleines **Profildokument** — der Kontoname, den du gewählt hast, über welchen Anbieter du dich angemeldet hast, welche Fassung der Bedingungen du akzeptiert hast, in welcher Sprache und wann, und wann die App dir erstmals eine Änderung daran angezeigt hat | damit der Kontowechsler es beschriften kann und damit wir wissen, welche Bedingungen für dich gelten |
 | Ein **Glocken-Feed** — eine begrenzte Liste jüngster Trinkgelder und Songwünsche, die eingingen, während kein Set lief | damit du nachholen kannst, was du verpasst hast |
 
@@ -296,9 +296,9 @@ wenn das andere Gerät den Schlüssel hat, andernfalls innerhalb von etwa 15 Min
 
 #### Stripe-Schlüssel, die wir noch verwahren
 
-Frühere Versionen der App haben den Schlüssel eines angemeldeten Künstlers oder eines Gasts auf
-unseren Server verschoben. Wenn du Stripe auf diese Weise verbunden hast, gilt Folgendes, bis
-du umstellst:
+Frühere Versionen der App haben den Schlüssel eines angemeldeten Künstlers oder eines Gasts
+auf unseren Server verschoben. Wenn du Stripe auf diese Weise verbunden hast, gilt
+Folgendes, bis du umstellst, längstens bis zum 15. Januar 2027:
 
 - **Der Schlüssel liegt weiterhin auf unserem Server,** auf dieselbe Weise verschlüsselt wie
   das Signaturgeheimnis. Kein Konto kann ihn zurücklesen, nicht einmal deines. Unser Server
@@ -312,22 +312,21 @@ du umstellst:
   Webhook zuließ, bewahren wir auch dessen ID und Signaturgeheimnis auf.
 - **Wenn wir deine Trinkgelder lesen, stößt unser Server auch auf die anderen Zahlungen auf
   deinem Stripe-Konto.** Wir speichern nichts davon.
-- **Eine frühere Version der App arbeitet weiterhin so,** auch bei einem Schlüssel, den du
-  jetzt darin verbindest, solange unser Server Schlüssel von ihr annimmt. Aktualisiere die App,
-  damit ein neuer Schlüssel auf deinem Gerät bleibt.
+- **Unser Server nimmt keine neuen Schlüssel an.** Eine frühere Version der App kann keinen
+  Schlüssel mehr verbinden. Lade die Seite neu oder aktualisiere die App, um Stripe zu
+  verbinden; der neue Schlüssel bleibt dann auf deinem Gerät.
 
-**Wie das endet.** Die App wird dich bitten, in Stripe einen neuen Schlüssel zu erstellen, der
-dann auf deinem Gerät bleibt. Wenn sie das tut, zeigt sie den letzten Tag dafür an. Die Frist
-beträgt 30 Tage, und sie beginnt für alle am selben Tag. **Sobald dein neuer Schlüssel
-verbunden ist, löschen wir unsere Kopie des alten.** Lösche den alten Schlüssel auch in Stripe;
-die App zeigt dir, welcher es ist.
+**Wie das endet.** Die App wird dich bitten, in Stripe einen neuen Schlüssel zu erstellen,
+der dann auf deinem Gerät bleibt. **Der letzte Tag dafür ist der 14. Januar 2027**, für alle
+derselbe Tag. **Sobald dein neuer Schlüssel verbunden ist, löschen wir unsere Kopie des
+alten.** Lösche den alten Schlüssel auch in Stripe; die App zeigt dir, welcher es ist.
 
-**Wenn du nicht rechtzeitig umstellst, löschen wir den gespeicherten Schlüssel nach diesem
-Tag.** Das kann nach diesem Tag noch einige Zeit dauern. Bis er gelöscht ist, bleibt der
-Schlüssel verschlüsselt, und wir nutzen ihn nur wie oben beschrieben. Fans können dich
-weiterhin bezahlen, aber Kartentrinkgelder kommen möglicherweise nicht mehr in der App an, bis
-du einen neuen Schlüssel verbindest. Wir behalten die Aufzeichnung der Trinkgeld-Links der
-Band, ohne den Schlüssel, damit deine Links noch erkannt werden, wenn du zurückkommst.
+**Wenn du nicht rechtzeitig umstellst, löschen wir den gespeicherten Schlüssel am 15. Januar
+2027.** Bis er gelöscht ist, bleibt der Schlüssel verschlüsselt, und wir nutzen ihn nur wie
+oben beschrieben. Fans können dich weiterhin bezahlen, aber Kartentrinkgelder kommen
+möglicherweise nicht mehr in der App an, bis du einen neuen Schlüssel verbindest. Wir
+behalten die Aufzeichnung der Trinkgeld-Links der Band, ohne den Schlüssel, damit deine
+Links noch erkannt werden, wenn du zurückkommst.
 
 #### Was sich durch die Anmeldung ändert
 
@@ -367,6 +366,12 @@ Erlaubnis erteilt hat. Sie existiert für eine einzige Sache: ein Trinkgeld oder
 Songwunsch, der eintrifft, **während du gerade kein Set spielst**, damit du von dem Trinkgeld
 erfährst, das du sonst verpasst hättest. Ein Trinkgeld, das eintrifft, während deine Bühne
 live ist, sendet nichts — du siehst es ohnehin schon.
+
+Es gibt eine Ausnahme. Wenn unser Server deinen Stripe-Schlüssel noch verwahrt, senden wir
+dir außerdem **eine** Erinnerung, und zwar vor dem letzten Tag, an dem du einen neuen
+Schlüssel erstellen kannst, der auf deinem Gerät bleibt. Sie geht an jedes Gerät, auf dem du
+Benachrichtigungen eingeschaltet hast. Wir vermerken in deinem Konto, wann wir sie gesendet
+haben, damit du sie nicht zweimal bekommst. Der Vermerk wird mit deinem Konto gelöscht.
 
 - Um eine Push-Nachricht zuzustellen, braucht Googles **Firebase Cloud Messaging (FCM)** ein
   **Push-Token** für das Gerät. Auf Apple-Geräten läuft die Nachricht zusätzlich über Apple. Wir

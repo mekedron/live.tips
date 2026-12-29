@@ -31,10 +31,10 @@ at once — see [Accounts](#accounts-optional) below.
 ## How it works
 
 - The artist creates a **restricted API key** in their own Stripe dashboard
-  (2 minutes, [guided](docs/onboarding/create-restricted-key.md)) and pastes it into
-  the app. The key is stored in the device keychain (in the browser version, in that
-  browser's own storage) and the app uses it only to talk to `api.stripe.com`, with or
-  without an account.
+  and pastes it into the app. It takes two minutes: the app opens Stripe's form already
+  filled in ([guide](docs/onboarding/create-restricted-key.md)). The key is stored in the
+  device keychain (in the browser version, in that browser's own storage) and the app uses
+  it only to talk to `api.stripe.com`, with or without an account.
 - The app creates a **Product + pay-what-you-want Price + Payment Link** in the
   artist's account. The Payment Link URL becomes their QR code — print it, tape it to
   the guitar case, put it on the merch table.
@@ -110,7 +110,8 @@ Stripe key, tip jar and QR code.
 - **Keys from earlier versions.** Earlier versions moved a signed-in artist's key to the
   server. Such a key stays there, encrypted the same way and used only to reach that
   artist's Stripe account, until the artist connects a new key or the time for that ends.
-  Then it is deleted. An app that was not updated still works this way.
+  Then it is deleted. The server takes no new key: an app that was not updated asks the
+  artist to update it.
 - **One live session per account**, enforced by a single Firestore doc rather than by
   policy. Every device joins from a "Live session running in <band>" banner and follows
   the same tip feed — fed by the server webhook, and by the
@@ -152,6 +153,10 @@ flutter drive --driver=test_driver/integration_test.dart \
   --target=integration_test/demo_flow_test.dart   # e2e demo flow with screenshots
 ```
 
+The iPhone, iPad and Mac apps need Xcode and [CocoaPods](https://cocoapods.org/) to build.
+Install CocoaPods once with Homebrew: `brew install cocoapods`. `pod --version` shows that it
+is there. A copy that runs on the old Ruby of macOS rewrites `app/ios/Podfile.lock`.
+
 The **demo mode** on the welcome screen simulates a live session with generated
 tips — useful for UI work and for trying the app before connecting Stripe.
 
@@ -163,12 +168,13 @@ tips — useful for UI work and for trying the app before connecting Stripe.
   It still holds keys that signed-in artists connected in earlier versions, sealed under
   Cloud KMS, until they are replaced or deleted (see [Accounts](#accounts-optional)).
 - **Least privilege.** The key needs only: Checkout Sessions *Read*, Events *Read*,
-  Charges *Read* (to see in-person taps), Payment Links *Write*, Products *Write*,
-  Prices *Write*. For a signed-in artist who is not a guest, also Webhook Endpoints
-  *Write*, so the app can register the webhook. It can read every payment record in the account,
-  payer details included. It cannot move money, issue refunds, or see balances or payouts.
+  Charges and Refunds *Read* (to see in-person taps), Payment Links *Write*, Products
+  *Write*, Prices *Write*. For a signed-in artist who is not a guest, also Webhook
+  Endpoints, Event Destinations *Write*, so the app can register the webhook. It can read
+  every payment record in the account, payer details included. It cannot move money, issue
+  refunds, or see balances or payouts.
 - **Live secret keys are refused.** The app rejects `sk_live_…` keys outright and
-  explains how to create a restricted one instead.
+  says which key to paste instead.
 - **Test mode is loud.** Sandbox/test keys get a permanent orange banner.
 - Stage lock is honest about its limits: it stops casual taps, not theft. For a
   sealed kiosk, combine it with iOS Guided Access or Android app pinning

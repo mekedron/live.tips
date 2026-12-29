@@ -1,8 +1,8 @@
 ---
 title: Personvernerklæring
 description: live.tips setter ingen egne informasjonskapsler, har ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
-updated: 2026-12-27
-updated_label: Sist oppdatert 27. desember 2026
+updated: 2026-12-28
+updated_label: Sist oppdatert 28. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
@@ -166,13 +166,13 @@ til ingen andre** — ingen annen konto kan lese den, heller ikke ved å gjette 
 
 | Hva | Hvorfor det ligger der |
 | --- | --- |
-| **Bandene** dine — navn, innstillinger for tipskrukke og betalingsmåter, plakattekst, mål og **listen din over sangønsker** | slik at et band finnes på hver enhet du logger inn på |
+| **Bandene** dine — navn, landet du får betalt i, innstillinger for tipskrukke og betalingsmåter, plakattekst, mål og **listen din over sangønsker** | slik at et band finnes på hver enhet du logger inn på |
 | **Tilstanden til hvert bands Stripe-tilkobling** — test eller live, hva slags nøkkel det er og de fire siste tegnene i den (`rk_live_…wxyz`), når du koblet til, vår id for tilkoblingen, Stripes id for webhooken, og når Stripe først nådde oss | slik at hver enhet kan vise om korttips er koblet til |
 | En **liste over lagrede korttips** — Stripes id for hvert tips, hvor i historikken din det er, og når vi lagret det, uten navn og uten hilsener | slik at et tips som rapporteres to ganger, lagres én gang |
 | **Appinnstillinger**, inkludert varselpreferansene dine | slik at en enhet du legger til, allerede er satt opp |
 | **Øktregistreringer og tipshistorikk** — inkludert **navnene og hilsenene fansen legger ved tipsene sine**, og **enhver sang en fan har ønsket seg** | fordi den historikken er nøyaktig det du ba om å få se på den andre enheten |
 | Den **liveøkten** som kjører akkurat nå | slik at en skjerm nummer to kan bli med på kveldens sett |
-| **Enhetene** dine — navnet hver av dem gir seg selv («Nikitas iPhone»), plattformen og modellen, grensesnittspråket, om den er en delt enhet for spillestedet, hvilke band den holder en Stripe-nøkkel for, og de fire siste tegnene i den nøkkelen, når den ble sett første og siste gang, og (hvis du slo på varsler) en **push-token** | slik at Innstillinger → Sikkerhet kan liste dem opp, slik at appen kan fortelle deg hvor nøkkelen din er, slik at et varsel når riktig enhet på riktig språk, og slik at du kan tilbakekalle én |
+| **Enhetene** dine — navnet hver av dem gir seg selv («Nikitas iPhone»), plattformen og modellen, grensesnittspråket, om den er en delt enhet for spillestedet, hvilke band den holder en Stripe-nøkkel for, og de fire siste tegnene i den nøkkelen, om den kan skanne en kode, id-en til den siste flyttingen av en nøkkel til den, når den ble sett første og siste gang, og (hvis du slo på varsler) en **push-token** | slik at Innstillinger → Sikkerhet kan liste dem opp, slik at appen kan fortelle deg hvor nøkkelen din er, slik at den kan flytte nøkkelen til en annen enhet, slik at et varsel når riktig enhet på riktig språk, og slik at du kan tilbakekalle én |
 | Et lite **profildokument** — kontonavnet du valgte, hvilken leverandør du brukte, hvilken versjon av vilkårene du godtok, på hvilket språk og når, og når appen første gang viste deg en endring av dem | slik at kontovelgeren kan sette navn på den, og slik at vi kan se hvilke vilkår som gjelder for deg |
 | En **klokkefeed** — en avgrenset liste over nylige tips og sangønsker som kom mens ingen sett kjørte | slik at du kan ta igjen det du gikk glipp av |
 
@@ -265,7 +265,8 @@ når den andre enheten har nøkkelen, ellers innen omtrent 15 minutter.
 #### Stripe-nøkler vi fortsatt har
 
 Tidligere versjoner av appen flyttet nøkkelen til en innlogget artist eller en gjest til
-serveren vår. Hvis du koblet til Stripe på den måten, gjelder dette til du går over:
+serveren vår. Hvis du koblet til Stripe på den måten, gjelder dette til du går over, og
+senest til 15. januar 2027:
 
 - **Nøkkelen ligger fortsatt på serveren vår,** kryptert på samme måte som
   signeringshemmeligheten. Ingen konto kan lese den tilbake, ikke engang din. Serveren vår kan
@@ -278,22 +279,20 @@ serveren vår. Hvis du koblet til Stripe på den måten, gjelder dette til du g�
   også webhookens id og signeringshemmelighet.
 - **Når vi leser tipsene dine, kommer serveren vår også over de andre betalingene på
   Stripe-kontoen din.** Vi lagrer ingenting av dem.
-- **En tidligere versjon av appen virker fortsatt på denne måten,** også for en nøkkel du
-  kobler til i den nå, så lenge serveren vår tar imot nøkler fra den. Oppdater appen for å
-  beholde en ny nøkkel på enheten din.
+- **Serveren vår tar ikke imot nye nøkler.** En tidligere versjon av appen kan ikke lenger koble
+  til en nøkkel. Last inn siden på nytt eller oppdater appen for å koble til Stripe; den nye
+  nøkkelen blir da på enheten din.
 
-**Slik tar det slutt.** Appen kommer til å be deg om å lage en ny nøkkel i Stripe, som deretter
-blir på enheten din. Når den gjør det, viser den siste dag for dette. Fristen er 30 dager, og
-den starter for alle på samme dag. **Så snart den nye nøkkelen din er koblet til, sletter vi
-vår kopi av den gamle.** Slett den gamle nøkkelen i Stripe også; appen viser deg hvilken det
-er.
+**Slik tar det slutt.** Appen kommer til å be deg om å lage en ny nøkkel i Stripe, som
+deretter blir på enheten din. **Siste dag for dette er 14. januar 2027**, den samme dagen
+for alle. **Så snart den nye nøkkelen din er koblet til, sletter vi vår kopi av den gamle.**
+Slett den gamle nøkkelen i Stripe også; appen viser deg hvilken det er.
 
-**Hvis du ikke går over i tide, sletter vi den lagrede nøkkelen etter den dagen.** Dette kan ta
-noe tid etter den dagen. Til den er slettet, forblir nøkkelen kryptert, og vi bruker den bare
-slik det er beskrevet ovenfor. Fansen kan fortsatt betale deg, men det kan hende at korttips
-ikke lenger kommer inn i appen før du kobler til en ny nøkkel. Vi beholder bandets oppføring
-over tipslenker, uten nøkkelen, slik at lenkene dine fortsatt gjenkjennes når du kommer
-tilbake.
+**Hvis du ikke går over i tide, sletter vi den lagrede nøkkelen den 15. januar 2027.** Til
+den er slettet, forblir nøkkelen kryptert, og vi bruker den bare slik det er beskrevet
+ovenfor. Fansen kan fortsatt betale deg, men det kan hende at korttips ikke lenger kommer
+inn i appen før du kobler til en ny nøkkel. Vi beholder bandets oppføring over tipslenker,
+uten nøkkelen, slik at lenkene dine fortsatt gjenkjennes når du kommer tilbake.
 
 #### Hva innloggingen endrer
 
@@ -329,6 +328,11 @@ enhet, og bare etter at operativsystemet på enheten din gir tillatelse. Det fin
 tips eller et sangønske som lander **mens du ikke kjører et sett**, slik at du hører om tipset du
 ellers ville gått glipp av. Et tips som kommer mens scenen din er live, sender ingenting — du
 følger allerede med på det.
+
+Det finnes ett unntak. Hvis serveren vår fortsatt har Stripe-nøkkelen din, sender vi deg
+også **én** påminnelse, før den siste dagen for å lage en ny nøkkel som blir på enheten din.
+Den går til hver enhet der du har slått på varsler. Vi noterer på kontoen din når vi sendte
+den, slik at du ikke får den to ganger. Notatet slettes sammen med kontoen din.
 
 - For å levere et push-varsel trenger Googles **Firebase Cloud Messaging (FCM)** en **push-token**
   for enheten. På Apple-enheter går meldingen også gjennom Apple. Vi lagrer tokenen, og enhetens

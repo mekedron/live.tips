@@ -41,8 +41,10 @@ Two limits this buys us, and they set the poll interval:
   approach the floor. This is why the default interval is 4 s and not 1 s.
 
 1. **Prime:** fetch the newest event id of the polled types → that's the cursor.
-   (If the account has none, fall back to `created[gte] = session start − 60 s`
-   so device clock drift can't hide tips.)
+   Without one, polls read everything with `created[gte] = session start − 60 s`
+   (device clocks drift), paging back with `starting_after`. That is the case
+   when the account has no events, when the newest one is from after
+   the start, and when Stripe could not be asked.
 2. **Tick (every 2–15 s, configurable):** `GET /v1/events?types[]=…&
    ending_before=<cursor>` returns only events newer than the cursor.
    Advance the cursor, keep paging while `has_more`.
@@ -173,7 +175,13 @@ on the side rail, welcome, and jar-setup screens) opens a sheet listing
 every band with its configured methods, plus "Add a band" — which creates
 an empty active band and runs the normal onboarding, since every screen
 already reads "the active band". Abandoned, never-configured bands are
-garbage-collected on switch-away.
+garbage-collected on switch-away. A band counts as used, and stays, when it has
+a payment method, history or saved band settings (the songs are in there), or
+when it once had a payment method. That last one is a mark each disconnect
+leaves: `had_payment_method_v1_<id>` on a device without an account, and the
+`stripeKeyDeletedAtMs` / `relaySecretDeletedAtMs` fields of the band's
+`secrets/v1` in an account. A band that moves from the device into an account
+takes its mark along as `hadPaymentMethod` on the band doc.
 
 ## Accounts (optional), and what signing in changes
 
@@ -212,6 +220,20 @@ the only thing that puts one there is `AuthController._run`, i.e. a sign-in the
 artist actually asked for. A relay transport uid is a Firebase user like any
 other and still never reaches the switcher, the repository selection, or the
 device list.
+
+**The Firebase keys are limited in Google Cloud.** They are public by design: every
+browser and every app gets one. So each key works only with the five services the
+app calls: Identity Toolkit, Secure Token, Firestore, Firebase Installations and
+FCM Registration. The browser key also works only from `live.tips`,
+`auth.live.tips`, `livetips-app.firebaseapp.com` and `localhost` (any port, but
+not `127.0.0.1`), and the Apple key only in `com.mekedron.LiveTips`. **Add a new
+web address or a new Firebase service to the key first, or Google refuses it.**
+The limits live in the project `livetips-app` under "APIs & Services", then
+"Credentials", not in this repository.
+
+The Android key is not tied to the app. Before anyone ties it, test Sign in with
+Apple on Android: it runs in a browser page, which does not say which app opened
+it, so Google would probably refuse it.
 
 ### What syncs, and what deliberately does not
 
@@ -259,6 +281,17 @@ keychain for the fast path) so any device can serve the tip page offline. The
   that doc to **every** principal, the owning artist included. The band doc carries a non-secret
   `stripeConnection {livemode, keyHint, connectedAtMs, custody: "device", connectionId,
   endpointId, verifiedAtMs}`.
+- **Links are reported before they are used.** The app tells the server about every new tip or song
+  link (`stripeLinksSync`) before a fan can see it. A connection that another device makes at that
+  moment can still lack the link. So every device, whenever it checks the open band, compares the
+  band's links with what it knows to be reported, and reports what is missing. The next catch-up
+  goes back to the time when all links were last known, or to the start of the band.
+- **A song link is reported only with proof.** During a move to another Stripe account the band has
+  the new connection before the new song links. The server never forgets a song link and has room
+  for 200. So a device reports one only when its key sees both the connection's webhook and the link
+  at Stripe. It reads the account's links as a list, and asks one by one for those that many other
+  links hide. What it found is reported even when Stripe fails for the rest. The tip link needs no
+  key.
 - **Not every report is a tip.** Stripe reports every completed checkout and every successful charge
   on the account. `tipFromEvent` keeps checkouts through the band's own links and card-present
   charges. Everything else is answered 200 and not stored, and not logged with its contents.
@@ -266,6 +299,9 @@ keychain for the fast path) so any device can serve the tip page offline. The
   (`stripeCatchUp`) all end in `storeStripeTip`. It writes the tip and an entry in the band's
   `stripeLedger` in one transaction and skips a tip that has an entry. The tip goes into the set
   that ran when it was **paid**, otherwise into the band's `relayTips` archive.
+- **A tip can arrive before the server knows its set.** Then it waits in `relayTips` with the mark
+  `unassignedAtMs`, and `settleSet` moves it into the set that ran when it was paid. This covers
+  tips from the fan page, too.
 - **A device without the key** runs sets, shows tips and history, and cannot change anything at
   Stripe. A venue device never gets a key.
 - **Moving the key.** One signed-in device shows a code, the other scans it. The code holds a random
@@ -290,7 +326,11 @@ collections are the artist's own history, kept as long as the band, with fan nam
 messages removed after 24 months. The
 `pendingTips` delivery queue described under [Optional relay](#optional-relay-firebasetiplivetips)
 is now taken **only** for a jar without a complete route — i.e. no-account jars
-(forever) and old cloud jars until their next claim installs the route.
+(forever) and cloud jars until a claim installs the route. The app claims every page of
+the open account when it opens and right after a page is created (`RelayKeepalive`), and a
+live set claims its own again. A page whose profile is still on the device waits until
+the move into the account is finished. Tips still in the queue at that moment stay there and are
+swept: the fan was told that they are deleted after about an hour.
 
 **Signing in changes the privacy story, and the change deserves to be said out loud.** In a
 Stripe-only local profile no live.tips server sees tips, fan names, fan messages or the Stripe
@@ -382,6 +422,67 @@ its to end — and finalizes `sessions/{sessionId}` with the full assembled set.
 That finalized doc **is** the history entry, which is exactly why stop must not
 also append through the repository: the night would be archived twice. Every
 other device watches the doc go inactive, tears down, and drops its snapshot.
+
+### Without internet
+
+A set starts, runs and stops without the server, and is put right when it is back.
+
+- **Every change to `live/current` is a transaction** with one attempt and 5 s that writes only
+  while the doc names this device's set as running. A plain write would wait in Firestore's queue
+  and land in whatever set runs by then. An edit that did not go through goes with a later one.
+- **"Go live"** opens the stage after 5 s at the latest, with "Connection trouble", and tries the
+  claim again on every poll tick. Only a missing connection opens the stage. A refusal does not.
+  The claim installs the set's own doc in the same transaction, so a set without a doc is one the
+  account never heard of. When another set runs by then, this one ends where that one began.
+- **"Stop"** first writes a `StoppedSet` into the device's storage. `SetSettler`
+  (`app/lib/state/set_settler.dart`) works through them right after a stop, at the start of the
+  app, before "Go live" and every 30 s: it ends the set, writes the final list, calls `settleSet`
+  and deletes the record. A set that plays on elsewhere is left alone. An end that is already
+  there stays, unless this device led the set until its own later stop. A stop for a sign-out
+  leaves no record, and `forgetAccountBands` deletes those that wait.
+- **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
+  before the internet is back. So once such a set is finished in the account, `SetSettler` reads
+  Stripe once more for the time of the set, with the key of the set's own band and the links in the
+  record (`stoppedSetCardsProvider`). It adds a tip by its time of payment, and only one that is in
+  no other set and not in the general list. `settleSet` then completes the list. The record waits
+  while Stripe cannot be reached, and goes when the key is gone or refused. While a record waits,
+  the band's next set leaves tips paid during it alone.
+- **Back online**, the leader calls `settleSet` after its next confirmed lease.
+- **The status** follows Firestore's `isFromCache` and, for the leader, two failed renewals of the
+  lease in a row: Firestore alone does not notice a connection that only went silent for a minute
+  and more.
+- **The return** (`FirestoreRedialer`, also for a set without an account). After a long outage
+  Firestore can wait for minutes before it tries again: its own wait grows to 90 seconds, and on a
+  phone that of the connection below it to about two and a half minutes. While the status says that
+  the connection is gone, the app asks Firestore's server for any answer every 3 seconds, and has
+  Firestore connect again when one comes. In a healthy set it does nothing. Firestore's
+  own off and on keeps the connection below it, and with it that second wait. So the iPhone redials
+  through `AppDelegate.swift`, and Android first ends that wait in `ReconnectableChannels.kt`.
+  A leader that lost its lease renewals counts as back only when one goes through, not when
+  Firestore answers again: every redial makes it answer again.
+  After an update of Firestore or gRPC, repeat the Android test: cut the servers for five minutes
+  without airplane mode. If the update builds connections in another way, nothing else warns that
+  Android is slow again.
+- **History** shows an ended set from its list only. A set without an end is read from its `tips`
+  collection. `settleSet` keeps the list complete.
+
+### Leaving an account
+
+On iPhone and Android, Firestore keeps a copy of what it read in the app's files, one per account,
+with fans' names in it. The web keeps none.
+
+- **A sign-out** waits up to 5 s for changes the server does not have yet. Then
+  `AccountSessions.remove` stops that account's Firestore, ends the session, deletes the copy and
+  closes its Firebase app. A deleted or revoked account goes the same way without the wait. The
+  artist may open another account during the wait: the sign-out ends the account it was started for.
+- **What could not be deleted** stays on a list in the device's storage. It never holds up the
+  sign-out, and `clearLeftCopies` tries again at the next start. A device without that list has
+  never cleared anything, so its first start clears every copy that no signed-in account uses.
+- **A session that fails to open at the start** has not ended. It keeps its slot and its copy, with
+  the changes the server does not have, and the next start tries again. The copy goes when the
+  artist signs in to that account anew, or removes it.
+- **The default app** also carries guest tips. Stopping its Firestore ends listeners without a word,
+  so a tip feed that is open listens again (`defaultCleared`).
 
 ## Devices, revocation, and adding one by QR
 
@@ -482,6 +583,15 @@ other one, under the name it is looked for there. When the account was the open
 one, the pages above the first one close, and a key that is being saved at that
 moment is not kept.
 
+The account and the profile without an account each keep their own copy of the
+key until one of them goes, by a sign-out or by the end of the upload. Then the
+newer key stays. For that the keychain has a note beside the keys that says what
+the artist did last and nothing of the key (`LastKeyChange` in
+`secure_store.dart`). A removal in the profile without an account counts for the
+account's copy only when it was the same key, or the one that key had replaced
+there. A key that only the account has is never deleted by it. Without a note,
+the copy of the place that stays is kept.
+
 ## Push notifications (signed-in accounts, opt-in)
 
 Push exists for one case: a tip or song request that lands **while no set is
@@ -501,8 +611,9 @@ during a live set pushes nothing.
 - **Tokens** live on `users/{uid}/devices/{deviceId}.fcmToken` (+ `fcmTokenAtMs`,
   `locale`), written only after the user enables notifications on that device and
   the OS grants permission. Sign-out, revocation, and toggling off all delete the
-  field. A guest account and a no-account device never register one, so they never
-  get a push.
+  field. A no-account device never registers one. The app offers a guest account no
+  switch, and both senders (`sendTipPush`, `sendTestPush`) ask Firebase Auth for Apple
+  or Google before they send, so a guest never gets a push.
 - **Web** registers `firebase-messaging-sw.js` at the **origin root** (the FCM SDK
   ignores the `/app/` base href), which `pages.yml` copies to `_site/`. The SW
   pulls the Firebase messaging SDK from `gstatic.com` on first use. iOS/macOS/
@@ -529,8 +640,34 @@ user-selectable styles (`AppSettings.stage`, settings → "Stage look"):
   library" (`/renderer` at the repo root, built into `app/assets/stage/` —
   see `renderer/README.md`), hosted in a `webview_flutter` WebView and
   driven exclusively over a JSON bridge (`renderer/PROTOCOL.md`, v2).
-  jar3d is three.js with 12 vessels and 6 backdrop scenes; jar2d is a
-  lightweight Canvas twin for weak tablets (coin jars only).
+  jar3d is three.js, with the vessels and scenes of `JarVessel` and
+  `JarScene`; jar2d is a lightweight Canvas twin for weak tablets (coin jars
+  only).
+
+The stage choices live in two documents. `users/{uid}/settings/app` is read and
+replaced as a whole by every app version, so it holds only names that all of
+them know. A newer scene or vessel is written there as its `standIn`, and its
+real name goes into `settings/stageLook` (`StageLook`) together with that
+stand-in. The real name counts only while the stand-in is still in `app`: when
+an older app picks something else, that pick wins. A vessel and its stand-in
+hold the same amount, so all devices count the same. One listener reads both
+documents, and nothing is written before both are known. A new name picked
+before that waits on the device (`HeldSettings`), also over a restart. Every
+settings change is a function applied to the newest settings, because the ones on
+the screen can be old, above all during a set.
+
+During a set the look follows the other devices at once: scene, vessel with its
+amount, drink, colours, gold coins and banknotes. Style, quality and sounds wait
+for the end of the set, because a weak tablet or a silent phone must not change
+in the middle of a song. The device that picks a vessel may not be in the set, so
+every device in it answers a new vessel with its size (`matchVessel`). The size
+goes the way of every change of a running set (`_write`) and is worked out only
+when it is sent: from the vessel the device shows then, and from its own goal if
+that is still to be sent, otherwise from the one in `live/current`. So a device
+that was away sends no old size, and it writes nothing to another set or to one
+that has ended. A size that comes from another device is never answered. The
+width of the QR panel belongs to the device (`rail_width_v1`). The one in `settings/app` stays for older apps and is
+where a new device starts.
 
 Money truth never leaves Dart. The GOAL is informational — it drives the
 HUD progress line and the host-commanded `celebrate` moment, never the
@@ -541,13 +678,33 @@ go-live and syncs across devices like the goal), and each tip is attributed
 at receipt (`JarTipAttribution`: capacity-relative fill delta, absolute
 fill after, rollovers, plus a goal-relative delta for HUD "big tip"
 treatments) — the renderer only choreographs what it is told, so a WebView
-crash can never lose or invent a cent. All HUD text (session total, goal
+crash can never lose or invent a cent. A vessel's size is a number of
+euros, and `likeEuros` turns it into the set's currency with the usual small tip
+as the measure: a beer mug holds 100 euros, 40,000 forint or 10,000 yen. A
+running set keeps the size it has until the vessel, its amount or the goal under
+"Auto" changes, so a set that an older app started is not counted anew. A device that joins or resumes a set
+compares the size in the account (`isOlderSize`), not its own copy, which can be
+out of date. All HUD text (session total, goal
 progress, trophy line) is native Flutter on top of the WebView.
 
 Runtime resilience lives in `stage_resolver.dart` + `web_stage.dart`: a
 handshake (`hello → init → ready`) with an 8-second deadline, a perf heartbeat
 watchdog, one silent reload, then graceful fallback jar3d → jar2d → classic —
-the persisted preference is never mutated by a fallback.
+the persisted preference is never mutated by a fallback. The watchdog counts only
+the time the app runs, so a sleeping device does not look like a silent stage. The
+reload is available again after the app was away or the device slept, and after the
+stage has run for five minutes.
+
+The web app keeps the stage's files itself (`stage_files.dart`), because a browser forgets
+them after minutes and a set may start without internet. Once Home is on the screen it loads
+`stage.js` and the files of the chosen scene and vessel, and it follows a change
+of the look. The copies live in memory until the app is closed. Each one is checked against
+its version in `stage_version.g.dart`, so a stage of another build is never kept. The
+small page around them is part of the app (`kStagePage`): Cloudflare writes scripts of its
+own into every page of live.tips, so the server's page never matches a version. The stage
+opens from the copies when they are there. When a set started before they were, the classic
+stage shows, and the jar comes back without a message as soon as the files are here. A
+device that has the files and still cannot show the jar keeps the classic stage.
 
 ## Stage lock — honest threat model
 
@@ -556,13 +713,20 @@ that only yields to Face ID / Touch ID / device passcode (`local_auth`,
 `biometricOnly: false`) or the in-app PIN fallback. It cannot block the OS
 home gesture — no app can. For a sealed kiosk, pair it with **iOS Guided
 Access** or **Android app pinning**; the README and in-app copy say the same
-thing. The screen stays awake during sessions via `wakelock_plus`.
+thing. The screen stays awake while the stage is open, via `wakelock_plus`
+(`core/screen_awake.dart`). In the web app the package needs a file from the server. Home
+loads it, so that a set can start without internet, and it is asked for until it is here. A
+browser lets the screen go when the artist leaves the tab, so the stage asks again when it is
+back. Safari allows the first request only for seconds after a tap, and a start may wait longer
+for the account. So "Go live" and the other buttons that open the stage ask at the tap itself
+(`ScreenAwake.during`). After a refusal the app asks again at the next tap, also at one on the
+3D stage.
 
 ## Security posture
 
 - Restricted key, least privilege (6 permissions, three of them read-only; a signed-in
-  artist who is not a guest adds a seventh, Webhook Endpoints: Write), verified per-permission at
-  connect time with clear errors. Nothing the key can do moves money: no
+  artist who is not a guest adds a seventh, Webhook Endpoints, Event Destinations: Write),
+  verified per-permission at connect time with clear errors. Nothing the key can do moves money: no
   refunds, no balance, no payouts. It can read payment records, payer details included.
 - `sk_live_…` keys are refused outright; test keys get a loud banner.
 - No analytics SDK, no ad tech, no crash reporter in the app. The website and the page
@@ -623,7 +787,8 @@ the smallest server that makes this possible: Cloud Functions (2nd gen, Node
   signs in anonymously purely as a *transport credential*
   (`RelayAuth.ensureRelayUid`). That uid never enters the accounts directory,
   the switcher, or the cloud repository: it exists to be authorized and nothing
-  else. Only a real (Apple/Google) account is recorded as a jar's `ownerUid`.
+  else. A jar's `ownerUid` is always an account: Apple, Google or guest. The accounts
+  directory tells a guest's uid from the transport one (`RelayAuth.ownsJars`).
 - The app treats relayed tips as **unverified**: they count toward the session
   with a visible badge, never get the "big tipper" treatment, and History
   labels them as reported-not-confirmed.

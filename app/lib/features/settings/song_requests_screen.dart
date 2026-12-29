@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/money.dart';
 import '../../core/theme.dart';
-import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
+import '../../data/stripe/stripe_song_link_sync.dart';
 import '../../domain/song_request_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
@@ -17,6 +18,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../stripe/stripe_key_sheet.dart';
+import 'suggested_amounts_screen.dart';
 
 /// Edits the band's song-request setup (issue #64): the master toggle, the
 /// default price, which of the band's payment methods fans may request with,
@@ -50,6 +52,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     return !app.demo &&
         app.hasStripe &&
         settings.enabled &&
+        settings.pricedIn(app.songCurrency) &&
         settings.methods.contains(TipMethod.stripe.wire);
   }
 
@@ -57,10 +60,8 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   Set<String> _songsOutOfStep(SongRequestSettings settings) => {
         if (_sellsThroughStripe(settings))
           for (final song in settings.songs)
-            if (song.stripe == null ||
-                song.stripe!.title != song.title ||
-                song.stripe!.priceMinor !=
-                    (song.priceMinor ?? settings.defaultPriceMinor))
+            if (!StripeSongLinkSync.fits(song, settings,
+                _container.read(appStateProvider).songCurrency))
               song.id,
       };
 
@@ -79,25 +80,45 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   Future<bool> _mayAddPrice(SongRequestSettings requests) async =>
       !_sellsThroughStripe(requests) || await ensureStripeKey(context, ref);
 
-  /// Persists [next] locally, mints/retires Stripe song links to match when
-  /// this device can, then pushes the fresh config to the jar — so the
-  /// publish carries the new `stripeUrl`s in the same save.
+  /// Persists what [edit] makes of the settings, mints/retires Stripe song links
+  /// to match when this device can, then pushes the fresh config to the jar — so
+  /// the publish carries the new `stripeUrl`s in the same save.
+  ///
+  /// [edit] changes only what the artist changed, and is given the settings as
+  /// they are when it is saved: they can have changed while an editor was open.
+  /// [shownIn] is the currency a typed price was shown in. When the band has
+  /// another one by then, no song may be sold for that number.
   ///
   /// All of it is about the band that is open now: the artist can open another
   /// one before Stripe or the server has answered.
-  Future<void> _apply(SongRequestSettings next) async {
-    final app = _container.read(appStateProvider);
-    final repo = _container.read(accountDataRepositoryProvider);
-    final notifier = _container.read(appStateProvider.notifier);
-    final now = app.band.songRequests;
-    if (_needsStripe(now, next) && !await ensureStripeKey(context, ref)) {
+  Future<void> _apply(
+      SongRequestSettings Function(SongRequestSettings now) edit,
+      {String? shownIn}) async {
+    final storageId = _container.read(appStateProvider).storageId;
+    SongRequestSettings edited() {
+      final app = _container.read(appStateProvider);
+      final next = edit(app.band.songRequests);
+      return shownIn == null || shownIn == app.songCurrency
+          ? next
+          : next.copyWith(enabled: false);
+    }
+
+    if (_needsStripe(
+            _container.read(appStateProvider).band.songRequests, edited()) &&
+        !await ensureStripeKey(context, ref)) {
       return;
     }
-    if (_container.read(appStateProvider).storageId != app.storageId) return;
+    final app = _container.read(appStateProvider);
+    if (app.storageId != storageId) return;
+    final repo = _container.read(accountDataRepositoryProvider);
+    final now = app.band.songRequests;
+    final next = edited();
     final requests = _sellsThroughStripe(next)
         ? _container.read(stripeRequestsFactoryProvider)()
         : null;
-    await notifier.saveSongRequests(repo, app.storageId, next);
+    await _container
+        .read(appStateProvider.notifier)
+        .saveSongRequests(repo, app.storageId, next);
     // Flipping the MASTER switch while a set runs on this device must reach
     // tonight's session too: the config publish below tells the fan page
     // what's on the menu, but only an armed open window lets fans order —
@@ -108,12 +129,13 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     // must not overrule the artist's go-live choice or a mid-set pause.
     // (Profile switching is refused during a set, so a running session is
     // always the open band's.)
-    if (now.enabled != next.enabled && _isOpen(app)) {
-      _container.read(liveSessionProvider.notifier).setRequestsOpen(next.enabled);
+    final on = next.enabled && next.pricedIn(app.songCurrency);
+    if (app.takesSongRequests != on && _isOpen(app)) {
+      _container.read(liveSessionProvider.notifier).setRequestsOpen(on);
     }
     final synced =
         await _syncStripeLinks(requests, app, repo, now.songs, next);
-    await _publish(app, synced ?? next);
+    if (!app.demo) await _publish(app, repo, synced ?? next);
   }
 
   /// Whether the band of [app] is still the open one.
@@ -134,18 +156,14 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   ) async {
     // The save may find another key by its turn.
     var key = app.keyInUse;
-    var result = next;
+    final kept = {for (final song in next.songs) song.id};
     final outcome = await _container
         .read(stripeKeyProvider.notifier)
         .syncSongLinks(requests, repo, app.accountId,
-            previousSongs: previousSongs,
-            next: next,
-            save: (songs) {
-              result = next.copyWith(songs: songs);
-              return _container
-                  .read(appStateProvider.notifier)
-                  .saveSongRequests(repo, app.storageId, result);
-            },
+            removed: [
+              for (final song in previousSongs)
+                if (!kept.contains(song.id)) song,
+            ],
             using: (now) => key = now);
     if (outcome == null) {
       if (requests != null && mounted && _isOpen(app)) {
@@ -155,6 +173,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       return null;
     }
 
+    final result = next.copyWith(songs: outcome.songs);
     if (!_isOpen(app)) return result;
     if (outcome.keyProblem case final problem?
         when _container.read(appStateProvider).canChangeStripe &&
@@ -168,32 +187,43 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
         return result;
       }
     }
-    if (mounted && (outcome.capReached || outcome.failures > 0)) {
+    if (mounted &&
+        (outcome.capReached ||
+            outcome.tooCheap.isNotEmpty ||
+            outcome.failures > 0)) {
+      final s = context.s;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.s.t(outcome.capReached
-              ? 'settings.requests.stripe_limit_reached'
-              : 'settings.requests.stripe_sync_failed')),
+          content: Text(outcome.capReached
+              ? s.t('settings.requests.stripe_limit_reached')
+              : outcome.tooCheap.isNotEmpty
+                  ? s.t('settings.requests.price_too_low', {
+                      'songs': _someOf(outcome.tooCheap),
+                    })
+                  : s.t('settings.requests.stripe_sync_failed')),
         ),
       );
     }
     return result;
   }
 
+  /// The first of [titles]: a message has little room.
+  static String _someOf(List<String> titles) =>
+      titles.length > 3 ? '${titles.take(3).join(', ')} …' : titles.join(', ');
+
   /// Best-effort copy to the fan page of the band of [app] — only when a relay
   /// jar exists to carry it. The band doc already holds the truth, so a failure
   /// costs a stale fan page, not data; the next save retries with the full
   /// config.
-  Future<void> _publish(AppState app, SongRequestSettings requests) async {
-    final jar = app.relayJar;
-    final secret = app.relaySecret;
-    if (jar == null || secret == null) return;
+  Future<void> _publish(AppState app, AccountDataRepository repo,
+      SongRequestSettings requests) async {
     try {
-      await _container.read(relayClientProvider).setJarRequests(
-            jar: jar,
-            secret: secret,
-            config: requestsConfigWire(requests, jarCurrency: jar.currency),
-          );
+      await _container.read(stripeKeyProvider.notifier).publishSongs(
+          repo, app.accountId, last: (
+        page: app.relayJar,
+        secret: app.relaySecret,
+        requests: requests,
+      ));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -217,22 +247,34 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       currency: currency,
       title: context.s.t('settings.requests.default_price_sheet_title'),
     );
-    if (picked == null || picked <= 0) return;
-    await _apply(requests.copyWith(defaultPriceMinor: picked));
+    if (picked == null) return;
+    final (:min, :max) = SuggestedAmounts.limits(currency);
+    if (picked < min || picked > max) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(amountRangeError(context, currency))));
+      return;
+    }
+    await _apply((now) => now.copyWith(defaultPriceMinor: picked),
+        shownIn: currency);
   }
 
-  Future<void> _toggleMethod(
-    SongRequestSettings requests,
-    TipMethod method,
-    bool ticked,
-  ) {
-    final methods = [
-      for (final m in requests.methods)
-        if (m != method.wire) m,
-      if (ticked) method.wire,
-    ];
-    return _apply(requests.copyWith(methods: methods));
-  }
+  Future<void> _toggleMethod(TipMethod method, bool ticked) =>
+      _apply((now) => now.copyWith(methods: [
+            for (final m in now.methods)
+              if (m != method.wire) m,
+            if (ticked) method.wire,
+          ]));
+
+  /// "Accept song requests". Switching them on is the artist's word that the
+  /// prices are right in the band's currency.
+  Future<void> _toggleRequests(bool on, String currency) => _apply(
+      (now) => now.copyWith(
+          enabled: on,
+          currency: on && !_container.read(appStateProvider).demo
+              ? currency
+              : null),
+      shownIn: currency);
 
   Future<void> _addSong(SongRequestSettings requests, String currency) async {
     if (!await _mayAddPrice(requests) || !mounted) return;
@@ -242,9 +284,12 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       defaultPriceMinor: requests.defaultPriceMinor,
     );
     if (entry == null) return;
-    // Re-read the cap against current state — the sheet was open a while.
-    if (requests.songs.length >= SongRequestSettings.maxSongs) return;
-    await _apply(requests.copyWith(songs: [...requests.songs, entry]));
+    await _apply(
+        // The sheet was open a while.
+        (now) => now.songs.length >= SongRequestSettings.maxSongs
+            ? now
+            : now.copyWith(songs: [...now.songs, entry]),
+        shownIn: currency);
   }
 
   Future<void> _editSong(
@@ -259,17 +304,24 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       defaultPriceMinor: requests.defaultPriceMinor,
     );
     if (edited == null) return;
-    await _apply(requests.copyWith(songs: [
-      for (final s in requests.songs)
-        if (s.id == song.id) edited else s,
-    ]));
+    await _apply(
+        (now) => now.copyWith(songs: [
+              for (final s in now.songs)
+                s.id == song.id
+                    ? s.copyWith(
+                        title: edited.title,
+                        artist: edited.artist,
+                        priceMinor: edited.priceMinor)
+                    : s,
+            ]),
+        shownIn: currency);
   }
 
-  Future<void> _deleteSong(SongRequestSettings requests, SongEntry song) =>
-      _apply(requests.copyWith(songs: [
-        for (final s in requests.songs)
-          if (s.id != song.id) s,
-      ]));
+  Future<void> _deleteSong(SongEntry song) =>
+      _apply((now) => now.copyWith(songs: [
+            for (final s in now.songs)
+              if (s.id != song.id) s,
+          ]));
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +331,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
         ref.watch(appStateProvider.select((state) => state.band.songRequests));
     final app = ref.watch(appStateProvider);
     final jar = app.relayJar;
-    final currency = jar?.currency ?? app.currency;
+    final currency = app.songCurrency;
 
     // Only what the jar actually offers appears here — a checkbox for a
     // method the fan page can't show would be a promise nobody keeps.
@@ -324,8 +376,8 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
                     title: s.t('settings.requests.enable'),
                     subtitle: s.t('settings.requests.enable_subtitle'),
                     trailing: Switch(
-                      value: requests.enabled,
-                      onChanged: (v) => _apply(requests.copyWith(enabled: v)),
+                      value: app.takesSongRequests,
+                      onChanged: (v) => _toggleRequests(v, currency),
                     ),
                   ),
                   LtRow(
@@ -393,7 +445,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
                         tooltip: s.t('settings.requests.delete_song'),
                         icon: Icon(Icons.delete_outline_rounded,
                             size: 20, color: c.danger),
-                        onPressed: () => _deleteSong(requests, song),
+                        onPressed: () => _deleteSong(song),
                       ),
                       onTap: () => _editSong(requests, song, currency),
                     ),
@@ -454,7 +506,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       trailing: Checkbox(
         value: eligible && requests.methods.contains(method.wire),
         onChanged: eligible
-            ? (v) => _toggleMethod(requests, method, v ?? false)
+            ? (v) => _toggleMethod(method, v ?? false)
             : null,
       ),
     );
@@ -548,6 +600,12 @@ class _SongEditorState extends State<_SongEditor> {
             () => _priceError = s.t('settings.requests.error_price_invalid'));
         return;
       }
+      // The tip page refuses such a price, and all songs with it.
+      if (SuggestedAmounts.parse(rawPrice, widget.currency) == null) {
+        setState(
+            () => _priceError = amountRangeError(context, widget.currency));
+        return;
+      }
     }
     final artist = widget.artistController.text.trim();
     Navigator.of(context).pop(SongEntry(
@@ -615,7 +673,7 @@ class _SongEditorState extends State<_SongEditor> {
               }),
               suffixText: widget.currency.toUpperCase(),
               errorText: _priceError,
-              errorMaxLines: 2,
+              errorMaxLines: 3,
             ),
             onChanged: (_) {
               if (_priceError != null) setState(() => _priceError = null);

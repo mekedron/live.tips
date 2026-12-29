@@ -81,24 +81,42 @@ export async function clearConnectionTraces(
 // ---------------------------------------------------------------------------
 // stripeDisconnect
 
+/** Null when the caller names no connection: an older app, a band that has not
+ * moved, whose id no device knows, or a device that knows of no connection. */
+function optionalConnectionId(data: Record<string, unknown>): string | null {
+  const connectionId = data["connectionId"] ?? null;
+  if (connectionId !== null && (typeof connectionId !== "string" || !isValidJarId(connectionId))) {
+    throw new HttpsError("invalid-argument", "connectionId is not a connection id");
+  }
+  return connectionId;
+}
+
 /**
- * {bandId} → the band has no connection any more, whichever kind it was.
- * `strandedEndpoints` names the webhook endpoint that is still registered at
- * Stripe; an app that removed it itself ignores that. Older apps also send
- * `deactivateLink`, which needs a key and does nothing here.
+ * {bandId, connectionId?} → the band has no connection any more, whichever kind
+ * it was. `strandedEndpoints` names the webhook endpoint that is still
+ * registered at Stripe; an app that removed it itself ignores that. Older apps
+ * also send `deactivateLink`, which needs a key and does nothing here.
+ *
+ * `connectionId` is the connection the artist disconnects. When the band has
+ * another one by now, nothing is touched: `aborted`, reason `replaced`.
  */
 export async function stripeDisconnectHandler(
   request: CallableRequest,
 ): Promise<{ ok: true; strandedEndpoints: string[] }> {
   const uid = requireUid(request);
-  const { bandId } = dataObject(request);
+  const data = dataObject(request);
+  const { bandId } = data;
   if (!isValidBandId(bandId)) throw new HttpsError("invalid-argument", "bandId is required");
+  const connectionId = optionalConnectionId(data);
 
   const firestore = db();
   // A revoked session must not tear down a connection the real owner still
   // relies on.
   await requireFreshSession(firestore, uid, request);
   const existing = await lookupConnection(uid, bandId);
+  if (connectionId !== null && existing !== null && existing.connectionId !== connectionId) {
+    throw new HttpsError("aborted", "this band was connected somewhere else just now", { reason: "replaced" });
+  }
   if (existing !== null) await stripeConnectionRef(firestore, existing.connectionId).delete();
   // The traces go last — a dangling pointer reads as not connected, so the
   // order can only ever fail safe — and they go even when nothing was

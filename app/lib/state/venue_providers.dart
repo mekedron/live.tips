@@ -8,6 +8,7 @@ import '../data/venue_boot.dart';
 import '../domain/device_kind.dart';
 import 'auth_providers.dart';
 import 'live_session_controller.dart';
+import 'new_flow.dart';
 import 'news.dart';
 import 'onboarding_draft.dart';
 import 'providers.dart';
@@ -101,6 +102,7 @@ class DeviceKindNotifier extends Notifier<DeviceKind?> {
     ref.read(onboardingDraftProvider.notifier).clear();
     ref.invalidate(appStateProvider);
     ref.invalidate(newsMarksProvider);
+    ref.invalidate(newFlowDeviceProvider);
   }
 }
 
@@ -208,16 +210,12 @@ class VenueSessionNotifier extends Notifier<VenueSession?> {
     // always needed (the secrets go while the cloud repository can still name
     // the bands; the session goes after). Two copies of that list is how the
     // two paths drifted apart in the first place.
-    final sessions = ref.read(accountSessionsProvider);
     if (ref.read(accountsDirectoryProvider).activeAccountId == uid) {
       await ref.read(signOutProvider)();
     }
     // A STRAY uid was never the active profile, so nothing here can name its
     // bands and no sign-out is owed it — the slot goes, and the broom sweeps
-    // what is left. Both lines are no-ops after a sign-out that ran, and a
-    // public device may not be left holding an account either way (sign-out
-    // stands down while another auth call is in flight).
-    if (sessions.isAlive(uid)) await sessions.remove(uid);
+    // what is left. It is a no-op after a sign-out that ran.
     await forgetCloudAccountOnDevice(ref, uid, const []);
   }
 }

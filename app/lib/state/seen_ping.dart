@@ -2,8 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local_store.dart';
+import '../data/relay/jar_claimer.dart';
 import '../data/relay/relay_client.dart';
+import '../data/repository/firestore_repository.dart';
 import '../domain/relay_jar.dart';
+import '../domain/suggested_amounts.dart';
+import '../domain/tip_jar.dart';
 import 'providers.dart';
 
 /// Tells the relay the artist is still around — at most once per 24 h per
@@ -28,9 +32,10 @@ class SeenPingService {
 
   /// Once per [gap], re-pushes the band's full profile to the relay. This is
   /// the keep-alive (the update resets the jar's 90-day timer server-side)
-  /// AND a self-heal: [stripeUrl] is re-sent every time, so a card link that
+  /// AND a self-heal: [stripeLink] is re-sent every time, so a card link that
   /// failed to sync when it was first created (or changed) repairs itself on
-  /// the next launch — no reprint, same link.
+  /// the next launch — no reprint, same link. The same goes for the
+  /// [suggestedAmounts] and for the currency of the link.
   ///
   /// Every failure is swallowed and leaves the timestamp untouched, so the
   /// next launch/resume simply retries. When the relay reports the jar is
@@ -44,7 +49,8 @@ class SeenPingService {
     required RelayJar jar,
     required String secret,
     required RelayClient client,
-    String? stripeUrl,
+    TipJar? stripeLink,
+    SuggestedAmounts? suggestedAmounts,
     Future<void> Function(RelayJar newJar, String newSecret, String oldTipUrl)?
         onRelinked,
     DateTime Function()? now,
@@ -57,7 +63,8 @@ class SeenPingService {
         secret: secret,
         artistName: jar.artistName,
         message: jar.message,
-        stripeUrl: stripeUrl,
+        stripeLink: stripeLink,
+        suggestedAmounts: () => suggestedAmounts,
       );
       await store.writeRelaySeenAt(accountId, nowMs);
     } on RelayApiException catch (e) {
@@ -66,8 +73,8 @@ class SeenPingService {
       // limit) must NEVER trigger a recreate, or a transient server rule
       // would silently churn everyone's links.
       if (onRelinked != null && (e.isNotFound || e.isAuthError)) {
-        await _relink(store, accountId, jar, client, stripeUrl, onRelinked,
-            nowMs);
+        await _relink(store, accountId, jar, client, stripeLink,
+            suggestedAmounts, onRelinked, nowMs);
       }
       // Otherwise swallow: retry on the next resume, timestamp untouched.
     } catch (_) {
@@ -80,7 +87,8 @@ class SeenPingService {
     String accountId,
     RelayJar jar,
     RelayClient client,
-    String? stripeUrl,
+    TipJar? stripeLink,
+    SuggestedAmounts? suggestedAmounts,
     Future<void> Function(RelayJar, String, String) onRelinked,
     int nowMs,
   ) async {
@@ -89,10 +97,11 @@ class SeenPingService {
         artistName: jar.artistName,
         message: jar.message,
         currency: jar.currency,
-        stripeUrl: stripeUrl,
+        stripeLink: stripeLink,
         revolutUsername: jar.revolutUsername,
         mobilepayBoxId: jar.mobilepayBoxId,
         monzoUsername: jar.monzoUsername,
+        suggestedAmounts: suggestedAmounts,
       );
       await onRelinked(created.jar, created.secret, jar.tipUrl);
       await store.writeRelaySeenAt(accountId, nowMs);
@@ -108,6 +117,11 @@ class SeenPingService {
 /// posters) never expires while the artist plays with another band. Uses the
 /// *stored* jars (not the demo substitute) so real jars stay alive even
 /// while playing with demo mode.
+///
+/// It also connects every page of the open account to its band as soon as the
+/// page is known here: when the app opens, when a page is created, when a
+/// profile has moved in. Until then the server queues the page's tips for an hour,
+/// and nothing in an account reads that queue.
 class RelayKeepalive extends ConsumerStatefulWidget {
   const RelayKeepalive({super.key, required this.child});
 
@@ -121,22 +135,88 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     with WidgetsBindingObserver {
   final _service = SeenPingService();
 
+  /// One per page of the open account, by band and jar. A claim that failed
+  /// for want of a network retries on its own.
+  final _claimers = <String, JarClaimer>{};
+
+  late final LocalStore _local;
+
   @override
   void initState() {
     super.initState();
+    // Told by the store, because a move resumed at boot runs outside the
+    // providers.
+    _local = ref.read(localStoreProvider);
+    _local.accountsRegistryChanges.addListener(_connectPages);
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _pingAll());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pingAll();
+      _connectPages();
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _local.accountsRegistryChanges.removeListener(_connectPages);
+    _dropClaimers();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _pingAll();
+    if (state != AppLifecycleState.resumed) return;
+    _pingAll();
+    // A refusal is not always for good: an overloaded server refuses too, and
+    // a phone can keep the app open for weeks.
+    _claimers.removeWhere((_, claimer) {
+      if (claimer.refused) claimer.dispose();
+      return claimer.refused;
+    });
+    for (final claimer in _claimers.values) {
+      claimer.reconnectNow();
+    }
+    _connectPages();
+  }
+
+  void _dropClaimers() {
+    for (final claimer in _claimers.values) {
+      claimer.dispose();
+    }
+    _claimers.clear();
+  }
+
+  bool _isOnThisDevice(String bandId) =>
+      _local.readAccountsRegistry()?.accounts.any((b) => b.id == bandId) ??
+      false;
+
+  Future<void> _connectPages() async {
+    if (!mounted) return;
+    // The repository, not the app state: it says whose bands these are, and
+    // exists only while that account is the one the relay client signs as.
+    final repo = ref.read(accountDataRepositoryProvider);
+    if (repo is! FirestoreRepository) return;
+    for (final band in repo.listBands()) {
+      // A profile still on this device is being moved into the account, or the
+      // move failed. The local profile cannot take a claimed page back, so the
+      // page is connected once the move is through.
+      if (_isOnThisDevice(band.id)) continue;
+      final jar = repo.readRelayJar(band.id);
+      if (jar == null) continue;
+      final page = '${band.id}/${jar.jarId}';
+      if (_claimers.containsKey(page)) continue;
+      final secret = await repo.readRelaySecret(band.id);
+      // The account can change during the read: its pages must never be
+      // claimed by the next one.
+      if (!mounted ||
+          !identical(repo, ref.read(accountDataRepositoryProvider))) {
+        return;
+      }
+      if (secret == null || _claimers.containsKey(page)) continue;
+      final claimer = ref.read(jarClaimerFactoryProvider)(
+          demo: false, jar: jar, secret: secret, bandId: band.id);
+      if (claimer != null) _claimers[page] = claimer..start();
+    }
   }
 
   Future<void> _pingAll() async {
@@ -163,7 +243,9 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
           jar: jar,
           secret: secret,
           client: client,
-          stripeUrl: store.readTipJar(account.id)?.url,
+          stripeLink: store.readTipJar(account.id),
+          suggestedAmounts:
+              store.readBandSettings(account.id).suggestedAmounts,
           onRelinked: (newJar, newSecret, oldUrl) async {
             // The replacement jar was born without the band's song-request
             // config — the profile createJar re-sends carries no requests
@@ -201,5 +283,14 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen(accountDataRepositoryProvider, (previous, next) {
+      _dropClaimers();
+      _connectPages();
+    });
+    ref.listen(repoRevisionProvider, (previous, next) => _connectPages());
+    ref.listen(appStateProvider.select((s) => s.relayJar?.jarId),
+        (previous, next) => _connectPages());
+    return widget.child;
+  }
 }

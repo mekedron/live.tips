@@ -1,8 +1,8 @@
 ---
 title: Politica de confidențialitate
 description: live.tips nu setează cookie-uri proprii, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
-updated: 2026-12-27
-updated_label: Ultima actualizare 27 decembrie 2026
+updated: 2026-12-28
+updated_label: Ultima actualizare 28 decembrie 2026
 ---
 
 live.tips este un borcan de bacșiș open-source pentru artiști. Este administrat de **Nikita Rabykin**,
@@ -175,13 +175,13 @@ altcuiva** — niciun alt cont nu îl poate citi, nici măcar ghicind adrese URL
 
 | Ce | De ce se află acolo |
 | --- | --- |
-| **Trupele** tale — nume, setările borcanului de bacșiș și ale metodelor de plată, textul afișului, obiectivele și **lista ta de cereri de melodii** | ca o trupă să existe pe fiecare dispozitiv pe care te autentifici |
+| **Trupele** tale — nume, țara în care primești banii, setările borcanului de bacșiș și ale metodelor de plată, textul afișului, obiectivele și **lista ta de cereri de melodii** | ca o trupă să existe pe fiecare dispozitiv pe care te autentifici |
 | **Starea conexiunii Stripe a fiecărei trupe** — test sau live, tipul și ultimele patru caractere ale cheii (`rk_live_…wxyz`), când ai conectat-o, id-ul nostru pentru conexiune, id-ul Stripe al webhookului și când a ajuns Stripe prima oară la noi | ca fiecare dispozitiv să poată arăta dacă bacșișurile cu cardul sunt conectate |
 | O **listă a bacșișurilor cu cardul stocate** — id-ul Stripe al fiecărui bacșiș, unde se află în istoricul tău și când l-am stocat, fără nume și fără mesaje | ca un bacșiș anunțat de două ori să fie stocat o singură dată |
 | **Setările aplicației**, inclusiv preferințele tale de notificare | ca un dispozitiv pe care îl adaugi să fie deja configurat |
 | **Înregistrările sesiunilor și istoricul bacșișurilor** — inclusiv **numele și mesajele pe care fanii le atașează bacșișurilor** și orice **melodie cerută de un fan** | pentru că exact acel istoric ai cerut să îl vezi pe celălalt dispozitiv |
 | **Sesiunea live** care se desfășoară chiar acum | ca un al doilea ecran să se poată alătura concertului din seara asta |
-| **Dispozitivele** tale — numele pe care fiecare și-l dă („iPhone-ul lui Nikita”), platforma și modelul lui, limba interfeței lui, dacă este un dispozitiv partajat al localului, pentru ce trupe ține o cheie Stripe și ultimele patru caractere ale acelei chei, când a fost văzut prima și ultima oară și (dacă ai activat notificările) un **token de push** | ca Setări → Securitate să le poată lista, ca aplicația să îți poată spune unde se află cheia ta, ca o notificare să ajungă la dispozitivul potrivit în limba potrivită și ca tu să poți revoca unul |
+| **Dispozitivele** tale — numele pe care fiecare și-l dă („iPhone-ul lui Nikita”), platforma și modelul lui, limba interfeței lui, dacă este un dispozitiv partajat al localului, pentru ce trupe ține o cheie Stripe și ultimele patru caractere ale acelei chei, dacă poate scana un cod, id-ul ultimului transfer al unei chei pe el, când a fost văzut prima și ultima oară și (dacă ai activat notificările) un **token de push** | ca Setări → Securitate să le poată lista, ca aplicația să îți poată spune unde se află cheia ta, ca să poată transfera cheia pe alt dispozitiv, ca o notificare să ajungă la dispozitivul potrivit în limba potrivită și ca tu să poți revoca unul |
 | Un mic **document de profil** — numele de cont pe care l-ai ales, furnizorul pe care l-ai folosit, ce versiune a termenilor ai acceptat, în ce limbă și când, precum și când ți-a arătat aplicația prima dată o modificare a lor | ca selectorul de conturi să îl poată eticheta și ca noi să putem ști ce termeni ți se aplică |
 | Un **flux de clopoțel** — o listă plafonată cu bacșișurile și cererile de melodii recente care au sosit cât timp nu rula niciun concert | ca să poți recupera ce ai ratat |
 
@@ -281,7 +281,7 @@ aproximativ 15 minute.
 
 Versiunile anterioare ale aplicației mutau pe serverul nostru cheia unui artist autentificat
 sau a unui invitat. Dacă ai conectat Stripe în acel fel, cele de mai jos se aplică până când
-faci trecerea:
+faci trecerea, cel târziu până la 15 ianuarie 2027:
 
 - **Cheia se află încă pe serverul nostru,** criptată la fel ca secretul de semnare. Niciun
   cont nu o poate citi înapoi, nici măcar al tău. Serverul nostru o poate decripta.
@@ -294,22 +294,20 @@ faci trecerea:
   un webhook, păstrăm și id-ul și secretul de semnare ale acestuia.
 - **Când îți citim bacșișurile, serverul nostru dă și peste celelalte plăți din contul tău
   Stripe.** Din ele nu stocăm nimic.
-- **O versiune anterioară a aplicației încă funcționează așa,** inclusiv pentru o cheie pe care
-  o conectezi în ea acum, atâta timp cât serverul nostru acceptă chei de la ea. Actualizează
-  aplicația ca să păstrezi o cheie nouă pe dispozitivul tău.
+- **Serverul nostru nu acceptă chei noi.** O versiune anterioară a aplicației nu mai poate
+  conecta nicio cheie. Reîncarcă pagina sau actualizează aplicația ca să conectezi Stripe; cheia
+  nouă rămâne atunci pe dispozitivul tău.
 
-**Cum se încheie.** Aplicația îți va cere să creezi o cheie nouă în Stripe, care apoi rămâne pe
-dispozitivul tău. Când îți cere asta, îți arată ultima zi în care o poți face. Termenul este de
-30 de zile și începe pentru toți în aceeași zi. **De îndată ce noua ta cheie este conectată,
-ștergem copia noastră a celei vechi.** Șterge cheia veche și din Stripe; aplicația îți arată
-care este.
+**Cum se încheie.** Aplicația îți va cere să creezi o cheie nouă în Stripe, care apoi rămâne
+pe dispozitivul tău. **Ultima zi pentru asta este 14 ianuarie 2027**, aceeași zi pentru
+toți. **De îndată ce noua ta cheie este conectată, ștergem copia noastră a celei vechi.**
+Șterge cheia veche și din Stripe; aplicația îți arată care este.
 
-**Dacă nu faci trecerea la timp, ștergem cheia stocată după acea zi.** Poate dura ceva timp
-după acea zi. Până când este ștearsă, cheia rămâne criptată și o folosim doar așa cum este
-descris mai sus. Fanii te pot plăti în continuare, dar este posibil ca bacșișurile cu cardul să
-nu mai sosească în aplicație până când conectezi o cheie nouă. Păstrăm înregistrarea linkurilor
-de bacșiș ale trupei, fără cheie, ca linkurile tale să fie recunoscute în continuare când
-revii.
+**Dacă nu faci trecerea la timp, ștergem cheia stocată pe 15 ianuarie 2027.** Până când este
+ștearsă, cheia rămâne criptată și o folosim doar așa cum este descris mai sus. Fanii te pot
+plăti în continuare, dar este posibil ca bacșișurile cu cardul să nu mai sosească în
+aplicație până când conectezi o cheie nouă. Păstrăm înregistrarea linkurilor de bacșiș ale
+trupei, fără cheie, ca linkurile tale să fie recunoscute în continuare când revii.
 
 #### Ce schimbă autentificarea
 
@@ -346,6 +344,12 @@ per dispozitiv, și numai după ce sistemul de operare al dispozitivului tău ac
 pentru un singur lucru: un bacșiș sau o cerere de melodie care sosește **cât timp nu rulezi niciun
 concert**, ca să afli de bacșișul pe care altfel l-ai fi ratat. Un bacșiș care sosește cât timp scena
 ta este live nu trimite nimic — deja îl urmărești.
+
+Există o singură excepție. Dacă serverul nostru încă păstrează cheia ta Stripe, îți trimitem
+și **un** memento, înainte de ultima zi în care poți crea o cheie nouă, care rămâne pe
+dispozitivul tău. Ajunge pe fiecare dispozitiv pe care ai activat notificările. Notăm în
+contul tău când l-am trimis, ca să nu îl primești de două ori. Nota este ștearsă odată cu
+contul tău.
 
 - Ca să livreze un push, **Firebase Cloud Messaging (FCM)** al Google are nevoie de un **token de
   push** pentru dispozitiv. Pe dispozitivele Apple, mesajul trece și prin Apple. Stocăm tokenul, și

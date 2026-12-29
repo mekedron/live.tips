@@ -83,6 +83,10 @@ abstract interface class AccountDataRepository {
   List<LiveSession> readSessionHistory(String accountId);
   Future<void> appendSessionToHistory(String accountId, LiveSession session);
   List<Tip> readRelayHistory(String accountId);
+
+  /// Brings the band's newest tips from outside sets to this device, so that
+  /// [readRelayHistory] has them without a connection too.
+  void keepNewestTips(String accountId);
   Future<void> appendRelayHistory(String accountId, List<Tip> tips);
 
   // --- Active session (crash recovery; device-local everywhere) ---
@@ -113,8 +117,9 @@ abstract interface class AccountDataRepository {
 
   // --- Whole-band lifecycle ---
 
-  /// Whether [accountId] holds anything worth keeping — a jar, a session,
-  /// tip history. Tri-state on purpose: `true` is "yes", `false` is
+  /// Whether [accountId] holds anything worth keeping — a jar, a session, tip
+  /// history, saved band settings (the songs live there), or the mark that it
+  /// once had a payment method. Tri-state on purpose: `true` is "yes", `false` is
   /// "CONFIRMED empty", and `null` is "nobody can say yet" — a cloud mirror
   /// that has not heard from the server cannot tell empty from not-loaded.
   /// Every caller of this method deletes on "empty", so a destructive
@@ -145,6 +150,9 @@ abstract interface class AccountDataRepository {
 
   // --- Device settings ---
   AppSettings readSettings();
+
+  /// [readSettings] returns [settings] from this call on. The future completes
+  /// when they are stored, for an account when the server has them.
   Future<void> saveSettings(AppSettings settings);
 }
 
@@ -263,6 +271,10 @@ class LocalStoreRepository implements AccountDataRepository {
   List<Tip> readRelayHistory(String accountId) =>
       _local.readRelayHistory(accountId);
 
+  /// They are never anywhere else.
+  @override
+  void keepNewestTips(String accountId) {}
+
   @override
   Future<void> appendRelayHistory(String accountId, List<Tip> tips) =>
       _local.appendRelayHistory(accountId, tips);
@@ -293,11 +305,20 @@ class LocalStoreRepository implements AccountDataRepository {
 
   @override
   Future<void> writeApiKey(String accountId, String key) =>
-      _secure.writeApiKey(accountId, key);
+      _secure.changeKeyWithoutAccount(accountId, key);
 
   @override
-  Future<void> deleteApiKey(String accountId) =>
-      _secure.deleteApiKey(accountId);
+  Future<void> deleteApiKey(String accountId) {
+    // The band has moved into an account meanwhile: this is no word about the
+    // account's key.
+    if (_registry?.contains(accountId) != true) {
+      return _secure.inTurn(accountId, () async {
+        await _secure.deleteLastKeyChange(accountId);
+        await _secure.deleteApiKey(accountId);
+      });
+    }
+    return _secure.changeKeyWithoutAccount(accountId, null);
+  }
 
   @override
   Future<String?> readRelaySecret(String accountId) =>

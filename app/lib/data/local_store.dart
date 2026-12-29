@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/app_account.dart';
@@ -8,6 +9,7 @@ import '../domain/app_settings.dart';
 import '../domain/band_account.dart';
 import '../domain/band_settings.dart';
 import '../domain/device_kind.dart';
+import '../domain/stage_look.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
@@ -16,6 +18,7 @@ import '../domain/pending_redirect.dart';
 import '../domain/relay_jar.dart';
 import '../domain/stripe_device_state.dart';
 import '../domain/stripe_leftovers.dart';
+import '../domain/stopped_set.dart';
 import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
 
@@ -106,6 +109,7 @@ class LocalStore {
   static const kBandSettingsBase = 'band_settings_v1';
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
+  static const kHadPaymentMethodBase = 'had_payment_method_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -143,6 +147,7 @@ class LocalStore {
     kBandSettingsBase,
     kTipsPresentedAtBase,
     kStripeDeviceStateBase,
+    kHadPaymentMethodBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -169,8 +174,16 @@ class LocalStore {
     }
   }
 
-  Future<void> saveAccountsRegistry(AccountsRegistry registry) =>
-      _setString(kAccounts, jsonEncode(registry.toJson()));
+  Future<void> saveAccountsRegistry(AccountsRegistry registry) async {
+    await _setString(kAccounts, jsonEncode(registry.toJson()));
+    _accountsRegistryChanges.value++;
+  }
+
+  final _accountsRegistryChanges = ValueNotifier<int>(0);
+
+  /// Fires after every write of the local registry — above all when a move
+  /// into an account has taken its profiles off this device.
+  Listenable get accountsRegistryChanges => _accountsRegistryChanges;
 
   // --- Accounts directory (device profiles: local + signed-in accounts) ---
 
@@ -382,6 +395,38 @@ class LocalStore {
     await _prefs.remove('${kActiveCloudBandBase}_$uid');
   }
 
+  // --- Sets that were stopped here and are not finished in the account ---
+  //
+  // One key per set: two tabs share this storage but not what they have read
+  // of it, and one list would let the second tab drop a set of the first.
+
+  static const _kStoppedSetBase = 'stopped_set_v1_';
+
+  static String _stoppedSetKey(String uid, String sessionId) =>
+      '$_kStoppedSetBase$uid/$sessionId';
+
+  /// Every stopped set on this device, the oldest start first.
+  List<StoppedSet> readStoppedSets() => [
+        for (final key in _prefs.getKeys())
+          if (key.startsWith(_kStoppedSetBase))
+            if (_readMap(key) case final json?) ?StoppedSet.fromJson(json),
+      ]..sort((a, b) => a.session.startedAt.compareTo(b.session.startedAt));
+
+  bool hasStoppedSet(String uid, String sessionId) =>
+      _prefs.containsKey(_stoppedSetKey(uid, sessionId));
+
+  Future<void> saveStoppedSet(StoppedSet set) => _setString(
+      _stoppedSetKey(set.uid, set.session.id), jsonEncode(set.toJson()));
+
+  Future<void> removeStoppedSet(String uid, String sessionId) =>
+      _prefs.remove(_stoppedSetKey(uid, sessionId));
+
+  Future<void> forgetStoppedSets(String uid) async {
+    for (final key in _prefs.getKeys().toList()) {
+      if (key.startsWith('$_kStoppedSetBase$uid/')) await _prefs.remove(key);
+    }
+  }
+
   // --- Pending local→cloud upload ---
   //
   // Set BEFORE the first byte of a local-bands upload leaves the device, so
@@ -458,6 +503,19 @@ class LocalStore {
       _prefs.setStringList('cloud_upload_offered_v2_$uid',
           {...readCloudUploadOfferedBands(uid), ...bandIds}.toList());
 
+  /// Whether a payment method was disconnected from this band. It stays until
+  /// the band is deleted, so a band that was in use never reads as unfinished.
+  bool readHadPaymentMethod(String accountId) =>
+      _owned(accountId) &&
+      _prefs.containsKey(accountKey(kHadPaymentMethodBase, accountId));
+
+  /// Written before the jar under [jarBase] goes: a crash between the two must
+  /// not leave the band without either.
+  Future<void> _noteHadPaymentMethod(String accountId, String jarBase) async {
+    if (!_prefs.containsKey(accountKey(jarBase, accountId))) return;
+    await _prefs.setBool(accountKey(kHadPaymentMethodBase, accountId), true);
+  }
+
   // --- Tip jar ---
 
   TipJar? readTipJar(String accountId) {
@@ -479,6 +537,7 @@ class LocalStore {
 
   Future<void> clearTipJar(String accountId) async {
     if (!_owned(accountId)) return;
+    await _noteHadPaymentMethod(accountId, kTipJarBase);
     await _prefs.remove(accountKey(kTipJarBase, accountId));
   }
 
@@ -503,6 +562,7 @@ class LocalStore {
 
   Future<void> clearRelayJar(String accountId) async {
     if (!_owned(accountId)) return;
+    await _noteHadPaymentMethod(accountId, kRelayJarBase);
     await _prefs.remove(accountKey(kRelayJarBase, accountId));
     await _prefs.remove(accountKey(kRelaySeenAtBase, accountId));
   }
@@ -619,6 +679,13 @@ class LocalStore {
           if (other != uid) ...readStripeKeyBands(other),
       };
 
+  /// Whether an account has band [bandId] of the profile without one, too, as
+  /// far as this device knows: an upload that was cut off leaves it with both.
+  bool accountHasToo(String bandId) =>
+      (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
+      readStripeKeyAccounts()
+          .any((uid) => readStripeKeyBands(uid).contains(bandId));
+
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
     final known = readStripeKeyBands(uid);
     if (known.contains(bandId)) return;
@@ -655,6 +722,12 @@ class LocalStore {
       return const [];
     }
   }
+
+  /// The tip links a disconnect switched off before it stopped.
+  Set<String> readOffTipLinks() => {
+        for (final kept in readStripeLeftovers())
+          if (kept.tipLinkOff) kept.id,
+      };
 
   Future<void> _saveStripeLeftovers(List<KeptLeftovers> all) => all.isEmpty
       ? _prefs.remove(_kStripeLeftovers)
@@ -755,18 +828,77 @@ class LocalStore {
 
   // --- Device settings ---
 
-  AppSettings readSettings() {
+  AppSettings readSettings() => _readSettingsAndLook().$1;
+
+  (AppSettings, StageLook) _readSettingsAndLook() {
+    const none = (AppSettings(), StageLook());
     final raw = _getString(_kSettings);
-    if (raw == null) return const AppSettings();
+    if (raw == null) return none;
     try {
-      return AppSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      return _settingsFromMap(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {
-      return const AppSettings();
+      return none;
     }
   }
 
-  Future<void> saveSettings(AppSettings settings) =>
-      _setString(_kSettings, jsonEncode(settings.toJson()));
+  static (AppSettings, StageLook) _settingsFromMap(Map<String, dynamic> json) {
+    final look = json['stageLook'] is Map
+        ? StageLook(Map<String, dynamic>.from(json['stageLook'] as Map))
+        : const StageLook();
+    return (AppSettings.fromJson(json, look: look), look);
+  }
+
+  static Map<String, dynamic> _settingsToMap(
+          AppSettings settings, StageLook look) =>
+      {
+        ...settings.toJson(),
+        if (look.json.isNotEmpty) 'stageLook': look.json,
+      };
+
+  Future<void> saveSettings(AppSettings settings) {
+    final (stored, storedLook) = _readSettingsAndLook();
+    final look = storedLook.pick(from: stored.stage, to: settings.stage);
+    return _setString(_kSettings, jsonEncode(_settingsToMap(settings, look)));
+  }
+
+  static const _kRailWidth = 'rail_width_v1';
+
+  /// The width of the QR panel on this device, see [StageSettings.railWidth].
+  /// Null until the device has one of its own.
+  double? readRailWidth() => double.tryParse(_getString(_kRailWidth) ?? '');
+
+  Future<void> saveRailWidth(double width) async {
+    await _setString(_kRailWidth, '$width');
+  }
+
+  static const _kHeldSettingsBase = 'settings_held_v1';
+
+  /// A settings change of the account [uid] that this device could not save
+  /// yet, see [HeldSettings].
+  HeldSettings? readHeldSettings(String uid) {
+    final json = _readMap('${_kHeldSettingsBase}_$uid');
+    try {
+      return json == null
+          ? null
+          : (
+              from: _settingsFromMap(json['from'] as Map<String, dynamic>).$1,
+              to: _settingsFromMap(json['to'] as Map<String, dynamic>).$1,
+            );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveHeldSettings(String uid, HeldSettings held) async {
+    Map<String, dynamic> map(AppSettings s) => _settingsToMap(
+        s, const StageLook().pick(from: null, to: s.stage));
+    await _setString('${_kHeldSettingsBase}_$uid',
+        jsonEncode({'from': map(held.from), 'to': map(held.to)}));
+  }
+
+  Future<void> clearHeldSettings(String uid) async {
+    await _prefs.remove('${_kHeldSettingsBase}_$uid');
+  }
 
   // --- Exchange rates (device-wide) ---
   //
@@ -938,6 +1070,17 @@ class LocalStore {
     await _prefs.remove(kDeviceKind);
   }
 
+  // --- The new flow (state/new_flow.dart) ---
+
+  /// Raw prefs, like the kind: `main` stores it before anything else runs.
+  static const kNewFlow = 'new_flow_v1';
+
+  bool readNewFlow() => _prefs.getBool(kNewFlow) ?? false;
+
+  Future<void> saveNewFlow() async {
+    await _prefs.setBool(kNewFlow, true);
+  }
+
   // --- Venue session (the shared tablet's current artist) ---
 
   static const _kVenueSession = 'venue_session_v1';
@@ -986,6 +1129,18 @@ class LocalStore {
       await _setString(_kAccountSessionSlots, jsonEncode(slots));
     }
   }
+
+  // --- Firebase apps whose stored copy still has to be deleted ---
+
+  static const _kUnclearedCopies = 'uncleared_copies_v1';
+
+  /// Null on a device that never deleted one, see
+  /// AccountSessions.clearLeftCopies.
+  List<String>? readUnclearedCopies() =>
+      _prefs.getStringList(_kUnclearedCopies);
+
+  Future<void> saveUnclearedCopies(List<String> appNames) =>
+      _prefs.setStringList(_kUnclearedCopies, appNames);
 
   Future<void> wipeAll() async {
     await _prefs.clear();

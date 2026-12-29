@@ -1,8 +1,8 @@
 ---
 title: Zásady ochrany osobních údajů
 description: live.tips nenastavuje žádné vlastní cookies, nemá žádné reklamy a žádné sledování napříč weby, jen základní statistiky návštěvnosti bez cookies, a funguje i úplně bez účtu. Pokud se rozhodnete přihlásit, tady je přesně to, co se ukládá, kde, kým a jak dlouho.
-updated: 2026-12-27
-updated_label: Naposledy aktualizováno 27. prosince 2026
+updated: 2026-12-28
+updated_label: Naposledy aktualizováno 28. prosince 2026
 ---
 
 live.tips je open-source kasička na spropitné pro umělce. Provozuje ji **Nikita Rabykin**,
@@ -174,13 +174,13 @@ nikomu jinému** — žádný jiný účet ho nepřečte, hádání URL v to po�
 
 | Co | Proč to tam je |
 | --- | --- |
-| Vaše **kapely** — jména, nastavení kasičky a platebních metod, text plakátu, cíle a váš **seznam žádostí o písničky** | aby kapela existovala na každém zařízení, kam se přihlásíte |
+| Vaše **kapely** — jména, země, ve které dostáváte výplaty, nastavení kasičky a platebních metod, text plakátu, cíle a váš **seznam žádostí o písničky** | aby kapela existovala na každém zařízení, kam se přihlásíte |
 | **Stav připojení každé kapely ke Stripe** — testovací, nebo ostré, druh a poslední čtyři znaky klíče (`rk_live_…wxyz`), kdy jste ho připojili, naše id připojení, id webhooku ve Stripe a kdy se nám Stripe poprvé ozval | aby každé zařízení mohlo ukázat, zda je spropitné kartou připojené |
 | **Seznam uložených spropitných kartou** — id každého spropitného ve Stripe, kde ve vaší historii je a kdy jsme ho uložili, bez jmen a bez vzkazů | aby se spropitné, které je nahlášeno dvakrát, uložilo jednou |
 | **Nastavení aplikace**, včetně vašich předvoleb oznámení | aby zařízení, které přidáte, bylo rovnou nastavené |
 | **Záznamy o vystoupeních a historie spropitného** — včetně **jmen a vzkazů, které fanoušci ke svému spropitnému připojí**, a **jakékoli písničky, o kterou fanoušek požádal** | protože přesně tuhle historii jste chtěli vidět na druhém zařízení |
 | **Živé vystoupení**, které právě běží | aby se druhá obrazovka mohla připojit k dnešnímu setu |
-| Vaše **zařízení** — jméno, které si každé z nich dá („Nikitův iPhone“), jeho platforma a model, jazyk jeho rozhraní, zda jde o sdílené zařízení podniku, pro které kapely drží klíč ke Stripe a poslední čtyři znaky toho klíče, kdy bylo poprvé a naposledy vidět, a (pokud jste zapnuli oznámení) **push token** | aby je Nastavení → Zabezpečení mohlo vypsat, aby vám aplikace mohla říct, kde váš klíč je, aby oznámení dorazilo na správné zařízení ve správném jazyce a abyste některé mohli odvolat |
+| Vaše **zařízení** — jméno, které si každé z nich dá („Nikitův iPhone“), jeho platforma a model, jazyk jeho rozhraní, zda jde o sdílené zařízení podniku, pro které kapely drží klíč ke Stripe a poslední čtyři znaky toho klíče, zda umí naskenovat kód, id posledního přesunu klíče na něj, kdy bylo poprvé a naposledy vidět, a (pokud jste zapnuli oznámení) **push token** | aby je Nastavení → Zabezpečení mohlo vypsat, aby vám aplikace mohla říct, kde váš klíč je, aby mohla klíč přesunout na jiné zařízení, aby oznámení dorazilo na správné zařízení ve správném jazyce a abyste některé mohli odvolat |
 | Malý **dokument profilu** — jméno účtu, které jste si zvolili, přes kterého poskytovatele jste se přihlásili, kterou verzi podmínek jste přijali, v jakém jazyce a kdy, a kdy vám aplikace poprvé ukázala jejich změnu | aby ho přepínač účtů uměl označit a abychom mohli určit, které podmínky pro vás platí |
 | **Kanál u zvonku** — omezený seznam nedávného spropitného a žádostí o písničky, které dorazily, když neběžel žádný set | abyste dohnali, co vám uteklo |
 
@@ -271,7 +271,8 @@ klíč má, jinak přibližně do 15 minut.
 #### Klíče ke Stripe, které stále uchováváme
 
 Dřívější verze aplikace přesouvaly klíč přihlášeného umělce nebo hosta na náš server. Pokud
-jste Stripe připojili takto, platí do doby, než přejdete na nový klíč, toto:
+jste Stripe připojili takto, platí do doby, než přejdete na nový klíč, nejdéle však
+do 15. ledna 2027, toto:
 
 - **Klíč je stále na našem serveru,** zašifrovaný stejně jako podpisové tajemství. Žádný účet
   ho nepřečte zpět, ani ten váš. Náš server ho dešifrovat může.
@@ -284,20 +285,20 @@ jste Stripe připojili takto, platí do doby, než přejdete na nový klíč, to
   podpisové tajemství.
 - **Když čteme vaše spropitné, narazí náš server i na ostatní platby na vašem účtu Stripe.**
   Nic z nich neukládáme.
-- **Dřívější verze aplikace takto funguje stále,** i pro klíč, který v ní připojíte teď, dokud
-  od ní náš server klíče přijímá. Aby nový klíč zůstal na vašem zařízení, aplikaci
-  aktualizujte.
+- **Náš server už nové klíče nepřijímá.** Dřívější verze aplikace už žádný klíč připojit nemůže.
+  Chcete-li připojit Stripe, načtěte stránku znovu nebo aktualizujte aplikaci; nový klíč pak
+  zůstane na vašem zařízení.
 
 **Jak to skončí.** Aplikace vás požádá, abyste si ve Stripe vytvořili nový klíč, který pak
-zůstane na vašem zařízení. Až to udělá, ukáže poslední den, kdy je to možné. Lhůta je 30 dní a
-všem začíná běžet ve stejný den. **Jakmile je váš nový klíč připojený, naši kopii toho starého
-smažeme.** Starý klíč smažte i ve Stripe; aplikace vám ukáže, který to je.
+zůstane na vašem zařízení. **Poslední den na to je 14. ledna 2027**, stejný den pro všechny.
+**Jakmile je váš nový klíč připojený, naši kopii toho starého smažeme.** Starý klíč smažte i
+ve Stripe; aplikace vám ukáže, který to je.
 
-**Pokud na nový klíč nepřejdete včas, po tomto dni uložený klíč smažeme.** Může to po tomto dni
-ještě nějakou dobu trvat. Dokud klíč není smazaný, zůstává zašifrovaný a používáme ho jen tak,
-jak je popsáno výše. Fanoušci vám mohou dál platit, ale spropitné kartou už do aplikace nemusí
-docházet, dokud nepřipojíte nový klíč. Záznam o odkazech na spropitné dané kapely si ponecháme,
-bez klíče, aby se vaše odkazy po vašem návratu stále poznaly.
+**Pokud na nový klíč nepřejdete včas, uložený klíč 15. ledna 2027 smažeme.** Dokud klíč není
+smazaný, zůstává zašifrovaný a používáme ho jen tak, jak je popsáno výše. Fanoušci vám mohou
+dál platit, ale spropitné kartou už do aplikace nemusí docházet, dokud nepřipojíte nový
+klíč. Záznam o odkazech na spropitné dané kapely si ponecháme, bez klíče, aby se vaše odkazy
+po vašem návratu stále poznaly.
 
 #### Co přihlášení mění
 
@@ -333,6 +334,12 @@ povolení. Existuje pro jedinou věc: spropitné nebo žádost o písničku, kte
 zrovna neběží žádný set**, abyste se dozvěděli o spropitném, které byste jinak minuli.
 Spropitné, které přijde, když je vaše pódium živé, neposílá nic — už se na něj stejně
 díváte.
+
+Je tu jedna výjimka. Pokud náš server stále uchovává váš klíč ke Stripe, pošleme vám také
+**jednu** připomínku, a to před posledním dnem, kdy si můžete vytvořit nový klíč, který
+zůstane na vašem zařízení. Přijde na každé zařízení, na kterém jste zapnuli oznámení. K
+vašemu účtu si poznamenáme, kdy jsme ji poslali, abyste ji nedostali dvakrát. Tato poznámka
+se smaže spolu s vaším účtem.
 
 - Aby se push doručila, potřebuje **Firebase Cloud Messaging (FCM)** od Googlu pro zařízení
   **push token**. Na zařízeních Apple prochází zpráva také přes Apple. Ten token a jazyk

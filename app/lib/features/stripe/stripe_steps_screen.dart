@@ -5,6 +5,7 @@ import '../../data/stripe/stripe_connector.dart';
 import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import 'stripe_connected_view.dart';
 import 'stripe_key_form.dart';
@@ -13,14 +14,13 @@ import 'stripe_widgets.dart';
 /// Create a key, paste it, see it work. Pops with true once the key is saved.
 Future<bool> openStripeSteps(
   BuildContext context, {
-  bool move = false,
   bool paste = false,
   String? oldKeyTail,
 }) async =>
     await Navigator.of(context).push(
       MaterialPageRoute<bool>(
         builder: (_) => StripeStepsScreen(
-            move: move, paste: paste, oldKeyTail: oldKeyTail),
+            paste: paste, oldKeyTail: oldKeyTail),
       ),
     ) ??
     false;
@@ -28,13 +28,9 @@ Future<bool> openStripeSteps(
 class StripeStepsScreen extends ConsumerStatefulWidget {
   const StripeStepsScreen({
     super.key,
-    this.move = false,
     this.paste = false,
     this.oldKeyTail,
   });
-
-  /// Opened to move a key off the server; only the title differs.
-  final bool move;
 
   /// Starts at the second step.
   final bool paste;
@@ -49,6 +45,19 @@ class StripeStepsScreen extends ConsumerStatefulWidget {
 class _StripeStepsScreenState extends ConsumerState<StripeStepsScreen> {
   late int _step = widget.paste ? 2 : 1;
   StripeConnected? _connected;
+  late final StripeKeyController _keys;
+
+  @override
+  void initState() {
+    super.initState();
+    _keys = ref.read(stripeKeyProvider.notifier)..keyPageOpened();
+  }
+
+  @override
+  void dispose() {
+    _keys.keyPageClosed();
+    super.dispose();
+  }
 
   void _onConnected(StripeConnectResult result, String key) {
     final tail = stripeKeyTail(key);
@@ -78,8 +87,7 @@ class _StripeStepsScreenState extends ConsumerState<StripeStepsScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: _Title(
-              s.t(widget.move ? 'stripe.steps.title' : 'stripe.card.button')),
+          title: _Title(s.t('onboarding.connect.title')),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 16),
@@ -103,7 +111,6 @@ class _StripeStepsScreenState extends ConsumerState<StripeStepsScreen> {
               )
             else if (_step == 1) ...[
               StripeCreateKeyCard(
-                title: s.t('stripe.create.title'),
                 lastStep: s.t('stripe.create.line3'),
                 webhook: webhook,
                 prominent: true,

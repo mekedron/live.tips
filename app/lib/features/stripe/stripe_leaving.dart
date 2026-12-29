@@ -3,13 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
 import '../../data/firebase/device_registry.dart';
 import '../../data/stripe/stripe_clean_up.dart';
 import '../../data/stripe/stripe_client.dart';
 import '../../domain/band_account.dart';
-import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
@@ -19,6 +17,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import 'stripe_clean_up_list.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_key_sheet.dart';
 import 'stripe_send_key_screen.dart';
@@ -285,11 +284,13 @@ Future<void> offerToReplaceStripeKeys(
 
 /// "Disconnect Stripe", from the question to what is left to do. True when the
 /// band is disconnected. Throws the app's Stripe exceptions with nothing
-/// changed. [onStart] is called when the work begins.
+/// changed. [onStart] is called when the work begins. [confirmed] when the
+/// artist has answered the first question before.
 Future<bool> disconnectStripeWithQuestions(
   BuildContext context,
   WidgetRef ref, {
   required VoidCallback onStart,
+  bool confirmed = false,
 }) async {
   if (ref.read(venueModeActiveProvider)) {
     await showStripeKeySheet(context, ref);
@@ -298,7 +299,8 @@ Future<bool> disconnectStripeWithQuestions(
   final app = ref.read(appStateProvider);
   final notifier = ref.read(appStateProvider.notifier);
   if (app.canChangeStripe) {
-    if (!await _confirmDisconnect(context) || !context.mounted) return false;
+    if (!confirmed && !await _confirmDisconnect(context)) return false;
+    if (!context.mounted) return false;
     onStart();
     try {
       return await _disconnect(context, ref, app.accountId);
@@ -315,11 +317,66 @@ Future<bool> disconnectStripeWithQuestions(
       notifier.stripeKeyRefused(app.keyInUse);
     }
   }
-  if (!await _confirmWithoutKey(context, ref) || !context.mounted) {
-    return false;
-  }
+  // With nothing left at Stripe, the key makes no difference.
+  final nothingStays = app.tipLinkOff &&
+      (await ref.read(stripeKeyProvider.notifier).cleanUpFor(app.accountId))
+          .all
+          .isEmpty;
+  if (!context.mounted) return false;
+  if (!nothingStays && !await _confirmWithoutKey(context, ref)) return false;
+  if (!context.mounted) return false;
   onStart();
   return _disconnect(context, ref, app.accountId);
+}
+
+/// On Home while a disconnect is not finished and the tip link is already off.
+/// The app goes on by itself when it can ([StripeKeyController.settleLeftovers]);
+/// this is for when it cannot.
+class StripeDisconnectCard extends ConsumerStatefulWidget {
+  const StripeDisconnectCard({super.key});
+
+  @override
+  ConsumerState<StripeDisconnectCard> createState() =>
+      _StripeDisconnectCardState();
+}
+
+class _StripeDisconnectCardState extends ConsumerState<StripeDisconnectCard> {
+  bool _busy = false;
+
+  Future<void> _finish() async {
+    // The card goes when it is done.
+    final messenger = ScaffoldMessenger.of(context);
+    final s = context.s;
+    void say(String key) => messenger
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(s.t(key))));
+    try {
+      final done = await disconnectStripeWithQuestions(context, ref,
+          confirmed: true, onStart: () => setState(() => _busy = true));
+      if (done) say('settings.stripe_key.disconnected_snack');
+    } catch (e) {
+      // This card stands as long as the link is off.
+      final off = e is StripeTipLinkOff ||
+          mounted && ref.read(appStateProvider).tipLinkOff;
+      say(off ? 'stripe.disconnect_link_off' : 'stripe.disconnect_failed');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return StripeNotice(
+      icon: Icons.link_off_rounded,
+      title: s.t('stripe.card_link_off.title'),
+      body: s.t('stripe.card_link_off.body'),
+      action: s.t('stripe.card_link_off.button'),
+      onAction: _busy ? null : _finish,
+      link: s.t('onboarding.connect.title'),
+      onLink: _busy ? null : () => openStripeSteps(context),
+    );
+  }
 }
 
 Future<bool> _disconnect(
@@ -327,9 +384,9 @@ Future<bool> _disconnect(
   final leftovers = ref.read(stripeLeftoversProvider.notifier);
   final kept = await ref.read(stripeKeyProvider.notifier).disconnect(bandId);
   if (kept == null) return true;
-  final read =
-      context.mounted && await showStripeLeftovers(context, [kept.left]);
-  await (read ? leftovers.read([kept]) : leftovers.release(kept));
+  final answered =
+      context.mounted && await askStripeCleanUp(context, ref, [kept]);
+  if (!answered) await leftovers.release(kept);
   return true;
 }
 
@@ -378,7 +435,11 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(s.t('stripe.warn.disc_body')),
-            StripeStaysRows(webhook: app.stripeConnection?.endpointId != null),
+            StripeStaysRows(
+              webhook: app.stripeConnection?.endpointId != null,
+              links: !app.tipLinkOff ||
+                  app.band.songRequests.stripeLinkTargets.isNotEmpty,
+            ),
             const SizedBox(height: 18),
             Consumer(builder: (context, ref, _) {
               final get = devicesToAskForKey(ref.watch(devicesProvider), app)
@@ -408,17 +469,18 @@ Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
   if (choice == _WithoutKey.anyway) return true;
   if (choice != null && context.mounted) {
     await (choice == _WithoutKey.get
-        ? openGetStripeKey(context, ref)
-        : openStripeSteps(context, move: app.stripeUnmoved));
+        ? openGetStripeKey(context, ref, toDisconnect: true)
+        : openStripeSteps(context));
   }
   return false;
 }
 
 /// What stays at Stripe, in the words of a dialog that asks before.
 class StripeStaysRows extends StatelessWidget {
-  const StripeStaysRows({super.key, required this.webhook});
+  const StripeStaysRows({super.key, required this.webhook, this.links = true});
 
   final bool webhook;
+  final bool links;
 
   @override
   Widget build(BuildContext context) {
@@ -429,7 +491,7 @@ class StripeStaysRows extends StatelessWidget {
       children: [
         for (final text in [
           if (webhook) s.t('stripe.warn.disc_hook'),
-          s.t('stripe.warn.disc_links'),
+          if (links) s.t('stripe.warn.disc_links'),
         ])
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -456,117 +518,6 @@ class StripeStaysRows extends StatelessWidget {
   }
 }
 
-/// 6e: what the artist has to remove in Stripe themselves. [deleted] after a
-/// profile or the account is gone. True when the artist closed it, false when
-/// something else did.
-Future<bool> showStripeLeftovers(
-    BuildContext context, List<StripeLeftovers> left,
-    {bool deleted = false}) async {
-  final hooks = [
-    for (final band in left)
-      if (band.webhook != null) band,
-  ];
-  final links = [
-    for (final band in left)
-      if (band.links) band,
-  ];
-  final read = await showDialog<bool>(
-    context: context,
-    // Nobody finds these addresses again after a tap beside the dialog.
-    barrierDismissible: false,
-    builder: (context) {
-      final c = context.lt;
-      final s = context.s;
-      final detail = TextStyle(
-        fontFamily: kFontBody,
-        fontSize: 12.5,
-        height: 1.4,
-        color: c.textSecondary,
-      );
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (popped, _) {
-          if (!popped) Navigator.of(context).pop(true);
-        },
-        child: AlertDialog(
-          constraints: const BoxConstraints(maxWidth: 440),
-          scrollable: true,
-          title: Text(s.t(deleted
-              ? 'stripe.warn.left_title_deleted'
-              : 'stripe.warn.left_title')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(s.t(hooks.isEmpty
-                  ? 'stripe.warn.left_body_links'
-                  : 'stripe.warn.left_body')),
-              if (hooks.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text(s.t('stripe.warn.left_hook'),
-                    style: outfitStyle(14, c.text, weight: FontWeight.w600)),
-                for (final (i, livemode) in {
-                  for (final band in hooks) band.livemode,
-                }.indexed) ...[
-                  if (i > 0) const SizedBox(height: 14),
-                  for (final band in hooks)
-                    if (band.livemode == livemode) ...[
-                      if (hooks.length > 1)
-                        Text(stripeBandName(s, band.bandName),
-                            style: detail.copyWith(color: c.text)),
-                      SelectableText(band.webhook!, style: detail),
-                    ],
-                  const SizedBox(height: 10),
-                  StripeDashboardButton(
-                    label: s.t('stripe.warn.left_open_hook'),
-                    url: webhooksDashboardUrl(livemode: livemode),
-                  ),
-                ],
-              ],
-              if (links.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text(s.t('stripe.warn.left_links'),
-                    style: outfitStyle(14, c.text, weight: FontWeight.w600)),
-                for (final (i, livemode) in {
-                  for (final band in links) band.livemode,
-                }.indexed) ...[
-                  if (i > 0) const SizedBox(height: 14),
-                  for (final band in links)
-                    if (band.livemode == livemode)
-                      Text(
-                        s.t(
-                            band.songs > 0
-                                ? 'stripe.warn.left_links_songs'
-                                : 'stripe.warn.left_links_sub',
-                            {
-                              'name': band.pageName ??
-                                  stripeBandName(s, band.bandName),
-                              'count': '${band.songs}',
-                            }),
-                        style: detail,
-                      ),
-                  const SizedBox(height: 10),
-                  StripeDashboardButton(
-                    label: s.t('stripe.warn.left_open_links'),
-                    url: paymentLinksDashboardUrl(livemode: livemode),
-                  ),
-                ],
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(s.t('settings.add_device.done')),
-            ),
-          ],
-        ),
-      );
-    },
-  );
-  return read ?? false;
-}
-
 /// The part of a delete dialog about bands this device cannot clean up at
 /// Stripe. Null when there are none.
 Widget? deleteStripeWarning(BuildContext context, List<StripeCleanUp> cleanUps) {
@@ -589,10 +540,11 @@ Widget? deleteStripeWarning(BuildContext context, List<StripeCleanUp> cleanUps) 
   );
 }
 
-/// Shows 6e after a deletion or a change of the Stripe account, above
-/// whichever screen the app lands on. Another account in the app closes
-/// everything above the first screen, this sheet included, so it comes back
-/// until the artist has closed it.
+/// Opens the list "Clean up in Stripe" by itself after a deletion or a change
+/// of the Stripe account, above whichever screen the app lands on. Another
+/// account in the app closes everything above the first screen, the list
+/// included, so it comes back until the artist has closed it. From then on only
+/// [StripeCleanUpCard] opens it.
 class StripeLeftoversHost extends ConsumerStatefulWidget {
   const StripeLeftoversHost({super.key, required this.child});
 
@@ -647,31 +599,28 @@ class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost>
     if (_open) return;
     _open = true;
     while (mounted) {
-      final left = ref.read(stripeLeftoversProvider);
-      if (left.isEmpty) break;
-      final read = await showStripeLeftovers(
-          context, [for (final kept in left) kept.left],
-          deleted: true);
-      if (read && mounted) {
-        await ref.read(stripeLeftoversProvider.notifier).read(left);
-      }
-      if (!mounted) return;
+      final left = stillToCleanUp(ref.read(stripeLeftoversProvider),
+          stripeInUse(ref.read(accountDataRepositoryProvider)));
+      if (left.every((kept) => kept.later)) break;
+      await askStripeCleanUp(context, ref, left, deleted: true);
     }
     _open = false;
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(stripeLeftoversProvider, (_, left) {
-      if (left.isNotEmpty) unawaited(_show());
-    });
+    ref.listen(stripeLeftoversProvider, (_, _) => unawaited(_show()));
     ref.listen(authControllerProvider.select((auth) => auth.user?.uid),
         (_, _) => _look());
     ref.listen(accountClosingProvider,
         (_, _) => unwindToRoot(Navigator.of(context)));
     ref.listen(accountGoneProvider, (_, _) => _tellAccountGone());
     // What the server did after a lost answer arrives like any other change.
-    ref.listen(repoRevisionProvider, (_, _) => _settle());
+    ref.listen(repoRevisionProvider, (_, _) {
+      _settle();
+      // A list waits for what the bands use, see [stillToCleanUp].
+      if (ref.read(stripeLeftoversProvider).isNotEmpty) unawaited(_show());
+    });
     return widget.child;
   }
 }

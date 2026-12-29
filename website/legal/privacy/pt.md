@@ -1,8 +1,8 @@
 ---
 title: Política de Privacidade
 description: O live.tips não instala cookies próprios, não tem publicidade nem rastreio entre sites, apenas estatísticas de visitas básicas e sem cookies, e funciona sem conta nenhuma. Se optar por iniciar sessão, aqui fica exatamente o que é guardado, onde, por quem e durante quanto tempo.
-updated: 2026-12-27
-updated_label: Última atualização em 27 de dezembro de 2026
+updated: 2026-12-28
+updated_label: Última atualização em 28 de dezembro de 2026
 ---
 
 O live.tips é um frasco de gorjetas open source para artistas. É gerido por **Nikita Rabykin**,
@@ -182,13 +182,13 @@ incluída. Lá dentro:
 
 | O quê | Porque está lá |
 | --- | --- |
-| As suas **bandas** — nomes, definições do frasco de gorjetas e dos métodos de pagamento, texto do cartaz, metas, e a sua **lista de pedidos de música** | para que uma banda exista em todos os dispositivos em que iniciar sessão |
+| As suas **bandas** — nomes, o país onde recebe os pagamentos, definições do frasco de gorjetas e dos métodos de pagamento, texto do cartaz, metas, e a sua **lista de pedidos de música** | para que uma banda exista em todos os dispositivos em que iniciar sessão |
 | O **estado da ligação à Stripe de cada banda** — modo de teste ou real, o tipo e os quatro últimos caracteres da chave (`rk_live_…wxyz`), quando fez a ligação, o nosso id da ligação, o id da Stripe para o webhook e quando a Stripe nos contactou pela primeira vez | para que todos os dispositivos possam mostrar se as gorjetas por cartão estão ligadas |
 | Uma **lista das gorjetas por cartão guardadas** — o id da Stripe de cada gorjeta, em que ponto do seu histórico está e quando a guardámos, sem nomes e sem mensagens | para que uma gorjeta comunicada duas vezes seja guardada uma só vez |
 | As **definições da app**, incluindo as suas preferências de notificações | para que um dispositivo que acrescente já esteja configurado |
 | Os **registos de sessões e o histórico de gorjetas** — incluindo **os nomes e as mensagens que os fãs juntam às suas gorjetas**, e qualquer **música que um fã tenha pedido** | porque esse histórico é exatamente aquilo que pediu para ver no outro dispositivo |
 | A **sessão ao vivo** que está a decorrer neste momento | para que um segundo ecrã possa juntar-se ao concerto de hoje |
-| Os seus **dispositivos** — o nome que cada um se dá a si próprio («iPhone do Nikita»), a sua plataforma e modelo, o seu idioma de interface, se é um dispositivo partilhado do local, para que bandas tem uma chave Stripe e os quatro últimos caracteres dessa chave, quando foi visto pela primeira e pela última vez, e (se ativou as notificações) um **token push** | para que Definições → Segurança os possa listar, para que a app lhe possa dizer onde está a sua chave, para que uma notificação chegue ao dispositivo certo no idioma certo, e para que possa revogar um |
+| Os seus **dispositivos** — o nome que cada um se dá a si próprio («iPhone do Nikita»), a sua plataforma e modelo, o seu idioma de interface, se é um dispositivo partilhado do local, para que bandas tem uma chave Stripe e os quatro últimos caracteres dessa chave, se consegue ler um código, o id da última transferência de uma chave para ele, quando foi visto pela primeira e pela última vez, e (se ativou as notificações) um **token push** | para que Definições → Segurança os possa listar, para que a app lhe possa dizer onde está a sua chave, para que possa transferir a chave para outro dispositivo, para que uma notificação chegue ao dispositivo certo no idioma certo, e para que possa revogar um |
 | Um pequeno **documento de perfil** — o nome de conta que escolheu, qual o fornecedor que usou, que versão dos termos aceitou, em que idioma e quando, e quando a app lhe mostrou pela primeira vez uma alteração a esses termos | para que o seletor de contas o possa identificar, e para que possamos saber que termos se aplicam a si |
 | Um **feed do sino** — uma lista limitada das gorjetas e pedidos de música recentes que chegaram enquanto não estava a decorrer nenhum concerto | para que possa pôr-se a par do que perdeu |
 
@@ -282,7 +282,8 @@ registo é apagado quando o outro dispositivo tem a chave; caso contrário, no p
 #### Chaves Stripe que ainda guardamos
 
 As versões anteriores da app passavam para o nosso servidor a chave de um artista com sessão
-iniciada ou de um convidado. Se ligou a Stripe dessa forma, isto aplica-se até fazer a mudança:
+iniciada ou de um convidado. Se ligou a Stripe dessa forma, isto aplica-se até fazer a
+mudança, e no máximo até 15 de janeiro de 2027:
 
 - **A chave continua no nosso servidor,** cifrada da mesma forma que o segredo de assinatura.
   Nenhuma conta a consegue voltar a ler, nem sequer a sua. O nosso servidor consegue
@@ -295,21 +296,20 @@ iniciada ou de um convidado. Se ligou a Stripe dessa forma, isto aplica-se até 
   o id e o segredo de assinatura desse webhook.
 - **Quando lemos as suas gorjetas, o nosso servidor encontra também os outros pagamentos da sua
   conta Stripe.** Não guardamos nada deles.
-- **Uma versão anterior da app continua a funcionar assim,** também para uma chave que ligue
-  nela agora, enquanto o nosso servidor aceitar chaves vindas dela. Atualize a app para que uma
-  chave nova fique no seu dispositivo.
+- **O nosso servidor não aceita chaves novas.** Uma versão anterior da app já não consegue ligar
+  nenhuma. Recarregue a página ou atualize a app para ligar o Stripe; a chave nova fica então no
+  seu dispositivo.
 
 **Como termina.** A app vai pedir-lhe que crie uma chave nova na Stripe, que passa então a
-ficar no seu dispositivo. Quando lho pedir, mostra o último dia para isso. O prazo é de 30
-dias, e começa para todos no mesmo dia. **Assim que a sua chave nova estiver ligada, apagamos a
-nossa cópia da antiga.** Apague também a chave antiga na Stripe; a app mostra-lhe qual é.
+ficar no seu dispositivo. **O último dia para isso é 14 de janeiro de 2027**, o mesmo dia
+para todos. **Assim que a sua chave nova estiver ligada, apagamos a nossa cópia da antiga.**
+Apague também a chave antiga na Stripe; a app mostra-lhe qual é.
 
-**Se não fizer a mudança a tempo, apagamos a chave guardada depois desse dia.** Isto pode
-demorar algum tempo depois desse dia. Até ser apagada, a chave continua cifrada, e usamo-la
-apenas como descrito acima. Os fãs continuam a poder pagar-lhe, mas as gorjetas por cartão
-podem deixar de chegar à app até ligar uma chave nova. Conservamos o registo dos links de
-gorjetas da banda, sem a chave, para que os seus links continuem a ser reconhecidos quando
-voltar.
+**Se não fizer a mudança a tempo, apagamos a chave guardada a 15 de janeiro de 2027.** Até
+ser apagada, a chave continua cifrada, e usamo-la apenas como descrito acima. Os fãs
+continuam a poder pagar-lhe, mas as gorjetas por cartão podem deixar de chegar à app até
+ligar uma chave nova. Conservamos o registo dos links de gorjetas da banda, sem a chave,
+para que os seus links continuem a ser reconhecidos quando voltar.
 
 #### O que muda ao iniciar sessão
 
@@ -349,6 +349,11 @@ permissão. Existe para uma só coisa: uma gorjeta ou um pedido de música que c
 não está a decorrer um concerto**, para que fique a saber da gorjeta que de outra forma teria
 perdido. Uma gorjeta que chega enquanto o seu palco está ao vivo não envia nada — já a está a
 ver.
+
+Há uma exceção. Se o nosso servidor ainda guardar a sua chave Stripe, enviamos-lhe também
+**um** lembrete, antes do último dia para criar uma chave nova que fica no seu dispositivo.
+Chega a cada dispositivo em que ativou as notificações. Anotamos na sua conta quando o
+enviámos, para que não o receba duas vezes. A anotação é apagada com a sua conta.
 
 - Para entregar uma notificação push, o **Firebase Cloud Messaging (FCM)** da Google precisa
   de um **token push** do dispositivo. Nos dispositivos Apple, a mensagem passa também pela Apple.

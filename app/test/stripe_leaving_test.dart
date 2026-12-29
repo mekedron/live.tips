@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:http/testing.dart';
 import 'package:live_tips/core/stripe_onboarding.dart';
 import 'package:live_tips/core/theme.dart';
@@ -32,6 +33,7 @@ import 'package:live_tips/features/settings/security_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_connected_view.dart';
 import 'package:live_tips/features/stripe/stripe_key_sheet.dart';
+import 'package:live_tips/features/stripe/stripe_clean_up_list.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/features/stripe/stripe_widgets.dart';
@@ -165,13 +167,13 @@ void main() {
         'the account changes', (tester) async {
       final (w, tablet) =
           await moved(tester, withKey: false, account: _Account());
-      final id = tablet.app.stripeConnection!.connectionId;
+      final url = stripeWebhookUrl(tablet.app.stripeConnection!.connectionId!);
       await open(tester, tablet, const SecurityScreen());
       await deleteAccount(tester);
 
       expect(find.byType(SecurityScreen), findsNothing);
       expect(find.text('Clean up in Stripe'), findsOneWidget);
-      expect(find.text('https://tip.live.tips/stripe/webhook/$id'),
+      expect(find.text('In Stripe: https://tip.live.tips/…${url.substring(url.length - 8)}'),
           findsOneWidget);
 
       // Whatever closes everything above the first screen once more.
@@ -180,7 +182,7 @@ void main() {
       await settle(tester);
       expect(find.text('Clean up in Stripe'), findsOneWidget);
 
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       expect(find.text('Clean up in Stripe'), findsNothing);
       expect(w.stripe.endpoints, hasLength(1));
@@ -486,11 +488,11 @@ void main() {
 
     testWidgets('offers a change of the account only with a working key',
         (tester) async {
-      const change = 'Paste a new key to move accounts';
+      const change = 'To use another account or a new key';
       for (final withKey in [true, false]) {
         final (_, device) = await moved(tester, withKey: withKey);
         await open(tester, device, const StripeKeyScreen());
-        expect(find.textContaining('Card tips settle straight'), findsOneWidget);
+        expect(find.textContaining('Card tips go straight'), findsOneWidget);
         expect(find.textContaining(change),
             withKey ? findsOneWidget : findsNothing);
         await tester.pumpWidget(const SizedBox());
@@ -553,6 +555,59 @@ void main() {
         expect(find.byType(StripeKeyScreen), findsNothing);
       }
     });
+
+    testWidgets('a refused disconnect does not say that the tip link is off '
+        'when it is on again', (tester) async {
+      final (w, phone) = await moved(tester, withKey: true);
+      Future<void> disconnect() async {
+        await tester.tap(find.byType(LtDangerButton));
+        await settle(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Disconnect'));
+        await settle(tester);
+      }
+
+      await open(tester, phone, const StripeKeyScreen());
+      // A first try leaves it off, and the page says so.
+      w.liveTips.unreachable = 'stripeDisconnect';
+      await disconnect();
+      expect(find.textContaining('already switched off'), findsOneWidget);
+
+      w.liveTips
+        ..unreachable = null
+        ..before = (name) async {
+          if (name != 'stripeDisconnect') return;
+          await w
+              .bandDoc()
+              .update({'stripeConnection.connectionId': 'conn_new'});
+        };
+      await disconnect();
+      expect(w.stripe.links.values.single['active'], isTrue);
+      expect(find.text('Stripe was not disconnected. Check the network, then '
+          'try again.'), findsOneWidget);
+      expect(find.textContaining('already switched off'), findsNothing);
+      expect(phone.app.tipLinkOff, isFalse);
+    });
+
+    testWidgets('a disconnect that comes too late, because another device has '
+        'connected the band again, does not say "disconnected"',
+        (tester) async {
+      final (w, phone) = await moved(tester, withKey: false);
+      await open(tester, phone, const StripeKeyScreen());
+      w.liveTips.before = (name) async {
+        if (name != 'stripeDisconnect') return;
+        await w.bandDoc().update({'stripeConnection.connectionId': 'conn_new'});
+      };
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect anyway'));
+      await settle(tester);
+      expect(find.textContaining('Stripe was not disconnected'),
+          findsOneWidget);
+      expect(find.text('Stripe disconnected'), findsNothing);
+      expect(find.byType(StripeKeyScreen), findsOneWidget);
+      expect(phone.app.hasStripe, isTrue);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+    });
   });
 
   group('"Clean up in Stripe" is kept', () {
@@ -566,7 +621,7 @@ void main() {
       await open(tester, phone, const StripeKeyScreen());
       await tester.enterText(find.byType(TextField), other);
       await tester.pump();
-      await tester.tap(find.text('Verify & update'));
+      await tester.tap(find.text('Use this key'));
       await settle(tester);
       return (w, phone);
     }
@@ -605,7 +660,7 @@ void main() {
       expect(cleanUp, findsOneWidget);
       again = await restart(tester, w, again);
       expect(cleanUp, findsOneWidget);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       expect(cleanUp, findsNothing);
       await restart(tester, w, again);
@@ -620,20 +675,23 @@ void main() {
       var again = await restart(tester, w, tablet);
       again = await restart(tester, w, again);
       expect(cleanUp, findsOneWidget);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       await restart(tester, w, again);
       expect(cleanUp, findsNothing);
     });
 
-    testWidgets('after deleting the account: the next start shows it once',
+    testWidgets('after deleting the account until everything is done',
         (tester) async {
       final (w, tablet) =
           await moved(tester, withKey: false, account: _Account());
       await open(tester, tablet, const SecurityScreen());
       await deleteAccount(tester);
-      final again = await restart(tester, w, tablet);
+      var again = await restart(tester, w, tablet);
+      again = await restart(tester, w, again);
       expect(cleanUp, findsOneWidget);
+      await tester.tap(find.text('Everything is done'));
+      await settle(tester);
       await restart(tester, w, again);
       expect(cleanUp, findsNothing);
     });
@@ -650,7 +708,7 @@ void main() {
 
       final again = await restart(tester, w, tablet);
       expect(cleanUp, findsOneWidget);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       expect(again.local.readStripeLeftovers(), isEmpty);
     });
@@ -707,6 +765,120 @@ void main() {
     });
   });
 
+  group('the band went to another Stripe account, and this device did not hear '
+      'of it:', () {
+    /// The phone has the key of account A. Another device took the band to
+    /// account B, and the phone's own look at it failed.
+    Future<(StripeWorld, StripeDevice)> oldKey(WidgetTester tester,
+        {_Account? account}) async {
+      final (w, phone) = await moved(tester, withKey: true, account: account);
+      w.stripe.allow(other, account: 'B');
+      await tester.runAsync(() async {
+        w.stripe.onRequest = (_) async {
+          if (w.stripe.requests.last.key == key) {
+            throw ClientException('offline');
+          }
+        };
+        final laptop = await w.device(id: 'laptop');
+        await laptop.stripe
+            .connect(other, draft: StripeDevice.draft, changeAccount: true);
+        await pumpEventQueue();
+        w.stripe
+          ..onRequest = null
+          ..requests.clear();
+      });
+      expect(phone.app.stripeKeyTrouble, isNull);
+      expect(await phone.key, key);
+      return (w, phone);
+    }
+
+    final disconnected = find.text('Stripe is disconnected');
+
+    /// The artist is told what stays in account B, where all of it still is.
+    void expectTold(StripeWorld w, String link, {Finder? title}) {
+      expect(title ?? cleanUp, findsOneWidget);
+      expect(find.text('Tips — Neon Foxes'), findsOneWidget);
+      expect(find.textContaining('In Stripe: https://tip.live.tips/…'),
+          findsOneWidget);
+      expect(w.stripe.links[link]!['active'], isTrue);
+      expect(w.stripe.writes.where((r) => r.method == 'DELETE'), isEmpty,
+          reason: 'nothing of it is in account A');
+    }
+
+    testWidgets('disconnecting says what stays', (tester) async {
+      final (w, phone) = await oldKey(tester);
+      final link = phone.app.tipJar!.paymentLinkId;
+      await open(tester, phone, const StripeKeyScreen());
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect').last);
+      await settle(tester);
+      expect(phone.app.hasStripe, isFalse);
+      expect((await w.bandData()).keys, isNot(contains('tipJar')));
+      expectTold(w, link, title: disconnected);
+    });
+
+    testWidgets('a disconnect whose answer was lost says it, too',
+        (tester) async {
+      final (w, phone) = await oldKey(tester);
+      final link = phone.app.tipJar!.paymentLinkId;
+      w.liveTips.losesAnswerOf = 'stripeDisconnect';
+      await open(tester, phone, const StripeKeyScreen());
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect').last);
+      await settle(tester);
+      expect((await w.bandData()).keys, isNot(contains('tipJar')));
+      expectTold(w, link);
+    });
+
+    testWidgets('deleting the profile says what stays', (tester) async {
+      final (w, phone) = await oldKey(tester);
+      final link = phone.app.tipJar!.paymentLinkId;
+      await open(tester, phone, const AccountDetailsScreen());
+      await deleteProfile(tester);
+      expect((await w.bandDoc().get()).exists, isFalse);
+      expectTold(w, link);
+    });
+
+    testWidgets('deleting the account says what stays', (tester) async {
+      final (w, phone) = await oldKey(tester, account: _Account());
+      final link = phone.app.tipJar!.paymentLinkId;
+      await open(tester, phone, const SecurityScreen());
+      await deleteAccount(tester);
+      expectTold(w, link);
+    });
+
+    testWidgets('a tip link that Stripe does not have any more is no obstacle '
+        'to disconnecting', (tester) async {
+      final (w, phone) = await moved(tester, withKey: true);
+      w.stripe.links.clear();
+      await open(tester, phone, const StripeKeyScreen());
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect').last);
+      await settle(tester);
+      expect(phone.app.hasStripe, isFalse);
+      expect((await w.bandData()).keys, isNot(contains('tipJar')));
+      expect(await phone.key, isNull);
+      expect(disconnected, findsOneWidget);
+    });
+
+    testWidgets('an old key that may not change links says the same',
+        (tester) async {
+      final (w, phone) = await oldKey(tester);
+      final link = phone.app.tipJar!.paymentLinkId;
+      w.stripe.allow(key, denied: {'payment_links:write'});
+      await open(tester, phone, const StripeKeyScreen());
+      await tester.tap(find.byType(LtDangerButton));
+      await settle(tester);
+      await tester.tap(find.text('Disconnect').last);
+      await settle(tester);
+      expect(phone.app.hasStripe, isFalse);
+      expectTold(w, link, title: disconnected);
+    });
+  });
+
   group('when the answer never comes', () {
     /// Everything of the account's bands is gone at the server.
     Future<void> erase(WidgetTester tester, StripeWorld w) =>
@@ -740,9 +912,9 @@ void main() {
         return;
       }
       expect(find.text('Tips — Neon Foxes'), findsOneWidget);
-      expect(find.textContaining('https://tip.live.tips/stripe/webhook/'),
+      expect(find.textContaining('In Stripe: https://tip.live.tips/…'),
           findsOneWidget);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.text('Everything is done'));
       await settle(tester);
       expect(cleanUp, findsNothing);
       expect(device.local.readStripeLeftovers(), isEmpty);
@@ -1188,7 +1360,7 @@ void main() {
         expect(w.stripe.links['plink_new']!['active'], !withKey);
         expect(await device.key, isNull);
         expect(cleanUp, withKey ? findsNothing : findsOneWidget);
-        expect(find.textContaining('/conn_new'),
+        expect(find.textContaining('…conn_new'),
             withKey ? findsNothing : findsOneWidget);
       });
 
@@ -1204,7 +1376,7 @@ void main() {
         expect(known(), isTrue);
         expect(cleanUp, findsOneWidget);
         expect(linkWorks(w), isTrue);
-        await tester.tap(find.text('Done'));
+        await tester.tap(find.text('Everything is done'));
         await settle(tester);
         expect(again.local.readStripeLeftovers(), isEmpty);
         // Now the server says that the account is gone.
@@ -1308,7 +1480,7 @@ void main() {
       });
       await settle(tester);
       expect(cleanUp, findsOneWidget);
-      expect(find.textContaining('/conn_new'), findsOneWidget);
+      expect(find.textContaining('…conn_new'), findsOneWidget);
       expect(gone, findsNothing);
     });
 
@@ -1610,6 +1782,7 @@ void main() {
       expect(phone.app.accountId, StripeWorld.band);
       final before = await w.bandData('acc_two');
       final tipLink = phone.app.tipJar!.paymentLinkId;
+      final connectionId = phone.app.stripeConnection!.connectionId;
 
       final Future<KeptLeftovers?> done;
       if (at == 'the queue') {
@@ -1654,7 +1827,7 @@ void main() {
           (before['stripeConnection'] as Map)['connectionId']);
       expect(w.stripe.links['plink_song_b']!['active'], isTrue);
       expect(w.liveTips.argsOf('stripeDisconnect'),
-          [{'bandId': StripeWorld.band}]);
+          [{'bandId': StripeWorld.band, 'connectionId': connectionId}]);
 
       // And the band of the question is through with it.
       expect(await phone.key, isNull);
@@ -1662,9 +1835,16 @@ void main() {
       expect(one.keys, isNot(contains('tipJar')));
       expect(one.keys, isNot(contains('stripeConnection')));
       expect(jsonEncode(one['bandSettings']), isNot(contains('paymentLinkId')));
-      // Its card button goes from its own fan page.
-      expect([for (final call in pages.calls) call.args['jarId']],
-          ['jar_${StripeWorld.band}']);
+      // Its card button and its song links go from its own fan page.
+      expect([
+        for (final call in pages.calls) (call.name, call.args['jarId']),
+      ], [
+        // The tip link goes, then the songs lose theirs.
+        ('updateJarProfile', 'jar_${StripeWorld.band}'),
+        ('updateJarProfile', 'jar_${StripeWorld.band}'),
+        ('setJarRequests', 'jar_${StripeWorld.band}'),
+      ]);
+      expect(jsonEncode(pages.calls.last.args), isNot(contains('stripeUrl')));
       expect(w.stripe.links[tipLink]!['active'], isFalse);
       expect(w.stripe.links['plink_song_a']!['active'], isFalse);
     });
@@ -1783,7 +1963,7 @@ void main() {
         // What stays at Stripe is still said.
         expect(cleanUp, withKey ? findsNothing : findsOneWidget);
         if (!withKey) {
-          await tester.tap(find.text('Done'));
+          await tester.tap(find.text('Everything is done'));
           await settle(tester);
         }
         // A is gone, with its session, its key and what it had at Stripe.
@@ -2021,21 +2201,52 @@ void main() {
     expect(await secure.readApiKey('acc_a'), isNull);
   });
 
-  testWidgets('the links are named as Stripe lists them, with the songs only '
-      'when there are some', (tester) async {
+  testWidgets('a list of the version before: the links are named as Stripe '
+      'lists them, with the songs only when there are some', (tester) async {
     final w = StripeWorld();
     late StripeDevice phone;
     await tester.runAsync(() async => phone = await w.device());
     await start(tester, phone);
     unawaited(showStripeLeftovers(tester.element(find.text('open')), const [
-      StripeLeftovers(bandName: 'Profile', pageName: 'The Page', links: true),
-      StripeLeftovers(bandName: 'Two', links: true, songs: 2),
+      KeptLeftovers(
+          'plink_1',
+          StripeLeftovers(
+              bandName: 'Profile', pageName: 'The Page', links: true),
+          uid: null),
+      KeptLeftovers(
+          'plink_2', StripeLeftovers(bandName: 'Two', links: true, songs: 2),
+          uid: null),
     ]));
     await settle(tester);
     expect(find.text('Tips — The Page'), findsOneWidget);
-    expect(find.text('Tips — Two, songs: 2'), findsOneWidget);
-    expect(find.textContaining('songs: 0'), findsNothing);
+    expect(find.text('Tips — Two'), findsOneWidget);
+    expect(find.text('Song links: 2'), findsOneWidget);
+    expect(find.text('Song links: 0'), findsNothing);
   });
+
+  for (final guest in [false, true]) {
+    testWidgets(
+        'questions about the key: the help says what it may do, '
+        '${guest ? 'without' : 'with'} the reports to live.tips',
+        (tester) async {
+      final w = StripeWorld();
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        if (!guest) await w.addBand();
+        phone = await w.device(guest: guest);
+      });
+      await open(tester, phone, const StripeStepsScreen());
+      await tester.tap(find.text('Questions about the key?'));
+      await settle(tester);
+      expect(find.text('About the key'), findsOneWidget);
+      expect(
+          find.text('Move your money, make refunds, or see your balance and '
+              'payouts.'),
+          findsOneWidget);
+      expect(find.textContaining('tell live.tips about your payments'),
+          guest ? findsNothing : findsOneWidget);
+    });
+  }
 
   testWidgets('a key without a permission: a new key comes first',
       (tester) async {
@@ -2058,17 +2269,21 @@ void main() {
     await open(tester, phone, const StripeKeyScreen());
     await tester.enterText(find.byType(TextField), key);
     await tester.pump();
-    await tester.tap(find.text('Verify & connect'));
+    await tester.tap(find.widgetWithText(LtPrimaryButton, 'Connect'));
     await settle(tester);
     expect(
-        find.text('This key is missing a permission, marked below. Create a '
-            'new key in Stripe, then paste it here.'),
+        find.text('This key does not allow everything the app needs. Create a '
+            "new one, and change nothing on Stripe's page."),
         findsOneWidget);
+    // Only what is missing, in the words of Stripe's own form.
+    expect(find.text("Missing, in Stripe's words"), findsOneWidget);
+    expect(find.text('Products'), findsOneWidget);
+    expect(find.text('Payment Links'), findsNothing);
     final create = find.text('Create a new key in Stripe');
     expect(
         tester.getCenter(create).dy,
         lessThan(
-            tester.getCenter(find.text('Open dashboard.stripe.com/apikeys')).dy));
+            tester.getCenter(find.text("Missing, in Stripe's words")).dy));
     await tester.tap(create);
     await tester.pump();
     expect(urls, ['${Uri.parse(createKeyUrl(webhook: true))}']);
@@ -2099,11 +2314,11 @@ void main() {
           ...kTestL10nDelegates.skip(1),
         ],
         theme: buildLightTheme(),
-        home: const StripeStepsScreen(move: true),
+        home: const StripeStepsScreen(),
       ),
     ));
     await tester.pumpAndSettle();
-    for (final id in ['stripe.steps.title', 'settings.stripe_key.open_form']) {
+    for (final id in ['onboarding.connect.title', 'settings.stripe_key.open_form']) {
       final text = find.text(de.t(id));
       final paragraph = tester.renderObject<RenderParagraph>(
           find.descendant(of: text, matching: find.byType(RichText)));

@@ -5,7 +5,10 @@
 //   ACCESS_TOKEN=$(gcloud auth print-access-token) \
 //     node scripts/remind-key-move.mjs --until YYYY-MM-DD [--apply] [--limit N]
 //
-// --until is the end date the app's card shows. --limit counts accounts.
+// --until is the last day the app's card shows. --limit counts accounts.
+//
+// A guest gets none: the terms and the privacy policy promise that, and an
+// older app can have registered a guest's device anyway.
 //
 // An account is reminded once: the marker is written before the push, so a run
 // that dies in between leaves an account without the reminder, never with two.
@@ -24,6 +27,19 @@ if (!(secondsLeft > 0 && secondsLeft < 28 * 86_400)) {
 }
 
 const marker = (uid) => `${documents}/users/${uid}/private/keyMoveReminder`;
+
+/** Those of [uids] that get pushes at all, by the rule of accountGetsPush in
+ * src/notifications.ts: Apple or Google is linked. An error stops the run. */
+async function withoutGuests(uids) {
+  const linked = new Set();
+  for (let i = 0; i < uids.length; i += 100) {
+    const { users = [] } = await google("identitytoolkit", "POST", `projects/${project}/accounts:lookup`, { localId: uids.slice(i, i + 100) });
+    for (const { localId, providerUserInfo = [] } of users) {
+      if (providerUserInfo.some((p) => p.providerId === "apple.com" || p.providerId === "google.com")) linked.add(localId);
+    }
+  }
+  return uids.filter((uid) => linked.has(uid));
+}
 
 /** The devices with push switched on, by the rules of src/notifications.ts. */
 async function devicesOf(uid) {
@@ -61,7 +77,8 @@ const unmovedOf = (list) => [...new Set(list.filter((c) => c.attached && !c.move
 const fresh = (devices, reached) => [...new Map(devices.map((d) => [d.fcmToken, d])).values()].filter((d) => !reached.has(d.fcmToken));
 
 const unmoved = unmovedOf(await connections());
-const accounts = await each(unmoved, async (uid) => ({
+const artists = await withoutGuests(unmoved);
+const accounts = await each(artists, async (uid) => ({
   uid, devices: await devicesOf(uid),
   reminded: (await read(marker(uid))) !== null,
 }));
@@ -76,7 +93,7 @@ for (const account of accounts.filter((a) => !a.reminded && a.devices.length > 0
 const withoutPush = accounts.filter((a) => !a.reminded && a.devices.length === 0).length;
 const reminded = accounts.filter((a) => a.reminded).length;
 console.log(
-  `accounts with a key on the server: ${accounts.length}, reminded before: ${reminded}, without push: ${withoutPush}, ` +
+  `accounts with a key on the server: ${unmoved.length}, guests: ${unmoved.length - accounts.length}, reminded before: ${reminded}, without push: ${withoutPush}, ` +
   `reached through another account: ${accounts.length - reminded - withoutPush - open.length}, ` +
   `to remind: ${open.length} on ${planned.size - reached.size} devices`,
 );

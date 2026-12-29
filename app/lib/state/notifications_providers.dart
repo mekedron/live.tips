@@ -73,21 +73,35 @@ final notificationPrefsProvider = StreamProvider<NotificationPrefs>((ref) {
 /// NOT derived from the feed page: the bell lives on Home and must not keep
 /// the whole feed streaming just to wear a number. Usually this query
 /// matches nothing at all.
-final _unreadCountStreamProvider = StreamProvider<int>((ref) {
+final _unreadStreamProvider = StreamProvider<List<NotificationItem>>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
-  if (uid == null) return Stream.value(0);
+  if (uid == null) return Stream.value(const []);
   final prefs = ref.watch(notificationPrefsProvider).value;
-  if (prefs == null) return Stream.value(0);
+  if (prefs == null) return Stream.value(const []);
   return ref
       .watch(notificationsServiceProvider)
-      .watchUnreadCount(uid, prefs.lastSeenAtMs);
+      .watchUnread(uid, prefs.lastSeenAtMs);
 });
 
 /// What the bell wears. Zero while the streams are still warming up — a
 /// badge that flashes a number and takes it back reads as a bug.
 final unreadNotificationsProvider = Provider<int>(
-  (ref) => ref.watch(_unreadCountStreamProvider).value ?? 0,
+  (ref) => ref.watch(_unreadStreamProvider).value?.length ?? 0,
 );
+
+/// Loads the tips the bell stands for, so that History has them without a
+/// connection too: those of the open band, and of every band with something
+/// unread.
+final tipsBehindBellProvider = Provider<void>((ref) {
+  final repo = ref.watch(accountDataRepositoryProvider);
+  final bands = {
+    ref.watch(appStateProvider.select((s) => s.storageId)),
+    for (final item in ref.watch(_unreadStreamProvider).value ??
+        const <NotificationItem>[])
+      item.bandId,
+  };
+  bands.forEach(repo.keepNewestTips);
+});
 
 // ---------------------------------------------------------------------------
 // Push registration — where OS permission meets the device doc.
@@ -145,10 +159,9 @@ final thisDevicePushEnabledProvider = Provider<bool>((ref) {
   return info.pushEnabled ?? (info.fcmToken != null);
 });
 
-/// A guest (anonymous) account's jar is never claimed as owned
-/// (RelayAuth.ownsJars), so its tips never take the server-direct path — and
-/// a notification service that will never be handed a tip has nothing to
-/// offer. The nudge stands down; the settings page says why.
+/// Push is not offered to a guest (anonymous) account: the terms and the
+/// privacy policy say it gets none, and the server sends it none. The nudge
+/// stands down; the settings page says how to get it.
 final pushAccountIsGuestProvider = Provider<bool>((ref) =>
     ref.watch(authControllerProvider.select((s) => s.user?.kind)) ==
     AccountKind.anonymous);

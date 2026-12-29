@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../domain/stopped_set.dart' show SetLinks;
 import '../domain/tip.dart';
 import '../domain/tip_method.dart';
 import 'stripe/stripe_hook_api.dart';
@@ -31,6 +32,10 @@ abstract class TipSource {
   /// past nothing a later poll has found. Without it, the last poll is meant.
   void accept([TipPoll? poll]) {}
 
+  /// The links whose tips it reads. Null for a source that does not read from
+  /// Stripe.
+  SetLinks? get links => null;
+
   /// Opaque cursor to persist for crash/restart recovery.
   String? get cursor;
 
@@ -59,6 +64,9 @@ class StripeTipSource extends TipSource {
   /// [paymentLinkId]: a song minted mid-session is picked up next session.
   final Map<String, ({String songId, String title})> songLinks;
 
+  @override
+  SetLinks get links => (paymentLinkId: paymentLinkId, songs: songLinks);
+
   /// Owns-its-client hook: the session source must NEVER share an HTTP
   /// client with rebuildable providers (a provider rebuild used to close
   /// the client mid-session → every poll failed with "Client is already
@@ -69,6 +77,9 @@ class StripeTipSource extends TipSource {
   void dispose() => onDispose?.call();
 
   String? _cursor;
+
+  /// Where the set begins, in Stripe's seconds. Polls read from here until
+  /// there is a cursor. The device's clock can be wrong, hence the margin.
   int? _createdGte;
   final Set<String> _seenTipIds = {};
 
@@ -92,29 +103,25 @@ class StripeTipSource extends TipSource {
   @override
   Future<void> prime(DateTime sessionStart,
       {String? resumeCursor, bool backfill = false}) async {
+    // Before Stripe is asked: the set goes on when the request fails, and its
+    // polls must not reach back past its start.
+    final start = sessionStart.toUtc().millisecondsSinceEpoch ~/ 1000;
+    _createdGte = start - 60;
     if (resumeCursor != null) {
       _cursor = resumeCursor;
       return;
     }
-    if (backfill) {
-      // Resumed session without a cursor: re-read the whole session window.
-      // Duplicates are cheap (the session dedupes by tip id); losing a
-      // tip that arrived while the app was dead is not.
-      _createdGte =
-          sessionStart.toUtc().millisecondsSinceEpoch ~/ 1000 - 60;
-      return;
-    }
+    // Resumed session without a cursor: re-read the whole session window.
+    // Duplicates are cheap (the session dedupes by tip id); losing a
+    // tip that arrived while the app was dead is not.
+    if (backfill) return;
     // Fresh start: anchor on the newest existing event so we only see what
-    // happens after "Start". Falls back to a server-time window when the
-    // account has no recent events (device clocks can drift, hence the
-    // safety margin).
+    // happens after "Start". One from after the start is a tip of this set,
+    // paid before a slow answer came: then the window decides. No margin here,
+    // or every set would count a tip from just before it.
     final page = await _requests.listTipEvents(limit: 1);
-    if (page.events.isNotEmpty) {
-      _cursor = page.events.first.id;
-    } else {
-      _createdGte =
-          sessionStart.toUtc().millisecondsSinceEpoch ~/ 1000 - 60;
-    }
+    final newest = page.events.firstOrNull;
+    if (newest != null && newest.created < start) _cursor = newest.id;
   }
 
   @override
@@ -122,28 +129,49 @@ class StripeTipSource extends TipSource {
     _polled = null;
     var cursor = _cursor;
     final fresh = <String, StripeTipReport>{};
-    // With `ending_before`, Stripe returns the events immediately newer than
-    // the cursor; keep advancing until has_more is false. Page cap is a
-    // safety valve — 500 new tips per tick would be a great problem.
-    for (var page = 0; page < 5; page++) {
-      final result = await _requests.listTipEvents(
-        endingBefore: cursor,
-        createdGte: cursor == null ? _createdGte : null,
-      );
-      if (result.events.isEmpty) break;
-
-      for (final event in result.events.reversed) {
+    void add(List<TipEvent> newestFirst) {
+      for (final event in newestFirst.reversed) {
         final report = _reportOf(event);
         // completed + async_payment_succeeded can both fire for one payment.
         if (report == null || _seenTipIds.contains(report.tip.id)) continue;
         fresh.putIfAbsent(report.tip.id, () => report);
       }
+    }
 
-      cursor = result.events.first.id;
-      if (!result.hasMore) break;
+    if (cursor == null) {
+      final window = await _readWindow();
+      add(window);
+      cursor = window.firstOrNull?.id;
+    } else {
+      // With `ending_before`, Stripe returns the events immediately newer than
+      // the cursor; keep advancing until has_more is false. Page cap is a
+      // safety valve — 500 new tips per tick would be a great problem.
+      for (var page = 0; page < 5; page++) {
+        final result = await _requests.listTipEvents(endingBefore: cursor);
+        if (result.events.isEmpty) break;
+        add(result.events);
+        cursor = result.events.first.id;
+        if (!result.hasMore) break;
+      }
     }
     _polled = (cursor: cursor, reports: fresh.values.toList());
     return [for (final report in fresh.values) report.tip];
+  }
+
+  /// Everything since [_createdGte], newest first. Without a cursor Stripe
+  /// starts at the newest event, so this pages back to the start of the set.
+  /// No page cap: the cursor moves to the newest event afterwards, and what
+  /// was not read by then is never asked for again.
+  Future<List<TipEvent>> _readWindow() async {
+    final events = <TipEvent>[];
+    for (;;) {
+      final page = await _requests.listTipEvents(
+        createdGte: _createdGte,
+        startingAfter: events.lastOrNull?.id,
+      );
+      events.addAll(page.events);
+      if (!page.hasMore || page.events.isEmpty) return events;
+    }
   }
 
   /// The tip an event represents, or null if it is not one of ours.
@@ -210,6 +238,10 @@ class DemoTipSource extends TipSource {
   DemoTipSource({Random? random}) : _random = random ?? Random();
 
   final Random _random;
+
+  /// A tip counts in one set, by its id, and the next set counts from 1 again.
+  final String _run =
+      DateTime.now().microsecondsSinceEpoch.toRadixString(36);
   int _counter = 0;
   bool _first = true;
 
@@ -252,7 +284,7 @@ class DemoTipSource extends TipSource {
           ? (_random.nextBool() ? TipMethod.revolut : TipMethod.mobilepay)
           : TipMethod.stripe;
       return Tip(
-        id: 'demo_$_counter',
+        id: 'demo_${_run}_$_counter',
         amountMinor: _amounts[_random.nextInt(_amounts.length)],
         currency: 'usd',
         createdAt: DateTime.now(),

@@ -3,13 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_client.dart';
+import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
-import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
-import '../shell/app_shell.dart' show kRailBreakpoint;
 import '../stripe/stripe_settings_view.dart';
 import '../stripe/stripe_widgets.dart';
 
@@ -70,7 +69,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     final app = ref.read(appStateProvider);
     final repo = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
-    final relay = ref.read(relayClientProvider);
+    final keys = ref.read(stripeKeyProvider.notifier);
     final oldJar = app.tipJar;
     final oldKey = app.apiKey;
     final replacing = app.hasStripe;
@@ -84,7 +83,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       setState(() => _checks = result);
       if (!result.allOk) {
         setState(
-          () => _error = context.s.t('settings.stripe_key.error_permissions'),
+          () => _error = context.s.t('stripe.error.permissions'),
         );
         return;
       }
@@ -112,6 +111,10 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         rethrow;
       }
 
+      // Re-point the connected-mode tip page's card button at the new link,
+      // before the old one goes.
+      await keys.followTipLink(repo, app.accountId);
+
       // Retire the previous link with the previous key (best effort — it may
       // live in a different account the new key can't touch).
       if (oldJar != null && oldKey != null && !oldJar.isDemo) {
@@ -123,23 +126,6 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         } catch (_) {
         } finally {
           oldClient.close();
-        }
-      }
-
-      // Re-point the connected-mode tip page's card button at the new link.
-      final relayJar = app.relayJar;
-      final secret = app.relaySecret;
-      if (relayJar != null && secret != null) {
-        try {
-          await relay.updateJar(
-                jar: relayJar,
-                secret: secret,
-                artistName: jar.displayName,
-                message: relayJar.message,
-                stripeUrl: jar.url,
-              );
-        } catch (_) {
-          // Best effort — the page keeps the old URL until the next sync.
         }
       }
 
@@ -171,8 +157,6 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
   Future<void> _disconnect() async {
     final app = ref.read(appStateProvider);
     final oldJar = app.tipJar;
-    final relayJar = app.relayJar;
-    final relaySecret = app.relaySecret;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -200,7 +184,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     // Stripe has answered.
     final repo = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
-    final relay = ref.read(relayClientProvider);
+    final keys = ref.read(stripeKeyProvider.notifier);
 
     setState(() {
       _busy = true;
@@ -217,21 +201,18 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
           // Best effort — forgetting the key locally matters more.
         }
       }
-      // Drop the card button from the connected-mode fan page.
-      if (relayJar != null && relaySecret != null) {
+      for (final link in app.band.songRequests.stripeLinkTargets.keys) {
         try {
-          await relay.updateJar(
-                jar: relayJar,
-                secret: relaySecret,
-                artistName: relayJar.artistName,
-                message: relayJar.message,
-                stripeUrl: null,
-              );
-        } catch (_) {
-          // Best effort — the card button goes on the next sync otherwise.
+          await requests?.deactivateSongLink(link);
+        } catch (e) {
+          // Best effort, too, and one wait without a network is enough.
+          if (stripeProblemOf(e) == StripeProblem.offline) break;
         }
       }
       await notifier.disconnectStripe(repo, app.accountId);
+      // Drop the card button and the song links from the connected-mode fan
+      // page.
+      await keys.followTipLink(repo, app.accountId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -261,7 +242,6 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     final app = ref.watch(appStateProvider);
     final connected = app.hasStripe;
     final s = context.s;
-    final wide = MediaQuery.sizeOf(context).width >= kRailBreakpoint;
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.stripe_key.title'))),
@@ -298,22 +278,13 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
             StripeReplaceWarning(s.t('settings.stripe_key.replace_warning')),
             const SizedBox(height: 14),
           ],
-          StripeCreateKeyCard(
-            title: s.t('settings.stripe_key.create_key_heading'),
-            webhook: false,
-          ),
-          if (wide) ...[
-            const SizedBox(height: 14),
-            const StripePermissionsCard(webhook: false),
-          ],
+          const StripeCreateKeyCard(webhook: false),
           const SizedBox(height: 14),
           StripeKeyFieldCard(
             title: s.t(connected
                 ? 'settings.stripe_key.paste_title_connected'
                 : 'settings.stripe_key.paste_title_new'),
-            note: s.t(ref.watch(keyInBrowserStorageProvider)
-                ? 'settings.stripe_key.storage_note_web'
-                : 'settings.stripe_key.storage_note'),
+            note: stripeKeyNote(s, ref),
             controller: _keyController,
             error: _error,
             onChanged: () => setState(() {
