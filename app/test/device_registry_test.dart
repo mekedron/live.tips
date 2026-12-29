@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
+import 'package:live_tips/data/firebase/transact.dart';
 
 /// The device list, and what a revocation does to it.
 ///
@@ -304,6 +306,46 @@ void main() {
       await done;
       expect(await seenElsewhere(), isEmpty);
     });
+
+    test('that has failed meanwhile does not mark that entry', () async {
+      final slow = _SlowCreation(db);
+      final registry = DeviceRegistry(
+        db: slow,
+        deviceId: _thisDevice,
+        describe: () async =>
+            const DeviceDescription(name: 'Phone', platform: 'ios'),
+        leaving: (_) => leaving,
+      );
+      final registering = registry.register(_uid);
+      await pumpEventQueue();
+      await db.doc('users/$_uid/devices/$_thisDevice').delete();
+      leaving = true;
+      final done = registry.leave(_uid);
+      await pumpEventQueue();
+      await db
+          .doc('users/$_uid/devices/$_thisDevice')
+          .set({'name': 'Phone', 'platform': 'ios', 'revoked': false});
+      leaving = false;
+      slow.answer.complete();
+      await registering;
+      await done;
+      expect(await seenElsewhere(), [_thisDevice]);
+    });
+
+    test('a sign-in lifts the mark also from an entry it did not know of',
+        () async {
+      final registry = phone(accountExists: (_) async {
+        // It has seen that there is no entry. Now there is one.
+        await _seedDevice(db, _thisDevice, revoked: false);
+        await db
+            .doc('users/$_uid/devices/$_thisDevice')
+            .update({'signedOut': true});
+        return true;
+      });
+      expect(await registry.register(_uid), DeviceEntry.written);
+      expect(await entry(), isNot(contains('signedOut')));
+      expect(await seenElsewhere(), [_thisDevice]);
+    });
   });
 
   group('the mark that this device was signed out', () {
@@ -379,6 +421,23 @@ void main() {
     expect(data['lastSeenAtMs'], greaterThan(1));
   });
 
+  test('a new entry does not wait for a dead connection', () {
+    fakeAsync((async) {
+      final registry = DeviceRegistry(
+        db: _Silent(),
+        deviceId: _thisDevice,
+        describe: () async =>
+            const DeviceDescription(name: 'Phone', platform: 'ios'),
+      );
+      DeviceEntry? entry;
+      unawaited(registry.register(_uid).then((e) => entry = e));
+      async.elapse(kTransactionPatience - const Duration(seconds: 1));
+      expect(entry, isNull);
+      async.elapse(const Duration(seconds: 2));
+      expect(entry, DeviceEntry.refused);
+    });
+  });
+
   test('a first registration declares itself un-revoked', () async {
     final db = FakeFirebaseFirestore();
     final registry = await _registry(db);
@@ -389,6 +448,21 @@ void main() {
     expect(doc.data()!['revoked'], isFalse);
     expect(doc.data()!.containsKey('revokedAtMs'), isFalse);
   });
+}
+
+/// The connection dies after the first look: no transaction gets an answer.
+class _Silent extends Fake implements FirebaseFirestore {
+  final _inner = FakeFirebaseFirestore();
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _inner.collection(path);
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> handler,
+          {Duration timeout = const Duration(seconds: 30),
+          int maxAttempts = 5}) =>
+      Completer<T>().future;
 }
 
 /// The database as firestore.rules leaves it to a signed-in device: an update

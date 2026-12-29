@@ -193,7 +193,7 @@ class RootGate extends ConsumerWidget {
             : const WelcomeScreen()
         : render == ProfileRender.pick || render == ProfileRender.create
         ? const ProfilePickScreen(asRoot: true)
-        : app.stripeNeedsJar
+        : app.opensStripeSetup
         ? const JarSetupScreen()
         : const AppShell();
     // Keyed by band: a switch remounts the whole subtree, so every widget-

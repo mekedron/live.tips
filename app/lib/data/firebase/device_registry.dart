@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 
+import 'transact.dart';
+
 /// One device signed into a cloud account, as `users/{uid}/devices/{id}`.
 ///
 /// The app owns the descriptive fields (name, platform, model, timestamps);
@@ -354,19 +356,17 @@ class DeviceRegistry {
       if (await accountExists?.call(uid) == false) {
         return DeviceEntry.accountGone;
       }
-      final creating = _db!.runTransaction<bool>((tx) async {
-        final there = (await tx.get(ref)).exists;
-        // Asked at every attempt: the mark of [leave] causes another one.
-        if (_leaving(uid)) return false;
-        if (there) {
+      final creating = transact<void>(_db!, [ref], (tx, docs) {
+        if (docs.single.exists) {
           tx.update(ref, {...entry, 'signedOut': FieldValue.delete()});
         } else {
           tx.set(ref, {...entry, 'createdAtMs': now, 'revoked': false});
         }
-        return true;
-      });
-      _creating = creating.then<void>((_) {}, onError: (_) {});
-      return await creating ? DeviceEntry.written : DeviceEntry.refused;
+        // Asked at every attempt: the mark of [leave] causes another one.
+      }, wanted: () => !_leaving(uid), attempts: 5);
+      _creating = creating.then((_) {}, onError: (_) {});
+      await creating;
+      return DeviceEntry.written;
     } catch (e) {
       // Offline, or a session revoked out from under us. The guard tries
       // again; nothing in the app blocks on this.
