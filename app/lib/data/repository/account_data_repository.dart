@@ -38,6 +38,15 @@ abstract interface class AccountDataRepository {
   /// The local store is warm the moment it exists.
   bool get isWarm;
 
+  /// Whether the SERVER has said which bands the account has. [isWarm] is less:
+  /// a cache with one band in it is warm, and cannot know of the others. Never
+  /// true for the local store, which knows nothing about any account.
+  bool get serverAnswered;
+
+  /// Whether the band list stopped listening for good, after an error. No
+  /// answer can come any more: only a new repository gets one.
+  bool get stoppedListening;
+
   // --- The band list itself ---
   //
   // Local profile: the AccountsRegistry in prefs, exactly as always.
@@ -176,6 +185,12 @@ class LocalStoreRepository implements AccountDataRepository {
   /// never had a cold moment.
   @override
   bool get isWarm => true;
+
+  @override
+  bool get serverAnswered => false;
+
+  @override
+  bool get stoppedListening => false;
 
   @override
   List<BandAccount> listBands() => _registry?.accounts ?? const [];
