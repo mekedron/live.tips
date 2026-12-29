@@ -188,6 +188,24 @@ void main() {
       expect(w.stripe.endpoints, hasLength(1));
     });
 
+    testWidgets('an entry only the server knew opens by itself, and no other '
+        'is named', (tester) async {
+      final account = _Account();
+      final (_, phone) = await moved(tester, withKey: true, account: account);
+      account.stranded = [...account.stranded, 'we_unknown'];
+      await open(tester, phone, const SecurityScreen());
+      await deleteAccount(tester);
+      expect(cleanUp, findsOneWidget);
+      expect(find.text("Stripe's reports to live.tips"), findsOneWidget);
+      expect(find.textContaining('Tap below to open it in Stripe'),
+          findsOneWidget);
+      expect(phone.local.readStripeLeftovers().single.webhookIds,
+          ['we_unknown']);
+      await tester.tap(find.text('Everything is done'));
+      await settle(tester);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
+    });
+
     testWidgets('with the key: nothing is left, and nobody says otherwise',
         (tester) async {
       final (w, phone) = await moved(tester, withKey: true, account: _Account());

@@ -726,7 +726,6 @@ const Map<String, String> kEnStrings = {
   "settings.sign_in_methods.delete_failed": "We could not check whether your account was deleted. Connect to the internet and open live.tips again. If your account is still there, delete it again.",
   "settings.sign_in_methods.delete_header": "Delete this account",
   "settings.sign_in_methods.delete_stale": "Your account was not deleted, because you signed in too long ago. Sign in again, then delete it.",
-  "settings.sign_in_methods.delete_stripe_leftover": "Stripe may still tell live.tips about your payments. To stop that, open the page \"Webhooks\" in Stripe and delete the entry whose address starts with \"https://tip.live.tip\".",
   "settings.sign_in_methods.delete_title": "Delete this account?",
   "settings.sign_in_methods.delete_type_to_confirm": "Type {word} to confirm.",
   "settings.sign_in_methods.delete_word": "DELETE",

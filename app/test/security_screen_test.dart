@@ -618,7 +618,7 @@ void main() {
   });
 
   testWidgets('an endpoint Stripe kept is named, not swallowed', (tester) async {
-    await _pumpDelete(
+    final harness = await _pumpDelete(
       tester,
       account: FakeAccountService(stranded: const ['we_left_behind']),
     );
@@ -631,9 +631,9 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Stripe may still tell live.tips about your payments'),
-      findsOneWidget,
-    );
+    // The list "Clean up in Stripe" opens exactly this one.
+    final kept = harness.store.readStripeLeftovers().single;
+    expect(kept.webhookIds, ['we_left_behind']);
+    expect((kept.uid, kept.unconfirmed), (null, null));
   });
 }
