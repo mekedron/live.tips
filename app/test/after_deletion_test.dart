@@ -129,8 +129,33 @@ void main() {
 
   testWidgets('"Join" says that it does not work right now', (tester) async {
     final (w, phone, _) = await connected(tester);
+  testWidgets('no set starts until the last of two deletions has ended',
+      (tester) async {
+    final (_, phone, account) = await connected(tester);
+    final set = phone.container.read(liveSessionProvider.notifier);
+    account.fails = AccountCallErrorKind.network;
+    final first = await delete(tester, phone, account);
+    final firstAnswer = account.answers!;
+    final second = await delete(tester, phone, account);
+    expect(account.asked, 2);
+    await tester.runAsync(() async {
+      firstAnswer.complete();
+      expect(await first.ended, isA<AccountCallError>());
+      await expectLater(set.start(goalMinor: 1000),
+          throwsA(isA<AccountClosingException>()));
+      account.answers!.complete();
+      expect(await second.ended, isA<AccountCallError>());
+      await set.start(goalMinor: 1000);
+      await pumpEventQueue();
+    });
+    expect(phone.container.read(liveSessionProvider), isNotNull);
+    await tester.runAsync(set.stop);
+  });
+
     await tester.runAsync(() => w.db.doc('users/$uid/live/current').set(entry));
-    phone.container.read(closedToSetsProvider).add(uid);
+    unawaited(phone.container
+        .read(closedToSetsProvider)
+        .during(uid, () => Completer<void>().future));
     await tester.pumpWidget(UncontrolledProviderScope(
       container: phone.container,
       child: MaterialApp(

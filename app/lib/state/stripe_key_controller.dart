@@ -2768,14 +2768,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// deletion. Not [deleted]: the artist signed this device out of it.
   Future<void> leaveAccount(String uid, {bool deleted = true}) async {
     _leaving.add(uid);
-    final closed = ref.read(closedToSetsProvider);
-    final marked = closed.add(uid);
     if (deleted) ref.read(goneAccountsProvider).add(uid);
     try {
-      await _leaveAccount(uid, deleted);
+      await ref
+          .read(closedToSetsProvider)
+          .during(uid, () => _leaveAccount(uid, deleted));
     } finally {
       _leaving.remove(uid);
-      if (marked) closed.remove(uid);
     }
   }
 
