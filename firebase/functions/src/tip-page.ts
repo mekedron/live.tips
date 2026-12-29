@@ -86,6 +86,7 @@ const INLINE_SCRIPT = `(function () {
   var reqSong = null;
   var votes = 1;
   var sent = null;       // the tip or song the fan has not been thanked for yet
+  var spent = false;     // the verification went out with it: it is good for one
   var paintSuccessQueue, applyRequests; // setUpRequests() sets them
   var told = false;      // the fan sees a message from tell()
   var toldAt = 0;
@@ -448,7 +449,13 @@ const INLINE_SCRIPT = `(function () {
       else openStripe(href());
     });
   }
+  function renewVerification() {
+    spent = false;
+    if (window.turnstile && window.turnstile.reset) window.turnstile.reset();
+  }
   function openDetails(title, label) {
+    // The fan sent something, stayed on the page and goes on.
+    if (spent) renewVerification();
     appLabel = label;
     hide(errEl);
     hide(fallbackEl);
@@ -536,6 +543,7 @@ const INLINE_SCRIPT = `(function () {
         });
       }).then(function (data) {
         sent = { isReq: body.songId !== undefined, app: appLabel };
+        spent = true; // renewed later: this page is about to be left
         location.href = data.redirectUrl;
       }).catch(function (e) {
         submitEl.disabled = false;
@@ -551,7 +559,7 @@ const INLINE_SCRIPT = `(function () {
           show(errEl);
           if (mode !== 'request') show(fallbackEl);
         }
-        if (window.turnstile && window.turnstile.reset) window.turnstile.reset();
+        renewVerification();
       });
     });
   }
@@ -568,6 +576,7 @@ const INLINE_SCRIPT = `(function () {
     hide(progressEl);
     hide(tabsEl);
     show(successEl);
+    if (spent) renewVerification(); // ready before the next form is
     successEl.classList.add('confetti-play');
     setTimeout(function () { successEl.classList.remove('confetti-play'); }, 2600);
     window.scrollTo(0, 0);

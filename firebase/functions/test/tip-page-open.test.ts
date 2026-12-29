@@ -17,7 +17,9 @@ interface Jar {
 }
 
 let jar: Jar | undefined;
-const verifyTurnstile = vi.fn(async () => true);
+/** Cloudflare accepts every verification once. */
+const spent = new Set<string>();
+const verifyTurnstile = vi.fn(async (token: string) => !spent.has(token) && !!spent.add(token));
 
 vi.mock("../src/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/store")>()),
@@ -32,7 +34,7 @@ vi.mock("../src/params", () => ({
   TURNSTILE_SECRET: { value: () => "secret" },
   TURNSTILE_SITE_KEY: { value: () => "sitekey" },
 }));
-vi.mock("../src/turnstile", () => ({ verifyTurnstile: () => verifyTurnstile() }));
+vi.mock("../src/turnstile", () => ({ verifyTurnstile: (token: string) => verifyTurnstile(token) }));
 
 import { tipHandler } from "../src/tip";
 import { _inlineScriptForTests } from "../src/tip-page";
@@ -70,6 +72,8 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     /** How many times the page began to ask every 15 seconds. */
     intervals: 0,
     turnstileResets: 0,
+    /** Cloudflare needs longer than the fan for a new verification. */
+    slowVerification: false,
     clock: 10_000,
     /** Answers arrive, but the page trips over what is in them. */
     garble: false,
@@ -92,7 +96,13 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     window: {
       matchMedia: () => ({ matches: desktop }), scrollTo() {},
       addEventListener: (name: string, fn: (e: unknown) => void) => { onWindow[name] = fn; },
-      turnstile: { reset: () => { world.turnstileResets += 1; } },
+      turnstile: {
+        reset() {
+          world.turnstileResets += 1;
+          token.value = "";
+          if (!world.slowVerification) verified();
+        },
+      },
       open(url: string) {
         if (blockTabs) return null;
         world.went.push(`new tab: ${url}`);
@@ -123,11 +133,12 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
   const text = (x: string) => (shown(id(x)) ? id(x).textContent : null);
   const token = document.createElement("input");
   token.name = "cf-turnstile-response";
-  token.value = "tok";
+  const verified = () => { token.value = `tok${world.turnstileResets}`; };
+  verified();
   id("s-details")?.appendChild(token);
 
   return {
-    ...world, world, id, text, click,
+    ...world, world, id, text, click, verified,
     step: () => ["s-tip", "s-songs", "s-votes", "s-details"].find((s) => shown(document.getElementById(s))),
     type: (x: string, value: string) => {
       (id(x) as HTMLInputElement).value = value;
@@ -181,6 +192,7 @@ const NEW_LINK = "https://buy.stripe.com/tip2";
 
 beforeEach(() => {
   verifyTurnstile.mockClear();
+  spent.clear();
   jar = {
     profile: {
       artistName: "Ana", message: "", currency: "eur",
@@ -683,6 +695,52 @@ describe("the thank-you", () => {
     await p.submit();
     await p.comeBack();
     expect(thanks(p)).toBe("Request sent! Revolut");
+  });
+
+  it("a second tip and a song are sent with the first tap, each with a new verification", async () => {
+    const p = await afterOneTip();
+    expect(p.world.turnstileResets).toBe(1); // at the return, long before the next form
+    await openForm(p, "monzo");
+    await p.submit();
+    expect(p.text("f-error")).toBeNull();
+    expect(p.went.at(-1)).toContain("monzo.me/ana/5");
+    await p.comeBack();
+    done(p);
+    await openSongForm(p);
+    await p.submit();
+    expect(p.text("f-error")).toBeNull();
+    expect(p.world.sent.map((s) => s["turnstileToken"])).toEqual(["tok0", "tok1", "tok2"]);
+    expect(p.went).toHaveLength(3);
+  });
+
+  it("the next tip is sent too when the fan never left the page", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    await p.submit(); // the browser asks whether to open the app, and the fan stays
+    expect(p.world.turnstileResets).toBe(0); // the page may be leaving
+    p.click(p.id("prog-back"));
+    await openForm(p, "monzo");
+    await p.submit();
+    expect(p.went).toHaveLength(2);
+    expect(p.text("f-error")).toBeNull();
+  });
+
+  it("a fan who is faster than the new verification waits, and gets no direct links", async () => {
+    const p = await openPage();
+    p.world.slowVerification = true;
+    await openForm(p, "revolut");
+    await p.submit();
+    await p.comeBack();
+    done(p);
+    await openForm(p, "revolut");
+    await p.submit();
+    expect(p.text("f-error")).toBe("Please complete the verification above.");
+    expect(p.text("f-fallback")).toBeNull();
+    expect(p.world.turnstileResets).toBe(1); // opening the form does not start it again
+    expect(p.went).toHaveLength(1);
+    p.verified();
+    await p.submit();
+    expect(p.went).toHaveLength(2);
   });
 
   it("stays until 'Done', also when the fan leaves and comes back again", async () => {
