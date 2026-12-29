@@ -184,7 +184,8 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
                         // anyone holding it could join THEIR phone to the
                         // artist's account for good. Devices are managed from
                         // the artist's own phone.
-                        if (!venueMode)
+                        // The new flow has the row in Settings.
+                        if (!venueMode && !ref.watch(newFlowProvider))
                           LtRow(
                             icon: Icons.shield_outlined,
                             title: s.t('settings.security.row_title'),

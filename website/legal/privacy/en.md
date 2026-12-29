@@ -1,8 +1,8 @@
 ---
 title: Privacy Policy
 description: live.tips sets no cookies of its own, has no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
-updated: 2026-12-28
-updated_label: Last updated 28 December 2026
+updated: 2026-12-29
+updated_label: Last updated 29 December 2026
 ---
 
 live.tips is an open-source tip jar for performers. It is run by **Nikita Rabykin**, an
@@ -341,9 +341,9 @@ that you do not get it twice. The note is deleted with your account.
   own record under your account, and it is deleted the moment you turn notifications off,
   revoke the device, or sign out. Dead tokens are pruned automatically.
 - The notification itself says what arrived — an amount, and a fan's name or song title if
-  they left one. The same short list is kept in your account's **bell feed**, capped at the
-  most recent hundred entries, so you can scroll back through what came in while you were
-  away.
+  they left one, and, for Revolut, MobilePay or Monzo, the name of that app. The same
+  short list is kept in your account's **bell feed**, capped at the most recent hundred
+  entries, so you can scroll back through what came in while you were away.
 - On the web, delivering a push requires a small **service worker** at the site root and
   the Firebase messaging SDK, which your browser fetches from Google (`gstatic.com`) the
   first time. Web push is then carried by your browser's own push service (for Chrome, that

@@ -85,10 +85,9 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
   bool _connectedPage = false;
   bool _relayFailed = false;
 
-  /// The relay's own sentence when it ANSWERED and refused (a rejected
-  /// profile, a rate limit…). Null when the call never landed — the only
-  /// case "we couldn't reach live.tips" is true for.
-  String? _relayVerdict;
+  /// live.tips answered and refused. False when the call never landed, the only
+  /// case "We couldn't reach live.tips" is true for.
+  bool _refused = false;
 
   @override
   void initState() {
@@ -102,7 +101,7 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
     setState(() {
       _working = true;
       _relayFailed = false;
-      _relayVerdict = null;
+      _refused = false;
     });
     unawaited(_prepare());
   }
@@ -122,13 +121,13 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
         if (mounted) _finish();
         return;
       } on RelayApiException catch (e) {
-        // The relay answered and said no. "We couldn't reach live.tips"
-        // would be a lie here — show the server's own sentence, so an
-        // artist whose profile was refused knows what to change.
+        // live.tips answered and said no, so "We couldn't reach live.tips"
+        // would be a lie here. What it said is for the log.
+        debugPrint('tip page not created: $e');
         if (!mounted) return;
         setState(() {
           _relayFailed = true;
-          _relayVerdict = e.friendlyMessage;
+          _refused = true;
         });
       } catch (_) {
         // Fall back to the Stripe link (or nothing) below — but the failure
@@ -208,13 +207,9 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
                     const SizedBox(height: 6),
                     Text(
                       _relayFailed
-                          ? (_relayVerdict != null
-                              ? context.s.t(
-                                  'onboarding.done.subtitle_relay_rejected',
-                                  {'reason': _relayVerdict},
-                                )
-                              : context.s
-                                  .t('onboarding.done.subtitle_relay_failed'))
+                          ? context.s.t(_refused
+                              ? 'settings.error_server'
+                              : 'onboarding.done.subtitle_relay_failed')
                           : _url == null
                           ? context.s.t('onboarding.done.subtitle_no_method')
                           : _connectedPage

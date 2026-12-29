@@ -891,8 +891,8 @@ void main() {
   });
 
   group('Home, when Stripe turned the key down', () {
-    for (final release in [NewFlow.off, NewFlow.everyone]) {
-      for (final (tail, offered) in [('wxyz', true), ('abcd', false)]) {
+    for (final (tail, offered) in [('wxyz', true), ('abcd', false)]) {
+      for (final release in [NewFlow.off, NewFlow.everyone]) {
         testWidgets(
             '${release.name}: another phone '
             '${offered ? 'has a newer key' : 'has the same one'}',
@@ -902,11 +902,20 @@ void main() {
           await tester.runAsync(() => w.db
               .doc('users/$_uid/devices/tablet')
               .update(DeviceRegistry.stripeKeyFields({_band: tail})));
+          w.stripe.keys.remove(key);
           phone.container
               .read(appStateProvider.notifier)
               .stripeKeyRefused(phone.app.keyInUse);
           await show(tester,
               {phone: () => const Scaffold(body: StripeHomeCard())});
+          if (release == NewFlow.everyone) {
+            // Nobody knows whether Stripe still tells about tips.
+            expect(phone.app.stripeReports, isTrue);
+            expect(text(phone, 'Card tips may not show here'), findsOneWidget);
+            await tap(tester, phone, 'Connect again');
+            expect(on(phone, find.byType(CardsScreen)), findsOneWidget);
+            return;
+          }
           expect(text(phone, 'Connect Stripe again'), findsOneWidget);
           expect(text(phone, 'Get the key from another device'),
               offered ? findsOneWidget : findsNothing);
@@ -919,13 +928,7 @@ void main() {
               .pop();
           await settle(tester);
           await tap(tester, phone, 'Create a new key in Stripe');
-          expect(
-              on(
-                  phone,
-                  find.byType(release == NewFlow.off
-                      ? StripeStepsScreen
-                      : CardsScreen)),
-              findsOneWidget);
+          expect(on(phone, find.byType(StripeStepsScreen)), findsOneWidget);
           expect(tablet.app.hasStripe, isTrue);
         });
       }

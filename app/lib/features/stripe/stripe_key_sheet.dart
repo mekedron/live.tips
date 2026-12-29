@@ -18,6 +18,7 @@ import '../settings/security_screen.dart' show devicePlatformIcon;
 import '../settings/stripe_key_screen.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_steps_screen.dart';
+import 'stripe_two_ways.dart';
 import 'stripe_widgets.dart';
 
 String deviceName(AppLocalizations s, DeviceInfo device) =>
@@ -225,8 +226,18 @@ class _StripeKeySheet extends ConsumerWidget {
     });
     final hint = stripeHint(stripeKeyTail(app.apiKey ?? ''));
 
+    final newFlow = ref.watch(newFlowProvider) && !venue;
     final (title, body) = venue
         ? (s.t('stripe.venue.title'), s.t('stripe.venue.body'))
+        : newFlow && trouble != StripeKeyTrouble.unfit
+        ? (
+            s.t('start.key.need'),
+            s.t(noPermission
+                ? 'start.key.need_rights'
+                : trouble == StripeKeyTrouble.dead
+                    ? 'start.key.need_dead'
+                    : 'start.key.need_body'),
+          )
         : noPermission
         ? (
             s.t('stripe.card_permission.title'),
@@ -279,7 +290,11 @@ class _StripeKeySheet extends ConsumerWidget {
                 style: outfitStyle(20, c.text, weight: FontWeight.w700)),
             const SizedBox(height: 8),
             Text(body, style: text),
-            if (!venue && !create && trouble == null && !guest) ...[
+            if (!venue &&
+                !newFlow &&
+                !create &&
+                trouble == null &&
+                !guest) ...[
               if (others == null) ...[
                 const SizedBox(height: 10),
                 Text(s.t('stripe.sheet.unknown'), style: text),
@@ -293,6 +308,15 @@ class _StripeKeySheet extends ConsumerWidget {
               LtPrimaryButton(
                 label: s.t('stripe.venue.ok'),
                 onPressed: () => Navigator.of(context).pop(),
+              )
+            else if (newFlow)
+              StripeTwoWays(
+                onGet: app.artist == ArtistKind.signedIn &&
+                        !noPermission &&
+                        !unmoved
+                    ? () => choose(_SheetChoice.get)
+                    : null,
+                onCreate: () => choose(_SheetChoice.create),
               )
             else if (create || unmoved)
               LtPrimaryButton(

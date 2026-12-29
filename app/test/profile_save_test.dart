@@ -19,12 +19,18 @@ import 'package:live_tips/domain/profile_save.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/widgets/profile_switcher.dart';
+import 'package:live_tips/widgets/sign_in_sheet.dart';
+import 'package:live_tips/features/first_start/open_profile_screen.dart';
+import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/save/home_screen_step.dart';
 import 'package:live_tips/features/save/saved_profiles_screen.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
+import 'package:live_tips/features/settings/add_device_screen.dart';
 import 'package:live_tips/features/stripe/stripe_move_card.dart';
 import 'package:live_tips/features/save/save_cards.dart';
+import 'package:live_tips/state/add_phone_next.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/new_flow.dart';
@@ -215,6 +221,15 @@ Future<void> _saved(_Cloud cloud, String id, String name,
       'hadPaymentMethod': true,
       ...more,
     });
+
+/// Nobody has used the app on this phone yet.
+Future<LocalStore> _newPhone() async {
+  SharedPreferences.setMockInitialValues({});
+  final local = LocalStore(await SharedPreferences.getInstance());
+  await acceptCurrentTerms(local);
+  await readAllNews(local);
+  return local;
+}
 
 typedef _App = ({
   ProviderContainer container,
@@ -834,7 +849,7 @@ void main() {
     testWidgets('without the internet nothing is deleted', (tester) async {
       final app = await details(tester, broken: _error('unavailable'));
       expect(find.widgetWithText(FilledButton, 'Delete'), findsNothing);
-      expect(find.textContaining('Nothing was deleted; try again online.'),
+      expect(find.textContaining('Nothing was deleted. Check your internet'),
           findsOneWidget);
       _expectOnPhone(app);
       expect(await app.cloud.bands(), [_luna]);
@@ -1349,6 +1364,167 @@ void main() {
           findsOneWidget);
       _expectOnPhone(app);
     });
+
+    for (final (code, says) in [
+      ('auth/internal-error', 'Something went wrong on our side.'),
+      ('auth/network-request-failed', 'Check your internet, then try again.'),
+      (
+        'auth/account-exists-with-different-credential',
+        'Try Apple instead of Google'
+      ),
+    ]) {
+      testWidgets('"I already use live.tips" opens again after $code',
+          (tester) async {
+        final local = await _newPhone();
+        await local.savePendingRedirect(const PendingRedirect(
+          appName: 'acct_slot_0',
+          provider: 'google',
+          link: false,
+          origin: RedirectOrigin.onboarding,
+          nonce: 'n1',
+        ));
+        await _start(tester,
+            local: local, bridge: BridgeResponse(nonce: 'n1', error: code));
+        expect(find.byType(OpenProfileScreen), findsOneWidget);
+        expect(find.textContaining(says, findRichText: true), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.textContaining('auth/', findRichText: true), findsNothing);
+      });
+    }
+
+    testWidgets('to Settings with an error in plain words', (tester) async {
+      final local = await _phone();
+      await local.savePendingRedirect(const PendingRedirect(
+        appName: 'acct_slot_0',
+        provider: 'google',
+        link: false,
+        origin: RedirectOrigin.settings,
+        nonce: 'n1',
+      ));
+      await _start(tester,
+          local: local,
+          bridge:
+              const BridgeResponse(nonce: 'n1', error: 'auth/internal-error'));
+      expect(
+          find.descendant(
+              of: find.byType(SnackBar),
+              matching: find.textContaining('Something went wrong on our side.',
+                  findRichText: true)),
+          findsOneWidget);
+      expect(find.textContaining('auth/', findRichText: true), findsNothing);
+    });
+  });
+
+  testWidgets('a failed sign-in in the sheets says what to do', (tester) async {
+    final app = await _start(tester,
+        auth: _TakenAuth(code: 'internal-error-of-theirs'));
+    final auth = app.container.read(authControllerProvider.notifier);
+    final home = tester.element(find.byType(HomeScreen));
+    final plain = find.textContaining('Something went wrong on our side.',
+        findRichText: true);
+    for (final open in [
+      () => showSignInSheet(home),
+      () => showAccountSheet(home, home as WidgetRef),
+    ]) {
+      auth.forgetError();
+      unawaited(open());
+      await _wait(tester);
+      expect(plain, findsNothing);
+      unawaited(auth.signInWithGoogle());
+      await _wait(tester);
+      expect(plain, findsOneWidget);
+      expect(find.textContaining('theirs', findRichText: true), findsNothing);
+      Navigator.of(home).pop();
+      await _wait(tester);
+    }
+  });
+
+  testWidgets('an account without a profile says so before it asks for a name',
+      (tester) async {
+    final app = await _start(tester, local: await _newPhone());
+    await _tap(tester, 'I already use live.tips');
+    await _tap(tester, 'Sign in with Google');
+    expect(find.text('No profile in this account yet'), findsOneWidget);
+    expect(find.text('What is your artist or band name?'), findsNothing);
+    expect(find.byType(BackButton), findsNothing);
+    expect(
+        tester.getTopLeft(find.text('Switch account')).dy,
+        lessThan(tester.getTopLeft(find.text('Create a profile')).dy));
+    await _tap(tester, 'Switch account');
+    expect(find.text('Sign in to another account'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Sign in to another account'))).pop();
+    await _wait(tester);
+    await _tap(tester, 'Create a profile');
+    expect(find.text('What is your artist or band name?'), findsOneWidget);
+    expect(await app.cloud.bands(), isEmpty);
+  });
+
+  group('"Add a phone" of a profile that is only on this phone', () {
+    late FakeCallables calls;
+    setUp(() => calls = FakeCallables({'updateJarProfile': (_) => const {}}));
+
+    testWidgets('opens again when the profile is saved', (tester) async {
+      final app = await _start(tester, calls: calls);
+      await _tap(tester, 'Settings');
+      await _tap(tester, 'Add a phone');
+      expect(find.text('Save your profile first'), findsOneWidget);
+      await _tap(tester, 'Sign in with Google');
+      await _expectSaved(app);
+      expect(find.byType(AddDeviceScreen), findsOneWidget);
+      expect(find.text('Save your profile first'), findsNothing);
+      expect(app.container.read(addPhoneNextProvider), isFalse);
+    });
+
+    testWidgets('and after a sign-in in a browser', (tester) async {
+      final local = await _phone();
+      await local.savePendingRedirect(const PendingRedirect(
+        appName: 'acct_slot_0',
+        provider: 'google',
+        link: false,
+        origin: RedirectOrigin.phone,
+        nonce: 'n1',
+      ));
+      final app = await _start(tester,
+          local: local, bridge: const BridgeResponse(nonce: 'n1', token: 't'));
+      await _wait(tester);
+      await _expectSaved(app);
+      expect(find.byType(AddDeviceScreen), findsOneWidget);
+    });
+
+    testWidgets('says why the sign-in in a browser did not work',
+        (tester) async {
+      final local = await _phone();
+      await local.savePendingRedirect(const PendingRedirect(
+        appName: 'acct_slot_0',
+        provider: 'google',
+        link: false,
+        origin: RedirectOrigin.phone,
+        nonce: 'n1',
+      ));
+      await _start(tester,
+          local: local,
+          bridge:
+              const BridgeResponse(nonce: 'n1', error: 'auth/internal-error'));
+      expect(find.text('Save your profile first'), findsOneWidget);
+      expect(
+          find.textContaining('Something went wrong on our side.',
+              findRichText: true),
+          findsOneWidget);
+    });
+
+    testWidgets('does not open later by itself when the internet was gone',
+        (tester) async {
+      final cloud = _Cloud()..broken = _error('unavailable');
+      final app = await _start(tester, cloud: cloud, calls: calls);
+      await _tap(tester, 'Settings');
+      await _tap(tester, 'Add a phone');
+      await _tap(tester, 'Sign in with Google');
+      expect(app.container.read(addPhoneNextProvider), isFalse);
+      cloud.broken = null;
+      await _wait(tester, 12);
+      await _expectSaved(app);
+      expect(find.byType(AddDeviceScreen), findsNothing);
+    });
   });
 
   testWidgets('with the switch off nothing changes', (tester) async {
@@ -1391,11 +1567,7 @@ void main() {
     testWidgets('every page fits $name', (tester) async {
       final onError = FlutterError.onError;
       final errors = <String>[];
-      FlutterError.onError = (details) {
-        final text = details.toString();
-        // The buttons under the QR code, 320 wide. As on `main`.
-        if (!text.contains('home_screen.dart')) errors.add(text);
-      };
+      FlutterError.onError = (details) => errors.add(details.toString());
       try {
         for (final count in [1, 8]) {
           final cloud = _Cloud()..broken = _error('unavailable');

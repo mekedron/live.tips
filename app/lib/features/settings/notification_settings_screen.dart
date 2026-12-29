@@ -8,9 +8,13 @@ import '../../core/theme.dart';
 import '../../domain/notification_item.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
 import '../../widgets/install_steps.dart';
 import '../../widgets/lt_ui.dart';
+import '../notifications/push_nudge_card.dart';
+import '../save/save_cards.dart';
+import '../save/save_profile.dart';
 
 /// Settings → Notifications: what this account gets pushed about, and whether
 /// THIS device is one of the places it lands.
@@ -100,22 +104,8 @@ class _NotificationSettingsScreenState
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final outcome =
-          await ref.read(pushRegistrationProvider).enableThisDevice();
-      if (!mounted) return;
-      // noRegistration gets its own words: the browser said no (or nothing),
-      // and "try again" would be a lie there.
-      if (outcome == PushEnableOutcome.failed ||
-          outcome == PushEnableOutcome.noRegistration) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(context.s.t(outcome == PushEnableOutcome.noRegistration
-              ? 'settings.notifications.enable_no_push'
-              : 'settings.notifications.enable_failed')),
-        ));
-      }
+      await turnOnNotifications(context, ref);
     } finally {
-      // Denied included: the status row flips to "blocked" by re-reading.
-      ref.invalidate(pushStatusProvider);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -140,10 +130,19 @@ class _NotificationSettingsScreenState
   /// panel speaks from the server's record, not the switch's mood.
   String _registeredSubtitle(AppLocalizations s) {
     final atMs = ref.watch(thisDeviceInfoProvider)?.fcmTokenAtMs;
-    if (atMs == null) return s.t('settings.notifications.status_active_since_unknown');
+    final newFlow = ref.watch(newFlowProvider);
+    if (atMs == null) {
+      return s.t(newFlow
+          ? 'start.notify.on'
+          : 'settings.notifications.status_active_since_unknown');
+    }
     final when = DateFormat('MMM d, HH:mm')
         .format(DateTime.fromMillisecondsSinceEpoch(atMs));
-    return s.t('settings.notifications.status_active_since', {'when': when});
+    return s.t(
+        newFlow
+            ? 'start.notify.on_since'
+            : 'settings.notifications.status_active_since',
+        {'when': when});
   }
 
   @override
@@ -343,7 +342,9 @@ class _NotificationSettingsScreenState
                     PushStatus.unsupported => [
                         LtRow(
                           icon: Icons.notifications_off_rounded,
-                          title: s.t('settings.notifications.status_unsupported'),
+                          title: s.t(ref.watch(newFlowProvider)
+                              ? 'start.notify.no_browser'
+                              : 'settings.notifications.status_unsupported'),
                         ),
                       ],
                   },
@@ -405,11 +406,21 @@ class _NotificationSettingsScreenState
 }
 
 /// The whole page for a guest account.
-class _GuestNotice extends StatelessWidget {
+class _GuestNotice extends ConsumerWidget {
   const _GuestNotice();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(newFlowProvider)) {
+      return StepCard(
+        icon: Icons.person_rounded,
+        title: context.s.t('start.notify.guest_title'),
+        body: context.s.t('start.notify.guest_body'),
+        action:
+            canSaveProfile(ref) ? context.s.t('start.save.action') : null,
+        onAction: () => unawaited(saveProfile(context, ref)),
+      );
+    }
     final c = context.lt;
     final s = context.s;
     return Container(
@@ -455,13 +466,14 @@ class _GuestNotice extends StatelessWidget {
 /// re-registering a stale token mid-flight), then a colored verdict —
 /// green when the push physically arrived back, warning when even a fresh
 /// registration was rejected and the device was switched off.
-class _TestStatusLine extends StatelessWidget {
+class _TestStatusLine extends ConsumerWidget {
   const _TestStatusLine({required this.state});
 
   final _TestState state;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final newFlow = ref.watch(newFlowProvider);
     final c = context.lt;
     final s = context.s;
     final running =
@@ -475,12 +487,16 @@ class _TestStatusLine extends StatelessWidget {
       _TestState.repairing => (
           c.textSecondary,
           null,
-          'settings.notifications.test_repairing',
+          newFlow
+              ? 'settings.notifications.test_sending'
+              : 'settings.notifications.test_repairing',
         ),
       _TestState.sent => (
           c.textSecondary,
           Icons.mark_email_read_rounded,
-          'settings.notifications.test_sent',
+          newFlow
+              ? 'start.notify.test_sent'
+              : 'settings.notifications.test_sent',
         ),
       _TestState.received => (
           c.success,
@@ -490,7 +506,9 @@ class _TestStatusLine extends StatelessWidget {
       _TestState.unreachable => (
           c.warning,
           Icons.error_outline_rounded,
-          'settings.notifications.test_unreachable',
+          newFlow
+              ? 'start.notify.no_browser'
+              : 'settings.notifications.test_unreachable',
         ),
       _TestState.failed => (
           c.danger,

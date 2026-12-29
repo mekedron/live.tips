@@ -8,6 +8,7 @@ import '../domain/app_account.dart';
 import '../domain/band_account.dart';
 import '../domain/pending_redirect.dart';
 import '../domain/tip_method.dart';
+import '../features/first_start/start_widgets.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/venue/venue_reapproval_screen.dart';
 import '../features/stripe/stripe_leaving.dart';
@@ -1068,7 +1069,17 @@ class _AccountSheet extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: LegalNotice(),
             ),
-          if (auth.error != null)
+          if (signInErrorText(context, auth) case final error?
+              when ref.watch(newFlowProvider))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: StartNote(
+                icon: Icons.warning_amber_rounded,
+                text: error,
+                attention: true,
+              ),
+            )
+          else if (auth.error != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Text(

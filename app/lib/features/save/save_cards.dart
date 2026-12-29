@@ -6,15 +6,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/platform_support.dart';
 import '../../core/theme.dart';
 import '../../domain/band_account.dart';
+import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/enum_labels.dart';
 import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
+import '../../state/notifications_providers.dart';
 import '../../state/profile_save.dart';
 import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../cards/cards_screen.dart';
+import '../first_start/start_flow.dart';
 import '../notifications/push_nudge_card.dart';
+import '../stripe/stripe_added_notice.dart';
 import '../stripe/stripe_move_card.dart';
 import 'save_profile.dart';
 import 'saved_profiles_screen.dart';
@@ -22,6 +28,7 @@ import 'saved_profiles_screen.dart';
 /// The names of the cards that take a "Not now", see [LaterCards].
 const _kSaveCard = 'save';
 String _onlyHereCard(String bandId) => 'only_here.$bandId';
+String _cardsCard(String bandId) => 'cards.$bandId';
 
 /// A card on Home with one step to do, or with word of what the app does.
 class StepCard extends StatelessWidget {
@@ -43,6 +50,8 @@ class StepCard extends StatelessWidget {
   /// What to tap. Without it there is nothing to do, and no "Not now".
   final String? action;
   final VoidCallback? onAction;
+
+  /// "Not now". Without it the card stays until the step is done.
   final VoidCallback? onLater;
 
   @override
@@ -113,20 +122,22 @@ class StepCard extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(
-                  flex: 2,
-                  child: TextButton(
-                    onPressed: onLater,
-                    style: TextButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44)),
-                    child: Text(
-                      context.s.t('start.not_now'),
-                      textAlign: TextAlign.center,
-                      style: outfitStyle(14, c.textSecondary),
+                if (onLater != null) ...[
+                  Expanded(
+                    flex: 2,
+                    child: TextButton(
+                      onPressed: onLater,
+                      style: TextButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44)),
+                      child: Text(
+                        context.s.t('start.not_now'),
+                        textAlign: TextAlign.center,
+                        style: outfitStyle(14, c.textSecondary),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                     flex: 3,
                     child: SoftButton(label: action!, onPressed: onAction)),
@@ -257,6 +268,20 @@ Widget? savingCard(BuildContext context, WidgetRef ref) {
   };
 }
 
+/// The profile of the first phone has just been opened on this one.
+Widget? readyCard(BuildContext context, WidgetRef ref) {
+  if (ref.watch(deviceJustAddedProvider) == null ||
+      ref.watch(artistKindProvider) != ArtistKind.signedIn ||
+      !ref.watch(appStateProvider.select((app) => app.connected))) {
+    return null;
+  }
+  return _DoneCard(
+    title: context.s.t('start.phone.ready'),
+    body: context.s.t('start.phone.ready_body'),
+    onClose: ref.read(deviceJustAddedProvider.notifier).clear,
+  );
+}
+
 /// Whether "Save your profile" can be offered to the profile that is open.
 bool canSaveProfile(WidgetRef ref) =>
     ref.watch(newFlowProvider) &&
@@ -290,6 +315,7 @@ Widget? profileCard(BuildContext context, WidgetRef ref) {
     return null;
   }
   if (savingCard(context, ref) case final card?) return card;
+  if (readyCard(context, ref) case final card?) return card;
   ref.watch(laterCardsProvider);
   final later = ref.read(laterCardsProvider.notifier);
   final forgets = ref.watch(browserForgetsProvider);
@@ -339,15 +365,87 @@ Widget? profileCard(BuildContext context, WidgetRef ref) {
   );
 }
 
+/// What Home offers after the first set, once the profile is safe: first the
+/// notifications, then cards.
+Widget? _afterSetCard(BuildContext context, WidgetRef ref) {
+  if (!ref.watch(newFlowProvider) ||
+      ref.watch(venueModeActiveProvider) ||
+      ref.watch(liveSessionProvider.select((live) => live != null))) {
+    return null;
+  }
+  final app = ref.watch(appStateProvider);
+  if (app.demo || !app.connected) return null;
+  ref.watch(laterCardsProvider);
+  final local = ref.read(localStoreProvider);
+  if (local.readSetsEnded() < 1) return null;
+  if (ref.watch(pushNudgeVisibleProvider)) return const _NotificationsStep();
+
+  final ways = waysOf(app);
+  final has = ways.where((way) => hasWay(app, way)).firstOrNull;
+  final card = _cardsCard(app.accountId);
+  if (has == null ||
+      app.hasStripe ||
+      !ways.contains(TipMethod.stripe) ||
+      !ref.read(laterCardsProvider.notifier).showsOnceMore(card)) {
+    return null;
+  }
+  final s = context.s;
+  return StepCard(
+    icon: Icons.credit_card_rounded,
+    title: s.t('start.more_ways.title'),
+    body: s.t('start.more_ways.body', {'app': has.l10nLabel(context)}),
+    action: s.t('start.more_ways.action'),
+    onAction: () => unawaited(openCards(context)),
+    onLater: () =>
+        unawaited(ref.read(laterCardsProvider.notifier).later(card)),
+  );
+}
+
+class _NotificationsStep extends ConsumerStatefulWidget {
+  const _NotificationsStep();
+
+  @override
+  ConsumerState<_NotificationsStep> createState() => _NotificationsStepState();
+}
+
+class _NotificationsStepState extends ConsumerState<_NotificationsStep> {
+  bool _busy = false;
+
+  Future<void> _turnOn() async {
+    setState(() => _busy = true);
+    try {
+      await turnOnNotifications(context, ref);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return StepCard(
+      icon: Icons.notifications_active_rounded,
+      title: s.t('start.notify.title'),
+      body: s.t('start.notify.body'),
+      action: s.t('start.notify.action'),
+      onAction: _busy ? null : () => unawaited(_turnOn()),
+      onLater: () => unawaited(
+          ref.read(pushNudgeDismissedProvider.notifier).dismiss()),
+    );
+  }
+}
+
 /// The one step on Home. How the saving goes comes first, then trouble with
-/// Stripe, then the rest.
+/// Stripe, then the profile, the notifications and cards.
 class HomeStepCard extends ConsumerWidget {
   const HomeStepCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final card = profileCard(context, ref);
-    if (card == null) return const StripeHomeCard();
+    if (card == null) {
+      return StripeHomeCard(otherwise: _afterSetCard(context, ref));
+    }
     final phase = ref.watch(profileSaveProvider.select((save) => save?.phase));
     return phase == null || phase == SavePhase.done
         ? StripeHomeCard(otherwise: card)
@@ -355,15 +453,16 @@ class HomeStepCard extends ConsumerWidget {
   }
 }
 
-/// The offer of notifications waits until no other step stands on Home.
-class PushNudgeAfterSteps extends ConsumerWidget {
-  const PushNudgeAfterSteps({super.key});
+/// The offer of notifications as it is without the new flow, where it is not
+/// one of the steps above.
+class PushNudgeWithoutSteps extends ConsumerWidget {
+  const PushNudgeWithoutSteps({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      profileCard(context, ref) == null
-          ? const PushNudgeCard()
-          : const SizedBox.shrink();
+      ref.watch(newFlowProvider)
+          ? const SizedBox.shrink()
+          : const PushNudgeCard();
 }
 
 /// The profiles that are only on this phone while an account is open.

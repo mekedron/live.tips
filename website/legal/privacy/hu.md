@@ -1,8 +1,8 @@
 ---
 title: Adatvédelmi tájékoztató
 description: A live.tips nem helyez el saját sütiket, nincsenek benne hirdetések és webhelyeken átívelő nyomkövetés, csak alapvető, sütimentes látogatottsági statisztika, és fiók nélkül is működik. Ha úgy döntesz, hogy bejelentkezel, itt pontosan leírjuk, mi tárolódik, hol, ki által és mennyi ideig.
-updated: 2026-12-28
-updated_label: Utoljára frissítve 2026. december 28-án
+updated: 2026-12-29
+updated_label: Utoljára frissítve 2026. december 29-án
 ---
 
 A live.tips egy nyílt forráskódú borravalós persely előadóknak. **Nikita Rabykin**
@@ -364,10 +364,11 @@ feljegyzést a fiókoddal együtt töröljük.
   saját bejegyzésén tároljuk a fiókod alatt, és abban a pillanatban töröljük, amint kikapcsolod az
   értesítéseket, visszavonod a készüléket, vagy kijelentkezel. Az elhalt tokeneket automatikusan
   kigyomláljuk.
-- Maga az értesítés megmondja, mi érkezett — egy összeget, és egy rajongó nevét vagy egy dal
-  címét, ha hagyott ilyet. Ugyanez a rövid lista megmarad a fiókod **értesítési listájában**,
-  legfeljebb a legutóbbi száz bejegyzésre korlátozva, hogy visszagörgethesd, mi érkezett, amíg
-  távol voltál.
+- Maga az értesítés megmondja, mi érkezett — egy összeget, és egy rajongó nevét vagy egy
+  dal címét, ha hagyott ilyet, Revolut, MobilePay vagy Monzo esetén pedig az alkalmazás
+  nevét. Ugyanez a rövid lista megmarad a fiókod **értesítési listájában**, legfeljebb a
+  legutóbbi száz bejegyzésre korlátozva, hogy visszagörgethesd, mi érkezett, amíg távol
+  voltál.
 - A weben egy push kézbesítéséhez egy kis **service worker** kell az oldal gyökerében, valamint a
   Firebase üzenetküldő SDK-ja, amelyet a böngésződ első alkalommal a Google-től (`gstatic.com`)
   tölt le. A webes pusht ezután a böngésződ saját push-szolgáltatása szállítja (a Chrome esetében

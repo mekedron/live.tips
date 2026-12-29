@@ -1,8 +1,8 @@
 ---
 title: Privacybeleid
 description: live.tips plaatst zelf geen cookies, heeft geen advertenties en geen tracking over websites heen, alleen eenvoudige bezoekstatistieken zonder cookies, en werkt helemaal zonder account. Kies je er toch voor om in te loggen, dan staat hier precies wat er wordt bewaard, waar, door wie, en hoe lang.
-updated: 2026-12-28
-updated_label: Laatst bijgewerkt op 28 december 2026
+updated: 2026-12-29
+updated_label: Laatst bijgewerkt op 29 december 2026
 ---
 
 live.tips is een open-source fooienpot voor artiesten. Hij wordt beheerd door **Nikita Rabykin**, een
@@ -356,10 +356,10 @@ De notitie wordt samen met je account verwijderd.
   interfacetaal van het apparaat, op de eigen
   registratie van het apparaat onder je account, en het wordt verwijderd op het moment dat je
   meldingen uitzet, het apparaat intrekt, of uitlogt. Dode tokens worden automatisch opgeruimd.
-- De melding zelf zegt wat er binnenkwam — een bedrag, en de naam van een fan of een nummertitel als
-  die is achtergelaten. Dezelfde korte lijst wordt bewaard in de **belfeed** van je account,
-  begrensd op de honderd meest recente items, zodat je kunt terugscrollen door wat er binnenkwam
-  terwijl je weg was.
+- De melding zelf zegt wat er binnenkwam — een bedrag, en de naam van een fan of een nummertitel
+  als die is achtergelaten, en bij Revolut, MobilePay of Monzo de naam van die app. Dezelfde korte
+  lijst wordt bewaard in de **belfeed** van je account, begrensd op de honderd meest recente
+  items, zodat je kunt terugscrollen door wat er binnenkwam terwijl je weg was.
 - Op het web vereist het afleveren van een push een kleine **service worker** in de root van de site
   en de Firebase-messaging-SDK, die je browser de eerste keer bij Google ophaalt (`gstatic.com`).
   Web-push wordt daarna gedragen door de eigen pushdienst van je browser (voor Chrome is dat die van

@@ -1,8 +1,8 @@
 ---
 title: Politica de confidențialitate
 description: live.tips nu setează cookie-uri proprii, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
-updated: 2026-12-28
-updated_label: Ultima actualizare 28 decembrie 2026
+updated: 2026-12-29
+updated_label: Ultima actualizare 29 decembrie 2026
 ---
 
 live.tips este un borcan de bacșiș open-source pentru artiști. Este administrat de **Nikita Rabykin**,
@@ -357,8 +357,9 @@ contul tău.
   este șters în clipa în care oprești notificările, revoci dispozitivul sau te deconectezi. Tokenii
   morți sunt eliminați automat.
 - Notificarea în sine spune ce a sosit — o sumă și numele unui fan sau titlul unei melodii, dacă a
-  lăsat vreunul. Aceeași listă scurtă este păstrată în **fluxul de clopoțel** al contului tău, plafonat
-  la cele mai recente o sută de intrări, ca să poți derula înapoi prin ce a venit cât timp ai fost plecat.
+  lăsat vreunul, iar pentru Revolut, MobilePay sau Monzo, numele acelei aplicații. Aceeași listă
+  scurtă este păstrată în **fluxul de clopoțel** al contului tău, plafonat la cele mai recente o
+  sută de intrări, ca să poți derula înapoi prin ce a venit cât timp ai fost plecat.
 - Pe web, livrarea unui push necesită un mic **service worker** la rădăcina site-ului și SDK-ul de
   mesagerie Firebase, pe care browserul tău îl preia de la Google (`gstatic.com`) prima oară. Push-ul
   web este apoi transportat de propriul serviciu de push al browserului tău (pentru Chrome, cel al

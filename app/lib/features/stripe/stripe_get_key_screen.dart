@@ -10,12 +10,14 @@ import '../../data/stripe/stripe_client.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/device_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/code_scanner.dart';
 import '../../widgets/lt_ui.dart';
+import '../first_start/start_widgets.dart';
 import 'stripe_key_sheet.dart';
 import 'stripe_steps_screen.dart';
 import 'stripe_transfer_widgets.dart';
@@ -90,6 +92,8 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
   late final KeyTransfers? _transfers;
   late final StripeKeyController _keys;
   late final String _bandId;
+
+  late final bool _newFlow = ref.read(newFlowProvider);
 
   _Phase _phase = _Phase.busy;
   String? _error;
@@ -174,7 +178,7 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
   void _expired() {
     _forget();
     if (mounted) {
-      _enter(_Phase.failed, error: context.s.t('stripe.code.expired'));
+      _enter(_Phase.failed, error: context.s.t(_newFlow ? 'start.key.expired' : 'stripe.code.expired'));
     }
   }
 
@@ -200,7 +204,7 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
   void _onCode(String raw) {
     final code = KeyTransferCode.parse(raw);
     if (code == null) {
-      _enter(_Phase.failed, error: context.s.t('stripe.code.wrong_get'));
+      _enter(_Phase.failed, error: context.s.t(_newFlow ? 'start.key.wrong_get' : 'stripe.code.wrong_get'));
     } else {
       unawaited(_ask(code, then: _Phase.waiting));
     }
@@ -222,7 +226,7 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
         unawaited(transfers?.forget(code));
       }
       if (mounted) {
-        _enter(_Phase.failed, error: keyTransferError(context.s, e));
+        _enter(_Phase.failed, error: keyTransferError(context.s, e, newFlow: _newFlow));
       }
       return;
     }
@@ -254,7 +258,7 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
         await KeyTransferCipher(code, uid: _transfers!.uid).open(sealed);
     if (key == null) {
       if (mounted) {
-        _enter(_Phase.failed, error: context.s.t('stripe.code.unknown'));
+        _enter(_Phase.failed, error: context.s.t(_newFlow ? 'start.key.unknown' : 'stripe.code.unknown'));
       }
       return;
     }
@@ -294,7 +298,8 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
   }
 
   Future<void> _paste() async {
-    final done = await openStripeSteps(context, paste: true);
+    // The new flow has no page to paste on without the way to a key.
+    final done = await openStripeSteps(context, paste: !_newFlow);
     if (done && mounted) Navigator.of(context).pop(true);
   }
 
@@ -308,10 +313,82 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) Navigator.of(context).pop(true);
       },
-      child: TransferPage(
-        title: s.t('stripe.get.title'),
-        children: _body(context),
+      child: _newFlow
+          ? _newPage(context)
+          : TransferPage(
+              title: s.t('stripe.get.title'),
+              children: _body(context),
+            ),
+    );
+  }
+
+  /// The pages of the new flow, for a phone with the other one next to it.
+  Widget _newPage(BuildContext context) {
+    final s = context.s;
+    final title = s.t('start.key.title');
+    if (_phase == _Phase.done) {
+      return StartPage(
+        top: [
+          const SizedBox(height: 56),
+          const StartBadge(Icons.check_rounded, kind: StartBadgeKind.done),
+          const SizedBox(height: 16),
+          StartHeading(s.t('start.key.done_title'), centered: true),
+          StartLead(s.t('start.key.done_body'), centered: true),
+        ],
+        bottom: [
+          LtPrimaryButton(
+            label: s.t('settings.add_device.done'),
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      );
+    }
+    if (_phase != _Phase.showing && _phase != _Phase.scanning) {
+      return TransferPage(title: title, children: _body(context));
+    }
+    ref.listen(devicesProvider, (_, _) => _devicesChanged());
+    final showing = _phase == _Phase.showing;
+    final steps = StartSteps([
+      s.t('start.key.step_1'),
+      s.t('start.key.step_2'),
+      s.t(showing ? 'start.key.step_3' : 'start.key.step_3_scan'),
+    ]);
+    final code = showing
+        ? TransferCodeCard(
+            key: ValueKey(_asked?.id),
+            code: _asked!,
+            expiresAt: _expiresAt,
+            left: 'start.add_phone.left',
+          )
+        // On a tablet held sideways the way on stays in sight below it.
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: CodeScanner(onCode: _onCode, onUnavailable: _noCamera),
+            ),
+          );
+    final links = [
+      if (showing && ref.watch(scannerAvailableProvider))
+        StartTextButton(label: s.t('start.key.use_camera'), onPressed: _scan),
+      if (!showing && !_onlyWeScan)
+        StartTextButton(
+            label: s.t('stripe.send.show'), onPressed: _showNewCode),
+      const SizedBox(height: 8),
+      StartNote(
+        icon: Icons.help_outline_rounded,
+        text: s.t('start.key.no_button'),
       ),
+      const SizedBox(height: 10),
+      OutlinedButton(
+        onPressed: _paste,
+        child: Text(s.t('start.key.create'), textAlign: TextAlign.center),
+      ),
+    ];
+    return StartPage(
+      title: title,
+      top: [steps, const SizedBox(height: 14), code],
+      bottom: links,
+      sideways: (left: [steps, ...links], right: [code]),
     );
   }
 
@@ -327,6 +404,7 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
     String intro(String key) => device == null
         ? s.t('${key}_any')
         : s.t(key, {'device': device});
+    final create = s.t(_newFlow ? 'start.key.create' : 'stripe.sheet.paste');
     final again = TransferAgainButton(
       scanned: _scanned,
       onPressed: _scanned ? _scan : _showNewCode,
@@ -369,8 +447,14 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
         ],
       _Phase.waiting => [
           TransferCard(
-            title: s.t('stripe.get.waiting_title'),
-            text: s.t('stripe.get.waiting_body', {'device': _ownName(s)}),
+            title: s.t(_newFlow
+                ? 'start.key.waiting_title'
+                : 'stripe.get.waiting_title'),
+            text: s.t(
+                _newFlow
+                    ? 'start.key.waiting_body'
+                    : 'stripe.get.waiting_body',
+                {'device': _ownName(s)}),
           ),
         ],
       _Phase.checking => [TransferCard(text: s.t('stripe.paste.checking'))],
@@ -391,12 +475,13 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
       _Phase.unfit => [
           TransferCard(
             icon: Icons.error_outline_rounded,
-            text: s.t('stripe.get.unfit', {'band': band}),
+            text: s.t(_newFlow ? 'start.key.unfit' : 'stripe.get.unfit',
+                {'band': band}),
             children: [
               again,
               OutlinedButton(
                 onPressed: _paste,
-                child: Text(s.t('stripe.sheet.paste')),
+                child: Text(create),
               ),
             ],
           ),
@@ -404,7 +489,9 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
       _Phase.unchecked => [
           TransferCard(
             icon: Icons.error_outline_rounded,
-            text: s.t('stripe.error.$_checkError'),
+            text: s.t(_newFlow
+                ? 'start.key.$_checkError'
+                : 'stripe.error.$_checkError'),
             children: [
               LtPrimaryButton(
                 label: s.t('stripe.late.retry'),
@@ -425,7 +512,7 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
               TransferAgainButton(scanned: true, onPressed: _scan),
               OutlinedButton(
                 onPressed: _paste,
-                child: Text(s.t('stripe.sheet.paste')),
+                child: Text(create),
               ),
             ],
           ),
@@ -433,17 +520,28 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
       _Phase.noScanner => [
           TransferCard(
             icon: Icons.no_photography_rounded,
-            text: s.t('stripe.get.no_scanner', {'device': ?device}),
+            text: !_newFlow
+                ? s.t('stripe.get.no_scanner', {'device': ?device})
+                : device == null
+                    ? s.t('start.key.no_scanner_any')
+                    : s.t('start.key.no_scanner', {'device': device}),
             children: [
               LtPrimaryButton(
-                label: s.t('stripe.sheet.paste'),
+                label: create,
                 onPressed: _paste,
               ),
             ],
           ),
         ],
       _Phase.failed => [
-          TransferFailedCard(text: _error ?? '', button: again),
+          TransferFailedCard(
+            text: _error ?? '',
+            button: again,
+            // The other phone may have no key at all.
+            other: _newFlow
+                ? OutlinedButton(onPressed: _paste, child: Text(create))
+                : null,
+          ),
         ],
     };
   }

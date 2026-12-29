@@ -180,6 +180,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         result.jar.paymentLinkId,
       );
       state = StripeCheckVerdict.healthy;
+      _askAgain();
       await publishKeys();
       return result;
     });
@@ -259,6 +260,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           if (!notifier.hasBand(data, bandId)) throw const BandGone();
           await leftovers.closeDisconnect(null, bandId);
           _showOffTipLinks();
+          _askAgain();
           return result(old, isNew: false);
         }
 
@@ -321,6 +323,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// old one, whatever became of the page the key was pasted on.
   Future<void> _showLeftovers() async {
     if (ref.mounted) await ref.read(stripeLeftoversProvider.notifier).show();
+  }
+
+  /// Stripe took a key. The same one again changes nothing that Home watches,
+  /// and an earlier refusal would stay there.
+  void _askAgain() {
+    if (ref.mounted) ref.invalidate(recentTipsProvider);
   }
 
   void _showOffTipLinks() {
@@ -1898,6 +1906,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             .read(appStateProvider.notifier)
             .refreshStripe(keyWorks: true);
         state = StripeCheckVerdict.healthy;
+        _askAgain();
         unawaited(_afterCheck(repo, bandId));
       }
       // The other device waits for this entry. Without a network it is

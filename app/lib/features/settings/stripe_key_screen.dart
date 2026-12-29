@@ -12,6 +12,8 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
+import '../first_start/start_widgets.dart';
+import '../stripe/card_tips.dart';
 import '../stripe/new_key_button.dart';
 import '../stripe/stripe_settings_view.dart';
 import '../stripe/stripe_widgets.dart';
@@ -270,19 +272,27 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       appBar: AppBar(title: Text(s.t('settings.stripe_key.title'))),
       body: StripePage(
         children: [
-          Text(
-            s.t(connected && newFlow
-                ? 'settings.stripe_key.intro'
-                : connected
-                ? 'settings.stripe_key.intro_connected'
-                : 'settings.stripe_key.intro_new'),
-            style: TextStyle(
-              fontFamily: kFontBody,
-              fontSize: 14,
-              height: 1.5,
-              color: context.lt.textSecondary,
+          if (connected && newFlow && CardTips.of(app) != CardTips.arrive) ...[
+            Text(
+              s.t(CardTips.of(app).title),
+              style:
+                  outfitStyle(20, context.lt.text, weight: FontWeight.w700),
             ),
-          ),
+            StartLead(s.t('start.key.missing')),
+          ] else
+            Text(
+              s.t(connected && newFlow
+                  ? 'settings.stripe_key.intro'
+                  : connected
+                  ? 'settings.stripe_key.intro_connected'
+                  : 'settings.stripe_key.intro_new'),
+              style: TextStyle(
+                fontFamily: kFontBody,
+                fontSize: 14,
+                height: 1.5,
+                color: context.lt.textSecondary,
+              ),
+            ),
           const SizedBox(height: 20),
           if (connected) ...[
             LtRowGroup(

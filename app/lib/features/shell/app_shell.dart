@@ -1,15 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/profile_switcher.dart';
+import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
+import '../../state/new_flow.dart';
 import '../../state/news.dart';
 import '../../state/providers.dart';
+import '../../state/set_settler.dart' show askFirestoreProvider;
 import '../../widgets/live_session_banner.dart';
 import '../../widgets/lt_ui.dart';
 import '../account/terms_notice_gate.dart';
+import '../first_start/start_widgets.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
 import '../home/setup_home_screen.dart';
@@ -267,17 +273,88 @@ class _AppShellState extends ConsumerState<AppShell> {
 /// right, so the "no payment method yet" setup card never flashes on open.
 /// A body widget, not a Scaffold: it renders inside the shell's own Scaffold,
 /// exactly where SetupHomeScreen would.
-class _HomeLoading extends StatelessWidget {
+///
+/// The new flow says after a while what it waits for: without internet a
+/// browser has no copy of the profiles and nothing else to show.
+class _HomeLoading extends ConsumerStatefulWidget {
   const _HomeLoading();
+
+  @override
+  ConsumerState<_HomeLoading> createState() => _HomeLoadingState();
+}
+
+class _HomeLoadingState extends ConsumerState<_HomeLoading> {
+  static const _again = Duration(seconds: 2);
+
+  late Timer _patience;
+  bool _long = false;
+
+  /// How often our server gave no answer, one after the other. One is a slow
+  /// connection, two are none.
+  int _missed = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _patience = Timer(const Duration(seconds: 4), () {
+      if (!mounted) return;
+      setState(() => _long = true);
+      unawaited(_ask());
+    });
+  }
+
+  Future<void> _ask() async {
+    final db = ref.read(firestoreProvider);
+    if (db == null || !ref.read(newFlowProvider)) return;
+    var missed = 0;
+    try {
+      await ref.read(askFirestoreProvider)(db);
+    } catch (_) {
+      missed = _missed + 1;
+    }
+    if (!mounted) return;
+    if (missed != _missed) setState(() => _missed = missed);
+    _patience = Timer(_again, () => unawaited(_ask()));
+  }
+
+  @override
+  void dispose() {
+    _patience.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.lt;
+    final s = context.s;
+    final circle = SizedBox(
+      width: 28,
+      height: 28,
+      child: CircularProgressIndicator(strokeWidth: 2.5, color: c.accent),
+    );
+    // Only the account can be out of reach, not a profile of this phone.
+    final waits = _long &&
+        ref.watch(newFlowProvider) &&
+        ref.watch(appStateProvider.select((app) => app.accountId.isEmpty));
+    if (!waits) return Center(child: circle);
     return Center(
-      child: SizedBox(
-        width: 28,
-        height: 28,
-        child: CircularProgressIndicator(strokeWidth: 2.5, color: c.accent),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            children: [
+              circle,
+              const SizedBox(height: 20),
+              if (_missed < 2)
+                StartHeading(s.t('start.waiting.slow'), centered: true)
+              else ...[
+                StartHeading(s.t('start.waiting.title'), centered: true),
+                StartLead(s.t('start.waiting.body'), centered: true),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

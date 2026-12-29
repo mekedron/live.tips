@@ -30,28 +30,6 @@ class RelayApiException implements Exception {
   /// answers both the same way, so ids can't be enumerated).
   bool get isNotFound => code == 'not-found';
 
-  String get friendlyMessage {
-    if (isAuthError) {
-      return 'The relay rejected this jar\'s secret — it may have been '
-          'rotated on another device. Recreate the jar to reconnect.';
-    }
-    if (isNotFound) {
-      return 'This jar no longer exists on the relay — it may have expired '
-          'or been deleted. Recreate it to reconnect.';
-    }
-    if (code == 'resource-exhausted') {
-      // Honest only where this message is shown — the create/update flows,
-      // where the code IS a transient rate limit. The claim path never
-      // surfaces it: there the same code means the jar's reader list is
-      // full, a PERMANENT verdict the tip channel maps to
-      // [RelayHealth.deviceLimit] instead, because "try again" would be
-      // a lie.
-      return 'The relay is rate-limiting requests — wait a minute and '
-          'try again.';
-    }
-    return message;
-  }
-
   @override
   String toString() => 'RelayApiException($code): $message';
 }

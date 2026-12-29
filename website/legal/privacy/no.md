@@ -1,8 +1,8 @@
 ---
 title: Personvernerklæring
 description: live.tips setter ingen egne informasjonskapsler, har ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
-updated: 2026-12-28
-updated_label: Sist oppdatert 28. desember 2026
+updated: 2026-12-29
+updated_label: Sist oppdatert 29. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
@@ -339,8 +339,9 @@ den, slik at du ikke får den to ganger. Notatet slettes sammen med kontoen din.
   grensesnittspråk, på enhetens egen oppføring under kontoen din, og den slettes i det øyeblikket du
   slår av varsler, tilbakekaller enheten eller logger ut. Døde token-er ryddes vekk automatisk.
 - Selve varselet sier hva som kom inn — et beløp, og en fans navn eller en sangtittel om de la
-  igjen noe. Den samme korte listen holdes i kontoens **klokkefeed**, avgrenset til de siste hundre
-  oppføringene, slik at du kan bla tilbake gjennom det som kom inn mens du var borte.
+  igjen noe, og for Revolut, MobilePay eller Monzo navnet på den appen. Den samme korte listen
+  holdes i kontoens **klokkefeed**, avgrenset til de siste hundre oppføringene, slik at du kan bla
+  tilbake gjennom det som kom inn mens du var borte.
 - På nett krever levering av et push-varsel en liten **service worker** i nettstedsroten og
   Firebase-meldings-SDK-en, som nettleseren din henter fra Google (`gstatic.com`) første gang.
   Web-push bæres deretter av nettleserens egen push-tjeneste (for Chrome er det Googles). Ingen

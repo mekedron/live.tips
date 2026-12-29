@@ -31,16 +31,6 @@ class CloudUploadException implements Exception {
   /// promise to resume them is a lie told once per launch.
   final bool transient;
 
-  /// One line, fit to show a human: the SDK's own sentence when it has one.
-  String get message {
-    final e = cause;
-    if (e is FirebaseException) {
-      final text = e.message;
-      return text == null || text.isEmpty ? e.code : text;
-    }
-    return '$e';
-  }
-
   @override
   String toString() =>
       'CloudUploadException(${transient ? 'transient' : 'permanent'}): $cause';
@@ -49,8 +39,8 @@ class CloudUploadException implements Exception {
 /// Only the reasons a later attempt could actually clear count as transient.
 /// Everything unrecognised is PERMANENT on purpose: an unknown failure that
 /// re-arms itself every launch is precisely the bug this file is fixing, and
-/// the artist is better served by "this could not be moved" plus the reason
-/// than by a resume that never comes.
+/// the artist is better served by "this could not be moved" than by a resume
+/// that never comes.
 bool _isTransient(Object e) {
   if (e is TimeoutException) return true;
   if (e is FirebaseException) {

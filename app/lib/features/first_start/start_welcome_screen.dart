@@ -6,18 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/platform_support.dart';
 import '../../core/theme.dart';
 import '../../domain/device_kind.dart';
-import '../../domain/pending_redirect.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/language_switcher.dart';
 import '../../widgets/lt_ui.dart';
-import '../../widgets/sign_in_sheet.dart';
-import '../onboarding/account_name_screen.dart';
 import '../onboarding/onboarding_flow.dart';
-import '../onboarding/profile_pick_screen.dart';
 import '../stripe/stripe_clean_up_list.dart';
 import '../venue/venue_intro_screen.dart';
+import 'open_profile_screen.dart';
 import 'start_widgets.dart';
 
 /// The first screen on a new device: what live.tips does, and one button.
@@ -31,23 +28,6 @@ class StartWelcomeScreen extends ConsumerWidget {
     if (!context.mounted) return;
     unawaited(Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => firstBandSetupScreen())));
-  }
-
-  /// The next stop is the same as after a sign-in on the web, which comes back
-  /// through RedirectSignInGate: the account's profiles.
-  Future<void> _signIn(BuildContext context, WidgetRef ref) async {
-    final navigator = Navigator.of(context);
-    final kind = ref.read(deviceKindProvider.notifier);
-    final user =
-        await showSignInSheet(context, origin: RedirectOrigin.onboarding);
-    if (user == null) return;
-    await kind.choose(DeviceKind.performer);
-    if (!navigator.mounted) return;
-    unawaited(navigator.push(MaterialPageRoute(
-      builder: (_) => (user.displayName ?? '').trim().isEmpty
-          ? const AccountNameScreen()
-          : const ProfilePickScreen(),
-    )));
   }
 
   @override
@@ -120,7 +100,9 @@ class StartWelcomeScreen extends ConsumerWidget {
         if (accounts) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            onPressed: () => unawaited(_signIn(context, ref)),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const OpenProfileScreen()),
+            ),
             icon: Icon(Icons.login_rounded, size: 20, color: c.textSecondary),
             label: Text(s.t('start.welcome.sign_in')),
           ),

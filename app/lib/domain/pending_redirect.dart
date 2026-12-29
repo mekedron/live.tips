@@ -111,9 +111,12 @@ enum RedirectOrigin {
   /// from there (features/cards/cards_screen.dart).
   cards,
 
+  /// The same, asked by "Add a phone": it opens when the profile is saved.
+  phone,
+
   /// Anywhere else: the app root is fine.
   app;
 
   /// Whether the sign-in keeps the profile on the phone open and saves it.
-  bool get saves => this == save || this == cards;
+  bool get saves => this == save || this == cards || this == phone;
 }

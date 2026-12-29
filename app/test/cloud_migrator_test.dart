@@ -390,7 +390,7 @@ void main() {
     expect(failure, isA<CloudUploadException>());
     final e = failure! as CloudUploadException;
     expect(e.transient, isFalse);
-    expect(e.message, isNotEmpty, reason: 'the artist gets to be told WHY');
+    expect(e.toString(), contains('permanent'), reason: 'the log says why');
     // The flag is gone: a permanent failure re-armed forever is the bug.
     expect(migrator.hasPendingUpload, isFalse);
     // And nothing local was destroyed on the way out — the wipe lives past

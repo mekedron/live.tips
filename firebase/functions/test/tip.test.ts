@@ -846,6 +846,7 @@ describe("tip POST: routed jars write server-direct (#71)", () => {
       amountMinor: 500,
       currency: "eur",
       name: "Ada",
+      method: "revolut",
       createdAtMs: expect.any(Number) as number,
     });
   });

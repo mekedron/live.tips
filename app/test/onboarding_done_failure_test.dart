@@ -78,12 +78,9 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
   });
 
-  testWidgets('a relay VERDICT surfaces the server\'s own sentence — '
+  testWidgets('a refusal says so without the server\'s words — '
       '"couldn\'t reach live.tips" is only for calls that never landed',
       (tester) async {
-    // The relay answered and refused the profile. Before #20, onboarding
-    // dressed every failure as a connectivity problem, so an artist whose
-    // band name was rejected had nothing to change and nowhere to go.
     await _pump(
       tester,
       failing: true,
@@ -92,7 +89,10 @@ void main() {
     );
 
     expect(find.text("Your tip page isn't ready"), findsOneWidget);
-    expect(find.textContaining('artistName is too long (max 50 characters)'),
+    expect(find.textContaining('artistName'), findsNothing);
+    expect(
+        find.text(
+            'live.tips could not do this right now. Try again in a moment.'),
         findsOneWidget);
     expect(find.textContaining("couldn't reach live.tips"), findsNothing);
   });

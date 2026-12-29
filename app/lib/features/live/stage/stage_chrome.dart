@@ -283,6 +283,9 @@ const double _kQrMessageTile = 84;
 /// something scannable instead of collapsing to nothing.
 const double _kQrMinSize = 160;
 
+/// The least height inside the panel that has room for everything.
+const double _kLinksMinHeight = 304;
+
 /// The square QR side for the wide-layout panel. It fills the rail's inner
 /// width — a wider rail means a bigger, more scannable code, which was the
 /// whole point of making the rail drag-resizable — and only shrinks below the
@@ -319,10 +322,15 @@ class StageQrPanel extends StatelessWidget {
     required this.url,
     required this.name,
     this.messages = const [],
+    this.linksNeedRoom = false,
   });
 
   final String url;
   final String name;
+
+  /// Whether the buttons to copy, open and print the link give way to the text
+  /// under the code where the panel is low, as on a phone held sideways.
+  final bool linksNeedRoom;
 
   /// Latest tips that came with a message, newest first (capped upstream).
   final List<Tip> messages;
@@ -369,40 +377,43 @@ class StageQrPanel extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.55),
                 ),
               ),
-              const SizedBox(height: 6),
               // desktop reality: nobody scans a QR shown on their own screen
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    tooltip: context.s.t('stage.copy_link'),
-                    onPressed: () => copyTipLink(context, url),
-                    icon: Icon(
-                      Icons.content_copy_rounded,
-                      size: 18,
-                      color: Colors.white.withValues(alpha: 0.7),
+              if (!linksNeedRoom ||
+                  constraints.maxHeight >= _kLinksMinHeight) ...[
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      tooltip: context.s.t('stage.copy_link'),
+                      onPressed: () => copyTipLink(context, url),
+                      icon: Icon(
+                        Icons.content_copy_rounded,
+                        size: 18,
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: context.s.t('stage.open_link'),
-                    onPressed: () => openTipLink(url),
-                    icon: Icon(
-                      Icons.open_in_new_rounded,
-                      size: 18,
-                      color: Colors.white.withValues(alpha: 0.7),
+                    IconButton(
+                      tooltip: context.s.t('stage.open_link'),
+                      onPressed: () => openTipLink(url),
+                      icon: Icon(
+                        Icons.open_in_new_rounded,
+                        size: 18,
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: context.s.t('stage.print_poster'),
-                    onPressed: () => openPoster(context),
-                    icon: Icon(
-                      Icons.print_rounded,
-                      size: 18,
-                      color: Colors.white.withValues(alpha: 0.7),
+                    IconButton(
+                      tooltip: context.s.t('stage.print_poster'),
+                      onPressed: () => openPoster(context),
+                      icon: Icon(
+                        Icons.print_rounded,
+                        size: 18,
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
               if (shown.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Container(
@@ -451,6 +462,7 @@ class ResizableQrRail extends StatelessWidget {
     required this.onResize,
     required this.onResizeCommit,
     this.messages = const [],
+    this.linksNeedRoom = false,
   });
 
   final double width;
@@ -459,6 +471,7 @@ class ResizableQrRail extends StatelessWidget {
   final String url;
   final String name;
   final List<Tip> messages;
+  final bool linksNeedRoom;
   final ValueChanged<double> onResize;
   final VoidCallback onResizeCommit;
 
@@ -468,7 +481,12 @@ class ResizableQrRail extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          child: StageQrPanel(url: url, name: name, messages: messages),
+          child: StageQrPanel(
+            url: url,
+            name: name,
+            messages: messages,
+            linksNeedRoom: linksNeedRoom,
+          ),
         ),
         // The grip straddles the rail's left edge, running its full height so
         // it's easy to grab from a distance on a tablet. Its own interceptor is

@@ -50,6 +50,7 @@ LINK_PAGE = '''<!doctype html><html><head><title>Add this phone</title>
 <!-- What the server knows: nothing. --><style>.token { margin: 0 }</style></head>
 <body><h1>Adding this phone</h1><p>Open the app &amp; scan.</p>
 <script>var token = 1; // the server
+var TEXTS = { en: { open: 'Open here' }, de: { open: 'Hier öffnen' } };
 document.title = 'Sign in';</script></body></html>
 '''
 
@@ -197,6 +198,7 @@ class Run(unittest.TestCase):
             (check.TIP_PAGE, "<b>optional</b>", "<b>encrypted</b>", '"{} A name is encrypted.{}"'),
             (check.LINK_PAGE, "Open the app", "Open the PWA", '"Open the PWA & scan."'),
             (check.LINK_PAGE, "'Sign in'", "'Token'", '"Token"'),
+            (check.LINK_PAGE, "Hier öffnen", "Token öffnen", '"de.open"'),
             (check.LINK_PAGE, "Add this phone", "Add this token", '"Add this token"'),
             (check.SIGN_IN_PAGE, "Signing you in", "Refreshing your token", '"Refreshing your token…"'),
             (check.SIGN_IN_PAGE, "Nothing is waiting", "No session is waiting", '"No session is waiting to sign in."'),

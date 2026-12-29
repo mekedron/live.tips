@@ -96,7 +96,7 @@ class _ViewInStripeButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(context.s.t('history.view_all_stripe')),
+          Flexible(child: Text(context.s.t('history.view_all_stripe'))),
           SizedBox(width: 5),
           Icon(Icons.open_in_new_rounded, size: 14),
         ],
@@ -575,15 +575,19 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             children: [
-              SizedBox(
-                height: 56,
-                child: Row(
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                // The link goes under the title where both do not fit.
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  runAlignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
                   children: [
                     Text(
                       context.s.t('history.title'),
                       style: outfitStyle(20, c.text, weight: FontWeight.w700),
                     ),
-                    const Spacer(),
                     if (_tab == _HistoryTab.tips && stripeAllUrl != null)
                       _ViewInStripeButton(stripeAllUrl),
                   ],

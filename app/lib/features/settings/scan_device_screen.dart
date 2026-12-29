@@ -13,9 +13,11 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/root_world.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../first_start/start_widgets.dart';
 import '../stripe/stripe_added_notice.dart';
 
 /// Whether this build can show a camera. mobile_scanner also runs on macOS
@@ -54,6 +56,16 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
   bool _busy = false;
 
   bool _manualMode = false;
+
+  late final bool _newFlow = ref.read(newFlowProvider);
+
+  /// Only the first phone can help, with a new code.
+  bool get _codeIsGone => switch (_error) {
+        LinkCodeErrorKind.notFound ||
+        LinkCodeErrorKind.failedPrecondition =>
+          true,
+        _ => false,
+      };
 
   /// What the routes beneath this one are about, see [CodeEntryRoute].
   late final RootWorld _pushedOver;
@@ -190,6 +202,11 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
   }
 
   void _retry() {
+    // The new flow has nothing to scan or type: the code came with a link.
+    if (_newFlow && widget.initialCode != null) {
+      if (!_codeIsGone) return unawaited(_redeem(widget.initialCode!));
+      return Navigator.of(context).pop();
+    }
     setState(() {
       _error = null;
       _phase = _Phase.scanning;
@@ -216,6 +233,7 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
 
   Widget _page(BuildContext context) {
     final s = context.s;
+    if (_newFlow && _phase != _Phase.scanning) return _newPage(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.scan_device.title'))),
       body: Center(
@@ -431,6 +449,64 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// The new flow, for a code that came with a link.
+  Widget _newPage(BuildContext context) {
+    final s = context.s;
+    final (Widget mark, String title, String? body) = switch (_phase) {
+      _Phase.failed => (
+          const StartBadge(Icons.warning_amber_rounded,
+              kind: StartBadgeKind.problem),
+          '',
+          s.t(switch (_error) {
+            LinkCodeErrorKind.notFound => 'start.code.wrong',
+            LinkCodeErrorKind.failedPrecondition => 'start.code.expired',
+            LinkCodeErrorKind.resourceExhausted => 'start.code.too_often',
+            LinkCodeErrorKind.network => 'start.save.offline',
+            _ => 'start.save.failed',
+          }),
+        ),
+      _Phase.done => (
+          const StartBadge(Icons.check_rounded, kind: StartBadgeKind.done),
+          s.t('start.code.done'),
+          null,
+        ),
+      _ => (
+          const Center(
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: CircularProgressIndicator(strokeWidth: 3.5),
+            ),
+          ),
+          s.t(switch (_phase) {
+            _Phase.waiting => 'start.code.waiting',
+            _Phase.signingIn => 'settings.scan_device.signing_in',
+            _ => 'start.code.asking',
+          }),
+          _phase == _Phase.waiting ? s.t('start.code.waiting_body') : null,
+        ),
+    };
+    return StartPage(
+      title: s.t('start.code.title'),
+      top: [
+        const SizedBox(height: 40),
+        mark,
+        const SizedBox(height: 20),
+        if (title.isNotEmpty) StartHeading(title, centered: true),
+        if (body != null) StartLead(body, centered: true),
+      ],
+      bottom: [
+        if (_phase == _Phase.failed)
+          LtPrimaryButton(
+            label: s.t(_codeIsGone ? 'common.ok' : 'start.saving.retry'),
+            onPressed: _retry,
+          )
+        else if (_phase == _Phase.waiting)
+          const LegalNotice(),
+      ],
     );
   }
 }

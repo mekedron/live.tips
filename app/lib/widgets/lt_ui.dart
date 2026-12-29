@@ -435,7 +435,8 @@ class LtSegmented<T> extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     curve: Curves.easeOut,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 3, vertical: 8),
                     decoration: BoxDecoration(
                       color: v == selected ? c.card : Colors.transparent,
                       borderRadius: BorderRadius.circular(9),
@@ -460,11 +461,16 @@ class LtSegmented<T> extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                         ],
-                        Text(
-                          labelOf(v),
-                          style: outfitStyle(
-                            13,
-                            v == selected ? c.text : c.textSecondary,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              labelOf(v),
+                              style: outfitStyle(
+                                13,
+                                v == selected ? c.text : c.textSecondary,
+                              ),
+                            ),
                           ),
                         ),
                       ],

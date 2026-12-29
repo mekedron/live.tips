@@ -1,8 +1,8 @@
 ---
 title: Gizlilik Politikası
 description: live.tips kendi çerezini yerleştirmez, reklam ve siteler arası takip içermez; yalnızca çerezsiz, temel ziyaret istatistikleri vardır ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
-updated: 2026-12-28
-updated_label: Son güncelleme 28 Aralık 2026
+updated: 2026-12-29
+updated_label: Son güncelleme 29 Aralık 2026
 ---
 
 live.tips, sahne sanatçıları için açık kaynaklı bir bahşiş kavanozudur. Bir şirket değil,
@@ -358,9 +358,10 @@ gönderdiğimizi hesabınıza not ederiz. Bu not, hesabınızla birlikte silinir
   arayüz dilini, hesabınız altındaki cihazın kendi kaydında saklarız; bildirimleri
   kapattığınız, cihazı iptal ettiğiniz ya da oturumu kapattığınız anda silinir. Ölü jetonlar
   otomatik olarak temizlenir.
-- Bildirimin kendisi neyin geldiğini söyler — bir tutar ve bir hayran bıraktıysa adını ya da
-  şarkı başlığını. Aynı kısa liste, hesabınızın **zil akışında** en fazla son yüz girişle
-  sınırlı olarak tutulur; böylece siz yokken gelenleri geriye doğru kaydırarak görebilirsiniz.
+- Bildirimin kendisi neyin geldiğini söyler — bir tutar ve bir hayran bıraktıysa adını ya
+  da şarkı başlığını ve Revolut, MobilePay veya Monzo için o uygulamanın adını. Aynı kısa
+  liste, hesabınızın **zil akışında** en fazla son yüz girişle sınırlı olarak tutulur;
+  böylece siz yokken gelenleri geriye doğru kaydırarak görebilirsiniz.
 - Web'de bir anlık bildirimi teslim etmek, site kökünde küçük bir **service worker** ile
   tarayıcınızın ilk seferde Google'dan (`gstatic.com`) çektiği Firebase mesajlaşma SDK'sını
   gerektirir. Web anlık bildirimi daha sonra tarayıcınızın kendi anlık bildirim hizmetiyle

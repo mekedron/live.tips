@@ -141,7 +141,8 @@ class _SignInSheet extends ConsumerWidget {
                   ),
                 ),
               ),
-            if (saveSignInError(context, auth) case final error? when saves)
+            if (signInErrorText(context, auth) case final error?
+                when saves || ref.watch(newFlowProvider))
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
                 child: StartNote(
@@ -170,9 +171,8 @@ class _SignInSheet extends ConsumerWidget {
   }
 }
 
-/// What went wrong with a sign-in that saves the profile, and what to do about
-/// it.
-String? saveSignInError(BuildContext context, AuthState auth) {
+/// What went wrong with a sign-in of the new flow, and what to do about it.
+String? signInErrorText(BuildContext context, AuthState auth) {
   if (auth.error == null) return null;
   return switch (auth.errorCode) {
     kAccountLimit => auth.error,
@@ -180,6 +180,8 @@ String? saveSignInError(BuildContext context, AuthState auth) {
     'email-already-in-use' ||
     'provider-already-linked' =>
       context.s.t('start.save.in_use'),
+    'account-exists-with-different-credential' =>
+      context.s.t('start.save.other_sign_in'),
     'network-request-failed' => context.s.t('start.save.offline'),
     _ => context.s.t('start.save.failed'),
   };

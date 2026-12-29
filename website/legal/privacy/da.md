@@ -1,8 +1,8 @@
 ---
 title: Privatlivspolitik
 description: live.tips sætter ingen egne cookies, har ingen reklamer og ingen sporing på tværs af websites, kun enkel besøgsstatistik uden cookies, og virker helt uden konto. Vælger du at logge ind, står her præcis, hvad der gemmes, hvor, af hvem og hvor længe.
-updated: 2026-12-28
-updated_label: Sidst opdateret 28. december 2026
+updated: 2026-12-29
+updated_label: Sidst opdateret 29. december 2026
 ---
 
 live.tips er en open source-drikkepengekrukke til optrædende kunstnere. Den drives af
@@ -354,9 +354,10 @@ hvornår vi sendte den, så du ikke får den to gange. Notatet slettes sammen me
   egen post under din konto, og det slettes i det øjeblik, du slår notifikationer fra,
   tilbagekalder enheden eller logger ud. Døde tokens luges væk automatisk.
 - Selve notifikationen fortæller, hvad der ankom — et beløb og en fans navn eller en
-  sangtitel, hvis vedkommende efterlod ét. Den samme korte liste opbevares i din kontos
-  **klokke-feed**, begrænset til de seneste hundrede poster, så du kan rulle tilbage gennem
-  det, der kom ind, mens du var væk.
+  sangtitel, hvis vedkommende efterlod ét, og ved Revolut, MobilePay eller Monzo appens
+  navn. Den samme korte liste opbevares i din kontos **klokke-feed**, begrænset til de
+  seneste hundrede poster, så du kan rulle tilbage gennem det, der kom ind, mens du var
+  væk.
 - På nettet kræver levering af en push en lille **service worker** i sidens rod og
   Firebase-messaging-SDK'et, som din browser henter fra Google (`gstatic.com`) første gang.
   Web-push bæres derefter af din browsers egen push-tjeneste (for Chrome er det Googles).

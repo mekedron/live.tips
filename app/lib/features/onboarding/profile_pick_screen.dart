@@ -9,6 +9,7 @@ import '../../domain/app_account.dart';
 import '../../domain/band_account.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/venue_providers.dart';
@@ -16,6 +17,7 @@ import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../first_start/start_widgets.dart';
 import '../settings/settings_screen.dart';
+import '../stripe/stripe_added_notice.dart';
 import '../stripe/stripe_clean_up_list.dart';
 import 'onboarding_flow.dart';
 
@@ -174,6 +176,11 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
     // Asked again: the answer may have changed since the frame that saw it.
     if (!_hasNone(ref.read(accountDataRepositoryProvider))) return;
     _forwarded = true;
+    if (ref.read(newFlowProvider)) {
+      // Perhaps the wrong account: the root says that it is empty before the
+      // app asks for a name.
+      return Navigator.of(context).popUntil((route) => route.isFirst);
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => firstBandSetupScreen()),
     );
@@ -194,7 +201,11 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
   Future<void> _pick(BandAccount band) async {
     final navigator = Navigator.of(context);
     final account = ref.read(accountsDirectoryProvider).active;
+    // The page is gone when the profile is open.
+    final justAdded = ref.read(deviceJustAddedProvider.notifier);
+    final fromSignIn = !widget.asRoot && ref.read(newFlowProvider);
     if (!await switchTo(context, ref, account: account, band: band)) return;
+    if (fromSignIn) justAdded.set();
     if (!mounted) return;
     // Entering an existing profile IS the end of onboarding: drop the whole
     // stack so RootGate shows the shell.
@@ -332,6 +343,8 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
     // already asking about, under a name for something it cannot do (#43). The
     // identity stays: knowing whose tablet this is tonight is not a door.
     final venue = ref.watch(venueModeActiveProvider);
+    final emptyAccount =
+        empty && !local && !venue && ref.watch(newFlowProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(s.t('onboarding.profile_pick.title')),
@@ -369,7 +382,9 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
                     ? 'onboarding.profile_pick.subtitle'
                     : local
                         ? 'onboarding.profile_pick.empty_subtitle_local'
-                        : 'onboarding.profile_pick.empty_subtitle'),
+                        : emptyAccount
+                            ? 'start.empty.body'
+                            : 'onboarding.profile_pick.empty_subtitle'),
                 style: TextStyle(
                   fontFamily: kFontBody,
                   fontSize: 14,
@@ -386,7 +401,7 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
               if (asRoot) ...[
                 _AccountIdentity(
                   account: account,
-                  onSwitch: venue ? null : _switchAccount,
+                  onSwitch: venue || emptyAccount ? null : _switchAccount,
                 ),
                 const SizedBox(height: 12),
               ],
@@ -399,11 +414,25 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
                   lastUsed: band.id == lastUsed,
                   onTap: () => unawaited(_pick(band)),
                 ),
-              AddProfileRow(
-                title: s.t('onboarding.profile_pick.create'),
-                enabled: !app.switching,
-                onTap: () => unawaited(_createNew()),
-              ),
+              if (emptyAccount) ...[
+                const SizedBox(height: 4),
+                LtPrimaryButton(
+                  label: s.t('settings.account.switch_title'),
+                  onPressed: app.switching ? null : _switchAccount,
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed:
+                      app.switching ? null : () => unawaited(_createNew()),
+                  child: Text(s.t('start.empty.create'),
+                      textAlign: TextAlign.center),
+                ),
+              ] else
+                AddProfileRow(
+                  title: s.t('onboarding.profile_pick.create'),
+                  enabled: !app.switching,
+                  onTap: () => unawaited(_createNew()),
+                ),
             ],
           ),
         ),

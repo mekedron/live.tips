@@ -370,8 +370,6 @@ void main() {
         expect(e.isAuthError, isTrue, reason: code);
         expect(e.isNotFound, isFalse, reason: code);
         expect(e.message, 'bad secret');
-        expect(e.friendlyMessage, isNot('bad secret'),
-            reason: 'auth errors get a human explanation');
       }
     }
   });
@@ -399,12 +397,11 @@ void main() {
       throwsA(isA<RelayApiException>()
           .having((e) => e.isAuthError, 'isAuthError', isFalse)
           .having((e) => e.isNotFound, 'isNotFound', isFalse)
-          .having((e) => e.friendlyMessage, 'friendlyMessage',
-              contains('rate-limiting'))),
+          .having((e) => e.code, 'code', 'resource-exhausted')),
     );
   });
 
-  test('a rejected profile surfaces the server sentence, unmapped', () async {
+  test('a rejected profile keeps what the server said, for the log', () async {
     final client = fakeRelayClient(FakeCallables({
       'updateJarProfile': (_) => throw FakeFunctionsException(
           'invalid-argument', 'artistName too long'),
@@ -414,8 +411,7 @@ void main() {
       throwsA(isA<RelayApiException>()
           .having((e) => e.isAuthError, 'isAuthError', isFalse)
           .having((e) => e.isNotFound, 'isNotFound', isFalse)
-          .having((e) => e.friendlyMessage, 'friendlyMessage',
-              'artistName too long')),
+          .having((e) => e.message, 'message', 'artistName too long')),
     );
   });
 

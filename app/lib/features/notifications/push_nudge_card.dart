@@ -5,7 +5,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
+
+/// Asks for the permission and says when that did not work. Called from the tap
+/// itself: a browser asks only then.
+Future<void> turnOnNotifications(BuildContext context, WidgetRef ref) async {
+  try {
+    final outcome = await ref.read(pushRegistrationProvider).enableThisDevice();
+    if (!context.mounted) return;
+    final newFlow = ref.read(newFlowProvider);
+    final key = switch (outcome) {
+      // The browser said no, or nothing: "try again" would be a lie there.
+      PushEnableOutcome.noRegistration => newFlow
+          ? 'start.notify.no_browser'
+          : 'settings.notifications.enable_no_push',
+      PushEnableOutcome.failed => newFlow
+          ? 'start.notify.failed'
+          : 'settings.notifications.enable_failed',
+      _ => null,
+    };
+    if (key != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.s.t(key))));
+    }
+  } finally {
+    // Allowed or refused, what the device permits has changed.
+    if (context.mounted) ref.invalidate(pushStatusProvider);
+  }
+}
 
 /// Home's one-time offer to turn notifications on — for the artist who will
 /// never find the Settings section on their own. Shows only while the tap
@@ -27,21 +55,8 @@ class _PushNudgeCardState extends ConsumerState<PushNudgeCard> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final outcome =
-          await ref.read(pushRegistrationProvider).enableThisDevice();
-      if (!mounted) return;
-      if (outcome == PushEnableOutcome.failed ||
-          outcome == PushEnableOutcome.noRegistration) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(context.s.t(outcome == PushEnableOutcome.noRegistration
-              ? 'settings.notifications.enable_no_push'
-              : 'settings.notifications.enable_failed')),
-        ));
-      }
+      await turnOnNotifications(context, ref);
     } finally {
-      // Either way the status moved (granted → the enabled check hides the
-      // card; denied → no longer canRequest, same outcome): re-read it.
-      ref.invalidate(pushStatusProvider);
       if (mounted) setState(() => _busy = false);
     }
   }

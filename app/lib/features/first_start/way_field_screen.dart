@@ -16,7 +16,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../onboarding/onboarding_flow.dart';
-import '../settings/relay_method_screen.dart' show changeRelayMethod;
+import '../settings/relay_method_screen.dart' show NameProfileButton, ProfileWithoutName, changeRelayMethod;
 import 'qr_ready_screen.dart';
 import 'start_widgets.dart';
 import 'way_value.dart';
@@ -46,6 +46,7 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
   bool _judge = false;
   Timer? _pause;
   String? _failure;
+  bool _nameless = false;
 
   TipMethod get _way => widget.way;
 
@@ -92,18 +93,6 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
     });
   }
 
-  String? _problemText(BuildContext context, WayProblem? problem) {
-    final key = switch (problem) {
-      null => null,
-      WayProblem.notIt => 'start.field.${_way.wire}_error',
-      WayProblem.phoneNumber => 'start.field.mobilepay_error_phone',
-      WayProblem.otherCountry => 'start.field.mobilepay_error_country',
-    };
-    return key == null
-        ? null
-        : context.s.t(key, {'app': _way.l10nLabel(context)});
-  }
-
   void _continue() {
     final value = readWayValue(_way, _field.text).value;
     if (value == null) {
@@ -145,6 +134,7 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
     setState(() {
       _busy = true;
       _failure = null;
+      _nameless = false;
     });
     try {
       await changeRelayMethod(
@@ -165,6 +155,13 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
       }
     } on BandGone {
       // Deleted meanwhile, and its page with it.
+    } on ProfileWithoutName {
+      if (mounted) {
+        setState(() {
+          _nameless = true;
+          _failure = s.t('settings.account_details.error_name_required');
+        });
+      }
     } on RelayNetworkException {
       if (mounted) {
         setState(() => _failure = s.t('start.field.offline'));
@@ -179,13 +176,22 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The name is saved now, and the line that asked for it goes.
+    ref.listen(appStateProvider.select((app) => app.activeAccount?.name),
+        (_, name) {
+      if (!_nameless || (name ?? '').trim().isEmpty) return;
+      setState(() {
+        _nameless = false;
+        _failure = null;
+      });
+    });
     final c = context.lt;
     final s = context.s;
     final app = {'app': _way.l10nLabel(context)};
     final wire = _way.wire;
     final read = readWayValue(_way, _field.text);
     final typed = _field.text.trim().isNotEmpty;
-    final error = typed && _judge ? _problemText(context, read.problem) : null;
+    final error = typed && _judge ? wayProblemText(context, _way, read.problem) : null;
     // With an account the terms were accepted at the sign-in. Without one the
     // first of these ways creates the tip page, and that accepts them.
     final terms = ref.watch(accountsDirectoryProvider).active.isLocal &&
@@ -223,6 +229,10 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
           onChanged: (_) => _typed(),
           onSubmitted: (_) => _continue(),
         ),
+        if (_nameless) ...[
+          const SizedBox(height: 14),
+          const NameProfileButton(),
+        ],
         const SizedBox(height: 14),
         LtCard(
           child: Column(

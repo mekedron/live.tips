@@ -1,8 +1,8 @@
 ---
 title: Persónuverndarstefna
 description: live.tips setur engar eigin vafrakökur, er án auglýsinga og án rakningar milli vefsvæða, með aðeins einfalda heimsóknatölfræði án vafrakaka, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
-updated: 2026-12-28
-updated_label: Síðast uppfært 28. desember 2026
+updated: 2026-12-29
+updated_label: Síðast uppfært 29. desember 2026
 ---
 
 live.tips er þjórfékrukka fyrir listafólk, byggð á opnum hugbúnaði. Hún er rekin af
@@ -354,9 +354,10 @@ eytt með aðgangnum þínum.
   tungumál viðmóts tækisins, á færslu tækisins sjálfs undir aðgangnum þínum, og honum er eytt um leið og
   þú slekkur á tilkynningum, afturkallar tækið eða skráir þig út. Dauðir tókar eru grisjaðir sjálfkrafa.
 - Tilkynningin sjálf segir hvað barst — upphæð, og nafn aðdáanda eða titil lags ef hann
-  skildi eitthvað eftir. Sami stutti listinn er geymdur í **bjölluveitu** aðgangsins þíns,
-  takmarkaður við nýjustu hundrað færslurnar, svo þú getir flett til baka gegnum það sem
-  barst meðan þú varst í burtu.
+  skildi eitthvað eftir, og, fyrir Revolut, MobilePay eða Monzo, nafn þess forrits. Sami
+  stutti listinn er geymdur í **bjölluveitu** aðgangsins þíns, takmarkaður við nýjustu
+  hundrað færslurnar, svo þú getir flett til baka gegnum það sem barst meðan þú varst í
+  burtu.
 - Á vefnum þarf til að afhenda ýtitilkynningu litla **þjónustuvinnu (service worker)** í
   rót síðunnar og Firebase-skilaboða-SDK, sem vafrinn þinn sækir frá Google (`gstatic.com`)
   í fyrsta sinn. Ýtitilkynning á vef er svo borin af ýtiþjónustu vafrans þíns sjálfs (fyrir
