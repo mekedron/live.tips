@@ -10,7 +10,6 @@ import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/stripe/key_transfer.dart';
 import 'package:live_tips/domain/device_kind.dart';
-import 'package:live_tips/features/cards/cards_screen.dart';
 import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
@@ -891,8 +890,8 @@ void main() {
   });
 
   group('Home, when Stripe turned the key down', () {
-    for (final release in [NewFlow.off, NewFlow.everyone]) {
-      for (final (tail, offered) in [('wxyz', true), ('abcd', false)]) {
+    for (final (tail, offered) in [('wxyz', true), ('abcd', false)]) {
+      for (final release in [NewFlow.off, NewFlow.everyone]) {
         testWidgets(
             '${release.name}: another phone '
             '${offered ? 'has a newer key' : 'has the same one'}',
@@ -907,6 +906,13 @@ void main() {
               .stripeKeyRefused(phone.app.keyInUse);
           await show(tester,
               {phone: () => const Scaffold(body: StripeHomeCard())});
+          if (release == NewFlow.everyone) {
+            // Tips still arrive, so there is nothing to do on Home. The key is
+            // asked for when something needs it.
+            expect(phone.app.stripeReports, isTrue);
+            expect(on(phone, find.byType(Text)), findsNothing);
+            return;
+          }
           expect(text(phone, 'Connect Stripe again'), findsOneWidget);
           expect(text(phone, 'Get the key from another device'),
               offered ? findsOneWidget : findsNothing);
@@ -919,13 +925,7 @@ void main() {
               .pop();
           await settle(tester);
           await tap(tester, phone, 'Create a new key in Stripe');
-          expect(
-              on(
-                  phone,
-                  find.byType(release == NewFlow.off
-                      ? StripeStepsScreen
-                      : CardsScreen)),
-              findsOneWidget);
+          expect(on(phone, find.byType(StripeStepsScreen)), findsOneWidget);
           expect(tablet.app.hasStripe, isTrue);
         });
       }
