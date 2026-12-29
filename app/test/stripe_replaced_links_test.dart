@@ -832,6 +832,58 @@ void main() {
       }
     }
 
+    for (final (how, get) in <(String, Future<void> Function(_Scene, String))>[
+      (
+        'gets the new key from it',
+        (s, key) => s.phone.stripe
+            .receive(StripeWorld.band, key, transfer: 't')
+      ),
+      (
+        'is given the new key by hand',
+        (s, key) => s.phone.stripe.connect(key, draft: StripeDevice.draft)
+      ),
+    ]) {
+      for (final works in [true, false]) {
+        test('another device moves the band to another Stripe account, and this '
+            'one $how before it looks: '
+            '${works ? 'they go off' : 'the artist gets the list'}', () async {
+          final (s, old, laptop) = await silent();
+          if (!works) s.w.stripe.keys.remove(_Scene.key);
+          await moves(s, laptop, disconnected: false);
+          await get(s, fakeKey('wxyz'));
+          await pumpEventQueue(times: 300);
+          expect(await s.phone.key, fakeKey('wxyz'));
+          expect(s.notes, isEmpty);
+          expect(s.linksOn.toSet().intersection(old), works ? isEmpty : old);
+          expect({
+            for (final kept in lists(s))
+              for (final link in kept.left.linkList) link.id,
+          }.intersection(old), works ? isEmpty : old);
+          s.expectFansCanPay('in the new account');
+        });
+      }
+    }
+
+    for (final reaches in [true, false]) {
+      test('another device deletes the band: '
+          '${reaches ? 'they go off here' : 'they are in the list here'}',
+          () async {
+        final (s, old, laptop) = await silent();
+        await disconnects(laptop);
+        s.w.stripe.offline = !reaches;
+        await s.w.bandDoc().delete();
+        await pumpEventQueue(times: 100);
+        await s.phone.stripe.forgetDeletedBands();
+        await pumpEventQueue(times: 200);
+        expect(await s.phone.key, isNull);
+        expect(s.linksOn.toSet(), reaches ? isEmpty : old);
+        expect({
+          for (final kept in lists(s))
+            for (final link in kept.left.linkList) link.id,
+        }, reaches ? isEmpty : old);
+      });
+    }
+
     test('replaced after a disconnect that did not get through, and then another '
         'device disconnects: they go off with the rest', () async {
       final s = _Scene();

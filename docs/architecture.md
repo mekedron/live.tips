@@ -297,6 +297,15 @@ keychain for the fast path) so any device can serve the tip page offline. The
   moves it to another Stripe account, this one switches its noted links off with the key it still has,
   as soon as it learns of it or at its next start, and at the latest before the artist removes that
   key. What the key cannot do goes into the list "Clean up in Stripe".
+- **A key of another Stripe account takes no link along.** The songs lose their links and get new ones
+  in the new account. What the band has in the old one is saved on the device before the new key takes
+  the old one's place, because only the old key can switch it off there. The fan page comes first. In
+  an account, a connect stops when live.tips does not answer, and the next check goes on with it: the
+  old key stays until then. When another device disconnects or deletes the band meanwhile, that stands,
+  and the old links go off with the old key, or into the list. Without an account the new key is saved all the same. The old links then
+  stay on, and the list opens once the page has the new links, or after a day at the latest. A fan page
+  that is gone or refuses the change holds nothing up. The first setup works the same way for a band
+  that has links and lost its key.
 - **A song link is reported only with proof.** During a move to another Stripe account the band has
   the new connection before the new song links. The server never forgets a song link and has room
   for 200. So a device reports one only when its key sees both the connection's webhook and the link
@@ -538,6 +547,16 @@ Settings → Security lists the account's devices (`users/{uid}/devices/{deviceI
 The app writes its own row — name, platform, model, timestamps — but `revoked` /
 `revokedAtMs` are function-owned and pinned by the rules, and clients may not
 delete a device row at all: delete-and-recreate would launder a revocation away.
+
+An ordinary sign-out leaves the row and marks it with `signedOut`
+(`DeviceRegistry.leave`), and the list hides it. Only a registration removes the
+mark: the next sign-in, or `undoLeave` for an account that still has its session
+here. That runs at the end of every sign-out, at the start of the app and when it
+comes back to the front, because a sign-out can fail or be cut short. "Last seen" does not, and nothing registers the device while the
+sign-out is under way. The mark is the device's own word, so it protects nothing:
+`revoked` is separate, and "Sign out everywhere else" covers marked rows as well.
+A device that signs out without internet cannot leave the mark and stays in the
+list.
 
 Revocation comes in two strengths, and it is worth being clear which is which:
 

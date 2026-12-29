@@ -20,6 +20,7 @@ import '../domain/device_kind.dart';
 import '../domain/pending_redirect.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
+import 'device_providers.dart';
 import 'onboarding_draft.dart';
 import 'providers.dart';
 import 'set_settler.dart';
@@ -838,6 +839,10 @@ Map<String, TipJar?> _settledTipLinks(
         id: link?.paymentLinkId == before[id]?.paymentLinkId ? link : null,
     };
 
+/// The accounts that are being signed out on this device right now. Shared by
+/// every [DeviceRegistry]: a new one can come during the sign-out.
+final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
+
 /// SIGN OUT, as the word promises: the account's Firebase session ends AND the
 /// account leaves this device — the cached copies of its profiles, their
 /// keychain secrets, the memory of which profile it was on, and its row in the
@@ -872,15 +877,6 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       // A guest cannot sign in again, so nobody would ever need the notes.
       final guest = ref.read(authControllerProvider).user?.kind ==
           AccountKind.anonymous;
-      // Drop this device's push registration while the account's session can
-      // still write it (afterwards the handle is dead and the rules say no).
-      // Intent goes too: signing out IS leaving this device, and a stale
-      // `pushEnabled: true` would make the self-heal silently re-register
-      // push the moment this account signs back in here. Best-effort with a
-      // short leash: an offline sign-out must not hang on Firestore, and the
-      // server prunes dead tokens on the first failed send anyway
-      // (functions/src/notifications.ts).
-      //
       // Changes the server does not have yet get the same few seconds: the
       // sign-out deletes them with the rest of the stored copy.
       // So does the end of a set that was stopped here: it is no change
@@ -888,23 +884,20 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       final sent = ref.read(accountSessionsProvider).flush(uid);
       final settler = ref.read(setSettlerProvider);
       final ended = settler.finish(uid, patience: AccountSessions.patience);
-      final db = ref.read(firestoreProvider);
-      if (db != null) {
-        try {
-          await db
-              .doc('users/$uid/devices/${ref.read(deviceIdProvider)}')
-              .update({
-                'pushEnabled': false,
-                'fcmToken': FieldValue.delete(),
-                'fcmTokenAtMs': FieldValue.delete(),
-                // The keys go with the sign-out, and the artist's other
-                // devices must not be told that this one still has them.
-                ...DeviceRegistry.stripeKeyFields(const {}),
-              })
-              .timeout(const Duration(seconds: 3));
-        } catch (e) {
-          debugPrint('push token cleanup on sign-out failed: $e');
-        }
+      // This device leaves the account's list and drops its push registration
+      // while the account's session can still write it (afterwards the handle is
+      // dead and the rules say no). Until the end of the sign-out nothing may
+      // register it again. Best-effort with a short leash: an offline sign-out
+      // must not hang on Firestore, and the server prunes dead tokens on the
+      // first failed send anyway (functions/src/notifications.ts).
+      final leaving = ref.read(leavingAccountsProvider)..add(uid);
+      try {
+        await ref
+            .read(deviceRegistryProvider)
+            .leave(uid)
+            .timeout(const Duration(seconds: 3));
+      } catch (e) {
+        debugPrint('device entry not marked on sign-out: $e');
       }
       await sent;
       await ended;
@@ -938,6 +931,15 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
         if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
       } finally {
         settler.left(uid);
+        leaving.remove(uid);
+        // Signed in again already, or the sign-out failed: whichever account is
+        // open, this device can still see the tips of [uid].
+        if (ref.read(accountSessionsProvider).isAlive(uid)) {
+          unawaited(ref.read(accountRegistryProvider)(uid).undoLeave(uid));
+        } else if (ref.read(authControllerProvider).user?.uid == uid) {
+          // An open account without a slot of its own: the legacy session.
+          unawaited(ref.read(deviceRegistryProvider).register(uid));
+        }
       }
     });
 
