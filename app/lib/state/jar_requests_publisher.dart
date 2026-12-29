@@ -82,6 +82,7 @@ class JarRequestsLine {
 class JarRequestsPublisher {
   JarRequestsPublisher({
     required RelayClient client,
+    RelayClient Function()? clientNow,
     required RelayJar? jar,
     required String? secret,
     bool serverComputesTotals = false,
@@ -90,12 +91,17 @@ class JarRequestsPublisher {
     this.whereIsSet,
     JarRequestsLine? line,
   })  : _client = client,
+        _clientNow = clientNow ?? (() => client),
         _jar = jar,
         _secret = secret,
         _serverComputesTotals = serverComputesTotals,
         _line = line ?? JarRequestsLine();
 
   final RelayClient _client;
+
+  /// The client for a word after the end of the set. [_client] speaks for the
+  /// account of the set, which can be signed out by then.
+  final RelayClient Function() _clientNow;
 
   /// See the class doc: false publishes the wholesale queue, true publishes
   /// verdicts only (plus the one wholesale reset at a fresh session's start).
@@ -118,7 +124,8 @@ class JarRequestsPublisher {
   final Duration patience;
 
   /// Asks the account, not this device's copy of it, about the set with this
-  /// id. Null without an account: then no other device can be in the set.
+  /// id. Throws when nobody can say, also after a sign-out. Null without an
+  /// account: then no other device can be in the set.
   final Future<SetInAccount> Function(String sessionId)? whereIsSet;
 
   final JarRequestsLine _line;
@@ -181,7 +188,7 @@ class JarRequestsPublisher {
     if (_disposed) return;
     _retire();
     final older = _line._settled;
-    _close();
+    _close(_client);
     if (older != null) {
       unawaited(older.then((_) => _closeAgain(stoppedHere: true)));
     }
@@ -327,11 +334,11 @@ class JarRequestsPublisher {
     if (_timer == null) unawaited(_publish());
   }
 
-  void _close() {
+  void _close(RelayClient client) {
     final jar = _jar;
     final secret = _secret;
     if (jar == null || secret == null) return;
-    final call = _client.setJarRequests(jar: jar, secret: secret, open: false);
+    final call = client.setJarRequests(jar: jar, secret: secret, open: false);
     _line
       .._speaker = this
       .._track(call);
@@ -351,7 +358,7 @@ class JarRequestsPublisher {
       }
     }
     // The next set has the word.
-    if (_line._speaker == this) _close();
+    if (_line._speaker == this) _close(_clientNow());
   }
 
   /// The server's own no. Everything else — no connection, no answer, a

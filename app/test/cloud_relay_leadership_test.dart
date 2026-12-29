@@ -536,5 +536,11 @@ void main() {
     expect(await whereIsSet('ses_x'), SetInAccount.replaced);
     expect(await whereIsSet(a.read(liveSessionProvider)!.session.id),
         SetInAccount.ledHere);
+
+    // Signed out here: nobody is asked any more.
+    await a
+        .read(accountsDirectoryProvider.notifier)
+        .setActive(kLocalAccountId);
+    await expectLater(whereIsSet('ses_x'), throwsStateError);
   });
 }

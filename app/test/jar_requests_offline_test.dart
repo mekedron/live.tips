@@ -89,9 +89,11 @@ JarRequestsPublisher _publisher(
   bool routed = true,
   Future<SetInAccount> Function(String)? whereIsSet,
   JarRequestsLine? line,
+  RelayClient Function()? clientNow,
 }) {
   final publisher = JarRequestsPublisher(
     client: page.client,
+    clientNow: clientNow,
     jar: _jar,
     secret: 'sec_1',
     serverComputesTotals: routed,
@@ -246,6 +248,27 @@ void main() {
 
       page.held.single.complete();
       await _wait();
+      expect(page.open, isFalse);
+    });
+
+    test('nor after Stop and a sign-out: today\'s client says it', () async {
+      final page = _FanPage()..holds = true;
+      final publisher = _publisher(page,
+          whereIsSet: (_) => throw StateError('signed out'),
+          clientNow: () =>
+              RelayClient(auth: FakeRelayAuth(), invoke: (name, args) {
+                expect(args['open'], isFalse);
+                page.open = false;
+                return Future.value(const {});
+              }));
+      publisher.onOpenChanged(_set('ses_1'));
+      await _wait(1);
+      page.holds = false;
+      publisher.onStop();
+      await _wait(1);
+      page.held.single.complete();
+      await _wait();
+      expect(page.heard, hasLength(2), reason: 'the late one and Stop');
       expect(page.open, isFalse);
     });
 

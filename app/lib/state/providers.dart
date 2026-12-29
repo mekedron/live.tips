@@ -2027,19 +2027,27 @@ final jarRequestsPublisherFactoryProvider =
   final lines = <String, JarRequestsLine>{};
   return ({required serverComputesTotals}) {
     final app = ref.read(appStateProvider);
-    final db = ref.read(firestoreProvider);
+    final client = ref.read(relayClientProvider);
     final uid = ref.read(authControllerProvider).user?.uid;
     // Only a cloud set has its totals counted by the server, and only such a
     // set can have other devices in it. Asked for only then: a device gets its
     // id when it is first needed.
     final deviceId = serverComputesTotals ? ref.read(deviceIdProvider) : null;
+    final settler = serverComputesTotals ? ref.read(setSettlerProvider) : null;
     return JarRequestsPublisher(
-      client: ref.read(relayClientProvider),
+      client: client,
+      clientNow: () => ref.mounted ? ref.read(relayClientProvider) : client,
       jar: app.demo ? null : app.relayJar,
       secret: app.demo ? null : app.relaySecret,
       serverComputesTotals: serverComputesTotals,
-      whereIsSet: deviceId != null && db != null && uid != null
-          ? (id) => whereSetIs(db, uid, id, deviceId: deviceId)
+      whereIsSet: deviceId != null && settler != null && uid != null
+          ? (id) async {
+              // Looked up right before the question: the set may be over and
+              // the account signed out by now.
+              final db = settler.databaseOf(uid);
+              if (db == null) throw StateError('signed out');
+              return whereSetIs(db, uid, id, deviceId: deviceId);
+            }
           : null,
       line: lines[app.relayJar?.jarId ?? ''] ??= JarRequestsLine(),
     );
